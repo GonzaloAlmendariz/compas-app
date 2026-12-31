@@ -1,14 +1,15 @@
 // Estudio inventado: hogares que tratan el agua que beben, con tres fuentes de línea base y una de cierre.
 const opciones = (...r) => r.map((rotulo) => ({ valor: rotulo.toLowerCase().replace(/ /g, "_"), rotulo }));
+const SECCIONES = [{ id: "s_hogar", nombre: "Datos del hogar", si: null }, { id: "s_agua", nombre: "Agua para beber", si: null }];
 const VARIABLES = [
   { id: "h_codigo", uso: "identificacion", clase: "codigo", nombre: "Código", pregunta: "¿Cuál es el código del hogar?", ayuda: "Está en la lista de hogares previstos.", prefijo: "H", cifras: 3 },
-  { id: "h_tratamiento", clase: "opciones", nombre: "Tratamiento del agua", pregunta: "¿Qué hacen con el agua antes de beberla?", ayuda: "Marca lo que hacen casi siempre. Si usan dos formas, elige la principal.", opciones: opciones("Hierve", "Clora", "Filtra", "No trata") },
-  { id: "h_region", clase: "opciones", cruce: true, nombre: "Región", pregunta: "¿En qué región está el hogar?", ayuda: "Donde está la vivienda, no donde trabajan.", opciones: opciones("Cumbre", "Ladera", "Laguna", "Meseta", "Quebrada", "Ribera") },
-  { id: "h_integrantes", clase: "entero", cruce: true, unidad: "personas", nombre: "Tamaño del hogar", pregunta: "¿Cuántas personas viven en el hogar?", ayuda: "Cuenta a quienes duermen ahí la mayor parte de la semana.", minimo: 1, maximo: 20, tramos: [1, 4, 6] },
-  { id: "h_minutos", clase: "entero", nombre: "Minutos de hervor", pregunta: "¿Cuántos minutos la dejan hervir?", ayuda: "Desde que empieza a burbujear.", minimo: 1, maximo: 60, unidad: "minutos", tramos: [1], si: { v: "h_tratamiento", vals: ["hierve"] } },
-  { id: "h_recipiente", clase: "opciones", nombre: "Recipiente", pregunta: "¿Dónde guardan el agua para beber?", ayuda: "Pide ver el recipiente.", opciones: opciones("Con tapa", "Sin tapa") },
-  { id: "h_litros", clase: "entero", nombre: "Litros al día", pregunta: "¿Cuántos litros de agua usa el hogar en un día?", ayuda: "", minimo: 5, maximo: 300, unidad: "litros", tramos: [5] },
-  { id: "h_litros_persona", clase: "calculada", nombre: "Litros por persona", pregunta: "", ayuda: "", a: "h_litros", op: "div", b: "h_integrantes", unidad: "litros" },
+  { id: "h_region", seccion: "s_hogar", clase: "opciones", cruce: true, nombre: "Región", pregunta: "¿En qué región está el hogar?", ayuda: "Donde está la vivienda, no donde trabajan.", opciones: opciones("Cumbre", "Ladera", "Laguna", "Meseta", "Quebrada", "Ribera") },
+  { id: "h_integrantes", seccion: "s_hogar", clase: "entero", cruce: true, unidad: "personas", nombre: "Tamaño del hogar", pregunta: "¿Cuántas personas viven en el hogar?", ayuda: "Cuenta a quienes duermen ahí la mayor parte de la semana.", minimo: 1, maximo: 20, tramos: [1, 4, 6] },
+  { id: "h_tratamiento", seccion: "s_agua", clase: "opciones", nombre: "Tratamiento del agua", pregunta: "¿Qué hacen con el agua antes de beberla?", ayuda: "Marca lo que hacen casi siempre. Si usan dos formas, elige la principal.", opciones: opciones("Hierve", "Clora", "Filtra", "No trata") },
+  { id: "h_minutos", seccion: "s_agua", clase: "entero", nombre: "Minutos de hervor", pregunta: "¿Cuántos minutos la dejan hervir?", ayuda: "Desde que empieza a burbujear.", minimo: 1, maximo: 60, unidad: "minutos", tramos: [1], si: { v: "h_tratamiento", vals: ["hierve"] } },
+  { id: "h_recipiente", seccion: "s_agua", clase: "opciones", nombre: "Recipiente", pregunta: "¿Dónde guardan el agua para beber?", ayuda: "Pide ver el recipiente.", opciones: opciones("Con tapa", "Sin tapa") },
+  { id: "h_litros", seccion: "s_agua", clase: "entero", nombre: "Litros al día", pregunta: "¿Cuántos litros de agua usa el hogar en un día?", ayuda: "", minimo: 5, maximo: 300, unidad: "litros", tramos: [5] },
+  { id: "h_litros_persona", seccion: "s_agua", clase: "calculada", nombre: "Litros por persona", pregunta: "", ayuda: "", a: "h_litros", op: "div", b: "h_integrantes", unidad: "litros" },
 ];
 const indicador = (id, nombre, tipo, x) => ({ id, nombre, origen: "Equipo técnico", meta: null, tipo, une: "todas", cond: [], base: [], num: null, den: null, ...x }), TRATA = ["hierve", "clora", "filtra"];
 const INDICADORES = [
@@ -35,8 +36,8 @@ const codigo = (n, valor) => [`h_tratamiento|encuesta|=${n}`, { valor, ...firma,
 export const ESTUDIO_EJEMPLO = {
   nombre: "Agua en seis regiones", revisor: "", semilla: "ejemplo", ejemplo: true,
   uno: "hogar", varios: "hogares", indicadores: INDICADORES,
-  variables: VARIABLES,
-  fijada: { fecha: "2026-03-02", autor: "Equipo técnico", conDatos: false, indicadores: structuredClone(INDICADORES), variables: structuredClone(VARIABLES) },
+  secciones: SECCIONES, variables: VARIABLES,
+  fijada: { fecha: "2026-03-02", autor: "Equipo técnico", conDatos: false, indicadores: structuredClone(INDICADORES), variables: structuredClone(VARIABLES), secciones: structuredClone(SECCIONES) },
   padron: Array.from({ length: 20 }, (_, i) => ({ codigo: `H-${String(i + 1).padStart(3, "0")}`, grupo: CON.has(i + 1) ? "Con intervención" : "De comparación" })),
   fuentes: FUENTES,
   valores: Object.fromEntries([codigo(1, "hierve"), codigo(2, "clora"), codigo(4, "no_trata")]),

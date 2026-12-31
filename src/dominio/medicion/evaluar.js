@@ -2,7 +2,7 @@
 //
 // Un valor tiene tres estados: hay dato, falta, o la pregunta no correspondía. Una condición sobre una pregunta que
 // no correspondía no se cumple. Una condición sobre un dato que falta queda sin resolver, no en falso.
-import { cifraEnTexto, faltaEn, necesarias, variableDe } from "./estandar.js";
+import { cifraEnTexto, conOpciones, condicionesDe, faltaEn, necesarias, variableDe } from "./estandar.js";
 
 const FALTA = { estado: "falta" }, NO = { estado: "no" };
 const operar = (op, a, b) => (op === "div" ? a / b : op === "por" ? a * b : op === "mas" ? a + b : a - b);
@@ -11,30 +11,32 @@ const operar = (op, a, b) => (op === "div" ? a / b : op === "por" ? a * b : op =
 export function valorDe(e, r, id) {
   const v = variableDe(e, id);
   if (!v) return FALTA;
+  const abre = corresponde(e, r, v);
+  if (abre !== true) return abre === false ? NO : FALTA;
   if (v.clase === "calculada") {
     const a = valorDe(e, r, v.a), b = valorDe(e, r, v.b);
     if (a.estado === "no" || b.estado === "no") return NO;
     if (a.estado === "falta" || b.estado === "falta" || (v.op === "div" && b.x === 0)) return FALTA;
     return { estado: "dato", x: operar(v.op, a.x, b.x) };
   }
-  if (v.si?.vals.length) { // sin respuesta elegida, la condición todavía no rige
-    const s = valorDe(e, r, v.si.v);
-    if (s.estado !== "dato") return s;
-    if (!v.si.vals.includes(s.x)) return NO;
-  }
   if (r.codigo === null || r.distinto?.includes(id)) return FALTA; // sin código, o con un repetido por resolver, no se sabe qué dato vale
   const x = r.valores[id];
   return x === "" || x === null || x === undefined ? FALTA : { estado: "dato", x };
 }
+
+/** Si la pregunta se debía hacer: true, false o null si falta el dato que lo decide. */
+export const corresponde = (e, r, v) => todas(condicionesDe(e, v).map((c) => cumple(e, r, c)));
 
 const comparar = (op, x, n) => (op === ">=" ? x >= n : op === "<=" ? x <= n : x === n);
 /** true, false o null si falta el dato. */
 export function cumple(e, r, c) {
   const d = valorDe(e, r, c.v);
   if (d.estado !== "dato") return d.estado === "no" ? false : null;
-  return variableDe(e, c.v).clase === "opciones" ? c.vals.includes(d.x) : comparar(c.op, d.x, c.n);
+  const v = variableDe(e, c.v);
+  if (v.clase === "multiple") { const x = d.x.split(" "); return c.todas ? c.vals.every((y) => x.includes(y)) : c.vals.some((y) => x.includes(y)); }
+  return conOpciones(v) ? c.vals.includes(d.x) : comparar(c.op, d.x, c.n);
 }
-const todas = (a) => (a.includes(false) ? false : a.includes(null) ? null : true);
+function todas(a) { return a.includes(false) ? false : a.includes(null) ? null : true; }
 const alguna = (a) => (a.includes(true) ? true : a.includes(null) ? null : false);
 export const entra = (e, r, i) => todas(i.base.map((c) => cumple(e, r, c)));
 export const suma = (e, r, i) => (i.une === "alguna" ? alguna : todas)(i.cond.map((c) => cumple(e, r, c)));

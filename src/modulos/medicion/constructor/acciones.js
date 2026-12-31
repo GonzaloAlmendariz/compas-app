@@ -1,12 +1,15 @@
 // Lo que se puede hacer con el estándar desde el mapa, la frase y el formulario. Todo cambio se puede deshacer.
 import { useCallback, useState } from "react";
-import { conectar, indicadorNuevo, posiblesSaltos, renombrar, renombrarOpcion, retirarVariable, variableNueva } from "../../../dominio/medicion/editar.js";
-import { cambiarOpcion, enUso, nombreIndicador, nombreVariable, variableDe } from "../../../dominio/medicion/estandar.js";
+import { conectar, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
+import { cambiarOpcion, enUso, nombreIndicador, nombreSeccion, nombreVariable, variableDe } from "../../../dominio/medicion/estandar.js";
 import { idDesde } from "../../../dominio/util.js";
 import { avisar, cambiarEstudio } from "../../../estado/tienda.js";
 
 const enIndicador = (id, f, texto, junto) => cambiarEstudio((x) => ({ indicadores: x.indicadores.map((i) => (i.id === id ? f(i) : i)) }), texto, junto);
 const enVariable = (id, f, texto, junto) => cambiarEstudio((x) => ({ variables: x.variables.map((v) => (v.id === id ? f(v) : v)) }), texto, junto);
+
+/** Guarda un orden nuevo, o dice por qué no se puede. */
+const ordenar = (r, junto) => (r.motivo ? avisar(`${r.motivo}.`) : cambiarEstudio({ variables: r.variables }, "", junto));
 
 export function useAcciones(e, elegir) {
   const [abrir, ponerAbrir] = useState(null), yaAbierta = useCallback(() => ponerAbrir(null), []);
@@ -27,20 +30,27 @@ export function useAcciones(e, elegir) {
     /** Soltar una variable sobre otra: la segunda se pregunta según la primera. */
     saltar: (destino, origen) => {
       const o = variableDe(e, origen), d = variableDe(e, destino);
-      if (o.clase !== "opciones") return avisar(`"${nombreVariable(o)}" no tiene opciones. Solo una pregunta con opciones puede abrir otra.`);
       if (!posiblesSaltos(e, destino).includes(o)) return avisar(`"${nombreVariable(o)}" va después en el formulario y no puede abrir una pregunta anterior.`);
-      enVariable(destino, (v) => ({ ...v, si: { v: origen, vals: v.si?.v === origen ? v.si.vals : [] } }), `"${nombreVariable(d)}" depende de "${nombreVariable(o)}". Falta elegir la respuesta`);
+      enVariable(destino, (v) => ({ ...v, si: v.si?.v === origen ? v.si : saltoNuevo(o) }), `"${nombreVariable(d)}" depende de "${nombreVariable(o)}". Falta elegir la respuesta`);
       elegir({ tipo: "v", id: destino });
     },
     nuevoIndicador: () => { const i = indicadorNuevo(e); cambiarEstudio((x) => ({ indicadores: [...x.indicadores, i] }), "Indicador añadido"); elegir({ tipo: "i", id: i.id }); },
     retirarIndicador: (i) => { elegir(null); cambiarEstudio((x) => ({ indicadores: x.indicadores.filter((y) => y.id !== i.id) }), `"${nombreIndicador(i)}" retirado`); },
     renombrarIndicador: (antes, id) => { enIndicador(antes, (i) => ({ ...i, id })); elegir({ tipo: "i", id }); },
-    nuevaVariable: (clase) => { const v = variableNueva(e, clase); cambiarEstudio((x) => ({ variables: [...x.variables, v] }), "Variable añadida"); elegir({ tipo: "v", id: v.id }); },
+    nuevaVariable: (clase, seccion) => { const v = variableNueva(e, clase); cambiarEstudio((x) => { const y = { ...x, variables: [...x.variables, v] }; return { variables: (seccion && llevar(y, v.id, seccion).variables) || y.variables }; }, "Variable añadida"); elegir({ tipo: "v", id: v.id }); },
     retirarVariable: (v) => { elegir(null); cambiarEstudio((x) => retirarVariable(x, v.id), `"${nombreVariable(v)}" retirada`); },
     renombrarVariable: (antes, id) => { cambiarEstudio((x) => renombrar(x, antes, id)); elegir({ tipo: "v", id }); },
     /** El nombre en Kobo sigue al texto mientras nada dependa de él. */
     opcion: (id, valor, rotulo) => cambiarEstudio((x) => { const r = cambiarOpcion(variableDe(x, id), valor, rotulo, !enUso(x)), y = { ...x, variables: x.variables.map((v) => (v.id === id ? r.variable : v)) }; return r.valor === valor ? y : renombrarOpcion(y, id, valor, r.valor); }, "", `opciones:${id}`),
+    /** Una o varias opciones. Las condiciones que la usan siguen valiendo: bastaba una y sigue bastando. */
+    clase: (id, clase) => cambiarEstudio((x) => normalizarClase(x, id, clase), "", `clase:${id}`),
+    sola: (id, valor, sola) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { sola: _, ...y } = o; return sola ? { ...y, sola } : y; }) }), "", `opciones:${id}`),
     nuevaOpcion: (id) => enVariable(id, (v) => ({ ...v, opciones: [...v.opciones, { valor: idDesde("opcion", v.opciones.map((o) => o.valor)), rotulo: "" }] }), "", `opciones:${id}`),
-    mover: (id, paso) => cambiarEstudio((x) => { const l = [...x.variables], k = l.findIndex((v) => v.id === id); [l[k], l[k + paso]] = [l[k + paso], l[k]]; return { variables: l }; }, "", `mover:${id}`),
+    mover: (id, paso) => ordenar(mover(e, id, paso), `mover:${id}`),
+    llevar: (id, seccion) => ordenar(llevar(e, id, seccion)),
+    seccion: (id, c, junto = `${Object.keys(c)[0]}:${id}`) => cambiarEstudio((x) => ({ secciones: x.secciones.map((s) => (s.id === id ? { ...s, ...c } : s)) }), "", junto),
+    nuevaSeccion: () => { const s = seccionNueva(e); cambiarEstudio((x) => ({ secciones: [...(x.secciones ?? []), s] }), "Sección añadida"); ponerAbrir(`seccion:${s.id}`); },
+    moverSeccion: (id, paso) => ordenar(moverSeccion(e, id, paso), `mover:${id}`),
+    retirarSeccion: (s) => cambiarEstudio((x) => retirarSeccion(x, s.id), `"${nombreSeccion(s)}" retirada. Sus preguntas siguen en el formulario`),
   };
 }

@@ -1,13 +1,14 @@
 import { PencilLine, Search } from "lucide-react";
 import { useDeferredValue, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { faltaEn, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe } from "../../dominio/medicion/estandar.js";
+import { condicionesDe, faltaEn, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe } from "../../dominio/medicion/estandar.js";
 import { aporta, papelEnTexto, valorDe } from "../../dominio/medicion/evaluar.js";
 import { ESTADO_REGISTRO, claveCorreccion, estadoRegistro, mostrar, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { clave, limpio } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
+import { Varias } from "../../ui/varias.jsx";
 import { Boton, Campo, DePersona, Encabezado, Panel, Resultado, Vacio, cx } from "../../ui/piezas.jsx";
 
 const TONO = { estandar: "bien", revisar: "medio", apartado: "incompleto" }, TANDA = 70;
@@ -33,7 +34,7 @@ export function Base({ estudio: e, orden, elemento, ir }) {
         : !filas.length ? <Vacio titulo="Ningún registro cumple los filtros."><Boton onClick={() => cambiar({ texto: "", medicion: "", fuente: "", estado: "" })}>Quitar filtros</Boton></Vacio>
           : <div className="tabla-caja" tabIndex={0} role="region" aria-label="Registros"><table className="tabla tabla--apila tabla--base"><thead><tr><th scope="col">Código</th>{vars.map((v) => <th key={v.id} scope="col">{nombreVariable(v)}</th>)}<th scope="col">Fuente</th><th scope="col">Estado</th></tr></thead><tbody>
             {filas.slice(0, cuantas).map((r) => <tr key={r.id} className={cx("fila", r === abierto && "es-actual")} onClick={() => ir("base", r.id)}><td><button type="button" className="fila__nombre" aria-current={r === abierto || undefined}>{r.codigo ?? "Sin código"}</button>{r.grupo && <small>{r.grupo}</small>}</td>
-              {vars.map((v) => <td key={v.id} data-r={nombreVariable(v)}><Valor v={v} r={r} noVa={Boolean(v.si) && valorDe(e, r, v.id).estado === "no"} decision={e.valores[r.claves[v.id]]} /></td>)}
+              {vars.map((v) => <td key={v.id} data-r={nombreVariable(v)}><Valor v={v} r={r} noVa={condicionesDe(e, v).length > 0 && valorDe(e, r, v.id).estado === "no"} decision={e.valores[r.claves[v.id]]} /></td>)}
               <td data-r="Fuente">{r.fuente.nombre}<small>{nombreMedicion(r.medicion)}</small></td><td data-r="Estado"><Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} /></td></tr>)}
           </tbody></table>{filas.length > cuantas && <div className="botones mas"><Boton onClick={() => ver(cuantas + TANDA)}>Mostrar {Math.min(TANDA, filas.length - cuantas)} más</Boton></div>}</div>}
     </div>{abierto && <Registro key={abierto.id} r={abierto} e={e} orden={orden} ir={ir} />}</div>
@@ -62,7 +63,7 @@ function Registro({ r, e, orden, ir }) {
 
 function Celda({ v, r, e }) {
   const [abierta, abrir] = useState(false), [valor, poner] = useState(""), [motivo, escribir] = useState(""), [error, ponerError] = useState(""), boton = useRef(null);
-  const crudo = limpio(r.crudo[v.id]), final = mostrar(v, r.valores[v.id]), clave2 = claveCorreccion(v, r.fuente.id, r.fila), d = e.valores[r.claves[v.id]], corregida = Boolean(e.valores[clave2]), noVa = v.si && valorDe(e, r, v.id).estado === "no";
+  const crudo = limpio(r.crudo[v.id]), final = mostrar(v, r.valores[v.id]), clave2 = claveCorreccion(v, r.fuente.id, r.fila), d = e.valores[r.claves[v.id]], corregida = Boolean(e.valores[clave2]), noVa = condicionesDe(e, v).length > 0 && valorDe(e, r, v.id).estado === "no";
   const cerrar = () => { abrir(false); ponerError(""); setTimeout(() => boton.current?.focus(), 0); };
   const falta = !valor ? "Falta el valor" : !motivo.trim() ? "Falta el motivo" : !e.revisor.trim() ? "Falta la persona que corrige" : "";
   const guardar = () => {
@@ -77,7 +78,7 @@ function Celda({ v, r, e }) {
         <small>{crudo ? `Llegó como "${crudo}"` : r.fuente.columnas[v.id] ? "Llegó en blanco" : ""}</small>{d && <small>{d.autor}, {fecha(d.fecha)}: {d.motivo}</small>}</div>
         {!abierta && <div className="botones">{corregida && <Boton tipo="enlace" onClick={retirar} aria-label={`Retirar la corrección de ${nombreVariable(v)}`}>Retirar</Boton>}<button type="button" ref={boton} className="boton boton--borde boton--compacto" aria-label={`Corregir ${nombreVariable(v)}`} onClick={() => { poner(""); escribir(""); abrir(true); }}><PencilLine size={16} aria-hidden />Corregir</button></div>}</div>
       {abierta && <form className="registro__correccion" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>
-        <Campo rotulo="Valor correcto" error={error}>{(a) => v.opciones ? <select {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }}><option value="">Elegir</option>{v.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value="sin-dato">Sin dato</option></select> : <input type="text" {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} />}</Campo>
+        {v.clase === "multiple" ? <Varias v={v} rotulo="Valor correcto" valor={valor} sinDato="sin-dato" error={error} alCambiar={(x) => { poner(x); ponerError(""); }} /> : <Campo rotulo="Valor correcto" error={error}>{(a) => v.opciones ? <select {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }}><option value="">Elegir</option>{v.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value="sin-dato">Sin dato</option></select> : <input type="text" {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} />}</Campo>}
         <Campo rotulo="Motivo"><input type="text" value={motivo} onChange={(x) => escribir(x.target.value)} /></Campo>
         <Campo rotulo="Persona que corrige"><input type="text" value={e.revisor} onChange={(x) => cambiarEstudio({ revisor: x.target.value })} /></Campo>
         <div className="botones"><Boton type="submit" tipo="principal" motivo={falta}>Guardar corrección</Boton><Boton onClick={cerrar}>Cancelar</Boton></div>

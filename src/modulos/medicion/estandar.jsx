@@ -26,12 +26,12 @@ export function Estandar({ estudio: e, orden, errores, elemento, ir }) {
   return (
     <div className={cx("vista", pestana !== "padron" && "vista--ancha")}>
       <Encabezado titulo="Estándar" detalle={e.nombre} recorrido={pestana === "mapa" ? "estandar" : undefined}><Segmentado rotulo="Parte del estándar" opciones={PESTANAS} valor={pestana} alElegir={(p) => ir("estandar", p === "mapa" ? "" : p)} /></Encabezado>
-      {pestana === "mapa" ? <PestanaIndicadores e={e} orden={orden} errores={errores} sel={vigente} acciones={a} /> : pestana === "formulario" ? <Formulario e={e} errores={errores} sel={vigente} acciones={a} /> : <PestanaPadron e={e} errores={errores.filter((x) => x.calculo)} />}
+      {pestana === "mapa" ? <PestanaIndicadores ir={ir} e={e} orden={orden} errores={errores} sel={vigente} acciones={a} /> : pestana === "formulario" ? <Formulario e={e} errores={errores} sel={vigente} acciones={a} /> : <PestanaPadron e={e} errores={errores.filter((x) => x.calculo)} />}
     </div>
   );
 }
 
-function PestanaIndicadores({ e, orden, errores, sel, acciones: a }) {
+function PestanaIndicadores({ e, ir, orden, errores, sel, acciones: a }) {
   const i = sel?.tipo === "i" && e.indicadores.find((x) => x.id === sel.id), v = sel?.tipo === "v" && variableDe(e, sel.id), panel = useRef(null);
   useEffect(() => {
     if (!sel) return;
@@ -43,13 +43,13 @@ function PestanaIndicadores({ e, orden, errores, sel, acciones: a }) {
     <Mapa e={e} orden={orden} sel={sel} acciones={a} />
     <aside ref={panel} className={cx("detalle", sel && "detalle--abierto")} aria-label={i ? `Indicador: ${nombreIndicador(i)}` : v ? "Variable" : "Estudio"} data-ayuda="detalle">
       {sel && <button type="button" className="boton boton--icono detalle__cerrar" aria-label="Cerrar el detalle" title="Cerrar el detalle" onClick={() => a.elegir(null)}><X size={18} aria-hidden /></button>}
-      {i ? <EditorIndicador key={i.id} e={e} i={i} orden={orden} acciones={a} /> : v ? <EditorVariable key={v.id} e={e} v={v} acciones={a} /> : <DelEstudio e={e} errores={errores} elegir={a.elegir} />}
+      {i ? <EditorIndicador key={i.id} e={e} i={i} orden={orden} acciones={a} /> : v ? <EditorVariable key={v.id} e={e} v={v} acciones={a} /> : <DelEstudio e={e} errores={errores} elegir={a.elegir} ir={ir} />}
     </aside>
   </div>;
 }
 
 /** Sin nada elegido, el panel muestra el estudio: cómo se llama cada registro, lo que falta y la constancia. */
-function DelEstudio({ e, errores, elegir }) {
+function DelEstudio({ e, errores, elegir, ir }) {
   const entrada = useRef(null), [error, ponerError] = useState("");
   const abrir = async (f) => {
     ponerError("");
@@ -62,7 +62,7 @@ function DelEstudio({ e, errores, elegir }) {
     <Campo rotulo="Nombre"><input type="text" value={e.nombre} onChange={(x) => poner({ nombre: x.target.value })} /></Campo>
     <div className="linea linea--campos"><Campo rotulo="Registro, en singular"><input type="text" value={e.uno} onChange={(x) => poner({ uno: x.target.value })} /></Campo><Campo rotulo="En plural"><input type="text" value={e.varios} onChange={(x) => poner({ varios: x.target.value })} /></Campo></div>
     <section><h3>{errores.length ? "Por completar" : "Definición"}</h3>
-      {errores.length > 0 ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul> : <Constancia e={e} />}</section>
+      {errores.length > 0 ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : x.seccion ? <button type="button" className="boton boton--enlace" onClick={() => ir("estandar", "formulario")}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul> : <Constancia e={e} />}</section>
     <section><h3>Ficha en Excel</h3><p className="apagado">Plantilla para cargar indicadores que ya definió el financiador.</p>
       <div className="botones">
         <input ref={entrada} type="file" accept=".xlsx" hidden aria-label="Ficha en Excel" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} />

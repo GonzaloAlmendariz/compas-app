@@ -1,6 +1,6 @@
 // Hojas del expediente que se entrega. La base puede ir sin el código de cada caso.
 import { redondear } from "../util.js";
-import { cambiosDesdeFijada, cifraEnTexto, conIndicador, cuenta, enFormulario, identificacion, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe } from "./estandar.js";
+import { cambiosDesdeFijada, cifraEnTexto, conOpciones, condicionesDe, conIndicador, cuenta, enFormulario, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe } from "./estandar.js";
 import { aporta, completos, entra, papel, suma, valorDe } from "./evaluar.js";
 import { avance, calcular, contraFijada, efectos, equivalencia, medicionesConDatos, noAportan } from "./indicador.js";
 import { retirador } from "./personales.js";
@@ -24,9 +24,11 @@ export function claveDeCasos(e, orden, semilla) {
 const PAPEL = { suma: "Suma", no: "No suma", fuera: "Fuera de la base", revisar: "Por revisar", dudaSi: "Por revisar, sumaría", dudaNo: "Por revisar, no sumaría" }, NO_CORRESPONDE = "No corresponde";
 const texto = (t) => `"${String(t).replace(/"/g, '""')}"`;
 
+const marca = (v, c, x) => { const t = v.opciones.filter((o) => c.vals.includes(o.valor)).map((o) => (v.clase === "multiple" ? `ISNUMBER(FIND(${texto(`; ${o.rotulo};`)},"; "&${x}&";"))` : `${x}=${texto(o.rotulo)}`)); return `${v.clase === "multiple" && c.todas ? "AND" : "OR"}(${t.join(",")})`; };
+const condicionX = (e, c, celda) => { const x = celda(c.v), v = variableDe(e, c.v); return `IF(${x}=${texto(NO_CORRESPONDE)},0,IF(${x}="",0.5,IF(${conOpciones(v) ? marca(v, c, x) : `${x}${c.op}${c.n}`},1,0)))`; };
 /** Fórmulas de una fila de la base. celda(variable) da la dirección. Una condición vale 1, 0 o 0.5 si falta el dato: "y" es el mínimo y "o", el máximo. */
 function formulas(e, i, celda) {
-  const cond = (c) => { const x = celda(c.v), v = variableDe(e, c.v); return `IF(${x}=${texto(NO_CORRESPONDE)},0,IF(${x}="",0.5,IF(${v.clase === "opciones" ? `OR(${v.opciones.filter((o) => c.vals.includes(o.valor)).map((o) => `${x}=${texto(o.rotulo)}`).join(",")})` : `${x}${c.op}${c.n}`},1,0)))`; };
+  const cond = (c) => condicionX(e, c, celda);
   const base = i.base.length ? `MIN(${i.base.map(cond).join(",")})` : "1";
   if (i.tipo === "porcentaje") {
     const s = `${i.une === "alguna" ? "MAX" : "MIN"}(${i.cond.map(cond).join(",")})`;
@@ -57,7 +59,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
     ...e.fuentes.map((x) => [`Fuente, ${nombreMedicion(x.medicion).toLowerCase()}`, `${T(x.nombre)}: ${x.filas.length} registros, cargada el ${x.cargada}`]),
     ...inds.flatMap((i) => {
       const w = vista(i), t = (x) => cifraEnTexto(i, x), cambios = cambiosDesdeFijada(w);
-      return [["", ""], ["Indicador", nombreIndicador(i)], ["Origen de la definición", i.origen], ["Cuenta", cuenta(w)], ["Unidad", i.tipo === "porcentaje" ? `Porcentaje de ${varios}` : unidadDe(e, i) || "Sin unidad"], ["Meta", i.meta === null || i.meta === undefined ? "Sin meta" : `${i.meta}${i.tipo === "porcentaje" ? " %" : ""}`],
+      return [["", ""], ["Indicador", nombreIndicador(i)], ["Origen de la definición", i.origen], ["Cuenta", cuenta(w)], ["Unidad", i.tipo === "porcentaje" ? `Porcentaje de ${varios}` : unidadDe(e, i) || "Sin unidad"], ["Meta", metaEnTexto(e, i) || "Sin meta"],
         ...(cambios.length ? [["Cambios desde que se fijó", cambios.join(", ")]] : []),
         ...ms.flatMap((m) => {
           const r = calcular(w, orden, m.id), c = contraFijada(w, m.id), sin = noAportan(w, m.id);
@@ -74,16 +76,17 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
     const celda = (v) => `$${L(colVar(v))}${k + 2}`;
     const dato = (v) => { if (r.apartado) return r.valores[v.id] ?? null; const d = valorDe(e, r, v.id); return d.estado === "no" ? NO_CORRESPONDE : d.estado === "dato" ? d.x : null; };
     return [codigo(r), nombreMedicion(r.medicion), ...(hayGrupo ? [r.grupo ?? ""] : []),
-      ...usan.map((v) => { const x = dato(v); if (v.clase !== "calculada") return x === NO_CORRESPONDE ? x : v.clase === "entero" ? x ?? "" : mostrar(v, x);
+      ...usan.map((v) => { const x = dato(v); if (v.clase !== "calculada") return x === NO_CORRESPONDE ? x : v.clase === "entero" ? x ?? "" : mostrar(v, x, "; ");
         const [a, b] = [celda(v.a), celda(v.b)], op = { div: "/", por: "*", mas: "+", menos: "-" }[v.op];
-        return { f: `IF(OR(${a}=${texto(NO_CORRESPONDE)},${b}=${texto(NO_CORRESPONDE)}),${texto(NO_CORRESPONDE)},IF(OR(${a}="",${b}=""${v.op === "div" ? `,${b}=0` : ""}),"",${a}${op}${b}))`, v: x ?? "" }; }),
+        const abre = condicionesDe(e, v).map((c) => condicionX(e, c, celda)), f = `IF(OR(${a}=${texto(NO_CORRESPONDE)},${b}=${texto(NO_CORRESPONDE)}),${texto(NO_CORRESPONDE)},IF(OR(${a}="",${b}=""${v.op === "div" ? `,${b}=0` : ""}),"",${a}${op}${b}))`;
+        return { f: abre.length ? `IF(MIN(${abre.join(",")})=0,${texto(NO_CORRESPONDE)},IF(MIN(${abre.join(",")})<1,"",${f}))` : f, v: x ?? "" }; }),
       ...inds.flatMap((i) => { const n = columnasDe(i); if (r.apartado) return n.map(() => "Repetido"); if (!aporta(e, r.fuente, i)) return n.map(() => "La fuente no lo trae"); if (!r.codigo) return n.map(() => PAPEL.revisar);
         const v = valores(e, i, r); return formulas(e, i, celda).map((x, j) => ({ f: x, v: v[j] })); }),
       T(r.fuente.nombre), ESTADO_REGISTRO[estadoRegistro(r)], ...preguntas.map((v) => T(r.crudo[v.id]))];
   })];
 
   const libro = [["Variable", "Pregunta", "Valores", "Uso"], ["caso", sinCodigos ? "Número asignado para la entrega" : id.pregunta, sinCodigos ? "C, guion y número" : reglaDe(id), "Identificación"], ["medicion", "", "Línea base, Seguimiento, Cierre", "Comparación"], ...(hayGrupo ? [["grupo", "Asignado en el padrón", [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))].join(", "), "Comparación"]] : []),
-    ...usan.map((v) => [v.id, v.clase === "calculada" ? `Calculada: ${nombreVariable(v)}` : v.pregunta, `${v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : v.clase === "calculada" ? `${nombreVariable(variableDe(e, v.a))} ${{ div: "entre", por: "por", mas: "más", menos: "menos" }[v.op]} ${nombreVariable(variableDe(e, v.b))}` : reglaDe(v)}${v.si ? `. ${NO_CORRESPONDE} si no se debía preguntar` : ""}`, usoDe(e, v)]),
+    ...usan.map((v) => [v.id, v.clase === "calculada" ? `Calculada: ${nombreVariable(v)}` : v.pregunta, `${v.opciones ? `${v.clase === "multiple" ? "Una o varias, separadas por punto y coma: " : ""}${v.opciones.map((o) => o.rotulo).join(", ")}` : v.clase === "calculada" ? `${nombreVariable(variableDe(e, v.a))} ${{ div: "entre", por: "por", mas: "más", menos: "menos" }[v.op]} ${nombreVariable(variableDe(e, v.b))}` : reglaDe(v)}${condicionesDe(e, v).length ? `. ${NO_CORRESPONDE} si no se debía preguntar` : ""}`, usoDe(e, v)]),
     ...inds.flatMap((i) => columnasDe(i).map((c, k) => [c, nombreIndicador(i), i.tipo === "porcentaje" ? Object.values(PAPEL).join(", ") : `${k ? "Valor del divisor" : "Valor que entra a la cuenta"}, ${PAPEL.fuera} o ${PAPEL.revisar}`, "Resultado del registro en el indicador"])),
     ["fuente", "", "", "Origen del registro"], ["estado", "", Object.values(ESTADO_REGISTRO).join(", "), "Solo suma lo que está en el estándar"], ["original_", "", "Valor como llegó. Los datos personales retirados se señalan entre corchetes", "Verificación"]];
 
@@ -121,8 +124,8 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
 
 /** Partes del estudio de las que depende el expediente, cada una con una huella corta. */
 const partes = (e) => {
-  const { nombre, uno, varios, indicadores, variables, padron, fijada, fuentes, valores, repetidos, conservados } = e;
-  return Object.fromEntries(Object.entries({ "el estándar": [nombre, uno, varios, indicadores, variables, fijada], "el padrón": padron, "las fuentes": fuentes, "las decisiones": conservados?.length ? [valores, repetidos, conservados] : [valores, repetidos] }).map(([k, x]) => [k, mezcla(JSON.stringify(x))]));
+  const { nombre, uno, varios, indicadores, variables, secciones, padron, fijada, fuentes, valores, repetidos, conservados } = e;
+  return Object.fromEntries(Object.entries({ "el estándar": [nombre, uno, varios, indicadores, variables, fijada, ...(secciones?.length ? [secciones] : [])], "el padrón": padron, "las fuentes": fuentes, "las decisiones": conservados?.length ? [valores, repetidos, conservados] : [valores, repetidos] }).map(([k, x]) => [k, mezcla(JSON.stringify(x))]));
 };
 /** Constancia de un expediente descargado, para saber después si sigue vigente. */
 export const registrarEntrega = (e, fecha) => ({ fecha, partes: partes(e) });

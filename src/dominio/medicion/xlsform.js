@@ -1,20 +1,20 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { idDesde, limpio } from "../util.js";
-import { enFormulario, faltaEn, nombreIndicador, nombreVariable, patronCodigo, reglaDe, variableDe } from "./estandar.js";
+import { conOpciones, condicionesDe, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, reglaDe, seccionDe, variableDe } from "./estandar.js";
 
 const S = (id) => `\${${id}}`;
 const o = (a) => (a.length > 1 ? `(${a.join(" or ")})` : a[0]);
 const OP = { div: "div", por: "*", mas: "+", menos: "-" };
+const varias = (id, vals, todas) => { const t = vals.map((x) => `selected(${S(id)}, '${x}')`); return todas && t.length > 1 ? `(${t.join(" and ")})` : o(t); };
 const eligio = (id, vals) => o(vals.map((x) => `${S(id)} = '${x}'`));
-const cumpleX = (e, c) => (variableDe(e, c.v).clase === "opciones" ? eligio(c.v, c.vals) : `(${S(c.v)} != '' and ${S(c.v)} ${c.op} ${c.n})`);
-/** Expresión que es cierta si la pregunta no correspondía. "" si siempre se hace. */
+const cumpleX = (e, c) => (variableDe(e, c.v).clase === "multiple" ? varias(c.v, c.vals, c.todas) : conOpciones(variableDe(e, c.v)) ? eligio(c.v, c.vals) : `(${S(c.v)} != '' and ${S(c.v)} ${c.op} ${c.n})`);
+/** Casos en que la pregunta no correspondía, como expresiones. Lista vacía si siempre se hace. */
 function noCorresponde(e, id) {
-  const v = variableDe(e, id);
-  if (v.clase === "calculada") return [...new Set([noCorresponde(e, v.a), noCorresponde(e, v.b)])].filter(Boolean).join(" or ");
-  if (!v.si?.vals.length) return "";
-  return [`(${S(v.si.v)} != '' and not(${eligio(v.si.v, v.si.vals)}))`, noCorresponde(e, v.si.v)].filter(Boolean).join(" or ");
+  const v = variableDe(e, id), partes = condicionesDe(e, v).flatMap((c) => noCumple(e, c));
+  return [...new Set(v.clase === "calculada" ? [...partes, ...noCorresponde(e, v.a), ...noCorresponde(e, v.b)] : partes)];
 }
-const noCumpleX = (e, c) => o([`(${S(c.v)} != '' and not(${cumpleX(e, c)}))`, noCorresponde(e, c.v)].filter(Boolean));
+function noCumple(e, c) { return [`(${S(c.v)} != '' and not(${cumpleX(e, c)}))`, ...noCorresponde(e, c.v)]; }
+const noCumpleX = (e, c) => o(noCumple(e, c));
 /** 1 si cumple, 0 si no, vacío si falta el dato. */
 function juntaX(e, conds, une) {
   const si = conds.map((c) => cumpleX(e, c)), no = conds.map((c) => noCumpleX(e, c));
@@ -30,17 +30,34 @@ export function calculosDe(e, i) {
   return filas;
 }
 
+/** Preguntas del formulario por bloques seguidos: { seccion o null, variables }. Una sección va entera donde aparece su primera pregunta. */
+export function bloques(e, variables = enFormulario(e)) {
+  const out = [];
+  for (const v of variables) {
+    const s = seccionDe(e, v), b = s ? out.find((x) => x.seccion === s) : out.at(-1);
+    if (b && b.seccion === s) b.variables.push(v); else out.push({ seccion: s, variables: [v] });
+  }
+  return out;
+}
+
 /** Hojas survey, choices y settings. */
 export function xlsform(e, version) {
   const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"]], choices = [["list_name", "name", "label"]];
-  for (const v of enFormulario(e)) {
-    const rel = v.si?.vals.length ? eligio(v.si.v, v.si.vals).replace(/^\((.*)\)$/, "$1") : "", comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
-    if (v.clase === "opciones") {
-      survey.push([`select_one ${v.id}_op`, ...comun, "", rel, "", "", ""]);
+  const abre = (c) => (c && condicionesDe({}, { si: c }).length ? cumpleX(e, c).replace(/^\((.*)\)$/, "$1") : ""), usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);
+  const pregunta = (v) => {
+    const rel = abre(v.si), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
+    if (conOpciones(v)) {
+      const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
+      survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? `${enLista(solas.map((x) => `"${limpio(x.rotulo)}"`))} no se combina con otras respuestas.` : "", ""]);
       for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo)]);
     } else if (v.clase === "entero") survey.push(["integer", ...comun, "", rel, `. >= ${v.minimo} and . <= ${v.maximo}`, `Escribe un número entero de ${v.minimo} a ${v.maximo}.`, ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", v.cifras ? `Formato: ${reglaDe(v)}.` : "", ""]);
     else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(v.a)} != '' and ${S(v.b)} != ''${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
+  };
+  for (const { seccion: s, variables } of bloques(e)) {
+    if (s) { const n = idDesde(`s ${s.nombre}`, usados); usados.push(n); survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s.si), "", "", ""]); }
+    variables.forEach(pregunta);
+    if (s) survey.push(["end_group", "", "", "", "", "", "", "", ""]);
   }
   for (const i of e.indicadores) for (const c of calculosDe(e, i)) survey.push(["calculate", c.nombre, limpio(c.rotulo), "", "", "", "", "", c.expresion]);
   return [

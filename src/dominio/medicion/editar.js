@@ -1,10 +1,16 @@
 // Cambios al estándar desde el constructor: unir, retirar y ordenar variables. Funciones puras.
 import { idDesde } from "../util.js";
-import { esNumero, nombreVariable, variableDe } from "./estandar.js";
+import { conOpciones, esNumero, nombreVariable, seccionDe, usos, variableDe } from "./estandar.js";
 
 let serie = 0;
 export const idCondicion = () => `c${Date.now().toString(36)}${serie++}`;
-export const condicionNueva = (v) => (v.clase === "opciones" ? { id: idCondicion(), v: v.id, vals: [] } : { id: idCondicion(), v: v.id, op: ">=", n: null });
+export const condicionNueva = (v) => (conOpciones(v) ? { id: idCondicion(), v: v.id, vals: [] } : { id: idCondicion(), v: v.id, op: ">=", n: null });
+
+/** Condición que abre una pregunta o una sección, todavía sin respuesta. */
+export const saltoNuevo = (v) => { const { id, ...c } = condicionNueva(v); return c; };
+/** Aplica un cambio a toda condición del estándar: las que abren preguntas y secciones, y las de los indicadores. */
+const enCondiciones = (e, f) => ({ ...e, variables: e.variables.map((v) => (v.si ? { ...v, si: f(v.si) } : v)), ...(e.secciones && { secciones: e.secciones.map((s) => (s.si ? { ...s, si: f(s.si) } : s)) }),
+  indicadores: e.indicadores.map((i) => ({ ...i, cond: i.cond.map(f).filter(Boolean), base: i.base.map(f).filter(Boolean) })) });
 
 /** Une una variable a un indicador en el lugar que le toca. { indicador, condicion } o { motivo } si no se puede. */
 export function conectar(e, i, id, lugar) {
@@ -22,39 +28,78 @@ export function conectar(e, i, id, lugar) {
 
 /** Retira una variable y todo lo que apuntaba a ella. */
 export function retirarVariable(e, id) {
-  const fuera = new Set([id, ...e.variables.filter((v) => v.clase === "calculada" && (v.a === id || v.b === id)).map((v) => v.id)]);
-  return { ...e, variables: e.variables.filter((v) => !fuera.has(v.id)).map((v) => (v.si && fuera.has(v.si.v) ? { ...v, si: null } : v)),
-    indicadores: e.indicadores.map((i) => ({ ...i, cond: i.cond.filter((c) => !fuera.has(c.v)), base: i.base.filter((c) => !fuera.has(c.v)), num: fuera.has(i.num) ? null : i.num, den: fuera.has(i.den) ? null : i.den })) };
+  const fuera = new Set([id, ...e.variables.filter((v) => v.clase === "calculada" && (v.a === id || v.b === id)).map((v) => v.id)]), x = enCondiciones(e, (c) => (fuera.has(c.v) ? null : c));
+  return { ...x, variables: x.variables.filter((v) => !fuera.has(v.id)), indicadores: x.indicadores.map((i) => ({ ...i, num: fuera.has(i.num) ? null : i.num, den: fuera.has(i.den) ? null : i.den })) };
 }
 export function retirarOpcion(e, id, valorOpcion) {
-  const sin = (x) => (x.v === id && x.vals ? { ...x, vals: x.vals.filter((y) => y !== valorOpcion) } : x);
-  return { ...e, variables: e.variables.map((v) => ({ ...v, ...(v.id === id && { opciones: v.opciones.filter((o) => o.valor !== valorOpcion) }), ...(v.si && { si: sin(v.si) }) })), indicadores: e.indicadores.map((i) => ({ ...i, cond: i.cond.map(sin), base: i.base.map(sin) })) };
-}
-/** Preguntas anteriores que pueden decidir si esta se hace. */
-export const posiblesSaltos = (e, id) => e.variables.slice(0, e.variables.findIndex((v) => v.id === id)).filter((v) => v.clase === "opciones");
-/** Motivo que impide mover una pregunta un lugar, o "". */
-export function motivoMover(e, id, paso) {
-  const k = e.variables.findIndex((v) => v.id === id), v = e.variables[k], o = e.variables[k + paso];
-  if (!o) return paso < 0 ? "Es la primera" : "Es la última";
-  const depende = (x, y) => x.si?.v === y.id || (x.clase === "calculada" && (x.a === y.id || x.b === y.id));
-  if (paso < 0 && depende(v, o)) return `Depende de "${nombreVariable(o)}"`;
-  if (paso > 0 && depende(o, v)) return `"${nombreVariable(o)}" depende de esta`;
-  return "";
+  const x = enCondiciones(e, (c) => (c.v === id && c.vals ? { ...c, vals: c.vals.filter((y) => y !== valorOpcion) } : c));
+  return { ...x, variables: x.variables.map((v) => (v.id === id ? { ...v, opciones: v.opciones.filter((o) => o.valor !== valorOpcion) } : v)) };
 }
 
+// ---------- Orden y secciones ----------
+/** Preguntas anteriores que pueden decidir si esta se hace, o si se abre una sección. */
+export const posiblesSaltos = (e, id) => anteriores(e, e.variables.findIndex((v) => v.id === id));
+export const saltosDeSeccion = (e, id) => { const k = e.variables.findIndex((v) => v.seccion === id); return anteriores(e, k < 0 ? e.variables.length : k); };
+const anteriores = (e, k) => e.variables.slice(0, k).filter((v) => v.clase !== "codigo");
+
+/** Dependencias que el orden no respeta: [la que depende, de quién]. */
+function rotas(e) {
+  const lugar = new Map(e.variables.map((v, k) => [v.id, k]));
+  return e.variables.flatMap((v) => [v.si?.v, seccionDe(e, v)?.si?.v, ...(v.clase === "calculada" ? [v.a, v.b] : [])].filter((x) => x && lugar.get(x) >= lugar.get(v.id)).map((x) => [v.id, x]));
+}
+/** El orden nuevo, con cada sección junta, o el motivo que lo impide. */
+function probar(e, variables) {
+  const juntas = []; // una sección va entera donde aparece su primera pregunta
+  for (const v of variables) if (!juntas.includes(v)) juntas.push(v, ...(v.seccion ? variables.filter((x) => x !== v && x.seccion === v.seccion) : []));
+  const antes = new Set(rotas(e).map(String)), mal = rotas({ ...e, variables: juntas }).find((x) => !antes.has(String(x)));
+  return mal ? { motivo: `"${nombreVariable(variableDe(e, mal[0]))}" depende de "${nombreVariable(variableDe(e, mal[1]))}"` } : { variables: juntas };
+}
+const sin = (lista, ...x) => lista.filter((y) => !x.includes(y));
+const poner = (lista, k, ...x) => [...lista.slice(0, k), ...x, ...lista.slice(k)];
+const FUERA = "El código identifica al registro y va fuera de las secciones";
+/** Mueve una pregunta un lugar. Al pasar el borde de una sección entra en ella o sale. { variables } o { motivo } */
+export function mover(e, id, paso) {
+  const u = usos(e), v = variableDe(e, id), lista = e.variables.filter((x) => Boolean(u.get(x.id).length) === Boolean(u.get(id).length)), o = lista[lista.indexOf(v) + paso], de = v.seccion ?? null, a = o?.seccion ?? null;
+  if (!o && !de) return { motivo: paso < 0 ? "Es la primera" : "Es la última" };
+  if (a && v.clase === "codigo") return { motivo: FUERA };
+  if (de !== a) return probar(e, e.variables.map((x) => (x === v ? { ...v, seccion: a } : x)));
+  const resto = sin(e.variables, v);
+  return probar(e, poner(resto, resto.indexOf(o) + (paso > 0 ? 1 : 0), v));
+}
+export const motivoMover = (e, id, paso) => mover(e, id, paso).motivo ?? "";
+/** Lleva una pregunta a otra sección, o fuera de todas con null. */
+export function llevar(e, id, seccion) {
+  const v = variableDe(e, id), x = { ...v, seccion }, resto = sin(e.variables, v), grupo = resto.filter((y) => y.seccion && y.seccion === (seccion ?? v.seccion));
+  if (v.clase === "codigo" && seccion) return { motivo: FUERA };
+  if (!grupo.length) return probar(e, e.variables.map((y) => (y === v ? x : y)));
+  const r = probar(e, poner(resto, resto.indexOf(grupo.at(-1)) + 1, x));
+  return r.motivo ? probar(e, poner(resto, resto.indexOf(grupo[0]), x)) : r;
+}
+/** Mueve una sección entera, sobre la sección o la pregunta vecina. */
+export function moverSeccion(e, id, paso) {
+  const grupo = e.variables.filter((v) => v.seccion === id), resto = sin(e.variables, ...grupo), k = e.variables.indexOf(paso < 0 ? grupo[0] : grupo.at(-1)), o = grupo.length ? e.variables[k + paso] : null;
+  if (!o) return { motivo: grupo.length ? (paso < 0 ? "Es la primera" : "Es la última") : "No tiene preguntas" };
+  const vecinos = o.seccion ? resto.filter((v) => v.seccion === o.seccion) : [o];
+  return probar(e, poner(resto, paso < 0 ? resto.indexOf(vecinos[0]) : resto.indexOf(vecinos.at(-1)) + 1, ...grupo));
+}
+export const seccionNueva = (e) => ({ id: idDesde("seccion 1", (e.secciones ?? []).map((s) => s.id)), nombre: "", si: null });
+/** Quita la sección y conserva sus preguntas. */
+export const retirarSeccion = (e, id) => ({ secciones: e.secciones.filter((s) => s.id !== id), variables: e.variables.map((v) => (v.seccion === id ? { ...v, seccion: null } : v)) });
 
 export const indicadorNuevo = (e) => ({ id: idDesde("i 1", [...e.indicadores, ...e.variables].map((x) => x.id)).replace(/^i_1_/, "i_"), nombre: "", origen: "Equipo técnico", meta: null, tipo: "porcentaje", une: "todas", cond: [], base: [], num: null, den: null });
 export function variableNueva(e, clase) {
   const n = e.variables.filter((v) => v.clase === "entero"), base = { id: idDesde("variable", [...e.variables, ...e.indicadores].map((v) => v.id)), nombre: "", clase, pregunta: "", ayuda: "" };
-  return clase === "opciones" ? { ...base, opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }] } : clase === "entero" ? { ...base, minimo: 0, maximo: 100, unidad: "", tramos: [0] } : { ...base, a: n[0].id, op: "div", b: (n[1] ?? n[0]).id, unidad: "" };
+  return clase === "opciones" || clase === "multiple" ? { ...base, opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }] } : clase === "entero" ? { ...base, minimo: 0, maximo: 100, unidad: "", tramos: [0] } : { ...base, a: n[0].id, op: "div", b: (n[1] ?? n[0]).id, unidad: "" };
+}
+/** Pasa una pregunta de una a varias opciones, o al revés. Con varias no hay cruce, porque un registro caería en dos categorías. */
+export function normalizarClase(e, id, clase) {
+  const x = enCondiciones(e, (c) => { if (c.v !== id || clase === "multiple") return c; const { todas, ...y } = c; return y; });
+  return { ...x, variables: x.variables.map((v) => (v.id !== id ? v : { ...v, clase, cruce: clase === "multiple" ? false : v.cruce, opciones: clase === "multiple" ? v.opciones : v.opciones.map(({ sola, ...o }) => o) })) };
 }
 /** Cambia el nombre de una variable y todo lo que la usa. */
 export function renombrar(e, antes, id) {
-  const c = (x) => (x?.v === antes ? { ...x, v: id } : x), n = (x) => (x === antes ? id : x);
-  return { ...e, variables: e.variables.map((v) => ({ ...v, id: n(v.id), ...(v.si && { si: c(v.si) }), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }) })), indicadores: e.indicadores.map((i) => ({ ...i, cond: i.cond.map(c), base: i.base.map(c), num: n(i.num), den: n(i.den) })) };
+  const n = (x) => (x === antes ? id : x), x = enCondiciones(e, (c) => ({ ...c, v: n(c.v) }));
+  return { ...x, variables: x.variables.map((v) => ({ ...v, id: n(v.id), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }) })), indicadores: x.indicadores.map((i) => ({ ...i, num: n(i.num), den: n(i.den) })) };
 }
 /** Cambia el nombre en Kobo de una opción y las condiciones que la piden. */
-export function renombrarOpcion(e, variable, antes, valor) {
-  const c = (x) => (x?.v === variable && x.vals ? { ...x, vals: x.vals.map((y) => (y === antes ? valor : y)) } : x);
-  return { ...e, variables: e.variables.map((v) => (v.si ? { ...v, si: c(v.si) } : v)), indicadores: e.indicadores.map((i) => ({ ...i, cond: i.cond.map(c), base: i.base.map(c) })) };
-}
+export const renombrarOpcion = (e, variable, antes, valor) => enCondiciones(e, (c) => (c.v === variable && c.vals ? { ...c, vals: c.vals.map((y) => (y === antes ? valor : y)) } : c));

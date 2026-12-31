@@ -68,7 +68,7 @@ test("actualizar una fuente: un segundo registro del mismo caso reabre la elecci
 });
 test("corregir un valor ya reconocido: vale solo para ese registro, cambia la cifra y se puede retirar", async () => {
   const { claveCorreccion } = await import("../src/dominio/medicion/ordenar.js"), { calcular, efectos } = await import("../src/dominio/medicion/indicador.js"), { expediente } = await import("../src/dominio/medicion/entregas.js");
-  const e = nuevo(), v = e.variables[1], k = claveCorreccion(v, "kobo", 0);
+  const e = nuevo(), v = e.variables.find((x) => x.id === "h_tratamiento"), k = claveCorreccion(v, "kobo", 0);
   assert.equal(calcular(e, ordenar(e), "base").si, 7);
   e.valores[k] = { valor: "no_trata", ...f }; const o = ordenar(e), c = calcular(e, o, "base");
   assert.deepEqual([c.si, c.conDato, c.pendientes], [6, 10, 7]); assert.equal(o.registros[0].crudo.h_tratamiento, "Hierve"); // el original no se toca
@@ -77,7 +77,7 @@ test("corregir un valor ya reconocido: vale solo para ese registro, cambia la ci
   assert.ok(expediente(e, o).find((h) => h.nombre === "decisiones").filas.some((r) => r[3] === "Hierve" && r[4] === "No trata"));
   e.valores[k] = { valor: null, ...f }; assert.deepEqual([calcular(e, ordenar(e), "base").conDato, calcular(e, ordenar(e), "base").pendientes], [9, 8]);
   // Se corrige un código mal escrito y una región que ya estaba bien leída
-  e.valores = { [claveCorreccion(e.variables[0], "kobo", 1)]: { valor: "H-018", ...f }, [claveCorreccion(e.variables[2], "kobo", 1)]: { valor: "meseta", ...f } };
+  e.valores = { [claveCorreccion(e.variables[0], "kobo", 1)]: { valor: "H-018", ...f }, [claveCorreccion(e.variables.find((x) => x.id === "h_region"), "kobo", 1)]: { valor: "meseta", ...f } };
   const r = ordenar(e).registros[1]; assert.deepEqual([r.codigo, r.valores.h_region], ["H-018", "meseta"]);
   const mas = actualizarFuente(e, e.fuentes[0], { ...e.fuentes[0], filas: [{ h_codigo: "H-099", h_tratamiento: "Clora", h_region: "Ladera", h_integrantes: 1 }, ...e.fuentes[0].filas] });
   assert.equal(mas.valores["h_region|kobo|!2"].valor, "meseta"); // la corrección sigue a su fila

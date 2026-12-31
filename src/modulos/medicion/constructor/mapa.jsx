@@ -1,17 +1,20 @@
 // Mapa de relaciones: las variables a la izquierda, los indicadores a la derecha y las líneas que los unen.
 // Se une arrastrando el punto de una variable, o pulsándolo y eligiendo el indicador.
-import { Calculator, CircleDot, Hash, KeyRound, Plus } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
-import { nombreIndicador, nombreVariable, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { Calculator, CircleDot, Hash, KeyRound, Plus, SquareCheck } from "lucide-react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { Boton, cx } from "../../../ui/piezas.jsx";
 import { Cuanto } from "./editores.jsx";
 import { Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
 
-export const ICONO = { codigo: KeyRound, opciones: CircleDot, entero: Hash, calculada: Calculator };
-export function NuevaVariable({ e, a }) {
+export const ICONO = { codigo: KeyRound, opciones: CircleDot, multiple: SquareCheck, entero: Hash, calculada: Calculator };
+export function NuevaVariable({ e, a, seccion, texto = "Variable", clase = "boton boton--borde", existentes = [] }) {
   const sinNumeros = e.variables.some((v) => v.clase === "entero") ? "" : "Necesita una pregunta numérica";
-  const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "entero", nombre: "Número entero" }, { id: "calculada", nombre: "Calculada", detalle: "Sale de dos preguntas numéricas", motivo: sinNumeros }];
-  return <Ranura rotulo="Nueva variable" vacio={<><Plus size={16} aria-hidden />Variable</>} clase="boton boton--borde">{(cerrar) => <Menu rotulo="Tipo de variable" opciones={clases} alElegir={(c) => { cerrar(); a.nuevaVariable(c); }} />}</Ranura>;
+  const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número entero" }, { id: "calculada", nombre: "Calculada", detalle: "Sale de dos preguntas numéricas", motivo: sinNumeros }];
+  return <Ranura rotulo="Nueva variable" vacio={<><Plus size={16} aria-hidden />{texto}</>} clase={clase}>{(cerrar) => <>
+    <Menu rotulo="Tipo de variable" opciones={clases} alElegir={(c) => { cerrar(); a.nuevaVariable(c, seccion); }} />
+    {existentes.length > 0 && <><p className="globo__grupo">Traer una pregunta</p><Menu rotulo="Pregunta del formulario" opciones={existentes.map((v) => ({ id: v.id, nombre: nombreVariable(v) }))} alElegir={(id) => { cerrar(); a.llevar(id, seccion); }} /></>}</>}</Ranura>;
 }
 
 /** Arrastre con ratón o dedo desde una variable. Un toque sin mover queda como clic. */
@@ -46,7 +49,7 @@ function camino(x1, y1, x2, y2, xm) {
 }
 /** Uniones entre variables e indicadores, y entre variables. */
 const uniones = (e) => e.indicadores.flatMap((i) => [...(i.tipo === "porcentaje" ? i.cond.map((k) => ({ de: k.v, a: k.id })) : [i.num && { de: i.num, a: `${i.id}:num` }, i.tipo === "razon" && i.den && { de: i.den, a: `${i.id}:den` }]), ...i.base.map((k) => ({ de: k.v, a: k.id, base: true }))].filter(Boolean).map((x) => ({ ...x, ind: i.id })));
-const internas = (e) => e.variables.flatMap((v) => (v.clase === "calculada" ? [...new Set([v.a, v.b])].map((x) => ({ de: x, a: v.id })) : v.si ? [{ de: v.si.v, a: v.id }] : []));
+const internas = (e) => e.variables.flatMap((v) => (v.clase === "calculada" ? [...new Set([v.a, v.b])].map((x) => ({ de: x, a: v.id })) : v.si ? [{ de: v.si.v, a: v.id }] : [])).concat((e.secciones ?? []).filter((s) => s.si && e.variables.some((v) => v.seccion === s.id)).map((s) => ({ de: s.si.v, a: `s:${s.id}` })));
 
 function useLineas(caja, e) {
   const [lineas, trazar] = useState([]);
@@ -85,10 +88,10 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const vecina = (v) => v.id === sel.id || entre.some((l) => (l.de === sel.id && l.a === v.id) || (l.a === sel.id && l.de === v.id));
   const usa = (i) => { const vs = variablesDe(i); return vs.includes(sel.id) || entre.some((l) => l.de === sel.id && vs.includes(l.a)); };
   const o = arrastre && caja.current?.getBoundingClientRect(), p = arrastre && caja.current?.querySelector(`[data-punto="v:${arrastre.id}"]`)?.getBoundingClientRect();
-  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? "Identificación" : sinUso ? "Sin uso" : [v.clase === "opciones" ? `${v.opciones.length} opciones` : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
+  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? "Identificación" : sinUso ? "Sin uso" : [conOpciones(v) ? `${v.opciones.length} opciones` : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
 
   const nodo = (v) => {
-    const I = ICONO[v.clase], sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase === "opciones" || v.clase === "entero";
+    const I = ICONO[v.clase], sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && v.clase !== "calculada";
     return <li key={v.id} className={cx("nodo nodo--variable", sinUso && "nodo--suelto", sel && !(elegido ? foco.has(v.id) : vecina(v)) && "nodo--tenue", este && "nodo--elegido", arrastre?.sobre === `v:${v.id}` && arrastre.id !== v.id && "nodo--destino")} data-soltar={admite ? `v:${v.id}` : undefined}>
       <span className="punta punta--relacion" data-punto={`r:${v.id}`} />
       <button type="button" className="nodo__cuerpo" aria-pressed={este} onPointerDown={v.clase === "codigo" ? undefined : empezar(v.id)} onClick={() => a.elegir(este ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.nombre || v.pregunta || "Variable sin nombre"}<small>{detalle(v, sinUso)}</small></span></button>
@@ -113,7 +116,8 @@ export function Mapa({ e, orden, sel, acciones: a }) {
     <div ref={caja} className="mapa">
       <svg className="mapa__lineas" aria-hidden>{[...lineas].sort((x, y) => viva(x) - viva(y)).map((l) => <path key={l.k} d={l.d} className={cx(!viva(l) && "apagada", l.base && "base", l.interna && "interna", sel && viva(l) && "encendida")} />)}</svg>
       {arrastre && p && <svg className="mapa__lineas mapa__lineas--encima" aria-hidden><path className="encendida" d={`M${p.left + p.width / 2 - o.left} ${p.top + p.height / 2 - o.top}L${arrastre.x - o.left} ${arrastre.y - o.top}`} /></svg>}
-      <div className="mapa__variables" data-ayuda="variables"><header><h2>Variables</h2><NuevaVariable e={e} a={a} /></header><ul>{e.variables.map(nodo)}</ul></div>
+      <div className="mapa__variables" data-ayuda="variables"><header><h2>Variables</h2><NuevaVariable e={e} a={a} /></header><ul>{bloques(e, e.variables).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>
+        {b.seccion && <li className="mapa__seccion"><span className="punta punta--relacion" data-punto={`r:s:${b.seccion.id}`} />{nombreSeccion(b.seccion)}{b.seccion.si && <small>con condición</small>}</li>}{b.variables.map(nodo)}</Fragment>)}</ul></div>
       <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><Boton icono={Plus} onClick={a.nuevoIndicador}>Indicador</Boton></header><ul>{e.indicadores.map(tarjeta)}</ul></div>
     </div>
   </section>;
