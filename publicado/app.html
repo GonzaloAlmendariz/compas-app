@@ -768,6 +768,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .sin-uso__lista .sin-uso__seccion { display: block; padding-top: var(--e-4); font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); } .sin-uso__lista :is(fieldset, p) { grid-column: 1 / -1; margin: 0; } .sin-uso__lista p { font-size: var(--t-apoyo); color: var(--tinta-2); }
 .sin-uso__lista fieldset { display: flex; flex-wrap: wrap; gap: 0 var(--e-4); padding: var(--e-1) var(--e-3); border: 0; border-radius: var(--r-2); background: var(--fondo); } .sin-uso__lista legend { float: left; width: 100%; padding: var(--e-1) 0; font-size: var(--t-nota); color: var(--tinta-3); }
 @media (max-width: 760px) { .sin-uso__lista li { grid-template-columns: auto auto 1fr; } .sin-uso__lista li > div { grid-column: 1 / -1; } }
+.formulario__barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-4); margin-bottom: var(--e-3); } .formulario__barra .buscar { flex: 1 1 220px; }
 
 /* Informes: la vista previa mide en unidades de su página, así conserva las proporciones a cualquier ancho */
 .informes textarea { min-height: 76px; }
@@ -30253,6 +30254,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   function Formulario({ e: e3, errores, sel, acciones: a }) {
     const u = usos(e3), dentro4 = e3.variables.filter((v) => u.get(v.id).length), conSitio = e3.variables.filter((v) => u.get(v.id).length || v.seccion), fuera = e3.variables.filter((v) => !conSitio.includes(v)), vacias = (e3.secciones ?? []).filter((s) => !conSitio.some((v) => v.seccion === s.id));
     const { donde, iniciar } = useArrastre((id, d, lado2) => id.startsWith("s:") ? colocarSeccion(e3, id.slice(2), d, lado2) : colocar(e3, id, d, lado2), a.colocar), arrastre = { donde, iniciar }, [cerradas, cerrar] = useSesion("formulario.cerradas", [], true), plegado = { cerradas, cerrar };
+    const [texto5, buscar3] = useSesion("formulario.buscar", ""), k = e3.variables.length > 16 ? clave(texto5) : "", halladas = k ? e3.variables.filter((v) => sel?.id === v.id || clave(`${v.pregunta} ${v.nombre} ${v.id} ${(v.opciones ?? []).map((o3) => o3.rotulo).join(" ")}`).includes(k)) : [], todasCerradas = (e3.secciones ?? []).every((s) => cerradas.includes(s.id));
     const lista2 = (vs) => vs.map((v) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Pregunta2, { arrastre, e: e3, v, abierta: sel?.id === v.id, usos: u.get(v.id), acciones: a }, v.id));
     const [cara, ver2] = useSesion("formulario.cara", "llenado", true), [crudas, poner4] = useSesion("formulario.prueba", {}), r2 = conResumenes(e3, crudas), [archivo, abrir] = (0, import_react35.useState)(null), [idioma, enCual] = useSesion("formulario.verEn", ""), ei = enIdioma(e3, idioma);
     const vista = (0, import_react35.useRef)(null), abierta = sel?.tipo === "v" ? sel.id : null;
@@ -30261,6 +30263,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       if (!q || getComputedStyle(caja).overflowY !== "auto") return;
       caja.scrollTop += q.getBoundingClientRect().top - caja.getBoundingClientRect().top - 48;
     }, [abierta, cara]);
+    (0, import_react35.useEffect)(() => {
+      const s = abierta && e3.variables.find((v) => v.id === abierta)?.seccion;
+      if (s && cerradas.includes(s)) cerrar(cerradas.filter((x2) => x2 !== s));
+    }, [abierta]);
     const hojas = errores.length ? null : xlsform(e3, hoyIso().replaceAll("-", ""));
     return /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("div", { className: "constructor__formulario", children: [
       /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("section", { "aria-label": "Preguntas", children: [
@@ -30273,14 +30279,24 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           ] })
         ] }),
         archivo && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(PreguntasLeidas, { e: e3, ...archivo, cerrar: () => abrir(null) }, archivo.archivo),
-        /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("ol", { className: cx(donde && "lista--arrastre"), children: [
-          bloques(e3, conSitio).map((b) => b.seccion ? /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Seccion, { plegado, arrastre, e: e3, s: b.seccion, acciones: a, otras: dentro4.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id), children: /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("ol", { children: lista2(b.variables) }) }, b.seccion.id) : lista2(b.variables)),
-          vacias.map((s) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Seccion, { plegado, arrastre, e: e3, s, acciones: a, otras: dentro4.filter((v) => v.clase !== "codigo"), children: /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("p", { className: "apagado", children: "Sin preguntas. No entra al formulario." }) }, s.id))
+        e3.variables.length > 16 && /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("div", { className: "formulario__barra", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("label", { className: "buscar", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Search, { size: 16, "aria-hidden": true }),
+            /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("input", { type: "search", "aria-label": "Buscar en las preguntas", placeholder: "Buscar pregunta u opción", value: texto5, onChange: (x2) => buscar3(x2.target.value) })
+          ] }),
+          !k && (e3.secciones?.length ?? 0) > 1 && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Boton, { tipo: "enlace", onClick: () => cerrar(todasCerradas ? [] : e3.secciones.map((s) => s.id)), children: todasCerradas ? "Expandir secciones" : "Contraer secciones" }),
+          k && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("span", { className: "apagado", role: "status", children: halladas.length ? contar2(halladas.length, "pregunta", "preguntas") : "Ninguna coincide" })
         ] }),
-        fuera.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(import_jsx_runtime37.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("h3", { children: "Fuera del formulario" }),
-          /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("p", { className: "apagado", children: "Ningún indicador ni cruce las usa. Únelas a un indicador o márcalas como cruce." }),
-          /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("ol", { children: fuera.map((v) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Pregunta2, { e: e3, v, abierta: sel?.id === v.id, usos: [], acciones: a }, v.id)) })
+        k ? /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("ol", { children: halladas.map((v) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Pregunta2, { e: e3, v, abierta: sel?.id === v.id, usos: u.get(v.id), acciones: a }, v.id)) }) : /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(import_jsx_runtime37.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("ol", { className: cx(donde && "lista--arrastre"), children: [
+            bloques(e3, conSitio).map((b) => b.seccion ? /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Seccion, { plegado, arrastre, e: e3, s: b.seccion, acciones: a, otras: dentro4.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id), children: /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("ol", { children: lista2(b.variables) }) }, b.seccion.id) : lista2(b.variables)),
+            vacias.map((s) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Seccion, { plegado, arrastre, e: e3, s, acciones: a, otras: dentro4.filter((v) => v.clase !== "codigo"), children: /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("p", { className: "apagado", children: "Sin preguntas. No entra al formulario." }) }, s.id))
+          ] }),
+          fuera.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(import_jsx_runtime37.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("h3", { children: "Fuera del formulario" }),
+            /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("p", { className: "apagado", children: "Ningún indicador ni cruce las usa. Únelas a un indicador o márcalas como cruce." }),
+            /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("ol", { children: fuera.map((v) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Pregunta2, { e: e3, v, abierta: sel?.id === v.id, usos: [], acciones: a }, v.id)) })
+          ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Reglas, { e: e3, dentro: dentro4, acciones: a }),
         /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Control, { e: e3 })
@@ -30306,7 +30322,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("h3", { children: /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("code", { children: h.nombre }) }),
           /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("table", { className: "tabla tabla--codigo", children: [
             /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("tr", { children: h.filas[0].map((c) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("th", { scope: "col", children: c }, c)) }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("tbody", { children: h.filas.slice(1).map((f, k) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("tr", { children: f.map((c, j) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("td", { children: c }, j)) }, k)) })
+            /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("tbody", { children: h.filas.slice(1).map((f, k2) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("tr", { children: f.map((c, j) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("td", { children: c }, j)) }, k2)) })
           ] })
         ] }, h.nombre))
       ] })

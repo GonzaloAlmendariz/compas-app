@@ -140,3 +140,4 @@
 .sin-uso__lista .sin-uso__seccion { display: block; padding-top: var(--e-4); font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); } .sin-uso__lista :is(fieldset, p) { grid-column: 1 / -1; margin: 0; } .sin-uso__lista p { font-size: var(--t-apoyo); color: var(--tinta-2); }
 .sin-uso__lista fieldset { display: flex; flex-wrap: wrap; gap: 0 var(--e-4); padding: var(--e-1) var(--e-3); border: 0; border-radius: var(--r-2); background: var(--fondo); } .sin-uso__lista legend { float: left; width: 100%; padding: var(--e-1) 0; font-size: var(--t-nota); color: var(--tinta-3); }
 @media (max-width: 760px) { .sin-uso__lista li { grid-template-columns: auto auto 1fr; } .sin-uso__lista li > div { grid-column: 1 / -1; } }
+.formulario__barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-4); margin-bottom: var(--e-3); } .formulario__barra .buscar { flex: 1 1 220px; }

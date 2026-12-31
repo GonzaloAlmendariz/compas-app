@@ -1,6 +1,6 @@
 // Formulario que resulta de los indicadores: orden y texto de las preguntas, prueba de llenado y XLSForm.
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FileText, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FileText, Plus, Trash2, Search } from "lucide-react";
 import { escribirCuestionario } from "../../../datos/cuestionario-docx.js";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { colocar, colocarSeccion, moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
@@ -14,7 +14,7 @@ import { enIdioma } from "../../../dominio/medicion/idiomas.js";
 import { corresponde, papelEnTexto } from "../../../dominio/medicion/evaluar.js";
 import { ayudaDe, bloques, enTabla, enUnaPantalla, filasDeTabla, LISTA_LARGA, seRepiteEn, xlsform } from "../../../dominio/medicion/xlsform.js";
 import { cuestionario } from "../../../dominio/medicion/cuestionario.js";
-import { idDesde } from "../../../dominio/util.js";
+import { clave, idDesde } from "../../../dominio/util.js";
 import { useSesion } from "../../../estado/sesion.js";
 import { contar, hoyIso } from "../../../textos/formatos.js";
 import { Boton, Campo, CampoNumero, cx } from "../../../ui/piezas.jsx";
@@ -36,18 +36,24 @@ const CARAS = [{ id: "llenado", nombre: "Prueba de llenado" }, { id: "idiomas", 
 export function Formulario({ e, errores, sel, acciones: a }) {
   const u = usos(e), dentro = e.variables.filter((v) => u.get(v.id).length), conSitio = e.variables.filter((v) => u.get(v.id).length || v.seccion), fuera = e.variables.filter((v) => !conSitio.includes(v)), vacias = (e.secciones ?? []).filter((s) => !conSitio.some((v) => v.seccion === s.id));
   const { donde, iniciar } = useArrastre((id, d, lado) => (id.startsWith("s:") ? colocarSeccion(e, id.slice(2), d, lado) : colocar(e, id, d, lado)), a.colocar), arrastre = { donde, iniciar }, [cerradas, cerrar] = useSesion("formulario.cerradas", [], true), plegado = { cerradas, cerrar };
+  const [texto, buscar] = useSesion("formulario.buscar", ""), k = e.variables.length > 16 ? clave(texto) : "", halladas = k ? e.variables.filter((v) => sel?.id === v.id || clave(`${v.pregunta} ${v.nombre} ${v.id} ${(v.opciones ?? []).map((o) => o.rotulo).join(" ")}`).includes(k)) : [], todasCerradas = (e.secciones ?? []).every((s) => cerradas.includes(s.id));
   const lista = (vs) => vs.map((v) => <Pregunta key={v.id} arrastre={arrastre} e={e} v={v} abierta={sel?.id === v.id} usos={u.get(v.id)} acciones={a} />);
   const [cara, ver] = useSesion("formulario.cara", "llenado", true), [crudas, poner] = useSesion("formulario.prueba", {}), r = conResumenes(e, crudas), [archivo, abrir] = useState(null), [idioma, enCual] = useSesion("formulario.verEn", ""), ei = enIdioma(e, idioma);
   // La pregunta que se edita a la izquierda queda a la vista en la prueba de llenado
   const vista = useRef(null), abierta = sel?.tipo === "v" ? sel.id : null;
   useEffect(() => { const caja = vista.current, q = abierta && caja?.querySelector(`[data-llenado="${abierta}"]`); if (!q || getComputedStyle(caja).overflowY !== "auto") return; caja.scrollTop += q.getBoundingClientRect().top - caja.getBoundingClientRect().top - 48; }, [abierta, cara]);
+  useEffect(() => { const s = abierta && e.variables.find((v) => v.id === abierta)?.seccion; if (s && cerradas.includes(s)) cerrar(cerradas.filter((x) => x !== s)); }, [abierta]); // la pregunta elegida no queda dentro de una sección contraída
   const hojas = errores.length ? null : xlsform(e, hoyIso().replaceAll("-", ""));
   return <div className="constructor__formulario">
     <section aria-label="Preguntas"><header><h2>Preguntas</h2><div className="botones"><TraerPreguntas alLeer={abrir} /><Boton icono={Plus} onClick={a.nuevaSeccion}>Sección</Boton><NuevaVariable e={e} a={a} /></div></header>
       {archivo && <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={() => abrir(null)} />}
+      {e.variables.length > 16 && <div className="formulario__barra"><label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en las preguntas" placeholder="Buscar pregunta u opción" value={texto} onChange={(x) => buscar(x.target.value)} /></label>
+        {!k && (e.secciones?.length ?? 0) > 1 && <Boton tipo="enlace" onClick={() => cerrar(todasCerradas ? [] : e.secciones.map((s) => s.id))}>{todasCerradas ? "Expandir secciones" : "Contraer secciones"}</Boton>}{k && <span className="apagado" role="status">{halladas.length ? contar(halladas.length, "pregunta", "preguntas") : "Ninguna coincide"}</span>}</div>}
+      {k ? <ol>{halladas.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={u.get(v.id)} acciones={a} />)}</ol> : <>
       <ol className={cx(donde && "lista--arrastre")}>{bloques(e, conSitio).map((b) => (b.seccion ? <Seccion key={b.seccion.id} plegado={plegado} arrastre={arrastre} e={e} s={b.seccion} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id)}><ol>{lista(b.variables)}</ol></Seccion> : lista(b.variables)))}
         {vacias.map((s) => <Seccion key={s.id} plegado={plegado} arrastre={arrastre} e={e} s={s} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo")}><p className="apagado">Sin preguntas. No entra al formulario.</p></Seccion>)}</ol>
       {fuera.length > 0 && <><h3>Fuera del formulario</h3><p className="apagado">Ningún indicador ni cruce las usa. Únelas a un indicador o márcalas como cruce.</p><ol>{fuera.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={[]} acciones={a} />)}</ol></>}
+      </>}
       <Reglas e={e} dentro={dentro} acciones={a} /><Control e={e} /></section>
     <section aria-label="Formulario de Kobo" className={cx(cara === "llenado" && "vista-fija")}><header><Segmentado rotulo="Vista del formulario" opciones={CARAS} valor={cara} alElegir={ver} /><div className="botones"><Boton icono={FileText} disabled={!hojas} title={hojas ? undefined : `${errores[0].texto}.`} onClick={() => bajar(`cuestionario-${idDesde(e.nombre)}.docx`, escribirCuestionario(cuestionario(cara === "llenado" ? ei : e), { hoy: hoyIso(), aspecto: e.informe?.aspecto, ejemplo: e.ejemplo }), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}>Cuestionario en Word</Boton><Boton tipo="principal" icono={Download} motivo={errores[0] && `${errores[0].texto}.`} onClick={() => bajar(`formulario-${idDesde(e.nombre)}.xlsx`, escribirXlsx(hojas))}>Descargar XLSForm</Boton></div></header>
       {cara === "llenado" ? <div className="llenado" ref={vista} tabIndex={-1}><div>{ei !== e || e.idiomas?.length ? <p className="llenado__idioma"><VerEnIdioma e={e} valor={ei === e ? "" : idioma} alElegir={enCual} rotulo="Idioma de la prueba de llenado" /></p> : null}<Telefono e={ei} preguntas={dentro.map((v) => variableDe(ei, v.id))} r={r} poner={poner} elegida={abierta} /></div><Papeles e={e} r={r} limpiar={() => poner({})} /></div>
