@@ -68,7 +68,7 @@ function Columnas({ x, w, meta }) {
       </div>
       <div className="columnas__eje" aria-hidden>{serie.map((z, n) => <span key={z.desde}>{va(n) ? z.corto : ""}</span>)}</div>
       <figcaption><p><b>{y.nombre}</b>: {cifra(y.propia.cifra)}{sinRepetir(i) && k > 0 && `, ${cifraEnTexto(i, Math.max(0, alto(y) - alto(serie[k - 1])))} por primera vez`}{acumula && y.acumulada.cifra !== null && `, ${cifraEnTexto(i, y.acumulada.cifra)} en total`}</p>
-        {acumula && <ul className="leyenda"><li><i className="muestra tramo__nuevo" />{DEL_PASO[paso]}</li><li><i className="muestra tramo__antes" />Antes</li></ul>}{sinFecha > 0 && <p>{contar(sinFecha, w.uno || "registro", w.varios || "registros")} sin fecha, solo en el total</p>}</figcaption>
+        {acumula && <ul className="leyenda"><li><i className="muestra tramo__nuevo" />{sinRepetir(i) ? "Por primera vez" : DEL_PASO[paso]}</li><li><i className="muestra tramo__antes" />Antes</li></ul>}{sinFecha > 0 && <p>{contar(sinFecha, w.uno || "registro", w.varios || "registros")} sin fecha, solo en el total</p>}</figcaption>
     </figure>
   );
 }

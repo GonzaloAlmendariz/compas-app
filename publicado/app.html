@@ -24633,7 +24633,7 @@ p > .boton--enlace { min-height: 24px; }
       filas: [[p2.nombre, nombre, ...linea ? ["Meta"] : []], ...S2.map((_, k) => [cats[k], xs[k], ...linea ? [meta] : []])],
       xml: area(`${barras("clustered", barra3(0, nombre, COLOR.marca, xs, `${xs.map((x2, k) => !seRotula(k, n4) ? sin2(k) : choca(x2) ? `<c:dLbl><c:idx val="${k}"/>${rotulo2("FFFFFF", 1, "inEnd")}</c:dLbl>` : "").join("")}${rotulo2(COLOR.tinta, 1, "outEnd")}`))}${linea ? lineaMeta(1, n4, cats, meta) : ""}${ejes}`)
     };
-    const antes = S2.map((x2) => v1(x2.antes)), nuevo2 = S2.map((x2) => v1(x2.v.cifra ?? 0));
+    const antes = S2.map((x2) => v1(x2.antes)), nuevo2 = S2.map((x2) => v1(x2.nuevo));
     const total2 = `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/><c:ser>${serie(2, "D", nombre)}<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:dLbls>${xs.map((_, k) => seRotula(k, n4) ? "" : sin2(k)).join("")}${rotulo2(COLOR.tinta, 1, "t").replace(NADA2, relleno("FFFFFF"))}</c:dLbls>${datos(2, xs)}<c:smooth val="0"/></c:ser><c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>`;
     return {
       clase: "periodos",
@@ -25844,6 +25844,12 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const n4 = new Map(l.map((c, k) => [c, `${(b?.id ?? v.id).slice(0, 12)}-${String(k + 1).padStart(Math.max(3, String(l.length).length), "0")}`]));
     return (c) => c ? n4.get(c) ?? "" : "";
   }
+  function escribeLiga(e3, orden, v, oculta, casos) {
+    const otro = clavesDeEnlace(e3, orden, v, oculta);
+    if (!oculta || v !== identificacion(e3)) return otro;
+    const de2 = new Map([...casos].map(([c, n4]) => [clave(c), n4]));
+    return (c) => c ? de2.get(clave(c)) ?? otro(c) : "";
+  }
   function claveDeCasos(e3, orden, semilla2) {
     const casos = [.../* @__PURE__ */ new Set([...e3.padron.map((x2) => x2.codigo), ...orden.registros.map((r2) => r2.codigo ?? `?${r2.id}`)])].sort((a, b) => mezcla(semilla2 + a) - mezcla(semilla2 + b) || (a < b ? -1 : 1));
     const cifras4 = Math.max(3, String(casos.length).length);
@@ -25911,14 +25917,14 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const d = interior(h.grupo), partes6 = v.resume.si.map((c) => c.vals ? variableDe(d, c.v).opciones.filter((o3) => c.vals.includes(o3.valor)).map((o3) => `${de2(c.v)},${criterio(o3.rotulo)}`) : [`${de2(c.v)},"${c.op}${c.n}"`]);
     return partes6.reduce((l, p2) => l.flatMap((x2) => p2.map((y) => `${x2},${y}`)), [suyo]).map((x2) => `COUNTIFS(${x2})`).join("+");
   }
-  function hojasDeBases(e3, orden, T4, oculta) {
+  function hojasDeBases(e3, orden, T4, oculta, casos) {
     return ordenadas(e3).map(({ base: b, orden: o3, variables: vs }) => {
-      const v = variableDe(e3, b.liga), codigo2 = v.clase === "codigo" ? clavesDeEnlace(e3, orden, v, oculta) : (c) => c, filas2 = o3.registros.filter((r2) => !r2.apartado).map((r2) => [codigo2(r2.codigo) || "Sin código", ...vs.map((x2) => {
+      const v = variableDe(e3, b.liga), codigo2 = v.clase === "codigo" ? escribeLiga(e3, orden, v, oculta, casos) : (c) => c, filas2 = o3.registros.filter((r2) => !r2.apartado).map((r2) => [codigo2(r2.codigo) || "Sin código", ...vs.map((x2) => {
         const y = r2.valores[x2.id] ?? null;
         return esFecha(x2) ? { v: y ?? "", estilo: "fecha" } : x2.clase === "entero" ? y ?? "" : mostrar(x2, y, "; ");
       }), T4(r2.fuente.nombre), ...vs.map((x2) => T4(r2.crudo[x2.id] ?? ""))]);
       if (oculta) filas2.sort((x2, y) => x2[0] < y[0] ? -1 : 1);
-      return { nombre: `con_${b.id}`.slice(0, 31), filas: [[b.liga, ...vs.map((x2) => x2.id), "fuente", ...vs.map((x2) => `original_${x2.id}`)], ...filas2] };
+      return { nombre: `con_${b.id}`.slice(0, 31), filas: [[v === identificacion(e3) ? "caso" : b.liga, ...vs.map((x2) => x2.id), "fuente", ...vs.map((x2) => `original_${x2.id}`)], ...filas2] };
     });
   }
   function expediente(e3, orden, { sinCodigos = true, semilla: semilla2 = "" } = {}) {
@@ -25966,7 +25972,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const filas2 = sinCodigos ? orden.registros.map((r2) => [r2, codigo2(r2)]).sort(([a2, x2], [b3, y]) => ms.findIndex((m) => m.id === a2.medicion) - ms.findIndex((m) => m.id === b3.medicion) || (x2 < y ? -1 : x2 > y ? 1 : 0)).map(([r2]) => r2) : orden.registros;
     const adentro = hojasDeAdentro(e3, filas2, codigo2, T4, sinCodigos), conCuenta = (h) => h.filas.length * orden.registros.length < 2e7;
     const base = [cab, ...filas2.map((r2, k) => {
-      const celda2 = (v) => `$${L3(colVar(v))}${k + 2}`;
+      const celda2 = (v) => `$${v === id.id ? "A" : L3(colVar(v))}${k + 2}`;
       const dato2 = (v) => {
         if (r2.apartado) return r2.valores[v.id] ?? null;
         const d = valorDe(e3, r2, v.id);
@@ -25991,11 +25997,11 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
           if (!aportaRegistro(e3, r2, i2)) return n5.map(() => "La fuente no lo trae");
           if (peso(r2) === null) return n5.map(() => SIN_PESO);
           if (!r2.codigo) return n5.map(() => PAPEL.revisar);
-          const sinQuien = (id2) => {
-            const x2 = celda2(id2), b3 = basesDe(e3).find((y) => y.liga === id2);
-            if (!b3 || variableDe(e3, id2).clase !== "codigo") return `${x2}=""`;
+          const sinQuien = (liga) => {
+            const x2 = celda2(liga), b3 = basesDe(e3).find((y) => y.liga === liga);
+            if (!b3 || variableDe(e3, liga).clase !== "codigo") return `${x2}=""`;
             const hoja2 = `con_${b3.id}`.slice(0, 31), van = confirmados(b3);
-            return `OR(${x2}="",${van.length ? "AND(" : ""}COUNTIF('${hoja2}'!$A:$A,${x2})=0${van.map((c) => `,${x2}<>${texto2(enlaces.get(id2)(c))}`).join("")}${van.length ? ")" : ""})`;
+            return `OR(${x2}="",${van.length ? "AND(" : ""}COUNTIF('${hoja2}'!$A:$A,${x2})=0${van.map((c) => `,${x2}<>${texto2(escribeLiga(e3, orden, variableDe(e3, b3.liga), sinCodigos, casos)(c))}`).join("")}${van.length ? ")" : ""})`;
           };
           const v = valores(e3, i2, r2);
           return formulas(e3, i2, celda2, sinQuien).map((x2, j) => ({ f: x2, v: v[j] }));
@@ -26048,7 +26054,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       calculo2.push([""], [nombreIndicador(i2)]);
       const kp = antes + usan2.length + inds.reduce((s, x2) => s + columnasDe2(x2).length, 0) + 2, pesos2 = (m, t, c = k) => `SUMIFS(${col3(kp)},${col3(1)},${criterio(m.nombre)},${col3(c)},${t})`, porPeso = (m, c) => `SUMPRODUCT(--(${col3(1)}=${texto2(m.nombre)}),${col3(kp)},${col3(c)})`;
       if (sinRepetir(i2)) {
-        const c = colVar(i2.distintos), cuantas = rs.map((r2, j) => base.slice(1).filter((x2) => x2[1] === ms[j].nombre && x2[k]?.v === PAPEL.suma).length), mismo = `COUNTIFS(${col3(1)},${col3(1)},${col3(k)},${col3(k)},${col3(c)},${col3(c)}&"")`;
+        const c = i2.distintos === id.id ? 0 : colVar(i2.distintos), cuantas = rs.map((r2, j) => base.slice(1).filter((x2) => x2[1] === ms[j].nombre && x2[k]?.v === PAPEL.suma).length), mismo = `COUNTIFS(${col3(1)},${col3(1)},${col3(k)},${col3(k)},${col3(c)},${col3(c)}&"")`;
         const s = fila(`${varios} que suman`, (m) => F(cuantos3(m, criterio(PAPEL.suma)), cuantas[ms.indexOf(m)]));
         fila(`Cifra, en ${unidadDe(e3, i2)}, sin repetir`, (m, l, r2) => n4 > 2500 || r2.cifra === null ? r2.cifra ?? "" : F(`IF(${l}${s}=0,"",SUMPRODUCT((${col3(1)}=${texto2(m.nombre)})*(${col3(k)}=${texto2(PAPEL.suma)})/${mismo}))`, r2.cifra));
         fila("Cifra mínima", (_, l, r2) => r2.minimo ?? "");
@@ -26121,7 +26127,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       }))
     ];
     const deFuentes = inds.flatMap((i2) => ms.flatMap((m) => efectoFuentes(vista(i2), orden, m.id).map((x2) => [nombreIndicador(i2), m.nombre, T4(x2.fuente.nombre), x2.propia.conDato, x2.propia.cifra === null ? "" : redondear(x2.propia.cifra, 4), x2.sin.cifra === null ? "" : redondear(x2.sin.cifra, 4), x2.mueve === null ? "" : redondear(x2.mueve, 4)])));
-    const hojas2 = [{ nombre: "ficha", filas: ficha, anchos: [38, 90] }, { nombre: "calculo", filas: calculo2, anchos: [44, 18, 18, 18] }, { nombre: "base", filas: base }, ...adentro.map(({ nombre, filas: filas3 }) => ({ nombre, filas: filas3 })), ...hojasDeBases(e3, orden, T4, sinCodigos), { nombre: "libro", filas: libro, anchos: [24, 48, 60, 44] }, { nombre: "decisiones", filas: decisiones, anchos: [12, 30, 20, 24, 24, 12, 22, 14, 44] }, { nombre: "efecto", filas: efecto, anchos: [44, 16, 24, 30, 30, 12, 12, 32, 32] }];
+    const hojas2 = [{ nombre: "ficha", filas: ficha, anchos: [38, 90] }, { nombre: "calculo", filas: calculo2, anchos: [44, 18, 18, 18] }, { nombre: "base", filas: base }, ...adentro.map(({ nombre, filas: filas3 }) => ({ nombre, filas: filas3 })), ...hojasDeBases(e3, orden, T4, sinCodigos, casos), { nombre: "libro", filas: libro, anchos: [24, 48, 60, 44] }, { nombre: "decisiones", filas: decisiones, anchos: [12, 30, 20, 24, 24, 12, 22, 14, 44] }, { nombre: "efecto", filas: efecto, anchos: [44, 16, 24, 30, 30, 12, 12, 32, 32] }];
     if (deFuentes.length) hojas2.push({ nombre: "efecto_fuentes", anchos: [44, 16, 34, 16, 20, 22, 26], filas: [["Indicador", "Medición", "Fuente", `${varios} con dato`, "Cifra de la fuente sola", "Cifra sin la fuente", "Cuánto mueve la cifra"], ...deFuentes] });
     if (e3.padron.length) hojas2.push({ nombre: "avance", anchos: [18, 14, 14, 14, 20], filas: [["Medición", "Previstos", "Recibidos", "Faltan", "Fuera del padrón"], ...ms.map((m) => {
       const a2 = avance(e3, orden, m.id);
@@ -26532,8 +26538,8 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const p2 = porPeriodo(e3, registros, i2, pasoElegido(e3, alcance2));
     if (!p2 || p2.periodos.length < 2) return null;
     const anio = (x2) => x2.nombre.slice(-4), varios = anio(p2.periodos[0]) !== anio(p2.periodos.at(-1)), acumula = p2.periodos[0].acumulada !== null;
-    const serie4 = p2.periodos.map((x2, k) => ({ corto: varios && p2.paso !== "anio" && (!k || anio(x2) !== anio(p2.periodos[k - 1])) ? `${x2.corto} ${anio(x2)}` : x2.corto, nombre: x2.nombre, v: x2.propia, antes: acumula ? p2.periodos[k - 1]?.acumulada.cifra ?? 0 : null, total: acumula ? x2.acumulada.cifra : null }));
-    return { paso: p2.paso, nombre: PASOS2.find((x2) => x2.id === p2.paso).nombre, enPaso: `En ${DEL_PASO[p2.paso][0]}`, acumula, apila: acumula && serie4.every((x2) => !(x2.v.cifra < 0)), sinFecha: p2.sinFecha, serie: serie4 };
+    const serie4 = p2.periodos.map((x2, k) => ({ corto: varios && p2.paso !== "anio" && (!k || anio(x2) !== anio(p2.periodos[k - 1])) ? `${x2.corto} ${anio(x2)}` : x2.corto, nombre: x2.nombre, v: x2.propia, antes: acumula ? p2.periodos[k - 1]?.acumulada.cifra ?? 0 : null, total: acumula ? x2.acumulada.cifra : null })).map((x2) => ({ ...x2, nuevo: !acumula ? null : sinRepetir(i2) ? (x2.total ?? 0) - x2.antes : x2.v.cifra ?? 0 }));
+    return { paso: p2.paso, nombre: PASOS2.find((x2) => x2.id === p2.paso).nombre, enPaso: sinRepetir(i2) ? "Por primera vez" : `En ${DEL_PASO[p2.paso][0]}`, sinRepetir: sinRepetir(i2), acumula, apila: acumula && serie4.every((x2) => !(x2.v.cifra < 0)), sinFecha: p2.sinFecha, serie: serie4 };
   }
   function tablaPorPeriodo(l, alcance2, uno2, varios) {
     const van = l.filter((m) => m.periodos), p2 = van[0]?.periodos;
@@ -26554,8 +26560,9 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       nota: [
         alcanceEnTexto(alcance2),
         inicioDe(p2.paso, alcance2.hasta) === inicioDe(p2.paso, alcance2.hasta + 1) && `${DEL_PASO[p2.paso][1]} puede estar incompleto.`.replace(/(semana puede estar incomplet)o/, "$1a"),
-        hay((x2) => x2.acumula) && `Un conteo o una suma lleva lo nuevo de ${plural2}.`,
+        hay((x2) => x2.acumula && !x2.sinRepetir) && `Un conteo o una suma lleva lo nuevo de ${plural2}.`,
         hay((x2) => !x2.acumula) && `Un porcentaje, un promedio o una razón es el de ${plural2} y no se suma.`,
+        hay((x2) => x2.sinRepetir) && "Un conteo sin repetir incluye en cada periodo a quien ya estuvo en otro, y no se suma.",
         n4 > 0 && `${n4} ${n4 === 1 ? `${uno2} sin fecha entra solo en el total.` : `${varios} sin fecha entran solo en el total.`}`
       ].filter(Boolean).join(" ")
     };
@@ -31291,6 +31298,8 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     ["Relación con {}", "Link to {1}"],
     ["Viene de {}", "From {1}"],
     ["periodos", "periods"],
+    ["Por primera vez", "For the first time"],
+    ["Un conteo sin repetir incluye en cada periodo a quien ya estuvo en otro, y no se suma.", "A count of different cases includes in each period those already present in another, and is not added up."],
     ["Número de {}", "Number of {1}"],
     ["elemento", "item"],
     ["elementos", "items"],
@@ -32981,7 +32990,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     if (!p2) return "";
     const { minimo: a, maximo: z } = m.escalaDePeriodos, n4 = p2.serie.length, alto = (x2) => 100 * Math.abs(x2) / (z - a), en2 = (x2) => 100 * (x2 - a) / (z - a), pct3 = (x2) => `${x2.toFixed(2)}%`;
     const columnas = p2.serie.map((x2, k) => {
-      const v = p2.acumula ? x2.total : x2.v.cifra, nuevo2 = p2.apila ? x2.v.cifra ?? 0 : v;
+      const v = p2.acumula ? x2.total : x2.v.cifra, nuevo2 = p2.apila ? x2.nuevo : v;
       return `<div>${v === null ? "" : `<i class="ultima" style="bottom:${pct3(p2.apila ? en2(x2.antes) : Math.min(en2(0), en2(v)))};height:${pct3(alto(nuevo2))}"></i>${p2.apila && x2.antes ? `<i class="primera" style="bottom:0;height:${pct3(alto(x2.antes))}"></i>` : ""}${seRotula(k, n4) ? `<span style="bottom:${pct3(Math.max(en2(v), en2(0)))}">${e2(enGrafico(v, m.escalaDePeriodos))}</span>` : ""}`}</div>`;
     }).join("");
     const claves2 = [...clavesDePeriodos(m).map(([t, c]) => `<li><i class="${c === COLOR.marca ? "ultima" : "primera"}"></i>${e2(t)}</li>`), ...m.meta === null ? [] : [`<li><b class="recta"></b>Meta ${e2(m.metaTexto)}</li>`]];
@@ -43764,7 +43773,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         acumula && /* @__PURE__ */ (0, import_jsx_runtime72.jsxs)("ul", { className: "leyenda", children: [
           /* @__PURE__ */ (0, import_jsx_runtime72.jsxs)("li", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime72.jsx)("i", { className: "muestra tramo__nuevo" }),
-            DEL_PASO2[paso4]
+            sinRepetir(i2) ? "Por primera vez" : DEL_PASO2[paso4]
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime72.jsxs)("li", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime72.jsx)("i", { className: "muestra tramo__antes" }),

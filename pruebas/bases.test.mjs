@@ -15,6 +15,7 @@ import { revisarEstudio } from "../src/datos/almacen.js";
 import { unirCopia } from "../src/dominio/medicion/unir.js";
 import { tocadas } from "../src/dominio/medicion/fijados.js";
 import { abrirApp } from "./navegador.mjs";
+import { evolucionDe } from "../src/dominio/medicion/informe-periodos.js";
 
 const op = (...l) => l.map((rotulo) => ({ valor: rotulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), rotulo }));
 const ind = (id, tipo, x) => ({ id, nombre: id, origen: "Equipo técnico", meta: null, tipo, une: "todas", cond: [], base: [], num: null, den: null, ...x });
@@ -187,4 +188,19 @@ test("pantalla de indicadores: un conteo pasa de asistencias a personas, y lo de
   const nodo = [...a.d.querySelectorAll(".nodo--indicador")].find((x) => /Asistencias registradas/.test(x.textContent)).textContent; assert.match(nodo, /32 personas/); // lo mismo que "Personas que participaron"
   await a.pulsar(a.boton("Formulario")); const f = a.texto("main");
   assert.match(f, /De Personas: Sexo, Edad y Comunidad\. No se preguntan aquí/); assert.doesNotMatch(a.texto(".telefono"), /edad|sexo/i); assert.deepEqual(a.errores, []);
+});
+
+test("en los informes, un conteo sin repetir apila solo a quien aparece por primera vez", () => {
+  // jul: P-01 y P-02. ago: P-02, P-03 y P-04, dos nuevas. set: no dice quién
+  const [e, o] = con(ind("i_1", "conteo", { distintos: "persona" })), p = evolucionDe(e, o.registros, e.indicadores[0], { desde: 46206, hasta: 46266 });
+  assert.deepEqual(p.serie.map((x) => [x.antes, x.nuevo, x.total]), [[0, 2, 2], [2, 2, 4], [4, 0, 4]]); assert.equal(p.serie[1].v.cifra, 3); assert.equal(p.enPaso, "Por primera vez");
+});
+test("si la base se une por el código del propio registro, las dos hojas llevan el mismo número de caso", () => {
+  const e0 = estudio([]), propias = e0.variables.filter((v) => !v.base).map((v) => (v.id === "codigo" ? { ...v, auto: undefined } : v)), hoja = { filas: [["ID", "HORAS"], ["A0", 4], ["A1", 6], ["A99", 2]] };
+  const base = { ...e0, bases: [], variables: propias, indicadores: [ind("i_1", "conteo", { distintos: "codigo" }), ind("i_2", "suma", { num: "horas" })] };
+  const r = relacionarArchivo(base, armarFuente, { nombre: "Fichas", uno: "ficha", varios: "fichas", liga: "codigo", codigo: 0, variables: [{ id: "horas", clase: "entero", nombre: "Horas", pregunta: "HORAS", minimo: 0, maximo: 99 }], columnas: { horas: 1 }, hoja, archivo: "fichas.csv", archivoNombre: "fichas", cargada: "2026-12-31" });
+  const e = { ...base, ...r.cambio }, h = expediente(e, ordenar(e), { sinCodigos: true, semilla: "x" }), de = (n) => h.find((x) => x.nombre === n).filas, horas = de("base")[0].indexOf("horas");
+  const otra = new Map(de(`con_${r.base.id}`).slice(1).map((f) => [f[0], f[1]])), unidas = de("base").slice(1).filter((f) => otra.has(f[0]));
+  assert.equal(de(`con_${r.base.id}`)[0][0], "caso"); assert.equal(otra.size, 3); assert.deepEqual(unidas.map((f) => [otra.get(f[0]), f[horas]]).sort(), [[4, 4], [6, 6]]);
+  assert.match(JSON.stringify(de("base")[1].find((c) => c?.f)), /\$A2/); assert.doesNotMatch(JSON.stringify(h), /"A(0|1|99)"/i);
 });
