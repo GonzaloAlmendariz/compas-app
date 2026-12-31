@@ -35,6 +35,7 @@ const TODAS = [
   "#estandar-formulario >> text=Idiomas >> .idiomas__barra select => qu",
   "#estandar-padron",
   "#fuentes",
+  "#indicador-cierre >> text=Agregar nota",
   "#fuentes >> text=Agregar fuente prevista",
   "#fuentes >> text=Transcribir documentos",
   "#fuentes >> text=Transcribir documentos >> text=Empezar",

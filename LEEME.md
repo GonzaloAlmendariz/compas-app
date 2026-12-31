@@ -76,6 +76,8 @@ Fuentes que se completan (`ordenar.js`, `completar`): si dos fuentes de la misma
 
 La comparación entre mediciones se ve por grupo o por cualquier cruce. Cada registro cuenta en la categoría que tiene en su propia medición.
 
+Notas (`dominio/medicion/notas.js`): junto a cada indicador se registra lo que dijo un grupo focal, una entrevista o un documento. Cada nota lleva su fuente y dice si explica la cifra, coincide con ella o la contradice. No cambia el cálculo. Sale en la hoja "notas" del expediente, sin los datos personales encontrados.
+
 Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca.
 
 Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Entregas se une con "Unir otra copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto.

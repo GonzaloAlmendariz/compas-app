@@ -12,13 +12,13 @@ const TANDA = 40;
 export function Union({ e, archivo, otra, cerrar }) {
   const [elegidas, elegir] = useState({}), [cuantas, ver] = useState(TANDA), caja = useRef(null), r = useMemo(() => unirCopia(e, otra, elegidas), [e, otra, elegidas]), { resumen: x, diferencias } = r;
   useEffect(() => { caja.current.focus({ preventScroll: true }); caja.current.scrollIntoView?.({ block: "nearest" }); }, [archivo]);
-  const nada = !x.fuentes.length && !x.decisiones && !x.casos && !diferencias.length, todas = (cual) => elegir(cual === "otra" ? Object.fromEntries(diferencias.map((d) => [d.id, "otra"])) : {});
+  const nada = !x.fuentes.length && !x.decisiones && !x.casos && !x.notas && !diferencias.length, todas = (cual) => elegir(cual === "otra" ? Object.fromEntries(diferencias.map((d) => [d.id, "otra"])) : {});
   const unir = () => { cambiarEstudio(r.cambio, `"${archivo}" unida`); cerrar(); };
   return (
     <div className="previa" ref={caja} tabIndex={-1} role="region" aria-label="Copia para unir">
       <h3>{archivo}</h3>
       {r.estandar && <p className="aviso aviso--medio">El estándar de la copia es distinto. Se mantiene el del estudio abierto.</p>}
-      <dl className="pares"><div><dt>Fuentes nuevas</dt><dd><b>{x.fuentes.length}</b>{x.fuentes.length > 0 && ` ${x.fuentes.join(", ")}`}</dd></div><div><dt>Decisiones nuevas</dt><dd><b>{x.decisiones}</b></dd></div><div><dt>Decisiones iguales</dt><dd><b>{x.iguales}</b></dd></div><div><dt>Casos nuevos en el padrón</dt><dd><b>{x.casos}</b></dd></div><div><dt>Diferencias</dt><dd><b>{diferencias.length}</b></dd></div></dl>
+      <dl className="pares"><div><dt>Fuentes nuevas</dt><dd><b>{x.fuentes.length}</b>{x.fuentes.length > 0 && ` ${x.fuentes.join(", ")}`}</dd></div><div><dt>Decisiones nuevas</dt><dd><b>{x.decisiones}</b></dd></div><div><dt>Decisiones iguales</dt><dd><b>{x.iguales}</b></dd></div><div><dt>Casos nuevos en el padrón</dt><dd><b>{x.casos}</b></dd></div>{x.notas > 0 && <div><dt>Notas nuevas</dt><dd><b>{x.notas}</b></dd></div>}<div><dt>Diferencias</dt><dd><b>{diferencias.length}</b></dd></div></dl>
       {diferencias.length > 0 && <><div className="bloque__titulo bloque__titulo--accion"><h4>Diferencias</h4>{diferencias.length > 1 && <div className="botones"><Boton className="boton--compacto" onClick={() => todas("esta")}>Conservar todas las de este estudio</Boton><Boton className="boton--compacto" onClick={() => todas("otra")}>Usar todas las de la copia</Boton></div>}</div>
         <ul className="union">{diferencias.slice(0, cuantas).map((d) => { const [titulo, detalle, aqui, alla] = textos(e, d); return (
           <li key={d.id}><fieldset><legend><b>{titulo}</b><small>{detalle}</small></legend><div className="opciones opciones--fila">

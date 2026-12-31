@@ -505,6 +505,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .documento { position: sticky; top: var(--e-4); } .documento__hoja { height: min(66vh, 720px); overflow: auto; background: var(--superficie-2); border-radius: var(--r-2); } .documento__hoja img { display: block; max-width: none; } .documento__hoja iframe { width: 100%; height: 100%; border: 0; }
 @media (max-width: 960px) { .transcribir--doble { grid-template-columns: minmax(0, 1fr); } .documento { position: static; } .documento__hoja { height: 45vh; } }
 @media (max-width: 760px) { .transcribir__fila { grid-template-columns: minmax(0, 1fr) auto; } .transcribir__fila > div:first-child { grid-column: 1 / -1; } }
+.notas .botones { flex-flow: row nowrap; } .notas { display: grid; gap: var(--e-4); margin: 0; padding: 0; list-style: none; } .notas li { display: grid; gap: var(--e-1); padding-top: var(--e-3); border-top: 1px solid var(--linea); } .notas blockquote { margin: 0; max-width: 72ch; white-space: pre-line; } .notas small { font-size: var(--t-apoyo); color: var(--tinta-3); } .notas small.tono--medio { color: var(--medio); } .notas__pie { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); } .notas__nueva { display: grid; gap: var(--e-3); }
 @media (max-width: 960px) { .dos-columnas { grid-template-columns: minmax(0, 1fr); } .columna--fija { position: static; } }
 @media (max-width: 760px) {
   .marca svg { height: 22px; } .cabecera { gap: var(--e-3); } .cabecera .caso { min-width: 0; flex: 0 1 auto; } .cabecera .caso select { width: 100%; min-width: 0; padding: 0 var(--e-1); border-color: transparent; }
@@ -19181,7 +19182,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     return salida;
   }
   var previo = {};
-  var AJENOS = /* @__PURE__ */ new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados"]);
+  var AJENOS = /* @__PURE__ */ new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados", "notas"]);
   var mismosDatos = (a, b) => Boolean(a) && [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => AJENOS.has(k) || a[k] === b[k]);
   function ordenDe(estudio) {
     if (!mismosDatos(previo.estudio, estudio)) {
@@ -20590,7 +20591,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       const l = leer2(id, fila[id.id]);
       return l.falta ? clave(fila[id.id]) : l.valor;
     };
-    const vars = [.../* @__PURE__ */ new Set([...Object.keys(f.columnas), ...Object.keys(nueva.columnas)])], huella3 = (x2) => JSON.stringify(vars.map((v) => texto2(x2[v])));
+    const vars = [.../* @__PURE__ */ new Set([...Object.keys(f.columnas), ...Object.keys(nueva.columnas)])], huella4 = (x2) => JSON.stringify(vars.map((v) => texto2(x2[v])));
     const mapa = /* @__PURE__ */ new Map(), usadas = /* @__PURE__ */ new Set();
     const unir2 = (clavede) => {
       const libres = /* @__PURE__ */ new Map();
@@ -20610,7 +20611,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         }
       });
     };
-    unir2(huella3);
+    unir2(huella4);
     unir2(codigo2);
     const cambio2 = (i2, v) => texto2(f.filas[i2][v]) !== texto2(nueva.filas[mapa.get(i2)][v]);
     const cambiadas = [...mapa.keys()].filter((i2) => vars.some((v) => cambio2(i2, v))), nuevas = nueva.filas.map((_, i2) => i2).filter((i2) => !usadas.has(i2)), retiradas = f.filas.map((_, i2) => i2).filter((i2) => !mapa.has(i2));
@@ -21358,6 +21359,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     for (const l of orden.lecturas.values()) if (l.decision && !(l.variable === id && sinCodigos)) mirar(l.decision.motivo, "Motivo de una decisión");
     for (const [k, d] of Object.entries(e2.repetidos)) if (orden.grupos.has(k)) mirar(d.motivo, "Motivo de una decisión");
     for (const r2 of orden.registros) for (const x2 of r2.contradice ?? []) if (x2.decision) mirar(x2.decision.motivo, "Motivo de una decisión");
+    for (const n of e2.notas ?? []) {
+      mirar(n.texto, "Nota de un indicador");
+      mirar(n.fuente, "Nota de un indicador");
+    }
     return [...out.values()];
   }
   function retirador(e2, orden, casos) {
@@ -22448,6 +22453,26 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return new Set(validos(orden, a).map((r2) => r2.codigo).filter((c) => y.has(c)));
   };
 
+  // src/dominio/medicion/notas.js
+  var RELACION = { explica: "Explica la cifra", coincide: "Coincide con la cifra", contradice: "Contradice la cifra" };
+  var notasDe = (e2, indicador2, medicion) => (e2.notas ?? []).filter((n) => n.indicador === indicador2 && (!medicion || n.medicion === medicion));
+  var faltaEnNota = (n) => !limpio(n.texto) ? "Falta el texto de la nota" : !limpio(n.fuente) ? "Falta la fuente de la nota" : !limpio(n.autor) ? "Falta la persona que la registra" : "";
+  var limpia = (n) => ({ indicador: n.indicador, medicion: n.medicion, relacion: RELACION[n.relacion] ? n.relacion : "explica", texto: String(n.texto ?? "").trim(), fuente: limpio(n.fuente), autor: limpio(n.autor), fecha: n.fecha });
+  function guardarNota(e2, n) {
+    const l = e2.notas ?? [], x2 = limpia(n);
+    return { notas: n.id ? l.map((y) => y.id === n.id ? { id: n.id, ...x2 } : y) : [...l, { id: idDesde("nota", l.map((y) => y.id)), ...x2 }] };
+  }
+  var quitarNota = (e2, id) => ({ notas: (e2.notas ?? []).filter((n) => n.id !== id) });
+  var huella2 = (n) => JSON.stringify([n.indicador, n.medicion, n.relacion, n.texto, n.fuente]);
+  function unirNotas(e2, otra) {
+    const hay = new Set((e2.notas ?? []).map(huella2)), nuevas = (otra.notas ?? []).filter((n) => !hay.has(huella2(n)) && e2.indicadores.some((i2) => i2.id === n.indicador));
+    return { n: nuevas.length, notas: nuevas.reduce((l, n) => guardarNota({ notas: l }, { ...n, id: void 0 }).notas, e2.notas ?? []) };
+  }
+  function hojaDeNotas(e2, T = (x2) => x2) {
+    const l = e2.indicadores.flatMap((i2) => notasDe(e2, i2.id).map((n) => [nombreIndicador(i2), nombreMedicion(n.medicion), RELACION[n.relacion], T(n.texto), T(n.fuente), n.autor, n.fecha]));
+    return l.length ? { nombre: "notas", ajustar: true, anchos: [40, 14, 24, 80, 44, 22, 14], filas: [["Indicador", "Medición", "Relación", "Nota", "Fuente", "Registró", "Fecha"], ...l] } : null;
+  }
+
   // src/dominio/medicion/entregas.js
   var letra4 = (i2) => {
     let s = "";
@@ -22646,11 +22671,13 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       const p2 = perdidos(e2, orden, a.id, b.id), deSu = (c) => codigo2(orden.registros.find((r2) => r2.codigo === c && r2.medicion === a.id && !r2.apartado));
       hojas.push({ nombre: "perdidos", anchos: [24, 14, 14, 14, 20, 60], filas: [["Grupo", a.nombre, `Siguen en ${b.nombre.toLowerCase()}`, "Perdidos", "Porcentaje perdido", "Casos perdidos"], ...[...p2.grupos, p2.total].map((f2) => [T(f2.nombre), f2.antes, f2.siguen, f2.codigos.length, num2(f2.tasa), f2.codigos.map(deSu).join(", ")])] });
     }
+    const notas = hojaDeNotas(e2, T);
+    if (notas) hojas.push(notas);
     return hojas;
   }
   var partes = (e2) => {
-    const { nombre, uno: uno2, varios, indicadores, variables, secciones, padron, fijada, fuentes, valores: valores2, repetidos, conservados, reglas, mantenidos, repeticiones } = e2;
-    return Object.fromEntries(Object.entries({ "el estándar": [nombre, uno2, varios, indicadores, variables, fijada, ...secciones?.length ? [secciones] : [], ...reglas?.length ? [reglas] : [], ...repeticiones?.length ? [repeticiones] : []], "el padrón": padron, "las fuentes": fuentes, "las decisiones": [valores2, repetidos, ...conservados?.length ? [conservados] : [], ...Object.keys(mantenidos ?? {}).length ? [mantenidos] : []] }).map(([k, x2]) => [k, mezcla(JSON.stringify(x2))]));
+    const { nombre, uno: uno2, varios, indicadores, variables, secciones, padron, fijada, fuentes, valores: valores2, repetidos, conservados, reglas, mantenidos, repeticiones, notas } = e2;
+    return Object.fromEntries(Object.entries({ "el estándar": [nombre, uno2, varios, indicadores, variables, fijada, ...secciones?.length ? [secciones] : [], ...reglas?.length ? [reglas] : [], ...repeticiones?.length ? [repeticiones] : []], "el padrón": padron, "las fuentes": fuentes, "las decisiones": [valores2, repetidos, ...conservados?.length ? [conservados] : [], ...Object.keys(mantenidos ?? {}).length ? [mantenidos] : []], ...(notas?.length || e2.entrega?.partes?.["las notas"] || e2.copia?.partes?.["las notas"]) && { "las notas": notas ?? [] } }).map(([k, x2]) => [k, mezcla(JSON.stringify(x2))]));
   };
   var registrarEntrega = (e2, fecha2) => ({ fecha: fecha2, partes: partes(e2) });
   var distintas = (ahora, constancia) => constancia ? Object.keys(ahora).filter((k) => ahora[k] !== constancia.partes?.[k]) : [];
@@ -22790,8 +22817,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       const q = !p2.fuente && (otra.pedidos ?? []).find((x2) => x2.id === p2.id), f = q?.fuente && renombra.get(q.fuente);
       return f ? { ...p2, fuente: f } : p2;
     }), otros = (otra.pedidos ?? []).filter((p2) => !pedidos.some((x2) => x2.id === p2.id)).map((p2) => ({ ...p2, fuente: p2.fuente && renombra.get(p2.fuente) || null }));
+    const notas = unirNotas(e2, otra);
+    resumen3.notas = notas.n;
     return {
-      cambio: { fuentes, valores: valores2, repetidos, padron: [...e2.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...Object.keys(mantenidos).length && { mantenidos } },
+      cambio: { ...notas.n && { notas: notas.notas }, fuentes, valores: valores2, repetidos, padron: [...e2.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...Object.keys(mantenidos).length && { mantenidos } },
       resumen: resumen3,
       diferencias,
       estandar: JSON.stringify([e2.variables, e2.indicadores, e2.reglas ?? []]) !== JSON.stringify([otra.variables, otra.indicadores, otra.reglas ?? []])
@@ -22808,7 +22837,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       caja.current.focus({ preventScroll: true });
       caja.current.scrollIntoView?.({ block: "nearest" });
     }, [archivo]);
-    const nada = !x2.fuentes.length && !x2.decisiones && !x2.casos && !diferencias.length, todas3 = (cual) => elegir(cual === "otra" ? Object.fromEntries(diferencias.map((d) => [d.id, "otra"])) : {});
+    const nada = !x2.fuentes.length && !x2.decisiones && !x2.casos && !x2.notas && !diferencias.length, todas3 = (cual) => elegir(cual === "otra" ? Object.fromEntries(diferencias.map((d) => [d.id, "otra"])) : {});
     const unir2 = () => {
       cambiarEstudio(r2.cambio, `"${archivo}" unida`);
       cerrar();
@@ -22835,6 +22864,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("dt", { children: "Casos nuevos en el padrón" }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: x2.casos }) })
+        ] }),
+        x2.notas > 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("dt", { children: "Notas nuevas" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: x2.notas }) })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("dt", { children: "Diferencias" }),
@@ -23286,12 +23319,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const de = (x2) => [...new Set(buscar2(x2).map((h) => h.texto))];
     return Object.fromEntries([...TEXTOS.filter((x2) => x2.id !== "comentario").map((x2) => [x2.id, de(t[x2.id])]), ...incluidos(e2).map((i2) => [`comentario:${i2.id}`, de(comentarioDe(e2, i2.id))])].filter(([, l]) => l.length));
   }
-  var registrarInforme = (e2, archivo, fecha2) => ({ ...e2.informe, [archivo]: { ...registrarEntrega(e2, fecha2), textos: textosUsados(e2, archivo), aspecto: huella2(e2), previstas: previstas(e2), incluye: incluidos(e2).map((i2) => i2.id).join(), quitadas: partesFuera(e2, archivo).join() } });
+  var registrarInforme = (e2, archivo, fecha2) => ({ ...e2.informe, [archivo]: { ...registrarEntrega(e2, fecha2), textos: textosUsados(e2, archivo), aspecto: huella3(e2), previstas: previstas(e2), incluye: incluidos(e2).map((i2) => i2.id).join(), quitadas: partesFuera(e2, archivo).join() } });
   var textosUsados = (e2, archivo) => {
     const t = textosDe2(e2);
     return USA[archivo].map((k) => k === "comentario" ? incluidos(e2).map((i2) => comentarioDe(e2, i2.id)).join("|") : t[k]);
   };
-  var huella2 = (e2) => {
+  var huella3 = (e2) => {
     const a = e2.informe?.aspecto;
     return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|");
   };
@@ -23299,7 +23332,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   function cambiosDesdeInforme(e2, archivo) {
     const x2 = e2.informe?.[archivo];
     if (!x2) return [];
-    return [...cambiosDesdeEntrega({ ...e2, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e2, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella2(e2) ? [] : ["el color o el logo"], ...(x2.incluye ?? incluidos(e2).map((i2) => i2.id).join()) === incluidos(e2).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === partesFuera(e2, archivo).join() ? [] : ["las partes incluidas"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e2) ? [] : ["las fuentes previstas"]];
+    return [...cambiosDesdeEntrega({ ...e2, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e2, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella3(e2) ? [] : ["el color o el logo"], ...(x2.incluye ?? incluidos(e2).map((i2) => i2.id).join()) === incluidos(e2).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === partesFuera(e2, archivo).join() ? [] : ["las partes incluidas"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e2) ? [] : ["las fuentes previstas"]];
   }
 
   // src/datos/ooxml.js
@@ -23763,8 +23796,8 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.otra])], { cabeza: 1 })] : []
   var signo3 = (x2) => `${x2 > 0.049 ? "+" : x2 < -0.049 ? "−" : ""}${redondear(Math.abs(x2), 1).toFixed(1)}`;
   var FILAS = 6;
   var MAX = 6;
-  var limpia = (c) => `<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`;
-  var run = (t, s, c, b) => `<a:r><a:rPr lang="es-PE" sz="${Math.round(s * 75)}" b="${b ? 1 : 0}">${limpia(c)}<a:latin typeface="${LETRA}"/><a:cs typeface="${LETRA}"/></a:rPr><a:t>${esc2(t)}</a:t></a:r>`;
+  var limpia2 = (c) => `<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`;
+  var run = (t, s, c, b) => `<a:r><a:rPr lang="es-PE" sz="${Math.round(s * 75)}" b="${b ? 1 : 0}">${limpia2(c)}<a:latin typeface="${LETRA}"/><a:cs typeface="${LETRA}"/></a:rPr><a:t>${esc2(t)}</a:t></a:r>`;
   function lamina() {
     const piezas2 = [];
     return {
@@ -23781,12 +23814,12 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.otra])], { cabeza: 1 })] : []
   }
   var marco = ({ x: x2, y, w, h }) => `<a:off x="${Math.round(x2 * U)}" y="${Math.round(y * U)}"/><a:ext cx="${Math.round(w * U)}" cy="${Math.round(h * U)}"/>`;
   var xml2 = {
-    caja: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Fondo ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${limpia(f.color)}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>`,
+    caja: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Fondo ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${limpia2(f.color)}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>`,
     texto: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${f.titulo ? "Título" : "Texto"} ${id}"/><p:cNvSpPr${f.titulo ? "" : ' txBox="1"'}/><p:nvPr>${f.titulo ? '<p:ph type="title"/>' : ""}</p:nvPr></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${f.ancla}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${f.parrafos.map((q) => `<a:p><a:pPr algn="${f.lado}"${f.vinetas ? ' marL="228600" indent="-228600"' : ""}><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="${f.tras * 75}"/></a:spcAft>${f.vinetas ? '<a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>' : "<a:buNone/>"}</a:pPr>${q.map((t) => run(...t)).join("")}</a:p>`).join("")}</p:txBody></p:sp>`,
     grafico: (f, id, n) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Gráfico ${id}" descr="${esc2(f.texto)}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm>${marcoGrafico(`rIdG${n}`)}</p:graphicFrame>`,
-    tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i2) => `<a:tr h="${Math.round(f.alto * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, i2 ? k ? 15 : 20 : 16, i2 && !k ? COLOR.tinta : COLOR.tinta3, i2 > 0 && !k && j < f.anchos.length - 1)}</a:p>`).join("")}</a:txBody><a:tcPr marL="0" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia(COLOR.linea)}</a:lnB><a:noFill/></a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
+    tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i2) => `<a:tr h="${Math.round(f.alto * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, i2 ? k ? 15 : 20 : 16, i2 && !k ? COLOR.tinta : COLOR.tinta3, i2 > 0 && !k && j < f.anchos.length - 1)}</a:p>`).join("")}</a:txBody><a:tcPr marL="0" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia2(COLOR.linea)}</a:lnB><a:noFill/></a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
     logo: (f, id) => `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Logo" descr="Logo de la organización"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>${imagen("rIdLogo", Math.round(f.w * U), Math.round(f.h * U), "p").replace('<a:off x="0" y="0"/>', `<a:off x="${Math.round(f.x * U)}" y="${Math.round(f.y * U)}"/>`)}</p:pic>`,
-    trazo: (f, id) => `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="Línea ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="19050">${limpia(f.color)}${f.disc ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr></p:cxnSp>`
+    trazo: (f, id) => `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="Línea ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="19050">${limpia2(f.color)}${f.disc ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr></p:cxnSp>`
   };
   function repartir2(texto4, porLinea = 100, lineas = 19) {
     const out = [[]];
@@ -23960,14 +23993,14 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.otra])], { cabeza: 1 })] : []
   function archivoDe(laminas, m) {
     const ns = `xmlns:a="${NS}/drawingml/2006/main" xmlns:r="${REL}" xmlns:p="${P}"`, grupo = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
     const ph = `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Título"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="${64 * U}" y="${48 * U}"/><a:ext cx="${1152 * U}" cy="${56 * U}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="es-PE"/><a:t>Título</a:t></a:r></a:p></p:txBody></p:sp>`;
-    const nivel = Array.from({ length: 9 }, (_, i2) => `<a:lvl${i2 + 1}pPr><a:defRPr sz="1800">${limpia(COLOR.tinta)}<a:latin typeface="${LETRA}"/></a:defRPr></a:lvl${i2 + 1}pPr>`).join("");
+    const nivel = Array.from({ length: 9 }, (_, i2) => `<a:lvl${i2 + 1}pPr><a:defRPr sz="1800">${limpia2(COLOR.tinta)}<a:latin typeface="${LETRA}"/></a:defRPr></a:lvl${i2 + 1}pPr>`).join("");
     const color = (n, v) => `<a:${n}><a:srgbClr val="${v}"/></a:${n}>`, sel = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
     const partes3 = {
       "_rels/.rels": relaciones([["rId1", "officeDocument", "ppt/presentation.xml"], ["rId2", `${NS}/package/2006/relationships/metadata/core-properties`, "docProps/core.xml"]]),
       "docProps/core.xml": propiedades(`${m.estudio}. ${m.tipo}`),
       "ppt/presentation.xml": `${CAB2}<p:presentation ${ns}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${laminas.map((_, i2) => `<p:sldId id="${256 + i2}" r:id="rIdL${i2 + 1}"/>`).join("")}</p:sldIdLst><p:sldSz cx="${AN * U}" cy="${AL * U}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`,
       "ppt/_rels/presentation.xml.rels": relaciones([["rId1", "slideMaster", "slideMasters/slideMaster1.xml"], ["rId2", "theme", "theme/theme1.xml"], ...laminas.map((_, i2) => [`rIdL${i2 + 1}`, "slide", `slides/slide${i2 + 1}.xml`])]),
-      "ppt/slideMasters/slideMaster1.xml": `${CAB2}<p:sldMaster ${ns}><p:cSld><p:bg><p:bgPr>${limpia("FFFFFF")}<a:effectLst/></p:bgPr></p:bg><p:spTree>${grupo}${ph}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle><a:lvl1pPr algn="l"><a:defRPr sz="2600" b="1">${limpia(COLOR.tinta)}<a:latin typeface="${LETRA}"/></a:defRPr></a:lvl1pPr></p:titleStyle><p:bodyStyle>${nivel}</p:bodyStyle><p:otherStyle>${nivel}</p:otherStyle></p:txStyles></p:sldMaster>`,
+      "ppt/slideMasters/slideMaster1.xml": `${CAB2}<p:sldMaster ${ns}><p:cSld><p:bg><p:bgPr>${limpia2("FFFFFF")}<a:effectLst/></p:bgPr></p:bg><p:spTree>${grupo}${ph}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle><a:lvl1pPr algn="l"><a:defRPr sz="2600" b="1">${limpia2(COLOR.tinta)}<a:latin typeface="${LETRA}"/></a:defRPr></a:lvl1pPr></p:titleStyle><p:bodyStyle>${nivel}</p:bodyStyle><p:otherStyle>${nivel}</p:otherStyle></p:txStyles></p:sldMaster>`,
       "ppt/slideMasters/_rels/slideMaster1.xml.rels": relaciones([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ["rId2", "theme", "../theme/theme1.xml"]]),
       "ppt/slideLayouts/slideLayout1.xml": `${CAB2}<p:sldLayout ${ns} type="titleOnly" preserve="1"><p:cSld name="Solo título"><p:spTree>${grupo}${ph}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`,
       "ppt/slideLayouts/_rels/slideLayout1.xml.rels": relaciones([["rId1", "slideMaster", "../slideMasters/slideMaster1.xml"]]),
@@ -28668,25 +28701,74 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
     ] });
   }
 
-  // src/modulos/medicion/indicador.jsx
+  // src/modulos/medicion/notas.jsx
   var import_jsx_runtime39 = __toESM(require_jsx_runtime(), 1);
+  function Notas({ e: e2, m }) {
+    const i2 = e2.indicador, l = notasDe(e2, i2.id, m), [nota2, poner4] = useSesion("resultados.nota", null), abierta = nota2?.indicador === i2.id && nota2.medicion === m ? nota2 : null, falta2 = abierta && faltaEnNota(abierta);
+    const guardar2 = () => {
+      cambiarEstudio((s) => ({ ...guardarNota(s, { ...abierta, fecha: hoyIso() }), ...s.revisor.trim() ? {} : { revisor: abierta.autor.trim() } }), abierta.id ? "Nota corregida" : "Nota agregada");
+      poner4(null);
+    }, poneN = (c) => poner4({ ...abierta, ...c });
+    return /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("section", { className: "bloque", "aria-label": "Notas del indicador", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("h2", { children: "Notas" }),
+        !abierta && /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Boton, { icono: Plus, onClick: () => poner4({ indicador: i2.id, medicion: m, relacion: "explica", texto: "", fuente: "", autor: e2.revisor }), children: "Agregar nota" })
+      ] }),
+      !l.length && !abierta && /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("p", { className: "apagado", children: "Entrevistas, grupos focales, observación o documentos que ayudan a leer esta cifra." }),
+      l.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("ul", { className: "notas", children: l.map((n) => n.id === abierta?.id ? null : /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("small", { className: n.relacion === "contradice" ? "tono--medio" : void 0, children: RELACION[n.relacion] }),
+        /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("blockquote", { children: n.texto }),
+        /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "notas__pie", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("small", { children: [
+            n.fuente,
+            ". Registró ",
+            n.autor,
+            ", ",
+            fecha(n.fecha)
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "botones botones--fila", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Boton, { tipo: "icono", "aria-label": `Corregir la nota de ${n.fuente}`, title: "Corregir la nota", onClick: () => poner4({ ...n }), children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(PencilLine, { size: 16, "aria-hidden": true }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Boton, { tipo: "icono", "aria-label": `Quitar la nota de ${n.fuente}`, title: "Quitar la nota", onClick: () => cambiarEstudio((s) => quitarNota(s, n.id), "Nota retirada"), children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Trash, { size: 16, "aria-hidden": true }) })
+          ] })
+        ] })
+      ] }, n.id)) }),
+      abierta && /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("form", { className: "notas__nueva", "aria-label": "Datos de la nota", onSubmit: (x2) => {
+        x2.preventDefault();
+        if (!falta2) guardar2();
+      }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Campo, { rotulo: "Nota", nota: `Sobre "${nombreIndicador(i2)}", ${nombreMedicion(m).toLowerCase()}. Sin nombres de las personas entrevistadas`, children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("textarea", { rows: 3, autoFocus: true, value: abierta.texto, onChange: (x2) => poneN({ texto: x2.target.value }) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "rejilla rejilla--justa", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Campo, { rotulo: "Fuente de la nota", nota: "Por ejemplo, grupo focal con 8 personas", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("input", { type: "text", value: abierta.fuente, onChange: (x2) => poneN({ fuente: x2.target.value }) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Campo, { rotulo: "Relación con la cifra", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("select", { value: abierta.relacion, onChange: (x2) => poneN({ relacion: x2.target.value }), children: Object.entries(RELACION).map(([k, t]) => /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("option", { value: k, children: t }, k)) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Campo, { rotulo: "Persona que la registra", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("input", { type: "text", value: abierta.autor, onChange: (x2) => poneN({ autor: x2.target.value }) }) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "botones", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Boton, { type: "submit", tipo: "principal", motivo: falta2, children: abierta.id ? "Guardar nota" : "Agregar" }),
+          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Boton, { onClick: () => poner4(null), children: "Cancelar" })
+        ] })
+      ] })
+    ] });
+  }
+
+  // src/modulos/medicion/indicador.jsx
+  var import_jsx_runtime40 = __toESM(require_jsx_runtime(), 1);
   var fraseMeta = (i2, c) => {
     const si = llega(i2, c.cifra), firme = !c.pendientes || llega(i2, c.minimo) === si && llega(i2, c.maximo) === si;
     return `La cifra ${si ? "la alcanza" : "no la alcanza"}${firme ? "" : ", y los datos por revisar pueden cambiarlo"}.`;
   };
   function Resumen2({ e: e2, orden, m, elegir }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("section", { className: "bloque", "aria-label": "Indicadores del estudio", "data-ayuda": "resumen", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("h2", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("section", { className: "bloque", "aria-label": "Indicadores del estudio", "data-ayuda": "resumen", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("h2", { children: [
         "Indicadores, ",
         nombreMedicion(m).toLowerCase()
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("ul", { className: "indicadores", children: e2.indicadores.map((x2) => {
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("ul", { className: "indicadores", children: e2.indicadores.map((x2) => {
         const w = conIndicador(e2, x2.id), i2 = w.indicador, c = calcular(w, orden, m), falta2 = faltaEn(e2, x2), base = i2.tipo === "porcentaje" ? `${c.si} de ${c.conDato}` : contar(c.conDato, e2.uno, e2.varios);
-        return /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("button", { type: "button", "aria-pressed": x2.id === e2.indicador.id, disabled: Boolean(falta2), title: falta2 || void 0, onClick: () => elegir(x2.id), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("b", { children: nombreIndicador(x2) }),
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("span", { className: "indicadores__barra", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Rango, { e: e2, c, i: i2, escala: escalaDe(e2, i2, [c.maximo, c.cifra, i2.meta]) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("strong", { children: falta2 ? "" : conUnidad(e2, i2, c.cifra) }),
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("small", { children: falta2 || (c.total ? `${base}${c.pendientes ? `, ${loQueFalta(c)}` : ""}` : "Ninguna fuente lo trae") })
+        return /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("button", { type: "button", "aria-pressed": x2.id === e2.indicador.id, disabled: Boolean(falta2), title: falta2 || void 0, onClick: () => elegir(x2.id), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("b", { children: nombreIndicador(x2) }),
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { className: "indicadores__barra", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Rango, { e: e2, c, i: i2, escala: escalaDe(e2, i2, [c.maximo, c.cifra, i2.meta]) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("strong", { children: falta2 ? "" : conUnidad(e2, i2, c.cifra) }),
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("small", { children: falta2 || (c.total ? `${base}${c.pendientes ? `, ${loQueFalta(c)}` : ""}` : "Ninguna fuente lo trae") })
         ] }) }, x2.id);
       }) })
     ] });
@@ -28696,178 +28778,179 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
     const [cruce, elegir] = useSesion("resultados.cruce", "", true);
     const ef = (0, import_react38.useMemo)(() => m ? efectos(e2, orden, m) : [], [e2, orden, m]);
     const fijada = (0, import_react38.useMemo)(() => m ? contraFijada(e2, m) : null, [e2, m]);
-    if (elemento === COMPARACION2 && partes3.length > ms.length) return /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Comparaciones, { e: e2, orden, ms, partes: partes3, ir, elegir: elegirIndicador });
-    if (!m) return /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Encabezado, { titulo: "Resultados", detalle: e2.nombre }),
-      /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Vacio, { titulo: "Todavía no hay registros para calcular.", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Boton, { onClick: () => ir("fuentes"), children: "Cargar una fuente" }) })
+    if (elemento === COMPARACION2 && partes3.length > ms.length) return /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Comparaciones, { e: e2, orden, ms, partes: partes3, ir, elegir: elegirIndicador });
+    if (!m) return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "vista", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Encabezado, { titulo: "Resultados", detalle: e2.nombre }),
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Vacio, { titulo: "Todavía no hay registros para calcular.", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Boton, { onClick: () => ir("fuentes"), children: "Cargar una fuente" }) })
     ] });
     const c = calcular(e2, orden, m), i2 = e2.indicador, { uno: uno2, varios } = e2, pc4 = (x2) => cifraEnTexto(i2, x2), es = i2.tipo === "porcentaje", acota = c.minimo !== null && c.maximo !== null, sin2 = noAportan(e2, orden, m), cs = crucesDe(e2), cual = cs.find((x2) => x2.id === cruce) ?? cs[0];
     const porCruce = cual ? cruzar(e2, orden, m, cual.id) : [], escala = escalaDe(e2, i2, [c.maximo, c.cifra, i2.meta, ...ef.flatMap((x2) => [x2.maximo]), ...porCruce.flatMap((x2) => [x2.maximo, x2.cifra])]);
-    return /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Encabezado, { titulo: "Resultados", detalle: e2.nombre, recorrido: "indicador", ofrecer: true, children: partes3.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Segmentado, { rotulo: "Resultados", opciones: partes3, valor: m, alElegir: (x2) => ir("indicador", x2) }) }),
-      e2.indicadores.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Resumen2, { e: e2, orden, m, elegir: elegirIndicador }),
-      /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("section", { className: "bloque", "aria-label": "Cifra del indicador", "data-ayuda": "cifra", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("h2", { children: nombreIndicador(i2) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "cifra", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("b", { children: conUnidad(e2, i2, c.cifra) }),
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("p", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("strong", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "vista", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Encabezado, { titulo: "Resultados", detalle: e2.nombre, recorrido: "indicador", ofrecer: true, children: partes3.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Segmentado, { rotulo: "Resultados", opciones: partes3, valor: m, alElegir: (x2) => ir("indicador", x2) }) }),
+      e2.indicadores.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Resumen2, { e: e2, orden, m, elegir: elegirIndicador }),
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("section", { className: "bloque", "aria-label": "Cifra del indicador", "data-ayuda": "cifra", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("h2", { children: nombreIndicador(i2) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "cifra", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("b", { children: conUnidad(e2, i2, c.cifra) }),
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("p", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("strong", { children: [
                 es ? `${c.si} de ` : "",
                 contar(c.conDato, uno2, varios)
               ] }),
               " con dato, ",
               nombreMedicion(m).toLowerCase()
             ] }),
-            !c.total ? /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("p", { children: "Ninguna fuente de esta medición trae todas sus preguntas." }) : c.pendientes > 0 ? /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("p", { children: [
+            !c.total ? /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("p", { children: "Ninguna fuente de esta medición trae todas sus preguntas." }) : c.pendientes > 0 ? /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("p", { children: [
               "Con ",
               loQueFalta(c),
               ", ",
               acota ? `la cifra quedaría entre ${pc4(c.minimo)} y ${pc4(c.maximo)}` : "la cifra no se puede acotar",
               ".",
-              c.pendientes > c.sinDato && /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)(import_jsx_runtime39.Fragment, { children: [
+              c.pendientes > c.sinDato && /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)(import_jsx_runtime40.Fragment, { children: [
                 " ",
-                /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Boton, { tipo: "enlace", onClick: () => ir("decisiones"), children: "Ver Revisión" })
+                /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Boton, { tipo: "enlace", onClick: () => ir("decisiones"), children: "Ver Revisión" })
               ] })
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("p", { children: "Ningún dato queda por revisar." })
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("p", { children: "Ningún dato queda por revisar." })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Rango, { e: e2, c, i: i2, escala, grande: true }),
-        c.pendientes > 0 && acota && /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("ul", { className: "leyenda", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("li", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("i", { className: "muestra rango__firme" }),
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Rango, { e: e2, c, i: i2, escala, grande: true }),
+        c.pendientes > 0 && acota && /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("ul", { className: "leyenda", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("li", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("i", { className: "muestra rango__firme" }),
             "Mínimo con lo ya revisado"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("li", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("i", { className: "muestra rango__abierto" }),
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("li", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("i", { className: "muestra rango__abierto" }),
             "Depende de los datos ",
             c.sinDato === c.pendientes ? "que faltan" : c.sinDato ? "por revisar o que faltan" : "por revisar"
           ] })
         ] }),
-        hayMeta(i2) && c.cifra !== null && /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("p", { children: [
+        hayMeta(i2) && c.cifra !== null && /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("p", { children: [
           "Meta: ",
           metaEnTexto(e2, i2),
           ". ",
           fraseMeta(i2, c)
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("p", { className: "apagado", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("p", { className: "apagado", children: [
           cuenta(e2),
           ".",
           !es && c.cifra !== null && ` ${decimal(c.totales[0])} entre ${i2.tipo === "razon" ? decimal(c.totales[1]) : contar(c.conDato, uno2, varios)}.`
         ] }),
-        c.total > 0 && sin2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("p", { className: "apagado", children: [
+        c.total > 0 && sin2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("p", { className: "apagado", children: [
           "No entran en esta cifra: ",
           enLista(sin2.map((x2) => `"${x2.fuente.nombre}", que no trae ${enLista(x2.faltan.map((v) => nombreVariable(v).toLowerCase()))}${x2.registros < x2.de ? `, en ${x2.registros} de ${x2.de} registros` : ""}`)),
           "."
         ] }),
-        fijada ? /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("p", { children: [
+        fijada ? /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("p", { children: [
           "La definición cambió después de fijarse. Con la definición fijada, la cifra sería ",
           pc4(fijada.cifra),
           "."
-        ] }) }) }) : !e2.fijada && /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("p", { children: "La definición no está fijada." }),
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Boton, { tipo: "enlace", onClick: () => ir("estandar"), children: "Fijarla en Estándar" })
+        ] }) }) }) : !e2.fijada && /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("p", { children: "La definición no está fijada." }),
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Boton, { tipo: "enlace", onClick: () => ir("estandar"), children: "Fijarla en Estándar" })
         ] }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("section", { className: "bloque", "aria-label": "Efecto de cada decisión", "data-ayuda": "efecto", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "bloque__titulo", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("h2", { children: "Efecto de cada decisión" }),
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("p", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Notas, { e: e2, m }),
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("section", { className: "bloque", "aria-label": "Efecto de cada decisión", "data-ayuda": "efecto", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "bloque__titulo", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("h2", { children: "Efecto de cada decisión" }),
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("p", { children: [
             "Cifra que resultaría si esa decisión hubiera sido otra. La línea vertical es la cifra actual, ",
             pc4(c.cifra),
             "."
           ] })
         ] }),
-        !ef.length ? /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("p", { className: "apagado", children: "Ninguna decisión tomada afecta esta medición." }) : /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Efectos, { ef, c, e: e2, escala })
+        !ef.length ? /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("p", { className: "apagado", children: "Ninguna decisión tomada afecta esta medición." }) : /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Efectos, { ef, c, e: e2, escala })
       ] }),
-      cual && /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("section", { className: "bloque", "aria-label": "Resultados por cruce", "data-ayuda": "cruce", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("h2", { children: [
+      cual && /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("section", { className: "bloque", "aria-label": "Resultados por cruce", "data-ayuda": "cruce", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("h2", { children: [
             "Resultados por ",
             cual.nombre.toLowerCase()
           ] }),
-          cs.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Segmentado, { rotulo: "Cruce", opciones: cs, valor: cual.id, alElegir: elegir })
+          cs.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Segmentado, { rotulo: "Cruce", opciones: cs, valor: cual.id, alElegir: elegir })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("table", { className: "tabla tabla--rango", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("th", { scope: "col", children: cual.nombre }),
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("th", { scope: "col", className: "ancho", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("table", { className: "tabla tabla--rango", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("th", { scope: "col", children: cual.nombre }),
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("th", { scope: "col", className: "ancho", children: [
               "De ",
               escala.minimo,
               " a ",
               escala.maximo
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("th", { scope: "col", className: "num", children: "Cifra" }),
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("th", { scope: "col", className: "num", children: "Base" }),
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("th", { scope: "col", className: "num", children: "Falta" })
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("th", { scope: "col", className: "num", children: "Cifra" }),
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("th", { scope: "col", className: "num", children: "Base" }),
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("th", { scope: "col", className: "num", children: "Falta" })
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("tbody", { children: porCruce.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("td", { children: x2.nombre ?? /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("span", { className: "apagado", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("tbody", { children: porCruce.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("td", { children: x2.nombre ?? /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("span", { className: "apagado", children: [
               "Sin ",
               cual.nombre.toLowerCase()
             ] }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("td", { className: "ancho", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Rango, { e: e2, c: x2, i: i2, escala }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("td", { className: "num", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("b", { children: pc4(x2.cifra) }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("td", { className: "num", "data-r": "Base", children: x2.conDato }),
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("td", { className: "num", "data-r": "Falta", children: x2.pendientes })
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("td", { className: "ancho", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Rango, { e: e2, c: x2, i: i2, escala }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("td", { className: "num", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("b", { children: pc4(x2.cifra) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("td", { className: "num", "data-r": "Base", children: x2.conDato }),
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("td", { className: "num", "data-r": "Falta", children: x2.pendientes })
           ] }, x2.nombre ?? "-")) })
         ] })
       ] }),
-      e2.padron.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Muestra, { a: avance(e2, orden, m), e: e2 })
+      e2.padron.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Muestra, { a: avance(e2, orden, m), e: e2 })
     ] });
   }
   function Efectos({ ef, c, e: e2, escala }) {
     const pc4 = (x2) => cifraEnTexto(e2.indicador, x2), en = (x2) => 100 * (x2 - escala.minimo) / (escala.maximo - escala.minimo);
     const [todos2, ver2] = (0, import_react38.useState)(false), visibles = todos2 ? ef : ef.slice(0, 8);
-    return /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)(import_jsx_runtime39.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("table", { className: "tabla tabla--rango tabla--efecto", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("th", { scope: "col", children: "Decisión" }),
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("th", { scope: "col", className: "ancho", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)(import_jsx_runtime40.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("table", { className: "tabla tabla--rango tabla--efecto", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("th", { scope: "col", children: "Decisión" }),
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("th", { scope: "col", className: "ancho", children: [
             "De ",
             escala.minimo,
             " a ",
             escala.maximo
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("th", { scope: "col", className: "num", children: "Con otra respuesta" })
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("th", { scope: "col", className: "num", children: "Con otra respuesta" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("tbody", { children: visibles.map((x2) => {
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("tbody", { children: visibles.map((x2) => {
           const a = en(Math.min(x2.minimo ?? c.cifra, c.cifra)), b = en(Math.max(x2.maximo ?? c.cifra, c.cifra));
-          return /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("td", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("b", { children: x2.nombre }),
+          return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("td", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("b", { children: x2.nombre }),
               " ",
-              /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(DePersona, { children: x2.elegido }),
-              /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("small", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(DePersona, { children: x2.elegido }),
+              /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("small", { children: [
                 contar(x2.registros, x2.tipo === "repetido" ? "registro" : e2.uno, x2.tipo === "repetido" ? "registros" : e2.varios),
                 x2.variable && e2.indicador.cond.length + e2.indicador.base.length !== 1 && `, ${x2.variable.toLowerCase()}`,
                 x2.fuente && `, ${x2.fuente}`
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("td", { className: "ancho", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "efecto", "aria-hidden": true, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("i", { style: { left: `${a}%`, width: `${b - a}%` } }),
-              /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("b", { style: { left: `${en(c.cifra)}%` } })
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("td", { className: "ancho", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "efecto", "aria-hidden": true, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("i", { style: { left: `${a}%`, width: `${b - a}%` } }),
+              /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("b", { style: { left: `${en(c.cifra)}%` } })
             ] }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("td", { className: "num", children: x2.mueve ? x2.maximo - x2.minimo > 0.05 ? `${decimal(x2.minimo)} a ${pc4(x2.maximo)}` : pc4(x2.minimo) : "No cambia" })
+            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("td", { className: "num", children: x2.mueve ? x2.maximo - x2.minimo > 0.05 ? `${decimal(x2.minimo)} a ${pc4(x2.maximo)}` : pc4(x2.minimo) : "No cambia" })
           ] }, x2.clave);
         }) })
       ] }),
-      ef.length > 8 && /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Boton, { tipo: "enlace", onClick: () => ver2(!todos2), children: todos2 ? "Mostrar las ocho con más efecto" : `Mostrar las ${ef.length}` })
+      ef.length > 8 && /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Boton, { tipo: "enlace", onClick: () => ver2(!todos2), children: todos2 ? "Mostrar las ocho con más efecto" : `Mostrar las ${ef.length}` })
     ] });
   }
   function Muestra({ a, e: e2 }) {
     const muchos = a.faltan.length > 12;
-    return /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("section", { className: "bloque", "aria-label": "Avance de la muestra", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("h2", { children: "Avance de la muestra" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "avance", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("progress", { max: a.previstos, value: a.recibidos, "aria-label": "Recibidos" }),
-        /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("b", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("section", { className: "bloque", "aria-label": "Avance de la muestra", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("h2", { children: "Avance de la muestra" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "avance", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("progress", { max: a.previstos, value: a.recibidos, "aria-label": "Recibidos" }),
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("b", { children: [
           a.recibidos,
           " de ",
           contar(a.previstos, `${e2.uno} previsto`, `${e2.varios} en el padrón`)
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("p", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("p", { children: [
         a.faltan.length ? `${a.faltan.length === 1 ? "Falta" : "Faltan"} ${muchos ? `${a.faltan.length}. Los primeros: ${a.faltan.slice(0, 12).join(", ")}` : enLista(a.faltan)}.` : "No falta ninguno.",
         a.fuera.length > 0 && ` Fuera del padrón: ${a.fuera.slice(0, 12).join(", ")}${a.fuera.length > 12 ? ` y ${a.fuera.length - 12} más` : ""}.`
       ] })
@@ -29093,48 +29176,48 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
   var import_react39 = __toESM(require_react(), 1);
 
   // src/modulos/calculo.jsx
-  var import_jsx_runtime40 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime41 = __toESM(require_jsx_runtime(), 1);
   function Criterio({ x: x2, corregido: corregido2 }) {
     const c = x2.criterio;
     const abierto = x2.estado !== "ok" && x2.estado !== "noAplica";
-    return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("li", { className: cx("cuenta__criterio", x2.falla && "es-critico", abierto && "es-abierto"), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("p", { children: c.texto }),
-        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("p", { className: "cuenta__respuesta", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("li", { className: cx("cuenta__criterio", x2.falla && "es-critico", abierto && "es-abierto"), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("p", { children: c.texto }),
+        /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("p", { className: "cuenta__respuesta", children: [
           x2.estado === "ok" ? x2.respuesta : RESPUESTA[x2.estado],
           (x2.estado === "noReconocido" || x2.estado === "fueraDeRango") && `: ${x2.crudo}`,
-          x2.falla && /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("b", { children: " Criterio crítico incumplido" }),
-          corregido2 && /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("em", { children: " Corregido en la app" })
+          x2.falla && /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("b", { children: " Criterio crítico incumplido" }),
+          corregido2 && /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("em", { children: " Corregido en la app" })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { className: "cuenta__operacion", children: x2.estado === "ok" ? c.peso ? `${corto(x2.puntos)} × ${decimal(x2.peso, 2)} %` : "Solo alerta" : x2.estado === "noAplica" ? "Fuera del cálculo" : `Pesa ${decimal(x2.peso, 2)} %` }),
-      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { className: "cuenta__aporte", children: x2.estado === "ok" && c.peso ? decimal(x2.aporte, 2) : "" })
+      /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("span", { className: "cuenta__operacion", children: x2.estado === "ok" ? c.peso ? `${corto(x2.puntos)} × ${decimal(x2.peso, 2)} %` : "Solo alerta" : x2.estado === "noAplica" ? "Fuera del cálculo" : `Pesa ${decimal(x2.peso, 2)} %` }),
+      /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("span", { className: "cuenta__aporte", children: x2.estado === "ok" && c.peso ? decimal(x2.aporte, 2) : "" })
     ] });
   }
   function Calculo({ productor }) {
     const { evaluacion: e2, correcciones } = productor;
     const corregidas = new Set(correcciones.map((c) => c.columna));
-    return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "cuenta", children: [
-      e2.partes.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("h3", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { children: p2.parte.nombre }),
-          /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("span", { className: "cuenta__total", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { className: "cuenta", children: [
+      e2.partes.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("h3", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("span", { children: p2.parte.nombre }),
+          /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("span", { className: "cuenta__total", children: [
             p2.pendiente ? `${decimal(p2.aporte, 2)} a ${decimal(p2.aporte + p2.pendiente, 2)}` : decimal(p2.aporte, 2),
             " de ",
             corto(p2.peso)
           ] })
         ] }),
-        p2.secciones.map((s) => /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("details", { open: true, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("summary", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { children: s.seccion.nombre }),
-            /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { className: "cuenta__total", children: s.peso ? `${decimal(s.aporte, 2)} de ${decimal(s.peso, 2)}` : "No aplica" })
+        p2.secciones.map((s) => /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("details", { open: true, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("summary", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("span", { children: s.seccion.nombre }),
+            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("span", { className: "cuenta__total", children: s.peso ? `${decimal(s.aporte, 2)} de ${decimal(s.peso, 2)}` : "No aplica" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("ul", { children: s.criterios.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Criterio, { x: x2, corregido: corregidas.has(x2.criterio.columna) }, x2.criterio.id)) })
+          /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("ul", { children: s.criterios.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Criterio, { x: x2, corregido: corregidas.has(x2.criterio.columna) }, x2.criterio.id)) })
         ] }, s.seccion.id))
       ] }, p2.parte.id)),
-      e2.minimo !== null && /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("p", { className: "cuenta__suma", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { children: "Puntaje" }),
-        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("span", { children: [
+      e2.minimo !== null && /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("p", { className: "cuenta__suma", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("span", { children: "Puntaje" }),
+        /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("span", { children: [
           e2.puntaje === null ? `${decimal(e2.minimo)} a ${decimal(e2.maximo)}` : decimal(e2.puntaje),
           " de 100"
         ] })
@@ -29143,7 +29226,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
   }
 
   // src/modulos/resultados.jsx
-  var import_jsx_runtime41 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime42 = __toESM(require_jsx_runtime(), 1);
   var POR = {
     nombre: (p2) => p2.nombre,
     region: (p2) => p2.region,
@@ -29170,52 +29253,52 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
     const abierto = calculo2.productores.find((p2) => p2.id === elemento);
     const regiones = [...new Set(calculo2.productores.map((p2) => p2.region || "Sin región"))].sort((a, b) => a.localeCompare(b, "es"));
     const hayFiltros = Object.values(filtros).some(Boolean);
-    const cabeza3 = (campo, texto4, cls) => /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Orden, { campo, orden, alOrdenar: ordenar2, className: cls, children: texto4 });
-    return /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { className: cx("vista vista--lista", abierto && "con-panel"), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { className: "vista__principal", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Encabezado, { titulo: "Resultados", recorrido: "resultados", children: /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(MenuDescargas, { lista, hayFiltros, ir }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { className: "conteo", "data-ayuda": "conteo", role: "group", "aria-label": "Filtrar por resultado", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("button", { type: "button", className: "conteo__dato", "aria-pressed": !filtros.resultado, onClick: () => filtrar({ resultado: "" }), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("b", { children: base.length }),
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("span", { children: base.length === 1 ? "Evaluación" : "Evaluaciones" })
+    const cabeza3 = (campo, texto4, cls) => /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Orden, { campo, orden, alOrdenar: ordenar2, className: cls, children: texto4 });
+    return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: cx("vista vista--lista", abierto && "con-panel"), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "vista__principal", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Encabezado, { titulo: "Resultados", recorrido: "resultados", children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(MenuDescargas, { lista, hayFiltros, ir }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "conteo", "data-ayuda": "conteo", role: "group", "aria-label": "Filtrar por resultado", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("button", { type: "button", className: "conteo__dato", "aria-pressed": !filtros.resultado, onClick: () => filtrar({ resultado: "" }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("b", { children: base.length }),
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("span", { children: base.length === 1 ? "Evaluación" : "Evaluaciones" })
           ] }),
-          posibles2.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("button", { type: "button", className: "conteo__dato", "aria-pressed": filtros.resultado === r2.id, onClick: () => filtrar({ resultado: filtros.resultado === r2.id ? "" : r2.id }), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("b", { children: base.filter((p2) => p2.resultado === r2.id).length }),
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("span", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(IconoTono, { tono: r2.tono, size: 14 }),
+          posibles2.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("button", { type: "button", className: "conteo__dato", "aria-pressed": filtros.resultado === r2.id, onClick: () => filtrar({ resultado: filtros.resultado === r2.id ? "" : r2.id }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("b", { children: base.filter((p2) => p2.resultado === r2.id).length }),
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("span", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(IconoTono, { tono: r2.tono, size: 14 }),
               r2.nombre
             ] })
           ] }, r2.id))
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { className: "barra", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("label", { className: "buscar", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Search, { size: 16, "aria-hidden": true }),
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("input", { id: "buscar-productor", type: "search", placeholder: "Buscar por nombre o código", "aria-label": "Buscar por nombre o código", value: filtros.texto, onChange: (e2) => filtrar({ texto: e2.target.value }) })
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "barra", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("label", { className: "buscar", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Search, { size: 16, "aria-hidden": true }),
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("input", { id: "buscar-productor", type: "search", placeholder: "Buscar por nombre o código", "aria-label": "Buscar por nombre o código", value: filtros.texto, onChange: (e2) => filtrar({ texto: e2.target.value }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("select", { id: "filtro-region", "aria-label": "Región", value: filtros.region, onChange: (e2) => filtrar({ region: e2.target.value }), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("option", { value: "", children: "Región" }),
-            regiones.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("option", { children: r2 }, r2))
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("select", { id: "filtro-region", "aria-label": "Región", value: filtros.region, onChange: (e2) => filtrar({ region: e2.target.value }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("option", { value: "", children: "Región" }),
+            regiones.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("option", { children: r2 }, r2))
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("select", { id: "filtro-tipo", "aria-label": "Tipo de producción", value: filtros.tipo, onChange: (e2) => filtrar({ tipo: e2.target.value }), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("option", { value: "", children: "Tipo" }),
-            ficha.catalogos.tipo.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("option", { children: r2.rotulo }, r2.valor))
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("select", { id: "filtro-tipo", "aria-label": "Tipo de producción", value: filtros.tipo, onChange: (e2) => filtrar({ tipo: e2.target.value }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("option", { value: "", children: "Tipo" }),
+            ficha.catalogos.tipo.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("option", { children: r2.rotulo }, r2.valor))
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("div", { className: "tabla-caja", "data-ayuda": "lista", children: lista.length ? /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("table", { className: "tabla tabla--resultados", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("tr", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("div", { className: "tabla-caja", "data-ayuda": "lista", children: lista.length ? /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("table", { className: "tabla tabla--resultados", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("tr", { children: [
             cabeza3("nombre", "Productor"),
             cabeza3("region", "Región", "col-2"),
             cabeza3("tipo", "Tipo", "col-2"),
             cabeza3("fecha", "Evaluación", "col-3"),
             cabeza3("puntaje", "Puntaje", "col-puntaje"),
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("th", { children: "Resultado" })
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("th", { children: "Resultado" })
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("tbody", { children: lista.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("tr", { className: cx("fila", p2.id === elemento && "es-actual"), onClick: () => ir("resultados", p2.id), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("td", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("button", { type: "button", className: "fila__nombre", "aria-current": p2.id === elemento || void 0, children: p2.nombre || "Sin nombre" }),
-              /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("span", { className: "fila__apoyo", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("tbody", { children: lista.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("tr", { className: cx("fila", p2.id === elemento && "es-actual"), onClick: () => ir("resultados", p2.id), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("td", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("button", { type: "button", className: "fila__nombre", "aria-current": p2.id === elemento || void 0, children: p2.nombre || "Sin nombre" }),
+              /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("span", { className: "fila__apoyo", children: [
                 p2.codigo || "Sin código",
-                /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("span", { className: "solo-telefono", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("span", { className: "solo-telefono", children: [
                   ", ",
                   p2.region,
                   ", ",
@@ -29223,75 +29306,75 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
                 ] })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("td", { className: "col-2", children: p2.region }),
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("td", { className: "col-2", children: p2.tipo }),
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("td", { className: "col-3", children: fecha(p2.fecha) }),
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("td", { className: "col-puntaje", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Puntaje, { evaluacion: p2.evaluacion }),
-              /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Regla, { evaluacion: p2.evaluacion, niveles: ficha.niveles })
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("td", { className: "col-2", children: p2.region }),
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("td", { className: "col-2", children: p2.tipo }),
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("td", { className: "col-3", children: fecha(p2.fecha) }),
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("td", { className: "col-puntaje", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Puntaje, { evaluacion: p2.evaluacion }),
+              /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Regla, { evaluacion: p2.evaluacion, niveles: ficha.niveles })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("td", { className: "col-resultado", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Resultado, { r: nombreDe2[p2.resultado] }),
-              p2.problemas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("span", { className: "por-revisar", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(TriangleExclamationPoint, { size: 13, "aria-hidden": true }),
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("td", { className: "col-resultado", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Resultado, { r: nombreDe2[p2.resultado] }),
+              p2.problemas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("span", { className: "por-revisar", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(TriangleExclamationPoint, { size: 13, "aria-hidden": true }),
                 contar(p2.problemas.length, "dato por revisar", "datos por revisar")
               ] })
             ] })
           ] }, p2.id)) })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Vacio, { titulo: calculo2.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados.", children: hayFiltros ? /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Boton, { onClick: () => filtrar({ texto: "", region: "", tipo: "", resultado: "" }), children: "Quitar filtros" }) : /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Boton, { onClick: () => ir("archivo"), children: "Cargar un archivo de Kobo" }) }) })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Vacio, { titulo: calculo2.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados.", children: hayFiltros ? /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Boton, { onClick: () => filtrar({ texto: "", region: "", tipo: "", resultado: "" }), children: "Quitar filtros" }) : /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Boton, { onClick: () => ir("archivo"), children: "Cargar un archivo de Kobo" }) }) })
       ] }),
-      abierto && /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(
+      abierto && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(
         Panel,
         {
           id: abierto.id,
           titulo: abierto.nombre || "Sin nombre",
           detalle: [abierto.codigo || "Sin código", abierto.region, abierto.tipo, fecha(abierto.fecha)].filter(Boolean).join(", "),
           alCerrar: () => ir("resultados"),
-          pie: /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("div", { "data-ayuda": "reporte", children: /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Boton, { tipo: "principal", icono: FileText, onClick: () => ir("reporte", abierto.id), children: "Ver reporte" }) }),
-          children: /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Ficha2, { productor: abierto, ficha, resultado: nombreDe2[abierto.resultado], ir })
+          pie: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("div", { "data-ayuda": "reporte", children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Boton, { tipo: "principal", icono: FileText, onClick: () => ir("reporte", abierto.id), children: "Ver reporte" }) }),
+          children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Ficha2, { productor: abierto, ficha, resultado: nombreDe2[abierto.resultado], ir })
         }
       )
     ] });
   }
   function Ficha2({ productor: p2, ficha, resultado: resultado2, ir }) {
     const e2 = p2.evaluacion;
-    return /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)(import_jsx_runtime41.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { className: "puntaje", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("p", { className: "puntaje__cifra", children: [
-          e2.minimo === null ? "Sin puntaje" : e2.puntaje === null ? /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)(import_jsx_runtime41.Fragment, { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(import_jsx_runtime42.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "puntaje", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("p", { className: "puntaje__cifra", children: [
+          e2.minimo === null ? "Sin puntaje" : e2.puntaje === null ? /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(import_jsx_runtime42.Fragment, { children: [
             decimal(e2.minimo),
             " a ",
             decimal(e2.maximo)
           ] }) : decimal(e2.puntaje),
-          e2.minimo !== null && /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("small", { children: " de 100" })
+          e2.minimo !== null && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("small", { children: " de 100" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Resultado, { r: resultado2 })
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Resultado, { r: resultado2 })
       ] }),
-      e2.partes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Regla, { evaluacion: e2, niveles: ficha.niveles, grande: true }),
-      e2.alertas.map((a) => /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { className: "aviso aviso--critico", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(IconoTono, { tono: "critico" }),
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("p", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("b", { children: a.criterio.texto }),
+      e2.partes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Regla, { evaluacion: e2, niveles: ficha.niveles, grande: true }),
+      e2.alertas.map((a) => /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "aviso aviso--critico", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(IconoTono, { tono: "critico" }),
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("p", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("b", { children: a.criterio.texto }),
             " ",
             a.respuesta
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("p", { children: "Es un criterio crítico, por lo que el resultado no depende del puntaje." })
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { children: "Es un criterio crítico, por lo que el resultado no depende del puntaje." })
         ] })
       ] }, a.criterio.id)),
-      p2.problemas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { className: "aviso aviso--medio", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(TriangleExclamationPoint, { size: 16, "aria-hidden": true }),
-        /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("p", { children: e2.pendientes.length > 0 ? `${contar(e2.pendientes.length, "respuesta falta o no es válida", "respuestas faltan o no son válidas")}. El puntaje final depende de ${e2.pendientes.length === 1 ? "ella" : "ellas"}.` : contar(p2.problemas.length, "dato por revisar", "datos por revisar") + "." }),
-          /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Boton, { tipo: "enlace", onClick: () => ir("revision", p2.id), children: "Revisar" })
+      p2.problemas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "aviso aviso--medio", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(TriangleExclamationPoint, { size: 16, "aria-hidden": true }),
+        /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { children: e2.pendientes.length > 0 ? `${contar(e2.pendientes.length, "respuesta falta o no es válida", "respuestas faltan o no son válidas")}. El puntaje final depende de ${e2.pendientes.length === 1 ? "ella" : "ellas"}.` : contar(p2.problemas.length, "dato por revisar", "datos por revisar") + "." }),
+          /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Boton, { tipo: "enlace", onClick: () => ir("revision", p2.id), children: "Revisar" })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("div", { "data-ayuda": "calculo", children: /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Calculo, { productor: p2 }) })
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("div", { "data-ayuda": "calculo", children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Calculo, { productor: p2 }) })
     ] });
   }
 
   // src/modulos/informes-ficha.jsx
-  var import_jsx_runtime42 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime43 = __toESM(require_jsx_runtime(), 1);
   var OOXML = "application/vnd.openxmlformats-officedocument.";
   var ARCHIVOS2 = {
     word: { nombre: "Informe", titulo: "Informe consolidado", detalle: "Resultados por tipo y región, criterios incumplidos y con menor puntaje, y un anexo por código, sin nombres. En Word los gráficos se editan.", vista: "Informe completo", boton: "Descargar informe", archivo: "informe-consolidado", ext: "docx", tipo: `${OOXML}wordprocessingml.document`, escribir: escribirConsolidado, textos: ["resumen", "conclusiones", "recomendaciones"] },
@@ -29299,80 +29382,80 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
   };
   var filtrosEnTexto = ({ region, tipo, resultado: resultado2, texto: texto4 } = {}, ficha) => [region && `Región: ${region}`, tipo && `Tipo: ${tipo}`, resultado2 && `Resultado: ${resultadosPosibles(ficha).find((r2) => r2.id === resultado2)?.nombre ?? resultado2}`, texto4 && "Búsqueda por nombre o código"].filter(Boolean).join(". ");
   function Cruce({ T, columna: columna2, filas }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(import_jsx_runtime42.Fragment, { children: [
-      barrasDelConsolidado(filas, columna2).map((b, i2) => /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Figura, { g: b.g, w: 642, h: b.px, texto: b.texto }, i2)),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { className: "nota", children: NOTAS.cruce(filas) }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Tabla, { filas: T.cruce(columna2, filas) })
+    return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)(import_jsx_runtime43.Fragment, { children: [
+      barrasDelConsolidado(filas, columna2).map((b, i2) => /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Figura, { g: b.g, w: 642, h: b.px, texto: b.texto }, i2)),
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { className: "nota", children: NOTAS.cruce(filas) }),
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Tabla, { filas: T.cruce(columna2, filas) })
     ] });
   }
   function Hoja3({ m, hoy }) {
     const T = tablasDelConsolidado(m), propia2 = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {}, b = m.bajos.length ? barrasDeCriterios(m) : null, [primera, ...resto] = cifrasDelConsolidado(m);
-    return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("article", { className: "impreso", style: { ...tonos(m.aspecto), ...propia2 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("header", { className: "impreso__portada", children: [
-        m.aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("img", { src: urlDeLogo(m.aspecto), alt: "Logo de la organización" }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { className: "impreso__tipo", children: m.tipo }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h2", { children: m.estudio }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("p", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("article", { className: "impreso", style: { ...tonos(m.aspecto), ...propia2 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("header", { className: "impreso__portada", children: [
+        m.aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("img", { src: urlDeLogo(m.aspecto), alt: "Logo de la organización" }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { className: "impreso__tipo", children: m.tipo }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h2", { children: m.estudio }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("p", { children: [
           "Ficha, versión ",
           m.version,
           m.filtros && `. ${m.filtros}`
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("p", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("p", { children: [
           fecha(hoy),
           m.ejemplo && ". Datos inventados"
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h3", { children: "Resumen ejecutivo" }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("div", { className: "impreso__cifras", children: [primera, ...resto].map(([n, v, nota2]) => /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("p", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("span", { children: n }),
-          /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("b", { children: v }),
-          /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("span", { children: nota2 })
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h3", { children: "Resumen ejecutivo" }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("div", { className: "impreso__cifras", children: [primera, ...resto].map(([n, v, nota2]) => /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("p", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("span", { children: n }),
+          /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("b", { children: v }),
+          /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("span", { children: nota2 })
         ] }, n)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { children: m.oraciones.join(" ") }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Texto, { t: m.textos.resumen, nombre: "resumen ejecutivo" })
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { children: m.oraciones.join(" ") }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Texto, { t: m.textos.resumen, nombre: "resumen ejecutivo" })
       ] }),
-      m.tipos.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h3", { children: "Resultados por tipo de producción" }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Cruce, { T, columna: "Tipo", filas: m.tipos })
+      m.tipos.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h3", { children: "Resultados por tipo de producción" }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Cruce, { T, columna: "Tipo", filas: m.tipos })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { className: "pagina", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h3", { children: "Resultados por región" }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Cruce, { T, columna: "Región", filas: m.regiones })
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { className: "pagina", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h3", { children: "Resultados por región" }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Cruce, { T, columna: "Región", filas: m.regiones })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h3", { children: "Criterios críticos incumplidos" }),
-        T.criticos ? /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Tabla, { filas: T.criticos }) : /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { children: NOTAS.sinCriticos })
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h3", { children: "Criterios críticos incumplidos" }),
+        T.criticos ? /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Tabla, { filas: T.criticos }) : /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { children: NOTAS.sinCriticos })
       ] }),
-      b && /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h3", { children: "Criterios con menor puntaje" }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Figura, { g: b.g, w: 642, h: b.px, texto: b.texto }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { className: "nota", children: NOTAS.bajos(m) })
+      b && /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h3", { children: "Criterios con menor puntaje" }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Figura, { g: b.g, w: 642, h: b.px, texto: b.texto }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { className: "nota", children: NOTAS.bajos(m) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h3", { children: "Conclusiones" }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Texto, { t: m.textos.conclusiones, nombre: "conclusiones" })
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h3", { children: "Conclusiones" }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Texto, { t: m.textos.conclusiones, nombre: "conclusiones" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h3", { children: "Recomendaciones" }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Texto, { t: m.textos.recomendaciones, nombre: "recomendaciones" })
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h3", { children: "Recomendaciones" }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Texto, { t: m.textos.recomendaciones, nombre: "recomendaciones" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h3", { children: "Alcance y limitaciones" }),
-        m.desde && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { children: NOTAS.fechas(m) }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Lista2, { de: m.limitaciones })
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h3", { children: "Alcance y limitaciones" }),
+        m.desde && /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { children: NOTAS.fechas(m) }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Lista2, { de: m.limitaciones })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { className: "pagina", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h3", { children: "Anexo. Ficha de evaluación" }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Tabla, { filas: T.ficha }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { className: "nota", children: NOTAS.pesos }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h4", { children: "Niveles" }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Tabla, { filas: T.niveles }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { className: "nota", children: NOTAS.niveles })
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { className: "pagina", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h3", { children: "Anexo. Ficha de evaluación" }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Tabla, { filas: T.ficha }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { className: "nota", children: NOTAS.pesos }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h4", { children: "Niveles" }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Tabla, { filas: T.niveles }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { className: "nota", children: NOTAS.niveles })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { className: "pagina", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h3", { children: "Anexo. Resultado por código" }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Tabla, { filas: T.casos })
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { className: "pagina", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h3", { children: "Anexo. Resultado por código" }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Tabla, { filas: T.casos })
       ] })
     ] });
   }
@@ -29383,43 +29466,43 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
     const m = (0, import_react40.useMemo)(() => consolidado(ficha, lista, { filtros: puestos, ejemplo: archivo?.ejemplo, hoy, ...informeFicha }), [ficha, lista, puestos, archivo, hoy, informeFicha]);
     const personales = (0, import_react40.useMemo)(() => personalesEnFicha(textos3, calculo2.productores), [informeFicha, calculo2]);
     const faltan = TEXTOS_FICHA.filter((t) => a.textos.includes(t.id) && !textos3[t.id]?.trim()).map((t) => t.nombre.toLowerCase());
-    if (!m) return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Encabezado, { titulo: "Informes" }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Vacio, { titulo: calculo2.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados.", children: calculo2.productores.length ? /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Boton, { onClick: quitarFiltros, children: "Quitar filtros" }) : /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Boton, { onClick: () => ir("archivo"), children: "Cargar registros" }) })
+    if (!m) return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "vista", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Encabezado, { titulo: "Informes" }),
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Vacio, { titulo: calculo2.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados.", children: calculo2.productores.length ? /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Boton, { onClick: quitarFiltros, children: "Quitar filtros" }) : /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Boton, { onClick: () => ir("archivo"), children: "Cargar registros" }) })
     ] });
-    return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Encabezado, { titulo: "Informes" }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Segmentado, { rotulo: "Informe", opciones: Object.entries(ARCHIVOS2).map(([id, x2]) => ({ id, nombre: x2.nombre })), valor: cual, alElegir: elegir }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "dos-columnas informes", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { className: "bloque informes__previa", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "bloque__titulo", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h2", { children: "Vista previa" }),
-            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { children: a.vista })
+    return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "vista", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Encabezado, { titulo: "Informes" }),
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Segmentado, { rotulo: "Informe", opciones: Object.entries(ARCHIVOS2).map(([id, x2]) => ({ id, nombre: x2.nombre })), valor: cual, alElegir: elegir }),
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "dos-columnas informes", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { className: "bloque informes__previa", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "bloque__titulo", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h2", { children: "Vista previa" }),
+            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { children: a.vista })
           ] }),
-          cual === "word" ? /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("div", { className: "impreso-marco", ref: hoja, children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Hoja3, { m, hoy }) }) : /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Laminas, { m, hoy, de: laminasDelConsolidado })
+          cual === "word" ? /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("div", { className: "impreso-marco", ref: hoja, children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Hoja3, { m, hoy }) }) : /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Laminas, { m, hoy, de: laminasDelConsolidado })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "columna", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { className: "bloque", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "bloque__titulo", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h2", { children: a.titulo }),
-              /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { children: a.detalle })
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "columna", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { className: "bloque", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "bloque__titulo", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h2", { children: a.titulo }),
+              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { children: a.detalle })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { children: puestos ? `Incluye ${contar(lista.length, "evaluación", "evaluaciones")} de ${calculo2.productores.length}. ${puestos}.` : `Incluye todas: ${contar(lista.length, "evaluación", "evaluaciones")}.` }),
-            puestos && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Boton, { tipo: "enlace", onClick: quitarFiltros, children: "Quitar filtros" }),
-            faltan.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("p", { className: "apagado", children: cual === "word" ? `Sin texto de ${enLista(faltan)}. En el archivo queda señalado como pendiente.` : `Sin texto de ${enLista(faltan)}. La presentación omite ${faltan.length === 1 ? "esa lámina" : "esas láminas"}.` }),
-            /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "botones", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Boton, { tipo: "principal", icono: Download, onClick: () => bajar(`${a.archivo}-${hoy}.${a.ext}`, a.escribir(m, hoy), a.tipo), children: a.boton }),
-              cual === "word" && /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)(import_jsx_runtime42.Fragment, { children: [
-                !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" }),
-                /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Boton, { icono: Download, onClick: () => bajar(`${a.archivo}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html"), children: "Descargar página para imprimir" })
+            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { children: puestos ? `Incluye ${contar(lista.length, "evaluación", "evaluaciones")} de ${calculo2.productores.length}. ${puestos}.` : `Incluye todas: ${contar(lista.length, "evaluación", "evaluaciones")}.` }),
+            puestos && /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Boton, { tipo: "enlace", onClick: quitarFiltros, children: "Quitar filtros" }),
+            faltan.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { className: "apagado", children: cual === "word" ? `Sin texto de ${enLista(faltan)}. En el archivo queda señalado como pendiente.` : `Sin texto de ${enLista(faltan)}. La presentación omite ${faltan.length === 1 ? "esa lámina" : "esas láminas"}.` }),
+            /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "botones", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Boton, { tipo: "principal", icono: Download, onClick: () => bajar(`${a.archivo}-${hoy}.${a.ext}`, a.escribir(m, hoy), a.tipo), children: a.boton }),
+              cual === "word" && /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)(import_jsx_runtime43.Fragment, { children: [
+                !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" }),
+                /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Boton, { icono: Download, onClick: () => bajar(`${a.archivo}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html"), children: "Descargar página para imprimir" })
               ] })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { className: "bloque informes__textos", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h2", { children: "Textos del equipo" }) }),
-            TEXTOS_FICHA.filter((t) => a.textos.includes(t.id)).map((t) => /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Campo, { rotulo: t.nombre, nota: personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("textarea", { rows: 4, value: textos3[t.id] ?? "", onChange: (x2) => poner3("textos", { [t.id]: x2.target.value }) }) }, t.id))
+          /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { className: "bloque informes__textos", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h2", { children: "Textos del equipo" }) }),
+            TEXTOS_FICHA.filter((t) => a.textos.includes(t.id)).map((t) => /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Campo, { rotulo: t.nombre, nota: personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("textarea", { rows: 4, value: textos3[t.id] ?? "", onChange: (x2) => poner3("textos", { [t.id]: x2.target.value }) }) }, t.id))
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Aspecto, { aspecto, conLogo: true, alCambiar: (x2) => poner3("aspecto", x2) })
+          /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Aspecto, { aspecto, conLogo: true, alCambiar: (x2) => poner3("aspecto", x2) })
         ] })
       ] })
     ] });
@@ -29427,7 +29510,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
 
   // src/modulos/regiones.jsx
   var import_react41 = __toESM(require_react(), 1);
-  var import_jsx_runtime43 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime44 = __toESM(require_jsx_runtime(), 1);
   function Regiones({ calculo: calculo2, ir }) {
     const { trabajo: { ficha }, filtros } = useEstado();
     const lista = (0, import_react41.useMemo)(() => calculo2.productores.filter((p2) => !filtros.tipo || p2.tipo === filtros.tipo), [calculo2, filtros.tipo]);
@@ -29438,17 +29521,17 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       ir("resultados");
     };
     const mayor = Math.max(1, ...regiones.map((r2) => r2.total));
-    return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Encabezado, { titulo: "Regiones" }),
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("div", { className: "barra", children: /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("select", { id: "regiones-tipo", "aria-label": "Tipo de producción", value: filtros.tipo, onChange: (e2) => filtrar({ tipo: e2.target.value }), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("option", { value: "", children: "Tipo" }),
-        ficha.catalogos.tipo.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("option", { children: r2.rotulo }, r2.valor))
+    return /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("div", { className: "vista", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Encabezado, { titulo: "Regiones" }),
+      /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("div", { className: "barra", children: /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("select", { id: "regiones-tipo", "aria-label": "Tipo de producción", value: filtros.tipo, onChange: (e2) => filtrar({ tipo: e2.target.value }), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("option", { value: "", children: "Tipo" }),
+        ficha.catalogos.tipo.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("option", { children: r2.rotulo }, r2.valor))
       ] }) }),
-      !lista.length ? /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Vacio, { titulo: calculo2.productores.length ? "Ninguna evaluación es de este tipo." : "Todavía no hay registros cargados.", children: calculo2.productores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Boton, { onClick: () => filtrar({ tipo: "" }), children: "Quitar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)(import_jsx_runtime43.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { className: "bloque", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "bloque__titulo", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h2", { children: "Resultados por región" }),
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("p", { children: [
+      !lista.length ? /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Vacio, { titulo: calculo2.productores.length ? "Ninguna evaluación es de este tipo." : "Todavía no hay registros cargados.", children: calculo2.productores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { onClick: () => filtrar({ tipo: "" }), children: "Quitar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)(import_jsx_runtime44.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("section", { className: "bloque", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("div", { className: "bloque__titulo", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("h2", { children: "Resultados por región" }),
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("p", { children: [
               "Base: ",
               contar(total.total, "evaluación", "evaluaciones"),
               ". La mediana usa las ",
@@ -29456,53 +29539,53 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
               " con puntaje completo."
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("ul", { className: "leyenda", children: posibles2.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("li", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("i", { className: `muestra dato--${r2.tono}` }),
+          /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("ul", { className: "leyenda", children: posibles2.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("li", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("i", { className: `muestra dato--${r2.tono}` }),
             r2.nombre,
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("b", { children: total.cuenta[r2.id] })
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("b", { children: total.cuenta[r2.id] })
           ] }, r2.id)) }),
-          /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("table", { className: "tabla tabla--regiones", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("tr", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("th", { children: "Región" }),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("th", { children: "Evaluaciones por resultado" }),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("th", { className: "num", children: "Total" }),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("th", { className: "num", children: "Mediana del puntaje" })
+          /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("table", { className: "tabla tabla--regiones", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("th", { children: "Región" }),
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("th", { children: "Evaluaciones por resultado" }),
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("th", { className: "num", children: "Total" }),
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("th", { className: "num", children: "Mediana del puntaje" })
             ] }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("tbody", { children: regiones.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("tr", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("button", { type: "button", className: "fila__nombre", onClick: () => abrir(r2.region), children: r2.region }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("div", { className: "apilada", style: { width: `${100 * r2.total / mayor}%` }, children: posibles2.filter((x2) => r2.cuenta[x2.id]).map((x2) => /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("button", { type: "button", className: `apilada__tramo dato--${x2.tono}`, style: { flexGrow: r2.cuenta[x2.id] }, title: `${x2.nombre}: ${r2.cuenta[x2.id]} (${porcentaje(r2.cuenta[x2.id], r2.total)})`, "aria-label": `${r2.region}, ${x2.nombre}: ${r2.cuenta[x2.id]}`, onClick: () => abrir(r2.region, x2.id), children: r2.cuenta[x2.id] }, x2.id)) }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("td", { className: "num", children: r2.total }),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("td", { className: "num", children: r2.mediana === null ? "Sin puntaje" : decimal(r2.mediana) })
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("tbody", { children: regiones.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("button", { type: "button", className: "fila__nombre", onClick: () => abrir(r2.region), children: r2.region }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("div", { className: "apilada", style: { width: `${100 * r2.total / mayor}%` }, children: posibles2.filter((x2) => r2.cuenta[x2.id]).map((x2) => /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("button", { type: "button", className: `apilada__tramo dato--${x2.tono}`, style: { flexGrow: r2.cuenta[x2.id] }, title: `${x2.nombre}: ${r2.cuenta[x2.id]} (${porcentaje(r2.cuenta[x2.id], r2.total)})`, "aria-label": `${r2.region}, ${x2.nombre}: ${r2.cuenta[x2.id]}`, onClick: () => abrir(r2.region, x2.id), children: r2.cuenta[x2.id] }, x2.id)) }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("td", { className: "num", children: r2.total }),
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("td", { className: "num", children: r2.mediana === null ? "Sin puntaje" : decimal(r2.mediana) })
             ] }, r2.region)) }),
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("tfoot", { children: /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("tr", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("td", { children: "Todas" }),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("td", {}),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("td", { className: "num", children: total.total }),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("td", { className: "num", children: total.mediana === null ? "Sin puntaje" : decimal(total.mediana) })
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("tfoot", { children: /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("td", { children: "Todas" }),
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("td", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("td", { className: "num", children: total.total }),
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("td", { className: "num", children: total.mediana === null ? "Sin puntaje" : decimal(total.mediana) })
             ] }) })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { className: "bloque", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "bloque__titulo", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h2", { children: "Criterios con menor puntaje" }),
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { children: "Promedio de 0 a 100 puntos entre quienes respondieron." })
+        /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("section", { className: "bloque", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("div", { className: "bloque__titulo", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("h2", { children: "Criterios con menor puntaje" }),
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("p", { children: "Promedio de 0 a 100 puntos entre quienes respondieron." })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("table", { className: "tabla tabla--criterios", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("tr", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("th", { children: "Criterio" }),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("th", { children: "Promedio" }),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("th", { className: "num", children: "Respondieron" })
+          /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("table", { className: "tabla tabla--criterios", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("th", { children: "Criterio" }),
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("th", { children: "Promedio" }),
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("th", { className: "num", children: "Respondieron" })
             ] }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("tbody", { children: bajos.map((b) => /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("tr", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("td", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("tbody", { children: bajos.map((b) => /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("td", { children: [
                 b.criterio.texto,
-                /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("span", { className: "fila__apoyo", children: b.seccion.nombre })
+                /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("span", { className: "fila__apoyo", children: b.seccion.nombre })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "medida", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("i", { style: { width: `${b.promedio}%` } }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("b", { children: decimal(b.promedio) })
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("div", { className: "medida", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("i", { style: { width: `${b.promedio}%` } }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("b", { children: decimal(b.promedio) })
               ] }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("td", { className: "num", children: b.base })
+              /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("td", { className: "num", children: b.base })
             ] }, b.criterio.id)) })
           ] })
         ] })
@@ -29511,27 +29594,27 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
   }
 
   // src/modulos/reporte/reporte.jsx
-  var import_jsx_runtime44 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime45 = __toESM(require_jsx_runtime(), 1);
   function Reporte({ calculo: calculo2, elemento, ir }) {
     const { trabajo: { ficha } } = useEstado();
     const p2 = calculo2.productores.find((x2) => x2.id === elemento);
-    if (!p2) return /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Encabezado, { titulo: "Reporte" }),
-      /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Vacio, { titulo: "Esta evaluación ya no está en los registros cargados.", children: /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { onClick: () => ir("resultados"), children: "Ver resultados" }) })
+    if (!p2) return /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: "vista", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Encabezado, { titulo: "Reporte" }),
+      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Vacio, { titulo: "Esta evaluación ya no está en los registros cargados.", children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Boton, { onClick: () => ir("resultados"), children: "Ver resultados" }) })
     ] });
-    return /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("div", { className: "vista vista--reporte", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)(Encabezado, { titulo: "Reporte", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { icono: ArrowLeft, onClick: () => ir("resultados", p2.id), children: "Volver al cálculo" }),
-        /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { tipo: enVisor() ? "principal" : "borde", icono: Download, onClick: () => bajarReportes([p2], `reporte-${(p2.codigo || p2.id).toLowerCase()}.html`), children: enVisor() ? "Descargar para imprimir" : "Descargar" }),
-        !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { tipo: "principal", icono: Printer, onClick: () => globalThis.print(), children: "Imprimir" })
+    return /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: "vista vista--reporte", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)(Encabezado, { titulo: "Reporte", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Boton, { icono: ArrowLeft, onClick: () => ir("resultados", p2.id), children: "Volver al cálculo" }),
+        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Boton, { tipo: enVisor() ? "principal" : "borde", icono: Download, onClick: () => bajarReportes([p2], `reporte-${(p2.codigo || p2.id).toLowerCase()}.html`), children: enVisor() ? "Descargar para imprimir" : "Descargar" }),
+        !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Boton, { tipo: "principal", icono: Printer, onClick: () => globalThis.print(), children: "Imprimir" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("div", { className: "hoja", dangerouslySetInnerHTML: { __html: cuerpo(p2, ficha, hoyIso()) } })
+      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("div", { className: "hoja", dangerouslySetInnerHTML: { __html: cuerpo(p2, ficha, hoyIso()) } })
     ] });
   }
 
   // src/modulos/revision.jsx
   var import_react42 = __toESM(require_react(), 1);
-  var import_jsx_runtime45 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime46 = __toESM(require_jsx_runtime(), 1);
   var ordenados = (abiertos) => [...abiertos].sort((a, b) => PROBLEMA[grupoDe(a)].orden - PROBLEMA[grupoDe(b)].orden);
   function Revision({ calculo: calculo2, elemento, ir }) {
     const { trabajo } = useEstado();
@@ -29556,40 +29639,40 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
     const grupos = Object.keys(PROBLEMA).map((g) => [g, lista.filter((p2) => grupoDe(p2) === g)]).filter(([, l]) => l.length);
     const hechas = trabajo.correcciones;
     const confirmadas = calculo2.problemas.filter((p2) => p2.resuelto);
-    return /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: cx("vista vista--lista", abierto && "con-panel"), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: "vista__principal", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Encabezado, { titulo: "Por revisar" }),
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: "desplaza", children: [
-          !lista.length && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Vacio, { titulo: calculo2.productores.length ? "No queda ningún dato por revisar." : "Todavía no hay registros cargados." }),
-          grupos.map(([g, l]) => /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("section", { className: "grupo", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("h2", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("div", { className: cx("vista vista--lista", abierto && "con-panel"), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("div", { className: "vista__principal", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Encabezado, { titulo: "Por revisar" }),
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("div", { className: "desplaza", children: [
+          !lista.length && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Vacio, { titulo: calculo2.productores.length ? "No queda ningún dato por revisar." : "Todavía no hay registros cargados." }),
+          grupos.map(([g, l]) => /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("section", { className: "grupo", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("h2", { children: [
               PROBLEMA[g].titulo,
               " ",
-              /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { className: "apagado", children: l.length })
+              /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { className: "apagado", children: l.length })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("ul", { className: "lista", children: l.map((p2) => {
+            /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("ul", { className: "lista", children: l.map((p2) => {
               const x2 = persona(p2);
-              return /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("button", { type: "button", className: cx("lista__fila", p2.id === actual && "es-actual"), "aria-current": p2.id === actual || void 0, onClick: () => elegir(p2.id), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("b", { children: [
+              return /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("button", { type: "button", className: cx("lista__fila", p2.id === actual && "es-actual"), "aria-current": p2.id === actual || void 0, onClick: () => elegir(p2.id), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("b", { children: [
                   x2?.nombre || "Sin nombre",
-                  /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { children: x2?.codigo || "Sin código" })
+                  /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { children: x2?.codigo || "Sin código" })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { children: textoProblema(p2) })
+                /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { children: textoProblema(p2) })
               ] }) }, p2.id);
             }) })
           ] }, g)),
-          hechas.length + confirmadas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("details", { className: "grupo historial", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("summary", { children: [
+          hechas.length + confirmadas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("details", { className: "grupo historial", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("summary", { children: [
               "Resueltos ",
-              /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { className: "apagado", children: hechas.length + confirmadas.length })
+              /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { className: "apagado", children: hechas.length + confirmadas.length })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("ul", { className: "lista", children: [
-              hechas.map((c) => /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("li", { className: "lista__fila lista__fila--fija", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("b", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("ul", { className: "lista", children: [
+              hechas.map((c) => /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("li", { className: "lista__fila lista__fila--fija", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("b", { children: [
                   c.nombre || "Sin nombre",
-                  /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { children: fecha(c.fecha) })
+                  /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { children: fecha(c.fecha) })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("span", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("span", { children: [
                   c.pregunta,
                   ': de "',
                   c.antes || "vacío",
@@ -29598,15 +29681,15 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
                   '". ',
                   c.motivo
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Boton, { tipo: "enlace", onClick: () => cambiar((t) => ({ correcciones: t.correcciones.filter((k) => k !== c) }), "Corrección retirada"), children: "Retirar" })
+                /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Boton, { tipo: "enlace", onClick: () => cambiar((t) => ({ correcciones: t.correcciones.filter((k) => k !== c) }), "Corrección retirada"), children: "Retirar" })
               ] }, c.uuid + c.columna)),
-              confirmadas.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("li", { className: "lista__fila lista__fila--fija", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("b", { children: [
+              confirmadas.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("li", { className: "lista__fila lista__fila--fija", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("b", { children: [
                   persona(p2)?.nombre,
-                  /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { children: persona(p2)?.codigo })
+                  /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { children: persona(p2)?.codigo })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { children: p2.tipo === "homonimo" ? "Confirmado: son personas distintas" : `Registro elegido: ${fecha(p2.opciones.find((o2) => o2.uuid === p2.usado)?.fecha) || "sin fecha"}` }),
-                /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Boton, { tipo: "enlace", onClick: () => cambiar((t) => {
+                /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { children: p2.tipo === "homonimo" ? "Confirmado: son personas distintas" : `Registro elegido: ${fecha(p2.opciones.find((o2) => o2.uuid === p2.usado)?.fecha) || "sin fecha"}` }),
+                /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Boton, { tipo: "enlace", onClick: () => cambiar((t) => {
                   const d = structuredClone(t.decisiones);
                   if (p2.tipo === "homonimo") delete d.homonimos[p2.par];
                   else delete d.repetidos[p2.grupo];
@@ -29617,10 +29700,10 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
           ] })
         ] })
       ] }),
-      abierto && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Panel, { id: abierto.id, titulo: persona(abierto)?.nombre || "Sin nombre", detalle: `${i2 + 1} de ${lista.length}`, alCerrar: cerrar, children: abierto.tipo === "repetido" ? /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Repetido2, { p: abierto, resolver, ficha: trabajo.ficha }) : abierto.tipo === "homonimo" ? /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Homonimo, { p: abierto, resolver, ficha: trabajo.ficha }) : abierto.tipo === "sinBase" ? /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("p", { children: [
+      abierto && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Panel, { id: abierto.id, titulo: persona(abierto)?.nombre || "Sin nombre", detalle: `${i2 + 1} de ${lista.length}`, alCerrar: cerrar, children: abierto.tipo === "repetido" ? /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Repetido2, { p: abierto, resolver, ficha: trabajo.ficha }) : abierto.tipo === "homonimo" ? /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Homonimo, { p: abierto, resolver, ficha: trabajo.ficha }) : abierto.tipo === "sinBase" ? /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("p", { children: [
         abierto.texto,
         ". Revisa las respuestas en Kobo o los criterios de la ficha."
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Correccion, { p: abierto, persona: persona(abierto), resolver, ficha: trabajo.ficha }) }, abierto.id)
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Correccion, { p: abierto, persona: persona(abierto), resolver, ficha: trabajo.ficha }) }, abierto.id)
     ] });
   }
   function Correccion({ p: p2, persona, resolver, ficha }) {
@@ -29638,17 +29721,17 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       const nueva = { uuid: persona.uuid, columna: p2.columna, antes: limpio(persona.valores[p2.columna]), valor, rotulo: opciones2?.find((o2) => o2.valor === valor)?.rotulo ?? String(valor), motivo: limpio(motivo), fecha: hoyIso(), nombre: persona.nombre || (p2.campo === "nombre" ? String(valor) : ""), pregunta: c?.texto ?? p2.texto };
       resolver((t) => ({ correcciones: [...t.correcciones.filter((k) => !(k.uuid === nueva.uuid && k.columna === nueva.columna)), nueva] }), "Dato corregido");
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("form", { className: "formulario", onSubmit: enviar, noValidate: true, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("p", { className: "pregunta", children: c?.texto ?? p2.texto }),
-      p2.seccion && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("p", { className: "apagado", children: p2.seccion.nombre }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("dl", { className: "datos", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("dt", { children: "Valor en Kobo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("dd", { children: limpio(persona.valores[p2.columna]) || "Vacío" })
+    return /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("form", { className: "formulario", onSubmit: enviar, noValidate: true, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("p", { className: "pregunta", children: c?.texto ?? p2.texto }),
+      p2.seccion && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("p", { className: "apagado", children: p2.seccion.nombre }),
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("dl", { className: "datos", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("dt", { children: "Valor en Kobo" }),
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("dd", { children: limpio(persona.valores[p2.columna]) || "Vacío" })
         ] }),
-        c?.clase === "numero" && /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("dt", { children: "Rango permitido" }),
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("dd", { children: [
+        c?.clase === "numero" && /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("dt", { children: "Rango permitido" }),
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("dd", { children: [
             c.minimo,
             " a ",
             c.maximo,
@@ -29657,13 +29740,13 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Campo, { rotulo: "Valor corregido", error, children: (a) => opciones2 ? /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("select", { ...a, value: valor, onChange: (e2) => poner4(e2.target.value), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("option", { value: "", children: "Elegir" }),
-        opciones2.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("option", { value: o2.valor, children: o2.rotulo }, o2.valor))
-      ] }) : c?.clase === "numero" ? /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(CampoNumero, { ...a, valor: null, unidad: c.unidad, alCambiar: (n) => poner4(n ?? ""), onBlur: () => valor !== "" && tocar(true) }) : /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("input", { ...a, type: p2.campo === "fecha" ? "date" : "text", value: valor, onChange: (e2) => poner4(e2.target.value) }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Campo, { rotulo: "Motivo", error: tocado && !limpio(motivo) ? "Falta el motivo" : "", nota: "Aparece en el reporte junto al valor anterior.", children: (a) => /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("input", { ...a, type: "text", value: motivo, onChange: (e2) => ponerMotivo(e2.target.value) }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Boton, { tipo: "principal", type: "submit", icono: Check, children: "Guardar corrección" }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("p", { className: "apagado", children: "El archivo de Kobo no cambia. Si el dato se corrige allá, basta con cargar la exportación nueva." })
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Campo, { rotulo: "Valor corregido", error, children: (a) => opciones2 ? /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("select", { ...a, value: valor, onChange: (e2) => poner4(e2.target.value), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("option", { value: "", children: "Elegir" }),
+        opciones2.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("option", { value: o2.valor, children: o2.rotulo }, o2.valor))
+      ] }) : c?.clase === "numero" ? /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(CampoNumero, { ...a, valor: null, unidad: c.unidad, alCambiar: (n) => poner4(n ?? ""), onBlur: () => valor !== "" && tocar(true) }) : /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("input", { ...a, type: p2.campo === "fecha" ? "date" : "text", value: valor, onChange: (e2) => poner4(e2.target.value) }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Campo, { rotulo: "Motivo", error: tocado && !limpio(motivo) ? "Falta el motivo" : "", nota: "Aparece en el reporte junto al valor anterior.", children: (a) => /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("input", { ...a, type: "text", value: motivo, onChange: (e2) => ponerMotivo(e2.target.value) }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Boton, { tipo: "principal", type: "submit", icono: Check, children: "Guardar corrección" }),
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("p", { className: "apagado", children: "El archivo de Kobo no cambia. Si el dato se corrige allá, basta con cargar la exportación nueva." })
     ] });
   }
   function Repetido2({ p: p2, resolver, ficha }) {
@@ -29672,71 +29755,71 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
     const criterios = ficha.secciones.flatMap((s) => s.criterios);
     const titulo = (c) => criterios.find((x2) => x2.columna === c)?.texto ?? { [ficha.campos.fecha]: "Fecha", [ficha.campos.evaluador]: "Persona que evaluó", [ficha.campos.nombre]: "Nombre", [ficha.campos.region]: "Región" }[c] ?? c;
     const ver2 = (c, v) => (c === ficha.campos.fecha ? fecha(v) || v : criterios.find((x2) => x2.columna === c)?.opciones?.find((o2) => o2.valor === v)?.rotulo ?? v) || "Vacío";
-    return /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("form", { className: "formulario", onSubmit: (e2) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("form", { className: "formulario", onSubmit: (e2) => {
       e2.preventDefault();
       resolver((t) => ({ decisiones: { ...t.decisiones, repetidos: { ...t.decisiones.repetidos, [p2.grupo]: elegido2 } } }), "Registro elegido");
     }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("p", { className: "pregunta", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("p", { className: "pregunta", children: [
         "Hay ",
         p2.opciones.length,
         " registros con el código ",
         p2.opciones[0].codigo
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("p", { className: "apagado", children: "Solo uno entra en los resultados. Se propone el de fecha más reciente." }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("fieldset", { className: "opciones", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("legend", { children: "Registro que se usa" }),
-        p2.opciones.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("label", { className: "opcion", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("input", { type: "radio", name: "registro", checked: elegido2 === o2.uuid, onChange: () => elegir(o2.uuid) }),
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("span", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("b", { children: fecha(o2.fecha) || "Sin fecha" }),
-            /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("span", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("p", { className: "apagado", children: "Solo uno entra en los resultados. Se propone el de fecha más reciente." }),
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("fieldset", { className: "opciones", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("legend", { children: "Registro que se usa" }),
+        p2.opciones.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("label", { className: "opcion", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("input", { type: "radio", name: "registro", checked: elegido2 === o2.uuid, onChange: () => elegir(o2.uuid) }),
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("span", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("b", { children: fecha(o2.fecha) || "Sin fecha" }),
+            /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("span", { children: [
               o2.evaluador,
               o2.uuid === p2.propuesto && ", el más reciente"
             ] })
           ] })
         ] }, o2.uuid))
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("div", { className: "tabla-caja tabla-caja--libre", children: /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("table", { className: "tabla tabla--comparar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("caption", { children: "Datos que difieren" }),
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("th", { children: "Dato" }),
-          p2.opciones.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("th", { children: fecha(o2.fecha) }, o2.uuid))
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("div", { className: "tabla-caja tabla-caja--libre", children: /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("table", { className: "tabla tabla--comparar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("caption", { children: "Datos que difieren" }),
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("th", { children: "Dato" }),
+          p2.opciones.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("th", { children: fecha(o2.fecha) }, o2.uuid))
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("tbody", { children: difieren.map((c) => /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("td", { children: titulo(c) }),
-          p2.opciones.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("td", { children: ver2(c, limpio(o2.valores[c])) }, o2.uuid))
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("tbody", { children: difieren.map((c) => /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("td", { children: titulo(c) }),
+          p2.opciones.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("td", { children: ver2(c, limpio(o2.valores[c])) }, o2.uuid))
         ] }, c)) })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Boton, { tipo: "principal", type: "submit", icono: Check, children: "Usar este registro" })
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Boton, { tipo: "principal", type: "submit", icono: Check, children: "Usar este registro" })
     ] });
   }
   function Homonimo({ p: p2, resolver, ficha }) {
     const [codigo2, elegir] = (0, import_react42.useState)("");
-    return /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("form", { className: "formulario", onSubmit: (e2) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("form", { className: "formulario", onSubmit: (e2) => {
       e2.preventDefault();
       if (codigo2 === "distintas") return resolver((t) => ({ decisiones: { ...t.decisiones, homonimos: { ...t.decisiones.homonimos, [p2.par]: "distintas" } } }), "Confirmado como personas distintas");
       const fecha2 = hoyIso();
       const nuevas = p2.opciones.filter((o2) => o2.codigo !== codigo2).map((o2) => ({ uuid: o2.uuid, columna: ficha.campos.codigo, antes: o2.codigo, valor: codigo2, rotulo: codigo2, motivo: "Es la misma persona con dos códigos", fecha: fecha2, nombre: o2.nombre, pregunta: "Código del productor" }));
       resolver((t) => ({ correcciones: [...t.correcciones.filter((k) => !nuevas.some((n) => n.uuid === k.uuid && n.columna === k.columna)), ...nuevas] }), "Códigos unidos");
     }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("p", { className: "pregunta", children: "El mismo nombre y región con códigos distintos" }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("fieldset", { className: "opciones", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("legend", { children: "Decisión" }),
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("label", { className: "opcion", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("input", { type: "radio", name: "d", checked: codigo2 === "distintas", onChange: () => elegir("distintas") }),
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("span", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("b", { children: "Son personas distintas" }),
-            /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { children: "Cada una conserva su código" })
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("p", { className: "pregunta", children: "El mismo nombre y región con códigos distintos" }),
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("fieldset", { className: "opciones", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("legend", { children: "Decisión" }),
+        /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("label", { className: "opcion", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("input", { type: "radio", name: "d", checked: codigo2 === "distintas", onChange: () => elegir("distintas") }),
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("span", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("b", { children: "Son personas distintas" }),
+            /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { children: "Cada una conserva su código" })
           ] })
         ] }),
-        [...new Map(p2.opciones.filter((o2) => o2.codigo).map((o2) => [o2.codigo, o2])).values()].map((o2) => /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("label", { className: "opcion", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("input", { type: "radio", name: "d", checked: codigo2 === o2.codigo, onChange: () => elegir(o2.codigo) }),
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("span", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("b", { children: [
+        [...new Map(p2.opciones.filter((o2) => o2.codigo).map((o2) => [o2.codigo, o2])).values()].map((o2) => /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("label", { className: "opcion", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("input", { type: "radio", name: "d", checked: codigo2 === o2.codigo, onChange: () => elegir(o2.codigo) }),
+          /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("span", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("b", { children: [
               "Es la misma persona, con el código ",
               o2.codigo
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("span", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("span", { children: [
               "Evaluación del ",
               fecha(o2.fecha) || "día sin fecha",
               ", ",
@@ -29745,23 +29828,23 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
           ] })
         ] }, o2.codigo))
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Boton, { tipo: "principal", type: "submit", icono: Check, motivo: codigo2 ? "" : "Falta elegir una opción", children: "Guardar decisión" })
+      /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Boton, { tipo: "principal", type: "submit", icono: Check, motivo: codigo2 ? "" : "Falta elegir una opción", children: "Guardar decisión" })
     ] });
   }
 
   // src/ui/nombre.jsx
-  var import_jsx_runtime46 = __toESM(require_jsx_runtime(), 1);
-  var Nombre = () => /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("svg", { viewBox: "0 6 196.6 60", role: "img", "aria-label": "Compás", children: /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("g", { fill: "none", strokeWidth: "3.8", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("path", { transform: "translate(3.7 0)", stroke: "currentColor", d: "M30.73 19.27A18 18 0 1 0 30.73 44.73" }),
-    /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("path", { transform: "translate(40.5 0)", stroke: "currentColor", d: "M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("path", { transform: "translate(72.6 0)", stroke: "currentColor", d: "M0 24.1V51.9M0 35A9 9 0 0 1 18 35V51.9M18 35A9 9 0 0 1 36 35V51.9" }),
-    /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("path", { transform: "translate(117.4 0)", stroke: "currentColor", d: "M0 24.1V63.9M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("path", { transform: "translate(148.8 0)", stroke: "var(--marca)", d: "M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM24 24.1V51.9M9.82 20.36L16.18 14" }),
-    /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("path", { transform: "translate(180.9 0)", stroke: "currentColor", d: "M10.24 27.76A6 6 0 1 0 6 38A6 6 0 1 1 1.76 48.24" })
+  var import_jsx_runtime47 = __toESM(require_jsx_runtime(), 1);
+  var Nombre = () => /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("svg", { viewBox: "0 6 196.6 60", role: "img", "aria-label": "Compás", children: /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("g", { fill: "none", strokeWidth: "3.8", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { transform: "translate(3.7 0)", stroke: "currentColor", d: "M30.73 19.27A18 18 0 1 0 30.73 44.73" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { transform: "translate(40.5 0)", stroke: "currentColor", d: "M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { transform: "translate(72.6 0)", stroke: "currentColor", d: "M0 24.1V51.9M0 35A9 9 0 0 1 18 35V51.9M18 35A9 9 0 0 1 36 35V51.9" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { transform: "translate(117.4 0)", stroke: "currentColor", d: "M0 24.1V63.9M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { transform: "translate(148.8 0)", stroke: "var(--marca)", d: "M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM24 24.1V51.9M9.82 20.36L16.18 14" }),
+    /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("path", { transform: "translate(180.9 0)", stroke: "currentColor", d: "M10.24 27.76A6 6 0 1 0 6 38A6 6 0 1 1 1.76 48.24" })
   ] }) });
 
   // src/App.jsx
-  var import_jsx_runtime47 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime48 = __toESM(require_jsx_runtime(), 1);
   var ICONOS2 = { estandar: Ruler, fuentes: FileStack, decisiones: TriangleExclamationPoint, base: Database, indicador: ChartNoAxesColumn, entregas: PackageCheck, resultados: ListChecks, revision: TriangleExclamationPoint, regiones: MapPinned, informes: PackageCheck, ficha: ClipboardList, archivo: Archive };
   var VISTAS = { estandar: Estandar, fuentes: Fuentes, decisiones: Decisiones, base: Base, indicador: Indicador, entregas: Entregas, resultados: Resultados, revision: Revision, regiones: Regiones, informes: InformesFicha, ficha: Ficha, archivo: Archivo, reporte: Reporte };
   var SIN_CALCULO = /* @__PURE__ */ new Set(["ficha", "archivo", "estandar"]);
@@ -29817,62 +29900,62 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
     const Vista = VISTAS[lugar2.vista];
     const conErrores = errores.length > 0 && !SIN_CALCULO.has(lugar2.vista), corregir2 = medicion ? "estandar" : "ficha";
     const ejemplo = medicion ? trabajo.estudio.ejemplo : trabajo.archivo?.ejemplo;
-    return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("div", { className: "app", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("header", { className: "cabecera", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("a", { className: "marca", href: direccion(CASOS[0].inicio), "aria-label": "Compás", onClick: (e2) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "app", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("header", { className: "cabecera", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("a", { className: "marca", href: direccion(CASOS[0].inicio), "aria-label": "Compás", onClick: (e2) => {
           e2.preventDefault();
           ir(CASOS.find((c) => c.id === caso).inicio);
-        }, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Nombre, {}) }),
-        /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("label", { className: "caso", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("span", { className: "oculto", children: "Caso" }),
-          /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("select", { value: caso, onChange: (e2) => ir(CASOS.find((c) => c.id === e2.target.value).inicio), children: CASOS.map((c) => /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("option", { value: c.id, children: c.nombre }, c.id)) })
+        }, children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Nombre, {}) }),
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("label", { className: "caso", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("span", { className: "oculto", children: "Caso" }),
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("select", { value: caso, onChange: (e2) => ir(CASOS.find((c) => c.id === e2.target.value).inicio), children: CASOS.map((c) => /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("option", { value: c.id, children: c.nombre }, c.id)) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("nav", { "aria-label": "Principal", children: DESTINOS.filter((d) => d.caso === caso).map((d) => {
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("nav", { "aria-label": "Principal", children: DESTINOS.filter((d) => d.caso === caso).map((d) => {
           const I = ICONOS2[d.id];
           const n = d.id === "revision" || d.id === "decisiones" ? pendientes : 0;
-          return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("a", { href: direccion(d.id), "aria-current": actual === d.id ? "page" : void 0, onClick: (e2) => {
+          return /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("a", { href: direccion(d.id), "aria-current": actual === d.id ? "page" : void 0, onClick: (e2) => {
             e2.preventDefault();
             ir(d.id);
           }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(I, { size: 18, "aria-hidden": true }),
-            /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("span", { children: d.nombre }),
-            n > 0 && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("b", { className: "contador", "aria-label": `${n} pendientes`, children: n })
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(I, { size: 18, "aria-hidden": true }),
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("span", { children: d.nombre }),
+            n > 0 && /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("b", { className: "contador", "aria-label": `${n} pendientes`, children: n })
           ] }, d.id);
         }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("p", { className: "guardado", role: "status", children: guardado2 === "si" ? /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)(import_jsx_runtime47.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Check, { size: 16, "aria-hidden": true }),
-          /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("span", { children: "Guardado" })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("span", { className: "guardado--no", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(CircleExclamationPoint, { size: 14, "aria-hidden": true }),
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("p", { className: "guardado", role: "status", children: guardado2 === "si" ? /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)(import_jsx_runtime48.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Check, { size: 16, "aria-hidden": true }),
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("span", { children: "Guardado" })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("span", { className: "guardado--no", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(CircleExclamationPoint, { size: 14, "aria-hidden": true }),
           "Sin guardar: descarga una copia"
         ] }) })
       ] }),
-      ejemplo && lugar2.vista !== "reporte" && /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("p", { className: "ejemplo", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("span", { children: [
+      ejemplo && lugar2.vista !== "reporte" && /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("p", { className: "ejemplo", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("span", { children: [
           "Datos de ejemplo",
-          /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("span", { className: "solo-ancho", children: ", todos inventados" })
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("span", { className: "solo-ancho", children: ", todos inventados" })
         ] }),
-        lugar2.vista !== "archivo" && lugar2.vista !== "entregas" && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Boton, { tipo: "enlace", onClick: () => ir(medicion ? "entregas" : "archivo"), children: medicion ? "Crear o abrir un estudio" : "Cargar un archivo" })
+        lugar2.vista !== "archivo" && lugar2.vista !== "entregas" && /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Boton, { tipo: "enlace", onClick: () => ir(medicion ? "entregas" : "archivo"), children: medicion ? "Crear o abrir un estudio" : "Cargar un archivo" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("main", { children: conErrores && lugar2.vista === "fuentes" && !trabajo.estudio.fuentes.length ? /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(DesdeArchivo, { e: trabajo.estudio, ir }) : conErrores ? /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("div", { className: "vista", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Encabezado, { titulo: destino.nombre }),
-        /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Vacio, { titulo: medicion ? `El estándar está incompleto. ${errores[0].texto}.` : `La ficha tiene errores y no se puede calcular. ${errores[0].texto}.`, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Boton, { onClick: () => ir(corregir2), children: medicion ? "Completar el estándar" : "Corregir la ficha" }) }),
-        lugar2.vista === "entregas" && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Estudios, { e: trabajo.estudio, ir })
-      ] }) : medicion ? /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Vista, { estudio, orden, errores: todos2, rev: rev2, elegirIndicador, elemento: lugar2.elemento, ir }) : /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Vista, { calculo: calculo2, elemento: lugar2.elemento, ir }) }),
-      aviso && /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("div", { className: "emergente", role: "status", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("p", { children: aviso.texto }),
-        aviso.deshacer && /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("button", { type: "button", className: "boton boton--emergente", onClick: deshacer, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Undo2, { size: 16, "aria-hidden": true }),
+      /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("main", { children: conErrores && lugar2.vista === "fuentes" && !trabajo.estudio.fuentes.length ? /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(DesdeArchivo, { e: trabajo.estudio, ir }) : conErrores ? /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "vista", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Encabezado, { titulo: destino.nombre }),
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Vacio, { titulo: medicion ? `El estándar está incompleto. ${errores[0].texto}.` : `La ficha tiene errores y no se puede calcular. ${errores[0].texto}.`, children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Boton, { onClick: () => ir(corregir2), children: medicion ? "Completar el estándar" : "Corregir la ficha" }) }),
+        lugar2.vista === "entregas" && /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Estudios, { e: trabajo.estudio, ir })
+      ] }) : medicion ? /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Vista, { estudio, orden, errores: todos2, rev: rev2, elegirIndicador, elemento: lugar2.elemento, ir }) : /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Vista, { calculo: calculo2, elemento: lugar2.elemento, ir }) }),
+      aviso && /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "emergente", role: "status", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("p", { children: aviso.texto }),
+        aviso.deshacer && /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("button", { type: "button", className: "boton boton--emergente", onClick: deshacer, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Undo2, { size: 16, "aria-hidden": true }),
           "Deshacer"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("button", { type: "button", className: "boton boton--emergente boton--icono", "aria-label": "Cerrar el aviso", onClick: cerrarAviso, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(X, { size: 16, "aria-hidden": true }) })
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("button", { type: "button", className: "boton boton--emergente boton--icono", "aria-label": "Cerrar el aviso", onClick: cerrarAviso, children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(X, { size: 16, "aria-hidden": true }) })
       ] }, aviso.id)
     ] });
   }
 
   // src/main.jsx
-  var import_jsx_runtime48 = __toESM(require_jsx_runtime(), 1);
-  (0, import_client.createRoot)(document.getElementById("raiz")).render(/* @__PURE__ */ (0, import_jsx_runtime48.jsx)(App, {}));
+  var import_jsx_runtime49 = __toESM(require_jsx_runtime(), 1);
+  (0, import_client.createRoot)(document.getElementById("raiz")).render(/* @__PURE__ */ (0, import_jsx_runtime49.jsx)(App, {}));
 })();
 
 </script>
