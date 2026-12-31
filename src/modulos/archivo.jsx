@@ -1,3 +1,5 @@
+import { ESTE } from "../textos/lugar.js";
+import { useSoltados } from "../ui/soltados.jsx";
 import { Download, FileUp, FolderOpen, LockKeyhole } from "lucide-react";
 import { useRef, useState } from "react";
 import { cambiar, trabajoDeEjemplo, useEstado } from "../estado/tienda.js";
@@ -72,6 +74,7 @@ export function Archivo({ calculo, ir }) {
       cambiar({ ...deEvaluacion({}), ...revisarCopia(x) }, "Copia abierta"); ponerError("");
     } catch (e) { ponerError(`${f.name}: ${e instanceof SyntaxError ? "el archivo no es una copia de esta app" : e.message}.`); }
   };
+  useSoltados(([f]) => { (/\.json$/i.test(f.name) ? abrirCopia : abrir)(f); });
   const sobre = () => ({ formato: FORMATO, ...trabajo });
   const guardarConClave = async (clave) => { if ((await bajar(`copia-compas-${hoyIso()}-con-contrasena.json`, JSON.stringify(await cifrar(sobre(), clave)), "application/json")) === "listo") conClave(null); };
   const abrirConClave = async (clave) => { const t = revisarCopia(await descifrar(protegida.cifrado, clave)); conClave(null); cambiar({ ...deEvaluacion({}), ...t }, "Copia abierta"); };
@@ -109,7 +112,7 @@ export function Archivo({ calculo, ir }) {
       {trabajo.registros.length > 0 && <Periodos calculo={calculo} />}
       <Evaluaciones trabajo={trabajo} />
       <section className="bloque">
-        <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, los periodos, los planes de mejora, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en este navegador, así que la copia sirve para pasarlo a otro equipo.</p></div>
+        <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, los periodos, los planes de mejora, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en {ESTE}, así que la copia sirve para pasarlo a otro equipo.</p></div>
         <div className="botones">
           <Boton icono={Download} onClick={() => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify(sobre()), "application/json")}>Descargar copia</Boton>
           <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} onClick={() => conClave({})}>Descargar con contraseña</Boton>
@@ -130,7 +133,7 @@ export function Archivo({ calculo, ir }) {
         if (confirmar === "ejemplo") cambiar(trabajoDeEjemplo(), "Datos de ejemplo cargados"); else cambiar({ registros: [], correcciones: [], decisiones: { repetidos: {}, homonimos: {} }, periodos: [], mejoras: [], columnas: {}, archivo: null, informeFicha: { aspecto: trabajo.informeFicha?.aspecto } }, "Registros borrados");
         pedir(null);
       }}>{confirmar === "ejemplo" ? "Reemplazar todo" : `Borrar ${contar(trabajo.registros.length, "registro", "registros")}`}</Boton></>}>
-        <p>{confirmar === "ejemplo" ? `Se reemplazan la ficha, ${contar(trabajo.registros.length, "registro", "registros")} y ${contar(trabajo.correcciones.length, "corrección", "correcciones")}. También se borran los textos, el color y el logo del informe.` : `Se borran de este navegador ${contar(trabajo.registros.length, "registro", "registros")} y ${contar(trabajo.correcciones.length, "corrección", "correcciones")}. También se borran los textos del informe. La ficha, el color y el logo se conservan.`} Los archivos de Kobo no cambian.</p></Dialogo>}
+        <p>{confirmar === "ejemplo" ? `Se reemplazan la ficha, ${contar(trabajo.registros.length, "registro", "registros")} y ${contar(trabajo.correcciones.length, "corrección", "correcciones")}. También se borran los textos, el color y el logo del informe.` : `Se borran de ${ESTE} ${contar(trabajo.registros.length, "registro", "registros")} y ${contar(trabajo.correcciones.length, "corrección", "correcciones")}. También se borran los textos del informe. La ficha, el color y el logo se conservan.`} Los archivos de Kobo no cambian.</p></Dialogo>}
     </div>
   );
 }

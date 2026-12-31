@@ -2,9 +2,9 @@ import { sinConsentimiento } from "../../dominio/medicion/control.js";
 import { lectorDePesos, ponderada, sumaDePesos, tienePesos } from "../../dominio/medicion/pesos.js";
 import { fijadaEn } from "../../dominio/medicion/fijados.js";
 import { porResolver, unionesDe } from "../../dominio/medicion/ordenar.js";
-import { FileUp, Keyboard, RefreshCw, Trash2 } from "lucide-react";
+import { Database, FileUp, Keyboard, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSesion } from "../../estado/sesion.js";
+import { dejarEnSesion, useSesion } from "../../estado/sesion.js";
 import { armarFuente, pesosElegidos, faltaParaCargar, medicionDelTexto, yaCargados } from "../../datos/fuentes.js";
 import { columnasDeTabla } from "../../datos/integrantes.js";
 import { enBase, nombreRepeticion } from "../../dominio/medicion/repeticiones.js";
@@ -19,6 +19,8 @@ import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, decimal, fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
 import { Lote } from "./lote.jsx";
+import { conMenu } from "../../ui/contextual.jsx";
+import { useSoltados } from "../../ui/soltados.jsx";
 import { Recibidas, leerEntregas } from "./recibidas.jsx";
 import { Pedidos } from "./pedidos.jsx";
 import { alCargar, conIntegrantes, conParte, conParteDe, conTabla, dePedido, leerLote, leerPrevia } from "./previa.js";
@@ -41,6 +43,7 @@ function Lista({ estudio: e, orden, rev, ir }) {
     try { poner(await leerPrevia(e, f, reemplaza)); }
     catch (x) { ponerError(`${f.name}: ${x.message}.`); }
   };
+  useSoltados((l) => { abrir(l); });
   const elegir = (id) => { actual.current = id; entrada.current.multiple = !id; entrada.current.click(); };
   // Al terminar con un archivo del lote, vuelve a la lista de los que quedan
   const terminar = () => { if (previa.delLote !== undefined) ponerLote(lote.filter((_, k) => k !== previa.delLote)); poner(null); };
@@ -89,7 +92,7 @@ function Lista({ estudio: e, orden, rev, ir }) {
         <section key={m.id} className="grupo">
           <div className="grupo__cabeza"><h2>{m.id === CONTINUO ? "Fuentes cargadas" : m.nombre}</h2>{m.id !== CONTINUO && <label className="periodo"><span>Fecha de la medición</span><input type="text" value={e.periodos?.[m.id] ?? ""} placeholder="Marzo de 2026" onChange={(x) => cambiarEstudio((y) => ({ periodos: { ...y.periodos, [m.id]: x.target.value } }), "", `periodo.${m.id}`)} /></label>}</div>
           {l.map((f) => { const n = pend(f), de = pedidos.find((x) => x.fuente === f.id); return (
-            <article key={f.id} className="bloque bloque--fuente" data-ayuda="fuente" aria-label={f.nombre}>
+            <article key={f.id} className="bloque bloque--fuente" data-ayuda="fuente" aria-label={f.nombre} onContextMenu={conMenu(() => [f.transcripcion ? { texto: "Transcribir", icono: Keyboard, hacer: () => ir("fuentes", f.id) } : { texto: "Actualizar con otro archivo", icono: RefreshCw, hacer: () => elegir(f.id) }, { texto: "Ver sus registros", icono: Database, hacer: () => { dejarEnSesion("base.filtros", { texto: "", medicion: "", fuente: f.id, estado: "" }); ir("base"); } }, n > 0 && { texto: "Revisar sus datos", icono: TriangleAlert, hacer: () => ir("decisiones") }, "-", { texto: "Retirar la fuente", icono: Trash2, hacer: () => quitar(f) }])}>
               <div className="bloque__titulo bloque__titulo--accion"><div><h3>{f.nombre}</h3><p>{de?.responsable && `${de.responsable}, `}{f.archivo}, {contar(f.filas.length, "registro", "registros")}, {fecha(f.cargada)}{f.origen && OBTENCION.some(([o]) => o === f.origen) && `. Datos obtenidos ${OBTENCION.find(([o]) => o === f.origen)[1].toLowerCase().replace(",", "")}`}</p></div>
                 <div className="botones">{n > 0 ? <Boton tipo="enlace" onClick={() => ir("decisiones")}>{contar(n, "dato por revisar", "datos por revisar")}</Boton> : <span className="apagado">Sin datos por revisar</span>}{f.transcripcion ? <Boton icono={Keyboard} className="boton--compacto" aria-label={`Transcribir en ${f.nombre}`} onClick={() => ir("fuentes", f.id)}>Transcribir</Boton> : <Boton icono={RefreshCw} className="boton--compacto" aria-label={`Actualizar ${f.nombre}`} onClick={() => elegir(f.id)}>Actualizar</Boton>}<Boton tipo="icono" aria-label={`Retirar ${f.nombre}`} title="Retirar la fuente" onClick={() => quitar(f)}><Trash2 size={16} aria-hidden /></Boton></div></div>
               {fueraDeParte(orden, de, f).length > 0 && <p className="aviso aviso--medio">{contar(fueraDeParte(orden, de, f).length, "registro no es", "registros no son")} de {parteEnTexto(e, de)}, que es lo que esta fuente tiene a su cargo.</p>}

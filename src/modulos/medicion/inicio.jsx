@@ -17,10 +17,10 @@ export function Inicio({ estudio: e, orden, rev, errores, ir, elegirIndicador })
   const hoy = hoyIso(), l = useMemo(() => asuntos(e, { orden, rev, errores, hoy }), [e, orden, rev, errores, hoy]), p = useMemo(() => cifrasPorMedicion(e, orden), [e, orden]);
   const abrir = (i) => { elegirIndicador(i.id); ir("indicador", p.mediciones.at(-1)?.id); };
   return (
-    <div className="vista">
+    <div className="vista vista--dos">
       <Encabezado titulo="Inicio" detalle={e.nombre} />
       <ol className="camino" aria-label="Pasos del estudio">{camino(e, { orden, rev, errores }).map((x, k) => <li key={x.id} className={`es-${x.estado}`}><button type="button" aria-current={x.estado === "sigue" ? "step" : undefined} onClick={() => ir(...x.ir)}><i>{x.estado === "hecho" ? <Check size={14} aria-label="Hecho" /> : k + 1}</i><b>{x.nombre}</b><small>{x.detalle}</small></button></li>)}</ol>
-      <section className="bloque" aria-label="Por atender">
+      <div className="vista__columna"><section className="bloque" aria-label="Por atender">
         <div className="bloque__titulo"><h2>Por atender</h2></div>
         {l.length ? <ul className="asuntos">{l.map((x) => <li key={x.id}><IconoTono tono={TONO[x.nivel]} /><div><b>{x.texto}</b>{x.detalle && <p>{x.detalle}</p>}</div>{x.accion && <Boton onClick={() => ir(...x.ir)} aria-label={`${x.accion}: ${x.texto}`}>{x.accion}</Boton>}</li>)}</ul>
           : <p className="apagado">No queda nada por atender.</p>}
@@ -32,7 +32,7 @@ export function Inicio({ estudio: e, orden, rev, errores, ir, elegirIndicador })
             <td>{falta ? <>{nombreIndicador(i)}<small>{falta}</small></> : <button type="button" className="fila__nombre" onClick={() => abrir(i)}>{nombreIndicador(i)}</button>}</td>
             {valores.map((c, k) => <td key={p.mediciones[k].id} className="num" data-r={p.mediciones[k].id === CONTINUO ? "Cifra" : p.mediciones[k].nombre}>{!c ? <span className="apagado">Sin datos</span> : <><b>{conUnidad(vista, vista.indicador, c.cifra)}</b><small>{i.tipo === "conteo" && !i.cond.length ? "" : casosEnTexto(e, i, c)}</small>{c.pendientes > 0 && <small>{rangoEnTexto(vista.indicador, c) || `Con ${loQueFalta(c)}`}</small>}</>}</td>)}
             <td data-r="Meta">{meta ? <><Resultado r={e.continuo && meta === "No alcanzada" ? POR_ALCANZAR : { tono: META[meta], nombre: meta }} /><small>{metaEnTexto(vista, vista.indicador)}</small></> : <span className="apagado">{!falta && hayMeta(i) ? metaEnTexto(e, i) : "Sin meta"}</span>}</td></tr>)}</tbody></table>
-      </section>}
+      </section>}</div>
       <Estudios e={e} ir={ir} />
     </div>
   );

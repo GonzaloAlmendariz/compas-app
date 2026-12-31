@@ -7,7 +7,7 @@ import { PANORAMA, Panorama } from "./panorama.jsx";
 import { PREGUNTAS, PorPregunta } from "./preguntas.jsx";
 import { Rango, conUnidad } from "../../ui/rango.jsx";
 import { contar, decimal, fecha } from "../../textos/formatos.js";
-import { Boton, DePersona, Encabezado, Vacio } from "../../ui/piezas.jsx";
+import { Boton, DePersona, Encabezado, Vacio, cx } from "../../ui/piezas.jsx";
 import { ultimaInformada } from "../../dominio/medicion/informadas.js";
 import { Notas } from "./notas.jsx";
 import { avisoDePesos, tienePesos } from "../../dominio/medicion/pesos.js";
@@ -17,12 +17,12 @@ import { Segmentado } from "../../ui/segmentado.jsx";
 /** Si la cifra llega a la meta, y si eso puede cambiar con lo que falta revisar. */
 const fraseMeta = (i, c) => { const si = llega(i, c.cifra), firme = !c.pendientes || (llega(i, c.minimo) === si && llega(i, c.maximo) === si); return `La cifra ${si ? "la alcanza" : "no la alcanza"}${firme ? "" : `, y los datos ${c.pendientes > c.sinDato ? "por revisar" : "que faltan"} pueden cambiarlo`}.`; };
 
-/** Todos los indicadores de una medición. Al pulsar uno se abre su detalle debajo. */
+/** Todos los indicadores de una medición. Al pulsar uno se abre su detalle al lado. Las flechas pasan de uno a otro. */
 function Resumen({ e, orden, m, elegir }) {
   return (
-    <section className="bloque" aria-label="Indicadores del estudio" data-ayuda="resumen">
+    <section className="bloque resumen" aria-label="Indicadores del estudio" data-ayuda="resumen">
       <div className="bloque__titulo"><h2>Indicadores{m !== CONTINUO && `, ${nombreMedicion(m).toLowerCase()}`}</h2></div>
-      <ul className="indicadores">{e.indicadores.map((x) => {
+      <ul className="indicadores" data-flechas="button" data-al-pasar="abrir">{e.indicadores.map((x) => {
         const w = conIndicador(e, x.id), i = w.indicador, c = calcular(w, orden, m), falta = faltaEn(e, x), base = casosEnTexto(e, i, c);
         return <li key={x.id}><button type="button" aria-pressed={x.id === e.indicador.id} disabled={Boolean(falta)} title={falta || undefined} onClick={() => elegir(x.id)}>
           <b>{nombreIndicador(x)}</b><span className="indicadores__barra"><Rango e={e} c={c} i={i} escala={escalaDe(e, i, [c.maximo, c.cifra, i.meta])} /></span>
@@ -45,9 +45,10 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
   const antes = ultimaInformada(e, i.id, m);
   const porCruce = cual ? cruzar(e, orden, m, cual.id) : [], escala = escalaDe(e, i, [c.maximo, c.cifra, i.meta, ...ef.flatMap((x) => [x.maximo]), ...porCruce.flatMap((x) => [x.maximo, x.cifra]), ...deFuentes.map((x) => x.propia.cifra)]);
   return (
-    <div className="vista">
+    <div className={cx("vista", e.indicadores.length > 1 && "vista--lado")}>
       <Encabezado titulo="Resultados" detalle={e.nombre} recorrido="indicador" ofrecer>{partes.length > 1 && <Segmentado rotulo="Resultados" opciones={partes} valor={m} alElegir={(x) => ir("indicador", x)} />}</Encabezado>
       {e.indicadores.length > 1 && <Resumen e={e} orden={orden} m={m} elegir={elegirIndicador} />}
+      <div className="vista__columna">
       <section className="bloque" aria-label="Cifra del indicador" data-ayuda="cifra">
         <div className="bloque__titulo"><h2>{nombreIndicador(i)}</h2></div>
         <div className="cifra"><b>{conUnidad(e, i, c.cifra)}</b><div><p><strong>{es && !c.pesada ? `${c.si} de ` : ""}{contar(c.conDato, uno, varios)}</strong> con dato{m !== CONTINUO && `, ${nombreMedicion(m).toLowerCase()}`}{periodoDe(e, m) && ` (${periodoDe(e, m)})`}</p>
@@ -82,6 +83,7 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
       </section>}
       <Notas e={e} m={m} />
       {e.padron.length > 0 && <Muestra a={avance(e, orden, m)} e={e} />}
+      </div>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { ESTE } from "../../textos/lugar.js";
 import { Combine, Download, FilePlus2, FileUp, FolderOpen, LockKeyhole, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { olvidarSinAbrir, revisarEstudio, sinAbrir } from "../../datos/almacen.js";
@@ -15,6 +16,7 @@ import { avisar, cambiar, cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
 import { Clave } from "../../ui/clave.jsx";
 import { Boton, Dialogo, Resultado } from "../../ui/piezas.jsx";
+import { useSoltados } from "../../ui/soltados.jsx";
 import { bajar } from "../descargas.jsx";
 import { unirCopia } from "../../dominio/medicion/unir.js";
 import { Union } from "./union.jsx";
@@ -48,6 +50,7 @@ export function Estudios({ e: vista, ir }) {
       usar[para](x, f.name);
     } catch (x) { ponerError(`${f.name}: ${x instanceof SyntaxError ? "el archivo no es un estudio de Compás" : x.message}.`); }
   };
+  useSoltados(([f]) => { abrir(f, "abrir"); }, "estudio");
   const abrirConClave = async (clave) => {
     const { archivo: nombre, cifrado, para } = protegido, x = await descifrar(cifrado, clave);
     conClave(null);
@@ -56,7 +59,7 @@ export function Estudios({ e: vista, ir }) {
   const traer = (x) => { try { pasarA({ estudio: traerEstudio(x.id), texto: `"${x.nombre}" abierto` }); } catch { ponerError(`"${x.nombre}" no se puede leer.`); } };
   return (
     <section className="bloque" aria-label="Estudio">
-      <div className="bloque__titulo"><h2>Estudio</h2><p>El trabajo se guarda solo en este navegador. El archivo lleva el estándar, las fuentes y las decisiones a otro equipo, con los códigos de los casos.</p></div>
+      <div className="bloque__titulo"><h2>Estudio</h2><p>El trabajo se guarda solo en {ESTE}. El archivo lleva el estándar, las fuentes y las decisiones a otro equipo, con los códigos de los casos.</p></div>
       <div className="botones">
         <Boton icono={Download} onClick={guardar}>Guardar en un archivo</Boton>
         <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} onClick={() => conClave({ para: "guardar" })}>Guardar con contraseña</Boton>
@@ -70,15 +73,15 @@ export function Estudios({ e: vista, ir }) {
       </div>
       {!e.ejemplo && <div className="vigencia"><Resultado r={!e.copia || copia.length ? { tono: "medio", nombre: e.copia ? "Copia desactualizada" : "Sin copia" } : { tono: "bien", nombre: "Copia al día" }} /><p>{e.copia ? `Última copia en un archivo: ${fecha(e.copia.fecha)}.${copia.length ? ` Después ${copia.length > 1 || /^l[ao]s/.test(copia[0]) ? "cambiaron" : "cambió"} ${enLista(copia)}.` : ""}` : "Si se borran los datos del navegador, el estudio se pierde."}</p></div>}
       <div><h3 className="subtitulo">Ejemplos</h3><ul className="lista">{EJEMPLOS.map((x) => <li key={x.semilla} className="lista__fila lista__fila--fija"><b>{x.nombre}</b><span className="apagado">{x.bases ? "Dos bases relacionadas por el código de la persona" : x.continuo ? "Registros que siguen llegando, con metas" : "Línea base y cierre, con dos grupos"}</span><div className="botones botones--fila">{e.ejemplo && e.semilla === x.semilla ? <span className="apagado">Abierto</span> : <Boton className="boton--compacto" aria-label={`Abrir el ejemplo ${x.nombre}`} onClick={() => pasarA({ estudio: structuredClone(x), texto: "Ejemplo abierto" })}>Abrir</Boton>}</div></li>)}</ul></div>
-      {perdido && <div className="aviso aviso--medio"><div><p>El trabajo guardado antes en este navegador no se pudo abrir. Se conserva para recuperarlo.</p><div className="botones"><Boton tipo="enlace" onClick={() => bajar(`compas-sin-abrir-${hoyIso()}.json`, perdido, "application/json")}>Descargarlo</Boton><Boton tipo="enlace" onClick={() => { olvidarSinAbrir(); ponerPerdido(null); }}>Descartarlo</Boton></div></div></div>}
+      {perdido && <div className="aviso aviso--medio"><div><p>El trabajo guardado antes en {ESTE} no se pudo abrir. Se conserva para recuperarlo.</p><div className="botones"><Boton tipo="enlace" onClick={() => bajar(`compas-sin-abrir-${hoyIso()}.json`, perdido, "application/json")}>Descargarlo</Boton><Boton tipo="enlace" onClick={() => { olvidarSinAbrir(); ponerPerdido(null); }}>Descartarlo</Boton></div></div></div>}
       {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
       {union && <Union e={e} {...union} cerrar={() => juntar(null)} />}
-      {visibles.length > 0 && <div><h3 className="subtitulo">Otros estudios en este navegador</h3><ul className="lista">{visibles.map((x) => <li key={x.id} className="lista__fila lista__fila--fija"><b>{x.nombre || "Sin nombre"}</b><span className="apagado">{contar(x.fuentes, "fuente", "fuentes")}, {fecha(x.fecha)}</span><div className="botones botones--fila"><Boton className="boton--compacto" aria-label={`Abrir ${x.nombre}`} onClick={() => traer(x)}>Abrir</Boton><Boton tipo="icono" aria-label={`Borrar ${x.nombre}`} title="Borrar de este navegador" onClick={() => pedir({ borrar: x })}><Trash2 size={16} aria-hidden /></Boton></div></li>)}</ul></div>}
+      {visibles.length > 0 && <div><h3 className="subtitulo">Otros estudios en {ESTE}</h3><ul className="lista">{visibles.map((x) => <li key={x.id} className="lista__fila lista__fila--fija"><b>{x.nombre || "Sin nombre"}</b><span className="apagado">{contar(x.fuentes, "fuente", "fuentes")}, {fecha(x.fecha)}</span><div className="botones botones--fila"><Boton className="boton--compacto" aria-label={`Abrir ${x.nombre}`} onClick={() => traer(x)}>Abrir</Boton><Boton tipo="icono" aria-label={`Borrar ${x.nombre}`} title={`Borrar de ${ESTE}`} onClick={() => pedir({ borrar: x })}><Trash2 size={16} aria-hidden /></Boton></div></li>)}</ul></div>}
       {protegido && <Clave nuevo={protegido.para === "guardar"} titulo={protegido.para === "guardar" ? "Guardar con contraseña" : protegido.archivo} cerrar={() => conClave(null)} aceptar={protegido.para === "guardar" ? guardarConClave : abrirConClave} />}
       {confirmar?.borrar && <Dialogo titulo={`Borrar "${confirmar.borrar.nombre}"`} alCerrar={() => pedir(null)} acciones={<><Boton onClick={() => pedir(null)}>Cancelar</Boton><Boton tipo="principal" onClick={() => { quitarEstudio(confirmar.borrar.id); listar(listarEstudios()); pedir(null); avisar(`"${confirmar.borrar.nombre}" borrado`); }}>Borrar estudio</Boton></>}>
-        <p>Se borra de este navegador con {contar(confirmar.borrar.fuentes, "fuente", "fuentes")} y sus decisiones. No se puede deshacer.</p></Dialogo>}
+        <p>Se borra de {ESTE} con {contar(confirmar.borrar.fuentes, "fuente", "fuentes")} y sus decisiones. No se puede deshacer.</p></Dialogo>}
       {confirmar?.lleno && <Dialogo titulo="Sin espacio en el navegador" alCerrar={() => pedir(null)} acciones={<><Boton onClick={() => pedir(null)}>Cancelar</Boton><Boton onClick={guardar}>Guardar en un archivo</Boton><Boton tipo="principal" onClick={() => pasarA(confirmar, true)}>Reemplazar</Boton></>}>
-        <p>"{e.nombre}" no cabe junto a los demás. Al reemplazarlo deja de estar en este navegador. Guárdalo antes en un archivo.</p></Dialogo>}
+        <p>"{e.nombre}" no cabe junto a los demás. Al reemplazarlo deja de estar en {ESTE}. Guárdalo antes en un archivo.</p></Dialogo>}
     </section>
   );
 }

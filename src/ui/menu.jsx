@@ -9,16 +9,16 @@ const ANGOSTO = matchMedia("(max-width: 760px)");
 const alCambiar = (f) => { ANGOSTO.addEventListener?.("change", f); return () => ANGOSTO.removeEventListener?.("change", f); };
 export const useAngosto = () => useSyncExternalStore(alCambiar, () => ANGOSTO.matches);
 
-function Destino({ d, icono: I, actual, n, ir }) {
-  return <a href={direccion(d.vista, d.elemento)} aria-current={actual ? "page" : undefined} onClick={(x) => { x.preventDefault(); ir(d.vista, d.elemento); }}><I size={18} aria-hidden /><span>{d.nombre}</span>{n > 0 && <b className="contador" aria-label={`${n} pendientes`}>{n}</b>}</a>;
+function Destino({ d, icono: I, actual, n, ir, tecla }) {
+  return <a href={direccion(d.vista, d.elemento)} aria-current={actual ? "page" : undefined} title={tecla && d.tecla ? `${d.nombre} (${tecla} ${d.tecla})` : undefined} onClick={(x) => { x.preventDefault(); ir(d.vista, d.elemento); }}><I size={18} aria-hidden /><span>{d.nombre}</span>{n > 0 && <b className="contador" aria-label={`${n} pendientes`}>{n}</b>}</a>;
 }
 
 /** @param grupos [{ nombre, destinos }] @param actual id del destino abierto @param otro { nombre, ir } el otro caso de la app */
-export function Lateral({ grupos, iconos, actual, pendientes, ir, inicio, otro }) {
+export function Lateral({ grupos, iconos, actual, pendientes, ir, inicio, otro, tecla }) {
   const id = useId();
   return <div className="lateral">
     <a className="marca" href={direccion(inicio)} aria-label="Compás" onClick={(x) => { x.preventDefault(); ir(inicio); }}><Nombre /></a>
-    <nav aria-label="Principal">{grupos.map((g, k) => <div key={g.nombre || k} className="lateral__grupo" role="group" aria-labelledby={g.nombre ? `${id}-${k}` : undefined}>{g.nombre && <p id={`${id}-${k}`}>{g.nombre}</p>}{g.destinos.map((d) => <Destino key={d.id} d={d} icono={iconos[d.id]} actual={d.id === actual} n={d.pendientes ? pendientes : 0} ir={ir} />)}</div>)}</nav>
+    <nav aria-label="Principal" data-flechas="a">{grupos.map((g, k) => <div key={g.nombre || k} className="lateral__grupo" role="group" aria-labelledby={g.nombre ? `${id}-${k}` : undefined}>{g.nombre && <p id={`${id}-${k}`}>{g.nombre}</p>}{g.destinos.map((d) => <Destino key={d.id} d={d} icono={iconos[d.id]} actual={d.id === actual} n={d.pendientes ? pendientes : 0} ir={ir} tecla={tecla} />)}</div>)}</nav>
     <button type="button" className="lateral__otro" onClick={otro.ir}>{otro.nombre}</button>
   </div>;
 }
