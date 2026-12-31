@@ -24,8 +24,8 @@ const saltosPara = (e, nodo) => { const x = objetoDe(e, nodo); return nodo.start
 const verbo = (nodo) => (nodo.startsWith("s:") ? "Se abre" : nodo.startsWith("c:") ? "Se pide" : "Se pregunta");
 
 export function MapaLogica({ e, sel, acciones: a, abrirEnArmar }) {
-  const g = useMemo(() => grafoDeLogica(e), [e]), [vista, ver] = useSesion("logica.vista", "mapa", true);
-  const [cerradas, cerrar] = useSesion("logica.cerradas", [], true), [sin, apagar] = useSesion("logica.sin", [], true), [solo, verSolo] = useSesion("logica.solo", g.nodos.size > GRANDE && g.aristas.length > 0, true), [movidos, mover] = useSesion("logica.movidos", {}, true);
+  const g = useMemo(() => grafoDeLogica(e), [e]), [vista, ver] = useSesion("logica.vista", "mapa");
+  const [cerradas, cerrar] = useSesion("logica.cerradas", []), [sin, apagar] = useSesion("logica.sin", []), [solo, verSolo] = useSesion("logica.solo", g.nodos.size > GRANDE && g.aristas.length > 0), [movidos, mover] = useSesion("logica.movidos", {});
   const [flecha, elegirFlecha] = useState(null), [sobre, pasar] = useState(null), [nueva, conectar] = useState(null), [reciente, avivar] = useState(null), [texto, buscar] = useState(""), [turno, seguir] = useState(0), lienzo = useRef(null);
   const v = useMemo(() => vistaDelGrafo(g, { cerradas, sin, solo }), [g, cerradas, sin, solo]), t = useMemo(() => ubicar(v.grupos, v.aristas, movidos), [v, movidos]);
   const arista = flecha && v.aristas.find((x) => x.id === flecha), elegido = !arista && sel && (g.nodos.has(aNodo(sel)) || v.grupos.some((x) => x.id === aNodo(sel))) ? aNodo(sel) : null;

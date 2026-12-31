@@ -23,7 +23,7 @@ const DEL_PASO = { semana: "En la semana", mes: "En el mes", trimestre: "En el t
 
 /** Todos los indicadores hasta la última actualización: su cifra, su meta si tiene y cómo cambió. */
 export function Tablero({ estudio: e, orden, rev, ir, elegirIndicador }) {
-  const [ver, separar] = useSesion("tablero.ver", "", true), [filtro, filtrar] = useSesion("tablero.filtro", null, true), [medicion, medir] = useSesion("tablero.medicion", "", true), [forma, mostrar] = useSesion("tablero.forma", "graficos", true);
+  const [ver, separar] = useSesion("tablero.ver", ""), [filtro, filtrar] = useSesion("tablero.filtro", null), [medicion, medir] = useSesion("tablero.medicion", ""), [forma, mostrar] = useSesion("tablero.forma", "graficos");
   const filtros = useMemo(() => filtrosDe(e), [e]), vigente = filtro && filtros.find((c) => c.id === filtro.id)?.categorias.includes(filtro.nombre) ? filtro : null, paso = PASOS.some((p) => p.id === ver) ? ver : "", cruce = filtros.some((c) => c.id === ver) ? ver : "";
   const t = useMemo(() => tablero(e, orden, { paso, ver: cruce, filtro: vigente, medicion }), [e, orden, paso, cruce, vigente?.id, vigente?.nombre, medicion]);
   const solas = useMemo(() => new Set(preguntasSolas(e).map((v) => v.id)), [e]), p = useMemo(() => (solas.size ? porPregunta(e, orden, t.medicion, { filtro: vigente, por: cruce }) : null), [e, orden, solas, t.medicion, vigente?.id, vigente?.nombre, cruce]), suyas = p?.preguntas.filter((q) => solas.has(q.v.id) && q.v !== fechaDelRegistro(e)) ?? [], sinCifras = !t.tarjetas.length;

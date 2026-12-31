@@ -32,7 +32,7 @@ export function Pedidos({ e, orden, pedidos }) {
   const [repite, repetir] = useState(null), conPrevistas = MEDICIONES.filter((m) => pedidos.some((p) => p.medicion === m.id)), nRepite = repite ? porRepetir(e, repite.de, repite.a).length : 0, faltaRepetir = nRepite ? "" : repite?.de === repite?.a ? "Falta elegir otra medición" : `${nombreMedicion(repite?.a)} ya tiene esas fuentes`;
   const falta = nuevo ? faltaEnPedido(e, nuevo) : "", recibidas = pedidos.filter((p) => p.estado === "recibida").length;
   const editando = nuevo?.id && pedidos.find((p) => p.id === nuevo.id), faltan = pedidos.filter((p) => p.estado !== "recibida"), partes = partesDe(e), listos = completos(e);
-  const [envio, elegirEnvio] = useSesion("fuentes.envio", "plantilla", true), pagina = envio === "pagina" && Boolean(programaAbierto()), que = pagina ? "página" : "plantilla";
+  const [envio, elegirEnvio] = useSesion("fuentes.envio", "plantilla"), pagina = envio === "pagina" && Boolean(programaAbierto()), que = pagina ? "página" : "plantilla";
   const archivo = (p) => (pagina ? [`entregar-${idDesde(p.nombre)}-${p.medicion}.html`, new TextEncoder().encode(paginaDeEntrega(paraPagina(e, orden, p, conCasos), programaAbierto()))] : [`plantilla-${idDesde(p.nombre)}-${p.medicion}.xlsx`, escribirXlsx(hojasDePlantilla(e, p, conCasos ? casosParaPlantilla(e, orden, p.medicion, p.parte) : []))]), plantilla = (p) => bajar(...archivo(p), pagina ? "text/html" : undefined);
   const todas = () => bajar(`${que === "página" ? "paginas" : "plantillas"}-pendientes.zip`, comprimir([...faltan.map(archivo), ["mensajes.txt", faltan.map((p) => `${p.nombre}\n\n${mensajeDe(e, p, fecha, pagina)}`).join("\n\n----------\n\n")]]), "application/zip");
   const guardar = () => { const { id, nombre, responsable, medicion, limite, parte, indicadores } = nuevo, limpio = { nombre: nombre.trim(), responsable: responsable.trim(), medicion, limite, parte, indicadores: indicadores?.length ? indicadores : null }; cambiarEstudio((s) => (id ? cambiarPedido(s, id, limpio) : agregarPedido(s, nuevo)), id ? `"${limpio.nombre}" actualizada` : parte?.cada ? `Fuentes previstas de "${limpio.nombre}" agregadas` : `Fuente prevista: ${limpio.nombre}`); poner(null); };
@@ -42,7 +42,7 @@ export function Pedidos({ e, orden, pedidos }) {
   return (
     <section className="bloque" aria-label="Fuentes previstas" data-ayuda="previstas">
       <div className="bloque__titulo bloque__titulo--accion"><div><h2>Fuentes previstas</h2><p>{pedidos.length ? `${recibidas} de ${contar(pedidos.length, "recibida", "recibidas")}` : "Cada responsable recibe una plantilla de Excel con las preguntas del estándar. Al devolverla, sus columnas ya están emparejadas."}</p></div>
-        {!nuevo && !repite && <div className="botones">{faltan.length > 1 && <Boton icono={Download} onClick={todas}>Descargar {faltan.length} {que}s</Boton>}<Boton icono={Plus} onClick={() => poner({ ...NUEVO, medicion: primeraMedicion(e) })}>Agregar fuente prevista</Boton></div>}</div>
+        {!nuevo && !repite && <div className="botones">{faltan.length > 1 && <Boton icono={Download} onClick={todas}>Descargar {faltan.length} {que}s</Boton>}<Boton icono={Plus} onClick={() => poner({ ...NUEVO, medicion: primeraMedicion(e) })}>Añadir fuente prevista</Boton></div>}</div>
       {repite && <form className="pedido-nuevo" aria-label="Fuentes para otra medición" onSubmit={(x) => { x.preventDefault(); if (faltaRepetir) return; cambiarEstudio((s) => repetirPedidos(s, repite.de, repite.a, repite.limite), `${contar(nRepite, "fuente prevista agregada", "fuentes previstas agregadas")} en ${nombreMedicion(repite.a).toLowerCase()}`); repetir(null); }}>
         <div className="rejilla rejilla--justa">
           <Campo rotulo="Fuentes de"><select value={repite.de} onChange={(x) => repetir({ ...repite, de: x.target.value })}>{conPrevistas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
@@ -50,7 +50,7 @@ export function Pedidos({ e, orden, pedidos }) {
           <Campo rotulo="Fecha límite"><input type="date" value={repite.limite} onChange={(x) => repetir({ ...repite, limite: x.target.value })} /></Campo>
         </div>
         <p className="apagado">Se copian el nombre, el responsable, los registros y los indicadores a su cargo.</p>
-        <div className="botones"><Boton type="submit" tipo="principal" motivo={faltaRepetir}>{nRepite ? `Agregar ${contar(nRepite, "fuente", "fuentes")}` : "Agregar"}</Boton><Boton onClick={() => repetir(null)}>Cancelar</Boton></div>
+        <div className="botones"><Boton type="submit" tipo="principal" motivo={faltaRepetir}>{nRepite ? `Añadir ${contar(nRepite, "fuente", "fuentes")}` : "Añadir"}</Boton><Boton onClick={() => repetir(null)}>Cancelar</Boton></div>
       </form>}
       {nuevo && <form className="pedido-nuevo" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>
         <div className="rejilla rejilla--justa">
@@ -62,7 +62,7 @@ export function Pedidos({ e, orden, pedidos }) {
         </div>
         {listos.length > 1 && !editando?.fuente && <fieldset className="casillas"><legend>Indicadores a su cargo</legend>{listos.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={!nuevo.indicadores || nuevo.indicadores.includes(i.id)} onChange={(x) => { const l = listos.map((y) => y.id).filter((y) => (y === i.id ? x.target.checked : !nuevo.indicadores || nuevo.indicadores.includes(y))); poner({ ...nuevo, indicadores: l.length === e.indicadores.length ? null : l }); }} />{nombreIndicador(i)}</label>)}
           <p className="apagado">{nuevo.indicadores?.length === 0 ? "Falta elegir un indicador." : `Preguntas de la plantilla: ${preguntasDelPedido(e, { ...nuevo, parte: nuevo.parte?.cada ? { variable: nuevo.parte.variable } : nuevo.parte }).map(nombreVariable).join(", ")}.`}</p></fieldset>}
-        <div className="botones"><Boton type="submit" tipo="principal" motivo={falta}>{nuevo.id ? "Guardar" : "Agregar"}</Boton><Boton onClick={() => poner(null)}>Cancelar</Boton></div>
+        <div className="botones"><Boton type="submit" tipo="principal" motivo={falta}>{nuevo.id ? "Guardar" : "Añadir"}</Boton><Boton onClick={() => poner(null)}>Cancelar</Boton></div>
       </form>}
       {pedidos.length > 0 && <>
         <table className="tabla tabla--apila tabla--pedidos"><thead><tr><th scope="col">Fuente</th><th scope="col">Responsable</th><th scope="col">Fecha límite</th><th scope="col">Estado</th><th scope="col"><span className="oculto">Acciones</span></th></tr></thead><tbody>

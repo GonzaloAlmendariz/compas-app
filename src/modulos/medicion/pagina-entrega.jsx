@@ -25,7 +25,7 @@ const PARTES = [{ id: "archivo", nombre: "Entrega", icono: FileUp }, { id: "revi
 
 /** Lo que ve el responsable de una fuente: qué se le pide, su archivo, lo que no cumple el estándar y el archivo que devuelve. */
 export function PaginaDeEntrega({ encargo }) {
-  const { trabajo, guardado, aviso } = useEstado(), e = trabajo.estudio, { orden } = ordenDe(e), rev = useMemo(() => revision(e, orden), [orden]), n = porResolver(rev), [parte, ir] = useSesion("entrega.parte", "archivo", true);
+  const { trabajo, guardado, aviso } = useEstado(), e = trabajo.estudio, { orden } = ordenDe(e), rev = useMemo(() => revision(e, orden), [orden]), n = porResolver(rev), [parte, ir] = useSesion("entrega.parte", "archivo");
   useEffect(() => { if (!aviso || aviso.deshacer) return; const t = setTimeout(cerrarAviso, 6000); return () => clearTimeout(t); }, [aviso]);
   return (
     <div className="app app--entrega">

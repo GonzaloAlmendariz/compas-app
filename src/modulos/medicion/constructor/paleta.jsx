@@ -34,7 +34,7 @@ function Pieza({ p, elegir, iniciar }) {
 }
 /** @param iniciar si se da, cada pieza también se arrastra */
 export function Piezas({ e, elegir, iniciar }) {
-  const [abiertos, abrir] = useSesion("paleta.abiertos", [], true);
+  const [abiertos, abrir] = useSesion("paleta.abiertos", []);
   return gruposDe(e).map((g) => { const si = !g.plegado || abiertos.includes(g.nombre), lista = <div className="piezas">{g.piezas.map((p) => <Pieza key={p.id} p={p} elegir={elegir} iniciar={iniciar} />)}</div>;
     return <section key={g.nombre} className="tipos__grupo" aria-label={g.nombre}>{g.plegado ? <button type="button" className="tipos__plegar" aria-expanded={si} onClick={() => abrir(si ? abiertos.filter((x) => x !== g.nombre) : [...abiertos, g.nombre])}><ChevronRight size={14} aria-hidden />{g.nombre}</button> : <h3>{g.nombre}</h3>}{si && lista}</section>; });
 }
@@ -46,8 +46,8 @@ export function Anadir({ e, elegir, rotulo = "Añadir al formulario", texto = "A
 const TABS = [{ id: "tipos", nombre: "Añadir" }, { id: "indice", nombre: "Índice" }];
 /** @param indice [{ clave, id, n, texto, seccion, dentro, marcas, falla, elegida, abrir }] @param arrastre { donde, iniciar } @param mover (id, paso) */
 export function Lateral({ e, elegir, iniciar, indice, arrastre, mover }) {
-  const [cual, ver] = useSesion("paleta.cara", "tipos", true);
-  return <aside className="tipos" aria-label="Añadir e índice"><Segmentado rotulo="Panel izquierdo" opciones={TABS} valor={cual} alElegir={ver} />
+  const [cual, ver] = useSesion("paleta.cara", "tipos");
+  return <aside className="tipos" data-ayuda="tipos" aria-label="Añadir e índice"><Segmentado rotulo="Panel izquierdo" opciones={TABS} valor={cual} alElegir={ver} />
     {cual === "tipos" ? <Piezas e={e} elegir={elegir} iniciar={iniciar} /> : indice.length ? <Indice indice={indice} arrastre={arrastre} mover={mover} /> : <p className="apagado">Sin preguntas todavía.</p>}
   </aside>;
 }

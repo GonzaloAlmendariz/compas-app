@@ -13,9 +13,9 @@ const signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${decimal(M
 
 /** Una fila por territorio o grupo y una columna por indicador. Cada celda abre ese indicador con ese cruce. */
 export function Panorama({ e, orden, ms, partes, ir, abrir }) {
-  const cs = crucesDe(e), [cruce, elegir] = useSesion("panorama.cruce", "", true), cual = cs.find((x) => x.id === cruce) ?? cs.find((x) => x.id !== "grupo") ?? cs[0];
-  const [ver, mostrar] = useSesion("panorama.ver", "", true), dos = ms.length > 1, cambio = dos && ver === CAMBIO, m = cambio ? ms.at(-1) : ms.find((x) => x.id === ver) ?? ms.at(-1), par = cambio ? ms[0] : null;
-  const [por, ordenar] = useSesion("panorama.orden", null, true), M = useMemo(() => mapa(e, orden, cual.id, m.id, par?.id ?? null), [e, orden, cual.id, m.id, par?.id]);
+  const cs = crucesDe(e), [cruce, elegir] = useSesion("panorama.cruce", ""), cual = cs.find((x) => x.id === cruce) ?? cs.find((x) => x.id !== "grupo") ?? cs[0];
+  const [ver, mostrar] = useSesion("panorama.ver", ""), dos = ms.length > 1, cambio = dos && ver === CAMBIO, m = cambio ? ms.at(-1) : ms.find((x) => x.id === ver) ?? ms.at(-1), par = cambio ? ms[0] : null;
+  const [por, ordenar] = useSesion("panorama.orden", null), M = useMemo(() => mapa(e, orden, cual.id, m.id, par?.id ?? null), [e, orden, cual.id, m.id, par?.id]);
   const k = M.columnas.findIndex((x) => x.indicador.id === por?.campo && !x.motivo), filas = k < 0 ? M.filas : ordenarMapa(M.filas, k, por.sentido);
   const alOrdenar = (campo) => ordenar(por?.campo !== campo ? { campo, sentido: -1 } : por.sentido < 0 ? { campo, sentido: 1 } : null);
   const texto = (x, w) => (x?.valor == null ? <span className="apagado">{x?.motivo ?? "Sin dato"}</span> : <b>{cambio ? `${signo(x.valor)}${esPct(w.indicador) ? " puntos" : ""}` : conUnidad(w, w.indicador, x.valor)}</b>);
@@ -23,7 +23,7 @@ export function Panorama({ e, orden, ms, partes, ir, abrir }) {
   const pocos = M.filas.some((f) => f.celdas.some((x) => x?.valor != null && x.pocos)), tonos = M.filas.some((f) => f.celdas.some((x) => x?.tono != null));
   return (
     <div className="vista">
-      <Encabezado titulo="Resultados" detalle={e.nombre}><Segmentado rotulo="Resultados" opciones={partes} valor={PANORAMA} alElegir={(x) => ir("indicador", x)} /></Encabezado>
+      <Encabezado titulo="Resultados"><Segmentado rotulo="Resultados" opciones={partes} valor={PANORAMA} alElegir={(x) => ir("indicador", x)} /></Encabezado>
       <section className="bloque" aria-label="Panorama">
         <div className="bloque__titulo"><h2>Indicadores por {cual.nombre.toLowerCase()}, {cambio ? `cambio de ${par.nombre.toLowerCase()} a ${m.nombre.toLowerCase()}` : m.nombre.toLowerCase()}</h2></div>
         <div className="barra">{cs.length > 1 && <Segmentado rotulo="Cruce del panorama" opciones={cs} valor={cual.id} alElegir={elegir} />}

@@ -25,6 +25,8 @@ export const CONTROLES = {
   nota: { nombre: "Nota", detalle: "Un texto que se lee, sin respuesta", tipo: "note", pregunta: "" },
 };
 export const controlesDe = (e, al) => (e.control ?? []).filter((c) => !al || c.al === al);
+/** Las preguntas que responde una persona: sin el código automático, los cálculos, los totales, las notas ni el consentimiento. Es el único conteo de preguntas de la app. */
+export const cuantasPreguntas = (e) => enFormulario(e).filter((v) => v.clase !== "calculada" && !v.resume && !esAuto(v)).length + controlesDe(e).filter((c) => !["nota", "consentimiento"].includes(c.clase)).length;
 export const consentimientoDe = (e) => controlesDe(e, "inicio").find((c) => c.clase === "consentimiento") ?? null;
 export function controlNuevo(e, clase) {
   const usados = [...controlesDe(e), ...e.variables, ...e.indicadores].map((x) => x.id);

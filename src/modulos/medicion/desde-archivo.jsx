@@ -44,7 +44,7 @@ function armado(p) {
 
 /** Un estudio nuevo puede partir de una hoja que ya existe: propone las variables y carga sus registros. */
 export function DesdeArchivo({ e, ir }) {
-  const [p, poner] = useSesion("desde.previa", null), [error, ponerError] = useState(""), [encima, ponerEncima] = useState(false), entrada = useRef(null);
+  const [p, poner] = useSesion("desde.previa", null, false), [error, ponerError] = useState(""), [encima, ponerEncima] = useState(false), entrada = useRef(null);
   const abrir = async (f) => { if (!f) return; ponerError(""); try { poner(await leerPrevia(e, f)); } catch (x) { poner(null); ponerError(`${f.name}: ${x.message}.`); } };
   useSoltados(([f]) => { abrir(f); });
   const crear = () => {
@@ -57,7 +57,7 @@ export function DesdeArchivo({ e, ir }) {
   };
   return (
     <div className="vista">
-      <Encabezado titulo="Fuentes" detalle={e.nombre} />
+      <Encabezado titulo="Fuentes" />
       <section className="bloque" aria-label="Crear el estándar desde una hoja">
         <div className="bloque__titulo"><h2>Estándar desde una hoja</h2><p>Propone las variables, sus respuestas y sus rangos a partir de un archivo que ya tienes, y carga sus registros. Si prefieres empezar por los indicadores, ve a <Boton tipo="enlace" onClick={() => ir("estandar")}>Indicadores</Boton>.</p></div>
         <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir(x.dataTransfer.files[0]); }}>

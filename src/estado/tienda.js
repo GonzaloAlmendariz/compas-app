@@ -15,6 +15,7 @@ import { ESTUDIO_SATISFACCION } from "../ejemplo/satisfaccion.js";
 import { ESTUDIO_TALLERES } from "../ejemplo/talleres.js";
 import { anotar } from "../dominio/medicion/cambios.js";
 import { persona } from "./persona.js";
+import { recordado, recordar } from "./sesion.js";
 import { motivoFijada, tocadas } from "../dominio/medicion/fijados.js";
 import { alLlegar } from "../dominio/medicion/no-sabe.js";
 import { impiden, validarEstandar } from "../dominio/medicion/estandar.js";
@@ -41,7 +42,7 @@ let estado = {
   junto: null, pila: [], // hasta 25 cambios que se pueden deshacer
   guardado: "si", // si, no: solo cambia al guardar
   aviso: null, // { texto, deshacer }
-  filtros: { texto: "", region: "", tipo: "", resultado: "", periodo: "" }, orden: { campo: "nombre", sentido: 1 },
+  filtros: { texto: "", region: "", tipo: "", resultado: "", periodo: "", ...recordado("ficha.filtros") }, orden: recordado("ficha.orden") ?? { campo: "nombre", sentido: 1 },
 };
 const oyentes = new Set();
 const poner = (cambio) => { estado = { ...estado, ...cambio }; oyentes.forEach((f) => f()); };
@@ -81,8 +82,8 @@ export function deshacer() {
   const trabajo = antes.estudio.semilla === semilla ? { ...antes, estudio: { ...antes.estudio, ...propios }, ...deFicha } : { ...antes, ...deFicha };
   poner({ trabajo, junto: null, pila: estado.pila.slice(0, -1), guardado: guardar(trabajo) ? "si" : "no", aviso: { texto: "Cambio deshecho", id: Date.now() } });
 }
-export const filtrar = (f) => poner({ filtros: { ...estado.filtros, ...f } });
-export const ordenar = (campo) => poner({ orden: { campo, sentido: estado.orden.campo === campo ? -estado.orden.sentido : 1 } });
+export const filtrar = (f) => { poner({ filtros: { ...estado.filtros, ...f } }); recordar("ficha.filtros", estado.filtros); };
+export const ordenar = (campo) => { poner({ orden: { campo, sentido: estado.orden.campo === campo ? -estado.orden.sentido : 1 } }); recordar("ficha.orden", estado.orden); };
 
 // El cálculo se repite solo cuando cambia lo que lo afecta
 let memoria = {}, planes = {};

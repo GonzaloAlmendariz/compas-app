@@ -70,7 +70,7 @@ test("cambiar la ficha: errores, efecto antes de aplicar, aplicar, deshacer", as
   await a.escribir(peso(), "30");
   assert.match(a.texto(".aplicar"), /1 error impide.*suman 110 %/); assert.equal(a.boton("Aplicar").disabled, true);
   await a.escribir(peso(), ""); assert.match(a.texto(".aplicar"), /no es un número/);
-  await a.escribir(peso(), "20"); assert.match(a.texto(".aplicar"), /Sin cambios/);
+  await a.escribir(peso(), "20"); assert.equal(a.texto(".aplicar"), ""); // sin cambios no hay nada que aplicar y la barra se retira
   await a.escribir(nivel(), "85");
   assert.match(a.texto(".aplicar"), /evaluaciones cambian de resultado/);
   assert.equal(a.trabajo().ficha.niveles[0].desde, 75); // el borrador no toca los resultados
@@ -151,8 +151,9 @@ test("descargar la tabla y los reportes de la lista filtrada", async () => {
 });
 
 test("los recorridos encuentran todos sus pasos", async () => {
-  for (const [r, h] of [["resultados", `#resultados-${uuid("PR-002")}`], ["ficha", "#ficha"], ["informes", "#entregas-informes"]]) {
+  for (const [r, h] of [["resultados", `#resultados-${uuid("PR-002")}`], ["ficha", "#ficha"], ["informes", "#entregas-informes"], ["informesFicha", "#informes"], ["formulario", "#estandar-formulario"]]) {
     const a = await abrirApp({ hash: h });
+    if (r === "ficha") await a.escribir(a.d.querySelectorAll(".nivel .numero input")[0], "85"); // "Cambios por aplicar" solo está si hay alguno
     for (const p of RECORRIDOS[r]) assert.ok(a.d.querySelector(`[data-ayuda="${p.en}"]`), `${r}: ${p.en}`);
     a.w.Element.prototype.getClientRects = () => [1];
     await a.pulsar("Ver cómo funciona"); assert.match(a.texto(".recorrido"), new RegExp(`Paso 1 de ${RECORRIDOS[r].length}`));

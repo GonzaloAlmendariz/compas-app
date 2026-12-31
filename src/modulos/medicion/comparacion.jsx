@@ -17,10 +17,10 @@ export const vistasDe = (e, ms) => [...ms.map((m) => (m.id === CONTINUO ? { ...m
 const signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${decimal(Math.abs(x))}`, mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function Comparaciones({ e, orden, ms, partes, ir, elegir }) {
-  const [par, poner] = useSesion("comparacion.par", ["", ""], true), a = ms.find((m) => m.id === par[0] && m !== ms.at(-1)) ?? ms[0], despues = ms.slice(ms.indexOf(a) + 1), b = despues.find((m) => m.id === par[1]) ?? despues.at(-1);
+  const [par, poner] = useSesion("comparacion.par", ["", ""]), a = ms.find((m) => m.id === par[0] && m !== ms.at(-1)) ?? ms[0], despues = ms.slice(ms.indexOf(a) + 1), b = despues.find((m) => m.id === par[1]) ?? despues.at(-1);
   return (
     <div className="vista">
-      <Encabezado titulo="Resultados" detalle={e.nombre} recorrido={b ? "comparacion" : undefined}><Segmentado rotulo="Resultados" opciones={partes} valor={COMPARACION} alElegir={(x) => ir("indicador", x)} /></Encabezado>
+      <Encabezado titulo="Resultados" recorrido={b ? "comparacion" : undefined}><Segmentado rotulo="Resultados" opciones={partes} valor={COMPARACION} alElegir={(x) => ir("indicador", x)} /></Encabezado>
       {ms.length > 2 && <div className="barra"><select aria-label="Primera medición" value={a.id} onChange={(x) => poner([x.target.value, ""])}>{ms.slice(0, -1).map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select>
         <span>y</span><select aria-label="Segunda medición" value={b.id} onChange={(x) => poner([a.id, x.target.value])}>{despues.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></div>}
       {b && e.indicadores.length > 1 && <Cambios e={e} orden={orden} a={a} b={b} elegir={elegir} />}
@@ -51,7 +51,7 @@ function Cambios({ e, orden, a, b, elegir }) {
 
 const NIVEL = { comparable: { tono: "bien", nombre: "Comparable" }, reservas: { tono: "medio", nombre: "Comparable con reservas" }, no: { tono: "bajo", nombre: "No comparable" } };
 function Comparacion({ e, orden, a, b }) {
-  const pc = (x) => cifraEnTexto(e.indicador, x), es = esPct(e.indicador), [cruce, elegir] = useSesion("comparacion.cruce", "", true), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0], c = comparar(e, orden, a.id, b.id, cual?.id), no = c.nivel === "no", filas = [...c.grupos, c.total];
+  const pc = (x) => cifraEnTexto(e.indicador, x), es = esPct(e.indicador), [cruce, elegir] = useSesion("comparacion.cruce", ""), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0], c = comparar(e, orden, a.id, b.id, cual?.id), no = c.nivel === "no", filas = [...c.grupos, c.total];
   const dudas = c.razones.flatMap((r) => r.dudas ?? []), otras = c.razones.filter((r) => !r.dudas);
   const dif = (x) => (x ? <><b>{signo(x.valor)}</b>{x.minimo !== null && x.maximo - x.minimo > 0.049 && <small>{signo(x.minimo)} a {signo(x.maximo)}</small>}</> : "Sin dato");
   return (
@@ -107,7 +107,7 @@ function Perdidos({ e, orden, a, b, ir }) {
 
 /** Qué tan parecidos eran los grupos al inicio, en los cruces y en los indicadores. */
 function Parecido({ e, orden, a, b }) {
-  const [cuales, poner] = useSesion("comparacion.casos", "todos", true), pierde = useMemo(() => Boolean(b) && perdidos(e, orden, a.id, b.id).total.codigos.length > 0, [e, orden, a, b]), solo = pierde && cuales === "siguen";
+  const [cuales, poner] = useSesion("comparacion.casos", "todos"), pierde = useMemo(() => Boolean(b) && perdidos(e, orden, a.id, b.id).total.codigos.length > 0, [e, orden, a, b]), solo = pierde && cuales === "siguen";
   const p = useMemo(() => parecido(e, orden, a.id, solo ? quienesSiguen(orden, a.id, b.id) : null), [e, orden, a, b, solo]);
   if (!p) return null;
   const dos = p.grupos.length === 2, cifra = (x, c) => (c.cifra === null ? "Sin dato" : `${decimal(c.cifra)}${x.pct ? " %" : ""}`);

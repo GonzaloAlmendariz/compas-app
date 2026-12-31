@@ -36,7 +36,7 @@ main { grid-row: 2; grid-column: 2; min-height: 0; overflow: auto; }
 .inferior { grid-row: 3; display: flex; height: calc(60px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--superficie); border-top: 1px solid var(--linea); }
 .inferior :is(a, button) { flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--tinta-2); font-size: var(--t-nota); font-weight: 500; text-decoration: none; white-space: nowrap; }
 .inferior :is([aria-current], .es-actual) { color: var(--marca); } .inferior :is([aria-current], .es-actual)::before { content: ""; position: absolute; inset: 0 var(--e-4) auto; height: 2px; background: var(--marca); }
-.hoja-menu { width: 100%; max-width: none; max-height: calc(100dvh - 48px); margin: auto 0 0; padding: 0; border: 0; border-radius: var(--r-4) var(--r-4) 0 0; background: var(--superficie); color: var(--tinta); overflow: auto; } .hoja-menu::backdrop { background: rgb(22 25 38 / .45); }
+.hoja-menu { width: 100%; max-width: none; max-height: calc(100dvh - 48px); margin: auto 0 0; padding: 0; border: 0; border-radius: var(--r-4) var(--r-4) 0 0; background: var(--superficie); color: var(--tinta); overflow: auto; } .hoja-menu::backdrop { background: var(--velo); }
 .hoja-menu > div { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-4) var(--e-4) calc(var(--e-4) + env(safe-area-inset-bottom)); } .hoja-menu nav { display: grid; gap: var(--e-3); } .hoja-menu header { display: flex; align-items: center; justify-content: space-between; } .hoja-menu .lateral__otro { padding-inline: var(--e-3); }
 .marca { display: flex; align-items: center; flex: none; min-height: var(--alto-control); color: var(--tinta); }
 .marca svg { display: block; height: 26px; width: auto; }
@@ -159,14 +159,14 @@ input:read-only { background: var(--superficie-2); border-color: var(--superfici
 
 /* Diálogo y aviso emergente */
 .dialogo { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: var(--e-6); border: 0; border-radius: var(--r-3); box-shadow: var(--sombra-flotante); color: var(--tinta); }
-.dialogo::backdrop { background: rgb(22 25 38 / .45); }
+.dialogo::backdrop { background: var(--velo); }
 .dialogo__cuerpo { display: flex; flex-direction: column; gap: var(--e-5); margin: var(--e-3) 0 var(--e-6); }
 .dialogo footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-2); }
 .dialogo footer .motivo { order: -1; flex: 1 0 100%; text-align: right; }
 .emergente { position: fixed; z-index: 20; left: 50%; bottom: var(--e-6); translate: -50% 0; display: flex; align-items: center; gap: var(--e-2); max-width: min(620px, calc(100vw - 32px)); padding: var(--e-2) var(--e-2) var(--e-2) var(--e-4); background: var(--tinta); color: var(--sobre-marca); border-radius: var(--r-2); box-shadow: var(--sombra-flotante); animation: subir var(--m-estado) var(--curva-entra); }
 @keyframes subir { from { opacity: 0; transform: translateY(8px); } }
 .boton--emergente { background: none; border-color: transparent; color: var(--sobre-marca); flex: none; }
-.boton--emergente:hover { background: rgb(255 255 255 / .16); border-color: transparent; }
+.boton--emergente:hover { background: var(--sobre-oscuro); border-color: transparent; }
 /* El final de la pantalla se puede desplazar por encima del aviso */
 .app:has(.emergente) .vista { padding-bottom: 96px; }
 .emergente :focus-visible { outline-color: var(--sobre-marca); }

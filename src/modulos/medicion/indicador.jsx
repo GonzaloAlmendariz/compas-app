@@ -33,20 +33,20 @@ function Resumen({ e, orden, m, elegir }) {
 
 export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) {
   const ms = medicionesConDatos(e), hay = Boolean(e.indicador) && !faltaEn(e, e.indicador), partes = hay ? vistasDe(e, ms) : [], m = ms.find((x) => x.id === elemento)?.id ?? ms[0]?.id;
-  const [cruce, elegir] = useSesion("resultados.cruce", "", true);
+  const [cruce, elegir] = useSesion("resultados.cruce", "");
   const ef = useMemo(() => (m && hay ? efectos(e, orden, m) : []), [e, orden, m]);
   const deFuentes = useMemo(() => (m && hay ? efectoFuentes(e, orden, m) : []), [e, orden, m]);
   const fijada = useMemo(() => (m && hay ? contraFijada(e, m) : null), [e, m]);
   if (elemento === PANORAMA && partes.some((x) => x.id === PANORAMA)) return <Panorama e={e} orden={orden} ms={ms} partes={partes} ir={ir} abrir={(i, por, donde) => { elegirIndicador(i); elegir(por); dejarEnSesion("comparacion.cruce", por); ir("indicador", donde); }} />;
   if (elemento === COMPARACION && partes.some((x) => x.id === COMPARACION)) return <Comparaciones e={e} orden={orden} ms={ms} partes={partes} ir={ir} elegir={elegirIndicador} />;
   if (m && (!hay || elemento === PREGUNTAS)) return <PorPregunta e={e} orden={orden} ms={ms} partes={partes} ir={ir} />;
-  if (!m) return <div className="vista"><Encabezado titulo="Resultados" detalle={e.nombre} /><Vacio titulo="Todavía no hay registros para calcular."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
+  if (!m) return <div className="vista"><Encabezado titulo="Resultados" /><Vacio titulo="Todavía no hay registros para calcular."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
   const c = calcular(e, orden, m), i = e.indicador, { uno, varios } = e, pc = (x) => cifraEnTexto(i, x), es = i.tipo === "porcentaje", acota = c.minimo !== null && c.maximo !== null, sin = noAportan(e, orden, m), solos = sinSuPareja(e, orden, m), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0];
   const antes = ultimaInformada(e, i.id, m);
   const porCruce = cual ? cruzar(e, orden, m, cual.id) : [], escala = escalaDe(e, i, [c.maximo, c.cifra, i.meta, ...ef.flatMap((x) => [x.maximo]), ...porCruce.flatMap((x) => [x.maximo, x.cifra]), ...deFuentes.map((x) => x.propia.cifra)]);
   return (
     <div className={cx("vista", e.indicadores.length > 1 && "vista--lado")}>
-      <Encabezado titulo="Resultados" detalle={e.nombre} recorrido="indicador" ofrecer>{partes.length > 1 && <Segmentado rotulo="Resultados" opciones={partes} valor={m} alElegir={(x) => ir("indicador", x)} />}</Encabezado>
+      <Encabezado titulo="Resultados" recorrido="indicador" ofrecer>{partes.length > 1 && <Segmentado rotulo="Resultados" opciones={partes} valor={m} alElegir={(x) => ir("indicador", x)} />}</Encabezado>
       {e.indicadores.length > 1 && <Resumen e={e} orden={orden} m={m} elegir={elegirIndicador} />}
       <div className="vista__columna">
       <section className="bloque" aria-label="Cifra del indicador" data-ayuda="cifra">
