@@ -113,7 +113,7 @@ export function Archivo({ calculo, ir }) {
         <div className="botones">
           <Boton icono={Download} onClick={() => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify(sobre()), "application/json")}>Descargar copia</Boton>
           <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} onClick={() => conClave({})}>Descargar con contraseña</Boton>
-          <input ref={copia} type="file" accept=".json" hidden aria-label="Copia del trabajo" onChange={(e) => { if (e.target.files[0]) abrirCopia(e.target.files[0]); e.target.value = ""; }} />
+          <input ref={copia} type="file" accept=".json,.compas" hidden aria-label="Copia del trabajo" onChange={(e) => { if (e.target.files[0]) abrirCopia(e.target.files[0]); e.target.value = ""; }} />
           <Boton icono={FolderOpen} onClick={() => copia.current.click()}>Abrir copia</Boton>
           {protegida && <Clave nuevo={!protegida.cifrado} titulo={protegida.archivo ?? "Descargar con contraseña"} que="Esta copia está protegida" cerrar={() => conClave(null)} aceptar={protegida.cifrado ? abrirConClave : guardarConClave} />}
         </div>

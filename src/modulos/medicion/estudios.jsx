@@ -58,9 +58,9 @@ export function Estudios({ e: vista, ir }) {
       <div className="botones">
         <Boton icono={Download} onClick={guardar}>Guardar en un archivo</Boton>
         <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} onClick={() => conClave({ para: "guardar" })}>Guardar con contraseña</Boton>
-        <input ref={entrada} type="file" accept=".json" hidden aria-label="Archivo de un estudio" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0], "abrir"); x.target.value = ""; }} />
+        <input ref={entrada} type="file" accept=".json,.compas" hidden aria-label="Archivo de un estudio" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0], "abrir"); x.target.value = ""; }} />
         <Boton icono={FolderOpen} onClick={() => entrada.current.click()}>Abrir un archivo</Boton>
-        <input ref={segunda} type="file" accept=".json" hidden aria-label="Copia para unir" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0], "unir"); x.target.value = ""; }} />
+        <input ref={segunda} type="file" accept=".json,.compas" hidden aria-label="Copia para unir" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0], "unir"); x.target.value = ""; }} />
         <Boton icono={Combine} onClick={() => segunda.current.click()}>Unir otra copia</Boton>
         <Boton icono={FilePlus2} onClick={() => pasarA({ estudio: nuevo(estudioInicial(semilla())), texto: "Estudio creado", ir: "estandar" })}>Crear estudio</Boton>
         <Boton icono={FileUp} onClick={() => pasarA({ estudio: nuevo(estudioVacio(semilla())), texto: "Estudio creado", ir: "fuentes" })}>Crear desde una hoja</Boton>

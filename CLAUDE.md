@@ -31,6 +31,7 @@ El punto de partida fue la evaluación de productores con una ficha. Gonzalo pid
 | `src/`, `pruebas/`, `scripts/`, `publicado/`, `ejemplo/` | App que funciona: estudio con indicadores, con registro continuo o con mediciones (`src/dominio/medicion`, `src/modulos/medicion`), y evaluación con ficha |
 | `LEEME.md` | Reglas del cálculo, decisiones técnicas, lo que falta probar y los límites del prototipo |
 | `PROYECTO-CLAUDE.md` | Instrucciones y primer mensaje para el proyecto de Claude |
+| `escritorio/` | Programa de Mac y Windows que abre la misma app, con sus archivos `.compas` y su recorrido de prueba |
 | `letra-pluma/` | Letra manuscrita reservada para otra app. No se usa en Compás |
 
 La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/artifact/3DvgEjKFMYWhULb3MLEb7J. Se actualiza desde `propuesta/index.html`, `nucleo.css` y `nucleo.js`, si el entorno tiene acceso a sus artefactos. Antes de hacerlo se lee la versión en línea, porque ahí puede haber comentarios suyos.

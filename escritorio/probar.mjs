@@ -1,0 +1,88 @@
+// Recorre el programa como lo haría una persona: abrir, cambiar, guardar, cerrar y volver. Los diálogos del sistema se responden solos.
+// Uso: npm run probar (en Linux, con xvfb-run). COMPAS_CAPTURAS guarda imágenes en esa carpeta.
+import { execSync } from "node:child_process";
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const requerir = createRequire(import.meta.url);
+let pw; try { pw = requerir("playwright"); } catch { pw = requerir(join(execSync("npm root -g").toString().trim(), "playwright")); }
+const aqui = fileURLToPath(new URL(".", import.meta.url)), casa = mkdtempSync(join(tmpdir(), "compas-")), datos = join(casa, "datos"), trabajo = join(datos, "trabajo", "compas.trabajo.json");
+const leer = (r) => JSON.parse(readFileSync(r, "utf8")), CAPTURAS = process.env.COMPAS_CAPTURAS;
+const fallas = [], pedidos = [];
+
+async function abrir(...args) {
+  const app = await pw._electron.launch({ executablePath: requerir("electron"), args: [...(process.platform === "linux" ? ["--no-sandbox"] : []), aqui, ...args], env: { ...process.env, COMPAS_DATOS: datos } });
+  const p = await app.firstWindow(); p.on("pageerror", (e) => fallas.push(e.message)); p.on("request", (r) => { if (/^https?:/.test(r.url())) pedidos.push(r.url()); });
+  await p.waitForSelector("h1"); await p.waitForTimeout(400);
+  // respuestas: lo que elige la persona en cada diálogo, en orden. Uno que no se espera es una falla
+  const responder = (l) => app.evaluate(({ dialog }, r) => { globalThis.vistos = []; const cola = [...r], dar = (tipo) => async (_, o) => { globalThis.vistos.push({ tipo, texto: o?.message ?? o?.defaultPath }); const x = cola.shift(); if (!x) throw new Error(`Diálogo sin respuesta: ${tipo} ${o?.message ?? ""}`); return x; }; dialog.showSaveDialog = dar("guardar"); dialog.showOpenDialog = dar("abrir"); dialog.showMessageBox = dar("mensaje"); }, l);
+  await responder([]);
+  const menu = async (...ruta) => { await app.evaluate(({ Menu }, r) => { let m = Menu.getApplicationMenu(), i; for (const n of r) { i = m.items.find((x) => x.label === n); m = i.submenu; } i.click(); }, ruta); await p.waitForTimeout(500); };
+  return { app, p, responder, menu, vistos: () => app.evaluate(() => globalThis.vistos), titulo: () => app.evaluate(({ BrowserWindow }) => { const v = BrowserWindow.getAllWindows()[0]; return (v.isDocumentEdited() ? "*" : "") + v.getTitle(); }),
+    foto: (n) => CAPTURAS && p.screenshot({ path: join(CAPTURAS, `${n}.png`) }), cerrar: async () => { const fin = app.waitForEvent("close", { timeout: 15000 }); app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].close(); }).catch(() => {}); await fin; } };
+}
+const nombrar = async (p, n) => { await p.evaluate(() => { location.hash = "#estandar"; }); const c = p.locator("aside").getByLabel("Nombre", { exact: true }).first(); await c.waitFor({ timeout: 8000 }); await c.fill(n); await p.waitForTimeout(250); };
+const guardarEn = (r) => ({ canceled: false, filePath: r }), elegir = (r) => ({ canceled: false, filePaths: [r] }), boton = (response) => ({ response });
+const paso = async (n, f) => { await f(); console.log(`Bien: ${n}`); };
+const uno = join(casa, "Huertos.compas"), otro = join(casa, "Con contraseña.compas"), viejo = join(casa, "guardado desde el navegador.json");
+
+try {
+  let c = await abrir();
+  await paso("crear un estudio y guardarlo en un archivo", async () => {
+    await c.menu("Archivo", "Nuevo estudio"); await nombrar(c.p, "Huertos");
+    await c.responder([guardarEn(uno)]); await c.menu("Archivo", "Guardar");
+    assert.equal(leer(uno).estudio.nombre, "Huertos"); assert.match(await c.titulo(), /^Huertos/); await c.foto("guardado");
+  });
+  await paso("un cambio se marca, y guardar no vuelve a preguntar dónde", async () => {
+    await nombrar(c.p, "Huertos del sur"); assert.match(await c.titulo(), /^\*Huertos del sur/); assert.equal(leer(uno).estudio.nombre, "Huertos");
+    await c.responder([]); await c.menu("Archivo", "Guardar"); assert.equal(leer(uno).estudio.nombre, "Huertos del sur"); assert.match(await c.titulo(), /^Huertos del sur/);
+  });
+  await paso("cancelar el cierre deja la ventana abierta", async () => {
+    await nombrar(c.p, "Huertos del norte"); await c.responder([boton(2)]); await c.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()); await c.p.waitForTimeout(400); assert.equal((await c.vistos()).length, 1); assert.ok(await c.p.title());
+  });
+  await paso("cerrar sin guardar en el archivo no pierde el cambio", async () => {
+    await c.responder([boton(1)]); await c.cerrar(); assert.equal(leer(uno).estudio.nombre, "Huertos del sur");
+    c = await abrir(); assert.match(await c.titulo(), /^\*Huertos del norte/);
+  });
+  await paso("abrir el mismo archivo trae los cambios que le faltan", async () => { await c.responder([elegir(uno)]); await c.menu("Archivo", "Abrir..."); assert.match(await c.titulo(), /^\*Huertos del norte/); });
+  await paso("cerrar guardando pasa el cambio al archivo", async () => { await c.responder([boton(0)]); await c.cerrar(); assert.equal(leer(uno).estudio.nombre, "Huertos del norte"); });
+  await paso("un cierre forzado no pierde lo escrito", async () => {
+    c = await abrir(); await nombrar(c.p, "Huertos de la costa"); const p = c.app.process(); await Promise.all([new Promise((r) => p.once("exit", r)), p.kill("SIGKILL")]);
+    c = await abrir(); assert.match(await c.titulo(), /^\*Huertos de la costa/);
+  });
+  await paso("si otra persona cambió el archivo, se avisa antes de reemplazarlo", async () => {
+    const x = leer(uno); x.estudio.nombre = "Cambiado por otra persona"; writeFileSync(uno, JSON.stringify(x)); await c.responder([boton(2)]); await c.menu("Archivo", "Guardar");
+    assert.match((await c.vistos())[0].texto, /cambió desde/); assert.equal(leer(uno).estudio.nombre, "Cambiado por otra persona");
+    const con = join(casa, "Mi versión.compas"); await c.responder([boton(0), guardarEn(con)]); await c.menu("Archivo", "Guardar"); assert.equal(leer(con).estudio.nombre, "Huertos de la costa");
+  });
+  await paso("una contraseña se conserva al volver a guardar", async () => {
+    await c.responder([guardarEn(otro)]); await c.menu("Archivo", "Guardar con contraseña..."); const k = c.p.locator("dialog input[type=password]"); await k.nth(0).fill("una clave larga"); await k.nth(1).fill("una clave larga"); await c.p.getByRole("button", { name: "Guardar archivo" }).click();
+    await c.p.waitForSelector("dialog", { state: "detached" }); assert.equal(leer(otro).tipo, "compas-estudio-cifrado");
+    const antes = leer(otro).datos; await nombrar(c.p, "Huertos protegidos"); await c.menu("Archivo", "Guardar"); await c.p.waitForTimeout(1500); assert.equal(leer(otro).tipo, "compas-estudio-cifrado"); assert.notEqual(leer(otro).datos, antes);
+    await c.cerrar(); c = await abrir(otro); // también al abrirlo con doble clic
+    await c.p.locator("dialog input[type=password]").fill("una clave larga"); await c.p.getByRole("button", { name: "Abrir archivo" }).click(); await c.p.waitForSelector("dialog", { state: "detached" }); assert.match(await c.titulo(), /^Huertos protegidos/);
+  });
+  await paso("un estudio guardado antes desde el navegador se abre", async () => {
+    const x = leer(join(casa, "Mi versión.compas")); x.estudio.nombre = "Del navegador"; x.estudio.semilla = "otrasemilla"; writeFileSync(viejo, JSON.stringify(x));
+    await c.responder([elegir(viejo)]); await c.menu("Archivo", "Abrir..."); assert.match(await c.titulo(), /^Del navegador/);
+    assert.ok(readdirSync(join(datos, "trabajo")).filter((n) => n.startsWith("compas.estudio.")).length >= 1, "el estudio anterior se conserva");
+  });
+  await paso("un archivo ajeno o que ya no está se explica", async () => {
+    const mal = join(casa, "otra cosa.json"); writeFileSync(mal, "{}"); await c.responder([elegir(mal)]); await c.menu("Archivo", "Abrir..."); assert.match(await c.p.locator(".emergente").first().innerText(), /no es un estudio/);
+    await c.responder([elegir(join(casa, "no existe.compas")), boton(0)]); await c.menu("Archivo", "Abrir..."); assert.match((await c.vistos())[1].texto, /No se pudo abrir/);
+  });
+  await paso("una entrega se guarda donde la persona elige, y cancelar no la da por hecha", async () => {
+    await c.p.evaluate(() => { location.hash = "#archivo"; }); const xls = join(casa, "formulario.xlsx"), b = c.p.getByRole("button", { name: "Descargar", exact: true }).first();
+    await c.responder([{ canceled: true }, guardarEn(xls)]); await b.click(); await c.p.waitForTimeout(300); assert.equal(existsSync(xls), false); await b.click(); await c.p.getByRole("button", { name: "Mostrar en la carpeta" }).waitFor(); assert.equal(readFileSync(xls).subarray(0, 2).toString(), "PK"); await c.foto("entrega");
+  });
+  await paso("la pantalla se guarda como PDF", async () => { const pdf = join(casa, "pantalla.pdf"); await c.app.evaluate(({ shell }) => { shell.showItemInFolder = () => {}; }); await c.responder([guardarEn(pdf)]); await c.menu("Archivo", "Guardar la pantalla como PDF..."); await c.p.waitForTimeout(1500); assert.equal(readFileSync(pdf).subarray(0, 5).toString(), "%PDF-"); });
+  await paso("caben estudios más grandes que en un navegador", async () => { const n = await c.p.evaluate(() => { localStorage.setItem("compas.prueba", "x".repeat(3e7)); const l = localStorage.getItem("compas.prueba").length; localStorage.removeItem("compas.prueba"); return l; }); assert.equal(n, 3e7); });
+  await paso("la app no sale a internet", async () => { assert.equal(await c.p.evaluate(() => fetch("https://example.com").then(() => "sí", () => "no")), "no"); assert.deepEqual(pedidos.filter((u) => u !== "https://example.com/"), []); });
+  await c.responder([boton(1)]); await c.cerrar(); assert.equal(leer(trabajo).formato, 1); assert.deepEqual(fallas, []);
+  console.log("Todo el recorrido pasó");
+} finally { if (!process.exitCode) rmSync(casa, { recursive: true, force: true }); }
+process.exit(0);

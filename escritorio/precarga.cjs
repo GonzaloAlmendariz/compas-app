@@ -1,0 +1,15 @@
+// Lo único que la app puede pedir al programa.
+const { contextBridge, ipcRenderer: ipc } = require("electron");
+contextBridge.exposeInMainWorld("compasEscritorio", {
+  plataforma: process.platform,
+  almacen: { leer: (k) => ipc.sendSync("almacen", "leer", k), claves: () => ipc.sendSync("almacen", "claves"), escribir: (k, v) => ipc.sendSync("almacen", "escribir", k, v), quitar: (k) => ipc.sendSync("almacen", "quitar", k) },
+  enlace: (semilla) => ipc.sendSync("enlace", semilla),
+  estado: (x) => ipc.send("estado", x),
+  enlazar: (semilla, archivo) => ipc.invoke("enlazar", semilla, archivo),
+  guardarEstudio: (x) => ipc.invoke("guardar-estudio", x),
+  descargar: (nombre, datos) => ipc.invoke("descargar", nombre, datos),
+  mostrar: (ruta, como) => ipc.invoke("mostrar", ruta, como),
+  listo: () => ipc.send("listo"),
+  alOrdenar: (f) => { const g = (_, x) => f(x); ipc.on("orden", g); return () => ipc.off("orden", g); },
+  terminado: (id, bien) => ipc.send("terminado", id, bien),
+});
