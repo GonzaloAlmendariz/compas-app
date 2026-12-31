@@ -14,7 +14,7 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 | Estándar | Ficha del indicador, variables, opciones que suman, cruces, formulario de Kobo y padrón. Deja constancia de la definición antes de cargar datos |
 | Fuentes | Fuentes previstas, con responsable, fecha límite, plantilla de Excel y estado. Carga varios archivos seguidos, propone la hoja, la fila de encabezado y la columna de cada variable, y solo guarda las columnas emparejadas. Una fuente se actualiza con un archivo más reciente |
 | Revisión | Valores fuera del estándar y registros repetidos. Cada decisión lleva autor, fecha y motivo, y se puede retirar |
-| Base | Cada registro con su valor en el estándar, el valor que llegó y su fuente |
+| Base | Cada registro con su valor en el estándar, el valor que llegó y su fuente. Al abrir uno se ven sus decisiones, el mismo caso en otras fuentes y "Corregir", que cambia un valor aunque ya esté en el estándar y vale solo para ese registro |
 | Resultados | Cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, y avance de la muestra |
 | Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
 | Entregas, Informes | Informe de resultados y resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |

@@ -66,3 +66,26 @@ test("actualizar una fuente: un segundo registro del mismo caso reabre la elecci
   assert.deepEqual(r.repetidos, {}); assert.equal(r.resumen.perdidas, 1); assert.equal(r.resumen.nuevas, 1);
   const igual = actualizarFuente(e, k, { ...k }); assert.deepEqual(igual.repetidos, e.repetidos); assert.equal(igual.resumen.iguales, 6);
 });
+test("corregir un valor ya reconocido: vale solo para ese registro, cambia la cifra y se puede retirar", async () => {
+  const { claveCorreccion } = await import("../src/dominio/medicion/ordenar.js"), { calcular, efectos } = await import("../src/dominio/medicion/indicador.js"), { expediente } = await import("../src/dominio/medicion/entregas.js");
+  const e = nuevo(), v = e.variables[1], k = claveCorreccion(v, "kobo", 0);
+  assert.equal(calcular(e, ordenar(e), "base").si, 7);
+  e.valores[k] = { valor: "no_trata", ...f }; const o = ordenar(e), c = calcular(e, o, "base");
+  assert.deepEqual([c.si, c.conDato, c.pendientes], [6, 10, 7]); assert.equal(o.registros[0].crudo.h_tratamiento, "Hierve"); // el original no se toca
+  assert.equal(o.registros[3].valores.h_tratamiento, "hierve"); assert.equal(revision(e, o).resueltas.filter((l) => l.falta === "corregido").length, 1);
+  const x = efectos(e, o, "base").find((y) => y.clave === k); assert.equal(Math.round(x.maximo * 10) / 10, 70); // con cualquiera de las otras tres respuestas vuelve a 7 de 10
+  assert.ok(expediente(e, o).find((h) => h.nombre === "decisiones").filas.some((r) => r[3] === "Hierve" && r[4] === "No trata"));
+  e.valores[k] = { valor: null, ...f }; assert.deepEqual([calcular(e, ordenar(e), "base").conDato, calcular(e, ordenar(e), "base").pendientes], [9, 8]);
+  // Se corrige un código mal escrito y una región que ya estaba bien leída
+  e.valores = { [claveCorreccion(e.variables[0], "kobo", 1)]: { valor: "H-018", ...f }, [claveCorreccion(e.variables[2], "kobo", 1)]: { valor: "meseta", ...f } };
+  const r = ordenar(e).registros[1]; assert.deepEqual([r.codigo, r.valores.h_region], ["H-018", "meseta"]);
+  const mas = actualizarFuente(e, e.fuentes[0], { ...e.fuentes[0], filas: [{ h_codigo: "H-099", h_tratamiento: "Clora", h_region: "Ladera", h_integrantes: 1 }, ...e.fuentes[0].filas] });
+  assert.equal(mas.valores["h_region|kobo|!2"].valor, "meseta"); // la corrección sigue a su fila
+});
+test("revisión: junta las filas con el mismo valor en una fuente y deja separarlas", async () => {
+  const { juntarIguales } = await import("../src/dominio/medicion/ordenar.js"), e = nuevo(), k = e.fuentes[0].filas;
+  k[0].h_integrantes = 99; k[1].h_integrantes = "99"; k[2].h_tratamiento = ""; k[3].h_tratamiento = ""; k[4].h_codigo = ""; k[5].h_codigo = "";
+  const p = revision(e, ordenar(e)).pendientes.filter((l) => l.fuente.id === "kobo"), n = (x) => x.map((l) => [l.crudo, l.claves.length]);
+  assert.deepEqual(n(juntarIguales(p)), [["99", 2], ["", 2], ["", 1], ["", 1]]); // los códigos vacíos quedan aparte
+  assert.deepEqual(n(juntarIguales(p, new Set(["h_integrantes|kobo|99"]))), [["99", 1], ["99", 1], ["", 2], ["", 1], ["", 1]]);
+});

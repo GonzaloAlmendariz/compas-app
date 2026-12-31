@@ -1,16 +1,18 @@
-import { Search } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { PencilLine, Search } from "lucide-react";
+import { useDeferredValue, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
-import { ESTADO_REGISTRO, estadoRegistro, mostrar } from "../../dominio/medicion/ordenar.js";
+import { ESTADO_REGISTRO, claveCorreccion, estadoRegistro, mostrar, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { clave, limpio } from "../../dominio/util.js";
-import { contar } from "../../textos/formatos.js";
-import { Boton, DePersona, Encabezado, Resultado, Vacio } from "../../ui/piezas.jsx";
+import { cambiarEstudio } from "../../estado/tienda.js";
+import { contar, fecha, hoyIso } from "../../textos/formatos.js";
+import { Boton, Campo, DePersona, Encabezado, Panel, Resultado, Vacio, cx } from "../../ui/piezas.jsx";
 
 const TONO = { estandar: "bien", revisar: "medio", apartado: "incompleto" }, TANDA = 70;
 
-export function Base({ estudio: e, orden, ir }) {
+export function Base({ estudio: e, orden, elemento, ir }) {
+  const abierto = orden.registros.find((r) => r.id === elemento);
   const [filtro, poner] = useSesion("base.filtros", { texto: "", medicion: "", fuente: "", estado: "" }, true), [cuantas, ver] = useState(TANDA);
   const texto = clave(useDeferredValue(filtro.texto)), vars = e.variables.filter((v) => v.uso !== "identificacion");
   const filas = orden.registros.filter((r) => (!filtro.medicion || r.medicion === filtro.medicion) && (!filtro.fuente || r.fuente.id === filtro.fuente) && (!filtro.estado || estadoRegistro(r) === filtro.estado)
@@ -18,7 +20,7 @@ export function Base({ estudio: e, orden, ir }) {
   const cambiar = (c) => { poner({ ...filtro, ...c }); ver(TANDA); };
   const lista = (campo, rotulo, todos, ops) => <select aria-label={rotulo} value={filtro[campo]} onChange={(x) => cambiar({ [campo]: x.target.value })}><option value="">{todos}</option>{ops.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>;
   return (
-    <div className="vista vista--lista"><div className="vista__principal">
+    <div className={cx("vista vista--lista", abierto && "con-panel")}><div className="vista__principal">
       <Encabezado titulo="Base" detalle={contar(filas.length, "registro", "registros")} />
       <div className="barra">
         <label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en la base" placeholder="Código o valor" value={filtro.texto} onChange={(x) => cambiar({ texto: x.target.value })} /></label>
@@ -29,11 +31,11 @@ export function Base({ estudio: e, orden, ir }) {
       {!orden.registros.length ? <Vacio titulo="Todavía no hay registros."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>
         : !filas.length ? <Vacio titulo="Ningún registro cumple los filtros."><Boton onClick={() => cambiar({ texto: "", medicion: "", fuente: "", estado: "" })}>Quitar filtros</Boton></Vacio>
           : <div className="tabla-caja" tabIndex={0} role="region" aria-label="Registros"><table className="tabla tabla--apila tabla--base"><thead><tr><th scope="col">Código</th>{vars.map((v) => <th key={v.id} scope="col">{nombreVariable(v)}</th>)}<th scope="col">Fuente</th><th scope="col">Estado</th></tr></thead><tbody>
-            {filas.slice(0, cuantas).map((r) => <tr key={r.id}><td><b>{r.codigo ?? "Sin código"}</b>{r.grupo && <small>{r.grupo}</small>}</td>
+            {filas.slice(0, cuantas).map((r) => <tr key={r.id} className={cx("fila", r === abierto && "es-actual")} onClick={() => ir("base", r.id)}><td><button type="button" className="fila__nombre" aria-current={r === abierto || undefined}>{r.codigo ?? "Sin código"}</button>{r.grupo && <small>{r.grupo}</small>}</td>
               {vars.map((v) => <td key={v.id} data-r={nombreVariable(v)}><Valor v={v} r={r} decision={e.valores[r.claves[v.id]]} /></td>)}
               <td data-r="Fuente">{r.fuente.nombre}<small>{nombreMedicion(r.medicion)}</small></td><td data-r="Estado"><Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} /></td></tr>)}
           </tbody></table>{filas.length > cuantas && <div className="botones mas"><Boton onClick={() => ver(cuantas + TANDA)}>Mostrar {Math.min(TANDA, filas.length - cuantas)} más</Boton></div>}</div>}
-    </div></div>
+    </div>{abierto && <Registro key={abierto.id} r={abierto} e={e} orden={orden} ir={ir} />}</div>
   );
 }
 
@@ -41,4 +43,42 @@ function Valor({ v, r, decision }) {
   const crudo = limpio(r.crudo[v.id]), final = mostrar(v, r.valores[v.id]);
   if (!final) return <><span className="apagado">{decision ? "Sin dato" : r.fuente.columnas[v.id] ? "Por revisar" : "No lo trae la fuente"}</span>{crudo && <small>Llegó como "{crudo}"</small>}</>;
   return <>{decision ? <DePersona title={`${decision.autor}: ${decision.motivo}`}>{final}</DePersona> : final}{clave(crudo) !== clave(final) && clave(crudo) !== clave(r.valores[v.id]) && <small>Llegó como "{crudo}"</small>}</>;
+}
+
+/** Un registro completo: lo que llegó, lo que quedó en el estándar, quién lo decidió y el mismo caso en otras fuentes. */
+function Registro({ r, e, orden, ir }) {
+  const otros = r.codigo ? orden.registros.filter((x) => x !== r && x.codigo === r.codigo) : [], p = e.variables.filter((v) => v.uso !== "identificacion" && v.clase !== "calculada");
+  return (
+    <Panel id={r.id} titulo={r.codigo ?? "Sin código"} detalle={[nombreMedicion(r.medicion), r.grupo, r.fuente.nombre, `registro ${r.fila + 1}`].filter(Boolean).join(", ")} alCerrar={() => ir("base")}>
+      <Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} />
+      <ul className="lista registro">{e.variables.filter((v) => v.clase !== "calculada").map((v) => <Celda key={v.id} v={v} r={r} e={e} />)}</ul>
+      {otros.length > 0 && <section><h3>Otros registros de {r.codigo}</h3><ul className="lista">{otros.map((x) => <li key={x.id} className="registro__otro"><button type="button" className="fila__nombre" onClick={() => ir("base", x.id)}>{nombreMedicion(x.medicion)}, {x.fuente.nombre}</button><small>{p.map((v) => `${nombreVariable(v)}: ${mostrar(v, x.valores[v.id]) || "sin dato"}`).join(". ")}</small></li>)}</ul></section>}
+    </Panel>
+  );
+}
+
+function Celda({ v, r, e }) {
+  const [abierta, abrir] = useState(false), [valor, poner] = useState(""), [motivo, escribir] = useState(""), [error, ponerError] = useState(""), boton = useRef(null);
+  const crudo = limpio(r.crudo[v.id]), final = mostrar(v, r.valores[v.id]), clave2 = claveCorreccion(v, r.fuente.id, r.fila), d = e.valores[r.claves[v.id]], corregida = Boolean(e.valores[clave2]);
+  const cerrar = () => { abrir(false); ponerError(""); setTimeout(() => boton.current?.focus(), 0); };
+  const falta = !valor ? "Falta el valor" : !motivo.trim() ? "Falta el motivo" : !e.revisor.trim() ? "Falta la persona que corrige" : "";
+  const guardar = () => {
+    const x = valor === "sin-dato" ? { valor: null } : valorDecidido(v, valor); if (x.error) return ponerError(x.error);
+    cambiarEstudio((s) => ({ valores: { ...s.valores, [clave2]: { valor: x.valor, autor: s.revisor.trim(), fecha: hoyIso(), motivo: motivo.trim() } } }), `${nombreVariable(v)} de ${r.codigo ?? "un registro sin código"} corregido`);
+    cerrar();
+  };
+  const retirar = () => cambiarEstudio((s) => { const c = { ...s.valores }; delete c[clave2]; return { valores: c }; }, "Corrección retirada");
+  return (
+    <li className="registro__celda">
+      <div className="registro__dato"><div><small>{nombreVariable(v)}</small><b>{final ? (d ? <DePersona>{final}</DePersona> : final) : <span className="apagado">{d ? "Sin dato" : r.fuente.columnas[v.id] ? "Por revisar" : "No lo trae la fuente"}</span>}</b>
+        <small>{crudo ? `Llegó como "${crudo}"` : r.fuente.columnas[v.id] ? "Llegó en blanco" : ""}</small>{d && <small>{d.autor}, {fecha(d.fecha)}: {d.motivo}</small>}</div>
+        {!abierta && <div className="botones">{corregida && <Boton tipo="enlace" onClick={retirar} aria-label={`Retirar la corrección de ${nombreVariable(v)}`}>Retirar</Boton>}<button type="button" ref={boton} className="boton boton--borde boton--compacto" aria-label={`Corregir ${nombreVariable(v)}`} onClick={() => { poner(""); escribir(""); abrir(true); }}><PencilLine size={16} aria-hidden />Corregir</button></div>}</div>
+      {abierta && <form className="registro__correccion" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>
+        <Campo rotulo="Valor correcto" error={error}>{(a) => v.opciones ? <select {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }}><option value="">Elegir</option>{v.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value="sin-dato">Sin dato</option></select> : <input type="text" {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} />}</Campo>
+        <Campo rotulo="Motivo"><input type="text" value={motivo} onChange={(x) => escribir(x.target.value)} /></Campo>
+        <Campo rotulo="Persona que corrige"><input type="text" value={e.revisor} onChange={(x) => cambiarEstudio({ revisor: x.target.value })} /></Campo>
+        <div className="botones"><Boton type="submit" tipo="principal" motivo={falta}>Guardar corrección</Boton><Boton onClick={cerrar}>Cancelar</Boton></div>
+      </form>}
+    </li>
+  );
 }
