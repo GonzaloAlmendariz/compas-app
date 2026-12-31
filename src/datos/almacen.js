@@ -35,6 +35,7 @@ export function guardar(trabajo, almacen) {
 export function revisarCopia(x) {
   if (!x || typeof x !== "object" || x.formato !== FORMATO) throw new Error("El archivo no es una copia de esta app o es de otra versión");
   if (!x.ficha || !Array.isArray(x.registros) || !Array.isArray(x.correcciones) || !x.decisiones) throw new Error("La copia está incompleta");
+  if (x.mejoras !== undefined && (!Array.isArray(x.mejoras) || x.mejoras.some((m) => !m?.id || !m.persona || !m.criterio))) throw new Error("La copia tiene un plan de mejora incompleto");
   const { formato, ...trabajo } = x;
   if (trabajo.estudio) trabajo.estudio = revisarEstudio(trabajo.estudio); // una copia anterior no lo trae
   return trabajo;

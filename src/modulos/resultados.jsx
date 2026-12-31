@@ -6,6 +6,7 @@ import { resultadosPosibles } from "../dominio/resumen.js";
 import { contar, decimal, fecha } from "../textos/formatos.js";
 import { Boton, Encabezado, Orden, Panel, Puntaje, Regla, Resultado, Vacio, IconoTono, cx } from "../ui/piezas.jsx";
 import { Calculo } from "./calculo.jsx";
+import { Mejoras } from "./mejoras.jsx";
 import { FiltroPeriodo, Historial, usePeriodo } from "./periodo.jsx";
 import { enPeriodo } from "../dominio/periodos.js";
 import { MenuDescargas } from "./descargas.jsx";
@@ -99,6 +100,7 @@ function Ficha({ productor: p, calculo, ficha, resultado, ir }) {
           <Boton tipo="enlace" onClick={() => ir("revision", p.id)}>Revisar</Boton></div></div>
       )}
       <Historial productor={p} calculo={calculo} ficha={ficha} ir={ir} />
+      <Mejoras key={p.id} productor={p} calculo={calculo} ficha={ficha} />
       <div data-ayuda="calculo"><Calculo productor={p} /></div>
     </>
   );

@@ -64,6 +64,7 @@ const TODAS = [
   "#resultados >> text=Descargar resultados",
   "#resultados >> tbody .fila__nombre",
   "#resultados >> text=Fermín Queñua Capulí >> .historia summary",
+  "#resultados >> text=Fermín Queñua Capulí >> text=Añadir mejora",
   "#revision",
   "#regiones",
   "#ficha",
@@ -108,6 +109,8 @@ function medir() {
   const dedo = matchMedia("(pointer: coarse)").matches;
   const sobra = document.documentElement.scrollWidth - document.documentElement.clientWidth, titulos = todos.filter((e) => e.tagName === "H1").length;
   if (sobra > 1) falla("Desborde horizontal", null, `${sobra} px`);
+  const m = document.querySelector("main"), corre = m ? m.scrollWidth - m.clientWidth : 0; // la página puede desplazarse dentro de main
+  if (corre > 1) falla("Desborde horizontal", null, `${corre} px dentro de main`);
   if (titulos !== 1 && raiz === document.body) falla("Un solo H1", null, `hay ${titulos}`);
   for (const e of document.querySelectorAll("dialog[open], [aria-modal=true], :popover-open")) {
     const r = e.getBoundingClientRect(), fuera = Math.round(Math.max(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight));

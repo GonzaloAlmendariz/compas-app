@@ -62,7 +62,7 @@ export function Archivo({ calculo, ir }) {
             {trabajo.registros.length > 0 && !a?.ejemplo && <fieldset className="opciones opciones--fila"><legend>Registros ya cargados</legend>
               <label className="opcion"><input type="radio" name="modo" checked={modo === "reemplazar"} onChange={() => elegirModo("reemplazar")} /><span><b>Reemplazar</b><span>Para una exportación nueva del mismo formulario</span></span></label>
               <label className="opcion"><input type="radio" name="modo" checked={modo === "sumar"} onChange={() => elegirModo("sumar")} /><span><b>Sumar</b><span>Para el archivo de otra región o de otro periodo</span></span></label></fieldset>}
-            <ul className="cambios"><li><b>{cambios.nuevos}</b> nuevos</li><li><b>{cambios.cambian}</b> con datos distintos</li><li><b>{cambios.iguales}</b> iguales</li><li><b>{modo === "sumar" ? 0 : cambios.salen}</b> dejan de estar</li></ul>
+            <ul className="cambios-registros"><li><b>{cambios.nuevos}</b> nuevos</li><li><b>{cambios.cambian}</b> con datos distintos</li><li><b>{cambios.iguales}</b> iguales</li><li><b>{modo === "sumar" ? 0 : cambios.salen}</b> dejan de estar</li></ul>
             {trabajo.correcciones.length > 0 && <p>Las correcciones hechas en la app se mantienen en los registros que siguen en el archivo.</p>}
             {previa.faltan.length > 0 && <div className="aviso aviso--medio"><div><p><b>{contar(previa.faltan.length, "columna de la ficha no está", "columnas de la ficha no están")} en el archivo.</b> Sus respuestas quedarán vacías: {previa.faltan.join(", ")}.</p></div></div>}
             {previa.sinIdentificador && <div className="aviso aviso--medio"><div><p>El archivo no trae la columna _uuid ni _id. Si un registro cambia en Kobo, la app lo tomará como uno nuevo.</p></div></div>}
@@ -72,7 +72,7 @@ export function Archivo({ calculo, ir }) {
       </section>
       {trabajo.registros.length > 0 && <Periodos calculo={calculo} />}
       <section className="bloque">
-        <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, los periodos, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en este navegador, así que la copia sirve para pasarlo a otro equipo.</p></div>
+        <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, los periodos, los planes de mejora, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en este navegador, así que la copia sirve para pasarlo a otro equipo.</p></div>
         <div className="botones">
           <Boton icono={Download} onClick={() => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify({ formato: FORMATO, ...trabajo }), "application/json")}>Descargar copia</Boton>
           <input ref={copia} type="file" accept=".json" hidden aria-label="Copia del trabajo" onChange={(e) => { if (e.target.files[0]) abrirCopia(e.target.files[0]); e.target.value = ""; }} />
@@ -88,7 +88,7 @@ export function Archivo({ calculo, ir }) {
         <div className="botones"><Boton onClick={() => pedir("ejemplo")}>Volver a los datos de ejemplo</Boton><Boton onClick={() => pedir("vaciar")}>Borrar registros</Boton></div>
       </section>
       {confirmar && <Dialogo titulo={confirmar === "ejemplo" ? "Volver a los datos de ejemplo" : "Borrar registros"} alCerrar={() => pedir(null)} acciones={<><Boton onClick={() => pedir(null)}>Cancelar</Boton><Boton tipo="peligro" onClick={() => {
-        if (confirmar === "ejemplo") cambiar(trabajoDeEjemplo(), "Datos de ejemplo cargados"); else cambiar({ registros: [], correcciones: [], decisiones: { repetidos: {}, homonimos: {} }, periodos: [], archivo: null, informeFicha: { aspecto: trabajo.informeFicha?.aspecto } }, "Registros borrados");
+        if (confirmar === "ejemplo") cambiar(trabajoDeEjemplo(), "Datos de ejemplo cargados"); else cambiar({ registros: [], correcciones: [], decisiones: { repetidos: {}, homonimos: {} }, periodos: [], mejoras: [], archivo: null, informeFicha: { aspecto: trabajo.informeFicha?.aspecto } }, "Registros borrados");
         pedir(null);
       }}>{confirmar === "ejemplo" ? "Reemplazar todo" : `Borrar ${contar(trabajo.registros.length, "registro", "registros")}`}</Boton></>}>
         <p>{confirmar === "ejemplo" ? `Se reemplazan la ficha, ${contar(trabajo.registros.length, "registro", "registros")} y ${contar(trabajo.correcciones.length, "corrección", "correcciones")}. También se borran los textos, el color y el logo del informe.` : `Se borran de este navegador ${contar(trabajo.registros.length, "registro", "registros")} y ${contar(trabajo.correcciones.length, "corrección", "correcciones")}. También se borran los textos del informe. La ficha, el color y el logo se conservan.`} Los archivos de Kobo no cambian.</p></Dialogo>}
