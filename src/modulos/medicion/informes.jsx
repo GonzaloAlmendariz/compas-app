@@ -15,6 +15,8 @@ import { Boton, Campo, Resultado, Vacio } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 import { enVisor } from "../../datos/descargas.js";
+import { medicionDelAvance } from "../../dominio/medicion/avance.js";
+import { Avance } from "./avance.jsx";
 import { Aspecto } from "./aspecto.jsx";
 import { Impreso, paginaDe } from "./impreso.jsx";
 import { Laminas, PaginaDeResumen, PaginaDelIndicador, Seguimiento } from "./vista-informe.jsx";
@@ -33,9 +35,16 @@ const faltante = (archivo, faltan) => {
   return `Sin texto de ${lista}. La presentación omite ${n === 1 ? "esa lámina" : "esas láminas"}.`;
 };
 
+const OPCIONES = [...Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre })), { id: "avance", nombre: "Avance" }];
+/** El informe de avance solo necesita una fuente prevista o recibida. Los demás se arman con las cifras. */
+export function Informes(p) {
+  const [archivo, elegir] = useState("word"), { estudio: e, orden } = p, hayAvance = orden && medicionDelAvance(e);
+  return <>{hayAvance && <Segmentado rotulo="Informe" opciones={OPCIONES} valor={archivo} alElegir={elegir} />}{archivo === "avance" && hayAvance ? <Avance estudio={e} orden={orden} /> : <DeResultados {...p} archivo={archivo === "avance" ? "word" : archivo} />}</>;
+}
+
 /** Informes que se arman con los resultados. La cifra y sus límites salen del cálculo; la interpretación la escribe el equipo. */
-export function Informes({ estudio: e, orden, rev, ir }) {
-  const [archivo, elegir] = useState("word"), a = ARCHIVOS[archivo], hoy = hoyIso(), hoja = useRef(null);
+function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
+  const a = ARCHIVOS[archivo], hoy = hoyIso(), hoja = useRef(null);
   const completo = useMemo(() => (orden ? informe(e, orden, hoyIso()) : null), [e, orden]), fuera = partesFuera(e, archivo), quita = fuera.join();
   const m = useMemo(() => (completo && quita ? informe(e, orden, hoyIso(), quita.split(",")) : completo), [completo, quita]);
   const personales = useMemo(() => (orden ? personalesEnTextos(e, orden) : {}), [e, orden]);
@@ -50,8 +59,6 @@ export function Informes({ estudio: e, orden, rev, ir }) {
   const imprimir = () => { anotar("impreso"); setTimeout(() => globalThis.print()); }, pagina = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html"); anotar("impreso"); };
   const descargar = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.${a.ext}`, a.escribir(m, hoy), `application/${a.tipo}`); anotar(); };
   return (
-    <>
-    <Segmentado rotulo="Informe" opciones={Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre }))} valor={archivo} alElegir={elegir} />
     <div className="dos-columnas informes">
       <section className="bloque informes__previa">
         <div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
@@ -75,6 +82,5 @@ export function Informes({ estudio: e, orden, rev, ir }) {
         <Aspecto aspecto={m.aspecto} conLogo={archivo !== "seguimiento"} />
       </div>
     </div>
-    </>
   );
 }
