@@ -22,7 +22,7 @@ export function MenuDescargas({ lista, hayFiltros }) {
   const cuantas = contar(lista.length, "evaluación", "evaluaciones");
   return (
     <>
-      <Boton icono={Download} onClick={() => abrir(true)}>Descargar</Boton>
+      <Boton icono={Download} onClick={() => abrir(true)}>Descargar resultados</Boton>
       {abierto && (
         <Dialogo titulo="Descargar resultados" alCerrar={() => abrir(false)} acciones={<Boton onClick={() => abrir(false)}>Cerrar</Boton>}>
           <p>{hayFiltros ? `Se incluyen las ${cuantas} que quedan con los filtros puestos.` : `Se incluyen todas: ${cuantas}.`}</p>

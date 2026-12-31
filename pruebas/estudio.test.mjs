@@ -17,7 +17,8 @@ test("estudio: abre en Resultados con su cifra y cada pantalla tiene un título"
 });
 test("estudio: aceptar propuestas con autor, elegir un repetido, deshacer y retirar", async () => {
   const a = await abrirApp({ hash: "#decisiones" });
-  assert.equal(a.boton("Aceptar 5 propuestas").disabled, true);
+  await a.pulsar("Aceptar 5 propuestas"); assert.equal(a.d.querySelector(".emergente"), null); // sin nombre no se guarda, y el foco va al campo que falta
+  assert.equal(a.d.activeElement, a.campo("Persona que revisa")); assert.match(a.texto(".campo--error"), /Escribe quién revisa/);
   await a.escribir("Persona que revisa", "Ana Prueba"); await a.pulsar("Aceptar 5 propuestas");
   assert.deepEqual([estudio(a).valores["h_tratamiento|zonal|=hervida"].valor, estudio(a).valores["h_tratamiento|zonal|=hervida"].autor], ["hierve", "Ana Prueba"]);
   a.d.querySelector(".repetido input[type=radio]").click(); await a.espera(); assert.equal(a.boton("Usar este registro").disabled, true);
@@ -48,7 +49,7 @@ test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", 
   assert.equal(a.boton("Cargar en línea base").disabled, true); await a.escribir("Columna de Código", "0"); await a.pulsar("Cargar en línea base");
   assert.ok(!JSON.stringify(estudio(a)).includes("Inventad")); // solo entran las columnas emparejadas
   await a.pulsar("Resultados"); assert.match(a.texto(".cifra"), /75\.0\s%\s*3 de 4 escuelas.*Con 1 por revisar, la cifra quedaría entre 60\.0\s% y 80\.0/);
-  await a.pulsar("Entregas"); await a.pulsar("Descargar expediente");
+  await a.pulsar("Entregas"); await a.pulsar("Descargar expediente"); assert.match(a.texto(".vigencia"), /^Vigente/);
   const z = unzipSync(new Uint8Array(await new Promise((ok) => { const l = new a.w.FileReader(); l.onload = () => ok(l.result); l.readAsArrayBuffer(a.descargas.at(-1)); })));
   assert.match(strFromU8(z["xl/worksheets/sheet2.xml"]), /<f>COUNTIFS\(base!/);
   sin(a); a.w.close();
@@ -66,4 +67,18 @@ test("estudio: el trabajo guardado con el nombre anterior se abre y conserva su 
 });
 test("estudio: un archivo ajeno no reemplaza el estudio", async () => {
   const a = await abrirApp({ hash: "#entregas" }); await a.archivo("Archivo de un estudio", "x.json", csv('{"a":1}')); assert.match(a.texto("[role=alert]"), /no es un estudio de Compás/); a.w.close();
+});
+test("estudio: lo escrito a medias y los filtros siguen al volver a la pantalla", async () => {
+  const a = await abrirApp({ hash: "#estandar-padron" }); await a.escribir("Código y grupo", "H-050"); await a.pulsar("Base"); await a.escribir("Buscar en la base", "H-001");
+  await a.pulsar("Estándar"); await a.pulsar("Padrón"); assert.equal(a.campo("Código y grupo").value, "H-050"); await a.pulsar("Base"); assert.equal(a.campo("Buscar en la base").value, "H-001");
+  sin(a); a.w.close();
+});
+test("estudio: al resolver un dato el foco pasa al siguiente, y retirar una fuente dice cuántas decisiones se van", async () => {
+  const a = await abrirApp({ hash: "#decisiones" }); await a.escribir("Persona que revisa", "Ana"); const b = a.boton('Aceptar "hervida"'); b.focus(); b.click(); await a.espera(40);
+  assert.equal(a.d.activeElement.getAttribute("aria-label"), 'Aceptar "cloro"');
+  await a.pulsar("Fuentes"); await a.pulsar("Retirar Encuesta de otra oficina"); assert.match(a.texto(".emergente"), /con 3 decisiones/); sin(a); a.w.close();
+});
+test("estudio: otra pestaña actualiza el trabajo abierto", async () => {
+  const a = await abrirApp({ hash: "#estandar" }); await a.escribir("Estudio", "Uno"); const t = JSON.parse(a.w.localStorage.getItem("compas.trabajo")); t.estudio.nombre = "Desde otra pestaña";
+  a.w.dispatchEvent(new a.w.StorageEvent("storage", { key: "compas.trabajo", newValue: JSON.stringify(t) })); await a.espera(); assert.equal(a.campo("Estudio").value, "Desde otra pestaña"); assert.match(a.texto(".emergente"), /otra pestaña/); sin(a); a.w.close();
 });

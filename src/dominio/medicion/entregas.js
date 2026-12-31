@@ -25,7 +25,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   const codigo = (r) => (sinCodigos ? casos.get(r.codigo ?? `?${r.id}`) : r.codigo ?? "");
   const f = e.fijada, cambios = cambiosDesdeFijada(e), usan = e.variables.filter((v) => v !== id), hayGrupo = e.padron.some((x) => x.grupo);
 
-  const ficha = [["Campo", "Contenido"], ["Estudio", e.nombre], ["Indicador", e.indicador.nombre], ["Definición fijada por", e.indicador.origen], ["Cuenta", cuenta(e)], ["Pregunta", p.pregunta], ["Unidad", `Porcentaje de ${varios}`], ["Registro", e.indicador.uno],
+  const ficha = [["Campo", "Contenido"], ["Estudio", e.nombre], ["Indicador", e.indicador.nombre], ["Origen de la definición", e.indicador.origen], ["Cuenta", cuenta(e)], ["Pregunta", p.pregunta], ["Unidad", `Porcentaje de ${varios}`], ["Registro", e.indicador.uno],
     ["Meta", e.indicador.meta === null || e.indicador.meta === undefined ? "Sin meta" : `${e.indicador.meta} %`], ["Cruces", usan.filter((v) => v !== p).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
     ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
     ...(cambios.length ? [["Cambios desde entonces", cambios.join(", ")], ["Cuenta fijada", `Respuestas ${f.rotulos.join(", ")}`]] : []),
@@ -45,12 +45,13 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
     ...[...rev.elegidos, ...rev.repetidos].map((x) => ["Repetido", x.registros.map((r) => r.fuente.nombre).join(", "), "caso", codigo(x.registros[0]), x.decision ? `Se usa el de ${x.registros.find((r) => r.id === x.decision.registro).fuente.nombre}` : "Por revisar", x.registros.length, x.decision?.autor ?? "", x.decision?.fecha ?? "", x.decision?.motivo ?? ""])];
 
   // Las fórmulas leen la hoja base: si allí cambia un valor, Excel vuelve a calcular la cifra
-  const n = base.length, col = (c) => { const l = letra(cab.indexOf(c)); return `base!$${l}$2:$${l}$${n}`; };
+  const n = base.length, col = (c) => { const l = letra(typeof c === "number" ? c : cab.indexOf(c)); return `base!$${l}$2:$${l}$${n}`; };
   const rs = ms.map((m) => calcular(e, orden, m.id)), L = (i) => letra(i + 1);
   const por = (f2) => ms.map((m, i) => f2(m, i, rs[i])), F = (formula, v) => ({ f: formula, v });
-  const enEstado = (m, estado) => `${col("medicion")},${criterio(m.nombre)},${col("estado")},${criterio(ESTADO_REGISTRO[estado])}`;
+  const colEstado = (hayGrupo ? 3 : 2) + usan.length + 1; // por posición: una variable de un estudio anterior puede llamarse "estado"
+  const enEstado = (m, estado) => `${col("medicion")},${criterio(m.nombre)},${col(colEstado)},${criterio(ESTADO_REGISTRO[estado])}`;
   const calculo = [["Paso", ...ms.map((m) => m.nombre)],
-    [`${varios} que suman`, ...por((m, _, r) => F(p.opciones.filter((o) => e.indicador.cuentan.includes(o.valor)).map((o) => `COUNTIFS(${col(p.id)},${criterio(o.rotulo)},${enEstado(m, "estandar")})`).join("+"), r.si))],
+    [`${varios} que suman`, ...por((m, _, r) => F(p.opciones.filter((o) => e.indicador.cuentan.includes(o.valor)).map((o) => `COUNTIFS(${col((hayGrupo ? 3 : 2) + usan.indexOf(p))},${criterio(o.rotulo)},${enEstado(m, "estandar")})`).join("+"), r.si))],
     [`${varios} con dato`, ...por((m, _, r) => F(`COUNTIFS(${enEstado(m, "estandar")})`, r.conDato))],
     [`${varios} por revisar`, ...por((m, _, r) => F(`COUNTIFS(${enEstado(m, "revisar")})`, r.pendientes))],
     ["Cifra, en porcentaje", ...por((_, i, r) => F(`IF(${L(i)}3=0,"",${L(i)}2/${L(i)}3*100)`, r.cifra))],
@@ -64,4 +65,17 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   if (e.padron.length) hojas.push({ nombre: "avance", anchos: [18, 14, 14, 14, 20], filas: [["Medición", "Previstos", "Recibidos", "Faltan", "Fuera del padrón"], ...ms.map((m) => { const a = avance(e, orden, m.id); return [m.nombre, a.previstos, a.recibidos, a.faltan.length, a.fuera.length]; })] });
   if (ms.length > 1) { const q = equivalencia(e, ms[0].id, ms.at(-1).id); hojas.push({ nombre: "comparacion", anchos: [40, 100], filas: [["Comparación", "Observación"], [`${ms[0].nombre} y ${ms.at(-1).nombre}`, { comparable: "Comparable", reservas: "Comparable con reservas", no: "No comparable" }[q.nivel]], ...q.razones.map((r) => ["", r.texto])] }); }
   return hojas;
+}
+
+/** Partes del estudio de las que depende el expediente, cada una con una huella corta. */
+const partes = (e) => {
+  const { nombre, indicador, variables, padron, fijada, fuentes, valores, repetidos } = e;
+  return Object.fromEntries(Object.entries({ "el estándar": [nombre, indicador, variables, fijada], "el padrón": padron, "las fuentes": fuentes, "las decisiones": [valores, repetidos] }).map(([k, x]) => [k, mezcla(JSON.stringify(x))]));
+};
+/** Constancia de un expediente descargado, para saber después si sigue vigente. */
+export const registrarEntrega = (e, fecha) => ({ fecha, partes: partes(e) });
+/** Qué cambió desde el último expediente. Lista vacía si nada. */
+export function cambiosDesdeEntrega(e) {
+  const ahora = partes(e);
+  return e.entrega ? Object.keys(ahora).filter((k) => ahora[k] !== e.entrega.partes?.[k]) : [];
 }

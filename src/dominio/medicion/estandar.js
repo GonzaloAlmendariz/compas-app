@@ -45,7 +45,8 @@ export const tramosDe = (v) => {
 
 const NOMBRE = /^[a-z_][a-z0-9_]*$/;
 /** Motivo que impide llamar así a una variable, o "". */
-export const errorDeNombre = (e, v, id) => (!NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : e.variables.some((x) => x !== v && x.id === id) ? "Ya hay una variable con ese nombre" : "");
+export const errorDeNombre = (e, v, id) => (!NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : RESERVADOS.test(id) ? "Ese nombre lo usa una columna de la base que se entrega" : e.variables.some((x) => x !== v && x.id === id) ? "Ya hay una variable con ese nombre" : "");
+const RESERVADOS = /^(caso|medicion|grupo|fuente|estado|original_.*)$/; // columnas propias de la base que se entrega
 const entero = (n) => Number.isInteger(n) && n >= 0;
 
 /** Errores que impiden usar el estándar. { texto, variable? } */
@@ -59,6 +60,7 @@ export function validarEstandar(e) {
     const n = `"${nombreVariable(v)}"`;
     if (!limpio(v.pregunta)) er(`Falta la pregunta de ${n}`, v.id);
     if (!NOMBRE.test(v.id)) er(`${n} necesita un nombre de variable con minúsculas, números y guion bajo, sin empezar en número`, v.id);
+    if (!e.fuentes.length && RESERVADOS.test(v.id)) er(`${n} no puede llamarse "${v.id}": lo usa una columna de la base que se entrega`, v.id);
     if (vistos.has(v.id)) er(`Hay dos variables con el nombre "${v.id}"`, v.id);
     vistos.add(v.id);
     if (v.clase === "opciones") {
@@ -66,6 +68,7 @@ export function validarEstandar(e) {
       if (v.opciones.some((o) => !limpio(o.rotulo))) er(`${n} tiene una opción sin texto`, v.id);
       const r = v.opciones.map((o) => clave(o.rotulo)).filter(Boolean);
       if (new Set(r).size !== r.length) er(`${n} tiene dos opciones iguales`, v.id);
+      if (new Set(v.opciones.map((o) => o.valor)).size !== v.opciones.length) er(`${n} tiene dos opciones con el mismo nombre en Kobo`, v.id);
     } else if (v.clase === "entero") {
       if (!entero(v.minimo) || !entero(v.maximo) || v.minimo >= v.maximo) er(`${n} necesita un mínimo menor que el máximo, en números enteros`, v.id);
       else if (!v.tramos.length || v.tramos[0] !== v.minimo || v.tramos.some((t, k) => !entero(t) || t > v.maximo || (k && t <= v.tramos[k - 1]))) er(`Los tramos de ${n} deben empezar en ${v.minimo}, ir de menor a mayor y no pasar de ${v.maximo}`, v.id);

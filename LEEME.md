@@ -16,7 +16,7 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 | Revisión | Valores fuera del estándar y registros repetidos. Cada decisión lleva autor, fecha y motivo, y se puede retirar |
 | Base | Cada registro con su valor en el estándar, el valor que llegó y su fuente |
 | Resultados | Cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, y avance de la muestra |
-| Entregas | Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
+| Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
 
 Reglas del cálculo:
 
@@ -29,6 +29,10 @@ Reglas del cálculo:
 7. El rango no incluye el error de muestreo y Compás no estima el efecto causal.
 
 Límites de esta versión: un indicador por estudio, calculado como porcentaje de una pregunta de una sola opción. Sin saltos entre preguntas ni indicadores compuestos. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. El expediente retira los códigos, pero no detecta datos personales escritos en otra columna o en un motivo. Los tramos, opciones y nombres se fijan antes de cargar datos.
+
+Trabajo en curso: los filtros y lo escrito a medias se conservan al cambiar de pantalla (`estado/sesion.js`). Con la app abierta en dos pestañas, ambas muestran lo último que se guardó.
+
+Ayuda: Resultados, Estándar y Revisión tienen un recorrido (`textos/recorridos.js`). Se ofrece una sola vez, en Resultados.
 
 ## Evaluación con ficha
 
@@ -54,7 +58,7 @@ Requiere Node 22.
 ```bash
 npm ci               # instala las dependencias de package-lock.json
 npm run construir    # genera publicado/app.html
-npm run probar       # 89 pruebas; las de pantalla usan el archivo construido
+npm run probar       # 95 pruebas; las de pantalla usan el archivo construido
 npm run revisar      # pantallas en Chromium, en cinco tamaños. Necesita Playwright
 npm run ejemplo      # vuelve a generar los datos inventados, el XLSForm y las exportaciones
 npm run capturas     # imágenes aproximadas en /tmp/capturas. Necesita python3 con weasyprint y pillow, y pdftoppm
@@ -110,11 +114,11 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 
 ## Comprobado
 
-- 89 pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
+- 95 pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
 - Se alteró el cálculo a propósito en cuatro lugares y las pruebas lo detectaron.
 - Los dos XLSForm pasan pyxform y ODK Validate.
 - LibreOffice recalcula el expediente y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia.
-- `npm run revisar` no encuentra fallas en 16 vistas y 5 tamaños de Chromium.
+- `npm run revisar` no encuentra fallas en 18 vistas y 5 tamaños de Chromium.
 - Las pantallas se revisaron en imágenes de 1440, 1024 y 360 px de ancho, y el reporte en hojas A4.
 - 3000 evaluaciones se calculan en cerca de 0.25 segundos.
 

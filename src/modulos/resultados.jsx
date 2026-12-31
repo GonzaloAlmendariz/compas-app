@@ -48,8 +48,8 @@ export function Resultados({ calculo, elemento, ir }) {
         </div>
         <div className="barra">
           <label className="buscar"><Search size={16} aria-hidden /><input id="buscar-productor" type="search" placeholder="Buscar por nombre o código" aria-label="Buscar por nombre o código" value={filtros.texto} onChange={(e) => filtrar({ texto: e.target.value })} /></label>
-          <select id="filtro-region" aria-label="Región" value={filtros.region} onChange={(e) => filtrar({ region: e.target.value })}><option value="">Todas las regiones</option>{regiones.map((r) => <option key={r}>{r}</option>)}</select>
-          <select id="filtro-tipo" aria-label="Tipo de producción" value={filtros.tipo} onChange={(e) => filtrar({ tipo: e.target.value })}><option value="">Todos los tipos</option>{ficha.catalogos.tipo.map((r) => <option key={r.valor}>{r.rotulo}</option>)}</select>
+          <select id="filtro-region" aria-label="Región" value={filtros.region} onChange={(e) => filtrar({ region: e.target.value })}><option value="">Región</option>{regiones.map((r) => <option key={r}>{r}</option>)}</select>
+          <select id="filtro-tipo" aria-label="Tipo de producción" value={filtros.tipo} onChange={(e) => filtrar({ tipo: e.target.value })}><option value="">Tipo</option>{ficha.catalogos.tipo.map((r) => <option key={r.valor}>{r.rotulo}</option>)}</select>
         </div>
         <div className="tabla-caja" data-ayuda="lista">
           {lista.length ? (

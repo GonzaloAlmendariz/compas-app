@@ -5,7 +5,7 @@ import { clave, idDesde, limpio, numero } from "../dominio/util.js";
 export function hojasDeFicha(e) {
   const i = e.indicador, p = principal(e);
   return [
-    { nombre: "indicador", anchos: [30, 70], filas: [["Campo", "Contenido"], ["Estudio", e.nombre], ["Indicador", i.nombre], ["Definición fijada por", i.origen], ["Registro, en singular", i.uno], ["Registro, en plural", i.varios], ["Meta, en porcentaje", i.meta ?? ""]] },
+    { nombre: "indicador", anchos: [30, 70], filas: [["Campo", "Contenido"], ["Estudio", e.nombre], ["Indicador", i.nombre], ["Origen de la definición", i.origen], ["Registro, en singular", i.uno], ["Registro, en plural", i.varios], ["Meta, en porcentaje", i.meta ?? ""]] },
     { nombre: "variables", anchos: [22, 18, 14, 26, 50, 50, 10, 10, 18, 10, 10], filas: [["Variable", "Uso", "Tipo", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Tramos desde", "Prefijo", "Cifras"],
       ...e.variables.map((v) => [v.id, { identificacion: "Identificación", indicador: "Indicador", cruce: "Cruce" }[v.uso], { codigo: "Código", opciones: "Opciones", entero: "Número" }[v.clase], v.nombre ?? "", v.pregunta, v.ayuda, v.minimo ?? "", v.maximo ?? "", v.tramos?.join(", ") ?? "", v.prefijo ?? "", v.cifras ?? ""])] },
     { nombre: "opciones", anchos: [22, 34, 20, 24], filas: [["Variable", "Opción", "Suma al indicador", "Nombre en Kobo"], ...e.variables.flatMap((v) => (v.opciones ?? []).map((o) => [v.id, o.rotulo, v === p ? (i.cuentan.includes(o.valor) ? "Sí" : "No") : "", o.valor]))] },
@@ -23,6 +23,7 @@ export function fichaDesdeHojas(hojas) {
     const l = (opciones[limpio(o.variable)] ??= []), rotulo = limpio(o.opcion);
     if (!rotulo) continue;
     const valor = limpio(o["nombre en kobo"]) || idDesde(rotulo, l.map((x) => x.valor));
+    if (l.some((x) => x.valor === valor)) throw new Error(`La hoja "opciones" repite el nombre en Kobo "${valor}" en la variable "${limpio(o.variable)}". Cada opción necesita uno propio`);
     l.push({ valor, rotulo });
     if (/^(si|x|1)$/.test(clave(o["suma al indicador"]))) cuentan.push([limpio(o.variable), valor]);
   }
@@ -38,5 +39,5 @@ export function fichaDesdeHojas(hojas) {
   const uno = (u) => variables.filter((v) => v.uso === u);
   if (uno("identificacion").length !== 1 || uno("indicador").length !== 1) throw new Error("La ficha necesita una variable de Identificación y una de Indicador");
   const p = uno("indicador")[0];
-  return { nombre: campo.estudio ?? "", variables, indicador: { nombre: campo.indicador ?? "", origen: ORIGENES.find((o) => clave(o) === clave(campo["definicion fijada por"])) ?? ORIGENES[1], uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", variable: p.id, cuentan: cuentan.filter(([v]) => v === p.id).map(([, v]) => v), meta: numero(campo["meta, en porcentaje"]) } };
+  return { nombre: campo.estudio ?? "", variables, indicador: { nombre: campo.indicador ?? "", origen: ORIGENES.find((o) => clave(o) === clave(campo["origen de la definicion"] ?? campo["definicion fijada por"])) ?? ORIGENES[1], uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", variable: p.id, cuentan: cuentan.filter(([v]) => v === p.id).map(([, v]) => v), meta: numero(campo["meta, en porcentaje"]) } };
 }

@@ -14,7 +14,7 @@ export function Regiones({ calculo, ir }) {
   return (
     <div className="vista">
       <Encabezado titulo="Regiones" />
-      <div className="barra"><select id="regiones-tipo" aria-label="Tipo de producción" value={filtros.tipo} onChange={(e) => filtrar({ tipo: e.target.value })}><option value="">Todos los tipos</option>{ficha.catalogos.tipo.map((r) => <option key={r.valor}>{r.rotulo}</option>)}</select></div>
+      <div className="barra"><select id="regiones-tipo" aria-label="Tipo de producción" value={filtros.tipo} onChange={(e) => filtrar({ tipo: e.target.value })}><option value="">Tipo</option>{ficha.catalogos.tipo.map((r) => <option key={r.valor}>{r.rotulo}</option>)}</select></div>
       {!lista.length ? <Vacio titulo={calculo.productores.length ? "Ninguna evaluación es de este tipo." : "Todavía no hay registros cargados."}>{calculo.productores.length > 0 && <Boton onClick={() => filtrar({ tipo: "" })}>Quitar filtro</Boton>}</Vacio> : (
         <>
           <section className="bloque">

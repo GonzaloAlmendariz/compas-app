@@ -1,6 +1,6 @@
 // Estado de la app. El trabajo (ficha, registros, correcciones y decisiones) se guarda solo; lo demás es de la sesión.
 import { useSyncExternalStore } from "react";
-import { abrirGuardado, guardar } from "../datos/almacen.js";
+import { abrirGuardado, alCambiarEnOtraPestana, guardar } from "../datos/almacen.js";
 import { validarFicha } from "../dominio/ficha.js";
 import { procesar } from "../dominio/registros.js";
 import { FICHA_EJEMPLO } from "../ejemplo/ficha.js";
@@ -29,6 +29,9 @@ const poner = (cambio) => { estado = { ...estado, ...cambio }; oyentes.forEach((
 export const leerEstado = () => estado;
 export const useEstado = () => useSyncExternalStore((f) => { oyentes.add(f); return () => oyentes.delete(f); }, leerEstado);
 
+// Con la app abierta en dos pestañas, ambas muestran lo último que se guardó: así ninguna borra lo de la otra
+alCambiarEnOtraPestana((trabajo) => poner({ trabajo: { ...estado.trabajo, ...trabajo }, pila: [], guardado: "si", aviso: { texto: "Se actualizó con lo guardado en otra pestaña", id: Date.now() } }));
+
 /** Cambia el trabajo, lo guarda y, si se da un texto, avisa y permite deshacer. */
 export function cambiar(f, texto) {
   const antes = estado.trabajo;
@@ -41,7 +44,10 @@ export const avisar = (texto) => poner({ aviso: { texto, id: Date.now() } });
 export const cerrarAviso = () => poner({ aviso: null });
 export function deshacer() {
   const antes = estado.pila.at(-1);
-  if (antes) poner({ trabajo: antes, pila: estado.pila.slice(0, -1), guardado: guardar(antes) ? "si" : "no", aviso: { texto: "Cambio deshecho", id: Date.now() } });
+  if (!antes) return;
+  // La constancia del expediente no se deshace: el archivo ya se descargó
+  const { entrega, semilla } = estado.trabajo.estudio, trabajo = entrega && antes.estudio.semilla === semilla ? { ...antes, estudio: { ...antes.estudio, entrega } } : antes;
+  poner({ trabajo, pila: estado.pila.slice(0, -1), guardado: guardar(trabajo) ? "si" : "no", aviso: { texto: "Cambio deshecho", id: Date.now() } });
 }
 export const filtrar = (f) => poner({ filtros: { ...estado.filtros, ...f } });
 export const ordenar = (campo) => poner({ orden: { campo, sentido: estado.orden.campo === campo ? -estado.orden.sentido : 1 } });

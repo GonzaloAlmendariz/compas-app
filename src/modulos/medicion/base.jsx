@@ -1,16 +1,17 @@
 import { Search } from "lucide-react";
 import { useDeferredValue, useState } from "react";
+import { useSesion } from "../../estado/sesion.js";
 import { nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
 import { ESTADO_REGISTRO, estadoRegistro, mostrar } from "../../dominio/medicion/ordenar.js";
 import { medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { clave, limpio } from "../../dominio/util.js";
 import { contar } from "../../textos/formatos.js";
-import { Boton, Encabezado, Resultado, Vacio } from "../../ui/piezas.jsx";
+import { Boton, DePersona, Encabezado, Resultado, Vacio } from "../../ui/piezas.jsx";
 
 const TONO = { estandar: "bien", revisar: "medio", apartado: "incompleto" }, TANDA = 70;
 
 export function Base({ estudio: e, orden, ir }) {
-  const [filtro, poner] = useState({ texto: "", medicion: "", fuente: "", estado: "" }), [cuantas, ver] = useState(TANDA);
+  const [filtro, poner] = useSesion("base.filtros", { texto: "", medicion: "", fuente: "", estado: "" }, true), [cuantas, ver] = useState(TANDA);
   const texto = clave(useDeferredValue(filtro.texto)), vars = e.variables.filter((v) => v.uso !== "identificacion");
   const filas = orden.registros.filter((r) => (!filtro.medicion || r.medicion === filtro.medicion) && (!filtro.fuente || r.fuente.id === filtro.fuente) && (!filtro.estado || estadoRegistro(r) === filtro.estado)
     && (!texto || clave([r.codigo, ...Object.values(r.crudo), ...vars.map((v) => mostrar(v, r.valores[v.id]))].join(" ")).includes(texto)));
@@ -21,9 +22,9 @@ export function Base({ estudio: e, orden, ir }) {
       <Encabezado titulo="Base" detalle={contar(filas.length, "registro", "registros")} />
       <div className="barra">
         <label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en la base" placeholder="Código o valor" value={filtro.texto} onChange={(x) => cambiar({ texto: x.target.value })} /></label>
-        {lista("medicion", "Medición", "Todas las mediciones", medicionesConDatos(e).map((m) => [m.id, m.nombre]))}
-        {lista("fuente", "Fuente", "Todas las fuentes", e.fuentes.map((f) => [f.id, f.nombre]))}
-        {lista("estado", "Estado", "Todos los estados", Object.entries(ESTADO_REGISTRO))}
+        {lista("medicion", "Medición", "Medición", medicionesConDatos(e).map((m) => [m.id, m.nombre]))}
+        {lista("fuente", "Fuente", "Fuente", e.fuentes.map((f) => [f.id, f.nombre]))}
+        {lista("estado", "Estado", "Estado", Object.entries(ESTADO_REGISTRO))}
       </div>
       {!orden.registros.length ? <Vacio titulo="Todavía no hay registros."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>
         : !filas.length ? <Vacio titulo="Ningún registro cumple los filtros."><Boton onClick={() => cambiar({ texto: "", medicion: "", fuente: "", estado: "" })}>Quitar filtros</Boton></Vacio>
@@ -39,5 +40,5 @@ export function Base({ estudio: e, orden, ir }) {
 function Valor({ v, r, decision }) {
   const crudo = limpio(r.crudo[v.id]), final = mostrar(v, r.valores[v.id]);
   if (!final) return <><span className="apagado">{decision ? "Sin dato" : r.fuente.columnas[v.id] ? "Por revisar" : "No lo trae la fuente"}</span>{crudo && <small>Llegó como "{crudo}"</small>}</>;
-  return <>{decision ? <em className="de-persona" title={`${decision.autor}: ${decision.motivo}`}>{final}</em> : final}{clave(crudo) !== clave(final) && clave(crudo) !== clave(r.valores[v.id]) && <small>Llegó como "{crudo}"</small>}</>;
+  return <>{decision ? <DePersona title={`${decision.autor}: ${decision.motivo}`}>{final}</DePersona> : final}{clave(crudo) !== clave(final) && clave(crudo) !== clave(r.valores[v.id]) && <small>Llegó como "{crudo}"</small>}</>;
 }

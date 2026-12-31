@@ -7,7 +7,7 @@ import { armarFuente, emparejar, faltaParaCargar, leerPadron } from "../src/dato
 import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
 import { cambiarOpcion, cambiosDesdeFijada, cuenta, enLista, fijar, validarEstandar, xlsform } from "../src/dominio/medicion/estandar.js";
-import { claveDeCasos, expediente } from "../src/dominio/medicion/entregas.js";
+import { cambiosDesdeEntrega, claveDeCasos, expediente, registrarEntrega } from "../src/dominio/medicion/entregas.js";
 import { avance, calcular, comparar, contraFijada, cruzar, efectos } from "../src/dominio/medicion/indicador.js";
 import { claveLectura, leer, leerCodigo, ordenar, revision, valorDecidido } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
@@ -167,4 +167,18 @@ test("medición: el expediente no lleva códigos y su cuenta es la de la app", (
   assert.deepEqual(h("calculo").slice(1, 4).map((x) => x[1].v), [10, 14, 3]); assert.deepEqual(h("calculo").slice(1, 4).map((x) => x[2].v), [15, 18, 1]);
   const casos = h("base").filter((x) => x[0] === claveDeCasos(e, o, "s").get("H-001")); assert.equal(casos.length, 2); // el mismo caso en las dos mediciones
   assert.match(JSON.stringify(expediente(e, o, { sinCodigos: false })), /H-001/);
+});
+test("medición: el expediente avisa qué cambió desde que se descargó", () => {
+  const e = nuevo(); assert.deepEqual(cambiosDesdeEntrega(e), []); e.entrega = registrarEntrega(e, "2026-12-31"); e.revisor = "Otra"; assert.deepEqual(cambiosDesdeEntrega(e), []);
+  e.fuentes[0].medicion = "cierre"; assert.deepEqual(cambiosDesdeEntrega(e), ["las fuentes"]); e.indicador.meta = 90; assert.deepEqual(cambiosDesdeEntrega(e), ["el estándar", "las fuentes"]);
+});
+test("medición: una variable no toma el nombre de una columna de la base", () => {
+  const v = estudioVacio("x"); v.variables[1].id = "medicion"; assert.ok(validarEstandar(v).some((x) => /medicion/.test(x.texto)));
+  // Un estudio que ya tenía datos conserva su nombre, y la fórmula lee la columna de la respuesta: caso, medicion, grupo y respuesta es la D
+  const e = JSON.parse(JSON.stringify(nuevo()).replaceAll("h_tratamiento", "estado")), h = expediente(e, ordenar(e), { semilla: "s" }).find((x) => x.nombre === "calculo").filas;
+  assert.match(h[1][1].f, /COUNTIFS\(base!\$D\$2/); assert.match(h[2][1].f, /base!\$H\$2/);
+});
+test("medición: dos opciones con el mismo nombre en Kobo no se aceptan", () => {
+  const e = nuevo(), o = de(e, "h_tratamiento").opciones; o[3].valor = "hierve"; assert.ok(validarEstandar(e).some((x) => /mismo nombre en Kobo/.test(x.texto)));
+  assert.throws(() => fichaDesdeHojas(leerXlsx(escribirXlsx(hojasDeFicha(e)))), /repite el nombre en Kobo "hierve"/);
 });

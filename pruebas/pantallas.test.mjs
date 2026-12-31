@@ -144,7 +144,7 @@ test("reporte: contiene el cálculo, no afirma certificación y escapa lo que vi
 
 test("descargar la tabla y los reportes de la lista filtrada", async () => {
   const a = await abrirApp();
-  await a.pulsar(/5Incompleto/); await a.pulsar("Descargar"); assert.match(a.texto("dialog"), /las 5 evaluaciones que quedan/);
+  await a.pulsar(/5Incompleto/); await a.pulsar("Descargar resultados"); assert.match(a.texto("dialog"), /las 5 evaluaciones que quedan/);
   await a.pulsar("Descargar reportes"); await a.pulsar("Descargar tabla");
   assert.deepEqual(a.descargas.map((d) => d.nombre.replace(/\d{4}-\d\d-\d\d/, "F")), ["reportes-F.html", "resultados-F.xlsx"]);
   sin(a); a.w.close();

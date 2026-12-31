@@ -1,4 +1,4 @@
-import { AlertOctagon, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, CircleDashed, CircleHelp, CircleSlash2, TriangleAlert, X } from "lucide-react";
+import { AlertOctagon, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, CircleDashed, CircleHelp, CircleSlash2, TriangleAlert, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { RECORRIDOS } from "../textos/recorridos.js";
 import { corto, decimal } from "../textos/formatos.js";
@@ -18,19 +18,29 @@ export function Boton({ tipo = "borde", icono: Icono, children, className, motiv
   );
 }
 
-export function Encabezado({ titulo, detalle, recorrido, children }) {
+/** Valor que puso una persona. Lleva un icono, porque el color queda para lo que se puede pulsar. */
+export const DePersona = ({ children, ...p }) => <em className="de-persona" {...p}><UserRound size={13} aria-hidden />{children}</em>;
+
+const AYUDA = "compas.ayuda", yaRespondio = () => { try { return Boolean(localStorage.getItem(AYUDA)); } catch { return false; } };
+export function Encabezado({ titulo, detalle, recorrido, ofrecer, children }) {
+  const [oferta, poner] = useState(() => Boolean(ofrecer) && !yaRespondio());
+  const boton = useRef(null);
+  const responder = () => { if (!oferta) return; poner(false); boton.current?.focus(); try { localStorage.setItem(AYUDA, "si"); } catch { /* solo vale en esta visita */ } };
   useEffect(() => { document.title = `${titulo} | Compás`; }, [titulo]);
+  // Espera a que la oferta deje su lugar, para resaltar cada zona donde queda
+  const verRecorrido = () => { responder(); setTimeout(() => iniciarRecorrido(RECORRIDOS[recorrido]), oferta ? 30 : 0); };
   return (
     <header className="encabezado">
       <div className="encabezado__titulo"><h1>{titulo}</h1>{detalle && <p>{detalle}</p>}</div>
       <div className="encabezado__acciones">
         {children}
-        {recorrido && (
-          <button type="button" className="boton boton--plano" data-recorrido={recorrido} aria-label="Ver cómo funciona" onClick={() => iniciarRecorrido(RECORRIDOS[recorrido])}>
+        {recorrido && <div className="ayuda">
+          <button type="button" ref={boton} className="boton boton--plano" data-recorrido={recorrido} data-pasos={RECORRIDOS[recorrido].filter((x) => x.fijo).length} aria-label="Ver cómo funciona" onClick={verRecorrido}>
             <CircleHelp size={18} aria-hidden /><span className="solo-ancho">Ver cómo funciona</span>
           </button>
-        )}
+        </div>}
       </div>
+      {oferta && <div className="oferta" role="group" aria-label="Ayuda de la pantalla"><p>Esta pantalla tiene un recorrido corto.</p><Boton className="boton--compacto" onClick={verRecorrido}>Ver recorrido</Boton><Boton tipo="plano" className="boton--compacto" onClick={responder}>Ahora no</Boton></div>}
     </header>
   );
 }
@@ -117,7 +127,7 @@ export function CampoNumero({ valor, alCambiar, unidad, ...p }) {
   );
 }
 
-export function Vacio({ titulo, children }) { return <div className="vacio"><p>{titulo}</p>{children}</div>; }
+export function Vacio({ titulo, children }) { return <div className="vacio" tabIndex={-1}><p>{titulo}</p>{children}</div>; }
 
 export function Orden({ campo, orden, alOrdenar, children, ...p }) {
   const activo = orden.campo === campo;

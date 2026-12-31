@@ -1,5 +1,5 @@
-import { Archive, ChartNoAxesColumn, CircleAlert, ClipboardList, Database, FileStack, ListChecks, MapPinned, PackageCheck, Ruler, TriangleAlert, Undo2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Archive, Check, ChartNoAxesColumn, CircleAlert, ClipboardList, Database, FileStack, ListChecks, MapPinned, PackageCheck, Ruler, TriangleAlert, Undo2, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CASOS, DESTINOS, direccion, leerDireccion } from "./navegacion.js";
 import { calculo as calcular, cerrarAviso, deshacer, ordenDe, useEstado } from "./estado/tienda.js";
 import { revision } from "./dominio/medicion/ordenar.js";
@@ -40,7 +40,12 @@ export function App() {
     const f = (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !e.target.closest?.("input, textarea, select, dialog")) { e.preventDefault(); deshacer(); } };
     addEventListener("keydown", f); return () => removeEventListener("keydown", f);
   }, []);
-  useEffect(() => { document.querySelector("main")?.scrollTo?.(0, 0); }, [lugar.vista]);
+  // Cada pantalla recuerda hasta dónde se había bajado
+  const alturas = useRef({});
+  useLayoutEffect(() => {
+    const m = document.querySelector("main"); m?.scrollTo?.(0, alturas.current[lugar.vista] ?? 0);
+    const f = () => { alturas.current[lugar.vista] = m.scrollTop; }; m?.addEventListener("scroll", f, { passive: true }); return () => m?.removeEventListener("scroll", f);
+  }, [lugar.vista]);
   const Vista = VISTAS[lugar.vista];
   const conErrores = errores.length > 0 && !SIN_CALCULO.has(lugar.vista), corregir = medicion ? "estandar" : "ficha";
   const ejemplo = medicion ? trabajo.estudio.ejemplo : trabajo.archivo?.ejemplo;
@@ -52,9 +57,9 @@ export function App() {
         <label className="caso"><span className="oculto">Caso</span><select value={caso} onChange={(e) => ir(CASOS.find((c) => c.id === e.target.value).inicio)}>{CASOS.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
         <nav aria-label="Principal">{DESTINOS.filter((d) => d.caso === caso).map((d) => { const I = ICONOS[d.id]; const n = d.id === "revision" || d.id === "decisiones" ? pendientes : 0; return (
           <a key={d.id} href={direccion(d.id)} aria-current={actual === d.id ? "page" : undefined} onClick={(e) => { e.preventDefault(); ir(d.id); }}><I size={18} aria-hidden /><span>{d.nombre}</span>{n > 0 && <b className="contador" aria-label={`${n} pendientes`}>{n}</b>}</a>); })}</nav>
-        <p className="guardado" role="status">{guardado === "si" ? "Guardado" : <span className="guardado--no"><CircleAlert size={14} aria-hidden />Sin guardar: descarga una copia</span>}</p>
+        <p className="guardado" role="status">{guardado === "si" ? <><Check size={16} aria-hidden /><span>Guardado</span></> : <span className="guardado--no"><CircleAlert size={14} aria-hidden />Sin guardar: descarga una copia</span>}</p>
       </header>
-      {ejemplo && lugar.vista !== "reporte" && <p className="ejemplo">Datos de ejemplo, todos inventados.{lugar.vista !== "archivo" && lugar.vista !== "entregas" && <Boton tipo="enlace" onClick={() => ir(medicion ? "entregas" : "archivo")}>{medicion ? "Crear o abrir un estudio" : "Cargar un archivo"}</Boton>}</p>}
+      {ejemplo && lugar.vista !== "reporte" && <p className="ejemplo"><span>Datos de ejemplo<span className="solo-ancho">, todos inventados</span></span>{lugar.vista !== "archivo" && lugar.vista !== "entregas" && <Boton tipo="enlace" onClick={() => ir(medicion ? "entregas" : "archivo")}>{medicion ? "Crear o abrir un estudio" : "Cargar un archivo"}</Boton>}</p>}
       <main>
         {conErrores ? <div className="vista"><Encabezado titulo={destino.nombre} /><Vacio titulo={`${medicion ? "El estándar" : "La ficha"} tiene errores y no se puede calcular. ${errores[0].texto}.`}><Boton onClick={() => ir(corregir)}>{medicion ? "Corregir el estándar" : "Corregir la ficha"}</Boton></Vacio></div>
           : medicion ? <Vista estudio={trabajo.estudio} orden={orden} errores={errores} rev={rev} elemento={lugar.elemento} ir={ir} /> : <Vista calculo={calculo} elemento={lugar.elemento} ir={ir} />}

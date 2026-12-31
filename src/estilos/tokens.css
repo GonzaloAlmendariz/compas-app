@@ -16,7 +16,7 @@
   /* Barras con el conteo encima: tonos que dejan leer el número */
   --barra-bien: #2f7049;  --barra-medio-tinta: #241800;  --barra-bajo: #b04a24;  --medio-icono: #96690a;
   --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px; --e-7: 32px; --e-8: 40px; --e-9: 48px;
-  --t-nota: 12px; --t-apoyo: 13px; --t-cuerpo: 15px; --t-seccion: 17px; --t-titulo: 22px; --t-cifra: 30px;
+  --t-nota: 12px; --t-apoyo: 13px; --t-cuerpo: 15px; --t-seccion: 17px; --t-titulo: 22px; --t-cifra: 36px;
   --r-1: 4px; --r-2: 10px; --r-3: 14px; --r-4: 16px; --r-capsula: 999px;
   --alto-compacto: 28px; --alto-control: 36px; --alto-toque: 44px; --alto-cabecera: 56px;
   --sombra-flotante: 0 1px 2px rgb(45 47 126 / .06), 0 14px 30px rgb(45 47 126 / .16);

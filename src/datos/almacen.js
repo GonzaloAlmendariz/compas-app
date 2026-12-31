@@ -10,6 +10,11 @@ export function abrirGuardado(almacen) {
   } catch { return null; }
 }
 
+/** Avisa cuando otra pestaña guarda el mismo trabajo. */
+export function alCambiarEnOtraPestana(f) {
+  globalThis.addEventListener?.("storage", (e) => { if (e.key !== CLAVE || !e.newValue) return; try { f(revisarCopia(JSON.parse(e.newValue))); } catch { /* no es un trabajo de esta versión */ } });
+}
+
 /** Devuelve true solo si la escritura terminó. */
 export function guardar(trabajo, almacen) {
   try { (almacen ?? globalThis.localStorage).setItem(CLAVE, JSON.stringify({ formato: FORMATO, ...trabajo })); return true; } catch { return false; }

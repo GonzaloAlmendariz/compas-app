@@ -1,5 +1,6 @@
 import { Download, FileUp, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { olvidarSesion, useSesion } from "../../estado/sesion.js";
 import { fichaDesdeHojas, hojasDeFicha } from "../../datos/ficha-xlsx.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { leerPadron } from "../../datos/fuentes.js";
@@ -21,7 +22,7 @@ export function Estandar({ estudio: e, errores, elemento, ir }) {
   const Vista = { ficha: PestanaIndicador, formulario: PestanaFormulario, padron: PestanaPadron }[pestana];
   return (
     <div className="vista">
-      <Encabezado titulo="Estándar" detalle={e.nombre}><Segmentado rotulo="Parte del estándar" opciones={PESTANAS} valor={pestana} alElegir={(p) => ir("estandar", p === "ficha" ? "" : p)} /></Encabezado>
+      <Encabezado titulo="Estándar" detalle={e.nombre} recorrido={pestana === "ficha" ? "estandar" : undefined}><Segmentado rotulo="Parte del estándar" opciones={PESTANAS} valor={pestana} alElegir={(p) => ir("estandar", p === "ficha" ? "" : p)} /></Encabezado>
       <Vista e={e} errores={errores} />
     </div>
   );
@@ -33,7 +34,7 @@ function PestanaIndicador({ e, errores }) {
   const indicador = (c) => cambiarEstudio((x) => ({ indicador: { ...x.indicador, ...c } }));
   const abrir = async (f) => {
     ponerError("");
-    try { const x = fichaDesdeHojas(leerArchivo(f.name, new Uint8Array(await f.arrayBuffer()))); cambiarEstudio((a) => ({ ...x, nombre: x.nombre || a.nombre, ejemplo: false, fijada: null }), "Ficha cargada"); }
+    try { const x = fichaDesdeHojas(leerArchivo(f.name, new Uint8Array(await f.arrayBuffer()))); olvidarSesion(); cambiarEstudio((a) => ({ ...x, nombre: x.nombre || a.nombre, ejemplo: false, fijada: null }), "Ficha cargada"); }
     catch (x) { ponerError(`${f.name}: ${x.message}.`); }
   };
   const anadir = (clase) => {
@@ -44,14 +45,14 @@ function PestanaIndicador({ e, errores }) {
   return (
     <div className="dos-columnas">
       <div className="columna">
-        <section className="bloque">
+        <section className="bloque" data-ayuda="ficha">
           <div className="bloque__titulo"><h2>Ficha del indicador</h2></div>
           <Campo rotulo="Estudio"><input type="text" value={e.nombre} onChange={(x) => cambiarEstudio({ nombre: x.target.value })} /></Campo>
           <Campo rotulo="Nombre del indicador"><input type="text" value={i.nombre} onChange={(x) => indicador({ nombre: x.target.value })} /></Campo>
-          <div className="rejilla rejilla--justa">
+          <div className="rejilla rejilla--justa rejilla--pares">
             <Campo rotulo="Registro, en singular"><input type="text" value={i.uno} onChange={(x) => indicador({ uno: x.target.value })} /></Campo>
             <Campo rotulo="Registro, en plural"><input type="text" value={i.varios} onChange={(x) => indicador({ varios: x.target.value })} /></Campo>
-            <Campo rotulo="Definición fijada por"><select value={i.origen} onChange={(x) => indicador({ origen: x.target.value })}>{ORIGENES.map((o) => <option key={o}>{o}</option>)}</select></Campo>
+            <Campo rotulo="Origen de la definición"><select value={i.origen} onChange={(x) => indicador({ origen: x.target.value })}>{ORIGENES.map((o) => <option key={o}>{o}</option>)}</select></Campo>
             <Campo rotulo="Meta"><CampoNumero valor={i.meta} alCambiar={(n) => indicador({ meta: n !== null && n <= 100 ? n : null })} unidad="%" /></Campo>
           </div>
         </section>
@@ -61,7 +62,7 @@ function PestanaIndicador({ e, errores }) {
         <div className="botones"><Boton icono={Plus} onClick={() => anadir("opciones")}>Añadir cruce con opciones</Boton><Boton icono={Plus} onClick={() => anadir("entero")}>Añadir cruce numérico</Boton></div>
       </div>
       <aside className="columna columna--fija">
-        <section className="bloque">
+        <section className="bloque" data-ayuda="cuenta">
           <div className="bloque__titulo"><h2>Cuenta</h2></div>
           <p className="frase">{cuenta(e) ? `${cuenta(e)}.` : "Sin definir."}</p>
           {errores.length > 0 ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{x.texto}.</li>)}</ul> : <Constancia e={e} />}
@@ -70,7 +71,7 @@ function PestanaIndicador({ e, errores }) {
           <div className="bloque__titulo"><h2>Ficha en Excel</h2><p>Plantilla para cargar un indicador que ya definió el financiador.</p></div>
           <div className="botones">
             <input ref={entrada} type="file" accept=".xlsx" hidden aria-label="Ficha en Excel" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} />
-            <Boton icono={Download} onClick={() => bajar("ficha-del-indicador.xlsx", escribirXlsx(hojasDeFicha(e)))}>Descargar</Boton>
+            <Boton icono={Download} onClick={() => bajar("ficha-del-indicador.xlsx", escribirXlsx(hojasDeFicha(e)))}>Descargar ficha</Boton>
             <Boton icono={FileUp} motivo={e.fuentes.length ? "Hay fuentes cargadas con el estándar actual" : ""} onClick={() => entrada.current.click()}>Cargar ficha</Boton>
           </div>
           {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
@@ -97,10 +98,10 @@ function Variable({ v, e, usado, titulo }) {
   const esIndicador = v.uso === "indicador", cuentan = e.indicador.cuentan, puesto = "No cambia: hay datos o una definición fijada";
   const renombrar = (nuevo) => cambiarEstudio((x) => ({ variables: x.variables.map((y) => (y.id === v.id ? { ...y, id: nuevo } : y)), indicador: x.indicador.variable === v.id ? { ...x.indicador, variable: nuevo } : x.indicador }));
   const opcion = (valor, rotulo) => cambiarEstudio((x) => { const r = cambiarOpcion(x.variables.find((y) => y.id === v.id), valor, rotulo, !usado); return { variables: x.variables.map((y) => (y.id === v.id ? r.variable : y)), ...(esIndicador && { indicador: { ...x.indicador, cuentan: x.indicador.cuentan.map((c) => (c === valor ? r.valor : c)) } }) }; });
-  const marcar = (valor, si) => cambiarEstudio((x) => ({ indicador: { ...x.indicador, cuentan: x.variables.find((y) => y.id === v.id).opciones.map((o) => o.valor).filter((o) => (o === valor ? si : x.indicador.cuentan.includes(o))) } }));
+  const marcar = (valor, si) => cambiarEstudio((x) => ({ indicador: { ...x.indicador, cuentan: x.variables.find((y) => y.id === v.id).opciones.map((o) => o.valor).filter((o) => (o === valor ? si : x.indicador.cuentan.includes(o))) } }), si ? "La opción suma al indicador" : "La opción ya no suma al indicador");
   const quitar = (valor) => cambiarEstudio((x) => ({ variables: x.variables.map((y) => (y.id === v.id ? { ...y, opciones: y.opciones.filter((o) => o.valor !== valor) } : y)), ...(esIndicador && { indicador: { ...x.indicador, cuentan: x.indicador.cuentan.filter((c) => c !== valor) } }) }), "Opción retirada");
   return (
-    <section className="bloque" aria-label={titulo}>
+    <section className="bloque" aria-label={titulo} data-ayuda={v.uso}>
       <div className="bloque__titulo bloque__titulo--accion"><h2>{titulo}</h2>{v.uso === "cruce" && <Boton tipo="icono" aria-label={`Retirar el cruce ${nombreVariable(v)}`} title="Retirar el cruce" onClick={() => cambiarEstudio((x) => ({ variables: x.variables.filter((y) => y.id !== v.id) }), "Cruce retirado")}><Trash2 size={16} aria-hidden /></Boton>}</div>
       <Campo rotulo="Pregunta"><input type="text" value={v.pregunta} onChange={(x) => ponerVariable(v.id, { pregunta: x.target.value })} /></Campo>
       <Campo rotulo="Texto de ayuda"><input type="text" value={v.ayuda} onChange={(x) => ponerVariable(v.id, { ayuda: x.target.value })} /></Campo>
@@ -134,7 +135,7 @@ function Tramos({ v }) {
 }
 
 function PestanaFormulario({ e, errores }) {
-  const hojas = errores.length ? null : xlsform(e, hoyIso().replaceAll("-", "")), [vista, ver] = useState("preguntas");
+  const hojas = errores.length ? null : xlsform(e, hoyIso().replaceAll("-", "")), [vista, ver] = useSesion("formulario.vista", "preguntas", true);
   return (
     <section className="bloque">
       <div className="bloque__titulo bloque__titulo--accion"><h2>Formulario de Kobo</h2><Segmentado rotulo="Vista del formulario" opciones={[{ id: "preguntas", nombre: "Preguntas" }, { id: "archivo", nombre: "XLSForm" }]} valor={vista} alElegir={ver} /></div>
@@ -148,7 +149,7 @@ function PestanaFormulario({ e, errores }) {
 }
 
 function PestanaPadron({ e, errores }) {
-  const [texto, poner] = useState(""), id = identificacion(e), listo = !errores.length;
+  const [texto, poner] = useSesion("padron.texto", ""), id = identificacion(e), listo = !errores.length;
   const leido = texto.trim() && listo ? leerPadron(texto, (c) => leerCodigo(id, c)) : null;
   const grupos = [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))];
   return (

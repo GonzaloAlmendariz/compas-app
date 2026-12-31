@@ -42,7 +42,7 @@ export function Archivo({ calculo, ir }) {
   const cambios = previa && comparar(trabajo.registros, previa.registros);
 
   return (
-    <div className="vista vista--angosta">
+    <div className="vista">
       <Encabezado titulo="Archivo" />
       <section className="bloque">
         <div className="bloque__titulo"><h2>Registros de Kobo</h2></div>

@@ -1,5 +1,6 @@
 import { FileUp, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { useSesion } from "../../estado/sesion.js";
 import { armarFuente, emparejar, faltaParaCargar, hojaPrincipal } from "../../datos/fuentes.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { MEDICIONES, nombreMedicion, nombreVariable, principal } from "../../dominio/medicion/estandar.js";
@@ -11,7 +12,7 @@ import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
 const PREGUNTA = [["sin_confirmar", "Sin confirmar"], ["igual", "Equivalente"], ["distinta", "No equivalente"]];
 
 export function Fuentes({ estudio: e, rev, ir }) {
-  const entrada = useRef(null), [previa, poner] = useState(null), [error, ponerError] = useState(""), [encima, ponerEncima] = useState(false);
+  const entrada = useRef(null), [previa, poner] = useSesion("fuentes.previa", null), [error, ponerError] = useState(""), [encima, ponerEncima] = useState(false);
   const abrir = async (f) => {
     ponerError(""); poner(null);
     try {
@@ -24,15 +25,16 @@ export function Fuentes({ estudio: e, rev, ir }) {
     cambiarEstudio((x) => ({ fuentes: [...x.fuentes, f] }), `${contar(f.filas.length, "registro cargado", "registros cargados")} de "${f.nombre}"`);
     poner(null);
   };
+  const decididas = (f) => Object.keys(e.valores).filter((k) => k.split("|")[1] === f.id).length + Object.values(e.repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length;
   const quitar = (f) => cambiarEstudio((x) => ({
     fuentes: x.fuentes.filter((y) => y.id !== f.id), valores: Object.fromEntries(Object.entries(x.valores).filter(([k]) => k.split("|")[1] !== f.id)), repetidos: Object.fromEntries(Object.entries(x.repetidos).filter(([, d]) => !d.registro.startsWith(`${f.id}:`))),
-  }), `Fuente retirada: ${f.nombre}`);
-  const poneF = (id, c) => cambiarEstudio((x) => ({ fuentes: x.fuentes.map((f) => (f.id === id ? { ...f, ...c } : f)) }));
+  }), `Fuente retirada: ${f.nombre}${decididas(f) ? `, con ${contar(decididas(f), "decisión", "decisiones")}` : ""}`);
+  const poneF = (id, c, texto) => cambiarEstudio((x) => ({ fuentes: x.fuentes.map((f) => (f.id === id ? { ...f, ...c } : f)) }), texto);
   const pend = (f) => rev.pendientes.filter((l) => l.fuente.id === f.id).length + rev.repetidos.filter((r) => r.registros.some((x) => x.fuente.id === f.id)).length;
   const p = principal(e);
 
   return (
-    <div className="vista vista--media">
+    <div className="vista">
       <Encabezado titulo="Fuentes" detalle={contar(e.fuentes.length, "fuente", "fuentes")} />
       <section className="bloque">
         <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); if (x.dataTransfer.files[0]) abrir(x.dataTransfer.files[0]); }}>
@@ -52,10 +54,10 @@ export function Fuentes({ estudio: e, rev, ir }) {
                 <div className="botones">{n > 0 ? <Boton tipo="enlace" onClick={() => ir("decisiones")}>{contar(n, "dato por revisar", "datos por revisar")}</Boton> : <span className="apagado">Sin datos por revisar</span>}<Boton tipo="icono" aria-label={`Retirar ${f.nombre}`} title="Retirar la fuente" onClick={() => quitar(f)}><Trash2 size={16} aria-hidden /></Boton></div></div>
               <dl className="pares">{e.variables.map((v) => <div key={v.id}><dt>{nombreVariable(v)}</dt><dd>{f.columnas[v.id] ? <code>{f.columnas[v.id]}</code> : <span className="apagado">Sin columna</span>}</dd></div>)}</dl>
               <div className="rejilla rejilla--justa">
-                <Campo rotulo="Medición"><select value={f.medicion} onChange={(x) => poneF(f.id, { medicion: x.target.value })}>{MEDICIONES.map((y) => <option key={y.id} value={y.id}>{y.nombre}</option>)}</select></Campo>
-                <Campo rotulo="Pregunta del indicador"><select value={f.pregunta} onChange={(x) => poneF(f.id, { pregunta: x.target.value })}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
+                <Campo rotulo="Medición"><select value={f.medicion} onChange={(x) => poneF(f.id, { medicion: x.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x.target.value).toLowerCase()}`)}>{MEDICIONES.map((y) => <option key={y.id} value={y.id}>{y.nombre}</option>)}</select></Campo>
+                <Campo rotulo="Pregunta del indicador"><select value={f.pregunta} onChange={(x) => poneF(f.id, { pregunta: x.target.value }, `Pregunta de "${f.nombre}": ${PREGUNTA.find(([y]) => y === x.target.value)[1].toLowerCase()}`)}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
               </div>
-              <fieldset className="casillas"><legend>Opciones que esta fuente no ofrecía</legend>{p.opciones.map((o) => <label key={o.valor} className="casilla"><input type="checkbox" checked={f.sinOpciones.includes(o.valor)} onChange={(x) => poneF(f.id, { sinOpciones: x.target.checked ? [...f.sinOpciones, o.valor] : f.sinOpciones.filter((y) => y !== o.valor) })} />{o.rotulo}</label>)}</fieldset>
+              <fieldset className="casillas"><legend>Opciones que esta fuente no ofrecía</legend>{p.opciones.map((o) => <label key={o.valor} className="casilla"><input type="checkbox" checked={f.sinOpciones.includes(o.valor)} onChange={(x) => poneF(f.id, { sinOpciones: x.target.checked ? [...f.sinOpciones, o.valor] : f.sinOpciones.filter((y) => y !== o.valor) }, `Opciones de "${f.nombre}" actualizadas`)} />{o.rotulo}</label>)}</fieldset>
             </article>); })}
         </section>))}
     </div>
