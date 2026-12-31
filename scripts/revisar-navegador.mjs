@@ -48,6 +48,7 @@ const TODAS = [
   "#estandar-formulario >> text=Idiomas >> .idiomas__barra select => qu",
   "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Litros al\") >> .definicion__mas .ranura >> .menu button:has-text(\"Tamaño del\")",
   "#estandar >> .mapa__variables button:has-text(\"Minutos de hervor\") >> .frase .ranura--mas >> .menu button:has-text(\"Según Región\") >> .ranura--union >> .menu button:has-text(\"al menos una\") >> .ranura--union",
+  "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Recipiente\") >> .escala-puntos summary",
   "#estandar-padron",
   "#fuentes",
   "#indicador-cierre >> text=Agregar nota",

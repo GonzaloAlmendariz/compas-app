@@ -1,6 +1,6 @@
 // Evalúa las expresiones de un XLSForm como lo hace el formulario en el equipo de campo, sin usar el código de la app.
 // Un dato en blanco es "". Comparado con un número da falso, y sumado o dividido da NaN.
-const TOKEN = /\s*(?:(\$\{[^}]+\})|('[^']*'|"[^"]*")|(\d+(?:\.\d+)?)|(!=|>=|<=|[=<>+*(),.]|-(?=\s|\$|\())|([a-z][a-z-]*))/y;
+const TOKEN = /\s*(?:(\$\{[^}]+\})|('[^']*'|"[^"]*")|(\d+(?:\.\d+)?)|(!=|>=|<=|[=<>+*(),.]|-(?=\s|\$|\(|\d))|([a-z][a-z-]*))/y;
 const num = (x) => (typeof x === "boolean" ? Number(x) : typeof x === "number" ? x : String(x).trim() === "" ? NaN : Number(x)), si = (x) => (typeof x === "number" ? Boolean(x) : typeof x === "string" ? x !== "" : x);
 /** @param leer función que da la respuesta de una pregunta, o la lista de respuestas si se repite. @param propia la respuesta que revisa una restricción */
 export function evaluar(texto, leer, propia = "") {
@@ -11,7 +11,7 @@ export function evaluar(texto, leer, propia = "") {
   const F = { if: (c, a, b) => (si(c) ? a : b), not: (x) => !si(x), selected: (x, y) => String(x).split(" ").includes(y), "count-selected": (x) => String(x).split(" ").filter(Boolean).length, sum: (l) => l.reduce((a, b) => a + num(b), 0) };
   const uno = () => {
     const x = t[i++]; if (!x) throw new Error(`Termina antes: ${texto}`);
-    if ("v" in x) return leer(x.v); if ("s" in x) return x.s; if ("n" in x) return x.n; if (x.o === ".") return propia;
+    if ("v" in x) return leer(x.v); if ("s" in x) return x.s; if ("n" in x) return x.n; if (x.o === ".") return propia; if (x.o === "-") return -num(uno());
     if (x.o === "(") { const y = o(); pide(")"); return y; }
     if (!F[x.o]) throw new Error(`Sin función ${x.o}`); pide("("); const args = [o()]; while (es(",")) args.push(o()); pide(")"); return F[x.o](...args);
   };

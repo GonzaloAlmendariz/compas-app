@@ -125,3 +125,8 @@
 .inicio-mapa b { display: block; font-weight: 600; } .inicio-mapa small { display: block; margin-top: var(--e-1); color: var(--tinta-2); font-size: var(--t-apoyo); }
 .telefono__cual { display: grid; gap: var(--e-1); margin-top: var(--e-1); } .telefono__cual span { font-size: var(--t-apoyo); color: var(--tinta-2); }
 .opciones-editor__de { flex: 1 0 100%; min-width: 0; margin-bottom: var(--e-2); }
+
+/* Puntos de cada respuesta en un total */
+.escala-lista { display: flex; flex-direction: column; margin: var(--e-3) 0; } .escala-lista > .campo__rotulo { margin: 0 0 var(--e-1); }
+.escala-puntos { border-bottom: 1px solid var(--linea); } .escala-puntos summary { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); min-height: var(--alto-control); cursor: pointer; font-size: var(--t-cuerpo); font-weight: 400; } .escala-puntos summary span { flex: 1; min-width: 0; } .escala-puntos summary svg { flex: none; color: var(--tinta-3); transition: transform var(--m-estado); } .escala-puntos[open] summary svg { transform: rotate(180deg); } .escala-puntos summary small { flex: none; font-size: var(--t-apoyo); font-weight: 400; color: var(--tinta-2); } .escala-puntos summary small.es-aviso { color: var(--peligro); }
+.escala-puntos ul { margin: 0; padding: 0 0 var(--e-3); list-style: none; display: flex; flex-direction: column; gap: var(--e-1); } .escala-puntos label { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); font-size: var(--t-apoyo); } .escala-puntos label input { width: 72px; text-align: right; }

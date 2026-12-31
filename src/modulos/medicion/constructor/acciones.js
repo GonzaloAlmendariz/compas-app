@@ -1,11 +1,12 @@
 // Lo que se puede hacer con el estándar desde el mapa, la frase y el formulario. Todo cambio se puede deshacer.
 import { ordenar as ordenarRegistrosDe } from "../../../dominio/medicion/ordenar.js";
+import { proponerPuntos } from "../../../dominio/medicion/puntos.js";
 import { conLista, proponerLugares } from "../../../dominio/medicion/listas.js";
 import { clave } from "../../../dominio/util.js";
 import { useCallback, useState } from "react";
 import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
 import { cambiarInterior, nombrarPregunta, nombreRepeticion, preguntaNueva, repeticionDe, repeticionNueva, repeticionesDe, resumenesDe } from "../../../dominio/medicion/repeticiones.js";
-import { bloqueada, cambiarOpcion, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, operandos, esNumero, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { bloqueada, cambiarOpcion, conOpciones, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, sumables, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { conModelo } from "../../../dominio/medicion/modelos.js";
 import { idDesde } from "../../../dominio/util.js";
@@ -64,10 +65,11 @@ export function useAcciones(e, elegir) {
       elegir({ tipo: "v", id: destino }); ponerAbrir(`conteo:${(ya ?? c).id}`);
     },
     /** Añade un número a un total. */
-    sumar: (destino, origen) => {
-      const o = variableDe(e, origen), d = variableDe(e, destino), comun = (l) => { const u = new Set(l.map((x) => variableDe(e, x).unidad ?? "")); return u.size === 1 ? [...u][0] : ""; }; // la unidad es la de los números, si todos tienen la misma
-      if (!operandos(e, destino).includes(o)) return avisar(esNumero(o) ? `"${nombreVariable(o)}" se calcula a partir de "${nombreVariable(d)}".` : `"${nombreVariable(o)}" no es un número.`);
-      if (!d.suman.includes(origen)) enVariable(destino, (v) => ({ ...v, suman: [...v.suman, origen], unidad: (v.unidad ?? "") === comun(v.suman) ? comun([...v.suman, origen]) : v.unidad }), `"${nombreVariable(o)}" añadida a "${nombreVariable(d)}"`);
+    sumar: (destino, origen, enLugar) => {
+      const o = variableDe(e, origen), d = variableDe(e, destino), comun = (l) => { const u = new Set(l.map((x) => variableDe(e, x).unidad ?? (conOpciones(variableDe(e, x)) ? "puntos" : ""))); return u.size === 1 ? [...u][0] : ""; }; // la unidad es la de los números, si todos tienen la misma
+      if (!sumables(e, destino).includes(o)) return avisar(`"${nombreVariable(o)}" se calcula a partir de "${nombreVariable(d)}".`);
+      const lista = (l) => (enLugar ? l.map((x) => (x === enLugar ? origen : x)) : [...l, origen]);
+      if (!d.suman.includes(origen)) cambiarEstudio((x) => ({ variables: x.variables.map((v) => (v.id === origen ? proponerPuntos(v) : v.id !== destino ? v : { ...v, suman: lista(v.suman), unidad: (v.unidad ?? "") === comun(v.suman) ? comun(lista(v.suman)) : v.unidad })) }), `"${nombreVariable(o)}" añadida a ${d.nombre ? `"${d.nombre}"` : d.media ? "el promedio" : "la suma"}`);
       elegir({ tipo: "v", id: destino });
     },
     /** Soltar una variable sobre otra: la segunda se pregunta según la primera. */
@@ -93,6 +95,7 @@ export function useAcciones(e, elegir) {
     /** Una o varias opciones. Las condiciones que la usan siguen valiendo: bastaba una y sigue bastando. */
     clase: (id, clase) => cambiarEstudio((x) => normalizarClase(x, id, clase), "", `clase:${id}`),
     sola: (id, valor, sola) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { sola: _, ...y } = o; return sola ? { ...y, sola } : y; }) }), "", `opciones:${id}`),
+    puntos: (id, valor, n) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { puntos: _, ...y } = o; return typeof n === "number" ? { ...y, puntos: n } : y; }) }), "", `puntos:${id}`),
     /** "No sabe": deja de ser una respuesta y pasa a ser un dato que falta. Con varias opciones, tampoco se combina. */
     sinDato: (id, valor, si) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { sinDato: _, ...y } = o; return si ? { ...y, sinDato: true, ...(v.clase === "multiple" && { sola: true }) } : y; }) }), "", `opciones:${id}`),
     /** Una por pregunta: "Otro, ¿cuál?". */

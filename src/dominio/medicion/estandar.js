@@ -16,7 +16,7 @@
 //     en las dos, especifica: true en la opción que pide escribir cuál (especificar.js)
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe
-//     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de variable numérica]. Un cálculo puede usar otro
+//     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de un número o de una pregunta con puntos], media: true si es el promedio. Un cálculo puede usar otro
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
@@ -30,6 +30,7 @@
 //   repetidos: { [medición|código]: { registro, autor, fecha, motivo } }
 // }
 // Las pantallas reciben una vista del estudio con "indicador", el elegido. La crea conIndicador y no se guarda.
+import { conPuntos } from "./puntos.js";
 import { listaSegun, sinLugar } from "./listas.js";
 import { erroresDeControl } from "./control.js";
 import { erroresDeRepeticion, resumenEnTexto } from "./repeticiones.js";
@@ -88,6 +89,8 @@ export function sale(e, id, de) {
 }
 /** Números que pueden entrar en un cálculo: preguntas u otros cálculos que no salgan de él. */
 export const operandos = (e, id) => e.variables.filter((x) => esNumero(x) && x.id !== id && !sale(e, x.id, id));
+/** Lo que puede entrar en un total: números, y preguntas de opciones por los puntos de cada respuesta. */
+export const sumables = (e, id) => e.variables.filter((x) => (esNumero(x) || conOpciones(x)) && x.id !== id && !sale(e, x.id, id));
 /** Una variable que sale de sí misma, o undefined. */
 export const circular = (e) => e.variables.find((v) => sale(e, v.id, v.id));
 export const esNumero = (v) => v?.clase === "entero" || v?.clase === "calculada";
@@ -220,7 +223,8 @@ export function validarEstandar(e) {
     vistos.add(v.id);
     if (!u.get(v.id).length) continue; // sin uso no entra al formulario
     if (v.clase !== "calculada" && !v.resume && !limpio(v.pregunta)) er(`Falta la pregunta de ${n}`, { variable: v.id });
-    if (esTotal(v) && v.suman.length < 2) er(`${n} necesita dos números o más que sumar`, calc);
+    if (esTotal(v) && v.suman.length < 2 && variableDe(e, v.suman[0])?.clase !== "multiple") er(`${n} necesita dos números o más que sumar`, calc);
+    if (esTotal(v)) for (const o of v.suman.map((x) => variableDe(e, x)).filter((x) => conOpciones(x) && !conPuntos(x))) er(`En "${nombreVariable(o)}", una respuesta no tiene puntos y "${nombreVariable(v)}" los suma`, { variable: o.id });
     if (esConteo(v) && !v.cuentan.length) er(`Falta una condición en ${n}`, calc);
     if (esConteo(v) && v.cuentan.some((c) => !completa(c))) er(`Falta la respuesta de una condición de ${n}`, calc);
     if (saltosDe(v).some((c) => !completa(c))) er(`Falta la respuesta que abre ${n}`, { variable: v.id });
@@ -297,7 +301,7 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
   const pares = e.variables.filter((v) => necesarias(e, i).has(v.id)).map((v) => [f.variables.find((x) => x.id === v.id), v]).filter(([a]) => a);
   if (pares.some(([a, v]) => limpio(a.pregunta) !== limpio(v.pregunta))) out.push("pregunta");
   if (pares.some(([a, v]) => JSON.stringify([sinIdiomas(a), a.minimo, a.maximo, a.decimales, a.noSabe]) !== JSON.stringify([sinIdiomas(v), v.minimo, v.maximo, v.decimales, v.noSabe]))) out.push("opciones");
-  if (pares.some(([a, v]) => JSON.stringify([condicionesDe(f, a), a.a, a.op, a.b, a.cuentan, a.suman, resumenDe(f, a)]) !== JSON.stringify([condicionesDe(e, v), v.a, v.op, v.b, v.cuentan, v.suman, resumenDe(e, v)]))) out.push("condiciones");
+  if (pares.some(([a, v]) => JSON.stringify([condicionesDe(f, a), a.a, a.op, a.b, a.cuentan, a.suman, a.media, resumenDe(f, a)]) !== JSON.stringify([condicionesDe(e, v), v.a, v.op, v.b, v.cuentan, v.suman, v.media, resumenDe(e, v)]))) out.push("condiciones");
   return out;
 }
 

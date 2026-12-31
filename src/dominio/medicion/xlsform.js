@@ -40,10 +40,17 @@ const noCumpleX = (e, c) => o(noCumple(e, c));
 const cuantosX = (a) => `(${a.map((x) => `if(${x}, 1, 0)`).join(" + ")})`;
 /** Cuántas condiciones se cumplen, o vacío si falta el dato de alguna. */
 const conteoX = (e, conds) => { const si = conds.map((c) => cumpleX(e, c)); return `if(${si.map((x, k) => `(${x} or ${noCumpleX(e, conds[k])})`).join(" and ")}, ${cuantosX(si)}, '')`; };
-/** La suma de varios números. El que no correspondía suma cero. */
-function totalX(e, suman) {
+/** Un número, o los puntos de la respuesta. */
+function puntosX(e, id) {
+  const v = variableDe(e, id), l = (v.opciones ?? []).filter((x) => !x.sinDato && typeof x.puntos === "number"); if (!conOpciones(v)) return S(id);
+  if (v.clase === "multiple") return `(${l.map((x) => `if(selected(${S(id)}, '${x.valor}'), ${x.puntos}, 0)`).join(" + ")})`;
+  return l.every((x) => String(x.puntos) === x.valor) ? S(id) : l.reduceRight((resto, x) => `if(${S(id)} = '${x.valor}', ${x.puntos}, ${resto})`, "''");
+}
+/** La suma o el promedio de varios números. El que no correspondía suma cero. */
+function totalX(e, { suman, media }) {
   const no = suman.map((x) => noCorresponde(e, x)), hay = suman.map((x, k) => (no[k].length ? `((${tieneX(e, x)}) or ${o(no[k])})` : tieneX(e, x)));
-  return `if(${[...hay, ...(no.every((x) => x.length) ? [`not(${no.map(o).join(" and ")})`] : [])].join(" and ")}, ${suman.map((x, k) => (no[k].length ? `if(${o(no[k])}, 0, ${S(x)})` : S(x))).join(" + ")}, '')`;
+  const sumandos = suman.map((x, k) => (no[k].length ? `if(${o(no[k])}, 0, ${puntosX(e, x)})` : puntosX(e, x))).join(" + "), cuantos = `(${no.map((x) => (x.length ? `if(${o(x)}, 0, 1)` : "1")).join(" + ")})`;
+  return `if(${[...hay, ...(no.every((x) => x.length) ? [`not(${no.map(o).join(" and ")})`] : [])].join(" and ")}, ${media ? `(${sumandos}) div ${no.some((x) => x.length) ? cuantos : suman.length}` : sumandos}, '')`;
 }
 /** 1 si cumple, 0 si no, vacío si falta el dato. */
 function juntaX(e, conds, une, cuantas) {
@@ -124,7 +131,7 @@ function enUnIdioma(e, version) {
       const pide = laQuePide(v); if (pide) survey.push(["text", campoDe(e, v), preguntaDe(e, pide), "", "", cumpleX(e, { v: v.id, vals: [pide.valor] }), "", "", ""]);
     } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, limitesX(v), avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", formatoDe(v), ""]);
-    else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e, v.cuentan) : esTotal(v) ? totalX(e, v.suman) : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
+    else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e, v.cuentan) : esTotal(v) ? totalX(e, v) : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
     for (const r of repite) if (r.veces === v.id) { const x = filasRepetidas(e, r, usados, choices); survey.push(...x.filas); for (const y of x.suma) sumas.set(...y); for (const y of x.faltan) sinSuma.set(...y); }
   };
   const control = filasDeControl(e, usados); survey.push(...control.antes); choices.push(...control.opciones);
