@@ -159,6 +159,7 @@ test("informe: si todos los casos están en ambas mediciones, la cifra no se rep
 test("informe: con una medición y una fuente, sin leyenda de una sola serie y con el método bien escrito", () => {
   const e = chico(null, null); e.variables[1].pregunta = "Botiquín"; e.variables[1].grupo = false; const m = de(e), texto = bienArmado(escribirResumen(m, HOY))["word/document.xml"].replace(/<[^>]+>/g, "");
   assert.match(texto, /Botiquín\. Se usó 1 fuente con 5 registros/); assert.doesNotMatch(texto, /\u25CF/); assert.doesNotMatch(bienArmado(escribirInforme(m, HOY))["word/document.xml"], /\u25CF/);
+  const u = de(chico(90, ["si"])); u.indicadores[0].primera.conDato = 1; assert.match(JSON.stringify(laminasDe(u, HOY)), /Base: 1 escuela en la línea base y 1 en el cierre/);
 });
 test("informe: un dato que alguien confirmó que falta se cuenta aparte", () => {
   const e = chico(); e.valores["respuesta|base|=quiza"] = { valor: null, autor: "Ana", fecha: HOY, motivo: "No respondió" }; const m = de(e), f = m.fuentes[0];

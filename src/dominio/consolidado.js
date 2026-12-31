@@ -76,7 +76,7 @@ export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy =
       ...(minimo === maximo ? [] : [`Según lo que resulte de los datos que faltan, entre ${minimo} y ${maximo} evaluaciones tendrían el resultado "${alto.rotulo}".`]),
       ...(sinPuntaje ? [`${n1(sinPuntaje, "evaluación no tiene", "evaluaciones no tienen")} puntaje completo y no ${sinPuntaje === 1 ? "entra" : "entran"} en la mediana. Un dato que falta no vale cero.`] : []),
       ...(sinPeriodo ? [`${n1(sinPeriodo, "evaluación no tiene", "evaluaciones no tienen")} periodo, por falta de fecha o por ser anterior al primero, y no ${sinPeriodo === 1 ? "entra" : "entran"} en el informe.`] : []),
-      ...(cambio ? [`El cambio desde ${antes.nombre} usa solo las ${cambio.n} evaluaciones que tienen otra del mismo código y tipo en ese periodo. Las dos se calculan con la ficha vigente. El cambio describe los datos y no demuestra qué lo causó.`] : []),
+      ...(cambio ? [`El cambio desde ${antes.nombre} usa solo ${cambio.n === 1 ? "la evaluación que tiene" : `las ${cambio.n} evaluaciones que tienen`} otra del mismo código y tipo en ese periodo. Las dos se calculan con la ficha vigente. El cambio describe los datos y no demuestra qué lo causó.`] : []),
       ...(futuras ? [`${n1(futuras, "evaluación tiene", "evaluaciones tienen")} una fecha posterior a la del informe.`] : []),
       ...(porRevisar ? [`${n1(porRevisar, "evaluación tiene", "evaluaciones tienen")} datos por revisar.`] : []),
       ...(aMano ? [`${n1(aMano, "evaluación se registró", "evaluaciones se registraron")} a mano, no con el formulario.`] : []),

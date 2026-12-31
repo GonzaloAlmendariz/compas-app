@@ -28800,7 +28800,7 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
   var notasDe2 = (m) => [`${m.indicador}: ${m.cuenta}`, ...m.oraciones, ...m.limites];
   function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
     const u = m.ultima, a = m.primera, nombres = m.dos ? [a.nombre, u.nombre] : [a.nombre], base = (v) => m.base(v, v.conDato === 1 ? m.uno : m.varios), meta = `Meta ${m.metaTexto}`;
-    const baseTexto = `Base: ${m.dos ? `${a.conDato} ${m.varios} en ${enOracion(a.id)} y ${u.conDato} en ${enOracion(u.id)}` : `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios}`}${inventados}`;
+    const baseTexto = `Base: ${m.dos ? `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios} en ${enOracion(a.id)} y ${u.conDato} en ${enOracion(u.id)}` : `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios}`}${inventados}`;
     const panel = (l) => {
       l.caja(0, 0, 384, AL, COLOR.marca);
       const largo = m.indicador.length;
@@ -36607,7 +36607,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
         ...minimo === maximo ? [] : [`Según lo que resulte de los datos que faltan, entre ${minimo} y ${maximo} evaluaciones tendrían el resultado "${alto.rotulo}".`],
         ...sinPuntaje ? [`${n15(sinPuntaje, "evaluación no tiene", "evaluaciones no tienen")} puntaje completo y no ${sinPuntaje === 1 ? "entra" : "entran"} en la mediana. Un dato que falta no vale cero.`] : [],
         ...sinPeriodo ? [`${n15(sinPeriodo, "evaluación no tiene", "evaluaciones no tienen")} periodo, por falta de fecha o por ser anterior al primero, y no ${sinPeriodo === 1 ? "entra" : "entran"} en el informe.`] : [],
-        ...cambio3 ? [`El cambio desde ${antes.nombre} usa solo las ${cambio3.n} evaluaciones que tienen otra del mismo código y tipo en ese periodo. Las dos se calculan con la ficha vigente. El cambio describe los datos y no demuestra qué lo causó.`] : [],
+        ...cambio3 ? [`El cambio desde ${antes.nombre} usa solo ${cambio3.n === 1 ? "la evaluación que tiene" : `las ${cambio3.n} evaluaciones que tienen`} otra del mismo código y tipo en ese periodo. Las dos se calculan con la ficha vigente. El cambio describe los datos y no demuestra qué lo causó.`] : [],
         ...futuras ? [`${n15(futuras, "evaluación tiene", "evaluaciones tienen")} una fecha posterior a la del informe.`] : [],
         ...porRevisar ? [`${n15(porRevisar, "evaluación tiene", "evaluaciones tienen")} datos por revisar.`] : [],
         ...aMano ? [`${n15(aMano, "evaluación se registró", "evaluaciones se registraron")} a mano, no con el formulario.`] : [],
