@@ -23109,12 +23109,15 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var MENORES = /* @__PURE__ */ new Set(["del", "los", "las", "por", "para", "con", "que", "una", "uno"]);
   var palabras3 = (t) => clave(t).split(/[^\p{L}\d]+/u).filter((x2) => x2.length > 2 && !MENORES.has(x2)).map((x2) => x2.replace(/(?<=[^aeiou])es$|s$/, ""));
   var dentro = (a, b) => a.some((x2) => x2.length > 3) && a.every((x2) => b.includes(x2));
-  function filaDeEncabezado(e3, filas2) {
-    const primeras = filas2.slice(0, 20), nombres = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, ...enIdiomas(v, "pregunta")]).map(clave).filter(Boolean)), partes5 = e3.variables.map((v) => palabras3(v.nombre));
-    const hallados = (f) => f.filter((x2) => {
+  function queNombran(e3) {
+    const nombres = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, ...enIdiomas(v, "pregunta")]).map(clave).filter(Boolean)), partes5 = e3.variables.map((v) => palabras3(v.nombre));
+    return (f) => f.filter((x2) => {
       const k = clave(x2), u = k.split("/").at(-1);
       return k && (nombres.has(k) || nombres.has(u) || partes5.some((w) => dentro(palabras3(u), w)));
     }).length;
+  }
+  function filaDeEncabezado(e3, filas2) {
+    const primeras = filas2.slice(0, 20), hallados = queNombran(e3);
     const mejor = primeras.map((f, i3) => ({ i: i3, n: hallados(f) })).sort((a, b) => b.n - a.n || a.i - b.i)[0];
     if (mejor?.n >= 2) return mejor.i;
     const anchos2 = filas2.slice(0, 200).map(llenas).filter(Boolean).sort((a, b) => a - b), ancho = anchos2[Math.floor(anchos2.length / 2)] ?? 0;
@@ -23207,6 +23210,18 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       })] };
     });
     return [...unidas, ...hojas2];
+  }
+  var GIRADA = ", con las filas como columnas";
+  function conHojasGiradas(e3, hojas2) {
+    const hallados = queNombran(e3);
+    const giradas = hojas2.flatMap((h) => {
+      const filas2 = h.filas.slice(0, 300), ancho = Math.max(0, ...filas2.map((f) => f.length));
+      if (h.filas.length > 300 || ancho < 2 || filas2.slice(0, 20).some((f) => hallados(f) > 1)) return [];
+      const j = [0, 1, 2].map((k) => ({ k, n: hallados(filas2.map((f) => f[k] ?? "")) })).sort((a, b) => b.n - a.n || a.k - b.k)[0];
+      if (j.n < 2) return [];
+      return [{ nombre: `${h.nombre}${GIRADA}`, filas: Array.from({ length: ancho - j.k }, (_, c) => filas2.map((f) => f[c + j.k] ?? "")).filter((f, c) => !c || f.some((x2) => limpio(x2))) }];
+    });
+    return [...giradas, ...hojas2];
   }
   function hojaDelEstandar(e3, hojas2) {
     const nombres = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, ...enIdiomas(v, "pregunta")]).map(clave).filter(Boolean));
@@ -32642,7 +32657,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const q = reemplaza ? null : pedidoDelArchivo(e3, f.name);
     if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
     hojaPrincipal(hojas2);
-    const utiles = conHojasUnidas(e3, hojasConDatos(hojas2)), i2 = hojaDelEstandar(e3, utiles), fila = filaDeEncabezado(e3, utiles[i2].filas), p2 = conParteDe(q, conTabla(e3, { ...base, hojas: utiles }, i2, fila));
+    const utiles = conHojasGiradas(e3, conHojasUnidas(e3, hojasConDatos(hojas2))), i2 = hojaDelEstandar(e3, utiles), fila = filaDeEncabezado(e3, utiles[i2].filas), p2 = conParteDe(q, conTabla(e3, { ...base, hojas: utiles }, i2, fila));
     const antes = e3.fuentes.find((x2) => x2.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p2.hoja.partes, MEDICIONES);
     if (corte) return conParte(e3, p2, corte);
     if (reemplaza || q) return p2;
