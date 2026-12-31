@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { revisarEstudio } from "../src/datos/almacen.js";
 import { emparejar } from "../src/datos/fuentes.js";
 import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
-import { llevar, motivoMover, mover, moverSeccion, renombrarOpcion, retirarOpcion, retirarSeccion, retirarVariable, saltosDeSeccion } from "../src/dominio/medicion/editar.js";
+import { colocar, colocarSeccion, llevar, motivoMover, mover, moverSeccion, renombrarOpcion, retirarOpcion, retirarSeccion, retirarVariable, saltosDeSeccion } from "../src/dominio/medicion/editar.js";
 import { cambiosDesdeFijada, conIndicador, cuenta, fijar, llega, metaEnTexto, necesarias, tramosDe, usos, validarEstandar, variableDe } from "../src/dominio/medicion/estandar.js";
 import { papel, valorDe } from "../src/dominio/medicion/evaluar.js";
 import { calcular, contraFijada, efectos } from "../src/dominio/medicion/indicador.js";
@@ -38,6 +38,14 @@ test("formulario: una sección con condición numérica y una respuesta entre va
   assert.match(cuenta(una), /Riego "Goteo" o "Zanja"/); assert.ok(necesarias(e, e.indicadores[0]).has("parcelas"));
   assert.ok(usos(e).get("parcelas").some((x) => x.nombre === 'Condición de la sección "Riego"'));
 });
+test("formulario: con dos condiciones deben cumplirse las dos", () => {
+  // Los minutos se piden con 2 parcelas o más y si riegan por zanja: 001, 003 y 006. Promedio de 40, 20 y 30
+  const e = huertos({ tipo: "promedio", num: "minutos", cond: [] }); e.variables[3].si = { v: "riego", vals: ["zanja"] }; e.variables[3].ademas = [{ v: "parcelas", op: "<=", n: 4 }];
+  // 006 tiene 5 parcelas: queda fuera. 007 no se entiende cómo riega y 005 no dice sus parcelas
+  assert.deepEqual(cuentaDe(e).slice(1), [2, 2, 30]); const [s] = xlsform(e, "1"); assert.equal(s.filas.find((f) => f[1] === "minutos")[5], "selected(${riego}, 'zanja') and (${parcelas} != '' and ${parcelas} <= 4)");
+  const x = fichaDesdeHojas(hojasDeFicha(e)).variables[3]; assert.deepEqual([x.si, x.ademas], [e.variables[3].si, e.variables[3].ademas]);
+  const r = retirarVariable({ ...e, indicadores: [] }, "riego").variables.find((v) => v.id === "minutos"); assert.deepEqual([r.si, r.ademas], [{ v: "parcelas", op: "<=", n: 4 }, undefined]);
+});
 test("formulario: promedio dentro de una sección, solo con quienes la respondieron", () => {
   // 40, 20, 10, 30 y 50 entre 5. 002 queda fuera de la base y 005 por revisar
   const e = huertos({ tipo: "promedio", num: "minutos", cond: [] }), o = ordenar(e); assert.deepEqual(cuentaDe(e).slice(1), [5, 1, 30]);
@@ -50,7 +58,7 @@ test("formulario: el efecto de una decisión sobre varias opciones prueba cada u
 });
 test("formulario: XLSForm con grupo, selección múltiple y opción que no se combina", () => {
   const [s, c] = xlsform(huertos(), "1"), fila = (n) => s.filas.find((f) => f[1] === n);
-  assert.deepEqual(s.filas.map((f) => f[0]), ["type", "text", "integer", "begin_group", "select_multiple riego_op", "end_group", "calculate"]); // los minutos no se usan
+  assert.deepEqual(s.filas.map((f) => f[0]), ["type", "start", "end", "text", "integer", "begin_group", "select_multiple riego_op", "end_group", "calculate"]); // los minutos no se usan
   assert.deepEqual([fila("s_riego")[2], fila("s_riego")[5]], ["Riego", "${parcelas} != '' and ${parcelas} >= 2"]);
   assert.equal(fila("riego")[6], "not(selected(., 'ninguna') and count-selected(.) > 1)"); assert.equal(fila("riego")[7], '"Ninguna" no se combina con otras respuestas.');
   assert.match(fila("i_1")[8], /selected\(\$\{riego\}, 'goteo'\)/); assert.match(fila("i_1")[8], /not\(\(\$\{parcelas\} != '' and \$\{parcelas\} >= 2\)\)/); assert.equal(c.filas.length, 5);
@@ -101,5 +109,18 @@ test("formulario: una pregunta numérica admite decimales si se dice", () => {
   assert.deepEqual(tramosDe(v).map((t) => t.rotulo), ["De 0 a menos de 0.5", "De 0.5 a menos de 2", "De 2 a 2000"]);
   const e = huertos(); e.variables[1] = { ...e.variables[1], decimales: true, tramos: [1, 2.5], cruce: true }; e.fuentes[0].filas[0].parcelas = 2.4; e.fuentes[0].filas[2].parcelas = 2.5;
   assert.deepEqual(validarEstandar(e), []); assert.deepEqual(ordenar(e).registros.slice(0, 3).map((r) => categoria(e, r, "parcelas")), ["De 1 a menos de 2.5", "De 1 a menos de 2.5", "De 2.5 a 9"]);
-  assert.equal(xlsform(e, "1")[0].filas[2][0], "decimal");
+  assert.equal(xlsform(e, "1")[0].filas[4][0], "decimal");
+});
+test("formulario: una pregunta arrastrada toma la sección de su nueva vecina, si no rompe una condición", () => {
+  const e = huertos(), orden = (r) => r.variables.map((v) => `${v.id}${v.seccion ? "*" : ""}`).join(" ");
+  assert.equal(orden(colocar(e, "minutos", "riego", "antes")), "codigo parcelas minutos* riego*");
+  // Junto a "parcelas" sale de la sección. "riego" depende de "parcelas" por su sección y no puede quedar antes
+  assert.equal(orden(colocar(e, "minutos", "parcelas", "despues")), "codigo parcelas minutos riego*");
+  assert.match(colocar(e, "parcelas", "minutos", "despues").motivo, /depende de "Parcelas"/);
+  assert.match(colocar(e, "codigo", "riego", "antes").motivo, /fuera de las secciones/);
+  const x = { ...e, secciones: [...e.secciones, { id: "s2", nombre: "Otra", si: null }] }; assert.equal(colocar(x, "minutos", "s:s2").variables.find((v) => v.id === "minutos").seccion, "s2");
+  assert.equal(orden(colocar(e, "minutos", "s:s1")), "codigo parcelas minutos* riego*");
+  // La sección entera
+  assert.match(colocarSeccion(e, "s1", "parcelas", "antes").motivo, /depende de "Parcelas"/);
+  const libre = { ...e, secciones: [{ ...e.secciones[0], si: null }] }; assert.equal(orden(colocarSeccion(libre, "s1", "parcelas", "antes")), "codigo riego* minutos* parcelas");
 });

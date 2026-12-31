@@ -1,9 +1,10 @@
 import { Check } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
+import { Contradicciones, Mantenidas } from "./coherencia.jsx";
 import { identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, unidadDe, trae } from "../../dominio/medicion/estandar.js";
 import { alcance } from "../../dominio/medicion/indicador.js";
-import { juntarIguales, mostrar, valorDecidido } from "../../dominio/medicion/ordenar.js";
+import { juntarIguales, mostrar, porResolver, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, decimal, fecha, hoyIso } from "../../textos/formatos.js";
 import { Segmentado } from "../../ui/segmentado.jsx";
@@ -17,7 +18,7 @@ const textoAlcance = (e, x) => (x ? `Efecto en ${e.indicadores.length > 1 ? `"${
 export function Decisiones({ estudio: e, orden, rev }) {
   const [cuantas, ver] = useState(TANDA), [separadas, separar] = useSesion("decisiones.separadas", []);
   const persona = e.revisor.trim(), firma = (motivo) => ({ autor: persona, fecha: hoyIso(), motivo });
-  const conPropuesta = rev.pendientes.filter((l) => l.propuesta), total = rev.pendientes.length + rev.repetidos.length, hechas = rev.resueltas.length + rev.elegidos.length;
+  const conPropuesta = rev.pendientes.filter((l) => l.propuesta), total = porResolver(rev), hechas = rev.resueltas.length + rev.elegidos.length + rev.mantenidas.length;
   // Sin nombre no hay constancia: el botón lleva al campo que falta
   const nombre = useRef(null), [falta, marcar] = useState(false);
   const conPersona = (f) => (...a) => { if (persona) return f(...a); marcar(true); nombre.current?.focus(); };
@@ -53,17 +54,19 @@ export function Decisiones({ estudio: e, orden, rev }) {
       {juntas.length > 1 && <div className="barra"><span className="apagado">Orden</span><Segmentado rotulo="Orden" opciones={ORDENES} valor={orden2} alElegir={ordenarPor} /></div>}
       {rev.repetidos.length > 0 && <section className="grupo"><h2>Registros repetidos <span className="apagado">{rev.repetidos.length}</span></h2>
         {repetidos.map((r) => <Repetido key={r.clave} r={r} e={e} alcance={textoAlcance(e, pesos.get(r.clave))} elegir={conPersona(elegir)} />)}</section>}
+      <Contradicciones e={e} rev={rev} seguir={seguir} firma={firma} conPersona={conPersona} />
       {grupos.map(([v, l]) => { const parte = l.slice(0, Math.max(0, quedan)); quedan -= parte.length; return parte.length > 0 && <section key={v?.id ?? "todas"} className="grupo"><h2>{v ? nombreVariable(v) : "Valores por revisar"} <span className="apagado">{l.length}</span></h2>
         <ul className="lista">{parte.map((x) => <Lectura key={`${x.clave}/${x.claves.length > 1}`} l={x} alcance={textoAlcance(e, pesos.get(x.clave))} conVariable={!v} separar={x.claves.length > 1 ? () => separar([...separadas, x.grupo]) : null} decidir={conPersona(decidir)} uno={e} />)}</ul></section>; })}
       {juntas.length > cuantas && <div className="botones"><Boton onClick={() => ver(cuantas + TANDA)}>Mostrar {Math.min(TANDA, juntas.length - cuantas)} más</Boton></div>}
       {hechas > 0 && <details className="grupo historial" data-ayuda="resueltos"><summary>Resueltos <span className="apagado">{hechas}</span></summary><ul className="lista">
         {rev.elegidos.map((r) => <li key={r.clave} className="lista__fila lista__fila--fija"><b>{r.codigo}, repetido<span>{nombreMedicion(r.medicion)}</span></b><Firma d={r.decision}>Se usa el registro de "{r.registros.find((x) => x.id === r.decision.registro).fuente.nombre}"</Firma><Boton tipo="enlace" onClick={() => retirar("repetidos", r.clave)} aria-label={`Retirar la decisión sobre ${r.codigo}`}>Retirar</Boton></li>)}
+        <Mantenidas e={e} rev={rev} retirar={retirar} />
         {rev.resueltas.map((l) => <li key={l.clave} className="lista__fila lista__fila--fija"><b><s>{l.crudo || "En blanco"}</s> <DePersona>{l.decision.valor === null ? "Sin dato" : mostrar(l.variable, l.decision.valor)}</DePersona><span>{nombreVariable(l.variable)}, {l.fuente.nombre}</span></b><Firma d={l.decision}>{l.falta === "corregido" && `Corrección en ${l.registros[0].codigo ?? `el registro ${l.registros[0].fila + 1}`}. `}{l.decision.motivo}</Firma><Boton tipo="enlace" onClick={() => retirar("valores", l.clave)} aria-label={`Retirar la decisión sobre ${l.crudo || "un espacio en blanco"} en ${nombreVariable(l.variable)}`}>Retirar</Boton></li>)}
       </ul></details>}
     </div>
   );
 }
-const Firma = ({ d, children }) => <span>{children}<small className="firma">{d.autor}, {fecha(d.fecha)}</small></span>;
+export const Firma = ({ d, children }) => <span>{children}<small className="firma">{d.autor}, {fecha(d.fecha)}</small></span>;
 
 function Lectura({ l, decidir, uno, separar, alcance, conVariable }) {
   const v = l.variable, p = l.propuesta, opciones = v.clase === "opciones";

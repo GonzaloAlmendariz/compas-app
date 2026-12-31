@@ -1,6 +1,7 @@
 // Cambios al estándar desde el constructor: unir, retirar y ordenar variables. Funciones puras.
-import { idDesde } from "../util.js";
-import { conOpciones, esNumero, nombreVariable, seccionDe, usos, variableDe } from "./estandar.js";
+import { clave, idDesde, limpio } from "../util.js";
+import { NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esNumero, nombreIndicador, nombreVariable, saltosDe, seccionDe, usos, variableDe } from "./estandar.js";
+import { enRegla } from "./reglas.js";
 
 let serie = 0;
 export const idCondicion = () => `c${Date.now().toString(36)}${serie++}`;
@@ -9,8 +10,9 @@ export const condicionNueva = (v) => (conOpciones(v) ? { id: idCondicion(), v: v
 /** Condición que abre una pregunta o una sección, todavía sin respuesta. */
 export const saltoNuevo = (v) => { const { id, ...c } = condicionNueva(v); return c; };
 /** Aplica un cambio a toda condición del estándar: las que abren preguntas y secciones, y las de los indicadores. */
-const enCondiciones = (e, f) => ({ ...e, variables: e.variables.map((v) => (v.si ? { ...v, si: f(v.si) } : v)), ...(e.secciones && { secciones: e.secciones.map((s) => (s.si ? { ...s, si: f(s.si) } : s)) }),
-  indicadores: e.indicadores.map((i) => ({ ...i, cond: i.cond.map(f).filter(Boolean), base: i.base.map(f).filter(Boolean) })) });
+const enCondiciones = (e, f) => ({ ...e, variables: e.variables.map((v) => (v.si ? conSaltos(v, saltosDe(v).map(f).filter(Boolean)) : v)), ...(e.secciones && { secciones: e.secciones.map((x) => (x.si ? conSaltos(x, saltosDe(x).map(f).filter(Boolean)) : x)) }),
+  indicadores: e.indicadores.map((i) => ({ ...i, cond: i.cond.map(f).filter(Boolean), base: i.base.map(f).filter(Boolean) })),
+  ...(e.reglas && { reglas: e.reglas.map((r) => (r.tipo === "implica" ? { ...r, si: r.si && f(r.si), debe: r.debe && f(r.debe) } : r)) }) });
 
 /** Une una variable a un indicador en el lugar que le toca. { indicador, condicion } o { motivo } si no se puede. */
 export function conectar(e, i, id, lugar) {
@@ -29,11 +31,34 @@ export function conectar(e, i, id, lugar) {
 /** Retira una variable y todo lo que apuntaba a ella. */
 export function retirarVariable(e, id) {
   const fuera = new Set([id, ...e.variables.filter((v) => v.clase === "calculada" && (v.a === id || v.b === id)).map((v) => v.id)]), x = enCondiciones(e, (c) => (fuera.has(c.v) ? null : c));
-  return { ...x, variables: x.variables.filter((v) => !fuera.has(v.id)), indicadores: x.indicadores.map((i) => ({ ...i, num: fuera.has(i.num) ? null : i.num, den: fuera.has(i.den) ? null : i.den })) };
+  return { ...x, ...(e.reglas && { reglas: e.reglas.filter((r) => !enRegla(r).some((v) => fuera.has(v))) }), variables: x.variables.filter((v) => !fuera.has(v.id)), indicadores: x.indicadores.map((i) => ({ ...i, num: fuera.has(i.num) ? null : i.num, den: fuera.has(i.den) ? null : i.den })) };
 }
 export function retirarOpcion(e, id, valorOpcion) {
   const x = enCondiciones(e, (c) => (c.v === id && c.vals ? { ...c, vals: c.vals.filter((y) => y !== valorOpcion) } : c));
   return { ...x, variables: x.variables.map((v) => (v.id === id ? { ...v, opciones: v.opciones.filter((o) => o.valor !== valorOpcion) } : v)) };
+}
+
+/** Pone las opciones escritas como una lista, una por línea. Un texto que ya estaba conserva su nombre en Kobo, uno distinto en el mismo lugar es un cambio de texto, y lo que ya no está se retira. */
+export function opcionesDesdeLista(e, id, textos) {
+  const v = variableDe(e, id), libre = !bloqueada(e, id), vistos = new Set(), lista = textos.map(limpio).filter((t) => { const k = clave(t); if (!k || vistos.has(k)) return false; vistos.add(k); return true; });
+  const de = lista.map((t) => v.opciones.find((o) => clave(o.rotulo) === clave(t)));
+  lista.forEach((_, k) => { const o = v.opciones[k]; if (!de[k] && o && !de.includes(o)) de[k] = o; });
+  let x = v.opciones.filter((o) => !de.includes(o)).reduce((y, o) => retirarOpcion(y, id, o.valor), e);
+  const usados = de.filter((o, k) => o && (!libre || clave(o.rotulo) === clave(lista[k]))).map((o) => o.valor), cambia = new Map();
+  const opciones = lista.map((rotulo, k) => { const o = de[k]; if (o && usados.includes(o.valor)) return { ...o, rotulo }; const valor = idDesde(rotulo, usados); usados.push(valor); if (o) cambia.set(o.valor, valor); return { ...o, valor, rotulo }; });
+  x = enCondiciones(x, (c) => (c.v === id && c.vals ? { ...c, vals: c.vals.map((y) => cambia.get(y) ?? y) } : c));
+  return { ...x, variables: x.variables.map((y) => (y.id === id ? { ...y, opciones } : y)) };
+}
+const nombreLibre = (nombre, usados) => { const base = limpio(nombre).replace(/ \(copia(?: \d+)?\)$/, ""); for (let n = 1; ; n++) { const t = `${base} (copia${n > 1 ? ` ${n}` : ""})`; if (!usados.includes(t)) return t; } };
+/** Copia de una variable, junto a la original. */
+export function duplicarVariable(e, id) {
+  const v = variableDe(e, id), { cruce, ...x } = structuredClone(v), copia = { ...x, id: idDesde(v.id, [...e.variables, ...e.indicadores].map((y) => y.id)), nombre: nombreLibre(nombreVariable(v), e.variables.map((y) => y.nombre)) };
+  return { copia, variables: poner(e.variables, e.variables.indexOf(v) + 1, copia) };
+}
+export function duplicarIndicador(e, id) {
+  const i = e.indicadores.find((x) => x.id === id), otras = (l) => l.map((c) => ({ ...structuredClone(c), id: idCondicion() }));
+  const copia = { ...i, id: indicadorNuevo(e).id, nombre: nombreLibre(nombreIndicador(i), e.indicadores.map((y) => y.nombre)), cond: otras(i.cond), base: otras(i.base) };
+  return { copia, indicadores: poner(e.indicadores, e.indicadores.indexOf(i) + 1, copia) };
 }
 
 // ---------- Orden y secciones ----------
@@ -45,7 +70,7 @@ const anteriores = (e, k) => e.variables.slice(0, k).filter((v) => v.clase !== "
 /** Dependencias que el orden no respeta: [la que depende, de quién]. */
 function rotas(e) {
   const lugar = new Map(e.variables.map((v, k) => [v.id, k]));
-  return e.variables.flatMap((v) => [v.si?.v, seccionDe(e, v)?.si?.v, ...(v.clase === "calculada" ? [v.a, v.b] : [])].filter((x) => x && lugar.get(x) >= lugar.get(v.id)).map((x) => [v.id, x]));
+  return e.variables.flatMap((v) => [...[...saltosDe(v), ...saltosDe(seccionDe(e, v))].map((c) => c.v), ...(v.clase === "calculada" ? [v.a, v.b] : [])].filter((x) => x && lugar.get(x) >= lugar.get(v.id)).map((x) => [v.id, x]));
 }
 /** El orden nuevo, con cada sección junta, o el motivo que lo impide. */
 function probar(e, variables) {
@@ -82,11 +107,28 @@ export function moverSeccion(e, id, paso) {
   const vecinos = o.seccion ? resto.filter((v) => v.seccion === o.seccion) : [o];
   return probar(e, poner(resto, paso < 0 ? resto.indexOf(vecinos[0]) : resto.indexOf(vecinos.at(-1)) + 1, ...grupo));
 }
+/** Pone una pregunta junto a otra, en la sección de esa otra. El destino "s:id" es la cabeza de una sección: queda como su primera pregunta. */
+export function colocar(e, id, destino, lado) {
+  const v = variableDe(e, id), enSeccion = destino.startsWith("s:") && destino.slice(2), grupo = enSeccion ? e.variables.filter((x) => x.seccion === enSeccion && x !== v) : [];
+  if (enSeccion && !grupo.length) return v.seccion === enSeccion ? { variables: e.variables } : llevar(e, id, enSeccion);
+  const o = enSeccion ? grupo[0] : variableDe(e, destino), seccion = o.seccion ?? null, resto = sin(e.variables, v);
+  if (seccion && v.clase === "codigo") return { motivo: FUERA };
+  return probar(e, poner(resto, resto.indexOf(o) + (lado === "despues" && !enSeccion ? 1 : 0), (v.seccion ?? null) === seccion ? v : { ...v, seccion }));
+}
+/** Pone una sección entera antes o después de otra sección o de una pregunta suelta. */
+export function colocarSeccion(e, id, destino, lado) {
+  const grupo = e.variables.filter((v) => v.seccion === id), resto = sin(e.variables, ...grupo), otra = destino.startsWith("s:") ? destino.slice(2) : variableDe(e, destino)?.seccion, vecinos = otra ? resto.filter((v) => v.seccion === otra) : [variableDe(e, destino)];
+  if (otra === id) return { variables: e.variables };
+  if (!grupo.length || !vecinos.length) return { motivo: "La sección no tiene preguntas" };
+  return probar(e, poner(resto, lado === "antes" ? resto.indexOf(vecinos[0]) : resto.indexOf(vecinos.at(-1)) + 1, ...grupo));
+}
 export const seccionNueva = (e) => ({ id: idDesde("seccion 1", (e.secciones ?? []).map((s) => s.id)), nombre: "", si: null });
 /** Quita la sección y conserva sus preguntas. */
 export const retirarSeccion = (e, id) => ({ secciones: e.secciones.filter((s) => s.id !== id), variables: e.variables.map((v) => (v.seccion === id ? { ...v, seccion: null } : v)) });
 
 export const indicadorNuevo = (e) => ({ id: idDesde("i 1", [...e.indicadores, ...e.variables].map((x) => x.id)).replace(/^i_1_/, "i_"), nombre: "", origen: "Equipo técnico", meta: null, tipo: "porcentaje", une: "todas", cond: [], base: [], num: null, den: null });
+/** Nombre de columna que sale del nombre de una variable. */
+export const columnaPara = (e, nombre) => { const usados = [...e.variables, ...e.indicadores].map((v) => v.id), id = idDesde(nombre, usados); return NOMBRE.test(id) && !RESERVADOS.test(id) ? id : idDesde(`v ${nombre}`, usados); };
 export function variableNueva(e, clase) {
   const n = e.variables.filter((v) => v.clase === "entero"), base = { id: idDesde("variable", [...e.variables, ...e.indicadores].map((v) => v.id)), nombre: "", clase, pregunta: "", ayuda: "" };
   return clase === "opciones" || clase === "multiple" ? { ...base, opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }] } : clase === "entero" ? { ...base, minimo: 0, maximo: 100, unidad: "", tramos: [0] } : { ...base, a: n[0].id, op: "div", b: (n[1] ?? n[0]).id, unidad: "" };
@@ -99,7 +141,7 @@ export function normalizarClase(e, id, clase) {
 /** Cambia el nombre de una variable y todo lo que la usa. */
 export function renombrar(e, antes, id) {
   const n = (x) => (x === antes ? id : x), x = enCondiciones(e, (c) => ({ ...c, v: n(c.v) }));
-  return { ...x, variables: x.variables.map((v) => ({ ...v, id: n(v.id), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }) })), indicadores: x.indicadores.map((i) => ({ ...i, num: n(i.num), den: n(i.den) })) };
+  return { ...x, ...(x.reglas && { reglas: x.reglas.map((r) => (r.tipo === "comparar" ? { ...r, a: n(r.a), b: n(r.b) } : r)) }), variables: x.variables.map((v) => ({ ...v, id: n(v.id), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }) })), indicadores: x.indicadores.map((i) => ({ ...i, num: n(i.num), den: n(i.den) })) };
 }
 /** Cambia el nombre en Kobo de una opción y las condiciones que la piden. */
 export const renombrarOpcion = (e, variable, antes, valor) => enCondiciones(e, (c) => (c.v === variable && c.vals ? { ...c, vals: c.vals.map((y) => (y === antes ? valor : y)) } : c));

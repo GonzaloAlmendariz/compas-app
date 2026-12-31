@@ -1,3 +1,4 @@
+import { porResolver } from "../../dominio/medicion/ordenar.js";
 import { Download, Printer } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { escribirInforme, escribirResumen } from "../../datos/docx.js";
@@ -52,7 +53,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
   const posibles = completos(e), van = incluidos(e).map((i) => i.id), visto = m.indicadores.find((x) => x.id === e.indicador?.id) ?? m.indicadores[0];
   const incluir = (id, si) => cambiarEstudio((x) => ({ informe: { ...x.informe, incluye: posibles.map((i) => i.id).filter((i) => (i === id ? si : van.includes(i))) } }));
   const partes = partesDe(completo, archivo), poner = (id, si) => cambiarEstudio((x) => ({ informe: { ...x.informe, fuera: PARTES.map((p) => p.id).filter((p) => (p === id ? !si : x.informe?.fuera?.includes(p))) } }));
-  const faltan = faltanTextos(e, archivo), hechos = [[archivo, "Última descarga"], ...(archivo === "word" ? [["impreso", "Última versión para imprimir"]] : [])].filter(([id]) => e.informe?.[id]).map(([id, rotulo]) => ({ id, rotulo, fecha: e.informe[id].fecha, cambios: cambiosDesdeInforme(e, id) })), pendientes = rev.pendientes.length + rev.repetidos.length;
+  const faltan = faltanTextos(e, archivo), hechos = [[archivo, "Última descarga"], ...(archivo === "word" ? [["impreso", "Última versión para imprimir"]] : [])].filter(([id]) => e.informe?.[id]).map(([id, rotulo]) => ({ id, rotulo, fecha: e.informe[id].fecha, cambios: cambiosDesdeInforme(e, id) })), pendientes = porResolver(rev);
   const escribir = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, textos: { ...x.informe?.textos, [id]: texto } } }));
   const comentar = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, comentarios: { ...x.informe?.comentarios, [id]: texto } } })), crudo = (id) => e.informe?.comentarios?.[id] ?? (e.indicadores[0]?.id === id ? e.informe?.textos?.comentario : "") ?? "";
   const anotar = (id = archivo) => cambiarEstudio((x) => ({ informe: registrarInforme(x, id, hoy) }));

@@ -1,0 +1,15 @@
+// El formulario como cuestionario para imprimir: preguntas numeradas, con su condición en palabras. Función pura.
+import { limpio } from "../util.js";
+import { conOpciones, enFormulario, enLista, nombreSeccion, respuesta, saltosDe, variableDe } from "./estandar.js";
+import { enRegla, reglaEnTexto, vigentes } from "./reglas.js";
+import { bloques } from "./xlsform.js";
+
+/** { titulo, bloques: [{ seccion, cuando, preguntas: [{ n, texto, ayuda, cuando, clase, opciones, sola, cifras, decimales, unidad, regla, prefijo }] }], comprobaciones: [texto] }. Las calculadas no se preguntan. */
+export function cuestionario(e) {
+  const preguntas = enFormulario(e).filter((v) => v.clase !== "calculada"), partes = bloques(e, preguntas), numero = new Map(partes.flatMap((b) => b.variables).map((v, k) => [v.id, k + 1]));
+  // En papel se remite al número de la pregunta. Una condición sobre un cálculo nombra la variable
+  const cuando = (x) => { const c = saltosDe(x).filter((y) => respuesta(e, y)).map((y) => `${numero.has(y.v) ? `la respuesta ${numero.get(y.v)}` : `"${limpio(variableDe(e, y.v).nombre)}"`} es ${respuesta(e, y, conOpciones(variableDe(e, y.v)))}`); return c.length ? `Solo si ${enLista(c)}` : ""; };
+  return { titulo: limpio(e.nombre), bloques: partes.map((b) => ({ seccion: b.seccion ? nombreSeccion(b.seccion) : "", cuando: b.seccion ? cuando(b.seccion) : "", preguntas: b.variables.map((v) => ({ n: numero.get(v.id), texto: limpio(v.pregunta), ayuda: limpio(v.ayuda), cuando: cuando(v), clase: v.clase,
+    ...(conOpciones(v) && { opciones: v.opciones.map((o) => ({ rotulo: limpio(o.rotulo), sola: Boolean(o.sola) })) }), ...(v.clase === "entero" && { cifras: String(Math.trunc(v.maximo)).length, decimales: Boolean(v.decimales), unidad: limpio(v.unidad), regla: `De ${v.minimo} a ${v.maximo}` }), ...(v.clase === "codigo" && { cifras: v.cifras, prefijo: limpio(v.prefijo) }) })) })),
+  comprobaciones: vigentes(e).map((r) => `${reglaEnTexto(e, r)} (preguntas ${enRegla(r).map((id) => numero.get(id)).join(" y ")}).`) };
+}

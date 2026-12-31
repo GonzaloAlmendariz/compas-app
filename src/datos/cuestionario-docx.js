@@ -1,0 +1,21 @@
+// Cuestionario en Word para imprimir, revisar con otras personas o llenar a mano y transcribir después con el mismo formulario.
+import { fecha } from "../textos/formatos.js";
+import { documento, h2, p, r, tabla } from "./docx.js";
+import { COLOR as C } from "./ooxml.js";
+
+const CAJA = "\u2610", REDONDA = "\u25CB", casillas = (n) => `|${"__|".repeat(Math.min(n, 12))}`, chico = (t, x) => p(r(t, { c: C.tinta2, s: 9, ...x }), { despues: 0 });
+function respuestaDe(q) {
+  if (q.opciones) return q.opciones.map((o) => p(r(`${q.clase === "multiple" ? CAJA : REDONDA}  `, { s: 12 }) + r(o.rotulo, { s: 10 }) + (o.sola ? r("  (no se combina)", { c: C.tinta2, s: 9 }) : ""), { despues: 20 })).join("");
+  if (q.clase === "codigo") return p(r(q.cifras ? `${q.prefijo ? `${q.prefijo} - ` : ""}${casillas(q.cifras)}` : "______________________", { s: 12 }), { despues: 0 });
+  return p(r(`${casillas(q.cifras)}${q.decimales ? " , |__|" : ""}`, { s: 12 }) + r(q.unidad ? `  ${q.unidad}` : "", { s: 10 }), { despues: 20 }) + chico(q.regla);
+}
+const pregunta = (q) => [p(r(`${q.n}`, { b: 1, c: C.marca, s: 11 }), { despues: 0 }), (q.cuando ? chico(`${q.cuando}.`, { i: 1 }) : "") + p(r(q.texto, { b: 1, s: 10.5 }), { despues: q.ayuda || q.clase === "multiple" ? 20 : 0 }) + (q.clase === "multiple" ? chico("Marca todas las que correspondan.") : "") + (q.ayuda ? chico(q.ayuda) : ""), respuestaDe(q)];
+
+/** @param c lo que da cuestionario() @param x { hoy, aspecto, ejemplo, version } */
+export function escribirCuestionario(c, { hoy, aspecto = {}, ejemplo = false }) {
+  const cuerpo = [p(r("Cuestionario", { c: C.marca, b: 1, s: 11 }), { despues: 40 }), p(r(c.titulo, { b: 1, s: 20 }), { despues: 60 }), p(r(`Versión del ${fecha(hoy)}`, { c: C.tinta2, s: 9.5 }), { despues: 160 }),
+    tabla([5638, 4000], [[p(r("Persona que registra: ______________________", { s: 10 }), { despues: 0 }), p(r("Fecha: |__|__| / |__|__| / |__|__|", { s: 10 }), { despues: 0 })]], { lineas: 0 }),
+    ...c.bloques.flatMap((b) => [b.seccion ? p(r(b.seccion, { s: 13 }), { estilo: "Ttulo1" }) : p("", { despues: 60 }), b.cuando ? p(r(`${b.cuando}.`, { i: 1, c: C.tinta2, s: 10 }), { junto: 1 }) : "", tabla([560, 5278, 3800], b.preguntas.map(pregunta), { alto: 110 })]),
+    ...(c.comprobaciones.length ? [h2("Comprobaciones antes de terminar"), ...c.comprobaciones.map((t) => p(r(t, { s: 10 }), { lista: 1, despues: 60 }))] : [])].join("");
+  return documento({ estudio: c.titulo, tipo: "Cuestionario", ejemplo, aspecto }, cuerpo, []);
+}

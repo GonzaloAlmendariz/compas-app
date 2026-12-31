@@ -40,7 +40,8 @@ test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", 
   const a = await abrirApp({ hash: "#entregas" });
   await a.pulsar("Crear estudio"); assert.match(a.texto("h1"), /Estándar/);
   await a.escribir("Registro, en singular", "escuela"); await a.escribir("En plural", "escuelas");
-  await a.pulsar("Indicador sin nombre"); await a.escribir("Indicador", "Escuelas con botiquín"); await a.pulsar(/sin definir/, a.d.querySelector(".detalle")); a.d.querySelector(".globo input[type=checkbox]").click(); await a.espera(); await a.pulsar("Listo");
+  await a.pulsar("Indicador sin nombre"); await a.escribir("Indicador", "Escuelas con botiquín"); await a.pulsar(/sin definir/, a.d.querySelector(".detalle")); await a.escribir("Variable nueva", "Respuesta", a.d.querySelector(".globo")); await a.pulsar("Crear y unir"); // queda abierta la respuesta que suma
+  a.d.querySelector(".globo input[type=checkbox]").click(); await a.espera(); await a.pulsar("Listo");
   a.d.querySelector(".nodo--variable:nth-child(2) .nodo__cuerpo").click(); await a.espera(); await a.escribir("Pregunta", "¿La escuela tiene botiquín?"); await a.pulsar("Cerrar el detalle");
   assert.equal(a.d.querySelector(".errores"), null);
   await a.escribir("Persona responsable", "Ana"); await a.pulsar("Fijar definición"); assert.equal(estudio(a).fijada.conDatos, false);
@@ -57,6 +58,7 @@ test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", 
 });
 test("estudio: un nombre de variable repetido se rechaza y no se guarda", async () => {
   const a = await abrirApp({ hash: "#entregas" }); await a.pulsar("Crear estudio");
+  await a.pulsar(/Primera condición/, a.d.querySelector(".mapa")); await a.escribir("Variable nueva", "Respuesta", a.d.querySelector(".globo")); await a.pulsar("Crear y unir"); await a.pulsar("Listo");
   a.d.querySelector(".nodo--variable:nth-child(2) .nodo__cuerpo").click(); await a.espera(); const r = a.d.querySelector(".detalle"), salir = async () => { a.campo("Columna en la base", r).dispatchEvent(new a.w.FocusEvent("focusout", { bubbles: true })); await a.espera(); };
   await a.escribir("Columna en la base", "codigo", r); await salir(); assert.match(r.textContent, /Ya hay una variable con ese nombre/); assert.equal(estudio(a).variables[1].id, "respuesta");
   await a.escribir("Columna en la base", "codigo_agua", r); await salir(); assert.equal(estudio(a).variables[1].id, "codigo_agua"); assert.equal(estudio(a).indicadores[0].cond[0].v, "codigo_agua");

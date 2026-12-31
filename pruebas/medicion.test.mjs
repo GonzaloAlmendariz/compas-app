@@ -128,8 +128,8 @@ test("medición: avance de la muestra", () => {
 });
 test("medición: formulario de Kobo", () => {
   const [s, c, a] = xlsform(nuevo(), "20261230");
-  assert.deepEqual(s.filas.map((f2) => f2[0]), ["type", "text", "begin_group", "select_one h_region_op", "integer", "end_group", "begin_group", "select_one h_tratamiento_op", "integer", "select_one h_recipiente_op", "integer", "calculate", "end_group", ...Array(4).fill("calculate")]); // Litros por persona, tres porcentajes y la base del hervor
-  assert.equal(s.filas[1][6], "regex(., '^H-[0-9]{3}$')"); assert.equal(s.filas[4][6], ". >= 1 and . <= 20"); assert.equal(c.filas.length, 13); assert.equal(a.filas[1][0], "Agua en seis regiones"); assert.equal(s.filas.find((x) => x[1] === "h_minutos")[5], "${h_tratamiento} = 'hierve'");
+  assert.deepEqual(s.filas.map((f2) => f2[0]), ["type", "start", "end", "text", "begin_group", "select_one h_region_op", "integer", "end_group", "begin_group", "select_one h_tratamiento_op", "integer", "select_one h_recipiente_op", "integer", "calculate", "end_group", ...Array(4).fill("calculate")]); // Litros por persona, tres porcentajes y la base del hervor
+  assert.equal(s.filas[3][6], "regex(., '^H-[0-9]{3}$')"); assert.equal(s.filas[6][6], ". >= 1 and . <= 20"); assert.equal(c.filas.length, 13); assert.equal(a.filas[1][0], "Agua en seis regiones"); assert.equal(s.filas.find((x) => x[1] === "h_minutos")[5], "${h_tratamiento} = 'hierve'");
   const e = nuevo(); e.variables = e.variables.filter((v) => v.id !== "h_region"); assert.ok(!JSON.stringify(xlsform(e, "1")).includes("h_region"));
 });
 test("medición: errores del estándar", () => {

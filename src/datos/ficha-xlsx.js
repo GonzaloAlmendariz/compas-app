@@ -1,10 +1,15 @@
 // El estándar como libro de Excel: indicadores, condiciones, variables y opciones. Se descarga, se llena con lo que fijó el financiador y se vuelve a cargar.
-import { ORIGENES, TIPOS, conOpciones, variableDe } from "../dominio/medicion/estandar.js";
+import { ORIGENES, TIPOS, conOpciones, conSaltos, saltosDe, variableDe } from "../dominio/medicion/estandar.js";
+import { COMPARA, faltaEnRegla, reglasDe } from "../dominio/medicion/reglas.js";
+import { hojaDeTextos, idiomasDe, traerTextos } from "../dominio/medicion/idiomas.js";
 import { clave, idDesde, limpio, numero } from "../dominio/util.js";
 
 const CLASE = { codigo: "Código", opciones: "Opciones", multiple: "Varias opciones", entero: "Número", calculada: "Calculada" }, SIGNO = { div: "÷", por: "×", mas: "+", menos: "−" };
 const LUGAR = { cond: "Suma", base: "Límite de la base" }, UNION = { todas: "Todas", alguna: "Alguna" }, SENTIDO = { sube: "O más", baja: "O menos" };
 const pide = (e, c) => (c.vals ? c.vals.map((x) => variableDe(e, c.v).opciones.find((o) => o.valor === x)?.rotulo ?? x).join(c.todas ? " + " : "; ") : `${c.op} ${c.n ?? ""}`);
+
+/** Varias condiciones van en el mismo orden en las dos columnas, separadas por una barra. */
+const segunDe = (e, x) => [saltosDe(x).map((c) => c.v).join(" | "), saltosDe(x).map((c) => pide(e, c)).join(" | ")];
 
 export function hojasDeFicha(e) {
   return [
@@ -13,9 +18,11 @@ export function hojasDeFicha(e) {
       ...e.indicadores.map((i) => [i.id, i.nombre, TIPOS.find((t) => t.id === i.tipo).nombre, UNION[i.une], i.num ?? "", i.den ?? "", i.origen, i.meta ?? "", SENTIDO[i.sentido ?? "sube"]])] },
     { nombre: "condiciones", anchos: [18, 22, 24, 50], filas: [["Columna", "Uso", "Variable", "Respuestas"], ...e.indicadores.flatMap((i) => ["cond", "base"].flatMap((k) => i[k].map((c) => [i.id, LUGAR[k], c.v, pide(e, c)])))] },
     { nombre: "variables", anchos: [22, 14, 10, 26, 50, 50, 10, 10, 14, 18, 10, 10, 24, 30, 36, 18, 12], filas: [["Variable", "Tipo", "Cruce", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Unidad", "Tramos desde", "Prefijo", "Cifras", "Se pregunta según", "Con respuesta", "Cálculo", "Sección", "Decimales"],
-      ...e.variables.map((v) => [v.id, CLASE[v.clase], v.cruce ? "Sí" : "", v.nombre ?? "", v.pregunta, v.ayuda, v.minimo ?? "", v.maximo ?? "", v.unidad ?? "", v.tramos?.join(", ") ?? "", v.prefijo ?? "", v.cifras ?? "", v.si?.v ?? "", v.si ? pide(e, v.si) : "", v.clase === "calculada" ? `${v.a} ${SIGNO[v.op]} ${v.b}` : "", v.seccion ?? "", v.decimales ? "Sí" : ""])] },
+      ...e.variables.map((v) => [v.id, CLASE[v.clase], v.cruce ? "Sí" : "", v.nombre ?? "", v.pregunta, v.ayuda, v.minimo ?? "", v.maximo ?? "", v.unidad ?? "", v.tramos?.join(", ") ?? "", v.prefijo ?? "", v.cifras ?? "", ...segunDe(e, v), v.clase === "calculada" ? `${v.a} ${SIGNO[v.op]} ${v.b}` : "", v.seccion ?? "", v.decimales ? "Sí" : ""])] },
     { nombre: "opciones", anchos: [22, 34, 24, 22], filas: [["Variable", "Opción", "Nombre en Kobo", "No se combina"], ...e.variables.flatMap((v) => (v.opciones ?? []).map((o) => [v.id, o.rotulo, o.valor, o.sola ? "Sí" : ""]))] },
-    { nombre: "secciones", anchos: [18, 44, 24, 30], filas: [["Sección", "Nombre", "Se pregunta según", "Con respuesta"], ...(e.secciones ?? []).map((s) => [s.id, s.nombre, s.si?.v ?? "", s.si ? pide(e, s.si) : ""])] },
+    { nombre: "secciones", anchos: [18, 44, 24, 30], filas: [["Sección", "Nombre", "Se pregunta según", "Con respuesta"], ...(e.secciones ?? []).map((s) => [s.id, s.nombre, ...segunDe(e, s)])] },
+    { nombre: "coherencia", anchos: [24, 20, 24, 24, 24, 60], filas: [["Variable", "Respuesta", "Debe ser", "Otra variable", "Otra respuesta", "Mensaje"], ...reglasDe(e).filter((r) => !faltaEnRegla(e, r)).map((r) => (r.tipo === "comparar" ? [r.a, "", COMPARA[r.op], r.b, "", r.mensaje] : [r.si.v, pide(e, r.si), "", r.debe.v, pide(e, r.debe), r.mensaje]))] },
+    ...(idiomasDe(e).length ? [hojaDeTextos(e)] : []),
   ];
 }
 
@@ -44,12 +51,13 @@ export function fichaDesdeHojas(hojas) {
     if (!m) throw new Error(`La condición sobre "${v}" necesita un signo y un número, como ">= 3"`);
     return { v, op: m[1] ?? "=", n: numero(m[2]) };
   };
-  const hojaS = de("secciones"), secciones = (hojaS ? filas(hojaS) : []).map((s) => { const id = limpio(s.seccion), segun = limpio(s["se pregunta segun"]); return { id, nombre: limpio(s.nombre), si: segun ? condicion(existe(segun, `La condición de la sección "${id}"`), s["con respuesta"]) : null }; });
+  const varias = (segun, texto, donde) => { const r = limpio(texto).split(/\s*\|\s*/); return segun.split(/\s*\|\s*/).filter(Boolean).map((v, k) => condicion(existe(v, donde), r[k] ?? "")); };
+  const hojaS = de("secciones"), secciones = (hojaS ? filas(hojaS) : []).map((s) => { const id = limpio(s.seccion), segun = limpio(s["se pregunta segun"]); return conSaltos({ id, nombre: limpio(s.nombre) }, varias(segun, s["con respuesta"], `La condición de la sección "${id}"`)); });
   const enSeccion = (s, id) => { if (!secciones.some((x) => x.id === s)) throw new Error(`La variable "${id}" nombra la sección "${s}", que no está en la hoja "secciones"`); return s; };
   const variables = filasV.map((f) => {
     const id = limpio(f.variable), clase = buscar(CLASE, f.tipo), segun = limpio(f["se pregunta segun"]);
     if (!clase) throw new Error(`La variable "${id}" tiene un tipo que no se reconoce. Puede ser ${Object.values(CLASE).join(", ")}`);
-    const comun = { id, ...(clase === "codigo" && { uso: "identificacion" }), clase, nombre: limpio(f.nombre), pregunta: limpio(f.pregunta), ayuda: limpio(f.ayuda), ...(afirma(f.cruce) && { cruce: true }), ...(segun && { si: condicion(existe(segun, `La condición de "${id}"`), f["con respuesta"]) }), ...(limpio(f.seccion) && { seccion: enSeccion(limpio(f.seccion), id) }) };
+    const comun = { id, ...(clase === "codigo" && { uso: "identificacion" }), clase, nombre: limpio(f.nombre), pregunta: limpio(f.pregunta), ayuda: limpio(f.ayuda), ...(afirma(f.cruce) && { cruce: true }), ...(segun && conSaltos({}, varias(segun, f["con respuesta"], `La condición de "${id}"`))), ...(limpio(f.seccion) && { seccion: enSeccion(limpio(f.seccion), id) }) };
     if (clase === "codigo") return { ...comun, prefijo: limpio(f.prefijo).toUpperCase(), cifras: numero(f.cifras) ?? 0 };
     if (conOpciones({ clase })) return { ...comun, opciones: opciones[id] ?? [] };
     if (clase === "entero") { const minimo = numero(f.minimo) ?? 0, t = limpio(f["tramos desde"]); return { ...comun, ...(afirma(f.decimales) && { decimales: true }), minimo, maximo: numero(f.maximo), unidad: limpio(f.unidad), tramos: t ? t.split(/[,;]\s*/).map((x) => numero(x)) : [minimo] }; }
@@ -69,5 +77,11 @@ export function fichaDesdeHojas(hojas) {
     return { id, nombre: limpio(f.indicador), origen: ORIGENES.find((o) => clave(o) === clave(f.origen)) ?? ORIGENES[1], meta: numero(f.meta), ...(clave(f["sentido de la meta"]) === "o menos" && { sentido: "baja" }), tipo, une: buscar(UNION, f.condiciones) ?? "todas", cond, base, num: num ? existe(num, `El indicador "${id}"`) : null, den: den ? existe(den, `El indicador "${id}"`) : null };
   });
   if (!indicadores.length) throw new Error('La hoja "indicadores" está vacía');
-  return { nombre: campo.estudio ?? "", uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", secciones, variables, indicadores };
+  const hojaR = de("coherencia"), D = 'La hoja "coherencia"', reglas = (hojaR ? filas(hojaR) : []).map((f, k) => {
+    const a = existe(limpio(f.variable), D), b = existe(limpio(f["otra variable"]), D), op = buscar(COMPARA, f["debe ser"]), comun = { id: `regla_${k + 1}`, mensaje: limpio(f.mensaje) };
+    if (!op && !limpio(f.respuesta)) throw new Error(`${D} necesita una comparación (${Object.values(COMPARA).join(", ")}) o una respuesta en la fila de "${a}"`);
+    return op ? { ...comun, tipo: "comparar", a, op, b } : { ...comun, tipo: "implica", si: condicion(a, f.respuesta), debe: condicion(b, f["otra respuesta"]) };
+  });
+  const hojaT = de("traducciones"), estudio = { nombre: campo.estudio ?? "", uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", secciones, variables, indicadores, reglas };
+  return hojaT ? traerTextos(estudio, hojaT).estudio : estudio;
 }
