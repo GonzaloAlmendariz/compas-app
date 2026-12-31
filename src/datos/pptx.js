@@ -22,6 +22,8 @@ const run = (t, s, c, b) => `<a:r><a:rPr lang="es-PE" sz="${Math.round(s * 75)}"
 function lamina() {
   const piezas = [];
   return { piezas,
+    /** Notas para quien presenta. No se ven en la lámina */
+    notas: (...t) => { piezas.notas = [...(piezas.notas ?? []), ...t.filter(Boolean)]; },
     caja: (x, y, w, h, color) => piezas.push({ clase: "caja", x, y, w, h, color }),
     /** parrafos: lista de listas de tramos [texto, tamaño, color, negrita] */
     texto: (x, y, w, h, parrafos, { titulo, ancla = "t", lado = "l", tras = 0, vinetas } = {}) => piezas.push({ clase: "texto", x, y, w, h, parrafos, titulo, ancla, lado, tras, vinetas }),
@@ -91,7 +93,7 @@ export function laminasDe(M, hoy) {
     const por = L.some((m) => m.indicador.length > 75) ? FILAS - 1 : FILAS; // un nombre de tres líneas ocupa más alto
     for (let i = 0; i < L.length; i += por) {
       const s = nueva(); titulo(s, L.length > por ? `Indicadores, ${i / por + 1} de ${Math.ceil(L.length / por)}` : "Indicadores");
-      s.tabla(64, 136, [AN - 128 - k * n - (dos ? 130 : 0) - 250, ...Array(n).fill(k), ...(dos ? [130] : []), 250], [cab, ...filas.slice(i, i + por)], 76, { hasta: 640 });
+      s.tabla(64, 136, [AN - 128 - k * n - (dos ? 130 : 0) - 250, ...Array(n).fill(k), ...(dos ? [130] : []), 250], [cab, ...filas.slice(i, i + por)], 76, { hasta: 640 }); s.notas(...L.slice(i, i + por).map((m) => `${m.indicador}: ${m.cuenta}`), notaDeOmitidas(M));
       pie(s, 64, `Bajo cada cifra, su base${notaDeOmitidas(M) && `. ${notaDeOmitidas(M).replace(/\.$/, "")}`}${inventados}`);
     }
     const b = barrasDe(M); if (b) for (let i = 0; i < b.filas.length; i += FILAS) { const s = nueva(), f = b.filas.slice(i, i + FILAS); titulo(s, "Indicadores en porcentaje"); s.grafico(56, 130, AN - 112, Math.min(520, 80 + f.length * (b.series.length > 1 ? 110 : 80)), graficoBarras(f, "Indicador", b.series, 14), f.map((x) => `${x[0]}: ${x.slice(1).map(pc).join(" y ")}`).join("; ")); pie(s, 64, `Las bases están en la lámina "Indicadores"${inventados}`); }
@@ -126,6 +128,8 @@ export function laminasDe(M, hoy) {
   return laminas.map((l) => l.piezas);
 }
 
+/** Cómo se calculó la cifra de la lámina y qué la limita, para responder una pregunta sin salir de la presentación. */
+const notasDe = (m) => [`${m.indicador}: ${m.cuenta}`, ...m.oraciones, ...m.limites];
 /** Láminas de un indicador: una por cruce, con la cifra en el panel. Si es el único, también la comparación entre grupos y sus preguntas. */
 function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
   const u = m.ultima, a = m.primera, nombres = m.dos ? [a.nombre, u.nombre] : [a.nombre], base = (v) => m.base(v, v.conDato === 1 ? m.uno : m.varios), meta = `Meta ${m.metaTexto}`;
@@ -133,7 +137,7 @@ function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
   const panel = (l) => {
     l.caja(0, 0, 384, AL, C.marca); const largo = m.indicador.length;
     l.texto(48, 48, 292, 220, [[[m.indicador, largo > 90 ? 22 : largo > 50 ? 27 : 34, "FFFFFF", 1]]], { titulo: 1 });
-    const n = redondear(u.cifra, 1).toFixed(1);
+    l.notas(...notasDe(m)); const n = redondear(u.cifra, 1).toFixed(1);
     l.texto(48, 300, 292, 180, [[[u.nombre, 19, C.sobreMarca]], [[n, n.length > 5 ? 58 : 84, "FFFFFF", 1], ...(m.pct ? [[" %", 42, "FFFFFF", 1]] : [])], ...(m.clase === "promedio" && m.unidad ? [[[m.unidad, 19, C.sobreMarca]]] : []), [[base(u), 19, C.sobreMarca]]]);
     const dato = (x, t, v, n) => l.texto(x, 566, 144, 96, [[[t, 18, C.sobreMarca]], [[v, v.length > 8 ? 20 : 31, "FFFFFF", 1]], [[n, 17, C.sobreMarca]]]);
     if (m.dos) dato(48, a.nombre, m.pc(a.cifra), m.base(a));
@@ -161,8 +165,8 @@ function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
     const [cab, ...filas] = casos ?? [[]], k = cab.length > 6 ? 124 : 150;
     for (let i = 0; i < filas.length; i += FILAS) { const s = nueva(); titulo(s, `${t}${filas.length > 1 ? ", por grupo" : ", cambio"}${filas.length > FILAS ? `, ${i / FILAS + 1} de ${Math.ceil(filas.length / FILAS)}` : ""}`); s.tabla(64, 150, [AN - 128 - k * (cab.length - 1), ...Array(cab.length - 1).fill(k)], [cab, ...filas.slice(i, i + FILAS)], 68); pie(s, 64, `Cada fila cuenta ${m.varios} con registro en las dos mediciones${inventados}`); }
   }
-  if (m.grupos) { const l = nueva(); titulo(l, "Comparación entre grupos"); l.tabla(64, 150, [380, 210, 210, 172, 180], [["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)], 68); if (textoGrupos(m)) l.texto(64, 150 + 68 * (m.grupos.filas.length + 1) + 28, AN - 128, 120, [[[textoGrupos(m), 18, C.tinta2]]]); pie(l, 64, baseTexto); }
-  for (const q of m.preguntas) { const { g, lamina } = graficoPregunta(q, 16), alto = Math.min(440, lamina), d = nueva(); titulo(d, q.pregunta); d.grafico(56, 140, AN - 112, alto, g, q.distribucion.map((x) => `${x.nombre}: ${x.partes.map((y) => `${y.rotulo}, ${pc(y.pct)}`).join("; ")}`).join(". ")); d.texto(64, 170 + alto, AN - 128, 60, [[[`Suman al indicador: ${q.distribucion[0].partes.filter((x) => x.suma).map((x) => x.rotulo).join(", ")}.`, 18, C.tinta2]]]); pie(d, 64, baseTexto); }
+  if (m.grupos) { const l = nueva(); titulo(l, "Comparación entre grupos"); l.notas(...notasDe(m)); l.tabla(64, 150, [380, 210, 210, 172, 180], [["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)], 68); if (textoGrupos(m)) l.texto(64, 150 + 68 * (m.grupos.filas.length + 1) + 28, AN - 128, 120, [[[textoGrupos(m), 18, C.tinta2]]]); pie(l, 64, baseTexto); }
+  for (const q of m.preguntas) { const { g, lamina } = graficoPregunta(q, 16), alto = Math.min(440, lamina), d = nueva(); titulo(d, q.pregunta); d.notas(...notasDe(m)); d.grafico(56, 140, AN - 112, alto, g, q.distribucion.map((x) => `${x.nombre}: ${x.partes.map((y) => `${y.rotulo}, ${pc(y.pct)}`).join("; ")}`).join(". ")); d.texto(64, 170 + alto, AN - 128, 60, [[[`Suman al indicador: ${q.distribucion[0].partes.filter((x) => x.suma).map((x) => x.rotulo).join(", ")}.`, 18, C.tinta2]]]); pie(d, 64, baseTexto); }
 }
 
 export const escribirPresentacion = (m, hoy) => archivoDe(laminasDe(m, hoy), m);
@@ -170,12 +174,13 @@ export const escribirPresentacion = (m, hoy) => archivoDe(laminasDe(m, hoy), m);
 export function archivoDe(laminas, m) {
   const ns = `xmlns:a="${NS}/drawingml/2006/main" xmlns:r="${REL}" xmlns:p="${P}"`, grupo = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
   const ph = `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Título"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="${64 * U}" y="${48 * U}"/><a:ext cx="${1152 * U}" cy="${56 * U}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="es-PE"/><a:t>Título</a:t></a:r></a:p></p:txBody></p:sp>`;
+  const conNotas = laminas.some((l) => l.notas?.length), hueco = (tipo, id, nombre, pos, texto) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${nombre}"/><p:cNvSpPr><a:spLocks noGrp="1"${tipo === "sldImg" ? ' noRot="1" noChangeAspect="1"' : ""}/></p:cNvSpPr><p:nvPr><p:ph type="${tipo}"${tipo === "body" ? ' idx="1"' : ""}/></p:nvPr></p:nvSpPr><p:spPr>${pos}</p:spPr>${texto === undefined ? "" : `<p:txBody><a:bodyPr/><a:lstStyle/>${texto.map((t) => `<a:p><a:r><a:rPr lang="es-PE"/><a:t>${esc(t)}</a:t></a:r></a:p>`).join("")}</p:txBody>`}</p:sp>`;
   const nivel = Array.from({ length: 9 }, (_, i) => `<a:lvl${i + 1}pPr><a:defRPr sz="1800">${limpia(C.tinta)}<a:latin typeface="${LETRA}"/></a:defRPr></a:lvl${i + 1}pPr>`).join("");
   const color = (n, v) => `<a:${n}><a:srgbClr val="${v}"/></a:${n}>`, sel = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
   const partes = {
     "_rels/.rels": relaciones([["rId1", "officeDocument", "ppt/presentation.xml"], ["rId2", `${NS}/package/2006/relationships/metadata/core-properties`, "docProps/core.xml"]]), "docProps/core.xml": propiedades(`${m.estudio}. ${m.tipo}`),
-    "ppt/presentation.xml": `${CAB}<p:presentation ${ns}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${laminas.map((_, i) => `<p:sldId id="${256 + i}" r:id="rIdL${i + 1}"/>`).join("")}</p:sldIdLst><p:sldSz cx="${AN * U}" cy="${AL * U}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`,
-    "ppt/_rels/presentation.xml.rels": relaciones([["rId1", "slideMaster", "slideMasters/slideMaster1.xml"], ["rId2", "theme", "theme/theme1.xml"], ...laminas.map((_, i) => [`rIdL${i + 1}`, "slide", `slides/slide${i + 1}.xml`])]),
+    "ppt/presentation.xml": `${CAB}<p:presentation ${ns}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>${conNotas ? `<p:notesMasterIdLst><p:notesMasterId r:id="rIdN"/></p:notesMasterIdLst>` : ""}<p:sldIdLst>${laminas.map((_, i) => `<p:sldId id="${256 + i}" r:id="rIdL${i + 1}"/>`).join("")}</p:sldIdLst><p:sldSz cx="${AN * U}" cy="${AL * U}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`,
+    "ppt/_rels/presentation.xml.rels": relaciones([["rId1", "slideMaster", "slideMasters/slideMaster1.xml"], ["rId2", "theme", "theme/theme1.xml"], ...(conNotas ? [["rIdN", "notesMaster", "notesMasters/notesMaster1.xml"]] : []), ...laminas.map((_, i) => [`rIdL${i + 1}`, "slide", `slides/slide${i + 1}.xml`])]),
     "ppt/slideMasters/slideMaster1.xml": `${CAB}<p:sldMaster ${ns}><p:cSld><p:bg><p:bgPr>${limpia("FFFFFF")}<a:effectLst/></p:bgPr></p:bg><p:spTree>${grupo}${ph}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle><a:lvl1pPr algn="l"><a:defRPr sz="2600" b="1">${limpia(C.tinta)}<a:latin typeface="${LETRA}"/></a:defRPr></a:lvl1pPr></p:titleStyle><p:bodyStyle>${nivel}</p:bodyStyle><p:otherStyle>${nivel}</p:otherStyle></p:txStyles></p:sldMaster>`,
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": relaciones([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ["rId2", "theme", "../theme/theme1.xml"]]),
     "ppt/slideLayouts/slideLayout1.xml": `${CAB}<p:sldLayout ${ns} type="titleOnly" preserve="1"><p:cSld name="Solo título"><p:spTree>${grupo}${ph}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`,
@@ -183,12 +188,21 @@ export function archivoDe(laminas, m) {
     "ppt/theme/theme1.xml": `${CAB}<a:theme xmlns:a="${NS}/drawingml/2006/main" name="Informe"><a:themeElements><a:clrScheme name="Informe">${color("dk1", C.tinta)}${color("lt1", "FFFFFF")}${color("dk2", C.tinta2)}${color("lt2", C.suave)}${color("accent1", C.marca)}${color("accent2", C.base)}${color("accent3", C.marca2)}${color("accent4", C.marca3)}${color("accent5", C.fuerte)}${color("accent6", C.no)}${color("hlink", C.marca)}${color("folHlink", C.fuerte)}</a:clrScheme><a:fontScheme name="Informe"><a:majorFont><a:latin typeface="${LETRA}"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="${LETRA}"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Informe"><a:fillStyleLst>${sel.repeat(3)}</a:fillStyleLst><a:lnStyleLst>${`<a:ln w="9525">${sel}</a:ln>`.repeat(3)}</a:lnStyleLst><a:effectStyleLst>${"<a:effectStyle><a:effectLst/></a:effectStyle>".repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${sel.repeat(3)}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`,
   };
   const tipos = { "/ppt/presentation.xml": "officedocument.presentationml.presentation.main", "/ppt/slideMasters/slideMaster1.xml": "officedocument.presentationml.slideMaster", "/ppt/slideLayouts/slideLayout1.xml": "officedocument.presentationml.slideLayout", "/ppt/theme/theme1.xml": "officedocument.theme", "/docProps/core.xml": "package.core-properties" };
+  if (conNotas) {
+    const lugar = (x, y, w, h) => `<a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`;
+    partes["ppt/notesMasters/notesMaster1.xml"] = `${CAB}<p:notesMaster ${ns}><p:cSld><p:bg><p:bgPr>${limpia("FFFFFF")}<a:effectLst/></p:bgPr></p:bg><p:spTree>${grupo}${hueco("sldImg", 2, "Lámina", lugar(685800, 1143000, 5486400, 3086100))}${hueco("body", 3, "Notas", lugar(685800, 4400550, 5486400, 3600450), ["Notas"])}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:notesStyle>${nivel.replaceAll('sz="1800"', 'sz="1200"')}</p:notesStyle></p:notesMaster>`;
+    partes["ppt/notesMasters/_rels/notesMaster1.xml.rels"] = relaciones([["rId1", "theme", "../theme/theme2.xml"]]); partes["ppt/theme/theme2.xml"] = partes["ppt/theme/theme1.xml"]; tipos["/ppt/notesMasters/notesMaster1.xml"] = "officedocument.presentationml.notesMaster"; tipos["/ppt/theme/theme2.xml"] = "officedocument.theme";
+  }
   const graficos = [];
   laminas.forEach((piezas, i) => {
     const propios = [], formas = piezas.map((f, k) => { if (f.g) propios.push(f.g); return xml[f.clase](f, k + 2, propios.length); });
     partes[`ppt/slides/slide${i + 1}.xml`] = `${CAB}<p:sld ${ns}><p:cSld><p:spTree>${grupo}${formas.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
-    partes[`ppt/slides/_rels/slide${i + 1}.xml.rels`] = relaciones([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ...(piezas.some((f) => f.clase === "logo") ? [["rIdLogo", "image", "../media/logo.png"]] : []), ...propios.map((g, k) => { graficos.push(g); return [`rIdG${k + 1}`, "chart", `../charts/chart${graficos.length}.xml`]; })]);
+    partes[`ppt/slides/_rels/slide${i + 1}.xml.rels`] = relaciones([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ...(piezas.some((f) => f.clase === "logo") ? [["rIdLogo", "image", "../media/logo.png"]] : []), ...(piezas.notas?.length ? [["rIdN", "notesSlide", `../notesSlides/notesSlide${i + 1}.xml`]] : []), ...propios.map((g, k) => { graficos.push(g); return [`rIdG${k + 1}`, "chart", `../charts/chart${graficos.length}.xml`]; })]);
     tipos[`/ppt/slides/slide${i + 1}.xml`] = "officedocument.presentationml.slide";
+    if (!piezas.notas?.length) return;
+    partes[`ppt/notesSlides/notesSlide${i + 1}.xml`] = `${CAB}<p:notes ${ns}><p:cSld><p:spTree>${grupo}${hueco("sldImg", 2, "Lámina", "")}${hueco("body", 3, "Notas", "", piezas.notas)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`;
+    partes[`ppt/notesSlides/_rels/notesSlide${i + 1}.xml.rels`] = relaciones([["rId1", "notesMaster", "../notesMasters/notesMaster1.xml"], ["rId2", "slide", `../slides/slide${i + 1}.xml`]]);
+    tipos[`/ppt/notesSlides/notesSlide${i + 1}.xml`] = "officedocument.presentationml.notesSlide";
   });
   if (m.aspecto.logo) partes["ppt/media/logo.png"] = logoEn(m.aspecto, 1, 1).bytes;
   ponerGraficos("ppt", graficos, partes, tipos);

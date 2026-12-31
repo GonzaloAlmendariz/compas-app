@@ -73,7 +73,7 @@ export function quitarRegistro(e, f, fila) {
   const sin = (l) => l.filter((_, k) => k !== fila), r = cambiar(e, f, { ...f, filas: sin(f.filas) });
   return { ...r, fuentes: r.fuentes.map((x) => (x.id === f.id ? { ...x, transcripcion: sin(f.transcripcion ?? []) } : x)) };
 }
-function cambiar(e, f, nueva) { const { fuentes, valores, repetidos } = actualizarFuente(e, f, nueva); return { fuentes, valores, repetidos }; }
+function cambiar(e, f, nueva) { const { fuentes, valores, repetidos, mantenidos } = actualizarFuente(e, f, nueva); return { fuentes, valores, repetidos, mantenidos }; }
 
 /** Las preguntas que una fila tenía marcadas en blanco. */
 export const blancosDe = (e, f, fila) => preguntasDe(e).filter((v) => e.valores[`${v.id}|${f.id}|#${fila}`]?.motivo === EN_BLANCO).map((v) => v.id);
