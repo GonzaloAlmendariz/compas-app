@@ -28,6 +28,8 @@ import { Laminas, tonos } from "./medicion/vista-informe.jsx";
 import { FiltroPeriodo, usePeriodo } from "./periodo.jsx";
 import { filtrarLista } from "./resultados.jsx";
 import { nombresDe } from "../dominio/ficha.js";
+import { tabularFicha } from "../dominio/tabulados-ficha.js";
+import { VistaTabulados } from "./medicion/tabulados.jsx";
 
 const OOXML = "application/vnd.openxmlformats-officedocument.";
 const ARCHIVOS = {
@@ -81,9 +83,14 @@ export function InformesFicha({ calculo, ir }) {
   const personales = useMemo(() => personalesEnFicha(escritos ?? {}, calculo.productores), [escritos, calculo]);
   const enElPeriodo = calculo.productores.filter((p) => enPeriodo(p, visto)).length;
   const faltan = TEXTOS_FICHA.filter((t) => a.textos.includes(t.id) && !textos[t.id]?.trim()).map((t) => t.nombre.toLowerCase());
-  const cabeza = <><Encabezado titulo="Informes" /><Segmentado rotulo="Informe" opciones={[...Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre })), { id: "manual", nombre: "Manual" }]} valor={cual} alElegir={elegir} /></>;
+  const cabeza = <><Encabezado titulo="Informes" /><Segmentado rotulo="Informe" opciones={[...Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre })), { id: "tabulados", nombre: "Tabulados" }, { id: "manual", nombre: "Manual" }]} valor={cual} alElegir={elegir} /></>;
   if (cual === "manual") return <div className="vista">{cabeza}<ManualDeFicha ficha={ficha} informe={informeFicha} poner={poner} ir={ir} /></div>;
   if (!m) return <div className="vista">{cabeza}<Vacio titulo={calculo.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados."}>{calculo.productores.length ? <Boton onClick={quitarFiltros}>Quitar filtros</Boton> : <Boton onClick={() => ir("archivo")}>Cargar registros</Boton>}</Vacio></div>;
+  const alcance = <>{periodos.length > 0 && <Campo rotulo="Periodo"><FiltroPeriodo calculo={calculo} /></Campo>}
+    <p>{puestos ? `Incluye ${contar(lista.length, "evaluación", "evaluaciones")} de ${enElPeriodo}. ${puestos}.` : `Incluye todas: ${contar(lista.length, "evaluación", "evaluaciones")}.`}</p>
+    {puestos && <Boton tipo="enlace" onClick={quitarFiltros}>Quitar filtros</Boton>}</>;
+  if (cual === "tabulados") return <div className="vista">{cabeza}<VistaTabulados deFicha l={[tabularFicha(lista, ficha, visto ? nombrePeriodo : undefined)]} x={{ deFicha: true, estudio: ficha.nombre, ejemplo: archivo?.ejemplo, varios: "evaluaciones", filtros: puestos }} nombre={`tabulados-evaluacion-${hoy}.xlsx`} aspecto={aspecto} poner={(x) => poner("aspecto", x)} antes={alcance}
+    detalle="Respuestas de cada criterio en porcentajes y en casos, con su base, por región y por tipo. Sin códigos ni nombres." /></div>;
   return (
     <div className="vista">
       {cabeza}
@@ -93,9 +100,7 @@ export function InformesFicha({ calculo, ir }) {
         <div className="columna">
           <section className="bloque">
             <div className="bloque__titulo"><h2>{a.titulo}</h2><p>{a.detalle}</p></div>
-            {periodos.length > 0 && <Campo rotulo="Periodo"><FiltroPeriodo calculo={calculo} /></Campo>}
-            <p>{puestos ? `Incluye ${contar(lista.length, "evaluación", "evaluaciones")} de ${enElPeriodo}. ${puestos}.` : `Incluye todas: ${contar(lista.length, "evaluación", "evaluaciones")}.`}</p>
-            {puestos && <Boton tipo="enlace" onClick={quitarFiltros}>Quitar filtros</Boton>}
+            {alcance}
             {faltan.length > 0 && <p className="apagado">{cual === "word" ? `Sin texto de ${enLista(faltan)}. En el archivo queda señalado como pendiente.` : cual === "lectura" ? `Sin texto de ${enLista(faltan)}. La página omite ${faltan.length === 1 ? "esa parte" : "esas partes"}.` : `Sin texto de ${enLista(faltan)}. La presentación omite ${faltan.length === 1 ? "esa lámina" : "esas láminas"}.`}</p>}
             <div className="botones"><Boton tipo="principal" icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.${a.ext}`, a.escribir(m, hoy), a.tipo)}>{a.boton}</Boton>
               {cual === "word" && <>{!enVisor() && <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html")}>Descargar página para imprimir</Boton><Boton icono={ChartColumn} onClick={async () => bajar(`graficos-evaluacion-${hoy}.zip`, comprimir(await imagenesDe(hoja.current.querySelector(".impreso"), m.ejemplo ? "Datos inventados." : "")), "application/zip")}>Descargar gráficos en PNG</Boton></>}

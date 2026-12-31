@@ -11,6 +11,8 @@ import { laminasDe } from "../src/datos/pptx.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { tabular } from "../src/dominio/medicion/tabulados.js";
 import { ESTUDIO_EJEMPLO as E, estudioVacio } from "../src/ejemplo/estudio.js";
+import { tabularFicha } from "../src/dominio/tabulados-ficha.js";
+import { procesar } from "../src/dominio/registros.js";
 import { abrirApp } from "./navegador.mjs";
 
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -55,4 +57,16 @@ test("fecha de cada medición: va en los tabulados y en la portada de la present
   const con = { ...E, periodos: { base: "Marzo de 2026" } }, o = ordenar(con), T = tabular(con, o, "base"), notas = hojasDeTabulados([T], { estudio: "x", varios: "y" }).at(-1); assert.ok(notas.filas.some((f) => f[0].v === "Fecha, línea base" && f[1].v === "Marzo de 2026"));
   assert.match(JSON.stringify(laminasDe(informe(con, o, "2026-12-31"), "2026-12-31")[0]), /Línea base: Marzo de 2026\./);
   const hecho = { ...E, informe: registrarInforme(E, "word", "2026-12-31") }; assert.deepEqual(cambiosDesdeInforme(hecho, "word"), []); assert.deepEqual(cambiosDesdeInforme({ ...hecho, periodos: con.periodos }, "word"), ["las fechas de las mediciones"]);
+});
+test("tabulados de una ficha: sin \"No aplica\" en la base, por región y tipo", async () => {
+  const sn = [{ valor: "si", rotulo: "Sí", puntos: 100 }, { valor: "no", rotulo: "No", puntos: 0 }, { valor: "na", rotulo: "No aplica", noAplica: true }], c = (id, mas) => ({ id, columna: id, texto: `Criterio ${id}`, peso: 1, critico: false, clase: "opciones", opciones: sn, ...mas });
+  const F = { nombre: "Prueba", version: 1, campos: { codigo: "codigo", nombre: "nombre", region: "region", tipo: "tipo", fecha: "fecha" }, catalogos: { region: [], tipo: [{ valor: "a", rotulo: "Agrícola" }, { valor: "b", rotulo: "Pecuaria" }] }, partes: [{ id: "g", nombre: "General", peso: 100 }], niveles: [{ id: "alto", nombre: "Alcanza", desde: 75 }, { id: "bajo", nombre: "No alcanza", desde: 0 }],
+    secciones: [{ id: "s", parte: "g", nombre: "Uno", peso: 50, tipos: [], criterios: [c("x"), c("v", { clase: "varias", opciones: [{ valor: "p", rotulo: "P", puntos: 50 }, { valor: "q", rotulo: "Q", puntos: 50 }] })] }, { id: "t", parte: "g", nombre: "Dos", peso: 50, tipos: ["a"], criterios: [c("n", { clase: "numero", minimo: 0, maximo: 9, unidad: "visitas", tramos: [{ desde: 0, puntos: 0 }, { desde: 3, puntos: 100 }] })] }] };
+  const f = (i, region, tipo, x, v, n) => ({ uuid: `u${i}`, valores: { codigo: `P-${i}`, nombre: `Persona ${i}`, region, tipo, fecha: "2026-10-05", x, v, n } });
+  const l = procesar(F, { registros: [f(1, "Norte", "a", "si", "p q", "4"), f(2, "Sur", "a", "na", "p", "2"), f(3, "Sur", "b", "no", "q", ""), f(4, "Sur", "b", "tal vez", "p", "")] }, "2026-12-30").productores, T = tabularFicha(l, F), q = (id) => T.preguntas.find((y) => y.id === id);
+  assert.deepEqual(T.columnas.map((y) => [y.nombre, y.n]), [["Total", 4], ["Norte", 1], ["Sur", 3], ["Agrícola", 2], ["Pecuaria", 2]]);
+  assert.deepEqual([q("x").base, q("x").filas.map((y) => y.casos), q("x").sinDato, q("x").noCorresponde], [[2, 1, 1, 1, 1], [[1, 1, 0, 1, 0], [1, 0, 1, 0, 1]], 1, 1]); assert.equal(q("x").filas[0].valores[0], 50);
+  assert.deepEqual(q("v").filas.map((y) => y.casos[0]), [3, 2]); assert.deepEqual([q("n").base[0], q("n").noCorresponde, q("n").filas[0].valores[0]], [2, 2, 3]); assert.equal(q("puntaje").sinDato, 1); assert.equal(tabularFicha([], F), null);
+  assert.doesNotMatch(JSON.stringify(hojasDeTabulados([T], { deFicha: true, estudio: "x", varios: "evaluaciones" })), /Persona|P-\d/);
+  const a = await abrirApp({ hash: "#informes" }); await a.pulsar("Tabulados"); assert.match(a.texto(".informes__previa"), /Puntaje, de 0 a 100/); await a.pulsar("Descargar tabulados"); assert.match(a.descargas.at(-1).nombre, /^tabulados-evaluacion-/); assert.deepEqual(a.errores, []); a.w.close();
 });

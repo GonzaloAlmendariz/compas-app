@@ -16,30 +16,38 @@ import { bajar } from "../descargas.jsx";
 import { Aspecto } from "./aspecto.jsx";
 
 const NINGUNO = "Solo el total";
-export function Tabulados({ estudio: e, orden }) {
-  const l = useMemo(() => medicionesConDatos(e).map((m) => tabular(e, orden, m.id)).filter(Boolean), [e, orden]), [cual, setCual] = useState(null), [cruce, setCruce] = useState(null);
-  const T = l.find((x) => x.medicion === cual) ?? l.at(-1), cruces = [...new Set(T.columnas.map((c) => c.cruce).filter(Boolean))], por = cruce === NINGUNO ? "" : cruces.includes(cruce) ? cruce : cruces[0] ?? "";
-  const ver = T.columnas.map((c, k) => ({ ...c, k })).filter((c) => !c.cruce || c.cruce === por), hoy = hoyIso(), cifra = (q, v) => (v === null ? "" : `${v.toFixed(1)}${q.clase === "numero" ? "" : "\u00a0%"}`);
-  const descargar = () => bajar(`tabulados-${idDesde(e.nombre)}-${hoy}.xlsx`, escribirXlsx(hojasDeTabulados(l, { estudio: e.nombre, ejemplo: e.ejemplo, varios: e.varios }), (x) => pintar(x, temaDe(e.informe?.aspecto))), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+/** l: tabulados de cada medición. x: lo que va en las notas del archivo. antes: controles propios de quien lo usa */
+export function VistaTabulados({ l, x, nombre, detalle, aspecto, poner, deFicha = false, antes }) {
+  const [cual, setCual] = useState(null), [cruce, setCruce] = useState(null);
+  const T = l.find((y) => y.medicion === cual) ?? l.at(-1), cruces = [...new Set(T.columnas.map((c) => c.cruce).filter(Boolean))], por = cruce === NINGUNO ? "" : cruces.includes(cruce) ? cruce : cruces[0] ?? "";
+  const ver = T.columnas.map((c, k) => ({ ...c, k })).filter((c) => !c.cruce || c.cruce === por), cifra = (q, v) => (v === null ? "" : `${v.toFixed(1)}${q.clase === "numero" ? "" : "\u00a0%"}`);
+  const descargar = () => bajar(nombre, escribirXlsx(hojasDeTabulados(l, x), (y) => pintar(y, temaDe(aspecto))), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   return (
     <div className="dos-columnas informes">
       <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>{T.medicion}{por ? `, por ${por.toLowerCase()}` : ""}{T.fecha ? `. ${T.fecha}` : ""}</p></div>
         {T.preguntas.map((q) => <div key={q.id} className="tabulado"><h3>{q.pregunta === "Se calcula" ? q.nombre : q.pregunta}</h3>
-          <div className="tabla-marco seguimiento" tabIndex={0} role="region" aria-label={q.nombre}><table className="tabla"><thead><tr><th scope="col">{q.clase === "numero" ? `Valor${q.unidad ? `, en ${q.unidad}` : ""}` : "Respuesta"}</th>{ver.map((c) => <th key={c.k} scope="col">{c.nombre}</th>)}</tr></thead>
-            <tbody>{q.filas.map((f) => <tr key={f.nombre}><th scope="row">{f.nombre}</th>{ver.map((c) => <td key={c.k}>{cifra(q, f.valores[c.k])}</td>)}</tr>)}<tr className="seguimiento__total"><th scope="row">Base</th>{ver.map((c) => <td key={c.k}>{q.base[c.k]}{q.base[c.k] < POCOS ? " *" : ""}</td>)}</tr></tbody></table></div>
+          <div className="tabla-marco seguimiento" tabIndex={0} role="region" aria-label={q.pregunta === "Se calcula" ? q.nombre : q.pregunta}><table className="tabla"><thead><tr><th scope="col">{q.clase === "numero" ? `Valor${q.unidad ? `, en ${q.unidad}` : ""}` : "Respuesta"}</th>{ver.map((c) => <th key={c.k} scope="col">{c.nombre}</th>)}</tr></thead>
+            <tbody>{q.filas.map((f, i) => <tr key={i}><th scope="row">{f.nombre}</th>{ver.map((c) => <td key={c.k}>{cifra(q, f.valores[c.k])}</td>)}</tr>)}<tr className="seguimiento__total"><th scope="row">Base</th>{ver.map((c) => <td key={c.k}>{q.base[c.k]}{q.base[c.k] < POCOS ? " *" : ""}</td>)}</tr></tbody></table></div>
           {(q.clase === "varias" || q.sinDato > 0 || q.noCorresponde > 0 || ver.some((c) => q.base[c.k] < POCOS)) && <p className="nota">{[q.clase === "varias" && "Se elige más de una respuesta.", q.sinDato > 0 && `Sin dato o por revisar: ${q.sinDato}.`, q.noCorresponde > 0 && `No les corresponde: ${q.noCorresponde}.`, ver.some((c) => q.base[c.k] < POCOS) && `* Menos de ${POCOS} casos.`].filter(Boolean).join(" ")}</p>}
         </div>)}
       </section>
       <div className="columna">
         <section className="bloque">
-          <div className="bloque__titulo"><h2>Tabulados en Excel</h2><p>Respuestas de cada pregunta en porcentajes y en casos, con su base. El archivo lleva todas las mediciones y todos los cruces, sin códigos.</p></div>
-          {l.length > 1 && <Campo rotulo="Medición a la vista"><select value={T.medicion} onChange={(x) => setCual(x.target.value)}>{l.map((x) => <option key={x.medicion}>{x.medicion}</option>)}</select></Campo>}
-          {cruces.length > 0 && <Campo rotulo="Cruce a la vista"><select value={por || NINGUNO} onChange={(x) => setCruce(x.target.value)}>{cruces.map((c) => <option key={c}>{c}</option>)}<option>{NINGUNO}</option></select></Campo>}
-          {T.sinPreguntar.length > 0 && <p className="apagado">Sin datos en esta medición: {enLista(T.sinPreguntar)}.</p>}
+          <div className="bloque__titulo"><h2>Tabulados en Excel</h2><p>{detalle}</p></div>
+          {antes}
+          {l.length > 1 && <Campo rotulo="Medición a la vista"><select value={T.medicion} onChange={(y) => setCual(y.target.value)}>{l.map((y) => <option key={y.medicion}>{y.medicion}</option>)}</select></Campo>}
+          {cruces.length > 0 && <Campo rotulo="Cruce a la vista"><select value={por || NINGUNO} onChange={(y) => setCruce(y.target.value)}>{cruces.map((c) => <option key={c}>{c}</option>)}<option>{NINGUNO}</option></select></Campo>}
+          {T.sinPreguntar.length > 0 && <p className="apagado">{deFicha ? "Sin ninguna respuesta" : "Sin datos en esta medición"}: {enLista(T.sinPreguntar)}.</p>}
           <div className="botones"><Boton tipo="principal" icono={Download} onClick={descargar}>Descargar tabulados</Boton></div>
         </section>
-        <Aspecto aspecto={e.informe?.aspecto ?? {}} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x } } }))} />
+        <Aspecto deFicha={deFicha} aspecto={aspecto} conLogo={deFicha} alCambiar={poner} />
       </div>
     </div>
   );
+}
+
+export function Tabulados({ estudio: e, orden }) {
+  const l = useMemo(() => medicionesConDatos(e).map((m) => tabular(e, orden, m.id)).filter(Boolean), [e, orden]);
+  return <VistaTabulados l={l} x={{ estudio: e.nombre, ejemplo: e.ejemplo, varios: e.varios }} nombre={`tabulados-${idDesde(e.nombre)}-${hoyIso()}.xlsx`} aspecto={e.informe?.aspecto ?? {}} poner={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x } } }))}
+    detalle="Respuestas de cada pregunta en porcentajes y en casos, con su base. El archivo lleva todas las mediciones y todos los cruces, sin códigos." />;
 }
