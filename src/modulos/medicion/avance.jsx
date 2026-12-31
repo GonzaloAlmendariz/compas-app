@@ -12,7 +12,7 @@ import { cambiarEstudio } from "../../estado/tienda.js";
 import { fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo } from "../../ui/piezas.jsx";
 import { bajar } from "../descargas.jsx";
-import { Figura, Lista, Tabla, Texto, paginaDe } from "./impreso.jsx";
+import { Marco, Figura, Lista, Tabla, Texto, paginaDe } from "./impreso.jsx";
 import { tonos } from "./vista-informe.jsx";
 
 /** A: objeto de informeDeAvance() */
@@ -38,7 +38,7 @@ export function Avance({ estudio: e, orden }) {
   const poner = (x) => cambiarEstudio((y) => ({ informe: { ...y.informe, avance: { ...y.informe?.avance, ...x } } }));
   return (
     <div className="dos-columnas informes">
-      <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>Informe completo</p></div><div className="impreso-marco" ref={hoja}><Hoja A={A} hoy={hoy} /></div></section>
+      <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>Informe completo</p></div><Marco hoja={hoja}><Hoja A={A} hoy={hoy} /></Marco></section>
       <div className="columna">
         <section className="bloque">
           <div className="bloque__titulo"><h2>Informe de avance</h2><p>Registros recibidos, fuentes con su responsable y datos por revisar de una medición. No da cifras de los indicadores.</p></div>

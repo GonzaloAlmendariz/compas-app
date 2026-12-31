@@ -36,7 +36,7 @@ import { Referencias } from "./referencias.jsx";
 import { Evaluacion } from "./evaluacion.jsx";
 import { preguntasDeEvaluacion } from "../../dominio/medicion/evaluacion.js";
 import { Muestra } from "./muestra.jsx";
-import { Impreso, paginaDe } from "./impreso.jsx";
+import { Marco, Impreso, paginaDe } from "./impreso.jsx";
 import { Tabulados } from "./tabulados.jsx";
 import { Laminas, PaginaDeResumen, PaginaDelIndicador, Seguimiento } from "./vista-informe.jsx";
 
@@ -96,7 +96,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
     <div className="dos-columnas informes">
       <section className="bloque informes__previa">
         <div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
-        {archivo === "word" ? <div className="impreso-marco" ref={hoja}><Impreso m={m} hoy={hoy} /></div> : archivo === "presentacion" ? <Laminas m={m} hoy={hoy} /> : archivo === "lectura" ? <iframe className="informes__pagina" title="Página de resultados" sandbox="allow-scripts" srcDoc={escribirLectura(m, hoy)} /> : archivo === "seguimiento" ? <Seguimiento m={m} /> : archivo === "resumen" && m.varias ? <PaginaDeResumen m={m} hoy={hoy} /> : <PaginaDelIndicador M={m} m={visto} hoy={hoy} breve={archivo === "resumen"} />}
+        {archivo === "word" ? <Marco hoja={hoja}><Impreso m={m} hoy={hoy} /></Marco> : archivo === "presentacion" ? <Laminas m={m} hoy={hoy} /> : archivo === "lectura" ? <iframe className="informes__pagina" title="Página de resultados" sandbox="allow-scripts" srcDoc={escribirLectura(m, hoy)} /> : archivo === "seguimiento" ? <Seguimiento m={m} /> : archivo === "resumen" && m.varias ? <PaginaDeResumen m={m} hoy={hoy} /> : <PaginaDelIndicador M={m} m={visto} hoy={hoy} breve={archivo === "resumen"} />}
       </section>
       <div className="columna">
         <section className="bloque">
@@ -115,7 +115,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
           <ul className="informes__estado">{ids.map((id) => { const x = e.informe?.[id], cambios = x ? cambiosDesdeInforme(e, id) : []; return <li key={id}><span>{ARCHIVOS[id].nombre}</span>{x ? <Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /> : <span className="apagado">Sin descargar</span>}</li>; })}</ul>
           <Boton icono={FolderDown} onClick={todos}>Descargar los {ids.length} en un .zip</Boton></Plegable>
         {posibles.length > 1 && <Plegable titulo="Indicadores incluidos" estado={`${van.length} de ${posibles.length}`}><fieldset className="casillas" aria-label="Indicadores incluidos">{posibles.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={van.includes(i.id)} disabled={van.length === 1 && van[0] === i.id} title={van.length === 1 && van[0] === i.id ? "El informe necesita al menos un indicador" : undefined} onChange={(x) => incluir(i.id, x.target.checked)} />{nombreIndicador(i)}</label>)}</fieldset></Plegable>}
-        {partes.length > 0 && <Plegable titulo="Partes incluidas" estado={`${partes.filter((p) => !fuera.includes(p.id)).length} de ${partes.length}`}><fieldset className="casillas" aria-label="Partes incluidas">{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}{archivo === "presentacion" && enTablas(m) && <p className="apagado">Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador.</p>}{archivo === "presentacion" && !enTablas(m) && m.indicadores[0].cruces.some((c) => soloEnTabla(m, c)) && <p className="apagado">Un cruce con más de 12 categorías va solo en la tabla que reúne los indicadores. El informe en Word lo muestra completo.</p>}</fieldset></Plegable>}
+        {partes.length > 0 && <Plegable titulo="Partes incluidas" estado={`${partes.filter((p) => !fuera.includes(p.id)).length} de ${partes.length}`}><fieldset className="casillas" aria-label="Partes incluidas">{archivo === "word" && <label className="casilla"><input type="checkbox" checked={Boolean(e.informe?.numerar)} onChange={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, numerar: x.target.checked } }))} />Numerar tablas y gráficos</label>}{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}{archivo === "presentacion" && enTablas(m) && <p className="apagado">Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador.</p>}{archivo === "presentacion" && !enTablas(m) && m.indicadores[0].cruces.some((c) => soloEnTabla(m, c)) && <p className="apagado">Un cruce con más de 12 categorías va solo en la tabla que reúne los indicadores. El informe en Word lo muestra completo.</p>}</fieldset></Plegable>}
         {["word", "seguimiento"].includes(archivo) && <Muestra estudio={e} />}
         {archivo !== "seguimiento" && <Referencias estudio={e} personales={personales} />}
         {["word", "presentacion", "lectura"].includes(archivo) && <Evaluacion estudio={e} conRespuesta citas={citas} cifras={todas} personales={personales} />}

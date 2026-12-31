@@ -23,7 +23,7 @@ import { Segmentado } from "../ui/segmentado.jsx";
 import { bajar } from "./descargas.jsx";
 import { Aspecto } from "./medicion/aspecto.jsx";
 import { ManualDeFicha } from "./medicion/manual.jsx";
-import { Indice, Figura, Lista, paginaDe, Tabla, Texto } from "./medicion/impreso.jsx";
+import { Marco, Indice, Figura, Lista, paginaDe, Tabla, Texto } from "./medicion/impreso.jsx";
 import { Laminas, tonos } from "./medicion/vista-informe.jsx";
 import { FiltroPeriodo, usePeriodo } from "./periodo.jsx";
 import { filtrarLista } from "./resultados.jsx";
@@ -96,7 +96,7 @@ export function InformesFicha({ calculo, ir }) {
       {cabeza}
       <div className="dos-columnas informes">
         <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
-          {cual === "word" ? <div className="impreso-marco" ref={hoja}><Hoja m={previa} hoy={hoy} /></div> : cual === "lectura" ? <iframe className="informes__pagina" title="Página de resultados" sandbox="allow-scripts" srcDoc={escribirLecturaFicha(previa, hoy)} /> : <Laminas m={previa} hoy={hoy} de={laminasDelConsolidado} />}</section>
+          {cual === "word" ? <Marco hoja={hoja}><Hoja m={previa} hoy={hoy} /></Marco> : cual === "lectura" ? <iframe className="informes__pagina" title="Página de resultados" sandbox="allow-scripts" srcDoc={escribirLecturaFicha(previa, hoy)} /> : <Laminas m={previa} hoy={hoy} de={laminasDelConsolidado} />}</section>
         <div className="columna">
           <section className="bloque">
             <div className="bloque__titulo"><h2>{a.titulo}</h2><p>{a.detalle}</p></div>

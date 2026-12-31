@@ -14,7 +14,7 @@ import { fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Vacio } from "../../ui/piezas.jsx";
 import { bajar } from "../descargas.jsx";
 import { Aspecto } from "./aspecto.jsx";
-import { Indice, Figura, Lista, paginaDe, Tabla } from "./impreso.jsx";
+import { Marco, Indice, Figura, Lista, paginaDe, Tabla } from "./impreso.jsx";
 import { tonos } from "./vista-informe.jsx";
 
 /** F: objeto de fichas() */
@@ -41,7 +41,7 @@ function ConDatos({ e, M, cruces }) {
   const id = cruces.some((c) => c.id === elegido) ? elegido : cruces.find((c) => c.id !== "grupo")?.id ?? cruces[0].id, F = useMemo(() => fichas(M, id), [M, id]), nombre = `resultados-por-${idDesde(F.cruce)}-${idDesde(e.nombre)}-${hoy}`;
   return (
     <div className="dos-columnas informes">
-      <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>Todas las fichas</p></div><div className="impreso-marco" ref={hoja}><Hoja F={F} hoy={hoy} /></div></section>
+      <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>Todas las fichas</p></div><Marco hoja={hoja}><Hoja F={F} hoy={hoy} /></Marco></section>
       <div className="columna">
         <section className="bloque">
           <div className="bloque__titulo"><h2>{F.tipo}</h2><p>Una tabla que compara y una hoja por categoría, con sus indicadores frente al total del estudio.</p></div>

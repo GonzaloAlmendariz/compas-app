@@ -1,6 +1,6 @@
 // Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
 import { filasDeReferencias, NOTA_REFERENCIA } from "../../dominio/medicion/referencias.js";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cifrasDePregunta, criterioDe, tituloDePregunta, NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_FUENTES, NOTA_INFORMADAS, NOTA_INICIO, fijadosEnTexto, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMuestreo, filasDeMismos, filasDeSeguimiento, filasPorFuente, hayAvance, masEfecto, notaDeOmitidas, porBase, repartirCruces, resumenDe, soloRepite, tablaInformadas, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "../../datos/panorama.js";
 import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
@@ -10,6 +10,17 @@ import { fecha } from "../../textos/formatos.js";
 import { Grafico, tinte, tonos } from "./vista-informe.jsx";
 import estilos from "./impreso.css";
 
+/** Marco de la vista previa. Lo que no entra en un ancho angosto se desplaza de costado, y solo entonces recibe el foco para verlo con el teclado. */
+export function Marco({ hoja, children }) {
+  useEffect(() => {
+    const medir = () => hoja.current?.querySelectorAll(".impreso__tabla, .impreso figure").forEach((x) => {
+      const tabla = x.localName === "div"; if (x.scrollWidth <= x.clientWidth + 1) { x.removeAttribute("tabindex"); if (tabla) { x.removeAttribute("role"); x.removeAttribute("aria-label"); } return; }
+      x.tabIndex = 0; if (tabla) { x.setAttribute("role", "region"); x.setAttribute("aria-label", `Tabla. ${x.querySelector("th")?.textContent ?? ""}`); }
+    });
+    medir(); if (typeof ResizeObserver === "undefined") return undefined; const ro = new ResizeObserver(medir); ro.observe(hoja.current); return () => ro.disconnect();
+  });
+  return <div className="impreso-marco" ref={hoja}>{children}</div>;
+}
 export const Texto = ({ t, id, nombre = TEXTOS.find((x) => x.id === id).nombre.toLowerCase() }) => (t ? t.split(/\n+/).map((x, i) => <p key={i}>{x}</p>) : <p><span className="pendiente">[Pendiente: {nombre}]</span></p>);
 /** filas: textos, la primera es la cabecera. Lo que va después de un salto de línea es detalle de la celda. */
 export function Tabla({ filas: [cab, ...filas], lineas, anchos, fondo }) {
@@ -59,7 +70,7 @@ function GruposAlInicio({ m }) {
 export function Impreso({ m, hoy }) {
   const t = m.textos, L = m.indicadores, propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
   return (
-    <article className="impreso" style={{ ...tonos(m.aspecto), ...propia }}>
+    <article className={`impreso${m.numerar ? " impreso--numerado" : ""}`} style={{ ...tonos(m.aspecto), ...propia }}>
       <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2>{L.map((x) => <p key={x.id}>{x.indicador}</p>)}<p>{[m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
       <section><h3>Resumen ejecutivo</h3>{!m.varias && <p>{m.oraciones.join(" ")}</p>}<Tabla filas={filasDeSeguimiento(m)} />{notaDeOmitidas(m) && <p className="nota">{notaDeOmitidas(m)}</p>}{hayAvance(m) && <p className="nota">{NOTA_AVANCE}</p>}<Texto t={t.resumen} id="resumen" />{m.referencias?.length > 0 && <><h4>Valores de referencia</h4><Tabla filas={filasDeReferencias(m.referencias)} /><p className="nota">{NOTA_REFERENCIA}</p></>}</section>
       <section><h3>Objetivos y alcance</h3><Texto t={t.objetivos} id="objetivos" /></section>

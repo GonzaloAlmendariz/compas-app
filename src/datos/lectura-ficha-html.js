@@ -7,7 +7,7 @@ import { contraste } from "./aspecto.js";
 import { redondear } from "../dominio/util.js";
 
 const d1 = (x) => redondear(x, 1).toFixed(1), n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-const tabla = ([cab, ...filas]) => `<div class="tabla"><table><thead><tr>${cab.map((x) => `<th>${e(x)}</th>`).join("")}</tr></thead><tbody>${filas.map((f) => `<tr>${f.map((x, i) => (i ? `<td>${e(x)}</td>` : `<th>${e(x)}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
+const tabla = ([cab, ...filas]) => `<div class="tabla" tabindex="0" role="region" aria-label="Tabla"><table><thead><tr>${cab.map((x) => `<th>${e(x)}</th>`).join("")}</tr></thead><tbody>${filas.map((f) => `<tr>${f.map((x, i) => (i ? `<td>${e(x)}</td>` : `<th>${e(x)}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
 /** Una barra apilada por categoría, con su base. El porcentaje va escrito donde cabe, y todos están en la tabla. */
 function apiladas(filas, columna, de) {
   const tonos = barrasDelConsolidado(filas, columna)[0].g.tonos.map((h) => de(h)), tinta = (h) => (contraste(h.slice(1), "FFFFFF") >= 4.5 ? "#fff" : `#${C.tinta}`);

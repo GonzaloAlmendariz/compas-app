@@ -13,7 +13,7 @@ import { fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo } from "../../ui/piezas.jsx";
 import { bajar } from "../descargas.jsx";
 import { Aspecto } from "./aspecto.jsx";
-import { Indice, Lista, paginaDe, Tabla, Texto } from "./impreso.jsx";
+import { Marco, Indice, Lista, paginaDe, Tabla, Texto } from "./impreso.jsx";
 import { tonos } from "./vista-informe.jsx";
 
 /** P: objeto de manualDeAplicacion() */
@@ -48,7 +48,7 @@ function Vista({ P, deFicha, detalle, sinAyuda, editar: [rotulo, editar], campos
   const hoy = hoyIso(), hoja = useRef(null), nombre = `manual-${idDesde(P.estudio)}-${hoy}`;
   return (
     <div className="dos-columnas informes">
-      <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>Manual completo</p></div><div className="impreso-marco" ref={hoja}><HojaDelManual P={P} hoy={hoy} /></div></section>
+      <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>Manual completo</p></div><Marco hoja={hoja}><HojaDelManual P={P} hoy={hoy} /></Marco></section>
       <div className="columna">
         <section className="bloque">
           <div className="bloque__titulo"><h2>Manual de aplicación</h2><p>{detalle}</p></div>

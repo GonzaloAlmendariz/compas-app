@@ -18,7 +18,7 @@ import { bajar } from "../descargas.jsx";
 import { Aspecto } from "./aspecto.jsx";
 import { Evaluacion } from "./evaluacion.jsx";
 import { Muestra } from "./muestra.jsx";
-import { Indice, Lista, paginaDe, Tabla, Texto } from "./impreso.jsx";
+import { Marco, Indice, Lista, paginaDe, Tabla, Texto } from "./impreso.jsx";
 import { tonos } from "./vista-informe.jsx";
 
 /** P: objeto de planDeMedicion() */
@@ -44,7 +44,7 @@ export function Plan({ estudio: e, orden }) {
   const informe = (campo, x) => cambiarEstudio((y) => ({ informe: { ...y.informe, [campo]: { ...y.informe?.[campo], ...x } } }));
   return (
     <div className="dos-columnas informes">
-      <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>Plan completo</p></div><div className="impreso-marco" ref={hoja}><Hoja P={P} hoy={hoy} /></div></section>
+      <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>Plan completo</p></div><Marco hoja={hoja}><Hoja P={P} hoy={hoy} /></Marco></section>
       <div className="columna">
         <section className="bloque">
           <div className="bloque__titulo"><h2>Plan de medición</h2><p>Indicadores con su ficha, variables, fuentes previstas y muestra. No necesita registros.</p></div>

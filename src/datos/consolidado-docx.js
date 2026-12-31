@@ -45,7 +45,7 @@ export function piezasDelCambio(c) {
     titulo: `Cambio desde ${a}`, partes: [parte(0), parte(1)],
     base: `${ev(c.n)} de ${b} ${c.n === 1 ? "tiene" : "tienen"} otra de ${a} con el mismo código y tipo. ${c.soloDespues} no la ${c.soloDespues === 1 ? "tiene" : "tienen"}. De ${a}, ${c.soloAntes} no se ${c.soloAntes === 1 ? "repitió" : "repitieron"} en ${b}.`,
     puntaje: p.base ? `De ${ev(p.base)} con puntaje completo en ambos periodos, ${p.suben} ${p.suben === 1 ? "sube" : "suben"}, ${p.bajan} ${p.bajan === 1 ? "baja" : "bajan"} y ${p.base - p.suben - p.bajan} no ${p.base - p.suben - p.bajan === 1 ? "cambia" : "cambian"}. La mediana del cambio es ${signo(p.mediana)} puntos.` : "Ninguna tiene puntaje completo en ambos periodos.",
-    pasos: [["", ...c.resultados.map((x) => x.nombre), "Total"], ...c.pasos.map((f) => [f.nombre, ...f.a, f.a.reduce((s, x) => s + x, 0)])], notaPasos: `Filas: resultado en ${a}. Columnas: resultado en ${b}.`,
+    pasos: [[`Resultado en ${a}`, ...c.resultados.map((x) => x.nombre), "Total"], ...c.pasos.map((f) => [f.nombre, ...f.a, f.a.reduce((s, x) => s + x, 0)])], notaPasos: `Filas: resultado en ${a}. Columnas: resultado en ${b}.`,
     criterios: suben.length + bajan.length ? [["Criterio", a, b, "Cambio", "Base"], ...[...suben, ...bajan].map((x) => [x.texto, d1(x.antes), d1(x.despues), signo(x.cambio), x.base])] : null, notaCriterios: "Promedio de 0 a 100 puntos entre quienes respondieron en ambos periodos. Hasta cinco que suben y cinco que bajan.",
   };
 }
