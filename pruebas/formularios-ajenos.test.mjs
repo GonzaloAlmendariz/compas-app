@@ -73,3 +73,7 @@ test("la especificación de cualquier opción se reconoce por su nombre", () => 
   const x = leido(["type", "name", "label", "relevant"], ["select_one agua", "origen", "¿De dónde?", ""], ["text", "origen_otro", "Pozo: ¿cuál?", "${origen} = 'pozo'"], ["text", "nota", "¿Cuál es?", "${origen} = 'rio'"]);
   assert.deepEqual([x.de("origen").opciones.map((o) => Boolean(o.especifica)), x.control.map((c) => c.id)], [[false, true, false], ["nota"]]);
 });
+test("formularios ajenos: límites por cantidad de cifras o con el número delante, y una condición que siempre se cumple", () => {
+  const l = leerXlsform([{ nombre: "survey", filas: [["type", "name", "label", "constraint", "relevant"], ["integer", "tel", "Teléfono", "string-length(.) = 9", "true()"], ["integer", "dni", "Documento", "regex(., '^[0-9]{8}$')"], ["integer", "anexo", "Anexo", "regex(., '^\\d{1,3}$')"], ["integer", "edad", "Edad", "0 <= . and 110 > .", "true() and ${tel} > 5"], ["decimal", "peso", "Peso", "(0.5 < .) and . < 200"]] }, { nombre: "choices", filas: [["list_name", "name", "label"]] }]);
+  assert.deepEqual(l.preguntas.map((p) => [p.variable.minimo, p.variable.maximo]), [[1e8, 999999999], [1e7, 99999999], [0, 999], [0, 109], [0.5, 200]]); assert.deepEqual(l.preguntas.map((p) => p.variable.si ?? null), [null, null, null, { v: "tel", op: ">", n: 5 }, null]); assert.ok(l.preguntas.every((p) => !p.avisos.some((a) => /No se pudo/.test(a))));
+});

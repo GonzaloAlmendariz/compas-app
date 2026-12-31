@@ -41,6 +41,11 @@ function leerLimites(t, decimales) {
 }
 const LIMITE = /^\.\s*(>=|<=|>|<)\s*\d+(?:\.\d+)?$/, SOLA = /^not\s*\(\s*selected\s*\(\s*\.\s*,.*and\s*count-selected\s*\(\s*\.\s*\)\s*>\s*1\s*\)$/i, OTRA = new RegExp(`^(?:\\.\\s*(>=|<=|>|<|=)\\s*${V}|${V}\\s*(>=|<=|>|<|=)\\s*\\.)$`), VACIO = new RegExp(`^${V}\\s*=\\s*(?:''|"")$`);
 const LIBRE = new RegExp(`^(?:\\.|${V})\\s*=\\s*\\d+$`);
+/** Límites escritos por la cantidad de cifras, "string-length(.) = 9" o "regex(., '^[0-9]{9}$')", y los que ponen el número delante, "0 <= .". */
+const cifras = (a, b) => `. >= ${a > 1 ? 10 ** (a - 1) : 0} and . <= ${10 ** b - 1}`, AL_REVES = { ">=": "<=", "<=": ">=", ">": "<", "<": ">" };
+const conLimites = (t) => t.replace(/string-length\(\s*(?:string\(\s*)?\.\s*\)?\s*\)\s*=\s*(\d{1,2})(?!\d)/gi, (_, n) => cifras(+n, +n)).replace(/regex\(\s*\.\s*,\s*(['"])\^?(?:\[0-9\]|\\d)\{(\d{1,2})(?:,(\d{1,2}))?\}\$?\1\s*\)/gi, (_, __, a, b) => cifras(+a, +(b ?? a))).replace(/(^|[(\s])(\d+(?:\.\d+)?)\s*(>=|<=|>|<)\s*\.(?![\d.])/g, (_, x, n, s) => `${x}. ${AL_REVES[s]} ${n}`);
+/** "true()" no pide nada. */
+const sinSiempre = (t) => { const p = partir(pelar(t), "and"), l = p.filter((x) => !/^(true\s*\(\s*\)|1\s*=\s*1|1)$/i.test(x)); return l.length === p.length ? t : l.map((x) => (l.length > 1 ? `(${x})` : x)).join(" and "); };
 /** "(límites) or . = 99 or . = 98": los números que se escriben si no se sabe o no se responde. */
 function leerNoSabes(t) {
   for (const p of [...partir(pelar(t), "and"), pelar(t)]) { const o = partir(p, "or"), m = o.map((x) => /^\.\s*=\s*(\d+)$/.exec(x)).filter(Boolean); if (m.length && o.length === m.length + 1 && o.some((x) => partir(x, "and").every((y) => LIMITE.test(y)))) return m.map((x) => Number(x[1])); }
@@ -195,7 +200,7 @@ export function leerXlsform(hojas) {
     if (p.clase === "entero") { Object.assign(p, codigosDe(f.constraint ?? "", p)); avisoDeLimites(f, p); }
     if (abre.cond.length) Object.assign(p, conSaltos({}, abre.cond, abre.alguna)); usados.push(id); r.preguntas.push(p); sumables.set(f.name, { r, p, ...(p.clase === "entero" && { de: id, maximo: p.maximo, decimales: p.decimales }) }); return true;
   };
-  const filas = desplegar(enPasos(deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? "") })), omitir), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas);
+  const filas = desplegar(enPasos(deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? ""), ...(f.relevant && { relevant: sinSiempre(f.relevant) }), ...(f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) }) })), omitir), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas);
   // "¿Acepta participar?" no es un dato del estudio: abre el formulario, y quien no acepta no entra a la base
   const consiente = consentimientoEn(filas, listas, (f) => enPrincipal(f, "label", idioma));
   if (consiente) { const { fila: f, si, no } = consiente, id = nombrar(f.name, usados); usados.push(id);
