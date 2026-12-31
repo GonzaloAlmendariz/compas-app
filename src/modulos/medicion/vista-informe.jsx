@@ -3,7 +3,7 @@ import { createContext, useContext, useMemo } from "react";
 import { notaDeRedondeo } from "../../dominio/medicion/notas-de-informe.js";
 import { barrasDe, crucesAparte, filasDeSeguimiento, notaDeOmitidas, piezasDeBarras, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
 import { esColor, familiaDe, letraDe, LETRAS, nombreEnPortada, temaDe, textoDelLogo, urlDeImagen, urlDeLogo } from "../../datos/aspecto.js";
-import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta } from "../../datos/ooxml.js";
+import { COLOR as C, graficoEvolucion, clavesDePeriodos, enGrafico, basesDePeriodos, graficoCruce, graficoPeriodos, graficoPregunta, seRotula, tituloDePeriodos } from "../../datos/ooxml.js";
 import { letraDeTabla, negrita, laminasDe } from "../../datos/pptx.js";
 import { filasDeReferencias, NOTA_REFERENCIA } from "../../dominio/medicion/referencias.js";
 import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
@@ -25,6 +25,16 @@ const Rotulo = ({ children, b, c = C.tinta, ...p }) => <text textAnchor="middle"
 export function Grafico({ g, w, h, k = 4 / 3 }) {
   const T = useContext(EnIdioma), [[, ...nombres], ...filas] = g.filas.map((f) => f.map((x) => (typeof x === "string" ? T(x) : x))), t = g.t * k;
   const lienzo = (dentro) => <svg viewBox={`0 0 ${w} ${h}`} style={{ fontFamily: LETRA }} fontSize={t}>{dentro}</svg>;
+  if (g.clase === "periodos") {
+    const { minimo, maximo } = g.escala, n = filas.length, x0 = t * 3.2, piso = h - t * (filas.some((f) => f[0].length * t * 0.55 > (w - x0) / n) && n <= 12 ? 2.8 : 1.8), y = (v) => piso - ((v - minimo) / (maximo - minimo)) * (piso - t * 1.6), paso = (w - x0) / n, a = paso * (n < 4 ? 0.4 : n > 12 ? 0.8 : 0.66), centro = (i) => x0 + paso * (i + 0.5), cero = y(Math.max(0, minimo)), salto = Math.ceil(n / 12), f9 = 9 * ((maximo - minimo) / 100);
+    const barra = (i, de, hasta, c) => { const [p, q] = [y(de), y(hasta)]; return <rect x={centro(i) - a / 2} y={Math.min(p, q)} width={a} height={Math.abs(p - q)} fill={tinte(c)} />; };
+    return lienzo(<>
+      {[minimo, (minimo + maximo) / 2, maximo].map((v) => <g key={v}><path d={`M${x0} ${y(v)}H${w}`} stroke={tinte(C.linea)} /><Rotulo x={x0 - 8} y={y(v) + t * 0.33} textAnchor="end" c={C.tinta3}>{maximo >= 1000 ? enGrafico(v, { entero: 1 }) : v}</Rotulo></g>)}
+      {filas.map((f, i) => { const v = g.apila ? f[3] : f[1]; return <g key={i}>{i % salto === 0 && enLineas(f[0], n <= 12 ? Math.floor(paso / (t * 0.55)) : 99).slice(0, 2).map((l, q) => <Rotulo key={q} x={centro(i)} y={piso + t * (1.3 + q * 1.1)}>{l}</Rotulo>)}{typeof v === "number" && (g.apila ? <>{barra(i, 0, f[1], C.base)}{barra(i, f[1], f[3], C.marca)}</> : barra(i, Math.max(0, minimo), v, C.marca))}</g>; })}
+      {g.meta !== null && <path d={`M${x0} ${y(g.meta)}H${w}`} stroke={tinte(C.tinta2)} strokeWidth="1.6" strokeDasharray="7 5" />}
+      {filas.map((f, i) => { const v = g.apila ? f[3] : f[1], dentro = !g.apila && n <= 12 && g.meta !== null && v <= g.meta && v > g.meta - f9 && v > minimo + f9; return typeof v === "number" && seRotula(i, n) && <Rotulo key={i} x={centro(i)} y={dentro ? y(v) + t * 1.2 : Math.min(cero, y(v)) - t * 0.4} b c={dentro ? "FFFFFF" : C.tinta} {...(!dentro && { stroke: "#fff", strokeWidth: 4, paintOrder: "stroke" })}>{enGrafico(v, g.escala)}</Rotulo>; })}
+    </>);
+  }
   if (g.clase === "respuestas") {
     const x0 = Math.max(...filas.map((f) => String(f[0]).length)) * t * 0.55 + 8, ancho = w - x0;
     let lx = x0, renglon = 0; // la leyenda pasa a otro renglón si no cabe
@@ -34,7 +44,7 @@ export function Grafico({ g, w, h, k = 4 / 3 }) {
   }
   if (g.clase === "barras") {
     const k = nombres.length, x0 = w * g.margen, alto = (h - (k > 1 ? t * 2 : 0)) / filas.length, a = (alto * 0.66) / k, largo = (v) => (v / g.tope) * (w - x0), caben = Math.floor((x0 - 12) / (t * 0.52)), claveX = (j) => nombres.slice(0, j).reduce((s, n) => s + n.length * t * 0.56 + t * 2, x0);
-    return lienzo(<>{filas.map(([n, ...v], i) => <g key={i}>{enLineas(n, caben).map((x, q, l) => <Rotulo key={q} x={x0 - 8} y={(i + 0.5) * alto + t * (0.35 + (q - (l.length - 1) / 2) * 1.15)} textAnchor="end">{x}</Rotulo>)}{v.map((p, j) => { const y = i * alto + alto * 0.17 + j * a; return typeof p === "number" && <g key={j}><rect x={x0} y={y} width={largo(p)} height={a - 1} fill={tinte(j === k - 1 ? C.marca : C.base)} /><Rotulo x={x0 + largo(p) + 5} y={y + a / 2 + t * 0.35} textAnchor="start" b={j === k - 1}>{uno(p)}</Rotulo></g>; })}</g>)}
+    return lienzo(<>{filas.map(([n, ...v], i) => <g key={i}>{enLineas(n, caben).map((x, q, l) => <Rotulo key={q} x={x0 - 8} y={(i + 0.5) * alto + t * (0.35 + (q - (l.length - 1) / 2) * 1.15)} textAnchor="end">{x}</Rotulo>)}{v.map((p, j) => { const y = i * alto + alto * 0.17 + j * a; return typeof p === "number" && <g key={j}><rect x={x0} y={y} width={largo(p)} height={a - 1} fill={tinte(j === k - 1 ? C.marca : C.base)} /><Rotulo x={x0 + largo(p) + 5} y={y + a / 2 + t * 0.35} textAnchor="start" b={j === k - 1}>{enGrafico(p, g.escala)}</Rotulo></g>; })}</g>)}
       {k > 1 && nombres.map((n, j) => <g key={n}><rect x={claveX(j)} y={h - t * 1.1} width={t * 0.7} height={t * 0.7} fill={tinte(j === k - 1 ? C.marca : C.base)} /><Rotulo x={claveX(j) + t} y={h - t * 0.45} textAnchor="start" c={C.tinta2}>{n}</Rotulo></g>)}</>);
   }
   const { minimo, maximo } = g.escala, f100 = (maximo - minimo) / 100;
@@ -46,7 +56,7 @@ export function Grafico({ g, w, h, k = 4 / 3 }) {
       const v = f.slice(1, n + 1), nombre = <Rotulo key="n" x={centro(i)} y={h - t * 0.4}>{f[0]}</Rotulo>;
       if (g.clase === "columnas") {
         const a = paso / (n * 1.08 + (filas.length < 4 ? 1.5 : 0.6)), izq = centro(i) - (a * (n * 1.08 - 0.08)) / 2;
-        return <g key={i}>{nombre}{v.map((p, j) => { const x = izq + j * a * 1.08, dentro = g.meta !== null && p >= minimo + 10 * f100 && p <= g.meta && p > g.meta - 9 * f100; return hay(p) && <g key={j}><rect x={x} y={Math.min(y(p), y(Math.max(0, minimo)))} width={a} height={Math.abs(y(Math.max(0, minimo)) - y(p))} fill={tinte(color(j))} /><Rotulo x={x + a / 2} y={dentro ? y(p) + t * 1.2 : y(p) - t * 0.35} b={j === n - 1} c={dentro && j === n - 1 ? "FFFFFF" : C.tinta}>{uno(p)}</Rotulo></g>; })}</g>;
+        return <g key={i}>{nombre}{v.map((p, j) => { const x = izq + j * a * 1.08, dentro = g.meta !== null && p >= minimo + 10 * f100 && p <= g.meta && p > g.meta - 9 * f100; return hay(p) && <g key={j}><rect x={x} y={Math.min(y(p), y(Math.max(0, minimo)))} width={a} height={Math.abs(y(Math.max(0, minimo)) - y(p))} fill={tinte(color(j))} /><Rotulo x={x + a / 2} y={dentro ? y(p) + t * 1.2 : y(p) - t * 0.35} b={j === n - 1} c={dentro && j === n - 1 ? "FFFFFF" : C.tinta}>{enGrafico(p, g.escala)}</Rotulo></g>; })}</g>;
       }
       const sigue = g.clase === "evolucion" && g.unir && filas[i + 1];
       const dos = n > 1 && hay(v[0]) && hay(v[1]);
@@ -73,6 +83,12 @@ export function PaginaDeResumen({ m: M, hoy }) {
   );
 }
 
+/** Título, leyenda y gráfico de los periodos de un indicador. figura: el componente que lo dibuja. */
+export function Evolucion({ M, m, figura: F = Grafico, clase, texto }) {
+  const claves = clavesDePeriodos(m);
+  return <><h4>{tituloDePeriodos(m.periodos)}</h4>{(claves.length > 0 || m.meta !== null) && <p className={clase}>{claves.map(([n, c]) => <span key={n}><i style={{ background: tinte(c) }} />{n}</span>)}{m.meta !== null && <span><i className="discontinua" />Meta {m.metaTexto}</span>}</p>}<F g={graficoPeriodos(m.periodos, m.meta, 9, m.escalaDePeriodos)} w={642} h={166} texto={texto} />{!m.acumula && !M.periodos.length && <small className="nota">{basesDePeriodos(m)}</small>}</>;
+}
+
 /** Página del indicador del informe en Word o, si es breve, la primera del resumen. M: informe. m: uno de sus indicadores. A escala. */
 export function PaginaDelIndicador({ M, m, hoy, breve }) {
   const filas = repartirCruces(m.cruces).slice(0, breve ? 1 : undefined), aparte = breve && crucesAparte(m), { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre];
@@ -80,9 +96,10 @@ export function PaginaDelIndicador({ M, m, hoy, breve }) {
       <div className="previa__marco" style={tonos(M.aspecto)}><div className="hoja-word" role="img" aria-label={`${m.indicador}. ${m.oraciones.join(" ")}`}><div aria-hidden="true">
         {breve ? <><Membrete aspecto={M.aspecto} /><p className="hoja-word__tipo">{M.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{M.ejemplo && ". Datos inventados"}</p><h2>{M.estudio}</h2><p className="hoja-word__texto">{m.oraciones.join(" ")}</p><h4>{m.indicador}</h4></> : <h3>{m.indicador}</h3>}
         <div className="hoja-word__cifras">{cifras.map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota}</span></p>)}</div>
+        {m.periodos && <Evolucion M={M} m={m} clase="hoja-word__leyenda" />}
         {!breve && m.mediciones.length > 2 && <><h4>Evolución</h4><Grafico g={graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala)} w={642} h={151} /></>}
         {m.preguntas.map((q) => <div key={q.pregunta}><h4>{q.pregunta}</h4><Grafico g={graficoPregunta(q).g} w={642} h={graficoPregunta(q).px} /></div>)}
-        {m.cruces.length > 0 && <p className="hoja-word__leyenda">{nombres.map((n, i) => <span key={n}><i style={{ background: tinte(i === nombres.length - 1 ? C.marca : C.base) }} />{n}</span>)}{m.meta !== null && <span><i className="discontinua" />Meta {m.metaTexto}</span>}</p>}
+        {m.cruces.length > 0 && (m.dos || m.metaDeGrupos !== null) && <p className="hoja-word__leyenda">{nombres.map((n, i) => <span key={n}><i style={{ background: tinte(i === nombres.length - 1 ? C.marca : C.base) }} />{n}</span>)}{m.metaDeGrupos !== null && <span><i className="discontinua" />Meta {m.metaTexto}</span>}</p>}
         {filas.map((fila) => <div key={fila[0].nombre} className="hoja-word__cruces">{fila.map((c) => <div key={c.nombre}><h4>{c.nombre}</h4><Grafico g={graficoCruce(c, nombres, m).g} w={fila.length > 1 ? 306 : 642} h={graficoCruce(c, nombres, m).px} /><small>{porBase(m, c)}</small></div>)}</div>)}
         {aparte && <small>{aparte}</small>}
         <div className="hoja-word__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>{breve && <Referencias M={M} />}
