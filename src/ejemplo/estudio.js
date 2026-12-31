@@ -1,4 +1,6 @@
 // Estudio inventado: hogares que tratan el agua que beben, con tres fuentes de línea base y una de cierre.
+import { registrarCifras } from "../dominio/medicion/informadas.js";
+import { ordenar } from "../dominio/medicion/ordenar.js";
 const opciones = (...r) => r.map((rotulo) => ({ valor: rotulo.toLowerCase().replace(/ /g, "_"), rotulo }));
 const SECCIONES = [{ id: "s_hogar", nombre: "Datos del hogar", si: null }, { id: "s_agua", nombre: "Agua para beber", si: null }];
 const VARIABLES = [
@@ -33,7 +35,7 @@ const CON = new Set([1, 3, 4, 5, 8, 9, 10, 15, 19, 20]);
 const firma = { autor: "Equipo técnico", fecha: "2026-03-19" };
 const codigo = (n, valor) => [`h_tratamiento|encuesta|=${n}`, { valor, ...firma, motivo: `Código ${n} en el cuestionario de esa encuesta` }];
 
-export const ESTUDIO_EJEMPLO = {
+const EJEMPLO = {
   nombre: "Agua en seis regiones", revisor: "", semilla: "ejemplo", ejemplo: true,
   uno: "hogar", varios: "hogares", indicadores: INDICADORES,
   secciones: SECCIONES, variables: VARIABLES,
@@ -49,6 +51,10 @@ export const ESTUDIO_EJEMPLO = {
     { id: "promotores_seguimiento", nombre: "Registro de promotores", responsable: "Elsa Yupanqui", medicion: "seguimiento", limite: "2027-01-29", fuente: null },
   ],
 };
+
+/** Las cifras de la línea base se informaron cuando todavía faltaba una de sus tres fuentes. */
+const alInformar = { ...EJEMPLO, fuentes: EJEMPLO.fuentes.filter((f) => f.medicion === "base" && f.id !== "encuesta"), valores: {} };
+export const ESTUDIO_EJEMPLO = { ...EJEMPLO, ...registrarCifras(alInformar, ordenar(alInformar), { documento: "Reporte preliminar", autor: "Equipo técnico", fecha: "2026-03-18" }) };
 
 /** Como empieza un estudio nuevo: con su código y un indicador por definir. */
 export const estudioInicial = (semilla) => { const e = estudioVacio(semilla); return { ...e, variables: e.variables.slice(0, 1), indicadores: [{ ...e.indicadores[0], cond: [] }] }; };
