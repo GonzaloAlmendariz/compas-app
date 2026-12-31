@@ -52,7 +52,7 @@ try {
   await paso("abrir el mismo archivo trae los cambios que le faltan", async () => { await c.responder([elegir(uno)]); await c.menu("Archivo", "Abrir..."); assert.match(await c.titulo(), /^\*Huertos del norte/); });
   await paso("cerrar guardando pasa el cambio al archivo", async () => { await c.responder([boton(0)]); await c.cerrar(); assert.equal(leer(uno).estudio.nombre, "Huertos del norte"); });
   await paso("un cierre forzado no pierde lo escrito", async () => {
-    c = await abrir(); await nombrar(c.p, "Huertos de la costa"); const p = c.app.process(); await Promise.all([new Promise((r) => p.once("exit", r)), p.kill("SIGKILL")]);
+    c = await abrir(); await nombrar(c.p, "Huertos de la costa"); const p = c.app.process(); await Promise.all([new Promise((r) => p.once("exit", r)), p.kill("SIGKILL")]); await new Promise((r) => setTimeout(r, 1500)); // el sistema tarda en soltar los archivos
     c = await abrir(); assert.match(await c.titulo(), /^\*Huertos de la costa/);
   });
   await paso("si otra persona cambió el archivo, se avisa antes de reemplazarlo", async () => {
@@ -85,5 +85,6 @@ try {
   await paso("la app no sale a internet", async () => { assert.equal(await c.p.evaluate(() => fetch("https://example.com").then(() => "sí", () => "no")), "no"); assert.deepEqual(pedidos.filter((u) => u !== "https://example.com/"), []); });
   await c.responder([boton(1)]); await c.cerrar(); assert.equal(leer(trabajo).formato, 1); assert.deepEqual(fallas, []);
   console.log("Todo el recorrido pasó");
-} finally { if (!process.exitCode) rmSync(casa, { recursive: true, force: true }); }
+} catch (e) { console.error(`Falló: ${enPaso}\n${e.stack}`); process.exit(1); }
+try { rmSync(casa, { recursive: true, force: true }); } catch { /* en Windows, un archivo puede seguir en uso */ }
 process.exit(0);
