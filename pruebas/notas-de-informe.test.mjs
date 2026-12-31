@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
-import { cambioPorGrupo, escribirInforme } from "../src/datos/docx.js";
+import { cambioPorGrupo, escribirInforme, escribirResumen, rangosPorCompletar } from "../src/datos/docx.js";
 import { informe } from "../src/dominio/medicion/informe.js";
 import { cambioPorRedondeo, detalleEnAnexo, limitesAparte, notaDeRedondeo, preguntasSinRepetir } from "../src/dominio/medicion/notas-de-informe.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
@@ -33,4 +33,9 @@ test("detalle en anexos: con varios indicadores, sus tablas salen de la página 
   const e = structuredClone(E), M = informe(e, ordenar(e), "2026-12-31"), t = strFromU8(unzipSync(escribirInforme(M, "2026-12-31"))["word/document.xml"]).replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "").replaceAll("&quot;", '"'), fin = t.indexOf("\nLimitaciones\n", t.indexOf("\nMetodología\n", t.indexOf("\nMetodología\n") + 1));
   assert.ok(fin > 0); assert.ok(!/\n(Efecto de cada fuente en la cifra|Comparación entre grupos)\n/.test(t.slice(0, fin))); for (const m of M.indicadores) { assert.ok(t.includes(`\nAnexo. ${m.indicador}\n`, fin)); assert.ok(t.includes(detalleEnAnexo(M, m))); assert.ok(limitesAparte(m).every((x) => t.includes(x))); }
   assert.equal(t.slice(fin).split("\nComparación entre grupos\n").length - 1, 4); assert.match(detalleEnAnexo(M, M.indicadores[0]), /^La comparación entre grupos, el efecto .* están en "Anexo\. Hogares que tratan el agua que beben"\.$/);
+});
+test("resumen de varios indicadores: los rangos van en una tabla y el cambio de cada grupo bajo los hallazgos", () => {
+  const e = structuredClone(E), M = informe(e, ordenar(e), "2026-12-31"), f = rangosPorCompletar(M), t = strFromU8(unzipSync(escribirResumen(M, "2026-12-31"))["word/document.xml"]).replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "").replaceAll("&quot;", '"');
+  assert.ok(f.length > 1); for (const x of f.slice(1).flat()) assert.ok(t.includes(x.split("\n")[0]), x); for (const x of M.sinRangos) assert.ok(t.includes(x), x); assert.ok(t.indexOf("\nHallazgos\n") < t.indexOf("\nCambio por grupo\n") && t.indexOf("\nCambio por grupo\n") < t.indexOf("\nConclusiones\n"));
+  assert.equal(rangosPorCompletar({ ...M, varias: false }), null);
 });

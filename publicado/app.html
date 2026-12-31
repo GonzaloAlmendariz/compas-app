@@ -24719,12 +24719,14 @@ ${m.estadoMeta}` : "")])];
     return [...M.textos.recomendaciones ? [textoDelEquipo(M.textos.recomendaciones)] : [], tabla2(k, t.filas.map((f, i2) => i2 ? f.map((x2) => x2.split("\n").map((y) => p(r(y, { s: 9.5 }), { despues: 20 })).join("")) : f), { cabeza: 1 })];
   };
   var evaluacionDe = (M) => M.evaluacion?.length ? [nuevaPagina("Preguntas de evaluación"), ...M.evaluacion.flatMap((q) => [h2(tituloDePregunta(q)), ...q.criterio ? [p(r(criterioDe(q), { c: COLOR.tinta2, s: 9.5 }), { junto: 1 })] : [], ...q.van.length ? [seguimientoDe(cifrasDePregunta(M, q), false), p(r("", { s: 4 }), { despues: 0 })] : [], ...q.nota ? [p(r(q.nota, { c: COLOR.tinta2, s: 9.5 }))] : [], textoDelEquipo(q.respuesta, "respuesta")])] : [];
+  var conDetalle = (x2, b) => {
+    const [a, ...mas2] = String(x2).split("\n");
+    return p(r(a, { b, s: 9.5 }), { despues: 0 }) + mas2.map((y) => p(r(y, { c: COLOR.tinta2, s: 8.5 }), { despues: 0 })).join("");
+  };
+  var detalladas = ([cab, ...l]) => [cab, ...l.map((f) => f.map((x2, c) => conDetalle(x2, c === 0)))];
   var panoramaDe = (M) => M.panorama.flatMap((P2) => [h1(tituloDePanorama(P2)), ...tablasDePanorama(P2).flatMap((t, j) => {
-    const n3 = t.filas[0].length - 1, k = Math.floor((ANCHO - 2200) / n3), celda2 = (x2, q, c) => {
-      const [a, ...b] = x2.split("\n");
-      return p(r(a, { b: c === 0 || q === t.filas.length - 1, s: 9.5 }), { despues: 0 }) + b.map((y) => p(r(y, { c: COLOR.tinta2, s: 8.5 }), { despues: 0 })).join("");
-    };
-    return [...j ? [p("", { despues: 60 })] : [], tabla2([ANCHO - k * n3, ...Array(n3).fill(k)], [t.filas[0], ...t.filas.slice(1).map((f, q) => f.map((x2, c) => celda2(x2, q + 1, c)))], { cabeza: 1, margen: 90, fondo: (q, c) => t.fondo(q, c) })];
+    const n3 = t.filas[0].length - 1, k = Math.floor((ANCHO - 2200) / n3);
+    return [...j ? [p("", { despues: 60 })] : [], tabla2([ANCHO - k * n3, ...Array(n3).fill(k)], [t.filas[0], ...t.filas.slice(1).map((f, q) => f.map((x2, c) => conDetalle(x2, c === 0 || q + 1 === t.filas.length - 1)))], { cabeza: 1, margen: 90, fondo: (q, c) => t.fondo(q, c) })];
   }), p(r(notaDePanorama(P2), { c: COLOR.tinta2, s: 9 }), { antes: 120 })]);
   var filaDe = (d, i2) => {
     const f = d.filasDeCruces[i2];
@@ -24760,9 +24762,25 @@ ${m.unidad}` : ""), ...nombres.map((n3) => celda2(m, n3)), ...dos ? [diferencia(
     };
   }
   var TITULO_CAMBIO = "Cambio por grupo";
-  var cambioDe2 = (M) => {
+  function rangosPorCompletar(M) {
+    const L3 = M.indicadores.filter((m) => m.porCompletar.some(Boolean)), medidas = [...new Set(M.indicadores.flatMap((m) => m.mediciones.map((x2) => x2.nombre)))];
+    if (!M.varias || !L3.length || medidas.length > 4) return null;
+    return [["Indicador", ...medidas], ...L3.map((m) => [m.indicador, ...medidas.map((n3) => {
+      const k = m.mediciones.findIndex((x3) => x3.nombre === n3), x2 = m.porCompletar[k];
+      return k < 0 ? "Sin dato" : x2 ? `${x2.rango}
+${x2.falta}` : `${m.pc(m.mediciones[k].cifra)}
+Completa`;
+    })])];
+  }
+  var TITULO_RANGOS = "Rango de cada cifra con los datos por completar";
+  var NOTA_RANGOS = "Una cifra quedaría dentro de su rango al completar esos datos. No es un margen de error de la muestra.";
+  var rangosDe = (M) => {
+    const f = rangosPorCompletar(M), n3 = f && f[0].length - 1, k = f && Math.min(2100, Math.floor(6800 / n3));
+    return f ? [h2(TITULO_RANGOS), tabla2([ANCHO - k * n3, ...Array(n3).fill(k)], detalladas(f), { cabeza: 1 }), p(r(NOTA_RANGOS, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 })] : [];
+  };
+  var cambioDe2 = (M, h = h1) => {
     const x2 = cambioPorGrupo(M), n3 = x2 && x2.filas[0].length - 1, k = x2 && Math.min(2100, Math.floor(6800 / n3));
-    return x2 ? [h1(TITULO_CAMBIO), tabla2([ANCHO - k * n3, ...Array(n3).fill(k)], x2.filas, { cabeza: 1 }), p(r(x2.nota, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 })] : [];
+    return x2 ? [h(TITULO_CAMBIO), tabla2([ANCHO - k * n3, ...Array(n3).fill(k)], detalladas(x2.filas), { cabeza: 1 }), p(r(x2.nota, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 })] : [];
   };
   function filasDeMismos(m, nombres) {
     const { casos, cifras: cifras3 } = m.mismos, par2 = (x2) => x2.cifra === null ? "Sin dato" : `${m.pc(x2.cifra)}
@@ -24931,6 +24949,7 @@ ${x2.base}`, x2.sin, x2.mueve])];
       ...cifras3,
       (M.varias ? h1 : nuevaPagina)("Hallazgos"),
       d.equipo("resumen"),
+      ...cambioDe2(M, h2),
       h1("Conclusiones"),
       d.equipo("conclusiones"),
       h1("Recomendaciones"),
@@ -24939,7 +24958,8 @@ ${x2.base}`, x2.sin, x2.mueve])];
       ...M.varias ? M.indicadores.map((m) => p([r(`${m.indicador}. `, { b: 1 }), r(m.cuenta)].join(""), { lista: 1 })) : [],
       p(r(M.varias ? fuentes : `Indicador: ${uno2.cuenta} ${preguntas[0]}: ${preguntas[1].replaceAll("\n", " ")} ${fuentes}`)),
       h1("Limitaciones"),
-      ...M.limitaciones.map((t) => p(r(t), { lista: 1 }))
+      ...(rangosPorCompletar(M) ? M.sinRangos : M.limitaciones).map((t) => p(r(t), { lista: 1 })),
+      ...rangosDe(M)
     ].join("");
     return documento2(M, cuerpo2, d.graficos);
   }
@@ -28486,20 +28506,15 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
       s.texto(64, 616, AN - 128, 48, [[[NOTA_REFERENCIA, 14, COLOR.tinta2]]]);
       pie(s, 64, M.estudio + inventados);
     }
-    const enTabla = M.varias && L3[0].mediciones.length <= 4, medidas = [...new Set(L3.flatMap((m) => m.mediciones.map((x2) => x2.nombre)))], pendientes = enTabla ? L3.filter((m) => m.porCompletar.some(Boolean)).map((m) => [m.indicador, ...medidas.map((n3) => {
-      const k = m.mediciones.findIndex((x3) => x3.nombre === n3), x2 = m.porCompletar[k];
-      return k < 0 ? "Sin dato" : x2 ? `${x2.rango}
-${x2.falta}` : `${m.pc(m.mediciones[k].cifra)}
-Completa`;
-    })]) : [];
+    const R = rangosPorCompletar(M), [cabRango, ...pendientes] = R ?? [[]], medidas = cabRango.slice(1);
     for (let i2 = 0; i2 < pendientes.length; i2 += FILAS2) {
       const s = nueva(), k = Math.min(260, Math.floor(760 / medidas.length));
-      titulo(s, `Rango de cada cifra con los datos por completar${pendientes.length > FILAS2 ? `, ${i2 / FILAS2 + 1} de ${Math.ceil(pendientes.length / FILAS2)}` : ""}`);
-      s.tabla(64, 136, [AN - 128 - k * medidas.length, ...Array(medidas.length).fill(k)], [["Indicador", ...medidas], ...pendientes.slice(i2, i2 + FILAS2)], 76, { hasta: 610 });
-      s.texto(64, 626, AN - 128, 36, [[["Una cifra quedaría dentro de su rango al completar esos datos. No es un margen de error de la muestra.", 14, COLOR.tinta2]]]);
+      titulo(s, `${TITULO_RANGOS}${pendientes.length > FILAS2 ? `, ${i2 / FILAS2 + 1} de ${Math.ceil(pendientes.length / FILAS2)}` : ""}`);
+      s.tabla(64, 136, [AN - 128 - k * medidas.length, ...Array(medidas.length).fill(k)], [cabRango, ...pendientes.slice(i2, i2 + FILAS2)], 76, { hasta: 610 });
+      s.texto(64, 626, AN - 128, 36, [[[NOTA_RANGOS, 14, COLOR.tinta2]]]);
       pie(s, 64, M.estudio + inventados);
     }
-    if (!enTabla || M.sinRangos.length) listas("Alcance de los datos", repartir2([...M.varias ? [] : [M.cuenta, ...M.cambio === null ? [] : [`Cambio entre ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}: ${signo6(M.cambio)}${M.notaCambio && ` ${M.notaCambio}`}.`]], ...enTabla ? M.sinRangos : M.limitaciones].join("\n")), 1);
+    if (!R || M.sinRangos.length) listas("Alcance de los datos", repartir2([...M.varias ? [] : [M.cuenta, ...M.cambio === null ? [] : [`Cambio entre ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}: ${signo6(M.cambio)}${M.notaCambio && ` ${M.notaCambio}`}.`]], ...R ? M.sinRangos : M.limitaciones].join("\n")), 1);
     for (const q of (M.evaluacion ?? []).filter((x2) => x2.respuesta)) {
       const nombre = tituloDePregunta(q), t = repartir2(q.respuesta, 100, 8), van = cifrasDePregunta(M, q), [cab, ...filas2] = van ? filasDeSeguimiento(van) : [[]], juntas2 = filas2.length <= 4 && t.length === 1, h = filas2.length > 3 ? 60 : 68, partes3 = van ? Array.from({ length: Math.ceil(filas2.length / FILAS2) }, (_, i2) => filas2.slice(i2 * FILAS2, (i2 + 1) * FILAS2)) : [];
       partes3.forEach((f, i2) => {

@@ -120,9 +120,11 @@ export const tituloDePregunta = (q) => `${q.numero}. ${q.texto}`, criterioDe = (
 const referenciasDe = (M, titulo = h2) => (M.referencias?.length ? [titulo("Valores de referencia"), tabla([2938, 1900, 1200, 1400, 2200], filasDeReferencias(M.referencias), { cabeza: 1 }), p(r(NOTA_REFERENCIA, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : []);
 const recomendacionesDe = (M) => { const t = tablaDeRecomendaciones(M.recomendaciones); if (!t) return [textoDelEquipo(M.textos.recomendaciones, "recomendaciones")]; const k = t.anchos.map((x) => Math.floor((ANCHO * x) / 100)); return [...(M.textos.recomendaciones ? [textoDelEquipo(M.textos.recomendaciones)] : []), tabla(k, t.filas.map((f, i) => (i ? f.map((x) => x.split("\n").map((y) => p(r(y, { s: 9.5 }), { despues: 20 })).join("")) : f)), { cabeza: 1 })]; };
 const evaluacionDe = (M) => (M.evaluacion?.length ? [nuevaPagina("Preguntas de evaluación"), ...M.evaluacion.flatMap((q) => [h2(tituloDePregunta(q)), ...(q.criterio ? [p(r(criterioDe(q), { c: C.tinta2, s: 9.5 }), { junto: 1 })] : []), ...(q.van.length ? [seguimientoDe(cifrasDePregunta(M, q), false), p(r("", { s: 4 }), { despues: 0 })] : []), ...(q.nota ? [p(r(q.nota, { c: C.tinta2, s: 9.5 }))] : []), textoDelEquipo(q.respuesta, "respuesta")])] : []);
+/** Celda con el dato y, tras un salto de línea, su detalle en gris. */
+const conDetalle = (x, b) => { const [a, ...mas] = String(x).split("\n"); return p(r(a, { b, s: 9.5 }), { despues: 0 }) + mas.map((y) => p(r(y, { c: C.tinta2, s: 8.5 }), { despues: 0 })).join(""); }, detalladas = ([cab, ...l]) => [cab, ...l.map((f) => f.map((x, c) => conDetalle(x, c === 0)))];
 const panoramaDe = (M) => M.panorama.flatMap((P) => [h1(tituloDePanorama(P)), ...tablasDePanorama(P).flatMap((t, j) => {
-  const n = t.filas[0].length - 1, k = Math.floor((ANCHO - 2200) / n), celda = (x, q, c) => { const [a, ...b] = x.split("\n"); return p(r(a, { b: c === 0 || q === t.filas.length - 1, s: 9.5 }), { despues: 0 }) + b.map((y) => p(r(y, { c: C.tinta2, s: 8.5 }), { despues: 0 })).join(""); };
-  return [...(j ? [p("", { despues: 60 })] : []), tabla([ANCHO - k * n, ...Array(n).fill(k)], [t.filas[0], ...t.filas.slice(1).map((f, q) => f.map((x, c) => celda(x, q + 1, c)))], { cabeza: 1, margen: 90, fondo: (q, c) => t.fondo(q, c) })];
+  const n = t.filas[0].length - 1, k = Math.floor((ANCHO - 2200) / n);
+  return [...(j ? [p("", { despues: 60 })] : []), tabla([ANCHO - k * n, ...Array(n).fill(k)], [t.filas[0], ...t.filas.slice(1).map((f, q) => f.map((x, c) => conDetalle(x, c === 0 || q + 1 === t.filas.length - 1)))], { cabeza: 1, margen: 90, fondo: (q, c) => t.fondo(q, c) })];
 }), p(r(notaDePanorama(P), { c: C.tinta2, s: 9 }), { antes: 120 })]);
 const filaDe = (d, i) => { const f = d.filasDeCruces[i]; return f.length > 1 ? tabla([ANCHO / 2, ANCHO / 2], [f.map((c) => d.cruce(c, 8.1))], { lineas: 0, alto: 0 }) + p(r("", { s: 2 }), { despues: 0 }) : d.cruce(f[0], 17); };
 export const nuevaPagina = (t) => `<w:p><w:pPr><w:pStyle w:val="Ttulo1"/><w:pageBreakBefore/><w:spacing w:before="0"/></w:pPr>${r(t)}</w:p>`;
@@ -149,7 +151,14 @@ export function cambioPorGrupo(M) {
     nota: `Cambio entre ${con[0].primera.nombre.toLowerCase()} y ${con[0].ultima.nombre.toLowerCase()}${con.some((m) => m.pct) ? ", en puntos si el indicador es un porcentaje" : ""}.${dos ? ` La diferencia es el cambio de "${nombres[0]}" menos el de "${nombres[1]}", y debajo va su rango con los datos que faltan. Describe los datos y no demuestra qué la causó.` : ""}` };
 }
 export const TITULO_CAMBIO = "Cambio por grupo";
-const cambioDe = (M) => { const x = cambioPorGrupo(M), n = x && x.filas[0].length - 1, k = x && Math.min(2100, Math.floor(6800 / n)); return x ? [h1(TITULO_CAMBIO), tabla([ANCHO - k * n, ...Array(n).fill(k)], x.filas, { cabeza: 1 }), p(r(x.nota, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : []; };
+/** Con varios indicadores, entre qué valores quedaría cada cifra al completar sus datos. null si no falta ninguno o hay más de cuatro mediciones. La primera fila es la cabecera. */
+export function rangosPorCompletar(M) {
+  const L = M.indicadores.filter((m) => m.porCompletar.some(Boolean)), medidas = [...new Set(M.indicadores.flatMap((m) => m.mediciones.map((x) => x.nombre)))]; if (!M.varias || !L.length || medidas.length > 4) return null;
+  return [["Indicador", ...medidas], ...L.map((m) => [m.indicador, ...medidas.map((n) => { const k = m.mediciones.findIndex((x) => x.nombre === n), x = m.porCompletar[k]; return k < 0 ? "Sin dato" : x ? `${x.rango}\n${x.falta}` : `${m.pc(m.mediciones[k].cifra)}\nCompleta`; })])];
+}
+export const TITULO_RANGOS = "Rango de cada cifra con los datos por completar", NOTA_RANGOS = "Una cifra quedaría dentro de su rango al completar esos datos. No es un margen de error de la muestra.";
+const rangosDe = (M) => { const f = rangosPorCompletar(M), n = f && f[0].length - 1, k = f && Math.min(2100, Math.floor(6800 / n)); return f ? [h2(TITULO_RANGOS), tabla([ANCHO - k * n, ...Array(n).fill(k)], detalladas(f), { cabeza: 1 }), p(r(NOTA_RANGOS, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : []; };
+const cambioDe = (M, h = h1) => { const x = cambioPorGrupo(M), n = x && x.filas[0].length - 1, k = x && Math.min(2100, Math.floor(6800 / n)); return x ? [h(TITULO_CAMBIO), tabla([ANCHO - k * n, ...Array(n).fill(k)], detalladas(x.filas), { cabeza: 1 }), p(r(x.nota, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : []; };
 
 /** Tablas de los casos que están en ambas mediciones: cuántos cambiaron y la cifra solo con ellos. La primera fila es la cabecera. */
 export function filasDeMismos(m, nombres) {
@@ -267,7 +276,7 @@ export function escribirResumen(M, hoy) {
     : [p(r(M.oraciones.join(" "))), h2(M.indicador), x.cabecera(), x.respuestas(), ...(uno.cruces.length ? [x.leyenda, filaDe(x, 0)] : []), ...(otros ? [d.chico(otros)] : []), x.pie()];
   cifras.push(...referenciasDe(M));
   const cuerpo = [logo(M, 4.5, 1.3, 160), p(r(`${M.tipo.replace("Informe", "Resumen")}. ${fecha(hoy)}${M.ejemplo ? ". Datos inventados" : ""}`, { c: C.marca, b: 1, s: 10 }), { despues: 60 }), p(r(M.estudio), { estilo: "Ttulo" }), ...cifras,
-    (M.varias ? h1 : nuevaPagina)("Hallazgos"), d.equipo("resumen"), h1("Conclusiones"), d.equipo("conclusiones"), h1("Recomendaciones"), ...recomendacionesDe(M), h1("Método"), ...(M.varias ? M.indicadores.map((m) => p([r(`${m.indicador}. `, { b: 1 }), r(m.cuenta)].join(""), { lista: 1 })) : []), p(r(M.varias ? fuentes : `Indicador: ${uno.cuenta} ${preguntas[0]}: ${preguntas[1].replaceAll("\n", " ")} ${fuentes}`)), h1("Limitaciones"), ...M.limitaciones.map((t) => p(r(t), { lista: 1 }))].join("");
+    (M.varias ? h1 : nuevaPagina)("Hallazgos"), d.equipo("resumen"), ...cambioDe(M, h2), h1("Conclusiones"), d.equipo("conclusiones"), h1("Recomendaciones"), ...recomendacionesDe(M), h1("Método"), ...(M.varias ? M.indicadores.map((m) => p([r(`${m.indicador}. `, { b: 1 }), r(m.cuenta)].join(""), { lista: 1 })) : []), p(r(M.varias ? fuentes : `Indicador: ${uno.cuenta} ${preguntas[0]}: ${preguntas[1].replaceAll("\n", " ")} ${fuentes}`)), h1("Limitaciones"), ...(rangosPorCompletar(M) ? M.sinRangos : M.limitaciones).map((t) => p(r(t), { lista: 1 })), ...rangosDe(M)].join("");
   return documento(M, cuerpo, d.graficos);
 }
 
