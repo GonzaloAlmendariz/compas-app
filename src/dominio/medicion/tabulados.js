@@ -2,7 +2,7 @@
 //
 // Entran todas las variables del estándar que usa el estudio, no solo las de un indicador. Cuentan los registros no apartados.
 // El porcentaje es sobre los registros con dato en esa pregunta. Un dato que falta se cuenta aparte y no vale cero.
-import { enFormulario, enunciado, identificacion, nombreMedicion, nombreVariable } from "./estandar.js";
+import { enFormulario, enunciado, identificacion, nombreMedicion, nombreVariable, periodoDe } from "./estandar.js";
 import { valorDe } from "./evaluar.js";
 import { categoriasDe, crucesDe, deMedicion } from "./indicador.js";
 import { categoria } from "./ordenar.js";
@@ -11,7 +11,7 @@ const mediana = (l) => { const o = [...l].sort((a, b) => a - b), k = Math.floor(
 export const RESUMEN_NUMERO = [["Promedio", (l) => l.reduce((s, x) => s + x, 0) / l.length], ["Mediana", mediana], ["Mínimo", (l) => l.reduce((a, b) => Math.min(a, b))], ["Máximo", (l) => l.reduce((a, b) => Math.max(a, b))]];
 
 /**
- * @returns null si la medición no tiene registros. Si no: { medicion, registros, columnas: [{ cruce, nombre, n }], preguntas: [{ id, nombre, pregunta, clase, unidad, base: [n por columna],
+ * @returns null si la medición no tiene registros. Si no: { medicion, fecha, registros, columnas: [{ cruce, nombre, n }], preguntas: [{ id, nombre, pregunta, clase, unidad, base: [n por columna],
  *   filas: [{ nombre, casos: [n o null], valores: [porcentaje o número, null sin base] }], sinDato, noCorresponde }], sinPreguntar: [nombre] }
  */
 export function tabular(e, orden, m) {
@@ -28,5 +28,5 @@ export function tabular(e, orden, m) {
         : RESUMEN_NUMERO.map(([nombre, f]) => ({ nombre, casos: base.map(() => null), valores: con.map((l) => (l.length ? f(l) : null)) })),
       sinDato: estados.filter((d) => d.estado === "falta").length, noCorresponde: estados.filter((d) => d.estado === "no").length });
   }
-  return { medicion: nombreMedicion(m), registros: todos.length, columnas: columnas.map((c) => ({ cruce: c.cruce, nombre: c.nombre, n: c.de.length })), preguntas, sinPreguntar };
+  return { medicion: nombreMedicion(m), fecha: periodoDe(e, m), registros: todos.length, columnas: columnas.map((c) => ({ cruce: c.cruce, nombre: c.nombre, n: c.de.length })), preguntas, sinPreguntar };
 }

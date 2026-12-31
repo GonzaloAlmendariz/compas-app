@@ -27,3 +27,10 @@ test("pantalla: se indica en Fuentes, se lee en la tarjeta y se puede deshacer",
   await a.escribir("Obtención de los datos", "recuerdo", t()); assert.equal(a.trabajo().estudio.fuentes.find((f) => f.id === base.id).origen, "recuerdo"); assert.match(t().textContent, /Datos obtenidos después por recuerdo/);
   await a.pulsar("Deshacer"); assert.equal(a.trabajo().estudio.fuentes.find((f) => f.id === base.id).origen, undefined); assert.deepEqual(a.errores, []); a.w.close();
 });
+test("pantalla: las preguntas por confirmar se resuelven desde la comparación", async () => {
+  const x = E.fuentes.find((f) => f.medicion === "cierre"), e = { ...con(x.id, { preguntas: {} }), semilla: "s", ejemplo: false };
+  const a = await abrirApp({ hash: "#indicador", guardado: JSON.stringify({ formato: 1, ficha: { secciones: [] }, registros: [], correcciones: [], decisiones: {}, estudio: e }) }); await a.pulsar(/^Comparación/);
+  const zona = () => a.texto("[aria-label='Comparación entre mediciones']"); assert.match(zona(), /Comparable con reservas.*Preguntas por confirmar/); assert.ok(!/Falta confirmar si/.test(zona()));
+  await a.pulsar(/^Equivalente: /); assert.ok(!/Preguntas por confirmar/.test(zona())); assert.match(zona(), /cierreComparable(?! con)/); assert.equal(Object.values(a.trabajo().estudio.fuentes.find((f) => f.id === x.id).preguntas)[0], "igual");
+  await a.pulsar("Deshacer"); await a.pulsar(/^No equivalente: /); assert.match(zona(), /No comparable/); assert.deepEqual(a.errores, []); a.w.close();
+});

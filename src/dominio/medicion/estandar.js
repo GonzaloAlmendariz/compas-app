@@ -26,6 +26,7 @@
 //                 pesos?: encabezado de una columna con pesos de muestreo, que Compás no usa,
 //                 origen?: "recuerdo" | "registros", si los datos se obtuvieron después de la medición,
 //                 columnas: { [variable]: encabezado }, filas: [{ [variable]: valor como llegó }] }]
+//   periodos?: { [medición]: texto }                                          cuándo se hizo cada medición, como lo escribe el equipo
 //   valores:   { [clave de lectura]: { valor, autor, fecha, motivo } }   valor null: queda sin dato, por decisión
 //   repetidos: { [medición|código]: { registro, autor, fecha, motivo } }
 // }
@@ -51,6 +52,9 @@ const TARDIO = { recuerdo: (f) => `Los datos de "${f.nombre}" se obtuvieron desp
 /** Advertencia de una fuente reconstruida, o "". */
 export const avisoDePesos = (f) => (f.pesos ? `"${f.nombre}" trae pesos de muestreo en la columna "${f.pesos}" y esta cifra no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, puede no representar a la población` : "");
 export const reconstruida = (f) => TARDIO[f.origen]?.(f) ?? "";
+export const periodoDe = (e, m) => (typeof e.periodos?.[m] === "string" ? limpio(e.periodos[m]) : "");
+/** "Línea base: marzo de 2026. Cierre: noviembre de 2026.", o "". */
+export const periodosEnTexto = (e, ms) => ms.filter((m) => periodoDe(e, m.id)).map((m) => `${m.nombre}: ${periodoDe(e, m.id).replace(/\.$/, "")}.`).join(" ");
 export const nombreMedicion = (id) => MEDICIONES.find((m) => m.id === id)?.nombre ?? "";
 export const ORIGENES = ["Equipo técnico", "Financiador"];
 

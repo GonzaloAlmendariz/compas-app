@@ -12,7 +12,7 @@ export function hojasDeTabulados(l, { estudio, ejemplo, varios }) {
     })],
   });
   const faltan = l.flatMap((T) => T.preguntas.map((q) => [q.nombre, T.medicion, T.registros, q.base[0], q.sinDato, q.noCorresponde])), texto = (f) => f.map((v) => ({ v, estilo: "texto" }));
-  const notas = [["Estudio", estudio], ["Porcentaje", "Registros que dieron esa respuesta entre los registros con dato en la pregunta."], ["Base", `Registros con dato en la pregunta. Con menos de ${POCOS}, un solo caso cambia mucho la cifra.`],
+  const notas = [["Estudio", estudio], ...l.filter((T) => T.fecha).map((T) => [`Fecha, ${T.medicion.toLowerCase()}`, T.fecha]), ["Porcentaje", "Registros que dieron esa respuesta entre los registros con dato en la pregunta."], ["Base", `Registros con dato en la pregunta. Con menos de ${POCOS}, un solo caso cambia mucho la cifra.`],
     ...(l.some((T) => T.preguntas.some((q) => q.clase === "varias")) ? [["Varias respuestas", "En estas preguntas se elige más de una, así que los porcentajes pueden sumar más de 100."]] : []),
     ["Registros", `Cada registro pesa lo mismo. No entran los que se apartaron por repetidos. Los ${varios} sin categoría en un cruce están solo en el total.`],
     ...l.filter((T) => T.sinPreguntar.length).map((T) => [`Sin datos en ${T.medicion.toLowerCase()}`, T.sinPreguntar.join(", ")]), ...(ejemplo ? [["Datos", "Inventados"]] : [])];

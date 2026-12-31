@@ -6,7 +6,7 @@ import { citador } from "../citas.js";
 import { redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
 import { historiaDe } from "./fijados.js";
-import { MEDICIONES, avisoDePesos, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado } from "./estandar.js";
+import { periodosEnTexto, MEDICIONES, avisoDePesos, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { aportaRegistro, completos, entra, valorDe } from "./evaluar.js";
 import { POCOS, panorama } from "./informe-panorama.js";
@@ -216,6 +216,7 @@ export function informe(e, orden, hoy = "", sin = []) {
     ...l[0], indicadores: l, varias: l.length > 1, generales, limitaciones: [...juntas(l), ...generales], decisiones: efecto, informadas: fuera.has("informadas") ? [] : antes, panorama: fuera.has("panorama") ? [] : panorama(l, ms.at(-1)), inicio: fuera.has("inicio") ? null : inicio,
     muestreo: hayError ? { cifras: notaDeMuestra(muestra, varios, sinError), nota: `${notaDeMuestra(muestra, varios, sinError)}${l.some((m) => m.cambio !== null) ? ` ${NOTA_CAMBIO}` : ""}` } : null,
     seleccion: seleccionEnTexto(muestra, varios), estudio: e.nombre, autor: e.revisor || "", tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`, ejemplo: Boolean(e.ejemplo),
+    fechas: quitar(periodosEnTexto(e, MEDICIONES.filter((q) => e.fuentes.some((x) => x.medicion === q.id)))),
     fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), responsable: pedidos.find((q) => q.fuente === x.id)?.responsable ?? "", fijos: fijosEnTexto(e, x).map(quitar), ...aporteDe(orden, x), cargada: x.cargada })), porRecibir, uniones: unionesEnTexto(e, orden), fijados: ms.filter((m) => historiaDe(e, m.id).length).map((m) => ({ medicion: m.nombre, pasos: historiaDe(e, m.id).map((x) => ({ ...x, motivo: quitar(x.motivo ?? "") })) })),
     variables: fuera.has("variables") ? [] : enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e, v), valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
   }, e);

@@ -85,7 +85,7 @@ function Lista({ estudio: e, orden, rev, ir }) {
       <Pedidos e={e} orden={orden} pedidos={pedidos} />
       {MEDICIONES.map((m) => [m, e.fuentes.filter((f) => f.medicion === m.id)]).filter(([, l]) => l.length).map(([m, l]) => (
         <section key={m.id} className="grupo">
-          <h2>{m.nombre}</h2>
+          <div className="grupo__cabeza"><h2>{m.nombre}</h2><label className="periodo"><span>Fecha de la medición</span><input type="text" value={e.periodos?.[m.id] ?? ""} placeholder="Marzo de 2026" onChange={(x) => cambiarEstudio((y) => ({ periodos: { ...y.periodos, [m.id]: x.target.value } }), "", `periodo.${m.id}`)} /></label></div>
           {l.map((f) => { const n = pend(f), de = pedidos.find((x) => x.fuente === f.id); return (
             <article key={f.id} className="bloque bloque--fuente" data-ayuda="fuente" aria-label={f.nombre}>
               <div className="bloque__titulo bloque__titulo--accion"><div><h3>{f.nombre}</h3><p>{de?.responsable && `${de.responsable}, `}{f.archivo}, {contar(f.filas.length, "registro", "registros")}, {fecha(f.cargada)}{f.origen && OBTENCION.some(([o]) => o === f.origen) && `. Datos obtenidos ${OBTENCION.find(([o]) => o === f.origen)[1].toLowerCase().replace(",", "")}`}</p></div>

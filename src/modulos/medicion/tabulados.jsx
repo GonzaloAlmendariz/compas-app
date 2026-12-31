@@ -23,7 +23,7 @@ export function Tabulados({ estudio: e, orden }) {
   const descargar = () => bajar(`tabulados-${idDesde(e.nombre)}-${hoy}.xlsx`, escribirXlsx(hojasDeTabulados(l, { estudio: e.nombre, ejemplo: e.ejemplo, varios: e.varios }), (x) => pintar(x, temaDe(e.informe?.aspecto))), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   return (
     <div className="dos-columnas informes">
-      <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>{T.medicion}{por ? `, por ${por.toLowerCase()}` : ""}</p></div>
+      <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>{T.medicion}{por ? `, por ${por.toLowerCase()}` : ""}{T.fecha ? `. ${T.fecha}` : ""}</p></div>
         {T.preguntas.map((q) => <div key={q.id} className="tabulado"><h3>{q.pregunta === "Se calcula" ? q.nombre : q.pregunta}</h3>
           <div className="tabla-marco seguimiento" tabIndex={0} role="region" aria-label={q.nombre}><table className="tabla"><thead><tr><th scope="col">{q.clase === "numero" ? `Valor${q.unidad ? `, en ${q.unidad}` : ""}` : "Respuesta"}</th>{ver.map((c) => <th key={c.k} scope="col">{c.nombre}</th>)}</tr></thead>
             <tbody>{q.filas.map((f) => <tr key={f.nombre}><th scope="row">{f.nombre}</th>{ver.map((c) => <td key={c.k}>{cifra(q, f.valores[c.k])}</td>)}</tr>)}<tr className="seguimiento__total"><th scope="row">Base</th>{ver.map((c) => <td key={c.k}>{q.base[c.k]}{q.base[c.k] < POCOS ? " *" : ""}</td>)}</tr></tbody></table></div>
