@@ -37,3 +37,7 @@ test("página de resultados en la app: vista previa, descarga y vigencia", async
   const a = await abrirApp({ hash: "#entregas-informes" }); await a.pulsar("Página"); assert.match(a.d.querySelector("iframe").getAttribute("srcdoc"), /Agua en seis regiones/); assert.equal(a.d.querySelector("iframe").getAttribute("sandbox"), "allow-scripts");
   await a.pulsar("Descargar página"); assert.match(a.descargas.at(-1).nombre, /^resultados-.*\.html$/); assert.match(a.texto(".vigencia"), /Vigente/); await a.escribir("Conclusiones", "Una conclusión"); assert.match(a.texto(".vigencia"), /Desactualizado/); for (let i = 0; i < 40 && !/Una conclusión/.test(a.d.querySelector("iframe").getAttribute("srcdoc")); i++) await a.espera(25); assert.match(a.d.querySelector("iframe").getAttribute("srcdoc"), /Una conclusión/); a.w.close();
 });
+test("página de resultados: el cambio por grupo lleva el nombre de cada columna y se puede quitar", () => {
+  const d = abrir(pagina(E)), t = [...d.querySelectorAll(".bloque")].find((b) => b.querySelector("h3").textContent === "Cambio por grupo"), [cab, ...f] = [...t.querySelectorAll("tr")].map((r) => [...r.children]); assert.equal(f.length, 4);
+  for (const r of f) assert.deepEqual(r.slice(1).map((c) => c.dataset.r), cab.slice(1).map((c) => c.textContent)); assert.ok(!/Cambio por grupo/.test(pagina(E, ["grupos"])));
+});

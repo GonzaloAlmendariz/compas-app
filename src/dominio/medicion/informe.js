@@ -50,7 +50,7 @@ export const PARTES = [
   { id: "notas", nombre: "Notas cualitativas", hay: (M) => M.indicadores.some((m) => m.notas.length) },
   { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) }, { id: "informadas", nombre: "Anexo de cifras informadas antes", hay: (M) => M.informadas.length > 0 }, { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 }, { id: "completitud", nombre: "Anexo de datos por pregunta", hay: (M) => Boolean(M.completitud) }, { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 },
 ];
-const CON_PARTES = { word: PARTES.map((p) => p.id), impreso: PARTES.map((p) => p.id), presentacion: ["referencias", "evaluacion", "panorama", "respuestas", "cruces", "mismos", "grupos"], lectura: ["referencias", "evaluacion", "panorama", "respuestas", "cruces", "notas"] };
+const CON_PARTES = { word: PARTES.map((p) => p.id), impreso: PARTES.map((p) => p.id), presentacion: ["referencias", "evaluacion", "panorama", "respuestas", "cruces", "mismos", "grupos"], lectura: ["referencias", "evaluacion", "panorama", "grupos", "respuestas", "cruces", "notas"] };
 const MUCHOS = 4;
 /** Con más de cuatro indicadores, la presentación da los cruces en las tablas del panorama. Una lámina por cruce e indicador serían decenas. */
 export const enTablas = (M) => M.indicadores.length > MUCHOS && M.panorama.length > 0;
