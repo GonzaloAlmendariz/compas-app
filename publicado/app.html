@@ -16795,6 +16795,12 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   function limites(e2, r2, id) {
     const v = variableDe(e2, id), d = valorDe(e2, r2, id);
     if (d.estado === "dato") return [d.x, d.x];
+    if (v.resume) {
+      const x2 = origenDe(r2, id).entre?.[id];
+      if (x2) return x2;
+      const g = e2.repeticiones?.find((y) => y.id === v.resume.grupo), son = g && v.resume.que === "cumplen" ? limites(e2, r2, g.veces)[1] : Infinity;
+      return [v.minimo ?? 0, Math.min(son, v.maximo ?? Infinity)];
+    }
     if (v.clase !== "calculada") return [v.minimo ?? -Infinity, v.maximo ?? Infinity];
     if (esConteo(v)) {
       const t2 = v.cuentan.map((c) => cumple(e2, r2, c)), si = t2.filter(Boolean).length;
@@ -16870,6 +16876,18 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       return y.includes(false) ? false : y.includes(null) ? null : true;
     });
     return t.includes(null) ? null : t.filter(Boolean).length;
+  }
+  function rangoDeResumen(e2, v, filas, faltan = 0) {
+    const r2 = repeticionDe(e2, v.resume.grupo), d = interior(r2);
+    if (v.resume.que === "suma") {
+      const p2 = variableDe(d, v.resume.de), n = filas.map((f) => f[p2.id]).filter((x2) => typeof x2 === "number"), sin2 = filas.length - n.length + faltan, t2 = n.reduce((a, b) => a + b, 0);
+      return [t2 + sin2 * p2.minimo, t2 + sin2 * p2.maximo];
+    }
+    const t = filas.map((f) => {
+      const y = v.resume.si.map((c) => cumple(d, { valores: f }, c));
+      return y.includes(false) ? false : y.includes(null) ? null : true;
+    }), si = t.filter(Boolean).length;
+    return [si, si + t.filter((x2) => x2 === null).length + faltan];
   }
   function conResumenes(e2, respuestas) {
     const out = { ...respuestas }, vale = (r2, f) => Object.fromEntries(r2.preguntas.map((p2) => [p2.id, typeof f?.[p2.id] === "number" && !admite(p2, f[p2.id]) ? void 0 : f?.[p2.id]]));
@@ -18975,7 +18993,6 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   function resumenDeFila(e2, v, r2, decisiones = e2.valores) {
     const g = repeticionDe(e2, v.resume.grupo), l = g && r2.crudo[claveTabla(g)];
     if (!l) return null;
-    if (l.length !== r2.valores[g.veces]) return { valor: null, dudas: [] };
     const dudas = [], suyas2 = usadasEn(g, [v]), filas = l.map((f, k) => Object.fromEntries(suyas2.map((p2) => {
       const x2 = leer2(p2, f[p2.id] ?? "");
       if (!x2.falta || x2.falta === "vacio") return [p2.id, x2.valor];
@@ -18983,7 +19000,8 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       dudas.push({ clave: c, pregunta: p2, crudo: limpio(f[p2.id]), falta: x2.falta, propuesta: x2.propuesta ?? null, decision: d });
       return [p2.id, d?.valor ?? void 0];
     })));
-    return { valor: resumir(e2, v, filas), dudas };
+    const son = r2.valores[g.veces], valor2 = l.length === son ? resumir(e2, v, filas) : null;
+    return { valor: valor2, dudas: l.length === son ? dudas : [], entre: valor2 === null && son >= l.length ? rangoDeResumen(e2, v, filas, son - l.length) : null };
   }
   var respuestasDeAdentro = (e2, r2) => repeticionesDe(e2).filter((g) => r2.crudo[claveTabla(g)]?.length).map((g) => {
     const l = r2.crudo[claveTabla(g)], preguntas = g.preguntas.filter((p2) => l.some((f) => limpio(f[p2.id])));
@@ -19012,6 +19030,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
         const suma3 = v.resume && resumenDeFila(e2, v, r2);
         if (suma3) {
           (r2.calculadas ??= /* @__PURE__ */ new Set()).add(v.id);
+          if (suma3.entre) (r2.entre ??= {})[v.id] = suma3.entre;
           const abiertas = suma3.valor === null ? suma3.dudas.filter((x3) => !x3.decision) : [];
           for (const x3 of [...suma3.dudas.filter((y) => y.decision), ...abiertas]) {
             const y = lecturas.get(x3.clave);
@@ -20941,9 +20960,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       if (x2.estado === "no" || y.estado === "no") continue;
       t.total++;
       const [a0, a1] = limites(e2, r2, i2.num), [b0, b1] = i2.tipo === "razon" ? limites(e2, r2, i2.den) : [1, 1];
+      const parte2 = i2.tipo === "razon" && i2.pct, alto = parte2 && x2.estado === "falta" ? Math.max(a0, Math.min(a1, b1)) : a1, bajo = parte2 && y.estado === "falta" ? Math.min(b1, Math.max(b0, alto)) : b0;
       t.a0 += a0;
-      t.a1 += a1;
-      t.b0 += b0;
+      t.a1 += alto;
+      t.b0 += bajo;
       t.b1 += b1;
       if (x2.estado === "falta" || y.estado === "falta") {
         if (confirmado(r2, pide2)) t.sinDato++;

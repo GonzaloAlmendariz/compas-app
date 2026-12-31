@@ -33,7 +33,7 @@ Reglas del cálculo:
 7. El rango no incluye el error de muestreo y Compás no estima el efecto causal.
 8. Un indicador es un porcentaje, un promedio o una razón de totales. Una razón se puede expresar en porcentaje. Un porcentaje admite varias condiciones, unidas por "y", por "o" o por "al menos" un número de ellas, y cualquiera admite un límite de la base.
 9. Una pregunta que no correspondía hacer no se cumple y tampoco falta. En un promedio, ese registro queda fuera de la base.
-10. En un promedio o una razón, el dato que falta va del mínimo al máximo de su variable. Si uno de los dos no existe, el rango no se da.
+10. En un promedio o una razón, el dato que falta va del mínimo al máximo de su variable. En un porcentaje de un total, la parte no pasa del total. De un resumen por integrante se usa lo que ya se sabe: las respuestas que llegaron y cuántos son. Si uno de los dos no existe, el rango no se da.
 11. Una fuente entra en un indicador si trae todas sus preguntas. Resultados nombra las que no entran y lo que les falta.
 12. Un indicador a medio definir no detiene a los demás.
 13. Una variable que no usa ningún indicador, cruce ni condición queda fuera del formulario y de la base.
