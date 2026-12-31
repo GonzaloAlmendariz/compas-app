@@ -35262,7 +35262,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     return { ...previa, iHoja, fila, sinTotales, corte, hoja: hoja2, sinOcultas: iHoja === previa.iHoja && previa.sinOcultas, ocultas: filasOcultas(previa.hojas[iHoja], fila, previa.hojas), rellenas: vacias.map((x2) => x2.columna), aparte: previa.fijosDe ? [] : hojasAparte(e3, previa.hojas, iHoja, Object.values(unir4).map((t) => t.iHoja)), por: antes ? {} : pares, columnas, unir: unir4, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
   }
   function conIntegrantes(e3, previa) {
-    const codigo2 = previa.columnas[identificacion(e3).id], elegidas = enUso(e3).filter((r2) => previa.unir[r2.id]), falta3 = elegidas.map((r2) => faltaEnTabla(r2, previa.unir[r2.id])).find(Boolean) ?? "", listas = elegidas.filter((r2) => !faltaEnTabla(r2, previa.unir[r2.id]));
+    const codigo2 = previa.columnas[identificacion(e3).id], elegidas = enUso(e3).filter((r2) => previa.unir[r2.id]), falta3 = elegidas.map((r2) => faltaEnTabla(r2, previa.unir[r2.id])).find(Boolean) ?? (previa.hoja.filas.length > 1 ? "" : previa.corte ? `Ninguna fila tiene "${previa.corte.valor}" en "${previa.corte.columna}"` : "La hoja no tiene registros"), listas = elegidas.filter((r2) => !faltaEnTabla(r2, previa.unir[r2.id]));
     const suya = (r2) => previa.unir[r2.id].iHoja === previa.iHoja, hoja2 = codigo2 !== void 0 && listas.some(suya) ? juntarPorCodigo(e3, previa.hoja, codigo2) : previa.hoja;
     const tablas = listas.map((r2) => {
       const t = previa.unir[r2.id];
@@ -35278,6 +35278,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     if (/\.(z?sav|dta)$/i.test(archivo)) return hojas2.map((h, i2) => i2 ? { ...h, deHojas: [hojas2[0].nombre] } : h);
     return l.length > hojas2.length ? l : conHojasPorModulo(e3, hojas2);
   };
+  function corteAlActualizar(e3, p2, f) {
+    const l = p2.hoja.partes, igual2 = f.corte && l.find((x2) => x2.columna === f.corte.columna), otra = corteDeMedicion(l, MEDICIONES) ?? corteQueRepite(p2.hoja, p2.columnas[identificacion(e3).id]), parte3 = igual2 ?? l.find((x2) => x2.columna === otra?.columna);
+    const valor2 = parte3 && ((f.corte && parte3.valores.find((v) => clave(v) === clave(f.corte.valor))) ?? parte3.valores.find((v) => medicionDicha(v) === f.medicion));
+    return valor2 ? { columna: parte3.columna, valor: valor2 } : f.corte;
+  }
   async function leerPrevia2(e3, f, reemplaza) {
     const hojas2 = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas2) && leerPlantilla(e3, hojas2), todas4 = e3.fuentes.map((x2) => x2.medicion);
     const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas4.length ? "base" : todas4.every((m) => m === todas4[0]) ? todas4[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza };
@@ -35292,9 +35297,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
     hojaPrincipal(hojas2);
     const utiles = conHojasLargas(e3, conColumnasPorMedicion(e3, conTablasAlLado(e3, unir3(e3, hojasConDatos(hojas2), f.name))), (l) => conHojasGiradas(e3, l)).map((h) => h.deHojas ? h : conCabecera(e3, h)), i2 = hojaDelEstandar(e3, utiles), fila = filaDeEncabezado(e3, utiles[i2].filas), p2 = conParteDe(q, conTabla(e3, { ...base, hojas: utiles }, i2, fila));
-    const antes = e3.fuentes.find((x2) => x2.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p2.hoja.partes, MEDICIONES) ?? corteQueRepite(p2.hoja, p2.columnas[identificacion(e3).id]);
+    const corte = reemplaza ? corteAlActualizar(e3, p2, e3.fuentes.find((x2) => x2.id === reemplaza)) : corteDeMedicion(p2.hoja.partes, MEDICIONES) ?? corteQueRepite(p2.hoja, p2.columnas[identificacion(e3).id]);
     if (corte && !reemplaza) {
       const partes5 = [corte.valor, ...(p2.hoja.partes.find((x2) => x2.columna === corte.columna)?.valores ?? []).filter((v) => v !== corte.valor)].map((valor2) => conParte(e3, p2, { ...corte, valor: valor2 }));
+      const pedida = q && partes5.find((x2) => x2.medicion === q.medicion);
+      if (pedida) return pedida;
       const estan = partes5.filter((x2) => {
         const ya2 = x2.medicion ? yaCargados(e3, x2.hoja, x2.columnas, x2.medicion) : { n: 0, total: 0 };
         return ya2.n > ya2.total / 2;

@@ -34,7 +34,7 @@ export function conTabla(e, previa, iHoja, fila, sinTotales = true, corte = null
 
 /** Lo que se va a cargar: la hoja con una fila por registro, las tablas repartidas y las variables que salen de ellas. */
 export function conIntegrantes(e, previa) {
-  const codigo = previa.columnas[identificacion(e).id], elegidas = enUso(e).filter((r) => previa.unir[r.id]), falta = elegidas.map((r) => faltaEnTabla(r, previa.unir[r.id])).find(Boolean) ?? "", listas = elegidas.filter((r) => !faltaEnTabla(r, previa.unir[r.id]));
+  const codigo = previa.columnas[identificacion(e).id], elegidas = enUso(e).filter((r) => previa.unir[r.id]), falta = elegidas.map((r) => faltaEnTabla(r, previa.unir[r.id])).find(Boolean) ?? (previa.hoja.filas.length > 1 ? "" : previa.corte ? `Ninguna fila tiene "${previa.corte.valor}" en "${previa.corte.columna}"` : "La hoja no tiene registros"), listas = elegidas.filter((r) => !faltaEnTabla(r, previa.unir[r.id]));
   const suya = (r) => previa.unir[r.id].iHoja === previa.iHoja, hoja = codigo !== undefined && listas.some(suya) ? juntarPorCodigo(e, previa.hoja, codigo) : previa.hoja;
   const tablas = listas.map((r) => { const t = previa.unir[r.id]; return repartirTabla(e, r, { ...t, ...(suya(r) && { une: codigo }), hija: suya(r) ? previa.hoja : tablaDesde(previa.hojas[t.iHoja], t.fila) }, hoja, codigo); });
   const extra = columnasDeTablas(e, tablas, previa.columnas);
@@ -48,6 +48,11 @@ export const conParteDe = (q, p) => (q?.parte && p.columnas[q.parte.variable] ==
 /** Hojas iguales van una debajo de otra. Si traen preguntas distintas de los mismos casos, se unen por el código. Las dos hojas de un archivo de SPSS o Stata son la misma tabla. */
 const unir = (e, hojas, archivo) => { const l = conHojasUnidas(e, hojas); if (/\.(z?sav|dta)$/i.test(archivo)) return hojas.map((h, i) => (i ? { ...h, deHojas: [hojas[0].nombre] } : h)); return l.length > hojas.length ? l : conHojasPorModulo(e, hojas); };
 
+/** Al actualizar, las filas de la misma medición, aunque la columna o su valor se llamen ahora de otra forma. Si no están, queda la de antes y no hay nada que cargar. */
+function corteAlActualizar(e, p, f) {
+  const l = p.hoja.partes, igual = f.corte && l.find((x) => x.columna === f.corte.columna), otra = corteDeMedicion(l, MEDICIONES) ?? corteQueRepite(p.hoja, p.columnas[identificacion(e).id]), parte = igual ?? l.find((x) => x.columna === otra?.columna);
+  const valor = parte && ((f.corte && parte.valores.find((v) => clave(v) === clave(f.corte.valor))) ?? parte.valores.find((v) => medicionDicha(v) === f.medicion)); return valor ? { columna: parte.columna, valor } : f.corte;
+}
 export async function leerPrevia(e, f, reemplaza) {
   const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas) && leerPlantilla(e, hojas), todas = e.fuentes.map((x) => x.medicion);
   const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas.length ? "base" : todas.every((m) => m === todas[0]) ? todas[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza };
@@ -61,9 +66,10 @@ export async function leerPrevia(e, f, reemplaza) {
   const q = reemplaza ? null : pedidoDelArchivo(e, f.name); if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
   hojaPrincipal(hojas); // rechaza un archivo vacío
   const utiles = conHojasLargas(e, conColumnasPorMedicion(e, conTablasAlLado(e, unir(e, hojasConDatos(hojas), f.name))), (l) => conHojasGiradas(e, l)).map((h) => (h.deHojas ? h : conCabecera(e, h))), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
-  const antes = e.fuentes.find((x) => x.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p.hoja.partes, MEDICIONES) ?? corteQueRepite(p.hoja, p.columnas[identificacion(e).id]);
+  const corte = reemplaza ? corteAlActualizar(e, p, e.fuentes.find((x) => x.id === reemplaza)) : corteDeMedicion(p.hoja.partes, MEDICIONES) ?? corteQueRepite(p.hoja, p.columnas[identificacion(e).id]);
   if (corte && !reemplaza) { // si la primera parte ya está cargada, se propone la siguiente
     const partes = [corte.valor, ...(p.hoja.partes.find((x) => x.columna === corte.columna)?.valores ?? []).filter((v) => v !== corte.valor)].map((valor) => conParte(e, p, { ...corte, valor }));
+    const pedida = q && partes.find((x) => x.medicion === q.medicion); if (pedida) return pedida;
     const estan = partes.filter((x) => { const ya = x.medicion ? yaCargados(e, x.hoja, x.columnas, x.medicion) : { n: 0, total: 0 }; return ya.n > ya.total / 2; });
     return estan.length < partes.length ? { ...partes.find((x) => !estan.includes(x)), hechas: estan.map((x) => x.corte.valor) } : partes[0];
   }
