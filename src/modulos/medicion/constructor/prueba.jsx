@@ -1,5 +1,5 @@
 // Prueba de llenado: el formulario como lo verá quien registra, y lo que haría ese registro en cada indicador. No guarda nada.
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CircleAlert, Dices, Pencil, Plus, Star } from "lucide-react";
 import { pideControl, sinContestar } from "../../../dominio/medicion/armar.js";
 import { citasSinLugar, conCitas, nombreCitado } from "../../../dominio/medicion/citas.js";
@@ -46,7 +46,8 @@ export function Prueba({ e, sel, editar }) {
   const [marcadas, marcar] = useState([]), [revisada, revisar] = useState(false), [ir, pedir] = useState(null), llevar = (id) => { const q = caja.current?.querySelector(`[data-llenado="${id}"]`); q?.scrollIntoView?.({ block: "center" }); q?.querySelector("input, select, textarea")?.focus({ preventScroll: true }); };
   const irA = (id) => { const i = donde(id); if (porPartes && i >= 0 && i !== k) alTramo(tramos[i].id); pedir({ id }); }, abrir = (i) => { alTramo(tramos[i].id); marcar([]); const m = caja.current?.closest("main"); if (m) m.scrollTop = 0; };
   useEffect(() => { if (ir) llevar(ir.id); }, [ir]);
-  useEffect(() => { if (!elegida) return; const i = donde(elegida); if (porPartes && i >= 0) alTramo(tramos[i].id); setTimeout(() => caja.current?.querySelector(`[data-llenado="${elegida}"]`)?.scrollIntoView?.({ block: "center" }), 0); }, []);
+  // Antes de dibujar, para que no se vea primero otra sección
+  useLayoutEffect(() => { if (!elegida) return; const i = donde(elegida); if (porPartes && i >= 0) alTramo(tramos[i].id); setTimeout(() => caja.current?.querySelector(`[data-llenado="${elegida}"]`)?.scrollIntoView?.({ block: "center" }), 0); }, []);
   const avanzar = () => { if (parte.faltan.length) { marcar(parte.faltan); irA(parte.faltan[0]); } else if (sigue >= 0) abrir(sigue); };
   // Los registros de prueba solo sirven mientras el formulario no cambie. No se guardan en el estudio
   const forma = JSON.stringify(dentro.map((v) => [v.id, v.clase, v.opciones?.map((o) => o.valor)])), [probados, guardarProbados] = useSesion("formulario.probados", null), filas = probados?.forma === forma ? probados.filas : [], sumar = (l) => guardarProbados({ forma, filas: l }), prueba = e.continuo && !e.bases?.length && !e.repeticiones?.length;

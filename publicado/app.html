@@ -45208,7 +45208,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     (0, import_react70.useEffect)(() => {
       if (ir) llevar2(ir.id);
     }, [ir]);
-    (0, import_react70.useEffect)(() => {
+    (0, import_react70.useLayoutEffect)(() => {
       if (!elegida) return;
       const i2 = donde2(elegida);
       if (porPartes && i2 >= 0) alTramo(tramos[i2].id);
