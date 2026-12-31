@@ -13,7 +13,7 @@ import { conMarcas } from "../../datos/marcas.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { juntarSeparadas } from "../../datos/separadas.js";
 import { porRellenar, rellenar } from "../../datos/rellenar.js";
-import { MEDICIONES, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, primeraMedicion, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
 import { pedidoDelArchivo } from "../../dominio/medicion/pedidos.js";
 import { clasesEn } from "../../dominio/medicion/personales.js";
 import { enBase } from "../../dominio/medicion/repeticiones.js";
@@ -55,7 +55,7 @@ function corteAlActualizar(e, p, f) {
 }
 export async function leerPrevia(e, f, reemplaza) {
   const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas) && leerPlantilla(e, hojas), todas = e.fuentes.map((x) => x.medicion);
-  const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas.length ? "base" : todas.every((m) => m === todas[0]) ? todas[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza, pesos: e.fuentes.find((x) => x.id === reemplaza)?.pesos }; // al actualizar vale la columna de pesos que ya se eligió
+  const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas.length ? primeraMedicion(e) : todas.every((m) => m === todas[0]) ? todas[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza, pesos: e.fuentes.find((x) => x.id === reemplaza)?.pesos }; // al actualizar vale la columna de pesos que ya se eligió
   if (esConsulta(hojas)) throw new Error("Es una consulta con respuestas. Se carga en Revisión, en Consultas a las fuentes");
   if (plantilla) {
     if (plantilla.deOtro) throw new Error("La plantilla es de otro estudio");
@@ -66,7 +66,7 @@ export async function leerPrevia(e, f, reemplaza) {
   const q = reemplaza ? null : pedidoDelArchivo(e, f.name); if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
   hojaPrincipal(hojas); // rechaza un archivo vacío
   const utiles = conHojasLargas(e, conColumnasPorMedicion(e, conTablasAlLado(e, unir(e, hojasConDatos(hojas), f.name))), (l) => conHojasGiradas(e, l)).map((h) => (h.deHojas ? h : conCabecera(e, h))), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
-  const corte = reemplaza ? corteAlActualizar(e, p, e.fuentes.find((x) => x.id === reemplaza)) : corteDeMedicion(p.hoja.partes, MEDICIONES) ?? corteQueRepite(p.hoja, p.columnas[identificacion(e).id]);
+  const corte = e.continuo && !reemplaza ? null : reemplaza ? corteAlActualizar(e, p, e.fuentes.find((x) => x.id === reemplaza)) : corteDeMedicion(p.hoja.partes, MEDICIONES) ?? corteQueRepite(p.hoja, p.columnas[identificacion(e).id]);
   if (corte && !reemplaza) { // si la primera parte ya está cargada, se propone la siguiente
     const partes = [corte.valor, ...(p.hoja.partes.find((x) => x.columna === corte.columna)?.valores ?? []).filter((v) => v !== corte.valor)].map((valor) => conParte(e, p, { ...corte, valor }));
     const pedida = q && partes.find((x) => x.medicion === q.medicion); if (pedida) return pedida;
@@ -76,6 +76,7 @@ export async function leerPrevia(e, f, reemplaza) {
   if (corte) return conParte(e, p, corte);
   if (reemplaza || q) return p;
   // El nombre o el título suelen decir la medición. Si no, y sus casos ya están cargados con las mismas preguntas, la elige la persona
+  if (e.continuo) return p;
   const dicha = medicionDeHoja(utiles[i]) || medicionDelTexto(f.name, ...utiles[i].filas.slice(0, fila).flat()), ya = dicha || !p.medicion ? { n: 0 } : yaCargados(e, p.hoja, p.columnas, p.medicion);
   return { ...p, medicion: dicha || (ya.n > ya.total / 2 ? "" : p.medicion), porMedicion: Boolean(dicha) };
 }

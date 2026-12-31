@@ -2,9 +2,10 @@
 //
 // porcentaje: cifra = suman / con dato. mínimo: si ningún registro por revisar sumara. máximo: si todos sumaran
 // mediana: el valor del medio. Lo que falta la mueve entre la mediana con cada dato en su mínimo y con cada dato en su máximo
+// conteo: los que suman. suma: el total de una variable. Las dos parten de lo que ya se sabe y crecen con lo que falta
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
-import { MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esMediana, esNumero, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
-import { aporta, aportaRegistro, entra, limites, papel, sinPareja, suma, traeRegistro, valorDe } from "./evaluar.js";
+import { MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esMediana, esNumero, esPct, porCondiciones, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { aporta, aportaRegistro, entra, limites, quizaNo, suma, valorDe, papel, sinPareja, traeRegistro } from "./evaluar.js";
 import { categoria, conRespuestaDeAdentro, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 import { clave } from "../util.js";
 import { avisoDePesos, pesador, pesosDistintos } from "./pesos.js";
@@ -48,7 +49,7 @@ function acumular(e, registros, i) {
     const b = entra(e, r, i);
     if (b === false) continue;
     w = peso(r); if (w !== null && w !== 1) pesada++;
-    if (i.tipo === "porcentaje") {
+    if (porCondiciones(i)) {
       if (w === null) { t.sinPeso++; continue; }
       const s = suma(e, r, i);
       mas("total");
@@ -61,6 +62,11 @@ function acumular(e, registros, i) {
     if (b !== null && (x.estado === "no" || y.estado === "no")) continue;
     if (w === null) { t.sinPeso++; continue; }
     mas("total");
+    if (i.tipo === "suma") { // puede aportar cero si quizá no entra a la base o quizá no correspondía preguntarlo
+      const [a0, a1] = limites(e, r, i.num), nada = b === null || (x.estado === "falta" && quizaNo(e, r, i.num)); if (w > 0) { mas("a0", nada ? Math.min(0, a0) : a0); mas("a1", nada ? Math.max(0, a1) : a1); }
+      if (b === null || x.estado === "falta") { if (confirmado(r, pide)) mas("sinDato"); } else { mas("n"); mas("num", x.x); }
+      continue;
+    }
     if (b === null) { mas("sinBase"); if (confirmado(r, pide)) mas("sinDato"); continue; }
     const [a0, a1] = limites(e, r, i.num), [b0, b1] = i.tipo === "razon" ? limites(e, r, i.den) : [1, 1];
     // En un porcentaje de un total, la parte no pasa del total: el mayor valor posible usa a la vez la parte más alta y el total que la contiene
@@ -75,7 +81,9 @@ function acumular(e, registros, i) {
   return t;
 }
 function resumir(t, i) {
-  const n = (k) => t[`#${k}`], con = i.tipo === "porcentaje" ? n("si") + n("no") : n("n"), casos = { ...(i.tipo === "porcentaje" && { si: n("si") }), conDato: con, pendientes: n("total") - con, sinDato: n("sinDato"), total: n("total"), ...(t.sinPeso > 0 && { sinPeso: t.sinPeso }) }, hay = con > 0;
+  const n = (k) => t[`#${k}`], con = porCondiciones(i) ? n("si") + n("no") : n("n"), casos = { ...(porCondiciones(i) && { si: n("si") }), conDato: con, pendientes: n("total") - con, sinDato: n("sinDato"), total: n("total"), ...(t.sinPeso > 0 && { sinPeso: t.sinPeso }) }, hay = con > 0;
+  if (i.tipo === "conteo") return { ...casos, cifra: hay ? t.si : null, minimo: t.si, maximo: t.si + t.revisar + t.dudaSi + t.dudaNada, ...(t.pesada > 0 && { pesada: { si: t.si, conDato: t.si + t.no } }) };
+  if (i.tipo === "suma") return { ...casos, cifra: hay ? t.num : null, minimo: finito(t.a0), maximo: finito(t.a1), totales: [t.num, t.n], ...(t.pesada > 0 && { pesada: { conDato: t.n } }) };
   if (i.tipo === "porcentaje") {
     const con = t.si + t.no, de = (a, b) => (b > 1e-9 ? pct(a, b) : null), minimo = de(t.si, con + t.revisar + t.dudaNo + t.dudaNada), maximo = de(t.si + t.revisar + t.dudaSi + t.dudaNada, con + t.revisar + t.dudaSi + t.dudaNada);
     return { ...casos, cifra: hay ? de(t.si, con) : null, minimo, maximo, ...(t.pesada > 0 && { pesada: { si: t.si, conDato: con } }) };
@@ -94,7 +102,7 @@ const VACIO = { si: 0, conDato: 0, pendientes: 0, sinDato: 0, total: 0, cifra: n
 /** Lo que falta en una cifra: "5 por revisar y 2 sin dato". Sin dato es lo que alguien ya decidió que no existe. */
 export const loQueFalta = (c) => [c.pendientes > c.sinDato && `${c.pendientes - c.sinDato} por revisar`, c.sinDato > 0 && `${c.sinDato} sin dato`].filter(Boolean).join(" y ");
 /** Los casos de los que sale una cifra: "19 de 36" en un porcentaje, o "36 hogares". Con pesos, "19 de 36" no daría la cifra, así que va solo la base. */
-export const casosEnTexto = (e, i, c) => (i.tipo === "porcentaje" && !c.pesada ? `${c.si} de ${c.conDato}` : `${c.conDato} ${c.conDato === 1 ? e.uno : e.varios}`);
+export const casosEnTexto = (e, i, c) => ((i.tipo === "porcentaje" || (i.tipo === "conteo" && i.cond.length)) && !c.pesada ? `${c.si} de ${c.conDato}` : `${c.conDato} ${c.conDato === 1 ? e.uno : e.varios}`);
 /** Resultado de un indicador en una lista de registros ya resueltos. Los apartados no entran, ni las fuentes que no traen sus preguntas. */
 export const contar = (e, registros, i = elegido(e)) => (!i || faltaEn(e, i) ? { ...VACIO } : resumir(acumular(e, registros, i), i));
 export const deMedicion = (orden, m) => orden.registros.filter((r) => r.medicion === m);
@@ -117,7 +125,7 @@ export function sinSuPareja(e, orden, m) {
 /** Cuántos registros quedan en cada paso de un porcentaje. */
 export function pasos(e, orden, m) {
   const i = elegido(e);
-  if (!i || faltaEn(e, i) || i.tipo !== "porcentaje") return [];
+  if (!i || faltaEn(e, i) || !porCondiciones(i)) return [];
   const filas = deMedicion(orden, m).filter((r) => !r.apartado && aportaRegistro(e, r, i)), out = [{ id: "todos", n: filas.length }];
   const enBase = filas.filter((r) => entra(e, r, i) === true), conDato = enBase.filter((r) => suma(e, r, i) !== null);
   if (i.base.length) out.push({ id: "base", n: enBase.length });

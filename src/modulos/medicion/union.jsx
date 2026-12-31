@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { nombreVariable, medicionEnFrase } from "../../dominio/medicion/estandar.js";
 import { repeticionesDe } from "../../dominio/medicion/repeticiones.js";
 import { mostrar } from "../../dominio/medicion/ordenar.js";
 import { unirCopia } from "../../dominio/medicion/unir.js";
@@ -36,7 +36,7 @@ const firma = (d) => `${d.autor}, ${fecha(d.fecha)}${d.motivo ? `: ${d.motivo}` 
 /** [título, detalle, [valor, quién] aquí, [valor, quién] en la copia] */
 function textos(e, d) {
   if (d.tipo === "fuente") return [d.nombre, "Otra versión de la fuente. La que elijas lleva sus decisiones", ...[d.aqui, d.alla].map((f) => [`${f.archivo}, ${contar(f.filas.length, "registro", "registros")}`, `Cargada el ${fecha(f.cargada)}`])];
-  if (d.tipo === "repetido") { const [m, codigo] = d.clave.split("|"); return [codigo, `Registro que se usa en ${nombreMedicion(m).toLowerCase()}`, ...[d.aqui, d.alla].map((x) => [e.fuentes.find((f) => f.id === x.registro.slice(0, x.registro.lastIndexOf(":")))?.nombre ?? "Otra fuente", firma(x)])]; }
+  if (d.tipo === "repetido") { const [m, codigo] = d.clave.split("|"); return [codigo, `Registro que se usa en ${medicionEnFrase(m)}`, ...[d.aqui, d.alla].map((x) => [e.fuentes.find((f) => f.id === x.registro.slice(0, x.registro.lastIndexOf(":")))?.nombre ?? "Otra fuente", firma(x)])]; }
   const [id, fuente, resto] = d.clave.split("|"), v = [...e.variables, ...repeticionesDe(e).flatMap((r) => r.preguntas)].find((x) => x.id === id), [nFila, nDentro] = resto.slice(1).split("."), f = e.fuentes.find((x) => x.id === fuente), llego = resto.startsWith("=") ? resto.slice(1) : nDentro === undefined ? f?.filas[Number(nFila)]?.[id] : Object.values(f?.filas[Number(nFila)] ?? {}).find((x) => Array.isArray(x) && x[nDentro]?.[id] !== undefined)?.[nDentro][id];
   return [`${nombreVariable(v)}: ${llego ? `"${llego}"` : "en blanco"}`, `${f?.nombre ?? "Fuente nueva"}${resto.startsWith("=") ? "" : `, registro ${Number(nFila) + 1}`}`, ...[d.aqui, d.alla].map((x) => [x.valor === null ? "Sin dato" : mostrar(v, x.valor), firma(x)])];
 }

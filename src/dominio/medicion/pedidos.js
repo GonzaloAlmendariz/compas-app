@@ -4,7 +4,7 @@
 // indicadores: los que dependen de esa persona. Su plantilla solo trae el código y las preguntas de esos indicadores. null: todas las preguntas.
 // parte: los registros a cargo de esa persona, por ejemplo los de una región. Su plantilla no la pregunta y al volver ya la trae.
 import { clave, idDesde, limpio } from "../util.js";
-import { MEDICIONES, enLista, identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, preguntasDelIndicador } from "./estandar.js";
+import { MEDICIONES, enLista, esAuto, identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, preguntasDelIndicador } from "./estandar.js";
 import { porResolver, revision } from "./ordenar.js";
 
 export const ESTADO_PEDIDO = { recibida: "Recibida", pendiente: "Pendiente", vencida: "Vencida" };
@@ -39,7 +39,7 @@ export const indicadoresDe = (e, p) => { const l = e.indicadores.filter((i) => p
 /** Preguntas de la plantilla, en el orden del formulario. */
 export function preguntasDelPedido(e, p) {
   const l = indicadoresDe(e, p), van = l && new Set([identificacion(e), ...l.flatMap((i) => preguntasDelIndicador(e, i))]);
-  return preguntasDe(e).filter((v) => v.id !== p.parte?.variable && (!van || van.has(v)));
+  return preguntasDe(e).filter((v) => !esAuto(v) && v.id !== p.parte?.variable && (!van || van.has(v)));
 }
 /** Lo que le toca a esa persona: sus registros y sus indicadores, en palabras. */
 export const cargoEnTexto = (e, p) => [parteEnTexto(e, p), indicadoresDe(e, p) && `Solo ${enLista(indicadoresDe(e, p).map((i) => `"${nombreIndicador(i)}"`))}`].filter(Boolean).join(". ");
@@ -88,7 +88,8 @@ export function mensajeDe(e, p, fecha, pagina = false) {
 
 /** Casos que la plantilla puede traer escritos: los del padrón que esa medición todavía no tiene. Con parte, solo los que otra fuente ya ubicó en ella. */
 export function casosParaPlantilla(e, orden, medicion, parte = null) {
-  const id = identificacion(e), hay = new Set((orden?.registros ?? []).filter((r) => r.medicion === medicion).map((r) => r.valores[id.id]).filter(Boolean));
+  const id = identificacion(e); if (esAuto(id)) return [];
+  const hay = new Set((orden?.registros ?? []).filter((r) => r.medicion === medicion).map((r) => r.valores[id.id]).filter(Boolean));
   const suyos = parte && new Set((orden?.registros ?? []).filter((r) => !r.apartado && r.valores[parte.variable] === parte.valor).map((r) => r.valores[id.id]));
   return e.padron.map((x) => x.codigo).filter((c) => !hay.has(c) && (!suyos || suyos.has(c)));
 }

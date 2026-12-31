@@ -29,7 +29,7 @@ export function buscador(e, orden) {
   const pre = limpio(id.prefijo), deCodigo = pre && id.cifras ? new RegExp(`(?<![\\p{L}\\d])${pre.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\-_.]*\\d+(?!\\d)`, "giu") : null;
   // Palabras del propio estudio: una región "Valle Alto" no es una persona
   const autores = [...Object.values(e.valores), ...Object.values(e.repetidos), ...Object.values(e.mantenidos ?? {})].map((d) => d.autor);
-  const propias = new Set([e.nombre, ...e.indicadores.map((i) => i.nombre), e.uno, e.varios, ...MEDICIONES.map((m) => m.nombre), ...e.padron.map((x) => x.grupo), ...autores, e.revisor, ...e.variables.flatMap((v) => [nombreVariable(v), v.pregunta, ...(v.opciones ?? []).map((o) => o.rotulo)])].flatMap((t) => clave(t).split(/[^\p{L}]+/u)).filter((x) => x.length > 2));
+  const propias = new Set([e.nombre, "Kobo", ...e.indicadores.map((i) => i.nombre), e.uno, e.varios, ...MEDICIONES.map((m) => m.nombre), ...e.padron.map((x) => x.grupo), ...autores, e.revisor, ...e.variables.flatMap((v) => [nombreVariable(v), v.pregunta, ...(v.opciones ?? []).map((o) => o.rotulo)])].flatMap((t) => clave(t).split(/[^\p{L}]+/u)).filter((x) => x.length > 2));
   const memoria = new Map();
   return (crudo) => {
     const t = limpio(crudo);

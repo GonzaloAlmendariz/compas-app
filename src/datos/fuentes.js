@@ -1,7 +1,7 @@
 // Propone a qué variable corresponde cada columna de un archivo y arma la fuente. Primero por nombre, después por contenido.
 import { lectorDePesos, PESO } from "../dominio/medicion/pesos.js";
 import { diceSinDato, incluyeOtro, leer, leerCodigo } from "../dominio/medicion/ordenar.js";
-import { identificacion, nombreVariable, paraCargar, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
+import { esAuto, identificacion, primeraMedicion, nombreVariable, paraCargar, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
 import { columnasDeControl, sinConsentimiento } from "../dominio/medicion/control.js";
 import { columnasQueEspecifican, juntas } from "../dominio/medicion/especificar.js";
 import { aporta, completos } from "../dominio/medicion/evaluar.js";
@@ -52,6 +52,9 @@ export function emparejar(e, hoja) {
     const c = libre(v.opciones ? 0.4 : 0.8, v, (j) => v.clase !== "entero" || !NUMERO_DE_FILA.test(k[j]));
     if (c.length === 1) tomar(v, c[0], "contenido");
   }
+  // Cada envío de Kobo trae su propio código, y no cambia al volver a descargarlos
+  const id = preguntas.find(esAuto), envio = id && !out[id.id] ? ["_uuid", "_id"].map((n) => k.findIndex((x) => x === n || x.endsWith(`/${n}`))).find((j) => j >= 0) : undefined;
+  if (envio !== undefined) tomar(id, envio, "nombre");
   return out;
 }
 
@@ -100,20 +103,24 @@ export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, preg
   const jp = pesos ? hoja.filas[0].findIndex((h) => limpio(h) === pesos) : -1, pesar = jp < 0 ? null : lectorDePesos(hoja.filas.slice(1).map((f) => f[jp])), peso = (k) => (pesar ? { [PESO]: pesar(hoja.filas[k + 1][jp]) ?? limpio(hoja.filas[k + 1][jp]) } : {});
   // Lo que especifica "Otro" va junto a su respuesta
   const celda = (v, c, f) => { const x = typeof f[c] === "number" ? f[c] : limpio(f[c]), texto = otras.has(v) ? limpio(f[otras.get(v)]) : ""; return texto && incluyeOtro(de.get(v), limpio(x)) ? juntas(x, texto) : x; };
+  const suyo = idDesde(nombre, e.fuentes.map((f) => f.id)), id = identificacion(e), numera = esAuto(id) && !pares.some(([v]) => v === id.id);
   return {
-    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), ...(pesos && { pesos }), preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta])), sinOpciones,
+    id: suyo, nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), ...(pesos && { pesos }), preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta])), sinOpciones,
     columnas: { ...Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])), ...extra },
-    filas: hoja.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares.map(([v, c]) => [v, celda(v, c, f)])), ...deTablas(tablas, extra, k) })).map((f, k) => [f, k]).filter(([f, k]) => !sin.has(k) && Object.values(f).some((x) => x !== "")).map(([f, k]) => ({ ...f, ...peso(k) })),
+    filas: hoja.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares.map(([v, c]) => [v, celda(v, c, f)])), ...deTablas(tablas, extra, k) })).map((f, k) => [f, k]).filter(([f, k]) => !sin.has(k) && Object.values(f).some((x) => x !== "")).map(([f, k], n) => ({ ...(numera && { [id.id]: codigoAuto(suyo, n + 1) }), ...f, ...peso(k) })),
   };
 }
 
+/** Un código propio por registro, que no se confunde con el de otra fuente. */
+export const codigoAuto = (fuente, n) => `${fuente.toUpperCase().replace(/_/g, "-")}-${n}`;
+
 /** Motivo que impide cargar, o "". */
-export function faltaParaCargar(e, columnas, nombre, medicion = "base", fijos = {}) {
+export function faltaParaCargar(e, columnas, nombre, medicion = primeraMedicion(e), fijos = {}) {
   const id = identificacion(e), listos = completos(e), hay = (v) => fijos[v.id] !== undefined || columnas[v.id] !== undefined && columnas[v.id] !== null && columnas[v.id] !== "";
   if (!limpio(nombre)) return "Falta el nombre de la fuente";
   if (!medicion) return "Falta elegir la medición";
   if (e.fuentes.some((f) => clave(f.nombre) === clave(nombre))) return "Ya hay una fuente con ese nombre";
-  if (!hay(id)) return "Falta la columna del código";
+  if (!hay(id) && !esAuto(id)) return "Falta la columna del código";
   const puestas = Object.fromEntries(e.variables.filter(hay).map((v) => [v.id, true])), sirve = (i) => aporta(e, { columnas: puestas }, i);
   if (!listos.some(sirve)) return listos.length === 1 ? `Falta la columna de ${preguntasDelIndicador(e, listos[0]).filter((v) => !hay(v)).map((v) => `"${nombreVariable(v)}"`).join(", ")}` : "Ningún indicador tiene todas sus columnas";
   const c = Object.values(columnas).filter((x) => x !== undefined && x !== null && x !== "");

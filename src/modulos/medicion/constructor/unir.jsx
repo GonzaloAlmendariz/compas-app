@@ -1,7 +1,7 @@
 // Variables de varios indicadores a la vez, para los que llegan de una matriz solo con su nombre.
 import { Link2 } from "lucide-react";
 import { useState } from "react";
-import { nombreVariable } from "../../../dominio/medicion/estandar.js";
+import { porCondiciones, nombreVariable } from "../../../dominio/medicion/estandar.js";
 import { caben, conUniones, respuestasDe, sinVariables, sugeridas, unionesDe } from "../../../dominio/medicion/sugeridas.js";
 import { cambiarEstudio } from "../../../estado/tienda.js";
 import { contar } from "../../../textos/formatos.js";
@@ -25,5 +25,5 @@ function Unir({ e, cerrar }) {
           {cerca.length > 0 && <optgroup label="Parecidas">{cerca.map((id) => <option key={id} value={id}>{nombre(id)}</option>)}</optgroup>}
           <optgroup label={cerca.length ? "Las demás" : "Variables"}>{todas.filter((y) => !cerca.includes(y.id)).map((y) => <option key={y.id} value={y.id}>{nombreVariable(y)}</option>)}</optgroup></select>
         {v && (u.vals ? <fieldset><legend>Respuestas que cuentan</legend>{v.opciones.filter((o) => !o.sinDato).map((o) => <label key={o.valor} className="casilla"><input type="checkbox" checked={u.vals.includes(o.valor)} onChange={(y) => cambiar(u.i, { vals: v.opciones.map((z) => z.valor).filter((z) => (z === o.valor ? y.target.checked : u.vals.includes(z))) })} /><span>{o.rotulo || "Sin texto"}</span></label>)}</fieldset>
-          : i.tipo === "porcentaje" ? <small>El límite se escribe después en la frase.</small> : i.tipo === "razon" ? <small>Es la cantidad de arriba. El divisor se elige después en la frase.</small> : null)}</li>; })}</ul></Dialogo>;
+          : porCondiciones(i) ? <small>El límite se escribe después en la frase.</small> : i.tipo === "razon" ? <small>Es la cantidad de arriba. El divisor se elige después en la frase.</small> : null)}</li>; })}</ul></Dialogo>;
 }

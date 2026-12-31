@@ -17,11 +17,11 @@ export const RESUMEN_NUMERO = [["Promedio", (l) => l.reduce((s, x) => s + x, 0) 
 
 /** Pares de cruces que se pueden combinar: [{ id, nombre, de: [cruce, cruce] }]. Cada categoría del primero se parte con las del segundo. */
 export const paresDe = (e) => crucesDe(e).flatMap((a, k, l) => l.slice(k + 1).map((b) => ({ id: `${a.id}+${b.id}`, nombre: `${a.nombre} y ${b.nombre.toLowerCase()}`, de: [a, b] })));
-const CIFRA = { promedio: "Promedio", razon: "Razón" };
+const CIFRA = { conteo: "Conteo", suma: "Suma", promedio: "Promedio", razon: "Razón" };
 /** Cada indicador completo como una pregunta más, con su cifra en las mismas columnas. casos: los que cumplen, si es un porcentaje de registros. */
 const deIndicadores = (e, columnas) => completos(e).map((i) => {
   const l = columnas.map((c) => contar(e, c.de, i)), pct = esPct(i), [t] = l;
-  return { id: `indicador:${i.id}`, nombre: nombreIndicador(i), pregunta: "Indicador", clase: pct ? "una" : "numero", unidad: pct ? "" : unidadDe(e, i) ?? "", base: l.map((x) => x.conDato), filas: [{ nombre: pct ? "Cifra" : i.mediana ? "Mediana" : CIFRA[i.tipo], casos: l.map((x) => (i.tipo === "porcentaje" ? x.si : null)), valores: l.map((x) => (x.conDato ? x.cifra : null)) }], sinDato: t.pendientes, noCorresponde: columnas[0].de.length - t.total };
+  return { id: `indicador:${i.id}`, nombre: nombreIndicador(i), pregunta: "Indicador", clase: pct ? "una" : "numero", unidad: pct ? "" : unidadDe(e, i) ?? "", base: l.map((x) => x.conDato), filas: [{ nombre: pct ? "Cifra" : i.mediana ? "Mediana" : CIFRA[i.tipo], casos: l.map((x) => (i.tipo === "porcentaje" && x.si !== undefined ? x.si : null)), valores: l.map((x) => (x.conDato ? x.cifra : null)) }], sinDato: t.pendientes, noCorresponde: columnas[0].de.length - t.total };
 }).filter((q) => q.base[0]);
 
 /**

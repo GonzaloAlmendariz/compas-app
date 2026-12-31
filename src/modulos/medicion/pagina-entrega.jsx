@@ -7,7 +7,7 @@ import { medicionDicha } from "../../datos/momentos.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { entregaDe, huella } from "../../dominio/medicion/encargo.js";
-import { MEDICIONES, enLista, enunciado, nombreMedicion, nombreVariable, reglaConCodigos } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, enLista, enunciado, nombreVariable, reglaConCodigos, medicionAparte } from "../../dominio/medicion/estandar.js";
 import { porResolver, revision } from "../../dominio/medicion/ordenar.js";
 import { fueraDeParte, parteEnTexto, preguntasDelPedido } from "../../dominio/medicion/pedidos.js";
 import { idDesde } from "../../dominio/util.js";
@@ -62,7 +62,7 @@ function Entrega({ e, orden, n, encargo, revisar }) {
   const bajarla = async () => { const x = entregaDe(e, encargo.estandar); if ((await bajar(`entrega-${idDesde(p.nombre)}-${p.medicion}.json`, JSON.stringify(cifra ? await cifrarPara(encargo.llave, x) : x), "application/json")) === "listo") cambiarEstudio({ bajada: { fecha: hoyIso(), version } }); };
   return (
     <div className="vista">
-      <Encabezado titulo={p.nombre} detalle={[e.nombre, nombreMedicion(p.medicion).toLowerCase()].join(", ")} recorrido="entrega" ofrecer />
+      <Encabezado titulo={p.nombre} detalle={[e.nombre, medicionAparte(p.medicion).toLowerCase()].filter(Boolean).join(", ")} recorrido="entrega" ofrecer />
       <section className="bloque" aria-label="Archivo" data-ayuda="archivo">
         <div className="bloque__titulo"><h2>Archivo</h2><p>{[p.responsable && `Responsable: ${p.responsable}`, parteEnTexto(e, p), p.limite && `Fecha límite: ${fecha(p.limite)}`].filter(Boolean).join(". ")}{(p.responsable || p.parte || p.limite) && "."}</p></div>
         {f && !previa && <p><b>{f.archivo}</b>, {contar(f.filas.length, "registro", "registros")}</p>}

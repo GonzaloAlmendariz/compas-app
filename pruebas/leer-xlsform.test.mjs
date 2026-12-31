@@ -68,9 +68,9 @@ test("leer XLSForm: con los modelos, integrantes y dos idiomas vuelve igual celd
   e.variables = e.variables.map((v) => (v.fecha ? { ...v, nombre: "" } : v)); // el nombre no viaja en el archivo, y el aviso del orden de dos fechas lo cita
   for (const { id, texto } of textosDe(e)) e = textosDe(e).find((t) => t.id === id).poner(e, "qu", `QU ${texto}`);
   const hojas = xlsform(e, "1"), x = leerXlsform(hojas), vacio = estudioVacio("Ida y vuelta"), r = traerPreguntas({ ...vacio, uno: "hogar", varios: "hogares" }, x, x.preguntas.map((p) => p.variable.id), true, true, x.indicadores.map((i) => i.indicador.id)).estudio;
-  assert.deepEqual(x.omitidas, []); assert.deepEqual(r.indicadores.map((i) => i.nombre), e.indicadores.filter((i) => i.tipo === "porcentaje").map((i) => i.nombre)); // el vacío se retira
+  assert.deepEqual(x.omitidas, []); assert.deepEqual(r.indicadores.map((i) => i.nombre), e.indicadores.filter((i) => i.tipo === "porcentaje" || (i.tipo === "conteo" && i.cond.length)).map((i) => i.nombre)); // el vacío se retira. Un conteo con condición deja el mismo cálculo que un porcentaje, y así vuelve
   // Un promedio y una división no dejan cálculo en el formulario: se vuelven a poner para que sus preguntas tengan uso
-  const otra = xlsform({ ...r, indicadores: [...r.indicadores, ...e.indicadores.filter((i) => i.tipo !== "porcentaje")] }, "1"), filas = (h) => h.map((y) => y.filas.map((f) => f.join("|")).sort()); assert.deepEqual(filas(otra), filas(hojas));
+  const otra = xlsform({ ...r, indicadores: [...r.indicadores, ...e.indicadores.filter((i) => i.tipo !== "porcentaje" && !(i.tipo === "conteo" && i.cond.length))] }, "1"), filas = (h) => h.map((y) => y.filas.map((f) => f.join("|")).sort()); assert.deepEqual(filas(otra), filas(hojas));
 });
 test("leer XLSForm: indicadores y conteos escritos de otras formas", () => {
   const con = (...c) => leerXlsform([{ nombre: "survey", filas: [["type", "name", "label", "calculation"], ["select_one sn", "agua", "Agua"], ["select_one sn", "luz", "Luz"], ["integer", "cuartos", "Cuartos"], ...c.map(([n, t]) => ["calculate", n, n.toUpperCase(), t])] }, { nombre: "choices", filas: [["list_name", "name", "label"], ["sn", "si", "Sí"], ["sn", "no", "No"]] }]);

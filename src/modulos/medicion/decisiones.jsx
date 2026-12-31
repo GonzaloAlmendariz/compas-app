@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { Consultas } from "./consultas.jsx";
 import { Contradicciones, Mantenidas } from "./coherencia.jsx";
-import { esFecha, esPct, identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, unidadDe, trae } from "../../dominio/medicion/estandar.js";
+import { esFecha, esPct, identificacion, nombreIndicador, nombreVariable, preguntasDe, unidadDe, trae, medicionAparte, medicionEnFrase } from "../../dominio/medicion/estandar.js";
 import { fijadas, motivoFijada } from "../../dominio/medicion/fijados.js";
 import { alcance } from "../../dominio/medicion/indicador.js";
 import { preguntasYAdentro } from "../../dominio/medicion/repeticiones.js";
@@ -20,7 +20,7 @@ import { Boton, Campo, DePersona, Encabezado, Vacio } from "../../ui/piezas.jsx"
 
 const FALTA = { vacio: "Sin respuesta", noReconocido: "No está en el estándar", fueraDeRango: "Fuera de rango" }, TANDA = 60;
 const NUEVA = "+nueva", ES_NUEVA = "Respuesta que faltaba en la lista", SIN_DATO = "sin-dato", FALTA_PERSONA = "Escribe quién revisa para guardar decisiones", ORDENES = [{ id: "variable", nombre: "Variable" }, { id: "efecto", nombre: "Efecto" }], EN_BLANCO = "La fuente no trae respuesta";
-const textoAlcance = (e, x) => (x ? `Efecto en ${e.indicadores.length > 1 ? `"${nombreIndicador(x.indicador)}"` : "la cifra"}: hasta ${`${decimal(x.mueve)} ${esPct(x.indicador) ? "puntos" : x.indicador.tipo === "promedio" ? unidadDe(e, x.indicador) : ""}`.trim()}` : "");
+const textoAlcance = (e, x) => (x ? `Efecto en ${e.indicadores.length > 1 ? `"${nombreIndicador(x.indicador)}"` : "la cifra"}: hasta ${`${decimal(x.mueve)} ${esPct(x.indicador) ? "puntos" : x.indicador.tipo !== "razon" ? unidadDe(e, x.indicador) : ""}`.trim()}` : "");
 
 /** externo: la usa el responsable de una fuente en su página de entrega. No ve cuánto mueve cada dato el resultado. */
 export function Decisiones({ estudio: e, orden, rev, ir, externo }) {
@@ -73,7 +73,7 @@ export function Decisiones({ estudio: e, orden, rev, ir, externo }) {
         <ul className="lista">{parte.map((x) => <Lectura key={`${x.clave}/${x.claves.length > 1}`} l={x} alcance={textoAlcance(e, pesos.get(x.clave))} conVariable={!v} separar={x.claves.length > 1 ? () => separar([...separadas, x.grupo]) : null} decidir={conPersona(decidir)} añadir={conPersona(añadir)} uno={e} />)}</ul></section>; })}
       {juntas.length > cuantas && <div className="botones"><Boton onClick={() => ver(cuantas + TANDA)}>Mostrar {Math.min(TANDA, juntas.length - cuantas)} más</Boton></div>}
       {hechas > 0 && <details className="grupo historial" data-ayuda="resueltos"><summary>Resueltos <span className="apagado">{hechas}</span></summary><ul className="lista">
-        {rev.elegidos.map((r) => <li key={r.clave} className="lista__fila lista__fila--fija"><b>{r.codigo}, repetido<span>{nombreMedicion(r.medicion)}</span></b><Firma d={r.decision}>Se usa el registro de "{r.registros.find((x) => x.id === r.decision.registro).fuente.nombre}"</Firma><Boton tipo="enlace" onClick={() => retirar("repetidos", r.clave)} aria-label={`Retirar la decisión sobre ${r.codigo}`}>Retirar</Boton></li>)}
+        {rev.elegidos.map((r) => <li key={r.clave} className="lista__fila lista__fila--fija"><b>{r.codigo}, repetido<span>{medicionAparte(r.medicion)}</span></b><Firma d={r.decision}>Se usa el registro de "{r.registros.find((x) => x.id === r.decision.registro).fuente.nombre}"</Firma><Boton tipo="enlace" onClick={() => retirar("repetidos", r.clave)} aria-label={`Retirar la decisión sobre ${r.codigo}`}>Retirar</Boton></li>)}
         <Mantenidas e={e} rev={rev} retirar={retirar} />
         {rev.resueltas.map((l) => <li key={l.clave} className="lista__fila lista__fila--fija"><b><s>{l.crudo || "En blanco"}</s> <DePersona>{l.decision.valor === null ? "Sin dato" : mostrar(l.variable, l.decision.valor)}</DePersona><span>{nombreVariable(l.variable)}, {l.fuente.nombre}</span></b><Firma d={l.decision}>{l.falta === "corregido" && `Corrección en ${l.registros[0].codigo ?? `el registro ${l.registros[0].fila + 1}`}. `}{l.decision.motivo}</Firma><Boton tipo="enlace" onClick={() => retirar("valores", l.clave)} aria-label={`Retirar la decisión sobre ${l.crudo || "un espacio en blanco"} en ${nombreVariable(l.variable)}`}>Retirar</Boton></li>)}
       </ul></details>}
@@ -104,7 +104,7 @@ function Repetido({ r, e, elegir, alcance }) {
   const [cual, poner] = useSesion(`repetido.${r.clave}`, ""), [motivo, escribir] = useSesion(`motivo.${r.clave}`, ""), dePesos = r.registros.some((x) => x.pesoDistinto);
   return (
     <fieldset className="bloque repetido" data-pendiente data-ayuda="repetido" tabIndex={-1}><legend className="oculto">{r.codigo}, repetido</legend>
-      <div className="bloque__titulo"><h3>{r.codigo}</h3><p>{contar(r.registros.length, "registro", "registros")} en {nombreMedicion(r.medicion).toLowerCase()} con {r.registros[0].distinto?.length || !dePesos ? "respuestas distintas" : "pesos de muestreo distintos"}{alcance && `. ${alcance}`}</p></div>
+      <div className="bloque__titulo"><h3>{r.codigo}</h3><p>{contar(r.registros.length, "registro", "registros")} en {medicionEnFrase(r.medicion)} con {r.registros[0].distinto?.length || !dePesos ? "respuestas distintas" : "pesos de muestreo distintos"}{alcance && `. ${alcance}`}</p></div>
       <div className="opciones opciones--fila">{r.registros.map((x) => <label key={x.id} className="opcion"><input type="radio" name={r.clave} checked={cual === x.id} onChange={() => poner(x.id)} /><span><b>{x.fuente.nombre}{r.registros.some((y) => y !== x && y.fuente === x.fuente) && `, registro ${x.fila + 1} del archivo`}</b>{preguntasDe(e).filter((v) => v.clase !== "codigo" && trae(x.fuente, v.id)).map((v) => <span key={v.id}>{nombreVariable(v)}: {mostrar(v, x.valores[v.id]) || (x.crudo[v.id] ? `"${x.crudo[v.id]}", por revisar` : "sin dato")}</span>)}{dePesos && <span>Peso de muestreo: {typeof x.crudo[PESO] === "number" ? decimal(x.crudo[PESO]) : "sin peso"}</span>}</span></label>)}</div>
       <div className="repetido__pie"><Campo rotulo={`Motivo de la elección en ${r.codigo}`}><input type="text" value={motivo} onChange={(x) => escribir(x.target.value)} /></Campo>
         <div className="con-motivo"><Boton data-accion motivo={!cual ? "Falta elegir un registro" : !motivo.trim() ? "Falta el motivo" : ""} onClick={() => elegir(r, cual, motivo.trim())}>Usar este registro</Boton></div></div>

@@ -12,6 +12,11 @@ export const RECORRIDOS = {
     { en: "niveles", fijo: true, titulo: "Resultados", texto: "Aquí se define desde qué puntaje se obtiene cada resultado." },
     { en: "aplicar", fijo: true, titulo: "Cambios por aplicar", texto: "Los cambios no afectan los puntajes hasta que los aplicas. Antes se muestra cuántas evaluaciones cambian de resultado." },
   ],
+  tablero: [
+    { en: "corte", fijo: true, titulo: "Última actualización", texto: "Las cifras llegan hasta los últimos archivos cargados. Actualizar datos lleva a Fuentes, donde se carga la versión nueva." },
+    { en: "filtros", fijo: true, titulo: "Cómo se ven", texto: "Separa las cifras por mes, por semana o por grupo, y muestra solo una parte de los registros." },
+    { en: "tarjetas", fijo: true, titulo: "Indicadores", texto: "Cada tarjeta muestra la cifra, la meta si tiene y cómo cambió. Al pulsarla se abre de dónde sale." },
+  ],
   indicador: [
     { en: "cifra", fijo: true, titulo: "Cifra y rango", texto: "El tramo lleno es el mínimo con lo ya revisado. El rayado depende de los datos por revisar, y se acorta al resolverlos." },
     { en: "efecto", fijo: true, titulo: "Efecto de cada decisión", texto: "Muestra cuánto cambiaría la cifra si una decisión hubiera sido otra. Las de mayor efecto van primero, y conviene comprobarlas antes de entregar. Más abajo está lo mismo por fuente." },

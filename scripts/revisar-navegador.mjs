@@ -15,6 +15,25 @@ import { paginaDeEntrega } from "../src/datos/pagina-entrega.js";
 import { paraPagina } from "../src/dominio/medicion/encargo.js";
 const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
 const TODAS = [
+  "?ejemplo=talleres#inicio",
+  "?ejemplo=talleres#tablero",
+  "?ejemplo=talleres#tablero >> .tablero__barra .segmentado button:last-child",
+  "?ejemplo=talleres#tablero >> .filtro:nth-child(1) select => semana",
+  "?ejemplo=talleres#tablero >> .filtro:nth-child(1) select => distrito",
+  "?ejemplo=talleres#tablero >> .filtro:nth-child(1) select => distrito >> .tablero__barra .segmentado button:last-child",
+  "?ejemplo=talleres#tablero >> .tarjeta h2 button",
+  "?ejemplo=talleres#estandar",
+  "?ejemplo=talleres#estandar-formulario",
+  "?ejemplo=talleres#fuentes",
+  "?ejemplo=talleres#decisiones",
+  "?ejemplo=talleres#base",
+  "?ejemplo=talleres#indicador",
+  "?ejemplo=talleres#indicador-panorama",
+  "?ejemplo=talleres#entregas",
+  "?ejemplo=talleres#entregas-informes",
+  "?ejemplo=talleres#inicio >> text=Crear estudio",
+  "#tablero",
+  "#tablero >> .tablero__barra .segmentado button:last-child",
   "",
   "#inicio",
   "#inicio >> .abre-buscador",
@@ -53,7 +72,7 @@ const TODAS = [
   "#fuentes >> archivo encuesta seguimiento/Código;Región;Tratamiento del agua;Factor de expansión/H-810;Altura;Ninguno;80,5/H-811;Ribera;Hierve;93,5/H-812;Altura;Hierve;107/H-813;Ribera;Clora;/H-814;Altura;Hierve;134",
   "#fuentes >> archivo encuesta seguimiento/Código;Región;Tratamiento del agua;Factor de expansión/H-810;Altura;Ninguno;80,5/H-811;Ribera;Hierve;93,5/H-812;Altura;Hierve;107/H-813;Ribera;Clora;/H-814;Altura;Hierve;134 >> .previa button:has-text(\"Cargar en\")",
   "#fuentes >> archivo encuesta seguimiento/Código;Región;Tratamiento del agua;Factor de expansión/H-810;Altura;Ninguno;80,5/H-811;Ribera;Hierve;93,5/H-812;Altura;Hierve;107/H-813;Ribera;Clora;/H-814;Altura;Hierve;134 >> .previa button:has-text(\"Cargar en\") >> nav a:has-text(\"Resultados\") >> text=Seguimiento >> .pesos button:has-text(\"Con pesos\")",
-  "#fuentes >> archivo encuesta seguimiento/Código;Región;Tratamiento del agua;Factor de expansión/H-810;Altura;Ninguno;80,5/H-811;Ribera;Hierve;93,5/H-812;Altura;Hierve;107/H-813;Ribera;Clora;/H-814;Altura;Hierve;134 >> .previa button:has-text(\"Cargar en\") >> nav a:has-text(\"Estándar\") >> text=Definición",
+  "#fuentes >> archivo encuesta seguimiento/Código;Región;Tratamiento del agua;Factor de expansión/H-810;Altura;Ninguno;80,5/H-811;Ribera;Hierve;93,5/H-812;Altura;Hierve;107/H-813;Ribera;Clora;/H-814;Altura;Hierve;134 >> .previa button:has-text(\"Cargar en\") >> nav a:has-text(\"Indicadores\") >> text=Definición",
   "#estandar-formulario",
   "#estandar-formulario >> .seccion .reactivo__texto",
   "#estandar-formulario >> text=Sección >> .seccion:last-child .ranura",
@@ -149,8 +168,8 @@ const TODAS = [
   "#archivo >> archivo Listado de visitas/Cód.;Nombre;Región;Tipo;Fecha;Cuaderno;Mapa/Z-1;Ana;Cumbre;Agrícola;2026-10-05;Cumple;Cumple/Z-2;Luz;Cumbre;Agrícola;2026-10-06;Cumple;No",
   "#archivo >> archivo Listado de visitas/Cód.;Nombre;Región;Tipo;Fecha;Cuaderno;Mapa/Z-1;Ana;Cumbre;Agrícola;2026-10-05;Cumple;Cumple/Z-2;Luz;Cumbre;Agrícola;2026-10-06;Cumple;No >> text=Cargar 2 registros >> nav a:has-text(\"Por revisar\")",
   "#fuentes >> archivos código;tratamiento;litros;integrantes;región/H-801;Hervida;40;4;Ribera|código;tratamiento/H-802;No|a;b/1;2",
-  "#inicio >> text=Crear estudio >> .inicio-mapa li:nth-child(2) button >> tecla Escape >> nav a:has-text(\"Fuentes\") >> button:has-text(\"Transcri\") >> text=Empezar >> .transcribir__fila select => Otra fuente",
-  "#inicio >> text=Crear estudio >> .inicio-mapa li:nth-child(2) button >> tecla Escape >> text=Formulario >> .telefono label:has-text(\"Otra fuente\")",
+  "#inicio >> text=Crear estudio >> .inicio-mapa li:nth-child(5) button >> tecla Escape >> nav a:has-text(\"Fuentes\") >> button:has-text(\"Transcri\") >> text=Empezar >> .transcribir__fila select => Otra fuente",
+  "#inicio >> text=Crear estudio >> .inicio-mapa li:nth-child(5) button >> tecla Escape >> text=Formulario >> .telefono label:has-text(\"Otra fuente\")",
   "#estandar >> text=Formulario >> .reactivo__texto:has-text(\"cuántos litros\") >> .reactivo__texto:has-text(\"Dónde guardan\") >> .mas-ajustes summary >> label:has-text(\"Lista según\") select => h_region >> text=Editar como lista",
   "#inicio >> text=Crear desde una hoja",
   "#inicio >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
@@ -187,6 +206,8 @@ const entrega = paginaDeEntrega(paraPagina(ESTUDIO_EJEMPLO, null, ESTUDIO_EJEMPL
 const servidor = createServer((q, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(q.url.startsWith("/entrega.html") ? entrega : app); }).listen(0, "127.0.0.1");
 await new Promise((ok) => servidor.once("listening", ok));
 const base = `http://127.0.0.1:${servidor.address().port}/`, rutas = process.argv.length > 2 ? process.argv.slice(2) : TODAS;
+/** Sin otra indicación, cada vista abre el ejemplo de línea base y cierre. "?ejemplo=talleres" abre el de registro continuo. */
+const desde = (r) => (r.startsWith("#") || !r ? `?ejemplo=agua${r}` : r);
 const HIBRIDA = true; // false en una app solo para computadora
 const TAMANOS = [[1024, 600], [1440, 900], [1920, 1080], ...(HIBRIDA ? [[360, 780, "dedo"], [820, 1180, "dedo"]] : [])];
 // Dos pantallas a la vez por tamaño, si el equipo tiene al menos cuatro núcleos
@@ -291,7 +312,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
     pagina.on("pageerror", (e) => errores.push(`Error en consola: ${e.message}`));
     pagina.on("console", (m) => m.type() === "error" && errores.push(`Error en consola: ${m.text()}`));
     const [direccion, ...pulsar] = ruta.split(" >> "), fallas = [];
-    await pagina.goto(base + direccion);
+    await pagina.goto(base + desde(direccion));
     await pagina.waitForLoadState("load"); // la app es un solo archivo, sin peticiones que esperar
     await asentar(pagina);
     for (const p of pulsar) {
@@ -300,6 +321,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
       if (/^archivo2? /.test(p)) { await pagina.locator("input[type=file]").nth(p[7] === "2" ? 1 : 0).setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(p.replace(/^\S+ /, "").replaceAll("/", "\n")) }); await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await asentar(pagina); continue; } // los colores de un botón que cambia de tipo tardan un cuadro. Un archivo de una hoja, con las filas separadas por "/"
       if (p.startsWith("tecla ")) { await pagina.keyboard.press(p.slice(6)); await asentar(pagina); continue; }
       const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista y en un campo escribe
+      if (p.startsWith("nav a") && !(await en.count())) { await pagina.locator(".inferior button").click({ timeout: 2000 }).catch(() => {}); await asentar(pagina); } // en el teléfono, lo que no es diario está en "Más"
       await (opcion ? en.selectOption(opcion, { timeout: 2000 }).catch(() => en.fill(opcion, { timeout: 2000 })) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));
       await asentar(pagina);
     }
@@ -317,10 +339,10 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
 async function revisarBarra() {
   const pagina = await navegador.newPage(), fallas = [];
   for (const ruta of ["#inicio", "#resultados"]) {
-    await pagina.goto("about:blank"); await pagina.goto(base + ruta); await pagina.waitForSelector("h1");
+    await pagina.goto("about:blank"); await pagina.goto(base + desde(ruta)); await pagina.waitForSelector("h1");
     for (let width = 330; width <= 1500; width += 10) {
       await pagina.setViewportSize({ width, height: 700 });
-      const sobra = await pagina.evaluate(() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, ...[...document.querySelectorAll(".cabecera nav a > span")].map((e) => (e.getBoundingClientRect().height > 1.7 * parseFloat(getComputedStyle(e).fontSize) * 1.2 ? 99 : 0))));
+      const sobra = await pagina.evaluate(() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, ...[...document.querySelectorAll(".cabecera :is(b, span), .lateral a > span, .inferior span")].map((e) => (e.getBoundingClientRect().height > 1.7 * parseFloat(getComputedStyle(e).fontSize) * 1.2 ? 99 : 0))));
       if (sobra > 1) fallas.push(`${width} ${ruta}  Barra superior: ${sobra === 99 ? "un rótulo se parte en dos" : `sobran ${sobra} px`}`);
     }
   }

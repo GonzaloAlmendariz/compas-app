@@ -67,3 +67,11 @@ test("relación, pantalla: Resultados muestra el rango y quiénes faltan, e Inic
   const a = await abrirApp({ hash: "#indicador", guardado: JSON.stringify({ formato: 1, ficha: { secciones: [] }, registros: [], correcciones: [], decisiones: {}, estudio: { ...estudio(), semilla: "prueba" } }) }); const t = a.texto("main");
   assert.match(t, /66\.7/); assert.match(t, /entre 50\.0/); assert.match(t, /La cifra la alcanza, y los datos que faltan pueden cambiarlo/); assert.match(t, /2 vendedores de "Curso" no figuran en otra fuente con entrega separado/); assert.deepEqual(a.errores, []);
 });
+test("relación: en un conteo y una suma, quien no figura en la otra fuente sube el máximo y no la cifra", () => {
+  // Los que terminaron y entregan son 4. P-007 y P-008 terminaron y no figuran en la otra: hasta 6
+  const e = estudio(), i = e.indicadores[0], con = (x, f, mas = []) => conIndicador({ ...e, ...(f && { fuentes: f }), variables: [...e.variables, ...mas], indicadores: [{ ...i, meta: null, ...x }] }, "i1");
+  const c = calcular(con({ tipo: "conteo" }), ordenar(con({ tipo: "conteo" })), M); assert.deepEqual([c.cifra, c.minimo, c.maximo, c.pendientes, c.sinDato], [4, 4, 6, 2, 2]);
+  // Entregas de 10, 20, 30, 40, 5 y 5 suman 110. De los dos que faltan, entre 0 y 100 cada uno. P-020 entregó 90 y no se sabe si terminó: queda fuera
+  const dos = fuente("Recojo", ["cod", "kilos"], [[1, 10], [2, 20], [3, 30], [4, 40], [5, 5], [6, 5], [20, 90]].map(([k, x]) => [n(k), x])), s = con({ tipo: "suma", cond: [], num: "kilos" }, [CURSO(), dos], [{ id: "kilos", clase: "entero", nombre: "Kilos", pregunta: "¿Cuántos kilos?", ayuda: "", minimo: 0, maximo: 100, unidad: "kg" }]);
+  for (const x of [s, { ...s, fuentes: [dos, s.fuentes[0]] }]) { const t = calcular(x, ordenar(x), M); assert.deepEqual([t.cifra, t.minimo, t.maximo, t.sinDato], [110, 110, 310, 2]); }
+});

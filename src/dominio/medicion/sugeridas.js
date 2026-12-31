@@ -1,7 +1,7 @@
 // Qué variables podrían ser las de un indicador, por las palabras que comparten su nombre y la pregunta. Función pura. Solo ordena: elegir es de la persona.
 import { clave } from "../util.js";
 import { conectar } from "./editar.js";
-import { esFecha, esNumero } from "./estandar.js";
+import { porCondiciones, esFecha, esNumero } from "./estandar.js";
 
 const VACIAS = new Set("para como cual cuales cuando cuanta cuantas cuanto cuantos donde desde este esta estos estas tiene tienen tener hace hacen usted ustedes porcentaje proporcion promedio numero total cantidad tasa razon indice nivel menos sobre entre cada otra otro que quien quienes ultimo ultimos ultima ultimas durante veces personas anos meses dias".split(" "));
 const palabrasDe = (t, fuera) => [...new Set(clave(t).split(/[^a-z0-9ñ]+/))].filter((p) => p.length > 3 && !VACIAS.has(p) && !fuera.some((x) => misma(p, x)));
@@ -19,7 +19,7 @@ export function sugeridas(e, i, candidatas = e.variables) {
 
 const SI = /^(si|yes)$/;
 /** Las variables que caben en el lugar principal de un indicador según su tipo. */
-export const caben = (e, i) => e.variables.filter((v) => v.clase !== "codigo" && !esFecha(v) && (i.tipo === "porcentaje" || esNumero(v)));
+export const caben = (e, i) => e.variables.filter((v) => v.clase !== "codigo" && !esFecha(v) && (porCondiciones(i) || esNumero(v)));
 /** Indicadores con nombre a los que todavía no se unió ninguna variable. */
 export const sinVariables = (e) => e.indicadores.filter((i) => i.nombre.trim() && !i.cond.length && !i.base.length && !i.num && !i.den && caben(e, i).length);
 /** Respuestas que parten marcadas: solo "Sí". Cuáles cuentan lo decide la persona. null si la variable no tiene respuestas. */

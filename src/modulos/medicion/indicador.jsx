@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { dejarEnSesion, useSesion } from "../../estado/sesion.js";
-import { periodoDe, cifraEnTexto, conIndicador, cuenta, enLista, escalaDe, faltaEn, hayMeta, llega, metaEnTexto, quedaria, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { CONTINUO, periodoDe, cifraEnTexto, conIndicador, cuenta, enLista, escalaDe, faltaEn, hayMeta, llega, metaEnTexto, quedaria, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
 import { casosEnTexto, avance, calcular, contraFijada, crucesDe, cruzar, efectoFuentes, efectos, loQueFalta, medicionesConDatos, noAportan, sinSuPareja } from "../../dominio/medicion/indicador.js";
 import { COMPARACION, Comparaciones, vistasDe } from "./comparacion.jsx";
 import { PANORAMA, Panorama } from "./panorama.jsx";
@@ -20,7 +20,7 @@ const fraseMeta = (i, c) => { const si = llega(i, c.cifra), firme = !c.pendiente
 function Resumen({ e, orden, m, elegir }) {
   return (
     <section className="bloque" aria-label="Indicadores del estudio" data-ayuda="resumen">
-      <div className="bloque__titulo"><h2>Indicadores, {nombreMedicion(m).toLowerCase()}</h2></div>
+      <div className="bloque__titulo"><h2>Indicadores{m !== CONTINUO && `, ${nombreMedicion(m).toLowerCase()}`}</h2></div>
       <ul className="indicadores">{e.indicadores.map((x) => {
         const w = conIndicador(e, x.id), i = w.indicador, c = calcular(w, orden, m), falta = faltaEn(e, x), base = casosEnTexto(e, i, c);
         return <li key={x.id}><button type="button" aria-pressed={x.id === e.indicador.id} disabled={Boolean(falta)} title={falta || undefined} onClick={() => elegir(x.id)}>
@@ -48,18 +48,18 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
       {e.indicadores.length > 1 && <Resumen e={e} orden={orden} m={m} elegir={elegirIndicador} />}
       <section className="bloque" aria-label="Cifra del indicador" data-ayuda="cifra">
         <div className="bloque__titulo"><h2>{nombreIndicador(i)}</h2></div>
-        <div className="cifra"><b>{conUnidad(e, i, c.cifra)}</b><div><p><strong>{es && !c.pesada ? `${c.si} de ` : ""}{contar(c.conDato, uno, varios)}</strong> con dato, {nombreMedicion(m).toLowerCase()}{periodoDe(e, m) && ` (${periodoDe(e, m)})`}</p>
+        <div className="cifra"><b>{conUnidad(e, i, c.cifra)}</b><div><p><strong>{es && !c.pesada ? `${c.si} de ` : ""}{contar(c.conDato, uno, varios)}</strong> con dato{m !== CONTINUO && `, ${nombreMedicion(m).toLowerCase()}`}{periodoDe(e, m) && ` (${periodoDe(e, m)})`}</p>
           {!c.total ? <p>Ninguna fuente de esta medición trae todas sus preguntas.</p> : c.pendientes > 0 ? <p>Con {loQueFalta(c)}, {acota ? `la cifra ${quedaria(pc, c)}` : "la cifra no se puede acotar"}.{c.pendientes > c.sinDato && <> <Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></>}</p> : <p>Ningún dato queda por revisar.</p>}</div></div>
         <Rango e={e} c={c} i={i} escala={escala} grande />
         {c.pendientes > 0 && acota && <ul className="leyenda"><li><i className="muestra rango__firme" />Mínimo con lo ya revisado</li><li><i className="muestra rango__abierto" />Depende de los datos {c.sinDato === c.pendientes ? "que faltan" : c.sinDato ? "por revisar o que faltan" : "por revisar"}</li></ul>}
         {hayMeta(i) && c.cifra !== null && <p>Meta: {metaEnTexto(e, i)}. {fraseMeta(i, c)}</p>}
         {antes && c.cifra !== null && pc(antes.cifra) !== pc(c.cifra) && <p>Se informó {pc(antes.cifra)} en "{antes.documento}", {fecha(antes.fecha)}. <Boton tipo="enlace" onClick={() => ir("entregas")}>Ver causas del cambio</Boton></p>}
-        <p className="apagado">{cuenta(e)}.{!es && c.totales && c.cifra !== null && ` ${decimal(c.totales[0])} entre ${i.tipo === "razon" || c.pesada ? decimal(c.totales[1]) : contar(c.conDato, uno, varios)}.`}{c.pesada && es && c.cifra !== null && ` Con pesos: ${decimal(c.pesada.si)} de ${decimal(c.pesada.conDato)}.`}</p>
+        <p className="apagado">{cuenta(e)}.{!es && i.tipo !== "suma" && c.totales && c.cifra !== null && ` ${decimal(c.totales[0])} entre ${i.tipo === "razon" || c.pesada ? decimal(c.totales[1]) : contar(c.conDato, uno, varios)}.`}{c.pesada && es && c.cifra !== null && ` Con pesos: ${decimal(c.pesada.si)} de ${decimal(c.pesada.conDato)}.`}</p>
         {solos.length > 0 && <p className="apagado">{solos.map((x) => `${contar(x.registros, uno, varios)} de "${x.fuente.nombre}" no ${x.registros === 1 ? "figura" : "figuran"} en otra fuente con ${enLista(x.faltan.map((v) => nombreVariable(v).toLowerCase()))}. ${x.registros === 1 ? "Cuenta" : "Cuentan"} en el rango como sin dato.`).join(" ")}</p>}
         {c.total > 0 && sin.length > 0 && <p className="apagado">No entran en esta cifra: {enLista(sin.map((x) => `"${x.fuente.nombre}", que no trae ${enLista(x.faltan.map((v) => nombreVariable(v).toLowerCase()))}${x.registros < x.de ? `, en ${x.registros} de ${x.de} registros` : ""}`))}.</p>}
         <Pesos e={e} orden={orden} m={m} c={c} />
         {fijada ? <div className="aviso aviso--medio"><div><p>La definición cambió después de fijarse. Con la definición fijada, {fijada.cifra === null ? "no habría cifra" : `la cifra sería ${pc(fijada.cifra)}`}.</p></div></div>
-          : !e.fijada && <div className="aviso aviso--medio"><div><p>La definición no está fijada.</p><Boton tipo="enlace" onClick={() => ir("estandar")}>Fijarla en Estándar</Boton></div></div>}
+          : !e.fijada && <div className="aviso aviso--medio"><div><p>La definición no está fijada.</p><Boton tipo="enlace" onClick={() => ir("estandar")}>Fijarla en Indicadores</Boton></div></div>}
       </section>
       <section className="bloque" aria-label="Efecto de cada decisión" data-ayuda="efecto">
         <div className="bloque__titulo"><h2>Efecto de cada decisión</h2><p>Cifra que resultaría si esa decisión hubiera sido otra. La línea vertical es la cifra actual, {pc(c.cifra)}.</p></div>

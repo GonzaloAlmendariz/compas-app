@@ -1,12 +1,13 @@
 // Destinos de la app. Alimenta el menú, los títulos y las pruebas.
 // Cada caso tiene sus propios destinos. El primero es donde abre.
-export const CASOS = [{ id: "medicion", nombre: "Línea base y cierre", inicio: "inicio" }, { id: "ficha", nombre: "Evaluación con ficha", inicio: "resultados" }];
+export const CASOS = [{ id: "medicion", nombre: "Estudio con indicadores", inicio: "inicio" }, { id: "ficha", nombre: "Evaluación con ficha", inicio: "resultados" }];
 const MEDICION = [
   { id: "inicio", nombre: "Inicio", tarea: "El equipo ve qué falta atender, la cifra de cada indicador y el estudio abierto.", alias: ["pendientes", "estudio", "copia"] },
-  { id: "estandar", nombre: "Estándar", tarea: "El equipo define el indicador y sus variables, y obtiene el formulario de Kobo.", alias: ["definición", "variables", "indicadores", "formulario", "catálogo"] },
+  { id: "tablero", nombre: "Tablero", tarea: "El equipo ve cómo va cada indicador hasta la última actualización.", alias: ["avance", "metas", "por mes", "evolución", "al día"] },
+  { id: "estandar", nombre: "Indicadores", tarea: "El equipo define el indicador y sus variables, y obtiene el formulario de Kobo.", alias: ["estándar", "definición", "variables", "formulario", "catálogo"] },
   { id: "fuentes", nombre: "Fuentes", tarea: "El equipo carga cada archivo y empareja sus columnas con las variables.", alias: ["archivos", "cargar", "Kobo", "Excel"] },
   { id: "decisiones", nombre: "Revisión", tarea: "Una persona decide cada dato que no cumple el estándar.", alias: ["por revisar", "inconsistencias", "duplicados", "limpieza"] },
-  { id: "base", nombre: "Base", tarea: "El equipo consulta cada registro con su origen.", alias: ["registros", "datos", "casos"] },
+  { id: "base", nombre: "Registros", tarea: "El equipo consulta cada registro con su origen.", alias: ["base", "datos", "casos"] },
   { id: "indicador", nombre: "Resultados", tarea: "El equipo lee la cifra, su rango y lo que depende de cada decisión.", alias: ["cifras", "comparación", "avance"] },
   { id: "entregas", nombre: "Entregas", tarea: "El equipo descarga lo que sale del estudio.", alias: ["descargas", "expediente", "informes"] },
 ];
@@ -19,12 +20,32 @@ const FICHA = [
   { id: "archivo", nombre: "Archivo", tarea: "El equipo carga registros de Kobo y guarda copias.", alias: ["cargar", "copia"] },
 ];
 export const DESTINOS = [...MEDICION.map((d) => ({ ...d, caso: "medicion" })), ...FICHA.map((d) => ({ ...d, caso: "ficha" }))];
+// El menú, en el orden en que avanza un estudio. diario: va en la barra del teléfono. Un destino puede ser una parte de una pantalla
+const en = (id, x = {}) => ({ id, vista: id, elemento: "", nombre: DESTINOS.find((d) => d.id === id).nombre, ...x });
+const MENU = {
+  medicion: [
+    { nombre: "", destinos: [en("inicio", { diario: true })] },
+    { nombre: "Definir", destinos: [en("estandar"), { id: "formulario", vista: "estandar", elemento: "formulario", nombre: "Formulario" }, { id: "padron", vista: "estandar", elemento: "padron", nombre: "Padrón" }] },
+    { nombre: "Recoger", destinos: [en("fuentes", { diario: true }), en("decisiones", { diario: true, pendientes: true }), en("base")] },
+    { nombre: "Mostrar", destinos: [en("tablero", { diario: true }), en("indicador"), en("entregas")] },
+  ],
+  ficha: [
+    { nombre: "", destinos: [en("resultados", { diario: true }), en("revision", { diario: true, pendientes: true }), en("regiones", { diario: true }), en("informes", { diario: true })] },
+    { nombre: "Definir", destinos: [en("ficha"), en("archivo")] },
+  ],
+};
+/** Los grupos del menú. sinPadron: con un código automático no hay una lista de casos previstos. */
+export const menuDe = (caso, { sinPadron = false } = {}) => MENU[caso].map((g) => ({ ...g, destinos: g.destinos.filter((d) => !(sinPadron && d.id === "padron")) }));
+/** El destino del menú que corresponde a una dirección. */
+export const destinoDe = ({ vista, elemento }) => (vista === "reporte" ? "resultados" : vista === "estandar" && ["formulario", "padron"].includes(elemento) ? elemento : vista);
+
 /** Lo que se hace dentro de una pantalla. El buscador lleva hasta ahí y la acción la confirma la persona. */
 export const ACCIONES = [
   { caso: "medicion", nombre: "Cargar una fuente", ir: ["fuentes"], alias: ["subir archivo", "importar"] },
   { caso: "medicion", nombre: "Definir un indicador", ir: ["estandar"], alias: ["nuevo indicador", "agregar variable", "fijar definición"] },
   { caso: "medicion", nombre: "Ordenar el formulario", ir: ["estandar", "formulario"], alias: ["preguntas", "secciones", "traducir", "idiomas"] },
   { caso: "medicion", nombre: "Cargar el padrón", ir: ["estandar", "padron"], alias: ["lista de casos", "grupos", "tratamiento y comparación"] },
+  { caso: "medicion", nombre: "Ver el avance por mes", ir: ["tablero"], alias: ["por semana", "por trimestre", "cuánto falta para la meta"] },
   { caso: "medicion", nombre: "Comparar mediciones", ir: ["indicador", "comparacion"], alias: ["línea base y cierre", "cambio", "casos perdidos"] },
   { caso: "medicion", nombre: "Comparar territorios o grupos", ir: ["indicador", "panorama"], alias: ["panorama", "por región", "por grupo", "mapa de calor"] },
   { caso: "medicion", nombre: "Descargar el expediente", ir: ["entregas"], alias: ["Excel", "libro de códigos"] },

@@ -4,7 +4,7 @@
 // 2. Una decisión sobre una fila se conserva solo si el valor que llegó no cambió. Una equivalencia, mientras el valor siga apareciendo.
 // 3. La elección de un repetido se retira si el registro elegido cambió o si llegó otro con el mismo código.
 import { clave, limpio } from "../util.js";
-import { identificacion } from "./estandar.js";
+import { esAuto, identificacion } from "./estandar.js";
 import { leer } from "./ordenar.js";
 import { PESO } from "./pesos.js";
 import { claveTabla, repeticionDe, repeticionesDe } from "./repeticiones.js";
@@ -20,7 +20,14 @@ export function actualizarFuente(e, f, nueva) {
     nueva.filas.forEach((x, i) => { if (usadas.has(i)) return; const k = clavede(x); if (!k) return; if (libres.has(k)) libres.get(k).push(i); else libres.set(k, [i]); });
     f.filas.forEach((x, i) => { if (mapa.has(i)) return; const j = libres.get(clavede(x))?.shift(); if (j !== undefined) { mapa.set(i, j); usadas.add(j); } });
   };
-  unir(huella); unir(codigo);
+  // Un código que puso Compás no viene en el archivo: cada fila que sigue igual conserva el suyo y las nuevas siguen la cuenta
+  const puesto = esAuto(id) && !f.transcripcion && !nueva.columnas[id.id];
+  unir(huella); if (!puesto) unir(codigo);
+  if (puesto) {
+    let n = Math.max(0, ...f.filas.map((x) => Number(/-(\d+)$/.exec(limpio(x[id.id]))?.[1] ?? 0)));
+    const de = new Map([...mapa].map(([i, j]) => [j, limpio(f.filas[i][id.id])])), raiz = f.id.toUpperCase().replace(/_/g, "-");
+    nueva = { ...nueva, filas: nueva.filas.map((x, j) => ({ ...x, [id.id]: de.get(j) || `${raiz}-${++n}` })) };
+  }
   const cambio = (i, v) => texto(f.filas[i][v]) !== texto(nueva.filas[mapa.get(i)][v]);
   const cambiadas = [...mapa.keys()].filter((i) => vars.some((v) => cambio(i, v))), nuevas = nueva.filas.map((_, i) => i).filter((i) => !usadas.has(i)), retiradas = f.filas.map((_, i) => i).filter((i) => !mapa.has(i));
   const valores = {}, repetidos = {}, perdidas = [];

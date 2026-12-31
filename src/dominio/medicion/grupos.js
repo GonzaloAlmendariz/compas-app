@@ -23,7 +23,7 @@ function rasgos(e) {
   return [
     ...cruces(e).flatMap((v) => (v.opciones ? v.opciones.map((o) => ({ de: "variable", nombre: nombreVariable(v), categoria: o.rotulo, pct: true, valor: (r) => { const x = dato(r, v.id); return x === null ? null : (v.clase === "multiple" ? x.split(" ").includes(o.valor) : x === o.valor) ? 1 : 0; } }))
       : [{ de: "variable", nombre: nombreVariable(v), categoria: "", pct: false, unidad: v.unidad ?? "", valor: (r) => dato(r, v.id) }])),
-    ...completos(e).filter((i) => i.tipo !== "razon").map((i) => ({ de: "indicador", nombre: i.mediana ? nombreVariable(variableDe(e, i.num)) : nombreIndicador(i), categoria: "", pct: i.tipo === "porcentaje", unidad: unidadDe(e, i), valor: (r) => {
+    ...completos(e).filter((i) => i.tipo === "porcentaje" || i.tipo === "promedio").map((i) => ({ de: "indicador", nombre: i.mediana ? nombreVariable(variableDe(e, i.num)) : nombreIndicador(i), categoria: "", pct: i.tipo === "porcentaje", unidad: unidadDe(e, i), valor: (r) => {
       if (!aportaRegistro(e, r, i)) return null;
       const p = papel(e, r, i); return i.tipo === "porcentaje" ? { suma: 1, no: 0 }[p] ?? null : p === "valor" ? valorDe(e, r, i.num).x : null;
     } })),

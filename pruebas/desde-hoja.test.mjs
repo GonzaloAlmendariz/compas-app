@@ -36,8 +36,8 @@ test("desde una hoja: del archivo a la primera cifra", async () => {
   const a = await abrirApp({ hash: "#inicio" }); await a.pulsar("Crear desde una hoja"); assert.match(a.texto("main"), /Estándar desde una hoja/);
   await a.archivo("Hoja para el estándar", "escuelas.csv", new TextEncoder().encode(HOJA.filas.map((f) => f.map((x) => `"${x}"`).join(",")).join("\n")));
   await a.escribir("Registro, en singular", "escuela"); await a.escribir("En plural", "escuelas"); const caja = [...a.w.document.querySelectorAll("fieldset label")].find((x) => /Promedio de Alumnos/.test(x.textContent)); await a.pulsar(caja.querySelector("input")); await a.pulsar("Crear 6 variables y cargar 8 registros"); const e = a.trabajo().estudio; assert.equal(e.fuentes[0].filas.length, 8); assert.equal(e.variables.length, 6); const o = ordenar(e); // 6 de 8 dicen que sí y (20 + 97) / 2 = 58.5
-  assert.deepEqual(e.indicadores.map((i) => calcular({ ...e, indicador: i }, o, "base").cifra), [75, 58.5]); assert.ok(!JSON.stringify(e).includes("Quispe"));
-  assert.match(a.texto("h1"), /Estándar/); a.w.close();
+  assert.deepEqual(e.indicadores.map((i) => calcular({ ...e, indicador: i }, o, "registro").cifra), [75, 58.5]); assert.ok(!JSON.stringify(e).includes("Quispe"));
+  assert.match(a.texto("h1"), /Indicadores/); a.w.close();
 });
 test("desde una hoja: nombres cortos sin perder la pregunta, y una barra que no es un grupo", () => {
   const col = (cab, valores, otras = []) => proponerColumnas({ filas: [["Codigo", cab, ...otras], ...valores.map((x, i) => [`E-${i + 1}`, x, ...otras.map(() => (i % 2 ? "A" : "B"))])] })[1], sn = ["SI", "NO", "SI", "NO"];
@@ -78,6 +78,6 @@ test("desde una hoja: fechas, y el tiempo entre las que se siguen", () => {
 test("desde una hoja: del archivo con fechas al promedio de días", async () => {
   const a = await abrirApp({ hash: "#inicio" }); await a.pulsar("Crear desde una hoja"); await a.archivo("Hoja para el estándar", "plazos.csv", new TextEncoder().encode(PLAZOS.map((f) => f.join(",")).join("\n")));
   await a.escribir("Registro, en singular", "caso"); await a.escribir("En plural", "casos"); const caja = (t) => [...a.w.document.querySelectorAll("fieldset label")].find((x) => x.textContent.startsWith(t)).querySelector("input"); await a.pulsar(caja("Edad en")); await a.pulsar(/^Crear 6 variables/);
-  const e = a.trabajo().estudio, o = ordenar(e); assert.deepEqual(validarEstandar(e), []); assert.deepEqual(e.indicadores.map((i) => [i.nombre, calcular({ ...e, indicador: i }, o, "base").cifra]), [["Promedio de Días de solicitud a atención", 13 / 3]]); // (3 + 10 + 0) ÷ 3
+  const e = a.trabajo().estudio, o = ordenar(e); assert.deepEqual(validarEstandar(e), []); assert.deepEqual(e.indicadores.map((i) => [i.nombre, calcular({ ...e, indicador: i }, o, "registro").cifra]), [["Promedio de Días de solicitud a atención", 13 / 3]]); // (3 + 10 + 0) ÷ 3
   assert.deepEqual(a.errores, []); a.w.close();
 });

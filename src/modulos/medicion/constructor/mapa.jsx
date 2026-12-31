@@ -3,7 +3,7 @@
 import { ElegirVariable } from "./elegir.jsx";
 import { CalendarDays, CalendarClock, Calculator, ChevronDown, ChevronRight, CircleDot, Hash, KeyRound, ListChecks, Plus, Search, Sigma, SquareCheck } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { esFecha, esTiempo, esNumero, fechasDe, conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { porCondiciones, esFecha, esTiempo, esNumero, fechasDe, conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { TraerPreguntas, PreguntasLeidas } from "./importar.jsx";
@@ -108,7 +108,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const vecina = (v) => v.id === sel.id || entre.some((l) => (l.de === sel.id && l.a === v.id) || (l.a === sel.id && l.de === v.id));
   const usa = (i) => { const vs = variablesDe(i); return vs.includes(sel.id) || entre.some((l) => l.de === sel.id && vs.includes(l.a)); };
   const o = arrastre && caja.current?.getBoundingClientRect(), p = arrastre && caja.current?.querySelector(`[data-punto="v:${arrastre.id}"]`)?.getBoundingClientRect();
-  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? "Identificación" : v.resume ? resumenEnTexto(e, v) : sinUso ? (v.conserva ? "Sin uso, se conserva" : "Sin uso") : [conOpciones(v) ? `${v.opciones.length} opciones` : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
+  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? (v.auto ? "Automático" : "Identificación") : v.resume ? resumenEnTexto(e, v) : sinUso ? (v.conserva ? "Sin uso, se conserva" : "Sin uso") : [conOpciones(v) ? `${v.opciones.length} opciones` : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
 
   const nodo = (v) => {
     const I = iconoDe(v), sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && (v.clase !== "calculada" || esConteo(v) || esTotal(v));
@@ -131,8 +131,8 @@ export function Mapa({ e, orden, sel, acciones: a }) {
     return <li key={i.id} className={cx("nodo nodo--indicador", sel && !(elegido ? este : usa(i)) && !activo && "nodo--tenue", este && "nodo--elegido", activo && "nodo--espera", arrastre?.sobre?.startsWith(`i:${i.id}`) && "nodo--destino")} data-soltar={`i:${i.id}`} onClick={(x) => !x.currentTarget.contains(x.target) || x.target.closest("button, input, select, label") || a.elegir(este ? null : { tipo: "i", id: i.id })}>
       {conectando && <button type="button" className="nodo__recibir" aria-label={`Unir ${texto} a ${nombreIndicador(i)}`} onClick={() => soltar(conectando, `i:${i.id}`)} />}
       <button type="button" className="nodo__titulo" aria-pressed={este} onClick={() => a.elegir(este ? null : { tipo: "i", id: i.id })}>{nombreIndicador(i)}</button>
-      {i.tipo === "porcentaje" && !i.cond.length && <div className="toma"><span>{e.varios.charAt(0).toUpperCase() + e.varios.slice(1)} donde</span><ElegirVariable e={e} i={i} lugar="cond" rotulo="Primera condición" vacio="elegir variable" donde="mapa" acciones={a} /></div>}
-      {i.tipo === "porcentaje" ? i.cond.map((c, k) => <div key={c.id}>{k === 0 && i.une === "minimo" && <p className="toma toma--minimo">Al menos {i.cuantas} de {i.cond.length}</p>}{toma(i, c, "cond", k > 0 && i.une !== "minimo" && (i.une === "todas" ? "y" : "o"))}</div>) : <>{numerica(i, "num", i.tipo === "promedio" ? `${i.mediana ? "Mediana" : "Promedio"} de` : i.pct ? "Porcentaje que representa" : "Total de")}{i.tipo === "razon" && numerica(i, "den", `${i.pct ? "en" : "entre"} el total de`)}</>}
+      {porCondiciones(i) && !i.cond.length && <div className="toma"><span>{i.tipo === "conteo" ? `Todos los ${e.varios}` : `${e.varios.charAt(0).toUpperCase() + e.varios.slice(1)} donde`}</span><ElegirVariable e={e} i={i} lugar="cond" rotulo="Primera condición" vacio={i.tipo === "conteo" ? "Solo algunos" : "elegir variable"} clase={i.tipo === "conteo" ? "ranura--mas" : ""} donde="mapa" acciones={a} /></div>}
+      {porCondiciones(i) ? i.cond.map((c, k) => <div key={c.id}>{k === 0 && i.une === "minimo" && <p className="toma toma--minimo">Al menos {i.cuantas} de {i.cond.length}</p>}{toma(i, c, "cond", k > 0 && i.une !== "minimo" && (i.une === "todas" ? "y" : "o"))}</div>) : <>{numerica(i, "num", i.tipo === "promedio" ? `${i.mediana ? "Mediana" : "Promedio"} de` : i.pct ? "Porcentaje que representa" : i.tipo === "suma" ? "Suma de" : "Total de")}{i.tipo === "razon" && numerica(i, "den", `${i.pct ? "en" : "entre"} el total de`)}</>}
       {i.base.map((c) => toma(i, c, "base"))}
       {activo && <span className="nodo__base" data-soltar={`i:${i.id}:base`}>{conectando ? <button type="button" onClick={() => soltar(conectando, `i:${i.id}:base`)}>Usar como límite de la base</button> : "Soltar aquí como límite de la base"}</span>}
       <Cuanto e={e} i={i} orden={orden} conBarra />

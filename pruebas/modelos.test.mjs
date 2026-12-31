@@ -8,7 +8,7 @@ import { ESTUDIO_EJEMPLO, estudioInicial } from "../src/ejemplo/estudio.js";
 
 const vacio = () => ({ ...estudioInicial("x"), nombre: "Prueba", uno: "hogar", varios: "hogares", indicadores: [] });
 test("modelos: cada uno queda sin errores y con su cuenta en palabras", () => {
-  for (const m of MODELOS) { const r = conModelo(vacio(), m.id), e = { ...vacio(), ...r.cambio }; assert.deepEqual(validarEstandar(e), [], m.id); assert.ok(cuenta(e, e.indicadores[0]), m.id); assert.equal(e.variables.length, r.nuevas + 1); assert.ok(xlsform(e, "1")[0].filas.length > 4); }
+  for (const m of MODELOS) { const r = conModelo(vacio(), m.id), e = { ...vacio(), ...r.cambio }; assert.deepEqual(validarEstandar(e), [], m.id); assert.ok(cuenta(e, e.indicadores[0]), m.id); assert.equal(e.variables.length, r.nuevas + 1); assert.ok(xlsform(e, "1")[0].filas.length > 1 + r.nuevas); }
 });
 test("modelos: el mismo dos veces usa las variables que ya están; con otra pregunta, crea una propia", () => {
   const uno = { ...vacio(), ...conModelo(vacio(), "condicion").cambio }, r = conModelo(uno, "condicion"); assert.deepEqual([r.nuevas, r.cambio.variables.length, r.cambio.indicadores.length], [0, 2, 2]);

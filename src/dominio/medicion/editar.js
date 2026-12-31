@@ -3,7 +3,7 @@ import { conCitas } from "./citas.js";
 import { enListas, proponerLugares, sinLista } from "./listas.js";
 import { partes } from "./especificar.js";
 import { clave, idDesde, limpio } from "../util.js";
-import { ORIGENES, conTipo, esMediana, esFecha, fechasDe, NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esTotal, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, sale, seccionDe, usos, variableDe } from "./estandar.js";
+import { ORIGENES, conTipo, porCondiciones, esMediana, esFecha, fechasDe, NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esTotal, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, sale, seccionDe, usos, variableDe } from "./estandar.js";
 import { TIEMPOS, aSerie } from "./fechas.js";
 import { enRegla } from "./reglas.js";
 import { lugarDe } from "./control.js";
@@ -25,12 +25,12 @@ export function conectar(e, i, id, lugar) {
   const v = variableDe(e, id);
   if (esFecha(v)) return { motivo: `"${nombreVariable(v)}" es una fecha. Se usa en un cálculo del tiempo entre dos fechas` };
   if (v.clase === "codigo") return { motivo: "El código identifica al registro y no se calcula" };
-  if (lugar === "base" || (i.tipo === "porcentaje" && lugar !== "num" && lugar !== "den")) {
+  if (lugar === "base" || (porCondiciones(i) && lugar !== "num" && lugar !== "den")) {
     const c = condicionNueva(v), en = lugar === "base" ? "base" : "cond";
     const ya = i[en].find((x) => x.v === id);
     return ya ? { indicador: i, condicion: ya.id } : { indicador: { ...i, [en]: [...i[en], c] }, condicion: c.id };
   }
-  if (!esNumero(v)) return { motivo: `"${nombreVariable(v)}" no es numérica. Un ${i.tipo === "razon" ? "total" : esMediana(i) ? "indicador de mediana" : "promedio"} necesita números` };
+  if (!esNumero(v)) return { motivo: `"${nombreVariable(v)}" no es numérica. Un ${i.tipo === "razon" ? "total" : esMediana(i) ? "indicador de mediana" : i.tipo === "suma" ? "indicador de suma" : "promedio"} necesita números` };
   const en = lugar ?? (i.tipo === "razon" && i.num ? "den" : "num");
   return { indicador: { ...i, [en]: id } };
 }
@@ -154,6 +154,10 @@ export function colocarSeccion(e, id, destino, lado) {
 export const seccionNueva = (e) => ({ id: idDesde("seccion 1", (e.secciones ?? []).map((s) => s.id)), nombre: "", si: null });
 /** Quita la sección y conserva sus preguntas. */
 export const retirarSeccion = (e, id) => ({ secciones: e.secciones.filter((s) => s.id !== id), variables: e.variables.map((v) => (v.seccion === id ? { ...v, seccion: null } : v)) });
+
+/** Lleva a otra medición sus fuentes, las previstas y lo que ya se decidió sobre sus registros repetidos. */
+export const pasarMedicion = (e, de, a) => ({ fuentes: e.fuentes.map((x) => (x.medicion === de ? { ...x, medicion: a } : x)), ...(e.pedidos && { pedidos: e.pedidos.map((x) => (x.medicion === de ? { ...x, medicion: a } : x)) }),
+  repetidos: Object.fromEntries(Object.entries(e.repetidos).map(([k, d]) => [k.startsWith(`${de}|`) ? `${a}${k.slice(de.length)}` : k, d])) });
 
 /** Columna de un indicador nuevo: i_1, i_2, la primera sin usar. */
 export const columnaLibre = (usados) => { let n = 1; while (usados.includes(`i_${n}`)) n++; return `i_${n}`; };

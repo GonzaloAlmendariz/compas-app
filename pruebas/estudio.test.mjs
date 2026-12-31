@@ -38,7 +38,7 @@ test("estudio: cambiar la cuenta muestra la cifra con la definición fijada", as
 });
 test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", async () => {
   const a = await abrirApp({ hash: "#inicio" });
-  await a.pulsar("Crear estudio"); assert.match(a.texto("h1"), /Estándar/);
+  await a.pulsar("Crear estudio"); assert.match(a.texto("h1"), /Indicadores/);
   await a.escribir("Registro, en singular", "escuela"); await a.escribir("En plural", "escuelas");
   await a.pulsar("Indicador sin nombre"); await a.escribir("Indicador", "Escuelas con botiquín"); await a.pulsar(/sin definir/, a.d.querySelector(".detalle")); await a.escribir("Variable nueva", "Respuesta", a.d.querySelector(".globo")); await a.pulsar("Crear y unir"); // queda abierta la respuesta que suma
   a.d.querySelector(".globo input[type=checkbox]").click(); await a.espera(); await a.pulsar("Listo");
@@ -46,9 +46,9 @@ test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", 
   assert.equal(a.d.querySelector(".errores"), null);
   await a.escribir("Persona responsable", "Ana"); await a.pulsar("Fijar definición"); assert.equal(estudio(a).fijada.conDatos, false);
   await a.pulsar("Fuentes");
-  await a.archivo("Archivo de una fuente", "kobo.csv", csv("codigo;respuesta\n001;si\n002;no\n003;si\n")); await a.pulsar("Cargar en línea base");
+  await a.archivo("Archivo de una fuente", "kobo.csv", csv("codigo;respuesta\n001;si\n002;no\n003;si\n")); await a.pulsar("Cargar");
   await a.archivo("Archivo de una fuente", "ugel.csv", csv("IE,Director,Botiquín\n4,Rosa Inventada,SÍ\n5,Luis Inventado,tal vez\n"));
-  assert.equal(a.boton("Cargar en línea base").disabled, true); await a.escribir("Columna de Código", "0"); await a.pulsar("Cargar en línea base");
+  assert.equal(a.boton("Cargar").disabled, false); await a.escribir("Columna de Código", "0"); await a.pulsar("Cargar"); // un estudio nuevo pone el código solo, y aquí se toma el de la hoja
   assert.ok(!JSON.stringify(estudio(a)).includes("Inventad")); // solo entran las columnas emparejadas
   await a.pulsar("Resultados"); assert.match(a.texto(".cifra"), /75\.0\s%\s*3 de 4 escuelas.*Con 1 por revisar, la cifra quedaría entre 60\.0\s% y 80\.0/);
   await a.pulsar("Entregas"); await a.pulsar("Descargar expediente"); assert.match(a.texto(".vigencia"), /^Vigente/);
@@ -72,8 +72,8 @@ test("estudio: un archivo ajeno no reemplaza el estudio", async () => {
   const a = await abrirApp({ hash: "#inicio" }); await a.archivo("Archivo de un estudio", "x.json", csv('{"a":1}')); assert.match(a.texto("[role=alert]"), /no es un estudio de Compás/); a.w.close();
 });
 test("estudio: lo escrito a medias y los filtros siguen al volver a la pantalla", async () => {
-  const a = await abrirApp({ hash: "#estandar-padron" }); await a.escribir("Código y grupo", "H-050"); await a.pulsar("Base"); await a.escribir("Buscar en la base", "H-001");
-  await a.pulsar("Estándar"); await a.pulsar("Padrón"); assert.equal(a.campo("Código y grupo").value, "H-050"); await a.pulsar("Base"); assert.equal(a.campo("Buscar en la base").value, "H-001");
+  const a = await abrirApp({ hash: "#estandar-padron" }); await a.escribir("Código y grupo", "H-050"); await a.pulsar("Registros"); await a.escribir("Buscar en la base", "H-001");
+  await a.pulsar("Indicadores"); await a.pulsar("Padrón"); assert.equal(a.campo("Código y grupo").value, "H-050"); await a.pulsar("Registros"); assert.equal(a.campo("Buscar en la base").value, "H-001");
   sin(a); a.w.close();
 });
 test("estudio: al resolver un dato el foco pasa al siguiente, y retirar una fuente dice cuántas decisiones se van", async () => {

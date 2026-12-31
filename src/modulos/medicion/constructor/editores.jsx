@@ -5,7 +5,7 @@ import { laQuePide } from "../../../dominio/medicion/especificar.js";
 import { ChevronDown, Copy, Plus, Repeat2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { tienePuntos } from "../../../dominio/medicion/puntos.js";
-import { esFecha, esTiempo, fechasDe, conFijo, enCondiciones, OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esConteo, esTotal, esNumero, esPct, tipoDe, faltaEn, quedaria, nombreIndicador, nombreSeccion, nombreVariable, operandos, conPeso, pesoDe, soloPesos, sumables, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { CONTINUO, esAuto, esFecha, esTiempo, fechasDe, conFijo, enCondiciones, OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esConteo, esTotal, esNumero, esPct, porCondiciones, seAcumula, unidadDe, tipoDe, faltaEn, quedaria, nombreIndicador, nombreSeccion, nombreVariable, operandos, conPeso, pesoDe, soloPesos, sumables, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { conectar, posiblesSaltos, retirarOpcion } from "../../../dominio/medicion/editar.js";
 import { casosEnTexto, loQueFalta, calcular, crucesDe, cruzar, medicionesConDatos, pasos } from "../../../dominio/medicion/indicador.js";
 import { enDatos } from "../../../dominio/medicion/en-datos.js";
@@ -30,14 +30,15 @@ export function Frase({ i, e, acciones: a }) {
     <button type="button" className="frase__variable" title="Abrir la variable" onClick={() => a.elegir({ tipo: "v", id: c.v })}>{nombreVariable(variableDe(e, c.v))}</button> es <RanuraRespuesta e={e} c={c} abierta={a.abrir === `frase:${c.id}`} alCerrar={a.yaAbierta} alCambiar={(x) => a.condicion(i.id, en, x)} alQuitar={() => a.quitar(i.id, en, c.id)} /></span>);
   const anadir = (en, rotulo, texto, vacia) => <ElegirVariable e={e} i={i} lugar={en} rotulo={rotulo} vacio={texto} clase={vacia ? "" : "ranura--mas"} donde="frase" acciones={a} />;
   const numerica = (en, rotulo) => <ElegirVariable e={e} i={i} lugar={en} rotulo={rotulo} vacio="elegir variable" donde="frase" acciones={a} />;
-  const tipo = <Ranura rotulo="Tipo de cuenta" texto={{ porcentaje: `Porcentaje de ${e.varios}`, promedio: i.mediana ? "Mediana" : "Promedio", razon: i.pct ? "Porcentaje que representa" : "Total" }[i.tipo]}>{(cerrar) => <Menu rotulo="Tipo de cuenta" valor={tipoDe(i)} opciones={TIPOS} alElegir={(x) => { a.tipoDeCuenta(i.id, x); cerrar(); }} />}</Ranura>;
+  const tipo = <Ranura rotulo="Tipo de cuenta" texto={{ porcentaje: `Porcentaje de ${e.varios}`, promedio: i.mediana ? "Mediana" : "Promedio", conteo: `Número de ${e.varios}`, suma: "Suma", razon: i.pct ? "Porcentaje que representa" : "Total" }[i.tipo]}>{(cerrar) => <Menu rotulo="Tipo de cuenta" valor={tipoDe(i)} opciones={TIPOS} alElegir={(x) => { a.tipoDeCuenta(i.id, x); cerrar(); }} />}</Ranura>;
   return <div className="definicion"><p className="frase">
     {tipo}{" "}
-    {i.tipo === "porcentaje" && <>donde {varias && <>se cumplen {union(`al menos ${i.cuantas ?? "?"} de ${n}`)}: </>}{i.cond.length ? condiciones("cond") : anadir("cond", "Primera condición", "elegir variable", true)}</>}
+    {i.tipo === "conteo" && !i.cond.length && anadir("cond", "Primera condición", "Contar solo los que cumplen una condición")}{(i.tipo === "porcentaje" || (i.tipo === "conteo" && i.cond.length > 0)) && <>donde {varias && <>se cumplen {union(`al menos ${i.cuantas ?? "?"} de ${n}`)}: </>}{i.cond.length ? condiciones("cond") : anadir("cond", "Primera condición", "elegir variable", true)}</>}
     {i.tipo === "promedio" && <>de {numerica("num", i.mediana ? "Variable de la mediana" : "Variable que se promedia")}</>}
+    {i.tipo === "suma" && <>de {numerica("num", "Variable que se suma")}</>}
     {i.tipo === "razon" && <>{i.pct ? "" : "de "}{numerica("num", "Variable del total")} {i.pct ? "en" : "entre"} el total de {numerica("den", "Variable del divisor")}</>}
-    {", "}{i.base.length ? <>solo entre {e.varios} donde {condiciones("base")}</> : <>{i.mediana ? "en" : "entre el total de"} {e.varios} con dato</>}.
-  </p><p className="definicion__mas">{i.tipo === "porcentaje" && i.cond.length > 0 && anadir("cond", "Añadir condición", "Añadir condición")}{anadir("base", "Limitar la base", "Limitar la base")}</p></div>;
+    {", "}{i.base.length ? <>solo entre {e.varios} donde {condiciones("base")}</> : <>{i.mediana ? "en" : seAcumula(i) ? "en todos los registros de" : "entre el total de"} {e.varios} con dato</>}.
+  </p><p className="definicion__mas">{porCondiciones(i) && i.cond.length > 0 && anadir("cond", "Añadir condición", "Añadir condición")}{anadir("base", "Limitar la base", "Limitar la base")}</p></div>;
 }
 
 /** Cifra corta de un indicador en la última medición con datos. */
@@ -46,8 +47,8 @@ export function Cuanto({ e, i, orden, conBarra }) {
   if (falta) return <p className="falta">{falta}</p>;
   if (!orden || !m) return <p className="apagado">Sin datos cargados</p>;
   const w = conIndicador(e, i.id), c = calcular(w, orden, m.id);
-  if (c.cifra === null) return <p className="apagado">{c.total ? "Sin datos para la cuenta" : `${m.nombre}: ninguna fuente lo trae`}</p>;
-  return <div className="cuanto"><b>{conUnidad(w, i, c.cifra)}</b><span>{m.nombre}, {casosEnTexto(e, i, c)}</span>{conBarra && i.tipo === "porcentaje" && <Rango e={e} c={c} i={i} escala={escalaDe(e, i, [])} />}</div>;
+  if (c.cifra === null) return <p className="apagado">{c.total ? "Sin datos para la cuenta" : `${m.id === CONTINUO ? "N" : `${m.nombre}: n`}inguna fuente lo trae`}</p>;
+  return <div className="cuanto"><b>{conUnidad(w, i, c.cifra)}</b><span>{[m.id !== CONTINUO && m.nombre, casosEnTexto(e, i, c)].filter(Boolean).join(", ")}</span>{conBarra && i.tipo === "porcentaje" && <Rango e={e} c={c} i={i} escala={escalaDe(e, i, [])} />}</div>;
 }
 
 const textoDelPaso = (e, i, x) => ({ todos: `Total de ${e.varios}`, base: "Dentro del límite de la base", dato: "Con dato" })[x.id] ?? (x.alMenos ? `Al menos ${x.alMenos} de ${i.cond.length}` : null) ?? `${i.une === "alguna" && x.condicion !== i.cond[0] ? "O " : ""}${nombreVariable(variableDe(e, x.condicion.v))}: ${respuesta(e, x.condicion)}`;
@@ -78,7 +79,7 @@ export function EditorIndicador({ e, i, orden, acciones: a }) {
     <EnSimulados e={e} indicador={i.id} />
     <ResultadoDelIndicador e={e} i={i} orden={orden} />
     <Campo rotulo="Origen de la definición"><select value={i.origen} onChange={(x) => poner({ origen: x.target.value })}>{ORIGENES.map((o) => <option key={o}>{o}</option>)}</select></Campo>
-    <div className="linea linea--campos"><Campo rotulo="Meta"><CampoNumero valor={i.meta} maximo={i.tipo === "porcentaje" ? 100 : undefined} alCambiar={(n) => poner({ meta: n })} unidad={esPct(i) ? "%" : ""} /></Campo>
+    <div className="linea linea--campos"><Campo rotulo="Meta"><CampoNumero valor={i.meta} maximo={i.tipo === "porcentaje" ? 100 : undefined} alCambiar={(n) => poner({ meta: n })} unidad={esPct(i) ? "%" : i.tipo === "razon" ? "" : unidadDe(e, i)} /></Campo>
       <Campo rotulo="Sentido de la meta"><select value={i.sentido ?? "sube"} onChange={(x) => poner({ sentido: x.target.value })}><option value="sube">o más</option><option value="baja">o menos</option></select></Campo></div>
     <NombreEnBase key={i.id} e={e} x={i} rotulo="Columna en la base" renombrar={(id) => a.renombrarIndicador(i.id, id)} />
     <div className="editor__pie"><Boton tipo="enlace" icono={Copy} onClick={() => a.duplicarIndicador(i.id)}>Duplicar</Boton><Boton tipo="enlace" icono={Trash2} onClick={() => a.retirarIndicador(i)}>Retirar indicador</Boton></div>
@@ -160,7 +161,7 @@ export function EditorVariable({ e, v, orden, acciones: a }) {
     {esConteo(v) ? <Conteo e={e} v={v} saltos={saltos} acciones={a} /> : esTotal(v) ? <Total e={e} v={v} acciones={a} /> : esTiempo(v) ? <Tiempo e={e} v={v} poner={poner} /> : v.clase === "calculada" ? <p className="frase">Se calcula como {["a", "op", "b"].map((k) => (k === "op" ? <Ranura key={k} rotulo="Operación" texto={OPERACIONES[v.op]}>{(cerrar) => <Menu rotulo="Operación" valor={v.op} opciones={[["div", "dividido entre"], ["por", "por"], ["mas", "más"], ["menos", "menos"]].map(([id, detalle]) => ({ id, nombre: OPERACIONES[id], detalle }))} alElegir={(op) => { poner({ op }); cerrar(); }} />}</Ranura>
       : <span key={k}> {k === "b" && conFijo(v) ? <Ranura rotulo="Número fijo" texto={typeof v.b === "number" ? String(v.b) : ""} vacio="escribir número">{(cerrar) => <><div className="comparador"><CampoNumero aria-label="Número fijo" valor={v.b} alCambiar={(n) => poner({ b: n ?? null })} onKeyDown={(x) => x.key === "Enter" && cerrar()} /></div><div className="globo__pie"><Boton tipo="enlace" onClick={() => { poner({ b: v.a }); cerrar(); }}>Usar una variable</Boton><Boton className="boton--compacto" onClick={cerrar}>Listo</Boton></div></>}</Ranura>
         : <Ranura rotulo="Variable numérica" texto={variableDe(e, v[k]) ? nombreVariable(variableDe(e, v[k])) : ""}>{(cerrar) => <><Menu e={e} rotulo="Variable numérica" valor={v[k]} opciones={numericas.map((x) => ({ id: x.id, nombre: nombreVariable(x) }))} alElegir={(id) => { poner({ [k]: id }); cerrar(); }} />{k === "b" && <div className="globo__pie"><Boton tipo="enlace" onClick={() => { poner({ b: null }); cerrar(); }}>Usar un número fijo</Boton></div>}</>}</Ranura>} </span>))}</p>
-      : v.resume ? <Resumen e={e} v={v} acciones={a} /> : <><Campo rotulo="Pregunta"><textarea rows={2} value={v.pregunta} onChange={(x) => poner({ pregunta: x.target.value.replace(/\n/g, " ") })} /></Campo>{!v.pregunta.trim() && <Propuesto texto={preguntaPropuesta(v)} usar={(pregunta) => poner({ pregunta })} />}
+      : v.resume ? <Resumen e={e} v={v} acciones={a} /> : esAuto(v) ? null : <><Campo rotulo="Pregunta"><textarea rows={2} value={v.pregunta} onChange={(x) => poner({ pregunta: x.target.value.replace(/\n/g, " ") })} /></Campo>{!v.pregunta.trim() && <Propuesto texto={preguntaPropuesta(v)} usar={(pregunta) => poner({ pregunta })} />}
         <Campo rotulo="Texto de ayuda"><input type="text" value={v.ayuda} onChange={(x) => poner({ ayuda: x.target.value })} /></Campo></>}
     {conOpciones(v) && <fieldset className="opciones-editor"><legend>Opciones</legend>{v.opciones.map((o, k) => <div key={k} className="opciones-editor__fila"><input type="text" aria-label={`Opción ${k + 1} de ${nombre}`} value={o.rotulo} onChange={(x) => a.opcion(v.id, o.valor, x.target.value)} />
       <Boton tipo="icono" aria-label={`Quitar la opción ${o.rotulo || k + 1}`} disabled={v.opciones.length < 3} title={v.opciones.length < 3 ? "Hacen falta dos opciones" : "Quitar la opción"} onClick={() => a.cambiar((x) => retirarOpcion(x, v.id, o.valor), "Opción retirada")}><Trash2 size={16} aria-hidden /></Boton>
@@ -172,7 +173,8 @@ export function EditorVariable({ e, v, orden, acciones: a }) {
     {esFecha(v) && <div className="linea linea--campos"><Campo rotulo="Primera fecha"><CampoFecha valor={v.minimo} alCambiar={(minimo) => poner({ minimo })} /></Campo><Campo rotulo="Última fecha"><CampoFecha valor={v.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo></div>}
     {entero && <div className="linea linea--campos"><Campo rotulo="Mínimo"><CampoNumero valor={v.minimo} alCambiar={(minimo) => poner({ minimo, tramos: [minimo, ...(v.tramos ?? []).slice(1)] })} /></Campo><Campo rotulo="Máximo"><CampoNumero valor={v.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo></div>}
     {esNumero(v) && !esTiempo(v) && <Campo rotulo="Unidad"><input type="text" value={v.unidad ?? ""} onChange={(x) => poner({ unidad: x.target.value })} /></Campo>}
-    {v.clase === "codigo" && <div className="linea linea--campos"><Campo rotulo="Prefijo"><input type="text" value={v.prefijo} onChange={(x) => poner({ prefijo: x.target.value.toUpperCase().replace(/[^A-Z]/g, "") })} /></Campo><Campo rotulo="Cifras" nota="0 si no hay formato fijo"><CampoNumero valor={v.cifras} alCambiar={(cifras) => poner({ cifras })} /></Campo></div>}
+    {v.clase === "codigo" && <><label className="casilla"><input type="checkbox" checked={esAuto(v)} onChange={(x) => a.variable(v.id, x.target.checked ? { auto: true, prefijo: "", cifras: 0 } : { auto: undefined }, `auto:${v.id}`)} /><span>Automático</span></label><p className="apagado">{esAuto(v) ? "No se pregunta. Se toma del envío de Kobo o se asigna al cargar cada registro." : "Lo escribe quien registra. Hace falta para relacionar bases por caso o comparar dos mediciones."}</p></>}
+    {v.clase === "codigo" && !esAuto(v) && <div className="linea linea--campos"><Campo rotulo="Prefijo"><input type="text" value={v.prefijo} onChange={(x) => poner({ prefijo: x.target.value.toUpperCase().replace(/[^A-Z]/g, "") })} /></Campo><Campo rotulo="Cifras" nota="0 si no hay formato fijo"><CampoNumero valor={v.cifras} alCambiar={(cifras) => poner({ cifras })} /></Campo></div>}
     {v.clase !== "codigo" && (e.secciones?.length > 0) && <Campo rotulo="Sección"><select value={v.seccion ?? ""} onChange={(x) => a.llevar(v.id, x.target.value || null)}><option value="">Sin sección</option>{e.secciones.map((s) => <option key={s.id} value={s.id}>{nombreSeccion(s)}</option>)}</select></Campo>}
     {(conOpciones(v) || v.clase === "entero") && <>
       {entero && !v.resume && !v.decimales && !e.repeticiones?.some((r) => r.veces === v.id) && <p><Boton tipo="enlace" icono={Repeat2} onClick={() => a.repetir(v.id)}>Preguntar por cada uno</Boton></p>}

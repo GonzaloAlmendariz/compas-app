@@ -7,7 +7,7 @@
 // Dos personas pueden transcribir lo mismo en dos fuentes: lo que difiere aparece como repetido.
 import { idDesde, limpio } from "../util.js";
 import { actualizarFuente } from "./actualizar.js";
-import { condicionesDe, identificacion, nombreVariable, preguntasDe } from "./estandar.js";
+import { condicionesDe, esAuto, identificacion, nombreVariable, preguntasDe } from "./estandar.js";
 import { corresponde } from "./evaluar.js";
 import { partes } from "./especificar.js";
 import { incluyeOtro, leer } from "./ordenar.js";
@@ -15,7 +15,7 @@ import { indicadoresDe, preguntasDelPedido } from "./pedidos.js";
 import { claveTabla, conResumenes, enBase, repeticionDe, repeticionesDe } from "./repeticiones.js";
 
 export const EN_BLANCO = "En blanco en el documento";
-const suyas = (e, f) => preguntasDe(e).filter((v) => f?.fijos?.[v.id] === undefined && (!f?.solo || f.solo.includes(v.id)));
+const suyas = (e, f) => preguntasDe(e).filter((v) => !esAuto(v) && f?.fijos?.[v.id] === undefined && (!f?.solo || f.solo.includes(v.id)));
 const columnasDe = (e, f) => Object.fromEntries(suyas(e, f).map((v) => [v.id, nombreVariable(v)]));
 
 export function crearTranscripcion(e, { nombre, medicion, fecha, pedido = null }) {
@@ -47,6 +47,12 @@ export function conTablas(e, respuestas, repetidas = {}) {
   return { respuestas: { ...respuestas, ...Object.fromEntries(calculadas.map((id) => [id, x[id] ?? ""])) }, calculadas };
 }
 
+/** El código automático que sigue en una fuente. Uno retirado no se vuelve a usar mientras haya otro mayor. */
+export function codigoSiguiente(f, id) {
+  const n = Math.max(0, ...f.filas.map((x) => Number(/-(\d+)$/.exec(limpio(x[id]))?.[1] ?? 0)));
+  return `${f.id.toUpperCase().replace(/_/g, "-")}-${n + 1}`;
+}
+
 /** "" si la respuesta está en el estándar o falta. Si no, el motivo por el que irá a Revisión. */
 export function avisoDe(v, x) {
   if (limpio(x) === "") return "";
@@ -62,6 +68,7 @@ export function avisoDe(v, x) {
 export function guardarRegistro(e, f, { respuestas: escritas, repetidas, enBlanco = [], documento = "", persona, fecha, fila = null }) {
   const { respuestas, calculadas } = conTablas(e, escritas, repetidas), tablas = Object.fromEntries(Object.entries(repetidas ?? {}).filter(([id, l]) => repeticionDe(e, id) && tieneDatos(l)).map(([id, l]) => [claveTabla({ id }), l.slice(0, vecesEn(e, repeticionDe(e, id), respuestas))]));
   const tocan = porResponder(e, respuestas, f), nueva = Object.fromEntries(suyas(e, f).map((v) => [v.id, tocan.includes(v) && !calculadas.includes(v.id) ? (typeof respuestas[v.id] === "number" ? respuestas[v.id] : limpio(respuestas[v.id])) : ""]).concat(Object.entries(tablas)));
+  const id = identificacion(e); if (esAuto(id)) nueva[id.id] = fila === null ? codigoSiguiente(f, id.id) : f.filas[fila][id.id];
   const i = fila ?? f.filas.length, poner = (l, x) => (fila === null ? [...l, x] : l.map((y, k) => (k === fila ? x : y))), columnas = { ...f.columnas, ...columnasDe(e, f) };
   const datos = { ...f, columnas, filas: poner(f.filas, nueva), cargada: fecha };
   const base = fila === null ? { fuentes: e.fuentes.map((x) => (x.id === f.id ? datos : x)), valores: e.valores, repetidos: e.repetidos } : cambiar(e, f, datos);

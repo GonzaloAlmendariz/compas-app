@@ -28,7 +28,7 @@ El punto de partida fue la evaluación de productores con una ficha. Gonzalo pid
 | `propuesta/index.html` | Propuesta definitiva de app, con dos archivos aparte para la sección Núcleo. Es la referencia principal: preguntas P1 a P10, casos, recorrido, pantallas, fluidez, identidad, horizontes y decisiones D1 a D12 |
 | `propuesta/nucleo.css`, `propuesta/nucleo.js` | Pieza de la sección Núcleo: un indicador desde la ficha hasta la entrega, con XLSForm y Excel descargables. Su cálculo no conoce la página y se prueba en `pruebas/nucleo-propuesta.test.mjs` |
 | `propuesta/letra.py`, `propuesta/paletas.py` | Generadores de la letra del nombre y de las paletas |
-| `src/`, `pruebas/`, `scripts/`, `publicado/`, `ejemplo/` | App que funciona, con dos casos: línea base y cierre (`src/dominio/medicion`, `src/modulos/medicion`) y evaluación con ficha |
+| `src/`, `pruebas/`, `scripts/`, `publicado/`, `ejemplo/` | App que funciona: estudio con indicadores, con registro continuo o con mediciones (`src/dominio/medicion`, `src/modulos/medicion`), y evaluación con ficha |
 | `LEEME.md` | Reglas del cálculo, decisiones técnicas, lo que falta probar y los límites del prototipo |
 | `PROYECTO-CLAUDE.md` | Instrucciones y primer mensaje para el proyecto de Claude |
 | `letra-pluma/` | Letra manuscrita reservada para otra app. No se usa en Compás |
@@ -84,6 +84,8 @@ No presentes nada de esta lista como aprobado.
 | --- | --- |
 | Estudio | Un trabajo completo, guardado en un expediente |
 | Medición | Cada momento del estudio: línea base, seguimiento o cierre. No se usa "campaña" |
+| Registro continuo | Estudio cuyos registros siguen llegando, sin mediciones separadas |
+| Tablero | Pantalla con todos los indicadores hasta la última actualización |
 | Indicador | Lo que se calcula, con su ficha: cuenta, unidad, cruces y meta. No se usa "medida" |
 | Estándar | Indicadores, variables, catálogos y reglas, con variantes por territorio o tipo de caso |
 | Registro | Una fila de la base: un hogar, una escuela, un taller |
@@ -92,7 +94,7 @@ No presentes nada de esta lista como aprobado.
 
 ## Reglas del producto
 
-1. Cada pregunta del formulario existe porque la usa un indicador, un cruce o la identificación del registro. Hay dos excepciones: los datos de control y las preguntas de un formulario traído de Kobo, que se conservan marcadas como sin uso hasta que la persona decida cuáles quitar.
+1. Cada pregunta del formulario existe porque la usa un indicador, un cruce o la identificación del registro. Hay tres excepciones: la fecha que ubica cada registro en su periodo, los datos de control y las preguntas de un formulario traído de Kobo, que se conservan marcadas como sin uso hasta que la persona decida cuáles quitar.
 2. El dato original no se modifica. Una corrección es una capa con autor, fecha y motivo, y se puede retirar.
 3. Un dato que falta no vale cero. Se informa entre qué valores quedaría la cifra.
 4. Cada cifra muestra su cuenta y su base.

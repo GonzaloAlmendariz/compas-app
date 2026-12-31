@@ -21,6 +21,12 @@ const ACUERDO = ["Muy en desacuerdo", "En desacuerdo", "De acuerdo", "Muy de acu
 
 /** nombre y detalle se muestran al elegir. hacer(registros en plural, con mayúscula) → { indicador: { nombre, tipo, ... }, variables }. Una condición es [variable, respuestas] o [variable, signo, número]. */
 export const MODELOS = [
+  { id: "contar", nombre: "Número de registros", detalle: "Talleres realizados, visitas hechas", hacer: (V) => ({ indicador: { nombre: `Número de ${V.toLowerCase()}`, tipo: "conteo", cond: [] },
+    variables: [fecha("fecha", "Fecha", "¿Qué día fue?")] }) },
+  { id: "contar_si", nombre: "Número de registros que cumplen", detalle: "Solicitudes atendidas", hacer: (V) => ({ indicador: { nombre: `${V} con atención completa`, tipo: "conteo", cond: [["atencion", ["Completa"]]] },
+    variables: [una("atencion", "Atención", "¿Cómo quedó la atención?", ["Completa", "En curso", "Sin atender"])] }) },
+  { id: "suma", nombre: "Suma de una cantidad", detalle: "Personas que asistieron a todos los talleres", hacer: () => ({ indicador: { nombre: "Personas que asistieron", tipo: "suma", num: "asistentes" },
+    variables: [numero("asistentes", "Asistentes", "¿Cuántas personas asistieron?", 0, 500, "personas")] }) },
   { id: "condicion", nombre: "Cumple una condición", detalle: "Personas satisfechas con un servicio", hacer: (V) => ({ indicador: { nombre: `${V} donde el servicio satisface`, tipo: "porcentaje", cond: [["satisfaccion", ["Muy satisfecho", "Satisfecho"]]] },
     variables: [una("satisfaccion", "Satisfacción", "¿Qué tan satisfecho está con el servicio?", ["Muy satisfecho", "Satisfecho", "Ni satisfecho ni insatisfecho", "Insatisfecho", "Muy insatisfecho"])] }) },
   { id: "varias", nombre: "Cumple varias a la vez", detalle: "Agua de fuente mejorada y a 30 minutos o menos", hacer: (V) => ({ indicador: { nombre: `${V} con agua mejorada a 30 minutos o menos`, tipo: "porcentaje", cond: [["fuente_agua", ["Red pública", "Pozo protegido", "Manantial protegido"]], ["minutos_agua", "<=", 30]] },

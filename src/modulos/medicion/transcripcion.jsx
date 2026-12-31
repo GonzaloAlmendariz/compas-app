@@ -2,7 +2,7 @@ import { opcionesPara } from "../../dominio/medicion/listas.js";
 import { juntas, laQuePide, partes, preguntaDe } from "../../dominio/medicion/especificar.js";
 import { FileImage, PencilLine, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { esFecha, medicionesPara, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaConCodigos, enunciado, admite, reglaNumero } from "../../dominio/medicion/estandar.js";
+import { esAuto, esFecha, medicionesPara, primeraMedicion, fijosEnTexto, identificacion, nombreSeccion, nombreVariable, reglaConCodigos, enunciado, admite, reglaNumero, medicionAparte } from "../../dominio/medicion/estandar.js";
 import { comoTexto, incluyeOtro, juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../dominio/medicion/reglas.js";
 import { CampoEdad, correspondeAdentro } from "./constructor/repetir.jsx";
@@ -20,7 +20,7 @@ const VACIO = { respuestas: {}, enBlanco: [], documento: "", fila: null, repetid
 
 /** Nombre y medición de la nueva transcripción. */
 export function NuevaTranscripcion({ e, libres, ir, cerrar }) {
-  const [n, poner] = useState(() => { const hay = e.fuentes.filter((f) => f.transcripcion).length; return { nombre: `Documentos transcritos${hay ? ` ${hay + 1}` : ""}`, medicion: "base", pedido: "" }; }), falta = !limpio(n.nombre) ? "Falta el nombre" : e.fuentes.some((f) => clave(f.nombre) === clave(n.nombre)) ? "Ya hay una fuente con ese nombre" : "";
+  const [n, poner] = useState(() => { const hay = e.fuentes.filter((f) => f.transcripcion).length; return { nombre: `Documentos transcritos${hay ? ` ${hay + 1}` : ""}`, medicion: primeraMedicion(e), pedido: "" }; }), falta = !limpio(n.nombre) ? "Falta el nombre" : e.fuentes.some((f) => clave(f.nombre) === clave(n.nombre)) ? "Ya hay una fuente con ese nombre" : "";
   const prevista = libres.find((q) => q.id === n.pedido);
   const crear = () => { const f = crearTranscripcion(e, { ...n, pedido: prevista, fecha: hoyIso() }); cambiarEstudio((s) => ({ fuentes: [...s.fuentes, f], ...(prevista && { pedidos: s.pedidos.map((p) => (p.id === prevista.id ? { ...p, fuente: f.id } : p)) }) }), `"${f.nombre}" lista para transcribir`); cerrar(); ir("fuentes", f.id); };
   return (
@@ -36,11 +36,11 @@ export function NuevaTranscripcion({ e, libres, ir, cerrar }) {
 export function Transcripcion({ e, f, ir }) {
   const [t, poner] = useSesion(`transcripcion.${f.id}`, VACIO, true), [persona, firmar] = useSesion("transcripcion.persona", e.revisor, true), [docs, ponerDocs] = useState([]), [cual, elegir] = useState(0), form = useRef(null), entrada = useRef(null);
   const { enBlanco, fila, repetidas = {} } = t, { respuestas: r, calculadas } = conTablas(e, t.respuestas, repetidas), id = identificacion(e), tocan = porResponder(e, r, f), sin = tocan.filter((v) => limpio(r[v.id]) === "" && !enBlanco.includes(v.id) && v !== id), registro = registroDe(e, r, f), codigo = leer(id, r[id.id] ?? "").valor;
-  const repetida = codigo ? f.filas.findIndex((x, i) => i !== fila && leer(id, x[id.id]).valor === codigo) : -1, falta = !persona.trim() ? "Falta la persona que transcribe" : limpio(r[id.id]) === "" ? "Falta el código" : "";
+  const repetida = codigo ? f.filas.findIndex((x, i) => i !== fila && leer(id, x[id.id]).valor === codigo) : -1, falta = !persona.trim() ? "Falta la persona que transcribe" : !esAuto(id) && limpio(r[id.id]) === "" ? "Falta el código" : "";
   const responder = (v, x) => poner({ ...t, respuestas: { ...t.respuestas, [v.id]: x }, enBlanco: enBlanco.filter((y) => y !== v.id) }), primero = () => setTimeout(() => form.current?.querySelector(".transcribir__fila :is(input, select)")?.focus(), 0);
   const blanco = (v, si) => poner({ ...t, respuestas: { ...t.respuestas, [v.id]: "" }, enBlanco: si ? [...enBlanco, v.id] : enBlanco.filter((y) => y !== v.id) });
   const guardar = () => {
-    cambiarEstudio((s) => guardarRegistro(s, s.fuentes.find((x) => x.id === f.id), { respuestas: t.respuestas, repetidas, enBlanco, documento: t.documento || docs[cual]?.nombre || "", persona, fecha: hoyIso(), fila }), `${limpio(r[id.id])} ${fila === null ? "registrado" : "corregido"}`);
+    cambiarEstudio((s) => guardarRegistro(s, s.fuentes.find((x) => x.id === f.id), { respuestas: t.respuestas, repetidas, enBlanco, documento: t.documento || docs[cual]?.nombre || "", persona, fecha: hoyIso(), fila }), `${limpio(r[id.id]) || "Registro"} ${fila === null ? "registrado" : "corregido"}`);
     poner(VACIO); if (fila === null && cual < docs.length - 1) elegir(cual + 1); primero(); form.current?.scrollIntoView?.({ block: "nearest" });
   };
   const editar = (i) => { poner({ respuestas: Object.fromEntries(Object.entries(f.filas[i]).filter(([k, x]) => x !== "" && !k.startsWith("rep:"))), enBlanco: blancosDe(e, f, i), documento: f.transcripcion?.[i]?.documento ?? "", repetidas: tablasDe(e, f.filas[i]), fila: i }); primero(); };
@@ -51,7 +51,7 @@ export function Transcripcion({ e, f, ir }) {
   const chocan = (v) => vigentes(e).filter((x) => { const [a, b] = enRegla(x), orden = tocan.map((y) => y.id); return v.id === (orden.indexOf(a) > orden.indexOf(b) ? a : b) && coherente(e, registro, x) === false; });
   return (
     <div className="vista">
-      <Encabezado titulo={f.nombre} detalle={`${[nombreMedicion(f.medicion), ...fijosEnTexto(e, f)].join(", ")}, ${contar(f.filas.length, "registro", "registros")}`}><Boton onClick={() => ir("fuentes")}>Volver a Fuentes</Boton></Encabezado>
+      <Encabezado titulo={f.nombre} detalle={`${[medicionAparte(f.medicion), ...fijosEnTexto(e, f), contar(f.filas.length, "registro", "registros")].filter(Boolean).join(", ")}`}><Boton onClick={() => ir("fuentes")}>Volver a Fuentes</Boton></Encabezado>
       <div className={cx("transcribir", docs.length > 0 && "transcribir--doble")}>
         {docs.length > 0 && <Documento d={docs[cual]} i={cual} n={docs.length} elegir={elegir} cerrar={() => { docs.forEach((d) => URL.revokeObjectURL(d.url)); ponerDocs([]); }} />}
         <form ref={form} className="bloque" aria-label="Registro" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>
@@ -68,7 +68,7 @@ export function Transcripcion({ e, f, ir }) {
       {f.filas.length > 0 && <section className="bloque" aria-label="Registros transcritos"><div className="bloque__titulo"><h2>Registros transcritos</h2></div>
         <table className="tabla tabla--apila"><thead><tr><th scope="col">Código</th><th scope="col">Documento</th><th scope="col">Transcribió</th><th scope="col"><span className="oculto">Acciones</span></th></tr></thead><tbody>
           {f.filas.map((x, i) => [x, i]).reverse().slice(0, 100).map(([x, i]) => { const m = f.transcripcion?.[i], c = limpio(x[id.id]) || `Registro ${i + 1}`; return <tr key={i} className={cx(i === fila && "es-actual")}><td><b>{c}</b></td><td data-r="Documento">{m?.documento || <span className="apagado">Sin indicar</span>}</td><td data-r="Transcribió">{m ? `${m.persona}, ${fecha(m.fecha)}` : ""}</td><td><div className="botones botones--fila"><Boton tipo="icono" aria-label={`Corregir la transcripción de ${c}`} title="Corregir la transcripción" onClick={() => editar(i)}><PencilLine size={16} aria-hidden /></Boton><Boton tipo="icono" aria-label={`Quitar ${c}`} title="Quitar el registro" onClick={() => quitar(i)}><Trash2 size={16} aria-hidden /></Boton></div></td></tr>; })}
-        </tbody></table>{f.filas.length > 100 && <p className="apagado">Se muestran los últimos 100. Todos están en Base.</p>}</section>}
+        </tbody></table>{f.filas.length > 100 && <p className="apagado">Se muestran los últimos 100. Todos están en Registros.</p>}</section>}
     </div>
   );
 }

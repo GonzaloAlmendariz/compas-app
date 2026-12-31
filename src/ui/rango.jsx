@@ -1,11 +1,11 @@
 // Cifra de un indicador en su escala. La usan Resultados y el constructor.
-import { cifraEnTexto, metaEnTexto, unidadDe } from "../dominio/medicion/estandar.js";
+import { cifraEnTexto, esPct, metaEnTexto, unidadDe } from "../dominio/medicion/estandar.js";
 import { cx } from "./piezas.jsx";
 
 const lado = (x) => (x > 84 ? "a-la-izquierda" : x < 12 ? "a-la-derecha" : "");
 export const hayMeta = (m) => m !== null && m !== undefined;
 /** Cifra con su unidad: "70.0 %" o "12.6 litros". */
-export const conUnidad = (e, i, x) => (x === null || i.tipo !== "promedio" || !unidadDe(e, i) ? cifraEnTexto(i, x) : `${cifraEnTexto(i, x)} ${unidadDe(e, i)}`);
+export const conUnidad = (e, i, x) => (x === null || i.tipo === "razon" || esPct(i) || !unidadDe(e, i) ? cifraEnTexto(i, x) : `${cifraEnTexto(i, x)} ${i.tipo === "conteo" && Math.abs(x) === 1 ? e.uno : unidadDe(e, i)}`);
 /** Barra con la cifra, el tramo que dejan los datos por revisar y la meta, en la escala del indicador. */
 export function Rango({ e, c, i, escala, grande }) {
   if (c.cifra === null) return <div className="rango" />;

@@ -2,7 +2,7 @@
 //
 // Cada asunto: { id, nivel: "alto" | "medio" | "bajo", texto, detalle, accion, ir: [vista, elemento] }
 // alto: detiene una cifra o ya venció. medio: puede cambiar una cifra o su comparación. bajo: conviene hacerlo antes de entregar.
-import { cifraEnTexto, conIndicador, enLista, faltaEn, hayMeta, llega, quedaria, nombreIndicador, nombreMedicion, nombreVariable } from "./estandar.js";
+import { CONTINUO, cifraEnTexto, conIndicador, enLista, faltaEn, hayMeta, llega, quedaria, nombreIndicador, nombreMedicion, nombreVariable } from "./estandar.js";
 import { cambiosDesdeCopia, cambiosDesdeEntrega } from "./entregas.js";
 import { fijadaEn } from "./fijados.js";
 import { cambio, contraste, informadasDe } from "./informadas.js";
@@ -27,7 +27,7 @@ export function asuntos(e, { orden, rev, errores, hoy }) {
     if (k) {
       // El indicador cuya cifra depende más de lo que falta
       const abiertas = medicionesConDatos(e).flatMap((m) => listos.map((i) => { const w = conIndicador(e, i.id), c = calcular(w, orden, m.id); return { i, w, m, c, ancho: c.minimo === null || c.maximo === null || c.pendientes === c.sinDato ? -1 : (c.maximo - c.minimo) / (Math.abs(c.maximo) || 1) }; })).filter((x) => x.ancho > 0).sort((a, b) => b.ancho - a.ancho)[0];
-      poner("revision", "medio", n(k, "dato por revisar", "datos por revisar"), abiertas ? `"${nombreIndicador(abiertas.i)}" en ${abiertas.m.nombre.toLowerCase()} ${quedaria((x) => cifraEnTexto(abiertas.i, x), abiertas.c)}.` : "", "Revisar", "decisiones");
+      poner("revision", "medio", n(k, "dato por revisar", "datos por revisar"), abiertas ? `"${nombreIndicador(abiertas.i)}" ${abiertas.m.id === CONTINUO ? "" : `en ${abiertas.m.nombre.toLowerCase()} `}${quedaria((x) => cifraEnTexto(abiertas.i, x), abiertas.c)}.` : "", "Revisar", "decisiones");
     }
   }
   const parecidos = codigosParecidos(e, orden);
@@ -45,7 +45,7 @@ export function asuntos(e, { orden, rev, errores, hoy }) {
   const vistas = orden ? informadasDe(e) : [], avisan = [vistas.findLast((x) => !x.fija), ...new Set(vistas.filter((x) => x.fija && fijadaEn(e, x.fija)).map((x) => vistas.findLast((y) => y.fija === x.fija)))].filter(Boolean);
   for (const ultima of avisan) {
     const l = contraste(e, orden, ultima).filas.filter(cambio), t = (c, x) => cifraEnTexto(e.indicadores.find((i) => i.id === c.indicador), x);
-    if (l.length) poner(ultima.fija ? `fijados-${ultima.fija}` : "informadas", "medio", l.length === 1 ? `Una cifra de "${ultima.documento}" cambió` : `${l.length} cifras de "${ultima.documento}" cambiaron`, `"${l[0].nombre}", ${nombreMedicion(l[0].medicion).toLowerCase()}: ${l[0].hoy === null ? "ya no se calcula" : `de ${t(l[0], l[0].cifra)} a ${t(l[0], l[0].hoy)}`}.`, "Ver diferencias", "entregas");
+    if (l.length) poner(ultima.fija ? `fijados-${ultima.fija}` : "informadas", "medio", l.length === 1 ? `Una cifra de "${ultima.documento}" cambió` : `${l.length} cifras de "${ultima.documento}" cambiaron`, `"${l[0].nombre}"${l[0].medicion === CONTINUO ? "" : `, ${nombreMedicion(l[0].medicion).toLowerCase()}`}: ${l[0].hoy === null ? "ya no se calcula" : `de ${t(l[0], l[0].cifra)} a ${t(l[0], l[0].hoy)}`}.`, "Ver diferencias", "entregas");
   }
   if (e.entrega && cambiosDesdeEntrega(e).length) poner("entrega", "bajo", "El último expediente está desactualizado", `Después de descargarlo, ${cambiosDesdeEntrega(e).length > 1 || cambiosDesdeEntrega(e)[0].startsWith("las") ? "cambiaron" : "cambió"} ${enLista(cambiosDesdeEntrega(e))}.`, "Ver entregas", "entregas");
   if (!e.ejemplo && e.fuentes.length && (!e.copia || cambiosDesdeCopia(e).length)) poner("copia", "bajo", e.copia ? "La copia del estudio está desactualizada" : "El estudio no tiene copia en un archivo", "Si se borran los datos del navegador, el estudio se pierde.", "", "inicio");
