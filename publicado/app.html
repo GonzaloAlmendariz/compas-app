@@ -22432,6 +22432,15 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return { ...x2, ...x2.repeticiones && { repeticiones: x2.repeticiones.map((r2) => ({ ...r2, veces: n2(r2.veces) })) }, ...x2.reglas && { reglas: x2.reglas.map((r2) => r2.tipo === "comparar" ? { ...r2, a: n2(r2.a), b: n2(r2.b) } : r2) }, variables: x2.variables.map((v) => ({ ...v, id: n2(v.id), ...v.segun && { segun: n2(v.segun) }, ...v.clase === "calculada" && { a: n2(v.a), b: n2(v.b) } })), indicadores: x2.indicadores.map((i2) => ({ ...i2, num: n2(i2.num), den: n2(i2.den) })) };
   }
   var renombrarOpcion = (e3, variable, antes, valor2) => enCondiciones({ ...e3, variables: enListas(e3.variables, variable, (y) => y === antes ? valor2 : y) }, (c) => c.v === variable && c.vals ? { ...c, vals: c.vals.map((y) => y === antes ? valor2 : y) } : c);
+  function respuestaNueva(e3, id, texto4, registros = []) {
+    const v = variableDe(e3, id), crudo = limpio(texto4), rotulo2 = crudo.replace(new RegExp("^\\p{Ll}", "u"), (l) => l.toUpperCase()), ya = v.opciones.find((o2) => clave(o2.rotulo) === clave(rotulo2));
+    if (ya) return { variables: e3.variables, valor: ya.valor };
+    const valor2 = idDesde(rotulo2, v.opciones.map((o2) => o2.valor)), k = v.opciones.findIndex((o2) => o2.especifica || o2.sola), i2 = k < 0 ? v.opciones.length : k;
+    let n2 = { ...v, opciones: [...v.opciones.slice(0, i2), { valor: valor2, rotulo: rotulo2 }, ...v.opciones.slice(i2)] };
+    if (v.segun) n2 = proponerLugares(n2, registros.map((r2) => ({ valores: { ...r2.valores, [id]: valor2 } })));
+    return { variables: e3.variables.map((x2) => x2.id === id ? n2 : x2), valor: valor2 };
+  }
+  var textoNuevo = (v, crudo, lee) => limpio(partes(v, crudo, lee)?.texto || crudo);
 
   // src/dominio/medicion/personales.js
   var CLASES = { correo: "Correo", ubicacion: "Ubicación", telefono: "Teléfono", documento: "Número largo", codigo: "Código de caso", nombre: "Posible nombre" };
@@ -23464,6 +23473,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
   var FALTA2 = { vacio: "Sin respuesta", noReconocido: "No está en el estándar", fueraDeRango: "Fuera de rango" };
   var TANDA2 = 60;
+  var NUEVA = "+nueva";
+  var ES_NUEVA = "Respuesta que faltaba en la lista";
   var SIN_DATO3 = "sin-dato";
   var FALTA_PERSONA = "Escribe quién revisa para guardar decisiones";
   var ORDENES = [{ id: "variable", nombre: "Variable" }, { id: "efecto", nombre: "Efecto" }];
@@ -23493,6 +23504,13 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const decidir = (l, valor2, motivo) => {
       seguir();
       cambiarEstudio((x2) => ({ valores: { ...x2.valores, ...Object.fromEntries(l.claves.map((k) => [k, { valor: valor2, ...firma3(motivo) }])) } }), `${l.crudo ? `"${l.crudo}"` : "En blanco"} queda como ${valor2 === null ? "sin dato" : `"${mostrar(l.variable, valor2)}"`}${l.claves.length > 1 ? ` en ${contar(l.registros.length, e3.indicador.uno, e3.indicador.varios)}` : ""}`);
+    };
+    const añadir = (l, texto4, motivo) => {
+      seguir();
+      cambiarEstudio((x2) => {
+        const r2 = respuestaNueva(x2, l.variable.id, texto4, l.registros);
+        return { variables: r2.variables, valores: { ...x2.valores, ...Object.fromEntries(l.claves.map((k) => [k, { valor: r2.valor, ...firma3(motivo) }])) } };
+      }, `"${texto4}" añadida a las respuestas de "${nombreVariable(l.variable)}"`);
     };
     const aceptar = () => {
       puesto.current = 0;
@@ -23556,7 +23574,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
             " ",
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "apagado", children: l.length })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("ul", { className: "lista", children: parte3.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Lectura, { l: x2, alcance: textoAlcance(e3, pesos.get(x2.clave)), conVariable: !v, separar: x2.claves.length > 1 ? () => separar2([...separadas, x2.grupo]) : null, decidir: conPersona(decidir), uno: e3 }, `${x2.clave}/${x2.claves.length > 1}`)) })
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("ul", { className: "lista", children: parte3.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Lectura, { l: x2, alcance: textoAlcance(e3, pesos.get(x2.clave)), conVariable: !v, separar: x2.claves.length > 1 ? () => separar2([...separadas, x2.grupo]) : null, decidir: conPersona(decidir), añadir: conPersona(añadir), uno: e3 }, `${x2.clave}/${x2.claves.length > 1}`)) })
         ] }, v?.id ?? "todas");
       }),
       juntas4.length > cuantas && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(Boton, { onClick: () => ver2(cuantas + TANDA2), children: [
@@ -23613,12 +23631,14 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       fecha(d.fecha)
     ] })
   ] });
-  function Lectura({ l, decidir, uno: uno2, separar: separar2, alcance: alcance2, conVariable }) {
+  function Lectura({ l, decidir, añadir, uno: uno2, separar: separar2, alcance: alcance2, conVariable }) {
     const v = l.variable, p2 = l.propuesta, opciones2 = v.clase === "opciones";
     const [valor2, poner4] = useSesion(`lectura.${l.clave}`, p2 ? p2.valor === null ? SIN_DATO3 : String(p2.valor) : ""), [motivo, escribir] = useSesion(`motivo.${l.clave}`, ""), [error, ponerError] = (0, import_react15.useState)("");
     const igual = p2 && valor2 === (p2.valor === null ? SIN_DATO3 : String(p2.valor)), nombre = l.crudo ? `"${l.crudo}"` : "espacio en blanco";
     const falta2 = !valor2 ? "Falta el valor" : !igual && !motivo.trim() ? "Falta el motivo" : "";
+    const nueva = opciones2 && l.falta === "noReconocido" && uno2.variables.includes(v) ? textoNuevo(v, l.crudo, incluyeOtro) : "", suma4 = uno2.indicadores.some((i2) => [...i2.cond, ...i2.base].some((c) => c.v === v.id));
     const guardar2 = () => {
+      if (valor2 === NUEVA) return añadir(l, nueva, motivo.trim());
       if (valor2 === SIN_DATO3) return decidir(l, null, igual ? p2.motivo : motivo.trim());
       const r2 = valorDecidido(v, valor2);
       if (r2.error) return ponerError(r2.error);
@@ -23637,13 +23657,20 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       v.clase === "multiple" ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Varias, { v, rotulo: igual ? "En el estándar, propuesto" : "En el estándar", valor: valor2, sinDato: SIN_DATO3, error, alCambiar: (x2) => {
         poner4(x2);
         ponerError("");
-      } }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Campo, { rotulo: "En el estándar", error, nota: igual ? `Propuesta: ${p2.motivo.charAt(0).toLowerCase()}${p2.motivo.slice(1)}` : "", children: (a) => opciones2 || v.clase === "entero" && valor2 === SIN_DATO3 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("select", { ...a, value: valor2, onChange: (x2) => {
-        poner4(x2.target.value);
+      } }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Campo, { rotulo: "En el estándar", error, nota: igual ? `Propuesta: ${p2.motivo.charAt(0).toLowerCase()}${p2.motivo.slice(1)}` : valor2 === NUEVA ? `Entra también al formulario${suma4 ? ". No cumple ninguna condición hasta marcarla en Estándar" : ""}` : "", children: (a) => opciones2 || v.clase === "entero" && valor2 === SIN_DATO3 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("select", { ...a, value: valor2, onChange: (x2) => {
+        const n2 = x2.target.value;
+        poner4(n2);
         ponerError("");
+        if (n2 === NUEVA ? !motivo.trim() : motivo === ES_NUEVA) escribir(n2 === NUEVA ? ES_NUEVA : "");
       }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: "", children: "Elegir" }),
         v.opciones?.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: o2.valor, children: o2.rotulo }, o2.valor)),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: SIN_DATO3, children: "Sin dato" })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: SIN_DATO3, children: "Sin dato" }),
+        nueva && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("option", { value: NUEVA, children: [
+          'Añadir "',
+          nueva,
+          '" a la lista'
+        ] })
       ] }) : v.clase === "entero" ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "con-salida", children: [
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { type: "text", inputMode: "decimal", ...a, value: valor2, onChange: (x2) => {
           poner4(x2.target.value);

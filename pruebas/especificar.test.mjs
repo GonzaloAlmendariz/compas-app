@@ -4,13 +4,15 @@ import { test } from "node:test";
 import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
 import { armarFuente, emparejar } from "../src/datos/fuentes.js";
 import { leerXlsform, traerPreguntas } from "../src/datos/leer-xlsform.js";
+import { respuestaNueva, textoNuevo } from "../src/dominio/medicion/editar.js";
 import { campoDe, laQuePide } from "../src/dominio/medicion/especificar.js";
 import { conIndicador } from "../src/dominio/medicion/estandar.js";
 import { calcular } from "../src/dominio/medicion/indicador.js";
-import { leer, ordenar, revision } from "../src/dominio/medicion/ordenar.js";
+import { incluyeOtro, leer, ordenar, revision } from "../src/dominio/medicion/ordenar.js";
 import { guardarRegistro, crearTranscripcion } from "../src/dominio/medicion/transcripcion.js";
 import { xlsform } from "../src/dominio/medicion/xlsform.js";
 import { estudioVacio } from "../src/ejemplo/estudio.js";
+import { abrirApp } from "./navegador.mjs";
 
 const ops = (...l) => l.map(([valor, rotulo, x]) => ({ valor, rotulo, ...x }));
 const estudio = () => { const e = estudioVacio("x"); return { ...e, nombre: "Agua", variables: [e.variables[0],
@@ -42,4 +44,23 @@ test("especificar: lo escrito va a Revisión con una propuesta y una decisión v
 test("especificar: al transcribir queda junto a la respuesta", () => {
   const e = estudio(), f = crearTranscripcion(e, { nombre: "Fichas", medicion: "base", fecha: "2026-12-31" }), r = guardarRegistro({ ...e, fuentes: [f] }, f, { respuestas: { codigo: "001", agua: "Otro: vecino", usos: "beber" }, persona: "Ana", fecha: "2026-12-31" });
   assert.equal(r.fuentes[0].filas[0].agua, "Otro: vecino");
+});
+
+test("una respuesta que faltaba pasa a la lista antes de Otro, una sola vez y con su lugar", () => {
+  const v = { id: "fuente_agua", clase: "opciones", nombre: "Fuente", opciones: [{ valor: "rio", rotulo: "Río" }, { valor: "otra", rotulo: "Otra", especifica: true }] }, e = { variables: [v], indicadores: [], fuentes: [] };
+  assert.equal(textoNuevo(v, "Otra: pozo", incluyeOtro), "pozo"); assert.equal(textoNuevo(v, " pozo  propio", incluyeOtro), "pozo propio");
+  const a = respuestaNueva(e, "fuente_agua", "pozo"); assert.equal(a.valor, "pozo");
+  assert.deepEqual(a.variables[0].opciones.map((o) => o.rotulo), ["Río", "Pozo", "Otra"]);
+  assert.deepEqual(respuestaNueva({ ...e, variables: a.variables }, "fuente_agua", "POZO"), { variables: a.variables, valor: "pozo" });
+  // Depende de la región: dos registros en el norte y uno en el sur, así que aparece con el norte
+  const zona = { id: "zona", clase: "opciones", opciones: [{ valor: "norte", rotulo: "Norte" }, { valor: "sur", rotulo: "Sur" }] }, b = respuestaNueva({ ...e, variables: [zona, { ...v, segun: "zona" }] }, "fuente_agua", "pozo", ["norte", "norte", "sur"].map((z) => ({ valores: { zona: z } })));
+  assert.equal(b.variables[1].opciones[1].de, "norte");
+});
+test("Revisión: añadir la respuesta a la lista la lleva al formulario y resuelve el dato, y se deshace junto", async () => {
+  const a = await abrirApp({ hash: "#decisiones" }), filas = () => [...a.d.querySelectorAll(".lectura")], es = (x) => x.querySelector("option[value='+nueva']"), l = filas().find(es), antes = filas().length, texto = l.querySelector(".lectura__dato b").textContent;
+  if (!a.campo("Persona que revisa").value) await a.escribir("Persona que revisa", "Ana Prueba");
+  await a.escribir(l.querySelector("select"), "+nueva"); assert.match(l.textContent, /Entra también al formulario/); assert.equal(a.campo("Motivo", l).value, "Respuesta que faltaba en la lista");
+  await a.pulsar(l.querySelector("[data-accion]")); assert.equal(filas().filter((x) => x.querySelector("b").textContent === texto).length, 0); assert.ok(filas().length < antes);
+  assert.match(a.texto(".emergente"), /añadida a las respuestas/);
+  await a.pulsar("Deshacer"); assert.equal(filas().length, antes); assert.deepEqual(a.errores, []); a.w.close();
 });

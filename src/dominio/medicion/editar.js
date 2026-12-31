@@ -1,5 +1,6 @@
 // Cambios al estándar desde el constructor: unir, retirar y ordenar variables. Funciones puras.
-import { enListas, sinLista } from "./listas.js";
+import { enListas, proponerLugares, sinLista } from "./listas.js";
+import { partes } from "./especificar.js";
 import { clave, idDesde, limpio } from "../util.js";
 import { NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, seccionDe, usos, variableDe } from "./estandar.js";
 import { enRegla } from "./reglas.js";
@@ -150,3 +151,14 @@ export function renombrar(e, antes, id) {
 }
 /** Cambia el nombre en Kobo de una opción y las condiciones que la piden. */
 export const renombrarOpcion = (e, variable, antes, valor) => enCondiciones({ ...e, variables: enListas(e.variables, variable, (y) => (y === antes ? valor : y)) }, (c) => (c.v === variable && c.vals ? { ...c, vals: c.vals.map((y) => (y === antes ? valor : y)) } : c));
+
+/** Una respuesta que apareció en los datos pasa a la lista: { variables, valor }. Va antes de "Otro" y de las que no se combinan. Si ya estaba, se usa esa. En una lista que depende de otra, toma el lugar que más la acompaña en sus registros. */
+export function respuestaNueva(e, id, texto, registros = []) {
+  const v = variableDe(e, id), crudo = limpio(texto), rotulo = crudo.replace(/^\p{Ll}/u, (l) => l.toUpperCase()), ya = v.opciones.find((o) => clave(o.rotulo) === clave(rotulo)); if (ya) return { variables: e.variables, valor: ya.valor };
+  const valor = idDesde(rotulo, v.opciones.map((o) => o.valor)), k = v.opciones.findIndex((o) => o.especifica || o.sola), i = k < 0 ? v.opciones.length : k;
+  let n = { ...v, opciones: [...v.opciones.slice(0, i), { valor, rotulo }, ...v.opciones.slice(i)] };
+  if (v.segun) n = proponerLugares(n, registros.map((r) => ({ valores: { ...r.valores, [id]: valor } })));
+  return { variables: e.variables.map((x) => (x.id === id ? n : x)), valor };
+}
+/** Lo que se añadiría a la lista: lo escrito en "Otro: ¿cuál?" o el texto completo. */
+export const textoNuevo = (v, crudo, lee) => limpio(partes(v, crudo, lee)?.texto || crudo);
