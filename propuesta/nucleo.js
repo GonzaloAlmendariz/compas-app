@@ -168,7 +168,10 @@
       decisiones(e, f).forEach(function (d) { eq.push([f.nombre, d.crudo, d.valor || "Por revisar", d.valor && d.valor !== d.prop ? "Decisión distinta de la propuesta" : d.motivo]); });
       repetidos(e, f).forEach(function (x) { var q = x.regs.filter(function (y) { return y.fuente.id === x.valor; })[0]; eq.push([f.nombre, x.cod + ", repetido", q ? "Se conserva: " + q.fuente.nombre : "Por revisar", "Mismo código en dos fuentes"]); });
     });
-    return { ficha: ficha, base: [cab].concat(filas), libro: libro, equivalencias: eq };
+    var calculo = [["Paso", "Resultado"]].concat(r ? [["Hogares que suman", r.si], ["Hogares con dato", r.conDato], ["Hogares por revisar", r.pend], ["Cifra", pc(r.cifra)], ["Cifra mínima", pc(r.min)], ["Cifra máxima", pc(r.max)]] : [["Cifra", "Sin definir"]])
+      .concat(efectos(e).map(function (x) { return ["Si \"" + x.nombre + "\" no fuera \"" + x.valor + "\"", x.min == null ? "No cambia" : pc(x.min) + (x.max - x.min > .05 ? " a " + pc(x.max) : "")]; }));
+    var form = xlsform(e);
+    return { calculo: calculo, formulario: form.survey, opciones: form.choices, ficha: ficha, base: [cab].concat(filas), libro: libro, equivalencias: eq };
   }
 
   /* Libro de Excel mínimo: hojas con texto y números, sin compresión */
@@ -293,9 +296,9 @@
         + "<div><h3>Comparabilidad</h3><p>" + (e.cierreIgual ? "La pregunta, las opciones y la cuenta son las mismas en las dos mediciones." : "<span class=\"nuc__rev\"><svg class=\"ico\"><use href=\"#i-inc\"/></svg>No comparable en \"Filtra\"</span><br>El cierre no tiene esa opción. Los hogares que filtran quedan por revisar y el rango se amplía.") + "</p><p class=\"nuc__ant\">El rango no incluye el error de muestreo. Atribuir la diferencia a la intervención depende del diseño del estudio, y esa prueba se hace en Stata, R u otro programa con la base entregada.</p></div></div>";
     },
     entregas: function () {
-      var t = entregas(e), n = { ficha: "Ficha del indicador", base: "Base", libro: "Libro de códigos", equivalencias: "Equivalencias" };
+      var t = entregas(e), n = { ficha: "Ficha del indicador", base: "Base", libro: "Libro de códigos", equivalencias: "Equivalencias", calculo: "Cálculo" };
       return "<div class=\"nuc__tit\">" + segm("hoja", Object.keys(n).map(function (k) { return [k, n[k]]; }), hoja, "Entregas") + descarga("bajar-entrega", "Descargar Excel") + "</div>"
-        + tabla([t[hoja][0].map(esc)].concat(t[hoja].slice(1).map(function (f) { return f.map(function (c) { return c === "Por revisar" ? REV : esc(c); }); })), hoja === "base" ? "" : "nuc__apila");
+        + tabla([t[hoja][0].map(esc)].concat(t[hoja].slice(1).map(function (f) { return f.map(function (c) { return c === "Por revisar" ? REV : esc(c); }); })), hoja === "base" ? "" : "nuc__apila") + "<p class=\"pie\" style=\"margin:0\">El Excel incluye también el formulario y sus opciones.</p>";
     }
   };
   function pintarPie() {
@@ -323,7 +326,7 @@
     else if (ac === "otra") cambiar("Fuente cargada", function () { e.fuentes.push("lista"); fuente = "lista"; });
     else if (ac === "aceptar") { var f = FUENTES.filter(function (x) { return x.id === fuente; })[0]; cambiar("Propuestas aceptadas", function () { decisiones(e, f).forEach(function (d) { if (!d.valor && d.prop) e.eq[d.k] = d.prop; }); repetidos(e, f).forEach(function (r) { if (!r.valor) e.rep[r.cod] = "kobo"; }); }); }
     else if (ac === "bajar-form") { var x = xlsform(e); guardar("xlsform-linea-base.xlsx", libroXlsx([["survey", x.survey], ["choices", x.choices], ["settings", x.settings]])); }
-    else if (ac === "bajar-entrega") { var t = entregas(e); guardar("entrega-linea-base.xlsx", libroXlsx([["ficha", t.ficha], ["base", t.base], ["libro_de_codigos", t.libro], ["equivalencias", t.equivalencias]])); }
+    else if (ac === "bajar-entrega") { var t = entregas(e); guardar("entrega-linea-base.xlsx", libroXlsx([["ficha", t.ficha], ["base", t.base], ["libro_de_codigos", t.libro], ["equivalencias", t.equivalencias], ["formulario", t.formulario], ["opciones", t.opciones], ["calculo", t.calculo]])); }
   });
   raiz.addEventListener("change", function (ev) {
     var c = ev.target, poner = function (a, v, si) { var i = a.indexOf(v); if (si && i < 0) a.push(v); if (!si && i >= 0) a.splice(i, 1); };
