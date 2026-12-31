@@ -56,7 +56,7 @@ export function Impreso({ m, hoy }) {
         <h4>Fuentes</h4><Tabla filas={filasDeFuentes(m)} />{m.uniones && <p className="nota">{m.uniones}</p>}
         {m.porRecibir.length > 0 && <><h4>Fuentes por recibir</h4><Tabla filas={[["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])]} /></>}
         <h4>Muestra y trabajo de campo</h4><Texto t={t.campo} id="campo" /></section>
-      {m.panorama.map((P) => <section key={P.id} className="pagina"><h3>{tituloDePanorama(P)}</h3>{tablasDePanorama(P).map((x, i) => <Tabla key={i} filas={x.filas} fondo={x.fondo} />)}<p className="nota">{notaDePanorama(P)}</p></section>)}
+      {m.panorama.map((P, k) => <section key={P.id} className={k ? undefined : "pagina"}><h3>{tituloDePanorama(P)}</h3>{tablasDePanorama(P).map((x, i) => <Tabla key={i} filas={x.filas} fondo={x.fondo} />)}<p className="nota">{notaDePanorama(P)}</p></section>)}
       {m.inicio && <GruposAlInicio m={m} />}
       {L.map((x) => <DelIndicador key={x.id} m={x} varias={m.varias} />)}
       <section className="pagina"><h3>Limitaciones</h3>{m.varias && <p className="nota">Las que afectan a una sola cifra están en la parte de su indicador.</p>}<Lista de={m.varias ? m.generales : m.limitaciones} /><Texto t={t.limitaciones} id="limitaciones" /></section>

@@ -3,13 +3,16 @@
 // npm run revisar -- "#ficha >> text=Partes"   revisa solo esas. Lo que sigue a ">>" se pulsa antes de medir
 // Necesita Playwright con Chromium, instalado en el proyecto o en el equipo (npm i -g playwright).
 import { availableParallelism } from "node:os";
+import { escribirLectura } from "../src/datos/lectura-html.js";
+import { informe } from "../src/dominio/medicion/informe.js";
+import { ordenar } from "../src/dominio/medicion/ordenar.js";
+import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { paginaDeEntrega } from "../src/datos/pagina-entrega.js";
 import { paraPagina } from "../src/dominio/medicion/encargo.js";
-import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
 const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
 const TODAS = [
   "",
@@ -241,7 +244,18 @@ async function revisarBarra() {
   }
   return fallas;
 }
-const barra = process.argv.length > 2 ? [] : await revisarBarra();
+/** La página de resultados se abre fuera de la app, en ventanas de cualquier ancho. Nada sale de la ventana, salvo una tabla ancha dentro de su marco. */
+async function revisarPagina() {
+  const pagina = await navegador.newPage(), fallas = [], e = structuredClone(ESTUDIO_EJEMPLO);
+  await pagina.setContent(escribirLectura(informe(e, ordenar(e), "2026-12-31"), "2026-12-31"));
+  for (let width = 320; width <= 1300; width += 20) {
+    await pagina.setViewportSize({ width, height: 900 });
+    const sobra = await pagina.evaluate(() => Math.round(Math.max(...[...document.querySelectorAll("main *")].filter((x) => x.getClientRects().length && !x.closest(".tabla")).map((x) => x.getBoundingClientRect().right)) - (document.documentElement.clientWidth - 16)));
+    if (sobra > 1) fallas.push(`${width} Página de resultados: sobran ${sobra} px`);
+  }
+  return fallas;
+}
+const barra = process.argv.length > 2 ? [] : [...(await revisarBarra()), ...(await revisarPagina())];
 await navegador.close();
 servidor.close();
 const lineas = [...salida.flat(), ...barra];
