@@ -108,6 +108,8 @@ Estándar desde una hoja (`dominio/medicion/desde-hoja.js`): un estudio nuevo pu
 
 Archivos difíciles (`datos/hojas.js`): se omiten títulos, totales y notas al pie. Una celda combinada hacia abajo vale para sus filas. Las hojas con los mismos encabezados, como una por distrito, se ofrecen unidas, con el nombre de cada hoja como columna. Un archivo con varias mediciones se carga por partes, y la app sigue con la que falta.
 
+Buscador (`dominio/buscar.js`, `modulos/buscador.jsx`): se abre con Ctrl K, ⌘ K o la lupa. Encuentra pantallas, acciones, indicadores, variables, fuentes, registros y personas, sin tildes y por otros nombres. Con una falta de escritura muestra lo más parecido, salvo en los códigos: un código parecido es otro caso. Una acción lleva a su pantalla y no se ejecuta sola.
+
 Varios estudios (`datos/estudios.js`): al crear o abrir otro estudio, el anterior queda en este navegador y se vuelve a abrir desde Inicio. Si no cabe, la app pide guardarlo antes en un archivo. Entregas también avisa qué cambió desde la última copia en un archivo.
 
 Trabajo en curso: los filtros y lo escrito a medias se conservan al cambiar de pantalla (`estado/sesion.js`). Con la app abierta en dos pestañas, ambas muestran lo último que se guardó.

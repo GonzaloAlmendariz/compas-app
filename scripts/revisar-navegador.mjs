@@ -10,6 +10,10 @@ const { chromium } = (() => { try { return createRequire(import.meta.url)("playw
 const TODAS = [
   "",
   "#inicio",
+  "#inicio >> .abre-buscador",
+  "#base >> .abre-buscador >> .buscador input => ver",
+  "#base >> .abre-buscador >> .buscador input => resutlados",
+  "#base >> .abre-buscador >> .buscador input => zzz",
   "#indicador-cierre",
   "#indicador-cierre >> .indicadores li:last-child button",
   "#indicador-comparacion",
@@ -177,8 +181,9 @@ async function revisarRecorrido(pagina) { // cada paso encuentra su elemento y e
 const navegador = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] }); // la barra de desplazamiento ocupa espacio, como en Chrome para Windows
 const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => {
   const movil = tactil === "dedo", lineas = [];
-  const contexto = await navegador.newContext({ viewport: { width, height }, hasTouch: movil, isMobile: movil, reducedMotion: "reduce" });
   for (const ruta of rutas) {
+    // Cada vista empieza con el navegador vacío: lo que guarda una no cambia lo que encuentra la siguiente
+    const contexto = await navegador.newContext({ viewport: { width, height }, hasTouch: movil, isMobile: movil, reducedMotion: "reduce" });
     const pagina = await contexto.newPage(), errores = [];
     pagina.on("pageerror", (e) => errores.push(`Error en consola: ${e.message}`));
     pagina.on("console", (m) => m.type() === "error" && errores.push(`Error en consola: ${m.text()}`));
@@ -199,7 +204,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
     fallas.push(...VETADAS.filter((v) => new RegExp(`(?<!\\p{L})${v}(?!\\p{L})`, "iu").test(texto)).map((v) => `Término vetado: "${v}"`));
     fallas.push(...(await revisarRecorrido(pagina)), ...errores);
     lineas.push(...fallas.map((f) => `${width} ${ruta}  ${f}`));
-    await pagina.close();
+    await contexto.close();
   }
   return lineas;
 }));
