@@ -74,9 +74,9 @@ test("fechas: las de un formulario de otros", () => {
 });
 test("fechas: en la app se unen dos y se elige la unidad", async () => {
   const a = await abrirApp({ hash: "#estandar" }), est = () => JSON.parse(a.w.localStorage.getItem("compas.trabajo")).estudio.variables, elegir = (t) => a.pulsar([...a.d.querySelectorAll(".menu button")].find((b) => b.textContent.startsWith(t)));
-  for (const n of ["Nacimiento", "Visita"]) { await a.pulsar(/^Variable$/); await elegir("Fecha"); await a.escribir("Nombre de la variable", n); }
+  for (const n of ["Nacimiento", "Visita"]) { await a.pulsar(/^Pregunta$/); await elegir("Fecha"); await a.escribir("Nombre de la variable", n); }
   assert.equal(est().at(-1).fecha, true); await a.escribir("Primera fecha", "2020-02-03"); assert.equal(est().at(-1).minimo, F("2020-02-03"));
-  await a.pulsar(/^Variable$/); await elegir("Tiempo"); assert.deepEqual([est().at(-1).a, est().at(-1).b].map((id) => est().find((v) => v.id === id).nombre), ["Nacimiento", "Visita"]);
+  await a.pulsar(/^Pregunta$/); await elegir("Tiempo"); assert.deepEqual([est().at(-1).a, est().at(-1).b].map((id) => est().find((v) => v.id === id).nombre), ["Nacimiento", "Visita"]);
   await a.pulsar("días"); await elegir("años"); assert.deepEqual([est().at(-1).op, est().at(-1).unidad], ["anos", "años"]); assert.deepEqual(a.errores, []); a.w.close();
 });
 test("fechas: el orden de día y mes se decide por la columna entera", () => {
