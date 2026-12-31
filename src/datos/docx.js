@@ -1,4 +1,5 @@
 // Informe de resultados en Word: una página por indicador, con la cifra, los gráficos, la cuenta y la base juntos.
+import { filasDeReferencias, NOTA_REFERENCIA } from "../dominio/medicion/referencias.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.js";
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
@@ -104,6 +105,7 @@ function seguimientoDe(M, conAvance = hayAvance(M)) {
 /** Cifras de los indicadores que responden una pregunta de evaluación. null si no hay ninguno. */
 export const cifrasDePregunta = (M, q) => (q.van.length ? { ...M, indicadores: M.indicadores.filter((m) => q.van.includes(m.id)) } : null);
 export const tituloDePregunta = (q) => `${q.numero}. ${q.texto}`, criterioDe = (q) => (q.criterio ? `Criterio: ${q.criterio.toLowerCase()}` : "");
+const referenciasDe = (M, titulo = h2) => (M.referencias?.length ? [titulo("Valores de referencia"), tabla([2938, 1900, 1200, 1400, 2200], filasDeReferencias(M.referencias), { cabeza: 1 }), p(r(NOTA_REFERENCIA, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : []);
 const evaluacionDe = (M) => (M.evaluacion?.length ? [nuevaPagina("Preguntas de evaluación"), ...M.evaluacion.flatMap((q) => [h2(tituloDePregunta(q)), ...(q.criterio ? [p(r(criterioDe(q), { c: C.tinta2, s: 9.5 }), { junto: 1 })] : []), ...(q.van.length ? [seguimientoDe(cifrasDePregunta(M, q), false), p(r("", { s: 4 }), { despues: 0 })] : []), ...(q.nota ? [p(r(q.nota, { c: C.tinta2, s: 9.5 }))] : []), textoDelEquipo(q.respuesta, "respuesta")])] : []);
 const panoramaDe = (M) => M.panorama.flatMap((P) => [h1(tituloDePanorama(P)), ...tablasDePanorama(P).flatMap((t, j) => {
   const n = t.filas[0].length - 1, k = Math.floor((ANCHO - 2200) / n), celda = (x, q, c) => { const [a, ...b] = x.split("\n"); return p(r(a, { b: c === 0 || q === t.filas.length - 1, s: 9.5 }), { despues: 0 }) + b.map((y) => p(r(y, { c: C.tinta2, s: 8.5 }), { despues: 0 })).join(""); };
@@ -191,7 +193,7 @@ export function escribirInforme(M, hoy) {
   const cuerpo = [
     logo(M, 7, 2.4, 0), p(r(M.tipo, { c: C.marca, b: 1, s: 12 }), { antes: M.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(M.estudio), { estilo: "Ttulo" }), ...L.slice(0, 8).map((m, i, l) => p(r(m.indicador, { c: C.tinta2, s: M.varias ? 12 : 14 }), { despues: i === l.length - 1 ? 900 : 60 })),
     ...(M.autor ? [p(r(M.autor, { s: 11 }), { despues: 40 })] : []), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(M.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
-    INDICE, nuevaPagina("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), seguimientoDe(M), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"),
+    INDICE, nuevaPagina("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), seguimientoDe(M), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"), ...referenciasDe(M),
     h1("Objetivos y alcance"), equipo("objetivos"),
     h1("Metodología"), ...L.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
     h2("Fuentes"), M.fechas ? p(r(M.fechas)) : "", fuentesDe(M), h2("Muestra y trabajo de campo"), ...(M.seleccion ? [p(M.seleccion)] : []), equipo("campo"), ...(M.muestreo ? [h2("Error de muestreo"), muestreoDe(M)] : []),
@@ -229,6 +231,7 @@ export function escribirResumen(M, hoy) {
   const fuentes = `Se usaron ${n1(M.fuentes.length, "fuente", "fuentes")} con ${n1(registros, "registro", "registros")}: ${M.fuentes.map((f) => `${f.nombre} (${f.medicion.toLowerCase()}, ${f.registros})`).join(", ")}.${M.fechas ? ` ${M.fechas}` : ""}`, preguntas = uno.definicion[2];
   const cifras = M.varias ? [seguimientoDe(M), ...(barras ? [h2("Indicadores en porcentaje"), d.grafico(graficoBarras(barras.filas, "Indicador", barras.series), 1.2 + barras.filas.length * (barras.series.length > 1 ? 1.5 : 0.9), barras.filas.map((f) => `${f[0]}: ${f.slice(1).map(pc).join(" y ")}`).join("; "))] : [])]
     : [p(r(M.oraciones.join(" "))), h2(M.indicador), x.cabecera(), x.respuestas(), ...(uno.cruces.length ? [x.leyenda, filaDe(x, 0)] : []), ...(otros ? [d.chico(otros)] : []), x.pie()];
+  cifras.push(...referenciasDe(M));
   const cuerpo = [logo(M, 4.5, 1.3, 160), p(r(`${M.tipo.replace("Informe", "Resumen")}. ${fecha(hoy)}${M.ejemplo ? ". Datos inventados" : ""}`, { c: C.marca, b: 1, s: 10 }), { despues: 60 }), p(r(M.estudio), { estilo: "Ttulo" }), ...cifras,
     (M.varias ? h1 : nuevaPagina)("Hallazgos"), d.equipo("resumen"), h1("Conclusiones"), d.equipo("conclusiones"), h1("Recomendaciones"), d.equipo("recomendaciones"), h1("Método"), ...(M.varias ? M.indicadores.map((m) => p([r(`${m.indicador}. `, { b: 1 }), r(m.cuenta)].join(""), { lista: 1 })) : []), p(r(M.varias ? fuentes : `Indicador: ${uno.cuenta} ${preguntas[0]}: ${preguntas[1].replaceAll("\n", " ")} ${fuentes}`)), h1("Limitaciones"), ...M.limitaciones.map((t) => p(r(t), { lista: 1 }))].join("");
   return documento(M, cuerpo, d.graficos);

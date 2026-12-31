@@ -4,6 +4,7 @@ import { barrasDe, crucesAparte, filasDeSeguimiento, notaDeOmitidas, porBase, re
 import { temaDe, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta } from "../../datos/ooxml.js";
 import { letraDeTabla, negrita, laminasDe } from "../../datos/pptx.js";
+import { filasDeReferencias, NOTA_REFERENCIA } from "../../dominio/medicion/referencias.js";
 import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
 import { fecha } from "../../textos/formatos.js";
 
@@ -52,13 +53,17 @@ export function Grafico({ g, w, h, k = 4 / 3 }) {
 }
 
 /** Primera página del resumen cuando hay varios indicadores. */
+function Referencias({ M }) {
+  const [cab, ...filas] = filasDeReferencias(M.referencias ?? []); if (!filas.length) return null;
+  return <><h4>Valores de referencia</h4><table className="hoja-word__tabla"><thead><tr>{cab.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => { const [x, ...y] = c.split("\n"); return <td key={k}>{x}{y.map((z) => <span key={z}>{z}</span>)}</td>; })}</tr>)}</tbody></table><p className="hoja-word__texto">{NOTA_REFERENCIA}</p></>;
+}
 export function PaginaDeResumen({ m: M, hoy }) {
   const b = barrasDe(M), [cab, ...filas] = filasDeSeguimiento(M);
   return (
     <div className="previa__marco" style={tonos(M.aspecto)}><div className="hoja-word" role="img" aria-label={M.indicadores.map((m) => `${m.indicador}. ${m.oraciones.join(" ")}`).join(" ")}><div aria-hidden="true">
       {M.aspecto.logo && <img className="hoja-word__logo" src={urlDeLogo(M.aspecto)} alt="" />}<p className="hoja-word__tipo">{M.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{M.ejemplo && ". Datos inventados"}</p><h2>{M.estudio}</h2>
       <table className="hoja-word__tabla"><thead><tr>{cab.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => { const [x, ...y] = String(c).split("\n"); return <td key={k}>{k < cab.length - 1 ? <b>{x}</b> : x}{y.map((z) => <span key={z}>{z}</span>)}</td>; })}</tr>)}</tbody></table>{notaDeOmitidas(M) && <p className="hoja-word__texto">{notaDeOmitidas(M)}</p>}
-      {b && <><h4>Indicadores en porcentaje</h4><Grafico g={graficoBarras(b.filas, "Indicador", b.series)} w={642} h={45 + b.filas.length * (b.series.length > 1 ? 57 : 34)} /></>}
+      {b && <><h4>Indicadores en porcentaje</h4><Grafico g={graficoBarras(b.filas, "Indicador", b.series)} w={642} h={45 + b.filas.length * (b.series.length > 1 ? 57 : 34)} /></>}<Referencias M={M} />
     </div></div></div>
   );
 }
@@ -75,7 +80,7 @@ export function PaginaDelIndicador({ M, m, hoy, breve }) {
         {m.cruces.length > 0 && <p className="hoja-word__leyenda">{nombres.map((n, i) => <span key={n}><i style={{ background: tinte(i === nombres.length - 1 ? C.marca : C.base) }} />{n}</span>)}{m.meta !== null && <span><i className="discontinua" />Meta {m.metaTexto}</span>}</p>}
         {filas.map((fila) => <div key={fila[0].nombre} className="hoja-word__cruces">{fila.map((c) => <div key={c.nombre}><h4>{c.nombre}</h4><Grafico g={graficoCruce(c, nombres, m).g} w={fila.length > 1 ? 306 : 642} h={graficoCruce(c, nombres, m).px} /><small>{porBase(m, c)}</small></div>)}</div>)}
         {aparte && <small>{aparte}</small>}
-        <div className="hoja-word__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>
+        <div className="hoja-word__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>{breve && <Referencias M={M} />}
       </div></div></div>
   );
 }

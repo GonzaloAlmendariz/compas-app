@@ -1,4 +1,5 @@
 // Presentación en PowerPoint: láminas de 16:9 con la cifra en un panel de color y un gráfico grande.
+import { filasDeReferencias, NOTA_REFERENCIA } from "../dominio/medicion/referencias.js";
 import { soloEnTabla } from "../dominio/medicion/informe.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.js";
 import { enOracion } from "../dominio/medicion/estandar.js";
@@ -103,6 +104,8 @@ export function laminasDe(M, hoy) {
 
   const nombres = M.dos ? [M.primera.nombre, M.ultima.nombre] : [];
   listas("Alcance de los datos", repartir([...(M.varias ? [] : [M.cuenta, ...(M.cambio === null ? [] : [`Cambio entre ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}: ${signo(M.cambio)}${M.notaCambio && ` ${M.notaCambio}`}.`])]), ...M.limitaciones].join("\n")), 1);
+  const [cabRef, ...refs] = filasDeReferencias(M.referencias ?? []);
+  for (let i = 0; i < refs.length; i += 6) { const s = nueva(); titulo(s, `Valores de referencia${refs.length > 6 ? `, ${i / 6 + 1} de ${Math.ceil(refs.length / 6)}` : ""}`); s.tabla(64, 124, [372, 210, 150, 160, 260], [cabRef, ...refs.slice(i, i + 6)], 72, { altoCabeza: 44, hasta: 600 }); s.texto(64, 616, AN - 128, 48, [[[NOTA_REFERENCIA, 14, C.tinta2]]]); pie(s, 64, M.estudio + inventados); }
   // Una pregunta de evaluación con respuesta: cifras y respuesta en una lámina si caben. Si no, primero las cifras y después el texto
   for (const q of (M.evaluacion ?? []).filter((x) => x.respuesta)) {
     const nombre = tituloDePregunta(q), t = repartir(q.respuesta, 100, 9), van = cifrasDePregunta(M, q), [cab, ...filas] = van ? filasDeSeguimiento(van) : [[]], juntas = filas.length <= 3 && t.length === 1, partes = van ? Array.from({ length: Math.ceil(filas.length / FILAS) }, (_, i) => filas.slice(i * FILAS, (i + 1) * FILAS)) : [];

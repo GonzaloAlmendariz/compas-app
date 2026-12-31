@@ -31,6 +31,8 @@ import { Fichas } from "./fichas.jsx";
 import { Manual } from "./manual.jsx";
 import { Plan } from "./plan.jsx";
 import { Aspecto } from "./aspecto.jsx";
+import { conReferencias } from "../../dominio/medicion/referencias.js";
+import { Referencias } from "./referencias.jsx";
 import { Evaluacion } from "./evaluacion.jsx";
 import { preguntasDeEvaluacion } from "../../dominio/medicion/evaluacion.js";
 import { Muestra } from "./muestra.jsx";
@@ -78,7 +80,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
   if (!m) return <Vacio titulo="Todavía no hay registros con dato para armar un informe."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>;
   const posibles = completos(e), van = incluidos(e).map((i) => i.id), visto = m.indicadores.find((x) => x.id === e.indicador?.id) ?? m.indicadores[0];
   const incluir = (id, si) => cambiarEstudio((x) => ({ informe: { ...x.informe, incluye: posibles.map((i) => i.id).filter((i) => (i === id ? si : van.includes(i))) } }));
-  const partes = partesDe({ ...completo, evaluacion: preguntasDeEvaluacion(e) }, archivo, fuera), poner = (id, si) => cambiarEstudio((x) => ({ informe: { ...x.informe, fuera: PARTES.map((p) => p.id).filter((p) => (p === id ? !si : x.informe?.fuera?.includes(p))) } }));
+  const partes = partesDe({ ...completo, evaluacion: preguntasDeEvaluacion(e), referencias: conReferencias(completo, e) }, archivo, fuera), poner = (id, si) => cambiarEstudio((x) => ({ informe: { ...x.informe, fuera: PARTES.map((p) => p.id).filter((p) => (p === id ? !si : x.informe?.fuera?.includes(p))) } }));
   const faltan = faltanTextos(e, archivo), hechos = [[archivo, "Última descarga"], ...(archivo === "word" ? [["impreso", "Última versión para imprimir"]] : [])].filter(([id]) => e.informe?.[id]).map(([id, rotulo]) => ({ id, rotulo, fecha: e.informe[id].fecha, cambios: cambiosDesdeInforme(e, id) })), pendientes = porResolver(rev);
   const escribir = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, textos: { ...x.informe?.textos, [id]: texto } } }));
   const comentar = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, comentarios: { ...x.informe?.comentarios, [id]: texto } } })), crudo = (id) => e.informe?.comentarios?.[id] ?? (e.indicadores[0]?.id === id ? e.informe?.textos?.comentario : "") ?? "";
@@ -116,6 +118,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
           <div className="bloque__titulo"><h2>Textos del equipo</h2></div>
           {TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x) => { const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave = `comentario:${x.id}`; return <CampoConCifras key={clave} citas={citas} cifras={todas} rotulo={m.varias ? `${nombre}: ${x.indicador}` : nombre} nota={personales[clave] ? `Posible dato personal: ${enLista(personales[clave])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : ""} valor={crudo(x.id)} alCambiar={(y) => comentar(x.id, y)} />; }) : [<CampoConCifras key={t.id} rotulo={t.nombre} citas={CON_CITAS.has(t.id) ? citas : undefined} cifras={todas} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : ""} valor={e.informe?.textos?.[t.id] ?? ""} alCambiar={(x) => escribir(t.id, x)} />])}
         </section>
+        {archivo !== "seguimiento" && <Referencias estudio={e} personales={personales} />}
         {["word", "presentacion", "lectura"].includes(archivo) && <Evaluacion estudio={e} conRespuesta citas={citas} cifras={todas} personales={personales} />}
         <Aspecto aspecto={e.informe?.aspecto ?? {}} conLogo={archivo !== "seguimiento"} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x } } }))} />
       </div>
