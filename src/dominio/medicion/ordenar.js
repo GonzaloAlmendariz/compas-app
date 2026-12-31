@@ -352,7 +352,8 @@ export function juntarIguales(lecturas, separadas = new Set()) {
 
 /** Valor listo para leer: el rótulo de una opción, los de varias, o el número. */
 export const mostrar = (v, valor, union = ", ") => (valor === null || valor === undefined ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x) => rotuloDe(v, x)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : esFecha(v) ? fechaEnTexto(valor) : String(valor));
-export const estadoRegistro = (r) => (r.apartado ? (r.unido ? "unido" : "apartado") : !r.codigo || r.porRevisar.length || r.contradice?.some((x) => !x.decision) ? "revisar" : r.sinDato.length ? "sinDato" : "estandar");
+/** Un dato que espera a una persona deja el registro por revisar, lo use o no un indicador: así lo cuenta también Revisión. */
+export const estadoRegistro = (r) => (r.apartado ? (r.unido ? "unido" : "apartado") : !r.codigo || r.porRevisar.length || r.abiertas?.size || r.conflicto || r.contradice?.some((x) => !x.decision) ? "revisar" : r.sinDato.length ? "sinDato" : "estandar");
 /** Orden de los registros por una columna. Un dato que falta va al final en los dos sentidos. campo: id de variable, "codigo", "fuente" o "estado" */
 export function ordenarRegistros(registros, vars, { campo, sentido }) {
   const v = vars.find((x) => x.id === campo), grado = Object.keys(ESTADO_REGISTRO);

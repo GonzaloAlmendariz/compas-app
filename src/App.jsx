@@ -49,7 +49,7 @@ export function App() {
   const medicion = caso === "medicion";
   const calculo = useMemo(() => (medicion ? null : calcular(trabajo)), [trabajo, medicion]);
   const { orden, errores, todos } = medicion ? ordenDe(trabajo.estudio) : { orden: null, errores: calculo.errores };
-  const [cual, elegirIndicador] = useSesion("indicador", "", true); // el mismo indicador en Resultados e Informes
+  const [cual, elegirIndicador] = useSesion("indicador", ""); // el mismo indicador en Resultados e Informes
   const estudio = useMemo(() => { const e = trabajo.estudio, listo = (i) => !faltaEn(e, i); return conIndicador(e, (e.indicadores.find((i) => i.id === cual && listo(i)) ?? e.indicadores.find(listo))?.id); }, [trabajo.estudio, cual]);
   const rev = useMemo(() => (orden ? abiertosDe(trabajo.estudio, revision(trabajo.estudio, orden)) : null), [orden, trabajo.estudio.fijados]);
   const parecidos = useMemo(() => (medicion ? codigosParecidos(trabajo.estudio, orden).length : 0), [orden, trabajo.estudio.distintos]);

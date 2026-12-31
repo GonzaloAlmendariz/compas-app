@@ -1,5 +1,6 @@
 // Los pasos de un estudio y en qué va cada uno. Funciones puras.
-import { enFormulario, esAuto, faltaEn } from "./estandar.js";
+import { cuantasPreguntas } from "./control.js";
+import { faltaEn } from "./estandar.js";
 import { porResolver } from "./ordenar.js";
 
 const n = (k, uno, varios) => `${k.toLocaleString("en-US")} ${k === 1 ? uno : varios}`;
@@ -8,7 +9,7 @@ const n = (k, uno, varios) => `${k.toLocaleString("en-US")} ${k === 1 ? uno : va
  * @returns [{ id, nombre, detalle, estado: "hecho" | "sigue" | "espera", ir }]. "sigue" es el primero que falta: uno solo
  */
 export function camino(e, { orden, rev, errores }) {
-  const solas = !e.indicadores.length, listos = e.indicadores.filter((i) => !faltaEn(e, i)).length, faltan = e.indicadores.length - listos, preguntas = enFormulario(e).filter((v) => v.clase !== "calculada" && !v.resume && !esAuto(v)).length, registros = orden ? orden.registros.filter((r) => !r.apartado).length : 0, dudas = rev ? porResolver(rev) : 0;
+  const solas = !e.indicadores.length, listos = e.indicadores.filter((i) => !faltaEn(e, i)).length, faltan = e.indicadores.length - listos, preguntas = cuantasPreguntas(e), registros = orden ? orden.registros.filter((r) => !r.apartado).length : 0, dudas = rev ? porResolver(rev) : 0;
   const l = [
     { id: "formulario", nombre: "Preguntas", hecho: preguntas > 0 && !errores.length, detalle: errores.length && preguntas ? "Por completar" : preguntas ? n(preguntas, "pregunta", "preguntas") : "Por escribir", ir: ["estandar", "formulario"] },
     // Los indicadores se definen antes o después: sin ninguno, los resultados se muestran por pregunta y el camino sigue

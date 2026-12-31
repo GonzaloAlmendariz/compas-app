@@ -14,7 +14,7 @@ const nuevoId = () => globalThis.crypto?.randomUUID?.() ?? `mano-${Date.now().to
 const Lista = ({ de, ...p }) => <select {...p}><option value="">Elegir</option>{de.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}</select>;
 
 export function RegistroAMano() {
-  const { trabajo: { ficha, registros, archivo, periodos } } = useEstado(), [visto, poner] = useSesion("registro.mano", null, true), form = useRef(null), hoy = hoyIso(), N = nombresDe(ficha), K = ficha.campos, { region = [], tipo: tipos } = ficha.catalogos;
+  const { trabajo: { ficha, registros, archivo, periodos } } = useEstado(), [visto, poner] = useSesion("registro.mano", null), form = useRef(null), hoy = hoyIso(), N = nombresDe(ficha), K = ficha.campos, { region = [], tipo: tipos } = ficha.catalogos;
   const d = visto?.id && !registros.some((r) => r.uuid === visto.id) ? null : visto; // la evaluación que se corregía ya no está
   const manuales = registros.filter((r) => r.manual), nuevo = () => ({ id: null, datos: { [K.fecha]: hoy, ...(tipos.length === 1 && { [K.tipo]: tipos[0].valor }), ...(K.evaluador && { [K.evaluador]: limpio(d?.datos[K.evaluador]) }) } });
   const enfocar = () => setTimeout(() => form.current?.querySelector("input")?.focus(), 0), datos = d?.datos ?? {}, v = (c) => datos[c] ?? "", dar = (c) => (x) => poner({ ...d, datos: { ...datos, [c]: x.target.value } });

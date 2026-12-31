@@ -59,7 +59,9 @@
 .lista__fila b span { display: block; font-weight: 400; font-size: var(--t-apoyo); color: var(--tinta-3); }
 button.lista__fila:hover { background: var(--fondo); }
 button.lista__fila.es-actual { background: var(--marca-fondo); }
-summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-height: var(--alto-compacto); }
+summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-height: var(--alto-compacto); list-style: none; } summary::-webkit-details-marker { display: none; }
+/* Lo que se abre lleva la misma marca en toda la app. Las piezas que ya tienen la suya quedan fuera */
+details:not(.plegable):not(.escala-puntos):not(.mas-ajustes) > summary:not(.cuenta *):not(.cambios__lista *)::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 var(--e-2) 2px 1px; border: solid var(--tinta-2); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--m-estado); } details:not(.plegable):not(.escala-puntos):not(.mas-ajustes)[open] > summary:not(.cuenta *):not(.cambios__lista *)::before { transform: rotate(45deg); }
 .historial[open] summary { margin-bottom: var(--e-3); }
 .pregunta { font-size: var(--t-seccion); font-weight: 600; line-height: 1.35; }
 .formulario .pregunta + .apagado { margin-top: calc(-1 * var(--e-3)); }
@@ -114,7 +116,7 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
 .sumas { display: inline-flex; flex-wrap: wrap; gap: var(--e-1) var(--e-4); }
 .grupo__cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; }
 .segmentado { display: flex; flex-wrap: wrap; padding: 3px; gap: 2px; background: var(--superficie-2); border-radius: var(--r-2); }
-.segmentado button { min-height: 30px; padding: 0 var(--e-3); border: 0; border-radius: 6px; background: none; font-size: var(--t-apoyo); font-weight: 500; color: var(--tinta-2); }
+.segmentado button { min-height: 30px; padding: 0 var(--e-3); border: 0; border-radius: calc(var(--r-2) - 3px); background: none; font-size: var(--t-apoyo); font-weight: 500; color: var(--tinta-2); }
 .segmentado button:hover { color: var(--tinta); }
 .grupos { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-4); } .grupos > div { display: grid; gap: var(--e-1); justify-items: start; } .grupos p { font-size: var(--t-nota); color: var(--tinta-3); }
 .segmentado button[aria-pressed=true] { background: var(--superficie); color: var(--marca); box-shadow: 0 0 0 1px var(--linea); }

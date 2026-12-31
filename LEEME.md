@@ -341,6 +341,16 @@ scripts/         construir, generar-ejemplo y revisar-navegador
 publicado/       app.html, un solo archivo
 ```
 
+## Reglas de pantalla con prueba
+
+`pruebas/criterio.test.mjs` falla si alguna deja de cumplirse.
+
+- El número de preguntas sale solo de `cuantasPreguntas`, en `src/dominio/medicion/control.js`. No cuenta el código automático, los cálculos, las notas ni el consentimiento.
+- Un registro con un dato que espera a una persona figura "Por revisar", lo use o no un indicador.
+- `useSesion` recuerda filtros, vistas y textos sin guardar también al recargar. Con `false` como tercer argumento no lo hace: es para archivos leídos, que pesan mucho.
+- Un filtro con una sola posibilidad no se muestra.
+- En `src/estilos/`, los colores y los tamaños de letra salen de `tokens.css`.
+
 ## Reglas del cálculo
 
 1. Cada respuesta vale de 0 a 100 puntos. Un criterio con varias respuestas suma los puntos de las marcadas, hasta 100, y puede tener una opción que no se combina, como "Ninguna". La sección es el promedio ponderado de sus criterios, la parte el de sus secciones y el total el de las partes.

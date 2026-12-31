@@ -35,7 +35,7 @@ export function Fuentes(p) {
 }
 
 function Lista({ estudio: e, orden, rev, ir }) {
-  const entrada = useRef(null), actual = useRef(undefined), [previa, poner] = useSesion("fuentes.previa", null), [lote, ponerLote] = useSesion("fuentes.lote", []), [error, ponerError] = useState(""), [entregas, ponerEntregas] = useState([]), [encima, ponerEncima] = useState(false), [nueva, transcribir] = useState(false);
+  const entrada = useRef(null), actual = useRef(undefined), [previa, poner] = useSesion("fuentes.previa", null, false), [lote, ponerLote] = useSesion("fuentes.lote", [], false), [error, ponerError] = useState(""), [entregas, ponerEntregas] = useState([]), [encima, ponerEncima] = useState(false), [nueva, transcribir] = useState(false);
   const abrir = async (todos, reemplaza) => {
     if (!todos.length) return;
     ponerError(""); poner(null); ponerLote([]); ponerEntregas(await leerEntregas(e, todos.filter((x) => /\.json$/i.test(x.name))));
@@ -70,7 +70,8 @@ function Lista({ estudio: e, orden, rev, ir }) {
   const pend = (f) => porResolver(rev, f);
   const usadas = new Set(e.indicadores.flatMap((i) => preguntasDelIndicador(e, i).map((v) => v.id))), deIndicadores = (f) => e.variables.filter((v) => usadas.has(v.id) && trae(f, v.id));
   const cuantas = (f, x) => deIndicadores(f).filter((v) => (f.preguntas[v.id] ?? "sin_confirmar") === x).length, sinConfirmar = (f) => cuantas(f, "sin_confirmar") > 0;
-  const estadoPreguntas = (f) => { const n = deIndicadores(f).length, d = cuantas(f, "distinta"), s = cuantas(f, "sin_confirmar"); return !n ? "No trae preguntas de los indicadores" : s ? `${contar(s, "pregunta", "preguntas")} por confirmar` : d ? `${contar(d, "pregunta no equivalente", "preguntas no equivalentes")}` : n === 1 ? "La pregunta es equivalente" : `Las ${n} preguntas son equivalentes`; };
+  const conColumna = (f) => { const l = preguntasDe(e).filter((v) => !esAuto(v)), n = l.filter((v) => trae(f, v.id)).length; return n === l.length ? "Trae todas las preguntas" : `Trae ${n} de ${contar(l.length, "pregunta", "preguntas")}`; };
+  const estadoPreguntas = (f) => { const n = deIndicadores(f).length, d = cuantas(f, "distinta"), s = cuantas(f, "sin_confirmar"); return !e.indicadores.length ? conColumna(f) : !n ? "No trae preguntas de los indicadores" : s ? `${contar(s, "pregunta", "preguntas")} por confirmar` : d ? `${contar(d, "pregunta no equivalente", "preguntas no equivalentes")}` : n === 1 ? "La pregunta es equivalente" : `Las ${n} preguntas son equivalentes`; };
   const pedidos = useMemo(() => estadoPedidos(e, orden, hoyIso()), [e, orden]);
 
   return (

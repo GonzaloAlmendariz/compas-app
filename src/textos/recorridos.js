@@ -9,8 +9,8 @@ export const RECORRIDOS = {
   ficha: [
     { en: "partes", fijo: true, titulo: "Partes", texto: "El puntaje se divide en partes. Sus pesos deben sumar 100 %." },
     { en: "secciones", fijo: true, titulo: "Secciones y criterios", texto: "Una sección puede valer para todos o solo para un tipo. Al pulsar un criterio se editan sus puntos." },
-    { en: "niveles", fijo: true, titulo: "Resultados", texto: "Aquí se define desde qué puntaje se obtiene cada resultado." },
-    { en: "aplicar", fijo: true, titulo: "Cambios por aplicar", texto: "Los cambios no afectan los puntajes hasta que los aplicas. Antes se muestra cuántas evaluaciones cambian de resultado." },
+    { en: "niveles", fijo: true, titulo: "Resultados", texto: "Aquí se define desde qué puntaje se obtiene cada resultado. Los cambios no afectan los puntajes hasta que los aplicas." },
+    { en: "aplicar", titulo: "Cambios por aplicar", texto: "Antes de aplicar se muestra cuántas evaluaciones cambian de resultado." },
   ],
   tablero: [
     { en: "corte", fijo: true, titulo: "Última actualización", texto: "Las cifras llegan hasta los últimos archivos cargados. Actualizar datos lleva a Fuentes, donde se carga la versión nueva." },
@@ -29,6 +29,22 @@ export const RECORRIDOS = {
     { en: "contenido", titulo: "Contenido", texto: "Partes opcionales: recomendaciones, preguntas de evaluación, valores de referencia, mapas y fotos. La selección de los casos decide si el informe lleva intervalos de confianza." },
     { en: "formato", titulo: "Formato", texto: "Los indicadores y las partes que van, la portada, y el color y el logo de la organización. Los límites de cada cifra no se pueden quitar." },
     { en: "descarga", titulo: "Descarga", texto: "Compás recuerda con qué datos se hizo cada archivo y avisa cuando queda desactualizado." },
+  ],
+  formulario: [
+    { en: "tipos", titulo: "Tipos de pregunta", texto: "Pulsa uno o arrástralo a su lugar. Índice muestra las preguntas en orden y lleva a cualquiera." },
+    { en: "planilla", fijo: true, titulo: "Formulario", texto: "Se ve como lo leerá quien responde. Al pulsar una pregunta se cambian su texto y sus respuestas ahí mismo." },
+    { en: "ajustes", fijo: true, titulo: "Ajustes", texto: "Con una pregunta elegida, dice si es obligatoria, cuándo se muestra y qué valores admite. Sin ninguna, resume el formulario." },
+    { en: "modos", fijo: true, titulo: "Prueba y archivo", texto: "En Probar se llena el formulario sin guardar nada. Descargar XLSForm da el archivo que se sube a Kobo." },
+  ],
+  bases: [
+    { en: "mapa", fijo: true, titulo: "Bases relacionadas", texto: "A la izquierda están los registros del estudio. Cada base se une a ellos por un código, y se ve cuántos encontraron su par." },
+    { en: "relacionada", titulo: "Base", texto: "Qué falta encontrar, qué preguntas trae y de qué archivo sale. Sus preguntas también sirven para los indicadores y para comparar grupos." },
+    { en: "nueva", fijo: true, titulo: "Relacionar otra base", texto: "Elige el archivo. Compás propone la columna que une las dos bases y nada cambia hasta que la aceptas." },
+  ],
+  informesFicha: [
+    { en: "previa", fijo: true, titulo: "Vista previa", texto: "Las cifras y los gráficos salen del cálculo. Lo señalado como pendiente lo escribe el equipo." },
+    { en: "descarga", fijo: true, titulo: "Alcance y descarga", texto: "El informe reúne las evaluaciones del periodo y de los filtros puestos en Resultados." },
+    { en: "textos", fijo: true, titulo: "Textos del equipo", texto: "La interpretación de los resultados. Una cifra insertada se actualiza sola si cambian los datos." },
   ],
   comparacion: [
     { en: "comparacion", fijo: true, titulo: "Comparación entre mediciones", texto: "Antes del cambio se revisa si las dos mediciones preguntaron lo mismo. Si no son comparables, el cambio no se calcula." },
