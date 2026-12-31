@@ -30824,9 +30824,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var HUECO = /(?:(?:\|\s?_\s?)+\||\|?(?:_{2,}\|?)+|\|(?:\s*\|)+|\.{4,}|…{2,})/g;
   var CASILLAS2 = /(?:\|\s?_+\s?){1,12}\|/;
   var DE_FECHA = /_\|?\s*[\/-]\s*\|?_+[_|\s]*[\/-]\s*\|?_|\bdd?\s*\/\s*mm?\s*\/\s*(?:aa|yy)/i;
-  var SALTO = /\s*[(\[]?\s*(?:→|➔|⇒|►|[-–—=]+>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:a|en|con)?\s*(?:la\s+)?(?:pregunta|preg\.?|p\.?)?\s*(\d{1,3}(?:\.\d{1,2})?)\s*[)\]]?\s*\.?$/i;
-  var A_SECCION = /\s*[(\[]?\s*(?:→|➔|⇒|►|[-–—=]+>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:al?|en|con)?\s*(?:la\s+|el\s+)?(?:(siguiente\s+(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+siguiente)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+([ivx]+|\d{1,2}|[a-z])(?:\s*[.:]\s*[^()\[\]]*)?)\s*[)\]]?\s*\.?$/i;
-  var TERMINA = /\s*[(\[]?\s*(?:(?:→|➔|⇒|►|[-–—=]+>|\bpase|\bir)\s*(?:al?)?\s*)?(?:fin(?:al)?(?:\s+de\s+la\s+(?:encuesta|entrevista))?|termin(?:e|a|ar)(?:\s+la\s+(?:encuesta|entrevista))?|agradezca\s+y\s+termine)\s*[)\]]?\s*\.?$/i;
+  var SALTO = /\s*[(\[]?\s*(?:→|➔|⇒|►|»|>{2,}|[-–—=]+>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:a|en|con)?\s*(?:la\s+)?(?:pregunta|preg\.?|p\.?)?\s*(\d{1,3}(?:\.\d{1,2})?)\s*[)\]]?\s*\.?$/i;
+  var A_SECCION = /\s*[(\[]?\s*(?:→|➔|⇒|►|»|>{2,}|[-–—=]+>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:al?|en|con)?\s*(?:la\s+|el\s+)?(?:(siguiente\s+(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+siguiente)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+([ivx]+|\d{1,2}|[a-z])(?:\s*[.:]\s*[^()\[\]]*)?)\s*[)\]]?\s*\.?$/i;
+  var TERMINA = /\s*[(\[]?\s*(?:(?:→|➔|⇒|►|»|>{2,}|[-–—=]+>|\bpase|\bir)\s*(?:al?)?\s*)?(?:fin(?:al)?(?:\s+de\s+la\s+(?:encuesta|entrevista))?|termin(?:e|a|ar)(?:\s+la\s+(?:encuesta|entrevista))?|agradezca\s+y\s+termine)\s*[)\]]?\s*\.?$/i;
   var CUANTO = new RegExp("^¿?\\s*(?:(?:a|en|hace|por|desde\\s+hace|con)\\s+)?cu[aá]nt[oa]s?\\s+(\\p{L}+)?", "iu");
   var DE_NUMERO = /\bedad\b|\bn[uú]mero\s+de\b|\bcantidad\s+de\b|\bporcentaje\b|\bmonto\b|\ba[nñ]os\s+cumplidos\b|\bsuperficie\b|^(?:n[.°º]+\s+de\s|hect[aá]reas|kilos|litros|soles|peso|talla|ingreso|gasto)|\bcu[aá]nt[oa]s?\b/i;
   var PLAZOS = [[/\bporcentaje\b/i, 100], [/cu[aá]nt[oa]s\s+(?:personas|miembros|integrantes|hij[oa]s|ni[nñ][oa]s)\s.*(?:viven|hogar|tiene|familia)/i, 50], [/d[ií]as.*semana/i, 7], [/d[ií]as.*\bmes\b/i, 31], [/meses.*a[nñ]o/i, 12], [/horas.*(?:d[ií]a|diari)/i, 24]];
@@ -30919,12 +30919,19 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   }
   var vacia = (cs) => cs.every((l) => !l.t.replace(HUECO, "").replace(/^[\s○◯□☐()[\]\d.]*$/, ""));
   var DE_CABECERA = /^(?:n[.°º]*|#|n[uú]m(?:ero)?\.?|preguntas?(?:\s+y\s+filtros?)?|respuestas?|categor[ií]as?(?:\s+(?:y\s+c[oó]digos?|de\s+respuesta))?|c[oó]digos?|alternativas?|opciones|pas[ea]r?(?:\s+a)?|saltos?|ir\s+a|filtros?|instrucciones|observaciones)\.?:?$/i;
-  var SOLO_SALTO = /^(?:(?:si\s+)?"?(\d{1,2}|[a-z]|s[ií]|no)"?\s*[:.,)]?\s*)?((?:→|➔|⇒|►|[-–—=]+>|pas[ea]r?\b|ir\b|salt[ea]\b|fin\b).*)$/i;
+  var SOLO_SALTO = /^(?:(?:si\s+)?"?(\d{1,2}|[a-z]|s[ií]|no)"?\s*[:.,)]?\s*)?((?:→|➔|⇒|►|»|>{2,}|[-–—=]+>|pas[ea]r?\b|ir\b|salt[ea]\b|fin\b).*)$/i;
   function matriz(t) {
     const texto5 = (c) => limpio(c.map((l) => l.t).join(" ")), cab = t[0].map(texto5), k = cab.findIndex((x2, j) => j > 0 && x2 && t.slice(1).every((f) => !f[j] || vacia(f[j]))), ops = k > 0 ? cab.slice(k) : [];
     if (ops.length < 2 || !ops.every((x2) => x2 && palabras4(x2) <= 6 && !/[¿?]/.test(x2)) || !t.slice(1).every((f) => f.slice(k).every(vacia))) return null;
     const filas2 = t.slice(1).map((f) => f.slice(0, k).map(texto5).filter(Boolean)).filter((f) => f.length).map((f) => f.length > 1 && /^\(?\w{1,4}[.)]?$/.test(f[0]) ? `${f[0].replace(/[().]/g, "")}. ${f.slice(1).join(" ")}` : f.join(" "));
     return filas2.length && filas2.every((x2) => palabras4(x2) > 1 || /[a-z]{4}/i.test(x2)) ? { opciones: ops, filas: filas2, tronco: cab.slice(0, k).filter((x2) => /\?/.test(x2) || palabras4(x2) > 3).join(" ") } : null;
+  }
+  var CASILLA_FINAL = /(?:\(\s*\)|\[\s*\]|[○□☐])$/;
+  var CASILLA_Y_SALTO = new RegExp("^(\\p{L}[^:¿?()[\\]]*?)\\s*(\\(\\s*\\)|\\[\\s*\\]|[○□☐])\\s*(?=[([]?\\s*(?:→|➔|⇒|►|»|>{2,}|[-–—=]+>|pas[ea]|salt[ea]|vaya|ir\\s|contin|fin|termin))", "iu");
+  function pideRespuesta(t, sigue, marcadas) {
+    const k = t.indexOf(":"), cola = k > 0 ? limpio(t.slice(k + 1).replace(new RegExp("^\\s*\\([^()]*\\p{L}{4}[^()]*\\)", "u"), "")) : "";
+    if (k > 0 && palabras4(t.slice(0, k)) <= 10 && !/^otr[oa]/i.test(t) && enLinea(cola).length > 1) return true;
+    return marcadas && palabras4(t) <= 14 && !COD_FINAL.test(t) && !/\s\d{1,2}$/.test(t) && !/^otr[oa]/i.test(t) && !CASILLA_FINAL.test(t) && enLinea(t).length < 2 && (CASILLA_FINAL.test(sigue) || new RegExp("^(?:\\(\\s*\\)|\\[\\s*\\]|[○◯◦●•▪□☐❑❏]|-\\s|a\\s?[.)]|\\(?1\\s?[.)]|1\\s+\\p{L})", "iu").test(sigue) || new RegExp("^\\p{L}.*(?:[.…_]{2,}\\s*|\\s)\\(?1\\)?$", "u").test(sigue) || sigue && !/[¿?:]/.test(sigue) && enLinea(sigue).length > 1);
   }
   function leerCuestionario(lineas) {
     const conEstilo = lineas.some((l) => l.titulo || TITULO.test(limpio(l.t)));
@@ -30948,6 +30955,12 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       if (q.opciones.length === 1) estilo = marca2;
     };
     const preguntar = (t, n3) => {
+      const nota2 = !/\?/.test(t) && new RegExp("^([^:()]+?)\\s*:?\\s*(\\([^()]*\\p{L}{4}[^()]*\\))\\s*:?\\s*(\\S.*)$", "u").exec(t);
+      if (nota2 && (INDICA.test(nota2[2]) || VARIAS.test(nota2[2])) && enLinea(nota2[3]).length > 1) {
+        preguntar(`${nota2[1]}: ${nota2[3]}`, n3);
+        resto(nota2[2]);
+        return;
+      }
       const marca2 = /[?:]/.test(t) || (t.match(MARCAS) ?? []).length < 2 ? -1 : t.search(MARCAS);
       if (marca2 > 0) t = `${t.slice(0, marca2)}: ${t.slice(marca2).trim()}`;
       else {
@@ -31015,7 +31028,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       q.ayudas.push(t.replace(/^\((.*)\)$/, "$1"));
     };
     const dePreguntas = /* @__PURE__ */ new Set();
-    const leer3 = ({ t: crudo, titulo: esTitulo, lista: lista2, numero: numero3, grupo }) => {
+    const leer3 = ({ t: crudo, titulo: esTitulo, lista: lista2, numero: numero3, grupo }, sigue = "") => {
       if (numero3 && limpio(crudo)) {
         const t2 = limpio(crudo), n4 = /^(?:p(?:regunta)?\.?\s*)?(\d{1,3}(?:\.\d{1,2})?)[.)\-:°]*$/i.exec(numero3)?.[1], titula = !/[¿?]/.test(t2) && (esTitulo || TITULO.test(t2) || TITULO.test(`${numero3} ${t2}`) || !q?.sigue && t2 === t2.toUpperCase() && new RegExp("\\p{Lu}{4}", "u").test(t2) && !dePreguntas.has(grupo) && !(q && q.opciones.length) && !(q && /[?:]$/.test(q.texto)));
         if (titula) {
@@ -31037,7 +31050,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           return;
         }
       }
-      let t = limpio(crudo);
+      let t = limpio(crudo).replace(CASILLA_Y_SALTO, "$2 $1 ");
       if (!t) {
         tras = true;
         return;
@@ -31052,14 +31065,25 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         }
         return;
       }
+      if (!NUMERO3.test(t) && !/[¿?]/.test(t) && !MARCA4.test(t) && !/^otr[oa]/i.test(t) && new RegExp("^\\p{L}[^:_|]{2,}:\\s*[_|]", "u").test(t) && palabras4(t.slice(0, t.indexOf(":"))) <= 10) {
+        preguntar(t, null);
+        return;
+      }
+      if (!esTitulo && !NUMERO3.test(t) && !/[¿?]/.test(t) && !MARCA4.test(t) && (!q || q.opciones.length > 1 || q.hueco) && !TITULO.test(t) && !INDICA.test(t) && (t !== t.toUpperCase() || /:/.test(t)) && pideRespuesta(t, sigue, !q?.opciones.length || estilo !== "suelta")) {
+        preguntar(t, null);
+        return;
+      }
       if (q && (q.hueco || q.cifras) && !q.opciones.length && !/[¿?]/.test(t) && !NUMERO3.test(t) && !MARCA4.test(t) && new RegExp("^\\p{L}[^:_|]{2,}?(?::\\s*|\\s*(?=[_|]{2}))[_|]", "u").test(t) && palabras4(limpio(t.replace(HUECO, " "))) <= 8) {
         q = null;
         preguntar(t, null);
         return;
       }
       if (q && !/[¿?]/.test(t)) {
-        t = sinCodigos(t);
-        if (!t) return;
+        const c = codigosEn(t);
+        if (c && /^(?:$|de\s+\d|\(?\s*(?:de\s+\d|valores))/i.test(c.queda)) {
+          t = sinCodigos(t);
+          if (!t) return;
+        }
       }
       if (q && /¿/.test(q.texto) && !/\?/.test(q.texto) && !q.opciones.length && !NUMERO3.test(t)) {
         const x2 = q;
@@ -31094,22 +31118,29 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         anadir(t.replace(/\s*(?:\(\s*\)|\[\s*\]|[○□☐])$/, ""), "marca");
         return;
       }
+      if (q && !q.opciones.length && !q.hueco && !/[¿?]/.test(t) && /^\(?[01]\s?[.)]/.test(t)) {
+        const l = enLinea(t);
+        if (l.length > 1) {
+          l.forEach((o3) => anadir(o3, "linea"));
+          return;
+        }
+      }
       const n3 = /^\d+(?:[\s,]+\d+){2,}$/.test(t) || q && new RegExp("^\\d+(?:(?:\\s+(?:a|y)\\s+|[-–])\\d+(?!\\s*[.)\\d])|\\s+(?:[oay]\\s+m[aá]s|vez|veces|d[ií]as?|a[nñ]os?|mes(?:es)?|horas?|minutos?|personas?|hij[oa]s?|visitas?)(?!\\p{L}))", "iu").test(t) ? null : NUMERO3.exec(t), pregunta2 = /[¿?]/.test(t);
       if (!pregunta2 && (esTitulo || TITULO.test(t) || !n3 && !q?.sigue && new RegExp("\\p{Lu}{4}", "u").test(t) && t === t.toUpperCase() && palabras4(t) <= 10 && !MARCA4.test(t) && !COD_FINAL.test(t) && !ES_SIN_DATO.test(t) && !enCelda)) {
         if (!titulo && !preguntas.length && !TITULO.test(t) && !secciones.length && !esTitulo) {
           titulo = t;
-          if (conEstilo) return;
+          if (conEstilo || /cuestionario|encuesta|ficha|formulario|entrevista|gu[ií]a/i.test(t)) return;
         }
         conTitulo(t);
         return;
       }
-      if (q && !pregunta2 && (INDICA.test(t) || /^\(.*\)$/.test(t)) && !/^\(\s*\)/.test(t)) {
+      if (q && !pregunta2 && (INDICA.test(t) || /^\([^()]*\)$/.test(t)) && !/^\(\s*\)/.test(t)) {
         resto(t);
         return;
       }
       if (n3) {
-        const texto5 = t.slice(n3[0].length), k = Number(n3[1]), forma = n3[0].replace(n3[1], "").trim(), cero = q?.desdeCero ? 0 : 1, sigue = q && (k === q.opciones.length + cero || !q.opciones.length && !k || q.opciones.length > 1 && k > 7 && ES_SIN_DATO.test(texto5)) && (!q.opciones.length || forma === estilo), otra = q?.n && (q.forma !== forma || /\./.test(q.n));
-        const deOpcion = !pregunta2 && q && !/\./.test(n3[1]) && sigue && /[?:]$|^(?!.*\?)/.test(q.texto) && palabras4(opcionDe(texto5).rotulo) <= (otra ? q.opciones.length > 1 ? 30 : 14 : 9) && !(q.n && k === Number(q.n) + 1 && !q.opciones.length) && !(q.cifras || q.hueco);
+        const texto5 = t.slice(n3[0].length), k = Number(n3[1]), forma = n3[0].replace(n3[1], "").trim(), cero = q?.desdeCero ? 0 : 1, sigue2 = q && (k === q.opciones.length + cero || !q.opciones.length && !k || q.opciones.length > 1 && k > 7 && ES_SIN_DATO.test(texto5)) && (!q.opciones.length || forma === estilo), otra = q?.n && (q.forma !== forma || /\./.test(q.n));
+        const deOpcion = !pregunta2 && q && !/\./.test(n3[1]) && sigue2 && /[?:]$|^(?!.*\?)/.test(q.texto) && palabras4(opcionDe(texto5).rotulo) <= (otra ? q.opciones.length > 1 ? 30 : 14 : 9) && !(q.n && k === Number(q.n) + 1 && !q.opciones.length) && !(q.cifras || q.hueco);
         if (deOpcion) {
           const varias3 = enLinea(t);
           if (varias3.length > 1) varias3.forEach((o3) => anadir(o3, "linea"));
@@ -31141,8 +31172,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           resto(t);
           return;
         }
-        if (!(antes && (q.opciones.length || q.hueco)) && palabras4(t) <= 9 && !/[.:]$/.test(t)) {
-          anadir(t, "suelta");
+        if (!(antes && (q.opciones.length || q.hueco)) && palabras4(opcionDe(t).rotulo) <= 9 && !/[.:]$/.test(t)) {
+          anadir(t, CASILLA_FINAL.test(t) || COD_FINAL.test(t) || /\D\s\d{1,2}$/.test(t) ? "marca" : "suelta");
           return;
         }
         if (!q.opciones.length && !antes) {
@@ -31170,9 +31201,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       o3.salta = s;
       if (!c) q.avisos.push(`El salto "${t}" se leyó en la respuesta "${o3.rotulo}", que está a su altura`);
     };
-    for (const l of lineas) {
+    for (const [i2, l] of lineas.entries()) {
       if (!l.tabla) {
-        leer3(l);
+        leer3(l, limpio(lineas.slice(i2 + 1).find((x2) => x2.tabla || limpio(x2.t))?.t));
         continue;
       }
       const m = matriz(l.tabla);

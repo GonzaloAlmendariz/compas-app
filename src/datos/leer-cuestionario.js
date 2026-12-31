@@ -15,10 +15,10 @@ const INDICA = /^\(?\s*(?:encuestador|entrevistador|lea\b|leer\b|marque|marca\b|
 const VARIAS = /respuesta\s+m[uú]ltiple|todas?\s+las\s+que|m[aá]s\s+de\s+una|varias\s+(?:respuestas|opciones)|marque\s+tod|seleccione\s+tod/i;
 const HUECO = /(?:(?:\|\s?_\s?)+\||\|?(?:_{2,}\|?)+|\|(?:\s*\|)+|\.{4,}|…{2,})/g, CASILLAS = /(?:\|\s?_+\s?){1,12}\|/;
 const DE_FECHA = /_\|?\s*[\/-]\s*\|?_+[_|\s]*[\/-]\s*\|?_|\bdd?\s*\/\s*mm?\s*\/\s*(?:aa|yy)/i; // un espacio para día, mes y año
-const SALTO = /\s*[(\[]?\s*(?:→|➔|⇒|►|[-–—=]+>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:a|en|con)?\s*(?:la\s+)?(?:pregunta|preg\.?|p\.?)?\s*(\d{1,3}(?:\.\d{1,2})?)\s*[)\]]?\s*\.?$/i;
+const SALTO = /\s*[(\[]?\s*(?:→|➔|⇒|►|»|>{2,}|[-–—=]+>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:a|en|con)?\s*(?:la\s+)?(?:pregunta|preg\.?|p\.?)?\s*(\d{1,3}(?:\.\d{1,2})?)\s*[)\]]?\s*\.?$/i;
 /** "pase a la sección III", "vaya al módulo 4" o "pase a la siguiente sección". */
-const A_SECCION = /\s*[(\[]?\s*(?:→|➔|⇒|►|[-–—=]+>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:al?|en|con)?\s*(?:la\s+|el\s+)?(?:(siguiente\s+(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+siguiente)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+([ivx]+|\d{1,2}|[a-z])(?:\s*[.:]\s*[^()\[\]]*)?)\s*[)\]]?\s*\.?$/i;
-const TERMINA = /\s*[(\[]?\s*(?:(?:→|➔|⇒|►|[-–—=]+>|\bpase|\bir)\s*(?:al?)?\s*)?(?:fin(?:al)?(?:\s+de\s+la\s+(?:encuesta|entrevista))?|termin(?:e|a|ar)(?:\s+la\s+(?:encuesta|entrevista))?|agradezca\s+y\s+termine)\s*[)\]]?\s*\.?$/i;
+const A_SECCION = /\s*[(\[]?\s*(?:→|➔|⇒|►|»|>{2,}|[-–—=]+>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:al?|en|con)?\s*(?:la\s+|el\s+)?(?:(siguiente\s+(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+siguiente)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+([ivx]+|\d{1,2}|[a-z])(?:\s*[.:]\s*[^()\[\]]*)?)\s*[)\]]?\s*\.?$/i;
+const TERMINA = /\s*[(\[]?\s*(?:(?:→|➔|⇒|►|»|>{2,}|[-–—=]+>|\bpase|\bir)\s*(?:al?)?\s*)?(?:fin(?:al)?(?:\s+de\s+la\s+(?:encuesta|entrevista))?|termin(?:e|a|ar)(?:\s+la\s+(?:encuesta|entrevista))?|agradezca\s+y\s+termine)\s*[)\]]?\s*\.?$/i;
 const CUANTO = /^¿?\s*(?:(?:a|en|hace|por|desde\s+hace|con)\s+)?cu[aá]nt[oa]s?\s+(\p{L}+)?/iu, DE_NUMERO = /\bedad\b|\bn[uú]mero\s+de\b|\bcantidad\s+de\b|\bporcentaje\b|\bmonto\b|\ba[nñ]os\s+cumplidos\b|\bsuperficie\b|^(?:n[.°º]+\s+de\s|hect[aá]reas|kilos|litros|soles|peso|talla|ingreso|gasto)|\bcu[aá]nt[oa]s?\b/i;
 /** Lo más que puede haber en el plazo que nombra la pregunta. */
 const PLAZOS = [[/\bporcentaje\b/i, 100], [/cu[aá]nt[oa]s\s+(?:personas|miembros|integrantes|hij[oa]s|ni[nñ][oa]s)\s.*(?:viven|hogar|tiene|familia)/i, 50], [/d[ií]as.*semana/i, 7], [/d[ií]as.*\bmes\b/i, 31], [/meses.*a[nñ]o/i, 12], [/horas.*(?:d[ií]a|diari)/i, 24]];
@@ -76,7 +76,7 @@ function opcionDe(t) {
 }
 const vacia = (cs) => cs.every((l) => !l.t.replace(HUECO, "").replace(/^[\s○◯□☐()[\]\d.]*$/, ""));
 const DE_CABECERA = /^(?:n[.°º]*|#|n[uú]m(?:ero)?\.?|preguntas?(?:\s+y\s+filtros?)?|respuestas?|categor[ií]as?(?:\s+(?:y\s+c[oó]digos?|de\s+respuesta))?|c[oó]digos?|alternativas?|opciones|pas[ea]r?(?:\s+a)?|saltos?|ir\s+a|filtros?|instrucciones|observaciones)\.?:?$/i;
-const SOLO_SALTO = /^(?:(?:si\s+)?"?(\d{1,2}|[a-z]|s[ií]|no)"?\s*[:.,)]?\s*)?((?:→|➔|⇒|►|[-–—=]+>|pas[ea]r?\b|ir\b|salt[ea]\b|fin\b).*)$/i;
+const SOLO_SALTO = /^(?:(?:si\s+)?"?(\d{1,2}|[a-z]|s[ií]|no)"?\s*[:.,)]?\s*)?((?:→|➔|⇒|►|»|>{2,}|[-–—=]+>|pas[ea]r?\b|ir\b|salt[ea]\b|fin\b).*)$/i;
 /** Una tabla con las respuestas en la primera fila y una pregunta por fila. { opciones, filas: [texto] } o null */
 function matriz(t) {
   const texto = (c) => limpio(c.map((l) => l.t).join(" ")), cab = t[0].map(texto), k = cab.findIndex((x, j) => j > 0 && x && t.slice(1).every((f) => !f[j] || vacia(f[j]))), ops = k > 0 ? cab.slice(k) : [];
@@ -85,6 +85,13 @@ function matriz(t) {
   return filas.length && filas.every((x) => palabras(x) > 1 || /[a-z]{4}/i.test(x)) ? { opciones: ops, filas, tronco: cab.slice(0, k).filter((x) => /\?/.test(x) || palabras(x) > 3).join(" ") } : null;
 }
 
+const CASILLA_FINAL = /(?:\(\s*\)|\[\s*\]|[○□☐])$/;
+const CASILLA_Y_SALTO = /^(\p{L}[^:¿?()[\]]*?)\s*(\(\s*\)|\[\s*\]|[○□☐])\s*(?=[([]?\s*(?:→|➔|⇒|►|»|>{2,}|[-–—=]+>|pas[ea]|salt[ea]|vaya|ir\s|contin|fin|termin))/iu;
+/** "Estado civil" es una pregunta si sus respuestas vienen en la misma línea o si la siguiente es la primera respuesta. */
+function pideRespuesta(t, sigue, marcadas) {
+  const k = t.indexOf(":"), cola = k > 0 ? limpio(t.slice(k + 1).replace(/^\s*\([^()]*\p{L}{4}[^()]*\)/u, "")) : ""; if (k > 0 && palabras(t.slice(0, k)) <= 10 && !/^otr[oa]/i.test(t) && enLinea(cola).length > 1) return true;
+  return marcadas && palabras(t) <= 14 && !COD_FINAL.test(t) && !/\s\d{1,2}$/.test(t) && !/^otr[oa]/i.test(t) && !CASILLA_FINAL.test(t) && enLinea(t).length < 2 && (CASILLA_FINAL.test(sigue) || /^(?:\(\s*\)|\[\s*\]|[○◯◦●•▪□☐❑❏]|-\s|a\s?[.)]|\(?1\s?[.)]|1\s+\p{L})/iu.test(sigue) || /^\p{L}.*(?:[.…_]{2,}\s*|\s)\(?1\)?$/u.test(sigue) || (sigue && !/[¿?:]/.test(sigue) && enLinea(sigue).length > 1));
+}
 /** @param lineas [{ t, titulo, lista } | { tabla: [[celda]] }], de lineasDeTexto o de leerDocx */
 export function leerCuestionario(lineas) {
   const conEstilo = lineas.some((l) => l.titulo || TITULO.test(limpio(l.t)));
@@ -94,6 +101,7 @@ export function leerCuestionario(lineas) {
   const anadir = (t, marca = "", entero = "") => { const o = opcionDe(t), c = COD_FINAL.exec(t)?.[1] ?? /^\(?(\d{1,2}|[a-zA-Z])\s?[.)=]/.exec(entero)?.[1]; if (c) o.codigo = c.toUpperCase(); if (o.rotulo && !q.opciones.some((x) => clave(x.rotulo) === clave(o.rotulo))) q.opciones.push(o); if (q.opciones.length === 1) estilo = marca; };
   /** Separa del texto de la pregunta sus respuestas, su indicación, su salto y su espacio para escribir. */
   const preguntar = (t, n) => {
+    const nota = !/\?/.test(t) && /^([^:()]+?)\s*:?\s*(\([^()]*\p{L}{4}[^()]*\))\s*:?\s*(\S.*)$/u.exec(t); if (nota && (INDICA.test(nota[2]) || VARIAS.test(nota[2])) && enLinea(nota[3]).length > 1) { preguntar(`${nota[1]}: ${nota[3]}`, n); resto(nota[2]); return; }
     const marca = /[?:]/.test(t) || (t.match(MARCAS) ?? []).length < 2 ? -1 : t.search(MARCAS); if (marca > 0) t = `${t.slice(0, marca)}: ${t.slice(marca).trim()}`; else { const k = /[?:]/.test(t) ? -1 : t.search(/\s1\s+\p{L}/u); if (k > 0 && conNumero(t.slice(k).trim()).length) t = `${t.slice(0, k)}: ${t.slice(k).trim()}`; } // "Sexo 1. Hombre 2. Mujer"
     const dos = !/\?/.test(t) ? t.indexOf(":") : -1, enDos = dos > 0 && enLinea(limpio(t.slice(dos + 1))).length > 1, fin = enDos ? dos : t.lastIndexOf("?"), cola = fin > 0 ? limpio(t.slice(fin + 1)) : "", x = abrir(enDos ? limpio(t.slice(0, dos)) : fin > 0 && cola ? limpio(t.slice(0, fin + 1)) : t, n);
     const dice = /^(\([^()]*[^()\s][^()]*\))\s*(.+)$/.exec(cola); if (dice && enLinea(dice[2]).length) { resto(dice[1]); enLinea(dice[2]).forEach((o) => anadir(o, "linea")); } else if (cola) { const ops = enLinea(cola); if (ops.length) ops.forEach((o) => anadir(o, "linea")); else resto(cola); }
@@ -104,7 +112,7 @@ export function leerCuestionario(lineas) {
   const sinCodigos = (t) => { const c = (q.hueco || q.cifras || esNumero(q.texto)) && !q.opciones.length ? codigosEn(t) : null; if (!c) return t; const { queda, ...x } = c; q.sinDato = { ...q.sinDato, ...x }; return queda; };
   const resto = (t0) => { if (CASILLAS.test(t0)) q.cifras = CASILLAS.exec(t0)[0].split("|").length - 2; const t = sinCodigos(t0); if (!t) return; if (DE_FECHA.test(t)) { q.fecha = q.hueco = true; return; } const c = CASILLAS.exec(t); if (c || (t.search(HUECO) >= 0 && palabras(limpio(t.replace(HUECO, " "))) <= 2)) { if (c) q.cifras = c[0].split("|").length - 2; q.hueco = true; const u = limpio(t.replace(HUECO, " ").replace(/\|/g, " ")); if (u && palabras(u) <= 2) q.unidad = u === u.toUpperCase() && /\p{L}{3}/u.test(u) ? u.toLowerCase() : u; return; } if (t.replace(HUECO, "").trim() === "") { q.hueco = true; return; } const s = SALTO.exec(t) ?? A_SECCION.exec(t); if (s && s.index < 3) { q.avisos.push(`Tenía un salto que no se leyó: ${t}`); return; } if (VARIAS.test(t)) q.varias = true; q.ayudas.push(t.replace(/^\((.*)\)$/, "$1")); };
   const dePreguntas = new Set();
-  const leer = ({ t: crudo, titulo: esTitulo, lista, numero, grupo }) => {
+  const leer = ({ t: crudo, titulo: esTitulo, lista, numero, grupo }, sigue = "") => {
     // La numeración automática de Word dice qué es cada línea: las preguntas comparten una lista y las respuestas, otra
     if (numero && limpio(crudo)) {
       const t = limpio(crudo), n = /^(?:p(?:regunta)?\.?\s*)?(\d{1,3}(?:\.\d{1,2})?)[.)\-:°]*$/i.exec(numero)?.[1], titula = !/[¿?]/.test(t) && (esTitulo || TITULO.test(t) || TITULO.test(`${numero} ${t}`) || (!q?.sigue && t === t.toUpperCase() && /\p{Lu}{4}/u.test(t) && !dePreguntas.has(grupo) && !(q && q.opciones.length) && !(q && /[?:]$/.test(q.texto))));
@@ -112,19 +120,22 @@ export function leerCuestionario(lineas) {
       if (n && (/¿/.test(t) || dePreguntas.has(grupo) || !q || (/\?/.test(t) && grupo !== q.lista))) { dePreguntas.add(grupo); tras = false; preguntar(t, n); q.forma = ""; return; }
       if (q && !/¿/.test(t)) { tras = false; q.lista = grupo; anadir(t, "marca", `${numero.replace(/[.)]$/, "")}. `); return; }
     }
-    let t = limpio(crudo); if (!t) { tras = true; return; } const antes = tras; tras = false;
+    let t = limpio(crudo).replace(CASILLA_Y_SALTO, "$2 $1 "); if (!t) { tras = true; return; } const antes = tras; tras = false;
     const varias = etiquetas(t); if (varias.length) { for (const x of varias) { q = null; leer({ t: x }); } return; }
+    if (!NUMERO.test(t) && !/[¿?]/.test(t) && !MARCA.test(t) && !/^otr[oa]/i.test(t) && /^\p{L}[^:_|]{2,}:\s*[_|]/u.test(t) && palabras(t.slice(0, t.indexOf(":"))) <= 10) { preguntar(t, null); return; }
+    if (!esTitulo && !NUMERO.test(t) && !/[¿?]/.test(t) && !MARCA.test(t) && (!q || q.opciones.length > 1 || q.hueco) && !TITULO.test(t) && !INDICA.test(t) && (t !== t.toUpperCase() || /:/.test(t)) && pideRespuesta(t, sigue, !q?.opciones.length || estilo !== "suelta")) { preguntar(t, null); return; }
     if (q && (q.hueco || q.cifras) && !q.opciones.length && !/[¿?]/.test(t) && !NUMERO.test(t) && !MARCA.test(t) && /^\p{L}[^:_|]{2,}?(?::\s*|\s*(?=[_|]{2}))[_|]/u.test(t) && palabras(limpio(t.replace(HUECO, " "))) <= 8) { q = null; preguntar(t, null); return; }
-    if (q && !/[¿?]/.test(t)) { t = sinCodigos(t); if (!t) return; }
+    if (q && !/[¿?]/.test(t)) { const c = codigosEn(t); if (c && /^(?:$|de\s+\d|\(?\s*(?:de\s+\d|valores))/i.test(c.queda)) { t = sinCodigos(t); if (!t) return; } }
     if (q && /¿/.test(q.texto) && !/\?/.test(q.texto) && !q.opciones.length && !NUMERO.test(t)) { const x = q; preguntas.pop(); preguntar(`${x.texto} ${t}`, x.n); return; } // la pregunta seguía en la línea de abajo
     const si = /^\(?\s*(?:solo\s+si|si\s+(?:respondi[oó]|contest[oó]|la\s+respuesta))(?!\p{L})/iu.test(t) && !/¿/.test(t); if (si) { if (/(?<!\p{L})(?:pase|salte|vaya|contin[uú]e|termine)(?!\p{L})/iu.test(t)) { (q?.avisos ?? []).push(`Tenía un salto que no se leyó: ${t}`); return; } (q ?? seccion)?.condiciones.push(t.replace(/^\(|\)$/g, "")); return; }
     if (q && !/[¿?:]/.test(t) && !NUMERO.test(t) && !q.opciones.length && DE_FECHA.test(t)) { resto(t); return; }
     const entre = q && /^(?:\(\s*)?del?\s+(\d.*?\d{4})\s+al?\s+(\d.*?\d{4})\s*\)?\.?$/i.exec(t), fechas = entre?.slice(1).map((x) => leerFecha(x)?.n); if (fechas?.every(Boolean) && fechas[0] < fechas[1]) { q.fechas = fechas; return; }
     const limites = q && /^(?:\(\s*)?(?:valores?\s+)?de\s+(\d+(?:[.,]\d+)?)\s+a\s+(\d+(?:[.,]\d+)?)\s*\)?\.?$/i.exec(t); if (limites) { q.limites = limites.slice(1).map((x) => Number(x.replace(",", "."))); return; }
     if (q && !/[¿?]/.test(t) && /^\d/.test(t) && /(?:\(\s*\)|\[\s*\]|[○□☐])$/.test(t) && enLinea(t).length < 2 && !/^\d{1,2}\s?[.)]/.test(t)) { anadir(t.replace(/\s*(?:\(\s*\)|\[\s*\]|[○□☐])$/, ""), "marca"); return; }
+    if (q && !q.opciones.length && !q.hueco && !/[¿?]/.test(t) && /^\(?[01]\s?[.)]/.test(t)) { const l = enLinea(t); if (l.length > 1) { l.forEach((o) => anadir(o, "linea")); return; } }
     const n = /^\d+(?:[\s,]+\d+){2,}$/.test(t) || (q && /^\d+(?:(?:\s+(?:a|y)\s+|[-–])\d+(?!\s*[.)\d])|\s+(?:[oay]\s+m[aá]s|vez|veces|d[ií]as?|a[nñ]os?|mes(?:es)?|horas?|minutos?|personas?|hij[oa]s?|visitas?)(?!\p{L}))/iu.test(t)) ? null : NUMERO.exec(t), pregunta = /[¿?]/.test(t);
-    if (!pregunta && (esTitulo || TITULO.test(t) || (!n && !q?.sigue && /\p{Lu}{4}/u.test(t) && t === t.toUpperCase() && palabras(t) <= 10 && !MARCA.test(t) && !COD_FINAL.test(t) && !ES_SIN_DATO.test(t) && !enCelda))) { if (!titulo && !preguntas.length && !TITULO.test(t) && !secciones.length && !esTitulo) { titulo = t; if (conEstilo) return; } conTitulo(t); return; }
-    if (q && !pregunta && (INDICA.test(t) || /^\(.*\)$/.test(t)) && !(/^\(\s*\)/.test(t))) { resto(t); return; }
+    if (!pregunta && (esTitulo || TITULO.test(t) || (!n && !q?.sigue && /\p{Lu}{4}/u.test(t) && t === t.toUpperCase() && palabras(t) <= 10 && !MARCA.test(t) && !COD_FINAL.test(t) && !ES_SIN_DATO.test(t) && !enCelda))) { if (!titulo && !preguntas.length && !TITULO.test(t) && !secciones.length && !esTitulo) { titulo = t; if (conEstilo || /cuestionario|encuesta|ficha|formulario|entrevista|gu[ií]a/i.test(t)) return; } conTitulo(t); return; }
+    if (q && !pregunta && (INDICA.test(t) || /^\([^()]*\)$/.test(t)) && !(/^\(\s*\)/.test(t))) { resto(t); return; }
     if (n) {
       const texto = t.slice(n[0].length), k = Number(n[1]), forma = n[0].replace(n[1], "").trim(), cero = q?.desdeCero ? 0 : 1, sigue = q && (k === q.opciones.length + cero || (!q.opciones.length && !k) || (q.opciones.length > 1 && k > 7 && ES_SIN_DATO.test(texto))) && (!q.opciones.length || forma === estilo), otra = q?.n && (q.forma !== forma || /\./.test(q.n));
       const deOpcion = !pregunta && q && !/\./.test(n[1]) && sigue && /[?:]$|^(?!.*\?)/.test(q.texto) && palabras(opcionDe(texto).rotulo) <= (otra ? (q.opciones.length > 1 ? 30 : 14) : 9) && !(q.n && k === Number(q.n) + 1 && !q.opciones.length) && !(q.cifras || q.hueco);
@@ -136,7 +147,7 @@ export function leerCuestionario(lineas) {
       const varias = enLinea(t); if (varias.length > 1 && !q.opciones.length) { varias.forEach((o) => anadir(o, "linea")); return; }
       if (MARCA.test(t) || lista) { anadir(t.replace(MARCA, ""), "marca", t); return; }
       if ((CASILLAS.test(t) && !/:/.test(t)) || t.replace(HUECO, "").trim() === "" || (!q.opciones.length && esNumero(q.texto) && t.search(HUECO) === 0)) { resto(t); return; }
-      if (!(antes && (q.opciones.length || q.hueco)) && palabras(t) <= 9 && !/[.:]$/.test(t)) { anadir(t, "suelta"); return; }
+      if (!(antes && (q.opciones.length || q.hueco)) && palabras(opcionDe(t).rotulo) <= 9 && !/[.:]$/.test(t)) { anadir(t, CASILLA_FINAL.test(t) || COD_FINAL.test(t) || /\D\s\d{1,2}$/.test(t) ? "marca" : "suelta"); return; }
       if (!q.opciones.length && !antes) { resto(t); return; }
     }
     if (palabras(t) <= 8 && !/[.]$/.test(t) && (antes || !q)) { if (/:|_{3}/.test(t) || DE_NUMERO.test(t)) preguntar(t, null); else if (/^(?:versi[oó]n\b.*|cuestionario|encuesta|formulario)$/i.test(t)) return; else if (!preguntas.length && !titulo) titulo = t; else if (!conEstilo) conTitulo(t); return; }
@@ -148,8 +159,8 @@ export function leerCuestionario(lineas) {
     const [, c, pase] = SOLO_SALTO.exec(t), o = c ? q?.opciones.find((x) => x.codigo === c.toUpperCase() || clave(x.rotulo) === clave(c)) ?? (/^\d+$/.test(c) && !q?.opciones.some((x) => x.codigo) ? q?.opciones[Number(c) - 1] : null) : k > 0 ? q?.opciones[k] : null, s = o && opcionDe(`x ${pase}`).salta;
     if (!s || o.salta) return q?.avisos.push(`Tenía un salto que no se leyó: ${t}`); o.salta = s; if (!c) q.avisos.push(`El salto "${t}" se leyó en la respuesta "${o.rotulo}", que está a su altura`);
   };
-  for (const l of lineas) {
-    if (!l.tabla) { leer(l); continue; }
+  for (const [i, l] of lineas.entries()) {
+    if (!l.tabla) { leer(l, limpio(lineas.slice(i + 1).find((x) => x.tabla || limpio(x.t))?.t)); continue; }
     const m = matriz(l.tabla); if (m) { const s = q?.texto && !q.opciones.length && !q.hueco ? preguntas.pop() : null; if (s) q = null; for (const [j, f] of m.filas.entries()) { preguntar(f.replace(NUMERO, "").replace(MARCA, ""), NUMERO.exec(f)?.[1] ?? (j ? null : s?.n ?? null)); if (m.tronco) q.ayudas.unshift(m.tronco); if (s) q.ayudas.unshift(s.texto); m.opciones.forEach((o) => anadir(o, "tabla")); } q = null; continue; }
     const celda = (c) => limpio(c.map((x) => x.t).join(" ")); if (l.tabla.length > 2 && l.tabla.slice(1).every((f) => f.every((c, j) => (!j && /^\d*[.)]?$/.test(celda(c))) || vacia(c))) && l.tabla[0].filter((c) => celda(c)).length > 1) { q = null; cuadros.push({ uno: porCada, antes: preguntas.length, cab: l.tabla[0].map((c) => c.filter((x) => limpio(x.t))).filter((c, j) => c.length && (j || !/^(?:n[.°º]*|#|c[oó]d(?:igo)?\.?|orden)$/i.test(celda(c)))) }); continue; }
     if (l.tabla[0].map(celda).filter(Boolean).every((x) => DE_CABECERA.test(x))) l.tabla.shift();
