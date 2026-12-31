@@ -10,7 +10,8 @@ import { fecha } from "../../textos/formatos.js";
 
 const mediana = (l) => { const o = [...l].sort((a, b) => a - b), k = Math.floor(o.length / 2); return o.length % 2 ? o[k] : (o[k - 1] + o[k]) / 2; };
 // De una fecha, que se guarda como número de días, solo interesan la primera y la última
-const dia = (n) => fecha(new Date((n - 25569) * 864e5).toISOString().slice(0, 10)), RESUMEN_FECHA = [["Primera fecha", (l) => dia(l.reduce((a, b) => Math.min(a, b)))], ["Última fecha", (l) => dia(l.reduce((a, b) => Math.max(a, b)))]];
+export const diaEnTexto = (n) => fecha(new Date((n - 25569) * 864e5).toISOString().slice(0, 10));
+const RESUMEN_FECHA = [["Primera fecha", (l) => diaEnTexto(l.reduce((a, b) => Math.min(a, b)))], ["Última fecha", (l) => diaEnTexto(l.reduce((a, b) => Math.max(a, b)))]];
 export const RESUMEN_NUMERO = [["Promedio", (l) => l.reduce((s, x) => s + x, 0) / l.length], ["Mediana", mediana], ["Mínimo", (l) => l.reduce((a, b) => Math.min(a, b))], ["Máximo", (l) => l.reduce((a, b) => Math.max(a, b))]];
 
 /** Pares de cruces que se pueden combinar: [{ id, nombre, de: [cruce, cruce] }]. Cada categoría del primero se parte con las del segundo. */

@@ -7,6 +7,7 @@ import { cifraDeFuentes } from "./indicador.js";
 import { POCOS } from "./informe-panorama.js";
 import { aporteDe } from "./informe.js";
 import { pedidosDe } from "./pedidos.js";
+import { diaEnTexto } from "./tabulados.js";
 import { retirador } from "./personales.js";
 
 export const DEVOLUCION = "devolucion", EN_TABLA = 12;
@@ -32,7 +33,7 @@ function equivalencias(e, orden, ids, quitar) {
   const m = new Map(), vs = preguntasDe(e).filter((v) => v.clase !== "multiple" && v !== identificacion(e));
   for (const r of orden.registros) if (ids.has(r.fuente.id)) for (const v of vs) {
     const llego = limpio(r.crudo?.[v.id]), x = r.valores[v.id]; if (!llego || x === null || x === undefined) continue;
-    const queda = v.opciones ? v.opciones.find((o) => o.valor === x)?.rotulo : String(x); if (!queda || [queda, String(x)].some((y) => clave(y) === clave(llego))) continue;
+    const queda = v.opciones ? v.opciones.find((o) => o.valor === x)?.rotulo : v.fecha ? diaEnTexto(x) : String(x); if (!queda || [queda, String(x)].some((y) => clave(y) === clave(llego))) continue;
     const k = JSON.stringify([v.id, clave(llego), x]); if (!m.has(k)) m.set(k, { pregunta: nombreVariable(v), llego: quitar(llego), queda, registros: 0 }); m.get(k).registros++;
   }
   return [...m.values()].sort((a, b) => b.registros - a.registros);

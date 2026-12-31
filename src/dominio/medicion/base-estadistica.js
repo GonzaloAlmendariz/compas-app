@@ -18,7 +18,7 @@ export function baseEstadistica(e, orden, { sinCodigos = true } = {}) {
   if (grupos.length) poner("grupo", "Grupo asignado en el padrón", (r) => lugar(grupos, r.grupo), { valores: lista(grupos) });
   for (const v of enFormulario(e)) {
     if (v === id) continue;
-    const de = (r) => { const d = valorDe(e, r, v.id); return d.estado === "dato" ? d.x : null; }, texto = v.clase === "calculada" && !esConteo(v) ? `${nombreVariable(v)}, calculada` : enunciado(e, v);
+    const de = (r) => { const d = valorDe(e, r, v.id); return d.estado === "dato" ? d.x : null; }, texto = v.clase === "calculada" && !esConteo(v) ? `${nombreVariable(v)}, calculada` : `${enunciado(e, v)}${v.fecha ? " Fecha como número de día, contado desde el 30 dic 1899" : ""}`;
     if (v.clase === "multiple") for (const o of v.opciones) poner(`${v.id}_${o.valor}`, `${o.rotulo}. ${texto}`, (r) => { const x = de(r); return x === null ? null : Number(x.split(" ").includes(o.valor)); }, { valores: SI_NO, de: v.id, opcion: o.valor });
     else if (v.opciones) poner(v.id, texto, (r) => lugar(v.opciones.map((o) => o.valor), de(r)), { valores: lista(v.opciones.map((o) => o.rotulo)), de: v.id });
     else poner(v.id, texto, de, { medida: "escala", decimales: v.decimales || (v.clase === "calculada" && !esConteo(v)) ? 2 : 0, de: v.id });

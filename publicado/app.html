@@ -27667,7 +27667,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       const de2 = (r2) => {
         const d = valorDe(e3, r2, v.id);
         return d.estado === "dato" ? d.x : null;
-      }, texto5 = v.clase === "calculada" && !esConteo(v) ? `${nombreVariable(v)}, calculada` : enunciado(e3, v);
+      }, texto5 = v.clase === "calculada" && !esConteo(v) ? `${nombreVariable(v)}, calculada` : `${enunciado(e3, v)}${v.fecha ? " Fecha como número de día, contado desde el 30 dic 1899" : ""}`;
       if (v.clase === "multiple") for (const o2 of v.opciones) poner4(`${v.id}_${o2.valor}`, `${o2.rotulo}. ${texto5}`, (r2) => {
         const x2 = de2(r2);
         return x2 === null ? null : Number(x2.split(" ").includes(o2.valor));
@@ -27693,10 +27693,17 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     spss: { y: " AND ", o: " OR ", igual: "=", si: "1=1", no: "1=0", es: (v, l) => `ANY(${v}, ${l.join(", ")})`, entre: (a, b) => `${a} / ${b}`, hay: (v) => `NOT MISSING(${v})` },
     r: { y: " & ", o: " | ", igual: "==", si: "TRUE", no: "FALSE", es: (v, l) => `es(${v}, c(${l.join(", ")}))`, entre: (a, b) => `cociente(${a}, ${b})`, hay: (v) => `!is.na(${v})` }
   };
+  var CUENTAS = ["div", "por", "mas", "menos"];
+  function seEscribe(e3, id) {
+    if (typeof id === "number") return true;
+    const v = variableDe(e3, id), cond = (c) => c.o ? c.o.every(cond) : seEscribe(e3, c.v);
+    return Boolean(v) && condicionesDe(e3, v).every(cond) && (v.clase !== "calculada" || (esConteo(v) ? v.cuentan.every(cond) : CUENTAS.includes(v.op) && [v.a, v.b].every((x2) => seEscribe(e3, x2))));
+  }
   function traductor(e3, B, L3) {
     const col3 = (id, opcion2) => B.variables.find((c) => c.de === id && c.opcion === opcion2)?.nombre, junta = (l, s, vacia) => l.length ? l.length === 1 ? l[0] : l.map((x2) => `(${x2})`).join(s) : vacia;
-    const abre = (v) => [...condicionesDe(e3, v).map(cumple2), ...v.clase === "calculada" && !esConteo(v) ? [v.a, v.b].flatMap((id) => abre(variableDe(e3, id))) : []];
+    const abre = (v) => !v ? [] : [...condicionesDe(e3, v).map(cumple2), ...v.clase === "calculada" && !esConteo(v) ? [v.a, v.b].flatMap((id) => abre(variableDe(e3, id))) : []];
     function valor2(id) {
+      if (typeof id === "number") return String(id);
       const v = variableDe(e3, id);
       if (v.clase !== "calculada") return col3(id);
       if (esConteo(v)) return `(${v.cuentan.map((c) => `(${cumple2(c)})`).join(" + ")})`;
@@ -27704,6 +27711,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       return `(${v.op === "div" ? L3.entre(a, b) : `${a} ${{ por: "*", mas: "+", menos: "-" }[v.op]} ${b}`})`;
     }
     function cumple2(c) {
+      if (c.o) return junta(c.o.map(cumple2), L3.o, L3.no);
       const v = variableDe(e3, c.v), prueba = v.clase === "multiple" ? junta(c.vals.map((x2) => `${col3(v.id, x2)} ${L3.igual} 1`), c.todas ? L3.y : L3.o, L3.no) : v.opciones ? L3.es(col3(v.id), c.vals.map((x2) => v.opciones.findIndex((o2) => o2.valor === x2) + 1).filter(Boolean)) : `${valor2(v.id)} ${c.op === "=" ? L3.igual : c.op} ${c.n}`;
       return junta([...abre(v), prueba], L3.y);
     }
@@ -27711,13 +27719,14 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
   }
   function calculoEn(e3, orden, lengua, opciones2) {
     const base = baseEstadistica(e3, orden, opciones2), L3 = LENGUAS[lengua], T2 = traductor(e3, base, L3), vivos = orden.registros.filter((r2) => !r2.apartado), ms = MEDICIONES.filter((m) => vivos.some((r2) => r2.medicion === m.id)), fuentes = [...new Set(vivos.map((r2) => r2.fuente))];
-    return { base, medicion: "medicion", ejemplo: Boolean(e3.ejemplo), estudio: e3.nombre, indicadores: completos(e3).map((i2) => {
+    const todos2 = completos(e3), van = todos2.filter((i2) => [...i2.cond, ...i2.base].every((c) => (c.o ?? [c]).every((x2) => seEscribe(e3, x2.v))) && (i2.tipo === "porcentaje" || [i2.num, ...i2.tipo === "razon" ? [i2.den] : []].every((x2) => seEscribe(e3, x2))));
+    return { base, omitidos: todos2.filter((i2) => !van.includes(i2)).map(nombreIndicador), medicion: "medicion", ejemplo: Boolean(e3.ejemplo), estudio: e3.nombre, indicadores: van.map((i2) => {
       const pide2 = necesarias(e3, i2), columna2 = base.variables.find((c) => c.indicador === i2.id).nombre, w = conIndicador(e3, i2.id);
-      const van = fuentes.map((f, k) => {
+      const van2 = fuentes.map((f, k) => {
         const l = vivos.filter((r2) => r2.fuente === f), n3 = l.filter((r2) => aportaRegistro(e3, r2, i2, pide2)).length;
         return { k: k + 1, n: n3, todas: n3 === l.length };
-      }), enteras = van.filter((x2) => x2.todas).map((x2) => x2.k), partes3 = van.filter((x2) => x2.n && !x2.todas).map((x2) => x2.k);
-      const filtro = enteras.length === van.length ? [] : [T2.alguna([...enteras.length ? [L3.es("fuente", enteras)] : [], ...partes3.length ? [T2.todas([L3.es("fuente", partes3), L3.hay(columna2)])] : []])], razon = i2.tipo === "razon";
+      }), enteras = van2.filter((x2) => x2.todas).map((x2) => x2.k), partes3 = van2.filter((x2) => x2.n && !x2.todas).map((x2) => x2.k);
+      const filtro = enteras.length === van2.length ? [] : [T2.alguna([...enteras.length ? [L3.es("fuente", enteras)] : [], ...partes3.length ? [T2.todas([L3.es("fuente", partes3), L3.hay(columna2)])] : []])], razon = i2.tipo === "razon";
       const valores2 = i2.tipo === "porcentaje" ? [] : [i2.num, ...razon ? [i2.den] : []];
       return {
         id: i2.id,
@@ -27755,6 +27764,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     }
     return [...out, l.trimEnd()].join("\n");
   };
+  var omitidos = (S2) => S2.omitidos.length ? `No se calculan aquí, porque usan escalas, totales o fechas: ${S2.omitidos.join(", ")}. Su valor en cada registro sí está en la base` : "";
   function escribirSps(e3, orden, opciones2) {
     const S2 = calculoEn(e3, orden, "spss", opciones2), nota2 = (t) => partir(`* ${llano(t).replace(/\.+$/, "")}.`, "  "), texto5 = (t) => `'${llano(t).replaceAll("'", "''")}'`;
     let libre = "calculo";
@@ -27784,6 +27794,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     return `\uFEFF${[
       nota2(`${S2.estudio}${S2.ejemplo ? ". Datos inventados" : ""}`),
       nota2("Calcula otra vez cada indicador desde las respuestas y lo compara con la cifra de Compás. La diferencia debe ser cero"),
+      ...omitidos(S2) ? [nota2(omitidos(S2))] : [],
       nota2("Antes de ejecutar, abre esta sintaxis desde la carpeta donde está la base o escribe la ruta completa en la línea siguiente"),
       `GET FILE='${NOMBRE_BASE}'.`,
       "DATASET NAME estudio.",
@@ -27807,6 +27818,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     return `${[
       nota2(`${S2.estudio}${S2.ejemplo ? ". Datos inventados." : ""}`),
       nota2("Calcula otra vez cada indicador desde las respuestas y lo compara con la cifra de Compás. La diferencia debe ser cero."),
+      ...omitidos(S2) ? [nota2(`${omitidos(S2)}.`)] : [],
       nota2('Necesita el paquete haven: install.packages("haven"). La base debe estar en la carpeta de trabajo.'),
       "",
       `leida <- haven::read_sav("${NOMBRE_BASE}")`,
@@ -27816,7 +27828,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       "",
       nota2("Un dato que falta no es falso: la condición queda sin resolver"),
       "es <- function(x, valores) ifelse(is.na(x), NA, x %in% valores)",
-      "cociente <- function(a, b) ifelse(b == 0, NA, a / b)",
+      "cociente <- function(a, b) { x <- a / b; x[is.infinite(x) | is.nan(x)] <- NA; x }",
       "al_menos <- function(n, l) {",
       "  m <- do.call(cbind, l)",
       "  si <- rowSums(m, na.rm = TRUE)",
@@ -28700,7 +28712,7 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
       }
       t.texto(96, 200, 1088, 170, [[[M.estudio, M.estudio.length > 60 ? 42 : 60, "FFFFFF", 1]]], { titulo: 1, ancla: "b" });
       t.texto(96, 396, 1088, 200, [[[M.tipo, 26, "FFFFFF"]], ...lineas.map((x2) => [[x2, 22, COLOR.sobreMarca]])], { tras: 8 });
-      const dia2 = [fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), van = M.creditos?.length > 1 ? [M.autor, dia2] : [[M.autor, dia2].filter(Boolean).join(". ")];
+      const dia = [fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), van = M.creditos?.length > 1 ? [M.autor, dia] : [[M.autor, dia].filter(Boolean).join(". ")];
       t.texto(96, van.length > 1 ? 612 : 620, 1088, van.length > 1 ? 80 : 28, van.map((x2) => [[x2, 18, COLOR.sobreMarca]]));
     };
     const listas = (nombre, grupos, vinetas) => grupos.forEach((g, i2) => {
@@ -29931,6 +29943,55 @@ ${f.meta}` : "")])
     return [`${idDesde(x2.nombre)}.docx`, documento2({ ...F, tipo: `${F.tipo}: ${x2.nombre}` }, [...cabeza2(F, hoy, x2.nombre), hoja(F, x2, grafico, "")].join(""), graficos, false)];
   });
 
+  // src/dominio/medicion/tabulados.js
+  var mediana3 = (l) => {
+    const o2 = [...l].sort((a, b) => a - b), k = Math.floor(o2.length / 2);
+    return o2.length % 2 ? o2[k] : (o2[k - 1] + o2[k]) / 2;
+  };
+  var diaEnTexto = (n3) => fecha(new Date((n3 - 25569) * 864e5).toISOString().slice(0, 10));
+  var RESUMEN_FECHA = [["Primera fecha", (l) => diaEnTexto(l.reduce((a, b) => Math.min(a, b)))], ["Última fecha", (l) => diaEnTexto(l.reduce((a, b) => Math.max(a, b)))]];
+  var RESUMEN_NUMERO = [["Promedio", (l) => l.reduce((s, x2) => s + x2, 0) / l.length], ["Mediana", mediana3], ["Mínimo", (l) => l.reduce((a, b) => Math.min(a, b))], ["Máximo", (l) => l.reduce((a, b) => Math.max(a, b))]];
+  var paresDe = (e3) => crucesDe(e3).flatMap((a, k, l) => l.slice(k + 1).map((b) => ({ id: `${a.id}+${b.id}`, nombre: `${a.nombre} y ${b.nombre.toLowerCase()}`, de: [a, b] })));
+  var CIFRA2 = { promedio: "Promedio", razon: "Razón" };
+  var deIndicadores = (e3, columnas) => completos(e3).map((i2) => {
+    const l = columnas.map((c) => contar(e3, c.de, i2)), pct3 = esPct(i2), [t] = l;
+    return { id: `indicador:${i2.id}`, nombre: nombreIndicador(i2), pregunta: "Indicador", clase: pct3 ? "una" : "numero", unidad: pct3 ? "" : unidadDe(e3, i2) ?? "", base: l.map((x2) => x2.conDato), filas: [{ nombre: pct3 ? "Cifra" : i2.mediana ? "Mediana" : CIFRA2[i2.tipo], casos: l.map((x2) => i2.tipo === "porcentaje" ? x2.si : null), valores: l.map((x2) => x2.conDato ? x2.cifra : null) }], sinDato: t.pendientes, noCorresponde: columnas[0].de.length - t.total };
+  }).filter((q) => q.base[0]);
+  function tabular(e3, orden, m, par2 = null) {
+    const todos2 = deMedicion(orden, m).filter((r2) => !r2.apartado);
+    if (!todos2.length) return null;
+    const columnas = [{ cruce: "", nombre: "Total", de: todos2 }, ...crucesDe(e3).flatMap((c) => {
+      const de2 = new Map(categoriasDe(e3, c.id).map((n3) => [n3, []]));
+      for (const r2 of todos2) de2.get(categoria(e3, r2, c.id))?.push(r2);
+      return [...de2].map(([nombre, l]) => ({ cruce: c.nombre, nombre, de: l }));
+    }), ...par2 ? categoriasDe(e3, par2.de[0].id).flatMap((x2) => categoriasDe(e3, par2.de[1].id).map((y) => ({ cruce: par2.nombre, nombre: `${x2}, ${y}`, de: todos2.filter((r2) => categoria(e3, r2, par2.de[0].id) === x2 && categoria(e3, r2, par2.de[1].id) === y) }))) : []].filter((c) => c.de.length);
+    const id = identificacion(e3), preguntas = [], sinPreguntar = [];
+    for (const v of enFormulario(e3)) {
+      if (v === id || !(v.opciones || ["entero", "calculada"].includes(v.clase))) continue;
+      const leido2 = new Map(todos2.map((r2) => [r2, valorDe(e3, r2, v.id)])), con = columnas.map((c) => c.de.map((r2) => leido2.get(r2)).filter((d) => d.estado === "dato").map((d) => d.x)), base = con.map((l) => l.length);
+      if (!base[0]) {
+        sinPreguntar.push(nombreVariable(v));
+        continue;
+      }
+      const cuenta2 = (o2) => con.map((l) => l.filter((x2) => v.clase === "multiple" ? String(x2).split(" ").includes(o2.valor) : x2 === o2.valor).length), estados = [...leido2.values()];
+      preguntas.push({
+        id: v.id,
+        nombre: nombreVariable(v),
+        pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e3, v),
+        clase: v.opciones ? v.clase === "multiple" ? "varias" : "una" : "numero",
+        unidad: v.opciones ? "" : v.unidad ?? "",
+        base,
+        filas: v.opciones ? v.opciones.map((o2) => {
+          const casos = cuenta2(o2);
+          return { nombre: o2.rotulo, casos, valores: casos.map((n3, k) => base[k] ? n3 / base[k] * 100 : null) };
+        }) : (v.fecha ? RESUMEN_FECHA : RESUMEN_NUMERO).map(([nombre, f]) => ({ nombre, casos: base.map(() => null), valores: con.map((l) => l.length ? f(l) : null) })),
+        sinDato: estados.filter((d) => d.estado === "falta").length,
+        noCorresponde: estados.filter((d) => d.estado === "no").length
+      });
+    }
+    return { medicion: nombreMedicion(m), fecha: periodoDe(e3, m), registros: todos2.length, columnas: columnas.map((c) => ({ cruce: c.cruce, nombre: c.nombre, n: c.de.length })), indicadores: deIndicadores(e3, columnas), preguntas, sinPreguntar };
+  }
+
   // src/dominio/medicion/devolucion.js
   var DEVOLUCION = "devolucion";
   var EN_TABLA = 12;
@@ -29956,7 +30017,7 @@ ${f.meta}` : "")])
     for (const r2 of orden.registros) if (ids2.has(r2.fuente.id)) for (const v of vs) {
       const llego = limpio(r2.crudo?.[v.id]), x2 = r2.valores[v.id];
       if (!llego || x2 === null || x2 === void 0) continue;
-      const queda = v.opciones ? v.opciones.find((o2) => o2.valor === x2)?.rotulo : String(x2);
+      const queda = v.opciones ? v.opciones.find((o2) => o2.valor === x2)?.rotulo : v.fecha ? diaEnTexto(x2) : String(x2);
       if (!queda || [queda, String(x2)].some((y) => clave(y) === clave(llego))) continue;
       const k = JSON.stringify([v.id, clave(llego), x2]);
       if (!m.has(k)) m.set(k, { pregunta: nombreVariable(v), llego: quitar2(llego), queda, registros: 0 });
@@ -30948,55 +31009,6 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     ];
   }
 
-  // src/dominio/medicion/tabulados.js
-  var mediana3 = (l) => {
-    const o2 = [...l].sort((a, b) => a - b), k = Math.floor(o2.length / 2);
-    return o2.length % 2 ? o2[k] : (o2[k - 1] + o2[k]) / 2;
-  };
-  var dia = (n3) => fecha(new Date((n3 - 25569) * 864e5).toISOString().slice(0, 10));
-  var RESUMEN_FECHA = [["Primera fecha", (l) => dia(l.reduce((a, b) => Math.min(a, b)))], ["Última fecha", (l) => dia(l.reduce((a, b) => Math.max(a, b)))]];
-  var RESUMEN_NUMERO = [["Promedio", (l) => l.reduce((s, x2) => s + x2, 0) / l.length], ["Mediana", mediana3], ["Mínimo", (l) => l.reduce((a, b) => Math.min(a, b))], ["Máximo", (l) => l.reduce((a, b) => Math.max(a, b))]];
-  var paresDe = (e3) => crucesDe(e3).flatMap((a, k, l) => l.slice(k + 1).map((b) => ({ id: `${a.id}+${b.id}`, nombre: `${a.nombre} y ${b.nombre.toLowerCase()}`, de: [a, b] })));
-  var CIFRA2 = { promedio: "Promedio", razon: "Razón" };
-  var deIndicadores = (e3, columnas) => completos(e3).map((i2) => {
-    const l = columnas.map((c) => contar(e3, c.de, i2)), pct3 = esPct(i2), [t] = l;
-    return { id: `indicador:${i2.id}`, nombre: nombreIndicador(i2), pregunta: "Indicador", clase: pct3 ? "una" : "numero", unidad: pct3 ? "" : unidadDe(e3, i2) ?? "", base: l.map((x2) => x2.conDato), filas: [{ nombre: pct3 ? "Cifra" : i2.mediana ? "Mediana" : CIFRA2[i2.tipo], casos: l.map((x2) => i2.tipo === "porcentaje" ? x2.si : null), valores: l.map((x2) => x2.conDato ? x2.cifra : null) }], sinDato: t.pendientes, noCorresponde: columnas[0].de.length - t.total };
-  }).filter((q) => q.base[0]);
-  function tabular(e3, orden, m, par2 = null) {
-    const todos2 = deMedicion(orden, m).filter((r2) => !r2.apartado);
-    if (!todos2.length) return null;
-    const columnas = [{ cruce: "", nombre: "Total", de: todos2 }, ...crucesDe(e3).flatMap((c) => {
-      const de2 = new Map(categoriasDe(e3, c.id).map((n3) => [n3, []]));
-      for (const r2 of todos2) de2.get(categoria(e3, r2, c.id))?.push(r2);
-      return [...de2].map(([nombre, l]) => ({ cruce: c.nombre, nombre, de: l }));
-    }), ...par2 ? categoriasDe(e3, par2.de[0].id).flatMap((x2) => categoriasDe(e3, par2.de[1].id).map((y) => ({ cruce: par2.nombre, nombre: `${x2}, ${y}`, de: todos2.filter((r2) => categoria(e3, r2, par2.de[0].id) === x2 && categoria(e3, r2, par2.de[1].id) === y) }))) : []].filter((c) => c.de.length);
-    const id = identificacion(e3), preguntas = [], sinPreguntar = [];
-    for (const v of enFormulario(e3)) {
-      if (v === id || !(v.opciones || ["entero", "calculada"].includes(v.clase))) continue;
-      const leido2 = new Map(todos2.map((r2) => [r2, valorDe(e3, r2, v.id)])), con = columnas.map((c) => c.de.map((r2) => leido2.get(r2)).filter((d) => d.estado === "dato").map((d) => d.x)), base = con.map((l) => l.length);
-      if (!base[0]) {
-        sinPreguntar.push(nombreVariable(v));
-        continue;
-      }
-      const cuenta2 = (o2) => con.map((l) => l.filter((x2) => v.clase === "multiple" ? String(x2).split(" ").includes(o2.valor) : x2 === o2.valor).length), estados = [...leido2.values()];
-      preguntas.push({
-        id: v.id,
-        nombre: nombreVariable(v),
-        pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e3, v),
-        clase: v.opciones ? v.clase === "multiple" ? "varias" : "una" : "numero",
-        unidad: v.opciones ? "" : v.unidad ?? "",
-        base,
-        filas: v.opciones ? v.opciones.map((o2) => {
-          const casos = cuenta2(o2);
-          return { nombre: o2.rotulo, casos, valores: casos.map((n3, k) => base[k] ? n3 / base[k] * 100 : null) };
-        }) : (v.fecha ? RESUMEN_FECHA : RESUMEN_NUMERO).map(([nombre, f]) => ({ nombre, casos: base.map(() => null), valores: con.map((l) => l.length ? f(l) : null) })),
-        sinDato: estados.filter((d) => d.estado === "falta").length,
-        noCorresponde: estados.filter((d) => d.estado === "no").length
-      });
-    }
-    return { medicion: nombreMedicion(m), fecha: periodoDe(e3, m), registros: todos2.length, columnas: columnas.map((c) => ({ cruce: c.cruce, nombre: c.nombre, n: c.de.length })), indicadores: deIndicadores(e3, columnas), preguntas, sinPreguntar };
-  }
-
   // src/modulos/medicion/tabulados.jsx
   var import_jsx_runtime37 = __toESM(require_jsx_runtime(), 1);
   var NINGUNO = "Solo el total";
@@ -31183,12 +31195,12 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
               /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Boton, { icono: ChartColumn, onClick: graficos, children: "Descargar gráficos en PNG" })
             ] })
           ] }),
-          hechos3.map(({ id, rotulo: rotulo2, fecha: dia2, cambios }) => /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("div", { className: "vigencia", children: [
+          hechos3.map(({ id, rotulo: rotulo2, fecha: dia, cambios }) => /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("div", { className: "vigencia", children: [
             /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Resultado, { r: cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" } }),
             /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("p", { children: [
               rotulo2,
               ": ",
-              fecha(dia2),
+              fecha(dia),
               ".",
               cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("l") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`
             ] })

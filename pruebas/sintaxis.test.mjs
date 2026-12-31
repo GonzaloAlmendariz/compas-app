@@ -11,7 +11,7 @@ import { escribirR, escribirSps } from "../src/datos/sintaxis.js";
 import { baseEstadistica } from "../src/dominio/medicion/base-estadistica.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { calculoEn } from "../src/dominio/medicion/sintaxis.js";
-import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
+import { ESTUDIO_EJEMPLO, ESTUDIO_EJEMPLO as E, estudioVacio } from "../src/ejemplo/estudio.js";
 import { abrirApp } from "./navegador.mjs";
 
 /** Cuatro casos con una cuenta que se puede seguir a mano, y un indicador de cada tipo */
@@ -60,4 +60,9 @@ for (const [programa, archivo, escribir] of [["pspp", "indicadores.sps", escribi
 test("pantalla: la sintaxis se descarga con su base", async () => {
   const a = await abrirApp({ hash: "#entregas" }); await a.pulsar("Descargar sintaxis"); const b = a.descargas.at(-1); assert.match(b.nombre, /^sintaxis-.*\.zip$/); assert.deepEqual(a.errores, []);
   assert.deepEqual(Object.keys(unzipSync(new Uint8Array(await b.arrayBuffer()))), ["base.sav", "indicadores.sps", "indicadores.R"]); a.w.close();
+});
+test("sintaxis: un indicador que usa una cuenta desconocida se deja fuera y los archivos lo dicen", () => {
+  const n = E.variables.find((v) => v.clase === "entero").id, e = { ...E, variables: [...E.variables, { id: "escala", clase: "calculada", nombre: "Escala", pregunta: "", op: "total", suman: [n], a: n, b: n, unidad: "" }], indicadores: [E.indicadores[0], { ...E.indicadores[0], id: "i_escala", nombre: "Escala alta", cond: [{ id: "c1", v: "escala", op: ">=", n: 1 }], base: [] }] }, o = ordenar(e);
+  for (const t of [escribirSps(e, o), escribirR(e, o)]) { assert.match(t.replace(/\n[# ]*/g, " "), /No se calculan aquí, porque usan escalas, totales o fechas: Escala alta\./); assert.equal(t.match(/Indicador: /g).length, 1); }
+  assert.doesNotMatch(escribirR(E, ordenar(E)), /No se calculan/);
 });
