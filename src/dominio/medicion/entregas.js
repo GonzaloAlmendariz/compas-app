@@ -2,6 +2,7 @@
 import { redondear } from "../util.js";
 import { cambiosDesdeFijada, cifraEnTexto, conOpciones, condicionesDe, conIndicador, cuenta, enFormulario, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
 import { PASOS, seguidos } from "./seguidos.js";
+import { parecido, perdidos, quienesSiguen } from "./grupos.js";
 import { aporta, completos, entra, papel, suma, valorDe } from "./evaluar.js";
 import { avance, calcular, contraFijada, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan } from "./indicador.js";
 import { retirador } from "./personales.js";
@@ -127,6 +128,11 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
     return [...s.casillas.map((k) => [nombreIndicador(i), PASOS[k], ...g.map((x) => s.grupos.find((f) => f.nombre === x)?.casos[k].length ?? 0), s.total.casos[k].length]), cifra(a, s.mismos.antes), cifra(b, s.mismos.despues)];
   });
   if (mismos.length) hojas.push({ nombre: "mismos", anchos: [44, 44, 18, 18, 18], filas: [["Indicador", `${varios.charAt(0).toUpperCase()}${varios.slice(1)} en ambas mediciones`, ...g, "Total"], ...mismos] });
+  // Los grupos al inicio y los casos que no llegaron a la última medición
+  const quedan = ms.length > 1 ? quienesSiguen(orden, a.id, b.id) : null, unos = a && parecido(e, orden, a.id), otros = quedan && parecido(e, orden, a.id, quedan), num = (x) => (x === null ? "" : redondear(x, 4));
+  if (unos) hojas.push({ nombre: "grupos", anchos: [44, 24, 34, ...unos.grupos.flatMap(() => [22, 12]), 14, 26], filas: [["Característica", "Categoría", "Casos", ...unos.grupos.flatMap((x) => [T(x.nombre), "Con dato"]), ...(unos.grupos.length === 2 ? ["Diferencia", "Diferencia estandarizada"] : [])],
+    ...[[`${a.nombre}, todos`, unos], ...(otros && quedan.size && b ? [[`${a.nombre}, los que siguen en ${b.nombre.toLowerCase()}`, otros]] : [])].flatMap(([cuales, p]) => p.filas.map((x) => [x.nombre, x.categoria || (x.pct ? "" : `Promedio${x.unidad ? `, en ${x.unidad}` : ""}`), cuales, ...x.celdas.flatMap((c) => [num(c.cifra), c.n]), ...(p.grupos.length === 2 ? [num(x.diferencia), num(x.estandarizada)] : [])]))] });
+  if (quedan) { const p = perdidos(e, orden, a.id, b.id), deSu = (c) => codigo(orden.registros.find((r) => r.codigo === c && r.medicion === a.id && !r.apartado)); hojas.push({ nombre: "perdidos", anchos: [24, 14, 14, 14, 20, 60], filas: [["Grupo", a.nombre, `Siguen en ${b.nombre.toLowerCase()}`, "Perdidos", "Porcentaje perdido", "Casos perdidos"], ...[...p.grupos, p.total].map((f) => [T(f.nombre), f.antes, f.siguen, f.codigos.length, num(f.tasa), f.codigos.map(deSu).join(", ")])] }); }
   return hojas;
 }
 
