@@ -6,14 +6,14 @@
 //     cond y base: [{ id, v: variable, vals: [valor] } o { id, v: variable, op: ">=" | "<=" | "=", n }]
 //     vals en una pregunta de varias opciones: basta una, o con todas: true hacen falta todas. sentido: "baja" si la meta es llegar a esa cifra o menos
 //     num y den: variable que se promedia o se suma, y variable del divisor
-//   secciones: [{ id, nombre, si }]                                           grupos de preguntas. si: igual que en una pregunta
+//   secciones: [{ id, nombre, si }]                                           grupos de preguntas. si y ademas: igual que en una pregunta
 //   variables: [{ id, nombre, pregunta, ayuda, clase, cruce, si, seccion }]
 //     clase "codigo":    uso: "identificacion", prefijo, cifras. Hay una sola
 //     clase "opciones":  opciones: [{ valor, rotulo }]
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales
 //     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad
-//     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple
+//     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse
 //   fijada:    null | { fecha, autor, conDatos, indicadores, variables }     copia de la definición
 //   padron:    [{ codigo, grupo }]                                            casos previstos
 //   fuentes:   [{ id, nombre, archivo, cargada, medicion, preguntas: { [variable]: "igual" | "distinta" | "sin_confirmar" }, sinOpciones: { [variable]: [valor] },
@@ -43,8 +43,11 @@ export const conOpciones = (v) => v?.clase === "opciones" || v?.clase === "multi
 export const seccionDe = (e, v) => (v.seccion && e.secciones?.find((s) => s.id === v.seccion)) || null;
 export const nombreSeccion = (s) => limpio(s.nombre) || "Sección sin nombre";
 const completa = (c) => Boolean(c?.vals ? c.vals.length : typeof c?.n === "number");
-/** Condiciones que deben cumplirse para hacer una pregunta: la de su sección y la propia. Sin respuesta elegida, una condición todavía no rige. */
-export const condicionesDe = (e, v) => [seccionDe(e, v)?.si, v.si].filter(completa);
+/** Condiciones propias de una pregunta o una sección. */
+export const saltosDe = (x) => [x?.si, ...(x?.ademas ?? [])].filter(Boolean);
+export const conSaltos = (x, lista) => { const { ademas, ...y } = x; return { ...y, si: lista[0] ?? null, ...(lista.length > 1 && { ademas: lista.slice(1) }) }; };
+/** Condiciones que deben cumplirse para hacer una pregunta: las de su sección y las propias. Sin respuesta elegida, una condición todavía no rige. */
+export const condicionesDe = (e, v) => [...saltosDe(seccionDe(e, v)), ...saltosDe(v)].filter(completa);
 export const esNumero = (v) => v?.clase === "entero" || v?.clase === "calculada";
 export const rotuloDe = (v, valor) => v.opciones?.find((o) => o.valor === valor)?.rotulo ?? "";
 export const nombreVariable = (v) => limpio(v.nombre) || limpio(v.pregunta) || v.id;
@@ -65,7 +68,7 @@ export const variablesDe = (i) => [...new Set([...(i.tipo === "porcentaje" ? i.c
 /** Las que nombra y las que hacen falta para conocerlas: partes de un cálculo y condiciones de una pregunta. */
 export function necesarias(e, i) {
   const out = new Set(variablesDe(i));
-  for (const id of out) { const v = variableDe(e, id); for (const x of !v ? [] : [...(v.clase === "calculada" ? [v.a, v.b] : []), ...[seccionDe(e, v)?.si, v.si].filter(Boolean).map((c) => c.v)]) out.add(x); }
+  for (const id of out) { const v = variableDe(e, id); for (const x of !v ? [] : [...(v.clase === "calculada" ? [v.a, v.b] : []), ...[...saltosDe(seccionDe(e, v)), ...saltosDe(v)].map((c) => c.v)]) out.add(x); }
   return out;
 }
 /** Preguntas de las que depende el indicador, sin las calculadas. */
@@ -85,9 +88,9 @@ export function usos(e) {
     for (const v of e.variables) {
       if (hechas.has(v) || !u.get(v.id).length) continue;
       hechas.add(v); otra = true;
-      if (v.si) poner(v.si.v, { tipo: "salto", id: v.id, nombre: `Condición de "${nombreVariable(v)}"` });
+      for (const x of new Set(saltosDe(v).map((c) => c.v))) poner(x, { tipo: "salto", id: v.id, nombre: `Condición de "${nombreVariable(v)}"` });
       const s = seccionDe(e, v);
-      if (s?.si && !secciones.has(s)) { secciones.add(s); poner(s.si.v, { tipo: "salto", seccion: s.id, nombre: `Condición de la sección "${nombreSeccion(s)}"` }); }
+      if (s && !secciones.has(s)) { secciones.add(s); for (const x of new Set(saltosDe(s).map((c) => c.v))) poner(x, { tipo: "salto", seccion: s.id, nombre: `Condición de la sección "${nombreSeccion(s)}"` }); }
       if (v.clase === "calculada") for (const x of new Set([v.a, v.b])) poner(x, { tipo: "calculo", id: v.id, nombre: `Cálculo de "${nombreVariable(v)}"` });
     }
   }
@@ -162,7 +165,7 @@ export function validarEstandar(e) {
     vistos.add(v.id);
     if (!u.get(v.id).length) continue; // sin uso no entra al formulario
     if (v.clase !== "calculada" && !limpio(v.pregunta)) er(`Falta la pregunta de ${n}`, { variable: v.id });
-    if (v.si && !completa(v.si)) er(`Falta la respuesta que abre ${n}`, { variable: v.id });
+    if (saltosDe(v).some((c) => !completa(c))) er(`Falta la respuesta que abre ${n}`, { variable: v.id });
     if (conOpciones(v)) {
       if (v.opciones.length < 2) er(`${n} necesita al menos dos opciones`, calc);
       if (v.opciones.some((o) => !limpio(o.rotulo))) er(`${n} tiene una opción sin texto`, calc);
@@ -178,7 +181,7 @@ export function validarEstandar(e) {
   for (const s of e.secciones ?? []) {
     if (!e.variables.some((v) => v.seccion === s.id && u.get(v.id).length)) continue; // vacía no entra al formulario
     if (!limpio(s.nombre)) er("Falta el nombre de una sección", { seccion: s.id });
-    if (s.si && !completa(s.si)) er(`Falta la respuesta que abre la sección "${nombreSeccion(s)}"`, { seccion: s.id });
+    if (saltosDe(s).some((c) => !completa(c))) er(`Falta la respuesta que abre la sección "${nombreSeccion(s)}"`, { seccion: s.id });
   }
   if (!e.indicadores.length) er("Falta un indicador", { calculo: true });
   for (const i of e.indicadores) {

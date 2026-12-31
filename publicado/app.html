@@ -16308,6 +16308,242 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   // src/estado/tienda.js
   var import_react5 = __toESM(require_react(), 1);
 
+  // src/dominio/util.js
+  var limpio = (v) => v === null || v === void 0 ? "" : String(v).replace(/\s+/g, " ").trim();
+  var clave = (v) => limpio(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  var redondear = (x2, n = 1) => {
+    const f = 10 ** n;
+    return Math.sign(x2) * Math.round(Math.abs(x2) * f + 1e-7) / f || 0;
+  };
+  var numero = (v) => {
+    if (typeof v === "number") return Number.isFinite(v) ? v : null;
+    const t = limpio(v).replace(",", ".");
+    return /^[-+]?\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+  };
+  var suma = (lista, f = (x2) => x2) => lista.reduce((s, x2) => s + f(x2), 0);
+  var fechaIso = (v) => {
+    const t = limpio(v);
+    let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) {
+      const d = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (d) m = [0, d[3], d[2].padStart(2, "0"), d[1].padStart(2, "0")];
+    }
+    if (!m) return "";
+    const [a, b, c] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    const f = new Date(Date.UTC(a, b - 1, c));
+    return f.getUTCFullYear() === a && f.getUTCMonth() === b - 1 && f.getUTCDate() === c ? `${m[1]}-${m[2]}-${m[3]}` : "";
+  };
+  var idDesde = (texto4, usados = []) => {
+    const base = clave(texto4).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 32) || "x";
+    let id = base;
+    for (let i2 = 2; usados.includes(id); i2++) id = `${base}_${i2}`;
+    return id;
+  };
+
+  // src/dominio/medicion/estandar.js
+  var MEDICIONES = [{ id: "base", nombre: "Línea base" }, { id: "seguimiento", nombre: "Seguimiento" }, { id: "cierre", nombre: "Cierre" }];
+  var nombreMedicion = (id) => MEDICIONES.find((m) => m.id === id)?.nombre ?? "";
+  var ORIGENES = ["Equipo técnico", "Financiador"];
+  var TIPOS = [
+    { id: "porcentaje", nombre: "Porcentaje", detalle: "Registros que cumplen, entre los que tienen dato" },
+    { id: "promedio", nombre: "Promedio", detalle: "Media de una variable numérica" },
+    { id: "razon", nombre: "Razón de totales", detalle: "Total de una variable entre el total de otra" }
+  ];
+  var SIGNOS = { ">=": "o más", "<=": "o menos", "=": "exactamente" };
+  var OPERACIONES = { div: "÷", por: "×", mas: "+", menos: "−" };
+  var variableDe = (e2, id) => e2.variables.find((v) => v.id === id);
+  var identificacion = (e2) => e2.variables.find((v) => v.clase === "codigo");
+  var cruces = (e2) => e2.variables.filter((v) => v.cruce);
+  var conOpciones = (v) => v?.clase === "opciones" || v?.clase === "multiple";
+  var seccionDe = (e2, v) => v.seccion && e2.secciones?.find((s) => s.id === v.seccion) || null;
+  var nombreSeccion = (s) => limpio(s.nombre) || "Sección sin nombre";
+  var completa = (c) => Boolean(c?.vals ? c.vals.length : typeof c?.n === "number");
+  var saltosDe = (x2) => [x2?.si, ...x2?.ademas ?? []].filter(Boolean);
+  var conSaltos = (x2, lista) => {
+    const { ademas, ...y } = x2;
+    return { ...y, si: lista[0] ?? null, ...lista.length > 1 && { ademas: lista.slice(1) } };
+  };
+  var condicionesDe = (e2, v) => [...saltosDe(seccionDe(e2, v)), ...saltosDe(v)].filter(completa);
+  var esNumero = (v) => v?.clase === "entero" || v?.clase === "calculada";
+  var rotuloDe = (v, valor) => v.opciones?.find((o2) => o2.valor === valor)?.rotulo ?? "";
+  var nombreVariable = (v) => limpio(v.nombre) || limpio(v.pregunta) || v.id;
+  var nombreIndicador = (i2) => limpio(i2.nombre) || "Indicador sin nombre";
+  function conIndicador(e2, id) {
+    const i2 = e2.indicadores.find((x2) => x2.id === id) ?? e2.indicadores[0];
+    return { ...e2, indicador: i2 ? { ...i2, uno: e2.uno, varios: e2.varios } : null };
+  }
+  var elegido = (e2) => e2.indicador ?? e2.indicadores[0];
+  var enLista = (a, y = "y") => {
+    if (a.length < 2) return a.join("");
+    const u = clave(a.at(-1)).replace(/^"/, "");
+    return `${a.slice(0, -1).join(", ")} ${y === "y" && /^h?i(?!e)/.test(u) ? "e" : y === "o" && /^h?o/.test(u) ? "u" : y} ${a.at(-1)}`;
+  };
+  var variablesDe = (i2) => [...new Set([...i2.tipo === "porcentaje" ? i2.cond.map((c) => c.v) : [i2.num, i2.tipo === "razon" ? i2.den : null], ...i2.base.map((c) => c.v)].filter(Boolean))];
+  function necesarias(e2, i2) {
+    const out = new Set(variablesDe(i2));
+    for (const id of out) {
+      const v = variableDe(e2, id);
+      for (const x2 of !v ? [] : [...v.clase === "calculada" ? [v.a, v.b] : [], ...[...saltosDe(seccionDe(e2, v)), ...saltosDe(v)].map((c) => c.v)]) out.add(x2);
+    }
+    return out;
+  }
+  var preguntasDelIndicador = (e2, i2 = elegido(e2)) => {
+    const n = necesarias(e2, i2);
+    return e2.variables.filter((v) => n.has(v.id) && v.clase !== "calculada");
+  };
+  function usos(e2) {
+    const u = new Map(e2.variables.map((v) => [v.id, []])), poner3 = (id, x2) => u.get(id)?.push(x2);
+    for (const v of e2.variables) {
+      if (v.clase === "codigo") poner3(v.id, { tipo: "identificacion", nombre: "Identificación" });
+      if (v.cruce) poner3(v.id, { tipo: "cruce", nombre: "Cruce de resultados" });
+    }
+    for (const i2 of e2.indicadores) for (const id of variablesDe(i2)) poner3(id, { tipo: "indicador", id: i2.id, nombre: nombreIndicador(i2) });
+    const hechas = /* @__PURE__ */ new Set(), secciones = /* @__PURE__ */ new Set();
+    for (let otra = true; otra; ) {
+      otra = false;
+      for (const v of e2.variables) {
+        if (hechas.has(v) || !u.get(v.id).length) continue;
+        hechas.add(v);
+        otra = true;
+        for (const x2 of new Set(saltosDe(v).map((c) => c.v))) poner3(x2, { tipo: "salto", id: v.id, nombre: `Condición de "${nombreVariable(v)}"` });
+        const s = seccionDe(e2, v);
+        if (s && !secciones.has(s)) {
+          secciones.add(s);
+          for (const x2 of new Set(saltosDe(s).map((c) => c.v))) poner3(x2, { tipo: "salto", seccion: s.id, nombre: `Condición de la sección "${nombreSeccion(s)}"` });
+        }
+        if (v.clase === "calculada") for (const x2 of /* @__PURE__ */ new Set([v.a, v.b])) poner3(x2, { tipo: "calculo", id: v.id, nombre: `Cálculo de "${nombreVariable(v)}"` });
+      }
+    }
+    return u;
+  }
+  var usoDe = (e2, v) => usos(e2).get(v.id).map((x2) => x2.nombre).join(", ") || "Sin uso";
+  var enFormulario = (e2) => {
+    const u = usos(e2);
+    return e2.variables.filter((v) => u.get(v.id).length);
+  };
+  var preguntasDe = (e2) => enFormulario(e2).filter((v) => v.clase !== "calculada");
+  function respuesta(e2, c, comillas = false) {
+    const v = variableDe(e2, c.v);
+    if (!v) return "";
+    if (conOpciones(v)) {
+      const r2 = v.opciones.filter((o2) => c.vals?.includes(o2.valor)).map((o2) => o2.rotulo || "Sin texto"), y = v.clase === "multiple" && c.todas ? "y" : "o";
+      return enLista(comillas ? r2.map((x2) => `"${x2}"`) : r2, y);
+    }
+    return typeof c.n !== "number" ? "" : c.op === "=" ? `${c.n}` : `${c.n} ${SIGNOS[c.op]}`;
+  }
+  function faltaEn(e2, i2) {
+    if (i2.tipo === "porcentaje" && !i2.cond.length) return "Falta una variable";
+    if (i2.tipo === "promedio" && !i2.num) return "Falta la variable que se promedia";
+    if (i2.tipo === "razon" && (!i2.num || !i2.den)) return i2.num ? "Falta la variable del divisor" : "Falta la variable del total";
+    const c = [...i2.tipo === "porcentaje" ? i2.cond : [], ...i2.base].find((x2) => !respuesta(e2, x2));
+    return !c ? "" : variableDe(e2, c.v) ? `Falta la respuesta de "${nombreVariable(variableDe(e2, c.v))}"` : "Falta una variable";
+  }
+  var definicion = (e2, id) => variableDe(e2, id) ? nombreVariable(variableDe(e2, id)) : "";
+  function cuenta(e2, i2 = elegido(e2)) {
+    if (!i2 || faltaEn(e2, i2)) return "";
+    const cond = (c) => `${definicion(e2, c.v)} ${conOpciones(variableDe(e2, c.v)) ? respuesta(e2, c, true) : `de ${respuesta(e2, c)}`}`;
+    const que = i2.tipo === "porcentaje" ? `Porcentaje de ${e2.varios} con ${enLista(i2.cond.map(cond), i2.une === "alguna" ? "o" : "y")}` : i2.tipo === "promedio" ? `Promedio de ${definicion(e2, i2.num)}` : `Total de ${definicion(e2, i2.num)} entre el total de ${definicion(e2, i2.den)}`;
+    return `${que}, entre los ${e2.varios} ${i2.base.length ? `con ${enLista(i2.base.map(cond))} y ` : ""}con dato`;
+  }
+  var unidadDe = (e2, i2 = elegido(e2)) => i2.tipo === "porcentaje" ? "%" : i2.tipo === "promedio" ? limpio(variableDe(e2, i2.num)?.unidad) : `${definicion(e2, i2.num)} ÷ ${definicion(e2, i2.den)}`;
+  var cifraEnTexto = (i2, x2) => x2 === null || x2 === void 0 ? "Sin dato" : `${redondear(x2, 1).toFixed(1)}${i2.tipo === "porcentaje" ? " %" : ""}`;
+  var hayMeta = (i2) => i2.meta !== null && i2.meta !== void 0;
+  var metaEnTexto = (e2, i2) => !hayMeta(i2) ? "" : `${i2.meta}${i2.tipo === "porcentaje" ? " %" : i2.tipo === "promedio" && unidadDe(e2, i2) ? ` ${unidadDe(e2, i2)}` : ""} o ${i2.sentido === "baja" ? "menos" : "más"}`;
+  var llega = (i2, x2) => !hayMeta(i2) || x2 === null || x2 === void 0 ? null : i2.sentido === "baja" ? x2 <= i2.meta + 1e-9 : x2 >= i2.meta - 1e-9;
+  var tramosDe = (v) => {
+    const t = v.tramos?.length ? v.tramos : [v.minimo];
+    return t.map((desde, i2) => {
+      const fin = i2 + 1 < t.length, hasta = fin ? t[i2 + 1] - 1 : v.maximo;
+      if (v.decimales) return { desde, rotulo: fin ? `De ${desde} a menos de ${t[i2 + 1]}` : `De ${desde} a ${v.maximo}` };
+      return { desde, hasta, rotulo: desde === hasta ? String(desde) : `De ${desde} a ${hasta}` };
+    });
+  };
+  var NOMBRE = /^[a-z_][a-z0-9_]*$/;
+  var errorDeNombre = (e2, v, id) => !NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : RESERVADOS.test(id) ? "Ese nombre lo usa una columna de la base que se entrega" : [...e2.variables, ...e2.indicadores].some((x2) => x2 !== v && x2.id === id) ? "Ya hay una variable con ese nombre" : "";
+  var RESERVADOS = /^(caso|medicion|grupo|fuente|estado|original_.*)$/;
+  var entero = (n) => Number.isInteger(n) && n >= 0;
+  var admite = (v, n) => Number.isFinite(n) && (v.decimales || Number.isInteger(n)) && n >= v.minimo && n <= v.maximo;
+  var reglaNumero = (v) => `${v.decimales ? "un número" : "un número entero"} de ${v.minimo} a ${v.maximo}`;
+  function validarEstandar(e2) {
+    const errores = [], er = (texto4, x2 = {}) => errores.push({ texto: texto4, calculo: false, ...x2 });
+    if (!limpio(e2.uno) || !limpio(e2.varios)) er("Falta decir qué es un registro, en singular y en plural", { calculo: true });
+    const u = usos(e2), vistos = /* @__PURE__ */ new Set();
+    for (const v of e2.variables) {
+      const n = `"${nombreVariable(v)}"`, calc = { variable: v.id, calculo: true };
+      if (!NOMBRE.test(v.id)) er(`${n} necesita un nombre de variable con minúsculas, números y guion bajo, sin empezar en número`, calc);
+      if (!e2.fuentes.length && RESERVADOS.test(v.id)) er(`${n} no puede llamarse "${v.id}": lo usa una columna de la base que se entrega`, calc);
+      if (vistos.has(v.id)) er(`Hay dos variables con el nombre "${v.id}"`, calc);
+      vistos.add(v.id);
+      if (!u.get(v.id).length) continue;
+      if (v.clase !== "calculada" && !limpio(v.pregunta)) er(`Falta la pregunta de ${n}`, { variable: v.id });
+      if (saltosDe(v).some((c) => !completa(c))) er(`Falta la respuesta que abre ${n}`, { variable: v.id });
+      if (conOpciones(v)) {
+        if (v.opciones.length < 2) er(`${n} necesita al menos dos opciones`, calc);
+        if (v.opciones.some((o2) => !limpio(o2.rotulo))) er(`${n} tiene una opción sin texto`, calc);
+        const r2 = v.opciones.map((o2) => clave(o2.rotulo)).filter(Boolean);
+        if (new Set(r2).size !== r2.length) er(`${n} tiene dos opciones iguales`, calc);
+        if (new Set(v.opciones.map((o2) => o2.valor)).size !== v.opciones.length) er(`${n} tiene dos opciones con el mismo nombre en Kobo`, calc);
+      } else if (v.clase === "entero") {
+        const sirve = v.decimales ? (x2) => Number.isFinite(x2) && x2 >= 0 : entero;
+        if (!sirve(v.minimo) || !sirve(v.maximo) || v.minimo >= v.maximo) er(`${n} necesita un mínimo menor que el máximo${v.decimales ? "" : ", en números enteros"}`, calc);
+        else if (v.cruce && (!v.tramos?.length || v.tramos[0] !== v.minimo || v.tramos.some((t, k) => !sirve(t) || t > v.maximo || k && t <= v.tramos[k - 1]))) er(`Los tramos de ${n} deben empezar en ${v.minimo}, ir de menor a mayor y no pasar de ${v.maximo}`, calc);
+      } else if (v.clase === "codigo" && (!entero(v.cifras) || v.cifras > 12)) er(`${n} admite de 0 a 12 cifras`, calc);
+    }
+    for (const s of e2.secciones ?? []) {
+      if (!e2.variables.some((v) => v.seccion === s.id && u.get(v.id).length)) continue;
+      if (!limpio(s.nombre)) er("Falta el nombre de una sección", { seccion: s.id });
+      if (saltosDe(s).some((c) => !completa(c))) er(`Falta la respuesta que abre la sección "${nombreSeccion(s)}"`, { seccion: s.id });
+    }
+    if (!e2.indicadores.length) er("Falta un indicador", { calculo: true });
+    for (const i2 of e2.indicadores) {
+      const de = (texto4) => er(e2.indicadores.length > 1 ? `${nombreIndicador(i2)}: ${texto4.charAt(0).toLowerCase()}${texto4.slice(1)}` : texto4, { indicador: i2.id }), falta2 = faltaEn(e2, i2);
+      if (!limpio(i2.nombre)) er("Falta el nombre de un indicador", { indicador: i2.id });
+      if (vistos.has(i2.id)) de(`Su columna, "${i2.id}", tiene el nombre de otra`);
+      vistos.add(i2.id);
+      if (falta2) de(falta2);
+      else if (i2.tipo === "porcentaje" && siempre(e2, i2)) de("Con todas las respuestas marcadas la cifra siempre sería 100 %");
+    }
+    return errores;
+  }
+  var siempre = (e2, i2) => i2.cond[i2.une === "alguna" ? "some" : "every"]((c) => {
+    const v = variableDe(e2, c.v);
+    return conOpciones(v) && !c.todas && !condicionesDe(e2, v).length && c.vals.length === v.opciones.length;
+  });
+  var impiden = (e2, errores = validarEstandar(e2)) => {
+    const graves = errores.filter((x2) => x2.calculo);
+    return graves.length || e2.indicadores.some((i2) => !faltaEn(e2, i2)) ? graves : errores;
+  };
+  var bloqueada = (e2, id) => e2.fuentes.some((f) => f.columnas[id]) || Boolean(e2.fijada && [...e2.fijada.variables, ...e2.fijada.indicadores].some((x2) => x2.id === id));
+  function cambiarOpcion(v, valor, rotulo2, libre) {
+    const nuevo = libre ? idDesde(rotulo2, v.opciones.filter((o2) => o2.valor !== valor).map((o2) => o2.valor)) : valor;
+    return { valor: nuevo, variable: { ...v, opciones: v.opciones.map((o2) => o2.valor === valor ? { ...o2, valor: nuevo, rotulo: rotulo2 } : o2) } };
+  }
+  var fijar = (e2, autor, fecha2) => ({ ...e2, fijada: { fecha: fecha2, autor, conDatos: e2.fuentes.length > 0, indicadores: structuredClone(e2.indicadores), variables: structuredClone(e2.variables), secciones: structuredClone(e2.secciones ?? []) } });
+  var definicionDe = (i2) => JSON.stringify([i2.tipo, ...i2.tipo === "porcentaje" ? [i2.une, i2.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i2.num, i2.den], i2.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
+  var comoSeFijo = (e2, i2 = elegido(e2)) => e2.fijada?.indicadores.find((x2) => x2.id === i2.id) ?? null;
+  function cambiosDesdeFijada(e2, i2 = elegido(e2)) {
+    const f = e2.fijada, antes = comoSeFijo(e2, i2), out = [];
+    if (!f) return out;
+    if (!antes) return ["indicador añadido"];
+    if (definicionDe(antes) !== definicionDe(i2)) out.push("cuenta");
+    const pares = e2.variables.filter((v) => necesarias(e2, i2).has(v.id)).map((v) => [f.variables.find((x2) => x2.id === v.id), v]).filter(([a]) => a);
+    if (pares.some(([a, v]) => limpio(a.pregunta) !== limpio(v.pregunta))) out.push("pregunta");
+    if (pares.some(([a, v]) => JSON.stringify([a.opciones, a.minimo, a.maximo, a.decimales]) !== JSON.stringify([v.opciones, v.minimo, v.maximo, v.decimales]))) out.push("opciones");
+    if (pares.some(([a, v]) => JSON.stringify([condicionesDe(f, a), a.a, a.op, a.b]) !== JSON.stringify([condicionesDe(e2, v), v.a, v.op, v.b]))) out.push("condiciones");
+    return out;
+  }
+  var patronCodigo = (v) => `^${v.prefijo ? `${v.prefijo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-` : ""}[0-9]{${v.cifras}}$`;
+  var reglaDe = (v) => v.clase === "opciones" ? `Una opción de ${v.opciones.length}` : v.clase === "multiple" ? `Una o varias opciones de ${v.opciones.length}` : v.clase === "entero" ? `${v.decimales ? "Número" : "Entero"} de ${v.minimo} a ${v.maximo}` : v.clase === "calculada" ? "Calculada" : v.cifras ? `${v.prefijo ? `${v.prefijo}, guion y ` : ""}${v.cifras} ${v.cifras === 1 ? "cifra" : "cifras"}` : "Texto sin formato fijo";
+  function escalaDe(e2, i2, valores2) {
+    if (i2.tipo === "porcentaje") return { minimo: 0, maximo: 100, unidad: "%" };
+    const v = valores2.filter((x2) => Number.isFinite(x2)), redondo = (x2) => {
+      if (x2 <= 0) return 0;
+      const p2 = 10 ** Math.floor(Math.log10(x2));
+      return [1, 2, 2.5, 5, 10].find((k) => k * p2 >= x2 - 1e-9) * p2;
+    };
+    return { minimo: -redondo(-Math.min(0, ...v)) || 0, maximo: redondo(Math.max(0, ...v)) || 1, unidad: unidadDe(e2, i2) };
+  }
+
   // src/datos/almacen.js
   var CLAVE = "compas.trabajo";
   var ANTERIOR = "cotejo.trabajo";
@@ -16366,44 +16602,12 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const listas = ["variables", "padron", "fuentes"], objetos = ["valores", "repetidos"], objeto = (y) => y && typeof y === "object" && !Array.isArray(y);
     if (!objeto(x2) || listas.some((k) => !Array.isArray(x2[k])) || objetos.some((k) => !objeto(x2[k])) || !Array.isArray(x2.indicadores) && !objeto(x2.indicador)) throw new Error("El archivo no es un estudio de Compás o está incompleto");
     const e2 = convertir(x2), ids2 = new Set(e2.variables.map((v) => v.id)), secciones = e2.secciones ?? [], grupos = new Set((Array.isArray(secciones) ? secciones : []).map((s) => s?.id));
-    if (e2.variables.filter((v) => v.clase === "codigo").length !== 1 || e2.variables.some((v) => (v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones) || v.seccion && !grupos.has(v.seccion) || v.si && !ids2.has(v.si.v) || v.clase === "calculada" && !(ids2.has(v.a) && ids2.has(v.b)))) throw new Error("El estudio tiene variables incompletas");
-    if (!Array.isArray(secciones) || secciones.some((s) => !s?.id || s.si && !ids2.has(s.si.v))) throw new Error("El estudio tiene una sección incompleta");
+    if (e2.variables.filter((v) => v.clase === "codigo").length !== 1 || e2.variables.some((v) => (v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones) || v.seccion && !grupos.has(v.seccion) || saltosDe(v).some((c) => !ids2.has(c.v)) || v.clase === "calculada" && !(ids2.has(v.a) && ids2.has(v.b)))) throw new Error("El estudio tiene variables incompletas");
+    if (!Array.isArray(secciones) || secciones.some((s) => !s?.id || saltosDe(s).some((c) => !ids2.has(c.v)))) throw new Error("El estudio tiene una sección incompleta");
     if (e2.indicadores.some((i2) => !Array.isArray(i2.cond) || !Array.isArray(i2.base) || [...i2.cond, ...i2.base].some((c) => !ids2.has(c.v)) || [i2.num, i2.den].some((v) => v && !ids2.has(v)))) throw new Error("El estudio tiene un indicador incompleto");
     if (e2.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !objeto(f.preguntas) || !objeto(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
     return e2;
   }
-
-  // src/dominio/util.js
-  var limpio = (v) => v === null || v === void 0 ? "" : String(v).replace(/\s+/g, " ").trim();
-  var clave = (v) => limpio(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  var redondear = (x2, n = 1) => {
-    const f = 10 ** n;
-    return Math.sign(x2) * Math.round(Math.abs(x2) * f + 1e-7) / f || 0;
-  };
-  var numero = (v) => {
-    if (typeof v === "number") return Number.isFinite(v) ? v : null;
-    const t = limpio(v).replace(",", ".");
-    return /^[-+]?\d+(\.\d+)?$/.test(t) ? Number(t) : null;
-  };
-  var suma = (lista, f = (x2) => x2) => lista.reduce((s, x2) => s + f(x2), 0);
-  var fechaIso = (v) => {
-    const t = limpio(v);
-    let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (!m) {
-      const d = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-      if (d) m = [0, d[3], d[2].padStart(2, "0"), d[1].padStart(2, "0")];
-    }
-    if (!m) return "";
-    const [a, b, c] = [Number(m[1]), Number(m[2]), Number(m[3])];
-    const f = new Date(Date.UTC(a, b - 1, c));
-    return f.getUTCFullYear() === a && f.getUTCMonth() === b - 1 && f.getUTCDate() === c ? `${m[1]}-${m[2]}-${m[3]}` : "";
-  };
-  var idDesde = (texto4, usados = []) => {
-    const base = clave(texto4).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 32) || "x";
-    let id = base;
-    for (let i2 = 2; usados.includes(id); i2++) id = `${base}_${i2}`;
-    return id;
-  };
 
   // src/dominio/ficha.js
   var CAMPOS = [
@@ -16555,7 +16759,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 
   // src/dominio/registros.js
   var normalizarCodigo = (v) => limpio(v).toUpperCase().replace(/\s/g, "");
-  var rotuloDe = (lista, valor) => lista?.find((x2) => clave(x2.valor) === clave(valor) || clave(x2.rotulo) === clave(valor))?.rotulo ?? limpio(valor);
+  var rotuloDe2 = (lista, valor) => lista?.find((x2) => clave(x2.valor) === clave(valor) || clave(x2.rotulo) === clave(valor))?.rotulo ?? limpio(valor);
   function corregido(registro2, correcciones) {
     const suyas = correcciones.filter((c) => c.uuid === registro2.uuid);
     if (!suyas.length) return { valores: registro2.valores, correcciones: [] };
@@ -16573,8 +16777,8 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       correcciones: suyas,
       codigo: normalizarCodigo(v("codigo")),
       nombre: limpio(v("nombre")),
-      region: rotuloDe(ficha.catalogos.region, v("region")),
-      tipo: rotuloDe(ficha.catalogos.tipo, v("tipo")),
+      region: rotuloDe2(ficha.catalogos.region, v("region")),
+      tipo: rotuloDe2(ficha.catalogos.tipo, v("tipo")),
       fecha: fechaIso(v("fecha")),
       fechaCruda: limpio(v("fecha")),
       evaluador: limpio(v("evaluador"))
@@ -16906,205 +17110,6 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     repetidos: {}
   });
 
-  // src/dominio/medicion/estandar.js
-  var MEDICIONES = [{ id: "base", nombre: "Línea base" }, { id: "seguimiento", nombre: "Seguimiento" }, { id: "cierre", nombre: "Cierre" }];
-  var nombreMedicion = (id) => MEDICIONES.find((m) => m.id === id)?.nombre ?? "";
-  var ORIGENES = ["Equipo técnico", "Financiador"];
-  var TIPOS = [
-    { id: "porcentaje", nombre: "Porcentaje", detalle: "Registros que cumplen, entre los que tienen dato" },
-    { id: "promedio", nombre: "Promedio", detalle: "Media de una variable numérica" },
-    { id: "razon", nombre: "Razón de totales", detalle: "Total de una variable entre el total de otra" }
-  ];
-  var SIGNOS = { ">=": "o más", "<=": "o menos", "=": "exactamente" };
-  var OPERACIONES = { div: "÷", por: "×", mas: "+", menos: "−" };
-  var variableDe = (e2, id) => e2.variables.find((v) => v.id === id);
-  var identificacion = (e2) => e2.variables.find((v) => v.clase === "codigo");
-  var cruces = (e2) => e2.variables.filter((v) => v.cruce);
-  var conOpciones = (v) => v?.clase === "opciones" || v?.clase === "multiple";
-  var seccionDe = (e2, v) => v.seccion && e2.secciones?.find((s) => s.id === v.seccion) || null;
-  var nombreSeccion = (s) => limpio(s.nombre) || "Sección sin nombre";
-  var completa = (c) => Boolean(c?.vals ? c.vals.length : typeof c?.n === "number");
-  var condicionesDe = (e2, v) => [seccionDe(e2, v)?.si, v.si].filter(completa);
-  var esNumero = (v) => v?.clase === "entero" || v?.clase === "calculada";
-  var rotuloDe2 = (v, valor) => v.opciones?.find((o2) => o2.valor === valor)?.rotulo ?? "";
-  var nombreVariable = (v) => limpio(v.nombre) || limpio(v.pregunta) || v.id;
-  var nombreIndicador = (i2) => limpio(i2.nombre) || "Indicador sin nombre";
-  function conIndicador(e2, id) {
-    const i2 = e2.indicadores.find((x2) => x2.id === id) ?? e2.indicadores[0];
-    return { ...e2, indicador: i2 ? { ...i2, uno: e2.uno, varios: e2.varios } : null };
-  }
-  var elegido = (e2) => e2.indicador ?? e2.indicadores[0];
-  var enLista = (a, y = "y") => {
-    if (a.length < 2) return a.join("");
-    const u = clave(a.at(-1)).replace(/^"/, "");
-    return `${a.slice(0, -1).join(", ")} ${y === "y" && /^h?i(?!e)/.test(u) ? "e" : y === "o" && /^h?o/.test(u) ? "u" : y} ${a.at(-1)}`;
-  };
-  var variablesDe = (i2) => [...new Set([...i2.tipo === "porcentaje" ? i2.cond.map((c) => c.v) : [i2.num, i2.tipo === "razon" ? i2.den : null], ...i2.base.map((c) => c.v)].filter(Boolean))];
-  function necesarias(e2, i2) {
-    const out = new Set(variablesDe(i2));
-    for (const id of out) {
-      const v = variableDe(e2, id);
-      for (const x2 of !v ? [] : [...v.clase === "calculada" ? [v.a, v.b] : [], ...[seccionDe(e2, v)?.si, v.si].filter(Boolean).map((c) => c.v)]) out.add(x2);
-    }
-    return out;
-  }
-  var preguntasDelIndicador = (e2, i2 = elegido(e2)) => {
-    const n = necesarias(e2, i2);
-    return e2.variables.filter((v) => n.has(v.id) && v.clase !== "calculada");
-  };
-  function usos(e2) {
-    const u = new Map(e2.variables.map((v) => [v.id, []])), poner3 = (id, x2) => u.get(id)?.push(x2);
-    for (const v of e2.variables) {
-      if (v.clase === "codigo") poner3(v.id, { tipo: "identificacion", nombre: "Identificación" });
-      if (v.cruce) poner3(v.id, { tipo: "cruce", nombre: "Cruce de resultados" });
-    }
-    for (const i2 of e2.indicadores) for (const id of variablesDe(i2)) poner3(id, { tipo: "indicador", id: i2.id, nombre: nombreIndicador(i2) });
-    const hechas = /* @__PURE__ */ new Set(), secciones = /* @__PURE__ */ new Set();
-    for (let otra = true; otra; ) {
-      otra = false;
-      for (const v of e2.variables) {
-        if (hechas.has(v) || !u.get(v.id).length) continue;
-        hechas.add(v);
-        otra = true;
-        if (v.si) poner3(v.si.v, { tipo: "salto", id: v.id, nombre: `Condición de "${nombreVariable(v)}"` });
-        const s = seccionDe(e2, v);
-        if (s?.si && !secciones.has(s)) {
-          secciones.add(s);
-          poner3(s.si.v, { tipo: "salto", seccion: s.id, nombre: `Condición de la sección "${nombreSeccion(s)}"` });
-        }
-        if (v.clase === "calculada") for (const x2 of /* @__PURE__ */ new Set([v.a, v.b])) poner3(x2, { tipo: "calculo", id: v.id, nombre: `Cálculo de "${nombreVariable(v)}"` });
-      }
-    }
-    return u;
-  }
-  var usoDe = (e2, v) => usos(e2).get(v.id).map((x2) => x2.nombre).join(", ") || "Sin uso";
-  var enFormulario = (e2) => {
-    const u = usos(e2);
-    return e2.variables.filter((v) => u.get(v.id).length);
-  };
-  var preguntasDe = (e2) => enFormulario(e2).filter((v) => v.clase !== "calculada");
-  function respuesta(e2, c, comillas = false) {
-    const v = variableDe(e2, c.v);
-    if (!v) return "";
-    if (conOpciones(v)) {
-      const r2 = v.opciones.filter((o2) => c.vals?.includes(o2.valor)).map((o2) => o2.rotulo || "Sin texto"), y = v.clase === "multiple" && c.todas ? "y" : "o";
-      return enLista(comillas ? r2.map((x2) => `"${x2}"`) : r2, y);
-    }
-    return typeof c.n !== "number" ? "" : c.op === "=" ? `${c.n}` : `${c.n} ${SIGNOS[c.op]}`;
-  }
-  function faltaEn(e2, i2) {
-    if (i2.tipo === "porcentaje" && !i2.cond.length) return "Falta una variable";
-    if (i2.tipo === "promedio" && !i2.num) return "Falta la variable que se promedia";
-    if (i2.tipo === "razon" && (!i2.num || !i2.den)) return i2.num ? "Falta la variable del divisor" : "Falta la variable del total";
-    const c = [...i2.tipo === "porcentaje" ? i2.cond : [], ...i2.base].find((x2) => !respuesta(e2, x2));
-    return !c ? "" : variableDe(e2, c.v) ? `Falta la respuesta de "${nombreVariable(variableDe(e2, c.v))}"` : "Falta una variable";
-  }
-  var definicion = (e2, id) => variableDe(e2, id) ? nombreVariable(variableDe(e2, id)) : "";
-  function cuenta(e2, i2 = elegido(e2)) {
-    if (!i2 || faltaEn(e2, i2)) return "";
-    const cond = (c) => `${definicion(e2, c.v)} ${conOpciones(variableDe(e2, c.v)) ? respuesta(e2, c, true) : `de ${respuesta(e2, c)}`}`;
-    const que = i2.tipo === "porcentaje" ? `Porcentaje de ${e2.varios} con ${enLista(i2.cond.map(cond), i2.une === "alguna" ? "o" : "y")}` : i2.tipo === "promedio" ? `Promedio de ${definicion(e2, i2.num)}` : `Total de ${definicion(e2, i2.num)} entre el total de ${definicion(e2, i2.den)}`;
-    return `${que}, entre los ${e2.varios} ${i2.base.length ? `con ${enLista(i2.base.map(cond))} y ` : ""}con dato`;
-  }
-  var unidadDe = (e2, i2 = elegido(e2)) => i2.tipo === "porcentaje" ? "%" : i2.tipo === "promedio" ? limpio(variableDe(e2, i2.num)?.unidad) : `${definicion(e2, i2.num)} ÷ ${definicion(e2, i2.den)}`;
-  var cifraEnTexto = (i2, x2) => x2 === null || x2 === void 0 ? "Sin dato" : `${redondear(x2, 1).toFixed(1)}${i2.tipo === "porcentaje" ? " %" : ""}`;
-  var hayMeta = (i2) => i2.meta !== null && i2.meta !== void 0;
-  var metaEnTexto = (e2, i2) => !hayMeta(i2) ? "" : `${i2.meta}${i2.tipo === "porcentaje" ? " %" : i2.tipo === "promedio" && unidadDe(e2, i2) ? ` ${unidadDe(e2, i2)}` : ""} o ${i2.sentido === "baja" ? "menos" : "más"}`;
-  var llega = (i2, x2) => !hayMeta(i2) || x2 === null || x2 === void 0 ? null : i2.sentido === "baja" ? x2 <= i2.meta + 1e-9 : x2 >= i2.meta - 1e-9;
-  var tramosDe = (v) => {
-    const t = v.tramos?.length ? v.tramos : [v.minimo];
-    return t.map((desde, i2) => {
-      const fin = i2 + 1 < t.length, hasta = fin ? t[i2 + 1] - 1 : v.maximo;
-      if (v.decimales) return { desde, rotulo: fin ? `De ${desde} a menos de ${t[i2 + 1]}` : `De ${desde} a ${v.maximo}` };
-      return { desde, hasta, rotulo: desde === hasta ? String(desde) : `De ${desde} a ${hasta}` };
-    });
-  };
-  var NOMBRE = /^[a-z_][a-z0-9_]*$/;
-  var errorDeNombre = (e2, v, id) => !NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : RESERVADOS.test(id) ? "Ese nombre lo usa una columna de la base que se entrega" : [...e2.variables, ...e2.indicadores].some((x2) => x2 !== v && x2.id === id) ? "Ya hay una variable con ese nombre" : "";
-  var RESERVADOS = /^(caso|medicion|grupo|fuente|estado|original_.*)$/;
-  var entero = (n) => Number.isInteger(n) && n >= 0;
-  var admite = (v, n) => Number.isFinite(n) && (v.decimales || Number.isInteger(n)) && n >= v.minimo && n <= v.maximo;
-  var reglaNumero = (v) => `${v.decimales ? "un número" : "un número entero"} de ${v.minimo} a ${v.maximo}`;
-  function validarEstandar(e2) {
-    const errores = [], er = (texto4, x2 = {}) => errores.push({ texto: texto4, calculo: false, ...x2 });
-    if (!limpio(e2.uno) || !limpio(e2.varios)) er("Falta decir qué es un registro, en singular y en plural", { calculo: true });
-    const u = usos(e2), vistos = /* @__PURE__ */ new Set();
-    for (const v of e2.variables) {
-      const n = `"${nombreVariable(v)}"`, calc = { variable: v.id, calculo: true };
-      if (!NOMBRE.test(v.id)) er(`${n} necesita un nombre de variable con minúsculas, números y guion bajo, sin empezar en número`, calc);
-      if (!e2.fuentes.length && RESERVADOS.test(v.id)) er(`${n} no puede llamarse "${v.id}": lo usa una columna de la base que se entrega`, calc);
-      if (vistos.has(v.id)) er(`Hay dos variables con el nombre "${v.id}"`, calc);
-      vistos.add(v.id);
-      if (!u.get(v.id).length) continue;
-      if (v.clase !== "calculada" && !limpio(v.pregunta)) er(`Falta la pregunta de ${n}`, { variable: v.id });
-      if (v.si && !completa(v.si)) er(`Falta la respuesta que abre ${n}`, { variable: v.id });
-      if (conOpciones(v)) {
-        if (v.opciones.length < 2) er(`${n} necesita al menos dos opciones`, calc);
-        if (v.opciones.some((o2) => !limpio(o2.rotulo))) er(`${n} tiene una opción sin texto`, calc);
-        const r2 = v.opciones.map((o2) => clave(o2.rotulo)).filter(Boolean);
-        if (new Set(r2).size !== r2.length) er(`${n} tiene dos opciones iguales`, calc);
-        if (new Set(v.opciones.map((o2) => o2.valor)).size !== v.opciones.length) er(`${n} tiene dos opciones con el mismo nombre en Kobo`, calc);
-      } else if (v.clase === "entero") {
-        const sirve = v.decimales ? (x2) => Number.isFinite(x2) && x2 >= 0 : entero;
-        if (!sirve(v.minimo) || !sirve(v.maximo) || v.minimo >= v.maximo) er(`${n} necesita un mínimo menor que el máximo${v.decimales ? "" : ", en números enteros"}`, calc);
-        else if (v.cruce && (!v.tramos?.length || v.tramos[0] !== v.minimo || v.tramos.some((t, k) => !sirve(t) || t > v.maximo || k && t <= v.tramos[k - 1]))) er(`Los tramos de ${n} deben empezar en ${v.minimo}, ir de menor a mayor y no pasar de ${v.maximo}`, calc);
-      } else if (v.clase === "codigo" && (!entero(v.cifras) || v.cifras > 12)) er(`${n} admite de 0 a 12 cifras`, calc);
-    }
-    for (const s of e2.secciones ?? []) {
-      if (!e2.variables.some((v) => v.seccion === s.id && u.get(v.id).length)) continue;
-      if (!limpio(s.nombre)) er("Falta el nombre de una sección", { seccion: s.id });
-      if (s.si && !completa(s.si)) er(`Falta la respuesta que abre la sección "${nombreSeccion(s)}"`, { seccion: s.id });
-    }
-    if (!e2.indicadores.length) er("Falta un indicador", { calculo: true });
-    for (const i2 of e2.indicadores) {
-      const de = (texto4) => er(e2.indicadores.length > 1 ? `${nombreIndicador(i2)}: ${texto4.charAt(0).toLowerCase()}${texto4.slice(1)}` : texto4, { indicador: i2.id }), falta2 = faltaEn(e2, i2);
-      if (!limpio(i2.nombre)) er("Falta el nombre de un indicador", { indicador: i2.id });
-      if (vistos.has(i2.id)) de(`Su columna, "${i2.id}", tiene el nombre de otra`);
-      vistos.add(i2.id);
-      if (falta2) de(falta2);
-      else if (i2.tipo === "porcentaje" && siempre(e2, i2)) de("Con todas las respuestas marcadas la cifra siempre sería 100 %");
-    }
-    return errores;
-  }
-  var siempre = (e2, i2) => i2.cond[i2.une === "alguna" ? "some" : "every"]((c) => {
-    const v = variableDe(e2, c.v);
-    return conOpciones(v) && !c.todas && !condicionesDe(e2, v).length && c.vals.length === v.opciones.length;
-  });
-  var impiden = (e2, errores = validarEstandar(e2)) => {
-    const graves = errores.filter((x2) => x2.calculo);
-    return graves.length || e2.indicadores.some((i2) => !faltaEn(e2, i2)) ? graves : errores;
-  };
-  var bloqueada = (e2, id) => e2.fuentes.some((f) => f.columnas[id]) || Boolean(e2.fijada && [...e2.fijada.variables, ...e2.fijada.indicadores].some((x2) => x2.id === id));
-  function cambiarOpcion(v, valor, rotulo2, libre) {
-    const nuevo = libre ? idDesde(rotulo2, v.opciones.filter((o2) => o2.valor !== valor).map((o2) => o2.valor)) : valor;
-    return { valor: nuevo, variable: { ...v, opciones: v.opciones.map((o2) => o2.valor === valor ? { ...o2, valor: nuevo, rotulo: rotulo2 } : o2) } };
-  }
-  var fijar = (e2, autor, fecha2) => ({ ...e2, fijada: { fecha: fecha2, autor, conDatos: e2.fuentes.length > 0, indicadores: structuredClone(e2.indicadores), variables: structuredClone(e2.variables), secciones: structuredClone(e2.secciones ?? []) } });
-  var definicionDe = (i2) => JSON.stringify([i2.tipo, ...i2.tipo === "porcentaje" ? [i2.une, i2.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i2.num, i2.den], i2.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
-  var comoSeFijo = (e2, i2 = elegido(e2)) => e2.fijada?.indicadores.find((x2) => x2.id === i2.id) ?? null;
-  function cambiosDesdeFijada(e2, i2 = elegido(e2)) {
-    const f = e2.fijada, antes = comoSeFijo(e2, i2), out = [];
-    if (!f) return out;
-    if (!antes) return ["indicador añadido"];
-    if (definicionDe(antes) !== definicionDe(i2)) out.push("cuenta");
-    const pares = e2.variables.filter((v) => necesarias(e2, i2).has(v.id)).map((v) => [f.variables.find((x2) => x2.id === v.id), v]).filter(([a]) => a);
-    if (pares.some(([a, v]) => limpio(a.pregunta) !== limpio(v.pregunta))) out.push("pregunta");
-    if (pares.some(([a, v]) => JSON.stringify([a.opciones, a.minimo, a.maximo, a.decimales]) !== JSON.stringify([v.opciones, v.minimo, v.maximo, v.decimales]))) out.push("opciones");
-    if (pares.some(([a, v]) => JSON.stringify([condicionesDe(f, a), a.a, a.op, a.b]) !== JSON.stringify([condicionesDe(e2, v), v.a, v.op, v.b]))) out.push("condiciones");
-    return out;
-  }
-  var patronCodigo = (v) => `^${v.prefijo ? `${v.prefijo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-` : ""}[0-9]{${v.cifras}}$`;
-  var reglaDe = (v) => v.clase === "opciones" ? `Una opción de ${v.opciones.length}` : v.clase === "multiple" ? `Una o varias opciones de ${v.opciones.length}` : v.clase === "entero" ? `${v.decimales ? "Número" : "Entero"} de ${v.minimo} a ${v.maximo}` : v.clase === "calculada" ? "Calculada" : v.cifras ? `${v.prefijo ? `${v.prefijo}, guion y ` : ""}${v.cifras} ${v.cifras === 1 ? "cifra" : "cifras"}` : "Texto sin formato fijo";
-  function escalaDe(e2, i2, valores2) {
-    if (i2.tipo === "porcentaje") return { minimo: 0, maximo: 100, unidad: "%" };
-    const v = valores2.filter((x2) => Number.isFinite(x2)), redondo = (x2) => {
-      if (x2 <= 0) return 0;
-      const p2 = 10 ** Math.floor(Math.log10(x2));
-      return [1, 2, 2.5, 5, 10].find((k) => k * p2 >= x2 - 1e-9) * p2;
-    };
-    return { minimo: -redondo(-Math.min(0, ...v)) || 0, maximo: redondo(Math.max(0, ...v)) || 1, unidad: unidadDe(e2, i2) };
-  }
-
   // src/dominio/medicion/evaluar.js
   var FALTA = { estado: "falta" };
   var NO = { estado: "no" };
@@ -17360,13 +17365,13 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     }
     return [...out.values()];
   }
-  var mostrar = (v, valor, union = ", ") => valor === null || valor === void 0 ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x2) => rotuloDe2(v, x2)).join(union) : v.clase === "opciones" ? rotuloDe2(v, valor) : String(valor);
+  var mostrar = (v, valor, union = ", ") => valor === null || valor === void 0 ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x2) => rotuloDe(v, x2)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : String(valor);
   var estadoRegistro = (r2) => r2.apartado ? "apartado" : !r2.codigo || r2.porRevisar.length ? "revisar" : "estandar";
   var ESTADO_REGISTRO = { estandar: "En el estándar", revisar: "Por revisar", apartado: "Repetido, no suma" };
   function categoria(e2, r2, id) {
     if (id === "grupo") return r2.grupo;
     const v = variableDe(e2, id), d = valorDe(e2, { ...r2, codigo: r2.codigo ?? "" }, id), { x: x2 } = d;
-    return d.estado !== "dato" ? null : v.clase === "entero" ? tramosDe(v).findLast((t) => x2 >= t.desde && x2 <= v.maximo)?.rotulo ?? null : rotuloDe2(v, x2);
+    return d.estado !== "dato" ? null : v.clase === "entero" ? tramosDe(v).findLast((t) => x2 >= t.desde && x2 <= v.maximo)?.rotulo ?? null : rotuloDe(v, x2);
   }
 
   // src/textos/formatos.js
@@ -19979,7 +19984,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       if (duda.length) razones.push({ nivel: "reservas", texto: `Falta confirmar si ${una ? `la pregunta de "${f.nombre}" es equivalente` : `"${f.nombre}" preguntó lo mismo en ${nombres(duda)}`}` });
       for (const v of preguntas) {
         const faltan = (f.sinOpciones[v.id] ?? []).filter((o2) => v.opciones?.some((x2) => x2.valor === o2));
-        if (faltan.length) razones.push({ nivel: "reservas", texto: `"${f.nombre}" no ofrecía la opción ${faltan.map((o2) => `"${rotuloDe2(v, o2)}"`).join(", ")}${una ? "" : ` en "${nombreVariable(v)}"`}. No se sabe qué respondieron esas personas y el rango no lo incluye` });
+        if (faltan.length) razones.push({ nivel: "reservas", texto: `"${f.nombre}" no ofrecía la opción ${faltan.map((o2) => `"${rotuloDe(v, o2)}"`).join(", ")}${una ? "" : ` en "${nombreVariable(v)}"`}. No se sabe qué respondieron esas personas y el rango no lo incluye` });
       }
     }
     return { nivel: razones.some((r2) => r2.nivel === "no") ? "no" : razones.length ? "reservas" : "comparable", razones };
@@ -20457,9 +20462,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   }
   function xlsform(e2, version) {
     const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"]], choices = [["list_name", "name", "label"]];
-    const abre = (c) => c && condicionesDe({}, { si: c }).length ? cumpleX(e2, c).replace(/^\((.*)\)$/, "$1") : "", usados = [...e2.variables, ...e2.indicadores].flatMap((x2) => [x2.id, `${x2.id}_base`]);
+    const abre = (x2) => {
+      const c = condicionesDe({}, { si: x2.si, ademas: x2.ademas }).map((y) => cumpleX(e2, y));
+      return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1");
+    }, usados = [...e2.variables, ...e2.indicadores].flatMap((x2) => [x2.id, `${x2.id}_base`]);
     const pregunta = (v) => {
-      const rel = abre(v.si), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
+      const rel = abre(v), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
       if (conOpciones(v)) {
         const solas = v.clase === "multiple" ? v.opciones.filter((x2) => x2.sola) : [];
         survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, solas.map((x2) => `not(selected(., '${x2.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? `${enLista(solas.map((x2) => `"${limpio(x2.rotulo)}"`))} no se combina con otras respuestas.` : "", ""]);
@@ -20472,7 +20480,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       if (s) {
         const n = idDesde(`s ${s.nombre}`, usados);
         usados.push(n);
-        survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s.si), "", "", ""]);
+        survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s), "", "", ""]);
       }
       variables.forEach(pregunta);
       if (s) survey.push(["end_group", "", "", "", "", "", "", "", ""]);
@@ -22022,6 +22030,7 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
   var UNION = { todas: "Todas", alguna: "Alguna" };
   var SENTIDO = { sube: "O más", baja: "O menos" };
   var pide = (e2, c) => c.vals ? c.vals.map((x2) => variableDe(e2, c.v).opciones.find((o2) => o2.valor === x2)?.rotulo ?? x2).join(c.todas ? " + " : "; ") : `${c.op} ${c.n ?? ""}`;
+  var segunDe = (e2, x2) => [saltosDe(x2).map((c) => c.v).join(" | "), saltosDe(x2).map((c) => pide(e2, c)).join(" | ")];
   function hojasDeFicha(e2) {
     return [
       { nombre: "estudio", anchos: [30, 70], filas: [["Campo", "Contenido"], ["Estudio", e2.nombre], ["Registro, en singular", e2.uno], ["Registro, en plural", e2.varios]] },
@@ -22032,10 +22041,10 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
       { nombre: "condiciones", anchos: [18, 22, 24, 50], filas: [["Columna", "Uso", "Variable", "Respuestas"], ...e2.indicadores.flatMap((i2) => ["cond", "base"].flatMap((k) => i2[k].map((c) => [i2.id, LUGAR[k], c.v, pide(e2, c)])))] },
       { nombre: "variables", anchos: [22, 14, 10, 26, 50, 50, 10, 10, 14, 18, 10, 10, 24, 30, 36, 18, 12], filas: [
         ["Variable", "Tipo", "Cruce", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Unidad", "Tramos desde", "Prefijo", "Cifras", "Se pregunta según", "Con respuesta", "Cálculo", "Sección", "Decimales"],
-        ...e2.variables.map((v) => [v.id, CLASE[v.clase], v.cruce ? "Sí" : "", v.nombre ?? "", v.pregunta, v.ayuda, v.minimo ?? "", v.maximo ?? "", v.unidad ?? "", v.tramos?.join(", ") ?? "", v.prefijo ?? "", v.cifras ?? "", v.si?.v ?? "", v.si ? pide(e2, v.si) : "", v.clase === "calculada" ? `${v.a} ${SIGNO[v.op]} ${v.b}` : "", v.seccion ?? "", v.decimales ? "Sí" : ""])
+        ...e2.variables.map((v) => [v.id, CLASE[v.clase], v.cruce ? "Sí" : "", v.nombre ?? "", v.pregunta, v.ayuda, v.minimo ?? "", v.maximo ?? "", v.unidad ?? "", v.tramos?.join(", ") ?? "", v.prefijo ?? "", v.cifras ?? "", ...segunDe(e2, v), v.clase === "calculada" ? `${v.a} ${SIGNO[v.op]} ${v.b}` : "", v.seccion ?? "", v.decimales ? "Sí" : ""])
       ] },
       { nombre: "opciones", anchos: [22, 34, 24, 22], filas: [["Variable", "Opción", "Nombre en Kobo", "No se combina"], ...e2.variables.flatMap((v) => (v.opciones ?? []).map((o2) => [v.id, o2.rotulo, o2.valor, o2.sola ? "Sí" : ""]))] },
-      { nombre: "secciones", anchos: [18, 44, 24, 30], filas: [["Sección", "Nombre", "Se pregunta según", "Con respuesta"], ...(e2.secciones ?? []).map((s) => [s.id, s.nombre, s.si?.v ?? "", s.si ? pide(e2, s.si) : ""])] }
+      { nombre: "secciones", anchos: [18, 44, 24, 30], filas: [["Sección", "Nombre", "Se pregunta según", "Con respuesta"], ...(e2.secciones ?? []).map((s) => [s.id, s.nombre, ...segunDe(e2, s)])] }
     ];
   }
   var afirma = (t) => /^(si|x|1)$/.test(clave(t));
@@ -22076,9 +22085,13 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
       if (!m) throw new Error(`La condición sobre "${v}" necesita un signo y un número, como ">= 3"`);
       return { v, op: m[1] ?? "=", n: numero(m[2]) };
     };
+    const varias2 = (segun, texto4, donde) => {
+      const r2 = limpio(texto4).split(/\s*\|\s*/);
+      return segun.split(/\s*\|\s*/).filter(Boolean).map((v, k) => condicion(existe(v, donde), r2[k] ?? ""));
+    };
     const hojaS = de("secciones"), secciones = (hojaS ? filas(hojaS) : []).map((s) => {
       const id = limpio(s.seccion), segun = limpio(s["se pregunta segun"]);
-      return { id, nombre: limpio(s.nombre), si: segun ? condicion(existe(segun, `La condición de la sección "${id}"`), s["con respuesta"]) : null };
+      return conSaltos({ id, nombre: limpio(s.nombre) }, varias2(segun, s["con respuesta"], `La condición de la sección "${id}"`));
     });
     const enSeccion = (s, id) => {
       if (!secciones.some((x2) => x2.id === s)) throw new Error(`La variable "${id}" nombra la sección "${s}", que no está en la hoja "secciones"`);
@@ -22087,7 +22100,7 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
     const variables = filasV.map((f) => {
       const id = limpio(f.variable), clase = buscar(CLASE, f.tipo), segun = limpio(f["se pregunta segun"]);
       if (!clase) throw new Error(`La variable "${id}" tiene un tipo que no se reconoce. Puede ser ${Object.values(CLASE).join(", ")}`);
-      const comun = { id, ...clase === "codigo" && { uso: "identificacion" }, clase, nombre: limpio(f.nombre), pregunta: limpio(f.pregunta), ayuda: limpio(f.ayuda), ...afirma(f.cruce) && { cruce: true }, ...segun && { si: condicion(existe(segun, `La condición de "${id}"`), f["con respuesta"]) }, ...limpio(f.seccion) && { seccion: enSeccion(limpio(f.seccion), id) } };
+      const comun = { id, ...clase === "codigo" && { uso: "identificacion" }, clase, nombre: limpio(f.nombre), pregunta: limpio(f.pregunta), ayuda: limpio(f.ayuda), ...afirma(f.cruce) && { cruce: true }, ...segun && conSaltos({}, varias2(segun, f["con respuesta"], `La condición de "${id}"`)), ...limpio(f.seccion) && { seccion: enSeccion(limpio(f.seccion), id) } };
       if (clase === "codigo") return { ...comun, prefijo: limpio(f.prefijo).toUpperCase(), cifras: numero(f.cifras) ?? 0 };
       if (conOpciones({ clase })) return { ...comun, opciones: opciones2[id] ?? [] };
       if (clase === "entero") {
@@ -22212,8 +22225,8 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
   };
   var enCondiciones = (e2, f) => ({
     ...e2,
-    variables: e2.variables.map((v) => v.si ? { ...v, si: f(v.si) } : v),
-    ...e2.secciones && { secciones: e2.secciones.map((s) => s.si ? { ...s, si: f(s.si) } : s) },
+    variables: e2.variables.map((v) => v.si ? conSaltos(v, saltosDe(v).map(f).filter(Boolean)) : v),
+    ...e2.secciones && { secciones: e2.secciones.map((x2) => x2.si ? conSaltos(x2, saltosDe(x2).map(f).filter(Boolean)) : x2) },
     indicadores: e2.indicadores.map((i2) => ({ ...i2, cond: i2.cond.map(f).filter(Boolean), base: i2.base.map(f).filter(Boolean) }))
   });
   function conectar(e2, i2, id, lugar2) {
@@ -22244,7 +22257,7 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
   var anteriores = (e2, k) => e2.variables.slice(0, k).filter((v) => v.clase !== "codigo");
   function rotas(e2) {
     const lugar2 = new Map(e2.variables.map((v, k) => [v.id, k]));
-    return e2.variables.flatMap((v) => [v.si?.v, seccionDe(e2, v)?.si?.v, ...v.clase === "calculada" ? [v.a, v.b] : []].filter((x2) => x2 && lugar2.get(x2) >= lugar2.get(v.id)).map((x2) => [v.id, x2]));
+    return e2.variables.flatMap((v) => [...[...saltosDe(v), ...saltosDe(seccionDe(e2, v))].map((c) => c.v), ...v.clase === "calculada" ? [v.a, v.b] : []].filter((x2) => x2 && lugar2.get(x2) >= lugar2.get(v.id)).map((x2) => [v.id, x2]));
   }
   function probar(e2, variables) {
     const juntas = [];
@@ -22325,7 +22338,7 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
       saltar: (destino, origen) => {
         const o2 = variableDe(e2, origen), d = variableDe(e2, destino);
         if (!posiblesSaltos(e2, destino).includes(o2)) return avisar(`"${nombreVariable(o2)}" va después en el formulario y no puede abrir una pregunta anterior.`);
-        enVariable(destino, (v) => ({ ...v, si: v.si?.v === origen ? v.si : saltoNuevo(o2) }), `"${nombreVariable(d)}" depende de "${nombreVariable(o2)}". Falta elegir la respuesta`);
+        enVariable(destino, (v) => saltosDe(v).some((c) => c.v === origen) ? v : conSaltos(v, [...saltosDe(v), saltoNuevo(o2)]), `"${nombreVariable(d)}" depende de "${nombreVariable(o2)}". Falta elegir la respuesta`);
         elegir({ tipo: "v", id: destino });
       },
       nuevoIndicador: () => {
@@ -22497,17 +22510,22 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
       o2.id === valor && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Check, { size: 16, "aria-hidden": true })
     ] }, o2.id)) });
   }
-  function Condicion({ e: e2, si, saltos, alCambiar, rotulo: rotulo2 }) {
-    const fuente2 = si && variableDe(e2, si.v);
+  function Condiciones({ e: e2, de, saltos, alCambiar, rotulo: rotulo2 }) {
+    const lista = saltosDe(de), poner3 = (k, c) => alCambiar(conSaltos(de, c ? lista.toSpliced(k, 1, c) : lista.toSpliced(k, 1)));
+    const elegir = (k, c, texto4, clase) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Ranura, { rotulo: k ? `${rotulo2}, ${k + 1}` : rotulo2, texto: c ? `si ${nombreVariable(variableDe(e2, c.v))}` : texto4, vacio: "Añadir condición", clase, children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Menu, { rotulo: rotulo2, valor: c?.v ?? "", opciones: [...c || !k ? [{ id: "", nombre: lista.length > 1 ? "Quitar esta condición" : "Siempre" }] : [], ...saltos.map((x2) => ({ id: x2.id, nombre: `Según ${nombreVariable(x2)}`, detalle: x2.nombre ? x2.pregunta : "" }))], alElegir: (id) => {
+      if (id !== (c?.v ?? "")) poner3(k, id ? saltoNuevo(variableDe(e2, id)) : null);
+      cerrar();
+    } }) });
+    if (!lista.length) return elegir(0, null, "siempre");
     return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Ranura, { rotulo: rotulo2, texto: si ? `si ${nombreVariable(fuente2)}` : "siempre", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Menu, { rotulo: rotulo2, valor: si?.v ?? "", opciones: [{ id: "", nombre: "Siempre" }, ...saltos.map((x2) => ({ id: x2.id, nombre: `Según ${nombreVariable(x2)}`, detalle: x2.nombre ? x2.pregunta : "" }))], alElegir: (id) => {
-        alCambiar(!id ? null : si?.v === id ? si : saltoNuevo(variableDe(e2, id)));
-        cerrar();
-      } }) }),
-      si && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+      lista.map((c, k) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { children: [
+        k > 0 && " y ",
+        elegir(k, c),
         " es ",
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(RanuraRespuesta, { e: e2, c: si, rotulo: `Respuesta de ${nombreVariable(fuente2)}`, alCambiar })
-      ] })
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(RanuraRespuesta, { e: e2, c, rotulo: `Respuesta de ${nombreVariable(variableDe(e2, c.v))}`, alCambiar: (x2) => poner3(k, x2) })
+      ] }, k)),
+      " ",
+      lista.every((c) => respuesta(e2, c)) && elegir(lista.length, null, "", "ranura--mas")
     ] });
   }
   function RanuraRespuesta({ e: e2, c, alCambiar, alQuitar, abierta, alCerrar, rotulo: rotulo2 }) {
@@ -22745,7 +22763,7 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
       (conOpciones(v) || v.clase === "entero") && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("p", { className: "frase", children: [
           "Se pregunta ",
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Condicion, { e: e2, si: v.si, saltos, rotulo: "Condición de la pregunta", alCambiar: (si) => a.variable(v.id, { si }, `si:${v.id}`) })
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Condiciones, { e: e2, de: v, saltos, rotulo: "Condición de la pregunta", alCambiar: ({ si, ademas }) => a.variable(v.id, { si, ademas }, `si:${v.id}`) })
         ] }),
         v.clase !== "multiple" && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("label", { className: "casilla", children: [
           /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("input", { type: "checkbox", checked: Boolean(v.cruce), onChange: (x2) => poner3({ cruce: x2.target.checked }) }),
@@ -22850,6 +22868,19 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
     if (union === "and" && leidas.length > 1) return a.varias ? { v: a.v, vals, todas: true } : null;
     return { v: a.v, vals };
   }
+  function leerCondiciones(expresion, de) {
+    const sola = leerCondicion(expresion, de);
+    if (sola) return [sola];
+    const grupos = /* @__PURE__ */ new Map(), partes3 = partir(pelar(expresion), "and").filter((x2) => !VACIA.test(x2));
+    if (partes3.length < 2) return null;
+    for (const p2 of partes3) {
+      const n = new RegExp(V).exec(p2)?.[1], v = de(n), k = v?.opciones ? n : p2;
+      if (!v) return null;
+      grupos.set(k, [...grupos.get(k) ?? [], p2]);
+    }
+    const out = [...grupos.values()].map((g) => leerCondicion(g.map((x2) => `(${x2})`).join(" and "), de));
+    return out.every(Boolean) ? out : null;
+  }
   function leerLimites(t, decimales) {
     const out = {};
     for (const m of t.matchAll(/(?<![\w.}])\.\s*(>=|<=|>|<)\s*(\d+(?:\.\d+)?)(?![\d.])/g)) {
@@ -22894,10 +22925,10 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
     let codigo2 = null;
     const omitir = (f, motivo) => omitidas.push({ nombre: enIdioma(f, "label", idioma) || f.name || f.type, motivo });
     const condicion = (t, avisos, que) => {
-      if (!t) return null;
-      const c = leerCondicion(t, (n) => porNombre.get(n));
+      if (!t) return [];
+      const c = leerCondiciones(t, (n) => porNombre.get(n));
       if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`);
-      return c;
+      return c ?? [];
     };
     for (const f of tabla3(encuesta)) {
       const tipo = f.type.toLowerCase().replace(/\s+/g, " "), [clase, lista] = [tipo.split(" ")[0], f.type.split(/\s+/)[1]];
@@ -22907,12 +22938,8 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
           pila.push({ repite: true, nombre });
           continue;
         }
-        let si = condicion(f.relevant, avisos2, "de su sección");
-        if (arriba?.seccion?.si) {
-          if (si) avisos2.push(`La sección está dentro de "${arriba.seccion.nombre}" y conserva solo su propia condición`);
-          else if (!f.relevant) ({ si } = arriba.seccion);
-        }
-        const seccion = { id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre: arriba?.seccion && !nombre ? arriba.seccion.nombre : nombre, si };
+        const propias = condicion(f.relevant, avisos2, "de su sección");
+        const seccion = conSaltos({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre: arriba?.seccion && !nombre ? arriba.seccion.nombre : nombre }, [...saltosDe(arriba?.seccion), ...propias]);
         secciones.push(seccion);
         pila.push({ seccion, avisos: avisos2 });
         continue;
@@ -22968,7 +22995,7 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
         omitir(f, MOTIVO[clase] ?? `Tipo "${clase}"`);
         continue;
       }
-      if (v.clase !== "calculada") v.si = condicion(f.relevant, avisos, "de la pregunta");
+      if (v.clase !== "calculada") v = conSaltos(v, condicion(f.relevant, avisos, "de la pregunta"));
       usados.push(id);
       porNombre.set(f.name, v);
       if (id !== f.name.toLowerCase()) avisos.push(`En la base se llama "${id}"`);
@@ -22982,22 +23009,19 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
     const hay = new Set(e2.variables.map((v) => v.id)), todas3 = new Map(leido.preguntas.map((p2) => [p2.variable.id, p2.variable])), pide2 = new Set(elegidas.filter((id) => todas3.has(id)));
     for (const id of pide2) {
       const v = todas3.get(id), s = leido.secciones.find((x2) => x2.id === v.seccion);
-      for (const x2 of [v.si?.v, s?.si?.v, v.a, v.b]) if (x2 && todas3.has(x2)) pide2.add(x2);
+      for (const x2 of [...[...saltosDe(v), ...saltosDe(s)].map((c2) => c2.v), v.a, v.b]) if (x2 && todas3.has(x2)) pide2.add(x2);
     }
     const nuevas = leido.preguntas.map((p2) => p2.variable).filter((v) => pide2.has(v.id) && !hay.has(v.id)), usadas = (e2.secciones ?? []).map((s) => s.id), cual = {};
+    const vale = (s) => {
+      const v = e2.variables.find((x2) => x2.id === s.v);
+      return !v || (s.vals ? s.vals.every((y) => v.opciones?.some((o2) => o2.valor === y)) : !v.opciones) ? s : null;
+    }, valen = (x2) => conSaltos(x2, saltosDe(x2).map(vale).filter(Boolean));
     const secciones = leido.secciones.filter((s) => nuevas.some((v) => v.seccion === s.id)).map((s) => {
       cual[s.id] = idDesde(s.id, usadas);
       usadas.push(cual[s.id]);
       return { ...s, id: cual[s.id] };
-    });
-    const vale = (s) => {
-      const v = s && e2.variables.find((x2) => x2.id === s.v);
-      return !v || (s.vals ? s.vals.every((y) => v.opciones?.some((o2) => o2.valor === y)) : !v.opciones) ? s ?? null : null;
-    };
-    secciones.forEach((s) => {
-      s.si = vale(s.si);
-    });
-    const variables = [...e2.variables, ...nuevas.map((v) => ({ ...v, ..."si" in v && { si: vale(v.si) }, ...v.seccion && { seccion: cual[v.seccion] } }))], c = conCodigo && leido.codigo;
+    }).map((s) => valen(s));
+    const variables = [...e2.variables, ...nuevas.map((v) => ({ ...v, ..."si" in v && valen(v), ...v.seccion && { seccion: cual[v.seccion] } }))], c = conCodigo && leido.codigo;
     return { nuevas: nuevas.length, estudio: { ...e2, secciones: [...e2.secciones ?? [], ...secciones], variables: c ? variables.map((v) => v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda } : v) : variables } };
   }
 
@@ -23159,7 +23183,7 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
     return `M${x1} ${y1}H${xm - h12 * r2}A${r2} ${r2} 0 0 ${h12 * s > 0 ? 1 : 0} ${xm} ${y1 + s * r2}V${y2 - s * r2}A${r2} ${r2} 0 0 ${h22 * s > 0 ? 0 : 1} ${xm + h22 * r2} ${y2}H${x2}`;
   }
   var uniones = (e2) => e2.indicadores.flatMap((i2) => [...i2.tipo === "porcentaje" ? i2.cond.map((k) => ({ de: k.v, a: k.id })) : [i2.num && { de: i2.num, a: `${i2.id}:num` }, i2.tipo === "razon" && i2.den && { de: i2.den, a: `${i2.id}:den` }], ...i2.base.map((k) => ({ de: k.v, a: k.id, base: true }))].filter(Boolean).map((x2) => ({ ...x2, ind: i2.id })));
-  var internas = (e2) => e2.variables.flatMap((v) => v.clase === "calculada" ? [.../* @__PURE__ */ new Set([v.a, v.b])].map((x2) => ({ de: x2, a: v.id })) : v.si ? [{ de: v.si.v, a: v.id }] : []).concat((e2.secciones ?? []).filter((s) => s.si && e2.variables.some((v) => v.seccion === s.id)).map((s) => ({ de: s.si.v, a: `s:${s.id}` })));
+  var internas = (e2) => e2.variables.flatMap((v) => v.clase === "calculada" ? [.../* @__PURE__ */ new Set([v.a, v.b])].map((x2) => ({ de: x2, a: v.id })) : [...new Set(saltosDe(v).map((c) => c.v))].map((x2) => ({ de: x2, a: v.id }))).concat((e2.secciones ?? []).filter((s) => e2.variables.some((v) => v.seccion === s.id)).flatMap((s) => [...new Set(saltosDe(s).map((c) => c.v))].map((x2) => ({ de: x2, a: `s:${s.id}` }))));
   function useLineas(caja, e2) {
     const [lineas, trazar] = (0, import_react21.useState)([]);
     (0, import_react21.useLayoutEffect)(() => {
@@ -23346,7 +23370,7 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
       ] })
     ] });
   }
-  var soloSi = (e2, c) => `Solo si ${nombreVariable(variableDe(e2, c.v))} es ${respuesta(e2, c) || "(falta la respuesta)"}`;
+  var soloSi = (e2, v) => `Solo si ${enLista(saltosDe(v).map((c) => `${nombreVariable(variableDe(e2, c.v))} es ${respuesta(e2, c) || "(falta la respuesta)"}`))}`;
   function Seccion({ e: e2, s, otras, acciones: a, children }) {
     const n = nombreSeccion(s);
     return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("li", { className: "seccion", children: [
@@ -23362,14 +23386,14 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc2(x2.
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("p", { className: "frase", children: [
         "Se abre ",
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Condicion, { e: e2, si: s.si, saltos: saltosDeSeccion(e2, s.id), rotulo: `Condición de la sección ${n}`, alCambiar: (si) => a.seccion(s.id, { si }) })
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Condiciones, { e: e2, de: s, saltos: saltosDeSeccion(e2, s.id), rotulo: `Condición de la sección ${n}`, alCambiar: ({ si, ademas }) => a.seccion(s.id, { si, ademas }) })
       ] }),
       children,
       /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(NuevaVariable, { e: e2, a, seccion: s.id, texto: "Pregunta", clase: "boton boton--borde boton--compacto", existentes: otras })
     ] });
   }
   function Pregunta({ e: e2, v, abierta, usos: u, acciones: a }) {
-    const I = ICONO[v.clase], apoyo = v.clase === "calculada" ? `Calculada: ${formula(e2, v)}` : v.si ? soloSi(e2, v.si) : u.map((x2) => x2.nombre).join(", ") || "Sin uso: no entra al formulario";
+    const I = ICONO[v.clase], apoyo = v.clase === "calculada" ? `Calculada: ${formula(e2, v)}` : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi(e2, v) : u.map((x2) => x2.nombre).join(", ");
     return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("li", { className: cx("reactivo", !u.length && "reactivo--suelto", abierta && "reactivo--abierto"), children: [
       /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "reactivo__fila", children: [
         /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("button", { type: "button", className: "reactivo__texto", "aria-expanded": abierta, onClick: () => a.elegir(abierta ? null : { tipo: "v", id: v.id }), children: [

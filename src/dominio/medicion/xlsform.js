@@ -43,9 +43,9 @@ export function bloques(e, variables = enFormulario(e)) {
 /** Hojas survey, choices y settings. */
 export function xlsform(e, version) {
   const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"]], choices = [["list_name", "name", "label"]];
-  const abre = (c) => (c && condicionesDe({}, { si: c }).length ? cumpleX(e, c).replace(/^\((.*)\)$/, "$1") : ""), usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);
+  const abre = (x) => { const c = condicionesDe({}, { si: x.si, ademas: x.ademas }).map((y) => cumpleX(e, y)); return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1"); }, usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);
   const pregunta = (v) => {
-    const rel = abre(v.si), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
+    const rel = abre(v), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
     if (conOpciones(v)) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
       survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? `${enLista(solas.map((x) => `"${limpio(x.rotulo)}"`))} no se combina con otras respuestas.` : "", ""]);
@@ -55,7 +55,7 @@ export function xlsform(e, version) {
     else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(v.a)} != '' and ${S(v.b)} != ''${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
   };
   for (const { seccion: s, variables } of bloques(e)) {
-    if (s) { const n = idDesde(`s ${s.nombre}`, usados); usados.push(n); survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s.si), "", "", ""]); }
+    if (s) { const n = idDesde(`s ${s.nombre}`, usados); usados.push(n); survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s), "", "", ""]); }
     variables.forEach(pregunta);
     if (s) survey.push(["end_group", "", "", "", "", "", "", "", ""]);
   }

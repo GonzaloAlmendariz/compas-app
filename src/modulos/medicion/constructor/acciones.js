@@ -1,7 +1,7 @@
 // Lo que se puede hacer con el estándar desde el mapa, la frase y el formulario. Todo cambio se puede deshacer.
 import { useCallback, useState } from "react";
 import { conectar, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
-import { bloqueada, cambiarOpcion, nombreIndicador, nombreSeccion, nombreVariable, variableDe } from "../../../dominio/medicion/estandar.js";
+import { bloqueada, cambiarOpcion, conSaltos, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { idDesde } from "../../../dominio/util.js";
 import { avisar, cambiarEstudio } from "../../../estado/tienda.js";
 
@@ -31,7 +31,7 @@ export function useAcciones(e, elegir) {
     saltar: (destino, origen) => {
       const o = variableDe(e, origen), d = variableDe(e, destino);
       if (!posiblesSaltos(e, destino).includes(o)) return avisar(`"${nombreVariable(o)}" va después en el formulario y no puede abrir una pregunta anterior.`);
-      enVariable(destino, (v) => ({ ...v, si: v.si?.v === origen ? v.si : saltoNuevo(o) }), `"${nombreVariable(d)}" depende de "${nombreVariable(o)}". Falta elegir la respuesta`);
+      enVariable(destino, (v) => (saltosDe(v).some((c) => c.v === origen) ? v : conSaltos(v, [...saltosDe(v), saltoNuevo(o)])), `"${nombreVariable(d)}" depende de "${nombreVariable(o)}". Falta elegir la respuesta`);
       elegir({ tipo: "v", id: destino });
     },
     nuevoIndicador: () => { const i = indicadorNuevo(e); cambiarEstudio((x) => ({ indicadores: [...x.indicadores, i] }), "Indicador añadido"); elegir({ tipo: "i", id: i.id }); },

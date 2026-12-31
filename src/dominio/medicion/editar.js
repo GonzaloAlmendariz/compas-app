@@ -1,6 +1,6 @@
 // Cambios al estándar desde el constructor: unir, retirar y ordenar variables. Funciones puras.
 import { idDesde } from "../util.js";
-import { conOpciones, esNumero, nombreVariable, seccionDe, usos, variableDe } from "./estandar.js";
+import { conOpciones, conSaltos, esNumero, nombreVariable, saltosDe, seccionDe, usos, variableDe } from "./estandar.js";
 
 let serie = 0;
 export const idCondicion = () => `c${Date.now().toString(36)}${serie++}`;
@@ -9,7 +9,7 @@ export const condicionNueva = (v) => (conOpciones(v) ? { id: idCondicion(), v: v
 /** Condición que abre una pregunta o una sección, todavía sin respuesta. */
 export const saltoNuevo = (v) => { const { id, ...c } = condicionNueva(v); return c; };
 /** Aplica un cambio a toda condición del estándar: las que abren preguntas y secciones, y las de los indicadores. */
-const enCondiciones = (e, f) => ({ ...e, variables: e.variables.map((v) => (v.si ? { ...v, si: f(v.si) } : v)), ...(e.secciones && { secciones: e.secciones.map((s) => (s.si ? { ...s, si: f(s.si) } : s)) }),
+const enCondiciones = (e, f) => ({ ...e, variables: e.variables.map((v) => (v.si ? conSaltos(v, saltosDe(v).map(f).filter(Boolean)) : v)), ...(e.secciones && { secciones: e.secciones.map((x) => (x.si ? conSaltos(x, saltosDe(x).map(f).filter(Boolean)) : x)) }),
   indicadores: e.indicadores.map((i) => ({ ...i, cond: i.cond.map(f).filter(Boolean), base: i.base.map(f).filter(Boolean) })) });
 
 /** Une una variable a un indicador en el lugar que le toca. { indicador, condicion } o { motivo } si no se puede. */
@@ -45,7 +45,7 @@ const anteriores = (e, k) => e.variables.slice(0, k).filter((v) => v.clase !== "
 /** Dependencias que el orden no respeta: [la que depende, de quién]. */
 function rotas(e) {
   const lugar = new Map(e.variables.map((v, k) => [v.id, k]));
-  return e.variables.flatMap((v) => [v.si?.v, seccionDe(e, v)?.si?.v, ...(v.clase === "calculada" ? [v.a, v.b] : [])].filter((x) => x && lugar.get(x) >= lugar.get(v.id)).map((x) => [v.id, x]));
+  return e.variables.flatMap((v) => [...[...saltosDe(v), ...saltosDe(seccionDe(e, v))].map((c) => c.v), ...(v.clase === "calculada" ? [v.a, v.b] : [])].filter((x) => x && lugar.get(x) >= lugar.get(v.id)).map((x) => [v.id, x]));
 }
 /** El orden nuevo, con cada sección junta, o el motivo que lo impide. */
 function probar(e, variables) {

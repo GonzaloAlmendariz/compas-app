@@ -1,3 +1,4 @@
+import { saltosDe } from "../dominio/medicion/estandar.js";
 // Guardado en este navegador. Una sola clave con todo el trabajo y su número de formato.
 const CLAVE = "compas.trabajo", ANTERIOR = "cotejo.trabajo"; // el trabajo guardado con el nombre anterior también se abre
 export const FORMATO = 1;
@@ -47,8 +48,8 @@ export function revisarEstudio(x) {
   const listas = ["variables", "padron", "fuentes"], objetos = ["valores", "repetidos"], objeto = (y) => y && typeof y === "object" && !Array.isArray(y);
   if (!objeto(x) || listas.some((k) => !Array.isArray(x[k])) || objetos.some((k) => !objeto(x[k])) || (!Array.isArray(x.indicadores) && !objeto(x.indicador))) throw new Error("El archivo no es un estudio de Compás o está incompleto");
   const e = convertir(x), ids = new Set(e.variables.map((v) => v.id)), secciones = e.secciones ?? [], grupos = new Set((Array.isArray(secciones) ? secciones : []).map((s) => s?.id));
-  if (e.variables.filter((v) => v.clase === "codigo").length !== 1 || e.variables.some((v) => ((v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones)) || (v.seccion && !grupos.has(v.seccion)) || (v.si && !ids.has(v.si.v)) || (v.clase === "calculada" && !(ids.has(v.a) && ids.has(v.b))))) throw new Error("El estudio tiene variables incompletas");
-  if (!Array.isArray(secciones) || secciones.some((s) => !s?.id || (s.si && !ids.has(s.si.v)))) throw new Error("El estudio tiene una sección incompleta");
+  if (e.variables.filter((v) => v.clase === "codigo").length !== 1 || e.variables.some((v) => ((v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones)) || (v.seccion && !grupos.has(v.seccion)) || saltosDe(v).some((c) => !ids.has(c.v)) || (v.clase === "calculada" && !(ids.has(v.a) && ids.has(v.b))))) throw new Error("El estudio tiene variables incompletas");
+  if (!Array.isArray(secciones) || secciones.some((s) => !s?.id || saltosDe(s).some((c) => !ids.has(c.v)))) throw new Error("El estudio tiene una sección incompleta");
   if (e.indicadores.some((i) => !Array.isArray(i.cond) || !Array.isArray(i.base) || [...i.cond, ...i.base].some((c) => !ids.has(c.v)) || [i.num, i.den].some((v) => v && !ids.has(v)))) throw new Error("El estudio tiene un indicador incompleto");
   if (e.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !objeto(f.preguntas) || !objeto(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
   return e;

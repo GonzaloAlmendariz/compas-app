@@ -7,7 +7,7 @@ import { calcular, crucesDe, cruzar, medicionesConDatos, pasos } from "../../../
 import { contar } from "../../../textos/formatos.js";
 import { Boton, Campo, CampoNumero } from "../../../ui/piezas.jsx";
 import { Rango, conUnidad } from "../../../ui/rango.jsx";
-import { Condicion, Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
+import { Condiciones, Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
 
 const elegibles = (e, filtro, usadas = []) => e.variables.filter((v) => v.clase !== "codigo" && filtro(v)).map((v) => ({ id: v.id, nombre: nombreVariable(v), detalle: v.clase === "calculada" ? formula(e, v) : v.nombre ? v.pregunta : "", motivo: usadas.includes(v.id) ? "Ya está en la frase" : "" }));
 
@@ -98,7 +98,7 @@ export function EditorVariable({ e, v, acciones: a }) {
     {v.clase === "codigo" && <div className="linea linea--campos"><Campo rotulo="Prefijo"><input type="text" value={v.prefijo} onChange={(x) => poner({ prefijo: x.target.value.toUpperCase().replace(/[^A-Z]/g, "") })} /></Campo><Campo rotulo="Cifras" nota="0 si no hay formato fijo"><CampoNumero valor={v.cifras} alCambiar={(cifras) => poner({ cifras })} /></Campo></div>}
     {v.clase !== "codigo" && (e.secciones?.length > 0) && <Campo rotulo="Sección"><select value={v.seccion ?? ""} onChange={(x) => a.llevar(v.id, x.target.value || null)}><option value="">Sin sección</option>{e.secciones.map((s) => <option key={s.id} value={s.id}>{nombreSeccion(s)}</option>)}</select></Campo>}
     {(conOpciones(v) || v.clase === "entero") && <>
-      <p className="frase">Se pregunta <Condicion e={e} si={v.si} saltos={saltos} rotulo="Condición de la pregunta" alCambiar={(si) => a.variable(v.id, { si }, `si:${v.id}`)} /></p>
+      <p className="frase">Se pregunta <Condiciones e={e} de={v} saltos={saltos} rotulo="Condición de la pregunta" alCambiar={({ si, ademas }) => a.variable(v.id, { si, ademas }, `si:${v.id}`)} /></p>
       {v.clase !== "multiple" && <label className="casilla"><input type="checkbox" checked={Boolean(v.cruce)} onChange={(x) => poner({ cruce: x.target.checked })} /><span>Usar como cruce de resultados</span></label>}
       {v.cruce && v.clase === "entero" && <Tramos key={v.id} v={v} poner={poner} />}</>}
     <NombreEnBase key={v.id} e={e} x={v} rotulo="Columna en la base" renombrar={(id) => a.renombrarVariable(v.id, id)} />

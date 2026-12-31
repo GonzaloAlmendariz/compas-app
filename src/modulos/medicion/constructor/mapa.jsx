@@ -2,7 +2,7 @@
 // Se une arrastrando el punto de una variable, o pulsándolo y eligiendo el indicador.
 import { Calculator, CircleDot, Hash, KeyRound, Plus, SquareCheck } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
-import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { Boton, cx } from "../../../ui/piezas.jsx";
 import { Cuanto } from "./editores.jsx";
@@ -49,7 +49,7 @@ function camino(x1, y1, x2, y2, xm) {
 }
 /** Uniones entre variables e indicadores, y entre variables. */
 const uniones = (e) => e.indicadores.flatMap((i) => [...(i.tipo === "porcentaje" ? i.cond.map((k) => ({ de: k.v, a: k.id })) : [i.num && { de: i.num, a: `${i.id}:num` }, i.tipo === "razon" && i.den && { de: i.den, a: `${i.id}:den` }]), ...i.base.map((k) => ({ de: k.v, a: k.id, base: true }))].filter(Boolean).map((x) => ({ ...x, ind: i.id })));
-const internas = (e) => e.variables.flatMap((v) => (v.clase === "calculada" ? [...new Set([v.a, v.b])].map((x) => ({ de: x, a: v.id })) : v.si ? [{ de: v.si.v, a: v.id }] : [])).concat((e.secciones ?? []).filter((s) => s.si && e.variables.some((v) => v.seccion === s.id)).map((s) => ({ de: s.si.v, a: `s:${s.id}` })));
+const internas = (e) => e.variables.flatMap((v) => (v.clase === "calculada" ? [...new Set([v.a, v.b])].map((x) => ({ de: x, a: v.id })) : [...new Set(saltosDe(v).map((c) => c.v))].map((x) => ({ de: x, a: v.id })))).concat((e.secciones ?? []).filter((s) => e.variables.some((v) => v.seccion === s.id)).flatMap((s) => [...new Set(saltosDe(s).map((c) => c.v))].map((x) => ({ de: x, a: `s:${s.id}` }))));
 
 function useLineas(caja, e) {
   const [lineas, trazar] = useState([]);

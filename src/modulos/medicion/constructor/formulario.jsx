@@ -3,7 +3,7 @@ import { Fragment, useState } from "react";
 import { ArrowDown, ArrowUp, Download, Plus, Trash2 } from "lucide-react";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
-import { admite, condicionesDe, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, usos, variableDe } from "../../../dominio/medicion/estandar.js";
+import { admite, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
 import { corresponde, papelEnTexto } from "../../../dominio/medicion/evaluar.js";
 import { bloques, xlsform } from "../../../dominio/medicion/xlsform.js";
 import { idDesde } from "../../../dominio/util.js";
@@ -16,7 +16,7 @@ import { bajar } from "../../descargas.jsx";
 import { EditorVariable } from "./editores.jsx";
 import { AbrirXlsform, PreguntasLeidas } from "./importar.jsx";
 import { ICONO, NuevaVariable } from "./mapa.jsx";
-import { Condicion, formula } from "./ranura.jsx";
+import { Condiciones, formula } from "./ranura.jsx";
 
 const CARAS = [{ id: "llenado", nombre: "Prueba de llenado" }, { id: "archivo", nombre: "XLSForm" }];
 
@@ -39,20 +39,20 @@ export function Formulario({ e, errores, sel, acciones: a }) {
   </div>;
 }
 
-const soloSi = (e, c) => `Solo si ${nombreVariable(variableDe(e, c.v))} es ${respuesta(e, c) || "(falta la respuesta)"}`;
+const soloSi = (e, v) => `Solo si ${enLista(saltosDe(v).map((c) => `${nombreVariable(variableDe(e, c.v))} es ${respuesta(e, c) || "(falta la respuesta)"}`))}`;
 /** Grupo de preguntas con su nombre y la condición que lo abre. */
 function Seccion({ e, s, otras, acciones: a, children }) {
   const n = nombreSeccion(s);
   return <li className="seccion"><div className="seccion__cabeza"><Campo rotulo="Sección"><input type="text" value={s.nombre} autoFocus={a.abrir === `seccion:${s.id}`} onFocus={a.yaAbierta} placeholder="Nombre de la sección" onChange={(x) => a.seccion(s.id, { nombre: x.target.value })} /></Campo>
     <div className="seccion__botones">{[-1, 1].map((p) => { const m = moverSeccion(e, s.id, p).motivo, t = `${p < 0 ? "Subir" : "Bajar"} la sección ${n}`; return <Boton key={p} tipo="icono" disabled={Boolean(m)} title={m || t} aria-label={t} onClick={() => a.moverSeccion(s.id, p)}>{p < 0 ? <ArrowUp size={16} aria-hidden /> : <ArrowDown size={16} aria-hidden />}</Boton>; })}
       <Boton tipo="icono" title="Quitar la sección y conservar sus preguntas" aria-label={`Quitar la sección ${n}`} onClick={() => a.retirarSeccion(s)}><Trash2 size={16} aria-hidden /></Boton></div></div>
-    <p className="frase">Se abre <Condicion e={e} si={s.si} saltos={saltosDeSeccion(e, s.id)} rotulo={`Condición de la sección ${n}`} alCambiar={(si) => a.seccion(s.id, { si })} /></p>
+    <p className="frase">Se abre <Condiciones e={e} de={s} saltos={saltosDeSeccion(e, s.id)} rotulo={`Condición de la sección ${n}`} alCambiar={({ si, ademas }) => a.seccion(s.id, { si, ademas })} /></p>
     {children}
     <NuevaVariable e={e} a={a} seccion={s.id} texto="Pregunta" clase="boton boton--borde boton--compacto" existentes={otras} /></li>;
 }
 
 function Pregunta({ e, v, abierta, usos: u, acciones: a }) {
-  const I = ICONO[v.clase], apoyo = v.clase === "calculada" ? `Calculada: ${formula(e, v)}` : v.si ? soloSi(e, v.si) : u.map((x) => x.nombre).join(", ") || "Sin uso: no entra al formulario";
+  const I = ICONO[v.clase], apoyo = v.clase === "calculada" ? `Calculada: ${formula(e, v)}` : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi(e, v) : u.map((x) => x.nombre).join(", ");
   return <li className={cx("reactivo", !u.length && "reactivo--suelto", abierta && "reactivo--abierto")}>
     <div className="reactivo__fila"><button type="button" className="reactivo__texto" aria-expanded={abierta} onClick={() => a.elegir(abierta ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.clase === "calculada" ? nombreVariable(v) : v.pregunta || "Sin pregunta"}<small>{apoyo}</small></span></button>
       {[-1, 1].map((p) => { const m = motivoMover(e, v.id, p), t = `${p < 0 ? "Subir" : "Bajar"} ${nombreVariable(v)}`; return <Boton key={p} tipo="icono" disabled={Boolean(m)} title={m || t} aria-label={t} onClick={() => a.mover(v.id, p)}>{p < 0 ? <ArrowUp size={16} aria-hidden /> : <ArrowDown size={16} aria-hidden />}</Boton>; })}</div>

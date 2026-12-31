@@ -38,6 +38,14 @@ test("formulario: una sección con condición numérica y una respuesta entre va
   assert.match(cuenta(una), /Riego "Goteo" o "Zanja"/); assert.ok(necesarias(e, e.indicadores[0]).has("parcelas"));
   assert.ok(usos(e).get("parcelas").some((x) => x.nombre === 'Condición de la sección "Riego"'));
 });
+test("formulario: con dos condiciones deben cumplirse las dos", () => {
+  // Los minutos se piden con 2 parcelas o más y si riegan por zanja: 001, 003 y 006. Promedio de 40, 20 y 30
+  const e = huertos({ tipo: "promedio", num: "minutos", cond: [] }); e.variables[3].si = { v: "riego", vals: ["zanja"] }; e.variables[3].ademas = [{ v: "parcelas", op: "<=", n: 4 }];
+  // 006 tiene 5 parcelas: queda fuera. 007 no se entiende cómo riega y 005 no dice sus parcelas
+  assert.deepEqual(cuentaDe(e).slice(1), [2, 2, 30]); const [s] = xlsform(e, "1"); assert.equal(s.filas.find((f) => f[1] === "minutos")[5], "selected(${riego}, 'zanja') and (${parcelas} != '' and ${parcelas} <= 4)");
+  const x = fichaDesdeHojas(hojasDeFicha(e)).variables[3]; assert.deepEqual([x.si, x.ademas], [e.variables[3].si, e.variables[3].ademas]);
+  const r = retirarVariable({ ...e, indicadores: [] }, "riego").variables.find((v) => v.id === "minutos"); assert.deepEqual([r.si, r.ademas], [{ v: "parcelas", op: "<=", n: 4 }, undefined]);
+});
 test("formulario: promedio dentro de una sección, solo con quienes la respondieron", () => {
   // 40, 20, 10, 30 y 50 entre 5. 002 queda fuera de la base y 005 por revisar
   const e = huertos({ tipo: "promedio", num: "minutos", cond: [] }), o = ordenar(e); assert.deepEqual(cuentaDe(e).slice(1), [5, 1, 30]);
