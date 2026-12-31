@@ -5,13 +5,15 @@ import { conCabecera, conHojasGiradas, conHojasUnidas, corteDeMedicion, filaDeEn
 import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repartirTabla, tablaPropia } from "../../datos/integrantes.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { conTablasAlLado } from "../../datos/al-lado.js";
+import { conColumnasPorMedicion } from "../../datos/por-medicion.js";
 import { conHojasLargas } from "../../datos/largas.js";
 import { conHojasPorModulo, hojasAparte } from "../../datos/por-modulo.js";
+import { corteQueRepite, medicionDicha } from "../../datos/momentos.js";
 import { conMarcas } from "../../datos/marcas.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { juntarSeparadas } from "../../datos/separadas.js";
 import { porRellenar, rellenar } from "../../datos/rellenar.js";
-import { MEDICIONES, medicionDe, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
 import { pedidoDelArchivo } from "../../dominio/medicion/pedidos.js";
 import { clasesEn } from "../../dominio/medicion/personales.js";
 import { enUso } from "../../dominio/medicion/repeticiones.js";
@@ -58,8 +60,13 @@ export async function leerPrevia(e, f, reemplaza) {
   }
   const q = reemplaza ? null : pedidoDelArchivo(e, f.name); if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
   hojaPrincipal(hojas); // rechaza un archivo vacío
-  const utiles = conHojasLargas(e, conTablasAlLado(e, unir(e, hojasConDatos(hojas), f.name)), (l) => conHojasGiradas(e, l)).map((h) => (h.deHojas ? h : conCabecera(e, h))), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
-  const antes = e.fuentes.find((x) => x.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p.hoja.partes, MEDICIONES);
+  const utiles = conHojasLargas(e, conColumnasPorMedicion(e, conTablasAlLado(e, unir(e, hojasConDatos(hojas), f.name))), (l) => conHojasGiradas(e, l)).map((h) => (h.deHojas ? h : conCabecera(e, h))), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
+  const antes = e.fuentes.find((x) => x.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p.hoja.partes, MEDICIONES) ?? corteQueRepite(p.hoja, p.columnas[identificacion(e).id]);
+  if (corte && !reemplaza) { // si la primera parte ya está cargada, se propone la siguiente
+    const partes = [corte.valor, ...(p.hoja.partes.find((x) => x.columna === corte.columna)?.valores ?? []).filter((v) => v !== corte.valor)].map((valor) => conParte(e, p, { ...corte, valor }));
+    const estan = partes.filter((x) => { const ya = x.medicion ? yaCargados(e, x.hoja, x.columnas, x.medicion) : { n: 0, total: 0 }; return ya.n > ya.total / 2; });
+    return estan.length < partes.length ? { ...partes.find((x) => !estan.includes(x)), hechas: estan.map((x) => x.corte.valor) } : partes[0];
+  }
   if (corte) return conParte(e, p, corte);
   if (reemplaza || q) return p;
   // El nombre o el título suelen decir la medición. Si no, y sus casos ya están cargados con las mismas preguntas, la elige la persona
@@ -69,7 +76,8 @@ export async function leerPrevia(e, f, reemplaza) {
 /** Carga solo una parte de las filas. El nombre y la medición siguen a esa parte. */
 export function conParte(e, previa, corte) {
   const raiz = previa.raiz ?? previa.nombre, p = conTabla(e, { ...previa, raiz }, previa.iHoja, previa.fila, previa.sinTotales, corte);
-  return previa.reemplaza ? p : { ...p, nombre: corte ? `${raiz}, ${corte.valor.toLowerCase()}` : raiz, medicion: (corte && medicionDe(corte.valor)) || previa.medicion };
+  const dicha = corte && medicionDicha(corte.valor), porElegir = Boolean(corte && !dicha && corteQueRepite(conTabla(e, previa, previa.iHoja, previa.fila, previa.sinTotales).hoja, previa.columnas[identificacion(e).id])?.columna === corte.columna);
+  return previa.reemplaza ? p : { ...p, porElegir, nombre: corte ? `${raiz}, ${corte.valor.toLowerCase()}` : raiz, medicion: dicha || (porElegir && !previa.pedido ? "" : previa.medicion) };
 }
 
 /** Cómo queda el estudio al cargar lo que se leyó. */

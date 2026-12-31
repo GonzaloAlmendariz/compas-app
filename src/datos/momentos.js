@@ -1,0 +1,25 @@
+// Las formas de nombrar una medición en una hoja: "LB", "pre", "final", "2024".
+import { MEDICIONES, medicionDe, nombreMedicion } from "../dominio/medicion/estandar.js";
+import { clave, limpio } from "../dominio/util.js";
+
+const DICHO = [["base", /\b(linea (de )?base|linea basal|baseline|lb|ex ante|pre|antes|inicial|inicio)\b/], ["cierre", /\b((linea (de )?)?(cierre|salida|final)|endline|lf|ex post|post|despues)\b/], ["seguimiento", /\b(seguimiento( \d)?|midline|intermedi[ao])\b/], ["", /\b(19|20)\d\d\b/]];
+/** El momento que nombra un encabezado y lo que queda sin él: { momento: "Línea base", resto: "tratamiento del agua" }. Un año se deja como está. */
+export function momentoEn(t) {
+  const signos = (x) => x.replace(/[_\-./(),:;[\]|]/g, " "), original = signos(limpio(t).normalize("NFC")), k = [...original].map((c) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() || " ").join(""); // k va letra a letra con el original
+  const l = DICHO.flatMap(([id, r]) => { const x = r.exec(k); return x ? [{ id, x: x[0], i: x.index }] : []; }); if (l.length !== 1) return null;
+  const [{ id, x, i }] = l, m = id && (medicionDe(x) ?? (id === "seguimiento" ? "seguimiento" : id)), letras = [...original];
+  const resto = limpio(limpio([...letras.slice(0, i), " ", ...letras.slice(i + x.length)].join("")).replace(/^(del|de|en|la|al) (?=\S)|(?<=\S) (en|del|de|la|el|al)$/gi, ""));
+  return { momento: m ? nombreMedicion(m) : x, resto };
+}
+/** La medición que nombra una celda completa, también abreviada. undefined si es un año o no es una medición. */
+export const medicionDicha = (x) => { const m = medicionDe(x); if (m) return m; const y = momentoEn(x); return y && !y.resto ? medicionDe(y.momento) : undefined; };
+const DE_MOMENTO = /\b(medicion|momento|ronda|etapa|periodo|fase|visita|levantamiento|encuesta|ano|corte)\b/;
+/** La columna que separa los registros de un mismo caso: "Momento" con "LB" y "Final", o "Año" con 2024 y 2026. Con un año, la medición la elige la persona. @returns { columna, valor } o null */
+export function corteQueRepite(hoja, codigo) {
+  const [cab, ...filas] = hoja.filas; if (codigo === undefined) return null;
+  const codigos = filas.map((f) => clave(f[codigo])).filter(Boolean); if (new Set(codigos).size === codigos.length) return null;
+  const orden = (v) => { const i = MEDICIONES.findIndex((m) => m.id === medicionDicha(v)); return i < 0 ? 99 : i; };
+  const p = hoja.partes.find(({ columna, valores }) => { const j = cab.indexOf(columna), dichas = valores.map(medicionDicha), claves = filas.filter((f) => limpio(f[codigo])).map((f) => `${clave(f[codigo])}|${clave(f[j])}`);
+    return DE_MOMENTO.test(clave(columna)) && new Set(claves).size === claves.length && (dichas.every((m) => !m) || (dichas.every(Boolean) && new Set(dichas).size === dichas.length)); });
+  return p ? { columna: p.columna, valor: [...p.valores].sort((a, b) => orden(a) - orden(b) || (clave(a) < clave(b) ? -1 : 1))[0] } : null;
+}

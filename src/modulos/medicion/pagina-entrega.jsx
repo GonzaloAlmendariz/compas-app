@@ -3,10 +3,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { cifrarPara, sePuedeCifrar } from "../../datos/cifrado.js";
 import { hojasDePlantilla } from "../../datos/plantilla.js";
 import { corteDeMedicion } from "../../datos/hojas.js";
+import { medicionDicha } from "../../datos/momentos.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { entregaDe, huella } from "../../dominio/medicion/encargo.js";
-import { MEDICIONES, medicionDe, enLista, enunciado, nombreMedicion, nombreVariable, reglaConCodigos } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, enLista, enunciado, nombreMedicion, nombreVariable, reglaConCodigos } from "../../dominio/medicion/estandar.js";
 import { porResolver, revision } from "../../dominio/medicion/ordenar.js";
 import { fueraDeParte, parteEnTexto, preguntasDelPedido } from "../../dominio/medicion/pedidos.js";
 import { idDesde } from "../../dominio/util.js";
@@ -40,13 +41,13 @@ export function PaginaDeEntrega({ encargo }) {
 
 function Entrega({ e, orden, n, encargo, revisar }) {
   const p = e.pedidos[0], f = e.fuentes[0], [previa, poner] = useState(null), [error, ponerError] = useState(""), entrada = useRef(null), { reemplazo, actualizar } = useReemplazo(e, previa, () => poner(null));
-  const suya = (x) => medicionDe(x) === p.medicion;
+  const suya = (x) => medicionDicha(x) === p.medicion;
   const abrir = async (a) => {
     ponerError(""); poner(null);
     try {
       let x = await leerPrevia(e, a, f?.id); if (!f && x.reemplaza) x = { ...x, reemplaza: undefined };
       // Un archivo con varias mediciones trae también las que no le tocan
-      const c = !f && corteDeMedicion(x.hoja.partes, MEDICIONES), valor = c && x.hoja.partes.find((y) => y.columna === c.columna)?.valores.find(suya); if (valor) x = conParte(e, x, { columna: c.columna, valor });
+      const c = !f && (corteDeMedicion(x.hoja.partes, MEDICIONES) ?? x.corte), valor = c && x.hoja.partes.find((y) => y.columna === c.columna)?.valores.find(suya); if (valor) x = conParte(e, x, { columna: c.columna, valor });
       poner(f ? x : conParteDe(p, { ...x, ...dePedido(p), propuesto: "" }));
     } catch (x) { ponerError(`${a.name}: ${x.message}.`); }
   };

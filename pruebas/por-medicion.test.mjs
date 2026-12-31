@@ -1,0 +1,58 @@
+// Una fila por caso y una columna por medición debe dar lo mismo que dos archivos, uno por medición.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { JSDOM } from "jsdom";
+import { momentoEn } from "../src/datos/momentos.js";
+import { escribirXlsx } from "../src/datos/xlsx.js";
+import { ordenar } from "../src/dominio/medicion/ordenar.js";
+import { alCargar, conParte, leerPrevia, porMirar } from "../src/modulos/medicion/previa.js";
+import { E, azar, tabla } from "./formas.test.mjs";
+import { abrirApp } from "./navegador.mjs";
+globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
+
+const VARS = E.variables.filter((v) => v.clase !== "calculada"), fijas = VARS.filter((v) => v.clase === "codigo" || v.id === "h_region"), otras = VARS.filter((v) => !fijas.includes(v));
+const xlsx = (filas) => new File([escribirXlsx([{ nombre: "Datos", filas }])], "datos.xlsx");
+const cargar = (e, p) => ({ ...e, ...alCargar(e, p, "2026-03-01").cambio }), resumen = (e) => ordenar(e).registros.map((r) => `${r.medicion} ${r.codigo} ${JSON.stringify(r.valores)}`).sort();
+/** Carga todas las partes de un archivo, como lo hace Fuentes. */
+async function partes(e, a, medicion = () => null) {
+  const p = await leerPrevia(e, a), l = p.hoja.partes.find((x) => x.columna === p.corte?.columna)?.valores ?? [];
+  return l.reduce((y, valor) => { const q = conParte(y, p, { columna: p.corte.columna, valor }); return cargar(y, { ...q, medicion: medicion(valor) ?? q.medicion }); }, e);
+}
+
+test("una columna por medición da los mismos registros que un archivo por medición", async () => {
+  const NOMBRES = [["Línea base", "Cierre"], ["LB", "LF"], ["pre", "post"], ["inicial", "final"], ["línea base", "seguimiento"]];
+  for (let s = 1; s <= Number(process.env.N ?? 40); s++) {
+    const R = azar(s * 104729), a = tabla(R), b = tabla(R).slice(0, a.length).map((f, i) => ({ ...f, h_region: a[i].h_region })), [x, y] = NOMBRES[s % NOMBRES.length], seg = y === "seguimiento" ? "seguimiento" : "cierre", forma = Math.floor(R() * 4), de = (t, m) => (forma === 1 ? `${m}_${t}` : forma === 2 ? `${t} (${m})` : `${t}, ${m}`);
+    const juntas = R() < 0.5, cols = juntas ? [...otras.map((v) => [v, 0]), ...otras.map((v) => [v, 1])] : otras.flatMap((v) => [[v, 0], [v, 1]]), M = [x, y];
+    const cab = [...fijas.map((v) => v.nombre), ...cols.map(([v, m]) => (forma === 3 && juntas ? v.nombre : de(v.nombre, M[m])))], arriba = forma === 3 && juntas ? [[...fijas.map(() => ""), ...cols.map(([, m], k) => (k % otras.length ? "" : M[m]))]] : [];
+    const ancha = [...(R() < 0.3 ? [["Seguimiento de hogares"], []] : []), ...arriba, cab, ...a.map((f, i) => [...fijas.map((v) => f[v.id]), ...cols.map(([v, m]) => (m ? b[i]?.[v.id] : f[v.id]) ?? "")])];
+    const recta = async (e, l, m) => cargar(e, { ...(await leerPrevia(e, xlsx([VARS.map((v) => v.nombre), ...l.map((f) => VARS.map((v) => f[v.id]))]))), medicion: m });
+    const con = (l) => l.filter((f) => otras.some((v) => f[v.id] !== "")), esperado = resumen(await recta(await recta(E, con(a), "base"), con(b), seg)), sale = resumen(await partes(E, xlsx(ancha)));
+    assert.deepEqual(sale, esperado, `semilla ${s}, ${x} y ${y}, forma ${forma}`);
+  }
+});
+test("con años, o con una columna que repite los códigos, la persona elige la medición", async () => {
+  const C = ["Código", "Región", "Tratamiento del agua"], F = [["H-001", "Ribera", "Hierve"], ["H-002", "Cumbre", "Clora"]];
+  for (const t of [[["Código", "Región", "Tratamiento del agua 2024", "Tratamiento del agua 2026"], ...F.map((f) => [...f, "Filtra"])], [[...C, "Año"], ...F.map((f) => [...f, 2024]), ...F.map((f) => [...f, 2026])]]) {
+    const p = await leerPrevia(E, xlsx(t)); assert.equal(p.corte.valor, "2024"); assert.equal(p.medicion, ""); assert.equal(p.porElegir, true); assert.match(porMirar(E, p), /medición/); assert.equal(p.hoja.filas.length, 3);
+    const e = await partes(E, xlsx(t), (v) => (v === "2024" ? "base" : "cierre")); assert.deepEqual(e.fuentes.map((f) => [f.medicion, f.filas.length]), [["base", 2], ["cierre", 2]]);
+  }
+  const p = await leerPrevia(E, xlsx([[...C, "Momento"], ...F.map((f) => [...f, "Final"]), ...F.map((f) => [...f, "LB"])])); assert.deepEqual([p.corte.valor, p.medicion], ["LB", "base"]);
+});
+test("no se parte una hoja cuyas columnas o respuestas solo mencionan un momento", async () => {
+  const F = [["H-001", "Ribera", "Hierve", "Antes"], ["H-002", "Cumbre", "Clora", "Después"], ["H-003", "Cumbre", "Clora", "Antes"], ["H-004", "Cumbre", "Clora", "Después"]];
+  for (const c of ["Lavado de manos", "Etapa"]) assert.equal((await leerPrevia(E, xlsx([["Código", "Región", "Tratamiento del agua", c], ...F]))).corte, null);
+  assert.equal((await leerPrevia(E, xlsx([["Código", "Región", "Tratamiento del agua final"], ...F.map((f) => f.slice(0, 3))]))).hojas.length, 1);
+  assert.equal(momentoEn("Litros al día"), null); assert.deepEqual(momentoEn("LB_Litros al día"), { momento: "Línea base", resto: "Litros al día" }); assert.equal(momentoEn("De línea base a cierre"), null);
+});
+test("Fuentes avisa que un código se repite por año", async () => {
+  const a = await abrirApp({ hash: "#fuentes" }), d = a.w?.document ?? a.document, entrada = d.querySelector('input[type="file"]');
+  Object.defineProperty(entrada, "files", { value: [xlsx([["Código", "Región", "Tratamiento del agua 2024", "Tratamiento del agua 2026"], ["H-001", "Ribera", "Hierve", "Clora"], ["H-002", "Cumbre", "Clora", "Clora"]])], configurable: true }); entrada.dispatchEvent(new d.defaultView.Event("change", { bubbles: true })); await a.espera(300);
+  assert.match(a.texto(), /Un mismo código aparece una vez en cada "Medición"/); assert.deepEqual(a.errores, []);
+});
+test("un estudio nuevo parte de una hoja con una columna por medición, y el cierre se carga después desde el mismo archivo", async () => {
+  const { conColumnasPorMedicionSinEstandar: con } = await import("../src/datos/por-medicion.js"), T = [["Código", "Zona", "Ingreso inicial", "Ingreso final"], ["A1", "Norte", 100, 120], ["A2", "Sur", 90, 95]];
+  assert.deepEqual(con([{ nombre: "x", filas: T }])[0].filas, [["Código", "Zona", "Ingreso", "Medición"], ["A1", "Norte", 100, "Línea base"], ["A2", "Sur", 90, "Línea base"], ["A1", "Norte", 120, "Cierre"], ["A2", "Sur", 95, "Cierre"]]);
+  const f = xlsx([["Código", "Región", "Tratamiento LB", "Tratamiento LF"], ["H-001", "Ribera", "Hierve", "Clora"], ["H-002", "Cumbre", "Clora", "Clora"]]), p = await leerPrevia(E, f), e = cargar(E, p);
+  assert.equal(p.medicion, "base"); const q = await leerPrevia(e, f); assert.equal(q.medicion, "cierre"); assert.deepEqual(q.hechas, ["Línea base"]); // no vuelve a ofrecer la que ya está
+});
