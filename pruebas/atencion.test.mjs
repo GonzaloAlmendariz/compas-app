@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { asuntos, panorama } from "../src/dominio/medicion/atencion.js";
+import { asuntos, cifrasPorMedicion } from "../src/dominio/medicion/atencion.js";
 import { ordenar as llevarAlEstandar, revision } from "../src/dominio/medicion/ordenar.js";
 import { registrarEntrega } from "../src/dominio/medicion/entregas.js";
 import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
@@ -30,10 +30,10 @@ test("atención: el expediente y la copia desactualizados se avisan solo cuando 
 });
 test("atención: con el estándar incompleto solo pide completarlo y no calcula", () => {
   const l = asuntos({ ...base(), fuentes: [] }, { orden: null, rev: null, errores: [{ texto: "Falta el nombre del indicador" }, { texto: "Otro" }], hoy: "2026-06-10" });
-  assert.deepEqual([l[0].id, l[0].nivel, l[0].detalle], ["estandar", "alto", "Falta el nombre del indicador. Hay 1 asunto más."]); assert.deepEqual(panorama(base(), null).mediciones, []);
+  assert.deepEqual([l[0].id, l[0].nivel, l[0].detalle], ["estandar", "alto", "Falta el nombre del indicador. Hay 1 asunto más."]); assert.deepEqual(cifrasPorMedicion(base(), null).mediciones, []);
 });
 test("atención: la tabla dice por confirmar si los datos que faltan pueden cambiar la meta", () => {
-  const e = base(), p = panorama(e, llevarAlEstandar(e)); assert.deepEqual(p.mediciones.map((m) => m.id), ["base", "cierre"]);
+  const e = base(), p = cifrasPorMedicion(e, llevarAlEstandar(e)); assert.deepEqual(p.mediciones.map((m) => m.id), ["base", "cierre"]);
   for (const f of p.filas) { const c = f.valores.at(-1), { meta } = f.indicador; if (meta === null) { assert.equal(f.meta, ""); continue; } assert.equal(f.meta, c.minimo >= meta ? "Alcanzada" : c.maximo < meta ? "No alcanzada" : "Por confirmar"); }
 });
 test("inicio: abre primero, lleva a cada asunto y tiene el estudio", async () => {

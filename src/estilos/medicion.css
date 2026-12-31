@@ -134,3 +134,17 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   .tabla--inicio thead { display: none; } .tabla--inicio :is(tbody, td) { display: block; } .tabla--inicio tr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2) var(--e-3); padding: var(--e-3) 0; border-bottom: 1px solid var(--linea); } .tabla--inicio tr:last-child { border-bottom: 0; padding-bottom: 0; }
   .tabla--inicio td { padding: 0 !important; border: 0 !important; text-align: left !important; } .tabla--inicio td:first-child { grid-column: 1 / -1; } .tabla--inicio td[data-r]::before { content: attr(data-r); display: block; font-size: var(--t-nota); color: var(--tinta-3); }
 }
+
+/* Panorama. El tono compara categorías dentro de un indicador: va de la cifra más baja a la más alta */
+.tabla--mapa th[scope=col] { vertical-align: bottom; min-width: 128px; } .tabla--mapa th[scope=col]:first-child { min-width: 104px; } .tabla--mapa .orden { text-align: right; white-space: normal; margin-left: auto; }
+.tabla--mapa th[scope=row] { font-size: var(--t-cuerpo); color: var(--tinta); position: sticky; left: 0; background: var(--superficie); } .tabla--mapa tbody td { padding: 0; }
+.tabla--mapa td small { color: var(--tinta-2); } .mapa__celda { display: block; width: 100%; min-height: 52px; padding: var(--e-2) var(--e-3); border: 0; background: none; text-align: right; } .mapa__celda:hover { box-shadow: inset 0 0 0 2px var(--marca-linea); } .mapa__celda:focus-visible { outline-offset: -2px; }
+.tabla--mapa td[data-tono] { background: color-mix(in srgb, var(--marca-linea) var(--tono), var(--superficie)); }
+.escala-tono { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .escala-tono i { width: 96px; height: 10px; border: 1px solid var(--linea); border-radius: 3px; background: linear-gradient(to right, var(--superficie), var(--marca-linea)); }
+.tabla--mapa tfoot :is(th, td) { border-top: 1px solid var(--tinta-3); border-bottom: 0; } .tabla--mapa tbody tr:last-child :is(th, td) { border-bottom: 0; }
+@media (max-width: 760px) {
+  .tabla--mapa thead { display: none; } .tabla--mapa :is(tbody, tfoot, tr, th, td) { display: block; } .tabla--mapa th[scope=row] { position: static; padding: var(--e-4) 0 var(--e-1) !important; border: 0 !important; font-weight: 600; font-size: var(--t-seccion); }
+  .tabla--mapa tr { border-bottom: 1px solid var(--linea); padding-bottom: var(--e-3); } .tabla--mapa tfoot tr { border: 0; padding-bottom: 0; }
+  .tabla--mapa td { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--e-3); padding: var(--e-1) var(--e-2) !important; border: 0 !important; border-radius: var(--r-1); } .tabla--mapa td::before { content: attr(data-r); text-align: left; font-size: var(--t-apoyo); color: var(--tinta-2); }
+  .tabla--mapa tfoot td small { display: block; } .mapa__celda { padding: var(--e-1) 0; }
+}

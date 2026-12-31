@@ -42,7 +42,7 @@ export function asuntos(e, { orden, rev, errores, hoy }) {
 }
 
 /** Todos los indicadores con su cifra en cada medición y su situación frente a la meta. */
-export function panorama(e, orden) {
+export function cifrasPorMedicion(e, orden) {
   const ms = orden ? medicionesConDatos(e) : [];
   return { mediciones: ms, filas: e.indicadores.map((i) => {
     const falta = faltaEn(e, i), w = falta ? null : conIndicador(e, i.id), valores = ms.map((m) => { const c = w && calcular(w, orden, m.id); return c?.total ? c : null; }), u = valores.findLast((c) => c?.cifra !== null && c) ?? null;

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PANORAMA } from "./panorama.jsx";
 import { useSesion } from "../../estado/sesion.js";
 import { cifraEnTexto, esPct, conIndicador, enLista, faltaEn, nombreIndicador } from "../../dominio/medicion/estandar.js";
 import { parecido, perdidos, quienesSiguen } from "../../dominio/medicion/grupos.js";
@@ -10,7 +11,7 @@ import { Segmentado } from "../../ui/segmentado.jsx";
 
 export const COMPARACION = "comparacion";
 /** Las mediciones con datos y, si hay algo que comparar, la vista que las compara. */
-export const vistasDe = (e, ms) => [...ms, ...(ms.length > 1 || (ms.length && gruposDe(e).length > 1) ? [{ id: COMPARACION, nombre: "Comparación" }] : [])];
+export const vistasDe = (e, ms) => [...ms, ...(ms.length > 1 || (ms.length && gruposDe(e).length > 1) ? [{ id: COMPARACION, nombre: "Comparación" }] : []), ...(ms.length && crucesDe(e).length ? [{ id: PANORAMA, nombre: "Panorama" }] : [])];
 const signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${decimal(Math.abs(x))}`, mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function Comparaciones({ e, orden, ms, partes, ir, elegir }) {
