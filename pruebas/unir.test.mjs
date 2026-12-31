@@ -13,11 +13,11 @@ test("unir: agrega lo nuevo, cuenta lo igual y no decide lo que difiere", () => 
   a.valores[H] = d("hierve"); b.valores[H] = d("hierve", "Luis Prueba"); b.valores[C] = d("clora"); a.valores["h_tratamiento|zonal|=ninguno"] = d("no_trata"); b.valores["h_tratamiento|zonal|=ninguno"] = d(null);
   b.repetidos["base|H-003"] = { registro: "kobo:2", ...d() }; b.padron.push({ codigo: "H-021", grupo: null }); b.fuentes.push(nueva("ribera", [{ h_codigo: "H-001", h_tratamiento: "hierve", h_region: "ribera", h_integrantes: "4" }])); b.pedidos[2].fuente = "ribera";
   const r = unirCopia(a, b); // iguales: H y las tres del ejemplo
-  assert.deepEqual(r.resumen, { fuentes: ["ribera"], decisiones: 2, iguales: 4, casos: 1 }); assert.deepEqual(r.diferencias.map((x) => x.id), ["valor|h_tratamiento|zonal|=ninguno"]);
+  assert.deepEqual(r.resumen, { fuentes: ["ribera"], decisiones: 2, iguales: 4, casos: 1, notas: 0 }); assert.deepEqual(r.diferencias.map((x) => x.id), ["valor|h_tratamiento|zonal|=ninguno"]);
   assert.equal(r.cambio.valores["h_tratamiento|zonal|=ninguno"].valor, "no_trata"); assert.equal(r.cambio.valores[H].autor, "Ana Prueba"); assert.equal(r.cambio.pedidos[2].fuente, "ribera"); assert.equal(r.estandar, false);
   const s = unirCopia(a, b, { "valor|h_tratamiento|zonal|=ninguno": "otra" }); assert.equal(s.cambio.valores["h_tratamiento|zonal|=ninguno"].valor, null);
   const u = { ...a, ...r.cambio }; assert.equal(revision(u, ordenar(u)).repetidos.length, 0);
-  assert.deepEqual(unirCopia(u, b).resumen, { fuentes: [], decisiones: 0, iguales: 6, casos: 0 }); // unir dos veces no agrega nada
+  assert.deepEqual(unirCopia(u, b).resumen, { fuentes: [], decisiones: 0, iguales: 6, casos: 0, notas: 0 }); // unir dos veces no agrega nada
   assert.equal(JSON.stringify(a.fuentes), JSON.stringify(copia().fuentes));
 });
 test("unir: otra versión de una fuente lleva sus propias decisiones", () => {
