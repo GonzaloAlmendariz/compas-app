@@ -2,7 +2,7 @@
 // Uso: node probar-instalado.mjs <ruta del programa>. Usa la carpeta de datos real, así que se corre en un equipo de pruebas.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -18,5 +18,5 @@ const hasta = async (que, f) => { for (let i = 0; i < 120; i++) { if (f()) retur
 let proceso; if (MAC) execFileSync("open", ["-a", programa, archivo]); else proceso = spawn(programa, [...(process.platform === "linux" ? ["--no-sandbox"] : []), archivo], { stdio: "ignore" });
 await hasta("abrir el archivo", () => leer("trabajo/compas.trabajo.json")?.estudio?.nombre === estudio.nombre);
 await hasta("recordar el archivo", () => leer("programa.json")?.recientes.some((r) => r.normalize("NFC").endsWith("Mi estudio ñ.compas")));
-if (MAC) execFileSync("osascript", ["-e", 'quit app id "pe.compas.app"']); else proceso.kill();
+if (MAC) { execFileSync("osascript", ["-e", 'quit app id "pe.compas.app"']); await hasta("cerrar el programa", () => { try { lstatSync(join(datos, "SingletonLock")); return false; } catch { return true; } }); } else proceso.kill();
 console.log("El programa empaquetado abrió el archivo y lo guardó en el equipo");
