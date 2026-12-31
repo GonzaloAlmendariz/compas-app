@@ -9,9 +9,9 @@ import { abrirApp } from "./navegador.mjs";
 const T = ESTUDIO_TALLERES, pasos = (e, x) => camino(e, x).map((p) => `${p.id}:${p.estado}`);
 test("camino: un solo paso sigue, y Entregas nunca se da por hecho", () => {
   const orden = ordenar(T), rev = revision(T, orden);
-  assert.deepEqual(pasos(T, { orden, rev, errores: [] }), ["indicadores:hecho", "formulario:hecho", "registros:hecho", "revision:sigue", "tablero:hecho", "entregas:espera"]);
+  assert.deepEqual(pasos(T, { orden, rev, errores: [] }), ["formulario:hecho", "indicadores:hecho", "registros:hecho", "revision:sigue", "tablero:hecho", "entregas:espera"]);
   assert.match(camino(T, { orden, rev, errores: [] })[3].detalle, /^7 datos por revisar$/);
-  assert.deepEqual(pasos({ ...estudioVacio("x"), fuentes: [] }, { orden: null, rev: null, errores: ["falta"] }), ["indicadores:sigue", "formulario:espera", "registros:espera", "revision:espera", "tablero:espera", "entregas:espera"]);
+  assert.deepEqual(pasos({ ...estudioVacio("x"), fuentes: [] }, { orden: null, rev: null, errores: ["falta"] }), ["formulario:sigue", "indicadores:espera", "registros:espera", "revision:espera", "tablero:espera", "entregas:espera"]);
   const sin = { ...T, fuentes: [] }, o = ordenar(sin); assert.equal(pasos(sin, { orden: o, rev: revision(sin, o), errores: [] })[2], "registros:sigue");
 });
 test("tablero: cifra, meta, periodos y grupos salen de los mismos registros", async () => {

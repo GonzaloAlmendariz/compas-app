@@ -122,7 +122,8 @@ export function faltaParaCargar(e, columnas, nombre, medicion = primeraMedicion(
   if (e.fuentes.some((f) => clave(f.nombre) === clave(nombre))) return "Ya hay una fuente con ese nombre";
   if (!hay(id) && !esAuto(id)) return "Falta la columna del código";
   const puestas = Object.fromEntries(e.variables.filter(hay).map((v) => [v.id, true])), sirve = (i) => aporta(e, { columnas: puestas }, i);
-  if (!listos.some(sirve)) return listos.length === 1 ? `Falta la columna de ${preguntasDelIndicador(e, listos[0]).filter((v) => !hay(v)).map((v) => `"${nombreVariable(v)}"`).join(", ")}` : "Ningún indicador tiene todas sus columnas";
+  if (!listos.length) { if (!e.variables.some((v) => v.clase !== "codigo" && hay(v))) return "Falta la columna de alguna pregunta"; } // sin indicadores, basta con que traiga una pregunta
+  else if (!listos.some(sirve)) return listos.length === 1 ? `Falta la columna de ${preguntasDelIndicador(e, listos[0]).filter((v) => !hay(v)).map((v) => `"${nombreVariable(v)}"`).join(", ")}` : "Ningún indicador tiene todas sus columnas";
   const c = Object.values(columnas).filter((x) => x !== undefined && x !== null && x !== "");
   return new Set(c).size !== c.length ? "Dos variables usan la misma columna" : "";
 }

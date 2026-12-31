@@ -4,10 +4,11 @@
 // Los demás textos, en estudio.informe.idiomas = { en: { clave: { texto, de } } }. "de" es el español que se tradujo: si cambia, la traducción queda por revisar.
 import { traductor, ABRE, CIERRA, LISTO, fijoEnIngles } from "../../textos/traductor.js";
 import { limpio } from "../util.js";
-import { MEDICIONES, enFormulario } from "./estandar.js";
+import { MEDICIONES, enRegistro, nombreVariable } from "./estandar.js";
 import { gruposDe } from "./indicador.js";
 import { textosDe as textosDelFormulario, traducir, traduccion } from "./idiomas.js";
 import { CON_CITAS, TEXTOS, USA, cambiosDesdeInforme as cambiosEnEspanol, comentarioDe, incluidos, registrarInforme as registrarEnEspanol, textosDe } from "./informe.js";
+import { claveDePregunta, comentarioDePregunta, preguntasEnInforme } from "./informe-preguntas.js";
 import { imagenesDelEquipo } from "./imagenes.js";
 import { portadaDe } from "./portada.js";
 import { preguntasDeEvaluacion } from "./evaluacion.js";
@@ -28,16 +29,16 @@ export function textosDeInforme(e, archivo = "word") {
   const enLista = (lista, id, f) => (y) => ({ ...y, [lista]: y[lista].map((z) => (z.id === id ? f(z) : z)) });
   // Un texto suelto se guarda en el informe. traducir() espera { idiomas: { en: { campo } } }, que es la forma del informe mismo
   const suelto = (id, lugar, texto, otros) => anadir(id, lugar, texto, { idiomas: i18n }, id, (f) => (y) => { const { idiomas } = f({ idiomas: y.informe?.idiomas ?? {} }), { idiomas: _, ...resto } = y.informe ?? {}; return { ...y, informe: { ...resto, ...(idiomas && { idiomas }) } }; }, otros);
-  suelto("nombre", "Nombre del estudio", e.nombre); suelto("uno", "Unidad, en singular", e.uno); suelto("varios", "Unidad, en plural", e.varios);
+  suelto("nombre", "Nombre del estudio", e.nombre); suelto("uno", "Unidad, en singular", e.uno); suelto("varios", "Unidad, en plural", e.varios); for (const b of e.bases ?? []) { suelto(`base.${b.id}`, "Base relacionada", b.nombre); suelto(`base.${b.id}.uno`, `Unidad de ${b.nombre}, en singular`, b.uno); suelto(`base.${b.id}.varios`, `Unidad de ${b.nombre}, en plural`, b.varios); }
   for (const i of incluidos(e)) anadir(`${i.id}/indicador`, "Indicador", i.nombre, i, "nombre", (f) => enLista("indicadores", i.id, f));
-  for (const v of enFormulario(e)) for (const [campo, lugar] of [["nombre", "Nombre de variable"], ["unidad", "Unidad de medida"]]) anadir(`${v.id}/${campo}`, lugar, v[campo], v, campo, (f) => enLista("variables", v.id, f));
+  for (const v of enRegistro(e)) for (const [campo, lugar] of [["nombre", "Nombre de variable"], ["unidad", "Unidad de medida"]]) anadir(`${v.id}/${campo}`, lugar, v[campo], v, campo, (f) => enLista("variables", v.id, f));
   for (const g of gruposDe(e)) suelto(`grupo:${g}`, "Grupo", g);
   for (const f of e.fuentes) suelto(`fuente:${f.id}`, "Fuente", f.nombre);
   for (const p of e.pedidos ?? []) if (!p.fuente) suelto(`pedido:${p.id}`, "Fuente prevista", p.nombre);
   for (const m of MEDICIONES) suelto(`periodo:${m.id}`, `Fecha de ${m.nombre.toLowerCase()}`, e.periodos?.[m.id]);
   const p = portadaDe(e); if (archivo !== "seguimiento") { suelto("portada:entregable", "Entregable", p.entregable); suelto("portada:elaborado", "Elaborado por", p.elaborado); suelto("portada:encargo", "Preparado para", p.encargo); }
   const t = textosDe(e), usa = USA[archivo] ?? [];
-  for (const { id, nombre } of TEXTOS) if (usa.includes(id)) { if (id === "comentario") for (const i of incluidos(e)) suelto(`comentario:${i.id}`, `${nombre}: ${i.nombre}`, comentarioDe(e, i.id), { largo: true, citas: true }); else suelto(`texto:${id}`, nombre, t[id], { largo: true, citas: CON_CITAS.has(id) }); }
+  for (const { id, nombre } of TEXTOS) if (usa.includes(id)) { if (id === "comentario") { for (const i of incluidos(e)) suelto(`comentario:${i.id}`, `${nombre}: ${i.nombre}`, comentarioDe(e, i.id), { largo: true, citas: true }); for (const v of preguntasEnInforme(e)) suelto(`comentario:${claveDePregunta(v.id)}`, `Comentario de la pregunta: ${nombreVariable(v)}`, comentarioDePregunta(e, v.id), { largo: true, citas: true }); } else suelto(`texto:${id}`, nombre, t[id], { largo: true, citas: CON_CITAS.has(id) }); }
   if (archivo === "seguimiento") return out;
   for (const r of recomendacionesDe(e)) { suelto(`recomendacion:${r.id}:texto`, "Recomendación", r.texto, { largo: true, citas: true }); suelto(`recomendacion:${r.id}:dirigida`, "Dirigida a", r.dirigida); suelto(`recomendacion:${r.id}:plazo`, "Plazo", r.plazo); }
   if (["word", "presentacion", "lectura"].includes(archivo)) for (const q of preguntasDeEvaluacion(e)) { suelto(`evaluacion:${q.id}:texto`, "Pregunta de evaluación", q.texto); suelto(`evaluacion:${q.id}:respuesta`, "Respuesta", q.respuesta, { largo: true, citas: true }); }
@@ -81,7 +82,7 @@ export function paraInforme(e, l = "en") {
   // Un texto largo se cambia aquí por su versión en inglés. Si falta, sigue en español
   const largo = (id, t) => { const r = porId.get(id), x = r && traduccion(r, l).texto; return x ? texto(x, LISTO) : texto(t ?? "", ABRE); };
   const pregunta = (v) => ({ ...con(v, "nombre", "pregunta", "unidad"), ...(v.opciones && { opciones: v.opciones.map((o) => con(o, "rotulo")) }) });
-  const definicion = (d) => ({ ...d, ...(d.variables && { variables: d.variables.map(pregunta) }), ...(d.indicadores && { indicadores: d.indicadores.map((i) => con(i, "nombre", "origen")) }), ...(d.secciones && { secciones: d.secciones.map((s) => con(s, "nombre")) }), ...(d.repeticiones && { repeticiones: d.repeticiones.map((r) => ({ ...con(r, "uno", "varios"), preguntas: r.preguntas.map(pregunta) })) }) });
+  const definicion = (d) => ({ ...d, ...(d.variables && { variables: d.variables.map(pregunta) }), ...(d.indicadores && { indicadores: d.indicadores.map((i) => con(i, "nombre", "origen")) }), ...(d.secciones && { secciones: d.secciones.map((s) => con(s, "nombre")) }), ...(d.bases && { bases: d.bases.map((b) => con(b, "nombre", "uno", "varios")) }), ...(d.repeticiones && { repeticiones: d.repeticiones.map((r) => ({ ...con(r, "uno", "varios"), preguntas: r.preguntas.map(pregunta) })) }) });
   const inf = e.informe ?? {}, lista = (k, f) => (Array.isArray(inf[k]) ? { [k]: inf[k].map(f) } : {}), x = definicion(con(e, "nombre", "uno", "varios", "revisor"));
   const estudio = { ...x, ...(e.indicador && { indicador: x.indicadores.find((i) => i.id === e.indicador.id) }),
     padron: e.padron.map((p) => con(p, "grupo")), fuentes: e.fuentes.map((f) => con(f, "nombre")), ...(e.pedidos && { pedidos: e.pedidos.map((p) => con(p, "nombre", "responsable")) }),

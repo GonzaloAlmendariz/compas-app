@@ -12,7 +12,7 @@ export function Rango({ e, c, i, escala, grande }) {
   const { meta } = i, en = (x) => Math.max(0, Math.min(100, (100 * (x - escala.minimo)) / (escala.maximo - escala.minimo))), acota = c.minimo !== null && c.maximo !== null, t = (x) => cifraEnTexto(i, x);
   const firme = en(acota ? c.minimo : c.cifra);
   return (
-    <div className={cx("rango", grande && "rango--grande")} role="img" aria-label={`${t(c.cifra)}${acota ? `, entre ${t(c.minimo)} y ${t(c.maximo)}` : ""}${hayMeta(meta) ? `. Meta: ${metaEnTexto(e, i)}` : ""}`}>
+    <div className={cx("rango", grande && "rango--grande")} role="img" aria-label={`${t(c.cifra)}${acota ? `. Con lo que falta quedaría entre ${t(c.minimo)} y ${t(c.maximo)}` : ""}${hayMeta(meta) ? `. Meta: ${metaEnTexto(e, i)}` : ""}`}>
       <div className="rango__pista"><i className="rango__firme" style={{ width: `${firme}%` }} />{c.pendientes > 0 && acota && <i className="rango__abierto" style={{ width: `${en(c.maximo) - firme}%` }} />}</div>
       <b className="rango__cifra" style={{ left: `${en(c.cifra)}%` }}>{grande && <span className={lado(en(c.cifra))}>Cifra</span>}</b>
       {hayMeta(meta) && <b className="rango__meta" style={{ left: `${en(meta)}%` }}>{grande && <span className={lado(en(meta))}>Meta {metaEnTexto(e, i)}</span>}</b>}

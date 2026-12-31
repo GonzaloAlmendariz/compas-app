@@ -31,7 +31,7 @@ const PERIODO = /\b(al|por|cada|este|esta|ultim[oa]s?|pasad[oa]s?|anterior(es)?|
 
 /** @returns {[{ id, variable, tipo, texto }]} en el orden del formulario. id es estable: sirve para omitir una. */
 export function observaciones(e) {
-  const van = [...e.variables, ...repeticionesDe(e).flatMap((r) => r.preguntas)].filter((v) => limpio(v.pregunta) && !v.resume && v.clase !== "calculada" && v.clase !== "codigo"), vistas = new Map();
+  const van = [...e.variables, ...repeticionesDe(e).flatMap((r) => r.preguntas)].filter((v) => !v.base && limpio(v.pregunta) && !v.resume && v.clase !== "calculada" && v.clase !== "codigo"), vistas = new Map();
   return van.flatMap((v) => {
     const t = clave(v.pregunta), todo = `${t} ${clave(v.ayuda)}`, l = [], sinSigno = t.replace(/[¿?.:]/g, "").trim(), otra = vistas.get(`${sinSigno}|${v.seccion ?? ""}`);
     if (otra) l.push({ tipo: "repetida", texto: `Dice lo mismo que "${nombreVariable(otra)}"` }); else vistas.set(`${sinSigno}|${v.seccion ?? ""}`, v);

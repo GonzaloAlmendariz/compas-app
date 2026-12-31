@@ -1,11 +1,12 @@
 import { PencilLine, Search } from "lucide-react";
 import { useDeferredValue, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { esFecha, condicionesDe, faltaEn, nombreIndicador, nombreVariable, preguntasDe, trae, medicionAparte } from "../../dominio/medicion/estandar.js";
+import { enRegistro, esFecha, condicionesDe, faltaEn, nombreIndicador, nombreVariable, preguntasDe, trae, medicionAparte } from "../../dominio/medicion/estandar.js";
 import { aportaRegistro, origenDe, papelEnTexto, valorDe, traeRegistro } from "../../dominio/medicion/evaluar.js";
 import { mensajeDe } from "../../dominio/medicion/reglas.js";
 import { nombreRepeticion, resumenEnTexto } from "../../dominio/medicion/repeticiones.js";
 import { ESTADO_REGISTRO, claveCorreccion, estadoRegistro, mostrar, ordenarRegistros, valorDecidido, respuestasDeAdentro } from "../../dominio/medicion/ordenar.js";
+import { variablesDeBase, basesDe } from "../../dominio/medicion/bases.js";
 import { documentoDe } from "../../dominio/medicion/transcripcion.js";
 import { medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { clave, limpio } from "../../dominio/util.js";
@@ -19,10 +20,10 @@ const TONO = { unido: "bien", estandar: "bien", revisar: "medio", sinDato: "inco
 export function Base({ estudio: e, orden, elemento, ir }) {
   const abierto = orden.registros.find((r) => r.id === elemento);
   const [filtro, poner] = useSesion("base.filtros", { texto: "", medicion: "", fuente: "", estado: "" }, true), [porColumna, ordenarPor] = useSesion("base.orden", null, true), [cuantas, ver] = useState(TANDA);
-  const texto = clave(useDeferredValue(filtro.texto)), vars = preguntasDe(e).filter((v) => v.clase !== "codigo");
+  const texto = clave(useDeferredValue(filtro.texto)), vars = enRegistro(e).filter((v) => v.clase !== "calculada" && (v.clase !== "codigo" || v.enlaza)), columnas = vars.filter((v) => !v.base).concat(vars.filter((v) => v.base));
   const elegidas = orden.registros.filter((r) => (!filtro.medicion || r.medicion === filtro.medicion) && (!filtro.fuente || r.fuente.id === filtro.fuente) && (!filtro.estado || estadoRegistro(r) === filtro.estado)
     && (!texto || clave([r.codigo, ...Object.values(r.crudo), ...vars.map((v) => mostrar(v, r.valores[v.id]))].join(" ")).includes(texto)));
-  const filas = porColumna ? ordenarRegistros(elegidas, preguntasDe(e), porColumna) : elegidas;
+  const filas = porColumna ? ordenarRegistros(elegidas, enRegistro(e), porColumna) : elegidas;
   const cabeza = (campo, texto) => <Orden key={campo} scope="col" campo={campo} orden={porColumna ?? {}} alOrdenar={() => ordenarPor(porColumna?.campo !== campo ? { campo, sentido: 1 } : porColumna.sentido > 0 ? { campo, sentido: -1 } : null)}>{texto}</Orden>;
   const cambiar = (c) => { poner({ ...filtro, ...c }); ver(TANDA); };
   const lista = (campo, rotulo, todos, ops) => <select aria-label={rotulo} value={filtro[campo]} onChange={(x) => cambiar({ [campo]: x.target.value })}><option value="">{todos}</option>{ops.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>;
@@ -37,9 +38,9 @@ export function Base({ estudio: e, orden, elemento, ir }) {
       </div>
       {!orden.registros.length ? <Vacio titulo="Todavía no hay registros."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>
         : !filas.length ? <Vacio titulo="Ningún registro cumple los filtros."><Boton onClick={() => cambiar({ texto: "", medicion: "", fuente: "", estado: "" })}>Quitar filtros</Boton></Vacio>
-          : <div className="tabla-caja" tabIndex={0} role="region" aria-label="Registros"><table className="tabla tabla--apila tabla--base"><thead><tr>{cabeza("codigo", "Código")}{vars.map((v) => cabeza(v.id, nombreVariable(v)))}{cabeza("fuente", "Fuente")}{cabeza("estado", "Estado")}</tr></thead><tbody>
+          : <div className="tabla-caja" tabIndex={0} role="region" aria-label="Registros"><table className="tabla tabla--apila tabla--base"><thead><tr>{cabeza("codigo", "Código")}{columnas.map((v) => cabeza(v.id, nombreVariable(v)))}{cabeza("fuente", "Fuente")}{cabeza("estado", "Estado")}</tr></thead><tbody>
             {filas.slice(0, cuantas).map((r) => <tr key={r.id} className={cx("fila", r === abierto && "es-actual")} onClick={() => ir("base", r.id)}><td><button type="button" className="fila__nombre" aria-current={r === abierto || undefined}>{r.codigo ?? "Sin código"}</button>{r.grupo && <small>{r.grupo}</small>}</td>
-              {vars.map((v) => { const noVa = condicionesDe(e, v).length > 0 && valorDe(e, r, v.id).estado === "no", decision = e.valores[origenDe(r, v.id).claves[v.id]], pide = r.valores[v.id] == null && traeRegistro(r, v.id) && !decision && !noVa && !r.apartado; return <td key={v.id} data-r={nombreVariable(v)} className={pide ? undefined : "es-secundario"}><Valor v={v} r={r} noVa={noVa} decision={decision} /></td>; })}
+              {columnas.map((v) => { if (v.base) return <td key={v.id} data-r={nombreVariable(v)} className="es-secundario"><DeBase v={v} r={r} /></td>; const noVa = condicionesDe(e, v).length > 0 && valorDe(e, r, v.id).estado === "no", decision = e.valores[origenDe(r, v.id).claves[v.id]], pide = r.valores[v.id] == null && traeRegistro(r, v.id) && !decision && !noVa && !r.apartado; return <td key={v.id} data-r={nombreVariable(v)} className={pide ? undefined : "es-secundario"}><Valor v={v} r={r} noVa={noVa} decision={decision} /></td>; })}
               <td className="base__fuente">{fuentesDe(r).join(" y ")}<small>{medicionAparte(r.medicion)}</small></td><td className="base__estado"><Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} /></td></tr>)}
           </tbody></table>{filas.length > cuantas && <div className="botones mas"><Boton onClick={() => ver(cuantas + TANDA)}>Mostrar {Math.min(TANDA, filas.length - cuantas)} más</Boton></div>}</div>}
     </div>{abierto && <Registro key={abierto.id} r={abierto} e={e} orden={orden} ir={ir} />}</div>
@@ -48,6 +49,9 @@ export function Base({ estudio: e, orden, elemento, ir }) {
 
 /** Las fuentes de donde salen los datos de un registro. */
 const fuentesDe = (r) => [...new Set([r, ...Object.values(r.aportes ?? {})].map((x) => x.fuente.nombre))];
+
+/** Lo que otra base dice del registro. Se corrige en esa base, no aquí. */
+const DeBase = ({ v, r }) => { const p = r.relacion?.[v.base], t = mostrar(v, r.valores[v.id]), crudo = p && limpio(p.crudo?.[v.id]); return t ? <>{t}</> : <><span className="apagado">{!p ? "Sin encontrar" : p.abiertas?.has(v.id) ? "Por revisar" : "Sin dato"}</span>{crudo && <small>Llegó como "{crudo}"</small>}</>; };
 
 function Valor({ v, r, decision, noVa }) {
   const crudo = limpio(origenDe(r, v.id).crudo[v.id]), final = mostrar(v, r.valores[v.id]);
@@ -65,6 +69,7 @@ function Registro({ r, e, orden, ir }) {
       {r.contradice?.map((x) => <p key={x.clave} className={x.decision ? "apagado" : "falta"}>{mensajeDe(e, x.regla)}{x.decision && ` ${x.decision.autor} mantuvo las dos respuestas: ${x.decision.motivo}`}</p>)}
       <ul className="lista registro">{preguntas.map((v) => <Celda key={v.id} v={v} r={r} e={e} />)}</ul>
       {[r, ...new Set(Object.values(r.aportes ?? {}))].flatMap((x) => respuestasDeAdentro(e, x)).map((t, k) => <DeCadaUno key={k} t={t} />)}
+      {basesDe(e).map((b) => { const p = r.relacion?.[b.id]; return <section key={b.id}><h3>{b.nombre}{p && `: ${p.codigo}`}</h3>{p ? <><dl className="pares">{variablesDeBase(e, b).map((v) => <div key={v.id}><dt>{nombreVariable(v)}</dt><dd><DeBase v={v} r={r} /></dd></div>)}</dl><p className="apagado">De "{p.fuente.nombre}"</p></> : <p className="apagado">{r.valores[b.liga] == null ? "El registro no trae el código." : `"${r.valores[b.liga]}" no está en ${b.nombre}.`}</p>}</section>; })}
       {indicadores.length > 0 && <section className="papeles papeles--registro"><h3>Efecto en los indicadores</h3><ul>{indicadores.map((i) => { const x = papelEnTexto(e, r, i); return <li key={i.id}><span>{nombreIndicador(i)}</span><b className={`papel papel--${x.clase}`}>{x.texto}</b></li>; })}</ul></section>}
       {otros.length > 0 && <section><h3>Otros registros de {r.codigo}</h3><ul className="lista">{otros.map((x) => <li key={x.id} className="registro__otro"><button type="button" className="fila__nombre" onClick={() => ir("base", x.id)}>{[medicionAparte(x.medicion), x.fuente.nombre].filter(Boolean).join(", ")}</button><small>{p.filter((v) => traeRegistro(x, v.id)).map((v) => `${nombreVariable(v)}: ${mostrar(v, x.valores[v.id]) || "sin dato"}`).join(". ")}</small></li>)}</ul></section>}
     </Panel>

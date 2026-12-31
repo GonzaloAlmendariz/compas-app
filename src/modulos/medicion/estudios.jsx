@@ -7,6 +7,8 @@ import { enLista } from "../../dominio/medicion/estandar.js";
 import { cambiosDesdeCopia, registrarCopia } from "../../dominio/medicion/entregas.js";
 import { idDesde } from "../../dominio/util.js";
 import { ESTUDIO_EJEMPLO, estudioInicial, estudioVacio } from "../../ejemplo/estudio.js";
+import { ESTUDIO_ASISTENCIAS } from "../../ejemplo/asistencias.js";
+import { ESTUDIO_SATISFACCION } from "../../ejemplo/satisfaccion.js";
 import { ESTUDIO_TALLERES } from "../../ejemplo/talleres.js";
 import { olvidarSesion } from "../../estado/sesion.js";
 import { avisar, cambiar, cambiarEstudio } from "../../estado/tienda.js";
@@ -21,7 +23,7 @@ const semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n)
 
 /** Un estudio nuevo recibe registros sin fin y no pide un código a nadie. Las dos cosas se cambian en Indicadores. */
 const nuevo = (e) => ({ ...e, continuo: true, uno: "registro", varios: "registros", variables: e.variables.map((v) => (v.clase === "codigo" ? { ...v, auto: true, cifras: 0, pregunta: "" } : v)) });
-const EJEMPLOS = [ESTUDIO_TALLERES, ESTUDIO_EJEMPLO];
+const EJEMPLOS = [ESTUDIO_TALLERES, ESTUDIO_SATISFACCION, ESTUDIO_ASISTENCIAS, ESTUDIO_EJEMPLO];
 
 /** El estudio abierto, su copia en un archivo y los demás estudios de este navegador. */
 export function Estudios({ e: vista, ir }) {
@@ -67,7 +69,7 @@ export function Estudios({ e: vista, ir }) {
         
       </div>
       {!e.ejemplo && <div className="vigencia"><Resultado r={!e.copia || copia.length ? { tono: "medio", nombre: e.copia ? "Copia desactualizada" : "Sin copia" } : { tono: "bien", nombre: "Copia al día" }} /><p>{e.copia ? `Última copia en un archivo: ${fecha(e.copia.fecha)}.${copia.length ? ` Después ${copia.length > 1 || /^l[ao]s/.test(copia[0]) ? "cambiaron" : "cambió"} ${enLista(copia)}.` : ""}` : "Si se borran los datos del navegador, el estudio se pierde."}</p></div>}
-      <div><h3 className="subtitulo">Ejemplos</h3><ul className="lista">{EJEMPLOS.map((x) => <li key={x.semilla} className="lista__fila lista__fila--fija"><b>{x.nombre}</b><span className="apagado">{x.continuo ? "Registros que siguen llegando, con metas" : "Línea base y cierre, con dos grupos"}</span><div className="botones botones--fila">{e.ejemplo && e.semilla === x.semilla ? <span className="apagado">Abierto</span> : <Boton className="boton--compacto" aria-label={`Abrir el ejemplo ${x.nombre}`} onClick={() => pasarA({ estudio: structuredClone(x), texto: "Ejemplo abierto" })}>Abrir</Boton>}</div></li>)}</ul></div>
+      <div><h3 className="subtitulo">Ejemplos</h3><ul className="lista">{EJEMPLOS.map((x) => <li key={x.semilla} className="lista__fila lista__fila--fija"><b>{x.nombre}</b><span className="apagado">{x.bases ? "Dos bases relacionadas por el código de la persona" : x.continuo ? "Registros que siguen llegando, con metas" : "Línea base y cierre, con dos grupos"}</span><div className="botones botones--fila">{e.ejemplo && e.semilla === x.semilla ? <span className="apagado">Abierto</span> : <Boton className="boton--compacto" aria-label={`Abrir el ejemplo ${x.nombre}`} onClick={() => pasarA({ estudio: structuredClone(x), texto: "Ejemplo abierto" })}>Abrir</Boton>}</div></li>)}</ul></div>
       {perdido && <div className="aviso aviso--medio"><div><p>El trabajo guardado antes en este navegador no se pudo abrir. Se conserva para recuperarlo.</p><div className="botones"><Boton tipo="enlace" onClick={() => bajar(`compas-sin-abrir-${hoyIso()}.json`, perdido, "application/json")}>Descargarlo</Boton><Boton tipo="enlace" onClick={() => { olvidarSinAbrir(); ponerPerdido(null); }}>Descartarlo</Boton></div></div></div>}
       {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
       {union && <Union e={e} {...union} cerrar={() => juntar(null)} />}

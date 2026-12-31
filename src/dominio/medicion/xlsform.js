@@ -1,7 +1,7 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { enCitas, nombreCitado, sinCitasRotas } from "./citas.js";
 import { idDesde, limpio } from "../util.js";
-import { esAuto, porCondiciones, esFecha, esTiempo, conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, identificacion, nombreIndicador, nombreVariable, patronCodigo, pesoDe, seccionDe, variableDe } from "./estandar.js";
+import { deOtraBase, necesarias, esAuto, porCondiciones, esFecha, esTiempo, conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, identificacion, nombreIndicador, nombreVariable, patronCodigo, pesoDe, seccionDe, variableDe } from "./estandar.js";
 import { TIEMPOS, deSerie, fechaEnTexto } from "./fechas.js";
 import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
@@ -81,7 +81,7 @@ function lapsoX(op, a, b) {
 export const calculoX = (e, v) => esConteo(v) ? conteoX(e, v.cuentan) : esTotal(v) ? totalX(e, v) : esTiempo(v) ? tiempoX(e, v) : conFijo(v) ? `if(${tieneX(e, v.a)}, ${S(v.a)} ${OP[v.op]} ${v.b}, '')` : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`;
 /** Filas "calculate" de un indicador: su valor en cada registro y, si no usa todos los registros, si entra a la cuenta. */
 export function calculosDe(e, i) {
-  if (faltaEn(e, i)) return [];
+  if (faltaEn(e, i) || [...necesarias(e, i)].some((id) => deOtraBase(e, variableDe(e, id)))) return []; // el formulario no conoce lo que está en otra base
   const filas = [];
   if (i.base.length) filas.push({ nombre: `${i.id}_base`, rotulo: `${nombreIndicador(i)}: entra a la cuenta`, expresion: juntaX(e, i.base, "todas") });
   if (porCondiciones(i) && i.cond.length) filas.push({ nombre: i.id, rotulo: nombreIndicador(i), expresion: juntaX(e, i.cond, i.une, i.cuantas) });

@@ -25,7 +25,7 @@ test("conservar: el formulario sale con todas las preguntas, y sin conservar sol
   assert.deepEqual(enFormulario(solo).map((v) => v.id), ["codigo", "luz"]); assert.deepEqual(enFormulario(e).map((v) => v.id), ["codigo", "huerto", "surcos", "luz", "personas"]);
   for (const n of ["huerto", "surcos", "luz", "personas", "edad"]) assert.equal(filas(e).includes(n), true, n); assert.equal(filas(solo).includes("edad"), false);
   // Siguen marcadas: cuatro no las usa el indicador
-  assert.deepEqual(sinUsar(e).map((v) => v.id), ["huerto", "surcos", "personas"]); assert.equal(usoDe(e, variableDe(e, "surcos")), "Sin uso, se conserva"); assert.equal(usoDe(e, variableDe(e, "luz")), "Con luz"); assert.equal(contarSinUso(e), "Se conservan en el formulario."); assert.equal(contarSinUso(solo), "No entran al formulario.");
+  assert.deepEqual(sinUsar(e).map((v) => v.id), ["huerto", "surcos", "personas"]); assert.equal(usoDe(e, variableDe(e, "surcos")), "Sin indicador"); assert.equal(usoDe(e, variableDe(e, "luz")), "Con luz"); assert.equal(contarSinUso(e), "Van en el formulario y sus resultados se muestran por pregunta."); assert.equal(contarSinUso(solo), "No entran al formulario.");
   // Por integrante: se pregunta en Kobo, y al cargar una fuente no se pide porque ningún indicador la resume
   assert.deepEqual([enUso(e).map((r) => r.preguntas.length), enBase(e).length], [[1], 0]);
 });
@@ -44,7 +44,7 @@ test("conservar: la ficha en Excel y el propio XLSForm lo devuelven", () => {
 });
 test("conservar: al traer un XLSForm viene marcado, y en el formulario se eligen cuáles quitar", async () => {
   const a = await abrirApp({ hash: "#estandar-formulario" }); await a.pulsar("Traer preguntas"); await a.archivo("XLSForm existente", "hogares.xlsx", escribirXlsx(HOJAS));
-  assert.match(a.texto("main"), /Van al descargarlo, marcadas como sin uso/); await a.pulsar(/^Añadir \d+ preguntas/); assert.match(a.texto("main"), /Sin uso, se conserva/);
+  assert.match(a.texto("main"), /sus resultados se muestran por pregunta/); await a.pulsar(/^Añadir \d+ preguntas/); assert.match(a.texto("main"), /Sin indicador/);
   await a.pulsar("Elegir cuáles quitar"); const lote = () => a.d.querySelector(".lote"); assert.match(a.texto(".lote"), /Ninguna elegida/); assert.doesNotMatch(a.texto(".lote"), /¿En qué región/);
   const fila = (t) => [...lote().querySelectorAll(".lote__fila")].find((x) => x.textContent.includes(t)).querySelector("input"); await a.pulsar(fila("surcos")); await a.pulsar("Retirar", lote()); assert.doesNotMatch(a.texto(".lote"), /surcos/); assert.match(a.texto(".lote"), /¿Tiene luz\?/);
   await a.pulsar(fila("luz")); await a.pulsar("Excluir del formulario", lote()); await a.pulsar("Terminar"); assert.match(a.texto("main"), /Fuera del formulario/); assert.deepEqual(a.errores, []); a.w.close();

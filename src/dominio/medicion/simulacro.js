@@ -4,7 +4,7 @@
 // 2. Los números se eligen sobre todo junto a los valores que deciden algo: los límites y los de cada condición.
 // 3. No prueban que algo sea imposible. Dicen que en tantos registros simulados no ocurrió, y qué condiciones no coincidieron.
 // 4. No se guardan ni se descargan: no son datos.
-import { porCondiciones, conOpciones, condicionesDe, enLista, esConteo, faltaEn, nombreIndicador, nombreVariable, origenesDe, preguntasDe, respuesta, saltosDe, variableDe } from "./estandar.js";
+import { porCondiciones, conOpciones, condicionesDe, enLista, esConteo, faltaEn, baseQueUsa, nombreIndicador, nombreVariable, origenesDe, preguntasDe, respuesta, saltosDe, variableDe } from "./estandar.js";
 import { corresponde, cumple, papel } from "./evaluar.js";
 import { deSerie } from "./fechas.js";
 import { opcionesPara } from "./listas.js";
@@ -100,7 +100,7 @@ export function* examinarPorPasos(e) {
   const ocurre = (i, hace, conds, tope) => { for (let k = 0; k < tope; k++) { const r = ver(s(k % 5 ? conds : [])); if (r && hace.includes(papel(e, dato(r), i))) return true; } return false; };
   for (const v of preguntas) { yield; if (van > TOTAL) return fallas; const c = condicionesDe(e, v); for (let k = 0; k < TOPE && c.length && !hechas.has(v.id); k++) ver(s(c)); if (!hechas.has(v.id)) fallas.push({ variable: v.id, texto: `Nadie llega a la pregunta "${nombreVariable(v)}"` }); }
   for (const i of e.indicadores) {
-    yield; if (van > TOTAL) return fallas; if (faltaEn(e, i)) continue; const n = `"${nombreIndicador(i)}"`, dentro = ["suma", "no", "valor"];
+    yield; if (van > TOTAL) return fallas; if (faltaEn(e, i) || baseQueUsa(e, i)) continue; const n = `"${nombreIndicador(i)}"`, dentro = ["suma", "no", "valor"];
     if (i.base.length && !ocurre(i, dentro, i.base, TOPE)) { fallas.push({ indicador: i.id, texto: `Ningún registro entra en la base de ${n}${causa(e, i, i.base, (y) => ocurre(y, dentro, y.base, CAUSA), "base")}` }); continue; }
     if (i.tipo === "conteo" && !i.cond.length) continue;
     if (!porCondiciones(i)) { if (!ocurre(i, ["valor"], i.base, TOPE)) fallas.push({ indicador: i.id, texto: `Ningún registro aporta a ${n}` }); continue; }

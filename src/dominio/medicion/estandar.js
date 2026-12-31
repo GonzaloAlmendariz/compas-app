@@ -8,6 +8,7 @@
 //     vals en una pregunta de varias opciones: basta una, o con todas: true hacen falta todas. sentido: "baja" si la meta es llegar a esa cifra o menos
 //     conteo: cuántos registros cumplen cond. Sin condiciones, cuántos hay en la base. suma: el total de num. Los dos se acumulan con cada registro que llega
 //     pct: true en una razón: se expresa como porcentaje, por ejemplo personas que cumplen entre todas las personas
+//     distintos: en un conteo, la variable cuyos valores distintos se cuentan: personas y no asistencias
 //     num y den: variable que se promedia o se suma, y variable del divisor
 //   secciones: [{ id, nombre, si, pantalla, tabla }]                                     grupos de preguntas. si y ademas: igual que en una pregunta. pantalla: true si va en una sola pantalla. tabla: true si además va como tabla
 //   variables: [{ id, nombre, pregunta, ayuda, clase, cruce, si, seccion, enArchivo: su columna en el XLSForm del que vino, si es otra }]
@@ -18,13 +19,16 @@
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe, y noResponde: 98 si otro dice que no responde. fecha: true si es una fecha, que se guarda como un número de días (fechas.js)
 //     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. b puede ser un número fijo, como 7. Con op: "dias" | "semanas" | "meses" | "anos", el tiempo de la fecha a a la fecha b. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de un número o de una pregunta con puntos], media: true si es el promedio, pesos: { [id]: número mayor que cero, si no es 1 }. Un cálculo puede usar otro
-//     conserva: true si va en el formulario aunque nada la use, como en un formulario traído de Kobo
+//     clase "codigo" con enlaza: true: el código de un caso de otra base, como la persona de cada asistencia. No identifica al registro
+//     base: id de la base relacionada de la que viene. No se pregunta (bases.js)
+//     conserva: true si va en el formulario por sí sola, sin un indicador que la use. La lleva toda pregunta añadida a mano o traída de Kobo
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
 //   control:   datos que identifican o verifican el registro y no se calculan. Están descritos en control.js
 //   idiomas:   textos del formulario en otros idiomas. Están descritos en idiomas.js
 //   noSabe?:   "sinDato" | "respuesta"     cómo cuentan las opciones que dicen "No sabe" (no-sabe.js)
+//   bases, sueltos: otras bases relacionadas por un código. Están descritas en bases.js
 //   continuo?: true si los registros siguen llegando y van todos juntos, sin línea base ni cierre
 //   fecha?:    id de la variable con la fecha de cada registro. Sin elegir, la primera del formulario. null: ninguna (tablero.js)
 //   fijada:    null | { fecha, autor, conDatos, indicadores, variables }     copia de la definición
@@ -124,11 +128,16 @@ export const esTotal = (v) => v?.clase === "calculada" && v.op === "total";
 export const OPERACIONES = { div: "÷", por: "×", mas: "+", menos: "−" };
 
 export const variableDe = (e, id) => e.variables.find((v) => v.id === id);
-export const identificacion = (e) => e.variables.find((v) => v.clase === "codigo");
+export const identificacion = (e) => e.variables.find((v) => v.clase === "codigo" && !v.enlaza);
+/** El código de un caso de otra base. */
+export const esEnlace = (v) => v?.clase === "codigo" && Boolean(v.enlaza);
+/** Viene de otra base, o se calcula con algo que viene de ella: el formulario no lo puede preguntar ni calcular. */
+export const deOtraBase = (e, v) => Boolean(v?.base) || (v?.clase === "calculada" && origenesDe(v).some((id) => deOtraBase(e, variableDe(e, id))));
+const ligaDe = (e, v) => (v?.base ? e.bases?.find((b) => b.id === v.base)?.liga : undefined);
 /** Un código que nadie escribe: viene en el archivo de Kobo o lo pone Compás al cargar. No se pregunta ni se pide. */
 export const esAuto = (v) => v?.clase === "codigo" && Boolean(v.auto);
 /** La fecha con que un registro se ubica en el tiempo: la elegida, o la primera del formulario que no sea de nacimiento. e.fecha null: ninguna. */
-export const fechaDelRegistro = (e) => (e.fecha === null ? null : e.variables.find((v) => v.id === e.fecha && esFecha(v)) ?? e.variables.find((v) => esFecha(v) && !/nacim|nacio/.test(clave(`${v.id} ${v.nombre} ${v.pregunta}`))) ?? null);
+export const fechaDelRegistro = (e) => (e.fecha === null ? null : e.variables.find((v) => v.id === e.fecha && esFecha(v)) ?? e.variables.find((v) => esFecha(v) && !v.base && !/nacim|nacio/.test(clave(`${v.id} ${v.nombre} ${v.pregunta}`))) ?? null);
 export const cruces = (e) => e.variables.filter((v) => v.cruce);
 export const conOpciones = (v) => v?.clase === "opciones" || v?.clase === "multiple";
 export const seccionDe = (e, v) => (v.seccion && e.secciones?.find((s) => s.id === v.seccion)) || null;
@@ -148,7 +157,7 @@ const todosLosSaltos = (e, v) => [...exigidas(seccionDe(e, v)), ...exigidas(v), 
 /** Condiciones que deben cumplirse para hacer una pregunta. Sin respuesta elegida, una condición todavía no rige. */
 export const condicionesDe = (e, v) => todosLosSaltos(e, v).filter(completa);
 /** Variables de las que depende otra para estar en el formulario: las de su cálculo o la que dice cuántas veces se repite. */
-export const dependeDe = (e, v) => (vecesDe(e, v) ? [vecesDe(e, v).id] : origenesDe(v));
+export const dependeDe = (e, v) => (ligaDe(e, v) ? [ligaDe(e, v)] : vecesDe(e, v) ? [vecesDe(e, v).id] : origenesDe(v));
 /** Si una variable sale de otra, por su cálculo o por una condición, directamente o a través de otras. */
 export function sale(e, id, de) {
   const vistas = new Set([id]);
@@ -178,16 +187,16 @@ export const enLista = (a, y = "y") => { if (a.length < 2) return a.join(""); co
 // ---------- Relaciones ----------
 /** Variables que un indicador nombra. */
 /** Todas las que se preguntan: primero las que usa el formulario, después las que nadie usa todavía. Una fuente guarda ambas, así un cruce nuevo no obliga a cargarla otra vez. */
-export const paraCargar = (e) => { const p = preguntasDe(e); return [...p, ...e.variables.filter((v) => v.clase !== "calculada" && !p.includes(v))]; };
-export const variablesDe = (i) => [...new Set([...(porCondiciones(i) ? i.cond.map((c) => c.v) : [i.num, i.tipo === "razon" ? i.den : null]), ...i.base.map((c) => c.v)].filter(Boolean))];
+export const paraCargar = (e) => { const p = preguntasDe(e); return [...p, ...e.variables.filter((v) => v.clase !== "calculada" && !v.base && !p.includes(v))]; };
+export const variablesDe = (i) => [...new Set([...(porCondiciones(i) ? i.cond.map((c) => c.v) : [i.num, i.tipo === "razon" ? i.den : null]), ...i.base.map((c) => c.v), i.tipo === "conteo" ? i.distintos : null].filter(Boolean))];
 /** Las que nombra y las que hacen falta para conocerlas: partes de un cálculo y condiciones de una pregunta. */
 export function necesarias(e, i) {
   const out = new Set(variablesDe(i));
-  for (const id of out) { const v = variableDe(e, id); for (const x of !v ? [] : [...origenesDe(v), ...todosLosSaltos(e, v).flatMap((c) => (c.o ?? [c]).map((x) => x.v))]) out.add(x); }
+  for (const id of out) { const v = variableDe(e, id); for (const x of !v ? [] : [...origenesDe(v), ...(ligaDe(e, v) ? [ligaDe(e, v)] : []), ...todosLosSaltos(e, v).flatMap((c) => (c.o ?? [c]).map((x) => x.v))]) out.add(x); }
   return out;
 }
 /** Preguntas de las que depende el indicador, sin las calculadas. */
-export const preguntasDelIndicador = (e, i = elegido(e)) => { const n = necesarias(e, i); return e.variables.filter((v) => n.has(v.id) && v.clase !== "calculada"); };
+export const preguntasDelIndicador = (e, i = elegido(e)) => { const n = necesarias(e, i); return e.variables.filter((v) => n.has(v.id) && v.clase !== "calculada" && !v.base); };
 
 /** Las edades por fecha de nacimiento que usa un resumen: necesitan la fecha hasta la que se cuentan. */
 const edadesDe = (e, v) => { const r = v.resume && e.repeticiones?.find((x) => x.id === v.resume.grupo); return r?.preguntas.some((p) => p.nace) ? usadasEn(r, [v]).filter((p) => p.nace) : []; };
@@ -195,10 +204,11 @@ const edadesDe = (e, v) => { const r = v.resume && e.repeticiones?.find((x) => x
 export function usos(e, conservadas = true) {
   const u = new Map(e.variables.map((v) => [v.id, []])), poner = (id, x) => u.get(id)?.push(x);
   for (const v of e.variables) {
-    if (v.clase === "codigo") poner(v.id, { tipo: "identificacion", nombre: "Identificación" });
+    if (v.clase === "codigo" && !v.enlaza) poner(v.id, { tipo: "identificacion", nombre: "Identificación" });
     if (v.cruce) poner(v.id, { tipo: "cruce", nombre: "Cruce de resultados" });
     if (conservadas && v.conserva && v.clase !== "codigo") poner(v.id, CONSERVADA);
   }
+  for (const b of e.bases ?? []) poner(b.liga, { tipo: "relacion", base: b.id, nombre: `Relación con ${limpio(b.nombre)}` });
   if (e.continuo || e.fecha) { const f = fechaDelRegistro(e); if (f) poner(f.id, { tipo: "fecha", nombre: "Fecha del registro" }); }
   // Lo que se conserva por cada integrante necesita saber cuántos son y hasta qué fecha se cuenta su edad
   if (conservadas) for (const r of e.repeticiones ?? []) { const l = usadasEn(r, [], true); if (l.length) for (const x of new Set([r.veces, ...l.map((p) => p.nace?.hasta)])) poner(x, { tipo: "repite", nombre: `Preguntas por cada ${limpio(r.uno) || "integrante"}` }); }
@@ -215,18 +225,20 @@ export function usos(e, conservadas = true) {
       const s = seccionDe(e, v);
       if (s && !secciones.has(s)) { secciones.add(s); for (const x of new Set(saltosDe(s).map((c) => c.v))) poner(x, { tipo: "salto", seccion: s.id, nombre: `Condición de la sección "${nombreSeccion(s)}"` }); }
       for (const p of edadesDe(e, v)) poner(p.nace.hasta, { tipo: "calculo", id: v.id, nombre: `Cálculo de "${nombreVariable(p)}"` });
-      for (const x of dependeDe(e, v)) poner(x, { tipo: "calculo", id: v.id, nombre: `Cálculo de "${nombreVariable(v)}"` });
+      if (!v.base) for (const x of dependeDe(e, v)) poner(x, { tipo: "calculo", id: v.id, nombre: `Cálculo de "${nombreVariable(v)}"` });
     }
   }
   for (const [id, l] of u) if (l.length > 1) u.set(id, l.filter((x) => x !== CONSERVADA));
   return u;
 }
-const CONSERVADA = { tipo: "conservada", nombre: "Sin uso, se conserva" };
+const CONSERVADA = { tipo: "conservada", nombre: "Sin indicador" };
 export const usoDe = (e, v) => usos(e).get(v.id).map((x) => x.nombre).join(", ") || "Sin uso";
 /** Las que ningún indicador, cruce ni condición necesita, se conserven o no. */
 export const sinUsar = (e) => { const u = usos(e, false); return e.variables.filter((v) => !u.get(v.id).length); };
-/** Variables que entran al formulario y a la base. */
-export const enFormulario = (e) => { const u = usos(e); return e.variables.filter((v) => u.get(v.id).length); };
+/** Variables que entran al formulario. */
+export const enFormulario = (e) => { const u = usos(e); return e.variables.filter((v) => u.get(v.id).length && !deOtraBase(e, v)); };
+/** Las del formulario y las que vienen de otras bases: todo lo que se sabe de un registro. */
+export const enRegistro = (e) => { const u = usos(e); return e.variables.filter((v) => u.get(v.id).length); };
 /** De esas, las que se preguntan o se leen de un archivo. */
 export const preguntasDe = (e) => enFormulario(e).filter((v) => v.clase !== "calculada");
 
@@ -255,12 +267,22 @@ export function cuenta(e, i = elegido(e)) {
   const cond = (c) => `${definicion(e, c.v)} ${conOpciones(variableDe(e, c.v)) ? respuesta(e, c, true) : `de ${respuesta(e, c)}`}`;
   const sinBase = () => `${e.varios} ${i.base.length ? `con ${enLista(i.base.map(cond))} y ` : ""}con dato`;
   if (i.tipo === "suma") return `Suma de ${definicion(e, i.num)} de ${sinBase()}`;
-  if (i.tipo === "conteo") { const l = i.cond.length ? [i.une === "minimo" ? `al menos ${i.cuantas} de ${i.cond.length}: ${enLista(i.cond.map(cond))}` : enLista(i.cond.map(cond), i.une === "alguna" ? "o" : "y")] : []; return `Número de ${e.varios}${l.length ? ` con ${l[0]}` : ""}${i.base.length ? `${l.length ? ", entre los que tienen" : " con"} ${enLista(i.base.map(cond))}` : ""}`; }
+  if (i.tipo === "conteo") { const l = i.cond.length ? [i.une === "minimo" ? `al menos ${i.cuantas} de ${i.cond.length}: ${enLista(i.cond.map(cond))}` : enLista(i.cond.map(cond), i.une === "alguna" ? "o" : "y")] : []; return `Número de ${sinRepetir(i) ? `${loQueCuenta(e, i)} sin repetir, en ${e.varios}` : e.varios}${l.length ? ` con ${l[0]}` : ""}${i.base.length ? `${l.length ? ", entre los que tienen" : " con"} ${enLista(i.base.map(cond))}` : ""}`; }
   const que = i.tipo === "porcentaje" ? `Porcentaje de ${e.varios} con ${enLista(i.cond.map(cond), i.une === "alguna" ? "o" : "y")}`.replace(/ con /, i.une === "minimo" ? ` con al menos ${i.cuantas} de ${i.cond.length}: ` : " con ") : i.tipo === "promedio" ? `${esMediana(i) ? "Mediana" : "Promedio"} de ${definicion(e, i.num)}` : `${esPct(i) ? "Porcentaje que representa" : "Total de"} ${definicion(e, i.num)} ${esPct(i) ? "en" : "entre"} el total de ${definicion(e, i.den)}`;
   return `${que}, ${esMediana(i) ? "en" : "entre el total de"} ${e.varios} ${i.base.length ? `con ${enLista(i.base.map(cond))} y ` : ""}con dato`;
 }
+/** Si un conteo cuenta cada caso una sola vez: personas y no asistencias. */
+export const sinRepetir = (i) => i.tipo === "conteo" && Boolean(i.distintos);
+/** Con qué base relaciona un código, en palabras. */
+export const relacionaCon = (e, v) => { const b = e.bases?.find((x) => x.liga === v.id); return b ? `Relaciona con ${b.nombre}` : "Código de otra base"; };
+/** Lo que se puede contar sin repetir: los casos de cada base relacionada y los de un código que todavía no tiene la suya. */
+export const contables = (e) => [...(e.bases ?? []).map((b) => ({ id: b.liga, nombre: `${limpio(b.varios)} sin repetir`, detalle: `Cada ${limpio(b.uno)} cuenta una vez` })), ...e.variables.filter((v) => esEnlace(v) && !e.bases?.some((b) => b.liga === v.id)).map((v) => ({ id: v.id, nombre: `${nombreVariable(v)}, sin repetir`, detalle: "Cada código cuenta una vez" }))].filter((x, k, l) => l.findIndex((y) => y.id === x.id) === k);
+/** Lo que cuenta un conteo: los registros o, sin repetir, los casos de otra base. */
+export const loQueCuenta = (e, i) => (!sinRepetir(i) ? limpio(e.varios) : limpio(e.bases?.find((b) => b.liga === i.distintos)?.varios) || `valores de ${definicion(e, i.distintos)}`);
+/** La base de donde viene lo que necesita un indicador, o null si todo se pregunta en el registro. */
+export const baseQueUsa = (e, i) => e.bases?.find((b) => [...necesarias(e, i)].some((id) => variableDe(e, id)?.base === b.id)) ?? null;
 /** Unidad de la cifra: "%" o la de su variable. */
-export const unidadDe = (e, i = elegido(e)) => (esPct(i) ? "%" : i.tipo === "conteo" ? limpio(e.varios) : enSuUnidad(i) ? limpio(variableDe(e, i.num)?.unidad) : `${definicion(e, i.num)} ÷ ${definicion(e, i.den)}`);
+export const unidadDe = (e, i = elegido(e)) => (esPct(i) ? "%" : i.tipo === "conteo" ? loQueCuenta(e, i) : enSuUnidad(i) ? limpio(variableDe(e, i.num)?.unidad) : `${definicion(e, i.num)} ÷ ${definicion(e, i.den)}`);
 /** Un número con coma en los miles: "1,250". */
 export const conMiles = (t) => String(t).replace(/^(-?\d+)/, (n) => n.replace(/\B(?=(\d{3})+$)/g, ","));
 /** Cifra con un decimal. Una cantidad entera va sin decimales. Solo un porcentaje lleva %. */
@@ -312,7 +334,7 @@ export function validarEstandar(e) {
     if (vistos.has(v.id)) er(`Hay dos variables con el nombre "${v.id}"`, calc);
     vistos.add(v.id);
     if (!u.get(v.id).length) continue; // sin uso no entra al formulario
-    if (v.clase !== "calculada" && !v.resume && !limpio(v.pregunta) && !esAuto(v)) er(`Falta la pregunta de ${n}`, { variable: v.id });
+    if (v.clase !== "calculada" && !v.resume && !v.base && !limpio(v.pregunta) && !esAuto(v)) er(`Falta la pregunta de ${n}`, { variable: v.id });
     if (conFijo(v) && (v.b === null || (v.op === "div" && v.b === 0))) er(v.b === 0 ? `${n} no se puede dividir entre cero` : `Falta un número en ${n}`, calc);
     if (esTiempo(v) && ![v.a, v.b].every((x) => esFecha(variableDe(e, x)))) er(`Falta una fecha en ${n}`, calc);
     else if (esTiempo(v) && v.a === v.b) er(`${n} usa dos veces la misma fecha`, calc);
@@ -340,6 +362,7 @@ export function validarEstandar(e) {
       else if (v.cruce && (!v.tramos?.length || v.tramos[0] !== v.minimo || v.tramos.some((t, k) => !sirve(t) || t > v.maximo || (k && t <= v.tramos[k - 1])))) er(`Los tramos de ${n} deben empezar en ${v.minimo}, ir de menor a mayor y no pasar de ${v.maximo}`, calc);
     } else if (v.clase === "codigo" && (!entero(v.cifras) || v.cifras > 12)) er(`${n} admite de 0 a 12 cifras`, calc);
   }
+  for (const b of e.bases ?? []) { const v = variableDe(e, b.liga); if (!v || v.base || (v.clase !== "codigo" && v.clase !== "opciones")) er(`Falta la pregunta que relaciona los registros con "${limpio(b.nombre)}"`, { base: b.id, calculo: true }); }
   // Una condición no puede esperar una respuesta que cuenta como sin dato
   const usan = (l, x) => { for (const c of l ?? []) { const v = c && variableDe(e, c.v), o = v?.opciones?.find((y) => y.sinDato && c.vals?.includes(y.valor)); if (o) er(`"${limpio(o.rotulo)}", de "${nombreVariable(v)}", cuenta como sin dato y no puede estar en una condición`, x); } };
   for (const v of e.variables.filter((x) => u.get(x.id).length)) usan([...saltosDe(v), ...(esConteo(v) ? v.cuentan : [])], { variable: v.id, calculo: true });
@@ -353,7 +376,8 @@ export function validarEstandar(e) {
   for (const r of e.reglas ?? []) if (reglaIncompleta(e, r)) er("Falta completar una regla de coherencia", { regla: r.id });
   for (const x of erroresDeRepeticion(e, e.variables.filter((v) => u.get(v.id).length))) er(x.texto, x);
   for (const t of erroresDeControl(e)) er(t, { control: true });
-  if (!e.indicadores.length) er("Falta un indicador", { calculo: true });
+  // Un estudio puede tener solo preguntas. Los indicadores se definen antes o después
+  if (!e.indicadores.length && !e.variables.some((v) => v.clase !== "codigo" && u.get(v.id).length)) er("Falta una pregunta", { calculo: true });
   for (const i of e.indicadores) {
     const de = (texto) => er(e.indicadores.length > 1 ? `${nombreIndicador(i)}: ${texto.charAt(0).toLowerCase()}${texto.slice(1)}` : texto, { indicador: i.id }), falta = faltaEn(e, i);
     if (!limpio(i.nombre)) er("Falta el nombre de un indicador", { indicador: i.id });
@@ -367,15 +391,17 @@ export function validarEstandar(e) {
 const reglaIncompleta = (e, r) => { const [a, b] = r.tipo === "comparar" ? [r.a, r.b] : [r.si?.v, r.debe?.v]; return !variableDe(e, a) || !variableDe(e, b) || a === b || (r.tipo === "implica" && !(completa(r.si) && completa(r.debe))); };
 /** Si cada condición admite todas las respuestas, no separa nada. */
 const siempre = (e, i) => i.cond.filter((c) => { const v = variableDe(e, c.v); return conOpciones(v) && !c.todas && !condicionesDe(e, v).length && c.vals.length === v.opciones.filter((o) => !o.sinDato).length; }).length >= ({ alguna: 1, minimo: i.cuantas }[i.une] ?? i.cond.length);
-/** Lo que impide calcular. Un indicador a medio definir no detiene a los demás. */
-export const impiden = (e, errores = validarEstandar(e)) => { const graves = errores.filter((x) => x.calculo); return graves.length || e.indicadores.some((i) => !faltaEn(e, i)) ? graves : errores; };
+/** Si hay preguntas que van por sí solas y dan resultados sin un indicador. */
+export const conPreguntasSolas = (e) => e.variables.some((v) => v.clase !== "codigo" && v.conserva);
+/** Lo que impide calcular. Un indicador a medio definir no detiene a los demás ni a los resultados por pregunta. */
+export const impiden = (e, errores = validarEstandar(e)) => { const graves = errores.filter((x) => x.calculo); return graves.length || !e.indicadores.length || conPreguntasSolas(e) || e.indicadores.some((i) => !faltaEn(e, i)) ? graves : errores; };
 
 /** El nombre de una opción en Kobo sigue a su texto mientras no haya datos ni definición fijada que dependan de él. Lo mismo vale para el nombre y el tipo de una variable. */
 /** La fuente trae esa pregunta: en una columna, o con un valor igual para todas sus filas. f.fijos = { [variable]: valor de una opción } */
 export const trae = (f, id) => Boolean(f.columnas[id]) || f.fijos?.[id] !== undefined;
 /** "Región: Ribera", por cada valor igual en toda la fuente. */
 export const fijosEnTexto = (e, f) => Object.entries(f.fijos ?? {}).map(([id, x]) => { const v = e.variables.find((y) => y.id === id); return v && `${nombreVariable(v)}: ${v.opciones?.find((o) => o.valor === x)?.rotulo ?? x}`; }).filter(Boolean);
-export const bloqueada = (e, id) => e.fuentes.some((f) => trae(f, id)) || Boolean(e.fijada && [...e.fijada.variables, ...e.fijada.indicadores].some((x) => x.id === id));
+export const bloqueada = (e, id) => [...e.fuentes, ...(e.bases ?? []).flatMap((b) => b.fuentes)].some((f) => trae(f, id)) || Boolean(e.fijada && [...e.fijada.variables, ...e.fijada.indicadores].some((x) => x.id === id));
 export function cambiarOpcion(v, valor, rotulo, libre) {
   const nuevo = libre ? idDesde(rotulo, v.opciones.filter((o) => o.valor !== valor).map((o) => o.valor)) : valor;
   return { valor: nuevo, variable: { ...v, opciones: v.opciones.map((o) => (o.valor === valor ? { ...o, valor: nuevo, rotulo } : o)) } };
@@ -384,7 +410,7 @@ export function cambiarOpcion(v, valor, rotulo, libre) {
 /** Deja constancia de la definición vigente. */
 export const fijar = (e, autor, fecha) => ({ ...e, fijada: { fecha, autor, conDatos: e.fuentes.length > 0, indicadores: structuredClone(e.indicadores), variables: structuredClone(e.variables), secciones: structuredClone(e.secciones ?? []), ...(e.ponderar && { ponderar: true }), ...(e.repeticiones && { repeticiones: structuredClone(e.repeticiones) }) } });
 const resumenDe = (e, v) => v.resume && [v.resume, e.repeticiones?.find((r) => r.id === v.resume.grupo)?.preguntas.map((p) => [p.id, limpio(p.pregunta), sinIdiomas(p), p.minimo, p.maximo, p.noSabe, p.noResponde, ...(p.nace ? [p.nace] : []), ...(saltosDe(p).length ? [saltosDe(p)] : []), ...(bastaUna(p) ? ["alguna"] : [])])];
-const definicionDe = (i) => JSON.stringify([tipoDe(i), ...(porCondiciones(i) ? [i.une, ...(i.une === "minimo" ? [i.cuantas] : []), i.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i.num, i.den]), i.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
+const definicionDe = (i) => JSON.stringify([tipoDe(i), ...(porCondiciones(i) ? [i.une, ...(i.une === "minimo" ? [i.cuantas] : []), ...(i.distintos && i.tipo === "conteo" ? [`distintos ${i.distintos}`] : []), i.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i.num, i.den]), i.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
 /** El indicador como se fijó, o null si se añadió después. */
 export const comoSeFijo = (e, i = elegido(e)) => e.fijada?.indicadores.find((x) => x.id === i.id) ?? null;
 const sinIdiomas = (v) => v.opciones?.map(({ idiomas: _, ...o }) => o); // traducir no cambia la definición
@@ -404,7 +430,7 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
 }
 
 /** La pregunta de una variable o, si no se pregunta, de dónde sale. */
-export const enunciado = (e, v) => (v.clase === "calculada" ? `Calculada: ${nombreVariable(v)}` : v.resume ? `Resumen: ${resumenEnTexto(e, v)}` : esAuto(v) ? "Se asigna al cargar el registro" : v.pregunta);
+export const enunciado = (e, v) => (v.clase === "calculada" ? `Calculada: ${nombreVariable(v)}` : v.base ? `Viene de "${limpio(e.bases?.find((b) => b.id === v.base)?.nombre)}"` : v.resume ? `Resumen: ${resumenEnTexto(e, v)}` : esAuto(v) ? "Se asigna al cargar el registro" : v.pregunta);
 export const patronCodigo = (v) => `^${v.prefijo ? `${v.prefijo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-` : ""}[0-9]{${v.cifras}}$`;
 /** Lo que admite, con los códigos que valen cuando no hay respuesta. Para quien llena o transcribe. */
 export const reglaConCodigos = (v) => `${reglaDe(v)}${v.clase === "entero" && codigosSinDato(v).length ? `, o ${codigosEnTexto(v)}` : ""}`;
