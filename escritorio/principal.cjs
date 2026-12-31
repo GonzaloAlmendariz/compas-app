@@ -8,7 +8,8 @@ if (process.env.COMPAS_DATOS && !app.isPackaged) app.setPath("userData", process
 else app.setPath("userData", path.join(app.getPath("appData"), "Compas"));
 protocol.registerSchemesAsPrivileged([{ scheme: "compas", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
-app.commandLine.appendSwitch("disable-component-update"); app.commandLine.appendSwitch("disable-background-networking"); // Chromium busca piezas en internet por su cuenta
+// Nada sale del equipo, tampoco lo que Chromium busca por su cuenta, como diccionarios: ningún nombre de internet se resuelve
+for (const [k, v] of [["disable-component-update"], ["disable-background-networking"], ["no-proxy-server"], ["host-resolver-rules", "MAP * ~NOTFOUND"]]) app.commandLine.appendSwitch(k, v);
 
 let ventana = null, almacen = null, preparada = false, cerrar = false, porAbrir = null, enCurso = null;
 let actual = { semilla: "", nombre: "", cambios: false, destinos: [] };
@@ -34,9 +35,9 @@ function iniciar() {
   almacen = abrirAlmacen(app.getPath("userData")); setInterval(() => almacen.asegurar(), 2000).unref();
   const html = fs.readFileSync(path.join(__dirname, "app", "app.html"));
   protocol.handle("compas", (p) => (new URL(p.url).pathname === "/" ? new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }) : new Response("", { status: 404 })));
-  // Nada sale del equipo: solo se atiende la propia app
+  // Solo se atiende la propia app
   session.defaultSession.webRequest.onBeforeRequest((d, f) => f({ cancel: !/^(compas|blob|data|devtools|chrome-extension):/.test(d.url) }));
-  if (!MAC) session.defaultSession.setSpellCheckerEnabled(false); // en Windows, el corrector descarga sus diccionarios
+  if (!MAC) session.defaultSession.setSpellCheckerEnabled(false); // en Windows, el corrector necesita descargar diccionarios
   session.defaultSession.setPermissionRequestHandler((_, permiso, f) => f(permiso === "clipboard-sanitized-write"));
   if (MAC) app.setAboutPanelOptions({ applicationName: "Compás", applicationVersion: app.getVersion(), copyright: "" });
   porAbrir ??= deArgumentos(process.argv);

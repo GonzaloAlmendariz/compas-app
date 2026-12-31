@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const requerir = createRequire(import.meta.url);
 let pw; try { pw = requerir("playwright"); } catch { pw = requerir(join(execSync("npm root -g").toString().trim(), "playwright")); }
-const aqui = fileURLToPath(new URL(".", import.meta.url)), casa = mkdtempSync(join(tmpdir(), "compas-")), datos = join(casa, "datos"), trabajo = join(datos, "trabajo", "compas.trabajo.json");
+const aqui = fileURLToPath(new URL(".", import.meta.url)).replace(/[\\/]$/, ""), casa = mkdtempSync(join(tmpdir(), "compas-")), datos = join(casa, "datos"), trabajo = join(datos, "trabajo", "compas.trabajo.json");
 const leer = (r) => JSON.parse(readFileSync(r, "utf8")), CAPTURAS = process.env.COMPAS_CAPTURAS;
 const fallas = [], pedidos = [];
 
@@ -27,7 +27,8 @@ async function abrir(...args) {
 }
 const nombrar = async (p, n) => { await p.evaluate(() => { location.hash = "#estandar"; }); const c = p.locator("aside").getByLabel("Nombre", { exact: true }).first(); await c.waitFor({ timeout: 8000 }); await c.fill(n); await p.waitForTimeout(250); };
 const guardarEn = (r) => ({ canceled: false, filePath: r }), elegir = (r) => ({ canceled: false, filePaths: [r] }), boton = (response) => ({ response });
-const paso = async (n, f) => { await f(); console.log(`Bien: ${n}`); };
+let enPaso = ""; setTimeout(() => { console.error(`Se detuvo en: ${enPaso}`); process.exit(1); }, 240000).unref();
+const paso = async (n, f) => { enPaso = n; await f(); console.log(`Bien: ${n}`); };
 const uno = join(casa, "Huertos.compas"), otro = join(casa, "Con contraseña.compas"), viejo = join(casa, "guardado desde el navegador.json");
 
 try {

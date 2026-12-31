@@ -29,6 +29,14 @@ jobs:
       - name: Abrir el programa en Mac
         if: runner.os == 'macOS'
         run: node probar-instalado.mjs "$PWD/salida/mac-arm64/Compás.app"
+      - name: Lo que dice el programa si no abre
+        if: failure() && runner.os == 'macOS'
+        run: |
+          ls -R "$HOME/Library/Application Support/Compas" | head -40 || true
+          pgrep -fl Comp || true
+          ls ~/Library/Logs/DiagnosticReports | head || true
+          pkill -f "MacOS/Comp" || true
+          ("salida/mac-arm64/Compás.app/Contents/MacOS/Compás" --enable-logging & sleep 15; kill $!) 2>&1 | head -40
       - name: Empaquetar para Windows
         env: { ELECTRON_BUILDER_COMPRESSION_LEVEL: "5" }
         if: runner.os == 'Windows'
