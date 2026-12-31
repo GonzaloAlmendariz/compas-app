@@ -14,7 +14,7 @@ Textos para crear el proyecto en claude.ai/code. El detalle está en `CLAUDE.md`
 ```text
 Este proyecto desarrolla Compás, una app para construir indicadores, líneas base y evaluaciones con información que llega desordenada. Se define el indicador y sus variables, de esa definición sale el formulario de Kobo, y la información que ya existe (hojas de cálculo, listas, documentos) entra por las mismas variables. Con todo en un estándar se calcula el indicador, se compara entre mediciones y se ve de dónde sale cada cifra.
 
-Antes de cualquier tarea, lee CLAUDE.md del repositorio. Contiene lo decidido, lo que sigue sin confirmar, el vocabulario, los límites y los comandos. La referencia del producto es propuesta/index.html, con preguntas P1 a P10 y decisiones D1 a D10. Cita esos códigos al hablar de ellas.
+Antes de cualquier tarea, lee CLAUDE.md del repositorio. Contiene lo decidido, lo que sigue sin confirmar, el vocabulario, los límites y los comandos. La referencia del producto es propuesta/index.html, con preguntas P1 a P10 y decisiones D1 a D12. Cita esos códigos al hablar de ellas.
 
 Trabajo
 - No des por aprobado lo que CLAUDE.md marca como propuesto. Si una tarea depende de una decisión abierta, pregúntala con una recomendación y sigue con lo que no depende de ella.
