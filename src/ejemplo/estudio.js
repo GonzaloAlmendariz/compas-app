@@ -30,6 +30,11 @@ export const ESTUDIO_EJEMPLO = {
   fuentes: FUENTES,
   valores: Object.fromEntries([codigo(1, "hierve"), codigo(2, "clora"), codigo(4, "no_trata")]),
   repetidos: {},
+  pedidos: [
+    { id: "zonal_base", nombre: "Hoja de la oficina zonal", responsable: "Rosa Inga", medicion: "base", limite: "2026-03-20", fuente: "zonal" },
+    { id: "encuesta_base", nombre: "Encuesta de otra oficina", responsable: "Tomás Aliaga", medicion: "base", limite: "2026-03-20", fuente: "encuesta" },
+    { id: "promotores_seguimiento", nombre: "Registro de promotores", responsable: "Elsa Yupanqui", medicion: "seguimiento", limite: "2027-01-29", fuente: null },
+  ],
 };
 
 export const estudioVacio = (semilla) => ({
