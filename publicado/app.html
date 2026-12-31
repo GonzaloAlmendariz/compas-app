@@ -22986,6 +22986,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   };
   var DICE = { base: /\b(linea (de )?base|basal|baseline)\b/, seguimiento: /\b(seguimiento|intermedi[ao]|midline)\b/, cierre: /\b(cierre|linea (de )?salida|endline)\b/ };
   var ORDINALES = ["segundo|2do", "tercer|3er", "cuarto|4to"];
+  var nombreDeEstudio = (a) => {
+    const t = limpio(nombreDeArchivo(a).replace(/(^|\s)(l[ií]nea\s?(de\s)?base|cierre|seguimiento(\s\d)?)(?=\s|$)/giu, " "));
+    return t.length > 2 ? t.charAt(0).toUpperCase() + t.slice(1) : nombreDeArchivo(a);
+  };
   function medicionDelTexto(...textos3) {
     const t = clave(textos3.join(" | ").replace(/[_\-.]+/g, " ")), l = Object.keys(DICE).filter((m) => DICE[m].test(t));
     if (l.length !== 1) return "";
@@ -23455,7 +23459,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       const f = armarFuente(base, { hoja: p2.hoja, columnas, nombre: nombreDeArchivo(p2.archivo), archivo: p2.archivo, medicion: p2.medicion, pregunta: "igual", cargada: hoyIso(), corte: p2.corte });
       const elegidos = indicadoresDesde(variables, p2.varios).filter((i2, k) => elegido2(p2, i2, k)), nuevo = structuredClone(estudioVacio("").indicadores[0]), con = variables.filter((v) => v.opciones).sort((a, b) => a.opciones.length - b.opciones.length)[0], num2 = variables.find((v) => v.clase === "entero");
       const primero = con ? { ...nuevo, cond: [{ id: "c1", v: con.id, vals: [] }] } : num2 ? { ...nuevo, tipo: "promedio", cond: [], num: num2.id } : { ...nuevo, cond: [] };
-      cambiarEstudio({ ...e3.nombre === "Estudio nuevo" && { nombre: nombreDeArchivo(p2.archivo) }, uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: elegidos.length ? elegidos : [primero], fuentes: [f] }, `${contar2(variables.length, "variable", "variables")} y ${contar2(f.filas.length, "registro", "registros")} de ${p2.archivo}`);
+      cambiarEstudio({ ...e3.nombre === "Estudio nuevo" && { nombre: nombreDeEstudio(p2.archivo) }, uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: elegidos.length ? elegidos : [primero], fuentes: [f] }, `${contar2(variables.length, "variable", "variables")} y ${contar2(f.filas.length, "registro", "registros")} de ${p2.archivo}`);
       poner4(null);
       ir("estandar");
     };

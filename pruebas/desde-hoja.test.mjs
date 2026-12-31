@@ -50,3 +50,7 @@ test("desde una hoja: cantidades con unidad, tramos en orden y nombres que no gr
   assert.deepEqual(de(["De 10 a 20", "De 5 a 9", "De 10 a 20", "De 21 a más", "De 10 a 20", "De 5 a 9"]).opciones, ["De 5 a 9", "De 10 a 20", "De 21 a más"]);
   assert.deepEqual(de(["ALTO VERDE", "Alto Verde", "ALTO VERDE", "Bajo", "Bajo", "Bajo"]).opciones, ["Alto Verde", "Bajo"]);
 });
+test("el estudio no toma el nombre de la primera medición", async () => {
+  const { nombreDeEstudio: n } = await import("../src/datos/fuentes.js");
+  for (const [a, x] of [["escuelas_linea_base.xlsx", "Escuelas"], ["Línea base hogares 2026.csv", "Hogares 2026"], ["linea base.xlsx", "Linea base"], ["hogares seguimiento 2.xlsx", "Hogares"], ["baseline.csv", "Baseline"], ["Encierre.csv", "Encierre"]]) assert.equal(n(a), x, a);
+});
