@@ -4,7 +4,7 @@ import { fichaDesdeHojas, hojasDeFicha } from "../../datos/ficha-xlsx.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { leerPadron } from "../../datos/fuentes.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
-import { ORIGENES, cambiarOpcion, cambiosDesdeFijada, cuenta, enLista, enUso, fijar, identificacion, nombreVariable, principal, reglaDe, usoDe, xlsform } from "../../dominio/medicion/estandar.js";
+import { ORIGENES, cambiarOpcion, cambiosDesdeFijada, cuenta, enLista, enUso, errorDeNombre, fijar, identificacion, nombreVariable, principal, reglaDe, usoDe, xlsform } from "../../dominio/medicion/estandar.js";
 import { leerCodigo } from "../../dominio/medicion/ordenar.js";
 import { idDesde } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -106,7 +106,7 @@ function Variable({ v, e, usado, titulo }) {
       <Campo rotulo="Texto de ayuda"><input type="text" value={v.ayuda} onChange={(x) => ponerVariable(v.id, { ayuda: x.target.value })} /></Campo>
       <div className="rejilla rejilla--justa">
         <Campo rotulo="Nombre corto"><input type="text" value={v.nombre} onChange={(x) => ponerVariable(v.id, { nombre: x.target.value })} /></Campo>
-        <Campo rotulo="Variable en la base" nota={usado ? puesto : ""}><input type="text" className="codigo" value={v.id} readOnly={usado} onChange={(x) => renombrar(x.target.value.toLowerCase().replace(/\s/g, "_"))} /></Campo>
+        <NombreVariable key={v.id} v={v} e={e} usado={usado} nota={usado ? puesto : ""} renombrar={renombrar} />
         {v.clase === "codigo" && <><Campo rotulo="Prefijo"><input type="text" value={v.prefijo} onChange={(x) => ponerVariable(v.id, { prefijo: x.target.value.toUpperCase().replace(/[^A-Z]/g, "") })} /></Campo><Campo rotulo="Cifras" nota="0 si no hay formato fijo"><CampoNumero valor={v.cifras} alCambiar={(n) => ponerVariable(v.id, { cifras: n })} /></Campo></>}
         {v.clase === "entero" && <><Campo rotulo="Mínimo"><CampoNumero valor={v.minimo} alCambiar={(n) => ponerVariable(v.id, { minimo: n, tramos: [n, ...v.tramos.slice(1)] })} /></Campo><Campo rotulo="Máximo"><CampoNumero valor={v.maximo} alCambiar={(n) => ponerVariable(v.id, { maximo: n })} /></Campo></>}
       </div>
@@ -120,6 +120,12 @@ function Variable({ v, e, usado, titulo }) {
         <Boton tipo="enlace" onClick={() => ponerVariable(v.id, { opciones: [...v.opciones, { valor: idDesde("opcion", v.opciones.map((o) => o.valor)), rotulo: "" }] })}>Añadir opción</Boton></fieldset>}
     </section>
   );
+}
+
+/** El nombre se guarda al salir del campo y solo si sirve: a medio escribir puede coincidir con el de otra variable. */
+function NombreVariable({ v, e, usado, nota, renombrar }) {
+  const [id, poner] = useState(v.id), error = id === v.id ? "" : errorDeNombre(e, v, id);
+  return <Campo rotulo="Variable en la base" nota={nota} error={error}>{(a) => <input type="text" {...a} className="codigo" value={id} readOnly={usado} onChange={(x) => poner(x.target.value.toLowerCase().replace(/\s/g, "_"))} onBlur={() => { if (id !== v.id && !error) renombrar(id); }} onKeyDown={(x) => { if (x.key === "Enter") x.currentTarget.blur(); }} />}</Campo>;
 }
 
 function Tramos({ v }) {

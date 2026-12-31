@@ -54,7 +54,7 @@ Requiere Node 22.
 ```bash
 npm ci               # instala las dependencias de package-lock.json
 npm run construir    # genera publicado/app.html
-npm run probar       # 86 pruebas; las de pantalla usan el archivo construido
+npm run probar       # 89 pruebas; las de pantalla usan el archivo construido
 npm run revisar      # pantallas en Chromium, en cinco tamaños. Necesita Playwright
 npm run ejemplo      # vuelve a generar los datos inventados, el XLSForm y las exportaciones
 npm run capturas     # imágenes aproximadas en /tmp/capturas. Necesita python3 con weasyprint y pillow, y pdftoppm
@@ -110,7 +110,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 
 ## Comprobado
 
-- 86 pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
+- 89 pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
 - Se alteró el cálculo a propósito en cuatro lugares y las pruebas lo detectaron.
 - Los dos XLSForm pasan pyxform y ODK Validate.
 - LibreOffice recalcula el expediente y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia.

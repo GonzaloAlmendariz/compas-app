@@ -32,7 +32,7 @@ test("estudio: cambiar la cuenta muestra la cifra con la definición fijada", as
   const a = await abrirApp({ hash: "#estandar" });
   a.d.querySelectorAll(".opciones-editor input[type=checkbox]")[2].click(); await a.espera();
   assert.match(a.texto(".columna--fija"), /Después cambió: cuenta/); await a.pulsar("Resultados");
-  assert.match(a.texto(".cifra"), /60\.0/); assert.match(a.texto("main"), /Con la cuenta fijada, la cifra sería 70\.0/);
+  assert.match(a.texto(".cifra"), /60\.0/); assert.match(a.texto("main"), /Con la definición fijada, la cifra sería 70\.0/);
   sin(a); a.w.close();
 });
 test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", async () => {
@@ -51,6 +51,13 @@ test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", 
   await a.pulsar("Entregas"); await a.pulsar("Descargar expediente");
   const z = unzipSync(new Uint8Array(await new Promise((ok) => { const l = new a.w.FileReader(); l.onload = () => ok(l.result); l.readAsArrayBuffer(a.descargas.at(-1)); })));
   assert.match(strFromU8(z["xl/worksheets/sheet2.xml"]), /<f>COUNTIFS\(base!/);
+  sin(a); a.w.close();
+});
+test("estudio: un nombre de variable repetido se rechaza y no se guarda", async () => {
+  const a = await abrirApp({ hash: "#entregas" }); await a.pulsar("Crear estudio"); await a.pulsar("Crear estudio", a.d.querySelector("dialog"));
+  const r = a.d.querySelector('[aria-label="Respuesta del indicador"]'), salir = async () => { a.campo("Variable en la base", r).dispatchEvent(new a.w.FocusEvent("focusout", { bubbles: true })); await a.espera(); };
+  await a.escribir("Variable en la base", "codigo", r); await salir(); assert.match(r.textContent, /Ya hay una variable con ese nombre/); assert.equal(estudio(a).variables[1].id, "respuesta");
+  await a.escribir("Variable en la base", "codigo_agua", r); await salir(); assert.equal(estudio(a).variables[1].id, "codigo_agua"); assert.equal(estudio(a).indicador.variable, "codigo_agua");
   sin(a); a.w.close();
 });
 test("estudio: el trabajo guardado con el nombre anterior se abre y conserva su ficha", async () => {

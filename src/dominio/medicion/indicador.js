@@ -4,7 +4,7 @@
 // mínimo = suman / todos                 si ningún registro por revisar sumara
 // máximo = (suman + por revisar) / todos si todos sumaran
 import { MEDICIONES, cambiosDesdeFijada, cruces, nombreVariable, principal, rotuloDe, tramosDe } from "./estandar.js";
-import { categoria, resolverGrupo } from "./ordenar.js";
+import { categoria, ordenar, resolverGrupo } from "./ordenar.js";
 
 const pct = (a, b) => (b ? (a / b) * 100 : null);
 const resumir = (si, conDato, total) => ({ si, conDato, pendientes: total - conDato, total, cifra: pct(si, conDato), minimo: pct(si, total), maximo: pct(si + total - conDato, total) });
@@ -39,9 +39,12 @@ export function avance(e, orden, m) {
   return { previstos: previstos.size, recibidos: [...previstos].filter((c) => hay.has(c)).length, faltan: [...previstos].filter((c) => !hay.has(c)), fuera: [...hay].filter((c) => !previstos.has(c)) };
 }
 
-/** Cifra con la definición que se fijó, si la cuenta cambió después. */
-export function contraFijada(e, orden, m) {
-  return cambiosDesdeFijada(e).includes("cuenta") ? contar(deMedicion(orden, m), e.fijada.cuentan) : null;
+/** Cifra con la definición que se fijó, si la cuenta o las opciones cambiaron. Vuelve a leer los datos con las opciones de entonces. */
+export function contraFijada(e, m) {
+  const c = cambiosDesdeFijada(e), p = principal(e);
+  if (!c.includes("cuenta") && !c.includes("opciones")) return null;
+  const antes = { ...e, variables: e.variables.map((v) => (v === p ? { ...v, opciones: e.fijada.opciones } : v)), indicador: { ...e.indicador, cuentan: e.fijada.cuentan } };
+  return calcular(antes, ordenar(antes), m);
 }
 
 /**

@@ -16008,7 +16008,7 @@ code, .codigo { font-family: var(--codigo); font-size: 13px; }
   function revisarEstudio(e2) {
     const listas = ["variables", "padron", "fuentes"], objetos = ["indicador", "valores", "repetidos"];
     if (!e2 || typeof e2 !== "object" || listas.some((k) => !Array.isArray(e2[k])) || objetos.some((k) => !e2[k] || typeof e2[k] !== "object")) throw new Error("El archivo no es un estudio de Compás o está incompleto");
-    if (!e2.variables.some((v) => v.uso === "identificacion") || !e2.variables.some((v) => v.id === e2.indicador.variable && Array.isArray(v.opciones)) || !Array.isArray(e2.indicador.cuentan)) throw new Error("El estudio no tiene su indicador completo");
+    if (!e2.variables.some((v) => v.uso === "identificacion") || !e2.variables.some((v) => v.uso === "indicador" && v.id === e2.indicador.variable && Array.isArray(v.opciones)) || !Array.isArray(e2.indicador.cuentan)) throw new Error("El estudio no tiene su indicador completo");
     if (e2.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !Array.isArray(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
     return e2;
   }
@@ -16528,7 +16528,7 @@ code, .codigo { font-family: var(--codigo); font-size: 13px; }
   var ORIGENES = ["Equipo técnico", "Financiador"];
   var variableDe = (e2, id) => e2.variables.find((v) => v.id === id);
   var identificacion = (e2) => e2.variables.find((v) => v.uso === "identificacion");
-  var principal = (e2) => variableDe(e2, e2.indicador.variable);
+  var principal = (e2) => e2.variables.find((v) => v.uso === "indicador");
   var cruces = (e2) => e2.variables.filter((v) => v.uso === "cruce");
   var rotuloDe2 = (v, valor) => v.opciones?.find((o) => o.valor === valor)?.rotulo ?? "";
   var nombreVariable = (v) => limpio(v.nombre) || limpio(v.pregunta) || v.id;
@@ -16552,6 +16552,7 @@ code, .codigo { font-family: var(--codigo); font-size: 13px; }
     });
   };
   var NOMBRE = /^[a-z_][a-z0-9_]*$/;
+  var errorDeNombre = (e2, v, id) => !NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : e2.variables.some((x2) => x2 !== v && x2.id === id) ? "Ya hay una variable con ese nombre" : "";
   var entero = (n) => Number.isInteger(n) && n >= 0;
   function validarEstandar(e2) {
     const errores = [], er = (texto2, variable) => errores.push({ texto: texto2, variable });
@@ -19192,8 +19193,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const hay = new Set(deMedicion(orden, m).map((r) => r.codigo).filter(Boolean)), previstos = new Set(e2.padron.map((x2) => x2.codigo));
     return { previstos: previstos.size, recibidos: [...previstos].filter((c) => hay.has(c)).length, faltan: [...previstos].filter((c) => !hay.has(c)), fuera: [...hay].filter((c) => !previstos.has(c)) };
   }
-  function contraFijada(e2, orden, m) {
-    return cambiosDesdeFijada(e2).includes("cuenta") ? contar2(deMedicion(orden, m), e2.fijada.cuentan) : null;
+  function contraFijada(e2, m) {
+    const c = cambiosDesdeFijada(e2), p = principal(e2);
+    if (!c.includes("cuenta") && !c.includes("opciones")) return null;
+    const antes = { ...e2, variables: e2.variables.map((v) => v === p ? { ...v, opciones: e2.fijada.opciones } : v), indicador: { ...e2.indicador, cuentan: e2.fijada.cuentan } };
+    return calcular(antes, ordenar(antes), m);
   }
   function efectos(e2, orden, m) {
     const p = principal(e2), { cuentan } = e2.indicador, total = calcular(e2, orden, m), out = [];
@@ -19549,8 +19553,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
       ...cambios.length ? [["Cambios desde entonces", cambios.join(", ")], ["Cuenta fijada", `Respuestas ${f.rotulos.join(", ")}`]] : [],
       ...ms.flatMap((m) => {
-        const r = calcular(e2, orden, m.id), c = contraFijada(e2, orden, m.id);
-        return [[m.nombre, `${pc(r.cifra)}, ${r.si} de ${r.conDato} ${varios} con dato${r.pendientes ? `. Con ${r.pendientes} por revisar, entre ${pc(r.minimo)} y ${pc(r.maximo)}` : ""}`], ...c ? [[`${m.nombre}, con la cuenta fijada`, pc(c.cifra)]] : []];
+        const r = calcular(e2, orden, m.id), c = contraFijada(e2, m.id);
+        return [[m.nombre, `${pc(r.cifra)}, ${r.si} de ${r.conDato} ${varios} con dato${r.pendientes ? `. Con ${r.pendientes} por revisar, entre ${pc(r.minimo)} y ${pc(r.maximo)}` : ""}`], ...c ? [[`${m.nombre}, con la definición fijada`, pc(c.cifra)]] : []];
       }),
       ...e2.fuentes.map((x2) => [`Fuente, ${nombreMedicion(x2.medicion).toLowerCase()}`, `${x2.nombre}: ${x2.filas.length} registros, cargada el ${x2.cargada}`])
     ];
@@ -19989,7 +19993,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Campo, { rotulo: "Texto de ayuda", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "text", value: v.ayuda, onChange: (x2) => ponerVariable(v.id, { ayuda: x2.target.value }) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "rejilla rejilla--justa", children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Campo, { rotulo: "Nombre corto", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "text", value: v.nombre, onChange: (x2) => ponerVariable(v.id, { nombre: x2.target.value }) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Campo, { rotulo: "Variable en la base", nota: usado ? puesto : "", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "text", className: "codigo", value: v.id, readOnly: usado, onChange: (x2) => renombrar(x2.target.value.toLowerCase().replace(/\s/g, "_")) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(NombreVariable, { v, e: e2, usado, nota: usado ? puesto : "", renombrar }, v.id),
         v.clase === "codigo" && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Campo, { rotulo: "Prefijo", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "text", value: v.prefijo, onChange: (x2) => ponerVariable(v.id, { prefijo: x2.target.value.toUpperCase().replace(/[^A-Z]/g, "") }) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Campo, { rotulo: "Cifras", nota: "0 si no hay formato fijo", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CampoNumero, { valor: v.cifras, alCambiar: (n) => ponerVariable(v.id, { cifras: n }) }) })
@@ -20016,6 +20020,14 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { tipo: "enlace", onClick: () => ponerVariable(v.id, { opciones: [...v.opciones, { valor: idDesde("opcion", v.opciones.map((o) => o.valor)), rotulo: "" }] }), children: "Añadir opción" })
       ] })
     ] });
+  }
+  function NombreVariable({ v, e: e2, usado, nota, renombrar }) {
+    const [id, poner2] = (0, import_react12.useState)(v.id), error = id === v.id ? "" : errorDeNombre(e2, v, id);
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Campo, { rotulo: "Variable en la base", nota, error, children: (a) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "text", ...a, className: "codigo", value: id, readOnly: usado, onChange: (x2) => poner2(x2.target.value.toLowerCase().replace(/\s/g, "_")), onBlur: () => {
+      if (id !== v.id && !error) renombrar(id);
+    }, onKeyDown: (x2) => {
+      if (x2.key === "Enter") x2.currentTarget.blur();
+    } }) });
   }
   function Tramos({ v }) {
     const [texto2, poner2] = (0, import_react12.useState)(v.tramos.slice(1).join(", "));
@@ -20266,11 +20278,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const ms = medicionesConDatos(e2), m = ms.find((x2) => x2.id === elemento)?.id ?? ms[0]?.id;
     const [cruce, elegir] = (0, import_react14.useState)("");
     const ef = (0, import_react14.useMemo)(() => m ? efectos(e2, orden, m) : [], [e2, orden, m]);
+    const fijada = (0, import_react14.useMemo)(() => m ? contraFijada(e2, m) : null, [e2, m]);
     if (!m) return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "vista vista--media", children: [
       /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Encabezado, { titulo: "Resultados", detalle: e2.indicador.nombre }),
       /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Vacio, { titulo: "Todavía no hay registros para calcular.", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Boton, { onClick: () => ir("fuentes"), children: "Cargar una fuente" }) })
     ] });
-    const c = calcular(e2, orden, m), fijada = contraFijada(e2, orden, m), { uno, varios, meta } = e2.indicador, cs = crucesDe(e2), cual = cs.find((x2) => x2.id === cruce) ?? cs[0];
+    const c = calcular(e2, orden, m), { uno, varios, meta } = e2.indicador, cs = crucesDe(e2), cual = cs.find((x2) => x2.id === cruce) ?? cs[0];
     return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "vista vista--media", children: [
       /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Encabezado, { titulo: "Resultados", detalle: e2.indicador.nombre, children: ms.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Segmentado, { rotulo: "Medición", opciones: ms, valor: m, alElegir: (x2) => ir("indicador", x2) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { className: "bloque", "aria-label": "Cifra del indicador", children: [
@@ -20304,7 +20317,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           "."
         ] }),
         fijada ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { children: [
-          "La cuenta cambió después de fijar la definición. Con la cuenta fijada, la cifra sería ",
+          "La definición cambió después de fijarse. Con la definición fijada, la cifra sería ",
           pc2(fijada.cifra),
           "."
         ] }) }) }) : !e2.fijada && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [

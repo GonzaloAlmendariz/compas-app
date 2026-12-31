@@ -28,7 +28,7 @@ export function revisarCopia(x) {
 export function revisarEstudio(e) {
   const listas = ["variables", "padron", "fuentes"], objetos = ["indicador", "valores", "repetidos"];
   if (!e || typeof e !== "object" || listas.some((k) => !Array.isArray(e[k])) || objetos.some((k) => !e[k] || typeof e[k] !== "object")) throw new Error("El archivo no es un estudio de Compás o está incompleto");
-  if (!e.variables.some((v) => v.uso === "identificacion") || !e.variables.some((v) => v.id === e.indicador.variable && Array.isArray(v.opciones)) || !Array.isArray(e.indicador.cuentan)) throw new Error("El estudio no tiene su indicador completo");
+  if (!e.variables.some((v) => v.uso === "identificacion") || !e.variables.some((v) => v.uso === "indicador" && v.id === e.indicador.variable && Array.isArray(v.opciones)) || !Array.isArray(e.indicador.cuentan)) throw new Error("El estudio no tiene su indicador completo");
   if (e.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !Array.isArray(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
   return e;
 }

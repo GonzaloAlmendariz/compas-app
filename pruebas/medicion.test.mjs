@@ -107,9 +107,19 @@ test("medición: comparación entre mediciones y grupos", () => {
   e.fuentes[2].pregunta = "distinta"; assert.equal(comparar(e, ordenar(e), "base", "cierre").nivel, "no");
 });
 test("medición: definición fijada", () => {
-  const e = aceptar(nuevo()); assert.deepEqual(cambiosDesdeFijada(e), []); assert.equal(contraFijada(e, ordenar(e), "base"), null);
-  e.indicador.cuentan = ["hierve", "clora"]; assert.deepEqual(cambiosDesdeFijada(e), ["cuenta"]); assert.equal(r1(contraFijada(e, ordenar(e), "base").cifra), 71.4);
+  const e = aceptar(nuevo()); assert.deepEqual(cambiosDesdeFijada(e), []); assert.equal(contraFijada(e, "base"), null);
+  e.indicador.cuentan = ["hierve", "clora"]; assert.deepEqual(cambiosDesdeFijada(e), ["cuenta"]); assert.equal(r1(contraFijada(e, "base").cifra), 71.4);
   assert.equal(fijar(e, "Ana", "2026-12-30").fijada.conDatos, true);
+});
+test("medición: la definición fijada se calcula con sus propias opciones", () => {
+  const e = nuevo(), t = de(e, "h_tratamiento"); t.opciones = t.opciones.filter((o) => o.valor !== "filtra"); e.indicador.cuentan = ["hierve", "clora"];
+  assert.deepEqual(cifras(calcular(e, ordenar(e), "base")).slice(0, 2), [6, 9]); assert.deepEqual(cifras(contraFijada(e, "base")).slice(0, 2), [7, 10]);
+  const n = nuevo(), u = de(n, "h_tratamiento"); u.opciones = u.opciones.filter((o) => o.valor !== "no_trata"); // retirar la que no suma llevaría la cifra a 100 %
+  assert.deepEqual(cifras(contraFijada(n, "base")).slice(0, 2), [7, 10]);
+});
+test("medición: dos variables con el mismo nombre dan un error y no una falla", () => {
+  const e = nuevo(); for (const v of e.variables) if (v.uso === "indicador") v.id = "h_codigo"; e.indicador.variable = "h_codigo";
+  assert.ok(validarEstandar(e).some((x) => /dos variables/.test(x.texto)));
 });
 test("medición: avance de la muestra", () => {
   const e = nuevo(), a = avance(e, ordenar(e), "base"); assert.deepEqual([a.previstos, a.recibidos, a.faltan], [20, 17, ["H-018", "H-019", "H-020"]]);

@@ -29,7 +29,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
     ["Meta", e.indicador.meta === null || e.indicador.meta === undefined ? "Sin meta" : `${e.indicador.meta} %`], ["Cruces", usan.filter((v) => v !== p).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
     ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
     ...(cambios.length ? [["Cambios desde entonces", cambios.join(", ")], ["Cuenta fijada", `Respuestas ${f.rotulos.join(", ")}`]] : []),
-    ...ms.flatMap((m) => { const r = calcular(e, orden, m.id), c = contraFijada(e, orden, m.id); return [[m.nombre, `${pc(r.cifra)}, ${r.si} de ${r.conDato} ${varios} con dato${r.pendientes ? `. Con ${r.pendientes} por revisar, entre ${pc(r.minimo)} y ${pc(r.maximo)}` : ""}`], ...(c ? [[`${m.nombre}, con la cuenta fijada`, pc(c.cifra)]] : [])]; }),
+    ...ms.flatMap((m) => { const r = calcular(e, orden, m.id), c = contraFijada(e, m.id); return [[m.nombre, `${pc(r.cifra)}, ${r.si} de ${r.conDato} ${varios} con dato${r.pendientes ? `. Con ${r.pendientes} por revisar, entre ${pc(r.minimo)} y ${pc(r.maximo)}` : ""}`], ...(c ? [[`${m.nombre}, con la definición fijada`, pc(c.cifra)]] : [])]; }),
     ...e.fuentes.map((x) => [`Fuente, ${nombreMedicion(x.medicion).toLowerCase()}`, `${x.nombre}: ${x.filas.length} registros, cargada el ${x.cargada}`])];
 
   const cab = ["caso", "medicion", ...(hayGrupo ? ["grupo"] : []), ...usan.map((v) => v.id), "fuente", "estado", ...usan.map((v) => `original_${v.id}`)];

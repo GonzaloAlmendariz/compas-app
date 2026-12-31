@@ -21,7 +21,7 @@ export const ORIGENES = ["Equipo técnico", "Financiador"];
 
 export const variableDe = (e, id) => e.variables.find((v) => v.id === id);
 export const identificacion = (e) => e.variables.find((v) => v.uso === "identificacion");
-export const principal = (e) => variableDe(e, e.indicador.variable);
+export const principal = (e) => e.variables.find((v) => v.uso === "indicador"); // por su uso: el nombre puede estar repetido mientras se edita
 export const cruces = (e) => e.variables.filter((v) => v.uso === "cruce");
 export const rotuloDe = (v, valor) => v.opciones?.find((o) => o.valor === valor)?.rotulo ?? "";
 export const nombreVariable = (v) => limpio(v.nombre) || limpio(v.pregunta) || v.id;
@@ -44,6 +44,8 @@ export const tramosDe = (v) => {
 };
 
 const NOMBRE = /^[a-z_][a-z0-9_]*$/;
+/** Motivo que impide llamar así a una variable, o "". */
+export const errorDeNombre = (e, v, id) => (!NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : e.variables.some((x) => x !== v && x.id === id) ? "Ya hay una variable con ese nombre" : "");
 const entero = (n) => Number.isInteger(n) && n >= 0;
 
 /** Errores que impiden usar el estándar. { texto, variable? } */

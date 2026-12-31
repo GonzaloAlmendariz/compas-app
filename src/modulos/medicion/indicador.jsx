@@ -25,8 +25,9 @@ export function Indicador({ estudio: e, orden, elemento, ir }) {
   const ms = medicionesConDatos(e), m = ms.find((x) => x.id === elemento)?.id ?? ms[0]?.id;
   const [cruce, elegir] = useState("");
   const ef = useMemo(() => (m ? efectos(e, orden, m) : []), [e, orden, m]);
+  const fijada = useMemo(() => (m ? contraFijada(e, m) : null), [e, m]);
   if (!m) return <div className="vista vista--media"><Encabezado titulo="Resultados" detalle={e.indicador.nombre} /><Vacio titulo="Todavía no hay registros para calcular."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
-  const c = calcular(e, orden, m), fijada = contraFijada(e, orden, m), { uno, varios, meta } = e.indicador, cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0];
+  const c = calcular(e, orden, m), { uno, varios, meta } = e.indicador, cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0];
   return (
     <div className="vista vista--media">
       <Encabezado titulo="Resultados" detalle={e.indicador.nombre}>{ms.length > 1 && <Segmentado rotulo="Medición" opciones={ms} valor={m} alElegir={(x) => ir("indicador", x)} />}</Encabezado>
@@ -35,7 +36,7 @@ export function Indicador({ estudio: e, orden, elemento, ir }) {
           {c.pendientes > 0 ? <p>Con {c.pendientes} por revisar, la cifra quedaría entre {pc(c.minimo)} y {pc(c.maximo)}. <Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></p> : <p>Ningún dato queda por revisar.</p>}</div></div>
         <Rango c={c} meta={meta} grande />
         <p className="apagado">{cuenta(e)}.</p>
-        {fijada ? <div className="aviso aviso--medio"><div><p>La cuenta cambió después de fijar la definición. Con la cuenta fijada, la cifra sería {pc(fijada.cifra)}.</p></div></div>
+        {fijada ? <div className="aviso aviso--medio"><div><p>La definición cambió después de fijarse. Con la definición fijada, la cifra sería {pc(fijada.cifra)}.</p></div></div>
           : !e.fijada && <div className="aviso aviso--medio"><div><p>La definición no está fijada.</p><Boton tipo="enlace" onClick={() => ir("estandar")}>Fijarla en Estándar</Boton></div></div>}
       </section>
       <section className="bloque" aria-label="Efecto de cada decisión">
