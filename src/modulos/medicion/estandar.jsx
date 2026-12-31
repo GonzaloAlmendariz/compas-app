@@ -62,7 +62,7 @@ function DelEstudio({ e, errores, elegir, ir }) {
     <Campo rotulo="Nombre"><input type="text" value={e.nombre} onChange={(x) => poner({ nombre: x.target.value })} /></Campo>
     <div className="linea linea--campos"><Campo rotulo="Registro, en singular"><input type="text" value={e.uno} onChange={(x) => poner({ uno: x.target.value })} /></Campo><Campo rotulo="En plural"><input type="text" value={e.varios} onChange={(x) => poner({ varios: x.target.value })} /></Campo></div>
     <section><h3>{errores.length ? "Por completar" : "Definición"}</h3>
-      {errores.length > 0 ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : x.seccion ? <button type="button" className="boton boton--enlace" onClick={() => ir("estandar", "formulario")}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul> : <Constancia e={e} />}</section>
+      {errores.length > 0 ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : x.seccion || x.control || x.regla ? <button type="button" className="boton boton--enlace" onClick={() => ir("estandar", "formulario")}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul> : <Constancia e={e} />}</section>
     <section><h3>Ficha en Excel</h3><p className="apagado">Plantilla para cargar indicadores que ya definió el financiador.</p>
       <div className="botones">
         <input ref={entrada} type="file" accept=".xlsx" hidden aria-label="Ficha en Excel" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} />

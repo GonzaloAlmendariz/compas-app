@@ -2,7 +2,7 @@
 //
 // Un valor tiene tres estados: hay dato, falta, o la pregunta no correspondía. Una condición sobre una pregunta que
 // no correspondía no se cumple. Una condición sobre un dato que falta queda sin resolver, no en falso.
-import { cifraEnTexto, conOpciones, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
+import { cifraEnTexto, esConteo, conOpciones, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
 
 const FALTA = { estado: "falta" }, NO = { estado: "no" };
 const operar = (op, a, b) => (op === "div" ? a / b : op === "por" ? a * b : op === "mas" ? a + b : a - b);
@@ -13,6 +13,7 @@ export function valorDe(e, r, id) {
   if (!v) return FALTA;
   const abre = corresponde(e, r, v);
   if (abre !== true) return abre === false ? NO : FALTA;
+  if (esConteo(v)) { const t = v.cuentan.map((c) => cumple(e, r, c)); return t.includes(null) ? FALTA : { estado: "dato", x: t.filter(Boolean).length }; }
   if (v.clase === "calculada") {
     const a = valorDe(e, r, v.a), b = valorDe(e, r, v.b);
     if (a.estado === "no" || b.estado === "no") return NO;
@@ -38,14 +39,17 @@ export function cumple(e, r, c) {
 }
 function todas(a) { return a.includes(false) ? false : a.includes(null) ? null : true; }
 const alguna = (a) => (a.includes(true) ? true : a.includes(null) ? null : false);
+/** Al menos n. Queda sin resolver mientras lo que falta pueda cambiar la respuesta. */
+const alMenos = (a, n) => { const si = a.filter((x) => x === true).length; return si >= n ? true : si + a.filter((x) => x === null).length < n ? false : null; };
 export const entra = (e, r, i) => todas(i.base.map((c) => cumple(e, r, c)));
-export const suma = (e, r, i) => (i.une === "alguna" ? alguna : todas)(i.cond.map((c) => cumple(e, r, c)));
+export const suma = (e, r, i) => { const a = i.cond.map((c) => cumple(e, r, c)); return i.une === "minimo" ? alMenos(a, i.cuantas) : i.une === "alguna" ? alguna(a) : todas(a); };
 
 /** Entre qué valores puede estar un dato. Lo que falta va del mínimo al máximo de su variable. */
 export function limites(e, r, id) {
   const v = variableDe(e, id), d = valorDe(e, r, id);
   if (d.estado === "dato") return [d.x, d.x];
   if (v.clase !== "calculada") return [v.minimo ?? -Infinity, v.maximo ?? Infinity];
+  if (esConteo(v)) { const t = v.cuentan.map((c) => cumple(e, r, c)), si = t.filter(Boolean).length; return [si, si + t.filter((x) => x === null).length]; }
   const a = limites(e, r, v.a), b = limites(e, r, v.b);
   if (v.op === "div" && b[0] <= 0) return [-Infinity, Infinity];
   const t = a.flatMap((x) => b.map((y) => operar(v.op, x, y)));
@@ -74,7 +78,7 @@ export function papelEnTexto(e, r, i) {
   if (faltaEn(e, i)) return { clase: "pendiente", texto: "Indicador incompleto" };
   const p = papel(e, r, i);
   if (p !== "valor") return { suma: { clase: "si", texto: "Suma" }, no: { clase: "no", texto: "Está en la base y no suma" }, fuera: { clase: "no", texto: "Fuera de la base" }, revisar: { clase: "falta", texto: "Falta un dato" } }[p];
-  const [a, b] = [i.num, i.den].map((id) => id && cifraEnTexto(i, valorDe(e, r, id).x));
+  const [a, b] = [i.num, i.den].map((id) => id && cifraEnTexto({ tipo: "promedio" }, valorDe(e, r, id).x));
   return { clase: "si", texto: i.tipo === "razon" ? `Suma ${a} y ${b}` : `Aporta ${a}` };
 }
 export const completos = (e) => e.indicadores.filter((i) => !faltaEn(e, i));

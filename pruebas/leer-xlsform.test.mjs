@@ -28,7 +28,7 @@ test("leer XLSForm: preguntas, opciones, límites y secciones", () => {
   assert.deepEqual(x.secciones.map((s) => [s.nombre, s.si]), [["Aulas", null], ["Baños", { v: "de_donde", vals: ["red", "pozo"] }]]);
   const b = de("banos").variable; assert.deepEqual([b.si, b.ademas], [{ v: "aulas", op: ">=", n: 4 }, [{ v: "agua", vals: ["1"] }]]); // dos preguntas: deben cumplirse las dos
   assert.deepEqual([de("aulas_por_bano").variable.a, de("aulas_por_bano").variable.op], ["aulas", "div"]); assert.equal(x.codigo.id, "cod_escuela");
-  assert.deepEqual(x.omitidas.map((o) => o.motivo), ["Texto abierto", 'Está en un grupo que se repite, "Alumno"', "Cálculo que no es una operación entre dos preguntas numéricas", 'Falta su lista de opciones, "falta"']);
+  assert.deepEqual(x.omitidas.map((o) => o.motivo), ['Está en un grupo que se repite, "Alumno"', "Cálculo que no es una operación entre dos preguntas numéricas", 'Falta su lista de opciones, "falta"']);
 });
 test("leer XLSForm: condiciones que se entienden y las que no", () => {
   const vs = [{ id: "a", clase: "opciones", opciones: [{ valor: "x" }, { valor: "y" }, { valor: "z" }] }, { id: "m", clase: "multiple", opciones: [{ valor: "p" }, { valor: "q" }] }, { id: "n", clase: "entero" }, { id: "d", clase: "entero", decimales: true }], c = (t) => leerCondicion(t, (id) => vs.find((v) => v.id === id));

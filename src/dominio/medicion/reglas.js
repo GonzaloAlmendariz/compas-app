@@ -25,7 +25,7 @@ export function faltaEnRegla(e, r) {
 /** Reglas que rigen: completas y con sus dos preguntas en el formulario. */
 export function vigentes(e) {
   if (!reglasDe(e).length) return [];
-  const dentro = new Set(enFormulario(e).filter((v) => v.clase !== "calculada").map((v) => v.id));
+  const dentro = new Set(enFormulario(e).filter((v) => v.clase !== "calculada" && !v.resume).map((v) => v.id));
   return reglasDe(e).filter((r) => !faltaEnRegla(e, r) && enRegla(r).every((id) => dentro.has(id)));
 }
 /** La regla en una oración, sin punto final. */

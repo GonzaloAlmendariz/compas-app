@@ -96,7 +96,7 @@ test("constructor: un estudio de la primera versión se abre con la misma cifra"
 
 const estudio = (a) => a.trabajo().estudio, sin = (a) => assert.deepEqual(a.errores, []);
 test("constructor: en la app, unir una variable, elegir su respuesta y deshacer", async () => {
-  const a = await abrirApp({ hash: "#estandar" }); await a.pulsar("Indicador"); assert.equal(estudio(a).indicadores.length, 5); await a.pulsar("Cerrar el detalle");
+  const a = await abrirApp({ hash: "#estandar" }); await a.pulsar(/^Nuevo indicador/); await a.pulsar("En blanco"); assert.equal(estudio(a).indicadores.length, 5); await a.pulsar("Cerrar el detalle");
   await a.pulsar("Unir Recipiente a un indicador"); await a.pulsar("Unir Recipiente a Indicador sin nombre"); const id = estudio(a).indicadores[4].id;
   assert.match(a.texto(".globo"), /Con tapa/); a.d.querySelectorAll(".globo input")[0].click(); await a.espera(); assert.deepEqual(estudio(a).indicadores[4].cond[0].vals, ["con_tapa"]); await a.pulsar("Listo");
   assert.match(a.texto(".nodo--indicador:last-child"), /Con tapa.*Cierre, 1\d de 19/);

@@ -103,6 +103,10 @@ function leerCalculo(t) {
   return m && { a: m[1], op: OPERA[m[2]], b: m[3] };
 }
 
+/** Un resumen de lo que se repite: "sum(${x})", solo o dentro de un "if" que espera a que se responda cuántas veces. El nombre de x, o null. */
+const leerSuma = (t) => { const s = pelar(t.trim()), dentro = SI_HAY.exec(s)?.[1].replace(/^.*?,\s*(?=sum\s*\()/is, "") ?? s; return new RegExp(`^sum\\s*\\(\\s*${V}\\s*\\)$`, "i").exec(dentro.trim())?.[1] ?? null; };
+const UNO_O_CERO = /^if\s*\((.*),\s*1\s*,\s*0\s*\)$/is;
+
 // ---------- Formulario ----------
 const MOTIVO = { text: "Texto abierto", note: "Nota", date: "Fecha", datetime: "Fecha y hora", time: "Hora", geopoint: "Ubicación", geotrace: "Ubicación", geoshape: "Ubicación", image: "Foto", audio: "Audio", video: "Video", file: "Archivo", barcode: "Código de barras", rank: "Orden de preferencia", select_one_from_file: "Opciones en un archivo aparte", select_multiple_from_file: "Opciones en un archivo aparte", acknowledge: "Confirmación" };
 const DEL_EQUIPO = new Set(["start", "end", "today", "deviceid", "subscriberid", "simserial", "phonenumber", "username", "email", "audit", "start-geopoint", "background-audio", "hidden", "xml-external", "csv-external"]);
@@ -112,7 +116,7 @@ const DE_CODIGO = /(^|_)(cod|codigo|code|id|folio)(_|$)/, POR_DEFECTO = { minimo
 
 /**
  * @param hojas las del archivo, como las da leerXlsx
- * @returns {{ nombre, idiomas: [{ codigo, nombre }], secciones, reglas: [{ tipo, a, op, b, mensaje }], preguntas: [{ variable, avisos: [texto] }], codigo: { id, pregunta, ayuda } | null, omitidas: [{ nombre, motivo }] }}
+ * @returns {{ nombre, idiomas: [{ codigo, nombre }], secciones, reglas: [{ tipo, a, op, b, mensaje }], preguntas: [{ variable, avisos: [texto] }], codigo: { id, pregunta, ayuda } | null, control: [dato de control, con avisos], omitidas: [{ nombre, motivo }] }}
  */
 export function leerXlsform(hojas) {
   const de = (n) => hojas.find((h) => clave(h.nombre) === n), encuesta = de("survey");
@@ -123,14 +127,28 @@ export function leerXlsform(hojas) {
   const idioma = (enEspanol ?? ajustes.default_language ?? "").toLowerCase(), idiomas = columnas.filter((c) => c.toLowerCase() !== idioma).map((c) => ({ ...leerIdioma(c), columna: c.toLowerCase() })).filter((l) => l.codigo && l.codigo !== "es");
   const conIdiomas = (x, f, campos) => Object.entries(campos).reduce((y, [campo, col]) => idiomas.reduce((z, l) => traducir(z, l.codigo, campo, f[`${col}::${l.columna}`] || f[`${col}:${l.columna}`], x[campo]), y), x);
   for (const c of tabla(de("choices"))) { const l = c.list_name || c["list name"], valor = c.name || c.value; if (l && valor) (listas[l] ??= []).push(conIdiomas({ original: valor, rotulo: enPrincipal(c, "label", idioma) || valor }, c, { rotulo: "label" })); }
-  const reglas = [], secciones = [], leidas = [], omitidas = [], usados = [], pila = [], porNombre = new Map();
+  const reglas = [], secciones = [], repeticiones = [], sumables = new Map(), leidas = [], omitidas = [], usados = [], pila = [], porNombre = new Map();
   let codigo = null;
+  const control = [], DE_CONTROL = { text: "texto", date: "fecha", geopoint: "ubicacion", image: "foto", note: "nota" }; // no se calculan, y siguen en el formulario
   const omitir = (f, motivo) => omitidas.push({ nombre: enPrincipal(f, "label", idioma) || f.name || f.type, motivo });
   const condicion = (t, avisos, que) => { if (!t) return []; const c = leerCondiciones(t, (n) => porNombre.get(n)); if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`); return c ?? []; };
+  /** Pregunta de adentro, o el cálculo que marca con 1 a quien cumple. true si se pudo leer. */
+  const leerRepetida = (f, clase, lista, r) => {
+    const deAdentro = (n) => { const p = sumables.get(n)?.p; return p && r.preguntas.includes(p) ? p : undefined; };
+    if (clase === "calculate") { const c = UNO_O_CERO.exec((f.calculation ?? "").trim()), si = c && leerCondiciones(c[1], deAdentro); if (!si) return false; sumables.set(f.name, { r, si: si.map((x, k) => ({ id: `l${sumables.size}_${k}`, ...x })) }); return true; }
+    if (f.relevant || !["select_one", "integer", "decimal"].includes(clase)) return false;
+    const id = nombrar(f.name, usados), comun = conIdiomas({ id, nombre: "", pregunta: enPrincipal(f, "label", idioma), ayuda: enPrincipal(f, "hint", idioma) }, f, { pregunta: "label", ayuda: "hint" });
+    if (clase === "select_one" && !(listas[lista]?.length > 1)) return false;
+    const p = clase === "select_one" ? { ...comun, clase: "opciones", opciones: listas[lista].map((o) => ({ ...o, valor: /\s/.test(o.original) ? idDesde(o.original, []) : o.original })) } : { ...comun, clase: "entero", ...(clase === "decimal" && { decimales: true }), ...POR_DEFECTO, ...leerLimites(f.constraint ?? "", clase === "decimal"), unidad: "" };
+    usados.push(id); r.preguntas.push(p); sumables.set(f.name, { r, p, ...(p.clase === "entero" && { de: id, maximo: p.maximo, decimales: p.decimales }) }); return true;
+  };
   for (const f of tabla(encuesta)) {
     const tipo = f.type.toLowerCase().replace(/\s+/g, " "), [clase, lista] = [tipo.split(" ")[0], f.type.split(/\s+/)[1]];
     if (/^begin[ _](group|repeat)/.test(tipo)) {
       const avisos = [], repite = /repeat/.test(tipo), arriba = pila.at(-1), nombre = enPrincipal(f, "label", idioma) || f.name;
+      // Lo que se repite entra si un número del formulario dice cuántas veces y no está dentro de otra repetición
+      const veces = repite && !arriba?.repite && porNombre.get(new RegExp(`^${V}$`).exec((f.repeat_count ?? "").trim())?.[1]);
+      if (repite && veces?.clase === "entero" && !veces.decimales) { const uno = nombre.toLowerCase(), r = { ...conIdiomas({ id: nombrar(f.name || nombre, usados), uno }, f, { uno: "label" }), varios: "", veces: veces.id, preguntas: [] }; usados.push(r.id); repeticiones.push(r); pila.push({ repite: true, nombre, r }); continue; }
       if (repite || arriba?.repite) { pila.push({ repite: true, nombre }); continue; }
       const propias = condicion(f.relevant, avisos, "de su sección"); // una sección dentro de otra se abre con las condiciones de las dos
       const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre }, f, { nombre: "label" }), [...saltosDe(arriba?.seccion), ...propias]);
@@ -139,7 +157,8 @@ export function leerXlsform(hojas) {
     if (/^end[ _](group|repeat)/.test(tipo)) { pila.pop(); continue; }
     if (!f.name || DEL_EQUIPO.has(clase)) continue;
     const grupo = pila.at(-1);
-    if (grupo?.repite) { omitir(f, `Está en un grupo que se repite, "${grupo.nombre}"`); continue; }
+    if (grupo?.r && leerRepetida(f, clase, lista, grupo.r)) continue;
+    if (grupo?.repite) { omitir(f, grupo.r ? `En "${grupo.nombre}" solo se leen preguntas de una opción y números, sin condición` : `Está en un grupo que se repite, "${grupo.nombre}"`); continue; }
     const id = nombrar(f.name, usados), pregunta = enPrincipal(f, "label", idioma), ayuda = enPrincipal(f, "hint", idioma), avisos = [...(grupo?.avisos ?? [])], comun = conIdiomas({ id, nombre: "", pregunta, ayuda, ...(grupo?.seccion && { seccion: grupo.seccion.id }) }, f, { pregunta: "label", ayuda: "hint" });
     let v = null;
     if (clase === "select_one" || clase === "select_multiple") {
@@ -156,12 +175,16 @@ export function leerXlsform(hojas) {
       if (r.minimo === undefined || r.maximo === undefined) avisos.push(`No tenía ${r.minimo === undefined && r.maximo === undefined ? "límites" : r.minimo === undefined ? "mínimo" : "máximo"}. Se propone de ${x.minimo} a ${x.maximo}`);
       v = { ...comun, clase: "entero", ...(decimales && { decimales }), ...x, unidad: "", tramos: [x.minimo] };
     } else if (clase === "calculate") {
+      const s = sumables.get(leerSuma(f.calculation ?? ""));
+      if (s) { const tope = porNombre.get(s.r.veces)?.maximo ?? leidas.find((x) => x.variable.id === s.r.veces)?.variable.maximo ?? 100, { idiomas: _, ...sin } = comun; v = { ...sin, nombre: pregunta || f.name, pregunta: "", ayuda: "", clase: "entero", minimo: 0, maximo: s.de ? s.maximo * tope : tope, unidad: "", tramos: [0], ...(s.decimales && { decimales: true }), resume: { grupo: s.r.id, ...(s.de ? { que: "suma", de: s.de } : { que: "cumplen", si: s.si }) } };
+        usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos }); continue; }
       const c = leerCalculo(f.calculation ?? ""), a = c && porNombre.get(c.a), b = c && porNombre.get(c.b);
       if (a?.clase !== "entero" || b?.clase !== "entero") { omitir(f, "Cálculo que no es una operación entre dos preguntas numéricas"); continue; }
       const { idiomas: _, ...sin } = comun;
       v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: b.id, unidad: "" };
     } else {
       if (!codigo && !grupo?.repite && (clase === "text" || clase === "barcode") && DE_CODIGO.test(clave(f.name))) { codigo = { id, pregunta, ayuda, original: f.name }; usados.push(id); continue; }
+      if (DE_CONTROL[clase] && pregunta) { usados.push(id); control.push({ ...conIdiomas({ id, pregunta, ayuda }, f, { pregunta: "label", ayuda: "hint" }), clase: DE_CONTROL[clase], al: leidas.length ? "final" : "inicio", obligatorio: /^(yes|true)/i.test(f.required ?? ""), avisos: f.relevant ? ["Tenía una condición y aquí se pide siempre"] : [] }); continue; }
       omitir(f, MOTIVO[clase] ?? `Tipo "${clase}"`); continue;
     }
     if (f.constraint && v.clase !== "calculada") {
@@ -175,19 +198,24 @@ export function leerXlsform(hojas) {
     leidas.push({ variable: v, avisos });
   }
   if (!leidas.length) throw new Error("El formulario no tiene preguntas de opciones ni numéricas");
+  for (const r of repeticiones) { r.varios = r.uno; for (const p of r.preguntas) if (p.opciones) p.opciones = p.opciones.map(({ original, ...o }) => o); }
   for (const { variable: v } of leidas) if (v.opciones) v.opciones = v.opciones.map(({ original, ...o }) => o);
-  return { nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna, ...l }) => l), secciones, reglas, preguntas: leidas, codigo, omitidas };
+  return { nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna, ...l }) => l), secciones, reglas, repeticiones, preguntas: leidas, control, codigo, omitidas };
 }
 
 /** Añade al estudio las preguntas elegidas, las que ellas necesitan y sus secciones. Una variable que ya está no cambia. */
-export function traerPreguntas(e, leido, elegidas, conCodigo = false) {
+export function traerPreguntas(e, leido, elegidas, conCodigo = false, conControl = false) {
+  const deAntes = new Set([...(e.control ?? []), ...e.variables, ...e.indicadores].map((x) => x.id)), control = [...(e.control ?? []), ...(conControl ? leido.control : []).filter((c) => !deAntes.has(c.id)).map(({ avisos, ...c }) => c)];
   const hay = new Set(e.variables.map((v) => v.id)), todas = new Map(leido.preguntas.map((p) => [p.variable.id, p.variable])), pide = new Set(elegidas.filter((id) => todas.has(id)));
   for (const id of pide) { const v = todas.get(id), s = leido.secciones.find((x) => x.id === v.seccion); for (const x of [...[...saltosDe(v), ...saltosDe(s)].map((c) => c.v), v.a, v.b]) if (x && todas.has(x)) pide.add(x); }
-  const nuevas = leido.preguntas.map((p) => p.variable).filter((v) => pide.has(v.id) && !hay.has(v.id)), usadas = (e.secciones ?? []).map((s) => s.id), cual = {};
+  // Lo que se repite entra con la pregunta que dice cuántas veces, y con él sus resúmenes elegidos
+  for (const id of pide) { const r = leido.repeticiones?.find((x) => x.id === todas.get(id).resume?.grupo); if (r) pide.add(r.veces); }
+  const ocupados = new Set([...e.variables, ...e.indicadores, ...(e.control ?? []), ...(e.repeticiones ?? []).flatMap((r) => [r, ...r.preguntas])].map((x) => x.id)), repiten = (leido.repeticiones ?? []).filter((r) => r.preguntas.length && pide.has(r.veces) && ![r, ...r.preguntas].some((x) => ocupados.has(x.id)));
+  const nuevas = leido.preguntas.map((p) => p.variable).filter((v) => pide.has(v.id) && !hay.has(v.id) && (!v.resume || repiten.some((r) => r.id === v.resume.grupo))), usadas = (e.secciones ?? []).map((s) => s.id), cual = {};
   const vale = (s) => { const v = e.variables.find((x) => x.id === s.v); return !v || (s.vals ? s.vals.every((y) => v.opciones?.some((o) => o.valor === y)) : !v.opciones) ? s : null; }, valen = (x) => conSaltos(x, saltosDe(x).map(vale).filter(Boolean)); // una variable del mismo nombre puede ser otra
   const secciones = leido.secciones.filter((s) => nuevas.some((v) => v.seccion === s.id)).map((s) => { cual[s.id] = idDesde(s.id, usadas); usadas.push(cual[s.id]); return { ...s, id: cual[s.id] }; }).map((s) => valen(s));
   const variables = [...e.variables, ...nuevas.map((v) => ({ ...v, ...("si" in v && valen(v)), ...(v.seccion && { seccion: cual[v.seccion] }) }))], c = conCodigo && leido.codigo;
   const numeros = new Set(variables.filter((v) => v.clase === "entero").map((v) => v.id)), estan = new Set(nuevas.map((v) => v.id)), reglas = [...(e.reglas ?? [])], idiomas = [...(e.idiomas ?? []), ...(nuevas.length ? leido.idiomas : []).filter((l) => !e.idiomas?.some((x) => x.codigo === l.codigo))];
   for (const r of leido.reglas) if (numeros.has(r.a) && numeros.has(r.b) && (estan.has(r.a) || estan.has(r.b))) reglas.push({ ...r, id: idDesde("regla 1", reglas.map((x) => x.id)) });
-  return { nuevas: nuevas.length, estudio: { ...e, ...(reglas.length && { reglas }), ...((idiomas.length || e.idiomas) && { idiomas }), secciones: [...(e.secciones ?? []), ...secciones], variables: c ? variables.map((v) => (v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda } : v)) : variables } };
+  return { nuevas: nuevas.length, estudio: { ...e, ...(control.length && { control }), ...(repiten.length && { repeticiones: [...(e.repeticiones ?? []), ...repiten] }), ...(reglas.length && { reglas }), ...((idiomas.length || e.idiomas) && { idiomas }), secciones: [...(e.secciones ?? []), ...secciones], variables: c ? variables.map((v) => (v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda } : v)) : variables } };
 }

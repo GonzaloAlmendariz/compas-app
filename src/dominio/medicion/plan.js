@@ -1,9 +1,9 @@
 // Contenido del plan de medición: qué se va a medir, con qué preguntas y de dónde sale. Se puede entregar antes de tener datos. Funciones puras.
-import { cambiosDesdeFijada, conIndicador, cruces, cuenta, enFormulario, enLista, faltaEn, hayMeta, identificacion, MEDICIONES, metaEnTexto, nombreIndicador, nombreVariable, preguntasDelIndicador, reglaDe, unidadDe, usoDe } from "./estandar.js";
+import { esPct, cambiosDesdeFijada, conIndicador, cruces, cuenta, enFormulario, enLista, faltaEn, hayMeta, identificacion, MEDICIONES, metaEnTexto, nombreIndicador, nombreVariable, preguntasDelIndicador, reglaDe, unidadDe, usoDe, enunciado } from "./estandar.js";
 import { completos } from "./evaluar.js";
 import { gruposDe } from "./indicador.js";
 import { incluidos, textosDe } from "./informe.js";
-import { parteEnTexto, pedidosDe } from "./pedidos.js";
+import { cargoEnTexto, pedidosDe } from "./pedidos.js";
 import { retirador } from "./personales.js";
 import { reglaEnTexto, vigentes } from "./reglas.js";
 
@@ -16,19 +16,19 @@ export function planDeMedicion(e, orden = null) {
   const quitar = orden ? retirador(e, orden, new Map()) : (x) => x; // el nombre de una fuente puede traer un dato personal
   const van = incluidos(e), grupos = gruposDe(e), porCruce = [...(grupos.length > 1 ? ["Grupo"] : []), ...cruces(e).map(nombreVariable)], f = e.fijada, id = identificacion(e), pedidos = pedidosDe(e), t = textosDe(e);
   const indicadores = van.map((i) => {
-    const w = conIndicador(e, i.id), preguntas = preguntasDelIndicador(e, i).map((v) => v.pregunta || nombreVariable(v)), cambios = cambiosDesdeFijada(w), unidad = i.tipo === "porcentaje" ? `Porcentaje de ${e.varios}` : !unidadDe(e, i) ? "Sin unidad" : i.tipo === "promedio" ? `Promedio, en ${unidadDe(e, i)}` : unidadDe(e, i);
+    const w = conIndicador(e, i.id), preguntas = preguntasDelIndicador(e, i).map((v) => enunciado(e, v) || nombreVariable(v)), cambios = cambiosDesdeFijada(w), unidad = i.tipo === "porcentaje" ? `Porcentaje de ${e.varios}` : esPct(i) ? "Porcentaje de un total" : !unidadDe(e, i) ? "Sin unidad" : i.tipo === "promedio" ? `Promedio, en ${unidadDe(e, i)}` : unidadDe(e, i);
     return { nombre: nombreIndicador(i), unidad, meta: metaEnTexto(e, i) || "Sin meta", preguntas,
       ficha: [["Cuenta", `${cuenta(e, i)}.`], ["Unidad", unidad], ["Meta", metaEnTexto(e, i) || "Sin meta"], [preguntas.length > 1 ? "Preguntas" : "Pregunta", preguntas.join("\n")], ["Resultados por", porCruce.join(", ") || "Sin cruces"], ["Origen de la definición", i.origen || "Sin indicar"],
         ...(cambios.length ? [["Cambios desde que se fijó", cambios.join(", ")]] : [])] };
   });
   // Primero lo previsto y después lo que ya llegó sin estar previsto
-  const fuentes = MEDICIONES.flatMap((m) => [...pedidos.filter((p) => p.medicion === m.id).map((p) => ({ nombre: quitar(p.nombre), parte: parteEnTexto(e, p), medicion: m.nombre, responsable: p.responsable || "Sin responsable", limite: p.limite || "" })),
+  const fuentes = MEDICIONES.flatMap((m) => [...pedidos.filter((p) => p.medicion === m.id).map((p) => ({ nombre: quitar(p.nombre), parte: cargoEnTexto(e, p), medicion: m.nombre, responsable: p.responsable || "Sin responsable", limite: p.limite || "" })),
     ...e.fuentes.filter((x) => x.medicion === m.id && !pedidos.some((p) => p.fuente === x.id)).map((x) => ({ nombre: quitar(x.nombre), parte: "", medicion: m.nombre, responsable: "Sin responsable", limite: "", cargada: x.cargada }))]);
   const incompletos = e.indicadores.filter((i) => faltaEn(e, i)).map((i) => `"${nombreIndicador(i)}"`), sinMeta = van.filter((i) => !hayMeta(i)).length, sinResponsable = pedidos.filter((p) => !p.responsable).length, sinFecha = pedidos.filter((p) => !p.limite).length;
   return {
     estudio: e.nombre, autor: e.revisor || "", tipo: "Plan de medición", ejemplo: Boolean(e.ejemplo), aspecto: e.informe?.aspecto ?? {}, uno: e.uno, varios: e.varios, textos: { objetivos: t.objetivos, campo: t.campo }, indicadores, fuentes,
     padron: e.padron.length ? { n: e.padron.length, grupos: grupos.map((g) => ({ nombre: g, n: e.padron.filter((x) => x.grupo === g).length })) } : null,
-    variables: enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.pregunta || "Se calcula", valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
+    variables: enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e, v), valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
     reglas: vigentes(e).map((r) => `${reglaEnTexto(e, r)}.`), fijada: f ? { fecha: f.fecha, autor: f.autor, conDatos: f.conDatos } : null,
     pendientes: [...(f ? [] : ["La definición todavía no está fijada."]), ...(incompletos.length ? [`${enLista(incompletos)} ${incompletos.length === 1 ? "está incompleto y no aparece" : "están incompletos y no aparecen"} en el plan.`] : []), ...(sinMeta ? [`${n1(sinMeta, "indicador no tiene", "indicadores no tienen")} meta.`] : []),
       ...(!fuentes.length ? ["No hay fuentes previstas."] : []), ...(sinResponsable ? [`${n1(sinResponsable, "fuente prevista no tiene", "fuentes previstas no tienen")} responsable.`] : []), ...(sinFecha ? [`${n1(sinFecha, "fuente prevista no tiene", "fuentes previstas no tienen")} fecha límite.`] : []), ...(e.padron.length ? [] : ["No hay un padrón, así que no se podrá medir el avance."])],

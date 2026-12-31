@@ -45,6 +45,6 @@ export function fichas(M, id) {
 }
 /** Barras de una ficha: los indicadores en porcentaje, con el total y la categoría en la última medición. null si ninguno tiene dato. */
 export function barrasDeFicha(x) {
-  const filas = x.filas.filter((f) => f.m.es && f.valores.at(-1) && f.total).map((f) => [f.indicador, redondear(f.total.cifra, 1), redondear(f.valores.at(-1).cifra, 1)]);
+  const filas = x.filas.filter((f) => f.m.pct && f.valores.at(-1) && f.total && f.total.cifra <= 100 && f.valores.at(-1).cifra <= 100).map((f) => [f.indicador, redondear(f.total.cifra, 1), redondear(f.valores.at(-1).cifra, 1)]);
   return filas.length ? { filas, series: ["Total del estudio", x.nombre] } : null;
 }

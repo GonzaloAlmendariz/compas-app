@@ -1,27 +1,31 @@
 // Formulario que resulta de los indicadores: orden y texto de las preguntas, prueba de llenado y XLSForm.
 import { Fragment, useState } from "react";
-import { ArrowDown, ArrowUp, Download, FileText, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FileText, Plus, Trash2 } from "lucide-react";
 import { escribirCuestionario } from "../../../datos/cuestionario-docx.js";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { colocar, colocarSeccion, moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
 import { admite, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../../dominio/medicion/reglas.js";
+import { consentimientoDe, controlesDe } from "../../../dominio/medicion/control.js";
+import { conResumenes, repeticionesDe, resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { enIdioma } from "../../../dominio/medicion/idiomas.js";
 import { corresponde, papelEnTexto } from "../../../dominio/medicion/evaluar.js";
 import { bloques, xlsform } from "../../../dominio/medicion/xlsform.js";
 import { cuestionario } from "../../../dominio/medicion/cuestionario.js";
 import { idDesde } from "../../../dominio/util.js";
 import { useSesion } from "../../../estado/sesion.js";
-import { hoyIso } from "../../../textos/formatos.js";
+import { contar, hoyIso } from "../../../textos/formatos.js";
 import { Boton, Campo, CampoNumero, cx } from "../../../ui/piezas.jsx";
 import { Segmentado } from "../../../ui/segmentado.jsx";
 import { Varias } from "../../../ui/varias.jsx";
 import { bajar } from "../../descargas.jsx";
 import { Asa, claseArrastre, useArrastre } from "./arrastre.jsx";
+import { Control, EnTelefono } from "./control.jsx";
 import { EditorVariable } from "./editores.jsx";
 import { AbrirXlsform, PreguntasLeidas } from "./importar.jsx";
 import { Idiomas, VerEnIdioma } from "./idiomas.jsx";
-import { ICONO, NuevaVariable } from "./mapa.jsx";
+import { NuevaVariable, iconoDe } from "./mapa.jsx";
+import { Repeticion, RepetidasEnTelefono } from "./repetir.jsx";
 import { Reglas } from "./reglas.jsx";
 import { Condiciones, formula } from "./ranura.jsx";
 
@@ -29,17 +33,17 @@ const CARAS = [{ id: "llenado", nombre: "Prueba de llenado" }, { id: "idiomas", 
 
 export function Formulario({ e, errores, sel, acciones: a }) {
   const u = usos(e), dentro = e.variables.filter((v) => u.get(v.id).length), conSitio = e.variables.filter((v) => u.get(v.id).length || v.seccion), fuera = e.variables.filter((v) => !conSitio.includes(v)), vacias = (e.secciones ?? []).filter((s) => !conSitio.some((v) => v.seccion === s.id));
-  const { donde, iniciar } = useArrastre((id, d, lado) => (id.startsWith("s:") ? colocarSeccion(e, id.slice(2), d, lado) : colocar(e, id, d, lado)), a.colocar), arrastre = { donde, iniciar };
+  const { donde, iniciar } = useArrastre((id, d, lado) => (id.startsWith("s:") ? colocarSeccion(e, id.slice(2), d, lado) : colocar(e, id, d, lado)), a.colocar), arrastre = { donde, iniciar }, [cerradas, cerrar] = useSesion("formulario.cerradas", [], true), plegado = { cerradas, cerrar };
   const lista = (vs) => vs.map((v) => <Pregunta key={v.id} arrastre={arrastre} e={e} v={v} abierta={sel?.id === v.id} usos={u.get(v.id)} acciones={a} />);
-  const [cara, ver] = useSesion("formulario.cara", "llenado", true), [r, poner] = useSesion("formulario.prueba", {}), [archivo, abrir] = useState(null), [idioma, enCual] = useSesion("formulario.verEn", ""), ei = enIdioma(e, idioma);
+  const [cara, ver] = useSesion("formulario.cara", "llenado", true), [crudas, poner] = useSesion("formulario.prueba", {}), r = conResumenes(e, crudas), [archivo, abrir] = useState(null), [idioma, enCual] = useSesion("formulario.verEn", ""), ei = enIdioma(e, idioma);
   const hojas = errores.length ? null : xlsform(e, hoyIso().replaceAll("-", ""));
   return <div className="constructor__formulario">
     <section aria-label="Preguntas"><header><h2>Preguntas</h2><div className="botones"><AbrirXlsform alLeer={abrir} /><Boton icono={Plus} onClick={a.nuevaSeccion}>Sección</Boton><NuevaVariable e={e} a={a} /></div></header>
       {archivo && <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={() => abrir(null)} />}
-      <ol className={cx(donde && "lista--arrastre")}>{bloques(e, conSitio).map((b) => (b.seccion ? <Seccion key={b.seccion.id} arrastre={arrastre} e={e} s={b.seccion} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id)}><ol>{lista(b.variables)}</ol></Seccion> : lista(b.variables)))}
-        {vacias.map((s) => <Seccion key={s.id} arrastre={arrastre} e={e} s={s} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo")}><p className="apagado">Sin preguntas. No entra al formulario.</p></Seccion>)}</ol>
+      <ol className={cx(donde && "lista--arrastre")}>{bloques(e, conSitio).map((b) => (b.seccion ? <Seccion key={b.seccion.id} plegado={plegado} arrastre={arrastre} e={e} s={b.seccion} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id)}><ol>{lista(b.variables)}</ol></Seccion> : lista(b.variables)))}
+        {vacias.map((s) => <Seccion key={s.id} plegado={plegado} arrastre={arrastre} e={e} s={s} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo")}><p className="apagado">Sin preguntas. No entra al formulario.</p></Seccion>)}</ol>
       {fuera.length > 0 && <><h3>Fuera del formulario</h3><p className="apagado">Ningún indicador ni cruce las usa. Únelas a un indicador o márcalas como cruce.</p><ol>{fuera.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={[]} acciones={a} />)}</ol></>}
-      <Reglas e={e} dentro={dentro} acciones={a} /></section>
+      <Reglas e={e} dentro={dentro} acciones={a} /><Control e={e} /></section>
     <section aria-label="Formulario de Kobo"><header><Segmentado rotulo="Vista del formulario" opciones={CARAS} valor={cara} alElegir={ver} /><div className="botones"><Boton icono={FileText} disabled={!hojas} title={hojas ? undefined : `${errores[0].texto}.`} onClick={() => bajar(`cuestionario-${idDesde(e.nombre)}.docx`, escribirCuestionario(cuestionario(cara === "llenado" ? ei : e), { hoy: hoyIso(), aspecto: e.informe?.aspecto, ejemplo: e.ejemplo }), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}>Cuestionario en Word</Boton><Boton tipo="principal" icono={Download} motivo={errores[0] && `${errores[0].texto}.`} onClick={() => bajar(`formulario-${idDesde(e.nombre)}.xlsx`, escribirXlsx(hojas))}>Descargar XLSForm</Boton></div></header>
       {cara === "llenado" ? <div className="llenado"><div>{ei !== e || e.idiomas?.length ? <p className="llenado__idioma"><VerEnIdioma e={e} valor={ei === e ? "" : idioma} alElegir={enCual} rotulo="Idioma de la prueba de llenado" /></p> : null}<Telefono e={ei} preguntas={dentro.map((v) => variableDe(ei, v.id))} r={r} poner={poner} /></div><Papeles e={e} r={r} limpiar={() => poner({})} /></div>
         : cara === "idiomas" ? <Idiomas e={e} />
@@ -51,36 +55,37 @@ export function Formulario({ e, errores, sel, acciones: a }) {
 
 const soloSi = (e, v) => `Solo si ${enLista(saltosDe(v).map((c) => `${nombreVariable(variableDe(e, c.v))} es ${respuesta(e, c) || "(falta la respuesta)"}`))}`;
 /** Grupo de preguntas con su nombre y la condición que lo abre. */
-function Seccion({ e, s, otras, acciones: a, arrastre, children }) {
-  const n = nombreSeccion(s);
-  return <li className={cx("seccion", claseArrastre(arrastre.donde, `s:${s.id}`))} data-fila={`s:${s.id}`}>{arrastre.donde?.destino === `s:${s.id}` && arrastre.donde.motivo && <Motivo texto={arrastre.donde.motivo} />}<div className="seccion__cabeza"><Asa alIniciar={arrastre.iniciar(`s:${s.id}`)} /><Campo rotulo="Sección"><input type="text" value={s.nombre} autoFocus={a.abrir === `seccion:${s.id}`} onFocus={a.yaAbierta} placeholder="Nombre de la sección" onChange={(x) => a.seccion(s.id, { nombre: x.target.value })} /></Campo>
+function Seccion({ e, s, otras, acciones: a, arrastre, plegado, children }) {
+  const n = nombreSeccion(s), { cerradas, cerrar } = plegado, cerrada = cerradas.includes(s.id), preguntas = e.variables.filter((v) => v.seccion === s.id).length;
+  return <li className={cx("seccion", claseArrastre(arrastre.donde, `s:${s.id}`))} data-fila={`s:${s.id}`}>{arrastre.donde?.destino === `s:${s.id}` && arrastre.donde.motivo && <Motivo texto={arrastre.donde.motivo} />}<div className="seccion__cabeza"><Asa alIniciar={arrastre.iniciar(`s:${s.id}`)} /><Boton tipo="icono" className="seccion__plegar" aria-expanded={!cerrada} aria-label={`${cerrada ? "Expandir" : "Contraer"} la sección ${n}`} title={cerrada ? "Expandir" : "Contraer"} onClick={() => cerrar(cerrada ? cerradas.filter((x) => x !== s.id) : [...cerradas, s.id])}>{cerrada ? <ChevronRight size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}</Boton><Campo rotulo="Sección"><input type="text" value={s.nombre} autoFocus={a.abrir === `seccion:${s.id}`} onFocus={a.yaAbierta} placeholder="Nombre de la sección" onChange={(x) => a.seccion(s.id, { nombre: x.target.value })} /></Campo>
     <div className="seccion__botones">{[-1, 1].map((p) => { const m = moverSeccion(e, s.id, p).motivo, t = `${p < 0 ? "Subir" : "Bajar"} la sección ${n}`; return <Boton key={p} tipo="icono" disabled={Boolean(m)} title={m || t} aria-label={t} onClick={() => a.moverSeccion(s.id, p)}>{p < 0 ? <ArrowUp size={16} aria-hidden /> : <ArrowDown size={16} aria-hidden />}</Boton>; })}
       <Boton tipo="icono" title="Quitar la sección y conservar sus preguntas" aria-label={`Quitar la sección ${n}`} onClick={() => a.retirarSeccion(s)}><Trash2 size={16} aria-hidden /></Boton></div></div>
-    <p className="frase">Se abre <Condiciones e={e} de={s} saltos={saltosDeSeccion(e, s.id)} rotulo={`Condición de la sección ${n}`} alCambiar={({ si, ademas }) => a.seccion(s.id, { si, ademas })} /></p>
+    {cerrada ? <p className="apagado">{contar(preguntas, "pregunta", "preguntas")}</p> : <><p className="frase">Se abre <Condiciones e={e} de={s} saltos={saltosDeSeccion(e, s.id)} rotulo={`Condición de la sección ${n}`} alCambiar={({ si, ademas }) => a.seccion(s.id, { si, ademas })} /></p>
     {children}
-    <NuevaVariable e={e} a={a} seccion={s.id} texto="Pregunta" clase="boton boton--borde boton--compacto" existentes={otras} /></li>;
+    <NuevaVariable e={e} a={a} seccion={s.id} texto="Pregunta" clase="boton boton--borde boton--compacto" existentes={otras} /></>}</li>;
 }
 
 const Motivo = ({ texto }) => <p className="fila__motivo">{texto}</p>;
 function Pregunta({ e, v, abierta, usos: u, acciones: a, arrastre }) {
-  const I = ICONO[v.clase], apoyo = v.clase === "calculada" ? `Calculada: ${formula(e, v)}` : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi(e, v) : u.map((x) => x.nombre).join(", ");
+  const I = iconoDe(v), apoyo = v.clase === "calculada" ? `Calculada: ${formula(e, v)}` : v.resume ? resumenEnTexto(e, v) : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi(e, v) : u.map((x) => x.nombre).join(", ");
   return <li className={cx("reactivo", !u.length && "reactivo--suelto", abierta && "reactivo--abierto", claseArrastre(arrastre?.donde, v.id))} data-fila={arrastre && v.id}>
     {arrastre?.donde?.destino === v.id && arrastre.donde.motivo && <Motivo texto={arrastre.donde.motivo} />}
-    <div className="reactivo__fila">{arrastre && <Asa alIniciar={arrastre.iniciar(v.id)} />}<button type="button" className="reactivo__texto" aria-expanded={abierta} onClick={() => a.elegir(abierta ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.clase === "calculada" ? nombreVariable(v) : v.pregunta || "Sin pregunta"}<small>{apoyo}</small></span></button>
+    <div className="reactivo__fila">{arrastre && <Asa alIniciar={arrastre.iniciar(v.id)} />}<button type="button" className="reactivo__texto" aria-expanded={abierta} onClick={() => a.elegir(abierta ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.clase === "calculada" || v.resume ? v.nombre || "Resumen sin nombre" : v.pregunta || "Sin pregunta"}<small>{apoyo}</small></span></button>
       {[-1, 1].map((p) => { const m = motivoMover(e, v.id, p), t = `${p < 0 ? "Subir" : "Bajar"} ${nombreVariable(v)}`; return <Boton key={p} tipo="icono" disabled={Boolean(m)} title={m || t} aria-label={t} onClick={() => a.mover(v.id, p)}>{p < 0 ? <ArrowUp size={16} aria-hidden /> : <ArrowDown size={16} aria-hidden />}</Boton>; })}</div>
-    {abierta && <EditorVariable e={e} v={v} acciones={a} />}</li>;
+    {abierta && <EditorVariable e={e} v={v} acciones={a} />}{repeticionesDe(e).filter((r) => r.veces === v.id).map((r) => <Repeticion key={r.id} e={e} r={r} acciones={a} />)}</li>;
 }
 
 /** El registro de prueba, con la forma de uno ya llevado al estándar. */
 const registro = (r) => ({ codigo: "prueba", valores: r });
 function Telefono({ e, preguntas, r, poner }) {
-  const visibles = preguntas.filter((v) => v.clase !== "calculada" && (!condicionesDe(e, v).length || corresponde(e, registro(r), v) === true)), responder = (id, x) => poner({ ...r, [id]: x }), orden = preguntas.map((v) => v.id);
+  const visibles = preguntas.filter((v) => v.clase !== "calculada" && !v.resume && (!condicionesDe(e, v).length || corresponde(e, registro(r), v) === true)), responder = (id, x) => poner({ ...r, [id]: x }), orden = preguntas.map((v) => v.id);
+  const si = consentimientoDe(e), sigue = !si || r[si.id] === "si", inicio = controlesDe(e, "inicio"), antes = inicio.slice(0, si ? inicio.indexOf(si) + 1 : 0);
   const choca = (v) => vigentes(e).filter((x) => { const [a, b] = enRegla(x); return v.id === (orden.indexOf(a) > orden.indexOf(b) ? a : b) && coherente(e, registro(r), x) === false; }); // en Kobo, la restricción va en la segunda de las dos
-  return <div className="telefono" role="group" aria-label="Prueba de llenado"><h3>{e.nombre}</h3>{bloques(e, visibles).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>{b.seccion && <h4>{nombreSeccion(b.seccion)}</h4>}{b.variables.map((v) => <fieldset key={v.id}><legend>{v.pregunta || "Sin pregunta"}</legend>{v.ayuda && <p className="apagado">{v.ayuda}</p>}
+  return <div className="telefono" role="group" aria-label="Prueba de llenado"><h3>{e.nombre}</h3><EnTelefono lista={antes} r={r} responder={responder} />{!sigue && r[si.id] === "no" && <p className="apagado">El formulario termina aquí.</p>}{sigue && <><EnTelefono lista={inicio.filter((c) => !antes.includes(c))} r={r} responder={responder} />{bloques(e, visibles).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>{b.seccion && <h4>{nombreSeccion(b.seccion)}</h4>}{b.variables.map((v) => <Fragment key={v.id}><fieldset><legend>{v.pregunta || "Sin pregunta"}</legend>{v.ayuda && <p className="apagado">{v.ayuda}</p>}
     {v.clase === "opciones" ? v.opciones.map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /><span>{o.rotulo || "Sin texto"}</span></label>)
       : v.clase === "multiple" ? <Varias v={v} valor={r[v.id]} alCambiar={(x) => responder(v.id, x)} />
       : v.clase === "entero" ? <><CampoNumero aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n)} unidad={v.unidad} />{typeof r[v.id] === "number" && !admite(v, r[v.id]) && <p className="falta">Escribe {reglaNumero(v)}.</p>}</>
-        : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}{choca(v).map((x) => <p key={x.id} className="falta">{mensajeDe(e, x)}</p>)}</fieldset>)}</Fragment>)}</div>;
+        : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}{choca(v).map((x) => <p key={x.id} className="falta">{mensajeDe(e, x)}</p>)}</fieldset><RepetidasEnTelefono e={e} v={v} r={r} responder={responder} /></Fragment>)}</Fragment>)}<EnTelefono lista={controlesDe(e, "final")} r={r} responder={responder} /></>}</div>;
 }
 /** Lo que haría este registro en cada indicador. */
 function Papeles({ e, r, limpiar }) {

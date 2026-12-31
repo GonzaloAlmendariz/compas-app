@@ -1,0 +1,56 @@
+// Lo que se pregunta por cada integrante, parcela o compra, y las variables que lo resumen para el registro.
+import { CircleDot, Hash, Plus, Repeat2, Trash2 } from "lucide-react";
+import { conOpciones, enFormulario, nombreVariable, variableDe } from "../../../dominio/medicion/estandar.js";
+import { enUso, interior, nombreRepeticion, repeticionDe, resumenesDe, usadasEn } from "../../../dominio/medicion/repeticiones.js";
+import { condicionNueva } from "../../../dominio/medicion/editar.js";
+import { Boton, Campo, CampoNumero, cx } from "../../../ui/piezas.jsx";
+import { ListaDeOpciones } from "./opciones.jsx";
+import { Menu, Ranura, RanuraRespuesta } from "./ranura.jsx";
+
+const TIPOS = [{ id: "opciones", nombre: "Una opción" }, { id: "entero", nombre: "Número" }];
+/** Va debajo de la pregunta que dice cuántas veces se repite. */
+export function Repeticion({ e, r, acciones: a }) {
+  const suyos = resumenesDe(e, r.id), usadas = usadasEn(r, enFormulario(e)), poner = (c) => a.repeticion(r.id, c, `${Object.keys(c)[0]}:${r.id}`), n = nombreRepeticion(r);
+  return <div className="repite" role="group" aria-label={`Preguntas por cada ${n}`}>
+    <div className="repite__cabeza"><Repeat2 size={16} aria-hidden /><Campo rotulo="Por cada"><input type="text" value={r.uno} placeholder="integrante" autoFocus={a.abrir === `repite:${r.id}`} onFocus={a.yaAbierta} onChange={(x) => poner({ uno: x.target.value })} onBlur={() => { if (r.uno.trim() && !r.varios.trim()) poner({ varios: plural(r.uno.trim()) }); }} /></Campo>
+      <Campo rotulo="En plural"><input type="text" value={r.varios} placeholder="integrantes" onChange={(x) => poner({ varios: x.target.value })} /></Campo>
+      <Boton tipo="icono" title="Quitar estas preguntas" aria-label={`Quitar las preguntas por cada ${n}`} onClick={() => a.retirarRepeticion(r)}><Trash2 size={16} aria-hidden /></Boton></div>
+    {r.preguntas.length > 0 && <ul>{r.preguntas.map((p) => <Pregunta key={p.id} e={e} r={r} p={p} usada={usadas.includes(p)} acciones={a} />)}</ul>}
+    <div className="botones"><Ranura rotulo="Pregunta que se repite" vacio={<><Plus size={16} aria-hidden /> Pregunta</>} clase="boton boton--borde boton--compacto">{(cerrar) => <Menu rotulo="Pregunta que se repite" opciones={TIPOS} alElegir={(c) => { cerrar(); a.nuevaRepetida(r.id, c); }} />}</Ranura>
+      <Boton className="boton--compacto" icono={Plus} motivo={r.preguntas.length ? "" : "Falta una pregunta que resumir"} onClick={() => a.nuevoResumen(r.id)}>Resumen</Boton></div>
+    {suyos.length > 0 && <p className="apagado">Se resume en {suyos.map((v, k) => <span key={v.id}>{k > 0 && ", "}<button type="button" className="frase__variable" onClick={() => a.elegir({ tipo: "v", id: v.id })}>{v.nombre || "Resumen sin nombre"}</button></span>)}.</p>}
+  </div>;
+}
+const plural = (t) => (/[aeiouáéó]$/i.test(t) ? `${t}s` : /z$/i.test(t) ? `${t.slice(0, -1)}ces` : /s$/i.test(t) ? t : `${t}es`);
+
+function Pregunta({ e, r, p, usada, acciones: a }) {
+  const poner = (c) => a.repetida(r.id, p.id, c), I = conOpciones(p) ? CircleDot : Hash, n = nombreVariable(p);
+  return <li className={cx("repite__pregunta", !usada && "reactivo--suelto")}>
+    <div className="repite__fila"><I size={16} aria-hidden /><Campo rotulo="Dato"><input type="text" value={p.nombre} placeholder={conOpciones(p) ? "Asistencia" : "Edad"} autoFocus={a.abrir === `repetida:${p.id}`} onFocus={a.yaAbierta} onChange={(x) => poner({ nombre: x.target.value })} onBlur={() => a.nombrarRepetida(r, p.id)} /></Campo>
+      <Boton tipo="icono" title="Quitar la pregunta" aria-label={`Quitar ${n}`} onClick={() => a.retirarRepetida(r.id, p)}><Trash2 size={16} aria-hidden /></Boton></div>
+    <Campo rotulo="Pregunta"><textarea rows={2} value={p.pregunta} onChange={(x) => poner({ pregunta: x.target.value.replace(/\n/g, " ") })} /></Campo>
+    {conOpciones(p) ? <p className="repite__opciones">{p.opciones.map((o) => o.rotulo).join(", ")} <ListaDeOpciones e={e} v={p} alGuardar={(t) => a.opcionesRepetidas(r.id, p.id, t)} /></p>
+      : <><div className="linea linea--campos"><Campo rotulo="Mínimo"><CampoNumero valor={p.minimo} alCambiar={(minimo) => poner({ minimo })} /></Campo><Campo rotulo="Máximo"><CampoNumero valor={p.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo></div>
+        <label className="casilla"><input type="checkbox" checked={Boolean(p.decimales)} onChange={(x) => poner({ decimales: x.target.checked || undefined })} /><span>Admite decimales</span></label></>}
+    {!usada && <p className="apagado">Ningún resumen en uso la necesita: no entra al formulario.</p>}</li>;
+}
+
+/** Qué lleva un resumen al registro, como oración. */
+export function Resumen({ e, v, acciones: a }) {
+  const r = repeticionDe(e, v.resume.grupo), poner = (c, x = {}) => a.variable(v.id, { resume: { ...v.resume, ...c }, ...x }, `resume:${v.id}`);
+  if (!r) return <p className="falta">Lo que resumía ya no está en el estudio.</p>;
+  const d = interior(r), numeros = r.preguntas.filter((p) => p.clase === "entero"), si = v.resume.si ?? [], suma = v.resume.que === "suma", tope = variableDe(e, r.veces)?.maximo ?? 0;
+  return <div className="definicion"><p className="frase"><Ranura rotulo="Resumen" texto={suma ? "Suma" : "Número"}>{(cerrar) => <Menu rotulo="Resumen" valor={v.resume.que} opciones={[{ id: "cumplen", nombre: "Número", detalle: `Cuántos ${r.varios || "elementos"} cumplen una condición` }, { id: "suma", nombre: "Suma", detalle: "Total de una pregunta numérica", motivo: numeros.length ? "" : "Necesita una pregunta numérica" }]} alElegir={(que) => { cerrar(); if (que !== v.resume.que) a.variable(v.id, que === "suma" ? { resume: { grupo: r.id, que, de: null } } : { resume: { grupo: r.id, que, si: [] }, maximo: tope }, `resume:${v.id}`); }} />}</Ranura>
+    {suma ? <> de <Ranura rotulo="Pregunta que se suma" texto={variableDe(d, v.resume.de) ? nombreVariable(variableDe(d, v.resume.de)) : ""} vacio="elegir pregunta">{(cerrar) => <Menu rotulo="Pregunta que se suma" valor={v.resume.de} opciones={numeros.map((p) => ({ id: p.id, nombre: nombreVariable(p) }))} alElegir={(de) => { const p = variableDe(d, de); cerrar(); poner({ de }, { maximo: (p.maximo ?? 0) * tope, decimales: p.decimales, unidad: v.unidad || p.unidad }); }} />}</Ranura>, entre todos los {r.varios || "elementos"}.</>
+      : <> de {r.varios || "elementos"} donde {si.map((c, k) => <span key={c.id}>{k > 0 && " y "}{nombreVariable(variableDe(d, c.v))} es <RanuraRespuesta e={d} c={c} abierta={a.abrir === `resumen:${c.id}`} alCerrar={a.yaAbierta} alCambiar={(x) => poner({ si: si.map((y) => (y.id === c.id ? x : y)) })} alQuitar={() => poner({ si: si.filter((y) => y.id !== c.id) })} /></span>)}{si.length > 0 && "."}</>}</p>
+    {!suma && <p className="definicion__mas"><Ranura rotulo="Condición del resumen" vacio={si.length ? "Añadir condición" : "elegir pregunta"} clase={si.length ? "ranura--mas" : ""}>{(cerrar) => <Menu rotulo="Condición del resumen" opciones={r.preguntas.map((p) => ({ id: p.id, nombre: nombreVariable(p) }))} alElegir={(id) => { cerrar(); const c = condicionNueva(variableDe(d, id)); poner({ si: [...si, c] }); a.abrirEn(`resumen:${c.id}`); }} />}</Ranura></p>}
+    <p className="apagado">Kobo lo calcula con lo que se pregunta por cada {nombreRepeticion(r)}. En otra fuente se empareja con una columna.</p></div>;
+}
+
+/** Las preguntas repetidas en la prueba de llenado, tantas veces como dice la respuesta. */
+export function RepetidasEnTelefono({ e, v, r, responder }) {
+  const n = Math.min(typeof r[v.id] === "number" ? r[v.id] : 0, 12);
+  return n < 1 ? null : enUso(e).filter((g) => g.veces === v.id).map((g) => { const filas = r[`rep:${g.id}`] ?? [], poner = (k, id, x) => responder(`rep:${g.id}`, Array.from({ length: Math.max(n, filas.length) }, (_, j) => (j === k ? { ...filas[j], [id]: x } : filas[j] ?? {})));
+    return Array.from({ length: n }, (_, k) => <div key={`${g.id}${k}`} className="telefono__repite"><h5>{nombreRepeticion(g).replace(/^./, (x) => x.toUpperCase())} {k + 1} de {r[v.id]}</h5>{g.preguntas.map((p) => <fieldset key={p.id}><legend>{p.pregunta || "Sin pregunta"}</legend>
+      {p.opciones ? p.opciones.map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${p.id}-${k}`} checked={filas[k]?.[p.id] === o.valor} onChange={() => poner(k, p.id, o.valor)} /><span>{o.rotulo}</span></label>) : <CampoNumero aria-label={`${p.pregunta || nombreVariable(p)}, ${k + 1}`} valor={filas[k]?.[p.id]} alCambiar={(x) => poner(k, p.id, x)} unidad={p.unidad} />}</fieldset>)}</div>); });
+}
