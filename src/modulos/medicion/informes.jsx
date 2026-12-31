@@ -32,6 +32,7 @@ import { Manual } from "./manual.jsx";
 import { Plan } from "./plan.jsx";
 import { Aspecto } from "./aspecto.jsx";
 import { conReferencias } from "../../dominio/medicion/referencias.js";
+import { Recomendaciones } from "./recomendaciones.jsx";
 import { Referencias } from "./referencias.jsx";
 import { Evaluacion } from "./evaluacion.jsx";
 import { preguntasDeEvaluacion } from "../../dominio/medicion/evaluacion.js";
@@ -117,6 +118,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
         {posibles.length > 1 && <Plegable titulo="Indicadores incluidos" estado={`${van.length} de ${posibles.length}`}><fieldset className="casillas" aria-label="Indicadores incluidos">{posibles.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={van.includes(i.id)} disabled={van.length === 1 && van[0] === i.id} title={van.length === 1 && van[0] === i.id ? "El informe necesita al menos un indicador" : undefined} onChange={(x) => incluir(i.id, x.target.checked)} />{nombreIndicador(i)}</label>)}</fieldset></Plegable>}
         {partes.length > 0 && <Plegable titulo="Partes incluidas" estado={`${partes.filter((p) => !fuera.includes(p.id)).length} de ${partes.length}`}><fieldset className="casillas" aria-label="Partes incluidas">{archivo === "word" && <label className="casilla"><input type="checkbox" checked={Boolean(e.informe?.numerar)} onChange={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, numerar: x.target.checked } }))} />Numerar tablas y gráficos</label>}{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}{archivo === "presentacion" && enTablas(m) && <p className="apagado">Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador.</p>}{archivo === "presentacion" && !enTablas(m) && m.indicadores[0].cruces.some((c) => soloEnTabla(m, c)) && <p className="apagado">Un cruce con más de 12 categorías va solo en la tabla que reúne los indicadores. El informe en Word lo muestra completo.</p>}</fieldset></Plegable>}
         {["word", "seguimiento"].includes(archivo) && <Muestra estudio={e} />}
+        {archivo !== "seguimiento" && <Recomendaciones estudio={e} personales={personales} />}
         {archivo !== "seguimiento" && <Referencias estudio={e} personales={personales} />}
         {["word", "presentacion", "lectura"].includes(archivo) && <Evaluacion estudio={e} conRespuesta citas={citas} cifras={todas} personales={personales} />}
         <Aspecto aspecto={e.informe?.aspecto ?? {}} conLogo={archivo !== "seguimiento"} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x } } }))} />

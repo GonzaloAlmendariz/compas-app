@@ -1,4 +1,5 @@
 // Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
+import { tablaDeRecomendaciones } from "../../dominio/medicion/recomendaciones.js";
 import { filasDeReferencias, NOTA_REFERENCIA } from "../../dominio/medicion/referencias.js";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cifrasDePregunta, criterioDe, tituloDePregunta, NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_FUENTES, NOTA_INFORMADAS, NOTA_INICIO, fijadosEnTexto, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMuestreo, filasDeMismos, filasDeSeguimiento, filasPorFuente, hayAvance, masEfecto, notaDeOmitidas, porBase, repartirCruces, resumenDe, soloRepite, tablaInformadas, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
@@ -68,7 +69,7 @@ function GruposAlInicio({ m }) {
 
 /** m: objeto de informe() */
 export function Impreso({ m, hoy }) {
-  const t = m.textos, L = m.indicadores, propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
+  const t = m.textos, recs = tablaDeRecomendaciones(m.recomendaciones), L = m.indicadores, propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
   return (
     <article className={`impreso${m.numerar ? " impreso--numerado" : ""}`} style={{ ...tonos(m.aspecto), ...propia }}>
       <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2>{L.map((x) => <p key={x.id}>{x.indicador}</p>)}<p>{[m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
@@ -86,7 +87,7 @@ export function Impreso({ m, hoy }) {
       {L.map((x) => <DelIndicador key={x.id} m={x} varias={m.varias} />)}
       {m.evaluacion?.length > 0 && <section className="pagina"><h3>Preguntas de evaluación</h3>{m.evaluacion.map((q) => <div key={q.id}><h4>{tituloDePregunta(q)}</h4>{q.criterio && <p className="nota">{criterioDe(q)}</p>}{q.van.length > 0 && <Tabla filas={filasDeSeguimiento(cifrasDePregunta(m, q))} />}{q.nota && <p className="nota">{q.nota}</p>}<Texto t={q.respuesta} nombre="respuesta" /></div>)}</section>}
       <section className="pagina"><h3>Limitaciones</h3>{m.varias && <p className="nota">Las que afectan a una sola cifra están en la parte de su indicador.</p>}<Lista de={m.varias ? m.generales : m.limitaciones} /><Texto t={t.limitaciones} id="limitaciones" /></section>
-      <section><h3>Conclusiones</h3><Texto t={t.conclusiones} id="conclusiones" /></section><section><h3>Recomendaciones</h3><Texto t={t.recomendaciones} id="recomendaciones" /></section>
+      <section><h3>Conclusiones</h3><Texto t={t.conclusiones} id="conclusiones" /></section><section><h3>Recomendaciones</h3>{(t.recomendaciones || !recs) && <Texto t={t.recomendaciones} id="recomendaciones" />}{recs && <Tabla filas={recs.filas} anchos={recs.anchos} lineas />}</section>
       {m.variables.length > 0 && <section className="pagina"><h3>Anexo. Preguntas y valores</h3><p className="nota">La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.</p><Tabla anchos={[18, 27, 27, 28]} filas={[["Variable", "Pregunta", "Valores", "Uso"], ...m.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])]} /></section>}
       {m.informadas.length > 0 && <section><h3>Anexo. Cifras informadas antes</h3><p>{NOTA_INFORMADAS}</p><Tabla filas={tablaInformadas(m)} /></section>}
       {m.decisiones.conEfecto.length > 0 && <section><h3>Anexo. Decisiones con efecto en la cifra</h3><p>{textoDecisiones(m)}</p><Tabla filas={[[m.varias ? "Indicador" : "Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...masEfecto(m).map((x) => [m.varias ? `${x.indicador}\n${x.medicion}` : x.medicion, x.nombre + (x.fuente ? `\n${x.fuente}` : ""), x.elegido, x.registros, x.otra])]} /></section>}

@@ -1,4 +1,5 @@
 // Informe de resultados en Word: una página por indicador, con la cifra, los gráficos, la cuenta y la base juntos.
+import { tablaDeRecomendaciones } from "../dominio/medicion/recomendaciones.js";
 import { filasDeReferencias, NOTA_REFERENCIA } from "../dominio/medicion/referencias.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.js";
 import { fecha } from "../textos/formatos.js";
@@ -106,6 +107,7 @@ function seguimientoDe(M, conAvance = hayAvance(M)) {
 export const cifrasDePregunta = (M, q) => (q.van.length ? { ...M, indicadores: M.indicadores.filter((m) => q.van.includes(m.id)) } : null);
 export const tituloDePregunta = (q) => `${q.numero}. ${q.texto}`, criterioDe = (q) => (q.criterio ? `Criterio: ${q.criterio.toLowerCase()}` : "");
 const referenciasDe = (M, titulo = h2) => (M.referencias?.length ? [titulo("Valores de referencia"), tabla([2938, 1900, 1200, 1400, 2200], filasDeReferencias(M.referencias), { cabeza: 1 }), p(r(NOTA_REFERENCIA, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : []);
+const recomendacionesDe = (M) => { const t = tablaDeRecomendaciones(M.recomendaciones); if (!t) return [textoDelEquipo(M.textos.recomendaciones, "recomendaciones")]; const k = t.anchos.map((x) => Math.floor((ANCHO * x) / 100)); return [...(M.textos.recomendaciones ? [textoDelEquipo(M.textos.recomendaciones)] : []), tabla(k, t.filas.map((f, i) => (i ? f.map((x) => x.split("\n").map((y) => p(r(y, { s: 9.5 }), { despues: 20 })).join("")) : f)), { cabeza: 1 })]; };
 const evaluacionDe = (M) => (M.evaluacion?.length ? [nuevaPagina("Preguntas de evaluación"), ...M.evaluacion.flatMap((q) => [h2(tituloDePregunta(q)), ...(q.criterio ? [p(r(criterioDe(q), { c: C.tinta2, s: 9.5 }), { junto: 1 })] : []), ...(q.van.length ? [seguimientoDe(cifrasDePregunta(M, q), false), p(r("", { s: 4 }), { despues: 0 })] : []), ...(q.nota ? [p(r(q.nota, { c: C.tinta2, s: 9.5 }))] : []), textoDelEquipo(q.respuesta, "respuesta")])] : []);
 const panoramaDe = (M) => M.panorama.flatMap((P) => [h1(tituloDePanorama(P)), ...tablasDePanorama(P).flatMap((t, j) => {
   const n = t.filas[0].length - 1, k = Math.floor((ANCHO - 2200) / n), celda = (x, q, c) => { const [a, ...b] = x.split("\n"); return p(r(a, { b: c === 0 || q === t.filas.length - 1, s: 9.5 }), { despues: 0 }) + b.map((y) => p(r(y, { c: C.tinta2, s: 8.5 }), { despues: 0 })).join(""); };
@@ -202,7 +204,7 @@ export function escribirInforme(M, hoy) {
     ...paginas,
     ...evaluacionDe(M),
     ...(M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: C.tinta2, s: 9.5 }))] : [h1("Limitaciones")]), ...(M.varias ? M.generales : M.limitaciones).map((x) => p(x, { lista: 1 })), equipo("limitaciones"),
-    h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), equipo("recomendaciones"),
+    h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), ...recomendacionesDe(M),
     ...(M.variables.length ? [nuevaPagina("Anexo. Preguntas y valores"), tabla([1700, 2800, 2400, 2738], [["Variable", "Pregunta", "Valores", "Uso"], ...M.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
     p(r("La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.", { c: C.tinta2, s: 9.5 }), { antes: 160 })] : []),
     ...(M.informadas.length ? [h1("Anexo. Cifras informadas antes"), p(r(NOTA_INFORMADAS), { junto: 1 }), tabla([2700, 2300, 1100, 1100, 2438], tablaInformadas(M), { cabeza: 1 })] : []),
@@ -233,7 +235,7 @@ export function escribirResumen(M, hoy) {
     : [p(r(M.oraciones.join(" "))), h2(M.indicador), x.cabecera(), x.respuestas(), ...(uno.cruces.length ? [x.leyenda, filaDe(x, 0)] : []), ...(otros ? [d.chico(otros)] : []), x.pie()];
   cifras.push(...referenciasDe(M));
   const cuerpo = [logo(M, 4.5, 1.3, 160), p(r(`${M.tipo.replace("Informe", "Resumen")}. ${fecha(hoy)}${M.ejemplo ? ". Datos inventados" : ""}`, { c: C.marca, b: 1, s: 10 }), { despues: 60 }), p(r(M.estudio), { estilo: "Ttulo" }), ...cifras,
-    (M.varias ? h1 : nuevaPagina)("Hallazgos"), d.equipo("resumen"), h1("Conclusiones"), d.equipo("conclusiones"), h1("Recomendaciones"), d.equipo("recomendaciones"), h1("Método"), ...(M.varias ? M.indicadores.map((m) => p([r(`${m.indicador}. `, { b: 1 }), r(m.cuenta)].join(""), { lista: 1 })) : []), p(r(M.varias ? fuentes : `Indicador: ${uno.cuenta} ${preguntas[0]}: ${preguntas[1].replaceAll("\n", " ")} ${fuentes}`)), h1("Limitaciones"), ...M.limitaciones.map((t) => p(r(t), { lista: 1 }))].join("");
+    (M.varias ? h1 : nuevaPagina)("Hallazgos"), d.equipo("resumen"), h1("Conclusiones"), d.equipo("conclusiones"), h1("Recomendaciones"), ...recomendacionesDe(M), h1("Método"), ...(M.varias ? M.indicadores.map((m) => p([r(`${m.indicador}. `, { b: 1 }), r(m.cuenta)].join(""), { lista: 1 })) : []), p(r(M.varias ? fuentes : `Indicador: ${uno.cuenta} ${preguntas[0]}: ${preguntas[1].replaceAll("\n", " ")} ${fuentes}`)), h1("Limitaciones"), ...M.limitaciones.map((t) => p(r(t), { lista: 1 }))].join("");
   return documento(M, cuerpo, d.graficos);
 }
 

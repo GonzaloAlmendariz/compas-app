@@ -15,6 +15,7 @@ import { cambio as cambioInformada, contraste, informadasDe } from "./informadas
 import { notasDe, RELACION } from "./notas.js";
 import { TIPOS_MUESTRA, NOTA_CAMBIO, intervalo, intervaloDelCambio, muestraDe, muestreoEnTexto, notaDeMuestra, seleccionEnTexto } from "./muestra.js";
 import { oracionesDe } from "./oraciones.js";
+import { conSustento, recomendacionesDe } from "./recomendaciones.js";
 import { conReferencias, referenciasDe } from "./referencias.js";
 import { notaDePregunta, preguntasDeEvaluacion } from "./evaluacion.js";
 import { estadoPedidos } from "./pedidos.js";
@@ -31,7 +32,7 @@ export const TEXTOS = [
 export const USA = { word: TEXTOS.map((t) => t.id), impreso: TEXTOS.map((t) => t.id), resumen: ["resumen", "conclusiones", "recomendaciones"], presentacion: ["conclusiones", "recomendaciones"], seguimiento: ["comentario"], lectura: ["resumen", "comentario", "limitaciones", "conclusiones", "recomendaciones"] };
 export const textosDe = (e) => Object.fromEntries(TEXTOS.map((t) => [t.id, String(e.informe?.textos?.[t.id] ?? "").trim()]));
 /** Un comentario cuenta como pendiente si le falta a algún indicador del informe. */
-export const faltanTextos = (e, archivo) => { const t = textosDe(e); return TEXTOS.filter((x) => USA[archivo].includes(x.id) && (x.id === "comentario" ? incluidos(e).some((i) => !comentarioDe(e, i.id)) : !t[x.id])).concat(preguntasDelInforme(e, archivo).some((q) => !q.respuesta) ? [{ id: "evaluacion", nombre: "Respuestas a las preguntas de evaluación" }] : []); };
+export const faltanTextos = (e, archivo) => { const t = textosDe(e); return TEXTOS.filter((x) => USA[archivo].includes(x.id) && (x.id === "comentario" ? incluidos(e).some((i) => !comentarioDe(e, i.id)) : !t[x.id] && !(x.id === "recomendaciones" && recomendacionesDe(e).length))).concat(preguntasDelInforme(e, archivo).some((q) => !q.respuesta) ? [{ id: "evaluacion", nombre: "Respuestas a las preguntas de evaluación" }] : []); };
 /** Las preguntas de evaluación que lleva un archivo. [] si no le corresponden o el equipo quitó esa parte. */
 const preguntasDelInforme = (e, archivo) => ((CON_PARTES[archivo] ?? []).includes("evaluacion") && !partesFuera(e, archivo).includes("evaluacion") ? preguntasDeEvaluacion(e) : []);
 
@@ -237,7 +238,7 @@ export function informe(e, orden, hoy = "", sin = []) {
 export function conTextos(M, e) {
   const citar = citador(citasDe(M)), t = textosDe(e), comentario = (id) => citar(comentarioDe(e, id));
   const evaluacion = M.evaluacion && preguntasDeEvaluacion(e).map((q) => { const van = M.indicadores.filter((m) => q.indicadores.includes(m.id)).map((m) => m.id); return { ...q, van, nota: notaDePregunta(q, van), respuesta: citar(q.respuesta) }; });
-  return { ...M, numerar: Boolean(e.informe?.numerar), evaluacion, referencias: M.referencias && conReferencias(M, e), textos: Object.fromEntries(Object.entries(t).map(([id, x]) => [id, CON_CITAS.has(id) ? citar(x) : x])), aspecto: e.informe?.aspecto ?? {}, comentario: comentario(M.id), indicadores: M.indicadores.map((m) => ({ ...m, comentario: comentario(m.id) })) };
+  return { ...M, numerar: Boolean(e.informe?.numerar), evaluacion, referencias: M.referencias && conReferencias(M, e), recomendaciones: conSustento(M, e, citar), textos: Object.fromEntries(Object.entries(t).map(([id, x]) => [id, CON_CITAS.has(id) ? citar(x) : x])), aspecto: e.informe?.aspecto ?? {}, comentario: comentario(M.id), indicadores: M.indicadores.map((m) => ({ ...m, comentario: comentario(m.id) })) };
 }
 /** Textos que pueden llevar cifras. Los objetivos y el trabajo de campo también van en el plan, que no tiene resultados. */
 export const CON_CITAS = new Set(["resumen", "comentario", "limitaciones", "conclusiones", "recomendaciones"]);
@@ -255,12 +256,12 @@ export const mismasCifras = (a, b) => a.informe?.incluye?.join() === b.informe?.
 export function personalesEnTextos(e, orden, buscar = buscador(e, orden)) {
   const t = textosDe(e);
   const de = (x) => [...new Set(buscar(x).map((h) => h.texto))];
-  return Object.fromEntries([...TEXTOS.filter((x) => x.id !== "comentario").map((x) => [x.id, de(t[x.id])]), ...incluidos(e).map((i) => [`comentario:${i.id}`, de(comentarioDe(e, i.id))]), ...preguntasDeEvaluacion(e).map((q) => [`evaluacion:${q.id}`, de(`${q.texto}\n${q.respuesta}`)]), ...referenciasDe(e).map((x) => [`referencia:${x.id}`, de(x.fuente)])].filter(([, l]) => l.length));
+  return Object.fromEntries([...TEXTOS.filter((x) => x.id !== "comentario").map((x) => [x.id, de(t[x.id])]), ...incluidos(e).map((i) => [`comentario:${i.id}`, de(comentarioDe(e, i.id))]), ...preguntasDeEvaluacion(e).map((q) => [`evaluacion:${q.id}`, de(`${q.texto}\n${q.respuesta}`)]), ...referenciasDe(e).map((x) => [`referencia:${x.id}`, de(x.fuente)]), ...recomendacionesDe(e).map((x) => [`recomendacion:${x.id}`, de(`${x.texto}\n${x.dirigida}`)])].filter(([, l]) => l.length));
 }
 
 /** Constancia de un archivo generado: con qué estudio y con qué textos se hizo. */
 export const registrarInforme = (e, archivo, fecha) => ({ ...e.informe, [archivo]: { ...registrarEntrega(e, fecha), textos: textosUsados(e, archivo), aspecto: huella(e), previstas: previstas(e), fechas: fechasDe(e), fijados: fijados(e), muestra: JSON.stringify(muestraDe(e)), incluye: incluidos(e).map((i) => i.id).join(), quitadas: quitadas(e, archivo) } });
-const textosUsados = (e, archivo) => { const t = textosDe(e); return USA[archivo].map((k) => (k === "comentario" ? incluidos(e).map((i) => comentarioDe(e, i.id)).join("|") : t[k])).concat(preguntasDelInforme(e, archivo).map((q) => JSON.stringify([q.texto, q.criterio, q.indicadores, q.respuesta]))).concat(archivo === "resumen" || ((CON_PARTES[archivo] ?? []).includes("referencias") && !partesFuera(e, archivo).includes("referencias")) ? referenciasDe(e).map((x) => JSON.stringify(x)) : []); };
+const textosUsados = (e, archivo) => { const t = textosDe(e); return USA[archivo].map((k) => (k === "comentario" ? incluidos(e).map((i) => comentarioDe(e, i.id)).join("|") : t[k])).concat(preguntasDelInforme(e, archivo).map((q) => JSON.stringify([q.texto, q.criterio, q.indicadores, q.respuesta]))).concat(archivo === "resumen" || ((CON_PARTES[archivo] ?? []).includes("referencias") && !partesFuera(e, archivo).includes("referencias")) ? referenciasDe(e).map((x) => JSON.stringify(x)) : []).concat(archivo === "seguimiento" ? [] : recomendacionesDe(e).map((x) => JSON.stringify(x))); };
 const quitadas = (e, archivo) => partesFuera(e, archivo).join() + (e.informe?.numerar && ["word", "impreso"].includes(archivo) ? "|numerar" : "");
 const fechasDe = (e) => periodosEnTexto(e, MEDICIONES);
 const huella = (e) => { const a = e.informe?.aspecto; return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|"); };

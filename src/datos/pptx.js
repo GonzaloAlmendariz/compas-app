@@ -1,4 +1,5 @@
 // Presentación en PowerPoint: láminas de 16:9 con la cifra en un panel de color y un gráfico grande.
+import { tablaDeRecomendaciones } from "../dominio/medicion/recomendaciones.js";
 import { filasDeReferencias, NOTA_REFERENCIA } from "../dominio/medicion/referencias.js";
 import { soloEnTabla } from "../dominio/medicion/informe.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.js";
@@ -26,11 +27,11 @@ function lamina() {
     texto: (x, y, w, h, parrafos, { titulo, ancla = "t", lado = "l", tras = 0, vinetas } = {}) => piezas.push({ clase: "texto", x, y, w, h, parrafos, titulo, ancla, lado, tras, vinetas }),
     grafico: (x, y, w, h, g, texto) => piezas.push({ clase: "grafico", x, y, w, h, g, texto }),
     /** filas: textos, la primera es la cabecera. anchos en px. fondo(fila, columna): color de la celda o vacío. hasta: con pocas filas, la letra crece mientras la tabla no pase de esa altura. Una fila con nombres largos es más alta y, si la tabla no cabe, la letra se reduce. */
-    tabla: (x, y, anchos, filas, alto, { altoCabeza = alto, fondo, hasta = 0 } = {}) => {
+    tabla: (x, y, anchos, filas, alto, { altoCabeza = alto, fondo, hasta = 0, llana = false } = {}) => {
       const n = filas.length - 1, tope = (hasta || FONDO) - y, suma = (l) => l.reduce((q, b) => q + b, 0);
       const altos = (c) => filas.map((q, i) => Math.ceil(Math.max(i ? Math.floor(alto * c) : altoCabeza * Math.min(1, c), altoDeFila(q, i, anchos, c))));
       let crece = Math.max(1, Math.min(1.25, (tope - altoCabeza) / (alto * n))); while (crece > 0.6 && suma(altos(crece)) > tope) crece = Math.max(0.6, crece - 0.05);
-      const l = altos(crece); piezas.push({ clase: "tabla", x, y, w: suma(anchos), h: suma(l), anchos, filas, altos: l, fondo, crece });
+      const l = altos(crece); piezas.push({ clase: "tabla", x, y, w: suma(anchos), h: suma(l), anchos, filas, altos: l, fondo, crece, ...(llana && { llana }) });
     },
     logo: (x, y, w, h) => piezas.push({ clase: "logo", x, y, w, h }),
     trazo: (x, y, w, color, disc) => piezas.push({ clase: "trazo", x, y, w, h: 0, color, disc }),
@@ -44,7 +45,7 @@ function altoDeFila(celdas, i, anchos, crece) {
   return 12 + Math.max(...celdas.map((t, j) => String(t).split("\n").reduce((a, linea, k) => { const s = letraDeTabla({ crece }, i, k); return a + Math.max(1, Math.ceil((linea.length * s * 0.54) / (anchos[j] - 22))) * s * 1.2; }, 0)));
 }
 /** Con fondo, la tabla resalta las categorías y el total. Sin él, todo menos la última columna. */
-export const negrita = (f, i, j) => (f.fondo ? !j || i === f.filas.length - 1 : j < f.anchos.length - 1);
+export const negrita = (f, i, j) => !f.llana && (f.fondo ? !j || i === f.filas.length - 1 : j < f.anchos.length - 1);
 const marco = ({ x, y, w, h }) => `<a:off x="${Math.round(x * U)}" y="${Math.round(y * U)}"/><a:ext cx="${Math.round(w * U)}" cy="${Math.round(h * U)}"/>`;
 const xml = {
   caja: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Fondo ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${limpia(f.color)}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>`,
@@ -118,6 +119,9 @@ export function laminasDe(M, hoy) {
     if (!van || !juntas) listas(nombre, repartir(q.respuesta), 0);
   }
   for (const [id, nombre] of [["conclusiones", "Conclusiones"], ["recomendaciones", "Recomendaciones"]]) if (M.textos[id]) listas(nombre, repartir(M.textos[id]), 0);
+  const rec = tablaDeRecomendaciones(M.recomendaciones), [cabRec, ...recs] = rec?.filas ?? [[]];
+  const partesRec = Math.ceil(recs.length / 4), porRec = Math.ceil(recs.length / partesRec);
+  for (let i = 0; i < partesRec; i++) { const s = nueva(); titulo(s, `Recomendaciones${partesRec > 1 ? `, ${i + 1} de ${partesRec}` : ""}`); s.tabla(64, 124, rec.anchos.map((x) => Math.floor(((AN - 128) * x) / 100)), [cabRec, ...recs.slice(i * porRec, (i + 1) * porRec).map((f) => f.map((x) => x.replaceAll("\n", ". ")))], 116, { altoCabeza: 44, hasta: 640, llana: true }); pie(s, 64, M.estudio + inventados); }
 
   return laminas.map((l) => l.piezas);
 }
