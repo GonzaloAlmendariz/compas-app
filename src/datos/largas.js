@@ -6,10 +6,15 @@ import { dentro, nombraUna, palabras } from "./hojas.js";
 export const LARGA = ", con una fila por registro";
 const RESPUESTA = /^(respuestas?|valor(es)?|datos?|resultados?|contestacion|answer|value)([^a-z]|$)/;
 
+/** Dice si un encabezado nombra la variable que identifica el registro. */
+export function esDelCodigo(e) {
+  const id = e.variables.find((v) => v.uso === "identificacion"), suyos = [id?.id, id?.nombre, id?.pregunta].filter(Boolean);
+  return (x) => suyos.some((s) => clave(s) === clave(x) || dentro(palabras(x), palabras(s)));
+}
 /** Dónde están el encabezado, el código, la pregunta y la respuesta, o null si la hoja no tiene esa forma. */
 export function formaLarga(e, filas) {
   const nombra = nombraUna(e), ancho = Math.max(0, ...filas.slice(0, 50).map((f) => f.length)); if (ancho < 3) return null;
-  const id = e.variables.find((v) => v.uso === "identificacion"), suyos = [id?.id, id?.nombre, id?.pregunta].filter(Boolean), esId = (x) => suyos.some((s) => clave(s) === clave(x) || dentro(palabras(x), palabras(s)));
+  const esId = esDelCodigo(e);
   const halladas = Array.from({ length: ancho }, (_, j) => {
     const llenas = filas.map((f) => limpio(f[j])).filter(Boolean), si = llenas.filter(nombra), distintas = new Set(si.map(clave));
     return { j, n: distintas.size, sirve: distintas.size > 1 && si.length >= distintas.size * 1.5 && si.length >= (llenas.length - 1) * 0.5 };
