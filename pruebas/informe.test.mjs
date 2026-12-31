@@ -228,7 +228,7 @@ test("informe: un cruce con nombres largos va en barras y no pierde categorías"
   assert.match(w["word/document.xml"], /Meta: 90\s% o más\./);
 });
 test("informe: las partes que el equipo quita salen de todos los archivos, y los límites quedan", async () => {
-  const e = { ...solo(), informe: { incluye: ["i_trata"], textos: {}, fuera: ["cruces", "mismos", "informadas", "variables", "decisiones"] } }, o = ordenar(e), entero = informe(e, o, HOY), m = informe(e, o, HOY, partesFuera(e, "word"));
+  const e = { ...solo(), informe: { incluye: ["i_trata"], textos: {}, fuera: ["cruces", "mismos", "informadas", "variables", "completitud", "decisiones"] } }, o = ordenar(e), entero = informe(e, o, HOY), m = informe(e, o, HOY, partesFuera(e, "word"));
   assert.deepEqual([m.cruces.length, m.mismos, m.variables.length, m.decisiones.conEfecto.length], [0, null, 0, 0]); assert.ok(entero.cruces.length && entero.mismos && m.grupos); assert.deepEqual([m.ultima.cifra, m.cambio], [entero.ultima.cifra, entero.cambio]);
   const w = bienArmado(escribirInforme(m, HOY))["word/document.xml"]; assert.ok(!/Anexo|en ambas mediciones: |Base por/.test(w)); assert.match(w, /Limitaciones/); assert.match(w, /por revisar/); bienArmado(escribirPresentacion(informe(e, o, HOY, partesFuera(e, "presentacion")), HOY));
   assert.deepEqual(partesFuera(e, "presentacion"), ["cruces", "mismos"]); assert.deepEqual(partesFuera(e, "seguimiento"), []);

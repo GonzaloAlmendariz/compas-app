@@ -1,6 +1,7 @@
 // Contenido del informe de resultados y de la presentación. Funciones puras: los archivos y la vista previa leen este mismo objeto.
 //
 // avance hacia la meta = (última - primera) / (meta - primera). Con mediciones no comparables no hay cambio ni avance.
+import { tablaDeCompletitud } from "./completitud.js";
 import { parecido, perdidos } from "./grupos.js";
 import { citador } from "../citas.js";
 import { redondear } from "../util.js";
@@ -44,7 +45,7 @@ export const PARTES = [
   { id: "respuestas", nombre: "Respuestas a cada pregunta", hay: (M) => M.indicadores.some((m) => m.preguntas.length) }, { id: "cruces", nombre: "Resultados por cruce", hay: (M) => M.indicadores.some((m) => m.cruces.length) },
   { id: "inicio", nombre: "Grupos al inicio y casos perdidos", hay: (M) => Boolean(M.inicio) }, { id: "pasos", nombre: "Registros en cada paso de la cuenta", hay: (M) => M.indicadores.some((m) => m.pasos) }, { id: "fuentes", nombre: "Efecto de cada fuente en la cifra", hay: (M) => M.indicadores.some((m) => m.porFuente.length) }, { id: "mismos", nombre: "Mismos casos en ambas mediciones", hay: (M) => M.indicadores.some((m) => m.mismos) },
   { id: "notas", nombre: "Notas cualitativas", hay: (M) => M.indicadores.some((m) => m.notas.length) },
-  { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) }, { id: "informadas", nombre: "Anexo de cifras informadas antes", hay: (M) => M.informadas.length > 0 }, { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 }, { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 },
+  { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) }, { id: "informadas", nombre: "Anexo de cifras informadas antes", hay: (M) => M.informadas.length > 0 }, { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 }, { id: "completitud", nombre: "Anexo de datos por pregunta", hay: (M) => Boolean(M.completitud) }, { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 },
 ];
 const CON_PARTES = { word: PARTES.map((p) => p.id), impreso: PARTES.map((p) => p.id), presentacion: ["referencias", "evaluacion", "panorama", "respuestas", "cruces", "mismos", "grupos"], lectura: ["referencias", "evaluacion", "panorama", "respuestas", "cruces", "notas"] };
 const MUCHOS = 4;
@@ -230,6 +231,7 @@ export function informe(e, orden, hoy = "", sin = []) {
     seleccion: seleccionEnTexto(muestra, varios), estudio: e.nombre, autor: e.revisor || "", tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`, ejemplo: Boolean(e.ejemplo),
     tecnica: fichaTecnica(e, orden, ms, muestra, quitar), fechas: quitar(periodosEnTexto(e, MEDICIONES.filter((q) => e.fuentes.some((x) => x.medicion === q.id)))),
     fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), responsable: pedidos.find((q) => q.fuente === x.id)?.responsable ?? "", fijos: fijosEnTexto(e, x).map(quitar), ...aporteDe(orden, x), cargada: x.cargada })), porRecibir, uniones: unionesEnTexto(e, orden), fijados: ms.filter((m) => historiaDe(e, m.id).length).map((m) => ({ medicion: m.nombre, pasos: historiaDe(e, m.id).map((x) => ({ ...x, motivo: quitar(x.motivo ?? "") })) })),
+    completitud: fuera.has("completitud") ? null : unaVez(orden, basadoEn(e), "completitud", () => tablaDeCompletitud(e, orden, ms)),
     variables: fuera.has("variables") ? [] : enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e, v), valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
   }, e);
 }

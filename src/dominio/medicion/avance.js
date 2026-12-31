@@ -2,6 +2,7 @@
 import { fijosEnTexto, MEDICIONES, nombreMedicion, nombreVariable } from "./estandar.js";
 import { avance, deMedicion, gruposDe } from "./indicador.js";
 import { aporteDe } from "./informe.js";
+import { tablaDeFaltantes } from "./completitud.js";
 import { revision } from "./ordenar.js";
 import { ESTADO_PEDIDO, estadoPedidos, parteEnTexto } from "./pedidos.js";
 import { retirador } from "./personales.js";
@@ -30,6 +31,7 @@ export function informeDeAvance(e, orden, medicion, hoy) {
   const partes = !v ? [] : grupos.length ? [...grupos.map((g) => parte(g, delGrupo(g))), ...(e.padron.some((x) => !x.grupo) ? [parte("Sin grupo", e.padron.filter((x) => !x.grupo))] : [])] : [parte("Total", delGrupo(null))];
   const vencidas = fuentes.filter((f) => f.vencida).length, repetidos = rev.repetidos.filter((r) => r.medicion === medicion).length;
   return {
+    faltantes: tablaDeFaltantes(e, orden, medicion),
     estudio: e.nombre, autor: e.revisor || "", tipo: "Informe de avance", medicion: nombreMedicion(medicion), ejemplo: Boolean(e.ejemplo), aspecto: e.informe?.aspecto ?? {}, uno: e.uno, varios: e.varios,
     casos: v && { previstos: v.previstos, recibidos: v.recibidos, pct: v.previstos ? (100 * v.recibidos) / v.previstos : null }, registros: deMedicion(orden, medicion).length, fuentes, recibidas, porRevisar: suma("porRevisar"), partes,
     revisar: [...porVariable.values()].map((x) => ({ ...x, registros: x.registros.size })).sort((a, b) => b.registros - a.registros), texto: String(e.informe?.textos?.avance ?? "").trim(), conCodigos: !e.informe?.avance?.sinCodigos,

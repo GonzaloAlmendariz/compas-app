@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import { cifrasDeAvance, escribirAvance, graficoDeAvance, PENDIENTE_AVANCE, tablasDeAvance } from "../../datos/avance-docx.js";
 import { colorLegible } from "../../datos/aspecto.js";
 import { enVisor } from "../../datos/descargas.js";
+import { NOTA_COMPLETITUD } from "../../dominio/medicion/completitud.js";
 import { informeDeAvance, medicionDelAvance, medicionesEnCurso } from "../../dominio/medicion/avance.js";
 import { buscador } from "../../dominio/medicion/personales.js";
 import { enLista } from "../../dominio/medicion/estandar.js";
@@ -25,6 +26,7 @@ function Hoja({ A, hoy }) {
       {g && <section><h3>Registros recibidos</h3><Figura g={g.g} w={642} h={g.px} texto={g.texto} /><p className="nota">Porcentaje de {A.varios} del padrón.</p>{t.grupos && <Tabla filas={t.grupos} />}</section>}
       <section><h3>Fuentes</h3><Tabla filas={t.fuentes} /></section>
       {t.revisar && <section><h3>Datos por revisar</h3><Tabla filas={t.revisar} /></section>}
+      {t.faltantes && <section><h3>Datos que faltan por pregunta</h3><p>{NOTA_COMPLETITUD}</p><Tabla filas={t.faltantes} /></section>}
       <section><h3>Situación y próximos pasos</h3><Texto t={A.texto} nombre={PENDIENTE_AVANCE} /></section>
       <section><h3>Alcance</h3><Lista de={A.notas} /></section>
       {t.codigos && <section><h3>Anexo. Códigos por recibir</h3><Tabla filas={t.codigos} /></section>}

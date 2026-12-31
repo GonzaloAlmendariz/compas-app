@@ -207,6 +207,7 @@ export function escribirInforme(M, hoy) {
     h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), ...recomendacionesDe(M),
     ...(M.variables.length ? [nuevaPagina("Anexo. Preguntas y valores"), tabla([1700, 2800, 2400, 2738], [["Variable", "Pregunta", "Valores", "Uso"], ...M.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
     p(r("La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.", { c: C.tinta2, s: 9.5 }), { antes: 160 })] : []),
+    ...(M.completitud ? [h1("Anexo. Datos por pregunta"), p(r(M.completitud.nota), { junto: 1 }), tabla([ANCHO - 1900 * (M.completitud.filas[0].length - 1), ...M.completitud.filas[0].slice(1).map(() => 1900)], M.completitud.filas, { cabeza: 1 })] : []),
     ...(M.informadas.length ? [h1("Anexo. Cifras informadas antes"), p(r(NOTA_INFORMADAS), { junto: 1 }), tabla([2700, 2300, 1100, 1100, 2438], tablaInformadas(M), { cabeza: 1 })] : []),
     ...(M.decisiones.conEfecto.length ? [h1("Anexo. Decisiones con efecto en la cifra"), p(r(textoDecisiones(M)), { junto: 1 }), tabla(M.varias ? [2938, 2200, 1700, 1100, 1700] : [1500, 2500, 2338, 1200, 2100], [[M.varias ? "Indicador" : "Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...masEfecto(M).map((x) => [M.varias ? `${x.indicador}\n${x.medicion}` : x.medicion, x.nombre + (x.fuente ? `\n${x.fuente}` : ""), x.elegido, x.registros, x.otra])], { cabeza: 1 })] : []),
   ].join("");
@@ -252,7 +253,7 @@ export const INDICE = "<!--indice-->";
 export function numerar(cuerpo, indicadores) {
   const listas = { Tabla: [], "Gráfico": [] }, nombres = new Set(indicadores.map(esc)), vistos = new Map(), plano = (x) => x.replace(/<[^>]+>/g, ""); let uno = "", dos = "", n = 0;
   const listo = cuerpo.replace(/<w:p><w:pPr><w:pStyle w:val="Ttulo([12])"\/>.*?<\/w:p>|<w:p><w:pPr><w:keepNext\/><w:spacing w:after="60"\/><\/w:pPr><w:r><w:drawing>|<w:tbl><w:tblPr>(?:(?!<w:tr>).)*<w:tr><w:trPr><w:cantSplit\/><w:tblHeader\/>/g, (x, nivel) => {
-    if (nivel) { if (nivel === "1") { uno = plano(x); dos = ""; } else dos = plano(x).replace(/^\d+\. /, ""); return x; }
+    if (nivel) { if (nivel === "1") { uno = plano(x).replace(/^Anexo\. /, ""); dos = ""; } else dos = plano(x).replace(/^\d+\. /, ""); return x; }
     const clase = x.startsWith("<w:tbl>") ? "Tabla" : "Gráfico", base = !dos ? uno : nombres.has(uno) ? `${uno}. ${dos}` : dos, k = (vistos.get(clase + base) ?? 0) + 1; vistos.set(clase + base, k);
     const titulo = k > 1 ? `${base} (${k})` : base, id = `_TocN${String(++n).padStart(5, "0")}`; listas[clase].push([id, titulo]);
     const t = (y) => `<w:r><w:t xml:space="preserve">${y}</w:t></w:r>`;
