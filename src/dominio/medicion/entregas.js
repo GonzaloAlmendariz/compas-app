@@ -5,7 +5,7 @@ import { TIEMPO_EN_TEXTO } from "./fechas.js";
 import { PASOS, seguidos } from "./seguidos.js";
 import { parecido, perdidos, quienesSiguen } from "./grupos.js";
 import { aportaRegistro, origenDe, completos, entra, papel, suma, valorDe } from "./evaluar.js";
-import { avance, calcular, contraFijada, efectoFuentes, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan } from "./indicador.js";
+import { avance, calcular, contraFijada, efectoFuentes, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan, sinSuPareja } from "./indicador.js";
 import { hojaDeFijados } from "./fijados.js";
 import { hojaDeInformadas } from "./informadas.js";
 import { hojaDeNotas } from "./notas.js";
@@ -103,9 +103,10 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
       return [["", ""], ["Indicador", nombreIndicador(i)], ["Origen de la definición", i.origen], ["Cuenta", cuenta(w)], ["Unidad", i.tipo === "porcentaje" ? `Porcentaje de ${varios}` : i.tipo === "conteo" ? `Número de ${varios}` : esPct(i) ? "Porcentaje" : unidadDe(e, i) || "Sin unidad"], ["Meta", metaEnTexto(e, i) || "Sin meta"],
         ...(cambios.length ? [["Cambios desde que se fijó", cambios.join(", ")]] : []),
         ...ms.flatMap((m) => {
-          const r = calcular(w, orden, m.id), c = contraFijada(w, m.id), sin = noAportan(w, orden, m.id);
+          const r = calcular(w, orden, m.id), c = contraFijada(w, m.id), sin = noAportan(w, orden, m.id), solos = sinSuPareja(w, orden, m.id);
           const cuantos = r.pesada ? `con pesos de muestreo, ${r.conDato} ${varios} con dato${r.sinPeso ? ` y ${r.sinPeso} sin peso, que no entran` : ""}` : i.tipo === "porcentaje" ? `${r.si} de ${r.conDato} ${varios} con dato` : `${r.conDato} ${varios} con dato`;
           return [[m.nombre, r.total ? `${t(r.cifra)}, ${cuantos}${r.pendientes ? `. Con ${loQueFalta(r)}, ${r.minimo === null || r.maximo === null ? "la cifra no se puede acotar" : `entre ${t(r.minimo)} y ${t(r.maximo)}`}` : ""}` : "Sin datos"],
+            ...(solos.length ? [[`${m.nombre}, sin registro en la otra fuente`, `${solos.map((x) => `${T(x.fuente.nombre)}: ${x.registros}, sin ${x.faltan.map(nombreVariable).join(", ")}`).join(". ")}. Cuentan en el rango como sin dato`]] : []),
             ...(sin.length ? [[`${m.nombre}, fuentes que no entran`, sin.map((x) => `${T(x.fuente.nombre)}: no trae ${x.faltan.map(nombreVariable).join(", ")}`).join(". ")]] : []), ...(c ? [[`${m.nombre}, con la definición fijada`, t(c.cifra)]] : [])];
         })];
     })];
