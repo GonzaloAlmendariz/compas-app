@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
+import { Consultas } from "./consultas.jsx";
 import { Contradicciones, Mantenidas } from "./coherencia.jsx";
 import { identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, unidadDe, trae } from "../../dominio/medicion/estandar.js";
 import { alcance } from "../../dominio/medicion/indicador.js";
@@ -51,6 +52,7 @@ export function Decisiones({ estudio: e, orden, rev }) {
           {conPropuesta.length > 0 && <Boton tipo="principal" icono={Check} onClick={conPersona(aceptar)}>Aceptar {contar(conPropuesta.length, "propuesta", "propuestas")}</Boton>}</div>
       </section>}
       {!total && <Vacio titulo={orden.registros.length ? "No queda ningún dato por revisar." : "Todavía no hay fuentes cargadas."} />}
+      {rev.pendientes.length > 0 && <Consultas e={e} orden={orden} rev={rev} />}
       {juntas.length > 1 && <div className="barra"><span className="apagado">Orden</span><Segmentado rotulo="Orden" opciones={ORDENES} valor={orden2} alElegir={ordenarPor} /></div>}
       {rev.repetidos.length > 0 && <section className="grupo"><h2>Registros repetidos <span className="apagado">{rev.repetidos.length}</span></h2>
         {repetidos.map((r) => <Repetido key={r.clave} r={r} e={e} alcance={textoAlcance(e, pesos.get(r.clave))} elegir={conPersona(elegir)} />)}</section>}
