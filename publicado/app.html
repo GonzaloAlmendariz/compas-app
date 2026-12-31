@@ -32560,8 +32560,11 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     return laminas.map((l) => l.piezas);
   }
   var CRUCES = 24;
+  var COLUMNAS4 = 4;
+  var RENGLONES = 9;
+  var laminasDeCruce = (g) => g.dist ? 1 : tablasSeparadas(g, COLUMNAS4).length * Math.ceil((g.filas.length - 2) / RENGLONES);
   var crucesDePreguntas = (M) => {
-    const n4 = M.solas.reduce((a, q) => a + q.grupos.length, 0);
+    const n4 = M.solas.flatMap((q) => q.grupos).reduce((a, g) => a + laminasDeCruce(g), 0);
     return n4 <= CRUCES ? n4 : 0;
   };
   function dePreguntas(M, { nueva, pie, titulo, inventados }) {
@@ -32600,7 +32603,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
           lamina2(tituloSeparado(g), notaSeparada(g)).grafico(436, 96, 792, Math.min(504, 110 + g.dist.length * 90), x2.g, x2.texto);
           continue;
         }
-        const T4 = tablasSeparadas(g, 4), por2 = 9;
+        const T4 = tablasSeparadas(g, COLUMNAS4), por2 = RENGLONES;
         T4.forEach((f, i2) => {
           const [h, ...r2] = f, ult = r2.pop();
           for (let j = 0; j < r2.length; j += por2) {
@@ -33520,11 +33523,12 @@ ${parte("Límites de esta cifra", m.limites.length ? lista(m.limites) : "")}
   }
   function dePregunta2(q, k, volver, sinIndicadores) {
     const n4 = q.series.length, barras = q.respuestas.map((f) => `<div class="categoria${n4 > 1 ? "" : " categoria--junta"}">${n4 > 1 ? `<h4 class="sub">${e2(f.rotulo)}</h4>` : ""}${f.valores.map((v, j) => `<div class="fila respuesta"><span>${e2(n4 > 1 ? q.series[j] : f.rotulo)}</span>${v.pct === null ? '<span class="apagado">Sin dato</span>' : `<span class="pista" aria-hidden="true"><i class="${tonoDe(j, n4)}" style="left:0;width:${v.pct.toFixed(2)}%"></i></span><strong>${decimal(v.pct)} %</strong><span class="apagado">${v.n}</span>`}</div>`).join("")}</div>`).join("");
+    const nota2 = `<p class="nota">${e2([baseDePregunta(q, volver.varios), ...q.notas].join(" "))}</p>`;
     const cruces2 = q.grupos.map((g) => `<div class="cruce"><h4>${e2(tituloSeparado(g))}</h4>${tablasSeparadas(g).map((f) => enFilas2(f, tituloSeparado(g))).join("")}${g.nota ? `<p class="nota">${e2(g.nota)}</p>` : ""}</div>`).join("");
     return `<article class="indicador" id="p${k + 1}"><h2>${e2(q.pregunta)}</h2>
 <div class="cifras">${q.mediciones.map((m, j) => `<div${j === q.mediciones.length - 1 ? ' class="es-ultima"' : ""}>${q.mediciones.length > 1 ? `<span>${e2(m.nombre)}</span>` : ""}${m.cifra ? `<strong>${e2(m.cifra.valor)}${m.cifra.de === "%" ? " %" : m.cifra.de ? ` <small>de ${e2(m.cifra.de)}</small>` : ""}</strong><small>${e2(m.cifra.rotulo)}</small>` : m.lineas.map((x2) => `<span>${e2(x2)}</span>`).join("")}<small>${e2(`Base: ${m.base}`)}</small></div>`).join("")}</div>
 ${q.oraciones.length ? `<p>${e2(q.oraciones.join(" "))}</p>` : ""}${q.comentario ? parrafos(q.comentario) : ""}
-${parte("Respuestas", barras && `${barras}<p class="nota">${e2([baseDePregunta(q, volver.varios), ...q.notas].join(" "))}</p>`)}
+${barras ? parte("Respuestas", barras + nota2) : nota2}
 ${parte("Resultados por cruce", cruces2 && `<div class="cruces">${cruces2}</div>`)}${volver.hay ? `<p class="volver"><a href="#indicadores">${sinIndicadores ? "Lista de preguntas" : "Lista de indicadores"}</a></p>` : ""}</article>`;
   }
   var ESTILOS2 = `*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--tinta);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums}
@@ -40452,7 +40456,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var import_react53 = __toESM(require_react(), 1);
 
   // src/datos/leer-matriz.js
-  var COLUMNAS4 = [
+  var COLUMNAS5 = [
     ["meta", /^(?:metas?|valor(?:es)? (?:objetivo|esperado|meta)|target)(?![a-z])|(?:^| )meta(?: |$)/],
     ["linea", /linea (?:de )?base|valor inicial|baseline|^lb$/],
     ["fuente", /fuente|medios? de verificacion|verificacion|instrumento|^mdv$/],
@@ -40529,7 +40533,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       const como = (f) => {
         const c2 = {};
         f.forEach((x2, j) => {
-          const k = clave(x2), que = k && k.length < 60 && COLUMNAS4.find(([, r2]) => r2.test(k))?.[0];
+          const k = clave(x2), que = k && k.length < 60 && COLUMNAS5.find(([, r2]) => r2.test(k))?.[0];
           if (que) (c2[que] ??= []).push(j);
         });
         return c2;

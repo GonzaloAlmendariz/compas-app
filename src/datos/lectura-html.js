@@ -59,11 +59,12 @@ ${parte("Límites de esta cifra", m.limites.length ? lista(m.limites) : "")}
 /** Una pregunta sin indicador: su resultado, sus respuestas en barras y una tabla por cruce. */
 function dePregunta(q, k, volver, sinIndicadores) {
   const n = q.series.length, barras = q.respuestas.map((f) => `<div class="categoria${n > 1 ? "" : " categoria--junta"}">${n > 1 ? `<h4 class="sub">${e(f.rotulo)}</h4>` : ""}${f.valores.map((v, j) => `<div class="fila respuesta"><span>${e(n > 1 ? q.series[j] : f.rotulo)}</span>${v.pct === null ? '<span class="apagado">Sin dato</span>' : `<span class="pista" aria-hidden="true"><i class="${tonoDe(j, n)}" style="left:0;width:${v.pct.toFixed(2)}%"></i></span><strong>${decimal(v.pct)}\u00a0%</strong><span class="apagado">${v.n}</span>`}</div>`).join("")}</div>`).join("");
+  const nota = `<p class="nota">${e([baseDePregunta(q, volver.varios), ...q.notas].join(" "))}</p>`; // también sin barras: con pesos, un número no las lleva
   const cruces = q.grupos.map((g) => `<div class="cruce"><h4>${e(tituloSeparado(g))}</h4>${tablasSeparadas(g).map((f) => enFilas(f, tituloSeparado(g))).join("")}${g.nota ? `<p class="nota">${e(g.nota)}</p>` : ""}</div>`).join("");
   return `<article class="indicador" id="p${k + 1}"><h2>${e(q.pregunta)}</h2>
 <div class="cifras">${q.mediciones.map((m, j) => `<div${j === q.mediciones.length - 1 ? ' class="es-ultima"' : ""}>${q.mediciones.length > 1 ? `<span>${e(m.nombre)}</span>` : ""}${m.cifra ? `<strong>${e(m.cifra.valor)}${m.cifra.de === "%" ? "\u00a0%" : m.cifra.de ? ` <small>de ${e(m.cifra.de)}</small>` : ""}</strong><small>${e(m.cifra.rotulo)}</small>` : m.lineas.map((x) => `<span>${e(x)}</span>`).join("")}<small>${e(`Base: ${m.base}`)}</small></div>`).join("")}</div>
 ${q.oraciones.length ? `<p>${e(q.oraciones.join(" "))}</p>` : ""}${q.comentario ? parrafos(q.comentario) : ""}
-${parte("Respuestas", barras && `${barras}<p class="nota">${e([baseDePregunta(q, volver.varios), ...q.notas].join(" "))}</p>`)}
+${barras ? parte("Respuestas", barras + nota) : nota}
 ${parte("Resultados por cruce", cruces && `<div class="cruces">${cruces}</div>`)}${volver.hay ? `<p class="volver"><a href="#indicadores">${sinIndicadores ? "Lista de preguntas" : "Lista de indicadores"}</a></p>` : ""}</article>`;
 }
 

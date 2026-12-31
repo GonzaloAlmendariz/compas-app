@@ -5,7 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { escribirInforme, escribirResumen } from "../src/datos/docx.js";
 import { archivoEnIngles, paginaEnIngles } from "../src/datos/en-ingles.js";
 import { escribirLectura } from "../src/datos/lectura-html.js";
-import { crucesDePreguntas, escribirPresentacion } from "../src/datos/pptx.js";
+import { crucesDePreguntas, escribirPresentacion, laminasDe } from "../src/datos/pptx.js";
 import { claveDePregunta, posiblesEnInforme, preguntasEnInforme } from "../src/dominio/medicion/informe-preguntas.js";
 import { cambiosDesdeInforme, faltaTraducir, paraInforme, registrarInforme, textosDeInforme } from "../src/dominio/medicion/idiomas-informe.js";
 import { informe } from "../src/dominio/medicion/informe.js";
@@ -56,6 +56,15 @@ test("informe con indicadores: una pregunta que ninguno usa entra en su propia p
 test("archivos sin indicadores: los cuatro llevan las cifras, y ninguno un dato sin resolver", () => {
   for (const x of [e, dos, ESTUDIO_SATISFACCION]) { const M = de(x); for (const t of [crudo(escribirInforme(M, HOY)), crudo(escribirResumen(M, HOY)), crudo(escribirPresentacion(M, HOY)), nb(escribirLectura(M, HOY))]) { assert.doesNotMatch(t, /undefined|NaN|\[object/); for (const s of M.solas) assert.ok(t.includes(s.pregunta), s.pregunta); } }
   const M = de(ESTUDIO_SATISFACCION); for (const t of [crudo(escribirInforme(M, HOY)), crudo(escribirResumen(M, HOY))]) assert.match(t, /3\.8 de 5 puntos/); assert.match(nb(escribirLectura(M, HOY)), /<strong>41\.3 %<\/strong><span class="apagado">19<\/span>/); assert.equal(crucesDePreguntas(M), 4); // cinco preguntas, menos la sede
+});
+test("página: un número con pesos no lleva barras y conserva el aviso de los datos que faltan", () => {
+  const x = { ...e, ponderar: true, fuentes: e.fuentes.map((f) => ({ ...f, pesos: "fexp", filas: f.filas.map((r, i) => ({ ...r, [PESO]: 1 + i })) })) }, M = de(x), k = M.solas.findIndex((s) => s.id === "espera"); assert.deepEqual(M.solas[k].respuestas, []);
+  const h = escribirLectura(M, HOY); assert.match(h.slice(h.indexOf(`id="p${k + 1}"`)).split("</article>")[0], /1 visitante sin dato o por revisar/);
+});
+test("presentación: el límite de 24 láminas por cruce cuenta cada parte de una tabla", () => {
+  const opciones = op(Array.from({ length: 20 }, (_, k) => `Opción ${k + 1}`)), zonas = op(Array.from({ length: 12 }, (_, k) => `Zona ${k + 1}`)), preguntas = (n) => Array.from({ length: n }, (_, i) => ({ ...V[3], id: `q${i}`, clase: "opciones", nombre: `Q${i}`, pregunta: `¿Q${i}?`, opciones }));
+  const con = (n) => { const vs = [{ ...V[0], cifras: 3 }, { ...V[1], id: "zona", nombre: "Zona", opciones: zonas }, ...preguntas(n)], l = vs.map((v) => v.id), filas = Array.from({ length: 240 }, (_, i) => Object.fromEntries(l.map((v, k) => [v, k === 0 ? `A${String(i + 1).padStart(3, "0")}` : k === 1 ? `Zona ${(i % 12) + 1}` : `Opción ${(Math.floor(i / 12) % 20) + 1}`]))); return de({ ...e, variables: vs, fuentes: [{ ...fuente("registro", []), preguntas: Object.fromEntries(l.map((v) => [v, "igual"])), columnas: Object.fromEntries(l.map((v) => [v, v])), filas }] }); };
+  assert.equal(crucesDePreguntas(con(2)), 18); assert.equal(laminasDe(con(2), HOY).length - laminasDe({ ...con(2), solas: con(2).solas.map((q) => ({ ...q, grupos: [] })) }, HOY).length, 18); assert.equal(crucesDePreguntas(con(4)), 0); // 3 partes de columnas por 3 de filas: 9 por pregunta
 });
 test("preguntas incluidas: se guardan las que se quitan, y una nueva entra sola", () => {
   const x = { ...e, informe: { sinPreguntas: ["barrio"] } }; assert.deepEqual(preguntasEnInforme(x).map((v) => v.id), ["sede", "trato", "usos", "espera"]); assert.deepEqual(preguntasEnInforme({ ...x, variables: [...V, { ...V[2], id: "otra" }] }).at(-1).id, "otra"); assert.equal(posiblesEnInforme(x).length, 5);

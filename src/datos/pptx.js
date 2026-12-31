@@ -155,7 +155,9 @@ export function laminasDe(M, hoy) {
 
 /** Con más láminas por cruce que estas, la presentación lleva solo el total de cada pregunta. */
 const CRUCES = 24;
-export const crucesDePreguntas = (M) => { const n = M.solas.reduce((a, q) => a + q.grupos.length, 0); return n <= CRUCES ? n : 0; };
+const COLUMNAS = 4, RENGLONES = 9; // categorías y respuestas por lámina
+const laminasDeCruce = (g) => (g.dist ? 1 : tablasSeparadas(g, COLUMNAS).length * Math.ceil((g.filas.length - 2) / RENGLONES)); // sin la cabecera ni la fila de la base
+export const crucesDePreguntas = (M) => { const n = M.solas.flatMap((q) => q.grupos).reduce((a, g) => a + laminasDeCruce(g), 0); return n <= CRUCES ? n : 0; };
 /** Las preguntas sin indicador: una tabla con el resultado principal y, por pregunta, una lámina con sus respuestas y otra por cruce. La cifra va en el panel. */
 function dePreguntas(M, { nueva, pie, titulo, inventados }) {
   const Q = M.solas; if (!Q.length) return;
@@ -177,7 +179,7 @@ function dePreguntas(M, { nueva, pie, titulo, inventados }) {
     if (!G.length) lamina("Resultado", nota).texto(440, 110, 784, 420, q.oraciones.map((x) => [[x, 26, C.tinta]]), { tras: 16 });
     if (conCruces) for (const g of q.grupos) {
       if (g.dist) { const x = graficoSeparado(g, 13); lamina(tituloSeparado(g), notaSeparada(g)).grafico(436, 96, 792, Math.min(504, 110 + g.dist.length * 90), x.g, x.texto); continue; }
-      const T = tablasSeparadas(g, 4), por = 9; T.forEach((f, i) => { const [h, ...r] = f, ult = r.pop(); for (let j = 0; j < r.length; j += por) { const k = Math.min(140, Math.floor(520 / (h.length - 1))); lamina(`${tituloSeparado(g)}${T.length > 1 || r.length > por ? `, ${i * Math.ceil(r.length / por) + j / por + 1} de ${T.length * Math.ceil(r.length / por)}` : ""}`, [q.clase !== "numero" && `Porcentaje de ${M.varios} con dato.`, g.nota].filter(Boolean).join(" ")).tabla(440, 96, [784 - k * (h.length - 1), ...Array(h.length - 1).fill(k)], [h, ...r.slice(j, j + por), ult], 46, { altoCabeza: 48, hasta: 600, fuerte: (_, c) => !c || c === 1 }); } });
+      const T = tablasSeparadas(g, COLUMNAS), por = RENGLONES; T.forEach((f, i) => { const [h, ...r] = f, ult = r.pop(); for (let j = 0; j < r.length; j += por) { const k = Math.min(140, Math.floor(520 / (h.length - 1))); lamina(`${tituloSeparado(g)}${T.length > 1 || r.length > por ? `, ${i * Math.ceil(r.length / por) + j / por + 1} de ${T.length * Math.ceil(r.length / por)}` : ""}`, [q.clase !== "numero" && `Porcentaje de ${M.varios} con dato.`, g.nota].filter(Boolean).join(" ")).tabla(440, 96, [784 - k * (h.length - 1), ...Array(h.length - 1).fill(k)], [h, ...r.slice(j, j + por), ult], 46, { altoCabeza: 48, hasta: 600, fuerte: (_, c) => !c || c === 1 }); } });
     }
   }
 }
