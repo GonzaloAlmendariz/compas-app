@@ -3,12 +3,13 @@
 // avance hacia la meta = (última - primera) / (meta - primera). Con mediciones no comparables no hay cambio ni avance.
 import { redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
-import { MEDICIONES, cambiosDesdeFijada, cifraEnTexto, conIndicador, cuenta, enFormulario, enLista, escalaDe, identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe } from "./estandar.js";
+import { MEDICIONES, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { aporta, completos, entra, valorDe } from "./evaluar.js";
-import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectos, equivalencia, gruposDe, medicionesConDatos, noAportan, pasos } from "./indicador.js";
+import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan, pasos } from "./indicador.js";
 import { estadoPedidos } from "./pedidos.js";
 import { buscador, retirador } from "./personales.js";
+import { PASOS, seguidos } from "./seguidos.js";
 
 /** Partes que escribe el equipo. */
 export const TEXTOS = [
@@ -17,7 +18,7 @@ export const TEXTOS = [
   { id: "conclusiones", nombre: "Conclusiones" }, { id: "recomendaciones", nombre: "Recomendaciones" },
 ];
 /** Partes del equipo que usa cada archivo. */
-export const USA = { word: TEXTOS.map((t) => t.id), resumen: ["resumen", "conclusiones", "recomendaciones"], presentacion: ["conclusiones", "recomendaciones"], seguimiento: ["comentario"] };
+export const USA = { word: TEXTOS.map((t) => t.id), impreso: TEXTOS.map((t) => t.id), resumen: ["resumen", "conclusiones", "recomendaciones"], presentacion: ["conclusiones", "recomendaciones"], seguimiento: ["comentario"] };
 export const textosDe = (e) => Object.fromEntries(TEXTOS.map((t) => [t.id, String(e.informe?.textos?.[t.id] ?? "").trim()]));
 /** Un comentario cuenta como pendiente si le falta a algún indicador del informe. */
 export const faltanTextos = (e, archivo) => { const t = textosDe(e); return TEXTOS.filter((x) => USA[archivo].includes(x.id) && (x.id === "comentario" ? incluidos(e).some((i) => !comentarioDe(e, i.id)) : !t[x.id])); };
@@ -25,22 +26,34 @@ export const faltanTextos = (e, archivo) => { const t = textosDe(e); return TEXT
 const POCOS = 5; // base mínima de una categoría sin advertencia
 const n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
-/** Porcentaje que da cada respuesta a una pregunta, entre los registros con dato en ella. */
+/** Porcentaje que da cada respuesta a una pregunta, entre los registros con dato en ella. Con varias opciones suman más de 100. */
 export function distribucion(e, orden, m, p) {
   const i = e.indicador, filas = deMedicion(orden, m).filter((r) => !r.apartado && aporta(e, r.fuente, i) && entra(e, r, i)).map((r) => valorDe(e, r, p.id)).filter((d) => d.estado === "dato"), cuentan = i.cond.find((c) => c.v === p.id)?.vals ?? [];
-  return p.opciones.map((o) => { const n = filas.filter((d) => d.x === o.valor).length; return { valor: o.valor, rotulo: o.rotulo, suma: cuentan.includes(o.valor), n, pct: filas.length ? (n / filas.length) * 100 : null }; });
+  return p.opciones.map((o) => { const n = filas.filter((d) => (p.clase === "multiple" ? d.x.split(" ").includes(o.valor) : d.x === o.valor)).length; return { valor: o.valor, rotulo: o.rotulo, suma: cuentan.includes(o.valor), n, pct: filas.length ? (n / filas.length) * 100 : null }; });
 }
 
 /** Avance hacia la meta, en porcentaje. null si falta un dato o la meta ya estaba cumplida en la primera medición. baja: la meta es reducir la cifra. */
 export const avanceMeta = (primera, ultima, meta, baja = false) => (primera === null || ultima === null || meta === null || meta === undefined || (baja ? meta >= primera : meta <= primera) ? null : ((ultima - primera) / (meta - primera)) * 100);
 
-/** Registros que aporta cada fuente: suman a la cifra, quedan por revisar o están repetidos. Las tres partes dan el total. */
-export const aporteDe = (orden, f) => { const l = orden.registros.filter((r) => r.fuente.id === f.id), c = (x) => l.filter((r) => estadoRegistro(r) === x).length; return { registros: l.length, conDato: c("estandar"), porRevisar: c("revisar"), repetidos: c("apartado") }; };
+/** Registros que aporta cada fuente: en el estándar, por revisar, sin dato o repetidos. Las cuatro partes dan el total. */
+export const aporteDe = (orden, f) => { const l = orden.registros.filter((r) => r.fuente.id === f.id), c = (x) => l.filter((r) => estadoRegistro(r) === x).length; return { registros: l.length, conDato: c("estandar"), porRevisar: c("revisar"), sinDato: c("sinDato"), repetidos: c("apartado") }; };
 
 /** Indicadores que entran en los informes: los que el equipo eligió, o todos los que se pueden calcular. */
 export const incluidos = (e) => { const l = completos(e), q = e.informe?.incluye, r = q ? l.filter((i) => q.includes(i.id)) : l; return r.length ? r : l; };
 /** Comentario de cada indicador. El primero conserva el que se escribió cuando el estudio tenía uno solo. */
 export const comentarioDe = (e, id) => String(e.informe?.comentarios?.[id] ?? (e.indicadores[0]?.id === id ? e.informe?.textos?.comentario : "") ?? "").trim();
+
+/**
+ * El cambio de los casos que están en ambas mediciones, sin sus códigos. casos: cuántos hay en cada casilla, por grupo.
+ * cifras: la cifra solo con ellos y la de todos los registros. Si difieren, parte del cambio viene de que los casos no son los mismos.
+ */
+function mismosCasos(e, orden, a, b, pc) {
+  const s = seguidos(e, orden, a.id, b.id);
+  if (!s) return null;
+  const fila = (nombre, x, y) => ({ nombre, antes: x, despues: y, cambio: x.cifra === null || y.cifra === null ? null : y.cifra - x.cifra });
+  const solos = [[a, s.solo.antes], [b, s.solo.despues]].filter(([, x]) => x.codigos.length).map(([m, x]) => `Solo en ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}: ${n1(x.codigos.length, e.uno, e.varios)}${x.cifra === null ? "" : `, con una cifra de ${pc(x.cifra)}`}.`);
+  return { n: s.mismos.n, casos: s.casillas.length ? { casillas: s.casillas.map((k) => PASOS[k]), filas: [...s.grupos, s.total].map((f) => ({ nombre: f.nombre, valores: s.casillas.map((k) => f.casos[k].length), total: f.total })) } : null, cifras: [fila("En ambas mediciones", s.mismos.antes, s.mismos.despues), fila("Todos los registros", a, b)], solos };
+}
 
 /** Resultado de un indicador, listo para mostrar. null si ninguna medición tiene un registro con dato */
 function resultado(e, orden, quitar) {
@@ -48,7 +61,7 @@ function resultado(e, orden, quitar) {
   const ms = medicionesConDatos(e).map((m) => ({ id: m.id, nombre: m.nombre, ...calcular(e, orden, m.id) })).filter((m) => m.conDato && m.cifra !== null);
   if (!ms.length) return null;
   const meta = i.meta ?? null, a = ms[0], b = ms.at(-1), dos = ms.length > 1, nombre = nombreIndicador(i), acota = (m) => m.minimo !== null && m.maximo !== null;
-  const comparacion = dos ? equivalencia(e, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple = (x) => (baja ? x <= meta : x >= meta);
+  const comparacion = dos ? equivalencia(e, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple = (x) => alcanza(i, x);
   const cambio = comparable ? b.cifra - a.cifra : null, logro = comparable ? avanceMeta(a.cifra, b.cifra, meta, baja) : null;
   const vacia = { si: 0, conDato: 0, cifra: null };
   const cruces = crucesDe(e).map((c) => {
@@ -57,7 +70,7 @@ function resultado(e, orden, quitar) {
     return { ...c, filas, sinCategoria: tablas.map((t) => t.find((f) => f.nombre === null)?.conDato ?? 0) };
   }).filter((c) => c.filas.length);
 
-  const que = es ? "la cifra es" : i.tipo === "promedio" ? "el promedio es" : "la razón es", metaTexto = meta === null ? "Sin meta" : `${es ? `${meta}\u00a0%` : `${meta}${i.tipo === "promedio" && unidad ? ` ${unidad}` : ""}`}${baja ? " o menos" : ""}`;
+  const que = es ? "la cifra es" : i.tipo === "promedio" ? "el promedio es" : "la razón es", metaTexto = metaEnTexto(e, i) || "Sin meta";
   const frase = (m) => `En ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}, ${que} ${con(m.cifra)}${es ? `: ${m.si} de ${n1(m.conDato, uno, varios)} con dato` : `, entre ${n1(m.conDato, uno, varios)} con dato`}.`;
   const dif = cambio === null ? "" : redondear(Math.abs(cambio), 1).toFixed(1), enUnidad = es ? "puntos porcentuales " : i.tipo === "promedio" && unidad ? `${unidad} ` : "";
   const oraciones = [...(dos ? [frase(a), frase(b)] : [frase(a)]),
@@ -65,7 +78,7 @@ function resultado(e, orden, quitar) {
     ...(dos && !comparable ? ["Las dos mediciones no son comparables, así que no se calcula el cambio."] : []),
     ...(meta === null ? [] : [`La meta es ${metaTexto}.`])];
 
-  // Alcanzar la meta depende de los datos por revisar cuando el rango la contiene
+  // Alcanzar la meta depende de los datos que faltan cuando el rango la contiene
   const abierta = meta !== null && b.pendientes > 0 && (!acota(b) || cumple(b.minimo) !== cumple(b.maximo)), llega = meta !== null && cumple(b.cifra);
   const estadoMeta = meta === null ? "" : llega ? (abierta ? "Alcanzada, por confirmar" : "Alcanzada") : logro === null ? "" : logro <= 0 ? "Sin avance" : `${redondear(logro, 0)}\u00a0% de avance`;
 
@@ -74,21 +87,21 @@ function resultado(e, orden, quitar) {
   const grupos = c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre } : null;
   // Decisiones de Revisión que cambiarían la cifra si hubieran sido otras, primero las que más la mueven
   const decisiones = ms.flatMap((m) => efectos(e, orden, m.id).map((x) => ({ indicador: nombre, medicion: m.nombre, nombre: x.tipo === "repetido" ? "Registro repetido" : quitar(x.nombre), fuente: quitar(x.fuente), elegido: quitar(x.elegido), registros: x.registros, cifra: m.cifra, minimo: x.minimo, maximo: x.maximo, mueve: x.mueve, otra: x.minimo === null ? "Sin dato" : x.minimo === x.maximo ? pc(x.minimo) : `${pc(x.minimo)} a ${pc(x.maximo)}` }))).sort((x, y) => y.mueve - x.mueve);
-  const limites = [...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${n1(m.pendientes, `${uno} por revisar`, `${varios} por revisar`)}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango(m)}.`),
-    ...(abierta ? [`${b.nombre}: con los datos por revisar, la cifra podría quedar ${!llega ? `en la meta o por ${baja ? "debajo" : "encima"}` : `por ${baja ? "encima" : "debajo"} de la meta`}.`] : []), ...(comparacion?.razones ?? []).map((r) => quitar(`${r.texto}.`)),
+  const limites = [...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${loQueFalta(m).replace(/^(\d+)/, (n) => n1(Number(n), uno, varios))}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango(m)}.`),
+    ...(abierta ? [`${b.nombre}: con los datos que faltan, la cifra podría quedar ${!llega ? `en la meta o por ${baja ? "debajo" : "encima"}` : `por ${baja ? "encima" : "debajo"} de la meta`}.`] : []), ...(comparacion?.razones ?? []).map((r) => quitar(`${r.texto}.`)),
     ...ms.flatMap((m) => [...Map.groupBy(noAportan(e, m.id), (x) => enLista(x.faltan.map((v) => `"${nombreVariable(v)}"`)))].map(([faltan, l]) => `${m.nombre}: ${enLista(l.map((x) => `"${quitar(x.fuente.nombre)}"`))} no ${l.length > 1 ? "traen" : "trae"} ${faltan} y no ${l.length > 1 ? "entran" : "entra"} en esta cifra.`)),
     ...(cambios[0] === "indicador añadido" ? ["El indicador se añadió después de fijar la definición."] : cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => { const c = contraFijada(e, m.id); return c && c.cifra !== null ? ` ${m.nombre}, con la definición fijada: ${pc(c.cifra)}.` : ""; }).join("")}`] : []),
     ...cruces.flatMap((c) => (dos ? [a, b] : [a]).map((m, k) => [m, c.sinCategoria[k]]).filter(([, n]) => n).map(([m, n]) => `${m.nombre}: ${n1(n, uno, varios)} sin dato de ${c.nombre.toLowerCase()}. ${n === 1 ? "Suma" : "Suman"} al total y no ${n === 1 ? "aparece" : "aparecen"} en ese cruce.`)),
     ...(cruces.some((c) => c.filas.some((x) => x.valores.some((v) => v.conDato && v.conDato < POCOS))) ? [`Hay categorías con menos de ${POCOS} ${varios} con dato. En ellas, un solo caso cambia mucho la cifra.`] : [])];
 
   // Una pregunta con opciones de la que depende la suma se muestra completa. Un número se resume en la cifra
-  const preguntas = es ? [...new Set(i.cond.map((c) => c.v))].map((v) => variableDe(e, v)).filter((v) => v.clase === "opciones").map((v) => ({ pregunta: v.pregunta, distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e, orden, m.id, v) })) })) : [];
+  const preguntas = es ? [...new Set(i.cond.map((c) => c.v))].map((v) => variableDe(e, v)).filter(conOpciones).map((v) => ({ pregunta: v.pregunta, varias: v.clase === "multiple", distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e, orden, m.id, v) })) })) : [];
   const de = es && (i.cond.length > 1 || i.base.length) ? ms.map((m) => pasos(e, orden, m.id)) : [], nombrePaso = (p) => (p.id === "todos" ? "Con todas las preguntas del indicador" : p.id === "base" ? "Cumplen la condición de la base" : p.id === "dato" ? "Con dato" : `${i.une === "alguna" ? "Suman con" : "Cumplen"} ${nombreVariable(variableDe(e, p.condicion.v))}: ${respuesta(e, p.condicion)}`);
   const lista = preguntasDelIndicador(e).map((v) => v.pregunta), escala = escalaDe(e, i, [meta, ...ms.map((m) => m.cifra), ...cruces.flatMap((c) => c.filas.flatMap((x) => x.todos.map((v) => v.cifra)))]);
   return {
     id: i.id, indicador: nombre, clase: i.tipo, es, unidad, baja, escala, pc, con, metaTexto, base: (v, n = "") => (es ? `${v.si} de ${v.conDato}${n && ` ${n}`}` : n1(v.conDato, uno, varios)), notaCambio: es ? "puntos porcentuales" : i.tipo === "promedio" ? unidad : "", uno, varios,
     cuenta: `${cuenta(e)}.`, meta, mediciones: ms, primera: a, ultima: b, dos, cambio, avance: logro, estadoMeta, comparacion, cruces, oraciones, limites, comentario: comentarioDe(e, i.id), rangoTexto: (m) => (acota(m) ? `entre ${pc(m.minimo)} y ${pc(m.maximo)}` : "sin poder acotar la cifra"),
-    grupos, decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length }, preguntas, pregunta: preguntas[0]?.pregunta ?? "", distribucion: preguntas[0]?.distribucion ?? [],
+    grupos, mismos: comparable ? mismosCasos(e, orden, a, b, pc) : null, decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length }, preguntas, pregunta: preguntas[0]?.pregunta ?? "", distribucion: preguntas[0]?.distribucion ?? [],
     pasos: de.length ? { mediciones: ms.map((m) => m.nombre), filas: de[0].map((p, k) => [nombrePaso(p), ...de.map((x) => x[k].n)]) } : null,
     definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e)}.`], [lista.length > 1 ? "Preguntas" : "Pregunta", lista.join("\n")], ["Meta", metaTexto], ["Definición", !f ? "No se fijó" : cambios[0] === "indicador añadido" ? "Se añadió después de fijar las demás" : `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}`]],
     fijadaEl: f && cambios[0] !== "indicador añadido" ? f.fecha : "",
@@ -114,7 +127,7 @@ export function informe(e, orden, hoy = "") {
     ...(e.padron.length ? ms.map((m) => [m, avance(e, orden, m.id)]).filter(([, v]) => v.faltan.length).map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno} previsto`, `${varios} del padrón`)}.`) : []),
     ...porRecibir.filter((q) => q.afecta).map((q) => `${q.medicion}: falta recibir la fuente "${q.nombre}". Sus registros no están en ${l.length > 1 ? "las cifras" : "la cifra"}.`),
     ...todos.filter(([, m]) => !m).map(([i]) => `"${nombreIndicador(i)}" no tiene registros con dato y no aparece en el informe.`),
-    "Los rangos cubren los datos por revisar, no el error de muestreo. El informe no estima el efecto causal."];
+    "Los rangos cubren los datos por revisar y sin dato, no el error de muestreo. El informe no estima el efecto causal."];
   const efecto = { conEfecto: l.flatMap((m) => m.decisiones.conEfecto), total: l.reduce((n, m) => n + m.decisiones.total, 0) };
   return {
     ...l[0], indicadores: l, varias: l.length > 1, generales, limitaciones: [...juntas(l), ...generales], decisiones: efecto,
@@ -140,5 +153,5 @@ const previstas = (e) => JSON.stringify((e.pedidos ?? []).map((p) => [p.nombre, 
 export function cambiosDesdeInforme(e, archivo) {
   const x = e.informe?.[archivo];
   if (!x) return [];
-  return [...cambiosDesdeEntrega({ ...e, entrega: x }), ...(JSON.stringify(x.textos) === JSON.stringify(textosUsados(e, archivo)) ? [] : ["los textos del equipo"]), ...((x.aspecto ?? "|0|") === huella(e) ? [] : ["el color o el logo"]), ...((x.incluye ?? incluidos(e).map((i) => i.id).join()) === incluidos(e).map((i) => i.id).join() ? [] : ["los indicadores incluidos"]), ...(archivo !== "word" || (x.previstas ?? "[]") === previstas(e) ? [] : ["las fuentes previstas"])];
+  return [...cambiosDesdeEntrega({ ...e, entrega: x }), ...(JSON.stringify(x.textos) === JSON.stringify(textosUsados(e, archivo)) ? [] : ["los textos del equipo"]), ...((x.aspecto ?? "|0|") === huella(e) ? [] : ["el color o el logo"]), ...((x.incluye ?? incluidos(e).map((i) => i.id).join()) === incluidos(e).map((i) => i.id).join() ? [] : ["los indicadores incluidos"]), ...(!["word", "impreso"].includes(archivo) || (x.previstas ?? "[]") === previstas(e) ? [] : ["las fuentes previstas"])];
 }

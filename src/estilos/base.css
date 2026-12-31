@@ -68,7 +68,7 @@ main { grid-row: 3; min-height: 0; overflow: auto; }
 
 /* Campos */
 :is(input:not([type=checkbox], [type=radio]), select, textarea) { width: 100%; min-height: var(--alto-control); padding: 0 var(--e-3); border: 1px solid var(--linea-control); border-radius: var(--r-2); background: var(--superficie); }
-textarea { padding: var(--e-2) var(--e-3); resize: vertical; line-height: 1.4; }
+textarea:not([type]) { padding: var(--e-2) var(--e-3); resize: vertical; line-height: 1.4; }
 :is(input, select, textarea):hover { border-color: var(--tinta-3); }
 input:read-only { background: var(--superficie-2); border-color: var(--superficie-2); }
 :is(input[type=checkbox], input[type=radio]) { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--marca); }

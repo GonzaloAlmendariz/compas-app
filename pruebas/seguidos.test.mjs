@@ -4,6 +4,7 @@ import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
 import { conIndicador } from "../src/dominio/medicion/estandar.js";
 import { calcular, loQueFalta } from "../src/dominio/medicion/indicador.js";
 import { estadoRegistro, ordenar } from "../src/dominio/medicion/ordenar.js";
+import { expediente } from "../src/dominio/medicion/entregas.js";
 import { seguidos } from "../src/dominio/medicion/seguidos.js";
 
 const fuente = (id, medicion, filas) => ({ id, nombre: id, archivo: "", cargada: "2026-01-01", medicion, preguntas: { a: "igual", n: "igual" }, sinOpciones: {}, columnas: { cod: "cod", a: "a", n: "n" }, filas: filas.map(([cod, a, n]) => ({ cod, a, n })) });
@@ -34,4 +35,8 @@ test("sin dato: lo que alguien decidió que no existe sigue en el rango y deja d
   const antes = calcular(conIndicador(E, "p"), ordenar(E), "base"), o = ordenar(con), c = calcular(conIndicador(con, "p"), o, "base");
   assert.equal(loQueFalta(antes), "1 por revisar"); assert.equal(loQueFalta(c), "1 sin dato"); assert.deepEqual([c.cifra, c.minimo, c.maximo], [antes.cifra, antes.minimo, antes.maximo]);
   assert.equal(estadoRegistro(o.registros[4]), "sinDato");
+});
+test("mismos casos: el expediente lleva las casillas por grupo y la cifra solo de esos casos", () => {
+  const h = expediente(E, ordenar(E), { sinCodigos: true, hoy: "2026-01-02" }).find((x) => x.nombre === "mismos"); assert.deepEqual(h.filas[0], ["Indicador", "Casos en ambas mediciones", "A", "B", "Total"]);
+  assert.deepEqual(h.filas.slice(1, 8), [["P", "Cumple en ambas", 1, 0, 1], ["P", "Pasa a cumplir", 1, 0, 1], ["P", "Deja de cumplir", 0, 1, 1], ["P", "No cumple en ninguna", 0, 1, 1], ["P", "Falta un dato", 0, 1, 1], ["P", "Cifra en línea base", "", "", 50], ["P", "Cifra en cierre", "", "", 60]]);
 });

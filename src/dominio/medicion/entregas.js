@@ -1,8 +1,9 @@
 // Hojas del expediente que se entrega. La base puede ir sin el código de cada caso.
 import { redondear } from "../util.js";
 import { cambiosDesdeFijada, cifraEnTexto, conOpciones, condicionesDe, conIndicador, cuenta, enFormulario, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe } from "./estandar.js";
+import { PASOS, seguidos } from "./seguidos.js";
 import { aporta, completos, entra, papel, suma, valorDe } from "./evaluar.js";
-import { avance, calcular, contraFijada, efectos, equivalencia, loQueFalta, medicionesConDatos, noAportan } from "./indicador.js";
+import { avance, calcular, contraFijada, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan } from "./indicador.js";
 import { retirador } from "./personales.js";
 import { enRegla, reglaEnTexto, vigentes } from "./reglas.js";
 import { ESTADO_REGISTRO, estadoRegistro, mostrar, revision } from "./ordenar.js";
@@ -122,6 +123,13 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   const hojas = [{ nombre: "ficha", filas: ficha, anchos: [38, 90] }, { nombre: "calculo", filas: calculo, anchos: [44, 18, 18, 18] }, { nombre: "base", filas: base }, { nombre: "libro", filas: libro, anchos: [24, 48, 60, 44] }, { nombre: "decisiones", filas: decisiones, anchos: [12, 30, 20, 24, 24, 12, 22, 14, 44] }, { nombre: "efecto", filas: efecto, anchos: [44, 16, 24, 30, 30, 12, 12, 32, 32] }];
   if (e.padron.length) hojas.push({ nombre: "avance", anchos: [18, 14, 14, 14, 20], filas: [["Medición", "Previstos", "Recibidos", "Faltan", "Fuera del padrón"], ...ms.map((m) => { const a = avance(e, orden, m.id); return [m.nombre, a.previstos, a.recibidos, a.faltan.length, a.fuera.length]; })] });
   if (ms.length > 1) hojas.push({ nombre: "comparacion", anchos: [44, 30, 100], filas: [["Indicador", `${ms[0].nombre} y ${ms.at(-1).nombre.toLowerCase()}`, "Observación"], ...inds.flatMap((i) => { const q = equivalencia(vista(i), ms[0].id, ms.at(-1).id); return [[nombreIndicador(i), { comparable: "Comparable", reservas: "Comparable con reservas", no: "No comparable" }[q.nivel]], ...q.razones.map((r) => ["", "", T(r.texto)])]; })] });
+  // Los mismos casos: cuántos cambian y la cifra que darían solo ellos
+  const g = gruposDe(e).length > 1 ? gruposDe(e) : [], a = ms[0], b = ms.at(-1), mismos = ms.length < 2 ? [] : inds.flatMap((i) => {
+    const w = vista(i), s = equivalencia(w, a.id, b.id).nivel === "no" ? null : seguidos(w, orden, a.id, b.id); if (!s) return [];
+    const cifra = (m, c) => [nombreIndicador(i), `Cifra en ${m.nombre.toLowerCase()}`, ...g.map(() => ""), c.cifra === null ? "" : redondear(c.cifra, 4)];
+    return [...s.casillas.map((k) => [nombreIndicador(i), PASOS[k], ...g.map((x) => s.grupos.find((f) => f.nombre === x)?.casos[k].length ?? 0), s.total.casos[k].length]), cifra(a, s.mismos.antes), cifra(b, s.mismos.despues)];
+  });
+  if (mismos.length) hojas.push({ nombre: "mismos", anchos: [44, 44, 18, 18, 18], filas: [["Indicador", `${varios.charAt(0).toUpperCase()}${varios.slice(1)} en ambas mediciones`, ...g, "Total"], ...mismos] });
   return hojas;
 }
 

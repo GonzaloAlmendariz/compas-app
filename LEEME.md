@@ -48,6 +48,8 @@ Reglas del informe (`dominio/medicion/informe.js`):
 4. Un cruce largo se parte en varios gráficos. Ninguna categoría se omite.
 5. La tabla de seguimiento da dos cuentas distintas: el porcentaje de la meta (última cifra entre la meta) y el avance hacia la meta (regla 1).
 6. Con dos grupos, el informe da la diferencia entre sus cambios y su rango. No afirma su causa.
+7. Entre dos mediciones comparables, el informe da el cambio de los casos que están en ambas, sin sus códigos, y la cifra solo con ellos.
+8. La versión para imprimir lleva el mismo contenido que el Word. El navegador la guarda como PDF.
 7. El anexo del Word muestra las 10 decisiones que más mueven la cifra y la que habría con otra respuesta.
 8. Las oraciones con cifras salen de una plantilla fija. El resto lo escribe el equipo. Un archivo recuerda con qué datos y textos se hizo, y pasa a "Desactualizado" si cambian.
 
@@ -58,6 +60,8 @@ Plantilla para responsables (`datos/plantilla.js`): sale del estándar, con list
 Actualización de una fuente (`dominio/medicion/actualizar.js`): dos filas son la misma si son idénticas o tienen el mismo código. Se conserva la decisión cuyo valor original no cambió. Antes de aplicar se ve cuántos registros entran, cambian y salen.
 
 Datos personales: Entregas busca correos, teléfonos, ubicaciones, números de 8 a 12 cifras, códigos de caso y posibles nombres en los textos que salen (`dominio/medicion/personales.js`). Se retiran del archivo, salvo lo que la persona conserve. La búsqueda es por forma: un nombre suelto o en minúsculas puede pasar.
+
+Estándar desde una hoja (`dominio/medicion/desde-hoja.js`): un estudio nuevo puede partir de un archivo que ya existe. La app propone el identificador, la clase de cada columna, sus respuestas y sus rangos. No marca números de fila, texto libre ni posibles datos personales, y lo que no se marca no entra al estudio. Al crear las variables se cargan los registros y falta elegir la respuesta que cuenta el primer indicador.
 
 Archivos difíciles (`datos/hojas.js`): se omiten títulos, totales y notas al pie. Una celda combinada hacia abajo vale para sus filas. Las hojas con los mismos encabezados, como una por distrito, se ofrecen unidas, con el nombre de cada hoja como columna. Un archivo con varias mediciones se carga por partes, y la app sigue con la que falta.
 

@@ -47,7 +47,7 @@ test("constructor: dos condiciones, con y y con o", () => {
   assert.deepEqual(cuentaDe(seis({ cond: [trata, litros] })).slice(0, 4), [1, 5, 1, 20]);
   // Con "o": 001, 003 y 004 por los litros; 002 no; 005 falta tratar; 006 falta litros. 3 de 4
   const o = seis({ une: "alguna", cond: [trata, litros] }); assert.deepEqual(cuentaDe(o).slice(0, 4), [3, 4, 2, 75]);
-  assert.match(cuenta(o), /Porcentaje de hogares con Trata "Sí" o Litros de 50 o más, entre los hogares con dato/);
+  assert.match(cuenta(o), /Porcentaje de hogares con Trata "Sí" o Litros de 50 o más, entre el total de hogares con dato/);
 });
 test("constructor: promedio y razón de totales", () => {
   // Litros por persona: 20, 10, 30, 10 y dos sin dato. 70 / 4 = 17.5. Con 005 entre 20/10 y 20/1, y 006 entre 10/2 y 100/2: 77/6 y 140/6

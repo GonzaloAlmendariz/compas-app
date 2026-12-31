@@ -24,7 +24,7 @@ export function Frase({ i, e, acciones: a }) {
     {i.tipo === "porcentaje" && <>donde {i.cond.length ? condiciones("cond") : anadir("cond", "Primera condición", "elegir variable", true)}</>}
     {i.tipo === "promedio" && <>de {numerica("num", "Variable que se promedia")}</>}
     {i.tipo === "razon" && <>de {numerica("num", "Variable del total")} entre el total de {numerica("den", "Variable del divisor")}</>}
-    {", "}{i.base.length ? <>solo entre {e.varios} donde {condiciones("base")}</> : <>entre los {e.varios} con dato</>}.
+    {", "}{i.base.length ? <>solo entre {e.varios} donde {condiciones("base")}</> : <>entre el total de {e.varios} con dato</>}.
   </p><p className="definicion__mas">{i.tipo === "porcentaje" && i.cond.length > 0 && anadir("cond", "Añadir condición", "Añadir condición")}{anadir("base", "Limitar la base", "Limitar la base")}</p></div>;
 }
 
@@ -38,7 +38,7 @@ export function Cuanto({ e, i, orden, conBarra }) {
   return <div className="cuanto"><b>{conUnidad(w, i, c.cifra)}</b><span>{m.nombre}, {i.tipo === "porcentaje" ? `${c.si} de ${c.conDato}` : contar(c.conDato, e.uno, e.varios)}</span>{conBarra && i.tipo === "porcentaje" && <Rango e={e} c={c} i={i} escala={escalaDe(e, i, [])} />}</div>;
 }
 
-const textoDelPaso = (e, i, x) => ({ todos: `Todos los ${e.varios}`, base: "Dentro del límite de la base", dato: "Con dato" })[x.id] ?? `${i.une === "alguna" && x.condicion !== i.cond[0] ? "O " : ""}${nombreVariable(variableDe(e, x.condicion.v))}: ${respuesta(e, x.condicion)}`;
+const textoDelPaso = (e, i, x) => ({ todos: `Total de ${e.varios}`, base: "Dentro del límite de la base", dato: "Con dato" })[x.id] ?? `${i.une === "alguna" && x.condicion !== i.cond[0] ? "O " : ""}${nombreVariable(variableDe(e, x.condicion.v))}: ${respuesta(e, x.condicion)}`;
 function ResultadoDelIndicador({ e, i, orden }) {
   const [cual, elegir] = useState(""), m = medicionesConDatos(e).at(-1)?.id, w = conIndicador(e, i.id);
   if (faltaEn(e, i) || !orden || !m) return <Cuanto e={e} i={i} orden={orden} />;
