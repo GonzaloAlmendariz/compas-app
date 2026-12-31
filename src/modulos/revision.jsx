@@ -1,10 +1,11 @@
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cambiar, useEstado } from "../estado/tienda.js";
+import { criteriosSinRespuesta, escriturasRepetidas, escriturasUsadas } from "../dominio/escrituras.js";
 import { rechazo } from "../dominio/registros.js";
 import { limpio } from "../dominio/util.js";
 import { PROBLEMA, grupoDe } from "../textos/estados.js";
-import { fecha, hoyIso } from "../textos/formatos.js";
+import { contar, fecha, hoyIso } from "../textos/formatos.js";
 import { textoProblema } from "../textos/problemas.js";
 import { Boton, Campo, CampoNumero, Encabezado, Panel, Vacio, cx } from "../ui/piezas.jsx";
 
@@ -12,7 +13,10 @@ const ordenados = (abiertos) => [...abiertos].sort((a, b) => PROBLEMA[grupoDe(a)
 
 export function Revision({ calculo, elemento, ir }) {
   const { trabajo } = useEstado();
-  const lista = ordenados(calculo.abiertos);
+  const [sueltas, soltar] = useState([]); // escrituras que se revisan una por una
+  const repetidas = escriturasRepetidas(trabajo.ficha, calculo.abiertos).filter((x) => !sueltas.includes(x.id)), vacios = criteriosSinRespuesta(calculo.productores, calculo.abiertos), juntas = new Set([...repetidas, ...vacios].flatMap((x) => x.ids));
+  const todos = ordenados(calculo.abiertos), suelta = elemento && todos.find((p) => p.productor === elemento)?.id;
+  const lista = todos.filter((p) => !juntas.has(p.id) || p.id === suelta);
   // La dirección puede traer el identificador de una persona: se abre su primer dato por revisar
   const de = (e) => (e && lista.find((p) => p.productor === e || p.opciones?.some((o) => o.uuid === e))?.id) || null;
   const [actual, elegir] = useState(() => de(elemento));
@@ -28,6 +32,7 @@ export function Revision({ calculo, elemento, ir }) {
   };
   const grupos = Object.keys(PROBLEMA).map((g) => [g, lista.filter((p) => grupoDe(p) === g)]).filter(([, l]) => l.length);
   const hechas = trabajo.correcciones;
+  const escritas = escriturasUsadas(trabajo.ficha, calculo.productores, trabajo.decisiones.escrituras);
   const confirmadas = calculo.problemas.filter((p) => p.resuelto);
 
   return (
@@ -35,7 +40,15 @@ export function Revision({ calculo, elemento, ir }) {
       <div className="vista__principal">
         <Encabezado titulo="Por revisar" />
         <div className="desplaza">
-          {!lista.length && <Vacio titulo={calculo.productores.length ? "No queda ningún dato por revisar." : "Todavía no hay registros cargados."} />}
+          {!lista.length && !repetidas.length && !vacios.length && <Vacio titulo={calculo.productores.length ? "No queda ningún dato por revisar." : "Todavía no hay registros cargados."} />}
+          {repetidas.length > 0 && <section className="grupo">
+            <h2>Respuestas escritas de otra forma <span className="apagado">{repetidas.length}</span></h2>
+            <ul className="lista">{repetidas.map((x) => <Escritura key={x.id} x={x} alSoltar={() => soltar([...sueltas, x.id])} />)}</ul>
+          </section>}
+          {vacios.length > 0 && <section className="grupo">
+            <h2>Criterios sin ninguna respuesta <span className="apagado">{vacios.length}</span></h2>
+            <ul className="lista">{vacios.map((x) => <li key={x.columna} className="lista__fila lista__fila--fija"><b>{x.texto}</b><span>Vacío en {contar(x.n, "evaluación", "evaluaciones")}. Si el archivo trae ese dato con otro encabezado, se elige al cargarlo.</span></li>)}</ul>
+          </section>}
           {grupos.map(([g, l]) => (
             <section key={g} className="grupo">
               <h2>{PROBLEMA[g].titulo} <span className="apagado">{l.length}</span></h2>
@@ -45,9 +58,11 @@ export function Revision({ calculo, elemento, ir }) {
               })}</ul>
             </section>
           ))}
-          {hechas.length + confirmadas.length > 0 && (
-            <details className="grupo historial"><summary>Resueltos <span className="apagado">{hechas.length + confirmadas.length}</span></summary>
+          {hechas.length + confirmadas.length + escritas.length > 0 && (
+            <details className="grupo historial"><summary>Resueltos <span className="apagado">{hechas.length + confirmadas.length + escritas.length}</span></summary>
               <ul className="lista">
+                {escritas.map((x) => <li key={x.id} className="lista__fila lista__fila--fija"><b>"{x.texto}"<span>{fecha(x.fecha)}</span></b><span>Se lee como "{x.rotulo}" en {contar(x.n, "respuesta", "respuestas")}</span>
+                  <Boton tipo="enlace" onClick={() => cambiar((t) => { const { [x.id]: _, ...escrituras } = t.decisiones.escrituras; return { decisiones: { ...t.decisiones, escrituras } }; }, "Equivalencia retirada")}>Retirar</Boton></li>)}
                 {hechas.map((c) => <li key={c.uuid + c.columna} className="lista__fila lista__fila--fija"><b>{c.nombre || "Sin nombre"}<span>{fecha(c.fecha)}</span></b><span>{c.pregunta}: de "{c.antes || "vacío"}" a "{c.rotulo}". {c.motivo}</span>
                   <Boton tipo="enlace" onClick={() => cambiar((t) => ({ correcciones: t.correcciones.filter((k) => k !== c) }), "Corrección retirada")}>Retirar</Boton></li>)}
                 {confirmadas.map((p) => <li key={p.id} className="lista__fila lista__fila--fija"><b>{persona(p)?.nombre}<span>{persona(p)?.codigo}</span></b><span>{p.tipo === "homonimo" ? "Confirmado: son personas distintas" : `Registro elegido: ${fecha(p.opciones.find((o) => o.uuid === p.usado)?.fecha) || "sin fecha"}`}</span>
@@ -65,6 +80,17 @@ export function Revision({ calculo, elemento, ir }) {
         </Panel>
       )}
     </div>
+  );
+}
+
+/** Una misma escritura repetida en varias respuestas: se elige una opción de la ficha para todas. */
+function Escritura({ x, alSoltar }) {
+  const [rotulo, elegir] = useState(x.propuesta), o = x.opciones.find((y) => y.rotulo === rotulo), parcial = o && o.criterios < x.criterios;
+  const usar = () => cambiar((t) => ({ decisiones: { ...t.decisiones, escrituras: { ...t.decisiones.escrituras, [x.id]: { texto: x.texto, rotulo, fecha: hoyIso() } } } }), `"${x.texto}" se lee como "${rotulo}"`);
+  return (
+    <li className="lista__fila lista__fila--fija escritura"><b>"{x.texto}"<span>{x.ambito === "tipo" ? `Tipo de producción, ${contar(x.n, "registro", "registros")}` : `${contar(x.n, "respuesta", "respuestas")} en ${contar(x.criterios, "criterio", "criterios")}`}</span></b>
+      <Campo rotulo="Opción de la ficha" nota={parcial ? `${contar(x.criterios - o.criterios, "criterio no tiene", "criterios no tienen")} esta opción y ${x.criterios - o.criterios === 1 ? "sigue" : "siguen"} por revisar.` : x.propuesta && rotulo === x.propuesta ? "Se propone porque se escribe parecido." : null}><select value={rotulo} onChange={(e) => elegir(e.target.value)}><option value="">Elegir</option>{x.opciones.map((y) => <option key={y.rotulo} value={y.rotulo}>{y.rotulo}</option>)}</select></Campo>
+      <div className="botones"><Boton tipo="principal" motivo={rotulo ? "" : "Falta elegir una opción"} onClick={usar}>Usar en todas</Boton><Boton tipo="enlace" onClick={alSoltar}>Revisar una por una</Boton></div></li>
   );
 }
 

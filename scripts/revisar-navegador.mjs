@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
 const TODAS = [
   "",
+  "#inicio",
   "#indicador-cierre",
   "#indicador-cierre >> .indicadores li:last-child button",
   "#indicador-comparacion",
@@ -70,11 +71,13 @@ const TODAS = [
   "#regiones",
   "#ficha",
   "#archivo",
+  "#archivo >> archivo Listado de visitas/Cód.;Nombre;Región;Tipo;Fecha;Cuaderno;Mapa/Z-1;Ana;Cumbre;Agrícola;2026-10-05;Cumple;Cumple/Z-2;Luz;Cumbre;Agrícola;2026-10-06;Cumple;No",
+  "#archivo >> archivo Listado de visitas/Cód.;Nombre;Región;Tipo;Fecha;Cuaderno;Mapa/Z-1;Ana;Cumbre;Agrícola;2026-10-05;Cumple;Cumple/Z-2;Luz;Cumbre;Agrícola;2026-10-06;Cumple;No >> text=Cargar 2 registros >> nav a:has-text(\"Por revisar\")",
   "#fuentes >> archivos código;tratamiento;litros;integrantes;región/H-801;Hervida;40;4;Ribera|código;tratamiento/H-802;No|a;b/1;2",
-  "#entregas >> text=Crear desde una hoja",
-  "#entregas >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
-  "#entregas >> text=Crear estudio",
-  "#entregas >> text=Crear estudio >> .nodo .ranura",
+  "#inicio >> text=Crear desde una hoja",
+  "#inicio >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
+  "#inicio >> text=Crear estudio",
+  "#inicio >> text=Crear estudio >> .nodo .ranura",
   "#entregas",
 ];
 const servidor = createServer((_, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(readFileSync(new URL("../publicado/app.html", import.meta.url))); }).listen(0, "127.0.0.1");
@@ -183,7 +186,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
     await asentar(pagina);
     for (const p of pulsar) {
       if (p.startsWith("archivos ")) { await pagina.locator("input[type=file]").first().setInputFiles(p.slice(9).split("|").map((x, k) => ({ name: `lista ${k + 1} cierre.csv`, mimeType: "text/csv", buffer: Buffer.from(x.replaceAll("/", "\n")) }))); await asentar(pagina); continue; } // varios archivos, separados por "|"
-      if (p.startsWith("archivo ")) { await pagina.locator("input[type=file]").first().setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(p.slice(8).replaceAll("/", "\n")) }); await asentar(pagina); continue; } // un archivo de una hoja, con las filas separadas por "/"
+      if (p.startsWith("archivo ")) { await pagina.locator("input[type=file]").first().setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(p.slice(8).replaceAll("/", "\n")) }); await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await asentar(pagina); continue; } // los colores de un botón que cambia de tipo tardan un cuadro. Un archivo de una hoja, con las filas separadas por "/"
       if (p.startsWith("tecla ")) { await pagina.keyboard.press(p.slice(6)); await asentar(pagina); continue; }
       const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista y en un campo escribe
       await (opcion ? en.selectOption(opcion, { timeout: 2000 }).catch(() => en.fill(opcion, { timeout: 2000 })) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));

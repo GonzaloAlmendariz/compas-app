@@ -16,12 +16,12 @@ export function hojasDeResultados(lista, ficha, periodos = []) {
       ["Código", "Nombre", "Región", "Tipo", "Fecha", "Evaluó", "Puntaje", "Mínimo posible", "Máximo posible", "Resultado", "Criterios críticos incumplidos", "Datos por revisar", ...partes.map((p) => `Aporte: ${p}`), ...(hay ? ["Periodo", "Puntaje anterior", "Cambio del puntaje"] : [])],
       ...lista.map((p) => { const e = p.evaluacion; return [p.codigo, p.nombre, p.region, p.tipo, p.fecha, p.evaluador, e.puntaje, e.minimo, e.maximo, nombre[p.resultado], e.alertas.map((a) => `${a.criterio.texto} ${a.respuesta}`).join(" | "), p.problemas.length, ...ficha.partes.map((_, i) => (e.partes[i] ? redondear(e.partes[i].aporte, 2) : null)), ...(hay ? [periodo(p), p.anterior?.evaluacion.puntaje ?? null, p.anterior ? cambioDe(p.anterior, p).puntaje : null] : [])]; }),
     ] },
-    { nombre: "Cálculo", anchos: [12, 30, 26, 26, 52, 22, 10, 14, 10, 14], filas: [
-      ["Código", "Nombre", "Parte", "Sección", "Criterio", "Respuesta", "Puntos", "Peso efectivo (%)", "Aporte", "Corregido"],
+    { nombre: "Cálculo", anchos: [12, 30, 26, 26, 52, 22, 10, 14, 10, 14, 26], filas: [
+      ["Código", "Nombre", "Parte", "Sección", "Criterio", "Respuesta", "Puntos", "Peso efectivo (%)", "Aporte", "Corregido", "Escrito en el archivo"],
       ...lista.flatMap((p) => p.evaluacion.partes.flatMap((x) => x.secciones.flatMap((s) => s.criterios.map((c) => [
         p.codigo, p.nombre, x.parte.nombre, s.seccion.nombre, c.criterio.texto,
         c.estado === "ok" || c.estado === "noAplica" ? c.respuesta : `${RESPUESTA[c.estado]}${c.crudo ? `: ${c.crudo}` : ""}`,
-        c.estado === "ok" ? c.puntos : null, redondear(c.peso, 4), c.aporte === null ? null : redondear(c.aporte, 4), p.correcciones.some((k) => k.columna === c.criterio.columna) ? "Sí" : "",
+        c.estado === "ok" ? c.puntos : null, redondear(c.peso, 4), c.aporte === null ? null : redondear(c.aporte, 4), p.correcciones.some((k) => k.columna === c.criterio.columna) ? "Sí" : "", p.escritos?.[c.criterio.columna] ?? "",
       ])))),
     ] },
     { nombre: "Por revisar", anchos: [12, 30, 70], filas: [["Código", "Nombre", "Dato por revisar"], ...lista.flatMap((p) => p.problemas.map((x) => [p.codigo, p.nombre, textoProblema(x)]))] },

@@ -51,7 +51,7 @@ export function criticosIncumplidos(lista) {
 export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy = "9999", textos = {}, aspecto = {}, periodo = "", antes = null, sinPeriodo = 0 } = {}) {
   if (!lista.length) return null;
   const general = parte("Total", lista, ficha), n = lista.length, [alto] = general.partes, { minimo, maximo } = rangoDelPrimerNivel(lista, ficha), cuenta = Object.fromEntries(general.partes.map((x) => [x.id, x.n]));
-  const criticos = criticosIncumplidos(lista), corregidos = lista.filter((p) => p.correcciones.length).length, porRevisar = lista.filter((p) => p.problemas.length).length, fechas = lista.map((p) => p.fecha).filter((x) => x && x <= hoy).sort(), futuras = lista.filter((p) => p.fecha > hoy).length;
+  const criticos = criticosIncumplidos(lista), corregidos = lista.filter((p) => p.correcciones.length).length, escritas = lista.reduce((s, p) => s + Object.keys(p.escritos ?? {}).length, 0), porRevisar = lista.filter((p) => p.problemas.length).length, fechas = lista.map((p) => p.fecha).filter((x) => x && x <= hoy).sort(), futuras = lista.filter((p) => p.fecha > hoy).length;
   const cambio = antes ? cambioEntre(ficha, antes.lista, lista, [antes.nombre, periodo]) : null;
   const sinPuntaje = n - general.conPuntaje;
   return {
@@ -69,6 +69,7 @@ export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy =
       ...(futuras ? [`${n1(futuras, "evaluación tiene", "evaluaciones tienen")} una fecha posterior a la del informe.`] : []),
       ...(porRevisar ? [`${n1(porRevisar, "evaluación tiene", "evaluaciones tienen")} datos por revisar.`] : []),
       ...(corregidos ? [`${n1(corregidos, "evaluación tiene", "evaluaciones tienen")} respuestas corregidas en la app. El registro original se conserva.`] : []),
+      ...(escritas ? [`${n1(escritas, "respuesta estaba escrita", "respuestas estaban escritas")} de otra forma y se ${escritas === 1 ? "leyó" : "leyeron"} con la opción de la ficha que eligió el equipo.`] : []),
       ...(filtros ? [`El informe incluye solo una parte de las evaluaciones: ${filtros}.`] : []),
       "Los resultados describen a quienes fueron evaluados. No representan a otras personas si no se eligieron con una muestra.", "El puntaje ordena la información. No equivale a una certificación ni la reemplaza."],
     ficha: { partes: ficha.partes.map((p) => ({ nombre: p.nombre, peso: p.peso, secciones: ficha.secciones.filter((s) => s.parte === p.id).map((s) => ({ nombre: s.nombre, peso: s.peso, criterios: s.criterios.length, tipos: s.tipos?.length ? s.tipos.map((t) => ficha.catalogos.tipo.find((x) => x.valor === t)?.rotulo ?? t).join(", ") : "Todos" })) })), niveles: ficha.niveles.map((x, i) => [x.nombre, i ? `De ${x.desde} a menos de ${ficha.niveles[i - 1].desde}` : `Desde ${x.desde}`]) },

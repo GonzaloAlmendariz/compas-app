@@ -92,7 +92,7 @@ export function conHojasUnidas(e, hojas) {
   }
   const unidas = [...grupos.values()].filter((g) => g.length > 1).map((g) => {
     const cab = g[0].t.filas[0].filter(Boolean);
-    return { nombre: g.length === 2 ? `${g[0].h.nombre} y ${g[1].h.nombre}, unidas` : `${g.length} hojas unidas`, filas: [[...cab, DE_HOJA], ...g.flatMap(({ h, t }) => { const lugar = cab.map((c) => t.filas[0].findIndex((x) => clave(x) === clave(c))); return t.filas.slice(1).map((f) => [...lugar.map((j) => f[j] ?? ""), h.nombre]); })] };
+    return { nombre: g.length === 2 ? `${g[0].h.nombre} y ${g[1].h.nombre}, unidas` : `${g.length} hojas unidas`, filas: [[...cab, DE_HOJA], ...g.flatMap(({ h, t }) => { const lugar = cab.map((c) => t.filas[0].findIndex((x) => clave(x) === clave(c))); return t.filas.slice(1).map((f) => [...lugar.map((j) => f[j] ?? ""), h.nombre]); })], de: g.map(({ h }) => h) };
   });
   return [...unidas, ...hojas];
 }

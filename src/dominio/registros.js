@@ -3,9 +3,10 @@
 // registro   = { uuid, valores: { [columna]: valor }, enviado }
 // correccion = { uuid, columna, antes, valor, motivo, fecha }
 // periodos   = [{ id, nombre, desde }]: con ellos, cada persona tiene una evaluación por periodo. Ver periodos.js
-// decisiones = { repetidos: { [codigo|tipo]: uuid elegido }, homonimos: { [clave del par]: "distintas" } }
+// decisiones = { repetidos: { [codigo|tipo]: uuid elegido }, homonimos: { [clave del par]: "distintas" }, escrituras: ver escrituras.js }
 import { evaluar, leerRespuesta, resultadoDe } from "./evaluar.js";
 import { criteriosDe } from "./ficha.js";
+import { lectorDeEscrituras } from "./escrituras.js";
 import { ligar, periodoDe } from "./periodos.js";
 import { clave, fechaIso, limpio } from "./util.js";
 
@@ -14,20 +15,20 @@ export const normalizarCodigo = (v) => limpio(v).toUpperCase().replace(/\s/g, ""
 const rotuloDe = (lista, valor) => lista?.find((x) => clave(x.valor) === clave(valor) || clave(x.rotulo) === clave(valor))?.rotulo ?? limpio(valor);
 
 /** Aplica las correcciones sin tocar el registro original. */
-function corregido(registro, correcciones) {
-  const suyas = correcciones.filter((c) => c.uuid === registro.uuid);
-  if (!suyas.length) return { valores: registro.valores, correcciones: [] };
-  const valores = { ...registro.valores };
-  for (const c of suyas) valores[c.columna] = c.valor;
-  return { valores, correcciones: suyas };
+function corregido(registro, correcciones, leer) {
+  const { valores: leidos, escritos } = leer(registro.valores), suyas = correcciones.filter((c) => c.uuid === registro.uuid);
+  if (!suyas.length) return { valores: leidos, escritos, correcciones: [] };
+  const valores = { ...leidos };
+  for (const c of suyas) { valores[c.columna] = c.valor; delete escritos[c.columna]; } // la corrección de una persona manda
+  return { valores, escritos, correcciones: suyas };
 }
 
 /** Datos con los que se identifica y ordena un registro. */
-function identificar(ficha, registro, correcciones) {
-  const { valores, correcciones: suyas } = corregido(registro, correcciones);
+function identificar(ficha, registro, correcciones, leer) {
+  const { valores, escritos, correcciones: suyas } = corregido(registro, correcciones, leer);
   const v = (campo) => valores[ficha.campos[campo]];
   return {
-    uuid: registro.uuid, enviado: registro.enviado ?? "", valores, correcciones: suyas,
+    uuid: registro.uuid, enviado: registro.enviado ?? "", valores, escritos, correcciones: suyas,
     codigo: normalizarCodigo(v("codigo")), nombre: limpio(v("nombre")),
     region: rotuloDe(ficha.catalogos.region, v("region")), tipo: rotuloDe(ficha.catalogos.tipo, v("tipo")),
     fecha: fechaIso(v("fecha")), fechaCruda: limpio(v("fecha")), evaluador: limpio(v("evaluador")),
@@ -42,12 +43,12 @@ const masReciente = (a, b) => b.fecha.localeCompare(a.fecha) || String(b.enviado
  */
 export function procesar(ficha, { registros, correcciones = [], decisiones = {}, periodos = [] }, hoy) {
   const problemas = [];
-  const unicos = [], porUuid = new Set();
+  const leer = lectorDeEscrituras(ficha, decisiones.escrituras), unicos = [], porUuid = new Set();
   let copias = 0;
   for (const r of registros) {
     if (porUuid.has(r.uuid)) { copias++; continue; } // el mismo envío dos veces: no hay nada que elegir
     porUuid.add(r.uuid);
-    unicos.push(identificar(ficha, r, correcciones));
+    unicos.push(identificar(ficha, r, correcciones, leer));
   }
 
   const grupos = new Map(), sinPeriodo = new Map(); // la clave de antes de definir los periodos, para no perder lo ya decidido
@@ -73,7 +74,7 @@ export function procesar(ficha, { registros, correcciones = [], decisiones = {},
     for (const [campo, nombre] of [["codigo", "código"], ["nombre", "nombre"], ["region", "región"]])
       if (!usado[campo]) problema({ tipo: "identificacion", campo, columna: ficha.campos[campo], texto: `Falta el ${nombre}`.replace("el región", "la región"), estado: "vacio" });
     if (evaluacion.sinBase === "tipo")
-      problema({ tipo: "identificacion", campo: "tipo", columna: ficha.campos.tipo, texto: usado.tipo ? `Tipo de producción no reconocido: ${usado.tipo}` : "Falta el tipo de producción", estado: usado.tipo ? "noReconocido" : "vacio", impide: true });
+      problema({ tipo: "identificacion", campo: "tipo", columna: ficha.campos.tipo, crudo: usado.tipo, texto: usado.tipo ? `Tipo de producción no reconocido: ${usado.tipo}` : "Falta el tipo de producción", estado: usado.tipo ? "noReconocido" : "vacio", impide: true });
     else if (evaluacion.sinBase) problema({ tipo: "sinBase", texto: `Ningún criterio de "${evaluacion.sinBase}" aplica`, impide: true });
     if (!usado.fecha) problema({ tipo: "identificacion", campo: "fecha", columna: ficha.campos.fecha, texto: usado.fechaCruda ? `Fecha no reconocida: ${usado.fechaCruda}` : "Falta la fecha", estado: usado.fechaCruda ? "noReconocido" : "vacio" });
     else if (usado.fecha > hoy) problema({ tipo: "identificacion", campo: "fecha", columna: ficha.campos.fecha, texto: "La fecha es posterior a hoy", estado: "fueraDeRango" });
