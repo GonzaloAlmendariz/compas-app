@@ -18192,6 +18192,13 @@ p > .boton--enlace { min-height: 24px; }
   var gzhl = function(o2) {
     return 10 + (o2.filename ? o2.filename.length + 1 : 0);
   };
+  var zls = function(d, dict) {
+    if ((d[0] & 15) != 8 || d[0] >> 4 > 7 || (d[0] << 8 | d[1]) % 31)
+      err(6, "invalid zlib data");
+    if ((d[1] >> 5 & 1) == +!dict)
+      err(6, "invalid zlib data: " + (d[1] & 32 ? "need" : "unexpected") + " dictionary");
+    return (d[1] >> 3 & 4) + 2;
+  };
   function deflateSync(data, opts) {
     return dopt(data, opts || {}, 0, 0);
   }
@@ -18211,6 +18218,9 @@ p > .boton--enlace { min-height: 24px; }
     if (sc < 0 || su > sc * 1032)
       err(6, "invalid gzip data");
     return inflt(data.subarray(st, -8), { i: 2 }, opts && opts.out || new u8(su), opts && opts.dictionary);
+  }
+  function unzlibSync(data, opts) {
+    return inflt(data.subarray(zls(data, opts && opts.dictionary), -4), { i: 2 }, opts && opts.out, opts && opts.dictionary);
   }
   var fltn = function(d, p2, t, o2) {
     for (var k in d) {
@@ -20157,8 +20167,8 @@ p > .boton--enlace { min-height: 24px; }
     const d = /* @__PURE__ */ new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   };
-  var fecha = (iso) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
+  var fecha = (iso2) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso2 ?? "");
     return m ? `${Number(m[3])} ${MESES[Number(m[2]) - 1]} ${m[1]}` : "";
   };
   var decimal = (x2, n3 = 1) => x2 === null || x2 === void 0 ? "" : Number(x2).toFixed(n3);
@@ -20294,9 +20304,322 @@ p > .boton--enlace { min-height: 24px; }
     return [{ nombre: "Datos", filas: filas2.filter((f) => f.some((x2) => x2 !== "")) }];
   }
 
+  // src/datos/estadisticos.js
+  var DANADO = "El archivo está dañado o incompleto";
+  var DIA = 864e5;
+  var iso = (ms, hora) => {
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, hora ? 16 : 10).replace("T", " ");
+  };
+  var decodificador = (nombre) => {
+    try {
+      return new TextDecoder(nombre || "windows-1252");
+    } catch {
+      return new TextDecoder("windows-1252");
+    }
+  };
+  var antiguo = { decode(b) {
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(b);
+    } catch {
+      return new TextDecoder("windows-1252").decode(b);
+    }
+  } };
+  function enHojas(columnas, filas2) {
+    if (!filas2.length) throw new Error("El archivo tiene variables y ningún registro");
+    const vistas = new Map(columnas.map((c) => [c.etiqueta, columnas.filter((x2) => x2.etiqueta === c.etiqueta).length])), nombres = columnas.map((c) => c.nombre);
+    const etiquetas = columnas.map((c) => !c.etiqueta ? c.nombre : vistas.get(c.etiqueta) > 1 ? `${c.etiqueta} (${c.nombre})` : c.etiqueta), propias = etiquetas.some((x2, i2) => x2 !== nombres[i2]);
+    return [...propias ? [{ nombre: "Etiquetas de las variables", filas: [etiquetas, ...filas2] }] : [], { nombre: "Nombres de las variables", filas: [nombres, ...filas2] }];
+  }
+  var positivo = (n3) => {
+    if (!(n3 >= 0 && n3 < 2 ** 31)) throw new Error(DANADO);
+    return n3;
+  };
+  var cuidado = (f) => (bytes) => {
+    try {
+      return f(bytes);
+    } catch (x2) {
+      if (x2 instanceof RangeError || x2 instanceof TypeError || /invalid|unexpected|flate/i.test(x2.message)) throw new Error(DANADO);
+      throw x2;
+    }
+  };
+  var FECHAS_SPSS = /* @__PURE__ */ new Set([20, 23, 24, 28, 29, 30, 38, 39]);
+  var CON_HORA = /* @__PURE__ */ new Set([22, 41]);
+  var DE_1582 = 12219379200;
+  var esSpss = (b) => b[0] === 36 && b[1] === 70 && b[2] === 76 && (b[3] === 50 || b[3] === 51);
+  var leerSav = cuidado((bytes) => {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), le = v.getInt32(64, true) === 2 || v.getInt32(64, true) === 3, i322 = (p3) => v.getInt32(p3, le), f64 = (p3) => v.getFloat64(p3, le), i64 = (p3) => Number(v.getBigInt64(p3, le));
+    const compresion = i322(72), sesgo = f64(84), crudas = [], rotulos = [], textoLargo = [];
+    let p2 = 176, codigo2 = "", extension = {};
+    for (; ; ) {
+      const tipo = i322(p2);
+      p2 += 4;
+      if (tipo === 2) {
+        const ancho = i322(p2), conEtiqueta = i322(p2 + 4), perdidos2 = i322(p2 + 8), formato = i322(p2 + 12) >> 16 & 255, nombre = bytes.subarray(p2 + 20, p2 + 28);
+        p2 += 28;
+        let etiqueta = null;
+        if (conEtiqueta) {
+          const n3 = positivo(i322(p2));
+          etiqueta = bytes.subarray(p2 + 4, p2 + 4 + n3);
+          p2 += 4 + Math.ceil(n3 / 4) * 4;
+        }
+        p2 += Math.abs(perdidos2) * 8;
+        crudas.push({ ancho, formato, nombre, etiqueta });
+      } else if (tipo === 3) {
+        const n3 = i322(p2), valores2 = [];
+        p2 += 4;
+        for (let k = 0; k < n3; k++) {
+          const l = bytes[p2 + 8];
+          valores2.push([p2, bytes.subarray(p2 + 9, p2 + 9 + l)]);
+          p2 += 8 + Math.ceil((l + 1) / 8) * 8;
+        }
+        if (i322(p2) !== 4) throw new Error(DANADO);
+        const m = i322(p2 + 4);
+        p2 += 8;
+        rotulos.push({ valores: valores2, en: Array.from({ length: m }, (_, k) => i322(p2 + 4 * k) - 1) });
+        p2 += 4 * m;
+      } else if (tipo === 6) p2 += 4 + 80 * positivo(i322(p2));
+      else if (tipo === 7) {
+        const sub = i322(p2), largo = positivo(i322(p2 + 4)) * positivo(i322(p2 + 8)), d = bytes.subarray(p2 + 12, p2 + 12 + largo);
+        if (sub === 20) codigo2 = new TextDecoder().decode(d);
+        else if (sub === 3 && !codigo2) {
+          const c = i322(p2 + 12 + 28);
+          codigo2 = c === 65001 ? "utf-8" : c > 1e3 ? `windows-${c}` : "";
+        } else if (sub === 21) textoLargo.push(p2 + 12, largo);
+        else extension[sub] = d;
+        p2 += 12 + largo;
+      } else if (tipo === 999) {
+        p2 += 4;
+        break;
+      } else throw new Error(DANADO);
+    }
+    const td2 = decodificador(codigo2.trim()), txt = (b) => td2.decode(b).replace(/[\s\0]+$/, "");
+    const pares = (sub) => new Map(txt(extension[sub] ?? new Uint8Array()).split("	").map((x2) => x2.replace(/\0/g, "").split("=")).filter((x2) => x2.length === 2)), largos = pares(13), muyLargos = pares(14);
+    const columnas = [];
+    let casillero = 0;
+    for (let k = 0; k < crudas.length; k++) {
+      const c = crudas[k];
+      if (c.ancho === -1) {
+        casillero++;
+        continue;
+      }
+      const corto2 = txt(c.nombre), n3 = Number(muyLargos.get(corto2)) || 0, partes3 = [];
+      let falta3 = n3 ? Math.ceil(n3 / 252) : 1;
+      const col3 = { desde: k, nombre: largos.get(corto2) ?? corto2, etiqueta: c.etiqueta ? limpio(txt(c.etiqueta)) : "", ancho: c.ancho, largo: n3, formato: c.formato, partes: partes3, rotulos: /* @__PURE__ */ new Map() };
+      columnas.push(col3);
+      for (; ; ) {
+        partes3.push([casillero]);
+        casillero++;
+        while (crudas[k + 1]?.ancho === -1) {
+          k++;
+          casillero++;
+        }
+        if (--falta3 < 1 || !crudas[k + 1]) break;
+        k++;
+      }
+    }
+    for (const r2 of rotulos) for (const j of r2.en) {
+      const c = columnas.find((x2) => x2.desde === j);
+      if (c) for (const [q, t] of r2.valores) c.rotulos.set(c.ancho ? txt(bytes.subarray(q, q + 8)) : f64(q), limpio(txt(t)));
+    }
+    for (let t = 0; t < textoLargo.length; t += 2) {
+      let q = textoLargo[t];
+      const fin = q + textoLargo[t + 1];
+      while (q < fin) {
+        const a = positivo(i322(q)), nombre = txt(bytes.subarray(q + 4, q + 4 + a));
+        q += 4 + a;
+        const m = i322(q + 4);
+        q += 8;
+        const c = columnas.find((x2) => x2.nombre.toUpperCase() === nombre.toUpperCase());
+        for (let k = 0; k < m; k++) {
+          const b = positivo(i322(q)), valor2 = txt(bytes.subarray(q + 4, q + 4 + b));
+          q += 4 + b;
+          const l = positivo(i322(q)), rotulo2 = limpio(txt(bytes.subarray(q + 4, q + 4 + l)));
+          q += 4 + l;
+          c?.rotulos.set(valor2, rotulo2);
+        }
+      }
+    }
+    const datos = compresion === 0 ? bytes.subarray(p2) : descomprimir(compresion === 2 ? bloquesZ(bytes, v, p2, i64, i322) : bytes.subarray(p2), sesgo, le);
+    const w = new DataView(datos.buffer, datos.byteOffset, datos.byteLength), paso3 = casillero * 8, filas2 = [];
+    if (!paso3) throw new Error(DANADO);
+    for (let q = 0; q + paso3 <= datos.length; q += paso3) filas2.push(columnas.map((c) => {
+      if (c.ancho) {
+        const n3 = c.partes.length, junto = n3 === 1 ? datos.subarray(q + c.partes[0][0] * 8, q + c.partes[0][0] * 8 + c.ancho) : Uint8Array.from(c.partes.flatMap(([s]) => [...datos.subarray(q + s * 8, q + s * 8 + 255)]).slice(0, c.largo)), t = limpio(txt(junto));
+        return c.rotulos.get(t) ?? t;
+      }
+      const x2 = w.getFloat64(q + c.partes[0][0] * 8, le);
+      if (x2 <= -Number.MAX_VALUE || !Number.isFinite(x2)) return "";
+      if (c.rotulos.has(x2)) return c.rotulos.get(x2);
+      return FECHAS_SPSS.has(c.formato) ? iso((x2 - DE_1582) * 1e3) : CON_HORA.has(c.formato) ? iso((x2 - DE_1582) * 1e3, true) : x2;
+    }));
+    if (filas2.length < i322(80)) throw new Error(DANADO);
+    return enHojas(columnas, filas2);
+  });
+  function bloquesZ(bytes, v, p2, i64, i322) {
+    const q = i64(p2 + 8), n3 = i322(q + 20), partes3 = [];
+    for (let k = 0; k < n3; k++) {
+      const r2 = q + 24 + 24 * k, desde = i64(r2 + 8), largo = i322(r2 + 20);
+      partes3.push(unzlibSync(bytes.subarray(desde, desde + largo)));
+    }
+    const out = new Uint8Array(partes3.reduce((a, x2) => a + x2.length, 0));
+    let d = 0;
+    for (const x2 of partes3) {
+      out.set(x2, d);
+      d += x2.length;
+    }
+    return out;
+  }
+  function descomprimir(b, sesgo, le) {
+    let out = new Uint8Array(Math.max(1024, b.length * 3)), v = new DataView(out.buffer), n3 = 0;
+    const lugar3 = () => {
+      if (n3 + 8 > out.length) {
+        const x2 = new Uint8Array(out.length * 2);
+        x2.set(out);
+        out = x2;
+        v = new DataView(x2.buffer);
+      }
+    };
+    for (let p2 = 0; p2 + 8 <= b.length; ) {
+      const orden = b.subarray(p2, p2 + 8);
+      p2 += 8;
+      for (const c of orden) {
+        if (c === 0) continue;
+        if (c === 252) return out.subarray(0, n3);
+        lugar3();
+        if (c === 253) {
+          if (p2 + 8 > b.length) return out.subarray(0, n3);
+          out.set(b.subarray(p2, p2 + 8), n3);
+          p2 += 8;
+        } else if (c === 254) out.fill(32, n3, n3 + 8);
+        else v.setFloat64(n3, c === 255 ? -Number.MAX_VALUE : c - sesgo, le);
+        n3 += 8;
+      }
+    }
+    return out.subarray(0, n3);
+  }
+  var DE_1960 = 3653 * DIA;
+  var TOPE = { b: 100, i: 32740, l: 2147483620 };
+  var PERDIDO = 2147483621;
+  var NUM = { 65526: ["d", 8], 65527: ["f", 4], 65528: ["l", 4], 65529: ["i", 2], 65530: ["b", 1] };
+  var NUM_ANTES = { 255: 65526, 254: 65527, 253: 65528, 252: 65529, 251: 65530 };
+  var esStata = (b) => b[0] === 60 && new TextDecoder("latin1").decode(b.subarray(0, 11)) === "<stata_dta>" || [113, 114, 115].includes(b[0]) && (b[1] === 1 || b[1] === 2) && b[2] === 1;
+  var leerDta = cuidado((bytes) => {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), latin = new TextDecoder("latin1"), nueva = bytes[0] === 60;
+    let version = bytes[0], le = bytes[1] === 2, K, N, nombres, tipos, formatos, deRotulo, etiquetas, datos, finRotulos, rotulosEn, strls = null;
+    if (nueva) {
+      const cabeza4 = latin.decode(bytes.subarray(0, 200));
+      version = Number(/<release>(\d+)/.exec(cabeza4)?.[1]);
+      le = /<byteorder>LSF/.test(cabeza4);
+      if (![117, 118, 119].includes(version)) throw new Error("Esta versión de Stata no se puede leer. Guárdalo con saveold o expórtalo como .csv");
+      const k = cabeza4.indexOf("<K>") + 3, n3 = cabeza4.indexOf("<N>") + 3, mapa2 = latin.decode(bytes.subarray(0, Math.min(bytes.length, 2e3))).indexOf("<map>") + 5, en = (i2, marca2) => Number(v.getBigInt64(mapa2 + 8 * i2, le)) + marca2.length + 2;
+      K = version === 119 ? v.getUint32(k, le) : v.getUint16(k, le);
+      N = version === 117 ? v.getUint32(n3, le) : Number(v.getBigUint64(n3, le));
+      if (K * 40 > bytes.length || Number(v.getBigInt64(mapa2 + 8 * 13, le)) > bytes.length) throw new Error(DANADO);
+      const td3 = version === 117 ? antiguo : decodificador("utf-8"), L3 = version === 117 ? [33, 49, 33, 81] : [129, 57, 129, 321];
+      const lista2 = (p2, ancho2) => Array.from({ length: K }, (_, i2) => cadena(td3, bytes.subarray(p2 + i2 * ancho2, p2 + (i2 + 1) * ancho2)));
+      const q = en(2, "variable_types");
+      tipos = Array.from({ length: K }, (_, i2) => v.getUint16(q + 2 * i2, le));
+      nombres = lista2(en(3, "varnames"), L3[0]);
+      formatos = lista2(en(5, "formats"), L3[1]);
+      deRotulo = lista2(en(6, "value_label_names"), L3[2]);
+      etiquetas = lista2(en(7, "variable_labels"), L3[3]);
+      datos = en(9, "data");
+      strls = { td: td3, desde: en(10, "strls") };
+      rotulosEn = en(11, "value_labels");
+      finRotulos = Number(v.getBigInt64(mapa2 + 8 * 12, le)) - 15;
+    } else {
+      K = v.getUint16(4, le);
+      N = v.getUint32(6, le);
+      const td3 = antiguo, F = version === 113 ? 12 : 49;
+      let p2 = 109;
+      const lista2 = (ancho2) => {
+        const l = Array.from({ length: K }, (_, i2) => cadena(td3, bytes.subarray(p2 + i2 * ancho2, p2 + (i2 + 1) * ancho2)));
+        p2 += K * ancho2;
+        return l;
+      };
+      tipos = Array.from(bytes.subarray(p2, p2 + K), (t) => NUM_ANTES[t] ?? t);
+      p2 += K;
+      nombres = lista2(33);
+      p2 += 2 * (K + 1);
+      formatos = lista2(F);
+      deRotulo = lista2(33);
+      etiquetas = lista2(81);
+      for (; ; ) {
+        const t = bytes[p2], n3 = v.getInt32(p2 + 1, le);
+        p2 += 5;
+        if (!t && !n3) break;
+        if (n3 < 0 || p2 + n3 > bytes.length) throw new Error(DANADO);
+        p2 += n3;
+      }
+      datos = p2;
+      strls = { td: td3 };
+      finRotulos = bytes.length;
+    }
+    const { td: td2 } = strls, ancho = (t) => t === 32768 ? 8 : NUM[t]?.[1] ?? t, paso3 = tipos.reduce((a, t) => a + ancho(t), 0);
+    rotulosEn ??= datos + paso3 * N;
+    if (nombres.length !== K || datos + paso3 * N > bytes.length) throw new Error(DANADO);
+    const listas = /* @__PURE__ */ new Map(), LN = nueva && version > 117 ? 129 : 33;
+    for (let p2 = rotulosEn; p2 + 8 < finRotulos; ) {
+      if (nueva) {
+        if (latin.decode(bytes.subarray(p2, p2 + 5)) !== "<lbl>") break;
+        p2 += 5;
+      }
+      const largo = v.getInt32(p2, le), nombre = cadena(td2, bytes.subarray(p2 + 4, p2 + 4 + LN)), q = p2 + 4 + LN + 3, n3 = v.getInt32(q, le), m = v.getInt32(q + 4, le), t = q + 8 + 8 * n3, l = /* @__PURE__ */ new Map();
+      if (n3 < 0 || largo < 8) break;
+      for (let k = 0; k < n3; k++) l.set(v.getInt32(q + 8 + 4 * n3 + 4 * k, le), limpio(cadena(td2, bytes.subarray(t + v.getInt32(q + 8 + 4 * k, le), t + m))));
+      listas.set(nombre, l);
+      p2 = q + largo + (nueva ? 6 : 0);
+    }
+    const largos = /* @__PURE__ */ new Map();
+    if (nueva && tipos.includes(32768)) for (let p2 = strls.desde; latin.decode(bytes.subarray(p2, p2 + 3)) === "GSO"; ) {
+      const o2 = version === 117 ? 4 : 8, n3 = v.getUint32(p2 + 8 + o2, le);
+      largos.set(`${v.getUint32(p2 + 3, le)},${o2 === 4 ? v.getUint32(p2 + 7, le) : v.getBigUint64(p2 + 7, le)}`, cadena(td2, bytes.subarray(p2 + 12 + o2, p2 + 12 + o2 + n3)));
+      p2 += 12 + o2 + n3;
+    }
+    const apunta = (p2) => version === 117 ? `${v.getUint32(p2, le)},${v.getUint32(p2 + 4, le)}` : version === 118 ? `${v.getUint16(p2, le)},${seis(v, p2 + 2, le)}` : `${le ? v.getUint16(p2, le) + bytes[p2 + 2] * 65536 : v.getUint16(p2, le) * 256 + bytes[p2 + 2]},${cinco(bytes, p2 + 3, le)}`;
+    const leerNumero = (t, p2) => {
+      if (t === "d") {
+        const x3 = v.getFloat64(p2, le);
+        return x3 >= 2 ** 1023 ? [null, Math.round((x3 / 2 ** 1023 - 1) * 4096)] : [x3];
+      }
+      if (t === "f") {
+        const x3 = v.getFloat32(p2, le);
+        return x3 >= 2 ** 127 ? [null, Math.round((x3 / 2 ** 127 - 1) * 4096)] : [Number(x3.toPrecision(7))];
+      }
+      const x2 = t === "l" ? v.getInt32(p2, le) : t === "i" ? v.getInt16(p2, le) : v.getInt8(p2);
+      return x2 > TOPE[t] ? [null, x2 - TOPE[t] - 1] : [x2];
+    };
+    const filas2 = Array.from({ length: N }, (_, r2) => {
+      let p2 = datos + r2 * paso3;
+      return tipos.map((t, j) => {
+        const q = p2;
+        p2 += ancho(t);
+        if (t === 32768) return limpio(largos.get(apunta(q)) ?? "");
+        if (!NUM[t]) return limpio(cadena(td2, bytes.subarray(q, q + t)));
+        const [x2, cual] = leerNumero(NUM[t][0], q), l = listas.get(deRotulo[j]);
+        if (x2 === null) return cual && l?.get(PERDIDO + cual) || "";
+        if (l?.has(x2)) return l.get(x2);
+        const f = formatos[j];
+        return /^%-?t?d/.test(f) ? iso(x2 * DIA - DE_1960) : /^%-?tc/i.test(f) ? iso(x2 - DE_1960, true) : x2;
+      });
+    });
+    return enHojas(nombres.map((nombre, i2) => ({ nombre, etiqueta: limpio(etiquetas[i2]) })), filas2);
+  });
+  var cadena = (td2, b) => {
+    const n3 = b.indexOf(0);
+    return td2.decode(n3 < 0 ? b : b.subarray(0, n3));
+  };
+  var seis = (v, p2, le) => le ? v.getUint32(p2, true) + v.getUint16(p2 + 4, true) * 2 ** 32 : v.getUint16(p2, false) * 2 ** 32 + v.getUint32(p2 + 2, false);
+  var cinco = (b, p2, le) => {
+    let x2 = 0;
+    for (let k = 0; k < 5; k++) x2 = x2 * 256 + b[le ? p2 + 4 - k : p2 + k];
+    return x2;
+  };
+
   // src/datos/ods.js
   var MALO = "El archivo no es una hoja de LibreOffice .ods válida";
-  var TOPE = 16384;
+  var TOPE2 = 16384;
   var hijos = (n3, ...nombres) => [...n3.children].filter((x2) => nombres.includes(x2.localName));
   var filasDe = (n3) => [...n3.children].flatMap((x2) => x2.localName === "table-row" ? [x2] : /^table-(row-group|header-rows|rows)$/.test(x2.localName) ? filasDe(x2) : []);
   var de = (n3, nombre) => [...n3.attributes].find((a) => a.localName === nombre)?.value;
@@ -20326,8 +20649,8 @@ p > .boton--enlace { min-height: 24px; }
         for (const c of hijos(f, "table-cell", "covered-table-cell")) {
           const x2 = c.localName === "covered-table-cell" ? "" : valor(c), veces2 = Number(de(c, "number-columns-repeated") ?? 1), alto = Number(de(c, "number-rows-spanned") ?? 1);
           if (x2 !== "" && alto > 1) bajan.push({ i: filas2.length, j: fila.length, alto, x: x2 });
-          if (fila.length + veces2 > TOPE - 1 && x2 === "") break;
-          for (let k = 0; k < veces2 && fila.length < TOPE; k++) fila.push(x2);
+          if (fila.length + veces2 > TOPE2 - 1 && x2 === "") break;
+          for (let k = 0; k < veces2 && fila.length < TOPE2; k++) fila.push(x2);
         }
         while (fila.length && fila.at(-1) === "") fila.pop();
         const veces = Number(de(f, "number-rows-repeated") ?? 1);
@@ -20356,8 +20679,8 @@ p > .boton--enlace { min-height: 24px; }
   var esFormatoFecha = (codigo2) => /[dy]/i.test(codigo2.replace(/"[^"]*"|\\.|\[[^\]]*\]/g, ""));
   function fechaDesdeSerie(serie3, base1904) {
     const ms = Math.round((serie3 - (base1904 ? 24107 : 25569)) * 864e5);
-    const iso = new Date(ms).toISOString();
-    return Number.isInteger(serie3) ? iso.slice(0, 10) : iso.slice(0, 19);
+    const iso2 = new Date(ms).toISOString();
+    return Number.isInteger(serie3) ? iso2.slice(0, 10) : iso2.slice(0, 19);
   }
   function leerXlsx(bytes) {
     let zip;
@@ -20448,11 +20771,14 @@ p > .boton--enlace { min-height: 24px; }
   // src/datos/kobo.js
   var leerArchivo = (nombre, bytes) => {
     if (bytes[0] === 208 && bytes[1] === 207) throw new Error(/\.xls$/i.test(nombre) ? "El formato .xls antiguo no se puede leer. Ábrelo en Excel y guárdalo como .xlsx" : "El archivo tiene contraseña o es un Excel antiguo. Ábrelo en Excel y guárdalo como .xlsx, sin contraseña");
+    if (esSpss(bytes)) return leerSav(bytes);
+    if (esStata(bytes)) return leerDta(bytes);
+    if (/\.(z?sav|dta)$/i.test(nombre)) throw new Error(`El archivo no tiene el formato de ${/dta$/i.test(nombre) ? "Stata" : "SPSS"} o es de una versión muy antigua. Expórtalo como .csv`);
     if (/\.xls$/i.test(nombre)) throw new Error("El formato .xls antiguo no se puede leer. Descárgalo de Kobo como XLS (.xlsx) o CSV");
     if (/\.ods$/i.test(nombre)) return leerOds(bytes);
     if (/\.xlsx$/i.test(nombre) || bytes[0] === 80 && bytes[1] === 75) return leerXlsx(bytes);
     if (/\.(csv|txt|tsv)$/i.test(nombre)) return leerCsv(bytes);
-    throw new Error("Solo se pueden abrir archivos .xlsx, .ods o .csv");
+    throw new Error("Solo se pueden abrir archivos .xlsx, .ods, .csv, .sav o .dta");
   };
   function ubicar(encabezados, columna2, rotulos = []) {
     const k = clave(columna2);
@@ -21169,12 +21495,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           ponerEncima(false);
           if (e3.dataTransfer.files[0]) abrir2(e3.dataTransfer.files[0]);
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods", hidden: true, "aria-label": "Archivo exportado de Kobo", onChange: (e3) => {
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods,.sav,.zsav,.dta", hidden: true, "aria-label": "Archivo exportado de Kobo", onChange: (e3) => {
             if (e3.target.files[0]) abrir2(e3.target.files[0]);
             e3.target.value = "";
           } }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Boton, { tipo: previa ? "borde" : "principal", icono: FileUp, onClick: () => entrada.current.click(), children: "Elegir archivo de Kobo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "Excel (.xlsx), LibreOffice (.ods) o CSV. El archivo se lee en este equipo y no se envía a ningún servidor." })
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). El archivo se lee en este equipo y no se envía a ningún servidor." })
         ] }),
         error && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
         previa && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "previa", role: "region", "aria-label": "Vista previa de la carga", children: [
@@ -22971,10 +23297,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var PERSONA = /(^|[^a-z])(nombres?|apellidos?|dni|documento|telefono|celular|correo|email|direccion|firma|gps|latitud|longitud)([^a-z]|$)/;
   var LUGAR2 = /(region|provincia|distrito|comunidad|localidad|centro poblado|zona|sede|barrio|ciudad|municipio)/;
   var TECNICA = /^(_.*|start|end|today|deviceid|phonenumber|username|simserial|subscriberid|meta\/.*|formhub\/.*|__version__)$/i;
-  var NUM = /^\d+(?:[.,]\d+)?$/;
+  var NUM2 = /^\d+(?:[.,]\d+)?$/;
   var CON_UNIDAD = /^\d+(?:[.,]\d+)?\s*[\p{L}%]{1,12}\.?$/u;
   var valorNum = (t) => Number(t.replace(",", "."));
-  var conDecimales = (l) => l.some((t) => NUM.test(t) && !Number.isInteger(valorNum(t)));
+  var conDecimales = (l) => l.some((t) => NUM2.test(t) && !Number.isInteger(valorNum(t)));
   var sinGrupos = (cab, todas3) => {
     const i2 = cab.lastIndexOf("/"), g = cab.slice(0, i2 + 1);
     return i2 > 0 && i2 < cab.length - 1 && !/\s\/|\/\s/.test(cab) && (/^[a-z0-9_]+(\/[a-z0-9_]+)+$/.test(cab) || todas3.some((x2) => x2 !== cab && x2.startsWith(g))) ? limpio(cab.slice(i2 + 1)) : cab;
@@ -23018,12 +23344,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   function proponerColumnas(hoja2, buscarPersonales = clasesEn) {
     const [cab, ...filas2] = hoja2.filas, cols = cab.map((c, j) => ({ j, columna: limpio(c), valores: filas2.map((f) => limpio(f[j])).filter((x2) => x2 && !diceSinDato(x2)) })).filter((c) => c.columna && c.valores.length && !TECNICA.test(c.columna));
     const out = cols.map(({ j, columna: columna2, valores: valores2 }) => {
-      const distintas2 = opcionesDe(valores2), k = clave(columna2), unicos = distintas2.length === valores2.length, num2 = valores2.filter((x2) => NUM.test(x2)).length / valores2.length;
+      const distintas2 = opcionesDe(valores2), k = clave(columna2), unicos = distintas2.length === valores2.length, num2 = valores2.filter((x2) => NUM2.test(x2)).length / valores2.length;
       const partes3 = valores2.some((x2) => x2.includes(";")) ? opcionesDe(valores2.flatMap((x2) => x2.split(";").map(limpio).filter(Boolean))) : [], varias2 = partes3.length > 1 && partes3.length <= MAX_OPCIONES && partes3.length < distintas2.length + 2;
       const pocas = distintas2.length > 1 && distintas2.length <= MAX_OPCIONES && distintas2.length <= Math.max(3, valores2.length / 2), posibles2 = [];
       if (varias2) posibles2.push("multiple");
-      if (num2 >= 0.9 || num2 >= 0.5 && valores2.every((x2) => NUM.test(x2) || CON_UNIDAD.test(x2))) posibles2.push("entero");
-      const cantidades = posibles2.includes("entero") ? valores2.map((x2) => NUM.test(x2) || CON_UNIDAD.test(x2) ? /^[\d.,]*\d/.exec(x2)[0] : "").filter(Boolean) : [];
+      if (num2 >= 0.9 || num2 >= 0.5 && valores2.every((x2) => NUM2.test(x2) || CON_UNIDAD.test(x2))) posibles2.push("entero");
+      const cantidades = posibles2.includes("entero") ? valores2.map((x2) => NUM2.test(x2) || CON_UNIDAD.test(x2) ? /^[\d.,]*\d/.exec(x2)[0] : "").filter(Boolean) : [];
       if (pocas) posibles2.push("opciones");
       if (distintas2.length >= valores2.length * 0.8 && valores2.length > 1) posibles2.push("codigo");
       const halladas = buscarPersonales({ clase: "opciones", opciones: [] }, valores2.slice(0, 200)), muchas = distintas2.length > 5, largo = valores2.reduce((n3, x2) => n3 + x2.length, 0) / valores2.length > 28 || /observaci|comentario|(^|[^a-z])(notas?|detalle)([^a-z]|$)/.test(k);
@@ -23130,12 +23456,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           ponerEncima(false);
           abrir2(x2.dataTransfer.files[0]);
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods", hidden: true, "aria-label": "Hoja para el estándar", onChange: (x2) => {
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods,.sav,.zsav,.dta", hidden: true, "aria-label": "Hoja para el estándar", onChange: (x2) => {
             abrir2(x2.target.files[0]);
             x2.target.value = "";
           } }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { tipo: p2 ? "borde" : "principal", icono: FileUp, onClick: () => entrada.current.click(), children: "Elegir archivo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { children: "Excel (.xlsx), LibreOffice (.ods) o CSV. El archivo se lee en este equipo y no se envía a ningún servidor." })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { children: "Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). El archivo se lee en este equipo y no se envía a ningún servidor." })
         ] }),
         error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
         p2 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Columnas, { p: p2, poner: poner4, crear })
@@ -30299,7 +30625,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
           ponerEncima(false);
           abrir2([...x2.dataTransfer.files]);
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods,.json", multiple: true, hidden: true, "aria-label": "Archivo de una fuente", onChange: (x2) => {
+          /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods,.sav,.zsav,.dta,.json", multiple: true, hidden: true, "aria-label": "Archivo de una fuente", onChange: (x2) => {
             const id = actual.current, l = [...x2.target.files];
             actual.current = void 0;
             abrir2(l, id);
@@ -30307,7 +30633,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
           } }),
           /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Boton, { tipo: previa ? "borde" : "principal", icono: FileUp, onClick: () => elegir(), children: "Elegir archivos" }),
           /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Boton, { icono: Keyboard, onClick: () => transcribir(true), children: "Transcribir documentos" }),
-          /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { children: "Entregas y plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor." })
+          /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { children: "Entregas y plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). Los archivos se leen en este equipo y no se envían a ningún servidor." })
         ] }),
         nueva && /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(NuevaTranscripcion, { e: e3, libres: pedidos.filter((x2) => x2.estado !== "recibida"), ir, cerrar: () => transcribir(false) }),
         error && /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("div", { className: "aviso aviso--critico-suave", role: "alert", children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("p", { children: error }) }) }),
@@ -30642,7 +30968,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
   var TIPO_CIFRADO = "compas-estudio-cifrado";
   var MINIMO2 = 8;
   var VUELTAS = 6e5;
-  var TOPE2 = 5e6;
+  var TOPE3 = 5e6;
   var aTexto2 = (b) => {
     let s = "";
     for (let i2 = 0; i2 < b.length; i2 += 32768) s += String.fromCharCode(...b.subarray(i2, i2 + 32768));
@@ -30667,7 +30993,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
     } catch {
       throw new Error("el archivo está dañado");
     }
-    if (!Number.isInteger(x2.vueltas) || x2.vueltas < 1 || x2.vueltas > TOPE2 || !sal.length || !iv.length) throw new Error("el archivo está dañado");
+    if (!Number.isInteger(x2.vueltas) || x2.vueltas < 1 || x2.vueltas > TOPE3 || !sal.length || !iv.length) throw new Error("el archivo está dañado");
     const k = await llave(clave2, sal, x2.vueltas);
     try {
       datos = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, k, datos);
@@ -32957,12 +33283,12 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
           x2.preventDefault();
           if (x2.dataTransfer.files[0]) abrir2(x2.dataTransfer.files[0]);
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods", hidden: true, "aria-label": "Archivo con los datos", onChange: (x2) => {
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods,.sav,.zsav,.dta", hidden: true, "aria-label": "Archivo con los datos", onChange: (x2) => {
             if (x2.target.files[0]) abrir2(x2.target.files[0]);
             x2.target.value = "";
           } }),
           /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Boton, { tipo: f ? "borde" : "principal", icono: FileUp, onClick: () => entrada.current.click(), children: f ? "Cargar otra versión" : "Elegir archivo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { children: "Tu hoja de Excel, LibreOffice o CSV, con sus propios encabezados. El archivo se lee en este equipo y no se envía a ningún servidor." })
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { children: "Tu hoja de Excel, LibreOffice, CSV, SPSS o Stata, con sus propios encabezados. El archivo se lee en este equipo y no se envía a ningún servidor." })
         ] }),
         error && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
         previa && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Previa, { externo: true, e: e3, previa, poner: poner4, cargar, reemplazo, actualizar, pedidos: [], cancelar: () => poner4(null) })

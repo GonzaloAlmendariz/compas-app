@@ -72,9 +72,9 @@ function Lista({ estudio: e, orden, rev, ir }) {
       <Encabezado titulo="Fuentes" detalle={`${contar(e.fuentes.length, "fuente", "fuentes")}${pedidos.some((x) => x.estado !== "recibida") ? `, ${pedidos.filter((x) => x.estado !== "recibida").length} por recibir` : ""}`} recorrido="fuentes" />
       <section className="bloque" data-ayuda="cargar">
         <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir([...x.dataTransfer.files]); }}>
-          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.json" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />
+          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.sav,.zsav,.dta,.json" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />
           <Boton tipo={previa ? "borde" : "principal"} icono={FileUp} onClick={() => elegir()}>Elegir archivos</Boton><Boton icono={Keyboard} onClick={() => transcribir(true)}>Transcribir documentos</Boton>
-          <p>Entregas y plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
+          <p>Entregas y plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
         </div>
         {nueva && <NuevaTranscripcion e={e} libres={pedidos.filter((x) => x.estado !== "recibida")} ir={ir} cerrar={() => transcribir(false)} />}
         {error && <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p></div></div>}
