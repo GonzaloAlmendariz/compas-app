@@ -1,0 +1,91 @@
+// El formulario en otros idiomas. Funciones puras.
+//
+// estudio.idiomas = [{ codigo: "qu", nombre: "Quechua" }]. El español va siempre y con él se calcula.
+// Cada traducción va junto a su texto: x.idiomas = { qu: { campo: { texto, de } } }, donde x es una variable, una opción, una sección o una regla, y "de" es el español que se tradujo.
+// Si el español cambia después, la traducción queda por revisar. Un texto sin traducir sale en español.
+import { clave, limpio } from "../util.js";
+import { enFormulario, nombreVariable, seccionDe } from "./estandar.js";
+import { mensajeDe, vigentes } from "./reglas.js";
+
+export const PRINCIPAL = "Español (es)";
+export const LENGUAS = [["qu", "Quechua"], ["ay", "Aimara"], ["cni", "Asháninka"], ["agr", "Awajún"], ["shp", "Shipibo-konibo"], ["en", "Inglés"], ["fr", "Francés"], ["pt", "Portugués"]].map(([codigo, nombre]) => ({ codigo, nombre }));
+export const idiomasDe = (e) => e.idiomas ?? [];
+/** El idioma como lo escribe un XLSForm: "Quechua (qu)". */
+export const enKobo = (l) => `${l.nombre} (${l.codigo})`;
+export const leerIdioma = (t) => { const m = /^(.+?)\s*\(([a-z]{2,3}(?:-[a-z]+)?)\)$/i.exec(limpio(t)); return m && { nombre: m[1], codigo: m[2].toLowerCase() }; };
+
+/** Copia de x con una traducción puesta o, con texto vacío, retirada. */
+export function traducir(x, l, campo, texto, de) {
+  const { idiomas: antes = {}, ...y } = x, { [l]: mios = {}, ...otros } = antes, { [campo]: _, ...resto } = mios;
+  const n = { ...resto, ...(limpio(texto) && { [campo]: { texto, de } }) }, idiomas = { ...otros, ...(Object.keys(n).length && { [l]: n }) };
+  return Object.keys(idiomas).length ? { ...y, idiomas } : y;
+}
+
+/** Textos del formulario que se traducen, en el orden en que se preguntan: [{ id, lugar, texto, x, campo, poner(estudio, codigo, traducción, de) → estudio }]. */
+export function textosDe(e) {
+  const out = [], vistas = new Set(), en = (lista, id, f) => (y) => ({ ...y, [lista]: y[lista].map((z) => (z.id === id ? f(z) : z)) });
+  const anadir = (id, lugar, texto, x, campo, donde) => limpio(texto) && out.push({ id, lugar, texto: limpio(texto), x, campo, poner: (y, l, t, de = limpio(texto)) => donde((z) => traducir(z, l, campo, t, de))(y) });
+  for (const v of enFormulario(e)) {
+    const s = seccionDe(e, v), n = nombreVariable(v);
+    if (s && !vistas.has(s)) { vistas.add(s); anadir(`${s.id}/seccion`, "Sección", s.nombre, s, "nombre", (f) => en("secciones", s.id, f)); }
+    if (v.clase === "calculada") continue;
+    anadir(`${v.id}/pregunta`, "Pregunta", v.pregunta, v, "pregunta", (f) => en("variables", v.id, f));
+    anadir(`${v.id}/ayuda`, `Ayuda de "${n}"`, v.ayuda, v, "ayuda", (f) => en("variables", v.id, f));
+    for (const o of v.opciones ?? []) anadir(`${v.id}/${o.valor}`, `Opción de "${n}"`, o.rotulo, o, "rotulo", (f) => en("variables", v.id, (z) => ({ ...z, opciones: z.opciones.map((w) => (w.valor === o.valor ? f(w) : w)) })));
+  }
+  for (const r of vigentes(e)) anadir(`${r.id}/mensaje`, "Mensaje de una regla", mensajeDe(e, r), r, "mensaje", (f) => en("reglas", r.id, f));
+  return out;
+}
+/** { texto, estado }: "falta", "revisar" si el español cambió después de traducirlo, o "listo". */
+export function traduccion(t, l) {
+  const x = t.x.idiomas?.[l]?.[t.campo];
+  return !x ? { texto: "", estado: "falta" } : { texto: x.texto, estado: x.de === t.texto ? "listo" : "revisar" };
+}
+/** Cuántos textos faltan y cuántos están por revisar en un idioma. */
+export function avance(e, l) {
+  const ts = textosDe(e).map((t) => traduccion(t, l).estado);
+  return { total: ts.length, faltan: ts.filter((x) => x === "falta").length, revisar: ts.filter((x) => x === "revisar").length };
+}
+
+/** El estudio con sus textos en otro idioma, para mostrarlo o exportarlo. No sirve para guardarlo. */
+export function enIdioma(e, l) {
+  if (!l || !idiomasDe(e).some((x) => x.codigo === l)) return e;
+  const con = (x, ...campos) => ({ ...x, ...Object.fromEntries(campos.map((c) => [c, limpio(x.idiomas?.[l]?.[c]?.texto) || x[c]])) });
+  return { ...e, variables: e.variables.map((v) => ({ ...con(v, "pregunta", "ayuda"), ...(v.opciones && { opciones: v.opciones.map((o) => con(o, "rotulo")) }) })),
+    ...(e.secciones && { secciones: e.secciones.map((s) => con(s, "nombre")) }), ...(e.reglas && { reglas: e.reglas.map((r) => con(r, "mensaje")) }) };
+}
+
+const COLUMNAS = ["label", "hint", "constraint_message"];
+/** Hojas de un XLSForm con una columna de texto por idioma. @param hacer función que da las hojas de un estudio */
+export function hojasEnIdiomas(e, hacer) {
+  const base = hacer(e), ls = idiomasDe(e);
+  if (!ls.length) return base;
+  const otras = ls.map((l) => hacer(enIdioma(e, l.codigo)));
+  return base.map((h, k) => {
+    if (h.nombre === "settings") return { ...h, filas: h.filas.map((f, i) => [...f, i ? PRINCIPAL : "default_language"]), anchos: [...h.anchos, 20] };
+    const cab = h.filas[0], deTexto = (j) => COLUMNAS.includes(cab[j]);
+    return { ...h, filas: h.filas.map((f, i) => f.flatMap((c, j) => (!deTexto(j) ? [c] : i ? [c, ...otras.map((o) => o[k].filas[i][j])] : [`${c}::${PRINCIPAL}`, ...ls.map((l) => `${c}::${enKobo(l)}`)]))), anchos: h.anchos.flatMap((a, j) => (deTexto(j) ? Array(ls.length + 1).fill(a) : [a])) };
+  });
+}
+
+/** Hoja para quien traduce: una fila por texto y una columna por idioma. */
+export const hojaDeTextos = (e) => ({ nombre: "traducciones", anchos: [30, 34, 60, ...idiomasDe(e).map(() => 60)], ajustar: true, filas: [["Elemento", "Lugar", PRINCIPAL, ...idiomasDe(e).map(enKobo)], ...textosDe(e).map((t) => [t.id, t.lugar, t.texto, ...idiomasDe(e).map((l) => traduccion(t, l.codigo).texto)])] });
+/** Lee la hoja traducida. Si el español del estudio cambió desde que se entregó, la traducción entra y queda por revisar. { estudio, puestos, sinLugar } */
+export function traerTextos(e, filas) {
+  const cab = (filas[0] ?? []).map(limpio), columna = (n) => cab.findIndex((c) => clave(c) === clave(n)), ie = columna("Elemento"), it = columna(PRINCIPAL);
+  const ls = cab.map((c, j) => ({ j, ...leerIdioma(c) })).filter((l) => l.codigo && l.codigo !== "es");
+  if (ie < 0 || it < 0 || !ls.length) throw new Error(`La hoja necesita las columnas "Elemento", "${PRINCIPAL}" y una por idioma, como "Quechua (qu)"`);
+  let x = { ...e, idiomas: [...idiomasDe(e), ...ls.filter((l) => !idiomasDe(e).some((y) => y.codigo === l.codigo)).map(({ codigo, nombre }) => ({ codigo, nombre }))] }, puestos = 0, sinLugar = 0;
+  const textos = new Map(textosDe(e).map((t) => [t.id, t]));
+  for (const f of filas.slice(1)) {
+    const t = textos.get(limpio(f[ie])), de = limpio(f[it]);
+    if (!t) { if (limpio(f[ie])) sinLugar++; continue; }
+    for (const l of ls) { const nuevo = limpio(f[l.j]); if (nuevo && nuevo !== traduccion(t, l.codigo).texto) { x = t.poner(x, l.codigo, nuevo, de); puestos++; } }
+  }
+  return { estudio: x, puestos, sinLugar };
+}
+/** Quita un idioma y sus textos, también los de preguntas que hoy no entran al formulario. */
+export function retirarIdioma(e, l) {
+  const sin = (x) => { if (!x.idiomas) return x; const { idiomas: { [l]: _, ...otros }, ...y } = x; return Object.keys(otros).length ? { ...y, idiomas: otros } : y; };
+  return { ...e, idiomas: idiomasDe(e).filter((x) => x.codigo !== l), variables: e.variables.map((v) => ({ ...sin(v), ...(v.opciones && { opciones: v.opciones.map(sin) }) })), ...(e.secciones && { secciones: e.secciones.map(sin) }), ...(e.reglas && { reglas: e.reglas.map(sin) }) };
+}

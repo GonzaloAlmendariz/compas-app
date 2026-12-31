@@ -1,13 +1,15 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { idDesde, limpio } from "../util.js";
 import { conOpciones, condicionesDe, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, reglaDe, reglaNumero, seccionDe, variableDe } from "./estandar.js";
+import { hojasEnIdiomas } from "./idiomas.js";
+import { enRegla, mensajeDe, vigentes } from "./reglas.js";
 
 const S = (id) => `\${${id}}`;
 const o = (a) => (a.length > 1 ? `(${a.join(" or ")})` : a[0]);
 const OP = { div: "div", por: "*", mas: "+", menos: "-" };
-const varias = (id, vals, todas) => { const t = vals.map((x) => `selected(${S(id)}, '${x}')`); return todas && t.length > 1 ? `(${t.join(" and ")})` : o(t); };
-const eligio = (id, vals) => o(vals.map((x) => `${S(id)} = '${x}'`));
-const cumpleX = (e, c) => (variableDe(e, c.v).clase === "multiple" ? varias(c.v, c.vals, c.todas) : conOpciones(variableDe(e, c.v)) ? eligio(c.v, c.vals) : `(${S(c.v)} != '' and ${S(c.v)} ${c.op} ${c.n})`);
+const varias = (de, vals, todas) => { const t = vals.map((x) => `selected(${de}, '${x}')`); return todas && t.length > 1 ? `(${t.join(" and ")})` : o(t); };
+const eligio = (de, vals) => o(vals.map((x) => `${de} = '${x}'`));
+const cumpleX = (e, c, x = S(c.v)) => (variableDe(e, c.v).clase === "multiple" ? varias(x, c.vals, c.todas) : conOpciones(variableDe(e, c.v)) ? eligio(x, c.vals) : x === "." ? `. ${c.op} ${c.n}` : `(${x} != '' and ${x} ${c.op} ${c.n})`);
 /** Casos en que la pregunta no correspondía, como expresiones. Lista vacía si siempre se hace. */
 function noCorresponde(e, id) {
   const v = variableDe(e, id), partes = condicionesDe(e, v).flatMap((c) => noCumple(e, c));
@@ -40,22 +42,35 @@ export function bloques(e, variables = enFormulario(e)) {
   return out;
 }
 
-/** Hojas survey, choices y settings. */
-export function xlsform(e, version) {
-  const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"]], choices = [["list_name", "name", "label"]];
-  const abre = (c) => (c && condicionesDe({}, { si: c }).length ? cumpleX(e, c).replace(/^\((.*)\)$/, "$1") : ""), usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);
+/** Reglas de coherencia como restricción de la segunda de sus dos preguntas: Map(variable → [{ expresion, mensaje }]). En blanco, la otra respuesta no impide seguir. */
+function restricciones(e) {
+  const orden = bloques(e).flatMap((b) => b.variables.map((v) => v.id)), out = new Map();
+  for (const r of vigentes(e)) {
+    const [a, b] = enRegla(r), ultima = orden.indexOf(a) > orden.indexOf(b) ? a : b, otra = ultima === a ? b : a, x = (id) => (id === ultima ? "." : S(id));
+    const expresion = `(${S(otra)} = '' or ${r.tipo === "comparar" ? `${x(a)} ${r.op} ${x(b)}` : `not(${cumpleX(e, r.si, x(a))}) or ${cumpleX(e, r.debe, x(b))}`})`;
+    out.set(ultima, [...(out.get(ultima) ?? []), { expresion, mensaje: mensajeDe(e, r) }]);
+  }
+  return out;
+}
+
+/** Hojas survey, choices y settings, con una columna de texto por idioma si hay varios. start y end guardan la hora en que empieza y termina cada registro. */
+export const xlsform = (e, version) => hojasEnIdiomas(e, (x) => enUnIdioma(x, version));
+function enUnIdioma(e, version) {
+  const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], ...["start", "end"].map((x) => [x, x, "", "", "", "", "", "", ""])], choices = [["list_name", "name", "label"]];
+  const abre = (x) => { const c = condicionesDe({}, { si: x.si, ademas: x.ademas }).map((y) => cumpleX(e, y)); return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1"); }, usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);
+  const reglas = restricciones(e), limite = (v, propia, mensaje) => { const r = reglas.get(v.id) ?? []; return [[propia, ...r.map((x) => x.expresion)].filter(Boolean).join(" and "), [mensaje, ...r.map((x) => x.mensaje)].filter(Boolean).join(" ")]; };
   const pregunta = (v) => {
-    const rel = abre(v.si), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
+    const rel = abre(v), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
     if (conOpciones(v)) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
-      survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? `${enLista(solas.map((x) => `"${limpio(x.rotulo)}"`))} no se combina con otras respuestas.` : "", ""]);
+      survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, ...limite(v, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? `${enLista(solas.map((x) => `"${limpio(x.rotulo)}"`))} no se combina con otras respuestas.` : ""), ""]);
       for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo)]);
-    } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, `. >= ${v.minimo} and . <= ${v.maximo}`, `Escribe ${reglaNumero(v)}.`, ""]);
+    } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, `. >= ${v.minimo} and . <= ${v.maximo}`, `Escribe ${reglaNumero(v)}.`), ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", v.cifras ? `Formato: ${reglaDe(v)}.` : "", ""]);
     else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(v.a)} != '' and ${S(v.b)} != ''${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
   };
   for (const { seccion: s, variables } of bloques(e)) {
-    if (s) { const n = idDesde(`s ${s.nombre}`, usados); usados.push(n); survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s.si), "", "", ""]); }
+    if (s) { const n = idDesde(`s ${s.nombre}`, usados); usados.push(n); survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s), "", "", ""]); }
     variables.forEach(pregunta);
     if (s) survey.push(["end_group", "", "", "", "", "", "", "", ""]);
   }

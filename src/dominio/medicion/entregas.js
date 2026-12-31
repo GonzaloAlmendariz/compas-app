@@ -2,9 +2,11 @@
 import { redondear } from "../util.js";
 import { cambiosDesdeFijada, cifraEnTexto, conOpciones, condicionesDe, conIndicador, cuenta, enFormulario, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
 import { PASOS, seguidos } from "./seguidos.js";
+import { parecido, perdidos, quienesSiguen } from "./grupos.js";
 import { aporta, completos, entra, papel, suma, valorDe } from "./evaluar.js";
 import { avance, calcular, contraFijada, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan } from "./indicador.js";
 import { retirador } from "./personales.js";
+import { enRegla, reglaEnTexto, vigentes } from "./reglas.js";
 import { ESTADO_REGISTRO, estadoRegistro, mostrar, revision } from "./ordenar.js";
 
 const letra = (i) => { let s = ""; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
@@ -91,9 +93,11 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
     ...inds.flatMap((i) => columnasDe(i).map((c, k) => [c, nombreIndicador(i), i.tipo === "porcentaje" ? Object.values(PAPEL).join(", ") : `${k ? "Valor del divisor" : "Valor que entra a la cuenta"}, ${PAPEL.fuera} o ${PAPEL.revisar}`, "Resultado del registro en el indicador"])),
     ["fuente", "", "", "Origen del registro"], ["estado", "", Object.values(ESTADO_REGISTRO).join(", "), "Solo suma lo que está en el estándar"], ["original_", "", "Valor como llegó. Los datos personales retirados se señalan entre corchetes", "Verificación"]];
 
+  if (vigentes(e).length) libro.push(["", "", "", ""], ...vigentes(e).map((r) => [enRegla(r).join(", "), "Regla de coherencia", reglaEnTexto(e, r), "Un registro que no la cumple queda por revisar"]));
   const decisiones = [["Tipo", "Fuente", "Variable", "Como llegó", "En el estándar", "Registros", "Autor", "Fecha", "Motivo"],
     ...[...rev.resueltas, ...rev.pendientes].map((l) => { const oculto = sinCodigos && l.variable === id; return ["Valor", T(l.fuente.nombre), l.variable.id, oculto ? "Código retirado" : T(l.crudo) || "En blanco", l.decision ? (l.decision.valor === null ? "Sin dato" : oculto ? "Código corregido" : mostrar(l.variable, l.decision.valor)) : "Por revisar", l.registros.length, l.decision?.autor ?? "", l.decision?.fecha ?? "", oculto ? "" : T(l.decision?.motivo)]; }),
-    ...[...rev.elegidos, ...rev.repetidos].map((x) => ["Repetido", x.registros.map((r) => T(r.fuente.nombre)).join(", "), "caso", codigo(x.registros[0]), x.decision ? `Se usa el de ${T(x.registros.find((r) => r.id === x.decision.registro).fuente.nombre)}` : "Por revisar", x.registros.length, x.decision?.autor ?? "", x.decision?.fecha ?? "", T(x.decision?.motivo)])];
+    ...[...rev.elegidos, ...rev.repetidos].map((x) => ["Repetido", x.registros.map((r) => T(r.fuente.nombre)).join(", "), "caso", codigo(x.registros[0]), x.decision ? `Se usa el de ${T(x.registros.find((r) => r.id === x.decision.registro).fuente.nombre)}` : "Por revisar", x.registros.length, x.decision?.autor ?? "", x.decision?.fecha ?? "", T(x.decision?.motivo)]),
+    ...[...rev.mantenidas, ...rev.contradicciones].map((x) => ["Coherencia", T(x.registro.fuente.nombre), enRegla(x.regla).join(", "), `${codigo(x.registro)}: ${enRegla(x.regla).map((v) => mostrar(variableDe(e, v), x.registro.valores[v])).join(" y ")}`, x.decision ? "Las dos respuestas son correctas" : "Por revisar", 1, x.decision?.autor ?? "", x.decision?.fecha ?? "", T(x.decision?.motivo)])];
 
   const n = base.length, col = (k) => { const l = L(k); return `base!$${l}$2:$${l}$${n}`; }, calculo = [["Paso", ...ms.map((m) => m.nombre)]];
   for (const i of inds) {
@@ -127,13 +131,18 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
     return [...s.casillas.map((k) => [nombreIndicador(i), PASOS[k], ...g.map((x) => s.grupos.find((f) => f.nombre === x)?.casos[k].length ?? 0), s.total.casos[k].length]), cifra(a, s.mismos.antes), cifra(b, s.mismos.despues)];
   });
   if (mismos.length) hojas.push({ nombre: "mismos", anchos: [44, 44, 18, 18, 18], filas: [["Indicador", `${varios.charAt(0).toUpperCase()}${varios.slice(1)} en ambas mediciones`, ...g, "Total"], ...mismos] });
+  // Los grupos al inicio y los casos que no llegaron a la última medición
+  const quedan = ms.length > 1 ? quienesSiguen(orden, a.id, b.id) : null, unos = a && parecido(e, orden, a.id), otros = quedan && parecido(e, orden, a.id, quedan), num = (x) => (x === null ? "" : redondear(x, 4));
+  if (unos) hojas.push({ nombre: "grupos", anchos: [44, 24, 34, ...unos.grupos.flatMap(() => [22, 12]), 14, 26], filas: [["Característica", "Categoría", "Casos", ...unos.grupos.flatMap((x) => [T(x.nombre), "Con dato"]), ...(unos.grupos.length === 2 ? ["Diferencia", "Diferencia estandarizada"] : [])],
+    ...[[`${a.nombre}, todos`, unos], ...(otros && quedan.size && b ? [[`${a.nombre}, los que siguen en ${b.nombre.toLowerCase()}`, otros]] : [])].flatMap(([cuales, p]) => p.filas.map((x) => [x.nombre, x.categoria || (x.pct ? "" : `Promedio${x.unidad ? `, en ${x.unidad}` : ""}`), cuales, ...x.celdas.flatMap((c) => [num(c.cifra), c.n]), ...(p.grupos.length === 2 ? [num(x.diferencia), num(x.estandarizada)] : [])]))] });
+  if (quedan) { const p = perdidos(e, orden, a.id, b.id), deSu = (c) => codigo(orden.registros.find((r) => r.codigo === c && r.medicion === a.id && !r.apartado)); hojas.push({ nombre: "perdidos", anchos: [24, 14, 14, 14, 20, 60], filas: [["Grupo", a.nombre, `Siguen en ${b.nombre.toLowerCase()}`, "Perdidos", "Porcentaje perdido", "Casos perdidos"], ...[...p.grupos, p.total].map((f) => [T(f.nombre), f.antes, f.siguen, f.codigos.length, num(f.tasa), f.codigos.map(deSu).join(", ")])] }); }
   return hojas;
 }
 
 /** Partes del estudio de las que depende el expediente, cada una con una huella corta. */
 const partes = (e) => {
-  const { nombre, uno, varios, indicadores, variables, secciones, padron, fijada, fuentes, valores, repetidos, conservados } = e;
-  return Object.fromEntries(Object.entries({ "el estándar": [nombre, uno, varios, indicadores, variables, fijada, ...(secciones?.length ? [secciones] : [])], "el padrón": padron, "las fuentes": fuentes, "las decisiones": conservados?.length ? [valores, repetidos, conservados] : [valores, repetidos] }).map(([k, x]) => [k, mezcla(JSON.stringify(x))]));
+  const { nombre, uno, varios, indicadores, variables, secciones, padron, fijada, fuentes, valores, repetidos, conservados, reglas, mantenidos } = e;
+  return Object.fromEntries(Object.entries({ "el estándar": [nombre, uno, varios, indicadores, variables, fijada, ...(secciones?.length ? [secciones] : []), ...(reglas?.length ? [reglas] : [])], "el padrón": padron, "las fuentes": fuentes, "las decisiones": [valores, repetidos, ...(conservados?.length ? [conservados] : []), ...(Object.keys(mantenidos ?? {}).length ? [mantenidos] : [])] }).map(([k, x]) => [k, mezcla(JSON.stringify(x))]));
 };
 /** Constancia de un expediente descargado, para saber después si sigue vigente. */
 export const registrarEntrega = (e, fecha) => ({ fecha, partes: partes(e) });

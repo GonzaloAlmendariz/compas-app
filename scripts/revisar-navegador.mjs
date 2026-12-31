@@ -11,6 +11,8 @@ const TODAS = [
   "",
   "#indicador-cierre",
   "#indicador-cierre >> .indicadores li:last-child button",
+  "#indicador-comparacion",
+  "#indicador-comparacion >> .tabla--elegir tbody tr:last-child button",
   "#estandar",
   "#estandar >> .nodo__titulo",
   "#estandar >> [data-soltar='v:h_minutos'] .nodo__cuerpo",
@@ -20,7 +22,10 @@ const TODAS = [
   "#estandar-formulario >> .seccion .reactivo__texto",
   "#estandar-formulario >> text=Sección >> .seccion:last-child .ranura",
   "#estandar-formulario >> text=Variable >> text=Varias opciones",
+  "#estandar-formulario >> .regla .ranura",
+  "#estandar >> [data-soltar='v:h_recipiente'] .nodo__cuerpo >> text=Editar como lista",
   "#estandar-formulario >> text=XLSForm",
+  "#estandar-formulario >> text=Idiomas >> .idiomas__barra select => qu",
   "#estandar-padron",
   "#fuentes",
   "#fuentes >> text=Agregar fuente prevista",
@@ -47,6 +52,7 @@ const TODAS = [
   "#archivo",
   "#entregas >> text=Crear desde una hoja",
   "#entregas >> text=Crear estudio",
+  "#entregas >> text=Crear estudio >> .nodo .ranura",
   "#entregas",
 ];
 const servidor = createServer((_, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(readFileSync(new URL("../publicado/app.html", import.meta.url))); }).listen(0, "127.0.0.1");
@@ -152,7 +158,8 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
     await pagina.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {}); // sigue aunque una petición no responda
     await asentar(pagina);
     for (const p of pulsar) {
-      await pagina.locator(p).first().click({ timeout: 2000 }).catch(() => fallas.push(`No se pudo pulsar ${p}`));
+      const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista
+      await (opcion ? en.selectOption(opcion, { timeout: 2000 }) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));
       await asentar(pagina);
     }
     fallas.push(...(await pagina.evaluate(medir)));

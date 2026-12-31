@@ -4,7 +4,7 @@ import { CASOS, DESTINOS, direccion, leerDireccion } from "./navegacion.js";
 import { useSesion } from "./estado/sesion.js";
 import { calculo as calcular, cerrarAviso, deshacer, ordenDe, useEstado } from "./estado/tienda.js";
 import { conIndicador, faltaEn } from "./dominio/medicion/estandar.js";
-import { revision } from "./dominio/medicion/ordenar.js";
+import { porResolver, revision } from "./dominio/medicion/ordenar.js";
 import { Archivo } from "./modulos/archivo.jsx";
 import { Ficha } from "./modulos/ficha.jsx";
 import { Base } from "./modulos/medicion/base.jsx";
@@ -39,7 +39,7 @@ export function App() {
   const [cual, elegirIndicador] = useSesion("indicador", "", true); // el mismo indicador en Resultados e Informes
   const estudio = useMemo(() => { const e = trabajo.estudio, listo = (i) => !faltaEn(e, i); return conIndicador(e, (e.indicadores.find((i) => i.id === cual && listo(i)) ?? e.indicadores.find(listo))?.id); }, [trabajo.estudio, cual]);
   const rev = useMemo(() => (orden ? revision(trabajo.estudio, orden) : null), [orden]);
-  const pendientes = medicion ? (rev ? rev.pendientes.length + rev.repetidos.length : 0) : calculo.abiertos.length;
+  const pendientes = medicion ? (rev ? porResolver(rev) : 0) : calculo.abiertos.length;
   // El aviso con "Deshacer" se queda mientras sea el último cambio
   useEffect(() => { if (!aviso || aviso.deshacer) return; const t = setTimeout(cerrarAviso, 6000); return () => clearTimeout(t); }, [aviso]);
   useEffect(() => {

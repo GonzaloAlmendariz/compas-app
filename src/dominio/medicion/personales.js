@@ -28,7 +28,7 @@ export function buscador(e, orden) {
   const id = identificacion(e), codigos = new Set([...e.padron.map((x) => x.codigo), ...orden.registros.map((r) => r.codigo).filter(Boolean)]);
   const pre = limpio(id.prefijo), deCodigo = pre && id.cifras ? new RegExp(`(?<![\\p{L}\\d])${pre.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\-_.]*\\d+(?!\\d)`, "giu") : null;
   // Palabras del propio estudio: una región "Valle Alto" no es una persona
-  const autores = [...Object.values(e.valores), ...Object.values(e.repetidos)].map((d) => d.autor);
+  const autores = [...Object.values(e.valores), ...Object.values(e.repetidos), ...Object.values(e.mantenidos ?? {})].map((d) => d.autor);
   const propias = new Set([e.nombre, ...e.indicadores.map((i) => i.nombre), e.uno, e.varios, ...MEDICIONES.map((m) => m.nombre), ...e.padron.map((x) => x.grupo), ...autores, e.revisor, ...e.variables.flatMap((v) => [nombreVariable(v), v.pregunta, ...(v.opciones ?? []).map((o) => o.rotulo)])].flatMap((t) => clave(t).split(/[^\p{L}]+/u)).filter((x) => x.length > 2));
   const memoria = new Map();
   return (crudo) => {
@@ -60,6 +60,7 @@ export function hallazgos(e, orden, { sinCodigos = true } = {}) {
   for (const r of orden.registros) for (const v of preguntasDe(e)) if (v !== id && r.crudo[v.id] !== undefined && leer(v, r.crudo[v.id]).falta) mirar(r.crudo[v.id], `Valor original de ${nombreVariable(v).toLowerCase()}`);
   for (const l of orden.lecturas.values()) if (l.decision && !(l.variable === id && sinCodigos)) mirar(l.decision.motivo, "Motivo de una decisión");
   for (const [k, d] of Object.entries(e.repetidos)) if (orden.grupos.has(k)) mirar(d.motivo, "Motivo de una decisión");
+  for (const r of orden.registros) for (const x of r.contradice ?? []) if (x.decision) mirar(x.decision.motivo, "Motivo de una decisión");
   return [...out.values()];
 }
 

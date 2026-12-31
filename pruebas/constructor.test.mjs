@@ -109,6 +109,6 @@ test("constructor: la prueba de llenado muestra qué haría el registro", async 
   await marcar("No trata"); assert.match(a.texto(".papeles"), /que bebenEstá en la base y no suma.*con tapaEstá en la base y no suma.*o másFuera de la base/); sin(a); a.w.close();
 });
 test("constructor: Resultados cambia de indicador y lo recuerda", async () => {
-  const a = await abrirApp({ hash: "#indicador-cierre" }); await a.pulsar(/^Litros de agua por persona/); assert.match(a.texto(".cifra"), /12\.6 litros18 hogares/); assert.match(a.texto("main"), /Cambio/);
+  const a = await abrirApp({ hash: "#indicador-cierre" }); await a.pulsar(/^Litros de agua por persona/); assert.match(a.texto(".cifra"), /12\.6 litros18 hogares/); await a.pulsar("Comparación"); assert.match(a.texto(".tabla--elegir .es-actual"), /^Litros de agua por persona.*\+0\.6$/); await a.pulsar(/^Hogares que tratan el agua que beben/); assert.match(a.texto("[aria-label='Comparación entre mediciones']"), /70\.0 %7 de 10/); await a.pulsar(/^Litros de agua por persona/); await a.pulsar("Cierre");
   await a.pulsar("Base"); await a.pulsar("Resultados"); assert.match(a.texto(".cifra"), /litros/); sin(a); a.w.close();
 });

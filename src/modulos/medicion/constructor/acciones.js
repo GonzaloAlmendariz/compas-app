@@ -1,7 +1,8 @@
 // Lo que se puede hacer con el estándar desde el mapa, la frase y el formulario. Todo cambio se puede deshacer.
 import { useCallback, useState } from "react";
-import { conectar, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
-import { bloqueada, cambiarOpcion, nombreIndicador, nombreSeccion, nombreVariable, variableDe } from "../../../dominio/medicion/estandar.js";
+import { colocar, colocarSeccion, columnaPara, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
+import { bloqueada, cambiarOpcion, conSaltos, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { idDesde } from "../../../dominio/util.js";
 import { avisar, cambiarEstudio } from "../../../estado/tienda.js";
 
@@ -27,11 +28,19 @@ export function useAcciones(e, elegir) {
       if (donde === "mapa") elegir(null);
       if (r.condicion) ponerAbrir(`${donde}:${r.condicion}`);
     },
+    /** Crea una variable con su nombre y la une al indicador, sin salir de la frase. */
+    crearYUnir: (clase, nombre, id, lugar, donde) => {
+      const v = { ...variableNueva(e, clase), nombre, id: columnaPara(e, nombre) }, y = { ...e, variables: [...e.variables, v] }, r = conectar(y, e.indicadores.find((x) => x.id === id), v.id, lugar);
+      cambiarEstudio((x) => ({ variables: [...x.variables, v], indicadores: x.indicadores.map((i) => (i.id === id ? r.indicador : i)) }), `"${nombre}" añadida. Falta su pregunta`);
+      if (r.condicion) ponerAbrir(`${donde}:${r.condicion}`);
+    },
+    /** La columna toma el nombre de la variable la primera vez que se escribe. */
+    nombrarColumna: (v) => { if (!v.nombre.trim() || !/^variable(_\d+)?$/.test(v.id) || bloqueada(e, v.id)) return; const id = columnaPara(e, v.nombre); cambiarEstudio((x) => renombrar(x, v.id, id), "", `nombre:${v.id}`); elegir({ tipo: "v", id }); },
     /** Soltar una variable sobre otra: la segunda se pregunta según la primera. */
     saltar: (destino, origen) => {
       const o = variableDe(e, origen), d = variableDe(e, destino);
       if (!posiblesSaltos(e, destino).includes(o)) return avisar(`"${nombreVariable(o)}" va después en el formulario y no puede abrir una pregunta anterior.`);
-      enVariable(destino, (v) => ({ ...v, si: v.si?.v === origen ? v.si : saltoNuevo(o) }), `"${nombreVariable(d)}" depende de "${nombreVariable(o)}". Falta elegir la respuesta`);
+      enVariable(destino, (v) => (saltosDe(v).some((c) => c.v === origen) ? v : conSaltos(v, [...saltosDe(v), saltoNuevo(o)])), `"${nombreVariable(d)}" depende de "${nombreVariable(o)}". Falta elegir la respuesta`);
       elegir({ tipo: "v", id: destino });
     },
     nuevoIndicador: () => { const i = indicadorNuevo(e); cambiarEstudio((x) => ({ indicadores: [...x.indicadores, i] }), "Indicador añadido"); elegir({ tipo: "i", id: i.id }); },
@@ -46,11 +55,18 @@ export function useAcciones(e, elegir) {
     clase: (id, clase) => cambiarEstudio((x) => normalizarClase(x, id, clase), "", `clase:${id}`),
     sola: (id, valor, sola) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { sola: _, ...y } = o; return sola ? { ...y, sola } : y; }) }), "", `opciones:${id}`),
     nuevaOpcion: (id) => enVariable(id, (v) => ({ ...v, opciones: [...v.opciones, { valor: idDesde("opcion", v.opciones.map((o) => o.valor)), rotulo: "" }] }), "", `opciones:${id}`),
+    listaDeOpciones: (id, textos) => cambiarEstudio((x) => opcionesDesdeLista(x, id, textos), "Opciones cambiadas"),
+    duplicarVariable: (id) => { const r = duplicarVariable(e, id); cambiarEstudio({ variables: r.variables }, `"${r.copia.nombre}" añadida`); elegir({ tipo: "v", id: r.copia.id }); ponerAbrir(`variable:${r.copia.id}`); },
+    duplicarIndicador: (id) => { const r = duplicarIndicador(e, id); cambiarEstudio({ indicadores: r.indicadores }, `"${r.copia.nombre}" añadido`); elegir({ tipo: "i", id: r.copia.id }); },
     mover: (id, paso) => ordenar(mover(e, id, paso), `mover:${id}`),
+    colocar: (id, destino, lado) => ordenar(id.startsWith("s:") ? colocarSeccion(e, id.slice(2), destino, lado) : colocar(e, id, destino, lado)),
     llevar: (id, seccion) => ordenar(llevar(e, id, seccion)),
     seccion: (id, c, junto = `${Object.keys(c)[0]}:${id}`) => cambiarEstudio((x) => ({ secciones: x.secciones.map((s) => (s.id === id ? { ...s, ...c } : s)) }), "", junto),
     nuevaSeccion: () => { const s = seccionNueva(e); cambiarEstudio((x) => ({ secciones: [...(x.secciones ?? []), s] }), "Sección añadida"); ponerAbrir(`seccion:${s.id}`); },
     moverSeccion: (id, paso) => ordenar(moverSeccion(e, id, paso), `mover:${id}`),
+    nuevaRegla: (tipo) => cambiarEstudio((x) => ({ reglas: [...reglasDe(x), reglaNueva(x, tipo)] }), "Regla añadida"),
+    regla: (id, c) => cambiarEstudio((x) => ({ reglas: x.reglas.map((r) => (r.id === id ? { ...r, ...c } : r)) }), "", `${Object.keys(c)[0]}:${id}`),
+    retirarRegla: (id) => cambiarEstudio((x) => ({ reglas: x.reglas.filter((r) => r.id !== id) }), "Regla retirada"),
     retirarSeccion: (s) => cambiarEstudio((x) => retirarSeccion(x, s.id), `"${nombreSeccion(s)}" retirada. Sus preguntas siguen en el formulario`),
   };
 }
