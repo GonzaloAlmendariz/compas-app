@@ -15,7 +15,7 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 | Estándar, Formulario | Orden y texto de las preguntas, prueba de llenado con el efecto del registro en cada indicador, y XLSForm |
 | Estándar, Padrón | Lista de casos previstos y su grupo |
 | Fuentes | Fuentes previstas, con responsable, fecha límite, plantilla de Excel y estado. Carga varios archivos seguidos, propone la hoja, la fila de encabezado y la columna de cada variable, y solo guarda las columnas emparejadas. Una fuente se actualiza con un archivo más reciente |
-| Revisión | Valores fuera del estándar y registros repetidos. Cada decisión lleva autor, fecha y motivo, y se puede retirar |
+| Revisión | Valores fuera del estándar y registros repetidos, por variable o por cuánto pueden mover la cifra. No dice hacia dónde, para que se decida por la evidencia. Las respuestas en blanco se marcan juntas como "sin dato". Cada decisión lleva autor, fecha y motivo, y se puede retirar |
 | Base | Cada registro con su valor en el estándar, el valor que llegó y su fuente. Al abrir uno se ven sus decisiones, el mismo caso en otras fuentes y "Corregir", que cambia un valor aunque ya esté en el estándar y vale solo para ese registro |
 | Resultados | Lista de indicadores y, del elegido, cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, cambio de los mismos casos y avance de la muestra |
 | Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |

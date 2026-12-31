@@ -100,17 +100,8 @@ export function contraFijada(e, m) {
 export function efectos(e, orden, m) {
   const i = elegido(e), out = [];
   if (!i || faltaEn(e, i)) return out;
-  const todo = acumular(e, deMedicion(orden, m), i), total = resumir(todo, i), pide = necesarias(e, i), codigo = identificacion(e).id;
+  const { total, con } = probador(e, orden, m, i), pide = necesarias(e, i), codigo = identificacion(e).id;
   if (total.cifra === null) return out;
-  const con = (claves, cambio, elegida) => {
-    let t = todo;
-    for (const k of claves) {
-      const g = orden.grupos.get(k), copia = g.map((r) => cambio({ ...r, valores: { ...r.valores } }));
-      resolverGrupo(e, copia, elegida ?? e.repetidos[k]?.registro);
-      t = mas(mas(t, acumular(e, g, i), -1), acumular(e, copia, i));
-    }
-    return resumir(t, i).cifra;
-  };
   const sumar = (x, cifras) => {
     const otras = cifras.filter((y) => y !== null), mueve = Math.max(0, ...otras.map((y) => Math.abs(y - total.cifra)));
     out.push({ ...x, minimo: otras.length ? Math.min(...otras) : null, maximo: otras.length ? Math.max(...otras) : null, mueve: mueve < 1e-9 ? 0 : mueve });
@@ -119,7 +110,7 @@ export function efectos(e, orden, m) {
     const v = l.variable;
     if (!l.decision || v.id === codigo || !pide.has(v.id) || l.fuente.medicion !== m) continue;
     const claves = new Set(l.registros.map((r) => r.clave)), suyos = new Set(l.registros.map((r) => r.id));
-    const otros = (esNumero(v) ? [v.minimo, v.maximo] : [...v.opciones.map((o) => o.valor), ...(v.clase === "multiple" ? [juntarVarias(v, v.opciones.filter((o) => !o.sola).map((o) => o.valor))] : [])]).filter((x) => x && x !== l.decision.valor); // de un número basta con probar sus extremos. De varias opciones, cada una sola y todas juntas
+    const otros = posibles(v).filter((x) => x !== l.decision.valor);
     sumar({ tipo: "valor", clave: l.clave, variable: nombreVariable(v), nombre: l.crudo ? `"${l.crudo}"` : "En blanco", fuente: l.fuente.nombre, elegido: l.decision.valor === null ? "Sin dato" : mostrar(v, l.decision.valor), registros: l.registros.length },
       otros.map((x) => con(claves, (r) => { if (suyos.has(r.id)) r.valores[v.id] = x; return r; })));
   }
@@ -130,6 +121,42 @@ export function efectos(e, orden, m) {
       g.filter((r) => r.id !== d.registro).map((r) => con([k], (x) => x, r.id)));
   }
   return out.sort((a, b) => b.mueve - a.mueve);
+}
+
+/** Recalcula la cifra con un cambio, solo en los grupos que toca. */
+function probador(e, orden, m, i) {
+  const todo = acumular(e, deMedicion(orden, m), i);
+  const con = (claves, cambio, elegida) => {
+    let t = todo;
+    for (const k of claves) {
+      const g = orden.grupos.get(k), copia = g.map((r) => cambio({ ...r, valores: { ...r.valores } }));
+      resolverGrupo(e, copia, elegida ?? e.repetidos[k]?.registro);
+      t = mas(mas(t, acumular(e, g, i), -1), acumular(e, copia, i));
+    }
+    return resumir(t, i).cifra;
+  };
+  return { total: resumir(todo, i), con };
+}
+/** Respuestas con que se prueba una pregunta. De un número basta con sus extremos. De varias opciones, cada una sola y todas juntas. */
+const posibles = (v) => (esNumero(v) ? [v.minimo, v.maximo] : [...v.opciones.map((o) => o.valor), ...(v.clase === "multiple" ? [juntarVarias(v, v.opciones.filter((o) => !o.sola).map((o) => o.valor))] : [])]).filter((x) => x !== "" && x !== null && x !== undefined);
+
+/**
+ * Cuánto puede mover una cifra cada dato por revisar, para empezar por el que más pesa. Map(clave → { mueve, parte, indicador }).
+ * No dice hacia dónde ni con qué respuesta: quien revisa decide por la evidencia, no por el resultado.
+ */
+export function alcance(e, orden, pendientes, repetidos) {
+  const out = new Map(), codigo = identificacion(e).id;
+  const anotar = (clave, i, cifras, cifra) => { const mueve = Math.max(0, ...cifras.filter((x) => x !== null).map((x) => Math.abs(x - cifra))), parte = mueve / (i.tipo === "porcentaje" ? 100 : Math.abs(cifra) || 1); if (mueve > 0.049 && parte > (out.get(clave)?.parte ?? 0)) out.set(clave, { mueve, parte, indicador: i }); };
+  for (const m of medicionesConDatos(e)) for (const i of e.indicadores.filter((x) => !faltaEn(e, x))) {
+    const { total, con } = probador(e, orden, m.id, i), pide = necesarias(e, i); if (total.cifra === null) continue;
+    for (const l of pendientes) {
+      const v = l.variable; if (v.id === codigo || !pide.has(v.id) || l.fuente.medicion !== m.id) continue;
+      const suyos = new Set(l.registros.map((r) => r.id)), claves = new Set(l.registros.map((r) => r.clave));
+      anotar(l.clave, i, posibles(v).map((x) => con(claves, (r) => { if (suyos.has(r.id)) r.valores[v.id] = x; return r; })), total.cifra);
+    }
+    for (const r of repetidos) if (r.medicion === m.id) anotar(r.clave, i, r.registros.map((x) => con([r.clave], (y) => y, x.id)), total.cifra);
+  }
+  return out;
 }
 
 /** Qué impide o limita comparar dos mediciones. nivel: comparable, reservas, no */

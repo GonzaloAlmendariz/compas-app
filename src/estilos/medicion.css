@@ -106,3 +106,4 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .tabla--casillas .boton { min-width: var(--alto-control); font-variant-numeric: tabular-nums; }
 .tabla--columnas small { display: block; } .tabla--columnas td select { min-width: 150px; } .tabla--columnas td input[type=text] { min-width: 200px; } @media (max-width: 760px) { .tabla--columnas td:empty { display: none; } } .tabla--columnas td:first-child { min-width: 180px; } .tabla--columnas .casilla { overflow-wrap: anywhere; }
 .lectura__dato .boton--enlace { align-self: flex-start; padding-inline: 0; min-width: 0; }
+.con-salida { display: flex; align-items: center; gap: var(--e-2); } .con-salida input { flex: 1; min-width: 0; } .con-salida .boton { flex: none; }
