@@ -1,7 +1,7 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { enCitas, nombreCitado, sinCitasRotas } from "./citas.js";
 import { idDesde, limpio } from "../util.js";
-import { esFecha, esTiempo, conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, pesoDe, seccionDe, variableDe } from "./estandar.js";
+import { esFecha, esTiempo, conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, identificacion, nombreIndicador, nombreVariable, patronCodigo, pesoDe, seccionDe, variableDe } from "./estandar.js";
 import { TIEMPOS, deSerie, fechaEnTexto } from "./fechas.js";
 import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
@@ -197,9 +197,10 @@ function enUnIdioma(e, version) {
   for (const f of survey) for (const j of [2, 3, 7]) f[j] = sinCitasRotas(enCitas(f[j], citar));
   for (const f of choices) f[2] = sinCitasRotas(enCitas(f[2], citar));
   const porPantallas = [...aspecto.values()].some((x) => /-list$/.test(x)); // en la versión web hace falta decirlo para que cada sección sea una pantalla
+  // instance_name: en la lista de envíos se ve el código del registro y no el nombre del formulario
   return [
     { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...(repite.length ? [16] : []), ...(filtros.size ? [36] : []), ...(aspecto.size ? [22] : [])] },
     { nombre: "choices", filas: choices, anchos: [24, 20, 28, ...(filtros.size ? [20] : [])] },
-    { nombre: "settings", filas: [["form_title", "form_id", "version", ...(porPantallas ? ["style"] : [])], [limpio(e.nombre).replaceAll("${", "$ {"), idDesde(e.nombre), version, ...(porPantallas ? ["pages"] : [])]], anchos: [40, 32, 16, ...(porPantallas ? [12] : [])] },
+    { nombre: "settings", filas: [["form_title", "form_id", "version", "instance_name", ...(porPantallas ? ["style"] : [])], [limpio(e.nombre).replaceAll("${", "$ {"), idDesde(e.nombre), version, `\${${identificacion(e).id}}`, ...(porPantallas ? ["pages"] : [])]], anchos: [40, 32, 16, 20, ...(porPantallas ? [12] : [])] },
   ];
 }

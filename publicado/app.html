@@ -26242,7 +26242,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return [
       { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...repite.length ? [16] : [], ...filtros.size ? [36] : [], ...aspecto.size ? [22] : []] },
       { nombre: "choices", filas: choices, anchos: [24, 20, 28, ...filtros.size ? [20] : []] },
-      { nombre: "settings", filas: [["form_title", "form_id", "version", ...porPantallas ? ["style"] : []], [limpio(e3.nombre).replaceAll("${", "$ {"), idDesde(e3.nombre), version, ...porPantallas ? ["pages"] : []]], anchos: [40, 32, 16, ...porPantallas ? [12] : []] }
+      { nombre: "settings", filas: [["form_title", "form_id", "version", "instance_name", ...porPantallas ? ["style"] : []], [limpio(e3.nombre).replaceAll("${", "$ {"), idDesde(e3.nombre), version, `\${${identificacion(e3).id}}`, ...porPantallas ? ["pages"] : []]], anchos: [40, 32, 16, 20, ...porPantallas ? [12] : []] }
     ];
   }
 
@@ -35113,9 +35113,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   }
 
   // src/datos/rellenar.js
+  var esEnvio = (cab) => ["_uuid", "_submission_time"].some((c) => cab.some((t) => limpio(t) === c));
   var esRegistro = (f) => f.filter((x2) => limpio(x2)).length > 1 && !TOTAL.test(clave(f.find((x2) => limpio(x2))));
   function porRellenar(e3, hoja2, fila) {
     const cab = hoja2.filas[fila] ?? [], cuerpo2 = hoja2.filas.slice(fila + 1).filter(esRegistro), cruces2 = e3.variables.filter((v) => v.cruce);
+    if (esEnvio(cab)) return [];
     const deLugar = (t) => LUGAR.test(clave(t)) || cruces2.some((v) => [v.id, v.nombre, v.pregunta].some((x2) => clave(x2) === clave(t)) || dentro(palabras3(t), palabras3(v.nombre)));
     return cab.flatMap((t, j) => {
       const columna2 = limpio(t), l = cuerpo2.map((f) => limpio(f[j])).filter(Boolean);

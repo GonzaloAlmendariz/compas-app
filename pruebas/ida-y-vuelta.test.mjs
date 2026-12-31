@@ -65,13 +65,13 @@ function exportar(e, survey, llenos, { textos, grupos, varias }) {
     if (v?.clase !== "multiple" || varias !== "aparte") col.push([t, (x) => (v?.clase === "multiple" ? (x[f[1]] ?? "").split(" ").filter(Boolean).map(rot).join(" ") : num(rot(x[f[1]])))]);
     if (v?.clase === "multiple" && varias !== "juntas") for (const o of v.opciones) col.push([`${t}/${textos ? dice(o) : o.valor}`, (x) => (x[f[1]] === undefined ? "" : x[f[1]].split(" ").includes(o.valor) ? 1 : 0)]);
   }
-  return [["start", "end", ...col.map((c) => c[0]), "_id", "_uuid", "_submission_time", "_index"], ...llenos.map((x) => ["2026-05-01T10:00:00", "2026-05-01T10:20:00", ...col.map((c) => c[1](x)), 5000 + ++j, `u${j}-${j * 7}`, "2026-05-01T10:30:00", j])];
+  return [["start", "end", ...col.map((c) => c[0]), "__version__", "meta/instanceName", "_id", "_uuid", "_submission_time", "_index"], ...llenos.map((x) => ["2026-05-01T10:00:00", "2026-05-01T10:20:00", ...col.map((c) => c[1](x)), "v7", x.codigo, 5000 + ++j, `u${j}-${j * 7}`, "2026-05-01T10:30:00", j])];
 }
 const FORMAS = [false, true].flatMap((textos) => [false, true].flatMap((grupos) => ["juntas", "aparte", "ambas"].map((varias) => ({ textos, grupos, varias }))));
 test("ida y vuelta: lo respondido vuelve igual desde cada forma de exportar de Kobo, en 60 estudios al azar", async () => {
   const fallas = [];
   for (let s = 1; s <= Number(process.env.CASOS ?? 60); s++) {
-    const r = azar(s * 104729), e = estudio(r), survey = preguntas(e), forma = FORMAS[s % FORMAS.length], llenos = Array.from({ length: 14 }, (_, k) => llenar(e, survey, r, k));
+    const r = azar(s * 104729), e = estudio(r), survey = preguntas(e), forma = FORMAS[s % FORMAS.length], llenos = Array.from({ length: s % 5 ? 14 : 1 + s % 4 }, (_, k) => llenar(e, survey, r, k));
     const bytes = escribirXlsx([{ nombre: "Azar", filas: exportar(e, survey, llenos, forma) }]), previa = await leerPrevia(e, { name: "Azar.xlsx", arrayBuffer: async () => Uint8Array.from(bytes).buffer }), con = { ...e, ...alCargar(e, { ...previa, medicion: "base" }, "2026-05-02").cambio }, o = ordenar(con);
     for (const x of llenos) {
       const y = o.registros.find((z) => z.codigo === x.codigo); if (!y) { fallas.push([s, forma, "sin registro", x.codigo]); continue; }

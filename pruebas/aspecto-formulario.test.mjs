@@ -10,11 +10,11 @@ import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 
 const columna = (h, n) => { const j = h.filas[0].indexOf(n); return h.filas.slice(1).filter((f) => f[j]).map((f) => [f[1], f[j]]); };
 test("formulario: una sección en una pantalla y una lista de once con buscador, y al leerlo vuelve igual", () => {
-  const base = ESTUDIO_EJEMPLO, [survey, , ajustes] = xlsform(base, "1"); assert.ok(!survey.filas[0].includes("appearance")); assert.deepEqual(ajustes.filas[0], ["form_title", "form_id", "version"]);
+  const base = ESTUDIO_EJEMPLO, [survey, , ajustes] = xlsform(base, "1"); assert.ok(!survey.filas[0].includes("appearance")); assert.deepEqual(ajustes.filas[0], ["form_title", "form_id", "version", "instance_name"]);
   const once = Array.from({ length: 11 }, (_, k) => ({ valor: `r${k}`, rotulo: `Región ${k}` }));
   const e = { ...base, secciones: base.secciones.map((s, k) => (k ? s : { ...s, pantalla: true })), variables: base.variables.map((v) => (v.id === "h_region" ? { ...v, opciones: once } : v)) }, h = xlsform(e, "1");
   assert.deepEqual(columna(h[0], "appearance").map((x) => x[1]), ["field-list", "minimal autocomplete"]); assert.deepEqual(columna(h[0], "appearance")[1][0], "h_region");
-  assert.deepEqual(h[2].filas.map((f) => f[3]), ["style", "pages"]);
+  assert.deepEqual(h[2].filas.map((f) => f.slice(3)), [["instance_name", "style"], ["${h_codigo}", "pages"]]);
   assert.deepEqual(leerXlsform(h).secciones.map((s) => Boolean(s.pantalla)), [true, false]); assert.deepEqual(fichaDesdeHojas(hojasDeFicha(e)).secciones.map((s) => Boolean(s.pantalla)), [true, false]);
   assert.ok(h[0].filas.every((f) => f.length === h[0].filas[0].length));
 });
