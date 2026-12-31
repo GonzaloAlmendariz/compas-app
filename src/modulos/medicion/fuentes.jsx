@@ -207,7 +207,7 @@ function Integrantes({ e, r, previa, t, union, registros, poner }) {
         {t && r.preguntas.map((p) => lista(nombreVariable(p), t.columnas[p.id], (c) => poner({ ...t, columnas: { ...t.columnas, [p.id]: c } })))}
       </div>
       {union && <p>{contar(union.unidas, "fila unida", "filas unidas")} a {union.porFila.filter(Boolean).length} de {contar(registros, "registro", "registros")}.{union.sueltas > 0 && ` ${contar(union.sueltas, "fila no tiene", "filas no tienen")} registro y no ${union.sueltas === 1 ? "entra" : "entran"}.`}</p>}
-      {union?.dudas.length > 0 && <p className="aviso aviso--medio">Fuera del estándar: {union.dudas.slice(0, 5).map((d) => `"${d.texto}" en ${nombreVariable(d.pregunta)}${d.n > 1 ? `, ${d.n} veces` : ""}`).join(". ")}{union.dudas.length > 5 && `. Y ${union.dudas.length - 5} más`}. El resumen de esos registros queda por revisar.</p>}
+      {union?.dudas.length > 0 && <p className="aviso aviso--medio">Fuera del estándar: {union.dudas.slice(0, 5).map((d) => `"${d.texto}" en ${nombreVariable(d.pregunta)}${d.n > 1 ? `, ${d.n} veces` : ""}`).join(". ")}{union.dudas.length > 5 && `. Y ${union.dudas.length - 5} más`}. Se resuelve en Revisión.</p>}
     </section>
   );
 }

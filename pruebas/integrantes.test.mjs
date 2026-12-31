@@ -4,9 +4,10 @@ import { test } from "node:test";
 import { armarFuente, emparejar, faltaParaCargar } from "../src/datos/fuentes.js";
 import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repartirTabla, tablaPropia } from "../src/datos/integrantes.js";
 import { actualizarFuente } from "../src/dominio/medicion/actualizar.js";
-import { identificacion } from "../src/dominio/medicion/estandar.js";
+import { conIndicador, identificacion } from "../src/dominio/medicion/estandar.js";
 import { conModelo } from "../src/dominio/medicion/modelos.js";
-import { ordenar } from "../src/dominio/medicion/ordenar.js";
+import { alcance, calcular, efectos } from "../src/dominio/medicion/indicador.js";
+import { ordenar, revision } from "../src/dominio/medicion/ordenar.js";
 import { enUso } from "../src/dominio/medicion/repeticiones.js";
 import { estudioInicial } from "../src/ejemplo/estudio.js";
 
@@ -41,4 +42,17 @@ test("integrantes: una sola hoja con una fila por integrante se junta por el có
   // Al actualizar, un integrante que cambia cuenta como cambio del registro
   const otra = { ...hoja, filas: hoja.filas.map((x, i) => (i === 1 ? ["1", "Norte", 8, "No"] : x)) }, j2 = juntarPorCodigo(e, otra, columna), nueva = cargar(j2, [repartirTabla(e, r, { ...t, hija: otra }, j2, columna)], { [cod]: columna });
   const y = { ...e, fuentes: [f] }, a = actualizarFuente(y, f, nueva); assert.deepEqual([a.resumen.cambiadas, a.resumen.iguales], [1, 1]); assert.deepEqual(valores({ ...y, fuentes: a.fuentes })[0], ["001", 2, 1, 0]);
+});
+test("integrantes: lo que contestó uno y no está en el estándar se decide una vez y recalcula el resumen", () => {
+  const hoja = { nombre: "Lista", filas: [[cod, "Edad", "Asiste a la escuela"], ["1", 8, "Sí"], ["1", 9, "a veces"], ["2", 10, "a veces"], ["2", 300, "No"], ["3", 40, "a veces"], ["4", 7, "No"]] }, junta = juntarPorCodigo(e, hoja, 0);
+  const f = cargar(junta, [repartirTabla(e, r, { une: 0, columnas: { edad: 1, asiste: 2 }, hija: hoja }, junta, 0)], { [cod]: 0 }), y = conIndicador({ ...e, fuentes: [f] }, e.indicadores.at(-1).id), o = ordenar(y), rev = revision(y, o);
+  // En el hogar 3 no hace falta: esa persona tiene 40 años. El número se decide solo en su fila
+  assert.deepEqual(rev.pendientes.map((l) => [l.variable.id, l.crudo, l.registros.map((x) => x.codigo)]).sort(), [["asiste", "a veces", ["001", "002"]], ["edad", "300", ["002"]]]);
+  assert.deepEqual(o.registros.map((x) => x.porRevisar.length), [1, 1, 0, 0]); assert.equal(calcular(y, o, "base").cifra, 0); // hogar 4: asiste ninguno de 1
+  assert.ok(alcance(y, o, rev.pendientes, []).get(`asiste|${f.id}|=a veces`).mueve > 0);
+  const d = (valor) => ({ valor, autor: "Ana", fecha: "2026-12-31", motivo: "Prueba" }), z = { ...y, valores: { [`asiste|${f.id}|=a veces`]: d("no"), [rev.pendientes.find((l) => l.variable.id === "edad").clave]: d(30) } }, p = ordenar(z);
+  assert.deepEqual(valores(z).map((x) => x.slice(2)), [[2, 1], [1, 0], [0, 0], [1, 0]]); assert.equal(revision(z, p).pendientes.length, 0); assert.equal(calcular(z, p, "base").cifra, 25); // 1 de 4 niños
+  // Si "a veces" fuera sí, asistirían 3 de 4: la decisión mueve 50 puntos
+  assert.deepEqual(efectos(z, p, "base").map((x) => [x.nombre, x.mueve])[0], ['"a veces"', 50]);
+  const igual = actualizarFuente(z, f, { ...f }); assert.ok(igual.valores[`asiste|${f.id}|=a veces`]);
 });

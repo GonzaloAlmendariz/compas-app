@@ -8,7 +8,7 @@
 //
 // Kobo calcula el resumen y lo entrega en la misma fila del registro. La base de Compás sigue teniendo una fila por registro.
 import { clave, idDesde, limpio } from "../util.js";
-import { admite, completa, conOpciones, enFormulario, enLista, nombreVariable, respuesta, variableDe } from "./estandar.js";
+import { admite, completa, conOpciones, enFormulario, enLista, nombreVariable, preguntasDe, respuesta, variableDe } from "./estandar.js";
 import { cumple } from "./evaluar.js";
 
 export const repeticionesDe = (e) => e.repeticiones ?? [];
@@ -24,6 +24,8 @@ export const usadasEn = (r, resumenes) => { const u = new Set(resumenes.filter((
 /** Repeticiones que entran al formulario, con las preguntas que usa algún resumen. Como en el resto del formulario, lo que nadie usa no se pregunta. */
 export const enUso = (e) => { if (!e.repeticiones?.length) return []; const dentro = enFormulario(e); return e.repeticiones.filter((r) => dentro.some((v) => v.resume?.grupo === r.id)).map((r) => ({ ...r, preguntas: usadasEn(r, dentro) })); };
 
+/** Las preguntas del formulario y las que se repiten, en el orden en que se hacen. */
+export const preguntasYAdentro = (e) => { const g = enUso(e); return preguntasDe(e).flatMap((v) => [v, ...g.filter((r) => r.veces === v.id).flatMap((r) => r.preguntas)]); };
 /** "Cuántos integrantes con Edad de 5 o menos" o "Suma de Ingreso, por integrante". */
 export function resumenEnTexto(e, v) {
   const r = repeticionDe(e, v.resume.grupo); if (!r) return "";

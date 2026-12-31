@@ -8,11 +8,11 @@
 // 5. Una persona puede corregir una celda aunque su valor esté en el estándar. La corrección vale solo para ese registro.
 // 6. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
 // 7. Si dos fuentes traen preguntas distintas del mismo caso, el registro que se usa toma de la otra las que la suya no trae.
-// 9. Un resumen se calcula con lo que contestó cada integrante, si la fuente lo trae. Si falta una respuesta que hace falta, vale el resumen que trajo el archivo.
+// 9. Un resumen se calcula con lo que contestó cada integrante, si la fuente lo trae. Lo que no está en el estándar se decide sobre esa respuesta. Si falta una que hace falta, vale el resumen que trajo el archivo.
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { clave, limpio } from "../util.js";
 import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
-import { claveTabla, repeticionDe, resumir } from "./repeticiones.js";
+import { claveTabla, repeticionDe, repeticionesDe, resumir, usadasEn } from "./repeticiones.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
 import { aportaRegistro, completos, corresponde, papel, valorDe } from "./evaluar.js";
 
@@ -107,10 +107,35 @@ export function valorDecidido(v, texto) {
   return { error: v.clase === "entero" ? `Debe ser ${reglaNumero(v)}` : "El código no tiene el formato del estándar" };
 }
 
-/** El resumen de una fila que trae las respuestas de cada integrante. null si no se puede saber, también si no están todos. */
-export function resumenDeFila(e, v, fila, veces) {
-  const r = repeticionDe(e, v.resume.grupo), l = r && fila[claveTabla(r)];
-  return !l || l.length !== veces ? null : resumir(e, v, l.map((f) => Object.fromEntries(r.preguntas.map((p) => [p.id, leer(p, f[p.id] ?? "").valor]))));
+/** Lo que contestó un integrante y no está en el estándar se decide como cualquier respuesta. Un número, uno por uno. */
+export const claveRepetida = (p, fuente, fila, k, crudo) => (conOpciones(p) ? `${p.id}|${fuente}|=${clave(crudo)}` : `${p.id}|${fuente}|#${fila}.${k}`);
+/**
+ * El resumen de una fila que trae las respuestas de cada integrante, con las decisiones tomadas. null si la fila no las trae.
+ * @returns { valor: número, o null si no se puede saber, dudas: [{ clave, pregunta, crudo, falta, propuesta, decision }] }
+ */
+export function resumenDeFila(e, v, r, decisiones = e.valores) {
+  const g = repeticionDe(e, v.resume.grupo), l = g && r.crudo[claveTabla(g)]; if (!l) return null;
+  if (l.length !== r.valores[g.veces]) return { valor: null, dudas: [] };
+  const dudas = [], suyas = usadasEn(g, [v]), filas = l.map((f, k) => Object.fromEntries(suyas.map((p) => {
+    const x = leer(p, f[p.id] ?? ""); if (!x.falta || x.falta === "vacio") return [p.id, x.valor];
+    const c = claveRepetida(p, r.fuente.id, r.fila, k, f[p.id]), d = Object.hasOwn(decisiones, c) && (decisiones[c].valor === null || valido(p, decisiones[c].valor)) ? decisiones[c] : null;
+    dudas.push({ clave: c, pregunta: p, crudo: limpio(f[p.id]), falta: x.falta, propuesta: x.propuesta ?? null, decision: d });
+    return [p.id, d?.valor ?? undefined];
+  })));
+  return { valor: resumir(e, v, filas), dudas };
+}
+/** Lo que contestó cada integrante de un registro, para leerlo: [{ grupo, preguntas, filas: [[{ texto, crudo, estado: "estandar" | "decidido" | "revisar" | "vacio" }]] }]. */
+export const respuestasDeAdentro = (e, r) => repeticionesDe(e).filter((g) => r.crudo[claveTabla(g)]?.length).map((g) => {
+  const l = r.crudo[claveTabla(g)], preguntas = g.preguntas.filter((p) => l.some((f) => limpio(f[p.id])));
+  return { grupo: g, preguntas, filas: l.map((f, k) => preguntas.map((p) => {
+    const crudo = limpio(f[p.id]), x = leer(p, f[p.id] ?? ""), d = x.falta && x.falta !== "vacio" ? e.valores[claveRepetida(p, r.fuente.id, r.fila, k, f[p.id])] : null;
+    return { crudo, texto: x.falta ? mostrar(p, d?.valor) : mostrar(p, x.valor), estado: !x.falta ? "estandar" : x.falta === "vacio" ? "vacio" : d ? "decidido" : "revisar" };
+  })) };
+});
+/** Los registros que cambian si una respuesta de adentro fuera otra: r → sus valores con esa respuesta. */
+export function conRespuestaDeAdentro(e, l, valor) {
+  const suyos = e.variables.filter((v) => v.resume && repeticionDe(e, v.resume.grupo)?.preguntas.some((p) => p.id === l.variable.id)), decisiones = { ...e.valores, ...Object.fromEntries((l.claves ?? [l.clave]).map((k) => [k, { valor }])) };
+  return (r) => { for (const v of suyos) if (!r.claves[v.id]?.includes("|!")) { const x = resumenDeFila(e, v, r, decisiones); if (x) r.valores[v.id] = x.valor; } return r; };
 }
 
 /**
@@ -123,8 +148,15 @@ export function ordenar(e) {
   for (const f of e.fuentes) f.filas.forEach((crudo, fila) => {
     const r = { id: `${f.id}:${fila}`, fuente: f, fila, medicion: f.medicion, crudo, valores: {}, claves: {}, repetido: false, conflicto: false, apartado: false };
     for (const v of enOrden) {
-      if (v.resume) { const x = resumenDeFila(e, v, crudo, r.valores[repeticionDe(e, v.resume.grupo)?.veces]); if (x !== null) r.crudo = { ...r.crudo, [v.id]: x }; }
       if (corregir(e, v, r, lecturas)) continue;
+      const suma = v.resume && resumenDeFila(e, v, r);
+      if (suma) {
+        (r.calculadas ??= new Set()).add(v.id);
+        const abiertas = suma.valor === null ? suma.dudas.filter((x) => !x.decision) : [];
+        for (const x of [...suma.dudas.filter((y) => y.decision), ...abiertas]) { const y = lecturas.get(x.clave); if (!y) lecturas.set(x.clave, { clave: x.clave, variable: x.pregunta, fuente: f, crudo: x.crudo, falta: x.falta, propuesta: x.propuesta, decision: x.decision, registros: [r] }); else if (!y.registros.includes(r)) y.registros.push(r); }
+        if (suma.valor !== null) r.crudo = { ...r.crudo, [v.id]: suma.valor };
+        else if (abiertas.length) { r.valores[v.id] = null; (r.abiertas ??= new Set()).add(v.id); continue; } // se resuelve la respuesta de adentro, no el resumen
+      }
       const fijo = f.fijos?.[v.id];
       if (fijo !== undefined && !f.columnas[v.id]) { r.valores[v.id] = valido(v, fijo) ? fijo : null; continue; } // lo indicó quien cargó la fuente
       const c = r.crudo[v.id], m = `${v.id}|${typeof c}|${c}`;

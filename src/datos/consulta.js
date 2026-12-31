@@ -1,7 +1,8 @@
 // Consulta a quien entregó una fuente: una hoja con sus datos por revisar, que vuelve con la respuesta correcta y entra como decisiones firmadas.
 // Los repetidos y las contradicciones no van: se resuelven comparando registros, y no con una sola respuesta.
 import { clave, limpio } from "../dominio/util.js";
-import { nombreMedicion, nombreVariable, preguntasDe, reglaDe, enunciado } from "../dominio/medicion/estandar.js";
+import { nombreMedicion, nombreVariable, reglaDe, enunciado } from "../dominio/medicion/estandar.js";
+import { preguntasYAdentro } from "../dominio/medicion/repeticiones.js";
 import { leer } from "../dominio/medicion/ordenar.js";
 
 const MARCA = "compas", HOJA = "Consultas", NO_SABE = "No se sabe", CASOS = 12, cabeza = (v) => ({ v, estilo: "cabeza" });
@@ -9,7 +10,7 @@ const letra = (i) => (i < 26 ? "" : String.fromCharCode(64 + Math.floor(i / 26))
 const CAB = ["N°", "Caso", "Pregunta", "Respuesta que llegó", "Respuesta correcta", "Comentario"];
 
 /** Lo que se consulta de una fuente, en el orden del formulario. */
-export const porConsultar = (e, rev, fuente) => preguntasDe(e).flatMap((v) => rev.pendientes.filter((l) => l.fuente.id === fuente.id && l.variable.id === v.id));
+export const porConsultar = (e, rev, fuente) => preguntasYAdentro(e).flatMap((v) => rev.pendientes.filter((l) => l.fuente.id === fuente.id && l.variable.id === v.id));
 
 const casosDe = (l) => {
   const c = l.registros.map((r) => r.codigo ?? `registro ${r.fila + 1}`);

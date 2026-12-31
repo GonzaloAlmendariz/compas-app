@@ -5,6 +5,7 @@ import { Consultas } from "./consultas.jsx";
 import { Contradicciones, Mantenidas } from "./coherencia.jsx";
 import { esPct, identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, unidadDe, trae } from "../../dominio/medicion/estandar.js";
 import { alcance } from "../../dominio/medicion/indicador.js";
+import { preguntasYAdentro } from "../../dominio/medicion/repeticiones.js";
 import { juntarIguales, mostrar, porResolver, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, decimal, fecha, hoyIso } from "../../textos/formatos.js";
@@ -35,7 +36,7 @@ export function Decisiones({ estudio: e, orden, rev }) {
   const aceptar = () => { puesto.current = 0; cambiarEstudio((x) => ({ valores: { ...x.valores, ...Object.fromEntries(conPropuesta.map((l) => [l.clave, { valor: l.propuesta.valor, ...firma(l.propuesta.motivo) }])) } }), `${contar(conPropuesta.length, "propuesta aceptada", "propuestas aceptadas")}`); };
   const elegir = (r, registro, motivo) => { seguir(); cambiarEstudio((x) => ({ repetidos: { ...x.repetidos, [r.clave]: { registro, ...firma(motivo) } } }), `Registro elegido para ${r.codigo}`); };
   const retirar = (campo, clave) => cambiarEstudio((x) => { const c = { ...x[campo] }; delete c[clave]; return { [campo]: c }; }, "Decisión retirada");
-  const juntas = useMemo(() => juntarIguales(rev.pendientes, new Set(separadas)), [rev, separadas]), porVariable = preguntasDe(e).map((v) => [v, juntas.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
+  const juntas = useMemo(() => juntarIguales(rev.pendientes, new Set(separadas)), [rev, separadas]), porVariable = preguntasYAdentro(e).map((v) => [v, juntas.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
   const [orden2, ordenarPor] = useSesion("decisiones.orden", "variable", true), porEfecto = orden2 === "efecto" && juntas.length > 1, conPesos = porEfecto || rev.pendientes.length < 4000; // con miles de pendientes se calcula solo si se pide ese orden
   const pesos = useMemo(() => (conPesos ? alcance(e, orden, juntas, rev.repetidos) : new Map()), [orden, separadas, conPesos]), peso = (x) => pesos.get(x.clave)?.parte ?? 0;
   const blancos = rev.pendientes.filter((l) => !l.crudo && l.falta === "vacio" && l.variable.id !== identificacion(e).id);
