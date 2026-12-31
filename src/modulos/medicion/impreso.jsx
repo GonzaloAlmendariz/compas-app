@@ -3,6 +3,7 @@ import { tablaDeRecomendaciones } from "../../dominio/medicion/recomendaciones.j
 import { filasDeReferencias, NOTA_REFERENCIA } from "../../dominio/medicion/referencias.js";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { enPortada, TITULO_CAMBIO, filasDeDefinicion, cambioPorGrupo, barrasDe, piezasDeBarras, cifrasDePregunta, criterioDe, tituloDePregunta, NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_FUENTES, NOTA_INFORMADAS, NOTA_INICIO, fijadosEnTexto, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMuestreo, filasDeMismos, filasDeSeguimiento, filasPorFuente, hayAvance, masEfecto, notaDeOmitidas, porBase, repartirCruces, resumenDe, soloRepite, tablaInformadas, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
+import { filasDePreguntas, tituloDePreguntas } from "../../datos/preguntas-informe.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "../../datos/panorama.js";
 import { detalleEnAnexo, limitesAparte, notaDeRedondeo, preguntasSinRepetir, tituloDeAnexo } from "../../dominio/medicion/notas-de-informe.js";
 import { enLugar, fuenteDeImagen, tituloDeImagen } from "../../dominio/medicion/imagenes.js";
@@ -10,7 +11,7 @@ import { colorLegible, urlDeImagen } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta, notaPregunta, periodosLeidos } from "../../datos/ooxml.js";
 import { TEXTOS } from "../../dominio/medicion/informe.js";
 import { fecha } from "../../textos/formatos.js";
-import { Evolucion, Grafico, tinte, tonos, Membrete } from "./vista-informe.jsx";
+import { DePregunta, Evolucion, Grafico, tinte, tonos, Membrete } from "./vista-informe.jsx";
 import estilos from "./impreso.css";
 
 /** Marco de la vista previa. Lo que no entra en un ancho angosto se desplaza de costado, y solo entonces recibe el foco para verlo con el teclado. */
@@ -90,7 +91,7 @@ export function Impreso({ m, hoy }) {
   return (
     <article className={`impreso${m.numerar ? " impreso--numerado" : ""}`} style={{ ...tonos(m.aspecto), ...propia }}>
       <header className="impreso__portada"><Membrete aspecto={m.aspecto} /><p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2>{enPortada(m).map((x) => <p key={x}>{x}</p>)}{m.creditos.length > 1 && m.creditos.map((x) => <p key={x}>{x}</p>)}<p>{[m.creditos.length > 1 ? "" : m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
-      <section><h3>Resumen ejecutivo</h3>{!m.varias && <p>{m.oraciones.join(" ")}</p>}<Tabla filas={filasDeSeguimiento(m)} />{notaDeOmitidas(m) && <p className="nota">{notaDeOmitidas(m)}</p>}{hayAvance(m) && <p className="nota">{NOTA_AVANCE}</p>}{notaDeRedondeo(m) && <p className="nota">{notaDeRedondeo(m)}</p>}{barras && <><h4>Indicadores en porcentaje</h4>{barras.map((b, i) => <Figura key={i} g={b.g} w={642} h={b.px} texto={b.texto} />)}<p className="nota">{porcentajes.nota}</p></>}<Texto t={t.resumen} id="resumen" />{m.referencias?.length > 0 && <><h4>Valores de referencia</h4><Tabla filas={filasDeReferencias(m.referencias)} /><p className="nota">{NOTA_REFERENCIA}</p></>}</section>
+      <section><h3>Resumen ejecutivo</h3>{!m.varias && <p>{m.oraciones.join(" ")}</p>}<Tabla filas={L.length ? filasDeSeguimiento(m) : filasDePreguntas(m)} />{notaDeOmitidas(m) && <p className="nota">{notaDeOmitidas(m)}</p>}{hayAvance(m) && <p className="nota">{NOTA_AVANCE}</p>}{notaDeRedondeo(m) && <p className="nota">{notaDeRedondeo(m)}</p>}{barras && <><h4>Indicadores en porcentaje</h4>{barras.map((b, i) => <Figura key={i} g={b.g} w={642} h={b.px} texto={b.texto} />)}<p className="nota">{porcentajes.nota}</p></>}<Texto t={t.resumen} id="resumen" />{m.referencias?.length > 0 && <><h4>Valores de referencia</h4><Tabla filas={filasDeReferencias(m.referencias)} /><p className="nota">{NOTA_REFERENCIA}</p></>}</section>
       <section><h3>Objetivos y alcance</h3><Texto t={t.objetivos} id="objetivos" /><Imagenes m={m} lugar="objetivos" /></section>
       <section><h3>Metodología</h3><h4>Ficha técnica</h4><Tabla lineas filas={[null, ...m.tecnica]} />
         {definiciones && <><h4>Indicadores</h4><Tabla filas={definiciones} /></>}{(definiciones ? [] : L).map((x) => <div key={x.id}><h4>{m.varias ? x.indicador : "Indicador"}</h4><Tabla lineas filas={[null, ...(m.varias ? x.definicion.slice(1) : x.definicion).map(([k, v]) => [k, k === "Definición" && x.fijadaEl ? `${v}, el ${fecha(x.fijadaEl)}` : v])]} /></div>)}
@@ -103,6 +104,7 @@ export function Impreso({ m, hoy }) {
       {m.inicio && <GruposAlInicio m={m} />}
       {porGrupo && <section><h3>{TITULO_CAMBIO}</h3><Tabla filas={porGrupo.filas} /><p className="nota">{porGrupo.nota}</p></section>}
       {L.map((x) => <DelIndicador key={x.id} M={m} m={x} varias={m.varias} />)}
+      {m.solas.length > 0 && <section className="pagina"><h3>{tituloDePreguntas(m)}</h3>{m.solas.map((q) => <DePregunta key={q.id} M={m} q={q} figura={Figura} tabla={(f, i) => <Tabla key={i} filas={f} />} />)}</section>}
       {m.evaluacion?.length > 0 && <section className="pagina"><h3>Preguntas de evaluación</h3>{m.evaluacion.map((q) => <div key={q.id}><h4>{tituloDePregunta(q)}</h4>{q.criterio && <p className="nota">{criterioDe(q)}</p>}{q.van.length > 0 && <Tabla filas={filasDeSeguimiento(cifrasDePregunta(m, q))} />}{q.nota && <p className="nota">{q.nota}</p>}<Texto t={q.respuesta} nombre="respuesta" /></div>)}</section>}
       <section className="pagina"><h3>Limitaciones</h3>{m.varias && <p className="nota">Las que afectan a una sola cifra están en la parte de su indicador.</p>}<Lista de={m.varias ? m.generales : m.limitaciones} /><Texto t={t.limitaciones} id="limitaciones" /></section>
       <section><h3>Conclusiones</h3><Texto t={t.conclusiones} id="conclusiones" /></section><section><h3>Recomendaciones</h3>{(t.recomendaciones || !recs) && <Texto t={t.recomendaciones} id="recomendaciones" />}{recs && <Tabla filas={recs.filas} anchos={recs.anchos} lineas />}</section>
