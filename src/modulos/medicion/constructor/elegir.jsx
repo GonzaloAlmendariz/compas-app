@@ -11,7 +11,7 @@ export function ElegirVariable({ e, i, lugar, rotulo, vacio, clase, donde, accio
   const numerica = lugar === "num" || lugar === "den", valor = numerica ? i[lugar] : null, usadas = numerica ? [] : i[lugar].map((c) => c.v), en = lugar === "cond" ? undefined : lugar, actual = valor && e.variables.find((v) => v.id === valor);
   const opciones = e.variables.filter((v) => v.clase !== "codigo" && (!numerica || esNumero(v))).map((v) => ({ id: v.id, nombre: nombreVariable(v), detalle: v.clase === "calculada" ? formula(e, v) : v.nombre ? v.pregunta : "", motivo: usadas.includes(v.id) ? "Ya está en la frase" : "" }));
   return <Ranura rotulo={rotulo} texto={actual ? nombreVariable(actual) : ""} vacio={vacio} clase={clase}>{(cerrar) => <>
-    {opciones.length > 0 && <Menu rotulo={rotulo} valor={valor} opciones={opciones} alElegir={(id) => { cerrar(); a.conectar(id, i.id, en, donde); }} />}
+    {opciones.length > 0 && <Menu e={e} rotulo={rotulo} valor={valor} opciones={opciones} alElegir={(id) => { cerrar(); a.conectar(id, i.id, en, donde); }} />}
     <Nueva numerica={numerica} sola={!opciones.length} alCrear={(tipo, nombre) => { cerrar(); a.crearYUnir(tipo, nombre, i.id, en, donde); }} /></>}</Ranura>;
 }
 function Nueva({ numerica, sola, alCrear }) {

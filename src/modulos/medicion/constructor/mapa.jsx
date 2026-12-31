@@ -23,7 +23,7 @@ export function NuevaVariable({ e, a, seccion, texto = "Variable", clase = "boto
   const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "calculada", nombre: "Calculada", detalle: "Operación entre dos números", motivo: sinNumeros }, { id: "total", nombre: "Total", detalle: "Suma o promedio de números o puntos", motivo: sinNumeros }, { id: "conteo", nombre: "Conteo", detalle: "Cuántas condiciones se cumplen", motivo: e.variables.length > 1 ? "" : "Necesita una pregunta" }];
   return <Ranura rotulo="Nueva variable" vacio={<><Plus size={16} aria-hidden />{texto}</>} clase={clase}>{(cerrar) => <>
     <Menu rotulo="Tipo de variable" opciones={clases} alElegir={(c) => { cerrar(); a.nuevaVariable(c, seccion); }} />
-    {existentes.length > 0 && <><p className="globo__grupo">Traer una pregunta</p><Menu rotulo="Pregunta del formulario" opciones={existentes.map((v) => ({ id: v.id, nombre: nombreVariable(v) }))} alElegir={(id) => { cerrar(); a.llevar(id, seccion); }} /></>}</>}</Ranura>;
+    {existentes.length > 0 && <><p className="globo__grupo">Traer una pregunta</p><Menu e={e} rotulo="Pregunta del formulario" opciones={existentes.map((v) => ({ id: v.id, nombre: nombreVariable(v) }))} alElegir={(id) => { cerrar(); a.llevar(id, seccion); }} /></>}</>}</Ranura>;
 }
 
 function NuevoIndicador({ a }) {

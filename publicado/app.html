@@ -699,6 +699,7 @@ p > .boton--enlace { min-height: 24px; }
 .mapa__seccion { position: relative; display: flex; align-items: baseline; gap: var(--e-2); margin-top: var(--e-2); font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); } .mapa__seccion small { font-size: var(--t-nota); font-weight: 400; color: var(--tinta-3); }
 .mapa__plegar { display: flex; align-items: center; gap: var(--e-1); min-height: var(--alto-compacto); margin-left: -2px; padding: 0 var(--e-2) 0 0; border: 0; border-radius: var(--r-1); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .mapa__plegar svg { flex: none; color: var(--tinta-3); } .mapa__plegar:hover { color: var(--marca-fuerte); } .mapa__plegar small { margin-left: var(--e-2); }
 .nodo--seccion .nodo__cuerpo { color: var(--tinta-2); font-weight: 600; } .punta--seccion { left: auto; right: -6px; background: var(--marca); }
+.menu--larga { height: min(380px, 45dvh); align-content: start; overflow: auto; overscroll-behavior: contain; } .globo:has(.menu--larga) { width: 340px; } .menu__buscar { width: 100%; margin-bottom: var(--e-2); } .menu > .menu__seccion { min-height: auto; margin: 0; padding: var(--e-3) var(--e-2) var(--e-1); font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); cursor: default; background: none; }
 .globo__grupo { margin: var(--e-2) 0 0; padding: var(--e-2) var(--e-2) 0; border-top: 1px solid var(--linea); font-size: var(--t-apoyo); font-weight: 600; } .editor .opciones-editor__fila { flex-wrap: wrap; } .opciones-editor__fila > input { flex: 1; min-width: 0; } .opciones-editor__sola { flex: 1 0 100%; font-size: var(--t-apoyo); color: var(--tinta-2); }
 .varias { border: 0; min-width: 0; } .telefono .varias { display: grid; }
 .hoja-xls { max-height: 480px; } .hoja-xls h3 { position: sticky; left: 0; }
@@ -28216,7 +28217,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     }, [abierto]);
     const listo = Boolean(lugar3);
     (0, import_react27.useEffect)(() => {
-      if (listo) globo.current?.querySelector("[aria-checked=true], .globo__cuerpo :is(button, input):not(:disabled)")?.focus({ preventScroll: true });
+      if (listo) globo.current?.querySelector(`[aria-checked=true], .globo__cuerpo :is(button, input${lugar3.hoja ? ":not([type=search])" : ""}):not(:disabled)`)?.focus({ preventScroll: true });
     }, [listo]);
     (0, import_react27.useEffect)(() => {
       if (!abierto) return;
@@ -28253,26 +28254,55 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       ) }), document.body)
     ] });
   }
-  function Menu({ rotulo: rotulo2, opciones: opciones2, valor: valor2, alElegir }) {
+  var LARGA = 10;
+  function Menu({ rotulo: rotulo2, opciones: todas4, valor: valor2, alElegir, e: estudio }) {
+    const [texto5, buscar3] = (0, import_react27.useState)(""), larga = todas4.length > LARGA, k = clave(texto5), opciones2 = k ? todas4.filter((o3) => clave(`${o3.nombre} ${o3.detalle ?? ""}`).includes(k)) : todas4;
     const mover2 = (e3) => {
       const paso4 = { ArrowDown: 1, ArrowUp: -1 }[e3.key];
       if (!paso4) return;
       e3.preventDefault();
-      const b = [...e3.currentTarget.querySelectorAll("button:not(:disabled)")];
-      b[(b.indexOf(document.activeElement) + paso4 + b.length) % b.length]?.focus();
+      const b = [...e3.currentTarget.querySelectorAll("button:not(:disabled)")], n3 = b.indexOf(document.activeElement);
+      b[n3 < 0 ? paso4 > 0 ? 0 : b.length - 1 : (n3 + paso4 + b.length) % b.length]?.focus();
     };
-    if (!opciones2.length) return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "apagado", children: "No hay variables para elegir." });
-    return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "menu", role: "radiogroup", "aria-label": rotulo2, onKeyDown: mover2, children: opciones2.map((o3) => /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("button", { type: "button", role: "radio", "aria-checked": o3.id === valor2, disabled: Boolean(o3.motivo), title: o3.motivo || void 0, onClick: () => alElegir(o3.id), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("span", { children: [
-        o3.nombre,
-        (o3.motivo || o3.detalle) && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("small", { children: o3.motivo || o3.detalle })
+    if (!todas4.length) return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "apagado", children: "No hay variables para elegir." });
+    const de2 = (o3) => {
+      const v = estudio && larga ? variableDe(estudio, o3.id) : null;
+      return v ? seccionDe(estudio, v) : null;
+    }, libre = opciones2.filter((o3) => !o3.motivo);
+    const lista2 = /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: cx("menu", larga && "menu--larga"), role: "radiogroup", "aria-label": rotulo2, onKeyDown: larga ? void 0 : mover2, children: [
+      opciones2.map((o3, n3) => /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(import_react27.Fragment, { children: [
+        de2(o3) !== (n3 ? de2(opciones2[n3 - 1]) : null) && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "menu__seccion", children: de2(o3) ? nombreSeccion(de2(o3)) : "Sin sección" }),
+        /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("button", { type: "button", role: "radio", "aria-checked": o3.id === valor2, disabled: Boolean(o3.motivo), title: o3.motivo || void 0, onClick: () => alElegir(o3.id), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("span", { children: [
+            o3.nombre,
+            (o3.motivo || o3.detalle) && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("small", { children: o3.motivo || o3.detalle })
+          ] }),
+          o3.id === valor2 && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Check, { size: 16, "aria-hidden": true })
+        ] })
+      ] }, o3.id)),
+      !opciones2.length && /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("p", { className: "apagado", children: [
+        'Nada coincide con "',
+        texto5,
+        '".'
+      ] })
+    ] });
+    if (!larga) return lista2;
+    return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { onKeyDown: mover2, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("label", { className: "buscar menu__buscar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Search, { size: 16, "aria-hidden": true }),
+        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("input", { type: "search", "aria-label": `Buscar en ${rotulo2}`, placeholder: "Buscar", value: texto5, onChange: (x2) => buscar3(x2.target.value), onKeyDown: (x2) => {
+          if (x2.key === "Enter") {
+            x2.preventDefault();
+            if (k && libre.length) alElegir(libre[0].id);
+          }
+        } })
       ] }),
-      o3.id === valor2 && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Check, { size: 16, "aria-hidden": true })
-    ] }, o3.id)) });
+      lista2
+    ] });
   }
   function Condiciones({ e: e3, de: de2, saltos, alCambiar, rotulo: rotulo2 }) {
     const lista2 = saltosDe(de2), une = bastaUna(de2) ? "alguna" : "todas", poner4 = (k, c) => alCambiar(conSaltos(de2, c ? lista2.toSpliced(k, 1, c) : lista2.toSpliced(k, 1)));
-    const elegir = (k, c, texto5, clase) => /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Ranura, { rotulo: k ? `${rotulo2}, ${k + 1}` : rotulo2, texto: c ? `si ${nombreVariable(variableDe(e3, c.v))}` : texto5, vacio: "Añadir condición", clase, children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Menu, { rotulo: rotulo2, valor: c?.v ?? "", opciones: [...c || !k ? [{ id: "", nombre: lista2.length > 1 ? "Quitar esta condición" : "Siempre" }] : [], ...saltos.map((x2) => ({ id: x2.id, nombre: `Según ${nombreVariable(x2)}`, detalle: x2.nombre ? x2.pregunta : "" }))], alElegir: (id) => {
+    const elegir = (k, c, texto5, clase) => /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Ranura, { rotulo: k ? `${rotulo2}, ${k + 1}` : rotulo2, texto: c ? `si ${nombreVariable(variableDe(e3, c.v))}` : texto5, vacio: "Añadir condición", clase, children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Menu, { e: e3, rotulo: rotulo2, valor: c?.v ?? "", opciones: [...c || !k ? [{ id: "", nombre: lista2.length > 1 ? "Quitar esta condición" : "Siempre" }] : [], ...saltos.map((x2) => ({ id: x2.id, nombre: `Según ${nombreVariable(x2)}`, detalle: x2.nombre ? x2.pregunta : "" }))], alElegir: (id) => {
       if (id !== (c?.v ?? "")) poner4(k, id ? saltoNuevo(variableDe(e3, id)) : null);
       cerrar();
     } }) });
@@ -28329,7 +28359,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const numerica = lugar3 === "num" || lugar3 === "den", valor2 = numerica ? i2[lugar3] : null, usadas = numerica ? [] : i2[lugar3].map((c) => c.v), en = lugar3 === "cond" ? void 0 : lugar3, actual = valor2 && e3.variables.find((v) => v.id === valor2);
     const opciones2 = e3.variables.filter((v) => v.clase !== "codigo" && (!numerica || esNumero(v))).map((v) => ({ id: v.id, nombre: nombreVariable(v), detalle: v.clase === "calculada" ? formula(e3, v) : v.nombre ? v.pregunta : "", motivo: usadas.includes(v.id) ? "Ya está en la frase" : "" }));
     return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Ranura, { rotulo: rotulo2, texto: actual ? nombreVariable(actual) : "", vacio, clase, children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)(import_jsx_runtime26.Fragment, { children: [
-      opciones2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Menu, { rotulo: rotulo2, valor: valor2, opciones: opciones2, alElegir: (id) => {
+      opciones2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Menu, { e: e3, rotulo: rotulo2, valor: valor2, opciones: opciones2, alElegir: (id) => {
         cerrar();
         a.conectar(id, i2.id, en, donde);
       } }),
@@ -28702,7 +28732,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         ] }, c.id)),
         v.cuentan.length > 0 && "."
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "definicion__mas", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Ranura, { rotulo: "Condición que se cuenta", vacio: v.cuentan.length ? "Añadir condición" : "elegir variable", clase: v.cuentan.length ? "ranura--mas" : "", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Menu, { rotulo: "Condición que se cuenta", opciones: libres.map((x2) => ({ id: x2.id, nombre: nombreVariable(x2), detalle: x2.nombre ? x2.pregunta : "" })), alElegir: (id) => {
+      /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "definicion__mas", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Ranura, { rotulo: "Condición que se cuenta", vacio: v.cuentan.length ? "Añadir condición" : "elegir variable", clase: v.cuentan.length ? "ranura--mas" : "", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Menu, { e: e3, rotulo: "Condición que se cuenta", opciones: libres.map((x2) => ({ id: x2.id, nombre: nombreVariable(x2), detalle: x2.nombre ? x2.pregunta : "" })), alElegir: (id) => {
         cerrar();
         a.contar(v.id, id);
       } }) }) })
@@ -28742,7 +28772,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         ] }, id)),
         v.suman.length > 1 && "."
       ] }),
-      libres.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "definicion__mas", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Ranura, { rotulo: "Número que se añade", vacio: v.suman.length ? "Añadir" : "elegir número o pregunta", clase: v.suman.length ? "ranura--mas" : "", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Menu, { rotulo: "Número que se añade", opciones: libres.map((x2) => ({ id: x2.id, nombre: nombreVariable(x2), detalle: que(x2) })), alElegir: (id) => {
+      libres.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "definicion__mas", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Ranura, { rotulo: "Número que se añade", vacio: v.suman.length ? "Añadir" : "elegir número o pregunta", clase: v.suman.length ? "ranura--mas" : "", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Menu, { e: e3, rotulo: "Número que se añade", opciones: libres.map((x2) => ({ id: x2.id, nombre: nombreVariable(x2), detalle: que(x2) })), alElegir: (id) => {
         cerrar();
         a.sumar(v.id, id);
       } }) }) }),
@@ -28840,7 +28870,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
               /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { className: "boton--compacto", onClick: cerrar, children: "Listo" })
             ] })
           ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Ranura, { rotulo: "Variable numérica", texto: variableDe(e3, v[k]) ? nombreVariable(variableDe(e3, v[k])) : "", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Menu, { rotulo: "Variable numérica", valor: v[k], opciones: numericas.map((x2) => ({ id: x2.id, nombre: nombreVariable(x2) })), alElegir: (id) => {
+            /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Menu, { e: e3, rotulo: "Variable numérica", valor: v[k], opciones: numericas.map((x2) => ({ id: x2.id, nombre: nombreVariable(x2) })), alElegir: (id) => {
               poner4({ [k]: id });
               cerrar();
             } }),
@@ -31033,7 +31063,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       } }),
       existentes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(import_jsx_runtime36.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("p", { className: "globo__grupo", children: "Traer una pregunta" }),
-        /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Menu, { rotulo: "Pregunta del formulario", opciones: existentes.map((v) => ({ id: v.id, nombre: nombreVariable(v) })), alElegir: (id) => {
+        /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Menu, { e: e3, rotulo: "Pregunta del formulario", opciones: existentes.map((v) => ({ id: v.id, nombre: nombreVariable(v) })), alElegir: (id) => {
           cerrar();
           a.llevar(id, seccion);
         } })
@@ -31354,7 +31384,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   }
   function Regla2({ e: e3, r: r2, rige, preguntas, acciones: a }) {
     const falta3 = faltaEnRegla(e3, r2), usadas = enRegla(r2), poner4 = (c) => a.regla(r2.id, c);
-    const elegir = (rotulo2, id, otra, alElegir) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Ranura, { rotulo: rotulo2, texto: id ? nombreVariable(variableDe(e3, id)) : "", vacio: "elegir variable", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Menu, { rotulo: rotulo2, valor: id, opciones: preguntas.map((v) => ({ id: v.id, nombre: nombreVariable(v), detalle: v.nombre ? v.pregunta : "", motivo: v.id === otra ? "Ya está en la regla" : "" })), alElegir: (x2) => {
+    const elegir = (rotulo2, id, otra, alElegir) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Ranura, { rotulo: rotulo2, texto: id ? nombreVariable(variableDe(e3, id)) : "", vacio: "elegir variable", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Menu, { e: e3, rotulo: rotulo2, valor: id, opciones: preguntas.map((v) => ({ id: v.id, nombre: nombreVariable(v), detalle: v.nombre ? v.pregunta : "", motivo: v.id === otra ? "Ya está en la regla" : "" })), alElegir: (x2) => {
       cerrar();
       if (x2 !== id) alElegir(x2);
     } }) });

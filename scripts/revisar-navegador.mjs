@@ -35,6 +35,7 @@ const TODAS = [
   "#estandar >> .nodo--indicador .ranura:has-text(\"3 o más\") >> select[aria-label=\"Comparación\"] => más de",
   "#estandar >> .mapa__indicadores header button >> .menu button:has-text(\"Escala de varias\") >> text=Contraer secciones >> .mapa__indicadores .nodo__titulo",
   "#estandar >> .mapa__plegar",
+  "#estandar >> .mapa__indicadores header button >> .menu button:has-text(\"Escala de varias\") >> .editor .ranura--mas >> .globo input[type=search] => personas",
   "#estandar-formulario >> text=¿Cuántas personas >> text=Preguntar por cada uno >> .repite .ranura",
   "#estandar-formulario >> .reactivo__texto:has-text(\"Cuántas personas\") >> .reactivo textarea => ¿Cuántas personas viven con ${jefa}?",
   "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> text=Formulario >> .reactivo__texto:has-text(\"Cuántas personas viven\") >> .repite > .botones .ranura >> .globo :text(\"Varias opciones\") >> .repite__pregunta:last-child .casillas input",
