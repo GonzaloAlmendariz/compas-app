@@ -19,7 +19,7 @@ test("letra: el Word y la presentación la llevan en todas sus partes", () => {
   }
   const e = con("Georgia"); assert.match(partes(escribirInforme(informe(e, ordenar(e), HOY), HOY)).find(([k]) => k === "word/document.xml")[1], /pide =(&quot;|")Arial(&quot;|") en los textos/); // lo que escribió el equipo no cambia
 });
-test("letra: cambiarla deja el informe por actualizar", () => { const e = con(); e.informe = registrarInforme(e, "word", HOY); assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.informe = { ...e.informe, aspecto: { letra: "Calibri" } }; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["el color, el logo o la letra"]); });
+test("letra: cambiarla deja el informe por actualizar", () => { const e = con(); e.informe = registrarInforme(e, "word", HOY); assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.informe = { ...e.informe, aspecto: { letra: "Calibri" } }; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["la identidad de la institución"]); });
 test("pantalla: la vista previa usa la letra elegida", async () => {
   const a = await abrirApp({ hash: "#entregas-informes" }), s = [...a.d.querySelectorAll("select")].find((x) => [...x.options].some((o) => o.textContent === "Cambria")); s.value = "Cambria"; s.dispatchEvent(new a.w.Event("change", { bubbles: true })); await a.espera(300);
   assert.match(a.d.querySelector(".impreso").getAttribute("style"), /--i-letra: "Cambria"/); assert.deepEqual(a.errores, []); a.w.close();

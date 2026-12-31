@@ -92,6 +92,7 @@ export function paraInforme(e, l = "en") {
     informe: { ...inf, textos: Object.fromEntries(Object.entries(inf.textos ?? {}).map(([k, t]) => [k, k === "comentario" ? largo(`comentario:${e.indicadores[0]?.id}`, t) : largo(`texto:${k}`, t)])),
       ...(inf.comentarios && { comentarios: Object.fromEntries(Object.entries(inf.comentarios).map(([k, t]) => [k, largo(`comentario:${k}`, t)])) }),
       ...(inf.portada && { portada: con(inf.portada, "entregable", "elaborado", "encargo") }),
+      ...(inf.aspecto?.nombre && { aspecto: { ...inf.aspecto, nombre: marcar(inf.aspecto.nombre, LISTO) } }), // el nombre de una institución no se traduce
       ...lista("recomendaciones", (r) => ({ ...con(r, "dirigida", "plazo"), texto: largo(`recomendacion:${r.id}:texto`, limpio(r.texto)) })), ...lista("evaluacion", (q) => ({ ...con(q, "texto"), respuesta: largo(`evaluacion:${q.id}:respuesta`, q.respuesta) })),
       ...lista("referencias", (r) => con(r, "fuente")), ...lista("imagenes", (y) => con(y, "titulo", "fuente")) } };
   return { estudio, traducir: traductor(propios) };

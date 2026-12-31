@@ -1,7 +1,7 @@
 // Plan de medición: vista previa, impresión y descarga. No necesita registros.
 import { Download, Printer } from "lucide-react";
 import { useMemo, useRef } from "react";
-import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
+import { colorLegible } from "../../datos/aspecto.js";
 import { enVisor } from "../../datos/descargas.js";
 import { definicionFijada, escribirPlan, padronEnTexto, tablasDelPlan } from "../../datos/plan-docx.js";
 import { pintar, temaDe } from "../../datos/aspecto.js";
@@ -19,14 +19,14 @@ import { Aspecto } from "./aspecto.jsx";
 import { Evaluacion } from "./evaluacion.jsx";
 import { Muestra } from "./muestra.jsx";
 import { Marco, Indice, Lista, paginaDe, Tabla, Texto } from "./impreso.jsx";
-import { tonos } from "./vista-informe.jsx";
+import { tonos, Membrete } from "./vista-informe.jsx";
 
 /** P: objeto de planDeMedicion() */
 function Hoja({ P, hoy }) {
   const t = tablasDelPlan(P), propia = P.aspecto.color ? { "--i-marca": `#${colorLegible(P.aspecto.color)}` } : {};
   return (
     <article className="impreso" style={{ ...tonos(P.aspecto), ...propia }}>
-      <header className="impreso__portada">{P.aspecto.logo && <img src={urlDeLogo(P.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{P.tipo}</p><h2>{P.estudio}</h2><p>{[P.autor, fecha(hoy), P.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
+      <header className="impreso__portada"><Membrete aspecto={P.aspecto} /><p className="impreso__tipo">{P.tipo}</p><h2>{P.estudio}</h2><p>{[P.autor, fecha(hoy), P.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
       <section><h3>Objetivos y alcance</h3><Texto t={P.textos.objetivos} id="objetivos" /></section>
       <section><h3>Indicadores</h3><Tabla filas={t.indicadores} />{P.fijada && <p className="nota">{definicionFijada(P)}</p>}</section>
       {P.pendientes.length > 0 && <section><h3>Por definir</h3><Lista de={P.pendientes} /></section>}

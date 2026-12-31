@@ -1,7 +1,7 @@
 // Manual de aplicación: vista previa, impresión y descarga. No necesita registros.
 import { Download, Printer } from "lucide-react";
 import { useMemo, useRef } from "react";
-import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
+import { colorLegible } from "../../datos/aspecto.js";
 import { enVisor } from "../../datos/descargas.js";
 import { cabezaDelManual, controlEnTabla, escribirManual, tituloDePreguntas } from "../../datos/manual-docx.js";
 import { enLista } from "../../dominio/medicion/estandar.js";
@@ -14,14 +14,14 @@ import { Boton, Campo } from "../../ui/piezas.jsx";
 import { bajar } from "../descargas.jsx";
 import { Aspecto } from "./aspecto.jsx";
 import { Marco, Indice, Lista, paginaDe, Tabla, Texto } from "./impreso.jsx";
-import { tonos } from "./vista-informe.jsx";
+import { tonos, Membrete } from "./vista-informe.jsx";
 
 /** P: objeto de manualDeAplicacion() */
 export function HojaDelManual({ P, hoy }) {
   const propia = P.aspecto.color ? { "--i-marca": `#${colorLegible(P.aspecto.color)}` } : {};
   return (
     <article className="impreso" style={{ ...tonos(P.aspecto), ...propia }}>
-      <header className="impreso__portada">{P.aspecto.logo && <img src={urlDeLogo(P.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{P.tipo}</p><h2>{P.estudio}</h2><p>{[P.autor, fecha(hoy), P.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
+      <header className="impreso__portada"><Membrete aspecto={P.aspecto} /><p className="impreso__tipo">{P.tipo}</p><h2>{P.estudio}</h2><p>{[P.autor, fecha(hoy), P.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
       {P.apartados.map((a) => <section key={a.titulo}><h3>{a.titulo}</h3>{a.lista ? <Lista de={a.lista} /> : <Texto t={a.texto} nombre={a.titulo.toLowerCase()} />}</section>)}
       {P.control.length > 0 && <section><h3>Datos de control</h3><Tabla filas={controlEnTabla(P)} /></section>}
       <section className="pagina"><h3>{tituloDePreguntas(P)}</h3>{P.secciones.map((s, k) => <div key={k}>{s.nombre && <h4>{s.nombre}</h4>}{s.cuando && <p className="nota">{s.cuando}.</p>}

@@ -7,7 +7,7 @@ import { cambioPorRedondeo } from "../dominio/medicion/notas-de-informe.js";
 import { intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
 import { decimal, fecha } from "../textos/formatos.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.js";
-import { temaDe, urlDeLogo } from "./aspecto.js";
+import { esColor, nombreEnPortada, temaDe, textoDelLogo, urlDeLogo } from "./aspecto.js";
 import { COLOR as C } from "./ooxml.js";
 
 export const e = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -76,11 +76,11 @@ const conNombres = (t) => { let n = 0; return t.replace(/aria-label="Tabla"/g, (
 /** El archivo completo. de(tono de Compás) da el tono de la organización. @param x { aspecto, titulo, lineas: bajo el título, cuerpo(de), estilos } */
 export function pagina({ aspecto, titulo, lineas, cuerpo, estilos = "" }) {
   const t = temaDe(aspecto), de = (h) => `#${t[h] ?? h}`, logo = urlDeLogo(aspecto);
-  const colores = { marca: de(C.marca), medio: de(C.marca2), claro: de(C.marca3), "marca-fondo": de(C.fondoMarca), fondo: "#f2f2f6", pista: "#eceef4", linea: "#dfe1eb", "linea-control": "#7d8296", tinta: "#161926", "tinta-2": "#46495b" };
+  const colores = { marca: de(C.marca), medio: de(C.marca2), claro: de(t[C.base] || t[C.marca] ? C.base : C.marca3), "marca-fondo": de(C.fondoMarca), fondo: "#f2f2f6", pista: "#eceef4", linea: "#dfe1eb", "linea-control": "#7d8296", tinta: "#161926", "tinta-2": "#46495b" };
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"><title>${e(`${titulo}. Resultados`)}</title>
-<style>:root{${Object.entries(colores).map(([k, v]) => `--${k}:${v}`).join(";")}}${ESTILOS}${estilos}</style></head>
-<body><header class="cabeza"><div>${logo ? `<img src="${logo}" alt="Logo de la organización">` : ""}<h1>${e(titulo)}</h1>${lineas.filter(Boolean).map((x) => `<p>${e(x)}</p>`).join("")}</div></header>
+<style>:root{${Object.entries(colores).map(([k, v]) => `--${k}:${v}`).join(";")}}${ESTILOS}${estilos}${esColor(aspecto?.color3) ? `.cabeza{border-bottom:6px solid ${de(C.acento)}}` : ""}</style></head>
+<body><header class="cabeza"><div>${logo ? `<img src="${logo}" alt="${e(textoDelLogo(aspecto))}">` : nombreEnPortada(aspecto) ? `<p><strong>${e(nombreEnPortada(aspecto))}</strong></p>` : ""}<h1>${e(titulo)}</h1>${lineas.filter(Boolean).map((x) => `<p>${e(x)}</p>`).join("")}</div></header>
 <main>${conNombres(cuerpo(de))}</main>
 <script>${GUION}</script></body></html>`;
 }
