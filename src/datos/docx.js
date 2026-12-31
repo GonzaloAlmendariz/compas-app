@@ -1,0 +1,85 @@
+// Informe de resultados en Word: una página por indicador, con la cifra, los gráficos, la cuenta y la base juntos.
+import { fecha } from "../textos/formatos.js";
+import { redondear } from "../dominio/util.js";
+import { TEXTOS } from "../dominio/medicion/informe.js";
+import { CAB, COLOR as C, LETRA, NS, REL, esc, graficoPuntos, graficoRespuestas, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
+
+const W = `${NS}/wordprocessingml/2006/main`, ANCHO = 9638; // 17 cm en veinteavos de punto
+const CORTO = 4, LARGO = 10; // categorías que caben en media página y en una línea
+const pc = (x) => (x === null ? "Sin dato" : `${redondear(x, 1).toFixed(1)}\u00a0%`), signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${redondear(Math.abs(x), 1).toFixed(1)}`;
+const r = (t, { b, c, s, i } = {}) => `<w:r><w:rPr>${b ? "<w:b/>" : ""}${i ? "<w:i/>" : ""}${c ? `<w:color w:val="${c}"/>` : ""}${s ? `<w:sz w:val="${s * 2}"/><w:szCs w:val="${s * 2}"/>` : ""}</w:rPr>${String(t).split("\n").map((x, k) => `${k ? "<w:br/>" : ""}<w:t xml:space="preserve">${esc(x)}</w:t>`).join("")}</w:r>`;
+const p = (dentro, { estilo, antes, despues, junto, lista, lado } = {}) => `<w:p><w:pPr>${estilo ? `<w:pStyle w:val="${estilo}"/>` : ""}${junto ? "<w:keepNext/>" : ""}${lista ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : ""}${antes !== undefined || despues !== undefined ? `<w:spacing${antes !== undefined ? ` w:before="${antes}"` : ""}${despues !== undefined ? ` w:after="${despues}"` : ""}/>` : ""}${lado ? `<w:jc w:val="${lado}"/>` : ""}</w:pPr>${typeof dentro === "string" && dentro.startsWith("<w:") ? dentro : r(dentro)}</w:p>`;
+const h1 = (t) => p(r(t), { estilo: "Ttulo1" }), h2 = (t) => p(r(t), { estilo: "Ttulo2" });
+const salto = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+
+/** celdas: contenido ya armado o texto. lineas: raya entre filas. fondo: color de toda la tabla */
+function tabla(anchos, filas, { lineas = 1, cabeza = 0, fondo, margen = 0, alto = 90 } = {}) {
+  const raya = `<w:${"insideH"} w:val="single" w:sz="4" w:space="0" w:color="${C.linea}"/>`;
+  return `<w:tbl><w:tblPr><w:tblW w:w="${anchos.reduce((a, b) => a + b, 0)}" w:type="dxa"/>${lineas ? `<w:tblBorders>${raya}<w:insideV w:val="nil"/></w:tblBorders>`.replace("<w:insideH", `<w:bottom w:val="single" w:sz="4" w:space="0" w:color="${C.linea}"/><w:insideH`) : ""}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${alto}" w:type="dxa"/><w:left w:w="${margen}" w:type="dxa"/><w:bottom w:w="${alto}" w:type="dxa"/><w:right w:w="${margen || 140}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${anchos.map((a) => `<w:gridCol w:w="${a}"/>`).join("")}</w:tblGrid>${filas.map((f, k) => `<w:tr><w:trPr><w:cantSplit/>${cabeza && !k ? "<w:tblHeader/>" : ""}</w:trPr>${f.map((x, i) => `<w:tc><w:tcPr><w:tcW w:w="${anchos[i]}" w:type="dxa"/>${fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${fondo}"/>` : ""}</w:tcPr>${String(x).startsWith("<w:p>") ? x : p(r(x, cabeza && !k ? { c: C.tinta3, s: 9 } : { s: 9.5 }), { despues: 0 })}</w:tc>`).join("")}</w:tr>`).join("")}</w:tbl>`;
+}
+const cifra = (rotulo, valor, nota, grande) => p(r(rotulo, { c: C.tinta2, s: 9.5 }), { antes: grande ? 0 : 330, despues: 0 }) + p(r(valor, { b: 1, c: grande ? C.marca : C.tinta, s: grande ? 36 : 19 }), { despues: 0 }) + p(r(nota, { c: C.tinta2, s: 9 }), { despues: 0 });
+const bloque = (t, x) => p(r(t, { b: 1, s: 8.5 }), { despues: 30 }) + p(r(x, { c: C.tinta2, s: 8.5 }), { despues: 0 });
+
+/** Los cruces de pocas categorías van de dos en dos. Uno muy largo se parte, sin perder ninguna. */
+export function repartirCruces(cruces) {
+  const cortos = cruces.filter((c) => c.filas.length <= CORTO), filas = [];
+  for (let i = 0; i < cortos.length; i += 2) filas.push(cortos.slice(i, i + 2));
+  for (const c of cruces.filter((x) => x.filas.length > CORTO)) { const k = Math.ceil(c.filas.length / LARGO), de = Math.ceil(c.filas.length / k); for (let i = 0; i < k; i++) filas.push([{ ...c, nombre: k > 1 ? `${c.nombre}, ${i + 1} de ${k}` : c.nombre, filas: c.filas.slice(i * de, (i + 1) * de) }]); }
+  return filas;
+}
+export const porBase = (m, c) => `Base por ${c.nombre.toLowerCase()}${m.dos ? `, ${m.primera.nombre.toLowerCase()} y ${m.ultima.nombre.toLowerCase()}` : ""}: ${c.filas.map((f) => `${f.nombre}, ${f.valores.map((v) => v.conDato).join(" y ")}`).join("; ")}.`;
+const NIVEL = { comparable: "Comparable: misma pregunta y mismas opciones en ambas mediciones.", reservas: "Comparable con reservas. Se explican en Limitaciones.", no: "No comparable. Se explica en Limitaciones." };
+/** Cifras de la cabecera, la principal primero, y datos del pie de la página del indicador. */
+export function resumenDe(m) {
+  const u = m.ultima, a = m.primera, base = (x) => `${x.si} de ${x.conDato} ${x.conDato === 1 ? m.uno : m.varios}`;
+  const pend = m.mediciones.filter((x) => x.pendientes).map((x) => `${x.nombre}: ${x.pendientes}, entre ${pc(x.minimo)} y ${pc(x.maximo)}.`).join(" ") || "Ninguno.";
+  return { cifras: [[u.nombre, pc(u.cifra), base(u)], ...(m.dos ? [[a.nombre, pc(a.cifra), base(a)]] : []), ...(m.cambio === null ? [] : [["Cambio", signo(m.cambio), "puntos porcentuales"]]), ...(m.meta === null ? [] : [["Meta", `${m.meta}\u00a0%`, m.estadoMeta]])],
+    pie: [["Cuenta", m.cuenta], ["Por revisar", pend], ...(m.comparacion ? [["Comparación", NIVEL[m.comparacion.nivel]]] : [])] };
+}
+
+/** @param m objeto de informe() @param hoy fecha AAAA-MM-DD @returns Uint8Array */
+export function escribirInforme(m, hoy) {
+  const graficos = [], { varios, uno } = m, nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre];
+  const grafico = (g, alto, texto, ancho = 17) => { graficos.push(g); const n = graficos.length; return `<w:p><w:pPr><w:keepNext/><w:spacing w:after="60"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${Math.round(ancho * 360000)}" cy="${Math.round(alto * 360000)}"/><wp:docPr id="${n}" name="Gráfico ${n}" descr="${esc(texto)}"/><wp:cNvGraphicFramePr/>${marcoGrafico(`rIdG${n}`)}</wp:inline></w:drawing></w:r></w:p>`; };
+  const equipo = (id) => { const t = m.textos[id]; return t ? t.split(/\n+/).map((x) => p(r(x))).join("") : `<w:p><w:r><w:rPr><w:color w:val="${C.tinta2}"/><w:shd w:val="clear" w:color="auto" w:fill="F7ECCB"/></w:rPr><w:t>[Pendiente: ${esc(TEXTOS.find((x) => x.id === id).nombre.toLowerCase())}]</w:t></w:r></w:p>`; };
+  const muestra = (c) => r("\u25CF ", { c, s: 9 }), leyenda = p([...(m.dos ? [muestra(C.base), r(`${nombres[0]}    `, { c: C.tinta2, s: 9 })] : []), muestra(C.marca), r(nombres.at(-1), { c: C.tinta2, s: 9 }), ...(m.meta === null ? [] : [r(`    - - -  Meta ${m.meta}\u00a0%`, { c: C.tinta2, s: 9 })])].join(""), { antes: 240, despues: 0, junto: 1 });
+  const u = m.ultima, a = m.primera, { cifras, pie } = resumenDe(m);
+  const indicadores = cifras.map((x, i) => cifra(...x, !i)), resto = cifras.length - 1, wK = resto ? [ANCHO - resto * 2150, ...Array(resto).fill(2150)] : [ANCHO];
+  const filasDeCruces = repartirCruces(m.cruces), cruce = (c, ancho) => h2(c.nombre) + grafico(graficoPuntos(c, nombres, m.meta, m.cambio !== null), 4, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + p(r(porBase(m, c), { c: C.tinta3, s: 8.5 }));
+  const pieDatos = pie.map((x) => bloque(...x));
+
+  const seguimiento = tabla(m.dos ? [3638, 1500, 1500, 1500, 1500] : [5638, 2000, 2000], [["Indicador", ...nombres, ...(m.dos ? ["Cambio, en puntos"] : []), "Meta"], [p(r(m.indicador, { b: 1, s: 9.5 }), { despues: 0 }), ...(m.dos ? [a, u] : [a]).map((x) => p(r(pc(x.cifra), { b: 1, s: 9.5 }), { despues: 0 }) + p(r(`${x.si} de ${x.conDato}`, { c: C.tinta3, s: 8.5 }), { despues: 0 })), ...(m.dos ? [m.cambio === null ? "No comparable" : signo(m.cambio)] : []), m.meta === null ? "Sin meta" : `${m.meta}\u00a0%`]], { cabeza: 1 })
+    + (m.avance === null || m.avance <= 0 || m.avance >= 100 ? "" : p(r(`Avance hacia la meta: ${redondear(m.avance, 0)}\u00a0%. Es el cambio logrado entre ambas mediciones, dividido entre el cambio que pedía la meta.`, { c: C.tinta2, s: 9.5 }), { antes: 120 }));
+
+  const cuerpo = [
+    p(r(m.tipo, { c: C.marca, b: 1, s: 12 }), { antes: 3600, despues: 120 }), p(r(m.estudio), { estilo: "Ttulo" }), p(r(m.indicador, { c: C.tinta2, s: 14 }), { despues: 900 }),
+    ...(m.autor ? [p(r(m.autor, { s: 11 }), { despues: 40 })] : []), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(m.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
+    h1("Resumen ejecutivo"), p(m.oraciones.join(" ")), equipo("resumen"),
+    h1("Objetivos y alcance"), equipo("objetivos"),
+    h1("Metodología"), h2("Indicador"), tabla([2200, ANCHO - 2200], m.definicion.map(([k, v]) => [p(r(k, { b: 1, s: 9.5 }), { despues: 0 }), k === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v])),
+    h2("Fuentes"), tabla([4238, 1800, 1800, 1800], [["Fuente", "Medición", "Registros", "Carga"], ...m.fuentes.map((f) => [f.nombre, f.medicion, f.registros, fecha(f.cargada)])], { cabeza: 1 }), h2("Muestra y trabajo de campo"), equipo("campo"),
+    h1("Seguimiento del indicador"), seguimiento,
+    `<w:p><w:pPr><w:pStyle w:val="Ttulo1"/><w:pageBreakBefore/><w:spacing w:before="0"/></w:pPr>${r(m.indicador)}</w:p>`, tabla(wK, [indicadores], { lineas: 0, alto: 0 }),
+    h2(m.pregunta), grafico(graficoRespuestas(m.distribucion), m.dos ? 3.2 : 2.4, m.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")), p(r(`Porcentaje de ${varios} con dato.`, { c: C.tinta3, s: 8.5 })),
+    ...(m.cruces.length ? [leyenda] : []), ...filasDeCruces.map((fila) => (fila.length > 1 ? tabla([ANCHO / 2, ANCHO / 2], [fila.map((c) => cruce(c, 8.1))], { lineas: 0, alto: 0 }) + p(r("", { s: 2 }), { despues: 0 }) : cruce(fila[0], 17))),
+    tabla(Array(pieDatos.length).fill(Math.floor(ANCHO / pieDatos.length)), [pieDatos], { lineas: 0, fondo: C.suave, margen: 160, alto: 140 }), h2("Comentario"), equipo("comentario"),
+    h1("Limitaciones"), ...m.limitaciones.map((x) => p(x, { lista: 1 })), equipo("limitaciones"),
+    h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), equipo("recomendaciones"),
+    `<w:p><w:pPr><w:pStyle w:val="Ttulo1"/><w:pageBreakBefore/><w:spacing w:before="0"/></w:pPr>${r("Anexo. Preguntas y valores")}</w:p>`, tabla([2000, 3638, 2500, 1500], [["Variable", "Pregunta", "Valores", "Uso"], ...m.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
+    p(r("La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.", { c: C.tinta2, s: 9.5 }), { antes: 160 }),
+  ].join("");
+
+  const estilo = (id, nombre, { s, b, c, antes, despues, nivel, base = "Normal" }) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nombre}"/><w:basedOn w:val="${base}"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="${antes}" w:after="${despues}" w:line="252" w:lineRule="auto"/>${nivel === undefined ? "" : `<w:outlineLvl w:val="${nivel}"/>`}</w:pPr><w:rPr>${b ? "<w:b/>" : ""}<w:color w:val="${c}"/><w:sz w:val="${s * 2}"/><w:szCs w:val="${s * 2}"/></w:rPr></w:style>`;
+  const ns = `xmlns:w="${W}" xmlns:r="${REL}" xmlns:wp="${NS}/drawingml/2006/wordprocessingDrawing" xmlns:a="${NS}/drawingml/2006/main"`;
+  const partes = {
+    "_rels/.rels": relaciones([["rId1", "officeDocument", "word/document.xml"], ["rId2", `${NS}/package/2006/relationships/metadata/core-properties`, "docProps/core.xml"]]), "docProps/core.xml": propiedades(`${m.estudio}. ${m.tipo}`),
+    "word/document.xml": `${CAB}<w:document ${ns}><w:body>${cuerpo}<w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr></w:body></w:document>`,
+    "word/footer1.xml": `${CAB}<w:ftr ${ns}><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="${ANCHO}"/></w:tabs><w:spacing w:after="0"/></w:pPr>${r(`${m.estudio}${m.ejemplo ? ". Datos inventados" : ""}`, { c: C.tinta3, s: 8.5 })}<w:r><w:tab/></w:r><w:r><w:rPr><w:color w:val="${C.tinta3}"/><w:sz w:val="17"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:color w:val="${C.tinta3}"/><w:sz w:val="17"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:color w:val="${C.tinta3}"/><w:sz w:val="17"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:color w:val="${C.tinta3}"/><w:sz w:val="17"/></w:rPr><w:t>2</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`,
+    "word/styles.xml": `${CAB}<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${LETRA}" w:hAnsi="${LETRA}" w:eastAsia="${LETRA}" w:cs="${LETRA}"/><w:color w:val="${C.tinta}"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="es-PE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="140" w:line="288" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="Tablanormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/></w:tblPr></w:style>${estilo("Ttulo", "Title", { s: 30, b: 1, c: C.tinta, antes: 0, despues: 160 })}${estilo("Ttulo1", "heading 1", { s: 19, b: 1, c: C.tinta, antes: 440, despues: 160, nivel: 0 })}${estilo("Ttulo2", "heading 2", { s: 11.5, b: 1, c: C.tinta, antes: 260, despues: 100, nivel: 1 })}</w:styles>`,
+    "word/numbering.xml": `${CAB}<w:numbering xmlns:w="${W}"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="\u2022"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="340" w:hanging="260"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`,
+  };
+  const tipos = { "/word/document.xml": "officedocument.wordprocessingml.document.main", "/word/styles.xml": "officedocument.wordprocessingml.styles", "/word/numbering.xml": "officedocument.wordprocessingml.numbering", "/word/footer1.xml": "officedocument.wordprocessingml.footer", "/docProps/core.xml": "package.core-properties" };
+  partes["word/_rels/document.xml.rels"] = relaciones([["rId1", "styles", "styles.xml"], ["rId2", "numbering", "numbering.xml"], ["rId3", "footer", "footer1.xml"], ...graficos.map((_, i) => [`rIdG${i + 1}`, "chart", `charts/chart${i + 1}.xml`])]);
+  ponerGraficos("word", graficos, partes, tipos);
+  return paquete(partes, tipos);
+}

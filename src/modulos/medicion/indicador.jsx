@@ -1,55 +1,59 @@
 import { useMemo, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { cuenta, enLista, nombreMedicion } from "../../dominio/medicion/estandar.js";
-import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, efectos, medicionesConDatos } from "../../dominio/medicion/indicador.js";
+import { cifraEnTexto, conIndicador, cuenta, enLista, escalaDe, faltaEn, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, efectos, medicionesConDatos, noAportan } from "../../dominio/medicion/indicador.js";
+import { Rango, conUnidad } from "../../ui/rango.jsx";
 import { contar, decimal } from "../../textos/formatos.js";
-import { Boton, DePersona, Encabezado, Resultado, Vacio, cx } from "../../ui/piezas.jsx";
+import { Boton, DePersona, Encabezado, Resultado, Vacio } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 
-const pc = (x) => (x === null ? "Sin dato" : `${decimal(x)}\u00a0%`);
 const signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${decimal(Math.abs(x))}`;
 
-const lado = (x) => (x > 84 ? "a-la-izquierda" : x < 12 ? "a-la-derecha" : "");
-/** Barra de 0 a 100 con la cifra, el tramo que dejan los datos por revisar y la meta. */
-function Rango({ c, meta, grande }) {
-  if (c.cifra === null) return <div className="rango" />;
+/** Todos los indicadores de una medición. Al pulsar uno se abre su detalle debajo. */
+function Resumen({ e, orden, m, elegir }) {
   return (
-    <div className={cx("rango", grande && "rango--grande")} role="img" aria-label={`${pc(c.cifra)}, entre ${pc(c.minimo)} y ${pc(c.maximo)}${meta === null || meta === undefined ? "" : `. Meta: ${meta} %`}`}>
-      <div className="rango__pista"><i className="rango__firme" style={{ width: `${c.minimo}%` }} />{c.pendientes > 0 && <i className="rango__abierto" style={{ width: `${c.maximo - c.minimo}%` }} />}</div>
-      <b className="rango__cifra" style={{ left: `${c.cifra}%` }}>{grande && <span className={lado(c.cifra)}>Cifra</span>}</b>
-      {meta !== null && meta !== undefined && <b className="rango__meta" style={{ left: `${meta}%` }}>{grande && <span className={lado(meta)}>Meta {meta} %</span>}</b>}
-      {grande && <div className="rango__fin" aria-hidden><span>{meta === null || meta === undefined || meta > 14 ? 0 : ""}</span><span>{meta === null || meta === undefined || meta < 86 ? 100 : ""}</span></div>}
-    </div>
+    <section className="bloque" aria-label="Indicadores del estudio" data-ayuda="resumen">
+      <div className="bloque__titulo"><h2>Indicadores, {nombreMedicion(m).toLowerCase()}</h2></div>
+      <ul className="indicadores">{e.indicadores.map((x) => {
+        const w = conIndicador(e, x.id), i = w.indicador, c = calcular(w, orden, m), falta = faltaEn(e, x), base = i.tipo === "porcentaje" ? `${c.si} de ${c.conDato}` : contar(c.conDato, e.uno, e.varios);
+        return <li key={x.id}><button type="button" aria-pressed={x.id === e.indicador.id} disabled={Boolean(falta)} title={falta || undefined} onClick={() => elegir(x.id)}>
+          <b>{nombreIndicador(x)}</b><span className="indicadores__barra"><Rango c={c} i={i} escala={escalaDe(e, i, [c.maximo, c.cifra, i.meta])} /></span>
+          <strong>{falta ? "" : conUnidad(e, i, c.cifra)}</strong><small>{falta || (c.total ? `${base}${c.pendientes ? `, ${c.pendientes} por revisar` : ""}` : "Ninguna fuente lo trae")}</small></button></li>; })}</ul>
+    </section>
   );
 }
 
-export function Indicador({ estudio: e, orden, elemento, ir }) {
+export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) {
   const ms = medicionesConDatos(e), m = ms.find((x) => x.id === elemento)?.id ?? ms[0]?.id;
   const [cruce, elegir] = useSesion("resultados.cruce", "", true);
   const ef = useMemo(() => (m ? efectos(e, orden, m) : []), [e, orden, m]);
   const fijada = useMemo(() => (m ? contraFijada(e, m) : null), [e, m]);
-  if (!m) return <div className="vista"><Encabezado titulo="Resultados" detalle={e.indicador.nombre} /><Vacio titulo="Todavía no hay registros para calcular."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
-  const c = calcular(e, orden, m), { uno, varios, meta } = e.indicador, cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0];
+  if (!m) return <div className="vista"><Encabezado titulo="Resultados" detalle={e.nombre} /><Vacio titulo="Todavía no hay registros para calcular."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
+  const c = calcular(e, orden, m), i = e.indicador, { uno, varios } = e, pc = (x) => cifraEnTexto(i, x), es = i.tipo === "porcentaje", acota = c.minimo !== null && c.maximo !== null, sin = noAportan(e, m), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0];
+  const porCruce = cual ? cruzar(e, orden, m, cual.id) : [], escala = escalaDe(e, i, [c.maximo, c.cifra, i.meta, ...ef.flatMap((x) => [x.maximo]), ...porCruce.flatMap((x) => [x.maximo, x.cifra])]);
   return (
     <div className="vista">
-      <Encabezado titulo="Resultados" detalle={e.indicador.nombre} recorrido="indicador" ofrecer>{ms.length > 1 && <Segmentado rotulo="Medición" opciones={ms} valor={m} alElegir={(x) => ir("indicador", x)} />}</Encabezado>
+      <Encabezado titulo="Resultados" detalle={e.nombre} recorrido="indicador" ofrecer>{ms.length > 1 && <Segmentado rotulo="Medición" opciones={ms} valor={m} alElegir={(x) => ir("indicador", x)} />}</Encabezado>
+      {e.indicadores.length > 1 && <Resumen e={e} orden={orden} m={m} elegir={elegirIndicador} />}
       <section className="bloque" aria-label="Cifra del indicador" data-ayuda="cifra">
-        <div className="cifra"><b>{pc(c.cifra)}</b><div><p><strong>{c.si} de {contar(c.conDato, uno, varios)}</strong> con dato, {nombreMedicion(m).toLowerCase()}</p>
-          {c.pendientes > 0 ? <p>Con {c.pendientes} por revisar, la cifra quedaría entre {pc(c.minimo)} y {pc(c.maximo)}. <Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></p> : <p>Ningún dato queda por revisar.</p>}</div></div>
-        <Rango c={c} meta={meta} grande />
-        {c.pendientes > 0 && <ul className="leyenda"><li><i className="muestra rango__firme" />Mínimo con lo ya revisado</li><li><i className="muestra rango__abierto" />Depende de los datos por revisar</li></ul>}
-        <p className="apagado">{cuenta(e)}.</p>
+        <div className="bloque__titulo"><h2>{nombreIndicador(i)}</h2></div>
+        <div className="cifra"><b>{conUnidad(e, i, c.cifra)}</b><div><p><strong>{es ? `${c.si} de ` : ""}{contar(c.conDato, uno, varios)}</strong> con dato, {nombreMedicion(m).toLowerCase()}</p>
+          {!c.total ? <p>Ninguna fuente de esta medición trae todas sus preguntas.</p> : c.pendientes > 0 ? <p>Con {c.pendientes} por revisar, {acota ? `la cifra quedaría entre ${pc(c.minimo)} y ${pc(c.maximo)}` : "la cifra no se puede acotar"}. <Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></p> : <p>Ningún dato queda por revisar.</p>}</div></div>
+        <Rango c={c} i={i} escala={escala} grande />
+        {c.pendientes > 0 && acota && <ul className="leyenda"><li><i className="muestra rango__firme" />Mínimo con lo ya revisado</li><li><i className="muestra rango__abierto" />Depende de los datos por revisar</li></ul>}
+        <p className="apagado">{cuenta(e)}.{!es && c.cifra !== null && ` ${decimal(c.totales[0])} entre ${i.tipo === "razon" ? decimal(c.totales[1]) : contar(c.conDato, uno, varios)}.`}</p>
+        {c.total > 0 && sin.length > 0 && <p className="apagado">No entran en esta cifra: {enLista(sin.map((x) => `"${x.fuente.nombre}", que no trae ${enLista(x.faltan.map((v) => nombreVariable(v).toLowerCase()))}`))}.</p>}
         {fijada ? <div className="aviso aviso--medio"><div><p>La definición cambió después de fijarse. Con la definición fijada, la cifra sería {pc(fijada.cifra)}.</p></div></div>
           : !e.fijada && <div className="aviso aviso--medio"><div><p>La definición no está fijada.</p><Boton tipo="enlace" onClick={() => ir("estandar")}>Fijarla en Estándar</Boton></div></div>}
       </section>
       <section className="bloque" aria-label="Efecto de cada decisión" data-ayuda="efecto">
         <div className="bloque__titulo"><h2>Efecto de cada decisión</h2><p>Cifra que resultaría si esa decisión hubiera sido otra. La línea vertical es la cifra actual, {pc(c.cifra)}.</p></div>
-        {!ef.length ? <p className="apagado">Ninguna decisión tomada afecta esta medición.</p> : <Efectos ef={ef} c={c} e={e} />}
+        {!ef.length ? <p className="apagado">Ninguna decisión tomada afecta esta medición.</p> : <Efectos ef={ef} c={c} e={e} escala={escala} />}
       </section>
       {cual && <section className="bloque" aria-label="Resultados por cruce" data-ayuda="cruce">
         <div className="bloque__titulo bloque__titulo--accion"><h2>Resultados por {cual.nombre.toLowerCase()}</h2>{cs.length > 1 && <Segmentado rotulo="Cruce" opciones={cs} valor={cual.id} alElegir={elegir} />}</div>
-        <table className="tabla tabla--rango"><thead><tr><th scope="col">{cual.nombre}</th><th scope="col" className="ancho">De 0 a 100</th><th scope="col" className="num">Cifra</th><th scope="col" className="num">Base</th><th scope="col" className="num">Por revisar</th></tr></thead><tbody>
-          {cruzar(e, orden, m, cual.id).map((x) => <tr key={x.nombre ?? "-"}><td>{x.nombre ?? <span className="apagado">Sin {cual.nombre.toLowerCase()}</span>}</td><td className="ancho"><Rango c={x} meta={meta} /></td><td className="num"><b>{pc(x.cifra)}</b></td><td className="num" data-r="Base">{x.conDato}</td><td className="num" data-r="Por revisar">{x.pendientes}</td></tr>)}
+        <table className="tabla tabla--rango"><thead><tr><th scope="col">{cual.nombre}</th><th scope="col" className="ancho">De {escala.minimo} a {escala.maximo}</th><th scope="col" className="num">Cifra</th><th scope="col" className="num">Base</th><th scope="col" className="num">Por revisar</th></tr></thead><tbody>
+          {porCruce.map((x) => <tr key={x.nombre ?? "-"}><td>{x.nombre ?? <span className="apagado">Sin {cual.nombre.toLowerCase()}</span>}</td><td className="ancho"><Rango c={x} i={i} escala={escala} /></td><td className="num"><b>{pc(x.cifra)}</b></td><td className="num" data-r="Base">{x.conDato}</td><td className="num" data-r="Por revisar">{x.pendientes}</td></tr>)}
         </tbody></table>
       </section>}
       {ms.length > 1 && <Comparacion e={e} orden={orden} a={ms[0]} b={ms.at(-1)} />}
@@ -58,27 +62,28 @@ export function Indicador({ estudio: e, orden, elemento, ir }) {
   );
 }
 
-function Efectos({ ef, c, e }) {
+function Efectos({ ef, c, e, escala }) {
+  const pc = (x) => cifraEnTexto(e.indicador, x), en = (x) => (100 * (x - escala.minimo)) / (escala.maximo - escala.minimo);
   const [todos, ver] = useState(false), visibles = todos ? ef : ef.slice(0, 8);
-  return <><table className="tabla tabla--rango tabla--efecto"><thead><tr><th scope="col">Decisión</th><th scope="col" className="ancho">De 0 a 100</th><th scope="col" className="num">Con otra respuesta</th></tr></thead><tbody>
-    {visibles.map((x) => { const a = Math.min(x.minimo ?? c.cifra, c.cifra), b = Math.max(x.maximo ?? c.cifra, c.cifra); return <tr key={x.clave}><td><b>{x.nombre}</b> <DePersona>{x.elegido}</DePersona><small>{contar(x.registros, x.tipo === "repetido" ? "registro" : e.indicador.uno, x.tipo === "repetido" ? "registros" : e.indicador.varios)}{x.fuente && `, ${x.fuente}`}</small></td>
-      <td className="ancho"><div className="efecto" aria-hidden><i style={{ left: `${a}%`, width: `${b - a}%` }} /><b style={{ left: `${c.cifra}%` }} /></div></td>
+  return <><table className="tabla tabla--rango tabla--efecto"><thead><tr><th scope="col">Decisión</th><th scope="col" className="ancho">De {escala.minimo} a {escala.maximo}</th><th scope="col" className="num">Con otra respuesta</th></tr></thead><tbody>
+    {visibles.map((x) => { const a = en(Math.min(x.minimo ?? c.cifra, c.cifra)), b = en(Math.max(x.maximo ?? c.cifra, c.cifra)); return <tr key={x.clave}><td><b>{x.nombre}</b> <DePersona>{x.elegido}</DePersona><small>{contar(x.registros, x.tipo === "repetido" ? "registro" : e.uno, x.tipo === "repetido" ? "registros" : e.varios)}{x.variable && e.indicador.cond.length + e.indicador.base.length !== 1 && `, ${x.variable.toLowerCase()}`}{x.fuente && `, ${x.fuente}`}</small></td>
+      <td className="ancho"><div className="efecto" aria-hidden><i style={{ left: `${a}%`, width: `${b - a}%` }} /><b style={{ left: `${en(c.cifra)}%` }} /></div></td>
       <td className="num">{x.mueve ? (x.maximo - x.minimo > 0.05 ? `${decimal(x.minimo)} a ${pc(x.maximo)}` : pc(x.minimo)) : "No cambia"}</td></tr>; })}
   </tbody></table>{ef.length > 8 && <Boton tipo="enlace" onClick={() => ver(!todos)}>{todos ? "Mostrar las ocho con más efecto" : `Mostrar las ${ef.length}`}</Boton>}</>;
 }
 
 const NIVEL = { comparable: { tono: "bien", nombre: "Comparable" }, reservas: { tono: "medio", nombre: "Comparable con reservas" }, no: { tono: "bajo", nombre: "No comparable" } };
 function Comparacion({ e, orden, a, b }) {
-  const c = comparar(e, orden, a.id, b.id), no = c.nivel === "no", filas = [...c.grupos, c.total];
-  const dif = (x) => (x ? <><b>{signo(x.valor)}</b><small>{signo(x.minimo)} a {signo(x.maximo)}</small></> : "Sin dato");
+  const pc = (x) => cifraEnTexto(e.indicador, x), es = e.indicador.tipo === "porcentaje", c = comparar(e, orden, a.id, b.id), no = c.nivel === "no", filas = [...c.grupos, c.total];
+  const dif = (x) => (x ? <><b>{signo(x.valor)}</b>{x.minimo !== null && <small>{signo(x.minimo)} a {signo(x.maximo)}</small>}</> : "Sin dato");
   return (
     <section className="bloque" aria-label="Comparación entre mediciones" data-ayuda="comparacion">
       <div className="bloque__titulo bloque__titulo--accion"><h2>{a.nombre} y {b.nombre.toLowerCase()}</h2><Resultado r={NIVEL[c.nivel]} /></div>
       {c.razones.length > 0 && <ul className="aviso aviso--medio aviso--lista">{c.razones.map((r) => <li key={r.texto}>{r.texto}.</li>)}</ul>}
-      <table className="tabla tabla--comparacion"><thead><tr><th scope="col">Grupo</th><th scope="col" className="num">{a.nombre}</th><th scope="col" className="num">{b.nombre}</th>{!no && <th scope="col" className="num">Cambio, en puntos</th>}</tr></thead>
-        <tbody>{filas.map((f) => <tr key={f.nombre}><td>{f.nombre}</td>{[[f.antes, a], [f.despues, b]].map(([x, m]) => <td key={m.id} className="num" data-r={m.nombre}><b>{pc(x.cifra)}</b><small>{x.si} de {x.conDato}</small></td>)}{!no && <td className="num" data-r="Cambio">{dif(f.cambio)}</td>}</tr>)}</tbody></table>
-      {!no && c.entre && <p>El cambio de "{c.grupos[0].nombre}" y el de "{c.grupos[1].nombre}" difieren en <b>{signo(c.entre.valor)} puntos</b>, con un rango de {signo(c.entre.minimo)} a {signo(c.entre.maximo)} por los datos por revisar.</p>}
-      <p className="apagado">{contar(c.enAmbas, e.indicador.uno, e.indicador.varios)} en ambas mediciones. El rango cubre los datos por revisar, no el error de muestreo. Compás no estima el efecto causal.</p>
+      <table className="tabla tabla--comparacion"><thead><tr><th scope="col">Grupo</th><th scope="col" className="num">{a.nombre}</th><th scope="col" className="num">{b.nombre}</th>{!no && <th scope="col" className="num">{es ? "Cambio, en puntos" : "Cambio"}</th>}</tr></thead>
+        <tbody>{filas.map((f) => <tr key={f.nombre}><td>{f.nombre}</td>{[[f.antes, a], [f.despues, b]].map(([x, m]) => <td key={m.id} className="num" data-r={m.nombre}><b>{pc(x.cifra)}</b><small>{es ? `${x.si} de ${x.conDato}` : contar(x.conDato, e.uno, e.varios)}</small></td>)}{!no && <td className="num" data-r="Cambio">{dif(f.cambio)}</td>}</tr>)}</tbody></table>
+      {!no && c.entre && <p>El cambio de "{c.grupos[0].nombre}" y el de "{c.grupos[1].nombre}" difieren en <b>{signo(c.entre.valor)}{es && " puntos"}</b>{c.entre.minimo !== null && `, con un rango de ${signo(c.entre.minimo)} a ${signo(c.entre.maximo)} por los datos por revisar`}.</p>}
+      <p className="apagado">{contar(c.enAmbas, e.uno, e.varios)} en ambas mediciones. El rango cubre los datos por revisar, no el error de muestreo. Compás no estima el efecto causal.</p>
     </section>
   );
 }
@@ -88,7 +93,7 @@ function Muestra({ a, e }) {
   return (
     <section className="bloque" aria-label="Avance de la muestra">
       <div className="bloque__titulo"><h2>Avance de la muestra</h2></div>
-      <div className="avance"><progress max={a.previstos} value={a.recibidos} aria-label="Recibidos" /><b>{a.recibidos} de {contar(a.previstos, `${e.indicador.uno} previsto`, `${e.indicador.varios} en el padrón`)}</b></div>
+      <div className="avance"><progress max={a.previstos} value={a.recibidos} aria-label="Recibidos" /><b>{a.recibidos} de {contar(a.previstos, `${e.uno} previsto`, `${e.varios} en el padrón`)}</b></div>
       <p>{a.faltan.length ? `${a.faltan.length === 1 ? "Falta" : "Faltan"} ${muchos ? `${a.faltan.length}. Los primeros: ${a.faltan.slice(0, 12).join(", ")}` : enLista(a.faltan)}.` : "No falta ninguno."}{a.fuera.length > 0 && ` Fuera del padrón: ${a.fuera.slice(0, 12).join(", ")}${a.fuera.length > 12 ? ` y ${a.fuera.length - 12} más` : ""}.`}</p>
     </section>
   );

@@ -19,9 +19,9 @@ export const RECORRIDOS = {
     { en: "comparacion", titulo: "Comparación entre mediciones", texto: "Antes del cambio se revisa si las dos mediciones preguntaron lo mismo. Si no son comparables, el cambio no se calcula." },
   ],
   estandar: [
-    { en: "ficha", fijo: true, titulo: "Ficha del indicador", texto: "Define qué se calcula y sobre qué registros. De aquí salen el formulario y la forma de leer cada archivo." },
-    { en: "indicador", fijo: true, titulo: "Respuesta del indicador", texto: "Marca las opciones que suman. Las demás cuentan en la base, pero no suman." },
-    { en: "cuenta", fijo: true, titulo: "Cuenta y constancia", texto: "Lee la cuenta completa y fija la definición antes de cargar datos. Si después cambia, Resultados muestra las dos cifras." },
+    { en: "variables", fijo: true, titulo: "Variables", texto: "Lo que se pregunta o se calcula en cada registro. Arrastra el punto de una variable hasta un indicador para unirlos." },
+    { en: "indicadores", fijo: true, titulo: "Indicadores", texto: "Cada tarjeta muestra qué respuestas pide y su cifra con los datos cargados. Al pulsar el título se abre su definición." },
+    { en: "detalle", fijo: true, titulo: "Detalle", texto: "Aquí se edita lo que elijas. Sin nada elegido, muestra el estudio, lo que falta completar y la constancia de la definición." },
   ],
   decisiones: [
     { en: "persona", fijo: true, titulo: "Persona que revisa", texto: "Escribe el nombre una vez. Cada decisión lo guarda con su fecha y su motivo." },

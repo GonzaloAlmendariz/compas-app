@@ -113,7 +113,7 @@ Requiere Node 22 o posterior.
 ```bash
 npm ci
 npm run construir   # genera publicado/app.html
-npm run probar      # deben pasar 95 pruebas
+npm run probar      # deben pasar todas
 npm run revisar     # pantallas en Chromium, sin fallas
 ```
 

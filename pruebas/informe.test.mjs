@@ -1,0 +1,99 @@
+// Informe en Word y presentación: cuentas hechas a mano y contenido de los archivos.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { strFromU8, unzipSync } from "fflate";
+import { JSDOM } from "jsdom";
+globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
+import { escribirInforme, repartirCruces } from "../src/datos/docx.js";
+import { escribirPresentacion, laminasDe, repartir } from "../src/datos/pptx.js";
+import { leerXlsx } from "../src/datos/xlsx.js";
+import { avanceMeta, cambiosDesdeInforme, faltanTextos, informe, registrarInforme } from "../src/dominio/medicion/informe.js";
+import { ordenar } from "../src/dominio/medicion/ordenar.js";
+import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
+import { abrirApp } from "./navegador.mjs";
+
+const HOY = "2026-12-30", r1 = (x) => Math.round(x * 10) / 10, de = (e) => informe(e, ordenar(e));
+const fuente = (medicion, respuestas) => ({ id: medicion, nombre: `Lista ${medicion}`, tipo: "carga", medicion, cargada: "2026-05-04", pregunta: "igual", sinOpciones: [], columnas: { codigo: "codigo", respuesta: "respuesta" }, filas: respuestas.map((x, i) => ({ codigo: `${i + 1}`.padStart(3, "0"), respuesta: x })) });
+/** Cinco escuelas en cada medición. Línea base: 2 de 4, con una por revisar. Cierre: 4 de 5. */
+function chico(meta = 90, cierre = ["si", "si", "si", "si", "no"]) {
+  const e = estudioVacio("prueba"); Object.assign(e.indicador, { nombre: "Escuelas con botiquín", uno: "escuela", varios: "escuelas", cuentan: ["si"], meta });
+  e.variables[1].pregunta = "¿La escuela tiene botiquín?"; e.fuentes = [fuente("base", ["si", "no", "si", "no", "quizá"]), ...(cierre ? [fuente("cierre", cierre)] : [])];
+  return e;
+}
+const partes = (zip) => Object.fromEntries(Object.entries(unzipSync(zip)).filter(([k]) => /\.(xml|rels)$/.test(k)).map(([k, v]) => [k, strFromU8(v)]));
+function bienArmado(zip) {
+  const p = partes(zip), nombres = Object.keys(unzipSync(zip));
+  for (const [k, v] of Object.entries(p)) assert.equal(new DOMParser().parseFromString(v, "application/xml").querySelector("parsererror"), null, k);
+  for (const [k, v] of Object.entries(p)) if (k.endsWith(".rels")) for (const [, d] of v.matchAll(/Target="([^"]+)"/g)) assert.ok(nombres.includes(new URL(d, `http://x/${k.replace("_rels/", "")}`).pathname.slice(1)), `${k}: ${d}`);
+  for (const [, d] of p["[Content_Types].xml"].matchAll(/PartName="\/([^"]+)"/g)) assert.ok(nombres.includes(d), d);
+  return p;
+}
+
+test("informe: cifra, cambio, avance y rango de un estudio pequeño", () => {
+  const m = de(chico()); // 50 % y 80 %: 30 puntos de los 40 que pedía la meta de 90, un 75 %. Con la escuela por revisar, entre 2/5 y 3/5
+  assert.deepEqual([m.primera.cifra, m.ultima.cifra, r1(m.cambio), r1(m.avance), m.primera.minimo, m.primera.maximo], [50, 80, 30, 75, 40, 60]);
+  assert.match(m.estadoMeta, /^75\s% de avance$/); assert.match(m.oraciones.join(" "), /50\.0\s%: 2 de 4 escuelas con dato\..*80\.0\s%: 4 de 5 escuelas con dato\. Son 30\.0 puntos porcentuales más\. La meta es 90\s%\.$/);
+  assert.match(m.limitaciones[0], /^Línea base: 1 escuela por revisar\. Con ese dato, la cifra quedaría entre 40\.0\s% y 60\.0\s%\.$/);
+  assert.deepEqual(m.distribucion.map((d) => d.partes.map((p) => [p.rotulo, p.n, p.pct])), [[["Sí", 2, 50], ["No", 2, 50]], [["Sí", 4, 80], ["No", 1, 20]]]);
+});
+test("informe: avance hacia la meta", () => {
+  assert.equal(avanceMeta(20, 50, 80), 50); assert.equal(avanceMeta(20, 95, 80), 125); assert.equal(avanceMeta(40, 30, 80), -25);
+  assert.equal(avanceMeta(80, 90, 80), null); assert.equal(avanceMeta(20, 50, null), null); assert.equal(avanceMeta(null, 50, 80), null);
+});
+test("informe: la meta queda por confirmar si depende de datos por revisar", () => {
+  assert.equal(de(chico(80)).estadoMeta, "Alcanzada"); assert.equal(de(chico(null)).estadoMeta, "");
+  const m = de(chico(80, ["si", "si", "si", "si", "quizá"])); // 4 de 4, pero entre 4/5 y 5/5: con 80 el mínimo también alcanza
+  assert.equal(m.estadoMeta, "Alcanzada");
+  const n = de(chico(90, ["si", "si", "si", "si", "quizá"])); assert.equal(n.estadoMeta, "Alcanzada, por confirmar"); assert.ok(n.limitaciones.some((x) => /podría quedar por debajo de la meta/.test(x)));
+  assert.equal(de(chico(90, ["no", "no", "no", "si", "no"])).estadoMeta, "Sin avance");
+  assert.ok(de(chico(70, ["si", "si", "no", "quizá", "quizá"])).limitaciones.some((x) => /podría quedar en la meta o por encima/.test(x))); // 2 de 3, entre 2/5 y 4/5
+});
+test("informe: una medición, sin datos y mediciones no comparables", () => {
+  const una = de(chico(90, null)); assert.deepEqual([una.dos, una.cambio, una.avance, una.tipo, una.distribucion.length], [false, null, null, "Informe de línea base", 1]); bienArmado(escribirInforme(una, HOY)); bienArmado(escribirPresentacion(una, HOY));
+  assert.equal(de(estudioVacio("x")), null);
+  const e = chico(); e.fuentes[0].pregunta = "distinta"; const m = de(e); assert.deepEqual([m.cambio, m.avance, m.estadoMeta], [null, null, ""]); assert.match(m.oraciones.join(" "), /no son comparables/);
+  const p = bienArmado(escribirInforme(m, HOY)); assert.ok(!Object.values(p).some((x) => x.includes("hiLowLines"))); assert.match(p["word/document.xml"], /No comparable/);
+});
+test("informe: cruces del ejemplo, con la base de cada categoría", () => {
+  const m = de(structuredClone(ESTUDIO_EJEMPLO)), g = m.cruces.find((c) => c.nombre === "Grupo"); // con intervención: 3 de 4 y 8 de 9. De comparación: 4 de 6 y 7 de 9
+  assert.deepEqual(g.filas.map((f) => [f.nombre, ...f.valores.map((v) => [v.si, v.conDato])]), [["Con intervención", [3, 4], [8, 9]], ["De comparación", [4, 6], [7, 9]]]);
+  assert.ok(m.limitaciones.some((x) => /menos de 5 hogares/.test(x))); assert.equal(m.estadoMeta, "Alcanzada, por confirmar");
+});
+test("informe: ninguna categoría se pierde al partir un cruce", () => {
+  const c = (n) => ({ nombre: `C${n}`, filas: Array.from({ length: n }, (_, i) => ({ nombre: `${n}-${i}`, valores: [{ si: 1, conDato: 2, cifra: 50 }] })) }), cruces = [c(2), c(23), c(4), c(3)];
+  const filas = repartirCruces(cruces); assert.deepEqual(filas.map((f) => f.map((x) => x.filas.length)), [[2, 4], [3], [8], [8], [7]]);
+  assert.equal(new Set(filas.flat().flatMap((x) => x.filas.map((y) => y.nombre))).size, 32);
+  const m = { ...de(chico(90, null)), cruces }, vistas = laminasDe(m, HOY).flat().filter((f) => f.g?.clase === "columnas"); // 1 + 4 + 1 + 1, de 6 como máximo
+  assert.equal(vistas.length, 7); assert.equal(vistas.reduce((n, f) => n + f.g.filas.length - 1, 0), 32);
+});
+test("informe: un texto largo del equipo pasa a otra lámina completo", () => {
+  const t = Array.from({ length: 900 }, (_, i) => `palabra${i}`).join(" "), l = repartir(`${t}\nfin`); assert.ok(l.length > 1); assert.equal(l.flat().join(" "), `${t} fin`);
+});
+test("informe: Word completo, con los gráficos y sus datos", async () => {
+  const e = structuredClone(ESTUDIO_EJEMPLO); e.informe = { textos: { conclusiones: 'Subió <"mucho"> & bien\nSegunda idea' } };
+  const zip = escribirInforme(de(e), HOY), p = bienArmado(zip), d = p["word/document.xml"];
+  for (const t of ["Resumen ejecutivo", "Metodología", "Limitaciones", "Subió &lt;&quot;mucho&quot;&gt; &amp; bien", "Segunda idea", "[Pendiente: recomendaciones]", "Datos inventados"]) assert.ok(d.includes(t), t);
+  assert.ok(!d.includes("[Pendiente: conclusiones]")); assert.ok(!/H-0\d\d/.test(d)); // sin códigos de los casos
+  assert.equal(Object.keys(p).filter((k) => /charts\/chart\d+\.xml$/.test(k)).length, 4);
+  const hojas = await leerXlsx(unzipSync(zip)["word/embeddings/datos2.xlsx"]); assert.match(JSON.stringify(hojas), /Con intervención.*75.*88\.9/);
+});
+test("informe: PowerPoint, con una lámina por cruce y sin láminas vacías", () => {
+  const e = structuredClone(ESTUDIO_EJEMPLO), n = (x) => Object.keys(bienArmado(escribirPresentacion(de(x), HOY))).filter((k) => /slides\/slide\d+\.xml$/.test(k)).length;
+  assert.equal(n(e), 6); e.informe = { textos: { conclusiones: "Una", recomendaciones: "Dos" } }; assert.equal(n(e), 8);
+});
+test("informe: desactualizado por los datos o por los textos que usa", () => {
+  const e = chico(), con = (t) => ({ ...e.informe, textos: { ...e.informe?.textos, ...t } });
+  assert.equal(faltanTextos(e, "word").length, 7); assert.equal(faltanTextos(e, "presentacion").length, 2);
+  e.informe = registrarInforme(e, "presentacion", HOY); assert.deepEqual(cambiosDesdeInforme(e, "presentacion"), []); assert.deepEqual(cambiosDesdeInforme(e, "word"), []);
+  e.informe = con({ objetivos: "Otro" }); assert.deepEqual(cambiosDesdeInforme(e, "presentacion"), []); // la presentación no usa ese texto
+  e.informe = con({ conclusiones: "Otra" }); assert.deepEqual(cambiosDesdeInforme(e, "presentacion"), ["los textos del equipo"]);
+  e.indicador.meta = 60; assert.equal(cambiosDesdeInforme(e, "presentacion").length, 2);
+});
+test("informe: en la app, descargar, escribir un texto y conservarlo al deshacer", async () => {
+  const a = await abrirApp({ hash: "#entregas-informes" }); assert.match(a.texto("main"), /Faltan 7 textos/);
+  await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-.*\.docx$/); assert.match(a.texto(".vigencia"), /^Vigente/);
+  await a.escribir("Conclusiones", "La cifra subió"); assert.match(a.texto(".vigencia"), /^Desactualizado.*cambiaron los textos del equipo/); assert.match(a.texto("main"), /Faltan 6 textos/);
+  await a.pulsar("PowerPoint"); assert.equal(a.d.querySelectorAll(".lamina").length, 7); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
+  await a.pulsar("Archivos"); assert.match(a.texto("main"), /Expediente en Excel/); assert.equal(a.trabajo().estudio.informe.textos.conclusiones, "La cifra subió");
+  assert.deepEqual(a.errores, []); a.w.close();
+});

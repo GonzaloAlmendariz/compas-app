@@ -5,7 +5,6 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .columna--fija { position: sticky; top: var(--e-6); }
 .bloque__titulo--accion { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-4); flex-wrap: wrap; }
 .rejilla--justa { margin: 0; align-items: start; }
-.frase { font-size: var(--t-seccion); line-height: 1.4; }
 .opciones-editor { display: flex; flex-direction: column; gap: var(--e-2); }
 .opciones-editor legend, .casillas legend { font-size: var(--t-apoyo); font-weight: 500; color: var(--tinta-2); padding: 0 0 var(--e-2); }
 .opciones-editor__fila { display: flex; align-items: center; gap: var(--e-2); max-width: 460px; }
@@ -86,3 +85,6 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   :is(.fila__nombre, .orden, .cifra .boton--enlace, .apilada__tramo)::after { content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100%, 44px); height: 44px; }
   .recorrido button { min-height: 44px; min-width: 44px; } summary { min-height: 44px; }
 }
+.personales { display: flex; flex-direction: column; gap: var(--e-2); } .personales h3 { font-size: var(--t-cuerpo); font-weight: 600; }
+.personales__fila { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .7fr) minmax(0, 1.6fr); gap: var(--e-1) var(--e-4); align-items: center; font-size: var(--t-apoyo); } .personales__fila b { overflow-wrap: anywhere; font-size: var(--t-cuerpo); }
+@media (max-width: 760px) { .personales__fila { grid-template-columns: minmax(0, 1fr) auto; } .personales__fila .apagado { grid-column: 1 / -1; } }
