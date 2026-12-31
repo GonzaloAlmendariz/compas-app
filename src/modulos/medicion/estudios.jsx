@@ -15,7 +15,8 @@ import { bajar } from "../descargas.jsx";
 const TIPO = "compas-estudio", semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join("");
 
 /** El estudio abierto, su copia en un archivo y los demás estudios de este navegador. */
-export function Estudios({ e, ir }) {
+export function Estudios({ e: vista, ir }) {
+  const { indicador: _elegido, ...e } = vista; // el indicador elegido es de la pantalla, no del estudio
   const [confirmar, pedir] = useState(null), [error, ponerError] = useState(""), [otros, listar] = useState(listarEstudios), entrada = useRef(null);
   const copia = cambiosDesdeCopia(e), visibles = otros.filter((x) => x.id !== e.semilla);
   const guardar = () => { bajar(`estudio-${idDesde(e.nombre)}-${hoyIso()}.json`, JSON.stringify({ tipo: TIPO, formato: 1, estudio: e }), "application/json"); cambiarEstudio((x) => ({ copia: registrarCopia(x, hoyIso()) })); };

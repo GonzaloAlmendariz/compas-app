@@ -20668,7 +20668,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
   var TIPO = "compas-estudio";
   var semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join("");
-  function Estudios({ e: e2, ir }) {
+  function Estudios({ e: vista, ir }) {
+    const { indicador: _elegido, ...e2 } = vista;
     const [confirmar, pedir] = (0, import_react12.useState)(null), [error, ponerError] = (0, import_react12.useState)(""), [otros, listar] = (0, import_react12.useState)(listarEstudios), entrada = (0, import_react12.useRef)(null);
     const copia = cambiosDesdeCopia(e2), visibles = otros.filter((x2) => x2.id !== e2.semilla);
     const guardar2 = () => {
