@@ -47,6 +47,8 @@ function leerRestriccion(t, v, de) {
   }
   return { reglas, resto };
 }
+/** Respuestas que no se combinan con otras. */
+const solasEn = (t) => new Set([...t.matchAll(/not\s*\(\s*selected\s*\(\s*\.\s*,\s*['"]([^'"]+)['"]\s*\)\s*and\s*count-selected\s*\(\s*\.\s*\)\s*>\s*1\s*\)/gi)].map((m) => m[1]));
 const OPERA = { div: "div", "*": "por", "+": "mas", "-": "menos" }, CUENTA = new RegExp(`^${V}\\s*(div|\\*|\\+|-)\\s*${V}$`), FIJO = new RegExp(`^${V}\\s*(div|\\*|\\+|-)\\s*(\\d+(?:\\.\\d+)?)$`), FIJO_ANTES = new RegExp(`^(\\d+(?:\\.\\d+)?)\\s*(\\*|\\+)\\s*${V}$`), SI_HAY = /^if\s*\((.*),\s*(?:''|"")\s*\)$/is;
 function leerCalculo(t) {
   const limpia = (x) => sinAdornos(x).replace(/number\(\s*(\$\{[^}]+\})\s*\)/gi, "$1"), si = partesDeSi(sinAdornos(t)), cero = si && /^['"]?0['"]?$/.test(pelar(si[2])), usa = si && (cero || /^(''|"")$/.test(pelar(si[2])));
@@ -163,10 +165,10 @@ export function leerXlsform(hojas) {
     if (clase === "calculate") { const s = /^if\s*\(\s*\$\{([^}]+)\}\s*!=\s*(?:''|"")\s*,\s*\$\{\1\}\s*,\s*0\s*\)$/i.exec((f.calculation ?? "").trim()), q = s && deAdentro(s[1]); if (q?.clase === "entero") { sumables.set(f.name, sumables.get(s[1])); return true; } // su respuesta, o cero si no le correspondía
       const c = UNO_O_CERO.exec((f.calculation ?? "").trim()), si = c && leerCondiciones(c[1], deAdentro); if (!si) return false; sumables.set(f.name, { r, si: si.map((x, k) => ({ id: `l${sumables.size}_${k}`, ...x })) }); return true; }
     const abre = f.relevant ? abiertas(f.relevant, deAdentro) : { cond: [] };
-    if (!abre || !["select_one", "integer", "decimal"].includes(clase)) return false;
+    if (!abre || !["select_one", "select_multiple", "integer", "decimal"].includes(clase)) return false;
     const id = nombrar(f.name, usados), comun = conIdiomas({ id, nombre: "", pregunta: enPrincipal(f, "label", idioma), ayuda: enPrincipal(f, "hint", idioma) }, f, { pregunta: "label", ayuda: "hint" });
-    if (clase === "select_one" && !(listas[lista]?.length > 1)) return false;
-    const p = clase === "select_one" ? { ...comun, clase: "opciones", opciones: listas[lista].map((o) => ({ ...o, valor: /\s/.test(o.original) ? idDesde(o.original, []) : o.original })) } : { ...comun, clase: "entero", ...(clase === "decimal" && { decimales: true }), ...POR_DEFECTO, ...leerLimites(f.constraint ?? "", clase === "decimal"), unidad: "" };
+    const elige = clase.startsWith("select_"); if (elige && !(listas[lista]?.length > 1)) return false; const solas = clase === "select_multiple" ? solasEn(f.constraint ?? "") : new Set();
+    const p = elige ? { ...comun, clase: clase === "select_one" ? "opciones" : "multiple", opciones: listas[lista].map((o) => ({ ...o, valor: /\s/.test(o.original) ? idDesde(o.original, []) : o.original, ...(solas.has(o.original) && { sola: true }) })) } : { ...comun, clase: "entero", ...(clase === "decimal" && { decimales: true }), ...POR_DEFECTO, ...leerLimites(f.constraint ?? "", clase === "decimal"), unidad: "" };
     if (p.clase === "entero") { const n = leerNoSabe(f.constraint ?? ""); if (n !== null && (n < p.minimo || n > p.maximo)) p.noSabe = n; avisoDeLimites(f, p); }
     if (abre.cond.length) Object.assign(p, conSaltos({}, abre.cond, abre.alguna)); usados.push(id); r.preguntas.push(p); sumables.set(f.name, { r, p, ...(p.clase === "entero" && { de: id, maximo: p.maximo, decimales: p.decimales }) }); return true;
   };
@@ -196,13 +198,13 @@ export function leerXlsform(hojas) {
     if (!f.name || DEL_EQUIPO.has(clase)) continue;
     const grupo = pila.at(-1);
     if (grupo?.r && leerRepetida(f, clase, lista, grupo.r)) continue;
-    if (grupo?.repite) { omitir(f, grupo.r && f.relevant && /^(select_one|integer|decimal)$/.test(clase) ? `No se pudo leer su condición: ${f.relevant}` : grupo.r ? `En "${grupo.nombre}" solo se leen preguntas de una opción y números` : `Está en un grupo que se repite, "${grupo.nombre}"`); continue; }
+    if (grupo?.repite) { omitir(f, grupo.r && f.relevant && /^(select_one|select_multiple|integer|decimal)$/.test(clase) ? `No se pudo leer su condición: ${f.relevant}` : grupo.r ? `En "${grupo.nombre}" solo se leen preguntas de opciones y números` : `Está en un grupo que se repite, "${grupo.nombre}"`); continue; }
     const id = nombrar(f.name, usados), pregunta = enPrincipal(f, "label", idioma), ayuda = enPrincipal(f, "hint", idioma), avisos = [...(grupo?.avisos ?? [])], comun = conIdiomas({ id, nombre: "", pregunta, ayuda, ...(grupo?.seccion && { seccion: grupo.seccion.id }) }, f, { pregunta: "label", ayuda: "hint" });
     let v = null;
     if (clase === "select_one" || clase === "select_multiple") {
       const l = listas[lista];
       if (!(l?.length > 1)) { omitir(f, l ? "Su lista tiene una sola opción" : `Falta su lista de opciones, "${lista ?? ""}"`); continue; }
-      const nombres = [], solas = new Set([...(f.constraint ?? "").matchAll(/not\s*\(\s*selected\s*\(\s*\.\s*,\s*['"]([^'"]+)['"]\s*\)\s*and\s*count-selected\s*\(\s*\.\s*\)\s*>\s*1\s*\)/gi)].map((m) => m[1]));
+      const nombres = [], solas = solasEn(f.constraint ?? "");
       const opciones = l.map((o) => { const valor = /\s/.test(o.original) ? idDesde(o.original, nombres) : o.original; nombres.push(valor); return { ...o, valor, ...(solas.has(o.original) && { sola: true }) }; });
       if (new Set(opciones.map((o) => clave(o.rotulo))).size !== opciones.length) { omitir(f, "Su lista repite el texto de una opción"); continue; }
       // "columna = \${otra}": la lista depende de otra respuesta. "columna = ''" deja las que aparecen siempre

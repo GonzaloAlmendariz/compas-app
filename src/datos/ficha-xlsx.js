@@ -53,12 +53,12 @@ export function fichaDesdeHojas(hojas) {
   const hojaP = de("repetidas"), repeticiones = [];
   for (const f of hojaP ? filas(hojaP) : []) {
     const id = limpio(f.grupo), p = limpio(f.variable), clase = buscar(CLASE, f.tipo);
-    if (clase !== "entero" && clase !== "opciones") throw new Error(`En la hoja "repetidas", "${p}" debe ser de tipo ${CLASE.opciones} o ${CLASE.entero}`);
+    if (!["entero", "opciones", "multiple"].includes(clase)) throw new Error(`En la hoja "repetidas", "${p}" debe ser de tipo ${CLASE.opciones}, ${CLASE.multiple} o ${CLASE.entero}`);
     if (ids.has(p) || repeticiones.some((r) => r.preguntas.some((x) => x.id === p))) throw new Error(`La hoja "repetidas" usa el nombre "${p}", que ya tiene otra variable`);
     let r = repeticiones.find((x) => x.id === id);
     if (!r) repeticiones.push(r = { id, uno: limpio(f["en singular"]), varios: limpio(f["en plural"]), veces: existe(limpio(f["se repite segun"]), 'La hoja "repetidas"'), preguntas: [] });
     const comun = { id: p, clase, nombre: limpio(f.nombre), pregunta: limpio(f.pregunta), ayuda: limpio(f.ayuda) };
-    r.preguntas.push(clase === "opciones" ? { ...comun, opciones: opciones[p] ?? [] } : { ...comun, minimo: numero(f.minimo) ?? 0, maximo: numero(f.maximo), unidad: limpio(f.unidad), ...(afirma(f.decimales) && { decimales: true }), ...(numero(f["codigo si no sabe"]) !== null && { noSabe: numero(f["codigo si no sabe"]) }) });
+    r.preguntas.push(clase !== "entero" ? { ...comun, opciones: opciones[p] ?? [] } : { ...comun, minimo: numero(f.minimo) ?? 0, maximo: numero(f.maximo), unidad: limpio(f.unidad), ...(afirma(f.decimales) && { decimales: true }), ...(numero(f["codigo si no sabe"]) !== null && { noSabe: numero(f["codigo si no sabe"]) }) });
   }
   const claseDe = Object.fromEntries([...filasV.map((f) => [limpio(f.variable), buscar(CLASE, f.tipo)]), ...repeticiones.flatMap((r) => r.preguntas.map((p) => [p.id, p.clase]))]);
   const condicion = (v, texto) => {

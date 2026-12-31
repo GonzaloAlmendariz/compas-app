@@ -12,7 +12,7 @@ const VARIAS = /respuesta\s+m[uú]ltiple|todas?\s+las\s+que|m[aá]s\s+de\s+una|v
 const HUECO = /(?:\|?(?:_{2,}\|?)+|\|(?:\s*\|)+|\.{4,}|…{2,})/g, CASILLAS = /(?:\|_{2,}){1,12}\|/;
 const SALTO = /\s*[(\[]?\s*(?:→|➔|⇒|->|=>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:a|en|con)?\s*(?:la\s+)?(?:pregunta|preg\.?|p\.?)?\s*(\d{1,3}(?:\.\d{1,2})?)\s*[)\]]?\s*\.?$/i;
 const TERMINA = /\s*[(\[]?\s*(?:(?:→|➔|⇒|->|=>|\bpase|\bir)\s*(?:al?)?\s*)?(?:fin(?:al)?(?:\s+de\s+la\s+(?:encuesta|entrevista))?|termin(?:e|a|ar)(?:\s+la\s+(?:encuesta|entrevista))?|agradezca\s+y\s+termine)\s*[)\]]?\s*\.?$/i;
-const CUANTO = /^¿?\s*(?:(?:a|en|hace|por|desde\s+hace|con)\s+)?cu[aá]nt[oa]s?\s+(\p{L}+)?/iu, DE_NUMERO = /\bedad\b|\bn[uú]mero\s+de\b|\bcantidad\s+de\b|\bmonto\b|\ba[nñ]os\s+cumplidos\b|\bsuperficie\b|\bcu[aá]nt[oa]s?\b/i;
+const CUANTO = /^¿?\s*(?:(?:a|en|hace|por|desde\s+hace|con)\s+)?cu[aá]nt[oa]s?\s+(\p{L}+)?/iu, DE_NUMERO = /\bedad\b|\bn[uú]mero\s+de\b|\bcantidad\s+de\b|\bmonto\b|\ba[nñ]os\s+cumplidos\b|\bsuperficie\b|^(?:n[.°º]+\s+de\s|hect[aá]reas|kilos|litros|soles|peso|talla|ingreso|gasto)|\bcu[aá]nt[oa]s?\b/i;
 /** Lo más que puede haber en el plazo que nombra la pregunta. */
 const PLAZOS = [[/cu[aá]nt[oa]s\s+(?:personas|miembros|integrantes|hij[oa]s|ni[nñ][oa]s)\s.*(?:viven|hogar|tiene|familia)/i, 50], [/d[ií]as.*semana/i, 7], [/d[ií]as.*\bmes\b/i, 31], [/meses.*a[nñ]o/i, 12], [/horas.*(?:d[ií]a|diari)/i, 24]];
 const VACIAS = new Set("a al algun alguna alguno ante con cual cuales cuando cuanta cuantas cuanto cuantos de del desde donde el ella ellos en era es esta este fue ha han hay la las le les lo los me mi mas nos o para pero por porque que quien se ser si sin sobre son su sus tan te tiene tienen u un una usted ustedes y ya como hace hacen esos esa ese".split(" "));
@@ -63,7 +63,7 @@ export function leerCuestionario(lineas) {
   const preguntar = (t, n) => {
     const marca = /[?:]/.test(t) || (t.match(MARCAS) ?? []).length < 2 ? -1 : t.search(MARCAS); if (marca > 0) t = `${t.slice(0, marca)}: ${t.slice(marca).trim()}`; // "Sexo 1. Hombre 2. Mujer"
     const dos = !/\?/.test(t) ? t.indexOf(":") : -1, enDos = dos > 0 && enLinea(limpio(t.slice(dos + 1))).length > 1, fin = enDos ? dos : t.lastIndexOf("?"), cola = fin > 0 ? limpio(t.slice(fin + 1)) : "", x = abrir(enDos ? limpio(t.slice(0, dos)) : fin > 0 && cola ? limpio(t.slice(0, fin + 1)) : t, n);
-    if (cola) { const ops = enLinea(cola); if (ops.length) ops.forEach((o) => anadir(o, "linea")); else resto(cola); }
+    const dice = /^(\([^()]*[^()\s][^()]*\))\s*(.+)$/.exec(cola); if (dice && enLinea(dice[2]).length) { resto(dice[1]); enLinea(dice[2]).forEach((o) => anadir(o, "linea")); } else if (cola) { const ops = enLinea(cola); if (ops.length) ops.forEach((o) => anadir(o, "linea")); else resto(cola); }
     const c = CASILLAS.exec(t) ?? null; if (c) x.cifras = c[0].split("|").length - 2;
     const p = x.texto.split(HUECO); if (p.length > 1) { x.hueco = true; x.texto = limpio(p[0].replace(/[\s:]+$/, "")) || x.texto; const u = limpio(p.at(-1)); if (u && palabras(u) <= 2) x.unidad = u; }
     if (/\)$/.test(x.texto) && VARIAS.test(x.texto)) { x.varias = true; x.texto = limpio(x.texto.replace(/\([^()]*\)$/, "")); }
@@ -144,10 +144,10 @@ function armar({ preguntas, secciones, omitidas, titulo, cuadros = [] }) {
   // Un cuadro por integrante: sus columnas son preguntas que se repiten tantas veces como dice la pregunta anterior con una cantidad
   const repeticiones = cuadros.flatMap((c) => {
     const cuantos = preguntas.slice(0, c.antes).findLast((q) => q.v?.clase === "entero" && /^¿?\s*cu[aá]nt[oa]s\s/i.test(q.texto)), x = leerCuestionario(c.cab.map((l, k) => [{ t: `${k + 1}. ${l[0].t}` }, ...l.slice(1)]).flat()), columnas = enLista(c.cab.map((l) => limpio(l[0].t)));
-    const suyas = x.preguntas.filter((p) => p.variable.clase !== "multiple"), fuera = [...x.control.map((y) => y.pregunta), ...x.preguntas.filter((p) => p.variable.clase === "multiple").map((p) => p.variable.pregunta)];
+    const suyas = x.preguntas, fuera = x.control.map((y) => y.pregunta);
     if (!cuantos || !suyas.length) { omitidas.push({ nombre: `Cuadro con ${columnas}`, motivo: cuantos ? "Ninguna columna es un número ni tiene respuestas para elegir" : "Falta antes una pregunta que diga cuántas filas se llenan" }); return []; }
     const plurales = cuantos.v.unidad || "integrantes", varios = c.uno ? plural(c.uno) : /^(?:personas|miembros)$/.test(plurales) ? "integrantes" : plurales, uno = c.uno || varios.replace(/([rldnj])es$/, "$1").replace(/s$/, ""), id = idDesde(`cada ${uno}`, usados), cual = {}; usados.push(id);
-    for (const t of fuera) omitidas.push({ nombre: t, motivo: `Por cada ${uno} solo se leen números y preguntas de una opción` });
+    for (const t of fuera) omitidas.push({ nombre: t, motivo: `Por cada ${uno} solo se leen números y preguntas de opciones` });
     for (const p of suyas) for (const a of p.avisos) if (/condici[oó]n|salto/.test(a)) omitidas.push({ nombre: p.variable.pregunta, motivo: a });
     for (const p of suyas) { cual[p.variable.id] = idDesde(p.variable.id, usados); usados.push(cual[p.variable.id]); }
     return [{ id, uno, varios, veces: cuantos.v.id, preguntas: suyas.map(({ variable: { tramos: _, seccion: __, ...v } }) => ({ ...conSaltos(v, saltosDe(v).map((y) => ({ ...y, v: cual[y.v] })), v.abren === "alguna"), id: cual[v.id] })) }];

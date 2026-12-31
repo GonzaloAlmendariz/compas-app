@@ -32,6 +32,7 @@ const TODAS = [
   "#estandar >> .mapa__indicadores header button",
   "#estandar >> .mapa__indicadores header button >> text=Al menos un número",
   "#estandar-formulario >> text=¿Cuántas personas >> text=Preguntar por cada uno >> .repite .ranura",
+  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> text=Formulario >> .reactivo__texto:has-text(\"Cuántas personas viven\") >> .repite > .botones .ranura >> .globo :text(\"Varias opciones\") >> .repite__pregunta:last-child .casillas input",
   "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> nav a:has-text(\"Fuentes\") >> button:has-text(\"Transcri\") >> text=Empezar >> input[aria-label=\"Tamaño del hogar\"] => 3",
   "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> nav a:has-text(\"Fuentes\") >> archivo codigo;Edad;Asiste a la escuela/H-801;8;Sí/H-801;9;a veces/H-801;40;No/H-802;10;Sí >> label:has-text(\"Medición de la fuente\") ~ select, label:has-text(\"Medición de la fuente\") select => base",
   "#estandar-formulario",

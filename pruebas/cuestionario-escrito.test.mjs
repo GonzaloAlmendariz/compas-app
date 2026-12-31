@@ -88,6 +88,7 @@ test("cuestionario en texto: un cuadro por integrante son preguntas que se repit
   assert.deepEqual([r.uno, r.varios, r.veces, x.preguntas[0].variable.maximo], ["integrante", "integrantes", "personas_viven_hogar", 50]); assert.deepEqual(r.preguntas.map((p) => [p.pregunta, p.clase, p.opciones?.map((o) => o.rotulo).join("/") ?? p.maximo]), [["Sexo", "opciones", "Hombre/Mujer"], ["Edad", "entero", 110], ["¿Estudia?", "opciones", "Sí/No"]]);
   assert.deepEqual(x.omitidas.map((o) => o.nombre), ["Nombre"]); assert.equal(x.preguntas.length, 2); // la 2 sigue siendo una pregunta
   const e = traerPreguntas(vacio(), x, x.preguntas.map((p) => p.variable.id), false, true, []).estudio; assert.equal(e.repeticiones[0].preguntas.length, 3);
+  const p = leer("1. ¿Cuántas parcelas tiene?\nN°\tHectáreas\t¿Qué siembra? (marque todas) 1. Papa 2. Maíz 3. Nada\n1\t\t\n2\t\t\n3\t\t").repeticiones[0]; assert.deepEqual([p.uno, ...p.preguntas.map((y) => `${y.clase} ${(y.opciones ?? []).map((o) => o.rotulo + (o.sola ? "*" : "")).join("/")}`)], ["parcela", "entero ", "multiple Papa/Maíz/Nada*"]);
   const sin = leer(texto("1. Nombre de la comunidad:")); assert.equal(sin.repeticiones.length, 0); assert.match(sin.omitidas[0].motivo, /cuántas filas/);
 });
 

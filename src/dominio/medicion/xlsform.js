@@ -97,12 +97,15 @@ function restricciones(e) {
   return out;
 }
 
+const solaX = (x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`, avisoSola = (e, solas) => avisoDe(e, "sola", { respuesta: enLista(solas.map((x) => `"${limpio(x.rotulo)}"`)) });
+
 /** Filas de lo que se repite, justo después de la pregunta que dice cuántas veces. Cada una deja listo lo que suman los resúmenes. */
 function filasRepetidas(e, r, usados, choices) {
   const d = interior(r), faltan = new Map(), filas = [["begin_repeat", r.id, limpio(r.uno).replace(/^./, (x) => x.toUpperCase()), "", "", "", "", "", "", S(r.veces)]], suma = new Map();
   for (const p of r.preguntas) {
     const abre = condicionesDe(d, p).map((c) => cumpleX(d, c)).join(" and ");
-    filas.push(conOpciones(p) ? [`select_one ${p.id}_op`, p.id, limpio(p.pregunta), ayudaDe(e, p), "yes", abre, "", "", ""] : [p.decimales ? "decimal" : "integer", p.id, limpio(p.pregunta), ayudaDe(e, p), "yes", abre, limitesX(p), avisoDe(e, p.decimales ? "decimal" : "entero", { mínimo: p.minimo, máximo: p.maximo }), ""]);
+    const solas = p.clase === "multiple" ? p.opciones.filter((x) => x.sola) : [];
+    filas.push(conOpciones(p) ? [`select_${p.clase === "multiple" ? "multiple" : "one"} ${p.id}_op`, p.id, limpio(p.pregunta), ayudaDe(e, p), "yes", abre, solas.map(solaX).join(" and "), solas.length ? avisoSola(e, solas) : "", ""] : [p.decimales ? "decimal" : "integer", p.id, limpio(p.pregunta), ayudaDe(e, p), "yes", abre, limitesX(p), avisoDe(e, p.decimales ? "decimal" : "entero", { mínimo: p.minimo, máximo: p.maximo }), ""]);
     for (const x of p.opciones ?? []) choices.push([`${p.id}_op`, x.valor, limpio(x.rotulo)]);
   }
   for (const v of enFormulario(e).filter((x) => x.resume?.grupo === r.id)) {
@@ -132,7 +135,7 @@ function enUnIdioma(e, version) {
     if (v.resume) { const { veces } = repite.find((r) => r.id === v.resume.grupo); survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(veces)} != ''${sinSuma.has(v.id) ? ` and sum(${S(sinSuma.get(v.id))}) = 0` : ""}, sum(${S(sumas.get(v.id))}), '')`]); return; }
     if (conOpciones(v)) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
-      survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${listaDe(v)}`, ...comun, "", rel, ...limite(v, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? avisoDe(e, "sola", { respuesta: enLista(solas.map((x) => `"${limpio(x.rotulo)}"`)) }) : ""), ""]);
+      survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${listaDe(v)}`, ...comun, "", rel, ...limite(v, solas.map(solaX).join(" and "), solas.length ? avisoSola(e, solas) : ""), ""]);
       if (v.opciones.length > LISTA_LARGA) aspecto.set(survey.length - 1, "minimal autocomplete");
       const otra = listaSegun(e, v); if (otra) filtros.set(survey.length - 1, `${v.opciones.some((x) => !x.de) ? `${DEPENDE} = '' or ` : ""}${DEPENDE} = ${S(otra.id)}`);
       if (listaDe(v) === `${v.id}_op`) for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo), ...(otra ? [x.de ?? ""] : [])]);
