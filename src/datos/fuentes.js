@@ -27,6 +27,7 @@ export function emparejar(e, hoja) {
     const i = k.findIndex((x, j) => !usadas.has(j) && x && (nombres.includes(x) || (x.includes("/") && nombres.some((n) => x.endsWith(`/${n}`)))));
     if (i >= 0) tomar(v, i, "nombre");
   }
+  usadas.add(cab.indexOf(columnaDePesos(hoja) || null)); // los pesos son números, pero no responden ninguna pregunta
   const parte = (v, j) => { const d = filas.map((f) => limpio(f[j])).filter((x) => x && !diceSinDato(x)); return d.length ? d.filter((x) => { const l = leer(v, x); return !l.falta || l.propuesta || l.conFecha; }).length / d.length : 0; };
   const libre = (minimo, v, extra = () => true) => cab.map((_, j) => j).filter((j) => !usadas.has(j) && cab[j] && !cab[j].startsWith("_") && parte(v, j) >= minimo && extra(j));
   // Las opciones se reconocen mejor que los números, así que van antes. Con dos columnas posibles no se elige ninguna

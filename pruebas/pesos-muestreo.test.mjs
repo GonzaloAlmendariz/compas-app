@@ -13,6 +13,7 @@ import { ordenar, revision } from "../src/dominio/medicion/ordenar.js";
 import { lectorDePesos, medianaPonderada, PESO } from "../src/dominio/medicion/pesos.js";
 import { tabular } from "../src/dominio/medicion/tabulados.js";
 import { estudioVacio } from "../src/ejemplo/estudio.js";
+import { leerPrevia } from "../src/modulos/medicion/previa.js";
 import { abrirApp } from "./navegador.mjs";
 
 const hoja = (h, v) => ({ filas: [["Código", h], ...v.map((x, i) => [`H-${i}`, x])] });
@@ -109,4 +110,24 @@ test("pantalla: se elige la columna al cargar y en Resultados si la cifra la usa
   const f = a.trabajo().estudio.fuentes.at(-1); assert.equal(f.pesos, "Factor de expansión"); assert.deepEqual(f.filas.map((x) => x[PESO]), [120.5, 98]);
   assert.equal(Boolean(a.trabajo().estudio.ponderar), false); await a.pulsar(/^Ver Resultados$/); assert.match(a.texto(".pesos"), /Con pesos, .*Sin pesos, /);
   await a.pulsar(/^Con pesos$/); assert.equal(a.trabajo().estudio.ponderar, true); assert.match(a.texto(".pesos"), /no trae pesos de muestreo, así que sus registros no entran/); assert.deepEqual(a.errores, []); a.w.close();
+});
+test("dos fuentes con pesos distintos para el mismo caso: no vale el de la primera, lo elige una persona", () => {
+  const f = (k, w) => fuente(k, [["Sí", "Rural", 10, 1, w[0], "H-900"], ["Sí", "Rural", 90, 1, w[1], "H-901"]]), a = f(1, [1, 9]), b = f(2, [9, 1]);
+  for (const fuentes of [[a, b], [b, a]]) {
+    const e = estudio(fuentes), o = ordenar(e), c = calcular(conIndicador(e, "medio"), o, "cierre");
+    assert.equal(c.cifra, null); assert.equal(c.sinPeso, 2); assert.equal(revision(e, o).repetidos.length, 2);
+    const elige = (k) => ({ ...e, repetidos: Object.fromEntries(["H-900", "H-901"].map((h, i) => [`cierre|${h}`, { registro: `f${k}:${i}`, autor: "Ana", fecha: "2026-01-02", motivo: "Peso final" }])) });
+    assert.equal(cifras(elige(1)).medio.cifra, 82); assert.equal(cifras(elige(2)).medio.cifra, 18); // (10×1 + 90×9) / 10 y (10×9 + 90×1) / 10
+    assert.equal(revision(elige(1), ordenar(elige(1))).repetidos.length, 0);
+    const sin = { ...e, ponderar: false }; assert.equal(revision(sin, ordenar(sin)).repetidos.length, 0); assert.equal(cifras(sin).medio.cifra, 50);
+  }
+});
+test("al actualizar una fuente vale la columna de pesos que ya se había elegido", async () => {
+  const e = estudio([{ ...fuente(1, CUATRO), pesos: "ajuste" }]), t = "cod;a;z;l;p;ajuste\nH-100;Sí;Rural;10;2;10\nH-101;No;Rural;20;4;20\n", archivo = { name: "x.csv", arrayBuffer: async () => new TextEncoder().encode(t).buffer };
+  assert.equal((await leerPrevia(e, archivo, "f1")).pesos, "ajuste"); assert.equal((await leerPrevia(e, archivo)).pesos, undefined);
+});
+test("pantalla: los pesos distintos de un mismo caso se eligen en Revisión", async () => {
+  const a = await abrirApp({ hash: "#fuentes" }), carga = async (n, w) => { await a.archivo("Archivo de una fuente", `${n} seguimiento.csv`, new TextEncoder().encode(`Código;Región;Tratamiento del agua;Factor de expansión\nH-801;Ribera;Hierve;${w}\nH-802;Ribera;Clora;98\n`)); await a.pulsar(/^Cargar en seguimiento/); };
+  await carga("encuesta", 120); await carga("oficina", 150); await a.pulsar(/^Ver Resultados$/); await a.pulsar(/^Con pesos$/); a.w.location.hash = "#decisiones"; await a.espera(80);
+  assert.equal(a.trabajo().estudio.fuentes.at(-1).columnas.h_litros, undefined); const t = a.texto("main"); assert.match(t, /H-801/); assert.match(t, /pesos de muestreo distintos/); assert.match(t, /Peso de muestreo: 120\.0/); assert.match(t, /Peso de muestreo: 150\.0/); assert.deepEqual(a.errores, []); a.w.close();
 });

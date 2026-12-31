@@ -19992,7 +19992,6 @@ p > .boton--enlace { min-height: 24px; }
         else lecturas.set(k, { clave: k, variable: v, fuente: f, crudo: limpio(c), falta: l.falta, propuesta: l.propuesta ?? null, decision: d && (d.valor === null || valido(v, d.valor)) ? d : null, registros: [r2] });
       }
       r2.codigo = r2.valores[id.id];
-      if (typeof crudo[PESO] === "number") r2.peso = crudo[PESO];
       r2.grupo = padron.get(r2.codigo) || null;
       registros.push(r2);
     });
@@ -20011,10 +20010,6 @@ p > .boton--enlace { min-height: 24px; }
         for (const v of conCondicion) if (r2.claves[v.id] && !limpio(r2.crudo[v.id]) && corresponde(e3, r2, v) === null) quitar(lecturas, r2, v.id);
       }
       resolverGrupo(e3, g, e3.repetidos[k]?.registro, reglas, preguntas2);
-      if (g.length > 1 && g.some((r2) => r2.peso === void 0)) {
-        const con2 = g.find((r2) => r2.peso !== void 0);
-        if (con2) for (const r2 of g) r2.peso ??= con2.peso;
-      }
     }
     for (const l of lecturas.values()) if (!l.decision) for (const r2 of l.registros) (r2.abiertas ??= /* @__PURE__ */ new Set()).add(l.variable.id);
     for (const r2 of registros) if (r2.aportes) {
@@ -20059,6 +20054,7 @@ p > .boton--enlace { min-height: 24px; }
     }
     return [...n3].map(([x2, k]) => ({ nombre: x2.nombre, n: k }));
   }
+  var pesoPropio = (r2) => typeof r2.crudo[PESO] === "number" ? r2.crudo[PESO] : void 0;
   function resolverGrupo(e3, g, elegido3, reglas = vigentes(e3), preguntas2 = preguntasDe(e3), solo = false) {
     const id = identificacion(e3), hay = g.some((r2) => r2.id === elegido3);
     const difiere2 = (v) => {
@@ -20069,11 +20065,14 @@ p > .boton--enlace { min-height: 24px; }
       r2.unido = false;
       completar(r2, null, preguntas2);
     }
+    const pesos2 = new Set(g.map(pesoPropio).filter((x2) => x2 !== void 0)), pesoDistinto = pesos2.size > 1;
     g.forEach((r2, i2) => {
+      r2.peso = pesoDistinto ? hay ? pesoPropio(r2) : void 0 : [...pesos2][0];
       r2.repetido = g.length > 1;
       r2.apartado = hay ? r2.id !== elegido3 : i2 > 0;
       r2.distinto = r2.repetido && !hay && !i2 ? preguntas2.filter((v) => v !== id && difiere2(v)).map((v) => v.id) : [];
-      r2.conflicto = r2.distinto.length > 0;
+      r2.pesoDistinto = pesoDistinto && !hay && !i2 && Boolean(e3.ponderar);
+      r2.conflicto = r2.distinto.length > 0 || r2.pesoDistinto;
       if (g.length > 1 && !r2.apartado) {
         completar(r2, g, preguntas2);
         for (const o3 of Object.values(r2.aportes ?? {})) o3.unido = true;
@@ -27196,6 +27195,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       const i2 = k.findIndex((x2, j) => !usadas2.has(j) && x2 && (nombres.includes(x2) || x2.includes("/") && nombres.some((n3) => x2.endsWith(`/${n3}`))));
       if (i2 >= 0) tomar(v, i2, "nombre");
     }
+    usadas2.add(cab.indexOf(columnaDePesos(hoja2) || null));
     const parte3 = (v, j) => {
       const d = filas2.map((f) => limpio(f[j])).filter((x2) => x2 && !diceSinDato(x2));
       return d.length ? d.filter((x2) => {
@@ -28789,7 +28789,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     ] });
   }
   function Repetido({ r: r2, e: e3, elegir, alcance: alcance2 }) {
-    const [cual, poner4] = useSesion(`repetido.${r2.clave}`, ""), [motivo, escribir2] = useSesion(`motivo.${r2.clave}`, "");
+    const [cual, poner4] = useSesion(`repetido.${r2.clave}`, ""), [motivo, escribir2] = useSesion(`motivo.${r2.clave}`, ""), dePesos = r2.registros.some((x2) => x2.pesoDistinto);
     return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("fieldset", { className: "bloque repetido", "data-pendiente": true, "data-ayuda": "repetido", tabIndex: -1, children: [
       /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("legend", { className: "oculto", children: [
         r2.codigo,
@@ -28801,7 +28801,8 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
           contar2(r2.registros.length, "registro", "registros"),
           " en ",
           nombreMedicion(r2.medicion).toLowerCase(),
-          " con respuestas distintas",
+          " con ",
+          r2.registros[0].distinto?.length || !dePesos ? "respuestas distintas" : "pesos de muestreo distintos",
           alcance2 && `. ${alcance2}`
         ] })
       ] }),
@@ -28816,7 +28817,11 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
             nombreVariable(v),
             ": ",
             mostrar(v, x2.valores[v.id]) || (x2.crudo[v.id] ? `"${x2.crudo[v.id]}", por revisar` : "sin dato")
-          ] }, v.id))
+          ] }, v.id)),
+          dePesos && /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { children: [
+            "Peso de muestreo: ",
+            typeof x2.crudo[PESO] === "number" ? decimal(x2.crudo[PESO]) : "sin peso"
+          ] })
         ] })
       ] }, x2.id)) }),
       /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "repetido__pie", children: [
@@ -38967,7 +38972,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   }
   async function leerPrevia2(e3, f, reemplaza) {
     const hojas2 = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas2) && leerPlantilla(e3, hojas2), todas4 = e3.fuentes.map((x2) => x2.medicion);
-    const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas4.length ? "base" : todas4.every((m) => m === todas4[0]) ? todas4[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza };
+    const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas4.length ? "base" : todas4.every((m) => m === todas4[0]) ? todas4[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza, pesos: e3.fuentes.find((x2) => x2.id === reemplaza)?.pesos };
     if (esConsulta(hojas2)) throw new Error("Es una consulta con respuestas. Se carga en Revisión, en Consultas a las fuentes");
     if (plantilla) {
       if (plantilla.deOtro) throw new Error("La plantilla es de otro estudio");

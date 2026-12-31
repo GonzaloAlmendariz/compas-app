@@ -227,7 +227,6 @@ export function ordenar(e) {
       else lecturas.set(k, { clave: k, variable: v, fuente: f, crudo: limpio(c), falta: l.falta, propuesta: l.propuesta ?? null, decision: d && (d.valor === null || valido(v, d.valor)) ? d : null, registros: [r] });
     }
     r.codigo = r.valores[id.id];
-    if (typeof crudo[PESO] === "number") r.peso = crudo[PESO];
     r.grupo = padron.get(r.codigo) || null;
     registros.push(r);
   });
@@ -242,7 +241,6 @@ export function ordenar(e) {
       for (const v of conCondicion) if (r.claves[v.id] && !limpio(r.crudo[v.id]) && corresponde(e, r, v) === null) quitar(lecturas, r, v.id); // primero se resuelve la que decide
     }
     resolverGrupo(e, g, e.repetidos[k]?.registro, reglas, preguntas);
-    if (g.length > 1 && g.some((r) => r.peso === undefined)) { const con = g.find((r) => r.peso !== undefined); if (con) for (const r of g) r.peso ??= con.peso; } // el peso puede venir en otra fuente del mismo caso
   }
   for (const l of lecturas.values()) if (!l.decision) for (const r of l.registros) (r.abiertas ??= new Set()).add(l.variable.id);
   for (const r of registros) if (r.aportes) { const abre = Object.entries(r.aportes).filter(([v, o]) => o.abiertas?.has(v)).map(([v]) => v); if (abre.length) r.abiertas = new Set([...(r.abiertas ?? []), ...abre]); }
@@ -283,17 +281,22 @@ export function unionesDe(orden, f) {
   return [...n].map(([x, k]) => ({ nombre: x.nombre, n: k }));
 }
 
+const pesoPropio = (r) => (typeof r.crudo[PESO] === "number" ? r.crudo[PESO] : undefined);
 /** Marca cuál registro se usa entre los que comparten código. solo: antes había otros en el grupo, y el que queda suelta lo que ellos le daban. Sin decisión, lo que difiere queda por revisar. */
 export function resolverGrupo(e, g, elegido, reglas = vigentes(e), preguntas = preguntasDe(e), solo = false) {
   const id = identificacion(e), hay = g.some((r) => r.id === elegido);
   // Solo se comparan los registros cuya fuente trae la pregunta
   const difiere = (v) => { const con = g.filter((r) => trae(r.fuente, v.id)); return con.some((r) => r.valores[v.id] !== con[0].valores[v.id]); };
   if (g.length > 1 || solo) for (const r of g) { r.unido = false; completar(r, null, preguntas); }
+  // El peso puede venir en otra fuente del mismo caso. Si dos lo traen distinto y nadie eligió, no se sabe cuál vale: el caso queda sin peso
+  const pesos = new Set(g.map(pesoPropio).filter((x) => x !== undefined)), pesoDistinto = pesos.size > 1;
   g.forEach((r, i) => {
+    r.peso = pesoDistinto ? (hay ? pesoPropio(r) : undefined) : [...pesos][0];
     r.repetido = g.length > 1;
     r.apartado = hay ? r.id !== elegido : i > 0;
     r.distinto = r.repetido && !hay && !i ? preguntas.filter((v) => v !== id && difiere(v)).map((v) => v.id) : [];
-    r.conflicto = r.distinto.length > 0;
+    r.pesoDistinto = pesoDistinto && !hay && !i && Boolean(e.ponderar);
+    r.conflicto = r.distinto.length > 0 || r.pesoDistinto;
     if (g.length > 1 && !r.apartado) { completar(r, g, preguntas); for (const o of Object.values(r.aportes ?? {})) o.unido = true; }
     r.contradice = r.apartado || !reglas.length ? [] : contradicciones(e, r, reglas);
     r.distinto = [...new Set([...r.distinto, ...r.contradice.filter((x) => !x.decision).flatMap((x) => enRegla(x.regla))])];

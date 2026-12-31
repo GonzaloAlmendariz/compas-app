@@ -12,6 +12,7 @@ import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, decimal, fecha, hoyIso } from "../../textos/formatos.js";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { codigosParecidos } from "../../dominio/medicion/parecidos.js";
+import { PESO } from "../../dominio/medicion/pesos.js";
 import { Parecidos } from "./parecidos.jsx";
 import { Propuestas } from "./propuestas.jsx";
 import { Varias } from "../../ui/varias.jsx";
@@ -100,11 +101,11 @@ function Lectura({ l, decidir, añadir, uno, separar, alcance, conVariable }) {
 }
 
 function Repetido({ r, e, elegir, alcance }) {
-  const [cual, poner] = useSesion(`repetido.${r.clave}`, ""), [motivo, escribir] = useSesion(`motivo.${r.clave}`, "");
+  const [cual, poner] = useSesion(`repetido.${r.clave}`, ""), [motivo, escribir] = useSesion(`motivo.${r.clave}`, ""), dePesos = r.registros.some((x) => x.pesoDistinto);
   return (
     <fieldset className="bloque repetido" data-pendiente data-ayuda="repetido" tabIndex={-1}><legend className="oculto">{r.codigo}, repetido</legend>
-      <div className="bloque__titulo"><h3>{r.codigo}</h3><p>{contar(r.registros.length, "registro", "registros")} en {nombreMedicion(r.medicion).toLowerCase()} con respuestas distintas{alcance && `. ${alcance}`}</p></div>
-      <div className="opciones opciones--fila">{r.registros.map((x) => <label key={x.id} className="opcion"><input type="radio" name={r.clave} checked={cual === x.id} onChange={() => poner(x.id)} /><span><b>{x.fuente.nombre}{r.registros.some((y) => y !== x && y.fuente === x.fuente) && `, registro ${x.fila + 1} del archivo`}</b>{preguntasDe(e).filter((v) => v.clase !== "codigo" && trae(x.fuente, v.id)).map((v) => <span key={v.id}>{nombreVariable(v)}: {mostrar(v, x.valores[v.id]) || (x.crudo[v.id] ? `"${x.crudo[v.id]}", por revisar` : "sin dato")}</span>)}</span></label>)}</div>
+      <div className="bloque__titulo"><h3>{r.codigo}</h3><p>{contar(r.registros.length, "registro", "registros")} en {nombreMedicion(r.medicion).toLowerCase()} con {r.registros[0].distinto?.length || !dePesos ? "respuestas distintas" : "pesos de muestreo distintos"}{alcance && `. ${alcance}`}</p></div>
+      <div className="opciones opciones--fila">{r.registros.map((x) => <label key={x.id} className="opcion"><input type="radio" name={r.clave} checked={cual === x.id} onChange={() => poner(x.id)} /><span><b>{x.fuente.nombre}{r.registros.some((y) => y !== x && y.fuente === x.fuente) && `, registro ${x.fila + 1} del archivo`}</b>{preguntasDe(e).filter((v) => v.clase !== "codigo" && trae(x.fuente, v.id)).map((v) => <span key={v.id}>{nombreVariable(v)}: {mostrar(v, x.valores[v.id]) || (x.crudo[v.id] ? `"${x.crudo[v.id]}", por revisar` : "sin dato")}</span>)}{dePesos && <span>Peso de muestreo: {typeof x.crudo[PESO] === "number" ? decimal(x.crudo[PESO]) : "sin peso"}</span>}</span></label>)}</div>
       <div className="repetido__pie"><Campo rotulo={`Motivo de la elección en ${r.codigo}`}><input type="text" value={motivo} onChange={(x) => escribir(x.target.value)} /></Campo>
         <div className="con-motivo"><Boton data-accion motivo={!cual ? "Falta elegir un registro" : !motivo.trim() ? "Falta el motivo" : ""} onClick={() => elegir(r, cual, motivo.trim())}>Usar este registro</Boton></div></div>
     </fieldset>
