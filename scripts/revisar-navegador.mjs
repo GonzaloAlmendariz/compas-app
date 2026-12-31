@@ -63,6 +63,7 @@ const TODAS = [
   "#estandar-formulario >> .control .ranura >> text=Hora",
   "#estandar-formulario >> .seccion__plegar",
   "#estandar-formulario >> .seccion__titulo",
+  "#estandar-formulario >> .reactivo__texto:has-text(\"cuántos litros\") >> .campo:has-text(\"Mínimo\") input => 0 >> .campo:has-text(\"Máximo\") input => 9999 >> .observa summary",
   "#estandar-formulario >> text=XLSForm",
   "#estandar-formulario >> text=Traer preguntas",
   "#inicio >> text=Crear estudio >> text=Traer indicadores",

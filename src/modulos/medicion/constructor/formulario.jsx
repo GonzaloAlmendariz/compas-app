@@ -33,6 +33,7 @@ import { useExamen } from "./simulacro.jsx";
 import { registroSimulado } from "../../../dominio/medicion/simulacro.js";
 import { Repeticion, RepetidasEnTelefono } from "./repetir.jsx";
 import { Reglas } from "./reglas.jsx";
+import { Observaciones } from "./observa.jsx";
 import { VariablesSinUso } from "./usar.jsx";
 import { Condiciones, formula } from "./ranura.jsx";
 
@@ -62,7 +63,7 @@ export function Formulario({ e, errores, sel, acciones: a }) {
       {e.variables.length > 16 && <div className="formulario__barra"><label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en las preguntas" placeholder="Buscar pregunta u opción" value={texto} onChange={(x) => buscar(x.target.value)} /></label>
         {!k && (e.secciones?.length ?? 0) > 1 && <Boton tipo="enlace" onClick={() => cerrar(todasCerradas ? [] : e.secciones.map((s) => s.id))}>{todasCerradas ? "Expandir secciones" : "Contraer secciones"}</Boton>}{k && <span className="apagado" role="status">{halladas.length ? contar(halladas.length, "pregunta", "preguntas") : "Ninguna coincide"}</span>}</div>}
       {k ? <ol>{halladas.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={u.get(v.id)} acciones={a} />)}</ol> : <>
-      {!archivo && !k && <VariablesSinUso e={e} />}
+      {!archivo && !k && <><VariablesSinUso e={e} /><Observaciones e={e} abrir={a.elegir} /></>}
       <ol className={cx(donde && "lista--arrastre")}>{bloques(e, conSitio).map((b) => (b.seccion ? <Seccion key={b.seccion.id} abierta={preguntaAbierta} plegado={plegado} arrastre={arrastre} e={e} s={b.seccion} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id)}><ol>{lista(b.variables)}</ol></Seccion> : lista(b.variables)))}
         {vacias.map((s) => <Seccion key={s.id} plegado={plegado} arrastre={arrastre} e={e} s={s} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo")}><p className="apagado">Sin preguntas. No entra al formulario.</p></Seccion>)}</ol>
       {fuera.length > 0 && <><h3>Fuera del formulario</h3><p className="apagado">Ningún indicador ni cruce las usa. Únelas a un indicador o márcalas como cruce.</p><ol>{fuera.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={[]} acciones={a} />)}</ol></>}
