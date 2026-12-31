@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { RECORRIDOS } from "../textos/recorridos.js";
 import { corto, decimal } from "../textos/formatos.js";
 import { iniciarRecorrido } from "./ayuda.js";
+import { aSerie, deSerie } from "../dominio/medicion/fechas.js";
 
 export const cx = (...c) => c.filter(Boolean).join(" ");
 
@@ -107,6 +108,9 @@ export function Campo({ rotulo, error, nota, children, className }) {
     </label>
   );
 }
+
+/** Una fecha del estándar, que se guarda como número de días. */
+export const CampoFecha = ({ valor, alCambiar, ...p }) => <input type="date" value={deSerie(valor)} {...p} onChange={(e) => alCambiar(aSerie(e.target.value))} />;
 
 /** Número que acepta coma y punto. Informa el valor al escribir. Lo que no es número o pasa del máximo llega como null y se avisa al salir del campo. */
 const NUMERO = /^\d+(\.\d+)?$/, leido = (x) => x.trim().replace(",", ".");

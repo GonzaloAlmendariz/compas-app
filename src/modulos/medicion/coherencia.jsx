@@ -1,6 +1,6 @@
 // Respuestas de un registro que no cumplen una regla de coherencia, en Revisión: se corrige una o se confirman las dos.
 import { useState } from "react";
-import { nombreVariable, variableDe } from "../../dominio/medicion/estandar.js";
+import { esFecha, nombreVariable, variableDe } from "../../dominio/medicion/estandar.js";
 import { claveCorreccion, mostrar, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { enRegla, mensajeDe, reglaEnTexto } from "../../dominio/medicion/reglas.js";
 import { useSesion } from "../../estado/sesion.js";
@@ -30,7 +30,7 @@ function Contradiccion({ x, e, mantener, corregir }) {
       <div className="bloque__titulo"><h3>{r.codigo}, {r.fuente.nombre}</h3><p>{x.regla.mensaje ? mensajeDe(e, x.regla) : `${reglaEnTexto(e, x.regla)}.`}</p></div>
       <div className="opciones opciones--fila">{vs.map((y) => opcion(y.id, `Corregir ${nombreVariable(y).toLowerCase()}`, `Dice ${mostrar(y, r.valores[y.id])}`))}{opcion(AMBAS, "Mantener las dos", "Son correctas aunque no cumplan la regla")}</div>
       <div className={v ? "repetido__pie repetido__pie--valor" : "repetido__pie"}>
-        {v && (v.clase === "multiple" ? <Varias v={v} rotulo="Valor correcto" valor={valor} sinDato={SIN_DATO} error={error} alCambiar={(y) => { poner(y); ponerError(""); }} /> : <Campo rotulo="Valor correcto" error={error}>{(a) => v.opciones ? <select {...a} value={valor} onChange={(y) => { poner(y.target.value); ponerError(""); }}><option value="">Elegir</option>{v.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value={SIN_DATO}>Sin dato</option></select> : <input type="text" {...a} inputMode="decimal" value={valor} onChange={(y) => { poner(y.target.value); ponerError(""); }} />}</Campo>)}
+        {v && (v.clase === "multiple" ? <Varias v={v} rotulo="Valor correcto" valor={valor} sinDato={SIN_DATO} error={error} alCambiar={(y) => { poner(y); ponerError(""); }} /> : <Campo rotulo="Valor correcto" error={error}>{(a) => v.opciones ? <select {...a} value={valor} onChange={(y) => { poner(y.target.value); ponerError(""); }}><option value="">Elegir</option>{v.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value={SIN_DATO}>Sin dato</option></select> : <input type={esFecha(v) ? "date" : "text"} {...a} inputMode="decimal" value={valor} onChange={(y) => { poner(y.target.value); ponerError(""); }} />}</Campo>)}
         <Campo rotulo="Motivo"><input type="text" value={motivo} onChange={(y) => escribir(y.target.value)} /></Campo>
         <div className="con-motivo"><Boton data-accion motivo={falta} onClick={guardar}>{v ? "Guardar corrección" : "Mantener las dos"}</Boton></div></div>
     </fieldset>

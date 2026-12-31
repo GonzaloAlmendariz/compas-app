@@ -6,7 +6,7 @@ import { cambiosDesdeFijada, conIndicador, cuenta, fijar, usos, validarEstandar 
 import { retirarVariable } from "../src/dominio/medicion/editar.js";
 import { suma, valorDe } from "../src/dominio/medicion/evaluar.js";
 import { calcular, pasos } from "../src/dominio/medicion/indicador.js";
-import { vistaDelMapa } from "../src/dominio/medicion/relaciones.js";
+import { seccionesContraidas, vistaDelMapa } from "../src/dominio/medicion/relaciones.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { xlsform } from "../src/dominio/medicion/xlsform.js";
 
@@ -64,4 +64,10 @@ test("mapa: la búsqueda muestra lo que coincide y lo que se une a ello", () => 
   assert.deepEqual(en(vistaDelMapa(e, "", { tipo: "i", id: "i_1" }, true)), [["compost"], ["i_1"]]);
   assert.deepEqual(en(vistaDelMapa(e, "CÉRCO", null, false)), [["cerco", "cuantas"], []]); // el conteo la usa
   assert.deepEqual([vistaDelMapa(e, "nada así", { tipo: "v", id: "cerco" }, false).encontrados, [...vistaDelMapa(e, "nada así", { tipo: "v", id: "cerco" }, false).variables]], [0, ["cerco"]]);
+});
+
+test("mapa: en uno grande se contrae la sección sin uso, salvo que la persona elija otra cosa", () => {
+  const e = practicas({ cond: [{ id: "a", v: "compost", vals: ["si"] }], une: "todas" }), t = { ...e, secciones: ["s1", "s2", "s3"].map((id) => ({ id, nombre: id, si: null })), variables: [...e.variables.filter((v) => v.id !== "cuantas").map((v) => ({ ...v, seccion: { compost: "s1", cobertura: "s1", rotacion: "s2", cerco: "s2" }[v.id] ?? null }))] }, c = (...x) => [...seccionesContraidas(t, ...x)];
+  assert.deepEqual([c({}, false, null), c({}, true, null), c({ s2: false, s1: true }, true, null)], [[], ["s2"], ["s1"]]); // s3 está vacía
+  assert.deepEqual([c({}, true, { tipo: "v", id: "cerco" }), c({ s1: true }, false, { tipo: "v", id: "compost" })], [[], []]); // lo elegido queda a la vista
 });

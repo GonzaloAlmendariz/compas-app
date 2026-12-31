@@ -1,13 +1,19 @@
 // Lo que se pregunta por cada integrante, parcela o compra, y las variables que lo resumen para el registro.
-import { CircleDot, Hash, Plus, Repeat2, Trash2 } from "lucide-react";
-import { conOpciones, enFormulario, nombreVariable, variableDe } from "../../../dominio/medicion/estandar.js";
-import { enUso, interior, nombreRepeticion, repeticionDe, resumenesDe, usadasEn } from "../../../dominio/medicion/repeticiones.js";
+import { useState } from "react";
+import { CalendarDays, ChevronDown, ChevronRight, CircleDot, Hash, Plus, Repeat2, SquareCheck, Trash2 } from "lucide-react";
+import { admite, conOpciones, enFormulario, fechasDe, nombreVariable, reglaNumero, respuesta, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { datosDeUno, edadDe, enUso, interior, nombreRepeticion, repeticionDe, resumenesDe, usadasEn } from "../../../dominio/medicion/repeticiones.js";
+import { corresponde } from "../../../dominio/medicion/evaluar.js";
 import { condicionNueva } from "../../../dominio/medicion/editar.js";
 import { Boton, Campo, CampoNumero, cx } from "../../../ui/piezas.jsx";
+import { TIEMPOS, TIEMPO_EN_TEXTO } from "../../../dominio/medicion/fechas.js";
+import { clave, plural } from "../../../dominio/util.js";
+import { Varias } from "../../../ui/varias.jsx";
 import { ListaDeOpciones } from "./opciones.jsx";
-import { Menu, Ranura, RanuraRespuesta } from "./ranura.jsx";
+import { CodigoNoSabe, SinDato } from "./sin-dato.jsx";
+import { Condiciones, Menu, Ranura, RanuraRespuesta } from "./ranura.jsx";
 
-const TIPOS = [{ id: "opciones", nombre: "Una opción" }, { id: "entero", nombre: "Número" }];
+const TIPOS = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "edad", nombre: "Edad", detalle: "Se cuenta desde la fecha de nacimiento" }];
 /** Va debajo de la pregunta que dice cuántas veces se repite. */
 export function Repeticion({ e, r, acciones: a }) {
   const suyos = resumenesDe(e, r.id), usadas = usadasEn(r, enFormulario(e)), poner = (c) => a.repeticion(r.id, c, `${Object.keys(c)[0]}:${r.id}`), n = nombreRepeticion(r);
@@ -21,18 +27,27 @@ export function Repeticion({ e, r, acciones: a }) {
     {suyos.length > 0 && <p className="apagado">Se resume en {suyos.map((v, k) => <span key={v.id}>{k > 0 && ", "}<button type="button" className="frase__variable" onClick={() => a.elegir({ tipo: "v", id: v.id })}>{v.nombre || "Resumen sin nombre"}</button></span>)}.</p>}
   </div>;
 }
-const plural = (t) => (/[aeiouáéó]$/i.test(t) ? `${t}s` : /z$/i.test(t) ? `${t.slice(0, -1)}ces` : /s$/i.test(t) ? t : `${t}es`);
 
 function Pregunta({ e, r, p, usada, acciones: a }) {
-  const poner = (c) => a.repetida(r.id, p.id, c), I = conOpciones(p) ? CircleDot : Hash, n = nombreVariable(p);
-  return <li className={cx("repite__pregunta", !usada && "reactivo--suelto")}>
-    <div className="repite__fila"><I size={16} aria-hidden /><Campo rotulo="Dato"><input type="text" value={p.nombre} placeholder={conOpciones(p) ? "Asistencia" : "Edad"} autoFocus={a.abrir === `repetida:${p.id}`} onFocus={a.yaAbierta} onChange={(x) => poner({ nombre: x.target.value })} onBlur={() => a.nombrarRepetida(r, p.id)} /></Campo>
+  const poner = (c) => a.repetida(r.id, p.id, c), I = p.clase === "multiple" ? SquareCheck : conOpciones(p) ? CircleDot : p.nace ? CalendarDays : Hash, n = nombreVariable(p);
+  const [vista, ver] = useState(!p.pregunta.trim() || a.abrir === `repetida:${p.id}`), abierta = vista || a.abrir === `repetida:${p.id}`, saltos = saltosDe(p).map((c) => `${nombreVariable(variableDe(interior(r), c.v))} ${conOpciones(variableDe(interior(r), c.v)) ? "es" : "de"} ${respuesta(interior(r), c, conOpciones(variableDe(interior(r), c.v))) || "?"}`);
+  const detalle = !usada ? "Sin uso: no entra al formulario" : saltos.length ? `Solo si ${saltos.join(p.abren === "alguna" ? " o " : " y ")}` : conOpciones(p) ? `${p.opciones.slice(0, 4).map((o) => o.rotulo || "Sin texto").join(", ")}${p.opciones.length > 4 ? ` y ${p.opciones.length - 4} más` : ""}` : `${p.nace ? "Edad, de" : "De"} ${p.minimo ?? "?"} a ${p.maximo ?? "?"}${p.unidad ? ` ${p.unidad}` : ""}`, F = abierta ? ChevronDown : ChevronRight;
+  const fila = () => <button type="button" className="reactivo__texto" aria-expanded={abierta} onClick={() => { if (abierta) a.yaAbierta?.(); ver(!abierta); }}><I size={16} aria-hidden /><span>{p.pregunta || "Sin pregunta"}<small>{detalle}</small></span><F size={16} aria-hidden /></button>;
+  if (!abierta) return <li className={cx("repite__pregunta repite__pregunta--cerrada", !usada && "reactivo--suelto")}>{fila()}</li>;
+  return <li className={cx("repite__pregunta", !usada && "reactivo--suelto")}>{fila()}
+    <div className="repite__fila"><Campo rotulo="Dato"><input type="text" value={p.nombre} placeholder={conOpciones(p) ? "Asistencia" : "Edad"} autoFocus={a.abrir === `repetida:${p.id}`} onFocus={a.yaAbierta} onChange={(x) => poner({ nombre: x.target.value })} onBlur={() => a.nombrarRepetida(r, p.id)} /></Campo>
       <Boton tipo="icono" title="Quitar la pregunta" aria-label={`Quitar ${n}`} onClick={() => a.retirarRepetida(r.id, p)}><Trash2 size={16} aria-hidden /></Boton></div>
     <Campo rotulo="Pregunta"><textarea rows={2} value={p.pregunta} onChange={(x) => poner({ pregunta: x.target.value.replace(/\n/g, " ") })} /></Campo>
     {conOpciones(p) ? <p className="repite__opciones">{p.opciones.map((o) => o.rotulo).join(", ")} <ListaDeOpciones e={e} v={p} alGuardar={(t) => a.opcionesRepetidas(r.id, p.id, t)} /></p>
-      : <><div className="linea linea--campos"><Campo rotulo="Mínimo"><CampoNumero valor={p.minimo} alCambiar={(minimo) => poner({ minimo })} /></Campo><Campo rotulo="Máximo"><CampoNumero valor={p.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo></div>
-        <label className="casilla"><input type="checkbox" checked={Boolean(p.decimales)} onChange={(x) => poner({ decimales: x.target.checked || undefined })} /><span>Admite decimales</span></label></>}
-    {!usada && <p className="apagado">Ningún resumen en uso la necesita: no entra al formulario.</p>}</li>;
+      : <>{p.nace && <p className="frase">Se cuenta en <Ranura rotulo="Unidad de la edad" texto={TIEMPO_EN_TEXTO[p.nace.op]}>{(cerrar) => <Menu rotulo="Unidad de la edad" valor={p.nace.op} opciones={Object.entries(TIEMPO_EN_TEXTO).map(([id, nombre]) => ({ id, nombre }))} alElegir={(op) => { cerrar(); if (op !== p.nace.op) poner({ nace: { ...p.nace, op }, unidad: TIEMPOS[op], minimo: 0, maximo: { anos: 110, meses: 1320, dias: 40000 }[op] }); }} />}</Ranura>, desde la fecha de nacimiento hasta <Ranura rotulo="Fecha final" texto={variableDe(e, p.nace.hasta) ? nombreVariable(variableDe(e, p.nace.hasta)) : ""} vacio="elegir fecha">{(cerrar) => <Menu rotulo="Fecha final" valor={p.nace.hasta} opciones={fechasDe(e).map((x) => ({ id: x.id, nombre: nombreVariable(x) }))} alElegir={(hasta) => { cerrar(); poner({ nace: { ...p.nace, hasta } }); }} />}</Ranura>.</p>}
+        <div className="linea linea--campos"><Campo rotulo={p.nace ? "Edad mínima" : "Mínimo"}><CampoNumero valor={p.minimo} alCambiar={(minimo) => poner({ minimo })} /></Campo><Campo rotulo={p.nace ? "Edad máxima" : "Máximo"}><CampoNumero valor={p.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo></div>
+        {(p.nace || /\bedad(es)?\b/.test(clave(`${p.nombre} ${p.pregunta}`))) && <label className="casilla"><input type="checkbox" checked={Boolean(p.nace)} onChange={(x) => a.porNacimiento(r.id, p, x.target.checked)} /><span>Se contesta con la fecha de nacimiento</span></label>}
+        {!p.nace && <><label className="casilla"><input type="checkbox" checked={Boolean(p.decimales)} onChange={(x) => poner({ decimales: x.target.checked || undefined })} /><span>Admite decimales</span></label>
+        <CodigoNoSabe v={p} alCambiar={poner} /></>}</>}
+    {p.clase === "multiple" && <fieldset className="casillas"><legend>No se combinan con otras</legend>{p.opciones.map((o) => <label key={o.valor} className="casilla"><input type="checkbox" checked={Boolean(o.sola)} onChange={(x) => poner({ opciones: p.opciones.map(({ sola, ...y }) => ({ ...y, ...((y.valor === o.valor ? x.target.checked : sola) && { sola: true }) })) })} /><span>{o.rotulo || "Sin texto"}</span></label>)}</fieldset>}
+    <SinDato v={p} usada={(x) => [...resumenesDe(e, r.id).flatMap((s) => s.resume.si ?? []), ...r.preguntas.flatMap(saltosDe)].some((c) => c.v === p.id && c.vals?.includes(x))} alMarcar={(x, si) => poner({ opciones: p.opciones.map(({ sinDato: _, ...o }) => ({ ...o, ...((o.valor === x ? si : _) && { sinDato: true }) })) })} />
+    {r.preguntas.indexOf(p) > 0 && <p className="frase">Se pregunta <Condiciones e={interior(r)} de={p} saltos={r.preguntas.slice(0, r.preguntas.indexOf(p))} rotulo="Condición de la pregunta" alCambiar={({ si, ademas, abren }) => poner({ si, ademas, abren })} /></p>}
+</li>;
 }
 
 /** Qué lleva un resumen al registro, como oración. */
@@ -47,10 +62,17 @@ export function Resumen({ e, v, acciones: a }) {
     <p className="apagado">Kobo lo calcula con lo que se pregunta por cada {nombreRepeticion(r)}. En otra fuente se empareja con una columna.</p></div>;
 }
 
+/** Si a esa persona le corresponde la pregunta, con lo que ya contestó. null si falta la respuesta que lo decide. */
+export const correspondeAdentro = (g, f, p, respuestas) => corresponde(interior(g), { valores: datosDeUno(g, f, respuestas) }, p);
+/** Una fecha de nacimiento, con la edad que resulta. */
+export function CampoEdad({ p, valor, respuestas, ...x }) {
+  const n = edadDe(p, valor, respuestas), hay = valor !== undefined && valor !== "", sinFecha = hay && typeof valor !== "number" && typeof respuestas?.[p.nace.hasta] !== "number";
+  return <><input type="date" value={typeof valor === "string" ? valor : ""} {...x} onChange={(e) => x.onChange(e.target.value || undefined)} />{hay && <small className={typeof n === "number" && admite(p, n) ? "apagado" : "falta"}>{sinFecha ? "Falta la fecha hasta la que se cuenta" : typeof n !== "number" ? "Es posterior a la fecha hasta la que se cuenta" : `${n} ${n === 1 ? { anos: "año", meses: "mes", dias: "día" }[p.nace.op] : TIEMPOS[p.nace.op]}${admite(p, n) ? "" : `. Debe ser ${reglaNumero(p)}`}`}</small>}</>;
+}
 /** Las preguntas repetidas en la prueba de llenado, tantas veces como dice la respuesta. */
 export function RepetidasEnTelefono({ e, v, r, responder }) {
   const n = Math.min(typeof r[v.id] === "number" ? r[v.id] : 0, 12);
   return n < 1 ? null : enUso(e).filter((g) => g.veces === v.id).map((g) => { const filas = r[`rep:${g.id}`] ?? [], poner = (k, id, x) => responder(`rep:${g.id}`, Array.from({ length: Math.max(n, filas.length) }, (_, j) => (j === k ? { ...filas[j], [id]: x } : filas[j] ?? {})));
-    return Array.from({ length: n }, (_, k) => <div key={`${g.id}${k}`} className="telefono__repite"><h5>{nombreRepeticion(g).replace(/^./, (x) => x.toUpperCase())} {k + 1} de {r[v.id]}</h5>{g.preguntas.map((p) => <fieldset key={p.id}><legend>{p.pregunta || "Sin pregunta"}</legend>
-      {p.opciones ? p.opciones.map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${p.id}-${k}`} checked={filas[k]?.[p.id] === o.valor} onChange={() => poner(k, p.id, o.valor)} /><span>{o.rotulo}</span></label>) : <CampoNumero aria-label={`${p.pregunta || nombreVariable(p)}, ${k + 1}`} valor={filas[k]?.[p.id]} alCambiar={(x) => poner(k, p.id, x)} unidad={p.unidad} />}</fieldset>)}</div>); });
+    return Array.from({ length: n }, (_, k) => <div key={`${g.id}${k}`} className="telefono__repite"><h5>{nombreRepeticion(g).replace(/^./, (x) => x.toUpperCase())} {k + 1} de {r[v.id]}</h5>{g.preguntas.filter((p) => correspondeAdentro(g, filas[k], p, r) === true).map((p) => <fieldset key={p.id}><legend>{p.pregunta || "Sin pregunta"}</legend>
+      {p.clase === "multiple" ? <Varias v={p} valor={filas[k]?.[p.id]} alCambiar={(x) => poner(k, p.id, x || undefined)} /> : p.opciones ? p.opciones.map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${p.id}-${k}`} checked={filas[k]?.[p.id] === o.valor} onChange={() => poner(k, p.id, o.valor)} /><span>{o.rotulo}</span></label>) : p.nace ? <CampoEdad p={p} respuestas={r} aria-label={`${p.pregunta || nombreVariable(p)}, ${k + 1}`} valor={filas[k]?.[p.id]} onChange={(x) => poner(k, p.id, x)} /> : <CampoNumero aria-label={`${p.pregunta || nombreVariable(p)}, ${k + 1}`} valor={filas[k]?.[p.id]} alCambiar={(x) => poner(k, p.id, x)} unidad={p.unidad} />}</fieldset>)}</div>); });
 }

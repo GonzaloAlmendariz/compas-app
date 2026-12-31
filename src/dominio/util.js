@@ -10,6 +10,9 @@ export const clave = (v) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
+/** Un texto y sus traducciones: Kobo puede exportar en cualquiera de los idiomas del formulario. */
+export const enIdiomas = (x, campo) => [x?.[campo], ...Object.values(x?.idiomas ?? {}).map((l) => l[campo]?.texto)].filter((t) => limpio(t));
+
 /** Redondeo a n decimales que no falla con 1.005 ni con sumas de 0.1. */
 export const redondear = (x, n = 1) => {
   const f = 10 ** n;
@@ -48,3 +51,5 @@ export const idDesde = (texto, usados = []) => {
   for (let i = 2; usados.includes(id); i++) id = `${base}_${i}`;
   return id;
 };
+/** Plural de una palabra. Vale como propuesta: quien usa la app lo puede corregir. */
+export const plural = (t) => (/[aeiouáéó]$/i.test(t) ? `${t}s` : /z$/i.test(t) ? `${t.slice(0, -1)}ces` : /s$/i.test(t) ? t : /[áéíóú]n$/i.test(t) ? `${t.slice(0, -2)}${"aeiou"["áéíóú".indexOf(t.at(-2).toLowerCase())]}nes` : /joven$/i.test(t) ? `${t.slice(0, -4)}óvenes` : `${t}es`);

@@ -1,6 +1,6 @@
 // Qué se muestra del mapa cuando se busca algo o se pide ver solo lo relacionado con lo elegido. Función pura.
 import { clave } from "../util.js";
-import { necesarias, nombreIndicador, nombreVariable, dependeDe, saltosDe, seccionDe, variablesDe } from "./estandar.js";
+import { necesarias, nombreIndicador, nombreVariable, dependeDe, saltosDe, seccionDe, usos, variablesDe } from "./estandar.js";
 
 /** Un indicador trae sus variables y las que hacen falta para conocerlas. Una variable trae los indicadores que la usan y las variables con que se relaciona. */
 function alrededor(e, variables, indicadores) {
@@ -24,4 +24,9 @@ export function vistaDelMapa(e, texto, sel, soloRelacionado) {
     return { ...r, encontrados: vs.length + is.length };
   }
   return soloRelacionado && sel ? { ...alrededor(e, ...propio), encontrados: 1 } : null;
+}
+/** Secciones contraídas del mapa. Vale lo que eligió la persona. Si no eligió, en un mapa grande se contrae la sección que ningún indicador, cruce ni condición usa. La variable elegida queda a la vista. */
+export function seccionesContraidas(e, elegidas, grande, sel) {
+  const u = usos(e), de = sel?.tipo === "v" ? e.variables.find((v) => v.id === sel.id)?.seccion : null;
+  return new Set((e.secciones ?? []).filter((s) => { const vs = e.variables.filter((v) => v.seccion === s.id); return vs.length && s.id !== de && (elegidas[s.id] ?? (grande && vs.every((v) => !u.get(v.id).length))); }).map((s) => s.id));
 }

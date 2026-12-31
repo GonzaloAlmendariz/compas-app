@@ -1,11 +1,16 @@
 // Lo que se puede hacer con el estándar desde el mapa, la frase y el formulario. Todo cambio se puede deshacer.
+import { ordenar as ordenarRegistrosDe } from "../../../dominio/medicion/ordenar.js";
+import { proponerPuntos } from "../../../dominio/medicion/puntos.js";
+import { conLista, proponerLugares } from "../../../dominio/medicion/listas.js";
+import { clave } from "../../../dominio/util.js";
 import { useCallback, useState } from "react";
-import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
+import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, sinContenido, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
 import { cambiarInterior, nombrarPregunta, nombreRepeticion, preguntaNueva, repeticionDe, repeticionNueva, repeticionesDe, resumenesDe } from "../../../dominio/medicion/repeticiones.js";
-import { bloqueada, cambiarOpcion, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { esFecha, esTiempo, bloqueada, cambiarOpcion, conOpciones, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, soloPesos, sumables, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { conModelo } from "../../../dominio/medicion/modelos.js";
 import { idDesde } from "../../../dominio/util.js";
+import { TIEMPOS, TIEMPO_EN_TEXTO } from "../../../dominio/medicion/fechas.js";
 import { avisar, cambiarEstudio } from "../../../estado/tienda.js";
 
 const enIndicador = (id, f, texto, junto) => cambiarEstudio((x) => ({ indicadores: x.indicadores.map((i) => (i.id === id ? f(i) : i)) }), texto, junto);
@@ -13,6 +18,14 @@ const enVariable = (id, f, texto, junto) => cambiarEstudio((x) => ({ variables: 
 
 /** Guarda un orden nuevo, o dice por qué no se puede. */
 const ordenar = (r, junto) => (r.motivo ? avisar(`${r.motivo}.`) : cambiarEstudio({ variables: r.variables }, "", junto));
+
+/** La fecha del registro hasta la que se cuenta una edad: la de la entrevista si hay, u otra que se pregunte antes del grupo. Si no hay, se añade una. */
+function fechaFinal(e, id, p) {
+  const k = e.variables.findIndex((v) => v.id === repeticionDe(e, id).veces), f = e.variables.slice(0, k).filter(esFecha), ya = f.find((v) => /entrevista|encuesta|visita/.test(clave(`${v.id} ${v.nombre} ${v.pregunta}`))) ?? f[0];
+  if (ya) return { hasta: ya.id, conFecha: (x) => x.variables };
+  const antes = { ...variableNueva(e, "fecha"), id: idDesde("fecha entrevista", [...e.variables, ...e.indicadores, ...(e.control ?? []), ...e.repeticiones.flatMap((r) => [r, ...r.preguntas]), p].map((x) => x.id)), pregunta: "Fecha de la entrevista", nombre: "Fecha de la entrevista", seccion: e.variables[k].seccion ?? null };
+  return { hasta: antes.id, antes, conFecha: (x) => x.variables.toSpliced(k, 0, antes) };
+}
 
 export function useAcciones(e, elegir) {
   const [abrir, ponerAbrir] = useState(null), yaAbierta = useCallback(() => ponerAbrir(null), []);
@@ -25,7 +38,16 @@ export function useAcciones(e, elegir) {
     repetir: (veces) => { const r = repeticionNueva(e, veces); cambiarEstudio((x) => ({ repeticiones: [...repeticionesDe(x), r] }), "Grupo repetido añadido"); elegir(null); ponerAbrir(`repite:${r.id}`); if (location.hash !== "#estandar-formulario") location.hash = "#estandar-formulario"; },
     repeticion: (id, c, junto) => cambiarEstudio((x) => ({ repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, ...c } : r)) }), "", junto),
     retirarRepeticion: (r) => { elegir(null); cambiarEstudio((x) => { const y = resumenesDe(x, r.id).reduce((z, v) => retirarVariable(z, v.id), x); return { ...y, repeticiones: y.repeticiones.filter((z) => z.id !== r.id) }; }, `Preguntas por cada ${nombreRepeticion(r)} retiradas`); },
-    nuevaRepetida: (id, clase) => { const p = preguntaNueva(e, clase); cambiarEstudio((x) => ({ repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: [...r.preguntas, p] } : r)) }), "Pregunta añadida"); ponerAbrir(`repetida:${p.id}`); },
+    nuevaRepetida: (id, clase) => {
+      const nueva = preguntaNueva(e, clase), { hasta, antes, conFecha } = clase === "edad" ? fechaFinal(e, id, nueva) : { conFecha: (x) => x.variables }, p = hasta ? { ...nueva, nace: { ...nueva.nace, hasta } } : nueva;
+      cambiarEstudio((x) => ({ variables: conFecha(x), repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: [...r.preguntas, p] } : r)) }), antes ? `Pregunta añadida, con "${antes.pregunta}"` : "Pregunta añadida"); ponerAbrir(`repetida:${p.id}`);
+    },
+    /** Una edad que se preguntaba pasa a contarse desde la fecha de nacimiento, o al revés. Las condiciones que la usan no cambian. */
+    porNacimiento: (id, p, si) => {
+      const { hasta, antes, conFecha } = si ? fechaFinal(e, id, p) : { conFecha: (x) => x.variables }, op = /mes/.test(clave(p.unidad)) ? "meses" : /semana/.test(clave(p.unidad)) ? "semanas" : /dia/.test(clave(p.unidad)) ? "dias" : "anos", { nace: _, noSabe, noResponde, decimales, ...y } = p;
+      const nueva = si ? { ...y, pregunta: "¿Cuál es su fecha de nacimiento?", unidad: TIEMPOS[op], nace: { op, hasta } } : { ...y, pregunta: `¿Qué edad tiene, en ${TIEMPO_EN_TEXTO[p.nace.op]}?` };
+      cambiarEstudio((x) => ({ variables: conFecha(x), repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: r.preguntas.map((z) => (z.id === p.id ? nueva : z)) } : r)) }), si ? `Se pregunta la fecha de nacimiento${antes ? ` y se añade "${antes.pregunta}"` : ""}` : "Se pregunta la edad");
+    },
     repetida: (id, p, c) => cambiarEstudio((x) => ({ repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: r.preguntas.map((y) => (y.id === p ? { ...y, ...c } : y)) } : r)) }), "", `${Object.keys(c)[0]}:${id}:${p}`),
     nombrarRepetida: (r, p) => { if (/^dato(_\d+)?$/.test(p) && r.preguntas.find((y) => y.id === p)?.nombre.trim()) cambiarEstudio((x) => nombrarPregunta(x, repeticionDe(x, r.id), p), "", `nombre:${r.id}:${p}`); },
     retirarRepetida: (id, p) => cambiarEstudio((x) => cambiarInterior(x, id, (y) => retirarVariable(y, p.id)), `"${nombreVariable(p)}" retirada`),
@@ -60,17 +82,30 @@ export function useAcciones(e, elegir) {
       if (!ya) enVariable(destino, (v) => ({ ...v, cuentan: [...v.cuentan, c] }), `"${nombreVariable(o)}" añadida a "${nombreVariable(d)}"`);
       elegir({ tipo: "v", id: destino }); ponerAbrir(`conteo:${(ya ?? c).id}`);
     },
+    /** El tiempo entre dos fechas, de la que va antes en el formulario a la que va después. */
+    tiempoEntre: (una, otra) => {
+      const [a, b] = e.variables.filter((x) => x.id === una || x.id === otra).map((x) => x.id), ya = e.variables.find((x) => esTiempo(x) && x.a === a && x.b === b); if (ya) return elegir({ tipo: "v", id: ya.id });
+      const v = { ...variableNueva(e, "tiempo"), a, b }; cambiarEstudio((x) => ({ variables: [...x.variables, v] }), "Tiempo entre las dos fechas añadido"); elegir({ tipo: "v", id: v.id }); ponerAbrir(`variable:${v.id}`);
+    },
+    /** Añade un número a un total. */
+    sumar: (destino, origen, enLugar) => {
+      const o = variableDe(e, origen), d = variableDe(e, destino), comun = (l) => { const u = new Set(l.map((x) => variableDe(e, x).unidad ?? (conOpciones(variableDe(e, x)) ? "puntos" : ""))); return u.size === 1 ? [...u][0] : ""; }; // la unidad es la de los números, si todos tienen la misma
+      if (!sumables(e, destino).includes(o)) return avisar(`"${nombreVariable(o)}" se calcula a partir de "${nombreVariable(d)}".`);
+      const lista = (l) => (enLugar ? l.map((x) => (x === enLugar ? origen : x)) : [...l, origen]);
+      if (!d.suman.includes(origen)) cambiarEstudio((x) => ({ variables: x.variables.map((v) => (v.id === origen ? proponerPuntos(v) : v.id !== destino ? v : { ...v, suman: lista(v.suman), pesos: soloPesos(v, lista(v.suman)), unidad: (v.unidad ?? "") === comun(v.suman) ? comun(lista(v.suman)) : v.unidad })) }), `"${nombreVariable(o)}" añadida a ${d.nombre ? `"${d.nombre}"` : d.media ? "el promedio" : "la suma"}`);
+      elegir({ tipo: "v", id: destino });
+    },
     /** Soltar una variable sobre otra: la segunda se pregunta según la primera. */
     saltar: (destino, origen) => {
       const o = variableDe(e, origen), d = variableDe(e, destino);
-      if (!posiblesSaltos(e, destino).includes(o)) return avisar(`"${nombreVariable(o)}" va después en el formulario y no puede abrir una pregunta anterior.`);
+      if (!posiblesSaltos(e, destino).includes(o)) return avisar(esFecha(o) ? `"${nombreVariable(o)}" es una fecha. Se une a otra fecha para calcular el tiempo entre las dos.` : `"${nombreVariable(o)}" va después en el formulario y no puede abrir una pregunta anterior.`);
       enVariable(destino, (v) => (saltosDe(v).some((c) => c.v === origen) ? v : conSaltos(v, [...saltosDe(v), saltoNuevo(o)])), `"${nombreVariable(d)}" depende de "${nombreVariable(o)}". Falta elegir la respuesta`);
       elegir({ tipo: "v", id: destino });
     },
     nuevoIndicador: () => { const i = indicadorNuevo(e); cambiarEstudio((x) => ({ indicadores: [...x.indicadores, i] }), "Indicador añadido"); elegir({ tipo: "i", id: i.id }); },
     /** Añade un indicador modelo. Un indicador vacío, como el de un estudio nuevo, deja su lugar. */
     modelo: (id) => {
-      const vacio = (i) => !i.nombre.trim() && !i.cond.length && !i.base.length && !i.num && !i.den, x = { ...e, indicadores: e.indicadores.filter((i) => !vacio(i)) }, r = conModelo(x, id);
+      const x = { ...e, indicadores: e.indicadores.filter((i) => !sinContenido(i)) }, r = conModelo(x, id);
       cambiarEstudio(r.cambio, `Indicador añadido${r.nuevas ? `, con ${r.nuevas === 1 ? "1 variable" : `${r.nuevas} variables`}` : ""}`); elegir({ tipo: "i", id: r.id });
     },
     retirarIndicador: (i) => { elegir(null); cambiarEstudio((x) => ({ indicadores: x.indicadores.filter((y) => y.id !== i.id) }), `"${nombreIndicador(i)}" retirado`); },
@@ -83,8 +118,16 @@ export function useAcciones(e, elegir) {
     /** Una o varias opciones. Las condiciones que la usan siguen valiendo: bastaba una y sigue bastando. */
     clase: (id, clase) => cambiarEstudio((x) => normalizarClase(x, id, clase), "", `clase:${id}`),
     sola: (id, valor, sola) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { sola: _, ...y } = o; return sola ? { ...y, sola } : y; }) }), "", `opciones:${id}`),
+    puntos: (id, valor, n) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { puntos: _, ...y } = o; return typeof n === "number" ? { ...y, puntos: n } : y; }) }), "", `puntos:${id}`),
+    /** "No sabe": deja de ser una respuesta y pasa a ser un dato que falta. Con varias opciones, tampoco se combina. */
+    sinDato: (id, valor, si) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { sinDato: _, ...y } = o; return si ? { ...y, sinDato: true, ...(v.clase === "multiple" && { sola: true }) } : y; }) }), "", `opciones:${id}`),
+    /** Una por pregunta: "Otro, ¿cuál?". */
+    especifica: (id, valor) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map(({ especifica: _, campo: __, ...o }) => (o.valor === valor ? { ...o, especifica: true } : o)) }), "", `opciones:${id}`),
     nuevaOpcion: (id) => enVariable(id, (v) => ({ ...v, opciones: [...v.opciones, { valor: idDesde("opcion", v.opciones.map((o) => o.valor)), rotulo: "" }] }), "", `opciones:${id}`),
-    listaDeOpciones: (id, textos) => cambiarEstudio((x) => opcionesDesdeLista(x, id, textos), "Opciones cambiadas"),
+    listaDeOpciones: (id, lineas) => cambiarEstudio((x) => { const y = opcionesDesdeLista(x, id, lineas.map((l) => l.rotulo)); return !variableDe(y, id).segun ? y : { ...y, variables: y.variables.map((v) => (v.id !== id ? v : { ...v, opciones: v.opciones.map(({ de: _, ...o }) => { const l = lineas.find((z) => clave(z.rotulo) === clave(o.rotulo)); return l?.de ? { ...o, de: l.de } : o; }) })) }; }, "Opciones cambiadas"),
+    /** La lista depende de otra respuesta, o de ninguna. */
+    segun: (id, otra) => cambiarEstudio((x) => { const l = conLista(variableDe(x, id), otra), n = otra && x.fuentes.length ? proponerLugares(l, ordenarRegistrosDe(x).registros) : l; return { ...x, variables: x.variables.map((v) => (v.id === id ? n : v)) }; }, "", `segun:${id}`),
+    aparece: (id, valor, de) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { de: _, ...y } = o; return de ? { ...y, de } : y; }) }), "", `opciones:${id}`),
     duplicarVariable: (id) => { const r = duplicarVariable(e, id); cambiarEstudio({ variables: r.variables }, `"${r.copia.nombre}" añadida`); elegir({ tipo: "v", id: r.copia.id }); ponerAbrir(`variable:${r.copia.id}`); },
     duplicarIndicador: (id) => { const r = duplicarIndicador(e, id); cambiarEstudio({ indicadores: r.indicadores }, `"${r.copia.nombre}" añadido`); elegir({ tipo: "i", id: r.copia.id }); },
     mover: (id, paso) => ordenar(mover(e, id, paso), `mover:${id}`),

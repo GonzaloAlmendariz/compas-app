@@ -1,7 +1,7 @@
 // Plantilla de Excel para quien entrega información y no usa Compás. Sale del estándar y vuelve sin emparejar columnas.
 import { esDelEstudio, sello } from "../dominio/medicion/entregas.js";
 import { limpio } from "../dominio/util.js";
-import { identificacion, nombreMedicion, nombreVariable, reglaDe, reglaNumero, enunciado } from "../dominio/medicion/estandar.js";
+import { codigosSinDato, esFecha, identificacion, nombreMedicion, nombreVariable, reglaConCodigos, reglaNumero, enunciado } from "../dominio/medicion/estandar.js";
 import { parteEnTexto, preguntasDelPedido } from "../dominio/medicion/pedidos.js";
 
 const cabeza = (v) => ({ v, estilo: "cabeza" });
@@ -15,14 +15,15 @@ export function hojasDePlantilla(e, pedido, casos = []) {
   const valida = (v, i) => {
     const comun = { rango: `${col(i)}2:${col(i)}${fin}`, titulo: nombreVariable(v), ayuda: [enunciado(e, v), v.ayuda].map(limpio).filter(Boolean).join(" ") };
     if (v.clase === "opciones") { const c = col(conLista.indexOf(v)); return { ...comun, tipo: "list", uno: `Listas!$${c}$2:$${c}$${v.opciones.length + 1}`, error: "Elige una respuesta de la lista." }; }
-    if (v.clase === "entero") return { ...comun, tipo: v.decimales ? "decimal" : "whole", uno: v.minimo, dos: v.maximo, error: `Debe ser ${reglaNumero(v)}.` };
+    if (esFecha(v)) return { ...comun, tipo: "date", uno: v.minimo, dos: v.maximo, error: `Debe ser ${reglaNumero(v)}.` };
+    if (v.clase === "entero") return { ...comun, tipo: v.decimales ? "decimal" : "whole", uno: Math.min(v.minimo, ...codigosSinDato(v)), dos: Math.max(v.maximo, ...codigosSinDato(v)), error: `Debe ser ${reglaNumero(v)}.` };
     return v.clase === "multiple" ? { ...comun, ayuda: `${comun.ayuda} Si son varias, sepáralas con punto y coma.`.trim() } : comun;
   };
   const uno = e.uno || "registro";
   return [
     { nombre: "Instrucciones", ajustar: true, anchos: [28, 60, 60], filas: [[pedido.nombre, `${e.nombre}, ${nombreMedicion(pedido.medicion).toLowerCase()}`, ""], ["Responsable", pedido.responsable, ""], ...(pedido.parte ? [["Registros a su cargo", parteEnTexto(e, pedido), ""]] : []), ["", "", ""],
       ["1", `Completa una fila por ${uno} en la hoja "Registros".`, ""], ["2", "Elige las respuestas de la lista. Deja en blanco lo que no se sepa.", ""], ["3", casos.length ? `Los códigos ya están escritos. Si un ${uno} no tiene información, deja su fila sin responder.${pedido.parte ? " Agrega al final los que no estén." : ""}` : "Escribe el código en todas las filas. Sin código no se puede ubicar el caso.", ""], ["4", "No agregues nombres, teléfonos ni documentos de identidad.", ""], ["5", "Guarda el archivo como .xlsx y devuélvelo a quien te lo envió.", ""], ["", "", ""],
-      ["Columna", "Pregunta", "Respuesta"].map(cabeza), ...vars.map((v) => [nombreVariable(v), [enunciado(e, v), v.ayuda].map(limpio).filter(Boolean).join(" "), v.opciones ? `${v.clase === "multiple" ? "Una o varias, separadas por punto y coma: " : ""}${v.opciones.map((o) => o.rotulo).join(", ")}` : reglaDe(v)])] },
+      ["Columna", "Pregunta", "Respuesta"].map(cabeza), ...vars.map((v) => [nombreVariable(v), [enunciado(e, v), v.ayuda].map(limpio).filter(Boolean).join(" "), v.opciones ? `${v.clase === "multiple" ? "Una o varias, separadas por punto y coma: " : ""}${v.opciones.map((o) => o.rotulo).join(", ")}` : reglaConCodigos(v)])] },
     { nombre: "Registros", anchos: vars.map((v) => Math.max(18, nombreVariable(v).length + 4)), filas: [vars.map((v) => cabeza(nombreVariable(v))), ...casos.map((c) => vars.map((v) => (v === id ? c : "")))], validaciones: vars.map(valida) },
     { nombre: "Listas", oculta: true, filas: listas },
     { nombre: MARCA, oculta: true, filas: [["clave", "valor"], ["pedido", pedido.id], ["estudio", sello(e)], ...(pedido.parte ? [["parte", pedido.parte.variable], ["valor de la parte", pedido.parte.valor]] : []), ...vars.map((v) => [`columna ${nombreVariable(v)}`, v.id])] },

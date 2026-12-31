@@ -2,22 +2,27 @@
 //
 // Un valor tiene tres estados: hay dato, falta, o la pregunta no correspondía. Una condición sobre una pregunta que
 // no correspondía no se cumple. Una condición sobre un dato que falta queda sin resolver, no en falso.
-import { cifraEnTexto, esConteo, conOpciones, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
+import { limitesPuntos, puntosDe } from "./puntos.js";
+import { tiempo } from "./fechas.js";
+import { cifraEnTexto, esTiempo, origenesDe, esConteo, esTotal, conOpciones, pesoDe, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
 
 const FALTA = { estado: "falta" }, NO = { estado: "no" };
 const operar = (op, a, b) => (op === "div" ? a / b : op === "por" ? a * b : op === "mas" ? a + b : a - b);
 
 /** { estado: "dato", x } | { estado: "falta" } | { estado: "no" } */
 export function valorDe(e, r, id) {
+  if (typeof id === "number") return { estado: "dato", x: id };
   const v = variableDe(e, id);
   if (!v) return FALTA;
   const abre = corresponde(e, r, v);
   if (abre !== true) return abre === false ? NO : FALTA;
   if (esConteo(v)) { const t = v.cuentan.map((c) => cumple(e, r, c)); return t.includes(null) ? FALTA : { estado: "dato", x: t.filter(Boolean).length }; }
+  if (esTotal(v)) { const t = v.suman.map((x) => ({ ...enNumero(e, r, x), w: pesoDe(v, x) })), con = t.filter((x) => x.estado === "dato"); return t.every((x) => x.estado === "no") ? NO : t.some((x) => x.estado === "falta") ? FALTA : { estado: "dato", x: con.reduce((s, x) => s + x.w * x.x, 0) / (v.media ? con.reduce((s, x) => s + x.w, 0) : 1) }; }
   if (v.clase === "calculada") {
     const a = valorDe(e, r, v.a), b = valorDe(e, r, v.b);
     if (a.estado === "no" || b.estado === "no") return NO;
     if (a.estado === "falta" || b.estado === "falta" || (v.op === "div" && b.x === 0)) return FALTA;
+    if (esTiempo(v)) { const x = tiempo(v.op, a.x, b.x); return x === null ? FALTA : { estado: "dato", x }; }
     return { estado: "dato", x: operar(v.op, a.x, b.x) };
   }
   if (r.codigo === null || r.distinto?.includes(id)) return FALTA; // sin código, o con un repetido por resolver, no se sabe qué dato vale
@@ -25,15 +30,25 @@ export function valorDe(e, r, id) {
   return x === "" || x === null || x === undefined ? FALTA : { estado: "dato", x };
 }
 
+/** Lo mismo, con los puntos de la respuesta si es una pregunta de opciones. */
+function enNumero(e, r, id) { const v = variableDe(e, id), d = valorDe(e, r, id); if (d.estado !== "dato" || !conOpciones(v)) return d; const x = puntosDe(v, d.x); return x === undefined ? FALTA : { estado: "dato", x }; }
+/** Lo que falta puede ser que no correspondía. */
+const quizaNo = (e, r, id) => { const v = variableDe(e, id); return corresponde(e, r, v) === null || (v.clase === "calculada" && !esConteo(v) && origenesDe(v).some((x) => quizaNo(e, r, x))); };
 /** Si la pregunta se debía hacer: true, false o null si falta el dato que lo decide. */
 export const corresponde = (e, r, v) => todas(condicionesDe(e, v).map((c) => cumple(e, r, c)));
 
-const comparar = (op, x, n) => (op === ">=" ? x >= n : op === "<=" ? x <= n : x === n);
+const comparar = (op, x, n) => ({ ">=": x >= n, "<=": x <= n, ">": x > n, "<": x < n, "=": x === n })[op];
 /** true, false o null si falta el dato. */
 export function cumple(e, r, c) {
-  const d = valorDe(e, r, c.v);
-  if (d.estado !== "dato") return d.estado === "no" ? false : null;
-  const v = variableDe(e, c.v);
+  if (c.o) return alguna(c.o.map((x) => cumple(e, r, x)));
+  const d = valorDe(e, r, c.v), v = variableDe(e, c.v);
+  if (d.estado === "no") return false;
+  if (d.estado === "dato") return compara(v, c, d.x);
+  // No se sabe si la pregunta correspondía, pero la respuesta que llegó no cumple: en ningún caso cumpliría
+  const x = v && r.valores[c.v]; return v && v.clase !== "calculada" && r.codigo !== null && !r.distinto?.includes(c.v) && x !== null && x !== undefined && x !== "" && compara(v, c, x) === false ? false : null;
+}
+function compara(v, c, dato) {
+  const d = { x: dato };
   if (v.clase === "multiple") { const x = d.x.split(" "); return c.todas ? c.vals.every((y) => x.includes(y)) : c.vals.some((y) => x.includes(y)); }
   return conOpciones(v) ? c.vals.includes(d.x) : comparar(c.op, d.x, c.n);
 }
@@ -46,15 +61,25 @@ export const suma = (e, r, i) => { const a = i.cond.map((c) => cumple(e, r, c));
 
 /** Entre qué valores puede estar un dato. Lo que falta va del mínimo al máximo de su variable. */
 export function limites(e, r, id) {
+  if (typeof id === "number") return [id, id];
   const v = variableDe(e, id), d = valorDe(e, r, id);
   if (d.estado === "dato") return [d.x, d.x];
   if (v.resume) { const x = origenDe(r, id).entre?.[id]; if (x) return x; const g = e.repeticiones?.find((y) => y.id === v.resume.grupo), son = g && v.resume.que === "cumplen" ? limites(e, r, g.veces)[1] : Infinity; return [v.minimo ?? 0, Math.min(son, v.maximo ?? Infinity)]; } // no pueden cumplir más de los que son
+  if (conOpciones(v)) return [-Infinity, Infinity];
   if (v.clase !== "calculada") return [v.minimo ?? -Infinity, v.maximo ?? Infinity];
   if (esConteo(v)) { const t = v.cuentan.map((c) => cumple(e, r, c)), si = t.filter(Boolean).length; return [si, si + t.filter((x) => x === null).length]; }
+  if (esTotal(v)) {
+    const t = v.suman.map((x) => ({ d: enNumero(e, r, x), x })).filter((y) => y.d.estado !== "no").map(({ d, x }) => ({ l: d.estado === "dato" ? [d.x, d.x] : conOpciones(variableDe(e, x)) ? limitesPuntos(variableDe(e, x)) : limites(e, r, x), quiza: d.estado === "falta" && quizaNo(e, r, x), w: pesoDe(v, x) }));
+    if (!v.media) return t.map((y) => ({ ...y, l: y.l.map((z) => z * y.w) })).reduce((s, { l, quiza }) => [s[0] + (quiza ? Math.min(0, l[0]) : l[0]), s[1] + (quiza ? Math.max(0, l[1]) : l[1])], [0, 0]);
+    // En un promedio, lo que quizá no correspondía entra solo si lo baja, o solo si lo sube
+    const extremo = (k, mejora) => { const fijos = t.filter((y) => !y.quiza), otros = t.filter((y) => y.quiza).sort((a, b) => (k ? b.l[k] - a.l[k] : a.l[k] - b.l[k])); if (!fijos.length) return otros[0].l[k]; let s = fijos.reduce((a, y) => a + y.w * y.l[k], 0), n = fijos.reduce((a, y) => a + y.w, 0); for (const y of otros) if (mejora(y.l[k], s / n)) { s += y.w * y.l[k]; n += y.w; } return s / n; };
+    return [extremo(0, (y, m) => y < m), extremo(1, (y, m) => y > m)];
+  }
   const a = limites(e, r, v.a), b = limites(e, r, v.b);
+  if (esTiempo(v)) return [tiempo(v.op, a[1], b[0]) ?? 0, tiempo(v.op, a[0], b[1]) ?? 0];
   if (v.op === "div" && b[0] <= 0) return [-Infinity, Infinity];
   const t = a.flatMap((x) => b.map((y) => operar(v.op, x, y)));
-  return [Math.min(...t), Math.max(...t)];
+  return t.some(Number.isNaN) ? [-Infinity, Infinity] : [Math.min(...t), Math.max(...t)];
 }
 
 /** Una fuente aporta a un indicador si trae todas sus preguntas. */

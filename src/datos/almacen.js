@@ -1,4 +1,4 @@
-import { saltosDe } from "../dominio/medicion/estandar.js";
+import { circular, conFijo, saltosDe } from "../dominio/medicion/estandar.js";
 import { CONTROLES } from "../dominio/medicion/control.js";
 import { enRegla } from "../dominio/medicion/reglas.js";
 import { desempacar, empacar } from "./paquete.js";
@@ -61,7 +61,8 @@ export function revisarEstudio(x) {
   const listas = ["variables", "padron", "fuentes"], objetos = ["valores", "repetidos"], objeto = (y) => y && typeof y === "object" && !Array.isArray(y);
   if (!objeto(x) || listas.some((k) => !Array.isArray(x[k])) || objetos.some((k) => !objeto(x[k])) || (!Array.isArray(x.indicadores) && !objeto(x.indicador))) throw new Error("El archivo no es un estudio de Compás o está incompleto");
   const e = convertir(desempacar(x)), ids = new Set(e.variables.map((v) => v.id)), secciones = e.secciones ?? [], grupos = new Set((Array.isArray(secciones) ? secciones : []).map((s) => s?.id));
-  if (e.variables.filter((v) => v.clase === "codigo").length !== 1 || e.variables.some((v) => ((v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones)) || (v.seccion && !grupos.has(v.seccion)) || saltosDe(v).some((c) => !ids.has(c.v)) || (v.clase === "calculada" && (v.op === "cuenta" ? !Array.isArray(v.cuentan) || v.cuentan.some((c) => !ids.has(c.v)) : !(ids.has(v.a) && ids.has(v.b)))))) throw new Error("El estudio tiene variables incompletas");
+  if (e.variables.filter((v) => v.clase === "codigo").length !== 1 || e.variables.some((v) => ((v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones)) || (v.seccion && !grupos.has(v.seccion)) || saltosDe(v).some((c) => !ids.has(c.v)) || (v.clase === "calculada" && (v.op === "cuenta" ? !Array.isArray(v.cuentan) || v.cuentan.some((c) => !ids.has(c.v)) : v.op === "total" ? !Array.isArray(v.suman) || v.suman.some((y) => !ids.has(y)) : !(ids.has(v.a) && (conFijo(v) || ids.has(v.b))))))) throw new Error("El estudio tiene variables incompletas");
+  if (circular(e)) throw new Error(`En el estudio, "${circular(e).id}" se calcula a partir de sí misma`);
   if (!Array.isArray(secciones) || secciones.some((s) => !s?.id || saltosDe(s).some((c) => !ids.has(c.v)))) throw new Error("El estudio tiene una sección incompleta");
   if (e.indicadores.some((i) => !Array.isArray(i.cond) || !Array.isArray(i.base) || [...i.cond, ...i.base].some((c) => !ids.has(c.v)) || [i.num, i.den].some((v) => v && !ids.has(v)))) throw new Error("El estudio tiene un indicador incompleto");
   if (e.reglas !== undefined && (!Array.isArray(e.reglas) || e.reglas.some((r) => !r?.id || !(r.tipo in { comparar: 1, implica: 1 }) || enRegla(r).some((v) => v && !ids.has(v))))) throw new Error("El estudio tiene una regla incompleta");
