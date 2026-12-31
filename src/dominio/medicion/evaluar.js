@@ -55,6 +55,12 @@ export function limites(e, r, id) {
 /** Una fuente aporta a un indicador si trae todas sus preguntas. */
 export function aporta(e, f, i, pide = necesarias(e, i)) { return [...pide].every((id) => variableDe(e, id)?.clase === "calculada" || trae(f, id)); }
 
+/** De qué registro sale un dato: el mismo, o el de otra fuente que trae esa pregunta del mismo caso. */
+export const origenDe = (r, id) => r.aportes?.[id] ?? r;
+export const traeRegistro = (r, id) => trae(r.fuente, id) || Boolean(r.aportes?.[id]);
+/** Un registro aporta a un indicador si entre su fuente y las que lo completan traen todas las preguntas. */
+export function aportaRegistro(e, r, i, pide = necesarias(e, i)) { return [...pide].every((id) => variableDe(e, id)?.clase === "calculada" || traeRegistro(r, id)); }
+
 /** "suma" | "no" | "fuera" | "revisar" | "valor". Lo que hace un registro en un indicador. */
 export function papel(e, r, i) {
   const b = entra(e, r, i);

@@ -187,7 +187,7 @@ test("informe: varios indicadores, cada uno con su unidad", () => {
   assert.deepEqual(m.indicadores.map((x) => [x.clase, r1(x.primera.cifra), r1(x.ultima.cifra)]), [["porcentaje", 70, 83.3], ["porcentaje", 66.7, 68.4], ["porcentaje", 50, 87.5], ["promedio", 12, 12.6]]);
   assert.match(litros.oraciones.join(" "), /el promedio es 12\.0 litros, entre 6 hogares con dato\..*Son 0\.6 litros más\.$/); assert.ok(!/%|puntos/.test(litros.oraciones.join("") + litros.limites.join("")));
   assert.deepEqual(m.indicadores[1].pasos.filas.map((f) => f.slice(1)), [[6, 19], [6, 19], [4, 15], [4, 13]]); assert.deepEqual(litros.escala, { minimo: 0, maximo: 20, unidad: "litros" });
-  assert.ok(m.indicadores[1].limites.some((x) => /"Hoja de la oficina zonal" y "Encuesta de otra oficina" no traen "Recipiente"/.test(x)));
+  assert.ok(m.indicadores[1].limites.some((x) => /"Hoja de la oficina zonal" \(5 de 6 registros\) y "Encuesta de otra oficina" no traen "Recipiente"/.test(x)));
   assert.equal(m.limitaciones.filter((x) => /menos de 5 hogares/.test(x)).length, 1); // es de los cuatro y se dice una vez
   assert.deepEqual(m.indicadores[1].cruces.find((c) => c.nombre === "Región").filas.map((f) => f.nombre), ["Cumbre", "Ladera", "Laguna", "Meseta", "Quebrada", "Ribera"]); // en el orden del estándar
   const p = bienArmado(escribirInforme(m, HOY)), w = p["word/document.xml"]; assert.equal(Object.keys(p).filter((k) => /charts\/chart\d+\.xml$/.test(k)).length, 15); // 1, 2, 0 y 0 preguntas, más 3 cruces en cada uno

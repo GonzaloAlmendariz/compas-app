@@ -59,6 +59,10 @@ Plantilla para responsables (`datos/plantilla.js`): sale del estándar, con list
 
 Transcripción (`dominio/medicion/transcripcion.js`): los documentos en papel o escaneados se registran en Fuentes con las preguntas del formulario y sus condiciones. Se guarda lo que dice el documento: lo que no encaja en el estándar pasa a Revisión, y lo que está en blanco se marca con la firma de quien transcribe. La imagen o el PDF se ven al lado mientras se transcribe y no se guardan en el estudio. Dos transcripciones de los mismos documentos se cargan como dos fuentes, y sus diferencias salen como registros repetidos.
 
+Fuentes que se completan (`ordenar.js`, `completar`): si dos fuentes de la misma medición traen preguntas distintas de los mismos casos, el registro que se usa toma de la otra las que la suya no trae, y Base dice de dónde sale cada dato. Una pregunta que ambas traen con respuestas distintas sigue en Revisión. Un caso que está en una sola no entra en los indicadores que necesitan las dos, y Resultados dice cuántos son. El orden de carga no cambia la cifra.
+
+La comparación entre mediciones se ve por grupo o por cualquier cruce. Cada registro cuenta en la categoría que tiene en su propia medición.
+
 Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca.
 
 Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Entregas se une con "Unir otra copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto.

@@ -4,7 +4,7 @@
 // Diferencia estandarizada = diferencia entre grupos / raíz del promedio de las dos varianzas. Describe el tamaño de la
 // diferencia y no es una prueba de significancia. Varianza: p(1 - p) en un porcentaje, con n - 1 en un número.
 import { cruces, nombreIndicador, nombreVariable, unidadDe } from "./estandar.js";
-import { aporta, completos, papel, valorDe } from "./evaluar.js";
+import { aportaRegistro, completos, papel, valorDe } from "./evaluar.js";
 import { deMedicion, gruposDe } from "./indicador.js";
 
 const validos = (orden, m) => deMedicion(orden, m).filter((r) => !r.apartado && r.codigo);
@@ -21,7 +21,7 @@ function rasgos(e) {
     ...cruces(e).flatMap((v) => (v.opciones ? v.opciones.map((o) => ({ de: "variable", nombre: nombreVariable(v), categoria: o.rotulo, pct: true, valor: (r) => { const x = dato(r, v.id); return x === null ? null : (v.clase === "multiple" ? x.split(" ").includes(o.valor) : x === o.valor) ? 1 : 0; } }))
       : [{ de: "variable", nombre: nombreVariable(v), categoria: "", pct: false, unidad: v.unidad ?? "", valor: (r) => dato(r, v.id) }])),
     ...completos(e).filter((i) => i.tipo !== "razon").map((i) => ({ de: "indicador", nombre: nombreIndicador(i), categoria: "", pct: i.tipo === "porcentaje", unidad: unidadDe(e, i), valor: (r) => {
-      if (!aporta(e, r.fuente, i)) return null;
+      if (!aportaRegistro(e, r, i)) return null;
       const p = papel(e, r, i); return i.tipo === "porcentaje" ? { suma: 1, no: 0 }[p] ?? null : p === "valor" ? valorDe(e, r, i.num).x : null;
     } })),
   ];
