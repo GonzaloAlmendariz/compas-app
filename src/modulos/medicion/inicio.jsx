@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { asuntos, panorama } from "../../dominio/medicion/atencion.js";
+import { asuntos, cifrasPorMedicion } from "../../dominio/medicion/atencion.js";
 import { cifraEnTexto, hayMeta, metaEnTexto, nombreIndicador } from "../../dominio/medicion/estandar.js";
 import { loQueFalta } from "../../dominio/medicion/indicador.js";
 import { contar, hoyIso } from "../../textos/formatos.js";
@@ -11,7 +11,7 @@ const TONO = { alto: "critico", medio: "medio", bajo: "incompleto" }, META = { A
 
 /** Lo que falta atender, la cifra de cada indicador y el estudio abierto. Funciona también con el estándar incompleto. */
 export function Inicio({ estudio: e, orden, rev, errores, ir, elegirIndicador }) {
-  const hoy = hoyIso(), l = useMemo(() => asuntos(e, { orden, rev, errores, hoy }), [e, orden, rev, errores, hoy]), p = useMemo(() => panorama(e, orden), [e, orden]);
+  const hoy = hoyIso(), l = useMemo(() => asuntos(e, { orden, rev, errores, hoy }), [e, orden, rev, errores, hoy]), p = useMemo(() => cifrasPorMedicion(e, orden), [e, orden]);
   const abrir = (i) => { elegirIndicador(i.id); ir("indicador", p.mediciones.at(-1)?.id); };
   return (
     <div className="vista">
