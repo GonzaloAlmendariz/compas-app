@@ -270,6 +270,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 - `pruebas/formas.test.mjs` escribe la misma información de formas distintas (columnas en otro orden, mayúsculas, por bloques, una hoja por región, girada, con marcas, con títulos y totales) y comprueba que la cifra sea la misma.
 - `pruebas/azar.test.mjs` arma 400 estudios con una semilla fija y compara la cifra con una cuenta aparte, escrita sin el código de la app. También comprueba que, al resolver lo pendiente, la cifra cae en el rango anunciado.
 - `npm run revisar` no encuentra fallas en ninguna vista, en 5 tamaños de Chromium.
+- 40 archivos de los ejemplos y 215 de 24 estudios armados al azar (Word, PowerPoint y Excel) pasan sin errores el validador de Microsoft (Open XML SDK, reglas de Microsoft 365). No reemplaza abrirlos en Office.
 - El Word y el PowerPoint cumplen el esquema de Office Open XML y se revisaron en imágenes con LibreOffice, que no dibuja la línea entre los puntos del gráfico del Word.
 - Las pantallas se revisaron en imágenes de 1440, 1024 y 360 px de ancho, y el reporte en hojas A4.
 - 3000 evaluaciones se calculan en cerca de 0.25 segundos.
