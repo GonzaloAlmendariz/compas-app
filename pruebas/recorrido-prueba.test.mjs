@@ -36,6 +36,6 @@ test("índice: marca lo que lleva cada pregunta, filtra y mueve con el teclado",
   assert.deepEqual(marcas("horas_trabajo"), ["Con condición", "Con una regla"]); assert.deepEqual(marcas("barrio"), ["Lista según otra respuesta"]); assert.deepEqual(marcas("carga"), ["Cálculo"]); assert.deepEqual(marcas("s:trabajo"), ["Con condición"]);
   const f = a.d.querySelector(".indice__filtro select"); f.value = "lista"; f.dispatchEvent(new a.w.Event("change", { bubbles: true })); await a.espera(); assert.equal(a.d.querySelectorAll(".indice li").length, 2); assert.match(a.texto(".indice__filtro"), /1 de \d+$/); f.value = ""; f.dispatchEvent(new a.w.Event("change", { bubbles: true })); await a.espera();
   const orden = () => leer(a).variables.map((v) => v.id), n = orden().indexOf("edad"), tecla = async (id, k) => { fila(id).querySelector("button").dispatchEvent(new a.w.KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...k })); await a.espera(50); };
-  await tecla("edad", { key: "ArrowDown" }); assert.equal(a.d.activeElement.closest("li")?.dataset.indice, "sexo");
+  let foco; fila("sexo").querySelector("button").focus = function () { foco = this; }; await tecla("edad", { key: "ArrowDown" }); assert.equal(foco?.closest("li").dataset.indice, "sexo"); // el navegador de las pruebas no enfoca un panel que oculta por ancho
   await tecla("edad", { key: "ArrowDown", altKey: true }); assert.equal(orden().indexOf("edad"), n + 1); assert.deepEqual(a.errores, []); a.w.close();
 });

@@ -44,6 +44,7 @@ function useEstudios({ e: vista, ir }) {
   };
   const usar = { abrir: (x) => pasarA({ estudio: revisarEstudio(x.estudio), texto: `"${x.estudio.nombre}" abierto`, ir: "inicio" }), unir: (x, nombre) => { const otra = revisarEstudio(x.estudio), r = unirCopia(e, otra); if (r.error) throw new Error(r.error); juntar({ archivo: nombre, otra }); } };
   const abrir = async (f, para) => {
+    if (para === "abrir" && globalThis.compasAbrirArchivo) return globalThis.compasAbrirArchivo(f); // el programa recuerda dónde está y si tiene contraseña
     ponerError(""); juntar(null);
     try {
       const x = JSON.parse(await f.text());

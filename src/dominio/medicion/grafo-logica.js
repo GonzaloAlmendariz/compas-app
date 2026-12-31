@@ -70,13 +70,6 @@ export function motivoDeUnion(e, origen, destino) {
 export function vecinos(aristas, id) {
   const l = aristas.filter((a) => a.de === id || a.a === id); return { nodos: new Set([id, ...l.flatMap((a) => [a.de, a.a])]), aristas: new Set(l.map((a) => a.id)) };
 }
-/** Todo lo que cambia con una respuesta: lo que abre, y lo que abre a su vez. */
-export function rama(aristas, id) {
-  const nodos = new Set([id]), son = new Set(); let crece = true;
-  while (crece) { crece = false; for (const a of aristas) if (nodos.has(a.de) && !son.has(a.id)) { son.add(a.id); nodos.add(a.a); crece = true; } }
-  return { nodos, aristas: son };
-}
-
 /** La lógica como lista: cada pregunta, sección o dato con condición, y lo que abre cada una. */
 export function listaDeLogica(e, g = grafoDeLogica(e)) {
   const dice = (a) => ({ de: a.de, a: a.a, nombre: nombreDe(e, a.de), destino: nombreDe(e, a.a), texto: a.texto, clase: a.clase });
