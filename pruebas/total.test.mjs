@@ -1,12 +1,13 @@
 // Una variable que suma varios números. Cuentas hechas a mano.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { revisarEstudio } from "../src/datos/almacen.js";
 import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
 import { armarFuente } from "../src/datos/fuentes.js";
 import { leerXlsform } from "../src/datos/leer-xlsform.js";
 import { renombrar, retirarVariable } from "../src/dominio/medicion/editar.js";
 import { expediente } from "../src/dominio/medicion/entregas.js";
-import { validarEstandar } from "../src/dominio/medicion/estandar.js";
+import { circular, operandos, validarEstandar } from "../src/dominio/medicion/estandar.js";
 import { limites, valorDe } from "../src/dominio/medicion/evaluar.js";
 import { calcular } from "../src/dominio/medicion/indicador.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
@@ -32,6 +33,15 @@ test("total: va al formulario, a la ficha y a la entrega, y vuelve igual", () =>
   const x = leerXlsform(h), v = x.preguntas.find((p) => p.variable.id === "gasto"); assert.deepEqual([v.variable.op, v.variable.suman, v.avisos], ["total", ["semilla", "abono", "agua"], []]);
   assert.deepEqual(fichaDesdeHojas(hojasDeFicha(e)).variables.at(-1).suman, ["semilla", "abono", "agua"]);
   const [cab, ...filas] = expediente(con, ordenar(con), { sinCodigos: false }).find((y) => y.nombre === "base").filas, j = cab.indexOf("gasto"); assert.deepEqual(filas.map((y) => y[j].v), [60, 30, ""]); assert.match(filas[0][j].f, /SUM\(\$/);
+});
+test("cálculo sobre otro cálculo: gasto por persona = total ÷ personas", () => {
+  const p = { ...con, variables: [...con.variables, num("son", "personas", { minimo: 1, maximo: 10 }), { id: "por_persona", clase: "calculada", nombre: "Gasto por persona", pregunta: "", ayuda: "", a: "gasto", op: "div", b: "son", unidad: "soles" }], indicadores: [{ ...con.indicadores[0], num: "por_persona" }], fuentes: [armarFuente(con, { hoja: { nombre: "h", filas: [[...cols, "son"], ...FILAS.map((f, k) => [...f, [4, 3, 5][k]])] }, columnas: Object.fromEntries([...cols, "son"].map((c, k) => [c, k])), nombre: "f", archivo: "f.csv", medicion: "base", pregunta: "igual" })] };
+  assert.deepEqual(validarEstandar(p), []); const o = ordenar(p), [a, b, c] = o.registros;
+  assert.deepEqual([a, b, c].map((r) => valorDe(p, r, "por_persona")), [{ estado: "dato", x: 15 }, { estado: "dato", x: 10 }, { estado: "falta" }]); assert.deepEqual(limites(p, c, "por_persona"), [8, 108]); // de 40 a 540, entre 5
+  const x = leerXlsform(xlsform(p, "1")).preguntas.find((y) => y.variable.id === "por_persona"); assert.deepEqual([x.variable.a, x.variable.op, x.variable.b, x.avisos], ["gasto", "div", "son", []]);
+  assert.deepEqual(operandos(p, "gasto").map((v) => v.id), ["semilla", "abono", "agua", "son"]); // no puede sumar lo que sale de él
+  const mal = { ...p, variables: p.variables.map((v) => (v.id === "gasto" ? { ...v, suman: ["semilla", "por_persona"] } : v)) }; assert.equal(circular(p), undefined); assert.equal(circular(mal).id, "gasto");
+  assert.throws(() => fichaDesdeHojas(hojasDeFicha(mal)), /se calcula a partir de sí misma/); assert.throws(() => revisarEstudio(mal), /se calcula a partir de sí misma/);
 });
 test("total: retirar un número lo saca de la suma y cambiar su nombre la conserva", () => {
   assert.deepEqual(retirarVariable(e, "abono").variables.at(-1).suman, ["semilla", "agua"]); assert.deepEqual(renombrar(e, "abono", "guano").variables.at(-1).suman, ["semilla", "guano", "agua"]);

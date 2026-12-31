@@ -1,6 +1,6 @@
 // El estándar como libro de Excel: indicadores, condiciones, variables y opciones. Se descarga, se llena con lo que fijó el financiador y se vuelve a cargar.
 import { repeticionDe, repeticionesDe, interior } from "../dominio/medicion/repeticiones.js";
-import { ORIGENES, TIPOS, bastaUna, conOpciones, conSaltos, conTipo, tipoDe, esConteo, esTotal, saltosDe, variableDe } from "../dominio/medicion/estandar.js";
+import { ORIGENES, TIPOS, bastaUna, circular, conOpciones, conSaltos, conTipo, tipoDe, esConteo, esTotal, saltosDe, variableDe } from "../dominio/medicion/estandar.js";
 import { COMPARA, faltaEnRegla, reglasDe } from "../dominio/medicion/reglas.js";
 import { CONTROLES, controlNuevo, controlesDe } from "../dominio/medicion/control.js";
 import { hojaDeTextos, idiomasDe, traerTextos } from "../dominio/medicion/idiomas.js";
@@ -99,6 +99,7 @@ export function fichaDesdeHojas(hojas) {
   const deHoja = (id, sirve, r) => condiciones.filter((c) => limpio(c.columna) === id && sirve(c.uso)).map((c) => { const v = limpio(c.variable); if (r && !r.preguntas.some((p) => p.id === v)) throw new Error(`"${id}" resume "${v}", que no está en su grupo de la hoja "repetidas"`); return { id: `c${++n}`, ...condicion(r ? v : existe(v, "La hoja \"condiciones\""), c.respuestas) }; });
   for (const v of variables) if (v.resume?.que === "cumplen") v.resume.si = deHoja(v.id, () => true, repeticiones.find((r) => r.id === v.resume.grupo));
   for (const v of variables) if (esConteo(v)) v.cuentan = deHoja(v.id, () => true);
+  const vuelta = circular({ variables, secciones, repeticiones }); if (vuelta) throw new Error(`"${vuelta.id}" se calcula a partir de sí misma`);
   const indicadores = filas(ind).map((f, k) => {
     const id = limpio(f.columna) || `i_${k + 1}`, num = limpio(f.variable), den = limpio(f.divisor);
     const tipo = TIPOS.find((t) => clave(t.nombre) === clave(f.tipo || "Porcentaje"))?.id;

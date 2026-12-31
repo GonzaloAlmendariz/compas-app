@@ -5,7 +5,7 @@ import { clave } from "../../../dominio/util.js";
 import { useCallback, useState } from "react";
 import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
 import { cambiarInterior, nombrarPregunta, nombreRepeticion, preguntaNueva, repeticionDe, repeticionNueva, repeticionesDe, resumenesDe } from "../../../dominio/medicion/repeticiones.js";
-import { bloqueada, cambiarOpcion, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { bloqueada, cambiarOpcion, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, operandos, esNumero, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { conModelo } from "../../../dominio/medicion/modelos.js";
 import { idDesde } from "../../../dominio/util.js";
@@ -66,7 +66,7 @@ export function useAcciones(e, elegir) {
     /** Añade un número a un total. */
     sumar: (destino, origen) => {
       const o = variableDe(e, origen), d = variableDe(e, destino), comun = (l) => { const u = new Set(l.map((x) => variableDe(e, x).unidad ?? "")); return u.size === 1 ? [...u][0] : ""; }; // la unidad es la de los números, si todos tienen la misma
-      if (o.clase !== "entero") return avisar(`"${nombreVariable(o)}" no es una pregunta numérica.`);
+      if (!operandos(e, destino).includes(o)) return avisar(esNumero(o) ? `"${nombreVariable(o)}" se calcula a partir de "${nombreVariable(d)}".` : `"${nombreVariable(o)}" no es un número.`);
       if (!d.suman.includes(origen)) enVariable(destino, (v) => ({ ...v, suman: [...v.suman, origen], unidad: (v.unidad ?? "") === comun(v.suman) ? comun([...v.suman, origen]) : v.unidad }), `"${nombreVariable(o)}" añadida a "${nombreVariable(d)}"`);
       elegir({ tipo: "v", id: destino });
     },

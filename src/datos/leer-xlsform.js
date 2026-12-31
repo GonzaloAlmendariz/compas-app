@@ -4,7 +4,7 @@
 // 2. Lo demás se informa con su motivo. Nada se descarta en silencio.
 // 3. De una condición o un límite se toma lo que Compás puede representar. Si no se entiende, la pregunta entra sin él y se avisa.
 import { leerIdioma, traducir } from "../dominio/medicion/idiomas.js";
-import { RESERVADOS, bastaUna, conSaltos, enLista, origenesDe, saltosDe } from "../dominio/medicion/estandar.js";
+import { RESERVADOS, bastaUna, conSaltos, esNumero, enLista, origenesDe, saltosDe } from "../dominio/medicion/estandar.js";
 import { AVISOS, avisoDe, formatoDe } from "../dominio/medicion/avisos.js";
 import { sinLista } from "../dominio/medicion/listas.js";
 import { clave, idDesde, limpio, plural } from "../dominio/util.js";
@@ -197,11 +197,11 @@ export function leerXlsform(hojas) {
       if (s) { const tope = porNombre.get(s.r.veces)?.maximo ?? leidas.find((x) => x.variable.id === s.r.veces)?.variable.maximo ?? 100, { idiomas: _, ...sin } = comun; v = { ...sin, nombre: pregunta || f.name, pregunta: "", ayuda: "", clase: "entero", minimo: 0, maximo: s.de ? s.maximo * tope : tope, unidad: "", tramos: [0], ...(s.decimales && { decimales: true }), resume: { grupo: s.r.id, ...(s.de ? { que: "suma", de: s.de } : { que: "cumplen", si: s.si }) } };
         usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos }); continue; }
       const total = leerTotal(f.calculation ?? ""), partes = total?.suman.map((n) => porNombre.get(n));
-      if (total && partes.every((x) => x?.clase === "entero")) { const { idiomas: _, ...sin } = comun; v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "total", suman: partes.map((x) => x.id), unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...total.avisos] }); continue; }
+      if (total && partes.every(esNumero)) { const { idiomas: _, ...sin } = comun; v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "total", suman: partes.map((x) => x.id), unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...total.avisos] }); continue; }
       const c = leerCalculo(f.calculation ?? ""), a = c && porNombre.get(c.a), b = c && porNombre.get(c.b);
       const { idiomas: _, ...sin } = comun, conteo = leerConteo(f.calculation ?? "", (n) => porNombre.get(n));
       if (conteo) { v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "cuenta", cuentan: conteo.cuentan, unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...conteo.avisos] }); continue; }
-      if (a?.clase !== "entero" || b?.clase !== "entero") { calculos.set(f.name, f); continue; }
+      if (!esNumero(a) || !esNumero(b)) { calculos.set(f.name, f); continue; }
       avisos.push(...c.avisos); v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: b.id, unidad: "" };
     } else {
       if (!codigo && !grupo?.repite && (clase === "text" || clase === "barcode") && DE_CODIGO.test(clave(f.name))) { const forma = /^regex\(\s*\.\s*,\s*'\^(?:([\p{L}\d]+)-)?\[0-9\]\{(\d+)\}\$'\s*\)$/u.exec(f.constraint ?? ""); codigo = { ...conIdiomas({ id, pregunta, ayuda, original: f.name, ...(forma && { prefijo: forma[1] ?? "", cifras: Number(forma[2]) }) }, f, { pregunta: "label", ayuda: "hint" }) };

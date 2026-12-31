@@ -2,7 +2,7 @@
 import { enListas, proponerLugares, sinLista } from "./listas.js";
 import { partes } from "./especificar.js";
 import { clave, idDesde, limpio } from "../util.js";
-import { NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esTotal, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, seccionDe, usos, variableDe } from "./estandar.js";
+import { NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esTotal, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, sale, seccionDe, usos, variableDe } from "./estandar.js";
 import { enRegla } from "./reglas.js";
 
 let serie = 0;
@@ -65,8 +65,8 @@ export function duplicarIndicador(e, id) {
 
 // ---------- Orden y secciones ----------
 /** Preguntas anteriores que pueden decidir si esta se hace, o si se abre una sección. */
-export const posiblesSaltos = (e, id) => anteriores(e, e.variables.findIndex((v) => v.id === id));
-export const saltosDeSeccion = (e, id) => { const k = e.variables.findIndex((v) => v.seccion === id); return anteriores(e, k < 0 ? e.variables.length : k); };
+export const posiblesSaltos = (e, id) => anteriores(e, e.variables.findIndex((v) => v.id === id)).filter((v) => !sale(e, v.id, id));
+export const saltosDeSeccion = (e, id) => { const k = e.variables.findIndex((v) => v.seccion === id); return anteriores(e, k < 0 ? e.variables.length : k).filter((v) => !e.variables.some((x) => x.seccion === id && sale(e, v.id, x.id))); };
 const anteriores = (e, k) => e.variables.slice(0, k).filter((v) => v.clase !== "codigo");
 
 /** Dependencias que el orden no respeta: [la que depende, de quién]. */

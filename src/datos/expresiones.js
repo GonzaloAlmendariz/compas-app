@@ -59,7 +59,8 @@ export function leerCondicion(expresion, de) {
   if (a.op) return leidas.length === 1 ? a : null;
   if (leidas.some((x) => x.op || x.niega !== a.niega)) return null;
   const vals = a.todas.map((o) => o.valor).filter((x) => leidas.some((l) => l.valor === x));
-  if (a.niega) return !a.varias && (union === "and" || leidas.length === 1) ? { v: a.v, vals: a.todas.map((o) => o.valor).filter((x) => !vals.includes(x)) } : null;
+  // "No marcó ninguna", si esa opción no se combina con otras, es lo mismo que marcar alguna de las demás
+  if (a.niega) return (!a.varias || leidas.every((l) => a.todas.find((x) => x.valor === l.valor)?.sola)) && (union === "and" || leidas.length === 1) ? { v: a.v, vals: a.todas.map((o) => o.valor).filter((x) => !vals.includes(x)) } : null;
   if (union === "and" && leidas.length > 1) return a.varias ? { v: a.v, vals, todas: true } : null;
   return { v: a.v, vals };
 }

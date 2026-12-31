@@ -16,7 +16,7 @@
 //     en las dos, especifica: true en la opción que pide escribir cuál (especificar.js)
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe
-//     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de variable numérica]
+//     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de variable numérica]. Un cálculo puede usar otro
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
@@ -80,6 +80,16 @@ const todosLosSaltos = (e, v) => [...exigidas(seccionDe(e, v)), ...exigidas(v), 
 export const condicionesDe = (e, v) => todosLosSaltos(e, v).filter(completa);
 /** Variables de las que depende otra para estar en el formulario: las de su cálculo o la que dice cuántas veces se repite. */
 export const dependeDe = (e, v) => (vecesDe(e, v) ? [vecesDe(e, v).id] : origenesDe(v));
+/** Si una variable sale de otra, por su cálculo o por una condición, directamente o a través de otras. */
+export function sale(e, id, de) {
+  const vistas = new Set([id]);
+  for (const x of vistas) { const v = variableDe(e, x); for (const y of !v ? [] : [...dependeDe(e, v), ...saltosDe(v).map((c) => c.v), ...saltosDe(seccionDe(e, v)).map((c) => c.v)]) { if (y === de) return true; vistas.add(y); } }
+  return false;
+}
+/** Números que pueden entrar en un cálculo: preguntas u otros cálculos que no salgan de él. */
+export const operandos = (e, id) => e.variables.filter((x) => esNumero(x) && x.id !== id && !sale(e, x.id, id));
+/** Una variable que sale de sí misma, o undefined. */
+export const circular = (e) => e.variables.find((v) => sale(e, v.id, v.id));
 export const esNumero = (v) => v?.clase === "entero" || v?.clase === "calculada";
 export const rotuloDe = (v, valor) => v.opciones?.find((o) => o.valor === valor)?.rotulo ?? "";
 export const nombreVariable = (v) => limpio(v.nombre) || limpio(v.pregunta) || v.id;

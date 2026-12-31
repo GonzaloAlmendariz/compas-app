@@ -3,7 +3,7 @@ import { listaSegun } from "../../../dominio/medicion/listas.js";
 import { laQuePide } from "../../../dominio/medicion/especificar.js";
 import { Copy, Plus, Repeat2, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { enCondiciones, OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esConteo, esTotal, esNumero, esPct, tipoDe, faltaEn, nombreIndicador, nombreSeccion, nombreVariable, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { enCondiciones, OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esConteo, esTotal, esNumero, esPct, tipoDe, faltaEn, nombreIndicador, nombreSeccion, nombreVariable, operandos, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { conectar, posiblesSaltos, retirarOpcion } from "../../../dominio/medicion/editar.js";
 import { loQueFalta, calcular, crucesDe, cruzar, medicionesConDatos, pasos } from "../../../dominio/medicion/indicador.js";
 import { contar } from "../../../textos/formatos.js";
@@ -82,7 +82,7 @@ function Conteo({ e, v, saltos, acciones: a }) {
 
 /** La suma de varios números de un registro. */
 function Total({ e, v, acciones: a }) {
-  const poner = (suman) => a.variable(v.id, { suman }, `suman:${v.id}`), libres = e.variables.filter((x) => x.clase === "entero" && !v.suman.includes(x.id));
+  const poner = (suman) => a.variable(v.id, { suman }, `suman:${v.id}`), libres = operandos(e, v.id).filter((x) => !v.suman.includes(x.id));
   return <div className="definicion"><p className="frase">Suma de {v.suman.map((id, k) => <span key={id}>{k > 0 && (k === v.suman.length - 1 ? " y " : ", ")}<Ranura rotulo="Número que se suma" texto={nombreVariable(variableDe(e, id))}>{(cerrar) => <Menu rotulo="Número que se suma" valor={id} opciones={[{ id: "", nombre: "Quitar de la suma" }, variableDe(e, id), ...libres].map((x) => ({ id: x.id, nombre: x.id ? nombreVariable(x) : x.nombre }))} alElegir={(y) => { cerrar(); poner(y ? v.suman.map((z) => (z === id ? y : z)) : v.suman.filter((z) => z !== id)); }} />}</Ranura></span>)}{v.suman.length > 1 && "."}</p>
     {libres.length > 0 && <p className="definicion__mas"><Ranura rotulo="Número que se añade" vacio={v.suman.length ? "Añadir número" : "elegir número"} clase={v.suman.length ? "ranura--mas" : ""}>{(cerrar) => <Menu rotulo="Número que se añade" opciones={libres.map((x) => ({ id: x.id, nombre: nombreVariable(x), detalle: x.nombre ? x.pregunta : "" }))} alElegir={(id) => { cerrar(); a.sumar(v.id, id); }} />}</Ranura></p>}
     <p className="apagado">Una pregunta que no correspondía suma cero. Si falta una respuesta, no hay total.</p></div>;
@@ -101,7 +101,7 @@ function Tramos({ v, poner }) {
 
 const CLASES = { codigo: "Identificación", opciones: "Una opción", multiple: "Varias opciones", entero: "Número", calculada: "Calculada" };
 export function EditorVariable({ e, v, acciones: a }) {
-  const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e).get(v.id), saltos = posiblesSaltos(e, v.id), numericas = e.variables.filter((x) => x.clase === "entero"), nombre = nombreVariable(v);
+  const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e).get(v.id), saltos = posiblesSaltos(e, v.id), numericas = operandos(e, v.id), nombre = nombreVariable(v);
   return <div className="editor">
     {conOpciones(v) ? <Campo rotulo="Respuesta" nota={bloqueada(e, v.id) ? "No cambia: hay datos o una definición fijada" : ""}>{(p) => <select {...p} value={v.clase} disabled={bloqueada(e, v.id)} title={bloqueada(e, v.id) ? "Hay datos o una definición fijada" : undefined} onChange={(x) => a.clase(v.id, x.target.value)}>{["opciones", "multiple"].map((c) => <option key={c} value={c}>{CLASES[c]}</option>)}</select>}</Campo> : <p className="apagado">{esConteo(v) ? "Conteo" : esTotal(v) ? "Total" : v.resume ? "Resumen" : CLASES[v.clase]}</p>}
     <Campo rotulo="Nombre de la variable"><input type="text" autoFocus={a.abrir === `variable:${v.id}`} onFocus={a.yaAbierta} value={v.nombre} placeholder={v.pregunta} onChange={(x) => poner({ nombre: x.target.value })} onBlur={() => a.nombrarColumna(v)} /></Campo>

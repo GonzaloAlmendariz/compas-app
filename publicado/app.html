@@ -17036,7 +17036,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const a = limites(e3, r2, v.a), b = limites(e3, r2, v.b);
     if (v.op === "div" && b[0] <= 0) return [-Infinity, Infinity];
     const t = a.flatMap((x2) => b.map((y) => operar(v.op, x2, y)));
-    return [Math.min(...t), Math.max(...t)];
+    return t.some(Number.isNaN) ? [-Infinity, Infinity] : [Math.min(...t), Math.max(...t)];
   }
   function aporta(e3, f, i2, pide2 = necesarias(e3, i2)) {
     return [...pide2].every((id) => variableDe(e3, id)?.clase === "calculada" || trae(f, id));
@@ -17218,6 +17218,19 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   var todosLosSaltos = (e3, v) => [...exigidas(seccionDe(e3, v)), ...exigidas(v), ...vecesDe(e3, v) ? todosLosSaltos(e3, vecesDe(e3, v)) : []];
   var condicionesDe = (e3, v) => todosLosSaltos(e3, v).filter(completa);
   var dependeDe = (e3, v) => vecesDe(e3, v) ? [vecesDe(e3, v).id] : origenesDe(v);
+  function sale(e3, id, de2) {
+    const vistas = /* @__PURE__ */ new Set([id]);
+    for (const x2 of vistas) {
+      const v = variableDe(e3, x2);
+      for (const y of !v ? [] : [...dependeDe(e3, v), ...saltosDe(v).map((c) => c.v), ...saltosDe(seccionDe(e3, v)).map((c) => c.v)]) {
+        if (y === de2) return true;
+        vistas.add(y);
+      }
+    }
+    return false;
+  }
+  var operandos = (e3, id) => e3.variables.filter((x2) => esNumero(x2) && x2.id !== id && !sale(e3, x2.id, id));
+  var circular = (e3) => e3.variables.find((v) => sale(e3, v.id, v.id));
   var esNumero = (v) => v?.clase === "entero" || v?.clase === "calculada";
   var rotuloDe = (v, valor2) => v.opciones?.find((o2) => o2.valor === valor2)?.rotulo ?? "";
   var nombreVariable = (v) => limpio(v.nombre) || limpio(v.pregunta) || v.id;
@@ -18662,6 +18675,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     if (!objeto(x2) || listas.some((k) => !Array.isArray(x2[k])) || objetos.some((k) => !objeto(x2[k])) || !Array.isArray(x2.indicadores) && !objeto(x2.indicador)) throw new Error("El archivo no es un estudio de Compás o está incompleto");
     const e3 = convertir(desempacar(x2)), ids2 = new Set(e3.variables.map((v) => v.id)), secciones = e3.secciones ?? [], grupos = new Set((Array.isArray(secciones) ? secciones : []).map((s) => s?.id));
     if (e3.variables.filter((v) => v.clase === "codigo").length !== 1 || e3.variables.some((v) => (v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones) || v.seccion && !grupos.has(v.seccion) || saltosDe(v).some((c) => !ids2.has(c.v)) || v.clase === "calculada" && (v.op === "cuenta" ? !Array.isArray(v.cuentan) || v.cuentan.some((c) => !ids2.has(c.v)) : v.op === "total" ? !Array.isArray(v.suman) || v.suman.some((y) => !ids2.has(y)) : !(ids2.has(v.a) && ids2.has(v.b))))) throw new Error("El estudio tiene variables incompletas");
+    if (circular(e3)) throw new Error(`En el estudio, "${circular(e3).id}" se calcula a partir de sí misma`);
     if (!Array.isArray(secciones) || secciones.some((s) => !s?.id || saltosDe(s).some((c) => !ids2.has(c.v)))) throw new Error("El estudio tiene una sección incompleta");
     if (e3.indicadores.some((i2) => !Array.isArray(i2.cond) || !Array.isArray(i2.base) || [...i2.cond, ...i2.base].some((c) => !ids2.has(c.v)) || [i2.num, i2.den].some((v) => v && !ids2.has(v)))) throw new Error("El estudio tiene un indicador incompleto");
     if (e3.reglas !== void 0 && (!Array.isArray(e3.reglas) || e3.reglas.some((r2) => !r2?.id || !(r2.tipo in { comparar: 1, implica: 1 }) || enRegla(r2).some((v) => v && !ids2.has(v))))) throw new Error("El estudio tiene una regla incompleta");
@@ -22794,10 +22808,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const copia = { ...i2, id: indicadorNuevo(e3).id, nombre: nombreLibre(nombreIndicador(i2), e3.indicadores.map((y) => y.nombre)), cond: otras(i2.cond), base: otras(i2.base) };
     return { copia, indicadores: poner2(e3.indicadores, e3.indicadores.indexOf(i2) + 1, copia) };
   }
-  var posiblesSaltos = (e3, id) => anteriores(e3, e3.variables.findIndex((v) => v.id === id));
+  var posiblesSaltos = (e3, id) => anteriores(e3, e3.variables.findIndex((v) => v.id === id)).filter((v) => !sale(e3, v.id, id));
   var saltosDeSeccion = (e3, id) => {
     const k = e3.variables.findIndex((v) => v.seccion === id);
-    return anteriores(e3, k < 0 ? e3.variables.length : k);
+    return anteriores(e3, k < 0 ? e3.variables.length : k).filter((v) => !e3.variables.some((x2) => x2.seccion === id && sale(e3, v.id, x2.id)));
   };
   var anteriores = (e3, k) => e3.variables.slice(0, k).filter((v) => v.clase !== "codigo");
   function rotas(e3) {
@@ -27014,6 +27028,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     });
     for (const v of variables) if (v.resume?.que === "cumplen") v.resume.si = deHoja(v.id, () => true, repeticiones.find((r2) => r2.id === v.resume.grupo));
     for (const v of variables) if (esConteo(v)) v.cuentan = deHoja(v.id, () => true);
+    const vuelta = circular({ variables, secciones, repeticiones });
+    if (vuelta) throw new Error(`"${vuelta.id}" se calcula a partir de sí misma`);
     const indicadores = filas2(ind).map((f, k) => {
       const id = limpio(f.columna) || `i_${k + 1}`, num2 = limpio(f.variable), den = limpio(f.divisor);
       const tipo = TIPOS.find((t) => clave(t.nombre) === clave(f.tipo || "Porcentaje"))?.id;
@@ -27223,7 +27239,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           const u = new Set(l.map((x2) => variableDe(e3, x2).unidad ?? ""));
           return u.size === 1 ? [...u][0] : "";
         };
-        if (o2.clase !== "entero") return avisar(`"${nombreVariable(o2)}" no es una pregunta numérica.`);
+        if (!operandos(e3, destino).includes(o2)) return avisar(esNumero(o2) ? `"${nombreVariable(o2)}" se calcula a partir de "${nombreVariable(d)}".` : `"${nombreVariable(o2)}" no es un número.`);
         if (!d.suman.includes(origen)) enVariable(destino, (v) => ({ ...v, suman: [...v.suman, origen], unidad: (v.unidad ?? "") === comun(v.suman) ? comun([...v.suman, origen]) : v.unidad }), `"${nombreVariable(o2)}" añadida a "${nombreVariable(d)}"`);
         elegir({ tipo: "v", id: destino });
       },
@@ -27858,7 +27874,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     ] });
   }
   function Total({ e: e3, v, acciones: a }) {
-    const poner4 = (suman) => a.variable(v.id, { suman }, `suman:${v.id}`), libres = e3.variables.filter((x2) => x2.clase === "entero" && !v.suman.includes(x2.id));
+    const poner4 = (suman) => a.variable(v.id, { suman }, `suman:${v.id}`), libres = operandos(e3, v.id).filter((x2) => !v.suman.includes(x2.id));
     return /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("div", { className: "definicion", children: [
       /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("p", { className: "frase", children: [
         "Suma de ",
@@ -27895,7 +27911,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   }
   var CLASES2 = { codigo: "Identificación", opciones: "Una opción", multiple: "Varias opciones", entero: "Número", calculada: "Calculada" };
   function EditorVariable({ e: e3, v, acciones: a }) {
-    const poner4 = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e3).get(v.id), saltos = posiblesSaltos(e3, v.id), numericas = e3.variables.filter((x2) => x2.clase === "entero"), nombre = nombreVariable(v);
+    const poner4 = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e3).get(v.id), saltos = posiblesSaltos(e3, v.id), numericas = operandos(e3, v.id), nombre = nombreVariable(v);
     return /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("div", { className: "editor", children: [
       conOpciones(v) ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Campo, { rotulo: "Respuesta", nota: bloqueada(e3, v.id) ? "No cambia: hay datos o una definición fijada" : "", children: (p2) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("select", { ...p2, value: v.clase, disabled: bloqueada(e3, v.id), title: bloqueada(e3, v.id) ? "Hay datos o una definición fijada" : void 0, onChange: (x2) => a.clase(v.id, x2.target.value), children: ["opciones", "multiple"].map((c) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("option", { value: c, children: CLASES2[c] }, c)) }) }) : /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("p", { className: "apagado", children: esConteo(v) ? "Conteo" : esTotal(v) ? "Total" : v.resume ? "Resumen" : CLASES2[v.clase] }),
       /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Campo, { rotulo: "Nombre de la variable", children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("input", { type: "text", autoFocus: a.abrir === `variable:${v.id}`, onFocus: a.yaAbierta, value: v.nombre, placeholder: v.pregunta, onChange: (x2) => poner4({ nombre: x2.target.value }), onBlur: () => a.nombrarColumna(v) }) }),
@@ -28277,7 +28293,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     if (a.op) return leidas.length === 1 ? a : null;
     if (leidas.some((x2) => x2.op || x2.niega !== a.niega)) return null;
     const vals = a.todas.map((o2) => o2.valor).filter((x2) => leidas.some((l) => l.valor === x2));
-    if (a.niega) return !a.varias && (union === "and" || leidas.length === 1) ? { v: a.v, vals: a.todas.map((o2) => o2.valor).filter((x2) => !vals.includes(x2)) } : null;
+    if (a.niega) return (!a.varias || leidas.every((l) => a.todas.find((x2) => x2.valor === l.valor)?.sola)) && (union === "and" || leidas.length === 1) ? { v: a.v, vals: a.todas.map((o2) => o2.valor).filter((x2) => !vals.includes(x2)) } : null;
     if (union === "and" && leidas.length > 1) return a.varias ? { v: a.v, vals, todas: true } : null;
     return { v: a.v, vals };
   }
@@ -28706,7 +28722,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           continue;
         }
         const total = leerTotal(f.calculation ?? ""), partes4 = total?.suman.map((n3) => porNombre.get(n3));
-        if (total && partes4.every((x2) => x2?.clase === "entero")) {
+        if (total && partes4.every(esNumero)) {
           const { idiomas: _2, ...sin3 } = comun;
           v = { ...sin3, nombre: pregunta2 || f.name, pregunta: "", clase: "calculada", op: "total", suman: partes4.map((x2) => x2.id), unidad: "" };
           usados2.push(id);
@@ -28723,7 +28739,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           leidas.push({ variable: v, avisos: [...avisos, ...conteo.avisos] });
           continue;
         }
-        if (a?.clase !== "entero" || b?.clase !== "entero") {
+        if (!esNumero(a) || !esNumero(b)) {
           calculos.set(f.name, f);
           continue;
         }
@@ -29105,7 +29121,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var iconoDe = (v) => v.resume ? Sigma : ICONO2[v.clase];
   function NuevaVariable({ e: e3, a, seccion, texto: texto4 = "Variable", clase = "boton boton--borde", existentes = [] }) {
     const sinNumeros = e3.variables.some((v) => v.clase === "entero") ? "" : "Necesita una pregunta numérica";
-    const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "calculada", nombre: "Calculada", detalle: "Sale de dos preguntas numéricas", motivo: sinNumeros }, { id: "total", nombre: "Total", detalle: "Suma de varios números", motivo: sinNumeros }, { id: "conteo", nombre: "Conteo", detalle: "Cuántas condiciones se cumplen", motivo: e3.variables.length > 1 ? "" : "Necesita una pregunta" }];
+    const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "calculada", nombre: "Calculada", detalle: "Operación entre dos números", motivo: sinNumeros }, { id: "total", nombre: "Total", detalle: "Suma de varios números", motivo: sinNumeros }, { id: "conteo", nombre: "Conteo", detalle: "Cuántas condiciones se cumplen", motivo: e3.variables.length > 1 ? "" : "Necesita una pregunta" }];
     return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Ranura, { rotulo: "Nueva variable", vacio: /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(import_jsx_runtime34.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Plus, { size: 16, "aria-hidden": true }),
       texto4

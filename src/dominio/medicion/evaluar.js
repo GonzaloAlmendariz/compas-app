@@ -62,7 +62,7 @@ export function limites(e, r, id) {
   const a = limites(e, r, v.a), b = limites(e, r, v.b);
   if (v.op === "div" && b[0] <= 0) return [-Infinity, Infinity];
   const t = a.flatMap((x) => b.map((y) => operar(v.op, x, y)));
-  return [Math.min(...t), Math.max(...t)];
+  return t.some(Number.isNaN) ? [-Infinity, Infinity] : [Math.min(...t), Math.max(...t)];
 }
 
 /** Una fuente aporta a un indicador si trae todas sus preguntas. */
