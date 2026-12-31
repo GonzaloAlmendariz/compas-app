@@ -6,7 +6,7 @@ import { procesar } from "../dominio/registros.js";
 import { FICHA_EJEMPLO } from "../ejemplo/ficha.js";
 import REGISTROS_EJEMPLO from "../ejemplo/registros.json";
 import { ESTUDIO_EJEMPLO } from "../ejemplo/estudio.js";
-import { validarEstandar } from "../dominio/medicion/estandar.js";
+import { impiden, validarEstandar } from "../dominio/medicion/estandar.js";
 import { ordenar as llevarAlEstandar } from "../dominio/medicion/ordenar.js";
 import { hoyIso } from "../textos/formatos.js";
 
@@ -64,8 +64,8 @@ export function calculo(t) {
 }
 
 let previo = {};
-/** Registros del estudio llevados al estándar. orden es null si el estándar tiene errores. */
+/** Registros del estudio llevados al estándar. errores: los que impiden calcular, y entonces orden es null. todos: también los que solo afectan al formulario. */
 export function ordenDe(estudio) {
-  if (previo.estudio !== estudio) { const errores = validarEstandar(estudio); previo = { estudio, salida: { errores, orden: errores.length ? null : llevarAlEstandar(estudio) } }; }
+  if (previo.estudio !== estudio) { const todos = validarEstandar(estudio), errores = impiden(estudio, todos); previo = { estudio, salida: { todos, errores, orden: errores.length ? null : llevarAlEstandar(estudio) } }; }
   return previo.salida;
 }

@@ -25,15 +25,30 @@ export function revisarCopia(x) {
   if (!x || typeof x !== "object" || x.formato !== FORMATO) throw new Error("El archivo no es una copia de esta app o es de otra versión");
   if (!x.ficha || !Array.isArray(x.registros) || !Array.isArray(x.correcciones) || !x.decisiones) throw new Error("La copia está incompleta");
   const { formato, ...trabajo } = x;
-  if (trabajo.estudio) revisarEstudio(trabajo.estudio); // una copia anterior no lo trae
+  if (trabajo.estudio) trabajo.estudio = revisarEstudio(trabajo.estudio); // una copia anterior no lo trae
   return trabajo;
 }
 
-/** Comprueba el expediente de un estudio de línea base. */
-export function revisarEstudio(e) {
-  const listas = ["variables", "padron", "fuentes"], objetos = ["indicador", "valores", "repetidos"];
-  if (!e || typeof e !== "object" || listas.some((k) => !Array.isArray(e[k])) || objetos.some((k) => !e[k] || typeof e[k] !== "object")) throw new Error("El archivo no es un estudio de Compás o está incompleto");
-  if (!e.variables.some((v) => v.uso === "identificacion") || !e.variables.some((v) => v.uso === "indicador" && v.id === e.indicador.variable && Array.isArray(v.opciones)) || !Array.isArray(e.indicador.cuentan)) throw new Error("El estudio no tiene su indicador completo");
-  if (e.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !Array.isArray(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
+/** Un estudio de la primera versión tenía un solo indicador, con las opciones que suman. Pasa a la lista de indicadores sin perder nada. */
+function convertir(e) {
+  if (e.indicadores || !e.indicador) return e;
+  const { indicador: i, ...resto } = e, id = "i_1", texto = (x) => x ?? "";
+  if (!Array.isArray(e.variables) || !Array.isArray(i.cuentan) || !e.variables.some((v) => v.id === i.variable && v.uso === "indicador" && Array.isArray(v.opciones))) throw new Error("El estudio no tiene su indicador completo");
+  const nuevo = (cuentan) => ({ id, nombre: texto(i.nombre), origen: i.origen, meta: i.meta ?? null, tipo: "porcentaje", une: "todas", cond: [{ id: "c1", v: i.variable, vals: [...cuentan] }], base: [], num: null, den: null });
+  const variables = e.variables.map(({ uso, ...v }) => ({ ...v, ...(uso === "identificacion" && { uso }), ...(uso === "cruce" && { cruce: true }), ...(v.clase === "entero" && { unidad: texto(v.unidad) }) }));
+  const f = e.fijada, porVariable = (x, valor) => (Array.isArray(x) ? (x.length ? { [i.variable]: x } : {}) : typeof x === "string" ? { [i.variable]: x } : valor);
+  return { ...resto, uno: texto(i.uno), varios: texto(i.varios), indicadores: [nuevo(i.cuentan)], variables,
+    fijada: f ? { fecha: f.fecha, autor: f.autor, conDatos: f.conDatos, indicadores: [nuevo(f.cuentan)], variables: variables.map((v) => (v.id === i.variable ? { ...v, pregunta: f.pregunta, opciones: f.opciones } : v)) } : null,
+    fuentes: (e.fuentes ?? []).map(({ pregunta, ...x }) => ({ ...x, preguntas: porVariable(pregunta, {}), sinOpciones: porVariable(x.sinOpciones, {}) })) };
+}
+
+/** Comprueba el expediente de un estudio y lo devuelve en el formato actual. */
+export function revisarEstudio(x) {
+  const listas = ["variables", "padron", "fuentes"], objetos = ["valores", "repetidos"], objeto = (y) => y && typeof y === "object" && !Array.isArray(y);
+  if (!objeto(x) || listas.some((k) => !Array.isArray(x[k])) || objetos.some((k) => !objeto(x[k])) || (!Array.isArray(x.indicadores) && !objeto(x.indicador))) throw new Error("El archivo no es un estudio de Compás o está incompleto");
+  const e = convertir(x), ids = new Set(e.variables.map((v) => v.id));
+  if (e.variables.filter((v) => v.clase === "codigo").length !== 1 || e.variables.some((v) => (v.clase === "opciones" && !Array.isArray(v.opciones)) || (v.si && !ids.has(v.si.v)) || (v.clase === "calculada" && !(ids.has(v.a) && ids.has(v.b))))) throw new Error("El estudio tiene variables incompletas");
+  if (e.indicadores.some((i) => !Array.isArray(i.cond) || !Array.isArray(i.base) || [...i.cond, ...i.base].some((c) => !ids.has(c.v)) || [i.num, i.den].some((v) => v && !ids.has(v)))) throw new Error("El estudio tiene un indicador incompleto");
+  if (e.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !objeto(f.preguntas) || !objeto(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
   return e;
 }

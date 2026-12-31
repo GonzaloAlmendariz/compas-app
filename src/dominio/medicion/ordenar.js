@@ -7,7 +7,8 @@
 // 4. El valor que llegó no se modifica. La decisión va aparte, con autor, fecha y motivo, y se puede retirar.
 // 5. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
 import { clave, limpio } from "../util.js";
-import { cruces, identificacion, principal, rotuloDe, tramosDe, variableDe } from "./estandar.js";
+import { identificacion, preguntasDe, rotuloDe, tramosDe, variableDe } from "./estandar.js";
+import { aporta, completos, papel, valorDe } from "./evaluar.js";
 
 /** Código en su forma estándar, o null si no se puede leer. */
 export function leerCodigo(v, crudo) {
@@ -66,50 +67,52 @@ export function valorDecidido(v, texto) {
 
 /**
  * @returns { registros, grupos: Map(clave de grupo → registros), lecturas: Map(clave → lectura) }
- * registro = { id, fuente, fila, medicion, codigo, grupo, valores: { [variable]: valor | null }, crudo, repetido, conflicto, apartado, claves }
+ * registro = { id, fuente, fila, medicion, codigo, grupo, valores: { [variable]: valor | null }, crudo, repetido, conflicto, distinto: [variable], apartado, porRevisar: [indicador], claves }
  */
 export function ordenar(e) {
-  const id = identificacion(e), p = principal(e), padron = new Map(e.padron.map((x) => [x.codigo, x.grupo]));
+  const id = identificacion(e), preguntas = preguntasDe(e), padron = new Map(e.padron.map((x) => [x.codigo, x.grupo]));
   const registros = [], lecturas = new Map(), memoria = new Map();
   for (const f of e.fuentes) f.filas.forEach((crudo, fila) => {
     const r = { id: `${f.id}:${fila}`, fuente: f, fila, medicion: f.medicion, crudo, valores: {}, claves: {}, repetido: false, conflicto: false, apartado: false };
-    for (const v of e.variables) {
+    for (const v of preguntas) {
       const c = crudo[v.id], m = `${v.id}|${typeof c}|${c}`;
       let l = memoria.get(m);
       if (!l) memoria.set(m, (l = leer(v, c)));
       if (!l.falta) { r.valores[v.id] = l.valor; continue; }
-      if (!f.columnas[v.id] && v !== p && v !== id) { r.valores[v.id] = null; continue; } // la fuente no trae ese cruce: no hay nada que decidir fila por fila
+      if (!f.columnas[v.id] && v !== id) { r.valores[v.id] = null; continue; } // la fuente no trae esa pregunta: no hay nada que decidir fila por fila
       const k = claveLectura(v, f.id, fila, c), d = Object.hasOwn(e.valores, k) ? e.valores[k] : null;
       r.claves[v.id] = k;
       r.valores[v.id] = d && valido(v, d.valor) ? d.valor : null;
-      if (!f.columnas[v.id]) continue;
       const x = lecturas.get(k);
       if (x) x.registros.push(r);
       else lecturas.set(k, { clave: k, variable: v, fuente: f, crudo: limpio(c), falta: l.falta, propuesta: l.propuesta ?? null, decision: d && (d.valor === null || valido(v, d.valor)) ? d : null, registros: [r] });
     }
+    // Una pregunta que no correspondía no es un dato por revisar
+    for (const v of preguntas) if (v.si?.vals.length && r.claves[v.id] && valorDe(e, r, v.id).estado === "no") quitar(lecturas, r, v.id);
+    for (const v of preguntas) if (v.si?.vals.length && r.claves[v.id] && !limpio(crudo[v.id]) && valorDe(e, r, v.si.v).estado === "falta") quitar(lecturas, r, v.id); // primero se resuelve la que decide
     r.codigo = r.valores[id.id];
     r.grupo = padron.get(r.codigo) || null;
     registros.push(r);
   });
-  const grupos = new Map();
+  const grupos = new Map(), listos = completos(e);
   for (const r of registros) { const k = r.codigo ? `${r.medicion}|${r.codigo}` : `${r.medicion}|?${r.id}`; r.clave = k; if (grupos.has(k)) grupos.get(k).push(r); else grupos.set(k, [r]); }
-  for (const [k, g] of grupos) resolverGrupo(e, g, e.repetidos[k]?.registro);
+  for (const [k, g] of grupos) { resolverGrupo(e, g, e.repetidos[k]?.registro); for (const r of g) r.porRevisar = r.apartado ? [] : listos.filter((i) => aporta(e, r.fuente, i) && papel(e, r, i) === "revisar").map((i) => i.id); }
   proponerDesdeOtras(lecturas);
   return { registros, grupos, lecturas };
 }
+function quitar(lecturas, r, id) { const x = lecturas.get(r.claves[id]); if (!x) return; x.registros = x.registros.filter((y) => y !== r); if (!x.registros.length) lecturas.delete(x.clave); }
 const valido = (v, valor) => (valor === null ? false : v.clase === "opciones" ? v.opciones.some((o) => o.valor === valor) : v.clase === "entero" ? Number.isInteger(valor) && valor >= v.minimo && valor <= v.maximo : Boolean(leerCodigo(v, valor)));
 
 /** Marca cuál registro se usa entre los que comparten código. Sin decisión, lo que difiere queda por revisar. */
 export function resolverGrupo(e, g, elegido) {
-  const p = principal(e).id, otras = cruces(e).map((v) => v.id);
-  const hay = g.some((r) => r.id === elegido);
-  const igual = (v) => g.every((r) => r.valores[v] === g[0].valores[v]);
+  const id = identificacion(e), hay = g.some((r) => r.id === elegido);
+  // Solo se comparan los registros cuya fuente trae la pregunta
+  const difiere = (v) => { const con = g.filter((r) => r.fuente.columnas[v.id]); return con.some((r) => r.valores[v.id] !== con[0].valores[v.id]); };
   g.forEach((r, i) => {
     r.repetido = g.length > 1;
     r.apartado = hay ? r.id !== elegido : i > 0;
-    r.distinto = r.repetido && !hay && !i ? [p, ...otras].filter((v) => !igual(v)) : [];
+    r.distinto = r.repetido && !hay && !i ? preguntasDe(e).filter((v) => v !== id && difiere(v)).map((v) => v.id) : [];
     r.conflicto = r.distinto.length > 0;
-    r.principal = !r.codigo || r.distinto.includes(p) ? null : r.valores[p]; // sin código no se sabe si el caso ya está contado
   });
 }
 
@@ -134,13 +137,12 @@ export function revision(e, orden) {
 
 /** Valor listo para leer: el rótulo de una opción, o el número. */
 export const mostrar = (v, valor) => (valor === null || valor === undefined ? "" : v.clase === "opciones" ? rotuloDe(v, valor) : String(valor));
-export const estadoRegistro = (r) => (r.apartado ? "apartado" : r.principal === null || r.principal === undefined ? "revisar" : "estandar");
+export const estadoRegistro = (r) => (r.apartado ? "apartado" : !r.codigo || r.porRevisar.length ? "revisar" : "estandar");
 export const ESTADO_REGISTRO = { estandar: "En el estándar", revisar: "Por revisar", apartado: "Repetido, no suma" };
 
 /** Categoría de un registro en un cruce, o null si no se sabe. variable "grupo" sale del padrón. */
 export function categoria(e, r, id) {
   if (id === "grupo") return r.grupo;
-  if (r.distinto.includes(id)) return null;
-  const v = variableDe(e, id), x = r.valores[id];
-  return x === null || x === undefined ? null : v.clase === "entero" ? tramosDe(v).find((t) => x >= t.desde && x <= t.hasta)?.rotulo ?? null : rotuloDe(v, x);
+  const v = variableDe(e, id), d = valorDe(e, { ...r, codigo: r.codigo ?? "" }, id), { x } = d;
+  return d.estado !== "dato" ? null : v.clase === "entero" ? tramosDe(v).find((t) => x >= t.desde && x <= t.hasta)?.rotulo ?? null : rotuloDe(v, x);
 }
