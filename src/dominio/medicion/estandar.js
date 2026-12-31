@@ -273,8 +273,14 @@ export function cuenta(e, i = elegido(e)) {
 }
 /** Si un conteo cuenta cada caso una sola vez: personas y no asistencias. */
 export const sinRepetir = (i) => i.tipo === "conteo" && Boolean(i.distintos);
+/** Con qué base relaciona un código, en palabras. */
+export const relacionaCon = (e, v) => { const b = e.bases?.find((x) => x.liga === v.id); return b ? `Relaciona con ${b.nombre}` : "Código de otra base"; };
+/** Lo que se puede contar sin repetir: los casos de cada base relacionada y los de un código que todavía no tiene la suya. */
+export const contables = (e) => [...(e.bases ?? []).map((b) => ({ id: b.liga, nombre: `${limpio(b.varios)} sin repetir`, detalle: `Cada ${limpio(b.uno)} cuenta una vez` })), ...e.variables.filter((v) => esEnlace(v) && !e.bases?.some((b) => b.liga === v.id)).map((v) => ({ id: v.id, nombre: `${nombreVariable(v)}, sin repetir`, detalle: "Cada código cuenta una vez" }))].filter((x, k, l) => l.findIndex((y) => y.id === x.id) === k);
 /** Lo que cuenta un conteo: los registros o, sin repetir, los casos de otra base. */
 export const loQueCuenta = (e, i) => (!sinRepetir(i) ? limpio(e.varios) : limpio(e.bases?.find((b) => b.liga === i.distintos)?.varios) || `valores de ${definicion(e, i.distintos)}`);
+/** La base de donde viene lo que necesita un indicador, o null si todo se pregunta en el registro. */
+export const baseQueUsa = (e, i) => e.bases?.find((b) => [...necesarias(e, i)].some((id) => variableDe(e, id)?.base === b.id)) ?? null;
 /** Unidad de la cifra: "%" o la de su variable. */
 export const unidadDe = (e, i = elegido(e)) => (esPct(i) ? "%" : i.tipo === "conteo" ? loQueCuenta(e, i) : enSuUnidad(i) ? limpio(variableDe(e, i.num)?.unidad) : `${definicion(e, i.num)} ÷ ${definicion(e, i.den)}`);
 /** Un número con coma en los miles: "1,250". */

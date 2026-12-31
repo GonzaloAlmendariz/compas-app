@@ -5,6 +5,7 @@
 // 3. Lo que difiere no se decide solo: se conserva lo del estudio abierto salvo que la persona elija lo de la copia.
 // 4. Una decisión vale para los registros con los que se tomó. Si la copia trae otra versión de una fuente, sus decisiones sobre ella solo entran si se elige esa versión.
 import { unirFijados } from "./fijados.js";
+import { aparteDe, basesDe, llaveDe } from "./bases.js";
 import { unirInformadas } from "./informadas.js";
 import { unirNotas } from "./notas.js";
 import { clave, idDesde, limpio } from "../util.js";
@@ -21,9 +22,9 @@ export function unirCopia(e, otra, elegidas = {}) {
   if (!e.semilla || e.semilla !== otra.semilla) return { error: "El archivo es de otro estudio" };
   const diferencias = [], resumen = { fuentes: [], decisiones: 0, iguales: 0, casos: 0 }, elige = (id) => elegidas[id] === "otra";
   // Fuentes. renombra: id en la copia → id aquí, o null si no entra
-  const fuentes = [...e.fuentes], renombra = new Map(), reemplazadas = new Set();
-  for (const f of otra.fuentes) {
-    const aqui = e.fuentes.find((x) => x.id === f.id), k = huellaFuente(f), igual = e.fuentes.find((x) => huellaFuente(x) === k);
+  const todas = (x) => [...x.fuentes, ...basesDe(x).filter((b) => basesDe(e).some((y) => y.id === b.id)).flatMap((b) => b.fuentes)], mias = todas(e), fuentes = [...mias], renombra = new Map(), reemplazadas = new Set();
+  for (const f of todas(otra)) {
+    const aqui = mias.find((x) => x.id === f.id), k = huellaFuente(f), igual = mias.find((x) => huellaFuente(x) === k);
     if (igual) { renombra.set(f.id, igual.id); continue; }
     if (!aqui) { fuentes.push(f); renombra.set(f.id, f.id); resumen.fuentes.push(f.nombre); continue; }
     if (clave(aqui.archivo) !== clave(f.archivo) && aqui.medicion !== f.medicion) { // el mismo nombre para dos archivos distintos
@@ -34,7 +35,7 @@ export function unirCopia(e, otra, elegidas = {}) {
   }
   const traducir = (k) => { const p = k.split("|"), id = renombra.get(p[1]); return id ? [p[0], id, ...p.slice(2)].join("|") : null; };
   const registro = (r) => { const i = r.lastIndexOf(":"), id = renombra.get(r.slice(0, i)); return id ? `${id}${r.slice(i)}` : null; };
-  const variables = new Set(e.variables.map((v) => v.id));
+  const variables = new Set([...e.variables.map((v) => v.id), ...basesDe(e).map(llaveDe)]);
   // Decisiones sobre un valor
   const valores = Object.fromEntries(Object.entries(e.valores).filter(([k]) => !reemplazadas.has(deFuente(k))));
   for (const [k0, d] of Object.entries(otra.valores)) {
@@ -59,7 +60,7 @@ export function unirCopia(e, otra, elegidas = {}) {
   const pedidos = (e.pedidos ?? []).map((p) => { const q = !p.fuente && (otra.pedidos ?? []).find((x) => x.id === p.id), f = q?.fuente && renombra.get(q.fuente); return f ? { ...p, fuente: f } : p; }), otros = (otra.pedidos ?? []).filter((p) => !pedidos.some((x) => x.id === p.id)).map((p) => ({ ...p, fuente: (p.fuente && renombra.get(p.fuente)) || null }));
   const notas = unirNotas(e, otra), informadas = unirInformadas(e, otra); resumen.notas = notas.n; const suyas = informadas.length - (e.informadas?.length ?? 0); if (suyas) resumen.informadas = suyas;
   return {
-    cambio: { ...(otra.distintos?.length && { distintos: [...new Set([...(e.distintos ?? []), ...otra.distintos])] }), ...(otra.periodos && { periodos: { ...otra.periodos, ...Object.fromEntries(Object.entries(e.periodos ?? {}).filter(([, t]) => t)) } }), ...(otra.llaves?.length && { llaves: [...(e.llaves ?? []), ...otra.llaves].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i) }), ...(resumen.informadas && { informadas }), ...((e.fijados || otra.fijados) && { fijados: unirFijados(e, otra) }), ...(notas.n && { notas: notas.notas }), fuentes, valores, repetidos, padron: [...e.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...(Object.keys(mantenidos).length && { mantenidos }) }, resumen, diferencias,
+    cambio: { ...(otra.distintos?.length && { distintos: [...new Set([...(e.distintos ?? []), ...otra.distintos])] }), ...(otra.periodos && { periodos: { ...otra.periodos, ...Object.fromEntries(Object.entries(e.periodos ?? {}).filter(([, t]) => t)) } }), ...(otra.llaves?.length && { llaves: [...(e.llaves ?? []), ...otra.llaves].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i) }), ...(resumen.informadas && { informadas }), ...(basesDe(e).length && { bases: basesDe(e).map((b) => ({ ...b, fuentes: fuentes.filter((f) => f.medicion === aparteDe(b)) })) }), ...((e.sueltos || otra.sueltos) && { sueltos: { ...otra.sueltos, ...e.sueltos } }), ...((e.fijados || otra.fijados) && { fijados: unirFijados(e, otra) }), ...(notas.n && { notas: notas.notas }), fuentes: fuentes.filter((f) => !String(f.medicion).startsWith("#")), valores, repetidos, padron: [...e.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...(Object.keys(mantenidos).length && { mantenidos }) }, resumen, diferencias,
     estandar: JSON.stringify([e.variables, e.indicadores, e.reglas ?? []]) !== JSON.stringify([otra.variables, otra.indicadores, otra.reglas ?? []]),
   };
 }

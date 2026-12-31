@@ -4,7 +4,7 @@
 // Los demás textos, en estudio.informe.idiomas = { en: { clave: { texto, de } } }. "de" es el español que se tradujo: si cambia, la traducción queda por revisar.
 import { traductor, ABRE, CIERRA, LISTO, fijoEnIngles } from "../../textos/traductor.js";
 import { limpio } from "../util.js";
-import { MEDICIONES, enFormulario } from "./estandar.js";
+import { MEDICIONES, enRegistro } from "./estandar.js";
 import { gruposDe } from "./indicador.js";
 import { textosDe as textosDelFormulario, traducir, traduccion } from "./idiomas.js";
 import { CON_CITAS, TEXTOS, USA, cambiosDesdeInforme as cambiosEnEspanol, comentarioDe, incluidos, registrarInforme as registrarEnEspanol, textosDe } from "./informe.js";
@@ -30,7 +30,7 @@ export function textosDeInforme(e, archivo = "word") {
   const suelto = (id, lugar, texto, otros) => anadir(id, lugar, texto, { idiomas: i18n }, id, (f) => (y) => { const { idiomas } = f({ idiomas: y.informe?.idiomas ?? {} }), { idiomas: _, ...resto } = y.informe ?? {}; return { ...y, informe: { ...resto, ...(idiomas && { idiomas }) } }; }, otros);
   suelto("nombre", "Nombre del estudio", e.nombre); suelto("uno", "Unidad, en singular", e.uno); suelto("varios", "Unidad, en plural", e.varios);
   for (const i of incluidos(e)) anadir(`${i.id}/indicador`, "Indicador", i.nombre, i, "nombre", (f) => enLista("indicadores", i.id, f));
-  for (const v of enFormulario(e)) for (const [campo, lugar] of [["nombre", "Nombre de variable"], ["unidad", "Unidad de medida"]]) anadir(`${v.id}/${campo}`, lugar, v[campo], v, campo, (f) => enLista("variables", v.id, f));
+  for (const v of enRegistro(e)) for (const [campo, lugar] of [["nombre", "Nombre de variable"], ["unidad", "Unidad de medida"]]) anadir(`${v.id}/${campo}`, lugar, v[campo], v, campo, (f) => enLista("variables", v.id, f));
   for (const g of gruposDe(e)) suelto(`grupo:${g}`, "Grupo", g);
   for (const f of e.fuentes) suelto(`fuente:${f.id}`, "Fuente", f.nombre);
   for (const p of e.pedidos ?? []) if (!p.fuente) suelto(`pedido:${p.id}`, "Fuente prevista", p.nombre);

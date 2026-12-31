@@ -10,6 +10,7 @@ import { MEJORAS_EJEMPLO } from "../ejemplo/mejoras.js";
 import REGISTROS_EJEMPLO from "../ejemplo/registros.json";
 import REGISTROS_2025 from "../ejemplo/registros-2025.json";
 import { ESTUDIO_EJEMPLO } from "../ejemplo/estudio.js";
+import { ESTUDIO_ASISTENCIAS } from "../ejemplo/asistencias.js";
 import { ESTUDIO_TALLERES } from "../ejemplo/talleres.js";
 import { motivoFijada, tocadas } from "../dominio/medicion/fijados.js";
 import { alLlegar } from "../dominio/medicion/no-sabe.js";
@@ -24,8 +25,8 @@ export const trabajoDeEjemplo = () => ({
   decisiones: { repetidos: {}, homonimos: {} }, archivo: { nombre: "exportacion-ejemplo.xlsx", cargado: hoyIso(), ejemplo: true }, informeFicha: undefined, prueba: undefined, columnas: {}, evaluacion: undefined,
 });
 
-// "?ejemplo=agua" abre el de línea base y cierre
-const estudioDeEjemplo = () => structuredClone(new URLSearchParams(globalThis.location?.search ?? "").get("ejemplo") === "agua" ? ESTUDIO_EJEMPLO : ESTUDIO_TALLERES);
+// "?ejemplo=agua" abre el de línea base y cierre, y "?ejemplo=asistencias" el que relaciona dos bases
+const estudioDeEjemplo = () => structuredClone({ agua: ESTUDIO_EJEMPLO, asistencias: ESTUDIO_ASISTENCIAS }[new URLSearchParams(globalThis.location?.search ?? "").get("ejemplo")] ?? ESTUDIO_TALLERES);
 /** Lo que trae una página de entrega. null en la app completa. */
 export const ENCARGO = encargoAbierto();
 if (ENCARGO) guardarComo(`compas.entrega.${ENCARGO.estudio.sello}.${ENCARGO.estudio.pedidos[0].id}.${ENCARGO.estandar}`);

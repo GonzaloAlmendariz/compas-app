@@ -10,16 +10,21 @@
 // 2. Un código que no está en la otra base es un dato que falta: entra en el rango y se nombra. No vale cero ni se descarta.
 // 3. Los valores de la otra base se ordenan con las mismas reglas que los demás, y sus dudas van a Revisión.
 import { clave, idDesde, limpio } from "../util.js";
-import { conOpciones, identificacion, nombreVariable, variableDe } from "./estandar.js";
+import { conOpciones, dependeDe, identificacion, nombreVariable, variableDe } from "./estandar.js";
 import { difierenEnUna } from "./opciones-parecidas.js";
 import { claveCorreccion, leerCodigo, opcionCon, ordenar } from "./ordenar.js";
 
 export const basesDe = (e) => e.bases ?? [];
 export const baseDe = (e, v) => (v?.base ? basesDe(e).find((b) => b.id === v.base) ?? null : null);
+/** Todo lo que se pregunta en las otras bases, con su código. */
+export const preguntasDeBases = (e) => basesDe(e).flatMap((b) => [llave(b), ...variablesDeBase(e, b)]);
 export const variablesDeBase = (e, b) => e.variables.filter((v) => v.base === b.id);
 export const llaveDe = (b) => `${b.id}_codigo`;
 /** La medición de sus fuentes: propia, para que nada las confunda con registros del estudio. */
 export const aparteDe = (b) => `#${b.id}`;
+
+/** A qué pertenece una fuente: su base relacionada o el propio estudio. Los dos dicen qué es un registro, con uno y varios. */
+export const duenoDe = (e, f) => basesDe(e).find((b) => aparteDe(b) === f?.medicion) ?? e;
 
 const llave = (b) => ({ id: llaveDe(b), uso: "identificacion", clase: "codigo", nombre: `Código de ${limpio(b.uno) || "cada caso"}`, pregunta: "", ayuda: "", prefijo: b.prefijo ?? "", cifras: b.cifras ?? 0 });
 /** La otra base como un estudio propio: sirve para leer su archivo y ordenarla con las mismas reglas. */
@@ -89,8 +94,11 @@ export function uniones(e, orden) {
 const nombreDeLiga = (e, b, c) => { const v = variableDe(e, b.liga); return v?.opciones?.find((o) => o.valor === c)?.rotulo ?? String(c); };
 /** El código de la otra base como se guarda en el registro: el de una respuesta es su nombre en Kobo. */
 const comoLiga = (e, b, codigo) => { const v = variableDe(e, b.liga); return conOpciones(v) ? opcionCon(v, codigo)?.valor ?? null : v.clase === "codigo" ? leerCodigo(v, codigo) : codigo; };
-/** Corrige el código en los registros que lo traen mal. No cambia lo que llegó: es una corrección con autor y motivo. */
+/** Si se unen por una respuesta, los registros traen un valor del estándar: lo que está mal escrito es la otra base, y ahí se corrige. */
+export const seCorrigeEnLaBase = (e, b) => conOpciones(variableDe(e, b.liga));
+/** Corrige el código donde está mal. No cambia lo que llegó: es una corrección con autor y motivo. */
 export function corregirLiga(e, suelto, codigo, firma) {
+  if (seCorrigeEnLaBase(e, suelto.base)) { const suya = ordenadas(e).find((x) => x.base.id === suelto.base.id), filas = suya.orden.registros.filter((r) => r.codigo === codigo); return { valores: { ...e.valores, ...Object.fromEntries(filas.map((r) => [claveCorreccion(llave(suelto.base), r.fuente.id, r.fila), { valor: suelto.codigo, ...firma }])) } }; }
   const v = variableDe(e, suelto.base.liga), valor = comoLiga(e, suelto.base, codigo), origen = (r) => r.aportes?.[v.id] ?? r;
   return { valores: { ...e.valores, ...Object.fromEntries(suelto.registros.map((r) => { const o = origen(r); return [claveCorreccion(v, o.fuente.id, o.fila), { valor, ...firma }]; })) } };
 }
@@ -129,6 +137,26 @@ export function conBase(e, { nombre, uno, varios, liga, prefijo = "", cifras = 0
 export function ponerFuente(e, b, f, reemplaza) {
   const ids = [...e.fuentes, ...basesDe(e).flatMap((x) => x.fuentes)].map((x) => x.id), nueva = { ...f, id: reemplaza ?? idDesde(`${b.id} ${f.nombre}`, ids), medicion: aparteDe(b) };
   return { fuente: nueva, bases: basesDe(e).map((x) => (x.id !== b.id ? x : { ...x, fuentes: reemplaza ? x.fuentes.map((y) => (y.id === reemplaza ? nueva : y)) : [...x.fuentes, nueva] })) };
+}
+/** Lee el archivo de una base con las columnas ya elegidas. columnas: { [id de variable]: número de columna } */
+export const leerDeBase = (e, b, armar, { hoja, columnas, nombre, archivo, cargada }) => armar(comoEstudio(e, b), { hoja, columnas, nombre, archivo, medicion: aparteDe(b), pregunta: "igual", cargada });
+/** Con el estudio y lo que se sabe de cada columna, crea la base con sus preguntas y sus registros. codigo: número de la columna con el código. nueva: pregunta que se añade al registro para llevar ese código */
+export function relacionarArchivo(e, armar, { nombre, uno, varios, liga, nueva, codigo, variables, columnas, hoja, archivo, archivoNombre, cargada }) {
+  const x = nueva ? { ...e, variables: [...e.variables, nueva] } : e, v = variableDe(x, nueva ? nueva.id : liga), forma = v.clase === "codigo" ? { prefijo: v.prefijo ?? "", cifras: v.cifras ?? 0 } : {};
+  const r = conBase(x, { nombre, uno, varios, liga: v.id, ...forma, variables }), f = leerDeBase(r.e, r.base, armar, { hoja, nombre: archivoNombre, archivo, cargada, columnas: { [llaveDe(r.base)]: codigo, ...Object.fromEntries(Object.entries(columnas).filter(([id]) => r.cual.has(id)).map(([id, j]) => [r.cual.get(id), j])) } }), { bases } = ponerFuente(r.e, r.base, f);
+  return { base: r.base, fuente: f, cambio: { bases, variables: r.e.variables } };
+}
+/** La pregunta que un registro necesita para decir a quién corresponde, cuando todavía no la tiene. */
+export const preguntaDeCodigo = (e, uno, forma) => ({ id: idDesde(`codigo ${uno}`, [...e.variables, ...e.indicadores, ...basesDe(e)].map((x) => x.id)), clase: "codigo", enlaza: true, nombre: `Código de ${limpio(uno)}`, pregunta: `Código de ${limpio(uno)}`, ayuda: "", prefijo: forma?.prefijo ?? "", cifras: forma?.cifras ?? 0 });
+/** Qué usa algo de una base, para no quitarla sin saberlo. */
+export function usosDeBase(e, b) {
+  const suyas = new Set(variablesDeBase(e, b).map((v) => v.id)), en = (l) => l.some((id) => suyas.has(id));
+  return [...usanBase(e, b).map((n) => `"${n}"`), ...e.variables.filter((v) => !v.base && en([...dependeDe(e, v), ...[v.si, ...(v.ademas ?? [])].filter(Boolean).flatMap((c) => (c.o ?? [c]).map((x) => x.v))])).map((v) => `"${nombreVariable(v)}"`)];
+}
+/** El estudio sin esa base, sus preguntas y lo que se decidió sobre ella. La pregunta que lleva el código se queda: tiene sus respuestas. */
+export function sinBase(e, b) {
+  const suyas = new Set(variablesDeBase(e, b).map((v) => v.id)), fuentes = new Set((basesDe(e).find((x) => x.id === b.id) ?? b).fuentes.map((f) => f.id)), sin = (o, f) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => !f(k)));
+  return { bases: basesDe(e).filter((x) => x.id !== b.id), variables: e.variables.filter((v) => !suyas.has(v.id)), valores: sin(e.valores, (k) => fuentes.has(k.split("|")[1])), repetidos: sin(e.repetidos, (k) => k.startsWith(`${aparteDe(b)}|`)), sueltos: sin(e.sueltos, (k) => k.startsWith(`${b.id}|`)), ...(e.reglas && { reglas: e.reglas.filter((r) => ![r.a, r.b, r.si?.v, r.debe?.v].some((v) => suyas.has(v))) }) };
 }
 /** Las variables e indicadores que usan algo de una base, para decirlo antes de quitarla. */
 export function usanBase(e, b) {

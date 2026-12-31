@@ -19,7 +19,7 @@ import { deSerie, fechaEnTexto, leerFecha, ordenDeFechas, tiempo } from "./fecha
 import { claveTabla, interior, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
 import { laQuePide, partes } from "./especificar.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
-import { ordenadas, porRelacionar, relacionar } from "./bases.js";
+import { ordenadas, porRelacionar, relacionar, uniones } from "./bases.js";
 import { aportaRegistro, completos, corresponde, papel, valorDe } from "./evaluar.js";
 
 /** Código en su forma estándar, o null si no se puede leer. */
@@ -319,14 +319,15 @@ function proponerDesdeOtras(lecturas, deOtro = []) {
 }
 
 /** Cuántos datos esperan a una persona, en todo el estudio o en una fuente. */
-export const porResolver = (rev, f) => (!f ? rev.pendientes.length + rev.repetidos.length + rev.contradicciones.length : rev.pendientes.filter((l) => l.fuente.id === f.id).length + rev.repetidos.filter((r) => r.registros.some((x) => x.fuente.id === f.id)).length + rev.contradicciones.filter((x) => x.registro.fuente.id === f.id).length);
+export const porResolver = (rev, f) => (!f ? rev.pendientes.length + rev.repetidos.length + rev.contradicciones.length + (rev.sueltos?.length ?? 0) : rev.pendientes.filter((l) => l.fuente.id === f.id).length + rev.repetidos.filter((r) => r.registros.some((x) => x.fuente.id === f.id)).length + rev.contradicciones.filter((x) => x.registro.fuente.id === f.id).length + (rev.sueltos ?? []).filter((x) => x.registros.some((r) => r.fuente.id === f.id)).length);
 /** Lo que espera a una persona y lo que ya decidió. */
 export function revision(e, orden) {
   const aparte = ordenadas(e).map((x) => x.orden), lecturas = [orden, ...aparte].flatMap((o) => [...o.lecturas.values()]); // lo que hay que decidir en una base relacionada se revisa junto con lo demás
   const repetidos = [orden, ...aparte].flatMap((o) => [...o.grupos]).filter(([, g]) => g.length > 1 && (g.some((r) => r.conflicto) || g.some((r) => r.id === e.repetidos[g[0].clave]?.registro)))
     .map(([k, g]) => ({ clave: k, codigo: g[0].codigo, medicion: g[0].medicion, registros: g, decision: g.some((r) => r.id === e.repetidos[k]?.registro) ? e.repetidos[k] : null }));
+  const unidas = uniones(e, orden);
   const contra = orden.registros.flatMap((r) => (r.contradice ?? []).map((x) => ({ ...x, registro: r })));
-  return { contradicciones: contra.filter((x) => !x.decision), mantenidas: contra.filter((x) => x.decision), pendientes: lecturas.filter((l) => !l.decision), resueltas: lecturas.filter((l) => l.decision), repetidos: repetidos.filter((x) => !x.decision), elegidos: repetidos.filter((x) => x.decision) };
+  return { contradicciones: contra.filter((x) => !x.decision), mantenidas: contra.filter((x) => x.decision), pendientes: lecturas.filter((l) => !l.decision), resueltas: lecturas.filter((l) => l.decision), repetidos: repetidos.filter((x) => !x.decision), elegidos: repetidos.filter((x) => x.decision), sueltos: unidas.flatMap((u) => u.sueltos.filter((x) => !x.decision)), revisados: unidas.flatMap((u) => u.sueltos.filter((x) => x.decision)) };
 }
 
 /** Junta las filas con el mismo valor en la misma fuente, para decidirlas de una vez: un 99 que se repite o los espacios en blanco. Los códigos no: cada uno es otro caso. */

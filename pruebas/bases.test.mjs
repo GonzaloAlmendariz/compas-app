@@ -1,13 +1,19 @@
 // Bases relacionadas por un código. Las cuentas de cada prueba están hechas a mano.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { conBase, conBase as relacionarCon, corregirLiga, parecidoEn, proponerLiga, uniones } from "../src/dominio/medicion/bases.js";
+import { conBase, conBase as relacionarCon, corregirLiga, parecidoEn, proponerLiga, relacionarArchivo, sinBase, uniones } from "../src/dominio/medicion/bases.js";
 import { cuenta, enFormulario, necesarias, preguntasDelIndicador, validarEstandar } from "../src/dominio/medicion/estandar.js";
 import { renombrar, retirarVariable } from "../src/dominio/medicion/editar.js";
 import { calcular, contar, cruzar, efectos, efectoFuentes } from "../src/dominio/medicion/indicador.js";
-import { ordenar, revision } from "../src/dominio/medicion/ordenar.js";
+import { ordenar, porResolver, revision } from "../src/dominio/medicion/ordenar.js";
 import { porPeriodo } from "../src/dominio/medicion/tablero.js";
 import { calculosDe, xlsform } from "../src/dominio/medicion/xlsform.js";
+import { expediente } from "../src/dominio/medicion/entregas.js";
+import { armarFuente } from "../src/datos/fuentes.js";
+import { empacar } from "../src/datos/paquete.js";
+import { revisarEstudio } from "../src/datos/almacen.js";
+import { unirCopia } from "../src/dominio/medicion/unir.js";
+import { tocadas } from "../src/dominio/medicion/fijados.js";
 
 const op = (...l) => l.map((rotulo) => ({ valor: rotulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), rotulo }));
 const ind = (id, tipo, x) => ({ id, nombre: id, origen: "Equipo técnico", meta: null, tipo, une: "todas", cond: [], base: [], num: null, den: null, ...x });
@@ -127,4 +133,39 @@ test("la relación sigue al cambio de nombre y se va con su código", () => {
 test("un estudio sin bases calcula igual que antes", () => {
   const e = estudio([ind("i_1", "conteo")]); delete e.bases; e.variables = e.variables.filter((v) => !v.base && !v.enlaza);
   assert.equal(contar(e, ordenar(e).registros).cifra, 8);
+});
+
+test("se guarda comprimido y vuelve igual, con sus bases", () => {
+  const e = estudio([ind("i", "conteo", {})]), b = e.bases[0], muchas = Array.from({ length: 300 }, (_, k) => ({ ...b.fuentes[0].filas[0], [`${b.id}_codigo`]: `X-${k}` })), g = { ...e, bases: [{ ...b, fuentes: [{ ...b.fuentes[0], filas: muchas }] }] };
+  const p = empacar(g); assert.equal(p.bases[0].fuentes[0].filas, undefined); assert.equal(p.fuentes, g.fuentes);
+  const v = revisarEstudio(JSON.parse(JSON.stringify(p))); assert.equal(v.bases[0].fuentes[0].filas.length, 300); assert.deepEqual(v.bases[0].fuentes[0].filas[7], muchas[7]);
+  assert.throws(() => revisarEstudio({ ...e, bases: [{ ...b, liga: "nada" }] }), /base relacionada incompleta/);
+  assert.throws(() => revisarEstudio({ ...e, bases: [] }), /base relacionada incompleta/);
+});
+test("lo que falta relacionar espera en Revisión hasta que alguien lo decide", () => {
+  const [e, o] = con(ind("i", "conteo", {})), rev = revision(e, o); assert.equal(rev.sueltos.length, 1); assert.equal(porResolver(rev), rev.pendientes.length + 1);
+  const d = { ...e, sueltos: { [rev.sueltos[0].clave]: { autor: "Ana", fecha: "2026-12-31", motivo: "No está inscrita" } } }, r2 = revision(d, ordenar(d)); assert.equal(r2.sueltos.length, 0); assert.equal(r2.revisados.length, 1);
+});
+test("al unir una copia entra la fuente que la otra persona añadió a la base", () => {
+  const e = estudio([ind("i", "conteo", {})]), b = e.bases[0], f = b.fuentes[0], nueva = { ...f, id: "otra_lista", nombre: "Otra lista", archivo: "otra.xlsx", filas: [{ ...f.filas[0], [Object.keys(f.columnas)[0]]: "P-07" }] };
+  const otra = { ...e, bases: [{ ...b, fuentes: [f, nueva] }] }, u = unirCopia(e, otra); assert.deepEqual(u.resumen.fuentes, ["Otra lista"]); assert.equal(u.cambio.fuentes.length, e.fuentes.length); assert.equal(u.cambio.bases[0].fuentes.length, 2); assert.equal(u.estandar, false);
+});
+test("con datos fijados no se cambia la otra base, y sí se puede añadir una nueva", () => {
+  const e = { ...estudio([ind("i", "conteo", {})]), fijados: { registro: [{ accion: "fijar", fecha: "2026-12-31", autor: "Ana" }] } }, b = e.bases[0];
+  assert.equal(tocadas(e, { ...e, bases: [{ ...b, fuentes: [{ ...b.fuentes[0], filas: b.fuentes[0].filas.slice(1) }] }] }).length, 1);
+  assert.equal(tocadas(e, { ...e, bases: [b, { ...b, id: "nueva" }] }).length, 0);
+});
+test("si se une por una respuesta, el nombre mal escrito se corrige en la otra base", () => {
+  const e0 = estudio([ind("i", "conteo", {})]), hoja = { filas: [["TEMA", "HORAS"], ["Riego", 4], ["Siembr", 6]] }, r = relacionarArchivo({ ...e0, bases: [], variables: e0.variables.filter((v) => !v.base) }, armarFuente, { nombre: "Temas", uno: "tema", varios: "temas", liga: "tema", codigo: 0, variables: [{ id: "horas", clase: "entero", nombre: "Horas", pregunta: "HORAS", minimo: 0, maximo: 99 }], columnas: { horas: 1 }, hoja, archivo: "temas.csv", archivoNombre: "temas", cargada: "2026-12-31" });
+  const e = { ...e0, ...r.cambio, valores: {} }, [u] = uniones(e, ordenar(e)); // dos sesiones de siembra
+  assert.deepEqual([u.unidos, u.sueltos.length, u.sueltos[0].codigo, u.sueltos[0].propuesta.codigo], [6, 1, "Siembra", "SIEMBR"]);
+  const d = { ...e, ...corregirLiga(e, u.sueltos[0], "SIEMBR", { autor: "Ana", fecha: "2026-12-31", motivo: "Falta una letra" }) }, o = ordenar(d), [v] = uniones(d, o);
+  assert.deepEqual([v.unidos, v.sueltos.length], [8, 0]); assert.deepEqual(o.registros.map((x) => x.valores.horas), [4, 4, 6, 4, 4, 6, 4, 4]); assert.equal(d.fuentes, e.fuentes);
+  const s = { ...d, ...sinBase(d, r.base) }; assert.equal(s.bases.length, 0); assert.deepEqual(s.valores, {}); assert.equal(s.variables.some((x) => x.base), false);
+});
+test("el expediente sin códigos no muestra el de la otra base y permite unir las dos hojas", () => {
+  const [e, o] = con(ind("i", "conteo", { distintos: "quien" })), l = e.variables.find((v) => v.enlaza).id, w = l === "quien" ? e : { ...e, indicadores: [{ ...e.indicadores[0], distintos: l }] }, h = expediente(w, w === e ? o : ordenar(w), { semilla: "x" }), de = (n) => h.find((x) => x.nombre === n).filas;
+  assert.doesNotMatch(JSON.stringify(h), /P-0\d|p 1/);
+  const base = de("base"), j = base[0].indexOf(l), otra = new Set(de(`con_${e.bases[0].id}`).slice(1).map((f) => f[0])); assert.equal(base.slice(1).filter((f) => otra.has(f[j])).length, 6); // ocho asistencias, menos P-07 y la que no trae código
+  assert.equal(de("calculo").find((f) => /sin repetir/.test(f[0]))[1].v, 5); // P-01 a P-04 y P-07
 });

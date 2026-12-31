@@ -6,7 +6,7 @@ import { nombreRepeticion, repeticionesDe, resumenesDe, usadasEn } from "./repet
 
 const SI = /^(si|yes)$/, SEPARA = /(region|provincia|distrito|comunidad|localidad|centro poblado|zona|sede|(^|[^a-z])(sexo|genero|area)([^a-z]|$))/;
 /** Variables que ningún indicador, cruce ni condición usa, y que se pueden contar. */
-export function sinUso(e) { return sinUsar(e).filter((v) => ["opciones", "multiple", "entero", "calculada"].includes(v.clase) && !esFecha(v)); }
+export function sinUso(e) { return sinUsar(e).filter((v) => !v.base && ["opciones", "multiple", "entero", "calculada"].includes(v.clase) && !esFecha(v)); }
 
 /** Lo mismo con lo que se pregunta por cada integrante: [{ grupo, preguntas }]. Queda fuera lo que se abre con una condición u otra, porque su total no sale de un solo conteo. */
 export const adentroSinUso = (e) => repeticionesDe(e).map((r) => ({ grupo: r, preguntas: r.preguntas.filter((p) => !usadasEn(r, resumenesDe(e, r.id)).includes(p) && !bastaUna(p)) })).filter((x) => x.preguntas.length);

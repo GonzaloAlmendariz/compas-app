@@ -2,8 +2,8 @@
 //
 // No lleva los valores originales, las decisiones ni las fórmulas: para eso está el expediente. Un registro apartado por repetido no entra.
 // Una pregunta de varias respuestas ocupa una variable por opción, con 1 si se eligió. Lo que falta o no corresponde queda vacío.
-import { porCondiciones, esConteo, enFormulario, enunciado, identificacion, MEDICIONES, nombreIndicador, nombreVariable, unidadDe } from "./estandar.js";
-import { claveDeCasos } from "./entregas.js";
+import { porCondiciones, esConteo, enRegistro, enunciado, identificacion, MEDICIONES, nombreIndicador, nombreVariable, unidadDe } from "./estandar.js";
+import { claveDeCasos, clavesDeEnlace } from "./entregas.js";
 import { aportaRegistro, completos, papel, valorDe } from "./evaluar.js";
 import { gruposDe } from "./indicador.js";
 import { pesador, ponderada } from "./pesos.js";
@@ -17,8 +17,9 @@ export function baseEstadistica(e, orden, { sinCodigos = true } = {}) {
   poner("caso", sinCodigos ? "Número asignado al caso" : id.pregunta, caso, { tipo: "texto" });
   poner("medicion", "Medición", (r) => lugar(ms.map((m) => m.id), r.medicion), { valores: lista(ms.map((m) => m.nombre)) });
   if (grupos.length) poner("grupo", "Grupo asignado en el padrón", (r) => lugar(grupos, r.grupo), { valores: lista(grupos) });
-  for (const v of enFormulario(e)) {
+  for (const v of enRegistro(e)) {
     if (v === id) continue;
+    if (v.clase === "codigo") { const n = clavesDeEnlace(e, orden, v, sinCodigos); poner(v.id, sinCodigos ? `Número asignado. ${nombreVariable(v)}` : nombreVariable(v), (r) => n(r.valores[v.id]), { tipo: "texto" }); continue; }
     const de = (r) => { const d = valorDe(e, r, v.id); return d.estado === "dato" ? d.x : null; }, texto = v.clase === "calculada" && !esConteo(v) ? `${nombreVariable(v)}, calculada` : `${enunciado(e, v)}${v.fecha ? " Fecha como número de día, contado desde el 30 dic 1899" : ""}`;
     if (v.clase === "multiple") for (const o of v.opciones) poner(`${v.id}_${o.valor}`, `${o.rotulo}. ${texto}`, (r) => { const x = de(r); return x === null ? null : Number(x.split(" ").includes(o.valor)); }, { valores: SI_NO, de: v.id, opcion: o.valor });
     else if (v.opciones) poner(v.id, texto, (r) => lugar(v.opciones.map((o) => o.valor), de(r)), { valores: lista(v.opciones.map((o) => o.rotulo)), de: v.id });

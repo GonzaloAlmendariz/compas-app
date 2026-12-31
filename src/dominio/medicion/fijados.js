@@ -17,7 +17,7 @@ const deMedicion = (x) => (x.fuente ?? x.registro?.fuente)?.medicion ?? x.medici
 export function abiertosDe(e, rev) {
   if (!rev || !fijadas(e).length) return rev;
   const abierta = (x) => !fijadaEn(e, deMedicion(x));
-  return { ...rev, pendientes: rev.pendientes.filter(abierta), repetidos: rev.repetidos.filter(abierta), contradicciones: rev.contradicciones.filter(abierta) };
+  return { ...rev, pendientes: rev.pendientes.filter(abierta), repetidos: rev.repetidos.filter(abierta), contradicciones: rev.contradicciones.filter(abierta), ...(rev.sueltos && { sueltos: rev.sueltos.filter((x) => x.registros.some((r) => !fijadaEn(e, r.fuente.medicion))) }) };
 }
 
 const falta = ({ autor }) => (!limpio(autor) ? "Falta la persona responsable" : "");
@@ -35,8 +35,9 @@ const deValor = (k) => k.split("|")[1], deMantenido = (k) => { const r = k.split
 /** Mediciones fijadas cuyos datos cambiarían al pasar de un estudio al otro. Leer los datos de otra forma, como confirmar una equivalencia, no los cambia. */
 export function tocadas(antes, despues) {
   const cerradas = fijadas(antes).filter((m) => fijadaEn(despues, m.id)).map((m) => m.id); if (!cerradas.length) return [];
-  const out = new Set(), marcar = (m) => { if (cerradas.includes(m)) out.add(m); }, a = new Map(antes.fuentes.map((f) => [f.id, f])), b = new Map(despues.fuentes.map((f) => [f.id, f]));
-  if (antes.fuentes !== despues.fuentes) for (const id of new Set([...a.keys(), ...b.keys()])) {
+  const out = new Set(), marcar = (m) => { if (String(m).startsWith("#")) cerradas.forEach((x) => out.add(x)); else if (cerradas.includes(m)) out.add(m); }; // una base relacionada da datos a todas las mediciones
+  const ya = new Set((antes.bases ?? []).map((x) => x.id)), deBases = (x) => (x.bases ?? []).filter((y) => ya.has(y.id)).flatMap((y) => y.fuentes), a = new Map([...antes.fuentes, ...deBases(antes)].map((f) => [f.id, f])), b = new Map([...despues.fuentes, ...deBases(despues)].map((f) => [f.id, f]));
+  if (antes.fuentes !== despues.fuentes || antes.bases !== despues.bases) for (const id of new Set([...a.keys(), ...b.keys()])) {
     const [x, y] = [a.get(id), b.get(id)];
     if (x === y || (x && y && x.medicion === y.medicion && igual(x.filas, y.filas) && igual(x.columnas, y.columnas) && igual(x.fijos, y.fijos))) continue;
     if (x) marcar(x.medicion); if (y) marcar(y.medicion);

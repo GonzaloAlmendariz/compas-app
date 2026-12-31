@@ -35,3 +35,24 @@
   .tablero__barra { gap: var(--e-2) var(--e-3); } .filtro { flex: 1 1 140px; flex-direction: column; align-items: stretch; gap: 2px; } .filtro select { width: 100%; min-width: 0; max-width: none; } .tablero__barra .segmentado { flex: 1 1 100%; margin: 0; } .tablero__barra .segmentado button { flex: 1; }
   .tabla--tablero tbody th, .tabla--tablero thead th:first-child { min-width: 132px; max-width: 132px; white-space: normal; }
 }
+
+/* Bases relacionadas */
+.suelto { display: flex; flex-direction: column; gap: var(--e-1); }
+.mapa-bases { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, .7fr) minmax(0, 1fr); gap: var(--e-4) 0; align-items: center; } .mapa-bases.es-sola { grid-template-columns: minmax(0, 1fr); }
+.base-caja { display: flex; flex-direction: column; gap: var(--e-2); height: 100%; padding: var(--e-5); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); } .base-caja--centro { border-color: var(--marca-linea); background: var(--marca-fondo); }
+.base-caja h2 { font-size: var(--t-seccion); overflow-wrap: anywhere; } .base-caja__n { color: var(--tinta-2); } .base-caja__n b { font-size: var(--t-titulo); color: var(--tinta); font-variant-numeric: tabular-nums; }
+.base-caja__preguntas { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); margin: 0; padding: 0; list-style: none; font-size: var(--t-apoyo); color: var(--tinta-2); } .base-caja__preguntas li + li::before { content: ""; }
+.base-caja__pie { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); margin-top: auto; padding-top: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); }
+.base-union { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--e-2); padding: 0 var(--e-4); text-align: center; } .base-union::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 2px solid var(--marca-3); }
+.base-union__dato { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--e-2); align-items: center; max-width: 100%; padding: var(--e-2) var(--e-3); background: var(--superficie); border: 1px solid var(--marca-linea); border-radius: var(--r-2); text-align: left; } .base-union__dato svg { color: var(--marca); } .base-union__dato b { font-size: var(--t-apoyo); } .base-union__dato small { grid-column: 2; }
+.base-union small { font-size: var(--t-nota); color: var(--tinta-2); } .base-union > .base-union__barra { display: none; }
+.base-union__barra { display: block; width: 100%; max-width: 420px; height: 8px; border-radius: var(--r-capsula); background: var(--superficie-2); overflow: hidden; } .base-union__barra i { display: block; height: 100%; background: var(--marca); }
+.bases__nueva { flex-direction: row; align-items: center; justify-content: space-between; } .bases__nueva p { max-width: 70ch; } .bases__nueva .botones { flex: none; }
+.bases__hechos { display: grid; gap: var(--e-1); margin: 0; padding: 0; list-style: none; } .bases__hechos li { display: flex; align-items: baseline; gap: var(--e-2); }
+.bases__archivos { margin: 0; padding: 0; list-style: none; } .bases__archivos li { display: flex; align-items: center; justify-content: space-between; gap: var(--e-4); padding: var(--e-3) 0; border-top: 1px solid var(--linea); } .bases__archivos small { display: block; font-size: var(--t-apoyo); color: var(--tinta-2); overflow-wrap: anywhere; }
+.relacion { display: flex; flex-direction: column; gap: var(--e-4); } .relacion__liga { display: grid; grid-template-columns: minmax(0, 300px) auto minmax(0, 300px); justify-content: start; align-items: end; gap: var(--e-2) var(--e-3); margin: 0; padding: 0; border: 0; } .relacion__liga legend { padding: 0 0 var(--e-2); font-weight: 600; } .relacion__liga > svg { margin-bottom: 9px; color: var(--marca); }
+.relacion__prueba { display: flex; flex-direction: column; gap: var(--e-2); }
+@media (max-width: 760px) {
+  .mapa-bases { grid-template-columns: minmax(0, 1fr); gap: 0; } .base-caja { grid-row: auto !important; height: auto; padding: var(--e-4); } .base-union { padding: var(--e-3) 0; } .base-union::before { inset: 0 auto 0 50%; border-top: 0; border-left: 2px solid var(--marca-3); }
+  .bases__nueva { flex-direction: column; align-items: stretch; } .relacion__liga { grid-template-columns: minmax(0, 1fr); } .relacion__liga > svg { margin: 0 auto; transform: rotate(90deg); }
+}

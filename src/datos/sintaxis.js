@@ -7,7 +7,7 @@ const cifra = (x) => String(Number(x.toFixed(10))), llano = (t) => String(t).rep
 /** Parte una línea larga en los espacios. SPSS corta las de más de 256 caracteres. Ninguna empieza con un signo de cuenta: un asterisco al inicio se lee como comentario. */
 const partir = (t, sangria = "    ", max = 110) => { const out = []; let l = ""; for (const p of t.split(/ (?![*+/-] )/)) { if (l && (l + p).length > max) { out.push(l.trimEnd()); l = sangria; } l += `${p} `; } return [...out, l.trimEnd()].join("\n"); };
 
-const omitidos = (S) => (S.omitidos.length ? `No se calculan aquí, porque usan escalas, totales o fechas${S.pesada ? ", o son una mediana con pesos, que cada programa define a su manera" : ""}: ${S.omitidos.join(", ")}. Su valor en cada registro sí está en la base` : "");
+const omitidos = (S) => (S.omitidos.length ? `No se calculan aquí, porque cuentan sin repetir o usan escalas, totales o fechas${S.pesada ? ", o son una mediana con pesos, que cada programa define a su manera" : ""}: ${S.omitidos.join(", ")}. Su valor en cada registro sí está en la base` : "");
 
 export function escribirSps(e, orden, opciones) {
   const S = calculoEn(e, orden, "spss", opciones), nota = (t) => partir(`* ${llano(t).replace(/\.+$/, "")}.`, "  "), texto = (t) => `'${llano(t).replaceAll("'", "''")}'`;

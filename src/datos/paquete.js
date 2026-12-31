@@ -27,8 +27,17 @@ export function extraerFilas(t) {
   hechos.set(out, t);
   return out;
 }
-export const empacar = (e) => (e?.fuentes?.some((f) => f.filas.length >= DESDE) ? { ...e, fuentes: e.fuentes.map((f) => { if (f.filas.length < DESDE) return f; const { filas, ...x } = f; return { ...x, paquete: comprimirFilas(filas) }; }) } : e);
-export const desempacar = (e) => (Array.isArray(e?.fuentes) && e.fuentes.some((f) => typeof f?.paquete === "string") ? { ...e, fuentes: e.fuentes.map((f) => { if (typeof f?.paquete !== "string") return f; const { paquete, ...x } = f; return { ...x, filas: extraerFilas(paquete) }; }) } : e);
+const guardada = (f) => { if (!(f?.filas?.length >= DESDE)) return f; const { filas, ...x } = f; return { ...x, paquete: comprimirFilas(filas) }; };
+const abierta = (f) => { if (typeof f?.paquete !== "string") return f; const { paquete, ...x } = f; return { ...x, filas: extraerFilas(paquete) }; };
+/** Cambia las fuentes de un estudio y las de sus bases relacionadas. Si ninguna cambia, devuelve el mismo estudio. */
+function conFuentes(e, f) {
+  if (!Array.isArray(e?.fuentes)) return e;
+  const lista = (l) => { const n = l.map(f); return n.some((x, i) => x !== l[i]) ? n : l; }, fuentes = lista(e.fuentes);
+  const bases = Array.isArray(e.bases) ? e.bases.map((b) => { if (!Array.isArray(b?.fuentes)) return b; const l = lista(b.fuentes); return l === b.fuentes ? b : { ...b, fuentes: l }; }) : null, otras = bases?.some((b, i) => b !== e.bases[i]);
+  return fuentes === e.fuentes && !otras ? e : { ...e, fuentes, ...(otras && { bases }) };
+}
+export const empacar = (e) => conFuentes(e, guardada);
+export const desempacar = (e) => conFuentes(e, abierta);
 
 // Los registros de la evaluación con ficha, con sus valores como columnas. El identificador y la fecha de envío van con un prefijo que ningún encabezado lleva
 const PROPIO = "\u0001", deRegistros = new WeakMap();
