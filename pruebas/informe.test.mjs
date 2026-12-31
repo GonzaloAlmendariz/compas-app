@@ -36,7 +36,7 @@ function bienArmado(zip) {
 test("informe: cifra, cambio, avance y rango de un estudio pequeño", () => {
   const m = de(chico()); // 50 % y 80 %: 30 puntos de los 40 que pedía la meta de 90, un 75 %. Con la escuela por revisar, entre 2/5 y 3/5
   assert.deepEqual([m.primera.cifra, m.ultima.cifra, r1(m.cambio), r1(m.avance), m.primera.minimo, m.primera.maximo], [50, 80, 30, 75, 40, 60]);
-  assert.match(m.estadoMeta, /^75\s% de avance$/); assert.match(m.oraciones.join(" "), /50\.0\s%: 2 de 4 escuelas con dato\..*80\.0\s%: 4 de 5 escuelas con dato\. Son 30\.0 puntos porcentuales más\. La meta es 90\s%\.$/);
+  assert.match(m.estadoMeta, /^75\s% de avance$/); assert.match(m.oraciones.join(" "), /50\.0\s%: 2 de 4 escuelas con dato\..*80\.0\s%: 4 de 5 escuelas con dato\. Son 30\.0 puntos porcentuales más\. La meta es 90\s% o más\.$/);
   assert.match(m.limitaciones[0], /^Línea base: 1 escuela por revisar\. Con ese dato, la cifra quedaría entre 40\.0\s% y 60\.0\s%\.$/);
   assert.deepEqual(m.distribucion.map((d) => d.partes.map((p) => [p.rotulo, p.n, p.pct])), [[["Sí", 2, 50], ["No", 2, 50]], [["Sí", 4, 80], ["No", 1, 20]]]);
 });
@@ -137,6 +137,24 @@ test("informe: comparación entre grupos y decisiones con efecto", () => {
   assert.deepEqual([d.total, d.conEfecto.length, d.conEfecto[0].cifra, d.conEfecto[0].minimo, d.conEfecto[0].maximo], [1, 1, 60, 40, 40]);
   const w = bienArmado(escribirInforme(de(e), HOY))["word/document.xml"]; assert.match(w, /Decisiones con efecto en la cifra/); assert.match(w, /La única decisión sobre la respuesta mueve la cifra/);
 });
+test("informe: mismos casos en ambas mediciones, sin sus códigos", () => {
+  // Base: sí, no, sí, no y uno por revisar. Cierre sin la 005 y con la 006: sí, sí, no, no y sí. En ambas: 2 de 4 y 2 de 4. Todos: 2 de 4 y 3 de 5
+  const e = chico(90, ["si", "si", "no", "no"]); e.fuentes[1].filas.push({ codigo: "006", respuesta: "si" }); const m = de(e), s = m.mismos;
+  assert.equal(s.n, 4); assert.deepEqual(s.casos.casillas, ["Cumple en ambas", "Pasa a cumplir", "Deja de cumplir", "No cumple en ninguna"]); assert.deepEqual(s.casos.filas, [{ nombre: "Total", valores: [1, 1, 1, 1], total: 4 }]);
+  assert.deepEqual(s.cifras.map((f) => [f.antes.cifra, f.despues.cifra, f.cambio]), [[50, 50, 0], [50, 60, 10]]); assert.deepEqual(s.solos.map((x) => x.replace(/\s/g, " ")), ["Solo en la línea base: 1 escuela.", "Solo en el cierre: 1 escuela, con una cifra de 100.0 %."]);
+  const w = bienArmado(escribirInforme(m, HOY))["word/document.xml"]; assert.match(w, /Escuelas en ambas mediciones: 4/);
+});
+test("informe: un dato que alguien confirmó que falta se cuenta aparte", () => {
+  const e = chico(); e.valores["respuesta|base|=quiza"] = { valor: null, autor: "Ana", fecha: HOY, motivo: "No respondió" }; const m = de(e), f = m.fuentes[0];
+  assert.deepEqual([f.registros, f.conDato, f.porRevisar, f.sinDato, f.repetidos], [5, 4, 0, 1, 0]); assert.match(m.limitaciones[0], /^Línea base: 1 escuela sin dato\. Con ese dato, la cifra quedaría entre 40\.0/);
+  const [cab, total] = hojasDeSeguimiento(de({ ...e, fuentes: [e.fuentes[0]] }))[0].filas, en = (n) => total[cab.findIndex((c) => c.v === n)].v; assert.deepEqual([en("Por revisar"), en("Sin dato")], [0, 1]);
+});
+test("informe: página para imprimir, con el mismo contenido y sin partes de la app", async () => {
+  const a = await abrirApp({ hash: "#entregas-informes" }); await a.pulsar("PDF"); await a.pulsar("Descargar página");
+  const x = a.descargas.at(-1), t = await new Promise((r) => { const l = new a.w.FileReader(); l.onload = () => r(l.result); l.readAsText(x); }); assert.match(x.nombre, /^informe-.*\.html$/); assert.match(t, /^<!DOCTYPE html>/); assert.ok(!/<script|<button|var\(--(?!i-|t-[0-9A-F]{6}, #)/.test(t));
+  for (const s of ["Resumen ejecutivo", "Metodología", "Comparación entre grupos", "Limitaciones", "Anexo. Preguntas y valores", "[Pendiente: "]) assert.ok(t.includes(s), s);
+  assert.ok(a.trabajo().informe?.impreso ?? JSON.stringify(a.trabajo()).includes('"impreso"')); assert.deepEqual(a.errores, []);
+});
 test("informe: color y logo de la organización", () => {
   for (const c of ["#ffe600", "#0f9e8e", "#000000", "#ffffff", "#001040", "#d11f1f"]) {
     const t = temaDe({ color: c }); assert.ok(contraste(colorLegible(c), "FFFFFF") >= 5.5, c); assert.ok(contraste(t["5B61E7"], "FFFFFF") >= 4.5, c); assert.ok(contraste(t.ADB9FE, "161926") >= 4.5, c); assert.ok(contraste(t["7B84F0"], "161926") >= 4.5, c); assert.ok(contraste(t["4347B0"], t.DFE3FB) >= 4.5, c); // cada texto con su fondo
@@ -185,4 +203,13 @@ test("informe: meta que se alcanza al bajar", () => {
   assert.equal(avanceMeta(50, 40, 30, true), 50); assert.equal(avanceMeta(50, 60, 30, true), -50); assert.equal(avanceMeta(20, 10, 30, true), null);
   const e = chico(70); e.indicadores[0].sentido = "baja"; // de 50 % a 80 %: con una meta de 70 % o menos, ya se cumplía y dejó de cumplirse
   const m = de(e); assert.deepEqual([m.metaTexto, m.avance, m.estadoMeta], ["70\u00a0% o menos", null, ""]); e.indicadores[0].meta = 30; assert.equal(de(e).estadoMeta, "Sin avance");
+});
+test("informe: una pregunta de varias opciones da a cada una su propia barra", () => {
+  // Línea base: agua en A; en A y B; en B; en ninguna. A 2 de 4, B 2 de 4. Cierre: A y B; A y B; A; ninguna; A. A 4 de 5, B 2 de 5
+  const e = chico(); Object.assign(e.variables[1], { clase: "multiple", cruce: false, opciones: [{ valor: "si", rotulo: "Botiquín" }, { valor: "no", rotulo: "Extintor" }, { valor: "nada", rotulo: "Ninguno", sola: true }] });
+  const pon = (f, l) => { f.filas = l.map((x, i) => ({ codigo: `00${i + 1}`, respuesta: x })); f.columnas = { codigo: "codigo", respuesta: "respuesta" }; };
+  pon(e.fuentes[0], ["Botiquín", "Botiquín; Extintor", "Extintor", "Ninguno"]); pon(e.fuentes[1], ["Botiquín; Extintor", "Botiquín; Extintor", "Botiquín", "Ninguno", "Botiquín"]);
+  const m = de(e), q = m.preguntas[0]; assert.deepEqual([m.primera.cifra, m.ultima.cifra], [50, 80]);
+  assert.deepEqual([q.varias, ...q.distribucion.map((d) => d.partes.map((x) => x.pct))], [true, [50, 50, 25], [80, 40, 20]]);
+  const w = bienArmado(escribirInforme(m, HOY)); assert.match(w["word/document.xml"], /puede tener varias respuestas/); assert.match(w["word/charts/chart1.xml"], /grouping val="clustered"/); assert.ok(!/percentStacked/.test(w["word/charts/chart1.xml"])); bienArmado(escribirPresentacion(m, HOY));
 });

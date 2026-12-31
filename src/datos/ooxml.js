@@ -104,8 +104,16 @@ export function graficoEvolucion(mediciones, meta, unir = true, t = 9, escala = 
 
 /** Barras horizontales de 0 a 100, en el orden recibido, con una o dos series. La última lleva el color de marca. @param filas [[nombre, ...valores]] @param series nombres de las series */
 export function graficoBarras(filas, primera, series, t = 9) {
-  const n = filas.length, k = series.length, cats = filas.map((f) => f[0]), caja = `<c:layout><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="0.44"/><c:y val="0.02"/><c:w val="0.54"/><c:h val="${k > 1 ? 0.96 - 0.5 / (n + 1) : 0.96}"/></c:manualLayout></c:layout>`;
+  const margen = Math.min(0.44, Math.max(0.1, 0.03 + Math.max(...filas.map((f) => f[0].length)) * 0.0115)); // parte del ancho que ocupan los rótulos
+  const n = filas.length, k = series.length, cats = filas.map((f) => f[0]), caja = `<c:layout><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="${margen.toFixed(3)}"/><c:y val="0.02"/><c:w val="${(0.98 - margen).toFixed(3)}"/><c:h val="${k > 1 ? 0.96 - 0.5 / (n + 1) : 0.96}"/></c:manualLayout></c:layout>`;
   const s = series.map((nombre, j) => { const fin = j === k - 1, xs = filas.map((f) => v1(f[j + 1])); return `<c:ser>${serie(j, L(j + 1), nombre)}<c:spPr>${relleno(fin ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls><c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, COLOR.tinta, fin ? 1 : 0)}<c:dLblPos val="outEnd"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(j + 1), n), xs)}</c:val></c:ser>`; }).join("");
-  return { clase: "barras", t, filas: [[primera, ...series], ...filas.map((f) => [f[0], ...f.slice(1).map(v1)])],
+  return { clase: "barras", t, margen, filas: [[primera, ...series], ...filas.map((f) => [f[0], ...f.slice(1).map(v1)])],
     xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/><c:varyColors val="0"/>${s}<c:gapWidth val="70"/><c:overlap val="${k > 1 ? -6 : 0}"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: 112 })}`, k > 1 ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra(t, COLOR.tinta2)}</c:legend>` : "", caja) };
 }
+/** Gráfico de una pregunta. Las respuestas únicas reparten el 100 % en una barra. Si se eligen varias, cada opción tiene la suya, en la primera y la última medición. cm y px: alto en el documento y en la vista previa. */
+export function graficoPregunta({ varias, distribucion: d }, t = 9) {
+  if (!varias) return { g: graficoRespuestas(d, t), cm: 1.5 + d.length * 0.85, px: 57 + d.length * 32, lamina: 180 + d.length * 120 };
+  const ms = d.length > 1 ? [d[0], d.at(-1)] : d, n = d[0].partes.length, dos = ms.length > 1;
+  return { g: graficoBarras(d[0].partes.map((x, i) => [x.rotulo, ...ms.map((m) => m.partes[i].pct)]), "Respuesta", ms.map((m) => m.nombre), t), cm: 1.2 + n * (dos ? 1.2 : 0.8), px: 45 + n * (dos ? 45 : 30), lamina: 80 + n * (dos ? 100 : 70) };
+}
+export const notaPregunta = (q, varios) => `Porcentaje de ${varios} con dato.${q.varias ? " Cada registro puede tener varias respuestas." : ""}`;

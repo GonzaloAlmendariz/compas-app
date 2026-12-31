@@ -7,7 +7,47 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
-const TODAS = ["", "#indicador-cierre", "#indicador-cierre >> .indicadores li:last-child button", "#estandar", "#estandar >> .nodo__titulo", "#estandar >> [data-soltar='v:h_minutos'] .nodo__cuerpo", "#estandar >> .nodo--indicador .toma .ranura", "#estandar >> [data-soltar='v:h_recipiente'] .puerto", "#estandar-formulario", "#estandar-formulario >> .seccion .reactivo__texto", "#estandar-formulario >> text=Sección >> .seccion:last-child .ranura", "#estandar-formulario >> text=Variable >> text=Varias opciones", "#estandar-formulario >> text=XLSForm", "#estandar-padron", "#fuentes", "#fuentes >> text=Agregar fuente prevista", "#decisiones >> summary", "#decisiones >> text=Aceptar 5 propuestas", "#entregas >> text=Descargar expediente", "#base", "#base-kobo:0", "#base-kobo:0 >> text=Corregir", "#entregas", "#entregas-informes", "#entregas-informes >> text=Resumen", "#entregas-informes >> text=Presentación", "#entregas-informes >> text=Seguimiento", "#entregas-informes >> text=Descargar informe", "#resultados", "#resultados >> tbody .fila__nombre", "#revision", "#regiones", "#ficha", "#archivo", "#entregas >> text=Crear desde una hoja", "#entregas >> text=Crear estudio", "#entregas"];
+const TODAS = [
+  "",
+  "#indicador-cierre",
+  "#indicador-cierre >> .indicadores li:last-child button",
+  "#estandar",
+  "#estandar >> .nodo__titulo",
+  "#estandar >> [data-soltar='v:h_minutos'] .nodo__cuerpo",
+  "#estandar >> .nodo--indicador .toma .ranura",
+  "#estandar >> [data-soltar='v:h_recipiente'] .puerto",
+  "#estandar-formulario",
+  "#estandar-formulario >> .seccion .reactivo__texto",
+  "#estandar-formulario >> text=Sección >> .seccion:last-child .ranura",
+  "#estandar-formulario >> text=Variable >> text=Varias opciones",
+  "#estandar-formulario >> text=XLSForm",
+  "#estandar-padron",
+  "#fuentes",
+  "#fuentes >> text=Agregar fuente prevista",
+  "#decisiones >> summary",
+  "#decisiones >> text=Aceptar 5 propuestas",
+  "#entregas >> text=Descargar expediente",
+  "#base",
+  "#base-kobo:0",
+  "#base-kobo:0 >> text=Corregir",
+  "#entregas",
+  "#entregas-informes",
+  "#entregas-informes >> text=PDF",
+  "#entregas-informes >> text=Resumen",
+  "#entregas-informes >> text=Presentación",
+  "#entregas-informes >> text=Seguimiento",
+  "#entregas-informes >> text=Descargar informe",
+  "#resultados",
+  "#resultados >> text=Descargar resultados",
+  "#resultados >> tbody .fila__nombre",
+  "#revision",
+  "#regiones",
+  "#ficha",
+  "#archivo",
+  "#entregas >> text=Crear desde una hoja",
+  "#entregas >> text=Crear estudio",
+  "#entregas",
+];
 const servidor = createServer((_, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(readFileSync(new URL("../publicado/app.html", import.meta.url))); }).listen(0, "127.0.0.1");
 await new Promise((ok) => servidor.once("listening", ok));
 const base = `http://127.0.0.1:${servidor.address().port}/`, rutas = process.argv.length > 2 ? process.argv.slice(2) : TODAS;

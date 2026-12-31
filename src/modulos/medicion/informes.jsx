@@ -1,5 +1,5 @@
-import { Download } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Download, Printer } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { escribirInforme, escribirResumen } from "../../datos/docx.js";
 import { escribirPresentacion } from "../../datos/pptx.js";
 import { pintar, temaDe } from "../../datos/aspecto.js";
@@ -14,12 +14,15 @@ import { fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Resultado, Vacio } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
+import { enVisor } from "../../datos/descargas.js";
 import { Aspecto } from "./aspecto.jsx";
+import { Impreso, paginaDe } from "./impreso.jsx";
 import { Laminas, PaginaDeResumen, PaginaDelIndicador, Seguimiento } from "./vista-informe.jsx";
 
 const WORD = { programa: "Word", ext: "docx", tipo: "vnd.openxmlformats-officedocument.wordprocessingml.document" };
 const ARCHIVOS = {
   word: { nombre: "Informe", titulo: "Informe en Word", detalle: "Portada, resumen, metodología, una parte por indicador, limitaciones, conclusiones y anexo. Los gráficos se editan en Word.", vista: "Página del indicador", archivo: "informe", ...WORD, escribir: escribirInforme },
+  impreso: { nombre: "PDF", titulo: "Informe para imprimir o guardar como PDF", detalle: "El mismo contenido que el informe en Word. Al imprimir, elige \"Guardar como PDF\" en el destino. También se descarga como una página que se abre en cualquier navegador.", vista: "Informe completo", archivo: "informe", ext: "html" },
   resumen: { nombre: "Resumen", titulo: "Resumen en Word", detalle: "Una página con las cifras y otra con hallazgos, método y limitaciones. Con textos largos ocupa más. Los gráficos se editan en Word.", vista: "Primera página", archivo: "resumen", ...WORD, escribir: escribirResumen },
   presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los gráficos se editan en PowerPoint.", vista: "Todas las láminas", archivo: "presentacion", programa: "PowerPoint", ext: "pptx", tipo: "vnd.openxmlformats-officedocument.presentationml.presentation", escribir: escribirPresentacion },
   seguimiento: { nombre: "Seguimiento", titulo: "Tabla de seguimiento en Excel", boton: "tabla", detalle: "Por indicador, una fila para el total y otra por categoría. El cambio y los avances son fórmulas.", vista: "Total y categorías", archivo: "seguimiento", programa: "Excel", ext: "xlsx", tipo: "vnd.openxmlformats-officedocument.spreadsheetml.sheet", escribir: (m) => escribirXlsx(hojasDeSeguimiento(m), (x) => pintar(x, temaDe(m.aspecto))) },
@@ -33,7 +36,7 @@ const faltante = (archivo, faltan) => {
 
 /** Informes que se arman con los resultados. La cifra y sus límites salen del cálculo; la interpretación la escribe el equipo. */
 export function Informes({ estudio: e, orden, rev, ir, elegirIndicador }) {
-  const [archivo, elegir] = useState("word"), a = ARCHIVOS[archivo], hoy = hoyIso();
+  const [archivo, elegir] = useState("word"), a = ARCHIVOS[archivo], hoy = hoyIso(), hoja = useRef(null);
   const m = useMemo(() => (orden ? informe(e, orden, hoyIso()) : null), [e, orden]);
   const personales = useMemo(() => (orden ? personalesEnTextos(e, orden) : {}), [e, orden]);
   if (!m) return <Vacio titulo="Todavía no hay registros con dato para armar un informe."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>;
@@ -42,7 +45,9 @@ export function Informes({ estudio: e, orden, rev, ir, elegirIndicador }) {
   const faltan = faltanTextos(e, archivo), hecho = e.informe?.[archivo], cambios = cambiosDesdeInforme(e, archivo), pendientes = rev.pendientes.length + rev.repetidos.length;
   const escribir = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, textos: { ...x.informe?.textos, [id]: texto } } }));
   const comentar = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, comentarios: { ...x.informe?.comentarios, [id]: texto } } })), crudo = (id) => e.informe?.comentarios?.[id] ?? (e.indicadores[0]?.id === id ? e.informe?.textos?.comentario : "") ?? "";
-  const descargar = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.${a.ext}`, a.escribir(m, hoy), `application/${a.tipo}`); cambiarEstudio((x) => ({ informe: registrarInforme(x, archivo, hoy) })); };
+  const anotar = () => cambiarEstudio((x) => ({ informe: registrarInforme(x, archivo, hoy) }));
+  const imprimir = () => { anotar(); setTimeout(() => globalThis.print()); }, pagina = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html"); anotar(); };
+  const descargar = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.${a.ext}`, a.escribir(m, hoy), `application/${a.tipo}`); anotar(); };
   return (
     <>
     <Segmentado rotulo="Informe" opciones={Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre }))} valor={archivo} alElegir={elegir} />
@@ -50,15 +55,16 @@ export function Informes({ estudio: e, orden, rev, ir, elegirIndicador }) {
       <section className="bloque informes__previa">
         <div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
         {archivo === "word" && m.varias && <Campo rotulo="Indicador de la vista previa"><select value={visto.id} onChange={(x) => elegirIndicador(x.target.value)}>{m.indicadores.map((x) => <option key={x.id} value={x.id}>{x.indicador}</option>)}</select></Campo>}
-        {archivo === "presentacion" ? <Laminas m={m} hoy={hoy} /> : archivo === "seguimiento" ? <Seguimiento m={m} /> : archivo === "resumen" && m.varias ? <PaginaDeResumen m={m} hoy={hoy} /> : <PaginaDelIndicador M={m} m={visto} hoy={hoy} breve={archivo === "resumen"} />}
+        {archivo === "impreso" ? <div className="impreso-marco" ref={hoja}><Impreso m={m} hoy={hoy} /></div> : archivo === "presentacion" ? <Laminas m={m} hoy={hoy} /> : archivo === "seguimiento" ? <Seguimiento m={m} /> : archivo === "resumen" && m.varias ? <PaginaDeResumen m={m} hoy={hoy} /> : <PaginaDelIndicador M={m} m={visto} hoy={hoy} breve={archivo === "resumen"} />}
       </section>
       <div className="columna">
         <section className="bloque">
           <div className="bloque__titulo"><h2>{a.titulo}</h2><p>{a.detalle}</p></div>
           {pendientes > 0 && <div className="aviso aviso--medio"><div><p>{pendientes === 1 ? "Queda 1 dato" : `Quedan ${pendientes} datos`} por revisar. El archivo muestra el rango de la cifra.</p><Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></div></div>}
           {faltan.length > 0 && <p className="apagado">{faltante(archivo, faltan)}</p>}
-          <div className="botones"><Boton tipo="principal" icono={Download} onClick={descargar}>Descargar {a.boton ?? a.nombre.toLowerCase()}</Boton></div>
-          {hecho && <div className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>Última descarga: {fecha(hecho.fecha)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("l") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>}
+          <div className="botones">{archivo !== "impreso" ? <Boton tipo="principal" icono={Download} onClick={descargar}>Descargar {a.boton ?? a.nombre.toLowerCase()}</Boton>
+            : <>{!enVisor() && <Boton tipo="principal" icono={Printer} onClick={imprimir}>Imprimir o guardar como PDF</Boton>}<Boton tipo={enVisor() ? "principal" : "borde"} icono={Download} onClick={pagina}>{enVisor() ? "Descargar para imprimir" : "Descargar página"}</Boton></>}</div>
+          {hecho && <div className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>{archivo === "impreso" ? "Última entrega" : "Última descarga"}: {fecha(hecho.fecha)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("l") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>}
         </section>
         {posibles.length > 1 && <section className="bloque"><fieldset className="casillas"><legend>Indicadores incluidos</legend>{posibles.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={van.includes(i.id)} disabled={van.length === 1 && van[0] === i.id} title={van.length === 1 && van[0] === i.id ? "El informe necesita al menos un indicador" : undefined} onChange={(x) => incluir(i.id, x.target.checked)} />{nombreIndicador(i)}</label>)}</fieldset></section>}
         <section className="bloque informes__textos">
