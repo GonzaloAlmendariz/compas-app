@@ -52,7 +52,7 @@ test("escala: un formulario de otros que promedia códigos, y otro que da puntos
 });
 test("escala: en la app se arma con dos preguntas, se cambia un puntaje y se pide el promedio", async () => {
   const a = await abrirApp({ hash: "#estandar" }), est = () => JSON.parse(a.w.localStorage.getItem("compas.trabajo")).estudio.variables, elegir = (t) => a.pulsar([...a.d.querySelectorAll(".menu button")].find((b) => b.textContent.startsWith(t)));
-  await a.pulsar(/^Variable$/); await a.pulsar(/^Total/); await a.pulsar("elegir número o pregunta"); await elegir("Recipiente"); await a.pulsar("Añadir"); await elegir("Tratamiento del agua");
+  await a.pulsar(/^Pregunta$/); await a.pulsar(/^Total/); await a.pulsar("elegir número o pregunta"); await elegir("Recipiente"); await a.pulsar("Añadir"); await elegir("Tratamiento del agua");
   assert.deepEqual([est().at(-1).suman.length, est().at(-1).unidad], [2, "puntos"]); assert.deepEqual(est().find((v) => v.nombre === "Recipiente").opciones.map((o) => o.puntos), [1, 2]);
   await a.escribir("Puntos de Sin tapa en Recipiente", "0"); assert.equal(est().find((v) => v.nombre === "Recipiente").opciones.find((o) => o.rotulo === "Sin tapa").puntos, 0);
   await a.pulsar("Suma"); await elegir("Promedio"); assert.equal(est().at(-1).media, true); assert.deepEqual(a.errores, []); a.w.close();

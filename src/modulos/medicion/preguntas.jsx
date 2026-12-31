@@ -7,7 +7,7 @@ import { useSesion } from "../../estado/sesion.js";
 import { contar, decimal } from "../../textos/formatos.js";
 import { Boton, Encabezado, Vacio } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
-import { Elegir } from "./constructor/usar.jsx";
+import { CrearIndicador } from "./constructor/crear-indicador.jsx";
 
 export const PREGUNTAS = "preguntas";
 const cifra = (q, x) => (x === null ? "Sin dato" : typeof x === "string" ? x : q.clase === "numero" ? decimal(x) : `${decimal(x)} %`);
@@ -26,14 +26,14 @@ export function Respuestas({ e, r, q, crear }) {
       : <div className="tabla-caja tabla-caja--libre" tabIndex={0} role="region" aria-label={`Respuestas de ${q.nombre}`}><table className="tabla"><thead><tr><th scope="col">{q.clase === "numero" ? "Valor" : "Respuesta"}</th>{r.columnas.map((c) => <th key={c.nombre} scope="col" className="num">{c.nombre}</th>)}</tr></thead>
         <tbody>{q.filas.map((f) => <tr key={f.nombre}><th scope="row">{f.nombre}</th>{f.valores.map((x, k) => <td key={k} className="num">{cifra(q, x)}</td>)}</tr>)}{q.puntos && <tr><th scope="row">Promedio de puntos</th>{q.puntos.valores.map((x, k) => <td key={k} className="num">{x === null ? "Sin dato" : decimal(x)}</td>)}</tr>}<tr><th scope="row">Con dato</th>{q.base.map((x, k) => <td key={k} className="num">{x}</td>)}</tr></tbody></table></div>}
     {notas && <p className="apagado">{notas}</p>}
-    {crear && q.v.clase !== "calculada" && !q.v.fecha && !q.v.base && <Boton tipo="enlace" onClick={() => crear(q.v.id)}>Calcular un indicador</Boton>}
+    {crear && !q.v.fecha && <Boton tipo="enlace" onClick={() => crear(q.v.id)}>Calcular un indicador</Boton>}
   </li>;
 }
 
 /** Varias preguntas, con el diálogo que calcula un indicador con una de ellas. */
-export function ListaDeRespuestas({ e, r, preguntas = r.preguntas }) {
+export function ListaDeRespuestas({ e, orden, r, preguntas = r.preguntas }) {
   const [con, elegir] = useState(null), propios = useMemo(() => usos(e, false), [e]), libre = (v) => !propios.get(v.id)?.some((x) => x.tipo === "indicador");
-  return <><ul className="lista-respuestas">{preguntas.map((q) => <Respuestas key={q.v.id} e={e} r={r} q={q} crear={libre(q.v) ? elegir : null} />)}</ul>{con && <Elegir e={e} solo={con} cerrar={() => elegir(null)} />}</>;
+  return <><ul className="lista-respuestas">{preguntas.map((q) => <Respuestas key={q.v.id} e={e} r={r} q={q} crear={libre(q.v) ? elegir : null} />)}</ul>{con && <CrearIndicador e={e} orden={orden} pregunta={con} cerrar={() => elegir(null)} />}</>;
 }
 
 /** En Resultados: todas las preguntas de una medición. */
@@ -49,7 +49,7 @@ export function PorPregunta({ e, orden, ms, partes, ir }) {
     </div>}
     <p className="tablero__corte">{contar(r?.registros ?? 0, e.uno || "registro", e.varios || "registros")}{m !== CONTINUO && `, ${ms.find((x) => x.id === m).nombre.toLowerCase()}`}. El porcentaje es sobre quienes tienen dato en cada pregunta.</p>
     {!r ? <Vacio titulo={vigente ? `Ningún registro tiene "${vigente.nombre}".` : "Todavía no hay registros."}>{vigente && <Boton onClick={() => filtrar(null)}>Quitar el filtro</Boton>}</Vacio>
-      : r.preguntas.length ? <ListaDeRespuestas e={e} r={r} /> : <Vacio titulo="Ninguna pregunta tiene respuestas que se puedan contar."><Boton onClick={() => ir("estandar", "formulario")}>Ver Preguntas</Boton></Vacio>}
+      : r.preguntas.length ? <ListaDeRespuestas e={e} orden={orden} r={r} /> : <Vacio titulo="Ninguna pregunta tiene respuestas que se puedan contar."><Boton onClick={() => ir("estandar", "formulario")}>Ver Preguntas</Boton></Vacio>}
     {r?.sinPreguntar.length > 0 && <p className="apagado">Sin ninguna respuesta: {r.sinPreguntar.join(", ")}.</p>}
   </div>;
 }

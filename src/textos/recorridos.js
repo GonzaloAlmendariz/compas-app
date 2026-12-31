@@ -48,8 +48,8 @@ export const RECORRIDOS = {
     { en: "devolver", fijo: true, titulo: "Devolución", texto: "Descarga el archivo de entrega y envíalo a quien te pidió la información. Los datos por revisar que no conozcas pueden quedar pendientes." },
   ],
   estandar: [
-    { en: "variables", fijo: true, titulo: "Variables", texto: "Lo que se pregunta o se calcula en cada registro. Arrastra el punto de una variable hasta un indicador para unirlos." },
-    { en: "indicadores", fijo: true, titulo: "Indicadores", texto: "Cada tarjeta muestra qué respuestas pide y su cifra con los datos cargados. Al pulsar el título se abre su definición." },
+    { en: "variables", fijo: true, titulo: "Preguntas", texto: "Lo que se pregunta o se calcula en cada registro. Cada línea muestra qué indicador usa una pregunta. También se unen arrastrando su punto." },
+    { en: "indicadores", fijo: true, titulo: "Indicadores", texto: "El botón Indicador abre una ventana donde eliges una pregunta y qué se calcula. Cada tarjeta muestra las respuestas que cuentan y su cifra. Al pulsar el título se abre su definición." },
     { en: "detalle", fijo: true, titulo: "Detalle", texto: "Aquí se edita lo que elijas. Sin nada elegido, muestra el estudio, lo que falta completar y la constancia de la definición." },
   ],
   decisiones: [
