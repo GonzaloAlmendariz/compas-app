@@ -77,7 +77,7 @@ export function escribirConsolidado(m, hoy) {
     ...(plan ? [h1("Plan de mejora"), ...plan.textos.map((x) => p(x)), ...(plan.tabla ? [tabla([ANCHO - 1500, 1500], plan.tabla, { cabeza: 1 })] : [])] : []),
     h1("Conclusiones"), textoDelEquipo(m.textos.conclusiones, "conclusiones"), h1("Recomendaciones"), textoDelEquipo(m.textos.recomendaciones, "recomendaciones"),
     h1("Alcance y limitaciones"), ...(m.desde ? [p(NOTAS.fechas(m))] : []), ...m.limitaciones.map((x) => p(x, { lista: 1 })),
-    nuevaPagina("Anexo. Ficha de evaluación"), tabla([4238, 1300, 1300, 2800], T.ficha.map((f) => (f[2] === "" ? f.map(negrita) : f)), { cabeza: 1 }), chica(NOTAS.pesos), h2("Niveles"), tabla([4238, 5400], T.niveles, { cabeza: 1 }), chica(NOTAS.niveles),
+    nuevaPagina("Anexo. Ficha de evaluación"), tabla([4238, 1300, 1300, 2800], T.ficha.map((f) => (f[2] === "" ? f.map(negrita) : f)), { cabeza: 1 }), chica(NOTAS.pesos), h2("Niveles"), tabla([4238, 5400], T.niveles, { cabeza: 1 }), chica(NOTAS.niveles), ...(m.prueba ? [h2("Prueba de la ficha"), p(m.prueba)] : []),
     nuevaPagina("Anexo. Resultado por código"), tabla([1250, 1350, 1550, 1350, 1438, 2700], T.casos, { cabeza: 1, alto: 50 }),
   ].join("");
   return documento(m, cuerpo, graficos, true);

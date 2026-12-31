@@ -87,6 +87,7 @@ const TODAS = [
   "#ficha",
   "#ficha >> archivo Sección;Peso de la sección;Criterio;Respuestas/Local;60;Tiene agua todo el día;Sí = 100, No = 0/Local;;Tiene baños separados;Siempre | A veces | Nunca/Gestión;30;Alumnos por aula;De 0 a 60",
   "#archivo",
+  "#ficha >> archivo2 codigo_productor;tipo_produccion;evaluador;g_cuaderno;g_croquis;g_reuniones/P-1;agricola;Equipo 1;si;si;6/P-1;agricola;Equipo 2;si;no;5/P-2;pecuaria;Equipo 1;no;parcial;1/P-2;pecuaria;Equipo 2;no;parcial;3 >> .concordancia summary",
   "#archivo >> text=Registrar una evaluación >> elegir Tipo de producción=agricola",
   "#archivo >> archivo Listado de visitas/Cód.;Nombre;Región;Tipo;Fecha;Cuaderno;Mapa/Z-1;Ana;Cumbre;Agrícola;2026-10-05;Cumple;Cumple/Z-2;Luz;Cumbre;Agrícola;2026-10-06;Cumple;No",
   "#archivo >> archivo Listado de visitas/Cód.;Nombre;Región;Tipo;Fecha;Cuaderno;Mapa/Z-1;Ana;Cumbre;Agrícola;2026-10-05;Cumple;Cumple/Z-2;Luz;Cumbre;Agrícola;2026-10-06;Cumple;No >> text=Cargar 2 registros >> nav a:has-text(\"Por revisar\")",
@@ -223,7 +224,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
     for (const p of pulsar) {
       if (p.startsWith("elegir ")) { const [rotulo, valor] = p.slice(7).split("="); await pagina.locator("label, .campo").filter({ hasText: rotulo }).locator("select").first().selectOption(valor, { timeout: 2000 }).catch(() => fallas.push(`No se pudo elegir ${rotulo}`)); await asentar(pagina); continue; }
       if (p.startsWith("archivos ")) { await pagina.locator("input[type=file]").first().setInputFiles(p.slice(9).split("|").map((x, k) => ({ name: `lista ${k + 1} cierre.csv`, mimeType: "text/csv", buffer: Buffer.from(x.replaceAll("/", "\n")) }))); await asentar(pagina); continue; } // varios archivos, separados por "|"
-      if (p.startsWith("archivo ")) { await pagina.locator("input[type=file]").first().setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(p.slice(8).replaceAll("/", "\n")) }); await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await asentar(pagina); continue; } // los colores de un botón que cambia de tipo tardan un cuadro. Un archivo de una hoja, con las filas separadas por "/"
+      if (/^archivo2? /.test(p)) { await pagina.locator("input[type=file]").nth(p[7] === "2" ? 1 : 0).setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(p.replace(/^\S+ /, "").replaceAll("/", "\n")) }); await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await asentar(pagina); continue; } // los colores de un botón que cambia de tipo tardan un cuadro. Un archivo de una hoja, con las filas separadas por "/"
       if (p.startsWith("tecla ")) { await pagina.keyboard.press(p.slice(6)); await asentar(pagina); continue; }
       const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista y en un campo escribe
       await (opcion ? en.selectOption(opcion, { timeout: 2000 }).catch(() => en.fill(opcion, { timeout: 2000 })) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));

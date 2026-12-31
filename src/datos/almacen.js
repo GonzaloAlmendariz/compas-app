@@ -39,6 +39,7 @@ export function revisarCopia(guardado) {
   if (!x || typeof x !== "object" || x.formato !== FORMATO) throw new Error("El archivo no es una copia de esta app o es de otra versión");
   if (!x.ficha || !Array.isArray(x.registros) || !Array.isArray(x.correcciones) || !x.decisiones) throw new Error("La copia está incompleta");
   if (x.mejoras !== undefined && (!Array.isArray(x.mejoras) || x.mejoras.some((m) => !m?.id || !m.persona || !m.criterio))) throw new Error("La copia tiene un plan de mejora incompleto");
+  if (x.prueba && (!Array.isArray(x.prueba.registros) || x.prueba.registros.some((r) => !r?.uuid || !r.valores))) throw new Error("La copia tiene una prueba de la ficha incompleta");
   if (x.columnas !== undefined && (!x.columnas || typeof x.columnas !== "object" || Object.values(x.columnas).some((l) => !Array.isArray(l)))) throw new Error("La copia tiene columnas guardadas incompletas");
   const { formato, ...trabajo } = x;
   if (trabajo.estudio) trabajo.estudio = revisarEstudio(trabajo.estudio); // una copia anterior no lo trae

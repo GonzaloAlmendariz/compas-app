@@ -10,6 +10,7 @@ import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../datos
 import { escribirLecturaFicha } from "../datos/lectura-ficha-html.js";
 import { enVisor } from "../datos/descargas.js";
 import { citasDeFicha, conTextosDeFicha, consolidado, personalesEnFicha, TEXTOS_FICHA } from "../dominio/consolidado.js";
+import { concordancia, concordanciaEnTexto } from "../dominio/concordancia.js";
 import { enPeriodo } from "../dominio/periodos.js";
 import { enLista } from "../dominio/medicion/estandar.js";
 import { resultadosPosibles } from "../dominio/resumen.js";
@@ -59,7 +60,7 @@ const Hoja = memo(function Hoja({ m, hoy }) {
       <section><h3>Conclusiones</h3><Texto t={m.textos.conclusiones} nombre="conclusiones" /></section>
       <section><h3>Recomendaciones</h3><Texto t={m.textos.recomendaciones} nombre="recomendaciones" /></section>
       <section><h3>Alcance y limitaciones</h3>{m.desde && <p>{NOTAS.fechas(m)}</p>}<Lista de={m.limitaciones} /></section>
-      <section className="pagina"><h3>Anexo. Ficha de evaluación</h3><Tabla filas={T.ficha} /><p className="nota">{NOTAS.pesos}</p><h4>Niveles</h4><Tabla filas={T.niveles} /><p className="nota">{NOTAS.niveles}</p></section>
+      <section className="pagina"><h3>Anexo. Ficha de evaluación</h3><Tabla filas={T.ficha} /><p className="nota">{NOTAS.pesos}</p><h4>Niveles</h4><Tabla filas={T.niveles} /><p className="nota">{NOTAS.niveles}</p>{m.prueba && <><h4>Prueba de la ficha</h4><p>{m.prueba}</p></>}</section>
       <section className="pagina"><h3>Anexo. Resultado por código</h3><Casos filas={T.casos} de={m.casos} /></section>
     </article>
   );
@@ -67,12 +68,12 @@ const Hoja = memo(function Hoja({ m, hoy }) {
 
 const poner = (campo, x) => cambiar((t) => ({ informeFicha: { ...t.informeFicha, [campo]: { ...t.informeFicha?.[campo], ...x } } }));
 export function InformesFicha({ calculo, ir }) {
-  const { trabajo: { ficha, archivo, informeFicha } } = useEstado(), { periodos, visto, nombre: nombrePeriodo, filtros } = usePeriodo(calculo), [cual, elegir] = useSesion("informes.ficha", "word"), a = ARCHIVOS[cual] ?? ARCHIVOS.word, hoy = hoyIso(), hoja = useRef(null), { textos = {}, aspecto = {} } = informeFicha ?? {};
+  const { trabajo: { ficha, archivo, informeFicha, prueba } } = useEstado(), { periodos, visto, nombre: nombrePeriodo, filtros } = usePeriodo(calculo), [cual, elegir] = useSesion("informes.ficha", "word"), a = ARCHIVOS[cual] ?? ARCHIVOS.word, hoy = hoyIso(), hoja = useRef(null), { textos = {}, aspecto = {} } = informeFicha ?? {};
   const lista = useMemo(() => filtrarLista(calculo.productores, filtros), [calculo, visto, filtros.region, filtros.tipo, filtros.resultado, filtros.texto]), puestos = filtrosEnTexto(filtros, ficha), quitarFiltros = () => filtrar({ texto: "", region: "", tipo: "", resultado: "", periodo: "" });
   // El periodo anterior con evaluaciones. Con un filtro por resultado o por nombre no se compara: elegiría a quienes comparar por su resultado de hoy
   const antes = useMemo(() => { const i = periodos.findIndex((p) => p.id === visto), q = i > 0 && !filtros.resultado && !filtros.texto ? periodos.slice(0, i).findLast((p) => calculo.productores.some((x) => x.periodo === p.id)) : null; return q ? { nombre: q.nombre, lista: filtrarLista(calculo.productores, { ...filtros, periodo: q.id }) } : null; }, [calculo, periodos, visto, filtros.region, filtros.tipo, filtros.resultado, filtros.texto]);
   // Escribir un texto no repite el cálculo, y la vista previa lo alcanza cuando puede. Las cifras nunca van con retraso
-  const cifras = useMemo(() => consolidado(ficha, lista, { filtros: puestos, ejemplo: archivo?.ejemplo, hoy, periodo: nombrePeriodo, antes, sinPeriodo: periodos.length && visto ? calculo.productores.filter((p) => !p.periodo).length : 0 }), [ficha, lista, puestos, archivo, hoy, antes, nombrePeriodo]);
+  const cifras = useMemo(() => consolidado(ficha, lista, { filtros: puestos, ejemplo: archivo?.ejemplo, hoy, periodo: nombrePeriodo, antes, prueba: prueba ? concordanciaEnTexto(concordancia(ficha, prueba.registros)) : "", sinPeriodo: periodos.length && visto ? calculo.productores.filter((p) => !p.periodo).length : 0 }), [ficha, lista, puestos, archivo, hoy, antes, nombrePeriodo, prueba]);
   const citas = useMemo(() => (cifras ? citasDeFicha(cifras) : []), [cifras]), todas = useMemo(() => (cifras ? [...cifrasDe(cifras)] : []), [cifras]);
   const m = useMemo(() => cifras && conTextosDeFicha(cifras, informeFicha), [cifras, informeFicha]), retraso = useDeferredValue(m), previa = retraso?.casos === m?.casos ? retraso : m, escritos = useDeferredValue(informeFicha?.textos);
   const personales = useMemo(() => personalesEnFicha(escritos ?? {}, calculo.productores), [escritos, calculo]);

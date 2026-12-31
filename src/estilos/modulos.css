@@ -218,3 +218,6 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
 @media (max-width: 1000px) { .lista__fila.escritura { grid-template-columns: minmax(0, 1fr); } .escritura .botones { justify-content: flex-start; } .escritura .campo { max-width: none; } }
 .campo-cifras { display: flex; flex-direction: column; gap: var(--e-1); } .campo-cifras > select { align-self: flex-end; width: 148px; padding-inline: var(--e-2); border-color: transparent; background-color: transparent; color: var(--marca); font-size: var(--t-apoyo); font-weight: 500; }
 @media (pointer: coarse) { .campo-cifras > select { font-size: 16px; width: 172px; } }
+.concordancia td { vertical-align: top; } .concordancia :is(th, td):not(:first-child) { width: 112px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .concordancia td > span { display: block; white-space: normal; }
+.concordancia caption { text-align: left; padding-bottom: var(--e-2); font-weight: 600; } .concordancia .boton--enlace { text-align: left; white-space: normal; } .concordancia summary { font-size: var(--t-apoyo); font-weight: 500; } .concordancia li { font-size: var(--t-apoyo); }
+@media (max-width: 760px) { .concordancia :is(th, td):not(:first-child) { width: 76px; } }

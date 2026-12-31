@@ -13,6 +13,7 @@ import { impacto } from "../dominio/resumen.js";
 import { idDesde, redondear, suma } from "../dominio/util.js";
 import { contar, corto, decimal, hoyIso } from "../textos/formatos.js";
 import { Boton, Campo, CampoNumero, Encabezado, Panel, cx } from "../ui/piezas.jsx";
+import { Concordancia } from "./concordancia.jsx";
 import { bajar } from "./descargas.jsx";
 
 /** Cambia el borrador. Los puntajes no se tocan hasta aplicarlo. */
@@ -111,6 +112,8 @@ export function Ficha() {
             {ficha.niveles.length < 4 && <Boton icono={Plus} onClick={() => editar((f) => { const n = f.niveles, a = n.at(-2).desde ?? 0; n.splice(-1, 0, { id: idDesde("nivel", n.map((x) => x.id)), nombre: "", desde: redondear(a / 2, 0) }); })}>Añadir resultado</Boton>}
             <p className="apagado">Un criterio crítico incumplido y una evaluación incompleta tienen su propio resultado, sin importar el puntaje.</p>
           </section>
+
+          <Concordancia ficha={ficha} prueba={trabajo.prueba} columnas={trabajo.columnas} elegir={elegir} />
 
           <details className="grupo"><summary>Columnas de identificación y listas</summary>
             <div className="rejilla">{[["region", "Nombre del lugar", "Por ejemplo, Distrito"], ["tipo", "Nombre del tipo", "Por ejemplo, Tipo de escuela"]].map(([k, n, nota]) => <Campo key={k} rotulo={n} nota={nota}><input type="text" value={ficha.nombres?.[k] ?? nombresDe(ficha)[k]} onChange={(e) => editar((f) => { f.nombres = { ...f.nombres, [k]: e.target.value }; })} /></Campo>)}</div>

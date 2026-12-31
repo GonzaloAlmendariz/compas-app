@@ -36,6 +36,7 @@ export const ACCIONES = [
   { caso: "medicion", nombre: "Crear o abrir un estudio", ir: ["inicio"], alias: ["nuevo estudio", "guardar en un archivo", "unir otra copia"] },
   { caso: "ficha", nombre: "Cargar registros de Kobo", ir: ["archivo"], alias: ["subir archivo", "importar"] },
   { caso: "ficha", nombre: "Preparar el informe consolidado", ir: ["informes"], alias: ["Word", "PowerPoint", "PDF"] },
+  { caso: "ficha", nombre: "Comparar a quienes evalúan", ir: ["ficha"], alias: ["concordancia", "acuerdo entre evaluadores", "prueba piloto", "kappa", "alfa"] },
 ];
 
 /** "#resultados-abc" pasa a { vista: "resultados", elemento: "abc" } */

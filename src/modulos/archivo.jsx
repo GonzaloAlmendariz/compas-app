@@ -7,6 +7,7 @@ import { comparar, unir } from "../dominio/registros.js";
 import FORMULARIO from "../../ejemplo/formulario-ejemplo.xlsx";
 import EXPORTACION from "../../ejemplo/exportacion-ejemplo.xlsx";
 import EXPORTACION_2025 from "../../ejemplo/exportacion-ejemplo-2025.xlsx";
+import PRUEBA from "../../ejemplo/prueba-ejemplo.xlsx";
 import ACTUALIZADA from "../../ejemplo/exportacion-ejemplo-actualizada.xlsx";
 import { contar, fecha, hoyIso } from "../textos/formatos.js";
 import { Boton, Campo, Dialogo, Encabezado, cx } from "../ui/piezas.jsx";
@@ -106,7 +107,7 @@ export function Archivo({ calculo, ir }) {
       <section className="bloque">
         <div className="bloque__titulo"><h2>Archivos de ejemplo</h2><p>Personas, regiones y criterios inventados.</p></div>
         <ul className="lista">
-          {[["Formulario (XLSForm)", "Se puede subir a Kobo para probar la recolección.", "formulario-ejemplo.xlsx", FORMULARIO], ["Exportación", "Los 50 registros de 2026.", "exportacion-ejemplo.xlsx", EXPORTACION], ["Exportación de 2025", "41 registros de un año antes, para probar los periodos.", "exportacion-ejemplo-2025.xlsx", EXPORTACION_2025], ["Exportación actualizada", "Cuatro registros nuevos y tres corregidos, para probar una segunda carga.", "exportacion-ejemplo-actualizada.xlsx", ACTUALIZADA]].map(([t, d, n, b]) => (
+          {[["Formulario (XLSForm)", "Se puede subir a Kobo para probar la recolección.", "formulario-ejemplo.xlsx", FORMULARIO], ["Exportación", "Los 50 registros de 2026.", "exportacion-ejemplo.xlsx", EXPORTACION], ["Exportación de 2025", "41 registros de un año antes, para probar los periodos.", "exportacion-ejemplo-2025.xlsx", EXPORTACION_2025], ["Prueba de la ficha", "12 casos evaluados por dos personas. Se carga en Ficha, Concordancia entre personas.", "prueba-ejemplo.xlsx", PRUEBA], ["Exportación actualizada", "Cuatro registros nuevos y tres corregidos, para probar una segunda carga.", "exportacion-ejemplo-actualizada.xlsx", ACTUALIZADA]].map(([t, d, n, b]) => (
             <li key={n} className="lista__fila lista__fila--fija"><b>{t}</b><span>{d}</span><Boton tipo="enlace" onClick={() => bajar(n, b)}>Descargar</Boton></li>))}
         </ul>
         <div className="botones"><Boton onClick={() => pedir("ejemplo")}>Volver a los datos de ejemplo</Boton><Boton onClick={() => pedir("vaciar")}>Borrar registros</Boton></div>
