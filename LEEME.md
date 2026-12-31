@@ -17,7 +17,7 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 | Base | Cada registro con su valor en el estándar, el valor que llegó y su fuente |
 | Resultados | Cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, y avance de la muestra |
 | Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
-| Entregas, Informes | Informe de resultados y resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |
+| Entregas, Informes | Informe de resultados y resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Admiten el color y el logo de la organización. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |
 
 Reglas del cálculo:
 

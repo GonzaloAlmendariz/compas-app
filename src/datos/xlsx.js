@@ -65,8 +65,8 @@ const esc = (s) => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g
 
 // Estilos opcionales de una celda: { v, f?, estilo }. El orden es su número en styles.xml
 const ESTILOS = ["normal", "negrita", "cabeza", "decimal", "decimalFuerte", "fuerte", "texto", "marca"];
-/** @param hojas [{ nombre, filas, anchos?, columnas?, horizontal? }]. La primera fila va en negrita y fija. columnas: cuántas quedan fijas. horizontal: se imprime a lo ancho de una hoja. @returns Uint8Array */
-export function escribirXlsx(hojas) {
+/** @param hojas [{ nombre, filas, anchos?, columnas?, horizontal? }]. La primera fila va en negrita y fija. columnas: cuántas quedan fijas. horizontal: se imprime a lo ancho de una hoja. @param tema cambia los colores de los estilos @returns Uint8Array */
+export function escribirXlsx(hojas, tema = (x) => x) {
   const cab = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const ns = "http://schemas.openxmlformats.org";
   const celda = (v, i, n) => {
@@ -88,5 +88,5 @@ export function escribirXlsx(hojas) {
     const cols = Array.from({ length: n }, (_, i) => `<col min="${i + 1}" max="${i + 1}" width="${h.anchos?.[i] ?? 18}" customWidth="1"/>`).join("");
     archivos[`xl/worksheets/sheet${k + 1}.xml`] = `${cab}<worksheet xmlns="${ns}/spreadsheetml/2006/main">${h.horizontal ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ""}<sheetViews><sheetView workbookViewId="0"><pane${h.columnas ? ` xSplit="${h.columnas}"` : ""} ySplit="1" topLeftCell="${letra(h.columnas ?? 0)}2" activePane="${h.columnas ? "bottomRight" : "bottomLeft"}" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${h.filas.map((f, r) => `<row r="${r + 1}">${f.map((v, i) => celda(v, i, r)).join("")}</row>`).join("")}</sheetData>${h.horizontal ? '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' : ""}</worksheet>`;
   });
-  return zipSync(Object.fromEntries(Object.entries(archivos).map(([k, v]) => [k, strToU8(v)])));
+  return zipSync(Object.fromEntries(Object.entries(archivos).map(([k, v]) => [k, strToU8(k === "xl/styles.xml" ? tema(v) : v)])));
 }

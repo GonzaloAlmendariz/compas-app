@@ -1,6 +1,7 @@
 // Piezas comunes de Word y PowerPoint: el paquete ZIP y los gráficos, que quedan editables con sus datos en una hoja de Excel.
 import { strToU8, zipSync } from "fflate";
 import { redondear } from "../dominio/util.js";
+import { pintar } from "./aspecto.js";
 import { escribirXlsx } from "./xlsx.js";
 
 export const CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = "http://schemas.openxmlformats.org", REL = `${NS}/officeDocument/2006/relationships`;
@@ -10,9 +11,9 @@ export const COLOR = { marca: "4347B0", marca2: "5B61E7", marca3: "ADB9FE", fuer
 export const LETRA = "Arial"; // está en Windows y en Mac: el archivo se ve igual en ambos
 
 /** @param partes { ruta: texto o bytes } @param tipos { "/ruta": tipo de contenido } */
-export function paquete(partes, tipos) {
-  const cont = `${CAB}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>${Object.entries(tipos).map(([k, v]) => `<Override PartName="${k}" ContentType="application/vnd.openxmlformats-${v}+xml"/>`).join("")}</Types>`;
-  return zipSync(Object.fromEntries(Object.entries({ "[Content_Types].xml": cont, ...partes }).map(([k, v]) => [k, typeof v === "string" ? strToU8(v) : v])));
+export function paquete(partes, tipos, tema = {}) {
+  const cont = `${CAB}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>${Object.entries(tipos).map(([k, v]) => `<Override PartName="${k}" ContentType="application/vnd.openxmlformats-${v}+xml"/>`).join("")}</Types>`;
+  return zipSync(Object.fromEntries(Object.entries({ "[Content_Types].xml": cont, ...partes }).map(([k, v]) => [k, typeof v === "string" ? strToU8(pintar(v, tema)) : v])));
 }
 export const relaciones = (lista) => `${CAB}<Relationships xmlns="${NS}/package/2006/relationships">${lista.map(([id, tipo, destino]) => `<Relationship Id="${id}" Type="${tipo.includes("/") ? tipo : `${REL}/${tipo}`}" Target="${destino}"/>`).join("")}</Relationships>`;
 export const propiedades = (titulo) => `${CAB}<cp:coreProperties xmlns:cp="${NS}/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc(titulo)}</dc:title><dc:language>es-PE</dc:language></cp:coreProperties>`;
@@ -26,6 +27,8 @@ export function ponerGraficos(raiz, graficos, partes, tipos) {
     tipos[`/${raiz}/charts/chart${n}.xml`] = "officedocument.drawingml.chart";
   });
 }
+/** Imagen incrustada. Medidas en EMU */
+export const imagen = (rid, cx, cy, prefijo) => `<${prefijo}:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></${prefijo}:blipFill><${prefijo}:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></${prefijo}:spPr>`;
 export const marcoGrafico = (rid) => `<a:graphic><a:graphicData uri="${NS}/drawingml/2006/chart"><c:chart xmlns:c="${NS}/drawingml/2006/chart" r:id="${rid}"/></a:graphicData></a:graphic>`;
 
 /* ---------- Gráficos ---------- */

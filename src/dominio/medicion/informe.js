@@ -75,7 +75,7 @@ export function informe(e, orden) {
     estudio: e.nombre, autor: e.revisor || "", tipo: dos ? `Informe de ${a.nombre.toLowerCase()} y ${b.nombre.toLowerCase()}` : `Informe de ${a.nombre.toLowerCase()}`, ejemplo: Boolean(e.ejemplo),
     indicador: nombre, uno, varios, pregunta: p.pregunta, cuenta: `${cuenta(e)}.`, meta, mediciones: ms, primera: a, ultima: b, dos, cambio, avance: logro, estadoMeta, comparacion,
     grupos, decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length },
-    distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e, orden, m.id) })), cruces, oraciones, limitaciones, textos: textosDe(e),
+    distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e, orden, m.id) })), cruces, oraciones, limitaciones, textos: textosDe(e), aspecto: e.informe?.aspecto ?? {},
     definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e)}.`], ["Pregunta", p.pregunta], ["Meta", meta === null ? "Sin meta" : `${meta}\u00a0%`], ["Definición", f ? `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"]],
     fijadaEl: f?.fecha ?? "",
     fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), registros: x.filas.length, cargada: x.cargada })),
@@ -90,11 +90,12 @@ export function personalesEnTextos(e, orden) {
 }
 
 /** Constancia de un archivo generado: con qué estudio y con qué textos se hizo. */
-export const registrarInforme = (e, archivo, fecha) => ({ ...e.informe, [archivo]: { ...registrarEntrega(e, fecha), textos: textosUsados(e, archivo) } });
+export const registrarInforme = (e, archivo, fecha) => ({ ...e.informe, [archivo]: { ...registrarEntrega(e, fecha), textos: textosUsados(e, archivo), aspecto: huella(e) } });
 const textosUsados = (e, archivo) => { const t = textosDe(e); return USA[archivo].map((k) => t[k]); };
+const huella = (e) => { const a = e.informe?.aspecto; return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|"); };
 /** Qué cambió desde que se generó. Lista vacía si nada. */
 export function cambiosDesdeInforme(e, archivo) {
   const x = e.informe?.[archivo];
   if (!x) return [];
-  return [...cambiosDesdeEntrega({ ...e, entrega: x }), ...(JSON.stringify(x.textos) === JSON.stringify(textosUsados(e, archivo)) ? [] : ["los textos del equipo"])];
+  return [...cambiosDesdeEntrega({ ...e, entrega: x }), ...(JSON.stringify(x.textos) === JSON.stringify(textosUsados(e, archivo)) ? [] : ["los textos del equipo"]), ...((x.aspecto ?? "|0|") === huella(e) ? [] : ["el color o el logo"])];
 }
