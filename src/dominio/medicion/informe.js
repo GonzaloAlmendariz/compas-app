@@ -20,7 +20,7 @@ export const TEXTOS = [
   { id: "conclusiones", nombre: "Conclusiones" }, { id: "recomendaciones", nombre: "Recomendaciones" },
 ];
 /** Partes del equipo que usa cada archivo. */
-export const USA = { word: TEXTOS.map((t) => t.id), impreso: TEXTOS.map((t) => t.id), resumen: ["resumen", "conclusiones", "recomendaciones"], presentacion: ["conclusiones", "recomendaciones"], seguimiento: ["comentario"] };
+export const USA = { word: TEXTOS.map((t) => t.id), impreso: TEXTOS.map((t) => t.id), resumen: ["resumen", "conclusiones", "recomendaciones"], presentacion: ["conclusiones", "recomendaciones"], seguimiento: ["comentario"], lectura: ["resumen", "comentario", "limitaciones", "conclusiones", "recomendaciones"] };
 export const textosDe = (e) => Object.fromEntries(TEXTOS.map((t) => [t.id, String(e.informe?.textos?.[t.id] ?? "").trim()]));
 /** Un comentario cuenta como pendiente si le falta a algún indicador del informe. */
 export const faltanTextos = (e, archivo) => { const t = textosDe(e); return TEXTOS.filter((x) => USA[archivo].includes(x.id) && (x.id === "comentario" ? incluidos(e).some((i) => !comentarioDe(e, i.id)) : !t[x.id])); };
@@ -32,7 +32,7 @@ export const PARTES = [
   { id: "notas", nombre: "Notas cualitativas", hay: (M) => M.indicadores.some((m) => m.notas.length) },
   { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) }, { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 }, { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 },
 ];
-const CON_PARTES = { word: PARTES.map((p) => p.id), impreso: PARTES.map((p) => p.id), presentacion: ["respuestas", "cruces", "mismos", "grupos"] };
+const CON_PARTES = { word: PARTES.map((p) => p.id), impreso: PARTES.map((p) => p.id), presentacion: ["respuestas", "cruces", "mismos", "grupos"], lectura: ["respuestas", "cruces", "notas"] };
 /** Partes que el equipo puede quitar de un archivo. M: el informe completo. Con varios indicadores, la presentación solo lleva los cruces. */
 export const partesDe = (M, archivo) => PARTES.filter((p) => (CON_PARTES[archivo] ?? []).includes(p.id) && p.hay(M) && (archivo !== "presentacion" || !M.varias || p.id === "cruces"));
 export const partesFuera = (e, archivo) => (e.informe?.fuera ?? []).filter((id) => (CON_PARTES[archivo] ?? []).includes(id));

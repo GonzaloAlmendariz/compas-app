@@ -55,6 +55,7 @@ const TODAS = [
   "#entregas-informes >> text=Plan",
   "#entregas-informes >> text=Presentación",
   "#entregas-informes >> text=Seguimiento",
+  "#entregas-informes >> .segmentado >> text=Página",
   "#entregas-informes >> text=Descargar informe",
   "#resultados",
   "#informes",
