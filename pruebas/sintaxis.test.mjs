@@ -41,7 +41,7 @@ test("sintaxis de SPSS: lo que calcula no reemplaza una pregunta con el mismo no
   const e = estudio(), t = (id) => { e.variables[4].id = id; e.variables[5].b = id; e.indicadores[3].den = id; return escribirSps(e, ordenar(e)); }; assert.match(t("if"), /COMPUTE calculo1 = /); assert.match(t("calculo1"), /COMPUTE calculo_1 = /);
 });
 test("sintaxis de SPSS: una línea partida no empieza con un signo de cuenta", () => {
-  let largas = 0; for (let n = 1; n < 30; n++) { const id = `g${"x".repeat(n)}`, e = JSON.parse(JSON.stringify(estudio()).replaceAll('"if"', `"${id}"`)); e.indicadores[0].base = [1, 2, 3].map((k) => ({ id: `b${k}`, v: id, op: ">=", n: k })); largas += /\n {4}/.test(escribirSps(e, ordenar(e))); assert.doesNotMatch(escribirSps(e, ordenar(e)), /\n +[*+/-] /); }
+  let largas = 0; for (let n = 12; n < 25; n++) for (const tope of [10, 100, 1000]) { const id = `g${"x".repeat(n)}`, e = JSON.parse(JSON.stringify(estudio()).replaceAll('"if"', `"${id}"`)); e.indicadores[0].base = [1, 2, 3].map((k) => ({ id: `b${k}`, v: id, op: "<=", n: k === 3 ? tope : 10 })); largas += /\n {4}/.test(escribirSps(e, ordenar(e))); assert.doesNotMatch(escribirSps(e, ordenar(e)), /\n +[*+/-] /); }
   assert.ok(largas > 10);
 });
 test("sintaxis: sin cifra en ninguna medición, el indicador no entra", () => { const e = estudio(); e.fuentes = []; assert.equal(calculoEn(e, ordenar(e), "r").indicadores.length, 0); });
