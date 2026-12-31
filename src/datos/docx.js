@@ -226,7 +226,7 @@ export const barrasDe = (M) => { const l = M.indicadores.filter((m) => m.pct && 
 /** Resumen breve: las cifras en una página y, en la siguiente, método, límites y textos del equipo. */
 export function escribirResumen(M, hoy) {
   const d = piezas(M), registros = M.fuentes.reduce((n, f) => n + f.registros, 0), n1 = (n, x, y) => `${n} ${n === 1 ? x : y}`, uno = M.indicadores[0], x = d.de(uno), otros = M.varias ? "" : crucesAparte(uno), barras = barrasDe(M);
-  const fuentes = `Se usaron ${n1(M.fuentes.length, "fuente", "fuentes")} con ${n1(registros, "registro", "registros")}: ${M.fuentes.map((f) => `${f.nombre} (${f.medicion.toLowerCase()}, ${f.registros})`).join(", ")}.`, preguntas = uno.definicion[2];
+  const fuentes = `Se usaron ${n1(M.fuentes.length, "fuente", "fuentes")} con ${n1(registros, "registro", "registros")}: ${M.fuentes.map((f) => `${f.nombre} (${f.medicion.toLowerCase()}, ${f.registros})`).join(", ")}.${M.fechas ? ` ${M.fechas}` : ""}`, preguntas = uno.definicion[2];
   const cifras = M.varias ? [seguimientoDe(M), ...(barras ? [h2("Indicadores en porcentaje"), d.grafico(graficoBarras(barras.filas, "Indicador", barras.series), 1.2 + barras.filas.length * (barras.series.length > 1 ? 1.5 : 0.9), barras.filas.map((f) => `${f[0]}: ${f.slice(1).map(pc).join(" y ")}`).join("; "))] : [])]
     : [p(r(M.oraciones.join(" "))), h2(M.indicador), x.cabecera(), x.respuestas(), ...(uno.cruces.length ? [x.leyenda, filaDe(x, 0)] : []), ...(otros ? [d.chico(otros)] : []), x.pie()];
   const cuerpo = [logo(M, 4.5, 1.3, 160), p(r(`${M.tipo.replace("Informe", "Resumen")}. ${fecha(hoy)}${M.ejemplo ? ". Datos inventados" : ""}`, { c: C.marca, b: 1, s: 10 }), { despues: 60 }), p(r(M.estudio), { estilo: "Ttulo" }), ...cifras,

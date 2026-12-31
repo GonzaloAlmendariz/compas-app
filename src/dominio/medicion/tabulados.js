@@ -19,7 +19,7 @@ export function tabular(e, orden, m) {
   const columnas = [{ cruce: "", nombre: "Total", de: todos }, ...crucesDe(e).flatMap((c) => { const de = new Map(categoriasDe(e, c.id).map((n) => [n, []])); for (const r of todos) de.get(categoria(e, r, c.id))?.push(r); return [...de].map(([nombre, l]) => ({ cruce: c.nombre, nombre, de: l })); })].filter((c) => c.de.length);
   const id = identificacion(e), preguntas = [], sinPreguntar = [];
   for (const v of enFormulario(e)) {
-    if (v === id || !(v.opciones || ["entero", "decimal", "calculada"].includes(v.clase))) continue;
+    if (v === id || !(v.opciones || ["entero", "calculada"].includes(v.clase))) continue;
     const leido = new Map(todos.map((r) => [r, valorDe(e, r, v.id)])), con = columnas.map((c) => c.de.map((r) => leido.get(r)).filter((d) => d.estado === "dato").map((d) => d.x)), base = con.map((l) => l.length);
     if (!base[0]) { sinPreguntar.push(nombreVariable(v)); continue; }
     const cuenta = (o) => con.map((l) => l.filter((x) => (v.clase === "multiple" ? String(x).split(" ").includes(o.valor) : x === o.valor)).length), estados = [...leido.values()];

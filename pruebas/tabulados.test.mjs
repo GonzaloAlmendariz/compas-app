@@ -6,6 +6,8 @@ globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
 import { hojasDeTabulados } from "../src/datos/tabulados-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
 import { calcular, cruzar, medicionesConDatos } from "../src/dominio/medicion/indicador.js";
+import { cambiosDesdeInforme, informe, registrarInforme } from "../src/dominio/medicion/informe.js";
+import { laminasDe } from "../src/datos/pptx.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { tabular } from "../src/dominio/medicion/tabulados.js";
 import { ESTUDIO_EJEMPLO as E, estudioVacio } from "../src/ejemplo/estudio.js";
@@ -48,4 +50,9 @@ test("tabulados: la pantalla cambia de medición y de cruce, y descarga el Excel
   assert.match(previa(), /Cierre, por/); assert.ok(a.d.querySelectorAll(".tabulado").length > 2); const antes = previa();
   await a.escribir("Medición a la vista", "Línea base"); assert.match(previa(), /Línea base, por/); await a.escribir("Cruce a la vista", "Solo el total"); assert.doesNotMatch(previa(), /Línea base, por/); assert.notEqual(previa(), antes);
   await a.pulsar("Descargar tabulados"); assert.match(a.descargas.at(-1).nombre, /^tabulados-.*\.xlsx$/); assert.deepEqual(a.errores, []); a.w.close();
+});
+test("fecha de cada medición: va en los tabulados y en la portada de la presentación, y deja el informe desactualizado", () => {
+  const con = { ...E, periodos: { base: "Marzo de 2026" } }, o = ordenar(con), T = tabular(con, o, "base"), notas = hojasDeTabulados([T], { estudio: "x", varios: "y" }).at(-1); assert.ok(notas.filas.some((f) => f[0].v === "Fecha, línea base" && f[1].v === "Marzo de 2026"));
+  assert.match(JSON.stringify(laminasDe(informe(con, o, "2026-12-31"), "2026-12-31")[0]), /Línea base: Marzo de 2026\./);
+  const hecho = { ...E, informe: registrarInforme(E, "word", "2026-12-31") }; assert.deepEqual(cambiosDesdeInforme(hecho, "word"), []); assert.deepEqual(cambiosDesdeInforme({ ...hecho, periodos: con.periodos }, "word"), ["las fechas de las mediciones"]);
 });

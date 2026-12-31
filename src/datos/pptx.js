@@ -83,7 +83,7 @@ export function mazo(M, hoy) {
 /** @param M objeto de informe() @param hoy fecha AAAA-MM-DD @returns láminas con sus piezas */
 export function laminasDe(M, hoy) {
   const { laminas, nueva, pie, titulo, inventados, portada, listas } = mazo(M, hoy), L = M.indicadores;
-  portada(L.length > 4 ? [`${L.length} indicadores`] : L.map((m) => m.indicador));
+  portada([...(L.length > 4 ? [`${L.length} indicadores`] : L.map((m) => m.indicador)), ...(M.fechas ? [M.fechas] : [])]);
   if (M.varias) {
     const [cab, ...filas] = filasDeSeguimiento(M), dos = cab.length > 3, n = cab.length - (dos ? 3 : 2), k = n > 2 ? 128 : 160;
     const por = L.some((m) => m.indicador.length > 75) ? FILAS - 1 : FILAS; // un nombre de tres líneas ocupa más alto
