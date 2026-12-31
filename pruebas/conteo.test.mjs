@@ -6,6 +6,7 @@ import { cambiosDesdeFijada, conIndicador, cuenta, fijar, usos, validarEstandar 
 import { retirarVariable } from "../src/dominio/medicion/editar.js";
 import { suma, valorDe } from "../src/dominio/medicion/evaluar.js";
 import { calcular, pasos } from "../src/dominio/medicion/indicador.js";
+import { vistaDelMapa } from "../src/dominio/medicion/relaciones.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { xlsform } from "../src/dominio/medicion/xlsform.js";
 
@@ -56,4 +57,11 @@ test("conteo: los cálculos de Kobo dan lo mismo que la app en las 81 combinacio
     assert.equal(kInd(v, SI), p === null ? "" : p ? 1 : 0, JSON.stringify(v)); assert.equal(kConteo(v, SI), x.estado === "dato" ? x.x : "", JSON.stringify(v)); n++;
   }
   assert.equal(n, 81);
+});
+test("mapa: la búsqueda muestra lo que coincide y lo que se une a ello", () => {
+  const e = practicas({ cond: [{ id: "a", v: "compost", vals: ["si"] }], une: "todas" }), en = (r) => r && [[...r.variables].sort(), [...r.indicadores]];
+  assert.equal(vistaDelMapa(e, "", { tipo: "i", id: "i_1" }, false), null); assert.equal(vistaDelMapa(e, "", null, true), null);
+  assert.deepEqual(en(vistaDelMapa(e, "", { tipo: "i", id: "i_1" }, true)), [["compost"], ["i_1"]]);
+  assert.deepEqual(en(vistaDelMapa(e, "CÉRCO", null, false)), [["cerco", "cuantas"], []]); // el conteo la usa
+  assert.deepEqual([vistaDelMapa(e, "nada así", { tipo: "v", id: "cerco" }, false).encontrados, [...vistaDelMapa(e, "nada así", { tipo: "v", id: "cerco" }, false).variables]], [0, ["cerco"]]);
 });

@@ -25,6 +25,7 @@ const TODAS = [
   "#estandar-formulario >> text=Variable >> text=Conteo >> .reactivo--abierto .ranura",
   "#estandar-formulario >> .control .ranura",
   "#estandar-formulario >> .control .ranura >> text=Consentimiento",
+  "#estandar-formulario >> .seccion__plegar",
   "#estandar-formulario >> text=XLSForm",
   "#estandar-formulario >> text=Idiomas >> .idiomas__barra select => qu",
   "#estandar-padron",
