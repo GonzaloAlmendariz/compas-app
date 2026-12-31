@@ -96,3 +96,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .rejilla--ancha { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); max-width: 760px; }
 .tabla__ancha textarea { max-width: 720px; }
 @media (max-width: 760px) { .tabla--pedidos tr:not(.tabla__ancha) { display: grid !important; grid-template-columns: 1fr 1fr; gap: var(--e-1) var(--e-3); } .tabla--pedidos tr:not(.tabla__ancha) :is(td:first-child, td:last-child) { grid-column: 1 / -1; } }
+.registro__celda { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-3) 0; } .registro { border: 0; } .registro__dato { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--e-3); } .registro__dato > div:first-child { min-width: 0; overflow-wrap: anywhere; } .registro__dato .botones { flex: none; flex-wrap: nowrap; }
+.registro small, .registro__otro small { display: block; font-size: var(--t-apoyo); color: var(--tinta-3); font-weight: 400; } .registro b { font-weight: 600; }
+.registro__correccion { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-3); border-radius: var(--r-2); background: var(--fondo); } .panel h3 { font-size: var(--t-cuerpo); font-weight: 600; } .registro__otro { padding: var(--e-2) var(--e-3); }
+.panel__cuerpo > .estado { align-self: flex-start; }

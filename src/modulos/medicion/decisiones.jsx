@@ -2,7 +2,7 @@ import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
-import { mostrar, valorDecidido } from "../../dominio/medicion/ordenar.js";
+import { juntarIguales, mostrar, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, DePersona, Encabezado, Vacio } from "../../ui/piezas.jsx";
@@ -11,7 +11,7 @@ const FALTA = { vacio: "Sin respuesta", noReconocido: "No está en el estándar"
 const SIN_DATO = "sin-dato", FALTA_PERSONA = "Escribe quién revisa para guardar decisiones";
 
 export function Decisiones({ estudio: e, orden, rev }) {
-  const [cuantas, ver] = useState(TANDA);
+  const [cuantas, ver] = useState(TANDA), [separadas, separar] = useSesion("decisiones.separadas", []);
   const persona = e.revisor.trim(), firma = (motivo) => ({ autor: persona, fecha: hoyIso(), motivo });
   const conPropuesta = rev.pendientes.filter((l) => l.propuesta), total = rev.pendientes.length + rev.repetidos.length, hechas = rev.resueltas.length + rev.elegidos.length;
   // Sin nombre no hay constancia: el botón lleva al campo que falta
@@ -25,11 +25,11 @@ export function Decisiones({ estudio: e, orden, rev }) {
     const l = [...lista.current.querySelectorAll("[data-pendiente]")], x = l[Math.min(i, l.length - 1)] ?? lista.current.querySelector(".vacio");
     (x?.querySelector("[data-accion]:not(:disabled)") ?? x)?.focus();
   }, [total]);
-  const decidir = (l, valor, motivo) => { seguir(); cambiarEstudio((x) => ({ valores: { ...x.valores, [l.clave]: { valor, ...firma(motivo) } } }), `${l.crudo ? `"${l.crudo}"` : "En blanco"} queda como ${valor === null ? "sin dato" : `"${mostrar(l.variable, valor)}"`}`); };
+  const decidir = (l, valor, motivo) => { seguir(); cambiarEstudio((x) => ({ valores: { ...x.valores, ...Object.fromEntries(l.claves.map((k) => [k, { valor, ...firma(motivo) }])) } }), `${l.crudo ? `"${l.crudo}"` : "En blanco"} queda como ${valor === null ? "sin dato" : `"${mostrar(l.variable, valor)}"`}${l.claves.length > 1 ? ` en ${contar(l.registros.length, e.indicador.uno, e.indicador.varios)}` : ""}`); };
   const aceptar = () => { puesto.current = 0; cambiarEstudio((x) => ({ valores: { ...x.valores, ...Object.fromEntries(conPropuesta.map((l) => [l.clave, { valor: l.propuesta.valor, ...firma(l.propuesta.motivo) }])) } }), `${contar(conPropuesta.length, "propuesta aceptada", "propuestas aceptadas")}`); };
   const elegir = (r, registro, motivo) => { seguir(); cambiarEstudio((x) => ({ repetidos: { ...x.repetidos, [r.clave]: { registro, ...firma(motivo) } } }), `Registro elegido para ${r.codigo}`); };
   const retirar = (campo, clave) => cambiarEstudio((x) => { const c = { ...x[campo] }; delete c[clave]; return { [campo]: c }; }, "Decisión retirada");
-  const porVariable = e.variables.map((v) => [v, rev.pendientes.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
+  const juntas = juntarIguales(rev.pendientes, new Set(separadas)), porVariable = e.variables.map((v) => [v, juntas.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
   let quedan = cuantas;
 
   return (
@@ -43,27 +43,27 @@ export function Decisiones({ estudio: e, orden, rev }) {
       {rev.repetidos.length > 0 && <section className="grupo"><h2>Registros repetidos <span className="apagado">{rev.repetidos.length}</span></h2>
         {rev.repetidos.map((r) => <Repetido key={r.clave} r={r} e={e} elegir={conPersona(elegir)} />)}</section>}
       {porVariable.map(([v, l]) => { const parte = l.slice(0, Math.max(0, quedan)); quedan -= parte.length; return parte.length > 0 && <section key={v.id} className="grupo"><h2>{nombreVariable(v)} <span className="apagado">{l.length}</span></h2>
-        <ul className="lista">{parte.map((x) => <Lectura key={x.clave} l={x} decidir={conPersona(decidir)} uno={e.indicador} />)}</ul></section>; })}
-      {rev.pendientes.length > cuantas && <div className="botones"><Boton onClick={() => ver(cuantas + TANDA)}>Mostrar {Math.min(TANDA, rev.pendientes.length - cuantas)} más</Boton></div>}
+        <ul className="lista">{parte.map((x) => <Lectura key={`${x.clave}/${x.claves.length > 1}`} l={x} separar={x.claves.length > 1 ? () => separar([...separadas, x.grupo]) : null} decidir={conPersona(decidir)} uno={e.indicador} />)}</ul></section>; })}
+      {juntas.length > cuantas && <div className="botones"><Boton onClick={() => ver(cuantas + TANDA)}>Mostrar {Math.min(TANDA, juntas.length - cuantas)} más</Boton></div>}
       {hechas > 0 && <details className="grupo historial" data-ayuda="resueltos"><summary>Resueltos <span className="apagado">{hechas}</span></summary><ul className="lista">
         {rev.elegidos.map((r) => <li key={r.clave} className="lista__fila lista__fila--fija"><b>{r.codigo}, repetido<span>{nombreMedicion(r.medicion)}</span></b><Firma d={r.decision}>Se usa el registro de "{r.registros.find((x) => x.id === r.decision.registro).fuente.nombre}"</Firma><Boton tipo="enlace" onClick={() => retirar("repetidos", r.clave)} aria-label={`Retirar la decisión sobre ${r.codigo}`}>Retirar</Boton></li>)}
-        {rev.resueltas.map((l) => <li key={l.clave} className="lista__fila lista__fila--fija"><b><s>{l.crudo || "En blanco"}</s> <DePersona>{l.decision.valor === null ? "Sin dato" : mostrar(l.variable, l.decision.valor)}</DePersona><span>{nombreVariable(l.variable)}, {l.fuente.nombre}</span></b><Firma d={l.decision}>{l.decision.motivo}</Firma><Boton tipo="enlace" onClick={() => retirar("valores", l.clave)} aria-label={`Retirar la decisión sobre ${l.crudo || "un espacio en blanco"} en ${nombreVariable(l.variable)}`}>Retirar</Boton></li>)}
+        {rev.resueltas.map((l) => <li key={l.clave} className="lista__fila lista__fila--fija"><b><s>{l.crudo || "En blanco"}</s> <DePersona>{l.decision.valor === null ? "Sin dato" : mostrar(l.variable, l.decision.valor)}</DePersona><span>{nombreVariable(l.variable)}, {l.fuente.nombre}</span></b><Firma d={l.decision}>{l.falta === "corregido" && `Corrección en ${l.registros[0].codigo ?? `el registro ${l.registros[0].fila + 1}`}. `}{l.decision.motivo}</Firma><Boton tipo="enlace" onClick={() => retirar("valores", l.clave)} aria-label={`Retirar la decisión sobre ${l.crudo || "un espacio en blanco"} en ${nombreVariable(l.variable)}`}>Retirar</Boton></li>)}
       </ul></details>}
     </div>
   );
 }
 const Firma = ({ d, children }) => <span>{children}<small className="firma">{d.autor}, {fecha(d.fecha)}</small></span>;
 
-function Lectura({ l, decidir, uno }) {
+function Lectura({ l, decidir, uno, separar }) {
   const v = l.variable, p = l.propuesta, opciones = v.clase === "opciones";
   const [valor, poner] = useSesion(`lectura.${l.clave}`, p ? String(p.valor) : ""), [motivo, escribir] = useSesion(`motivo.${l.clave}`, ""), [error, ponerError] = useState("");
   const igual = p && valor === String(p.valor), nombre = l.crudo ? `"${l.crudo}"` : "espacio en blanco";
   const falta = !valor ? "Falta el valor" : !igual && !motivo.trim() ? "Falta el motivo" : "";
   const guardar = () => { if (valor === SIN_DATO) return decidir(l, null, motivo.trim()); const r = valorDecidido(v, valor); if (r.error) return ponerError(r.error); decidir(l, r.valor, igual ? p.motivo : motivo.trim()); };
-  const donde = l.registros.length === 1 ? `${l.registros[0].codigo ?? `Fila ${l.registros[0].fila + 2}`}, ${l.fuente.nombre}` : `${contar(l.registros.length, uno.uno, uno.varios)}, ${l.fuente.nombre}`;
+  const donde = l.registros.length === 1 ? `${l.registros[0].codigo ?? `Registro ${l.registros[0].fila + 1}`}, ${l.fuente.nombre}` : `${contar(l.registros.length, uno.uno, uno.varios)}, ${l.fuente.nombre}`;
   return (
     <li className="lectura" data-pendiente data-ayuda="lectura" tabIndex={-1}>
-      <div className="lectura__dato"><b>{l.crudo || "En blanco"}</b><span>{FALTA[l.falta]}</span><span>{donde}</span></div>
+      <div className="lectura__dato"><b>{l.crudo || "En blanco"}</b><span>{FALTA[l.falta]}</span><span>{donde}</span>{separar && <Boton tipo="enlace" onClick={separar} aria-label={`Decidir ${nombre} por separado`}>Decidir por separado</Boton>}</div>
       <Campo rotulo="En el estándar" error={error} nota={igual ? `Propuesta: ${p.motivo.charAt(0).toLowerCase()}${p.motivo.slice(1)}` : ""}>{(a) => opciones || v.clase === "entero" && valor === SIN_DATO ? <select {...a} value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }}><option value="">Elegir</option>{v.opciones?.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value={SIN_DATO}>Sin dato</option></select> : <input type="text" {...a} value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} />}</Campo>
       {!igual ? <Campo rotulo="Motivo"><input type="text" value={motivo} onChange={(x) => escribir(x.target.value)} onKeyDown={(x) => { if (x.key === "Enter" && !falta) guardar(); }} /></Campo> : <span className="lectura__espacio" />}
       <div className="lectura__accion con-motivo"><Boton data-accion motivo={falta} onClick={guardar} aria-label={`${igual ? "Aceptar" : "Guardar"} ${nombre}`}>{igual ? "Aceptar" : "Guardar"}</Boton></div>
