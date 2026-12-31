@@ -92,7 +92,7 @@ input:read-only { background: var(--superficie-2); border-color: var(--superfici
 .buscar input { padding-left: 36px; }
 .formulario { display: flex; flex-direction: column; align-items: stretch; gap: var(--e-4); }
 .formulario > .boton { align-self: flex-start; }
-.casilla { display: flex; align-items: center; gap: var(--e-2); min-height: var(--alto-compacto); }
+.casilla { display: flex; align-items: center; gap: var(--e-2); min-width: var(--alto-compacto); min-height: var(--alto-compacto); }
 .opciones { display: flex; flex-direction: column; gap: var(--e-2); }
 .opciones legend, .catalogo legend, .puntos caption { font-size: var(--t-apoyo); font-weight: 500; color: var(--tinta-2); padding: 0 0 var(--e-2); text-align: left; }
 .opcion { display: flex; gap: var(--e-3); padding: var(--e-3); border: 1px solid var(--linea); border-radius: var(--r-2); cursor: pointer; background: var(--superficie); }

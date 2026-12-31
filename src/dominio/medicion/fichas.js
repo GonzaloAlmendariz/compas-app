@@ -1,6 +1,6 @@
 // Fichas por categoría de un cruce, como una por región: todos los indicadores de esa categoría frente al total del estudio.
 // Parten del objeto de informe(), así que cada cifra es la misma del informe.
-import { MEDICIONES } from "./estandar.js";
+import { MEDICIONES, quedaria } from "./estandar.js";
 import { redondear } from "../util.js";
 
 const POCOS = 5;
@@ -41,7 +41,7 @@ export function fichas(M, id) {
     const rangos = enTabla ? [["Indicador", ...extremos.map((q) => q.nombre)], ...filas.filter((x) => x.valores.some((v) => v?.pendientes)).map((x) => [x.indicador, ...x.valores.map((v) => celda(x, v))])] : null;
     const limites = [
       ...(pocos.length ? [`${pocos.length === vistos.length ? "Todas las cifras salen" : pocos.length === 1 ? "1 cifra sale" : `${pocos.length} cifras salen`} de menos de ${POCOS} ${M.varios} con dato. Un solo caso las cambia mucho.`.replace(/^(1 cifra.*)las cambia/, "$1la cambia")] : []),
-      ...(enTabla ? [] : abiertas).map(([x, v, q]) => `${q}, ${x.indicador}: ${n1(v.pendientes)} por revisar o sin dato. ${v.minimo === null || v.maximo === null ? "No se puede acotar la cifra" : `La cifra quedaría entre ${x.m.pc(v.minimo)} y ${x.m.pc(v.maximo)}`}.`),
+      ...(enTabla ? [] : abiertas).map(([x, v, q]) => `${q}, ${x.indicador}: ${n1(v.pendientes)} por revisar o sin dato. ${v.minimo === null || v.maximo === null ? "No se puede acotar la cifra" : `La cifra ${quedaria(x.m.pc, v)}`}.`),
     ];
     return { nombre, filas, limites, rangos };
   });

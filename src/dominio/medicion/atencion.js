@@ -2,7 +2,7 @@
 //
 // Cada asunto: { id, nivel: "alto" | "medio" | "bajo", texto, detalle, accion, ir: [vista, elemento] }
 // alto: detiene una cifra o ya venció. medio: puede cambiar una cifra o su comparación. bajo: conviene hacerlo antes de entregar.
-import { cifraEnTexto, conIndicador, enLista, faltaEn, hayMeta, llega, nombreIndicador, nombreMedicion, nombreVariable } from "./estandar.js";
+import { cifraEnTexto, conIndicador, enLista, faltaEn, hayMeta, llega, quedaria, nombreIndicador, nombreMedicion, nombreVariable } from "./estandar.js";
 import { cambiosDesdeCopia, cambiosDesdeEntrega } from "./entregas.js";
 import { fijadaEn } from "./fijados.js";
 import { cambio, contraste, informadasDe } from "./informadas.js";
@@ -27,7 +27,7 @@ export function asuntos(e, { orden, rev, errores, hoy }) {
     if (k) {
       // El indicador cuya cifra depende más de lo que falta
       const abiertas = medicionesConDatos(e).flatMap((m) => listos.map((i) => { const w = conIndicador(e, i.id), c = calcular(w, orden, m.id); return { i, w, m, c, ancho: c.minimo === null || c.maximo === null || c.pendientes === c.sinDato ? -1 : (c.maximo - c.minimo) / (Math.abs(c.maximo) || 1) }; })).filter((x) => x.ancho > 0).sort((a, b) => b.ancho - a.ancho)[0];
-      poner("revision", "medio", n(k, "dato por revisar", "datos por revisar"), abiertas ? `"${nombreIndicador(abiertas.i)}" en ${abiertas.m.nombre.toLowerCase()} quedaría entre ${cifraEnTexto(abiertas.i, abiertas.c.minimo)} y ${cifraEnTexto(abiertas.i, abiertas.c.maximo)}.` : "", "Revisar", "decisiones");
+      poner("revision", "medio", n(k, "dato por revisar", "datos por revisar"), abiertas ? `"${nombreIndicador(abiertas.i)}" en ${abiertas.m.nombre.toLowerCase()} ${quedaria((x) => cifraEnTexto(abiertas.i, x), abiertas.c)}.` : "", "Revisar", "decisiones");
     }
   }
   const parecidos = codigosParecidos(e, orden);

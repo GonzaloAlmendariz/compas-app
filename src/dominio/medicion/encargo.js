@@ -4,7 +4,7 @@
 // La entrega es lo que esa persona cargó y corrigió: { tipo, formato, estudio: sello, pedido, estandar: huella, fuentes, valores, repetidos, mantenidos }.
 // Entra al estudio con las reglas de unirCopia: lo nuevo se agrega y lo que difiere lo elige una persona.
 import { esDelEstudio, sello } from "./entregas.js";
-import { identificacion } from "./estandar.js";
+import { identificacion, saltosDe } from "./estandar.js";
 import { casosParaPlantilla, preguntasDelPedido } from "./pedidos.js";
 import { enRegla } from "./reglas.js";
 import { unirCopia } from "./unir.js";
@@ -24,7 +24,7 @@ export function encargoDe(e, p) {
   const variables = e.variables.filter((v) => van.has(v.id)), secciones = new Set(variables.map((v) => v.seccion)), grupos = new Set(variables.map((v) => v.resume?.grupo));
   return {
     nombre: e.nombre, sello: sello(e), semilla: "", ejemplo: false, revisor: p.responsable ?? "", uno: e.uno, varios: e.varios, indicadores, variables,
-    secciones: (e.secciones ?? []).filter((s) => secciones.has(s.id)), reglas: (e.reglas ?? []).filter((r) => enRegla(r).every((v) => !v || van.has(v))), ...(e.control && { control: e.control }), ...(e.repeticiones && { repeticiones: e.repeticiones.filter((r) => grupos.has(r.id)) }),
+    secciones: (e.secciones ?? []).filter((s) => secciones.has(s.id)), reglas: (e.reglas ?? []).filter((r) => enRegla(r).every((v) => !v || van.has(v))), ...(e.control && { control: e.control.filter((c) => saltosDe(c).every((s) => van.has(s.v))) }), ...(e.repeticiones && { repeticiones: e.repeticiones.filter((r) => grupos.has(r.id)) }),
     fijada: null, padron: [], fuentes: [], valores: {}, repetidos: {}, pedidos: [{ ...p, indicadores: null, fuente: null }],
   };
 }

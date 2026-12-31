@@ -9,7 +9,8 @@ import { idDesde, limpio } from "../util.js";
 import { actualizarFuente } from "./actualizar.js";
 import { condicionesDe, identificacion, nombreVariable, preguntasDe } from "./estandar.js";
 import { corresponde } from "./evaluar.js";
-import { leer } from "./ordenar.js";
+import { partes } from "./especificar.js";
+import { incluyeOtro, leer } from "./ordenar.js";
 import { indicadoresDe, preguntasDelPedido } from "./pedidos.js";
 import { claveTabla, conResumenes, enUso, repeticionDe, repeticionesDe } from "./repeticiones.js";
 
@@ -24,7 +25,7 @@ export function crearTranscripcion(e, { nombre, medicion, fecha, pedido = null }
 
 /** Respuestas llevadas al estándar, para saber qué preguntas corresponden. */
 export function registroDe(e, respuestas, f = null) {
-  const valores = Object.fromEntries(preguntasDe(e).map((v) => [v.id, f?.fijos?.[v.id] ?? leer(v, respuestas[v.id] ?? "").valor ?? null]));
+  const valores = Object.fromEntries(preguntasDe(e).map((v) => [v.id, f?.fijos?.[v.id] ?? leer(v, partes(v, respuestas[v.id], incluyeOtro)?.antes ?? respuestas[v.id] ?? "").valor ?? null]));
   return { codigo: valores[identificacion(e).id] ?? "-", valores };
 }
 /** Preguntas que toca hacer con lo respondido hasta ahora. */
@@ -34,12 +35,15 @@ export function porResponder(e, respuestas, f = null) {
 }
 /** Cuántas filas tiene la tabla de una repetición, según lo respondido. */
 export const vecesEn = (e, r, respuestas) => { const n = leer(e.variables.find((v) => v.id === r.veces), respuestas[r.veces] ?? "").valor; return typeof n === "number" ? Math.min(n, 60) : 0; };
+const fechaDe = (e, p, respuestas) => { const v = e.variables.find((x) => x.id === p.nace.hasta); return v && leer(v, respuestas[v.id] ?? "").valor; };
+/** Las respuestas del registro que hacen falta para contar las edades de una tabla. */
+export const paraEdades = (e, r, respuestas) => Object.fromEntries(r.preguntas.filter((p) => p.nace).map((p) => [p.nace.hasta, fechaDe(e, p, respuestas)]));
 export const tieneDatos = (filas) => (filas ?? []).some((f) => Object.values(f).some((x) => x !== null && x !== undefined && x !== ""));
 /** Las respuestas con los resúmenes calculados de las tablas que se llenaron. Sin tabla, vale lo que se escribió. { respuestas, calculadas: ids } */
 export function conTablas(e, respuestas, repetidas = {}) {
   const llenas = enUso(e).filter((r) => tieneDatos(repetidas[r.id])), calculadas = e.variables.filter((v) => v.resume && llenas.some((r) => r.id === v.resume.grupo)).map((v) => v.id);
   if (!llenas.length) return { respuestas, calculadas };
-  const x = conResumenes(e, Object.fromEntries(llenas.flatMap((r) => [[r.veces, vecesEn(e, r, respuestas)], [`rep:${r.id}`, repetidas[r.id]]])));
+  const x = conResumenes(e, Object.fromEntries(llenas.flatMap((r) => [...Object.entries(paraEdades(e, r, respuestas)), [r.veces, vecesEn(e, r, respuestas)], [`rep:${r.id}`, repetidas[r.id]]])));
   return { respuestas: { ...respuestas, ...Object.fromEntries(calculadas.map((id) => [id, x[id] ?? ""])) }, calculadas };
 }
 
@@ -47,7 +51,7 @@ export function conTablas(e, respuestas, repetidas = {}) {
 export function avisoDe(v, x) {
   if (limpio(x) === "") return "";
   const l = leer(v, x);
-  return !l.falta ? "" : l.falta === "fueraDeRango" ? "Fuera de rango. Irá a Revisión" : "No está en el estándar. Irá a Revisión";
+  return !l.falta ? "" : partes(v, x, incluyeOtro) ? "Lo que especifica irá a Revisión" : l.falta === "fueraDeRango" ? "Fuera de rango. Irá a Revisión" : "No está en el estándar. Irá a Revisión";
 }
 
 /**

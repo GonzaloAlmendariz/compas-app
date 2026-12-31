@@ -11,6 +11,7 @@ import { conHojasPorModulo, hojasAparte } from "../../datos/por-modulo.js";
 import { corteQueRepite, medicionDeHoja, medicionDicha } from "../../datos/momentos.js";
 import { conMarcas } from "../../datos/marcas.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
+import { juntarSeparadas } from "../../datos/separadas.js";
 import { porRellenar, rellenar } from "../../datos/rellenar.js";
 import { MEDICIONES, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
 import { pedidoDelArchivo } from "../../dominio/medicion/pedidos.js";
@@ -22,7 +23,7 @@ import { contar } from "../../textos/formatos.js";
 /** Vuelve a proponer las columnas cuando cambia la hoja o la fila de encabezado. */
 export function conTabla(e, previa, iHoja, fila, sinTotales = true, corte = null) {
   const vacias = previa.fijosDe ? [] : porRellenar(e, previa.hojas[iHoja], fila), rellena = previa.sinRellenar ? previa.hojas[iHoja] : rellenar(previa.hojas[iHoja], fila, vacias), entera = previa.sinOcultas && iHoja === previa.iHoja ? sinOcultas(rellena) : rellena;
-  const hoja = conMarcas(e, tablaDesde(entera, fila, { sinTotales, corte, nombres: nombresDe(e) }), previa.hojas[iHoja].filas[fila - 1]), pares = { ...emparejar(e, hoja), ...Object.fromEntries(Object.entries(hoja.marcas ?? {}).map(([v, m]) => [v, { columna: m.columna, por: "marcas" }])) }, antes = e.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
+  const junta = juntarSeparadas(e, { ...tablaDesde(entera, fila, { sinTotales, corte, nombres: nombresDe(e) }), arriba: previa.hojas[iHoja].filas[fila - 1] ?? [] }), hoja = conMarcas(e, junta, junta.arriba), pares = { ...emparejar(e, hoja), ...Object.fromEntries(Object.entries(hoja.marcas ?? {}).map(([v, m]) => [v, { columna: m.columna, por: "marcas" }])) }, antes = e.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
   const columnas = Object.fromEntries(Object.entries(pares).map(([v, x]) => [v, x.columna]));
   if (antes) for (const v of paraCargar(e)) { const j = hoja.filas[0].indexOf(antes[v.id]); if (antes[v.id] && j >= 0) columnas[v.id] = j; } // la fuente ya tenía sus columnas elegidas
   const codigo = columnas[identificacion(e).id], propias = previa.fijosDe ? {} : tablaPropia(e, hoja, codigo), unir = { ...(!previa.fijosDe && proponerTablas(e, previa.hojas, iHoja, hoja, codigo)), ...Object.fromEntries(Object.entries(propias).map(([k, t]) => [k, { iHoja, fila, ...t }])) };

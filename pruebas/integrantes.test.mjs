@@ -70,7 +70,7 @@ test("integrantes: el rango de un porcentaje de personas usa lo que se sabe y no
 test("integrantes: el expediente lleva una fila por integrante y la base cuenta en esa hoja", () => {
   const hoja = { nombre: "Lista", filas: [[cod, "Edad", "Asiste a la escuela"], ["1", 8, "Sí"], ["1", 30, "No"], ["2", 10, "a veces"]] }, junta = juntarPorCodigo(e, hoja, 0);
   const y = { ...e, fuentes: [cargar(junta, [repartirTabla(e, r, { une: 0, columnas: { edad: 1, asiste: 2 }, hija: hoja }, junta, 0)], { [cod]: 0 })] }, hojas = expediente(y, ordenar(y), { sinCodigos: false }), de = (n) => hojas.find((h) => h.nombre === n).filas;
-  assert.deepEqual(de("por_integrantes"), [["caso", "medicion", "integrante", "edad", "asiste", "original_edad", "original_asiste"], ["001", "Línea base", 1, 8, "Sí", "8", "Sí"], ["001", "Línea base", 2, 30, "No", "30", "No"], ["002", "Línea base", 1, 10, "", "10", "a veces"]]);
+  assert.deepEqual(de("por_integrantes"), [["caso", "medicion", "integrante", "edad", "asiste", "original_edad", "original_asiste"], ["001", "Línea base", 1, 8, "Sí", "8", "Sí"], ["001", "Línea base", 2, 30, "No corresponde", "30", "No"], ["002", "Línea base", 1, 10, "", "10", "a veces"]]);
   const [cab, a, b] = de("base"), j = cab.indexOf("ninos_asisten"); assert.equal(a[j].v, 1); assert.match(a[j].f, /^COUNTIFS\(por_integrantes!\$A\$2:\$A\$4,\$A2,.*">=6".*"=Sí"\)$/);
   assert.equal(b[j], ""); // por revisar: no hay cuenta que mostrar
 });
