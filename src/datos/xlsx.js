@@ -70,6 +70,7 @@ export function escribirXlsx(hojas) {
   const celda = (v, i, n) => {
     const s = n ? "" : ' s="1"';
     if (v === null || v === undefined || v === "") return "";
+    if (v.f) return `<c r="${letra(i)}${n + 1}"${s}><f>${esc(v.f)}</f>${typeof v.v === "number" ? `<v>${v.v}</v>` : ""}</c>`; // fórmula con su valor ya calculado
     return typeof v === "number" ? `<c r="${letra(i)}${n + 1}"${s}><v>${v}</v></c>` : `<c r="${letra(i)}${n + 1}"${s} t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
   };
   const archivos = {

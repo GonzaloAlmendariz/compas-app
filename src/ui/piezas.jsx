@@ -19,7 +19,7 @@ export function Boton({ tipo = "borde", icono: Icono, children, className, motiv
 }
 
 export function Encabezado({ titulo, detalle, recorrido, children }) {
-  useEffect(() => { document.title = `${titulo} | Cotejo`; }, [titulo]);
+  useEffect(() => { document.title = `${titulo} | Compás`; }, [titulo]);
   return (
     <header className="encabezado">
       <div className="encabezado__titulo"><h1>{titulo}</h1>{detalle && <p>{detalle}</p>}</div>
@@ -67,7 +67,7 @@ export function Puntaje({ evaluacion: e }) {
 
 /** Panel de detalle: columna propia en computadora y pantalla completa con "Atrás" en el teléfono. */
 export function Panel({ titulo, detalle, alCerrar, children, pie, ...p }) {
-  const ref = useRef(null);
+  const ref = useRef(null), T = matchMedia("(max-width: 760px)").matches ? "h1" : "h2"; // en el teléfono ocupa toda la pantalla
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, [p.id]);
   useEffect(() => {
     const f = (e) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) alCerrar(); };
@@ -78,7 +78,7 @@ export function Panel({ titulo, detalle, alCerrar, children, pie, ...p }) {
     <aside className="panel" aria-label={titulo}>
       <header className="panel__cabeza">
         <button type="button" className="boton boton--plano panel__atras" onClick={alCerrar}><ArrowLeft size={18} aria-hidden />Atrás</button>
-        <div ref={ref} tabIndex={-1}><h2>{titulo}</h2>{detalle && <p>{detalle}</p>}</div>
+        <div ref={ref} tabIndex={-1}><T>{titulo}</T>{detalle && <p>{detalle}</p>}</div>
         <button type="button" className="boton boton--icono panel__cerrar" aria-label="Cerrar el detalle" title="Cerrar el detalle" onClick={alCerrar}><X size={18} aria-hidden /></button>
       </header>
       <div className="panel__cuerpo">{children}</div>

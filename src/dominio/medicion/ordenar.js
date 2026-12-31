@@ -1,0 +1,146 @@
+// Lleva cada fila de cada fuente al estándar.
+//
+// Reglas
+// 1. Se resuelve solo lo que coincide con una opción salvo mayúsculas, tildes y espacios, y el código que solo difiere en su escritura.
+// 2. Lo demás espera la decisión de una persona. La app propone y dice por qué.
+// 3. Una decisión vale para el mismo valor en la misma fuente. En otra fuente se propone, no se aplica sola.
+// 4. El valor que llegó no se modifica. La decisión va aparte, con autor, fecha y motivo, y se puede retirar.
+// 5. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
+import { clave, limpio } from "../util.js";
+import { cruces, identificacion, principal, rotuloDe, tramosDe, variableDe } from "./estandar.js";
+
+/** Código en su forma estándar, o null si no se puede leer. */
+export function leerCodigo(v, crudo) {
+  const t = limpio(crudo).toUpperCase();
+  if (!t) return null;
+  if (!v.cifras) return t;
+  const pre = limpio(v.prefijo).toUpperCase();
+  const resto = pre && t.startsWith(pre) ? t.slice(pre.length) : t;
+  const m = /^[\s\-_.]*(\d+)$/.exec(resto);
+  if (!m) return null;
+  const n = m[1].replace(/^0+(?=\d)/, "");
+  return n.length > v.cifras ? null : `${pre ? `${pre}-` : ""}${n.padStart(v.cifras, "0")}`;
+}
+
+const consonantes = (t) => clave(t).replace(/[^a-zñ]/g, "").replace(/[aeiou]/g, "");
+/** Propuesta para un valor que no está en el catálogo. { valor, motivo } o null */
+export function proponerOpcion(v, crudo) {
+  const k = clave(crudo).replace(/[.\s]+$/, "");
+  if (!/[a-z]/.test(k)) return null; // un código sin su cuestionario no se puede adivinar
+  const unica = (f) => { const x = v.opciones.filter(f); return x.length === 1 ? x[0].valor : null; };
+  const inicio = k.length >= 3 ? unica((o) => clave(o.rotulo).startsWith(k)) : null;
+  if (inicio) return { valor: inicio, motivo: "Coincide con el inicio de una sola opción" };
+  const c = consonantes(k);
+  const raiz = c.length >= 3 ? unica((o) => { const x = consonantes(o.rotulo); return x.length >= 3 && (x.startsWith(c) || c.startsWith(x)); }) : null;
+  return raiz ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : null;
+}
+
+/** Interpreta un valor sin decisiones. { valor } si se reconoce, o { falta: "vacio" | "noReconocido" | "fueraDeRango", propuesta } */
+export function leer(v, crudo) {
+  const t = limpio(crudo);
+  if (!t) return { falta: "vacio" };
+  if (v.clase === "codigo") { const valor = leerCodigo(v, t); return valor ? { valor } : { falta: "noReconocido" }; }
+  if (v.clase === "entero") {
+    const m = /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/.exec(t);
+    if (!m) return { falta: "noReconocido" };
+    const n = Number(m[1]);
+    if (n < v.minimo || n > v.maximo) return { falta: "fueraDeRango" };
+    return m[2] ? { falta: "noReconocido", propuesta: { valor: n, motivo: "Número al inicio del texto" } } : { valor: n };
+  }
+  const k = clave(t), o = v.opciones.find((x) => clave(x.valor) === k) ?? v.opciones.find((x) => clave(x.rotulo) === k);
+  if (o) return { valor: o.valor };
+  const propuesta = proponerOpcion(v, t);
+  return { falta: "noReconocido", ...(propuesta && { propuesta }) };
+}
+
+/** Una opción se decide por valor. Un código, un número o un espacio en blanco, fila por fila. */
+export const claveLectura = (v, fuente, fila, crudo) => (v.clase === "opciones" && limpio(crudo) ? `${v.id}|${fuente}|=${clave(crudo)}` : `${v.id}|${fuente}|#${fila}`);
+
+/** Comprueba lo que escribió una persona. Devuelve { valor } o { error }. */
+export function valorDecidido(v, texto) {
+  if (v.clase === "opciones") return v.opciones.some((o) => o.valor === texto) ? { valor: texto } : { error: "Falta elegir una opción" };
+  const r = leer(v, texto);
+  if (r.valor !== undefined) return { valor: r.valor };
+  return { error: v.clase === "entero" ? `Debe ser un número entero de ${v.minimo} a ${v.maximo}` : "El código no tiene el formato del estándar" };
+}
+
+/**
+ * @returns { registros, grupos: Map(clave de grupo → registros), lecturas: Map(clave → lectura) }
+ * registro = { id, fuente, fila, medicion, codigo, grupo, valores: { [variable]: valor | null }, crudo, repetido, conflicto, apartado, claves }
+ */
+export function ordenar(e) {
+  const id = identificacion(e), p = principal(e), padron = new Map(e.padron.map((x) => [x.codigo, x.grupo]));
+  const registros = [], lecturas = new Map(), memoria = new Map();
+  for (const f of e.fuentes) f.filas.forEach((crudo, fila) => {
+    const r = { id: `${f.id}:${fila}`, fuente: f, fila, medicion: f.medicion, crudo, valores: {}, claves: {}, repetido: false, conflicto: false, apartado: false };
+    for (const v of e.variables) {
+      const c = crudo[v.id], m = `${v.id}|${typeof c}|${c}`;
+      let l = memoria.get(m);
+      if (!l) memoria.set(m, (l = leer(v, c)));
+      if (!l.falta) { r.valores[v.id] = l.valor; continue; }
+      if (!f.columnas[v.id] && v !== p && v !== id) { r.valores[v.id] = null; continue; } // la fuente no trae ese cruce: no hay nada que decidir fila por fila
+      const k = claveLectura(v, f.id, fila, c), d = Object.hasOwn(e.valores, k) ? e.valores[k] : null;
+      r.claves[v.id] = k;
+      r.valores[v.id] = d && valido(v, d.valor) ? d.valor : null;
+      if (!f.columnas[v.id]) continue;
+      const x = lecturas.get(k);
+      if (x) x.registros.push(r);
+      else lecturas.set(k, { clave: k, variable: v, fuente: f, crudo: limpio(c), falta: l.falta, propuesta: l.propuesta ?? null, decision: d && (d.valor === null || valido(v, d.valor)) ? d : null, registros: [r] });
+    }
+    r.codigo = r.valores[id.id];
+    r.grupo = padron.get(r.codigo) || null;
+    registros.push(r);
+  });
+  const grupos = new Map();
+  for (const r of registros) { const k = r.codigo ? `${r.medicion}|${r.codigo}` : `${r.medicion}|?${r.id}`; r.clave = k; if (grupos.has(k)) grupos.get(k).push(r); else grupos.set(k, [r]); }
+  for (const [k, g] of grupos) resolverGrupo(e, g, e.repetidos[k]?.registro);
+  proponerDesdeOtras(lecturas);
+  return { registros, grupos, lecturas };
+}
+const valido = (v, valor) => (valor === null ? false : v.clase === "opciones" ? v.opciones.some((o) => o.valor === valor) : v.clase === "entero" ? Number.isInteger(valor) && valor >= v.minimo && valor <= v.maximo : Boolean(leerCodigo(v, valor)));
+
+/** Marca cuál registro se usa entre los que comparten código. Sin decisión, lo que difiere queda por revisar. */
+export function resolverGrupo(e, g, elegido) {
+  const p = principal(e).id, otras = cruces(e).map((v) => v.id);
+  const hay = g.some((r) => r.id === elegido);
+  const igual = (v) => g.every((r) => r.valores[v] === g[0].valores[v]);
+  g.forEach((r, i) => {
+    r.repetido = g.length > 1;
+    r.apartado = hay ? r.id !== elegido : i > 0;
+    r.distinto = r.repetido && !hay && !i ? [p, ...otras].filter((v) => !igual(v)) : [];
+    r.conflicto = r.distinto.length > 0;
+    r.principal = !r.codigo || r.distinto.includes(p) ? null : r.valores[p]; // sin código no se sabe si el caso ya está contado
+  });
+}
+
+/** Regla 3: una equivalencia resuelta en otra fuente se propone en la siguiente. Los códigos numéricos no, porque cada cuestionario usa los suyos. */
+function proponerDesdeOtras(lecturas) {
+  const antes = new Map();
+  for (const l of lecturas.values()) if (l.variable.clase === "opciones" && l.decision?.valor && /[a-z]/i.test(l.crudo)) { const k = `${l.variable.id}|${clave(l.crudo)}`; if (!antes.has(k)) antes.set(k, l); }
+  for (const l of lecturas.values()) {
+    if (l.decision || l.variable.clase !== "opciones") continue;
+    const a = antes.get(`${l.variable.id}|${clave(l.crudo)}`);
+    if (a) l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` };
+  }
+}
+
+/** Lo que espera a una persona y lo que ya decidió. */
+export function revision(e, orden) {
+  const lecturas = [...orden.lecturas.values()];
+  const repetidos = [...orden.grupos].filter(([, g]) => g.length > 1 && (g.some((r) => r.conflicto) || g.some((r) => r.id === e.repetidos[g[0].clave]?.registro)))
+    .map(([k, g]) => ({ clave: k, codigo: g[0].codigo, medicion: g[0].medicion, registros: g, decision: g.some((r) => r.id === e.repetidos[k]?.registro) ? e.repetidos[k] : null }));
+  return { pendientes: lecturas.filter((l) => !l.decision), resueltas: lecturas.filter((l) => l.decision), repetidos: repetidos.filter((x) => !x.decision), elegidos: repetidos.filter((x) => x.decision) };
+}
+
+/** Valor listo para leer: el rótulo de una opción, o el número. */
+export const mostrar = (v, valor) => (valor === null || valor === undefined ? "" : v.clase === "opciones" ? rotuloDe(v, valor) : String(valor));
+export const estadoRegistro = (r) => (r.apartado ? "apartado" : r.principal === null || r.principal === undefined ? "revisar" : "estandar");
+export const ESTADO_REGISTRO = { estandar: "En el estándar", revisar: "Por revisar", apartado: "Repetido, no suma" };
+
+/** Categoría de un registro en un cruce, o null si no se sabe. variable "grupo" sale del padrón. */
+export function categoria(e, r, id) {
+  if (id === "grupo") return r.grupo;
+  if (r.distinto.includes(id)) return null;
+  const v = variableDe(e, id), x = r.valores[id];
+  return x === null || x === undefined ? null : v.clase === "entero" ? tramosDe(v).find((t) => x >= t.desde && x <= t.hasta)?.rotulo ?? null : rotuloDe(v, x);
+}

@@ -1,0 +1,62 @@
+// Recorre un estudio de línea base en la app construida. Requiere: npm run construir
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { unzipSync, strFromU8 } from "fflate";
+import { abrirApp } from "./navegador.mjs";
+
+const csv = (t) => new TextEncoder().encode(t), sin = (a) => assert.deepEqual(a.errores, []);
+const estudio = (a) => a.trabajo().estudio;
+
+test("estudio: abre en Resultados con su cifra y cada pantalla tiene un título", async () => {
+  for (const h of ["", "#estandar", "#estandar-formulario", "#estandar-padron", "#fuentes", "#decisiones", "#base", "#indicador-cierre", "#entregas"]) {
+    const a = await abrirApp({ hash: h }); sin(a); assert.equal(a.d.querySelectorAll("h1").length, 1, h);
+    if (!h) assert.match(a.texto(".cifra"), /70\.0\s%\s*7 de 10 hogares.*entre 41\.2\s% y 82\.4\s%/);
+    for (const c of a.d.querySelectorAll("button, input:not([hidden]), select, textarea")) assert.ok(c.textContent.trim() || c.getAttribute("aria-label") || c.labels?.length, `${h}: ${c.outerHTML.slice(0, 120)}`);
+    a.w.close();
+  }
+});
+test("estudio: aceptar propuestas con autor, elegir un repetido, deshacer y retirar", async () => {
+  const a = await abrirApp({ hash: "#decisiones" });
+  assert.equal(a.boton("Aceptar 5 propuestas").disabled, true);
+  await a.escribir("Persona que revisa", "Ana Prueba"); await a.pulsar("Aceptar 5 propuestas");
+  assert.deepEqual([estudio(a).valores["h_tratamiento|zonal|=hervida"].valor, estudio(a).valores["h_tratamiento|zonal|=hervida"].autor], ["hierve", "Ana Prueba"]);
+  a.d.querySelector(".repetido input[type=radio]").click(); await a.espera(); assert.equal(a.boton("Usar este registro").disabled, true);
+  await a.escribir("Motivo de la elección", "Se visitó el hogar"); await a.pulsar("Usar este registro");
+  assert.equal(estudio(a).repetidos["base|H-003"].registro, "kobo:2");
+  await a.pulsar("Deshacer"); assert.deepEqual(estudio(a).repetidos, {}); // y todavía se puede volver un paso más
+  a.d.dispatchEvent(new a.w.KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true })); await a.espera(); assert.equal(estudio(a).valores["h_tratamiento|zonal|=hervida"], undefined);
+  await a.pulsar(/Retirar la decisión sobre 1 en/); assert.equal(estudio(a).valores["h_tratamiento|encuesta|=1"], undefined);
+  sin(a); a.w.close();
+});
+test("estudio: cambiar la cuenta muestra la cifra con la definición fijada", async () => {
+  const a = await abrirApp({ hash: "#estandar" });
+  a.d.querySelectorAll(".opciones-editor input[type=checkbox]")[2].click(); await a.espera();
+  assert.match(a.texto(".columna--fija"), /Después cambió: cuenta/); await a.pulsar("Resultados");
+  assert.match(a.texto(".cifra"), /60\.0/); assert.match(a.texto("main"), /Con la cuenta fijada, la cifra sería 70\.0/);
+  sin(a); a.w.close();
+});
+test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", async () => {
+  const a = await abrirApp({ hash: "#entregas" });
+  await a.pulsar("Crear estudio"); await a.pulsar("Crear estudio", a.d.querySelector("dialog")); assert.match(a.texto("h1"), /Estándar/);
+  await a.escribir("Nombre del indicador", "Escuelas con botiquín"); await a.escribir("Registro, en singular", "escuela"); await a.escribir("Registro, en plural", "escuelas");
+  const r = a.d.querySelector('[aria-label="Respuesta del indicador"]'); await a.escribir("Pregunta", "¿La escuela tiene botiquín?", r); r.querySelector("input[type=checkbox]").click(); await a.espera();
+  assert.equal(a.d.querySelector(".errores"), null);
+  await a.escribir("Persona responsable", "Ana"); await a.pulsar("Fijar definición"); assert.equal(estudio(a).fijada.conDatos, false);
+  await a.pulsar("Fuentes");
+  await a.archivo("Archivo de una fuente", "kobo.csv", csv("codigo;respuesta\n001;si\n002;no\n003;si\n")); await a.pulsar("Cargar en línea base");
+  await a.archivo("Archivo de una fuente", "ugel.csv", csv("IE,Director,Botiquín\n4,Rosa Inventada,SÍ\n5,Luis Inventado,tal vez\n"));
+  assert.equal(a.boton("Cargar en línea base").disabled, true); await a.escribir("Columna de Código", "0"); await a.pulsar("Cargar en línea base");
+  assert.ok(!JSON.stringify(estudio(a)).includes("Inventad")); // solo entran las columnas emparejadas
+  await a.pulsar("Resultados"); assert.match(a.texto(".cifra"), /75\.0\s%\s*3 de 4 escuelas.*Con 1 por revisar, la cifra quedaría entre 60\.0\s% y 80\.0/);
+  await a.pulsar("Entregas"); await a.pulsar("Descargar expediente");
+  const z = unzipSync(new Uint8Array(await new Promise((ok) => { const l = new a.w.FileReader(); l.onload = () => ok(l.result); l.readAsArrayBuffer(a.descargas.at(-1)); })));
+  assert.match(strFromU8(z["xl/worksheets/sheet2.xml"]), /<f>COUNTIFS\(base!/);
+  sin(a); a.w.close();
+});
+test("estudio: el trabajo guardado con el nombre anterior se abre y conserva su ficha", async () => {
+  const a = await abrirApp(); await a.pulsar(/Ficha/); const t = JSON.stringify({ formato: 1, ...a.trabajo(), estudio: undefined }); a.w.close();
+  const b = await abrirApp({ guardado: t }); sin(b); assert.equal(b.d.querySelectorAll("tbody .fila").length, 48); b.w.close();
+});
+test("estudio: un archivo ajeno no reemplaza el estudio", async () => {
+  const a = await abrirApp({ hash: "#entregas" }); await a.archivo("Archivo de un estudio", "x.json", csv('{"a":1}')); assert.match(a.texto("[role=alert]"), /no es un estudio de Compás/); a.w.close();
+});

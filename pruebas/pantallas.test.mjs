@@ -120,7 +120,7 @@ test("cargar una exportación: vista previa, carga y archivo que no sirve", asyn
 test("el trabajo se recupera al volver a abrir, y sin almacén se avisa", async () => {
   const a = await abrirApp({ hash: `#revision-${uuid("PR-012")}` });
   await a.escribir("Valor corregido", "5"); await a.escribir("Motivo", "Cero de más"); await a.pulsar("Guardar corrección");
-  const b = await abrirApp({ guardado: a.w.localStorage.getItem("cotejo.trabajo") });
+  const b = await abrirApp({ guardado: a.w.localStorage.getItem("compas.trabajo") });
   assert.equal(b.trabajo().correcciones.length, 1); sin(b);
   const c = await abrirApp({ sinAlmacen: true, hash: "#ficha" });
   await c.escribir(c.d.querySelectorAll(".nivel .numero input")[0], "80");

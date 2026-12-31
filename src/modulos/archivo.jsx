@@ -69,9 +69,9 @@ export function Archivo({ calculo, ir }) {
         )}
       </section>
       <section className="bloque">
-        <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, las correcciones y las decisiones. El trabajo se guarda solo en este navegador, así que la copia sirve para pasarlo a otro equipo.</p></div>
+        <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en este navegador, así que la copia sirve para pasarlo a otro equipo.</p></div>
         <div className="botones">
-          <Boton icono={Download} onClick={() => bajar(`copia-cotejo-${hoyIso()}.json`, JSON.stringify({ formato: FORMATO, ...trabajo }), "application/json")}>Descargar copia</Boton>
+          <Boton icono={Download} onClick={() => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify({ formato: FORMATO, ...trabajo }), "application/json")}>Descargar copia</Boton>
           <input ref={copia} type="file" accept=".json" hidden aria-label="Copia del trabajo" onChange={(e) => { if (e.target.files[0]) abrirCopia(e.target.files[0]); e.target.value = ""; }} />
           <Boton icono={FolderOpen} onClick={() => copia.current.click()}>Abrir copia</Boton>
         </div>

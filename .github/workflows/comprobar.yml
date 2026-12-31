@@ -1,0 +1,21 @@
+name: Comprobar
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run construir
+      - name: La app publicada corresponde al código
+        run: git diff --exit-code --stat publicado/app.html
+      - run: npm run probar
+      - run: npm i -g playwright && npx playwright install --with-deps chromium
+      - run: npm run revisar

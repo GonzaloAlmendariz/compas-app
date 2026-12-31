@@ -44,5 +44,5 @@ ${p.correcciones.length ? `<section><h3>Correcciones hechas en la app</h3><ul cl
 export const documento = (lista, ficha, hoy) => `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${lista.length === 1 ? `Reporte ${e(lista[0].codigo || lista[0].nombre)}` : "Reportes de evaluación"}</title>
 <style>${estilos}
-body{margin:0;background:#f3f5f6;padding:16px}.reporte{margin:0 auto 24px}@media print{body{background:none;padding:0}.reporte{margin:0}}</style></head>
+body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media print{body{background:none;padding:0}.reporte{margin:0}}</style></head>
 <body>${lista.map((p) => cuerpo(p, ficha, hoy)).join("\n")}</body></html>`;

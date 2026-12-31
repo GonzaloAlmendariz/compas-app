@@ -1,0 +1,80 @@
+/* Línea base y cierre */
+code, .codigo { font-family: var(--codigo); font-size: 13px; }
+.vista--media { max-width: 1000px; }
+.dos-columnas { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--e-5); align-items: start; }
+.columna { display: flex; flex-direction: column; gap: var(--e-5); min-width: 0; }
+.columna--fija { position: sticky; top: var(--e-6); }
+.bloque__titulo--accion { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-4); flex-wrap: wrap; }
+.rejilla--justa { margin: 0; align-items: start; }
+.frase { font-size: var(--t-seccion); line-height: 1.4; }
+.opciones-editor { display: flex; flex-direction: column; gap: var(--e-2); }
+.opciones-editor legend, .casillas legend { font-size: var(--t-apoyo); font-weight: 500; color: var(--tinta-2); padding: 0 0 var(--e-2); }
+.opciones-editor__fila { display: flex; align-items: center; gap: var(--e-2); max-width: 460px; }
+.opciones-editor > .boton { align-self: flex-start; }
+.casilla--sola { min-width: var(--alto-compacto); justify-content: center; }
+.casillas { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-5); font-size: 14px; } .casillas legend { float: left; width: 100%; }
+.tabla small, .firma { display: block; font-size: var(--t-apoyo); color: var(--tinta-3); font-weight: 400; }
+.tabla--codigo { font-family: var(--codigo); font-size: var(--t-apoyo); } .tabla--codigo td { white-space: nowrap; }
+.de-persona { font-style: normal; font-weight: 500; color: var(--marca); }
+.errores { display: flex; flex-direction: column; gap: var(--e-1); }
+.pares { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-6); font-size: 14px; }
+.pares dt { font-size: var(--t-apoyo); color: var(--tinta-3); }
+.bloque--fuente p { font-size: var(--t-apoyo); }
+
+/* Revisión */
+.barra-revision { flex-direction: row; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; padding: var(--e-4) var(--e-5); } .barra-revision .campo { flex: 0 1 280px; }
+.con-motivo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; } .barra-revision .con-motivo { flex-direction: row-reverse; align-items: center; gap: var(--e-3); }
+.lectura { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 132px; gap: var(--e-2) var(--e-4); align-items: start; padding: var(--e-3) var(--e-4); }
+.lectura__dato { display: flex; flex-direction: column; font-size: var(--t-apoyo); color: var(--tinta-3); overflow-wrap: anywhere; } .lectura__dato b { font-size: var(--t-cuerpo); color: var(--tinta); }
+.lectura__accion { padding-top: 22px; }
+.repetido__pie { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: var(--e-4); } .repetido__pie .con-motivo { padding-top: 22px; }
+.historial s { color: var(--tinta-3); font-weight: 400; }
+
+/* Cifra y rango */
+.cifra { display: flex; align-items: center; gap: var(--e-2) var(--e-5); flex-wrap: wrap; } .cifra > b { font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: -.02em; } .cifra > div { flex: 1 1 280px; } .cifra strong { font-weight: 600; }
+.cifra .boton--enlace { min-height: 24px; }
+.rango { position: relative; min-width: 80px; }
+.rango__pista { display: flex; height: 8px; border-radius: 4px; background: var(--superficie-2); overflow: hidden; }
+.rango__firme { background: var(--marca); } .rango__abierto { background: repeating-linear-gradient(135deg, var(--marca-2) 0 2px, var(--marca-fondo) 2px 6px); }
+.rango__cifra, .rango__meta { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; background: var(--tinta); } .rango__meta { background: none; border-left: 2px dotted var(--tinta-2); }
+.rango--grande { margin-top: var(--e-5); } .rango--grande .rango__pista { height: 16px; border-radius: 5px; } .rango--grande :is(.rango__cifra, .rango__meta) { top: -4px; height: 24px; }
+.rango__meta span { position: absolute; bottom: calc(100% + 1px); left: -2px; white-space: nowrap; font-size: var(--t-nota); font-weight: 500; color: var(--tinta-2); } .rango__meta .a-la-izquierda { left: auto; right: -2px; }
+.rango__fin { display: flex; justify-content: space-between; margin-top: var(--e-2); font-size: var(--t-nota); color: var(--tinta-3); }
+.tabla--rango .ancho { width: 38%; } .tabla--rango td.num { white-space: nowrap; }
+.efecto { position: relative; height: 14px; } .efecto::before { content: ""; position: absolute; inset: 6px 0; background: var(--superficie-2); }
+.efecto i { position: absolute; top: 3px; height: 8px; border-radius: 4px; background: var(--marca-2); } .efecto b { position: absolute; top: 0; width: 2px; height: 14px; margin-left: -1px; background: var(--tinta); }
+.aviso--lista { flex-direction: column; gap: var(--e-1); }
+.avance { display: flex; align-items: center; gap: var(--e-4); } .avance progress { flex: 1; height: 8px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--superficie-2); } .avance progress::-webkit-progress-bar { background: var(--superficie-2); } .avance progress::-webkit-progress-value { background: var(--marca); } .avance progress::-moz-progress-bar { background: var(--marca); }
+.mas { padding: var(--e-4); }
+
+@media (max-width: 960px) { .dos-columnas { grid-template-columns: minmax(0, 1fr); } .columna--fija { position: static; } }
+@media (max-width: 760px) {
+  .marca svg { height: 22px; } .cabecera { gap: var(--e-3); } .cabecera .caso { min-width: 0; flex: 0 1 auto; } .cabecera .caso select { width: 100%; min-width: 0; padding: 0 var(--e-1); border-color: transparent; }
+  .guardado { flex: none; }
+  .lectura { grid-template-columns: minmax(0, 1fr); } .lectura__accion, .repetido__pie .con-motivo { padding-top: 0; } .lectura__espacio { display: none; }
+  .repetido__pie { grid-template-columns: minmax(0, 1fr); }
+  .tabla--apila thead { display: none; } .tabla--apila :is(tbody, tr, td) { display: block; } .tabla--apila tr { padding: var(--e-3) var(--e-4); border-bottom: 1px solid var(--linea); } .bloque .tabla--apila tr { padding: var(--e-3) 0; }
+  .tabla--apila td { padding: 2px 0 !important; border: 0 !important; } .tabla--apila td[data-r]::before { content: attr(data-r); display: block; font-size: var(--t-nota); color: var(--tinta-3); }
+  .tabla--base tr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-1) var(--e-3); } .tabla--base td:first-child { grid-column: 1 / -1; }
+  .tabla--rango thead, .tabla--comparacion thead { display: none; } .tabla--rango :is(tbody, td), .tabla--comparacion :is(tbody, td) { display: block; }
+  .tabla--rango tr { display: grid; grid-template-columns: 1fr auto; gap: var(--e-1) var(--e-3); padding: var(--e-3) 0; border-bottom: 1px solid var(--linea); } .tabla--rango td, .tabla--comparacion td { padding: 0 !important; border: 0 !important; width: auto !important; }
+  .tabla--rango td.ancho { grid-area: 2 / 1 / 3 / 3; padding: var(--e-1) 0 !important; } .tabla--rango td.num:nth-child(3) { grid-area: 1 / 2; } .tabla--rango td[data-r] { text-align: left; font-size: var(--t-apoyo); color: var(--tinta-3); } .tabla--rango td[data-r]::before { content: attr(data-r) " "; }
+  .tabla--comparacion tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e-1) var(--e-2); padding: var(--e-3) 0; border-bottom: 1px solid var(--linea); } .tabla--comparacion td:first-child { grid-column: 1 / -1; font-weight: 600; } .tabla--comparacion td.num { text-align: left; } .tabla--comparacion td[data-r]::before { content: attr(data-r); display: block; font-size: var(--t-nota); color: var(--tinta-3); }
+}
+
+/* Tableta: el menú pasa a una segunda fila */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .cabecera { flex-wrap: wrap; height: auto; padding-top: var(--e-1); gap: 0 var(--e-4); }
+  .cabecera nav { order: 1; width: 100%; height: 48px; margin: 0 calc(-1 * var(--e-2)); }
+}
+/* Con el dedo, todo control responde en 44 px. Los que van dentro de un texto o una tabla amplían su zona sin cambiar de tamaño */
+@media (pointer: coarse) {
+  .cabecera .caso select { font-size: 16px; }
+  .cabecera nav a { min-width: 44px; }
+  .segmentado button { min-height: var(--alto-toque); }
+  .boton--enlace { min-width: var(--alto-toque); }
+  .solo-icono, .encabezado__acciones .boton--plano { min-width: var(--alto-toque); }
+  :is(.fila__nombre, .orden, .cifra .boton--enlace, .apilada__tramo) { position: relative; }
+  :is(.fila__nombre, .orden, .cifra .boton--enlace, .apilada__tramo)::after { content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100%, 44px); height: 44px; }
+  .recorrido button { min-height: 44px; min-width: 44px; } summary { min-height: 44px; }
+}
