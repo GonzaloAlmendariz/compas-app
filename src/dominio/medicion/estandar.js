@@ -12,6 +12,7 @@
 //   variables: [{ id, nombre, pregunta, ayuda, clase, cruce, si, seccion }]
 //     clase "codigo":    uso: "identificacion", prefijo, cifras. Hay una sola
 //     clase "opciones":  opciones: [{ valor, rotulo }]
+//     en las dos, especifica: true en la opción que pide escribir cuál (especificar.js)
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales
 //     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen

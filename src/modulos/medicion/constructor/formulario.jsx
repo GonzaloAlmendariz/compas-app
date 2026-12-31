@@ -5,6 +5,7 @@ import { escribirCuestionario } from "../../../datos/cuestionario-docx.js";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { colocar, colocarSeccion, moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
 import { admite, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
+import { campoDe, laQuePide, preguntaDe } from "../../../dominio/medicion/especificar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../../dominio/medicion/reglas.js";
 import { consentimientoDe, controlesDe } from "../../../dominio/medicion/control.js";
 import { conResumenes, repeticionesDe, resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
@@ -85,7 +86,7 @@ function Telefono({ e, preguntas, r, poner }) {
     {v.clase === "opciones" ? v.opciones.map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /><span>{o.rotulo || "Sin texto"}</span></label>)
       : v.clase === "multiple" ? <Varias v={v} valor={r[v.id]} alCambiar={(x) => responder(v.id, x)} />
       : v.clase === "entero" ? <><CampoNumero aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n)} unidad={v.unidad} />{typeof r[v.id] === "number" && !admite(v, r[v.id]) && <p className="falta">Escribe {reglaNumero(v)}.</p>}</>
-        : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}{choca(v).map((x) => <p key={x.id} className="falta">{mensajeDe(e, x)}</p>)}</fieldset><RepetidasEnTelefono e={e} v={v} r={r} responder={responder} /></Fragment>)}</Fragment>)}<EnTelefono lista={controlesDe(e, "final")} r={r} responder={responder} /></>}</div>;
+        : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}{laQuePide(v) && String(r[v.id] ?? "").split(" ").includes(laQuePide(v).valor) && <label className="telefono__cual"><span>{preguntaDe(e, laQuePide(v))}</span><input type="text" value={r[campoDe(e, v)] ?? ""} onChange={(x) => responder(campoDe(e, v), x.target.value)} /></label>}{choca(v).map((x) => <p key={x.id} className="falta">{mensajeDe(e, x)}</p>)}</fieldset><RepetidasEnTelefono e={e} v={v} r={r} responder={responder} /></Fragment>)}</Fragment>)}<EnTelefono lista={controlesDe(e, "final")} r={r} responder={responder} /></>}</div>;
 }
 /** Lo que haría este registro en cada indicador. */
 function Papeles({ e, r, limpiar }) {

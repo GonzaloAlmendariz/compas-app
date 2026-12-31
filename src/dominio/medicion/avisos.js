@@ -3,7 +3,7 @@
 import { reglaDe } from "./estandar.js";
 import { limpio } from "../util.js";
 
-export const AVISOS = { entero: "Escribe un número entero de [mínimo] a [máximo].", decimal: "Escribe un número de [mínimo] a [máximo].", sola: "[respuesta] no se combina con otras respuestas.", parte: "[parte] no puede ser mayor que [total]." };
+export const AVISOS = { entero: "Escribe un número entero de [mínimo] a [máximo].", decimal: "Escribe un número de [mínimo] a [máximo].", sola: "[respuesta] no se combina con otras respuestas.", parte: "[parte] no puede ser mayor que [total].", especifica: "[respuesta]: ¿cuál?" };
 /** El aviso con sus datos: avisoDe(e, "entero", { mínimo: 1, máximo: 20 }). */
 export const avisoDe = (e, k, datos) => Object.entries(datos).reduce((t, [n, x]) => t.replaceAll(`[${n}]`, x), e.avisos?.[k]?.texto || AVISOS[k]);
 /** Partes entre corchetes que la traducción perdió. */

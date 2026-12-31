@@ -5,6 +5,7 @@ import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
 import { enUso, interior } from "./repeticiones.js";
 import { avisoDe, formatoDe } from "./avisos.js";
+import { campoDe, laQuePide, preguntaDe } from "./especificar.js";
 import { enRegla, mensajeDe, vigentes } from "./reglas.js";
 
 const S = (id) => `\${${id}}`;
@@ -80,6 +81,7 @@ export const xlsform = (e, version) => hojasEnIdiomas(e, (x) => enUnIdioma(x, ve
 function enUnIdioma(e, version) {
   const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], ...["start", "end"].map((x) => [x, x, "", "", "", "", "", "", ""])], choices = [["list_name", "name", "label"]];
   const abre = (x) => { const c = condicionesDe({}, { si: x.si, ademas: x.ademas }).map((y) => cumpleX(e, y)); return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1"); }, usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);
+  usados.push(...e.variables.filter(laQuePide).map((v) => campoDe(e, v)));
   const repite = enUso(e), sumas = new Map(); usados.push(...repite.flatMap((r) => [r.id, ...r.preguntas.map((p) => p.id)]));
   const reglas = restricciones(e), limite = (v, propia, mensaje) => { const r = reglas.get(v.id) ?? []; return [[propia, ...r.map((x) => x.expresion)].filter(Boolean).join(" and "), [mensaje, ...r.map((x) => x.mensaje)].filter(Boolean).join(" ")]; };
   const pregunta = (v) => {
@@ -89,6 +91,7 @@ function enUnIdioma(e, version) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
       survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, ...limite(v, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? avisoDe(e, "sola", { respuesta: enLista(solas.map((x) => `"${limpio(x.rotulo)}"`)) }) : ""), ""]);
       for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo)]);
+      const pide = laQuePide(v); if (pide) survey.push(["text", campoDe(e, v), preguntaDe(e, pide), "", "", cumpleX(e, { v: v.id, vals: [pide.valor] }), "", "", ""]);
     } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, `. >= ${v.minimo} and . <= ${v.maximo}`, avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", formatoDe(v), ""]);
     else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e, v.cuentan) : `if(${S(v.a)} != '' and ${S(v.b)} != ''${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);

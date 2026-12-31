@@ -69,6 +69,8 @@ const TODAS = [
   "#ficha",
   "#archivo",
   "#fuentes >> archivos código;tratamiento;litros;integrantes;región/H-801;Hervida;40;4;Ribera|código;tratamiento/H-802;No|a;b/1;2",
+  "#entregas >> text=Crear estudio >> .inicio-mapa li:nth-child(2) button >> tecla Escape >> nav a:has-text(\"Fuentes\") >> button:has-text(\"Transcri\") >> text=Empezar >> .transcribir__fila select => Otra fuente",
+  "#entregas >> text=Crear estudio >> .inicio-mapa li:nth-child(2) button >> tecla Escape >> text=Formulario >> .telefono label:has-text(\"Otra fuente\")",
   "#entregas >> text=Crear desde una hoja",
   "#entregas >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
   "#entregas >> text=Crear estudio",

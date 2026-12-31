@@ -1,7 +1,8 @@
 // Propone a qué variable corresponde cada columna de un archivo y arma la fuente. Primero por nombre, después por contenido.
-import { diceSinDato, leer, leerCodigo } from "../dominio/medicion/ordenar.js";
+import { diceSinDato, incluyeOtro, leer, leerCodigo } from "../dominio/medicion/ordenar.js";
 import { identificacion, nombreVariable, paraCargar, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
 import { columnasDeControl, sinConsentimiento } from "../dominio/medicion/control.js";
+import { columnasQueEspecifican, juntas } from "../dominio/medicion/especificar.js";
 import { aporta, completos } from "../dominio/medicion/evaluar.js";
 import { dentro, palabras } from "./hojas.js";
 import { clave, idDesde, limpio } from "../dominio/util.js";
@@ -18,7 +19,7 @@ const NUMERO_DE_FILA = /^(n|nº|n°|no|nro|num|numero|item|fila|orden|#)\.?$/;
 
 /** @returns { [variable]: { columna: índice, por: "nombre" | "parecido" | "contenido" } } */
 export function emparejar(e, hoja) {
-  const cab = hoja.filas[0].map(limpio), k = cab.map(clave), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set(columnasDeControl(e, cab).keys()), preguntas = paraCargar(e);
+  const cab = hoja.filas[0].map(limpio), k = cab.map(clave), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set([...columnasDeControl(e, cab).keys(), ...columnasQueEspecifican(e, cab).values()]), preguntas = paraCargar(e);
   const tomar = (v, columna, por) => { out[v.id] = { columna, por }; usadas.add(columna); };
   for (const v of preguntas) {
     const nombres = [clave(v.id), clave(v.pregunta), clave(v.nombre)].filter(Boolean);
@@ -75,11 +76,13 @@ export function proponerFijos(e, textos, columnas) {
 /** Quien no aceptó participar no entra. Guarda solo las columnas emparejadas. El resto del archivo, con otros datos personales, no entra al estudio. */
 export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte, fijos = {}, tablas = [] }) {
   const fijas = Object.entries(fijos).filter(([v, x]) => x !== undefined && columnas[v] === undefined);
-  const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== ""), sin = sinConsentimiento(e, hoja.filas), extra = columnasDeTablas(e, tablas, columnas);
+  const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== ""), sin = sinConsentimiento(e, hoja.filas), extra = columnasDeTablas(e, tablas, columnas), otras = columnasQueEspecifican(e, hoja.filas[0], columnas), de = new Map(e.variables.map((v) => [v.id, v]));
+  // Lo que especifica "Otro" va junto a su respuesta
+  const celda = (v, c, f) => { const x = typeof f[c] === "number" ? f[c] : limpio(f[c]), texto = otras.has(v) ? limpio(f[otras.get(v)]) : ""; return texto && incluyeOtro(de.get(v), limpio(x)) ? juntas(x, texto) : x; };
   return {
     id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta])), sinOpciones,
     columnas: { ...Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])), ...extra },
-    filas: hoja.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares.map(([v, c]) => [v, typeof f[c] === "number" ? f[c] : limpio(f[c])])), ...deTablas(tablas, extra, k) })).filter((_, k) => !sin.has(k)).filter((f) => Object.values(f).some((x) => x !== "")),
+    filas: hoja.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares.map(([v, c]) => [v, celda(v, c, f)])), ...deTablas(tablas, extra, k) })).filter((_, k) => !sin.has(k)).filter((f) => Object.values(f).some((x) => x !== "")),
   };
 }
 

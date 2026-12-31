@@ -71,9 +71,9 @@ export function leerXlsform(hojas) {
   let codigo = null, avisosLeidos = {};
   const calculos = new Map(); // los que no son una variable: pueden ser un indicador
   /** El aviso de una respuesta fuera de sus límites, si es el que escribe Compás: su traducción vale para todas las preguntas. */
-  const leerAviso = (f, k, datos) => {
-    if (enPrincipal(f, "constraint_message", idioma) !== avisoDe({}, k, datos())) return;
-    for (const l of idiomas) { const t = f[`constraint_message::${l.columna}`] || f[`constraint_message:${l.columna}`]; if (!t || avisosLeidos[k]?.idiomas?.[l.codigo]) continue;
+  const leerAviso = (f, k, datos, col = "constraint_message") => {
+    if (enPrincipal(f, col, idioma) !== avisoDe({}, k, datos())) return;
+    for (const l of idiomas) { const t = f[`${col}::${l.columna}`] || f[`${col}:${l.columna}`]; if (!t || avisosLeidos[k]?.idiomas?.[l.codigo]) continue;
       const puesto = Object.entries(datos(l.codigo)).reduce((y, [n, x]) => y.replace(typeof x === "number" ? new RegExp(`(?<!\\d)${x}(?!\\d)`) : x, `[${n}]`), t); avisosLeidos = { ...avisosLeidos, [k]: traducir(avisosLeidos[k] ?? {}, l.codigo, "texto", puesto, AVISOS[k]) }; }
   };
   const avisoDeLimites = (f, v) => leerAviso(f, v.decimales ? "decimal" : "entero", () => ({ mínimo: v.minimo, máximo: v.maximo }));
@@ -117,7 +117,7 @@ export function leerXlsform(hojas) {
       const opciones = l.map((o) => { const valor = /\s/.test(o.original) ? idDesde(o.original, nombres) : o.original; nombres.push(valor); return { ...o, valor, ...(solas.has(o.original) && { sola: true }) }; });
       if (new Set(opciones.map((o) => clave(o.rotulo))).size !== opciones.length) { omitir(f, "Su lista repite el texto de una opción"); continue; }
       if (f.choice_filter) avisos.push("Su lista depende de otra respuesta. Aquí se muestran todas las opciones");
-      if (/\sor_other$/.test(tipo)) opciones.push({ valor: "other", original: "other", rotulo: "Otro" });
+      if (/\sor_other$/.test(tipo)) opciones.push({ valor: "other", original: "other", rotulo: "Otro", especifica: true, campo: `${f.name}_other` });
       v = { ...comun, clase: clase === "select_one" ? "opciones" : "multiple", opciones };
     } else if (clase === "integer" || clase === "decimal" || clase === "range") {
       const decimales = clase === "decimal" || (clase === "range" && /step=\d*\.\d/.test(f.parameters ?? "")), r = clase === "range" ? { minimo: Number(/start=(\d+)/.exec(f.parameters)?.[1] ?? 0), maximo: Number(/end=(\d+)/.exec(f.parameters)?.[1] ?? 10) } : leerLimites(f.constraint ?? "", decimales), x = { ...POR_DEFECTO, ...r };
@@ -136,6 +136,9 @@ export function leerXlsform(hojas) {
       if (!codigo && !grupo?.repite && (clase === "text" || clase === "barcode") && DE_CODIGO.test(clave(f.name))) { const forma = /^regex\(\s*\.\s*,\s*'\^(?:([\p{L}\d]+)-)?\[0-9\]\{(\d+)\}\$'\s*\)$/u.exec(f.constraint ?? ""); codigo = { ...conIdiomas({ id, pregunta, ayuda, original: f.name, ...(forma && { prefijo: forma[1] ?? "", cifras: Number(forma[2]) }) }, f, { pregunta: "label", ayuda: "hint" }) };
         const de = enPrincipal(f, "constraint_message", idioma); if (forma && de === formatoDe({ clase: "codigo", ...codigo })) codigo = idiomas.reduce((x, l) => traducir(x, l.codigo, "formato", f[`constraint_message::${l.columna}`], de), codigo);
          usados.push(id); continue; }
+      // "Otro, ¿cuál?": un texto que se abre con una sola respuesta que dice "otro"
+      const c = clase === "text" && f.relevant && leerCondicion(f.relevant, (n) => porNombre.get(n)), suya = c?.vals?.length === 1 && leidas.find((x) => x.variable.id === c.v)?.variable, o = suya && !suya.opciones.some((x) => x.especifica) && suya.opciones.find((x) => x.valor === c.vals[0] && /(^|[^a-z])(otr[oa]s?|other)([^a-z]|$)|especif|specify/.test(clave(`${x.rotulo} ${x.original} ${pregunta}`)));
+      if (o) { Object.assign(o, { especifica: true }, f.name !== `${suya.id}_otro` && { campo: f.name }); usados.push(id); leerAviso(f, "especifica", (l) => ({ respuesta: o.idiomas?.[l]?.rotulo?.texto || o.rotulo }), "label"); continue; }
       if (DE_CONTROL[clase] && pregunta) { usados.push(id); control.push({ ...conIdiomas({ id, pregunta, ayuda }, f, { pregunta: "label", ayuda: "hint" }), clase: DE_CONTROL[clase], al: leidas.length ? "final" : "inicio", obligatorio: /^(yes|true)/i.test(f.required ?? ""), avisos: f.relevant ? ["Tenía una condición y aquí se pide siempre"] : [] }); continue; }
       omitir(f, MOTIVO[clase] ?? `Tipo "${clase}"`); continue;
     }

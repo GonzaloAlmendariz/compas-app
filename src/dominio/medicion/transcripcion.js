@@ -9,7 +9,8 @@ import { idDesde, limpio } from "../util.js";
 import { actualizarFuente } from "./actualizar.js";
 import { condicionesDe, identificacion, nombreVariable, preguntasDe } from "./estandar.js";
 import { corresponde } from "./evaluar.js";
-import { leer } from "./ordenar.js";
+import { partes } from "./especificar.js";
+import { incluyeOtro, leer } from "./ordenar.js";
 import { indicadoresDe, preguntasDelPedido } from "./pedidos.js";
 import { claveTabla, conResumenes, enUso, repeticionDe, repeticionesDe } from "./repeticiones.js";
 
@@ -24,7 +25,7 @@ export function crearTranscripcion(e, { nombre, medicion, fecha, pedido = null }
 
 /** Respuestas llevadas al estándar, para saber qué preguntas corresponden. */
 export function registroDe(e, respuestas, f = null) {
-  const valores = Object.fromEntries(preguntasDe(e).map((v) => [v.id, f?.fijos?.[v.id] ?? leer(v, respuestas[v.id] ?? "").valor ?? null]));
+  const valores = Object.fromEntries(preguntasDe(e).map((v) => [v.id, f?.fijos?.[v.id] ?? leer(v, partes(v, respuestas[v.id], incluyeOtro)?.antes ?? respuestas[v.id] ?? "").valor ?? null]));
   return { codigo: valores[identificacion(e).id] ?? "-", valores };
 }
 /** Preguntas que toca hacer con lo respondido hasta ahora. */
@@ -47,7 +48,7 @@ export function conTablas(e, respuestas, repetidas = {}) {
 export function avisoDe(v, x) {
   if (limpio(x) === "") return "";
   const l = leer(v, x);
-  return !l.falta ? "" : l.falta === "fueraDeRango" ? "Fuera de rango. Irá a Revisión" : "No está en el estándar. Irá a Revisión";
+  return !l.falta ? "" : partes(v, x, incluyeOtro) ? "Lo que especifica irá a Revisión" : l.falta === "fueraDeRango" ? "Fuera de rango. Irá a Revisión" : "No está en el estándar. Irá a Revisión";
 }
 
 /**

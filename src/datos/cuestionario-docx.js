@@ -5,7 +5,7 @@ import { COLOR as C } from "./ooxml.js";
 
 const CAJA = "\u2610", REDONDA = "\u25CB", casillas = (n) => `|${"__|".repeat(Math.min(n, 12))}`, chico = (t, x) => p(r(t, { c: C.tinta2, s: 9, ...x }), { despues: 0 });
 function respuestaDe(q) {
-  if (q.opciones) return q.opciones.map((o) => p(r(`${q.clase === "multiple" ? CAJA : REDONDA}  `, { s: 12 }) + r(o.rotulo, { s: 10 }) + (o.sola ? r("  (no se combina)", { c: C.tinta2, s: 9 }) : ""), { despues: 20 })).join("");
+  if (q.opciones) return q.opciones.map((o) => p(r(`${q.clase === "multiple" ? CAJA : REDONDA}  `, { s: 12 }) + r(o.rotulo, { s: 10 }) + (o.especifica ? r(":  ______________________________", { c: C.tinta2, s: 10 }) : "") + (o.sola ? r("  (no se combina)", { c: C.tinta2, s: 9 }) : ""), { despues: 20 })).join("");
   if (q.clase === "codigo") return p(r(q.cifras ? `${q.prefijo ? `${q.prefijo} - ` : ""}${casillas(q.cifras)}` : "______________________", { s: 12 }), { despues: 0 });
   return p(r(`${casillas(q.cifras)}${q.decimales ? " , |__|" : ""}`, { s: 12 }) + r(q.unidad ? `  ${q.unidad}` : "", { s: 10 }), { despues: 20 }) + chico(q.regla);
 }

@@ -13,6 +13,7 @@
 import { clave, limpio } from "../util.js";
 import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { claveTabla, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
+import { laQuePide, partes } from "./especificar.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
 import { aportaRegistro, completos, corresponde, papel, valorDe } from "./evaluar.js";
 
@@ -69,8 +70,18 @@ export function leer(v, crudo) {
   if (v.clase === "multiple") { const l = leerVarias(v, t); return l.falta && diceSinDato(t) ? { falta: l.falta, propuesta: PROPONE_SIN_DATO } : l; }
   const o = opcionCon(v, t);
   if (o) return { valor: o.valor };
+  const p = partes(v, t, incluyeOtro);
+  if (p) return { falta: "noReconocido", propuesta: deEspecifica(v, p.texto) };
   const propuesta = diceSinDato(t) ? PROPONE_SIN_DATO : proponerOpcion(v, t);
   return { falta: "noReconocido", ...(propuesta && { propuesta }) };
+}
+
+/** Si una respuesta, sin lo que especifica, incluye la opción que lo pide. */
+export const incluyeOtro = (v, antes) => { const o = laQuePide(v)?.valor, x = v.clase === "multiple" ? leerVarias(v, antes).valor : opcionCon(v, antes)?.valor; return Boolean(o && x) && x.split(" ").includes(o); };
+/** Lo que alguien escribió en "Otro" puede ser una opción de la lista. Si no se parece a ninguna, se propone dejarlo en "Otro". */
+function deEspecifica(v, texto) {
+  const o = laQuePide(v), resto = { ...v, opciones: v.opciones.filter((x) => x !== o) }, igual = opcionCon(resto, limpio(texto)), x = igual ? { valor: igual.valor, motivo: "Lo que especifica es una opción de la lista" } : proponerOpcion(resto, texto);
+  return x ?? { valor: o.valor, motivo: "No se parece a otra opción de la lista" };
 }
 
 /** Junta los nombres elegidos en el orden de la lista. */
@@ -80,14 +91,16 @@ const sePuede = (v, elegidas) => elegidas.length > 0 && (elegidas.length === 1 |
 function leerVarias(v, t) {
   const listo = (a) => (sePuede(v, a) ? { valor: juntarVarias(v, a) } : { falta: "noReconocido" });
   const una = (x) => opcionCon(v, x)?.valor;
-  const todas = (a) => (a.length && a.every(Boolean) ? a : null), partes = t.split(/[;,|/]+/).map(limpio).filter(Boolean);
-  const exacto = todas([una(t)]) ?? todas(partes.map(una)) ?? todas(t.split(" ").map(una));
+  const todas = (a) => (a.length && a.every(Boolean) ? a : null), trozos = t.split(/[;,|/]+/).map(limpio).filter(Boolean);
+  const exacto = todas([una(t)]) ?? todas(trozos.map(una)) ?? todas(t.split(" ").map(una));
   if (exacto) return listo(exacto);
+  const e = partes(v, t, incluyeOtro);
+  if (e) { const o = laQuePide(v).valor, en = leerVarias(v, e.antes).valor.split(" "), x = deEspecifica(v, e.texto), l = [...new Set(en.map((y) => (y === o ? x.valor : y)))]; return { falta: "noReconocido", propuesta: { ...x, valor: juntarVarias(v, sePuede(v, l) ? l : en) } }; }
   // Textos seguidos, sin separador claro: se toma cada vez el más largo que coincide
   const textos = v.opciones.map((o) => [clave(o.rotulo), o.valor]).filter(([x]) => x).sort((a, b) => b[0].length - a[0].length), seguidas = [];
   for (let k = clave(t); k;) { const x = textos.find(([y]) => k.startsWith(y) && !/^[\p{L}\d]/u.test(k.slice(y.length))); if (!x) { seguidas.length = 0; break; } seguidas.push(x[1]); k = k.slice(x[0].length).replace(/^[\s;,|/]+/, "").replace(/^[ye]\s+/, ""); }
   if (seguidas.length) return listo(seguidas);
-  const p = (partes.length > 1 ? partes : t.split(/\s+[ye]\s+/i)).map((x) => una(x) ?? proponerOpcion(v, x)?.valor);
+  const p = (trozos.length > 1 ? trozos : t.split(/\s+[ye]\s+/i)).map((x) => una(x) ?? proponerOpcion(v, x)?.valor);
   return { falta: "noReconocido", ...(todas(p) && sePuede(v, p) && { propuesta: { valor: juntarVarias(v, p), motivo: "Cada parte se parece a una sola opción" } }) };
 }
 
