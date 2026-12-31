@@ -1,5 +1,5 @@
 // Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
-import { NOTA_AVANCE, filasDeGrupos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos } from "../../datos/docx.js";
+import { NOTA_AVANCE, filasDeFuentes, filasDeGrupos, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos, tituloDeMismos } from "../../datos/docx.js";
 import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoPuntos, graficoRespuestas } from "../../datos/ooxml.js";
 import { TEXTOS } from "../../dominio/medicion/informe.js";
@@ -17,7 +17,7 @@ const Lista = ({ de }) => <ul>{de.map((x) => <li key={x}>{x}</li>)}</ul>;
 const Figura = ({ texto, ...g }) => <figure role="img" aria-label={texto}><div aria-hidden="true"><Grafico {...g} /></div></figure>;
 
 function DelIndicador({ m, varias }) {
-  const { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre];
+  const { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], mismos = m.mismos && filasDeMismos(m, nombres);
   return (
     <section className="pagina"><h3>{m.indicador}</h3>
       <div className="impreso__cifras">{cifras.map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota || "\u00a0"}</span></p>)}</div>
@@ -27,6 +27,7 @@ function DelIndicador({ m, varias }) {
       <div className="impreso__cruces">{repartirCruces(m.cruces).flatMap((f) => f.map((c) => <div key={c.nombre} className={f.length > 1 ? "" : "ancha"}><h4>{c.nombre}</h4><Figura g={graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala)} w={f.length > 1 ? 306 : 642} h={151} texto={c.filas.map((x) => `${x.nombre}: ${x.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")} /><p className="nota">{porBase(m, c)}</p></div>))}</div>
       <div className="impreso__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>
       {m.pasos && <><h4>Registros en cada paso de la cuenta</h4><Tabla filas={[["Paso", ...m.pasos.mediciones], ...m.pasos.filas]} /></>}
+      {mismos && <><h4>{tituloDeMismos(m)}</h4>{mismos.casos && <Tabla filas={mismos.casos} />}<Tabla filas={mismos.cifras} />{m.mismos.solos.map((t) => <p key={t} className="nota">{t}</p>)}</>}
       {m.grupos && <><h4>Comparación entre grupos</h4><Tabla filas={[["Grupo", ...nombres, m.es ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)]} />{textoGrupos(m) && <p className="nota">{textoGrupos(m)}</p>}</>}
       {varias && m.limites.length > 0 && <><h4>Límites de esta cifra</h4><Lista de={m.limites} /></>}
       <h4>Comentario</h4><Texto t={m.comentario} id="comentario" />
@@ -36,7 +37,7 @@ function DelIndicador({ m, varias }) {
 
 /** m: objeto de informe() */
 export function Impreso({ m, hoy }) {
-  const t = m.textos, L = m.indicadores, suma = (k) => m.fuentes.reduce((n, f) => n + f[k], 0), propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
+  const t = m.textos, L = m.indicadores, propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
   return (
     <article className="impreso" style={{ ...tonos(m.aspecto), ...propia }}>
       <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2>{L.map((x) => <p key={x.id}>{x.indicador}</p>)}<p>{[m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header>
@@ -44,7 +45,7 @@ export function Impreso({ m, hoy }) {
       <section><h3>Objetivos y alcance</h3><Texto t={t.objetivos} id="objetivos" /></section>
       <section><h3>Metodología</h3>
         {L.map((x) => <div key={x.id}><h4>{m.varias ? x.indicador : "Indicador"}</h4><Tabla lineas filas={[null, ...(m.varias ? x.definicion.slice(1) : x.definicion).map(([k, v]) => [k, k === "Definición" && x.fijadaEl ? `${v}, el ${fecha(x.fijadaEl)}` : v])]} /></div>)}
-        <h4>Fuentes</h4><Tabla filas={[["Fuente", "Medición", "Registros", "En el estándar", "Por revisar", "Repetidos"], ...m.fuentes.map((f) => [`${f.nombre}\n${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medicion, f.registros, f.conDato, f.porRevisar, f.repetidos]), ...(m.fuentes.length > 1 ? [["Total", "", suma("registros"), suma("conDato"), suma("porRevisar"), suma("repetidos")]] : [])]} />
+        <h4>Fuentes</h4><Tabla filas={filasDeFuentes(m)} />
         {m.porRecibir.length > 0 && <><h4>Fuentes por recibir</h4><Tabla filas={[["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])]} /></>}
         <h4>Muestra y trabajo de campo</h4><Texto t={t.campo} id="campo" /></section>
       {L.map((x) => <DelIndicador key={x.id} m={x} varias={m.varias} />)}

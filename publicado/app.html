@@ -429,7 +429,7 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
   .ficha__nombre { flex-direction: column; align-items: stretch; gap: var(--e-1); } .ficha__nombre .campo { flex: none; }
   .partes, .niveles { flex-direction: column; align-items: stretch; gap: var(--e-3); }
   .parte > .campo:first-child, .nivel > .campo:first-child { flex: 1; width: auto; }
-  .segmentado { width: 100%; overflow-x: auto; } .segmentado button { flex: 1 0 auto; min-height: var(--alto-toque); padding: 0 var(--e-2); }
+  .segmentado { width: 100%; overflow-x: auto; } .segmentado button { flex: 1 0 auto; min-width: var(--alto-toque); min-height: var(--alto-toque); padding: 0 var(--e-2); }
   .seccion header { flex-wrap: wrap; } .criterio { gap: var(--e-3); }
   .aplicar { position: sticky; bottom: 0; flex-direction: column; margin: 0 calc(-1 * var(--e-4)); padding: var(--e-2) var(--e-4); gap: var(--e-2); }
   .aplicar__texto { min-height: 0; } .aplicar__botones { width: 100%; } .aplicar__botones .boton { flex: 1; }
@@ -518,7 +518,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 @media (pointer: coarse) {
   .cabecera .caso select { font-size: 16px; }
   .cabecera nav a { min-width: 44px; }
-  .segmentado button { min-height: var(--alto-toque); }
+  .segmentado button { min-width: var(--alto-toque); min-height: var(--alto-toque); }
   .boton--enlace { min-width: var(--alto-toque); }
   .solo-icono, .encabezado__acciones .boton--plano { min-width: var(--alto-toque); }
   :is(.fila__nombre, .orden, .cifra .boton--enlace, .apilada__tramo) { position: relative; }
@@ -751,6 +751,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .impreso section > p + p { margin-top: 8px; } .impreso ul { padding-left: 20px; list-style: disc; } .impreso :is(ul, .impreso__tabla, .nota) + p, .impreso .nota + ul { margin-top: 10px; } .impreso li + li { margin-top: 6px; }
 .impreso .nota { font-size: 12px; color: #5d6074; } .impreso .pendiente { display: inline-block; padding: 0 4px; background: #f7eccb; color: #46495b; }
 .impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: break-word; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }
+.impreso__tabla + .impreso__tabla { margin-top: 14px; } .impreso__cruces > div, .impreso__cifras { break-inside: avoid; }
 .impreso svg { display: block; width: 100%; height: auto; } .impreso figure { margin: 0; break-inside: avoid; }
 .impreso__cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; } .impreso__cifras p { display: flex; flex-direction: column; font-size: 13px; color: #46495b; } .impreso__cifras b { font-size: 25px; line-height: 1.2; color: #161926; } .impreso__cifras p:first-child b { font-size: 48px; line-height: 1.1; color: var(--i-marca, #4347b0); }
 .impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }
@@ -19395,6 +19396,38 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     return e2.padron.map((x2) => x2.codigo).filter((c) => !hay.has(c));
   }
 
+  // src/dominio/medicion/seguidos.js
+  var PASOS = { ambas: "Cumple en ambas", pasa: "Pasa a cumplir", deja: "Deja de cumplir", ninguna: "No cumple en ninguna", sube: "Aumenta", igual: "Sin cambio", baja: "Disminuye", falta: "Falta un dato", fuera: "Fuera de la base en alguna" };
+  var CASILLAS = { porcentaje: ["ambas", "pasa", "deja", "ninguna", "falta", "fuera"], promedio: ["sube", "igual", "baja", "falta", "fuera"] };
+  function paso(e2, x2, y, i2) {
+    const [p2, q] = [papel(e2, x2, i2), papel(e2, y, i2)];
+    if (p2 === "revisar" || q === "revisar") return "falta";
+    if (p2 === "fuera" || q === "fuera") return "fuera";
+    if (i2.tipo === "porcentaje") return p2 === "suma" ? q === "suma" ? "ambas" : "deja" : q === "suma" ? "pasa" : "ninguna";
+    const d = valorDe(e2, y, i2.num).x - valorDe(e2, x2, i2.num).x;
+    return Math.abs(d) < 1e-9 ? "igual" : d > 0 ? "sube" : "baja";
+  }
+  function seguidos(e2, orden, a, b) {
+    const i2 = elegido(e2);
+    if (!i2 || faltaEn(e2, i2)) return null;
+    const de = (m) => new Map(deMedicion(orden, m).filter((r2) => !r2.apartado && r2.codigo && aporta(e2, r2.fuente, i2)).map((r2) => [r2.codigo, r2]));
+    const x2 = de(a), y = de(b), casos = [...x2.keys()].filter((c) => y.has(c)).sort();
+    if (!casos.length) return null;
+    const casillas = CASILLAS[i2.tipo] ?? [], cada = casillas.length ? casos.map((c) => ({ codigo: c, grupo: y.get(c).grupo, paso: paso(e2, x2.get(c), y.get(c), i2) })) : [];
+    const fila = (nombre, l) => ({ nombre, total: l.length, casos: Object.fromEntries(casillas.map((k) => [k, l.filter((z) => z.paso === k).map((z) => z.codigo)])) });
+    const grupos = gruposDe(e2), solo = (p2, q) => {
+      const l = [...p2].filter(([c]) => !q.has(c)).map(([, r2]) => r2);
+      return { codigos: l.map((r2) => r2.codigo).sort(), ...contar2(e2, l) };
+    };
+    return {
+      casillas: casillas.filter((k) => cada.some((z) => z.paso === k) || !["falta", "fuera"].includes(k)),
+      total: fila("Total", cada),
+      grupos: grupos.length > 1 ? grupos.map((g) => fila(g, cada.filter((z) => z.grupo === g))).filter((f) => f.total) : [],
+      mismos: { antes: contar2(e2, casos.map((c) => x2.get(c))), despues: contar2(e2, casos.map((c) => y.get(c))), n: casos.length },
+      solo: { antes: solo(x2, y), despues: solo(y, x2) }
+    };
+  }
+
   // src/dominio/medicion/informe.js
   var TEXTOS = [
     { id: "resumen", nombre: "Resumen ejecutivo" },
@@ -19423,13 +19456,20 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   var avanceMeta = (primera, ultima, meta, baja = false) => primera === null || ultima === null || meta === null || meta === void 0 || (baja ? meta >= primera : meta <= primera) ? null : (ultima - primera) / (meta - primera) * 100;
   var aporteDe = (orden, f) => {
     const l = orden.registros.filter((r2) => r2.fuente.id === f.id), c = (x2) => l.filter((r2) => estadoRegistro(r2) === x2).length;
-    return { registros: l.length, conDato: c("estandar"), porRevisar: c("revisar"), repetidos: c("apartado") };
+    return { registros: l.length, conDato: c("estandar"), porRevisar: c("revisar"), sinDato: c("sinDato"), repetidos: c("apartado") };
   };
   var incluidos = (e2) => {
     const l = completos(e2), q = e2.informe?.incluye, r2 = q ? l.filter((i2) => q.includes(i2.id)) : l;
     return r2.length ? r2 : l;
   };
   var comentarioDe = (e2, id) => String(e2.informe?.comentarios?.[id] ?? (e2.indicadores[0]?.id === id ? e2.informe?.textos?.comentario : "") ?? "").trim();
+  function mismosCasos(e2, orden, a, b, pc4) {
+    const s = seguidos(e2, orden, a.id, b.id);
+    if (!s) return null;
+    const fila = (nombre, x2, y) => ({ nombre, antes: x2, despues: y, cambio: x2.cifra === null || y.cifra === null ? null : y.cifra - x2.cifra });
+    const solos = [[a, s.solo.antes], [b, s.solo.despues]].filter(([, x2]) => x2.codigos.length).map(([m, x2]) => `Solo en ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}: ${n1(x2.codigos.length, e2.uno, e2.varios)}${x2.cifra === null ? "" : `, con una cifra de ${pc4(x2.cifra)}`}.`);
+    return { n: s.mismos.n, casos: s.casillas.length ? { casillas: s.casillas.map((k) => PASOS[k]), filas: [...s.grupos, s.total].map((f) => ({ nombre: f.nombre, valores: s.casillas.map((k) => f.casos[k].length), total: f.total })) } : null, cifras: [fila("En ambas mediciones", s.mismos.antes, s.mismos.despues), fila("Todos los registros", a, b)], solos };
+  }
   function resultado(e2, orden, quitar2) {
     const i2 = e2.indicador, { uno: uno2, varios } = e2, es = i2.tipo === "porcentaje", baja = i2.sentido === "baja", unidad = es ? "" : unidadDe(e2, i2), pc4 = (x2) => cifraEnTexto(i2, x2), con = (x2) => x2 === null || !unidad || i2.tipo === "razon" ? pc4(x2) : `${pc4(x2)} ${unidad}`;
     const ms = medicionesConDatos(e2).map((m) => ({ id: m.id, nombre: m.nombre, ...calcular(e2, orden, m.id) })).filter((m) => m.conDato && m.cifra !== null);
@@ -19458,8 +19498,8 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const grupos = c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre } : null;
     const decisiones = ms.flatMap((m) => efectos(e2, orden, m.id).map((x2) => ({ indicador: nombre, medicion: m.nombre, nombre: x2.tipo === "repetido" ? "Registro repetido" : quitar2(x2.nombre), fuente: quitar2(x2.fuente), elegido: quitar2(x2.elegido), registros: x2.registros, cifra: m.cifra, minimo: x2.minimo, maximo: x2.maximo, mueve: x2.mueve, otra: x2.minimo === null ? "Sin dato" : x2.minimo === x2.maximo ? pc4(x2.minimo) : `${pc4(x2.minimo)} a ${pc4(x2.maximo)}` }))).sort((x2, y) => y.mueve - x2.mueve);
     const limites2 = [
-      ...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${n1(m.pendientes, `${uno2} por revisar`, `${varios} por revisar`)}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango(m)}.`),
-      ...abierta ? [`${b.nombre}: con los datos por revisar, la cifra podría quedar ${!llega ? `en la meta o por ${baja ? "debajo" : "encima"}` : `por ${baja ? "encima" : "debajo"} de la meta`}.`] : [],
+      ...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${loQueFalta(m).replace(/^(\d+)/, (n) => n1(Number(n), uno2, varios))}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango(m)}.`),
+      ...abierta ? [`${b.nombre}: con los datos que faltan, la cifra podría quedar ${!llega ? `en la meta o por ${baja ? "debajo" : "encima"}` : `por ${baja ? "encima" : "debajo"} de la meta`}.`] : [],
       ...(comparacion?.razones ?? []).map((r2) => quitar2(`${r2.texto}.`)),
       ...ms.flatMap((m) => [...Map.groupBy(noAportan(e2, m.id), (x2) => enLista(x2.faltan.map((v) => `"${nombreVariable(v)}"`)))].map(([faltan, l]) => `${m.nombre}: ${enLista(l.map((x2) => `"${quitar2(x2.fuente.nombre)}"`))} no ${l.length > 1 ? "traen" : "trae"} ${faltan} y no ${l.length > 1 ? "entran" : "entra"} en esta cifra.`)),
       ...cambios[0] === "indicador añadido" ? ["El indicador se añadió después de fijar la definición."] : cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => {
@@ -19503,6 +19543,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       comentario: comentarioDe(e2, i2.id),
       rangoTexto: (m) => acota(m) ? `entre ${pc4(m.minimo)} y ${pc4(m.maximo)}` : "sin poder acotar la cifra",
       grupos,
+      mismos: comparable ? mismosCasos(e2, orden, a, b, pc4) : null,
       decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length },
       preguntas,
       pregunta: preguntas[0]?.pregunta ?? "",
@@ -19528,7 +19569,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ...e2.padron.length ? ms.map((m) => [m, avance(e2, orden, m.id)]).filter(([, v]) => v.faltan.length).map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno2} previsto`, `${varios} del padrón`)}.`) : [],
       ...porRecibir.filter((q) => q.afecta).map((q) => `${q.medicion}: falta recibir la fuente "${q.nombre}". Sus registros no están en ${l.length > 1 ? "las cifras" : "la cifra"}.`),
       ...todos2.filter(([, m]) => !m).map(([i2]) => `"${nombreIndicador(i2)}" no tiene registros con dato y no aparece en el informe.`),
-      "Los rangos cubren los datos por revisar, no el error de muestreo. El informe no estima el efecto causal."
+      "Los rangos cubren los datos por revisar y sin dato, no el error de muestreo. El informe no estima el efecto causal."
     ];
     const efecto = { conEfecto: l.flatMap((m) => m.decisiones.conEfecto), total: l.reduce((n, m) => n + m.decisiones.total, 0) };
     return {
@@ -19776,10 +19817,10 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   var NIVEL = { comparable: "Comparable: misma pregunta y mismas opciones en ambas mediciones.", reservas: "Comparable con reservas. Se explican en Limitaciones.", no: "No comparable. Se explica en Limitaciones." };
   function resumenDe(m) {
     const u = m.ultima, a = m.primera, base = (x2) => m.base(x2, x2.conDato === 1 ? m.uno : m.varios), nota2 = (x2) => m.clase === "promedio" && m.unidad ? `${m.unidad}, ${base(x2)}` : base(x2);
-    const pend = m.mediciones.filter((x2) => x2.pendientes).map((x2) => `${x2.nombre}: ${x2.pendientes}, ${m.rangoTexto(x2)}.`).join(" ") || "Ninguno.";
+    const pend = m.mediciones.filter((x2) => x2.pendientes).map((x2) => `${x2.nombre}: ${loQueFalta(x2)}, ${m.rangoTexto(x2)}.`).join(" ") || "Ninguno.";
     return {
       cifras: [[u.nombre, m.pc(u.cifra), nota2(u)], ...m.dos ? [[a.nombre, m.pc(a.cifra), base(a)]] : [], ...m.cambio === null ? [] : [["Cambio", signo(m.cambio), m.notaCambio]], ...m.meta === null ? [] : [["Meta", m.metaTexto, m.estadoMeta]]],
-      pie: [["Cuenta", m.cuenta], ["Por revisar", pend], ...m.comparacion ? [["Comparación", NIVEL[m.comparacion.nivel]]] : []]
+      pie: [["Cuenta", m.cuenta], ["Registros sin resolver", pend], ...m.comparacion ? [["Comparación", NIVEL[m.comparacion.nivel]]] : []]
     };
   }
   function lienzo() {
@@ -19847,25 +19888,40 @@ ${m.estadoMeta}` : "")])];
   var textoDecisiones = ({ varias, decisiones: { conEfecto, total } }) => `${total === 1 ? "La única decisión sobre la respuesta mueve la cifra" : varias ? `${conEfecto.length} de ${total} efectos de las decisiones mueven una cifra. Una decisión puede afectar a varios indicadores` : `${conEfecto.length} de ${total} decisiones sobre la respuesta ${conEfecto.length === 1 ? "mueve" : "mueven"} la cifra`}${conEfecto.length > DECISIONES ? `. Se muestran las ${DECISIONES} de mayor efecto` : ""}. La última columna es la cifra que habría si la decisión hubiera sido otra, de una en una.`;
   function filasDeGrupos(m) {
     const par = (x2) => x2.cifra === null ? "Sin dato" : `${m.pc(x2.cifra)}
-${m.base(x2)}`, rango = (c) => c.minimo === null ? "Sin poder acotarlo" : Math.abs(c.maximo - c.minimo) < 0.05 ? "Sin datos por revisar" : `De ${signo(c.minimo)} a ${signo(c.maximo)}`;
+${m.base(x2)}`, rango = (c) => c.minimo === null ? "Sin poder acotarlo" : Math.abs(c.maximo - c.minimo) < 0.05 ? "No falta ningún dato" : `De ${signo(c.minimo)} a ${signo(c.maximo)}`;
     return m.grupos.filas.map((g) => [g.nombre, par(g.antes), par(g.despues), g.cambio ? signo(g.cambio.valor) : "Sin dato", g.cambio ? rango(g.cambio) : ""]);
   }
   function textoGrupos(m) {
     const { filas: [x2, y], entre: entre2 } = m.grupos;
-    return entre2 ? `El cambio de "${x2.nombre}" menos el de "${y.nombre}" es de ${signo(entre2.valor)}${m.notaCambio && ` ${m.notaCambio}`}. ${entre2.minimo === null ? "Con los datos por revisar, no se puede acotar." : `Con los datos por revisar, estaría entre ${signo(entre2.minimo)} y ${signo(entre2.maximo)}.`} Esta diferencia describe los datos y no demuestra qué la causó.` : "";
+    return entre2 ? `El cambio de "${x2.nombre}" menos el de "${y.nombre}" es de ${signo(entre2.valor)}${m.notaCambio && ` ${m.notaCambio}`}. ${entre2.minimo === null ? "Con los datos que faltan, no se puede acotar. " : Math.abs(entre2.maximo - entre2.minimo) < 0.05 ? "" : `Con los datos que faltan, estaría entre ${signo(entre2.minimo)} y ${signo(entre2.maximo)}. `}Esta diferencia describe los datos y no demuestra qué la causó.` : "";
   }
   var gruposDe2 = (m, nombres) => m.grupos ? [h2("Comparación entre grupos"), tabla([2838, 1700, 1700, 1500, 1900], [["Grupo", ...nombres, m.es ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)], { cabeza: 1 }), ...textoGrupos(m) ? [p(r(textoGrupos(m), { s: 9.5, c: COLOR.tinta2 }), { antes: 120 })] : []] : [];
+  function filasDeMismos(m, nombres) {
+    const { casos, cifras } = m.mismos, par = (x2) => x2.cifra === null ? "Sin dato" : `${m.pc(x2.cifra)}
+${m.base(x2)}`;
+    return { casos: casos && [["Grupo", ...casos.casillas, "Total"], ...casos.filas.map((f) => [f.nombre, ...f.valores, f.total])], cifras: [["Registros", ...nombres, m.es ? "Cambio, en puntos" : "Cambio"], ...cifras.map((f) => [f.nombre, par(f.antes), par(f.despues), f.cambio === null ? "Sin dato" : signo(f.cambio)])] };
+  }
+  var tituloDeMismos = (m) => `${m.varios[0].toUpperCase()}${m.varios.slice(1)} en ambas mediciones: ${m.mismos.n}`;
+  function mismosDe(m, nombres) {
+    if (!m.mismos) return [];
+    const { casos, cifras } = filasDeMismos(m, nombres), k = casos && Math.floor(7400 / (casos[0].length - 1));
+    return [h2(tituloDeMismos(m)), ...casos ? [tabla([ANCHO - k * (casos[0].length - 1), ...Array(casos[0].length - 1).fill(k)], casos, { cabeza: 1 }), p("", { despues: 60 })] : [], tabla([3938, 1900, 1900, 1900], cifras, { cabeza: 1 }), ...m.mismos.solos.map((t, i2) => p(r(t, { s: 9.5, c: COLOR.tinta2 }), { antes: i2 ? 0 : 120 }))];
+  }
+  function filasDeFuentes(M) {
+    const K = ["registros", "conDato", "porRevisar", "sinDato", "repetidos"];
+    return [["Fuente", "Medición", "Registros", "En el estándar", "Por revisar", "Sin dato", "Repetidos"], ...M.fuentes.map((f) => [`${f.nombre}
+${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medicion, ...K.map((k) => f[k])]), ...M.fuentes.length > 1 ? [["Total", "", ...K.map((k) => M.fuentes.reduce((n, f) => n + f[k], 0))]] : []];
+  }
   var fuentesDe = (m) => {
-    const total = (k) => m.fuentes.reduce((n, f) => n + f[k], 0), num2 = (f) => [f.registros, f.conDato, f.porRevisar, f.repetidos], fuerte = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
-    return tabla([3738, 1500, 1100, 1100, 1100, 1100], [["Fuente", "Medición", "Registros", "En el estándar", "Por revisar", "Repetidos"], ...m.fuentes.map((f) => [`${f.nombre}
-${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medicion, ...num2(f)]), ...m.fuentes.length > 1 ? [["Total", "", ...["registros", "conDato", "porRevisar", "repetidos"].map(total)].map(fuerte)] : []], { cabeza: 1 }) + (m.porRecibir.length ? h2("Fuentes por recibir") + tabla([3738, 1900, 2e3, 2e3], [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])], { cabeza: 1 }) : "");
+    const filas = filasDeFuentes(m), fuerte = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
+    return tabla([3138, 1300, 1040, 1040, 1040, 1040, 1040], filas.map((f, i2) => m.fuentes.length > 1 && i2 === filas.length - 1 ? f.map(fuerte) : f), { cabeza: 1 }) + (m.porRecibir.length ? h2("Fuentes por recibir") + tabla([3738, 1900, 2e3, 2e3], [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])], { cabeza: 1 }) : "");
   };
   function escribirInforme(M, hoy) {
     const d = piezas(M), { equipo } = d, L3 = M.indicadores;
     const definicion2 = (m) => tabla([2200, ANCHO - 2200], m.definicion.map(([k, v]) => [p(r(k, { b: 1, s: 9.5 }), { despues: 0 }), k === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v]));
     const paginas = L3.map((m) => {
       const x2 = d.de(m);
-      return [nuevaPagina(m.indicador), x2.cabecera(), x2.evolucion(), x2.respuestas(), ...m.cruces.length ? [x2.leyenda] : [], ...x2.filasDeCruces.map((_, i2) => filaDe(x2, i2)), x2.pie(), x2.pasos(), ...gruposDe2(m, x2.nombres), ...M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : [], h2("Comentario"), x2.comentario()].join("");
+      return [nuevaPagina(m.indicador), x2.cabecera(), x2.evolucion(), x2.respuestas(), ...m.cruces.length ? [x2.leyenda] : [], ...x2.filasDeCruces.map((_, i2) => filaDe(x2, i2)), x2.pie(), x2.pasos(), ...mismosDe(m, x2.nombres), ...gruposDe2(m, x2.nombres), ...M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : [], h2("Comentario"), x2.comentario()].join("");
     });
     const cuerpo2 = [
       logo(M, 7, 2.4, 0),
@@ -21760,7 +21816,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var L2 = (i2) => String.fromCharCode(65 + i2);
   function hojasDeSeguimiento(M) {
     const ms = M.indicadores, cambio2 = ms.every((m) => m.es) ? "Cambio, en puntos" : "Cambio", mediciones = MEDICIONES.filter((x2) => ms.some((m) => m.mediciones.some((y) => y.id === x2.id))), dos = mediciones.length > 1;
-    const cab = ["Indicador", "Unidad", "Cruce", "Categoría", ...mediciones.flatMap((x2) => [x2.nombre, `Base, ${x2.nombre.toLowerCase()}`]), ...dos ? [cambio2] : [], "Meta", "Porcentaje de la meta", ...dos ? ["Avance hacia la meta"] : [], "Por revisar", "Cifra mínima", "Cifra máxima", ...dos ? ["Comparación"] : [], "Motivo de la diferencia"];
+    const cab = ["Indicador", "Unidad", "Cruce", "Categoría", ...mediciones.flatMap((x2) => [x2.nombre, `Base, ${x2.nombre.toLowerCase()}`]), ...dos ? [cambio2] : [], "Meta", "Porcentaje de la meta", ...dos ? ["Avance hacia la meta"] : [], "Por revisar", "Sin dato", "Cifra mínima", "Cifra máxima", ...dos ? ["Comparación"] : [], "Motivo de la diferencia"];
     const META = cab.indexOf("Meta"), col3 = (id) => 4 + 2 * mediciones.findIndex((x2) => x2.id === id), filas = [cab.map((v) => ({ v, estilo: "cabeza" }))];
     const fila = (m, cruce, nombre, valores2) => {
       const n = filas.length + 1, total = !cruce, num2 = total ? "decimalFuerte" : "decimal", txt = total ? "fuerte" : "texto", c = (i2) => `${L2(i2)}${n}`;
@@ -21778,7 +21834,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         { v: total ? m.meta : null, estilo: num2 },
         conMeta && !m.baja ? { f: `${c(B)}/${c(META)}*100`, v: u.cifra / m.meta * 100, estilo: num2 } : { v: "", estilo: num2 },
         ...dos ? [total && m.avance !== null ? { f: `(${c(B)}-${c(A)})/(${c(META)}-${c(A)})*100`, v: m.avance, estilo: num2 } : { v: "", estilo: num2 }] : [],
-        { v: u.pendientes ?? null, estilo: txt },
+        { v: u.pendientes === void 0 ? null : u.pendientes - u.sinDato, estilo: txt },
+        { v: u.sinDato ?? null, estilo: txt },
         { v: u.pendientes ? u.minimo : null, estilo: num2 },
         { v: u.pendientes ? u.maximo : null, estilo: num2 },
         ...dos ? [{ v: total && m.comparacion ? COMPARACION[m.comparacion.nivel] : "", estilo: txt }] : [],
@@ -21794,7 +21851,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ...ms.flatMap((m) => [[m.indicador, m.cuenta], m.definicion[2], ["Definición", m.definicion.find(([k]) => k === "Definición")[1] + (m.fijadaEl ? `, el ${fecha(m.fijadaEl)}` : "")]]),
       ["Porcentaje de la meta", `Última cifra entre la meta. No descuenta la línea base.${ms.some((m) => m.baja) ? " Vacío si la meta es reducir la cifra." : ""}`],
       ...dos ? [["Avance hacia la meta", "Cambio logrado entre el cambio que pedía la meta. Vacío si la meta ya se cumplía en la primera medición o si las mediciones no son comparables."]] : [],
-      ["Por revisar", `Registros de la última medición sin un dato utilizable. La cifra mínima y la máxima son las que habría según lo que resulten.`],
+      ["Por revisar", `Registros de la última medición con un dato que todavía no se interpreta. "Sin dato" cuenta los que el equipo confirmó que no lo tienen. La cifra mínima y la máxima son las que habría según lo que resulten.`],
       ["Base", "Registros con dato."],
       ...M.ejemplo ? [["Datos", "Inventados"]] : []
     ];
@@ -22054,7 +22111,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var OCULTAS = /* @__PURE__ */ new Set(["Unidad", "Cruce", "Comparación", "Motivo de la diferencia"]);
   function Seguimiento({ m }) {
     const [cab, ...filas] = hojasDeSeguimiento(m)[0].filas.map((f) => f.map((c) => c.v)), ver2 = cab.map((c, i2) => [c, i2]).filter(([c]) => c !== "Indicador" && !OCULTAS.has(c));
-    const texto4 = (c, v) => typeof v !== "number" ? v : /^Base|Por revisar/.test(c) ? v : v.toFixed(1);
+    const texto4 = (c, v) => typeof v !== "number" ? v : /^Base|Por revisar|Sin dato/.test(c) ? v : v.toFixed(1);
     return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tabla-marco seguimiento", tabIndex: 0, role: "region", "aria-label": "Tabla de seguimiento", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("table", { className: "tabla", children: [
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("tr", { children: ver2.map(([c]) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: c }, c)) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("tbody", { children: filas.map((f, i2) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("tr", { className: f[2] === "Total" ? "seguimiento__total" : void 0, children: ver2.map(([c, k]) => k === 3 ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("th", { scope: "row", children: [
@@ -22065,7 +22122,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   }
 
   // src/modulos/medicion/impreso.css
-  var impreso_default = "/* Informe para imprimir. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */\n@page { size: A4; margin: 16mm 17mm 18mm; }\n.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }\n.impreso * { box-sizing: border-box; } .impreso :is(h2, h3, h4, p, ul, table) { margin: 0; font-family: inherit; }\n.impreso__portada { padding-bottom: 28px; border-bottom: 1px solid #dfe1eb; } .impreso__portada img { display: block; max-width: 260px; max-height: 90px; margin-bottom: 24px; }\n.impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }\n.impreso__portada .impreso__tipo { color: var(--i-marca, #4347b0); }\n.impreso h3 { margin: 36px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; break-after: avoid; } .impreso h4 { margin: 20px 0 8px; font-size: 15px; line-height: 1.3; font-weight: 700; break-after: avoid; }\n.impreso section > p + p { margin-top: 8px; } .impreso ul { padding-left: 20px; list-style: disc; } .impreso :is(ul, .impreso__tabla, .nota) + p, .impreso .nota + ul { margin-top: 10px; } .impreso li + li { margin-top: 6px; }\n.impreso .nota { font-size: 12px; color: #5d6074; } .impreso .pendiente { display: inline-block; padding: 0 4px; background: #f7eccb; color: #46495b; }\n.impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: break-word; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }\n.impreso svg { display: block; width: 100%; height: auto; } .impreso figure { margin: 0; break-inside: avoid; }\n.impreso__cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; } .impreso__cifras p { display: flex; flex-direction: column; font-size: 13px; color: #46495b; } .impreso__cifras b { font-size: 25px; line-height: 1.2; color: #161926; } .impreso__cifras p:first-child b { font-size: 48px; line-height: 1.1; color: var(--i-marca, #4347b0); }\n.impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }\n.impreso__cruces { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; } .impreso__cruces > .ancha { grid-column: 1 / -1; }\n.impreso__pie { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; padding: 12px 14px; background: #f2f2f6; font-size: 12px; color: #46495b; break-inside: avoid; } .impreso__pie p { flex: 1 1 180px; } .impreso__pie b { display: block; color: #161926; }\n@container (max-width: 520px) { .impreso h2 { font-size: 26px; } .impreso__cruces { grid-template-columns: 1fr; } .impreso__tabla { overflow-x: auto; } .impreso__tabla table { min-width: 520px; } }\n@media print { .impreso { max-width: none; } .impreso .pagina { break-before: page; } .impreso .pagina > h3:first-child { margin-top: 0; } .impreso * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }\n";
+  var impreso_default = "/* Informe para imprimir. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */\n@page { size: A4; margin: 16mm 17mm 18mm; }\n.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }\n.impreso * { box-sizing: border-box; } .impreso :is(h2, h3, h4, p, ul, table) { margin: 0; font-family: inherit; }\n.impreso__portada { padding-bottom: 28px; border-bottom: 1px solid #dfe1eb; } .impreso__portada img { display: block; max-width: 260px; max-height: 90px; margin-bottom: 24px; }\n.impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }\n.impreso__portada .impreso__tipo { color: var(--i-marca, #4347b0); }\n.impreso h3 { margin: 36px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; break-after: avoid; } .impreso h4 { margin: 20px 0 8px; font-size: 15px; line-height: 1.3; font-weight: 700; break-after: avoid; }\n.impreso section > p + p { margin-top: 8px; } .impreso ul { padding-left: 20px; list-style: disc; } .impreso :is(ul, .impreso__tabla, .nota) + p, .impreso .nota + ul { margin-top: 10px; } .impreso li + li { margin-top: 6px; }\n.impreso .nota { font-size: 12px; color: #5d6074; } .impreso .pendiente { display: inline-block; padding: 0 4px; background: #f7eccb; color: #46495b; }\n.impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: break-word; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }\n.impreso__tabla + .impreso__tabla { margin-top: 14px; } .impreso__cruces > div, .impreso__cifras { break-inside: avoid; }\n.impreso svg { display: block; width: 100%; height: auto; } .impreso figure { margin: 0; break-inside: avoid; }\n.impreso__cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; } .impreso__cifras p { display: flex; flex-direction: column; font-size: 13px; color: #46495b; } .impreso__cifras b { font-size: 25px; line-height: 1.2; color: #161926; } .impreso__cifras p:first-child b { font-size: 48px; line-height: 1.1; color: var(--i-marca, #4347b0); }\n.impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }\n.impreso__cruces { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; } .impreso__cruces > .ancha { grid-column: 1 / -1; }\n.impreso__pie { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; padding: 12px 14px; background: #f2f2f6; font-size: 12px; color: #46495b; break-inside: avoid; } .impreso__pie p { flex: 1 1 180px; } .impreso__pie b { display: block; color: #161926; }\n@container (max-width: 520px) { .impreso h2 { font-size: 26px; } .impreso__cruces { grid-template-columns: 1fr; } .impreso__tabla { overflow-x: auto; } .impreso__tabla table { min-width: 520px; } }\n@media print { .impreso { max-width: none; } .impreso .pagina { break-before: page; } .impreso .pagina > h3:first-child { margin-top: 0; } .impreso * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }\n";
 
   // src/modulos/medicion/impreso.jsx
   var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
@@ -22090,7 +22147,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var Lista2 = ({ de }) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("ul", { children: de.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("li", { children: x2 }, x2)) });
   var Figura = ({ texto: texto4, ...g }) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("figure", { role: "img", "aria-label": texto4, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Grafico, { ...g }) }) });
   function DelIndicador({ m, varias }) {
-    const { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre];
+    const { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], mismos = m.mismos && filasDeMismos(m, nombres);
     return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { className: "pagina", children: [
       /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { children: m.indicador }),
       /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "impreso__cifras", children: cifras.map(([n, v, nota2]) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { children: [
@@ -22135,6 +22192,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h4", { children: "Registros en cada paso de la cuenta" }),
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tabla, { filas: [["Paso", ...m.pasos.mediciones], ...m.pasos.filas] })
       ] }),
+      mismos && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h4", { children: tituloDeMismos(m) }),
+        mismos.casos && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tabla, { filas: mismos.casos }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tabla, { filas: mismos.cifras }),
+        m.mismos.solos.map((t) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "nota", children: t }, t))
+      ] }),
       m.grupos && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h4", { children: "Comparación entre grupos" }),
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tabla, { filas: [["Grupo", ...nombres, m.es ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)] }),
@@ -22149,7 +22212,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     ] });
   }
   function Impreso({ m, hoy }) {
-    const t = m.textos, L3 = m.indicadores, suma3 = (k) => m.fuentes.reduce((n, f) => n + f[k], 0), propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
+    const t = m.textos, L3 = m.indicadores, propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
     return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("article", { className: "impreso", style: { ...tonos(m.aspecto), ...propia }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("header", { className: "impreso__portada", children: [
         m.aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("img", { src: urlDeLogo(m.aspecto), alt: "Logo de la organización" }),
@@ -22176,8 +22239,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tabla, { lineas: true, filas: [null, ...(m.varias ? x2.definicion.slice(1) : x2.definicion).map(([k, v]) => [k, k === "Definición" && x2.fijadaEl ? `${v}, el ${fecha(x2.fijadaEl)}` : v])] })
         ] }, x2.id)),
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h4", { children: "Fuentes" }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tabla, { filas: [["Fuente", "Medición", "Registros", "En el estándar", "Por revisar", "Repetidos"], ...m.fuentes.map((f) => [`${f.nombre}
-${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medicion, f.registros, f.conDato, f.porRevisar, f.repetidos]), ...m.fuentes.length > 1 ? [["Total", "", suma3("registros"), suma3("conDato"), suma3("porRevisar"), suma3("repetidos")]] : []] }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tabla, { filas: filasDeFuentes(m) }),
         m.porRecibir.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h4", { children: "Fuentes por recibir" }),
           /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tabla, { filas: [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])] })
@@ -24019,40 +24081,6 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
 
   // src/modulos/medicion/indicador.jsx
   var import_react24 = __toESM(require_react(), 1);
-
-  // src/dominio/medicion/seguidos.js
-  var PASOS = { ambas: "Cumple en ambas", pasa: "Pasa a cumplir", deja: "Deja de cumplir", ninguna: "No cumple en ninguna", sube: "Aumenta", igual: "Sin cambio", baja: "Disminuye", falta: "Falta un dato", fuera: "Fuera de la base en alguna" };
-  var CASILLAS = { porcentaje: ["ambas", "pasa", "deja", "ninguna", "falta", "fuera"], promedio: ["sube", "igual", "baja", "falta", "fuera"] };
-  function paso(e2, x2, y, i2) {
-    const [p2, q] = [papel(e2, x2, i2), papel(e2, y, i2)];
-    if (p2 === "revisar" || q === "revisar") return "falta";
-    if (p2 === "fuera" || q === "fuera") return "fuera";
-    if (i2.tipo === "porcentaje") return p2 === "suma" ? q === "suma" ? "ambas" : "deja" : q === "suma" ? "pasa" : "ninguna";
-    const d = valorDe(e2, y, i2.num).x - valorDe(e2, x2, i2.num).x;
-    return Math.abs(d) < 1e-9 ? "igual" : d > 0 ? "sube" : "baja";
-  }
-  function seguidos(e2, orden, a, b) {
-    const i2 = elegido(e2);
-    if (!i2 || faltaEn(e2, i2)) return null;
-    const de = (m) => new Map(deMedicion(orden, m).filter((r2) => !r2.apartado && r2.codigo && aporta(e2, r2.fuente, i2)).map((r2) => [r2.codigo, r2]));
-    const x2 = de(a), y = de(b), casos = [...x2.keys()].filter((c) => y.has(c)).sort();
-    if (!casos.length) return null;
-    const casillas = CASILLAS[i2.tipo] ?? [], cada = casillas.length ? casos.map((c) => ({ codigo: c, grupo: y.get(c).grupo, paso: paso(e2, x2.get(c), y.get(c), i2) })) : [];
-    const fila = (nombre, l) => ({ nombre, total: l.length, casos: Object.fromEntries(casillas.map((k) => [k, l.filter((z) => z.paso === k).map((z) => z.codigo)])) });
-    const grupos = gruposDe(e2), solo = (p2, q) => {
-      const l = [...p2].filter(([c]) => !q.has(c)).map(([, r2]) => r2);
-      return { codigos: l.map((r2) => r2.codigo).sort(), ...contar2(e2, l) };
-    };
-    return {
-      casillas: casillas.filter((k) => cada.some((z) => z.paso === k) || !["falta", "fuera"].includes(k)),
-      total: fila("Total", cada),
-      grupos: grupos.length > 1 ? grupos.map((g) => fila(g, cada.filter((z) => z.grupo === g))).filter((f) => f.total) : [],
-      mismos: { antes: contar2(e2, casos.map((c) => x2.get(c))), despues: contar2(e2, casos.map((c) => y.get(c))), n: casos.length },
-      solo: { antes: solo(x2, y), despues: solo(y, x2) }
-    };
-  }
-
-  // src/modulos/medicion/indicador.jsx
   var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
   var signo3 = (x2) => `${x2 > 0.049 ? "+" : x2 < -0.049 ? "−" : ""}${decimal(Math.abs(x2))}`;
   function Resumen({ e: e2, orden, m, elegir }) {

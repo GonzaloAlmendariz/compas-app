@@ -98,6 +98,6 @@ const OCULTAS = new Set(["Unidad", "Cruce", "Comparación", "Motivo de la difere
 /** Hoja de seguimiento, sin las columnas que se repiten en cada fila. */
 export function Seguimiento({ m }) {
   const [cab, ...filas] = hojasDeSeguimiento(m)[0].filas.map((f) => f.map((c) => c.v)), ver = cab.map((c, i) => [c, i]).filter(([c]) => c !== "Indicador" && !OCULTAS.has(c));
-  const texto = (c, v) => (typeof v !== "number" ? v : /^Base|Por revisar/.test(c) ? v : v.toFixed(1));
+  const texto = (c, v) => (typeof v !== "number" ? v : /^Base|Por revisar|Sin dato/.test(c) ? v : v.toFixed(1));
   return <div className="tabla-marco seguimiento" tabIndex={0} role="region" aria-label="Tabla de seguimiento"><table className="tabla"><thead><tr>{ver.map(([c]) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i} className={f[2] === "Total" ? "seguimiento__total" : undefined}>{ver.map(([c, k]) => (k === 3 ? <th key={c} scope="row">{f[3] || f[0]}{f[3] ? <span>{f[2]}</span> : <span>{f[1]}</span>}</th> : <td key={c}>{texto(c, f[k])}</td>))}</tr>)}</tbody></table></div>;
 }

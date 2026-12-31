@@ -137,6 +137,24 @@ test("informe: comparación entre grupos y decisiones con efecto", () => {
   assert.deepEqual([d.total, d.conEfecto.length, d.conEfecto[0].cifra, d.conEfecto[0].minimo, d.conEfecto[0].maximo], [1, 1, 60, 40, 40]);
   const w = bienArmado(escribirInforme(de(e), HOY))["word/document.xml"]; assert.match(w, /Decisiones con efecto en la cifra/); assert.match(w, /La única decisión sobre la respuesta mueve la cifra/);
 });
+test("informe: mismos casos en ambas mediciones, sin sus códigos", () => {
+  // Base: sí, no, sí, no y uno por revisar. Cierre sin la 005 y con la 006: sí, sí, no, no y sí. En ambas: 2 de 4 y 2 de 4. Todos: 2 de 4 y 3 de 5
+  const e = chico(90, ["si", "si", "no", "no"]); e.fuentes[1].filas.push({ codigo: "006", respuesta: "si" }); const m = de(e), s = m.mismos;
+  assert.equal(s.n, 4); assert.deepEqual(s.casos.casillas, ["Cumple en ambas", "Pasa a cumplir", "Deja de cumplir", "No cumple en ninguna"]); assert.deepEqual(s.casos.filas, [{ nombre: "Total", valores: [1, 1, 1, 1], total: 4 }]);
+  assert.deepEqual(s.cifras.map((f) => [f.antes.cifra, f.despues.cifra, f.cambio]), [[50, 50, 0], [50, 60, 10]]); assert.deepEqual(s.solos.map((x) => x.replace(/\s/g, " ")), ["Solo en la línea base: 1 escuela.", "Solo en el cierre: 1 escuela, con una cifra de 100.0 %."]);
+  const w = bienArmado(escribirInforme(m, HOY))["word/document.xml"]; assert.match(w, /Escuelas en ambas mediciones: 4/);
+});
+test("informe: un dato que alguien confirmó que falta se cuenta aparte", () => {
+  const e = chico(); e.valores["respuesta|base|=quiza"] = { valor: null, autor: "Ana", fecha: HOY, motivo: "No respondió" }; const m = de(e), f = m.fuentes[0];
+  assert.deepEqual([f.registros, f.conDato, f.porRevisar, f.sinDato, f.repetidos], [5, 4, 0, 1, 0]); assert.match(m.limitaciones[0], /^Línea base: 1 escuela sin dato\. Con ese dato, la cifra quedaría entre 40\.0/);
+  const [cab, total] = hojasDeSeguimiento(de({ ...e, fuentes: [e.fuentes[0]] }))[0].filas, en = (n) => total[cab.findIndex((c) => c.v === n)].v; assert.deepEqual([en("Por revisar"), en("Sin dato")], [0, 1]);
+});
+test("informe: página para imprimir, con el mismo contenido y sin partes de la app", async () => {
+  const a = await abrirApp({ hash: "#entregas-informes" }); await a.pulsar("PDF"); await a.pulsar("Descargar página");
+  const x = a.descargas.at(-1), t = await new Promise((r) => { const l = new a.w.FileReader(); l.onload = () => r(l.result); l.readAsText(x); }); assert.match(x.nombre, /^informe-.*\.html$/); assert.match(t, /^<!DOCTYPE html>/); assert.ok(!/<script|<button|var\(--(?!i-|t-[0-9A-F]{6}, #)/.test(t));
+  for (const s of ["Resumen ejecutivo", "Metodología", "Comparación entre grupos", "Limitaciones", "Anexo. Preguntas y valores", "[Pendiente: "]) assert.ok(t.includes(s), s);
+  assert.ok(a.trabajo().informe?.impreso ?? JSON.stringify(a.trabajo()).includes('"impreso"')); assert.deepEqual(a.errores, []);
+});
 test("informe: color y logo de la organización", () => {
   for (const c of ["#ffe600", "#0f9e8e", "#000000", "#ffffff", "#001040", "#d11f1f"]) {
     const t = temaDe({ color: c }); assert.ok(contraste(colorLegible(c), "FFFFFF") >= 5.5, c); assert.ok(contraste(t["5B61E7"], "FFFFFF") >= 4.5, c); assert.ok(contraste(t.ADB9FE, "161926") >= 4.5, c); assert.ok(contraste(t["7B84F0"], "161926") >= 4.5, c); assert.ok(contraste(t["4347B0"], t.DFE3FB) >= 4.5, c); // cada texto con su fondo

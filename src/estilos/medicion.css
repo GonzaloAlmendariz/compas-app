@@ -78,7 +78,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 @media (pointer: coarse) {
   .cabecera .caso select { font-size: 16px; }
   .cabecera nav a { min-width: 44px; }
-  .segmentado button { min-height: var(--alto-toque); }
+  .segmentado button { min-width: var(--alto-toque); min-height: var(--alto-toque); }
   .boton--enlace { min-width: var(--alto-toque); }
   .solo-icono, .encabezado__acciones .boton--plano { min-width: var(--alto-toque); }
   :is(.fila__nombre, .orden, .cifra .boton--enlace, .apilada__tramo) { position: relative; }
