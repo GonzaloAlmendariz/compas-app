@@ -1,5 +1,5 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
-import { enCitas, nombreCitado } from "./citas.js";
+import { enCitas, nombreCitado, sinCitasRotas } from "./citas.js";
 import { idDesde, limpio } from "../util.js";
 import { conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, seccionDe, variableDe } from "./estandar.js";
 import { filasDeControl } from "./control.js";
@@ -161,12 +161,12 @@ function enUnIdioma(e, version) {
   if (conLista.some((v) => codigosSinDato(v).length)) { const j = choices[0].length, si = new Set(conLista.flatMap((v) => codigosSinDato(v).map((y) => `${v.id}_op ${y}`))); choices.forEach((f, k) => { f[j] = k ? (si.has(`${f[0]} ${f[1]}`) ? "yes" : "") : "sin_dato"; }); } // Kobo no la usa: queda para leer el formulario de nuevo
   if (aspecto.size) { const j = survey[0].length; survey.forEach((f, k) => { f[j] = k ? aspecto.get(k) ?? "" : "appearance"; }); }
   const estan = new Set(survey.slice(1).map((f) => f[1]).filter(Boolean)), citar = (id) => (estan.has(id) ? `\${${id}}` : nombreCitado(e, id)); // Kobo rechaza una cita a algo que no está
-  for (const f of survey) for (const j of [2, 3, 7]) f[j] = enCitas(f[j], citar);
-  for (const f of choices) f[2] = enCitas(f[2], citar);
+  for (const f of survey) for (const j of [2, 3, 7]) f[j] = sinCitasRotas(enCitas(f[j], citar));
+  for (const f of choices) f[2] = sinCitasRotas(enCitas(f[2], citar));
   const porPantallas = [...aspecto.values()].some((x) => /-list$/.test(x)); // en la versión web hace falta decirlo para que cada sección sea una pantalla
   return [
     { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...(repite.length ? [16] : []), ...(filtros.size ? [36] : []), ...(aspecto.size ? [22] : [])] },
     { nombre: "choices", filas: choices, anchos: [24, 20, 28, ...(filtros.size ? [20] : [])] },
-    { nombre: "settings", filas: [["form_title", "form_id", "version", ...(porPantallas ? ["style"] : [])], [limpio(e.nombre), idDesde(e.nombre), version, ...(porPantallas ? ["pages"] : [])]], anchos: [40, 32, 16, ...(porPantallas ? [12] : [])] },
+    { nombre: "settings", filas: [["form_title", "form_id", "version", ...(porPantallas ? ["style"] : [])], [limpio(e.nombre).replaceAll("${", "$ {"), idDesde(e.nombre), version, ...(porPantallas ? ["pages"] : [])]], anchos: [40, 32, 16, ...(porPantallas ? [12] : [])] },
   ];
 }

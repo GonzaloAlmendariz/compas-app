@@ -173,7 +173,9 @@ export function leerXlsform(hojas) {
   if (consiente) { const { fila: f, si, no } = consiente, id = nombrar(f.name, usados); usados.push(id);
     const opcion = ({ original, fila, ...o }, valor) => ({ ...o, valor, ...(original !== valor && { enArchivo: original }) });
     control.push({ original: f.name, ...conIdiomas({ id, pregunta: enPrincipal(f, "label", idioma), ayuda: enPrincipal(f, "hint", idioma) }, f, { pregunta: "label", ayuda: "hint" }), ...(id !== f.name.toLowerCase() && { enArchivo: f.name }), clase: "consentimiento", al: "inicio", obligatorio: true, opciones: [opcion(si, "si"), opcion(no, "no")], avisos: [] });
-    f.type = ""; for (const x of filas) if (x.relevant) x.relevant = sinConsentir(x.relevant, f.name, si.original, no.original); }
+    f.type = ""; for (const x of filas) if (x.relevant) { const t = sinConsentir(x.relevant, f.name, si.original, no.original); x.soloAbre = !t; x.relevant = t; } }
+  // Un grupo sin título que reúne a otros, o que solo pedía el consentimiento, no es una sección
+  const reune = (f) => { const y = filas[filas.indexOf(f) + 1 + filas.slice(filas.indexOf(f) + 1).findIndex((x) => /^(begin|end)[ _]group/i.test(x.type))]; return /^begin/i.test(y?.type ?? ""); };
   const cuentan = new Map(filas.flatMap((f) => { const m = new RegExp(`^count\\s*\\(\\s*${V}\\s*\\)$`, "i").exec(sinAdornos(f.calculation ?? "")); return m ? [[m[1], f]] : []; })); // el cálculo que cuenta las veces de cada repetición
   for (const f of filas) {
     if (f === consiente?.fila) continue;
@@ -191,6 +193,7 @@ export function leerXlsform(hojas) {
         const r = { ...conIdiomas({ id: nombrar(f.name || nombre, usados), uno: nombre.toLowerCase() }, f, { uno: "label" }), varios: "", veces: id, preguntas: [] }; usados.push(r.id); repeticiones.push(r); pila.push({ repite: true, nombre, r }); continue;
       }
       if (repite || arriba?.repite) { pila.push({ repite: true, nombre }); continue; }
+      if (!arriba?.seccion && !enPrincipal(f, "label", idioma) && !(f.relevant ?? "").trim() && !/-list\b/.test(f.appearance ?? "") && (f.soloAbre || reune(f))) { pila.push({ avisos }); continue; }
       let propias = condicion(f.relevant, avisos, "de su sección"); const deArriba = saltosDe(arriba?.seccion);
       if (deArriba.length && propias.cond.length && (propias.alguna || bastaUna(arriba.seccion))) { avisos.push(`No se pudo unir la condición de su sección con la de "${arriba.seccion.nombre}": ${f.relevant}`); propias = { cond: [] }; } // una sección dentro de otra se abre con las condiciones de las dos
       const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, ...(/\b(field|table)-list\b/.test(f.appearance ?? "") && { pantalla: true }), ...(/\btable-list\b/.test(f.appearance ?? "") && { tabla: true }) }, f, { nombre: "label" }), [...deArriba, ...propias.cond], propias.alguna || bastaUna(arriba?.seccion));
@@ -241,7 +244,7 @@ export function leerXlsform(hojas) {
         const de = enPrincipal(f, "constraint_message", idioma); if (forma && de === formatoDe({ clase: "codigo", ...codigo })) codigo = idiomas.reduce((x, l) => traducir(x, l.codigo, "formato", f[`constraint_message::${l.columna}`], de), codigo);
          usados.push(id); continue; }
       // "Otro, ¿cuál?": un texto que se abre con una sola respuesta que dice "otro"
-      const c = clase === "text" && f.relevant && leerCondicion(f.relevant, (n) => porNombre.get(n)), suya = c?.vals?.length === 1 && leidas.find((x) => x.variable.id === c.v)?.variable, o = suya && !suya.opciones.some((x) => x.especifica) && suya.opciones.find((x) => x.valor === c.vals[0] && /(^|[^a-z])(otr[oa]s?|other)([^a-z]|$)|especif|specify/.test(clave(`${x.rotulo} ${x.original} ${pregunta}`)));
+      const c = clase === "text" && f.relevant && leerCondicion(f.relevant, (n) => porNombre.get(n)), suya = c?.vals?.length === 1 && leidas.find((x) => x.variable.id === c.v)?.variable, o = suya && !suya.opciones.some((x) => x.especifica) && suya.opciones.find((x) => x.valor === c.vals[0] && (f.name === `${suya.id}_otro` || /(^|[^a-z])(otr[oa]s?|other)([^a-z]|$)|especif|specify/.test(clave(`${x.rotulo} ${x.original} ${pregunta}`))));
       if (o) { Object.assign(o, { especifica: true }, f.name !== `${suya.id}_otro` && { campo: f.name }); usados.push(id); leerAviso(f, "especifica", (l) => ({ respuesta: o.idiomas?.[l]?.rotulo?.texto || o.rotulo }), "label"); continue; }
       if (DE_CONTROL[clase] && pregunta) { usados.push(id); control.push({ original: f.name, ...conIdiomas({ id, pregunta, ayuda }, f, { pregunta: "label", ayuda: "hint" }), clase: DE_CONTROL[clase], al: leidas.length ? "final" : "inicio", obligatorio: /^(yes|true)/i.test(f.required ?? ""), avisos: f.relevant ? ["Tenía una condición y aquí se pide siempre"] : [] }); continue; }
       omitir(f, MOTIVO[clase] ?? `Tipo "${clase}"`); continue;

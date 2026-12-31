@@ -63,3 +63,13 @@ test("al azar: ningún movimiento deja un cálculo antes de sus datos ni pierde 
   }
   assert.ok(hechos > 700, `${hechos} movimientos`);
 });
+test("formularios ajenos: un grupo sin título que reúne a otros no es una sección", () => {
+  const cab = ["type", "name", "label", "relevant"], secciones = (...f) => { const x = leido(cab, ...f); return [x.secciones.map((s) => s.nombre), x.preguntas.map((p) => x.secciones.find((s) => s.id === p.variable.seccion)?.nombre)]; }, n = (id) => ["integer", id, id, ""], fin = ["end_group", "", "", ""];
+  assert.deepEqual(secciones(["begin_group", "todo", "", ""], n("a"), ["begin_group", "g", "Gastos", ""], n("b"), fin, n("c"), fin), [["Gastos"], [undefined, "Gastos", undefined]]);
+  assert.deepEqual(secciones(["select_one yn", "consent", "¿Acepta participar?", ""], ["begin_group", "todo", "", "${consent} = '1'"], n("a"), fin), [[], [undefined]]);
+  assert.deepEqual(secciones(["begin_group", "gastos", "", ""], n("a"), fin), [["gastos"], ["gastos"]]); // sin otros dentro, su nombre sirve de título
+});
+test("la especificación de cualquier opción se reconoce por su nombre", () => {
+  const x = leido(["type", "name", "label", "relevant"], ["select_one agua", "origen", "¿De dónde?", ""], ["text", "origen_otro", "Pozo: ¿cuál?", "${origen} = 'pozo'"], ["text", "nota", "¿Cuál es?", "${origen} = 'rio'"]);
+  assert.deepEqual([x.de("origen").opciones.map((o) => Boolean(o.especifica)), x.control.map((c) => c.id)], [[false, true, false], ["nota"]]);
+});

@@ -23376,6 +23376,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     });
     return [...s];
   };
+  var sinCitasRotas = (t) => typeof t === "string" && t.includes("${") ? t.replace(/\$\{(?!\s*[^{}]+\})/g, "$ {") : t;
   var entreCorchetes = (t) => `[${limpio(t.replace(CITA, "…"))}]`;
   var nombreCitado = (e3, id) => {
     const x2 = [...e3.variables, ...(e3.repeticiones ?? []).flatMap((r2) => r2.preguntas), ...controlesDe(e3)].find((v) => v.id === id);
@@ -24683,7 +24684,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     }, [total2]);
     const decidir = (l, valor2, motivo) => {
       seguir();
-      cambiarEstudio((x2) => ({ valores: { ...x2.valores, ...Object.fromEntries(l.claves.map((k) => [k, { valor: valor2, ...firma3(motivo) }])) } }), `${l.crudo ? `"${l.crudo}"` : "En blanco"} queda como ${valor2 === null ? "sin dato" : `"${mostrar(l.variable, valor2)}"`}${l.claves.length > 1 ? ` en ${contar2(l.registros.length, e3.indicador.uno, e3.indicador.varios)}` : ""}`);
+      cambiarEstudio((x2) => ({ valores: { ...x2.valores, ...Object.fromEntries(l.claves.map((k) => [k, { valor: valor2, ...firma3(motivo) }])) } }), `${l.crudo ? `"${l.crudo}"` : "En blanco"} queda como ${valor2 === null ? "sin dato" : `"${mostrar(l.variable, valor2)}"`}${l.claves.length > 1 ? ` en ${contar2(l.registros.length, e3.uno, e3.varios)}` : ""}`);
     };
     const añadir = (l, texto5, motivo) => {
       seguir();
@@ -25228,13 +25229,13 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       });
     }
     const estan = new Set(survey.slice(1).map((f) => f[1]).filter(Boolean)), citar = (id) => estan.has(id) ? `\${${id}}` : nombreCitado(e3, id);
-    for (const f of survey) for (const j of [2, 3, 7]) f[j] = enCitas(f[j], citar);
-    for (const f of choices) f[2] = enCitas(f[2], citar);
+    for (const f of survey) for (const j of [2, 3, 7]) f[j] = sinCitasRotas(enCitas(f[j], citar));
+    for (const f of choices) f[2] = sinCitasRotas(enCitas(f[2], citar));
     const porPantallas = [...aspecto.values()].some((x2) => /-list$/.test(x2));
     return [
       { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...repite.length ? [16] : [], ...filtros.size ? [36] : [], ...aspecto.size ? [22] : []] },
       { nombre: "choices", filas: choices, anchos: [24, 20, 28, ...filtros.size ? [20] : []] },
-      { nombre: "settings", filas: [["form_title", "form_id", "version", ...porPantallas ? ["style"] : []], [limpio(e3.nombre), idDesde(e3.nombre), version, ...porPantallas ? ["pages"] : []]], anchos: [40, 32, 16, ...porPantallas ? [12] : []] }
+      { nombre: "settings", filas: [["form_title", "form_id", "version", ...porPantallas ? ["style"] : []], [limpio(e3.nombre).replaceAll("${", "$ {"), idDesde(e3.nombre), version, ...porPantallas ? ["pages"] : []]], anchos: [40, 32, 16, ...porPantallas ? [12] : []] }
     ];
   }
 
@@ -28419,7 +28420,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const [texto5, poner4] = (0, import_react29.useState)(listaEnTexto(e3, v)), lineas = leerLista(texto5, otra), distintas2 = new Set(lineas.map((l) => clave(l.rotulo))).size, fallas = [...new Set(lineas.map((l) => l.falla).filter(Boolean))];
     return /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "lista-opciones", children: [
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Campo, { rotulo: otra ? `Una opción por línea y su respuesta de "${nombreVariable(otra)}"` : "Una opción por línea", nota: otra ? "Separadas por punto y coma, o copiadas de dos columnas de una hoja" : "", error: fallas.length ? `No está en "${nombreVariable(otra)}": ${fallas.slice(0, 3).join(", ")}${fallas.length > 3 ? ` y ${fallas.length - 3} más` : ""}` : "", children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("textarea", { rows: 8, value: texto5, onChange: (x2) => poner4(x2.target.value) }) }),
-      otras.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("select", { "aria-label": "Copiar las opciones de otra pregunta", value: "", onChange: (x2) => poner4(otras.find((y) => y.id === x2.target.value).opciones.map((o3) => o3.rotulo).join("\n")), children: [
+      otras.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("select", { "aria-label": "Copiar las opciones de otra pregunta", value: "", onChange: (x2) => x2.target.value && poner4(otras.find((y) => y.id === x2.target.value).opciones.map((o3) => o3.rotulo).join("\n")), children: [
         /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("option", { value: "", children: "Copiar de otra pregunta" }),
         otras.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("option", { value: x2.id, children: nombreVariable(x2) }, x2.id))
       ] }),
@@ -30343,8 +30344,16 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       const opcion2 = ({ original, fila, ...o3 }, valor2) => ({ ...o3, valor: valor2, ...original !== valor2 && { enArchivo: original } });
       control2.push({ original: f.name, ...conIdiomas({ id, pregunta: enPrincipal(f, "label", idioma), ayuda: enPrincipal(f, "hint", idioma) }, f, { pregunta: "label", ayuda: "hint" }), ...id !== f.name.toLowerCase() && { enArchivo: f.name }, clase: "consentimiento", al: "inicio", obligatorio: true, opciones: [opcion2(si2, "si"), opcion2(no2, "no")], avisos: [] });
       f.type = "";
-      for (const x2 of filas2) if (x2.relevant) x2.relevant = sinConsentir(x2.relevant, f.name, si2.original, no2.original);
+      for (const x2 of filas2) if (x2.relevant) {
+        const t = sinConsentir(x2.relevant, f.name, si2.original, no2.original);
+        x2.soloAbre = !t;
+        x2.relevant = t;
+      }
     }
+    const reune = (f) => {
+      const y = filas2[filas2.indexOf(f) + 1 + filas2.slice(filas2.indexOf(f) + 1).findIndex((x2) => /^(begin|end)[ _]group/i.test(x2.type))];
+      return /^begin/i.test(y?.type ?? "");
+    };
     const cuentan2 = new Map(filas2.flatMap((f) => {
       const m = new RegExp(`^count\\s*\\(\\s*${V}\\s*\\)$`, "i").exec(sinAdornos(f.calculation ?? ""));
       return m ? [[m[1], f]] : [];
@@ -30382,6 +30391,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         }
         if (repite || arriba?.repite) {
           pila.push({ repite: true, nombre });
+          continue;
+        }
+        if (!arriba?.seccion && !enPrincipal(f, "label", idioma) && !(f.relevant ?? "").trim() && !/-list\b/.test(f.appearance ?? "") && (f.soloAbre || reune(f))) {
+          pila.push({ avisos: avisos2 });
           continue;
         }
         let propias = condicion2(f.relevant, avisos2, "de su sección");
@@ -30490,7 +30503,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           usados2.push(id);
           continue;
         }
-        const c = clase === "text" && f.relevant && leerCondicion(f.relevant, (n3) => porNombre.get(n3)), suya = c?.vals?.length === 1 && leidas.find((x2) => x2.variable.id === c.v)?.variable, o3 = suya && !suya.opciones.some((x2) => x2.especifica) && suya.opciones.find((x2) => x2.valor === c.vals[0] && /(^|[^a-z])(otr[oa]s?|other)([^a-z]|$)|especif|specify/.test(clave(`${x2.rotulo} ${x2.original} ${pregunta2}`)));
+        const c = clase === "text" && f.relevant && leerCondicion(f.relevant, (n3) => porNombre.get(n3)), suya = c?.vals?.length === 1 && leidas.find((x2) => x2.variable.id === c.v)?.variable, o3 = suya && !suya.opciones.some((x2) => x2.especifica) && suya.opciones.find((x2) => x2.valor === c.vals[0] && (f.name === `${suya.id}_otro` || /(^|[^a-z])(otr[oa]s?|other)([^a-z]|$)|especif|specify/.test(clave(`${x2.rotulo} ${x2.original} ${pregunta2}`))));
         if (o3) {
           Object.assign(o3, { especifica: true }, f.name !== `${suya.id}_otro` && { campo: f.name });
           usados2.push(id);

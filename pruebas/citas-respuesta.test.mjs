@@ -35,6 +35,13 @@ test("al descargar: ninguna cita queda sin su pregunta, aunque la citada esté s
   assert.equal(columna(con, "luz", "label"), "¿Tienen luz las ${personas} personas?"); sinPerdidas(con); assert.deepEqual(citasSinLugar(con), []);
 });
 
+test("al descargar: un \"${\" suelto se separa en todos los textos e idiomas", () => {
+  const roto = "Paga ${ 20 por ${jefa} y ${", e0 = estudio(true), e = { ...e0, variables: e0.variables.map((v) => (v.id === "luz" ? { ...v, pregunta: roto, ayuda: "${", opciones: v.opciones.map((o) => ({ ...o, rotulo: `${o.rotulo} ${"$"}{x` })), idiomas: { ...v.idiomas, qu: { pregunta: roto, ayuda: "${a" } } } : v)) };
+  assert.equal(columna(e, "luz", "label"), "Paga $ { 20 por ${jefa} y $ {");
+  assert.equal(xlsform({ ...e, nombre: "Agua ${jefa}" }, "1")[2].filas[1][0], "Agua $ {jefa}"); // un título no puede citar
+  for (const h of xlsform(e, "1").slice(0, 2)) for (const f of h.filas) f.forEach((c, j) => { if (!/calculation|relevant|constraint$|repeat_count/.test(h.filas[0][j])) assert.doesNotMatch(String(c ?? "").replace(/\$\{[\w]+\}/g, ""), /\$\{/); });
+});
+
 test("renombrar una columna lleva sus citas, y el cuestionario en Word dice el nombre", () => {
   const e = renombrar(estudio(true), "personas", "n_hogar"), luz = e.variables.find((v) => v.id === "luz");
   assert.equal(luz.pregunta, "¿Tienen luz las ${n_hogar} personas?");
