@@ -5,13 +5,15 @@ import { validarFicha } from "../dominio/ficha.js";
 import { procesar } from "../dominio/registros.js";
 import { FICHA_EJEMPLO } from "../ejemplo/ficha.js";
 import REGISTROS_EJEMPLO from "../ejemplo/registros.json";
+import REGISTROS_2025 from "../ejemplo/registros-2025.json";
 import { ESTUDIO_EJEMPLO } from "../ejemplo/estudio.js";
 import { impiden, validarEstandar } from "../dominio/medicion/estandar.js";
 import { ordenar as llevarAlEstandar } from "../dominio/medicion/ordenar.js";
 import { hoyIso } from "../textos/formatos.js";
 
 export const trabajoDeEjemplo = () => ({
-  ficha: structuredClone(FICHA_EJEMPLO), borrador: null, registros: structuredClone(REGISTROS_EJEMPLO), correcciones: [],
+  ficha: structuredClone(FICHA_EJEMPLO), borrador: null, registros: structuredClone([...REGISTROS_EJEMPLO, ...REGISTROS_2025]), correcciones: [],
+  periodos: [{ id: "p2025", nombre: "2025", desde: "2025-01-01" }, { id: "p2026", nombre: "2026", desde: "2026-01-01" }],
   decisiones: { repetidos: {}, homonimos: {} }, archivo: { nombre: "exportacion-ejemplo.xlsx", cargado: hoyIso(), ejemplo: true }, informeFicha: undefined,
 });
 
@@ -22,7 +24,7 @@ let estado = {
   junto: null, pila: [], // hasta 25 cambios que se pueden deshacer
   guardado: "si", // si, no: solo cambia al guardar
   aviso: null, // { texto, deshacer }
-  filtros: { texto: "", region: "", tipo: "", resultado: "" }, orden: { campo: "nombre", sentido: 1 },
+  filtros: { texto: "", region: "", tipo: "", resultado: "", periodo: "" }, orden: { campo: "nombre", sentido: 1 },
 };
 const oyentes = new Set();
 const poner = (cambio) => { estado = { ...estado, ...cambio }; oyentes.forEach((f) => f()); };
@@ -59,7 +61,7 @@ export const ordenar = (campo) => poner({ orden: { campo, sentido: estado.orden.
 let memoria = {};
 export function calculo(t) {
   const hoy = hoyIso();
-  if (memoria.ficha === t.ficha && memoria.registros === t.registros && memoria.correcciones === t.correcciones && memoria.decisiones === t.decisiones && memoria.hoy === hoy) return memoria.salida;
+  if (memoria.ficha === t.ficha && memoria.registros === t.registros && memoria.correcciones === t.correcciones && memoria.decisiones === t.decisiones && memoria.periodos === t.periodos && memoria.hoy === hoy) return memoria.salida;
   const errores = validarFicha(t.ficha);
   const salida = errores.length ? { productores: [], problemas: [], abiertos: [], copias: 0, errores } : { ...procesar(t.ficha, t, hoy), errores };
   memoria = { ...t, hoy, salida };

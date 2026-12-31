@@ -2,23 +2,34 @@
 //
 // 1. Todo es una propuesta. La persona elige qué columnas entran, su clase y su nombre.
 // 2. Una columna que parece tener datos personales o texto libre no se marca.
-// 3. Las formas de escribir una misma respuesta se juntan solo si difieren en mayúsculas, tildes o espacios. Lo demás se revisa después.
+// 3. "S/D", "-" y otras formas de anotar que falta el dato no son una respuesta.
+// 4. Las formas de escribir una misma respuesta se juntan solo si difieren en mayúsculas, tildes o espacios. Lo demás se revisa después.
 import { clave, idDesde, limpio } from "../util.js";
-import { NOMBRE, RESERVADOS } from "./estandar.js";
+import { cruces, NOMBRE, nombreVariable, RESERVADOS } from "./estandar.js";
+import { condicionNueva } from "./editar.js";
+import { diceSinDato } from "./ordenar.js";
 import { clasesEn } from "./personales.js";
 
 export const CLASE_COLUMNA = { codigo: "Identificación", opciones: "Opciones", multiple: "Varias opciones", entero: "Número" };
 const MAX_OPCIONES = 15, ID = /(^|[^a-z])(id|cod|codigo|code|clave|folio|n[°º]?|nro|numero)([^a-z]|$)/, PERSONA = /(^|[^a-z])(nombres?|apellidos?|dni|documento|telefono|celular|correo|email|direccion|firma|gps|latitud|longitud)([^a-z]|$)/;
+// Un lugar se propone como cruce: casi siempre se pide la cifra por región o distrito
 const LUGAR = /(region|provincia|distrito|comunidad|localidad|centro poblado|zona|sede|barrio|ciudad|municipio)/;
 const TECNICA = /^(_.*|start|end|today|deviceid|phonenumber|username|simserial|subscriberid|meta\/.*|formhub\/.*|__version__)$/i;
 const NUM = /^\d+(?:[.,]\d+)?$/, valorNum = (t) => Number(t.replace(",", ".")), conDecimales = (l) => l.some((t) => NUM.test(t) && !Number.isInteger(valorNum(t)));
 
-const nombreDe = (cab) => { const t = limpio(cab.split("/").at(-1)), x = /\s/.test(t) ? t : t.replace(/_+/g, " ").trim(); return x === x.toLowerCase() || (x === x.toUpperCase() && x.length > 4) ? x.charAt(0).toUpperCase() + x.slice(1).toLowerCase() : x; };
-/** Respuestas distintas, con la escritura más usada de cada una. */
+const nombreDe = (cab) => { const u = limpio(cab.split("/").at(-1)), t = limpio(u.replace(/^¿(.*)\?$/, "$1")) || u, x = /\s/.test(t) ? t : t.replace(/_+/g, " ").trim(); return x === x.toLowerCase() || (x === x.toUpperCase() && x.length > 4) ? x.charAt(0).toUpperCase() + x.slice(1).toLowerCase() : x; };
+const tildes = (t) => (t.match(/[áéíóúñÁÉÍÓÚÑ]/g) ?? []).length; // se omiten mucho más de lo que se añaden de más
+/** Respuestas distintas, con la escritura que lleva sus tildes o la más usada. */
 export function opcionesDe(valores) {
   const m = new Map();
   for (const x of valores) { const k = clave(x), y = m.get(k) ?? new Map(); y.set(x, (y.get(x) ?? 0) + 1); m.set(k, y); }
-  return [...m].map(([k, y]) => ({ k, n: [...y.values()].reduce((a, b) => a + b, 0), rotulo: [...y].sort((a, b) => b[1] - a[1])[0][0].replace(/^\p{Ll}/u, (l) => l.toUpperCase()) })).sort((a, b) => b.n - a.n || (a.k < b.k ? -1 : 1));
+  return [...m].map(([k, y]) => ({ k, n: [...y.values()].reduce((a, b) => a + b, 0), rotulo: [...y].sort((a, b) => tildes(b[0]) - tildes(a[0]) || b[1] - a[1])[0][0].replace(/^\p{Ll}/u, (l) => l.toUpperCase()) })).sort((a, b) => b.n - a.n || (a.k < b.k ? -1 : 1));
+}
+const MENOR = /^(de|del|la|las|los|el|y|e|en|a|al|por|para|con|o|u)$/;
+/** Si toda la lista está en mayúsculas, como en muchos reportes, pasa a escritura corriente. Siglas y respuestas cortas quedan igual. */
+export function sinMayusculas(l) {
+  const con = l.filter((t) => /\p{L}/u.test(t)); if (!con.length || con.some((t) => t !== t.toUpperCase()) || !con.some((t) => t.length > 5)) return l;
+  return l.map((t) => t.toLowerCase().split(" ").map((x, i) => (i && MENOR.test(x) ? x : x.replace(/^[^\p{L}]*\p{L}/u, (y) => y.toUpperCase()))).join(" "));
 }
 /** Un tope holgado: 1, 2 o 5 seguido de ceros. */
 const tope = (n) => { const p = 10 ** Math.floor(Math.log10(Math.max(1, n))); return [1, 2, 5, 10].map((x) => x * p).find((x) => x >= n); };
@@ -31,7 +42,7 @@ function formaDeCodigo(valores) {
 
 /** @returns [{ j, columna, nombre, clase, posibles, opciones, usar, aviso, ejemplos, conDato }]. clase null: texto libre, que ningún indicador puede contar. */
 export function proponerColumnas(hoja, buscarPersonales = clasesEn) {
-  const [cab, ...filas] = hoja.filas, cols = cab.map((c, j) => ({ j, columna: limpio(c), valores: filas.map((f) => limpio(f[j])).filter(Boolean) })).filter((c) => c.columna && c.valores.length && !TECNICA.test(c.columna));
+  const [cab, ...filas] = hoja.filas, cols = cab.map((c, j) => ({ j, columna: limpio(c), valores: filas.map((f) => limpio(f[j])).filter((x) => x && !diceSinDato(x)) })).filter((c) => c.columna && c.valores.length && !TECNICA.test(c.columna));
   const out = cols.map(({ j, columna, valores }) => {
     const distintas = opcionesDe(valores), k = clave(columna), unicos = distintas.length === valores.length, num = valores.filter((x) => NUM.test(x)).length / valores.length;
     const partes = valores.some((x) => x.includes(";")) ? opcionesDe(valores.flatMap((x) => x.split(";").map(limpio).filter(Boolean))) : [], varias = partes.length > 1 && partes.length <= MAX_OPCIONES && partes.length < distintas.length + 2;
@@ -42,7 +53,7 @@ export function proponerColumnas(hoja, buscarPersonales = clasesEn) {
     if (distintas.length >= valores.length * 0.8 && valores.length > 1) posibles.push("codigo");
     const halladas = buscarPersonales({ clase: "opciones", opciones: [] }, valores.slice(0, 200)), muchas = distintas.length > 5, largo = valores.reduce((n, x) => n + x.length, 0) / valores.length > 28 || /observaci|comentario|(^|[^a-z])(notas?|detalle)([^a-z]|$)/.test(k);
     const personal = halladas.some((x) => x !== "nombre") || (muchas && (PERSONA.test(k) || (halladas.includes("nombre") && !LUGAR.test(k)))), deFila = valores.length > 1 && valores.every((x, i) => Number(x) === i + 1);
-    return { j, columna, nombre: nombreDe(columna), clase: posibles[0] === "codigo" ? null : posibles[0] ?? null, posibles, opciones: (varias ? partes : distintas).map((x) => x.rotulo), aviso: deFila ? "Número de fila" : personal ? "Posible dato personal" : largo || !posibles.length ? "Texto libre" : "", ejemplos: [...new Set(valores.slice(0, 50))].slice(0, 4), conDato: valores.length, descarta: personal || deFila || (largo && !varias), personal, unicos, deFila, k, forma: formaDeCodigo(valores), maximo: num >= 0.9 ? valores.reduce((n, x) => (NUM.test(x) ? Math.max(n, valorNum(x)) : n), 0) : null, decimales: num >= 0.9 && conDecimales(valores) };
+    return { j, columna, nombre: nombreDe(columna), clase: posibles[0] === "codigo" ? null : posibles[0] ?? null, posibles, opciones: sinMayusculas((varias ? partes : distintas).map((x) => x.rotulo)), aviso: deFila ? "Número de fila" : personal ? "Posible dato personal" : largo || !posibles.length ? "Texto libre" : "", ejemplos: [...new Set(valores.slice(0, 50))].slice(0, 4), conDato: valores.length, descarta: personal || deFila || (largo && !varias), personal, unicos, deFila, k, forma: formaDeCodigo(valores), maximo: num >= 0.9 ? valores.reduce((n, x) => (NUM.test(x) ? Math.max(n, valorNum(x)) : n), 0) : null, decimales: num >= 0.9 && conDecimales(valores) };
   });
   // El identificador: valores que casi no se repiten, y un nombre que lo diga o un código con letras
   const ids = out.filter((c) => c.posibles.includes("codigo") && !c.deFila && !(c.personal && PERSONA.test(c.k))).map((c) => ({ c, n: (ID.test(c.k) ? 2 : 0) + (c.forma.prefijo ? 2 : 0) + (c.unicos ? 1 : 0) - c.j / 100 })).sort((a, b) => b.n - a.n)[0];
@@ -67,7 +78,17 @@ export function variablesDesde(cols) {
     const v = { id, clase: c.clase, nombre: limpio(c.nombre), pregunta: limpio(c.columna.split("/").at(-1)), ayuda: "" };
     if (c.clase === "codigo") return { ...v, uso: "identificacion", ...c.forma };
     if (c.clase === "entero") return { ...v, ...(c.decimales && { decimales: true }), minimo: 0, maximo: tope(c.maximo ?? 100), unidad: "", tramos: [0] };
-    const vistas = []; return { ...v, opciones: c.opciones.map((rotulo) => { const valor = idDesde(rotulo, vistas); vistas.push(valor); return { valor, rotulo }; }) };
+    const vistas = []; return { ...v, ...(c.clase === "opciones" && LUGAR.test(clave(c.nombre)) && c.opciones.length > 1 && { cruce: true }), opciones: c.opciones.map((rotulo) => { const valor = idDesde(rotulo, vistas); vistas.push(valor); return { valor, rotulo }; }) };
   });
   return { variables, columnas };
+}
+
+const SI = /^(si|yes)$/, NO = /^(no)$/, NO_PROMEDIA = /(^|[^a-z])(ano|anio|year|mes|dia|fecha|telefono|dni|ruc|ubigeo|codigo|latitud|longitud|altitud)([^a-z]|$)/, MAX_PROPUESTOS = 6;
+/** Indicadores que la hoja ya permite calcular: el porcentaje que responde "Sí" y el promedio de cada número. Primero los de "Sí" y "No", en el orden de sus columnas. */
+export function indicadoresDesde(variables, varios) {
+  const V = limpio(varios).replace(/^./, (x) => x.toUpperCase()) || "Registros", comun = { origen: "Equipo técnico", meta: null, une: "todas", cond: [], base: [], num: null, den: null }, fuera = new Set(cruces({ variables }).map((v) => v.id)), si = (v) => v.opciones.find((o) => SI.test(clave(o.rotulo)));
+  const deSi = variables.filter((v) => v.clase === "opciones" && !fuera.has(v.id) && si(v) && v.opciones.some((o) => NO.test(clave(o.rotulo)))).map((v) => ({ ...comun, tipo: "porcentaje", nombre: `${V} con "Sí" en ${nombreVariable(v)}`, cond: [{ ...condicionNueva(v), vals: [si(v).valor] }] }));
+  const deNumero = variables.filter((v) => v.clase === "entero" && !NO_PROMEDIA.test(clave(v.nombre)) && !NO_PROMEDIA.test(clave(v.pregunta))).map((v) => ({ ...comun, tipo: "promedio", nombre: `Promedio de ${nombreVariable(v)}`, num: v.id }));
+  const usados = variables.map((v) => v.id);
+  return [...deSi, ...deNumero].slice(0, MAX_PROPUESTOS).map((i) => { const id = idDesde("i 1", usados); usados.push(id); return { ...i, id }; });
 }

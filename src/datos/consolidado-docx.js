@@ -24,6 +24,19 @@ export function tablasDelConsolidado(m) {
     casos: [["Código", "Región", "Tipo", "Fecha", "Puntaje", "Resultado"], ...m.casos.map((x) => [x.codigo, x.region, x.tipo, fecha(x.fecha) || "Sin fecha", x.puntaje !== null ? d1(x.puntaje) : x.minimo === null ? "Sin puntaje" : `${d1(x.minimo)} a ${d1(x.maximo)}`, x.resultado])],
   };
 }
+const signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${d1(Math.abs(x))}`, MOSTRAR = 5;
+/** Tablas, barras y textos del cambio entre dos periodos. c: m.cambio */
+export function piezasDelCambio(c) {
+  const [a, b] = c.nombres, parte = (k) => ({ nombre: c.nombres[k], partes: c.resultados.map((x) => ({ id: x.id, rotulo: x.nombre, suma: !["critico", "incompleto"].includes(x.id), n: k ? x.despues : x.antes, pct: (100 * (k ? x.despues : x.antes)) / c.n })) });
+  const suben = c.criterios.filter((x) => x.cambio > 0).slice(0, MOSTRAR), bajan = c.criterios.filter((x) => x.cambio < 0).slice(-MOSTRAR), p = c.puntaje, ev = (n) => `${n} ${n === 1 ? "evaluación" : "evaluaciones"}`;
+  return {
+    titulo: `Cambio desde ${a}`, partes: [parte(0), parte(1)],
+    base: `${ev(c.n)} de ${b} ${c.n === 1 ? "tiene" : "tienen"} otra de ${a} con el mismo código y tipo. ${c.soloDespues} no la ${c.soloDespues === 1 ? "tiene" : "tienen"}. De ${a}, ${c.soloAntes} no se ${c.soloAntes === 1 ? "repitió" : "repitieron"} en ${b}.`,
+    puntaje: p.base ? `De ${ev(p.base)} con puntaje completo en ambos periodos, ${p.suben} ${p.suben === 1 ? "sube" : "suben"}, ${p.bajan} ${p.bajan === 1 ? "baja" : "bajan"} y ${p.base - p.suben - p.bajan} no ${p.base - p.suben - p.bajan === 1 ? "cambia" : "cambian"}. La mediana del cambio es ${signo(p.mediana)} puntos.` : "Ninguna tiene puntaje completo en ambos periodos.",
+    pasos: [["", ...c.resultados.map((x) => x.nombre), "Total"], ...c.pasos.map((f) => [f.nombre, ...f.a, f.a.reduce((s, x) => s + x, 0)])], notaPasos: `Filas: resultado en ${a}. Columnas: resultado en ${b}.`,
+    criterios: suben.length + bajan.length ? [["Criterio", a, b, "Cambio", "Base"], ...[...suben, ...bajan].map((x) => [x.texto, d1(x.antes), d1(x.despues), signo(x.cambio), x.base])] : null, notaCriterios: "Promedio de 0 a 100 puntos entre quienes respondieron en ambos periodos. Hasta cinco que suben y cinco que bajan.",
+  };
+}
 /** Barras de un cruce, partidas si tiene muchas categorías. cm y px: alto en el documento y en la vista previa. */
 export function barrasDelConsolidado(filas, columna) {
   const l = tonos(filas); return Array.from({ length: Math.ceil(l.length / POR_GRAFICO) }, (_, i) => l.slice(i * POR_GRAFICO, (i + 1) * POR_GRAFICO)).map((x) => ({ g: graficoRespuestas(x, 9, columna), cm: 1.5 + x.length * 0.75, px: 75 + x.length * 28, texto: x.map((f) => `${f.nombre}: ${f.partes.map((y) => `${y.rotulo}, ${d1(y.pct)} %`).join("; ")}`).join(". ") }));
@@ -39,15 +52,16 @@ export const NOTAS = {
 
 /** @param m objeto de consolidado() @param hoy fecha AAAA-MM-DD @returns Uint8Array */
 export function escribirConsolidado(m, hoy) {
-  const { graficos, grafico } = lienzo(), T = tablasDelConsolidado(m), k = Math.floor(5600 / m.general.partes.length), chica = (t) => p(r(t, { c: C.tinta2, s: 9.5 }), { antes: 120 }), dibujo = (x) => grafico(x.g, x.cm, x.texto);
+  const { graficos, grafico } = lienzo(), T = tablasDelConsolidado(m), X = m.cambio && piezasDelCambio(m.cambio), kx = X && Math.floor(7000 / (X.pasos[0].length - 1)), k = Math.floor(5600 / m.general.partes.length), chica = (t) => p(r(t, { c: C.tinta2, s: 9.5 }), { antes: 120 }), dibujo = (x) => grafico(x.g, x.cm, x.texto);
   const cuadro = (columna, filas) => { const f = T.cruce(columna, filas); return tabla([ANCHO - k * m.general.partes.length - 1650, ...m.general.partes.map(() => k), 700, 950], f.map((x, i) => (i === f.length - 1 ? x.map(negrita) : x)), { cabeza: 1 }); };
   const cruce = (titulo, columna, filas) => [titulo && h2(titulo), ...barrasDelConsolidado(filas, columna).map(dibujo), nota(NOTAS.cruce(filas)), cuadro(columna, filas)];
   const cuerpo = [
-    logo(m, 7, 2.4, 0), p(r(m.tipo, { c: C.marca, b: 1, s: 12 }), { antes: m.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(m.estudio), { estilo: "Ttulo" }), p(r(`Ficha, versión ${m.version}${m.filtros ? `. ${m.filtros}` : ""}`, { c: C.tinta2, s: 14 }), { despues: 900 }), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(m.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
+    logo(m, 7, 2.4, 0), p(r(m.tipo, { c: C.marca, b: 1, s: 12 }), { antes: m.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(m.estudio), { estilo: "Ttulo" }), p(r(`Ficha, versión ${m.version}${m.periodo ? `. Periodo: ${m.periodo}` : ""}${m.filtros ? `. ${m.filtros}` : ""}`, { c: C.tinta2, s: 14 }), { despues: 900 }), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(m.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
     h1("Resumen ejecutivo"), bloqueDeCifras(cifrasDelConsolidado(m)), p(m.oraciones.join(" "), { antes: 200 }), textoDelEquipo(m.textos.resumen, "resumen ejecutivo"),
     ...(m.tipos.length > 1 ? cruce("Resultados por tipo de producción", "Tipo", m.tipos) : []), nuevaPagina("Resultados por región"), ...cruce("", "Región", m.regiones),
     h1("Criterios críticos incumplidos"), T.criticos ? tabla([ANCHO - 3000, 1500, 1500], T.criticos, { cabeza: 1 }) : p(NOTAS.sinCriticos),
     ...(m.bajos.length ? [h1("Criterios con menor puntaje"), dibujo(barrasDeCriterios(m)), nota(NOTAS.bajos(m))] : []),
+    ...(X ? [nuevaPagina(X.titulo), p(X.base), ...barrasDelConsolidado(X.partes, "Periodo").map(dibujo), nota(`Porcentaje de evaluaciones. Base en cada periodo: ${m.cambio.n}.`), p(X.puntaje), h2("Paso de un resultado a otro"), tabla([ANCHO - kx * (X.pasos[0].length - 1), ...X.pasos[0].slice(1).map(() => kx)], X.pasos, { cabeza: 1 }), chica(X.notaPasos), ...(X.criterios ? [h2("Criterios que más cambian"), tabla([ANCHO - 4000, 1000, 1000, 1000, 1000], X.criterios, { cabeza: 1 }), chica(X.notaCriterios)] : [])] : []),
     h1("Conclusiones"), textoDelEquipo(m.textos.conclusiones, "conclusiones"), h1("Recomendaciones"), textoDelEquipo(m.textos.recomendaciones, "recomendaciones"),
     h1("Alcance y limitaciones"), ...(m.desde ? [p(NOTAS.fechas(m))] : []), ...m.limitaciones.map((x) => p(x, { lista: 1 })),
     nuevaPagina("Anexo. Ficha de evaluación"), tabla([4238, 1300, 1300, 2800], T.ficha.map((f) => (f[2] === "" ? f.map(negrita) : f)), { cabeza: 1 }), chica(NOTAS.pesos), h2("Niveles"), tabla([4238, 5400], T.niveles, { cabeza: 1 }), chica(NOTAS.niveles),

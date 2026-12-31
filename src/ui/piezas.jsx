@@ -108,21 +108,24 @@ export function Campo({ rotulo, error, nota, children, className }) {
   );
 }
 
-/** Número que acepta coma y punto. Informa el valor al escribir; lo que no es número llega como null. */
-export function CampoNumero({ valor, alCambiar, unidad, ...p }) {
+/** Número que acepta coma y punto. Informa el valor al escribir. Lo que no es número o pasa del máximo llega como null y se avisa al salir del campo. */
+const NUMERO = /^\d+(\.\d+)?$/, leido = (x) => x.trim().replace(",", ".");
+export function CampoNumero({ valor, alCambiar, unidad, maximo = Infinity, ...p }) {
+  const [fuera, salir] = useState(false), idAviso = useId();
   const [texto, poner] = useState(valor === null || valor === undefined ? "" : String(valor));
   const visto = useRef(valor);
   useEffect(() => { if (valor !== visto.current) { visto.current = valor; poner(valor === null || valor === undefined ? "" : String(valor)); } }, [valor]);
+  const t = leido(texto), error = !fuera || !t ? "" : !NUMERO.test(t) ? "Falta un número" : Number(t) > maximo ? `Hasta ${maximo}` : "";
   return (
     <span className="numero">
-      <input type="text" inputMode="decimal" autoComplete="off" value={texto} {...p} onChange={(e) => {
-        poner(e.target.value);
-        const t = e.target.value.trim().replace(",", ".");
-        const n = /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+      <input type="text" inputMode="decimal" autoComplete="off" value={texto} {...p} {...(error && { "aria-invalid": true, "aria-describedby": idAviso })} onBlur={() => salir(true)} onChange={(e) => {
+        poner(e.target.value); salir(false);
+        const t = leido(e.target.value), n = NUMERO.test(t) && Number(t) <= maximo ? Number(t) : null;
         visto.current = n;
         alCambiar(n);
       }} />
       {unidad && <span>{unidad}</span>}
+      {error && <span className="campo__nota" id={idAviso}>{error}</span>}
     </span>
   );
 }

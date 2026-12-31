@@ -1,4 +1,5 @@
 // Plantilla de Excel para quien entrega información y no usa Compás. Sale del estándar y vuelve sin emparejar columnas.
+import { esDelEstudio, sello } from "../dominio/medicion/entregas.js";
 import { limpio } from "../dominio/util.js";
 import { identificacion, nombreMedicion, nombreVariable, reglaDe, reglaNumero, enunciado } from "../dominio/medicion/estandar.js";
 import { parteEnTexto, preguntasDelPedido } from "../dominio/medicion/pedidos.js";
@@ -24,7 +25,7 @@ export function hojasDePlantilla(e, pedido, casos = []) {
       ["Columna", "Pregunta", "Respuesta"].map(cabeza), ...vars.map((v) => [nombreVariable(v), [enunciado(e, v), v.ayuda].map(limpio).filter(Boolean).join(" "), v.opciones ? `${v.clase === "multiple" ? "Una o varias, separadas por punto y coma: " : ""}${v.opciones.map((o) => o.rotulo).join(", ")}` : reglaDe(v)])] },
     { nombre: "Registros", anchos: vars.map((v) => Math.max(18, nombreVariable(v).length + 4)), filas: [vars.map((v) => cabeza(nombreVariable(v))), ...casos.map((c) => vars.map((v) => (v === id ? c : "")))], validaciones: vars.map(valida) },
     { nombre: "Listas", oculta: true, filas: listas },
-    { nombre: MARCA, oculta: true, filas: [["clave", "valor"], ["pedido", pedido.id], ["estudio", e.semilla || e.nombre], ...(pedido.parte ? [["parte", pedido.parte.variable], ["valor de la parte", pedido.parte.valor]] : []), ...vars.map((v) => [`columna ${nombreVariable(v)}`, v.id])] },
+    { nombre: MARCA, oculta: true, filas: [["clave", "valor"], ["pedido", pedido.id], ["estudio", sello(e)], ...(pedido.parte ? [["parte", pedido.parte.variable], ["valor de la parte", pedido.parte.valor]] : []), ...vars.map((v) => [`columna ${nombreVariable(v)}`, v.id])] },
   ];
 }
 
@@ -34,5 +35,5 @@ export function leerPlantilla(e, hojas) {
   if (!marca || !datos?.filas.length) return null;
   const dice = (k) => limpio(marca.filas.find((f) => limpio(f[0]) === k)?.[1]), cab = datos.filas[0].map(limpio), i = cab.indexOf(nombreVariable(identificacion(e)));
   const filas = datos.filas.slice(1).filter((f) => f.some((x, j) => j !== i && limpio(x))); // un código escrito sin respuestas no es un registro
-  return { pedido: e.pedidos?.find((p) => p.id === dice("pedido")) ?? null, deOtro: dice("estudio") !== limpio(e.semilla || e.nombre), hoja: { nombre: "Registros", filas: [datos.filas[0], ...filas] }, fijos: dice("parte") ? { [dice("parte")]: dice("valor de la parte") } : {}, vacia: !filas.length };
+  return { pedido: e.pedidos?.find((p) => p.id === dice("pedido")) ?? null, deOtro: !esDelEstudio(e, dice("estudio")), hoja: { nombre: "Registros", filas: [datos.filas[0], ...filas] }, fijos: dice("parte") ? { [dice("parte")]: dice("valor de la parte") } : {}, vacia: !filas.length };
 }

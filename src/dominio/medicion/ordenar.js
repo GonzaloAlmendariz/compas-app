@@ -42,6 +42,11 @@ export function proponerOpcion(v, crudo) {
   return raiz ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : null;
 }
 
+const SIN_DATO = /^([-–—.*?]+|s\.?\s*[/-]?\s*d\.?|s\/i|n\.?\s*[/-]?\s*d\.?|sin (dato|datos|informacion|registro)|no (registra|registrado|disponible)|null|nan)$/;
+/** "S/D", "-" o "sin información": formas de anotar que falta el dato. "N/A" no entra, porque también dice que la pregunta no corresponde. */
+export const diceSinDato = (t) => SIN_DATO.test(clave(t));
+const PROPONE_SIN_DATO = { valor: null, motivo: "Es una forma de anotar que falta el dato" };
+
 /** La opción que dice eso: por su nombre, por su texto o por su texto en otro idioma del formulario, si es de una sola. */
 function opcionCon(v, t) {
   const k = clave(t), otras = () => { const x = v.opciones.filter((o) => Object.values(o.idiomas ?? {}).some((y) => clave(y.rotulo?.texto) === k)); return x.length === 1 ? x[0] : undefined; };
@@ -53,6 +58,7 @@ export function leer(v, crudo) {
   if (!t) return { falta: "vacio" };
   if (v.clase === "codigo") { const valor = leerCodigo(v, t); return valor ? { valor } : { falta: "noReconocido" }; }
   if (v.clase === "entero") {
+    if (diceSinDato(t)) return { falta: "noReconocido", propuesta: PROPONE_SIN_DATO };
     // Con decimales, "1.500" escrito como texto puede ser mil quinientos o uno y medio: lo decide una persona
     const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\s*[^\d.,\s][^\d]*)?$/ : /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/).exec(t);
     if (!m || (v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1]))) return { falta: "noReconocido" };
@@ -60,10 +66,10 @@ export function leer(v, crudo) {
     if (n < v.minimo || n > v.maximo) return { falta: "fueraDeRango" };
     return m[2] ? { falta: "noReconocido", propuesta: { valor: n, motivo: "Número al inicio del texto" } } : { valor: n };
   }
-  if (v.clase === "multiple") return leerVarias(v, t);
+  if (v.clase === "multiple") { const l = leerVarias(v, t); return l.falta && diceSinDato(t) ? { falta: l.falta, propuesta: PROPONE_SIN_DATO } : l; }
   const o = opcionCon(v, t);
   if (o) return { valor: o.valor };
-  const propuesta = proponerOpcion(v, t);
+  const propuesta = diceSinDato(t) ? PROPONE_SIN_DATO : proponerOpcion(v, t);
   return { falta: "noReconocido", ...(propuesta && { propuesta }) };
 }
 

@@ -20,7 +20,7 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 | Resultados | Lista de indicadores y, del elegido, cifra, rango por datos por revisar, efecto de cada decisión, cruces y avance de la muestra. En la vista Comparación: cambio de cada indicador, por grupo y en los mismos casos, casos perdidos y parecido de los grupos al inicio |
 | Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
 | Entregas, Informes | Informe de resultados en Word o para imprimir como PDF, resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Reúnen los indicadores y las partes que el equipo elige, cada indicador con su unidad. Admiten el color y el logo de la organización. El plan de medición reúne la ficha de cada indicador, las variables, las fuentes previstas, la muestra y lo que falta definir, y se puede entregar antes de tener datos. El informe de avance da, para una medición, los registros recibidos por grupo, las fuentes con su responsable y fecha límite, y los datos por revisar, sin cifras de los indicadores. El informe en Word dice qué aportó cada fuente, quién responde por ella y cuáles faltan. También compara los grupos en la primera medición y cuenta los casos perdidos de cada uno. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado "Fichas" arma una hoja por categoría de un cruce, como una por región, con sus indicadores frente al total del estudio, en un documento o en un archivo por categoría |
-| Evaluación con ficha, Informes | Informe consolidado en Word o para imprimir como PDF, con vista previa: resultados por tipo y región, criterios incumplidos y con menor puntaje, rango según los datos que faltan y anexo por código, sin nombres. Presentación en PowerPoint con los resultados de conjunto, sin códigos. Las evaluaciones son las que quedan con los filtros de Resultados. Admite los textos, el color y el logo del equipo |
+| Evaluación con ficha, Informes | Informe consolidado en Word o para imprimir como PDF, con vista previa: resultados por tipo y región, criterios incumplidos y con menor puntaje, rango según los datos que faltan y anexo por código, sin nombres. Presentación en PowerPoint con los resultados de conjunto, sin códigos. Las evaluaciones son las que quedan con los filtros de Resultados. Con periodos, compara a quienes fueron evaluados en los dos: resultado, puntaje y criterios que más cambian. Admite los textos, el color y el logo del equipo |
 
 Reglas del cálculo:
 
@@ -78,7 +78,9 @@ La comparación entre mediciones se ve por grupo o por cualquier cruce. Cada reg
 
 Notas (`dominio/medicion/notas.js`): junto a cada indicador se registra lo que dijo un grupo focal, una entrevista o un documento. Cada nota lleva su fuente y dice si explica la cifra, coincide con ella o la contradice. No cambia el cálculo. Sale en la hoja "notas" del expediente, sin los datos personales encontrados.
 
-Hojas desordenadas (`datos/hojas.js`): se leen `.xlsx`, `.ods` y `.csv`. La tabla se busca bajo los títulos, se omiten totales y notas, varias hojas iguales se ofrecen unidas, y un reporte por bloques, con "REGIÓN RIBERA" en una fila sola y sus registros debajo, pasa ese título a una columna. Con dos niveles de encabezado, dos columnas del mismo nombre se distinguen por el de arriba. Una columna se propone por su nombre, por un nombre parecido ("Litros por día" y "Litros al día") o por su contenido, y la persona la confirma.
+Hojas desordenadas (`datos/hojas.js`): se leen `.xlsx`, `.ods` y `.csv`. La tabla se busca bajo los títulos, se omiten totales y notas, varias hojas iguales se ofrecen unidas, y un reporte por bloques, con "REGIÓN RIBERA" en una fila sola y sus registros debajo, pasa ese título a una columna, que se llama "Región" si todos los títulos lo dicen. Con dos niveles de encabezado, dos columnas del mismo nombre se distinguen por el de arriba. Una columna se propone por su nombre, por un nombre parecido ("Litros por día" y "Litros al día") o por su contenido, y la persona la confirma. "S/D", "-" y otras formas de anotar que falta el dato se proponen como sin dato y no entran como respuesta al crear el estándar. "N/A" no, porque también dice que la pregunta no corresponde. La medición se propone por el nombre del archivo o su título. Si no la dicen y más de la mitad de los casos ya está cargada con las mismas preguntas, la elige la persona.
+
+Reserva de los casos: el expediente sin códigos lleva un número por caso, asignado con la semilla del estudio, y sus filas van por ese número. En el orden del archivo original, la posición diría cuál es cada una. Las plantillas y consultas que se envían llevan una marca del estudio y no la semilla.
 
 Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca.
 
@@ -88,11 +90,13 @@ Guardado en el navegador (`datos/paquete.js`): las fuentes de 200 registros o m�
 
 Valor igual en todo el archivo (`fuente.fijos`): cuando un archivo no trae una columna, como la región, quien lo carga indica la opción que vale para todas sus filas. Se propone si el nombre, la hoja o el título nombran una sola opción de un cruce. En el expediente figura como "Igual en todo el archivo", no como un dato que llegó.
 
+Periodos en la evaluación con ficha (`dominio/periodos.js`): el equipo define cada periodo por su fecha de inicio, en Archivo, y termina cuando empieza el siguiente. Una persona tiene una evaluación por periodo, código y tipo. Dos envíos dentro del mismo periodo siguen siendo repetidos. Todos los periodos se calculan con la ficha vigente. El cambio del conjunto usa solo a quienes fueron evaluados en ambos, se informa con su base y no afirma qué lo causó. Si falta un dato, el cambio de una persona es un rango. Un registro sin fecha, o anterior al primer periodo, queda sin periodo y se avisa.
+
 Actualización de una fuente (`dominio/medicion/actualizar.js`): dos filas son la misma si son idénticas o tienen el mismo código. Se conserva la decisión cuyo valor original no cambió. Antes de aplicar se ve cuántos registros entran, cambian y salen.
 
 Datos personales: Entregas busca correos, teléfonos, ubicaciones, números de 8 a 12 cifras, códigos de caso y posibles nombres en los textos que salen (`dominio/medicion/personales.js`). Se retiran del archivo, salvo lo que la persona conserve. La búsqueda es por forma: un nombre suelto o en minúsculas puede pasar.
 
-Estándar desde una hoja (`dominio/medicion/desde-hoja.js`): un estudio nuevo puede partir de un archivo que ya existe. La app propone el identificador, la clase de cada columna, sus respuestas y sus rangos. No marca números de fila, texto libre ni posibles datos personales, y lo que no se marca no entra al estudio. Al crear las variables se cargan los registros y falta elegir la respuesta que cuenta el primer indicador.
+Estándar desde una hoja (`dominio/medicion/desde-hoja.js`): un estudio nuevo puede partir de un archivo que ya existe. La app propone el identificador, la clase de cada columna, sus respuestas y sus rangos. No marca números de fila, texto libre ni posibles datos personales, y lo que no se marca no entra al estudio. También propone indicadores que la hoja ya permite calcular: el porcentaje que responde "Sí" en cada pregunta de "Sí" y "No", y el promedio de cada número, salvo años, fechas y códigos. El primero viene marcado y la persona elige. Al crear, se cargan los registros y aparece la cifra. Si ninguno se marca, queda un indicador por definir.
 
 Archivos difíciles (`datos/hojas.js`): se omiten títulos, totales y notas al pie. Una celda combinada hacia abajo vale para sus filas. Las hojas con los mismos encabezados, como una por distrito, se ofrecen unidas, con el nombre de cada hoja como columna. Un archivo con varias mediciones se carga por partes, y la app sigue con la que falta.
 
@@ -117,7 +121,7 @@ Ayuda: Resultados, Estándar y Revisión tienen un recorrido (`textos/recorridos
 
 Abrir `publicado/app.html` con doble clic. Funciona sin internet y ya trae los datos de ejemplo.
 
-Para probar una segunda carga en la evaluación con ficha: Archivo, Elegir archivo de Kobo, `ejemplo/exportacion-ejemplo-actualizada.xlsx`. Debe anunciar 4 registros nuevos, 3 con datos distintos y 47 iguales.
+Para probar una segunda carga en la evaluación con ficha: Archivo, Elegir archivo de Kobo, `ejemplo/exportacion-ejemplo-actualizada.xlsx`. Debe anunciar 4 registros nuevos, 3 con datos distintos, 47 iguales y 41 que dejan de estar, porque el archivo no trae los de 2025.
 
 ## Desarrollo
 
@@ -204,10 +208,9 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 2. Subir `ejemplo/formulario-ejemplo.xlsx` a una cuenta de Kobo de prueba y cargar su exportación.
 3. Contrastar las reglas con una ficha real: qué hacer con "no aplica", con las respuestas vacías y con los repetidos.
 4. Guardar varias fichas y elegir una por región. Hoy hay una sola ficha activa, y las demás se abren desde su archivo.
-5. Historial de una persona entre años. Hoy dos evaluaciones del mismo código y tipo se tratan como repetidas.
-6. Preguntas de opción múltiple y grupos repetibles de Kobo. En la evaluación con ficha se omiten: la conversión de XLSForm avisa cuáles, y la carga avisa qué hojas no usa.
-7. Protección de datos si se usa con personas reales: clave para la copia descargada y borrado al terminar en equipos compartidos.
-8. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.
+5. Preguntas de opción múltiple y grupos repetibles de Kobo. En la evaluación con ficha se omiten: la conversión de XLSForm avisa cuáles, y la carga avisa qué hojas no usa.
+6. Protección de datos si se usa con personas reales: clave para la copia descargada y borrado al terminar en equipos compartidos.
+7. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.
 
 Límite conocido: el navegador guarda unos 5 MB, cerca de 7000 registros con la ficha de ejemplo. Si no cabe, la app muestra "Sin guardar" y pide descargar una copia.
 

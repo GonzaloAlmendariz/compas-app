@@ -1,5 +1,5 @@
 // Propone a qué variable corresponde cada columna de un archivo y arma la fuente. Primero por nombre, después por contenido.
-import { leer } from "../dominio/medicion/ordenar.js";
+import { diceSinDato, leer, leerCodigo } from "../dominio/medicion/ordenar.js";
 import { identificacion, nombreVariable, paraCargar, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
 import { columnasDeControl, sinConsentimiento } from "../dominio/medicion/control.js";
 import { aporta, completos } from "../dominio/medicion/evaluar.js";
@@ -25,7 +25,7 @@ export function emparejar(e, hoja) {
     const i = k.findIndex((x, j) => !usadas.has(j) && x && (nombres.includes(x) || (x.includes("/") && nombres.includes(x.split("/").at(-1)))));
     if (i >= 0) tomar(v, i, "nombre");
   }
-  const parte = (v, j) => { const d = filas.map((f) => limpio(f[j])).filter(Boolean); return d.length ? d.filter((x) => { const l = leer(v, x); return !l.falta || l.propuesta; }).length / d.length : 0; };
+  const parte = (v, j) => { const d = filas.map((f) => limpio(f[j])).filter((x) => x && !diceSinDato(x)); return d.length ? d.filter((x) => { const l = leer(v, x); return !l.falta || l.propuesta; }).length / d.length : 0; };
   const libre = (minimo, v, extra = () => true) => cab.map((_, j) => j).filter((j) => !usadas.has(j) && cab[j] && !cab[j].startsWith("_") && parte(v, j) >= minimo && extra(j));
   // Las opciones se reconocen mejor que los números, así que van antes. Con dos columnas posibles no se elige ninguna
   const ORDEN = ["opciones", "multiple", "codigo", "entero"], orden = [...preguntas].sort((a, b) => ORDEN.indexOf(a.clase) - ORDEN.indexOf(b.clase));
@@ -51,6 +51,20 @@ export function emparejar(e, hoja) {
 
 /** "cierre_escuelas-v2.xlsx" → "Cierre escuelas v2". */
 export const nombreDeArchivo = (a) => { const t = limpio(a.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")); return t.charAt(0).toUpperCase() + t.slice(1); };
+
+const DICE = { base: /\b(linea (de )?base|basal|baseline)\b/, seguimiento: /\b(seguimiento|intermedi[ao]|midline)\b/, cierre: /\b(cierre|linea (de )?salida|endline)\b/ };
+/** La medición que nombran el archivo o su título. "" si ninguna o más de una. "Base" sola no cuenta: también se llama así a cualquier hoja de datos. */
+export function medicionDelTexto(...textos) {
+  const t = clave(textos.join(" | ").replace(/[_\-.]+/g, " ")), l = Object.keys(DICE).filter((m) => DICE[m].test(t));
+  return l.length === 1 ? l[0] : "";
+}
+/** Cuántos casos del archivo ya están en una medición con las mismas preguntas: { n, total }. Suele indicar que el archivo es de otra medición. */
+export function yaCargados(e, hoja, columnas, medicion) {
+  const id = identificacion(e), j = columnas[id?.id], piden = new Set(e.indicadores.flatMap((i) => preguntasDelIndicador(e, i).map((v) => v.id)));
+  if (!id || j === undefined || j === null || j === "") return { n: 0, total: 0 };
+  const hay = new Set(e.fuentes.filter((f) => f.medicion === medicion && Object.keys(columnas).some((v) => piden.has(v) && f.columnas?.[v] !== undefined)).flatMap((f) => f.filas.map((x) => leerCodigo(id, x[id.id])).filter(Boolean)));
+  const l = [...new Set(hoja.filas.slice(1).map((f) => leerCodigo(id, f[j])).filter(Boolean))]; return { n: l.filter((x) => hay.has(x)).length, total: l.length };
+}
 
 /** Un archivo por región suele decir la región en su nombre o en su título, y no en una columna. Se propone si nombra una sola opción de una variable de cruce. */
 export function proponerFijos(e, textos, columnas) {

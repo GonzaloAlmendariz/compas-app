@@ -17,7 +17,7 @@ const FALTA = { vacio: "Sin respuesta", noReconocido: "No está en el estándar"
 const SIN_DATO = "sin-dato", FALTA_PERSONA = "Escribe quién revisa para guardar decisiones", ORDENES = [{ id: "variable", nombre: "Variable" }, { id: "efecto", nombre: "Efecto" }], EN_BLANCO = "La fuente no trae respuesta";
 const textoAlcance = (e, x) => (x ? `Efecto en ${e.indicadores.length > 1 ? `"${nombreIndicador(x.indicador)}"` : "la cifra"}: hasta ${`${decimal(x.mueve)} ${esPct(x.indicador) ? "puntos" : x.indicador.tipo === "promedio" ? unidadDe(e, x.indicador) : ""}`.trim()}` : "");
 
-export function Decisiones({ estudio: e, orden, rev }) {
+export function Decisiones({ estudio: e, orden, rev, ir }) {
   const [cuantas, ver] = useState(TANDA), [separadas, separar] = useSesion("decisiones.separadas", []);
   const persona = e.revisor.trim(), firma = (motivo) => ({ autor: persona, fecha: hoyIso(), motivo });
   const conPropuesta = rev.pendientes.filter((l) => l.propuesta), total = porResolver(rev), hechas = rev.resueltas.length + rev.elegidos.length + rev.mantenidas.length;
@@ -52,7 +52,7 @@ export function Decisiones({ estudio: e, orden, rev }) {
         <div className="botones">{blancos.length > 1 && <Boton onClick={conPersona(sinResponder)}>Marcar {blancos.length} en blanco como sin dato</Boton>}
           {conPropuesta.length > 0 && <Boton tipo="principal" icono={Check} onClick={conPersona(aceptar)}>Aceptar {contar(conPropuesta.length, "propuesta", "propuestas")}</Boton>}</div>
       </section>}
-      {!total && <Vacio titulo={orden.registros.length ? "No queda ningún dato por revisar." : "Todavía no hay fuentes cargadas."} />}
+      {!total && <Vacio titulo={orden.registros.length ? "No queda ningún dato por revisar." : "Todavía no hay fuentes cargadas."}><Boton onClick={() => ir(orden.registros.length ? "indicador" : "fuentes")}>{orden.registros.length ? "Ver resultados" : "Cargar una fuente"}</Boton></Vacio>}
       {rev.pendientes.length > 0 && <Consultas e={e} orden={orden} rev={rev} />}
       {juntas.length > 1 && <div className="barra"><span className="apagado">Orden</span><Segmentado rotulo="Orden" opciones={ORDENES} valor={orden2} alElegir={ordenarPor} /></div>}
       {rev.repetidos.length > 0 && <section className="grupo"><h2>Registros repetidos <span className="apagado">{rev.repetidos.length}</span></h2>
@@ -73,10 +73,10 @@ export const Firma = ({ d, children }) => <span>{children}<small className="firm
 
 function Lectura({ l, decidir, uno, separar, alcance, conVariable }) {
   const v = l.variable, p = l.propuesta, opciones = v.clase === "opciones";
-  const [valor, poner] = useSesion(`lectura.${l.clave}`, p ? String(p.valor) : ""), [motivo, escribir] = useSesion(`motivo.${l.clave}`, ""), [error, ponerError] = useState("");
-  const igual = p && valor === String(p.valor), nombre = l.crudo ? `"${l.crudo}"` : "espacio en blanco";
+  const [valor, poner] = useSesion(`lectura.${l.clave}`, p ? p.valor === null ? SIN_DATO : String(p.valor) : ""), [motivo, escribir] = useSesion(`motivo.${l.clave}`, ""), [error, ponerError] = useState("");
+  const igual = p && valor === (p.valor === null ? SIN_DATO : String(p.valor)), nombre = l.crudo ? `"${l.crudo}"` : "espacio en blanco";
   const falta = !valor ? "Falta el valor" : !igual && !motivo.trim() ? "Falta el motivo" : "";
-  const guardar = () => { if (valor === SIN_DATO) return decidir(l, null, motivo.trim()); const r = valorDecidido(v, valor); if (r.error) return ponerError(r.error); decidir(l, r.valor, igual ? p.motivo : motivo.trim()); };
+  const guardar = () => { if (valor === SIN_DATO) return decidir(l, null, igual ? p.motivo : motivo.trim()); const r = valorDecidido(v, valor); if (r.error) return ponerError(r.error); decidir(l, r.valor, igual ? p.motivo : motivo.trim()); };
   const donde = l.registros.length === 1 ? `${l.registros[0].codigo ?? `Registro ${l.registros[0].fila + 1}`}, ${l.fuente.nombre}` : `${contar(l.registros.length, uno.uno, uno.varios)}, ${l.fuente.nombre}`;
   return (
     <li className="lectura" data-pendiente data-ayuda="lectura" tabIndex={-1}>

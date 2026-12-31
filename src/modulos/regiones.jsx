@@ -1,12 +1,14 @@
 import { useMemo } from "react";
 import { filtrar, useEstado } from "../estado/tienda.js";
+import { FiltroPeriodo, usePeriodo } from "./periodo.jsx";
+import { enPeriodo } from "../dominio/periodos.js";
 import { criteriosBajos, porRegion, resultadosPosibles, resumir } from "../dominio/resumen.js";
 import { contar, decimal, porcentaje } from "../textos/formatos.js";
 import { Boton, Encabezado, Vacio } from "../ui/piezas.jsx";
 
 export function Regiones({ calculo, ir }) {
-  const { trabajo: { ficha }, filtros } = useEstado();
-  const lista = useMemo(() => calculo.productores.filter((p) => !filtros.tipo || p.tipo === filtros.tipo), [calculo, filtros.tipo]);
+  const { trabajo: { ficha } } = useEstado(), { filtros } = usePeriodo(calculo);
+  const lista = useMemo(() => calculo.productores.filter((p) => enPeriodo(p, filtros.periodo) && (!filtros.tipo || p.tipo === filtros.tipo)), [calculo, filtros.tipo, filtros.periodo]);
   const posibles = resultadosPosibles(ficha);
   const total = resumir(lista, ficha), regiones = porRegion(lista, ficha), bajos = criteriosBajos(lista);
   const abrir = (region, resultado = "") => { filtrar({ region, resultado, texto: "" }); ir("resultados"); };
@@ -14,8 +16,8 @@ export function Regiones({ calculo, ir }) {
   return (
     <div className="vista">
       <Encabezado titulo="Regiones" />
-      <div className="barra"><select id="regiones-tipo" aria-label="Tipo de producción" value={filtros.tipo} onChange={(e) => filtrar({ tipo: e.target.value })}><option value="">Tipo</option>{ficha.catalogos.tipo.map((r) => <option key={r.valor}>{r.rotulo}</option>)}</select></div>
-      {!lista.length ? <Vacio titulo={calculo.productores.length ? "Ninguna evaluación es de este tipo." : "Todavía no hay registros cargados."}>{calculo.productores.length > 0 && <Boton onClick={() => filtrar({ tipo: "" })}>Quitar filtro</Boton>}</Vacio> : (
+      <div className="barra"><FiltroPeriodo calculo={calculo} id="regiones-periodo" /><select id="regiones-tipo" aria-label="Tipo de producción" value={filtros.tipo} onChange={(e) => filtrar({ tipo: e.target.value })}><option value="">Tipo</option>{ficha.catalogos.tipo.map((r) => <option key={r.valor}>{r.rotulo}</option>)}</select></div>
+      {!lista.length ? <Vacio titulo={calculo.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados."}>{calculo.productores.length > 0 && <Boton onClick={() => filtrar({ tipo: "", periodo: "" })}>Quitar filtros</Boton>}</Vacio> : (
         <>
           <section className="bloque">
             <div className="bloque__titulo"><h2>Resultados por región</h2><p>Base: {contar(total.total, "evaluación", "evaluaciones")}. La mediana usa las {total.conPuntaje} con puntaje completo.</p></div>
