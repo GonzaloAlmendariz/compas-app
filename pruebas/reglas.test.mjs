@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
 import { leerXlsform, traerPreguntas } from "../src/datos/leer-xlsform.js";
-import { renombrar, renombrarOpcion, retirarVariable } from "../src/dominio/medicion/editar.js";
+import { duplicarIndicador, duplicarVariable, opcionesDesdeLista, renombrar, renombrarOpcion, retirarVariable } from "../src/dominio/medicion/editar.js";
 import { conIndicador, validarEstandar } from "../src/dominio/medicion/estandar.js";
 import { calcular } from "../src/dominio/medicion/indicador.js";
 import { claveCorreccion, estadoRegistro, ordenar, porResolver, revision } from "../src/dominio/medicion/ordenar.js";
@@ -69,4 +69,18 @@ test("las reglas van y vuelven en la ficha de Excel y en el XLSForm", () => {
 test("el expediente deja constancia de la contradicción sin entregar el código", () => {
   const e = hogares(), hojas = expediente(e, ordenar(e), { semilla: "s" }), fila = hojas.find((h) => h.nombre === "decisiones").filas.find((f) => f[0] === "Coherencia");
   assert.match(fila[3], /^C-\d{3}: 5 y 3$/); assert.equal(fila[4], "Por revisar"); assert.ok(hojas.find((h) => h.nombre === "libro").filas.some((f) => f[1] === "Regla de coherencia"));
+});
+
+test("las opciones escritas como lista conservan lo que ya se usaba", () => {
+  const e = hogares({ fuentes: [], indicadores: [{ ...hogares().indicadores[0], tipo: "porcentaje", num: null, cond: [{ id: "a", v: "leche", vals: ["si", "no"] }] }] });
+  const ver = (x) => [x.variables[3].opciones.map((o) => `${o.valor}:${o.rotulo}`).join(" "), x.indicadores[0].cond[0].vals.join(" ")];
+  assert.deepEqual(ver(opcionesDesdeLista(e, "leche", ["No", "Sí", "A veces", "", "sí"])), ["no:No si:Sí a_veces:A veces", "si no"]); // otro orden, una nueva y una repetida
+  assert.deepEqual(ver(opcionesDesdeLista(e, "leche", ["Siempre", "No"])), ["siempre:Siempre no:No", "siempre no"]); // cambio de texto en el mismo lugar
+  assert.deepEqual(ver(opcionesDesdeLista(e, "leche", ["No", "Tal vez"])), ["no:No tal_vez:Tal vez", "no"]); // otra lista: "Sí" se retira
+  assert.deepEqual(ver(opcionesDesdeLista({ ...e, fuentes: hogares().fuentes }, "leche", ["Siempre", "No"])), ["si:Siempre no:No", "si no"]); // con datos, el nombre en Kobo no cambia
+});
+test("duplicar no comparte nada con la original", () => {
+  const e = hogares(), v = duplicarVariable(e, "leche"); assert.deepEqual([v.copia.id, v.copia.nombre, v.copia.cruce, v.variables.length], ["leche_2", "Leche (copia)", undefined, 5]);
+  assert.equal(duplicarVariable({ ...e, variables: v.variables }, "leche_2").copia.nombre, "Leche (copia 2)");
+  const i = duplicarIndicador(e, "i_1"); assert.deepEqual([i.copia.nombre, i.indicadores[1] === i.copia, i.copia.id !== "i_1"], ["Adultos por hogar (copia)", true, true]);
 });

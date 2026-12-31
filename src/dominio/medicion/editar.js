@@ -1,6 +1,6 @@
 // Cambios al estándar desde el constructor: unir, retirar y ordenar variables. Funciones puras.
-import { idDesde } from "../util.js";
-import { conOpciones, conSaltos, esNumero, nombreVariable, saltosDe, seccionDe, usos, variableDe } from "./estandar.js";
+import { clave, idDesde, limpio } from "../util.js";
+import { bloqueada, conOpciones, conSaltos, esNumero, nombreIndicador, nombreVariable, saltosDe, seccionDe, usos, variableDe } from "./estandar.js";
 import { enRegla } from "./reglas.js";
 
 let serie = 0;
@@ -36,6 +36,29 @@ export function retirarVariable(e, id) {
 export function retirarOpcion(e, id, valorOpcion) {
   const x = enCondiciones(e, (c) => (c.v === id && c.vals ? { ...c, vals: c.vals.filter((y) => y !== valorOpcion) } : c));
   return { ...x, variables: x.variables.map((v) => (v.id === id ? { ...v, opciones: v.opciones.filter((o) => o.valor !== valorOpcion) } : v)) };
+}
+
+/** Pone las opciones escritas como una lista, una por línea. Un texto que ya estaba conserva su nombre en Kobo, uno distinto en el mismo lugar es un cambio de texto, y lo que ya no está se retira. */
+export function opcionesDesdeLista(e, id, textos) {
+  const v = variableDe(e, id), libre = !bloqueada(e, id), vistos = new Set(), lista = textos.map(limpio).filter((t) => { const k = clave(t); if (!k || vistos.has(k)) return false; vistos.add(k); return true; });
+  const de = lista.map((t) => v.opciones.find((o) => clave(o.rotulo) === clave(t)));
+  lista.forEach((_, k) => { const o = v.opciones[k]; if (!de[k] && o && !de.includes(o)) de[k] = o; });
+  let x = v.opciones.filter((o) => !de.includes(o)).reduce((y, o) => retirarOpcion(y, id, o.valor), e);
+  const usados = de.filter((o, k) => o && (!libre || clave(o.rotulo) === clave(lista[k]))).map((o) => o.valor), cambia = new Map();
+  const opciones = lista.map((rotulo, k) => { const o = de[k]; if (o && usados.includes(o.valor)) return { ...o, rotulo }; const valor = idDesde(rotulo, usados); usados.push(valor); if (o) cambia.set(o.valor, valor); return { ...o, valor, rotulo }; });
+  x = enCondiciones(x, (c) => (c.v === id && c.vals ? { ...c, vals: c.vals.map((y) => cambia.get(y) ?? y) } : c));
+  return { ...x, variables: x.variables.map((y) => (y.id === id ? { ...y, opciones } : y)) };
+}
+const nombreLibre = (nombre, usados) => { const base = limpio(nombre).replace(/ \(copia(?: \d+)?\)$/, ""); for (let n = 1; ; n++) { const t = `${base} (copia${n > 1 ? ` ${n}` : ""})`; if (!usados.includes(t)) return t; } };
+/** Copia de una variable, junto a la original. */
+export function duplicarVariable(e, id) {
+  const v = variableDe(e, id), { cruce, ...x } = structuredClone(v), copia = { ...x, id: idDesde(v.id, [...e.variables, ...e.indicadores].map((y) => y.id)), nombre: nombreLibre(nombreVariable(v), e.variables.map((y) => y.nombre)) };
+  return { copia, variables: poner(e.variables, e.variables.indexOf(v) + 1, copia) };
+}
+export function duplicarIndicador(e, id) {
+  const i = e.indicadores.find((x) => x.id === id), otras = (l) => l.map((c) => ({ ...structuredClone(c), id: idCondicion() }));
+  const copia = { ...i, id: indicadorNuevo(e).id, nombre: nombreLibre(nombreIndicador(i), e.indicadores.map((y) => y.nombre)), cond: otras(i.cond), base: otras(i.base) };
+  return { copia, indicadores: poner(e.indicadores, e.indicadores.indexOf(i) + 1, copia) };
 }
 
 // ---------- Orden y secciones ----------

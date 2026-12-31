@@ -633,6 +633,8 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 }
 @media (pointer: coarse) { .ranura:not(.boton) { position: relative; } .ranura:not(.boton)::after { content: ""; position: absolute; left: 0; top: 50%; width: 100%; min-width: 44px; height: 44px; translate: 0 -50%; } }
 
+.lista-opciones { display: grid; gap: var(--e-3); padding: var(--e-1) var(--e-2); } .lista-opciones textarea { resize: vertical; }
+.editor__pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e-2) var(--e-4); }
 .reglas { display: grid; gap: var(--e-2); margin-top: var(--e-6); } .reglas > .linea { justify-content: space-between; } .reglas ul { display: grid; gap: var(--e-2); }
 .regla { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e-2) var(--e-3); align-items: start; padding: var(--e-3) var(--e-4) var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); } .regla > :is(.campo, .falta) { grid-column: 1 / -1; }
 
@@ -22760,6 +22762,47 @@ ${m.estadoMeta}` : "")])], 76);
     const x2 = enCondiciones(e2, (c) => c.v === id && c.vals ? { ...c, vals: c.vals.filter((y) => y !== valorOpcion) } : c);
     return { ...x2, variables: x2.variables.map((v) => v.id === id ? { ...v, opciones: v.opciones.filter((o2) => o2.valor !== valorOpcion) } : v) };
   }
+  function opcionesDesdeLista(e2, id, textos2) {
+    const v = variableDe(e2, id), libre = !bloqueada(e2, id), vistos = /* @__PURE__ */ new Set(), lista = textos2.map(limpio).filter((t) => {
+      const k = clave(t);
+      if (!k || vistos.has(k)) return false;
+      vistos.add(k);
+      return true;
+    });
+    const de = lista.map((t) => v.opciones.find((o2) => clave(o2.rotulo) === clave(t)));
+    lista.forEach((_, k) => {
+      const o2 = v.opciones[k];
+      if (!de[k] && o2 && !de.includes(o2)) de[k] = o2;
+    });
+    let x2 = v.opciones.filter((o2) => !de.includes(o2)).reduce((y, o2) => retirarOpcion(y, id, o2.valor), e2);
+    const usados = de.filter((o2, k) => o2 && (!libre || clave(o2.rotulo) === clave(lista[k]))).map((o2) => o2.valor), cambia = /* @__PURE__ */ new Map();
+    const opciones2 = lista.map((rotulo2, k) => {
+      const o2 = de[k];
+      if (o2 && usados.includes(o2.valor)) return { ...o2, rotulo: rotulo2 };
+      const valor = idDesde(rotulo2, usados);
+      usados.push(valor);
+      if (o2) cambia.set(o2.valor, valor);
+      return { ...o2, valor, rotulo: rotulo2 };
+    });
+    x2 = enCondiciones(x2, (c) => c.v === id && c.vals ? { ...c, vals: c.vals.map((y) => cambia.get(y) ?? y) } : c);
+    return { ...x2, variables: x2.variables.map((y) => y.id === id ? { ...y, opciones: opciones2 } : y) };
+  }
+  var nombreLibre = (nombre, usados) => {
+    const base = limpio(nombre).replace(/ \(copia(?: \d+)?\)$/, "");
+    for (let n = 1; ; n++) {
+      const t = `${base} (copia${n > 1 ? ` ${n}` : ""})`;
+      if (!usados.includes(t)) return t;
+    }
+  };
+  function duplicarVariable(e2, id) {
+    const v = variableDe(e2, id), { cruce, ...x2 } = structuredClone(v), copia = { ...x2, id: idDesde(v.id, [...e2.variables, ...e2.indicadores].map((y) => y.id)), nombre: nombreLibre(nombreVariable(v), e2.variables.map((y) => y.nombre)) };
+    return { copia, variables: poner2(e2.variables, e2.variables.indexOf(v) + 1, copia) };
+  }
+  function duplicarIndicador(e2, id) {
+    const i2 = e2.indicadores.find((x2) => x2.id === id), otras = (l) => l.map((c) => ({ ...structuredClone(c), id: idCondicion() }));
+    const copia = { ...i2, id: indicadorNuevo(e2).id, nombre: nombreLibre(nombreIndicador(i2), e2.indicadores.map((y) => y.nombre)), cond: otras(i2.cond), base: otras(i2.base) };
+    return { copia, indicadores: poner2(e2.indicadores, e2.indicadores.indexOf(i2) + 1, copia) };
+  }
   var posiblesSaltos = (e2, id) => anteriores(e2, e2.variables.findIndex((v) => v.id === id));
   var saltosDeSeccion = (e2, id) => {
     const k = e2.variables.findIndex((v) => v.seccion === id);
@@ -22895,6 +22938,18 @@ ${m.estadoMeta}` : "")])], 76);
         return sola ? { ...y, sola } : y;
       }) }), "", `opciones:${id}`),
       nuevaOpcion: (id) => enVariable(id, (v) => ({ ...v, opciones: [...v.opciones, { valor: idDesde("opcion", v.opciones.map((o2) => o2.valor)), rotulo: "" }] }), "", `opciones:${id}`),
+      listaDeOpciones: (id, textos2) => cambiarEstudio((x2) => opcionesDesdeLista(x2, id, textos2), "Opciones cambiadas"),
+      duplicarVariable: (id) => {
+        const r2 = duplicarVariable(e2, id);
+        cambiarEstudio({ variables: r2.variables }, `"${r2.copia.nombre}" añadida`);
+        elegir({ tipo: "v", id: r2.copia.id });
+        ponerAbrir(`variable:${r2.copia.id}`);
+      },
+      duplicarIndicador: (id) => {
+        const r2 = duplicarIndicador(e2, id);
+        cambiarEstudio({ indicadores: r2.indicadores }, `"${r2.copia.nombre}" añadido`);
+        elegir({ tipo: "i", id: r2.copia.id });
+      },
       mover: (id, paso2) => ordenar3(mover(e2, id, paso2), `mover:${id}`),
       llevar: (id, seccion) => ordenar3(llevar(e2, id, seccion)),
       seccion: (id, c, junto = `${Object.keys(c)[0]}:${id}`) => cambiarEstudio((x2) => ({ secciones: x2.secciones.map((s) => s.id === id ? { ...s, ...c } : s) }), "", junto),
@@ -23204,7 +23259,10 @@ ${m.estadoMeta}` : "")])], 76);
         ] }) })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(NombreEnBase, { e: e2, x: i2, rotulo: "Columna en la base", renombrar: (id) => a.renombrarIndicador(i2.id, id) }, i2.id),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "editor__pie", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Boton, { tipo: "enlace", icono: Trash, onClick: () => a.retirarIndicador(i2), children: "Retirar indicador" }) })
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "editor__pie", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Boton, { tipo: "enlace", icono: Copy, onClick: () => a.duplicarIndicador(i2.id), children: "Duplicar" }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Boton, { tipo: "enlace", icono: Trash, onClick: () => a.retirarIndicador(i2), children: "Retirar indicador" })
+      ] })
     ] });
   }
   function NombreEnBase({ e: e2, x: x2, rotulo: rotulo2, renombrar: renombrar2 }) {
@@ -23221,6 +23279,27 @@ ${m.estadoMeta}` : "")])], 76);
       escribir(x2.target.value);
       poner3({ tramos: [v.minimo, ...x2.target.value.split(/[,;\s]+/).filter(Boolean).map((t) => /^\d+$/.test(t) ? Number(t) : null)] });
     } }) });
+  }
+  function ListaDeOpciones({ e: e2, v, alGuardar }) {
+    const otras = [...new Map(e2.variables.filter((x2) => x2 !== v && conOpciones(x2)).map((x2) => [x2.opciones.map((o2) => o2.rotulo).join(", "), x2])).values()];
+    return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Ranura, { rotulo: "Opciones como lista", vacio: "Editar como lista", clase: "boton boton--enlace", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Lista2, { v, otras, alGuardar: (t) => {
+      alGuardar(t);
+      cerrar();
+    } }) });
+  }
+  function Lista2({ v, otras, alGuardar }) {
+    const [texto4, poner3] = (0, import_react19.useState)(v.opciones.map((o2) => o2.rotulo).join("\n")), lineas = texto4.split("\n").map((t) => t.split("	")[0].trim()).filter(Boolean), distintas2 = new Set(lineas.map(clave)).size;
+    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "lista-opciones", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Campo, { rotulo: "Una opción por línea", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("textarea", { rows: 8, value: texto4, onChange: (x2) => poner3(x2.target.value) }) }),
+      otras.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("select", { "aria-label": "Copiar las opciones de otra pregunta", value: "", onChange: (x2) => poner3(otras.find((y) => y.id === x2.target.value).opciones.map((o2) => o2.rotulo).join("\n")), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("option", { value: "", children: "Copiar de otra pregunta" }),
+        otras.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("option", { value: x2.id, children: nombreVariable(x2) }, x2.id))
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "con-motivo", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Boton, { tipo: "principal", motivo: distintas2 < 2 ? "Hacen falta dos opciones" : "", onClick: () => alGuardar(lineas), children: [
+        "Usar ",
+        contar(distintas2, "opción", "opciones")
+      ] }) })
+    ] });
   }
   var CLASES2 = { codigo: "Identificación", opciones: "Una opción", multiple: "Varias opciones", entero: "Número", calculada: "Calculada" };
   function EditorVariable({ e: e2, v, acciones: a }) {
@@ -23255,7 +23334,10 @@ ${m.estadoMeta}` : "")])], 76);
             /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: "No se combina con otras" })
           ] })
         ] }, k)),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Boton, { tipo: "enlace", icono: Plus, onClick: () => a.nuevaOpcion(v.id), children: "Añadir opción" })
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "botones", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Boton, { tipo: "enlace", icono: Plus, onClick: () => a.nuevaOpcion(v.id), children: "Añadir opción" }),
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(ListaDeOpciones, { e: e2, v, alGuardar: (t) => a.listaDeOpciones(v.id, t) })
+        ] })
       ] }),
       v.clase === "entero" && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "linea linea--campos", children: [
         /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Campo, { rotulo: "Mínimo", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CampoNumero, { valor: v.minimo, alCambiar: (minimo) => poner3({ minimo, tramos: [minimo, ...(v.tramos ?? []).slice(1)] }) }) }),
@@ -23300,7 +23382,10 @@ ${m.estadoMeta}` : "")])], 76);
           a.conectar(v.id, id, void 0, "variable");
         } }) }) })
       ] }),
-      v.clase !== "codigo" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "editor__pie", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Boton, { tipo: "enlace", icono: Trash, onClick: () => a.retirarVariable(v), children: "Retirar variable" }) })
+      v.clase !== "codigo" && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "editor__pie", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Boton, { tipo: "enlace", icono: Copy, onClick: () => a.duplicarVariable(v.id), children: "Duplicar" }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Boton, { tipo: "enlace", icono: Trash, onClick: () => a.retirarVariable(v), children: "Retirar variable" })
+      ] })
     ] });
   }
 

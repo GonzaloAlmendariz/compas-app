@@ -1,6 +1,6 @@
 // Lo que se puede hacer con el estándar desde el mapa, la frase y el formulario. Todo cambio se puede deshacer.
 import { useCallback, useState } from "react";
-import { conectar, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
+import { conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
 import { bloqueada, cambiarOpcion, conSaltos, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { idDesde } from "../../../dominio/util.js";
@@ -47,6 +47,9 @@ export function useAcciones(e, elegir) {
     clase: (id, clase) => cambiarEstudio((x) => normalizarClase(x, id, clase), "", `clase:${id}`),
     sola: (id, valor, sola) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { sola: _, ...y } = o; return sola ? { ...y, sola } : y; }) }), "", `opciones:${id}`),
     nuevaOpcion: (id) => enVariable(id, (v) => ({ ...v, opciones: [...v.opciones, { valor: idDesde("opcion", v.opciones.map((o) => o.valor)), rotulo: "" }] }), "", `opciones:${id}`),
+    listaDeOpciones: (id, textos) => cambiarEstudio((x) => opcionesDesdeLista(x, id, textos), "Opciones cambiadas"),
+    duplicarVariable: (id) => { const r = duplicarVariable(e, id); cambiarEstudio({ variables: r.variables }, `"${r.copia.nombre}" añadida`); elegir({ tipo: "v", id: r.copia.id }); ponerAbrir(`variable:${r.copia.id}`); },
+    duplicarIndicador: (id) => { const r = duplicarIndicador(e, id); cambiarEstudio({ indicadores: r.indicadores }, `"${r.copia.nombre}" añadido`); elegir({ tipo: "i", id: r.copia.id }); },
     mover: (id, paso) => ordenar(mover(e, id, paso), `mover:${id}`),
     llevar: (id, seccion) => ordenar(llevar(e, id, seccion)),
     seccion: (id, c, junto = `${Object.keys(c)[0]}:${id}`) => cambiarEstudio((x) => ({ secciones: x.secciones.map((s) => (s.id === id ? { ...s, ...c } : s)) }), "", junto),

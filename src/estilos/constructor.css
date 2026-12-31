@@ -86,5 +86,8 @@
 }
 @media (pointer: coarse) { .ranura:not(.boton) { position: relative; } .ranura:not(.boton)::after { content: ""; position: absolute; left: 0; top: 50%; width: 100%; min-width: 44px; height: 44px; translate: 0 -50%; } }
 
+@media (min-width: 761px) { .repetido__pie--valor { grid-template-columns: 200px minmax(0, 1fr) 200px; } }
+.lista-opciones { display: grid; gap: var(--e-3); padding: var(--e-1) var(--e-2); } .lista-opciones textarea { resize: vertical; }
+.editor__pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e-2) var(--e-4); }
 .reglas { display: grid; gap: var(--e-2); margin-top: var(--e-6); } .reglas > .linea { justify-content: space-between; } .reglas ul { display: grid; gap: var(--e-2); }
 .regla { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e-2) var(--e-3); align-items: start; padding: var(--e-3) var(--e-4) var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); } .regla > :is(.campo, .falta) { grid-column: 1 / -1; }
