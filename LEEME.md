@@ -28,7 +28,7 @@ Reglas del cálculo:
 
 1. Cifra: registros que suman entre registros con dato. Mínimo: los que suman entre todos. Máximo: los que suman más los que están por revisar, entre todos.
 2. Se resuelve solo lo que difiere en mayúsculas, tildes, espacios o escritura del código. Lo demás se propone con su motivo y espera una decisión.
-3. Una equivalencia vale para su fuente. En la fuente siguiente se propone. Un código numérico no se propone, porque cada cuestionario usa los suyos.
+3. Una equivalencia vale para su fuente. "Si hay" se propone como "Sí". "No sabe", "no todos" o "sí, pero poca" no se proponen. En la fuente siguiente se propone. Un código numérico no se propone, porque cada cuestionario usa los suyos.
 4. Dos registros con el mismo código en una medición son un repetido. Si dicen lo mismo se usa el primero. Si difieren en un dato que usa el indicador, quedan por revisar hasta que alguien elija.
 5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación. Los datos que llegaron igual en una fuente y se decidieron igual cuentan como una sola decisión.
 6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción. También si los datos de una fuente se obtuvieron después de la medición, por recuerdo o con registros de la época: se indica en Fuentes, y el informe y la ficha del expediente lo dicen. La cifra no cambia.

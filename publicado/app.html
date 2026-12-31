@@ -19370,6 +19370,7 @@ p > .boton--enlace { min-height: 24px; }
     return n3.length > v.cifras ? null : `${pre ? `${pre}-` : ""}${n3.padStart(v.cifras, "0")}`;
   }
   var consonantes = (t) => clave(t).replace(/[^a-zñ]/g, "").replace(/[aeiou]/g, "");
+  var MATIZ = /\b(sab\w*|respon\w*|aplica|correspon\w*|recuerd\w*|opin\w*|contest\w*|preciso|seguro|vez|veces|pero|poc[oa]s?|siempre|parcial\w*|todavia|aun|mas|menos|tod[oa]s?|solo|alg\w+|casi|tanto|es|si|no)\b|\?/;
   function proponerOpcion(v, crudo) {
     const k = clave(crudo).replace(/[.\s]+$/, "");
     if (!/[a-z]/.test(k)) return null;
@@ -19379,6 +19380,8 @@ p > .boton--enlace { min-height: 24px; }
     };
     const inicio = k.length >= 3 ? unica((o2) => clave(o2.rotulo).startsWith(k)) : null;
     if (inicio) return { valor: inicio, motivo: "Coincide con el inicio de una sola opción" };
+    const dice = k.match(/^(si|no)\b[\s,.:;]*(.*)$/), corta = dice && !MATIZ.test(dice[2]) ? unica((o2) => clave(o2.rotulo) === dice[1]) : /^[sn]$/.test(k) ? unica((o2) => clave(o2.rotulo) === (k === "s" ? "si" : "no")) : null;
+    if (corta) return { valor: corta, motivo: dice ? `Empieza con "${rotuloDe(v, corta)}"` : `Es la inicial de "${rotuloDe(v, corta)}"` };
     const c = consonantes(k);
     const raiz = c.length >= 3 ? unica((o2) => {
       const x2 = consonantes(o2.rotulo);
@@ -24456,7 +24459,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "opciones opciones--fila", children: r2.registros.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("label", { className: "opcion", children: [
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("input", { type: "radio", name: r2.clave, checked: cual === x2.id, onChange: () => poner4(x2.id) }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: x2.fuente.nombre }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("b", { children: [
+            x2.fuente.nombre,
+            r2.registros.some((y) => y !== x2 && y.fuente === x2.fuente) && `, registro ${x2.fila + 1} del archivo`
+          ] }),
           preguntasDe(e3).filter((v) => v.clase !== "codigo" && trae(x2.fuente, v.id)).map((v) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { children: [
             nombreVariable(v),
             ": ",
