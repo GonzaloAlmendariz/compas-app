@@ -120,6 +120,10 @@ Preguntas repartidas (`datos/marcas.js`): si un archivo trae una columna por opc
 
 Hojas giradas: si los nombres de las variables están en una columna y cada registro ocupa la suya, se ofrece la hoja con filas y columnas intercambiadas. La original sigue en la lista de hojas.
 
+Tablas al costado: si una hoja trae dos o más tablas con los mismos encabezados, una junto a otra, se ofrece la hoja con las tablas una debajo de otra. El título de cada una queda como columna y, si dice la medición, separa las filas por medición. Un encabezado que se repite más abajo no cuenta como registro, y una fila de aclaraciones entre paréntesis bajo el encabezado se omite junto con los totales.
+
+Hojas con una fila por respuesta: si el código se repite, una columna trae la pregunta y otra la respuesta, se ofrece la hoja con una fila por registro. Se reconoce porque la columna de preguntas nombra variables del estándar. Un código escrito solo en la primera fila de su grupo vale para las siguientes. Dos respuestas distintas a la misma pregunta se conservan juntas y pasan a Revisión. Una columna que cambia dentro del registro, como la hora, no se ofrece. Si hay una columna con la medición, cada medición es un registro aparte.
+
 Fallas al dibujar (`modulos/resguardo.jsx`): si una pantalla falla, las demás siguen y se ofrece guardar una copia, deshacer el último cambio o ir a Inicio. Si falla toda la app, el estudio queda en la lista y se abre el de ejemplo. Nada se borra.
 
 Códigos parecidos (`medicion/parecidos.js`): si el código no tiene un formato fijo, como un nombre de escuela, Revisión muestra los que difieren solo en tildes, espacios, signos, ceros a la izquierda o una letra. Con otro número son otro caso. No se unen solos: una persona dice si son el mismo, y queda como corrección del código.

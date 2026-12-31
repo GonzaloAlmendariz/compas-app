@@ -21,7 +21,7 @@ const mezclar = (l, R) => l.map((x) => [R(), x]).sort((a, b) => a[0] - b[0]).map
 /** Devuelve { archivo, forma } */
 function escribir(filas, R) {
   const forma = [], pasa = (p, n) => { const x = R() < p; if (x) forma.push(n); return x; };
-  const marcas = pasa(0.4, "marcas"), bloques = !marcas && pasa(0.3, "bloques"), hojas = !bloques && pasa(0.3, "hojas"), gira = !bloques && !hojas && !marcas && pasa(0.35, "gira"), titulo = pasa(0.4, "titulo"), sucio = pasa(0.5, "sucio"), total = !gira && pasa(0.3, "total");
+  const marcas = pasa(0.4, "marcas"), bloques = !marcas && pasa(0.3, "bloques"), hojas = !bloques && pasa(0.3, "hojas"), gira = !bloques && !hojas && !marcas && pasa(0.35, "gira"), larga = !bloques && !hojas && !marcas && !gira && pasa(0.4, "larga"), titulo = pasa(0.4, "titulo"), sucio = pasa(0.5, "sucio"), total = !gira && !larga && pasa(0.3, "total"), junto = !bloques && !hojas && !gira && !larga && !total && pasa(0.4, "costado"), repite = !bloques && !hojas && !gira && pasa(0.3, "repite");
   const [v0, ...resto] = VARS, orden = [v0, ...mezclar(resto, R)].filter((v) => !(v.id === "h_region" && (bloques || hojas))), nombre = (v) => (sucio ? v.nombre.toUpperCase() : R() < 0.3 ? v.pregunta || v.nombre : v.nombre), texto = (v, x) => (sucio && v.opciones && x ? (R() < 0.5 ? ` ${x.toUpperCase()} ` : x.toLowerCase()) : x);
   const trat = VARS.find((v) => v.id === TRAT), una = R() < 0.5 ? "X" : 1, no = una === 1 ? 0 : "", conTitulo = R() < 0.5;
   const cab = orden.flatMap((v) => (marcas && v.id === TRAT ? trat.opciones.map((o) => (conTitulo ? o.rotulo : `${v.nombre} [${o.rotulo}]`)) : [nombre(v)]));
@@ -29,6 +29,9 @@ function escribir(filas, R) {
   const partes = [...new Set(filas.map((f) => f.h_region))], T = total ? [["TOTAL", ...cab.slice(1).map((_, k) => (k % 2 ? 99 : ""))]] : [];
   let l = bloques || hojas ? null : [cab, ...filas.map(fila), ...T];
   if (gira) l = l[0].map((_, j) => l.map((f) => f[j]));
+  if (larga) { const suelto = R() < 0.4; l = [["Código", "Pregunta", "Respuesta"], ...filas.flatMap((f) => orden.slice(1).map((v, k) => [suelto && k ? "" : f[v0.id], v.nombre, texto(v, f[v.id])]))]; }
+  if (repite) { const k = 2 + Math.floor(R() * (l.length - 2)); l = [...l.slice(0, k), l[0], ...l.slice(k)]; }
+  if (junto) { const k = Math.ceil((l.length - 1) / 2), a = l.slice(1, k + 1), b = l.slice(k + 1), vacia = l[0].map(() => ""); l = [[...l[0], "", ...l[0]], ...a.map((f, i) => [...f, "", ...(b[i] ?? vacia)])]; }
   const encima = titulo ? [["Relación de hogares visitados"], []] : [];
   const libro = hojas ? partes.map((p) => ({ nombre: p, filas: [...encima, cab, ...filas.filter((f) => f.h_region === p).map(fila)] })) : [{ nombre: "Datos", filas: [...encima, ...(bloques ? [cab, ...partes.flatMap((p) => [[`REGIÓN ${p.toUpperCase()}`], ...filas.filter((f) => f.h_region === p).map(fila)])] : l)] }];
   return { archivo: new File([escribirXlsx(libro)], "datos.xlsx"), forma: forma.join(" ") };
