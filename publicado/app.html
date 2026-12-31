@@ -17217,6 +17217,9 @@ p > .boton--enlace { min-height: 24px; }
     return MEDICIONES.find((m) => clave(m.nombre) === t || m.id === t)?.id;
   };
   var enOracion = (id) => `${id === "base" ? "la" : "el"} ${nombreMedicion(id).toLowerCase()}`;
+  var OBTENCION = [["", "En la medición"], ["recuerdo", "Después, por recuerdo"], ["registros", "Después, con registros de la época"]];
+  var TARDIO = { recuerdo: (f) => `Los datos de "${f.nombre}" se obtuvieron después, por lo que las personas recordaban. No se puede medir cuánto cambia eso la cifra`, registros: (f) => `Los datos de "${f.nombre}" se obtuvieron después, de registros de la época. No se puede medir cuánto cambia eso la cifra` };
+  var reconstruida = (f) => TARDIO[f.origen]?.(f) ?? "";
   var nombreMedicion = (id) => MEDICIONES.find((m) => m.id === id)?.nombre ?? "";
   var ORIGENES = ["Equipo técnico", "Financiador"];
   var TIPOS = [
@@ -20048,12 +20051,17 @@ p > .boton--enlace { min-height: 24px; }
     }
     return out;
   }
+  var reconstruidas = (e3, m) => {
+    const i2 = elegido(e3), l = i2 ? preguntasDelIndicador(e3, i2) : [];
+    return e3.fuentes.filter((f) => f.medicion === m && i2 && f.origen && reconstruida(f) && participa(e3, f, i2, l));
+  };
   var participa = (e3, f, i2, preguntas) => aporta(e3, f, i2) || preguntas.some((v) => trae(f, v.id)) && preguntas.every((v) => e3.fuentes.some((x2) => x2.medicion === f.medicion && trae(x2, v.id)));
   function equivalencia(e3, a, b) {
     const razones = [], i2 = elegido(e3), preguntas = i2 ? preguntasDelIndicador(e3, i2) : [], una2 = preguntas.length === 1;
     for (const f of e3.fuentes.filter((x2) => (x2.medicion === a || x2.medicion === b) && i2 && participa(e3, x2, i2, preguntas))) {
       const con = (estado2) => preguntas.filter((v) => trae(f, v.id) && (f.preguntas[v.id] ?? "sin_confirmar") === estado2), nombres = (l) => l.map((v) => `"${nombreVariable(v)}"`).join(", ");
       const no = con("distinta"), duda = con("sin_confirmar");
+      if (reconstruida(f)) razones.push({ nivel: "reservas", texto: reconstruida(f) });
       if (no.length) razones.push({ nivel: "no", texto: `"${f.nombre}" usó ${una2 ? "una pregunta que no es equivalente" : `una pregunta que no es equivalente en ${nombres(no)}`}` });
       if (duda.length) razones.push({ nivel: "reservas", texto: `Falta confirmar si ${una2 ? `la pregunta de "${f.nombre}" es equivalente` : `"${f.nombre}" preguntó lo mismo en ${nombres(duda)}`}` });
       for (const v of preguntas) {
@@ -23249,7 +23257,7 @@ ${m.base(v)}`;
       ["Registro", e3.uno],
       ["Cruces", usan.filter((v) => v.cruce).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
       ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
-      ...e3.fuentes.map((x2) => [`Fuente, ${nombreMedicion(x2.medicion).toLowerCase()}`, `${T2(x2.nombre)}: ${x2.filas.length} registros, cargada el ${x2.cargada}${fijosEnTexto(e3, x2).map((y) => `. ${y}, igual en todo el archivo`).join("")}`]),
+      ...e3.fuentes.map((x2) => [`Fuente, ${nombreMedicion(x2.medicion).toLowerCase()}`, `${T2(x2.nombre)}: ${x2.filas.length} registros, cargada el ${x2.cargada}${fijosEnTexto(e3, x2).map((y) => `. ${y}, igual en todo el archivo`).join("")}${reconstruida(x2) ? `. ${OBTENCION.find(([o2]) => o2 === x2.origen)[1]}` : ""}`]),
       ...inds.flatMap((i2) => {
         const w = vista(i2), t = (x2) => cifraEnTexto(i2, x2), cambios = cambiosDesdeFijada(w);
         return [
@@ -23692,7 +23700,7 @@ ${m.base(v)}`;
     const limites2 = [
       ...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${loQueFalta(m).replace(/^(\d+)/, (n3) => n1(Number(n3), uno2, varios))}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango2(m)}.`),
       ...abierta ? [`${b.nombre}: con los datos que faltan, la cifra podría quedar ${!llega3 ? `en la meta o por ${baja ? "debajo" : "encima"}` : `por ${baja ? "encima" : "debajo"} de la meta`}.`] : [],
-      ...(comparacion?.razones ?? []).map((r2) => quitar2(`${r2.texto}.`)),
+      ...new Set([...(comparacion?.razones ?? []).map((r2) => r2.texto), ...ms.flatMap((m) => reconstruidas(e3, m.id).map(reconstruida))].map((t) => quitar2(`${t}.`))),
       ...ms.flatMap((m) => [...Map.groupBy(noAportan(e3, orden, m.id), (x2) => enLista(x2.faltan.map((v) => `"${nombreVariable(v)}"`)))].map(([faltan, l]) => `${m.nombre}: ${enLista(l.map((x2) => `"${quitar2(x2.fuente.nombre)}"${x2.registros < x2.de ? ` (${x2.registros} de ${x2.de} registros)` : ""}`))} no ${l.length > 1 ? "traen" : "trae"} ${faltan} y no ${l.length > 1 ? "entran" : "entra"} en esta cifra.`)),
       ...cambios[0] === "indicador añadido" ? ["El indicador se añadió después de fijar la definición."] : cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => {
         const c = contraFijada(e3, m.id);
@@ -30770,7 +30778,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   function Mapa({ e: e3, orden, sel, acciones: a }) {
     const [texto4, buscar3] = useSesion("mapa.texto", ""), [solo, verSolo] = useSesion("mapa.solo", false, true), grande = e3.variables.length + e3.indicadores.length > GRANDE;
     const vista = grande ? vistaDelMapa(e3, texto4, sel, solo) : null, visibles = vista ? [...vista.variables, "/", ...vista.indicadores].join() : "", ve = (v) => !vista || vista.variables.has(v.id);
-    const caja = (0, import_react40.useRef)(null), lineas = useLineas(caja, e3, visibles), [conectando, conectar2] = (0, import_react40.useState)(null), u = usos(e3), entre = internas(e3);
+    const caja = (0, import_react40.useRef)(null), lineas = useLineas(caja, e3, visibles), [marcada, conectar2] = (0, import_react40.useState)(null), conectando = e3.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e3), entre = internas(e3);
     const soltar = (id, destino) => {
       conectar2(null);
       const [t, d, lugar3] = destino.split(":");
@@ -32377,7 +32385,8 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
                   ", ",
                   contar2(f.filas.length, "registro", "registros"),
                   ", ",
-                  fecha(f.cargada)
+                  fecha(f.cargada),
+                  f.origen && OBTENCION.some(([o2]) => o2 === f.origen) && `. Datos obtenidos ${OBTENCION.find(([o2]) => o2 === f.origen)[1].toLowerCase().replace(",", "")}`
                 ] })
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("div", { className: "botones", children: [
@@ -32407,7 +32416,10 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
                 /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("dt", { children: nombreVariable(v) }),
                 /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("dd", { children: f.columnas[v.id] ? /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("code", { children: f.columnas[v.id] }) : trae(f, v.id) ? `${v.opciones?.find((o2) => o2.valor === f.fijos[v.id])?.rotulo}, igual en todo el archivo` : /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("span", { className: "apagado", children: "Sin columna" }) })
               ] }, v.id)) }),
-              /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { className: "rejilla rejilla--justa", children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(Campo, { rotulo: "Medición", children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("select", { value: f.medicion, onChange: (x2) => poneF(f.id, { medicion: x2.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x2.target.value).toLowerCase()}`), children: medicionesPara(e3, f.medicion).map((y) => /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("option", { value: y.id, children: y.nombre }, y.id)) }) }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("div", { className: "rejilla rejilla--justa", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(Campo, { rotulo: "Medición", children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("select", { value: f.medicion, onChange: (x2) => poneF(f.id, { medicion: x2.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x2.target.value).toLowerCase()}`), children: medicionesPara(e3, f.medicion).map((y) => /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("option", { value: y.id, children: y.nombre }, y.id)) }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(Campo, { rotulo: "Obtención de los datos", children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("select", { value: f.origen ?? "", onChange: (x2) => poneF(f.id, { origen: x2.target.value || void 0 }, `Obtención de "${f.nombre}": ${OBTENCION.find(([o2]) => o2 === x2.target.value)[1].toLowerCase()}`), children: OBTENCION.map(([o2, t]) => /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("option", { value: o2, children: t }, o2)) }) })
+              ] }),
               /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(Equivalencia, { f, preguntas: deIndicadores(f), poner: (c, texto4) => poneF(f.id, c, texto4) })
             ] })
           ] }, f.id);

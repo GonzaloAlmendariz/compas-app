@@ -97,7 +97,7 @@ const GRANDE = 16; // desde aquí hacen falta un buscador y ver solo una parte
 export function Mapa({ e, orden, sel, acciones: a }) {
   const [texto, buscar] = useSesion("mapa.texto", ""), [solo, verSolo] = useSesion("mapa.solo", false, true), grande = e.variables.length + e.indicadores.length > GRANDE;
   const vista = grande ? vistaDelMapa(e, texto, sel, solo) : null, visibles = vista ? [...vista.variables, "/", ...vista.indicadores].join() : "", ve = (v) => !vista || vista.variables.has(v.id);
-  const caja = useRef(null), lineas = useLineas(caja, e, visibles), [conectando, conectar] = useState(null), u = usos(e), entre = internas(e);
+  const caja = useRef(null), lineas = useLineas(caja, e, visibles), [marcada, conectar] = useState(null), conectando = e.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e), entre = internas(e);
   const soltar = (id, destino) => { conectar(null); const [t, d, lugar] = destino.split(":"); if (t === "i") a.conectar(id, d, lugar || undefined, "mapa"); else if (d !== id) (esConteo(variableDe(e, d)) ? a.contar : a.saltar)(d, id); };
   const [arrastre, empezar] = useArrastre(soltar), activo = conectando ?? arrastre?.id, elegido = sel?.tipo === "i" ? e.indicadores.find((i) => i.id === sel.id) : null;
 

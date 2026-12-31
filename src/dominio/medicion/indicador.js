@@ -2,7 +2,7 @@
 //
 // porcentaje: cifra = suman / con dato. mínimo: si ningún registro por revisar sumara. máximo: si todos sumaran
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
-import { MEDICIONES, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { aporta, aportaRegistro, entra, limites, suma, valorDe } from "./evaluar.js";
 import { categoria, conRespuestaDeAdentro, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 import { clave } from "../util.js";
@@ -194,6 +194,9 @@ export function alcance(e, orden, pendientes, repetidos) {
   return out;
 }
 
+/** Fuentes de una medición que entran en el indicador elegido y se reconstruyeron después. */
+export const reconstruidas = (e, m) => { const i = elegido(e), l = i ? preguntasDelIndicador(e, i) : []; return e.fuentes.filter((f) => f.medicion === m && i && f.origen && reconstruida(f) && participa(e, f, i, l)); };
+
 /** Una fuente entra en un indicador si trae todas sus preguntas, o algunas y las demás están en otras fuentes de la misma medición. */
 const participa = (e, f, i, preguntas) => aporta(e, f, i) || (preguntas.some((v) => trae(f, v.id)) && preguntas.every((v) => e.fuentes.some((x) => x.medicion === f.medicion && trae(x, v.id))));
 
@@ -203,6 +206,7 @@ export function equivalencia(e, a, b) {
   for (const f of e.fuentes.filter((x) => (x.medicion === a || x.medicion === b) && i && participa(e, x, i, preguntas))) {
     const con = (estado) => preguntas.filter((v) => trae(f, v.id) && (f.preguntas[v.id] ?? "sin_confirmar") === estado), nombres = (l) => l.map((v) => `"${nombreVariable(v)}"`).join(", ");
     const no = con("distinta"), duda = con("sin_confirmar");
+    if (reconstruida(f)) razones.push({ nivel: "reservas", texto: reconstruida(f) });
     if (no.length) razones.push({ nivel: "no", texto: `"${f.nombre}" usó ${una ? "una pregunta que no es equivalente" : `una pregunta que no es equivalente en ${nombres(no)}`}` });
     if (duda.length) razones.push({ nivel: "reservas", texto: `Falta confirmar si ${una ? `la pregunta de "${f.nombre}" es equivalente` : `"${f.nombre}" preguntó lo mismo en ${nombres(duda)}`}` });
     for (const v of preguntas) {
