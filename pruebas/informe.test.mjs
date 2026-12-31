@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
 import { JSDOM } from "jsdom";
 globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
-import { crucesAparte, escribirInforme, escribirResumen, repartirCruces } from "../src/datos/docx.js";
+import { crucesAparte, escribirInforme, escribirResumen, repartirCruces, textoGrupos } from "../src/datos/docx.js";
 import { escribirPresentacion, laminasDe, repartir } from "../src/datos/pptx.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
@@ -80,7 +80,7 @@ test("informe: Word completo, con los gráficos y sus datos", async () => {
 });
 test("informe: PowerPoint, con una lámina por cruce y sin láminas vacías", () => {
   const e = structuredClone(ESTUDIO_EJEMPLO), n = (x) => Object.keys(bienArmado(escribirPresentacion(de(x), HOY))).filter((k) => /slides\/slide\d+\.xml$/.test(k)).length;
-  assert.equal(n(e), 6); e.informe = { textos: { conclusiones: "Una", recomendaciones: "Dos" } }; assert.equal(n(e), 8);
+  assert.equal(n(e), 7); e.informe = { textos: { conclusiones: "Una", recomendaciones: "Dos" } }; assert.equal(n(e), 9);
 });
 test("informe: desactualizado por los datos o por los textos que usa", () => {
   const e = chico(), con = (t) => ({ ...e.informe, textos: { ...e.informe?.textos, ...t } });
@@ -94,7 +94,7 @@ test("informe: en la app, descargar, escribir un texto y conservarlo al deshacer
   const a = await abrirApp({ hash: "#entregas-informes" }); assert.match(a.texto("main"), /Faltan 7 textos/);
   await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-.*\.docx$/); assert.match(a.texto(".vigencia"), /^Vigente/);
   await a.escribir("Conclusiones", "La cifra subió"); assert.match(a.texto(".vigencia"), /^Desactualizado.*cambiaron los textos del equipo/); assert.match(a.texto("main"), /Faltan 6 textos/);
-  await a.pulsar("Presentación"); assert.equal(a.d.querySelectorAll(".lamina").length, 7); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
+  await a.pulsar("Presentación"); assert.equal(a.d.querySelectorAll(".lamina").length, 8); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
   await a.pulsar("Archivos"); assert.match(a.texto("main"), /Expediente en Excel/); assert.equal(a.trabajo().estudio.informe.textos.conclusiones, "La cifra subió");
   assert.deepEqual(a.errores, []); a.w.close();
 });
@@ -117,4 +117,20 @@ test("informe: datos personales, retirados de las fuentes y avisados en los text
   const e = chico(); e.fuentes[0].nombre = "Lista de Rosa Inventada, 987654321"; e.fuentes[0].pregunta = "sin_confirmar"; e.informe = { textos: { campo: "Escribir a ana@ejemplo.pe" } };
   const m = de(e), d = strFromU8(unzipSync(escribirInforme(m, HOY))["word/document.xml"]); assert.ok(!/Inventada|987654321/.test(d)); assert.match(d, /dato retirado/); assert.ok(d.includes("ana@ejemplo.pe"));
   assert.deepEqual(personalesEnTextos(e, ordenar(e)), { campo: ["ana@ejemplo.pe"] });
+});
+test("informe: tres mediciones, con su evolución", () => {
+  const e = chico(); e.fuentes.push(fuente("seguimiento", ["si", "si", "si", "no", "no"])); const m = de(e); // 2 de 4, 3 de 5 y 4 de 5
+  assert.deepEqual(m.mediciones.map((x) => [x.id, x.cifra]), [["base", 50], ["seguimiento", 60], ["cierre", 80]]); assert.deepEqual(m.fuentes.map((x) => x.medicion), ["Línea base", "Seguimiento", "Cierre"]);
+  const p = bienArmado(escribirInforme(m, HOY)); assert.match(p["word/document.xml"], /Evolución/); assert.match(p["word/charts/chart1.xml"], /<c:v>50<\/c:v>.*<c:v>60<\/c:v>.*<c:v>80<\/c:v>/); bienArmado(escribirPresentacion(m, HOY));
+  const [cab, total] = hojasDeSeguimiento([m])[0].filas, en = (n) => total[cab.findIndex((c) => c.v === n)]; assert.deepEqual([en("Seguimiento").v, en("Cambio, en puntos").f, en("Avance hacia la meta").f], [60, "I2-E2", "(I2-E2)/(L2-E2)*100"]);
+});
+test("informe: comparación entre grupos y decisiones con efecto", () => {
+  // A: 2 de 3 y 3 de 3, sube 33.3. B: 0 de 1 y 1 de 2, sube 50; con el dato por revisar, de 0 a 50. Entre ambos -16.7, de -16.7 a 33.3
+  const e = chico(); e.padron = [1, 2, 3, 4, 5].map((n) => ({ codigo: `00${n}`, grupo: n < 4 ? "A" : "B" })); const m = de(e), { entre } = m.grupos;
+  assert.deepEqual(m.grupos.filas.map((g) => r1(g.cambio.valor)), [33.3, 50]); assert.deepEqual([entre.valor, entre.minimo, entre.maximo].map(r1), [-16.7, -16.7, 33.3]);
+  assert.match(textoGrupos(m), /−16\.7 puntos.*entre −16\.7 y \+33\.3.*no demuestra qué la causó/); assert.equal(m.decisiones.total, 0);
+  // "quizá" pasa a "Sí": 3 de 5, 60 %. Con "No" habría sido 2 de 5, 40 %
+  e.valores["respuesta|base|=quiza"] = { valor: "si", autor: "Ana", fecha: HOY, motivo: "Prueba" }; const d = de(e).decisiones;
+  assert.deepEqual([d.total, d.conEfecto.length, d.conEfecto[0].cifra, d.conEfecto[0].minimo, d.conEfecto[0].maximo], [1, 1, 60, 40, 40]);
+  const w = bienArmado(escribirInforme(de(e), HOY))["word/document.xml"]; assert.match(w, /Decisiones con efecto en la cifra/); assert.match(w, /La única decisión sobre la respuesta mueve la cifra/);
 });

@@ -25,3 +25,4 @@
 .seguimiento { overflow-x: auto; } .seguimiento :is(th, td) { padding: var(--e-2) var(--e-3); white-space: nowrap; font-variant-numeric: tabular-nums; } .seguimiento thead th { white-space: normal; min-width: 76px; vertical-align: bottom; } .seguimiento :is(th, td):nth-child(n+2) { text-align: right; }
 .seguimiento tr > :first-child { position: sticky; left: 0; background: var(--superficie); text-align: left; } .seguimiento tbody th { font-size: inherit; font-weight: 500; color: var(--tinta); border-bottom: 1px solid var(--linea); } .seguimiento tbody tr:last-child th { border-bottom: 0; } .seguimiento tbody th span { display: block; font-size: var(--t-nota); font-weight: 400; color: var(--tinta-2); }
 .seguimiento tr.seguimiento__total > :is(th, td) { font-weight: 600; background: var(--marca-fondo); }
+.lamina__fila { display: flex; align-items: center; border-bottom: 1px solid var(--linea); }

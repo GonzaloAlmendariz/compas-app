@@ -2,7 +2,7 @@
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
 import { TEXTOS } from "../dominio/medicion/informe.js";
-import { CAB, COLOR as C, LETRA, NS, REL, esc, graficoPuntos, graficoRespuestas, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
+import { CAB, COLOR as C, LETRA, NS, REL, esc, graficoEvolucion, graficoPuntos, graficoRespuestas, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
 const W = `${NS}/wordprocessingml/2006/main`, ANCHO = 9638; // 17 cm en veinteavos de punto
 const CORTO = 4, LARGO = 10; // categorías que caben en media página y en una línea
@@ -43,20 +43,34 @@ function piezas(m) {
   const grafico = (g, alto, texto, ancho = 17) => { graficos.push(g); const n = graficos.length; return `<w:p><w:pPr><w:keepNext/><w:spacing w:after="60"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${Math.round(ancho * 360000)}" cy="${Math.round(alto * 360000)}"/><wp:docPr id="${n}" name="Gráfico ${n}" descr="${esc(texto)}"/><wp:cNvGraphicFramePr/>${marcoGrafico(`rIdG${n}`)}</wp:inline></w:drawing></w:r></w:p>`; };
   const equipo = (id) => { const t = m.textos[id]; return t ? t.split(/\n+/).map((x) => p(r(x))).join("") : `<w:p><w:r><w:rPr><w:color w:val="${C.tinta2}"/><w:shd w:val="clear" w:color="auto" w:fill="F7ECCB"/></w:rPr><w:t>[Pendiente: ${esc(TEXTOS.find((x) => x.id === id).nombre.toLowerCase())}]</w:t></w:r></w:p>`; };
   const muestra = (c) => r("\u25CF ", { c, s: 9 }), leyenda = p([...(m.dos ? [muestra(C.base), r(`${nombres[0]}    `, { c: C.tinta2, s: 9 })] : []), muestra(C.marca), r(nombres.at(-1), { c: C.tinta2, s: 9 }), ...(m.meta === null ? [] : [r(`    - - -  Meta ${m.meta}\u00a0%`, { c: C.tinta2, s: 9 })])].join(""), { antes: 240, despues: 0, junto: 1 });
-  const u = m.ultima, a = m.primera, { cifras, pie } = resumenDe(m);
+  const { cifras, pie } = resumenDe(m);
   const indicadores = cifras.map((x, i) => cifra(...x, !i)), resto = cifras.length - 1, wK = resto ? [ANCHO - resto * 2150, ...Array(resto).fill(2150)] : [ANCHO];
   const filasDeCruces = repartirCruces(m.cruces), cruce = (c, ancho) => h2(c.nombre) + grafico(graficoPuntos(c, nombres, m.meta, m.cambio !== null), 4, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + p(r(porBase(m, c), { c: C.tinta3, s: 8.5 }));
   const pieDatos = pie.map((x) => bloque(...x));
-  return { graficos, nombres, grafico, equipo, leyenda, u, a, filasDeCruces, cruce, cabecera: () => tabla(wK, [indicadores], { lineas: 0, alto: 0 }), respuestas: () => grafico(graficoRespuestas(m.distribucion), m.dos ? 3.2 : 2.4, m.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + p(r(`Porcentaje de ${m.varios} con dato.`, { c: C.tinta3, s: 8.5 })), pie: () => tabla(Array(pieDatos.length).fill(Math.floor(ANCHO / pieDatos.length)), [pieDatos], { lineas: 0, fondo: C.suave, margen: 160, alto: 140 }) };
+  return { graficos, nombres, equipo, leyenda, filasDeCruces, cruce, cabecera: () => tabla(wK, [indicadores], { lineas: 0, alto: 0 }), evolucion: () => (m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null), 4, m.mediciones.map((x) => `${x.nombre}: ${pc(x.cifra)}`).join("; ")) + p(r(`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.meta}\u00a0%.`}`, { c: C.tinta3, s: 8.5 }))), respuestas: () => grafico(graficoRespuestas(m.distribucion), 1.5 + m.distribucion.length * 0.85, m.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + p(r(`Porcentaje de ${m.varios} con dato.`, { c: C.tinta3, s: 8.5 })), pie: () => tabla(Array(pieDatos.length).fill(Math.floor(ANCHO / pieDatos.length)), [pieDatos], { lineas: 0, fondo: C.suave, margen: 160, alto: 140 }) };
 }
 
 const filaDe = (d, i) => { const f = d.filasDeCruces[i]; return f.length > 1 ? tabla([ANCHO / 2, ANCHO / 2], [f.map((c) => d.cruce(c, 8.1))], { lineas: 0, alto: 0 }) + p(r("", { s: 2 }), { despues: 0 }) : d.cruce(f[0], 17); };
 const nuevaPagina = (t) => `<w:p><w:pPr><w:pStyle w:val="Ttulo1"/><w:pageBreakBefore/><w:spacing w:before="0"/></w:pPr>${r(t)}</w:p>`;
 
+const DECISIONES = 10; // las que más mueven la cifra
+const textoDecisiones = ({ decisiones: { conEfecto, total } }) => `${total === 1 ? "La única decisión sobre la respuesta mueve" : `${conEfecto.length} de ${total} decisiones sobre la respuesta ${conEfecto.length === 1 ? "mueve" : "mueven"}`} la cifra${conEfecto.length > DECISIONES ? `. Se muestran las ${DECISIONES} de mayor efecto` : ""}. La última columna es la cifra que habría si la decisión hubiera sido otra, de una en una.`;
+/** Cambio de cada grupo y diferencia entre ambos cambios. */
+export function filasDeGrupos(m) {
+  const par = (x) => (x.cifra === null ? "Sin dato" : `${pc(x.cifra)}\n${x.si} de ${x.conDato}`), rango = (c) => (Math.abs(c.maximo - c.minimo) < 0.05 ? "Sin datos por revisar" : `De ${signo(c.minimo)} a ${signo(c.maximo)}`);
+  return m.grupos.filas.map((g) => [g.nombre, par(g.antes), par(g.despues), g.cambio ? signo(g.cambio.valor) : "Sin dato", g.cambio ? rango(g.cambio) : ""]);
+}
+export function textoGrupos(m) {
+  const { filas: [x, y], entre } = m.grupos;
+  return entre ? `El cambio de "${x.nombre}" menos el de "${y.nombre}" es de ${signo(entre.valor)} puntos porcentuales. Con los datos por revisar, estaría entre ${signo(entre.minimo)} y ${signo(entre.maximo)}. Esta diferencia describe los datos y no demuestra qué la causó.` : "";
+}
+const gruposDe = (m, nombres) => (m.grupos ? [h2("Comparación entre grupos"), tabla([2838, 1700, 1700, 1500, 1900], [["Grupo", ...nombres, "Cambio, en puntos", "Rango del cambio"], ...filasDeGrupos(m)], { cabeza: 1 }), ...(textoGrupos(m) ? [p(r(textoGrupos(m), { s: 9.5, c: C.tinta2 }), { antes: 120 })] : [])] : []);
+
 /** @param m objeto de informe() @param hoy fecha AAAA-MM-DD @returns Uint8Array */
 export function escribirInforme(m, hoy) {
-  const d = piezas(m), { nombres, equipo, u, a } = d;
-  const seguimiento = tabla(m.dos ? [3638, 1500, 1500, 1500, 1500] : [5638, 2000, 2000], [["Indicador", ...nombres, ...(m.dos ? ["Cambio, en puntos"] : []), "Meta"], [p(r(m.indicador, { b: 1, s: 9.5 }), { despues: 0 }), ...(m.dos ? [a, u] : [a]).map((x) => p(r(pc(x.cifra), { b: 1, s: 9.5 }), { despues: 0 }) + p(r(`${x.si} de ${x.conDato}`, { c: C.tinta3, s: 8.5 }), { despues: 0 })), ...(m.dos ? [m.cambio === null ? "No comparable" : signo(m.cambio)] : []), m.meta === null ? "Sin meta" : `${m.meta}\u00a0%`]], { cabeza: 1 })
+  const d = piezas(m), { nombres, equipo } = d;
+  const ms = m.mediciones, k = Math.floor(6000 / (ms.length + (m.dos ? 2 : 1)));
+  const seguimiento = tabla([ANCHO - k * (ms.length + (m.dos ? 2 : 1)), ...Array(ms.length + (m.dos ? 2 : 1)).fill(k)], [["Indicador", ...ms.map((x) => x.nombre), ...(m.dos ? ["Cambio, en puntos"] : []), "Meta"], [p(r(m.indicador, { b: 1, s: 9.5 }), { despues: 0 }), ...ms.map((x) => p(r(pc(x.cifra), { b: 1, s: 9.5 }), { despues: 0 }) + p(r(`${x.si} de ${x.conDato}`, { c: C.tinta3, s: 8.5 }), { despues: 0 })), ...(m.dos ? [m.cambio === null ? "No comparable" : signo(m.cambio)] : []), m.meta === null ? "Sin meta" : `${m.meta}\u00a0%`]], { cabeza: 1 })
     + (m.avance === null || m.avance <= 0 || m.avance >= 100 ? "" : p(r(`Avance hacia la meta: ${redondear(m.avance, 0)}\u00a0%. Es el cambio logrado entre ambas mediciones, dividido entre el cambio que pedía la meta.`, { c: C.tinta2, s: 9.5 }), { antes: 120 }));
 
   const cuerpo = [
@@ -68,12 +82,13 @@ export function escribirInforme(m, hoy) {
     h2("Fuentes"), tabla([4238, 1800, 1800, 1800], [["Fuente", "Medición", "Registros", "Carga"], ...m.fuentes.map((f) => [f.nombre, f.medicion, f.registros, fecha(f.cargada)])], { cabeza: 1 }), h2("Muestra y trabajo de campo"), equipo("campo"),
     h1("Seguimiento del indicador"), seguimiento,
     nuevaPagina(m.indicador), d.cabecera(),
-    h2(m.pregunta), d.respuestas(),
+    d.evolucion(), h2(m.pregunta), d.respuestas(),
     ...(m.cruces.length ? [d.leyenda] : []), ...d.filasDeCruces.map((_, i) => filaDe(d, i)),
-    d.pie(), h2("Comentario"), equipo("comentario"),
+    d.pie(), ...gruposDe(m, nombres), h2("Comentario"), equipo("comentario"),
     h1("Limitaciones"), ...m.limitaciones.map((x) => p(x, { lista: 1 })), equipo("limitaciones"),
     h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), equipo("recomendaciones"),
     nuevaPagina("Anexo. Preguntas y valores"), tabla([2000, 3638, 2500, 1500], [["Variable", "Pregunta", "Valores", "Uso"], ...m.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
+    ...(m.decisiones.conEfecto.length ? [h1("Anexo. Decisiones con efecto en la cifra"), p(r(textoDecisiones(m))), tabla([1500, 2500, 2338, 1200, 2100], [["Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...m.decisiones.conEfecto.slice(0, DECISIONES).map((x) => [x.medicion, x.nombre + (x.fuente ? `\n${x.fuente}` : ""), x.elegido, x.registros, x.minimo === x.maximo ? pc(x.minimo) : `${pc(x.minimo)} a ${pc(x.maximo)}`])], { cabeza: 1 })] : []),
     p(r("La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.", { c: C.tinta2, s: 9.5 }), { antes: 160 }),
   ].join("");
   return documento(m, cuerpo, d.graficos);

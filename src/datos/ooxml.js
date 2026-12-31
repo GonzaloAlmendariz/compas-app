@@ -86,3 +86,12 @@ export function graficoPuntos(cruce, nombres, meta, unir = true, t = 9) {
   return { clase: "puntos", t, unir, meta: linea ? meta : null, filas: [[cruce.nombre, ...nombres, ...(linea ? ["Meta"] : [])], ...F.map((f, i) => [f.nombre, ...xs.map((x) => x[i]), ...(linea ? [meta] : [])])],
     xml: area(`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${nombres.map((_, j) => serieDe(j)).join("")}${dos && unir ? `<c:hiLowLines><c:spPr><a:ln w="28575">${relleno("B4B6DF")}</a:ln></c:spPr></c:hiLowLines>` : ""}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${linea ? lineaMeta(k, n, cats, meta) : ""}${ejeC(1, 2, "b", t)}${ejeV(2, 1, "l", t - 1, { unidad: 50, max: 112 })}`) };
 }
+
+/** La cifra de cada medición, unidas en orden. */
+export function graficoEvolucion(mediciones, meta, unir = true, t = 9) {
+  const cats = mediciones.map((m) => m.nombre), n = cats.length, xs = mediciones.map((m) => v1(m.cifra)), linea = meta !== null && n > 1;
+  const etiqueta = `<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${relleno("FFFFFF")}${SIN}</c:spPr>${letra(t, COLOR.tinta, 1)}<c:dLblPos val="t"/>${ver(1)}`;
+  const s = `<c:ser>${serie(0, "B", "Cifra")}<c:spPr>${unir ? `<a:ln w="28575" cap="rnd">${relleno(COLOR.marca)}<a:round/></a:ln>` : "<a:ln><a:noFill/></a:ln>"}</c:spPr><c:marker><c:symbol val="circle"/><c:size val="9"/><c:spPr>${relleno(COLOR.marca)}<a:ln w="9525">${relleno("FFFFFF")}</a:ln></c:spPr></c:marker><c:dLbls>${etiqueta}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col("B", n), xs)}</c:val><c:smooth val="0"/></c:ser>`;
+  return { clase: "evolucion", t, unir, meta: linea ? meta : null, filas: [["Medición", "Cifra", ...(linea ? ["Meta"] : [])], ...cats.map((c, i) => [c, xs[i], ...(linea ? [meta] : [])])],
+    xml: area(`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${s}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${linea ? lineaMeta(1, n, cats, meta) : ""}${ejeC(1, 2, "b", t)}${ejeV(2, 1, "l", t - 1, { unidad: 50, max: 112 })}`) };
+}

@@ -1,7 +1,7 @@
 // Vista previa de los informes. Usa las mismas cifras, piezas y gráficos que los archivos. Los colores son los del archivo, no los de la app.
 import { useMemo } from "react";
 import { crucesAparte, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
-import { COLOR as C, graficoPuntos, graficoRespuestas } from "../../datos/ooxml.js";
+import { COLOR as C, graficoEvolucion, graficoPuntos, graficoRespuestas } from "../../datos/ooxml.js";
 import { laminasDe } from "../../datos/pptx.js";
 import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
 import { fecha } from "../../textos/formatos.js";
@@ -29,8 +29,9 @@ function Grafico({ g, w, h, k = 4 / 3 }) {
         const a = paso / (n * 1.08 + (filas.length < 4 ? 1.5 : 0.6)), izq = centro(i) - (a * (n * 1.08 - 0.08)) / 2;
         return <g key={i}>{nombre}{v.map((p, j) => { const x = izq + j * a * 1.08, dentro = g.meta !== null && p >= 10 && p <= g.meta && p > g.meta - 9; return hay(p) && <g key={j}><rect x={x} y={y(p)} width={a} height={piso - y(p)} fill={`#${color(j)}`} /><Rotulo x={x + a / 2} y={dentro ? y(p) + t * 1.2 : y(p) - t * 0.35} b={j === n - 1} c={dentro && j === n - 1 ? "FFFFFF" : C.tinta}>{uno(p)}</Rotulo></g>; })}</g>;
       }
+      const sigue = g.clase === "evolucion" && g.unir && filas[i + 1];
       const dos = n > 1 && hay(v[0]) && hay(v[1]);
-      return <g key={i}>{nombre}{dos && g.unir && <path d={`M${centro(i)} ${y(v[0])}V${y(v[1])}`} stroke="#B4B6DF" strokeWidth="3" />}
+      return <g key={i}>{nombre}{sigue && <path d={`M${centro(i)} ${y(v[0])}L${centro(i + 1)} ${y(sigue[1])}`} stroke={`#${C.marca}`} strokeWidth="3" />}{dos && g.unir && <path d={`M${centro(i)} ${y(v[0])}V${y(v[1])}`} stroke="#B4B6DF" strokeWidth="3" />}
         {v.map((p, j) => { const o = v[1 - j], abajo = dos && (p === o ? !j : p < o), lado = abajo && p < 12; return hay(p) && <g key={j}><circle cx={centro(i)} cy={y(p)} r={j === n - 1 ? 6 : 5.3} fill={`#${color(j)}`} stroke="#fff" /><Rotulo x={lado ? centro(i) + 9 : centro(i)} y={lado ? y(p) + t * 0.35 : abajo ? y(p) + t * 1.45 : y(p) - t * 0.8} textAnchor={lado ? "start" : "middle"} b={j === n - 1} c={j === n - 1 ? C.tinta : C.tinta2} stroke="#fff" strokeWidth="4" paintOrder="stroke">{uno(p)}</Rotulo></g>; })}</g>;
     })}
     {g.meta !== null && <path d={`M${x0} ${y(g.meta)}H${w}`} stroke={`#${C.tinta2}`} strokeWidth="1.6" strokeDasharray="7 5" />}
@@ -44,7 +45,8 @@ export function PaginaDelIndicador({ m, hoy, breve }) {
       <div className="previa__marco"><div className="hoja-word" role="img" aria-label={`${m.indicador}. ${m.oraciones.join(" ")}`}><div aria-hidden="true">
         {breve ? <><p className="hoja-word__tipo">{m.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p><h2>{m.estudio}</h2><p className="hoja-word__texto">{m.oraciones.join(" ")}</p><h4>{m.indicador}</h4></> : <h3>{m.indicador}</h3>}
         <div className="hoja-word__cifras">{cifras.map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota}</span></p>)}</div>
-        <h4>{m.pregunta}</h4><Grafico g={graficoRespuestas(m.distribucion)} w={642} h={m.dos ? 121 : 91} />
+        {!breve && m.mediciones.length > 2 && <><h4>Evolución</h4><Grafico g={graficoEvolucion(m.mediciones, m.meta, m.cambio !== null)} w={642} h={151} /></>}
+        <h4>{m.pregunta}</h4><Grafico g={graficoRespuestas(m.distribucion)} w={642} h={57 + m.distribucion.length * 32} />
         {m.cruces.length > 0 && <p className="hoja-word__leyenda">{nombres.map((n, i) => <span key={n}><i style={{ background: `#${i === nombres.length - 1 ? C.marca : C.base}` }} />{n}</span>)}{m.meta !== null && <span><i className="discontinua" />Meta {m.meta} %</span>}</p>}
         {filas.map((fila) => <div key={fila[0].nombre} className="hoja-word__cruces">{fila.map((c) => <div key={c.nombre}><h4>{c.nombre}</h4><Grafico g={graficoPuntos(c, nombres, m.meta, m.cambio !== null)} w={fila.length > 1 ? 306 : 642} h={151} /><small>{porBase(m, c)}</small></div>)}</div>)}
         {aparte && <small>{aparte}</small>}
@@ -57,6 +59,7 @@ const px = (v) => `calc(var(--u) * ${v})`, lugar = (f) => ({ left: px(f.x), top:
 function Pieza({ f }) {
   if (f.clase === "caja") return <div style={{ ...lugar(f), background: `#${f.color}` }} />;
   if (f.clase === "trazo") return <div style={{ ...lugar(f), borderTop: `${px(2)} ${f.disc ? "dashed" : "solid"} #${f.color}` }} />;
+  if (f.clase === "tabla") return <div style={lugar(f)}>{f.filas.map((q, i) => <div key={i} className="lamina__fila" style={{ height: px(f.alto) }}>{q.map((t, j) => <div key={j} style={{ width: px(f.anchos[j]) }}>{String(t).split("\n").map((l, k) => <p key={k} style={{ fontSize: px(i ? (k ? 15 : 20) : 16), color: `#${i && !k ? C.tinta : C.tinta3}`, fontWeight: i && !k && j < q.length - 1 ? 700 : 400 }}>{l}</p>)}</div>)}</div>)}</div>;
   if (f.clase === "grafico") return <div style={lugar(f)}><Grafico g={f.g} w={f.w} h={f.h} /></div>;
   return <div style={{ ...lugar(f), display: "flex", flexDirection: "column", justifyContent: { t: "start", ctr: "center", b: "end" }[f.ancla], textAlign: f.lado === "r" ? "right" : "left" }}>{f.parrafos.map((q, i) => <p key={i} style={{ marginBottom: px(f.tras), ...(f.vinetas && { display: "list-item", listStyle: "disc", marginLeft: px(24), fontSize: px(q[0][1]), color: `#${q[0][2]}` }) }}>{q.map(([t, s, c, b], k) => <span key={k} style={{ fontSize: px(s), color: `#${c}`, fontWeight: b ? 700 : 400 }}>{t}</span>)}</p>)}</div>;
 }
