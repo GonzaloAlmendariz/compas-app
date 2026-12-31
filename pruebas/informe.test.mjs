@@ -334,6 +334,12 @@ test("informe: con muchos indicadores, cada uno va en una fila y no se pierde ni
   // Solo el comentado tiene lámina propia, con el panel de color de 384 de ancho. Los otros once están en las tablas
   const propias = laminasDe(m, HOY).map((l) => JSON.stringify(l)).filter((l) => l.includes('"w":384,')); assert.ok(propias.length >= 1); assert.ok(propias.every((l) => l.includes(`${deBase[1].nombre}, copia 2`)));
   const w = bienArmado(escribirInforme(m, HOY))["word/document.xml"], lista = w.match(/<w:hyperlink w:anchor="_TocN\d+"[^>]*><w:r><w:t>Tabla /g).length, todas = w.match(/SEQ Tabla /g).length;
-  assert.ok(todas > 40 && lista < todas); assert.match(w, /Las tablas de los anexos no están en esta lista/); assert.match(w, /\\c "Tabla" \\b CuerpoDelInforme/); assert.equal(w.match(/w:name="CuerpoDelInforme"/g).length, 1); assert.equal(w.match(/w:id="8999"/g).length, 2); assert.doesNotMatch(w, /<!--/);
+  assert.match(w, /12 indicadores<\/w:t>/); assert.ok(todas > 40 && lista < todas); assert.match(w, /Las tablas de los anexos no están en esta lista/); assert.match(w, /\\c "Tabla" \\b CuerpoDelInforme/); assert.equal(w.match(/w:name="CuerpoDelInforme"/g).length, 1); assert.equal(w.match(/w:id="8999"/g).length, 2); assert.doesNotMatch(w, /<!--/);
   assert.ok(m.limitaciones.some((x) => /^Todos los indicadores, salvo estos: /.test(x)), "los añadidos después de fijar son 8 de 12"); bienArmado(escribirPresentacion(m, HOY)); assert.match(escribirLectura(m, HOY), /Todos los indicadores, cierre/);
+});
+test("presentación: una tabla que crece no tapa el texto que lleva debajo", () => {
+  const e = structuredClone(ESTUDIO_EJEMPLO); e.indicadores = e.indicadores.slice(0, 1); e.fuentes.filter((f) => f.medicion === "cierre").forEach((f) => { f.filas = f.filas.slice(3); });
+  const m = informe(e, ordenar(e), HOY); assert.ok(m.mismos.solos.length); let vistas = 0; // hay casos en una sola medición: la lámina de casos en ambas lleva una nota debajo
+  for (const l of laminasDe(m, HOY)) for (const z of l) if (z.clase === "tabla") for (const t of l) if (t.clase === "texto" && t.y > z.y) { vistas++; assert.ok(t.y >= z.y + z.h, `${z.filas[0]}: la tabla llega a ${z.y + z.h} y el texto empieza en ${t.y}`); }
+  assert.ok(vistas);
 });

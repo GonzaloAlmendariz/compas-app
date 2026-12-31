@@ -31,7 +31,8 @@ test("página de resultados: sin códigos, sin direcciones externas y con los te
 });
 test("página de resultados: las partes que se quitan no aparecen y los límites se quedan", () => {
   const d = abrir(pagina(E, ["cruces", "respuestas"]), false); assert.equal(d.querySelectorAll(".indicador .cruce, .pregunta").length, 0); assert.match(texto(d.querySelector("#i1")), /Límites de esta cifra/);
-  const uno = structuredClone(E); uno.informe = { incluye: [E.indicadores[0].id] }; assert.equal(abrir(pagina(uno)).querySelector("nav"), null);
+  const todos = abrir(pagina(E)); assert.equal(todos.querySelectorAll(".indicador .volver a[href='#indicadores']").length, E.indicadores.length); assert.ok(todos.querySelector("nav#indicadores"));
+  const uno = structuredClone(E); uno.informe = { incluye: [E.indicadores[0].id] }; assert.equal(abrir(pagina(uno)).querySelector(".volver"), null); assert.equal(abrir(pagina(uno)).querySelector("nav"), null);
 });
 test("página de resultados en la app: vista previa, descarga y vigencia", async () => {
   const a = await abrirApp({ hash: "#entregas-informes" }); await a.pulsar("Página"); assert.match(a.d.querySelector("iframe").getAttribute("srcdoc"), /Agua en seis regiones/); assert.equal(a.d.querySelector("iframe").getAttribute("sandbox"), "allow-scripts");

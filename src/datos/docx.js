@@ -225,6 +225,8 @@ const piezaDeBarras = (b) => ({ g: graficoBarras(b.filas, "Indicador", b.series)
 const barrasEn = (d, b) => { if (!b) return []; return [h2("Indicadores en porcentaje"), ...piezasDeBarras(b).map((x) => d.grafico(x.g, x.cm, x.texto)), d.chico(b.nota)]; };
 
 /** @param M objeto de informe() @param hoy fecha AAAA-MM-DD @returns Uint8Array */
+/** Indicadores de la portada. Si no caben, su cantidad. */
+export const enPortada = (M) => (M.indicadores.length > 8 ? [`${M.indicadores.length} indicadores`] : M.indicadores.map((m) => m.indicador));
 export function escribirInforme(M, hoy) {
   const d = piezas(M), { equipo } = d, L = M.indicadores;
   const definicion = (m) => tabla([2200, ANCHO - 2200], m.definicion.map(([k, v]) => [p(r(k, { b: 1, s: 9.5 }), { despues: 0 }), k === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v]));
@@ -233,7 +235,7 @@ export function escribirInforme(M, hoy) {
   const paginas = L.map((m) => { const x = d.de(m); return [nuevaPagina(m.indicador), x.cabecera(), x.evolucion(), x.respuestas(), ...(m.cruces.length ? [x.leyenda] : []), ...x.filasDeCruces.map((_, i) => filaDe(x, i)), x.pie(), h2("Comentario"), x.comentario(), ...(M.varias && limitesAparte(m).length ? [h2("Límites de esta cifra"), ...limitesAparte(m).map((t) => p(t, { lista: 1 }))] : []), ...(M.varias ? [] : detalle(m, x)), ...(m.notas.length ? [h2(NOTAS_CUALITATIVAS), ...m.notas.flatMap((n) => [p(r(n.texto), { despues: 20, junto: 1 }), p(r(`${n.origen}. ${n.relacion}.`, { c: C.tinta2, s: 9.5 }))])] : []), ...(detalleEnAnexo(M, m) ? [p(r(detalleEnAnexo(M, m), { c: C.tinta2, s: 9.5 }), { antes: 160 })] : [])].join(""); });
   const anexos = L.filter((m) => detalleEnAnexo(M, m)).flatMap((m, i) => [(i ? h1 : nuevaPagina)(tituloDeAnexo(m)), ...detalle(m, d.de(m))]);
   const cuerpo = [
-    logo(M, 7, 2.4, 0), p(r(M.tipo, { c: C.marca, b: 1, s: 12 }), { antes: M.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(M.estudio), { estilo: "Ttulo" }), ...L.slice(0, 8).map((m, i, l) => p(r(m.indicador, { c: C.tinta2, s: M.varias ? 12 : 14 }), { despues: i === l.length - 1 ? 900 : 60 })),
+    logo(M, 7, 2.4, 0), p(r(M.tipo, { c: C.marca, b: 1, s: 12 }), { antes: M.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(M.estudio), { estilo: "Ttulo" }), ...enPortada(M).map((x, i, l) => p(r(x, { c: C.tinta2, s: M.varias ? 12 : 14 }), { despues: i === l.length - 1 ? 900 : 60 })),
     ...M.creditos.map((x) => p(r(x, { s: 11 }), { despues: 40 })), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(M.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
     INDICE, nuevaPagina("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), "<!--tabla:=Indicadores del estudio-->" + seguimientoDe(M), ...barrasEn(d, barrasDe(M)), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"), ...referenciasDe(M),
     h1("Objetivos y alcance"), equipo("objetivos"), imagenesEn(M, "objetivos"),
