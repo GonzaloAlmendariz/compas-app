@@ -20011,6 +20011,21 @@ p > .boton--enlace { min-height: 24px; }
   }
   var APROXIMADO = /^(?:~|≈|±|aprox(?:imadamente)?\.?|mas o menos|unos|unas|alrededor de|cerca de|casi|como)\s*/;
   var VECES = { mil: 1e3, docena: 12, docenas: 12 };
+  var UNIDADES = [
+    { segundo: 1, seg: 1, minuto: 60, min: 60, hora: 3600, hr: 3600, h: 3600, dia: 86400, semana: 604800 },
+    { mes: 1, ano: 12, anio: 12 },
+    { milimetro: 1, mm: 1, centimetro: 10, cm: 10, metro: 1e3, mt: 1e3, m: 1e3, kilometro: 1e6, km: 1e6 },
+    { gramo: 1, g: 1, gr: 1, kilo: 1e3, kilogramo: 1e3, kg: 1e3, tonelada: 1e6, tn: 1e6 },
+    { mililitro: 1, ml: 1, litro: 1e3, lt: 1e3, l: 1e3 },
+    { hectarea: 1e4, ha: 1e4, metro_cuadrado: 1 }
+  ];
+  var singular = (x2) => x2.length > 3 ? x2.replace(/(?<=[^aeiou])es$|s$/, "") : x2.replace(/^(hrs|mts|kgs|lts|has)$/, (y) => y.slice(0, -1));
+  function porUnidad(v, resto) {
+    const dicen = clave(resto).split(/[^a-z]+/).filter(Boolean).map(singular), suyas2 = clave(`${v.unidad ?? ""} ${v.nombre ?? ""} ${v.pregunta ?? ""}`).split(/[^a-z]+/).filter((x2) => x2.length > 1).map(singular), u = dicen[0];
+    const familia = UNIDADES.find((f) => f[u]), suya = suyas2.find((x2) => UNIDADES.some((f) => f[x2]));
+    if (!familia || !suya || suya === u) return 1;
+    return familia[suya] ? familia[u] / familia[suya] : null;
+  }
   function proponerCantidad(v, t) {
     const k = clave(t), sin2 = k.replace(APROXIMADO, ""), cerca = sin2 !== k, dar = (valor2, motivo) => Number.isFinite(valor2) && valor2 >= v.minimo && valor2 <= v.maximo ? { valor: valor2, motivo: cerca ? "Está escrito como aproximado" : motivo, ...cerca && { duda: true } } : null;
     if (/^(ningun[oa]?|nadie|nada)$/.test(k)) return dar(0, "Dice que no hay");
@@ -20023,7 +20038,15 @@ p > .boton--enlace { min-height: 24px; }
     if (v.decimales && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1])) return null;
     const n3 = Number(m[1].replace(",", ".")), resto = m[2].trim(), por2 = VECES[resto.split(/\s+/)[0]];
     if (por2) return dar(n3 * por2, `Dice "${resto.split(/\s+/)[0]}"`);
-    return /(^|\s)(y|o|a|medi[oa]s?|cuartos?|mas|menos|millon(es)?|cient[oa]s?|decenas?|pares?)(\s|$)|^[-+/x*]\s*$|^[-+/x]/.test(resto) ? null : dar(n3, resto ? "Número al inicio del texto" : "Es un número");
+    return /(^|\s)(y|o|a|medi[oa]s?|cuartos?|mas|menos|millon(es)?|cient[oa]s?|decenas?|pares?)(\s|$)|^[-+/x*]\s*$|^[-+/x]/.test(resto) ? null : enSuUnidad(v, n3, resto, dar);
+  }
+  function enSuUnidad(v, n3, resto, dar) {
+    const por2 = resto ? porUnidad(v, resto) : 1;
+    if (por2 === null) return null;
+    const x2 = Math.round(n3 * por2 * 1e6) / 1e6;
+    if (por2 !== 1 && !v.decimales && !Number.isInteger(x2)) return null;
+    const r2 = dar(x2, por2 !== 1 ? `Está en otra unidad: "${resto}"` : resto ? "Número al inicio del texto" : "Es un número");
+    return r2 && por2 !== 1 ? { ...r2, duda: true } : r2;
   }
 
   // src/dominio/medicion/opciones-parecidas.js
@@ -20045,6 +20068,8 @@ p > .boton--enlace { min-height: 24px; }
   var junto = (t) => trozos(t).join("");
   var cifras = (t) => t.replace(/\D/g, "");
   var niega = (t) => trozos(t).filter((x2) => NIEGA.has(x2)).length;
+  var cambiaCorta = (a, b) => a.length > 1 && a.length === b.length && a.some((x2, i2) => x2 !== b[i2] && Math.min(x2.length, b[i2].length) < 4);
+  var esOtraCorta = (rotulo2, crudo) => cambiaCorta(trozos(rotulo2), trozos(crudo));
   function opcionParecida(v, crudo) {
     const t = trozos(crudo), largas = v.opciones.filter((o3) => trozos(o3.rotulo).length);
     if (!t.length || /\?/.test(crudo)) return null;
@@ -20059,7 +20084,7 @@ p > .boton--enlace { min-height: 24px; }
     }
     const enteras = t.map((x2, i2) => i2 < t.length - 1 && ABREVIADAS[x2] || x2), b = bolsa(enteras);
     if (!b.replaceAll(" ", "")) return null;
-    return unica((o3) => enteras.join(" ") === trozos(o3.rotulo).join(" "), "Es una abreviatura de una sola opción") ?? unica((o3) => bolsa(trozos(o3.rotulo)) === b, "Tiene las mismas palabras que una sola opción") ?? (junto(crudo).length >= 5 ? unica((o3) => difierenEnUna(junto(o3.rotulo), enteras.join("")), "Se distingue en una letra de una sola opción", true) : null);
+    return unica((o3) => enteras.join(" ") === trozos(o3.rotulo).join(" "), "Es una abreviatura de una sola opción") ?? unica((o3) => bolsa(trozos(o3.rotulo)) === b, "Tiene las mismas palabras que una sola opción") ?? (junto(crudo).length >= 5 ? unica((o3) => difierenEnUna(junto(o3.rotulo), enteras.join("")) && !cambiaCorta(trozos(o3.rotulo), enteras), "Se distingue en una letra de una sola opción", true) : null);
   }
   function nombraVarias(v, crudo) {
     const partes5 = clave(crudo).split(/\s+[yoe]\s+|[,/;+&]|\s-\s/).map((x2) => x2.trim()).filter(Boolean);
@@ -20131,7 +20156,7 @@ p > .boton--enlace { min-height: 24px; }
       const x2 = consonantes(o3.rotulo);
       return x2.length >= 3 && (x2.startsWith(c) || c.startsWith(x2)) && !matiza(o3);
     }) : null;
-    return raiz ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : opcionParecida(v, crudo);
+    return raiz && !esOtraCorta(rotuloDe(v, raiz), k) ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : opcionParecida(v, crudo);
   }
   var SIN_DATO = /^([-–—.*?]+|s\.?\s*[/-]?\s*d\.?|s\/i|n\.?\s*[/-]?\s*d\.?|sin (dato|datos|informacion|registro)|no (registra|registrado|disponible)|null|nan)$/;
   var diceSinDato = (t) => SIN_DATO.test(clave(t));
@@ -23715,7 +23740,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     }
     const unidas = [...grupos.values()].filter((g) => g.length > 1).map((g) => {
       const cab = g[0].t.filas[0].filter(Boolean);
-      return { nombre: g.length === 2 ? `${g[0].h.nombre} y ${g[1].h.nombre}, unidas` : `${g.length} hojas unidas`, filas: [[...cab, DE_HOJA], ...g.flatMap(({ h, t }) => {
+      return { nombre: g.length === 2 ? `${g[0].h.nombre} y ${g[1].h.nombre}, unidas` : `${g.length} hojas unidas`, de: g.map((x2) => x2.h.nombre), filas: [[...cab, DE_HOJA], ...g.flatMap(({ h, t }) => {
         const lugar3 = cab.map((c) => t.filas[0].findIndex((x2) => clave(x2) === clave(c)));
         return t.filas.slice(1).map((f) => [...lugar3.map((j) => f[j] ?? ""), h.nombre]);
       })] };
@@ -23730,7 +23755,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       if (h.filas.length > 300 || ancho < 2 || filas2.slice(0, 20).some((f) => hallados(f) > 1)) return [];
       const j = [0, 1, 2].map((k) => ({ k, n: hallados(filas2.map((f) => f[k] ?? "")) })).sort((a, b) => b.n - a.n || a.k - b.k)[0];
       if (j.n < 2) return [];
-      return [{ nombre: `${h.nombre}${GIRADA}`, filas: Array.from({ length: ancho - j.k }, (_, c) => filas2.map((f) => f[c + j.k] ?? "")).filter((f, c) => !c || f.some((x2) => limpio(x2))) }];
+      return [{ nombre: `${h.nombre}${GIRADA}`, de: h.de ?? [h.nombre], filas: Array.from({ length: ancho - j.k }, (_, c) => filas2.map((f) => f[c + j.k] ?? "")).filter((f, c) => !c || f.some((x2) => limpio(x2))) }];
     });
     return [...giradas, ...hojas2];
   }
@@ -24053,11 +24078,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   }
 
   // src/dominio/medicion/registro.js
-  var UNIDADES = ["hogar", "vivienda", "familia", "productor", "productora", "agricultor", "agricultora", "beneficiario", "beneficiaria", "participante", "usuario", "usuaria", "escuela", "colegio", "institución educativa", "estudiante", "docente", "director", "directora", "madre", "niño", "niña", "adolescente", "joven", "paciente", "trabajador", "trabajadora", "empresa", "negocio", "organización", "asociación", "cooperativa", "comunidad", "parcela", "finca", "taller", "establecimiento de salud", "puesto de salud", "municipalidad", "comerciante", "artesano", "artesana", "emprendedor", "emprendedora"];
+  var UNIDADES2 = ["hogar", "vivienda", "familia", "productor", "productora", "agricultor", "agricultora", "beneficiario", "beneficiaria", "participante", "usuario", "usuaria", "escuela", "colegio", "institución educativa", "estudiante", "docente", "director", "directora", "madre", "niño", "niña", "adolescente", "joven", "paciente", "trabajador", "trabajadora", "empresa", "negocio", "organización", "asociación", "cooperativa", "comunidad", "parcela", "finca", "taller", "establecimiento de salud", "puesto de salud", "municipalidad", "comerciante", "artesano", "artesana", "emprendedor", "emprendedora"];
   var POR_PALABRA = (u) => u.split(" ").map((p2) => /^(?:de|salud)$/.test(p2) ? p2 : plural(p2)).join(" ");
   function registroEn(...textos3) {
     for (const t of textos3) {
-      const k = ` ${clave(t).replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ")} `, hay = UNIDADES.flatMap((uno2) => {
+      const k = ` ${clave(t).replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ")} `, hay = UNIDADES2.flatMap((uno2) => {
         const varios = POR_PALABRA(uno2), en = [uno2, varios].map((x2) => k.indexOf(` ${clave(x2)} `)).filter((n3) => n3 >= 0);
         return en.length ? [{ uno: uno2, varios, en: Math.min(...en) }] : [];
       }).sort((a, b) => a.en - b.en)[0];
@@ -34471,7 +34496,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         return "";
       }), con2 = new Set(titulos.map(clave)).size > 1 && titulos.every(Boolean);
       const filas2 = inicios.flatMap((a, n3) => h.filas.slice(i2 + 1).map((f) => Array.from({ length: uno2.length }, (_, j) => f[a + j] ?? "")).filter((f) => f.some((x2) => limpio(x2))).map((f) => con2 ? [...f, titulos[n3]] : f));
-      return [{ nombre: `${h.nombre}${AL_LADO}`, filas: [...h.filas.slice(0, i2).filter((f) => f.filter((x2) => limpio(x2)).length === 1), [...Array.from({ length: uno2.length }, (_, j) => h.filas[i2][k0 + j] ?? ""), ...con2 ? [DE_TABLA] : []], ...filas2] }];
+      return [{ nombre: `${h.nombre}${AL_LADO}`, de: h.de ?? [h.nombre], filas: [...h.filas.slice(0, i2).filter((f) => f.filter((x2) => limpio(x2)).length === 1), [...Array.from({ length: uno2.length }, (_, j) => h.filas[i2][k0 + j] ?? ""), ...con2 ? [DE_TABLA] : []], ...filas2] }];
     }), ...hojas2];
   }
 
@@ -34534,7 +34559,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const largas = [], otras = [];
     for (const h of hojas2) {
       const x2 = formaLarga(e3, h.filas);
-      if (x2) largas.push({ nombre: `${h.nombre}${LARGA2}`, filas: desdeLarga(h.filas, x2) }, h);
+      if (x2) largas.push({ nombre: `${h.nombre}${LARGA2}`, de: h.de ?? [h.nombre], filas: desdeLarga(h.filas, x2) }, h);
       else otras.push(h);
     }
     return [...largas, ...otras.length ? demas(otras) : []];
@@ -34581,7 +34606,14 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       });
     }
     const una2 = (l) => l.length > 1 ? l.map(limpio).join("; ") : l[0] ?? "", nombres = partes5.map((p2) => p2.h.nombre);
-    return [{ nombre: `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}${POR_MODULO}`, filas: [[partes5[0].rotulo, ...columnas], ...[...casos.values()].map((x2) => [x2.codigo, ...x2.datos.map(una2)])] }, ...hojas2];
+    return [{ nombre: `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}${POR_MODULO}`, de: nombres, filas: [[partes5[0].rotulo, ...columnas], ...[...casos.values()].map((x2) => [x2.codigo, ...x2.datos.map(una2)])] }, ...hojas2];
+  }
+  function hojasAparte(e3, hojas2, i2, usadas2 = []) {
+    const nombra2 = nombraUna(e3), esId = esDelCodigo(e3), suyas2 = /* @__PURE__ */ new Set([...hojas2[i2].de ?? [], hojas2[i2].nombre, ...usadas2.map((k) => hojas2[k]?.nombre)]);
+    return hojas2.filter((h) => !h.de && !suyas2.has(h.nombre)).filter((h) => {
+      const cab = (h.filas[filaDeEncabezado(e3, h.filas)] ?? []).filter((x2) => limpio(x2)), j = cab.findIndex(esId);
+      return j >= 0 && cab.some((x2, k) => k !== j && nombra2(x2));
+    }).map((h) => h.nombre);
   }
 
   // src/datos/marcas.js
@@ -34717,7 +34749,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const deCadaUno = new Set(Object.values(propias).flatMap((t) => Object.values(t.columnas)));
     for (const v of Object.keys(columnas)) if (deCadaUno.has(columnas[v])) delete columnas[v];
     const texto5 = previa.hojas[iHoja], previos = e3.fuentes.find((f) => f.id === previa.reemplaza)?.fijos, fijos = previa.fijosDe ?? previos ?? proponerFijos(e3, [nombreDeArchivo(previa.archivo), texto5.nombre, ...texto5.filas.slice(0, fila).flat()], columnas);
-    return { ...previa, iHoja, fila, sinTotales, corte, hoja: hoja2, rellenas: vacias.map((x2) => x2.columna), por: antes ? {} : pares, columnas, unir: unir4, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
+    return { ...previa, iHoja, fila, sinTotales, corte, hoja: hoja2, rellenas: vacias.map((x2) => x2.columna), aparte: previa.fijosDe ? [] : hojasAparte(e3, previa.hojas, iHoja, Object.values(unir4).map((t) => t.iHoja)), por: antes ? {} : pares, columnas, unir: unir4, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
   }
   function conIntegrantes(e3, previa) {
     const codigo2 = previa.columnas[identificacion(e3).id], elegidas = enUso(e3).filter((r2) => previa.unir[r2.id]), falta3 = elegidas.map((r2) => faltaEnTabla(r2, previa.unir[r2.id])).find(Boolean) ?? "", listas = elegidas.filter((r2) => !faltaEnTabla(r2, previa.unir[r2.id]));
@@ -34731,8 +34763,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   }
   var dePedido = (q) => ({ pedido: q.id, nombre: q.nombre, medicion: q.medicion });
   var conParteDe = (q, p2) => q?.parte && p2.columnas[q.parte.variable] === void 0 ? { ...p2, fijos: { ...p2.fijos, [q.parte.variable]: q.parte.valor } } : p2;
-  var unir3 = (e3, hojas2) => {
+  var unir3 = (e3, hojas2, archivo) => {
     const l = conHojasUnidas(e3, hojas2);
+    if (/\.(z?sav|dta)$/i.test(archivo)) return hojas2.map((h, i2) => i2 ? { ...h, de: [hojas2[0].nombre] } : h);
     return l.length > hojas2.length ? l : conHojasPorModulo(e3, hojas2);
   };
   async function leerPrevia2(e3, f, reemplaza) {
@@ -34748,7 +34781,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const q = reemplaza ? null : pedidoDelArchivo(e3, f.name);
     if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
     hojaPrincipal(hojas2);
-    const utiles = conHojasLargas(e3, conTablasAlLado(e3, unir3(e3, hojasConDatos(hojas2))), (l) => conHojasGiradas(e3, l)), i2 = hojaDelEstandar(e3, utiles), fila = filaDeEncabezado(e3, utiles[i2].filas), p2 = conParteDe(q, conTabla(e3, { ...base, hojas: utiles }, i2, fila));
+    const utiles = conHojasLargas(e3, conTablasAlLado(e3, unir3(e3, hojasConDatos(hojas2), f.name)), (l) => conHojasGiradas(e3, l)), i2 = hojaDelEstandar(e3, utiles), fila = filaDeEncabezado(e3, utiles[i2].filas), p2 = conParteDe(q, conTabla(e3, { ...base, hojas: utiles }, i2, fila));
     const antes = e3.fuentes.find((x2) => x2.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p2.hoja.partes, MEDICIONES);
     if (corte) return conParte(e3, p2, corte);
     if (reemplaza || q) return p2;
@@ -34773,6 +34806,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const dudosas = paraCargar(e3).filter((v) => previa.columnas[v.id] !== void 0 && previa.por[v.id] && previa.por[v.id].por !== "nombre");
     if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar2(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;
     if (Object.values(previa.porArchivo ?? {}).some((x2) => x2 !== void 0)) return "Un valor igual para todo el archivo";
+    if (previa.aparte?.length) return `También hay datos en la hoja "${previa.aparte[0]}"`;
     if (previa.rellenas?.length) return `"${previa.rellenas[0]}" está solo en la primera fila de cada grupo`;
     if (Object.keys(previa.unir ?? {}).length) return "Trae una fila por integrante";
     const personal = paraCargar(e3).find((v) => {
@@ -35899,6 +35933,10 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
             v
           ] }, v)) }, p2.columna))
         ] }) })
+      ] }),
+      previa.aparte?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime51.jsxs)("p", { className: "aviso aviso--medio", children: [
+        previa.aparte.length === 1 ? `La hoja "${previa.aparte[0]}" también trae` : `Las hojas ${previa.aparte.map((x2) => `"${x2}"`).join(", ")} también traen`,
+        " datos del estándar. Se cargan aparte: elige el archivo otra vez y cambia la hoja."
       ] }),
       previa.rellenas?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime51.jsxs)("label", { className: "casilla", children: [
         /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("input", { type: "checkbox", checked: !previa.sinRellenar, onChange: (x2) => poner4(conTabla(e3, { ...previa, sinRellenar: !x2.target.checked }, previa.iHoja, previa.fila, previa.sinTotales, previa.corte)) }),
