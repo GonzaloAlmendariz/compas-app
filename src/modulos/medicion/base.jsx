@@ -5,6 +5,7 @@ import { condicionesDe, faltaEn, nombreIndicador, nombreMedicion, nombreVariable
 import { aporta, papelEnTexto, valorDe } from "../../dominio/medicion/evaluar.js";
 import { mensajeDe } from "../../dominio/medicion/reglas.js";
 import { ESTADO_REGISTRO, claveCorreccion, estadoRegistro, mostrar, ordenarRegistros, valorDecidido } from "../../dominio/medicion/ordenar.js";
+import { documentoDe } from "../../dominio/medicion/transcripcion.js";
 import { medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { clave, limpio } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -55,7 +56,7 @@ function Valor({ v, r, decision, noVa }) {
 function Registro({ r, e, orden, ir }) {
   const otros = r.codigo ? orden.registros.filter((x) => x !== r && x.codigo === r.codigo) : [], preguntas = preguntasDe(e), p = preguntas.filter((v) => v.clase !== "codigo"), indicadores = r.apartado ? [] : e.indicadores.filter((i) => !faltaEn(e, i) && aporta(e, r.fuente, i));
   return (
-    <Panel id={r.id} titulo={r.codigo ?? "Sin código"} detalle={[nombreMedicion(r.medicion), r.grupo, r.fuente.nombre, `registro ${r.fila + 1}`].filter(Boolean).join(", ")} alCerrar={() => ir("base")}>
+    <Panel id={r.id} titulo={r.codigo ?? "Sin código"} detalle={[nombreMedicion(r.medicion), r.grupo, r.fuente.nombre, `registro ${r.fila + 1}`, documentoDe(r)].filter(Boolean).join(", ")} alCerrar={() => ir("base")}>
       <Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} />
       {r.contradice?.map((x) => <p key={x.clave} className={x.decision ? "apagado" : "falta"}>{mensajeDe(e, x.regla)}{x.decision && ` ${x.decision.autor} mantuvo las dos respuestas: ${x.decision.motivo}`}</p>)}
       <ul className="lista registro">{preguntas.map((v) => <Celda key={v.id} v={v} r={r} e={e} />)}</ul>

@@ -1,5 +1,5 @@
 import { porResolver } from "../../dominio/medicion/ordenar.js";
-import { FileUp, RefreshCw, Trash2 } from "lucide-react";
+import { FileUp, Keyboard, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { armarFuente, emparejar, faltaParaCargar, hojaPrincipal, nombreDeArchivo, proponerFijos } from "../../datos/fuentes.js";
@@ -16,6 +16,7 @@ import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
 import { Pedidos } from "./pedidos.jsx";
+import { NuevaTranscripcion, Transcripcion } from "./transcripcion.jsx";
 
 const PREGUNTA = [["sin_confirmar", "Sin confirmar"], ["igual", "Equivalente"], ["distinta", "No equivalente"]];
 
@@ -50,8 +51,13 @@ function conParte(e, previa, corte) {
   return previa.reemplaza ? p : { ...p, nombre: corte ? `${raiz}, ${corte.valor.toLowerCase()}` : raiz, medicion: (corte && medicionDe(corte.valor)) || previa.medicion };
 }
 
-export function Fuentes({ estudio: e, orden, rev, ir }) {
-  const entrada = useRef(null), actual = useRef(undefined), [previa, poner] = useSesion("fuentes.previa", null), [cola, encolar] = useState([]), [error, ponerError] = useState(""), [encima, ponerEncima] = useState(false);
+export function Fuentes(p) {
+  const f = p.elemento && p.estudio.fuentes.find((x) => x.id === p.elemento && x.transcripcion);
+  return f ? <Transcripcion key={f.id} e={p.estudio} f={f} ir={p.ir} /> : <Lista {...p} />;
+}
+
+function Lista({ estudio: e, orden, rev, ir }) {
+  const entrada = useRef(null), actual = useRef(undefined), [previa, poner] = useSesion("fuentes.previa", null), [cola, encolar] = useState([]), [error, ponerError] = useState(""), [encima, ponerEncima] = useState(false), [nueva, transcribir] = useState(false);
   const abrir = async (archivos, reemplaza, estudio = e) => {
     const [f, ...resto] = archivos; if (!f) return;
     ponerError(""); poner(null); encolar(resto);
@@ -90,9 +96,10 @@ export function Fuentes({ estudio: e, orden, rev, ir }) {
       <section className="bloque">
         <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir([...x.dataTransfer.files]); }}>
           <input ref={entrada} type="file" accept=".xlsx,.csv" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />
-          <Boton tipo={previa ? "borde" : "principal"} icono={FileUp} onClick={() => elegir()}>Elegir archivos</Boton>
+          <Boton tipo={previa ? "borde" : "principal"} icono={FileUp} onClick={() => elegir()}>Elegir archivos</Boton><Boton icono={Keyboard} onClick={() => transcribir(true)}>Transcribir documentos</Boton>
           <p>Plantillas devueltas, exportaciones de Kobo, Excel (.xlsx) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
         </div>
+        {nueva && <NuevaTranscripcion e={e} ir={ir} cerrar={() => transcribir(false)} />}
         {error && <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p>{cola.length > 0 && <Boton tipo="enlace" onClick={() => abrir(cola)}>Seguir con el siguiente archivo</Boton>}</div></div>}
         {previa && <Previa e={e} previa={previa} poner={poner} cargar={cargar} reemplazo={reemplazo} actualizar={actualizar} pedidos={pedidos} cola={cola.length} cancelar={() => siguiente({})} />}
       </section>
@@ -103,7 +110,7 @@ export function Fuentes({ estudio: e, orden, rev, ir }) {
           {l.map((f) => { const n = pend(f), de = pedidos.find((x) => x.fuente === f.id); return (
             <article key={f.id} className="bloque bloque--fuente" aria-label={f.nombre}>
               <div className="bloque__titulo bloque__titulo--accion"><div><h3>{f.nombre}</h3><p>{de?.responsable && `${de.responsable}, `}{f.archivo}, {contar(f.filas.length, "registro", "registros")}, {fecha(f.cargada)}</p></div>
-                <div className="botones">{n > 0 ? <Boton tipo="enlace" onClick={() => ir("decisiones")}>{contar(n, "dato por revisar", "datos por revisar")}</Boton> : <span className="apagado">Sin datos por revisar</span>}<Boton icono={RefreshCw} className="boton--compacto" aria-label={`Actualizar ${f.nombre}`} onClick={() => elegir(f.id)}>Actualizar</Boton><Boton tipo="icono" aria-label={`Retirar ${f.nombre}`} title="Retirar la fuente" onClick={() => quitar(f)}><Trash2 size={16} aria-hidden /></Boton></div></div>
+                <div className="botones">{n > 0 ? <Boton tipo="enlace" onClick={() => ir("decisiones")}>{contar(n, "dato por revisar", "datos por revisar")}</Boton> : <span className="apagado">Sin datos por revisar</span>}{f.transcripcion ? <Boton icono={Keyboard} className="boton--compacto" aria-label={`Transcribir en ${f.nombre}`} onClick={() => ir("fuentes", f.id)}>Transcribir</Boton> : <Boton icono={RefreshCw} className="boton--compacto" aria-label={`Actualizar ${f.nombre}`} onClick={() => elegir(f.id)}>Actualizar</Boton>}<Boton tipo="icono" aria-label={`Retirar ${f.nombre}`} title="Retirar la fuente" onClick={() => quitar(f)}><Trash2 size={16} aria-hidden /></Boton></div></div>
               <details className="fuente__detalle" open={sinConfirmar(f) || undefined}><summary>Columnas y preguntas <span>{estadoPreguntas(f)}</span></summary>
               <dl className="pares">{preguntasDe(e).map((v) => <div key={v.id}><dt>{nombreVariable(v)}</dt><dd>{f.columnas[v.id] ? <code>{f.columnas[v.id]}</code> : trae(f, v.id) ? `${v.opciones?.find((o) => o.valor === f.fijos[v.id])?.rotulo}, igual en todo el archivo` : <span className="apagado">Sin columna</span>}</dd></div>)}</dl>
               <div className="rejilla rejilla--justa">
