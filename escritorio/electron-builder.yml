@@ -5,6 +5,7 @@ electronLanguages: [es, es-419, es_419, en, en-US]
 directories: { output: salida, buildResources: iconos }
 files: [principal.cjs, almacen.cjs, precarga.cjs, app/**]
 asar: true
+compression: normal
 publish: null
 detectUpdateChannel: false
 electronFuses:
