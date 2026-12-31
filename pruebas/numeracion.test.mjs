@@ -23,6 +23,7 @@ test("numeración: el título toma los encabezados, y el nombre del indicador so
 test("numeración: se elige en la pantalla, la vista previa cuenta lo mismo y el informe hecho pasa a desactualizado", async () => {
   const a = await abrirApp({ hash: "#entregas-informes" }), espera = () => new Promise((r) => setTimeout(r, 300)); await espera(); assert.equal(a.d.querySelector(".impreso--numerado"), null);
   [...a.d.querySelectorAll("label")].find((x) => x.textContent.includes("Numerar tablas y gráficos")).querySelector("input").click(); await espera();
-  const v = a.d.querySelector(".impreso--numerado"), t = word(N); assert.equal([...v.querySelectorAll(".impreso__tabla")].filter((x) => x.querySelector("thead")).length, veces(t, "SEQ Tabla")); assert.equal(v.querySelectorAll("figure").length, veces(t, "SEQ Gráfico")); a.w.close();
+  const v = a.d.querySelector(".impreso--numerado"), t = word(N); assert.equal([...v.querySelectorAll(".impreso__tabla")].filter((x) => x.querySelector("thead")).length, veces(t, "SEQ Tabla")); assert.equal(v.querySelectorAll("figure").length, veces(t, "SEQ Gráfico"));
+  const ns = [...v.querySelectorAll(".impreso__tabla[data-n]")].map((x) => x.dataset.n); assert.equal(ns.length, veces(t, "SEQ Tabla")); assert.deepEqual(ns, ns.map((_, i) => `Tabla ${i + 1}`)); assert.equal([...v.querySelectorAll("figure[data-n]")].at(-1).dataset.n, `Gráfico ${veces(t, "SEQ Gráfico")}`); a.w.close();
   const hecho = { ...E, informe: registrarInforme(E, "word", HOY) }; assert.deepEqual(cambiosDesdeInforme({ ...hecho, informe: { ...hecho.informe, numerar: true } }, "word"), ["las partes incluidas"]);
 });

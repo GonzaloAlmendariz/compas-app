@@ -22,13 +22,17 @@ export function Marco({ hoja, children }) {
     });
     medir(); if (typeof ResizeObserver === "undefined") return undefined; const ro = new ResizeObserver(medir); ro.observe(hoja.current); return () => ro.disconnect();
   });
+  // Los números van escritos en cada pieza. Un contador de CSS vuelve a 1 dentro de un contenedor con medida propia
+  useEffect(() => { const h = hoja.current?.querySelector(".impreso--numerado"); if (!h) return; for (const [nombre, que] of [["Tabla", ".impreso__tabla:has(thead)"], ["Gráfico", "figure:not(.impreso__imagen)"], ["Imagen", ".impreso__imagen figcaption"]]) h.querySelectorAll(que).forEach((x, i) => { x.dataset.n = `${nombre} ${i + 1}`; }); });
   return <div className="impreso-marco" ref={hoja}>{children}</div>;
 }
 export const Texto = ({ t, id, nombre = TEXTOS.find((x) => x.id === id).nombre.toLowerCase() }) => (t ? t.split(/\n+/).map((x, i) => <p key={i}>{x}</p>) : <p><span className="pendiente">[Pendiente: {nombre}]</span></p>);
 /** filas: textos, la primera es la cabecera. Lo que va después de un salto de línea es detalle de la celda. */
 export function Tabla({ filas: [cab, ...filas], lineas, anchos, fondo }) {
+  // Las cifras no se parten en dos líneas si el nombre conserva espacio
+  const mide = (k) => Math.max(0, ...filas.map((f) => Math.max(...String(f[k] ?? "").split("\n").map((x) => x.length)))), largos = (cab ?? []).slice(1).map((_, k) => mide(k + 1)), cabe = !lineas && !anchos && largos.length > 0 && largos.every((x) => x <= 24) && largos.reduce((s, x) => s + x * 6 + 14, 0) <= 450;
   const celda = (t) => { const [a, ...b] = String(t).split("\n"); return <>{a}{b.map((x, i) => (lineas ? <div key={i}>{x}</div> : <span key={i}>{x}</span>))}</>; };
-  return <div className={`impreso__tabla${(cab ?? filas[0] ?? []).length < 3 ? " impreso__tabla--angosta" : ""}`}><table style={anchos && { tableLayout: "fixed" }}>{anchos && <colgroup>{anchos.map((x, i) => <col key={i} style={{ width: `${x}%` }} />)}</colgroup>}{cab && <thead><tr>{cab.map((c, i) => <th key={i} scope="col" style={fondo && i ? { paddingLeft: 8 } : undefined}>{celda(c)}</th>)}</tr></thead>}<tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => (k ? <td key={k} style={fondo && { background: fondo(i + 1, k) && tinte(fondo(i + 1, k)), paddingLeft: 8 }}>{celda(c)}</td> : <th key={k} scope="row">{celda(c)}</th>))}</tr>)}</tbody></table></div>;
+  return <div className={`impreso__tabla${(cab ?? filas[0] ?? []).length < 3 ? " impreso__tabla--angosta" : ""}`}><table className={cabe ? "impreso__cifras-juntas" : undefined} style={anchos && { tableLayout: "fixed" }}>{anchos && <colgroup>{anchos.map((x, i) => <col key={i} style={{ width: `${x}%` }} />)}</colgroup>}{cab && <thead><tr>{cab.map((c, i) => <th key={i} scope="col" style={fondo && i ? { paddingLeft: 8 } : undefined}>{celda(c)}</th>)}</tr></thead>}<tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => (k ? <td key={k} style={fondo && { background: fondo(i + 1, k) && tinte(fondo(i + 1, k)), paddingLeft: 8 }}>{celda(c)}</td> : <th key={k} scope="row">{celda(c)}</th>))}</tr>)}</tbody></table></div>;
 }
 export const Lista = ({ de }) => <ul>{de.map((x) => <li key={x}>{x}</li>)}</ul>;
 export const Figura = ({ texto, ...g }) => <figure role="img" aria-label={texto}><div aria-hidden="true"><Grafico {...g} /></div></figure>;
