@@ -30459,9 +30459,9 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     if (!x2) return [];
     return [...cambiosDesdeInforme(e3, archivo), ...(x2.idioma ?? "") !== l ? ["el idioma"] : l && x2.traducciones !== huellaDeIdioma(e3, archivo) ? ["las traducciones"] : []];
   }
-  var ORACIONES = /[^.?!\n]+(?:[.?!]+(?=\s|$)|\n|$)|[.?!]+/g;
+  var ORACIONES = /(?<=[.?!])(?=\s)/;
   var marcar = (t, abre = ABRE) => conLetras(t) ? `${abre}${t}${CIERRA}` : t;
-  var texto4 = (t, abre) => String(t).split(/(\{[^{}\n]+\})/).map((x2) => /^\{.*\}$/.test(x2) ? x2 : x2.split("\n").map((l) => (l.match(ORACIONES) ?? [l]).map((o3) => {
+  var texto4 = (t, abre) => String(t).split(/(\{[^{}\n]+\})/).map((x2) => /^\{.*\}$/.test(x2) ? x2 : x2.split("\n").map((l) => l.split(ORACIONES).map((o3) => {
     const [, a, b, c] = /^(\s*)(.*?)(\s*)$/s.exec(o3);
     return a + marcar(b, abre) + c;
   }).join("")).join("\n")).join("");
@@ -33483,11 +33483,11 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const citas2 = (0, import_react38.useMemo)(() => cifras4 ? citasDe(cifras4) : [], [cifras4]), todas4 = (0, import_react38.useMemo)(() => completo ? [...cifrasDe(completo)] : [], [completo]);
     const vigente2 = (0, import_react38.useMemo)(() => cifras4 && { cifras: cifras4, m: conTextos(cifras4, e3) }, [cifras4, e3]), antes = (0, import_react38.useDeferredValue)(vigente2), m = vigente2 && (antes?.cifras === cifras4 ? antes : vigente2).m;
     const buscar3 = (0, import_react38.useMemo)(() => orden && buscador(fijo, orden), [fijo, orden]), personales = (0, import_react38.useMemo)(() => buscar3 ? personalesEnTextos(e3, orden, buscar3) : {}, [e3, buscar3]);
-    const en = idiomaDelInforme(e3) === "en", P2 = (0, import_react38.useMemo)(() => en ? paraInforme(e3) : null, [e3, en]), traducir2 = P2?.traducir, x0 = (0, import_react38.useMemo)(() => {
+    const en = idiomaDelInforme(e3) === "en", P2 = (0, import_react38.useMemo)(() => en ? paraInforme(e3) : null, [e3, en]), traducir2 = P2?.traducir, notasEn = P2 ? JSON.stringify(P2.estudio.notas ?? []) : "", x0 = (0, import_react38.useMemo)(() => {
       if (!en || !orden) return null;
-      const { estudio } = paraInforme(fijo);
+      const { estudio } = paraInforme(e3);
       return { estudio, orden: ordenar(estudio) };
-    }, [fijo, orden, en]);
+    }, [fijo, orden, en, notasEn]);
     const cifrasEn = (0, import_react38.useMemo)(() => x0 && informe(x0.estudio, x0.orden, hoyIso(), quita ? quita.split(",") : []), [x0, quita]), mEn = (0, import_react38.useMemo)(() => cifrasEn && P2 && conTextos(cifrasEn, P2.estudio), [cifrasEn, P2]);
     if (!m) return /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Vacio, { titulo: "Todavía no hay registros con dato para armar un informe.", children: /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(Boton, { onClick: () => ir("fuentes"), children: "Cargar una fuente" }) });
     const posibles2 = completos(e3), van = incluidos(e3).map((i2) => i2.id);

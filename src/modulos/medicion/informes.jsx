@@ -87,8 +87,8 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
   const citas = useMemo(() => (cifras ? citasDe(cifras) : []), [cifras]), todas = useMemo(() => (completo ? [...cifrasDe(completo)] : []), [completo]);
   const vigente = useMemo(() => cifras && { cifras, m: conTextos(cifras, e) }, [cifras, e]), antes = useDeferredValue(vigente), m = vigente && (antes?.cifras === cifras ? antes : vigente).m;
   const buscar = useMemo(() => orden && buscador(fijo, orden), [fijo, orden]), personales = useMemo(() => (buscar ? personalesEnTextos(e, orden, buscar) : {}), [e, buscar]);
-  // En inglés el informe se calcula con los mismos registros y las mismas reglas, sobre el estudio con sus textos señalados. Al escribir una traducción no se repite el cálculo
-  const en = idiomaDelInforme(e) === "en", P = useMemo(() => (en ? paraInforme(e) : null), [e, en]), traducir = P?.traducir, x0 = useMemo(() => { if (!en || !orden) return null; const { estudio } = paraInforme(fijo); return { estudio, orden: ordenar(estudio) }; }, [fijo, orden, en]);
+  // En inglés el informe se calcula con los mismos registros y las mismas reglas, sobre el estudio con sus textos señalados. Al escribir una traducción no se repite el cálculo, salvo en una nota cualitativa, que va dentro de las cifras
+  const en = idiomaDelInforme(e) === "en", P = useMemo(() => (en ? paraInforme(e) : null), [e, en]), traducir = P?.traducir, notasEn = P ? JSON.stringify(P.estudio.notas ?? []) : "", x0 = useMemo(() => { if (!en || !orden) return null; const { estudio } = paraInforme(e); return { estudio, orden: ordenar(estudio) }; }, [fijo, orden, en, notasEn]);
   const cifrasEn = useMemo(() => x0 && informe(x0.estudio, x0.orden, hoyIso(), quita ? quita.split(",") : []), [x0, quita]), mEn = useMemo(() => cifrasEn && P && conTextos(cifrasEn, P.estudio), [cifrasEn, P]);
   if (!m) return <Vacio titulo="Todavía no hay registros con dato para armar un informe."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>;
   const posibles = completos(e), van = incluidos(e).map((i) => i.id);

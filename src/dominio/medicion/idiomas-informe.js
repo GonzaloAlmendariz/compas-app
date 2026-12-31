@@ -65,10 +65,10 @@ export function cambiosDesdeInforme(e, archivo) {
   return [...cambiosEnEspanol(e, archivo), ...((x.idioma ?? "") !== l ? ["el idioma"] : l && x.traducciones !== huellaDeIdioma(e, archivo) ? ["las traducciones"] : [])];
 }
 
-const ORACIONES = /[^.?!\n]+(?:[.?!]+(?=\s|$)|\n|$)|[.?!]+/g;
+const ORACIONES = /(?<=[.?!])(?=\s)/; // solo separa donde sigue un espacio: "83.3" y "ejemplo.org" quedan enteros
 const marcar = (t, abre = ABRE) => (conLetras(t) ? `${abre}${t}${CIERRA}` : t);
 /** Un texto del equipo, por oraciones, para que se pueda repartir en páginas. Lo que va entre llaves es una cita: queda fuera de las marcas y su cifra se traduce aparte. */
-const texto = (t, abre) => String(t).split(/(\{[^{}\n]+\})/).map((x) => (/^\{.*\}$/.test(x) ? x : x.split("\n").map((l) => (l.match(ORACIONES) ?? [l]).map((o) => { const [, a, b, c] = /^(\s*)(.*?)(\s*)$/s.exec(o); return a + marcar(b, abre) + c; }).join("")).join("\n"))).join("");
+const texto = (t, abre) => String(t).split(/(\{[^{}\n]+\})/).map((x) => (/^\{.*\}$/.test(x) ? x : x.split("\n").map((l) => l.split(ORACIONES).map((o) => { const [, a, b, c] = /^(\s*)(.*?)(\s*)$/s.exec(o); return a + marcar(b, abre) + c; }).join("")).join("\n"))).join("");
 
 /**
  * El estudio con cada texto del equipo entre marcas y la función que pasa todo al inglés. Se calcula igual que en español: las marcas no cambian ninguna cifra.
