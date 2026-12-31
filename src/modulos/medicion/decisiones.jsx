@@ -34,7 +34,7 @@ export function Decisiones({ estudio: e, orden, rev, ir, externo }) {
     const l = [...lista.current.querySelectorAll("[data-pendiente]")], x = l[Math.min(i, l.length - 1)] ?? lista.current.querySelector(".vacio");
     (x?.querySelector("[data-accion]:not(:disabled)") ?? x)?.focus();
   }, [total]);
-  const decidir = (l, valor, motivo) => { seguir(); cambiarEstudio((x) => ({ valores: { ...x.valores, ...Object.fromEntries(l.claves.map((k) => [k, { valor, ...firma(motivo) }])) } }), `${l.crudo ? `"${l.crudo}"` : "En blanco"} queda como ${valor === null ? "sin dato" : `"${mostrar(l.variable, valor)}"`}${l.claves.length > 1 ? ` en ${contar(l.registros.length, e.indicador.uno, e.indicador.varios)}` : ""}`); };
+  const decidir = (l, valor, motivo) => { seguir(); cambiarEstudio((x) => ({ valores: { ...x.valores, ...Object.fromEntries(l.claves.map((k) => [k, { valor, ...firma(motivo) }])) } }), `${l.crudo ? `"${l.crudo}"` : "En blanco"} queda como ${valor === null ? "sin dato" : `"${mostrar(l.variable, valor)}"`}${l.claves.length > 1 ? ` en ${contar(l.registros.length, e.uno, e.varios)}` : ""}`); };
   const aceptar = () => { puesto.current = 0; cambiarEstudio((x) => ({ valores: { ...x.valores, ...Object.fromEntries(conPropuesta.map((l) => [l.clave, { valor: l.propuesta.valor, ...firma(l.propuesta.motivo) }])) } }), `${contar(conPropuesta.length, "propuesta aceptada", "propuestas aceptadas")}`); };
   const elegir = (r, registro, motivo) => { seguir(); cambiarEstudio((x) => ({ repetidos: { ...x.repetidos, [r.clave]: { registro, ...firma(motivo) } } }), `Registro elegido para ${r.codigo}`); };
   const retirar = (campo, clave) => cambiarEstudio((x) => { const c = { ...x[campo] }; delete c[clave]; return { [campo]: c }; }, "Decisión retirada");
