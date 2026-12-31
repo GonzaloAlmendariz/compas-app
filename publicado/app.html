@@ -26275,7 +26275,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     if (!x2.m.has(clave2)) x2.m.set(clave2, f());
     return x2.m.get(clave2);
   }
-  var basadoEn = (e3) => [e3.variables, e3.indicadores, e3.fuentes, e3.valores, e3.repetidos, e3.mantenidos, e3.reglas, e3.informadas, e3.secciones, e3.repeticiones, e3.ponderar];
+  var basadoEn = (e3) => [e3.variables, e3.indicadores, e3.fuentes, e3.valores, e3.repetidos, e3.mantenidos, e3.reglas, e3.informadas, e3.secciones, e3.repeticiones, e3.ponderar, e3.fecha];
   function informadasAntes(e3, orden, elegidos, ms, quitar2, fija = false) {
     const ultima = /* @__PURE__ */ new Map(), clave2 = (c) => `${c.indicador} ${c.medicion}`, van = new Set(elegidos.flatMap((i2) => ms.map((m) => clave2({ indicador: i2.id, medicion: m.id }))));
     for (const x2 of informadasDe(e3)) if (Boolean(x2.fija) === fija) {
@@ -26388,7 +26388,8 @@ ${q.respuesta}`)]), ...referenciasDe(e3).map((x2) => [`referencia:${x2.id}`, de2
 ${x2.dirigida}`)]), ...imagenesDelEquipo(e3).map((x2) => [`imagen:${x2.id}`, de2(`${x2.titulo}
 ${x2.fuente}`)])].filter(([, l]) => l.length));
   }
-  var registrarInforme = (e3, archivo, fecha4) => ({ ...e3.informe, [archivo]: { ...registrarEntrega(e3, fecha4), textos: textosUsados(e3, archivo), aspecto: huella4(e3), previstas: previstas(e3), fechas: fechasDe2(e3), fijados: fijados(e3), muestra: JSON.stringify(muestraDe(e3)), incluye: incluidos(e3).map((i2) => i2.id).join(), quitadas: quitadas(e3, archivo), ...e3.informe?.periodo && { periodo: e3.informe.periodo } } });
+  var registrarInforme = (e3, archivo, fecha4) => ({ ...e3.informe, [archivo]: { ...registrarEntrega(e3, fecha4), textos: textosUsados(e3, archivo), aspecto: huella4(e3), previstas: previstas(e3), fechas: fechasDe2(e3), fijados: fijados(e3), muestra: JSON.stringify(muestraDe(e3)), incluye: incluidos(e3).map((i2) => i2.id).join(), quitadas: quitadas(e3, archivo), ...e3.informe?.periodo && { periodo: e3.informe.periodo }, ...e3.continuo && { porFecha: porFecha(e3) } } });
+  var porFecha = (e3) => fechaDelRegistro(e3)?.id ?? "";
   var textosUsados = (e3, archivo) => {
     const t = textosDe(e3);
     return USA[archivo].map((k) => k === "comentario" ? incluidos(e3).map((i2) => comentarioDe(e3, i2.id)).join("|") : t[k]).concat(preguntasDelInforme(e3, archivo).map((q) => JSON.stringify([q.texto, q.criterio, q.indicadores, q.respuesta]))).concat(archivo === "resumen" || (CON_PARTES[archivo] ?? []).includes("referencias") && !partesFuera(e3, archivo).includes("referencias") ? referenciasDe(e3).map((x2) => JSON.stringify(x2)) : []).concat(archivo === "seguimiento" ? [] : recomendacionesDe(e3).map((x2) => JSON.stringify(x2))).concat(archivo === "seguimiento" || !e3.informe?.portada ? [] : [JSON.stringify(portadaDe(e3))]).concat(imagenesDe(e3, archivo).map(huellaDeImagen));
@@ -26405,7 +26406,7 @@ ${x2.fuente}`)])].filter(([, l]) => l.length));
   function cambiosDesdeInforme(e3, archivo) {
     const x2 = e3.informe?.[archivo];
     if (!x2) return [];
-    return [...cambiosDesdeEntrega({ ...e3, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e3, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella4(e3) ? [] : ["la identidad de la institución"], ...archivo === "seguimiento" || (x2.fechas ?? "") === fechasDe2(e3) ? [] : ["las fechas de las mediciones"], ...(x2.incluye ?? incluidos(e3).map((i2) => i2.id).join()) === incluidos(e3).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === quitadas(e3, archivo) ? [] : ["las partes incluidas"], ...(x2.periodo ?? "") === (e3.informe?.periodo ?? "") ? [] : ["el periodo de la evolución"], ...(x2.muestra ?? JSON.stringify(muestraDe({}))) === JSON.stringify(muestraDe(e3)) ? [] : ["la selección de los casos"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e3) ? [] : ["las fuentes previstas"], ...!["word", "impreso"].includes(archivo) || (x2.fijados ?? "{}") === fijados(e3) ? [] : ["los datos fijados"]];
+    return [...cambiosDesdeEntrega({ ...e3, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e3, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella4(e3) ? [] : ["la identidad de la institución"], ...archivo === "seguimiento" || (x2.fechas ?? "") === fechasDe2(e3) ? [] : ["las fechas de las mediciones"], ...(x2.incluye ?? incluidos(e3).map((i2) => i2.id).join()) === incluidos(e3).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === quitadas(e3, archivo) ? [] : ["las partes incluidas"], ...(x2.periodo ?? "") === (e3.informe?.periodo ?? "") ? [] : ["el periodo de la evolución"], ...x2.porFecha === void 0 || x2.porFecha === porFecha(e3) ? [] : ["la fecha del registro"], ...(x2.muestra ?? JSON.stringify(muestraDe({}))) === JSON.stringify(muestraDe(e3)) ? [] : ["la selección de los casos"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e3) ? [] : ["las fuentes previstas"], ...!["word", "impreso"].includes(archivo) || (x2.fijados ?? "{}") === fijados(e3) ? [] : ["los datos fijados"]];
   }
 
   // src/datos/docx.js
@@ -31445,7 +31446,9 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       s.texto(64, 616, AN - 128, 52, [[[G.nota, 14, COLOR.tinta2]]]);
       pie(s, 64, M.estudio + inventados);
     }
-    for (const m of L3.length > MUCHOS2 ? L3.filter((x2) => x2.comentario) : L3) delIndicador(M, m, { nueva, pie, titulo, inventados });
+    const sinTabla = M.periodos.some((x2) => x2.filas.length > EN_TABLA);
+    for (const m of L3) if (L3.length <= MUCHOS2 || m.comentario) delIndicador(M, m, { nueva, pie, titulo, inventados });
+    else if (sinTabla && m.periodos) delIndicador(M, m, { nueva, pie, titulo, inventados }, true);
     const nombres = M.dos ? [M.primera.nombre, M.ultima.nombre] : [];
     const [cabRef, ...refs] = filasDeReferencias(M.referencias ?? []);
     for (let i2 = 0; i2 < refs.length; i2 += 6) {
@@ -31488,7 +31491,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     return laminas.map((l) => l.piezas);
   }
   var notasDe2 = (m) => [`${m.indicador}: ${m.cuenta}`, ...m.oraciones, ...m.limites];
-  function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
+  function delIndicador(M, m, { nueva, pie, titulo, inventados }, soloPeriodos) {
     const u = m.ultima, a = m.primera, nombres = m.dos ? [a.nombre, u.nombre] : [a.nombre], base = (v) => m.base(v, v.conDato === 1 ? m.uno : m.varios), meta = `Meta ${m.metaTexto}`;
     const baseTexto = `Base: ${m.dos ? `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios} en ${enOracion(a.id)} y ${u.conDato} en ${enOracion(u.id)}` : `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios}`}${inventados}`;
     const panel = (l) => {
@@ -31532,6 +31535,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       l.texto(440, 612, 784, 54, [[[m.acumula ? M.fechas : `${M.fechas} ${basesDePeriodos(m)}`, 14, COLOR.tinta2]]]);
       pie(l, 440, baseTexto);
     }
+    if (soloPeriodos) return;
     if (m.mediciones.length > 2) {
       const l = nueva();
       panel(l);

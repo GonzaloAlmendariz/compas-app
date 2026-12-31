@@ -8,7 +8,7 @@ import { citador } from "../citas.js";
 import { mayuscula, redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
 import { historiaDe } from "./fijados.js";
-import { CONTINUO, periodoDe, periodosEnTexto, MEDICIONES, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, seAcumula, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado, quedaria } from "./estandar.js";
+import { CONTINUO, fechaDelRegistro, periodoDe, periodosEnTexto, MEDICIONES, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, seAcumula, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado, quedaria } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { avisoDePesos, ponderada } from "./pesos.js";
 import { aportaRegistro, completos, entra, valorDe } from "./evaluar.js";
@@ -194,7 +194,7 @@ export function unionesEnTexto(e, orden) {
 // La pantalla arma el informe completo y el que lleva solo las partes elegidas. Lo más largo se calcula una vez para los dos
 const hechos = new WeakMap();
 function unaVez(orden, de, clave, f) { let x = hechos.get(orden); if (!x || de.some((y, i) => y !== x.de[i])) hechos.set(orden, (x = { de, m: new Map() })); if (!x.m.has(clave)) x.m.set(clave, f()); return x.m.get(clave); }
-const basadoEn = (e) => [e.variables, e.indicadores, e.fuentes, e.valores, e.repetidos, e.mantenidos, e.reglas, e.informadas, e.secciones, e.repeticiones, e.ponderar];
+const basadoEn = (e) => [e.variables, e.indicadores, e.fuentes, e.valores, e.repetidos, e.mantenidos, e.reglas, e.informadas, e.secciones, e.repeticiones, e.ponderar, e.fecha];
 
 /** Cifras del informe que difieren de la última vez que se informaron, con sus causas. Un texto escrito por el equipo puede traer un dato personal. */
 function informadasAntes(e, orden, elegidos, ms, quitar, fija = false) {
@@ -280,7 +280,9 @@ export function personalesEnTextos(e, orden, buscar = buscador(e, orden)) {
 }
 
 /** Constancia de un archivo generado: con qué estudio y con qué textos se hizo. */
-export const registrarInforme = (e, archivo, fecha) => ({ ...e.informe, [archivo]: { ...registrarEntrega(e, fecha), textos: textosUsados(e, archivo), aspecto: huella(e), previstas: previstas(e), fechas: fechasDe(e), fijados: fijados(e), muestra: JSON.stringify(muestraDe(e)), incluye: incluidos(e).map((i) => i.id).join(), quitadas: quitadas(e, archivo), ...(e.informe?.periodo && { periodo: e.informe.periodo }) } });
+export const registrarInforme = (e, archivo, fecha) => ({ ...e.informe, [archivo]: { ...registrarEntrega(e, fecha), textos: textosUsados(e, archivo), aspecto: huella(e), previstas: previstas(e), fechas: fechasDe(e), fijados: fijados(e), muestra: JSON.stringify(muestraDe(e)), incluye: incluidos(e).map((i) => i.id).join(), quitadas: quitadas(e, archivo), ...(e.informe?.periodo && { periodo: e.informe.periodo }), ...(e.continuo && { porFecha: porFecha(e) }) } });
+/** La pregunta que ubica cada registro en su periodo. Al cambiarla cambia la evolución aunque los datos sean los mismos. */
+const porFecha = (e) => fechaDelRegistro(e)?.id ?? "";
 const textosUsados = (e, archivo) => { const t = textosDe(e); return USA[archivo].map((k) => (k === "comentario" ? incluidos(e).map((i) => comentarioDe(e, i.id)).join("|") : t[k])).concat(preguntasDelInforme(e, archivo).map((q) => JSON.stringify([q.texto, q.criterio, q.indicadores, q.respuesta]))).concat(archivo === "resumen" || ((CON_PARTES[archivo] ?? []).includes("referencias") && !partesFuera(e, archivo).includes("referencias")) ? referenciasDe(e).map((x) => JSON.stringify(x)) : []).concat(archivo === "seguimiento" ? [] : recomendacionesDe(e).map((x) => JSON.stringify(x))).concat(archivo === "seguimiento" || !e.informe?.portada ? [] : [JSON.stringify(portadaDe(e))]).concat(imagenesDe(e, archivo).map(huellaDeImagen)); };
 /** Las imágenes que lleva un archivo. */
 const imagenesDe = (e, archivo) => (["word", "impreso", "presentacion"].includes(archivo) ? imagenesDelEquipo(e).filter((x) => archivo !== "presentacion" || x.lamina) : []);
@@ -293,5 +295,5 @@ const previstas = (e) => JSON.stringify((e.pedidos ?? []).map((p) => [p.nombre, 
 export function cambiosDesdeInforme(e, archivo) {
   const x = e.informe?.[archivo];
   if (!x) return [];
-  return [...cambiosDesdeEntrega({ ...e, entrega: x }), ...(JSON.stringify(x.textos) === JSON.stringify(textosUsados(e, archivo)) ? [] : ["los textos del equipo"]), ...((x.aspecto ?? "|0|") === huella(e) ? [] : ["la identidad de la institución"]), ...(archivo === "seguimiento" || (x.fechas ?? "") === fechasDe(e) ? [] : ["las fechas de las mediciones"]), ...((x.incluye ?? incluidos(e).map((i) => i.id).join()) === incluidos(e).map((i) => i.id).join() ? [] : ["los indicadores incluidos"]), ...((x.quitadas ?? "") === quitadas(e, archivo) ? [] : ["las partes incluidas"]), ...((x.periodo ?? "") === (e.informe?.periodo ?? "") ? [] : ["el periodo de la evolución"]), ...((x.muestra ?? JSON.stringify(muestraDe({}))) === JSON.stringify(muestraDe(e)) ? [] : ["la selección de los casos"]), ...(!["word", "impreso"].includes(archivo) || (x.previstas ?? "[]") === previstas(e) ? [] : ["las fuentes previstas"]), ...(!["word", "impreso"].includes(archivo) || (x.fijados ?? "{}") === fijados(e) ? [] : ["los datos fijados"])];
+  return [...cambiosDesdeEntrega({ ...e, entrega: x }), ...(JSON.stringify(x.textos) === JSON.stringify(textosUsados(e, archivo)) ? [] : ["los textos del equipo"]), ...((x.aspecto ?? "|0|") === huella(e) ? [] : ["la identidad de la institución"]), ...(archivo === "seguimiento" || (x.fechas ?? "") === fechasDe(e) ? [] : ["las fechas de las mediciones"]), ...((x.incluye ?? incluidos(e).map((i) => i.id).join()) === incluidos(e).map((i) => i.id).join() ? [] : ["los indicadores incluidos"]), ...((x.quitadas ?? "") === quitadas(e, archivo) ? [] : ["las partes incluidas"]), ...((x.periodo ?? "") === (e.informe?.periodo ?? "") ? [] : ["el periodo de la evolución"]), ...(x.porFecha === undefined || x.porFecha === porFecha(e) ? [] : ["la fecha del registro"]), ...((x.muestra ?? JSON.stringify(muestraDe({}))) === JSON.stringify(muestraDe(e)) ? [] : ["la selección de los casos"]), ...(!["word", "impreso"].includes(archivo) || (x.previstas ?? "[]") === previstas(e) ? [] : ["las fuentes previstas"]), ...(!["word", "impreso"].includes(archivo) || (x.fijados ?? "{}") === fijados(e) ? [] : ["los datos fijados"])];
 }

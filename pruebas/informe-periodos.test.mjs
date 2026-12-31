@@ -60,6 +60,15 @@ test("periodos: cambiar el periodo o quitar la parte deja desactualizado el arch
   const e = E(), con = { ...e, informe: registrarInforme(e, "word", HOY) }, otro = { ...con, informe: { ...con.informe, periodo: "trimestre" } }; assert.deepEqual(cambiosDesdeInforme(con, "word"), []); assert.deepEqual(cambiosDesdeInforme(otro, "word"), ["el periodo de la evolución"]); assert.equal(mismasCifras(con, otro), false);
   assert.ok(["word", "presentacion", "lectura"].every((a) => partesDe(M, a).some((p) => p.id === "periodos"))); const sin = de(e, ["periodos"]); assert.equal(sin.periodos.length, 0); assert.ok(sin.indicadores.every((m) => !m.periodos)); assert.equal(sin.indicadores[0].ultima.cifra, 58);
 });
+test("periodos: cambiar la fecha del registro deja desactualizado el archivo y quita la evolución", () => {
+  const e = E(), orden = ordenar(e), antes = informe(e, orden, HOY), con = { ...e, informe: registrarInforme(e, "word", HOY) }, sin = { ...con, fecha: null }; assert.equal(antes.periodos.length, 1);
+  assert.deepEqual(cambiosDesdeInforme(sin, "word"), ["la fecha del registro"]); assert.equal(informe(sin, orden, HOY).periodos.length, 0); assert.equal(informe(sin, orden, HOY).alcance, null);
+});
+test("periodos: con muchos indicadores y muchas semanas, la presentación conserva el gráfico de cada uno", () => {
+  const e = E({ informe: { periodo: "semana" } }); for (let k = 0; k < 4; k++) e.indicadores.push({ ...structuredClone(e.indicadores[0]), id: `i_mas${k}`, nombre: `Otro ${k}` });
+  const con = (m, t) => laminasDe(m, HOY).filter((l) => l.some((x) => x.clase === "texto" && x.parrafos.flat().some((y) => y[0].startsWith(t)))).length;
+  assert.equal(con(de(e), "Evolución por semana"), 9); assert.equal(con(de(e), "Indicadores por semana"), 0); const mes = de({ ...e, informe: {} }); assert.equal(con(mes, "Evolución por mes"), 0); assert.ok(con(mes, "Indicadores por mes") > 0);
+});
 test("registro continuo: el total se llama total, la meta no se dibuja sobre los grupos y un conteo va sin decimales", () => {
   assert.equal(M.tipo, "Informe de resultados"); assert.deepEqual(filasDeSeguimiento(M).slice(0, 3).map((f) => f.slice(0, 3)), [["Indicador", "Total", "Meta"], ["Talleres realizados", "58\n58 talleres", "80 talleres o más\n73\u00a0% de la meta"], ["Asistencias a los talleres\npersonas", "1,096\n55 talleres", "1,500 personas o más\n73\u00a0% de la meta"]]);
   assert.deepEqual([talleres.oraciones[0], acta.oraciones[0], acta.estadoMeta], ["La cuenta es 58 talleres.", "La cifra es 89.5\u00a0%: 51 de 57 talleres con dato.", "Por alcanzar"]);

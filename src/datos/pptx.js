@@ -120,7 +120,9 @@ export function laminasDe(M, hoy) {
   const G = cambioPorGrupo(M);
   if (G) for (let i = 1; i < G.filas.length; i += FILAS) { const s = nueva(), n = G.filas[0].length - 1, k = Math.min(230, Math.floor(860 / n)); titulo(s, `${TITULO_CAMBIO}${G.filas.length > FILAS + 1 ? `, ${(i - 1) / FILAS + 1} de ${Math.ceil((G.filas.length - 1) / FILAS)}` : ""}`); s.tabla(64, 124, [AN - 128 - k * n, ...Array(n).fill(k)], [G.filas[0], ...G.filas.slice(i, i + FILAS)], 72, { altoCabeza: 44, hasta: 606 }); s.texto(64, 616, AN - 128, 52, [[[G.nota, 14, C.tinta2]]]); pie(s, 64, M.estudio + inventados); }
   // Con muchos indicadores, una lámina propia solo para los que el equipo comentó: las cifras de los demás ya están en las tablas
-  for (const m of L.length > MUCHOS ? L.filter((x) => x.comentario) : L) delIndicador(M, m, { nueva, pie, titulo, inventados });
+  // Si además la tabla por periodo no cabe, los demás llevan solo su gráfico: sin él, la evolución no estaría en ninguna lámina
+  const sinTabla = M.periodos.some((x) => x.filas.length > EN_TABLA);
+  for (const m of L) if (L.length <= MUCHOS || m.comentario) delIndicador(M, m, { nueva, pie, titulo, inventados }); else if (sinTabla && m.periodos) delIndicador(M, m, { nueva, pie, titulo, inventados }, true);
 
   const nombres = M.dos ? [M.primera.nombre, M.ultima.nombre] : [];
   const [cabRef, ...refs] = filasDeReferencias(M.referencias ?? []);
@@ -151,7 +153,7 @@ export function laminasDe(M, hoy) {
 /** Cómo se calculó la cifra de la lámina y qué la limita, para responder una pregunta sin salir de la presentación. */
 const notasDe = (m) => [`${m.indicador}: ${m.cuenta}`, ...m.oraciones, ...m.limites];
 /** Láminas de un indicador: una por cruce, con la cifra en el panel. Si es el único, también la comparación entre grupos y sus preguntas. */
-function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
+function delIndicador(M, m, { nueva, pie, titulo, inventados }, soloPeriodos) {
   const u = m.ultima, a = m.primera, nombres = m.dos ? [a.nombre, u.nombre] : [a.nombre], base = (v) => m.base(v, v.conDato === 1 ? m.uno : m.varios), meta = `Meta ${m.metaTexto}`;
   const baseTexto = `Base: ${m.dos ? `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios} en ${enOracion(a.id)} y ${u.conDato} en ${enOracion(u.id)}` : `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios}`}${inventados}`;
   const panel = (l) => {
@@ -171,6 +173,7 @@ function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
   };
   const conPanel = (nombre, alto, g, texto, nota, largo) => { const l = nueva(); panel(l); l.texto(440, 46, 380, 28, [[[nombre, 23, C.tinta, 1]]], { ancla: "ctr" }); leyenda(l, 50, largo); l.grafico(436, 96, 792, alto, g, texto); if (nota) l.texto(440, 96 + alto + 8, 784, 672 - 104 - alto, [[[nota, 14, C.tinta2]]]); pie(l, 440, baseTexto); };
   if (m.periodos) { const l = nueva(); panel(l); l.texto(440, 46, 380, 28, [[[tituloDePeriodos(m.periodos), 23, C.tinta, 1]]], { ancla: "ctr" }); leyenda(l, 50, false, clavesDePeriodos(m), true); l.grafico(436, 96, 792, 508, graficoPeriodos(m.periodos, m.meta, m.periodos.serie.length > 8 ? 12 : 14, m.escalaDePeriodos), periodosLeidos(m)); l.texto(440, 612, 784, 54, [[[m.acumula ? M.fechas : `${M.fechas} ${basesDePeriodos(m)}`, 14, C.tinta2]]]); pie(l, 440, baseTexto); }
+  if (soloPeriodos) return;
   if (m.mediciones.length > 2) { const l = nueva(); panel(l); l.texto(440, 46, 780, 28, [[["Evolución", 23, C.tinta, 1]]], { ancla: "ctr" }); l.grafico(436, 96, 792, 508, graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 14, m.escala), m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")); l.texto(440, 612, 784, 50, [[[`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`, 14, C.tinta2]]]); pie(l, 440, baseTexto); }
   const cruces = m.cruces.filter((c) => !soloEnTabla(M, c)), leida = (x) => `${x.nombre}. ${x.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, basesDe = (x, en) => bases(x.filas.map((f) => [f.nombre, f.valores.map((v) => v.conDato).join(" y ")]), `Base${en}`);
   // Dos cruces con pocas categorías de nombre corto comparten lámina
