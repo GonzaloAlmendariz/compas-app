@@ -36,3 +36,10 @@
 @media print { .informes, .informes__previa { display: block; padding: 0; border: 0; background: none; } .impreso-marco { padding: 0; border: 0; } .vista > .segmentado, .informes > .columna, .informes__previa > .bloque__titulo { display: none; } }
 .informes__pagina { display: block; width: 100%; height: min(78dvh, 900px); border: 1px solid var(--linea); border-radius: var(--r-2); background: var(--fondo); }
 .matriz { border-top: 1px solid var(--linea); padding-top: var(--e-3); } .matriz summary { cursor: pointer; font-weight: 500; } .matriz summary .apagado { display: block; font-weight: 400; font-size: var(--t-apoyo); } .matriz > div { display: grid; gap: var(--e-3); padding: var(--e-3) 0; }
+
+/* Bloque que se abre: el estado va a la derecha y se lee sin abrirlo */
+.plegable { display: block; } .plegable > summary { display: flex; align-items: center; gap: var(--e-2); cursor: pointer; font-size: inherit; list-style: none; } .plegable > summary::-webkit-details-marker { display: none; }
+.plegable > summary::before { content: ""; flex: none; width: 7px; height: 7px; border: solid var(--tinta-2); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--m-estado); } .plegable[open] > summary::before { transform: rotate(45deg); }
+.plegable > summary h2 { flex: 1; min-width: 0; margin: 0; } .plegable > summary span { color: var(--tinta-2); font-size: var(--t-apoyo); font-weight: 400; text-align: right; }
+.plegable__dentro { display: grid; gap: var(--e-4); margin-top: var(--e-4); }
+.plegable:not([open]) { padding-bottom: var(--e-5); } @media (max-width: 760px) { .plegable:not([open]) { padding-bottom: var(--e-4); } }

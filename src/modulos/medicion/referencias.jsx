@@ -7,7 +7,7 @@ import { medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { nuevaReferencia } from "../../dominio/medicion/referencias.js";
 import { numero } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
-import { Boton, Campo } from "../../ui/piezas.jsx";
+import { Boton, Campo, Plegable } from "../../ui/piezas.jsx";
 
 export function Referencias({ estudio: e, personales = {} }) {
   const [abierta, abrir] = useState(""), [retirada, retirar] = useState(null), lista = e.informe?.referencias ?? [], posibles = completos(e), ms = medicionesConDatos(e);
@@ -15,7 +15,7 @@ export function Referencias({ estudio: e, personales = {} }) {
   const anadir = () => { const l = nuevaReferencia(lista, posibles[0].id); guardar(() => l); abrir(l.at(-1).id); }, devolver = () => { guardar((l) => [...l.slice(0, retirada.lugar), retirada.x, ...l.slice(retirada.lugar)]); retirar(null); };
   if (!posibles.length) return null;
   return (
-    <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Valores de referencia</h2><p>Cifras de otra fuente, como una encuesta nacional. El informe las pone junto a las del estudio, con la diferencia.</p></div>
+    <Plegable clase="informes__textos" titulo="Valores de referencia" estado={Object.keys(personales).some((k) => k.startsWith("referencia:")) ? "Posible dato personal" : lista.length || "Ninguno"}><p className="apagado">Cifras de otra fuente, como una encuesta nacional. El informe las pone junto a las del estudio, con la diferencia.</p>
       {lista.map((x) => { const i = posibles.find((y) => y.id === x.indicador), nombre = i ? nombreIndicador(i) : "Indicador retirado", mal = String(x.valor ?? "").trim() && numero(x.valor) === null; return <details key={x.id} className="matriz" open={abierta === x.id} onToggle={(y) => { if (y.currentTarget.open) abrir(x.id); else if (abierta === x.id) abrir(""); }}>
         <summary>{nombre}<span className="apagado">{[numero(x.valor) === null ? "Sin valor" : `${numero(x.valor)}${i?.tipo === "porcentaje" || i?.pct ? "\u00a0%" : ""}`, x.fuente || "Sin fuente"].join(". ")}</span></summary>
         <div role="group" aria-label={nombre}>
@@ -25,6 +25,6 @@ export function Referencias({ estudio: e, personales = {} }) {
           <Campo rotulo="Fuente y año" nota={personales[`referencia:${x.id}`] ? `Posible dato personal: ${enLista(personales[`referencia:${x.id}`])}.` : undefined}><input value={x.fuente ?? ""} onChange={(y) => poner(x.id, { fuente: y.target.value })} /></Campo>
           <div className="botones"><Boton icono={Trash2} onClick={() => { retirar({ x, lugar: lista.indexOf(x) }); guardar((l) => l.filter((y) => y.id !== x.id)); }}>Quitar valor</Boton></div></div></details>; })}
       {retirada && <p className="apagado" role="status">Valor retirado. <Boton tipo="enlace" onClick={devolver}>Deshacer</Boton></p>}
-      <div className="botones"><Boton icono={Plus} onClick={anadir}>Añadir valor</Boton></div></section>
+      <div className="botones"><Boton icono={Plus} onClick={anadir}>Añadir valor</Boton></div></Plegable>
   );
 }

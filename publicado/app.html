@@ -807,6 +807,13 @@ p > .boton--enlace { min-height: 24px; }
 .informes__pagina { display: block; width: 100%; height: min(78dvh, 900px); border: 1px solid var(--linea); border-radius: var(--r-2); background: var(--fondo); }
 .matriz { border-top: 1px solid var(--linea); padding-top: var(--e-3); } .matriz summary { cursor: pointer; font-weight: 500; } .matriz summary .apagado { display: block; font-weight: 400; font-size: var(--t-apoyo); } .matriz > div { display: grid; gap: var(--e-3); padding: var(--e-3) 0; }
 
+/* Bloque que se abre: el estado va a la derecha y se lee sin abrirlo */
+.plegable { display: block; } .plegable > summary { display: flex; align-items: center; gap: var(--e-2); cursor: pointer; font-size: inherit; list-style: none; } .plegable > summary::-webkit-details-marker { display: none; }
+.plegable > summary::before { content: ""; flex: none; width: 7px; height: 7px; border: solid var(--tinta-2); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--m-estado); } .plegable[open] > summary::before { transform: rotate(45deg); }
+.plegable > summary h2 { flex: 1; min-width: 0; margin: 0; } .plegable > summary span { color: var(--tinta-2); font-size: var(--t-apoyo); font-weight: 400; text-align: right; }
+.plegable__dentro { display: grid; gap: var(--e-4); margin-top: var(--e-4); }
+.plegable:not([open]) { padding-bottom: var(--e-5); } @media (max-width: 760px) { .plegable:not([open]) { padding-bottom: var(--e-4); } }
+
 /* archivo: ayuda.css */
 .recorrido { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; }
 .recorrido::backdrop { background: none; }
@@ -21633,6 +21640,15 @@ p > .boton--enlace { min-height: 24px; }
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("footer", { children: acciones })
     ] });
   }
+  function Plegable({ titulo, estado: estado2, abierto = false, clase = "", children }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("details", { className: `bloque plegable ${clase}`, open: abierto || void 0, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("summary", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: titulo }),
+        estado2 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: estado2 })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "plegable__dentro", children })
+    ] });
+  }
 
   // src/ui/clave.jsx
   var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
@@ -28721,11 +28737,8 @@ ${f.meta}` : "")])
         ponerError(`${f.name}: no se pudo leer como imagen.`);
       }
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("section", { className: "bloque informes__aspecto", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "bloque__titulo", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("h2", { children: "Color y logo" }),
-        deFicha && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { children: "También van en el reporte de cada persona." })
-      ] }),
+    return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(Plegable, { clase: "informes__aspecto", titulo: conLogo ? "Color y logo" : "Color", estado: propio || conLogo && aspecto.logo ? "De la organización" : "De Compás", children: [
+      deFicha && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "apagado", children: "También van en el reporte de cada persona." }),
       /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Campo, { rotulo: "Color principal", nota: ajustado ? "Se usa un tono más oscuro, para que se lea el texto blanco." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("input", { type: "color", value: propio ? aspecto.color : `#${COLOR.marca.toLowerCase()}`, onChange: (x2) => cambiar3({ color: x2.target.value }) }) }),
       conLogo && /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "logo-informe", children: [
         aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("img", { src: urlDeLogo(aspecto), alt: "Logo de la organización" }),
@@ -29227,11 +29240,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       guardar2((l) => [...l.slice(0, retirada.lugar), retirada.q, ...l.slice(retirada.lugar)]);
       retirar(null);
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("section", { className: "bloque informes__textos", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "bloque__titulo", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("h2", { children: "Preguntas de evaluación" }),
-        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("p", { children: conRespuesta ? "El informe pone bajo cada pregunta las cifras de sus indicadores y tu respuesta." : "El plan muestra con qué indicadores se responde cada una. La respuesta se escribe en el informe." })
-      ] }),
+    return /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(Plegable, { clase: "informes__textos", titulo: "Preguntas de evaluación", estado: Object.keys(personales).some((k) => k.startsWith("evaluacion:")) ? "Posible dato personal" : !lista2.length ? "Ninguna" : conRespuesta ? `${lista2.filter((q) => q.respuesta?.trim()).length} de ${lista2.length} con respuesta` : lista2.length, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("p", { className: "apagado", children: conRespuesta ? "El informe pone bajo cada pregunta las cifras de sus indicadores y tu respuesta." : "El plan muestra con qué indicadores se responde cada una. La respuesta se escribe en el informe." }),
       lista2.map((q) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("details", { className: "matriz", open: abierta === q.id, onToggle: (x2) => {
         if (x2.currentTarget.open) abrir2(q.id);
         else if (abierta === q.id) abrir2("");
@@ -29269,14 +29279,11 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var import_jsx_runtime29 = __toESM(require_jsx_runtime(), 1);
   function Muestra({ estudio: e3 }) {
     const x2 = muestraDe(e3), poner4 = (y) => cambiarEstudio((s) => ({ informe: { ...s.informe, muestra: { ...s.informe?.muestra, ...y } } })), azar = x2.tipo === "azar" || x2.tipo === "grupos";
-    return /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("section", { className: "bloque", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("fieldset", { className: "casillas", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("legend", { children: "Selección de los casos" }),
-        TIPOS_MUESTRA.map((t) => /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("label", { className: "casilla", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("input", { type: "radio", name: "seleccion", checked: x2.tipo === t.id, onChange: () => poner4({ tipo: t.id }) }),
-          t.nombre
-        ] }, t.id))
-      ] }),
+    return /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(Plegable, { titulo: "Selección de los casos", estado: TIPOS_MUESTRA.find((t) => t.id === x2.tipo)?.nombre, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("fieldset", { className: "casillas", "aria-label": "Selección de los casos", children: TIPOS_MUESTRA.map((t) => /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("label", { className: "casilla", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("input", { type: "radio", name: "seleccion", checked: x2.tipo === t.id, onChange: () => poner4({ tipo: t.id }) }),
+        t.nombre
+      ] }, t.id)) }),
       azar && x2.pesos && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("p", { className: "aviso aviso--medio", children: "Una fuente trae pesos de muestreo y Compás no los usa. Por eso los informes no llevan intervalos de confianza." }),
       azar && /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment, { children: [
         x2.tipo === "grupos" && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Campo, { rotulo: "Efecto de diseño", nota: x2.efecto === null ? "Sin este dato no se calculan los intervalos. Lo da quien diseñó la muestra." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(CampoNumero, { valor: x2.efecto, alCambiar: (v) => poner4({ efecto: v }), "aria-label": "Efecto de diseño" }) }),
@@ -29416,11 +29423,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       retirar(null);
     };
     if (!posibles2.length) return null;
-    return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("section", { className: "bloque informes__textos", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "bloque__titulo", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("h2", { children: "Valores de referencia" }),
-        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("p", { children: "Cifras de otra fuente, como una encuesta nacional. El informe las pone junto a las del estudio, con la diferencia." })
-      ] }),
+    return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(Plegable, { clase: "informes__textos", titulo: "Valores de referencia", estado: Object.keys(personales).some((k) => k.startsWith("referencia:")) ? "Posible dato personal" : lista2.length || "Ninguno", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("p", { className: "apagado", children: "Cifras de otra fuente, como una encuesta nacional. El informe las pone junto a las del estudio, con la diferencia." }),
       lista2.map((x2) => {
         const i2 = posibles2.find((y) => y.id === x2.indicador), nombre = i2 ? nombreIndicador(i2) : "Indicador retirado", mal = String(x2.valor ?? "").trim() && numero(x2.valor) === null;
         return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("details", { className: "matriz", open: abierta === x2.id, onToggle: (y) => {
@@ -29709,8 +29713,11 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
             ir("entregas");
           }, children: "Registrar sus cifras como informadas" }) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { className: "bloque", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h2", { children: "Todos los informes" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Plegable, { abierto: true, clase: "informes__textos", titulo: "Textos del equipo", estado: faltan.length ? `${faltan.length === 1 ? "Falta" : "Faltan"} ${faltan.length}` : "Completos", children: TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x2) => {
+          const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave2 = `comentario:${x2.id}`;
+          return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(CampoConCifras, { citas: citas2, cifras: todas3, rotulo: m.varias ? `${nombre}: ${x2.indicador}` : nombre, nota: personales[clave2] ? `Posible dato personal: ${enLista(personales[clave2])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : "", valor: crudo(x2.id), alCambiar: (y) => comentar(x2.id, y) }, clave2);
+        }) : [/* @__PURE__ */ (0, import_jsx_runtime33.jsx)(CampoConCifras, { rotulo: t.nombre, citas: CON_CITAS.has(t.id) ? citas2 : void 0, cifras: todas3, nota: personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : "", valor: e3.informe?.textos?.[t.id] ?? "", alCambiar: (x2) => escribir(t.id, x2) }, t.id)]) }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(Plegable, { titulo: "Todos los informes", estado: `${ids2.filter((id) => e3.informe?.[id]).length} de ${ids2.length} descargados`, children: [
           /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("ul", { className: "informes__estado", children: ids2.map((id) => {
             const x2 = e3.informe?.[id], cambios = x2 ? cambiosDesdeInforme(e3, id) : [];
             return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("li", { children: [
@@ -29724,15 +29731,11 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
             " en un .zip"
           ] })
         ] }),
-        posibles2.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("section", { className: "bloque", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("fieldset", { className: "casillas", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("legend", { children: "Indicadores incluidos" }),
-          posibles2.map((i2) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("label", { className: "casilla", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "checkbox", checked: van.includes(i2.id), disabled: van.length === 1 && van[0] === i2.id, title: van.length === 1 && van[0] === i2.id ? "El informe necesita al menos un indicador" : void 0, onChange: (x2) => incluir(i2.id, x2.target.checked) }),
-            nombreIndicador(i2)
-          ] }, i2.id))
-        ] }) }),
-        partes3.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("section", { className: "bloque", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("fieldset", { className: "casillas", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("legend", { children: "Partes incluidas" }),
+        posibles2.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Plegable, { titulo: "Indicadores incluidos", estado: `${van.length} de ${posibles2.length}`, children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("fieldset", { className: "casillas", "aria-label": "Indicadores incluidos", children: posibles2.map((i2) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("label", { className: "casilla", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "checkbox", checked: van.includes(i2.id), disabled: van.length === 1 && van[0] === i2.id, title: van.length === 1 && van[0] === i2.id ? "El informe necesita al menos un indicador" : void 0, onChange: (x2) => incluir(i2.id, x2.target.checked) }),
+          nombreIndicador(i2)
+        ] }, i2.id)) }) }),
+        partes3.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Plegable, { titulo: "Partes incluidas", estado: `${partes3.filter((p2) => !fuera2.includes(p2.id)).length} de ${partes3.length}`, children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("fieldset", { className: "casillas", "aria-label": "Partes incluidas", children: [
           partes3.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("label", { className: "casilla", children: [
             /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "checkbox", checked: !fuera2.includes(p2.id), onChange: (x2) => poner4(p2.id, x2.target.checked) }),
             p2.nombre
@@ -29741,13 +29744,6 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           archivo === "presentacion" && !enTablas(m) && m.indicadores[0].cruces.some((c) => soloEnTabla(m, c)) && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: "apagado", children: "Un cruce con más de 12 categorías va solo en la tabla que reúne los indicadores. El informe en Word lo muestra completo." })
         ] }) }),
         ["word", "seguimiento"].includes(archivo) && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Muestra, { estudio: e3 }),
-        /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { className: "bloque informes__textos", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h2", { children: "Textos del equipo" }) }),
-          TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x2) => {
-            const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave2 = `comentario:${x2.id}`;
-            return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(CampoConCifras, { citas: citas2, cifras: todas3, rotulo: m.varias ? `${nombre}: ${x2.indicador}` : nombre, nota: personales[clave2] ? `Posible dato personal: ${enLista(personales[clave2])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : "", valor: crudo(x2.id), alCambiar: (y) => comentar(x2.id, y) }, clave2);
-          }) : [/* @__PURE__ */ (0, import_jsx_runtime33.jsx)(CampoConCifras, { rotulo: t.nombre, citas: CON_CITAS.has(t.id) ? citas2 : void 0, cifras: todas3, nota: personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : "", valor: e3.informe?.textos?.[t.id] ?? "", alCambiar: (x2) => escribir(t.id, x2) }, t.id)])
-        ] }),
         archivo !== "seguimiento" && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Referencias2, { estudio: e3, personales }),
         ["word", "presentacion", "lectura"].includes(archivo) && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Evaluacion, { estudio: e3, conRespuesta: true, citas: citas2, cifras: todas3, personales }),
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Aspecto, { aspecto: e3.informe?.aspecto ?? {}, conLogo: archivo !== "seguimiento", alCambiar: (x2) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x2 } } })) })

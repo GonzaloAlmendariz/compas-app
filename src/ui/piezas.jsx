@@ -153,3 +153,8 @@ export function Dialogo({ titulo, children, alCerrar, acciones }) {
     </dialog>
   );
 }
+
+/** Bloque que se abre y se cierra. estado: lo que tiene dentro, en pocas palabras, para no tener que abrirlo. */
+export function Plegable({ titulo, estado, abierto = false, clase = "", children }) {
+  return <details className={`bloque plegable ${clase}`} open={abierto || undefined}><summary><h2>{titulo}</h2>{estado && <span>{estado}</span>}</summary><div className="plegable__dentro">{children}</div></details>;
+}

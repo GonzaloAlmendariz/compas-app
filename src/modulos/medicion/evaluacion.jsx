@@ -6,7 +6,7 @@ import { completos } from "../../dominio/medicion/evaluar.js";
 import { conPregunta, CRITERIOS, nuevaPregunta } from "../../dominio/medicion/evaluacion.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { CampoConCifras } from "../../ui/campo-cifras.jsx";
-import { Boton, Campo } from "../../ui/piezas.jsx";
+import { Boton, Campo, Plegable } from "../../ui/piezas.jsx";
 
 /** conRespuesta: en el informe se responden. En el plan solo se definen. */
 export function Evaluacion({ estudio: e, conRespuesta, citas = [], cifras = [], personales = {} }) {
@@ -16,7 +16,7 @@ export function Evaluacion({ estudio: e, conRespuesta, citas = [], cifras = [], 
   const quitar = (q) => { retirar({ q, lugar: lista.indexOf(q) }); guardar((l) => l.filter((x) => x.id !== q.id)); };
   const devolver = () => { guardar((l) => [...l.slice(0, retirada.lugar), retirada.q, ...l.slice(retirada.lugar)]); retirar(null); };
   return (
-    <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Preguntas de evaluación</h2><p>{conRespuesta ? "El informe pone bajo cada pregunta las cifras de sus indicadores y tu respuesta." : "El plan muestra con qué indicadores se responde cada una. La respuesta se escribe en el informe."}</p></div>
+    <Plegable clase="informes__textos" titulo="Preguntas de evaluación" estado={Object.keys(personales).some((k) => k.startsWith("evaluacion:")) ? "Posible dato personal" : !lista.length ? "Ninguna" : conRespuesta ? `${lista.filter((q) => q.respuesta?.trim()).length} de ${lista.length} con respuesta` : lista.length}><p className="apagado">{conRespuesta ? "El informe pone bajo cada pregunta las cifras de sus indicadores y tu respuesta." : "El plan muestra con qué indicadores se responde cada una. La respuesta se escribe en el informe."}</p>
       {lista.map((q) => <details key={q.id} className="matriz" open={abierta === q.id} onToggle={(x) => { if (x.currentTarget.open) abrir(q.id); else if (abierta === q.id) abrir(""); }}>
         <summary>{q.texto || "Pregunta sin escribir"}<span className="apagado">{[q.criterio, conRespuesta && (q.respuesta?.trim() ? "Con respuesta" : "Sin respuesta")].filter(Boolean).join(". ") || "Sin criterio"}</span></summary>
         <div role="group" aria-label={q.texto || "Pregunta sin escribir"}>
@@ -26,6 +26,6 @@ export function Evaluacion({ estudio: e, conRespuesta, citas = [], cifras = [], 
           {conRespuesta && <CampoConCifras rotulo="Respuesta" citas={citas} cifras={cifras} valor={q.respuesta ?? ""} alCambiar={(x) => poner(q.id, { respuesta: x })} />}
           <div className="botones"><Boton icono={Trash2} onClick={() => quitar(q)}>Quitar pregunta</Boton></div></div></details>)}
       {retirada && <p className="apagado" role="status">Pregunta retirada. <Boton tipo="enlace" onClick={devolver}>Deshacer</Boton></p>}
-      <div className="botones"><Boton icono={Plus} onClick={anadir}>Añadir pregunta</Boton></div></section>
+      <div className="botones"><Boton icono={Plus} onClick={anadir}>Añadir pregunta</Boton></div></Plegable>
   );
 }

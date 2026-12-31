@@ -4,7 +4,7 @@ import { colorLegible, esColor, urlDeLogo } from "../../datos/aspecto.js";
 import { formatosUsados } from "../../datos/estudios.js";
 import { cambiar as trocar, cambiarEstudio, useEstado } from "../../estado/tienda.js";
 import { COLOR } from "../../datos/ooxml.js";
-import { Boton, Campo } from "../../ui/piezas.jsx";
+import { Boton, Campo, Plegable } from "../../ui/piezas.jsx";
 
 const MAXIMO = 600; // px del lado mayor: se ve bien impreso y ocupa poco en el estudio
 /** Lee una imagen del equipo y la guarda como PNG reducido. */
@@ -32,8 +32,8 @@ export function Aspecto({ aspecto, conLogo, alCambiar: cambiar, deFicha = false 
   const entrada = useRef(null), [error, ponerError] = useState(""), propio = esColor(aspecto.color), ajustado = propio && `#${colorLegible(aspecto.color)}`.toLowerCase() !== aspecto.color.toLowerCase();
   const elegir = async (f) => { ponerError(""); try { cambiar({ logo: await leerLogo(f) }); } catch { ponerError(`${f.name}: no se pudo leer como imagen.`); } };
   return (
-    <section className="bloque informes__aspecto">
-      <div className="bloque__titulo"><h2>Color y logo</h2>{deFicha && <p>También van en el reporte de cada persona.</p>}</div>
+    <Plegable clase="informes__aspecto" titulo={conLogo ? "Color y logo" : "Color"} estado={propio || (conLogo && aspecto.logo) ? "De la organización" : "De Compás"}>
+      {deFicha && <p className="apagado">También van en el reporte de cada persona.</p>}
       <Campo rotulo="Color principal" nota={ajustado ? "Se usa un tono más oscuro, para que se lea el texto blanco." : undefined}><input type="color" value={propio ? aspecto.color : `#${COLOR.marca.toLowerCase()}`} onChange={(x) => cambiar({ color: x.target.value })} /></Campo>
       {conLogo && <div className="logo-informe">
         {aspecto.logo && <img src={urlDeLogo(aspecto)} alt="Logo de la organización" />}
@@ -44,6 +44,6 @@ export function Aspecto({ aspecto, conLogo, alCambiar: cambiar, deFicha = false 
         {propio && <Boton onClick={() => cambiar({ color: undefined })}>Usar color de Compás</Boton>}</div>
       <OtroFormato deFicha={deFicha} />
       {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
-    </section>
+    </Plegable>
   );
 }
