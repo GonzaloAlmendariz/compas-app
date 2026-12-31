@@ -540,6 +540,10 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .registro__correccion { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-3); border-radius: var(--r-2); background: var(--fondo); } .panel h3 { font-size: var(--t-cuerpo); font-weight: 600; } .registro__otro { padding: var(--e-2) var(--e-3); }
 .panel__cuerpo > .estado { align-self: flex-start; }
 .subtitulo { font-size: var(--t-cuerpo); font-weight: 600; margin-bottom: var(--e-2); }
+.fuente__detalle > summary { font-size: var(--t-cuerpo); } .fuente__detalle > summary span { margin-left: var(--e-2); font-weight: 400; font-size: var(--t-apoyo); color: var(--tinta-2); } .fuente__detalle[open] > summary { margin-bottom: var(--e-3); } .fuente__detalle > * + * { margin-top: var(--e-3); }
+.casos { padding: var(--e-3) var(--e-4); border-radius: var(--r-2); background: var(--fondo); } .casos ul { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: var(--e-2) 0 0; padding: 0; list-style: none; }
+@media (max-width: 760px) { .tabla--casillas thead { display: none; } .tabla--casillas :is(tbody, td) { display: block; } .tabla--casillas tr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2) var(--e-3); padding: var(--e-3) 0; border-bottom: 1px solid var(--linea); } .tabla.tabla--casillas tr > td { padding: 0 !important; border: 0 !important; text-align: left; } .tabla--casillas td:first-child { grid-column: 1 / -1; font-weight: 600; } .tabla--casillas td[data-r]::before { content: attr(data-r); display: block; font-size: var(--t-nota); color: var(--tinta-3); } }
+.tabla--casillas .boton { min-width: var(--alto-control); font-variant-numeric: tabular-nums; }
 
 /* Constructor: mapa de variables, frase del indicador y formulario */
 .vista--ancha { max-width: 1480px; }
@@ -744,9 +748,9 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }
 .impreso__portada .impreso__tipo { color: var(--i-marca, #4347b0); }
 .impreso h3 { margin: 36px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; break-after: avoid; } .impreso h4 { margin: 20px 0 8px; font-size: 15px; line-height: 1.3; font-weight: 700; break-after: avoid; }
-.impreso section > p + p { margin-top: 8px; } .impreso ul { padding-left: 20px; } .impreso li + li { margin-top: 6px; }
+.impreso section > p + p { margin-top: 8px; } .impreso ul { padding-left: 20px; list-style: disc; } .impreso :is(ul, .impreso__tabla, .nota) + p, .impreso .nota + ul { margin-top: 10px; } .impreso li + li { margin-top: 6px; }
 .impreso .nota { font-size: 12px; color: #5d6074; } .impreso .pendiente { display: inline-block; padding: 0 4px; background: #f7eccb; color: #46495b; }
-.impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: anywhere; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }
+.impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: break-word; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }
 .impreso svg { display: block; width: 100%; height: auto; } .impreso figure { margin: 0; break-inside: avoid; }
 .impreso__cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; } .impreso__cifras p { display: flex; flex-direction: column; font-size: 13px; color: #46495b; } .impreso__cifras b { font-size: 25px; line-height: 1.2; color: #161926; } .impreso__cifras p:first-child b { font-size: 48px; line-height: 1.1; color: var(--i-marca, #4347b0); }
 .impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }
@@ -17239,7 +17243,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       r2.grupo = padron.get(r2.codigo) || null;
       registros.push(r2);
     });
-    const grupos = /* @__PURE__ */ new Map(), listos = completos(e2);
+    const grupos = /* @__PURE__ */ new Map(), listos = completos(e2), pide2 = /* @__PURE__ */ new Map();
     for (const r2 of registros) {
       const k = r2.codigo ? `${r2.medicion}|${r2.codigo}` : `${r2.medicion}|?${r2.id}`;
       r2.clave = k;
@@ -17248,7 +17252,13 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     }
     for (const [k, g] of grupos) {
       resolverGrupo(e2, g, e2.repetidos[k]?.registro);
-      for (const r2 of g) r2.porRevisar = r2.apartado ? [] : listos.filter((i2) => aporta(e2, r2.fuente, i2) && papel(e2, r2, i2) === "revisar").map((i2) => i2.id);
+    }
+    for (const l of lecturas.values()) if (!l.decision) for (const r2 of l.registros) (r2.abiertas ??= /* @__PURE__ */ new Set()).add(l.variable.id);
+    for (const i2 of listos) pide2.set(i2.id, necesarias(e2, i2));
+    for (const r2 of registros) {
+      const faltan = r2.apartado ? [] : listos.filter((i2) => aporta(e2, r2.fuente, i2, pide2.get(i2.id)) && papel(e2, r2, i2) === "revisar");
+      r2.porRevisar = faltan.filter((i2) => !confirmado(r2, pide2.get(i2.id))).map((i2) => i2.id);
+      r2.sinDato = faltan.filter((i2) => confirmado(r2, pide2.get(i2.id))).map((i2) => i2.id);
     }
     proponerDesdeOtras(lecturas);
     return { registros, grupos, lecturas };
@@ -17260,6 +17270,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     if (!x2.registros.length) lecturas.delete(x2.clave);
   }
   var valido = (v, valor) => valor === null ? false : v.clase === "opciones" ? v.opciones.some((o2) => o2.valor === valor) : v.clase === "entero" ? Number.isInteger(valor) && valor >= v.minimo && valor <= v.maximo : Boolean(leerCodigo(v, valor));
+  var confirmado = (r2, pide2) => Boolean(r2.codigo) && !r2.distinto?.some((v) => pide2.has(v)) && ![...r2.abiertas ?? []].some((v) => pide2.has(v));
   function resolverGrupo(e2, g, elegido2) {
     const id = identificacion(e2), hay = g.some((r2) => r2.id === elegido2);
     const difiere = (v) => {
@@ -17302,8 +17313,8 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     return [...out.values()];
   }
   var mostrar = (v, valor) => valor === null || valor === void 0 ? "" : v.clase === "opciones" ? rotuloDe2(v, valor) : String(valor);
-  var estadoRegistro = (r2) => r2.apartado ? "apartado" : !r2.codigo || r2.porRevisar.length ? "revisar" : "estandar";
-  var ESTADO_REGISTRO = { estandar: "En el estándar", revisar: "Por revisar", apartado: "Repetido, no suma" };
+  var estadoRegistro = (r2) => r2.apartado ? "apartado" : !r2.codigo || r2.porRevisar.length ? "revisar" : r2.sinDato.length ? "sinDato" : "estandar";
+  var ESTADO_REGISTRO = { estandar: "En el estándar", revisar: "Por revisar", sinDato: "Sin dato", apartado: "Repetido, no suma" };
   function categoria(e2, r2, id) {
     if (id === "grupo") return r2.grupo;
     const v = variableDe(e2, id), d = valorDe(e2, { ...r2, codigo: r2.codigo ?? "" }, id), { x: x2 } = d;
@@ -18929,7 +18940,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   // src/dominio/medicion/indicador.js
   var pct = (a, b) => b ? a / b * 100 : null;
   var finito = (x2) => Number.isFinite(x2) ? x2 : null;
-  var CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0 };
+  var CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0 };
   var mas = (x2, y, s = 1) => Object.fromEntries(Object.keys(x2).map((k) => [k, x2[k] + s * y[k]]));
   function acumular(e2, registros, i2) {
     const t = { ...CERO }, pide2 = necesarias(e2, i2), sirve = /* @__PURE__ */ new Map();
@@ -18944,11 +18955,13 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
         t.total++;
         if (b === null) t[s === true ? "dudaSi" : s === false ? "dudaNo" : "dudaNada"]++;
         else t[s === null ? "revisar" : s ? "si" : "no"]++;
+        if ((b === null || s === null) && confirmado(r2, pide2)) t.sinDato++;
         continue;
       }
       if (b === null) {
         t.total++;
         t.sinBase++;
+        if (confirmado(r2, pide2)) t.sinDato++;
         continue;
       }
       const x2 = valorDe(e2, r2, i2.num), y = i2.tipo === "razon" ? valorDe(e2, r2, i2.den) : { estado: "dato", x: 1 };
@@ -18959,7 +18972,10 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       t.a1 += a1;
       t.b0 += b0;
       t.b1 += b1;
-      if (x2.estado === "falta" || y.estado === "falta") continue;
+      if (x2.estado === "falta" || y.estado === "falta") {
+        if (confirmado(r2, pide2)) t.sinDato++;
+        continue;
+      }
       t.n++;
       t.num += x2.x;
       t.den += y.x;
@@ -18969,12 +18985,13 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   function resumir(t, i2) {
     if (i2.tipo === "porcentaje") {
       const con = t.si + t.no;
-      return { si: t.si, conDato: con, pendientes: t.total - con, total: t.total, cifra: pct(t.si, con), minimo: pct(t.si, con + t.revisar + t.dudaNo + t.dudaNada), maximo: pct(t.si + t.revisar + t.dudaSi + t.dudaNada, con + t.revisar + t.dudaSi + t.dudaNada) };
+      return { si: t.si, conDato: con, pendientes: t.total - con, sinDato: t.sinDato, total: t.total, cifra: pct(t.si, con), minimo: pct(t.si, con + t.revisar + t.dudaNo + t.dudaNada), maximo: pct(t.si + t.revisar + t.dudaSi + t.dudaNada, con + t.revisar + t.dudaSi + t.dudaNada) };
     }
     const acota = !t.sinBase && t.b0 > 0;
-    return { conDato: t.n, pendientes: t.total - t.n, total: t.total, cifra: t.den ? finito(t.num / t.den) : null, minimo: acota ? finito(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? finito(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den] };
+    return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: t.den ? finito(t.num / t.den) : null, minimo: acota ? finito(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? finito(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den] };
   }
-  var VACIO = { si: 0, conDato: 0, pendientes: 0, total: 0, cifra: null, minimo: null, maximo: null };
+  var VACIO = { si: 0, conDato: 0, pendientes: 0, sinDato: 0, total: 0, cifra: null, minimo: null, maximo: null };
+  var loQueFalta = (c) => [c.pendientes > c.sinDato && `${c.pendientes - c.sinDato} por revisar`, c.sinDato > 0 && `${c.sinDato} sin dato`].filter(Boolean).join(" y ");
   var contar2 = (e2, registros, i2 = elegido(e2)) => !i2 || faltaEn(e2, i2) ? { ...VACIO } : resumir(acumular(e2, registros, i2), i2);
   var deMedicion = (orden, m) => orden.registros.filter((r2) => r2.medicion === m);
   var calcular = (e2, orden, m) => contar2(e2, deMedicion(orden, m));
@@ -19230,7 +19247,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
             const r2 = calcular(w, orden, m.id), c = contraFijada(w, m.id), sin = noAportan(w, m.id);
             const cuantos = i2.tipo === "porcentaje" ? `${r2.si} de ${r2.conDato} ${varios} con dato` : `${r2.conDato} ${varios} con dato`;
             return [
-              [m.nombre, r2.total ? `${t(r2.cifra)}, ${cuantos}${r2.pendientes ? `. Con ${r2.pendientes} por revisar, ${r2.minimo === null || r2.maximo === null ? "la cifra no se puede acotar" : `entre ${t(r2.minimo)} y ${t(r2.maximo)}`}` : ""}` : "Sin datos"],
+              [m.nombre, r2.total ? `${t(r2.cifra)}, ${cuantos}${r2.pendientes ? `. Con ${loQueFalta(r2)}, ${r2.minimo === null || r2.maximo === null ? "la cifra no se puede acotar" : `entre ${t(r2.minimo)} y ${t(r2.maximo)}`}` : ""}` : "Sin datos"],
               ...sin.length ? [[`${m.nombre}, fuentes que no entran`, sin.map((x2) => `${T(x2.fuente.nombre)}: no trae ${x2.faltan.map(nombreVariable).join(", ")}`).join(". ")]] : [],
               ...c ? [[`${m.nombre}, con la definición fijada`, t(c.cifra)]] : []
             ];
@@ -19301,14 +19318,14 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       const cuantos = (m, t, c = k) => `COUNTIFS(${col3(1)},${criterio(m.nombre)},${col3(c)},${t})`, F = (formula2, v) => ({ f: formula2, v });
       calculo2.push([""], [nombreIndicador(i2)]);
       if (i2.tipo === "porcentaje") {
-        const w = (m, t) => cuantos(m, criterio(PAPEL[t])), s = fila(`${varios} que suman`, (m, _, r2) => F(w(m, "suma"), r2.si)), d = fila(`${varios} con dato`, (m, _, r2) => F(`${w(m, "suma")}+${w(m, "no")}`, r2.conDato)), p2 = fila(`${varios} por revisar`, (m, _, r2) => F(["revisar", "dudaSi", "dudaNo"].map((t) => w(m, t)).join("+"), r2.pendientes));
+        const w = (m, t) => cuantos(m, criterio(PAPEL[t])), s = fila(`${varios} que suman`, (m, _, r2) => F(w(m, "suma"), r2.si)), d = fila(`${varios} con dato`, (m, _, r2) => F(`${w(m, "suma")}+${w(m, "no")}`, r2.conDato)), p2 = fila(`${varios} por revisar o sin dato`, (m, _, r2) => F(["revisar", "dudaSi", "dudaNo"].map((t) => w(m, t)).join("+"), r2.pendientes));
         fila("Cifra, en porcentaje", (_, c, r2) => F(`IF(${c}${d}=0,"",${c}${s}/${c}${d}*100)`, r2.cifra));
         fila("Cifra mínima", (m, c, r2) => F(`IF(${c}${d}+${c}${p2}-${w(m, "dudaSi")}=0,"",${c}${s}/(${c}${d}+${c}${p2}-${w(m, "dudaSi")})*100)`, r2.minimo));
         fila("Cifra máxima", (m, c, r2) => F(`IF(${c}${d}+${c}${p2}-${w(m, "dudaNo")}=0,"",(${c}${s}+${c}${p2}-${w(m, "dudaNo")})/(${c}${d}+${c}${p2}-${w(m, "dudaNo")})*100)`, r2.maximo));
       } else {
         const total = (m, c) => `SUMIFS(${col3(c)},${col3(1)},${criterio(m.nombre)})`, a = fila(`Total de ${nombreVariable(variableDe(e2, i2.num))}`, (m, _, r2) => F(total(m, k), r2.totales?.[0] ?? 0));
         const d = i2.tipo === "razon" ? fila(`Total de ${nombreVariable(variableDe(e2, i2.den))}`, (m, _, r2) => F(total(m, k + 1), r2.totales?.[1] ?? 0)) : 0, h = fila(`${varios} con dato`, (m, _, r2) => F(cuantos(m, '">-1E+300"'), r2.conDato));
-        fila(`${varios} por revisar`, (m, _, r2) => F(cuantos(m, criterio(PAPEL.revisar)), r2.pendientes));
+        fila(`${varios} por revisar o sin dato`, (m, _, r2) => F(cuantos(m, criterio(PAPEL.revisar)), r2.pendientes));
         fila(`Cifra${unidadDe(e2, i2) ? `, en ${unidadDe(e2, i2)}` : ""}`, (_, c, r2) => F(`IF(${c}${d || h}=0,"",${c}${a}/${c}${d || h})`, r2.cifra));
         fila("Cifra mínima", (_, c, r2) => r2.minimo ?? "No se puede acotar");
         fila("Cifra máxima", (_, c, r2) => r2.maximo ?? "No se puede acotar");
@@ -20944,7 +20961,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   // src/modulos/medicion/base.jsx
   var import_react10 = __toESM(require_react(), 1);
   var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
-  var TONO2 = { estandar: "bien", revisar: "medio", apartado: "incompleto" };
+  var TONO2 = { estandar: "bien", revisar: "medio", sinDato: "incompleto", apartado: "incompleto" };
   var TANDA = 70;
   function Base({ estudio: e2, orden, elemento, ir }) {
     const abierto = orden.registros.find((r2) => r2.id === elemento);
@@ -21902,7 +21919,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ] }));
     }
     const { minimo, maximo } = g.escala, f100 = (maximo - minimo) / 100;
-    const series = g.meta === null ? nombres : nombres.slice(0, -1), n = series.length, x0 = t * 2.4, piso = h - t * 2, y = (v) => piso - (v - minimo) / (maximo - minimo) * (piso - t * 1.8), paso = (w - x0) / filas.length, centro = (i2) => x0 + paso * (i2 + 0.5);
+    const series = g.meta === null ? nombres : nombres.slice(0, -1), n = series.length, x0 = t * 2.4, piso = h - t * 2, y = (v) => piso - (v - minimo) / (maximo - minimo) * (piso - t * 1.8), paso2 = (w - x0) / filas.length, centro = (i2) => x0 + paso2 * (i2 + 0.5);
     const color = (j) => j === n - 1 ? COLOR.marca : COLOR.base, hay = (v) => typeof v === "number";
     return lienzo2(/* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
       [minimo, (minimo + maximo) / 2, maximo].map((v) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("g", { children: [
@@ -21912,7 +21929,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       filas.map((f, i2) => {
         const v = f.slice(1, n + 1), nombre = /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Rotulo, { x: centro(i2), y: h - t * 0.4, children: f[0] }, "n");
         if (g.clase === "columnas") {
-          const a = paso / (n * 1.08 + (filas.length < 4 ? 1.5 : 0.6)), izq = centro(i2) - a * (n * 1.08 - 0.08) / 2;
+          const a = paso2 / (n * 1.08 + (filas.length < 4 ? 1.5 : 0.6)), izq = centro(i2) - a * (n * 1.08 - 0.08) / 2;
           return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("g", { children: [
             nombre,
             v.map((p2, j) => {
@@ -22048,7 +22065,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   }
 
   // src/modulos/medicion/impreso.css
-  var impreso_default = "/* Informe para imprimir. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */\n@page { size: A4; margin: 16mm 17mm 18mm; }\n.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }\n.impreso * { box-sizing: border-box; } .impreso :is(h2, h3, h4, p, ul, table) { margin: 0; font-family: inherit; }\n.impreso__portada { padding-bottom: 28px; border-bottom: 1px solid #dfe1eb; } .impreso__portada img { display: block; max-width: 260px; max-height: 90px; margin-bottom: 24px; }\n.impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }\n.impreso__portada .impreso__tipo { color: var(--i-marca, #4347b0); }\n.impreso h3 { margin: 36px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; break-after: avoid; } .impreso h4 { margin: 20px 0 8px; font-size: 15px; line-height: 1.3; font-weight: 700; break-after: avoid; }\n.impreso section > p + p { margin-top: 8px; } .impreso ul { padding-left: 20px; } .impreso li + li { margin-top: 6px; }\n.impreso .nota { font-size: 12px; color: #5d6074; } .impreso .pendiente { display: inline-block; padding: 0 4px; background: #f7eccb; color: #46495b; }\n.impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: anywhere; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }\n.impreso svg { display: block; width: 100%; height: auto; } .impreso figure { margin: 0; break-inside: avoid; }\n.impreso__cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; } .impreso__cifras p { display: flex; flex-direction: column; font-size: 13px; color: #46495b; } .impreso__cifras b { font-size: 25px; line-height: 1.2; color: #161926; } .impreso__cifras p:first-child b { font-size: 48px; line-height: 1.1; color: var(--i-marca, #4347b0); }\n.impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }\n.impreso__cruces { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; } .impreso__cruces > .ancha { grid-column: 1 / -1; }\n.impreso__pie { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; padding: 12px 14px; background: #f2f2f6; font-size: 12px; color: #46495b; break-inside: avoid; } .impreso__pie p { flex: 1 1 180px; } .impreso__pie b { display: block; color: #161926; }\n@container (max-width: 520px) { .impreso h2 { font-size: 26px; } .impreso__cruces { grid-template-columns: 1fr; } .impreso__tabla { overflow-x: auto; } .impreso__tabla table { min-width: 520px; } }\n@media print { .impreso { max-width: none; } .impreso .pagina { break-before: page; } .impreso .pagina > h3:first-child { margin-top: 0; } .impreso * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }\n";
+  var impreso_default = "/* Informe para imprimir. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */\n@page { size: A4; margin: 16mm 17mm 18mm; }\n.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }\n.impreso * { box-sizing: border-box; } .impreso :is(h2, h3, h4, p, ul, table) { margin: 0; font-family: inherit; }\n.impreso__portada { padding-bottom: 28px; border-bottom: 1px solid #dfe1eb; } .impreso__portada img { display: block; max-width: 260px; max-height: 90px; margin-bottom: 24px; }\n.impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }\n.impreso__portada .impreso__tipo { color: var(--i-marca, #4347b0); }\n.impreso h3 { margin: 36px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; break-after: avoid; } .impreso h4 { margin: 20px 0 8px; font-size: 15px; line-height: 1.3; font-weight: 700; break-after: avoid; }\n.impreso section > p + p { margin-top: 8px; } .impreso ul { padding-left: 20px; list-style: disc; } .impreso :is(ul, .impreso__tabla, .nota) + p, .impreso .nota + ul { margin-top: 10px; } .impreso li + li { margin-top: 6px; }\n.impreso .nota { font-size: 12px; color: #5d6074; } .impreso .pendiente { display: inline-block; padding: 0 4px; background: #f7eccb; color: #46495b; }\n.impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: break-word; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }\n.impreso svg { display: block; width: 100%; height: auto; } .impreso figure { margin: 0; break-inside: avoid; }\n.impreso__cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; } .impreso__cifras p { display: flex; flex-direction: column; font-size: 13px; color: #46495b; } .impreso__cifras b { font-size: 25px; line-height: 1.2; color: #161926; } .impreso__cifras p:first-child b { font-size: 48px; line-height: 1.1; color: var(--i-marca, #4347b0); }\n.impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }\n.impreso__cruces { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; } .impreso__cruces > .ancha { grid-column: 1 / -1; }\n.impreso__pie { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; padding: 12px 14px; background: #f2f2f6; font-size: 12px; color: #46495b; break-inside: avoid; } .impreso__pie p { flex: 1 1 180px; } .impreso__pie b { display: block; color: #161926; }\n@container (max-width: 520px) { .impreso h2 { font-size: 26px; } .impreso__cruces { grid-template-columns: 1fr; } .impreso__tabla { overflow-x: auto; } .impreso__tabla table { min-width: 520px; } }\n@media print { .impreso { max-width: none; } .impreso .pagina { break-before: page; } .impreso .pagina > h3:first-child { margin-top: 0; } .impreso * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }\n";
 
   // src/modulos/medicion/impreso.jsx
   var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
@@ -22185,6 +22202,7 @@ ${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medic
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { className: "pagina", children: [
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { children: "Anexo. Preguntas y valores" }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "nota", children: "La base, el libro de códigos y el registro de decisiones están en el expediente en Excel." }),
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tabla, { filas: [["Variable", "Pregunta", "Valores", "Uso"], ...m.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])] })
       ] }),
       m.decisiones.conEfecto.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { children: [
@@ -22193,8 +22211,7 @@ ${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medic
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tabla, { filas: [[m.varias ? "Indicador" : "Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...masEfecto(m).map((x2) => [m.varias ? `${x2.indicador}
 ${x2.medicion}` : x2.medicion, x2.nombre + (x2.fuente ? `
 ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.otra])] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "nota", children: "La base, el libro de códigos y el registro de decisiones están en el expediente en Excel." })
+      ] })
     ] });
   }
   var escapar = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -22600,12 +22617,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
     return { ...e2, variables: e2.variables.map((v) => ({ ...v, ...v.id === id && { opciones: v.opciones.filter((o2) => o2.valor !== valorOpcion) }, ...v.si && { si: sin(v.si) } })), indicadores: e2.indicadores.map((i2) => ({ ...i2, cond: i2.cond.map(sin), base: i2.base.map(sin) })) };
   }
   var posiblesSaltos = (e2, id) => e2.variables.slice(0, e2.variables.findIndex((v) => v.id === id)).filter((v) => v.clase === "opciones");
-  function motivoMover(e2, id, paso) {
-    const k = e2.variables.findIndex((v2) => v2.id === id), v = e2.variables[k], o2 = e2.variables[k + paso];
-    if (!o2) return paso < 0 ? "Es la primera" : "Es la última";
+  function motivoMover(e2, id, paso2) {
+    const k = e2.variables.findIndex((v2) => v2.id === id), v = e2.variables[k], o2 = e2.variables[k + paso2];
+    if (!o2) return paso2 < 0 ? "Es la primera" : "Es la última";
     const depende = (x2, y) => x2.si?.v === y.id || x2.clase === "calculada" && (x2.a === y.id || x2.b === y.id);
-    if (paso < 0 && depende(v, o2)) return `Depende de "${nombreVariable(o2)}"`;
-    if (paso > 0 && depende(o2, v)) return `"${nombreVariable(o2)}" depende de esta`;
+    if (paso2 < 0 && depende(v, o2)) return `Depende de "${nombreVariable(o2)}"`;
+    if (paso2 > 0 && depende(o2, v)) return `"${nombreVariable(o2)}" depende de esta`;
     return "";
   }
   var indicadorNuevo = (e2) => ({ id: idDesde("i 1", [...e2.indicadores, ...e2.variables].map((x2) => x2.id)).replace(/^i_1_/, "i_"), nombre: "", origen: "Equipo técnico", meta: null, tipo: "porcentaje", une: "todas", cond: [], base: [], num: null, den: null });
@@ -22684,9 +22701,9 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
         return r2.valor === valor ? y : renombrarOpcion(y, id, valor, r2.valor);
       }, "", `opciones:${id}`),
       nuevaOpcion: (id) => enVariable(id, (v) => ({ ...v, opciones: [...v.opciones, { valor: idDesde("opcion", v.opciones.map((o2) => o2.valor)), rotulo: "" }] }), "", `opciones:${id}`),
-      mover: (id, paso) => cambiarEstudio((x2) => {
+      mover: (id, paso2) => cambiarEstudio((x2) => {
         const l = [...x2.variables], k = l.findIndex((v) => v.id === id);
-        [l[k], l[k + paso]] = [l[k + paso], l[k]];
+        [l[k], l[k + paso2]] = [l[k + paso2], l[k]];
         return { variables: l };
       }, "", `mover:${id}`)
     };
@@ -22791,11 +22808,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
   }
   function Menu({ rotulo: rotulo2, opciones: opciones2, valor, alElegir }) {
     const mover = (e2) => {
-      const paso = { ArrowDown: 1, ArrowUp: -1 }[e2.key];
-      if (!paso) return;
+      const paso2 = { ArrowDown: 1, ArrowUp: -1 }[e2.key];
+      if (!paso2) return;
       e2.preventDefault();
       const b = [...e2.currentTarget.querySelectorAll("button:not(:disabled)")];
-      b[(b.indexOf(document.activeElement) + paso + b.length) % b.length]?.focus();
+      b[(b.indexOf(document.activeElement) + paso2 + b.length) % b.length]?.focus();
     };
     if (!opciones2.length) return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "apagado", children: "No hay variables para elegir." });
     return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "menu", role: "radiogroup", "aria-label": rotulo2, onKeyDown: mover, children: opciones2.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("button", { type: "button", role: "radio", "aria-checked": o2.id === valor, disabled: Boolean(o2.motivo), title: o2.motivo || void 0, onClick: () => alElegir(o2.id), children: [
@@ -22918,8 +22935,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
     return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Cuanto, { e: e2, i: i2, orden, conBarra: true }),
       c.pendientes > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("p", { className: "apagado", children: [
-        c.pendientes,
-        " por revisar. ",
+        loQueFalta(c).replace(/^./, (x2) => x2.toUpperCase()),
+        ". ",
         c.minimo === null || c.maximo === null ? "La cifra no se puede acotar." : `La cifra quedaría entre ${cifraEnTexto(i2, c.minimo)} y ${cifraEnTexto(i2, c.maximo)}.`
       ] }),
       p2.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("section", { children: [
@@ -23801,6 +23818,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
     const poneF = (id, c, texto4) => cambiarEstudio((x2) => ({ fuentes: x2.fuentes.map((f) => f.id === id ? { ...f, ...c } : f) }), texto4);
     const pend = (f) => rev2.pendientes.filter((l) => l.fuente.id === f.id).length + rev2.repetidos.filter((r2) => r2.registros.some((x2) => x2.fuente.id === f.id)).length;
     const usadas = new Set(e2.indicadores.flatMap((i2) => preguntasDelIndicador(e2, i2).map((v) => v.id))), deIndicadores = (f) => e2.variables.filter((v) => usadas.has(v.id) && f.columnas[v.id]);
+    const cuantas = (f, x2) => deIndicadores(f).filter((v) => (f.preguntas[v.id] ?? "sin_confirmar") === x2).length, sinConfirmar = (f) => cuantas(f, "sin_confirmar") > 0;
+    const estadoPreguntas = (f) => {
+      const n = deIndicadores(f).length, d = cuantas(f, "distinta"), s = cuantas(f, "sin_confirmar");
+      return !n ? "No trae preguntas de los indicadores" : s ? `${contar(s, "pregunta", "preguntas")} por confirmar` : d ? `${contar(d, "pregunta no equivalente", "preguntas no equivalentes")}` : n === 1 ? "La pregunta es equivalente" : `Las ${n} preguntas son equivalentes`;
+    };
     const pedidos = (0, import_react23.useMemo)(() => estadoPedidos(e2, orden, hoyIso()), [e2, orden]);
     return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "vista", children: [
       /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Encabezado, { titulo: "Fuentes", detalle: `${contar(e2.fuentes.length, "fuente", "fuentes")}${pedidos.length ? `, ${contar(pedidos.filter((x2) => x2.estado !== "recibida").length, "por recibir", "por recibir")}` : ""}` }),
@@ -23852,12 +23874,18 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
                 /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Boton, { tipo: "icono", "aria-label": `Retirar ${f.nombre}`, title: "Retirar la fuente", onClick: () => quitar2(f), children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Trash, { size: 16, "aria-hidden": true }) })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dl", { className: "pares", children: preguntasDe(e2).map((v) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: nombreVariable(v) }),
-              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: f.columnas[v.id] ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("code", { children: f.columnas[v.id] }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "apagado", children: "Sin columna" }) })
-            ] }, v.id)) }),
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "rejilla rejilla--justa", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Campo, { rotulo: "Medición", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("select", { value: f.medicion, onChange: (x2) => poneF(f.id, { medicion: x2.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x2.target.value).toLowerCase()}`), children: MEDICIONES.map((y) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("option", { value: y.id, children: y.nombre }, y.id)) }) }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Equivalencia, { f, preguntas: deIndicadores(f), poner: (c, texto4) => poneF(f.id, c, texto4) })
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("details", { className: "fuente__detalle", open: sinConfirmar(f) || void 0, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("summary", { children: [
+                "Columnas y preguntas ",
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: estadoPreguntas(f) })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dl", { className: "pares", children: preguntasDe(e2).map((v) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: nombreVariable(v) }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: f.columnas[v.id] ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("code", { children: f.columnas[v.id] }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "apagado", children: "Sin columna" }) })
+              ] }, v.id)) }),
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "rejilla rejilla--justa", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Campo, { rotulo: "Medición", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("select", { value: f.medicion, onChange: (x2) => poneF(f.id, { medicion: x2.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x2.target.value).toLowerCase()}`), children: MEDICIONES.map((y) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("option", { value: y.id, children: y.nombre }, y.id)) }) }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Equivalencia, { f, preguntas: deIndicadores(f), poner: (c, texto4) => poneF(f.id, c, texto4) })
+            ] })
           ] }, f.id);
         })
       ] }, m.id))
@@ -23991,6 +24019,40 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
 
   // src/modulos/medicion/indicador.jsx
   var import_react24 = __toESM(require_react(), 1);
+
+  // src/dominio/medicion/seguidos.js
+  var PASOS = { ambas: "Cumple en ambas", pasa: "Pasa a cumplir", deja: "Deja de cumplir", ninguna: "No cumple en ninguna", sube: "Aumenta", igual: "Sin cambio", baja: "Disminuye", falta: "Falta un dato", fuera: "Fuera de la base en alguna" };
+  var CASILLAS = { porcentaje: ["ambas", "pasa", "deja", "ninguna", "falta", "fuera"], promedio: ["sube", "igual", "baja", "falta", "fuera"] };
+  function paso(e2, x2, y, i2) {
+    const [p2, q] = [papel(e2, x2, i2), papel(e2, y, i2)];
+    if (p2 === "revisar" || q === "revisar") return "falta";
+    if (p2 === "fuera" || q === "fuera") return "fuera";
+    if (i2.tipo === "porcentaje") return p2 === "suma" ? q === "suma" ? "ambas" : "deja" : q === "suma" ? "pasa" : "ninguna";
+    const d = valorDe(e2, y, i2.num).x - valorDe(e2, x2, i2.num).x;
+    return Math.abs(d) < 1e-9 ? "igual" : d > 0 ? "sube" : "baja";
+  }
+  function seguidos(e2, orden, a, b) {
+    const i2 = elegido(e2);
+    if (!i2 || faltaEn(e2, i2)) return null;
+    const de = (m) => new Map(deMedicion(orden, m).filter((r2) => !r2.apartado && r2.codigo && aporta(e2, r2.fuente, i2)).map((r2) => [r2.codigo, r2]));
+    const x2 = de(a), y = de(b), casos = [...x2.keys()].filter((c) => y.has(c)).sort();
+    if (!casos.length) return null;
+    const casillas = CASILLAS[i2.tipo] ?? [], cada = casillas.length ? casos.map((c) => ({ codigo: c, grupo: y.get(c).grupo, paso: paso(e2, x2.get(c), y.get(c), i2) })) : [];
+    const fila = (nombre, l) => ({ nombre, total: l.length, casos: Object.fromEntries(casillas.map((k) => [k, l.filter((z) => z.paso === k).map((z) => z.codigo)])) });
+    const grupos = gruposDe(e2), solo = (p2, q) => {
+      const l = [...p2].filter(([c]) => !q.has(c)).map(([, r2]) => r2);
+      return { codigos: l.map((r2) => r2.codigo).sort(), ...contar2(e2, l) };
+    };
+    return {
+      casillas: casillas.filter((k) => cada.some((z) => z.paso === k) || !["falta", "fuera"].includes(k)),
+      total: fila("Total", cada),
+      grupos: grupos.length > 1 ? grupos.map((g) => fila(g, cada.filter((z) => z.grupo === g))).filter((f) => f.total) : [],
+      mismos: { antes: contar2(e2, casos.map((c) => x2.get(c))), despues: contar2(e2, casos.map((c) => y.get(c))), n: casos.length },
+      solo: { antes: solo(x2, y), despues: solo(y, x2) }
+    };
+  }
+
+  // src/modulos/medicion/indicador.jsx
   var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
   var signo3 = (x2) => `${x2 > 0.049 ? "+" : x2 < -0.049 ? "−" : ""}${decimal(Math.abs(x2))}`;
   function Resumen({ e: e2, orden, m, elegir }) {
@@ -24005,7 +24067,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("b", { children: nombreIndicador(x2) }),
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "indicadores__barra", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Rango, { c, i: i2, escala: escalaDe(e2, i2, [c.maximo, c.cifra, i2.meta]) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("strong", { children: falta2 ? "" : conUnidad(e2, i2, c.cifra) }),
-          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("small", { children: falta2 || (c.total ? `${base}${c.pendientes ? `, ${c.pendientes} por revisar` : ""}` : "Ninguna fuente lo trae") })
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("small", { children: falta2 || (c.total ? `${base}${c.pendientes ? `, ${loQueFalta(c)}` : ""}` : "Ninguna fuente lo trae") })
         ] }) }, x2.id);
       }) })
     ] });
@@ -24039,11 +24101,14 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
             ] }),
             !c.total ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { children: "Ninguna fuente de esta medición trae todas sus preguntas." }) : c.pendientes > 0 ? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("p", { children: [
               "Con ",
-              c.pendientes,
-              " por revisar, ",
+              loQueFalta(c),
+              ", ",
               acota ? `la cifra quedaría entre ${pc4(c.minimo)} y ${pc4(c.maximo)}` : "la cifra no se puede acotar",
-              ". ",
-              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Boton, { tipo: "enlace", onClick: () => ir("decisiones"), children: "Ver Revisión" })
+              ".",
+              c.pendientes > c.sinDato && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(import_jsx_runtime22.Fragment, { children: [
+                " ",
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Boton, { tipo: "enlace", onClick: () => ir("decisiones"), children: "Ver Revisión" })
+              ] })
             ] }) : /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { children: "Ningún dato queda por revisar." })
           ] })
         ] }),
@@ -24055,7 +24120,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("li", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("i", { className: "muestra rango__abierto" }),
-            "Depende de los datos por revisar"
+            "Depende de los datos ",
+            c.sinDato === c.pendientes ? "que faltan" : c.sinDato ? "por revisar o que faltan" : "por revisar"
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("p", { className: "apagado", children: [
@@ -24107,7 +24173,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("th", { scope: "col", className: "num", children: "Cifra" }),
             /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("th", { scope: "col", className: "num", children: "Base" }),
-            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("th", { scope: "col", className: "num", children: "Por revisar" })
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("th", { scope: "col", className: "num", children: "Falta" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("tbody", { children: porCruce.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("tr", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("td", { children: x2.nombre ?? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("span", { className: "apagado", children: [
@@ -24117,11 +24183,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
             /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("td", { className: "ancho", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Rango, { c: x2, i: i2, escala }) }),
             /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("td", { className: "num", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("b", { children: pc4(x2.cifra) }) }),
             /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("td", { className: "num", "data-r": "Base", children: x2.conDato }),
-            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("td", { className: "num", "data-r": "Por revisar", children: x2.pendientes })
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("td", { className: "num", "data-r": "Falta", children: x2.pendientes })
           ] }, x2.nombre ?? "-")) })
         ] })
       ] }),
       ms.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Comparacion, { e: e2, orden, a: ms[0], b: ms.at(-1) }),
+      ms.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Seguidos, { e: e2, orden, a: ms[0], b: ms.at(-1), ir }),
       e2.padron.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Muestra, { a: avance(e2, orden, m), e: e2 })
     ] });
   }
@@ -24221,6 +24288,71 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
         contar(c.enAmbas, e2.uno, e2.varios),
         " en ambas mediciones. El rango cubre los datos por revisar, no el error de muestreo. Compás no estima el efecto causal."
       ] })
+    ] });
+  }
+  function Seguidos({ e: e2, orden, a, b, ir }) {
+    const s = (0, import_react24.useMemo)(() => seguidos(e2, orden, a.id, b.id), [e2, orden, a.id, b.id]), [abierta, abrir] = (0, import_react24.useState)("");
+    if (!s || equivalencia(e2, a.id, b.id).nivel === "no") return null;
+    const pc4 = (x2) => cifraEnTexto(e2.indicador, x2), { uno: uno2, varios } = e2, filas = [...s.grupos, s.total], todos2 = [a, b].map((m) => calcular(e2, orden, m.id)), mueve = (x2, y) => x2.cifra === null || y.cifra === null ? "Sin dato" : signo3(y.cifra - x2.cifra);
+    const solos = [[a, s.solo.antes], [b, s.solo.despues]].filter(([, x2]) => x2.codigos.length);
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("section", { className: "bloque", "aria-label": "Mismos casos en ambas mediciones", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("h2", { children: `Mismos ${varios} en ambas mediciones` }) }),
+      s.casillas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("table", { className: "tabla tabla--casillas", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("th", { scope: "col", children: "Grupo" }),
+          s.casillas.map((k) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("th", { scope: "col", className: "num", children: PASOS[k] }, k)),
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("th", { scope: "col", className: "num", children: "Total" })
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("tbody", { children: filas.map((f) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("td", { children: f.nombre }),
+          s.casillas.map((k) => {
+            const n = f.casos[k].length, id = `${f.nombre}|${k}`;
+            return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("td", { className: "num", "data-r": PASOS[k], children: n ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("button", { type: "button", className: "boton boton--borde boton--compacto", "aria-expanded": abierta === id, "aria-label": `${f.nombre}, ${PASOS[k].toLowerCase()}: ${n}`, onClick: () => abrir(abierta === id ? "" : id), children: n }) : /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "apagado", children: "0" }) }, k);
+          }),
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("td", { className: "num", "data-r": "Total", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("b", { children: f.total }) })
+        ] }, f.nombre)) })
+      ] }),
+      filas.map((f) => s.casillas.map((k) => abierta === `${f.nombre}|${k}` && f.casos[k].length > 0 && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "casos", role: "region", "aria-label": "Casos elegidos", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("p", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("b", { children: PASOS[k] }),
+          ", ",
+          f.nombre.toLowerCase()
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { children: f.casos[k].slice(0, 60).map((c) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Boton, { className: "boton--compacto", onClick: () => ir("base", orden.registros.find((r2) => r2.codigo === c && r2.medicion === b.id && !r2.apartado).id), children: c }) }, c)) }),
+        f.casos[k].length > 60 && /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("p", { className: "apagado", children: [
+          "y ",
+          f.casos[k].length - 60,
+          " más"
+        ] })
+      ] }, abierta))),
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("table", { className: "tabla tabla--comparacion", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("th", { scope: "col", children: "Registros que se cuentan" }),
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("th", { scope: "col", className: "num", children: a.nombre }),
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("th", { scope: "col", className: "num", children: b.nombre }),
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("th", { scope: "col", className: "num", children: e2.indicador.tipo === "porcentaje" ? "Cambio, en puntos" : "Cambio" })
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("tbody", { children: [[`En ambas mediciones, ${s.mismos.n}`, s.mismos.antes, s.mismos.despues], ["Todos", ...todos2]].map(([n, x2, y]) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("td", { children: n }),
+          [[x2, a], [y, b]].map(([z, m]) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("td", { className: "num", "data-r": m.nombre, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("b", { children: pc4(z.cifra) }),
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("small", { children: [
+              z.conDato,
+              " con dato"
+            ] })
+          ] }, m.id)),
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("td", { className: "num", "data-r": "Cambio", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("b", { children: mueve(x2, y) }) })
+        ] }, n)) })
+      ] }),
+      solos.map(([m, x2]) => /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("p", { className: "apagado", children: [
+        contar(x2.codigos.length, uno2, varios),
+        " solo en ",
+        m.nombre.toLowerCase(),
+        ": ",
+        x2.codigos.length > 8 ? `${x2.codigos.slice(0, 8).join(", ")} y ${x2.codigos.length - 8} más` : enLista(x2.codigos),
+        ".",
+        x2.cifra !== null && ` Su cifra es ${pc4(x2.cifra)}.`
+      ] }, m.id))
     ] });
   }
   function Muestra({ a, e: e2 }) {

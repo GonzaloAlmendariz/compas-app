@@ -2,7 +2,7 @@
 import { redondear } from "../util.js";
 import { cambiosDesdeFijada, cifraEnTexto, conIndicador, cuenta, enFormulario, identificacion, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe } from "./estandar.js";
 import { aporta, completos, entra, papel, suma, valorDe } from "./evaluar.js";
-import { avance, calcular, contraFijada, efectos, equivalencia, medicionesConDatos, noAportan } from "./indicador.js";
+import { avance, calcular, contraFijada, efectos, equivalencia, loQueFalta, medicionesConDatos, noAportan } from "./indicador.js";
 import { retirador } from "./personales.js";
 import { ESTADO_REGISTRO, estadoRegistro, mostrar, revision } from "./ordenar.js";
 
@@ -62,7 +62,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
         ...ms.flatMap((m) => {
           const r = calcular(w, orden, m.id), c = contraFijada(w, m.id), sin = noAportan(w, m.id);
           const cuantos = i.tipo === "porcentaje" ? `${r.si} de ${r.conDato} ${varios} con dato` : `${r.conDato} ${varios} con dato`;
-          return [[m.nombre, r.total ? `${t(r.cifra)}, ${cuantos}${r.pendientes ? `. Con ${r.pendientes} por revisar, ${r.minimo === null || r.maximo === null ? "la cifra no se puede acotar" : `entre ${t(r.minimo)} y ${t(r.maximo)}`}` : ""}` : "Sin datos"],
+          return [[m.nombre, r.total ? `${t(r.cifra)}, ${cuantos}${r.pendientes ? `. Con ${loQueFalta(r)}, ${r.minimo === null || r.maximo === null ? "la cifra no se puede acotar" : `entre ${t(r.minimo)} y ${t(r.maximo)}`}` : ""}` : "Sin datos"],
             ...(sin.length ? [[`${m.nombre}, fuentes que no entran`, sin.map((x) => `${T(x.fuente.nombre)}: no trae ${x.faltan.map(nombreVariable).join(", ")}`).join(". ")]] : []), ...(c ? [[`${m.nombre}, con la definición fijada`, t(c.cifra)]] : [])];
         })];
     })];
@@ -97,14 +97,14 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
     const cuantos = (m, t, c = k) => `COUNTIFS(${col(1)},${criterio(m.nombre)},${col(c)},${t})`, F = (formula, v) => ({ f: formula, v });
     calculo.push([""], [nombreIndicador(i)]);
     if (i.tipo === "porcentaje") {
-      const w = (m, t) => cuantos(m, criterio(PAPEL[t])), s = fila(`${varios} que suman`, (m, _, r) => F(w(m, "suma"), r.si)), d = fila(`${varios} con dato`, (m, _, r) => F(`${w(m, "suma")}+${w(m, "no")}`, r.conDato)), p = fila(`${varios} por revisar`, (m, _, r) => F(["revisar", "dudaSi", "dudaNo"].map((t) => w(m, t)).join("+"), r.pendientes));
+      const w = (m, t) => cuantos(m, criterio(PAPEL[t])), s = fila(`${varios} que suman`, (m, _, r) => F(w(m, "suma"), r.si)), d = fila(`${varios} con dato`, (m, _, r) => F(`${w(m, "suma")}+${w(m, "no")}`, r.conDato)), p = fila(`${varios} por revisar o sin dato`, (m, _, r) => F(["revisar", "dudaSi", "dudaNo"].map((t) => w(m, t)).join("+"), r.pendientes));
       fila("Cifra, en porcentaje", (_, c, r) => F(`IF(${c}${d}=0,"",${c}${s}/${c}${d}*100)`, r.cifra));
       fila("Cifra mínima", (m, c, r) => F(`IF(${c}${d}+${c}${p}-${w(m, "dudaSi")}=0,"",${c}${s}/(${c}${d}+${c}${p}-${w(m, "dudaSi")})*100)`, r.minimo));
       fila("Cifra máxima", (m, c, r) => F(`IF(${c}${d}+${c}${p}-${w(m, "dudaNo")}=0,"",(${c}${s}+${c}${p}-${w(m, "dudaNo")})/(${c}${d}+${c}${p}-${w(m, "dudaNo")})*100)`, r.maximo));
     } else {
       const total = (m, c) => `SUMIFS(${col(c)},${col(1)},${criterio(m.nombre)})`, a = fila(`Total de ${nombreVariable(variableDe(e, i.num))}`, (m, _, r) => F(total(m, k), r.totales?.[0] ?? 0));
       const d = i.tipo === "razon" ? fila(`Total de ${nombreVariable(variableDe(e, i.den))}`, (m, _, r) => F(total(m, k + 1), r.totales?.[1] ?? 0)) : 0, h = fila(`${varios} con dato`, (m, _, r) => F(cuantos(m, '">-1E+300"'), r.conDato));
-      fila(`${varios} por revisar`, (m, _, r) => F(cuantos(m, criterio(PAPEL.revisar)), r.pendientes));
+      fila(`${varios} por revisar o sin dato`, (m, _, r) => F(cuantos(m, criterio(PAPEL.revisar)), r.pendientes));
       fila(`Cifra${unidadDe(e, i) ? `, en ${unidadDe(e, i)}` : ""}`, (_, c, r) => F(`IF(${c}${d || h}=0,"",${c}${a}/${c}${d || h})`, r.cifra));
       fila("Cifra mínima", (_, c, r) => r.minimo ?? "No se puede acotar"); fila("Cifra máxima", (_, c, r) => r.maximo ?? "No se puede acotar");
     }
