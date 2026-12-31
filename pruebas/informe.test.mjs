@@ -289,3 +289,9 @@ test("informe: efecto de cada fuente en la cifra", () => {
   const m = informe(e, ordenar(e), HOY), l = m.porFuente.map((x) => [x.fuente, x.propia, x.sin, x.mueve].map((t) => t.replace("\u00a0", " "))).sort(); assert.deepEqual(l, [["Dos", "100.0 %", "50.0 %", "+25.0"], ["Uno", "50.0 %", "100.0 %", "\u221225.0"]]);
   assert.match(bienArmado(escribirInforme(m, HOY))["word/document.xml"], /Efecto de cada fuente en la cifra/); assert.equal(informe(e, ordenar(e), HOY, ["fuentes"]).porFuente.length, 0);
 });
+test("índice del Word: un enlace por título, cada uno con su destino y sin número de página", () => {
+  const M = informe(ESTUDIO_EJEMPLO, ordenar(ESTUDIO_EJEMPLO), "2026-12-31"), x = strFromU8(unzipSync(escribirInforme(M, "2026-12-31"))["word/document.xml"]);
+  const enlaces = [...x.matchAll(/<w:hyperlink w:anchor="([^"]+)".*?<\/w:hyperlink>/g)], titulos = [...x.matchAll(/<w:p><w:pPr><w:pStyle w:val="Ttulo1"\/>.*?<\/w:p>/g)].map(([t]) => [t.match(/w:name="([^"]+)"/)[1], t.replace(/<[^>]+>/g, "")]);
+  assert.ok(titulos.length > 5); assert.deepEqual(enlaces.map((m) => [m[1], m[0].replace(/<[^>]+>/g, "")]), titulos); assert.equal(titulos[0][1], "Resumen ejecutivo"); assert.equal(new Set(titulos.map(([id]) => id)).size, titulos.length);
+  assert.equal(x.match(/fldCharType="begin"/g).length, x.match(/fldCharType="end"/g).length); assert.doesNotMatch(x, /<!--/); assert.match(x, /TOC \\o "1-1" \\h/);
+});
