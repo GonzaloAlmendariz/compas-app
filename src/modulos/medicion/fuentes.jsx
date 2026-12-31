@@ -3,76 +3,24 @@ import { porResolver, unionesDe } from "../../dominio/medicion/ordenar.js";
 import { FileUp, Keyboard, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { armarFuente, emparejar, faltaParaCargar, hojaPrincipal, medicionDelTexto, nombreDeArchivo, proponerFijos, yaCargados } from "../../datos/fuentes.js";
-import { columnasDeTabla, columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repartirTabla, tablaPropia } from "../../datos/integrantes.js";
+import { armarFuente, faltaParaCargar, medicionDelTexto, yaCargados } from "../../datos/fuentes.js";
+import { columnasDeTabla } from "../../datos/integrantes.js";
 import { enUso, nombreRepeticion } from "../../dominio/medicion/repeticiones.js";
-import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, tablaDesde } from "../../datos/hojas.js";
-import { leerArchivo } from "../../datos/kobo.js";
-import { esConsulta } from "../../datos/consulta.js";
-import { leerPlantilla } from "../../datos/plantilla.js";
+import { filaDeEncabezado, tablaDesde } from "../../datos/hojas.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
 import { identificacion, MEDICIONES, nombreMedicion, nombreVariable, paraCargar, preguntasDe, preguntasDelIndicador, trae } from "../../dominio/medicion/estandar.js";
-import { estadoPedidos, pedidoDelArchivo } from "../../dominio/medicion/pedidos.js";
+import { estadoPedidos } from "../../dominio/medicion/pedidos.js";
 import { CLASES, clasesEn } from "../../dominio/medicion/personales.js";
-import { clave, limpio } from "../../dominio/util.js";
+import { limpio } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
+import { Lote } from "./lote.jsx";
 import { Pedidos } from "./pedidos.jsx";
+import { alCargar, conIntegrantes, conParte, conParteDe, conTabla, dePedido, leerLote, leerPrevia } from "./previa.js";
 import { NuevaTranscripcion, Transcripcion } from "./transcripcion.jsx";
 
 const PREGUNTA = [["sin_confirmar", "Sin confirmar"], ["igual", "Equivalente"], ["distinta", "No equivalente"]];
-
-/** Vuelve a proponer las columnas cuando cambia la hoja o la fila de encabezado. */
-function conTabla(e, previa, iHoja, fila, sinTotales = true, corte = null) {
-  const hoja = tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte, nombres: nombresDe(e) }), pares = emparejar(e, hoja), antes = e.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
-  const columnas = Object.fromEntries(Object.entries(pares).map(([v, x]) => [v, x.columna]));
-  if (antes) for (const v of paraCargar(e)) { const j = hoja.filas[0].indexOf(antes[v.id]); if (antes[v.id] && j >= 0) columnas[v.id] = j; } // la fuente ya tenía sus columnas elegidas
-  const codigo = columnas[identificacion(e).id], propias = previa.fijosDe ? {} : tablaPropia(e, hoja, codigo), unir = { ...(!previa.fijosDe && proponerTablas(e, previa.hojas, iHoja, hoja, codigo)), ...Object.fromEntries(Object.entries(propias).map(([k, t]) => [k, { iHoja, fila, ...t }])) };
-  const deCadaUno = new Set(Object.values(propias).flatMap((t) => Object.values(t.columnas))); for (const v of Object.keys(columnas)) if (deCadaUno.has(columnas[v])) delete columnas[v];
-  const texto = previa.hojas[iHoja], previos = e.fuentes.find((f) => f.id === previa.reemplaza)?.fijos, fijos = previa.fijosDe ?? previos ?? proponerFijos(e, [nombreDeArchivo(previa.archivo), texto.nombre, ...texto.filas.slice(0, fila).flat()], columnas);
-  return { ...previa, iHoja, fila, sinTotales, corte, hoja, por: antes ? {} : pares, columnas, unir, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
-}
-
-/** Lo que se va a cargar: la hoja con una fila por registro, las tablas repartidas y las variables que salen de ellas. */
-function conIntegrantes(e, previa) {
-  const codigo = previa.columnas[identificacion(e).id], elegidas = enUso(e).filter((r) => previa.unir[r.id]), falta = elegidas.map((r) => faltaEnTabla(r, previa.unir[r.id])).find(Boolean) ?? "", listas = elegidas.filter((r) => !faltaEnTabla(r, previa.unir[r.id]));
-  const suya = (r) => previa.unir[r.id].iHoja === previa.iHoja, hoja = codigo !== undefined && listas.some(suya) ? juntarPorCodigo(e, previa.hoja, codigo) : previa.hoja;
-  const tablas = listas.map((r) => { const t = previa.unir[r.id]; return repartirTabla(e, r, { ...t, ...(suya(r) && { une: codigo }), hija: suya(r) ? previa.hoja : tablaDesde(previa.hojas[t.iHoja], t.fila) }, hoja, codigo); });
-  const extra = columnasDeTablas(e, tablas, previa.columnas);
-  return { ...previa, hoja, tablas, extra, falta, puestas: { ...previa.columnas, ...Object.fromEntries(Object.keys(extra).map((v) => [v, `tabla ${v}`])) } };
-}
-
-const dePedido = (q) => ({ pedido: q.id, nombre: q.nombre, medicion: q.medicion });
-/** Si el responsable tiene a su cargo una región y el archivo no la trae, el valor vale para todo el archivo. */
-const conParteDe = (q, p) => (q?.parte && p.columnas[q.parte.variable] === undefined ? { ...p, fijos: { ...p.fijos, [q.parte.variable]: q.parte.valor } } : p);
-
-async function leerPrevia(e, f, reemplaza) {
-  const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas) && leerPlantilla(e, hojas), todas = e.fuentes.map((x) => x.medicion);
-  const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas.length ? "base" : todas.every((m) => m === todas[0]) ? todas[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza };
-  if (esConsulta(hojas)) throw new Error("Es una consulta con respuestas. Se carga en Revisión, en Consultas a las fuentes");
-  if (plantilla) {
-    if (plantilla.deOtro) throw new Error("La plantilla es de otro estudio");
-    if (plantilla.vacia) throw new Error("La plantilla no tiene ninguna respuesta");
-    const p = plantilla.pedido, recibida = p && e.fuentes.some((x) => x.id === p.fuente) ? p.fuente : undefined;
-    return conTabla(e, { ...base, ...(p && { nombre: p.nombre, medicion: p.medicion, pedido: p.id }), pregunta: "igual", hojas: [plantilla.hoja], fijosDe: plantilla.fijos, reemplaza: reemplaza ?? recibida }, 0, 0);
-  }
-  const q = reemplaza ? null : pedidoDelArchivo(e, f.name); if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
-  hojaPrincipal(hojas); // rechaza un archivo vacío
-  const utiles = conHojasUnidas(e, hojasConDatos(hojas)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
-  const antes = e.fuentes.find((x) => x.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p.hoja.partes, MEDICIONES);
-  if (corte) return conParte(e, p, corte);
-  if (reemplaza || q) return p;
-  // El nombre o el título suelen decir la medición. Si no, y sus casos ya están cargados con las mismas preguntas, la elige la persona
-  const dicha = medicionDelTexto(f.name, ...utiles[i].filas.slice(0, fila).flat()), ya = dicha || !p.medicion ? { n: 0 } : yaCargados(e, p.hoja, p.columnas, p.medicion);
-  return { ...p, medicion: dicha || (ya.n > ya.total / 2 ? "" : p.medicion), porMedicion: Boolean(dicha) };
-}
-const medicionDe = (valor) => MEDICIONES.find((m) => clave(m.nombre) === clave(valor) || m.id === clave(valor))?.id;
-/** Carga solo una parte de las filas. El nombre y la medición siguen a esa parte. */
-function conParte(e, previa, corte) {
-  const raiz = previa.raiz ?? previa.nombre, p = conTabla(e, { ...previa, raiz }, previa.iHoja, previa.fila, previa.sinTotales, corte);
-  return previa.reemplaza ? p : { ...p, nombre: corte ? `${raiz}, ${corte.valor.toLowerCase()}` : raiz, medicion: (corte && medicionDe(corte.valor)) || previa.medicion };
-}
 
 export function Fuentes(p) {
   const f = p.elemento && p.estudio.fuentes.find((x) => x.id === p.elemento && x.transcripcion);
@@ -80,28 +28,35 @@ export function Fuentes(p) {
 }
 
 function Lista({ estudio: e, orden, rev, ir }) {
-  const entrada = useRef(null), actual = useRef(undefined), [previa, poner] = useSesion("fuentes.previa", null), [cola, encolar] = useState([]), [error, ponerError] = useState(""), [encima, ponerEncima] = useState(false), [nueva, transcribir] = useState(false);
-  const abrir = async (archivos, reemplaza, estudio = e) => {
-    const [f, ...resto] = archivos; if (!f) return;
-    ponerError(""); poner(null); encolar(resto);
-    try { poner(await leerPrevia(estudio, f, reemplaza)); }
+  const entrada = useRef(null), actual = useRef(undefined), [previa, poner] = useSesion("fuentes.previa", null), [lote, ponerLote] = useSesion("fuentes.lote", []), [error, ponerError] = useState(""), [encima, ponerEncima] = useState(false), [nueva, transcribir] = useState(false);
+  const abrir = async (archivos, reemplaza) => {
+    const [f] = archivos; if (!f) return;
+    ponerError(""); poner(null); ponerLote([]);
+    if (archivos.length > 1) return ponerLote(await leerLote(e, archivos));
+    try { poner(await leerPrevia(e, f, reemplaza)); }
     catch (x) { ponerError(`${f.name}: ${x.message}.`); }
   };
   const elegir = (id) => { actual.current = id; entrada.current.multiple = !id; entrada.current.click(); };
-  const siguiente = (cambio) => { poner(null); if (cola.length) abrir(cola, undefined, { ...e, ...cambio }); };
+  // Al terminar con un archivo del lote, vuelve a la lista de los que quedan
+  const terminar = () => { if (previa.delLote !== undefined) ponerLote(lote.filter((_, k) => k !== previa.delLote)); poner(null); };
+  const cargarLote = (motivos) => {
+    let y = e; const van = lote.filter((_, k) => !motivos[k]); for (const x of van) y = { ...y, ...alCargar(y, x.previa, hoyIso()).cambio };
+    cambiarEstudio({ fuentes: y.fuentes, pedidos: y.pedidos }, `${contar(van.length, "archivo cargado", "archivos cargados")}, ${contar(y.fuentes.slice(e.fuentes.length).reduce((n, f) => n + f.filas.length, 0), "registro", "registros")}`);
+    ponerLote(lote.filter((_, k) => motivos[k]));
+  };
   const cargar = () => {
-    const f = armarFuente(e, { ...conIntegrantes(e, previa), cargada: hoyIso() }), cambio = { fuentes: [...e.fuentes, f], ...(previa.pedido && { pedidos: e.pedidos.map((p) => (p.id === previa.pedido ? { ...p, fuente: f.id } : p)) }) };
+    const { f, cambio } = alCargar(e, previa, hoyIso());
     cambiarEstudio(cambio, `${contar(f.filas.length, "registro cargado", "registros cargados")} de "${f.nombre}"`);
     // Si el archivo se carga por partes, sigue con la que falta
     const hechas = [...(previa.hechas ?? []), previa.corte?.valor], otra = previa.corte && previa.hoja.partes.find((p) => p.columna === previa.corte.columna)?.valores.find((v) => !hechas.includes(v));
-    if (otra) return poner({ ...conParte({ ...e, ...cambio }, { ...previa, hechas, pedido: "" }, { ...previa.corte, valor: otra }), columnas: previa.columnas, fijos: previa.fijos });
-    siguiente(cambio);
+    if (otra) { if (previa.delLote !== undefined) ponerLote(lote.filter((_, k) => k !== previa.delLote)); return poner({ ...conParte({ ...e, ...cambio }, { ...previa, hechas, pedido: "", delLote: undefined }, { ...previa.corte, valor: otra }), columnas: previa.columnas, fijos: previa.fijos }); }
+    terminar();
   };
   const reemplazo = useMemo(() => {
     const f = previa?.reemplaza && e.fuentes.find((x) => x.id === previa.reemplaza); if (!f) return null;
     return { f, ...actualizarFuente(e, f, armarFuente(e, { ...conIntegrantes(e, previa), nombre: f.nombre, cargada: hoyIso() })) };
   }, [e, previa]);
-  const actualizar = () => { const { fuentes, valores, repetidos, f } = reemplazo, cambio = { fuentes, valores, repetidos }; cambiarEstudio(cambio, `"${f.nombre}" actualizada con ${previa.archivo}`); siguiente(cambio); };
+  const actualizar = () => { const { fuentes, valores, repetidos, f } = reemplazo, cambio = { fuentes, valores, repetidos }; cambiarEstudio(cambio, `"${f.nombre}" actualizada con ${previa.archivo}`); terminar(); };
   const decididas = (f) => Object.keys(e.valores).filter((k) => k.split("|")[1] === f.id).length + Object.values(e.repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length;
   const quitar = (f) => cambiarEstudio((x) => ({
     fuentes: x.fuentes.filter((y) => y.id !== f.id), valores: Object.fromEntries(Object.entries(x.valores).filter(([k]) => k.split("|")[1] !== f.id)), repetidos: Object.fromEntries(Object.entries(x.repetidos).filter(([, d]) => !d.registro.startsWith(`${f.id}:`))),
@@ -123,8 +78,9 @@ function Lista({ estudio: e, orden, rev, ir }) {
           <p>Plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
         </div>
         {nueva && <NuevaTranscripcion e={e} libres={pedidos.filter((x) => x.estado !== "recibida")} ir={ir} cerrar={() => transcribir(false)} />}
-        {error && <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p>{cola.length > 0 && <Boton tipo="enlace" onClick={() => abrir(cola)}>Seguir con el siguiente archivo</Boton>}</div></div>}
-        {previa && <Previa e={e} previa={previa} poner={poner} cargar={cargar} reemplazo={reemplazo} actualizar={actualizar} pedidos={pedidos} cola={cola.length} cancelar={() => siguiente({})} />}
+        {error && <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p></div></div>}
+        {!previa && lote.length > 0 && <Lote e={e} lote={lote} poner={ponerLote} cargar={cargarLote} revisar={(k) => poner({ ...lote[k].previa, delLote: k })} cerrar={() => ponerLote([])} />}
+        {previa && <Previa e={e} previa={previa} poner={poner} cargar={cargar} reemplazo={reemplazo} actualizar={actualizar} pedidos={pedidos} cancelar={() => poner(null)} />}
       </section>
       <Pedidos e={e} orden={orden} pedidos={pedidos} />
       {MEDICIONES.map((m) => [m, e.fuentes.filter((f) => f.medicion === m.id)]).filter(([, l]) => l.length).map(([m, l]) => (
@@ -161,7 +117,7 @@ function Equivalencia({ f, preguntas, poner }) {
   );
 }
 
-function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola, cancelar }) {
+function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cancelar }) {
   const lista = useMemo(() => conIntegrantes(e, previa), [e, previa]), cab = previa.hoja.filas[0].map(limpio), ejemplos = (c) => [...new Set(lista.hoja.filas.slice(1, 60).map((f) => limpio(f[c])).filter(Boolean))].slice(0, 4).join(", ");
   const personales = (v, c) => (c === undefined ? "" : clasesEn(v, lista.hoja.filas.slice(1, 201).map((f) => f[c])).map((x) => CLASES[x].toLowerCase().replace("posible ", "")).join(", "));
   const caja = useRef(null);
@@ -175,7 +131,7 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola
   const nombreFila = (f, i) => `Fila ${i + 1}: ${f.map(limpio).filter(Boolean).slice(0, 4).join(", ").slice(0, 60) || "vacía"}`;
   return (
     <div className="previa" ref={caja} tabIndex={-1} role="region" aria-label="Vista previa de la fuente">
-      <h3>{reemplazo ? `Actualizar "${reemplazo.f.nombre}"` : previa.archivo}</h3><p>{reemplazo && `${previa.archivo}, `}{contar(lista.hoja.filas.length - 1, "registro", "registros")}.{sinAceptar > 0 && ` ${contar(sinAceptar, "persona no aceptó participar y su registro", "personas no aceptaron participar y sus registros")} no ${sinAceptar === 1 ? "entra" : "entran"}.`} Solo se guardan las columnas emparejadas.{cola > 0 && ` ${cola === 1 ? "Queda 1 archivo" : `Quedan ${cola} archivos`} después de este.`}{!reemplazo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`}</p>
+      <h3>{reemplazo ? `Actualizar "${reemplazo.f.nombre}"` : previa.archivo}</h3><p>{reemplazo && `${previa.archivo}, `}{contar(lista.hoja.filas.length - 1, "registro", "registros")}.{sinAceptar > 0 && ` ${contar(sinAceptar, "persona no aceptó participar y su registro", "personas no aceptaron participar y sus registros")} no ${sinAceptar === 1 ? "entra" : "entran"}.`} Solo se guardan las columnas emparejadas.{!reemplazo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`}</p>
       {!reemplazo && <div className="rejilla rejilla--justa">
         {libres.length > 0 && <Campo rotulo="Fuente prevista" nota={previa.propuesto && previa.propuesto === previa.pedido ? "Propuesta por el nombre del archivo" : undefined}><select value={previa.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner(conParteDe(q, { ...previa, propuesto: "", pedido: "", ...(q && dePedido(q)) })); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}{q.responsable && `, ${q.responsable}`}</option>)}</select></Campo>}
         <Campo rotulo="Nombre de la fuente"><input type="text" value={previa.nombre} onChange={(x) => poner({ ...previa, nombre: x.target.value })} /></Campo>
@@ -196,7 +152,7 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola
       {enUso(e).map((r) => <Integrantes key={r.id} e={e} r={r} previa={previa} t={previa.unir[r.id]} union={lista.tablas.find((x) => x.r.id === r.id)} registros={lista.hoja.filas.length - 1} poner={(t) => poner({ ...previa, unir: { ...previa.unir, [r.id]: t } })} />)}
       {reemplazo && !falta && <Cambios r={reemplazo.resumen} />}
       <div className="botones">{reemplazo ? <Boton tipo="principal" motivo={falta} onClick={actualizar}>Actualizar fuente</Boton> : <Boton tipo="principal" motivo={falta} onClick={cargar}>{previa.medicion ? `Cargar en ${nombreMedicion(previa.medicion).toLowerCase()}` : "Cargar"}</Boton>}
-        {previa.pedido && reemplazo && <Boton onClick={() => poner({ ...previa, reemplaza: undefined, pedido: "", nombre: `${previa.nombre} 2` })}>Cargar como otra fuente</Boton>}<Boton onClick={cancelar}>{cola ? "Omitir este archivo" : "Cancelar"}</Boton></div>
+        {previa.pedido && reemplazo && <Boton onClick={() => poner({ ...previa, reemplaza: undefined, pedido: "", nombre: `${previa.nombre} 2` })}>Cargar como otra fuente</Boton>}<Boton onClick={cancelar}>{previa.delLote !== undefined ? "Volver a los archivos" : "Cancelar"}</Boton></div>
     </div>
   );
 }

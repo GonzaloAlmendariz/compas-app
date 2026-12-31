@@ -14,7 +14,7 @@ import { ESTUDIO_EJEMPLO as E } from "../src/ejemplo/estudio.js";
 const FILAS = [["Programa de agua, consolidado"], [], ["N°", "Hogar", "", "Consumo"], ["", "Código", "Integrantes", "Litros", "Tratamiento"], ["REGIÓN RIBERA"], [1, "H-021", 3, 40, "Hierve"], [2, "H-022", 4, "60 lts", "Clora"], ["Subtotal", "", 7, 100], ["Región: Ladera"], [3, "H-023", 5, 50, "No"], [4, "H-024", "", "", ""], ["TOTAL", "", 12, 150], [], ["Fuente: elaboración propia del programa"]];
 test("hojas: el título de cada bloque pasa a una columna", () => {
   const i = filaDeEncabezado(E, FILAS), t = tablaDesde({ nombre: "x", filas: FILAS }, i, { nombres: nombresDe(E) }); assert.equal(i, 3);
-  assert.deepEqual(t.filas.map((f) => [f[1], f.at(-1)]), [["Código", DE_BLOQUE], ["H-021", "RIBERA"], ["H-022", "RIBERA"], ["H-023", "Ladera"], ["H-024", "Ladera"]]); assert.equal(t.bloques, 2);
+  assert.deepEqual(t.filas.map((f) => [f[1], f.at(-1)]), [["Código", "Región"], ["H-021", "RIBERA"], ["H-022", "RIBERA"], ["H-023", "Ladera"], ["H-024", "Ladera"]]); assert.equal(t.bloques, 2);
   const c = emparejar(E, t); assert.equal(c.h_region.columna, 5); assert.deepEqual([c.h_litros, c.h_tratamiento].map((x) => [x.columna, x.por]), [[3, "parecido"], [4, "parecido"]]);
 });
 test("hojas: una fila con solo el nombre del caso no es un título si esa columna guarda nombres", () => {
