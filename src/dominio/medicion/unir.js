@@ -4,6 +4,7 @@
 // 2. Lo que solo está en la copia se agrega. Lo que es igual en las dos no cambia.
 // 3. Lo que difiere no se decide solo: se conserva lo del estudio abierto salvo que la persona elija lo de la copia.
 // 4. Una decisión vale para los registros con los que se tomó. Si la copia trae otra versión de una fuente, sus decisiones sobre ella solo entran si se elige esa versión.
+import { traer, unirRetiros } from "./cambios.js";
 import { unirFijados } from "./fijados.js";
 import { unirInformadas } from "./informadas.js";
 import { unirNotas } from "./notas.js";
@@ -58,8 +59,9 @@ export function unirCopia(e, otra, elegidas = {}) {
   const hay = new Set(e.padron.map((x) => x.codigo)), nuevos = otra.padron.filter((x) => !hay.has(x.codigo)); resumen.casos = nuevos.length;
   const pedidos = (e.pedidos ?? []).map((p) => { const q = !p.fuente && (otra.pedidos ?? []).find((x) => x.id === p.id), f = q?.fuente && renombra.get(q.fuente); return f ? { ...p, fuente: f } : p; }), otros = (otra.pedidos ?? []).filter((p) => !pedidos.some((x) => x.id === p.id)).map((p) => ({ ...p, fuente: (p.fuente && renombra.get(p.fuente)) || null }));
   const notas = unirNotas(e, otra), informadas = unirInformadas(e, otra); resumen.notas = notas.n; const suyas = informadas.length - (e.informadas?.length ?? 0); if (suyas) resumen.informadas = suyas;
+  const { solicitudes, resumen: s } = traer(e, otra), cambios = unirRetiros(e, otra); if (s.solicitudes + s.cambios) resumen.solicitudes = s.solicitudes + s.cambios; if (s.decisiones) resumen.respuestas = s.decisiones;
   return {
-    cambio: { ...(otra.distintos?.length && { distintos: [...new Set([...(e.distintos ?? []), ...otra.distintos])] }), ...(otra.periodos && { periodos: { ...otra.periodos, ...Object.fromEntries(Object.entries(e.periodos ?? {}).filter(([, t]) => t)) } }), ...(otra.llaves?.length && { llaves: [...(e.llaves ?? []), ...otra.llaves].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i) }), ...(resumen.informadas && { informadas }), ...((e.fijados || otra.fijados) && { fijados: unirFijados(e, otra) }), ...(notas.n && { notas: notas.notas }), fuentes, valores, repetidos, padron: [...e.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...(Object.keys(mantenidos).length && { mantenidos }) }, resumen, diferencias,
+    cambio: { ...(solicitudes.length && { solicitudes }), ...(cambios.length && { cambios }), ...(otra.distintos?.length && { distintos: [...new Set([...(e.distintos ?? []), ...otra.distintos])] }), ...(otra.periodos && { periodos: { ...otra.periodos, ...Object.fromEntries(Object.entries(e.periodos ?? {}).filter(([, t]) => t)) } }), ...(otra.llaves?.length && { llaves: [...(e.llaves ?? []), ...otra.llaves].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i) }), ...(resumen.informadas && { informadas }), ...((e.fijados || otra.fijados) && { fijados: unirFijados(e, otra) }), ...(notas.n && { notas: notas.notas }), fuentes, valores, repetidos, padron: [...e.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...(Object.keys(mantenidos).length && { mantenidos }) }, resumen, diferencias,
     estandar: JSON.stringify([e.variables, e.indicadores, e.reglas ?? []]) !== JSON.stringify([otra.variables, otra.indicadores, otra.reglas ?? []]),
   };
 }

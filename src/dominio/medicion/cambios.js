@@ -135,6 +135,9 @@ export function traer(e, otra) {
   return { solicitudes: enOrden([...unidas, ...nuevas]), resumen: { solicitudes: unidas.length - hay.size, cambios: nuevas.length, decisiones } };
 }
 
+/** El historial de las dos copias en lo que toca a los datos. Lo del estándar entra como solicitud y se anota al aceptarla. */
+export const unirRetiros = (e, otra) => juntar(cambiosDe(e), cambiosDe(otra).map((c) => ({ ...c, partes: c.partes.filter((p) => DECISIONES.includes(p.clase)) })).filter((c) => c.partes.length));
+
 // ---------- Efecto ----------
 const pregunta = (v) => texto([v.pregunta, v.ayuda, v.clase, v.opciones, v.minimo, v.maximo, v.decimales, v.si, v.ademas, v.abren, v.seccion, v.segun, v.cifras, v.prefijo, v.idiomas]);
 /**

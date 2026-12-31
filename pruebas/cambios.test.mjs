@@ -77,3 +77,7 @@ test("lo que la otra persona hizo y deshizo no se propone", () => {
   const b = hacer(E, con(E, "indicadores", "i_trata", { meta: 85 }), firma("c1", "Luz")), c = hacer(b, E, firma("c2", "Luz", { deshace: "c1" })), vuelta = { ...c, cambios: anotar(b, b, E, firma("c2", "Luz", { deshace: "c1" })) };
   assert.equal(vuelta.cambios.length, 2); assert.equal(traer(E, vuelta).solicitudes.length, 0);
 });
+test("al unir otra copia, sus cambios en el estándar llegan como solicitudes", async () => {
+  const { unirCopia } = await import("../src/dominio/medicion/unir.js"), luz = hacer(E, con(E, "indicadores", "i_trata", { meta: 85 }), firma("c1", "Luz")), r = unirCopia(E, luz);
+  assert.equal(r.resumen.solicitudes, 1); assert.equal(r.cambio.solicitudes[0].autor, "Luz"); assert.equal(r.cambio.cambios, undefined); assert.equal(r.cambio.indicadores, undefined);
+});
