@@ -10,12 +10,13 @@ import { desplegar, gruposDeNumero } from "./desplegar.js";
 import { CONTROLES, consentimientoDe, lugarDe, ubicar } from "../dominio/medicion/control.js";
 import { enCitas, entreCorchetes } from "../dominio/medicion/citas.js";
 import { leerIdioma, traducir } from "../dominio/medicion/idiomas.js";
-import { esFecha, RESERVADOS, bastaUna, conSaltos, esNumero, enLista, nombreVariable, origenesDe, saltosDe, variablesDe } from "../dominio/medicion/estandar.js";
+import { esFecha, esConteo, RESERVADOS, bastaUna, conSaltos, esNumero, enLista, nombreVariable, origenesDe, saltosDe, variablesDe } from "../dominio/medicion/estandar.js";
 import { avisoDeCodigos, AVISOS, avisoDe, formatoDe } from "../dominio/medicion/avisos.js";
 import { sinLista } from "../dominio/medicion/listas.js";
 import { nombreRepeticion } from "../dominio/medicion/repeticiones.js";
 import { clave, idDesde, limpio, plural } from "../dominio/util.js";
-import { V, leerCondicion, leerCondiciones, leerSaltos, leerConteo, avisosDeCaso, leerIndicador, partesDeSi, partir, pelar, separar, sinAdornos, NUM, UNA, leerPuntos } from "./expresiones.js";
+import { idCondicion } from "../dominio/medicion/editar.js";
+import { V, leerCondicion, leerCondiciones, leerSaltos, leerMezcla, AVISO_MEZCLA, leerConteo, avisosDeCaso, leerIndicador, partesDeSi, partir, pelar, separar, sinAdornos, NUM, UNA, leerPuntos } from "./expresiones.js";
 import { HOY, esLimiteDeFecha, leerTiempo, limitesDeFecha } from "./tiempos.js";
 import { TIEMPOS, fechaEnTexto } from "../dominio/medicion/fechas.js";
 
@@ -164,7 +165,13 @@ export function leerXlsform(hojas) {
   /** "Si ya respondió": con opciones, cualquiera de ellas. Con un número, desde su mínimo. */
   const respondio = (t, de = (n) => porNombre.get(n)) => { const m = RESPONDIO.exec(pelar(t)), v = m && de(m[1] ?? m[2]); return !v ? null : v.opciones ? [{ v: v.id, vals: v.opciones.filter((o) => !o.sinDato).map((o) => o.valor) }] : v.clase === "entero" ? [{ v: v.id, op: ">=", n: v.minimo }] : null; };
   const abiertas = (t, de = (n) => porNombre.get(n)) => { const c = respondio(t, de); return c ? { cond: c, alguna: false } : leerSaltos(t, de); };
-  const condicion = (t, avisos, que) => { const NADA = { cond: [], alguna: false }; if (!t) return NADA; const c = abiertas(t); if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`); return c ?? NADA; };
+  /** El conteo de una parte de una condición. Va antes de lo que abre, y el mismo sirve para todas las que lo piden. */
+  const contada = (de, seccion) => (g) => {
+    const igual = JSON.stringify([g.cuentan, seccion ?? null]), ya = conteos.get(igual); if (ya) return { v: ya, op: ">=", n: g.n };
+    const id = nombrar(`condiciones ${de.name || "conteo"}`, usados), v = { id, nombre: `Condiciones de ${de.name || "una sección"}`, pregunta: "", clase: "calculada", op: "cuenta", cuentan: g.cuentan.map((c) => ({ id: idCondicion(), ...c })), unidad: "", ...(seccion && { seccion }) };
+    usados.push(id); conteos.set(igual, id); leidas.push({ variable: v, avisos: [] }); return { v: id, op: ">=", n: g.n };
+  }, conteos = new Map();
+  const condicion = (t, avisos, que, contar) => { const NADA = { cond: [], alguna: false }; if (!t) return NADA; const c = abiertas(t), x = !c && contar && leerMezcla(t, (n) => porNombre.get(n)); if (x) { avisos.push(AVISO_MEZCLA); return { cond: [...x.cond, ...x.grupos.map(contar)], alguna: x.alguna }; } if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`); return c ?? NADA; };
   const EDADES = />= (\d+) and (?:(?! and ).)+ <= (\d+)\)$/, nacimientos = new Map(); // fechas de nacimiento por integrante que todavía no usa un cálculo
   const marcas = new Set(tabla(encuesta).flatMap((f) => [...(f.calculation ?? "").matchAll(new RegExp(`sum\\(\\s*${V}\\s*\\)\\s*=\\s*0`, "g"))].map((m) => m[1])));
   /** Pregunta de adentro, o el cálculo que marca con 1 a quien cumple. true si se pudo leer. */
@@ -219,9 +226,13 @@ export function leerXlsform(hojas) {
       }
       if (repite || arriba?.repite) { pila.push({ repite: true, nombre }); continue; }
       if (!arriba?.seccion && !enPrincipal(f, "label", idioma) && !(f.relevant ?? "").trim() && !/-list\b/.test(f.appearance ?? "") && (f.soloAbre || reune(f))) { pila.push({ avisos }); continue; }
-      let propias = condicion(f.relevant, avisos, "de su sección"); const deArriba = saltosDe(arriba?.seccion);
-      if (deArriba.length && propias.cond.length && (propias.alguna || bastaUna(arriba.seccion))) { avisos.push(`No se pudo unir la condición de su sección con la de "${arriba.seccion.nombre}": ${f.relevant}`); propias = { cond: [] }; } // una sección dentro de otra se abre con las condiciones de las dos
-      const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, ...(/\b(field|table)-list\b/.test(f.appearance ?? "") && { pantalla: true }), ...(/\btable-list\b/.test(f.appearance ?? "") && { tabla: true }) }, f, { nombre: "label" }), [...deArriba, ...propias.cond], propias.alguna || bastaUna(arriba?.seccion));
+      let propias = condicion(f.relevant, avisos, "de su sección", contada(f, arriba?.seccion?.id)); let deArriba = saltosDe(arriba?.seccion), unaDeArriba = bastaUna(arriba?.seccion);
+      if (deArriba.length && propias.cond.length && (propias.alguna || unaDeArriba)) { // las que bastan con una pasan a un conteo, y así se unen con "y"
+        const enUna = (l, que) => { const c = l.map(({ id: _, ...y }) => y); return c.some((y) => esConteo(leidas.find((x) => x.variable.id === y.v)?.variable)) ? null : [contada(que)({ cuentan: c, n: 1 })]; }, a = unaDeArriba ? enUna(deArriba, { name: arriba.seccion.id, label: arriba.seccion.nombre }) : deArriba, b = propias.alguna ? enUna(propias.cond, f) : propias.cond;
+        if (a && b) { deArriba = a; unaDeArriba = false; propias = { cond: b, alguna: false }; avisos.push(AVISO_MEZCLA); }
+      }
+      if (deArriba.length && propias.cond.length && (propias.alguna || unaDeArriba)) { avisos.push(`No se pudo unir la condición de su sección con la de "${arriba.seccion.nombre}": ${f.relevant}`); propias = { cond: [] }; } // una sección dentro de otra se abre con las condiciones de las dos
+      const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, ...(/\b(field|table)-list\b/.test(f.appearance ?? "") && { pantalla: true }), ...(/\btable-list\b/.test(f.appearance ?? "") && { tabla: true }) }, f, { nombre: "label" }), [...deArriba, ...propias.cond], propias.alguna || unaDeArriba);
       secciones.push(seccion); pila.push({ seccion, avisos }); continue;
     }
     if (/^end[ _](group|repeat)/.test(tipo)) { const cierra = pila.pop(), p = pila.at(-1); if (p?.seccion && cierra?.seccion && cierra.seccion !== p.seccion) p.sigue = leidas.some((x) => x.variable.seccion === p.seccion.id); continue; }
@@ -279,7 +290,7 @@ export function leerXlsform(hojas) {
       // "Otro, ¿cuál?": un texto que se abre con una sola respuesta que dice "otro"
       const c = clase === "text" && f.relevant && leerCondicion(f.relevant, (n) => porNombre.get(n)), suya = c?.vals?.length === 1 && leidas.find((x) => x.variable.id === c.v)?.variable, o = suya && !suya.opciones.some((x) => x.especifica) && suya.opciones.find((x) => x.valor === c.vals[0] && (f.name === `${suya.id}_otro` || /(^|[^a-z])(otr[oa]s?|other)([^a-z]|$)|especif|specify/.test(clave(`${x.rotulo} ${x.original} ${pregunta}`))));
       if (o) { Object.assign(o, { especifica: true }, f.name !== `${suya.id}_otro` && { campo: f.name }); usados.push(id); leerAviso(f, "especifica", (l) => ({ respuesta: o.idiomas?.[l]?.rotulo?.texto || o.rotulo }), "label"); continue; }
-      if (DE_CONTROL[clase] && pregunta) { usados.push(id); const suyos = [], abre = condicion(f.relevant, suyos, "de este dato, que se pide siempre"); control.push({ original: f.name, ...conIdiomas({ id, pregunta, ayuda }, f, { pregunta: "label", ayuda: "hint" }), clase: DE_CONTROL[clase], sigueA: leidas.at(-1)?.variable, seccion: grupo?.seccion?.id ?? null, obligatorio: /^(yes|true)/i.test(f.required ?? ""), ...(abre.cond.length && conSaltos({}, abre.cond, abre.alguna)), avisos: suyos }); continue; }
+      if (DE_CONTROL[clase] && pregunta) { usados.push(id); const suyos = [], abre = condicion(f.relevant, suyos, "de este dato, que se pide siempre", contada(f, grupo?.seccion?.id)); control.push({ original: f.name, ...conIdiomas({ id, pregunta, ayuda }, f, { pregunta: "label", ayuda: "hint" }), clase: DE_CONTROL[clase], sigueA: leidas.at(-1)?.variable, seccion: grupo?.seccion?.id ?? null, obligatorio: /^(yes|true)/i.test(f.required ?? ""), ...(abre.cond.length && conSaltos({}, abre.cond, abre.alguna)), avisos: suyos }); continue; }
       omitir(f, MOTIVO[clase] ?? `Tipo "${clase}"`); continue;
     }
     if (v.clase === "entero" && !v.fecha && f.constraint) { Object.assign(v, codigosDe(f.constraint, v)); const mas = leerNoSabes(f.constraint).slice(2); if (mas.length) avisos.push(`También admitía ${enLista(mas)}. Aquí hay un código de "no sabe" y otro de "no responde", y ${mas.length === 1 ? "ese valor queda" : "esos valores quedan"} por revisar`); }
@@ -290,7 +301,7 @@ export function leerXlsform(hojas) {
     }
     if (v.clase === "entero") avisoDeLimites(f, v);
     if (v.opciones?.some((o) => o.sola)) leerAviso(f, "sola", (l) => ({ respuesta: enLista(v.opciones.filter((o) => o.sola).map((o) => `"${o.idiomas?.[l]?.rotulo?.texto || o.rotulo}"`)) }));
-    if (v.clase !== "calculada") { const c = condicion(f.relevant, avisos, "de la pregunta"); v = conSaltos(v, c.cond, c.alguna);
+    if (v.clase !== "calculada") { const c = condicion(f.relevant, avisos, "de la pregunta", contada(f, grupo?.seccion?.id)); v = conSaltos(v, c.cond, c.alguna);
       const otras = f.niega ? [...new Set(c.cond.map((y) => y.v))].map((n) => leidas.find((x) => x.variable.id === n)?.variable).filter((o) => o && (saltosDe(o).length || (o.seccion && o.seccion !== v.seccion && saltosDe(secciones.find((s) => s.id === o.seccion)).length))) : [];
       if (otras.length) avisos.push(`El archivo también la abría si no se había hecho ${enLista(otras.map((o) => `"${o.pregunta || nombreVariable(o)}"`))}. Aquí no`); }
     usados.push(id); porNombre.set(f.name, v);
@@ -311,7 +322,7 @@ export function leerXlsform(hojas) {
     // "Menor, adulto, mayor" según la edad: quedan los tramos en el número, por si se usa como cruce
     const g = enGrupos.get(n), suyo = g && porNombre.get(g.de), p = suyo && leidas.find((x) => x.variable.id === suyo.id), cortes = g?.cortes.filter((c) => c > suyo?.minimo && c <= suyo?.maximo);
     if (p?.variable.clase === "entero" && !p.variable.decimales && !p.variable.resume && cortes.length) { p.variable.tramos = [p.variable.minimo, ...cortes]; p.avisos.push(`El archivo la agrupaba en "${enPrincipal(f, "label", idioma) || n}". Quedan esos tramos para usarla como cruce`); continue; }
-    const x = leerIndicador(leido, { id: n, nombre: enPrincipal(f, "label", idioma) || n.replace(/_+/g, " ").trim().replace(/^./, (y) => y.toUpperCase()), calculo: f.calculation ?? "", base: calculos.get(`${n}_base`)?.calculation, abre: f.relevant }, (y) => porNombre.get(y));
+    const x = leerIndicador(leido, { id: n, nombre: enPrincipal(f, "label", idioma) || n.replace(/_+/g, " ").trim().replace(/^./, (y) => y.toUpperCase()), calculo: f.calculation ?? "", base: calculos.get(`${n}_base`)?.calculation, abre: f.relevant }, (y) => porNombre.get(y), (g) => { const c = contada(f)(g); leido.variables = leidas.map((x) => x.variable); return c; });
     if (x) indicadores.push(x); else if (!f.juntado) omitir(f, n.endsWith("_base") ? "Dice quién entra a un indicador que el formulario no calcula" : "Cálculo que no se puede leer como variable ni como indicador");
   }
   // Un texto que cita otra respuesta la nombra como se llama aquí. Si esa no entra, va su texto entre corchetes

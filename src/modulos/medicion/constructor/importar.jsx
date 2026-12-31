@@ -43,7 +43,7 @@ const SIN_NOMBRE = "Estudio nuevo";
 const conAlgo = (l) => { if (!l.preguntas.length && !l.control.length && !l.codigo) throw new Error("no se reconoce ninguna pregunta. Copia su texto y pégalo"); return l; };
 
 /** Las respuestas se leen aquí mismo, para comprobar lo que se reconoció. */
-const conRespuestas = (v) => (v.opciones ? `${v.clase === "multiple" ? "Varias opciones" : "Una opción"}: ${v.opciones.slice(0, 8).map((o) => o.rotulo).join(", ")}${v.opciones.length > 8 ? ` y ${v.opciones.length - 8} más` : ""}` : reglaConCodigos(v));
+const conRespuestas = (v) => (v.opciones ? `${v.clase === "multiple" ? "Varias opciones" : "Una opción"}: ${v.opciones.slice(0, 8).map((o) => o.rotulo).join(", ")}${v.opciones.length > 8 ? ` y ${v.opciones.length - 8} más` : ""}` : v.op === "cuenta" ? `Conteo de ${contar(v.cuentan.length, "condición", "condiciones")}` : reglaConCodigos(v));
 export function PreguntasLeidas({ e, archivo, leido, error, estudio, cerrar }) {
   const { iguales, no } = leido ? choques(e, leido) : { iguales: new Map(), no: new Set() };
   const quietas = leido?.preguntas.filter((p) => e.variables.some((v) => v.id === p.variable.id) && !iguales.has(p.variable.id)).length ?? 0;

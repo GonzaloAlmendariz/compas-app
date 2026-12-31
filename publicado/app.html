@@ -30900,6 +30900,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     if (a.op) return leidas.length === 1 ? a : null;
     if (leidas.some((x2) => x2.op || x2.niega !== a.niega)) return null;
     const vals = a.todas.map((o3) => o3.valor).filter((x2) => leidas.some((l) => l.valor === x2));
+    if (a.niega && vals.length === a.todas.length) return null;
     if (a.niega) return (!a.varias || leidas.every((l) => a.todas.find((x2) => x2.valor === l.valor)?.sola)) && (union === "and" || leidas.length === 1) ? { v: a.v, vals: a.todas.map((o3) => o3.valor).filter((x2) => !vals.includes(x2)) } : null;
     if (union === "and" && leidas.length > 1) return a.varias ? { v: a.v, vals, todas: true } : null;
     return { v: a.v, vals };
@@ -30923,6 +30924,22 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const o3 = partir(pelar(t), "or").map((x2) => leerCondicion(x2, de2));
     return o3.length > 1 && o3.every(Boolean) ? { cond: o3, alguna: true } : null;
   }
+  function leerMezcla(t, de2) {
+    for (const [palabra, otra] of [["and", "or"], ["or", "and"]]) {
+      const partes5 = partir(pelar(t), palabra).filter((x2) => palabra === "or" || !hayDato(x2, de2));
+      if (partes5.length < 2) continue;
+      const juntos2 = partes5.filter((x2) => !leerCondicion(x2, de2)), sueltas = partes5.filter((x2) => !juntos2.includes(x2));
+      if (!juntos2.length) continue;
+      const cond = palabra === "and" && sueltas.length ? leerCondiciones(sueltas.map((x2) => `(${x2})`).join(" and "), de2) : sueltas.map((x2) => leerCondicion(x2, de2));
+      const grupos = juntos2.map((x2) => {
+        const l = otra === "and" ? leerCondiciones(x2, de2) : partir(x2, "or").map((y) => leerCondicion(y, de2));
+        return l?.length > 1 && l.every(Boolean) && { cuentan: l, n: otra === "and" ? l.length : 1 };
+      });
+      if (cond && grupos.every(Boolean)) return { alguna: palabra === "or", cond, grupos };
+    }
+    return null;
+  }
+  var AVISO_MEZCLA = 'Su condición mezcla "y" con "o". Una parte pasa a un conteo, que se añade';
   function separar(t, signo10) {
     const out = [];
     let n3 = 0, comilla = "", desde = 0;
@@ -30990,13 +31007,15 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     });
     return l.every(Boolean) ? l : null;
   }
-  function juntas3(t, de2) {
+  function juntas3(t, de2, contar3) {
     const c = leerCondiciones(t, de2);
     if (c) return { une: "todas", cond: c };
     const m = /^(.*\))\s*>\s*(=?)\s*(\d+)$/s.exec(pelar(t)), s = m && sumandos(m[1], de2, 1);
     if (s) return { une: "minimo", cuantas: Number(m[3]) + (m[2] ? 0 : 1), cond: s };
     const o3 = leerSaltos(t, de2);
-    return o3?.alguna ? { une: "alguna", cond: o3.cond } : null;
+    if (o3?.alguna) return { une: "alguna", cond: o3.cond };
+    const x2 = contar3 && leerMezcla(t, de2);
+    return x2 ? { une: x2.alguna ? "alguna" : "todas", cond: [...x2.cond, ...x2.grupos.map(contar3)], mezcla: true } : null;
   }
   var nombrados = (t) => [...new Set([...t.matchAll(new RegExp(V, "g"))].map((m) => m[1]))];
   var usadas = (cond) => new Set(cond.flatMap((c) => c.o ?? [c]).map((c) => c.v));
@@ -31005,14 +31024,14 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const usa = usadas(cond), ids2 = guarda.map((n3) => de2(n3)?.id ?? n3), sobran = guarda.filter((_, k) => !usa.has(ids2[k]));
     return [...[...usa].some((v) => !ids2.includes(v)) ? [AVISO_BLANCOS] : [], ...sobran.length ? [sinRespuesta(enLista(sobran.map((n3) => `"${de2(n3) ? nombreVariable(de2(n3)) : n3}"`)))] : []];
   }
-  function leerUnoOCero(t, de2) {
+  function leerUnoOCero(t, de2, contar3) {
     const p2 = partesDeSi(t);
     if (!p2) {
-      const y2 = juntas3(t, de2);
+      const y2 = juntas3(t, de2, contar3);
       return y2 && { ...y2, blancos: "cero" };
     }
     const [si2, no2] = [constante(p2[1]), constante(p2[2])], con2 = (x2, blancos) => {
-      const y2 = juntas3(x2, de2);
+      const y2 = juntas3(x2, de2, blancos === "exacto" ? null : contar3);
       return y2 && { ...y2, blancos };
     }, conUna = (y2) => y2?.une === "todas" && y2.cond.length === 1 ? { ...y2, une: "alguna" } : y2;
     if (si2 === 1 && no2 === 0) return con2(p2[0], "cero");
@@ -31061,14 +31080,14 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const di = (s) => enLista([...s].map((n3) => `"${de2(n3) ? nombreVariable(de2(n3)) : n3}"`));
     return [...casos.size ? [`El archivo lo calcula solo en algunos casos, según ${di(casos)}. Aquí se calcula siempre que haya datos`] : [], ...sinResponder.size ? [sinRespuesta(di(sinResponder))] : []];
   }
-  function leerIndicador(e3, { id, nombre, calculo: calculo2, base, abre = "" }, de2) {
-    const x2 = leerUnoOCero(calculo2, de2), b = base ? leerUnoOCero(base, de2) : null;
+  function leerIndicador(e3, { id, nombre, calculo: calculo2, base, abre = "" }, de2, contar3) {
+    const x2 = leerUnoOCero(calculo2, de2, contar3), b = base ? leerUnoOCero(base, de2) : null;
     if (!x2 || base && b?.une !== "todas") return null;
     const solo = abre.trim() ? leerCondiciones(abre, de2) : [];
     if (!solo) return null;
-    const { blancos, guarda, ...que } = x2, i2 = { id, nombre, origen: "Equipo técnico", meta: null, tipo: "porcentaje", ...que, cond: conId(que.cond), base: conId([...b?.cond ?? [], ...(solo ?? []).filter((c) => !yaSeAbren(e3, usadas(x2.cond), c))]), num: null, den: null }, filas2 = calculosDe(e3, i2), igual2 = (n3, t) => junto3(filas2.find((f) => f.nombre === n3)?.expresion ?? "") === junto3(t);
+    const { blancos, guarda, mezcla: mezcla2, ...que } = x2, i2 = { id, nombre, origen: "Equipo técnico", meta: null, tipo: "porcentaje", ...que, cond: conId(que.cond), base: conId([...b?.cond ?? [], ...(solo ?? []).filter((c) => !yaSeAbren(e3, usadas(x2.cond), c))]), num: null, den: null }, filas2 = calculosDe(e3, i2), igual2 = (n3, t) => junto3(filas2.find((f) => f.nombre === n3)?.expresion ?? "") === junto3(t);
     if (blancos === "exacto" && !igual2(id, calculo2) || b?.blancos === "exacto" && !igual2(`${id}_base`, base)) return null;
-    return { indicador: i2, avisos: [.../* @__PURE__ */ new Set([...blancos === "cero" || b?.blancos === "cero" ? [AVISO_BLANCOS] : [], ...guarda ? avisosDeGuarda(guarda, i2.cond, de2) : [], ...guarda && usadas(i2.cond).size > 1 ? [AVISO_TODAS] : [], ...b?.guarda ? avisosDeGuarda(b.guarda, i2.base, de2) : []])] };
+    return { indicador: i2, avisos: [.../* @__PURE__ */ new Set([...mezcla2 ? [AVISO_MEZCLA] : [], ...blancos === "cero" || b?.blancos === "cero" ? [AVISO_BLANCOS] : [], ...guarda ? avisosDeGuarda(guarda, i2.cond, de2) : [], ...guarda && usadas(i2.cond).size > 1 ? [AVISO_TODAS] : [], ...b?.guarda ? avisosDeGuarda(b.guarda, i2.base, de2) : []])] };
   }
 
   // src/datos/consentimiento.js
@@ -32314,10 +32333,23 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       const c = respondio(t, de3);
       return c ? { cond: c, alguna: false } : leerSaltos(t, de3);
     };
-    const condicion2 = (t, avisos, que) => {
+    const contada = (de3, seccion) => (g) => {
+      const igual2 = JSON.stringify([g.cuentan, seccion ?? null]), ya = conteos.get(igual2);
+      if (ya) return { v: ya, op: ">=", n: g.n };
+      const id = nombrar2(`condiciones ${de3.name || "conteo"}`, usados2), v = { id, nombre: `Condiciones de ${de3.name || "una sección"}`, pregunta: "", clase: "calculada", op: "cuenta", cuentan: g.cuentan.map((c) => ({ id: idCondicion(), ...c })), unidad: "", ...seccion && { seccion } };
+      usados2.push(id);
+      conteos.set(igual2, id);
+      leidas.push({ variable: v, avisos: [] });
+      return { v: id, op: ">=", n: g.n };
+    }, conteos = /* @__PURE__ */ new Map();
+    const condicion2 = (t, avisos, que, contar3) => {
       const NADA2 = { cond: [], alguna: false };
       if (!t) return NADA2;
-      const c = abiertas(t);
+      const c = abiertas(t), x2 = !c && contar3 && leerMezcla(t, (n3) => porNombre.get(n3));
+      if (x2) {
+        avisos.push(AVISO_MEZCLA);
+        return { cond: [...x2.cond, ...x2.grupos.map(contar3)], alguna: x2.alguna };
+      }
       if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`);
       return c ?? NADA2;
     };
@@ -32446,13 +32478,25 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           pila.push({ avisos: avisos2 });
           continue;
         }
-        let propias = condicion2(f.relevant, avisos2, "de su sección");
-        const deArriba = saltosDe(arriba?.seccion);
-        if (deArriba.length && propias.cond.length && (propias.alguna || bastaUna(arriba.seccion))) {
+        let propias = condicion2(f.relevant, avisos2, "de su sección", contada(f, arriba?.seccion?.id));
+        let deArriba = saltosDe(arriba?.seccion), unaDeArriba = bastaUna(arriba?.seccion);
+        if (deArriba.length && propias.cond.length && (propias.alguna || unaDeArriba)) {
+          const enUna = (l, que) => {
+            const c = l.map(({ id: _, ...y }) => y);
+            return c.some((y) => esConteo(leidas.find((x2) => x2.variable.id === y.v)?.variable)) ? null : [contada(que)({ cuentan: c, n: 1 })];
+          }, a = unaDeArriba ? enUna(deArriba, { name: arriba.seccion.id, label: arriba.seccion.nombre }) : deArriba, b = propias.alguna ? enUna(propias.cond, f) : propias.cond;
+          if (a && b) {
+            deArriba = a;
+            unaDeArriba = false;
+            propias = { cond: b, alguna: false };
+            avisos2.push(AVISO_MEZCLA);
+          }
+        }
+        if (deArriba.length && propias.cond.length && (propias.alguna || unaDeArriba)) {
           avisos2.push(`No se pudo unir la condición de su sección con la de "${arriba.seccion.nombre}": ${f.relevant}`);
           propias = { cond: [] };
         }
-        const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, .../\b(field|table)-list\b/.test(f.appearance ?? "") && { pantalla: true }, .../\btable-list\b/.test(f.appearance ?? "") && { tabla: true } }, f, { nombre: "label" }), [...deArriba, ...propias.cond], propias.alguna || bastaUna(arriba?.seccion));
+        const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, .../\b(field|table)-list\b/.test(f.appearance ?? "") && { pantalla: true }, .../\btable-list\b/.test(f.appearance ?? "") && { tabla: true } }, f, { nombre: "label" }), [...deArriba, ...propias.cond], propias.alguna || unaDeArriba);
         secciones.push(seccion);
         pila.push({ seccion, avisos: avisos2 });
         continue;
@@ -32577,7 +32621,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         }
         if (DE_CONTROL[clase] && pregunta2) {
           usados2.push(id);
-          const suyos = [], abre = condicion2(f.relevant, suyos, "de este dato, que se pide siempre");
+          const suyos = [], abre = condicion2(f.relevant, suyos, "de este dato, que se pide siempre", contada(f, grupo?.seccion?.id));
           control2.push({ original: f.name, ...conIdiomas({ id, pregunta: pregunta2, ayuda }, f, { pregunta: "label", ayuda: "hint" }), clase: DE_CONTROL[clase], sigueA: leidas.at(-1)?.variable, seccion: grupo?.seccion?.id ?? null, obligatorio: /^(yes|true)/i.test(f.required ?? ""), ...abre.cond.length && conSaltos({}, abre.cond, abre.alguna), avisos: suyos });
           continue;
         }
@@ -32598,7 +32642,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       if (v.clase === "entero") avisoDeLimites(f, v);
       if (v.opciones?.some((o3) => o3.sola)) leerAviso(f, "sola", (l) => ({ respuesta: enLista(v.opciones.filter((o3) => o3.sola).map((o3) => `"${o3.idiomas?.[l]?.rotulo?.texto || o3.rotulo}"`)) }));
       if (v.clase !== "calculada") {
-        const c = condicion2(f.relevant, avisos, "de la pregunta");
+        const c = condicion2(f.relevant, avisos, "de la pregunta", contada(f, grupo?.seccion?.id));
         v = conSaltos(v, c.cond, c.alguna);
         const otras = f.niega ? [...new Set(c.cond.map((y) => y.v))].map((n3) => leidas.find((x2) => x2.variable.id === n3)?.variable).filter((o3) => o3 && (saltosDe(o3).length || o3.seccion && o3.seccion !== v.seccion && saltosDe(secciones.find((s) => s.id === o3.seccion)).length)) : [];
         if (otras.length) avisos.push(`El archivo también la abría si no se había hecho ${enLista(otras.map((o3) => `"${o3.pregunta || nombreVariable(o3)}"`))}. Aquí no`);
@@ -32633,7 +32677,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         p2.avisos.push(`El archivo la agrupaba en "${enPrincipal(f, "label", idioma) || n3}". Quedan esos tramos para usarla como cruce`);
         continue;
       }
-      const x2 = leerIndicador(leido2, { id: n3, nombre: enPrincipal(f, "label", idioma) || n3.replace(/_+/g, " ").trim().replace(/^./, (y) => y.toUpperCase()), calculo: f.calculation ?? "", base: calculos.get(`${n3}_base`)?.calculation, abre: f.relevant }, (y) => porNombre.get(y));
+      const x2 = leerIndicador(leido2, { id: n3, nombre: enPrincipal(f, "label", idioma) || n3.replace(/_+/g, " ").trim().replace(/^./, (y) => y.toUpperCase()), calculo: f.calculation ?? "", base: calculos.get(`${n3}_base`)?.calculation, abre: f.relevant }, (y) => porNombre.get(y), (g2) => {
+        const c = contada(f)(g2);
+        leido2.variables = leidas.map((x3) => x3.variable);
+        return c;
+      });
       if (x2) indicadores.push(x2);
       else if (!f.juntado) omitir(f, n3.endsWith("_base") ? "Dice quién entra a un indicador que el formulario no calcula" : "Cálculo que no se puede leer como variable ni como indicador");
     }
@@ -32790,7 +32838,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     if (!l.preguntas.length && !l.control.length && !l.codigo) throw new Error("no se reconoce ninguna pregunta. Copia su texto y pégalo");
     return l;
   };
-  var conRespuestas = (v) => v.opciones ? `${v.clase === "multiple" ? "Varias opciones" : "Una opción"}: ${v.opciones.slice(0, 8).map((o3) => o3.rotulo).join(", ")}${v.opciones.length > 8 ? ` y ${v.opciones.length - 8} más` : ""}` : reglaConCodigos(v);
+  var conRespuestas = (v) => v.opciones ? `${v.clase === "multiple" ? "Varias opciones" : "Una opción"}: ${v.opciones.slice(0, 8).map((o3) => o3.rotulo).join(", ")}${v.opciones.length > 8 ? ` y ${v.opciones.length - 8} más` : ""}` : v.op === "cuenta" ? `Conteo de ${contar2(v.cuentan.length, "condición", "condiciones")}` : reglaConCodigos(v);
   function PreguntasLeidas({ e: e3, archivo, leido: leido2, error, estudio, cerrar }) {
     const { iguales, no: no2 } = leido2 ? choques(e3, leido2) : { iguales: /* @__PURE__ */ new Map(), no: /* @__PURE__ */ new Set() };
     const quietas = leido2?.preguntas.filter((p2) => e3.variables.some((v) => v.id === p2.variable.id) && !iguales.has(p2.variable.id)).length ?? 0;

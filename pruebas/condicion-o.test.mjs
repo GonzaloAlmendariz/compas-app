@@ -39,7 +39,8 @@ test("condiciones con \"o\": dos tramos de un mismo número, y una sección dent
   const survey = (...f) => [{ nombre: "survey", filas: [["type", "name", "label", "relevant"], ["integer", "edad", "Edad", ""], ["integer", "peso", "Peso", "${edad} < 5 or ${edad} > 60"], ...f] }, { nombre: "choices", filas: [["list_name", "name", "label"]] }];
   const v = leerXlsform(survey()).preguntas.find((p) => p.variable.id === "peso").variable; assert.deepEqual([v.si, v.ademas, bastaUna(v)], [{ v: "edad", op: "<", n: 5 }, [{ v: "edad", op: ">", n: 60 }], true]);
   const x = leerXlsform(survey(["begin_group", "g", "Grupo", "${edad} < 5 or ${edad} > 60"], ["begin_group", "h", "Dentro", "${peso} > 3"], ["integer", "talla", "Talla", ""], ["end_group", "", "", ""], ["end_group", "", "", ""]));
-  assert.equal(bastaUna(x.secciones.find((s) => s.id === "h")), true); assert.match(JSON.stringify(x.preguntas.find((p) => p.variable.id === "talla").avisos), /No se pudo unir la condición/); // se avisa: no se mezclan "y" y "o"
+  const h = x.secciones.find((s) => s.id === "h"), [de] = x.preguntas.filter((p) => p.variable.op === "cuenta"); assert.equal(bastaUna(h), false); assert.equal(de.variable.cuentan.length, 2);
+  assert.deepEqual([h.si, h.ademas], [{ v: de.variable.id, op: ">=", n: 1 }, [{ v: "peso", op: ">", n: 3 }]]); // "y" con "o": la parte que basta con una pasa a un conteo
 });
 test("condiciones con \"o\": al quitar una queda la otra, sin unión", () => {
   const v = retirarVariable({ ...e, indicadores: [] }, "canal").variables.find((y) => y.id === "paga"); assert.deepEqual([v.si, v.ademas, v.abren], [{ v: "ha", op: ">=", n: 5 }, undefined, undefined]);

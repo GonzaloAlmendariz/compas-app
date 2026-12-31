@@ -59,6 +59,7 @@ export function leerCondicion(expresion, de) {
   if (leidas.some((x) => x.op || x.niega !== a.niega)) return null;
   const vals = a.todas.map((o) => o.valor).filter((x) => leidas.some((l) => l.valor === x));
   // "No marcó ninguna", si esa opción no se combina con otras, es lo mismo que marcar alguna de las demás
+  if (a.niega && vals.length === a.todas.length) return null; // distinta de todas sus opciones: no se cumple nunca
   if (a.niega) return (!a.varias || leidas.every((l) => a.todas.find((x) => x.valor === l.valor)?.sola)) && (union === "and" || leidas.length === 1) ? { v: a.v, vals: a.todas.map((o) => o.valor).filter((x) => !vals.includes(x)) } : null;
   if (union === "and" && leidas.length > 1) return a.varias ? { v: a.v, vals, todas: true } : null;
   return { v: a.v, vals };
@@ -81,6 +82,22 @@ export function leerSaltos(t, de) {
   const c = leerCondiciones(t, de); if (c) return { cond: c, alguna: false };
   const o = partir(pelar(t), "or").map((x) => leerCondicion(x, de)); return o.length > 1 && o.every(Boolean) ? { cond: o, alguna: true } : null;
 }
+
+/**
+ * Una mezcla de "y" con "o" en dos niveles, que Compás dice con un conteo: "A y (B o C)" es A y al menos 1 de B y C, y "A o (B y C)" es A o las 2 de B y C.
+ * @returns {{ alguna, cond, grupos: [{ cuentan, n }] }} | null. Cada grupo pasa a ser un conteo que debe llegar a n
+ */
+export function leerMezcla(t, de) {
+  for (const [palabra, otra] of [["and", "or"], ["or", "and"]]) {
+    const partes = partir(pelar(t), palabra).filter((x) => palabra === "or" || !hayDato(x, de)); if (partes.length < 2) continue;
+    const juntos = partes.filter((x) => !leerCondicion(x, de)), sueltas = partes.filter((x) => !juntos.includes(x)); if (!juntos.length) continue;
+    const cond = palabra === "and" && sueltas.length ? leerCondiciones(sueltas.map((x) => `(${x})`).join(" and "), de) : sueltas.map((x) => leerCondicion(x, de));
+    const grupos = juntos.map((x) => { const l = otra === "and" ? leerCondiciones(x, de) : partir(x, "or").map((y) => leerCondicion(y, de)); return l?.length > 1 && l.every(Boolean) && { cuentan: l, n: otra === "and" ? l.length : 1 }; });
+    if (cond && grupos.every(Boolean)) return { alguna: palabra === "or", cond, grupos };
+  }
+  return null;
+}
+export const AVISO_MEZCLA = "Su condición mezcla \"y\" con \"o\". Una parte pasa a un conteo, que se añade";
 
 // ---------- Indicadores y conteos ----------
 /** Parte por un signo de un carácter, fuera de paréntesis y de comillas. */
@@ -124,11 +141,12 @@ function sumandos(t, de, desde = 2) {
   return l.every(Boolean) ? l : null;
 }
 /** Condiciones que se cumplen todas, alguna o al menos cierto número. */
-function juntas(t, de) {
+function juntas(t, de, contar) {
   const c = leerCondiciones(t, de); if (c) return { une: "todas", cond: c };
   const m = /^(.*\))\s*>\s*(=?)\s*(\d+)$/s.exec(pelar(t)), s = m && sumandos(m[1], de, 1);
   if (s) return { une: "minimo", cuantas: Number(m[3]) + (m[2] ? 0 : 1), cond: s };
-  const o = leerSaltos(t, de); return o?.alguna ? { une: "alguna", cond: o.cond } : null;
+  const o = leerSaltos(t, de); if (o?.alguna) return { une: "alguna", cond: o.cond };
+  const x = contar && leerMezcla(t, de); return x ? { une: x.alguna ? "alguna" : "todas", cond: [...x.cond, ...x.grupos.map(contar)], mezcla: true } : null;
 }
 /** Las preguntas que nombra una expresión, y las de una lista de condiciones. */
 const nombrados = (t) => [...new Set([...t.matchAll(new RegExp(V, "g"))].map((m) => m[1]))], usadas = (cond) => new Set(cond.flatMap((c) => c.o ?? [c]).map((c) => c.v));
@@ -139,9 +157,9 @@ function avisosDeGuarda(guarda, cond, de) {
   return [...([...usa].some((v) => !ids.includes(v)) ? [AVISO_BLANCOS] : []), ...(sobran.length ? [sinRespuesta(enLista(sobran.map((n) => `"${de(n) ? nombreVariable(de(n)) : n}"`)))] : [])];
 }
 /** Un cálculo que da 1 o 0 en cada registro. "blancos" dice qué hace con lo que falta: "aparte" lo deja vacío, "cero" lo cuenta como que no cumple, "exacto" depende de cada condición y hay que compararlo. */
-function leerUnoOCero(t, de) {
-  const p = partesDeSi(t); if (!p) { const y = juntas(t, de); return y && { ...y, blancos: "cero" }; } // la comparación sola: "${agua} = 'si'"
-  const [si, no] = [constante(p[1]), constante(p[2])], con = (x, blancos) => { const y = juntas(x, de); return y && { ...y, blancos }; }, conUna = (y) => (y?.une === "todas" && y.cond.length === 1 ? { ...y, une: "alguna" } : y); // con una sola condición es lo mismo, y así se escribe igual
+function leerUnoOCero(t, de, contar) {
+  const p = partesDeSi(t); if (!p) { const y = juntas(t, de, contar); return y && { ...y, blancos: "cero" }; } // la comparación sola: "${agua} = 'si'"
+  const [si, no] = [constante(p[1]), constante(p[2])], con = (x, blancos) => { const y = juntas(x, de, blancos === "exacto" ? null : contar); return y && { ...y, blancos }; }, conUna = (y) => (y?.une === "todas" && y.cond.length === 1 ? { ...y, une: "alguna" } : y); // con una sola condición es lo mismo, y así se escribe igual
   if (si === 1 && no === 0) return con(p[0], "cero");
   if (si === 1) { const q = partesDeSi(p[2]); return q && constante(q[1]) === 0 && constante(q[2]) === "" ? conUna(con(p[0], "exacto")) : null; }
   if (si === 0) { const q = partesDeSi(p[2]); return q && constante(q[1]) === 1 && constante(q[2]) === "" ? con(q[0], "exacto") : null; }
@@ -183,11 +201,11 @@ export function avisosDeCaso(t, v, de, e, abre = "") {
  * Un cálculo que separa casos se compara con el que escribiría Compás. Si no es el mismo, no entra.
  * @param e { variables, secciones } leídos del mismo archivo. "abre" es la columna relevant del cálculo
  */
-export function leerIndicador(e, { id, nombre, calculo, base, abre = "" }, de) {
-  const x = leerUnoOCero(calculo, de), b = base ? leerUnoOCero(base, de) : null;
+export function leerIndicador(e, { id, nombre, calculo, base, abre = "" }, de, contar) {
+  const x = leerUnoOCero(calculo, de, contar), b = base ? leerUnoOCero(base, de) : null;
   if (!x || (base && b?.une !== "todas")) return null;
   const solo = abre.trim() ? leerCondiciones(abre, de) : []; if (!solo) return null; // un cálculo que se abre con una condición: quien no la cumple no entra a la cuenta
-  const { blancos, guarda, ...que } = x, i = { id, nombre, origen: "Equipo técnico", meta: null, tipo: "porcentaje", ...que, cond: conId(que.cond), base: conId([...(b?.cond ?? []), ...(solo ?? []).filter((c) => !yaSeAbren(e, usadas(x.cond), c))]), num: null, den: null }, filas = calculosDe(e, i), igual = (n, t) => junto(filas.find((f) => f.nombre === n)?.expresion ?? "") === junto(t);
+  const { blancos, guarda, mezcla, ...que } = x, i = { id, nombre, origen: "Equipo técnico", meta: null, tipo: "porcentaje", ...que, cond: conId(que.cond), base: conId([...(b?.cond ?? []), ...(solo ?? []).filter((c) => !yaSeAbren(e, usadas(x.cond), c))]), num: null, den: null }, filas = calculosDe(e, i), igual = (n, t) => junto(filas.find((f) => f.nombre === n)?.expresion ?? "") === junto(t);
   if ((blancos === "exacto" && !igual(id, calculo)) || (b?.blancos === "exacto" && !igual(`${id}_base`, base))) return null;
-  return { indicador: i, avisos: [...new Set([...(blancos === "cero" || b?.blancos === "cero" ? [AVISO_BLANCOS] : []), ...(guarda ? avisosDeGuarda(guarda, i.cond, de) : []), ...(guarda && usadas(i.cond).size > 1 ? [AVISO_TODAS] : []), ...(b?.guarda ? avisosDeGuarda(b.guarda, i.base, de) : [])])] };
+  return { indicador: i, avisos: [...new Set([...(mezcla ? [AVISO_MEZCLA] : []), ...(blancos === "cero" || b?.blancos === "cero" ? [AVISO_BLANCOS] : []), ...(guarda ? avisosDeGuarda(guarda, i.cond, de) : []), ...(guarda && usadas(i.cond).size > 1 ? [AVISO_TODAS] : []), ...(b?.guarda ? avisosDeGuarda(b.guarda, i.base, de) : [])])] };
 }
