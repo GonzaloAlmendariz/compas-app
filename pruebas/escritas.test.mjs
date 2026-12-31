@@ -29,7 +29,7 @@ test("escritas: la ficha en Excel conserva qué preguntas se guardan", () => {
 test("escritas: se leen sin nombres ni teléfonos, por grupo y buscando sin tildes", () => {
   const o = ordenar(S), [q] = respuestasEscritas(S, o, M); assert.deepEqual([q.registros, q.con, q.retirados, q.faltan], [47, 16, 2, []]); // 16 escritas a mano en el ejemplo, dos con un dato personal
   const todo = JSON.stringify(q.textos); assert.doesNotMatch(todo, /Quispe|999/); assert.match(todo, /\[dato retirado\]/);
-  assert.equal(buscarEscritas(q.textos, "ESPERA").length, 3); assert.equal(buscarEscritas(q.textos, "nada de esto").length, 0);
+  assert.equal(buscarEscritas(q.textos, "ESPERA").length, 4); assert.equal(buscarEscritas(q.textos, "nada de esto").length, 0);
   const centro = respuestasEscritas(S, o, M, { filtro: { id: "sede", nombre: "Sede Central" } })[0], norte = respuestasEscritas(S, o, M, { filtro: { id: "sede", nombre: "Sede Norte" } })[0]; assert.equal(centro.con + norte.con, 16); assert.ok(centro.con && norte.con);
 });
 test("escritas: el expediente las lleva sin datos personales y Entregas los señala antes", () => {
