@@ -17,7 +17,7 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 | Base | Cada registro con su valor en el estándar, el valor que llegó y su fuente |
 | Resultados | Cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, y avance de la muestra |
 | Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
-| Entregas, Informes | Informe de resultados en Word y presentación en PowerPoint, con vista previa y gráficos editables. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |
+| Entregas, Informes | Informe de resultados y resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |
 
 Reglas del cálculo:
 
@@ -35,7 +35,10 @@ Reglas del informe (`dominio/medicion/informe.js`):
 2. La meta figura como "Alcanzada, por confirmar" si los datos por revisar podrían dejar la cifra por debajo.
 3. Cada gráfico lleva la base de cada categoría. Con menos de 5 registros con dato, el informe lo advierte.
 4. Un cruce largo se parte en varios gráficos. Ninguna categoría se omite.
-5. Las oraciones con cifras salen de una plantilla fija. El resto lo escribe el equipo. Un archivo recuerda con qué datos y textos se hizo, y pasa a "Desactualizado" si cambian.
+5. La tabla de seguimiento da dos cuentas distintas: el porcentaje de la meta (última cifra entre la meta) y el avance hacia la meta (regla 1).
+6. Con dos grupos, el informe da la diferencia entre sus cambios y su rango. No afirma su causa.
+7. El anexo del Word muestra las 10 decisiones que más mueven la cifra y la que habría con otra respuesta.
+8. Las oraciones con cifras salen de una plantilla fija. El resto lo escribe el equipo. Un archivo recuerda con qué datos y textos se hizo, y pasa a "Desactualizado" si cambian.
 
 Límites de esta versión: un indicador por estudio, calculado como porcentaje de una pregunta de una sola opción. Sin saltos entre preguntas ni indicadores compuestos. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. Los tramos, opciones y nombres se fijan antes de cargar datos.
 

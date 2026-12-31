@@ -3,6 +3,7 @@ import { limpio } from "../dominio/util.js";
 import { identificacion, nombreMedicion, nombreVariable, reglaDe } from "../dominio/medicion/estandar.js";
 import { preguntasDe } from "../dominio/medicion/pedidos.js";
 
+const cabeza = (v) => ({ v, estilo: "cabeza" });
 const FILAS = 1000, MARCA = "compas", letra = (i) => String.fromCharCode(65 + (i % 26));
 const col = (i) => (i < 26 ? letra(i) : letra(Math.floor(i / 26) - 1) + letra(i));
 
@@ -20,8 +21,8 @@ export function hojasDePlantilla(e, pedido, casos = []) {
   return [
     { nombre: "Instrucciones", ajustar: true, anchos: [28, 60, 60], filas: [[pedido.nombre, `${e.nombre}, ${nombreMedicion(pedido.medicion).toLowerCase()}`, ""], ["Responsable", pedido.responsable, ""], ["", "", ""],
       ["1", `Completa una fila por ${uno} en la hoja "Registros".`, ""], ["2", "Elige las respuestas de la lista. Deja en blanco lo que no se sepa.", ""], ["3", casos.length ? `Los códigos ya están escritos. Si un ${uno} no tiene información, deja su fila sin responder.` : "Escribe el código en todas las filas. Sin código no se puede ubicar el caso.", ""], ["4", "No agregues nombres, teléfonos ni documentos de identidad.", ""], ["5", "Guarda el archivo como .xlsx y devuélvelo a quien te lo envió.", ""], ["", "", ""],
-      ["Columna", "Pregunta", "Respuesta"], ...vars.map((v) => [nombreVariable(v), [v.pregunta, v.ayuda].map(limpio).filter(Boolean).join(" "), v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v)])] },
-    { nombre: "Registros", anchos: vars.map((v) => Math.max(18, nombreVariable(v).length + 4)), filas: [vars.map(nombreVariable), ...casos.map((c) => vars.map((v) => (v === id ? c : "")))], validaciones: vars.map(valida) },
+      ["Columna", "Pregunta", "Respuesta"].map(cabeza), ...vars.map((v) => [nombreVariable(v), [v.pregunta, v.ayuda].map(limpio).filter(Boolean).join(" "), v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v)])] },
+    { nombre: "Registros", anchos: vars.map((v) => Math.max(18, nombreVariable(v).length + 4)), filas: [vars.map((v) => cabeza(nombreVariable(v))), ...casos.map((c) => vars.map((v) => (v === id ? c : "")))], validaciones: vars.map(valida) },
     { nombre: "Listas", oculta: true, filas: listas },
     { nombre: MARCA, oculta: true, filas: [["clave", "valor"], ["pedido", pedido.id], ["estudio", e.semilla || e.nombre], ...vars.map((v) => [`columna ${nombreVariable(v)}`, v.id])] },
   ];
