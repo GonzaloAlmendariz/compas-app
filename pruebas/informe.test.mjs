@@ -267,3 +267,8 @@ test("informe: los cinco archivos juntos, cada uno con sus partes, y todos queda
   await a.pulsar("Descargar los 5 en un .zip"); const z = a.descargas.at(-1); assert.match(z.nombre, /^informes-.*\.zip$/); assert.deepEqual(estados(), Array(5).fill("Vigente"));
   await a.escribir("Objetivos", "Un objetivo"); assert.deepEqual(estados(), ["Desactualizado", ...Array(4).fill("Vigente")]); assert.deepEqual(a.errores, []); a.w.close(); // los objetivos solo van en el informe
 });
+test("presentación: con más de cuatro indicadores, los cruces van en las tablas que los reúnen", () => {
+  const e = structuredClone(ESTUDIO_EJEMPLO); e.indicadores.push({ ...structuredClone(e.indicadores[0]), id: "i_quinto", nombre: "Quinto" }); const m = de(e), sin = informe(e, ordenar(e), HOY, ["panorama"]);
+  assert.equal(laminasDe(m, HOY).length, 13); // portada, tabla, barras, 3 panoramas, 5 indicadores y 2 de alcance
+  assert.ok(laminasDe(sin, HOY).length >= 3 + 5 * 3); assert.deepEqual(partesDe(m, "presentacion").map((p) => p.id), ["panorama"]); assert.deepEqual(partesDe(m, "presentacion", ["panorama"]).map((p) => p.id), ["panorama", "cruces"]);
+});

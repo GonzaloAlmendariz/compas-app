@@ -1,4 +1,5 @@
 // Presentación en PowerPoint: láminas de 16:9 con la cifra en un panel de color y un gráfico grande.
+import { enTablas } from "../dominio/medicion/informe.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.js";
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
@@ -72,9 +73,10 @@ export function laminasDe(M, hoy) {
   portada(L.length > 4 ? [`${L.length} indicadores`] : L.map((m) => m.indicador));
   if (M.varias) {
     const [cab, ...filas] = filasDeSeguimiento(M), dos = cab.length > 3, n = cab.length - (dos ? 3 : 2), k = n > 2 ? 128 : 160;
-    for (let i = 0; i < L.length; i += FILAS) {
-      const s = nueva(); titulo(s, L.length > FILAS ? `Indicadores, ${i / FILAS + 1} de ${Math.ceil(L.length / FILAS)}` : "Indicadores");
-      s.tabla(64, 136, [AN - 128 - k * n - (dos ? 130 : 0) - 250, ...Array(n).fill(k), ...(dos ? [130] : []), 250], [cab, ...filas.slice(i, i + FILAS)], 76);
+    const por = L.some((m) => m.indicador.length > 75) ? FILAS - 1 : FILAS; // un nombre de tres líneas ocupa más alto
+    for (let i = 0; i < L.length; i += por) {
+      const s = nueva(); titulo(s, L.length > por ? `Indicadores, ${i / por + 1} de ${Math.ceil(L.length / por)}` : "Indicadores");
+      s.tabla(64, 136, [AN - 128 - k * n - (dos ? 130 : 0) - 250, ...Array(n).fill(k), ...(dos ? [130] : []), 250], [cab, ...filas.slice(i, i + por)], 76);
       pie(s, 64, `Bajo cada cifra, su base${inventados}`);
     }
     const b = barrasDe(M); if (b) for (let i = 0; i < b.filas.length; i += FILAS) { const s = nueva(), f = b.filas.slice(i, i + FILAS); titulo(s, "Indicadores en porcentaje"); s.grafico(56, 130, AN - 112, Math.min(520, 80 + f.length * (b.series.length > 1 ? 110 : 80)), graficoBarras(f, "Indicador", b.series, 14), f.map((x) => `${x[0]}: ${x.slice(1).map(pc).join(" y ")}`).join("; ")); pie(s, 64, `Las bases están en la lámina "Indicadores"${inventados}`); }
@@ -114,12 +116,13 @@ function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
   };
   const conPanel = (nombre, alto, g, texto, nota, largo) => { const l = nueva(); panel(l); l.texto(440, 46, 380, 28, [[[nombre, 23, C.tinta, 1]]], { ancla: "ctr" }); leyenda(l, 50, largo); l.grafico(436, 96, 792, alto, g, texto); if (nota) l.texto(440, 96 + alto + 8, 784, 672 - 104 - alto, [[[nota, 14, C.tinta2]]]); pie(l, 440, baseTexto); };
   if (m.mediciones.length > 2) { const l = nueva(); panel(l); l.texto(440, 46, 780, 28, [[["Evolución", 23, C.tinta, 1]]], { ancla: "ctr" }); l.grafico(436, 96, 792, 508, graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 14, m.escala), m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")); l.texto(440, 612, 784, 50, [[[`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`, 14, C.tinta2]]]); pie(l, 440, baseTexto); }
-  for (const c of m.cruces) for (const x of enPartes(c, enBarras(c) ? 8 : MAX)) {
+  const cruces = enTablas(M) ? [] : m.cruces;
+  for (const c of cruces) for (const x of enPartes(c, enBarras(c) ? 8 : MAX)) {
     const largo = enBarras(c);
     conPanel(x.nombre, 508, graficoDeLamina(x, nombres, m, largo), `${x.nombre}. ${x.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`,
       `Base${m.dos ? ` en ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}` : ""}: ${x.filas.map((f) => `${f.nombre}, ${f.valores.map((v) => v.conDato).join(" y ")}`).join("; ")}.`, largo);
   }
-  if (!m.cruces.length && m.mediciones.length < 3 && (M.varias || !m.preguntas.length)) { const l = nueva(); panel(l); l.texto(440, 96, 784, 420, [...m.oraciones, m.cuenta].map((x) => [[x, 26, C.tinta]]), { tras: 16 }); pie(l, 440, baseTexto); }
+  if (!cruces.length && m.mediciones.length < 3 && (M.varias || !m.preguntas.length)) { const l = nueva(); panel(l); l.texto(440, 96, 784, 420, [...m.oraciones, m.cuenta].map((x) => [[x, 26, C.tinta]]), { tras: 16 }); pie(l, 440, baseTexto); }
   if (M.varias) return;
   if (m.mismos) {
     const { casos, cifras } = filasDeMismos(m, nombres), t = tituloDeMismos(m), l = nueva(); titulo(l, t);

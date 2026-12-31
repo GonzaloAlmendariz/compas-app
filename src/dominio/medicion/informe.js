@@ -35,8 +35,11 @@ export const PARTES = [
   { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) }, { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 }, { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 },
 ];
 const CON_PARTES = { word: PARTES.map((p) => p.id), impreso: PARTES.map((p) => p.id), presentacion: ["panorama", "respuestas", "cruces", "mismos", "grupos"], lectura: ["panorama", "respuestas", "cruces", "notas"] };
+const MUCHOS = 4;
+/** Con más de cuatro indicadores, la presentación da los cruces en las tablas del panorama. Una lámina por cruce e indicador serían decenas. */
+export const enTablas = (M) => M.indicadores.length > MUCHOS && M.panorama.length > 0;
 /** Partes que el equipo puede quitar de un archivo. M: el informe completo. Con varios indicadores, la presentación lleva los cruces y el panorama. */
-export const partesDe = (M, archivo) => PARTES.filter((p) => (CON_PARTES[archivo] ?? []).includes(p.id) && p.hay(M) && (archivo !== "presentacion" || !M.varias || ["cruces", "panorama"].includes(p.id)));
+export const partesDe = (M, archivo, fuera = []) => PARTES.filter((p) => (CON_PARTES[archivo] ?? []).includes(p.id) && p.hay(M) && (archivo !== "presentacion" || !M.varias || p.id === "panorama" || (p.id === "cruces" && (!enTablas(M) || fuera.includes("panorama")))));
 export const partesFuera = (e, archivo) => (e.informe?.fuera ?? []).filter((id) => (CON_PARTES[archivo] ?? []).includes(id));
 
 const n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;

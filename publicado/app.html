@@ -22337,7 +22337,9 @@ ${m.base(v)}`;
     { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 }
   ];
   var CON_PARTES = { word: PARTES.map((p2) => p2.id), impreso: PARTES.map((p2) => p2.id), presentacion: ["panorama", "respuestas", "cruces", "mismos", "grupos"], lectura: ["panorama", "respuestas", "cruces", "notas"] };
-  var partesDe3 = (M, archivo) => PARTES.filter((p2) => (CON_PARTES[archivo] ?? []).includes(p2.id) && p2.hay(M) && (archivo !== "presentacion" || !M.varias || ["cruces", "panorama"].includes(p2.id)));
+  var MUCHOS = 4;
+  var enTablas = (M) => M.indicadores.length > MUCHOS && M.panorama.length > 0;
+  var partesDe3 = (M, archivo, fuera = []) => PARTES.filter((p2) => (CON_PARTES[archivo] ?? []).includes(p2.id) && p2.hay(M) && (archivo !== "presentacion" || !M.varias || p2.id === "panorama" || p2.id === "cruces" && (!enTablas(M) || fuera.includes("panorama"))));
   var partesFuera = (e3, archivo) => (e3.informe?.fuera ?? []).filter((id) => (CON_PARTES[archivo] ?? []).includes(id));
   var n1 = (n2, uno2, varios) => `${n2} ${n2 === 1 ? uno2 : varios}`;
   function distribucion(e3, orden, m, p2) {
@@ -25279,10 +25281,11 @@ ${bloque2("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones)
     portada(L3.length > 4 ? [`${L3.length} indicadores`] : L3.map((m) => m.indicador));
     if (M.varias) {
       const [cab, ...filas2] = filasDeSeguimiento(M), dos = cab.length > 3, n2 = cab.length - (dos ? 3 : 2), k = n2 > 2 ? 128 : 160;
-      for (let i2 = 0; i2 < L3.length; i2 += FILAS2) {
+      const por2 = L3.some((m) => m.indicador.length > 75) ? FILAS2 - 1 : FILAS2;
+      for (let i2 = 0; i2 < L3.length; i2 += por2) {
         const s = nueva();
-        titulo(s, L3.length > FILAS2 ? `Indicadores, ${i2 / FILAS2 + 1} de ${Math.ceil(L3.length / FILAS2)}` : "Indicadores");
-        s.tabla(64, 136, [AN - 128 - k * n2 - (dos ? 130 : 0) - 250, ...Array(n2).fill(k), ...dos ? [130] : [], 250], [cab, ...filas2.slice(i2, i2 + FILAS2)], 76);
+        titulo(s, L3.length > por2 ? `Indicadores, ${i2 / por2 + 1} de ${Math.ceil(L3.length / por2)}` : "Indicadores");
+        s.tabla(64, 136, [AN - 128 - k * n2 - (dos ? 130 : 0) - 250, ...Array(n2).fill(k), ...dos ? [130] : [], 250], [cab, ...filas2.slice(i2, i2 + por2)], 76);
         pie(s, 64, `Bajo cada cifra, su base${inventados}`);
       }
       const b = barrasDe(M);
@@ -25347,7 +25350,8 @@ ${bloque2("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones)
       l.texto(440, 612, 784, 50, [[[`Base: ${m.mediciones.map((x2) => `${x2.nombre.toLowerCase()}, ${x2.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`, 14, COLOR.tinta2]]]);
       pie(l, 440, baseTexto);
     }
-    for (const c of m.cruces) for (const x2 of enPartes(c, enBarras(c) ? 8 : MAX)) {
+    const cruces2 = enTablas(M) ? [] : m.cruces;
+    for (const c of cruces2) for (const x2 of enPartes(c, enBarras(c) ? 8 : MAX)) {
       const largo = enBarras(c);
       conPanel(
         x2.nombre,
@@ -25358,7 +25362,7 @@ ${bloque2("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones)
         largo
       );
     }
-    if (!m.cruces.length && m.mediciones.length < 3 && (M.varias || !m.preguntas.length)) {
+    if (!cruces2.length && m.mediciones.length < 3 && (M.varias || !m.preguntas.length)) {
       const l = nueva();
       panel(l);
       l.texto(440, 96, 784, 420, [...m.oraciones, m.cuenta].map((x2) => [[x2, 26, COLOR.tinta]]), { tras: 16 });
@@ -26600,7 +26604,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     if (!m) return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Vacio, { titulo: "Todavía no hay registros con dato para armar un informe.", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Boton, { onClick: () => ir("fuentes"), children: "Cargar una fuente" }) });
     const posibles2 = completos(e3), van = incluidos(e3).map((i2) => i2.id), visto = m.indicadores.find((x2) => x2.id === e3.indicador?.id) ?? m.indicadores[0];
     const incluir = (id, si) => cambiarEstudio((x2) => ({ informe: { ...x2.informe, incluye: posibles2.map((i2) => i2.id).filter((i2) => i2 === id ? si : van.includes(i2)) } }));
-    const partes3 = partesDe3(completo, archivo), poner4 = (id, si) => cambiarEstudio((x2) => ({ informe: { ...x2.informe, fuera: PARTES.map((p2) => p2.id).filter((p2) => p2 === id ? !si : x2.informe?.fuera?.includes(p2)) } }));
+    const partes3 = partesDe3(completo, archivo, fuera), poner4 = (id, si) => cambiarEstudio((x2) => ({ informe: { ...x2.informe, fuera: PARTES.map((p2) => p2.id).filter((p2) => p2 === id ? !si : x2.informe?.fuera?.includes(p2)) } }));
     const faltan = faltanTextos(e3, archivo), hechos2 = [[archivo, "Última descarga"], ...archivo === "word" ? [["impreso", "Última versión para imprimir"]] : []].filter(([id]) => e3.informe?.[id]).map(([id, rotulo2]) => ({ id, rotulo: rotulo2, fecha: e3.informe[id].fecha, cambios: cambiosDesdeInforme(e3, id) })), pendientes = porResolver(rev2);
     const escribir = (id, texto4) => cambiarEstudio((x2) => ({ informe: { ...x2.informe, textos: { ...x2.informe?.textos, [id]: texto4 } } }));
     const comentar = (id, texto4) => cambiarEstudio((x2) => ({ informe: { ...x2.informe, comentarios: { ...x2.informe?.comentarios, [id]: texto4 } } })), crudo = (id) => e3.informe?.comentarios?.[id] ?? (e3.indicadores[0]?.id === id ? e3.informe?.textos?.comentario : "") ?? "";
@@ -26690,7 +26694,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           partes3.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("label", { className: "casilla", children: [
             /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("input", { type: "checkbox", checked: !fuera.includes(p2.id), onChange: (x2) => poner4(p2.id, x2.target.checked) }),
             p2.nombre
-          ] }, p2.id))
+          ] }, p2.id)),
+          archivo === "presentacion" && enTablas(m) && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "apagado", children: "Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador." })
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "bloque informes__textos", children: [
           /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "Textos del equipo" }) }),
