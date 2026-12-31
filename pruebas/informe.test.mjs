@@ -6,7 +6,7 @@ import { JSDOM } from "jsdom";
 globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
 import { colorLegible, contraste, temaDe } from "../src/datos/aspecto.js";
 import { crucesAparte, escribirInforme, escribirResumen, repartirCruces, textoGrupos, filasDeInicio } from "../src/datos/docx.js";
-import { escribirPresentacion, laminasDe, repartir } from "../src/datos/pptx.js";
+import { escribirPresentacion, letraDeTabla, laminasDe, repartir } from "../src/datos/pptx.js";
 import { escribirLectura } from "../src/datos/lectura-html.js";
 import { tablasDePanorama } from "../src/datos/panorama.js";
 import { panorama } from "../src/dominio/medicion/informe-panorama.js";
@@ -277,4 +277,9 @@ test("informe: cambiar un texto o el color sin calcular otra vez da el mismo inf
   const e = verIndicador({ ...ESTUDIO_EJEMPLO }, "i_trata"), o = ordenar(e), t = verIndicador({ ...ESTUDIO_EJEMPLO, informe: { ...ESTUDIO_EJEMPLO.informe, textos: { resumen: " Uno ", conclusiones: "Dos" }, comentarios: { i_trata: "Tres" }, aspecto: { color: "#0a5c36" } } }, "i_trata"), limpio = (x) => JSON.stringify({ ...x, panorama: x.panorama.length }); // el panorama no muestra los comentarios
   assert.equal(mismasCifras(e, t), true); assert.equal(limpio(conTextos(informe(e, o, HOY), t)), limpio(informe(t, o, HOY))); assert.equal(conTextos(informe(e, o, HOY), t).indicadores.find((m) => m.id === "i_trata").comentario, "Tres");
   assert.equal(mismasCifras(e, { ...t, informe: { incluye: ["i_trata"] } }), false); assert.equal(mismasCifras(e, { ...t, valores: {} }), false);
+});
+test("presentación: una tabla con pocas filas usa letra más grande y no pasa de su sitio", () => {
+  // Cuatro indicadores: de 136 a 640 hay 504 px, menos 76 de cabecera quedan 428 para 4 filas de 76, así que crece 25 %, el máximo
+  const e = { ...ESTUDIO_EJEMPLO }, t = laminasDe(informe(e, ordenar(e), HOY), HOY).flatMap((l) => l.piezas ?? l).filter((x) => x.clase === "tabla"); assert.deepEqual([t[0].crece, t[0].alto, t[0].h], [1.25, 95, 456]);
+  assert.ok(t.every((x) => x.y + x.h <= 640)); assert.deepEqual([letraDeTabla(t[0], 1, 0), letraDeTabla(t[0], 1, 1), letraDeTabla(t[0], 0, 0)], [25, 18.75, 16]);
 });

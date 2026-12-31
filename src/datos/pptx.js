@@ -23,12 +23,17 @@ function lamina() {
     /** parrafos: lista de listas de tramos [texto, tamaño, color, negrita] */
     texto: (x, y, w, h, parrafos, { titulo, ancla = "t", lado = "l", tras = 0, vinetas } = {}) => piezas.push({ clase: "texto", x, y, w, h, parrafos, titulo, ancla, lado, tras, vinetas }),
     grafico: (x, y, w, h, g, texto) => piezas.push({ clase: "grafico", x, y, w, h, g, texto }),
-    /** filas: textos, la primera es la cabecera. anchos en px. fondo(fila, columna): color de la celda o vacío */
-    tabla: (x, y, anchos, filas, alto, { altoCabeza = alto, fondo } = {}) => piezas.push({ clase: "tabla", x, y, w: anchos.reduce((a, b) => a + b, 0), h: alto * (filas.length - 1) + altoCabeza, anchos, filas, alto, altoCabeza, fondo }),
+    /** filas: textos, la primera es la cabecera. anchos en px. fondo(fila, columna): color de la celda o vacío. hasta: con pocas filas, la letra crece mientras la tabla no pase de esa altura */
+    tabla: (x, y, anchos, filas, alto, { altoCabeza = alto, fondo, hasta = 0 } = {}) => {
+      const n = filas.length - 1, crece = Math.max(1, Math.min(1.25, (hasta - y - altoCabeza) / (alto * n))), a = Math.floor(alto * crece);
+      piezas.push({ clase: "tabla", x, y, w: anchos.reduce((q, b) => q + b, 0), h: a * n + altoCabeza, anchos, filas, alto: a, altoCabeza, fondo, crece });
+    },
     logo: (x, y, w, h) => piezas.push({ clase: "logo", x, y, w, h }),
     trazo: (x, y, w, color, disc) => piezas.push({ clase: "trazo", x, y, w, h: 0, color, disc }),
   };
 }
+/** Tamaño de letra de una celda: cabecera, dato o su apoyo. */
+export const letraDeTabla = (f, i, k) => (i ? (k ? 15 : 20) * f.crece : 16);
 /** Con fondo, la tabla resalta las categorías y el total. Sin él, todo menos la última columna. */
 export const negrita = (f, i, j) => (f.fondo ? !j || i === f.filas.length - 1 : j < f.anchos.length - 1);
 const marco = ({ x, y, w, h }) => `<a:off x="${Math.round(x * U)}" y="${Math.round(y * U)}"/><a:ext cx="${Math.round(w * U)}" cy="${Math.round(h * U)}"/>`;
@@ -36,7 +41,7 @@ const xml = {
   caja: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Fondo ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${limpia(f.color)}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>`,
   texto: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${f.titulo ? "Título" : "Texto"} ${id}"/><p:cNvSpPr${f.titulo ? "" : ' txBox="1"'}/><p:nvPr>${f.titulo ? '<p:ph type="title"/>' : ""}</p:nvPr></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${f.ancla}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${f.parrafos.map((q) => `<a:p><a:pPr algn="${f.lado}"${f.vinetas ? ' marL="228600" indent="-228600"' : ""}><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="${f.tras * 75}"/></a:spcAft>${f.vinetas ? '<a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>' : "<a:buNone/>"}</a:pPr>${q.map((t) => run(...t)).join("")}</a:p>`).join("")}</p:txBody></p:sp>`,
   grafico: (f, id, n) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Gráfico ${id}" descr="${esc(f.texto)}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm>${marcoGrafico(`rIdG${n}`)}</p:graphicFrame>`,
-  tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i) => `<a:tr h="${Math.round((i ? f.alto : f.altoCabeza) * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, i ? (k ? 15 : 20) : 16, i && !k ? C.tinta : f.fondo?.(i, j) ? C.tinta2 : C.tinta3, i > 0 && !k && negrita(f, i, j))}</a:p>`).join("")}</a:txBody><a:tcPr marL="${f.fondo && j ? 114300 : 0}" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia(C.linea)}</a:lnB>${f.fondo?.(i, j) ? limpia(f.fondo(i, j)) : "<a:noFill/>"}</a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
+  tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i) => `<a:tr h="${Math.round((i ? f.alto : f.altoCabeza) * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, letraDeTabla(f, i, k), i && !k ? C.tinta : f.fondo?.(i, j) ? C.tinta2 : C.tinta3, i > 0 && !k && negrita(f, i, j))}</a:p>`).join("")}</a:txBody><a:tcPr marL="${f.fondo && j ? 114300 : 0}" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia(C.linea)}</a:lnB>${f.fondo?.(i, j) ? limpia(f.fondo(i, j)) : "<a:noFill/>"}</a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
   logo: (f, id) => `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Logo" descr="Logo de la organización"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>${imagen("rIdLogo", Math.round(f.w * U), Math.round(f.h * U), "p").replace('<a:off x="0" y="0"/>', `<a:off x="${Math.round(f.x * U)}" y="${Math.round(f.y * U)}"/>`)}</p:pic>`,
   trazo: (f, id) => `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="Línea ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="19050">${limpia(f.color)}${f.disc ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr></p:cxnSp>`,
 };
@@ -76,7 +81,7 @@ export function laminasDe(M, hoy) {
     const por = L.some((m) => m.indicador.length > 75) ? FILAS - 1 : FILAS; // un nombre de tres líneas ocupa más alto
     for (let i = 0; i < L.length; i += por) {
       const s = nueva(); titulo(s, L.length > por ? `Indicadores, ${i / por + 1} de ${Math.ceil(L.length / por)}` : "Indicadores");
-      s.tabla(64, 136, [AN - 128 - k * n - (dos ? 130 : 0) - 250, ...Array(n).fill(k), ...(dos ? [130] : []), 250], [cab, ...filas.slice(i, i + por)], 76);
+      s.tabla(64, 136, [AN - 128 - k * n - (dos ? 130 : 0) - 250, ...Array(n).fill(k), ...(dos ? [130] : []), 250], [cab, ...filas.slice(i, i + por)], 76, { hasta: 640 });
       pie(s, 64, `Bajo cada cifra, su base${inventados}`);
     }
     const b = barrasDe(M); if (b) for (let i = 0; i < b.filas.length; i += FILAS) { const s = nueva(), f = b.filas.slice(i, i + FILAS); titulo(s, "Indicadores en porcentaje"); s.grafico(56, 130, AN - 112, Math.min(520, 80 + f.length * (b.series.length > 1 ? 110 : 80)), graficoBarras(f, "Indicador", b.series, 14), f.map((x) => `${x[0]}: ${x.slice(1).map(pc).join(" y ")}`).join("; ")); pie(s, 64, `Las bases están en la lámina "Indicadores"${inventados}`); }
@@ -84,7 +89,7 @@ export function laminasDe(M, hoy) {
   for (const P of M.panorama) for (const t of tablasDePanorama(P, MAX)) {
     const s = nueva(), n = t.filas[0].length - 1, k = Math.min(200, Math.floor(916 / n)), lineas = Math.max(...t.filas[0].map((x) => x.split("\n").reduce((a, y) => a + Math.ceil((y.length * 9) / (k - 22)), 0)));
     titulo(s, `${tituloDePanorama(P)}${t.parte}`);
-    s.tabla(64, 124, [AN - 128 - k * n, ...Array(n).fill(k)], t.filas, 58, { altoCabeza: Math.max(40, lineas * 20 + 12), fondo: t.fondo }); s.texto(64, 632, AN - 128, 36, [[[notaDePanorama(P), 14, C.tinta2]]]); pie(s, 64, `Bajo cada cifra, su base${inventados}`);
+    s.tabla(64, 124, [AN - 128 - k * n, ...Array(n).fill(k)], t.filas, 58, { altoCabeza: Math.max(40, lineas * 20 + 12), fondo: t.fondo, hasta: k >= 150 ? 612 : 0 }); s.texto(64, 632, AN - 128, 36, [[[notaDePanorama(P), 14, C.tinta2]]]); pie(s, 64, `Bajo cada cifra, su base${inventados}`);
   }
   for (const m of L) delIndicador(M, m, { nueva, pie, titulo, inventados });
 

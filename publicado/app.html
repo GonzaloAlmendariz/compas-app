@@ -25694,19 +25694,23 @@ ${bloque2("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones)
       /** parrafos: lista de listas de tramos [texto, tamaño, color, negrita] */
       texto: (x2, y, w, h, parrafos2, { titulo, ancla = "t", lado: lado2 = "l", tras = 0, vinetas } = {}) => piezas2.push({ clase: "texto", x: x2, y, w, h, parrafos: parrafos2, titulo, ancla, lado: lado2, tras, vinetas }),
       grafico: (x2, y, w, h, g, texto4) => piezas2.push({ clase: "grafico", x: x2, y, w, h, g, texto: texto4 }),
-      /** filas: textos, la primera es la cabecera. anchos en px. fondo(fila, columna): color de la celda o vacío */
-      tabla: (x2, y, anchos2, filas2, alto, { altoCabeza = alto, fondo } = {}) => piezas2.push({ clase: "tabla", x: x2, y, w: anchos2.reduce((a, b) => a + b, 0), h: alto * (filas2.length - 1) + altoCabeza, anchos: anchos2, filas: filas2, alto, altoCabeza, fondo }),
+      /** filas: textos, la primera es la cabecera. anchos en px. fondo(fila, columna): color de la celda o vacío. hasta: con pocas filas, la letra crece mientras la tabla no pase de esa altura */
+      tabla: (x2, y, anchos2, filas2, alto, { altoCabeza = alto, fondo, hasta = 0 } = {}) => {
+        const n3 = filas2.length - 1, crece = Math.max(1, Math.min(1.25, (hasta - y - altoCabeza) / (alto * n3))), a = Math.floor(alto * crece);
+        piezas2.push({ clase: "tabla", x: x2, y, w: anchos2.reduce((q, b) => q + b, 0), h: a * n3 + altoCabeza, anchos: anchos2, filas: filas2, alto: a, altoCabeza, fondo, crece });
+      },
       logo: (x2, y, w, h) => piezas2.push({ clase: "logo", x: x2, y, w, h }),
       trazo: (x2, y, w, color, disc) => piezas2.push({ clase: "trazo", x: x2, y, w, h: 0, color, disc })
     };
   }
+  var letraDeTabla = (f, i2, k) => i2 ? (k ? 15 : 20) * f.crece : 16;
   var negrita = (f, i2, j) => f.fondo ? !j || i2 === f.filas.length - 1 : j < f.anchos.length - 1;
   var marco = ({ x: x2, y, w, h }) => `<a:off x="${Math.round(x2 * U)}" y="${Math.round(y * U)}"/><a:ext cx="${Math.round(w * U)}" cy="${Math.round(h * U)}"/>`;
   var xml2 = {
     caja: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Fondo ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${limpia2(f.color)}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>`,
     texto: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${f.titulo ? "Título" : "Texto"} ${id}"/><p:cNvSpPr${f.titulo ? "" : ' txBox="1"'}/><p:nvPr>${f.titulo ? '<p:ph type="title"/>' : ""}</p:nvPr></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${f.ancla}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${f.parrafos.map((q) => `<a:p><a:pPr algn="${f.lado}"${f.vinetas ? ' marL="228600" indent="-228600"' : ""}><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="${f.tras * 75}"/></a:spcAft>${f.vinetas ? '<a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>' : "<a:buNone/>"}</a:pPr>${q.map((t) => run(...t)).join("")}</a:p>`).join("")}</p:txBody></p:sp>`,
     grafico: (f, id, n3) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Gráfico ${id}" descr="${esc2(f.texto)}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm>${marcoGrafico(`rIdG${n3}`)}</p:graphicFrame>`,
-    tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i2) => `<a:tr h="${Math.round((i2 ? f.alto : f.altoCabeza) * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, i2 ? k ? 15 : 20 : 16, i2 && !k ? COLOR.tinta : f.fondo?.(i2, j) ? COLOR.tinta2 : COLOR.tinta3, i2 > 0 && !k && negrita(f, i2, j))}</a:p>`).join("")}</a:txBody><a:tcPr marL="${f.fondo && j ? 114300 : 0}" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia2(COLOR.linea)}</a:lnB>${f.fondo?.(i2, j) ? limpia2(f.fondo(i2, j)) : "<a:noFill/>"}</a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
+    tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i2) => `<a:tr h="${Math.round((i2 ? f.alto : f.altoCabeza) * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, letraDeTabla(f, i2, k), i2 && !k ? COLOR.tinta : f.fondo?.(i2, j) ? COLOR.tinta2 : COLOR.tinta3, i2 > 0 && !k && negrita(f, i2, j))}</a:p>`).join("")}</a:txBody><a:tcPr marL="${f.fondo && j ? 114300 : 0}" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia2(COLOR.linea)}</a:lnB>${f.fondo?.(i2, j) ? limpia2(f.fondo(i2, j)) : "<a:noFill/>"}</a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
     logo: (f, id) => `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Logo" descr="Logo de la organización"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>${imagen("rIdLogo", Math.round(f.w * U), Math.round(f.h * U), "p").replace('<a:off x="0" y="0"/>', `<a:off x="${Math.round(f.x * U)}" y="${Math.round(f.y * U)}"/>`)}</p:pic>`,
     trazo: (f, id) => `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="Línea ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="19050">${limpia2(f.color)}${f.disc ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr></p:cxnSp>`
   };
@@ -25774,7 +25778,7 @@ ${bloque2("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones)
       for (let i2 = 0; i2 < L3.length; i2 += por2) {
         const s = nueva();
         titulo(s, L3.length > por2 ? `Indicadores, ${i2 / por2 + 1} de ${Math.ceil(L3.length / por2)}` : "Indicadores");
-        s.tabla(64, 136, [AN - 128 - k * n3 - (dos ? 130 : 0) - 250, ...Array(n3).fill(k), ...dos ? [130] : [], 250], [cab, ...filas2.slice(i2, i2 + por2)], 76);
+        s.tabla(64, 136, [AN - 128 - k * n3 - (dos ? 130 : 0) - 250, ...Array(n3).fill(k), ...dos ? [130] : [], 250], [cab, ...filas2.slice(i2, i2 + por2)], 76, { hasta: 640 });
         pie(s, 64, `Bajo cada cifra, su base${inventados}`);
       }
       const b = barrasDe(M);
@@ -25788,7 +25792,7 @@ ${bloque2("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones)
     for (const P2 of M.panorama) for (const t of tablasDePanorama(P2, MAX)) {
       const s = nueva(), n3 = t.filas[0].length - 1, k = Math.min(200, Math.floor(916 / n3)), lineas = Math.max(...t.filas[0].map((x2) => x2.split("\n").reduce((a, y) => a + Math.ceil(y.length * 9 / (k - 22)), 0)));
       titulo(s, `${tituloDePanorama(P2)}${t.parte}`);
-      s.tabla(64, 124, [AN - 128 - k * n3, ...Array(n3).fill(k)], t.filas, 58, { altoCabeza: Math.max(40, lineas * 20 + 12), fondo: t.fondo });
+      s.tabla(64, 124, [AN - 128 - k * n3, ...Array(n3).fill(k)], t.filas, 58, { altoCabeza: Math.max(40, lineas * 20 + 12), fondo: t.fondo, hasta: k >= 150 ? 612 : 0 });
       s.texto(64, 632, AN - 128, 36, [[[notaDePanorama(P2), 14, COLOR.tinta2]]]);
       pie(s, 64, `Bajo cada cifra, su base${inventados}`);
     }
@@ -26267,7 +26271,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
     if (f.clase === "logo") return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { style: lugar2(f), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("img", { src: logo2, alt: "" }) });
     if (f.clase === "caja") return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { style: { ...lugar2(f), background: tinte(f.color) } });
     if (f.clase === "trazo") return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { style: { ...lugar2(f), borderTop: `${px(2)} ${f.disc ? "dashed" : "solid"} #${f.color}` } });
-    if (f.clase === "tabla") return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { style: lugar2(f), children: f.filas.map((q, i2) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "lamina__fila", style: { height: px(i2 ? f.alto : f.altoCabeza) }, children: q.map((t, j) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { style: { width: px(f.anchos[j]), ...f.fondo && { alignSelf: "stretch", display: "grid", alignContent: "center", paddingLeft: px(j ? 12 : 0), background: f.fondo(i2, j) && tinte(f.fondo(i2, j)) } }, children: String(t).split("\n").map((l, k) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { style: { fontSize: px(i2 ? k ? 15 : 20 : 16), color: tinte(i2 && !k ? COLOR.tinta : f.fondo?.(i2, j) ? COLOR.tinta2 : COLOR.tinta3), fontWeight: i2 && !k && negrita(f, i2, j) ? 700 : 400 }, children: l }, k)) }, j)) }, i2)) });
+    if (f.clase === "tabla") return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { style: lugar2(f), children: f.filas.map((q, i2) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "lamina__fila", style: { height: px(i2 ? f.alto : f.altoCabeza) }, children: q.map((t, j) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { style: { width: px(f.anchos[j]), ...f.fondo && { alignSelf: "stretch", display: "grid", alignContent: "center", paddingLeft: px(j ? 12 : 0), background: f.fondo(i2, j) && tinte(f.fondo(i2, j)) } }, children: String(t).split("\n").map((l, k) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { style: { fontSize: px(letraDeTabla(f, i2, k)), color: tinte(i2 && !k ? COLOR.tinta : f.fondo?.(i2, j) ? COLOR.tinta2 : COLOR.tinta3), fontWeight: i2 && !k && negrita(f, i2, j) ? 700 : 400 }, children: l }, k)) }, j)) }, i2)) });
     if (f.clase === "grafico") return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { style: lugar2(f), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Grafico, { g: f.g, w: f.w, h: f.h }) });
     return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { style: { ...lugar2(f), display: "flex", flexDirection: "column", justifyContent: { t: "start", ctr: "center", b: "end" }[f.ancla], textAlign: f.lado === "r" ? "right" : "left" }, children: f.parrafos.map((q, i2) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { style: { marginBottom: px(f.tras), ...f.vinetas && { display: "list-item", listStyle: "disc", marginLeft: px(24), fontSize: px(q[0][1]), color: tinte(q[0][2]) } }, children: q.map(([t, s, c, b], k) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { style: { fontSize: px(s), color: tinte(c), fontWeight: b ? 700 : 400 }, children: t }, k)) }, i2)) });
   }
@@ -32057,7 +32061,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
       const s = nueva();
       titulo(s, `Criterios críticos incumplidos${sigue}`);
       s.tabla(64, 136, [AN - 128 - 400, 200, 200], [["Criterio", "Incumplen", "Respondieron"], ...f.map((x2) => [x2.texto, `${x2.n}
-${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
+${d12(100 * x2.n / x2.base)} %`, x2.base])], 72, { hasta: 640 });
       pie(s, 64, base);
     }
     if (m.bajos.length) {
@@ -32076,7 +32080,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       if (X2.criterios) {
         const d = nueva();
         titulo(d, "Criterios que más cambian");
-        d.tabla(64, 130, [AN - 128 - 520, 130, 130, 130, 130], X2.criterios, 44);
+        d.tabla(64, 130, [AN - 128 - 520, 130, 130, 130, 130], X2.criterios, 44, { hasta: 640 });
         pie(d, 64, "Promedio de 0 a 100 puntos entre quienes respondieron en ambos periodos");
       }
     }
