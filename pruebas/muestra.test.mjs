@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
 import { escribirInforme } from "../src/datos/docx.js";
+import { escribirLectura } from "../src/datos/lectura-html.js";
+import { escribirPlan } from "../src/datos/plan-docx.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { cambiosDesdeInforme, citasDe, informe, registrarInforme } from "../src/dominio/medicion/informe.js";
 import { intervalo, muestraDe } from "../src/dominio/medicion/muestra.js";
+import { planDeMedicion } from "../src/dominio/medicion/plan.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO as E } from "../src/ejemplo/estudio.js";
 import { abrirApp } from "./navegador.mjs";
@@ -38,6 +41,11 @@ test("los intervalos llegan al Word, al Excel y a las cifras de los textos", () 
   const [cab, total] = hojasDeSeguimiento(r)[0].filas.map((f) => f.map((c) => c.v)); assert.equal(total[cab.indexOf("Intervalo desde, línea base")].toFixed(2), "39.68"); assert.equal(total.length, cab.length);
   assert.ok(citasDe(r).some((c) => c.nombre === "Hogares que tratan el agua que beben: intervalo de línea base" && c.valor === "39.7\u00a0% a 89.2\u00a0%"));
   const w = { ...E, informe: registrarInforme(E, "word", "2026-12-31") }; assert.deepEqual(cambiosDesdeInforme(w, "word"), []); assert.deepEqual(cambiosDesdeInforme({ ...w, informe: { ...w.informe, muestra: { tipo: "azar" } } }, "word"), ["la selección de los casos"]);
+});
+test("el plan y la página de resultados dicen cómo se eligieron los casos", () => {
+  const e = con({ tipo: "grupos", efecto: 1.5, poblacion: 850 }), P = planDeMedicion(e, ordenar(e)); assert.equal(P.seleccion, "Los casos se eligen al azar, por conglomerados o estratos. La población es de 850 hogares. El efecto de diseño es 1.5."); assert.ok(!P.pendientes.some((x) => /se eligen/.test(x)));
+  assert.ok(planDeMedicion(E, ordenar(E)).pendientes.includes("No se declaró cómo se eligen los casos.")); assert.match(strFromU8(unzipSync(escribirPlan(P, "2026-12-31"))["word/document.xml"]), /La población es de 850 hogares/);
+  const f = con({ tipo: "azar" }); assert.match(escribirLectura(informe(f, ordenar(f)), "2026-12-31"), /Intervalo: 39\.7\u00a0% a 89\.2/); assert.doesNotMatch(escribirLectura(informe(E, ordenar(E)), "2026-12-31"), /Intervalo:/);
 });
 test("pantalla: al declarar la selección, la vista previa lleva los intervalos", async () => {
   const a = await abrirApp({ hash: "#entregas-informes" }), opcion = (t) => [...a.d.querySelectorAll("input[name=seleccion]")].find((x) => x.parentElement.textContent === t); assert.doesNotMatch(a.texto(".impreso"), /Error de muestreo/);

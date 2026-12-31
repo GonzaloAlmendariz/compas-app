@@ -13,7 +13,7 @@ import { POCOS, panorama } from "./informe-panorama.js";
 import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectoFuentes, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan, pasos } from "./indicador.js";
 import { cambio as cambioInformada, contraste, informadasDe } from "./informadas.js";
 import { notasDe, RELACION } from "./notas.js";
-import { intervalo, muestraDe, muestreoEnTexto, notaDeMuestra } from "./muestra.js";
+import { intervalo, muestraDe, muestreoEnTexto, notaDeMuestra, seleccionEnTexto } from "./muestra.js";
 import { oracionesDe } from "./oraciones.js";
 import { estadoPedidos } from "./pedidos.js";
 import { buscador, retirador } from "./personales.js";
@@ -202,12 +202,12 @@ export function informe(e, orden, hoy = "", sin = []) {
     ...porRecibir.filter((q) => q.afecta).map((q) => `${q.medicion}: falta recibir la fuente "${q.nombre}". Sus registros no están en ${l.length > 1 ? "las cifras" : "la cifra"}.`),
     ...todos.filter(([, m]) => !m).map(([i]) => `"${nombreIndicador(i)}" no tiene registros con dato y no aparece en el informe.`),
     ...avisoInformadas(antes), ...avisoAlFijar(alFijar),
-    `${muestreoEnTexto(muestra, varios, excede)} El informe no estima el efecto causal.`];
+    `${muestreoEnTexto(muestra, excede)} El informe no estima el efecto causal.`];
   const efecto = { conEfecto: fuera.has("decisiones") ? [] : l.flatMap((m) => m.decisiones.conEfecto), total: l.reduce((n, m) => n + m.decisiones.total, 0) };
   return conTextos({
     ...l[0], indicadores: l, varias: l.length > 1, generales, limitaciones: [...juntas(l), ...generales], decisiones: efecto, informadas: fuera.has("informadas") ? [] : antes, panorama: fuera.has("panorama") ? [] : panorama(l, ms.at(-1)), inicio: fuera.has("inicio") ? null : inicio,
     muestreo: hayError ? { nota: notaDeMuestra(muestra, varios, sinError) } : null,
-    estudio: e.nombre, autor: e.revisor || "", tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`, ejemplo: Boolean(e.ejemplo),
+    seleccion: seleccionEnTexto(muestra, varios), estudio: e.nombre, autor: e.revisor || "", tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`, ejemplo: Boolean(e.ejemplo),
     fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), responsable: pedidos.find((q) => q.fuente === x.id)?.responsable ?? "", fijos: fijosEnTexto(e, x).map(quitar), ...aporteDe(orden, x), cargada: x.cargada })), porRecibir, uniones: unionesEnTexto(e, orden), fijados: ms.filter((m) => historiaDe(e, m.id).length).map((m) => ({ medicion: m.nombre, pasos: historiaDe(e, m.id).map((x) => ({ ...x, motivo: quitar(x.motivo ?? "") })) })),
     variables: fuera.has("variables") ? [] : enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e, v), valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
   }, e);

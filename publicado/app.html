@@ -23182,15 +23182,16 @@ ${m.base(v)}`;
     const s2 = Math.max(0, (v.cuadrados - v.totales[0] ** 2 / v.conDato) / (v.conDato - 1)), m = t95(v.conDato - 1) * Math.sqrt(s2 / n3);
     return [v.cifra - m, v.cifra + m];
   }
-  function muestreoEnTexto(x2, varios, excede) {
+  function muestreoEnTexto(x2, excede) {
     const rangos = "Los rangos cubren los datos por revisar y sin dato";
     if (x2.tipo === "todos") return `${rangos}. Se buscó a todos los casos, así que no hay error de muestreo.`;
-    if (x2.tipo === "otra") return `${rangos}. Los casos no se eligieron al azar: las cifras describen a los ${varios} registrados y no tienen un margen de error para los demás.`;
+    if (x2.tipo === "otra") return `${rangos}. Los casos no se eligieron al azar: las cifras describen los casos registrados y no tienen un margen de error para los demás.`;
     if (excede) return `${rangos}, no el error de muestreo: hay tantos registros como la población declarada, o más.`;
     if (conIntervalo(x2)) return `${rangos}. El error de muestreo va aparte, en los intervalos de confianza.`;
     return `${rangos}, no el error de muestreo${x2.tipo === "grupos" ? ": falta el efecto de diseño de la muestra" : ""}.`;
   }
   var notaDeMuestra = (x2, varios, sin2 = []) => `Intervalos de confianza de 95 %. Suponen una selección al azar${x2.tipo === "grupos" ? `, con un efecto de diseño de ${x2.efecto},` : ""} y que quienes no tienen dato se parecen a los demás.${x2.poblacion === null ? "" : ` Consideran una población de ${x2.poblacion} ${varios}.`} Que dos intervalos se crucen no prueba que la cifra sea la misma.${sin2.length ? ` No se calculan para ${sin2.join(" y ")}, que divide un total entre otro.` : ""}`;
+  var seleccionEnTexto = (x2, varios) => !x2.tipo ? "" : [{ todos: "Se busca a todos los casos de la población", azar: "Los casos se eligen al azar, uno por uno", grupos: "Los casos se eligen al azar, por conglomerados o estratos", otra: "Los casos no se eligen al azar" }[x2.tipo], ...x2.poblacion !== null && x2.tipo !== "otra" ? [`La población es de ${x2.poblacion} ${varios}`] : [], ...x2.tipo === "grupos" && x2.efecto !== null ? [`El efecto de diseño es ${x2.efecto}`] : []].map((t) => `${t}.`).join(" ");
 
   // src/dominio/medicion/oraciones.js
   var POCOS2 = 5;
@@ -23565,7 +23566,7 @@ ${m.base(v)}`;
       ...todos2.filter(([, m]) => !m).map(([i2]) => `"${nombreIndicador(i2)}" no tiene registros con dato y no aparece en el informe.`),
       ...avisoInformadas(antes),
       ...avisoAlFijar(alFijar),
-      `${muestreoEnTexto(muestra, varios, excede)} El informe no estima el efecto causal.`
+      `${muestreoEnTexto(muestra, excede)} El informe no estima el efecto causal.`
     ];
     const efecto = { conEfecto: fuera2.has("decisiones") ? [] : l.flatMap((m) => m.decisiones.conEfecto), total: l.reduce((n3, m) => n3 + m.decisiones.total, 0) };
     return conTextos({
@@ -23579,6 +23580,7 @@ ${m.base(v)}`;
       panorama: fuera2.has("panorama") ? [] : panorama(l, ms.at(-1)),
       inicio: fuera2.has("inicio") ? null : inicio,
       muestreo: hayError ? { nota: notaDeMuestra(muestra, varios, sinError) } : null,
+      seleccion: seleccionEnTexto(muestra, varios),
       estudio: e3.nombre,
       autor: e3.revisor || "",
       tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`,
@@ -23850,6 +23852,7 @@ Cifra: ${m.pc(v.cifra)}` : "Un solo caso";
       h2("Fuentes"),
       fuentesDe(M),
       h2("Muestra y trabajo de campo"),
+      ...M.seleccion ? [p(M.seleccion)] : [],
       equipo("campo"),
       ...M.muestreo ? [h2("Error de muestreo"), muestreoDe(M)] : [],
       ...panoramaDe(M),
@@ -26637,7 +26640,7 @@ ${x2.base}`, x2.sin, x2.mueve])];
     const respuestas3 = m.preguntas.map((p2) => `<div class="pregunta"><h4>${e2(p2.pregunta)}</h4><div class="tabla"><table><thead><tr><th>Respuesta</th>${p2.distribucion.map((d) => `<th>${e2(d.nombre)}</th>`).join("")}</tr></thead><tbody>${p2.distribucion[0].partes.map((x2, j) => `<tr><th>${e2(x2.rotulo)}</th>${p2.distribucion.map(({ partes: q }) => `<td>${q[j].pct === null ? "Sin dato" : `${decimal(q[j].pct)} % <small>${q[j].n}</small>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="nota">Porcentaje y cantidad de ${e2(m.varios)}.${p2.varias ? " Se podía elegir más de una respuesta, por eso suman más de 100 %." : ""}</p></div>`).join("");
     const cambio3 = m.cambio === null ? "" : `<div><span>Cambio</span><strong>${m.cambio > 0.049 ? "+" : m.cambio < -0.049 ? "−" : ""}${decimal(Math.abs(m.cambio))}</strong><small>${e2(m.notaCambio)}</small></div>`;
     return `<article class="indicador" id="i${k + 1}"><h2>${e2(m.indicador)}</h2>
-<div class="cifras">${m.mediciones.map((v, j) => `<div${j === m.mediciones.length - 1 ? ' class="es-ultima"' : ""}><span>${e2(v.nombre)}</span><strong>${e2(m.con(v.cifra))}</strong><small>${e2(m.base(v, m.varios))}</small>${rango(m, v) ? `<small>${e2(rango(m, v))}</small>` : ""}</div>`).join("")}${cambio3}${m.meta === null ? "" : `<div><span>Meta</span><strong>${e2(m.metaTexto)}</strong><small>${e2(m.estadoMeta)}</small></div>`}</div>
+<div class="cifras">${m.mediciones.map((v, j) => `<div${j === m.mediciones.length - 1 ? ' class="es-ultima"' : ""}><span>${e2(v.nombre)}</span><strong>${e2(m.con(v.cifra))}</strong><small>${e2(m.base(v, m.varios))}</small>${v.intervalo ? `<small>Intervalo: ${e2(intervaloEnTexto(m, v))}</small>` : ""}${rango(m, v) ? `<small>${e2(rango(m, v))}</small>` : ""}</div>`).join("")}${cambio3}${m.meta === null ? "" : `<div><span>Meta</span><strong>${e2(m.metaTexto)}</strong><small>${e2(m.estadoMeta)}</small></div>`}</div>
 <div class="total">${filas(m, m.mediciones, true)}${leyenda(m, m.mediciones)}</div>
 ${m.comentario ? parrafos(m.comentario) : ""}
 ${parte("Resultados por cruce", cruces2 && `<div class="cruces">${cruces2}</div>`)}
@@ -26686,7 +26689,7 @@ ${M.varias ? `<div class="con-indice">${indice}<div>${indicadores}</div></div>` 
 ${bloque2(M.panorama.length ? `Todos los indicadores, ${M.panorama[0].medicion.toLowerCase()}` : "", M.panorama.length && `<div class="cruces">${M.panorama.map((P2) => `<div class="cruce"><h4>${e2(P2.cruce)}</h4>${tablasDePanorama(P2).map((t) => tablaDePanorama(t, de2)).join("")}<p class="nota">${e2(notaDePanorama(P2))}</p></div>`).join("")}</div>`)}
 ${bloque2("Conclusiones", T2.conclusiones && parrafos(T2.conclusiones))}${bloque2("Recomendaciones", T2.recomendaciones && parrafos(T2.recomendaciones))}
 ${bloque2("Fuentes", `<div class="tabla"><table><thead><tr><th>Fuente</th><th>Medición</th><th>Registros</th><th>Por revisar</th></tr></thead><tbody>${M.fuentes.map((f) => `<tr><td>${e2(f.nombre)}</td><td>${e2(f.medicion)}</td><td>${f.registros}</td><td>${f.porRevisar}</td></tr>`).join("")}</tbody></table></div>${M.uniones ? `<p class="nota">${e2(M.uniones)}</p>` : ""}`)}
-${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitaciones) : ""}${lista(M.generales)}`)}` });
+${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitaciones) : ""}${lista(M.muestreo ? [M.muestreo.nota, ...M.generales] : M.generales)}`)}` });
   }
 
   // src/datos/pptx.js
@@ -27491,6 +27494,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
           /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Tabla, { filas: [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h4", { children: "Muestra y trabajo de campo" }),
+        m.seleccion && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { children: m.seleccion }),
         /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Texto, { t: t.campo, id: "campo" }),
         m.muestreo && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h4", { children: "Error de muestreo" }),
@@ -28194,6 +28198,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       h1("Fuentes"),
       t.fuentes ? tabla2([3738, 1900, 2e3, 2e3], t.fuentes, { cabeza: 1 }) : p("No hay fuentes previstas."),
       h1("Muestra y trabajo de campo"),
+      ...P2.seleccion ? [p(P2.seleccion)] : [],
       ...P2.padron ? [p(padronEnTexto(P2), { junto: t.padron ? 1 : 0 })] : [],
       ...t.padron ? [tabla2([ANCHO - 2e3, 2e3], t.padron, { cabeza: 1 }), p("", { despues: 60 })] : [],
       textoDelEquipo(P2.textos.campo, "muestra y trabajo de campo"),
@@ -28295,6 +28300,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       textos: { objetivos: t.objetivos, campo: t.campo },
       indicadores,
       fuentes,
+      seleccion: seleccionEnTexto(muestraDe(e3), e3.varios),
       padron: e3.padron.length ? { n: e3.padron.length, grupos: grupos.map((g) => ({ nombre: g, n: e3.padron.filter((x2) => x2.grupo === g).length })) } : null,
       variables: enFormulario(e3).flatMap((v) => [{ v }, ...enUso(e3).filter((r2) => r2.veces === v.id).flatMap((r2) => r2.preguntas.map((p2) => ({ v: p2, r: r2 })))]).map(({ v, r: r2 }) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: r2 ? `Por cada ${r2.uno}: ${v.pregunta}` : v.resume ? enunciado(e3, v) : v.pregunta || "Se calcula", valores: v.opciones ? v.opciones.map((o2) => o2.rotulo).join(", ") : reglaDe(v), uso: r2 ? `Resumen por ${r2.uno}` : usoDe(e3, v) })),
       reglas: vigentes(e3).map((r2) => `${reglaEnTexto(e3, r2)}.`),
@@ -28306,58 +28312,79 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         ...!fuentes.length ? ["No hay fuentes previstas."] : [],
         ...sinResponsable ? [`${n13(sinResponsable, "fuente prevista no tiene", "fuentes previstas no tienen")} responsable.`] : [],
         ...sinFecha ? [`${n13(sinFecha, "fuente prevista no tiene", "fuentes previstas no tienen")} fecha límite.`] : [],
-        ...e3.padron.length ? [] : ["No hay un padrón, así que no se podrá medir el avance."]
+        ...e3.padron.length ? [] : ["No hay un padrón, así que no se podrá medir el avance."],
+        ...muestraDe(e3).tipo ? [] : ["No se declaró cómo se eligen los casos."]
       ]
     };
   }
 
-  // src/modulos/medicion/plan.jsx
+  // src/modulos/medicion/muestra.jsx
   var import_jsx_runtime26 = __toESM(require_jsx_runtime(), 1);
+  function Muestra({ estudio: e3 }) {
+    const x2 = muestraDe(e3), poner4 = (y) => cambiarEstudio((s) => ({ informe: { ...s.informe, muestra: { ...s.informe?.muestra, ...y } } })), azar = x2.tipo === "azar" || x2.tipo === "grupos";
+    return /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("section", { className: "bloque", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("fieldset", { className: "casillas", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("legend", { children: "Selección de los casos" }),
+        TIPOS_MUESTRA.map((t) => /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("label", { className: "casilla", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("input", { type: "radio", name: "seleccion", checked: x2.tipo === t.id, onChange: () => poner4({ tipo: t.id }) }),
+          t.nombre
+        ] }, t.id))
+      ] }),
+      azar && /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)(import_jsx_runtime26.Fragment, { children: [
+        x2.tipo === "grupos" && /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Campo, { rotulo: "Efecto de diseño", nota: x2.efecto === null ? "Sin este dato no se calculan los intervalos. Lo da quien diseñó la muestra." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(CampoNumero, { valor: x2.efecto, alCambiar: (v) => poner4({ efecto: v }), "aria-label": "Efecto de diseño" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Campo, { rotulo: `Total de ${e3.varios} de la población`, nota: "Opcional. El intervalo es más angosto si se registró una buena parte.", children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(CampoNumero, { valor: x2.poblacion, alCambiar: (v) => poner4({ poblacion: v }), "aria-label": `Total de ${e3.varios} de la población` }) })
+      ] })
+    ] });
+  }
+
+  // src/modulos/medicion/plan.jsx
+  var import_jsx_runtime27 = __toESM(require_jsx_runtime(), 1);
   function Hoja3({ P: P2, hoy }) {
     const t = tablasDelPlan(P2), propia2 = P2.aspecto.color ? { "--i-marca": `#${colorLegible(P2.aspecto.color)}` } : {};
-    return /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("article", { className: "impreso", style: { ...tonos(P2.aspecto), ...propia2 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("header", { className: "impreso__portada", children: [
-        P2.aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("img", { src: urlDeLogo(P2.aspecto), alt: "Logo de la organización" }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("p", { className: "impreso__tipo", children: P2.tipo }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h2", { children: P2.estudio }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("p", { children: [P2.autor, fecha(hoy), P2.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ") })
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("article", { className: "impreso", style: { ...tonos(P2.aspecto), ...propia2 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("header", { className: "impreso__portada", children: [
+        P2.aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("img", { src: urlDeLogo(P2.aspecto), alt: "Logo de la organización" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "impreso__tipo", children: P2.tipo }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h2", { children: P2.estudio }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { children: [P2.autor, fecha(hoy), P2.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ") })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h3", { children: "Objetivos y alcance" }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Texto, { t: P2.textos.objetivos, id: "objetivos" })
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Objetivos y alcance" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Texto, { t: P2.textos.objetivos, id: "objetivos" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h3", { children: "Indicadores" }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Tabla, { filas: t.indicadores }),
-        P2.fijada && /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("p", { className: "nota", children: definicionFijada(P2) })
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Indicadores" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Tabla, { filas: t.indicadores }),
+        P2.fijada && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "nota", children: definicionFijada(P2) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h3", { children: "Fuentes" }),
-        t.fuentes ? /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Tabla, { filas: t.fuentes }) : /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("p", { children: "No hay fuentes previstas." })
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Fuentes" }),
+        t.fuentes ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Tabla, { filas: t.fuentes }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { children: "No hay fuentes previstas." })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h3", { children: "Muestra y trabajo de campo" }),
-        P2.padron && /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("p", { children: padronEnTexto(P2) }),
-        t.padron && /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Tabla, { filas: t.padron }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Texto, { t: P2.textos.campo, id: "campo" })
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Muestra y trabajo de campo" }),
+        P2.seleccion && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { children: P2.seleccion }),
+        P2.padron && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { children: padronEnTexto(P2) }),
+        t.padron && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Tabla, { filas: t.padron }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Texto, { t: P2.textos.campo, id: "campo" })
       ] }),
-      P2.pendientes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h3", { children: "Por definir" }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Lista3, { de: P2.pendientes })
+      P2.pendientes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Por definir" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Lista3, { de: P2.pendientes })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("section", { className: "pagina", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h3", { children: "Ficha de cada indicador" }),
-        P2.indicadores.map((i2) => /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("div", { className: "impreso__junto", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h4", { children: i2.nombre }),
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Tabla, { lineas: true, filas: [null, ...i2.ficha], anchos: [26, 74] })
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { className: "pagina", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Ficha de cada indicador" }),
+        P2.indicadores.map((i2) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "impreso__junto", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h4", { children: i2.nombre }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Tabla, { lineas: true, filas: [null, ...i2.ficha], anchos: [26, 74] })
         ] }, i2.nombre))
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("section", { className: "pagina", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h3", { children: "Variables" }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Tabla, { filas: t.variables, anchos: [18, 28, 26, 28] }),
-        P2.reglas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)(import_jsx_runtime26.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h4", { children: "Reglas de coherencia" }),
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Lista3, { de: P2.reglas })
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { className: "pagina", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { children: "Variables" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Tabla, { filas: t.variables, anchos: [18, 28, 26, 28] }),
+        P2.reglas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h4", { children: "Reglas de coherencia" }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Lista3, { de: P2.reglas })
         ] })
       ] })
     ] });
@@ -28365,75 +28392,57 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   function Plan({ estudio: e3, orden }) {
     const hoy = hoyIso(), hoja2 = (0, import_react27.useRef)(null), P2 = (0, import_react27.useMemo)(() => planDeMedicion(e3, orden), [e3, orden]), nombre = `plan-${idDesde(e3.nombre)}-${hoy}`, personales = (0, import_react27.useMemo)(() => orden ? personalesEnTextos(e3, orden) : {}, [e3, orden]);
     const informe2 = (campo, x2) => cambiarEstudio((y) => ({ informe: { ...y.informe, [campo]: { ...y.informe?.[campo], ...x2 } } }));
-    return /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("div", { className: "dos-columnas informes", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("section", { className: "bloque informes__previa", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("div", { className: "bloque__titulo", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h2", { children: "Vista previa" }),
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("p", { children: "Plan completo" })
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "dos-columnas informes", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { className: "bloque informes__previa", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bloque__titulo", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h2", { children: "Vista previa" }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { children: "Plan completo" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("div", { className: "impreso-marco", ref: hoja2, children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Hoja3, { P: P2, hoy }) })
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "impreso-marco", ref: hoja2, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Hoja3, { P: P2, hoy }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("div", { className: "columna", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("section", { className: "bloque", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("div", { className: "bloque__titulo", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h2", { children: "Plan de medición" }),
-            /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("p", { children: "Indicadores con su ficha, variables, fuentes previstas y muestra. No necesita registros." })
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "columna", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { className: "bloque", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bloque__titulo", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h2", { children: "Plan de medición" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { children: "Indicadores con su ficha, variables, fuentes previstas y muestra. No necesita registros." })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("div", { className: "botones", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Boton, { tipo: "principal", icono: Download, onClick: () => bajar(`${nombre}.docx`, escribirPlan(P2, hoy), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), children: "Descargar plan" }),
-            !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" }),
-            /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Boton, { icono: Download, onClick: () => bajar(`${nombre}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${P2.estudio}. ${P2.tipo}`), "text/html"), children: "Descargar página para imprimir" })
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "botones", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Boton, { tipo: "principal", icono: Download, onClick: () => bajar(`${nombre}.docx`, escribirPlan(P2, hoy), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), children: "Descargar plan" }),
+            !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Boton, { icono: Download, onClick: () => bajar(`${nombre}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${P2.estudio}. ${P2.tipo}`), "text/html"), children: "Descargar página para imprimir" })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("section", { className: "bloque informes__textos", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("div", { className: "bloque__titulo", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h2", { children: "Matriz de indicadores" }),
-            /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("p", { children: "La cuenta, la línea base, la meta, las fuentes y los responsables salen del estudio. Lo que escribas aquí va también en el plan." })
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { className: "bloque informes__textos", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bloque__titulo", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h2", { children: "Matriz de indicadores" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { children: "La cuenta, la línea base, la meta, las fuentes y los responsables salen del estudio. Lo que escribas aquí va también en el plan." })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Boton, { icono: Download, onClick: () => bajar(`matriz-${idDesde(e3.nombre)}-${hoy}.xlsx`, escribirXlsx(hojasDeMatriz(P2, matriz(e3, P2, orden)), (x2) => pintar(x2, temaDe(P2.aspecto)))), children: "Descargar matriz en Excel" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("datalist", { id: "resultados-escritos", children: resultadosEscritos(e3).map((x2) => /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("option", { value: x2 }, x2)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Boton, { icono: Download, onClick: () => bajar(`matriz-${idDesde(e3.nombre)}-${hoy}.xlsx`, escribirXlsx(hojasDeMatriz(P2, matriz(e3, P2, orden)), (x2) => pintar(x2, temaDe(P2.aspecto)))), children: "Descargar matriz en Excel" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("datalist", { id: "resultados-escritos", children: resultadosEscritos(e3).map((x2) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("option", { value: x2 }, x2)) }),
           incluidos(e3).map((i2) => {
             const m = matrizDe(e3, i2.id), n3 = nombreIndicador(i2), escrito = (c) => e3.informe?.matriz?.[i2.id]?.[c] ?? "", poner4 = (c) => (x2) => informe2("matriz", { [i2.id]: { ...e3.informe?.matriz?.[i2.id], [c]: x2.target.value } });
-            return /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("details", { className: "matriz", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("summary", { children: [
+            return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("details", { className: "matriz", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("summary", { children: [
                 n3,
-                /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("span", { className: "apagado", children: m.resultado || "Sin objetivo o resultado" })
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "apagado", children: m.resultado || "Sin objetivo o resultado" })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("div", { role: "group", "aria-label": n3, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Campo, { rotulo: "Objetivo o resultado", children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("input", { type: "text", list: "resultados-escritos", value: escrito("resultado"), onChange: poner4("resultado") }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Campo, { rotulo: "Frecuencia", children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("input", { type: "text", placeholder: momentos(e3), value: escrito("frecuencia"), onChange: poner4("frecuencia") }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Campo, { rotulo: "Supuestos y riesgos", children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("textarea", { rows: 2, value: escrito("supuestos"), onChange: poner4("supuestos") }) })
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { role: "group", "aria-label": n3, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Campo, { rotulo: "Objetivo o resultado", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { type: "text", list: "resultados-escritos", value: escrito("resultado"), onChange: poner4("resultado") }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Campo, { rotulo: "Frecuencia", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { type: "text", placeholder: momentos(e3), value: escrito("frecuencia"), onChange: poner4("frecuencia") }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Campo, { rotulo: "Supuestos y riesgos", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("textarea", { rows: 2, value: escrito("supuestos"), onChange: poner4("supuestos") }) })
               ] })
             ] }, i2.id);
           })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("section", { className: "bloque informes__textos", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("div", { className: "bloque__titulo", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("h2", { children: "Textos del equipo" }),
-            /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("p", { children: "Son los mismos del informe de resultados." })
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Muestra, { estudio: e3 }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { className: "bloque informes__textos", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bloque__titulo", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h2", { children: "Textos del equipo" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { children: "Son los mismos del informe de resultados." })
           ] }),
-          TEXTOS_PLAN.map((t) => /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Campo, { rotulo: t.nombre, nota: personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("textarea", { rows: 4, value: e3.informe?.textos?.[t.id] ?? "", onChange: (x2) => informe2("textos", { [t.id]: x2.target.value }) }) }, t.id))
+          TEXTOS_PLAN.map((t) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Campo, { rotulo: t.nombre, nota: personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("textarea", { rows: 4, value: e3.informe?.textos?.[t.id] ?? "", onChange: (x2) => informe2("textos", { [t.id]: x2.target.value }) }) }, t.id))
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Aspecto, { aspecto: P2.aspecto, conLogo: true, alCambiar: (x2) => informe2("aspecto", x2) })
-      ] })
-    ] });
-  }
-
-  // src/modulos/medicion/muestra.jsx
-  var import_jsx_runtime27 = __toESM(require_jsx_runtime(), 1);
-  function Muestra({ estudio: e3 }) {
-    const x2 = muestraDe(e3), poner4 = (y) => cambiarEstudio((s) => ({ informe: { ...s.informe, muestra: { ...s.informe?.muestra, ...y } } })), azar = x2.tipo === "azar" || x2.tipo === "grupos";
-    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { className: "bloque", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("fieldset", { className: "casillas", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("legend", { children: "Selección de los casos" }),
-        TIPOS_MUESTRA.map((t) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "casilla", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { type: "radio", name: "seleccion", checked: x2.tipo === t.id, onChange: () => poner4({ tipo: t.id }) }),
-          t.nombre
-        ] }, t.id))
-      ] }),
-      azar && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
-        x2.tipo === "grupos" && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Campo, { rotulo: "Efecto de diseño", nota: x2.efecto === null ? "Sin este dato no se calculan los intervalos. Lo da quien diseñó la muestra." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(CampoNumero, { valor: x2.efecto, alCambiar: (v) => poner4({ efecto: v }), "aria-label": "Efecto de diseño" }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Campo, { rotulo: `Total de ${e3.varios} de la población`, nota: "Opcional. El intervalo es más angosto si se registró una buena parte.", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(CampoNumero, { valor: x2.poblacion, alCambiar: (v) => poner4({ poblacion: v }), "aria-label": `Total de ${e3.varios} de la población` }) })
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Aspecto, { aspecto: P2.aspecto, conLogo: true, alCambiar: (x2) => informe2("aspecto", x2) })
       ] })
     ] });
   }

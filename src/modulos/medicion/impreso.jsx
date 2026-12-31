@@ -57,7 +57,7 @@ export function Impreso({ m, hoy }) {
         <h4>Fuentes</h4><Tabla filas={filasDeFuentes(m)} />{m.uniones && <p className="nota">{m.uniones}</p>}
         {m.fijados.length > 0 && <><h4>Datos fijados</h4><Lista de={fijadosEnTexto(m)} /></>}
         {m.porRecibir.length > 0 && <><h4>Fuentes por recibir</h4><Tabla filas={[["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])]} /></>}
-        <h4>Muestra y trabajo de campo</h4><Texto t={t.campo} id="campo" />
+        <h4>Muestra y trabajo de campo</h4>{m.seleccion && <p>{m.seleccion}</p>}<Texto t={t.campo} id="campo" />
         {m.muestreo && <><h4>Error de muestreo</h4><Tabla filas={filasDeMuestreo(m)} /><p className="nota">{m.muestreo.nota}</p></>}</section>
       {m.panorama.map((P, k) => <section key={P.id} className={k ? undefined : "pagina"}><h3>{tituloDePanorama(P)}</h3>{tablasDePanorama(P).map((x, i) => <Tabla key={i} filas={x.filas} fondo={x.fondo} />)}<p className="nota">{notaDePanorama(P)}</p></section>)}
       {m.inicio && <GruposAlInicio m={m} />}

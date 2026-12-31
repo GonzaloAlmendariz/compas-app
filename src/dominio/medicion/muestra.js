@@ -36,13 +36,15 @@ export function intervalo(i, v, x, recibidos) {
 }
 
 /** Lo que el informe dice del error de muestreo en sus limitaciones. */
-export function muestreoEnTexto(x, varios, excede) {
+export function muestreoEnTexto(x, excede) {
   const rangos = "Los rangos cubren los datos por revisar y sin dato";
   if (x.tipo === "todos") return `${rangos}. Se buscó a todos los casos, así que no hay error de muestreo.`;
-  if (x.tipo === "otra") return `${rangos}. Los casos no se eligieron al azar: las cifras describen a los ${varios} registrados y no tienen un margen de error para los demás.`;
+  if (x.tipo === "otra") return `${rangos}. Los casos no se eligieron al azar: las cifras describen los casos registrados y no tienen un margen de error para los demás.`;
   if (excede) return `${rangos}, no el error de muestreo: hay tantos registros como la población declarada, o más.`;
   if (conIntervalo(x)) return `${rangos}. El error de muestreo va aparte, en los intervalos de confianza.`;
   return `${rangos}, no el error de muestreo${x.tipo === "grupos" ? ": falta el efecto de diseño de la muestra" : ""}.`;
 }
 /** Qué supone el intervalo. */
 export const notaDeMuestra = (x, varios, sin = []) => `Intervalos de confianza de 95\u00a0%. Suponen una selección al azar${x.tipo === "grupos" ? `, con un efecto de diseño de ${x.efecto},` : ""} y que quienes no tienen dato se parecen a los demás.${x.poblacion === null ? "" : ` Consideran una población de ${x.poblacion} ${varios}.`} Que dos intervalos se crucen no prueba que la cifra sea la misma.${sin.length ? ` No se calculan para ${sin.join(" y ")}, que divide un total entre otro.` : ""}`;
+/** Cómo se eligieron los casos, para el plan y la metodología. "" si no se declaró. */
+export const seleccionEnTexto = (x, varios) => (!x.tipo ? "" : [{ todos: "Se busca a todos los casos de la población", azar: "Los casos se eligen al azar, uno por uno", grupos: "Los casos se eligen al azar, por conglomerados o estratos", otra: "Los casos no se eligen al azar" }[x.tipo], ...(x.poblacion !== null && x.tipo !== "otra" ? [`La población es de ${x.poblacion} ${varios}`] : []), ...(x.tipo === "grupos" && x.efecto !== null ? [`El efecto de diseño es ${x.efecto}`] : [])].map((t) => `${t}.`).join(" "));
