@@ -10,7 +10,7 @@ import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
 import { actualizarFuente } from "../src/dominio/medicion/actualizar.js";
 import { cruzar } from "../src/dominio/medicion/indicador.js";
 import { ordenar, revision } from "../src/dominio/medicion/ordenar.js";
-import { agregarPedido, casosParaPlantilla, estadoPedidos, faltaEnPedido, mensajeDe } from "../src/dominio/medicion/pedidos.js";
+import { agregarPedido, casosParaPlantilla, estadoPedidos, faltaEnPedido, mensajeDe, preguntasDelPedido, sinFuente } from "../src/dominio/medicion/pedidos.js";
 import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
 
 const nuevo = () => structuredClone(ESTUDIO_EJEMPLO), f = { autor: "Ana Prueba", fecha: "2026-12-31", motivo: "Prueba" };
@@ -114,4 +114,12 @@ test("fuentes previstas por parte: una por región, con sus códigos y sin pregu
   const hojas = leerXlsx(escribirXlsx(hojasDePlantilla(e, p, casos))); assert.equal(hojas[1].filas[0].includes("Región"), false);
   hojas[1].filas[1][1] = "Hierve"; assert.deepEqual(leerPlantilla(e, hojas).fijos, { h_region: "cumbre" });
   assert.match(mensajeDe(e, p, String), /^Hola:[^]*solo a Región: Cumbre/);
+});
+test("fuentes previstas: cada responsable recibe solo las preguntas de sus indicadores", () => {
+  const e = structuredClone(ESTUDIO_EJEMPLO); e.pedidos = agregarPedido({ ...e, pedidos: [] }, { nombre: "Medidores", responsable: "Elsa Yupanqui", medicion: "seguimiento", limite: "", parte: null, indicadores: ["i_litros"] }).pedidos;
+  const p = e.pedidos[0]; assert.deepEqual(preguntasDelPedido(e, p).map((v) => v.id), ["h_codigo", "h_integrantes", "h_litros"]); assert.match(mensajeDe(e, p, String), /Trae solo las preguntas de "Litros de agua por persona al día"/);
+  const h = hojasDePlantilla(e, p, ["H-001"]); assert.equal(h.find((x) => x.nombre === "Registros").filas[0].length, 3);
+  // Nadie trae todavía la región, el tratamiento, los minutos ni el recipiente
+  assert.deepEqual(sinFuente(e)[0].preguntas.map((v) => v.id), ["h_region", "h_tratamiento", "h_minutos", "h_recipiente"]);
+  e.pedidos = agregarPedido(e, { nombre: "Hogares", responsable: "Rosa Inga", medicion: "seguimiento", indicadores: null }).pedidos; assert.deepEqual(sinFuente(e), []);
 });

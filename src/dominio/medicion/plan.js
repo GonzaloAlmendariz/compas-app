@@ -3,7 +3,7 @@ import { cambiosDesdeFijada, conIndicador, cruces, cuenta, enFormulario, enLista
 import { completos } from "./evaluar.js";
 import { gruposDe } from "./indicador.js";
 import { incluidos, textosDe } from "./informe.js";
-import { parteEnTexto, pedidosDe } from "./pedidos.js";
+import { cargoEnTexto, pedidosDe } from "./pedidos.js";
 import { retirador } from "./personales.js";
 import { enUso } from "./repeticiones.js";
 import { reglaEnTexto, vigentes } from "./reglas.js";
@@ -23,7 +23,7 @@ export function planDeMedicion(e, orden = null) {
         ...(cambios.length ? [["Cambios desde que se fijó", cambios.join(", ")]] : [])] };
   });
   // Primero lo previsto y después lo que ya llegó sin estar previsto
-  const fuentes = MEDICIONES.flatMap((m) => [...pedidos.filter((p) => p.medicion === m.id).map((p) => ({ nombre: quitar(p.nombre), parte: parteEnTexto(e, p), medicion: m.nombre, responsable: p.responsable || "Sin responsable", limite: p.limite || "" })),
+  const fuentes = MEDICIONES.flatMap((m) => [...pedidos.filter((p) => p.medicion === m.id).map((p) => ({ nombre: quitar(p.nombre), parte: cargoEnTexto(e, p), medicion: m.nombre, responsable: p.responsable || "Sin responsable", limite: p.limite || "" })),
     ...e.fuentes.filter((x) => x.medicion === m.id && !pedidos.some((p) => p.fuente === x.id)).map((x) => ({ nombre: quitar(x.nombre), parte: "", medicion: m.nombre, responsable: "Sin responsable", limite: "", cargada: x.cargada }))]);
   const incompletos = e.indicadores.filter((i) => faltaEn(e, i)).map((i) => `"${nombreIndicador(i)}"`), sinMeta = van.filter((i) => !hayMeta(i)).length, sinResponsable = pedidos.filter((p) => !p.responsable).length, sinFecha = pedidos.filter((p) => !p.limite).length;
   return {

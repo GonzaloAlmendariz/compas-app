@@ -1,5 +1,5 @@
-import { porResolver, unionesDe } from "../../dominio/medicion/ordenar.js";
 import { sinConsentimiento } from "../../dominio/medicion/control.js";
+import { porResolver, unionesDe } from "../../dominio/medicion/ordenar.js";
 import { FileUp, Keyboard, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";

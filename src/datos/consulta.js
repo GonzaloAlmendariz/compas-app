@@ -1,7 +1,7 @@
 // Consulta a quien entregó una fuente: una hoja con sus datos por revisar, que vuelve con la respuesta correcta y entra como decisiones firmadas.
 // Los repetidos y las contradicciones no van: se resuelven comparando registros, y no con una sola respuesta.
 import { clave, limpio } from "../dominio/util.js";
-import { enunciado, nombreMedicion, nombreVariable, preguntasDe, reglaDe } from "../dominio/medicion/estandar.js";
+import { nombreMedicion, nombreVariable, preguntasDe, reglaDe, enunciado } from "../dominio/medicion/estandar.js";
 import { leer } from "../dominio/medicion/ordenar.js";
 
 const MARCA = "compas", HOJA = "Consultas", NO_SABE = "No se sabe", CASOS = 12, cabeza = (v) => ({ v, estilo: "cabeza" });

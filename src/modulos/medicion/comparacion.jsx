@@ -48,7 +48,7 @@ function Cambios({ e, orden, a, b, elegir }) {
 
 const NIVEL = { comparable: { tono: "bien", nombre: "Comparable" }, reservas: { tono: "medio", nombre: "Comparable con reservas" }, no: { tono: "bajo", nombre: "No comparable" } };
 function Comparacion({ e, orden, a, b }) {
-  const pc = (x) => cifraEnTexto(e.indicador, x), es = e.indicador.tipo === "porcentaje", [cruce, elegir] = useSesion("comparacion.cruce", "", true), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0], c = comparar(e, orden, a.id, b.id, cual?.id), no = c.nivel === "no", filas = [...c.grupos, c.total];
+  const pc = (x) => cifraEnTexto(e.indicador, x), es = esPct(e.indicador), [cruce, elegir] = useSesion("comparacion.cruce", "", true), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0], c = comparar(e, orden, a.id, b.id, cual?.id), no = c.nivel === "no", filas = [...c.grupos, c.total];
   const dif = (x) => (x ? <><b>{signo(x.valor)}</b>{x.minimo !== null && x.maximo - x.minimo > 0.049 && <small>{signo(x.minimo)} a {signo(x.maximo)}</small>}</> : "Sin dato");
   return (
     <section className="bloque" aria-label="Comparación entre mediciones" data-ayuda="comparacion">
