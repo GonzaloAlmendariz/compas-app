@@ -14,7 +14,7 @@ import { CLASES, conservar, hallazgos } from "../../dominio/medicion/personales.
 import { idDesde } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
-import { Boton, Encabezado, Resultado } from "../../ui/piezas.jsx";
+import { Boton, Encabezado, Resultado, cx } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 import { Fijados } from "./fijados.jsx";
@@ -26,7 +26,7 @@ const PARTES = [{ id: "archivos", nombre: "Archivos" }, { id: "informes", nombre
 export function Entregas({ elemento, ...p }) {
   const parte = elemento === "informes" ? elemento : "archivos", e = p.estudio;
   return (
-    <div className="vista">
+    <div className={cx("vista", parte === "archivos" && "vista--dos")}>
       <Encabezado titulo="Entregas" detalle={e.nombre} recorrido={parte === "informes" && completos(e).length ? "informes" : undefined}><Segmentado rotulo="Parte de las entregas" opciones={PARTES} valor={parte} alElegir={(x) => p.ir("entregas", x === "archivos" ? "" : x)} /></Encabezado>
       {parte === "informes" ? <Informes {...p} /> : <Archivos {...p} />}
     </div>
@@ -57,12 +57,12 @@ function Archivos({ estudio: e, orden, rev, ir }) {
         </ul>
         {e.entrega && <div className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>Último expediente: {fecha(e.entrega.fecha)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("las") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>}
       </section>
-      <Fijados e={e} orden={orden} />
+      <div className="vista__columna"><Fijados e={e} orden={orden} />
       <Informadas e={e} orden={orden} vacio={vacio} />
       <section className="bloque">
         <div className="bloque__titulo"><h2>Formulario de Kobo</h2><p>XLSForm con {contar(preguntasDe(e).length, "pregunta", "preguntas")}, listo para importar en Kobo.</p></div>
         <div className="botones"><Boton icono={Download} motivo={validarEstandar(e)[0]?.texto} onClick={() => bajar(`formulario-${nombre}.xlsx`, escribirXlsx(xlsform(e, hoyIso().replaceAll("-", ""))))}>Descargar XLSForm</Boton></div>
-      </section>
+      </section></div>
     </>
   );
 }

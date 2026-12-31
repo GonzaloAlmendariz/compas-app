@@ -12,6 +12,7 @@ import { useSesion } from "../../estado/sesion.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
+import { useSoltados } from "../../ui/soltados.jsx";
 import { TablaColumnas, conHoja, leerPrevia } from "./desde-archivo.jsx";
 
 const ARCHIVOS = ".xlsx,.csv,.ods,.sav,.zsav,.dta", NUEVA = "+codigo", mayuscula = (t) => t.replace(/^./, (x) => x.toUpperCase());
@@ -29,6 +30,7 @@ export function Bases({ estudio: e, orden, rev, ir }) {
       poner(null); cargarEn(e, que, previa);
     } catch (x) { ponerError(`${f.name}: ${x.message}.`); }
   };
+  useSoltados(([f]) => { para.current = null; abrir(f); });
   return (
     <div className="vista">
       <Encabezado titulo="Bases" detalle={l.length ? contar(l.length, "base relacionada", "bases relacionadas") : ""} />

@@ -1,5 +1,5 @@
-import { PencilLine, Search } from "lucide-react";
-import { useDeferredValue, useRef, useState } from "react";
+import { Copy, Filter, PanelRight, PencilLine, Search } from "lucide-react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { enRegistro, esFecha, condicionesDe, faltaEn, nombreIndicador, nombreVariable, preguntasDe, trae, medicionAparte } from "../../dominio/medicion/estandar.js";
 import { aportaRegistro, origenDe, papelEnTexto, valorDe, traeRegistro } from "../../dominio/medicion/evaluar.js";
@@ -12,9 +12,12 @@ import { medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { clave, limpio } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
+import { hayEncima, escribiendo } from "../../ui/atajos.jsx";
+import { conMenu, copiar } from "../../ui/contextual.jsx";
 import { Varias } from "../../ui/varias.jsx";
 import { Boton, Campo, DePersona, Encabezado, Orden, Panel, Resultado, Vacio, cx } from "../../ui/piezas.jsx";
 
+const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/; // así la escriben Kobo y Excel: no es un cambio que contar
 const TONO = { unido: "bien", estandar: "bien", revisar: "medio", sinDato: "incompleto", apartado: "incompleto" }, TANDA = 70;
 
 export function Base({ estudio: e, orden, elemento, ir }) {
@@ -27,6 +30,15 @@ export function Base({ estudio: e, orden, elemento, ir }) {
   const cabeza = (campo, texto) => <Orden key={campo} scope="col" campo={campo} orden={porColumna ?? {}} alOrdenar={() => ordenarPor(porColumna?.campo !== campo ? { campo, sentido: 1 } : porColumna.sentido > 0 ? { campo, sentido: -1 } : null)}>{texto}</Orden>;
   const cambiar = (c) => { poner({ ...filtro, ...c }); ver(TANDA); };
   const lista = (campo, rotulo, todos, ops) => <select aria-label={rotulo} value={filtro[campo]} onChange={(x) => cambiar({ [campo]: x.target.value })}><option value="">{todos}</option>{ops.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>;
+  // Con un registro abierto, las flechas pasan al anterior o al siguiente sin volver a la tabla
+  const tabla = useRef(null), k = abierto ? filas.indexOf(abierto) : -1, pasar = (n) => { const r = filas[k + n]; if (!r) return; if (k + n >= cuantas) ver(cuantas + TANDA); ir("base", r.id); };
+  useEffect(() => {
+    if (k < 0) return; tabla.current?.querySelector(".es-actual")?.scrollIntoView?.({ block: "nearest" });
+    const f = (x) => { const n = { ArrowDown: 1, ArrowUp: -1 }[x.key]; if (!n || x.defaultPrevented || x.altKey || x.ctrlKey || x.metaKey || x.shiftKey || escribiendo(x) || x.target.matches?.("input") || hayEncima()) return; x.preventDefault(); pasar(n); };
+    addEventListener("keydown", f, true); return () => removeEventListener("keydown", f, true);
+  });
+  const enFila = (r) => [r.codigo ?? "", ...columnas.map((v) => mostrar(v, r.valores[v.id]) ?? "")].join("\t");
+  const acciones = (r) => [{ texto: "Abrir el registro", icono: PanelRight, hacer: () => ir("base", r.id) }, r.codigo && { texto: "Copiar el código", icono: Copy, hacer: () => copiar(String(r.codigo)) }, { texto: "Copiar la fila", icono: Copy, hacer: () => copiar(enFila(r)) }, "-", { texto: `Ver solo "${r.fuente.nombre}"`, icono: Filter, hacer: () => cambiar({ fuente: r.fuente.id }) }, { texto: `Ver solo "${ESTADO_REGISTRO[estadoRegistro(r)]}"`, icono: Filter, hacer: () => cambiar({ estado: estadoRegistro(r) }) }, Object.values(filtro).some(Boolean) && { texto: "Quitar filtros", hacer: () => cambiar({ texto: "", medicion: "", fuente: "", estado: "" }) }];
   return (
     <div className={cx("vista vista--lista", abierto && "con-panel")}><div className="vista__principal">
       <Encabezado titulo="Registros" detalle={contar(filas.length, "registro", "registros")} />
@@ -38,8 +50,8 @@ export function Base({ estudio: e, orden, elemento, ir }) {
       </div>
       {!orden.registros.length ? <Vacio titulo="Todavía no hay registros."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>
         : !filas.length ? <Vacio titulo="Ningún registro cumple los filtros."><Boton onClick={() => cambiar({ texto: "", medicion: "", fuente: "", estado: "" })}>Quitar filtros</Boton></Vacio>
-          : <div className="tabla-caja" tabIndex={0} role="region" aria-label="Registros"><table className="tabla tabla--apila tabla--base"><thead><tr>{cabeza("codigo", "Código")}{columnas.map((v) => cabeza(v.id, nombreVariable(v)))}{cabeza("fuente", "Fuente")}{cabeza("estado", "Estado")}</tr></thead><tbody>
-            {filas.slice(0, cuantas).map((r) => <tr key={r.id} className={cx("fila", r === abierto && "es-actual")} onClick={() => ir("base", r.id)}><td><button type="button" className="fila__nombre" aria-current={r === abierto || undefined}>{r.codigo ?? "Sin código"}</button>{r.grupo && <small>{r.grupo}</small>}</td>
+          : <div className="tabla-caja" ref={tabla} data-flechas=".fila__nombre" tabIndex={0} role="region" aria-label="Registros"><table className="tabla tabla--apila tabla--base"><thead><tr>{cabeza("codigo", "Código")}{columnas.map((v) => cabeza(v.id, nombreVariable(v)))}{cabeza("fuente", "Fuente")}{cabeza("estado", "Estado")}</tr></thead><tbody>
+            {filas.slice(0, cuantas).map((r) => <tr key={r.id} className={cx("fila", r === abierto && "es-actual")} onClick={() => ir("base", r.id)} onContextMenu={conMenu(() => acciones(r))}><td><button type="button" className="fila__nombre" aria-current={r === abierto || undefined}>{r.codigo ?? "Sin código"}</button>{r.grupo && <small>{r.grupo}</small>}</td>
               {columnas.map((v) => { if (v.base) return <td key={v.id} data-r={nombreVariable(v)} className="es-secundario"><DeBase v={v} r={r} /></td>; const noVa = condicionesDe(e, v).length > 0 && valorDe(e, r, v.id).estado === "no", decision = e.valores[origenDe(r, v.id).claves[v.id]], pide = r.valores[v.id] == null && traeRegistro(r, v.id) && !decision && !noVa && !r.apartado; return <td key={v.id} data-r={nombreVariable(v)} className={pide ? undefined : "es-secundario"}><Valor v={v} r={r} noVa={noVa} decision={decision} /></td>; })}
               <td className="base__fuente">{fuentesDe(r).join(" y ")}<small>{medicionAparte(r.medicion)}</small></td><td className="base__estado"><Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} /></td></tr>)}
           </tbody></table>{filas.length > cuantas && <div className="botones mas"><Boton onClick={() => ver(cuantas + TANDA)}>Mostrar {Math.min(TANDA, filas.length - cuantas)} más</Boton></div>}</div>}
@@ -57,7 +69,7 @@ function Valor({ v, r, decision, noVa }) {
   const crudo = limpio(origenDe(r, v.id).crudo[v.id]), final = mostrar(v, r.valores[v.id]);
   if (noVa) return <><span className="apagado">No corresponde</span>{crudo && <small>Llegó como "{crudo}"</small>}</>;
   if (!final) return <><span className="apagado">{decision ? "Sin dato" : traeRegistro(r, v.id) ? "Por revisar" : "No lo trae la fuente"}</span>{crudo && <small>Llegó como "{crudo}"</small>}</>;
-  return <>{decision ? <DePersona title={`${decision.autor}: ${decision.motivo}`}>{final}</DePersona> : final}{clave(crudo) !== clave(final) && clave(crudo) !== clave(r.valores[v.id]) && <small>Llegó como "{crudo}"</small>}</>;
+  return <>{decision ? <DePersona title={`${decision.autor}: ${decision.motivo}`}>{final}</DePersona> : final}{!(esFecha(v) && FECHA_ISO.test(crudo)) && clave(crudo) !== clave(final) && clave(crudo) !== clave(r.valores[v.id]) && <small>Llegó como "{crudo}"</small>}</>;
 }
 
 /** Un registro completo: lo que llegó, lo que quedó en el estándar, quién lo decidió y el mismo caso en otras fuentes. */

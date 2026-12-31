@@ -1,3 +1,4 @@
+import { ESTE } from "../textos/lugar.js";
 import { Download, FolderOpen, House, Undo2 } from "lucide-react";
 import { Component } from "react";
 import { TIPO_ESTUDIO } from "../datos/cifrado.js";
@@ -22,7 +23,7 @@ export class Resguardo extends Component {
     return (
       <div className="vista" role="alert">
         <h1>No se pudo mostrar esta pantalla</h1>
-        <p>El trabajo sigue guardado en este navegador. Antes de continuar, guarda una copia en un archivo.</p>
+        <p>El trabajo sigue guardado en {ESTE}. Antes de continuar, guarda una copia en un archivo.</p>
         <div className="botones"><Boton icono={Download} tipo="principal" onClick={copia}>Guardar una copia</Boton>
           {pila.length > 0 && <Boton icono={Undo2} onClick={() => { deshacer(); otra(); }}>Deshacer el último cambio</Boton>}
           {!ENCARGO && !this.props.raiz && <Boton icono={House} onClick={() => { location.hash = "#inicio"; }}>Ir a Inicio</Boton>}

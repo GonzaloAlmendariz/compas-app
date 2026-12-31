@@ -76,6 +76,7 @@ const TODAS = [
   "?ejemplo=talleres#bases >> archivo Distrito;Población;Tipo/Quilla;5200;Rural/Loma;3100;Urbano",
   "#bases",
   "?ejemplo=talleres#estudios-nuevo >> dialog footer button:last-child",
+  "?ejemplo=talleres#estudios-nuevo >> dialog footer button:last-child >> text=Inicio",
   "?ejemplo=talleres#entregas-informes >> text=Periodo de la evolución",
   "?ejemplo=talleres#entregas-informes >> text=Presentación",
   "?ejemplo=talleres#entregas-informes >> text=Seguimiento",
@@ -87,6 +88,14 @@ const TODAS = [
   "#base >> .abre-buscador >> .buscador input => ver",
   "#base >> .abre-buscador >> .buscador input => resutlados",
   "#base >> .abre-buscador >> .buscador input => zzz",
+  "?ejemplo=talleres#inicio", "?ejemplo=talleres#indicador >> .indicadores li:nth-child(3) button", "?ejemplo=talleres#entregas",
+  "?ejemplo=talleres#base >> .pie__atajos",
+  "?ejemplo=talleres#base >> .fila__nombre >> tecla ArrowDown",
+  "?ejemplo=talleres#base >> derecho .fila",
+  "?ejemplo=talleres#tablero >> derecho .tarjeta",
+  "?ejemplo=talleres#estandar >> derecho .nodo--indicador",
+  "?ejemplo=talleres#estandar-formulario >> derecho .preg",
+  "?ejemplo=talleres#fuentes >> derecho .bloque--fuente",
   "#indicador-cierre",
   "#indicador-cierre >> .indicadores li:last-child button",
   "#indicador-comparacion",
@@ -381,6 +390,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
       if (p.startsWith("elegir ")) { const [rotulo, valor] = p.slice(7).split("="); await pagina.locator("label, .campo").filter({ hasText: rotulo }).locator("select").first().selectOption(valor, { timeout: 2000 }).catch(() => fallas.push(`No se pudo elegir ${rotulo}`)); await asentar(pagina); continue; }
       if (p.startsWith("archivos ")) { await pagina.locator("input[type=file]").first().setInputFiles(p.slice(9).split("|").map((x, k) => ({ name: `lista ${k + 1} cierre.csv`, mimeType: "text/csv", buffer: Buffer.from(x.replaceAll("/", "\n")) }))); await asentar(pagina); continue; } // varios archivos, separados por "|"
       if (/^archivo2? /.test(p)) { await pagina.locator("input[type=file]").nth(p[7] === "2" ? 1 : 0).setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(p.replace(/^\S+ /, "").replaceAll("/", "\n")) }); await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await asentar(pagina); continue; } // los colores de un botón que cambia de tipo tardan un cuadro. Un archivo de una hoja, con las filas separadas por "/"
+      if (p.startsWith("derecho ")) { await pagina.locator(p.slice(8)).first().click({ button: "right", timeout: 2000 }).catch(() => fallas.push(`No se pudo pulsar ${p}`)); await asentar(pagina); continue; }
       if (p.startsWith("tecla ")) { await pagina.keyboard.press(p.slice(6)); await asentar(pagina); continue; }
       const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista y en un campo escribe
       if (p.startsWith("nav a") && !(await en.count())) { await pagina.locator(".inferior button").click({ timeout: 2000 }).catch(() => {}); await asentar(pagina); } // en el teléfono, lo que no es diario está en "Más"
