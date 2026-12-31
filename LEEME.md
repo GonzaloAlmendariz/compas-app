@@ -30,7 +30,7 @@ Reglas del cálculo:
 2. Se resuelve solo lo que difiere en mayúsculas, tildes, espacios o escritura del código. Lo demás se propone con su motivo y espera una decisión.
 3. Una equivalencia vale para su fuente. En la fuente siguiente se propone. Un código numérico no se propone, porque cada cuestionario usa los suyos.
 4. Dos registros con el mismo código en una medición son un repetido. Si dicen lo mismo se usa el primero. Si difieren en un dato que usa el indicador, quedan por revisar hasta que alguien elija.
-5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación.
+5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación. Los datos que llegaron igual en una fuente y se decidieron igual cuentan como una sola decisión.
 6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción.
 7. El rango no incluye el error de muestreo y Compás no estima el efecto causal.
 8. Un indicador es un porcentaje, un promedio o una razón de totales. Una razón se puede expresar en porcentaje. Un porcentaje admite varias condiciones, unidas por "y", por "o" o por "al menos" un número de ellas, y cualquiera admite un límite de la base.
@@ -128,9 +128,11 @@ Buscador (`dominio/buscar.js`, `modulos/buscador.jsx`): se abre con Ctrl K, ⌘ 
 
 Varios estudios (`datos/estudios.js`): al crear o abrir otro estudio, el anterior queda en este navegador y se vuelve a abrir desde Inicio. Si no cabe, la app pide guardarlo antes en un archivo. Entregas también avisa qué cambió desde la última copia en un archivo.
 
+Archivo con contraseña (`datos/cifrado.js`): el estudio se comprime y se cifra en el equipo con AES-GCM de 256 bits. La clave sale de la contraseña con PBKDF2, SHA-256 y 600 000 vueltas, con sal y vector nuevos en cada archivo. La contraseña no se guarda ni se puede recuperar. Se pide al abrir el archivo y al unir una copia. Las entregas de los responsables y el expediente todavía salen sin cifrar.
+
 Trabajo en curso: los filtros y lo escrito a medias se conservan al cambiar de pantalla (`estado/sesion.js`). Con la app abierta en dos pestañas, ambas muestran lo último que se guardó.
 
-Ayuda: Resultados, Estándar y Revisión tienen un recorrido (`textos/recorridos.js`). Se ofrece una sola vez, en Resultados.
+Ayuda: Resultados, Estándar, Fuentes, Revisión y la página de entrega tienen un recorrido (`textos/recorridos.js`). Se ofrece una sola vez, en Resultados y en la página de entrega.
 
 ## Evaluación con ficha
 
@@ -236,7 +238,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 3. Contrastar las reglas con una ficha real: qué hacer con "no aplica", con las respuestas vacías y con los repetidos.
 4. Guardar varias fichas y elegir una por región. Hoy hay una sola ficha activa, y las demás se abren desde su archivo.
 5. Preguntas de opción múltiple y grupos repetibles de Kobo. En la evaluación con ficha se omiten: la conversión de XLSForm avisa cuáles, y la carga avisa qué hojas no usa.
-6. Protección de datos si se usa con personas reales: clave para la copia descargada y borrado al terminar en equipos compartidos.
+6. Protección de datos si se usa con personas reales: contraseña también en las entregas y en la copia de la evaluación con ficha, y borrado al terminar en equipos compartidos.
 7. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.
 
 Límite conocido: el navegador guarda unos 5 MB, cerca de 7000 registros con la ficha de ejemplo. Si no cabe, la app muestra "Sin guardar" y pide descargar una copia.

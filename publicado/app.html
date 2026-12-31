@@ -188,7 +188,8 @@ input:read-only { background: var(--superficie-2); border-color: var(--superfici
 .dialogo { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: var(--e-6); border: 0; border-radius: var(--r-3); box-shadow: var(--sombra-flotante); color: var(--tinta); }
 .dialogo::backdrop { background: rgb(22 25 38 / .45); }
 .dialogo__cuerpo { display: flex; flex-direction: column; gap: var(--e-5); margin: var(--e-3) 0 var(--e-6); }
-.dialogo footer { display: flex; justify-content: flex-end; gap: var(--e-2); }
+.dialogo footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-2); }
+.dialogo footer .motivo { order: -1; flex: 1 0 100%; text-align: right; }
 .emergente { position: fixed; z-index: 20; left: 50%; bottom: var(--e-6); translate: -50% 0; display: flex; align-items: center; gap: var(--e-2); max-width: min(620px, calc(100vw - 32px)); padding: var(--e-2) var(--e-2) var(--e-2) var(--e-4); background: var(--tinta); color: var(--sobre-marca); border-radius: var(--r-2); box-shadow: var(--sombra-flotante); animation: subir var(--m-estado) var(--curva-entra); }
 @keyframes subir { from { opacity: 0; transform: translateY(8px); } }
 .boton--emergente { background: none; border-color: transparent; color: var(--sobre-marca); flex: none; }
@@ -623,6 +624,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .informada__titulo { display: flex; align-items: center; gap: var(--e-3); flex-wrap: wrap; } .informada__titulo > div:first-child { flex: 1 1 240px; min-width: 0; } .informada__titulo p { color: var(--tinta-3); font-size: var(--t-apoyo); }
 .informada ul { list-style: none; margin: 0; padding: 0; } .informada summary { cursor: pointer; font-weight: 500; }
 @media (max-width: 760px) { .tabla--informadas td.num { text-align: left; } }
+.clave { display: flex; flex-direction: column; gap: var(--e-4); }
 
 /* Constructor: mapa de variables, frase del indicador y formulario */
 .vista--ancha { max-width: 1480px; }
@@ -16387,8 +16389,21 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   __iconData41.node;
   var ListChecks = createLucideIcon(__iconData41);
 
-  // node_modules/lucide-react/dist/esm/icons/map-pin.mjs
+  // node_modules/lucide-react/dist/esm/icons/lock-keyhole.mjs
   var __iconData42 = {
+    name: "lock-keyhole",
+    size: 24,
+    node: [
+      ["circle", { cx: "12", cy: "16", r: "1", key: "1au0dj" }],
+      ["rect", { x: "3", y: "10", width: "18", height: "12", rx: "2", key: "6s8ecr" }],
+      ["path", { d: "M7 10V7a5 5 0 0 1 10 0v3", key: "1pqi11" }]
+    ]
+  };
+  __iconData42.node;
+  var LockKeyhole = createLucideIcon(__iconData42);
+
+  // node_modules/lucide-react/dist/esm/icons/map-pin.mjs
+  var __iconData43 = {
     name: "map-pin",
     size: 24,
     node: [
@@ -16402,11 +16417,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }]
     ]
   };
-  __iconData42.node;
-  var MapPin = createLucideIcon(__iconData42);
+  __iconData43.node;
+  var MapPin = createLucideIcon(__iconData43);
 
   // node_modules/lucide-react/dist/esm/icons/map-pinned.mjs
-  var __iconData43 = {
+  var __iconData44 = {
     name: "map-pinned",
     size: 24,
     node: [
@@ -16427,11 +16442,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["circle", { cx: "12", cy: "8", r: "2", key: "1822b1" }]
     ]
   };
-  __iconData43.node;
-  var MapPinned = createLucideIcon(__iconData43);
+  __iconData44.node;
+  var MapPinned = createLucideIcon(__iconData44);
 
   // node_modules/lucide-react/dist/esm/icons/message-square-text.mjs
-  var __iconData44 = {
+  var __iconData45 = {
     name: "message-square-text",
     size: 24,
     node: [
@@ -16447,11 +16462,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["path", { d: "M7 7h8", key: "af5zfr" }]
     ]
   };
-  __iconData44.node;
-  var MessageSquareText = createLucideIcon(__iconData44);
+  __iconData45.node;
+  var MessageSquareText = createLucideIcon(__iconData45);
 
   // node_modules/lucide-react/dist/esm/icons/octagon-exclamation-point.mjs
-  var __iconData45 = {
+  var __iconData46 = {
     name: "octagon-exclamation-point",
     size: 24,
     node: [
@@ -16467,11 +16482,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     ],
     aliases: ["alert-octagon", "octagon-alert"]
   };
-  __iconData45.node;
-  var OctagonExclamationPoint = createLucideIcon(__iconData45);
+  __iconData46.node;
+  var OctagonExclamationPoint = createLucideIcon(__iconData46);
 
   // node_modules/lucide-react/dist/esm/icons/package-check.mjs
-  var __iconData46 = {
+  var __iconData47 = {
     name: "package-check",
     size: 24,
     node: [
@@ -16488,11 +16503,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["path", { d: "m7.5 4.27 8.997 5.148", key: "9yrvtv" }]
     ]
   };
-  __iconData46.node;
-  var PackageCheck = createLucideIcon(__iconData46);
+  __iconData47.node;
+  var PackageCheck = createLucideIcon(__iconData47);
 
   // node_modules/lucide-react/dist/esm/icons/pencil-line.mjs
-  var __iconData47 = {
+  var __iconData48 = {
     name: "pencil-line",
     size: 24,
     node: [
@@ -16507,11 +16522,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ]
     ]
   };
-  __iconData47.node;
-  var PencilLine = createLucideIcon(__iconData47);
+  __iconData48.node;
+  var PencilLine = createLucideIcon(__iconData48);
 
   // node_modules/lucide-react/dist/esm/icons/pencil.mjs
-  var __iconData48 = {
+  var __iconData49 = {
     name: "pencil",
     size: 24,
     node: [
@@ -16525,11 +16540,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
     ]
   };
-  __iconData48.node;
-  var Pencil = createLucideIcon(__iconData48);
+  __iconData49.node;
+  var Pencil = createLucideIcon(__iconData49);
 
   // node_modules/lucide-react/dist/esm/icons/plus.mjs
-  var __iconData49 = {
+  var __iconData50 = {
     name: "plus",
     size: 24,
     node: [
@@ -16537,11 +16552,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["path", { d: "M12 5v14", key: "s699le" }]
     ]
   };
-  __iconData49.node;
-  var Plus = createLucideIcon(__iconData49);
+  __iconData50.node;
+  var Plus = createLucideIcon(__iconData50);
 
   // node_modules/lucide-react/dist/esm/icons/printer.mjs
-  var __iconData50 = {
+  var __iconData51 = {
     name: "printer",
     size: 24,
     node: [
@@ -16556,11 +16571,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["rect", { x: "6", y: "14", width: "12", height: "8", rx: "1", key: "1ue0tg" }]
     ]
   };
-  __iconData50.node;
-  var Printer = createLucideIcon(__iconData50);
+  __iconData51.node;
+  var Printer = createLucideIcon(__iconData51);
 
   // node_modules/lucide-react/dist/esm/icons/refresh-cw.mjs
-  var __iconData51 = {
+  var __iconData52 = {
     name: "refresh-cw",
     size: 24,
     node: [
@@ -16570,11 +16585,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["path", { d: "M8 16H3v5", key: "1cv678" }]
     ]
   };
-  __iconData51.node;
-  var RefreshCw = createLucideIcon(__iconData51);
+  __iconData52.node;
+  var RefreshCw = createLucideIcon(__iconData52);
 
   // node_modules/lucide-react/dist/esm/icons/repeat-2.mjs
-  var __iconData52 = {
+  var __iconData53 = {
     name: "repeat-2",
     size: 24,
     node: [
@@ -16584,11 +16599,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["path", { d: "M11 6h6a2 2 0 0 1 2 2v10", key: "2f72bc" }]
     ]
   };
-  __iconData52.node;
-  var Repeat2 = createLucideIcon(__iconData52);
+  __iconData53.node;
+  var Repeat2 = createLucideIcon(__iconData53);
 
   // node_modules/lucide-react/dist/esm/icons/ruler.mjs
-  var __iconData53 = {
+  var __iconData54 = {
     name: "ruler",
     size: 24,
     node: [
@@ -16605,11 +16620,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["path", { d: "m17.5 15.5 2-2", key: "wo5hmg" }]
     ]
   };
-  __iconData53.node;
-  var Ruler = createLucideIcon(__iconData53);
+  __iconData54.node;
+  var Ruler = createLucideIcon(__iconData54);
 
   // node_modules/lucide-react/dist/esm/icons/search.mjs
-  var __iconData54 = {
+  var __iconData55 = {
     name: "search",
     size: 24,
     node: [
@@ -16617,11 +16632,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
     ]
   };
-  __iconData54.node;
-  var Search = createLucideIcon(__iconData54);
+  __iconData55.node;
+  var Search = createLucideIcon(__iconData55);
 
   // node_modules/lucide-react/dist/esm/icons/sigma.mjs
-  var __iconData55 = {
+  var __iconData56 = {
     name: "sigma",
     size: 24,
     node: [
@@ -16634,11 +16649,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ]
     ]
   };
-  __iconData55.node;
-  var Sigma = createLucideIcon(__iconData55);
+  __iconData56.node;
+  var Sigma = createLucideIcon(__iconData56);
 
   // node_modules/lucide-react/dist/esm/icons/square-check.mjs
-  var __iconData56 = {
+  var __iconData57 = {
     name: "square-check",
     size: 24,
     node: [
@@ -16647,11 +16662,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     ],
     aliases: ["check-square-2"]
   };
-  __iconData56.node;
-  var SquareCheck = createLucideIcon(__iconData56);
+  __iconData57.node;
+  var SquareCheck = createLucideIcon(__iconData57);
 
   // node_modules/lucide-react/dist/esm/icons/trash.mjs
-  var __iconData57 = {
+  var __iconData58 = {
     name: "trash",
     size: 24,
     node: [
@@ -16663,11 +16678,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     ],
     aliases: ["trash-2"]
   };
-  __iconData57.node;
-  var Trash = createLucideIcon(__iconData57);
+  __iconData58.node;
+  var Trash = createLucideIcon(__iconData58);
 
   // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-  var __iconData58 = {
+  var __iconData59 = {
     name: "triangle-exclamation-point",
     size: 24,
     node: [
@@ -16683,11 +16698,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     ],
     aliases: ["alert-triangle", "triangle-alert"]
   };
-  __iconData58.node;
-  var TriangleExclamationPoint = createLucideIcon(__iconData58);
+  __iconData59.node;
+  var TriangleExclamationPoint = createLucideIcon(__iconData59);
 
   // node_modules/lucide-react/dist/esm/icons/type.mjs
-  var __iconData59 = {
+  var __iconData60 = {
     name: "type",
     size: 24,
     node: [
@@ -16696,11 +16711,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["path", { d: "M9 20h6", key: "s66wpe" }]
     ]
   };
-  __iconData59.node;
-  var Type = createLucideIcon(__iconData59);
+  __iconData60.node;
+  var Type = createLucideIcon(__iconData60);
 
   // node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-  var __iconData60 = {
+  var __iconData61 = {
     name: "undo-2",
     size: 24,
     node: [
@@ -16708,11 +16723,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
     ]
   };
-  __iconData60.node;
-  var Undo2 = createLucideIcon(__iconData60);
+  __iconData61.node;
+  var Undo2 = createLucideIcon(__iconData61);
 
   // node_modules/lucide-react/dist/esm/icons/user-round.mjs
-  var __iconData61 = {
+  var __iconData62 = {
     name: "user-round",
     size: 24,
     node: [
@@ -16721,11 +16736,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     ],
     aliases: ["user-2"]
   };
-  __iconData61.node;
-  var UserRound = createLucideIcon(__iconData61);
+  __iconData62.node;
+  var UserRound = createLucideIcon(__iconData62);
 
   // node_modules/lucide-react/dist/esm/icons/x.mjs
-  var __iconData62 = {
+  var __iconData63 = {
     name: "x",
     size: 24,
     node: [
@@ -16733,11 +16748,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
     ]
   };
-  __iconData62.node;
-  var X = createLucideIcon(__iconData62);
+  __iconData63.node;
+  var X = createLucideIcon(__iconData63);
 
   // node_modules/lucide-react/dist/esm/icons/zoom-in.mjs
-  var __iconData63 = {
+  var __iconData64 = {
     name: "zoom-in",
     size: 24,
     node: [
@@ -16747,11 +16762,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["line", { x1: "8", x2: "14", y1: "11", y2: "11", key: "durymu" }]
     ]
   };
-  __iconData63.node;
-  var ZoomIn = createLucideIcon(__iconData63);
+  __iconData64.node;
+  var ZoomIn = createLucideIcon(__iconData64);
 
   // node_modules/lucide-react/dist/esm/icons/zoom-out.mjs
-  var __iconData64 = {
+  var __iconData65 = {
     name: "zoom-out",
     size: 24,
     node: [
@@ -16760,8 +16775,8 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ["line", { x1: "8", x2: "14", y1: "11", y2: "11", key: "durymu" }]
     ]
   };
-  __iconData64.node;
-  var ZoomOut = createLucideIcon(__iconData64);
+  __iconData65.node;
+  var ZoomOut = createLucideIcon(__iconData65);
 
   // src/App.jsx
   var import_react52 = __toESM(require_react(), 1);
@@ -17198,10 +17213,10 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   function nombrarPregunta(e3, r2, id) {
     const p2 = r2.preguntas.find((x2) => x2.id === id);
     if (!limpio(p2.nombre) || !/^dato(_\d+)?$/.test(id)) return e3;
-    const k = idDesde(p2.nombre, usados(e3)), nuevo = /^[a-z_]/.test(k) ? k : idDesde(`p ${p2.nombre}`, usados(e3)), n3 = (x2) => x2 === id ? nuevo : x2, t = claveTabla(r2), llave = (f) => !f[t] ? f : { ...f, [t]: f[t].map((y) => Object.fromEntries(Object.entries(y).map(([q, x2]) => [n3(q), x2]))) };
+    const k = idDesde(p2.nombre, usados(e3)), nuevo = /^[a-z_]/.test(k) ? k : idDesde(`p ${p2.nombre}`, usados(e3)), n3 = (x2) => x2 === id ? nuevo : x2, t = claveTabla(r2), llave2 = (f) => !f[t] ? f : { ...f, [t]: f[t].map((y) => Object.fromEntries(Object.entries(y).map(([q, x2]) => [n3(q), x2]))) };
     return {
       ...e3,
-      fuentes: e3.fuentes.map((f) => f.filas.some((x2) => x2[t]) ? { ...f, filas: f.filas.map(llave) } : f),
+      fuentes: e3.fuentes.map((f) => f.filas.some((x2) => x2[t]) ? { ...f, filas: f.filas.map(llave2) } : f),
       repeticiones: repeticionesDe(e3).map((x2) => x2.id === r2.id ? { ...x2, preguntas: x2.preguntas.map((y) => ({ ...saltosDe(y).length ? conSaltos(y, saltosDe(y).map((c) => ({ ...c, v: n3(c.v) }))) : y, id: n3(y.id) })) } : x2),
       variables: e3.variables.map((v) => v.resume?.grupo === r2.id ? { ...v, resume: { ...v.resume, ...v.resume.de && { de: n3(v.resume.de) }, ...v.resume.si && { si: v.resume.si.map((c) => ({ ...c, v: n3(c.v) })) } } } : v)
     };
@@ -18292,11 +18307,54 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     for (; v; ++b)
       v -= d[b] = v % 256, v /= 256;
   };
+  var gzh = function(c, o2) {
+    var fn = o2.filename;
+    c[0] = 31, c[1] = 139, c[2] = 8, c[8] = o2.level < 2 ? 4 : o2.level == 9 ? 2 : 0, c[9] = 3;
+    if (o2.mtime != 0)
+      wbytes(c, 4, Math.floor(new Date(o2.mtime || Date.now()) / 1e3));
+    if (fn) {
+      c[3] = 8;
+      for (var i2 = 0; i2 <= fn.length; ++i2)
+        c[i2 + 10] = fn.charCodeAt(i2);
+    }
+  };
+  var gzs = function(d) {
+    if (d[0] != 31 || d[1] != 139 || d[2] != 8)
+      err(6, "invalid gzip data");
+    var flg = d[3];
+    var st = 10;
+    if (flg & 4)
+      st += (d[10] | d[11] << 8) + 2;
+    for (var zs = (flg >> 3 & 1) + (flg >> 4 & 1); zs > 0; zs -= !d[st++])
+      ;
+    return st + (flg & 2);
+  };
+  var gzl = function(d) {
+    var l = d.length;
+    return (d[l - 4] | d[l - 3] << 8 | d[l - 2] << 16 | d[l - 1] << 24) >>> 0;
+  };
+  var gzhl = function(o2) {
+    return 10 + (o2.filename ? o2.filename.length + 1 : 0);
+  };
   function deflateSync(data, opts) {
     return dopt(data, opts || {}, 0, 0);
   }
   function inflateSync(data, opts) {
     return inflt(data, { i: 2 }, opts && opts.out, opts && opts.dictionary);
+  }
+  function gzipSync(data, opts) {
+    if (!opts)
+      opts = {};
+    var c = crc(), l = data.length;
+    c.p(data);
+    var d = dopt(data, opts, gzhl(opts), 8), s = d.length;
+    return gzh(d, opts), wbytes(d, s - 8, c.d()), wbytes(d, s - 4, l), d;
+  }
+  function gunzipSync(data, opts) {
+    var st = gzs(data), sc = data.length - st - 8, su = gzl(data);
+    if (sc < 0 || su > sc * 1032)
+      err(6, "invalid gzip data");
+    return inflt(data.subarray(st, -8), { i: 2 }, opts && opts.out || new u8(su), opts && opts.dictionary);
   }
   var fltn = function(d, p2, t, o2) {
     for (var k in d) {
@@ -20621,6 +20679,17 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       { en: "mismos", titulo: "Mismos casos", texto: "Lo que cambió en cada caso que está en las dos mediciones, y cuánto cambia la cifra si solo se cuentan ellos." },
       { en: "perdidos", titulo: "Casos perdidos", texto: "Los que no llegaron a la segunda medición. Si un grupo pierde más que el otro, la comparación entre ambos es más débil." },
       { en: "parecido", titulo: "Grupos al inicio", texto: "Qué tan parecidos eran los grupos antes. Una diferencia grande al inicio también puede explicar la del final." }
+    ],
+    fuentes: [
+      { en: "cargar", fijo: true, titulo: "Archivos con datos", texto: "Entran varios a la vez, de Kobo, Excel o LibreOffice. Compás propone qué columna responde cada pregunta y no carga nada hasta que lo aceptas." },
+      { en: "previstas", fijo: true, titulo: "Fuentes previstas", texto: "La lista de quienes deben entregar datos. A cada uno se le envía una página o una plantilla con sus preguntas, y aquí se ve quién falta." },
+      { en: "fuente", titulo: "Fuente cargada", texto: "Al actualizarla con una versión nueva del archivo se muestran las diferencias y se conservan las decisiones." },
+      { en: "preguntas", titulo: "Columnas y preguntas", texto: "Indica si la pregunta de esta fuente equivale a la del estándar. De esa respuesta depende que dos mediciones se puedan comparar." }
+    ],
+    entrega: [
+      { en: "pide", fijo: true, titulo: "Datos que se piden", texto: "Las preguntas y sus respuestas posibles. Si todavía no tienes una hoja, la plantilla trae estas columnas." },
+      { en: "archivo", fijo: true, titulo: "Archivo", texto: "Elige tu hoja como la tienes. Las columnas se emparejan con las preguntas y puedes corregirlo antes de cargar." },
+      { en: "devolver", fijo: true, titulo: "Devolución", texto: "Descarga el archivo de entrega y envíalo a quien te pidió la información. Los datos por revisar que no conozcas pueden quedar pendientes." }
     ],
     estandar: [
       { en: "variables", fijo: true, titulo: "Variables", texto: "Lo que se pregunta o se calcula en cada registro. Arrastra el punto de una variable hasta un indicador para unirlos." },
@@ -31051,7 +31120,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
         copiar({ id: p2.id, texto: t });
       }
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("section", { className: "bloque", "aria-label": "Fuentes previstas", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("section", { className: "bloque", "aria-label": "Fuentes previstas", "data-ayuda": "previstas", children: [
       /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
         /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("h2", { children: "Fuentes previstas" }),
@@ -31494,8 +31563,8 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
     };
     const pedidos = (0, import_react41.useMemo)(() => estadoPedidos(e3, orden, hoyIso()), [e3, orden]);
     return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Encabezado, { titulo: "Fuentes", detalle: `${contar2(e3.fuentes.length, "fuente", "fuentes")}${pedidos.some((x2) => x2.estado !== "recibida") ? `, ${pedidos.filter((x2) => x2.estado !== "recibida").length} por recibir` : ""}` }),
-      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { className: "bloque", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Encabezado, { titulo: "Fuentes", detalle: `${contar2(e3.fuentes.length, "fuente", "fuentes")}${pedidos.some((x2) => x2.estado !== "recibida") ? `, ${pedidos.filter((x2) => x2.estado !== "recibida").length} por recibir` : ""}`, recorrido: "fuentes" }),
+      /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { className: "bloque", "data-ayuda": "cargar", children: [
         /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: cx("soltar", encima && "es-encima"), onDragOver: (x2) => {
           x2.preventDefault();
           ponerEncima(true);
@@ -31525,7 +31594,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
         /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h2", { children: m.nombre }),
         l.map((f) => {
           const n3 = pend(f), de2 = pedidos.find((x2) => x2.fuente === f.id);
-          return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("article", { className: "bloque bloque--fuente", "aria-label": f.nombre, children: [
+          return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("article", { className: "bloque bloque--fuente", "data-ayuda": "fuente", "aria-label": f.nombre, children: [
             /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
               /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h3", { children: f.nombre }),
@@ -31556,7 +31625,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
               x2.nombre,
               '" por su código.'
             ] }, x2.nombre)),
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("details", { className: "fuente__detalle", open: sinConfirmar(f) || void 0, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("details", { className: "fuente__detalle", "data-ayuda": "preguntas", open: sinConfirmar(f) || void 0, children: [
               /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("summary", { children: [
                 "Columnas y preguntas ",
                 /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("span", { children: estadoPreguntas(f) })
@@ -31841,6 +31910,46 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
   // src/modulos/medicion/estudios.jsx
   var import_react42 = __toESM(require_react(), 1);
 
+  // src/datos/cifrado.js
+  var TIPO_ESTUDIO = "compas-estudio";
+  var TIPO_CIFRADO = "compas-estudio-cifrado";
+  var MINIMO2 = 8;
+  var VUELTAS = 6e5;
+  var TOPE2 = 5e6;
+  var aTexto2 = (b) => {
+    let s = "";
+    for (let i2 = 0; i2 < b.length; i2 += 32768) s += String.fromCharCode(...b.subarray(i2, i2 + 32768));
+    return btoa(s);
+  };
+  var aBytes2 = (t) => Uint8Array.from(atob(t), (x2) => x2.charCodeAt(0));
+  var sePuedeCifrar = () => Boolean(globalThis.crypto?.subtle);
+  async function llave(clave2, sal, vueltas) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(clave2.normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: sal, iterations: vueltas }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function cifrar(objeto, clave2) {
+    const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const datos = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await llave(clave2, sal, VUELTAS), gzipSync(new TextEncoder().encode(JSON.stringify(objeto))));
+    return { tipo: TIPO_CIFRADO, formato: 1, vueltas: VUELTAS, sal: aTexto2(sal), iv: aTexto2(iv), datos: aTexto2(new Uint8Array(datos)) };
+  }
+  async function descifrar(x2, clave2) {
+    if (!sePuedeCifrar()) throw new Error("este navegador no puede abrir archivos con contraseña desde esta página");
+    let sal, iv, datos;
+    try {
+      [sal, iv, datos] = [x2.sal, x2.iv, x2.datos].map(aBytes2);
+    } catch {
+      throw new Error("el archivo está dañado");
+    }
+    if (!Number.isInteger(x2.vueltas) || x2.vueltas < 1 || x2.vueltas > TOPE2 || !sal.length || !iv.length) throw new Error("el archivo está dañado");
+    const k = await llave(clave2, sal, x2.vueltas);
+    try {
+      datos = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, k, datos);
+    } catch {
+      throw Object.assign(new Error("la contraseña no corresponde a este archivo, o el archivo cambió"), { clave: true });
+    }
+    return JSON.parse(new TextDecoder().decode(gunzipSync(new Uint8Array(datos))));
+  }
+
   // src/datos/estudios.js
   var PREFIJO2 = "compas.estudio.";
   var deposito2 = (a) => a ?? globalThis.localStorage;
@@ -31880,15 +31989,20 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
 
   // src/modulos/medicion/estudios.jsx
   var import_jsx_runtime44 = __toESM(require_jsx_runtime(), 1);
-  var TIPO = "compas-estudio";
   var semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n3) => n3.toString(36)).join("");
   function Estudios({ e: vista, ir }) {
     const { indicador: _elegido, ...e3 } = vista;
-    const [confirmar, pedir] = (0, import_react42.useState)(null), [error, ponerError] = (0, import_react42.useState)(""), [otros, listar] = (0, import_react42.useState)(listarEstudios), entrada = (0, import_react42.useRef)(null), [perdido, ponerPerdido] = (0, import_react42.useState)(sinAbrir), [union, juntar] = (0, import_react42.useState)(null), segunda = (0, import_react42.useRef)(null);
+    const [confirmar, pedir] = (0, import_react42.useState)(null), [error, ponerError] = (0, import_react42.useState)(""), [otros, listar] = (0, import_react42.useState)(listarEstudios), entrada = (0, import_react42.useRef)(null), [perdido, ponerPerdido] = (0, import_react42.useState)(sinAbrir), [union, juntar] = (0, import_react42.useState)(null), segunda = (0, import_react42.useRef)(null), [protegido, conClave] = (0, import_react42.useState)(null);
     const copia = cambiosDesdeCopia(e3), visibles = otros.filter((x2) => x2.id !== e3.semilla);
-    const guardar2 = () => {
-      bajar(`estudio-${idDesde(e3.nombre)}-${hoyIso()}.json`, JSON.stringify({ tipo: TIPO, formato: 1, estudio: e3 }), "application/json");
-      cambiarEstudio((x2) => ({ copia: registrarCopia(x2, hoyIso()) }));
+    const registrar = () => cambiarEstudio((x2) => ({ copia: registrarCopia(x2, hoyIso()) })), archivo = (con) => `estudio-${idDesde(e3.nombre)}-${hoyIso()}${con}.json`, sobre = () => ({ tipo: TIPO_ESTUDIO, formato: 1, estudio: e3 });
+    const guardar2 = async () => {
+      if (await bajar(archivo(""), JSON.stringify(sobre()), "application/json") === "listo") registrar();
+    };
+    const guardarConClave = async (clave2) => {
+      if (await bajar(archivo("-con-contrasena"), JSON.stringify(await cifrar(sobre(), clave2)), "application/json") === "listo") {
+        registrar();
+        conClave(null);
+      }
     };
     const pasarA = (c, sinConservar) => {
       if (!e3.ejemplo && !sinConservar && !conservarEstudio(e3, c.estudio.semilla === e3.semilla ? `${e3.semilla}-${Date.now()}` : e3.semilla, (/* @__PURE__ */ new Date()).toISOString())) return pedir({ ...c, lleno: true });
@@ -31898,27 +32012,31 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
       listar(listarEstudios());
       if (c.ir) ir(c.ir);
     };
-    const abrir = async (f) => {
-      ponerError("");
-      try {
-        const x2 = JSON.parse(await f.text());
-        if (x2.tipo !== TIPO) throw new Error("El archivo no es un estudio de Compás");
-        pasarA({ estudio: revisarEstudio(x2.estudio), texto: `"${x2.estudio.nombre}" abierto` });
-      } catch (x2) {
-        ponerError(`${f.name}: ${x2 instanceof SyntaxError ? "el archivo no es un estudio de Compás" : x2.message}.`);
-      }
-    };
-    const leerOtra = async (f) => {
+    const usar = { abrir: (x2) => pasarA({ estudio: revisarEstudio(x2.estudio), texto: `"${x2.estudio.nombre}" abierto` }), unir: (x2, nombre) => {
+      const otra = revisarEstudio(x2.estudio), r2 = unirCopia(e3, otra);
+      if (r2.error) throw new Error(r2.error);
+      juntar({ archivo: nombre, otra });
+    } };
+    const abrir = async (f, para) => {
       ponerError("");
       juntar(null);
       try {
         const x2 = JSON.parse(await f.text());
-        if (x2.tipo !== TIPO) throw new Error("El archivo no es un estudio de Compás");
-        const otra = revisarEstudio(x2.estudio), r2 = unirCopia(e3, otra);
-        if (r2.error) throw new Error(r2.error);
-        juntar({ archivo: f.name, otra });
+        if (x2?.tipo === TIPO_CIFRADO) return conClave({ archivo: f.name, cifrado: x2, para });
+        if (x2?.tipo !== TIPO_ESTUDIO) throw new Error("El archivo no es un estudio de Compás");
+        usar[para](x2, f.name);
       } catch (x2) {
         ponerError(`${f.name}: ${x2 instanceof SyntaxError ? "el archivo no es un estudio de Compás" : x2.message}.`);
+      }
+    };
+    const abrirConClave = async (clave2) => {
+      const { archivo: nombre, cifrado, para } = protegido, x2 = await descifrar(cifrado, clave2);
+      conClave(null);
+      try {
+        if (x2?.tipo !== TIPO_ESTUDIO) throw new Error("el archivo no es un estudio de Compás");
+        usar[para](x2, nombre);
+      } catch (y) {
+        ponerError(`${nombre}: ${y.message}.`);
       }
     };
     const traer = (x2) => {
@@ -31935,13 +32053,14 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("div", { className: "botones", children: [
         /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { icono: Download, onClick: guardar2, children: "Guardar en un archivo" }),
+        /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { icono: LockKeyhole, motivo: sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página", onClick: () => conClave({ para: "guardar" }), children: "Guardar con contraseña" }),
         /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("input", { ref: entrada, type: "file", accept: ".json", hidden: true, "aria-label": "Archivo de un estudio", onChange: (x2) => {
-          if (x2.target.files[0]) abrir(x2.target.files[0]);
+          if (x2.target.files[0]) abrir(x2.target.files[0], "abrir");
           x2.target.value = "";
         } }),
         /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { icono: FolderOpen, onClick: () => entrada.current.click(), children: "Abrir un archivo" }),
         /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("input", { ref: segunda, type: "file", accept: ".json", hidden: true, "aria-label": "Copia para unir", onChange: (x2) => {
-          if (x2.target.files[0]) leerOtra(x2.target.files[0]);
+          if (x2.target.files[0]) abrir(x2.target.files[0], "unir");
           x2.target.value = "";
         } }),
         /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { icono: Combine, onClick: () => segunda.current.click(), children: "Unir otra copia" }),
@@ -31980,6 +32099,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
           ] })
         ] }, x2.id)) })
       ] }),
+      protegido && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Clave, { nuevo: protegido.para === "guardar", titulo: protegido.para === "guardar" ? "Guardar con contraseña" : protegido.archivo, cerrar: () => conClave(null), aceptar: protegido.para === "guardar" ? guardarConClave : abrirConClave }),
       confirmar?.borrar && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Dialogo, { titulo: `Borrar "${confirmar.borrar.nombre}"`, alCerrar: () => pedir(null), acciones: /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)(import_jsx_runtime44.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { onClick: () => pedir(null), children: "Cancelar" }),
         /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { tipo: "principal", onClick: () => {
@@ -32003,6 +32123,35 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
         '" no cabe junto a los demás. Al reemplazarlo deja de estar en este navegador. Guárdalo antes en un archivo.'
       ] }) })
     ] });
+  }
+  function Clave({ nuevo, titulo, cerrar, aceptar }) {
+    const [clave2, poner4] = (0, import_react42.useState)(""), [otra, ponerOtra] = (0, import_react42.useState)(""), [error, ponerError] = (0, import_react42.useState)(""), [enCurso, esperar] = (0, import_react42.useState)(false);
+    const falta2 = !clave2 ? "Falta la contraseña" : !nuevo ? "" : [...clave2].length < MINIMO2 ? `La contraseña necesita ${MINIMO2} caracteres o más` : clave2 !== otra ? "Las dos contraseñas no coinciden" : "";
+    const enviar = async (x2) => {
+      x2?.preventDefault();
+      if (falta2 || enCurso) return;
+      esperar(true);
+      ponerError("");
+      try {
+        await aceptar(clave2);
+      } catch (y) {
+        ponerError(`No se pudo ${nuevo ? "guardar" : "abrir"}: ${y.message}.`);
+      }
+      esperar(false);
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Dialogo, { titulo, alCerrar: cerrar, acciones: /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)(import_jsx_runtime44.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { onClick: cerrar, children: "Cancelar" }),
+      /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { tipo: "principal", motivo: falta2, "aria-busy": enCurso, onClick: () => enviar(), children: nuevo ? "Guardar archivo" : "Abrir archivo" })
+    ] }), children: /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("form", { className: "clave", onSubmit: enviar, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("p", { children: nuevo ? "Sin la contraseña, el archivo no se puede abrir. Compás no la guarda ni puede recuperarla. Envíala por un medio distinto al del archivo." : "Este estudio está protegido con una contraseña." }),
+      /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Campo, { rotulo: "Contraseña", children: /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("input", { type: "password", autoComplete: nuevo ? "new-password" : "off", autoFocus: true, value: clave2, onChange: (x2) => {
+        poner4(x2.target.value);
+        ponerError("");
+      } }) }),
+      nuevo && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Campo, { rotulo: "Repetir la contraseña", children: /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("input", { type: "password", autoComplete: "new-password", value: otra, onChange: (x2) => ponerOtra(x2.target.value) }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("button", { type: "submit", hidden: true }),
+      error && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error })
+    ] }) });
   }
 
   // src/modulos/medicion/inicio.jsx
@@ -34050,8 +34199,8 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       if (await bajar(`entrega-${idDesde(p2.nombre)}-${p2.medicion}.json`, JSON.stringify(entregaDe(e3, encargo.estandar)), "application/json") === "listo") cambiarEstudio({ bajada: { fecha: hoyIso(), version } });
     };
     return /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Encabezado, { titulo: p2.nombre, detalle: [e3.nombre, nombreMedicion(p2.medicion).toLowerCase()].join(", ") }),
-      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "bloque", "aria-label": "Archivo", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Encabezado, { titulo: p2.nombre, detalle: [e3.nombre, nombreMedicion(p2.medicion).toLowerCase()].join(", "), recorrido: "entrega", ofrecer: true }),
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "bloque", "aria-label": "Archivo", "data-ayuda": "archivo", children: [
         /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "bloque__titulo", children: [
           /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("h2", { children: "Archivo" }),
           /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("p", { children: [
@@ -34091,7 +34240,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
         error && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
         previa && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Previa, { externo: true, e: e3, previa, poner: poner4, cargar, reemplazo, actualizar, pedidos: [], cancelar: () => poner4(null) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "bloque", "aria-label": "Devolución", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "bloque", "aria-label": "Devolución", "data-ayuda": "devolver", children: [
         /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "bloque__titulo", children: [
           /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("h2", { children: "Devolución" }),
           /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { children: "El archivo de entrega lleva solo las columnas emparejadas y tus correcciones. Las demás columnas de tu hoja no se incluyen." })
@@ -34109,7 +34258,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
           /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { children: vigente ? "Envía ese archivo a quien te pidió la información." : "Hiciste cambios después de descargarla. Descárgala otra vez." })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "bloque", "aria-label": "Datos que se piden", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "bloque", "aria-label": "Datos que se piden", "data-ayuda": "pide", children: [
         /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
           /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("h2", { children: "Datos que se piden" }),

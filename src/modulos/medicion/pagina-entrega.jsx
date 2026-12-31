@@ -59,8 +59,8 @@ function Entrega({ e, orden, n, encargo, revisar }) {
   const bajarla = async () => { if ((await bajar(`entrega-${idDesde(p.nombre)}-${p.medicion}.json`, JSON.stringify(entregaDe(e, encargo.estandar)), "application/json")) === "listo") cambiarEstudio({ bajada: { fecha: hoyIso(), version } }); };
   return (
     <div className="vista">
-      <Encabezado titulo={p.nombre} detalle={[e.nombre, nombreMedicion(p.medicion).toLowerCase()].join(", ")} />
-      <section className="bloque" aria-label="Archivo">
+      <Encabezado titulo={p.nombre} detalle={[e.nombre, nombreMedicion(p.medicion).toLowerCase()].join(", ")} recorrido="entrega" ofrecer />
+      <section className="bloque" aria-label="Archivo" data-ayuda="archivo">
         <div className="bloque__titulo"><h2>Archivo</h2><p>{[p.responsable && `Responsable: ${p.responsable}`, parteEnTexto(e, p), p.limite && `Fecha límite: ${fecha(p.limite)}`].filter(Boolean).join(". ")}{(p.responsable || p.parte || p.limite) && "."}</p></div>
         {f && !previa && <p><b>{f.archivo}</b>, {contar(f.filas.length, "registro", "registros")}</p>}
         {!previa && fuera.length > 0 && <div className="aviso aviso--medio"><div><p>{contar(fuera.length, "registro no es", "registros no son")} de {parteEnTexto(e, p)}, que es lo que se te pide.</p>{fuera.length < f.filas.length && <Boton tipo="enlace" onClick={quitarFuera}>Retirar {fuera.length === 1 ? "ese registro" : `esos ${fuera.length} registros`} de la entrega</Boton>}</div></div>}
@@ -71,13 +71,13 @@ function Entrega({ e, orden, n, encargo, revisar }) {
         {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
         {previa && <Previa externo e={e} previa={previa} poner={poner} cargar={cargar} reemplazo={reemplazo} actualizar={actualizar} pedidos={[]} cancelar={() => poner(null)} />}
       </section>
-      <section className="bloque" aria-label="Devolución">
+      <section className="bloque" aria-label="Devolución" data-ayuda="devolver">
         <div className="bloque__titulo"><h2>Devolución</h2><p>El archivo de entrega lleva solo las columnas emparejadas y tus correcciones. Las demás columnas de tu hoja no se incluyen.</p></div>
         {n > 0 && <div className="aviso aviso--medio"><div><p>{n === 1 ? "Queda 1 dato" : `Quedan ${n} datos`} por revisar. Si no conoces la respuesta, puedes entregar así.</p><Boton tipo="enlace" onClick={revisar}>Revisar</Boton></div></div>}
         <div className="botones"><Boton tipo="principal" icono={Download} motivo={f ? "" : "Falta cargar el archivo"} onClick={bajarla}>Descargar entrega</Boton></div>
         {e.bajada && f && <div className="vigencia"><Resultado r={vigente ? { tono: "bien", nombre: "Entrega descargada" } : { tono: "medio", nombre: "Entrega desactualizada" }} /><p>{vigente ? "Envía ese archivo a quien te pidió la información." : "Hiciste cambios después de descargarla. Descárgala otra vez."}</p></div>}
       </section>
-      <section className="bloque" aria-label="Datos que se piden">
+      <section className="bloque" aria-label="Datos que se piden" data-ayuda="pide">
         <div className="bloque__titulo bloque__titulo--accion"><div><h2>Datos que se piden</h2><p>Una fila por {e.uno || "registro"}.</p></div>{!f && <Boton icono={FileCheck2} onClick={() => bajar(`plantilla-${idDesde(p.nombre)}-${p.medicion}.xlsx`, escribirXlsx(hojasDePlantilla(e, p, encargo.casos)))}>Descargar plantilla de Excel</Boton>}</div>
         <table className="tabla tabla--apila"><thead><tr><th scope="col">Dato</th><th scope="col">Pregunta</th><th scope="col">Respuesta</th></tr></thead><tbody>
           {preguntasDelPedido(e, p).map((v) => <tr key={v.id}><td><b>{nombreVariable(v)}</b></td><td data-r="Pregunta">{enunciado(e, v)}{v.ayuda && <small>{v.ayuda}</small>}</td><td data-r="Respuesta">{v.opciones ? enLista(v.opciones.map((o) => o.rotulo)).replace(/ y ([^,]*)$/, " o $1") : reglaDe(v)}</td></tr>)}</tbody></table>
