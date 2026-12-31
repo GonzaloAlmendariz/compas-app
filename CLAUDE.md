@@ -4,7 +4,7 @@ Escrito el 30 dic 2026. Reemplaza a `PROMPT.md` y a `PROPUESTA.md`, que quedan c
 
 ## Qué es Compás
 
-Una app para construir indicadores, líneas base y evaluaciones con información que llega desordenada.
+Una app para definir una medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Sirve para indicadores, líneas base y evaluaciones, también con información que llega desordenada.
 
 1. Se define el indicador y las variables que necesita.
 2. De esa definición sale el formulario de Kobo. El formulario hace que todos registren lo mismo y de la misma forma.
@@ -31,7 +31,7 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 ## Decidido por Gonzalo
 
 - El nombre es "Compás".
-- El propósito es el de P1: Compás parte del indicador y el formulario de Kobo ordena la información (D1). Evaluar con ficha es un caso, no el propósito.
+- El propósito es el de P1: no solo medir, también definir la medición y estandarizarla mediante la construcción de formularios. Compás parte del indicador y el formulario de Kobo ordena la información (D1). Evaluar con ficha es un caso, no el propósito.
 - La letra del nombre se construye con circunferencias exactas, en grosor "Media", con la "á" en el color de marca.
 - El logo es la "á" con tilde.
 - La paleta es "Índigo y gris azulado", con marca `#4347B0`.
