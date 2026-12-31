@@ -96,8 +96,10 @@ function Seccion({ e, s, otras, acciones: a, arrastre, plegado, abierta, childre
 
 const Motivo = ({ texto }) => <p className="fila__motivo">{texto}</p>;
 function Pregunta({ antes, tras, ...x }) { return <>{antes}<Reactivo {...x} />{tras}</>; }
+/** Para qué se usa una pregunta. Varios indicadores se cuentan, para que la fila no crezca. */
+const paraQue = (u) => { const l = u.filter((x) => x.tipo === "indicador"), otros = u.filter((x) => x.tipo !== "indicador").map((x) => x.nombre); return [...(l.length > 1 ? [`${l.length} indicadores`] : l.map((x) => x.nombre)), ...(otros.length > 2 ? [otros[0], `y ${otros.length - 1} usos más`] : otros)].join(", ").replace(", y ", " y "); };
 function Reactivo({ e, v, abierta, usos: u, acciones: a, arrastre }) {
-  const I = iconoDe(v), apoyo = v.clase === "calculada" ? `Calculada: ${formula(e, v)}` : v.resume ? resumenEnTexto(e, v) : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi(e, v) : u.map((x) => x.nombre).join(", ");
+  const I = iconoDe(v), apoyo = v.clase === "calculada" ? `Calculada: ${formula(e, v)}` : v.resume ? resumenEnTexto(e, v) : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi(e, v) : paraQue(u);
   return <li className={cx("reactivo", !u.length && "reactivo--suelto", abierta && "reactivo--abierto", claseArrastre(arrastre?.donde, v.id))} data-fila={arrastre && v.id}>
     {arrastre?.donde?.destino === v.id && arrastre.donde.motivo && <Motivo texto={arrastre.donde.motivo} />}
     <div className="reactivo__fila">{arrastre && <Asa alIniciar={arrastre.iniciar(v.id)} />}<button type="button" className="reactivo__texto" aria-expanded={abierta} onClick={() => a.elegir(abierta ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.clase === "calculada" || v.resume ? v.nombre || "Resumen sin nombre" : enCitas(v.pregunta, (id) => nombreCitado(e, id)) || "Sin pregunta"}<small>{apoyo}</small></span></button>

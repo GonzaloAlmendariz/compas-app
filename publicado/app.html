@@ -30325,7 +30325,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   function EditorVariable({ e: e3, v, orden, acciones: a }) {
     const poner4 = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e3).get(v.id), saltos = posiblesSaltos(e3, v.id), numericas = operandos(e3, v.id), nombre = nombreVariable(v), entero3 = v.clase === "entero" && !esFecha(v);
     return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "editor", children: [
-      conOpciones(v) ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Respuesta", nota: bloqueada(e3, v.id) ? "No cambia: hay datos o una definición fijada" : "", children: (p2) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("select", { ...p2, value: v.clase, disabled: bloqueada(e3, v.id), title: bloqueada(e3, v.id) ? "Hay datos o una definición fijada" : void 0, onChange: (x2) => a.clase(v.id, x2.target.value), children: ["opciones", "multiple"].map((c) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: c, children: CLASES2[c] }, c)) }) }) : /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: "apagado", children: esConteo(v) ? "Conteo" : esTotal(v) ? v.media ? "Promedio" : "Total" : v.resume ? "Resumen" : esFecha(v) ? "Fecha" : esTiempo(v) ? "Tiempo entre dos fechas" : CLASES2[v.clase] }),
+      conOpciones(v) && bloqueada(e3, v.id) ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: "apagado", children: [
+        CLASES2[v.clase],
+        ". No cambia: hay datos o una definición fijada"
+      ] }) : conOpciones(v) ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Respuesta", children: (p2) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("select", { ...p2, value: v.clase, onChange: (x2) => a.clase(v.id, x2.target.value), children: ["opciones", "multiple"].map((c) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: c, children: CLASES2[c] }, c)) }) }) : /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: "apagado", children: esConteo(v) ? "Conteo" : esTotal(v) ? v.media ? "Promedio" : "Total" : v.resume ? "Resumen" : esFecha(v) ? "Fecha" : esTiempo(v) ? "Tiempo entre dos fechas" : CLASES2[v.clase] }),
       /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Nombre de la variable", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "text", autoFocus: a.abrir === `variable:${v.id}`, onFocus: a.yaAbierta, value: v.nombre, placeholder: v.pregunta, onChange: (x2) => poner4({ nombre: x2.target.value }), onBlur: () => a.nombrarColumna(v) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(EnSimulados, { e: e3, variable: v.id }),
       v.clase !== "codigo" && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Respuestas2, { e: e3, v, orden }),
@@ -34341,8 +34344,12 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       tras
     ] });
   }
+  var paraQue = (u) => {
+    const l = u.filter((x2) => x2.tipo === "indicador"), otros = u.filter((x2) => x2.tipo !== "indicador").map((x2) => x2.nombre);
+    return [...l.length > 1 ? [`${l.length} indicadores`] : l.map((x2) => x2.nombre), ...otros.length > 2 ? [otros[0], `y ${otros.length - 1} usos más`] : otros].join(", ").replace(", y ", " y ");
+  };
   function Reactivo({ e: e3, v, abierta, usos: u, acciones: a, arrastre }) {
-    const I = iconoDe(v), apoyo = v.clase === "calculada" ? `Calculada: ${formula(e3, v)}` : v.resume ? resumenEnTexto(e3, v) : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi(e3, v) : u.map((x2) => x2.nombre).join(", ");
+    const I = iconoDe(v), apoyo = v.clase === "calculada" ? `Calculada: ${formula(e3, v)}` : v.resume ? resumenEnTexto(e3, v) : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi(e3, v) : paraQue(u);
     return /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("li", { className: cx("reactivo", !u.length && "reactivo--suelto", abierta && "reactivo--abierto", claseArrastre(arrastre?.donde, v.id)), "data-fila": arrastre && v.id, children: [
       arrastre?.donde?.destino === v.id && arrastre.donde.motivo && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Motivo, { texto: arrastre.donde.motivo }),
       /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("div", { className: "reactivo__fila", children: [
