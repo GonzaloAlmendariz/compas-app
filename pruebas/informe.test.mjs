@@ -323,3 +323,17 @@ test("presentación: un cruce con más de 12 categorías va solo en su tabla", (
   const f = (n) => ({ nombre: "Zona", filas: Array(n).fill(0) }), M = { indicadores: [1, 2], panorama: [{ cruce: "Zona" }] };
   assert.deepEqual([soloEnTabla(M, f(12)), soloEnTabla(M, f(13)), soloEnTabla({ ...M, panorama: [] }, f(13)), soloEnTabla({ ...M, indicadores: [1, 2, 3, 4, 5] }, f(3))], [false, true, false, true]);
 });
+
+test("informe: con muchos indicadores, cada uno va en una fila y no se pierde ninguna cifra", () => {
+  const e = structuredClone(ESTUDIO_EJEMPLO), deBase = e.indicadores; e.indicadores = [0, 1, 2].flatMap((k) => deBase.map((i) => ({ ...structuredClone(i), id: `${i.id}${k || ""}`, nombre: `${i.nombre}${k ? `, copia ${k}` : ""}` })));
+  e.informe = { ...e.informe, numerar: true, textos: {}, comentarios: { [`${deBase[1].id}2`]: "Un comentario" } }; const n = e.indicadores.length, m = informe(e, ordenar(e), HOY); assert.equal(n, 12);
+  const P = m.panorama.find((x) => x.filas.length === 6), [t, ...mas] = tablasDePanorama(P); assert.equal(mas.length, 0); assert.equal(t.filas.length, 13); assert.deepEqual(t.filas[0], ["Indicador", ...P.filas.map((f) => f.nombre), "Total"]);
+  const partes = tablasDePanorama(P, 5); assert.deepEqual(partes.map((x) => [x.filas.length, x.parte]), [[5, ", 1 de 3"], [5, ", 2 de 3"], [5, ", 3 de 3"]]);
+  partes.flatMap((x) => x.filas.slice(1)).forEach((f, i) => { const x = P.indicadores[i]; assert.ok(f[0].startsWith(x.indicador)); P.filas.forEach((q, c) => assert.ok(q.celdas[i] ? f[c + 1].startsWith(x.pc(q.celdas[i].v.cifra)) : f[c + 1] === "Sin dato")); assert.ok(f.at(-1).startsWith(x.pc(x.ultima.cifra))); });
+  partes.forEach((x, p) => { for (let i = 1; i < 5; i++) for (let c = 1; c < 7; c++) assert.equal(Boolean(x.fondo(i, c)), Boolean(P.filas[c - 1].celdas[p * 4 + i - 1]?.nivel)); assert.equal(x.fondo(1, 7), ""); assert.equal(x.fondo(0, 1), ""); });
+  // Solo el comentado tiene lámina propia, con el panel de color de 384 de ancho. Los otros once están en las tablas
+  const propias = laminasDe(m, HOY).map((l) => JSON.stringify(l)).filter((l) => l.includes('"w":384,')); assert.ok(propias.length >= 1); assert.ok(propias.every((l) => l.includes(`${deBase[1].nombre}, copia 2`)));
+  const w = bienArmado(escribirInforme(m, HOY))["word/document.xml"], lista = w.match(/<w:hyperlink w:anchor="_TocN\d+"[^>]*><w:r><w:t>Tabla /g).length, todas = w.match(/SEQ Tabla /g).length;
+  assert.ok(todas > 40 && lista < todas); assert.match(w, /Las tablas de los anexos no están en esta lista/); assert.match(w, /\\c "Tabla" \\b CuerpoDelInforme/); assert.equal(w.match(/w:name="CuerpoDelInforme"/g).length, 1); assert.equal(w.match(/w:id="8999"/g).length, 2); assert.doesNotMatch(w, /<!--/);
+  assert.ok(m.limitaciones.some((x) => /^Todos los indicadores, salvo estos: /.test(x)), "los añadidos después de fijar son 8 de 12"); bienArmado(escribirPresentacion(m, HOY)); assert.match(escribirLectura(m, HOY), /Todos los indicadores, cierre/);
+});

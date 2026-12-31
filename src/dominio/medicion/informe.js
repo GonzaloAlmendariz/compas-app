@@ -158,7 +158,9 @@ function resultado(e, orden, quitar, fuera) {
 function juntas(l, sinRangos) {
   // Los primeros límites de cada indicador son los rangos de sus mediciones con datos por completar
   const m = new Map(); for (const x of l) for (const t of sinRangos ? limitesAparte(x) : x.limites) m.set(t, [...(m.get(t) ?? []), x.indicador]);
-  return [...m].map(([t, n]) => (n.length === l.length ? t : `${enLista(n)}. ${t}`));
+  // Si toca a más de la mitad de una lista larga, se nombran los demás
+  const aQuien = (n) => { const resto = l.map((x) => x.indicador).filter((x) => !n.includes(x)); return l.length > 5 && n.length > resto.length ? `Todos los indicadores, salvo ${resto.length === 1 ? "" : "estos: "}${enLista(resto)}` : enLista(n); };
+  return [...m].map(([t, n]) => (n.length === l.length ? t : `${aQuien(n)}. ${t}`));
 }
 /** Los grupos en la primera medición, con los indicadores del informe, y los casos que no llegaron a la última. null si no hay nada que decir. */
 function alInicio(e, orden, [a, b], elegidos) {

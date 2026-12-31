@@ -16,6 +16,7 @@ export const AN = 1280, AL = 720;
 const P = `${NS}/presentationml/2006/main`, U = 9525; // medidas en px de una lámina de 1280 × 720
 const pc = (x) => (x === null ? "Sin dato" : `${redondear(x, 1).toFixed(1)}\u00a0%`), signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${redondear(Math.abs(x), 1).toFixed(1)}`;
 const FILAS = 6; // indicadores por lámina
+const MUCHOS = 8; // con más indicadores, solo los comentados tienen lámina propia
 const MAX = 6; // categorías por lámina: con más, la siguiente continúa la lista
 const limpia = (c) => `<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`;
 const run = (t, s, c, b) => `<a:r><a:rPr lang="es-PE" sz="${Math.round(s * 75)}" b="${b ? 1 : 0}">${limpia(c)}<a:latin typeface="${LETRA}"/><a:cs typeface="${LETRA}"/></a:rPr><a:t>${esc(t)}</a:t></a:r>`;
@@ -31,11 +32,11 @@ function lamina() {
     texto: (x, y, w, h, parrafos, { titulo, ancla = "t", lado = "l", tras = 0, vinetas } = {}) => piezas.push({ clase: "texto", x, y, w, h, parrafos, titulo, ancla, lado, tras, vinetas }),
     grafico: (x, y, w, h, g, texto) => piezas.push({ clase: "grafico", x, y, w, h, g, texto }),
     /** filas: textos, la primera es la cabecera. anchos en px. fondo(fila, columna): color de la celda o vacío. hasta: con pocas filas, la letra crece mientras la tabla no pase de esa altura. Una fila con nombres largos es más alta y, si la tabla no cabe, la letra se reduce. */
-    tabla: (x, y, anchos, filas, alto, { altoCabeza = alto, fondo, hasta = 0, llana = false } = {}) => {
+    tabla: (x, y, anchos, filas, alto, { altoCabeza = alto, fondo, fuerte, hasta = 0, llana = false } = {}) => {
       const n = filas.length - 1, tope = (hasta || FONDO) - y, suma = (l) => l.reduce((q, b) => q + b, 0);
       const altos = (c) => filas.map((q, i) => Math.ceil(Math.max(i ? Math.floor(alto * c) : altoCabeza * Math.min(1, c), altoDeFila(q, i, anchos, c))));
       let crece = Math.max(1, Math.min(1.25, (tope - altoCabeza) / (alto * n))); while (crece > 0.6 && suma(altos(crece)) > tope) crece = Math.max(0.6, crece - 0.05);
-      const l = altos(crece); piezas.push({ clase: "tabla", x, y, w: suma(anchos), h: suma(l), anchos, filas, altos: l, fondo, crece, ...(llana && { llana }) });
+      const l = altos(crece); piezas.push({ clase: "tabla", x, y, w: suma(anchos), h: suma(l), anchos, filas, altos: l, fondo, fuerte, crece, ...(llana && { llana }) });
     },
     logo: (x, y, w, h) => piezas.push({ clase: "logo", x, y, w, h }),
     /** n: número de la imagen en el informe */
@@ -51,7 +52,7 @@ function altoDeFila(celdas, i, anchos, crece) {
   return 12 + Math.max(...celdas.map((t, j) => String(t).split("\n").reduce((a, linea, k) => { const s = letraDeTabla({ crece }, i, k); return a + Math.max(1, Math.ceil((linea.length * s * 0.54) / (anchos[j] - 22))) * s * 1.2; }, 0)));
 }
 /** Con fondo, la tabla resalta las categorías y el total. Sin él, todo menos la última columna. */
-export const negrita = (f, i, j) => !f.llana && (f.fondo ? !j || i === f.filas.length - 1 : j < f.anchos.length - 1);
+export const negrita = (f, i, j) => !f.llana && (f.fuerte ? f.fuerte(i, j) : f.fondo ? !j || i === f.filas.length - 1 : j < f.anchos.length - 1);
 const marco = ({ x, y, w, h }) => `<a:off x="${Math.round(x * U)}" y="${Math.round(y * U)}"/><a:ext cx="${Math.round(w * U)}" cy="${Math.round(h * U)}"/>`;
 const cuadro = (f, id, nombre, texto, rid) => `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${nombre}" descr="${esc(texto)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>${imagen(rid, Math.round(f.w * U), Math.round(f.h * U), "p").replace('<a:off x="0" y="0"/>', `<a:off x="${Math.round(f.x * U)}" y="${Math.round(f.y * U)}"/>`)}</p:pic>`;
 const xml = {
@@ -108,13 +109,14 @@ export function laminasDe(M, hoy) {
     const b = barrasDe(M); if (b) for (let i = 0; i < b.filas.length; i += FILAS) { const s = nueva(), f = b.filas.slice(i, i + FILAS); titulo(s, "Indicadores en porcentaje"); s.grafico(56, 130, AN - 112, Math.min(520, 80 + f.length * (b.series.length > 1 ? 110 : 80)), graficoBarras(f, "Indicador", b.series, 14), f.map((x) => `${x[0]}: ${x.slice(1).map(pc).join(" y ")}`).join("; ")); pie(s, 64, `Las bases están en la lámina "Indicadores"${inventados}`); }
   }
   for (const P of M.panorama) for (const t of tablasDePanorama(P, MAX)) {
-    const s = nueva(), n = t.filas[0].length - 1, k = Math.min(200, Math.floor(916 / n)), lineas = Math.max(...t.filas[0].map((x) => x.split("\n").reduce((a, y) => a + Math.ceil((y.length * 9) / (k - 22)), 0)));
+    const s = nueva(), n = t.filas[0].length - 1, k = Math.min(200, Math.floor((t.filas[0][0] === "Indicador" ? 800 : 916) / n)), lineas = Math.max(...t.filas[0].map((x) => x.split("\n").reduce((a, y) => a + Math.ceil((y.length * 9) / (k - 22)), 0)));
     titulo(s, `${tituloDePanorama(P)}${t.parte}`);
-    s.tabla(64, 124, [AN - 128 - k * n, ...Array(n).fill(k)], t.filas, 58, { altoCabeza: Math.max(40, lineas * 20 + 12), fondo: t.fondo, hasta: k >= 150 ? 612 : 0 }); s.texto(64, 632, AN - 128, 36, [[[notaDePanorama(P), 14, C.tinta2]]]); pie(s, 64, `Bajo cada cifra, su base${inventados}`);
+    s.tabla(64, 124, [AN - 128 - k * n, ...Array(n).fill(k)], t.filas, 58, { altoCabeza: Math.max(40, lineas * 20 + 12), fondo: t.fondo, fuerte: t.fuerte, hasta: k >= 150 || t.filas[0][0] === "Indicador" ? 612 : 0 }); s.texto(64, 632, AN - 128, 36, [[[notaDePanorama(P), 14, C.tinta2]]]); pie(s, 64, `Bajo cada cifra, su base${inventados}`);
   }
   const G = cambioPorGrupo(M);
   if (G) for (let i = 1; i < G.filas.length; i += FILAS) { const s = nueva(), n = G.filas[0].length - 1, k = Math.min(230, Math.floor(860 / n)); titulo(s, `${TITULO_CAMBIO}${G.filas.length > FILAS + 1 ? `, ${(i - 1) / FILAS + 1} de ${Math.ceil((G.filas.length - 1) / FILAS)}` : ""}`); s.tabla(64, 124, [AN - 128 - k * n, ...Array(n).fill(k)], [G.filas[0], ...G.filas.slice(i, i + FILAS)], 72, { altoCabeza: 44, hasta: 606 }); s.texto(64, 616, AN - 128, 52, [[[G.nota, 14, C.tinta2]]]); pie(s, 64, M.estudio + inventados); }
-  for (const m of L) delIndicador(M, m, { nueva, pie, titulo, inventados });
+  // Con muchos indicadores, una lámina propia solo para los que el equipo comentó: las cifras de los demás ya están en las tablas
+  for (const m of L.length > MUCHOS ? L.filter((x) => x.comentario) : L) delIndicador(M, m, { nueva, pie, titulo, inventados });
 
   const nombres = M.dos ? [M.primera.nombre, M.ultima.nombre] : [];
   const [cabRef, ...refs] = filasDeReferencias(M.referencias ?? []);

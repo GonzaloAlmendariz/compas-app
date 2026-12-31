@@ -123,8 +123,8 @@ const evaluacionDe = (M) => (M.evaluacion?.length ? [nuevaPagina("Preguntas de e
 /** Celda con el dato y, tras un salto de línea, su detalle en gris. */
 const conDetalle = (x, b) => { const [a, ...mas] = String(x).split("\n"); return p(r(a, { b, s: 9.5 }), { despues: 0 }) + mas.map((y) => p(r(y, { c: C.tinta2, s: 8.5 }), { despues: 0 })).join(""); }, detalladas = ([cab, ...l]) => [cab, ...l.map((f) => f.map((x, c) => conDetalle(x, c === 0)))];
 const panoramaDe = (M) => M.panorama.flatMap((P) => [h1(tituloDePanorama(P)), ...tablasDePanorama(P).flatMap((t, j) => {
-  const n = t.filas[0].length - 1, k = Math.floor((ANCHO - 2200) / n);
-  return [...(j ? [p("", { despues: 60 })] : []), tabla([ANCHO - k * n, ...Array(n).fill(k)], [t.filas[0], ...t.filas.slice(1).map((f, q) => f.map((x, c) => conDetalle(x, c === 0 || q + 1 === t.filas.length - 1)))], { cabeza: 1, margen: 90, fondo: (q, c) => t.fondo(q, c) })];
+  const n = t.filas[0].length - 1, k = Math.min(t.filas[0][0] === "Indicador" ? 1700 : ANCHO, Math.floor((ANCHO - (n > 5 ? 2600 : 2200)) / n));
+  return [...(j ? [p("", { despues: 60 })] : []), tabla([ANCHO - k * n, ...Array(n).fill(k)], [t.filas[0], ...t.filas.slice(1).map((f, q) => f.map((x, c) => conDetalle(x, t.fuerte(q + 1, c))))], { cabeza: 1, margen: 90, fondo: (q, c) => t.fondo(q, c) })];
 }), p(r(notaDePanorama(P), { c: C.tinta2, s: 9 }), { antes: 120 })]);
 const filaDe = (d, i) => { const f = d.filasDeCruces[i]; return f.length > 1 ? tabla([ANCHO / 2, ANCHO / 2], [f.map((c) => d.cruce(c, 8.1))], { lineas: 0, alto: 0 }) + p(r("", { s: 2 }), { despues: 0 }) : d.cruce(f[0], 17); };
 export const nuevaPagina = (t) => `<w:p><w:pPr><w:pStyle w:val="Ttulo1"/><w:pageBreakBefore/><w:spacing w:before="0"/></w:pPr>${r(t)}</w:p>`;
@@ -219,8 +219,10 @@ export function filasDeMuestreo(M) {
 const muestreoDe = (M) => { const f = filasDeMuestreo(M), n = f[0].length - 1, k = Math.floor(Math.min(2400 * n, 6400) / n); return tabla([ANCHO - k * n, ...Array(n).fill(k)], f, { cabeza: 1 }) + p(r(M.muestreo.nota, { c: C.tinta2, s: 9.5 }), { antes: 120 }); };
 
 /** Gráfico con todos los indicadores en porcentaje, en el informe y en el resumen. */
-export const piezaDeBarras = (b) => ({ g: graficoBarras(b.filas, "Indicador", b.series), cm: 1.2 + b.filas.length * (b.series.length > 1 ? 1.5 : 0.9), px: 45 + b.filas.length * (b.series.length > 1 ? 57 : 34), texto: b.filas.map((f) => `${f[0]}: ${f.slice(1).map(pc).join(" y ")}`).join("; ") });
-const barrasEn = (d, b) => { if (!b) return []; const x = piezaDeBarras(b); return [h2("Indicadores en porcentaje"), d.grafico(x.g, x.cm, x.texto), d.chico(b.nota)]; };
+const EN_BARRAS = 8; // con más, los nombres dejan de caber junto a sus barras
+export const piezasDeBarras = (b) => { const n = Math.ceil(b.filas.length / EN_BARRAS), por = Math.ceil(b.filas.length / n); return Array.from({ length: n }, (_, i) => piezaDeBarras({ ...b, filas: b.filas.slice(i * por, (i + 1) * por) })); };
+const piezaDeBarras = (b) => ({ g: graficoBarras(b.filas, "Indicador", b.series), cm: 1.2 + b.filas.length * (b.series.length > 1 ? 1.5 : 0.9), px: 45 + b.filas.length * (b.series.length > 1 ? 57 : 34), texto: b.filas.map((f) => `${f[0]}: ${f.slice(1).map(pc).join(" y ")}`).join("; ") });
+const barrasEn = (d, b) => { if (!b) return []; return [h2("Indicadores en porcentaje"), ...piezasDeBarras(b).map((x) => d.grafico(x.g, x.cm, x.texto)), d.chico(b.nota)]; };
 
 /** @param M objeto de informe() @param hoy fecha AAAA-MM-DD @returns Uint8Array */
 export function escribirInforme(M, hoy) {
@@ -235,7 +237,7 @@ export function escribirInforme(M, hoy) {
     ...M.creditos.map((x) => p(r(x, { s: 11 }), { despues: 40 })), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(M.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
     INDICE, nuevaPagina("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), "<!--tabla:=Indicadores del estudio-->" + seguimientoDe(M), ...barrasEn(d, barrasDe(M)), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"), ...referenciasDe(M),
     h1("Objetivos y alcance"), equipo("objetivos"), imagenesEn(M, "objetivos"),
-    h1("Metodología"), h2("Ficha técnica"), definicion({ ...M, definicion: M.tecnica }), ...L.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
+    h1("Metodología"), h2("Ficha técnica"), definicion({ ...M, definicion: M.tecnica }), ...(filasDeDefinicion(M) ? [h2("Indicadores"), tabla([2500, 3738, 2400, 1000], detalladas(filasDeDefinicion(M)), { cabeza: 1 })] : []), ...(filasDeDefinicion(M) ? [] : L).flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
     h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), ...(M.seleccion ? [p(M.seleccion)] : []), equipo("campo"), imagenesEn(M, "campo"), ...(M.muestreo ? [h2("Error de muestreo"), muestreoDe(M)] : []),
     ...panoramaDe(M),
     ...inicioDe(M), ...cambioDe(M),
@@ -244,7 +246,7 @@ export function escribirInforme(M, hoy) {
     ...(M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: C.tinta2, s: 9.5 }))] : [h1("Limitaciones")]), ...(M.varias ? M.generales : M.limitaciones).map((x) => p(x, { lista: 1 })), equipo("limitaciones"),
     h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), ...recomendacionesDe(M),
     ...(enLugar(M, "anexo").length ? [nuevaPagina("Anexo. Imágenes"), imagenesEn(M, "anexo")] : []),
-    ...(M.variables.length ? [nuevaPagina("Anexo. Preguntas y valores"), tabla([1700, 2800, 2400, 2738], [["Variable", "Pregunta", "Valores", "Uso"], ...M.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
+    FIN_CUERPO, ...(M.variables.length ? [nuevaPagina("Anexo. Preguntas y valores"), tabla([1700, 2800, 2400, 2738], [["Variable", "Pregunta", "Valores", "Uso"], ...M.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
     p(r("La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.", { c: C.tinta2, s: 9.5 }), { antes: 160 })] : []),
     ...(M.completitud ? [h1("Anexo. Datos por pregunta"), p(r(M.completitud.nota), { junto: 1 }), tabla([ANCHO - 1900 * (M.completitud.filas[0].length - 1), ...M.completitud.filas[0].slice(1).map(() => 1900)], M.completitud.filas, { cabeza: 1 })] : []),
     ...anexos,
@@ -266,6 +268,11 @@ export function crucesAparte(m) {
   const van = (repartirCruces(m.cruces)[0] ?? []).map((c) => c.nombre.replace(/, 1 de \d+$/, "")), faltan = m.cruces.filter((c) => !van.includes(c.nombre) || c.filas.length > LARGO).map((c) => c.nombre.toLowerCase());
   return faltan.length ? `Los resultados completos por ${faltan.length > 1 ? `${faltan.slice(0, -1).join(", ")} y ${faltan.at(-1)}` : faltan[0]} están en el informe.` : "";
 }
+/** Definición de todos los indicadores en una tabla. Con pocos, cada uno tiene la suya y devuelve null. */
+export function filasDeDefinicion(M) {
+  if (M.indicadores.length <= 5) return null;
+  return [["Indicador", "Cuenta", "Preguntas", "Meta"], ...M.indicadores.map((m) => { const de = Object.fromEntries(m.definicion), x = de["Definición"]; return [`${m.indicador}\n${m.fijadaEl ? `${x}, el ${fecha(m.fijadaEl)}` : x}`, de.Cuenta, de.Preguntas ?? de.Pregunta, de.Meta]; })];
+}
 /** Barras de los indicadores en porcentaje, en su primera y su última medición. */
 export const barrasDe = (M) => { const l = M.indicadores.filter((m) => m.pct && m.mediciones.every((x) => x.cifra <= 100)), x = l.filter((m) => m.dos), n = x.length === l.length && l.every((m) => m.primera.id === l[0].primera.id && m.ultima.id === l[0].ultima.id) ? [l[0]?.primera.nombre, l[0]?.ultima.nombre] : ["Última medición"]; return l.length > 1 ? { filas: l.map((m) => [m.indicador, ...(n.length > 1 ? [m.primera.cifra] : []), m.ultima.cifra]), series: n, nota: `Porcentaje de ${M.varios} con dato. Base, en el mismo orden: ${n.map((x, k) => `${n.length > 1 ? `${x.toLowerCase()}, ` : ""}${l.map((m) => (n.length > 1 && !k ? m.primera : m.ultima).conDato).join(", ")}`).join("; ")}.` } : null; };
 /** Resumen breve: las cifras en una página y, en la siguiente, método, límites y textos del equipo. */
@@ -281,7 +288,7 @@ export function escribirResumen(M, hoy) {
 }
 
 /** Lugar del índice en el cuerpo. documento() lo llena con los títulos principales. */
-export const INDICE = "<!--indice-->";
+export const INDICE = "<!--indice-->", FIN_CUERPO = "<!--anexos-->", LISTA_LARGA = 40, MARCA_CUERPO = "CuerpoDelInforme";
 /**
  * Índice de Word con enlaces a cada título. No lleva números de página: solo Word los conoce, y los añade al actualizar el campo.
  * Un número calculado aquí podría estar equivocado.
@@ -302,15 +309,18 @@ export function numerar(cuerpo, indicadores) {
   return { cuerpo: listo, listas };
 }
 /** Índice de tablas o de gráficos, con enlaces. */
-const indiceDe = (clase, l) => { const campo = (t) => `<w:r><w:fldChar w:fldCharType="${t}"/></w:r>`; return l.length ? p(r({ Tabla: "Tablas", Imagen: "Imágenes" }[clase] ?? "Gráficos", { b: 1, s: 12 }), { antes: 360, despues: 120, junto: 1 }) + l.map(([id, t], i) => `<w:p><w:pPr><w:pStyle w:val="Tabladeilustraciones"/></w:pPr>${i ? "" : `${campo("begin")}<w:r><w:instrText xml:space="preserve"> TOC \\h \\z \\c "${clase}" </w:instrText></w:r>${campo("separate")}`}<w:hyperlink w:anchor="${id}" w:history="1"><w:r><w:t>${clase} ${i + 1}. ${t}</w:t></w:r></w:hyperlink>${i === l.length - 1 ? campo("end") : ""}</w:p>`).join("") : ""; };
+const indiceDe = (clase, l, solo) => { const campo = (t) => `<w:r><w:fldChar w:fldCharType="${t}"/></w:r>`; return l.length ? p(r({ Tabla: "Tablas", Imagen: "Imágenes" }[clase] ?? "Gráficos", { b: 1, s: 12 }), { antes: 360, despues: 120, junto: 1 }) + l.map(([id, t], i) => `<w:p><w:pPr><w:pStyle w:val="Tabladeilustraciones"/></w:pPr>${i ? "" : `${campo("begin")}<w:r><w:instrText xml:space="preserve"> TOC \\h \\z \\c "${clase}"${solo ? ` \\b ${MARCA_CUERPO}` : ""} </w:instrText></w:r>${campo("separate")}`}<w:hyperlink w:anchor="${id}" w:history="1"><w:r><w:t>${clase} ${i + 1}. ${t}</w:t></w:r></w:hyperlink>${i === l.length - 1 ? campo("end") : ""}</w:p>`).join("") : ""; };
 function conIndice(cuerpo, listas) {
-  if (!cuerpo.includes(INDICE)) return cuerpo;
+  if (!cuerpo.includes(INDICE)) return cuerpo.replace(FIN_CUERPO, "");
+  // Una lista larga deja fuera las tablas de los anexos. El marcador hace que Word la conserve así al actualizarla
+  const fin = cuerpo.indexOf(FIN_CUERPO), propias = listas?.Tabla.filter(([id]) => cuerpo.indexOf(`w:name="${id}"`) < fin) ?? [], corta = (listas?.Tabla.length ?? 0) > LISTA_LARGA && propias.length < listas.Tabla.length;
+  const tablas = listas ? indiceDe("Tabla", corta ? propias : listas.Tabla, corta) + (corta ? p(r("Las tablas de los anexos no están en esta lista.", { c: C.tinta2, s: 9 }), { antes: 80 }) : "") : "";
   const titulos = [], marcado = cuerpo.replace(/<w:p><w:pPr><w:pStyle w:val="Ttulo1"\/>.*?<\/w:p>/g, (x) => {
     const n = titulos.length + 1, id = `_Toc${String(n).padStart(6, "0")}`; titulos.push([id, x.match(/<w:r>.*<\/w:r>/)[0]]);
     return x.replace("</w:pPr>", `</w:pPr><w:bookmarkStart w:id="${n}" w:name="${id}"/>`).replace(/<\/w:p>$/, `<w:bookmarkEnd w:id="${n}"/></w:p>`);
   });
   const campo = (t) => `<w:r><w:fldChar w:fldCharType="${t}"/></w:r>`, abre = `${campo("begin")}<w:r><w:instrText xml:space="preserve"> TOC \\o "1-1" \\h \\z \\u </w:instrText></w:r>${campo("separate")}`;
-  return marcado.replace(INDICE, () => p(r("Índice", { b: 1, s: 19 }), { despues: 240 }) + titulos.map(([id, t], i) => `<w:p><w:pPr><w:pStyle w:val="TDC1"/></w:pPr>${i ? "" : abre}<w:hyperlink w:anchor="${id}" w:history="1">${t}</w:hyperlink>${i === titulos.length - 1 ? campo("end") : ""}</w:p>`).join("") + (listas ? indiceDe("Tabla", listas.Tabla) + indiceDe("Gráfico", listas["Gráfico"]) + indiceDe("Imagen", listas.Imagen) : ""));
+  return marcado.replace(INDICE, () => p(r("Índice", { b: 1, s: 19 }), { despues: 240 }) + titulos.map(([id, t], i) => `<w:p><w:pPr><w:pStyle w:val="TDC1"/></w:pPr>${i ? "" : abre}<w:hyperlink w:anchor="${id}" w:history="1">${t}</w:hyperlink>${i === titulos.length - 1 ? campo("end") : ""}</w:p>`).join("") + (listas ? tablas + indiceDe("Gráfico", listas["Gráfico"]) + indiceDe("Imagen", listas.Imagen) : "") + (corta ? `<w:bookmarkStart w:id="8999" w:name="${MARCA_CUERPO}"/>` : "")).replace(FIN_CUERPO, corta ? '<w:bookmarkEnd w:id="8999"/>' : "");
 }
 export function documento(m, cuerpo, graficos, portada) {
   const fotos = (m.imagenes ?? []).map((x, i) => [`rIdF${i + 1}`, i + 1, x]).filter(([rid]) => cuerpo.includes(`"${rid}"`)), N = m.numerar && portada ? numerar(cuerpo, m.indicadores.map((x) => x.indicador)) : null, limpio = (t) => t.replace(/<!--(?:tabla|imagen):.*?-->/g, "");
