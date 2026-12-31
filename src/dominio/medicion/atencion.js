@@ -4,7 +4,10 @@
 // alto: detiene una cifra o ya venció. medio: puede cambiar una cifra o su comparación. bajo: conviene hacerlo antes de entregar.
 import { CONTINUO, cifraEnTexto, conIndicador, enLista, faltaEn, hayMeta, llega, quedaria, nombreIndicador, nombreMedicion, nombreVariable } from "./estandar.js";
 import { cambiosDesdeCopia, cambiosDesdeEntrega } from "./entregas.js";
+import { porDecidir } from "./cambios.js";
+import { enBreve } from "./cambios-texto.js";
 import { fijadaEn } from "./fijados.js";
+import { limpio } from "../util.js";
 import { cambio, contraste, informadasDe } from "./informadas.js";
 import { calcular, equivalencia, medicionesConDatos } from "./indicador.js";
 import { porResolver } from "./ordenar.js";
@@ -30,6 +33,8 @@ export function asuntos(e, { orden, rev, errores, hoy }) {
       poner("revision", "medio", n(k, "dato por revisar", "datos por revisar"), abiertas ? `"${nombreIndicador(abiertas.i)}" ${abiertas.m.id === CONTINUO ? "" : `en ${abiertas.m.nombre.toLowerCase()} `}${quedaria((x) => cifraEnTexto(abiertas.i, x), abiertas.c)}.` : "", "Revisar", "decisiones");
     }
   }
+  const piden = porDecidir(e);
+  if (piden.length) poner("solicitudes", "medio", n(piden.length, "solicitud por decidir", "solicitudes por decidir"), `${limpio(piden[0].autor) || "Sin nombre"}: ${enBreve(e, piden[0].partes)}.`, "Revisar", "estandar");
   const parecidos = codigosParecidos(e, orden);
   if (parecidos.length) poner("parecidos", "medio", parecidos.length === 1 ? "Dos códigos parecen del mismo caso" : `${parecidos.length} casos parecen tener el código escrito de más de una forma`, `${algunos(parecidos.map((g) => `"${g.queda}" y "${g.otros[0]}"`))}.`, "Revisar", "decisiones");
   for (const x of sinFuente(e)) poner(`sin-fuente-${x.medicion.id}`, "medio", `Ninguna fuente de ${x.medicion.nombre.toLowerCase()} trae ${n(x.preguntas.length, "pregunta", "preguntas")}`, `${algunos(x.preguntas.map((v) => `"${nombreVariable(v)}"`))}.`, "Ver fuentes", "fuentes");
