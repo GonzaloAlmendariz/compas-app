@@ -95,6 +95,7 @@ const TODAS = [
   "#inicio >> text=Crear estudio >> .nodo .ranura",
   "#entregas",
   "#fuentes >> text=Página de entrega",
+  "#fuentes >> text=Repetir en otra medición",
   "#entregas >> text=Registrar cifras de hoy",
   "entrega.html",
   "entrega.html >> archivo Cód. hogar;Jefe de hogar;Región;Agua que toman;Recipiente;Miembros/H-001;Luz;Rivera;hervida;Con tapa;5/H-002;Leo;Ladera;cloro;con tpa;3 pers.",

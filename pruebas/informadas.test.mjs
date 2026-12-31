@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { revisarEstudio } from "../src/datos/almacen.js";
 import { asuntos } from "../src/dominio/medicion/atencion.js";
 import { conIndicador, elegido } from "../src/dominio/medicion/estandar.js";
-import { calcular } from "../src/dominio/medicion/indicador.js";
+import { calcular, efectoFuentes, efectos } from "../src/dominio/medicion/indicador.js";
 import { cambio, contraste, hojaDeInformadas, registrarCifras, unirInformadas } from "../src/dominio/medicion/informadas.js";
 import { ordenar, revision } from "../src/dominio/medicion/ordenar.js";
 import { informe } from "../src/dominio/medicion/informe.js";
@@ -22,6 +23,7 @@ const DECIDE = { "h_tratamiento|uno|=hervida": { valor: "hierve", autor: "Ana", 
 test("informadas: guardan la cifra y su base, sin respuestas ni códigos, y no cambian si nada cambió", () => {
   const c = con[0].cifras.find((x) => x.indicador === "i_trata"); assert.deepEqual([c.cifra.toFixed(1), c.si, c.conDato, c.pendientes], ["66.7", 2, 3, 1]);
   assert.ok(!/H-00|hervida/.test(JSON.stringify(con))); assert.equal(contraste(base, ordenar(base), con[0]).cambiaron, 0);
+  assert.doesNotThrow(() => revisarEstudio({ ...base, informadas: con })); assert.throws(() => revisarEstudio({ ...base, informadas: [{ id: "x" }] }), /registro de cifras incompleto/);
 });
 test("informadas: el cambio se reparte entre la fuente nueva y la decisión, y las partes suman la diferencia", () => {
   // Fuente nueva: H-005 y H-006 no tratan. 2 de 5, 40 %. Después "hervida" es "Hierve": 3 de 6, 50 %
@@ -40,6 +42,17 @@ test("informadas: una fuente actualizada, una decisión retirada y otra definici
   const otra = { ...base, indicadores: base.indicadores.map((i) => (i.id === "i_trata" ? { ...i, cond: [{ ...i.cond[0], vals: ["clora"] }] } : i)) }; assert.deepEqual(redondas(de(otra)), [["Cambios en la definición", -66.7]]); assert.equal(de(otra).hoy, calcular(conIndicador(otra, "i_trata"), ordenar(otra), "base").cifra);
   const sin = { ...base, indicadores: base.indicadores.filter((i) => i.id !== "i_trata") }; assert.equal(de(sin).hoy, null); assert.equal(cambio(de(sin)), true);
   const nada = { ...base, fuentes: [] }; assert.equal(de(nada).hoy, null); assert.match(de(nada).causas[0].texto, /1 fuente retirada/);
+});
+test("efecto de cada fuente: la cifra sola y sin ella, y un caso repetido se cuenta una vez", () => {
+  // uno: 2 de 3. dos: H-003 otra vez, igual, y H-005 que clora: 1 de 2. Juntas, 3 de 4
+  const e = { ...base, fuentes: [A, fuente("dos", [["H-003", "No trata"], ["H-005", "Clora"]])] }, w = conIndicador(e, "i_trata"), l = efectoFuentes(w, ordenar(w), "base"), n = (x) => Number(x.toFixed(1));
+  assert.deepEqual(l.map((x) => [x.fuente.id, n(x.propia.cifra), x.propia.conDato, n(x.sin.cifra), n(x.mueve)]), [["uno", 66.7, 3, 50, 25], ["dos", 50, 2, 66.7, 8.3]]);
+  const una = conIndicador(base, "i_trata"); assert.deepEqual(efectoFuentes(una, ordenar(una), "base"), []);
+});
+test("efecto de cada decisión: lo que llegó igual y se decidió igual se mide junto", () => {
+  // Uno hierve y dos en blanco que quedan sin dato: 1 de 1. Si los dos no trataran, 1 de 3
+  const D = { valor: null, autor: "Ana", fecha: "2026-04-02", motivo: "" }, e = { ...base, fuentes: [fuente("uno", [["H-001", "Hierve"], ["H-002", ""], ["H-003", ""]])], valores: { "h_tratamiento|uno|#1": D, "h_tratamiento|uno|#2": D } }, w = conIndicador(e, "i_trata"), l = efectos(w, ordenar(w), "base");
+  assert.deepEqual(l.map((x) => [x.nombre, x.elegido, x.registros, x.minimo.toFixed(1), x.maximo.toFixed(1)]), [["En blanco", "Sin dato", 2, "33.3", "100.0"]]);
 });
 test("informadas: salen en Inicio, en el expediente y al unir copias, sin repetirse", () => {
   const e = { ...base, informadas: con, valores: DECIDE }, o = ordenar(e), a = asuntos(e, { orden: o, rev: revision(e, o), errores: [], hoy: "2026-04-03" }).find((x) => x.id === "informadas");

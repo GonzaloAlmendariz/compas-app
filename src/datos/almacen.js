@@ -72,6 +72,7 @@ export function revisarEstudio(x) {
   if (!Array.isArray(repeticiones) || repeticiones.some((r) => !r?.id || !ids.has(r.veces) || !Array.isArray(r.preguntas) || r.preguntas.some((p) => !p?.id || (p.clase !== "entero" && !Array.isArray(p.opciones))))
     || e.variables.some((v) => v.resume && (!deGrupo(v) || (v.resume.que === "suma" ? v.resume.de && !deGrupo(v).includes(v.resume.de) : !Array.isArray(v.resume.si) || v.resume.si.some((c) => !deGrupo(v).includes(c.v)))))) throw new Error("El estudio tiene un grupo repetido incompleto");
   if (e.idiomas !== undefined && (!Array.isArray(e.idiomas) || e.idiomas.some((l) => !l?.codigo || !l.nombre))) throw new Error("El estudio tiene un idioma incompleto");
+  if (e.informadas !== undefined && (!Array.isArray(e.informadas) || e.informadas.some((x) => !x?.id || !Array.isArray(x.cifras) || !objeto(x.estado) || !objeto(x.estado.fuentes) || !Array.isArray(x.estado.definicion?.variables)))) throw new Error("El estudio tiene un registro de cifras incompleto");
   if (e.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !objeto(f.preguntas) || !objeto(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
   return e;
 }

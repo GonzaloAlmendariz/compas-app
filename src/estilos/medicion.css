@@ -48,7 +48,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .rango__fin { display: flex; justify-content: space-between; margin-top: var(--e-2); font-size: var(--t-nota); color: var(--tinta-3); }
 .tabla--rango .ancho { width: 38%; } .tabla--rango td.num { white-space: nowrap; }
 .efecto { position: relative; height: 14px; } .efecto::before { content: ""; position: absolute; inset: 6px 0; background: var(--superficie-2); }
-.efecto i { position: absolute; top: 3px; height: 8px; border-radius: 4px; background: var(--marca-2); } .efecto b { position: absolute; top: 0; width: 2px; height: 14px; margin-left: -1px; background: var(--tinta); }
+.efecto i { position: absolute; top: 3px; height: 8px; border-radius: 4px; background: var(--marca-2); } .efecto b { position: absolute; top: 0; width: 2px; height: 14px; margin-left: -1px; background: var(--tinta); } .efecto u { position: absolute; top: 1px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--marca); }
 .aviso--lista { flex-direction: column; gap: var(--e-1); }
 .avance { display: flex; align-items: center; gap: var(--e-4); } .avance progress { flex: 1; height: 8px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--superficie-2); } .avance progress::-webkit-progress-bar { background: var(--superficie-2); } .avance progress::-webkit-progress-value { background: var(--marca); } .avance progress::-moz-progress-bar { background: var(--marca); }
 .mas { padding: var(--e-4); }

@@ -82,6 +82,7 @@ function piezas(M) {
     return { nombres, leyenda, filasDeCruces: repartirCruces(m.cruces), cruce, cabecera: () => bloqueDeCifras(cifras), comentario: () => textoDelEquipo(m.comentario, "comentario del resultado"),
       evolucion: () => (m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala), 4, m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")) + chico(`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`)),
       respuestas: () => m.preguntas.map((q) => h2(q.pregunta) + grafico(graficoPregunta(q).g, graficoPregunta(q).cm, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + chico(notaPregunta(q, m.varios))).join(""),
+      fuentes: () => (m.porFuente.length ? h2("Efecto de cada fuente en la cifra") + tabla([3638, 1400, 1700, 1500, 1400], filasPorFuente(m), { cabeza: 1 }) + (soloRepite(m) ? p(r(NOTA_FUENTES, { c: C.tinta2, s: 9.5 })) : "") : ""),
       pasos: () => (m.pasos ? h2("Registros en cada paso de la cuenta") + tabla([ANCHO - 1500 * m.pasos.mediciones.length, ...m.pasos.mediciones.map(() => 1500)], [["Paso", ...m.pasos.mediciones], ...m.pasos.filas], { cabeza: 1 }) : ""),
       pie: () => tabla(Array(pieDatos.length).fill(Math.floor(ANCHO / pieDatos.length)), [pieDatos], { lineas: 0, fondo: C.suave, margen: 160, alto: 140 }) };
   };
@@ -164,7 +165,7 @@ const fuentesDe = (m) => {
 export function escribirInforme(M, hoy) {
   const d = piezas(M), { equipo } = d, L = M.indicadores;
   const definicion = (m) => tabla([2200, ANCHO - 2200], m.definicion.map(([k, v]) => [p(r(k, { b: 1, s: 9.5 }), { despues: 0 }), k === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v]));
-  const paginas = L.map((m) => { const x = d.de(m); return [nuevaPagina(m.indicador), x.cabecera(), x.evolucion(), x.respuestas(), ...(m.cruces.length ? [x.leyenda] : []), ...x.filasDeCruces.map((_, i) => filaDe(x, i)), x.pie(), x.pasos(), ...mismosDe(m, x.nombres), ...gruposDe(m, x.nombres), ...(M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : []), ...(m.notas.length ? [h2(NOTAS_CUALITATIVAS), ...m.notas.flatMap((n) => [p(r(n.texto), { despues: 20, junto: 1 }), p(r(`${n.origen}. ${n.relacion}.`, { c: C.tinta2, s: 9.5 }))])] : []), h2("Comentario"), x.comentario()].join(""); });
+  const paginas = L.map((m) => { const x = d.de(m); return [nuevaPagina(m.indicador), x.cabecera(), x.evolucion(), x.respuestas(), ...(m.cruces.length ? [x.leyenda] : []), ...x.filasDeCruces.map((_, i) => filaDe(x, i)), x.pie(), h2("Comentario"), x.comentario(), x.fuentes(), x.pasos(), ...mismosDe(m, x.nombres), ...gruposDe(m, x.nombres), ...(M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : []), ...(m.notas.length ? [h2(NOTAS_CUALITATIVAS), ...m.notas.flatMap((n) => [p(r(n.texto), { despues: 20, junto: 1 }), p(r(`${n.origen}. ${n.relacion}.`, { c: C.tinta2, s: 9.5 }))])] : [])].join(""); });
   const cuerpo = [
     logo(M, 7, 2.4, 0), p(r(M.tipo, { c: C.marca, b: 1, s: 12 }), { antes: M.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(M.estudio), { estilo: "Ttulo" }), ...L.slice(0, 8).map((m, i, l) => p(r(m.indicador, { c: C.tinta2, s: M.varias ? 12 : 14 }), { despues: i === l.length - 1 ? 900 : 60 })),
     ...(M.autor ? [p(r(M.autor, { s: 11 }), { despues: 40 })] : []), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(M.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
@@ -179,13 +180,16 @@ export function escribirInforme(M, hoy) {
     h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), equipo("recomendaciones"),
     ...(M.variables.length ? [nuevaPagina("Anexo. Preguntas y valores"), tabla([1700, 2800, 2400, 2738], [["Variable", "Pregunta", "Valores", "Uso"], ...M.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
     p(r("La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.", { c: C.tinta2, s: 9.5 }), { antes: 160 })] : []),
-    ...(M.informadas.length ? [h1("Anexo. Cifras informadas antes"), p(r(NOTA_INFORMADAS), { junto: 1 }), tabla([2700, 2300, 1100, 1100, 2438], tablaInformadas(M), { cifras: [2, 3] })] : []),
+    ...(M.informadas.length ? [h1("Anexo. Cifras informadas antes"), p(r(NOTA_INFORMADAS), { junto: 1 }), tabla([2700, 2300, 1100, 1100, 2438], tablaInformadas(M), { cabeza: 1 })] : []),
     ...(M.decisiones.conEfecto.length ? [h1("Anexo. Decisiones con efecto en la cifra"), p(r(textoDecisiones(M)), { junto: 1 }), tabla(M.varias ? [2938, 2200, 1700, 1100, 1700] : [1500, 2500, 2338, 1200, 2100], [[M.varias ? "Indicador" : "Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...masEfecto(M).map((x) => [M.varias ? `${x.indicador}\n${x.medicion}` : x.medicion, x.nombre + (x.fuente ? `\n${x.fuente}` : ""), x.elegido, x.registros, x.otra])], { cabeza: 1 })] : []),
   ].join("");
   return documento(M, cuerpo, d.graficos, true);
 }
 export const NOTA_INFORMADAS = "Cifras de este informe que difieren de la última vez que se informaron. Las causas se miden en el orden en que aparecen y suman la diferencia.";
 export const tablaInformadas = (M) => [["Indicador", "Documento", "Informada", "Actual", "Causas del cambio"], ...M.informadas.map((x) => [`${x.indicador}\n${x.medicion}`, `${x.documento}\n${fecha(x.fecha)}`, x.antes, `${x.hoy}\n${x.cambio}`, x.causas.join("\n")])];
+/** La cifra que daría cada fuente sola, la que quedaría sin ella y la diferencia. */
+export const NOTA_FUENTES = "Una fuente sin cifra propia mueve el resultado cuando repite casos de otra fuente con una respuesta distinta.", soloRepite = (m) => m.porFuente.some((x) => x.propia === "Sin dato" && !/^(|0\.0)$/.test(x.mueve));
+export const filasPorFuente = (m) => [["Fuente", "Medición", "Con ella sola", "Sin ella", "Diferencia"], ...m.porFuente.map((x) => [x.fuente, x.medicion, `${x.propia}\n${x.base}`, x.sin, x.mueve])];
 /** Las decisiones que más mueven. Entre indicadores de unidad distinta, se compara cuánto mueven respecto de su cifra. */
 export const masEfecto = (M) => [...M.decisiones.conEfecto].sort((a, b) => (M.varias ? b.mueve / Math.abs(b.cifra || 1) - a.mueve / Math.abs(a.cifra || 1) : b.mueve - a.mueve)).slice(0, DECISIONES);
 

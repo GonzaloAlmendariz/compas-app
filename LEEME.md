@@ -30,7 +30,7 @@ Reglas del cálculo:
 2. Se resuelve solo lo que difiere en mayúsculas, tildes, espacios o escritura del código. Lo demás se propone con su motivo y espera una decisión.
 3. Una equivalencia vale para su fuente. En la fuente siguiente se propone. Un código numérico no se propone, porque cada cuestionario usa los suyos.
 4. Dos registros con el mismo código en una medición son un repetido. Si dicen lo mismo se usa el primero. Si difieren en un dato que usa el indicador, quedan por revisar hasta que alguien elija.
-5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación.
+5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación. Los datos que llegaron igual en una fuente y se decidieron igual cuentan como una sola decisión.
 6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción.
 7. El rango no incluye el error de muestreo y Compás no estima el efecto causal.
 8. Un indicador es un porcentaje, un promedio o una razón de totales. Una razón se puede expresar en porcentaje. Un porcentaje admite varias condiciones, unidas por "y", por "o" o por "al menos" un número de ellas, y cualquiera admite un límite de la base.
@@ -87,7 +87,7 @@ Varios archivos a la vez (`modulos/medicion/previa.js` y `lote.jsx`): se leen en
 
 Reserva de los casos: el expediente sin códigos lleva un número por caso, asignado con la semilla del estudio, y sus filas van por ese número. En el orden del archivo original, la posición diría cuál es cada una. Las plantillas y consultas que se envían llevan una marca del estudio y no la semilla.
 
-Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca.
+Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca. Las hojas de todas las fuentes se descargan juntas en un .zip, y las respuestas de varias personas se cargan a la vez y se aplican una por una. Lo que ya se decidió no lo cambia una respuesta posterior.
 
 Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Inicio se une con "Unir otra copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto.
 
@@ -122,6 +122,11 @@ Archivos difíciles (`datos/hojas.js`): se omiten títulos, totales y notas al p
 Cifras en los textos del equipo (`dominio/citas.js`): "Insertar cifra" escribe `{Nombre del indicador: cierre}` y cada archivo pone ahí la cifra de hoy. Si el indicador cambia de nombre o sale del informe, el archivo dice "Cifra pendiente" y la pantalla avisa. También avisa si un porcentaje escrito a mano no está entre las cifras del informe ni es su complemento. Es una ayuda para revisar: un porcentaje equivocado que coincide con otra cifra no se avisa.
 
 Cifras informadas (`dominio/medicion/informadas.js`, en Entregas): registro de las cifras que ya se comunicaron en un documento. Si después cambian los datos, muestra cuánto se movió cada una y por qué: fuentes retiradas o actualizadas, fuentes nuevas con las decisiones sobre sus valores, las demás decisiones y la definición. Las causas se miden siempre en ese orden y suman la diferencia; con otro orden, cada una podría ser distinta. El registro guarda la definición de ese día y huellas de las fuentes y decisiones, sin respuestas ni códigos. Inicio avisa si cambió el último registro y el expediente los lleva en la hoja "informadas". El informe compara cada cifra con la última vez que se informó: si difiere, lo dice en las limitaciones, y un anexo del Word da el documento, la diferencia y sus causas. El equipo puede quitar el anexo, no el aviso. Después de descargar un informe, sus cifras se pueden registrar desde la misma pantalla.
+Efecto de cada fuente (`efectoFuentes`, en Resultados y en la hoja "efecto_fuentes" del expediente): la cifra que daría cada fuente sola y la que quedaría sin ella. Se recalculan solo los casos que esa fuente toca, con las mismas reglas de repetidos y de fuentes que se completan. Una prueba al azar lo compara con el cálculo completo. El Word lleva la misma tabla en la página de cada indicador, y se puede quitar.
+
+Cifras informadas (`dominio/medicion/informadas.js`, en Entregas): registro de las cifras que ya se comunicaron en un documento. Si después cambian los datos, muestra cuánto se movió cada una y por qué: fuentes retiradas o actualizadas, fuentes nuevas con las decisiones sobre sus valores, las demás decisiones y la definición. Las causas se miden siempre en ese orden y suman la diferencia; con otro orden, cada una podría ser distinta. El registro guarda la definición de ese día y huellas de las fuentes y decisiones, sin respuestas ni códigos. Inicio avisa si cambió el último registro y el expediente los lleva en la hoja "informadas".
+
+Fuentes para otra medición: "Repetir en otra medición", en Fuentes previstas, copia lo que se pidió en una medición a otra, con el mismo responsable, los mismos registros e indicadores a su cargo y otra fecha límite. Las que ya existen no se repiten.
 
 Página de entrega (`dominio/medicion/encargo.js`, `datos/pagina-entrega.js`, `modulos/medicion/pagina-entrega.jsx`): un archivo .html que se envía al responsable de una fuente prevista en lugar de la plantilla de Excel. Es esta misma app con un estudio reducido dentro. La persona carga su hoja, empareja las columnas, corrige lo que no cumple el estándar y descarga un archivo de entrega. Ese archivo se carga en Fuentes con los demás y, si no contradice nada, varias entregas se unen de una vez. La página no lleva la semilla, el padrón, otras fuentes, otras personas, las metas ni cuánto mueve cada dato el resultado. La entrega solo lleva las columnas emparejadas. Si la persona tiene a su cargo una región y su hoja trae otras, la página lo avisa y permite retirar esos registros. Si su fuente ya llegó por otro medio, la entrega se trata como otra versión de esa fuente. Nada se envía por internet.
 
@@ -133,7 +138,7 @@ Varios estudios (`datos/estudios.js`): al crear o abrir otro estudio, el anterio
 
 Trabajo en curso: los filtros y lo escrito a medias se conservan al cambiar de pantalla (`estado/sesion.js`). Con la app abierta en dos pestañas, ambas muestran lo último que se guardó.
 
-Ayuda: Resultados, Estándar y Revisión tienen un recorrido (`textos/recorridos.js`). Se ofrece una sola vez, en Resultados.
+Ayuda: Resultados, Estándar, Fuentes, Revisión y la página de entrega tienen un recorrido (`textos/recorridos.js`). Se ofrece una sola vez, en Resultados y en la página de entrega.
 
 ## Evaluación con ficha
 

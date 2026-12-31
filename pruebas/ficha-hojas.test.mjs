@@ -68,3 +68,9 @@ test("ficha para llenar a mano: todos los criterios, numerados, con su condició
   const x = strFromU8(unzipSync(escribirCuestionario(c, { hoy: "2026-12-31", tipo: "Ficha de evaluación" }))["word/document.xml"]); for (const t of ["Ficha de evaluación", "¿Rota sus cultivos?", "No aplica"]) assert.ok(x.includes(t), t); assert.ok(!x.includes("Cuestionario"));
   const a = await abrirApp({ hash: "#ficha" }); await a.pulsar("Ficha para llenar a mano"); assert.match(a.descargas.at(-1).nombre, /^fichas-para-llenar-.*\.zip$/); assert.deepEqual(a.errores, []); a.w.close();
 });
+test("ficha en Excel: secciones con el mismo nombre y otro tipo no se juntan", () => {
+  const f = structuredClone(F), [a, b] = f.secciones.filter((s) => s.parte === "especifica" && s.tipos[0] === "agricola"), g = f.secciones.filter((s) => s.parte === "general"); b.nombre = a.nombre; b.tipos = ["pecuaria"]; g[1].nombre = g[0].nombre; g[1].tipos = ["transformacion"];
+  const v = fichaDesdeTabla(hojasDeLaFicha(f), f).ficha, forma = (x) => x.secciones.map((s) => [s.nombre, s.tipos.join(), s.peso, s.criterios.length]); assert.deepEqual(forma(v), forma(f));
+  // Una tabla propia con el tipo solo en algunas filas: la segunda sección "Higiene" es solo de pecuaria, y la fila sin tipo sigue en ella
+  const t = fichaDesdeTabla([{ nombre: "x", filas: [["Sección", "Tipos", "Criterio"], ["Higiene", "", "Uno"], ["Higiene", "Pecuaria", "Dos"], ["", "", "Tres"]] }]).ficha; assert.deepEqual(t.secciones.map((s) => [s.nombre, s.tipos, s.criterios.length]), [["Higiene", [], 1], ["Higiene", ["pecuaria"], 2]]);
+});

@@ -55,7 +55,7 @@ const CAB = ["Parte", "Peso de la parte", "Sección", "Peso de la sección", "Ti
 export function hojasDeLaFicha(ficha) {
   const de = (t) => ficha.catalogos.tipo.find((x) => x.valor === t)?.rotulo ?? t;
   return [
-    { nombre: "Criterios", anchos: [22, 10, 28, 10, 22, 56, 8, 8, 34, 18], filas: [CAB, ...ficha.partes.flatMap((p) => ficha.secciones.filter((s) => s.parte === p.id).flatMap((s) => s.criterios.map((c) => [p.nombre, p.peso, s.nombre, s.peso, s.tipos.map(de).join(", "), c.texto, c.peso, c.critico ? "Sí" : "", respuestas(c), c.columna])))] },
+    { nombre: "Criterios", anchos: [22, 10, 28, 10, 22, 56, 8, 8, 34, 18], filas: [CAB, ...ficha.partes.flatMap((p) => ficha.secciones.filter((s) => s.parte === p.id).flatMap((s) => s.criterios.map((c) => [p.nombre, p.peso, s.nombre, s.peso, s.tipos.map(de).join(", ") || "Todos", c.texto, c.peso, c.critico ? "Sí" : "", respuestas(c), c.columna])))] },
     { nombre: "Resultados", anchos: [30, 10], filas: [["Resultado", "Desde"], ...ficha.niveles.map((n) => [n.nombre, n.desde])] },
     { nombre: "Listas", anchos: [22, 28, 22], filas: [["Lista", "Nombre", "Valor"], ...ficha.catalogos.tipo.map((t) => ["Tipo", t.rotulo, t.valor]), ...ficha.catalogos.region.map((t) => ["Lugar", t.rotulo, t.valor])] },
     { nombre: "Datos", anchos: [30, 40], filas: [["Dato", "Valor"], ["Nombre de la ficha", ficha.nombre], ["Nombre del lugar", nombresDe(ficha).region], ["Nombre del tipo", nombresDe(ficha).tipo], ...CAMPOS.map((c) => [`Columna de ${c.nombre}`, ficha.campos[c.id] ?? ""])] },
@@ -108,7 +108,9 @@ export function fichaDesdeTabla(hojas, base, nombreArchivo = "") {
     if (!texto) continue;
     let p = partes.find((x) => clave(x.nombre) === clave(P || "Evaluación")); if (!p) partes.push((p = { id: mismo("partes", P) ?? idDesde(P || "Evaluación", partes.map((x) => x.id)), nombre: P || "Evaluación", crudo: v(f, "pesoParte") }));
     const suyos = limpio(v(f, "tipos")).split(/[,;/]/).map(limpio).filter((x) => x && !/^todos?$/.test(clave(x))).map((r) => { let t = tipo.find((x) => clave(x.rotulo) === clave(r) || clave(x.valor) === clave(r)); if (!t) tipo.push((t = { valor: idDesde(r), rotulo: r })); return t.valor; });
-    let s = secciones.find((x) => x.parte === p.id && clave(x.nombre) === clave(S || p.nombre) && (!suyos.length || !x.tipos.length || x.tipos.join() === suyos.join()));
+    // Dos secciones pueden llamarse igual si son de otro tipo o tienen otro peso. Sin tipo escrito, la fila sigue en la última de ese nombre
+    const todos = !suyos.length && limpio(v(f, "tipos")), pesa = limpio(v(f, "pesoSeccion"));
+    let s = secciones.findLast((x) => x.parte === p.id && clave(x.nombre) === clave(S || p.nombre) && (suyos.length || todos ? x.tipos.join() === suyos.join() : true) && (!pesa || !limpio(x.crudo) || limpio(x.crudo) === pesa));
     if (!s) secciones.push((s = { id: mismo("secciones", S) ?? idDesde(S || p.nombre, secciones.map((x) => x.id)), parte: p.id, nombre: S || p.nombre, tipos: suyos, criterios: [], crudo: v(f, "pesoSeccion") }));
     const { propuesto, ...r } = leerRespuestas(v(f, "respuestas")), columna = limpio(v(f, "columna")) || idDesde(texto.split(/\s+/).slice(0, 6).join(" "), usadas), critico = SI.test(clave(v(f, "critico"))), l = r.opciones ?? r.tramos;
     usadas.push(columna); if (propuesto) avisos.push(texto);

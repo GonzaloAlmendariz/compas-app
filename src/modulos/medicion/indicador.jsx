@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { dejarEnSesion, useSesion } from "../../estado/sesion.js";
 import { cifraEnTexto, conIndicador, cuenta, enLista, escalaDe, faltaEn, hayMeta, llega, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
-import { avance, calcular, contraFijada, crucesDe, cruzar, efectos, loQueFalta, medicionesConDatos, noAportan } from "../../dominio/medicion/indicador.js";
+import { avance, calcular, contraFijada, crucesDe, cruzar, efectoFuentes, efectos, loQueFalta, medicionesConDatos, noAportan } from "../../dominio/medicion/indicador.js";
 import { COMPARACION, Comparaciones, vistasDe } from "./comparacion.jsx";
 import { PANORAMA, Panorama } from "./panorama.jsx";
 import { Rango, conUnidad } from "../../ui/rango.jsx";
@@ -32,13 +32,14 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
   const ms = medicionesConDatos(e), partes = vistasDe(e, ms), m = ms.find((x) => x.id === elemento)?.id ?? ms[0]?.id;
   const [cruce, elegir] = useSesion("resultados.cruce", "", true);
   const ef = useMemo(() => (m ? efectos(e, orden, m) : []), [e, orden, m]);
+  const deFuentes = useMemo(() => (m ? efectoFuentes(e, orden, m) : []), [e, orden, m]);
   const fijada = useMemo(() => (m ? contraFijada(e, m) : null), [e, m]);
   if (elemento === PANORAMA && partes.some((x) => x.id === PANORAMA)) return <Panorama e={e} orden={orden} ms={ms} partes={partes} ir={ir} abrir={(i, por, donde) => { elegirIndicador(i); elegir(por); dejarEnSesion("comparacion.cruce", por); ir("indicador", donde); }} />;
   if (elemento === COMPARACION && partes.some((x) => x.id === COMPARACION)) return <Comparaciones e={e} orden={orden} ms={ms} partes={partes} ir={ir} elegir={elegirIndicador} />;
   if (!m) return <div className="vista"><Encabezado titulo="Resultados" detalle={e.nombre} /><Vacio titulo="Todavía no hay registros para calcular."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
   const c = calcular(e, orden, m), i = e.indicador, { uno, varios } = e, pc = (x) => cifraEnTexto(i, x), es = i.tipo === "porcentaje", acota = c.minimo !== null && c.maximo !== null, sin = noAportan(e, orden, m), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0];
   const antes = ultimaInformada(e, i.id, m);
-  const porCruce = cual ? cruzar(e, orden, m, cual.id) : [], escala = escalaDe(e, i, [c.maximo, c.cifra, i.meta, ...ef.flatMap((x) => [x.maximo]), ...porCruce.flatMap((x) => [x.maximo, x.cifra])]);
+  const porCruce = cual ? cruzar(e, orden, m, cual.id) : [], escala = escalaDe(e, i, [c.maximo, c.cifra, i.meta, ...ef.flatMap((x) => [x.maximo]), ...porCruce.flatMap((x) => [x.maximo, x.cifra]), ...deFuentes.map((x) => x.propia.cifra)]);
   return (
     <div className="vista">
       <Encabezado titulo="Resultados" detalle={e.nombre} recorrido="indicador" ofrecer>{partes.length > 1 && <Segmentado rotulo="Resultados" opciones={partes} valor={m} alElegir={(x) => ir("indicador", x)} />}</Encabezado>
@@ -61,6 +62,13 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
         <div className="bloque__titulo"><h2>Efecto de cada decisión</h2><p>Cifra que resultaría si esa decisión hubiera sido otra. La línea vertical es la cifra actual, {pc(c.cifra)}.</p></div>
         {!ef.length ? <p className="apagado">Ninguna decisión tomada afecta esta medición.</p> : <Efectos ef={ef} c={c} e={e} escala={escala} />}
       </section>
+      {deFuentes.length > 0 && <section className="bloque" aria-label="Efecto de cada fuente">
+        <div className="bloque__titulo"><h2>Efecto de cada fuente</h2><p>Cifra que daría cada fuente sola y cifra que quedaría sin ella. La línea vertical es la cifra actual, {pc(c.cifra)}.</p></div>
+        <table className="tabla tabla--rango tabla--fuentes"><thead><tr><th scope="col">Fuente</th><th scope="col" className="ancho">De {escala.minimo} a {escala.maximo}</th><th scope="col" className="num">Sola</th><th scope="col" className="num">Base</th><th scope="col" className="num">Sin ella</th></tr></thead><tbody>
+          {deFuentes.map((x) => <tr key={x.fuente.id}><td><b>{x.fuente.nombre}</b></td><td className="ancho"><div className="efecto" aria-hidden>{x.propia.cifra !== null && <u style={{ left: `${(100 * (x.propia.cifra - escala.minimo)) / (escala.maximo - escala.minimo)}%` }} />}<b style={{ left: `${(100 * (c.cifra - escala.minimo)) / (escala.maximo - escala.minimo)}%` }} /></div></td>
+            <td className="num" data-r="Sola"><b>{pc(x.propia.cifra)}</b></td><td className="num" data-r="Base">{x.propia.conDato}</td><td className="num" data-r="Sin ella">{x.mueve === null ? "Sin dato" : Math.abs(x.mueve) < 0.05 ? "No cambia" : pc(x.sin.cifra)}</td></tr>)}</tbody></table>
+        {deFuentes.reduce((n, x) => n + x.propia.conDato, 0) !== c.conDato && <p className="apagado">Las bases no suman {c.conDato} porque hay {varios} en más de una fuente. Cada uno se cuenta una vez, y no se cuenta si sus respuestas difieren y nadie eligió cuál vale.</p>}
+      </section>}
       {cual && <section className="bloque" aria-label="Resultados por cruce" data-ayuda="cruce">
         <div className="bloque__titulo bloque__titulo--accion"><h2>Resultados por {cual.nombre.toLowerCase()}</h2>{cs.length > 1 && <Segmentado rotulo="Cruce" opciones={cs} valor={cual.id} alElegir={elegir} />}</div>
         <table className="tabla tabla--rango"><thead><tr><th scope="col">{cual.nombre}</th><th scope="col" className="ancho">De {escala.minimo} a {escala.maximo}</th><th scope="col" className="num">Cifra</th><th scope="col" className="num">Base</th><th scope="col" className="num">Falta</th></tr></thead><tbody>

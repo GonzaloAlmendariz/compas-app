@@ -283,3 +283,9 @@ test("presentación: una tabla con pocas filas usa letra más grande y no pasa d
   const e = { ...ESTUDIO_EJEMPLO }, t = laminasDe(informe(e, ordenar(e), HOY), HOY).flatMap((l) => l.piezas ?? l).filter((x) => x.clase === "tabla"); assert.deepEqual([t[0].crece, t[0].alto, t[0].h], [1.25, 95, 456]);
   assert.ok(t.every((x) => x.y + x.h <= 640)); assert.deepEqual([letraDeTabla(t[0], 1, 0), letraDeTabla(t[0], 1, 1), letraDeTabla(t[0], 0, 0)], [25, 18.75, 16]);
 });
+test("informe: efecto de cada fuente en la cifra", () => {
+  // Uno: 001 sí, 002 no (50 %). Dos: 003 sí, 004 sí (100 %). Juntas, 3 de 4: 75 %
+  const e = chico(90, ["si"]), f = e.fuentes[0]; e.fuentes = [{ ...f, id: "uno", nombre: "Uno", filas: [{ codigo: "001", respuesta: "si" }, { codigo: "002", respuesta: "no" }] }, { ...f, id: "dos", nombre: "Dos", filas: [{ codigo: "003", respuesta: "si" }, { codigo: "004", respuesta: "si" }] }];
+  const m = informe(e, ordenar(e), HOY), l = m.porFuente.map((x) => [x.fuente, x.propia, x.sin, x.mueve].map((t) => t.replace("\u00a0", " "))).sort(); assert.deepEqual(l, [["Dos", "100.0 %", "50.0 %", "+25.0"], ["Uno", "50.0 %", "100.0 %", "\u221225.0"]]);
+  assert.match(bienArmado(escribirInforme(m, HOY))["word/document.xml"], /Efecto de cada fuente en la cifra/); assert.equal(informe(e, ordenar(e), HOY, ["fuentes"]).porFuente.length, 0);
+});
