@@ -49,7 +49,7 @@ export const enOracion = (id) => `${id === "base" ? "la" : "el"} ${nombreMedicio
 export const OBTENCION = [["", "En la medición"], ["recuerdo", "Después, por recuerdo"], ["registros", "Después, con registros de la época"]];
 const TARDIO = { recuerdo: (f) => `Los datos de "${f.nombre}" se obtuvieron después, por lo que las personas recordaban. No se puede medir cuánto cambia eso la cifra`, registros: (f) => `Los datos de "${f.nombre}" se obtuvieron después, de registros de la época. No se puede medir cuánto cambia eso la cifra` };
 /** Advertencia de una fuente reconstruida, o "". */
-export const conPesos = (f) => (f.pesos ? `"${f.nombre}" trae pesos de muestreo en la columna "${f.pesos}" y esta cifra no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, puede no representar a la población` : "");
+export const avisoDePesos = (f) => (f.pesos ? `"${f.nombre}" trae pesos de muestreo en la columna "${f.pesos}" y esta cifra no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, puede no representar a la población` : "");
 export const reconstruida = (f) => TARDIO[f.origen]?.(f) ?? "";
 export const nombreMedicion = (id) => MEDICIONES.find((m) => m.id === id)?.nombre ?? "";
 export const ORIGENES = ["Equipo técnico", "Financiador"];

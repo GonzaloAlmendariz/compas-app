@@ -17181,7 +17181,7 @@ p > .boton--enlace { min-height: 24px; }
   var enOracion = (id) => `${id === "base" ? "la" : "el"} ${nombreMedicion(id).toLowerCase()}`;
   var OBTENCION = [["", "En la medición"], ["recuerdo", "Después, por recuerdo"], ["registros", "Después, con registros de la época"]];
   var TARDIO = { recuerdo: (f) => `Los datos de "${f.nombre}" se obtuvieron después, por lo que las personas recordaban. No se puede medir cuánto cambia eso la cifra`, registros: (f) => `Los datos de "${f.nombre}" se obtuvieron después, de registros de la época. No se puede medir cuánto cambia eso la cifra` };
-  var conPesos = (f) => f.pesos ? `"${f.nombre}" trae pesos de muestreo en la columna "${f.pesos}" y esta cifra no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, puede no representar a la población` : "";
+  var avisoDePesos = (f) => f.pesos ? `"${f.nombre}" trae pesos de muestreo en la columna "${f.pesos}" y esta cifra no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, puede no representar a la población` : "";
   var reconstruida = (f) => TARDIO[f.origen]?.(f) ?? "";
   var nombreMedicion = (id) => MEDICIONES.find((m) => m.id === id)?.nombre ?? "";
   var ORIGENES = ["Equipo técnico", "Financiador"];
@@ -24287,8 +24287,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       return { [campo]: c };
     }, "Decisión retirada");
     const juntas2 = (0, import_react17.useMemo)(() => juntarIguales(rev2.pendientes, new Set(separadas)), [rev2, separadas]), porVariable = preguntasYAdentro(e3).map((v) => [v, juntas2.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
-    const [orden2, ordenarPor] = useSesion("decisiones.orden", "variable", true), porEfecto = !externo && orden2 === "efecto" && juntas2.length > 1, conPesos2 = porEfecto || juntas2.length * e3.indicadores.length < 5e3;
-    const pesos = (0, import_react17.useMemo)(() => conPesos2 && !externo ? alcance(e3, orden, juntas2, rev2.repetidos) : /* @__PURE__ */ new Map(), [orden, separadas, conPesos2]), peso = (x2) => pesos.get(x2.clave)?.parte ?? 0;
+    const [orden2, ordenarPor] = useSesion("decisiones.orden", "variable", true), porEfecto = !externo && orden2 === "efecto" && juntas2.length > 1, avisoDePesos2 = porEfecto || juntas2.length * e3.indicadores.length < 5e3;
+    const pesos = (0, import_react17.useMemo)(() => avisoDePesos2 && !externo ? alcance(e3, orden, juntas2, rev2.repetidos) : /* @__PURE__ */ new Map(), [orden, separadas, avisoDePesos2]), peso = (x2) => pesos.get(x2.clave)?.parte ?? 0;
     const blancos = rev2.pendientes.filter((l) => !l.crudo && l.falta === "vacio" && l.variable.id !== identificacion(e3).id);
     const sinResponder = () => {
       puesto.current = 0;
@@ -25010,7 +25010,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const limites2 = [
       ...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${loQueFalta(m).replace(/^(\d+)/, (n3) => n1(Number(n3), uno2, varios))}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango2(m)}.`),
       ...abierta ? [`${b.nombre}: con los datos que faltan, la cifra podría quedar ${!llega3 ? `en la meta o por ${baja ? "debajo" : "encima"}` : `por ${baja ? "encima" : "debajo"} de la meta`}.`] : [],
-      ...new Set([...(comparacion?.razones ?? []).map((r2) => r2.texto), ...ms.flatMap((m) => conReservas(e3, m.id).flatMap((f2) => [reconstruida(f2), conPesos(f2)].filter(Boolean)))].map((t) => quitar2(`${t}.`))),
+      ...new Set([...(comparacion?.razones ?? []).map((r2) => r2.texto), ...ms.flatMap((m) => conReservas(e3, m.id).flatMap((f2) => [reconstruida(f2), avisoDePesos(f2)].filter(Boolean)))].map((t) => quitar2(`${t}.`))),
       ...ms.flatMap((m) => [...Map.groupBy(noAportan(e3, orden, m.id), (x2) => enLista(x2.faltan.map((v) => `"${nombreVariable(v)}"`)))].map(([faltan, l]) => `${m.nombre}: ${enLista(l.map((x2) => `"${quitar2(x2.fuente.nombre)}"${x2.registros < x2.de ? ` (${x2.registros} de ${x2.de} registros)` : ""}`))} no ${l.length > 1 ? "traen" : "trae"} ${faltan} y no ${l.length > 1 ? "entran" : "entra"} en esta cifra.`)),
       ...cambios[0] === "indicador añadido" ? ["El indicador se añadió después de fijar la definición."] : cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => {
         const c = contraFijada(e3, m.id);
