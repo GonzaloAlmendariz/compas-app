@@ -908,6 +908,10 @@ p > .boton--enlace { min-height: 24px; }
 .llenado__fin { display: grid; gap: var(--e-3); justify-items: start; margin-top: var(--e-4); } .llenado__fin .aviso { width: 100%; } .llenado__fin .aviso p { display: flex; gap: var(--e-2); } .llenado__listo { display: flex; align-items: center; gap: var(--e-2); margin: 0; color: var(--bien); }
 
 @media (max-width: 1360px) { .armar { grid-template-columns: 184px minmax(0, 1fr) 288px; gap: var(--e-4); } .preg__caja { padding-inline: var(--e-4); } }
+/* Con las cinco vistas, la barra cabe en una fila */
+@media (max-width: 1560px) { .vista--armar .encabezado .solo-ancho { display: none; } }
+@media (max-width: 1500px) { .sobra--antes { display: none; } }
+@media (max-width: 1340px) { .sobra { display: none; } }
 @media (max-width: 1220px) { .sobra { display: none; } .vista--armar .encabezado { flex-wrap: nowrap; } .vista--armar .encabezado__acciones { flex-wrap: nowrap; } .vista--armar .encabezado__acciones .segmentado { flex-wrap: nowrap; margin-right: 0; } .vista--armar .encabezado__acciones .segmentado button { padding-inline: var(--e-2); white-space: nowrap; } .vista--armar .encabezado__acciones .boton { padding-inline: var(--e-3); font-size: var(--t-apoyo); white-space: nowrap; } .armar { grid-template-columns: minmax(0, 1fr) 288px; } .armar > .tipos { display: none; } }
 @media (max-width: 760px) { .vista--armar :is(.encabezado, .encabezado__acciones) { flex-wrap: wrap; } }
 @media (max-width: 960px) { .armar { grid-template-columns: minmax(0, 1fr); } .vista--armar > .llenado { grid-template-columns: minmax(0, 1fr); } }
@@ -38726,7 +38730,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     }, [abierto]);
     const listo = Boolean(lugar3);
     (0, import_react50.useEffect)(() => {
-      if (listo) globo.current?.querySelector(`[aria-checked=true], .globo__cuerpo :is(button, input${lugar3.hoja ? ":not([type=search])" : ""}):not(:disabled)`)?.focus({ preventScroll: true });
+      if (listo) (globo.current?.querySelector(`[aria-checked=true], .globo__cuerpo :is(button, input${lugar3.hoja ? ":not([type=search])" : ""}):not(:disabled)`) ?? globo.current?.querySelector("button"))?.focus({ preventScroll: true });
     }, [listo]);
     (0, import_react50.useEffect)(() => {
       if (!abierto) return;
@@ -45965,12 +45969,12 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         } }),
         /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(Boton, { icono: FileText, disabled: Boolean(falta3), title: falta3 || void 0, onClick: bajarW, children: /* @__PURE__ */ (0, import_jsx_runtime79.jsxs)("span", { children: [
           "Cuestionario",
-          /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("span", { className: "sobra", children: " en Word" })
+          /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("span", { className: "sobra sobra--antes", children: " en Word" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime79.jsxs)(Boton, { tipo: "principal", icono: Download, disabled: Boolean(falta3), title: falta3 || "Archivo que se sube a Kobo", onClick: bajarX, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(Boton, { tipo: "principal", icono: Download, disabled: Boolean(falta3), title: falta3 || "Archivo que se sube a Kobo", onClick: bajarX, children: /* @__PURE__ */ (0, import_jsx_runtime79.jsxs)("span", { children: [
           "Descargar",
           /* @__PURE__ */ (0, import_jsx_runtime79.jsx)("span", { className: "sobra", children: " XLSForm" })
-        ] })
+        ] }) })
       ] }),
       modo === "condiciones" ? /* @__PURE__ */ (0, import_jsx_runtime79.jsx)(MapaLogica, { e: e3, sel, acciones: a, abrirEnArmar: (x2) => {
         a.elegir(x2);

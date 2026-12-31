@@ -25,7 +25,7 @@ export function Ranura({ rotulo, texto, vacio = "elegir", abierta = false, alCer
     return () => { crece?.disconnect(); removeEventListener("scroll", poner, true); removeEventListener("resize", poner); };
   }, [abierto]);
   const listo = Boolean(lugar);
-  useEffect(() => { if (listo) globo.current?.querySelector(`[aria-checked=true], .globo__cuerpo :is(button, input${lugar.hoja ? ":not([type=search])" : ""}):not(:disabled)`)?.focus({ preventScroll: true }); }, [listo]); // oculto no recibe el foco
+  useEffect(() => { if (listo) (globo.current?.querySelector(`[aria-checked=true], .globo__cuerpo :is(button, input${lugar.hoja ? ":not([type=search])" : ""}):not(:disabled)`) ?? globo.current?.querySelector("button"))?.focus({ preventScroll: true }); }, [listo]); // oculto no recibe el foco
   useEffect(() => {
     if (!abierto) return;
     const fuera = (e) => { if (!globo.current?.contains(e.target) && !boton.current?.contains(e.target)) cerrar(false); };

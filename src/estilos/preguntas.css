@@ -58,6 +58,10 @@
 .llenado__fin { display: grid; gap: var(--e-3); justify-items: start; margin-top: var(--e-4); } .llenado__fin .aviso { width: 100%; } .llenado__fin .aviso p { display: flex; gap: var(--e-2); } .llenado__listo { display: flex; align-items: center; gap: var(--e-2); margin: 0; color: var(--bien); }
 
 @media (max-width: 1360px) { .armar { grid-template-columns: 184px minmax(0, 1fr) 288px; gap: var(--e-4); } .preg__caja { padding-inline: var(--e-4); } }
+/* Con las cinco vistas, la barra cabe en una fila */
+@media (max-width: 1560px) { .vista--armar .encabezado .solo-ancho { display: none; } }
+@media (max-width: 1500px) { .sobra--antes { display: none; } }
+@media (max-width: 1340px) { .sobra { display: none; } }
 @media (max-width: 1220px) { .sobra { display: none; } .vista--armar .encabezado { flex-wrap: nowrap; } .vista--armar .encabezado__acciones { flex-wrap: nowrap; } .vista--armar .encabezado__acciones .segmentado { flex-wrap: nowrap; margin-right: 0; } .vista--armar .encabezado__acciones .segmentado button { padding-inline: var(--e-2); white-space: nowrap; } .vista--armar .encabezado__acciones .boton { padding-inline: var(--e-3); font-size: var(--t-apoyo); white-space: nowrap; } .armar { grid-template-columns: minmax(0, 1fr) 288px; } .armar > .tipos { display: none; } }
 @media (max-width: 760px) { .vista--armar :is(.encabezado, .encabezado__acciones) { flex-wrap: wrap; } }
 @media (max-width: 960px) { .armar { grid-template-columns: minmax(0, 1fr); } .vista--armar > .llenado { grid-template-columns: minmax(0, 1fr); } }
