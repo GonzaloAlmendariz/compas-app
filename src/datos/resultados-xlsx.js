@@ -13,9 +13,9 @@ export function hojasDeResultados(lista, ficha, periodos = []) {
   const nombre = Object.fromEntries(resultadosPosibles(ficha).map((r) => [r.id, r.nombre]));
   const partes = ficha.partes.map((p) => p.nombre);
   return [
-    { nombre: "Resultados", anchos: [12, 30, 14, 16, 14, 14, 12, 12, 12, 28, 60, 16, 16], filas: [
-      ["Código", "Nombre", nombresDe(ficha).region, nombresDe(ficha).tipo, "Fecha", "Evaluó", "Puntaje", "Mínimo posible", "Máximo posible", "Resultado", "Criterios críticos incumplidos", "Datos por revisar", ...partes.map((p) => `Aporte: ${p}`), ...(hay ? ["Periodo", "Puntaje anterior", "Cambio del puntaje"] : [])],
-      ...lista.map((p) => { const e = p.evaluacion; return [p.codigo, p.nombre, p.region, p.tipo, p.fecha, p.evaluador, e.puntaje, e.minimo, e.maximo, nombre[p.resultado], e.alertas.map((a) => `${a.criterio.texto} ${a.respuesta}`).join(" | "), p.problemas.length, ...ficha.partes.map((_, i) => (e.partes[i] ? redondear(e.partes[i].aporte, 2) : null)), ...(hay ? [periodo(p), p.anterior?.evaluacion.puntaje ?? null, p.anterior ? cambioDe(p.anterior, p).puntaje : null] : [])]; }),
+    { nombre: "Resultados", anchos: [12, 30, 14, 16, 14, 14, 12, 12, 12, 28, 60, 16, 16, 16], filas: [
+      ["Código", "Nombre", nombresDe(ficha).region, nombresDe(ficha).tipo, "Fecha", "Evaluó", "Puntaje", "Mínimo posible", "Máximo posible", "Resultado", "Criterios críticos incumplidos", "Datos por revisar", "Origen", ...partes.map((p) => `Aporte: ${p}`), ...(hay ? ["Periodo", "Puntaje anterior", "Cambio del puntaje"] : [])],
+      ...lista.map((p) => { const e = p.evaluacion; return [p.codigo, p.nombre, p.region, p.tipo, p.fecha, p.evaluador, e.puntaje, e.minimo, e.maximo, nombre[p.resultado], e.alertas.map((a) => `${a.criterio.texto} ${a.respuesta}`).join(" | "), p.problemas.length, p.manual ? "Registro a mano" : "Archivo", ...ficha.partes.map((_, i) => (e.partes[i] ? redondear(e.partes[i].aporte, 2) : null)), ...(hay ? [periodo(p), p.anterior?.evaluacion.puntaje ?? null, p.anterior ? cambioDe(p.anterior, p).puntaje : null] : [])]; }),
     ] },
     { nombre: "Cálculo", anchos: [12, 30, 26, 26, 52, 22, 10, 14, 10, 14, 26], filas: [
       ["Código", "Nombre", "Parte", "Sección", "Criterio", "Respuesta", "Puntos", "Peso efectivo (%)", "Aporte", "Corregido", "Escrito en el archivo"],

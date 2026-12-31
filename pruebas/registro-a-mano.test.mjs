@@ -1,6 +1,8 @@
 // Una evaluación llenada en papel y registrada en la app.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { hojasDeResultados } from "../src/datos/resultados-xlsx.js";
+import { consolidado } from "../src/dominio/consolidado.js";
 import { comparar, procesar, registroAMano, revisarAMano, seccionesPara } from "../src/dominio/registros.js";
 import { FICHA_EJEMPLO as F } from "../src/ejemplo/ficha.js";
 import { abrirApp } from "./navegador.mjs";
@@ -11,7 +13,7 @@ const llena = () => ({ ...base, ...Object.fromEntries(seccionesPara(F, "agricola
 
 test("registro a mano: la mejor respuesta en todo da 100 y no queda nada por revisar", () => {
   const r = registroAMano(F, llena(), "u1", "2026-12-31T10:00:00"), { productores: [p], abiertos } = procesar(F, { registros: [r] }, HOY);
-  assert.equal(p.codigo, "PR-900"); assert.equal(Math.round(p.evaluacion.puntaje), 100); assert.equal(abiertos.length, 0); assert.equal(r.manual, true);
+  assert.equal(p.codigo, "PR-900"); assert.equal(Math.round(p.evaluacion.puntaje), 100); assert.equal(abiertos.length, 0); assert.equal(r.manual, true); assert.ok(consolidado(F, [p], { hoy: HOY }).limitaciones.includes("1 evaluación se registró a mano, no con el formulario.")); assert.equal(hojasDeResultados([p], F)[0].filas[1][12], "Registro a mano");
 });
 test("registro a mano: lo que falta, lo que no sirve y lo que ya está", () => {
   const v = (d, l = [], q) => revisarAMano(F, d, l, HOY, q); assert.equal(v({}).falta, "Falta el código"); assert.equal(v({ codigo_productor: "1" }).falta, "Falta el tipo de producción"); assert.equal(v(llena()).falta, ""); assert.deepEqual(v(llena()).avisos, {});
@@ -29,5 +31,5 @@ test("registro a mano en la app: reemplaza el ejemplo, se corrige, se retira y s
   await a.pulsar("Guardar y seguir"); let t = a.trabajo(); assert.deepEqual([t.registros.length, t.registros[0].valores.g_cuaderno, t.archivo.nombre, t.periodos.length], [1, "si", "Registro a mano", 0]);
   await a.escribir("Código", "X-2"); await a.escribir("Tipo de producción", "pecuaria"); await a.pulsar("Guardar y seguir"); assert.equal(a.trabajo().registros.length, 2);
   await a.pulsar("Corregir X-1"); await a.escribir("Nombre", "Otro Nombre"); await a.pulsar("Guardar corrección"); assert.deepEqual(a.trabajo().registros.map((r) => r.valores.nombre_productor), ["Otro Nombre", ""]);
-  await a.pulsar("Quitar X-2"); assert.equal(a.trabajo().registros.length, 1); await a.pulsar("Deshacer"); assert.equal(a.trabajo().registros.length, 2); assert.deepEqual(a.errores, []); a.w.close();
+  await a.pulsar("Corregir X-2"); await a.pulsar("Quitar X-2"); assert.equal(a.d.querySelector("form[aria-label=Evaluación]"), null); assert.equal(a.trabajo().registros.length, 1); await a.pulsar("Deshacer"); assert.equal(a.trabajo().registros.length, 2); assert.deepEqual(a.errores, []); a.w.close();
 });

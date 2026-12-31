@@ -19037,6 +19037,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       valores: valores2,
       escritos,
       correcciones: suyas2,
+      ...registro2.manual && { manual: true },
       codigo: normalizarCodigo(v("codigo")),
       nombre: limpio(v("nombre")),
       region: rotuloDe2(ficha.catalogos.region, v("region")),
@@ -20695,7 +20696,8 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     de2.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: o2.valor, children: o2.rotulo }, o2.valor))
   ] });
   function RegistroAMano() {
-    const { trabajo: { ficha, registros, archivo, periodos } } = useEstado(), [d, poner4] = useSesion("registro.mano", null, true), form = (0, import_react8.useRef)(null), hoy = hoyIso(), N = nombresDe(ficha), K = ficha.campos, { region = [], tipo: tipos } = ficha.catalogos;
+    const { trabajo: { ficha, registros, archivo, periodos } } = useEstado(), [visto, poner4] = useSesion("registro.mano", null, true), form = (0, import_react8.useRef)(null), hoy = hoyIso(), N = nombresDe(ficha), K = ficha.campos, { region = [], tipo: tipos } = ficha.catalogos;
+    const d = visto?.id && !registros.some((r2) => r2.uuid === visto.id) ? null : visto;
     const manuales = registros.filter((r2) => r2.manual), nuevo = () => ({ id: null, datos: { [K.fecha]: hoy, ...tipos.length === 1 && { [K.tipo]: tipos[0].valor }, ...K.evaluador && { [K.evaluador]: limpio(d?.datos[K.evaluador]) } } });
     const enfocar = () => setTimeout(() => form.current?.querySelector("input")?.focus(), 0), datos = d?.datos ?? {}, v = (c) => datos[c] ?? "", dar = (c) => (x2) => poner4({ ...d, datos: { ...datos, [c]: x2.target.value } });
     const { falta: falta2, avisos, sin: sin2, repetida: repetida2 } = revisarAMano(ficha, datos, archivo?.ejemplo ? [] : registros.filter((r2) => r2.uuid !== d?.id), hoy), tipo = tipos.find((t) => clave(t.valor) === clave(v(K.tipo)))?.valor;
@@ -20829,11 +20831,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const nombre = Object.fromEntries(resultadosPosibles(ficha).map((r2) => [r2.id, r2.nombre]));
     const partes3 = ficha.partes.map((p2) => p2.nombre);
     return [
-      { nombre: "Resultados", anchos: [12, 30, 14, 16, 14, 14, 12, 12, 12, 28, 60, 16, 16], filas: [
-        ["Código", "Nombre", nombresDe(ficha).region, nombresDe(ficha).tipo, "Fecha", "Evaluó", "Puntaje", "Mínimo posible", "Máximo posible", "Resultado", "Criterios críticos incumplidos", "Datos por revisar", ...partes3.map((p2) => `Aporte: ${p2}`), ...hay ? ["Periodo", "Puntaje anterior", "Cambio del puntaje"] : []],
+      { nombre: "Resultados", anchos: [12, 30, 14, 16, 14, 14, 12, 12, 12, 28, 60, 16, 16, 16], filas: [
+        ["Código", "Nombre", nombresDe(ficha).region, nombresDe(ficha).tipo, "Fecha", "Evaluó", "Puntaje", "Mínimo posible", "Máximo posible", "Resultado", "Criterios críticos incumplidos", "Datos por revisar", "Origen", ...partes3.map((p2) => `Aporte: ${p2}`), ...hay ? ["Periodo", "Puntaje anterior", "Cambio del puntaje"] : []],
         ...lista2.map((p2) => {
           const e3 = p2.evaluacion;
-          return [p2.codigo, p2.nombre, p2.region, p2.tipo, p2.fecha, p2.evaluador, e3.puntaje, e3.minimo, e3.maximo, nombre[p2.resultado], e3.alertas.map((a) => `${a.criterio.texto} ${a.respuesta}`).join(" | "), p2.problemas.length, ...ficha.partes.map((_, i2) => e3.partes[i2] ? redondear(e3.partes[i2].aporte, 2) : null), ...hay ? [periodo(p2), p2.anterior?.evaluacion.puntaje ?? null, p2.anterior ? cambioDe(p2.anterior, p2).puntaje : null] : []];
+          return [p2.codigo, p2.nombre, p2.region, p2.tipo, p2.fecha, p2.evaluador, e3.puntaje, e3.minimo, e3.maximo, nombre[p2.resultado], e3.alertas.map((a) => `${a.criterio.texto} ${a.respuesta}`).join(" | "), p2.problemas.length, p2.manual ? "Registro a mano" : "Archivo", ...ficha.partes.map((_, i2) => e3.partes[i2] ? redondear(e3.partes[i2].aporte, 2) : null), ...hay ? [periodo(p2), p2.anterior?.evaluacion.puntaje ?? null, p2.anterior ? cambioDe(p2.anterior, p2).puntaje : null] : []];
         })
       ] },
       { nombre: "Cálculo", anchos: [12, 30, 26, 26, 52, 22, 10, 14, 10, 14, 26], filas: [
@@ -31825,7 +31827,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
   function consolidado(ficha, lista2, { filtros = "", ejemplo = false, hoy = "9999", textos: textos3 = {}, aspecto = {}, periodo = "", antes = null, sinPeriodo = 0 } = {}) {
     if (!lista2.length) return null;
     const general = parte2("Total", lista2, ficha), n2 = lista2.length, [alto] = general.partes, { minimo, maximo } = rangoDelPrimerNivel(lista2, ficha), cuenta2 = Object.fromEntries(general.partes.map((x2) => [x2.id, x2.n]));
-    const criticos = criticosIncumplidos(lista2), corregidos = lista2.filter((p2) => p2.correcciones.length).length, escritas = lista2.reduce((s, p2) => s + Object.keys(p2.escritos ?? {}).length, 0), porRevisar = lista2.filter((p2) => p2.problemas.length).length, fechas = lista2.map((p2) => p2.fecha).filter((x2) => x2 && x2 <= hoy).sort(), futuras = lista2.filter((p2) => p2.fecha > hoy).length;
+    const criticos = criticosIncumplidos(lista2), aMano = lista2.filter((p2) => p2.manual).length, corregidos = lista2.filter((p2) => p2.correcciones.length).length, escritas = lista2.reduce((s, p2) => s + Object.keys(p2.escritos ?? {}).length, 0), porRevisar = lista2.filter((p2) => p2.problemas.length).length, fechas = lista2.map((p2) => p2.fecha).filter((x2) => x2 && x2 <= hoy).sort(), futuras = lista2.filter((p2) => p2.fecha > hoy).length;
     const cambio2 = antes ? cambioEntre(ficha, antes.lista, lista2, [antes.nombre, periodo]) : null;
     const sinPuntaje = n2 - general.conPuntaje;
     return {
@@ -31864,6 +31866,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
         ...cambio2 ? [`El cambio desde ${antes.nombre} usa solo las ${cambio2.n} evaluaciones que tienen otra del mismo código y tipo en ese periodo. Las dos se calculan con la ficha vigente. El cambio describe los datos y no demuestra qué lo causó.`] : [],
         ...futuras ? [`${n15(futuras, "evaluación tiene", "evaluaciones tienen")} una fecha posterior a la del informe.`] : [],
         ...porRevisar ? [`${n15(porRevisar, "evaluación tiene", "evaluaciones tienen")} datos por revisar.`] : [],
+        ...aMano ? [`${n15(aMano, "evaluación se registró", "evaluaciones se registraron")} a mano, no con el formulario.`] : [],
         ...corregidos ? [`${n15(corregidos, "evaluación tiene", "evaluaciones tienen")} respuestas corregidas en la app. El registro original se conserva.`] : [],
         ...escritas ? [`${n15(escritas, "respuesta estaba escrita", "respuestas estaban escritas")} de otra forma y se ${escritas === 1 ? "leyó" : "leyeron"} con la opción de la ficha que eligió el equipo.`] : [],
         ...filtros ? [`El informe incluye solo una parte de las evaluaciones: ${filtros}.`] : [],

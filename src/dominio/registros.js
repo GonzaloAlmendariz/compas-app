@@ -28,7 +28,7 @@ function identificar(ficha, registro, correcciones, leer) {
   const { valores, escritos, correcciones: suyas } = corregido(registro, correcciones, leer);
   const v = (campo) => valores[ficha.campos[campo]];
   return {
-    uuid: registro.uuid, enviado: registro.enviado ?? "", valores, escritos, correcciones: suyas,
+    uuid: registro.uuid, enviado: registro.enviado ?? "", valores, escritos, correcciones: suyas, ...(registro.manual && { manual: true }),
     codigo: normalizarCodigo(v("codigo")), nombre: limpio(v("nombre")),
     region: rotuloDe(ficha.catalogos.region, v("region")), tipo: rotuloDe(ficha.catalogos.tipo, v("tipo")),
     fecha: fechaIso(v("fecha")), fechaCruda: limpio(v("fecha")), evaluador: limpio(v("evaluador")),
