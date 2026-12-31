@@ -39,11 +39,19 @@ test("fichas: una sola medición no lleva cambio, y las no comparables lo dicen"
 test("fichas: la tabla que compara reparte los indicadores y los archivos sueltos no llevan otras categorías", () => {
   const e = structuredClone(ESTUDIO_EJEMPLO), m = M(e), F = fichas(m, "h_region"); assert.deepEqual(crucesDeFichas(m).map((c) => c.nombre), ["Grupo", "Región", "Tamaño del hogar"]);
   assert.equal(comparativo(F).length, 1); const siete = { ...F, indicadores: [...F.indicadores, ...F.indicadores.slice(0, 3)], fichas: F.fichas.map((x) => ({ ...x, filas: [...x.filas, ...x.filas.slice(0, 3)] })) };
-  assert.deepEqual(comparativo(siete).map((t) => t[0].length - 1), [4, 3]);
+  assert.equal(comparativo(siete).length, 1); assert.deepEqual(comparativo(siete)[0].map((f) => f.length), Array(8).fill(8)); // 7 indicadores en filas, 6 regiones y el total
+  const muchas = { ...siete, fichas: [...siete.fichas, siete.fichas[0]] }, partes = comparativo(muchas); assert.deepEqual(partes.map((t) => t[0].length - 1), [4, 3]); assert.equal(comparativo(siete)[0][5][2], partes[1][2][1]); // el quinto indicador en la segunda región
   const texto = (z) => strFromU8(unzipSync(z)["word/document.xml"]), todo = texto(escribirFichas(F, "2026-12-30")), sueltas = fichasSueltas(F, "2026-12-30");
+  for (const x of F.fichas) { const abiertas = x.filas.flatMap((f) => f.valores).filter((v) => v?.pendientes).length; assert.equal(Boolean(x.rangos), abiertas > 2); if (x.rangos) { assert.equal(x.rangos.slice(1).flat().filter((c) => /por revisar o sin dato/.test(c)).length, abiertas); assert.ok(!x.limites.some((t) => /quedaría entre/.test(t))); } else assert.equal(x.limites.filter((t) => /por revisar o sin dato/.test(t)).length, abiertas); }
   for (const n of F.fichas) assert.ok(todo.includes(n.nombre));
   assert.equal(sueltas.length, 6); assert.equal(sueltas[0][0], "cumbre.docx"); assert.doesNotMatch(texto(sueltas[0][1]), /Ladera|Laguna|Meseta|Quebrada|Ribera|H-\d{3}/);
 });
 test("fichas en la app: se elige el cruce y se descarga", async () => {
   const a = await abrirApp({ hash: "#entregas-informes" }); await a.pulsar("Fichas"); assert.match(a.texto(".impreso"), /Resultados por región.*Cumbre.*Ribera/); assert.match(a.texto(".informes"), /Descargar 6 archivos/);
+});
+test("fichas con selección al azar: cada cifra lleva su intervalo", () => {
+  const e = escuelas(), F = fichas(M({ ...e, informe: { muestra: { tipo: "azar" } } }), "grupo"), fila = filasDeFicha(F, F.fichas[0])[1];
+  // Zona A en la línea base: 1 de 5. Wilson: centro (0.2 + 3.8415/10) / 1.7683 = 0.3303, margen 0.2941
+  assert.equal(fila[1], "20.0\u00a0%\n1 de 5\n3.6 a 62.4"); assert.match(strFromU8(unzipSync(escribirFichas(F, "2026-12-30"))["word/document.xml"]), /La tercera línea de cada cifra es su intervalo/);
+  const G = fichas(M(e), "grupo"); assert.equal(filasDeFicha(G, G.fichas[0])[1][1], "20.0\u00a0%\n1 de 5");
 });

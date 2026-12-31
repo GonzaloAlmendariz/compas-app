@@ -96,6 +96,16 @@ test("el cuestionario impreso numera las preguntas y remite a ese número", () =
   assert.deepEqual(c.comprobaciones, ['"Minutos" debe ser mayor o igual que "Parcelas" (preguntas 4 y 2).']);
   const x = strFromU8(unzipSync(escribirCuestionario(c, { hoy: "2026-12-31" }))["word/document.xml"]); for (const t of ["¿Cómo riegan?", "Marca todas las que correspondan.", "|__|__|", "De 1 a 60"]) assert.ok(x.includes(t), t);
 });
+
+test("reglas: en un porcentaje de un total, la parte no pasa del total sin que nadie cree la regla", () => {
+  const con = (c) => hogares({ reglas: [], ...c }), i = { ...con().indicadores[0], tipo: "razon", pct: true, num: "adultos", den: "miembros", cond: [], base: [] }, e = con({ indicadores: [i] }), rev = revision(e, ordenar(e));
+  assert.deepEqual(vigentes(e).map((r) => [r.a, r.op, r.b]), [["adultos", "<=", "miembros"]]); assert.equal(rev.contradicciones.length, 1); assert.equal(rev.contradicciones[0].registro.id, "f:2"); // 5 adultos de 3 miembros
+  const f = xlsform(e, "1")[0].filas.find((x) => x[1] === "adultos"); assert.match(f[6], /\. <= \$\{miembros\}/); assert.match(f[7], /no puede ser mayor que/);
+  // Si alguien ya la creó, de cualquiera de las dos formas, no se repite. Un promedio o una división sin porcentaje no la llevan
+  for (const r of [{ a: "adultos", op: "<", b: "miembros" }, { a: "miembros", op: ">=", b: "adultos" }]) assert.equal(vigentes({ ...e, reglas: [{ id: "r", tipo: "comparar", mensaje: "", ...r }] }).length, 1);
+  assert.equal(vigentes({ ...e, reglas: [{ id: "r", tipo: "comparar", mensaje: "", a: "adultos", op: ">=", b: "miembros" }] }).length, 2); assert.equal(vigentes(con({ indicadores: [{ ...i, pct: false }] })).length, 0);
+});
+
 test("propuesta: una respuesta que empieza con sí o no se propone, salvo que matice", async () => {
   const { proponerOpcion: p } = await import("../src/dominio/medicion/ordenar.js"), v = { clase: "opciones", opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }, { valor: "ns", rotulo: "No sabe" }] };
   for (const [t, x] of [["Si hay", "si"], ["No hay", "no"], ["sí, tiene", "si"], ["NO TIENE", "no"], ["S", "si"], ["n", "no"], ["Si.", "si"]]) assert.equal(p(v, t)?.valor, x, t);

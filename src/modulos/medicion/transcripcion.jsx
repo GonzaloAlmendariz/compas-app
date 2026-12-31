@@ -1,10 +1,13 @@
+import { opcionesPara } from "../../dominio/medicion/listas.js";
+import { juntas, laQuePide, partes, preguntaDe } from "../../dominio/medicion/especificar.js";
 import { FileImage, PencilLine, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { medicionesPara, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaDe, enunciado, admite, reglaNumero } from "../../dominio/medicion/estandar.js";
-import { juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
+import { esFecha, medicionesPara, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaConCodigos, enunciado, admite, reglaNumero } from "../../dominio/medicion/estandar.js";
+import { comoTexto, incluyeOtro, juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../dominio/medicion/reglas.js";
+import { CampoEdad, correspondeAdentro } from "./constructor/repetir.jsx";
 import { enUso, nombreRepeticion, resumenEnTexto } from "../../dominio/medicion/repeticiones.js";
-import { conTablas, vecesEn, avisoDe, blancosDe, crearTranscripcion, guardarRegistro, porResponder, quitarRegistro, registroDe, tablasDe } from "../../dominio/medicion/transcripcion.js";
+import { conTablas, paraEdades, vecesEn, avisoDe, blancosDe, crearTranscripcion, guardarRegistro, porResponder, quitarRegistro, registroDe, tablasDe } from "../../dominio/medicion/transcripcion.js";
 import { bloques } from "../../dominio/medicion/xlsform.js";
 import { clave, limpio } from "../../dominio/util.js";
 import { useSesion } from "../../estado/sesion.js";
@@ -55,8 +58,8 @@ export function Transcripcion({ e, f, ir }) {
           <div className="bloque__titulo bloque__titulo--accion"><h2>{fila === null ? `Registro ${f.filas.length + 1}` : `Corrección de ${limpio(f.filas[fila]?.[id.id])}`}</h2>
             <input ref={entrada} type="file" hidden aria-label="Documentos para transcribir" accept="image/*,application/pdf" multiple onChange={(x) => { if (x.target.files.length) abrir(x.target.files); x.target.value = ""; }} /><Boton icono={FileImage} onClick={() => entrada.current.click()}>Abrir documentos</Boton></div>
           {bloques(e, tocan).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>{b.seccion && <h3 className="transcribir__seccion">{nombreSeccion(b.seccion)}</h3>}
-            {b.variables.map((v) => <Fragment key={v.id}><Pregunta v={v} resumen={v.resume && resumenEnTexto(e, v)} calculada={calculadas.includes(v.id)} x={r[v.id]} vacia={enBlanco.includes(v.id)} esCodigo={v === id} responder={responder} blanco={blanco} avisos={[avisoDe(v, r[v.id]), ...(v === id && repetida >= 0 ? [`Ya está en el registro ${repetida + 1}. Quedará como repetido`] : []), ...chocan(v).map((y) => mensajeDe(e, y))].filter(Boolean)} />
-              {enUso(e).filter((g) => g.veces === v.id).map((g) => <TablaRepetida key={g.id} g={g} n={vecesEn(e, g, r)} filas={repetidas[g.id] ?? []} alCambiar={(l) => poner({ ...t, repetidas: { ...repetidas, [g.id]: l } })} />)}</Fragment>)}</Fragment>)}
+            {b.variables.map((v) => <Fragment key={v.id}><Pregunta e={e} v={v} ver={limpio(r[v.segun]) === "" ? v.opciones : opcionesPara(e, v, registro.valores)} resumen={v.resume && resumenEnTexto(e, v)} calculada={calculadas.includes(v.id)} x={r[v.id]} vacia={enBlanco.includes(v.id)} esCodigo={v === id} responder={responder} blanco={blanco} avisos={[avisoDe(v, r[v.id]), ...(v === id && repetida >= 0 ? [`Ya está en el registro ${repetida + 1}. Quedará como repetido`] : []), ...chocan(v).map((y) => mensajeDe(e, y))].filter(Boolean)} />
+              {enUso(e).filter((g) => g.veces === v.id).map((g) => <TablaRepetida key={g.id} g={g} respuestas={paraEdades(e, g, r)} n={vecesEn(e, g, r)} filas={repetidas[g.id] ?? []} alCambiar={(l) => poner({ ...t, repetidas: { ...repetidas, [g.id]: l } })} />)}</Fragment>)}</Fragment>)}
           <div className="rejilla rejilla--justa transcribir__pie"><Campo rotulo="Documento" nota="Folio, número o nombre del archivo"><input type="text" value={t.documento} placeholder={docs[cual]?.nombre} onChange={(x) => poner({ ...t, documento: x.target.value })} /></Campo><Campo rotulo="Persona que transcribe"><input type="text" value={persona} onChange={(x) => firmar(x.target.value)} /></Campo></div>
           {sin.length > 0 && Object.keys(r).length > 0 && <p className="apagado">{sin.length === 1 ? "1 pregunta sin respuesta irá" : `${sin.length} preguntas sin respuesta irán`} a Revisión. <Boton tipo="enlace" onClick={() => poner({ ...t, enBlanco: [...enBlanco, ...sin.map((v) => v.id)] })}>Marcar en blanco en el documento</Boton></p>}
           <div className="botones"><Boton type="submit" tipo="principal" motivo={falta}>{fila === null ? "Guardar y seguir" : "Guardar corrección"}</Boton>{(fila !== null || Object.keys(r).length > 0) && <Boton onClick={() => { poner(VACIO); primero(); }}>{fila === null ? "Vaciar" : "Cancelar"}</Boton>}</div>
@@ -71,24 +74,27 @@ export function Transcripcion({ e, f, ir }) {
 }
 
 /** Una fila por cada integrante, como en el cuestionario en papel. */
-function TablaRepetida({ g, n, filas, alCambiar }) {
+function TablaRepetida({ g, respuestas, n, filas, alCambiar }) {
   const poner = (k, id, x) => alCambiar(Array.from({ length: Math.max(n, filas.length) }, (_, j) => (j === k ? { ...filas[j], [id]: x } : filas[j] ?? {}))), uno = nombreRepeticion(g).replace(/^./, (x) => x.toUpperCase());
   return !n ? null : <div className="tabla-caja tabla-caja--libre" tabIndex={0} role="region" aria-label={`Respuestas por cada ${nombreRepeticion(g)}`}><table className="tabla"><thead><tr><th scope="col">{uno}</th>{g.preguntas.map((p) => <th key={p.id} scope="col">{p.pregunta}</th>)}</tr></thead><tbody>
-    {Array.from({ length: n }, (_, k) => <tr key={k}><th scope="row">{k + 1}</th>{g.preguntas.map((p) => { const x = filas[k]?.[p.id], rotulo = `${nombreVariable(p)}, ${k + 1}`; return <td key={p.id}>{p.opciones ? <select aria-label={rotulo} value={x ?? ""} onChange={(y) => poner(k, p.id, y.target.value || undefined)}><option value="">Elegir</option>{p.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}</select>
+    {Array.from({ length: n }, (_, k) => <tr key={k}><th scope="row">{k + 1}</th>{g.preguntas.map((p) => { const x = filas[k]?.[p.id], rotulo = `${nombreVariable(p)}, ${k + 1}`; const toca = correspondeAdentro(g, filas[k], p, respuestas); if (toca !== true && limpio(x) === "") return <td key={p.id} className="apagado">{toca === false && "No corresponde"}</td>; return <td key={p.id}>{p.clase === "multiple" ? <Varias v={p} nombre={rotulo} valor={x} alCambiar={(y) => poner(k, p.id, y || undefined)} /> : p.opciones ? <select aria-label={rotulo} value={x ?? ""} onChange={(y) => poner(k, p.id, y.target.value || undefined)}><option value="">Elegir</option>{p.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}</select>
+      : p.nace ? <CampoEdad p={p} respuestas={respuestas} aria-label={rotulo} valor={x} onChange={(y) => poner(k, p.id, y)} />
       : <><CampoNumero aria-label={rotulo} valor={x} alCambiar={(y) => poner(k, p.id, y)} unidad={p.unidad} />{typeof x === "number" && !admite(p, x) && <small className="tono--medio">Debe ser {reglaNumero(p)}</small>}</>}</td>; })}</tr>)}</tbody></table></div>;
 }
 
-function Pregunta({ v, x, resumen, calculada, vacia, esCodigo, responder, blanco, avisos }) {
+function Pregunta({ e, v, ver, x: todo, resumen, calculada, vacia, esCodigo, responder, blanco, avisos }) {
+  const cual = partes(v, todo, incluyeOtro), x = cual ? (v.clase === "opciones" ? laQuePide(v).rotulo : cual.antes) : todo, pide = laQuePide(v) && incluyeOtro(v, limpio(x)); // "Otro: cisterna" se escribe en dos campos
   const n = nombreVariable(v), conocida = v.clase === "opciones" && v.opciones.find((o) => o.rotulo === x), [libre, abrir] = useState(false), otra = libre || (v.clase === "opciones" && limpio(x) !== "" && !conocida);
   const marcar = <Boton tipo="enlace" aria-pressed={vacia} aria-label={`${n}: en blanco en el documento`} onClick={() => { abrir(false); blanco(v, !vacia); }}>{vacia ? "En blanco en el documento. Retirar" : "En blanco"}</Boton>;
-  const campo = v.clase === "opciones" && !otra ? <select aria-label={n} value={x ?? ""} disabled={vacia} title={vacia ? "Marcada en blanco" : undefined} onChange={(y) => (y.target.value === OTRA ? abrir(true) : responder(v, y.target.value))}><option value="">Elegir</option>{v.opciones.map((o) => <option key={o.valor} value={o.rotulo}>{o.rotulo}</option>)}<option value={OTRA}>Otra respuesta</option></select>
-    : v.clase === "multiple" ? <Varias v={v} valor={leer(v, x ?? "").valor ?? ""} alCambiar={(y) => responder(v, juntarVarias(v, y.split(" ")))} />
+  const campo = v.clase === "opciones" && !otra ? <select aria-label={n} value={x ?? ""} disabled={vacia} title={vacia ? "Marcada en blanco" : undefined} onChange={(y) => (y.target.value === OTRA ? abrir(true) : responder(v, y.target.value))}><option value="">Elegir</option>{v.opciones.filter((o) => ver.includes(o) || o.rotulo === x).map((o) => <option key={o.valor} value={o.rotulo}>{o.rotulo}</option>)}<option value={OTRA}>Otra respuesta</option></select>
+    : v.clase === "multiple" ? <Varias v={v} valor={leer(v, x ?? "").valor ?? ""} alCambiar={(y) => responder(v, cual && incluyeOtro(v, y) ? juntas(juntarVarias(v, y.split(" ")), cual.texto) : juntarVarias(v, y.split(" ")))} />
+      : esFecha(v) && (limpio(x) === "" || leer(v, x).valor !== undefined) ? <input type="date" aria-label={n} disabled={vacia} title={vacia ? "Marcada en blanco" : undefined} value={limpio(x) === "" ? "" : comoTexto(v, leer(v, x).valor)} onChange={(y) => responder(v, y.target.value)} />
       : <input type="text" aria-label={n} autoFocus={libre} inputMode={v.clase === "entero" ? "decimal" : undefined} autoComplete="off" disabled={vacia} title={vacia ? "Marcada en blanco" : undefined} value={x ?? ""} onChange={(y) => responder(v, y.target.value)} />;
   if (calculada) return <div className="transcribir__fila" role="group" aria-label={n}><div><b>{n}</b><small>{resumen}</small></div><div><b>{limpio(x) || "Falta una respuesta en la tabla"}</b></div><div /></div>;
   return (
     <div className="transcribir__fila" role="group" aria-label={n}>
-      <div><b>{v.pregunta || n}</b>{resumen && <small>{resumen}</small>}{!v.opciones && <small>{reglaDe(v)}{v.unidad && ` ${v.unidad}`}</small>}</div>
-      <div>{campo}{otra && <Boton tipo="enlace" onClick={() => { abrir(false); responder(v, ""); }}>Elegir de la lista</Boton>}{avisos.map((a) => <small key={a} className="tono--medio">{a}</small>)}</div>
+      <div><b>{v.pregunta || n}</b>{resumen && <small>{resumen}</small>}{!v.opciones && <small>{reglaConCodigos(v)}{v.unidad && ` ${v.unidad}`}</small>}</div>
+      <div>{campo}{pide && !otra && <Campo rotulo={preguntaDe(e, laQuePide(v))}><input type="text" autoComplete="off" value={cual?.texto ?? ""} onChange={(y) => responder(v, juntas(x, y.target.value))} /></Campo>}{otra && <Boton tipo="enlace" onClick={() => { abrir(false); responder(v, ""); }}>Elegir de la lista</Boton>}{avisos.map((a) => <small key={a} className="tono--medio">{a}</small>)}</div>
       <div>{!esCodigo && (vacia || limpio(x) === "") && marcar}</div>
     </div>
   );

@@ -1,8 +1,9 @@
 // La cifra de un indicador, su rango, el efecto de cada decisión y la comparación. Funciones puras. Usan el indicador elegido en la vista del estudio.
 //
 // porcentaje: cifra = suman / con dato. mínimo: si ningún registro por revisar sumara. máximo: si todos sumaran
+// mediana: el valor del medio. Lo que falta la mueve entre la mediana con cada dato en su mínimo y con cada dato en su máximo
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
-import { MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esMediana, esNumero, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { aporta, aportaRegistro, entra, limites, suma, valorDe } from "./evaluar.js";
 import { categoria, conRespuestaDeAdentro, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 import { clave } from "../util.js";
@@ -10,11 +11,27 @@ import { vigentes } from "./reglas.js";
 
 const pct = (a, b) => (b ? (a / b) * 100 : null), finito = (x) => (Number.isFinite(x) ? x : null);
 // Cada registro añade a estas sumas. Al ser sumas, un cambio se calcula solo con los registros que toca
-const CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0 };
-const mas = (x, y, s = 1) => Object.fromEntries(Object.keys(x).map((k) => [k, x[k] + s * y[k]]));
+const CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, num2: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0, casos: null };
+const mas = (x, y, s = 1) => Object.fromEntries(Object.keys(x).map((k) => [k, k === "casos" ? juntos(x[k], y[k], s) : x[k] + s * y[k]]));
+/**
+ * Una mediana no sale de sumas: guarda [valor, mínimo, máximo] de cada registro. Un cambio no copia la lista:
+ * anota qué casos entran y cuáles salen, y la mediana se busca por posición en la lista ya ordenada.
+ */
+const NINGUNO = { l: [], entran: [], salen: [] };
+const juntos = (x, y, s) => { if (!y?.l.length) return x; const { de = x ?? NINGUNO, entran = [], salen = [] } = x?.de ? x : {}; return s > 0 ? { l: de.l, de, entran: [...entran, ...y.l], salen } : { l: de.l, de, entran, salen: [...salen, ...y.l] }; };
+const enOrden = (l, k) => Float64Array.from(l.map((c) => c[k]).filter((x) => x !== null)).sort();
+/** Cuántos de una lista ordenada son x o menos. */
+const hasta = (l, x) => { let a = 0, b = l.length; while (a < b) { const m = (a + b) >> 1; if (l[m] <= x) a = m + 1; else b = m; } return a; };
+/** Mediana de la columna k: 0 el valor, 1 su mínimo y 2 su máximo. */
+function mediana(casos, k) {
+  const c = casos ?? NINGUNO, de = c.de ?? c, base = de === NINGUNO ? [] : ((de.orden ??= [])[k] ??= enOrden(de.l, k)), mas = c.de ? enOrden(c.entran, k) : [], menos = c.de ? enOrden(c.salen, k) : [], n = base.length + mas.length - menos.length;
+  if (n <= 0) return null;
+  const van = (x) => hasta(base, x) + hasta(mas, x) - hasta(menos, x), primero = (l, q) => { let a = 0, b = l.length; while (a < b) { const m = (a + b) >> 1; if (van(l[m]) >= q) b = m; else a = m + 1; } return a < l.length ? l[a] : Infinity; };
+  const lugar = (q) => Math.min(primero(base, q), primero(mas, q)), x = lugar((n + 1) >> 1), y = n % 2 ? x : lugar(n / 2 + 1); return finito(x === y ? x : (x + y) / 2);
+}
 
 function acumular(e, registros, i) {
-  const t = { ...CERO }, pide = necesarias(e, i), sirve = new Map();
+  const t = { ...CERO, casos: esMediana(i) ? { l: [] } : null }, pide = necesarias(e, i), sirve = new Map();
   for (const r of registros) {
     if (r.apartado) continue;
     if (!sirve.has(r.fuente)) sirve.set(r.fuente, aporta(e, r.fuente, i, pide));
@@ -37,8 +54,9 @@ function acumular(e, registros, i) {
     // En un porcentaje de un total, la parte no pasa del total: el mayor valor posible usa a la vez la parte más alta y el total que la contiene
     const parte = i.tipo === "razon" && i.pct, alto = parte && x.estado === "falta" ? Math.max(a0, Math.min(a1, b1)) : a1, bajo = parte && y.estado === "falta" ? Math.min(b1, Math.max(b0, alto)) : b0;
     t.a0 += a0; t.a1 += alto; t.b0 += bajo; t.b1 += b1;
+    t.casos?.l.push([x.estado === "falta" ? null : x.x, a0, a1]);
     if (x.estado === "falta" || y.estado === "falta") { if (confirmado(r, pide)) t.sinDato++; continue; }
-    t.n++; t.num += x.x; t.den += y.x;
+    t.n++; t.num += x.x; t.num2 += x.x * x.x; t.den += y.x;
   }
   return t;
 }
@@ -47,10 +65,14 @@ function resumir(t, i) {
     const con = t.si + t.no;
     return { si: t.si, conDato: con, pendientes: t.total - con, sinDato: t.sinDato, total: t.total, cifra: pct(t.si, con), minimo: pct(t.si, con + t.revisar + t.dudaNo + t.dudaNada), maximo: pct(t.si + t.revisar + t.dudaSi + t.dudaNada, con + t.revisar + t.dudaSi + t.dudaNada) };
   }
+  if (esMediana(i)) {
+    const de = (k) => (t.sinBase ? null : mediana(t.casos, k));
+    return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: mediana(t.casos, 0), minimo: de(1), maximo: de(2) };
+  }
   // Con un total negativo, el divisor menor da el extremo más lejano de cero
   const acota = !t.sinBase && t.b0 > 0;
   const k = esPct(i) ? 100 : 1, v = (x) => (finito(x) === null ? null : x * k);
-  return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: t.den ? v(t.num / t.den) : null, minimo: acota ? v(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? v(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den] };
+  return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: t.den ? v(t.num / t.den) : null, minimo: acota ? v(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? v(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den], cuadrados: t.num2 };
 }
 const VACIO = { si: 0, conDato: 0, pendientes: 0, sinDato: 0, total: 0, cifra: null, minimo: null, maximo: null };
 /** Lo que falta en una cifra: "5 por revisar y 2 sin dato". Sin dato es lo que alguien ya decidió que no existe. */
@@ -80,13 +102,15 @@ export function pasos(e, orden, m) {
   return out;
 }
 
-const categoriasDe = (e, id) => { const v = e.variables.find((x) => x.id === id); return id === "grupo" ? gruposDe(e) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o) => o.rotulo); };
+export const categoriasDe = (e, id) => { const v = e.variables.find((x) => x.id === id); return id === "grupo" ? gruposDe(e) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o) => o.rotulo); };
 /** Resultado por categoría. Lo que no tiene categoría va al final, sin nombre. */
 export function cruzar(e, orden, m, id) {
   const filas = deMedicion(orden, m);
   return [...categoriasDe(e, id), null].map((nombre) => ({ nombre, ...contar(e, filas.filter((r) => categoria(e, r, id) === nombre)) })).filter((x) => x.total);
 }
-export const gruposDe = (e) => [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))];
+/** Grupos en el orden del padrón. El que por su nombre sirve de comparación va al final, para que la diferencia sea "intervención menos comparación" aunque el padrón empiece por él. */
+const DE_COMPARACION = /\b(compar\w*|control|testigo|contraste|(sin|no) (interv|program|proyect|tratam|benefici|particip)\w*)/;
+export const gruposDe = (e) => { const l = [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))], ref = (g) => DE_COMPARACION.test(clave(g)); return [...l.filter((g) => !ref(g)), ...l.filter(ref)]; };
 export const crucesDe = (e) => [...(gruposDe(e).length ? [{ id: "grupo", nombre: "Grupo" }] : []), ...cruces(e).map((v) => ({ id: v.id, nombre: nombreVariable(v) }))];
 
 export function avance(e, orden, m) {
@@ -155,6 +179,16 @@ export function efectoFuentes(e, orden, m) {
   }).filter((x) => x.propia.total || (x.mueve !== null && Math.abs(x.mueve) > 1e-9));
   return out.length > 1 ? out.sort((a, b) => (b.mueve === null) - (a.mueve === null) || Math.abs(b.mueve) - Math.abs(a.mueve)) : [];
 }
+/** La cifra que darían unas fuentes solas. Un caso repetido entre ellas se resuelve otra vez sin las demás. ids: Set de fuentes */
+export function cifraDeFuentes(e, orden, m, ids) {
+  const i = elegido(e); if (!i || faltaEn(e, i)) return { ...VACIO };
+  const reglas = vigentes(e), casos = new Set(deMedicion(orden, m).filter((r) => ids.has(r.fuente.id)).map((r) => r.clave)); let t = { ...CERO };
+  for (const k of casos) {
+    const g = orden.grupos.get(k), l = g.filter((r) => ids.has(r.fuente.id)).map((r) => ({ ...r, valores: { ...r.valores } }));
+    resolverGrupo(e, l, e.repetidos[k]?.registro, reglas, undefined, l.length < g.length); t = mas(t, acumular(e, l, i));
+  }
+  return resumir(t, i);
+}
 /** Si una pregunta entra en el indicador, también por un resumen que la usa. */
 const toca = (e, pide, v) => pide.has(v.id) || [...pide].some((id) => { const s = variableDe(e, id)?.resume; return s && (s.que === "suma" ? s.de === v.id : s.si.some((c) => c.v === v.id)); });
 const cambiando = (e, l, suyos, x) => { const f = variableDe(e, l.variable.id) ? (r) => { r.valores[l.variable.id] = x; return r; } : conRespuestaDeAdentro(e, l, x); return (r) => (suyos.has(r.id) ? f(r) : r); };
@@ -173,7 +207,7 @@ function probador(e, orden, m, i) {
   return { total: resumir(todo, i), con };
 }
 /** Respuestas con que se prueba una pregunta. De un número basta con sus extremos. De varias opciones, cada una sola y todas juntas. */
-const posibles = (v) => (esNumero(v) ? [v.minimo, v.maximo] : [...v.opciones.map((o) => o.valor), ...(v.clase === "multiple" ? [juntarVarias(v, v.opciones.filter((o) => !o.sola).map((o) => o.valor))] : [])]).filter((x) => x !== "" && x !== null && x !== undefined);
+const posibles = (v) => (!v.opciones ? [v.minimo, v.maximo] : [...v.opciones.map((o) => o.valor), ...(v.clase === "multiple" ? [juntarVarias(v, v.opciones.filter((o) => !o.sola).map((o) => o.valor))] : [])]).filter((x) => x !== "" && x !== null && x !== undefined);
 
 /**
  * Cuánto puede mover una cifra cada dato por revisar, para empezar por el que más pesa. Map(clave → { mueve, parte, indicador }).

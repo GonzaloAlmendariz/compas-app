@@ -7,10 +7,10 @@ import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { estudioVacio } from "../src/ejemplo/estudio.js";
 
 const azar = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const OPS = { ">=": (x, n) => x >= n, "<=": (x, n) => x <= n, "=": (x, n) => x === n };
+const OPS = { ">=": (x, n) => x >= n, "<=": (x, n) => x <= n, "=": (x, n) => x === n, ">": (x, n) => x > n, "<": (x, n) => x < n };
 
 function estudio(r) {
-  const n = (k) => Math.floor(r() * k), uno = (l) => l[n(l.length)], cond = (id) => (r() < 0.5 ? { id, v: "op", vals: uno([["a"], ["b"], ["a", "c"]]) } : { id, v: uno(["x", "y"]), op: uno([">=", "<=", "="]), n: 1 + n(9) });
+  const n = (k) => Math.floor(r() * k), uno = (l) => l[n(l.length)], cond = (id) => (r() < 0.5 ? { id, v: "op", vals: uno([["a"], ["b"], ["a", "c"]]) } : { id, v: uno(["x", "y"]), op: uno([">=", "<=", "=", ">", "<"]), n: 1 + n(9) });
   const variables = [{ id: "cod", clase: "codigo", uso: "identificacion", nombre: "Código", pregunta: "Código", prefijo: "C", cifras: 3 }, { id: "op", clase: "opciones", nombre: "Opción", pregunta: "Opción", cruce: true, opciones: ["a", "b", "c"].map((v) => ({ valor: v, rotulo: `Clase ${v}` })) },
     { id: "x", clase: "entero", nombre: "Equis", pregunta: "Equis", minimo: 0, maximo: 10, unidad: "", tramos: [0] }, { id: "y", clase: "entero", nombre: "Ye", pregunta: "Ye", minimo: 1, maximo: 10, unidad: "", tramos: [0] }];
   const tipo = uno(["porcentaje", "porcentaje", "promedio", "razon"]), c = Array.from({ length: 1 + n(3) }, (_, k) => cond(`c${k}`)), une = uno(["todas", "alguna", "minimo"]);
@@ -35,9 +35,9 @@ test("al azar: al resolver lo pendiente, la cifra coincide con la cuenta aparte 
     for (let v = 0; v < 3; v++) {
       const valores = {}; for (const l of o.lecturas.values()) valores[l.clave] = { valor: l.variable.id === "op" ? "abc"[Math.floor(r() * 3)] : (l.variable.id === "y" ? 1 : 0) + Math.floor(r() * (l.variable.id === "y" ? 10 : 11)), autor: "A", fecha: "2026-01-01", motivo: "m" };
       // Lo que ninguna condición usa no aparece por revisar: no cambia la cifra
-      const w = { ...e, valores }, p = ordenar(w), fin = calcular(w, p, "base"), casos = p.registros.map((x) => x.valores), dice = `estudio ${k}: ${JSON.stringify(i)}`;
-      assert.ok(cerca(fin.cifra, cuenta(i, casos)), `${dice}. App ${fin.cifra}, cuenta ${cuenta(i, casos)}`); assert.equal(fin.pendientes, 0, dice);
-      if (fin.cifra !== null && antes.minimo !== null && !(i.pct && casos.some((c) => c.x > c.y))) { conRango++; assert.ok(fin.cifra >= antes.minimo - 1e-9 && fin.cifra <= antes.maximo + 1e-9, `${dice}. ${fin.cifra} fuera de ${antes.minimo} a ${antes.maximo}`); }
+      const w = { ...e, valores }, p = ordenar(w), fin = calcular(w, p, "base"), todos = p.registros.map((x) => x.valores), choca = (c) => Boolean(i.pct) && c.x > c.y, casos = todos.filter((c) => !choca(c)), fuera = todos.filter((c) => choca(c) && i.base.every((b) => (b.vals ? b.vals.includes(c.op) : true))), dice = `estudio ${k}: ${JSON.stringify(i)}`;
+      assert.ok(cerca(fin.cifra, cuenta(i, casos)), `${dice}. App ${fin.cifra}, cuenta ${cuenta(i, casos)}`); assert.ok(i.base.some((b) => !b.vals) || fin.pendientes === fuera.length, dice); // la parte mayor que el total queda por revisar
+      if (fin.cifra !== null && antes.minimo !== null && !todos.some(choca)) { conRango++; assert.ok(fin.cifra >= antes.minimo - 1e-9 && fin.cifra <= antes.maximo + 1e-9, `${dice}. ${fin.cifra} fuera de ${antes.minimo} a ${antes.maximo}`); }
       const partes = cruzar(w, p, "base", "op"); assert.equal(partes.reduce((n, x) => n + x.total, 0), fin.total, dice);
     }
   }

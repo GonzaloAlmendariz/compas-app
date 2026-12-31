@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { RECORRIDOS } from "../textos/recorridos.js";
 import { corto, decimal } from "../textos/formatos.js";
 import { iniciarRecorrido } from "./ayuda.js";
+import { aSerie, deSerie } from "../dominio/medicion/fechas.js";
 
 export const cx = (...c) => c.filter(Boolean).join(" ");
 
@@ -108,6 +109,9 @@ export function Campo({ rotulo, error, nota, children, className }) {
   );
 }
 
+/** Una fecha del estándar, que se guarda como número de días. */
+export const CampoFecha = ({ valor, alCambiar, ...p }) => <input type="date" value={deSerie(valor)} {...p} onChange={(e) => alCambiar(aSerie(e.target.value))} />;
+
 /** Número que acepta coma y punto. Informa el valor al escribir. Lo que no es número o pasa del máximo llega como null y se avisa al salir del campo. */
 const NUMERO = /^\d+(\.\d+)?$/, leido = (x) => x.trim().replace(",", ".");
 export function CampoNumero({ valor, alCambiar, unidad, maximo = Infinity, ...p }) {
@@ -152,4 +156,11 @@ export function Dialogo({ titulo, children, alCerrar, acciones }) {
       <footer>{acciones}</footer>
     </dialog>
   );
+}
+
+/** Bloque que se abre y se cierra. estado: lo que tiene dentro, en pocas palabras, para no tener que abrirlo. */
+/** Varios plegables en un solo contenedor, con el nombre de lo que tienen en común. */
+export const Agrupados = ({ titulo, clase = "", ayuda, children }) => <section className={`bloque agrupados ${clase}`} data-ayuda={ayuda} aria-label={titulo}><p className="agrupados__titulo">{titulo}</p>{children}</section>;
+export function Plegable({ titulo, estado, abierto = false, clase = "", ayuda, children }) {
+  return <details className={`bloque plegable ${clase}`} data-ayuda={ayuda} open={abierto || undefined}><summary><h2>{titulo}</h2>{estado && <span>{estado}</span>}</summary><div className="plegable__dentro">{children}</div></details>;
 }

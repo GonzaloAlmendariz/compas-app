@@ -12,9 +12,11 @@
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { proponerCantidad } from "./cantidades.js";
 import { esOtraCorta, nombraVarias, opcionParecida } from "./opciones-parecidas.js";
-import { clave, limpio } from "../util.js";
-import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
-import { claveTabla, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
+import { clave, enIdiomas, limpio } from "../util.js";
+import { codigosSinDato, esFecha, aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, saltosDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { deSerie, fechaEnTexto, leerFecha, ordenDeFechas, tiempo } from "./fechas.js";
+import { claveTabla, interior, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
+import { laQuePide, partes } from "./especificar.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
 import { aportaRegistro, completos, corresponde, papel, valorDe } from "./evaluar.js";
 
@@ -60,17 +62,35 @@ export function opcionCon(v, t) {
   return v.opciones.find((o) => clave(o.valor) === k) ?? v.opciones.find((o) => clave(o.rotulo) === k) ?? (k ? otras() : undefined);
 }
 const dudosa = (v, t) => { const propuesta = proponerCantidad(v, t); return { falta: "noReconocido", ...(propuesta && { propuesta }) }; };
-/** Interpreta un valor sin decisiones. { valor } si se reconoce, o { falta: "vacio" | "noReconocido" | "fueraDeRango", propuesta } */
-export function leer(v, crudo) {
+/** Interpreta un valor sin decisiones. Un "No sabe" que cuenta como sin dato se lee como null: nadie tiene que revisarlo. { valor } si se reconoce, o { falta: "vacio" | "noReconocido" | "fueraDeRango", propuesta } */
+export function leer(v, crudo, orden, hasta) { const l = v.nace ? leerEdad(v, crudo, orden, hasta) : leerTal(v, crudo, orden); return l.valor === undefined || l.valor === null ? l : { ...l, valor: aDato(v, l.valor) }; }
+/** Una edad llega como fecha de nacimiento o ya contada. conFecha dice que la fecha se entiende, aunque falte aquella hasta la que se cuenta. */
+function leerEdad(v, crudo, orden, hasta) {
+  const f = leerFecha(crudo, orden); if (!f) return leerTal(v, crudo);
+  if (typeof hasta !== "number") return { falta: "noReconocido", conFecha: true };
+  const n = tiempo(v.nace.op, f.n ?? f.propone, hasta); if (n === null || n < v.minimo || n > v.maximo) return { falta: "fueraDeRango" };
+  return f.propone === undefined ? { valor: n } : { falta: "noReconocido", propuesta: { valor: n, motivo: f.motivo } };
+}
+/** Lo que contestó un integrante. La edad se cuenta hasta la fecha de su registro, y el orden de día y mes sale de toda la columna. */
+const ordenesDentro = new WeakMap();
+function leerDeUno(p, g, r, crudo) {
+  if (!p.nace) return leer(p, crudo);
+  const t = claveTabla(g), k = `${t}|${p.id}`, m = ordenesDentro.get(r.fuente.filas) ?? new Map(); ordenesDentro.set(r.fuente.filas, m);
+  if (!m.has(k)) m.set(k, ordenDeFechas(r.fuente.filas.flatMap((f) => (f[t] ?? []).map((x) => x[p.id]))));
+  return leer(p, crudo, m.get(k), r.valores[p.nace.hasta]);
+}
+function leerTal(v, crudo, orden) {
   const t = limpio(crudo);
   if (!t) return { falta: "vacio" };
   if (v.clase === "codigo") { const valor = leerCodigo(v, t); return valor ? { valor } : { falta: "noReconocido" }; }
   if (v.clase === "entero") {
     if (diceSinDato(t)) return { falta: "noReconocido", propuesta: PROPONE_SIN_DATO };
+    if (v.fecha) { const f = leerFecha(crudo, orden), n = f?.n ?? f?.propone, fuera = n < v.minimo || n > v.maximo; return !f ? { falta: "noReconocido" } : fuera ? { falta: "fueraDeRango" } : f.propone === undefined ? { valor: n } : { falta: "noReconocido", propuesta: { valor: n, motivo: f.motivo } }; }
     // Con decimales, "1.500" escrito como texto puede ser mil quinientos o uno y medio: lo decide una persona
     const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\s*[^\d.,\s][^\d]*)?$/ : /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/).exec(t);
     if (!m || (v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1]))) return dudosa(v, t);
     const n = Number(m[1].replace(",", "."));
+    if (codigosSinDato(v).includes(n)) return { valor: n };
     const d = m[2] && dudosa(v, t); if (d?.propuesta) return d;
     if (n < v.minimo || n > v.maximo) return { falta: "fueraDeRango" };
     return d || { valor: n };
@@ -78,25 +98,37 @@ export function leer(v, crudo) {
   if (v.clase === "multiple") { const l = leerVarias(v, t); return l.falta && diceSinDato(t) ? { falta: l.falta, propuesta: PROPONE_SIN_DATO } : l; }
   const o = opcionCon(v, t);
   if (o) return { valor: o.valor };
+  const p = partes(v, t, incluyeOtro);
+  if (p) return { falta: "noReconocido", propuesta: deEspecifica(v, p.texto) };
   const propuesta = diceSinDato(t) ? PROPONE_SIN_DATO : proponerOpcion(v, t);
   return { falta: "noReconocido", ...(propuesta && { propuesta }) };
+}
+
+/** Si una respuesta, sin lo que especifica, incluye la opción que lo pide. */
+export const incluyeOtro = (v, antes) => { const o = laQuePide(v)?.valor, x = v.clase === "multiple" ? leerVarias(v, antes).valor : opcionCon(v, antes)?.valor; return Boolean(o && x) && x.split(" ").includes(o); };
+/** Lo que alguien escribió en "Otro" puede ser una opción de la lista. Si no se parece a ninguna, se propone dejarlo en "Otro". */
+function deEspecifica(v, texto) {
+  const o = laQuePide(v), resto = { ...v, opciones: v.opciones.filter((x) => x !== o) }, igual = opcionCon(resto, limpio(texto)), x = igual ? { valor: igual.valor, motivo: "Lo que especifica es una opción de la lista" } : proponerOpcion(resto, texto);
+  return x ?? { valor: o.valor, motivo: "No se parece a otra opción de la lista" };
 }
 
 /** Junta los nombres elegidos en el orden de la lista. */
 export const juntarVarias = (v, elegidas) => v.opciones.map((o) => o.valor).filter((x) => elegidas.includes(x)).join(" ");
 const sePuede = (v, elegidas) => elegidas.length > 0 && (elegidas.length === 1 || !v.opciones.some((o) => o.sola && elegidas.includes(o.valor)));
 /** Varias respuestas en una celda: nombres separados por espacio, como las guarda Kobo, o textos separados por coma, punto y coma, barra o "y". */
-function leerVarias(v, t) {
+export function leerVarias(v, t) {
   const listo = (a) => (sePuede(v, a) ? { valor: juntarVarias(v, a) } : { falta: "noReconocido" });
   const una = (x) => opcionCon(v, x)?.valor;
-  const todas = (a) => (a.length && a.every(Boolean) ? a : null), partes = t.split(/[;,|/]+/).map(limpio).filter(Boolean);
-  const exacto = todas([una(t)]) ?? todas(partes.map(una)) ?? todas(t.split(" ").map(una));
+  const todas = (a) => (a.length && a.every(Boolean) ? a : null), trozos = t.split(/[;,|/]+/).map(limpio).filter(Boolean);
+  const exacto = todas([una(t)]) ?? todas(trozos.map(una)) ?? todas(t.split(" ").map(una));
   if (exacto) return listo(exacto);
+  const e = partes(v, t, incluyeOtro);
+  if (e) { const o = laQuePide(v).valor, en = leerVarias(v, e.antes).valor.split(" "), x = deEspecifica(v, e.texto), l = [...new Set(en.map((y) => (y === o ? x.valor : y)))]; return { falta: "noReconocido", propuesta: { ...x, valor: juntarVarias(v, sePuede(v, l) ? l : en) } }; }
   // Textos seguidos, sin separador claro: se toma cada vez el más largo que coincide
-  const textos = v.opciones.map((o) => [clave(o.rotulo), o.valor]).filter(([x]) => x).sort((a, b) => b[0].length - a[0].length), seguidas = [];
+  const textos = v.opciones.flatMap((o) => enIdiomas(o, "rotulo").map((x) => [clave(x), o.valor])).sort((a, b) => b[0].length - a[0].length), seguidas = [];
   for (let k = clave(t); k;) { const x = textos.find(([y]) => k.startsWith(y) && !/^[\p{L}\d]/u.test(k.slice(y.length))); if (!x) { seguidas.length = 0; break; } seguidas.push(x[1]); k = k.slice(x[0].length).replace(/^[\s;,|/]+/, "").replace(/^[ye]\s+/, ""); }
   if (seguidas.length) return listo(seguidas);
-  const p = (partes.length > 1 ? partes : t.split(/\s+[ye]\s+/i)).map((x) => una(x) ?? proponerOpcion(v, x)?.valor);
+  const p = (trozos.length > 1 ? trozos : t.split(/\s+[ye]\s+/i)).map((x) => una(x) ?? proponerOpcion(v, x)?.valor);
   return { falta: "noReconocido", ...(todas(p) && sePuede(v, p) && { propuesta: { valor: juntarVarias(v, p), motivo: "Cada parte se parece a una sola opción" } }) };
 }
 
@@ -108,16 +140,18 @@ export const claveCorreccion = (v, fuente, fila) => `${v.id}|${fuente}|!${fila}`
 function corregir(e, v, r, lecturas) {
   const k = claveCorreccion(v, r.fuente.id, r.fila), d = Object.hasOwn(e.valores, k) ? e.valores[k] : null;
   if (!d || (d.valor !== null && !valido(v, d.valor))) return false;
-  r.claves[v.id] = k; r.valores[v.id] = d.valor;
+  r.claves[v.id] = k; r.valores[v.id] = aDato(v, d.valor);
   lecturas.set(k, { clave: k, variable: v, fuente: r.fuente, crudo: limpio(r.crudo[v.id]), falta: "corregido", propuesta: null, decision: d, registros: [r] });
   return true;
 }
 
+/** El valor como se escribe en un campo. */
+export const comoTexto = (v, valor) => (esFecha(v) ? deSerie(valor) : String(valor));
 /** Comprueba lo que escribió una persona. Devuelve { valor } o { error }. */
 export function valorDecidido(v, texto) {
   if (v.clase === "opciones") return v.opciones.some((o) => o.valor === texto) ? { valor: texto } : { error: "Falta elegir una opción" };
   if (v.clase === "multiple") { const a = limpio(texto).split(" ").filter(Boolean); return !a.length ? { error: "Falta elegir una opción" } : valido(v, juntarVarias(v, a)) ? { valor: juntarVarias(v, a) } : { error: "Una de las opciones elegidas no se combina con otras" }; }
-  const r = leer(v, texto);
+  const r = leerTal(v, texto);
   if (r.valor !== undefined) return { valor: r.valor };
   return { error: v.clase === "entero" ? `Debe ser ${reglaNumero(v)}` : "El código no tiene el formato del estándar" };
 }
@@ -126,24 +160,27 @@ export function valorDecidido(v, texto) {
 export const claveRepetida = (p, fuente, fila, k, crudo) => (conOpciones(p) ? `${p.id}|${fuente}|=${clave(crudo)}` : `${p.id}|${fuente}|#${fila}.${k}`);
 /**
  * El resumen de una fila que trae las respuestas de cada integrante, con las decisiones tomadas. null si la fila no las trae.
- * @returns { valor: número, o null si no se puede saber, dudas: [{ clave, pregunta, crudo, falta, propuesta, decision }] }
+ * @returns { valor: número, o null si no se puede saber, sinDato: true si solo faltan respuestas "No sabe" o que alguien ya marcó sin dato, dudas: [{ clave, pregunta, crudo, falta, propuesta, decision }] }
  */
 export function resumenDeFila(e, v, r, decisiones = e.valores) {
-  const g = repeticionDe(e, v.resume.grupo), l = g && r.crudo[claveTabla(g)]; if (!l) return null;
+  const g = repeticionDe(e, v.resume.grupo), l = g && (r.crudo[claveTabla(g)] ?? (r.valores[g.veces] === 0 && trae(r.fuente, v.id) && !limpio(r.crudo[v.id]) ? [] : null)); if (!l) return null; // sin nadie, el resumen es cero
   const dudas = [], suyas = usadasEn(g, [v]), filas = l.map((f, k) => Object.fromEntries(suyas.map((p) => {
-    const x = leer(p, f[p.id] ?? ""); if (!x.falta || x.falta === "vacio") return [p.id, x.valor];
+    const x = leerDeUno(p, g, r, f[p.id] ?? ""); if (!x.falta || x.falta === "vacio") return [p.id, x.valor];
     const c = claveRepetida(p, r.fuente.id, r.fila, k, f[p.id]), d = Object.hasOwn(decisiones, c) && (decisiones[c].valor === null || valido(p, decisiones[c].valor)) ? decisiones[c] : null;
-    dudas.push({ clave: c, pregunta: p, crudo: limpio(f[p.id]), falta: x.falta, propuesta: x.propuesta ?? null, decision: d });
-    return [p.id, d?.valor ?? undefined];
+    dudas.push({ k, clave: c, pregunta: p, crudo: limpio(f[p.id]), falta: x.falta, propuesta: x.propuesta ?? null, decision: d });
+    return [p.id, d ? aDato(p, d.valor) : undefined];
   })));
+  const d = interior(g), toca = (k, p) => corresponde(d, { valores: filas[k] }, p); // lo que no le correspondía a esa persona no se revisa
   const son = r.valores[g.veces], valor = l.length === son ? resumir(e, v, filas) : null;
-  return { valor, dudas: l.length === son ? dudas : [], entre: valor === null && son >= l.length ? rangoDeResumen(e, v, filas, son - l.length) : null };
+  return { valor, sinDato: valor === null && l.length === son && filas.every((f, k) => suyas.every((p) => f[p.id] !== undefined || toca(k, p) !== true)), dudas: l.length === son ? dudas.filter((x) => toca(x.k, x.pregunta) !== false) : [], entre: valor === null && son >= l.length ? rangoDeResumen(e, v, filas, son - l.length) : null };
 }
-/** Lo que contestó cada integrante de un registro, para leerlo: [{ grupo, preguntas, filas: [[{ texto, crudo, estado: "estandar" | "decidido" | "revisar" | "vacio" }]] }]. */
+/** Lo que contestó cada integrante de un registro, para leerlo: [{ grupo, preguntas, filas: [[{ texto, crudo, estado: "estandar" | "decidido" | "revisar" | "vacio" | "noCorresponde" }]] }]. */
 export const respuestasDeAdentro = (e, r) => repeticionesDe(e).filter((g) => r.crudo[claveTabla(g)]?.length).map((g) => {
   const l = r.crudo[claveTabla(g)], preguntas = g.preguntas.filter((p) => l.some((f) => limpio(f[p.id])));
+  const dice = (p, f, k) => { const x = leerDeUno(p, g, r, f[p.id] ?? ""); return x.falta ? aDato(p, e.valores[claveRepetida(p, r.fuente.id, r.fila, k, f[p.id])]?.valor) : x.valor; };
   return { grupo: g, preguntas, filas: l.map((f, k) => preguntas.map((p) => {
-    const crudo = limpio(f[p.id]), x = leer(p, f[p.id] ?? ""), d = x.falta && x.falta !== "vacio" ? e.valores[claveRepetida(p, r.fuente.id, r.fila, k, f[p.id])] : null;
+    if (saltosDe(p).length && corresponde(interior(g), { valores: Object.fromEntries(g.preguntas.map((q) => [q.id, dice(q, f, k)])) }, p) === false) return { crudo: limpio(f[p.id]), texto: "", estado: "noCorresponde" };
+    const crudo = limpio(f[p.id]), x = leerDeUno(p, g, r, f[p.id] ?? ""), d = x.falta && x.falta !== "vacio" ? e.valores[claveRepetida(p, r.fuente.id, r.fila, k, f[p.id])] : null;
     return { crudo, texto: x.falta ? mostrar(p, d?.valor) : mostrar(p, x.valor), estado: !x.falta ? "estandar" : x.falta === "vacio" ? "vacio" : d ? "decidido" : "revisar" };
   })) };
 });
@@ -160,6 +197,7 @@ export function conRespuestaDeAdentro(e, l, valor) {
 export function ordenar(e) {
   const id = identificacion(e), preguntas = preguntasDe(e), padron = new Map(e.padron.map((x) => [x.codigo, x.grupo]));
   const registros = [], lecturas = new Map(), memoria = new Map(), enOrden = [...preguntas.filter((v) => !v.resume), ...preguntas.filter((v) => v.resume)]; // un resumen necesita saber cuántos son
+  const ordenes = new Map(), ordenEn = (f, v) => { const k = `${f.id}|${v.id}`; if (!ordenes.has(k)) ordenes.set(k, ordenDeFechas(f.filas.map((x) => x[v.id]))); return ordenes.get(k); };
   for (const f of e.fuentes) f.filas.forEach((crudo, fila) => {
     const r = { id: `${f.id}:${fila}`, fuente: f, fila, medicion: f.medicion, crudo, valores: {}, claves: {}, repetido: false, conflicto: false, apartado: false };
     for (const v of enOrden) {
@@ -170,18 +208,19 @@ export function ordenar(e) {
         const abiertas = suma.valor === null ? suma.dudas.filter((x) => !x.decision) : [];
         for (const x of [...suma.dudas.filter((y) => y.decision), ...abiertas]) { const y = lecturas.get(x.clave); if (!y) lecturas.set(x.clave, { clave: x.clave, variable: x.pregunta, fuente: f, crudo: x.crudo, falta: x.falta, propuesta: x.propuesta, decision: x.decision, registros: [r] }); else if (!y.registros.includes(r)) y.registros.push(r); }
         if (suma.valor !== null) r.crudo = { ...r.crudo, [v.id]: suma.valor };
+        else if (suma.sinDato) { r.valores[v.id] = null; continue; } // nadie tiene que revisarlo
         else if (abiertas.length) { r.valores[v.id] = null; (r.abiertas ??= new Set()).add(v.id); continue; } // se resuelve la respuesta de adentro, no el resumen
       }
       const fijo = f.fijos?.[v.id];
-      if (fijo !== undefined && !f.columnas[v.id]) { r.valores[v.id] = valido(v, fijo) ? fijo : null; continue; } // lo indicó quien cargó la fuente
-      const c = r.crudo[v.id], m = `${v.id}|${typeof c}|${c}`;
+      if (fijo !== undefined && !f.columnas[v.id]) { r.valores[v.id] = valido(v, fijo) ? aDato(v, fijo) : null; continue; } // lo indicó quien cargó la fuente
+      const c = r.crudo[v.id], escrita = v.fecha ? ordenEn(f, v) : "", m = `${v.id}|${escrita}|${typeof c}|${c}`;
       let l = memoria.get(m);
-      if (!l) memoria.set(m, (l = leer(v, c)));
+      if (!l) memoria.set(m, (l = leer(v, c, escrita)));
       if (!l.falta) { r.valores[v.id] = l.valor; continue; }
       if (!f.columnas[v.id] && v !== id) { r.valores[v.id] = null; continue; } // la fuente no trae esa pregunta: no hay nada que decidir fila por fila
       const k = claveLectura(v, f.id, fila, c), d = Object.hasOwn(e.valores, k) ? e.valores[k] : null;
       r.claves[v.id] = k;
-      r.valores[v.id] = d && valido(v, d.valor) ? d.valor : null;
+      r.valores[v.id] = d && valido(v, d.valor) ? aDato(v, d.valor) : null;
       const x = lecturas.get(k);
       if (x) x.registros.push(r);
       else lecturas.set(k, { clave: k, variable: v, fuente: f, crudo: limpio(c), falta: l.falta, propuesta: l.propuesta ?? null, decision: d && (d.valor === null || valido(v, d.valor)) ? d : null, registros: [r] });
@@ -210,7 +249,7 @@ export function ordenar(e) {
     r.porRevisar = faltan.filter((i) => !confirmado(r, pide.get(i.id))).map((i) => i.id);
     r.sinDato = faltan.filter((i) => confirmado(r, pide.get(i.id))).map((i) => i.id);
   }
-  proponerDesdeOtras(lecturas);
+  proponerDesdeOtras(lecturas, e.equivalencias);
   return { registros, grupos, lecturas };
 }
 function quitar(lecturas, r, id) { const x = lecturas.get(r.claves[id]); if (!x || x.falta === "corregido") return; x.registros = x.registros.filter((y) => y !== r); if (!x.registros.length) lecturas.delete(x.clave); }
@@ -258,14 +297,15 @@ export function resolverGrupo(e, g, elegido, reglas = vigentes(e), preguntas = p
   });
 }
 
-/** Regla 3: una equivalencia resuelta en otra fuente se propone en la siguiente. Los códigos numéricos no, porque cada cuestionario usa los suyos. */
-function proponerDesdeOtras(lecturas) {
-  const antes = new Map();
+/** Regla 3: una equivalencia resuelta en otra fuente se propone en la siguiente. También las que vinieron con el estándar de otro estudio (e.equivalencias), si aquí no hay una. Los códigos numéricos no, porque cada cuestionario usa los suyos. */
+function proponerDesdeOtras(lecturas, deOtro = []) {
+  const antes = new Map(), traidas = new Map(deOtro.map((x) => [`${x.v}|${x.crudo}`, x]));
   for (const l of lecturas.values()) if (conOpciones(l.variable) && l.decision?.valor && /[a-z]/i.test(l.crudo)) { const k = `${l.variable.id}|${clave(l.crudo)}`; if (!antes.has(k)) antes.set(k, l); }
   for (const l of lecturas.values()) {
     if (l.decision || !conOpciones(l.variable)) continue;
     const a = antes.get(`${l.variable.id}|${clave(l.crudo)}`);
-    if (a) l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` };
+    if (a) { l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` }; continue; }
+    const t = traidas.get(`${l.variable.id}|${clave(l.crudo)}`); if (t && t.valor.split(" ").every((y) => l.variable.opciones.some((o) => o.valor === y))) l.propuesta = { valor: t.valor, motivo: `Resuelto antes en el estudio "${t.de}"` };
   }
 }
 
@@ -292,7 +332,7 @@ export function juntarIguales(lecturas, separadas = new Set()) {
 }
 
 /** Valor listo para leer: el rótulo de una opción, los de varias, o el número. */
-export const mostrar = (v, valor, union = ", ") => (valor === null || valor === undefined ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x) => rotuloDe(v, x)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : String(valor));
+export const mostrar = (v, valor, union = ", ") => (valor === null || valor === undefined ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x) => rotuloDe(v, x)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : esFecha(v) ? fechaEnTexto(valor) : String(valor));
 export const estadoRegistro = (r) => (r.apartado ? (r.unido ? "unido" : "apartado") : !r.codigo || r.porRevisar.length || r.contradice?.some((x) => !x.decision) ? "revisar" : r.sinDato.length ? "sinDato" : "estandar");
 /** Orden de los registros por una columna. Un dato que falta va al final en los dos sentidos. campo: id de variable, "codigo", "fuente" o "estado" */
 export function ordenarRegistros(registros, vars, { campo, sentido }) {

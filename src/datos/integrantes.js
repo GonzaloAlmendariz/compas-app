@@ -61,7 +61,7 @@ export function repartirTabla(e, r, { hija, une, columnas }, principal, columnaC
   for (const f of hija.filas.slice(1)) {
     const y = Object.fromEntries(r.preguntas.filter((p) => columnas[p.id] !== undefined).map((p) => [p.id, typeof f[columnas[p.id]] === "number" ? f[columnas[p.id]] : limpio(f[columnas[p.id]])])), c = k(f[une]);
     if (suyas.has(c)) suyas.get(c).push(y); else suyas.set(c, [y]);
-    for (const p of r.preguntas) { const l = leer(p, y[p.id]); if (l.falta && l.falta !== "vacio") { const d = `${p.id}|${clave(y[p.id])}`; dudas.set(d, { pregunta: p, texto: limpio(y[p.id]), n: (dudas.get(d)?.n ?? 0) + 1 }); } }
+    for (const p of r.preguntas) { const l = leer(p, y[p.id]); if (l.falta && l.falta !== "vacio" && !l.conFecha) { const d = `${p.id}|${clave(y[p.id])}`; dudas.set(d, { pregunta: p, texto: limpio(y[p.id]), n: (dudas.get(d)?.n ?? 0) + 1 }); } }
   }
   const porFila = mia === undefined ? [] : principal.filas.slice(1).map((f) => { const c = k(f[mia]); if (!c || !suyas.has(c)) return undefined; usadas.add(c); return suyas.get(c); });
   const unidas = [...usadas].reduce((n, c) => n + suyas.get(c).length, 0);

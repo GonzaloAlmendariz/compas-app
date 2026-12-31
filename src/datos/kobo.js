@@ -1,8 +1,9 @@
 // Interpreta una exportación de Kobo y la convierte en registros con las columnas que usa la ficha.
-import { criteriosDe } from "../dominio/ficha.js";
-import { clave, limpio } from "../dominio/util.js";
+import { camposDe, criteriosDe } from "../dominio/ficha.js";
+import { clave, idDesde, limpio } from "../dominio/util.js";
 import { leerCsv } from "./csv.js";
 import { esSpss, esStata, leerDta, leerSav } from "./estadisticos.js";
+import { conHojasUnidas, dentro, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, palabras, tablaDesde } from "./hojas.js";
 import { leerOds } from "./ods.js";
 import { leerXlsx } from "./xlsx.js";
 
@@ -35,24 +36,48 @@ const huella = (texto) => {
   return `fila-${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
 };
 
+/** La ficha con la forma de un estándar, para buscar la tabla con las mismas reglas de las hojas desordenadas. */
+const comoEstandar = (ficha) => ({ variables: [...camposDe(ficha).filter((c) => ficha.campos[c.id]).map((c) => ({ id: ficha.campos[c.id], nombre: c.nombre })), ...criteriosDe(ficha).map((c) => ({ id: c.columna, nombre: c.texto }))] });
+const DE_CAMPO = { codigo: /(^|[^a-z])(cod|codigo|dni|id)([^a-z]|$)/, nombre: /nombre/, region: /region/, tipo: /tipo/, fecha: /fecha/, evaluador: /evaluador|evaluo|inspector|encuestador/ };
+
+/** La tabla de la hoja que más se parece a la ficha: sin títulos encima ni filas de totales, y con las hojas iguales unidas. */
+function tablaDe(ficha, hojas) {
+  const e = comoEstandar(ficha), con = hojasConDatos(hojas);
+  if (!con.length) return { hoja: hojas.find((h) => h.filas.length), usadas: hojas.slice(0, 1) };
+  const todas = conHojasUnidas(e, con), hoja = todas[hojaDelEstandar(e, todas)];
+  return { hoja: con.includes(hoja) ? tablaDesde(hoja, filaDeEncabezado(e, hoja.filas), { nombres: nombresDe(e) }) : hoja, usadas: con.includes(hoja) ? [hoja] : hoja.de };
+}
+
+/** Columna del archivo para cada dato de la ficha. por: "nombre", "guardada" en una carga anterior, "elegida" por el equipo, "parecido" o null. */
+function columnasDe(ficha, encabezados, { elegidas = {}, guardadas = {} }) {
+  const l = [...camposDe(ficha).filter((c) => ficha.campos[c.id]).map((c) => ({ columna: ficha.campos[c.id], nombre: c.nombre, campo: c.id, rotulos: [c.nombre, idDesde(ficha.campos[c.id])] })), ...criteriosDe(ficha).map((c) => ({ columna: c.columna, nombre: c.texto, rotulos: [c.texto, idDesde(c.columna)] }))].map((x) => ({ ...x, i: -1, por: null }));
+  const usadas = new Set(), tomar = (x, i, por) => { if (i < 0 || usadas.has(i)) return; Object.assign(x, { i, por }); usadas.add(i); }, faltan = () => l.filter((x) => x.i < 0 && elegidas[x.columna] === undefined);
+  for (const x of l) if (elegidas[x.columna]) tomar(x, encabezados.indexOf(elegidas[x.columna]), "elegida");
+  for (const x of faltan()) tomar(x, ubicar(encabezados, x.columna, x.rotulos), "nombre");
+  for (const x of faltan()) for (const g of guardadas[x.columna] ?? []) if (x.i < 0) tomar(x, encabezados.findIndex((h) => clave(h) === clave(g)), "guardada");
+  // Se propone una columna solo si es la única que se parece y no se parece a otro dato
+  const libres = encabezados.map((h, i) => ({ i, k: clave(h.split("/").at(-1)), p: palabras(h.split("/").at(-1)) })).filter((h) => h.k && !h.k.startsWith("_") && !usadas.has(h.i));
+  // Los datos de identificación van antes: "Fecha" también se parece a un criterio que pregunta por la fecha del envase
+  for (const parte of [(x) => x.campo, (x) => !x.campo]) {
+    const cerca = faltan().filter(parte).map((x) => [x, libres.filter((h) => !usadas.has(h.i) && (x.campo ? DE_CAMPO[x.campo].test(h.k) : dentro(h.p, palabras(x.nombre)))).map((h) => h.i)]);
+    for (const [x, c] of cerca) if (c.length === 1 && cerca.filter(([, d]) => d.includes(c[0])).length === 1) tomar(x, c[0], "parecido");
+  }
+  return l;
+}
+
 /**
  * @param hojas salida de leerArchivo
- * @returns { registros, faltan, hoja, otrasHojas, sinIdentificador }
+ * @param opciones { elegidas: { [columna de la ficha]: encabezado del archivo, o "" si no está }, guardadas: { [columna]: [encabezados de cargas anteriores] }, porElegir: true si las columnas se pueden elegir después }
+ * Un archivo de SPSS o Stata trae los mismos datos en dos hojas: la que no se usa no se avisa.
+ * @returns { registros, columnas: [{ columna, nombre, encabezado, por }], encabezados, faltan, hoja, otrasHojas, totales, sinIdentificador, sinCriterios }
  */
-export function interpretar(ficha, hojas) {
-  const criterios = criteriosDe(ficha);
-  const necesarias = [
-    ...Object.entries(ficha.campos).filter(([, c]) => c).map(([, c]) => ({ columna: c, rotulos: [] })),
-    ...criterios.map((c) => ({ columna: c.columna, rotulos: [c.texto] })),
-  ];
-  const mide = (h) => (h.filas[0] ? necesarias.filter((n) => ubicar(h.filas[0], n.columna, n.rotulos) >= 0).length : 0);
-  const hoja = [...hojas].sort((a, b) => mide(b) - mide(a))[0];
+export function interpretar(ficha, hojas, opciones = {}) {
+  const { hoja, usadas } = tablaDe(ficha, hojas);
   if (!hoja?.filas.length) throw new Error("El archivo está vacío");
-  const encabezados = hoja.filas[0].map(limpio);
-  const lugares = necesarias.map((n) => ({ ...n, i: ubicar(encabezados, n.columna, n.rotulos) }));
-  const faltan = lugares.filter((l) => l.i < 0);
-  const deCriterios = lugares.slice(-criterios.length || lugares.length);
-  if (!criterios.length || deCriterios.every((l) => l.i < 0)) throw new Error("Ninguna columna del archivo corresponde a los criterios de la ficha. Revisa que sea la exportación del mismo formulario");
+  const encabezados = hoja.filas[0].map(limpio), lugares = columnasDe(ficha, encabezados, opciones), faltan = lugares.filter((l) => l.i < 0);
+  // Sin criterios pero con datos de identificación, quien muestra la vista previa deja elegir las columnas
+  const sinCriterios = !lugares.some((l) => !l.campo && l.i >= 0);
+  if (sinCriterios && !opciones.elegidas && !(opciones.porElegir && lugares.some((l) => l.campo && l.i >= 0) && encabezados.some((h, i) => h && !h.startsWith("_") && !lugares.some((l) => l.i === i)))) throw new Error("Ninguna columna del archivo corresponde a los criterios de la ficha. Revisa que sea la exportación del mismo formulario");
   const [iUuid, iId, iEnvio] = ["_uuid", "_id", "_submission_time"].map((c) => ubicar(encabezados, c));
   let sinIdentificador = false;
   const registros = hoja.filas.slice(1).filter((f) => f.some((v) => limpio(v))).map((f) => {
@@ -63,5 +88,6 @@ export function interpretar(ficha, hojas) {
     return { uuid, enviado: limpio(f[iEnvio]), valores };
   });
   if (!registros.length) throw new Error("El archivo tiene encabezados y ningún registro");
-  return { registros, faltan: faltan.map((l) => l.columna), hoja: hoja.nombre, otrasHojas: hojas.filter((h) => h !== hoja).map((h) => h.nombre), sinIdentificador };
+  return { registros, columnas: lugares.map((l) => ({ columna: l.columna, nombre: l.nombre, encabezado: l.i < 0 ? "" : encabezados[l.i], por: l.por })), encabezados: encabezados.filter((h) => h && !h.startsWith("_")), faltan: faltan.map((l) => l.columna),
+    hoja: hoja.nombre, otrasHojas: hojas.filter((h) => !usadas.includes(h)).map((h) => h.nombre).filter((n) => !/^(Etiquetas|Nombres) de las variables$/.test(n)), totales: hoja.totales ?? 0, sinIdentificador, sinCriterios };
 }

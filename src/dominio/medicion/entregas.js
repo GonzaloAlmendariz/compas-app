@@ -1,6 +1,7 @@
 // Hojas del expediente que se entrega. La base puede ir sin el código de cada caso.
 import { limpio, redondear } from "../util.js";
-import { MEDICIONES, periodoDe, OBTENCION, reconstruida, cambiosDesdeFijada, cifraEnTexto, conOpciones, condicionesDe, esConteo, esPct, respuesta, conIndicador, cuenta, enFormulario, enunciado, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
+import { MEDICIONES, periodoDe, esFecha, esTiempo, OBTENCION, reconstruida, cambiosDesdeFijada, conFijo, cifraEnTexto, conOpciones, condicionesDe, enLista, esConteo, esTotal, esPct, respuesta, conIndicador, cuenta, enFormulario, enunciado, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, pesoDe, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
+import { TIEMPO_EN_TEXTO } from "./fechas.js";
 import { PASOS, seguidos } from "./seguidos.js";
 import { parecido, perdidos, quienesSiguen } from "./grupos.js";
 import { aportaRegistro, origenDe, completos, entra, papel, suma, valorDe } from "./evaluar.js";
@@ -12,6 +13,8 @@ import { retirador } from "./personales.js";
 import { enRegla, reglaEnTexto, vigentes } from "./reglas.js";
 import { interior, nombreRepeticion, repeticionesDe, resumenEnTexto } from "./repeticiones.js";
 import { ESTADO_REGISTRO, estadoRegistro, mostrar, respuestasDeAdentro, resumenDeFila, revision } from "./ordenar.js";
+
+const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const letra = (i) => { let s = ""; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
 /** Criterio exacto para COUNTIFS: sin comodines ni operadores. */
@@ -37,7 +40,12 @@ const PAPEL = { suma: "Suma", no: "No suma", fuera: "Fuera de la base", revisar:
 const texto = (t) => `"${String(t).replace(/"/g, '""')}"`;
 
 const marca = (v, c, x) => { const t = v.opciones.filter((o) => c.vals.includes(o.valor)).map((o) => (v.clase === "multiple" ? `ISNUMBER(FIND(${texto(`; ${o.rotulo};`)},"; "&${x}&";"))` : `${x}=${texto(o.rotulo)}`)); return `${v.clase === "multiple" && c.todas ? "AND" : "OR"}(${t.join(",")})`; };
-const condicionX = (e, c, celda) => { const x = celda(c.v), v = variableDe(e, c.v); return `IF(${x}=${texto(NO_CORRESPONDE)},0,IF(${x}="",0.5,IF(${conOpciones(v) ? marca(v, c, x) : `${x}${c.op}${c.n}`},1,0)))`; };
+const condicionX = (e, c, celda) => { if (c.o) return `MAX(${c.o.map((y) => condicionX(e, y, celda)).join(",")})`; const x = celda(c.v), v = variableDe(e, c.v); return `IF(${x}=${texto(NO_CORRESPONDE)},0,IF(${x}="",0.5,IF(${conOpciones(v) ? marca(v, c, x) : `${x}${c.op}${c.n}`},1,0)))`; };
+/** La suma o el promedio. SUM pasa por alto los textos: lo que no correspondía no suma. */
+function totalEnHoja(e, v, celdas) {
+  const no = texto(NO_CORRESPONDE), t = v.suman.map((id, k) => { const x = variableDe(e, id), c = celdas[k]; const w = pesoDe(v, id); if (!conOpciones(x)) return w === 1 ? c : `${w}*SUM(${c})`; const l = x.opciones.filter((o) => typeof o.puntos === "number" && !o.sinDato).map((o) => `IF(${marca(x, { vals: [o.valor] }, c)},${o.puntos},0)`); return w === 1 ? l.join("+") : `${w}*(${l.join("+")})`; }), s = `SUM(${t.join(",")})`;
+  return v.media ? `${s}/(${celdas.map((c, k) => `IF(${c}=${no},0,${pesoDe(v, v.suman[k])})`).join("+")})` : s;
+}
 /** Fórmulas de una fila de la base. celda(variable) da la dirección. Una condición vale 1, 0 o 0.5 si falta el dato: "y" es el mínimo y "o", el máximo. */
 function formulas(e, i, celda) {
   const cond = (c) => condicionX(e, c, celda);
@@ -61,13 +69,13 @@ function valores(e, i, r) {
 const columnasDe = (i) => (i.tipo === "razon" ? [i.id, `${i.id}_divisor`] : [i.id]);
 
 /** Una hoja por grupo repetido, con una fila por integrante de los registros que se cuentan. [{ grupo, nombre, preguntas, filas }] */
-function hojasDeAdentro(e, registros, codigo, T) {
+function hojasDeAdentro(e, registros, codigo, T, oculta) { // sin códigos tampoco va una fecha de nacimiento: serviría para reconocer a la persona
   const suyos = registros.filter((r) => !r.apartado && r.codigo).flatMap((r) => [r, ...new Set(Object.values(r.aportes ?? {}))].flatMap((o) => respuestasDeAdentro(e, o).map((t) => ({ r, t }))));
   return repeticionesDe(e).flatMap((g) => {
     const l = suyos.filter((x) => x.t.grupo === g); if (!l.length) return [];
     const preguntas = g.preguntas.filter((p) => l.some((x) => x.t.preguntas.includes(p))), de = (x, f, p) => f[x.t.preguntas.indexOf(p)];
     return [{ grupo: g, nombre: `por_${g.id}`.slice(0, 31), preguntas, filas: [["caso", "medicion", nombreRepeticion(g), ...preguntas.map((p) => p.id), ...preguntas.map((p) => `original_${p.id}`)],
-      ...l.flatMap((x) => x.t.filas.map((f, k) => [codigo(x.r), nombreMedicion(x.r.medicion), k + 1, ...preguntas.map((p) => { const y = de(x, f, p); return !y ? "" : p.clase === "entero" && y.texto !== "" ? Number(y.texto) : y.texto; }), ...preguntas.map((p) => T(de(x, f, p)?.crudo ?? ""))]))] }];
+      ...l.flatMap((x) => x.t.filas.map((f, k) => [codigo(x.r), nombreMedicion(x.r.medicion), k + 1, ...preguntas.map((p) => { const y = de(x, f, p); return !y ? "" : y.estado === "noCorresponde" ? NO_CORRESPONDE : p.clase === "entero" && y.texto !== "" && Number.isFinite(Number(y.texto)) ? Number(y.texto) : y.texto; }), ...preguntas.map((p) => (p.nace && oculta ? "" : T(de(x, f, p)?.crudo ?? "")))]))] }];
   });
 }
 /** El resumen de un registro, contado o sumado en la hoja de sus integrantes. Con varias opciones por condición, una cuenta por combinación. */
@@ -106,31 +114,32 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   const L = (k) => letra(k), colVar = (v) => antes + usan.findIndex((x) => x.id === v), colInd = (i) => antes + usan.length + inds.slice(0, inds.indexOf(i)).reduce((n, x) => n + columnasDe(x).length, 0); // por posición: un nombre de un estudio anterior puede repetirse
   // Sin códigos, las filas van por número de caso: en el orden del archivo original, la posición diría cuál es cada una
   const filas = sinCodigos ? orden.registros.map((r) => [r, codigo(r)]).sort(([a, x], [b, y]) => ms.findIndex((m) => m.id === a.medicion) - ms.findIndex((m) => m.id === b.medicion) || (x < y ? -1 : x > y ? 1 : 0)).map(([r]) => r) : orden.registros;
-  const adentro = hojasDeAdentro(e, filas, codigo, T), conCuenta = (h) => h.filas.length * orden.registros.length < 2e7; // con más filas, Excel tardaría demasiado en abrir: va el valor
+  const adentro = hojasDeAdentro(e, filas, codigo, T, sinCodigos), conCuenta = (h) => h.filas.length * orden.registros.length < 2e7; // con más filas, Excel tardaría demasiado en abrir: va el valor
   const base = [cab, ...filas.map((r, k) => {
     const celda = (v) => `$${L(colVar(v))}${k + 2}`;
     const dato = (v) => { if (r.apartado) return r.valores[v.id] ?? null; const d = valorDe(e, r, v.id); return d.estado === "no" ? NO_CORRESPONDE : d.estado === "dato" ? d.x : null; };
     return [codigo(r), nombreMedicion(r.medicion), ...(hayGrupo ? [r.grupo ?? ""] : []),
       ...usan.map((v) => { const x = dato(v), h = v.resume && !r.apartado && r.codigo && typeof x === "number" && adentro.find((y) => y.grupo.id === v.resume.grupo);
-        if (h && conCuenta(h) && resumenDeFila(e, v, origenDe(r, v.id))?.valor === x) return { f: resumenX(e, v, h, k), v: x }; // si cambia la respuesta de un integrante, Excel vuelve a contar
-        if (v.clase !== "calculada") return x === NO_CORRESPONDE ? x : v.clase === "entero" ? x ?? "" : mostrar(v, x, "; ");
-        const [a, b] = esConteo(v) ? [] : [celda(v.a), celda(v.b)], op = { div: "/", por: "*", mas: "+", menos: "-" }[v.op], cuentan = esConteo(v) && v.cuentan.map((c) => condicionX(e, c, celda));
-        const abre = condicionesDe(e, v).map((c) => condicionX(e, c, celda)), f = cuentan ? `IF(OR(${cuentan.map((x) => `${x}=0.5`).join(",")}),"",${cuentan.join("+")})` : `IF(OR(${a}=${texto(NO_CORRESPONDE)},${b}=${texto(NO_CORRESPONDE)}),${texto(NO_CORRESPONDE)},IF(OR(${a}="",${b}=""${v.op === "div" ? `,${b}=0` : ""}),"",${a}${op}${b}))`;
+        if (h && conCuenta(h) && !v.resume.si?.some((c) => variableDe(interior(h.grupo), c.v).clase === "multiple") && resumenDeFila(e, v, origenDe(r, v.id))?.valor === x) return { f: resumenX(e, v, h, k), v: x }; // si cambia la respuesta de un integrante, Excel vuelve a contar
+        if (v.clase !== "calculada") return x === NO_CORRESPONDE ? x : esFecha(v) ? { v: x ?? "", estilo: "fecha" } : v.clase === "entero" ? x ?? "" : mostrar(v, x, "; ");
+        const [a, b] = esConteo(v) || esTotal(v) ? [] : [celda(v.a), conFijo(v) ? v.b : celda(v.b)], op = { div: "/", por: "*", mas: "+", menos: "-" }[v.op], cuentan = esConteo(v) && v.cuentan.map((c) => condicionX(e, c, celda));
+        const abre = condicionesDe(e, v).map((c) => condicionX(e, c, celda)), f = cuentan ? `IF(OR(${cuentan.map((x) => `${x}=0.5`).join(",")}),"",${cuentan.join("+")})` : esTotal(v) ? ((l) => `IF(OR(${l.map((x) => `${x}=""`).join(",")}),"",IF(AND(${l.map((x) => `${x}=${texto(NO_CORRESPONDE)}`).join(",")}),${texto(NO_CORRESPONDE)},${totalEnHoja(e, v, l)}))`)(v.suman.map(celda)) : esTiempo(v) ? `IF(OR(${a}=${texto(NO_CORRESPONDE)},${b}=${texto(NO_CORRESPONDE)}),${texto(NO_CORRESPONDE)},IF(OR(${a}="",${b}="",${b}<${a}),"",${v.op === "dias" ? `${b}-${a}` : v.op === "semanas" ? `INT((${b}-${a})/7)` : `DATEDIF(${a},${b},"${v.op === "meses" ? "m" : "y"}")`}))` : conFijo(v) ? `IF(${a}=${texto(NO_CORRESPONDE)},${texto(NO_CORRESPONDE)},IF(${a}="","",${a}${op}${b}))` : `IF(OR(${a}=${texto(NO_CORRESPONDE)},${b}=${texto(NO_CORRESPONDE)}),${texto(NO_CORRESPONDE)},IF(OR(${a}="",${b}=""${v.op === "div" ? `,${b}=0` : ""}),"",${a}${op}${b}))`;
         return { f: abre.length ? `IF(MIN(${abre.join(",")})=0,${texto(NO_CORRESPONDE)},IF(MIN(${abre.join(",")})<1,"",${f}))` : f, v: x ?? "" }; }),
       ...inds.flatMap((i) => { const n = columnasDe(i); if (r.apartado) return n.map(() => (r.unido ? "Unido" : "Repetido")); if (!aportaRegistro(e, r, i)) return n.map(() => "La fuente no lo trae"); if (!r.codigo) return n.map(() => PAPEL.revisar);
         const v = valores(e, i, r); return formulas(e, i, celda).map((x, j) => ({ f: x, v: v[j] })); }),
       [r, ...new Set(r.apartado ? [] : Object.values(r.aportes ?? {}))].map((x) => T(x.fuente.nombre)).join(" y "), ESTADO_REGISTRO[estadoRegistro(r)], ...preguntas.map((v) => { const o = r.apartado ? r : origenDe(r, v.id); return !o.fuente.columnas[v.id] && trae(o.fuente, v.id) ? "Igual en todo el archivo" : T(o.crudo[v.id]); })];
   })];
 
+  const puntuadas = new Set(usan.filter(esTotal).flatMap((v) => v.suman).filter((x) => conOpciones(variableDe(e, x))));
   const libro = [["Variable", "Pregunta", "Valores", "Uso"], ["caso", sinCodigos ? "Número asignado para la entrega" : id.pregunta, sinCodigos ? "C, guion y número" : reglaDe(id), "Identificación"], ["medicion", "", "Línea base, Seguimiento, Cierre", "Comparación"], ...(hayGrupo ? [["grupo", "Asignado en el padrón", [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))].join(", "), "Comparación"]] : []),
-    ...usan.map((v) => [v.id, enunciado(e, v), `${v.opciones ? `${v.clase === "multiple" ? "Una o varias, separadas por punto y coma: " : ""}${v.opciones.map((o) => o.rotulo).join(", ")}` : esConteo(v) ? `Cuántas se cumplen: ${v.cuentan.map((c) => `${nombreVariable(variableDe(e, c.v))}, ${respuesta(e, c)}`).join("; ")}` : v.clase === "calculada" ? `${nombreVariable(variableDe(e, v.a))} ${{ div: "entre", por: "por", mas: "más", menos: "menos" }[v.op]} ${nombreVariable(variableDe(e, v.b))}` : reglaDe(v)}${condicionesDe(e, v).length ? `. ${NO_CORRESPONDE} si no se debía preguntar` : ""}`, usoDe(e, v)]),
+    ...usan.map((v) => [v.id, enunciado(e, v), `${v.opciones ? `${v.clase === "multiple" ? "Una o varias, separadas por punto y coma: " : ""}${v.opciones.map((o) => `${o.rotulo}${puntuadas.has(v.id) && typeof o.puntos === "number" ? ` (${o.puntos})` : ""}`).join(", ")}${puntuadas.has(v.id) ? ". Entre paréntesis, los puntos" : ""}` : esConteo(v) ? `Cuántas se cumplen: ${v.cuentan.map((c) => `${nombreVariable(variableDe(e, c.v))}, ${respuesta(e, c)}`).join("; ")}` : esTotal(v) ? `${v.media ? "Promedio" : "Suma"} de ${enLista(v.suman.map((x) => `${nombreVariable(variableDe(e, x))}${pesoDe(v, x) === 1 ? "" : ` (peso ${pesoDe(v, x)})`}`))}` : esTiempo(v) ? `${mayuscula(TIEMPO_EN_TEXTO[v.op])} de ${nombreVariable(variableDe(e, v.a))} a ${nombreVariable(variableDe(e, v.b))}` : v.clase === "calculada" ? `${nombreVariable(variableDe(e, v.a))} ${{ div: "entre", por: "por", mas: "más", menos: "menos" }[v.op]} ${conFijo(v) ? v.b : nombreVariable(variableDe(e, v.b))}` : reglaDe(v)}${condicionesDe(e, v).length ? `. ${NO_CORRESPONDE} si no se debía preguntar` : ""}`, usoDe(e, v)]),
     ...inds.flatMap((i) => columnasDe(i).map((c, k) => [c, nombreIndicador(i), i.tipo === "porcentaje" ? Object.values(PAPEL).join(", ") : `${k ? "Valor del divisor" : "Valor que entra a la cuenta"}, ${PAPEL.fuera} o ${PAPEL.revisar}`, "Resultado del registro en el indicador"])),
     ["fuente", "", "", "Origen del registro"], ["estado", "", Object.values(ESTADO_REGISTRO).join(", "), "Solo suma lo que está en el estándar"], ["original_", "", "Valor como llegó. Los datos personales retirados se señalan entre corchetes", "Verificación"]];
 
   for (const h of adentro) libro.push(["", "", "", ""], ...h.preguntas.map((p) => [p.id, enunciado(e, p), p.opciones ? p.opciones.map((o) => o.rotulo).join(", ") : reglaDe(p), `Hoja ${h.nombre}, una fila por ${nombreRepeticion(h.grupo)}`]), ...usan.filter((v) => v.resume?.grupo === h.grupo.id).map((v) => [v.id, resumenEnTexto(e, v), "", "Se calcula con esa hoja si la fuente trae a cada uno"]));
   if (vigentes(e).length) libro.push(["", "", "", ""], ...vigentes(e).map((r) => [enRegla(r).join(", "), "Regla de coherencia", reglaEnTexto(e, r), "Un registro que no la cumple queda por revisar"]));
   const decisiones = [["Tipo", "Fuente", "Variable", "Como llegó", "En el estándar", "Registros", "Autor", "Fecha", "Motivo"],
-    ...[...rev.resueltas, ...rev.pendientes].map((l) => { const oculto = sinCodigos && l.variable === id; return ["Valor", T(l.fuente.nombre), l.variable.id, oculto ? "Código retirado" : T(l.crudo) || "En blanco", l.decision ? (l.decision.valor === null ? "Sin dato" : oculto ? "Código corregido" : mostrar(l.variable, l.decision.valor)) : "Por revisar", l.registros.length, l.decision?.autor ?? "", l.decision?.fecha ?? "", oculto ? "" : T(l.decision?.motivo)]; }),
+    ...[...rev.resueltas, ...rev.pendientes].map((l) => { const oculto = sinCodigos && l.variable === id; return ["Valor", T(l.fuente.nombre), l.variable.id, oculto ? "Código retirado" : sinCodigos && l.variable.nace ? "Fecha de nacimiento retirada" : T(l.crudo) || "En blanco", l.decision ? (l.decision.valor === null ? "Sin dato" : oculto ? "Código corregido" : mostrar(l.variable, l.decision.valor)) : "Por revisar", l.registros.length, l.decision?.autor ?? "", l.decision?.fecha ?? "", oculto ? "" : T(l.decision?.motivo)]; }),
     ...[...rev.elegidos, ...rev.repetidos].map((x) => ["Repetido", x.registros.map((r) => T(r.fuente.nombre)).join(", "), "caso", codigo(x.registros[0]), x.decision ? `Se usa el de ${T(x.registros.find((r) => r.id === x.decision.registro).fuente.nombre)}` : "Por revisar", x.registros.length, x.decision?.autor ?? "", x.decision?.fecha ?? "", T(x.decision?.motivo)]),
     ...[...rev.mantenidas, ...rev.contradicciones].map((x) => ["Coherencia", T(x.registro.fuente.nombre), enRegla(x.regla).join(", "), `${codigo(x.registro)}: ${enRegla(x.regla).map((v) => mostrar(variableDe(e, v), x.registro.valores[v])).join(" y ")}`, x.decision ? "Las dos respuestas son correctas" : "Por revisar", 1, x.decision?.autor ?? "", x.decision?.fecha ?? "", T(x.decision?.motivo)])];
 
@@ -144,6 +153,10 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
       fila("Cifra, en porcentaje", (_, c, r) => F(`IF(${c}${d}=0,"",${c}${s}/${c}${d}*100)`, r.cifra));
       fila("Cifra mínima", (m, c, r) => F(`IF(${c}${d}+${c}${p}-${w(m, "dudaSi")}=0,"",${c}${s}/(${c}${d}+${c}${p}-${w(m, "dudaSi")})*100)`, r.minimo));
       fila("Cifra máxima", (m, c, r) => F(`IF(${c}${d}+${c}${p}-${w(m, "dudaNo")}=0,"",(${c}${s}+${c}${p}-${w(m, "dudaNo")})/(${c}${d}+${c}${p}-${w(m, "dudaNo")})*100)`, r.maximo));
+    } else if (i.mediana) {
+      const h = fila(`${varios} con dato`, (m, _, r) => F(cuantos(m, '">-1E+300"'), r.conDato)); fila(`${varios} por revisar o sin dato`, (m, _, r) => F(cuantos(m, criterio(PAPEL.revisar)), r.pendientes));
+      fila(`Cifra, mediana${unidadDe(e, i) ? ` en ${unidadDe(e, i)}` : ""}`, (m, c, r) => ({ ...F(`IF(${c}${h}=0,"",MEDIAN(IF(${col(1)}=${texto(m.nombre)},IF(ISNUMBER(${col(k)}),${col(k)}))))`, r.cifra), matriz: true }));
+      fila("Cifra mínima", (_, c, r) => r.minimo ?? "No se puede acotar"); fila("Cifra máxima", (_, c, r) => r.maximo ?? "No se puede acotar");
     } else {
       const total = (m, c) => `SUMIFS(${col(c)},${col(1)},${criterio(m.nombre)})`, a = fila(`Total de ${nombreVariable(variableDe(e, i.num))}`, (m, _, r) => F(total(m, k), r.totales?.[0] ?? 0));
       const d = i.tipo === "razon" ? fila(`Total de ${nombreVariable(variableDe(e, i.den))}`, (m, _, r) => F(total(m, k + 1), r.totales?.[1] ?? 0)) : 0, h = fila(`${varios} con dato`, (m, _, r) => F(cuantos(m, '">-1E+300"'), r.conDato));
@@ -191,6 +204,6 @@ const distintas = (ahora, constancia) => (constancia ? Object.keys(ahora).filter
 export const cambiosDesdeEntrega = (e) => distintas(partes(e), e.entrega);
 
 // La copia del estudio en un archivo lleva además lo que no entra al expediente
-const partesDeCopia = (e) => ({ ...partes(e), "las fuentes previstas": mezcla(JSON.stringify(e.pedidos ?? [])), "los textos del informe": mezcla(JSON.stringify(e.informe?.textos ?? {})), ...((e.informadas?.length || e.copia?.partes?.["las cifras informadas"]) && { "las cifras informadas": mezcla(JSON.stringify((e.informadas ?? []).map((x) => [x.id, x.fecha, x.documento]))) }), ...((e.fijados || e.copia?.partes?.["los datos fijados"]) && { "los datos fijados": mezcla(JSON.stringify(e.fijados ?? {})) }), ...((e.llaves || e.copia?.partes?.["la llave de las entregas cifradas"]) && { "la llave de las entregas cifradas": mezcla(JSON.stringify((e.llaves ?? []).map((x) => x.id))) }) });
+const partesDeCopia = (e) => ({ ...partes(e), "las fuentes previstas": mezcla(JSON.stringify(e.pedidos ?? [])), "los textos del informe": mezcla(JSON.stringify(e.informe?.textos ?? {}) + [e.informe?.comentarios, e.informe?.matriz, e.informe?.evaluacion, e.informe?.referencias, e.informe?.recomendaciones].map((x) => (x ? JSON.stringify(x) : "")).join("")), ...((e.informadas?.length || e.copia?.partes?.["las cifras informadas"]) && { "las cifras informadas": mezcla(JSON.stringify((e.informadas ?? []).map((x) => [x.id, x.fecha, x.documento]))) }), ...((e.fijados || e.copia?.partes?.["los datos fijados"]) && { "los datos fijados": mezcla(JSON.stringify(e.fijados ?? {})) }), ...((e.llaves || e.copia?.partes?.["la llave de las entregas cifradas"]) && { "la llave de las entregas cifradas": mezcla(JSON.stringify((e.llaves ?? []).map((x) => x.id))) }) });
 export const registrarCopia = (e, fecha) => ({ fecha, partes: partesDeCopia(e) });
 export const cambiosDesdeCopia = (e) => distintas(partesDeCopia(e), e.copia);

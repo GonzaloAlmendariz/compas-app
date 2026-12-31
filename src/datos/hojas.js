@@ -1,5 +1,5 @@
 // Encuentra dónde empieza la tabla en una hoja con títulos encima, celdas de encabezado vacías y filas de totales.
-import { clave, limpio } from "../dominio/util.js";
+import { clave, enIdiomas, limpio } from "../dominio/util.js";
 import { medicionDe } from "../dominio/medicion/estandar.js";
 
 const letra = (i) => { let s = ""; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
@@ -19,7 +19,7 @@ export const dentro = (a, b) => a.some((x) => x.length > 3) && a.every((x) => b.
 const queNombran = (e) => { const nombra = nombraUna(e); return (f) => f.filter(nombra).length; };
 /** Dice si un texto nombra una variable del estándar. */
 export function nombraUna(e) {
-  const nombres = new Set(e.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean)), partes = e.variables.map((v) => palabras(v.nombre));
+  const nombres = new Set(e.variables.flatMap((v) => [v.id, v.nombre, ...enIdiomas(v, "pregunta")]).map(clave).filter(Boolean)), partes = e.variables.map((v) => palabras(v.nombre));
   return (x) => { const k = clave(x), u = k.split("/").at(-1); return Boolean(k) && (nombres.has(k) || nombres.has(u) || partes.some((w) => dentro(palabras(u), w))); };
 }
 /** Fila que hace de encabezado: la que nombra más variables del estándar. Si ninguna, la primera tan ancha como la tabla. */
@@ -150,7 +150,7 @@ export function conHojasGiradas(e, hojas) {
 }
 /** La hoja que más se parece al estándar. Si empatan, la que tiene más filas. */
 export function hojaDelEstandar(e, hojas) {
-  const nombres = new Set(e.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean));
+  const nombres = new Set(e.variables.flatMap((v) => [v.id, v.nombre, ...enIdiomas(v, "pregunta")]).map(clave).filter(Boolean));
   const n = (h) => new Set((h.filas[filaDeEncabezado(e, h.filas)] ?? []).map(clave).filter((k) => k && (nombres.has(k) || nombres.has(k.split("/").at(-1))))).size;
   const l = hojas.map((h, i) => ({ i, n: n(h), filas: h.filas.length })).sort((a, b) => b.n - a.n || b.filas - a.filas || a.i - b.i);
   return l[0].i;

@@ -1,10 +1,11 @@
 // Propone a qué variable corresponde cada columna de un archivo y arma la fuente. Primero por nombre, después por contenido.
-import { diceSinDato, leer, leerCodigo } from "../dominio/medicion/ordenar.js";
+import { diceSinDato, incluyeOtro, leer, leerCodigo } from "../dominio/medicion/ordenar.js";
 import { identificacion, nombreVariable, paraCargar, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
 import { columnasDeControl, sinConsentimiento } from "../dominio/medicion/control.js";
+import { columnasQueEspecifican, juntas } from "../dominio/medicion/especificar.js";
 import { aporta, completos } from "../dominio/medicion/evaluar.js";
 import { dentro, palabras } from "./hojas.js";
-import { clave, idDesde, limpio } from "../dominio/util.js";
+import { clave, enIdiomas, idDesde, limpio } from "../dominio/util.js";
 import { columnasDeTablas, deTablas } from "./integrantes.js";
 
 /** La hoja con más celdas útiles. Kobo pone los grupos repetibles en hojas aparte. */
@@ -18,14 +19,14 @@ const NUMERO_DE_FILA = /^(n|nº|n°|no|nro|num|numero|item|fila|orden|#)\.?$/;
 
 /** @returns { [variable]: { columna: índice, por: "nombre" | "parecido" | "contenido" } } */
 export function emparejar(e, hoja) {
-  const cab = hoja.filas[0].map(limpio), k = cab.map(clave), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set(columnasDeControl(e, cab).keys()), preguntas = paraCargar(e);
+  const cab = hoja.filas[0].map(limpio), k = cab.map((t) => clave(t).replace(/ \(columna [a-z]+\)$/, "")), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set([...columnasDeControl(e, cab).keys(), ...columnasQueEspecifican(e, cab).values()]), preguntas = paraCargar(e);
   const tomar = (v, columna, por) => { out[v.id] = { columna, por }; usadas.add(columna); };
   for (const v of preguntas) {
-    const nombres = [clave(v.id), clave(v.pregunta), clave(v.nombre)].filter(Boolean);
-    const i = k.findIndex((x, j) => !usadas.has(j) && x && (nombres.includes(x) || (x.includes("/") && nombres.includes(x.split("/").at(-1)))));
+    const nombres = [v.id, v.enArchivo ?? "", ...enIdiomas(v, "pregunta"), v.nombre].map(clave).filter(Boolean);
+    const i = k.findIndex((x, j) => !usadas.has(j) && x && (nombres.includes(x) || (x.includes("/") && nombres.some((n) => x.endsWith(`/${n}`)))));
     if (i >= 0) tomar(v, i, "nombre");
   }
-  const parte = (v, j) => { const d = filas.map((f) => limpio(f[j])).filter((x) => x && !diceSinDato(x)); return d.length ? d.filter((x) => { const l = leer(v, x); return !l.falta || l.propuesta; }).length / d.length : 0; };
+  const parte = (v, j) => { const d = filas.map((f) => limpio(f[j])).filter((x) => x && !diceSinDato(x)); return d.length ? d.filter((x) => { const l = leer(v, x); return !l.falta || l.propuesta || l.conFecha; }).length / d.length : 0; };
   const libre = (minimo, v, extra = () => true) => cab.map((_, j) => j).filter((j) => !usadas.has(j) && cab[j] && !cab[j].startsWith("_") && parte(v, j) >= minimo && extra(j));
   // Las opciones se reconocen mejor que los números, así que van antes. Con dos columnas posibles no se elige ninguna
   const ORDEN = ["opciones", "multiple", "codigo", "entero"], orden = [...preguntas].sort((a, b) => ORDEN.indexOf(a.clase) - ORDEN.indexOf(b.clase));
@@ -90,11 +91,13 @@ export function columnaDePesos(hoja) {
 /** Quien no aceptó participar no entra. Guarda solo las columnas emparejadas. El resto del archivo, con otros datos personales, no entra al estudio. */
 export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte, fijos = {}, tablas = [] }) {
   const fijas = Object.entries(fijos).filter(([v, x]) => x !== undefined && columnas[v] === undefined);
-  const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== ""), sin = sinConsentimiento(e, hoja.filas), pesos = columnaDePesos(hoja), extra = columnasDeTablas(e, tablas, columnas);
+  const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== ""), sin = sinConsentimiento(e, hoja.filas), pesos = columnaDePesos(hoja), extra = columnasDeTablas(e, tablas, columnas), otras = columnasQueEspecifican(e, hoja.filas[0], columnas), de = new Map(e.variables.map((v) => [v.id, v]));
+  // Lo que especifica "Otro" va junto a su respuesta
+  const celda = (v, c, f) => { const x = typeof f[c] === "number" ? f[c] : limpio(f[c]), texto = otras.has(v) ? limpio(f[otras.get(v)]) : ""; return texto && incluyeOtro(de.get(v), limpio(x)) ? juntas(x, texto) : x; };
   return {
     id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), ...(pesos && { pesos }), preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta])), sinOpciones,
     columnas: { ...Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])), ...extra },
-    filas: hoja.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares.map(([v, c]) => [v, typeof f[c] === "number" ? f[c] : limpio(f[c])])), ...deTablas(tablas, extra, k) })).filter((_, k) => !sin.has(k)).filter((f) => Object.values(f).some((x) => x !== "")),
+    filas: hoja.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares.map(([v, c]) => [v, celda(v, c, f)])), ...deTablas(tablas, extra, k) })).filter((_, k) => !sin.has(k)).filter((f) => Object.values(f).some((x) => x !== "")),
   };
 }
 

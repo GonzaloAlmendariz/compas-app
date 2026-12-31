@@ -1,7 +1,7 @@
-import { saltosDe } from "../dominio/medicion/estandar.js";
+import { circular, conFijo, saltosDe } from "../dominio/medicion/estandar.js";
 import { CONTROLES } from "../dominio/medicion/control.js";
 import { enRegla } from "../dominio/medicion/reglas.js";
-import { desempacar, empacar } from "./paquete.js";
+import { desempacar, desempacarRegistros, empacar, empacarRegistros } from "./paquete.js";
 // Guardado en este navegador. Una sola clave con todo el trabajo y su número de formato.
 let CLAVE = "compas.trabajo"; const ANTERIOR = "cotejo.trabajo", ILEGIBLE = "compas.sin-abrir"; // el trabajo guardado con el nombre anterior también se abre
 export const FORMATO = 1;
@@ -30,14 +30,17 @@ export function alCambiarEnOtraPestana(f) {
 
 /** Devuelve true solo si la escritura terminó. */
 export function guardar(trabajo, almacen) {
-  try { (almacen ?? globalThis.localStorage).setItem(CLAVE, JSON.stringify({ formato: FORMATO, ...trabajo, ...(trabajo.estudio && { estudio: empacar(trabajo.estudio) }) })); return true; } catch { return false; }
+  try { (almacen ?? globalThis.localStorage).setItem(CLAVE, JSON.stringify({ formato: FORMATO, ...empacarRegistros(trabajo), ...(trabajo.estudio && { estudio: empacar(trabajo.estudio) }) })); return true; } catch { return false; }
 }
 
 /** Comprueba un trabajo guardado o una copia descargada. Aquí irían las conversiones entre formatos. */
-export function revisarCopia(x) {
+export function revisarCopia(guardado) {
+  const x = desempacarRegistros(guardado);
   if (!x || typeof x !== "object" || x.formato !== FORMATO) throw new Error("El archivo no es una copia de esta app o es de otra versión");
   if (!x.ficha || !Array.isArray(x.registros) || !Array.isArray(x.correcciones) || !x.decisiones) throw new Error("La copia está incompleta");
   if (x.mejoras !== undefined && (!Array.isArray(x.mejoras) || x.mejoras.some((m) => !m?.id || !m.persona || !m.criterio))) throw new Error("La copia tiene un plan de mejora incompleto");
+  if (x.prueba && (!Array.isArray(x.prueba.registros) || x.prueba.registros.some((r) => !r?.uuid || !r.valores))) throw new Error("La copia tiene una prueba de la ficha incompleta");
+  if (x.columnas !== undefined && (!x.columnas || typeof x.columnas !== "object" || Object.values(x.columnas).some((l) => !Array.isArray(l)))) throw new Error("La copia tiene columnas guardadas incompletas");
   const { formato, ...trabajo } = x;
   if (trabajo.estudio) trabajo.estudio = revisarEstudio(trabajo.estudio); // una copia anterior no lo trae
   return trabajo;
@@ -61,7 +64,8 @@ export function revisarEstudio(x) {
   const listas = ["variables", "padron", "fuentes"], objetos = ["valores", "repetidos"], objeto = (y) => y && typeof y === "object" && !Array.isArray(y);
   if (!objeto(x) || listas.some((k) => !Array.isArray(x[k])) || objetos.some((k) => !objeto(x[k])) || (!Array.isArray(x.indicadores) && !objeto(x.indicador))) throw new Error("El archivo no es un estudio de Compás o está incompleto");
   const e = convertir(desempacar(x)), ids = new Set(e.variables.map((v) => v.id)), secciones = e.secciones ?? [], grupos = new Set((Array.isArray(secciones) ? secciones : []).map((s) => s?.id));
-  if (e.variables.filter((v) => v.clase === "codigo").length !== 1 || e.variables.some((v) => ((v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones)) || (v.seccion && !grupos.has(v.seccion)) || saltosDe(v).some((c) => !ids.has(c.v)) || (v.clase === "calculada" && (v.op === "cuenta" ? !Array.isArray(v.cuentan) || v.cuentan.some((c) => !ids.has(c.v)) : !(ids.has(v.a) && ids.has(v.b)))))) throw new Error("El estudio tiene variables incompletas");
+  if (e.variables.filter((v) => v.clase === "codigo").length !== 1 || e.variables.some((v) => ((v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones)) || (v.seccion && !grupos.has(v.seccion)) || saltosDe(v).some((c) => !ids.has(c.v)) || (v.clase === "calculada" && (v.op === "cuenta" ? !Array.isArray(v.cuentan) || v.cuentan.some((c) => !ids.has(c.v)) : v.op === "total" ? !Array.isArray(v.suman) || v.suman.some((y) => !ids.has(y)) : !(ids.has(v.a) && (conFijo(v) || ids.has(v.b))))))) throw new Error("El estudio tiene variables incompletas");
+  if (circular(e)) throw new Error(`En el estudio, "${circular(e).id}" se calcula a partir de sí misma`);
   if (!Array.isArray(secciones) || secciones.some((s) => !s?.id || saltosDe(s).some((c) => !ids.has(c.v)))) throw new Error("El estudio tiene una sección incompleta");
   if (e.indicadores.some((i) => !Array.isArray(i.cond) || !Array.isArray(i.base) || [...i.cond, ...i.base].some((c) => !ids.has(c.v)) || [i.num, i.den].some((v) => v && !ids.has(v)))) throw new Error("El estudio tiene un indicador incompleto");
   if (e.reglas !== undefined && (!Array.isArray(e.reglas) || e.reglas.some((r) => !r?.id || !(r.tipo in { comparar: 1, implica: 1 }) || enRegla(r).some((v) => v && !ids.has(v))))) throw new Error("El estudio tiene una regla incompleta");

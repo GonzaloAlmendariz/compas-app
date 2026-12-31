@@ -48,7 +48,7 @@ export function Periodos({ calculo }) {
   const guardar = () => { cambiar({ periodos: orden.map((p) => ({ ...p, nombre: p.nombre.trim() })) }, l.length ? "Periodos guardados" : "Periodos retirados"); filtrar({ periodo: "" }); poner(null); };
   return (
     <section className="bloque" id="periodos">
-      <div className="bloque__titulo"><h2>Periodos</h2><p>Con periodos, una persona tiene una evaluación en cada uno y se ve su cambio. Sin ellos, dos evaluaciones del mismo código y tipo son registros repetidos.</p></div>
+      <div className="bloque__titulo"><h2>Periodos</h2><p>Con periodos, cada caso tiene una evaluación en cada uno y se ve su cambio. Sin ellos, dos evaluaciones del mismo código y tipo son registros repetidos.</p></div>
       {l.length > 0 && <ul className="periodos">{l.map((p, i) => <li key={p.id}><Campo rotulo="Nombre" error={borrador ? errores[i] : ""}>{(a) => <input {...a} type="text" value={p.nombre} onChange={(x) => editar(i, { nombre: x.target.value })} />}</Campo><Campo rotulo="Desde">{(a) => <input {...a} type="date" value={p.desde} onChange={(x) => editar(i, { desde: x.target.value })} />}</Campo>
         <p className="periodos__n">{errores[i] ? "" : contar(cuantos(p), "registro", "registros")}</p><Boton icono={Trash2} aria-label={`Quitar el periodo ${p.nombre}`} title="Quitar el periodo" onClick={() => poner(l.filter((x) => x !== p))} /></li>)}</ul>}
       {l.length > 0 && fuera > 0 && !mal && <p className="apagado">{contar(fuera, "registro queda", "registros quedan")} sin periodo, por falta de fecha o por ser anterior al primero.</p>}

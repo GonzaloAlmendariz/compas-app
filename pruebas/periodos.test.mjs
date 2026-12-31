@@ -49,7 +49,7 @@ test("periodos: el cambio del conjunto usa solo a quienes están en los dos", ()
   // x: A 100 a 100, B 100 a 0, C 0 a 100. y: A 0 a 100 y B 100 a 100, sin C
   assert.deepEqual(c.criterios, [{ texto: "Criterio y", base: 2, antes: 50, despues: 100, cambio: 50 }]);
   const X = piezasDelCambio(c); assert.equal(X.base, "3 evaluaciones de 2026 tienen otra de 2025 con el mismo código y tipo. 1 no la tiene. De 2025, 1 no se repitió en 2026."); assert.equal(X.puntaje, "De 2 evaluaciones con puntaje completo en ambos periodos, 1 sube, 1 baja y 0 no cambian. La mediana del cambio es 0.0 puntos.");
-  assert.deepEqual(X.pasos, [["", "Alcanza", "No alcanza", "Criterio crítico incumplido", "Incompleto", "Total"], ["Alcanza", 0, 1, 0, 0, 1], ["No alcanza", 1, 0, 0, 1, 2]]);
+  assert.deepEqual(X.pasos, [["Resultado en 2025", "Alcanza", "No alcanza", "Criterio crítico incumplido", "Incompleto", "Total"], ["Alcanza", 0, 1, 0, 0, 1], ["No alcanza", 1, 0, 0, 1, 2]]);
   assert.equal(cambioEntre(FICHA, [], hoy, []), null);
   const m = consolidado(FICHA, hoy, { hoy: HOY, periodo: "2026", antes: { nombre: "2025", lista: antes }, sinPeriodo: 1 }), doc = strFromU8(unzipSync(escribirConsolidado(m, HOY))["word/document.xml"]);
   for (const t of ["Periodo: 2026", "Cambio desde 2025", "Paso de un resultado a otro", "Criterios que más cambian", "no demuestra qué lo causó", "1 evaluación no tiene periodo"]) assert.ok(doc.includes(t), t); assert.doesNotMatch(doc, /undefined|NaN|Persona/);

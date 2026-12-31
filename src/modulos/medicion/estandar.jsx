@@ -1,4 +1,4 @@
-import { Download, FileUp, X } from "lucide-react";
+import { Download, FileUp, ImageDown, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { olvidarSesion, useSesion } from "../../estado/sesion.js";
 import { fichaDesdeHojas, hojasDeFicha } from "../../datos/ficha-xlsx.js";
@@ -14,9 +14,11 @@ import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 import { useAcciones } from "./constructor/acciones.js";
+import { Simulados } from "./constructor/simulacro.jsx";
 import { EditorIndicador, EditorVariable } from "./constructor/editores.jsx";
 import { Formulario } from "./constructor/formulario.jsx";
 import { Mapa } from "./constructor/mapa.jsx";
+import { imagenDelMapa } from "./constructor/imagen-mapa.js";
 
 const PESTANAS = [{ id: "mapa", nombre: "Indicadores" }, { id: "formulario", nombre: "Formulario" }, { id: "padron", nombre: "Padrón" }];
 
@@ -43,7 +45,7 @@ function PestanaIndicadores({ e, ir, orden, errores, sel, acciones: a }) {
     <Mapa e={e} orden={orden} sel={sel} acciones={a} />
     <aside ref={panel} className={cx("detalle", sel && "detalle--abierto")} aria-label={i ? `Indicador: ${nombreIndicador(i)}` : v ? "Variable" : "Estudio"} data-ayuda="detalle">
       {sel && <button type="button" className="boton boton--icono detalle__cerrar" aria-label="Cerrar el detalle" title="Cerrar el detalle" onClick={() => a.elegir(null)}><X size={18} aria-hidden /></button>}
-      {i ? <EditorIndicador key={i.id} e={e} i={i} orden={orden} acciones={a} /> : v ? <EditorVariable key={v.id} e={e} v={v} acciones={a} /> : <DelEstudio e={e} errores={errores} elegir={a.elegir} ir={ir} />}
+      {i ? <EditorIndicador key={i.id} e={e} i={i} orden={orden} acciones={a} /> : v ? <EditorVariable key={v.id} e={e} v={v} orden={orden} acciones={a} /> : <DelEstudio e={e} errores={errores} elegir={a.elegir} ir={ir} />}
     </aside>
   </div>;
 }
@@ -63,13 +65,15 @@ function DelEstudio({ e, errores, elegir, ir }) {
     <div className="linea linea--campos"><Campo rotulo="Registro, en singular"><input type="text" value={e.uno} onChange={(x) => poner({ uno: x.target.value })} /></Campo><Campo rotulo="En plural"><input type="text" value={e.varios} onChange={(x) => poner({ varios: x.target.value })} /></Campo></div>
     <section><h3>{errores.length ? "Por completar" : "Definición"}</h3>
       {errores.length > 0 ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : x.seccion || x.control || x.regla ? <button type="button" className="boton boton--enlace" onClick={() => ir("estandar", "formulario")}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul> : <Constancia e={e} />}</section>
+    <Simulados e={e} elegir={elegir} ir={ir} />
     <section><h3>Ficha en Excel</h3><p className="apagado">Plantilla para cargar indicadores que ya definió el financiador.</p>
       <div className="botones">
         <input ref={entrada} type="file" accept=".xlsx" hidden aria-label="Ficha en Excel" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} />
         <Boton icono={Download} onClick={() => bajar(`ficha-${idDesde(e.nombre)}.xlsx`, escribirXlsx(hojasDeFicha(e)))}>Descargar ficha</Boton>
         <Boton icono={FileUp} motivo={e.fuentes.length ? "Hay fuentes cargadas con el estándar actual" : ""} onClick={() => entrada.current.click()}>Cargar ficha</Boton>
       </div>{error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}</section>
-    <section><h3>Líneas del mapa</h3><dl className="lineas-mapa">{[["", "Suma al indicador o se calcula en él"], ["base", "Limita la base del indicador"], ["interna", "Una variable depende de otra"]].map(([c, t]) => <div key={t}><dt><svg viewBox="0 0 40 12" aria-hidden><path className={c} d="M2 6H38" /></svg></dt><dd>{t}</dd></div>)}</dl></section>
+    <section><h3>Líneas del mapa</h3><dl className="lineas-mapa">{[["", "Suma al indicador o se calcula en él"], ["base", "Limita la base del indicador"], ["interna", "Una variable depende de otra"]].map(([c, t]) => <div key={t}><dt><svg viewBox="0 0 40 12" aria-hidden><path className={c} d="M2 6H38" /></svg></dt><dd>{t}</dd></div>)}</dl>
+      {e.variables.length > 1 && <div className="botones"><Boton icono={ImageDown} onClick={async () => bajar(`mapa-${idDesde(e.nombre)}.png`, await imagenDelMapa(e), "image/png")}>Descargar imagen</Boton></div>}</section>
   </div>;
 }
 

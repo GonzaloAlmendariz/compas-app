@@ -1,7 +1,7 @@
 import { Combine, Download, FilePlus2, FileUp, FolderOpen, LockKeyhole, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { olvidarSinAbrir, revisarEstudio, sinAbrir } from "../../datos/almacen.js";
-import { MINIMO, TIPO_CIFRADO, TIPO_ESTUDIO as TIPO, cifrar, descifrar, sePuedeCifrar } from "../../datos/cifrado.js";
+import { TIPO_CIFRADO, TIPO_ESTUDIO as TIPO, cifrar, descifrar, sePuedeCifrar } from "../../datos/cifrado.js";
 import { conservarEstudio, listarEstudios, quitarEstudio, traerEstudio } from "../../datos/estudios.js";
 import { enLista } from "../../dominio/medicion/estandar.js";
 import { cambiosDesdeCopia, registrarCopia } from "../../dominio/medicion/entregas.js";
@@ -10,7 +10,8 @@ import { ESTUDIO_EJEMPLO, estudioInicial, estudioVacio } from "../../ejemplo/est
 import { olvidarSesion } from "../../estado/sesion.js";
 import { avisar, cambiar, cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
-import { Boton, Campo, Dialogo, Resultado } from "../../ui/piezas.jsx";
+import { Clave } from "../../ui/clave.jsx";
+import { Boton, Dialogo, Resultado } from "../../ui/piezas.jsx";
 import { bajar } from "../descargas.jsx";
 import { unirCopia } from "../../dominio/medicion/unir.js";
 import { Union } from "./union.jsx";
@@ -71,23 +72,5 @@ export function Estudios({ e: vista, ir }) {
       {confirmar?.lleno && <Dialogo titulo="Sin espacio en el navegador" alCerrar={() => pedir(null)} acciones={<><Boton onClick={() => pedir(null)}>Cancelar</Boton><Boton onClick={guardar}>Guardar en un archivo</Boton><Boton tipo="principal" onClick={() => pasarA(confirmar, true)}>Reemplazar</Boton></>}>
         <p>"{e.nombre}" no cabe junto a los demás. Al reemplazarlo deja de estar en este navegador. Guárdalo antes en un archivo.</p></Dialogo>}
     </section>
-  );
-}
-
-/** Pide la contraseña de un archivo. Al guardar se escribe dos veces, porque un error al escribirla dejaría el archivo sin poder abrirse. */
-function Clave({ nuevo, titulo, cerrar, aceptar }) {
-  const [clave, poner] = useState(""), [otra, ponerOtra] = useState(""), [error, ponerError] = useState(""), [enCurso, esperar] = useState(false);
-  const falta = !clave ? "Falta la contraseña" : !nuevo ? "" : [...clave].length < MINIMO ? `La contraseña necesita ${MINIMO} caracteres o más` : clave !== otra ? "Las dos contraseñas no coinciden" : "";
-  const enviar = async (x) => { x?.preventDefault(); if (falta || enCurso) return; esperar(true); ponerError(""); try { await aceptar(clave); } catch (y) { ponerError(`No se pudo ${nuevo ? "guardar" : "abrir"}: ${y.message}.`); } esperar(false); };
-  return (
-    <Dialogo titulo={titulo} alCerrar={cerrar} acciones={<><Boton onClick={cerrar}>Cancelar</Boton><Boton tipo="principal" motivo={falta} aria-busy={enCurso} onClick={() => enviar()}>{nuevo ? "Guardar archivo" : "Abrir archivo"}</Boton></>}>
-      <form className="clave" onSubmit={enviar}>
-        <p>{nuevo ? "Sin la contraseña, el archivo no se puede abrir. Compás no la guarda ni puede recuperarla. Envíala por un medio distinto al del archivo." : "Este estudio está protegido con una contraseña."}</p>
-        <Campo rotulo="Contraseña"><input type="password" autoComplete={nuevo ? "new-password" : "off"} autoFocus value={clave} onChange={(x) => { poner(x.target.value); ponerError(""); }} /></Campo>
-        {nuevo && <Campo rotulo="Repetir la contraseña"><input type="password" autoComplete="new-password" value={otra} onChange={(x) => ponerOtra(x.target.value)} /></Campo>}
-        <button type="submit" hidden />
-        {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
-      </form>
-    </Dialogo>
   );
 }
