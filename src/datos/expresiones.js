@@ -1,6 +1,6 @@
 // Condiciones y cálculos escritos en un XLSForm. Se lee solo lo que Compás puede representar.
-import { calculosDe } from "../dominio/medicion/xlsform.js";
-import { codigosSinDato } from "../dominio/medicion/estandar.js";
+import { calculosDe, calculoX } from "../dominio/medicion/xlsform.js";
+import { codigosSinDato, condicionesDe, enLista, nombreVariable, origenesDe } from "../dominio/medicion/estandar.js";
 import { idCondicion } from "../dominio/medicion/editar.js";
 
 /** Quita los paréntesis que envuelven toda la expresión. */
@@ -130,33 +130,64 @@ function juntas(t, de) {
   if (s) return { une: "minimo", cuantas: Number(m[3]) + (m[2] ? 0 : 1), cond: s };
   const o = leerSaltos(t, de); return o?.alguna ? { une: "alguna", cond: o.cond } : null;
 }
+/** Las preguntas que nombra una expresión, y las de una lista de condiciones. */
+const nombrados = (t) => [...new Set([...t.matchAll(new RegExp(V, "g"))].map((m) => m[1]))], usadas = (cond) => new Set(cond.flatMap((c) => c.o ?? [c]).map((c) => c.v));
+const sinRespuesta = (cuales) => `El archivo deja sin dato a quien no respondió ${cuales}. Aquí no se pide esa respuesta`;
+/** Un cálculo que pide respuesta en unas preguntas y usa otras no deja sin dato a los mismos registros que Compás. */
+function avisosDeGuarda(guarda, cond, de) {
+  const usa = usadas(cond), ids = guarda.map((n) => de(n)?.id ?? n), sobran = guarda.filter((_, k) => !usa.has(ids[k]));
+  return [...([...usa].some((v) => !ids.includes(v)) ? [AVISO_BLANCOS] : []), ...(sobran.length ? [sinRespuesta(enLista(sobran.map((n) => `"${de(n) ? nombreVariable(de(n)) : n}"`)))] : [])];
+}
 /** Un cálculo que da 1 o 0 en cada registro. "blancos" dice qué hace con lo que falta: "aparte" lo deja vacío, "cero" lo cuenta como que no cumple, "exacto" depende de cada condición y hay que compararlo. */
 function leerUnoOCero(t, de) {
   const p = partesDeSi(t); if (!p) { const y = juntas(t, de); return y && { ...y, blancos: "cero" }; } // la comparación sola: "${agua} = 'si'"
   const [si, no] = [constante(p[1]), constante(p[2])], con = (x, blancos) => { const y = juntas(x, de); return y && { ...y, blancos }; }, conUna = (y) => (y?.une === "todas" && y.cond.length === 1 ? { ...y, une: "alguna" } : y); // con una sola condición es lo mismo, y así se escribe igual
-  if (si === 1 && no !== null && no !== 1) return con(p[0], "cero");
+  if (si === 1 && no === 0) return con(p[0], "cero");
   if (si === 1) { const q = partesDeSi(p[2]); return q && constante(q[1]) === 0 && constante(q[2]) === "" ? conUna(con(p[0], "exacto")) : null; }
   if (si === 0) { const q = partesDeSi(p[2]); return q && constante(q[1]) === 1 && constante(q[2]) === "" ? con(q[0], "exacto") : null; }
   const dentro = si === "" && todas(p[0], "or", EN_BLANCO) ? p[2] : no === "" && todas(p[0], "and", VACIA) ? p[1] : null, q = dentro && partesDeSi(dentro);
-  return q && constante(q[1]) === 1 && constante(q[2]) === 0 ? con(q[0], "aparte") : null;
+  const y = q && constante(q[1]) === 1 && constante(q[2]) === 0 ? con(q[0], "aparte") : null; return y && { ...y, guarda: nombrados(p[0]) };
 }
 const conId = (l) => l.map((c) => ({ id: idCondicion(), ...c })), junto = (t) => t.replace(/\s+/g, "");
+export const AVISO_TODAS = "El archivo pide todas las respuestas. Aquí basta con las que alcanzan para saber si cumple";
 export const AVISO_BLANCOS = "El archivo cuenta una respuesta en blanco como que no cumple. Aquí queda por revisar";
 
-/** Cuántas condiciones se cumplen, como la suma de varios "if(condición, 1, 0)". @returns {{ cuentan, avisos }} | null */
-export function leerConteo(t, de) {
-  const p = partesDeSi(t), espera = p && constante(p[2]) === "", l = sumandos(espera ? p[1] : t, de);
-  return l && { cuentan: conId(l), avisos: espera ? [] : [AVISO_BLANCOS] };
+/** Cuántas condiciones se cumplen, como la suma de varios "if(condición, 1, 0)". Si va dentro de otra condición, esa solo puede pedir que haya dato. @returns {{ cuentan, avisos }} | null */
+export function leerConteo(t, de, e, abre) {
+  const p = partesDeSi(t), espera = p && constante(p[2]) === "", l = sumandos(espera ? p[1] : t, de); if (!l) return null;
+  const cuentan = conId(l), v = { clase: "calculada", op: "cuenta", cuentan }; if (!espera) return { cuentan, avisos: [AVISO_BLANCOS, ...avisosDeCaso(t, v, de, e, abre)] };
+  const pedidas = new Set(partir(pelar(p[0]), "and").filter((x) => hayDato(x, de)).flatMap(nombrados).map((n) => de(n)?.id)), propia = junto(pelar(t)) === junto(calculoX(e, v));
+  return { cuentan, avisos: propia ? avisosDeCaso(t, v, de, e, abre) : [...(/\bor\b/i.test(p[0]) || [...usadas(cuentan)].every((x) => pedidas.has(x)) ? [] : [AVISO_BLANCOS]), ...avisosDeCaso(t, v, de, e, abre)] };
+}
+/** Todas esas preguntas se hacen solo con esa condición. */
+const sinId = ({ id: _, ...c }) => JSON.stringify(c), yaSeAbren = (e, ids, c) => [...ids].every((id) => { const u = e.variables.find((y) => y.id === id); return u && condicionesDe(e, u).some((y) => sinId(y) === sinId(c)); });
+/**
+ * Una cuenta que va dentro de una condición: "if(${riega} = 'si', ${a} + ${b}, '')". Compás calcula siempre que haya datos, así que se avisa de lo que esa condición añade.
+ * No se avisa si solo pide los datos que la cuenta usa, o si repite la condición con que ya se hacen esas preguntas.
+ */
+export function avisosDeCaso(t, v, de, e, abre = "") {
+  const p = partesDeSi(sinAdornos(t)), propia = !p || !/^(''|""|'?0'?)$/.test(pelar(p[2])) || junto(pelar(t)) === junto(calculoX(e, v));
+  const usa = new Set(origenesDe(v)), suya = (n) => usa.has(de(n)?.id), sinResponder = new Set(), casos = new Set();
+  for (const x of [...(propia ? [] : partir(pelar(p[0]), "and")), ...(abre.trim() ? partir(pelar(abre), "and") : [])]) {
+    const ns = nombrados(x), ajenas = ns.filter((n) => !suya(n)), c = leerCondicion(x, de);
+    if (hayDato(x, de)) { ajenas.forEach((n) => sinResponder.add(n)); continue; }
+    if (!ajenas.length && (partir(x, "or").some((y) => hayDato(y, de)) || /^\$\{[^}]+\}\s*(!=|>)\s*'?0'?$/.test(x))) continue; // "o no correspondía", y el divisor que no es cero
+    if (c && yaSeAbren(e, usa, c)) continue;
+    (partir(x, "or").some((y) => hayDato(y, de) && nombrados(y).every(suya)) ? [] : ns).forEach((n) => casos.add(n));
+  }
+  const di = (s) => enLista([...s].map((n) => `"${de(n) ? nombreVariable(de(n)) : n}"`));
+  return [...(casos.size ? [`El archivo lo calcula solo en algunos casos, según ${di(casos)}. Aquí se calcula siempre que haya datos`] : []), ...(sinResponder.size ? [sinRespuesta(di(sinResponder))] : [])];
 }
 /**
  * Un porcentaje a partir de los cálculos de un formulario: el que da 1 a quien cumple y, si lo hay, el que dice quién entra a la cuenta.
  * Un cálculo que separa casos se compara con el que escribiría Compás. Si no es el mismo, no entra.
- * @param e { variables, secciones } leídos del mismo archivo
+ * @param e { variables, secciones } leídos del mismo archivo. "abre" es la columna relevant del cálculo
  */
-export function leerIndicador(e, { id, nombre, calculo, base }, de) {
+export function leerIndicador(e, { id, nombre, calculo, base, abre = "" }, de) {
   const x = leerUnoOCero(calculo, de), b = base ? leerUnoOCero(base, de) : null;
   if (!x || (base && b?.une !== "todas")) return null;
-  const { blancos, ...que } = x, i = { id, nombre, origen: "Equipo técnico", meta: null, tipo: "porcentaje", ...que, cond: conId(que.cond), base: conId(b?.cond ?? []), num: null, den: null }, filas = calculosDe(e, i), igual = (n, t) => junto(filas.find((f) => f.nombre === n)?.expresion ?? "") === junto(t);
+  const solo = abre.trim() ? leerCondiciones(abre, de) : []; if (!solo) return null; // un cálculo que se abre con una condición: quien no la cumple no entra a la cuenta
+  const { blancos, guarda, ...que } = x, i = { id, nombre, origen: "Equipo técnico", meta: null, tipo: "porcentaje", ...que, cond: conId(que.cond), base: conId([...(b?.cond ?? []), ...(solo ?? []).filter((c) => !yaSeAbren(e, usadas(x.cond), c))]), num: null, den: null }, filas = calculosDe(e, i), igual = (n, t) => junto(filas.find((f) => f.nombre === n)?.expresion ?? "") === junto(t);
   if ((blancos === "exacto" && !igual(id, calculo)) || (b?.blancos === "exacto" && !igual(`${id}_base`, base))) return null;
-  return { indicador: i, avisos: blancos === "cero" || b?.blancos === "cero" ? [AVISO_BLANCOS] : [] };
+  return { indicador: i, avisos: [...new Set([...(blancos === "cero" || b?.blancos === "cero" ? [AVISO_BLANCOS] : []), ...(guarda ? avisosDeGuarda(guarda, i.cond, de) : []), ...(guarda && usadas(i.cond).size > 1 ? [AVISO_TODAS] : []), ...(b?.guarda ? avisosDeGuarda(b.guarda, i.base, de) : [])])] };
 }

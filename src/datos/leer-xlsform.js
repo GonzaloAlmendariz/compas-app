@@ -14,7 +14,7 @@ import { RESERVADOS, bastaUna, conSaltos, esNumero, enLista, nombreVariable, ori
 import { AVISOS, avisoDe, formatoDe } from "../dominio/medicion/avisos.js";
 import { sinLista } from "../dominio/medicion/listas.js";
 import { clave, idDesde, limpio, plural } from "../dominio/util.js";
-import { V, leerCondicion, leerCondiciones, leerSaltos, leerConteo, leerIndicador, partesDeSi, partir, pelar, separar, sinAdornos, NUM, UNA, leerPuntos } from "./expresiones.js";
+import { V, leerCondicion, leerCondiciones, leerSaltos, leerConteo, avisosDeCaso, leerIndicador, partesDeSi, partir, pelar, separar, sinAdornos, NUM, UNA, leerPuntos } from "./expresiones.js";
 
 export { leerCondicion, leerCondiciones };
 
@@ -133,7 +133,7 @@ export function leerXlsform(hojas) {
   const idioma = (enEspanol ?? ajustes.default_language ?? "").toLowerCase(), idiomas = columnas.filter((c) => c.toLowerCase() !== idioma).map((c) => ({ ...leerIdioma(c), columna: c.toLowerCase() })).filter((l) => l.codigo && l.codigo !== "es");
   const conIdiomas = (x, f, campos) => Object.entries(campos).reduce((y, [campo, col]) => idiomas.reduce((z, l) => traducir(z, l.codigo, campo, f[`${col}::${l.columna}`] || f[`${col}:${l.columna}`], x[campo]), y), x);
   for (const c of tabla(de("choices"))) { const l = c.list_name, valor = c.name || c.value; if (l && valor) (listas[l] ??= []).push(conIdiomas({ original: valor, fila: c, ...(/^(yes|si|sí|true|1)$/i.test(c.sin_dato ?? "") && { sinDato: true }), rotulo: enPrincipal(c, "label", idioma) || valor }, c, { rotulo: "label" })); }
-  const reglas = [], secciones = [], repeticiones = [], sumables = new Map(), leidas = [], omitidas = [], usados = [], pila = [], porNombre = new Map();
+  const reglas = [], secciones = [], repeticiones = [], sumables = new Map(), leidas = [], omitidas = [], usados = [], pila = [], porNombre = new Map(), hasta = () => ({ variables: leidas.map((x) => x.variable), secciones });
   let codigo = null, avisosLeidos = {};
   const calculos = new Map(); // los que no son una variable: pueden ser un indicador
   /** El aviso de una respuesta fuera de sus límites, si es el que escribe Compás: su traducción vale para todas las preguntas. */
@@ -235,13 +235,13 @@ export function leerXlsform(hojas) {
       const s = sumables.get(leerSuma(f.calculation ?? ""));
       if (s) { const tope = porNombre.get(s.r.veces)?.maximo ?? leidas.find((x) => x.variable.id === s.r.veces)?.variable.maximo ?? 100, { idiomas: _, ...sin } = comun; v = { ...sin, nombre: pregunta || f.name, pregunta: "", ayuda: "", clase: "entero", minimo: 0, maximo: s.de ? s.maximo * tope : tope, unidad: "", tramos: [0], ...(s.decimales && { decimales: true }), resume: { grupo: s.r.id, ...(s.de ? { que: "suma", de: s.de } : { que: "cumplen", si: s.si }) } };
         usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos }); continue; }
-      const { idiomas: _, ...sin } = comun, conteo = leerConteo(f.calculation ?? "", (n) => porNombre.get(n));
+      const { idiomas: _, ...sin } = comun, conteo = leerConteo(f.calculation ?? "", (n) => porNombre.get(n), hasta(), f.relevant);
       if (conteo) { v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "cuenta", cuentan: conteo.cuentan, unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...conteo.avisos] }); continue; }
       const total = leerTotal(f.calculation ?? ""), partes = total?.suman.map((n) => porNombre.get(n));
-      if (total && !(total.sola && partes.every(esNumero)) && ponerPuntos(partes, total, total.suman)) { v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "total", suman: partes.map((x) => x.id), ...(total.media && { media: true }), ...(total.pesos.size && { pesos: Object.fromEntries(partes.flatMap((x, k) => (total.pesos.has(total.suman[k]) ? [[x.id, total.pesos.get(total.suman[k])]] : []))) }), unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...total.avisos] }); continue; }
+      if (total && !(total.sola && partes.every(esNumero)) && ponerPuntos(partes, total, total.suman)) { v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "total", suman: partes.map((x) => x.id), ...(total.media && { media: true }), ...(total.pesos.size && { pesos: Object.fromEntries(partes.flatMap((x, k) => (total.pesos.has(total.suman[k]) ? [[x.id, total.pesos.get(total.suman[k])]] : []))) }), unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...total.avisos, ...avisosDeCaso(f.calculation, v, (n) => porNombre.get(n), hasta(), f.relevant)] }); continue; }
       const c = leerCalculo(f.calculation ?? ""), a = c && porNombre.get(c.a), fijo = typeof c?.b === "number", b = c && !fijo && porNombre.get(c.b);
       if (!esNumero(a) || !(fijo ? c.b || c.op !== "div" : esNumero(b))) { calculos.set(f.name, f); continue; }
-      avisos.push(...c.avisos); v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: fijo ? c.b : b.id, unidad: "" };
+      avisos.push(...c.avisos); v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: fijo ? c.b : b.id, unidad: "" }; avisos.push(...avisosDeCaso(f.calculation, v, (n) => porNombre.get(n), hasta(), f.relevant));
     } else {
       if (!codigo && !grupo?.repite && (clase === "text" || clase === "barcode") && DE_CODIGO.test(clave(f.name))) { const forma = /^regex\(\s*\.\s*,\s*'\^(?:([\p{L}\d]+)-)?\[0-9\]\{(\d+)\}\$'\s*\)$/u.exec(f.constraint ?? ""); codigo = { ...conIdiomas({ id, pregunta, ayuda, original: f.name, ...(forma && { prefijo: forma[1] ?? "", cifras: Number(forma[2]) }) }, f, { pregunta: "label", ayuda: "hint" }) };
         const de = enPrincipal(f, "constraint_message", idioma); if (forma && de === formatoDe({ clase: "codigo", ...codigo })) codigo = idiomas.reduce((x, l) => traducir(x, l.codigo, "formato", f[`constraint_message::${l.columna}`], de), codigo);
@@ -280,7 +280,7 @@ export function leerXlsform(hojas) {
     // "Menor, adulto, mayor" según la edad: quedan los tramos en el número, por si se usa como cruce
     const g = enGrupos.get(n), suyo = g && porNombre.get(g.de), p = suyo && leidas.find((x) => x.variable.id === suyo.id), cortes = g?.cortes.filter((c) => c > suyo?.minimo && c <= suyo?.maximo);
     if (p?.variable.clase === "entero" && !p.variable.decimales && !p.variable.resume && cortes.length) { p.variable.tramos = [p.variable.minimo, ...cortes]; p.avisos.push(`El archivo la agrupaba en "${enPrincipal(f, "label", idioma) || n}". Quedan esos tramos para usarla como cruce`); continue; }
-    const x = leerIndicador(leido, { id: n, nombre: enPrincipal(f, "label", idioma) || n.replace(/_+/g, " ").trim().replace(/^./, (y) => y.toUpperCase()), calculo: f.calculation ?? "", base: calculos.get(`${n}_base`)?.calculation }, (y) => porNombre.get(y));
+    const x = leerIndicador(leido, { id: n, nombre: enPrincipal(f, "label", idioma) || n.replace(/_+/g, " ").trim().replace(/^./, (y) => y.toUpperCase()), calculo: f.calculation ?? "", base: calculos.get(`${n}_base`)?.calculation, abre: f.relevant }, (y) => porNombre.get(y));
     if (x) indicadores.push(x); else if (!f.juntado) omitir(f, n.endsWith("_base") ? "Dice quién entra a un indicador que el formulario no calcula" : "Cálculo que no se puede leer como variable ni como indicador");
   }
   // Un texto que cita otra respuesta la nombra como se llama aquí. Si esa no entra, va su texto entre corchetes

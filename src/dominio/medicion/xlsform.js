@@ -68,6 +68,8 @@ function juntaX(e, conds, une, cuantas) {
   return une === "alguna" ? `if(${si.join(" or ")}, 1, if(${no.join(" and ")}, 0, ''))` : `if(${no.join(" or ")}, 0, if(${si.join(" and ")}, 1, ''))`;
 }
 
+/** La expresión de una variable calculada. */
+export const calculoX = (e, v) => esConteo(v) ? conteoX(e, v.cuentan) : esTotal(v) ? totalX(e, v) : conFijo(v) ? `if(${tieneX(e, v.a)}, ${S(v.a)} ${OP[v.op]} ${v.b}, '')` : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`;
 /** Filas "calculate" de un indicador: su valor en cada registro y, si no usa todos los registros, si entra a la cuenta. */
 export function calculosDe(e, i) {
   if (faltaEn(e, i)) return [];
@@ -144,7 +146,7 @@ function enUnIdioma(e, version) {
       const pide = laQuePide(v); if (pide) survey.push(["text", campoDe(e, v), preguntaDe(e, pide), "", "", cumpleX(e, { v: v.id, vals: [pide.valor] }), "", "", ""]);
     } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, limitesX(v), avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", formatoDe(v), ""]);
-    else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e, v.cuentan) : esTotal(v) ? totalX(e, v) : conFijo(v) ? `if(${tieneX(e, v.a)}, ${S(v.a)} ${OP[v.op]} ${v.b}, '')` : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
+    else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", calculoX(e, v)]);
     for (const r of repite) if (r.veces === v.id) { const x = filasRepetidas(e, r, usados, choices); survey.push(...x.filas); for (const y of x.suma) sumas.set(...y); for (const y of x.faltan) sinSuma.set(...y); }
   };
   const control = filasDeControl(e, usados); survey.push(...control.antes); choices.push(...control.opciones);

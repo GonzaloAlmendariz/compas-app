@@ -7,7 +7,7 @@ import { xlsform } from "../src/dominio/medicion/xlsform.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 import { MODELOS, conModelo } from "../src/dominio/medicion/modelos.js";
 import { textosDe } from "../src/dominio/medicion/idiomas.js";
-import { AVISO_BLANCOS } from "../src/datos/expresiones.js";
+import { AVISO_BLANCOS, AVISO_TODAS } from "../src/datos/expresiones.js";
 import { huertos } from "./huertos.mjs";
 
 const HOJAS = [
@@ -76,9 +76,20 @@ test("leer XLSForm: indicadores y conteos escritos de otras formas", () => {
   const uno = (t) => { const x = con(["k", t]).indicadores[0]; return x && [x.indicador.une, x.indicador.cuantas, x.indicador.cond.map(({ id, ...c }) => c), x.avisos]; }, A = { v: "agua", vals: ["si"] }, L = { v: "luz", vals: ["si"] }, C = { v: "cuartos", op: ">=", n: 3 };
   assert.deepEqual(uno("if(${agua} = 'si', 1, 0)"), ["todas", undefined, [A], [AVISO_BLANCOS]]); assert.deepEqual(uno("if(${agua}='si' and ${cuartos} > 2, '1', '0')"), ["todas", undefined, [A, { ...C, op: ">", n: 2 }], [AVISO_BLANCOS]]);
   assert.deepEqual(uno("if(${agua}='si' or ${luz}='si', 1, 0)"), ["alguna", undefined, [A, L], [AVISO_BLANCOS]]); assert.deepEqual(uno("if((if(${agua}='si',1,0) + if(${luz}='si',1,0)) > 1, 1, 0)"), ["minimo", 2, [A, L], [AVISO_BLANCOS]]);
-  assert.deepEqual(uno("if(${agua} = '', '', if(${agua} = 'si', 1, 0))"), ["todas", undefined, [A], []]); assert.deepEqual(uno("if(${agua} != '' and ${luz} != '', if(${agua} = 'si' and ${luz} = 'si', 1, 0), '')"), ["todas", undefined, [A, L], []]);
+  assert.deepEqual(uno("if(${agua} = '', '', if(${agua} = 'si', 1, 0))"), ["todas", undefined, [A], []]); assert.deepEqual(uno("if(${agua} != '' and ${luz} != '', if(${agua} = 'si' and ${luz} = 'si', 1, 0), '')"), ["todas", undefined, [A, L], [AVISO_TODAS]]); // agua "no" y luz en blanco: el archivo lo deja vacío y aquí ya se sabe que no cumple
+  // Una condición de afuera que cambia la cifra se avisa, y un resultado vacío no es un cero
+  assert.equal(uno("if(${agua}='si',1,'')"), undefined); const av = (t) => con(["k", t]).preguntas.find((p) => p.variable.id === "k").avisos, SOLO = 'El archivo lo calcula solo en algunos casos, según "Agua". Aquí se calcula siempre que haya datos', SIN = 'El archivo deja sin dato a quien no respondió "Agua". Aquí no se pide esa respuesta';
+  assert.deepEqual(uno("if(${agua}='', '', if(${luz}='si',1,0))")[3], [AVISO_BLANCOS, SIN]);
+  assert.deepEqual([av("if(${agua}='si', if(${agua}='si',1,0)+if(${luz}='si',1,0), '')"), av("if(${agua}!='' and ${luz}!='', if(${agua}='si',1,0)+if(${luz}='si',1,0), '')")], [[AVISO_BLANCOS, SOLO], []]);
+  assert.deepEqual([av("if(${agua}='si', ${cuartos} div 2, '')"), av("if(${agua}!='', ${cuartos} div 2, '')"), av("if(${cuartos}!='', ${cuartos} div 2, '')")], [[SOLO], [SIN], []]);
   // Un caso aparte que no es la negación de lo que cuenta cambiaría la cifra: no entra
   for (const t of ["if(${cuartos} < 2, 0, if(${agua} = 'si', 1, ''))", "if(${agua} = 'si', 100, 0)", "if(${agua} = 'si', 1, 1)", "if(${agua} = 'si', 0, 1)", "if(int(${cuartos} div 2) > 3, 1, 0)", "round(${cuartos}, 1)"]) assert.deepEqual([uno(t), con(["k", t]).omitidas.length], [undefined, 1], t);
   const x = con(["servicios", "if(${agua}='si',1,0) + if(${luz}='si',1,0)"], ["dos", "if(${servicios} >= 2, 1, 0)"]); assert.equal(x.preguntas.at(-1).variable.op, "cuenta"); assert.deepEqual(x.indicadores[0].indicador.cond.map(({ id, ...c }) => c), [{ v: "servicios", op: ">=", n: 2 }]);
   assert.deepEqual(traerPreguntas(estudioVacio("x"), x, [], false, false, ["dos"]).estudio.variables.map((v) => v.id), ["codigo", "respuesta", "agua", "luz", "servicios"].filter((id) => id !== "respuesta" || estudioVacio("x").variables.some((v) => v.id === id))); // trae lo que necesita
+});
+
+test("leer XLSForm: la condición con que se abre un cálculo", () => {
+  const l = leerXlsform([{ nombre: "survey", filas: [["type", "name", "label", "relevant", "calculation"], ["select_one sn", "agua", "Agua"], ["integer", "a", "A", "${agua}='si'"], ["integer", "b", "B", "${agua}='si'"], ["integer", "z", "Z"], ["calculate", "igual", "", "${agua}='si'", "${a} div ${b}"], ["calculate", "dentro", "", "", "if(${agua}='si', ${a} div ${b}, '')"], ["calculate", "otro", "", "${agua}='no'", "${z} * 2"], ["calculate", "k", "K", "${agua}='no'", "if(${z} > 2, 1, 0)"], ["calculate", "j", "J", "${agua}='si'", "if(${a} > 2, 1, 0)"]] }, { nombre: "choices", filas: [["list_name", "name", "label"], ["sn", "si", "Sí"], ["sn", "no", "No"]] }]);
+  assert.deepEqual(["igual", "dentro", "otro"].map((id) => l.preguntas.find((p) => p.variable.id === id).avisos.length), [0, 0, 1]); // sus preguntas ya se hacen solo con esa respuesta
+  assert.deepEqual(l.indicadores.map((i) => i.indicador.base.map(({ id, ...c }) => c)), [[{ v: "agua", vals: ["no"] }], []]);
 });

@@ -11,7 +11,7 @@ import { enIdioma, textosDe, retirarIdioma } from "../src/dominio/medicion/idiom
 import { calcular } from "../src/dominio/medicion/indicador.js";
 import { conModelo } from "../src/dominio/medicion/modelos.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
-import { cambiarInterior, conResumenes, resumenEnTexto } from "../src/dominio/medicion/repeticiones.js";
+import { cambiarInterior, conResumenes, rangoDeResumen, resumenEnTexto } from "../src/dominio/medicion/repeticiones.js";
 import { xlsform } from "../src/dominio/medicion/xlsform.js";
 import { conTablas, crearTranscripcion, guardarRegistro } from "../src/dominio/medicion/transcripcion.js";
 import { ESTUDIO_EJEMPLO, estudioInicial } from "../src/ejemplo/estudio.js";
@@ -90,4 +90,9 @@ test("repeticiones: al transcribir, la tabla de integrantes calcula el resumen y
   // Si la definición cambia, el resumen se vuelve a calcular con las mismas respuestas: de 9 a 16 años hay una persona
   const otra = { ...uno, variables: uno.variables.map((v) => (v.id === "ninos_edad" ? { ...v, resume: { ...v.resume, si: v.resume.si.map((c, k) => (k ? c : { ...c, n: 9 })) } } : v)) }; assert.equal(deFila(otra, 0)[0], 1);
   assert.deepEqual(conTablas(e, { integrantes_hogar: "2" }, { integrantes: [{ edad: 8 }] }), { respuestas: { integrantes_hogar: "2", ninos_edad: "", ninos_asisten: "" }, calculadas: ["ninos_edad", "ninos_asisten"] });
+});
+
+test("repeticiones: una suma a la que todavía no se le elige la pregunta queda sin dato y no detiene la prueba de llenado", () => {
+  const g = { id: "g", uno: "persona", varios: "personas", veces: "son", preguntas: [{ id: "edad", clase: "entero", nombre: "Edad", pregunta: "¿Edad?", minimo: 0, maximo: 99, tramos: [0] }] }, s = { id: "s", clase: "entero", nombre: "S", minimo: 0, maximo: 50, resume: { grupo: "g", que: "suma" } }, e = { variables: [{ id: "son", clase: "entero", nombre: "Son", minimo: 0, maximo: 9 }, s], repeticiones: [g] };
+  assert.deepEqual(conResumenes(e, { son: 1, "rep:g": [{ edad: 5 }] }), { son: 1, "rep:g": [{ edad: 5 }] }); assert.deepEqual(rangoDeResumen(e, s, [{ edad: 5 }]), [0, 50]);
 });

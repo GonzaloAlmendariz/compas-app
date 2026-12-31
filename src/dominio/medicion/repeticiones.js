@@ -38,14 +38,16 @@ export function resumenEnTexto(e, v) {
 const aporta = (d, f, id) => (corresponde(d, { valores: f }, variableDe(d, id)) === false ? 0 : f[id]);
 /** Valor de un resumen con las respuestas de cada uno. null si falta alguna. */
 export function resumir(e, v, filas) {
-  const r = repeticionDe(e, v.resume.grupo), d = interior(r);
+  const r = repeticionDe(e, v.resume.grupo), d = r && interior(r);
+  if (!r || (v.resume.que === "suma" && !variableDe(d, v.resume.de))) return null; // todavía no se elige qué se suma
   if (v.resume.que === "suma") { const x = filas.map((f) => aporta(d, f, v.resume.de)); return x.every((n) => typeof n === "number") ? x.reduce((a, b) => a + b, 0) : null; }
   const t = filas.map((f) => { const y = v.resume.si.map((c) => cumple(d, { valores: f }, c)); return y.includes(false) ? false : y.includes(null) ? null : true; });
   return t.includes(null) ? null : t.filter(Boolean).length;
 }
 /** Entre qué valores está un resumen que no se conoce: con las respuestas que sí llegaron y con cuántos faltan. */
 export function rangoDeResumen(e, v, filas, faltan = 0) {
-  const r = repeticionDe(e, v.resume.grupo), d = interior(r);
+  const r = repeticionDe(e, v.resume.grupo), d = r && interior(r);
+  if (!r || (v.resume.que === "suma" && !variableDe(d, v.resume.de))) return [v.minimo ?? 0, v.maximo ?? 0];
   if (v.resume.que === "suma") { const p = variableDe(d, v.resume.de), n = filas.map((f) => aporta(d, f, p.id)).filter((x) => typeof x === "number"), sin = filas.length - n.length + faltan, t = n.reduce((a, b) => a + b, 0); return [t + sin * p.minimo, t + sin * p.maximo]; }
   const t = filas.map((f) => { const y = v.resume.si.map((c) => cumple(d, { valores: f }, c)); return y.includes(false) ? false : y.includes(null) ? null : true; }), si = t.filter(Boolean).length;
   return [si, si + t.filter((x) => x === null).length + faltan];
