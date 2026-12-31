@@ -13,7 +13,7 @@ const rotulo = (f) => f.label || Object.entries(f).find(([k, v]) => k.startsWith
 const CONOCIDAS = [[/^(si|siempre|cumple|bueno|completo)$/, 100], [/^(parcial|parcialmente|a_veces|regular|en_proceso|incompleto)$/, 50], [/^(no|nunca|no_cumple|malo|ninguno)$/, 0]];
 const NO_APLICA = /^(no_aplica|na|n_a|no_corresponde)$/;
 
-function proponerPuntos(opciones) {
+export function proponerPuntos(opciones) {
   const con = opciones.map((o) => ({ ...o, noAplica: NO_APLICA.test(clave(o.valor).replace(/[ -]/g, "_")) }));
   const usan = con.filter((o) => !o.noAplica);
   const conocidas = usan.map((o) => CONOCIDAS.find(([r]) => r.test(clave(o.valor).replace(/[ -]/g, "_")))?.[1]);
@@ -23,7 +23,7 @@ function proponerPuntos(opciones) {
 }
 
 /** Pesos enteros que suman 100. */
-const repartir = (n) => Array.from({ length: n }, (_, i) => Math.floor(100 / n) + (i < 100 % n ? 1 : 0));
+export const repartir = (n) => Array.from({ length: n }, (_, i) => Math.floor(100 / n) + (i < 100 % n ? 1 : 0));
 
 export function fichaDesdeXlsform(bytes, base) {
   const hojas = Object.fromEntries(leerXlsx(bytes).map((h) => [clave(h.nombre), h]));
@@ -56,8 +56,8 @@ export function fichaDesdeXlsform(bytes, base) {
     const gid = p.grupo?.name ?? "sin_grupo";
     let s = secciones.find((x) => x.grupo === gid);
     if (!s) {
-      const condicion = p.grupo?.relevant?.match(new RegExp(`\\$\\{${campos.tipo}\\}\\s*=\\s*['"]([^'"]+)['"]`))?.[1];
-      s = { id: idDesde(gid, ids), grupo: gid, parte: condicion && parte[1] ? parte[1].id : parte[0].id, nombre: p.grupo ? rotulo(p.grupo) : "Preguntas sin grupo", peso: 0, tipos: condicion ? [condicion] : [], criterios: [] };
+      const suyos = [...(p.grupo?.relevant ?? "").matchAll(new RegExp(`\\$\\{${campos.tipo}\\}\\s*=\\s*['"]([^'"]+)['"]`, "g"))].map((m) => m[1]), condicion = suyos.length > 0;
+      s = { id: idDesde(gid, ids), grupo: gid, parte: condicion && parte[1] ? parte[1].id : parte[0].id, nombre: p.grupo ? rotulo(p.grupo) : "Preguntas sin grupo", peso: 0, tipos: suyos, criterios: [] };
       ids.push(s.id);
       secciones.push(s);
     }

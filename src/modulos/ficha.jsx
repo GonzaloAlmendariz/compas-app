@@ -1,7 +1,10 @@
-import { ArrowDown, ArrowUp, Check, Download, FolderOpen, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Download, FileSpreadsheet, FolderOpen, Plus, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { avisar, calculo as calcular, cambiar, useEstado } from "../estado/tienda.js";
+import { fichaDesdeTabla, formularioDeFicha, hojasDeLaFicha } from "../datos/ficha-hojas.js";
+import { leerArchivo } from "../datos/kobo.js";
 import { fichaDesdeXlsform } from "../datos/xlsform.js";
+import { escribirXlsx } from "../datos/xlsx.js";
 import { CAMPOS, aplicaA, pareceFicha, validarFicha } from "../dominio/ficha.js";
 import { columnasQueFaltan, procesar } from "../dominio/registros.js";
 import { impacto } from "../dominio/resumen.js";
@@ -20,7 +23,7 @@ export function Ficha() {
   const [tipo, ponerTipo] = useState("");
   const [sel, elegir] = useState(null); // { seccion, criterio? }
   const errores = useMemo(() => validarFicha(ficha), [ficha]);
-  const archivo = useRef(null);
+  const archivo = useRef(null), nombre = idDesde(ficha.nombre).replace(/_/g, "-");
   const s = sel && seccionDe(ficha, sel.seccion);
   const c = s && sel.criterio && s.criterios.find((x) => x.id === sel.criterio);
   const conError = (lugar) => errores.some((e) => Object.entries(lugar).every(([k, v]) => e[k] === v));
@@ -32,6 +35,10 @@ export function Ficha() {
         const x = JSON.parse(new TextDecoder().decode(bytes));
         if (!pareceFicha(x)) throw new Error("El archivo no tiene la forma de una ficha");
         cambiar({ borrador: x }, "Ficha abierta. Falta aplicarla");
+      } else if (!/\.xlsx$/i.test(f.name) || !leerArchivo(f.name, bytes).some((h) => /^survey$/i.test(h.nombre))) {
+        const x = fichaDesdeTabla(leerArchivo(f.name, bytes), trabajo.ficha, f.name.replace(/\.\w+$/, "").replace(/[_-]+/g, " "));
+        if (!x) throw new Error("El archivo no es un XLSForm ni una tabla con una columna Criterio. Descarga la ficha para ver el formato");
+        cambiar({ borrador: x.ficha }, `Ficha armada con ${contar(suma(x.ficha.secciones, (s) => s.criterios.length), "criterio", "criterios")}${x.avisos.length ? `, ${x.avisos.length} con puntos propuestos` : ""}`);
       } else {
         const { ficha: nueva, omitidas } = fichaDesdeXlsform(bytes, trabajo.ficha);
         cambiar({ borrador: nueva }, `Ficha armada desde el formulario. Los puntos y pesos son una propuesta: revísalos antes de aplicar${omitidas.length ? `. Sin incluir: ${omitidas.join(", ")}` : ""}`);
@@ -44,9 +51,10 @@ export function Ficha() {
     <div className={cx("vista vista--lista vista--ficha", s && "con-panel")}>
       <div className="vista__principal">
         <Encabezado titulo="Ficha" recorrido="ficha">
-          <input ref={archivo} type="file" accept=".json,.xlsx" hidden aria-label="Archivo de ficha" onChange={(e) => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; }} />
+          <input ref={archivo} type="file" accept=".json,.xlsx,.ods,.csv" hidden aria-label="Archivo de ficha" onChange={(e) => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; }} />
           <Boton icono={FolderOpen} onClick={() => archivo.current.click()}>Abrir ficha o XLSForm</Boton>
-          <Boton icono={Download} onClick={() => bajar(`ficha-${idDesde(ficha.nombre).replace(/_/g, "-")}.json`, JSON.stringify(ficha, null, 2), "application/json")}>Descargar ficha</Boton>
+          <Boton icono={FileSpreadsheet} motivo={errores.length ? "La ficha tiene errores" : ""} onClick={() => bajar(`formulario-${nombre}.xlsx`, escribirXlsx(formularioDeFicha(ficha, hoyIso())))}>Formulario para Kobo</Boton>
+          <Boton icono={Download} onClick={() => bajar(`ficha-${nombre}.xlsx`, escribirXlsx(hojasDeLaFicha(ficha)))}>Descargar ficha</Boton>
         </Encabezado>
         <div className="desplaza">
           <div className="ficha__nombre"><Campo rotulo="Nombre de la ficha"><input type="text" value={ficha.nombre} onChange={(e) => editar((f) => { f.nombre = e.target.value; })} /></Campo><p className="apagado">Versión {trabajo.ficha.version}{ficha.ejemplo && ". Los criterios, pesos y mínimos son inventados"}</p></div>
@@ -61,7 +69,7 @@ export function Ficha() {
 
           <section className="grupo" data-ayuda="secciones">
             <div className="grupo__cabeza"><h2>Secciones y criterios</h2>
-              <div className="segmentado" role="group" aria-label="Tipo de producción">{[{ valor: "", rotulo: "Todos" }, ...ficha.catalogos.tipo].map((t) => <button key={t.valor} type="button" aria-pressed={tipo === t.valor} onClick={() => ponerTipo(t.valor)}>{t.rotulo}</button>)}</div></div>
+              {ficha.catalogos.tipo.length > 1 && <div className="segmentado" role="group" aria-label="Tipo de producción">{[{ valor: "", rotulo: "Todos" }, ...ficha.catalogos.tipo].map((t) => <button key={t.valor} type="button" aria-pressed={tipo === t.valor} onClick={() => ponerTipo(t.valor)}>{t.rotulo}</button>)}</div>}</div>
             {ficha.partes.map((p) => {
               const suyas = ficha.secciones.filter((x) => x.parte === p.id && (!tipo || aplicaA(x, tipo)));
               return (

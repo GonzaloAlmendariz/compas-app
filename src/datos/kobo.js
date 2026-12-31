@@ -1,6 +1,6 @@
 // Interpreta una exportación de Kobo y la convierte en registros con las columnas que usa la ficha.
 import { CAMPOS, criteriosDe } from "../dominio/ficha.js";
-import { clave, limpio } from "../dominio/util.js";
+import { clave, idDesde, limpio } from "../dominio/util.js";
 import { leerCsv } from "./csv.js";
 import { conHojasUnidas, dentro, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, palabras, tablaDesde } from "./hojas.js";
 import { leerOds } from "./ods.js";
@@ -46,7 +46,7 @@ function tablaDe(ficha, hojas) {
 
 /** Columna del archivo para cada dato de la ficha. por: "nombre", "guardada" en una carga anterior, "elegida" por el equipo, "parecido" o null. */
 function columnasDe(ficha, encabezados, { elegidas = {}, guardadas = {} }) {
-  const l = [...CAMPOS.filter((c) => ficha.campos[c.id]).map((c) => ({ columna: ficha.campos[c.id], nombre: c.nombre, campo: c.id, rotulos: [c.nombre] })), ...criteriosDe(ficha).map((c) => ({ columna: c.columna, nombre: c.texto, rotulos: [c.texto] }))].map((x) => ({ ...x, i: -1, por: null }));
+  const l = [...CAMPOS.filter((c) => ficha.campos[c.id]).map((c) => ({ columna: ficha.campos[c.id], nombre: c.nombre, campo: c.id, rotulos: [c.nombre, idDesde(ficha.campos[c.id])] })), ...criteriosDe(ficha).map((c) => ({ columna: c.columna, nombre: c.texto, rotulos: [c.texto, idDesde(c.columna)] }))].map((x) => ({ ...x, i: -1, por: null }));
   const usadas = new Set(), tomar = (x, i, por) => { if (i < 0 || usadas.has(i)) return; Object.assign(x, { i, por }); usadas.add(i); }, faltan = () => l.filter((x) => x.i < 0 && elegidas[x.columna] === undefined);
   for (const x of l) if (elegidas[x.columna]) tomar(x, encabezados.indexOf(elegidas[x.columna]), "elegida");
   for (const x of faltan()) tomar(x, ubicar(encabezados, x.columna, x.rotulos), "nombre");

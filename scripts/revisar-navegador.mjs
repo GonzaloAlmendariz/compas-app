@@ -10,6 +10,10 @@ const { chromium } = (() => { try { return createRequire(import.meta.url)("playw
 const TODAS = [
   "",
   "#inicio",
+  "#inicio >> .abre-buscador",
+  "#base >> .abre-buscador >> .buscador input => ver",
+  "#base >> .abre-buscador >> .buscador input => resutlados",
+  "#base >> .abre-buscador >> .buscador input => zzz",
   "#indicador-cierre",
   "#indicador-cierre >> .indicadores li:last-child button",
   "#indicador-comparacion",
@@ -70,6 +74,7 @@ const TODAS = [
   "#revision",
   "#regiones",
   "#ficha",
+  "#ficha >> archivo Sección;Peso de la sección;Criterio;Respuestas/Local;60;Tiene agua todo el día;Sí = 100, No = 0/Local;;Tiene baños separados;Siempre | A veces | Nunca/Gestión;30;Alumnos por aula;De 0 a 60",
   "#archivo",
   "#archivo >> archivo Listado de visitas/Cód.;Nombre;Región;Tipo;Fecha;Cuaderno;Mapa/Z-1;Ana;Cumbre;Agrícola;2026-10-05;Cumple;Cumple/Z-2;Luz;Cumbre;Agrícola;2026-10-06;Cumple;No",
   "#archivo >> archivo Listado de visitas/Cód.;Nombre;Región;Tipo;Fecha;Cuaderno;Mapa/Z-1;Ana;Cumbre;Agrícola;2026-10-05;Cumple;Cumple/Z-2;Luz;Cumbre;Agrícola;2026-10-06;Cumple;No >> text=Cargar 2 registros >> nav a:has-text(\"Por revisar\")",

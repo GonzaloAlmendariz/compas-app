@@ -10,7 +10,7 @@
 // 5. Un criterio crítico incumplido manda sobre el puntaje.
 // 6. El puntaje se redondea a un decimal y ese número redondeado es el que se compara con los mínimos.
 import { aplicaA } from "./ficha.js";
-import { clave, limpio, numero, redondear, suma } from "./util.js";
+import { clave, idDesde, limpio, numero, redondear, suma } from "./util.js";
 
 export const ESTADOS = { CRITICO: "critico", INCOMPLETO: "incompleto", NIVEL: "nivel" };
 
@@ -27,7 +27,7 @@ export function leerRespuesta(criterio, valor) {
   }
   // El archivo puede traer el valor del formulario o su rótulo
   const k = clave(crudo);
-  const o = criterio.opciones.find((x) => clave(x.valor) === k) ?? criterio.opciones.find((x) => clave(x.rotulo) === k);
+  const o = criterio.opciones.find((x) => clave(x.valor) === k) ?? criterio.opciones.find((x) => clave(x.rotulo) === k) ?? criterio.opciones.find((x) => idDesde(x.valor) === k); // un valor con espacios sale así en el formulario
   if (!o) return { estado: "noReconocido", crudo, respuesta: crudo };
   if (o.noAplica) return { estado: "noAplica", crudo, respuesta: o.rotulo };
   return { estado: "ok", crudo, respuesta: o.rotulo, puntos: o.puntos, falla: Boolean(criterio.critico && o.falla) };
