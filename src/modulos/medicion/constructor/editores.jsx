@@ -3,7 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esNumero, faltaEn, nombreIndicador, nombreSeccion, nombreVariable, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { conectar, posiblesSaltos, retirarOpcion } from "../../../dominio/medicion/editar.js";
-import { calcular, crucesDe, cruzar, medicionesConDatos, pasos } from "../../../dominio/medicion/indicador.js";
+import { loQueFalta, calcular, crucesDe, cruzar, medicionesConDatos, pasos } from "../../../dominio/medicion/indicador.js";
 import { contar } from "../../../textos/formatos.js";
 import { Boton, Campo, CampoNumero } from "../../../ui/piezas.jsx";
 import { Rango, conUnidad } from "../../../ui/rango.jsx";
@@ -46,7 +46,7 @@ function ResultadoDelIndicador({ e, i, orden }) {
   const ancho = (x) => `${Math.max(0, Math.min(100, (100 * (x - escala.minimo)) / (escala.maximo - escala.minimo)))}%`;
   return <>
     <Cuanto e={e} i={i} orden={orden} conBarra />
-    {c.pendientes > 0 && <p className="apagado">{c.pendientes} por revisar. {c.minimo === null || c.maximo === null ? "La cifra no se puede acotar." : `La cifra quedaría entre ${cifraEnTexto(i, c.minimo)} y ${cifraEnTexto(i, c.maximo)}.`}</p>}
+    {c.pendientes > 0 && <p className="apagado">{loQueFalta(c).replace(/^./, (x) => x.toUpperCase())}. {c.minimo === null || c.maximo === null ? "La cifra no se puede acotar." : `La cifra quedaría entre ${cifraEnTexto(i, c.minimo)} y ${cifraEnTexto(i, c.maximo)}.`}</p>}
     {p.length > 1 && <section><h3>Cuenta por pasos</h3><ol className="pasos">{p.map((x, k) => <li key={x.id ?? k} className={k === p.length - 1 ? "pasos--suma" : ""}><span>{textoDelPaso(e, i, x)}</span><b>{x.n}</b><i style={{ width: `${(100 * x.n) / (p[0].n || 1)}%` }} /></li>)}</ol></section>}
     {cruce && filas.length > 0 && <section><div className="linea"><h3>{cs.length > 1 ? "Resultado por" : `Resultado por ${cruce.nombre.toLowerCase()}`}</h3>{cs.length > 1 && <select aria-label="Cruce del resultado" value={cruce.id} onChange={(x) => elegir(x.target.value)}>{cs.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>}</div>
       <ol className="pasos">{filas.map((f) => <li key={f.nombre ?? "sin"} className="pasos--suma"><span>{f.nombre ?? "Sin dato"}</span><b>{cifraEnTexto(i, f.cifra)}<small>{i.tipo === "porcentaje" ? `${f.si} de ${f.conDato}` : contar(f.conDato, e.uno, e.varios)}</small></b><i style={{ width: ancho(f.cifra ?? escala.minimo) }} /></li>)}</ol></section>}

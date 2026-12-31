@@ -11,7 +11,7 @@ import { contar, fecha, hoyIso } from "../../textos/formatos.js";
 import { Varias } from "../../ui/varias.jsx";
 import { Boton, Campo, DePersona, Encabezado, Panel, Resultado, Vacio, cx } from "../../ui/piezas.jsx";
 
-const TONO = { estandar: "bien", revisar: "medio", apartado: "incompleto" }, TANDA = 70;
+const TONO = { estandar: "bien", revisar: "medio", sinDato: "incompleto", apartado: "incompleto" }, TANDA = 70;
 
 export function Base({ estudio: e, orden, elemento, ir }) {
   const abierto = orden.registros.find((r) => r.id === elemento);

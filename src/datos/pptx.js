@@ -1,12 +1,14 @@
 // Presentación en PowerPoint: láminas de 16:9 con la cifra en un panel de color y un gráfico grande.
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
-import { filasDeGrupos, textoGrupos } from "./docx.js";
+import { MEDICIONES } from "../dominio/medicion/estandar.js";
+import { barrasDe, filasDeGrupos, textoGrupos } from "./docx.js";
 import { logoEn, temaDe } from "./aspecto.js";
-import { CAB, COLOR as C, LETRA, NS, REL, esc, graficoColumnas, graficoEvolucion, graficoRespuestas, imagen, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
+import { CAB, COLOR as C, LETRA, NS, REL, esc, graficoBarras, graficoColumnas, graficoEvolucion, graficoRespuestas, imagen, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
 const P = `${NS}/presentationml/2006/main`, U = 9525, AN = 1280, AL = 720; // medidas en px de una lámina de 1280 × 720
 const pc = (x) => (x === null ? "Sin dato" : `${redondear(x, 1).toFixed(1)}\u00a0%`), signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${redondear(Math.abs(x), 1).toFixed(1)}`;
+const FILAS = 6; // indicadores por lámina
 const MAX = 6; // categorías por lámina: con más, la siguiente continúa la lista
 const limpia = (c) => `<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`;
 const run = (t, s, c, b) => `<a:r><a:rPr lang="es-PE" sz="${Math.round(s * 75)}" b="${b ? 1 : 0}">${limpia(c)}<a:latin typeface="${LETRA}"/><a:cs typeface="${LETRA}"/></a:rPr><a:t>${esc(t)}</a:t></a:r>`;
@@ -46,49 +48,66 @@ export function repartir(texto, porLinea = 96, lineas = 18) {
   return out;
 }
 
-/** @param m objeto de informe() @param hoy fecha AAAA-MM-DD @returns láminas con sus piezas */
-export function laminasDe(m, hoy) {
-  const laminas = [], u = m.ultima, a = m.primera, nombres = m.dos ? [a.nombre, u.nombre] : [a.nombre];
-  const nueva = () => { const l = lamina(); laminas.push(l); return l; };
-  const baseTexto = `Base: ${m.dos ? `${a.conDato} ${m.varios} en ${a.id === "base" ? "la línea base" : "el seguimiento"} y ${u.conDato} en ${u.id === "cierre" ? "el cierre" : "el seguimiento"}` : `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios}`}${m.ejemplo ? ". Datos inventados" : ""}`;
+/** @param M objeto de informe() @param hoy fecha AAAA-MM-DD @returns láminas con sus piezas */
+export function laminasDe(M, hoy) {
+  const laminas = [], nueva = () => { const l = lamina(); laminas.push(l); return l; }, inventados = M.ejemplo ? ". Datos inventados" : "";
   const pie = (l, x, t) => { l.texto(x, 676, AN - 56 - 60 - x, 20, [[[t, 14, C.tinta3]]]); l.texto(AN - 116, 676, 60, 20, [[[String(laminas.length), 14, C.tinta3]]], { lado: "r" }); };
+  const titulo = (l, t) => l.texto(64, 48, AN - 128, 56, [[[t, t.length > 60 ? 26 : 34, C.tinta, 1]]], { titulo: 1, ancla: "ctr" });
+
+  const t = nueva(), L = M.indicadores; t.caja(0, 0, AN, AL, C.marca);
+  const l = logoEn(M.aspecto, 250, 84); if (l) { t.caja(96, 64, l.ancho + 40, l.alto + 32, "FFFFFF"); t.logo(116, 80, l.ancho, l.alto); } // sobre blanco: el logo puede tener cualquier color
+  t.texto(96, 200, 1088, 170, [[[M.estudio, M.estudio.length > 60 ? 42 : 60, "FFFFFF", 1]]], { titulo: 1, ancla: "b" });
+  t.texto(96, 396, 1088, 200, [[[M.tipo, 26, "FFFFFF"]], ...(L.length > 4 ? [[[`${L.length} indicadores`, 22, C.sobreMarca]]] : L.map((m) => [[m.indicador, 22, C.sobreMarca]]))], { tras: 8 }); t.texto(96, 620, 1088, 28, [[[[M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), 18, C.sobreMarca]]]);
+
+  if (M.varias) {
+    const ids = MEDICIONES.filter((x) => L.some((m) => m.mediciones.some((y) => y.id === x.id))), dos = ids.length > 1, k = ids.length > 2 ? 128 : 160;
+    for (let i = 0; i < L.length; i += FILAS) {
+      const s = nueva(); titulo(s, L.length > FILAS ? `Indicadores, ${i / FILAS + 1} de ${Math.ceil(L.length / FILAS)}` : "Indicadores");
+      s.tabla(64, 136, [AN - 128 - k * ids.length - (dos ? 130 : 0) - 250, ...ids.map(() => k), ...(dos ? [130] : []), 250], [["Indicador", ...ids.map((x) => x.nombre), ...(dos ? ["Cambio"] : []), "Meta"], ...L.slice(i, i + FILAS).map((m) => [m.indicador + (m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : ""), ...ids.map((x) => { const v = m.mediciones.find((y) => y.id === x.id); return v ? `${m.pc(v.cifra)}\n${m.base(v)}` : "Sin dato"; }), ...(dos ? [m.cambio === null ? (m.dos ? "No comparable" : "") : signo(m.cambio)] : []), m.metaTexto + (m.estadoMeta ? `\n${m.estadoMeta}` : "")])], 76);
+      pie(s, 64, `Bajo cada cifra, su base${inventados}`);
+    }
+    const b = barrasDe(M); if (b) for (let i = 0; i < b.filas.length; i += FILAS) { const s = nueva(), f = b.filas.slice(i, i + FILAS); titulo(s, "Indicadores en porcentaje"); s.grafico(56, 130, AN - 112, Math.min(520, 80 + f.length * (b.series.length > 1 ? 110 : 80)), graficoBarras(f, "Indicador", b.series, 14), f.map((x) => `${x[0]}: ${x.slice(1).map(pc).join(" y ")}`).join("; ")); pie(s, 64, `Las bases están en la lámina "Indicadores"${inventados}`); }
+  }
+  for (const m of L) delIndicador(M, m, { nueva, pie, titulo, inventados });
+
+  const listas = (nombre, grupos, vinetas) => grupos.forEach((g, i) => { const l = nueva(); titulo(l, grupos.length > 1 ? `${nombre}, ${i + 1} de ${grupos.length}` : nombre); l.texto(64, 136, AN - 128, 520, g.map((x) => [[x, 22, C.tinta]]), { tras: 12, vinetas }); pie(l, 64, M.estudio); });
+  const nombres = M.dos ? [M.primera.nombre, M.ultima.nombre] : [];
+  listas("Alcance de los datos", repartir([...(M.varias ? [] : [M.cuenta, ...(M.cambio === null ? [] : [`Cambio entre ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}: ${signo(M.cambio)}${M.notaCambio && ` ${M.notaCambio}`}.`])]), ...M.limitaciones].join("\n")), 1);
+  for (const [id, nombre] of [["conclusiones", "Conclusiones"], ["recomendaciones", "Recomendaciones"]]) if (M.textos[id]) listas(nombre, repartir(M.textos[id]), 0);
+
+  return laminas.map((l) => l.piezas);
+}
+
+/** Láminas de un indicador: una por cruce, con la cifra en el panel. Si es el único, también la comparación entre grupos y sus preguntas. */
+function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
+  const u = m.ultima, a = m.primera, nombres = m.dos ? [a.nombre, u.nombre] : [a.nombre], base = (v) => m.base(v, v.conDato === 1 ? m.uno : m.varios), meta = `Meta ${m.metaTexto}`;
+  const baseTexto = `Base: ${m.dos ? `${a.conDato} ${m.varios} en ${a.id === "base" ? "la línea base" : "el seguimiento"} y ${u.conDato} en ${u.id === "cierre" ? "el cierre" : "el seguimiento"}` : `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios}`}${inventados}`;
   const panel = (l) => {
     l.caja(0, 0, 384, AL, C.marca); const largo = m.indicador.length;
     l.texto(48, 48, 292, 220, [[[m.indicador, largo > 90 ? 22 : largo > 50 ? 27 : 34, "FFFFFF", 1]]], { titulo: 1 });
-    l.texto(48, 300, 292, 170, [[[u.nombre, 19, C.sobreMarca]], [[redondear(u.cifra, 1).toFixed(1), 84, "FFFFFF", 1], [" %", 42, "FFFFFF", 1]], [[`${u.si} de ${u.conDato} ${u.conDato === 1 ? m.uno : m.varios}`, 19, C.sobreMarca]]]);
-    const dato = (x, t, v, n) => l.texto(x, 566, 144, 96, [[[t, 18, C.sobreMarca]], [[v, 31, "FFFFFF", 1]], [[n, 17, C.sobreMarca]]]);
-    if (m.dos) dato(48, a.nombre, pc(a.cifra), `${a.si} de ${a.conDato}`);
-    if (m.meta !== null) dato(m.dos ? 204 : 48, "Meta", `${m.meta}\u00a0%`, m.estadoMeta);
+    const n = redondear(u.cifra, 1).toFixed(1);
+    l.texto(48, 300, 292, 180, [[[u.nombre, 19, C.sobreMarca]], [[n, n.length > 5 ? 58 : 84, "FFFFFF", 1], ...(m.es ? [[" %", 42, "FFFFFF", 1]] : [])], ...(m.clase === "promedio" && m.unidad ? [[[m.unidad, 19, C.sobreMarca]]] : []), [[base(u), 19, C.sobreMarca]]]);
+    const dato = (x, t, v, n) => l.texto(x, 566, 144, 96, [[[t, 18, C.sobreMarca]], [[v, v.length > 8 ? 20 : 31, "FFFFFF", 1]], [[n, 17, C.sobreMarca]]]);
+    if (m.dos) dato(48, a.nombre, m.pc(a.cifra), m.base(a));
+    if (m.meta !== null) dato(m.dos ? 204 : 48, "Meta", m.metaTexto, m.estadoMeta);
   };
   const leyenda = (l, y) => { // alineada al borde derecho, de atrás hacia delante
     let x = AN - 56;
     const pon = (t, dibujo, w) => { x -= w; l.texto(x, y, w, 20, [[[t, 16, C.tinta2]]], { ancla: "ctr" }); dibujo(x - 20); x -= 44; };
-    if (m.meta !== null) pon(`Meta ${m.meta}\u00a0%`, (z) => l.trazo(z - 6, y + 10, 20, C.tinta2, 1), 84);
+    if (m.meta !== null) pon(meta, (z) => l.trazo(z - 6, y + 10, 20, C.tinta2, 1), meta.length * 8.4 + 6);
     [...nombres].reverse().forEach((n, i) => pon(n, (z) => l.caja(z + 2, y + 4, 12, 12, i ? C.base : C.marca), n.length * 8.4 + 6));
   };
-  const titulo = (l, t) => l.texto(64, 48, AN - 128, 56, [[[t, 34, C.tinta, 1]]], { titulo: 1, ancla: "ctr" });
-
-  const t = nueva(); t.caja(0, 0, AN, AL, C.marca);
-  const l = logoEn(m.aspecto, 250, 84); if (l) { t.caja(96, 64, l.ancho + 40, l.alto + 32, "FFFFFF"); t.logo(116, 80, l.ancho, l.alto); } // sobre blanco: el logo puede tener cualquier color
-  t.texto(96, 200, 1088, 170, [[[m.estudio, m.estudio.length > 60 ? 42 : 60, "FFFFFF", 1]]], { titulo: 1, ancla: "b" });
-  t.texto(96, 396, 1088, 130, [[[m.tipo, 26, "FFFFFF"]], [[m.indicador, 22, C.sobreMarca]]], { tras: 8 }); t.texto(96, 620, 1088, 28, [[[[m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), 18, C.sobreMarca]]]);
-
   const conPanel = (nombre, alto, g, texto, nota) => { const l = nueva(); panel(l); l.texto(440, 46, 380, 28, [[[nombre, 23, C.tinta, 1]]], { ancla: "ctr" }); leyenda(l, 50); l.grafico(436, 96, 792, alto, g, texto); if (nota) l.texto(440, 96 + alto + 8, 784, 672 - 104 - alto, [[[nota, 14, C.tinta2]]]); pie(l, 440, baseTexto); };
-  if (m.mediciones.length > 2) { const l = nueva(); panel(l); l.texto(440, 46, 780, 28, [[["Evolución", 23, C.tinta, 1]]], { ancla: "ctr" }); l.grafico(436, 96, 792, 508, graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 14), m.mediciones.map((x) => `${x.nombre}: ${pc(x.cifra)}`).join("; ")); l.texto(440, 612, 784, 50, [[[`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.meta}\u00a0%.`}`, 14, C.tinta2]]]); pie(l, 440, baseTexto); }
+  if (m.mediciones.length > 2) { const l = nueva(); panel(l); l.texto(440, 46, 780, 28, [[["Evolución", 23, C.tinta, 1]]], { ancla: "ctr" }); l.grafico(436, 96, 792, 508, graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 14, m.escala), m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")); l.texto(440, 612, 784, 50, [[[`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`, 14, C.tinta2]]]); pie(l, 440, baseTexto); }
   for (const c of m.cruces) for (let i = 0; i < c.filas.length; i += MAX) {
     const filas = c.filas.slice(i, i + MAX), parte = { ...c, filas }, k = Math.ceil(c.filas.length / MAX);
-    conPanel(k > 1 ? `${c.nombre}, ${i / MAX + 1} de ${k}` : c.nombre, 508, graficoColumnas(parte, nombres, m.meta, filas.length > 4 ? 12 : 14), `${c.nombre}. ${filas.map((f) => `${f.nombre}: ${f.valores.map((v) => pc(v.cifra)).join(" y ")}`).join("; ")}`,
+    conPanel(k > 1 ? `${c.nombre}, ${i / MAX + 1} de ${k}` : c.nombre, 508, graficoColumnas(parte, nombres, m.meta, filas.length > 4 ? 12 : 14, m.escala), `${c.nombre}. ${filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`,
       `Base${m.dos ? ` en ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}` : ""}: ${filas.map((f) => `${f.nombre}, ${f.valores.map((v) => v.conDato).join(" y ")}`).join("; ")}.`);
   }
-  if (m.grupos) { const l = nueva(); titulo(l, "Comparación entre grupos"); l.tabla(64, 150, [380, 210, 210, 172, 180], [["Grupo", ...nombres, "Cambio, en puntos", "Rango del cambio"], ...filasDeGrupos(m)], 68); if (textoGrupos(m)) l.texto(64, 150 + 68 * (m.grupos.filas.length + 1) + 28, AN - 128, 120, [[[textoGrupos(m), 18, C.tinta2]]]); pie(l, 64, baseTexto); }
-  const ALTO = Math.min(440, 180 + m.distribucion.length * 120);
-  const d = nueva(); titulo(d, m.pregunta); d.grafico(56, 140, AN - 112, ALTO, graficoRespuestas(m.distribucion, 16), m.distribucion.map((x) => `${x.nombre}: ${x.partes.map((y) => `${y.rotulo}, ${pc(y.pct)}`).join("; ")}`).join(". ")); d.texto(64, 170 + ALTO, AN - 128, 60, [[[`Suman al indicador: ${m.distribucion[0].partes.filter((x) => x.suma).map((x) => x.rotulo).join(", ")}.`, 18, C.tinta2]]]); pie(d, 64, baseTexto);
-
-  const listas = (nombre, grupos, vinetas) => grupos.forEach((g, i) => { const l = nueva(); titulo(l, grupos.length > 1 ? `${nombre}, ${i + 1} de ${grupos.length}` : nombre); l.texto(64, 136, AN - 128, 520, g.map((x) => [[x, 22, C.tinta]]), { tras: 12, vinetas }); pie(l, 64, m.estudio); });
-  listas("Alcance de los datos", repartir([m.cuenta, ...(m.cambio === null ? [] : [`Cambio entre ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}: ${signo(m.cambio)} puntos porcentuales.`]), ...m.limitaciones].join("\n")), 1);
-  for (const [id, nombre] of [["conclusiones", "Conclusiones"], ["recomendaciones", "Recomendaciones"]]) if (m.textos[id]) listas(nombre, repartir(m.textos[id]), 0);
-
-  return laminas.map((l) => l.piezas);
+  if (!m.cruces.length && m.mediciones.length < 3 && (M.varias || !m.preguntas.length)) { const l = nueva(); panel(l); l.texto(440, 96, 784, 420, [...m.oraciones, m.cuenta].map((x) => [[x, 26, C.tinta]]), { tras: 16 }); pie(l, 440, baseTexto); }
+  if (M.varias) return;
+  if (m.grupos) { const l = nueva(); titulo(l, "Comparación entre grupos"); l.tabla(64, 150, [380, 210, 210, 172, 180], [["Grupo", ...nombres, m.es ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)], 68); if (textoGrupos(m)) l.texto(64, 150 + 68 * (m.grupos.filas.length + 1) + 28, AN - 128, 120, [[[textoGrupos(m), 18, C.tinta2]]]); pie(l, 64, baseTexto); }
+  for (const q of m.preguntas) { const alto = Math.min(440, 180 + q.distribucion.length * 120), d = nueva(); titulo(d, q.pregunta); d.grafico(56, 140, AN - 112, alto, graficoRespuestas(q.distribucion, 16), q.distribucion.map((x) => `${x.nombre}: ${x.partes.map((y) => `${y.rotulo}, ${pc(y.pct)}`).join("; ")}`).join(". ")); d.texto(64, 170 + alto, AN - 128, 60, [[[`Suman al indicador: ${q.distribucion[0].partes.filter((x) => x.suma).map((x) => x.rotulo).join(", ")}.`, 18, C.tinta2]]]); pie(d, 64, baseTexto); }
 }
 
 /** @returns Uint8Array */

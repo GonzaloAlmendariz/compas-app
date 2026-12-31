@@ -17,9 +17,10 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 | Fuentes | Fuentes previstas, con responsable, fecha límite, plantilla de Excel y estado. Carga varios archivos seguidos, propone la hoja, la fila de encabezado y la columna de cada variable, y solo guarda las columnas emparejadas. Una fuente se actualiza con un archivo más reciente |
 | Revisión | Valores fuera del estándar y registros repetidos. Cada decisión lleva autor, fecha y motivo, y se puede retirar |
 | Base | Cada registro con su valor en el estándar, el valor que llegó y su fuente. Al abrir uno se ven sus decisiones, el mismo caso en otras fuentes y "Corregir", que cambia un valor aunque ya esté en el estándar y vale solo para ese registro |
-| Resultados | Lista de indicadores y, del elegido, cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, y avance de la muestra |
+| Resultados | Lista de indicadores y, del elegido, cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, cambio de los mismos casos y avance de la muestra |
 | Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
-| Entregas, Informes | Informe de resultados y resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Admiten el color y el logo de la organización. El informe en Word dice qué aportó cada fuente, quién responde por ella y cuáles faltan. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |
+| Entregas, Informes | Informe de resultados y resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Reúnen los indicadores que el equipo elige, cada uno con su unidad. Admiten el color y el logo de la organización. El informe en Word dice qué aportó cada fuente, quién responde por ella y cuáles faltan. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |
+| Evaluación con ficha, Descargar resultados | Informe consolidado en Word: resultados por tipo y región, criterios incumplidos y con menor puntaje, rango según los datos que faltan y anexo por código, sin nombres |
 
 Reglas del cálculo:
 
@@ -36,6 +37,8 @@ Reglas del cálculo:
 11. Una fuente entra en un indicador si trae todas sus preguntas. Resultados nombra las que no entran y lo que les falta.
 12. Un indicador a medio definir no detiene a los demás.
 13. Una variable que no usa ningún indicador, cruce ni condición queda fuera del formulario y de la base.
+14. Los mismos casos (`dominio/medicion/seguidos.js`): cada caso presente en la primera y la última medición cae en una sola casilla, como "Pasa a cumplir" o "Falta un dato". La cifra solo con esos casos se muestra junto a la de todos, para ver si la diferencia viene de que los casos no son los mismos.
+15. "Por revisar" espera a una persona. "Sin dato" es lo que alguien ya decidió que no existe. Los dos amplían el rango.
 
 Reglas del informe (`dominio/medicion/informe.js`):
 
@@ -55,6 +58,8 @@ Plantilla para responsables (`datos/plantilla.js`): sale del estándar, con list
 Actualización de una fuente (`dominio/medicion/actualizar.js`): dos filas son la misma si son idénticas o tienen el mismo código. Se conserva la decisión cuyo valor original no cambió. Antes de aplicar se ve cuántos registros entran, cambian y salen.
 
 Datos personales: Entregas busca correos, teléfonos, ubicaciones, números de 8 a 12 cifras, códigos de caso y posibles nombres en los textos que salen (`dominio/medicion/personales.js`). Se retiran del archivo, salvo lo que la persona conserve. La búsqueda es por forma: un nombre suelto o en minúsculas puede pasar.
+
+Archivos difíciles (`datos/hojas.js`): se omiten títulos, totales y notas al pie. Una celda combinada hacia abajo vale para sus filas. Las hojas con los mismos encabezados, como una por distrito, se ofrecen unidas, con el nombre de cada hoja como columna. Un archivo con varias mediciones se carga por partes, y la app sigue con la que falta.
 
 Varios estudios (`datos/estudios.js`): al crear o abrir otro estudio, el anterior queda en este navegador y se vuelve a abrir desde Entregas. Si no cabe, la app pide guardarlo antes en un archivo. Entregas también avisa qué cambió desde la última copia en un archivo.
 

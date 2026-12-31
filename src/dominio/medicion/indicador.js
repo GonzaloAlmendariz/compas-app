@@ -4,11 +4,11 @@
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
 import { MEDICIONES, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe } from "./estandar.js";
 import { aporta, entra, limites, suma, valorDe } from "./evaluar.js";
-import { categoria, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
+import { categoria, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 
 const pct = (a, b) => (b ? (a / b) * 100 : null), finito = (x) => (Number.isFinite(x) ? x : null);
 // Cada registro añade a estas sumas. Al ser sumas, un cambio se calcula solo con los registros que toca
-const CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0 };
+const CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0 };
 const mas = (x, y, s = 1) => Object.fromEntries(Object.keys(x).map((k) => [k, x[k] + s * y[k]]));
 
 function acumular(e, registros, i) {
@@ -24,15 +24,16 @@ function acumular(e, registros, i) {
       t.total++;
       if (b === null) t[s === true ? "dudaSi" : s === false ? "dudaNo" : "dudaNada"]++;
       else t[s === null ? "revisar" : s ? "si" : "no"]++;
+      if ((b === null || s === null) && confirmado(r, pide)) t.sinDato++;
       continue;
     }
-    if (b === null) { t.total++; t.sinBase++; continue; }
+    if (b === null) { t.total++; t.sinBase++; if (confirmado(r, pide)) t.sinDato++; continue; }
     const x = valorDe(e, r, i.num), y = i.tipo === "razon" ? valorDe(e, r, i.den) : { estado: "dato", x: 1 };
     if (x.estado === "no" || y.estado === "no") continue;
     t.total++;
     const [a0, a1] = limites(e, r, i.num), [b0, b1] = i.tipo === "razon" ? limites(e, r, i.den) : [1, 1];
     t.a0 += a0; t.a1 += a1; t.b0 += b0; t.b1 += b1;
-    if (x.estado === "falta" || y.estado === "falta") continue;
+    if (x.estado === "falta" || y.estado === "falta") { if (confirmado(r, pide)) t.sinDato++; continue; }
     t.n++; t.num += x.x; t.den += y.x;
   }
   return t;
@@ -40,13 +41,15 @@ function acumular(e, registros, i) {
 function resumir(t, i) {
   if (i.tipo === "porcentaje") {
     const con = t.si + t.no;
-    return { si: t.si, conDato: con, pendientes: t.total - con, total: t.total, cifra: pct(t.si, con), minimo: pct(t.si, con + t.revisar + t.dudaNo + t.dudaNada), maximo: pct(t.si + t.revisar + t.dudaSi + t.dudaNada, con + t.revisar + t.dudaSi + t.dudaNada) };
+    return { si: t.si, conDato: con, pendientes: t.total - con, sinDato: t.sinDato, total: t.total, cifra: pct(t.si, con), minimo: pct(t.si, con + t.revisar + t.dudaNo + t.dudaNada), maximo: pct(t.si + t.revisar + t.dudaSi + t.dudaNada, con + t.revisar + t.dudaSi + t.dudaNada) };
   }
   // Con un total negativo, el divisor menor da el extremo más lejano de cero
   const acota = !t.sinBase && t.b0 > 0;
-  return { conDato: t.n, pendientes: t.total - t.n, total: t.total, cifra: t.den ? finito(t.num / t.den) : null, minimo: acota ? finito(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? finito(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den] };
+  return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: t.den ? finito(t.num / t.den) : null, minimo: acota ? finito(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? finito(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den] };
 }
-const VACIO = { si: 0, conDato: 0, pendientes: 0, total: 0, cifra: null, minimo: null, maximo: null };
+const VACIO = { si: 0, conDato: 0, pendientes: 0, sinDato: 0, total: 0, cifra: null, minimo: null, maximo: null };
+/** Lo que falta en una cifra: "5 por revisar y 2 sin dato". Sin dato es lo que alguien ya decidió que no existe. */
+export const loQueFalta = (c) => [c.pendientes > c.sinDato && `${c.pendientes - c.sinDato} por revisar`, c.sinDato > 0 && `${c.sinDato} sin dato`].filter(Boolean).join(" y ");
 /** Resultado de un indicador en una lista de registros ya resueltos. Los apartados no entran, ni las fuentes que no traen sus preguntas. */
 export const contar = (e, registros, i = elegido(e)) => (!i || faltaEn(e, i) ? { ...VACIO } : resumir(acumular(e, registros, i), i));
 export const deMedicion = (orden, m) => orden.registros.filter((r) => r.medicion === m);
