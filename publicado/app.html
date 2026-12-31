@@ -23659,6 +23659,8 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       grupos: grupos.length > 1 ? grupos.map((g) => fila(g, cada.filter((z) => z.grupo === g))).filter((f) => f.total) : [],
       mismos: { antes: contar(e3, casos.map((c) => x2.get(c))), despues: contar(e3, casos.map((c) => y.get(c))), n: casos.length },
       parejas: casos.map((c) => [valor2(x2.get(c)), valor2(y.get(c))]).filter(([p2, q]) => p2 !== null && q !== null),
+      /** Las parejas de los casos que están en ese grupo en las dos mediciones. */
+      parejasDe: (g) => casos.filter((c) => x2.get(c).grupo === g && y.get(c).grupo === g).map((c) => [valor2(x2.get(c)), valor2(y.get(c))]).filter(([p2, q]) => p2 !== null && q !== null),
       solo: { antes: solo(x2, y), despues: solo(y, x2) }
     };
   }
@@ -24049,14 +24051,26 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
   }
   var CASOS2 = 30;
   var LADO = 5;
-  function intervaloDelCambio(i2, a, b, x2, parejas = []) {
+  function varianzaDelCambio(i2, a, b, x2, parejas) {
     if (!conIntervalo(x2) || !["porcentaje", "promedio"].includes(i2.tipo) || i2.mediana || [a, b].some((v) => v.cifra === null || v.conDato < CASOS2 || i2.tipo === "porcentaje" && Math.min(v.si, v.conDato - v.si) < LADO)) return null;
-    const s2 = (v) => (i2.tipo === "porcentaje" ? v.si * (1 - v.si / v.conDato) : v.cuadrados - v.totales[0] ** 2 / v.conDato) / (v.conDato - 1), m = parejas.length, media = (k2) => parejas.reduce((t, p3) => t + p3[k2], 0) / m;
+    const s2 = (v) => (i2.tipo === "porcentaje" ? v.si * (1 - v.si / v.conDato) : v.cuadrados - v.totales[0] ** 2 / v.conDato) / (v.conDato - 1), m = parejas.length, media = (k) => parejas.reduce((t, p3) => t + p3[k], 0) / m;
     const [p2, q] = m > 1 ? [media(0), media(1)] : [0, 0], cov = m > 1 ? parejas.reduce((t, [y, z]) => t + (y - p2) * (z - q), 0) / (m - 1) : 0;
     const varianza = x2.efecto * (s2(a) / a.conDato + s2(b) / b.conDato - 2 * m * cov / (a.conDato * b.conDato));
-    if (!(varianza > 1e-12)) return null;
-    const k = i2.tipo === "porcentaje" ? 100 : 1, margen = k * (k === 100 ? Z : t95(Math.min(a.conDato, b.conDato) - 1)) * Math.sqrt(varianza), d = b.cifra - a.cifra;
-    return k === 100 ? [Math.max(-100, d - margen), Math.min(100, d + margen)] : [d - margen, d + margen];
+    return varianza > 1e-12 ? varianza : null;
+  }
+  var alrededor = (i2, d, varianza, n3, tope2) => {
+    const k = i2.tipo === "porcentaje" ? 100 : 1, margen = k * (k === 100 ? Z : t95(n3 - 1)) * Math.sqrt(varianza);
+    return k === 100 ? [Math.max(-tope2, d - margen), Math.min(tope2, d + margen)] : [d - margen, d + margen];
+  };
+  function intervaloDeDiferencia(i2, grupos, x2) {
+    const v = grupos.map((g) => varianzaDelCambio(i2, g.antes, g.despues, x2, g.parejas));
+    if (v.length !== 2 || v.includes(null)) return null;
+    const [p2, q] = grupos.map((g) => g.despues.cifra - g.antes.cifra);
+    return alrededor(i2, p2 - q, v[0] + v[1], Math.min(...grupos.flatMap((g) => [g.antes.conDato, g.despues.conDato])), 200);
+  }
+  function intervaloDelCambio(i2, a, b, x2, parejas = []) {
+    const v = varianzaDelCambio(i2, a, b, x2, parejas);
+    return v === null ? null : alrededor(i2, b.cifra - a.cifra, v, Math.min(a.conDato, b.conDato), 100);
   }
   var NOTA_CAMBIO = `El del cambio toma en cuenta qué casos están en ambas mediciones, y se calcula con ${CASOS2} casos o más en cada una. En un porcentaje, al menos ${LADO} deben cumplir y ${LADO} no. Si incluye el cero, los datos no permiten decir que la cifra cambió en la población.`;
   function muestreoEnTexto(x2, excede) {
@@ -24341,7 +24355,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const meta = i2.meta ?? null, a = ms[0], b = ms.at(-1), dos = ms.length > 1, nombre = nombreIndicador(i2), acota = (m) => m.minimo !== null && m.maximo !== null;
     const comparacion = dos ? equivalencia(e3, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple2 = (x2) => llega(i2, x2);
     const cambio3 = comparable ? b.cifra - a.cifra : null, logro = comparable ? avanceMeta(a.cifra, b.cifra, meta, baja) : null;
-    const intervaloCambio = comparable && a.intervalo && b.intervalo ? intervaloDelCambio(i2, a, b, muestra, seguidos(e3, orden, a.id, b.id)?.parejas) : null;
+    const juntos = comparable && a.intervalo && b.intervalo ? seguidos(e3, orden, a.id, b.id) : null, intervaloCambio = comparable && a.intervalo && b.intervalo ? intervaloDelCambio(i2, a, b, muestra, juntos?.parejas) : null;
     const vacia = { si: 0, conDato: 0, cifra: null };
     const porCruce = crucesDe(e3).map((c) => {
       const de3 = ms.map((m) => cruzar(e3, orden, m.id, c.id).map((v2) => conError2(m.id, v2))), tablas = dos ? [de3[0], de3.at(-1)] : [de3[0]], v = variableDe(e3, c.id), todas3 = c.id === "grupo" ? gruposDe(e3) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o2) => o2.rotulo), hay = new Set(de3.flat().map((x2) => x2.nombre)), nombres = todas3.filter((x2) => hay.has(x2));
@@ -24360,7 +24374,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const abierta2 = meta !== null && b.pendientes > 0 && (!acota(b) || cumple2(b.minimo) !== cumple2(b.maximo)), llega3 = meta !== null && cumple2(b.cifra);
     const estadoMeta = meta === null ? "" : llega3 ? abierta2 ? "Alcanzada, por confirmar" : "Alcanzada" : logro === null ? "" : logro <= 0 ? "Sin avance" : `${redondear(logro, 0)} % de avance`;
     const f = e3.fijada, cambios = cambiosDesdeFijada(e3), rango2 = (m) => acota(m) ? `quedaría entre ${pc4(m.minimo)} y ${pc4(m.maximo)}` : "no se puede acotar", c2 = comparable ? comparar3(e3, orden, a.id, b.id) : null;
-    const grupos = !fuera2.has("grupos") && c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre } : null;
+    const grupos = !fuera2.has("grupos") && c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre && { ...c2.entre, intervalo: a.intervalo && b.intervalo ? intervaloDeDiferencia(i2, c2.grupos.map((g) => ({ ...g, parejas: juntos?.parejasDe(g.nombre) ?? [] })), muestra) : null } } : null;
     const decisiones = ms.flatMap((m) => efectos(e3, orden, m.id).map((x2) => ({ indicador: nombre, medicion: m.nombre, nombre: x2.tipo === "repetido" ? "Registro repetido" : quitar2(x2.nombre), fuente: quitar2(x2.fuente), elegido: quitar2(x2.elegido), registros: x2.registros, cifra: m.cifra, minimo: x2.minimo, maximo: x2.maximo, mueve: x2.mueve, otra: x2.minimo === null ? "Sin dato" : x2.minimo === x2.maximo ? pc4(x2.minimo) : `${pc4(x2.minimo)} a ${pc4(x2.maximo)}` }))).sort((x2, y) => y.mueve - x2.mueve);
     const limites2 = [
       ...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${loQueFalta(m).replace(/^(\d+)/, (n3) => n1(Number(n3), uno2, varios))}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango2(m)}.`),
@@ -24742,7 +24756,7 @@ ${m.base(x2)}`, rango2 = (c) => c.minimo === null ? "Sin poder acotarlo" : Math.
   }
   function textoGrupos(m) {
     const { filas: [x2, y], entre } = m.grupos;
-    return entre ? `El cambio de "${x2.nombre}" menos el de "${y.nombre}" es de ${signo4(entre.valor)}${m.notaCambio && ` ${m.notaCambio}`}. ${entre.minimo === null ? "Con los datos que faltan, no se puede acotar. " : Math.abs(entre.maximo - entre.minimo) < 0.05 ? "" : `Con los datos que faltan, estaría entre ${signo4(entre.minimo)} y ${signo4(entre.maximo)}. `}Esta diferencia describe los datos y no demuestra qué la causó.` : "";
+    return entre ? `El cambio de "${x2.nombre}" menos el de "${y.nombre}" es de ${signo4(entre.valor)}${m.notaCambio && ` ${m.notaCambio}`}. ${entre.minimo === null ? "Con los datos que faltan, no se puede acotar. " : Math.abs(entre.maximo - entre.minimo) < 0.05 ? "" : `Con los datos que faltan, estaría entre ${signo4(entre.minimo)} y ${signo4(entre.maximo)}. `}${entre.intervalo ? `Su intervalo de confianza de 95 % va de ${signo4(entre.intervalo[0])} a ${signo4(entre.intervalo[1])}${entre.intervalo[0] <= 0 && entre.intervalo[1] >= 0 ? ". Como incluye el cero, la diferencia puede deberse a la muestra" : ""}. ` : ""}Esta diferencia describe los datos y no demuestra qué la causó.` : "";
   }
   var gruposDe2 = (m, nombres) => m.grupos ? [h2("Comparación entre grupos"), tabla2([2838, 1700, 1700, 1500, 1900], [["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)], { cabeza: 1 }), ...textoGrupos(m) ? [p(r(textoGrupos(m), { s: 9.5, c: COLOR.tinta2 }), { antes: 120 })] : []] : [];
   function cambioPorGrupo(M) {
@@ -24754,11 +24768,12 @@ ${m.base(x2)}`, rango2 = (c) => c.minimo === null ? "Sin poder acotarlo" : Math.
 ${m.pc(g.antes.cifra)} a ${m.pc(g.despues.cifra)}` : "Sin dato";
     };
     const diferencia = ({ grupos: { entre: x2 } }) => !x2 ? "Sin dato" : `${signo4(x2.valor)}
-${x2.minimo === null ? "Sin poder acotar" : x2.maximo - x2.minimo < 0.05 ? "No falta ningún dato" : `De ${signo4(x2.minimo)} a ${signo4(x2.maximo)}`}`;
+${x2.minimo === null ? "Sin poder acotar" : x2.maximo - x2.minimo < 0.05 ? "No falta ningún dato" : `De ${signo4(x2.minimo)} a ${signo4(x2.maximo)}`}${x2.intervalo ? `
+Intervalo: ${signo4(x2.intervalo[0])} a ${signo4(x2.intervalo[1])}` : ""}`;
     return {
       filas: [["Indicador", ...nombres, ...dos ? ["Diferencia"] : []], ...con.map((m) => [m.indicador + (m.unidad ? `
 ${m.unidad}` : ""), ...nombres.map((n3) => celda2(m, n3)), ...dos ? [diferencia(m)] : []])],
-      nota: `Cambio entre ${con[0].primera.nombre.toLowerCase()} y ${con[0].ultima.nombre.toLowerCase()}${con.some((m) => m.pct) ? ", en puntos si el indicador es un porcentaje" : ""}.${dos ? ` La diferencia es el cambio de "${nombres[0]}" menos el de "${nombres[1]}", y debajo va su rango con los datos que faltan. Describe los datos y no demuestra qué la causó.` : ""}`
+      nota: `Cambio entre ${con[0].primera.nombre.toLowerCase()} y ${con[0].ultima.nombre.toLowerCase()}${con.some((m) => m.pct) ? ", en puntos si el indicador es un porcentaje" : ""}.${dos ? ` La diferencia es el cambio de "${nombres[0]}" menos el de "${nombres[1]}", y debajo ${con.some((m) => m.grupos.entre?.intervalo) ? "van su rango con los datos que faltan y su intervalo de confianza de 95 %. Si el intervalo incluye el cero, la diferencia puede deberse a la muestra" : "va su rango con los datos que faltan"}. Describe los datos y no demuestra qué la causó.` : ""}`
     };
   }
   var TITULO_CAMBIO = "Cambio por grupo";
@@ -32741,7 +32756,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var import_react47 = __toESM(require_react(), 1);
 
   // src/dominio/medicion/relaciones.js
-  function alrededor(e3, variables, indicadores) {
+  function alrededor2(e3, variables, indicadores) {
     const v = new Set(variables), i2 = new Set(indicadores);
     for (const x2 of indicadores) for (const id of necesarias(e3, e3.indicadores.find((y) => y.id === x2))) v.add(id);
     for (const id of variables) {
@@ -32757,12 +32772,12 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   function vistaDelMapa(e3, texto5, sel, soloRelacionado) {
     const k = clave(texto5), propio = [sel?.tipo === "v" ? [sel.id] : [], sel?.tipo === "i" ? [sel.id] : []];
     if (k) {
-      const vs = e3.variables.filter((v) => clave(`${nombreVariable(v)} ${v.pregunta} ${v.id}`).includes(k)).map((v) => v.id), is = e3.indicadores.filter((i2) => clave(`${nombreIndicador(i2)} ${i2.id}`).includes(k)).map((i2) => i2.id), r2 = alrededor(e3, vs, is);
+      const vs = e3.variables.filter((v) => clave(`${nombreVariable(v)} ${v.pregunta} ${v.id}`).includes(k)).map((v) => v.id), is = e3.indicadores.filter((i2) => clave(`${nombreIndicador(i2)} ${i2.id}`).includes(k)).map((i2) => i2.id), r2 = alrededor2(e3, vs, is);
       propio[0].forEach((x2) => r2.variables.add(x2));
       propio[1].forEach((x2) => r2.indicadores.add(x2));
       return { ...r2, encontrados: vs.length + is.length };
     }
-    return soloRelacionado && sel ? { ...alrededor(e3, ...propio), encontrados: 1 } : null;
+    return soloRelacionado && sel ? { ...alrededor2(e3, ...propio), encontrados: 1 } : null;
   }
 
   // src/modulos/medicion/constructor/mapa.jsx

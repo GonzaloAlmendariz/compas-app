@@ -34,6 +34,8 @@ export function seguidos(e, orden, a, b) {
     casillas: casillas.filter((k) => cada.some((z) => z.paso === k) || !["falta", "fuera"].includes(k)), total: fila("Total", cada), grupos: grupos.length > 1 ? grupos.map((g) => fila(g, cada.filter((z) => z.grupo === g))).filter((f) => f.total) : [],
     mismos: { antes: contar(e, casos.map((c) => x.get(c))), despues: contar(e, casos.map((c) => y.get(c))), n: casos.length },
     parejas: casos.map((c) => [valor(x.get(c)), valor(y.get(c))]).filter(([p, q]) => p !== null && q !== null),
+    /** Las parejas de los casos que están en ese grupo en las dos mediciones. */
+    parejasDe: (g) => casos.filter((c) => x.get(c).grupo === g && y.get(c).grupo === g).map((c) => [valor(x.get(c)), valor(y.get(c))]).filter(([p, q]) => p !== null && q !== null),
     solo: { antes: solo(x, y), despues: solo(y, x) },
   };
 }

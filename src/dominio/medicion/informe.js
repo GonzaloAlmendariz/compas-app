@@ -15,7 +15,7 @@ import { POCOS, panorama } from "./informe-panorama.js";
 import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectoFuentes, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan, pasos, conReservas } from "./indicador.js";
 import { cambio as cambioInformada, contraste, informadasDe } from "./informadas.js";
 import { notasDe, RELACION } from "./notas.js";
-import { TIPOS_MUESTRA, NOTA_CAMBIO, intervalo, intervaloDelCambio, muestraDe, muestreoEnTexto, notaDeMuestra, seleccionEnTexto } from "./muestra.js";
+import { TIPOS_MUESTRA, NOTA_CAMBIO, intervalo, intervaloDelCambio, intervaloDeDiferencia, muestraDe, muestreoEnTexto, notaDeMuestra, seleccionEnTexto } from "./muestra.js";
 import { limitesAparte } from "./notas-de-informe.js";
 import { huellaDeImagen, imagenesDelEquipo } from "./imagenes.js";
 import { oracionesDe } from "./oraciones.js";
@@ -104,7 +104,7 @@ function resultado(e, orden, quitar, fuera) {
   const meta = i.meta ?? null, a = ms[0], b = ms.at(-1), dos = ms.length > 1, nombre = nombreIndicador(i), acota = (m) => m.minimo !== null && m.maximo !== null;
   const comparacion = dos ? equivalencia(e, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple = (x) => alcanza(i, x);
   const cambio = comparable ? b.cifra - a.cifra : null, logro = comparable ? avanceMeta(a.cifra, b.cifra, meta, baja) : null;
-  const intervaloCambio = comparable && a.intervalo && b.intervalo ? intervaloDelCambio(i, a, b, muestra, seguidos(e, orden, a.id, b.id)?.parejas) : null;
+  const juntos = comparable && a.intervalo && b.intervalo ? seguidos(e, orden, a.id, b.id) : null, intervaloCambio = comparable && a.intervalo && b.intervalo ? intervaloDelCambio(i, a, b, muestra, juntos?.parejas) : null;
   const vacia = { si: 0, conDato: 0, cifra: null };
   const porCruce = crucesDe(e).map((c) => {
     const de = ms.map((m) => cruzar(e, orden, m.id, c.id).map((v) => conError(m.id, v))), tablas = dos ? [de[0], de.at(-1)] : [de[0]], v = variableDe(e, c.id), todas = c.id === "grupo" ? gruposDe(e) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o) => o.rotulo), hay = new Set(de.flat().map((x) => x.nombre)), nombres = todas.filter((x) => hay.has(x));
@@ -126,7 +126,7 @@ function resultado(e, orden, quitar, fuera) {
 
   const f = e.fijada, cambios = cambiosDesdeFijada(e), rango = (m) => (acota(m) ? `quedaría entre ${pc(m.minimo)} y ${pc(m.maximo)}` : "no se puede acotar"), c2 = comparable ? comparar(e, orden, a.id, b.id) : null;
   // La diferencia entre los cambios de dos grupos describe los datos. No estima un efecto causal
-  const grupos = !fuera.has("grupos") && c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre } : null;
+  const grupos = !fuera.has("grupos") && c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre && { ...c2.entre, intervalo: a.intervalo && b.intervalo ? intervaloDeDiferencia(i, c2.grupos.map((g) => ({ ...g, parejas: juntos?.parejasDe(g.nombre) ?? [] })), muestra) : null } } : null;
   // Decisiones de Revisión que cambiarían la cifra si hubieran sido otras, primero las que más la mueven
   const decisiones = ms.flatMap((m) => efectos(e, orden, m.id).map((x) => ({ indicador: nombre, medicion: m.nombre, nombre: x.tipo === "repetido" ? "Registro repetido" : quitar(x.nombre), fuente: quitar(x.fuente), elegido: quitar(x.elegido), registros: x.registros, cifra: m.cifra, minimo: x.minimo, maximo: x.maximo, mueve: x.mueve, otra: x.minimo === null ? "Sin dato" : x.minimo === x.maximo ? pc(x.minimo) : `${pc(x.minimo)} a ${pc(x.maximo)}` }))).sort((x, y) => y.mueve - x.mueve);
   const limites = [...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${loQueFalta(m).replace(/^(\d+)/, (n) => n1(Number(n), uno, varios))}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango(m)}.`),

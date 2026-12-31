@@ -7,7 +7,7 @@ import { escribirLectura } from "../src/datos/lectura-html.js";
 import { escribirPlan } from "../src/datos/plan-docx.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { cambiosDesdeInforme, citasDe, informe, registrarInforme } from "../src/dominio/medicion/informe.js";
-import { intervalo, intervaloDelCambio, muestraDe } from "../src/dominio/medicion/muestra.js";
+import { intervalo, intervaloDeDiferencia, intervaloDelCambio, muestraDe } from "../src/dominio/medicion/muestra.js";
 import { gruposDe } from "../src/dominio/medicion/indicador.js";
 import { planDeMedicion } from "../src/dominio/medicion/plan.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
@@ -80,4 +80,11 @@ test("con pesos de muestreo sin usar no hay intervalos, y las limitaciones dicen
   assert.ok(hay.muestreo); assert.equal(sin.muestreo, null);
   assert.ok(sin.limitaciones.some((t) => /una fuente trae pesos de muestreo que la cifra no usa/.test(t)));
   assert.equal(sin.cifra, hay.cifra); // la cifra no cambia
+});
+test("diferencia entre los cambios de dos grupos: se suman sus varianzas", () => {
+  // A mano: 20 a 30 de 40 contra 20 a 20 de 40. Varianzas 0.25641/40 + 0.19231/40 y 2 × 0.25641/40, que suman 0.024038. Raíz 0.15504, por 1.96 da 30.39. La diferencia es 25
+  const v = (si, n) => ({ si, conDato: n, cifra: (100 * si) / n }), P = { tipo: "porcentaje" }, azar = { tipo: "azar", poblacion: null, efecto: 1 }, g = (a, b, parejas = []) => ({ antes: v(a, 40), despues: v(b, 40), parejas }), dos = (l) => l && l.map((x) => x.toFixed(2));
+  assert.deepEqual(dos(intervaloDeDiferencia(P, [g(20, 30), g(20, 20)], azar)), ["-5.39", "55.39"]);
+  assert.equal(intervaloDeDiferencia(P, [g(20, 30), g(2, 20)], azar), null); assert.equal(intervaloDeDiferencia(P, [g(20, 30), g(20, 20)], { tipo: "otra", poblacion: null, efecto: 1 }), null); assert.equal(intervaloDeDiferencia({ tipo: "promedio", mediana: true }, [g(20, 30), g(20, 20)], azar), null);
+  const con = intervaloDeDiferencia(P, [g(20, 30, [...Array(20).fill([1, 1]), ...Array(10).fill([0, 1]), ...Array(10).fill([0, 0])]), g(20, 20)], azar); assert.ok(con[1] - con[0] < 60.78); // los mismos casos lo hacen más angosto
 });

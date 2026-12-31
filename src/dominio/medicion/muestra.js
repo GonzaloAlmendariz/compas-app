@@ -37,6 +37,24 @@ export function intervalo(i, v, x, recibidos) {
 
 /** Casos con dato que necesita cada medición para dar el intervalo del cambio. En un porcentaje, además, cuántos deben cumplir y cuántos no. */
 const CASOS = 30, LADO = 5;
+/** Varianza del cambio de una cifra, en proporción o en su unidad. null si no corresponde o hay pocos casos. */
+function varianzaDelCambio(i, a, b, x, parejas) {
+  if (!conIntervalo(x) || !["porcentaje", "promedio"].includes(i.tipo) || i.mediana || [a, b].some((v) => v.cifra === null || v.conDato < CASOS || (i.tipo === "porcentaje" && Math.min(v.si, v.conDato - v.si) < LADO))) return null;
+  const s2 = (v) => (i.tipo === "porcentaje" ? v.si * (1 - v.si / v.conDato) : v.cuadrados - v.totales[0] ** 2 / v.conDato) / (v.conDato - 1), m = parejas.length, media = (k) => parejas.reduce((t, p) => t + p[k], 0) / m;
+  const [p, q] = m > 1 ? [media(0), media(1)] : [0, 0], cov = m > 1 ? parejas.reduce((t, [y, z]) => t + (y - p) * (z - q), 0) / (m - 1) : 0;
+  const varianza = x.efecto * (s2(a) / a.conDato + s2(b) / b.conDato - (2 * m * cov) / (a.conDato * b.conDato)); return varianza > 1e-12 ? varianza : null;
+}
+/** Del centro a cada lado, con la varianza y los casos de la medición más pequeña. tope: lo más que puede dar un porcentaje */
+const alrededor = (i, d, varianza, n, tope) => { const k = i.tipo === "porcentaje" ? 100 : 1, margen = k * (k === 100 ? Z : t95(n - 1)) * Math.sqrt(varianza); return k === 100 ? [Math.max(-tope, d - margen), Math.min(tope, d + margen)] : [d - margen, d + margen]; };
+/**
+ * Intervalo de confianza de 95 % de la diferencia entre los cambios de dos grupos: el del primero menos el del segundo. null si alguno de los dos no tiene el suyo.
+ * Los grupos no comparten casos, así que sus varianzas se suman. Describe el error de muestreo de la diferencia. No dice qué la causó.
+ * @param grupos [{ antes, despues, parejas }, { antes, despues, parejas }]
+ */
+export function intervaloDeDiferencia(i, grupos, x) {
+  const v = grupos.map((g) => varianzaDelCambio(i, g.antes, g.despues, x, g.parejas)); if (v.length !== 2 || v.includes(null)) return null;
+  const [p, q] = grupos.map((g) => g.despues.cifra - g.antes.cifra); return alrededor(i, p - q, v[0] + v[1], Math.min(...grupos.flatMap((g) => [g.antes.conDato, g.despues.conDato])), 200);
+}
 /**
  * Intervalo de confianza de 95 % del cambio entre dos mediciones. null si no corresponde o hay pocos casos.
  * Error estándar: raíz(efecto * (s1^2/n1 + s2^2/n2 - 2 * m * cov / (n1 * n2))). m y cov salen de los casos con dato en ambas.
@@ -44,12 +62,7 @@ const CASOS = 30, LADO = 5;
  * @param parejas valores [antes, después] de cada caso con dato en ambas. En un porcentaje, 1 si cumple y 0 si no
  */
 export function intervaloDelCambio(i, a, b, x, parejas = []) {
-  if (!conIntervalo(x) || !["porcentaje", "promedio"].includes(i.tipo) || i.mediana || [a, b].some((v) => v.cifra === null || v.conDato < CASOS || (i.tipo === "porcentaje" && Math.min(v.si, v.conDato - v.si) < LADO))) return null;
-  const s2 = (v) => (i.tipo === "porcentaje" ? v.si * (1 - v.si / v.conDato) : v.cuadrados - v.totales[0] ** 2 / v.conDato) / (v.conDato - 1), m = parejas.length, media = (k) => parejas.reduce((t, p) => t + p[k], 0) / m;
-  const [p, q] = m > 1 ? [media(0), media(1)] : [0, 0], cov = m > 1 ? parejas.reduce((t, [y, z]) => t + (y - p) * (z - q), 0) / (m - 1) : 0;
-  const varianza = x.efecto * (s2(a) / a.conDato + s2(b) / b.conDato - (2 * m * cov) / (a.conDato * b.conDato)); if (!(varianza > 1e-12)) return null;
-  const k = i.tipo === "porcentaje" ? 100 : 1, margen = k * (k === 100 ? Z : t95(Math.min(a.conDato, b.conDato) - 1)) * Math.sqrt(varianza), d = b.cifra - a.cifra;
-  return k === 100 ? [Math.max(-100, d - margen), Math.min(100, d + margen)] : [d - margen, d + margen];
+  const v = varianzaDelCambio(i, a, b, x, parejas); return v === null ? null : alrededor(i, b.cifra - a.cifra, v, Math.min(a.conDato, b.conDato), 100);
 }
 export const NOTA_CAMBIO = `El del cambio toma en cuenta qué casos están en ambas mediciones, y se calcula con ${CASOS} casos o más en cada una. En un porcentaje, al menos ${LADO} deben cumplir y ${LADO} no. Si incluye el cero, los datos no permiten decir que la cifra cambió en la población.`;
 

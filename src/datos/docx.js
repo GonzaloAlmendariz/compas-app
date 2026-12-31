@@ -138,7 +138,7 @@ export function filasDeGrupos(m) {
 }
 export function textoGrupos(m) {
   const { filas: [x, y], entre } = m.grupos;
-  return entre ? `El cambio de "${x.nombre}" menos el de "${y.nombre}" es de ${signo(entre.valor)}${m.notaCambio && ` ${m.notaCambio}`}. ${entre.minimo === null ? "Con los datos que faltan, no se puede acotar. " : Math.abs(entre.maximo - entre.minimo) < 0.05 ? "" : `Con los datos que faltan, estaría entre ${signo(entre.minimo)} y ${signo(entre.maximo)}. `}Esta diferencia describe los datos y no demuestra qué la causó.` : "";
+  return entre ? `El cambio de "${x.nombre}" menos el de "${y.nombre}" es de ${signo(entre.valor)}${m.notaCambio && ` ${m.notaCambio}`}. ${entre.minimo === null ? "Con los datos que faltan, no se puede acotar. " : Math.abs(entre.maximo - entre.minimo) < 0.05 ? "" : `Con los datos que faltan, estaría entre ${signo(entre.minimo)} y ${signo(entre.maximo)}. `}${entre.intervalo ? `Su intervalo de confianza de 95\u00a0% va de ${signo(entre.intervalo[0])} a ${signo(entre.intervalo[1])}${entre.intervalo[0] <= 0 && entre.intervalo[1] >= 0 ? ". Como incluye el cero, la diferencia puede deberse a la muestra" : ""}. ` : ""}Esta diferencia describe los datos y no demuestra qué la causó.` : "";
 }
 const gruposDe = (m, nombres) => (m.grupos ? [h2("Comparación entre grupos"), tabla([2838, 1700, 1700, 1500, 1900], [["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)], { cabeza: 1 }), ...(textoGrupos(m) ? [p(r(textoGrupos(m), { s: 9.5, c: C.tinta2 }), { antes: 120 })] : [])] : []);
 
@@ -146,9 +146,9 @@ const gruposDe = (m, nombres) => (m.grupos ? [h2("Comparación entre grupos"), t
 export function cambioPorGrupo(M) {
   const con = M.varias ? M.indicadores.filter((m) => m.grupos) : [], nombres = [...new Set(con.flatMap((m) => m.grupos.filas.map((g) => g.nombre)))]; if (!con.length || nombres.length > 4) return null;
   const dos = nombres.length === 2, celda = (m, n) => { const g = m.grupos.filas.find((x) => x.nombre === n); return g?.cambio ? `${signo(g.cambio.valor)}\n${m.pc(g.antes.cifra)} a ${m.pc(g.despues.cifra)}` : "Sin dato"; };
-  const diferencia = ({ grupos: { entre: x } }) => (!x ? "Sin dato" : `${signo(x.valor)}\n${x.minimo === null ? "Sin poder acotar" : x.maximo - x.minimo < 0.05 ? "No falta ningún dato" : `De ${signo(x.minimo)} a ${signo(x.maximo)}`}`);
+  const diferencia = ({ grupos: { entre: x } }) => (!x ? "Sin dato" : `${signo(x.valor)}\n${x.minimo === null ? "Sin poder acotar" : x.maximo - x.minimo < 0.05 ? "No falta ningún dato" : `De ${signo(x.minimo)} a ${signo(x.maximo)}`}${x.intervalo ? `\nIntervalo: ${signo(x.intervalo[0])} a ${signo(x.intervalo[1])}` : ""}`);
   return { filas: [["Indicador", ...nombres, ...(dos ? ["Diferencia"] : [])], ...con.map((m) => [m.indicador + (m.unidad ? `\n${m.unidad}` : ""), ...nombres.map((n) => celda(m, n)), ...(dos ? [diferencia(m)] : [])])],
-    nota: `Cambio entre ${con[0].primera.nombre.toLowerCase()} y ${con[0].ultima.nombre.toLowerCase()}${con.some((m) => m.pct) ? ", en puntos si el indicador es un porcentaje" : ""}.${dos ? ` La diferencia es el cambio de "${nombres[0]}" menos el de "${nombres[1]}", y debajo va su rango con los datos que faltan. Describe los datos y no demuestra qué la causó.` : ""}` };
+    nota: `Cambio entre ${con[0].primera.nombre.toLowerCase()} y ${con[0].ultima.nombre.toLowerCase()}${con.some((m) => m.pct) ? ", en puntos si el indicador es un porcentaje" : ""}.${dos ? ` La diferencia es el cambio de "${nombres[0]}" menos el de "${nombres[1]}", y debajo ${con.some((m) => m.grupos.entre?.intervalo) ? "van su rango con los datos que faltan y su intervalo de confianza de 95\u00a0%. Si el intervalo incluye el cero, la diferencia puede deberse a la muestra" : "va su rango con los datos que faltan"}. Describe los datos y no demuestra qué la causó.` : ""}` };
 }
 export const TITULO_CAMBIO = "Cambio por grupo";
 /** Con varios indicadores, entre qué valores quedaría cada cifra al completar sus datos. null si no falta ninguno o hay más de cuatro mediciones. La primera fila es la cabecera. */
