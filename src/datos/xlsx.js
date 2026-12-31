@@ -77,11 +77,6 @@ function validaciones(l = []) {
 
 // Estilos opcionales de una celda: { v, f?, estilo }. El orden es su número en styles.xml
 const ESTILOS = ["normal", "negrita", "cabeza", "decimal", "decimalFuerte", "fuerte", "texto", "marca"];
-/** La primera fila de una hoja horizontal se repite en cada página impresa. */
-function titulosAlImprimir(hojas) {
-  const l = hojas.flatMap((h, i) => (h.horizontal && h.filas.length > 1 ? [`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${esc(h.nombre.slice(0, 31).replace(/'/g, "''"))}'!$1:$1</definedName>`] : []));
-  return l.length ? `<definedNames>${l.join("")}</definedNames>` : "";
-}
 /** @param hojas [{ nombre, filas, anchos?, columnas?, horizontal?, ajustar?, oculta?, validaciones? }]. La primera fila va en negrita y fija. columnas: cuántas quedan fijas. horizontal: se imprime a lo ancho de una hoja. @param tema cambia los colores de los estilos @returns Uint8Array */
 export function escribirXlsx(hojas, tema = (x) => x) {
   const cab = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -106,4 +101,9 @@ export function escribirXlsx(hojas, tema = (x) => x) {
     archivos[`xl/worksheets/sheet${k + 1}.xml`] = `${cab}<worksheet xmlns="${ns}/spreadsheetml/2006/main">${h.horizontal ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ""}<sheetViews><sheetView workbookViewId="0"><pane${h.columnas ? ` xSplit="${h.columnas}"` : ""} ySplit="1" topLeftCell="${letra(h.columnas ?? 0)}2" activePane="${h.columnas ? "bottomRight" : "bottomLeft"}" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${h.filas.map((f, r) => `<row r="${r + 1}">${f.map((v, i) => celda(v, i, r, h.ajustar)).join("")}</row>`).join("")}</sheetData>${validaciones(h.validaciones)}${h.horizontal ? '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' : ""}</worksheet>`;
   });
   return zipSync(Object.fromEntries(Object.entries(archivos).map(([k, v]) => [k, strToU8(k === "xl/styles.xml" ? tema(v) : v)])));
+}
+/** La primera fila de una hoja horizontal se repite en cada página impresa. */
+function titulosAlImprimir(hojas) {
+  const l = hojas.flatMap((h, i) => (h.horizontal && h.filas.length > 1 ? [`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${esc(h.nombre.slice(0, 31).replace(/'/g, "''"))}'!$1:$1</definedName>`] : []));
+  return l.length ? `<definedNames>${l.join("")}</definedNames>` : "";
 }
