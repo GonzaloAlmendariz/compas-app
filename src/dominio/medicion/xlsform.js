@@ -3,7 +3,7 @@ import { idDesde, limpio } from "../util.js";
 import { codigosSinDato, conOpciones, condicionesDe, esConteo, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, seccionDe, variableDe } from "./estandar.js";
 import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
-import { enUso, interior } from "./repeticiones.js";
+import { enUso, interior, usadasEn } from "./repeticiones.js";
 import { avisoDe, formatoDe } from "./avisos.js";
 import { listaSegun } from "./listas.js";
 import { campoDe, laQuePide, preguntaDe } from "./especificar.js";
@@ -81,16 +81,17 @@ function restricciones(e) {
 function filasRepetidas(e, r, usados, choices) {
   const d = interior(r), faltan = new Map(), filas = [["begin_repeat", r.id, limpio(r.uno).replace(/^./, (x) => x.toUpperCase()), "", "", "", "", "", "", S(r.veces)]], suma = new Map();
   for (const p of r.preguntas) {
-    filas.push(conOpciones(p) ? [`select_one ${p.id}_op`, p.id, limpio(p.pregunta), ayudaDe(e, p), "yes", "", "", "", ""] : [p.decimales ? "decimal" : "integer", p.id, limpio(p.pregunta), ayudaDe(e, p), "yes", "", limitesX(p), avisoDe(e, p.decimales ? "decimal" : "entero", { mínimo: p.minimo, máximo: p.maximo }), ""]);
+    const abre = condicionesDe(d, p).map((c) => cumpleX(d, c)).join(" and ");
+    filas.push(conOpciones(p) ? [`select_one ${p.id}_op`, p.id, limpio(p.pregunta), ayudaDe(e, p), "yes", abre, "", "", ""] : [p.decimales ? "decimal" : "integer", p.id, limpio(p.pregunta), ayudaDe(e, p), "yes", abre, limitesX(p), avisoDe(e, p.decimales ? "decimal" : "entero", { mínimo: p.minimo, máximo: p.maximo }), ""]);
     for (const x of p.opciones ?? []) choices.push([`${p.id}_op`, x.valor, limpio(x.rotulo)]);
   }
   for (const v of enFormulario(e).filter((x) => x.resume?.grupo === r.id)) {
     // Con un "no sabe" que cuenta como sin dato, marca a quien puede cumplir o no: el resumen queda en blanco, como en la base
-    const conds = v.resume.que === "suma" ? [{ v: v.resume.de }] : v.resume.si, ns = conds.map((c) => noSabeX(variableDe(d, c.v), S(c.v)));
-    if (ns.some((x) => x.length)) { const n = idDesde(`${v.id} sin`, usados); usados.push(n); faltan.set(v.id, n); const puede = v.resume.que === "suma" ? [] : conds.map((c, k) => o([...ns[k], cumpleX(d, c)])); filas.push(["calculate", n, `${nombreVariable(v)}, sin dato`, "", "", "", "", "", `if(${[...puede, o([...new Set(ns.flat())])].join(" and ")}, 1, 0)`]); }
-    if (v.resume.que === "suma") { suma.set(v.id, v.resume.de); continue; }
+    const suma1 = v.resume.que === "suma" && variableDe(d, v.resume.de), conds = suma1 ? [] : v.resume.si, no = (suma1 ? noCorresponde(d, suma1.id) : conds.flatMap((c) => noCumple(d, c))), si = suma1 ? tieneX(d, suma1.id) : conds.map((c) => cumpleX(d, c)).join(" and ");
+    if (usadasEn(r, [v]).some((p) => codigosSinDato(p).length)) { const n = idDesde(`${v.id} sin`, usados); usados.push(n); faltan.set(v.id, n); filas.push(["calculate", n, `${nombreVariable(v)}, sin dato`, "", "", "", "", "", `if(not(${si})${no.length ? ` and not(${[...new Set(no)].join(" or ")})` : ""}, 1, 0)`]); }
+    if (suma1 && !condicionesDe(d, suma1).length) { suma.set(v.id, suma1.id); continue; }
     const n = idDesde(`${v.id} uno`, usados); usados.push(n); suma.set(v.id, n);
-    filas.push(["calculate", n, nombreVariable(v), "", "", "", "", "", `if(${v.resume.si.map((c) => cumpleX(d, c)).join(" and ")}, 1, 0)`]);
+    filas.push(["calculate", n, nombreVariable(v), "", "", "", "", "", suma1 ? `if(${S(suma1.id)} != '', ${S(suma1.id)}, 0)` : `if(${si}, 1, 0)`]); // sumar un blanco no da número
   }
   return { filas: [...filas, ["end_repeat", "", "", "", "", "", "", "", ""]], suma, faltan };
 }

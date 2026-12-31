@@ -75,7 +75,7 @@ function Registro({ r, e, orden, ir }) {
 function DeCadaUno({ t: { grupo, preguntas, filas } }) {
   const uno = nombreRepeticion(grupo), M = uno.replace(/^./, (x) => x.toUpperCase());
   return <section><h3>Respuestas por {uno}</h3><div className="tabla-caja tabla-caja--libre" tabIndex={0} role="region" aria-label={`Respuestas por ${uno}`}><table className="tabla"><thead><tr><th scope="col">{M}</th>{preguntas.map((p) => <th key={p.id} scope="col">{nombreVariable(p)}</th>)}</tr></thead><tbody>
-    {filas.map((f, k) => <tr key={k}><th scope="row">{k + 1}</th>{f.map((x, j) => <td key={j}>{x.estado === "decidido" ? <DePersona title={`Llegó como "${x.crudo}"`}>{x.texto || "Sin dato"}</DePersona> : x.texto || <span className="apagado">{x.estado === "vacio" ? "En blanco" : "Por revisar"}</span>}{x.estado === "revisar" && <small>Llegó como "{x.crudo}"</small>}</td>)}</tr>)}</tbody></table></div></section>;
+    {filas.map((f, k) => <tr key={k}><th scope="row">{k + 1}</th>{f.map((x, j) => <td key={j}>{x.estado === "decidido" ? <DePersona title={`Llegó como "${x.crudo}"`}>{x.texto || "Sin dato"}</DePersona> : x.texto || <span className="apagado">{{ vacio: "En blanco", noCorresponde: "No corresponde", estandar: "Sin dato" }[x.estado] ?? "Por revisar"}</span>}{x.estado === "revisar" && <small>Llegó como "{x.crudo}"</small>}</td>)}</tr>)}</tbody></table></div></section>;
 }
 
 function Celda({ v, r, e }) {

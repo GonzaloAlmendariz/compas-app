@@ -1,0 +1,34 @@
+// Formularios que no hizo Compás: otras formas de escribir columnas, tipos, límites, condiciones y cálculos que Kobo también acepta. Todos inventados.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { leerXlsform } from "../src/datos/leer-xlsform.js";
+
+const CHOICES = { nombre: "choices", filas: [["list name", "name", "label"], ["yn", "1", "Sí"], ["yn", "0", "No"], ["agua", "red", "Red pública"], ["agua", "pozo", "Pozo"], ["agua", "rio", "Río"], ["fr", "1", "Nunca"], ["fr", "2", "A veces"], ["fr", "3", "Siempre"]] };
+const leido = (cab, ...filas) => { const x = leerXlsform([{ nombre: "survey", filas: [cab, ...filas] }, CHOICES]); return { ...x, de: (id) => x.preguntas.find((p) => p.variable.id === id)?.variable, aviso: (id) => x.preguntas.find((p) => p.variable.id === id)?.avisos.join(" | ") }; };
+
+test("formularios ajenos: otros nombres de columnas y tipos, y preguntas desactivadas", () => {
+  const x = leido(["type", "name", "label", "relevance", "constraint", "constraint message", "disabled"], ["Select one yn", "tiene", "¿Tiene agua?", "", "", "", ""], ["select one from agua", "origen", "¿De dónde?", "${tiene} = 1", "", "", ""], ["select all that apply agua", "otras", "¿Qué otras usa?", "", "", "", ""],
+    ["integer", "gente", "¿Cuántos son?", "", ".>0 and .<=30", "", ""], ["integer", "vieja", "Retirada", "", "", "", "yes"], ["integer", "ingreso", "Ingreso", "", "(. >= 0 and . <= 900) or . = 999 or . = 998", "", ""]);
+  assert.deepEqual(x.preguntas.map((p) => [p.variable.id, p.variable.clase]), [["tiene", "opciones"], ["origen", "opciones"], ["otras", "multiple"], ["gente", "entero"], ["ingreso", "entero"]]);
+  assert.deepEqual(x.de("origen").si, { v: "tiene", vals: ["1"] }); assert.deepEqual([x.de("gente").minimo, x.de("gente").maximo], [1, 30]); assert.deepEqual(x.omitidas, [{ nombre: "Retirada", motivo: "Está desactivada en el archivo" }]);
+  assert.deepEqual([x.de("ingreso").minimo, x.de("ingreso").maximo, x.de("ingreso").noSabe], [0, 900, 999]); assert.match(x.aviso("ingreso"), /También admitía 998/);
+});
+test("formularios ajenos: una condición que pide que haya respuesta, y un límite con decimales en un número entero", () => {
+  const x = leido(["type", "name", "label", "relevant"], ["select_one yn", "a", "A", ""], ["integer", "n", "N", ""], ["integer", "b", "B", "${a} != ''"], ["integer", "c", "C", "string-length(${n}) > 0"], ["integer", "d", "D", "${n} > 5.5"], ["integer", "f", "F", "${n} < 5.5"]);
+  assert.deepEqual(["b", "c", "d", "f"].map((id) => x.de(id).si), [{ v: "a", vals: ["1", "0"] }, { v: "n", op: ">=", n: 0 }, { v: "n", op: ">=", n: 6 }, { v: "n", op: "<=", n: 5 }]);
+});
+test("formularios ajenos: cálculos con round, number o un cero en lugar de blanco, y la comparación sola", () => {
+  const c = (t) => { const x = leido(["type", "name", "label", "calculation"], ["integer", "a", "A", ""], ["integer", "b", "B", ""], ["select_one yn", "s", "S", ""], ["calculate", "k", "Cálculo", t]), v = x.de("k"); return v ? [v.a, v.op, v.b, x.aviso("k")] : x.indicadores.map((i) => i.indicador.cond.map((y) => y.vals ?? [y.op, y.n])).flat() ?? null; };
+  assert.deepEqual(c("round(${a} div ${b}, 2)"), ["a", "div", "b", "El archivo redondeaba el resultado. Aquí se usa completo"]); assert.deepEqual(c("number(${a}) * number(${b})"), ["a", "por", "b", ""]);
+  assert.deepEqual(c("if(${b} > 0, ${a} div ${b}, 0)"), ["a", "div", "b", "El archivo ponía cero si no se podía calcular. Aquí queda sin dato"]); assert.deepEqual(c("if(${b} > 0, ${a} div ${b}, 5)"), []);
+  assert.deepEqual(c("${s} = '1'"), [["1"]]); assert.deepEqual(c("if(${s}='1', '1', '0')"), [["1"]]); assert.deepEqual(c("int(${a} div ${b})"), []);
+});
+test("formularios ajenos: una repetición sin número pregunta antes cuántos son, y las preguntas propias de Kobo", () => {
+  const x = leido(["type", "name", "label", "appearance", "kobo--score-choices", "calculation"], ["begin_score", "trato", "Trato recibido", "", "fr", ""], ["score__row", "trato_1", "En la posta", "", "", ""], ["score__row", "trato_2", "En la escuela", "", "", ""], ["end_score", "", "", "", "", ""],
+    ["begin group", "tabla", "Costumbres", "table-list", "", ""], ["select_one fr", "cab", "Marca una", "label", "", ""], ["select_one fr", "lava", "Lava", "list-nolabel", "", ""], ["end group", "", "", "", "", ""], ["begin_rank", "orden", "Prioridades", "", "", ""], ["rank__level", "o1", "Primera", "", "", ""], ["end_rank", "", "", "", "", ""],
+    ["begin repeat", "miembro", "Persona", "", "", ""], ["integer", "edad", "Edad", "", "", ""], ["calculate", "menor", "Menor", "", "", "if(${edad} < 18, 1, 0)"], ["end repeat", "", "", "", "", ""], ["calculate", "son", "Personas", "", "", "count(${miembro})"], ["calculate", "menores", "Menores de edad", "", "", "sum(${menor})"],
+    ["begin repeat", "fotos", "Fotos", "", "", ""], ["image", "foto", "Foto", "", "", ""], ["end repeat", "", "", "", "", ""]);
+  assert.deepEqual(x.preguntas.map((p) => p.variable.id), ["trato_1", "trato_2", "lava", "son", "menores"]); assert.deepEqual(x.secciones.map((s) => [s.nombre, s.pantalla]), [["Trato recibido", true], ["Costumbres", true]]);
+  assert.match(x.aviso("son"), /no preguntaba cuántos son/); assert.deepEqual([x.repeticiones[0].veces, x.repeticiones[0].varios, x.de("menores").resume.si[0].n], ["son", "personas", 17]); assert.ok(!("propuesta" in x.de("son")));
+  assert.deepEqual(x.omitidas.map((o) => o.nombre), ["Prioridades", "Foto"]);
+});

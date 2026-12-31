@@ -5,7 +5,7 @@ import { JSDOM } from "jsdom";
 import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
 import { leerXlsform, traerPreguntas } from "../src/datos/leer-xlsform.js";
 import { escribirXlsx } from "../src/datos/xlsx.js";
-import { validarEstandar } from "../src/dominio/medicion/estandar.js";
+import { saltosDe, validarEstandar } from "../src/dominio/medicion/estandar.js";
 import { ordenar, revision } from "../src/dominio/medicion/ordenar.js";
 import { conResumenes } from "../src/dominio/medicion/repeticiones.js";
 import { xlsform } from "../src/dominio/medicion/xlsform.js";
@@ -20,6 +20,7 @@ function estudio(r) {
   const n = (a, b) => a + Math.floor(r() * (b - a + 1)), de = (l) => l[n(0, l.length - 1)], v0 = estudioVacio("azar"), seccion = r() < 0.5 && { seccion: "s1" }; let serie = 0;
   const preguntas = PREGUNTAS.map(([id, clase, nombre, pregunta, a, b]) => ({ id, clase, nombre, pregunta, ayuda: r() < 0.3 ? "Pregunta a cada persona." : "", ...(clase === "entero" ? { minimo: a, maximo: b, unidad: "", ...(r() < 0.5 && { noSabe: 999 }) } : { opciones: [...a.map((rotulo, k) => ({ valor: `o${k}`, rotulo })), ...(r() < 0.5 ? [{ valor: "ns", rotulo: "No sabe", ...(r() < 0.7 && { sinDato: true }) }] : [])] }) }));
   const cond = (p) => ({ id: `c${serie++}`, v: p.id, ...(p.opciones ? { vals: [de(p.opciones.filter((o) => !o.sinDato)).valor] } : { op: de([">=", "<="]), n: n(5, 60) }) });
+  preguntas.forEach((p, k) => { if (!k || r() < 0.5) return; const c = [cond(preguntas[n(0, k - 1)])]; if (k > 1 && r() < 0.3) { const d = cond(preguntas[n(0, k - 1)]); if (d.v !== c[0].v) c.push(d); } const l = c.map(({ id, ...x }) => x); Object.assign(p, { si: l[0], ...(l[1] && { ademas: l.slice(1) }) }); });
   const resumen = (k) => { const suma = r() < 0.3, p = preguntas[de([0, 2])]; return { id: `r_${k}`, clase: "entero", nombre: `Resumen ${k}`, pregunta: "", ayuda: "", minimo: 0, maximo: suma ? 1000 : 12, unidad: "", tramos: [0], ...seccion, resume: suma ? { grupo: "personas", que: "suma", de: p.id } : { grupo: "personas", que: "cumplen", si: [...preguntas].sort(() => r() - 0.5).slice(0, n(1, 3)).map(cond) } }; };
   const variables = [{ ...v0.variables[0], id: "codigo", pregunta: "Código del hogar", prefijo: "", cifras: 0 }, { id: "son", clase: "entero", nombre: "Integrantes", pregunta: "¿Cuántas personas viven aquí?", ayuda: "", minimo: 0, maximo: 12, unidad: "", tramos: [0], ...seccion }, resumen(1), resumen(2), resumen(3)];
   const i = { origen: "", meta: null, une: "todas", cond: [], base: [], num: null, den: null };
@@ -28,16 +29,16 @@ function estudio(r) {
 /** Llena la hoja survey con su repetición, como el equipo de campo. { fila: respuestas y cálculos del hogar, gente: [respuestas de cada persona] } */
 function llenar(e, survey, r) {
   const c = Object.fromEntries(survey[0].map((x, k) => [x, k])), a = survey.findIndex((f) => f[0] === "begin_repeat"), z = survey.findIndex((f) => f[0] === "end_repeat"), son = Math.floor(r() * 6), fila = { son: String(son) }, sabe = r() < 0.5, dentro = survey.slice(a + 1, z);
-  const gente = Array.from({ length: son }, () => { const x = {}; for (const f of dentro) { if (f[0] === "calculate") { x[f[1]] = String(evaluar(f[c.calculation], (n) => x[n] ?? "")); continue; } const p = e.repeticiones[0].preguntas.find((y) => y.id === f[1]), l = p.opciones?.filter((o) => !sabe || !o.sinDato);
+  const gente = Array.from({ length: son }, () => { const x = {}; for (const f of dentro) { if (f[0] === "calculate") { x[f[1]] = String(evaluar(f[c.calculation], (n) => x[n] ?? "")); continue; } if (f[c.relevant] && !evaluar(f[c.relevant], (n) => x[n] ?? "")) continue; const p = e.repeticiones[0].preguntas.find((y) => y.id === f[1]), l = p.opciones?.filter((o) => !sabe || !o.sinDato);
     x[p.id] = l ? l[Math.floor(r() * l.length)].valor : p.noSabe && !sabe && r() < 0.3 ? "999" : String(p.minimo + Math.floor(r() * (p.maximo - p.minimo + 1))); if (!p.opciones) assert.ok(evaluar(f[c.constraint], () => "", x[p.id])); } return x; });
-  for (const f of survey.slice(z + 1)) if (f[0] === "calculate") fila[f[1]] = String(evaluar(f[c.calculation], (n) => (gente.length && n in gente[0]) || dentro.some((g) => g[1] === n) ? gente.map((x) => x[n]) : fila[n] ?? ""));
+  for (const f of survey.slice(z + 1)) if (f[0] === "calculate") fila[f[1]] = String(evaluar(f[c.calculation], (n) => (gente.length && n in gente[0]) || dentro.some((g) => g[1] === n) ? gente.flatMap((x) => (x[n] === undefined ? [] : [x[n]])) : fila[n] ?? ""));
   return { fila, gente };
 }
 const num = (x) => (x === "" || x === undefined || Number.isNaN(Number(x)) ? x ?? "" : Number(x));
 test("integrantes: el resumen del formulario es el de la base, desde dos hojas de Kobo, en 60 estudios al azar", async () => {
   for (let s = 1; s <= Number(process.env.CASOS ?? 60); s++) {
     const r = azar(s * 7907), e = estudio(r), survey = xlsform(e, "1")[0].filas, grupo = s % 2 && e.secciones.length ? "s_personas_del_hogar/" : "", textos = s % 3 === 0, conCalculos = s % 4 !== 0; assert.deepEqual(validarEstandar(e), [], `semilla ${s}`);
-    const hogares = Array.from({ length: 12 }, (_, k) => ({ ...llenar(e, survey, r), codigo: `C${k + 1}` })), propias = ["r_1", "r_2", "r_3"], P = e.repeticiones[0].preguntas.filter((p) => survey.some((f) => f[1] === p.id)), rot = (p, x) => (p.opciones && textos ? p.opciones.find((o) => o.valor === x).rotulo : num(x));
+    const hogares = Array.from({ length: 12 }, (_, k) => ({ ...llenar(e, survey, r), codigo: `C${k + 1}` })), propias = ["r_1", "r_2", "r_3"], P = e.repeticiones[0].preguntas.filter((p) => survey.some((f) => f[1] === p.id)), rot = (p, x) => (p.opciones && textos ? p.opciones.find((o) => o.valor === x)?.rotulo ?? "" : num(x));
     const principal = [["start", textos ? "Código del hogar" : "codigo", grupo + (textos ? "¿Cuántas personas viven aquí?" : "son"), ...(conCalculos ? propias.map((n) => grupo + n) : []), "_id", "_index"], ...hogares.map((h, k) => ["2026-05-01", h.codigo, Number(h.fila.son), ...(conCalculos ? propias.map((n) => num(h.fila[n])) : []), 900 + k, k + 1])]; let j = 0;
     const hija = [[...P.map((p) => `${grupo}personas/${textos ? p.pregunta : p.id}`), "_index", "_parent_table_name", "_parent_index"], ...hogares.flatMap((h, k) => h.gente.map((x) => [...P.map((p) => rot(p, x[p.id])), ++j, "Azar", k + 1]))];
     const bytes = escribirXlsx([{ nombre: "Azar", filas: principal }, { nombre: "personas", filas: hija }]), previa = await leerPrevia(e, { name: "Azar.xlsx", arrayBuffer: async () => Uint8Array.from(bytes).buffer }), con = { ...e, ...alCargar(e, { ...previa, medicion: "base" }, "2026-05-02").cambio }, o = ordenar(con);
@@ -51,7 +52,7 @@ test("integrantes: el resumen del formulario es el de la base, desde dos hojas d
 });
 test("integrantes: el formulario y la ficha leídos de nuevo dan los mismos cálculos, en 60 estudios al azar", () => {
   for (let s = 1; s <= 60; s++) {
-    const e = estudio(azar(s * 7907)), h = xlsform(e, "1"), x = leerXlsform(h), t = traerPreguntas({ ...estudioVacio("azar"), nombre: "Azar", variables: e.variables.slice(0, 1) }, x, ["r_1", "r_2", "r_3"]).estudio, de = (y) => y.preguntas.map((p) => [p.id, p.ayuda, p.noSabe, p.opciones?.map((o) => [o.valor, Boolean(o.sinDato)])]);
+    const e = estudio(azar(s * 7907)), h = xlsform(e, "1"), x = leerXlsform(h), t = traerPreguntas({ ...estudioVacio("azar"), nombre: "Azar", variables: e.variables.slice(0, 1) }, x, ["r_1", "r_2", "r_3"]).estudio, de = (y) => y.preguntas.map((p) => [p.id, p.ayuda, p.noSabe, saltosDe(p).map(({ v, vals, op, n }) => [v, vals, op, n]), p.opciones?.map((o) => [o.valor, Boolean(o.sinDato)])]);
     assert.deepEqual(x.omitidas, [], `semilla ${s}`); const usadas = new Set(h[0].filas.map((f) => f[1])), r = e.repeticiones[0];
     assert.deepEqual(de(t.repeticiones[0]), de({ preguntas: r.preguntas.filter((p) => usadas.has(p.id)) }), `semilla ${s}`);
     const calculos = (y) => xlsform({ ...y, indicadores: e.indicadores }, "1")[0].filas.filter((f) => f[0] === "calculate" || /personas/.test(f[1])).map((f) => [f[1], f[8], f[9]]); assert.deepEqual(calculos(t), calculos(e), `semilla ${s}`);

@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { MEDICIONES, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaDe, enunciado, admite, reglaNumero } from "../../dominio/medicion/estandar.js";
 import { incluyeOtro, juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../dominio/medicion/reglas.js";
+import { correspondeAdentro } from "./constructor/repetir.jsx";
 import { enUso, nombreRepeticion, resumenEnTexto } from "../../dominio/medicion/repeticiones.js";
 import { conTablas, vecesEn, avisoDe, blancosDe, crearTranscripcion, guardarRegistro, porResponder, quitarRegistro, registroDe, tablasDe } from "../../dominio/medicion/transcripcion.js";
 import { bloques } from "../../dominio/medicion/xlsform.js";
@@ -76,7 +77,7 @@ export function Transcripcion({ e, f, ir }) {
 function TablaRepetida({ g, n, filas, alCambiar }) {
   const poner = (k, id, x) => alCambiar(Array.from({ length: Math.max(n, filas.length) }, (_, j) => (j === k ? { ...filas[j], [id]: x } : filas[j] ?? {}))), uno = nombreRepeticion(g).replace(/^./, (x) => x.toUpperCase());
   return !n ? null : <div className="tabla-caja tabla-caja--libre" tabIndex={0} role="region" aria-label={`Respuestas por cada ${nombreRepeticion(g)}`}><table className="tabla"><thead><tr><th scope="col">{uno}</th>{g.preguntas.map((p) => <th key={p.id} scope="col">{p.pregunta}</th>)}</tr></thead><tbody>
-    {Array.from({ length: n }, (_, k) => <tr key={k}><th scope="row">{k + 1}</th>{g.preguntas.map((p) => { const x = filas[k]?.[p.id], rotulo = `${nombreVariable(p)}, ${k + 1}`; return <td key={p.id}>{p.opciones ? <select aria-label={rotulo} value={x ?? ""} onChange={(y) => poner(k, p.id, y.target.value || undefined)}><option value="">Elegir</option>{p.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}</select>
+    {Array.from({ length: n }, (_, k) => <tr key={k}><th scope="row">{k + 1}</th>{g.preguntas.map((p) => { const x = filas[k]?.[p.id], rotulo = `${nombreVariable(p)}, ${k + 1}`; const toca = correspondeAdentro(g, filas[k], p); if (toca !== true && limpio(x) === "") return <td key={p.id} className="apagado">{toca === false && "No corresponde"}</td>; return <td key={p.id}>{p.opciones ? <select aria-label={rotulo} value={x ?? ""} onChange={(y) => poner(k, p.id, y.target.value || undefined)}><option value="">Elegir</option>{p.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}</select>
       : <><CampoNumero aria-label={rotulo} valor={x} alCambiar={(y) => poner(k, p.id, y)} unidad={p.unidad} />{typeof x === "number" && !admite(p, x) && <small className="tono--medio">Debe ser {reglaNumero(p)}</small>}</>}</td>; })}</tr>)}</tbody></table></div>;
 }
 

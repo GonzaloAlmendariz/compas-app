@@ -23,8 +23,8 @@ export function hojasDeFicha(e) {
       ...e.variables.map((v) => [v.id, esConteo(v) ? CONTEO : v.resume ? RESUMEN : CLASE[v.clase], v.cruce ? "Sí" : "", v.nombre ?? "", v.pregunta, v.ayuda, v.minimo ?? "", v.maximo ?? "", v.unidad ?? "", v.tramos?.join(", ") ?? "", v.prefijo ?? "", v.cifras ?? "", ...segunDe(e, v), v.clase === "calculada" && !esConteo(v) ? `${v.a} ${SIGNO[v.op]} ${v.b}` : v.resume ? (v.resume.que === "suma" ? `Suma de ${v.resume.de ?? ""}` : `Cuántos de ${v.resume.grupo}`) : "", v.seccion ?? "", v.decimales ? "Sí" : "", v.noSabe ?? ""])] },
     { nombre: "opciones", anchos: [22, 34, 24, 22, 18, 20, 20, 24], filas: [["Variable", "Opción", "Nombre en Kobo", "No se combina", "Pide especificar", "Según", "Aparece con", "Cuenta como sin dato"], ...[...e.variables, ...repeticionesDe(e).flatMap((r) => r.preguntas)].flatMap((v) => (v.opciones ?? []).map((o) => [v.id, o.rotulo, o.valor, o.sola ? "Sí" : "", o.especifica ? "Sí" : "", v.segun ?? "", o.de ?? "", o.sinDato ? "Sí" : ""]))] },
     { nombre: "secciones", anchos: [18, 44, 24, 30, 20], filas: [["Sección", "Nombre", "Se pregunta según", "Con respuesta", "En una pantalla"], ...(e.secciones ?? []).map((s) => [s.id, s.nombre, ...segunDe(e, s), s.pantalla ? "Sí" : ""])] },
-    ...(repeticionesDe(e).length ? [{ nombre: "repetidas", anchos: [22, 18, 18, 24, 22, 14, 26, 50, 50, 10, 10, 14, 12, 20], filas: [["Grupo", "En singular", "En plural", "Se repite según", "Variable", "Tipo", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Unidad", "Decimales", "Código si no sabe"],
-      ...repeticionesDe(e).flatMap((r) => r.preguntas.map((p) => [r.id, r.uno, r.varios, r.veces, p.id, CLASE[p.clase], p.nombre, p.pregunta, p.ayuda, p.minimo ?? "", p.maximo ?? "", p.unidad ?? "", p.decimales ? "Sí" : "", p.noSabe ?? ""]))] }] : []),
+    ...(repeticionesDe(e).length ? [{ nombre: "repetidas", anchos: [22, 18, 18, 24, 22, 14, 26, 50, 50, 10, 10, 14, 12, 20, 24, 30], filas: [["Grupo", "En singular", "En plural", "Se repite según", "Variable", "Tipo", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Unidad", "Decimales", "Código si no sabe", "Se pregunta según", "Con respuesta"],
+      ...repeticionesDe(e).flatMap((r) => r.preguntas.map((p) => [r.id, r.uno, r.varios, r.veces, p.id, CLASE[p.clase], p.nombre, p.pregunta, p.ayuda, p.minimo ?? "", p.maximo ?? "", p.unidad ?? "", p.decimales ? "Sí" : "", p.noSabe ?? "", ...segunDe(interior(r), p)]))] }] : []),
     { nombre: "coherencia", anchos: [24, 20, 24, 24, 24, 60], filas: [["Variable", "Respuesta", "Debe ser", "Otra variable", "Otra respuesta", "Mensaje"], ...reglasDe(e).filter((r) => !faltaEnRegla(e, r)).map((r) => (r.tipo === "comparar" ? [r.a, "", COMPARA[r.op], r.b, "", r.mensaje] : [r.si.v, pide(e, r.si), "", r.debe.v, pide(e, r.debe), r.mensaje]))] },
     { nombre: "control", anchos: [20, 18, 12, 60, 50, 12], filas: [["Dato", "Tipo", "Lugar", "Pregunta", "Ayuda", "Obligatorio"], ...controlesDe(e).map((c) => [c.id, CONTROLES[c.clase].nombre, c.al === "final" ? "Final" : "Inicio", c.pregunta, c.ayuda, c.obligatorio ? "Sí" : ""])] },
     ...(idiomasDe(e).length ? [hojaDeTextos(e)] : []),
@@ -68,6 +68,12 @@ export function fichaDesdeHojas(hojas) {
     return { v, op: m[1] ?? "=", n: numero(m[2]) };
   };
   const varias = (segun, texto, donde) => { const r = limpio(texto).split(/\s*\|\s*/); return segun.split(/\s*\|\s*/).filter(Boolean).map((v, k) => condicion(existe(v, donde), r[k] ?? "")); };
+  for (const f of hojaP ? filas(hojaP) : []) { // su condición es sobre otra pregunta anterior del mismo grupo
+    const segun = limpio(f["se pregunta segun"]); if (!segun) continue;
+    const r = repeticiones.find((x) => x.id === limpio(f.grupo)), k = r.preguntas.findIndex((p) => p.id === limpio(f.variable)), l = segun.split(/\s*\|\s*/).filter(Boolean), t = limpio(f["con respuesta"]).split(/\s*\|\s*/);
+    for (const v of l) if (!r.preguntas.slice(0, k).some((p) => p.id === v)) throw new Error(`En la hoja "repetidas", "${r.preguntas[k].id}" depende de "${v}", que no está antes en su grupo`);
+    r.preguntas[k] = conSaltos(r.preguntas[k], l.map((v, j) => condicion(v, t[j] ?? "")));
+  }
   const hojaS = de("secciones"), secciones = (hojaS ? filas(hojaS) : []).map((s) => { const id = limpio(s.seccion), segun = limpio(s["se pregunta segun"]); return conSaltos({ id, nombre: limpio(s.nombre), ...(afirma(s["en una pantalla"]) && { pantalla: true }) }, varias(segun, s["con respuesta"], `La condición de la sección "${id}"`)); });
   const enSeccion = (s, id) => { if (!secciones.some((x) => x.id === s)) throw new Error(`La variable "${id}" nombra la sección "${s}", que no está en la hoja "secciones"`); return s; };
   const variables = filasV.map((f) => {

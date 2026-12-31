@@ -1,12 +1,14 @@
 // Lo que se pregunta por cada integrante, parcela o compra, y las variables que lo resumen para el registro.
 import { CircleDot, Hash, Plus, Repeat2, Trash2 } from "lucide-react";
-import { conOpciones, enFormulario, nombreVariable, variableDe } from "../../../dominio/medicion/estandar.js";
+import { aDato, conOpciones, enFormulario, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { enUso, interior, nombreRepeticion, repeticionDe, resumenesDe, usadasEn } from "../../../dominio/medicion/repeticiones.js";
+import { corresponde } from "../../../dominio/medicion/evaluar.js";
 import { condicionNueva } from "../../../dominio/medicion/editar.js";
 import { Boton, Campo, CampoNumero, cx } from "../../../ui/piezas.jsx";
+import { plural } from "../../../dominio/util.js";
 import { ListaDeOpciones } from "./opciones.jsx";
 import { CodigoNoSabe, SinDato } from "./sin-dato.jsx";
-import { Menu, Ranura, RanuraRespuesta } from "./ranura.jsx";
+import { Condiciones, Menu, Ranura, RanuraRespuesta } from "./ranura.jsx";
 
 const TIPOS = [{ id: "opciones", nombre: "Una opción" }, { id: "entero", nombre: "Número" }];
 /** Va debajo de la pregunta que dice cuántas veces se repite. */
@@ -22,7 +24,6 @@ export function Repeticion({ e, r, acciones: a }) {
     {suyos.length > 0 && <p className="apagado">Se resume en {suyos.map((v, k) => <span key={v.id}>{k > 0 && ", "}<button type="button" className="frase__variable" onClick={() => a.elegir({ tipo: "v", id: v.id })}>{v.nombre || "Resumen sin nombre"}</button></span>)}.</p>}
   </div>;
 }
-const plural = (t) => (/[aeiouáéó]$/i.test(t) ? `${t}s` : /z$/i.test(t) ? `${t.slice(0, -1)}ces` : /s$/i.test(t) ? t : `${t}es`);
 
 function Pregunta({ e, r, p, usada, acciones: a }) {
   const poner = (c) => a.repetida(r.id, p.id, c), I = conOpciones(p) ? CircleDot : Hash, n = nombreVariable(p);
@@ -34,7 +35,8 @@ function Pregunta({ e, r, p, usada, acciones: a }) {
       : <><div className="linea linea--campos"><Campo rotulo="Mínimo"><CampoNumero valor={p.minimo} alCambiar={(minimo) => poner({ minimo })} /></Campo><Campo rotulo="Máximo"><CampoNumero valor={p.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo></div>
         <label className="casilla"><input type="checkbox" checked={Boolean(p.decimales)} onChange={(x) => poner({ decimales: x.target.checked || undefined })} /><span>Admite decimales</span></label>
         <CodigoNoSabe v={p} alCambiar={(noSabe) => poner({ noSabe })} /></>}
-    <SinDato v={p} usada={(x) => resumenesDe(e, r.id).some((s) => s.resume.si?.some((c) => c.v === p.id && c.vals?.includes(x)))} alMarcar={(x, si) => poner({ opciones: p.opciones.map(({ sinDato: _, ...o }) => ({ ...o, ...((o.valor === x ? si : _) && { sinDato: true }) })) })} />
+    <SinDato v={p} usada={(x) => [...resumenesDe(e, r.id).flatMap((s) => s.resume.si ?? []), ...r.preguntas.flatMap(saltosDe)].some((c) => c.v === p.id && c.vals?.includes(x))} alMarcar={(x, si) => poner({ opciones: p.opciones.map(({ sinDato: _, ...o }) => ({ ...o, ...((o.valor === x ? si : _) && { sinDato: true }) })) })} />
+    {r.preguntas.indexOf(p) > 0 && <p className="frase">Se pregunta <Condiciones e={interior(r)} de={p} saltos={r.preguntas.slice(0, r.preguntas.indexOf(p))} rotulo="Condición de la pregunta" alCambiar={({ si, ademas }) => poner({ si, ademas })} /></p>}
     {!usada && <p className="apagado">Ningún resumen en uso la necesita: no entra al formulario.</p>}</li>;
 }
 
@@ -50,10 +52,12 @@ export function Resumen({ e, v, acciones: a }) {
     <p className="apagado">Kobo lo calcula con lo que se pregunta por cada {nombreRepeticion(r)}. En otra fuente se empareja con una columna.</p></div>;
 }
 
+/** Si a esa persona le corresponde la pregunta, con lo que ya contestó. null si falta la respuesta que lo decide. */
+export const correspondeAdentro = (g, f, p) => corresponde(interior(g), { valores: Object.fromEntries(g.preguntas.map((q) => [q.id, aDato(q, f?.[q.id])])) }, p);
 /** Las preguntas repetidas en la prueba de llenado, tantas veces como dice la respuesta. */
 export function RepetidasEnTelefono({ e, v, r, responder }) {
   const n = Math.min(typeof r[v.id] === "number" ? r[v.id] : 0, 12);
   return n < 1 ? null : enUso(e).filter((g) => g.veces === v.id).map((g) => { const filas = r[`rep:${g.id}`] ?? [], poner = (k, id, x) => responder(`rep:${g.id}`, Array.from({ length: Math.max(n, filas.length) }, (_, j) => (j === k ? { ...filas[j], [id]: x } : filas[j] ?? {})));
-    return Array.from({ length: n }, (_, k) => <div key={`${g.id}${k}`} className="telefono__repite"><h5>{nombreRepeticion(g).replace(/^./, (x) => x.toUpperCase())} {k + 1} de {r[v.id]}</h5>{g.preguntas.map((p) => <fieldset key={p.id}><legend>{p.pregunta || "Sin pregunta"}</legend>
+    return Array.from({ length: n }, (_, k) => <div key={`${g.id}${k}`} className="telefono__repite"><h5>{nombreRepeticion(g).replace(/^./, (x) => x.toUpperCase())} {k + 1} de {r[v.id]}</h5>{g.preguntas.filter((p) => correspondeAdentro(g, filas[k], p) === true).map((p) => <fieldset key={p.id}><legend>{p.pregunta || "Sin pregunta"}</legend>
       {p.opciones ? p.opciones.map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${p.id}-${k}`} checked={filas[k]?.[p.id] === o.valor} onChange={() => poner(k, p.id, o.valor)} /><span>{o.rotulo}</span></label>) : <CampoNumero aria-label={`${p.pregunta || nombreVariable(p)}, ${k + 1}`} valor={filas[k]?.[p.id]} alCambiar={(x) => poner(k, p.id, x)} unidad={p.unidad} />}</fieldset>)}</div>); });
 }

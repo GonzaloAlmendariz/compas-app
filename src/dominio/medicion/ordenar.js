@@ -11,8 +11,8 @@
 // 9. Un resumen se calcula con lo que contestó cada integrante, si la fuente lo trae. Lo que no está en el estándar se decide sobre esa respuesta. Si falta una que hace falta, vale el resumen que trajo el archivo.
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { clave, enIdiomas, limpio } from "../util.js";
-import { aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
-import { claveTabla, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
+import { aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, saltosDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { claveTabla, interior, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
 import { laQuePide, partes } from "./especificar.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
 import { aportaRegistro, completos, corresponde, papel, valorDe } from "./evaluar.js";
@@ -139,16 +139,19 @@ export function resumenDeFila(e, v, r, decisiones = e.valores) {
   const dudas = [], suyas = usadasEn(g, [v]), filas = l.map((f, k) => Object.fromEntries(suyas.map((p) => {
     const x = leer(p, f[p.id] ?? ""); if (!x.falta || x.falta === "vacio") return [p.id, x.valor];
     const c = claveRepetida(p, r.fuente.id, r.fila, k, f[p.id]), d = Object.hasOwn(decisiones, c) && (decisiones[c].valor === null || valido(p, decisiones[c].valor)) ? decisiones[c] : null;
-    dudas.push({ clave: c, pregunta: p, crudo: limpio(f[p.id]), falta: x.falta, propuesta: x.propuesta ?? null, decision: d });
+    dudas.push({ k, clave: c, pregunta: p, crudo: limpio(f[p.id]), falta: x.falta, propuesta: x.propuesta ?? null, decision: d });
     return [p.id, d ? aDato(p, d.valor) : undefined];
   })));
+  const d = interior(g), toca = (k, p) => corresponde(d, { valores: filas[k] }, p); // lo que no le correspondía a esa persona no se revisa
   const son = r.valores[g.veces], valor = l.length === son ? resumir(e, v, filas) : null;
-  return { valor, sinDato: valor === null && l.length === son && filas.every((f) => suyas.every((p) => f[p.id] !== undefined)), dudas: l.length === son ? dudas : [], entre: valor === null && son >= l.length ? rangoDeResumen(e, v, filas, son - l.length) : null };
+  return { valor, sinDato: valor === null && l.length === son && filas.every((f, k) => suyas.every((p) => f[p.id] !== undefined || toca(k, p) !== true)), dudas: l.length === son ? dudas.filter((x) => toca(x.k, x.pregunta) !== false) : [], entre: valor === null && son >= l.length ? rangoDeResumen(e, v, filas, son - l.length) : null };
 }
-/** Lo que contestó cada integrante de un registro, para leerlo: [{ grupo, preguntas, filas: [[{ texto, crudo, estado: "estandar" | "decidido" | "revisar" | "vacio" }]] }]. */
+/** Lo que contestó cada integrante de un registro, para leerlo: [{ grupo, preguntas, filas: [[{ texto, crudo, estado: "estandar" | "decidido" | "revisar" | "vacio" | "noCorresponde" }]] }]. */
 export const respuestasDeAdentro = (e, r) => repeticionesDe(e).filter((g) => r.crudo[claveTabla(g)]?.length).map((g) => {
   const l = r.crudo[claveTabla(g)], preguntas = g.preguntas.filter((p) => l.some((f) => limpio(f[p.id])));
+  const dice = (p, f, k) => { const x = leer(p, f[p.id] ?? ""); return x.falta ? aDato(p, e.valores[claveRepetida(p, r.fuente.id, r.fila, k, f[p.id])]?.valor) : x.valor; };
   return { grupo: g, preguntas, filas: l.map((f, k) => preguntas.map((p) => {
+    if (saltosDe(p).length && corresponde(interior(g), { valores: Object.fromEntries(g.preguntas.map((q) => [q.id, dice(q, f, k)])) }, p) === false) return { crudo: limpio(f[p.id]), texto: "", estado: "noCorresponde" };
     const crudo = limpio(f[p.id]), x = leer(p, f[p.id] ?? ""), d = x.falta && x.falta !== "vacio" ? e.valores[claveRepetida(p, r.fuente.id, r.fila, k, f[p.id])] : null;
     return { crudo, texto: x.falta ? mostrar(p, d?.valor) : mostrar(p, x.valor), estado: !x.falta ? "estandar" : x.falta === "vacio" ? "vacio" : d ? "decidido" : "revisar" };
   })) };

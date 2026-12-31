@@ -77,6 +77,7 @@ test("repeticiones: en la app se crean desde un número y se resumen", async () 
   await a.pulsar("Resumen"); const v = est().variables.find((x) => x.resume); assert.equal(v.maximo, ESTUDIO_EJEMPLO.variables.find((x) => x.id === est().repeticiones[0].veces).maximo);
   await a.pulsar(/^Condición del resumen/); await a.pulsar("dato"); assert.equal(est().variables.find((x) => x.resume).resume.si.length, 1);
   await a.escribir("Código si no se sabe", "999"); assert.equal(est().repeticiones[0].preguntas[0].noSabe, 999);
+  await a.pulsar(/^Pregunta que se repite/); await a.pulsar("Una opción"); await a.pulsar([...a.d.querySelectorAll(".repite__pregunta .ranura")].find((b) => b.textContent === "siempre")); await a.pulsar(/^Según/); assert.deepEqual(est().repeticiones[0].preguntas[1].si, { v: est().repeticiones[0].preguntas[0].id, op: ">=", n: null });
   await a.pulsar(/^Quitar las preguntas/); assert.deepEqual([est().repeticiones.length, est().variables.some((x) => x.resume)], [0, false]); a.w.close();
 });
 test("repeticiones: al transcribir, la tabla de integrantes calcula el resumen y se puede corregir", () => {

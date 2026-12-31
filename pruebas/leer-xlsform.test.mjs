@@ -24,14 +24,14 @@ const HOJAS = [
 
 test("leer XLSForm: preguntas, opciones, límites y secciones", () => {
   const x = leerXlsform(HOJAS), de = (id) => x.preguntas.find((p) => p.variable.id === id);
-  assert.equal(x.nombre, "Escuelas"); assert.deepEqual(x.preguntas.map((p) => p.variable.id), ["aulas", "area_total", "agua", "de_donde", "banos", "aulas_por_bano"]);
+  assert.equal(x.nombre, "Escuelas"); assert.deepEqual(x.preguntas.map((p) => p.variable.id), ["aulas", "area_total", "agua", "de_donde", "banos", "numero_alumno", "aulas_por_bano"]);
   assert.deepEqual([de("aulas").variable.minimo, de("aulas").variable.maximo, de("aulas").variable.pregunta], [1, 40, "¿Cuántas aulas hay?"]); // menor que 41
   assert.ok(de("area_total").variable.decimales); assert.match(de("area_total").avisos[0], /No tenía límites/);
   assert.deepEqual(de("de_donde").variable.si, { v: "agua", vals: ["1"] }); assert.deepEqual(de("de_donde").variable.opciones[2], { valor: "nada", rotulo: "Ninguna", sola: true });
   assert.deepEqual(x.secciones.map((s) => [s.nombre, s.si]), [["Aulas", null], ["Baños", { v: "de_donde", vals: ["red", "pozo"] }]]);
   const b = de("banos").variable; assert.deepEqual([b.si, b.ademas], [{ v: "aulas", op: ">=", n: 4 }, [{ v: "agua", vals: ["1"] }]]); // dos preguntas: deben cumplirse las dos
   assert.deepEqual([de("aulas_por_bano").variable.a, de("aulas_por_bano").variable.op], ["aulas", "div"]); assert.equal(x.codigo.id, "cod_escuela");
-  assert.deepEqual(x.omitidas.map((o) => o.motivo), ['Está en un grupo que se repite, "Alumno"', 'Falta su lista de opciones, "falta"', "Cálculo que no se puede leer como variable ni como indicador"]);
+  assert.deepEqual(x.omitidas.map((o) => o.motivo), ['Falta su lista de opciones, "falta"', "Cálculo que no se puede leer como variable ni como indicador"]);
 });
 test("leer XLSForm: condiciones que se entienden y las que no", () => {
   const vs = [{ id: "a", clase: "opciones", opciones: [{ valor: "x" }, { valor: "y" }, { valor: "z" }] }, { id: "m", clase: "multiple", opciones: [{ valor: "p" }, { valor: "q" }] }, { id: "n", clase: "entero" }, { id: "d", clase: "entero", decimales: true }], c = (t) => leerCondicion(t, (id) => vs.find((v) => v.id === id));

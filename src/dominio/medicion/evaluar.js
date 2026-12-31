@@ -31,9 +31,14 @@ export const corresponde = (e, r, v) => todas(condicionesDe(e, v).map((c) => cum
 const comparar = (op, x, n) => (op === ">=" ? x >= n : op === "<=" ? x <= n : x === n);
 /** true, false o null si falta el dato. */
 export function cumple(e, r, c) {
-  const d = valorDe(e, r, c.v);
-  if (d.estado !== "dato") return d.estado === "no" ? false : null;
-  const v = variableDe(e, c.v);
+  const d = valorDe(e, r, c.v), v = variableDe(e, c.v);
+  if (d.estado === "no") return false;
+  if (d.estado === "dato") return compara(v, c, d.x);
+  // No se sabe si la pregunta correspondía, pero la respuesta que llegó no cumple: en ningún caso cumpliría
+  const x = v && r.valores[c.v]; return v && v.clase !== "calculada" && r.codigo !== null && !r.distinto?.includes(c.v) && x !== null && x !== undefined && x !== "" && compara(v, c, x) === false ? false : null;
+}
+function compara(v, c, dato) {
+  const d = { x: dato };
   if (v.clase === "multiple") { const x = d.x.split(" "); return c.todas ? c.vals.every((y) => x.includes(y)) : c.vals.some((y) => x.includes(y)); }
   return conOpciones(v) ? c.vals.includes(d.x) : comparar(c.op, d.x, c.n);
 }

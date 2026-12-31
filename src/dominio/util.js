@@ -51,3 +51,5 @@ export const idDesde = (texto, usados = []) => {
   for (let i = 2; usados.includes(id); i++) id = `${base}_${i}`;
   return id;
 };
+/** Plural de una palabra. Vale como propuesta: quien usa la app lo puede corregir. */
+export const plural = (t) => (/[aeiouáéó]$/i.test(t) ? `${t}s` : /z$/i.test(t) ? `${t.slice(0, -1)}ces` : /s$/i.test(t) ? t : `${t}es`);

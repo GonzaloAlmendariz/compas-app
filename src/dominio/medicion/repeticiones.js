@@ -1,15 +1,16 @@
 // Preguntas que se repiten por cada integrante, parcela o compra de un registro, y las variables que las resumen. Funciones puras.
 //
-// estudio.repeticiones = [{ id, uno: "integrante", varios: "integrantes", veces: variable numérica, preguntas: [{ id, clase: "opciones" | "entero", nombre, pregunta, ayuda, ... }] }]
-//   veces: la pregunta que dice cuántas veces se repite. Las preguntas de adentro se escriben como una variable y su id no se repite en el estudio
+// estudio.repeticiones = [{ id, uno: "integrante", varios: "integrantes", veces: variable numérica, preguntas: [{ id, clase: "opciones" | "entero", nombre, pregunta, ayuda, si, ademas, ... }] }]
+//   veces: la pregunta que dice cuántas veces se repite. Las preguntas de adentro se escriben como una variable y su id no se repite en el estudio.
+//   Su condición es sobre otra pregunta anterior del mismo integrante. Si no correspondía, no cumple y suma cero
 // Una variable "entero" con resume lleva el resultado al registro, y con él se calculan los indicadores:
 //   resume: { grupo: repetición, que: "cumplen", si: [condición con id] }     cuántos cumplen todas las condiciones
 //   resume: { grupo: repetición, que: "suma", de: pregunta }                   total de una pregunta numérica
 //
 // Kobo calcula el resumen y lo entrega en la misma fila del registro. La base de Compás sigue teniendo una fila por registro.
 import { clave, idDesde, limpio } from "../util.js";
-import { aDato, admite, codigosSinDato, completa, conOpciones, enFormulario, enLista, nombreVariable, preguntasDe, respuesta, variableDe } from "./estandar.js";
-import { cumple } from "./evaluar.js";
+import { aDato, admite, codigosSinDato, completa, conOpciones, conSaltos, enFormulario, enLista, nombreVariable, preguntasDe, respuesta, saltosDe, variableDe } from "./estandar.js";
+import { corresponde, cumple } from "./evaluar.js";
 
 export const repeticionesDe = (e) => e.repeticiones ?? [];
 export const repeticionDe = (e, id) => repeticionesDe(e).find((r) => r.id === id) ?? null;
@@ -19,8 +20,8 @@ export const interior = (r) => ({ variables: r.preguntas, indicadores: [], fuent
 /** Dónde guarda la fila de una fuente lo que contestó cada uno: fila["rep:id"] = [{ [pregunta]: lo que llegó }]. */
 export const claveTabla = (r) => `rep:${r.id}`;
 export const resumenesDe = (e, id) => e.variables.filter((v) => v.resume?.grupo === id);
-/** Preguntas de adentro que usa algún resumen de la lista. */
-export const usadasEn = (r, resumenes) => { const u = new Set(resumenes.filter((v) => v.resume?.grupo === r.id).flatMap((v) => (v.resume.que === "suma" ? [v.resume.de] : v.resume.si.map((c) => c.v)))); return r.preguntas.filter((p) => u.has(p.id)); };
+/** Preguntas de adentro que usa algún resumen de la lista, con las que deciden si se hacen. */
+export const usadasEn = (r, resumenes) => { const u = new Set(resumenes.filter((v) => v.resume?.grupo === r.id).flatMap((v) => (v.resume.que === "suma" ? [v.resume.de] : v.resume.si.map((c) => c.v)))); for (const id of u) for (const c of saltosDe(variableDe(interior(r), id))) u.add(c.v); return r.preguntas.filter((p) => u.has(p.id)); };
 /** Repeticiones que entran al formulario, con las preguntas que usa algún resumen. Como en el resto del formulario, lo que nadie usa no se pregunta. */
 export const enUso = (e) => { if (!e.repeticiones?.length) return []; const dentro = enFormulario(e); return e.repeticiones.filter((r) => dentro.some((v) => v.resume?.grupo === r.id)).map((r) => ({ ...r, preguntas: usadasEn(r, dentro) })); };
 
@@ -33,17 +34,19 @@ export function resumenEnTexto(e, v) {
   const t = v.resume.si.map((c) => `${nombreVariable(variableDe(interior(r), c.v))} ${conOpciones(variableDe(interior(r), c.v)) ? respuesta(interior(r), c, true) || "?" : `de ${respuesta(interior(r), c) || "?"}`}`);
   return `Número de ${limpio(r.varios) || "elementos"}${t.length ? ` con ${enLista(t)}` : ""}`;
 }
+/** Lo que suma cada uno: su respuesta, o cero si la pregunta no le correspondía. */
+const aporta = (d, f, id) => (corresponde(d, { valores: f }, variableDe(d, id)) === false ? 0 : f[id]);
 /** Valor de un resumen con las respuestas de cada uno. null si falta alguna. */
 export function resumir(e, v, filas) {
   const r = repeticionDe(e, v.resume.grupo), d = interior(r);
-  if (v.resume.que === "suma") { const x = filas.map((f) => f[v.resume.de]); return x.every((n) => typeof n === "number") ? x.reduce((a, b) => a + b, 0) : null; }
+  if (v.resume.que === "suma") { const x = filas.map((f) => aporta(d, f, v.resume.de)); return x.every((n) => typeof n === "number") ? x.reduce((a, b) => a + b, 0) : null; }
   const t = filas.map((f) => { const y = v.resume.si.map((c) => cumple(d, { valores: f }, c)); return y.includes(false) ? false : y.includes(null) ? null : true; });
   return t.includes(null) ? null : t.filter(Boolean).length;
 }
 /** Entre qué valores está un resumen que no se conoce: con las respuestas que sí llegaron y con cuántos faltan. */
 export function rangoDeResumen(e, v, filas, faltan = 0) {
   const r = repeticionDe(e, v.resume.grupo), d = interior(r);
-  if (v.resume.que === "suma") { const p = variableDe(d, v.resume.de), n = filas.map((f) => f[p.id]).filter((x) => typeof x === "number"), sin = filas.length - n.length + faltan, t = n.reduce((a, b) => a + b, 0); return [t + sin * p.minimo, t + sin * p.maximo]; }
+  if (v.resume.que === "suma") { const p = variableDe(d, v.resume.de), n = filas.map((f) => aporta(d, f, p.id)).filter((x) => typeof x === "number"), sin = filas.length - n.length + faltan, t = n.reduce((a, b) => a + b, 0); return [t + sin * p.minimo, t + sin * p.maximo]; }
   const t = filas.map((f) => { const y = v.resume.si.map((c) => cumple(d, { valores: f }, c)); return y.includes(false) ? false : y.includes(null) ? null : true; }), si = t.filter(Boolean).length;
   return [si, si + t.filter((x) => x === null).length + faltan];
 }
@@ -64,7 +67,7 @@ export function preguntaNueva(e, clase, nombre = "") {
 export function nombrarPregunta(e, r, id) {
   const p = r.preguntas.find((x) => x.id === id); if (!limpio(p.nombre) || !/^dato(_\d+)?$/.test(id)) return e;
   const k = idDesde(p.nombre, usados(e)), nuevo = /^[a-z_]/.test(k) ? k : idDesde(`p ${p.nombre}`, usados(e)), n = (x) => (x === id ? nuevo : x), t = claveTabla(r), llave = (f) => (!f[t] ? f : { ...f, [t]: f[t].map((y) => Object.fromEntries(Object.entries(y).map(([q, x]) => [n(q), x]))) });
-  return { ...e, fuentes: e.fuentes.map((f) => (f.filas.some((x) => x[t]) ? { ...f, filas: f.filas.map(llave) } : f)), repeticiones: repeticionesDe(e).map((x) => (x.id === r.id ? { ...x, preguntas: x.preguntas.map((y) => ({ ...y, id: n(y.id) })) } : x)),
+  return { ...e, fuentes: e.fuentes.map((f) => (f.filas.some((x) => x[t]) ? { ...f, filas: f.filas.map(llave) } : f)), repeticiones: repeticionesDe(e).map((x) => (x.id === r.id ? { ...x, preguntas: x.preguntas.map((y) => ({ ...(saltosDe(y).length ? conSaltos(y, saltosDe(y).map((c) => ({ ...c, v: n(c.v) }))) : y), id: n(y.id) })) } : x)),
     variables: e.variables.map((v) => (v.resume?.grupo === r.id ? { ...v, resume: { ...v.resume, ...(v.resume.de && { de: n(v.resume.de) }), ...(v.resume.si && { si: v.resume.si.map((c) => ({ ...c, v: n(c.v) })) }) } } : v)) };
 }
 /** Aplica a las preguntas de adentro un cambio pensado para variables, y lleva a los resúmenes lo que cambie en sus condiciones. */
@@ -92,6 +95,8 @@ export function erroresDeRepeticion(e, dentro) {
       const n = `"${nombreVariable(q)}"`;
       if (!limpio(q.pregunta)) p(`Falta la pregunta de ${n}`);
       if (q.clase === "entero" && !(Number.isFinite(q.minimo) && Number.isFinite(q.maximo) && q.minimo < q.maximo)) p(`${n} necesita un mínimo menor que el máximo`);
+      if (saltosDe(q).some((c) => !variableDe(interior(r), c.v) || !completa(c))) p(`Falta la respuesta que abre ${n}`);
+      if (saltosDe(q).some((c) => c.vals?.some((x) => codigosSinDato(variableDe(interior(r), c.v)).includes(x)))) p(`La condición de ${n} usa una respuesta que cuenta como sin dato`);
       if (q.clase === "entero" && codigosSinDato(q).length && !(q.noSabe < q.minimo || q.noSabe > q.maximo)) p(`En ${n}, el código de "no sabe" debe quedar fuera de ${q.minimo} a ${q.maximo}`);
       if (q.clase === "opciones" && codigosSinDato(q).length && q.opciones.length - codigosSinDato(q).length < 2) p(`${n} necesita dos opciones que no cuenten como sin dato`);
       if (q.clase === "opciones" && (q.opciones.length < 2 || q.opciones.some((o) => !limpio(o.rotulo)) || new Set(q.opciones.map((o) => clave(o.rotulo))).size !== q.opciones.length)) p(`${n} necesita dos opciones distintas o más`);

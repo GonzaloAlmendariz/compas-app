@@ -1,7 +1,7 @@
 // Indicadores modelo: una forma de cálculo de uso común, con sus variables y sus preguntas ya escritas. Se añaden al estudio y se editan como cualquier otro.
 // Los textos son propios. No reproducen la definición de ninguna institución: quien los usa ajusta la pregunta y la meta a su estudio.
 import { clave, idDesde } from "../util.js";
-import { variableDe } from "./estandar.js";
+import { conSaltos, variableDe } from "./estandar.js";
 import { columnaLibre, condicionNueva } from "./editar.js";
 
 const SN = ["Sí", "No"], opcion = (rotulos) => { const u = []; return rotulos.map((rotulo) => { const valor = idDesde(rotulo, u); u.push(valor); return { valor, rotulo, ...(rotulo.startsWith("Otr") && { especifica: true }) }; }); };
@@ -28,13 +28,13 @@ export const MODELOS = [
     variables: [numero("cosecha", "Cosecha", "¿Cuántos kilos obtuvo en la última cosecha?", 0, 200000, "kilos"), { ...numero("hectareas", "Superficie sembrada", "¿Cuántas hectáreas sembró para esa cosecha?", 0, 500, "hectáreas"), decimales: true }] }) },
   { id: "integrantes", nombre: "Porcentaje de personas", detalle: "Niños que asisten a la escuela, de todos los hogares", hacer: () => ({ indicador: { nombre: "Niños de 6 a 16 años que asisten a la escuela", tipo: "razon", pct: true, num: "ninos_asisten", den: "ninos_edad" },
     variables: [numero("integrantes_hogar", "Integrantes del hogar", "¿Cuántas personas viven en el hogar?", 1, 25, "personas"), resumen("ninos_edad", "Niños de 6 a 16 años", [["edad", ">=", 6], ["edad", "<=", 16]], 25), resumen("ninos_asisten", "Niños que asisten", [["edad", ">=", 6], ["edad", "<=", 16], ["asiste", ["Sí"]]], 25)],
-    repeticion: { id: "integrantes", uno: "integrante", varios: "integrantes", veces: "integrantes_hogar", preguntas: [numero("edad", "Edad", "¿Qué edad tiene, en años cumplidos?", 0, 110, "años"), una("asiste", "Asiste a la escuela", "¿Asiste a la escuela este año?")] } }) },
+    repeticion: { id: "integrantes", uno: "integrante", varios: "integrantes", veces: "integrantes_hogar", preguntas: [numero("edad", "Edad", "¿Qué edad tiene, en años cumplidos?", 0, 110, "años"), { ...una("asiste", "Asiste a la escuela", "¿Asiste a la escuela este año?"), solo: [["edad", ">=", 6], ["edad", "<=", 16]] }] } }) },
 ];
 
 /** Añade un modelo. Si el estudio ya tiene una variable igual, se usa esa. { cambio: { variables, indicadores }, id, nuevas } */
 export function conModelo(e, modelo) {
   const m = MODELOS.find((x) => x.id === modelo).hacer(e.varios.replace(/^./, (x) => x.toUpperCase()) || "Registros"), usados = [...e.variables, ...e.indicadores, ...(e.control ?? []), ...(e.repeticiones ?? []).flatMap((r) => [r, ...r.preguntas])].map((x) => x.id), cual = {}, nuevas = [], p = m.repeticion, repite = p && { ...p, id: idDesde(p.id, usados), preguntas: p.preguntas.map(({ tramos: _, ...q }) => ({ ...q, id: idDesde(q.id, usados) })) };
-  if (repite) { usados.push(repite.id, ...repite.preguntas.map((q) => q.id)); p.preguntas.forEach((q, k) => { cual[q.id] = repite.preguntas[k]; }); }
+  if (repite) { usados.push(repite.id, ...repite.preguntas.map((q) => q.id)); p.preguntas.forEach((q, k) => { cual[q.id] = repite.preguntas[k]; }); repite.preguntas = repite.preguntas.map(({ solo, ...q }) => (solo ? conSaltos(q, solo.map((c) => { const { id: _, ...y } = condicion(cual, c); return y; })) : q)); }
   const rotulos = (v) => v.opciones?.map((o) => o.rotulo).join("|");
   for (const v of m.variables) {
     const ya = variableDe(e, v.id) ?? (v.pregunta && e.variables.find((x) => x.clase === v.clase && clave(x.pregunta) === clave(v.pregunta))); // la misma pregunta con otro nombre tampoco se repite

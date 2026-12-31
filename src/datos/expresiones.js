@@ -46,7 +46,7 @@ export function leerCondicion(expresion, de) {
     const v = m && de(m[1]);
     if (v?.clase === "entero" || v?.clase === "calculada") {
       let op = m[2], n = Number(m[3]);
-      if (op === ">" || op === "<") { if (v.clase === "calculada" || v.decimales) return null; n += op === ">" ? 1 : -1; op += "="; }
+      if (op === ">" || op === "<") { if (v.clase === "calculada" || v.decimales) return null; n = op === ">" ? Math.floor(n) + 1 : Math.ceil(n) - 1; op += "="; }
       return { v: v.id, op, n };
     }
     m = ELEGIDA.exec(p) ?? null;
@@ -78,7 +78,7 @@ export function leerCondiciones(expresion, de) {
 
 // ---------- Indicadores y conteos ----------
 /** Parte por un signo de un carácter, fuera de paréntesis y de comillas. */
-function separar(t, signo) {
+export function separar(t, signo) {
   const out = []; let n = 0, comilla = "", desde = 0;
   for (let i = 0; i < t.length; i++) {
     const c = t[i];
@@ -86,8 +86,14 @@ function separar(t, signo) {
   }
   return [...out, t.slice(desde)].map((x) => x.trim());
 }
+/** Sin lo que no cambia la cuenta: number(x), y round(x, 2), que solo redondea lo que se muestra. */
+export function sinAdornos(t) {
+  const s = pelar(t), m = /^(number|round)\s*(\(.*\))$/is.exec(s); if (!m) return s;
+  const dentro = pelar(m[2]); if (dentro === m[2]) return s;
+  const p = separar(dentro, ","); return p.length === (m[1].toLowerCase() === "round" ? 2 : 1) ? sinAdornos(p[0]) : s;
+}
 /** if(condición, sí, no) en sus tres partes. null si la expresión es otra cosa. */
-function partesDeSi(t) {
+export function partesDeSi(t) {
   const s = pelar(t), m = /^if\s*(\(.*\))$/is.exec(s); if (!m) return null;
   const dentro = pelar(m[1]), p = separar(dentro, ","); return dentro !== m[1] && p.length === 3 ? p : null;
 }
@@ -108,7 +114,7 @@ function juntas(t, de) {
 }
 /** Un cálculo que da 1 o 0 en cada registro. "blancos" dice qué hace con lo que falta: "aparte" lo deja vacío, "cero" lo cuenta como que no cumple, "exacto" depende de cada condición y hay que compararlo. */
 function leerUnoOCero(t, de) {
-  const p = partesDeSi(t); if (!p) return null;
+  const p = partesDeSi(t); if (!p) { const y = juntas(t, de); return y && { ...y, blancos: "cero" }; } // la comparación sola: "${agua} = 'si'"
   const [si, no] = [constante(p[1]), constante(p[2])], con = (x, blancos) => { const y = juntas(x, de); return y && { ...y, blancos }; }, conUna = (y) => (y?.une === "todas" && y.cond.length === 1 ? { ...y, une: "alguna" } : y); // con una sola condición es lo mismo, y así se escribe igual
   if (si === 1 && no !== null && no !== 1) return con(p[0], "cero");
   if (si === 1) { const q = partesDeSi(p[2]); return q && constante(q[1]) === 0 && constante(q[2]) === "" ? conUna(con(p[0], "exacto")) : null; }
