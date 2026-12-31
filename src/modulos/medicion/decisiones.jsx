@@ -11,6 +11,8 @@ import { juntarIguales, mostrar, porResolver, valorDecidido } from "../../domini
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, decimal, fecha, hoyIso } from "../../textos/formatos.js";
 import { Segmentado } from "../../ui/segmentado.jsx";
+import { codigosParecidos } from "../../dominio/medicion/parecidos.js";
+import { Parecidos } from "./parecidos.jsx";
 import { Varias } from "../../ui/varias.jsx";
 import { Boton, Campo, DePersona, Encabezado, Vacio } from "../../ui/piezas.jsx";
 
@@ -22,7 +24,7 @@ const textoAlcance = (e, x) => (x ? `Efecto en ${e.indicadores.length > 1 ? `"${
 export function Decisiones({ estudio: e, orden, rev, ir, externo }) {
   const [cuantas, ver] = useState(TANDA), [separadas, separar] = useSesion("decisiones.separadas", []);
   const persona = e.revisor.trim(), firma = (motivo) => ({ autor: persona, fecha: hoyIso(), motivo });
-  const conPropuesta = rev.pendientes.filter((l) => l.propuesta), total = porResolver(rev), hechas = rev.resueltas.length + rev.elegidos.length + rev.mantenidas.length;
+  const conPropuesta = rev.pendientes.filter((l) => l.propuesta), parecidos = useMemo(() => (externo ? [] : codigosParecidos(e, orden)), [orden, e.distintos]), total = porResolver(rev) + parecidos.length, hechas = rev.resueltas.length + rev.elegidos.length + rev.mantenidas.length;
   // Sin nombre no hay constancia: el botón lleva al campo que falta
   const nombre = useRef(null), [falta, marcar] = useState(false);
   const conPersona = (f) => (...a) => { if (persona) return f(...a); marcar(true); nombre.current?.focus(); };
@@ -58,6 +60,7 @@ export function Decisiones({ estudio: e, orden, rev, ir, externo }) {
       {fijadas(e).length > 0 && <p className="apagado">{motivoFijada(fijadas(e))}.</p>}
       {!externo && rev.pendientes.length > 0 && <Consultas e={e} orden={orden} rev={rev} />}
       {!externo && juntas.length > 1 && <div className="barra"><span className="apagado">Orden</span><Segmentado rotulo="Orden" opciones={ORDENES} valor={orden2} alElegir={ordenarPor} /></div>}
+      <Parecidos l={parecidos} e={e} firma={firma} conPersona={conPersona} seguir={seguir} />
       {rev.repetidos.length > 0 && <section className="grupo"><h2>Registros repetidos <span className="apagado">{rev.repetidos.length}</span></h2>
         {repetidos.map((r) => <Repetido key={r.clave} r={r} e={e} alcance={textoAlcance(e, pesos.get(r.clave))} elegir={conPersona(elegir)} />)}</section>}
       <Contradicciones e={e} rev={rev} seguir={seguir} firma={firma} conPersona={conPersona} />

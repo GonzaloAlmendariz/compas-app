@@ -8,6 +8,7 @@ import { fijadaEn } from "./fijados.js";
 import { cambio, contraste, informadasDe } from "./informadas.js";
 import { calcular, equivalencia, medicionesConDatos } from "./indicador.js";
 import { porResolver } from "./ordenar.js";
+import { codigosParecidos } from "./parecidos.js";
 import { estadoPedidos, sinFuente } from "./pedidos.js";
 
 const PRONTO = 7, dias = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000), n = (k, uno, varios) => `${k} ${k === 1 ? uno : varios}`;
@@ -29,6 +30,8 @@ export function asuntos(e, { orden, rev, errores, hoy }) {
       poner("revision", "medio", n(k, "dato por revisar", "datos por revisar"), abiertas ? `"${nombreIndicador(abiertas.i)}" en ${abiertas.m.nombre.toLowerCase()} quedaría entre ${cifraEnTexto(abiertas.i, abiertas.c.minimo)} y ${cifraEnTexto(abiertas.i, abiertas.c.maximo)}.` : "", "Revisar", "decisiones");
     }
   }
+  const parecidos = codigosParecidos(e, orden);
+  if (parecidos.length) poner("parecidos", "medio", parecidos.length === 1 ? "Dos códigos parecen del mismo caso" : `${parecidos.length} casos parecen tener el código escrito de más de una forma`, `${algunos(parecidos.map((g) => `"${g.queda}" y "${g.otros[0]}"`))}.`, "Revisar", "decisiones");
   for (const x of sinFuente(e)) poner(`sin-fuente-${x.medicion.id}`, "medio", `Ninguna fuente de ${x.medicion.nombre.toLowerCase()} trae ${n(x.preguntas.length, "pregunta", "preguntas")}`, `${algunos(x.preguntas.map((v) => `"${nombreVariable(v)}"`))}.`, "Ver fuentes", "fuentes");
   const ms = medicionesConDatos(e);
   if (orden && ms.length > 1) {

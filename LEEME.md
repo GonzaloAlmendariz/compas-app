@@ -122,6 +122,8 @@ Hojas giradas: si los nombres de las variables están en una columna y cada regi
 
 Fallas al dibujar (`modulos/resguardo.jsx`): si una pantalla falla, las demás siguen y se ofrece guardar una copia, deshacer el último cambio o ir a Inicio. Si falla toda la app, el estudio queda en la lista y se abre el de ejemplo. Nada se borra.
 
+Códigos parecidos (`medicion/parecidos.js`): si el código no tiene un formato fijo, como un nombre de escuela, Revisión muestra los que difieren solo en tildes, espacios, signos, ceros a la izquierda o una letra. Con otro número son otro caso. No se unen solos: una persona dice si son el mismo, y queda como corrección del código.
+
 Fecha de la medición: texto libre por medición, que se escribe en Fuentes. Sale junto a la cifra, en la comparación, en los informes y en la ficha del expediente. No cambia ningún cálculo.
 
 Seguimientos: un estudio puede tener línea base, hasta cuatro seguimientos y cierre. El segundo se ofrece cuando el primero ya tiene una fuente cargada o prevista, y así con los demás. En una columna, "Seguimiento 1" y "Seguimiento" son la misma medición.

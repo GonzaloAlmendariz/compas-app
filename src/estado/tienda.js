@@ -90,7 +90,7 @@ function calcular(t) {
 
 let previo = {};
 // Escribir un nombre o un texto del informe no obliga a leer otra vez todos los registros
-const AJENOS = new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados", "notas", "informadas", "fijados", "bajada"]);
+const AJENOS = new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados", "notas", "informadas", "fijados", "bajada", "distintos"]);
 const mismosDatos = (a, b) => Boolean(a) && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => AJENOS.has(k) || a[k] === b[k]);
 /** Registros del estudio llevados al estándar. errores: los que impiden calcular, y entonces orden es null. todos: también los que solo afectan al formulario. */
 export function ordenDe(estudio) {
