@@ -37,7 +37,7 @@ export function Resultados({ calculo, elemento, ir }) {
   return (
     <div className={cx("vista vista--lista", abierto && "con-panel")}>
       <div className="vista__principal">
-        <Encabezado titulo="Resultados" recorrido="resultados"><MenuDescargas lista={lista} hayFiltros={hayFiltros} /></Encabezado>
+        <Encabezado titulo="Resultados" recorrido="resultados"><MenuDescargas lista={lista} hayFiltros={hayFiltros} ir={ir} /></Encabezado>
         <div className="conteo" data-ayuda="conteo" role="group" aria-label="Filtrar por resultado">
           <button type="button" className="conteo__dato" aria-pressed={!filtros.resultado} onClick={() => filtrar({ resultado: "" })}><b>{base.length}</b><span>{base.length === 1 ? "Evaluación" : "Evaluaciones"}</span></button>
           {posibles.map((r) => (

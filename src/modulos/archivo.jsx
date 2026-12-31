@@ -85,10 +85,10 @@ export function Archivo({ calculo, ir }) {
         <div className="botones"><Boton onClick={() => pedir("ejemplo")}>Volver a los datos de ejemplo</Boton><Boton onClick={() => pedir("vaciar")}>Borrar registros</Boton></div>
       </section>
       {confirmar && <Dialogo titulo={confirmar === "ejemplo" ? "Volver a los datos de ejemplo" : "Borrar registros"} alCerrar={() => pedir(null)} acciones={<><Boton onClick={() => pedir(null)}>Cancelar</Boton><Boton tipo="peligro" onClick={() => {
-        if (confirmar === "ejemplo") cambiar(trabajoDeEjemplo(), "Datos de ejemplo cargados"); else cambiar({ registros: [], correcciones: [], decisiones: { repetidos: {}, homonimos: {} }, archivo: null }, "Registros borrados");
+        if (confirmar === "ejemplo") cambiar(trabajoDeEjemplo(), "Datos de ejemplo cargados"); else cambiar({ registros: [], correcciones: [], decisiones: { repetidos: {}, homonimos: {} }, archivo: null, informeFicha: { aspecto: trabajo.informeFicha?.aspecto } }, "Registros borrados");
         pedir(null);
       }}>{confirmar === "ejemplo" ? "Reemplazar todo" : `Borrar ${contar(trabajo.registros.length, "registro", "registros")}`}</Boton></>}>
-        <p>{confirmar === "ejemplo" ? `Se reemplazan la ficha, ${contar(trabajo.registros.length, "registro", "registros")} y ${contar(trabajo.correcciones.length, "corrección", "correcciones")}.` : `Se borran de este navegador ${contar(trabajo.registros.length, "registro", "registros")} y ${contar(trabajo.correcciones.length, "corrección", "correcciones")}. La ficha se conserva.`} Los archivos de Kobo no cambian.</p></Dialogo>}
+        <p>{confirmar === "ejemplo" ? `Se reemplazan la ficha, ${contar(trabajo.registros.length, "registro", "registros")} y ${contar(trabajo.correcciones.length, "corrección", "correcciones")}. También se borran los textos, el color y el logo del informe.` : `Se borran de este navegador ${contar(trabajo.registros.length, "registro", "registros")} y ${contar(trabajo.correcciones.length, "corrección", "correcciones")}. También se borran los textos del informe. La ficha, el color y el logo se conservan.`} Los archivos de Kobo no cambian.</p></Dialogo>}
     </div>
   );
 }

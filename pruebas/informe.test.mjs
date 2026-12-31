@@ -5,7 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { JSDOM } from "jsdom";
 globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
 import { colorLegible, contraste, temaDe } from "../src/datos/aspecto.js";
-import { crucesAparte, escribirInforme, escribirResumen, repartirCruces, textoGrupos } from "../src/datos/docx.js";
+import { crucesAparte, escribirInforme, escribirResumen, repartirCruces, textoGrupos, filasDeInicio } from "../src/datos/docx.js";
 import { escribirPresentacion, laminasDe, repartir } from "../src/datos/pptx.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
@@ -38,6 +38,7 @@ test("informe: cifra, cambio, avance y rango de un estudio pequeño", () => {
   assert.deepEqual([m.primera.cifra, m.ultima.cifra, r1(m.cambio), r1(m.avance), m.primera.minimo, m.primera.maximo], [50, 80, 30, 75, 40, 60]);
   assert.match(m.estadoMeta, /^75\s% de avance$/); assert.match(m.oraciones.join(" "), /50\.0\s%: 2 de 4 escuelas con dato\..*80\.0\s%: 4 de 5 escuelas con dato\. Son 30\.0 puntos porcentuales más\. La meta es 90\s% o más\.$/);
   assert.match(m.limitaciones[0], /^Línea base: 1 escuela por revisar\. Con ese dato, la cifra quedaría entre 40\.0\s% y 60\.0\s%\.$/);
+  assert.deepEqual(m.limitaciones.filter((x) => /de solo/.test(x)), ["Línea base: la cifra sale de solo 4 escuelas con dato. Un solo caso la cambia mucho."]); // el cierre tiene 5
   assert.deepEqual(m.distribucion.map((d) => d.partes.map((p) => [p.rotulo, p.n, p.pct])), [[["Sí", 2, 50], ["No", 2, 50]], [["Sí", 4, 80], ["No", 1, 20]]]);
 });
 test("informe: avance hacia la meta", () => {
@@ -83,7 +84,7 @@ test("informe: Word completo, con los gráficos y sus datos", async () => {
 });
 test("informe: PowerPoint, con una lámina por cruce y sin láminas vacías", () => {
   const e = solo(), n = (x) => Object.keys(bienArmado(escribirPresentacion(de(x), HOY))).filter((k) => /slides\/slide\d+\.xml$/.test(k)).length;
-  assert.equal(n(e), 7); e.informe = { ...e.informe, textos: { conclusiones: "Una", recomendaciones: "Dos" } }; assert.equal(n(e), 9);
+  assert.equal(n(e), 9); e.informe = { ...e.informe, textos: { conclusiones: "Una", recomendaciones: "Dos" } }; assert.equal(n(e), 11); // dos son de los mismos casos
 });
 test("informe: desactualizado por los datos o por los textos que usa", () => {
   const e = chico(), con = (t) => ({ ...e.informe, textos: { ...e.informe?.textos, ...t } });
@@ -143,6 +144,7 @@ test("informe: mismos casos en ambas mediciones, sin sus códigos", () => {
   assert.equal(s.n, 4); assert.deepEqual(s.casos.casillas, ["Cumple en ambas", "Pasa a cumplir", "Deja de cumplir", "No cumple en ninguna"]); assert.deepEqual(s.casos.filas, [{ nombre: "Total", valores: [1, 1, 1, 1], total: 4 }]);
   assert.deepEqual(s.cifras.map((f) => [f.antes.cifra, f.despues.cifra, f.cambio]), [[50, 50, 0], [50, 60, 10]]); assert.deepEqual(s.solos.map((x) => x.replace(/\s/g, " ")), ["Solo en la línea base: 1 escuela.", "Solo en el cierre: 1 escuela, con una cifra de 100.0 %."]);
   const w = bienArmado(escribirInforme(m, HOY))["word/document.xml"]; assert.match(w, /Escuelas en ambas mediciones: 4/);
+  const l = laminasDe(m, HOY).flat().filter((f) => f.clase === "tabla"); assert.deepEqual(l.map((t) => t.filas.length), [3, 2]); bienArmado(escribirPresentacion(m, HOY)); // la cifra con ellos y con todos, y el total de casos
 });
 test("informe: un dato que alguien confirmó que falta se cuenta aparte", () => {
   const e = chico(); e.valores["respuesta|base|=quiza"] = { valor: null, autor: "Ana", fecha: HOY, motivo: "No respondió" }; const m = de(e), f = m.fuentes[0];
@@ -185,7 +187,7 @@ test("informe: varios indicadores, cada uno con su unidad", () => {
   assert.deepEqual(m.indicadores.map((x) => [x.clase, r1(x.primera.cifra), r1(x.ultima.cifra)]), [["porcentaje", 70, 83.3], ["porcentaje", 66.7, 68.4], ["porcentaje", 50, 87.5], ["promedio", 12, 12.6]]);
   assert.match(litros.oraciones.join(" "), /el promedio es 12\.0 litros, entre 6 hogares con dato\..*Son 0\.6 litros más\.$/); assert.ok(!/%|puntos/.test(litros.oraciones.join("") + litros.limites.join("")));
   assert.deepEqual(m.indicadores[1].pasos.filas.map((f) => f.slice(1)), [[6, 19], [6, 19], [4, 15], [4, 13]]); assert.deepEqual(litros.escala, { minimo: 0, maximo: 20, unidad: "litros" });
-  assert.ok(m.indicadores[1].limites.some((x) => /"Hoja de la oficina zonal" y "Encuesta de otra oficina" no traen "Recipiente"/.test(x)));
+  assert.ok(m.indicadores[1].limites.some((x) => /"Hoja de la oficina zonal" \(5 de 6 registros\) y "Encuesta de otra oficina" no traen "Recipiente"/.test(x)));
   assert.equal(m.limitaciones.filter((x) => /menos de 5 hogares/.test(x)).length, 1); // es de los cuatro y se dice una vez
   assert.deepEqual(m.indicadores[1].cruces.find((c) => c.nombre === "Región").filas.map((f) => f.nombre), ["Cumbre", "Ladera", "Laguna", "Meseta", "Quebrada", "Ribera"]); // en el orden del estándar
   const p = bienArmado(escribirInforme(m, HOY)), w = p["word/document.xml"]; assert.equal(Object.keys(p).filter((k) => /charts\/chart\d+\.xml$/.test(k)).length, 15); // 1, 2, 0 y 0 preguntas, más 3 cruces en cada uno
@@ -224,7 +226,16 @@ test("informe: las partes que el equipo quita salen de todos los archivos, y los
   const e = { ...solo(), informe: { incluye: ["i_trata"], textos: {}, fuera: ["cruces", "mismos", "variables", "decisiones"] } }, o = ordenar(e), entero = informe(e, o, HOY), m = informe(e, o, HOY, partesFuera(e, "word"));
   assert.deepEqual([m.cruces.length, m.mismos, m.variables.length, m.decisiones.conEfecto.length], [0, null, 0, 0]); assert.ok(entero.cruces.length && entero.mismos && m.grupos); assert.deepEqual([m.ultima.cifra, m.cambio], [entero.ultima.cifra, entero.cambio]);
   const w = bienArmado(escribirInforme(m, HOY))["word/document.xml"]; assert.ok(!/Anexo|en ambas mediciones: |Base por/.test(w)); assert.match(w, /Limitaciones/); assert.match(w, /por revisar/); bienArmado(escribirPresentacion(informe(e, o, HOY, partesFuera(e, "presentacion")), HOY));
-  assert.deepEqual(partesFuera(e, "presentacion"), ["cruces"]); assert.deepEqual(partesFuera(e, "seguimiento"), []);
+  assert.deepEqual(partesFuera(e, "presentacion"), ["cruces", "mismos"]); assert.deepEqual(partesFuera(e, "seguimiento"), []);
   e.informe = registrarInforme(e, "word", HOY); assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.informe = { ...e.informe, fuera: [] }; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["las partes incluidas"]);
   const a = await abrirApp({ hash: "#entregas-informes" }); assert.match(a.texto(".impreso"), /Anexo\. Preguntas y valores/); a.campo("Anexo de preguntas y valores").click(); await a.espera(60); assert.ok(!/Anexo\. Preguntas y valores/.test(a.texto(".impreso"))); assert.deepEqual(a.errores, []);
+});
+test("informe: grupos al inicio y casos perdidos", async () => {
+  // Con: 001 sí, 002 no. Sin: 003 sí, 004 no y 005 por revisar. Al cierre faltan 002, 004 y 005
+  const e = chico(90, ["si"]); e.fuentes[1].filas = [{ codigo: "001", respuesta: "si" }, { codigo: "003", respuesta: "si" }]; e.padron = [1, 2, 3, 4, 5].map((n) => ({ codigo: `00${n}`, grupo: n < 3 ? "Con" : "Sin" }));
+  const m = de(e), x = m.inicio, t = filasDeInicio(x, "escuela", "escuelas"); assert.deepEqual(x.perdidos, [{ nombre: "Con", antes: 2, siguen: 1, perdidos: 1, tasa: 50 }, { nombre: "Sin", antes: 3, siguen: 1, perdidos: 2, tasa: (2 / 3) * 100 }, { nombre: "Total", antes: 5, siguen: 2, perdidos: 3, tasa: 60 }]);
+  assert.deepEqual(t.grupos[0], ["Característica", "Con\n2 escuelas", "Sin\n3 escuelas", "Diferencia", "Diferencia estandarizada"]); assert.deepEqual(t.grupos.at(-1).map((c) => c.replace(/\u00a0/g, " ")), ["Escuelas con botiquín", "50.0 %", "50.0 %\n2 con dato", "0.0", "0.00"]);
+  const limite = m.limitaciones.find((y) => /no hay registro/.test(y)); assert.equal(limite.replace(/\u00a0/g, " "), "Cierre: no hay registro de 3 de 5 escuelas que estaban en la línea base (60.0 %). Por grupo: Con, 50.0 %; Sin, 66.7 %.");
+  assert.match(bienArmado(escribirInforme(m, HOY))["word/document.xml"], /Escuelas de línea base sin cierre/); const sin = informe(e, ordenar(e), HOY, ["inicio"]); assert.equal(sin.inicio, null); assert.ok(sin.limitaciones.includes(limite)); // el límite no se quita
+  e.padron = []; e.fuentes[1].filas = e.fuentes[0].filas; assert.equal(de(e).inicio, null);
 });

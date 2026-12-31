@@ -3,7 +3,7 @@
 // porcentaje: cifra = suman / con dato. mínimo: si ningún registro por revisar sumara. máximo: si todos sumaran
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
 import { MEDICIONES, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
-import { aporta, entra, limites, suma, valorDe } from "./evaluar.js";
+import { aporta, aportaRegistro, entra, limites, suma, valorDe } from "./evaluar.js";
 import { categoria, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 import { vigentes } from "./reglas.js";
 
@@ -17,7 +17,7 @@ function acumular(e, registros, i) {
   for (const r of registros) {
     if (r.apartado) continue;
     if (!sirve.has(r.fuente)) sirve.set(r.fuente, aporta(e, r.fuente, i, pide));
-    if (!sirve.get(r.fuente)) continue;
+    if (!sirve.get(r.fuente) && !(r.aportes && aportaRegistro(e, r, i, pide))) continue;
     const b = entra(e, r, i);
     if (b === false) continue;
     if (i.tipo === "porcentaje") {
@@ -58,14 +58,17 @@ export const deMedicion = (orden, m) => orden.registros.filter((r) => r.medicion
 export const calcular = (e, orden, m) => contar(e, deMedicion(orden, m));
 export const medicionesConDatos = (e) => MEDICIONES.filter((m) => e.fuentes.some((f) => f.medicion === m.id));
 
-/** Fuentes de una medición que no traen alguna pregunta del indicador, con lo que les falta. */
-export const noAportan = (e, m) => e.fuentes.filter((f) => f.medicion === m && !aporta(e, f, elegido(e))).map((f) => ({ fuente: f, faltan: preguntasDelIndicador(e).filter((v) => !trae(f, v.id)) }));
+/** Fuentes de una medición que no traen alguna pregunta del indicador, con lo que les falta y en cuántos registros otra fuente no lo completa. */
+export const noAportan = (e, orden, m) => e.fuentes.filter((f) => f.medicion === m && !aporta(e, f, elegido(e))).map((f) => {
+  const pide = necesarias(e, elegido(e)), suyos = orden.registros.filter((r) => r.fuente === f), sin = suyos.filter((r) => !aportaRegistro(e, orden.grupos.get(r.clave).find((x) => !x.apartado), elegido(e), pide));
+  return { fuente: f, faltan: preguntasDelIndicador(e).filter((v) => !trae(f, v.id)), registros: sin.length, de: suyos.length };
+}).filter((x) => x.registros || !x.de);
 
 /** Cuántos registros quedan en cada paso de un porcentaje. */
 export function pasos(e, orden, m) {
   const i = elegido(e);
   if (!i || faltaEn(e, i) || i.tipo !== "porcentaje") return [];
-  const filas = deMedicion(orden, m).filter((r) => !r.apartado && aporta(e, r.fuente, i)), out = [{ id: "todos", n: filas.length }];
+  const filas = deMedicion(orden, m).filter((r) => !r.apartado && aportaRegistro(e, r, i)), out = [{ id: "todos", n: filas.length }];
   const enBase = filas.filter((r) => entra(e, r, i) === true), conDato = enBase.filter((r) => suma(e, r, i) !== null);
   if (i.base.length) out.push({ id: "base", n: enBase.length });
   out.push({ id: "dato", n: conDato.length });
@@ -74,11 +77,11 @@ export function pasos(e, orden, m) {
   return out;
 }
 
+const categoriasDe = (e, id) => { const v = e.variables.find((x) => x.id === id); return id === "grupo" ? gruposDe(e) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o) => o.rotulo); };
 /** Resultado por categoría. Lo que no tiene categoría va al final, sin nombre. */
 export function cruzar(e, orden, m, id) {
-  const v = e.variables.find((x) => x.id === id), filas = deMedicion(orden, m);
-  const nombres = id === "grupo" ? gruposDe(e) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o) => o.rotulo);
-  return [...nombres, null].map((nombre) => ({ nombre, ...contar(e, filas.filter((r) => categoria(e, r, id) === nombre)) })).filter((x) => x.total);
+  const filas = deMedicion(orden, m);
+  return [...categoriasDe(e, id), null].map((nombre) => ({ nombre, ...contar(e, filas.filter((r) => categoria(e, r, id) === nombre)) })).filter((x) => x.total);
 }
 export const gruposDe = (e) => [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))];
 export const crucesDe = (e) => [...(gruposDe(e).length ? [{ id: "grupo", nombre: "Grupo" }] : []), ...cruces(e).map((v) => ({ id: v.id, nombre: nombreVariable(v) }))];
@@ -119,7 +122,7 @@ export function efectos(e, orden, m) {
   }
   for (const [k, g] of orden.grupos) {
     const d = e.repetidos[k];
-    if (g[0].medicion !== m || !d || !g.some((r) => r.id === d.registro) || !g.some((r) => aporta(e, r.fuente, i, pide))) continue;
+    if (g[0].medicion !== m || !d || !g.some((r) => r.id === d.registro) || !g.some((r) => aportaRegistro(e, r, i, pide))) continue;
     sumar({ tipo: "repetido", clave: k, nombre: `${g[0].codigo}, repetido`, fuente: "", elegido: `Registro de "${g.find((r) => r.id === d.registro).fuente.nombre}"`, registros: g.length },
       g.filter((r) => r.id !== d.registro).map((r) => con([k], (x) => x, r.id)));
   }
@@ -162,11 +165,14 @@ export function alcance(e, orden, pendientes, repetidos) {
   return out;
 }
 
+/** Una fuente entra en un indicador si trae todas sus preguntas, o algunas y las demás están en otras fuentes de la misma medición. */
+const participa = (e, f, i, preguntas) => aporta(e, f, i) || (preguntas.some((v) => trae(f, v.id)) && preguntas.every((v) => e.fuentes.some((x) => x.medicion === f.medicion && trae(x, v.id))));
+
 /** Qué impide o limita comparar dos mediciones. nivel: comparable, reservas, no */
 export function equivalencia(e, a, b) {
   const razones = [], i = elegido(e), preguntas = i ? preguntasDelIndicador(e, i) : [], una = preguntas.length === 1;
-  for (const f of e.fuentes.filter((x) => (x.medicion === a || x.medicion === b) && i && aporta(e, x, i))) {
-    const con = (estado) => preguntas.filter((v) => (f.preguntas[v.id] ?? "sin_confirmar") === estado), nombres = (l) => l.map((v) => `"${nombreVariable(v)}"`).join(", ");
+  for (const f of e.fuentes.filter((x) => (x.medicion === a || x.medicion === b) && i && participa(e, x, i, preguntas))) {
+    const con = (estado) => preguntas.filter((v) => trae(f, v.id) && (f.preguntas[v.id] ?? "sin_confirmar") === estado), nombres = (l) => l.map((v) => `"${nombreVariable(v)}"`).join(", ");
     const no = con("distinta"), duda = con("sin_confirmar");
     if (no.length) razones.push({ nivel: "no", texto: `"${f.nombre}" usó ${una ? "una pregunta que no es equivalente" : `una pregunta que no es equivalente en ${nombres(no)}`}` });
     if (duda.length) razones.push({ nivel: "reservas", texto: `Falta confirmar si ${una ? `la pregunta de "${f.nombre}" es equivalente` : `"${f.nombre}" preguntó lo mismo en ${nombres(duda)}`}` });
@@ -180,13 +186,13 @@ export function equivalencia(e, a, b) {
 
 const cambio = (a, b) => (a.cifra === null || b.cifra === null ? null : { valor: b.cifra - a.cifra, ...([a.minimo, a.maximo, b.minimo, b.maximo].includes(null) ? { minimo: null, maximo: null } : { minimo: b.minimo - a.maximo, maximo: b.maximo - a.minimo }) });
 
-/** Compara dos mediciones en total y por grupo. Con dos grupos, también la diferencia entre sus cambios. No estima un efecto causal. */
-export function comparar(e, orden, a, b) {
-  const de = (m, g) => contar(e, deMedicion(orden, m).filter((r) => g === undefined || r.grupo === g));
-  const fila = (nombre, g) => { const x = de(a, g), y = de(b, g); return { nombre, antes: x, despues: y, cambio: cambio(x, y) }; };
-  const grupos = gruposDe(e).map((g) => fila(g, g)), codigos = (m) => new Set(deMedicion(orden, m).filter((r) => aporta(e, r.fuente, elegido(e))).map((r) => r.codigo).filter(Boolean));
+/** Compara dos mediciones en total y por grupo u otro cruce, con la categoría que cada registro tiene en su medición. Con dos categorías, también la diferencia entre sus cambios. No estima un efecto causal. */
+export function comparar(e, orden, a, b, por = "grupo") {
+  const fila = (nombre, x = VACIO, y = VACIO) => ({ nombre, antes: x, despues: y, cambio: cambio(x, y) });
+  const [xs, ys] = por === "grupo" && !gruposDe(e).length ? [[], []] : [a, b].map((m) => cruzar(e, orden, m, por)), hay = [...ys, ...xs].map((x) => x.nombre), nombres = categoriasDe(e, por).filter((x) => hay.includes(x));
+  const grupos = [...(por === "grupo" ? gruposDe(e) : nombres), ...(por !== "grupo" && hay.includes(null) ? [null] : [])].map((g) => fila(g, xs.find((x) => x.nombre === g), ys.find((x) => x.nombre === g))), codigos = (m) => new Set(deMedicion(orden, m).filter((r) => aportaRegistro(e, r, elegido(e))).map((r) => r.codigo).filter(Boolean));
   const ca = codigos(a), cb = codigos(b);
   let entre = null;
-  if (grupos.length === 2 && grupos.every((g) => g.cambio)) { const [x, y] = grupos.map((g) => g.cambio); entre = { valor: x.valor - y.valor, ...([x.minimo, y.minimo].includes(null) ? { minimo: null, maximo: null } : { minimo: x.minimo - y.maximo, maximo: x.maximo - y.minimo }) }; }
-  return { ...equivalencia(e, a, b), total: fila("Total"), grupos, entre, enAmbas: [...ca].filter((c) => cb.has(c)).length };
+  if (grupos.length === 2 && grupos.every((g) => g.nombre !== null && g.cambio)) { const [x, y] = grupos.map((g) => g.cambio); entre = { valor: x.valor - y.valor, ...([x.minimo, y.minimo].includes(null) ? { minimo: null, maximo: null } : { minimo: x.minimo - y.maximo, maximo: x.maximo - y.minimo }) }; }
+  return { ...equivalencia(e, a, b), total: fila("Total", calcular(e, orden, a), calcular(e, orden, b)), grupos, entre, enAmbas: [...ca].filter((c) => cb.has(c)).length };
 }

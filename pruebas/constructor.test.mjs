@@ -63,7 +63,7 @@ test("constructor: los indicadores del ejemplo se calculan por separado", () => 
   assert.deepEqual([de("i_segura", "base"), de("i_segura", "cierre")], [[4, 6, 66.7], [13, 19, 68.4]]);
   assert.deepEqual([de("i_hervor", "base"), de("i_hervor", "cierre")], [[1, 2, 50], [7, 8, 87.5]]);
   assert.deepEqual([de("i_litros", "base").slice(1), de("i_litros", "cierre").slice(1)], [[6, 12], [18, 12.6]]);
-  const s = conIndicador(e, "i_segura"); assert.deepEqual(noAportan(s, "base").map((x) => x.fuente.id), ["zonal", "encuesta"]); assert.deepEqual(pasos(s, o, "cierre").map((x) => x.n), [19, 19, 15, 13]);
+  const s = conIndicador(e, "i_segura"); assert.deepEqual(noAportan(s, o, "base").map((x) => x.fuente.id), ["zonal", "encuesta"]); assert.deepEqual(pasos(s, o, "cierre").map((x) => x.n), [19, 19, 15, 13]);
   assert.equal(cruzar(s, o, "cierre", "h_region").reduce((n, x) => n + x.total, 0), 19);
   assert.ok(efectos(s, o, "base").every((x) => x.fuente !== "Registro de una oficina zonal")); // esa fuente no entra en este indicador
   assert.equal(comparar(s, o, "base", "cierre").nivel, "comparable");

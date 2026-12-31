@@ -9,7 +9,7 @@ export const cifrasDeAvance = (A) => [A.casos ? ["Avance", `${redondear(A.casos.
 /** Tablas del informe. La primera fila es la cabecera. Lo que va después de un salto de línea es detalle de la celda. */
 export const tablasDeAvance = (A) => ({
   grupos: A.partes.length > 1 ? [["Grupo", "Previstos", "Recibidos", "Por recibir"], ...[...A.partes, { nombre: "Total", previstos: A.casos.previstos, recibidos: A.casos.recibidos }].map((x) => [x.nombre, x.previstos, x.recibidos, x.previstos - x.recibidos])] : null,
-  fuentes: [["Fuente", "Estado", "Fecha límite", "Registros", "Por revisar", "Repetidos"], ...A.fuentes.map((f) => [`${f.nombre}${f.responsable ? `\n${f.responsable}` : ""}`, `${f.estado}${f.cargada ? `\n${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...(f.cargada ? [f.registros, f.porRevisar, f.repetidos] : ["", "", ""])])],
+  fuentes: [["Fuente", "Estado", "Fecha límite", "Registros", "Por revisar", "Repetidos"], ...A.fuentes.map((f) => [[f.nombre, f.parte, f.responsable].filter(Boolean).join("\n"), `${f.estado}${f.cargada ? `\n${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...(f.cargada ? [f.registros, f.porRevisar, f.repetidos] : ["", "", ""])])],
   revisar: A.revisar.length ? [["Variable", "Respuestas distintas", "Registros"], ...A.revisar.map((x) => [x.variable, x.respuestas, x.registros])] : null,
   codigos: A.conCodigos && A.partes.some((x) => x.faltan.length) ? [[A.partes.length > 1 ? "Grupo" : "Padrón", "Códigos"], ...A.partes.filter((x) => x.faltan.length).map((x) => [x.nombre, x.faltan.join(", ")])] : null,
 });

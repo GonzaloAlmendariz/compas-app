@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { cifraEnTexto, esPct, conIndicador, enLista, faltaEn, nombreIndicador } from "../../dominio/medicion/estandar.js";
 import { parecido, perdidos, quienesSiguen } from "../../dominio/medicion/grupos.js";
-import { calcular, comparar, equivalencia, gruposDe } from "../../dominio/medicion/indicador.js";
+import { calcular, comparar, crucesDe, equivalencia, gruposDe } from "../../dominio/medicion/indicador.js";
 import { PASOS, seguidos } from "../../dominio/medicion/seguidos.js";
 import { contar, decimal } from "../../textos/formatos.js";
 import { Boton, Encabezado, Resultado, cx } from "../../ui/piezas.jsx";
@@ -48,14 +48,15 @@ function Cambios({ e, orden, a, b, elegir }) {
 
 const NIVEL = { comparable: { tono: "bien", nombre: "Comparable" }, reservas: { tono: "medio", nombre: "Comparable con reservas" }, no: { tono: "bajo", nombre: "No comparable" } };
 function Comparacion({ e, orden, a, b }) {
-  const pc = (x) => cifraEnTexto(e.indicador, x), es = e.indicador.tipo === "porcentaje", c = comparar(e, orden, a.id, b.id), no = c.nivel === "no", filas = [...c.grupos, c.total];
-  const dif = (x) => (x ? <><b>{signo(x.valor)}</b>{x.minimo !== null && <small>{signo(x.minimo)} a {signo(x.maximo)}</small>}</> : "Sin dato");
+  const pc = (x) => cifraEnTexto(e.indicador, x), es = e.indicador.tipo === "porcentaje", [cruce, elegir] = useSesion("comparacion.cruce", "", true), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0], c = comparar(e, orden, a.id, b.id, cual?.id), no = c.nivel === "no", filas = [...c.grupos, c.total];
+  const dif = (x) => (x ? <><b>{signo(x.valor)}</b>{x.minimo !== null && x.maximo - x.minimo > 0.049 && <small>{signo(x.minimo)} a {signo(x.maximo)}</small>}</> : "Sin dato");
   return (
     <section className="bloque" aria-label="Comparación entre mediciones" data-ayuda="comparacion">
       <div className="bloque__titulo bloque__titulo--accion"><h2>{a.nombre} y {b.nombre.toLowerCase()}</h2><Resultado r={NIVEL[c.nivel]} /></div>
       {c.razones.length > 0 && <ul className="aviso aviso--medio aviso--lista">{c.razones.map((r) => <li key={r.texto}>{r.texto}.</li>)}</ul>}
-      <table className="tabla tabla--comparacion"><thead><tr><th scope="col">Grupo</th><th scope="col" className="num">{a.nombre}</th><th scope="col" className="num">{b.nombre}</th>{!no && <th scope="col" className="num">{esPct(e.indicador) ? "Cambio, en puntos" : "Cambio"}</th>}</tr></thead>
-        <tbody>{filas.map((f) => <tr key={f.nombre}><td>{f.nombre}</td>{[[f.antes, a], [f.despues, b]].map(([x, m]) => <td key={m.id} className="num" data-r={m.nombre}><b>{pc(x.cifra)}</b><small>{es ? `${x.si} de ${x.conDato}` : contar(x.conDato, e.uno, e.varios)}</small></td>)}{!no && <td className="num" data-r="Cambio">{dif(f.cambio)}</td>}</tr>)}</tbody></table>
+      {cs.length > 1 && <div className="barra"><Segmentado rotulo="Cruce de la comparación" opciones={cs} valor={cual.id} alElegir={elegir} /></div>}
+      <table className="tabla tabla--comparacion"><thead><tr><th scope="col">{cual?.nombre ?? ""}</th><th scope="col" className="num">{a.nombre}</th><th scope="col" className="num">{b.nombre}</th>{!no && <th scope="col" className="num">{esPct(e.indicador) ? "Cambio, en puntos" : "Cambio"}</th>}</tr></thead>
+        <tbody>{filas.map((f) => <tr key={f.nombre ?? "-"}><td>{f.nombre ?? <span className="apagado">Sin {cual.nombre.toLowerCase()}</span>}</td>{[[f.antes, a], [f.despues, b]].map(([x, m]) => <td key={m.id} className="num" data-r={m.nombre}><b>{pc(x.cifra)}</b><small>{es ? `${x.si} de ${x.conDato}` : contar(x.conDato, e.uno, e.varios)}</small></td>)}{!no && <td className="num" data-r="Cambio">{dif(f.cambio)}</td>}</tr>)}</tbody></table>
       {!no && c.entre && <p>El cambio de "{c.grupos[0].nombre}" y el de "{c.grupos[1].nombre}" difieren en <b>{signo(c.entre.valor)}{es && " puntos"}</b>{c.entre.minimo !== null && `, con un rango de ${signo(c.entre.minimo)} a ${signo(c.entre.maximo)} por los datos por revisar`}.</p>}
       <p className="apagado">{contar(c.enAmbas, e.uno, e.varios)} en ambas mediciones. El rango cubre los datos por revisar, no el error de muestreo. Compás no estima el efecto causal.</p>
     </section>

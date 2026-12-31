@@ -18,6 +18,7 @@ import { bajar } from "../descargas.jsx";
 import { enVisor } from "../../datos/descargas.js";
 import { medicionDelAvance } from "../../dominio/medicion/avance.js";
 import { Avance } from "./avance.jsx";
+import { Plan } from "./plan.jsx";
 import { Aspecto } from "./aspecto.jsx";
 import { Impreso, paginaDe } from "./impreso.jsx";
 import { Laminas, PaginaDeResumen, PaginaDelIndicador, Seguimiento } from "./vista-informe.jsx";
@@ -36,11 +37,11 @@ const faltante = (archivo, faltan) => {
   return `Sin texto de ${lista}. La presentación omite ${n === 1 ? "esa lámina" : "esas láminas"}.`;
 };
 
-const OPCIONES = [...Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre })), { id: "avance", nombre: "Avance" }];
-/** El informe de avance solo necesita una fuente prevista o recibida. Los demás se arman con las cifras. */
+const OPCIONES = [...Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre })), { id: "avance", nombre: "Avance" }, { id: "plan", nombre: "Plan" }];
+/** El plan solo necesita un indicador completo, y el de avance, una fuente prevista o recibida. Los demás se arman con las cifras. */
 export function Informes(p) {
-  const [archivo, elegir] = useState("word"), { estudio: e, orden } = p, hayAvance = orden && medicionDelAvance(e);
-  return <>{hayAvance && <Segmentado rotulo="Informe" opciones={OPCIONES} valor={archivo} alElegir={elegir} />}{archivo === "avance" && hayAvance ? <Avance estudio={e} orden={orden} /> : <DeResultados {...p} archivo={archivo === "avance" ? "word" : archivo} />}</>;
+  const [archivo, elegir] = useState("word"), { estudio: e, orden } = p, hay = { avance: orden && medicionDelAvance(e), plan: completos(e).length > 0 }, aparte = archivo === "avance" || archivo === "plan";
+  return <>{(hay.avance || hay.plan) && <Segmentado rotulo="Informe" opciones={OPCIONES.filter((o) => hay[o.id] !== false && hay[o.id] !== null)} valor={archivo} alElegir={elegir} />}{archivo === "avance" && hay.avance ? <Avance estudio={e} orden={orden} /> : archivo === "plan" && hay.plan ? <Plan estudio={e} orden={orden} /> : <DeResultados {...p} archivo={aparte ? "word" : archivo} />}</>;
 }
 
 /** Informes que se arman con los resultados. La cifra y sus límites salen del cálculo; la interpretación la escribe el equipo. */
@@ -80,7 +81,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
           <div className="bloque__titulo"><h2>Textos del equipo</h2></div>
           {TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x) => { const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave = `comentario:${x.id}`; return <Campo key={clave} rotulo={m.varias ? `${nombre}: ${x.indicador}` : nombre} nota={personales[clave] ? `Posible dato personal: ${enLista(personales[clave])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : undefined}><textarea rows={3} value={crudo(x.id)} onChange={(y) => comentar(x.id, y.target.value)} /></Campo>; }) : [<Campo key={t.id} rotulo={t.nombre} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : undefined}><textarea rows={3} value={e.informe?.textos?.[t.id] ?? ""} onChange={(x) => escribir(t.id, x.target.value)} /></Campo>])}
         </section>
-        <Aspecto aspecto={m.aspecto} conLogo={archivo !== "seguimiento"} />
+        <Aspecto aspecto={m.aspecto} conLogo={archivo !== "seguimiento"} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x } } }))} />
       </div>
     </div>
   );

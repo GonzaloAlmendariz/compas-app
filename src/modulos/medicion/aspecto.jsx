@@ -2,7 +2,6 @@ import { ImagePlus } from "lucide-react";
 import { useRef, useState } from "react";
 import { colorLegible, esColor, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR } from "../../datos/ooxml.js";
-import { cambiarEstudio } from "../../estado/tienda.js";
 import { Boton, Campo } from "../../ui/piezas.jsx";
 
 const MAXIMO = 600; // px del lado mayor: se ve bien impreso y ocupa poco en el estudio
@@ -17,10 +16,9 @@ async function leerLogo(archivo) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-/** Color y logo que llevan los informes de este estudio. */
-export function Aspecto({ aspecto, conLogo }) {
+/** Color y logo que llevan los informes. alCambiar recibe solo lo que cambia. */
+export function Aspecto({ aspecto, conLogo, alCambiar: cambiar }) {
   const entrada = useRef(null), [error, ponerError] = useState(""), propio = esColor(aspecto.color), ajustado = propio && `#${colorLegible(aspecto.color)}`.toLowerCase() !== aspecto.color.toLowerCase();
-  const cambiar = (x) => cambiarEstudio((e) => ({ informe: { ...e.informe, aspecto: { ...e.informe?.aspecto, ...x } } }));
   const elegir = async (f) => { ponerError(""); try { cambiar({ logo: await leerLogo(f) }); } catch { ponerError(`${f.name}: no se pudo leer como imagen.`); } };
   return (
     <section className="bloque informes__aspecto">

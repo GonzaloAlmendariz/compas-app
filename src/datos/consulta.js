@@ -1,7 +1,7 @@
 // Consulta a quien entregó una fuente: una hoja con sus datos por revisar, que vuelve con la respuesta correcta y entra como decisiones firmadas.
 // Los repetidos y las contradicciones no van: se resuelven comparando registros, y no con una sola respuesta.
 import { clave, limpio } from "../dominio/util.js";
-import { nombreMedicion, nombreVariable, preguntasDe, reglaDe } from "../dominio/medicion/estandar.js";
+import { enunciado, nombreMedicion, nombreVariable, preguntasDe, reglaDe } from "../dominio/medicion/estandar.js";
 import { leer } from "../dominio/medicion/ordenar.js";
 
 const MARCA = "compas", HOJA = "Consultas", NO_SABE = "No se sabe", CASOS = 12, cabeza = (v) => ({ v, estilo: "cabeza" });
@@ -22,7 +22,7 @@ export function hojasDeConsulta(e, rev, fuente, responsable = "") {
   const alto = Math.max(0, ...conLista.map((v) => v.opciones.length)) + 2;
   const valida = (v, i) => {
     const filas = lista.flatMap((l, k) => (l.variable === v ? [k + 2] : [])), c = letra(i);
-    return { rango: `E${filas[0]}:E${filas.at(-1)}`, titulo: nombreVariable(v), ayuda: limpio(v.pregunta), tipo: "list", uno: `Listas!$${c}$2:$${c}$${v.opciones.length + 2}`, error: "Elige una respuesta de la lista." };
+    return { rango: `E${filas[0]}:E${filas.at(-1)}`, titulo: nombreVariable(v), ayuda: limpio(enunciado(e, v)), tipo: "list", uno: `Listas!$${c}$2:$${c}$${v.opciones.length + 2}`, error: "Elige una respuesta de la lista." };
   };
   const opcion = (v, i) => (i === 0 ? nombreVariable(v) : i <= v.opciones.length ? v.opciones[i - 1].rotulo : i === v.opciones.length + 1 ? NO_SABE : "");
   return [
@@ -34,7 +34,7 @@ export function hojasDeConsulta(e, rev, fuente, responsable = "") {
       ["3", "En Comentario se puede indicar cómo se comprobó. No agregues nombres, teléfonos ni documentos de identidad.", ""],
       ["4", "Escribe arriba quién responde, guarda el archivo como .xlsx y devuélvelo a quien te lo envió.", ""], ["", "", ""],
       ["Pregunta", "Texto", "Respuesta"].map(cabeza),
-      ...vars.map((v) => [nombreVariable(v), [v.pregunta, v.ayuda].map(limpio).filter(Boolean).join(" "), respuestaDe(v)]),
+      ...vars.map((v) => [nombreVariable(v), [enunciado(e, v), v.ayuda].map(limpio).filter(Boolean).join(" "), respuestaDe(v)]),
     ] },
     { nombre: HOJA, ajustar: true, anchos: [6, 30, 34, 28, 30, 44], filas: [CAB.map(cabeza), ...lista.map((l, i) => [i + 1, casosDe(l), nombreVariable(l.variable), l.crudo || "En blanco", "", ""])], validaciones: conLista.map(valida) },
     { nombre: "Listas", oculta: true, filas: Array.from({ length: alto }, (_, i) => conLista.map((v) => opcion(v, i))) },
