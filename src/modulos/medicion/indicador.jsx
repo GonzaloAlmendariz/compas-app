@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { dejarEnSesion, useSesion } from "../../estado/sesion.js";
-import { CONTINUO, periodoDe, cifraEnTexto, conIndicador, cuenta, enLista, escalaDe, faltaEn, hayMeta, llega, metaEnTexto, quedaria, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
-import { casosEnTexto, avance, calcular, contraFijada, crucesDe, cruzar, efectoFuentes, efectos, loQueFalta, medicionesConDatos, noAportan, sinSuPareja } from "../../dominio/medicion/indicador.js";
+import { CONTINUO, periodoDe, cifraEnTexto, conIndicador, cuenta, enLista, escalaDe, faltaEn, hayMeta, llega, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { casosEnTexto, rangoEnTexto, avance, calcular, contraFijada, crucesDe, cruzar, efectoFuentes, efectos, loQueFalta, medicionesConDatos, noAportan, sinSuPareja } from "../../dominio/medicion/indicador.js";
 import { COMPARACION, Comparaciones, vistasDe } from "./comparacion.jsx";
 import { PANORAMA, Panorama } from "./panorama.jsx";
+import { PREGUNTAS, PorPregunta } from "./preguntas.jsx";
 import { Rango, conUnidad } from "../../ui/rango.jsx";
 import { contar, decimal, fecha } from "../../textos/formatos.js";
 import { Boton, DePersona, Encabezado, Vacio } from "../../ui/piezas.jsx";
@@ -31,13 +32,14 @@ function Resumen({ e, orden, m, elegir }) {
 }
 
 export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) {
-  const ms = medicionesConDatos(e), partes = vistasDe(e, ms), m = ms.find((x) => x.id === elemento)?.id ?? ms[0]?.id;
+  const ms = medicionesConDatos(e), hay = Boolean(e.indicador) && !faltaEn(e, e.indicador), partes = hay ? vistasDe(e, ms) : [], m = ms.find((x) => x.id === elemento)?.id ?? ms[0]?.id;
   const [cruce, elegir] = useSesion("resultados.cruce", "", true);
-  const ef = useMemo(() => (m ? efectos(e, orden, m) : []), [e, orden, m]);
-  const deFuentes = useMemo(() => (m ? efectoFuentes(e, orden, m) : []), [e, orden, m]);
-  const fijada = useMemo(() => (m ? contraFijada(e, m) : null), [e, m]);
+  const ef = useMemo(() => (m && hay ? efectos(e, orden, m) : []), [e, orden, m]);
+  const deFuentes = useMemo(() => (m && hay ? efectoFuentes(e, orden, m) : []), [e, orden, m]);
+  const fijada = useMemo(() => (m && hay ? contraFijada(e, m) : null), [e, m]);
   if (elemento === PANORAMA && partes.some((x) => x.id === PANORAMA)) return <Panorama e={e} orden={orden} ms={ms} partes={partes} ir={ir} abrir={(i, por, donde) => { elegirIndicador(i); elegir(por); dejarEnSesion("comparacion.cruce", por); ir("indicador", donde); }} />;
   if (elemento === COMPARACION && partes.some((x) => x.id === COMPARACION)) return <Comparaciones e={e} orden={orden} ms={ms} partes={partes} ir={ir} elegir={elegirIndicador} />;
+  if (m && (!hay || elemento === PREGUNTAS)) return <PorPregunta e={e} orden={orden} ms={ms} partes={partes} ir={ir} />;
   if (!m) return <div className="vista"><Encabezado titulo="Resultados" detalle={e.nombre} /><Vacio titulo="Todavía no hay registros para calcular."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
   const c = calcular(e, orden, m), i = e.indicador, { uno, varios } = e, pc = (x) => cifraEnTexto(i, x), es = i.tipo === "porcentaje", acota = c.minimo !== null && c.maximo !== null, sin = noAportan(e, orden, m), solos = sinSuPareja(e, orden, m), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0];
   const antes = ultimaInformada(e, i.id, m);
@@ -49,7 +51,7 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
       <section className="bloque" aria-label="Cifra del indicador" data-ayuda="cifra">
         <div className="bloque__titulo"><h2>{nombreIndicador(i)}</h2></div>
         <div className="cifra"><b>{conUnidad(e, i, c.cifra)}</b><div><p><strong>{es && !c.pesada ? `${c.si} de ` : ""}{contar(c.conDato, uno, varios)}</strong> con dato{m !== CONTINUO && `, ${nombreMedicion(m).toLowerCase()}`}{periodoDe(e, m) && ` (${periodoDe(e, m)})`}</p>
-          {!c.total ? <p>Ninguna fuente de esta medición trae todas sus preguntas.</p> : c.pendientes > 0 ? <p>Con {loQueFalta(c)}, {acota ? `la cifra ${quedaria(pc, c)}` : "la cifra no se puede acotar"}.{c.pendientes > c.sinDato && <> <Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></>}</p> : <p>Ningún dato queda por revisar.</p>}</div></div>
+          {!c.total ? <p>Ninguna fuente de esta medición trae todas sus preguntas.</p> : c.pendientes > 0 ? <p>{acota ? rangoEnTexto(i, c) || `${loQueFalta(c)}. No cambia la cifra` : `Con ${loQueFalta(c)}, la cifra no se puede acotar`}.{c.pendientes > c.sinDato && <> <Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></>}</p> : <p>Ningún dato queda por revisar.</p>}</div></div>
         <Rango e={e} c={c} i={i} escala={escala} grande />
         {c.pendientes > 0 && acota && <ul className="leyenda"><li><i className="muestra rango__firme" />Mínimo con lo ya revisado</li><li><i className="muestra rango__abierto" />Depende de los datos {c.sinDato === c.pendientes ? "que faltan" : c.sinDato ? "por revisar o que faltan" : "por revisar"}</li></ul>}
         {hayMeta(i) && c.cifra !== null && <p>Meta: {metaEnTexto(e, i)}. {fraseMeta(i, c)}</p>}

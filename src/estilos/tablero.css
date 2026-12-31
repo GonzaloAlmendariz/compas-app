@@ -36,6 +36,17 @@
   .tabla--tablero tbody th, .tabla--tablero thead th:first-child { min-width: 132px; max-width: 132px; white-space: normal; }
 }
 
+/* Respuestas de cada pregunta */
+.lista-respuestas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); margin: 0; padding: 0; list-style: none; }
+.respuestas { display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; padding: var(--e-5); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); }
+.respuestas h3 { margin: 0; font-size: var(--t-cuerpo); font-weight: 600; } .respuestas p { margin: 0; font-size: var(--t-apoyo); }
+.respuestas .respuestas__cifra { color: var(--tinta-2); } .respuestas__cifra b { font-size: var(--t-titulo); font-weight: 600; color: var(--tinta); }
+.respuestas .barras { margin: var(--e-2) 0; padding-top: 0; border-top: 0; } .respuestas .barras small { font-size: var(--t-nota); font-weight: 400; color: var(--tinta-3); }
+.respuestas .tabla tbody th { font-weight: 400; } .respuestas > .boton--enlace { align-self: flex-start; margin-top: auto; }
+.lista-respuestas > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.tablero__preguntas > h2 { margin: var(--e-6) 0 var(--e-3); font-size: var(--t-seccion); }
+@media (max-width: 760px) { .lista-respuestas { grid-template-columns: minmax(0, 1fr); } }
+
 /* Bases relacionadas */
 .suelto { display: flex; flex-direction: column; gap: var(--e-1); }
 .mapa-bases { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, .7fr) minmax(0, 1fr); gap: var(--e-4) 0; align-items: center; } .mapa-bases.es-sola { grid-template-columns: minmax(0, 1fr); }

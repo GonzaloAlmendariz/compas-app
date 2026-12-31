@@ -101,8 +101,8 @@ test("cuestionario en Word: el que escribe la app vuelve con las mismas pregunta
 });
 
 test("cuestionario leído: entra al estándar sin errores", () => {
-  const x = leer(HOGARES), r = traerPreguntas(estudioVacio(), x, x.preguntas.map((p) => p.variable.id), true, true, []);
-  assert.equal(r.nuevas, 7); assert.deepEqual(validarEstandar({ ...r.estudio, indicadores: [] }).filter((y) => !/indicador/i.test(y.texto)), []);
+  const x = leer(HOGARES), r = traerPreguntas(estudioVacio(), x, x.preguntas.map((p) => p.variable.id), true, true, [], true);
+  assert.equal(r.nuevas, 7); assert.deepEqual(validarEstandar({ ...r.estudio, indicadores: [] }), []);
 });
 
 test("salto a una sección: se saltan sus preguntas de en medio, y una sección que no está se avisa", () => {
@@ -186,7 +186,7 @@ Buenos días. ¿Acepta participar en la entrevista?  Sí 1  No 2 (Fin de la encu
 N°\tNombre\tFecha de nacimiento\tSexo 1=Hombre 2=Mujer${filas}`), [r] = x.repeticiones, fecha = x.preguntas[0].variable;
   assert.equal(x.codigo.pregunta, "Código"); assert.deepEqual(x.control.map((c) => `${c.clase} ${c.pregunta} ${c.al}`), ["texto Distrito tras", "consentimiento Buenos días. ¿Acepta participar en la entrevista? inicio"]);
   assert.deepEqual([fecha.pregunta, fecha.fecha], ["Fecha de visita", true]); assert.deepEqual(r.preguntas.map((p) => [p.pregunta, p.nace ?? null]), [["Sexo", null], ["Fecha de nacimiento", { op: "anos", hasta: fecha.id }]]);
-  const e = traerPreguntas(vacio(), x, x.preguntas.map((p) => p.variable.id), false, true, x.control.map((c) => c.id)).estudio; assert.deepEqual(validarEstandar({ ...e, indicadores: [] }).filter((y) => !/indicador/i.test(y.texto)), []);
+  const e = traerPreguntas(vacio(), x, x.preguntas.map((p) => p.variable.id), false, true, x.control.map((c) => c.id), true).estudio; assert.deepEqual(validarEstandar({ ...e, indicadores: [] }), []);
   // Sin fecha de la entrevista se añade una. Si ya hay una columna con la edad, la fecha de nacimiento no hace falta
   const sin = leer(`1. ¿Cuántas personas viven en el hogar?\nN°\tFecha de nacimiento\tSexo 1=Hombre 2=Mujer${filas}`); assert.equal(sin.preguntas[0].variable.pregunta, "Fecha de la entrevista"); assert.equal(sin.repeticiones[0].preguntas[1].nace.hasta, sin.preguntas[0].variable.id);
   const con = leer(`1. ¿Cuántas personas viven en el hogar?\nN°\tFecha de nacimiento\tEdad${filas}`); assert.equal(con.preguntas.length, 1); assert.deepEqual(con.repeticiones[0].preguntas.map((p) => p.pregunta), ["Edad"]);

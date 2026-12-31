@@ -186,7 +186,7 @@ test("pantalla de indicadores: un conteo pasa de asistencias a personas, y lo de
   await a.pulsar([...a.d.querySelectorAll(".editor .ranura")].find((x) => /Qué se cuenta/.test(x.getAttribute("aria-label"))));
   await a.pulsar(a.boton(/personas sin repetir/, a.d.querySelector(".globo")));
   const nodo = [...a.d.querySelectorAll(".nodo--indicador")].find((x) => /Asistencias registradas/.test(x.textContent)).textContent; assert.match(nodo, /32 personas/); // lo mismo que "Personas que participaron"
-  await a.pulsar(a.boton("Formulario")); const f = a.texto("main");
+  await a.pulsar(a.boton("Preguntas")); const f = a.texto("main");
   assert.match(f, /De Personas: Sexo, Edad y Comunidad\. No se preguntan aquí/); assert.doesNotMatch(a.texto(".telefono"), /edad|sexo/i); assert.deepEqual(a.errores, []);
 });
 

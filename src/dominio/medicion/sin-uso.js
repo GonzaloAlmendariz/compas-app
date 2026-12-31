@@ -14,7 +14,7 @@ export const adentroSinUso = (e) => repeticionesDe(e).map((r) => ({ grupo: r, pr
 /** Cuántas de ellas van en el formulario y cuántas no. */
 export function contarSinUso(e) {
   const l = [...sinUso(e), ...adentroSinUso(e).flatMap((x) => x.preguntas)], si = l.filter((v) => v.conserva).length, no = l.length - si, van = (n) => (n === 1 ? "va" : "van");
-  return !si ? `No ${l.length === 1 ? "entra" : "entran"} al formulario.` : !no ? `Se ${si === 1 ? "conserva" : "conservan"} en el formulario.` : `${si} ${van(si)} en el formulario y ${no} no.`;
+  return !si ? `No ${l.length === 1 ? "entra" : "entran"} al formulario.` : !no ? `${si === 1 ? "Va" : "Van"} en el formulario y sus resultados se muestran por pregunta.` : `${si} ${van(si)} en el formulario y ${no} no.`;
 }
 /** Lo que se propone para cada una. indicador siempre parte sin marcar: qué se mide lo decide la persona. */
 export const propuestaDe = (v) => ({ id: v.id, indicador: false, cruce: v.clase === "opciones" && SEPARA.test(clave(nombreVariable(v))), vals: v.opciones ? v.opciones.filter((o) => SI.test(clave(o.rotulo))).map((o) => o.valor) : null });

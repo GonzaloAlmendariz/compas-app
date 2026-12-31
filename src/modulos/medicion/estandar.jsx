@@ -23,7 +23,7 @@ import { Mapa } from "./constructor/mapa.jsx";
 import { useAngosto } from "../../ui/menu.jsx";
 import { imagenDelMapa } from "./constructor/imagen-mapa.js";
 
-const PESTANAS = [{ id: "mapa", nombre: "Indicadores" }, { id: "formulario", nombre: "Formulario" }, { id: "padron", nombre: "Padrón" }];
+const PESTANAS = [{ id: "formulario", nombre: "Preguntas" }, { id: "mapa", nombre: "Indicadores" }, { id: "padron", nombre: "Padrón" }];
 
 export function Estandar({ estudio: e, orden, errores, elemento, ir }) {
   const angosto = useAngosto(), pestana = PESTANAS.some((p) => p.id === elemento) ? elemento : "mapa", [sel, elegir] = useSesion("estandar.elegido", null), a = useAcciones(e, elegir);

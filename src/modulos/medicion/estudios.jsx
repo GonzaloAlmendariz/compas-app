@@ -8,6 +8,7 @@ import { cambiosDesdeCopia, registrarCopia } from "../../dominio/medicion/entreg
 import { idDesde } from "../../dominio/util.js";
 import { ESTUDIO_EJEMPLO, estudioInicial, estudioVacio } from "../../ejemplo/estudio.js";
 import { ESTUDIO_ASISTENCIAS } from "../../ejemplo/asistencias.js";
+import { ESTUDIO_SATISFACCION } from "../../ejemplo/satisfaccion.js";
 import { ESTUDIO_TALLERES } from "../../ejemplo/talleres.js";
 import { olvidarSesion } from "../../estado/sesion.js";
 import { avisar, cambiar, cambiarEstudio } from "../../estado/tienda.js";
@@ -22,7 +23,7 @@ const semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n)
 
 /** Un estudio nuevo recibe registros sin fin y no pide un código a nadie. Las dos cosas se cambian en Indicadores. */
 const nuevo = (e) => ({ ...e, continuo: true, uno: "registro", varios: "registros", variables: e.variables.map((v) => (v.clase === "codigo" ? { ...v, auto: true, cifras: 0, pregunta: "" } : v)) });
-const EJEMPLOS = [ESTUDIO_TALLERES, ESTUDIO_ASISTENCIAS, ESTUDIO_EJEMPLO];
+const EJEMPLOS = [ESTUDIO_TALLERES, ESTUDIO_SATISFACCION, ESTUDIO_ASISTENCIAS, ESTUDIO_EJEMPLO];
 
 /** El estudio abierto, su copia en un archivo y los demás estudios de este navegador. */
 export function Estudios({ e: vista, ir }) {

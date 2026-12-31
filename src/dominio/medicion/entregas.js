@@ -1,7 +1,7 @@
 // Hojas del expediente que se entrega. La base puede ir sin el código de cada caso.
 import { claveSuelto } from "./sueltos.js";
 import { clave, limpio, redondear } from "../util.js";
-import { MEDICIONES, periodoDe, esFecha, esTiempo, OBTENCION, reconstruida, cambiosDesdeFijada, conFijo, cifraEnTexto, conOpciones, condicionesDe, enLista, esConteo, esTotal, esPct, porCondiciones, respuesta, conIndicador, cuenta, enRegistro, sinRepetir, enunciado, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, pesoDe, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
+import { MEDICIONES, periodoDe, esFecha, esTiempo, OBTENCION, reconstruida, cambiosDesdeFijada, conFijo, cifraEnTexto, seAcumula, conOpciones, condicionesDe, enLista, esConteo, esTotal, esPct, porCondiciones, respuesta, conIndicador, cuenta, enRegistro, sinRepetir, enunciado, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, pesoDe, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
 import { TIEMPO_EN_TEXTO } from "./fechas.js";
 import { PASOS, seguidos } from "./seguidos.js";
 import { parecido, perdidos, quienesSiguen } from "./grupos.js";
@@ -128,7 +128,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
         ...ms.flatMap((m) => {
           const r = calcular(w, orden, m.id), c = contraFijada(w, m.id), sin = noAportan(w, orden, m.id), solos = sinSuPareja(w, orden, m.id);
           const cuantos = r.pesada ? `con pesos de muestreo, ${r.conDato} ${varios} con dato${r.sinPeso ? ` y ${r.sinPeso} sin peso, que no entran` : ""}` : sinRepetir(i) ? `sin repetir, en ${r.conDato} ${varios} con dato` : i.tipo === "porcentaje" ? `${r.si} de ${r.conDato} ${varios} con dato` : `${r.conDato} ${varios} con dato`;
-          return [[m.nombre, r.total ? `${t(r.cifra)}, ${cuantos}${r.pendientes ? `. Con ${loQueFalta(r)}, ${r.minimo === null || r.maximo === null ? "la cifra no se puede acotar" : `entre ${t(r.minimo)} y ${t(r.maximo)}`}` : ""}` : "Sin datos"],
+          return [[m.nombre, r.total ? `${t(r.cifra)}, ${cuantos}${r.pendientes ? `. Con ${loQueFalta(r)}, ${r.minimo === null || r.maximo === null ? "la cifra no se puede acotar" : `${seAcumula(i) ? "el total" : "la cifra"} quedaría entre ${t(r.minimo)} y ${t(r.maximo)}`}` : ""}` : "Sin datos"],
             ...(solos.length ? [[`${m.nombre}, sin registro en la otra fuente`, `${solos.map((x) => `${T(x.fuente.nombre)}: ${x.registros}, sin ${x.faltan.map(nombreVariable).join(", ")}`).join(". ")}. Cuentan en el rango como sin dato`]] : []),
             ...(sin.length ? [[`${m.nombre}, fuentes que no entran`, sin.map((x) => `${T(x.fuente.nombre)}: no trae ${x.faltan.map(nombreVariable).join(", ")}`).join(". ")]] : []), ...(c ? [[`${m.nombre}, con la definición fijada`, t(c.cifra)]] : [])];
         })];
