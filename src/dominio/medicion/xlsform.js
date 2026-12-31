@@ -2,7 +2,7 @@
 import { enCitas, nombreCitado, sinCitasRotas } from "./citas.js";
 import { idDesde, limpio } from "../util.js";
 import { esFecha, esTiempo, conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, pesoDe, seccionDe, variableDe } from "./estandar.js";
-import { deSerie, fechaEnTexto } from "./fechas.js";
+import { TIEMPOS, deSerie, fechaEnTexto } from "./fechas.js";
 import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
 import { enUso, interior, usadasEn } from "./repeticiones.js";
@@ -71,10 +71,10 @@ function juntaX(e, conds, une, cuantas) {
 }
 
 /** El tiempo entre dos fechas: días, o meses y años cumplidos. Vacío si falta una o si están al revés. */
-function tiempoX(e, v) {
-  const p = (id, f) => `number(format-date(${S(id)}, '%${f}'))`, resta = (f) => `${p(v.b, f)} - ${p(v.a, f)}`, antes = (x, y) => `if(${x} < ${y}, 1, 0)`;
-  const n = { dias: `round(decimal-date-time(${S(v.b)}) - decimal-date-time(${S(v.a)}), 0)`, meses: `(${resta("Y")}) * 12 + ${resta("m")} - ${antes(p(v.b, "d"), p(v.a, "d"))}`, anos: `${resta("Y")} - ${antes(`${p(v.b, "m")} * 100 + ${p(v.b, "d")}`, `${p(v.a, "m")} * 100 + ${p(v.a, "d")}`)}` }[v.op];
-  return `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)} and ${S(v.a)} <= ${S(v.b)}, ${n}, '')`;
+const tiempoX = (e, v) => `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)} and ${S(v.a)} <= ${S(v.b)}, ${lapsoX(v.op, S(v.a), S(v.b))}, '')`;
+function lapsoX(op, a, b) {
+  const p = (x, f) => `number(format-date(${x}, '%${f}'))`, resta = (f) => `${p(b, f)} - ${p(a, f)}`, antes = (x, y) => `if(${x} < ${y}, 1, 0)`;
+  return { dias: `round(decimal-date-time(${b}) - decimal-date-time(${a}), 0)`, meses: `(${resta("Y")}) * 12 + ${resta("m")} - ${antes(p(b, "d"), p(a, "d"))}`, anos: `${resta("Y")} - ${antes(`${p(b, "m")} * 100 + ${p(b, "d")}`, `${p(a, "m")} * 100 + ${p(a, "d")}`)}` }[op];
 }
 /** La expresión de una variable calculada. */
 export const calculoX = (e, v) => esConteo(v) ? conteoX(e, v.cuentan) : esTotal(v) ? totalX(e, v) : esTiempo(v) ? tiempoX(e, v) : conFijo(v) ? `if(${tieneX(e, v.a)}, ${S(v.a)} ${OP[v.op]} ${v.b}, '')` : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`;
@@ -116,6 +116,10 @@ function filasRepetidas(e, r, usados, choices) {
   const d = interior(r), faltan = new Map(), filas = [["begin_repeat", r.id, limpio(r.uno).replace(/^./, (x) => x.toUpperCase()), "", "", "", "", "", "", S(r.veces)]], suma = new Map();
   for (const p of r.preguntas) {
     const abre = condicionesDe(d, p).map((c) => cumpleX(d, c)).join(" and ");
+    if (p.nace) { // se contesta la fecha y el cálculo lleva el nombre de la pregunta: las condiciones y los resúmenes usan la edad
+      const n = idDesde(`${p.id} fecha`, usados), h = S(p.nace.hasta), edad = lapsoX(p.nace.op, ".", h); usados.push(n);
+      filas.push(["date", n, limpio(p.pregunta), ayudaDe(e, p), "yes", abre, `${h} = '' or (. <= ${h} and ${edad} >= ${p.minimo} and ${edad} <= ${p.maximo})`, avisoDe(e, "edad", { mínimo: p.minimo, máximo: p.maximo, unidad: TIEMPOS[p.nace.op] }), ""],
+        ["calculate", p.id, nombreVariable(p), "", "", "", "", "", tiempoX({ variables: [{ id: n }, { id: p.nace.hasta }] }, { op: p.nace.op, a: n, b: p.nace.hasta })]); continue; }
     const solas = p.clase === "multiple" ? p.opciones.filter((x) => x.sola) : [];
     filas.push(conOpciones(p) ? [`select_${p.clase === "multiple" ? "multiple" : "one"} ${p.id}_op`, p.id, limpio(p.pregunta), ayudaDe(e, p), "yes", abre, solas.map(solaX).join(" and "), solas.length ? avisoSola(e, solas) : "", ""] : [p.decimales ? "decimal" : "integer", p.id, limpio(p.pregunta), ayudaDe(e, p), "yes", abre, limitesX(p), avisoDe(e, p.decimales ? "decimal" : "entero", { mínimo: p.minimo, máximo: p.maximo }), ""]);
     for (const x of p.opciones ?? []) choices.push([`${p.id}_op`, x.valor, limpio(x.rotulo)]);

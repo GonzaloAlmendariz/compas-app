@@ -69,13 +69,13 @@ function valores(e, i, r) {
 const columnasDe = (i) => (i.tipo === "razon" ? [i.id, `${i.id}_divisor`] : [i.id]);
 
 /** Una hoja por grupo repetido, con una fila por integrante de los registros que se cuentan. [{ grupo, nombre, preguntas, filas }] */
-function hojasDeAdentro(e, registros, codigo, T) {
+function hojasDeAdentro(e, registros, codigo, T, oculta) { // sin códigos tampoco va una fecha de nacimiento: serviría para reconocer a la persona
   const suyos = registros.filter((r) => !r.apartado && r.codigo).flatMap((r) => [r, ...new Set(Object.values(r.aportes ?? {}))].flatMap((o) => respuestasDeAdentro(e, o).map((t) => ({ r, t }))));
   return repeticionesDe(e).flatMap((g) => {
     const l = suyos.filter((x) => x.t.grupo === g); if (!l.length) return [];
     const preguntas = g.preguntas.filter((p) => l.some((x) => x.t.preguntas.includes(p))), de = (x, f, p) => f[x.t.preguntas.indexOf(p)];
     return [{ grupo: g, nombre: `por_${g.id}`.slice(0, 31), preguntas, filas: [["caso", "medicion", nombreRepeticion(g), ...preguntas.map((p) => p.id), ...preguntas.map((p) => `original_${p.id}`)],
-      ...l.flatMap((x) => x.t.filas.map((f, k) => [codigo(x.r), nombreMedicion(x.r.medicion), k + 1, ...preguntas.map((p) => { const y = de(x, f, p); return !y ? "" : y.estado === "noCorresponde" ? NO_CORRESPONDE : p.clase === "entero" && y.texto !== "" && Number.isFinite(Number(y.texto)) ? Number(y.texto) : y.texto; }), ...preguntas.map((p) => T(de(x, f, p)?.crudo ?? ""))]))] }];
+      ...l.flatMap((x) => x.t.filas.map((f, k) => [codigo(x.r), nombreMedicion(x.r.medicion), k + 1, ...preguntas.map((p) => { const y = de(x, f, p); return !y ? "" : y.estado === "noCorresponde" ? NO_CORRESPONDE : p.clase === "entero" && y.texto !== "" && Number.isFinite(Number(y.texto)) ? Number(y.texto) : y.texto; }), ...preguntas.map((p) => (p.nace && oculta ? "" : T(de(x, f, p)?.crudo ?? "")))]))] }];
   });
 }
 /** El resumen de un registro, contado o sumado en la hoja de sus integrantes. Con varias opciones por condición, una cuenta por combinación. */
@@ -114,7 +114,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   const L = (k) => letra(k), colVar = (v) => antes + usan.findIndex((x) => x.id === v), colInd = (i) => antes + usan.length + inds.slice(0, inds.indexOf(i)).reduce((n, x) => n + columnasDe(x).length, 0); // por posición: un nombre de un estudio anterior puede repetirse
   // Sin códigos, las filas van por número de caso: en el orden del archivo original, la posición diría cuál es cada una
   const filas = sinCodigos ? orden.registros.map((r) => [r, codigo(r)]).sort(([a, x], [b, y]) => ms.findIndex((m) => m.id === a.medicion) - ms.findIndex((m) => m.id === b.medicion) || (x < y ? -1 : x > y ? 1 : 0)).map(([r]) => r) : orden.registros;
-  const adentro = hojasDeAdentro(e, filas, codigo, T), conCuenta = (h) => h.filas.length * orden.registros.length < 2e7; // con más filas, Excel tardaría demasiado en abrir: va el valor
+  const adentro = hojasDeAdentro(e, filas, codigo, T, sinCodigos), conCuenta = (h) => h.filas.length * orden.registros.length < 2e7; // con más filas, Excel tardaría demasiado en abrir: va el valor
   const base = [cab, ...filas.map((r, k) => {
     const celda = (v) => `$${L(colVar(v))}${k + 2}`;
     const dato = (v) => { if (r.apartado) return r.valores[v.id] ?? null; const d = valorDe(e, r, v.id); return d.estado === "no" ? NO_CORRESPONDE : d.estado === "dato" ? d.x : null; };
@@ -139,7 +139,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   for (const h of adentro) libro.push(["", "", "", ""], ...h.preguntas.map((p) => [p.id, enunciado(e, p), p.opciones ? p.opciones.map((o) => o.rotulo).join(", ") : reglaDe(p), `Hoja ${h.nombre}, una fila por ${nombreRepeticion(h.grupo)}`]), ...usan.filter((v) => v.resume?.grupo === h.grupo.id).map((v) => [v.id, resumenEnTexto(e, v), "", "Se calcula con esa hoja si la fuente trae a cada uno"]));
   if (vigentes(e).length) libro.push(["", "", "", ""], ...vigentes(e).map((r) => [enRegla(r).join(", "), "Regla de coherencia", reglaEnTexto(e, r), "Un registro que no la cumple queda por revisar"]));
   const decisiones = [["Tipo", "Fuente", "Variable", "Como llegó", "En el estándar", "Registros", "Autor", "Fecha", "Motivo"],
-    ...[...rev.resueltas, ...rev.pendientes].map((l) => { const oculto = sinCodigos && l.variable === id; return ["Valor", T(l.fuente.nombre), l.variable.id, oculto ? "Código retirado" : T(l.crudo) || "En blanco", l.decision ? (l.decision.valor === null ? "Sin dato" : oculto ? "Código corregido" : mostrar(l.variable, l.decision.valor)) : "Por revisar", l.registros.length, l.decision?.autor ?? "", l.decision?.fecha ?? "", oculto ? "" : T(l.decision?.motivo)]; }),
+    ...[...rev.resueltas, ...rev.pendientes].map((l) => { const oculto = sinCodigos && l.variable === id; return ["Valor", T(l.fuente.nombre), l.variable.id, oculto ? "Código retirado" : sinCodigos && l.variable.nace ? "Fecha de nacimiento retirada" : T(l.crudo) || "En blanco", l.decision ? (l.decision.valor === null ? "Sin dato" : oculto ? "Código corregido" : mostrar(l.variable, l.decision.valor)) : "Por revisar", l.registros.length, l.decision?.autor ?? "", l.decision?.fecha ?? "", oculto ? "" : T(l.decision?.motivo)]; }),
     ...[...rev.elegidos, ...rev.repetidos].map((x) => ["Repetido", x.registros.map((r) => T(r.fuente.nombre)).join(", "), "caso", codigo(x.registros[0]), x.decision ? `Se usa el de ${T(x.registros.find((r) => r.id === x.decision.registro).fuente.nombre)}` : "Por revisar", x.registros.length, x.decision?.autor ?? "", x.decision?.fecha ?? "", T(x.decision?.motivo)]),
     ...[...rev.mantenidas, ...rev.contradicciones].map((x) => ["Coherencia", T(x.registro.fuente.nombre), enRegla(x.regla).join(", "), `${codigo(x.registro)}: ${enRegla(x.regla).map((v) => mostrar(variableDe(e, v), x.registro.valores[v])).join(" y ")}`, x.decision ? "Las dos respuestas son correctas" : "Por revisar", 1, x.decision?.autor ?? "", x.decision?.fecha ?? "", T(x.decision?.motivo)])];
 

@@ -35,12 +35,15 @@ export function porResponder(e, respuestas, f = null) {
 }
 /** Cuántas filas tiene la tabla de una repetición, según lo respondido. */
 export const vecesEn = (e, r, respuestas) => { const n = leer(e.variables.find((v) => v.id === r.veces), respuestas[r.veces] ?? "").valor; return typeof n === "number" ? Math.min(n, 60) : 0; };
+const fechaDe = (e, p, respuestas) => { const v = e.variables.find((x) => x.id === p.nace.hasta); return v && leer(v, respuestas[v.id] ?? "").valor; };
+/** Las respuestas del registro que hacen falta para contar las edades de una tabla. */
+export const paraEdades = (e, r, respuestas) => Object.fromEntries(r.preguntas.filter((p) => p.nace).map((p) => [p.nace.hasta, fechaDe(e, p, respuestas)]));
 export const tieneDatos = (filas) => (filas ?? []).some((f) => Object.values(f).some((x) => x !== null && x !== undefined && x !== ""));
 /** Las respuestas con los resúmenes calculados de las tablas que se llenaron. Sin tabla, vale lo que se escribió. { respuestas, calculadas: ids } */
 export function conTablas(e, respuestas, repetidas = {}) {
   const llenas = enUso(e).filter((r) => tieneDatos(repetidas[r.id])), calculadas = e.variables.filter((v) => v.resume && llenas.some((r) => r.id === v.resume.grupo)).map((v) => v.id);
   if (!llenas.length) return { respuestas, calculadas };
-  const x = conResumenes(e, Object.fromEntries(llenas.flatMap((r) => [[r.veces, vecesEn(e, r, respuestas)], [`rep:${r.id}`, repetidas[r.id]]])));
+  const x = conResumenes(e, Object.fromEntries(llenas.flatMap((r) => [...Object.entries(paraEdades(e, r, respuestas)), [r.veces, vecesEn(e, r, respuestas)], [`rep:${r.id}`, repetidas[r.id]]])));
   return { respuestas: { ...respuestas, ...Object.fromEntries(calculadas.map((id) => [id, x[id] ?? ""])) }, calculadas };
 }
 

@@ -12,7 +12,7 @@
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { clave, enIdiomas, limpio } from "../util.js";
 import { esFecha, aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, saltosDe, tramosDe, variableDe, trae } from "./estandar.js";
-import { deSerie, fechaEnTexto, leerFecha, ordenDeFechas } from "./fechas.js";
+import { deSerie, fechaEnTexto, leerFecha, ordenDeFechas, tiempo } from "./fechas.js";
 import { claveTabla, interior, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
 import { laQuePide, partes } from "./especificar.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
@@ -59,7 +59,22 @@ export function opcionCon(v, t) {
   return v.opciones.find((o) => clave(o.valor) === k) ?? v.opciones.find((o) => clave(o.rotulo) === k) ?? (k ? otras() : undefined);
 }
 /** Interpreta un valor sin decisiones. Un "No sabe" que cuenta como sin dato se lee como null: nadie tiene que revisarlo. { valor } si se reconoce, o { falta: "vacio" | "noReconocido" | "fueraDeRango", propuesta } */
-export function leer(v, crudo, orden) { const l = leerTal(v, crudo, orden); return l.valor === undefined || l.valor === null ? l : { ...l, valor: aDato(v, l.valor) }; }
+export function leer(v, crudo, orden, hasta) { const l = v.nace ? leerEdad(v, crudo, orden, hasta) : leerTal(v, crudo, orden); return l.valor === undefined || l.valor === null ? l : { ...l, valor: aDato(v, l.valor) }; }
+/** Una edad llega como fecha de nacimiento o ya contada. conFecha dice que la fecha se entiende, aunque falte aquella hasta la que se cuenta. */
+function leerEdad(v, crudo, orden, hasta) {
+  const f = leerFecha(crudo, orden); if (!f) return leerTal(v, crudo);
+  if (typeof hasta !== "number") return { falta: "noReconocido", conFecha: true };
+  const n = tiempo(v.nace.op, f.n ?? f.propone, hasta); if (n === null || n < v.minimo || n > v.maximo) return { falta: "fueraDeRango" };
+  return f.propone === undefined ? { valor: n } : { falta: "noReconocido", propuesta: { valor: n, motivo: f.motivo } };
+}
+/** Lo que contestó un integrante. La edad se cuenta hasta la fecha de su registro, y el orden de día y mes sale de toda la columna. */
+const ordenesDentro = new WeakMap();
+function leerDeUno(p, g, r, crudo) {
+  if (!p.nace) return leer(p, crudo);
+  const t = claveTabla(g), k = `${t}|${p.id}`, m = ordenesDentro.get(r.fuente.filas) ?? new Map(); ordenesDentro.set(r.fuente.filas, m);
+  if (!m.has(k)) m.set(k, ordenDeFechas(r.fuente.filas.flatMap((f) => (f[t] ?? []).map((x) => x[p.id]))));
+  return leer(p, crudo, m.get(k), r.valores[p.nace.hasta]);
+}
 function leerTal(v, crudo, orden) {
   const t = limpio(crudo);
   if (!t) return { falta: "vacio" };
@@ -145,7 +160,7 @@ export const claveRepetida = (p, fuente, fila, k, crudo) => (conOpciones(p) ? `$
 export function resumenDeFila(e, v, r, decisiones = e.valores) {
   const g = repeticionDe(e, v.resume.grupo), l = g && (r.crudo[claveTabla(g)] ?? (r.valores[g.veces] === 0 && trae(r.fuente, v.id) && !limpio(r.crudo[v.id]) ? [] : null)); if (!l) return null; // sin nadie, el resumen es cero
   const dudas = [], suyas = usadasEn(g, [v]), filas = l.map((f, k) => Object.fromEntries(suyas.map((p) => {
-    const x = leer(p, f[p.id] ?? ""); if (!x.falta || x.falta === "vacio") return [p.id, x.valor];
+    const x = leerDeUno(p, g, r, f[p.id] ?? ""); if (!x.falta || x.falta === "vacio") return [p.id, x.valor];
     const c = claveRepetida(p, r.fuente.id, r.fila, k, f[p.id]), d = Object.hasOwn(decisiones, c) && (decisiones[c].valor === null || valido(p, decisiones[c].valor)) ? decisiones[c] : null;
     dudas.push({ k, clave: c, pregunta: p, crudo: limpio(f[p.id]), falta: x.falta, propuesta: x.propuesta ?? null, decision: d });
     return [p.id, d ? aDato(p, d.valor) : undefined];
@@ -157,10 +172,10 @@ export function resumenDeFila(e, v, r, decisiones = e.valores) {
 /** Lo que contestó cada integrante de un registro, para leerlo: [{ grupo, preguntas, filas: [[{ texto, crudo, estado: "estandar" | "decidido" | "revisar" | "vacio" | "noCorresponde" }]] }]. */
 export const respuestasDeAdentro = (e, r) => repeticionesDe(e).filter((g) => r.crudo[claveTabla(g)]?.length).map((g) => {
   const l = r.crudo[claveTabla(g)], preguntas = g.preguntas.filter((p) => l.some((f) => limpio(f[p.id])));
-  const dice = (p, f, k) => { const x = leer(p, f[p.id] ?? ""); return x.falta ? aDato(p, e.valores[claveRepetida(p, r.fuente.id, r.fila, k, f[p.id])]?.valor) : x.valor; };
+  const dice = (p, f, k) => { const x = leerDeUno(p, g, r, f[p.id] ?? ""); return x.falta ? aDato(p, e.valores[claveRepetida(p, r.fuente.id, r.fila, k, f[p.id])]?.valor) : x.valor; };
   return { grupo: g, preguntas, filas: l.map((f, k) => preguntas.map((p) => {
     if (saltosDe(p).length && corresponde(interior(g), { valores: Object.fromEntries(g.preguntas.map((q) => [q.id, dice(q, f, k)])) }, p) === false) return { crudo: limpio(f[p.id]), texto: "", estado: "noCorresponde" };
-    const crudo = limpio(f[p.id]), x = leer(p, f[p.id] ?? ""), d = x.falta && x.falta !== "vacio" ? e.valores[claveRepetida(p, r.fuente.id, r.fila, k, f[p.id])] : null;
+    const crudo = limpio(f[p.id]), x = leerDeUno(p, g, r, f[p.id] ?? ""), d = x.falta && x.falta !== "vacio" ? e.valores[claveRepetida(p, r.fuente.id, r.fila, k, f[p.id])] : null;
     return { crudo, texto: x.falta ? mostrar(p, d?.valor) : mostrar(p, x.valor), estado: !x.falta ? "estandar" : x.falta === "vacio" ? "vacio" : d ? "decidido" : "revisar" };
   })) };
 });

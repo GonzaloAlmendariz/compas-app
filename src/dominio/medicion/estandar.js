@@ -33,6 +33,7 @@
 //   repetidos: { [medición|código]: { registro, autor, fecha, motivo } }
 // }
 // Las pantallas reciben una vista del estudio con "indicador", el elegido. La crea conIndicador y no se guarda.
+import { usadasEn } from "./repeticiones.js";
 import { conPuntos } from "./puntos.js";
 import { listaSegun, sinLugar } from "./listas.js";
 import { erroresDeControl } from "./control.js";
@@ -159,6 +160,8 @@ export function necesarias(e, i) {
 /** Preguntas de las que depende el indicador, sin las calculadas. */
 export const preguntasDelIndicador = (e, i = elegido(e)) => { const n = necesarias(e, i); return e.variables.filter((v) => n.has(v.id) && v.clase !== "calculada"); };
 
+/** Las edades por fecha de nacimiento que usa un resumen: necesitan la fecha hasta la que se cuentan. */
+const edadesDe = (e, v) => { const r = v.resume && e.repeticiones?.find((x) => x.id === v.resume.grupo); return r?.preguntas.some((p) => p.nace) ? usadasEn(r, [v]).filter((p) => p.nace) : []; };
 /** Para qué sirve cada variable: Map(id → [{ tipo, id, nombre }]). Lo que no sirve para nada queda fuera del formulario. */
 export function usos(e) {
   const u = new Map(e.variables.map((v) => [v.id, []])), poner = (id, x) => u.get(id)?.push(x);
@@ -177,6 +180,7 @@ export function usos(e) {
       if (listaSegun(e, v)) poner(v.segun, { tipo: "salto", id: v.id, nombre: `Lista de "${nombreVariable(v)}"` });
       const s = seccionDe(e, v);
       if (s && !secciones.has(s)) { secciones.add(s); for (const x of new Set(saltosDe(s).map((c) => c.v))) poner(x, { tipo: "salto", seccion: s.id, nombre: `Condición de la sección "${nombreSeccion(s)}"` }); }
+      for (const p of edadesDe(e, v)) poner(p.nace.hasta, { tipo: "calculo", id: v.id, nombre: `Cálculo de "${nombreVariable(p)}"` });
       for (const x of dependeDe(e, v)) poner(x, { tipo: "calculo", id: v.id, nombre: `Cálculo de "${nombreVariable(v)}"` });
     }
   }
@@ -330,7 +334,7 @@ export function cambiarOpcion(v, valor, rotulo, libre) {
 
 /** Deja constancia de la definición vigente. */
 export const fijar = (e, autor, fecha) => ({ ...e, fijada: { fecha, autor, conDatos: e.fuentes.length > 0, indicadores: structuredClone(e.indicadores), variables: structuredClone(e.variables), secciones: structuredClone(e.secciones ?? []), ...(e.repeticiones && { repeticiones: structuredClone(e.repeticiones) }) } });
-const resumenDe = (e, v) => v.resume && [v.resume, e.repeticiones?.find((r) => r.id === v.resume.grupo)?.preguntas.map((p) => [p.id, limpio(p.pregunta), sinIdiomas(p), p.minimo, p.maximo, p.noSabe, ...(saltosDe(p).length ? [saltosDe(p)] : []), ...(bastaUna(p) ? ["alguna"] : [])])];
+const resumenDe = (e, v) => v.resume && [v.resume, e.repeticiones?.find((r) => r.id === v.resume.grupo)?.preguntas.map((p) => [p.id, limpio(p.pregunta), sinIdiomas(p), p.minimo, p.maximo, p.noSabe, ...(p.nace ? [p.nace] : []), ...(saltosDe(p).length ? [saltosDe(p)] : []), ...(bastaUna(p) ? ["alguna"] : [])])];
 const definicionDe = (i) => JSON.stringify([tipoDe(i), ...(i.tipo === "porcentaje" ? [i.une, ...(i.une === "minimo" ? [i.cuantas] : []), i.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i.num, i.den]), i.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
 /** El indicador como se fijó, o null si se añadió después. */
 export const comoSeFijo = (e, i = elegido(e)) => e.fijada?.indicadores.find((x) => x.id === i.id) ?? null;

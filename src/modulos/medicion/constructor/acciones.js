@@ -10,6 +10,7 @@ import { esFecha, esTiempo, bloqueada, cambiarOpcion, conOpciones, conSaltos, co
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { conModelo } from "../../../dominio/medicion/modelos.js";
 import { idDesde } from "../../../dominio/util.js";
+import { TIEMPOS, TIEMPO_EN_TEXTO } from "../../../dominio/medicion/fechas.js";
 import { avisar, cambiarEstudio } from "../../../estado/tienda.js";
 
 const enIndicador = (id, f, texto, junto) => cambiarEstudio((x) => ({ indicadores: x.indicadores.map((i) => (i.id === id ? f(i) : i)) }), texto, junto);
@@ -17,6 +18,14 @@ const enVariable = (id, f, texto, junto) => cambiarEstudio((x) => ({ variables: 
 
 /** Guarda un orden nuevo, o dice por qué no se puede. */
 const ordenar = (r, junto) => (r.motivo ? avisar(`${r.motivo}.`) : cambiarEstudio({ variables: r.variables }, "", junto));
+
+/** La fecha del registro hasta la que se cuenta una edad: la de la entrevista si hay, u otra que se pregunte antes del grupo. Si no hay, se añade una. */
+function fechaFinal(e, id, p) {
+  const k = e.variables.findIndex((v) => v.id === repeticionDe(e, id).veces), f = e.variables.slice(0, k).filter(esFecha), ya = f.find((v) => /entrevista|encuesta|visita/.test(clave(`${v.id} ${v.nombre} ${v.pregunta}`))) ?? f[0];
+  if (ya) return { hasta: ya.id, conFecha: (x) => x.variables };
+  const antes = { ...variableNueva(e, "fecha"), id: idDesde("fecha entrevista", [...e.variables, ...e.indicadores, ...(e.control ?? []), ...e.repeticiones.flatMap((r) => [r, ...r.preguntas]), p].map((x) => x.id)), pregunta: "Fecha de la entrevista", nombre: "Fecha de la entrevista", seccion: e.variables[k].seccion ?? null };
+  return { hasta: antes.id, antes, conFecha: (x) => x.variables.toSpliced(k, 0, antes) };
+}
 
 export function useAcciones(e, elegir) {
   const [abrir, ponerAbrir] = useState(null), yaAbierta = useCallback(() => ponerAbrir(null), []);
@@ -29,7 +38,16 @@ export function useAcciones(e, elegir) {
     repetir: (veces) => { const r = repeticionNueva(e, veces); cambiarEstudio((x) => ({ repeticiones: [...repeticionesDe(x), r] }), "Grupo repetido añadido"); elegir(null); ponerAbrir(`repite:${r.id}`); if (location.hash !== "#estandar-formulario") location.hash = "#estandar-formulario"; },
     repeticion: (id, c, junto) => cambiarEstudio((x) => ({ repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, ...c } : r)) }), "", junto),
     retirarRepeticion: (r) => { elegir(null); cambiarEstudio((x) => { const y = resumenesDe(x, r.id).reduce((z, v) => retirarVariable(z, v.id), x); return { ...y, repeticiones: y.repeticiones.filter((z) => z.id !== r.id) }; }, `Preguntas por cada ${nombreRepeticion(r)} retiradas`); },
-    nuevaRepetida: (id, clase) => { const p = preguntaNueva(e, clase); cambiarEstudio((x) => ({ repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: [...r.preguntas, p] } : r)) }), "Pregunta añadida"); ponerAbrir(`repetida:${p.id}`); },
+    nuevaRepetida: (id, clase) => {
+      const nueva = preguntaNueva(e, clase), { hasta, antes, conFecha } = clase === "edad" ? fechaFinal(e, id, nueva) : { conFecha: (x) => x.variables }, p = hasta ? { ...nueva, nace: { ...nueva.nace, hasta } } : nueva;
+      cambiarEstudio((x) => ({ variables: conFecha(x), repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: [...r.preguntas, p] } : r)) }), antes ? `Pregunta añadida, con "${antes.pregunta}"` : "Pregunta añadida"); ponerAbrir(`repetida:${p.id}`);
+    },
+    /** Una edad que se preguntaba pasa a contarse desde la fecha de nacimiento, o al revés. Las condiciones que la usan no cambian. */
+    porNacimiento: (id, p, si) => {
+      const { hasta, antes, conFecha } = si ? fechaFinal(e, id, p) : { conFecha: (x) => x.variables }, op = /mes/.test(clave(p.unidad)) ? "meses" : /dia/.test(clave(p.unidad)) ? "dias" : "anos", { nace: _, noSabe, decimales, ...y } = p;
+      const nueva = si ? { ...y, pregunta: "¿Cuál es su fecha de nacimiento?", unidad: TIEMPOS[op], nace: { op, hasta } } : { ...y, pregunta: `¿Qué edad tiene, en ${TIEMPO_EN_TEXTO[p.nace.op]}?` };
+      cambiarEstudio((x) => ({ variables: conFecha(x), repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: r.preguntas.map((z) => (z.id === p.id ? nueva : z)) } : r)) }), si ? `Se pregunta la fecha de nacimiento${antes ? ` y se añade "${antes.pregunta}"` : ""}` : "Se pregunta la edad");
+    },
     repetida: (id, p, c) => cambiarEstudio((x) => ({ repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: r.preguntas.map((y) => (y.id === p ? { ...y, ...c } : y)) } : r)) }), "", `${Object.keys(c)[0]}:${id}:${p}`),
     nombrarRepetida: (r, p) => { if (/^dato(_\d+)?$/.test(p) && r.preguntas.find((y) => y.id === p)?.nombre.trim()) cambiarEstudio((x) => nombrarPregunta(x, repeticionDe(x, r.id), p), "", `nombre:${r.id}:${p}`); },
     retirarRepetida: (id, p) => cambiarEstudio((x) => cambiarInterior(x, id, (y) => retirarVariable(y, p.id)), `"${nombreVariable(p)}" retirada`),

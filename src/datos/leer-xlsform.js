@@ -13,6 +13,7 @@ import { leerIdioma, traducir } from "../dominio/medicion/idiomas.js";
 import { esFecha, RESERVADOS, bastaUna, conSaltos, esNumero, enLista, nombreVariable, origenesDe, saltosDe, variablesDe } from "../dominio/medicion/estandar.js";
 import { AVISOS, avisoDe, formatoDe } from "../dominio/medicion/avisos.js";
 import { sinLista } from "../dominio/medicion/listas.js";
+import { nombreRepeticion } from "../dominio/medicion/repeticiones.js";
 import { clave, idDesde, limpio, plural } from "../dominio/util.js";
 import { V, leerCondicion, leerCondiciones, leerSaltos, leerConteo, avisosDeCaso, leerIndicador, partesDeSi, partir, pelar, separar, sinAdornos, NUM, UNA, leerPuntos } from "./expresiones.js";
 import { HOY, esLimiteDeFecha, leerTiempo, limitesDeFecha } from "./tiempos.js";
@@ -159,14 +160,22 @@ export function leerXlsform(hojas) {
   const respondio = (t, de = (n) => porNombre.get(n)) => { const m = RESPONDIO.exec(pelar(t)), v = m && de(m[1] ?? m[2]); return !v ? null : v.opciones ? [{ v: v.id, vals: v.opciones.filter((o) => !o.sinDato).map((o) => o.valor) }] : v.clase === "entero" ? [{ v: v.id, op: ">=", n: v.minimo }] : null; };
   const abiertas = (t, de = (n) => porNombre.get(n)) => { const c = respondio(t, de); return c ? { cond: c, alguna: false } : leerSaltos(t, de); };
   const condicion = (t, avisos, que) => { const NADA = { cond: [], alguna: false }; if (!t) return NADA; const c = abiertas(t); if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`); return c ?? NADA; };
+  const EDADES = />= (\d+) and (?:(?! and ).)+ <= (\d+)\)$/, nacimientos = new Map(); // fechas de nacimiento por integrante que todavía no usa un cálculo
   const marcas = new Set(tabla(encuesta).flatMap((f) => [...(f.calculation ?? "").matchAll(new RegExp(`sum\\(\\s*${V}\\s*\\)\\s*=\\s*0`, "g"))].map((m) => m[1])));
   /** Pregunta de adentro, o el cálculo que marca con 1 a quien cumple. true si se pudo leer. */
   const leerRepetida = (f, clase, lista, r) => {
     const deAdentro = (n) => { const p = sumables.get(n)?.p; return p && r.preguntas.includes(p) ? p : undefined; };
     if (clase === "calculate" && marcas.has(f.name)) return true; // la marca de quien no sabe, que Compás vuelve a escribir
+    if (clase === "calculate" && tiempos.has(f)) { // la edad de cada uno, desde su fecha de nacimiento
+      const t = tiempos.get(f), n = nacimientos.get(t.a), hasta = t.b === HOY ? fechaDeHoy(true) : porNombre.get(t.b); if (n?.r !== r || !esFecha(hasta)) return false;
+      const id = nombrar(f.name, usados), l = EDADES.exec(n.f.constraint ?? ""), [minimo, maximo] = l ? [Number(l[1]), Number(l[2])] : [0, { anos: 110, meses: 1320, dias: 40000 }[t.op]];
+      const p = { ...conIdiomas({ id, pregunta: enPrincipal(n.f, "label", idioma), ayuda: enPrincipal(n.f, "hint", idioma) }, n.f, { pregunta: "label", ayuda: "hint" }), nombre: enPrincipal(f, "label", idioma) || f.name, clase: "entero", minimo, maximo, unidad: TIEMPOS[t.op], nace: { op: t.op, hasta: hasta.id } };
+      leerAviso(n.f, "edad", () => ({ mínimo: minimo, máximo: maximo, unidad: TIEMPOS[t.op] })); if (n.abre.cond.length) Object.assign(p, conSaltos({}, n.abre.cond, n.abre.alguna));
+      nacimientos.delete(t.a); usados.push(id); r.preguntas.push(p); for (const x of [f.name, n.f.name]) if (!sumables.has(x)) sumables.set(x, { r, p, ...(x === f.name && { de: id, maximo, decimales: false }) }); return true; }
     if (clase === "calculate") { const s = /^if\s*\(\s*\$\{([^}]+)\}\s*!=\s*(?:''|"")\s*,\s*\$\{\1\}\s*,\s*0\s*\)$/i.exec((f.calculation ?? "").trim()), q = s && deAdentro(s[1]); if (q?.clase === "entero") { sumables.set(f.name, sumables.get(s[1])); return true; } // su respuesta, o cero si no le correspondía
       const c = UNO_O_CERO.exec((f.calculation ?? "").trim()), si = c && leerCondiciones(c[1], deAdentro); if (!si) return false; sumables.set(f.name, { r, si: si.map((x, k) => ({ id: `l${sumables.size}_${k}`, ...x })) }); return true; }
     const abre = f.relevant ? abiertas(f.relevant, deAdentro) : { cond: [] };
+    if (clase === "date" && abre && deTiempo.has(f.name)) { nacimientos.set(f.name, { f, r, abre }); return true; } // entra con el cálculo de la edad
     if (!abre || !["select_one", "select_multiple", "integer", "decimal"].includes(clase)) return false;
     const id = nombrar(f.name, usados), comun = conIdiomas({ id, nombre: "", pregunta: enPrincipal(f, "label", idioma), ayuda: enPrincipal(f, "hint", idioma) }, f, { pregunta: "label", ayuda: "hint" });
     const elige = clase.startsWith("select_"); if (elige && !(listas[lista]?.length > 1)) return false; const solas = clase === "select_multiple" ? solasEn(f.constraint ?? "") : new Set();
@@ -187,7 +196,7 @@ export function leerXlsform(hojas) {
   // Una fecha entra como variable si un cálculo mide el tiempo desde ella o hasta ella. Las demás son datos de control
   const delDia = new Set(filas.filter((f) => /^today$/i.test(f.type)).map((f) => f.name)), sonFecha = new Set(filas.filter((f) => /^date$/i.test(f.type)).map((f) => f.name)), delRegistro = filas.find((f) => /^date$/i.test(f.type) && /entrevista|encuesta|visita|registro|aplicacion|levantamiento/.test(clave(`${f.name} ${enPrincipal(f, "label", idioma)}`)))?.name;
   const tiempos = new Map(filas.filter((f) => /^calculate$/i.test(f.type) && f.calculation).map((f) => [f, leerTiempo(f.calculation, (n) => delDia.has(n))]).filter(([, t]) => t && [t.a, t.b].every((n) => n === HOY || sonFecha.has(n))).map(([f, t]) => [f, { ...t, b: t.b === HOY && delRegistro !== t.a ? delRegistro ?? HOY : t.b, hoy: t.b === HOY }])), deTiempo = new Set([...tiempos.values()].flatMap((t) => [t.a, t.b]));
-  let deHoy = null; const fechaDeHoy = () => { if (!deHoy) { deHoy = { id: idDesde("fecha_entrevista", [...usados, ...filas.map((f) => (f.name ?? "").toLowerCase())]), clase: "entero", fecha: true, nombre: "", pregunta: "Fecha de la entrevista", ayuda: "", ...(({ minimo, maximo }) => ({ minimo, maximo }))(limitesDeFecha("")) }; usados.push(deHoy.id); leidas.push({ variable: deHoy, avisos: ["No estaba en el archivo, que usaba la fecha del día en un cálculo"] }); } return deHoy; };
+  let deHoy = null; const fechaDeHoy = (antes = false) => { if (!deHoy) { deHoy = { id: idDesde("fecha_entrevista", [...usados, ...filas.map((f) => (f.name ?? "").toLowerCase())]), clase: "entero", fecha: true, nombre: "", pregunta: "Fecha de la entrevista", ayuda: "", ...(({ minimo, maximo }) => ({ minimo, maximo }))(limitesDeFecha("")) }; usados.push(deHoy.id); leidas[antes ? "unshift" : "push"]({ variable: deHoy, avisos: ["No estaba en el archivo, que usaba la fecha del día en un cálculo"] }); } return deHoy; };
   for (const f of filas) {
     if (f === consiente?.fila) continue;
     if (/^(yes|si|sí|true|1)$/i.test(f.disabled ?? "")) { if (f.name && !/^(begin|end)/i.test(f.type)) omitir(f, "Está desactivada en el archivo"); continue; }
@@ -284,6 +293,7 @@ export function leerXlsform(hojas) {
     leidas.push({ variable: v, avisos });
   }
   // Un grupo del que no se leyó ninguna pregunta no necesita que se pregunte cuántos son
+  for (const { f, r } of nacimientos.values()) omitir(f, `En "${nombreRepeticion(r)}", una fecha entra si un cálculo cuenta la edad desde ella`);
   for (const r of repeticiones.filter((x) => !x.preguntas.length)) { const k = leidas.findIndex((x) => x.variable.id === r.veces && x.variable.propuesta); if (k >= 0) leidas.splice(k, 1); }
   for (const { variable: v } of leidas) delete v.propuesta;
   sinNota([...leidas.map((x) => x.variable), ...repeticiones.flatMap((r) => r.preguntas)].filter((v) => v.noSabe !== undefined));
@@ -319,7 +329,7 @@ export function traerPreguntas(e, leido, elegidas, conCodigo = false, conControl
   const hay = new Set(e.variables.map((v) => v.id)), todas = new Map(leido.preguntas.map((p) => [p.variable.id, p.variable])), mal = choques(e, leido).no, traidos = (leido.indicadores ?? []).filter((x) => indicadores.includes(x.indicador.id) && !variablesDe(x.indicador).some((id) => mal.has(id))).map((x) => x.indicador), pide = new Set([...elegidas, ...traidos.flatMap(variablesDe)].filter((id) => todas.has(id)));
   for (const id of pide) { const v = todas.get(id), s = leido.secciones.find((x) => x.id === v.seccion); for (const x of [...[...saltosDe(v), ...saltosDe(s)].map((c) => c.v), ...origenesDe(v), v.segun]) if (x && todas.has(x)) pide.add(x); }
   // Lo que se repite entra con la pregunta que dice cuántas veces, y con él sus resúmenes elegidos
-  for (const id of pide) { const r = leido.repeticiones?.find((x) => x.id === todas.get(id).resume?.grupo); if (r) pide.add(r.veces); }
+  for (const id of pide) { const r = leido.repeticiones?.find((x) => x.id === todas.get(id).resume?.grupo); if (r) { pide.add(r.veces); for (const p of r.preguntas) if (p.nace) pide.add(p.nace.hasta); } }
   const ocupados = new Set([...e.variables, ...e.indicadores, ...(e.control ?? []), ...(e.repeticiones ?? []).flatMap((r) => [r, ...r.preguntas])].map((x) => x.id)), repiten = (leido.repeticiones ?? []).filter((r) => r.preguntas.length && pide.has(r.veces) && ![r, ...r.preguntas].some((x) => ocupados.has(x.id)));
   const nuevas = leido.preguntas.map((p) => p.variable).filter((v) => pide.has(v.id) && !hay.has(v.id) && !mal.has(v.id) && (!v.resume || repiten.some((r) => r.id === v.resume.grupo) || mismoGrupo(e, leido, v.resume.grupo))), usadas = (e.secciones ?? []).map((s) => s.id), cual = {};
   const vale = (s) => { const v = e.variables.find((x) => x.id === s.v); return !v || (s.vals ? s.vals.every((y) => v.opciones?.some((o) => o.valor === y)) : !v.opciones) ? s : null; }, valen = (x) => { const l = saltosDe(x).map(vale); return conSaltos(x, bastaUna(x) && l.includes(null) ? [] : l.filter(Boolean)); }; // una variable del mismo nombre puede ser otra

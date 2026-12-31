@@ -3,6 +3,7 @@
 // estudio.repeticiones = [{ id, uno: "integrante", varios: "integrantes", veces: variable numérica, preguntas: [{ id, clase: "opciones" | "multiple" | "entero", nombre, pregunta, ayuda, si, ademas, ... }] }]
 //   veces: la pregunta que dice cuántas veces se repite. Las preguntas de adentro se escriben como una variable y su id no se repite en el estudio.
 //   Su condición es sobre otra pregunta anterior del mismo integrante. Si no correspondía, no cumple y suma cero
+//   Una edad que se calcula es una pregunta "entero" con nace: { op: "anos" | "meses" | "dias", hasta: variable de fecha }. Se contesta la fecha de nacimiento y vale la edad
 // Una variable "entero" con resume lleva el resultado al registro, y con él se calculan los indicadores:
 //   resume: { grupo: repetición, que: "cumplen", si: [condición con id] }     cuántos cumplen todas las condiciones
 //   resume: { grupo: repetición, que: "suma", de: pregunta }                   total de una pregunta numérica
@@ -11,6 +12,7 @@
 import { clave, idDesde, limpio } from "../util.js";
 import { aDato, admite, codigosSinDato, completa, conOpciones, conSaltos, enFormulario, enLista, nombreVariable, preguntasDe, respuesta, saltosDe, variableDe } from "./estandar.js";
 import { corresponde, cumple } from "./evaluar.js";
+import { aSerie, tiempo } from "./fechas.js";
 
 export const repeticionesDe = (e) => e.repeticiones ?? [];
 export const repeticionDe = (e, id) => repeticionesDe(e).find((r) => r.id === id) ?? null;
@@ -52,10 +54,14 @@ export function rangoDeResumen(e, v, filas, faltan = 0) {
   const t = filas.map((f) => { const y = v.resume.si.map((c) => cumple(d, { valores: f }, c)); return y.includes(false) ? false : y.includes(null) ? null : true; }), si = t.filter(Boolean).length;
   return [si, si + t.filter((x) => x === null).length + faltan];
 }
+/** La edad que resulta de una fecha de nacimiento escrita como "2019-05-04". Un número ya es la edad. undefined si falta algo o si nació después. */
+export const edadDe = (p, x, respuestas) => (!p.nace || typeof x === "number" ? x : x && typeof respuestas?.[p.nace.hasta] === "number" ? tiempo(p.nace.op, aSerie(x), respuestas[p.nace.hasta]) ?? undefined : undefined);
+/** Lo que contestó uno, como datos. Fuera de sus límites, falta el dato. @param respuestas las del registro, por la fecha hasta la que se cuenta una edad */
+export const datosDeUno = (r, f, respuestas) => Object.fromEntries(r.preguntas.map((p) => { const x = edadDe(p, f?.[p.id], respuestas); return [p.id, typeof x === "number" && !admite(p, x) ? undefined : aDato(p, x)]; }));
 /** Respuestas de un registro de prueba con sus resúmenes. respuestas["rep:id"] = [{ pregunta: valor }] */
 export function conResumenes(e, respuestas) {
-  const out = { ...respuestas }, vale = (r, f) => Object.fromEntries(r.preguntas.map((p) => [p.id, typeof f?.[p.id] === "number" && !admite(p, f[p.id]) ? undefined : aDato(p, f?.[p.id])])); // fuera de sus límites, falta el dato
-  for (const v of e.variables) if (v.resume) { const r = repeticionDe(e, v.resume.grupo), n = respuestas[r?.veces], filas = respuestas[`rep:${r?.id}`] ?? []; delete out[v.id]; if (typeof n === "number") { const x = resumir(e, v, Array.from({ length: Math.min(n, 100) }, (_, k) => vale(r, filas[k]))); if (x !== null) out[v.id] = x; } }
+  const out = { ...respuestas };
+  for (const v of e.variables) if (v.resume) { const r = repeticionDe(e, v.resume.grupo), n = respuestas[r?.veces], filas = respuestas[`rep:${r?.id}`] ?? []; delete out[v.id]; if (typeof n === "number") { const x = resumir(e, v, Array.from({ length: Math.min(n, 100) }, (_, k) => datosDeUno(r, filas[k], respuestas))); if (x !== null) out[v.id] = x; } }
   return out;
 }
 
@@ -63,6 +69,7 @@ const usados = (e) => [...e.variables, ...e.indicadores, ...(e.control ?? []), .
 export const repeticionNueva = (e, veces) => ({ id: idDesde("grupo repetido", usados(e)), uno: "", varios: "", veces, preguntas: [] });
 export function preguntaNueva(e, clase, nombre = "") {
   const base = { id: idDesde(nombre || "dato", usados(e)), clase, nombre, pregunta: "", ayuda: "" };
+  if (clase === "edad") return { ...base, clase: "entero", nombre: nombre || "Edad", id: idDesde(nombre || "edad", usados(e)), pregunta: "¿Cuál es su fecha de nacimiento?", minimo: 0, maximo: 110, unidad: "años", nace: { op: "anos", hasta: null } };
   return clase === "entero" ? { ...base, minimo: 0, maximo: 100, unidad: "" } : { ...base, opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }] };
 }
 /** El nombre en Kobo de una pregunta de adentro, la primera vez que se le pone nombre. */
@@ -97,6 +104,9 @@ export function erroresDeRepeticion(e, dentro) {
       const n = `"${nombreVariable(q)}"`;
       if (!limpio(q.pregunta)) p(`Falta la pregunta de ${n}`);
       if (q.clase === "entero" && !(Number.isFinite(q.minimo) && Number.isFinite(q.maximo) && q.minimo < q.maximo)) p(`${n} necesita un mínimo menor que el máximo`);
+      const hasta = q.nace && variableDe(e, q.nace.hasta);
+      if (q.nace && !hasta?.fecha) p(`Falta la fecha hasta la que se cuenta ${n}`);
+      else if (hasta && usadasEn(r, dentro).some((x) => saltosDe(x).some((c) => c.v === q.id)) && dentro.indexOf(hasta) > dentro.indexOf(variableDe(e, r.veces))) p(`"${nombreVariable(hasta)}" debe ir antes, porque una condición usa ${n}`);
       if (saltosDe(q).some((c) => !variableDe(interior(r), c.v) || !completa(c))) p(`Falta la respuesta que abre ${n}`);
       if (saltosDe(q).some((c) => c.vals?.some((x) => codigosSinDato(variableDe(interior(r), c.v)).includes(x)))) p(`La condición de ${n} usa una respuesta que cuenta como sin dato`);
       if (q.clase === "entero" && codigosSinDato(q).length && !(q.noSabe < q.minimo || q.noSabe > q.maximo)) p(`En ${n}, el código de "no sabe" debe quedar fuera de ${q.minimo} a ${q.maximo}`);

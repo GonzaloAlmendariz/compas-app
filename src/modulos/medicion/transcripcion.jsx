@@ -5,9 +5,9 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { esFecha, medicionesPara, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaDe, enunciado, admite, reglaNumero } from "../../dominio/medicion/estandar.js";
 import { comoTexto, incluyeOtro, juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../dominio/medicion/reglas.js";
-import { correspondeAdentro } from "./constructor/repetir.jsx";
+import { CampoEdad, correspondeAdentro } from "./constructor/repetir.jsx";
 import { enUso, nombreRepeticion, resumenEnTexto } from "../../dominio/medicion/repeticiones.js";
-import { conTablas, vecesEn, avisoDe, blancosDe, crearTranscripcion, guardarRegistro, porResponder, quitarRegistro, registroDe, tablasDe } from "../../dominio/medicion/transcripcion.js";
+import { conTablas, paraEdades, vecesEn, avisoDe, blancosDe, crearTranscripcion, guardarRegistro, porResponder, quitarRegistro, registroDe, tablasDe } from "../../dominio/medicion/transcripcion.js";
 import { bloques } from "../../dominio/medicion/xlsform.js";
 import { clave, limpio } from "../../dominio/util.js";
 import { useSesion } from "../../estado/sesion.js";
@@ -59,7 +59,7 @@ export function Transcripcion({ e, f, ir }) {
             <input ref={entrada} type="file" hidden aria-label="Documentos para transcribir" accept="image/*,application/pdf" multiple onChange={(x) => { if (x.target.files.length) abrir(x.target.files); x.target.value = ""; }} /><Boton icono={FileImage} onClick={() => entrada.current.click()}>Abrir documentos</Boton></div>
           {bloques(e, tocan).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>{b.seccion && <h3 className="transcribir__seccion">{nombreSeccion(b.seccion)}</h3>}
             {b.variables.map((v) => <Fragment key={v.id}><Pregunta e={e} v={v} ver={limpio(r[v.segun]) === "" ? v.opciones : opcionesPara(e, v, registro.valores)} resumen={v.resume && resumenEnTexto(e, v)} calculada={calculadas.includes(v.id)} x={r[v.id]} vacia={enBlanco.includes(v.id)} esCodigo={v === id} responder={responder} blanco={blanco} avisos={[avisoDe(v, r[v.id]), ...(v === id && repetida >= 0 ? [`Ya está en el registro ${repetida + 1}. Quedará como repetido`] : []), ...chocan(v).map((y) => mensajeDe(e, y))].filter(Boolean)} />
-              {enUso(e).filter((g) => g.veces === v.id).map((g) => <TablaRepetida key={g.id} g={g} n={vecesEn(e, g, r)} filas={repetidas[g.id] ?? []} alCambiar={(l) => poner({ ...t, repetidas: { ...repetidas, [g.id]: l } })} />)}</Fragment>)}</Fragment>)}
+              {enUso(e).filter((g) => g.veces === v.id).map((g) => <TablaRepetida key={g.id} g={g} respuestas={paraEdades(e, g, r)} n={vecesEn(e, g, r)} filas={repetidas[g.id] ?? []} alCambiar={(l) => poner({ ...t, repetidas: { ...repetidas, [g.id]: l } })} />)}</Fragment>)}</Fragment>)}
           <div className="rejilla rejilla--justa transcribir__pie"><Campo rotulo="Documento" nota="Folio, número o nombre del archivo"><input type="text" value={t.documento} placeholder={docs[cual]?.nombre} onChange={(x) => poner({ ...t, documento: x.target.value })} /></Campo><Campo rotulo="Persona que transcribe"><input type="text" value={persona} onChange={(x) => firmar(x.target.value)} /></Campo></div>
           {sin.length > 0 && Object.keys(r).length > 0 && <p className="apagado">{sin.length === 1 ? "1 pregunta sin respuesta irá" : `${sin.length} preguntas sin respuesta irán`} a Revisión. <Boton tipo="enlace" onClick={() => poner({ ...t, enBlanco: [...enBlanco, ...sin.map((v) => v.id)] })}>Marcar en blanco en el documento</Boton></p>}
           <div className="botones"><Boton type="submit" tipo="principal" motivo={falta}>{fila === null ? "Guardar y seguir" : "Guardar corrección"}</Boton>{(fila !== null || Object.keys(r).length > 0) && <Boton onClick={() => { poner(VACIO); primero(); }}>{fila === null ? "Vaciar" : "Cancelar"}</Boton>}</div>
@@ -74,10 +74,11 @@ export function Transcripcion({ e, f, ir }) {
 }
 
 /** Una fila por cada integrante, como en el cuestionario en papel. */
-function TablaRepetida({ g, n, filas, alCambiar }) {
+function TablaRepetida({ g, respuestas, n, filas, alCambiar }) {
   const poner = (k, id, x) => alCambiar(Array.from({ length: Math.max(n, filas.length) }, (_, j) => (j === k ? { ...filas[j], [id]: x } : filas[j] ?? {}))), uno = nombreRepeticion(g).replace(/^./, (x) => x.toUpperCase());
   return !n ? null : <div className="tabla-caja tabla-caja--libre" tabIndex={0} role="region" aria-label={`Respuestas por cada ${nombreRepeticion(g)}`}><table className="tabla"><thead><tr><th scope="col">{uno}</th>{g.preguntas.map((p) => <th key={p.id} scope="col">{p.pregunta}</th>)}</tr></thead><tbody>
-    {Array.from({ length: n }, (_, k) => <tr key={k}><th scope="row">{k + 1}</th>{g.preguntas.map((p) => { const x = filas[k]?.[p.id], rotulo = `${nombreVariable(p)}, ${k + 1}`; const toca = correspondeAdentro(g, filas[k], p); if (toca !== true && limpio(x) === "") return <td key={p.id} className="apagado">{toca === false && "No corresponde"}</td>; return <td key={p.id}>{p.clase === "multiple" ? <Varias v={p} nombre={rotulo} valor={x} alCambiar={(y) => poner(k, p.id, y || undefined)} /> : p.opciones ? <select aria-label={rotulo} value={x ?? ""} onChange={(y) => poner(k, p.id, y.target.value || undefined)}><option value="">Elegir</option>{p.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}</select>
+    {Array.from({ length: n }, (_, k) => <tr key={k}><th scope="row">{k + 1}</th>{g.preguntas.map((p) => { const x = filas[k]?.[p.id], rotulo = `${nombreVariable(p)}, ${k + 1}`; const toca = correspondeAdentro(g, filas[k], p, respuestas); if (toca !== true && limpio(x) === "") return <td key={p.id} className="apagado">{toca === false && "No corresponde"}</td>; return <td key={p.id}>{p.clase === "multiple" ? <Varias v={p} nombre={rotulo} valor={x} alCambiar={(y) => poner(k, p.id, y || undefined)} /> : p.opciones ? <select aria-label={rotulo} value={x ?? ""} onChange={(y) => poner(k, p.id, y.target.value || undefined)}><option value="">Elegir</option>{p.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}</select>
+      : p.nace ? <CampoEdad p={p} respuestas={respuestas} aria-label={rotulo} valor={x} onChange={(y) => poner(k, p.id, y)} />
       : <><CampoNumero aria-label={rotulo} valor={x} alCambiar={(y) => poner(k, p.id, y)} unidad={p.unidad} />{typeof x === "number" && !admite(p, x) && <small className="tono--medio">Debe ser {reglaNumero(p)}</small>}</>}</td>; })}</tr>)}</tbody></table></div>;
 }
 
