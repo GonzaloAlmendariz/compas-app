@@ -5,6 +5,7 @@ import { Calculator, CircleDot, Hash, KeyRound, Plus, Search, SquareCheck } from
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, origenesDe, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
+import { MODELOS } from "../../../dominio/medicion/modelos.js";
 import { vistaDelMapa } from "../../../dominio/medicion/relaciones.js";
 import { useSesion } from "../../../estado/sesion.js";
 import { Boton, cx } from "../../../ui/piezas.jsx";
@@ -18,6 +19,13 @@ export function NuevaVariable({ e, a, seccion, texto = "Variable", clase = "boto
   return <Ranura rotulo="Nueva variable" vacio={<><Plus size={16} aria-hidden />{texto}</>} clase={clase}>{(cerrar) => <>
     <Menu rotulo="Tipo de variable" opciones={clases} alElegir={(c) => { cerrar(); a.nuevaVariable(c, seccion); }} />
     {existentes.length > 0 && <><p className="globo__grupo">Traer una pregunta</p><Menu rotulo="Pregunta del formulario" opciones={existentes.map((v) => ({ id: v.id, nombre: nombreVariable(v) }))} alElegir={(id) => { cerrar(); a.llevar(id, seccion); }} /></>}</>}</Ranura>;
+}
+
+function NuevoIndicador({ a }) {
+  return <Ranura rotulo="Nuevo indicador" vacio={<><Plus size={16} aria-hidden />Indicador</>} clase="boton boton--borde">{(cerrar) => <>
+    <Menu rotulo="Nuevo indicador" opciones={[{ id: "", nombre: "En blanco" }]} alElegir={() => { cerrar(); a.nuevoIndicador(); }} />
+    <p className="globo__grupo">Modelos, con sus preguntas</p>
+    <Menu rotulo="Modelos" opciones={MODELOS} alElegir={(id) => { cerrar(); a.modelo(id); }} /></>}</Ranura>;
 }
 
 /** Arrastre con ratón o dedo desde una variable. Un toque sin mover queda como clic. */
@@ -131,7 +139,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
       {arrastre && p && <svg className="mapa__lineas mapa__lineas--encima" aria-hidden><path className="encendida" d={`M${p.left + p.width / 2 - o.left} ${p.top + p.height / 2 - o.top}L${arrastre.x - o.left} ${arrastre.y - o.top}`} /></svg>}
       <div className="mapa__variables" data-ayuda="variables"><header><h2>Variables</h2><NuevaVariable e={e} a={a} /></header><ul>{bloques(e, e.variables.filter(ve)).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>
         {b.seccion && <li className="mapa__seccion"><span className="punta punta--relacion" data-punto={`r:s:${b.seccion.id}`} />{nombreSeccion(b.seccion)}{b.seccion.si && <small>con condición</small>}</li>}{b.variables.map(nodo)}</Fragment>)}</ul></div>
-      <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><Boton icono={Plus} onClick={a.nuevoIndicador}>Indicador</Boton></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul></div>
+      <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><NuevoIndicador a={a} /></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul></div>
     </div>
   </section>;
 }

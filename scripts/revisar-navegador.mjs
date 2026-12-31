@@ -18,6 +18,8 @@ const TODAS = [
   "#estandar >> [data-soltar='v:h_minutos'] .nodo__cuerpo",
   "#estandar >> .nodo--indicador .toma .ranura",
   "#estandar >> [data-soltar='v:h_recipiente'] .puerto",
+  "#estandar >> .mapa__indicadores header button",
+  "#estandar >> .mapa__indicadores header button >> text=Al menos un número",
   "#estandar-formulario",
   "#estandar-formulario >> .seccion .reactivo__texto",
   "#estandar-formulario >> text=Sección >> .seccion:last-child .ranura",

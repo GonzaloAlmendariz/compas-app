@@ -126,7 +126,9 @@ export const seccionNueva = (e) => ({ id: idDesde("seccion 1", (e.secciones ?? [
 /** Quita la sección y conserva sus preguntas. */
 export const retirarSeccion = (e, id) => ({ secciones: e.secciones.filter((s) => s.id !== id), variables: e.variables.map((v) => (v.seccion === id ? { ...v, seccion: null } : v)) });
 
-export const indicadorNuevo = (e) => ({ id: idDesde("i 1", [...e.indicadores, ...e.variables].map((x) => x.id)).replace(/^i_1_/, "i_"), nombre: "", origen: "Equipo técnico", meta: null, tipo: "porcentaje", une: "todas", cond: [], base: [], num: null, den: null });
+/** Columna de un indicador nuevo: i_1, i_2, la primera sin usar. */
+export const columnaLibre = (usados) => { let n = 1; while (usados.includes(`i_${n}`)) n++; return `i_${n}`; };
+export const indicadorNuevo = (e) => ({ id: columnaLibre([...e.indicadores, ...e.variables].map((x) => x.id)), nombre: "", origen: "Equipo técnico", meta: null, tipo: "porcentaje", une: "todas", cond: [], base: [], num: null, den: null });
 /** Nombre de columna que sale del nombre de una variable. */
 export const columnaPara = (e, nombre) => { const usados = [...e.variables, ...e.indicadores].map((v) => v.id), id = idDesde(nombre, usados); return NOMBRE.test(id) && !RESERVADOS.test(id) ? id : idDesde(`v ${nombre}`, usados); };
 export function variableNueva(e, clase) {
