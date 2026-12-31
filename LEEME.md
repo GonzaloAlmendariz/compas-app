@@ -17,6 +17,7 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 | Base | Cada registro con su valor en el estándar, el valor que llegó y su fuente |
 | Resultados | Cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, y avance de la muestra |
 | Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
+| Entregas, Informes | Informe de resultados en Word y presentación en PowerPoint, con vista previa y gráficos editables. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |
 
 Reglas del cálculo:
 
@@ -27,6 +28,14 @@ Reglas del cálculo:
 5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación.
 6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción.
 7. El rango no incluye el error de muestreo y Compás no estima el efecto causal.
+
+Reglas del informe (`dominio/medicion/informe.js`):
+
+1. Avance hacia la meta: (última cifra - primera) / (meta - primera). No se calcula si las mediciones no son comparables o si la meta ya se cumplía en la primera.
+2. La meta figura como "Alcanzada, por confirmar" si los datos por revisar podrían dejar la cifra por debajo.
+3. Cada gráfico lleva la base de cada categoría. Con menos de 5 registros con dato, el informe lo advierte.
+4. Un cruce largo se parte en varios gráficos. Ninguna categoría se omite.
+5. Las oraciones con cifras salen de una plantilla fija. El resto lo escribe el equipo. Un archivo recuerda con qué datos y textos se hizo, y pasa a "Desactualizado" si cambian.
 
 Límites de esta versión: un indicador por estudio, calculado como porcentaje de una pregunta de una sola opción. Sin saltos entre preguntas ni indicadores compuestos. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. El expediente retira los códigos, pero no detecta datos personales escritos en otra columna o en un motivo. Los tramos, opciones y nombres se fijan antes de cargar datos.
 
@@ -58,7 +67,7 @@ Requiere Node 22.
 ```bash
 npm ci               # instala las dependencias de package-lock.json
 npm run construir    # genera publicado/app.html
-npm run probar       # 95 pruebas; las de pantalla usan el archivo construido
+npm run probar       # 106 pruebas; las de pantalla usan el archivo construido
 npm run revisar      # pantallas en Chromium, en cinco tamaños. Necesita Playwright
 npm run ejemplo      # vuelve a generar los datos inventados, el XLSForm y las exportaciones
 npm run capturas     # imágenes aproximadas en /tmp/capturas. Necesita python3 con weasyprint y pillow, y pdftoppm
@@ -114,17 +123,19 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 
 ## Comprobado
 
-- 95 pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
+- 106 pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
 - Se alteró el cálculo a propósito en cuatro lugares y las pruebas lo detectaron.
 - Los dos XLSForm pasan pyxform y ODK Validate.
 - LibreOffice recalcula el expediente y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia.
-- `npm run revisar` no encuentra fallas en 18 vistas y 5 tamaños de Chromium.
+- `npm run revisar` no encuentra fallas en 21 vistas y 5 tamaños de Chromium.
+- El Word y el PowerPoint cumplen el esquema de Office Open XML y se revisaron en imágenes con LibreOffice, que no dibuja la línea entre los puntos del gráfico del Word.
 - Las pantallas se revisaron en imágenes de 1440, 1024 y 360 px de ancho, y el reporte en hojas A4.
 - 3000 evaluaciones se calculan en cerca de 0.25 segundos.
 
 ## Sin comprobar
 
 - **Safari, Windows y un teléfono real.** Las pantallas solo se revisaron en Chromium, con el tamaño de un teléfono simulado.
+- **Word y PowerPoint.** Los archivos no se abrieron en los programas de Microsoft.
 - **Una cuenta de Kobo.** La exportación es simulada. Falta subir el XLSForm, llenar registros y cargar la exportación verdadera.
 - **Una ficha real.** Las reglas del cálculo son supuestos razonables hasta contrastarlas con los términos de referencia y una ficha en uso.
 

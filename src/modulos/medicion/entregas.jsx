@@ -10,11 +10,25 @@ import { olvidarSesion } from "../../estado/sesion.js";
 import { cambiar, cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Dialogo, Encabezado, Resultado } from "../../ui/piezas.jsx";
+import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
+import { Informes } from "./informes.jsx";
 
 const TIPO = "compas-estudio", semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join("");
 
-export function Entregas({ estudio: e, orden, rev, ir }) {
+const PARTES = [{ id: "archivos", nombre: "Archivos" }, { id: "informes", nombre: "Informes" }];
+
+export function Entregas({ elemento, ...p }) {
+  const parte = elemento === "informes" ? elemento : "archivos", e = p.estudio;
+  return (
+    <div className="vista">
+      <Encabezado titulo="Entregas" detalle={e.nombre}><Segmentado rotulo="Parte de las entregas" opciones={PARTES} valor={parte} alElegir={(x) => p.ir("entregas", x === "archivos" ? "" : x)} /></Encabezado>
+      {parte === "informes" ? <Informes {...p} /> : <Archivos {...p} />}
+    </div>
+  );
+}
+
+function Archivos({ estudio: e, orden, rev, ir }) {
   const [conCodigos, poner] = useState(false), [confirmar, pedir] = useState(null), [error, ponerError] = useState(""), entrada = useRef(null);
   const nombre = idDesde(e.nombre), vacio = orden.registros.length ? "" : "Todavía no hay fuentes cargadas", pendientes = rev.pendientes.length + rev.repetidos.length;
   const cambios = cambiosDesdeEntrega(e);
@@ -25,8 +39,7 @@ export function Entregas({ estudio: e, orden, rev, ir }) {
     catch (x) { ponerError(`${f.name}: ${x instanceof SyntaxError ? "el archivo no es un estudio de Compás" : x.message}.`); }
   };
   return (
-    <div className="vista">
-      <Encabezado titulo="Entregas" detalle={e.nombre} />
+    <>
       <section className="bloque">
         <div className="bloque__titulo"><h2>Expediente en Excel</h2><p>Ficha, base, libro de códigos, decisiones, efecto de cada una y cálculo con fórmulas. Si se cambia un valor en la hoja "base", Excel vuelve a calcular la cifra.</p></div>
         {pendientes > 0 && <div className="aviso aviso--medio"><div><p>{pendientes === 1 ? "Queda 1 dato" : `Quedan ${pendientes} datos`} por revisar. El expediente los señala y muestra el rango de la cifra.</p><Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></div></div>}
@@ -53,6 +66,6 @@ export function Entregas({ estudio: e, orden, rev, ir }) {
       </section>
       {confirmar && <Dialogo titulo={confirmar.titulo} alCerrar={() => pedir(null)} acciones={<><Boton onClick={() => pedir(null)}>Cancelar</Boton><Boton tipo="principal" onClick={() => { olvidarSesion(); cambiar({ estudio: confirmar.estudio }, confirmar.texto); if (confirmar.ir) ir(confirmar.ir); pedir(null); }}>{confirmar.accion}</Boton></>}>
         <p>Reemplaza a "{e.nombre}", con {contar(e.fuentes.length, "fuente", "fuentes")} y {contar(Object.keys(e.valores).length + Object.keys(e.repetidos).length, "decisión", "decisiones")}.{!e.ejemplo && " Guarda antes el estudio actual si lo necesitas."}</p></Dialogo>}
-    </div>
+    </>
   );
 }
