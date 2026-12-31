@@ -40,7 +40,7 @@ export function actualizarFuente(e, f, nueva) {
   }
   const propias = (o) => Object.keys(o).filter((k) => k.split("|")[1] === f.id).length;
   return {
-    fuentes: e.fuentes.map((x) => (x === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, filas: nueva.filas } : x)), valores, repetidos,
+    fuentes: e.fuentes.map((x) => (x === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, pesos: nueva.pesos, filas: nueva.filas } : x)), valores, repetidos,
     resumen: { nuevas: nuevas.length, cambiadas: cambiadas.length, iguales: mapa.size - cambiadas.length, retiradas: retiradas.length, conservadas: propias(valores) + Object.values(repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length, perdidas: perdidas.length, codigosRetirados: retiradas.map((i) => codigo(f.filas[i])).filter(Boolean) },
   };
 }

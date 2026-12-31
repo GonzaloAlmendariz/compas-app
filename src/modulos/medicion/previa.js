@@ -1,6 +1,6 @@
 // Lee un archivo y propone qué hoja, qué columnas y qué medición. No guarda nada.
 import { esConsulta } from "../../datos/consulta.js";
-import { armarFuente, emparejar, faltaParaCargar, hojaPrincipal, medicionDelTexto, nombreDeArchivo, proponerFijos, yaCargados } from "../../datos/fuentes.js";
+import { armarFuente, columnaDePesos, emparejar, faltaParaCargar, hojaPrincipal, medicionDelTexto, nombreDeArchivo, proponerFijos, yaCargados } from "../../datos/fuentes.js";
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, tablaDesde } from "../../datos/hojas.js";
 import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repartirTabla, tablaPropia } from "../../datos/integrantes.js";
 import { leerArchivo } from "../../datos/kobo.js";
@@ -73,6 +73,7 @@ export function alCargar(e, previa, cargada) {
 export function porMirar(e, previa) {
   if (previa.reemplaza) return `Actualiza "${e.fuentes.find((f) => f.id === previa.reemplaza)?.nombre}"`;
   const l = conIntegrantes(e, previa), falta = l.falta || faltaParaCargar(e, l.puestas, previa.nombre, previa.medicion, previa.fijos); if (falta) return falta;
+  const pesos = columnaDePesos(l.hoja); if (pesos) return `Trae pesos de muestreo en "${pesos}"`;
   if (previa.corte) return `Tiene varias mediciones en "${previa.corte.columna}"`;
   const dudosas = paraCargar(e).filter((v) => previa.columnas[v.id] !== undefined && previa.por[v.id] && previa.por[v.id].por !== "nombre"); if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;
   if (Object.values(previa.porArchivo ?? {}).some((x) => x !== undefined)) return "Un valor igual para todo el archivo";

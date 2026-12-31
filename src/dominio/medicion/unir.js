@@ -59,7 +59,7 @@ export function unirCopia(e, otra, elegidas = {}) {
   const pedidos = (e.pedidos ?? []).map((p) => { const q = !p.fuente && (otra.pedidos ?? []).find((x) => x.id === p.id), f = q?.fuente && renombra.get(q.fuente); return f ? { ...p, fuente: f } : p; }), otros = (otra.pedidos ?? []).filter((p) => !pedidos.some((x) => x.id === p.id)).map((p) => ({ ...p, fuente: (p.fuente && renombra.get(p.fuente)) || null }));
   const notas = unirNotas(e, otra), informadas = unirInformadas(e, otra); resumen.notas = notas.n; const suyas = informadas.length - (e.informadas?.length ?? 0); if (suyas) resumen.informadas = suyas;
   return {
-    cambio: { ...(resumen.informadas && { informadas }), ...((e.fijados || otra.fijados) && { fijados: unirFijados(e, otra) }), ...(notas.n && { notas: notas.notas }), fuentes, valores, repetidos, padron: [...e.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...(Object.keys(mantenidos).length && { mantenidos }) }, resumen, diferencias,
+    cambio: { ...(otra.llaves?.length && { llaves: [...(e.llaves ?? []), ...otra.llaves].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i) }), ...(resumen.informadas && { informadas }), ...((e.fijados || otra.fijados) && { fijados: unirFijados(e, otra) }), ...(notas.n && { notas: notas.notas }), fuentes, valores, repetidos, padron: [...e.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...(Object.keys(mantenidos).length && { mantenidos }) }, resumen, diferencias,
     estandar: JSON.stringify([e.variables, e.indicadores, e.reglas ?? []]) !== JSON.stringify([otra.variables, otra.indicadores, otra.reglas ?? []]),
   };
 }

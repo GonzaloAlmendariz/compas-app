@@ -63,3 +63,8 @@ test("desde una hoja: un lugar depende del nivel más cercano que lo contiene, y
   // Con cinco filas, cada distrito aparece una sola vez y no hay de dónde saber que depende
   assert.deepEqual(lugares(base).listas.map((l) => l.id), ["provincia"]);
 });
+
+test("el estudio no toma el nombre de la primera medición", async () => {
+  const { nombreDeEstudio: n } = await import("../src/datos/fuentes.js");
+  for (const [a, x] of [["escuelas_linea_base.xlsx", "Escuelas"], ["Línea base hogares 2026.csv", "Hogares 2026"], ["linea base.xlsx", "Linea base"], ["hogares seguimiento 2.xlsx", "Hogares"], ["baseline.csv", "Baseline"], ["Encierre.csv", "Encierre"]]) assert.equal(n(a), x, a);
+});

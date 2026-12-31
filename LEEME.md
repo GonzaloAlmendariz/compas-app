@@ -28,7 +28,7 @@ Reglas del cálculo:
 
 1. Cifra: registros que suman entre registros con dato. Mínimo: los que suman entre todos. Máximo: los que suman más los que están por revisar, entre todos.
 2. Se resuelve solo lo que difiere en mayúsculas, tildes, espacios o escritura del código. Lo demás se propone con su motivo y espera una decisión.
-3. Una equivalencia vale para su fuente. En la fuente siguiente se propone. Un código numérico no se propone, porque cada cuestionario usa los suyos.
+3. Una equivalencia vale para su fuente. "Si hay" se propone como "Sí". "No sabe", "no todos" o "sí, pero poca" no se proponen. En la fuente siguiente se propone. Un código numérico no se propone, porque cada cuestionario usa los suyos.
 4. Dos registros con el mismo código en una medición son un repetido. Si dicen lo mismo se usa el primero. Si difieren en un dato que usa el indicador, quedan por revisar hasta que alguien elija.
 5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación. Los datos que llegaron igual en una fuente y se decidieron igual cuentan como una sola decisión.
 6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción. También si los datos de una fuente se obtuvieron después de la medición, por recuerdo o con registros de la época: se indica en Fuentes, y el informe y la ficha del expediente lo dicen. La cifra no cambia.
@@ -128,9 +128,13 @@ Datos fijados (`dominio/medicion/fijados.js`, en Entregas): al fijar los datos d
 
 SPSS y Stata (`datos/estadisticos.js`): se leen `.sav`, `.zsav` y `.dta` desde Stata 8 (formatos 113 a 119), con las etiquetas de valores en lugar de los códigos, las fechas como texto y los datos perdidos en blanco. Un perdido con etiqueta, como "No sabe", la conserva. Se ofrecen dos encabezados, las etiquetas de las variables y sus nombres, y se propone el que coincide con el estándar. Se comprobó con archivos escritos por pandas y pyreadstat, no por SPSS ni Stata. Compás no escribe estos formatos.
 
+Pesos de muestreo: no se usan. Cada registro pesa lo mismo. Si un archivo trae una columna de factor de expansión con valores distintos, se avisa al cargarlo, y el informe y la ficha del expediente lo dicen.
+
 Seguimientos: un estudio puede tener línea base, hasta cuatro seguimientos y cierre. El segundo se ofrece cuando el primero ya tiene una fuente cargada o prevista, y así con los demás. En una columna, "Seguimiento 1" y "Seguimiento" son la misma medición.
 
 Fuentes para otra medición: "Repetir en otra medición", en Fuentes previstas, copia lo que se pidió en una medición a otra, con el mismo responsable, los mismos registros e indicadores a su cargo y otra fecha límite. Las que ya existen no se repiten.
+
+Entregas cifradas (`datos/cifrado.js`): si se activa, la página de entrega lleva una llave pública y el archivo que devuelve solo se abre con la privada, que está en el estudio (ECDH P-256 y AES-GCM). El responsable no escribe contraseñas ni puede volver a abrir su archivo. Quien tenga el archivo del estudio sin contraseña tiene también la llave. Si el estudio se pierde, las entregas cifradas no se recuperan. Activarlo no cambia las páginas ya enviadas. No van cifradas la página, las plantillas de Excel ni las consultas.
 
 Página de entrega (`dominio/medicion/encargo.js`, `datos/pagina-entrega.js`, `modulos/medicion/pagina-entrega.jsx`): un archivo .html que se envía al responsable de una fuente prevista en lugar de la plantilla de Excel. Es esta misma app con un estudio reducido dentro. La persona carga su hoja, empareja las columnas, corrige lo que no cumple el estándar y descarga un archivo de entrega. Ese archivo se carga en Fuentes con los demás y, si no contradice nada, varias entregas se unen de una vez. La página no lleva la semilla, el padrón, otras fuentes, otras personas, las metas ni cuánto mueve cada dato el resultado. La entrega solo lleva las columnas emparejadas. Si la persona tiene a su cargo una región y su hoja trae otras, la página lo avisa y permite retirar esos registros. Si su fuente ya llegó por otro medio, la entrega se trata como otra versión de esa fuente. Nada se envía por internet.
 

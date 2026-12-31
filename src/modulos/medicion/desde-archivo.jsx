@@ -1,7 +1,7 @@
 import { FileUp } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { armarFuente, medicionDelTexto, nombreDeArchivo } from "../../datos/fuentes.js";
+import { armarFuente, medicionDelTexto, nombreDeArchivo, nombreDeEstudio } from "../../datos/fuentes.js";
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { juntarSinEstandar } from "../../datos/separadas.js";
@@ -43,7 +43,7 @@ export function DesdeArchivo({ e, ir }) {
     const f = armarFuente(base, { hoja: p.hoja, columnas, nombre: nombreDeArchivo(p.archivo), archivo: p.archivo, medicion: p.medicion, pregunta: "igual", cargada: hoyIso(), corte: p.corte });
     const elegidos = indicadoresDesde(variables, p.varios).filter((i, k) => elegido(p, i, k)), nuevo = structuredClone(estudioVacio("").indicadores[0]), con = variables.filter((v) => v.opciones).sort((a, b) => a.opciones.length - b.opciones.length)[0], num = variables.find((v) => v.clase === "entero");
     const primero = con ? { ...nuevo, cond: [{ id: "c1", v: con.id, vals: [] }] } : num ? { ...nuevo, tipo: "promedio", cond: [], num: num.id } : { ...nuevo, cond: [] };
-    cambiarEstudio({ ...(e.nombre === "Estudio nuevo" && { nombre: nombreDeArchivo(p.archivo) }), uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: elegidos.length ? elegidos : [primero], fuentes: [f] }, `${contar(variables.length, "variable", "variables")} y ${contar(f.filas.length, "registro", "registros")} de ${p.archivo}`);
+    cambiarEstudio({ ...(e.nombre === "Estudio nuevo" && { nombre: nombreDeEstudio(p.archivo) }), uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: elegidos.length ? elegidos : [primero], fuentes: [f] }, `${contar(variables.length, "variable", "variables")} y ${contar(f.filas.length, "registro", "registros")} de ${p.archivo}`);
     poner(null); ir("estandar");
   };
   return (

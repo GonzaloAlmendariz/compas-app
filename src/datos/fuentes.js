@@ -58,6 +58,8 @@ export const nombreDeArchivo = (a) => { const t = limpio(a.replace(/\.[^.]+$/, "
 
 const DICE = { base: /\b(linea (de )?base|basal|baseline)\b/, seguimiento: /\b(seguimiento|intermedi[ao]|midline)\b/, cierre: /\b(cierre|linea (de )?salida|endline)\b/ };
 const ORDINALES = ["segundo|2do", "tercer|3er", "cuarto|4to"];
+/** El estudio abarca todas sus mediciones, así que su nombre no lleva la del primer archivo. */
+export const nombreDeEstudio = (a) => { const t = limpio(nombreDeArchivo(a).replace(/(^|\s)(l[ií]nea\s?(de\s)?base|cierre|seguimiento(\s\d)?)(?=\s|$)/giu, " ")); return t.length > 2 ? t.charAt(0).toUpperCase() + t.slice(1) : nombreDeArchivo(a); };
 /** La medición que nombran el archivo o su título. "" si ninguna o más de una. "Base" sola no cuenta: también se llama así a cualquier hoja de datos. */
 export function medicionDelTexto(...textos) {
   const t = clave(textos.join(" | ").replace(/[_\-.]+/g, " ")), l = Object.keys(DICE).filter((m) => DICE[m].test(t));
@@ -79,14 +81,21 @@ export function proponerFijos(e, textos, columnas) {
   return Object.fromEntries(paraCargar(e).filter((v) => v.clase === "opciones" && !usadas.has(v.id) && columnas[v.id] === undefined).map((v) => [v.id, v.opciones.filter((o) => limpio(o.rotulo).length > 3 && t.includes(` ${clave(o.rotulo)} `))]).filter(([, l]) => l.length === 1).map(([id, [o]]) => [id, o.valor]));
 }
 
+const DE_PESOS = /\b(fact(or|ores)?( de)? (expansion|ponderacion|muestral)|fexp|facpob|factor ?07|ponderador(es)?|ponderacion|pesos? (muestral(es)?|de (muestreo|la muestra|expansion|diseno))|sampling weights?|sample weights?|survey weights?|pweights?|wgt|hhweight)\b|^factor$/;
+/** Encabezado de una columna con pesos de muestreo, o "". Si todos pesan igual no cambian ningún porcentaje, así que no cuenta. */
+export function columnaDePesos(hoja) {
+  const j = (hoja.filas[0] ?? []).findIndex((h, k) => { if (!DE_PESOS.test(clave(limpio(h).replace(/[_.\-]+/g, " ")))) return false; const l = hoja.filas.slice(1).map((f) => limpio(f[k])).filter(Boolean); return new Set(l).size > 1 && l.filter((x) => /^\d+([.,]\d+)*$/.test(x)).length >= l.length * 0.8; });
+  return j < 0 ? "" : limpio(hoja.filas[0][j]);
+}
+
 /** Quien no aceptó participar no entra. Guarda solo las columnas emparejadas. El resto del archivo, con otros datos personales, no entra al estudio. */
 export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte, fijos = {}, tablas = [] }) {
   const fijas = Object.entries(fijos).filter(([v, x]) => x !== undefined && columnas[v] === undefined);
-  const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== ""), sin = sinConsentimiento(e, hoja.filas), extra = columnasDeTablas(e, tablas, columnas), otras = columnasQueEspecifican(e, hoja.filas[0], columnas), de = new Map(e.variables.map((v) => [v.id, v]));
+  const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== ""), sin = sinConsentimiento(e, hoja.filas), pesos = columnaDePesos(hoja), extra = columnasDeTablas(e, tablas, columnas), otras = columnasQueEspecifican(e, hoja.filas[0], columnas), de = new Map(e.variables.map((v) => [v.id, v]));
   // Lo que especifica "Otro" va junto a su respuesta
   const celda = (v, c, f) => { const x = typeof f[c] === "number" ? f[c] : limpio(f[c]), texto = otras.has(v) ? limpio(f[otras.get(v)]) : ""; return texto && incluyeOtro(de.get(v), limpio(x)) ? juntas(x, texto) : x; };
   return {
-    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta])), sinOpciones,
+    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), ...(pesos && { pesos }), preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta])), sinOpciones,
     columnas: { ...Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])), ...extra },
     filas: hoja.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares.map(([v, c]) => [v, celda(v, c, f)])), ...deTablas(tablas, extra, k) })).filter((_, k) => !sin.has(k)).filter((f) => Object.values(f).some((x) => x !== "")),
   };

@@ -25,6 +25,7 @@
 //   fijada:    null | { fecha, autor, conDatos, indicadores, variables }     copia de la definición
 //   padron:    [{ codigo, grupo }]                                            casos previstos
 //   fuentes:   [{ id, nombre, archivo, cargada, medicion, preguntas: { [variable]: "igual" | "distinta" | "sin_confirmar" }, sinOpciones: { [variable]: [valor] },
+//                 pesos?: encabezado de una columna con pesos de muestreo, que Compás no usa,
 //                 origen?: "recuerdo" | "registros", si los datos se obtuvieron después de la medición,
 //                 columnas: { [variable]: encabezado }, filas: [{ [variable]: valor como llegó }] }]
 //   valores:   { [clave de lectura]: { valor, autor, fecha, motivo } }   valor null: queda sin dato, por decisión
@@ -52,6 +53,7 @@ export const enOracion = (id) => `${id === "base" ? "la" : "el"} ${nombreMedicio
 export const OBTENCION = [["", "En la medición"], ["recuerdo", "Después, por recuerdo"], ["registros", "Después, con registros de la época"]];
 const TARDIO = { recuerdo: (f) => `Los datos de "${f.nombre}" se obtuvieron después, por lo que las personas recordaban. No se puede medir cuánto cambia eso la cifra`, registros: (f) => `Los datos de "${f.nombre}" se obtuvieron después, de registros de la época. No se puede medir cuánto cambia eso la cifra` };
 /** Advertencia de una fuente reconstruida, o "". */
+export const conPesos = (f) => (f.pesos ? `"${f.nombre}" trae pesos de muestreo en la columna "${f.pesos}" y esta cifra no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, puede no representar a la población` : "");
 export const reconstruida = (f) => TARDIO[f.origen]?.(f) ?? "";
 export const nombreMedicion = (id) => MEDICIONES.find((m) => m.id === id)?.nombre ?? "";
 export const ORIGENES = ["Equipo técnico", "Financiador"];
@@ -81,7 +83,7 @@ export const pesoDe = (v, id) => (v.pesos?.[id] === undefined ? 1 : v.pesos[id])
 export const conPeso = (e, v, id) => `${pesoDe(v, id) > 0 && pesoDe(v, id) !== 1 ? `${pesoDe(v, id)} × ` : ""}${nombreVariable(variableDe(e, id))}`;
 /** Los pesos de las partes que quedan, sin los que valen 1. */
 export const soloPesos = (v, suman, pesos = v.pesos) => { const l = Object.entries(pesos ?? {}).filter(([id, w]) => suman.includes(id) && w !== 1 && w !== undefined); return l.length ? Object.fromEntries(l) : undefined; };
-export const conPesos = (v) => esTotal(v) && v.suman.some((id) => v.pesos?.[id] !== undefined && v.pesos[id] !== 1);
+export const conPesosDistintos = (v) => esTotal(v) && v.suman.some((id) => v.pesos?.[id] !== undefined && v.pesos[id] !== 1);
 export const esTotal = (v) => v?.clase === "calculada" && v.op === "total";
 export const OPERACIONES = { div: "÷", por: "×", mas: "+", menos: "−" };
 
@@ -320,7 +322,7 @@ const definicionDe = (i) => JSON.stringify([tipoDe(i), ...(i.tipo === "porcentaj
 /** El indicador como se fijó, o null si se añadió después. */
 export const comoSeFijo = (e, i = elegido(e)) => e.fijada?.indicadores.find((x) => x.id === i.id) ?? null;
 const sinIdiomas = (v) => v.opciones?.map(({ idiomas: _, ...o }) => o); // traducir no cambia la definición
-const pesosDe = (v) => (conPesos(v) ? v.suman.map((x) => pesoDe(v, x)) : null);
+const pesosDe = (v) => (conPesosDistintos(v) ? v.suman.map((x) => pesoDe(v, x)) : null);
 /** Qué cambió en un indicador desde que se fijó. Lista vacía si nada. */
 export function cambiosDesdeFijada(e, i = elegido(e)) {
   const f = e.fijada, antes = comoSeFijo(e, i), out = [];

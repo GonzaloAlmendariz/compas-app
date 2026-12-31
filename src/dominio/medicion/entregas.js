@@ -92,7 +92,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
 
   const ficha = [["Campo", "Contenido"], ["Estudio", e.nombre], ["Registro", e.uno], ["Cruces", usan.filter((v) => v.cruce).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
     ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
-    ...e.fuentes.map((x) => [`Fuente, ${nombreMedicion(x.medicion).toLowerCase()}`, `${T(x.nombre)}: ${x.filas.length} registros, cargada el ${x.cargada}${fijosEnTexto(e, x).map((y) => `. ${y}, igual en todo el archivo`).join("")}${reconstruida(x) ? `. ${OBTENCION.find(([o]) => o === x.origen)[1]}` : ""}`]),
+    ...e.fuentes.map((x) => [`Fuente, ${nombreMedicion(x.medicion).toLowerCase()}`, `${T(x.nombre)}: ${x.filas.length} registros, cargada el ${x.cargada}${fijosEnTexto(e, x).map((y) => `. ${y}, igual en todo el archivo`).join("")}${reconstruida(x) ? `. ${OBTENCION.find(([o]) => o === x.origen)[1]}` : ""}${x.pesos ? `. Trae pesos de muestreo en "${x.pesos}", que no se usan` : ""}`]),
     ...inds.flatMap((i) => {
       const w = vista(i), t = (x) => cifraEnTexto(i, x), cambios = cambiosDesdeFijada(w);
       return [["", ""], ["Indicador", nombreIndicador(i)], ["Origen de la definición", i.origen], ["Cuenta", cuenta(w)], ["Unidad", i.tipo === "porcentaje" ? `Porcentaje de ${varios}` : esPct(i) ? "Porcentaje" : unidadDe(e, i) || "Sin unidad"], ["Meta", metaEnTexto(e, i) || "Sin meta"],
@@ -196,6 +196,6 @@ const distintas = (ahora, constancia) => (constancia ? Object.keys(ahora).filter
 export const cambiosDesdeEntrega = (e) => distintas(partes(e), e.entrega);
 
 // La copia del estudio en un archivo lleva además lo que no entra al expediente
-const partesDeCopia = (e) => ({ ...partes(e), "las fuentes previstas": mezcla(JSON.stringify(e.pedidos ?? [])), "los textos del informe": mezcla(JSON.stringify(e.informe?.textos ?? {})), ...((e.informadas?.length || e.copia?.partes?.["las cifras informadas"]) && { "las cifras informadas": mezcla(JSON.stringify((e.informadas ?? []).map((x) => [x.id, x.fecha, x.documento]))) }), ...((e.fijados || e.copia?.partes?.["los datos fijados"]) && { "los datos fijados": mezcla(JSON.stringify(e.fijados ?? {})) }) });
+const partesDeCopia = (e) => ({ ...partes(e), "las fuentes previstas": mezcla(JSON.stringify(e.pedidos ?? [])), "los textos del informe": mezcla(JSON.stringify(e.informe?.textos ?? {})), ...((e.informadas?.length || e.copia?.partes?.["las cifras informadas"]) && { "las cifras informadas": mezcla(JSON.stringify((e.informadas ?? []).map((x) => [x.id, x.fecha, x.documento]))) }), ...((e.fijados || e.copia?.partes?.["los datos fijados"]) && { "los datos fijados": mezcla(JSON.stringify(e.fijados ?? {})) }), ...((e.llaves || e.copia?.partes?.["la llave de las entregas cifradas"]) && { "la llave de las entregas cifradas": mezcla(JSON.stringify((e.llaves ?? []).map((x) => x.id))) }) });
 export const registrarCopia = (e, fecha) => ({ fecha, partes: partesDeCopia(e) });
 export const cambiosDesdeCopia = (e) => distintas(partesDeCopia(e), e.copia);

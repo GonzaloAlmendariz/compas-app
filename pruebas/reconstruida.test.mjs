@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calcular, equivalencia, reconstruidas } from "../src/dominio/medicion/indicador.js";
+import { calcular, equivalencia, conReservas } from "../src/dominio/medicion/indicador.js";
 import { expediente } from "../src/dominio/medicion/entregas.js";
 import { informe } from "../src/dominio/medicion/informe.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
@@ -12,7 +12,7 @@ test("fuente reconstruida: la comparación queda con reservas y la cifra no camb
   const antes = equivalencia(E, "base", "cierre"); assert.ok(!antes.razones.some((r) => /se obtuvieron después/.test(r.texto)));
   for (const [origen, dice] of [["recuerdo", /por lo que las personas recordaban/], ["registros", /de registros de la época/]]) {
     const e = con(base.id, { origen }), x = equivalencia(e, "base", "cierre"); assert.notEqual(x.nivel, "comparable"); assert.equal(x.razones.filter((r) => dice.test(r.texto)).length, 1); assert.equal(x.razones.length, antes.razones.length + 1);
-    assert.deepEqual(calcular(e, ordenar(e), "base"), calcular(E, ordenar(E), "base")); assert.deepEqual(reconstruidas(e, "base").map((f) => f.id), [base.id]); assert.deepEqual(reconstruidas(e, "cierre"), []);
+    assert.deepEqual(calcular(e, ordenar(e), "base"), calcular(E, ordenar(E), "base")); assert.deepEqual(conReservas(e, "base").map((f) => f.id), [base.id]); assert.deepEqual(conReservas(e, "cierre"), []);
   }
   assert.equal(equivalencia(con(base.id, { origen: "otro" }), "base", "cierre").razones.length, antes.razones.length); // un valor que no existe no inventa una advertencia
 });

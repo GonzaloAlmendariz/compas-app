@@ -105,3 +105,10 @@ test("reglas: en un porcentaje de un total, la parte no pasa del total sin que n
   for (const r of [{ a: "adultos", op: "<", b: "miembros" }, { a: "miembros", op: ">=", b: "adultos" }]) assert.equal(vigentes({ ...e, reglas: [{ id: "r", tipo: "comparar", mensaje: "", ...r }] }).length, 1);
   assert.equal(vigentes({ ...e, reglas: [{ id: "r", tipo: "comparar", mensaje: "", a: "adultos", op: ">=", b: "miembros" }] }).length, 2); assert.equal(vigentes(con({ indicadores: [{ ...i, pct: false }] })).length, 0);
 });
+
+test("propuesta: una respuesta que empieza con sí o no se propone, salvo que matice", async () => {
+  const { proponerOpcion: p } = await import("../src/dominio/medicion/ordenar.js"), v = { clase: "opciones", opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }, { valor: "ns", rotulo: "No sabe" }] };
+  for (const [t, x] of [["Si hay", "si"], ["No hay", "no"], ["sí, tiene", "si"], ["NO TIENE", "no"], ["S", "si"], ["n", "no"], ["Si.", "si"]]) assert.equal(p(v, t)?.valor, x, t);
+  for (const t of ["a veces", "no siempre", "no todos", "Si, pero poca", "no responde", "sí y no", "si?", "Sin jabón", "nose", "no recuerda", "no aplica"]) assert.ok(!["si", "no"].includes(p(v, t)?.valor), t);
+  assert.equal(p({ ...v, opciones: v.opciones.map((o) => ({ ...o, rotulo: `${o.rotulo} hay` })) }, "No tiene"), null);
+});
