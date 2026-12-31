@@ -14,7 +14,7 @@ export const RECORRIDOS = {
   ],
   indicador: [
     { en: "cifra", fijo: true, titulo: "Cifra y rango", texto: "El tramo lleno es el mínimo con lo ya revisado. El rayado depende de los datos por revisar, y se acorta al resolverlos." },
-    { en: "efecto", fijo: true, titulo: "Efecto de cada decisión", texto: "Muestra cuánto cambiaría la cifra si una decisión hubiera sido otra. Las de mayor efecto van primero, y conviene comprobarlas antes de entregar." },
+    { en: "efecto", fijo: true, titulo: "Efecto de cada decisión", texto: "Muestra cuánto cambiaría la cifra si una decisión hubiera sido otra. Las de mayor efecto van primero, y conviene comprobarlas antes de entregar. Más abajo está lo mismo por fuente." },
     { en: "cruce", titulo: "Resultados por cruce", texto: "La misma cuenta para cada grupo, con su base. Una base pequeña hace que la cifra cambie mucho con un solo caso." },
   ],
   comparacion: [

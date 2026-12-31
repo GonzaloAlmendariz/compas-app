@@ -514,7 +514,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .rango__fin { display: flex; justify-content: space-between; margin-top: var(--e-2); font-size: var(--t-nota); color: var(--tinta-3); }
 .tabla--rango .ancho { width: 38%; } .tabla--rango td.num { white-space: nowrap; }
 .efecto { position: relative; height: 14px; } .efecto::before { content: ""; position: absolute; inset: 6px 0; background: var(--superficie-2); }
-.efecto i { position: absolute; top: 3px; height: 8px; border-radius: 4px; background: var(--marca-2); } .efecto b { position: absolute; top: 0; width: 2px; height: 14px; margin-left: -1px; background: var(--tinta); }
+.efecto i { position: absolute; top: 3px; height: 8px; border-radius: 4px; background: var(--marca-2); } .efecto b { position: absolute; top: 0; width: 2px; height: 14px; margin-left: -1px; background: var(--tinta); } .efecto u { position: absolute; top: 1px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--marca); }
 .aviso--lista { flex-direction: column; gap: var(--e-1); }
 .avance { display: flex; align-items: center; gap: var(--e-4); } .avance progress { flex: 1; height: 8px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--superficie-2); } .avance progress::-webkit-progress-bar { background: var(--superficie-2); } .avance progress::-webkit-progress-value { background: var(--marca); } .avance progress::-moz-progress-bar { background: var(--marca); }
 .mas { padding: var(--e-4); }
@@ -19491,13 +19491,13 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     }
     return [...n3].map(([x2, k]) => ({ nombre: x2.nombre, n: k }));
   }
-  function resolverGrupo(e3, g, elegido3, reglas = vigentes(e3), preguntas = preguntasDe(e3)) {
+  function resolverGrupo(e3, g, elegido3, reglas = vigentes(e3), preguntas = preguntasDe(e3), solo = false) {
     const id = identificacion(e3), hay = g.some((r2) => r2.id === elegido3);
     const difiere = (v) => {
       const con = g.filter((r2) => trae(r2.fuente, v.id));
       return con.some((r2) => r2.valores[v.id] !== con[0].valores[v.id]);
     };
-    if (g.length > 1) for (const r2 of g) {
+    if (g.length > 1 || solo) for (const r2 of g) {
       r2.unido = false;
       completar(r2, null, preguntas);
     }
@@ -19682,6 +19682,28 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       );
     }
     return out.sort((a, b) => b.mueve - a.mueve);
+  }
+  function efectoFuentes(e3, orden, m) {
+    const i2 = elegido(e3);
+    if (!i2 || faltaEn(e3, i2)) return [];
+    const reglas = vigentes(e3), fuentes = e3.fuentes.filter((f) => f.medicion === m), toca2 = new Map(fuentes.map((f) => [f.id, /* @__PURE__ */ new Set()])), registros = deMedicion(orden, m), todo = acumular(e3, registros, i2), cifra2 = resumir3(todo, i2).cifra;
+    for (const r2 of registros) toca2.get(r2.fuente.id)?.add(r2.clave);
+    const quedan = (g, va) => {
+      const l = g.filter(va).map((r2) => ({ ...r2, valores: { ...r2.valores } }));
+      if (l.length) resolverGrupo(e3, l, e3.repetidos[g[0].clave]?.registro, reglas, void 0, l.length < g.length);
+      return acumular(e3, l, i2);
+    };
+    const out = fuentes.map((f) => {
+      let sin2 = todo, propia2 = { ...CERO };
+      for (const k of toca2.get(f.id)) {
+        const g = orden.grupos.get(k);
+        sin2 = mas(mas(sin2, acumular(e3, g, i2), -1), quedan(g, (r2) => r2.fuente.id !== f.id));
+        propia2 = mas(propia2, quedan(g, (r2) => r2.fuente.id === f.id));
+      }
+      const a = resumir3(propia2, i2), b = resumir3(sin2, i2);
+      return { fuente: f, propia: a, sin: b, mueve: b.cifra === null || cifra2 === null ? null : cifra2 - b.cifra };
+    }).filter((x2) => x2.propia.total || x2.mueve !== null && Math.abs(x2.mueve) > 1e-9);
+    return out.length > 1 ? out.sort((a, b) => (b.mueve === null) - (a.mueve === null) || Math.abs(b.mueve) - Math.abs(a.mueve)) : [];
   }
   var toca = (e3, pide2, v) => pide2.has(v.id) || [...pide2].some((id) => {
     const s = variableDe(e3, id)?.resume;
@@ -20339,7 +20361,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     ],
     indicador: [
       { en: "cifra", fijo: true, titulo: "Cifra y rango", texto: "El tramo lleno es el mínimo con lo ya revisado. El rayado depende de los datos por revisar, y se acorta al resolverlos." },
-      { en: "efecto", fijo: true, titulo: "Efecto de cada decisión", texto: "Muestra cuánto cambiaría la cifra si una decisión hubiera sido otra. Las de mayor efecto van primero, y conviene comprobarlas antes de entregar." },
+      { en: "efecto", fijo: true, titulo: "Efecto de cada decisión", texto: "Muestra cuánto cambiaría la cifra si una decisión hubiera sido otra. Las de mayor efecto van primero, y conviene comprobarlas antes de entregar. Más abajo está lo mismo por fuente." },
       { en: "cruce", titulo: "Resultados por cruce", texto: "La misma cuenta para cada grupo, con su base. Una base pequeña hace que la cifra cambie mucho con un solo caso." }
     ],
     comparacion: [
@@ -23318,7 +23340,9 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         return efectos(w, orden, m.id).map((x2) => [nombreIndicador(i2), m.nombre, x2.tipo === "repetido" && sinCodigos ? `${codigo2(orden.grupos.get(x2.clave)[0])}, repetido` : T(x2.nombre), T(x2.fuente), T(x2.elegido), x2.registros, redondear(r2.cifra, 4), x2.minimo === null ? "" : redondear(x2.minimo, 4), x2.maximo === null ? "" : redondear(x2.maximo, 4)]);
       }))
     ];
+    const deFuentes = inds.flatMap((i2) => ms.flatMap((m) => efectoFuentes(vista(i2), orden, m.id).map((x2) => [nombreIndicador(i2), m.nombre, T(x2.fuente.nombre), x2.propia.conDato, x2.propia.cifra === null ? "" : redondear(x2.propia.cifra, 4), x2.sin.cifra === null ? "" : redondear(x2.sin.cifra, 4), x2.mueve === null ? "" : redondear(x2.mueve, 4)])));
     const hojas = [{ nombre: "ficha", filas: ficha, anchos: [38, 90] }, { nombre: "calculo", filas: calculo2, anchos: [44, 18, 18, 18] }, { nombre: "base", filas: base }, ...adentro.map(({ nombre, filas: filas3 }) => ({ nombre, filas: filas3 })), { nombre: "libro", filas: libro, anchos: [24, 48, 60, 44] }, { nombre: "decisiones", filas: decisiones, anchos: [12, 30, 20, 24, 24, 12, 22, 14, 44] }, { nombre: "efecto", filas: efecto, anchos: [44, 16, 24, 30, 30, 12, 12, 32, 32] }];
+    if (deFuentes.length) hojas.push({ nombre: "efecto_fuentes", anchos: [44, 16, 34, 16, 20, 22, 26], filas: [["Indicador", "Medición", "Fuente", `${varios} con dato`, "Cifra de la fuente sola", "Cifra sin la fuente", "Cuánto mueve la cifra"], ...deFuentes] });
     if (e3.padron.length) hojas.push({ nombre: "avance", anchos: [18, 14, 14, 14, 20], filas: [["Medición", "Previstos", "Recibidos", "Faltan", "Fuera del padrón"], ...ms.map((m) => {
       const a2 = avance(e3, orden, m.id);
       return [m.nombre, a2.previstos, a2.recibidos, a2.faltan.length, a2.fuera.length];
@@ -31058,6 +31082,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
     const ms = medicionesConDatos(e3), partes3 = vistasDe(e3, ms), m = ms.find((x2) => x2.id === elemento)?.id ?? ms[0]?.id;
     const [cruce, elegir] = useSesion("resultados.cruce", "", true);
     const ef = (0, import_react46.useMemo)(() => m ? efectos(e3, orden, m) : [], [e3, orden, m]);
+    const deFuentes = (0, import_react46.useMemo)(() => m ? efectoFuentes(e3, orden, m) : [], [e3, orden, m]);
     const fijada = (0, import_react46.useMemo)(() => m ? contraFijada(e3, m) : null, [e3, m]);
     if (elemento === PANORAMA && partes3.some((x2) => x2.id === PANORAMA)) return /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Panorama, { e: e3, orden, ms, partes: partes3, ir, abrir: (i3, por2, donde) => {
       elegirIndicador(i3);
@@ -31072,7 +31097,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
     ] });
     const c = calcular(e3, orden, m), i2 = e3.indicador, { uno: uno2, varios } = e3, pc4 = (x2) => cifraEnTexto(i2, x2), es = i2.tipo === "porcentaje", acota = c.minimo !== null && c.maximo !== null, sin2 = noAportan(e3, orden, m), cs = crucesDe(e3), cual = cs.find((x2) => x2.id === cruce) ?? cs[0];
     const antes = ultimaInformada(e3, i2.id, m);
-    const porCruce = cual ? cruzar(e3, orden, m, cual.id) : [], escala = escalaDe(e3, i2, [c.maximo, c.cifra, i2.meta, ...ef.flatMap((x2) => [x2.maximo]), ...porCruce.flatMap((x2) => [x2.maximo, x2.cifra])]);
+    const porCruce = cual ? cruzar(e3, orden, m, cual.id) : [], escala = escalaDe(e3, i2, [c.maximo, c.cifra, i2.meta, ...ef.flatMap((x2) => [x2.maximo]), ...porCruce.flatMap((x2) => [x2.maximo, x2.cifra]), ...deFuentes.map((x2) => x2.propia.cifra)]);
     return /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "vista", children: [
       /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Encabezado, { titulo: "Resultados", detalle: e3.nombre, recorrido: "indicador", ofrecer: true, children: partes3.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Segmentado, { rotulo: "Resultados", opciones: partes3, valor: m, alElegir: (x2) => ir("indicador", x2) }) }),
       e3.indicadores.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Resumen2, { e: e3, orden, m, elegir: elegirIndicador }),
@@ -31160,6 +31185,47 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
           ] })
         ] }),
         !ef.length ? /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("p", { className: "apagado", children: "Ninguna decisión tomada afecta esta medición." }) : /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Efectos, { ef, c, e: e3, escala })
+      ] }),
+      deFuentes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("section", { className: "bloque", "aria-label": "Efecto de cada fuente", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "bloque__titulo", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("h2", { children: "Efecto de cada fuente" }),
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("p", { children: [
+            "Cifra que daría cada fuente sola y cifra que quedaría sin ella. La línea vertical es la cifra actual, ",
+            pc4(c.cifra),
+            "."
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("table", { className: "tabla tabla--rango tabla--fuentes", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("th", { scope: "col", children: "Fuente" }),
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("th", { scope: "col", className: "ancho", children: [
+              "De ",
+              escala.minimo,
+              " a ",
+              escala.maximo
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("th", { scope: "col", className: "num", children: "Sola" }),
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("th", { scope: "col", className: "num", children: "Base" }),
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("th", { scope: "col", className: "num", children: "Sin ella" })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("tbody", { children: deFuentes.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("b", { children: x2.fuente.nombre }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("td", { className: "ancho", children: /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "efecto", "aria-hidden": true, children: [
+              x2.propia.cifra !== null && /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("u", { style: { left: `${100 * (x2.propia.cifra - escala.minimo) / (escala.maximo - escala.minimo)}%` } }),
+              /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("b", { style: { left: `${100 * (c.cifra - escala.minimo) / (escala.maximo - escala.minimo)}%` } })
+            ] }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("td", { className: "num", "data-r": "Sola", children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("b", { children: pc4(x2.propia.cifra) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("td", { className: "num", "data-r": "Base", children: x2.propia.conDato }),
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("td", { className: "num", "data-r": "Sin ella", children: x2.mueve === null ? "Sin dato" : Math.abs(x2.mueve) < 0.05 ? "No cambia" : pc4(x2.sin.cifra) })
+          ] }, x2.fuente.id)) })
+        ] }),
+        deFuentes.reduce((n3, x2) => n3 + x2.propia.conDato, 0) !== c.conDato && /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("p", { className: "apagado", children: [
+          "Las bases no suman ",
+          c.conDato,
+          " porque hay ",
+          varios,
+          " en más de una fuente. Cada uno se cuenta una vez, y no se cuenta si sus respuestas difieren y nadie eligió cuál vale."
+        ] })
       ] }),
       cual && /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("section", { className: "bloque", "aria-label": "Resultados por cruce", "data-ayuda": "cruce", children: [
         /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [

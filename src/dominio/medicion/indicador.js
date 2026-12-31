@@ -131,6 +131,22 @@ export function efectos(e, orden, m) {
   return out.sort((a, b) => b.mueve - a.mueve);
 }
 
+/**
+ * La cifra sin cada fuente, y la que daría cada fuente sola. Muestra si un resultado depende de una de ellas o si una responde muy distinto.
+ * Solo se recalculan los casos que esa fuente toca. [{ fuente, propia, sin, mueve }], de la que más mueve a la que menos. Vacío si solo una aporta.
+ */
+export function efectoFuentes(e, orden, m) {
+  const i = elegido(e); if (!i || faltaEn(e, i)) return [];
+  const reglas = vigentes(e), fuentes = e.fuentes.filter((f) => f.medicion === m), toca = new Map(fuentes.map((f) => [f.id, new Set()])), registros = deMedicion(orden, m), todo = acumular(e, registros, i), cifra = resumir(todo, i).cifra;
+  for (const r of registros) toca.get(r.fuente.id)?.add(r.clave);
+  const quedan = (g, va) => { const l = g.filter(va).map((r) => ({ ...r, valores: { ...r.valores } })); if (l.length) resolverGrupo(e, l, e.repetidos[g[0].clave]?.registro, reglas, undefined, l.length < g.length); return acumular(e, l, i); };
+  const out = fuentes.map((f) => {
+    let sin = todo, propia = { ...CERO };
+    for (const k of toca.get(f.id)) { const g = orden.grupos.get(k); sin = mas(mas(sin, acumular(e, g, i), -1), quedan(g, (r) => r.fuente.id !== f.id)); propia = mas(propia, quedan(g, (r) => r.fuente.id === f.id)); }
+    const a = resumir(propia, i), b = resumir(sin, i); return { fuente: f, propia: a, sin: b, mueve: b.cifra === null || cifra === null ? null : cifra - b.cifra };
+  }).filter((x) => x.propia.total || (x.mueve !== null && Math.abs(x.mueve) > 1e-9));
+  return out.length > 1 ? out.sort((a, b) => (b.mueve === null) - (a.mueve === null) || Math.abs(b.mueve) - Math.abs(a.mueve)) : [];
+}
 /** Si una pregunta entra en el indicador, también por un resumen que la usa. */
 const toca = (e, pide, v) => pide.has(v.id) || [...pide].some((id) => { const s = variableDe(e, id)?.resume; return s && (s.que === "suma" ? s.de === v.id : s.si.some((c) => c.v === v.id)); });
 const cambiando = (e, l, suyos, x) => { const f = variableDe(e, l.variable.id) ? (r) => { r.valores[l.variable.id] = x; return r; } : conRespuestaDeAdentro(e, l, x); return (r) => (suyos.has(r.id) ? f(r) : r); };

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { revisarEstudio } from "../src/datos/almacen.js";
 import { asuntos } from "../src/dominio/medicion/atencion.js";
 import { conIndicador, elegido } from "../src/dominio/medicion/estandar.js";
-import { calcular } from "../src/dominio/medicion/indicador.js";
+import { calcular, efectoFuentes } from "../src/dominio/medicion/indicador.js";
 import { cambio, contraste, hojaDeInformadas, registrarCifras, unirInformadas } from "../src/dominio/medicion/informadas.js";
 import { ordenar, revision } from "../src/dominio/medicion/ordenar.js";
 import { unirCopia } from "../src/dominio/medicion/unir.js";
@@ -39,6 +39,12 @@ test("informadas: una fuente actualizada, una decisión retirada y otra definici
   const otra = { ...base, indicadores: base.indicadores.map((i) => (i.id === "i_trata" ? { ...i, cond: [{ ...i.cond[0], vals: ["clora"] }] } : i)) }; assert.deepEqual(redondas(de(otra)), [["Cambios en la definición", -66.7]]); assert.equal(de(otra).hoy, calcular(conIndicador(otra, "i_trata"), ordenar(otra), "base").cifra);
   const sin = { ...base, indicadores: base.indicadores.filter((i) => i.id !== "i_trata") }; assert.equal(de(sin).hoy, null); assert.equal(cambio(de(sin)), true);
   const nada = { ...base, fuentes: [] }; assert.equal(de(nada).hoy, null); assert.match(de(nada).causas[0].texto, /1 fuente retirada/);
+});
+test("efecto de cada fuente: la cifra sola y sin ella, y un caso repetido se cuenta una vez", () => {
+  // uno: 2 de 3. dos: H-003 otra vez, igual, y H-005 que clora: 1 de 2. Juntas, 3 de 4
+  const e = { ...base, fuentes: [A, fuente("dos", [["H-003", "No trata"], ["H-005", "Clora"]])] }, w = conIndicador(e, "i_trata"), l = efectoFuentes(w, ordenar(w), "base"), n = (x) => Number(x.toFixed(1));
+  assert.deepEqual(l.map((x) => [x.fuente.id, n(x.propia.cifra), x.propia.conDato, n(x.sin.cifra), n(x.mueve)]), [["uno", 66.7, 3, 50, 25], ["dos", 50, 2, 66.7, 8.3]]);
+  const una = conIndicador(base, "i_trata"); assert.deepEqual(efectoFuentes(una, ordenar(una), "base"), []);
 });
 test("informadas: salen en Inicio, en el expediente y al unir copias, sin repetirse", () => {
   const e = { ...base, informadas: con, valores: DECIDE }, o = ordenar(e), a = asuntos(e, { orden: o, rev: revision(e, o), errores: [], hoy: "2026-04-03" }).find((x) => x.id === "informadas");

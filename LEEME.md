@@ -106,6 +106,8 @@ Estándar desde una hoja (`dominio/medicion/desde-hoja.js`): un estudio nuevo pu
 
 Archivos difíciles (`datos/hojas.js`): se omiten títulos, totales y notas al pie. Una celda combinada hacia abajo vale para sus filas. Las hojas con los mismos encabezados, como una por distrito, se ofrecen unidas, con el nombre de cada hoja como columna. Un archivo con varias mediciones se carga por partes, y la app sigue con la que falta.
 
+Efecto de cada fuente (`efectoFuentes`, en Resultados y en la hoja "efecto_fuentes" del expediente): la cifra que daría cada fuente sola y la que quedaría sin ella. Se recalculan solo los casos que esa fuente toca, con las mismas reglas de repetidos y de fuentes que se completan. Una prueba al azar lo compara con el cálculo completo.
+
 Cifras informadas (`dominio/medicion/informadas.js`, en Entregas): registro de las cifras que ya se comunicaron en un documento. Si después cambian los datos, muestra cuánto se movió cada una y por qué: fuentes retiradas o actualizadas, fuentes nuevas con las decisiones sobre sus valores, las demás decisiones y la definición. Las causas se miden siempre en ese orden y suman la diferencia; con otro orden, cada una podría ser distinta. El registro guarda la definición de ese día y huellas de las fuentes y decisiones, sin respuestas ni códigos. Inicio avisa si cambió el último registro y el expediente los lleva en la hoja "informadas".
 
 Fuentes para otra medición: "Repetir en otra medición", en Fuentes previstas, copia lo que se pidió en una medición a otra, con el mismo responsable, los mismos registros e indicadores a su cargo y otra fecha límite. Las que ya existen no se repiten.
