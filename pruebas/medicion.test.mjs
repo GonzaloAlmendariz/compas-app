@@ -201,3 +201,9 @@ test("orden de la base: por opción del catálogo o por número, y lo que falta 
   assert.equal(ver("t", 1), "H-1,H-10,H-2");
   assert.equal(ver("n", -1), "H-2,H-10,H-1");
 });
+test("alcance: una fecha que falta y la usa un indicador también se mide, sin opciones que recorrer", async () => {
+  const { alcance } = await import("../src/dominio/medicion/indicador.js");
+  const e = { ...ESTUDIO_EJEMPLO, indicadores: [{ ...ESTUDIO_EJEMPLO.indicadores[0], id: "i_f", tipo: "promedio", num: "h_integrantes", cond: [], base: [], meta: null }], fuentes: ESTUDIO_EJEMPLO.fuentes.map((f, k) => (k ? f : { ...f, filas: f.filas.map((x, j) => (j ? x : { ...x, h_integrantes: "" })) })) };
+  const o = ordenar(e), l = revision(e, o).pendientes.filter((x) => x.variable.id === "h_integrantes").map((x) => ({ ...x, variable: { ...x.variable, fecha: true } })); assert.ok(l.length);
+  assert.ok(alcance(e, o, l, []).get(l[0].clave).mueve > 0);
+});

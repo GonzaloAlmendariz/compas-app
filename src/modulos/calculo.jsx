@@ -3,7 +3,7 @@ import { corto, decimal } from "../textos/formatos.js";
 import { RESPUESTA } from "../textos/estados.js";
 import { cx } from "../ui/piezas.jsx";
 
-function Criterio({ x, corregido }) {
+function Criterio({ x, corregido, escrito }) {
   const c = x.criterio;
   const abierto = x.estado !== "ok" && x.estado !== "noAplica";
   return (
@@ -12,7 +12,7 @@ function Criterio({ x, corregido }) {
         <p>{c.texto}</p>
         <p className="cuenta__respuesta">
           {x.estado === "ok" ? x.respuesta : RESPUESTA[x.estado]}{(x.estado === "noReconocido" || x.estado === "fueraDeRango") && `: ${x.crudo}`}
-          {x.falla && <b> Criterio crítico incumplido</b>}{corregido && <em> Corregido en la app</em>}
+          {x.falla && <b> Criterio crítico incumplido</b>}{corregido && <em> Corregido en la app</em>}{escrito && <em> En el archivo: "{escrito}"</em>}
         </p>
       </div>
       <span className="cuenta__operacion">{x.estado === "ok" ? (c.peso ? `${corto(x.puntos)} × ${decimal(x.peso, 2)} %` : "Solo alerta") : x.estado === "noAplica" ? "Fuera del cálculo" : `Pesa ${decimal(x.peso, 2)} %`}</span>
@@ -32,7 +32,7 @@ export function Calculo({ productor }) {
           {p.secciones.map((s) => (
             <details key={s.seccion.id} open>
               <summary><span>{s.seccion.nombre}</span><span className="cuenta__total">{s.peso ? `${decimal(s.aporte, 2)} de ${decimal(s.peso, 2)}` : "No aplica"}</span></summary>
-              <ul>{s.criterios.map((x) => <Criterio key={x.criterio.id} x={x} corregido={corregidas.has(x.criterio.columna)} />)}</ul>
+              <ul>{s.criterios.map((x) => <Criterio key={x.criterio.id} x={x} corregido={corregidas.has(x.criterio.columna)} escrito={productor.escritos?.[x.criterio.columna]} />)}</ul>
             </details>
           ))}
         </section>

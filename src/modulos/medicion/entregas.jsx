@@ -1,9 +1,14 @@
 import { porResolver } from "../../dominio/medicion/ordenar.js";
 import { Download } from "lucide-react";
 import { useMemo, useState } from "react";
+import { escribirSav } from "../../datos/sav.js";
+import { comprimir } from "../../datos/comprimir.js";
+import { escribirR, escribirSps, NOMBRE_BASE } from "../../datos/sintaxis.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { enLista, identificacion, preguntasDe, validarEstandar } from "../../dominio/medicion/estandar.js";
+import { completos } from "../../dominio/medicion/evaluar.js";
 import { xlsform } from "../../dominio/medicion/xlsform.js";
+import { baseEstadistica } from "../../dominio/medicion/base-estadistica.js";
 import { cambiosDesdeEntrega, claveDeCasos, expediente, registrarEntrega } from "../../dominio/medicion/entregas.js";
 import { CLASES, conservar, hallazgos } from "../../dominio/medicion/personales.js";
 import { idDesde } from "../../dominio/util.js";
@@ -22,7 +27,7 @@ export function Entregas({ elemento, ...p }) {
   const parte = elemento === "informes" ? elemento : "archivos", e = p.estudio;
   return (
     <div className="vista">
-      <Encabezado titulo="Entregas" detalle={e.nombre}><Segmentado rotulo="Parte de las entregas" opciones={PARTES} valor={parte} alElegir={(x) => p.ir("entregas", x === "archivos" ? "" : x)} /></Encabezado>
+      <Encabezado titulo="Entregas" detalle={e.nombre} recorrido={parte === "informes" && completos(e).length ? "informes" : undefined}><Segmentado rotulo="Parte de las entregas" opciones={PARTES} valor={parte} alElegir={(x) => p.ir("entregas", x === "archivos" ? "" : x)} /></Encabezado>
       {parte === "informes" ? <Informes {...p} /> : <Archivos {...p} />}
     </div>
   );
@@ -32,17 +37,24 @@ function Archivos({ estudio: e, orden, rev, ir }) {
   const [conCodigos, poner] = useState(false);
   const nombre = idDesde(e.nombre), vacio = orden.registros.length ? "" : "Todavía no hay fuentes cargadas", pendientes = porResolver(rev);
   const cambios = cambiosDesdeEntrega(e), datos = useMemo(() => hallazgos(e, orden, { sinCodigos: !conCodigos }), [e, orden, conCodigos]);
+  const sintaxis = () => { const o = { sinCodigos: !conCodigos }; bajar(`sintaxis-${nombre}-${hoyIso()}.zip`, comprimir([[NOMBRE_BASE, escribirSav(baseEstadistica(e, orden, o), { titulo: e.nombre })], ["indicadores.sps", escribirSps(e, orden, o)], ["indicadores.R", escribirR(e, orden, o)]]), "application/zip"); };
   const claves = () => [{ nombre: "clave", anchos: [16, 24], filas: [["caso", identificacion(e).id], ...[...claveDeCasos(e, orden, e.semilla)].filter(([c]) => !c.startsWith("?")).map(([c, n]) => [n, c]).sort((a, b) => (a[0] < b[0] ? -1 : 1))] }];
   return (
     <>
       <section className="bloque">
-        <div className="bloque__titulo"><h2>Expediente en Excel</h2><p>Ficha, base, libro de códigos, decisiones, efecto de cada una y cálculo con fórmulas. Si se cambia un valor en la hoja "base", Excel vuelve a calcular la cifra.</p></div>
+        <div className="bloque__titulo"><h2>Expediente y base de datos</h2></div>
         {pendientes > 0 && <div className="aviso aviso--medio"><div><p>{pendientes === 1 ? "Queda 1 dato" : `Quedan ${pendientes} datos`} por revisar. El expediente los señala y muestra el rango de la cifra.</p><Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></div></div>}
         <label className="casilla"><input type="checkbox" checked={conCodigos} onChange={(x) => poner(x.target.checked)} />Incluir el código de cada {e.uno}</label>
         <p className="apagado">{conCodigos ? "Quien tenga el padrón podrá saber de quién es cada respuesta." : "Cada caso lleva un número asignado al azar. La clave se descarga aparte."}</p>
         {!vacio && <Personales datos={datos} />}
-        <div className="botones"><Boton tipo="principal" icono={Download} motivo={vacio} onClick={() => { bajar(`expediente-${nombre}-${hoyIso()}.xlsx`, escribirXlsx(expediente(e, orden, { sinCodigos: !conCodigos, semilla: e.semilla }))); cambiarEstudio((x) => ({ entrega: registrarEntrega(x, hoyIso()) })); }}>Descargar expediente</Boton>
-          {!vacio && <Boton onClick={() => bajar(`clave-de-casos-${nombre}.xlsx`, escribirXlsx(claves()))}>Descargar clave de casos</Boton>}</div>
+        <ul className="lista archivos">
+          <li className="lista__fila"><b>Expediente en Excel</b><span>Ficha, base, libro de códigos, decisiones, efecto de cada una y cálculo con fórmulas. Si se cambia un valor en la hoja "base", Excel vuelve a calcular la cifra.</span><Boton tipo="principal" icono={Download} motivo={vacio} onClick={() => { bajar(`expediente-${nombre}-${hoyIso()}.xlsx`, escribirXlsx(expediente(e, orden, { sinCodigos: !conCodigos, semilla: e.semilla }))); cambiarEstudio((x) => ({ entrega: registrarEntrega(x, hoyIso()) })); }}>Descargar expediente</Boton></li>
+          {!vacio && <>
+            <li className="lista__fila"><b>Base para SPSS</b><span>También se abre en Stata y R. Números con sus etiquetas y el resultado de cada {e.uno} en los indicadores, sin los repetidos apartados.</span><Boton icono={Download} onClick={() => bajar(`base-${nombre}-${hoyIso()}.sav`, escribirSav(baseEstadistica(e, orden, { sinCodigos: !conCodigos }), { titulo: e.nombre }), "application/x-spss-sav")}>Descargar base para SPSS</Boton></li>
+            <li className="lista__fila"><b>Sintaxis para SPSS y R</b><span>La base y dos archivos que calculan cada indicador desde las respuestas y lo comparan con la cifra de Compás.</span><Boton icono={Download} motivo={completos(e).length ? "" : "Falta completar un indicador"} onClick={sintaxis}>Descargar sintaxis</Boton></li>
+            <li className="lista__fila"><b>Clave de casos</b><span>El código que corresponde a cada número asignado al azar. Se guarda aparte de la base.</span><Boton icono={Download} onClick={() => bajar(`clave-de-casos-${nombre}.xlsx`, escribirXlsx(claves()))}>Descargar clave de casos</Boton></li>
+          </>}
+        </ul>
         {e.entrega && <div className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>Último expediente: {fecha(e.entrega.fecha)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("las") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>}
       </section>
       <Fijados e={e} orden={orden} />

@@ -157,3 +157,10 @@ export function Dialogo({ titulo, children, alCerrar, acciones }) {
     </dialog>
   );
 }
+
+/** Bloque que se abre y se cierra. estado: lo que tiene dentro, en pocas palabras, para no tener que abrirlo. */
+/** Varios plegables en un solo contenedor, con el nombre de lo que tienen en común. */
+export const Agrupados = ({ titulo, clase = "", ayuda, children }) => <section className={`bloque agrupados ${clase}`} data-ayuda={ayuda} aria-label={titulo}><p className="agrupados__titulo">{titulo}</p>{children}</section>;
+export function Plegable({ titulo, estado, abierto = false, clase = "", ayuda, children }) {
+  return <details className={`bloque plegable ${clase}`} data-ayuda={ayuda} open={abierto || undefined}><summary><h2>{titulo}</h2>{estado && <span>{estado}</span>}</summary><div className="plegable__dentro">{children}</div></details>;
+}

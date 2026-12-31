@@ -6,25 +6,36 @@
 //   catalogos: { region: [{ valor, rotulo }], tipo: [{ valor, rotulo }] }
 //   partes:    [{ id, nombre, peso }]                               los pesos suman 100
 //   secciones: [{ id, parte, nombre, peso, tipos: [], criterios }]  suman 100 en cada parte y tipo; tipos vacío = todos
-//   criterio:  { id, columna, texto, peso, critico, clase: "opciones", opciones: [{ valor, rotulo, puntos, noAplica, falla }] }
+//   criterio:  { id, columna, texto, ayuda, peso, critico, clase: "opciones", opciones: [{ valor, rotulo, puntos, noAplica, falla }] }
+//              clase: "varias", con las mismas opciones y sola: true en la que no se combina con otras. Suma los puntos de las marcadas, hasta 100
 //              { id, columna, texto, peso, critico, clase: "numero", minimo, maximo, unidad, tramos: [{ desde, puntos, falla }] }
 //   niveles:   [{ id, nombre, desde }]                              de mayor a menor; el último empieza en 0
 // }
 import { clave, limpio, redondear, suma } from "./util.js";
 
 export const CAMPOS = [
-  { id: "codigo", nombre: "Código del productor", obligatorio: true },
+  { id: "codigo", nombre: "Código", obligatorio: true },
   { id: "nombre", nombre: "Nombre", obligatorio: true },
   { id: "region", nombre: "Región", obligatorio: true },
-  { id: "tipo", nombre: "Tipo de producción", obligatorio: true },
+  { id: "tipo", nombre: "Tipo", obligatorio: true },
   { id: "fecha", nombre: "Fecha de la evaluación", obligatorio: true },
   { id: "evaluador", nombre: "Persona que evaluó", obligatorio: false },
 ];
+
+/** Cómo llama la ficha al lugar y al tipo de cada evaluado: "Distrito", "Tipo de escuela". */
+export const nombresDe = (ficha) => ({ region: limpio(ficha.nombres?.region) || "Región", tipo: limpio(ficha.nombres?.tipo) || "Tipo" });
+/** Un nombre dentro de una frase: "Región" pasa a "región" y una sigla queda igual. */
+export const enFrase = (t) => (/^\p{Lu}\p{Lu}/u.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+/** Los datos de identificación con los nombres de la ficha. */
+export const camposDe = (ficha) => CAMPOS.map((c) => ({ ...c, nombre: nombresDe(ficha)[c.id] ?? c.nombre }));
 
 export const aplicaA = (seccion, tipo) => !seccion.tipos?.length || seccion.tipos.includes(tipo);
 
 /** Todos los criterios con la sección a la que pertenecen. */
 export const criteriosDe = (ficha) => ficha.secciones.flatMap((s) => s.criterios.map((c) => ({ ...c, seccion: s })));
+
+/** Un criterio con varias respuestas, con la forma de una pregunta de selección múltiple. "No aplica" tampoco se combina. */
+export const conSolas = (c) => ({ ...c, clase: "multiple", opciones: c.opciones.map((o) => (o.noAplica ? { ...o, sola: true } : o)) });
 
 const cien = (total) => Math.abs(total - 100) < 0.005;
 const falta = (total) => {
@@ -41,7 +52,7 @@ export function validarFicha(ficha) {
   const e = (texto, lugar = {}) => errores.push({ texto, ...lugar });
   const pesoMalo = (p) => typeof p !== "number" || !Number.isFinite(p) || p < 0;
 
-  for (const c of CAMPOS)
+  for (const c of camposDe(ficha))
     if (c.obligatorio && !limpio(ficha.campos?.[c.id])) e(`Falta indicar la columna de "${c.nombre}"`, { campo: c.id });
 
   if (!ficha.partes?.length) e("La ficha no tiene partes");
@@ -50,7 +61,7 @@ export function validarFicha(ficha) {
   if (ficha.partes?.length && !cien(total)) e(`Las partes suman ${redondear(total, 2)} %. ${falta(total)} puntos`, { partes: true });
 
   const tipos = ficha.catalogos?.tipo?.map((t) => t.valor) ?? [];
-  if (!tipos.length) e("Falta la lista de tipos de producción", { catalogo: "tipo" });
+  if (!tipos.length) e(`Falta la lista de "${nombresDe(ficha).tipo}"`, { catalogo: "tipo" });
   for (const p of ficha.partes ?? []) {
     const suyas = ficha.secciones.filter((s) => s.parte === p.id);
     const vistos = new Set(); // si todos los tipos suman lo mismo, el error se dice una sola vez
@@ -95,6 +106,7 @@ export function validarFicha(ficha) {
       } else {
         const v = (c.opciones ?? []).map((o) => clave(o.valor));
         if (v.some((x) => !x)) e(`${n} tiene una opción sin valor`, lugar);
+        if (c.clase === "varias" && v.some((x) => /\s/.test(x))) e(`${n} admite varias respuestas y tiene un valor con espacios`, lugar);
         if (new Set(v).size !== v.length) e(`${n} tiene dos opciones con el mismo valor`, lugar);
       }
     }
@@ -115,3 +127,7 @@ export function validarFicha(ficha) {
 export const pareceFicha = (x) =>
   Boolean(x && typeof x === "object" && Array.isArray(x.partes) && Array.isArray(x.secciones) && Array.isArray(x.niveles) && x.campos && x.catalogos
     && x.secciones.every((s) => s && Array.isArray(s.criterios)));
+
+const CONTINUA = /^(m|m²|m2|km|cm|ha|kg|g|t|l|lt|litros|metros|kilos|hectareas|%|horas|soles)$/;
+/** Si un criterio con número admite decimales: por su unidad o por sus límites. */
+export const conDecimales = (c) => CONTINUA.test(clave(c.unidad)) || [c.minimo, c.maximo, ...c.tramos.map((t) => t.desde)].some((n) => !Number.isInteger(n));

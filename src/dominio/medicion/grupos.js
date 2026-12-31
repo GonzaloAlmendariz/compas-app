@@ -36,7 +36,7 @@ export function parecido(e, orden, m, solo = null) {
   return { grupos: grupos.map((nombre, k) => ({ nombre, n: de[k].length })), filas: rasgos(e).map(({ valor, ...x }) => {
     const celdas = de.map((l) => resumen(l.map(valor).filter((y) => y !== null), x.pct)), [a, b] = celdas, hay = celdas.length === 2 && a.n && b.n, raiz = hay && a.varianza !== null && b.varianza !== null ? Math.sqrt((a.varianza + b.varianza) / 2) : 0;
     return { ...x, celdas, diferencia: hay ? a.cifra - b.cifra : null, estandarizada: raiz ? (a.cifra - b.cifra) / (x.pct ? 100 : 1) / raiz : null };
-  }).filter((x) => x.celdas.some((c) => c.n)) };
+  }).filter((x) => x.celdas.some((c) => (x.categoria ? c.cifra : c.n))) }; // una opción que nadie eligió en ningún grupo no compara nada
 }
 
 /** Casos que estaban en la primera medición y no en la segunda, por grupo y en total. tasa: sobre los de la primera. */

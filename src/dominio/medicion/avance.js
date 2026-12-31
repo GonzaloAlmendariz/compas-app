@@ -1,7 +1,9 @@
 // Contenido del informe de avance de una medición: qué se recibió, qué falta y quién responde por ello. No da cifras de los indicadores. Funciones puras.
+import { creditos } from "./portada.js";
 import { fijosEnTexto, MEDICIONES, nombreMedicion, nombreVariable } from "./estandar.js";
 import { avance, deMedicion, gruposDe } from "./indicador.js";
 import { aporteDe } from "./informe.js";
+import { tablaDeFaltantes } from "./completitud.js";
 import { revision } from "./ordenar.js";
 import { ESTADO_PEDIDO, estadoPedidos, parteEnTexto } from "./pedidos.js";
 import { retirador } from "./personales.js";
@@ -30,7 +32,8 @@ export function informeDeAvance(e, orden, medicion, hoy) {
   const partes = !v ? [] : grupos.length ? [...grupos.map((g) => parte(g, delGrupo(g))), ...(e.padron.some((x) => !x.grupo) ? [parte("Sin grupo", e.padron.filter((x) => !x.grupo))] : [])] : [parte("Total", delGrupo(null))];
   const vencidas = fuentes.filter((f) => f.vencida).length, repetidos = rev.repetidos.filter((r) => r.medicion === medicion).length;
   return {
-    estudio: e.nombre, autor: e.revisor || "", tipo: "Informe de avance", medicion: nombreMedicion(medicion), ejemplo: Boolean(e.ejemplo), aspecto: e.informe?.aspecto ?? {}, uno: e.uno, varios: e.varios,
+    faltantes: tablaDeFaltantes(e, orden, medicion),
+    estudio: e.nombre, autor: creditos(e).join(". "), tipo: "Informe de avance", medicion: nombreMedicion(medicion), ejemplo: Boolean(e.ejemplo), aspecto: e.informe?.aspecto ?? {}, uno: e.uno, varios: e.varios,
     casos: v && { previstos: v.previstos, recibidos: v.recibidos, pct: v.previstos ? (100 * v.recibidos) / v.previstos : null }, registros: deMedicion(orden, medicion).length, fuentes, recibidas, porRevisar: suma("porRevisar"), partes,
     revisar: [...porVariable.values()].map((x) => ({ ...x, registros: x.registros.size })).sort((a, b) => b.registros - a.registros), texto: String(e.informe?.textos?.avance ?? "").trim(), conCodigos: !e.informe?.avance?.sinCodigos,
     notas: [...(vencidas ? [`${n1(vencidas, "fuente pasó", "fuentes pasaron")} su fecha límite.`] : []), ...(!v ? [`El estudio no tiene un padrón, así que no se calcula qué parte de los ${e.varios} se recibió.`] : v.fuera.length ? [`${n1(v.fuera.length, "código recibido no está", "códigos recibidos no están")} en el padrón y no ${v.fuera.length === 1 ? "cuenta" : "cuentan"} como avance.`] : []),

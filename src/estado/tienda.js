@@ -20,7 +20,7 @@ export const trabajoDeEjemplo = () => ({
   ficha: structuredClone(FICHA_EJEMPLO), borrador: null, registros: structuredClone([...REGISTROS_EJEMPLO, ...REGISTROS_2025]), correcciones: [],
   periodos: [{ id: "p2025", nombre: "2025", desde: "2025-01-01" }, { id: "p2026", nombre: "2026", desde: "2026-01-01" }],
   mejoras: MEJORAS_EJEMPLO.map(([persona, fecha, criterio, accion, responsable, plazo], i) => ({ id: `m${i + 1}`, persona, fecha, criterio, accion, responsable, plazo })),
-  decisiones: { repetidos: {}, homonimos: {} }, archivo: { nombre: "exportacion-ejemplo.xlsx", cargado: hoyIso(), ejemplo: true }, informeFicha: undefined,
+  decisiones: { repetidos: {}, homonimos: {} }, archivo: { nombre: "exportacion-ejemplo.xlsx", cargado: hoyIso(), ejemplo: true }, informeFicha: undefined, prueba: undefined, columnas: {}, evaluacion: undefined,
 });
 
 const estudioDeEjemplo = () => structuredClone(ESTUDIO_EJEMPLO);

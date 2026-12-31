@@ -23,6 +23,13 @@ export function temaDe(aspecto) {
   const medio = b(k); let q = 0.5; while (contraste(b(q), COLOR.tinta) < 4.5) q += 0.02; // y uno claro que admita texto oscuro
   return { [COLOR.marca]: c, [COLOR.fuerte]: mezclar(c, "000000", 0.38), [COLOR.marca2]: medio, [COLOR.marca3]: b(0.62), "7B84F0": b(q), D0D7FE: b(0.8), B4B6DF: b(0.6), [COLOR.fondoMarca]: b(0.88), [COLOR.sobreMarca]: b(0.92) };
 }
+/** Letras que ya traen Word y PowerPoint en Windows y en Mac. Los contratos suelen pedir una de ellas. */
+export const LETRAS = ["Arial", "Calibri", "Cambria", "Georgia", "Times New Roman"];
+export const letraDe = (aspecto) => (LETRAS.includes(aspecto?.letra) ? aspecto.letra : LETRAS[0]);
+/** La letra elegida y, si el equipo no la tiene, una del mismo tipo. Para la vista previa y la página. */
+export const familiaDe = (aspecto) => { const l = letraDe(aspecto); return `"${l}", ${{ Calibri: "Carlito, Arial, sans-serif", Arial: "Helvetica, sans-serif", Cambria: 'Caladea, Georgia, serif' }[l] ?? "serif"}`; };
+/** Color y letra de un archivo de Word o PowerPoint. */
+export const temaCompleto = (aspecto) => ({ ...temaDe(aspecto), ...(letraDe(aspecto) !== LETRAS[0] && { [LETRAS[0]]: letraDe(aspecto) }) });
 /** Cambia los tonos en un XML ya armado. Solo toca atributos, no los textos. */
 export function pintar(xml, tema) {
   const claves = Object.keys(tema);
@@ -35,4 +42,6 @@ export function logoEn(aspecto, maxAncho, maxAlto) {
   const k = Math.min(maxAncho / l.ancho, maxAlto / l.alto);
   return { bytes: Uint8Array.from(atob(l.datos), (x) => x.charCodeAt(0)), ancho: l.ancho * k, alto: l.alto * k };
 }
+/** Imagen del equipo: su dirección para la página y sus bytes para el archivo. */
+export const urlDeImagen = (x) => `data:image/jpeg;base64,${x.datos}`, bytesDeImagen = (x) => Uint8Array.from(atob(x.datos), (y) => y.charCodeAt(0));
 export const urlDeLogo = (aspecto) => (aspecto?.logo?.datos ? `data:image/png;base64,${aspecto.logo.datos}` : "");

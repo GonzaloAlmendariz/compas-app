@@ -40,3 +40,8 @@ test("mismos casos: el expediente lleva las casillas por grupo y la cifra solo d
   const h = expediente(E, ordenar(E), { sinCodigos: true, hoy: "2026-01-02" }).find((x) => x.nombre === "mismos"); assert.deepEqual(h.filas[0], ["Indicador", "Casos en ambas mediciones", "A", "B", "Total"]);
   assert.deepEqual(h.filas.slice(1, 8), [["P", "Cumple en ambas", 1, 0, 1], ["P", "Pasa a cumplir", 1, 0, 1], ["P", "Deja de cumplir", 0, 1, 1], ["P", "No cumple en ninguna", 0, 1, 1], ["P", "Falta un dato", 0, 1, 1], ["P", "Cifra en línea base", "", "", 50], ["P", "Cifra en cierre", "", "", 60]]);
 });
+test("comparación: una razón en porcentaje lleva su base, no cuántos cumplen", async () => {
+  const { abrirApp } = await import("./navegador.mjs"), i = { ...ESTUDIO_EJEMPLO.indicadores[0], id: "i_r", nombre: "Parte", tipo: "razon", pct: true, num: "h_integrantes", den: "h_integrantes", cond: [], base: [], meta: null };
+  const a = await abrirApp({ hash: "#indicador-comparacion", guardado: JSON.stringify({ formato: 1, ficha: { secciones: [] }, registros: [], correcciones: [], decisiones: {}, estudio: { ...ESTUDIO_EJEMPLO, indicadores: [i], fijada: null } }) }), t = a.texto("main");
+  assert.match(t, /100\.0/); assert.doesNotMatch(t, /undefined/);
+});

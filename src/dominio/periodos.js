@@ -67,7 +67,7 @@ export function cambioEntre(ficha, antes, despues, nombres) {
   const posibles = resultadosPosibles(ficha), dos = [0, 1].map((k) => posibles.map((r) => pares.filter((x) => x[k].resultado === r.id).length)), difs = pares.map(([a, b]) => cambioDe(a, b).puntaje).filter((x) => x !== null);
   const m = new Map();
   for (const [a, b] of pares) { const ra = respuestas(a); for (const [id, y] of respuestas(b)) { const x = ra.get(id); if (!y.criterio.peso || x?.estado !== "ok" || y.estado !== "ok") continue; const f = m.get(id) ?? { texto: y.criterio.texto, base: 0, antes: 0, despues: 0 }; f.base++; f.antes += x.puntos; f.despues += y.puntos; m.set(id, f); } }
-  const criterios = [...m.values()].map((f) => ({ texto: f.texto, base: f.base, antes: redondear(f.antes / f.base), despues: redondear(f.despues / f.base), cambio: redondear((f.despues - f.antes) / f.base) })).filter((f) => Math.abs(f.cambio) >= 0.05).sort((x, y) => y.cambio - x.cambio);
+  const criterios = [...m.values()].map((f) => ({ texto: f.texto, base: f.base, antes: redondear(f.antes / f.base), despues: redondear(f.despues / f.base), cambio: redondear((f.despues - f.antes) / f.base) })).filter((f) => Math.abs(f.cambio) >= 0.05).sort((x, y) => y.cambio - x.cambio || x.texto.localeCompare(y.texto, "es"));
   return {
     nombres, n: pares.length, soloAntes: antes.length - pares.length, soloDespues: despues.length - pares.length,
     resultados: posibles.map((r, i) => ({ id: r.id, nombre: r.nombre, antes: dos[0][i], despues: dos[1][i] })),

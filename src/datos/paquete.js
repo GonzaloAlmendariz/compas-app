@@ -29,3 +29,16 @@ export function extraerFilas(t) {
 }
 export const empacar = (e) => (e?.fuentes?.some((f) => f.filas.length >= DESDE) ? { ...e, fuentes: e.fuentes.map((f) => { if (f.filas.length < DESDE) return f; const { filas, ...x } = f; return { ...x, paquete: comprimirFilas(filas) }; }) } : e);
 export const desempacar = (e) => (Array.isArray(e?.fuentes) && e.fuentes.some((f) => typeof f?.paquete === "string") ? { ...e, fuentes: e.fuentes.map((f) => { if (typeof f?.paquete !== "string") return f; const { paquete, ...x } = f; return { ...x, filas: extraerFilas(paquete) }; }) } : e);
+
+// Los registros de la evaluación con ficha, con sus valores como columnas. El identificador y la fecha de envío van con un prefijo que ningún encabezado lleva
+const PROPIO = "\u0001", deRegistros = new WeakMap();
+export function empacarRegistros(t) {
+  const l = t.registros; if (!Array.isArray(l) || l.length < DESDE) return t;
+  if (!deRegistros.has(l)) deRegistros.set(l, comprimirFilas(l.map(({ valores, ...x }) => ({ ...Object.fromEntries(Object.entries(x).map(([k, v]) => [PROPIO + k, v])), ...valores }))));
+  const { registros, ...x } = t; return { ...x, paquete: deRegistros.get(l) };
+}
+export function desempacarRegistros(t) {
+  if (typeof t?.paquete !== "string") return t;
+  const { paquete, ...x } = t, registros = extraerFilas(paquete).map((f) => { const r = { valores: {} }; for (const [k, v] of Object.entries(f)) if (k.startsWith(PROPIO)) r[k.slice(1)] = v; else r.valores[k] = v; return r; });
+  deRegistros.set(registros, paquete); return { ...x, registros };
+}

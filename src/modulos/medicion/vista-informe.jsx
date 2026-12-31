@@ -1,16 +1,18 @@
 // Vista previa de los informes. Usa las mismas cifras, piezas y gráficos que los archivos. Los colores son los del archivo, no los de la app.
 import { useMemo } from "react";
-import { barrasDe, crucesAparte, filasDeSeguimiento, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
-import { temaDe, urlDeLogo } from "../../datos/aspecto.js";
-import { COLOR as C, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta } from "../../datos/ooxml.js";
-import { laminasDe } from "../../datos/pptx.js";
+import { notaDeRedondeo } from "../../dominio/medicion/notas-de-informe.js";
+import { barrasDe, crucesAparte, filasDeSeguimiento, notaDeOmitidas, piezasDeBarras, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
+import { familiaDe, letraDe, LETRAS, temaDe, urlDeImagen, urlDeLogo } from "../../datos/aspecto.js";
+import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta } from "../../datos/ooxml.js";
+import { letraDeTabla, negrita, laminasDe } from "../../datos/pptx.js";
+import { filasDeReferencias, NOTA_REFERENCIA } from "../../dominio/medicion/referencias.js";
 import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
 import { fecha } from "../../textos/formatos.js";
 
 // Cada tono es una variable: así la vista previa toma el color de la organización igual que el archivo
 export const tinte = (h) => `var(--t-${h}, #${h})`;
-export const tonos = (aspecto) => { const t = temaDe(aspecto), v = Object.fromEntries(Object.entries(t).map(([k, c]) => [`--t-${k}`, `#${c}`])); return t[C.marca] ? { ...v, "--marca": `#${t[C.marca]}` } : v; };
-const uno = (x) => Number(x).toFixed(1), LETRA = "Arial, Helvetica, sans-serif", claro = (c) => ![C.fuerte, C.marca2, "7D8296"].includes(c);
+export const tonos = (aspecto) => { const t = temaDe(aspecto), v = Object.fromEntries(Object.entries(t).map(([k, c]) => [`--t-${k}`, `#${c}`])); if (letraDe(aspecto) !== LETRAS[0]) v["--i-letra"] = familiaDe(aspecto); return t[C.marca] ? { ...v, "--marca": `#${t[C.marca]}` } : v; };
+const uno = (x) => Number(x).toFixed(1), LETRA = "var(--i-letra, Arial, Helvetica, sans-serif)", claro = (c) => ![C.fuerte, C.marca2, "7D8296"].includes(c);
 /** Parte un rótulo largo en líneas de n letras como máximo. */
 const enLineas = (t, n) => t.split(" ").reduce((l, x) => { const u = l.at(-1); return u && `${u} ${x}`.length <= n ? [...l.slice(0, -1), `${u} ${x}`] : [...l, x]; }, []);
 const Rotulo = ({ children, b, c = C.tinta, ...p }) => <text textAnchor="middle" fontWeight={b ? 700 : 400} fill={tinte(c)} {...p}>{children}</text>;
@@ -18,7 +20,7 @@ const Rotulo = ({ children, b, c = C.tinta, ...p }) => <text textAnchor="middle"
 /** g: gráfico de ooxml.js. w y h en la unidad de la página. k convierte puntos de letra a esa unidad */
 export function Grafico({ g, w, h, k = 4 / 3 }) {
   const [[, ...nombres], ...filas] = g.filas, t = g.t * k;
-  const lienzo = (dentro) => <svg viewBox={`0 0 ${w} ${h}`} fontFamily={LETRA} fontSize={t}>{dentro}</svg>;
+  const lienzo = (dentro) => <svg viewBox={`0 0 ${w} ${h}`} style={{ fontFamily: LETRA }} fontSize={t}>{dentro}</svg>;
   if (g.clase === "respuestas") {
     const x0 = Math.max(...filas.map((f) => String(f[0]).length)) * t * 0.55 + 8, ancho = w - x0;
     let lx = x0, renglon = 0; // la leyenda pasa a otro renglón si no cabe
@@ -52,13 +54,17 @@ export function Grafico({ g, w, h, k = 4 / 3 }) {
 }
 
 /** Primera página del resumen cuando hay varios indicadores. */
+function Referencias({ M }) {
+  const [cab, ...filas] = filasDeReferencias(M.referencias ?? []); if (!filas.length) return null;
+  return <><h4>Valores de referencia</h4><table className="hoja-word__tabla"><thead><tr>{cab.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => { const [x, ...y] = c.split("\n"); return <td key={k}>{x}{y.map((z) => <span key={z}>{z}</span>)}</td>; })}</tr>)}</tbody></table><p className="hoja-word__texto">{NOTA_REFERENCIA}</p></>;
+}
 export function PaginaDeResumen({ m: M, hoy }) {
   const b = barrasDe(M), [cab, ...filas] = filasDeSeguimiento(M);
   return (
     <div className="previa__marco" style={tonos(M.aspecto)}><div className="hoja-word" role="img" aria-label={M.indicadores.map((m) => `${m.indicador}. ${m.oraciones.join(" ")}`).join(" ")}><div aria-hidden="true">
       {M.aspecto.logo && <img className="hoja-word__logo" src={urlDeLogo(M.aspecto)} alt="" />}<p className="hoja-word__tipo">{M.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{M.ejemplo && ". Datos inventados"}</p><h2>{M.estudio}</h2>
-      <table className="hoja-word__tabla"><thead><tr>{cab.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => { const [x, ...y] = String(c).split("\n"); return <td key={k}>{k < cab.length - 1 ? <b>{x}</b> : x}{y.map((z) => <span key={z}>{z}</span>)}</td>; })}</tr>)}</tbody></table>
-      {b && <><h4>Indicadores en porcentaje</h4><Grafico g={graficoBarras(b.filas, "Indicador", b.series)} w={642} h={45 + b.filas.length * (b.series.length > 1 ? 57 : 34)} /></>}
+      <table className="hoja-word__tabla"><thead><tr>{cab.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => { const [x, ...y] = String(c).split("\n"); return <td key={k}>{k < cab.length - 1 ? <b>{x}</b> : x}{y.map((z) => <span key={z}>{z}</span>)}</td>; })}</tr>)}</tbody></table>{notaDeOmitidas(M) && <p className="hoja-word__texto">{notaDeOmitidas(M)}</p>}{notaDeRedondeo(M) && <p className="hoja-word__texto">{notaDeRedondeo(M)}</p>}
+      {b && <><h4>Indicadores en porcentaje</h4>{piezasDeBarras(b).map((x, i) => <Grafico key={i} g={x.g} w={642} h={x.px} />)}<p className="hoja-word__texto">{b.nota}</p></>}<Referencias M={M} />
     </div></div></div>
   );
 }
@@ -75,7 +81,7 @@ export function PaginaDelIndicador({ M, m, hoy, breve }) {
         {m.cruces.length > 0 && <p className="hoja-word__leyenda">{nombres.map((n, i) => <span key={n}><i style={{ background: tinte(i === nombres.length - 1 ? C.marca : C.base) }} />{n}</span>)}{m.meta !== null && <span><i className="discontinua" />Meta {m.metaTexto}</span>}</p>}
         {filas.map((fila) => <div key={fila[0].nombre} className="hoja-word__cruces">{fila.map((c) => <div key={c.nombre}><h4>{c.nombre}</h4><Grafico g={graficoCruce(c, nombres, m).g} w={fila.length > 1 ? 306 : 642} h={graficoCruce(c, nombres, m).px} /><small>{porBase(m, c)}</small></div>)}</div>)}
         {aparte && <small>{aparte}</small>}
-        <div className="hoja-word__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>
+        <div className="hoja-word__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>{breve && <Referencias M={M} />}
       </div></div></div>
   );
 }
@@ -83,9 +89,10 @@ export function PaginaDelIndicador({ M, m, hoy, breve }) {
 const px = (v) => `calc(var(--u) * ${v})`, lugar = (f) => ({ left: px(f.x), top: px(f.y), width: px(f.w), height: px(f.h) });
 function Pieza({ f, logo }) {
   if (f.clase === "logo") return <div style={lugar(f)}><img src={logo} alt="" /></div>;
+  if (f.clase === "foto") return <div style={lugar(f)}><img src={urlDeImagen(f.imagen)} alt="" style={{ display: "block", width: "100%", height: "100%" }} /></div>;
   if (f.clase === "caja") return <div style={{ ...lugar(f), background: tinte(f.color) }} />;
   if (f.clase === "trazo") return <div style={{ ...lugar(f), borderTop: `${px(2)} ${f.disc ? "dashed" : "solid"} #${f.color}` }} />;
-  if (f.clase === "tabla") return <div style={lugar(f)}>{f.filas.map((q, i) => <div key={i} className="lamina__fila" style={{ height: px(f.alto) }}>{q.map((t, j) => <div key={j} style={{ width: px(f.anchos[j]) }}>{String(t).split("\n").map((l, k) => <p key={k} style={{ fontSize: px(i ? (k ? 15 : 20) : 16), color: tinte(i && !k ? C.tinta : C.tinta3), fontWeight: i && !k && j < q.length - 1 ? 700 : 400 }}>{l}</p>)}</div>)}</div>)}</div>;
+  if (f.clase === "tabla") return <div style={lugar(f)}>{f.filas.map((q, i) => <div key={i} className="lamina__fila" style={{ height: px(f.altos[i]) }}>{q.map((t, j) => <div key={j} style={{ width: px(f.anchos[j]), ...(f.fondo && { alignSelf: "stretch", display: "grid", alignContent: "center", paddingLeft: px(j ? 12 : 0), background: f.fondo(i, j) && tinte(f.fondo(i, j)) }) }}>{String(t).split("\n").map((l, k) => <p key={k} style={{ fontSize: px(letraDeTabla(f, i, k)), color: tinte(i && !k ? C.tinta : f.fondo?.(i, j) ? C.tinta2 : C.tinta3), fontWeight: i && !k && negrita(f, i, j) ? 700 : 400 }}>{l}</p>)}</div>)}</div>)}</div>;
   if (f.clase === "grafico") return <div style={lugar(f)}><Grafico g={f.g} w={f.w} h={f.h} /></div>;
   return <div style={{ ...lugar(f), display: "flex", flexDirection: "column", justifyContent: { t: "start", ctr: "center", b: "end" }[f.ancla], textAlign: f.lado === "r" ? "right" : "left" }}>{f.parrafos.map((q, i) => <p key={i} style={{ marginBottom: px(f.tras), ...(f.vinetas && { display: "list-item", listStyle: "disc", marginLeft: px(24), fontSize: px(q[0][1]), color: tinte(q[0][2]) }) }}>{q.map(([t, s, c, b], k) => <span key={k} style={{ fontSize: px(s), color: tinte(c), fontWeight: b ? 700 : 400 }}>{t}</span>)}</p>)}</div>;
 }

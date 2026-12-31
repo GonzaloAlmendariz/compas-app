@@ -8,7 +8,7 @@ export const RECORRIDOS = {
   ],
   ficha: [
     { en: "partes", fijo: true, titulo: "Partes", texto: "El puntaje se divide en partes. Sus pesos deben sumar 100 %." },
-    { en: "secciones", fijo: true, titulo: "Secciones y criterios", texto: "Una sección puede valer para todos o solo para un tipo de producción. Al pulsar un criterio se editan sus puntos." },
+    { en: "secciones", fijo: true, titulo: "Secciones y criterios", texto: "Una sección puede valer para todos o solo para un tipo. Al pulsar un criterio se editan sus puntos." },
     { en: "niveles", fijo: true, titulo: "Resultados", texto: "Aquí se define desde qué puntaje se obtiene cada resultado." },
     { en: "aplicar", fijo: true, titulo: "Cambios por aplicar", texto: "Los cambios no afectan los puntajes hasta que los aplicas. Antes se muestra cuántas evaluaciones cambian de resultado." },
   ],
@@ -16,6 +16,14 @@ export const RECORRIDOS = {
     { en: "cifra", fijo: true, titulo: "Cifra y rango", texto: "El tramo lleno es el mínimo con lo ya revisado. El rayado depende de los datos por revisar, y se acorta al resolverlos." },
     { en: "efecto", fijo: true, titulo: "Efecto de cada decisión", texto: "Muestra cuánto cambiaría la cifra si una decisión hubiera sido otra. Las de mayor efecto van primero, y conviene comprobarlas antes de entregar. Más abajo está lo mismo por fuente." },
     { en: "cruce", titulo: "Resultados por cruce", texto: "La misma cuenta para cada grupo, con su base. Una base pequeña hace que la cifra cambie mucho con un solo caso." },
+  ],
+  informes: [
+    { en: "etapas", fijo: true, titulo: "Informes por etapa", texto: "El plan y el manual se arman antes de recoger datos, y el avance, mientras llegan. Los demás usan los resultados." },
+    { en: "previa", titulo: "Vista previa", texto: "Las cifras, los gráficos y sus límites salen del cálculo. Lo marcado como pendiente lo escribe el equipo." },
+    { en: "textos", titulo: "Textos del equipo", texto: "La interpretación de los resultados. Una cifra insertada con \"Insertar cifra u oración\" se actualiza sola si cambian los datos." },
+    { en: "contenido", titulo: "Contenido", texto: "Partes opcionales: recomendaciones, preguntas de evaluación, valores de referencia, mapas y fotos. La selección de los casos decide si el informe lleva intervalos de confianza." },
+    { en: "formato", titulo: "Formato", texto: "Los indicadores y las partes que van, la portada, y el color y el logo de la organización. Los límites de cada cifra no se pueden quitar." },
+    { en: "descarga", titulo: "Descarga", texto: "Compás recuerda con qué datos se hizo cada archivo y avisa cuando queda desactualizado." },
   ],
   comparacion: [
     { en: "comparacion", fijo: true, titulo: "Comparación entre mediciones", texto: "Antes del cambio se revisa si las dos mediciones preguntaron lo mismo. Si no son comparables, el cambio no se calcula." },
