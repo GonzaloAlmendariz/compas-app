@@ -58,7 +58,7 @@ function Lista({ estudio: e, orden, rev, ir }) {
   const { reemplazo, actualizar } = useReemplazo(e, previa, () => terminar());
   const decididas = (f) => Object.keys(e.valores).filter((k) => k.split("|")[1] === f.id).length + Object.values(e.repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length;
   const quitar = (f) => cambiarEstudio((x) => ({
-    fuentes: x.fuentes.filter((y) => y.id !== f.id), valores: Object.fromEntries(Object.entries(x.valores).filter(([k]) => k.split("|")[1] !== f.id)), repetidos: Object.fromEntries(Object.entries(x.repetidos).filter(([, d]) => !d.registro.startsWith(`${f.id}:`))),
+    fuentes: x.fuentes.filter((y) => y.id !== f.id), valores: Object.fromEntries(Object.entries(x.valores).filter(([k]) => k.split("|")[1] !== f.id)), repetidos: Object.fromEntries(Object.entries(x.repetidos).filter(([, d]) => !d.registro.startsWith(`${f.id}:`))), mantenidos: Object.fromEntries(Object.entries(x.mantenidos ?? {}).filter(([k]) => !k.split("|")[1].startsWith(`${f.id}:`))),
   }), `Fuente retirada: ${f.nombre}${decididas(f) ? `, con ${contar(decididas(f), "decisión", "decisiones")}` : ""}`);
   const poneF = (id, c, texto) => cambiarEstudio((x) => ({ fuentes: x.fuentes.map((f) => (f.id === id ? { ...f, ...c } : f)) }), texto);
   const pend = (f) => porResolver(rev, f);
@@ -112,7 +112,7 @@ export function useReemplazo(e, previa, terminar) {
     const f = previa?.reemplaza && e.fuentes.find((x) => x.id === previa.reemplaza); if (!f) return null;
     return { f, ...actualizarFuente(e, f, armarFuente(e, { ...conIntegrantes(e, previa), nombre: f.nombre, cargada: hoyIso() })) };
   }, [e, previa]);
-  const actualizar = () => { const { fuentes, valores, repetidos, f } = reemplazo, cambio = { fuentes, valores, repetidos }; cambiarEstudio(cambio, `"${f.nombre}" actualizada con ${previa.archivo}`); terminar(); };
+  const actualizar = () => { const { fuentes, valores, repetidos, mantenidos, f } = reemplazo, cambio = { fuentes, valores, repetidos, mantenidos }; cambiarEstudio(cambio, `"${f.nombre}" actualizada con ${previa.archivo}`); terminar(); };
   return { reemplazo, actualizar };
 }
 

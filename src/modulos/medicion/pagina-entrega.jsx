@@ -53,8 +53,8 @@ function Entrega({ e, orden, n, encargo, revisar }) {
   // La fuente toma el identificador del encargo: así la siguiente entrega se reconoce como otra versión de la misma
   const cargar = () => { const { f: g } = alCargar(e, previa, hoyIso()); cambiarEstudio({ fuentes: [{ ...g, id: p.id }], pedidos: [{ ...p, fuente: p.id }], bajada: undefined }, `${contar(g.filas.length, "registro leído", "registros leídos")}`); poner(null); };
   const fuera = f ? fueraDeParte(orden, p, f) : [], quitarFuera = () => {
-    const filas = new Set(fuera.map((r) => r.fila)), { fuentes, valores, repetidos } = actualizarFuente(e, f, { ...f, filas: f.filas.filter((_, i) => !filas.has(i)) });
-    cambiarEstudio({ fuentes, valores, repetidos }, `${contar(fuera.length, "registro retirado", "registros retirados")} de la entrega`);
+    const filas = new Set(fuera.map((r) => r.fila)), { fuentes, valores, repetidos, mantenidos } = actualizarFuente(e, f, { ...f, filas: f.filas.filter((_, i) => !filas.has(i)) });
+    cambiarEstudio({ fuentes, valores, repetidos, mantenidos }, `${contar(fuera.length, "registro retirado", "registros retirados")} de la entrega`);
   };
   const version = useMemo(() => huella(entregaDe(e, "")), [e.fuentes, e.valores, e.repetidos, e.mantenidos]), vigente = e.bajada?.version === version;
   const cifra = encargo.llave && sePuedeCifrar(); // sin esa función del navegador se entrega sin cifrar y se dice
