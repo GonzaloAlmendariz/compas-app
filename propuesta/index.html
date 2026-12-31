@@ -142,6 +142,42 @@ table.simple tr:last-child td { border-bottom: 0; }
 table.simple td:first-child { font-weight: 600; white-space: nowrap; }
 .tabla-caja { overflow-x: auto; }
 
+/* Flujo */
+.flu { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-lamina); overflow: hidden; }
+.flu__inicio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 24px 26px; }
+.flu__inicio h3, .flu__paso h4 { font: 500 13px/1.4 var(--texto); color: var(--tinta-3); margin: 0 0 4px; }
+.flu__inicio p { font-size: 15.5px; line-height: 1.5; }
+.flu__pasos { counter-reset: flu; }
+.flu__paso { counter-increment: flu; display: grid; grid-template-columns: 132px minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px 28px; padding: 22px 26px; border-top: 1px solid var(--linea); }
+.flu__paso > h3 { font: 600 18px/1.3 var(--texto); }
+.flu__paso > h3::before { content: counter(flu); display: block; font: 500 13px/1.5 var(--codigo); color: var(--tinta-3); }
+.flu__quien { display: grid; gap: 12px; align-content: start; }
+.flu__quien p { font-size: 14.5px; line-height: 1.5; color: var(--tinta-2); }
+.flu__ej { background: var(--papel); border-radius: var(--r-celda); padding: 14px 16px; font-size: 14.5px; line-height: 1.5; display: grid; gap: 8px; align-content: start; }
+.flu__ej p + p, .flu__nota { color: var(--tinta-2); font-size: 14px; }
+.flu__ej strong { font: 750 30px/1.15 var(--titular); letter-spacing: -.02em; }
+.flu__par { display: grid; grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr); gap: 0 10px; align-items: baseline; }
+.flu__par + .flu__par { border-top: 1px solid var(--linea); padding-top: 8px; }
+.flu__par > svg { width: 14px; height: 14px; align-self: center; color: var(--tinta-3); }
+.flu__par b { font-weight: 600; } .flu__par small { grid-column: 1 / -1; font-size: 13px; color: var(--tinta-3); }
+.flu__par .pend { color: var(--medio); } .flu__par .pend svg { width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; }
+.flu__ej table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.flu__ej th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--tinta-3); padding: 0 8px 6px 0; vertical-align: bottom; }
+.flu__ej td { padding: 6px 8px 6px 0; border-top: 1px solid var(--linea); vertical-align: top; overflow-wrap: break-word; }
+@media (max-width: 860px) {
+  .flu__inicio { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px 16px; }
+  .flu__paso { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 20px 16px; }
+  .flu__paso > h3 { display: flex; align-items: baseline; gap: 10px; }
+}
+@media (max-width: 640px) {
+  .flu__ej { padding: 14px 12px; } .flu__ej table { font-size: 13px; } .flu__ej :is(th, td) { padding-right: 6px; }
+  .partidas, .partidas tbody, .partidas tr, .partidas td { display: block; }
+  .partidas thead { position: absolute; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.simple.partidas tr { padding: 10px 0; border-bottom: 1px solid var(--linea); }
+  table.simple.partidas td { padding: 2px 0; border: 0; white-space: normal; }
+}
+
+@media (max-width: 380px) { .flu__ej table, .flu__ej th { font-size: 12px; } .flu__ej :is(th, td) { padding-right: 4px; } .flu__ej { padding: 14px 8px; } }
 /* Casos */
 .med { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-lamina); overflow: hidden; }
 .med__casos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 8px; background: var(--hoja-2); border-bottom: 1px solid var(--linea); }
@@ -650,6 +686,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 <nav class="indice" aria-label="Secciones">
   <div class="indice__caja">
     <a class="marca" href="#inicio"><svg width="24" height="24"><use class="iso-vivo" href="#iso-media"/></svg><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use class="nombre-vivo" href="#nombre-media"/></svg></a>
+    <a href="#flujo">Flujo</a>
     <a href="#preguntas">Preguntas centrales</a>
     <a href="#casos">Casos</a>
     <a href="#nucleo">Núcleo</a>
@@ -690,6 +727,42 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
   </div>
   <div class="comentar"><svg class="ico"><use href="#i-nota"/></svg><p>Esta versión integra la <a href="https://claude.ai/artifact/SDzEpHy6jGmgJTupJg7dZ3">investigación de mercado</a> y la revisión del caso de evaluación con ficha. Fija un propósito común para todos los usos, reduce los casos de seis a tres y ordena las <a href="#funciones">funciones por versión</a>. La sección <a href="#nucleo">Núcleo</a> muestra con un indicador el aporte propio de Compás: medir cuánto depende un resultado de las decisiones con que se ordenaron los datos, y comparar solo lo comparable. Quedan cinco decisiones abiertas en la sección Decisiones. La construcción sigue la recomendación de cada una.</p></div>
 </header>
+
+<section id="flujo">
+  <div class="cab">
+    <h2>Flujo</h2>
+    <p>La información para una medición suele existir en parte, repartida en hojas, listas y documentos que registran lo mismo de formas distintas. Así no se puede contar ni comparar. Compás fija primero qué se mide y con qué variables, lleva todas las fuentes a esas variables y calcula una cifra que se puede verificar.</p>
+  </div>
+
+  <div class="flu" id="flu">
+    <div class="med__casos" role="group" aria-label="Ejemplos"></div>
+    <div class="flu__inicio" aria-live="polite">
+      <div><h3>Necesidad</h3><p data-i="0"></p></div>
+      <div><h3>Información disponible</h3><p data-i="1"></p></div>
+      <div><h3>Problema</h3><p data-i="2"></p></div>
+    </div>
+    <ol class="flu__pasos">
+      <li class="flu__paso"><h3>Estándar</h3><div class="flu__quien"><div><h4>Equipo</h4><p>Define el indicador, su cuenta y sus variables, o carga el que fijó el financiador.</p></div><div><h4>Compás</h4><p>Arma el formulario de Kobo con una pregunta por variable, sus opciones y sus límites.</p></div></div><div class="flu__ej"></div></li>
+      <li class="flu__paso"><h3>Fuentes</h3><div class="flu__quien"><div><h4>Equipo</h4><p>Carga las hojas que ya existen y transcribe los documentos con el formulario. Lo que falta se levanta en campo con las mismas preguntas.</p></div><div><h4>Compás</h4><p>Propone a qué variable corresponde cada columna y conserva el archivo original.</p></div></div><div class="flu__ej"></div></li>
+      <li class="flu__paso"><h3>Revisión</h3><div class="flu__quien"><div><h4>Compás</h4><p>Propone cómo queda cada valor y aparta el que no puede interpretar. También señala los registros repetidos.</p></div><div><h4>Equipo</h4><p>Acepta, corrige o deja por revisar. La decisión se guarda y se propone en la fuente siguiente.</p></div></div><div class="flu__ej"></div></li>
+      <li class="flu__paso"><h3>Base</h3><div class="flu__quien"><div><h4>Compás</h4><p>Reúne los registros en una sola tabla. Cada dato conserva su fuente y el valor con que llegó.</p></div><div><h4>Equipo</h4><p>Consulta de dónde viene un dato y retira una corrección si hace falta.</p></div></div><div class="flu__ej"></div></li>
+      <li class="flu__paso"><h3>Resultados</h3><div class="flu__quien"><div><h4>Compás</h4><p>Calcula la cifra, muestra su cuenta y dice entre qué valores quedaría según los datos por revisar.</p></div><div><h4>Equipo</h4><p>Interpreta el resultado y decide.</p></div></div><div class="flu__ej"></div></li>
+      <li class="flu__paso"><h3>Entregas</h3><div class="flu__quien"><div><h4>Compás</h4><p>Genera la ficha del indicador, la base, el libro de códigos y un Excel con las fórmulas.</p></div><div><h4>Equipo</h4><p>Comprueba y entrega. La medición siguiente parte del mismo estándar.</p></div></div><div class="flu__ej"></div></li>
+    </ol>
+  </div>
+  <p class="pie">Datos inventados. Son los mismos registros de la sección <a href="#casos">Casos</a>, donde está la tabla completa de cada ejemplo. El flujo describe la app completa. Lo que ya existe y lo que falta figura en <a href="#recorrido">Recorrido</a>.</p>
+
+  <h3 class="sub">Puntos de partida</h3>
+  <p class="nota">Los seis pasos no cambian. Cambia por dónde entra la información.</p>
+  <div class="tabla-caja"><table class="simple partidas">
+    <thead><tr><th>Situación</th><th>Entrada principal</th><th>Efecto en el flujo</th></tr></thead>
+    <tbody>
+      <tr><td>La información ya existe</td><td>Carga de archivos y transcripción</td><td>El mayor trabajo está en Revisión, porque cada fuente usa sus nombres y unidades.</td></tr>
+      <tr><td>Todavía no hay información</td><td>Levantamiento con el formulario de Kobo</td><td>Los datos llegan con las opciones y los límites del estándar, así que queda menos por revisar.</td></tr>
+      <tr><td>Ya hubo una medición con Compás</td><td>Cualquiera de las tres</td><td>Se reutilizan el formulario y las equivalencias. Antes de comparar, Compás comprueba que la pregunta, las opciones y la cuenta sean equivalentes.</td></tr>
+    </tbody>
+  </table></div>
+</section>
 
 <section id="preguntas">
   <div class="cab">
@@ -875,7 +948,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 <section id="recorrido">
   <div class="cab">
     <h2>Recorrido de un estudio</h2>
-    <p>Seis momentos, en el orden en que ocurren. Los cuatro primeros llevan los datos al estándar y los dos últimos son lo que se hace con la base ordenada. Cada uno es un módulo con una sola tarea.</p>
+    <p>Los seis pasos del <a href="#flujo">flujo</a> como módulos de la app, cada uno con una sola tarea y con lo que ya existe. Los cuatro primeros llevan los datos al estándar y los dos últimos son lo que se hace con la base ordenada.</p>
   </div>
   <div class="recorrido-caja"><div class="recorrido">
     <div class="paso"><span class="n">1</span><h3>Estándar</h3><p>Aquí el equipo define qué se mide y con qué variables, o carga el indicador que fijó el financiador. De ahí sale el formulario de Kobo.</p><span class="chip chip--medio"><svg class="ico"><use href="#i-parte"/></svg>Existe en parte</span><p class="hoy">Hoy hay una ficha con pesos. Se añaden los indicadores, las variantes y el formulario.</p></div>
@@ -1876,6 +1949,61 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
   casos.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && +b.getAttribute("data-i") !== actual) { actual = +b.getAttribute("data-i"); pintar(); } });
   q(".vista").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && b.getAttribute("data-v") !== vista) { vista = b.getAttribute("data-v"); pintarTabla(); } });
   pintar();
+})();
+</script>
+<script>
+/* Flujo: los mismos registros de CASOS, seguidos paso a paso. Las cifras coinciden con las que calcula esa sección */
+(function () {
+  "use strict";
+  var FLECHA = "<svg class=\"ico\" viewBox=\"0 0 24 24\" role=\"img\" aria-label=\"pasa a\"><path d=\"M4 12h15M13 6l6 6-6 6\"/></svg>";
+  function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  function parrafos() { return [].map.call(arguments, function (t) { return "<p>" + esc(t) + "</p>"; }).join(""); }
+  function aparte(t) { return "<p class=\"flu__nota\">" + esc(t) + "</p>"; }
+  // par: [como llegó, en el estándar (null si está por revisar), nota]
+  function pares(l) {
+    return l.map(function (p) {
+      return "<div class=\"flu__par\"><span class=\"mono\">" + esc(p[0]) + "</span>" + FLECHA + (p[1] == null ? "<b class=\"pend\"><svg class=\"ico\"><use href=\"#i-inc\"/></svg>Por revisar</b>" : "<b>" + esc(p[1]) + "</b>") + "<small>" + esc(p[2]) + "</small></div>";
+    }).join("");
+  }
+  function tabla(cab, filas, nota) {
+    return "<table><thead><tr>" + cab.map(function (c) { return "<th scope=\"col\">" + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" + filas.map(function (f) { return "<tr>" + f.map(function (d) { return "<td>" + esc(d) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>" + aparte(nota);
+  }
+  function cifra(c, resto) { return "<strong class=\"num\">" + c + "</strong>" + parrafos.apply(null, resto); }
+  var EJEMPLOS = [
+    { nombre: "Línea base y cierre", inicio: ["Un proyecto debe informar, antes de empezar, qué parte de los hogares trata el agua que bebe.", "Una hoja de la oficina zonal, una encuesta anterior, una lista de beneficiarios y el cuaderno de un promotor. Además, la visita a un hogar.", "La misma práctica figura como \"hervida\", \"cloro\", \"2\" o \"a veces\". Así no se puede contar cuántos hogares tratan el agua."],
+      pasos: [
+        parrafos("Hogares que hierven, cloran o filtran el agua, entre los hogares con dato.", "Variables: región, tratamiento e integrantes.", "Pregunta del formulario: \"¿Qué hacen con el agua antes de beberla?\" Opciones: hierve, clora, filtra o no trata."),
+        pares([["agua_trat", "Tratamiento", "Hoja de la oficina zonal"], ["P14", "Tratamiento", "Encuesta anterior"], ["Agua", "Tratamiento", "Lista de beneficiarios"]]) + aparte("El cuaderno del promotor se transcribe con el formulario."),
+        pares([["hervida", "Hierve", "Otra forma del mismo verbo"], ["2", "Clora", "Código 2 en el cuestionario de esa encuesta"], ["a veces", null, "No dice qué tratamiento usa"]]),
+        tabla(["Fuente", "Región", "Tratamiento", "Integrantes"], [["Oficina zonal", "Ribera", "Hierve", "5"], ["Encuesta anterior", "Meseta", "Clora", "3"], ["Beneficiarios", "Cumbre", "Por revisar", "7"]], "3 de los 6 registros."),
+        cifra("80.0 %", ["4 de 5 hogares con dato tratan el agua.", "Según cómo se resuelva el hogar por revisar, la cifra quedaría en 83.3 % o 66.7 %.", "Si \"hervida\" se hubiera registrado como \"No trata\", sería 60.0 %."]),
+        parrafos("Línea base lista para entregar, con 6 registros y su fuente.", "Al cierre se usan el mismo formulario y las mismas equivalencias, y se compara cuánto cambió la cifra.")] },
+    { nombre: "Evaluación de impacto", inicio: ["Un programa de lectura quiere comparar a sus estudiantes con otros que no participan, antes y después.", "Las pruebas tomadas en el aula, el cuaderno de un tutor y la hoja del equipo que evaluó al otro grupo.", "Un equipo anotó \"aprobó\" y el otro, \"1\". El cierre figura como \"final\" en una fuente y como \"fin\" en otra. Los dos grupos no se pueden comparar."],
+      pasos: [
+        parrafos("Estudiantes que responden bien la prueba, entre los estudiantes con dato.", "Variables: grupo, medición y comprensión.", "Pregunta del formulario: \"¿Respondió bien la prueba?\" Opciones: sí o no."),
+        pares([["GRUPO", "Grupo", "Hoja del otro equipo"], ["MOMENTO", "Medición", "Hoja del otro equipo"], ["LEE", "Comprende", "Hoja del otro equipo"]]) + aparte("El cuaderno del tutor se transcribe con el formulario."),
+        pares([["fin", "Cierre", "Otra forma de nombrar esa medición"], ["ctrl", "De comparación", "Abreviatura de \"control\""], ["regular", null, "No dice si respondió bien"]]),
+        tabla(["Fuente", "Grupo", "Medición", "Comprende"], [["Tutor", "Con intervención", "Cierre", "Sí"], ["Otro equipo", "De comparación", "Línea base", "No"], ["Otro equipo", "De comparación", "Cierre", "Por revisar"]], "3 de los 9 registros."),
+        cifra("+50.0", ["puntos de diferencia entre los cambios. Con intervención se pasa de 50.0 % a 100.0 %. En el grupo de comparación se mantiene en 50.0 %.", "Según cómo se resuelva el registro por revisar, la diferencia quedaría en +33.3 o +66.7.", "Si \"aprobó\" se hubiera transcrito como \"No\", sería 0.0."]),
+        parrafos("Base con grupo y medición en cada registro, lista para estimar el efecto en otro programa.", "Compás no afirma que la diferencia se deba al programa.")] },
+    { nombre: "Evaluación con ficha", inicio: ["Una organización evalúa a sus productores con una ficha de tres criterios y quiere saber cuántos alcanzan 75 puntos.", "Dos visitas al predio, las hojas de los equipos de Ladera y Ribera, y una ficha en papel.", "La distancia figura como \"50 mts\", \"12 m\" o \"0.04 km\", y la asistencia, como \"3 de 6\" o \"dos\". No se puede asignar el puntaje con la misma regla."],
+      pasos: [
+        parrafos("Productores que suman 75 puntos o más, entre los productores con dato.", "Criterios: cuaderno al día, 40 puntos. Reuniones, 30. Franja, 30.", "Pregunta del formulario: \"¿Cuántos metros separan su parcela de la vecina?\" Número de 0 a 100."),
+        pares([["Asist.", "Reuniones", "Hoja del equipo de Ladera"], ["REUN", "Reuniones", "Hoja del equipo de Ribera"], ["DIST", "Franja, en metros", "Hoja del equipo de Ribera"]]) + aparte("La ficha en papel se transcribe con el formulario."),
+        pares([["dos", "2", "Número escrito en letras"], ["50 mts", "50", "Metros, la unidad del estándar"], ["500", null, "Supera el límite de 100 metros"]]),
+        tabla(["Fuente", "Cuaderno", "Reuniones", "Franja"], [["Equipo de Ladera", "Sí", "3", "50"], ["Ficha en papel", "No", "4", "40"], ["Equipo de Ladera", "Sí", "4", "Por revisar"]], "3 de los 6 registros."),
+        cifra("60.0 %", ["3 de 5 productores con dato alcanzan 75 puntos.", "Según cómo se resuelva el productor por revisar, la cifra quedaría en 50.0 % o 66.7 %.", "Cuenta del primer productor de Ladera: cuaderno 40, reuniones 15 y franja 30. Suma 85 puntos."]),
+        parrafos("Ficha con sus pesos, base y reporte de cada productor con su cuenta.", "El puntaje es un insumo. La decisión sobre cada caso la toma el comité.")] }
+  ];
+  var raiz = document.getElementById("flu"), botones = raiz.querySelector(".med__casos");
+  EJEMPLOS.forEach(function (e, i) { var b = document.createElement("button"); b.type = "button"; b.textContent = e.nombre; b.setAttribute("data-i", i); botones.appendChild(b); });
+  function pintar(n) {
+    botones.querySelectorAll("button").forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === n)); });
+    raiz.querySelectorAll(".flu__inicio p").forEach(function (p, i) { p.textContent = EJEMPLOS[n].inicio[i]; });
+    raiz.querySelectorAll(".flu__ej").forEach(function (c, i) { c.innerHTML = EJEMPLOS[n].pasos[i]; });
+  }
+  botones.addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (b) pintar(+b.getAttribute("data-i")); });
+  pintar(0);
 })();
 </script>
 <script src="nucleo.js"></script>
