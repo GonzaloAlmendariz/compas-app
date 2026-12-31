@@ -251,7 +251,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 1. Abrir la app en Safari, en Windows y en un teléfono, y corregir lo que aparezca.
 2. Subir `ejemplo/formulario-ejemplo.xlsx` a una cuenta de Kobo de prueba y cargar su exportación.
 3. Contrastar las reglas con una ficha real: qué hacer con "no aplica", con las respuestas vacías y con los repetidos.
-4. Guardar varias fichas y elegir una por región. Hoy hay una sola ficha activa, y las demás se abren desde su archivo.
+4. Una ficha distinta por región dentro de la misma evaluación. Hoy cada evaluación tiene una sola ficha. En el mismo navegador puede haber varias evaluaciones, cada una con la suya (`datos/evaluaciones.js`, en Archivo).
 5. Grupos repetibles de Kobo en la evaluación con ficha. La carga avisa qué hojas no usa.
 6. Protección de datos si se usa con personas reales: contraseña también en las entregas, y borrado al terminar en equipos compartidos.
 7. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.

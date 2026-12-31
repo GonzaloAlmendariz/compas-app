@@ -2,6 +2,7 @@ import { Download, FileUp, FolderOpen, LockKeyhole } from "lucide-react";
 import { useRef, useState } from "react";
 import { cambiar, trabajoDeEjemplo, useEstado } from "../estado/tienda.js";
 import { FORMATO, revisarCopia } from "../datos/almacen.js";
+import { deEvaluacion } from "../datos/evaluaciones.js";
 import { TIPO_CIFRADO, cifrar, descifrar, sePuedeCifrar } from "../datos/cifrado.js";
 import { interpretar, leerArchivo } from "../datos/kobo.js";
 import { comparar, unir } from "../dominio/registros.js";
@@ -13,6 +14,7 @@ import ACTUALIZADA from "../../ejemplo/exportacion-ejemplo-actualizada.xlsx";
 import { contar, fecha, hoyIso } from "../textos/formatos.js";
 import { Clave } from "../ui/clave.jsx";
 import { Boton, Campo, Dialogo, Encabezado, cx } from "../ui/piezas.jsx";
+import { Evaluaciones } from "./evaluaciones.jsx";
 import { Periodos } from "./periodo.jsx";
 import { RegistroAMano } from "./registro-a-mano.jsx";
 import { bajar } from "./descargas.jsx";
@@ -67,12 +69,12 @@ export function Archivo({ calculo, ir }) {
     try {
       const x = JSON.parse(await f.text());
       if (x?.tipo === TIPO_CIFRADO) { ponerError(""); return conClave({ archivo: f.name, cifrado: x }); }
-      cambiar(revisarCopia(x), "Copia abierta"); ponerError("");
+      cambiar({ ...deEvaluacion({}), ...revisarCopia(x) }, "Copia abierta"); ponerError("");
     } catch (e) { ponerError(`${f.name}: ${e instanceof SyntaxError ? "el archivo no es una copia de esta app" : e.message}.`); }
   };
   const sobre = () => ({ formato: FORMATO, ...trabajo });
   const guardarConClave = async (clave) => { if ((await bajar(`copia-compas-${hoyIso()}-con-contrasena.json`, JSON.stringify(await cifrar(sobre(), clave)), "application/json")) === "listo") conClave(null); };
-  const abrirConClave = async (clave) => { const t = revisarCopia(await descifrar(protegida.cifrado, clave)); conClave(null); cambiar(t, "Copia abierta"); };
+  const abrirConClave = async (clave) => { const t = revisarCopia(await descifrar(protegida.cifrado, clave)); conClave(null); cambiar({ ...deEvaluacion({}), ...t }, "Copia abierta"); };
   const cambios = previa && comparar(trabajo.registros, previa.registros);
 
   return (
@@ -105,6 +107,7 @@ export function Archivo({ calculo, ir }) {
       </section>
       <RegistroAMano />
       {trabajo.registros.length > 0 && <Periodos calculo={calculo} />}
+      <Evaluaciones trabajo={trabajo} />
       <section className="bloque">
         <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, los periodos, los planes de mejora, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en este navegador, así que la copia sirve para pasarlo a otro equipo.</p></div>
         <div className="botones">
