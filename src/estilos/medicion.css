@@ -161,3 +161,5 @@ p > .boton--enlace { min-height: 24px; }
 .fijados__fila :is(p, li, summary) { font-size: var(--t-apoyo); color: var(--tinta-3); } .fijados__fila p { margin-top: var(--e-1); }
 .fijados__fila > .boton { justify-self: end; }
 @media (max-width: 760px) { .fijados__fila { grid-template-columns: minmax(0, 1fr); } .fijados__fila > .boton { justify-self: start; } }
+.por-confirmar { display: grid; gap: var(--e-2); }
+.periodo { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .periodo input { width: 190px; }

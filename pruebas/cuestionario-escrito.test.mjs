@@ -121,3 +121,16 @@ SECCIÓN III. SALUD
   assert.deepEqual(r.preguntas[3].avisos, ['Tenía un salto que no se leyó: "No" pasa a la sección 9, que no está']);
   assert.deepEqual(r.secciones.map((s) => Object.keys(s)), Array(3).fill(["id", "nombre", "si"]));
 });
+
+test("fechas de un cuestionario: con su espacio de día, mes y año no son un número, y con límites son una variable", () => {
+  const x = leerCuestionario(lineasDeTexto(`1. ¿Qué día nació el niño? |__|__| / |__|__| / |__|__|__|__|
+2. ¿Cuándo llegó?
+dd/mm/aaaa
+3. ¿Qué día lo atendieron?
+|__|__| / |__|__| / |__|__|
+Del 1 ene 2024 al 31/12/2026
+4. ¿Cuántos hijos tiene? |__|__|
+5. Fecha de llegada: __/__/__`));
+  assert.deepEqual(x.control.map((c) => [c.pregunta, c.clase]), [["¿Qué día nació el niño?", "fecha"], ["¿Cuándo llegó?", "fecha"], ["Fecha de llegada", "fecha"]]);
+  assert.deepEqual(x.preguntas.map((p) => [p.variable.fecha, p.variable.minimo]), [[true, 45292], [undefined, 0]]);
+});

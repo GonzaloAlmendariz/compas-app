@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { PANORAMA } from "./panorama.jsx";
 import { useSesion } from "../../estado/sesion.js";
-import { cifraEnTexto, esPct, conIndicador, enLista, faltaEn, nombreIndicador } from "../../dominio/medicion/estandar.js";
+import { cambiarEstudio } from "../../estado/tienda.js";
+import { cifraEnTexto, enunciado, esPct, conIndicador, enLista, faltaEn, nombreIndicador, nombreVariable, periodosEnTexto } from "../../dominio/medicion/estandar.js";
 import { parecido, perdidos, quienesSiguen } from "../../dominio/medicion/grupos.js";
 import { calcular, comparar, crucesDe, equivalencia, gruposDe } from "../../dominio/medicion/indicador.js";
 import { PASOS, seguidos } from "../../dominio/medicion/seguidos.js";
@@ -50,11 +51,15 @@ function Cambios({ e, orden, a, b, elegir }) {
 const NIVEL = { comparable: { tono: "bien", nombre: "Comparable" }, reservas: { tono: "medio", nombre: "Comparable con reservas" }, no: { tono: "bajo", nombre: "No comparable" } };
 function Comparacion({ e, orden, a, b }) {
   const pc = (x) => cifraEnTexto(e.indicador, x), es = esPct(e.indicador), [cruce, elegir] = useSesion("comparacion.cruce", "", true), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0], c = comparar(e, orden, a.id, b.id, cual?.id), no = c.nivel === "no", filas = [...c.grupos, c.total];
+  const dudas = c.razones.flatMap((r) => r.dudas ?? []), otras = c.razones.filter((r) => !r.dudas);
   const dif = (x) => (x ? <><b>{signo(x.valor)}</b>{x.minimo !== null && x.maximo - x.minimo > 0.049 && <small>{signo(x.minimo)} a {signo(x.maximo)}</small>}</> : "Sin dato");
   return (
     <section className="bloque" aria-label="Comparación entre mediciones" data-ayuda="comparacion">
-      <div className="bloque__titulo bloque__titulo--accion"><h2>{a.nombre} y {b.nombre.toLowerCase()}</h2><Resultado r={NIVEL[c.nivel]} /></div>
-      {c.razones.length > 0 && <ul className="aviso aviso--medio aviso--lista">{c.razones.map((r) => <li key={r.texto}>{r.texto}.</li>)}</ul>}
+      <div className="bloque__titulo bloque__titulo--accion"><div><h2>{a.nombre} y {b.nombre.toLowerCase()}</h2>{periodosEnTexto(e, [a, b]) && <p>{periodosEnTexto(e, [a, b])}</p>}</div><Resultado r={NIVEL[c.nivel]} /></div>
+      {otras.length > 0 && <ul className="aviso aviso--medio aviso--lista">{otras.map((r) => <li key={r.texto}>{r.texto}.</li>)}</ul>}
+      {dudas.length > 0 && <div className="por-confirmar"><h3>Preguntas por confirmar</h3><p className="apagado">La comparación vale si cada fuente preguntó lo mismo que el estándar.</p>
+        <table className="tabla tabla--apila"><thead><tr><th scope="col">Pregunta del estándar</th><th scope="col">Columna de la fuente</th><th scope="col" className="num">Equivalencia</th></tr></thead><tbody>{dudas.map(({ fuente: f, variable: v }) => <tr key={`${f.id}|${v.id}`}><td>{enunciado(e, v)}</td><td data-r="Columna de la fuente">{f.columnas[v.id] ?? "Igual en todo el archivo"}<small>{f.nombre}</small></td>
+          <td data-r="Equivalencia"><div className="botones botones--fila">{[["igual", "Equivalente"], ["distinta", "No equivalente"]].map(([x, t]) => <Boton key={x} className="boton--compacto" aria-label={`${t}: ${nombreVariable(v)} en ${f.nombre}`} onClick={() => cambiarEstudio((s) => ({ fuentes: s.fuentes.map((y) => (y.id === f.id ? { ...y, preguntas: { ...y.preguntas, [v.id]: x } } : y)) }), `"${nombreVariable(v)}" en "${f.nombre}": ${t.toLowerCase()}`)}>{t}</Boton>)}</div></td></tr>)}</tbody></table></div>}
       {cs.length > 1 && <div className="barra"><Segmentado rotulo="Cruce de la comparación" opciones={cs} valor={cual.id} alElegir={elegir} /></div>}
       <table className="tabla tabla--comparacion"><thead><tr><th scope="col">{cual?.nombre ?? ""}</th><th scope="col" className="num">{a.nombre}</th><th scope="col" className="num">{b.nombre}</th>{!no && <th scope="col" className="num">{esPct(e.indicador) ? "Cambio, en puntos" : "Cambio"}</th>}</tr></thead>
         <tbody>{filas.map((f) => <tr key={f.nombre ?? "-"}><td>{f.nombre ?? <span className="apagado">Sin {cual.nombre.toLowerCase()}</span>}</td>{[[f.antes, a], [f.despues, b]].map(([x, m]) => <td key={m.id} className="num" data-r={m.nombre}><b>{pc(x.cifra)}</b><small>{es ? `${x.si} de ${x.conDato}` : contar(x.conDato, e.uno, e.varios)}</small></td>)}{!no && <td className="num" data-r="Cambio">{dif(f.cambio)}</td>}</tr>)}</tbody></table>

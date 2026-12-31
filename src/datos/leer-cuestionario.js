@@ -3,6 +3,7 @@
 // reconoce se dice y no se inventa. El resultado tiene la misma forma que el de un XLSForm (leer-xlsform.js).
 import { clave, idDesde, limpio, plural } from "../dominio/util.js";
 import { conSaltos, enLista, RESERVADOS, saltosDe } from "../dominio/medicion/estandar.js";
+import { leerFecha } from "../dominio/medicion/fechas.js";
 
 const NUMERO = /^(?:p(?:regunta)?\s*\.?\s*(?:n[.°º]*\s*)?)?(\d{1,3}(?:\.\d{1,2})?)\s*(?:[.)\-:–°]+\s*|\s+)(?=\S)/i;
 const MARCA = /^(?:\(\s*\)|\[\s*\]|[○◯◦●•·▪■□☐❑❏✓*\u2013\u2014-](?=\s)|[a-zñ]\s?[.)]|\(?\d{1,2}\s?[.)])\s*/i, MARCAS = /(?:^|\s)(?:\(\s*\)|\[\s*\]|[○◯◦●•▪■□☐❑❏]|[a-hA-H][.)]|\(?\d{1,2}[.)])\s+(?=\S)|(?:^|\s)\d{1,2}\s?=\s?(?=\p{L})/gu;
@@ -10,6 +11,7 @@ const TITULO = /^(?:(?:secci[oó]n|m[oó]dulo|bloque|parte|cap[ií]tulo|apartado
 const INDICA = /^\(?\s*(?:encuestador|entrevistador|lea\b|leer\b|marque|marca\b|marcar|seleccione|elija|respuesta\s+(?:única|unica|múltiple|multiple)|anote|registre|escriba|nota\s*:|instrucci|puede\s+(?:marcar|elegir)|una\s+sola)/i;
 const VARIAS = /respuesta\s+m[uú]ltiple|todas?\s+las\s+que|m[aá]s\s+de\s+una|varias\s+(?:respuestas|opciones)|marque\s+tod|seleccione\s+tod/i;
 const HUECO = /(?:\|?(?:_{2,}\|?)+|\|(?:\s*\|)+|\.{4,}|…{2,})/g, CASILLAS = /(?:\|_{2,}){1,12}\|/;
+const DE_FECHA = /_\|?\s*[\/-]\s*\|?_+[_|\s]*[\/-]\s*\|?_|\bdd?\s*\/\s*mm?\s*\/\s*(?:aa|yy)/i; // un espacio para día, mes y año
 const SALTO = /\s*[(\[]?\s*(?:→|➔|⇒|->|=>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:a|en|con)?\s*(?:la\s+)?(?:pregunta|preg\.?|p\.?)?\s*(\d{1,3}(?:\.\d{1,2})?)\s*[)\]]?\s*\.?$/i;
 /** "pase a la sección III", "vaya al módulo 4" o "pase a la siguiente sección". */
 const A_SECCION = /\s*[(\[]?\s*(?:→|➔|⇒|->|=>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:al?|en|con)?\s*(?:la\s+|el\s+)?(?:(siguiente\s+(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+siguiente)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+([ivx]+|\d{1,2}|[a-z])(?:\s*[.:]\s*[^()\[\]]*)?)\s*[)\]]?\s*\.?$/i;
@@ -66,15 +68,17 @@ export function leerCuestionario(lineas) {
     const marca = /[?:]/.test(t) || (t.match(MARCAS) ?? []).length < 2 ? -1 : t.search(MARCAS); if (marca > 0) t = `${t.slice(0, marca)}: ${t.slice(marca).trim()}`; // "Sexo 1. Hombre 2. Mujer"
     const dos = !/\?/.test(t) ? t.indexOf(":") : -1, enDos = dos > 0 && enLinea(limpio(t.slice(dos + 1))).length > 1, fin = enDos ? dos : t.lastIndexOf("?"), cola = fin > 0 ? limpio(t.slice(fin + 1)) : "", x = abrir(enDos ? limpio(t.slice(0, dos)) : fin > 0 && cola ? limpio(t.slice(0, fin + 1)) : t, n);
     const dice = /^(\([^()]*[^()\s][^()]*\))\s*(.+)$/.exec(cola); if (dice && enLinea(dice[2]).length) { resto(dice[1]); enLinea(dice[2]).forEach((o) => anadir(o, "linea")); } else if (cola) { const ops = enLinea(cola); if (ops.length) ops.forEach((o) => anadir(o, "linea")); else resto(cola); }
-    const c = CASILLAS.exec(t) ?? null; if (c) x.cifras = c[0].split("|").length - 2;
+    if (DE_FECHA.test(t)) x.fecha = true; const c = x.fecha ? null : CASILLAS.exec(t); if (c) x.cifras = c[0].split("|").length - 2;
     const p = x.texto.split(HUECO); if (p.length > 1) { x.hueco = true; x.texto = limpio(p[0].replace(/[\s:]+$/, "")) || x.texto; const u = limpio(p.at(-1)); if (u && palabras(u) <= 2) x.unidad = u; }
     if (/\)$/.test(x.texto) && VARIAS.test(x.texto)) { x.varias = true; x.texto = limpio(x.texto.replace(/\([^()]*\)$/, "")); }
   };
-  const resto = (t) => { const c = CASILLAS.exec(t); if (c || (t.search(HUECO) >= 0 && palabras(limpio(t.replace(HUECO, " "))) <= 2)) { if (c) q.cifras = c[0].split("|").length - 2; q.hueco = true; const u = limpio(t.replace(HUECO, " ").replace(/\|/g, " ")); if (u && palabras(u) <= 2) q.unidad = u; return; } if (t.replace(HUECO, "").trim() === "") { q.hueco = true; return; } const s = SALTO.exec(t) ?? A_SECCION.exec(t); if (s && s.index < 3) { q.avisos.push(`Tenía un salto que no se leyó: ${t}`); return; } if (VARIAS.test(t)) q.varias = true; q.ayudas.push(t.replace(/^\((.*)\)$/, "$1")); };
+  const resto = (t) => { if (DE_FECHA.test(t)) { q.fecha = q.hueco = true; return; } const c = CASILLAS.exec(t); if (c || (t.search(HUECO) >= 0 && palabras(limpio(t.replace(HUECO, " "))) <= 2)) { if (c) q.cifras = c[0].split("|").length - 2; q.hueco = true; const u = limpio(t.replace(HUECO, " ").replace(/\|/g, " ")); if (u && palabras(u) <= 2) q.unidad = u; return; } if (t.replace(HUECO, "").trim() === "") { q.hueco = true; return; } const s = SALTO.exec(t) ?? A_SECCION.exec(t); if (s && s.index < 3) { q.avisos.push(`Tenía un salto que no se leyó: ${t}`); return; } if (VARIAS.test(t)) q.varias = true; q.ayudas.push(t.replace(/^\((.*)\)$/, "$1")); };
   const leer = ({ t: crudo, titulo: esTitulo, lista }) => {
     const t = limpio(crudo); if (!t) { tras = true; return; } const antes = tras; tras = false;
     if (q && /¿/.test(q.texto) && !/\?/.test(q.texto) && !q.opciones.length && !NUMERO.test(t)) { const x = q; preguntas.pop(); preguntar(`${x.texto} ${t}`, x.n); return; } // la pregunta seguía en la línea de abajo
     const si = /^\(?\s*(?:solo\s+si|si\s+(?:respondi[oó]|contest[oó]|la\s+respuesta))(?!\p{L})/iu.test(t) && !/¿/.test(t); if (si) { if (/(?<!\p{L})(?:pase|salte|vaya|contin[uú]e|termine)(?!\p{L})/iu.test(t)) { (q?.avisos ?? []).push(`Tenía un salto que no se leyó: ${t}`); return; } (q ?? seccion)?.condiciones.push(t.replace(/^\(|\)$/g, "")); return; }
+    if (q && !/[¿?:]/.test(t) && !NUMERO.test(t) && !q.opciones.length && DE_FECHA.test(t)) { resto(t); return; }
+    const entre = q && /^(?:\(\s*)?del?\s+(\d.*?\d{4})\s+al?\s+(\d.*?\d{4})\s*\)?\.?$/i.exec(t), fechas = entre?.slice(1).map((x) => leerFecha(x)?.n); if (fechas?.every(Boolean) && fechas[0] < fechas[1]) { q.fechas = fechas; return; }
     const limites = q && /^(?:\(\s*)?(?:valores?\s+)?de\s+(\d+(?:[.,]\d+)?)\s+a\s+(\d+(?:[.,]\d+)?)\s*\)?\.?$/i.exec(t); if (limites) { q.limites = limites.slice(1).map((x) => Number(x.replace(",", "."))); return; }
     const n = /^\d+(?:[\s,]+\d+){2,}$/.test(t) ? null : NUMERO.exec(t), pregunta = /[¿?]/.test(t);
     if (!pregunta && (esTitulo || TITULO.test(t) || (!n && !q?.sigue && /\p{Lu}{4}/u.test(t) && t === t.toUpperCase() && palabras(t) <= 10 && !MARCA.test(t)))) { if (!titulo && !preguntas.length && !TITULO.test(t) && !secciones.length && !esTitulo) titulo = t; conTitulo(t); return; }
@@ -119,10 +123,11 @@ function armar({ preguntas, secciones, omitidas, titulo, cuadros = [] }) {
     if (q.opciones.length) {
       const u = [], otras = q.opciones.filter((o) => o.especifica); q.v = { ...comun(), clase: q.varias ? "multiple" : "opciones", opciones: q.opciones.map((o) => { const valor = idDesde(o.rotulo, u); u.push(valor); return { valor, rotulo: o.rotulo, ...(o === otras[0] && { especifica: true }), ...(q.varias && (o.sola || /^(?:nada|ningun[oa]s?)(?:\s+(?:de\s+)?(?:las\s+)?anteriores)?$/i.test(o.rotulo)) && { sola: true }) }; }) };
     } else if (!codigo && /^¿?(?:.*\b)?(?:c[oó]digo|n[.°º]+\s*de\s+(?:ficha|cuestionario|encuesta))\b/i.test(texto)) { codigo = { id: nombrar(texto, usados), original: texto, pregunta: texto, ayuda }; continue; }
-    else if (CUANTO.test(texto) || DE_NUMERO.test(texto) || ((q.cifras || q.limites) && !/fecha/i.test(texto))) {
+    else if (q.fechas) q.v = { ...comun(), clase: "entero", fecha: true, minimo: q.fechas[0], maximo: q.fechas[1] };
+    else if (!q.fecha && (CUANTO.test(texto) || DE_NUMERO.test(texto) || ((q.cifras || q.limites) && !/fecha/i.test(texto)))) {
       const edad = /\bedad\b|a[nñ]os\s+cumplidos/i.test(texto), u = /cu[aá]nt[oa]s\s/i.test(texto) ? CUANTO.exec(texto)?.[1] : "", maximo = edad ? 110 : PLAZOS.find(([x]) => x.test(texto))?.[1] ?? (q.cifras ? 10 ** Math.min(q.cifras, 9) - 1 : 9999), r = q.limites, [de, a] = r ?? [0, maximo];
       if (!r) avisos.push(`No decía límites. Se propone de ${de} a ${a}`); q.v = { ...comun(), clase: "entero", minimo: de, maximo: a, unidad: q.unidad ?? (edad ? "años" : u && !VACIAS.has(clave(u)) && !/^(tiempo|dinero|veces)$/i.test(u) ? u.toLowerCase() : ""), tramos: [de] };
-    } else { const c = comun(), clase = /\bfecha\b/i.test(texto) ? "fecha" : "texto"; control.push({ id: c.id, clase, pregunta: texto.replace(/\s*:$/, ""), ayuda, al: out.length ? "final" : "inicio", obligatorio: false, avisos: q.condiciones.length ? ["Tenía una condición y aquí se pide siempre"] : [] }); continue; }
+    } else { const c = comun(), clase = q.fecha || /\bfecha\b/i.test(texto) ? "fecha" : "texto"; control.push({ id: c.id, clase, pregunta: texto.replace(/\s*:$/, ""), ayuda, al: out.length ? "final" : "inicio", obligatorio: false, avisos: q.condiciones.length ? ["Tenía una condición y aquí se pide siempre"] : [] }); continue; }
     out.push({ variable: q.v, avisos });
   }
   const conV = preguntas.filter((q) => q.v), de = (n) => conV.find((q) => q.n && Number(q.n) === Number(n)), avisar = (q, t) => out.find((p) => p.variable === q.v).avisos.push(t), abren = new Map(conV.map((q) => [q, []]));

@@ -75,7 +75,7 @@ export function escribirLectura(M, hoy) {
 <main>${bloque("Resumen", T.resumen && parrafos(T.resumen))}
 ${M.varias ? `<div class="con-indice">${indice}<div>${indicadores}</div></div>` : indicadores}
 ${bloque("Conclusiones", T.conclusiones && parrafos(T.conclusiones))}${bloque("Recomendaciones", T.recomendaciones && parrafos(T.recomendaciones))}
-${bloque("Fuentes", `<div class="tabla"><table><thead><tr><th>Fuente</th><th>Medición</th><th>Registros</th><th>Por revisar</th></tr></thead><tbody>${M.fuentes.map((f) => `<tr><td>${e(f.nombre)}</td><td>${e(f.medicion)}</td><td>${f.registros}</td><td>${f.porRevisar}</td></tr>`).join("")}</tbody></table></div>${M.uniones ? `<p class="nota">${e(M.uniones)}</p>` : ""}`)}
+${bloque("Fuentes", `${M.fechas ? `<p>${e(M.fechas)}</p>` : ""}<div class="tabla"><table><thead><tr><th>Fuente</th><th>Medición</th><th>Registros</th><th>Por revisar</th></tr></thead><tbody>${M.fuentes.map((f) => `<tr><td>${e(f.nombre)}</td><td>${e(f.medicion)}</td><td>${f.registros}</td><td>${f.porRevisar}</td></tr>`).join("")}</tbody></table></div>${M.uniones ? `<p class="nota">${e(M.uniones)}</p>` : ""}`)}
 ${bloque("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones) : ""}${lista(M.generales)}`)}</main>
 <script>${GUION}</script></body></html>`;
 }

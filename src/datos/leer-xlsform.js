@@ -139,12 +139,14 @@ export function leerXlsform(hojas) {
   let codigo = null, avisosLeidos = {};
   const calculos = new Map(); // los que no son una variable: pueden ser un indicador
   /** El aviso de una respuesta fuera de sus límites, si es el que escribe Compás: su traducción vale para todas las preguntas. */
-  const leerAviso = (f, k, datos, col = "constraint_message") => {
-    if (enPrincipal(f, col, idioma) !== avisoDe({}, k, datos())) return;
+  const leerAviso = (f, k, datos, col = "constraint_message", antes = (t) => t) => {
+    if (antes(enPrincipal(f, col, idioma), { codigo: "" }) !== avisoDe({}, k, datos())) return;
     for (const l of idiomas) { const t = f[`${col}::${l.columna}`] || f[`${col}:${l.columna}`]; if (!t || avisosLeidos[k]?.idiomas?.[l.codigo]) continue;
-      const puesto = Object.entries(datos(l.codigo)).reduce((y, [n, x]) => y.replace(typeof x === "number" ? new RegExp(`(?<!\\d)${x}(?!\\d)`) : x, `[${n}]`), t); avisosLeidos = { ...avisosLeidos, [k]: traducir(avisosLeidos[k] ?? {}, l.codigo, "texto", puesto, AVISOS[k]) }; }
+      const puesto = Object.entries(datos(l.codigo)).reduce((y, [n, x]) => y.replace(typeof x === "number" ? new RegExp(`(?<!\\d)${x}(?!\\d)`) : x, `[${n}]`), antes(t, l)); avisosLeidos = { ...avisosLeidos, [k]: traducir(avisosLeidos[k] ?? {}, l.codigo, "texto", puesto, AVISOS[k]) }; }
   };
-  const avisoDeLimites = (f, v) => (v.fecha ? leerAviso(f, "fecha", () => ({ mínimo: fechaEnTexto(v.minimo), máximo: fechaEnTexto(v.maximo) })) : leerAviso(f, v.decimales ? "decimal" : "entero", () => ({ mínimo: v.minimo, máximo: v.maximo })));
+  // Una fecha que además no va antes de otra lleva dos avisos seguidos. El de los límites se conoce por las demás fechas
+  const ORDEN = /\s*("[^"]*") no puede ser posterior a ("[^"]*")\.$/, conOrden = [], leerOrden = () => { for (const [f, v] of conOrden) { const m = ORDEN.exec(enPrincipal(f, "constraint_message", idioma)); const en = (t, l) => { const de = leidas.find((x) => `"${x.variable.pregunta}"` === t)?.variable.idiomas?.[l]?.pregunta?.texto; return de ? `"${de}"` : t; }; leerAviso(f, "orden", (l) => ({ antes: en(m[1], l), después: en(m[2], l) }), "constraint_message", (t, l) => { const limite = avisoDe({ avisos: { fecha: { texto: avisosLeidos.fecha?.idiomas?.[l.codigo]?.texto?.texto } } }, "fecha", { mínimo: fechaEnTexto(v.minimo), máximo: fechaEnTexto(v.maximo) }); return t.replace(limite, "").trim(); }); } };
+  const avisoDeLimites = (f, v) => (v.fecha && ORDEN.test(enPrincipal(f, "constraint_message", idioma)) ? conOrden.push([f, v]) : v.fecha ? leerAviso(f, "fecha", () => ({ mínimo: fechaEnTexto(v.minimo), máximo: fechaEnTexto(v.maximo) })) : leerAviso(f, v.decimales ? "decimal" : "entero", () => ({ mínimo: v.minimo, máximo: v.maximo })));
   /** "Si no se sabe, escribe 99." lo añade Compás al texto de ayuda. Su traducción se aprende de una pregunta sin otra ayuda y se quita de las demás. */
   const sinNota = (lista) => {
     const nota = (v, l) => avisoDe(l ? { avisos: { nosabe: { texto: avisosLeidos.nosabe?.idiomas?.[l]?.texto?.texto } } } : {}, "nosabe", { código: v.noSabe }), con = lista.filter((v) => v.ayuda.endsWith(nota(v)));
@@ -300,8 +302,10 @@ export function leerXlsform(hojas) {
   // Un texto que cita otra respuesta la nombra como se llama aquí. Si esa no entra, va su texto entre corchetes
   const texto = new Map(tabla(encuesta).map((f) => [f.name, enPrincipal(f, "label", idioma) || f.name])), llega = new Map([...[...porNombre].map(([n, v]) => [n, v.id]), ...[...sumables].filter(([, x]) => x.p).map(([n, x]) => [n, x.p.id]), ...control.map((c) => [c.original, c.id]), ...indicadores.map((i) => [i.indicador.id, i.indicador.id]), ...(codigo ? [[codigo.original, codigo.id]] : [])]);
   const citar = (n) => (llega.has(n) ? `\${${llega.get(n)}}` : entreCorchetes(texto.get(n) ?? n)), sinCitas = (x) => { const { avisos, original, ...y } = x, faltan = new Set(); const z = enCitas(y, (n) => { if (!llega.has(n)) faltan.add(citar(n)); return citar(n); }); return { ...z, ...(avisos && { avisos: [...avisos, ...[...faltan].map((t) => `Citaba una respuesta que no entra. En su lugar dice ${t}`)] }), ...(original && x === codigo && { original }) }; };
-  const deCodigo = codigo && sinCitas(codigo);
-  return { ...enCitas({ secciones, reglas, repeticiones }, citar), indicadores: indicadores.map(sinCitas), preguntas: leidas.map(sinCitas), control: control.map(sinCitas), codigo: deCodigo, omitidas, avisos: avisosLeidos, nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna, ...l }) => l) };
+  const deCodigo = codigo && sinCitas(codigo); leerOrden();
+  // El orden de dos fechas con un cálculo entre ellas lo pone la app sola
+  const sola = (r) => !r.mensaje && r.op === "<=" && leidas.some(({ variable: v }) => TIEMPOS[v.op] && v.a === r.a && v.b === r.b);
+  return { ...enCitas({ secciones, reglas: reglas.filter((r) => !sola(r)), repeticiones }, citar), indicadores: indicadores.map(sinCitas), preguntas: leidas.map(sinCitas), control: control.map(sinCitas), codigo: deCodigo, omitidas, avisos: avisosLeidos, nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna, ...l }) => l) };
 }
 
 /** Un indicador recién creado, sin nombre ni respuestas elegidas. Se retira cuando entran otros. */

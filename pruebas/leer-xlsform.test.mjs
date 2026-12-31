@@ -65,6 +65,7 @@ test("leer XLSForm: un archivo que no lo es lo dice", () => {
 test("leer XLSForm: con los modelos, integrantes y dos idiomas vuelve igual celda por celda", () => {
   let e = { ...estudioVacio("Ida y vuelta"), uno: "hogar", varios: "hogares", indicadores: [], idiomas: [{ codigo: "qu", nombre: "Quechua" }] }; e.variables = e.variables.filter((v) => v.clase === "codigo").map((v) => ({ ...v, prefijo: "H", cifras: 3 }));
   for (const m of MODELOS) e = { ...e, ...conModelo(e, m.id).cambio };
+  e.variables = e.variables.map((v) => (v.fecha ? { ...v, nombre: "" } : v)); // el nombre no viaja en el archivo, y el aviso del orden de dos fechas lo cita
   for (const { id, texto } of textosDe(e)) e = textosDe(e).find((t) => t.id === id).poner(e, "qu", `QU ${texto}`);
   const hojas = xlsform(e, "1"), x = leerXlsform(hojas), vacio = estudioVacio("Ida y vuelta"), r = traerPreguntas({ ...vacio, uno: "hogar", varios: "hogares" }, x, x.preguntas.map((p) => p.variable.id), true, true, x.indicadores.map((i) => i.indicador.id)).estudio;
   assert.deepEqual(x.omitidas, []); assert.deepEqual(r.indicadores.map((i) => i.nombre), e.indicadores.filter((i) => i.tipo === "porcentaje").map((i) => i.nombre)); // el vacío se retira

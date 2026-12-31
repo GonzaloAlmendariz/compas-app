@@ -165,7 +165,7 @@ export function escribirInforme(M, hoy) {
     h1("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), seguimientoDe(M), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"),
     h1("Objetivos y alcance"), equipo("objetivos"),
     h1("Metodología"), ...L.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
-    h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), equipo("campo"),
+    h2("Fuentes"), M.fechas ? p(r(M.fechas)) : "", fuentesDe(M), h2("Muestra y trabajo de campo"), equipo("campo"),
     ...inicioDe(M),
     ...paginas,
     ...(M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: C.tinta2, s: 9.5 }))] : [h1("Limitaciones")]), ...(M.varias ? M.generales : M.limitaciones).map((x) => p(x, { lista: 1 })), equipo("limitaciones"),

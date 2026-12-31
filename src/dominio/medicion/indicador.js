@@ -208,7 +208,7 @@ export function equivalencia(e, a, b) {
     const no = con("distinta"), duda = con("sin_confirmar");
     if (reconstruida(f)) razones.push({ nivel: "reservas", texto: reconstruida(f) });
     if (no.length) razones.push({ nivel: "no", texto: `"${f.nombre}" usó ${una ? "una pregunta que no es equivalente" : `una pregunta que no es equivalente en ${nombres(no)}`}` });
-    if (duda.length) razones.push({ nivel: "reservas", texto: `Falta confirmar si ${una ? `la pregunta de "${f.nombre}" es equivalente` : `"${f.nombre}" preguntó lo mismo en ${nombres(duda)}`}` });
+    if (duda.length) razones.push({ nivel: "reservas", dudas: duda.map((v) => ({ fuente: f, variable: v })), texto: `Falta confirmar si ${una ? `la pregunta de "${f.nombre}" es equivalente` : `"${f.nombre}" preguntó lo mismo en ${nombres(duda)}`}` });
     for (const v of preguntas) {
       const faltan = (f.sinOpciones[v.id] ?? []).filter((o) => v.opciones?.some((x) => x.valor === o));
       if (faltan.length) razones.push({ nivel: "reservas", texto: `"${f.nombre}" no ofrecía la opción ${faltan.map((o) => `"${rotuloDe(v, o)}"`).join(", ")}${una ? "" : ` en "${nombreVariable(v)}"`}. No se sabe qué respondieron esas personas y el rango no lo incluye` });
