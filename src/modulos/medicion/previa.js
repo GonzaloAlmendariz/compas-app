@@ -16,7 +16,7 @@ import { porRellenar, rellenar } from "../../datos/rellenar.js";
 import { MEDICIONES, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
 import { pedidoDelArchivo } from "../../dominio/medicion/pedidos.js";
 import { clasesEn } from "../../dominio/medicion/personales.js";
-import { enUso } from "../../dominio/medicion/repeticiones.js";
+import { enBase } from "../../dominio/medicion/repeticiones.js";
 import { clave, limpio } from "../../dominio/util.js";
 import { contar } from "../../textos/formatos.js";
 
@@ -34,7 +34,7 @@ export function conTabla(e, previa, iHoja, fila, sinTotales = true, corte = null
 
 /** Lo que se va a cargar: la hoja con una fila por registro, las tablas repartidas y las variables que salen de ellas. */
 export function conIntegrantes(e, previa) {
-  const codigo = previa.columnas[identificacion(e).id], elegidas = enUso(e).filter((r) => previa.unir[r.id]), falta = elegidas.map((r) => faltaEnTabla(r, previa.unir[r.id])).find(Boolean) ?? (previa.hoja.filas.length > 1 ? "" : previa.corte ? `Ninguna fila tiene "${previa.corte.valor}" en "${previa.corte.columna}"` : "La hoja no tiene registros"), listas = elegidas.filter((r) => !faltaEnTabla(r, previa.unir[r.id]));
+  const codigo = previa.columnas[identificacion(e).id], elegidas = enBase(e).filter((r) => previa.unir[r.id]), falta = elegidas.map((r) => faltaEnTabla(r, previa.unir[r.id])).find(Boolean) ?? (previa.hoja.filas.length > 1 ? "" : previa.corte ? `Ninguna fila tiene "${previa.corte.valor}" en "${previa.corte.columna}"` : "La hoja no tiene registros"), listas = elegidas.filter((r) => !faltaEnTabla(r, previa.unir[r.id]));
   const suya = (r) => previa.unir[r.id].iHoja === previa.iHoja, hoja = codigo !== undefined && listas.some(suya) ? juntarPorCodigo(e, previa.hoja, codigo) : previa.hoja;
   const tablas = listas.map((r) => { const t = previa.unir[r.id]; return repartirTabla(e, r, { ...t, ...(suya(r) && { une: codigo }), hija: suya(r) ? previa.hoja : tablaDesde(previa.hojas[t.iHoja], t.fila) }, hoja, codigo); });
   const extra = columnasDeTablas(e, tablas, previa.columnas);

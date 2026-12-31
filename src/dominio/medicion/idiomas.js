@@ -1,7 +1,7 @@
 // El formulario en otros idiomas. Funciones puras.
 //
 // estudio.idiomas = [{ codigo: "qu", nombre: "Quechua" }]. El español va siempre y con él se calcula.
-// Cada traducción va junto a su texto: x.idiomas = { qu: { campo: { texto, de } } }, donde x es una variable, una opción, una sección o una regla, y "de" es el español que se tradujo.
+// Cada traducción va junto a su texto: x.idiomas = { qu: { campo: { texto, de } } }, donde x es una variable, una opción, una sección o una regla, y "de" es el español que se tradujo. de: null si el texto es el original: llegó en un formulario que no estaba en español, y no queda por revisar.
 // Si el español cambia después, la traducción queda por revisar. Un texto sin traducir sale en español.
 import { clave, limpio } from "../util.js";
 import { codigosSinDato, enFormulario, nombreVariable, seccionDe } from "./estandar.js";
@@ -16,7 +16,9 @@ export const LENGUAS = [["qu", "Quechua"], ["ay", "Aimara"], ["cni", "Asháninka
 export const idiomasDe = (e) => e.idiomas ?? [];
 /** El idioma como lo escribe un XLSForm: "Quechua (qu)". */
 export const enKobo = (l) => `${l.nombre} (${l.codigo})`;
-export const leerIdioma = (t) => { const m = /^(.+?)\s*\(([a-z]{2,3}(?:-[a-z]+)?)\)$/i.exec(limpio(t)); return m && { nombre: m[1], codigo: m[2].toLowerCase() }; };
+export const leerIdioma = (t) => { const m = /^(.+?)\s*\(([a-z]{2,3}(?:-[a-z]+)?)\)$/i.exec(limpio(t)); if (m) return { nombre: m[1], codigo: m[2].toLowerCase() }; const l = LENGUAS.find((x) => [x.nombre, ...(EN_INGLES[x.codigo] ?? [])].some((n) => clave(n) === clave(t))); return l ? { ...l } : ES.test(clave(t)) ? { nombre: "Español", codigo: "es" } : null; };
+/** Cómo se llaman esas lenguas en los formularios hechos en inglés. */
+const EN_INGLES = { en: ["English"], fr: ["French", "Français"], pt: ["Portuguese", "Português"], ay: ["Aymara"], qu: ["Kichwa"] }, ES = /^(espanol|castellano|spanish)/;
 
 /** Copia de x con una traducción puesta o, con texto vacío, retirada. */
 export function traducir(x, l, campo, texto, de) {
@@ -57,7 +59,7 @@ export function textosDe(e) {
 /** { texto, estado }: "falta", "incompleta" si perdió una parte entre corchetes, "revisar" si el español cambió después de traducirlo, o "listo". */
 export function traduccion(t, l) {
   const x = t.x.idiomas?.[l]?.[t.campo];
-  return !x ? { texto: "", estado: "falta" } : { texto: x.texto, estado: partesPerdidas(t.texto, x.texto).length ? "incompleta" : x.de === t.texto ? "listo" : "revisar" };
+  return !x ? { texto: "", estado: "falta" } : { texto: x.texto, estado: partesPerdidas(t.texto, x.texto).length ? "incompleta" : x.de === null || x.de === t.texto ? "listo" : "revisar" };
 }
 /** Cuántos textos faltan y cuántos están por revisar en un idioma. */
 export function avance(e, l) {
@@ -104,9 +106,14 @@ export function traerTextos(e, filas) {
   }
   return { estudio: x, puestos, sinLugar };
 }
-/** Quita un idioma y sus textos, también los de preguntas que hoy no entran al formulario. */
+/** Quita un idioma y sus textos en cualquier parte del estudio, también los de preguntas que hoy no entran al formulario y los de los informes. La copia fijada, los datos y las decisiones no se tocan. */
 export function retirarIdioma(e, l) {
-  const sin = (x) => { if (!x.idiomas) return x; const { idiomas: { [l]: _, ...otros }, ...y } = x; return Object.keys(otros).length ? { ...y, idiomas: otros } : y; };
-  const pregunta = (v) => ({ ...sin(v), ...(v.opciones && { opciones: v.opciones.map(sin) }) });
-  return { ...e, idiomas: idiomasDe(e).filter((x) => x.codigo !== l), variables: e.variables.map(pregunta), ...(e.control && { control: e.control.map(pregunta) }), ...(e.repeticiones && { repeticiones: e.repeticiones.map((r) => ({ ...sin(r), preguntas: r.preguntas.map(pregunta) })) }), ...(e.secciones && { secciones: e.secciones.map(sin) }), ...(e.reglas && { reglas: e.reglas.map(sin) }), ...(e.avisos && { avisos: Object.fromEntries(Object.entries(e.avisos).map(([k, x]) => [k, sin(x)])) }) };
+  const sin = (x) => {
+    if (Array.isArray(x)) { const y = x.map(sin); return y.some((z, k) => z !== x[k]) ? y : x; }
+    if (!x || typeof x !== "object") return x;
+    const y = Object.fromEntries(Object.entries(x).flatMap(([k, z]) => { if (k !== "idiomas" || Array.isArray(z)) return [[k, sin(z)]]; const { [l]: _, ...otros } = z; return Object.keys(otros).length ? [[k, otros]] : []; }));
+    return JSON.stringify(y) === JSON.stringify(x) ? x : y;
+  };
+  return { ...Object.fromEntries(Object.entries(e).map(([k, x]) => [k, APARTE.has(k) ? x : sin(x)])), idiomas: idiomasDe(e).filter((x) => x.codigo !== l) };
 }
+const APARTE = new Set(["idiomas", "fijada", "fijados", "fuentes", "padron", "valores", "repetidos"]);
