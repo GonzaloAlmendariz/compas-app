@@ -55,7 +55,9 @@ Reglas del informe (`dominio/medicion/informe.js`):
 
 Límites de esta versión: el informe muestra un indicador a la vez y está pensado para porcentajes. Sin secciones ni preguntas de opción múltiple. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. Los tramos, opciones y nombres se fijan antes de cargar datos.
 
-Plantilla para responsables (`datos/plantilla.js`): sale del estándar, con listas de respuestas y los códigos del padrón. Quien la llena solo necesita Excel. Al volver, la app reconoce la fuente, su medición y sus columnas. Los avisos de la plantilla no impiden escribir otra cosa: eso llega a Revisión.
+Plantilla para responsables (`datos/plantilla.js`): sale del estándar, con listas de respuestas y los códigos del padrón. Quien la llena solo necesita Excel. Al volver, la app reconoce la fuente, su medición y sus columnas. Los avisos de la plantilla no impiden escribir otra cosa: eso llega a Revisión. Una fuente prevista puede abarcar solo una parte de los registros, como una región: su plantilla no la pregunta, trae los códigos que otra fuente ya ubicó ahí y al volver completa ese valor. Se descargan juntas en un `.zip` con los mensajes.
+
+Valor igual en todo el archivo (`fuente.fijos`): cuando un archivo no trae una columna, como la región, quien lo carga indica la opción que vale para todas sus filas. Se propone si el nombre, la hoja o el título nombran una sola opción de un cruce. En el expediente figura como "Igual en todo el archivo", no como un dato que llegó.
 
 Actualización de una fuente (`dominio/medicion/actualizar.js`): dos filas son la misma si son idénticas o tienen el mismo código. Se conserva la decisión cuyo valor original no cambió. Antes de aplicar se ve cuántos registros entran, cambian y salen.
 

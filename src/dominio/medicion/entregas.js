@@ -1,6 +1,6 @@
 // Hojas del expediente que se entrega. La base puede ir sin el código de cada caso.
 import { redondear } from "../util.js";
-import { cambiosDesdeFijada, cifraEnTexto, conOpciones, condicionesDe, conIndicador, cuenta, enFormulario, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe } from "./estandar.js";
+import { cambiosDesdeFijada, cifraEnTexto, conOpciones, condicionesDe, conIndicador, cuenta, enFormulario, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
 import { PASOS, seguidos } from "./seguidos.js";
 import { aporta, completos, entra, papel, suma, valorDe } from "./evaluar.js";
 import { avance, calcular, contraFijada, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan } from "./indicador.js";
@@ -57,7 +57,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
 
   const ficha = [["Campo", "Contenido"], ["Estudio", e.nombre], ["Registro", e.uno], ["Cruces", usan.filter((v) => v.cruce).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
     ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
-    ...e.fuentes.map((x) => [`Fuente, ${nombreMedicion(x.medicion).toLowerCase()}`, `${T(x.nombre)}: ${x.filas.length} registros, cargada el ${x.cargada}`]),
+    ...e.fuentes.map((x) => [`Fuente, ${nombreMedicion(x.medicion).toLowerCase()}`, `${T(x.nombre)}: ${x.filas.length} registros, cargada el ${x.cargada}${fijosEnTexto(e, x).map((y) => `. ${y}, igual en todo el archivo`).join("")}`]),
     ...inds.flatMap((i) => {
       const w = vista(i), t = (x) => cifraEnTexto(i, x), cambios = cambiosDesdeFijada(w);
       return [["", ""], ["Indicador", nombreIndicador(i)], ["Origen de la definición", i.origen], ["Cuenta", cuenta(w)], ["Unidad", i.tipo === "porcentaje" ? `Porcentaje de ${varios}` : unidadDe(e, i) || "Sin unidad"], ["Meta", metaEnTexto(e, i) || "Sin meta"],
@@ -83,7 +83,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
         return { f: abre.length ? `IF(MIN(${abre.join(",")})=0,${texto(NO_CORRESPONDE)},IF(MIN(${abre.join(",")})<1,"",${f}))` : f, v: x ?? "" }; }),
       ...inds.flatMap((i) => { const n = columnasDe(i); if (r.apartado) return n.map(() => "Repetido"); if (!aporta(e, r.fuente, i)) return n.map(() => "La fuente no lo trae"); if (!r.codigo) return n.map(() => PAPEL.revisar);
         const v = valores(e, i, r); return formulas(e, i, celda).map((x, j) => ({ f: x, v: v[j] })); }),
-      T(r.fuente.nombre), ESTADO_REGISTRO[estadoRegistro(r)], ...preguntas.map((v) => T(r.crudo[v.id]))];
+      T(r.fuente.nombre), ESTADO_REGISTRO[estadoRegistro(r)], ...preguntas.map((v) => (!r.fuente.columnas[v.id] && trae(r.fuente, v.id) ? "Igual en todo el archivo" : T(r.crudo[v.id])))];
   })];
 
   const libro = [["Variable", "Pregunta", "Valores", "Uso"], ["caso", sinCodigos ? "Número asignado para la entrega" : id.pregunta, sinCodigos ? "C, guion y número" : reglaDe(id), "Identificación"], ["medicion", "", "Línea base, Seguimiento, Cierre", "Comparación"], ...(hayGrupo ? [["grupo", "Asignado en el padrón", [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))].join(", "), "Comparación"]] : []),

@@ -124,7 +124,7 @@ function mismosDe(m, nombres) {
 /** Qué aportó cada fuente. En el estándar, por revisar, sin dato y repetidos suman los registros recibidos. La primera fila es la cabecera y, con varias fuentes, la última es el total. */
 export function filasDeFuentes(M) {
   const K = ["registros", "conDato", "porRevisar", "sinDato", "repetidos"];
-  return [["Fuente", "Medición", "Registros", "En el estándar", "Por revisar", "Sin dato", "Repetidos"], ...M.fuentes.map((f) => [`${f.nombre}\n${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medicion, ...K.map((k) => f[k])]), ...(M.fuentes.length > 1 ? [["Total", "", ...K.map((k) => M.fuentes.reduce((n, f) => n + f[k], 0))]] : [])];
+  return [["Fuente", "Medición", "Registros", "En el estándar", "Por revisar", "Sin dato", "Repetidos"], ...M.fuentes.map((f) => [`${f.nombre}\n${f.fijos.length ? `${f.fijos.join(". ")}\n` : ""}${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medicion, ...K.map((k) => f[k])]), ...(M.fuentes.length > 1 ? [["Total", "", ...K.map((k) => M.fuentes.reduce((n, f) => n + f[k], 0))]] : [])];
 }
 const fuentesDe = (m) => {
   const filas = filasDeFuentes(m), fuerte = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });

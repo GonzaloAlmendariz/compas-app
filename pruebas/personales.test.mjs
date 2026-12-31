@@ -11,6 +11,7 @@ const busca = (e = nuevo()) => { const b = buscador(e, ordenar(e)); return (t) =
 test("personales: reconoce cada clase por su forma", () => {
   const b = busca();
   assert.deepEqual(b("Escribir a rosa.q@correo.test o al 987 654 321"), ["correo:rosa.q@correo.test", "telefono:987 654 321"]);
+  assert.deepEqual(b("Llamar al 987654321. DNI 40123456."), ["telefono:987654321", "documento:40123456"]);
   assert.deepEqual(b("DNI 40123456, en -12.04637, -77.04279"), ["documento:40123456", "ubicacion:-12.04637, -77.04279"]);
   assert.deepEqual(b("Lo confirmó Rosa Quispe del Valle por teléfono"), ["nombre:Rosa Quispe del Valle"]);
   assert.deepEqual(b("Dato del señor Mamani"), ["nombre:Mamani"]);

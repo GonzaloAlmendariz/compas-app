@@ -48,6 +48,7 @@
 
 /* Descargas */
 .opciones-descarga { display: grid; gap: var(--e-5); }
+.opciones-descarga details > * + * { margin-top: var(--e-4); }
 .opciones-descarga p { margin: var(--e-1) 0 var(--e-3); color: var(--tinta-2); }
 
 /* Por revisar */

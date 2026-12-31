@@ -45,19 +45,26 @@ export function emparejar(e, hoja) {
 /** "cierre_escuelas-v2.xlsx" → "Cierre escuelas v2". */
 export const nombreDeArchivo = (a) => { const t = limpio(a.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")); return t.charAt(0).toUpperCase() + t.slice(1); };
 
+/** Un archivo por región suele decir la región en su nombre o en su título, y no en una columna. Se propone si nombra una sola opción de una variable de cruce. */
+export function proponerFijos(e, textos, columnas) {
+  const usadas = new Set(e.indicadores.flatMap((i) => preguntasDelIndicador(e, i).map((v) => v.id))), t = ` ${textos.map((x) => clave(limpio(x).replace(/[^\p{L}\p{N}]+/gu, " "))).join(" | ")} `;
+  return Object.fromEntries(paraCargar(e).filter((v) => v.clase === "opciones" && !usadas.has(v.id) && columnas[v.id] === undefined).map((v) => [v.id, v.opciones.filter((o) => limpio(o.rotulo).length > 3 && t.includes(` ${clave(o.rotulo)} `))]).filter(([, l]) => l.length === 1).map(([id, [o]]) => [id, o.valor]));
+}
+
 /** Guarda solo las columnas emparejadas. El resto del archivo, con otros datos personales, no entra al estudio. */
-export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte }) {
+export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte, fijos = {} }) {
+  const fijas = Object.entries(fijos).filter(([v, x]) => x !== undefined && columnas[v] === undefined);
   const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== "");
   return {
-    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), preguntas: Object.fromEntries(pares.map(([v]) => [v, pregunta])), sinOpciones,
+    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), preguntas: Object.fromEntries([...pares, ...fijas].map(([v]) => [v, pregunta])), sinOpciones,
     columnas: Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])),
     filas: hoja.filas.slice(1).map((f) => Object.fromEntries(pares.map(([v, c]) => [v, typeof f[c] === "number" ? f[c] : limpio(f[c])]))).filter((f) => Object.values(f).some((x) => x !== "")),
   };
 }
 
 /** Motivo que impide cargar, o "". */
-export function faltaParaCargar(e, columnas, nombre, medicion = "base") {
-  const id = identificacion(e), listos = completos(e), hay = (v) => columnas[v.id] !== undefined && columnas[v.id] !== null && columnas[v.id] !== "";
+export function faltaParaCargar(e, columnas, nombre, medicion = "base", fijos = {}) {
+  const id = identificacion(e), listos = completos(e), hay = (v) => fijos[v.id] !== undefined || columnas[v.id] !== undefined && columnas[v.id] !== null && columnas[v.id] !== "";
   if (!limpio(nombre)) return "Falta el nombre de la fuente";
   if (!medicion) return "Falta elegir la medición";
   if (e.fuentes.some((f) => clave(f.nombre) === clave(nombre))) return "Ya hay una fuente con ese nombre";
