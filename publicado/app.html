@@ -21807,6 +21807,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const v = p2.parte?.cada && e3.variables.find((x2) => x2.id === p2.parte.variable), varios = v ? v.opciones.map((o2) => ({ ...p2, nombre: `${limpio(p2.nombre)}, ${o2.rotulo}`, parte: { variable: v.id, valor: o2.valor } })).filter((x2) => !faltaEnPedido(e3, { ...x2, responsable: "-" })) : [p2];
     return { pedidos: varios.reduce((l, x2) => [...l, pedido(e3, l, x2)], pedidosDe(e3)) };
   }
+  var porRepetir = (e3, de2, a) => de2 === a ? [] : pedidosDe(e3).filter((p2) => p2.medicion === de2 && !faltaEnPedido(e3, { ...p2, id: void 0, responsable: p2.responsable || "x", medicion: a }));
+  var repetirPedidos = (e3, de2, a, limite) => ({ pedidos: porRepetir(e3, de2, a).reduce((l, p2) => [...l, pedido(e3, l, { ...p2, medicion: a, limite })], pedidosDe(e3)) });
   var cambiarPedido = (e3, id, c) => ({ pedidos: pedidosDe(e3).map((p2) => p2.id === id ? { ...p2, ...c } : p2) });
   var VACIAS = /* @__PURE__ */ new Set(["de", "del", "la", "el", "los", "las", "y", "en", "por", "para", "hoja", "base", "datos", "archivo", "registro", "registros", "final", "version", "copia"]);
   var palabras2 = (t) => new Set(clave(t).split(/[^\p{L}\d]+/u).filter((x2) => x2.length > 2 && !VACIAS.has(x2)));
@@ -29535,6 +29537,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   }
   function Pedidos({ e: e3, orden, pedidos }) {
     const [nuevo, poner4] = useSesion("fuentes.pedido", null), [conCasos, marcar] = (0, import_react39.useState)(true), [copiado, copiar] = (0, import_react39.useState)(null);
+    const [repite, repetir] = (0, import_react39.useState)(null), conPrevistas = MEDICIONES.filter((m) => pedidos.some((p2) => p2.medicion === m.id)), nRepite = repite ? porRepetir(e3, repite.de, repite.a).length : 0, faltaRepetir = nRepite ? "" : repite?.de === repite?.a ? "Falta elegir otra medición" : `${nombreMedicion(repite?.a)} ya tiene esas fuentes`;
     const falta2 = nuevo ? faltaEnPedido(e3, nuevo) : "", recibidas = pedidos.filter((p2) => p2.estado === "recibida").length;
     const editando = nuevo?.id && pedidos.find((p2) => p2.id === nuevo.id), faltan = pedidos.filter((p2) => p2.estado !== "recibida"), partes3 = partesDe(e3), listos = completos(e3);
     const [envio, elegirEnvio] = useSesion("fuentes.envio", "plantilla", true), pagina = envio === "pagina" && Boolean(programaAbierto()), que = pagina ? "página" : "plantilla";
@@ -29563,7 +29566,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
           /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("h2", { children: "Fuentes previstas" }),
           /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("p", { children: pedidos.length ? `${recibidas} de ${contar2(pedidos.length, "recibida", "recibidas")}` : "Cada responsable recibe una plantilla de Excel con las preguntas del estándar. Al devolverla, sus columnas ya están emparejadas." })
         ] }),
-        !nuevo && /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "botones", children: [
+        !nuevo && !repite && /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "botones", children: [
           faltan.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)(Boton, { icono: Download, onClick: todas3, children: [
             "Descargar ",
             faltan.length,
@@ -29572,6 +29575,23 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
             "s"
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Boton, { icono: Plus, onClick: () => poner4(NUEVO), children: "Agregar fuente prevista" })
+        ] })
+      ] }),
+      repite && /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("form", { className: "pedido-nuevo", "aria-label": "Fuentes para otra medición", onSubmit: (x2) => {
+        x2.preventDefault();
+        if (faltaRepetir) return;
+        cambiarEstudio((s) => repetirPedidos(s, repite.de, repite.a, repite.limite), `${contar2(nRepite, "fuente prevista agregada", "fuentes previstas agregadas")} en ${nombreMedicion(repite.a).toLowerCase()}`);
+        repetir(null);
+      }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "rejilla rejilla--justa", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Campo, { rotulo: "Fuentes de", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("select", { value: repite.de, onChange: (x2) => repetir({ ...repite, de: x2.target.value }), children: conPrevistas.map((m) => /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("option", { value: m.id, children: m.nombre }, m.id)) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Campo, { rotulo: "Medición nueva", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("select", { value: repite.a, onChange: (x2) => repetir({ ...repite, a: x2.target.value }), children: MEDICIONES.map((m) => /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("option", { value: m.id, children: m.nombre }, m.id)) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Campo, { rotulo: "Fecha límite", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("input", { type: "date", value: repite.limite, onChange: (x2) => repetir({ ...repite, limite: x2.target.value }) }) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("p", { className: "apagado", children: "Se copian el nombre, el responsable, los registros y los indicadores a su cargo." }),
+        /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "botones", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Boton, { type: "submit", tipo: "principal", motivo: faltaRepetir, children: nRepite ? `Agregar ${contar2(nRepite, "fuente", "fuentes")}` : "Agregar" }),
+          /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Boton, { onClick: () => repetir(null), children: "Cancelar" })
         ] })
       ] }),
       nuevo && /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("form", { className: "pedido-nuevo", onSubmit: (x2) => {
@@ -29656,6 +29676,10 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
           enLista(x2.preguntas.map((v) => `"${nombreVariable(v)}"`)),
           "."
         ] }, x2.medicion.id)),
+        !nuevo && !repite && /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Boton, { tipo: "enlace", onClick: () => {
+          const de2 = conPrevistas.at(-1).id;
+          repetir({ de: conPrevistas[0].id, a: MEDICIONES.find((m) => !conPrevistas.includes(m))?.id ?? de2, limite: "" });
+        }, children: "Repetir en otra medición" }) }),
         faltan.length > 0 && programaAbierto() && /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "barra", children: [
           /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { className: "apagado", children: "Se envía" }),
           /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Segmentado, { rotulo: "Qué se envía al responsable", opciones: ENVIOS, valor: envio, alElegir: elegirEnvio })

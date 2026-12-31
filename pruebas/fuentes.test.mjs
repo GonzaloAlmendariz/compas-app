@@ -10,7 +10,7 @@ import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
 import { actualizarFuente } from "../src/dominio/medicion/actualizar.js";
 import { cruzar } from "../src/dominio/medicion/indicador.js";
 import { ordenar, revision } from "../src/dominio/medicion/ordenar.js";
-import { agregarPedido, casosParaPlantilla, estadoPedidos, faltaEnPedido, mensajeDe, pedidoDelArchivo, preguntasDelPedido, sinFuente } from "../src/dominio/medicion/pedidos.js";
+import { porRepetir, repetirPedidos, agregarPedido, casosParaPlantilla, estadoPedidos, faltaEnPedido, mensajeDe, pedidoDelArchivo, preguntasDelPedido, sinFuente } from "../src/dominio/medicion/pedidos.js";
 import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
 
 const nuevo = () => structuredClone(ESTUDIO_EJEMPLO), f = { autor: "Ana Prueba", fecha: "2026-12-31", motivo: "Prueba" };
@@ -128,4 +128,12 @@ test("fuentes previstas: se reconoce por el nombre del archivo, si solo una coin
   assert.equal(id("REGISTRO_promotores seguimiento v2.xlsx"), "promotores_seguimiento"); assert.equal(id("encuesta otra oficina.xlsx"), null); // ya se recibió
   assert.equal(id("avance diciembre.xlsx"), null); e.pedidos.push({ id: "p2", nombre: "Promotores", responsable: "", medicion: "cierre", fuente: null });
   assert.equal(id("promotores.xlsx"), null); assert.equal(id("promotores cierre.xlsx"), "p2");
+});
+
+test("fuentes previstas: se repiten en otra medición con las mismas personas, sin duplicar", () => {
+  const e = { ...structuredClone(ESTUDIO_EJEMPLO), pedidos: [{ id: "a_base", nombre: "Hogares", responsable: "Rosa", medicion: "base", limite: "2026-03-20", parte: { variable: "h_region", valor: "ladera" }, indicadores: ["i_trata"], fuente: "zonal" }, { id: "b_base", nombre: "Postas", responsable: "", medicion: "base", limite: "", parte: null, indicadores: null, fuente: null }, { id: "b_cierre", nombre: "Postas", responsable: "Luis", medicion: "cierre", limite: "", fuente: null }] };
+  assert.deepEqual(porRepetir(e, "base", "cierre").map((p) => p.id), ["a_base"]); assert.deepEqual(porRepetir(e, "base", "base"), []);
+  const l = repetirPedidos(e, "base", "cierre", "2026-11-30").pedidos; assert.equal(l.length, 4);
+  assert.deepEqual(l[3], { id: "hogares_cierre", nombre: "Hogares", responsable: "Rosa", medicion: "cierre", limite: "2026-11-30", parte: { variable: "h_region", valor: "ladera" }, indicadores: ["i_trata"], fuente: null });
+  assert.equal(repetirPedidos({ ...e, pedidos: l }, "base", "cierre", "").pedidos.length, 4); assert.equal(repetirPedidos(e, "base", "seguimiento", "").pedidos.length, 5); // la que no tiene responsable también, y se completa después
 });

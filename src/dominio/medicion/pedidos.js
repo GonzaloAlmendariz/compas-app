@@ -55,6 +55,10 @@ export function agregarPedido(e, p) {
   const v = p.parte?.cada && e.variables.find((x) => x.id === p.parte.variable), varios = v ? v.opciones.map((o) => ({ ...p, nombre: `${limpio(p.nombre)}, ${o.rotulo}`, parte: { variable: v.id, valor: o.valor } })).filter((x) => !faltaEnPedido(e, { ...x, responsable: "-" })) : [p];
   return { pedidos: varios.reduce((l, x) => [...l, pedido(e, l, x)], pedidosDe(e)) };
 }
+/** Las fuentes previstas de una medición que la otra todavía no tiene. */
+export const porRepetir = (e, de, a) => (de === a ? [] : pedidosDe(e).filter((p) => p.medicion === de && !faltaEnPedido(e, { ...p, id: undefined, responsable: p.responsable || "x", medicion: a })));
+/** Pide lo mismo a las mismas personas en otra medición, con la misma parte y los mismos indicadores. */
+export const repetirPedidos = (e, de, a, limite) => ({ pedidos: porRepetir(e, de, a).reduce((l, p) => [...l, pedido(e, l, { ...p, medicion: a, limite })], pedidosDe(e)) });
 export const cambiarPedido = (e, id, c) => ({ pedidos: pedidosDe(e).map((p) => (p.id === id ? { ...p, ...c } : p)) });
 
 const VACIAS = new Set(["de", "del", "la", "el", "los", "las", "y", "en", "por", "para", "hoja", "base", "datos", "archivo", "registro", "registros", "final", "version", "copia"]), palabras = (t) => new Set(clave(t).split(/[^\p{L}\d]+/u).filter((x) => x.length > 2 && !VACIAS.has(x)));
