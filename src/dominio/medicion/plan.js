@@ -17,7 +17,7 @@ export function planDeMedicion(e, orden = null) {
   const quitar = orden ? retirador(e, orden, new Map()) : (x) => x; // el nombre de una fuente puede traer un dato personal
   const van = incluidos(e), grupos = gruposDe(e), porCruce = [...(grupos.length > 1 ? ["Grupo"] : []), ...cruces(e).map(nombreVariable)], f = e.fijada, id = identificacion(e), pedidos = pedidosDe(e), t = textosDe(e);
   const indicadores = van.map((i) => {
-    const w = conIndicador(e, i.id), preguntas = preguntasDelIndicador(e, i).map((v) => enunciado(e, v) || nombreVariable(v)), cambios = cambiosDesdeFijada(w), unidad = i.tipo === "porcentaje" ? `Porcentaje de ${e.varios}` : esPct(i) ? "Porcentaje de un total" : !unidadDe(e, i) ? "Sin unidad" : i.tipo === "promedio" ? `Promedio, en ${unidadDe(e, i)}` : unidadDe(e, i);
+    const w = conIndicador(e, i.id), preguntas = preguntasDelIndicador(e, i).map((v) => enunciado(e, v) || nombreVariable(v)), cambios = cambiosDesdeFijada(w), unidad = i.tipo === "porcentaje" ? `Porcentaje de ${e.varios}` : esPct(i) ? "Porcentaje de un total" : !unidadDe(e, i) ? "Sin unidad" : i.tipo === "promedio" ? `${i.mediana ? "Mediana" : "Promedio"}, en ${unidadDe(e, i)}` : unidadDe(e, i);
     return { nombre: nombreIndicador(i), unidad, meta: metaEnTexto(e, i) || "Sin meta", preguntas,
       ficha: [["Cuenta", `${cuenta(e, i)}.`], ["Unidad", unidad], ["Meta", metaEnTexto(e, i) || "Sin meta"], [preguntas.length > 1 ? "Preguntas" : "Pregunta", preguntas.join("\n")], ["Resultados por", porCruce.join(", ") || "Sin cruces"], ["Origen de la definición", i.origen || "Sin indicar"],
         ...(cambios.length ? [["Cambios desde que se fijó", cambios.join(", ")]] : [])] };

@@ -5,7 +5,7 @@ import { leerArchivo } from "../../../datos/kobo.js";
 import { leerDocx } from "../../../datos/leer-docx.js";
 import { filasDeTexto, filasDeWord, leerMatriz } from "../../../datos/leer-matriz.js";
 import { conMatriz } from "../../../dominio/medicion/editar.js";
-import { TIPOS, enLista, metaEnTexto } from "../../../dominio/medicion/estandar.js";
+import { TIPOS, conTipo, enLista, metaEnTexto } from "../../../dominio/medicion/estandar.js";
 import { clave } from "../../../dominio/util.js";
 import { cambiarEstudio } from "../../../estado/tienda.js";
 import { contar } from "../../../textos/formatos.js";
@@ -26,6 +26,6 @@ export function TraerIndicadores({ e, alCerrar }) {
     {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}</Dialogo>;
   return <Dialogo titulo="Traer indicadores" alCerrar={alCerrar} acciones={<><Boton onClick={() => poner(null)}>Volver</Boton><Boton tipo="principal" motivo={elegidos.length ? "" : "Falta elegir un indicador"} onClick={guardar}>{elegidos.length ? `Añadir ${contar(elegidos.length, "indicador", "indicadores")}` : "Añadir indicadores"}</Boton></>}>
     <div className="leidas"><p className="apagado">Entran con su nombre, su tipo y su meta. Las variables de cada uno se eligen en el mapa.{van.uno && van.uno !== e.uno && ` Cada registro se llamará "${van.uno}".`}{leido.varias && ` De las metas por periodo se toma "${leido.varias}".`}</p>
-      <ul className="leidas__lista">{lista.map((i, k) => <li key={k}><label className="casilla"><input type="checkbox" checked={elegidos.includes(k)} onChange={(x) => elegir(x.target.checked ? [...elegidos, k].sort((a, b) => a - b) : elegidos.filter((y) => y !== k))} /><span>{i.nombre}<small>{nombreDe(i)}. {i.meta === null ? "Sin meta" : `Meta: ${metaEnTexto(e, i)}`}</small>{i.definicion && <small>{i.definicion}</small>}{ya.has(clave(i.nombre)) && <small className="tono--medio">Ya hay un indicador con este nombre.</small>}{i.avisos.map((a) => <small key={a} className="tono--medio">{a}.</small>)}</span></label></li>)}</ul>
+      <ul className="leidas__lista">{lista.map((i, k) => <li key={k}><label className="casilla"><input type="checkbox" checked={elegidos.includes(k)} onChange={(x) => elegir(x.target.checked ? [...elegidos, k].sort((a, b) => a - b) : elegidos.filter((y) => y !== k))} /><span>{i.nombre}<small>{nombreDe(i)}. {i.meta === null ? "Sin meta" : `Meta: ${metaEnTexto(e, conTipo(i, i.tipo))}`}</small>{i.definicion && <small>{i.definicion}</small>}{ya.has(clave(i.nombre)) && <small className="tono--medio">Ya hay un indicador con este nombre.</small>}{i.avisos.map((a) => <small key={a} className="tono--medio">{a}.</small>)}</span></label></li>)}</ul>
       {leido.omitidas.length > 0 && <p className="apagado">{contar(leido.omitidas.length, "fila repetida no entra", "filas repetidas no entran")}: {enLista(leido.omitidas.map((o) => `"${o.nombre}"`))}.</p>}</div></Dialogo>;
 }

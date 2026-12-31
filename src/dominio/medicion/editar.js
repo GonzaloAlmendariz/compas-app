@@ -3,7 +3,7 @@ import { conCitas } from "./citas.js";
 import { enListas, proponerLugares, sinLista } from "./listas.js";
 import { partes } from "./especificar.js";
 import { clave, idDesde, limpio } from "../util.js";
-import { ORIGENES, esFecha, fechasDe, NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esTotal, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, sale, seccionDe, usos, variableDe } from "./estandar.js";
+import { ORIGENES, conTipo, esMediana, esFecha, fechasDe, NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esTotal, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, sale, seccionDe, usos, variableDe } from "./estandar.js";
 import { TIEMPOS, aSerie } from "./fechas.js";
 import { enRegla } from "./reglas.js";
 import { lugarDe } from "./control.js";
@@ -30,7 +30,7 @@ export function conectar(e, i, id, lugar) {
     const ya = i[en].find((x) => x.v === id);
     return ya ? { indicador: i, condicion: ya.id } : { indicador: { ...i, [en]: [...i[en], c] }, condicion: c.id };
   }
-  if (!esNumero(v)) return { motivo: `"${nombreVariable(v)}" no es numérica. Un ${i.tipo === "razon" ? "total" : "promedio"} necesita números` };
+  if (!esNumero(v)) return { motivo: `"${nombreVariable(v)}" no es numérica. Un ${i.tipo === "razon" ? "total" : esMediana(i) ? "indicador de mediana" : "promedio"} necesita números` };
   const en = lugar ?? (i.tipo === "razon" && i.num ? "den" : "num");
   return { indicador: { ...i, [en]: id } };
 }
@@ -163,7 +163,7 @@ export const sinContenido = (i) => !i.nombre.trim() && !i.cond.length && !i.base
 /** Añade los indicadores de una matriz ajena, sin variables todavía. Un estudio nuevo dice "hogar" hasta saber de qué trata: lo dicen los nombres. */
 export function conMatriz(e, lista) {
   const indicadores = e.indicadores.filter((i) => !sinContenido(i));
-  for (const { nombre, tipo, meta, sentido, definicion } of lista) indicadores.push({ ...indicadorNuevo({ ...e, indicadores }), id: columnaPara({ ...e, indicadores }, nombre), nombre, tipo, meta, origen: ORIGENES[1], ...(sentido && { sentido }), ...(definicion && { definicion }) });
+  for (const { nombre, tipo, meta, sentido, definicion } of lista) indicadores.push({ ...indicadorNuevo({ ...e, indicadores }), id: columnaPara({ ...e, indicadores }, nombre), nombre, ...conTipo({}, tipo), meta, origen: ORIGENES[1], ...(sentido && { sentido }), ...(definicion && { definicion }) });
   const trata = e.uno === "hogar" && e.variables.length === 1 && !e.indicadores.some((i) => !sinContenido(i)) ? registroEn(...lista.map((i) => i.nombre)) : null;
   return { indicadores, ...trata };
 }

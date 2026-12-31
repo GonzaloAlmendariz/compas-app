@@ -68,12 +68,14 @@ export const ORIGENES = ["Equipo técnico", "Financiador"];
 export const TIPOS = [
   { id: "porcentaje", nombre: "Porcentaje", detalle: "Registros que cumplen, entre los que tienen dato" },
   { id: "promedio", nombre: "Promedio", detalle: "Media de una variable numérica" },
+  { id: "mediana", nombre: "Mediana", detalle: "Valor del medio de una variable numérica" },
   { id: "razon", nombre: "Razón de totales", detalle: "Total de una variable entre el total de otra" },
   { id: "parte", nombre: "Porcentaje de un total", detalle: "Personas que cumplen, entre todas las personas" },
 ];
-/** El tipo como se elige. "parte" es una razón que se expresa en porcentaje. */
-export const tipoDe = (i) => (i.tipo === "razon" && i.pct ? "parte" : i.tipo);
-export const conTipo = ({ pct: _, ...i }, tipo) => (tipo === "parte" ? { ...i, tipo: "razon", pct: true } : { ...i, tipo });
+/** El tipo como se elige. "parte" es una razón que se expresa en porcentaje, y "mediana", un promedio que se resume con su valor del medio. */
+export const tipoDe = (i) => (i.tipo === "razon" && i.pct ? "parte" : esMediana(i) ? "mediana" : i.tipo);
+export const conTipo = ({ pct: _, mediana: __, ...i }, tipo) => (tipo === "parte" ? { ...i, tipo: "razon", pct: true } : tipo === "mediana" ? { ...i, tipo: "promedio", mediana: true } : { ...i, tipo });
+export const esMediana = (i) => i.tipo === "promedio" && Boolean(i.mediana);
 /** Si la cifra es un porcentaje. */
 export const esPct = (i) => i.tipo === "porcentaje" || tipoDe(i) === "parte";
 export const SIGNOS = { ">=": "o más", "<=": "o menos", "=": "exactamente", ">": "más de", "<": "menos de" };
@@ -205,7 +207,7 @@ export function respuesta(e, c, comillas = false) {
 /** Motivo por el que un indicador todavía no se puede calcular, o "". */
 export function faltaEn(e, i) {
   if (i.tipo === "porcentaje" && !i.cond.length) return "Falta una variable";
-  if (i.tipo === "promedio" && !i.num) return "Falta la variable que se promedia";
+  if (i.tipo === "promedio" && !i.num) return esMediana(i) ? "Falta la variable de la mediana" : "Falta la variable que se promedia";
   if (i.tipo === "razon" && (!i.num || !i.den)) return i.num ? "Falta la variable del divisor" : "Falta la variable del total";
   const c = [...(i.tipo === "porcentaje" ? i.cond : []), ...i.base].find((x) => !respuesta(e, x));
   if (!c && i.tipo === "porcentaje" && i.une === "minimo" && !(i.cuantas >= 1 && i.cuantas <= i.cond.length)) return `Las condiciones que deben cumplirse van de 1 a ${i.cond.length}`;
@@ -216,7 +218,7 @@ export const definicion = (e, id) => variableDe(e, id) ? nombreVariable(variable
 export function cuenta(e, i = elegido(e)) {
   if (!i || faltaEn(e, i)) return "";
   const cond = (c) => `${definicion(e, c.v)} ${conOpciones(variableDe(e, c.v)) ? respuesta(e, c, true) : `de ${respuesta(e, c)}`}`;
-  const que = i.tipo === "porcentaje" ? `Porcentaje de ${e.varios} con ${enLista(i.cond.map(cond), i.une === "alguna" ? "o" : "y")}`.replace(/ con /, i.une === "minimo" ? ` con al menos ${i.cuantas} de ${i.cond.length}: ` : " con ") : i.tipo === "promedio" ? `Promedio de ${definicion(e, i.num)}` : `${esPct(i) ? "Porcentaje que representa" : "Total de"} ${definicion(e, i.num)} ${esPct(i) ? "en" : "entre"} el total de ${definicion(e, i.den)}`;
+  const que = i.tipo === "porcentaje" ? `Porcentaje de ${e.varios} con ${enLista(i.cond.map(cond), i.une === "alguna" ? "o" : "y")}`.replace(/ con /, i.une === "minimo" ? ` con al menos ${i.cuantas} de ${i.cond.length}: ` : " con ") : i.tipo === "promedio" ? `${esMediana(i) ? "Mediana" : "Promedio"} de ${definicion(e, i.num)}` : `${esPct(i) ? "Porcentaje que representa" : "Total de"} ${definicion(e, i.num)} ${esPct(i) ? "en" : "entre"} el total de ${definicion(e, i.den)}`;
   return `${que}, entre el total de ${e.varios} ${i.base.length ? `con ${enLista(i.base.map(cond))} y ` : ""}con dato`;
 }
 /** Unidad de la cifra: "%" o la de su variable. */
@@ -225,6 +227,8 @@ export const unidadDe = (e, i = elegido(e)) => (esPct(i) ? "%" : i.tipo === "pro
 export const cifraEnTexto = (i, x) => (x === null || x === undefined ? "Sin dato" : `${redondear(x, 1).toFixed(1)}${esPct(i) ? "\u00a0%" : ""}`);
 
 export const hayMeta = (i) => i.meta !== null && i.meta !== undefined;
+/** Dónde quedaría la cifra con los datos que faltan. Con sus dos extremos iguales a la vista, uno solo. */
+export const quedaria = (pc, c) => (pc(c.minimo) === pc(c.maximo) ? `quedaría en ${pc(c.minimo)}` : `quedaría entre ${pc(c.minimo)} y ${pc(c.maximo)}`);
 /** "80 % o más", o "50 litros o menos" si la meta es bajar. "" si no hay meta. */
 export const metaEnTexto = (e, i) => (!hayMeta(i) ? "" : `${i.meta}${esPct(i) ? "\u00a0%" : i.tipo === "promedio" && unidadDe(e, i) ? ` ${unidadDe(e, i)}` : ""} o ${i.sentido === "baja" ? "menos" : "más"}`);
 /** Si una cifra llega a la meta. null si falta la cifra o la meta. */

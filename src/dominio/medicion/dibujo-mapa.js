@@ -49,7 +49,7 @@ export function dibujoDelMapa(e, medir) {
   for (const i of e.indicadores) {
     const y0 = yi, nombre = (c) => nombreVariable(variableDe(e, c.v) ?? { nombre: "Variable por elegir" }), que = (c) => `${nombre(c)}: ${respuesta(e, c) || "por definir"}`; yi = escribir(XI + 16, yi + 12, renglones(nombreIndicador(i), WI - 32, 15, 600, medir), 15, 600, "tinta") + 6;
     if (i.tipo === "porcentaje") { if (i.une === "minimo") yi = escribir(XI + 24, yi, [`Al menos ${i.cuantas} de ${i.cond.length}`], 13, 400, "apagada") + 4; i.cond.forEach((c, k) => toma(c.id, `${k && i.une !== "minimo" ? (i.une === "todas" ? "y " : "o ") : ""}${que(c)}`)); }
-    else { const n = (id) => nombreVariable(variableDe(e, id) ?? { nombre: "variable por elegir" }); toma(`${i.id}:num`, `${i.tipo === "promedio" ? "Promedio de" : i.pct ? "Porcentaje que representa" : "Total de"} ${n(i.num)}`); if (i.tipo === "razon") toma(`${i.id}:den`, `${i.pct ? "en" : "entre"} el total de ${n(i.den)}`); }
+    else { const n = (id) => nombreVariable(variableDe(e, id) ?? { nombre: "variable por elegir" }); toma(`${i.id}:num`, `${i.tipo === "promedio" ? `${i.mediana ? "Mediana" : "Promedio"} de` : i.pct ? "Porcentaje que representa" : "Total de"} ${n(i.num)}`); if (i.tipo === "razon") toma(`${i.id}:den`, `${i.pct ? "en" : "entre"} el total de ${n(i.den)}`); }
     for (const c of i.base) toma(c.id, `Solo si ${que(c)}`, true);
     if (hayMeta(i)) yi = escribir(XI + 24, yi + 2, [`Meta: ${metaEnTexto(e, i)}`], 13, 500, "marca") + 2;
     yi += 9; cajas.push({ tipo: "caja", x: XI, y: y0, w: WI, h: yi - y0, clase: "indicador" }); yi += 12;

@@ -27,7 +27,7 @@ function cuentaDe(texto, unidad) {
   if (/^(?:n(?:umero|ro|°|º|o)?\.?|#|cantidad|total) (?:total )?de |^\d+ (?!%)[a-zñ]/.test(k) && !/%|porcentaje/.test(u)) { avisos.push("Pide un número. Compás calcula el porcentaje y muestra cuántos son"); return { tipo: "porcentaje", conteo: true, avisos }; }
   if (/por cada (?:mil|cien mil|10+|\d)/.test(k)) { avisos.push("Es una tasa por una cantidad fija. Compás la calcula como razón, sin multiplicarla"); return { tipo: "razon", avisos }; }
   if (/variacion|incremento|reduccion|disminucion|aumento/.test(k)) { avisos.push("Es un cambio entre mediciones. Compás calcula cada medición y las compara"); return { tipo: /promedio|ingreso|rendimiento|produccion/.test(k) ? "promedio" : "porcentaje", avisos }; }
-  if (/^mediana/.test(k)) { avisos.push("Pide la mediana. Compás calcula el promedio"); return { tipo: "promedio", avisos }; }
+  if (/^mediana/.test(k)) { return { tipo: "mediana", avisos }; }
   if (/^(?:%|porcentaje|proporcion|tasa|por ciento|prevalencia|incidencia|cobertura)|%/.test(k) || /%|porcentaje/.test(u)) return { tipo: "porcentaje", avisos };
   if (/promedio|^media de|puntaje medio/.test(k)) return { tipo: "promedio", avisos };
   if (/^(?:razon|rendimiento|densidad|productividad|gasto per|ingreso per)|\bper capita\b|\bpor (?:persona|habitante|hectarea|hogar|trabajador|animal)\b/.test(k)) return { tipo: "razon", avisos };

@@ -17690,11 +17690,13 @@ p > .boton--enlace { min-height: 24px; }
   var TIPOS = [
     { id: "porcentaje", nombre: "Porcentaje", detalle: "Registros que cumplen, entre los que tienen dato" },
     { id: "promedio", nombre: "Promedio", detalle: "Media de una variable numérica" },
+    { id: "mediana", nombre: "Mediana", detalle: "Valor del medio de una variable numérica" },
     { id: "razon", nombre: "Razón de totales", detalle: "Total de una variable entre el total de otra" },
     { id: "parte", nombre: "Porcentaje de un total", detalle: "Personas que cumplen, entre todas las personas" }
   ];
-  var tipoDe = (i2) => i2.tipo === "razon" && i2.pct ? "parte" : i2.tipo;
-  var conTipo = ({ pct: _, ...i2 }, tipo) => tipo === "parte" ? { ...i2, tipo: "razon", pct: true } : { ...i2, tipo };
+  var tipoDe = (i2) => i2.tipo === "razon" && i2.pct ? "parte" : esMediana(i2) ? "mediana" : i2.tipo;
+  var conTipo = ({ pct: _, mediana: __, ...i2 }, tipo) => tipo === "parte" ? { ...i2, tipo: "razon", pct: true } : tipo === "mediana" ? { ...i2, tipo: "promedio", mediana: true } : { ...i2, tipo };
+  var esMediana = (i2) => i2.tipo === "promedio" && Boolean(i2.mediana);
   var esPct = (i2) => i2.tipo === "porcentaje" || tipoDe(i2) === "parte";
   var SIGNOS = { ">=": "o más", "<=": "o menos", "=": "exactamente", ">": "más de", "<": "menos de" };
   var esEstricto = (op2) => op2 === ">" || op2 === "<";
@@ -17825,7 +17827,7 @@ p > .boton--enlace { min-height: 24px; }
   }
   function faltaEn(e3, i2) {
     if (i2.tipo === "porcentaje" && !i2.cond.length) return "Falta una variable";
-    if (i2.tipo === "promedio" && !i2.num) return "Falta la variable que se promedia";
+    if (i2.tipo === "promedio" && !i2.num) return esMediana(i2) ? "Falta la variable de la mediana" : "Falta la variable que se promedia";
     if (i2.tipo === "razon" && (!i2.num || !i2.den)) return i2.num ? "Falta la variable del divisor" : "Falta la variable del total";
     const c = [...i2.tipo === "porcentaje" ? i2.cond : [], ...i2.base].find((x2) => !respuesta(e3, x2));
     if (!c && i2.tipo === "porcentaje" && i2.une === "minimo" && !(i2.cuantas >= 1 && i2.cuantas <= i2.cond.length)) return `Las condiciones que deben cumplirse van de 1 a ${i2.cond.length}`;
@@ -17835,12 +17837,13 @@ p > .boton--enlace { min-height: 24px; }
   function cuenta(e3, i2 = elegido(e3)) {
     if (!i2 || faltaEn(e3, i2)) return "";
     const cond = (c) => `${definicion(e3, c.v)} ${conOpciones(variableDe(e3, c.v)) ? respuesta(e3, c, true) : `de ${respuesta(e3, c)}`}`;
-    const que = i2.tipo === "porcentaje" ? `Porcentaje de ${e3.varios} con ${enLista(i2.cond.map(cond), i2.une === "alguna" ? "o" : "y")}`.replace(/ con /, i2.une === "minimo" ? ` con al menos ${i2.cuantas} de ${i2.cond.length}: ` : " con ") : i2.tipo === "promedio" ? `Promedio de ${definicion(e3, i2.num)}` : `${esPct(i2) ? "Porcentaje que representa" : "Total de"} ${definicion(e3, i2.num)} ${esPct(i2) ? "en" : "entre"} el total de ${definicion(e3, i2.den)}`;
+    const que = i2.tipo === "porcentaje" ? `Porcentaje de ${e3.varios} con ${enLista(i2.cond.map(cond), i2.une === "alguna" ? "o" : "y")}`.replace(/ con /, i2.une === "minimo" ? ` con al menos ${i2.cuantas} de ${i2.cond.length}: ` : " con ") : i2.tipo === "promedio" ? `${esMediana(i2) ? "Mediana" : "Promedio"} de ${definicion(e3, i2.num)}` : `${esPct(i2) ? "Porcentaje que representa" : "Total de"} ${definicion(e3, i2.num)} ${esPct(i2) ? "en" : "entre"} el total de ${definicion(e3, i2.den)}`;
     return `${que}, entre el total de ${e3.varios} ${i2.base.length ? `con ${enLista(i2.base.map(cond))} y ` : ""}con dato`;
   }
   var unidadDe = (e3, i2 = elegido(e3)) => esPct(i2) ? "%" : i2.tipo === "promedio" ? limpio(variableDe(e3, i2.num)?.unidad) : `${definicion(e3, i2.num)} ÷ ${definicion(e3, i2.den)}`;
   var cifraEnTexto = (i2, x2) => x2 === null || x2 === void 0 ? "Sin dato" : `${redondear(x2, 1).toFixed(1)}${esPct(i2) ? " %" : ""}`;
   var hayMeta = (i2) => i2.meta !== null && i2.meta !== void 0;
+  var quedaria = (pc4, c) => pc4(c.minimo) === pc4(c.maximo) ? `quedaría en ${pc4(c.minimo)}` : `quedaría entre ${pc4(c.minimo)} y ${pc4(c.maximo)}`;
   var metaEnTexto = (e3, i2) => !hayMeta(i2) ? "" : `${i2.meta}${esPct(i2) ? " %" : i2.tipo === "promedio" && unidadDe(e3, i2) ? ` ${unidadDe(e3, i2)}` : ""} o ${i2.sentido === "baja" ? "menos" : "más"}`;
   var llega = (i2, x2) => !hayMeta(i2) || x2 === null || x2 === void 0 ? null : i2.sentido === "baja" ? x2 <= i2.meta + 1e-9 : x2 >= i2.meta - 1e-9;
   var tramosDe = (v) => {
@@ -20483,10 +20486,26 @@ p > .boton--enlace { min-height: 24px; }
   // src/dominio/medicion/indicador.js
   var pct = (a, b) => b ? a / b * 100 : null;
   var finito = (x2) => Number.isFinite(x2) ? x2 : null;
-  var CERO2 = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0 };
-  var mas = (x2, y, s = 1) => Object.fromEntries(Object.keys(x2).map((k) => [k, x2[k] + s * y[k]]));
+  var CERO2 = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0, casos: null };
+  var mas = (x2, y, s = 1) => Object.fromEntries(Object.keys(x2).map((k) => [k, k === "casos" ? juntos(x2[k], y[k], s) : x2[k] + s * y[k]]));
+  function juntos(x2, y, s) {
+    if (!y?.length) return x2;
+    if (s > 0) return [...x2 ?? [], ...y];
+    const fuera = /* @__PURE__ */ new Map();
+    for (const c of y) fuera.set(String(c), (fuera.get(String(c)) ?? 0) + 1);
+    return x2.filter((c) => {
+      const n3 = fuera.get(String(c));
+      if (n3) fuera.set(String(c), n3 - 1);
+      return !n3;
+    });
+  }
+  var mediana3 = (l) => {
+    if (!l.length) return null;
+    const s = l.toSorted((a, b) => a - b), k = s.length >> 1;
+    return finito(s.length % 2 ? s[k] : s[k - 1] === s[k] ? s[k] : (s[k - 1] + s[k]) / 2);
+  };
   function acumular(e3, registros, i2) {
-    const t = { ...CERO2 }, pide2 = necesarias(e3, i2), sirve = /* @__PURE__ */ new Map();
+    const t = { ...CERO2, casos: esMediana(i2) ? [] : null }, pide2 = necesarias(e3, i2), sirve = /* @__PURE__ */ new Map();
     for (const r2 of registros) {
       if (r2.apartado) continue;
       if (!sirve.has(r2.fuente)) sirve.set(r2.fuente, aporta(e3, r2.fuente, i2, pide2));
@@ -20516,6 +20535,7 @@ p > .boton--enlace { min-height: 24px; }
       t.a1 += alto;
       t.b0 += bajo;
       t.b1 += b1;
+      t.casos?.push([x2.estado === "falta" ? null : x2.x, a0, a1]);
       if (x2.estado === "falta" || y.estado === "falta") {
         if (confirmado(r2, pide2)) t.sinDato++;
         continue;
@@ -20530,6 +20550,10 @@ p > .boton--enlace { min-height: 24px; }
     if (i2.tipo === "porcentaje") {
       const con2 = t.si + t.no;
       return { si: t.si, conDato: con2, pendientes: t.total - con2, sinDato: t.sinDato, total: t.total, cifra: pct(t.si, con2), minimo: pct(t.si, con2 + t.revisar + t.dudaNo + t.dudaNada), maximo: pct(t.si + t.revisar + t.dudaSi + t.dudaNada, con2 + t.revisar + t.dudaSi + t.dudaNada) };
+    }
+    if (esMediana(i2)) {
+      const l = t.casos ?? [], de2 = (k2) => t.sinBase ? null : mediana3(l.map((c) => c[k2]));
+      return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: mediana3(l.map((c) => c[0]).filter((x2) => x2 !== null)), minimo: de2(1), maximo: de2(2) };
     }
     const acota = !t.sinBase && t.b0 > 0;
     const k = esPct(i2) ? 100 : 1, v = (x2) => finito(x2) === null ? null : x2 * k;
@@ -21613,7 +21637,7 @@ p > .boton--enlace { min-height: 24px; }
         v = x2;
       }
       if (v === null || v === void 0 || v === "") return "";
-      if (v.f) return `<c r="${letra(i2)}${n3 + 1}"${s}${typeof v.v === "string" ? ' t="str"' : ""}><f>${esc(v.f)}</f>${v.v === null || v.v === void 0 ? "" : `<v>${esc(v.v)}</v>`}</c>`;
+      if (v.f) return `<c r="${letra(i2)}${n3 + 1}"${s}${typeof v.v === "string" ? ' t="str"' : ""}><f${v.matriz ? ` t="array" ref="${letra(i2)}${n3 + 1}"` : ""}>${esc(v.f)}</f>${v.v === null || v.v === void 0 ? "" : `<v>${esc(v.v)}</v>`}</c>`;
       return typeof v === "number" ? `<c r="${letra(i2)}${n3 + 1}"${s}><v>${v}</v></c>` : `<c r="${letra(i2)}${n3 + 1}"${s} t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
     };
     const archivos = {
@@ -24067,7 +24091,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       const ya = i2[en2].find((x2) => x2.v === id);
       return ya ? { indicador: i2, condicion: ya.id } : { indicador: { ...i2, [en2]: [...i2[en2], c] }, condicion: c.id };
     }
-    if (!esNumero(v)) return { motivo: `"${nombreVariable(v)}" no es numérica. Un ${i2.tipo === "razon" ? "total" : "promedio"} necesita números` };
+    if (!esNumero(v)) return { motivo: `"${nombreVariable(v)}" no es numérica. Un ${i2.tipo === "razon" ? "total" : esMediana(i2) ? "indicador de mediana" : "promedio"} necesita números` };
     const en = lugar3 ?? (i2.tipo === "razon" && i2.num ? "den" : "num");
     return { indicador: { ...i2, [en]: id } };
   }
@@ -24206,7 +24230,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var sinContenido = (i2) => !i2.nombre.trim() && !i2.cond.length && !i2.base.length && !i2.num && !i2.den;
   function conMatriz(e3, lista2) {
     const indicadores = e3.indicadores.filter((i2) => !sinContenido(i2));
-    for (const { nombre, tipo, meta, sentido, definicion: definicion3 } of lista2) indicadores.push({ ...indicadorNuevo({ ...e3, indicadores }), id: columnaPara({ ...e3, indicadores }, nombre), nombre, tipo, meta, origen: ORIGENES[1], ...sentido && { sentido }, ...definicion3 && { definicion: definicion3 } });
+    for (const { nombre, tipo, meta, sentido, definicion: definicion3 } of lista2) indicadores.push({ ...indicadorNuevo({ ...e3, indicadores }), id: columnaPara({ ...e3, indicadores }, nombre), nombre, ...conTipo({}, tipo), meta, origen: ORIGENES[1], ...sentido && { sentido }, ...definicion3 && { definicion: definicion3 } });
     const trata = e3.uno === "hogar" && e3.variables.length === 1 && !e3.indicadores.some((i2) => !sinContenido(i2)) ? registroEn(...lista2.map((i2) => i2.nombre)) : null;
     return { indicadores, ...trata };
   }
@@ -24737,7 +24761,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         const x2 = dato2(r2, v.id);
         return x2 === null ? null : (v.clase === "multiple" ? x2.split(" ").includes(o3.valor) : x2 === o3.valor) ? 1 : 0;
       } })) : [{ de: "variable", nombre: nombreVariable(v), categoria: "", pct: false, unidad: v.unidad ?? "", valor: (r2) => dato2(r2, v.id) }]),
-      ...completos(e3).filter((i2) => i2.tipo !== "razon").map((i2) => ({ de: "indicador", nombre: nombreIndicador(i2), categoria: "", pct: i2.tipo === "porcentaje", unidad: unidadDe(e3, i2), valor: (r2) => {
+      ...completos(e3).filter((i2) => i2.tipo !== "razon").map((i2) => ({ de: "indicador", nombre: i2.mediana ? nombreVariable(variableDe(e3, i2.num)) : nombreIndicador(i2), categoria: "", pct: i2.tipo === "porcentaje", unidad: unidadDe(e3, i2), valor: (r2) => {
         if (!aportaRegistro(e3, r2, i2)) return null;
         const p2 = papel(e3, r2, i2);
         return i2.tipo === "porcentaje" ? { suma: 1, no: 0 }[p2] ?? null : p2 === "valor" ? valorDe(e3, r2, i2.num).x : null;
@@ -24984,6 +25008,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         fila("Cifra, en porcentaje", (_, c, r2) => F(`IF(${c}${d}=0,"",${c}${s}/${c}${d}*100)`, r2.cifra));
         fila("Cifra mínima", (m, c, r2) => F(`IF(${c}${d}+${c}${p2}-${w(m, "dudaSi")}=0,"",${c}${s}/(${c}${d}+${c}${p2}-${w(m, "dudaSi")})*100)`, r2.minimo));
         fila("Cifra máxima", (m, c, r2) => F(`IF(${c}${d}+${c}${p2}-${w(m, "dudaNo")}=0,"",(${c}${s}+${c}${p2}-${w(m, "dudaNo")})/(${c}${d}+${c}${p2}-${w(m, "dudaNo")})*100)`, r2.maximo));
+      } else if (i2.mediana) {
+        const h = fila(`${varios} con dato`, (m, _, r2) => F(cuantos2(m, '">-1E+300"'), r2.conDato));
+        fila(`${varios} por revisar o sin dato`, (m, _, r2) => F(cuantos2(m, criterio(PAPEL.revisar)), r2.pendientes));
+        fila(`Cifra, mediana${unidadDe(e3, i2) ? ` en ${unidadDe(e3, i2)}` : ""}`, (m, c, r2) => ({ ...F(`IF(${c}${h}=0,"",MEDIAN(IF(${col3(1)}=${texto3(m.nombre)},IF(ISNUMBER(${col3(k)}),${col3(k)}))))`, r2.cifra), matriz: true }));
+        fila("Cifra mínima", (_, c, r2) => r2.minimo ?? "No se puede acotar");
+        fila("Cifra máxima", (_, c, r2) => r2.maximo ?? "No se puede acotar");
       } else {
         const total2 = (m, c) => `SUMIFS(${col3(c)},${col3(1)},${criterio(m.nombre)})`, a2 = fila(`Total de ${nombreVariable(variableDe(e3, i2.num))}`, (m, _, r2) => F(total2(m, k), r2.totales?.[0] ?? 0));
         const d = i2.tipo === "razon" ? fila(`Total de ${nombreVariable(variableDe(e3, i2.den))}`, (m, _, r2) => F(total2(m, k + 1), r2.totales?.[1] ?? 0)) : 0, h = fila(`${varios} con dato`, (m, _, r2) => F(cuantos2(m, '">-1E+300"'), r2.conDato));
@@ -26345,7 +26375,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       const filas2 = nombres.map((x2) => ({ nombre: x2, valores: tablas.map((t) => t.find((f2) => f2.nombre === x2) ?? vacia2), todos: de3.map((t) => t.find((f2) => f2.nombre === x2) ?? vacia2) })).filter((f2) => f2.valores.some((v2) => v2.cifra !== null));
       return { ...c, filas: filas2, sinCategoria: tablas.map((t) => t.find((f2) => f2.nombre === null)?.conDato ?? 0) };
     }).filter((c) => c.filas.length);
-    const que = es ? "la cifra es" : i2.tipo === "promedio" ? "el promedio es" : pct3 ? "la cifra es" : "la razón es", metaTexto = metaEnTexto(e3, i2) || "Sin meta";
+    const que = es ? "la cifra es" : i2.tipo === "promedio" ? i2.mediana ? "la mediana es" : "el promedio es" : pct3 ? "la cifra es" : "la razón es", metaTexto = metaEnTexto(e3, i2) || "Sin meta";
     const frase = (m) => `En ${enOracion(m.id)}, ${que} ${con2(m.cifra)}${es ? `: ${m.si} de ${n1(m.conDato, uno2, varios)} con dato` : `, entre ${n1(m.conDato, uno2, varios)} con dato`}.`;
     const dif = cambio3 === null ? "" : redondear(Math.abs(cambio3), 1).toFixed(1), enUnidad = pct3 ? "puntos porcentuales " : i2.tipo === "promedio" && unidad ? `${unidad} ` : "";
     const oraciones = [
@@ -26356,7 +26386,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     ];
     const abierta = meta !== null && b.pendientes > 0 && (!acota(b) || cumple2(b.minimo) !== cumple2(b.maximo)), llega3 = meta !== null && cumple2(b.cifra);
     const estadoMeta = meta === null ? "" : llega3 ? abierta ? "Alcanzada, por confirmar" : "Alcanzada" : logro === null ? "" : logro <= 0 ? "Sin avance" : `${redondear(logro, 0)} % de avance`;
-    const f = e3.fijada, cambios = cambiosDesdeFijada(e3), rango2 = (m) => acota(m) ? `quedaría entre ${pc4(m.minimo)} y ${pc4(m.maximo)}` : "no se puede acotar", c2 = comparable ? comparar3(e3, orden, a.id, b.id) : null;
+    const f = e3.fijada, cambios = cambiosDesdeFijada(e3), rango2 = (m) => acota(m) ? quedaria(pc4, m) : "no se puede acotar", c2 = comparable ? comparar3(e3, orden, a.id, b.id) : null;
     const grupos = !fuera.has("grupos") && c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre } : null;
     const decisiones = ms.flatMap((m) => efectos(e3, orden, m.id).map((x2) => ({ indicador: nombre, medicion: m.nombre, nombre: x2.tipo === "repetido" ? "Registro repetido" : quitar2(x2.nombre), fuente: quitar2(x2.fuente), elegido: quitar2(x2.elegido), registros: x2.registros, cifra: m.cifra, minimo: x2.minimo, maximo: x2.maximo, mueve: x2.mueve, otra: x2.minimo === null ? "Sin dato" : x2.minimo === x2.maximo ? pc4(x2.minimo) : `${pc4(x2.minimo)} a ${pc4(x2.maximo)}` }))).sort((x2, y) => y.mueve - x2.mueve);
     const limites2 = [
@@ -27946,7 +27976,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
       const pocos = vistos.filter(([, v]) => v.conDato < POCOS2);
       const limites2 = [
         ...pocos.length ? [`${pocos.length === vistos.length ? "Todas las cifras salen" : pocos.length === 1 ? "1 cifra sale" : `${pocos.length} cifras salen`} de menos de ${POCOS2} ${M.varios} con dato. Un solo caso las cambia mucho.`.replace(/^(1 cifra.*)las cambia/, "$1la cambia")] : [],
-        ...vistos.filter(([, v]) => v.pendientes).map(([x2, v, q]) => `${q}, ${x2.indicador}: ${n15(v.pendientes)} por revisar o sin dato. ${v.minimo === null || v.maximo === null ? "No se puede acotar la cifra" : `La cifra quedaría entre ${x2.m.pc(v.minimo)} y ${x2.m.pc(v.maximo)}`}.`)
+        ...vistos.filter(([, v]) => v.pendientes).map(([x2, v, q]) => `${q}, ${x2.indicador}: ${n15(v.pendientes)} por revisar o sin dato. ${v.minimo === null || v.maximo === null ? "No se puede acotar la cifra" : `La cifra ${quedaria(x2.m.pc, v)}`}.`)
       ];
       return { nombre, filas: filas2, limites: limites2 };
     });
@@ -28189,7 +28219,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const quitar2 = orden ? retirador(e3, orden, /* @__PURE__ */ new Map()) : (x2) => x2;
     const van = incluidos(e3), grupos = gruposDe(e3), porCruce = [...grupos.length > 1 ? ["Grupo"] : [], ...cruces(e3).map(nombreVariable)], f = e3.fijada, id = identificacion(e3), pedidos = pedidosDe(e3), t = textosDe2(e3);
     const indicadores = van.map((i2) => {
-      const w = conIndicador(e3, i2.id), preguntas2 = preguntasDelIndicador(e3, i2).map((v) => enunciado(e3, v) || nombreVariable(v)), cambios = cambiosDesdeFijada(w), unidad = i2.tipo === "porcentaje" ? `Porcentaje de ${e3.varios}` : esPct(i2) ? "Porcentaje de un total" : !unidadDe(e3, i2) ? "Sin unidad" : i2.tipo === "promedio" ? `Promedio, en ${unidadDe(e3, i2)}` : unidadDe(e3, i2);
+      const w = conIndicador(e3, i2.id), preguntas2 = preguntasDelIndicador(e3, i2).map((v) => enunciado(e3, v) || nombreVariable(v)), cambios = cambiosDesdeFijada(w), unidad = i2.tipo === "porcentaje" ? `Porcentaje de ${e3.varios}` : esPct(i2) ? "Porcentaje de un total" : !unidadDe(e3, i2) ? "Sin unidad" : i2.tipo === "promedio" ? `${i2.mediana ? "Mediana" : "Promedio"}, en ${unidadDe(e3, i2)}` : unidadDe(e3, i2);
       return {
         nombre: nombreIndicador(i2),
         unidad,
@@ -29440,7 +29470,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         i2.cond.forEach((c, k) => toma(c.id, `${k && i2.une !== "minimo" ? i2.une === "todas" ? "y " : "o " : ""}${que(c)}`));
       } else {
         const n3 = (id) => nombreVariable(variableDe(e3, id) ?? { nombre: "variable por elegir" });
-        toma(`${i2.id}:num`, `${i2.tipo === "promedio" ? "Promedio de" : i2.pct ? "Porcentaje que representa" : "Total de"} ${n3(i2.num)}`);
+        toma(`${i2.id}:num`, `${i2.tipo === "promedio" ? `${i2.mediana ? "Mediana" : "Promedio"} de` : i2.pct ? "Porcentaje que representa" : "Total de"} ${n3(i2.num)}`);
         if (i2.tipo === "razon") toma(`${i2.id}:den`, `${i2.pct ? "en" : "entre"} el total de ${n3(i2.den)}`);
       }
       for (const c of i2.base) toma(c.id, `Solo si ${que(c)}`, true);
@@ -29925,7 +29955,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     ] }, c.id));
     const anadir = (en, rotulo2, texto5, vacia2) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(ElegirVariable, { e: e3, i: i2, lugar: en, rotulo: rotulo2, vacio: texto5, clase: vacia2 ? "" : "ranura--mas", donde: "frase", acciones: a });
     const numerica = (en, rotulo2) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(ElegirVariable, { e: e3, i: i2, lugar: en, rotulo: rotulo2, vacio: "elegir variable", donde: "frase", acciones: a });
-    const tipo = /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Ranura, { rotulo: "Tipo de cuenta", texto: { porcentaje: `Porcentaje de ${e3.varios}`, promedio: "Promedio", razon: i2.pct ? "Porcentaje que representa" : "Total" }[i2.tipo], children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Menu, { rotulo: "Tipo de cuenta", valor: tipoDe(i2), opciones: TIPOS, alElegir: (x2) => {
+    const tipo = /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Ranura, { rotulo: "Tipo de cuenta", texto: { porcentaje: `Porcentaje de ${e3.varios}`, promedio: i2.mediana ? "Mediana" : "Promedio", razon: i2.pct ? "Porcentaje que representa" : "Total" }[i2.tipo], children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Menu, { rotulo: "Tipo de cuenta", valor: tipoDe(i2), opciones: TIPOS, alElegir: (x2) => {
       a.tipoDeCuenta(i2.id, x2);
       cerrar();
     } }) });
@@ -29944,7 +29974,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         ] }),
         i2.tipo === "promedio" && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(import_jsx_runtime33.Fragment, { children: [
           "de ",
-          numerica("num", "Variable que se promedia")
+          numerica("num", i2.mediana ? "Variable de la mediana" : "Variable que se promedia")
         ] }),
         i2.tipo === "razon" && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(import_jsx_runtime33.Fragment, { children: [
           i2.pct ? "" : "de ",
@@ -30001,7 +30031,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       c.pendientes > 0 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: "apagado", children: [
         loQueFalta(c).replace(/^./, (x2) => x2.toUpperCase()),
         ". ",
-        c.minimo === null || c.maximo === null ? "La cifra no se puede acotar." : `La cifra quedaría entre ${cifraEnTexto(i2, c.minimo)} y ${cifraEnTexto(i2, c.maximo)}.`
+        c.minimo === null || c.maximo === null ? "La cifra no se puede acotar." : `La cifra ${quedaria((x2) => cifraEnTexto(i2, x2), c)}.`
       ] }),
       p2.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h3", { children: "Cuenta por pasos" }),
@@ -33106,8 +33136,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       return { tipo: /promedio|ingreso|rendimiento|produccion/.test(k) ? "promedio" : "porcentaje", avisos };
     }
     if (/^mediana/.test(k)) {
-      avisos.push("Pide la mediana. Compás calcula el promedio");
-      return { tipo: "promedio", avisos };
+      return { tipo: "mediana", avisos };
     }
     if (/^(?:%|porcentaje|proporcion|tasa|por ciento|prevalencia|incidencia|cobertura)|%/.test(k) || /%|porcentaje/.test(u)) return { tipo: "porcentaje", avisos };
     if (/promedio|^media de|puntaje medio/.test(k)) return { tipo: "promedio", avisos };
@@ -33236,7 +33265,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("small", { children: [
             nombreDe4(i2),
             ". ",
-            i2.meta === null ? "Sin meta" : `Meta: ${metaEnTexto(e3, i2)}`
+            i2.meta === null ? "Sin meta" : `Meta: ${metaEnTexto(e3, conTipo(i2, i2.tipo))}`
           ] }),
           i2.definicion && /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("small", { children: i2.definicion }),
           ya.has(clave(i2.nombre)) && /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("small", { className: "tono--medio", children: "Ya hay un indicador con este nombre." }),
@@ -33676,7 +33705,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           ] }),
           toma(i2, c, "cond", k > 0 && i2.une !== "minimo" && (i2.une === "todas" ? "y" : "o"))
         ] }, c.id)) : /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)(import_jsx_runtime41.Fragment, { children: [
-          numerica(i2, "num", i2.tipo === "promedio" ? "Promedio de" : i2.pct ? "Porcentaje que representa" : "Total de"),
+          numerica(i2, "num", i2.tipo === "promedio" ? `${i2.mediana ? "Mediana" : "Promedio"} de` : i2.pct ? "Porcentaje que representa" : "Total de"),
           i2.tipo === "razon" && numerica(i2, "den", `${i2.pct ? "en" : "entre"} el total de`)
         ] }),
         i2.base.map((c) => toma(i2, c, "base")),
@@ -36020,7 +36049,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
           const w = conIndicador(e3, i2.id), c = calcular(w, orden, m.id);
           return { i: i2, w, m, c, ancho: c.minimo === null || c.maximo === null || c.pendientes === c.sinDato ? -1 : (c.maximo - c.minimo) / (Math.abs(c.maximo) || 1) };
         })).filter((x2) => x2.ancho > 0).sort((a, b) => b.ancho - a.ancho)[0];
-        poner4("revision", "medio", n2(k, "dato por revisar", "datos por revisar"), abiertas ? `"${nombreIndicador(abiertas.i)}" en ${abiertas.m.nombre.toLowerCase()} quedaría entre ${cifraEnTexto(abiertas.i, abiertas.c.minimo)} y ${cifraEnTexto(abiertas.i, abiertas.c.maximo)}.` : "", "Revisar", "decisiones");
+        poner4("revision", "medio", n2(k, "dato por revisar", "datos por revisar"), abiertas ? `"${nombreIndicador(abiertas.i)}" en ${abiertas.m.nombre.toLowerCase()} ${quedaria((x2) => cifraEnTexto(abiertas.i, x2), abiertas.c)}.` : "", "Revisar", "decisiones");
       }
     }
     const parecidos = codigosParecidos(e3, orden);
@@ -36831,7 +36860,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
               "Con ",
               loQueFalta(c),
               ", ",
-              acota ? `la cifra quedaría entre ${pc4(c.minimo)} y ${pc4(c.maximo)}` : "la cifra no se puede acotar",
+              acota ? `la cifra ${quedaria(pc4, c)}` : "la cifra no se puede acotar",
               ".",
               c.pendientes > c.sinDato && /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)(import_jsx_runtime57.Fragment, { children: [
                 " ",
@@ -36871,7 +36900,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
         /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("p", { className: "apagado", children: [
           cuenta(e3),
           ".",
-          !es && c.cifra !== null && ` ${decimal(c.totales[0])} entre ${i2.tipo === "razon" ? decimal(c.totales[1]) : contar2(c.conDato, uno2, varios)}.`
+          !es && c.totales && c.cifra !== null && ` ${decimal(c.totales[0])} entre ${i2.tipo === "razon" ? decimal(c.totales[1]) : contar2(c.conDato, uno2, varios)}.`
         ] }),
         c.total > 0 && sin2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("p", { className: "apagado", children: [
           "No entran en esta cifra: ",

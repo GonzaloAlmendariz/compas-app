@@ -153,6 +153,10 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
       fila("Cifra, en porcentaje", (_, c, r) => F(`IF(${c}${d}=0,"",${c}${s}/${c}${d}*100)`, r.cifra));
       fila("Cifra mínima", (m, c, r) => F(`IF(${c}${d}+${c}${p}-${w(m, "dudaSi")}=0,"",${c}${s}/(${c}${d}+${c}${p}-${w(m, "dudaSi")})*100)`, r.minimo));
       fila("Cifra máxima", (m, c, r) => F(`IF(${c}${d}+${c}${p}-${w(m, "dudaNo")}=0,"",(${c}${s}+${c}${p}-${w(m, "dudaNo")})/(${c}${d}+${c}${p}-${w(m, "dudaNo")})*100)`, r.maximo));
+    } else if (i.mediana) {
+      const h = fila(`${varios} con dato`, (m, _, r) => F(cuantos(m, '">-1E+300"'), r.conDato)); fila(`${varios} por revisar o sin dato`, (m, _, r) => F(cuantos(m, criterio(PAPEL.revisar)), r.pendientes));
+      fila(`Cifra, mediana${unidadDe(e, i) ? ` en ${unidadDe(e, i)}` : ""}`, (m, c, r) => ({ ...F(`IF(${c}${h}=0,"",MEDIAN(IF(${col(1)}=${texto(m.nombre)},IF(ISNUMBER(${col(k)}),${col(k)}))))`, r.cifra), matriz: true }));
+      fila("Cifra mínima", (_, c, r) => r.minimo ?? "No se puede acotar"); fila("Cifra máxima", (_, c, r) => r.maximo ?? "No se puede acotar");
     } else {
       const total = (m, c) => `SUMIFS(${col(c)},${col(1)},${criterio(m.nombre)})`, a = fila(`Total de ${nombreVariable(variableDe(e, i.num))}`, (m, _, r) => F(total(m, k), r.totales?.[0] ?? 0));
       const d = i.tipo === "razon" ? fila(`Total de ${nombreVariable(variableDe(e, i.den))}`, (m, _, r) => F(total(m, k + 1), r.totales?.[1] ?? 0)) : 0, h = fila(`${varios} con dato`, (m, _, r) => F(cuantos(m, '">-1E+300"'), r.conDato));

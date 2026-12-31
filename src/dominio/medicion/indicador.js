@@ -1,8 +1,9 @@
 // La cifra de un indicador, su rango, el efecto de cada decisión y la comparación. Funciones puras. Usan el indicador elegido en la vista del estudio.
 //
 // porcentaje: cifra = suman / con dato. mínimo: si ningún registro por revisar sumara. máximo: si todos sumaran
+// mediana: el valor del medio. Lo que falta la mueve entre la mediana con cada dato en su mínimo y con cada dato en su máximo
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
-import { MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esMediana, esNumero, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { aporta, aportaRegistro, entra, limites, suma, valorDe } from "./evaluar.js";
 import { categoria, conRespuestaDeAdentro, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 import { clave } from "../util.js";
@@ -10,11 +11,18 @@ import { vigentes } from "./reglas.js";
 
 const pct = (a, b) => (b ? (a / b) * 100 : null), finito = (x) => (Number.isFinite(x) ? x : null);
 // Cada registro añade a estas sumas. Al ser sumas, un cambio se calcula solo con los registros que toca
-const CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0 };
-const mas = (x, y, s = 1) => Object.fromEntries(Object.keys(x).map((k) => [k, x[k] + s * y[k]]));
+const CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0, casos: null };
+const mas = (x, y, s = 1) => Object.fromEntries(Object.keys(x).map((k) => [k, k === "casos" ? juntos(x[k], y[k], s) : x[k] + s * y[k]]));
+/** Una mediana no sale de sumas: guarda [valor, mínimo, máximo] de cada registro, y quitar un caso es retirar uno igual. */
+function juntos(x, y, s) {
+  if (!y?.length) return x; if (s > 0) return [...(x ?? []), ...y];
+  const fuera = new Map(); for (const c of y) fuera.set(String(c), (fuera.get(String(c)) ?? 0) + 1);
+  return x.filter((c) => { const n = fuera.get(String(c)); if (n) fuera.set(String(c), n - 1); return !n; });
+}
+const mediana = (l) => { if (!l.length) return null; const s = l.toSorted((a, b) => a - b), k = s.length >> 1; return finito(s.length % 2 ? s[k] : s[k - 1] === s[k] ? s[k] : (s[k - 1] + s[k]) / 2); };
 
 function acumular(e, registros, i) {
-  const t = { ...CERO }, pide = necesarias(e, i), sirve = new Map();
+  const t = { ...CERO, casos: esMediana(i) ? [] : null }, pide = necesarias(e, i), sirve = new Map();
   for (const r of registros) {
     if (r.apartado) continue;
     if (!sirve.has(r.fuente)) sirve.set(r.fuente, aporta(e, r.fuente, i, pide));
@@ -37,6 +45,7 @@ function acumular(e, registros, i) {
     // En un porcentaje de un total, la parte no pasa del total: el mayor valor posible usa a la vez la parte más alta y el total que la contiene
     const parte = i.tipo === "razon" && i.pct, alto = parte && x.estado === "falta" ? Math.max(a0, Math.min(a1, b1)) : a1, bajo = parte && y.estado === "falta" ? Math.min(b1, Math.max(b0, alto)) : b0;
     t.a0 += a0; t.a1 += alto; t.b0 += bajo; t.b1 += b1;
+    t.casos?.push([x.estado === "falta" ? null : x.x, a0, a1]);
     if (x.estado === "falta" || y.estado === "falta") { if (confirmado(r, pide)) t.sinDato++; continue; }
     t.n++; t.num += x.x; t.den += y.x;
   }
@@ -46,6 +55,10 @@ function resumir(t, i) {
   if (i.tipo === "porcentaje") {
     const con = t.si + t.no;
     return { si: t.si, conDato: con, pendientes: t.total - con, sinDato: t.sinDato, total: t.total, cifra: pct(t.si, con), minimo: pct(t.si, con + t.revisar + t.dudaNo + t.dudaNada), maximo: pct(t.si + t.revisar + t.dudaSi + t.dudaNada, con + t.revisar + t.dudaSi + t.dudaNada) };
+  }
+  if (esMediana(i)) {
+    const l = t.casos ?? [], de = (k) => (t.sinBase ? null : mediana(l.map((c) => c[k])));
+    return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: mediana(l.map((c) => c[0]).filter((x) => x !== null)), minimo: de(1), maximo: de(2) };
   }
   // Con un total negativo, el divisor menor da el extremo más lejano de cero
   const acota = !t.sinBase && t.b0 > 0;

@@ -4,7 +4,7 @@
 import { parecido, perdidos } from "./grupos.js";
 import { redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
-import { periodosEnTexto, MEDICIONES, avisoDePesos, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado } from "./estandar.js";
+import { periodosEnTexto, MEDICIONES, avisoDePesos, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, quedaria, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { aportaRegistro, completos, entra, valorDe } from "./evaluar.js";
 import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan, pasos, conReservas } from "./indicador.js";
@@ -88,7 +88,7 @@ function resultado(e, orden, quitar, fuera) {
     return { ...c, filas, sinCategoria: tablas.map((t) => t.find((f) => f.nombre === null)?.conDato ?? 0) };
   }).filter((c) => c.filas.length);
 
-  const que = es ? "la cifra es" : i.tipo === "promedio" ? "el promedio es" : pct ? "la cifra es" : "la razón es", metaTexto = metaEnTexto(e, i) || "Sin meta";
+  const que = es ? "la cifra es" : i.tipo === "promedio" ? (i.mediana ? "la mediana es" : "el promedio es") : pct ? "la cifra es" : "la razón es", metaTexto = metaEnTexto(e, i) || "Sin meta";
   const frase = (m) => `En ${enOracion(m.id)}, ${que} ${con(m.cifra)}${es ? `: ${m.si} de ${n1(m.conDato, uno, varios)} con dato` : `, entre ${n1(m.conDato, uno, varios)} con dato`}.`;
   const dif = cambio === null ? "" : redondear(Math.abs(cambio), 1).toFixed(1), enUnidad = pct ? "puntos porcentuales " : i.tipo === "promedio" && unidad ? `${unidad} ` : "";
   const oraciones = [...(dos ? [frase(a), frase(b)] : [frase(a)]),
@@ -100,7 +100,7 @@ function resultado(e, orden, quitar, fuera) {
   const abierta = meta !== null && b.pendientes > 0 && (!acota(b) || cumple(b.minimo) !== cumple(b.maximo)), llega = meta !== null && cumple(b.cifra);
   const estadoMeta = meta === null ? "" : llega ? (abierta ? "Alcanzada, por confirmar" : "Alcanzada") : logro === null ? "" : logro <= 0 ? "Sin avance" : `${redondear(logro, 0)}\u00a0% de avance`;
 
-  const f = e.fijada, cambios = cambiosDesdeFijada(e), rango = (m) => (acota(m) ? `quedaría entre ${pc(m.minimo)} y ${pc(m.maximo)}` : "no se puede acotar"), c2 = comparable ? comparar(e, orden, a.id, b.id) : null;
+  const f = e.fijada, cambios = cambiosDesdeFijada(e), rango = (m) => (acota(m) ? quedaria(pc, m) : "no se puede acotar"), c2 = comparable ? comparar(e, orden, a.id, b.id) : null;
   // La diferencia entre los cambios de dos grupos describe los datos. No estima un efecto causal
   const grupos = !fuera.has("grupos") && c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre } : null;
   // Decisiones de Revisión que cambiarían la cifra si hubieran sido otras, primero las que más la mueven
