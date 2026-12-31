@@ -6,7 +6,7 @@ import { loQueFalta } from "../dominio/medicion/indicador.js";
 import { enLista, MEDICIONES } from "../dominio/medicion/estandar.js";
 import { TEXTOS, intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
 import { logoEn, temaDe } from "./aspecto.js";
-import { CAB, COLOR as C, LETRA, NS, REL, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
+import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
 const W = `${NS}/wordprocessingml/2006/main`;
 export const ANCHO = 9638; // 17 cm en veinteavos de punto
@@ -46,7 +46,7 @@ export function enPartes(c, n) {
   const k = Math.ceil(c.filas.length / n), de = Math.ceil(c.filas.length / k);
   return Array.from({ length: k }, (_, i) => ({ ...c, nombre: k > 1 ? `${c.nombre}, ${i + 1} de ${k}` : c.nombre, filas: c.filas.slice(i * de, (i + 1) * de) }));
 }
-export const porBase = (m, c) => `Base por ${c.nombre.toLowerCase()}${m.dos ? `, ${m.primera.nombre.toLowerCase()} y ${m.ultima.nombre.toLowerCase()}` : ""}: ${c.filas.map((f) => `${f.nombre}, ${f.valores.map((v) => v.conDato).join(" y ")}`).join("; ")}.${enBarras(c) && m.meta !== null ? ` Meta: ${m.metaTexto}.` : ""}`;
+export const porBase = (m, c) => `${bases(c.filas.map((f) => [f.nombre, f.valores.map((v) => v.conDato).join(" y ")]), `Base por ${c.nombre.toLowerCase()}${m.dos ? `, ${m.primera.nombre.toLowerCase()} y ${m.ultima.nombre.toLowerCase()}` : ""}`)}.${enBarras(c) && m.meta !== null ? ` Meta: ${m.metaTexto}.` : ""}`;
 const NIVEL = { comparable: "Comparable: misma pregunta y mismas opciones en ambas mediciones.", reservas: "Comparable con reservas. Se explican en Limitaciones.", no: "No comparable. Se explica en Limitaciones." };
 /** Cifras de la cabecera, la principal primero, y datos del pie de la página del indicador. */
 export function resumenDe(m) {

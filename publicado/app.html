@@ -22095,7 +22095,7 @@ p > .boton--enlace { min-height: 24px; }
   var serie = (i2, c, nombre) => `<c:idx val="${i2}"/><c:order val="${i2}"/><c:tx>${textos(`datos!$${c}$1`, [nombre])}</c:tx>`;
   var ver = (val, cat = 0) => `<c:showLegendKey val="0"/><c:showVal val="${val}"/><c:showCatName val="${cat}"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/>`;
   var ejeV = (id, otro, pos, t, { quitar: quitar2 = 0, rejilla = 1, max: max2 = 100, min = 0, unidad = 25, invertir = 0, tras = "between" } = {}) => `<c:valAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/><c:max val="${max2}"/><c:min val="${min}"/></c:scaling><c:delete val="${quitar2}"/><c:axPos val="${pos}"/>${rejilla ? `<c:majorGridlines><c:spPr><a:ln w="9525">${relleno(COLOR.linea)}</a:ln></c:spPr></c:majorGridlines>` : ""}<c:numFmt formatCode="0.##" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${quitar2 ? "none" : "nextTo"}"/><c:spPr>${SIN}</c:spPr>${letra3(t, COLOR.tinta3)}<c:crossAx val="${otro}"/><c:crosses val="${invertir === 2 ? "max" : "autoZero"}"/><c:crossBetween val="${tras}"/><c:majorUnit val="${unidad}"/></c:valAx>`;
-  var ejeC = (id, otro, pos, t, invertir = 0) => `<c:catAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr>${SIN}</c:spPr>${letra3(t, COLOR.tinta)}<c:crossAx val="${otro}"/><c:crosses val="autoZero"/><c:auto val="0"/><c:lblAlgn val="ctr"/><c:lblOffset val="60"/><c:noMultiLvlLbl val="0"/></c:catAx>`;
+  var ejeC = (id, otro, pos, t, invertir = 0) => `<c:catAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr>${SIN}</c:spPr>${letra3(t, COLOR.tinta)}<c:crossAx val="${otro}"/><c:crosses val="autoZero"/><c:auto val="0"/><c:lblAlgn val="ctr"/><c:lblOffset val="60"/><c:tickLblSkip val="1"/><c:noMultiLvlLbl val="0"/></c:catAx>`;
   var area = (dentro3, leyenda2 = "", caja = "") => `${CAB}<c:chartSpace xmlns:c="${NS}/drawingml/2006/chart" xmlns:a="${NS}/drawingml/2006/main" xmlns:r="${REL}"><c:date1904 val="0"/><c:roundedCorners val="0"/><c:chart><c:autoTitleDeleted val="1"/><c:plotArea>${caja || "<c:layout/>"}${dentro3}<c:spPr>${NADA}</c:spPr></c:plotArea>${leyenda2}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr>${NADA}${SIN}</c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr><a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr><c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>`;
   var L = (i2) => String.fromCharCode(65 + i2);
   function coloresDeRespuestas(partes3) {
@@ -22187,18 +22187,23 @@ p > .boton--enlace { min-height: 24px; }
       xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/><c:varyColors val="0"/>${s}<c:gapWidth val="70"/><c:overlap val="${k > 1 ? -6 : 0}"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: escala.maximo * 1.12, min: Math.min(0, escala.minimo), unidad: escala.maximo / 2 })}`, k > 1 ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra3(t, COLOR.tinta2)}</c:legend>` : "", caja)
     };
   }
+  var demas = (nombres) => Math.max(0, Math.ceil(Math.max(...nombres.map((x2) => x2.length)) / 38) - 2) * 0.4;
+  function bases(pares2, antes = "Base") {
+    const todo = pares2.map((x2) => x2.join(", ")).join("; ");
+    return todo.length > 330 ? `${antes}, en el mismo orden: ${pares2.map((x2) => x2[1]).join("; ")}` : `${antes}: ${todo}`;
+  }
   var enBarras = (c) => c.filas.length > 2 && c.filas.some((f) => f.nombre.length > 14);
   var barrasDeCruce = (c, nombres, t, escala) => graficoBarras(c.filas.map((f) => [f.nombre, ...f.valores.map((v) => v.cifra)]), c.nombre, nombres, t, escala);
   function graficoCruce(c, nombres, m) {
     if (!enBarras(c)) return { g: graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), cm: 4, px: 151 };
-    const n3 = c.filas.length, dos = nombres.length > 1;
-    return { g: barrasDeCruce(c, nombres, 9, m.escala), cm: 1.2 + n3 * (dos ? 1 : 0.7), px: 45 + n3 * (dos ? 38 : 27) };
+    const n3 = c.filas.length, dos = nombres.length > 1, x2 = demas(c.filas.map((f) => f.nombre));
+    return { g: barrasDeCruce(c, nombres, 9, m.escala), cm: 1.2 + n3 * ((dos ? 1 : 0.7) + x2), px: Math.round(45 + n3 * ((dos ? 38 : 27) + x2 * 38)) };
   }
   var graficoDeLamina = (c, nombres, m, largo) => largo ? barrasDeCruce(c, nombres, 12, m.escala) : graficoColumnas(c, nombres, m.meta, c.filas.length > 4 ? 12 : 14, m.escala);
   function graficoPregunta({ varias: varias2, distribucion: d }, t = 9) {
     if (!varias2) return { g: graficoRespuestas(d, t), cm: 1.5 + d.length * 0.85, px: 57 + d.length * 32, lamina: 180 + d.length * 120 };
-    const ms = d.length > 1 ? [d[0], d.at(-1)] : d, n3 = d[0].partes.length, dos = ms.length > 1;
-    return { g: graficoBarras(d[0].partes.map((x2, i2) => [x2.rotulo, ...ms.map((m) => m.partes[i2].pct)]), "Respuesta", ms.map((m) => m.nombre), t), cm: 1.2 + n3 * (dos ? 1.2 : 0.8), px: 45 + n3 * (dos ? 45 : 30), lamina: 80 + n3 * (dos ? 100 : 70) };
+    const ms = d.length > 1 ? [d[0], d.at(-1)] : d, n3 = d[0].partes.length, dos = ms.length > 1, x2 = demas(d[0].partes.map((y) => y.rotulo));
+    return { g: graficoBarras(d[0].partes.map((x3, i2) => [x3.rotulo, ...ms.map((m) => m.partes[i2].pct)]), "Respuesta", ms.map((m) => m.nombre), t), cm: 1.2 + n3 * ((dos ? 1.2 : 0.8) + x2), px: Math.round(45 + n3 * ((dos ? 45 : 30) + x2 * 38)), lamina: 80 + n3 * (dos ? 100 : 70) };
   }
   var notaPregunta = (q, varios) => `Porcentaje de ${varios} con dato. Base: ${q.distribucion.map((d) => `${d.nombre.toLowerCase()}, ${d.partes[0]?.base ?? 0}`).join("; ")}.${q.varias ? " Cada registro puede tener varias respuestas." : ""}`;
 
@@ -23988,7 +23993,7 @@ ${m.base(v)}`;
     const k = Math.ceil(c.filas.length / n3), de2 = Math.ceil(c.filas.length / k);
     return Array.from({ length: k }, (_, i2) => ({ ...c, nombre: k > 1 ? `${c.nombre}, ${i2 + 1} de ${k}` : c.nombre, filas: c.filas.slice(i2 * de2, (i2 + 1) * de2) }));
   }
-  var porBase = (m, c) => `Base por ${c.nombre.toLowerCase()}${m.dos ? `, ${m.primera.nombre.toLowerCase()} y ${m.ultima.nombre.toLowerCase()}` : ""}: ${c.filas.map((f) => `${f.nombre}, ${f.valores.map((v) => v.conDato).join(" y ")}`).join("; ")}.${enBarras(c) && m.meta !== null ? ` Meta: ${m.metaTexto}.` : ""}`;
+  var porBase = (m, c) => `${bases(c.filas.map((f) => [f.nombre, f.valores.map((v) => v.conDato).join(" y ")]), `Base por ${c.nombre.toLowerCase()}${m.dos ? `, ${m.primera.nombre.toLowerCase()} y ${m.ultima.nombre.toLowerCase()}` : ""}`)}.${enBarras(c) && m.meta !== null ? ` Meta: ${m.metaTexto}.` : ""}`;
   var NIVEL = { comparable: "Comparable: misma pregunta y mismas opciones en ambas mediciones.", reservas: "Comparable con reservas. Se explican en Limitaciones.", no: "No comparable. Se explica en Limitaciones." };
   function resumenDe2(m) {
     const u = m.ultima, a = m.primera, base = (x2) => m.base(x2, x2.conDato === 1 ? m.uno : m.varios), nota2 = (x2) => m.clase === "promedio" && m.unidad ? `${m.unidad}, ${base(x2)}` : base(x2);
@@ -27169,23 +27174,34 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
       /** parrafos: lista de listas de tramos [texto, tamaño, color, negrita] */
       texto: (x2, y, w, h, parrafos2, { titulo, ancla = "t", lado: lado2 = "l", tras = 0, vinetas } = {}) => piezas2.push({ clase: "texto", x: x2, y, w, h, parrafos: parrafos2, titulo, ancla, lado: lado2, tras, vinetas }),
       grafico: (x2, y, w, h, g, texto5) => piezas2.push({ clase: "grafico", x: x2, y, w, h, g, texto: texto5 }),
-      /** filas: textos, la primera es la cabecera. anchos en px. fondo(fila, columna): color de la celda o vacío. hasta: con pocas filas, la letra crece mientras la tabla no pase de esa altura */
+      /** filas: textos, la primera es la cabecera. anchos en px. fondo(fila, columna): color de la celda o vacío. hasta: con pocas filas, la letra crece mientras la tabla no pase de esa altura. Una fila con nombres largos es más alta y, si la tabla no cabe, la letra se reduce. */
       tabla: (x2, y, anchos2, filas2, alto, { altoCabeza = alto, fondo, hasta = 0 } = {}) => {
-        const n3 = filas2.length - 1, crece = Math.max(1, Math.min(1.25, (hasta - y - altoCabeza) / (alto * n3))), a = Math.floor(alto * crece);
-        piezas2.push({ clase: "tabla", x: x2, y, w: anchos2.reduce((q, b) => q + b, 0), h: a * n3 + altoCabeza, anchos: anchos2, filas: filas2, alto: a, altoCabeza, fondo, crece });
+        const n3 = filas2.length - 1, tope2 = (hasta || FONDO) - y, suma4 = (l2) => l2.reduce((q, b) => q + b, 0);
+        const altos = (c) => filas2.map((q, i2) => Math.ceil(Math.max(i2 ? Math.floor(alto * c) : altoCabeza * Math.min(1, c), altoDeFila(q, i2, anchos2, c))));
+        let crece = Math.max(1, Math.min(1.25, (tope2 - altoCabeza) / (alto * n3)));
+        while (crece > 0.6 && suma4(altos(crece)) > tope2) crece = Math.max(0.6, crece - 0.05);
+        const l = altos(crece);
+        piezas2.push({ clase: "tabla", x: x2, y, w: suma4(anchos2), h: suma4(l), anchos: anchos2, filas: filas2, altos: l, fondo, crece });
       },
       logo: (x2, y, w, h) => piezas2.push({ clase: "logo", x: x2, y, w, h }),
       trazo: (x2, y, w, color, disc) => piezas2.push({ clase: "trazo", x: x2, y, w, h: 0, color, disc })
     };
   }
-  var letraDeTabla = (f, i2, k) => i2 ? (k ? 15 : 20) * f.crece : 16;
+  var letraDeTabla = (f, i2, k) => i2 ? (k ? 15 : 20) * f.crece : 16 * Math.min(1, f.crece);
+  var FONDO = 664;
+  function altoDeFila(celdas, i2, anchos2, crece) {
+    return 12 + Math.max(...celdas.map((t, j) => String(t).split("\n").reduce((a, linea, k) => {
+      const s = letraDeTabla({ crece }, i2, k);
+      return a + Math.max(1, Math.ceil(linea.length * s * 0.54 / (anchos2[j] - 22))) * s * 1.2;
+    }, 0)));
+  }
   var negrita = (f, i2, j) => f.fondo ? !j || i2 === f.filas.length - 1 : j < f.anchos.length - 1;
   var marco = ({ x: x2, y, w, h }) => `<a:off x="${Math.round(x2 * U)}" y="${Math.round(y * U)}"/><a:ext cx="${Math.round(w * U)}" cy="${Math.round(h * U)}"/>`;
   var xml2 = {
     caja: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Fondo ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${limpia2(f.color)}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>`,
     texto: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${f.titulo ? "Título" : "Texto"} ${id}"/><p:cNvSpPr${f.titulo ? "" : ' txBox="1"'}/><p:nvPr>${f.titulo ? '<p:ph type="title"/>' : ""}</p:nvPr></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${f.ancla}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${f.parrafos.map((q) => `<a:p><a:pPr algn="${f.lado}"${f.vinetas ? ' marL="228600" indent="-228600"' : ""}><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="${f.tras * 75}"/></a:spcAft>${f.vinetas ? '<a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>' : "<a:buNone/>"}</a:pPr>${q.map((t) => run(...t)).join("")}</a:p>`).join("")}</p:txBody></p:sp>`,
     grafico: (f, id, n3) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Gráfico ${id}" descr="${esc2(f.texto)}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm>${marcoGrafico(`rIdG${n3}`)}</p:graphicFrame>`,
-    tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i2) => `<a:tr h="${Math.round((i2 ? f.alto : f.altoCabeza) * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, letraDeTabla(f, i2, k), i2 && !k ? COLOR.tinta : f.fondo?.(i2, j) ? COLOR.tinta2 : COLOR.tinta3, i2 > 0 && !k && negrita(f, i2, j))}</a:p>`).join("")}</a:txBody><a:tcPr marL="${f.fondo && j ? 114300 : 0}" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia2(COLOR.linea)}</a:lnB>${f.fondo?.(i2, j) ? limpia2(f.fondo(i2, j)) : "<a:noFill/>"}</a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
+    tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i2) => `<a:tr h="${Math.round(f.altos[i2] * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, letraDeTabla(f, i2, k), i2 && !k ? COLOR.tinta : f.fondo?.(i2, j) ? COLOR.tinta2 : COLOR.tinta3, i2 > 0 && !k && negrita(f, i2, j))}</a:p>`).join("")}</a:txBody><a:tcPr marL="${f.fondo && j ? 114300 : 0}" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia2(COLOR.linea)}</a:lnB>${f.fondo?.(i2, j) ? limpia2(f.fondo(i2, j)) : "<a:noFill/>"}</a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
     logo: (f, id) => `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Logo" descr="Logo de la organización"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>${imagen("rIdLogo", Math.round(f.w * U), Math.round(f.h * U), "p").replace('<a:off x="0" y="0"/>', `<a:off x="${Math.round(f.x * U)}" y="${Math.round(f.y * U)}"/>`)}</p:pic>`,
     trazo: (f, id) => `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="Línea ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="19050">${limpia2(f.color)}${f.disc ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr></p:cxnSp>`
   };
@@ -27326,7 +27342,7 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
         508,
         graficoDeLamina(x2, nombres, m, largo),
         `${x2.nombre}. ${x2.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`,
-        `Base${m.dos ? ` en ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}` : ""}: ${x2.filas.map((f) => `${f.nombre}, ${f.valores.map((v) => v.conDato).join(" y ")}`).join("; ")}.`,
+        `${bases(x2.filas.map((f) => [f.nombre, f.valores.map((v) => v.conDato).join(" y ")]), `Base${m.dos ? ` en ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}` : ""}`)}.`,
         largo
       );
     }
@@ -27774,7 +27790,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
     if (f.clase === "logo") return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { style: lugar2(f), children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("img", { src: logo2, alt: "" }) });
     if (f.clase === "caja") return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { style: { ...lugar2(f), background: tinte(f.color) } });
     if (f.clase === "trazo") return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { style: { ...lugar2(f), borderTop: `${px(2)} ${f.disc ? "dashed" : "solid"} #${f.color}` } });
-    if (f.clase === "tabla") return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { style: lugar2(f), children: f.filas.map((q, i2) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "lamina__fila", style: { height: px(i2 ? f.alto : f.altoCabeza) }, children: q.map((t, j) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { style: { width: px(f.anchos[j]), ...f.fondo && { alignSelf: "stretch", display: "grid", alignContent: "center", paddingLeft: px(j ? 12 : 0), background: f.fondo(i2, j) && tinte(f.fondo(i2, j)) } }, children: String(t).split("\n").map((l, k) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { style: { fontSize: px(letraDeTabla(f, i2, k)), color: tinte(i2 && !k ? COLOR.tinta : f.fondo?.(i2, j) ? COLOR.tinta2 : COLOR.tinta3), fontWeight: i2 && !k && negrita(f, i2, j) ? 700 : 400 }, children: l }, k)) }, j)) }, i2)) });
+    if (f.clase === "tabla") return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { style: lugar2(f), children: f.filas.map((q, i2) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "lamina__fila", style: { height: px(f.altos[i2]) }, children: q.map((t, j) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { style: { width: px(f.anchos[j]), ...f.fondo && { alignSelf: "stretch", display: "grid", alignContent: "center", paddingLeft: px(j ? 12 : 0), background: f.fondo(i2, j) && tinte(f.fondo(i2, j)) } }, children: String(t).split("\n").map((l, k) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { style: { fontSize: px(letraDeTabla(f, i2, k)), color: tinte(i2 && !k ? COLOR.tinta : f.fondo?.(i2, j) ? COLOR.tinta2 : COLOR.tinta3), fontWeight: i2 && !k && negrita(f, i2, j) ? 700 : 400 }, children: l }, k)) }, j)) }, i2)) });
     if (f.clase === "grafico") return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { style: lugar2(f), children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Grafico, { g: f.g, w: f.w, h: f.h }) });
     return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { style: { ...lugar2(f), display: "flex", flexDirection: "column", justifyContent: { t: "start", ctr: "center", b: "end" }[f.ancla], textAlign: f.lado === "r" ? "right" : "left" }, children: f.parrafos.map((q, i2) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { style: { marginBottom: px(f.tras), ...f.vinetas && { display: "list-item", listStyle: "disc", marginLeft: px(24), fontSize: px(q[0][1]), color: tinte(q[0][2]) } }, children: q.map(([t, s, c, b], k) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { style: { fontSize: px(s), color: tinte(c), fontWeight: b ? 700 : 400 }, children: t }, k)) }, i2)) });
   }
@@ -33872,11 +33888,11 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
     const l = tonos2(filas2);
     return Array.from({ length: Math.ceil(l.length / POR_GRAFICO) }, (_, i2) => l.slice(i2 * POR_GRAFICO, (i2 + 1) * POR_GRAFICO)).map((x2) => ({ g: graficoRespuestas(x2, 9, columna2), cm: 1.5 + x2.length * 0.75, px: 75 + x2.length * 28, texto: x2.map((f) => `${f.nombre}: ${f.partes.map((y) => `${y.rotulo}, ${d1(y.pct)} %`).join("; ")}`).join(". ") }));
   }
-  var barrasDeCriterios = (m) => ({ g: graficoBarras(m.bajos.map((x2) => [x2.criterio.texto, x2.promedio]), "Criterio", ["Promedio"]), cm: 1 + m.bajos.length * 0.85, px: 38 + m.bajos.length * 32, texto: m.bajos.map((x2) => `${x2.criterio.texto}: ${d1(x2.promedio)}`).join("; ") });
-  var barrasDeSecciones = (m) => Array.from({ length: Math.ceil(m.secciones.length / POR_GRAFICO) }, (_, i2) => m.secciones.slice(i2 * POR_GRAFICO, (i2 + 1) * POR_GRAFICO)).map((l) => ({ g: graficoBarras(l.map((x2) => [x2.nombre, x2.promedio]), "Sección", ["Promedio"]), cm: 1 + l.length * 0.85, px: 38 + l.length * 32, texto: l.map((x2) => `${x2.nombre}: ${d1(x2.promedio)}`).join("; ") }));
+  var barrasDeCriterios = (m) => ({ g: graficoBarras(m.bajos.map((x2) => [x2.criterio.texto, x2.promedio]), "Criterio", ["Promedio"]), cm: 1 + m.bajos.length * (0.85 + demas(m.bajos.map((x2) => x2.criterio.texto))), px: Math.round(38 + m.bajos.length * (32 + 38 * demas(m.bajos.map((x2) => x2.criterio.texto)))), texto: m.bajos.map((x2) => `${x2.criterio.texto}: ${d1(x2.promedio)}`).join("; ") });
+  var barrasDeSecciones = (m) => Array.from({ length: Math.ceil(m.secciones.length / POR_GRAFICO) }, (_, i2) => m.secciones.slice(i2 * POR_GRAFICO, (i2 + 1) * POR_GRAFICO)).map((l) => ({ g: graficoBarras(l.map((x2) => [x2.nombre, x2.promedio]), "Sección", ["Promedio"]), cm: 1 + l.length * (0.85 + demas(l.map((x2) => x2.nombre))), px: Math.round(38 + l.length * (32 + 38 * demas(l.map((x2) => x2.nombre)))), texto: l.map((x2) => `${x2.nombre}: ${d1(x2.promedio)}`).join("; ") }));
   var NOTAS = {
-    secciones: (m) => `Promedio de 0 a 100 puntos entre las evaluaciones con la sección completa. Base: ${m.secciones.map((x2) => `${x2.nombre}, ${x2.base}`).join("; ")}.`,
-    cruce: (filas2) => `Porcentaje de evaluaciones. Base: ${filas2.map((f) => `${f.nombre}, ${f.total}`).join("; ")}.`,
+    secciones: (m) => `Promedio de 0 a 100 puntos entre las evaluaciones con la sección completa. ${bases(m.secciones.map((x2) => [x2.nombre, x2.base]))}.`,
+    cruce: (filas2) => `Porcentaje de evaluaciones. ${bases(filas2.map((f) => [f.nombre, f.total]))}.`,
     bajos: (m) => `Promedio de 0 a 100 puntos entre quienes respondieron. Base, en el mismo orden: ${m.bajos.map((x2) => x2.base).join(", ")}.`,
     pesos: "El peso de cada sección es dentro de su parte y de su tipo. Lo que no aplica sale del cálculo y su peso se reparte.",
     niveles: "Un criterio crítico incumplido define el resultado, sin importar el puntaje.",
@@ -33927,7 +33943,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
       chica(NOTAS.niveles),
       ...m.prueba ? [h2("Prueba de la ficha"), p(m.prueba)] : [],
       nuevaPagina("Anexo. Resultado por código"),
-      tabla2([1250, 1350, 1550, 1350, 1438, 2700], T2.casos, { cabeza: 1, alto: 50 })
+      tabla2([1150, 1900, 1900, 1250, 1338, 2100], T2.casos, { cabeza: 1, alto: 50 })
     ].join("");
     return documento2(m, cuerpo2, graficos, true);
   }

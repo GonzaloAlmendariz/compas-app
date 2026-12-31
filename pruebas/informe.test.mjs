@@ -16,6 +16,7 @@ import { conTextos, mismasCifras, partesDe, partesFuera, avanceMeta, cambiosDesd
 import { conIndicador as verIndicador } from "../src/dominio/medicion/estandar.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
+import { bases, demas } from "../src/datos/ooxml.js";
 import { abrirApp } from "./navegador.mjs";
 
 /** El ejemplo con un solo indicador en los informes. */
@@ -278,9 +279,23 @@ test("informe: cambiar un texto o el color sin calcular otra vez da el mismo inf
   assert.equal(mismasCifras(e, t), true); assert.equal(limpio(conTextos(informe(e, o, HOY), t)), limpio(informe(t, o, HOY))); assert.equal(conTextos(informe(e, o, HOY), t).indicadores.find((m) => m.id === "i_trata").comentario, "Tres");
   assert.equal(mismasCifras(e, { ...t, informe: { incluye: ["i_trata"] } }), false); assert.equal(mismasCifras(e, { ...t, valores: {} }), false);
 });
+test("gráficos: con nombres largos, el alto crece y las bases van solo con números", () => {
+  // 100 caracteres a 38 por línea son 3 líneas: una más de las dos que caben, 0.4 cm
+  assert.equal(demas(["a".repeat(100)]), 0.4); assert.equal(demas(["a".repeat(76)]), 0);
+  assert.equal(bases([["Norte", 12], ["Sur", 9]]), "Base: Norte, 12; Sur, 9");
+  assert.equal(bases([["n".repeat(200), 12], ["s".repeat(200), 9]], "Base por zona"), "Base por zona, en el mismo orden: 12; 9");
+});
+test("presentación: con nombres muy largos, ninguna tabla llega al pie", () => {
+  const e = structuredClone(ESTUDIO_EJEMPLO), largo = " con un nombre muy largo que ocupa varias líneas en su celda y en su columna";
+  for (const i of e.indicadores) i.nombre += largo;
+  for (const v of e.variables) for (const o of v.opciones ?? []) o.rotulo += largo;
+  const t = laminasDe(informe(e, ordenar(e), HOY), HOY).flatMap((l) => l.piezas ?? l).filter((x) => x.clase === "tabla");
+  assert.ok(t.length > 2 && t.some((x) => x.crece < 1));
+  for (const x of t) { assert.ok(x.y + x.h <= 664, `${x.y + x.h} px`); assert.equal(x.h, x.altos.reduce((a, b) => a + b, 0)); }
+});
 test("presentación: una tabla con pocas filas usa letra más grande y no pasa de su sitio", () => {
   // Cuatro indicadores: de 136 a 640 hay 504 px, menos 76 de cabecera quedan 428 para 4 filas de 76, así que crece 25 %, el máximo
-  const e = { ...ESTUDIO_EJEMPLO }, t = laminasDe(informe(e, ordenar(e), HOY), HOY).flatMap((l) => l.piezas ?? l).filter((x) => x.clase === "tabla"); assert.deepEqual([t[0].crece, t[0].alto, t[0].h], [1.25, 95, 456]);
+  const e = { ...ESTUDIO_EJEMPLO }, t = laminasDe(informe(e, ordenar(e), HOY), HOY).flatMap((l) => l.piezas ?? l).filter((x) => x.clase === "tabla"); assert.deepEqual([t[0].crece, t[0].altos[1], t[0].h], [1.25, 95, 456]);
   assert.ok(t.every((x) => x.y + x.h <= 640)); assert.deepEqual([letraDeTabla(t[0], 1, 0), letraDeTabla(t[0], 1, 1), letraDeTabla(t[0], 0, 0)], [25, 18.75, 16]);
 });
 test("informe: efecto de cada fuente en la cifra", () => {

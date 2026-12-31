@@ -2,7 +2,7 @@
 import { redondear } from "../dominio/util.js";
 import { fecha } from "../textos/formatos.js";
 import { ANCHO, INDICE, documento, h1, h2, lienzo, logo, nuevaPagina, p, r, salto, tabla, bloqueDeCifras, textoDelEquipo } from "./docx.js";
-import { COLOR as C, graficoBarras, graficoRespuestas } from "./ooxml.js";
+import { COLOR as C, bases, demas, graficoBarras, graficoRespuestas } from "./ooxml.js";
 import { enFrase } from "../dominio/ficha.js";
 
 export const TONO = { critico: "7D8296", incompleto: C.no }; // el gris oscuro distingue el criterio crítico
@@ -53,12 +53,12 @@ export function piezasDelCambio(c) {
 export function barrasDelConsolidado(filas, columna) {
   const l = tonos(filas); return Array.from({ length: Math.ceil(l.length / POR_GRAFICO) }, (_, i) => l.slice(i * POR_GRAFICO, (i + 1) * POR_GRAFICO)).map((x) => ({ g: graficoRespuestas(x, 9, columna), cm: 1.5 + x.length * 0.75, px: 75 + x.length * 28, texto: x.map((f) => `${f.nombre}: ${f.partes.map((y) => `${y.rotulo}, ${d1(y.pct)} %`).join("; ")}`).join(". ") }));
 }
-export const barrasDeCriterios = (m) => ({ g: graficoBarras(m.bajos.map((x) => [x.criterio.texto, x.promedio]), "Criterio", ["Promedio"]), cm: 1 + m.bajos.length * 0.85, px: 38 + m.bajos.length * 32, texto: m.bajos.map((x) => `${x.criterio.texto}: ${d1(x.promedio)}`).join("; ") });
+export const barrasDeCriterios = (m) => ({ g: graficoBarras(m.bajos.map((x) => [x.criterio.texto, x.promedio]), "Criterio", ["Promedio"]), cm: 1 + m.bajos.length * (0.85 + demas(m.bajos.map((x) => x.criterio.texto))), px: Math.round(38 + m.bajos.length * (32 + 38 * demas(m.bajos.map((x) => x.criterio.texto)))), texto: m.bajos.map((x) => `${x.criterio.texto}: ${d1(x.promedio)}`).join("; ") });
 /** Puntaje por sección, partido si la ficha tiene muchas. */
-export const barrasDeSecciones = (m) => Array.from({ length: Math.ceil(m.secciones.length / POR_GRAFICO) }, (_, i) => m.secciones.slice(i * POR_GRAFICO, (i + 1) * POR_GRAFICO)).map((l) => ({ g: graficoBarras(l.map((x) => [x.nombre, x.promedio]), "Sección", ["Promedio"]), cm: 1 + l.length * 0.85, px: 38 + l.length * 32, texto: l.map((x) => `${x.nombre}: ${d1(x.promedio)}`).join("; ") }));
+export const barrasDeSecciones = (m) => Array.from({ length: Math.ceil(m.secciones.length / POR_GRAFICO) }, (_, i) => m.secciones.slice(i * POR_GRAFICO, (i + 1) * POR_GRAFICO)).map((l) => ({ g: graficoBarras(l.map((x) => [x.nombre, x.promedio]), "Sección", ["Promedio"]), cm: 1 + l.length * (0.85 + demas(l.map((x) => x.nombre))), px: Math.round(38 + l.length * (32 + 38 * demas(l.map((x) => x.nombre)))), texto: l.map((x) => `${x.nombre}: ${d1(x.promedio)}`).join("; ") }));
 export const NOTAS = {
-  secciones: (m) => `Promedio de 0 a 100 puntos entre las evaluaciones con la sección completa. Base: ${m.secciones.map((x) => `${x.nombre}, ${x.base}`).join("; ")}.`,
-  cruce: (filas) => `Porcentaje de evaluaciones. Base: ${filas.map((f) => `${f.nombre}, ${f.total}`).join("; ")}.`,
+  secciones: (m) => `Promedio de 0 a 100 puntos entre las evaluaciones con la sección completa. ${bases(m.secciones.map((x) => [x.nombre, x.base]))}.`,
+  cruce: (filas) => `Porcentaje de evaluaciones. ${bases(filas.map((f) => [f.nombre, f.total]))}.`,
   bajos: (m) => `Promedio de 0 a 100 puntos entre quienes respondieron. Base, en el mismo orden: ${m.bajos.map((x) => x.base).join(", ")}.`,
   pesos: "El peso de cada sección es dentro de su parte y de su tipo. Lo que no aplica sale del cálculo y su peso se reparte.",
   niveles: "Un criterio crítico incumplido define el resultado, sin importar el puntaje.", sinCriticos: "Ninguna evaluación incumple un criterio crítico.",
@@ -82,7 +82,7 @@ export function escribirConsolidado(m, hoy) {
     h1("Conclusiones"), textoDelEquipo(m.textos.conclusiones, "conclusiones"), h1("Recomendaciones"), textoDelEquipo(m.textos.recomendaciones, "recomendaciones"),
     h1("Alcance y limitaciones"), ...(m.desde ? [p(NOTAS.fechas(m))] : []), ...m.limitaciones.map((x) => p(x, { lista: 1 })),
     nuevaPagina("Anexo. Ficha de evaluación"), tabla([4238, 1300, 1300, 2800], T.ficha.map((f) => (f[2] === "" ? f.map(negrita) : f)), { cabeza: 1 }), chica(NOTAS.pesos), h2("Niveles"), tabla([4238, 5400], T.niveles, { cabeza: 1 }), chica(NOTAS.niveles), ...(m.prueba ? [h2("Prueba de la ficha"), p(m.prueba)] : []),
-    nuevaPagina("Anexo. Resultado por código"), tabla([1250, 1350, 1550, 1350, 1438, 2700], T.casos, { cabeza: 1, alto: 50 }),
+    nuevaPagina("Anexo. Resultado por código"), tabla([1150, 1900, 1900, 1250, 1338, 2100], T.casos, { cabeza: 1, alto: 50 }),
   ].join("");
   return documento(m, cuerpo, graficos, true);
 }
