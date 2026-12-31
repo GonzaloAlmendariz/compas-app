@@ -11,6 +11,8 @@ const TODAS = [
   "",
   "#indicador-cierre",
   "#indicador-cierre >> .indicadores li:last-child button",
+  "#indicador-comparacion",
+  "#indicador-comparacion >> .tabla--elegir tbody tr:last-child button",
   "#estandar",
   "#estandar >> .nodo__titulo",
   "#estandar >> [data-soltar='v:h_minutos'] .nodo__cuerpo",

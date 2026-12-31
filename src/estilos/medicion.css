@@ -53,6 +53,8 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .mas { padding: var(--e-4); }
 
 .tabla--base .orden { text-align: left; gap: var(--e-1); }
+.tabla--elegir tr.es-actual td { background: var(--marca-fondo); } .tabla--elegir :is(th, td):first-child { padding-left: var(--e-3); } .tabla--elegir :is(th, td):last-child { padding-right: var(--e-3); }
+.union { margin: 0; padding: 0; list-style: none; } .union li { padding: var(--e-3) 0; border-top: 1px solid var(--linea); } .union fieldset { margin: 0; padding: 0; border: 0; } .union legend { padding: 0; font-size: var(--t-cuerpo); color: var(--tinta); margin-bottom: var(--e-2); } .union legend small { display: block; font-size: var(--t-apoyo); color: var(--tinta-2); }
 @media (max-width: 960px) { .dos-columnas { grid-template-columns: minmax(0, 1fr); } .columna--fija { position: static; } }
 @media (max-width: 760px) {
   .marca svg { height: 22px; } .cabecera { gap: var(--e-3); } .cabecera .caso { min-width: 0; flex: 0 1 auto; } .cabecera .caso select { width: 100%; min-width: 0; padding: 0 var(--e-1); border-color: transparent; }

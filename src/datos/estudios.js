@@ -1,5 +1,6 @@
 // Otros estudios conservados en este navegador. El que está abierto se guarda con el resto del trabajo, en almacen.js.
 import { revisarEstudio } from "./almacen.js";
+import { empacar } from "./paquete.js";
 
 const PREFIJO = "compas.estudio.";
 const deposito = (a) => a ?? globalThis.localStorage;
@@ -14,7 +15,7 @@ export function listarEstudios(almacen) {
 }
 /** Devuelve false si no cabe. Entonces no se debe reemplazar el estudio abierto. */
 export function conservarEstudio(estudio, id, fecha, almacen) {
-  try { deposito(almacen).setItem(PREFIJO + id, JSON.stringify({ fecha, estudio })); return true; } catch { return false; }
+  try { deposito(almacen).setItem(PREFIJO + id, JSON.stringify({ fecha, estudio: empacar(estudio) })); return true; } catch { return false; }
 }
 export function traerEstudio(id, almacen) { return revisarEstudio(JSON.parse(deposito(almacen).getItem(PREFIJO + id) ?? "null")?.estudio); }
 export function quitarEstudio(id, almacen) { try { deposito(almacen).removeItem(PREFIJO + id); } catch { /* sin acceso */ } }
