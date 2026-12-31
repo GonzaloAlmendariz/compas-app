@@ -35,12 +35,13 @@ export function leerFecha(crudo, orden = "") {
 const siglo = (a) => (a.length === 4 ? a : String(Number(a) + (Number(a) > new Date().getUTCFullYear() % 100 ? 1900 : 2000)));
 
 /** Unidades del tiempo entre dos fechas. */
-export const TIEMPOS = { dias: "días", meses: "meses", anos: "años" };
-export const TIEMPO_EN_TEXTO = { dias: "días", meses: "meses cumplidos", anos: "años cumplidos" };
+export const TIEMPOS = { dias: "días", semanas: "semanas", meses: "meses", anos: "años" };
+export const TIEMPO_EN_TEXTO = { dias: "días", semanas: "semanas cumplidas", meses: "meses cumplidos", anos: "años cumplidos" };
 /** Tiempo de a hasta b, o null si b es anterior. */
 export function tiempo(op, a, b) {
   if (b < a) return null;
   if (op === "dias") return b - a;
+  if (op === "semanas") return Math.floor((b - a) / 7);
   const [x, y] = [partes(a), partes(b)], m = (y[0] - x[0]) * 12 + y[1] - x[1] - (y[2] < x[2] ? 1 : 0);
   return op === "meses" ? m : Math.floor(m / 12);
 }

@@ -6,7 +6,7 @@ import { TIEMPOS, deSerie, fechaEnTexto } from "./fechas.js";
 import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
 import { enUso, interior, usadasEn } from "./repeticiones.js";
-import { avisoDe, formatoDe } from "./avisos.js";
+import { avisoDe, avisoDeCodigos, formatoDe } from "./avisos.js";
 import { listaSegun } from "./listas.js";
 import { campoDe, laQuePide, preguntaDe } from "./especificar.js";
 import { enRegla, mensajeDe, vigentes } from "./reglas.js";
@@ -14,7 +14,7 @@ import { enRegla, mensajeDe, vigentes } from "./reglas.js";
 /** Columna de choices que dice con qué respuesta de la otra pregunta aparece cada opción. */
 const DEPENDE = "depende_de";
 /** Texto de ayuda y, en un número, el código que se escribe si no se sabe. */
-export const ayudaDe = (e, v) => [limpio(v.ayuda), v.clase === "entero" && codigosSinDato(v).length ? avisoDe(e, "nosabe", { código: v.noSabe }) : ""].filter(Boolean).join(" ");
+export const ayudaDe = (e, v) => [limpio(v.ayuda), v.clase === "entero" && codigosSinDato(v).length ? avisoDeCodigos(e, v) : ""].filter(Boolean).join(" ");
 /** Desde aquí una lista se abre en un menú con buscador. */
 export const LISTA_LARGA = 10;
 /** Una sección puede ir en una sola pantalla, salvo que tenga algo que se repite: KoboCollect no lo muestra dentro de otra pantalla. */
@@ -35,7 +35,7 @@ const eligio = (de, vals) => o(vals.map((x) => `${de} = '${x}'`));
 /** El "no sabe" que cuenta como sin dato, en x: ["${edad} = 99"]. */
 const noSabeX = (v, x) => codigosSinDato(v).map((y) => (v.clase === "multiple" ? `selected(${x}, '${y}')` : v.clase === "opciones" ? `${x} = '${y}'` : `${x} = ${y}`));
 const diaX = (n) => `date('${deSerie(n)}')`;
-const limitesX = (v) => (esFecha(v) ? `. >= ${diaX(v.minimo)} and . <= ${diaX(v.maximo)}` : codigosSinDato(v).length ? `((. >= ${v.minimo} and . <= ${v.maximo}) or . = ${v.noSabe})` : `. >= ${v.minimo} and . <= ${v.maximo}`);
+const limitesX = (v) => (esFecha(v) ? `. >= ${diaX(v.minimo)} and . <= ${diaX(v.maximo)}` : codigosSinDato(v).length ? `((. >= ${v.minimo} and . <= ${v.maximo}) or ${codigosSinDato(v).map((n) => `. = ${n}`).join(" or ")})` : `. >= ${v.minimo} and . <= ${v.maximo}`);
 /** Hay un dato que cuenta. */
 const tieneX = (e, id) => [`${S(id)} != ''`, ...codigosSinDato(variableDe(e, id)).map((y) => (variableDe(e, id).clase === "multiple" ? `not(selected(${S(id)}, '${y}'))` : `${S(id)} != ${variableDe(e, id).opciones ? `'${y}'` : y}`))].join(" and ");
 const cumpleX = (e, c, x = S(c.v)) => (c.o ? o(c.o.map((y) => cumpleX(e, y))) : variableDe(e, c.v).clase === "multiple" ? varias(x, c.vals, c.todas) : conOpciones(variableDe(e, c.v)) ? eligio(x, c.vals) : x === "." ? `. ${c.op} ${c.n}` : `(${tieneX(e, c.v)} and ${x} ${c.op} ${c.n})`);
@@ -74,7 +74,8 @@ function juntaX(e, conds, une, cuantas) {
 const tiempoX = (e, v) => `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)} and ${S(v.a)} <= ${S(v.b)}, ${lapsoX(v.op, S(v.a), S(v.b))}, '')`;
 function lapsoX(op, a, b) {
   const p = (x, f) => `number(format-date(${x}, '%${f}'))`, resta = (f) => `${p(b, f)} - ${p(a, f)}`, antes = (x, y) => `if(${x} < ${y}, 1, 0)`;
-  return { dias: `round(decimal-date-time(${b}) - decimal-date-time(${a}), 0)`, meses: `(${resta("Y")}) * 12 + ${resta("m")} - ${antes(p(b, "d"), p(a, "d"))}`, anos: `${resta("Y")} - ${antes(`${p(b, "m")} * 100 + ${p(b, "d")}`, `${p(a, "m")} * 100 + ${p(a, "d")}`)}` }[op];
+  const dias = `round(decimal-date-time(${b}) - decimal-date-time(${a}), 0)`;
+  return { dias, semanas: `int(${dias} div 7)`, meses: `(${resta("Y")}) * 12 + ${resta("m")} - ${antes(p(b, "d"), p(a, "d"))}`, anos: `${resta("Y")} - ${antes(`${p(b, "m")} * 100 + ${p(b, "d")}`, `${p(a, "m")} * 100 + ${p(a, "d")}`)}` }[op];
 }
 /** La expresión de una variable calculada. */
 export const calculoX = (e, v) => esConteo(v) ? conteoX(e, v.cuentan) : esTotal(v) ? totalX(e, v) : esTiempo(v) ? tiempoX(e, v) : conFijo(v) ? `if(${tieneX(e, v.a)}, ${S(v.a)} ${OP[v.op]} ${v.b}, '')` : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`;

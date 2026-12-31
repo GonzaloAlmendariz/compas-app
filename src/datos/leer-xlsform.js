@@ -11,7 +11,7 @@ import { CONTROLES, consentimientoDe, lugarDe, ubicar } from "../dominio/medicio
 import { enCitas, entreCorchetes } from "../dominio/medicion/citas.js";
 import { leerIdioma, traducir } from "../dominio/medicion/idiomas.js";
 import { esFecha, RESERVADOS, bastaUna, conSaltos, esNumero, enLista, nombreVariable, origenesDe, saltosDe, variablesDe } from "../dominio/medicion/estandar.js";
-import { AVISOS, avisoDe, formatoDe } from "../dominio/medicion/avisos.js";
+import { avisoDeCodigos, AVISOS, avisoDe, formatoDe } from "../dominio/medicion/avisos.js";
 import { sinLista } from "../dominio/medicion/listas.js";
 import { nombreRepeticion } from "../dominio/medicion/repeticiones.js";
 import { clave, idDesde, limpio, plural } from "../dominio/util.js";
@@ -46,6 +46,8 @@ function leerNoSabes(t) {
   return [];
 }
 const leerNoSabe = (t) => leerNoSabes(t)[0] ?? null;
+/** Los dos primeros códigos fuera de los límites: "no sabe" y "no responde". */
+const codigosDe = (t, v) => { const [noSabe, noResponde] = leerNoSabes(t).filter((n) => n < v.minimo || n > v.maximo); return { ...(noSabe !== undefined && { noSabe }), ...(noResponde !== undefined && { noResponde }) }; };
 /** Lo que una restricción pide además de los límites: comparaciones con otra pregunta numérica, y lo que no se entiende. */
 function leerRestriccion(t, v, de) {
   const reglas = [], resto = [];
@@ -150,8 +152,11 @@ export function leerXlsform(hojas) {
   const avisoDeLimites = (f, v) => (v.fecha && ORDEN.test(enPrincipal(f, "constraint_message", idioma)) ? conOrden.push([f, v]) : v.fecha ? leerAviso(f, "fecha", () => ({ mínimo: fechaEnTexto(v.minimo), máximo: fechaEnTexto(v.maximo) })) : leerAviso(f, v.decimales ? "decimal" : "entero", () => ({ mínimo: v.minimo, máximo: v.maximo })));
   /** "Si no se sabe, escribe 99." lo añade Compás al texto de ayuda. Su traducción se aprende de una pregunta sin otra ayuda y se quita de las demás. */
   const sinNota = (lista) => {
-    const nota = (v, l) => avisoDe(l ? { avisos: { nosabe: { texto: avisosLeidos.nosabe?.idiomas?.[l]?.texto?.texto } } } : {}, "nosabe", { código: v.noSabe }), con = lista.filter((v) => v.ayuda.endsWith(nota(v)));
-    for (const v of con.filter((x) => x.ayuda === nota(x))) for (const [l, x] of Object.entries(v.idiomas ?? {})) if (x.ayuda && !avisosLeidos.nosabe?.idiomas?.[l]) avisosLeidos = { ...avisosLeidos, nosabe: traducir(avisosLeidos.nosabe ?? {}, l, "texto", x.ayuda.texto.replace(String(v.noSabe), "[código]"), AVISOS.nosabe) };
+    const nota = (v, l) => avisoDeCodigos(l ? { avisos: Object.fromEntries(["nosabe", "noresponde"].map((k) => [k, { texto: avisosLeidos[k]?.idiomas?.[l]?.texto?.texto }])) } : {}, v), con = lista.filter((v) => v.ayuda.endsWith(nota(v)));
+    for (const v of con.filter((x) => x.ayuda === nota(x))) for (const [l, x] of Object.entries(v.idiomas ?? {})) {
+      const partes = v.noResponde === undefined ? [x.ayuda?.texto] : (x.ayuda?.texto ?? "").split(/(?<=[.!?])\s+/); if (partes.length !== (v.noResponde === undefined ? 1 : 2) || !partes[0]) continue;
+      partes.forEach((t, j) => { const k = ["nosabe", "noresponde"][j]; if (!avisosLeidos[k]?.idiomas?.[l]) avisosLeidos = { ...avisosLeidos, [k]: traducir(avisosLeidos[k] ?? {}, l, "texto", t.replace(String(j ? v.noResponde : v.noSabe), "[código]"), AVISOS[k]) }; });
+    }
     for (const v of con) { const antes = v.idiomas ?? {}; v.ayuda = v.ayuda.slice(0, -nota(v).length).trim(); for (const [l, x] of Object.entries(antes)) if (x.ayuda) { const t = x.ayuda.texto, n = nota(v, l), y = traducir(v, l, "ayuda", v.ayuda ? (t.endsWith(n) ? t.slice(0, -n.length).trim() : t) : "", v.ayuda); if (y.idiomas) v.idiomas = y.idiomas; else delete v.idiomas; } }
   };
   const control = [], DE_CONTROL = Object.fromEntries(Object.entries(CONTROLES).filter(([k]) => k !== "consentimiento").map(([k, c]) => [c.tipo, k])); // no se calculan, y siguen en el formulario
@@ -180,7 +185,7 @@ export function leerXlsform(hojas) {
     const id = nombrar(f.name, usados), comun = conIdiomas({ id, nombre: "", pregunta: enPrincipal(f, "label", idioma), ayuda: enPrincipal(f, "hint", idioma) }, f, { pregunta: "label", ayuda: "hint" });
     const elige = clase.startsWith("select_"); if (elige && !(listas[lista]?.length > 1)) return false; const solas = clase === "select_multiple" ? solasEn(f.constraint ?? "") : new Set();
     const p = elige ? { ...comun, clase: clase === "select_one" ? "opciones" : "multiple", opciones: listas[lista].map((o) => ({ ...o, valor: /\s/.test(o.original) ? idDesde(o.original, []) : o.original, ...(solas.has(o.original) && { sola: true }) })) } : { ...comun, clase: "entero", ...(clase === "decimal" && { decimales: true }), ...POR_DEFECTO, ...leerLimites(f.constraint ?? "", clase === "decimal"), unidad: "" };
-    if (p.clase === "entero") { const n = leerNoSabe(f.constraint ?? ""); if (n !== null && (n < p.minimo || n > p.maximo)) p.noSabe = n; avisoDeLimites(f, p); }
+    if (p.clase === "entero") { Object.assign(p, codigosDe(f.constraint ?? "", p)); avisoDeLimites(f, p); }
     if (abre.cond.length) Object.assign(p, conSaltos({}, abre.cond, abre.alguna)); usados.push(id); r.preguntas.push(p); sumables.set(f.name, { r, p, ...(p.clase === "entero" && { de: id, maximo: p.maximo, decimales: p.decimales }) }); return true;
   };
   const filas = desplegar(enPasos(deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? "") })), omitir), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas);
@@ -277,7 +282,7 @@ export function leerXlsform(hojas) {
       if (DE_CONTROL[clase] && pregunta) { usados.push(id); const suyos = [], abre = condicion(f.relevant, suyos, "de este dato, que se pide siempre"); control.push({ original: f.name, ...conIdiomas({ id, pregunta, ayuda }, f, { pregunta: "label", ayuda: "hint" }), clase: DE_CONTROL[clase], sigueA: leidas.at(-1)?.variable, seccion: grupo?.seccion?.id ?? null, obligatorio: /^(yes|true)/i.test(f.required ?? ""), ...(abre.cond.length && conSaltos({}, abre.cond, abre.alguna)), avisos: suyos }); continue; }
       omitir(f, MOTIVO[clase] ?? `Tipo "${clase}"`); continue;
     }
-    if (v.clase === "entero" && !v.fecha && f.constraint) { const n = leerNoSabe(f.constraint); if (n !== null && (n < v.minimo || n > v.maximo)) v.noSabe = n; const mas = leerNoSabes(f.constraint).slice(1); if (mas.length) avisos.push(`También admitía ${enLista(mas)}. Aquí hay un solo código de "no sabe" y ${mas.length === 1 ? "ese valor queda" : "esos valores quedan"} por revisar`); }
+    if (v.clase === "entero" && !v.fecha && f.constraint) { Object.assign(v, codigosDe(f.constraint, v)); const mas = leerNoSabes(f.constraint).slice(2); if (mas.length) avisos.push(`También admitía ${enLista(mas)}. Aquí hay un código de "no sabe" y otro de "no responde", y ${mas.length === 1 ? "ese valor queda" : "esos valores quedan"} por revisar`); }
     if (f.constraint && v.clase !== "calculada") {
       const r = leerRestriccion(f.constraint, v, (n) => porNombre.get(n)); if (r.resto.length) avisos.push(`No se pudo leer la restricción: ${r.resto.join(" and ")}`);
       const suyo = r.reglas.length === 1 && partir(pelar(f.constraint), "and").length === 1; // el mensaje es de la regla si la restricción no pide nada más

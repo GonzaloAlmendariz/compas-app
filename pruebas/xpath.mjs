@@ -10,7 +10,7 @@ export function evaluar(texto, leer, propia = "") {
   while (TOKEN.lastIndex < texto.trimEnd().length) { const m = TOKEN.exec(texto); if (!m) throw new Error(`No se entiende: ${texto}`); t.push(m[1] ? { v: m[1].slice(2, -1) } : m[2] ? { s: m[2].slice(1, -1) } : m[3] ? { n: Number(m[3]) } : { o: m[4] ?? m[5] }); }
   let i = 0; const es = (...o) => o.includes(t[i]?.o) && t[i++].o, pide = (o) => { if (!es(o)) throw new Error(`Falta "${o}" en ${texto}`); };
   const nivel = (abajo, ops, f) => () => { let a = abajo(), o; while ((o = es(...ops))) a = f(o, a, abajo()); return a; };
-  const F = { if: (c, a, b) => (si(c) ? a : b), not: (x) => !si(x), selected: (x, y) => String(x).split(" ").includes(y), "count-selected": (x) => String(x).split(" ").filter(Boolean).length, number: num, round: (x, c) => Number(num(x).toFixed(c)), date: (x) => x, "decimal-date-time": num, "format-date": (x, f) => String(x).slice(...PARTE[f]), sum: (l) => l.reduce((a, b) => a + num(b), 0) };
+  const F = { int: (x) => Math.trunc(num(x)), if: (c, a, b) => (si(c) ? a : b), not: (x) => !si(x), selected: (x, y) => String(x).split(" ").includes(y), "count-selected": (x) => String(x).split(" ").filter(Boolean).length, number: num, round: (x, c) => Number(num(x).toFixed(c)), date: (x) => x, "decimal-date-time": num, "format-date": (x, f) => String(x).slice(...PARTE[f]), sum: (l) => l.reduce((a, b) => a + num(b), 0) };
   const uno = () => {
     const x = t[i++]; if (!x) throw new Error(`Termina antes: ${texto}`);
     if ("v" in x) return leer(x.v); if ("s" in x) return x.s; if ("n" in x) return x.n; if (x.o === ".") return propia; if (x.o === "-") return -num(uno());

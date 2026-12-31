@@ -15,8 +15,8 @@
 //     en las dos, segun: otra pregunta de una opción, y en cada opción de: su valor con el que aparece (listas.js)
 //     en las dos, especifica: true en la opción que pide escribir cuál (especificar.js)
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
-//     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe. fecha: true si es una fecha, que se guarda como un número de días (fechas.js)
-//     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. b puede ser un número fijo, como 7. Con op: "dias" | "meses" | "anos", el tiempo de la fecha a a la fecha b. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de un número o de una pregunta con puntos], media: true si es el promedio, pesos: { [id]: número mayor que cero, si no es 1 }. Un cálculo puede usar otro
+//     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe, y noResponde: 98 si otro dice que no responde. fecha: true si es una fecha, que se guarda como un número de días (fechas.js)
+//     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. b puede ser un número fijo, como 7. Con op: "dias" | "semanas" | "meses" | "anos", el tiempo de la fecha a a la fecha b. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de un número o de una pregunta con puntos], media: true si es el promedio, pesos: { [id]: número mayor que cero, si no es 1 }. Un cálculo puede usar otro
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
@@ -242,11 +242,13 @@ export const errorDeNombre = (e, v, id) => (!NOMBRE.test(id) ? "Usa minúsculas,
 export const RESERVADOS = /^(start|end|caso|medicion|grupo|fuente|estado|original_.*)$/; // columnas propias de la base que se entrega
 const entero = (n) => Number.isInteger(n) && n >= 0;
 /** Si un número cabe en una pregunta numérica. */
-export const admite = (v, n) => (Number.isFinite(n) && n === v.noSabe) || Number.isFinite(n) && (v.decimales || Number.isInteger(n)) && n >= v.minimo && n <= v.maximo;
-export const reglaNumero = (v) => esFecha(v) ? `una fecha del ${fechaEnTexto(v.minimo)} al ${fechaEnTexto(v.maximo)}` : `${v.decimales ? "un número" : "un número entero"} de ${v.minimo} a ${v.maximo}${conNoSabe(v) ? ` o ${v.noSabe} si no se sabe` : ""}`;
+export const admite = (v, n) => (Number.isFinite(n) && codigosSinDato(v).includes(n)) || Number.isFinite(n) && (v.decimales || Number.isInteger(n)) && n >= v.minimo && n <= v.maximo;
+export const reglaNumero = (v) => esFecha(v) ? `una fecha del ${fechaEnTexto(v.minimo)} al ${fechaEnTexto(v.maximo)}` : `${v.decimales ? "un número" : "un número entero"} de ${v.minimo} a ${v.maximo}${codigosSinDato(v).length ? `${codigosSinDato(v).length > 1 ? "," : " o"} ${codigosEnTexto(v)}` : ""}`;
+/** "99 si no se sabe o 98 si no responde". */
+export const codigosEnTexto = (v) => [[v.noSabe, "si no se sabe"], [v.noResponde, "si no responde"]].filter(([n]) => n !== undefined && n !== null).map((x) => x.join(" ")).join(" o ");
 const conNoSabe = (v) => v?.noSabe !== undefined && v.noSabe !== null;
 /** "No sabe" y "No responde", si el estándar dice que cuentan como sin dato: nombres de opciones, o el código de una pregunta numérica. */
-export const codigosSinDato = (v) => (conOpciones(v) ? v.opciones.filter((o) => o.sinDato).map((o) => o.valor) : conNoSabe(v) ? [v.noSabe] : []);
+export const codigosSinDato = (v) => (conOpciones(v) ? v.opciones.filter((o) => o.sinDato).map((o) => o.valor) : v?.clase === "entero" ? [v.noSabe, v.noResponde].filter((n) => n !== undefined && n !== null) : []);
 /** Textos con que un cuestionario dice que no hay respuesta. Solo se ofrece contarlos como sin dato: a veces son la respuesta que interesa. */
 export const diceNoSabe = (t) => /^(no (sabe|responde|opina|precisa|recuerda|contesta|quiere|desea)|ns|nr|ns[ /-]*n[rc]|prefiere no|se niega|sin (respuesta|dato|informacion)|rechaza)([^a-z]|$)/.test(clave(t));
 /** Si alguna condición del estudio usa esa opción. */
@@ -288,7 +290,8 @@ export function validarEstandar(e) {
     } else if (v.clase === "entero") {
       const sirve = v.decimales ? (x) => Number.isFinite(x) && x >= 0 : entero;
       if (!sirve(v.minimo) || !sirve(v.maximo) || v.minimo >= v.maximo) er(`${n} necesita un mínimo menor que el máximo${v.decimales ? "" : ", en números enteros"}`, calc);
-      else if (conNoSabe(v) && (!sirve(v.noSabe) || (v.noSabe >= v.minimo && v.noSabe <= v.maximo))) er(`En ${n}, el código de "no sabe" debe quedar fuera de ${v.minimo} a ${v.maximo}`, calc);
+      else if (conNoSabe(v) && codigosSinDato(v).some((x) => !sirve(x) || (x >= v.minimo && x <= v.maximo))) er(`En ${n}, el código de "${sirve(v.noSabe) && !(v.noSabe >= v.minimo && v.noSabe <= v.maximo) ? "no responde" : "no sabe"}" debe quedar fuera de ${v.minimo} a ${v.maximo}`, calc);
+      else if (conNoSabe(v) && v.noSabe === v.noResponde) er(`En ${n}, los códigos de "no sabe" y "no responde" son iguales`, calc);
       else if (conNoSabe(v) && (e.repeticiones ?? []).some((r) => r.veces === v.id)) er(`${n} dice cuántas veces se repite un grupo y no puede tener un código de "no sabe"`, calc);
       else if (v.cruce && (!v.tramos?.length || v.tramos[0] !== v.minimo || v.tramos.some((t, k) => !sirve(t) || t > v.maximo || (k && t <= v.tramos[k - 1])))) er(`Los tramos de ${n} deben empezar en ${v.minimo}, ir de menor a mayor y no pasar de ${v.maximo}`, calc);
     } else if (v.clase === "codigo" && (!entero(v.cifras) || v.cifras > 12)) er(`${n} admite de 0 a 12 cifras`, calc);
@@ -336,7 +339,7 @@ export function cambiarOpcion(v, valor, rotulo, libre) {
 
 /** Deja constancia de la definición vigente. */
 export const fijar = (e, autor, fecha) => ({ ...e, fijada: { fecha, autor, conDatos: e.fuentes.length > 0, indicadores: structuredClone(e.indicadores), variables: structuredClone(e.variables), secciones: structuredClone(e.secciones ?? []), ...(e.repeticiones && { repeticiones: structuredClone(e.repeticiones) }) } });
-const resumenDe = (e, v) => v.resume && [v.resume, e.repeticiones?.find((r) => r.id === v.resume.grupo)?.preguntas.map((p) => [p.id, limpio(p.pregunta), sinIdiomas(p), p.minimo, p.maximo, p.noSabe, ...(p.nace ? [p.nace] : []), ...(saltosDe(p).length ? [saltosDe(p)] : []), ...(bastaUna(p) ? ["alguna"] : [])])];
+const resumenDe = (e, v) => v.resume && [v.resume, e.repeticiones?.find((r) => r.id === v.resume.grupo)?.preguntas.map((p) => [p.id, limpio(p.pregunta), sinIdiomas(p), p.minimo, p.maximo, p.noSabe, p.noResponde, ...(p.nace ? [p.nace] : []), ...(saltosDe(p).length ? [saltosDe(p)] : []), ...(bastaUna(p) ? ["alguna"] : [])])];
 const definicionDe = (i) => JSON.stringify([tipoDe(i), ...(i.tipo === "porcentaje" ? [i.une, ...(i.une === "minimo" ? [i.cuantas] : []), i.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i.num, i.den]), i.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
 /** El indicador como se fijó, o null si se añadió después. */
 export const comoSeFijo = (e, i = elegido(e)) => e.fijada?.indicadores.find((x) => x.id === i.id) ?? null;
@@ -350,7 +353,7 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
   if (definicionDe(antes) !== definicionDe(i)) out.push("cuenta");
   const pares = e.variables.filter((v) => necesarias(e, i).has(v.id)).map((v) => [f.variables.find((x) => x.id === v.id), v]).filter(([a]) => a);
   if (pares.some(([a, v]) => limpio(a.pregunta) !== limpio(v.pregunta))) out.push("pregunta");
-  if (pares.some(([a, v]) => JSON.stringify([sinIdiomas(a), a.minimo, a.maximo, a.decimales, a.noSabe]) !== JSON.stringify([sinIdiomas(v), v.minimo, v.maximo, v.decimales, v.noSabe]))) out.push("opciones");
+  if (pares.some(([a, v]) => JSON.stringify([sinIdiomas(a), a.minimo, a.maximo, a.decimales, a.noSabe, a.noResponde]) !== JSON.stringify([sinIdiomas(v), v.minimo, v.maximo, v.decimales, v.noSabe, v.noResponde]))) out.push("opciones");
   if (pares.some(([a, v]) => JSON.stringify([condicionesDe(f, a), a.a, a.op, a.b, a.cuentan, a.suman, a.media, pesosDe(a), resumenDe(f, a)]) !== JSON.stringify([condicionesDe(e, v), v.a, v.op, v.b, v.cuentan, v.suman, v.media, pesosDe(v), resumenDe(e, v)]))) out.push("condiciones");
   return out;
 }

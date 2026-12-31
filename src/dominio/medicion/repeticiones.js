@@ -3,7 +3,7 @@
 // estudio.repeticiones = [{ id, uno: "integrante", varios: "integrantes", veces: variable numérica, preguntas: [{ id, clase: "opciones" | "multiple" | "entero", nombre, pregunta, ayuda, si, ademas, ... }] }]
 //   veces: la pregunta que dice cuántas veces se repite. Las preguntas de adentro se escriben como una variable y su id no se repite en el estudio.
 //   Su condición es sobre otra pregunta anterior del mismo integrante. Si no correspondía, no cumple y suma cero
-//   Una edad que se calcula es una pregunta "entero" con nace: { op: "anos" | "meses" | "dias", hasta: variable de fecha }. Se contesta la fecha de nacimiento y vale la edad
+//   Una edad que se calcula es una pregunta "entero" con nace: { op: "anos" | "meses" | "semanas" | "dias", hasta: variable de fecha }. Se contesta la fecha de nacimiento y vale la edad
 // Una variable "entero" con resume lleva el resultado al registro, y con él se calculan los indicadores:
 //   resume: { grupo: repetición, que: "cumplen", si: [condición con id] }     cuántos cumplen todas las condiciones
 //   resume: { grupo: repetición, que: "suma", de: pregunta }                   total de una pregunta numérica
@@ -109,7 +109,8 @@ export function erroresDeRepeticion(e, dentro) {
       else if (hasta && usadasEn(r, dentro).some((x) => saltosDe(x).some((c) => c.v === q.id)) && dentro.indexOf(hasta) > dentro.indexOf(variableDe(e, r.veces))) p(`"${nombreVariable(hasta)}" debe ir antes, porque una condición usa ${n}`);
       if (saltosDe(q).some((c) => !variableDe(interior(r), c.v) || !completa(c))) p(`Falta la respuesta que abre ${n}`);
       if (saltosDe(q).some((c) => c.vals?.some((x) => codigosSinDato(variableDe(interior(r), c.v)).includes(x)))) p(`La condición de ${n} usa una respuesta que cuenta como sin dato`);
-      if (q.clase === "entero" && codigosSinDato(q).length && !(q.noSabe < q.minimo || q.noSabe > q.maximo)) p(`En ${n}, el código de "no sabe" debe quedar fuera de ${q.minimo} a ${q.maximo}`);
+      if (q.clase === "entero" && codigosSinDato(q).some((x) => !(x < q.minimo || x > q.maximo))) p(`En ${n}, el código de "${q.noSabe < q.minimo || q.noSabe > q.maximo ? "no responde" : "no sabe"}" debe quedar fuera de ${q.minimo} a ${q.maximo}`);
+      else if (q.clase === "entero" && codigosSinDato(q).length > 1 && q.noSabe === q.noResponde) p(`En ${n}, los códigos de "no sabe" y "no responde" son iguales`);
       if (q.opciones && codigosSinDato(q).length && q.opciones.length - codigosSinDato(q).length < 2) p(`${n} necesita dos opciones que no cuenten como sin dato`);
       if (q.opciones && (q.opciones.length < 2 || q.opciones.some((o) => !limpio(o.rotulo)) || new Set(q.opciones.map((o) => clave(o.rotulo))).size !== q.opciones.length)) p(`${n} necesita dos opciones distintas o más`);
     }

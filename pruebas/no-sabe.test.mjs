@@ -48,3 +48,12 @@ test("no sabe: la pantalla lo ofrece en la opción que lo dice", async () => {
   await a.pulsar("Añadir opción"); await a.escribir(`Opción ${n + 1} de Recipiente`, "No sabe"); assert.match(a.texto("main"), /Cuentan como sin dato/);
   await a.pulsar([...a.d.querySelectorAll(".casillas input")].at(-1)); assert.match(a.texto("main"), /No suma ni resta/); assert.deepEqual(a.errores, []); a.w.close();
 });
+
+test("no responde: un segundo código sale también de la cuenta, y el formulario y la ficha vuelven con los dos", () => {
+  const e0 = estudio(true), e = { ...e0, variables: e0.variables.map((v) => (v.id === "edad" ? { ...v, ayuda: "", noResponde: 98 } : v)) }, d = con(e, [["1", "Sí", 10], ["2", "Sí", 98], ["3", "No", 99], ["4", "Sí", 97]]), o = ordenar(d);
+  const m = calcular({ ...d, indicador: { ...e.indicadores[1], uno: "niño", varios: "niños" } }, o, "base"); assert.deepEqual([m.cifra, m.conDato], [10, 1]); assert.equal(revision(d, o).pendientes.length, 1); // solo el 97 queda por revisar
+  const q = { ...e, idiomas: [{ codigo: "qu", nombre: "Quechua" }] }, t = textosDe(q).reduce((y, x) => textosDe(y).find((z) => z.id === x.id).poner(y, "qu", `Q ${x.texto}`), q), h = xlsform(t, "1"), f = h[0].filas.find((x) => x[1] === "edad"); assert.ok(f.includes("((. >= 0 and . <= 59) or . = 99 or . = 98)")); assert.ok(f.includes("Si no se sabe, escribe 99. Si no responde, escribe 98."));
+  const l = leerXlsform(h), v = l.preguntas.find((x) => x.variable.id === "edad"); assert.deepEqual([v.variable.noSabe, v.variable.noResponde, v.variable.ayuda, v.variable.idiomas.qu.ayuda, v.avisos], [99, 98, "", undefined, []]); assert.deepEqual(["nosabe", "noresponde"].map((k) => l.avisos[k].idiomas.qu.texto.texto), ["Q Si no se sabe, escribe [código].", "Q Si no responde, escribe [código]."]);
+  assert.equal(fichaDesdeHojas(hojasDeFicha(e)).variables[2].noResponde, 98);
+  const mal = (x) => validarEstandar({ ...e, variables: e.variables.map((y) => (y.id === "edad" ? { ...y, ...x } : y)) }).map((y) => y.texto).join(); assert.deepEqual([mal({}), mal({ noResponde: 99 }), mal({ noResponde: 5 })], ["", 'En "Edad", los códigos de "no sabe" y "no responde" son iguales', 'En "Edad", el código de "no responde" debe quedar fuera de 0 a 59']);
+});

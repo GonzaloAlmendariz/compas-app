@@ -84,7 +84,7 @@ export function registroSimulado(e, semilla, i = null, hace = null) {
 /** La edad que se contesta con una fecha de nacimiento se muestra como fecha. */
 function conFechas(e, r) {
   const out = { ...r };
-  for (const g of enUso(e)) { const edades = g.preguntas.filter((p) => p.nace && typeof r[p.nace.hasta] === "number"); if (edades.length && out[`rep:${g.id}`]) out[`rep:${g.id}`] = out[`rep:${g.id}`].map((f) => ({ ...f, ...Object.fromEntries(edades.filter((p) => typeof f[p.id] === "number").map((p) => [p.id, deSerie(r[p.nace.hasta] - Math.ceil(f[p.id] * { anos: 365.25, meses: 30.44, dias: 1 }[p.nace.op]) - (p.nace.op === "dias" ? 0 : 1))])) })); }
+  for (const g of enUso(e)) { const edades = g.preguntas.filter((p) => p.nace && typeof r[p.nace.hasta] === "number"); if (edades.length && out[`rep:${g.id}`]) out[`rep:${g.id}`] = out[`rep:${g.id}`].map((f) => ({ ...f, ...Object.fromEntries(edades.filter((p) => typeof f[p.id] === "number").map((p) => [p.id, deSerie(r[p.nace.hasta] - Math.ceil(f[p.id] * { anos: 365.25, meses: 30.44, semanas: 7, dias: 1 }[p.nace.op]) - (/^(dias|semanas)$/.test(p.nace.op) ? 0 : 1))])) })); }
   return out;
 }
 

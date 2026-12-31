@@ -44,7 +44,7 @@ export function useAcciones(e, elegir) {
     },
     /** Una edad que se preguntaba pasa a contarse desde la fecha de nacimiento, o al revés. Las condiciones que la usan no cambian. */
     porNacimiento: (id, p, si) => {
-      const { hasta, antes, conFecha } = si ? fechaFinal(e, id, p) : { conFecha: (x) => x.variables }, op = /mes/.test(clave(p.unidad)) ? "meses" : /dia/.test(clave(p.unidad)) ? "dias" : "anos", { nace: _, noSabe, decimales, ...y } = p;
+      const { hasta, antes, conFecha } = si ? fechaFinal(e, id, p) : { conFecha: (x) => x.variables }, op = /mes/.test(clave(p.unidad)) ? "meses" : /semana/.test(clave(p.unidad)) ? "semanas" : /dia/.test(clave(p.unidad)) ? "dias" : "anos", { nace: _, noSabe, noResponde, decimales, ...y } = p;
       const nueva = si ? { ...y, pregunta: "¿Cuál es su fecha de nacimiento?", unidad: TIEMPOS[op], nace: { op, hasta } } : { ...y, pregunta: `¿Qué edad tiene, en ${TIEMPO_EN_TEXTO[p.nace.op]}?` };
       cambiarEstudio((x) => ({ variables: conFecha(x), repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: r.preguntas.map((z) => (z.id === p.id ? nueva : z)) } : r)) }), si ? `Se pregunta la fecha de nacimiento${antes ? ` y se añade "${antes.pregunta}"` : ""}` : "Se pregunta la edad");
     },

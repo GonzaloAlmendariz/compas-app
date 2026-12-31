@@ -57,6 +57,7 @@ const TODAS = [
   "#estandar-formulario >> .control .ranura",
   "#estandar-formulario >> .control .ranura >> text=Consentimiento",
   "#estandar-formulario >> text=Llenar al azar",
+  "#estandar >> [data-soltar='v:h_litros'] .nodo__cuerpo >> label:has-text(\"Código si no se sabe\") input => 999 >> label:has-text(\"Código si no responde\") input => 998",
   "#estandar >> text=Hogares que hierven el agua 3 >> .editor [aria-label*=Hierve] >> .globo label:has-text(\"Clora\") >> .globo label:has-text(\"Hierve\")",
   "#estandar-formulario >> [aria-label^=Nueva] >> text=Pregunta abierta >> [aria-label^=Lugar]",
   "#estandar-formulario >> .control .ranura >> text=Hora",

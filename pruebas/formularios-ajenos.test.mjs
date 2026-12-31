@@ -12,10 +12,10 @@ const leido = (cab, ...filas) => { const x = leerXlsform([{ nombre: "survey", fi
 
 test("formularios ajenos: otros nombres de columnas y tipos, y preguntas desactivadas", () => {
   const x = leido(["type", "name", "label", "relevance", "constraint", "constraint message", "disabled"], ["Select one yn", "tiene", "¿Tiene agua?", "", "", "", ""], ["select one from agua", "origen", "¿De dónde?", "${tiene} = 1", "", "", ""], ["select all that apply agua", "otras", "¿Qué otras usa?", "", "", "", ""],
-    ["integer", "gente", "¿Cuántos son?", "", ".>0 and .<=30", "", ""], ["integer", "vieja", "Retirada", "", "", "", "yes"], ["integer", "ingreso", "Ingreso", "", "(. >= 0 and . <= 900) or . = 999 or . = 998", "", ""]);
+    ["integer", "gente", "¿Cuántos son?", "", ".>0 and .<=30", "", ""], ["integer", "vieja", "Retirada", "", "", "", "yes"], ["integer", "ingreso", "Ingreso", "", "(. >= 0 and . <= 900) or . = 999 or . = 998 or . = 997", "", ""]);
   assert.deepEqual(x.preguntas.map((p) => [p.variable.id, p.variable.clase]), [["tiene", "opciones"], ["origen", "opciones"], ["otras", "multiple"], ["gente", "entero"], ["ingreso", "entero"]]);
   assert.deepEqual(x.de("origen").si, { v: "tiene", vals: ["1"] }); assert.deepEqual([x.de("gente").minimo, x.de("gente").maximo], [1, 30]); assert.deepEqual(x.omitidas, [{ nombre: "Retirada", motivo: "Está desactivada en el archivo" }]);
-  assert.deepEqual([x.de("ingreso").minimo, x.de("ingreso").maximo, x.de("ingreso").noSabe], [0, 900, 999]); assert.match(x.aviso("ingreso"), /También admitía 998/);
+  assert.deepEqual([x.de("ingreso").minimo, x.de("ingreso").maximo, x.de("ingreso").noSabe, x.de("ingreso").noResponde], [0, 900, 999, 998]); assert.match(x.aviso("ingreso"), /También admitía 997/);
 });
 test("formularios ajenos: una condición que pide que haya respuesta, y un límite con decimales en un número entero", () => {
   const x = leido(["type", "name", "label", "relevant"], ["select_one yn", "a", "A", ""], ["integer", "n", "N", ""], ["integer", "b", "B", "${a} != ''"], ["integer", "c", "C", "string-length(${n}) > 0"], ["integer", "d", "D", "${n} > 5.5"], ["integer", "f", "F", "${n} < 5.5"]);

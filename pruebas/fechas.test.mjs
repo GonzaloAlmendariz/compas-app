@@ -56,6 +56,11 @@ test("fechas: formulario, ficha, entrega, plantilla y cuestionario", () => {
   assert.ok(hojasDePlantilla(e, { id: "p", nombre: "P", responsable: "R", medicion: "base" })[1].validaciones.some((y) => y.tipo === "date" && y.uno === F("2018-01-01")));
   assert.equal(cuestionario(e).bloques.flatMap((b) => b.preguntas).find((q) => q.fecha).regla, "Del 1 ene 2018 al 31 dic 2026"); assert.ok(revisarEstudio(JSON.parse(JSON.stringify(e))));
 });
+test("fechas: semanas cumplidas en la base, en el formulario, en la ficha y en el Excel de la entrega", () => {
+  assert.deepEqual([["2026-01-01", "2026-01-07"], ["2026-01-01", "2026-01-08"], ["2025-09-03", "2026-05-20"]].map(([a, b]) => tiempo("semanas", F(a), F(b))), [0, 1, 37]); // 259 días entre 7
+  const s = { ...e, variables: e.variables.map((v) => (v.id === "dias" ? { ...v, op: "semanas", unidad: "semanas" } : v)) }; assert.deepEqual(validarEstandar(s), []);
+  assert.equal(leerXlsform(xlsform(s, "1")).preguntas.find((p) => p.variable.id === "dias").variable.op, "semanas"); assert.equal(fichaDesdeHojas(hojasDeFicha(s)).variables.find((v) => v.id === "dias").op, "semanas");
+});
 test("fechas: dónde se pueden usar", () => {
   assert.match(conectar(e, e.indicadores[0], "nace").motivo, /es una fecha/); assert.deepEqual(posiblesSaltos(e, "dias").map((v) => v.id), ["codigo", "meses", "edad"].filter((x) => posiblesSaltos(e, "dias").some((v) => v.id === x)));
   const t = variableNueva(e, "tiempo"); assert.deepEqual([t.a, t.b, t.op, t.unidad], ["nace", "visita", "dias", "días"]);
@@ -65,7 +70,7 @@ test("fechas: las de un formulario de otros", () => {
   const l = (...c) => leerXlsform([{ nombre: "survey", filas: [["type", "name", "label", "constraint", "calculation"], ["today", "hoy"], ["date", "nac", "Nacimiento", ". <= today()"], ["date", "fin", "Fin", ". >= date('2020-01-01')"], ["date", "otra", "Otra"], ["integer", "a", "A"], ...c.map((t, k) => ["calculate", `k${k}`, "", "", t])] }]), k = (t) => { const v = l(t).preguntas.find((p) => p.variable.id === "k0"); return v && [v.variable.op, v.variable.a, v.variable.b, v.avisos.length]; };
   assert.deepEqual([k("${fin} - ${nac}"), k("int(${fin} - ${nac})"), k("if(${fin} != '' and ${nac} != '', ${fin} - ${nac}, '')")], Array(3).fill(["dias", "nac", "fin", 0]));
   assert.deepEqual([k("int((${fin} - ${nac}) div 365.25)"), k("(decimal-date-time(${fin}) - decimal-date-time(${nac})) div 30"), k("int((today() - ${nac}) div 365.25)"), k("int((${hoy} - date(${nac})) div 365)")], [["anos", "nac", "fin", 1], ["meses", "nac", "fin", 1], ["anos", "nac", "fecha_entrevista", 2], ["anos", "nac", "fecha_entrevista", 2]]);
-  assert.equal(k("(${fin} - ${nac}) div 7"), undefined); const x = l("${fin} - ${nac}", "if(${k0} > 30, 1, 0)"); assert.deepEqual([x.control.map((c) => c.id), x.indicadores[0].indicador.cond[0].v], [["otra"], "k0"]);
+  assert.deepEqual([k("int((${fin} - ${nac}) div 7)"), k("(${fin} - ${nac}) div 7"), k("(${fin} - ${nac}) div 12")], [["semanas", "nac", "fin", 0], ["semanas", "nac", "fin", 1], undefined]); const x = l("${fin} - ${nac}", "if(${k0} > 30, 1, 0)"); assert.deepEqual([x.control.map((c) => c.id), x.indicadores[0].indicador.cond[0].v], [["otra"], "k0"]);
 });
 test("fechas: en la app se unen dos y se elige la unidad", async () => {
   const a = await abrirApp({ hash: "#estandar" }), est = () => JSON.parse(a.w.localStorage.getItem("compas.trabajo")).estudio.variables, elegir = (t) => a.pulsar([...a.d.querySelectorAll(".menu button")].find((b) => b.textContent.startsWith(t)));
