@@ -10,7 +10,7 @@ export function momentoEn(t) {
   const signos = (x) => x.replace(/[_\-./(),:;[\]|]/g, " "), original = signos(limpio(t).normalize("NFC")), k = [...original].map((c) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() || " ").join(""); // k va letra a letra con el original
   const dichos = DICHO.flatMap(([id, r]) => { const x = r.exec(k); return x ? [{ id, x: x[0], i: x.index }] : []; }), l = dichos.length > 1 ? dichos.filter((x) => x.id) : dichos; if (l.length !== 1) return null; // en "Línea base 2024" manda la medición
   const [{ id, x, i }] = l, m = id && (medicionDe(x) ?? (id === "seguimiento" ? "seguimiento" : id)), letras = [...original];
-  const resto = limpio(limpio([...letras.slice(0, i), " ", ...letras.slice(i + x.length)].join("")).replace(/^(del|de|en|la|al) (?=\S)|(?<=\S) (en|del|de|la|el|al)$/gi, ""));
+  const resto = limpio(limpio([...letras.slice(0, i), " ", ...letras.slice(i + x.length)].join("").replace(id ? /(?<!\d)(19|20)\d\d(?!\d)/ : /$^/, " ")).replace(/^(del|de|en|la|al) (?=\S)|(?<=\S) (en|del|de|la|el|al)$/gi, ""));
   return { momento: m ? nombreMedicion(m) : x, resto };
 }
 /** La medición que nombra una celda completa, también abreviada o con su año. undefined si es solo un año o no es una medición. */

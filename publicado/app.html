@@ -23746,11 +23746,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     for (let j = 0; j < n3; j++) {
       const l = filas2.map((f) => limpio(f[j])), cuenta3 = /* @__PURE__ */ new Map();
       for (const t of l) if (mixto(t)) cuenta3.set(forma(t), (cuenta3.get(forma(t)) ?? 0) + 1);
-      const [k, veces2] = [...cuenta3].sort((a, b) => b[1] - a[1])[0] ?? [], i2 = l.findIndex((t) => forma(t) === k), u = l.findLastIndex((t) => forma(t) === k), dentro4 = l.slice(i2, u + 1).filter(Boolean);
-      if (!veces2 || veces2 < dentro4.length * 0.8 || new Set(dentro4.map(clave)).size < dentro4.length * 0.8 || dentro4.length < (u - i2 + 1) * 0.6) continue;
+      const [k, veces2] = [...cuenta3].sort((a, b) => b[1] - a[1])[0] ?? [], i2 = l.findIndex((t) => forma(t) === k), u = l.findLastIndex((t) => forma(t) === k), dentro4 = l.slice(i2, u + 1).filter((t, c) => t && llenas(filas2[i2 + c]) > 1);
+      if (!veces2 || veces2 < dentro4.length * 0.8 || new Set(dentro4.map(clave)).size < dentro4.length * 0.3 || dentro4.length < filas2.slice(i2, u + 1).filter((f) => llenas(f) > 1).length * 0.6) continue;
       const siguen = filas2.slice(u + 1), cola = siguen.slice(Math.max(0, siguen.findIndex((f) => !TOTAL.test(clave(f.find((x2) => limpio(x2))))))), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n3 / 2)) ? cola.filter(llenas) : [];
       const nadieLoRepite = () => filas2[0].every((x2, c) => !limpio(x2) || !/\d/.test(limpio(x2)) && filas2.slice(1).every((f) => clave(f[c]) !== clave(x2)));
-      const otra = !envios && i2 === 1 && (l[0] ? veces2 > 2 && !/\d/.test(l[0]) && llenas(filas2[0]) > n3 / 2 : veces2 > 5 && nadieLoRepite());
+      const unicos = new Set(dentro4.map(clave)).size >= dentro4.length * 0.8, otra = unicos && !envios && i2 === 1 && (l[0] ? veces2 > 2 && !/\d/.test(l[0]) && llenas(filas2[0]) > n3 / 2 : veces2 > 5 && nadieLoRepite());
       return /* @__PURE__ */ new Set([...otra ? [filas2[0]] : [], ...pie]);
     }
     return /* @__PURE__ */ new Set();
@@ -23758,7 +23758,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   function tablaDesde(hoja2, fila, { sinTotales = true, corte = null, nombres = [] } = {}) {
     const rotulos = (hoja2.filas[fila] ?? []).map(clave), otroEncabezado = (f) => llenas(f) > 1 && f.every((x2, j) => !limpio(x2) || clave(x2) === rotulos[j]);
     const entero3 = hoja2.filas.slice(fila + 1).filter((f) => f.some((x2) => limpio(x2)) && !otroEncabezado(f)), sobran = ajenas(hoja2.filas.slice(fila + 1), esEnvio(hoja2.filas[fila] ?? [])), bloques2 = porBloques(entero3, nombres), m = bloques2 ? Math.max(hoja2.filas[fila]?.length ?? 0, ...bloques2.filas.map(([f]) => f.length)) : 0;
-    const cuerpo2 = bloques2 ? bloques2.filas.map(([f, t]) => llenas(f) > 1 ? [...Array.from({ length: m }, (_, j) => f[j] ?? ""), t] : f) : entero3, n3 = Math.max(hoja2.filas[fila]?.length ?? 0, ...cuerpo2.slice(0, 500).map((f) => f.length));
+    const cuerpo2 = bloques2 ? bloques2.filas.map(([f, t]) => llenas(f) > 1 && !sobran.has(f) ? [...Array.from({ length: m }, (_, j) => f[j] ?? ""), t] : f) : entero3, n3 = Math.max(hoja2.filas[fila]?.length ?? 0, ...cuerpo2.slice(0, 500).map((f) => f.length));
     const conDatos = (j) => cuerpo2.some((f) => limpio(f[j]));
     const propio = (j) => limpio(hoja2.filas[fila]?.[j]), arriba = hoja2.filas[fila - 1] ?? [], repetidos = new Set((hoja2.filas[fila] ?? []).map(limpio).filter((x2, j, l) => x2 && l.indexOf(x2) !== j));
     const conSuperior = (j) => {
@@ -24173,7 +24173,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     }), l = dichos.length > 1 ? dichos.filter((x3) => x3.id) : dichos;
     if (l.length !== 1) return null;
     const [{ id, x: x2, i: i2 }] = l, m = id && (medicionDe(x2) ?? (id === "seguimiento" ? "seguimiento" : id)), letras = [...original];
-    const resto = limpio(limpio([...letras.slice(0, i2), " ", ...letras.slice(i2 + x2.length)].join("")).replace(/^(del|de|en|la|al) (?=\S)|(?<=\S) (en|del|de|la|el|al)$/gi, ""));
+    const resto = limpio(limpio([...letras.slice(0, i2), " ", ...letras.slice(i2 + x2.length)].join("").replace(id ? /(?<!\d)(19|20)\d\d(?!\d)/ : /$^/, " ")).replace(/^(del|de|en|la|al) (?=\S)|(?<=\S) (en|del|de|la|el|al)$/gi, ""));
     return { momento: m ? nombreMedicion(m) : x2, resto };
   }
   var medicionDicha = (x2) => {
@@ -24236,7 +24236,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       const x2 = leer3(reconoce, h.filas);
       if (!x2) return [];
       const { i: i2, id, columnas, momentos } = x2, suyas2 = new Set(columnas.map((c) => c.j)), comunes = h.filas[i2].map((t, j) => j).filter((j) => limpio(h.filas[i2][j]) && !suyas2.has(j)), restos = [...new Map(columnas.map((c) => [clave(c.resto), c.resto]))], con2 = new Map(columnas.map((c) => [`${c.momento} ${clave(c.resto)}`, c.j]));
-      const filas2 = momentos.flatMap((m) => h.filas.slice(i2 + 1).flatMap((f) => {
+      const cuerpo2 = h.filas.slice(i2 + 1), sobran = ajenas(cuerpo2), suyos = cuerpo2.filter((f) => !sobran.has(f) && !TOTAL.test(clave(f.find((y) => limpio(y)))));
+      const filas2 = momentos.flatMap((m) => suyos.flatMap((f) => {
         const l = restos.map(([r2]) => f[con2.get(`${m} ${r2}`)] ?? "");
         return l.some((y) => limpio(y)) || !columnas.some((c) => limpio(f[c.j])) && m === momentos[0] && limpio(f[id]) ? [[...comunes.map((j) => f[j] ?? ""), ...l, m]] : [];
       }));
@@ -35263,20 +35264,24 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   // src/datos/rellenar.js
   var esRegistro = (f) => f.filter((x2) => limpio(x2)).length > 1 && !TOTAL.test(clave(f.find((x2) => limpio(x2))));
   function porRellenar(e3, hoja2, fila) {
-    const cab = hoja2.filas[fila] ?? [], cuerpo2 = hoja2.filas.slice(fila + 1).filter(esRegistro), cruces2 = e3.variables.filter((v) => v.cruce);
+    const cab = hoja2.filas[fila] ?? [], sobran = ajenas(hoja2.filas.slice(fila + 1)), cuerpo2 = hoja2.filas.slice(fila + 1).filter((f) => esRegistro(f) && !sobran.has(f)), cruces2 = e3.variables.filter((v) => v.cruce);
     if (esEnvio(cab)) return [];
     const deLugar = (t) => LUGAR.test(clave(t)) || cruces2.some((v) => [v.id, v.nombre, v.pregunta].some((x2) => clave(x2) === clave(t)) || dentro(palabras3(t), palabras3(v.nombre)));
+    const parte3 = cab.findIndex((t, j) => {
+      const l = cuerpo2.map((f) => limpio(f[j]));
+      return l.length && l.every(Boolean) && ([DE_HOJA, DE_TABLA].includes(limpio(t)) || l.every(medicionDicha));
+    });
     return cab.flatMap((t, j) => {
-      const columna2 = limpio(t), l = cuerpo2.map((f) => limpio(f[j])).filter(Boolean);
-      if (!columna2 || l.length < 2 || l.length > cuerpo2.length / 2 || !limpio(cuerpo2[0][j]) || new Set(l.map(clave)).size < l.length) return [];
+      const columna2 = limpio(t), l = cuerpo2.map((f) => limpio(f[j])).filter(Boolean), abren = cuerpo2.filter((f) => limpio(f[j])).map((f) => `${parte3 < 0 ? "" : clave(f[parte3])}|${clave(f[j])}`);
+      if (!columna2 || l.length < 2 || l.length > cuerpo2.length / 2 || !limpio(cuerpo2[0][j]) || new Set(abren).size < l.length) return [];
       return deLugar(columna2) || l.every(medicionDe) ? [{ j, columna: columna2 }] : [];
     });
   }
   function rellenar(hoja2, fila, columnas) {
     if (!columnas.length) return hoja2;
-    const ultimo2 = {};
+    const ultimo2 = {}, sobran = ajenas(hoja2.filas.slice(fila + 1));
     return { ...hoja2, filas: hoja2.filas.map((f, i2) => {
-      if (i2 <= fila || !esRegistro(f)) return f;
+      if (i2 <= fila || !esRegistro(f) || sobran.has(f)) return f;
       const g = [...f];
       for (const { j } of columnas) {
         if (limpio(g[j])) ultimo2[j] = g[j];
@@ -36460,7 +36465,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
         ".",
         sinAceptar > 0 && ` ${contar2(sinAceptar, "persona no aceptó participar y su registro", "personas no aceptaron participar y sus registros")} no ${sinAceptar === 1 ? "entra" : "entran"}.`,
         " Solo se guardan las columnas emparejadas.",
-        !reemplazo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`
+        !reemplazo && !externo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`
       ] }),
       !reemplazo && !externo && /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("div", { className: "rejilla rejilla--justa", children: [
         libres.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(Campo, { rotulo: "Fuente prevista", nota: previa.propuesto && previa.propuesto === previa.pedido ? "Propuesta por el nombre del archivo" : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("select", { value: previa.pedido, onChange: (x2) => {
