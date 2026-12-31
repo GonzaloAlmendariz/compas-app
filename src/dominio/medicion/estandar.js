@@ -22,6 +22,7 @@
 //     clase "codigo" con enlaza: true: el código de un caso de otra base, como la persona de cada asistencia. No identifica al registro
 //     base: id de la base relacionada de la que viene. No se pregunta (bases.js)
 //     conserva: true si va en el formulario por sí sola, sin un indicador que la use. La lleva toda pregunta añadida a mano o traída de Kobo
+//     obligatoria: true si el formulario no deja seguir sin contestarla. forma: cómo se presenta, sin cambiar el dato (formas.js)
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
@@ -375,7 +376,7 @@ export function validarEstandar(e) {
   }
   for (const r of e.reglas ?? []) if (reglaIncompleta(e, r)) er("Falta completar una regla de coherencia", { regla: r.id });
   for (const x of erroresDeRepeticion(e, e.variables.filter((v) => u.get(v.id).length))) er(x.texto, x);
-  for (const t of erroresDeControl(e)) er(t, { control: true });
+  for (const c of e.control ?? []) for (const t of erroresDeControl({ ...e, control: [c] })) er(t, { control: c.id });
   // Un estudio puede tener solo preguntas. Los indicadores se definen antes o después
   if (!e.indicadores.length && !e.variables.some((v) => v.clase !== "codigo" && u.get(v.id).length)) er("Falta una pregunta", { calculo: true });
   for (const i of e.indicadores) {
