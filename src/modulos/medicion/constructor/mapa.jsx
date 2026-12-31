@@ -2,7 +2,7 @@
 // Se une arrastrando el punto de una variable, o pulsándolo y eligiendo el indicador.
 import { ElegirVariable } from "./elegir.jsx";
 import { Calculator, CircleDot, Hash, KeyRound, Plus, Search, Sigma, SquareCheck } from "lucide-react";
-import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, dependeDe, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
@@ -98,6 +98,9 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const [texto, buscar] = useSesion("mapa.texto", ""), [solo, verSolo] = useSesion("mapa.solo", false, true), grande = e.variables.length + e.indicadores.length > GRANDE;
   const vista = grande ? vistaDelMapa(e, texto, sel, solo) : null, visibles = vista ? [...vista.variables, "/", ...vista.indicadores].join() : "", ve = (v) => !vista || vista.variables.has(v.id);
   const caja = useRef(null), lineas = useLineas(caja, e, visibles), [conectando, conectar] = useState(null), u = usos(e), entre = internas(e);
+  // Lo que se acaba de añadir puede quedar fuera de la ventana
+  const ids = [...e.variables, ...e.indicadores].map((x) => x.id), vistos = useRef(new Set(ids));
+  useEffect(() => { if (sel && !vistos.current.has(sel.id)) caja.current?.querySelector(".nodo--elegido")?.scrollIntoView?.({ block: "nearest" }); vistos.current = new Set(ids); }, [sel?.id, ids.length]);
   const soltar = (id, destino) => { conectar(null); const [t, d, lugar] = destino.split(":"); if (t === "i") a.conectar(id, d, lugar || undefined, "mapa"); else if (d !== id) (esTotal(variableDe(e, d)) ? a.sumar : esConteo(variableDe(e, d)) ? a.contar : a.saltar)(d, id); };
   const [arrastre, empezar] = useArrastre(soltar), activo = conectando ?? arrastre?.id, elegido = sel?.tipo === "i" ? e.indicadores.find((i) => i.id === sel.id) : null;
 

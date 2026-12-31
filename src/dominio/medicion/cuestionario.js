@@ -4,7 +4,7 @@ import { bastaUna, codigosSinDato, conOpciones, enFormulario, enLista, nombreSec
 import { enRegla, reglaEnTexto, vigentes } from "./reglas.js";
 import { enUso, interior } from "./repeticiones.js";
 import { controlesDe } from "./control.js";
-import { bloques } from "./xlsform.js";
+import { bloques, enTabla } from "./xlsform.js";
 
 /** { titulo, bloques: [{ seccion, cuando, preguntas: [{ n, texto, ayuda, cuando, clase, opciones, sola, cifras, decimales, unidad, regla, prefijo }] }], comprobaciones: [texto], inicio y final: datos de control }. Las calculadas no se preguntan. */
 export function cuestionario(e) {
@@ -13,7 +13,7 @@ export function cuestionario(e) {
   const cuando = (x) => { const c = saltosDe(x).filter((y) => respuesta(e, y)).map((y) => `${numero.has(y.v) ? `la respuesta ${numero.get(y.v)}` : `"${limpio(variableDe(e, y.v).nombre)}"`} es ${respuesta(e, y, conOpciones(variableDe(e, y.v)))}`); return c.length ? `Solo si ${enLista(c, bastaUna(x) ? "o" : "y")}` : ""; };
   // Lo que se repite va en una tabla: una fila por cada uno y una columna por pregunta
   const repetidas = (v) => repite.filter((r) => r.veces === v.id).map((r) => ({ uno: limpio(r.uno), columnas: r.preguntas.map((p) => ({ texto: limpio(p.pregunta), opciones: p.opciones?.map((o) => limpio(o.rotulo)), ...(saltosDe(p).length && { cuando: `Solo si ${enLista(saltosDe(p).map((c) => `"${nombreVariable(variableDe(interior(r), c.v))}" es ${respuesta(interior(r), c)}`), bastaUna(p) ? "o" : "y")}` }), cifras: p.opciones ? 0 : String(Math.trunc(Math.max(p.maximo, p.noSabe ?? 0))).length, ...(p.clase === "entero" && codigosSinDato(p).length && { nota: `${p.noSabe} si no se sabe` }) })) }));
-  return { titulo: limpio(e.nombre), bloques: partes.map((b) => ({ seccion: b.seccion ? nombreSeccion(b.seccion) : "", cuando: b.seccion ? cuando(b.seccion) : "", preguntas: b.variables.map((v) => ({ n: numero.get(v.id), texto: limpio(v.pregunta), ayuda: limpio(v.ayuda), cuando: cuando(v), clase: v.clase, ...(repite.length && { repite: repetidas(v) }),
+  return { titulo: limpio(e.nombre), bloques: partes.map((b) => ({ seccion: b.seccion ? nombreSeccion(b.seccion) : "", cuando: b.seccion ? cuando(b.seccion) : "", ...(enTabla(e, b.seccion) && { tabla: true }), preguntas: b.variables.map((v) => ({ n: numero.get(v.id), texto: limpio(v.pregunta), ayuda: limpio(v.ayuda), cuando: cuando(v), clase: v.clase, ...(repite.length && { repite: repetidas(v) }),
     ...(conOpciones(v) && { opciones: v.opciones.map((o) => ({ rotulo: limpio(o.rotulo), sola: Boolean(o.sola), ...(o.especifica && { especifica: true }) })) }), ...(v.clase === "entero" && { cifras: String(Math.trunc(Math.max(v.maximo, v.noSabe ?? 0))).length, decimales: Boolean(v.decimales), unidad: limpio(v.unidad), regla: `De ${v.minimo} a ${v.maximo}${codigosSinDato(v).length ? `, o ${v.noSabe} si no se sabe` : ""}` }), ...(v.clase === "codigo" && { cifras: v.cifras, prefijo: limpio(v.prefijo) }) })) })),
   ...Object.fromEntries(["inicio", "final"].map((al) => [al, controlesDe(e, al).filter((c) => c.clase !== "foto").map((c) => ({ clase: c.clase, texto: limpio(c.pregunta), ayuda: limpio(c.ayuda), opciones: c.opciones?.map((o) => limpio(o.rotulo)) }))])),
   comprobaciones: vigentes(e).filter((r) => r.tipo !== "pertenece").map((r) => `${reglaEnTexto(e, r)} (preguntas ${enRegla(r).map((id) => numero.get(id)).join(" y ")}).`) };

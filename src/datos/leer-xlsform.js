@@ -189,7 +189,7 @@ export function leerXlsform(hojas) {
       if (repite || arriba?.repite) { pila.push({ repite: true, nombre }); continue; }
       let propias = condicion(f.relevant, avisos, "de su sección"); const deArriba = saltosDe(arriba?.seccion);
       if (deArriba.length && propias.cond.length && (propias.alguna || bastaUna(arriba.seccion))) { avisos.push(`No se pudo unir la condición de su sección con la de "${arriba.seccion.nombre}": ${f.relevant}`); propias = { cond: [] }; } // una sección dentro de otra se abre con las condiciones de las dos
-      const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, ...(/\b(field|table)-list\b/.test(f.appearance ?? "") && { pantalla: true }) }, f, { nombre: "label" }), [...deArriba, ...propias.cond], propias.alguna || bastaUna(arriba?.seccion));
+      const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, ...(/\b(field|table)-list\b/.test(f.appearance ?? "") && { pantalla: true }), ...(/\btable-list\b/.test(f.appearance ?? "") && { tabla: true }) }, f, { nombre: "label" }), [...deArriba, ...propias.cond], propias.alguna || bastaUna(arriba?.seccion));
       secciones.push(seccion); pila.push({ seccion, avisos }); continue;
     }
     if (/^end[ _](group|repeat)/.test(tipo)) { pila.pop(); continue; }

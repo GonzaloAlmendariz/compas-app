@@ -1,8 +1,9 @@
 // Indicadores modelo: una forma de cálculo de uso común, con sus variables y sus preguntas ya escritas. Se añaden al estudio y se editan como cualquier otro.
 // Los textos son propios. No reproducen la definición de ninguna institución: quien los usa ajusta la pregunta y la meta a su estudio.
 import { clave, idDesde } from "../util.js";
-import { conSaltos, variableDe } from "./estandar.js";
-import { columnaLibre, condicionNueva } from "./editar.js";
+import { proponerPuntos } from "./puntos.js";
+import { conSaltos, esTotal, variableDe } from "./estandar.js";
+import { columnaLibre, condicionNueva, seccionNueva } from "./editar.js";
 
 const SN = ["Sí", "No"], opcion = (rotulos) => { const u = []; return rotulos.map((rotulo) => { const valor = idDesde(rotulo, u); u.push(valor); return { valor, rotulo, ...(rotulo.startsWith("Otr") && { especifica: true }) }; }); };
 const una = (id, nombre, pregunta, rotulos = SN, ayuda = "") => ({ id, clase: "opciones", nombre, pregunta, ayuda, opciones: opcion(rotulos) });
@@ -10,6 +11,10 @@ const numero = (id, nombre, pregunta, minimo, maximo, unidad, ayuda = "") => ({ 
 const divide = (id, nombre, a, b, unidad) => ({ id, clase: "calculada", nombre, pregunta: "", ayuda: "", a, op: "div", b, unidad });
 const resumen = (id, nombre, si, maximo) => ({ ...numero(id, nombre, "", 0, maximo, "niños"), resume: { que: "cumplen", si } });
 const PRACTICAS = [["compost", "Compost", "¿Prepara compost o abono orgánico?"], ["rotacion", "Rotación de cultivos", "¿Rota sus cultivos de un año a otro?"], ["cobertura", "Cobertura del suelo", "¿Cubre el suelo con rastrojo o plantas?"], ["riego_eficiente", "Riego por goteo o aspersión", "¿Riega por goteo o por aspersión?"], ["registro_gastos", "Registro de gastos", "¿Anota los gastos de su producción?"]];
+
+const total = (id, nombre, suman, unidad, media) => ({ id, clase: "calculada", nombre, pregunta: "", ayuda: "", op: "total", suman, ...(media && { media }), unidad });
+const GASTOS = [["gasto_alimentos", "Gasto en alimentos", "¿Cuánto gastó el hogar en alimentos el mes pasado?"], ["gasto_servicios", "Gasto en vivienda y servicios", "¿Cuánto gastó en alquiler, agua, luz, gas y teléfono el mes pasado?"], ["gasto_salud", "Gasto en salud", "¿Cuánto gastó en consultas y medicinas el mes pasado?"], ["gasto_educacion", "Gasto en educación", "¿Cuánto gastó en matrículas, pensiones y útiles el mes pasado?"], ["gasto_transporte", "Gasto en transporte", "¿Cuánto gastó en transporte el mes pasado?"]];
+const ACUERDO = ["Muy en desacuerdo", "En desacuerdo", "De acuerdo", "Muy de acuerdo"], AFIRMACIONES = [["informan", "Informan las decisiones", "La organización informa a tiempo lo que decide."], ["escuchan", "Escuchan opiniones", "En las reuniones se escucha la opinión de todos."], ["cumplen", "Cumplen acuerdos", "La organización cumple lo que acuerda."], ["cuentas", "Rinden cuentas", "La organización explica en qué gasta el dinero."]];
 
 /** nombre y detalle se muestran al elegir. hacer(registros en plural, con mayúscula) → { indicador: { nombre, tipo, ... }, variables }. Una condición es [variable, respuestas] o [variable, signo, número]. */
 export const MODELOS = [
@@ -24,6 +29,10 @@ export const MODELOS = [
     variables: [una("trabaja", "Trabajo", "¿Trabajó la semana pasada, al menos una hora, a cambio de un ingreso?"), { ...numero("ingreso", "Ingreso mensual", "¿Cuánto ganó el mes pasado por su trabajo?", 0, 50000, "soles", "Suma todos sus trabajos."), si: ["trabaja", ["Sí"]] }] }) },
   { id: "persona", nombre: "Una cantidad entre otra, en cada registro", detalle: "Hogares con 3 personas o más por dormitorio", hacer: (V) => ({ indicador: { nombre: `${V} con 3 personas o más por dormitorio`, tipo: "porcentaje", sentido: "baja", cond: [["personas_dormitorio", ">=", 3]] },
     variables: [numero("personas", "Personas en el hogar", "¿Cuántas personas viven en el hogar?", 1, 25, "personas"), numero("dormitorios", "Dormitorios", "¿Cuántos ambientes usan solo para dormir?", 1, 15, "dormitorios"), divide("personas_dormitorio", "Personas por dormitorio", "personas", "dormitorios", "personas")] }) },
+  { id: "gasto", nombre: "Varias cantidades sumadas", detalle: "Gasto mensual por persona del hogar", hacer: () => ({ indicador: { nombre: "Gasto mensual por persona", tipo: "promedio", num: "gasto_persona" },
+    variables: [numero("personas", "Personas en el hogar", "¿Cuántas personas viven en el hogar?", 1, 25, "personas"), ...GASTOS.map(([id, n, p]) => numero(id, n, p, 0, 20000, "soles", "Escribe 0 si no gastó.")), total("gasto_total", "Gasto mensual del hogar", GASTOS.map(([id]) => id), "soles"), divide("gasto_persona", "Gasto por persona", "gasto_total", "personas", "soles")] }) },
+  { id: "escala", nombre: "Escala de varias preguntas", detalle: "Confianza en una organización, de 1 a 4 puntos", hacer: () => ({ indicador: { nombre: "Confianza en la organización", tipo: "promedio", num: "confianza" },
+    variables: [...AFIRMACIONES.map(([id, n, p]) => una(id, n, p, ACUERDO, "Lee la frase y pregunta qué tan de acuerdo está.")), total("confianza", "Puntaje de confianza", AFIRMACIONES.map(([id]) => id), "puntos", true)], seccion: { nombre: "Confianza en la organización", pantalla: true, tabla: true } }) },
   { id: "razon", nombre: "Un total entre otro total", detalle: "Rendimiento: kilos cosechados por hectárea", hacer: () => ({ indicador: { nombre: "Rendimiento por hectárea", tipo: "razon", num: "cosecha", den: "hectareas" },
     variables: [numero("cosecha", "Cosecha", "¿Cuántos kilos obtuvo en la última cosecha?", 0, 200000, "kilos"), { ...numero("hectareas", "Superficie sembrada", "¿Cuántas hectáreas sembró para esa cosecha?", 0, 500, "hectáreas"), decimales: true }] }) },
   { id: "integrantes", nombre: "Porcentaje de personas", detalle: "Niños que asisten a la escuela, de todos los hogares", hacer: () => ({ indicador: { nombre: "Niños de 6 a 16 años que asisten a la escuela", tipo: "razon", pct: true, num: "ninos_asisten", den: "ninos_edad" },
@@ -35,19 +44,22 @@ export const MODELOS = [
 export function conModelo(e, modelo) {
   const m = MODELOS.find((x) => x.id === modelo).hacer(e.varios.replace(/^./, (x) => x.toUpperCase()) || "Registros"), usados = [...e.variables, ...e.indicadores, ...(e.control ?? []), ...(e.repeticiones ?? []).flatMap((r) => [r, ...r.preguntas])].map((x) => x.id), cual = {}, nuevas = [], p = m.repeticion, repite = p && { ...p, id: idDesde(p.id, usados), preguntas: p.preguntas.map(({ tramos: _, ...q }) => ({ ...q, id: idDesde(q.id, usados) })) };
   if (repite) { usados.push(repite.id, ...repite.preguntas.map((q) => q.id)); p.preguntas.forEach((q, k) => { cual[q.id] = repite.preguntas[k]; }); repite.preguntas = repite.preguntas.map(({ solo, ...q }) => (solo ? conSaltos(q, solo.map((c) => { const { id: _, ...y } = condicion(cual, c); return y; })) : q)); }
+  const seccion = m.seccion && { ...seccionNueva(e), ...m.seccion };
   const rotulos = (v) => v.opciones?.map((o) => o.rotulo).join("|");
   for (const v of m.variables) {
     const ya = variableDe(e, v.id) ?? (v.pregunta && e.variables.find((x) => x.clase === v.clase && clave(x.pregunta) === clave(v.pregunta))); // la misma pregunta con otro nombre tampoco se repite
     if (ya && ya.clase === v.clase && rotulos(ya) === rotulos(v) && clave(ya.pregunta) === clave(v.pregunta) && v.clase !== "calculada" && !v.resume) { cual[v.id] = ya; continue; }
     const id = usados.includes(v.id) ? idDesde(v.id, usados) : v.id; usados.push(id);
-    cual[v.id] = { ...v, id, ...(v.clase === "calculada" && { a: cual[v.a].id, b: cual[v.b].id }) };
+    cual[v.id] = { ...v, id, ...(v.clase === "calculada" && (esTotal(v) ? { suman: v.suman.map((x) => cual[x].id) } : { a: cual[v.a].id, b: cual[v.b].id })) };
     if (v.si) { const { id: _, ...c } = condicion(cual, v.si); cual[v.id].si = c; }
     if (v.resume) cual[v.id].maximo = cual[p.veces].maximo;
     if (v.resume) cual[v.id].resume = { grupo: repite.id, que: v.resume.que, si: v.resume.si.map((c) => condicion(cual, c)) };
+    if (seccion) cual[v.id].seccion = seccion.id;
     nuevas.push(cual[v.id]);
   }
+  const conPuntos = new Set(nuevas.filter(esTotal).flatMap((v) => v.suman));
   const i = m.indicador, id = columnaLibre(usados), de = (x) => (x ? cual[x].id : null);
-  return { id, nuevas: nuevas.length, cambio: { ...(repite && { repeticiones: [...(e.repeticiones ?? []), { ...repite, veces: cual[p.veces].id }] }), variables: [...e.variables, ...nuevas], indicadores: [...e.indicadores, { origen: "Equipo técnico", meta: null, une: "todas", ...i, id, cond: (i.cond ?? []).map((c) => condicion(cual, c)), base: (i.base ?? []).map((c) => condicion(cual, c)), num: de(i.num), den: de(i.den) }] } };
+  return { id, nuevas: nuevas.length, cambio: { ...(seccion && nuevas.length && { secciones: [...(e.secciones ?? []), seccion] }), ...(repite && { repeticiones: [...(e.repeticiones ?? []), { ...repite, veces: cual[p.veces].id }] }), variables: [...e.variables, ...nuevas].map((v) => (conPuntos.has(v.id) ? proponerPuntos(v) : v)), indicadores: [...e.indicadores, { origen: "Equipo técnico", meta: null, une: "todas", ...i, id, cond: (i.cond ?? []).map((c) => condicion(cual, c)), base: (i.base ?? []).map((c) => condicion(cual, c)), num: de(i.num), den: de(i.den) }] } };
 }
 function condicion(cual, [id, x, n]) {
   const v = cual[id], c = condicionNueva(v);

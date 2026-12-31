@@ -18,6 +18,13 @@ export const LISTA_LARGA = 10;
 /** Una sección puede ir en una sola pantalla, salvo que tenga algo que se repite: KoboCollect no lo muestra dentro de otra pantalla. */
 export const enUnaPantalla = (e, s) => Boolean(s?.pantalla) && !seRepiteEn(e, s);
 export const seRepiteEn = (e, s) => enUso(e).some((r) => variableDe(e, r.veces)?.seccion === s.id);
+/** Las preguntas de una sección que van en una tabla: una fila por pregunta y una columna por respuesta. Vacío si alguna no cabe en ella. */
+export function filasDeTabla(e, s) {
+  const l = enFormulario(e).filter((v) => v.seccion === s?.id && v.clase !== "calculada"), forma = (v) => JSON.stringify(v.opciones?.map((x) => [x.valor, limpio(x.rotulo), Boolean(x.sinDato)]));
+  return l.length > 1 && l.every((v) => v.clase === "opciones" && !v.si && !v.segun && v.opciones.length <= 7 && !laQuePide(v) && forma(v) === forma(l[0])) ? l : [];
+}
+/** Si una sección se muestra como tabla. */
+export const enTabla = (e, s) => Boolean(s?.tabla) && enUnaPantalla(e, s) && filasDeTabla(e, s).length > 0;
 const S = (id) => `\${${id}}`;
 const o = (a) => (a.length > 1 ? `(${a.join(" or ")})` : a[0]);
 const OP = { div: "div", por: "*", mas: "+", menos: "-" };
@@ -117,6 +124,7 @@ function enUnIdioma(e, version) {
   usados.push(...e.variables.filter(laQuePide).map((v) => campoDe(e, v)));
   const repite = enUso(e), sumas = new Map(), sinSuma = new Map(); usados.push(...repite.flatMap((r) => [r.id, ...r.preguntas.map((p) => p.id)]));
   const reglas = restricciones(e), limite = (v, propia, mensaje) => { const r = reglas.get(v.id) ?? []; return [[propia, ...r.map((x) => x.expresion)].filter(Boolean).join(" and "), [mensaje, ...r.map((x) => x.mensaje)].filter(Boolean).join(" ")]; };
+  const deTabla = new Map((e.secciones ?? []).filter((s) => enTabla(e, s)).flatMap((s) => { const l = filasDeTabla(e, s); return l.map((v) => [v.id, l[0].id]); })), listaDe = (v) => `${deTabla.get(v.id) ?? v.id}_op`; // en una tabla, todas usan la misma lista
   const aspecto = new Map(); // fila de survey → cómo se muestra
   const filtros = new Map(); // fila de survey → qué opciones de su lista se muestran
   const pregunta = (v) => {
@@ -124,10 +132,10 @@ function enUnIdioma(e, version) {
     if (v.resume) { const { veces } = repite.find((r) => r.id === v.resume.grupo); survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(veces)} != ''${sinSuma.has(v.id) ? ` and sum(${S(sinSuma.get(v.id))}) = 0` : ""}, sum(${S(sumas.get(v.id))}), '')`]); return; }
     if (conOpciones(v)) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
-      survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, ...limite(v, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? avisoDe(e, "sola", { respuesta: enLista(solas.map((x) => `"${limpio(x.rotulo)}"`)) }) : ""), ""]);
+      survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${listaDe(v)}`, ...comun, "", rel, ...limite(v, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? avisoDe(e, "sola", { respuesta: enLista(solas.map((x) => `"${limpio(x.rotulo)}"`)) }) : ""), ""]);
       if (v.opciones.length > LISTA_LARGA) aspecto.set(survey.length - 1, "minimal autocomplete");
       const otra = listaSegun(e, v); if (otra) filtros.set(survey.length - 1, `${v.opciones.some((x) => !x.de) ? `${DEPENDE} = '' or ` : ""}${DEPENDE} = ${S(otra.id)}`);
-      for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo), ...(otra ? [x.de ?? ""] : [])]);
+      if (listaDe(v) === `${v.id}_op`) for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo), ...(otra ? [x.de ?? ""] : [])]);
       const pide = laQuePide(v); if (pide) survey.push(["text", campoDe(e, v), preguntaDe(e, pide), "", "", cumpleX(e, { v: v.id, vals: [pide.valor] }), "", "", ""]);
     } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, limitesX(v), avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", formatoDe(v), ""]);
@@ -136,7 +144,7 @@ function enUnIdioma(e, version) {
   };
   const control = filasDeControl(e, usados); survey.push(...control.antes); choices.push(...control.opciones);
   for (const { seccion: s, variables } of bloques(e)) {
-    if (s) { const n = idDesde(`s ${s.nombre}`, usados); usados.push(n); survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s), "", "", ""]); if (enUnaPantalla(e, s)) aspecto.set(survey.length - 1, "field-list"); }
+    if (s) { const n = idDesde(`s ${s.nombre}`, usados); usados.push(n); survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s), "", "", ""]); if (enUnaPantalla(e, s)) aspecto.set(survey.length - 1, enTabla(e, s) ? "table-list" : "field-list"); }
     variables.forEach(pregunta);
     if (s) survey.push(["end_group", "", "", "", "", "", "", "", ""]);
   }
@@ -148,7 +156,7 @@ function enUnIdioma(e, version) {
   const conLista = [...e.variables, ...repite.flatMap((r) => r.preguntas)].filter((v) => v.opciones);
   if (conLista.some((v) => codigosSinDato(v).length)) { const j = choices[0].length, si = new Set(conLista.flatMap((v) => codigosSinDato(v).map((y) => `${v.id}_op ${y}`))); choices.forEach((f, k) => { f[j] = k ? (si.has(`${f[0]} ${f[1]}`) ? "yes" : "") : "sin_dato"; }); } // Kobo no la usa: queda para leer el formulario de nuevo
   if (aspecto.size) { const j = survey[0].length; survey.forEach((f, k) => { f[j] = k ? aspecto.get(k) ?? "" : "appearance"; }); }
-  const porPantallas = [...aspecto.values()].includes("field-list"); // en la versión web hace falta decirlo para que cada sección sea una pantalla
+  const porPantallas = [...aspecto.values()].some((x) => /-list$/.test(x)); // en la versión web hace falta decirlo para que cada sección sea una pantalla
   return [
     { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...(repite.length ? [16] : []), ...(filtros.size ? [36] : []), ...(aspecto.size ? [22] : [])] },
     { nombre: "choices", filas: choices, anchos: [24, 20, 28, ...(filtros.size ? [20] : [])] },
