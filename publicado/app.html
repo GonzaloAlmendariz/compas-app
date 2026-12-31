@@ -17515,16 +17515,17 @@ p > .boton--enlace { min-height: 24px; }
       else if (v.resume.que === "cumplen" && v.resume.si.some((c) => !completa(c))) er(`Falta la respuesta de una condición de ${n3}`, v.id);
       else if (v.resume.que === "cumplen" && v.resume.si.some((c) => c.vals?.some((x2) => codigosSinDato(variableDe(interior(r2), c.v)).includes(x2)))) er(`Una condición de ${n3} usa una respuesta que cuenta como sin dato`, v.id);
     }
-    for (const r2 of repeticionesDe(e3).filter((x2) => dentro4.some((v) => v.resume?.grupo === x2.id))) {
+    for (const r2 of repeticionesDe(e3).filter((x2) => dentro4.some((v) => v.resume?.grupo === x2.id) || usadasEn(x2, [], true).length)) {
+      const van = usadasEn(r2, dentro4, true);
       const en = `en lo que se pregunta por cada ${nombreRepeticion(r2)}`, p2 = (t) => er(`${t}, ${en}`, r2.veces);
       if (!limpio(r2.uno) || !limpio(r2.varios)) er("Falta decir qué se repite, en singular y en plural", r2.veces);
-      for (const q of usadasEn(r2, dentro4)) {
+      for (const q of van) {
         const n3 = `"${nombreVariable(q)}"`;
         if (!limpio(q.pregunta)) p2(`Falta la pregunta de ${n3}`);
         if (q.clase === "entero" && !(Number.isFinite(q.minimo) && Number.isFinite(q.maximo) && q.minimo < q.maximo)) p2(`${n3} necesita un mínimo menor que el máximo`);
         const hasta2 = q.nace && variableDe(e3, q.nace.hasta);
         if (q.nace && !hasta2?.fecha) p2(`Falta la fecha hasta la que se cuenta ${n3}`);
-        else if (hasta2 && usadasEn(r2, dentro4).some((x2) => saltosDe(x2).some((c) => c.v === q.id)) && dentro4.indexOf(hasta2) > dentro4.indexOf(variableDe(e3, r2.veces))) p2(`"${nombreVariable(hasta2)}" debe ir antes, porque una condición usa ${n3}`);
+        else if (hasta2 && van.some((x2) => saltosDe(x2).some((c) => c.v === q.id)) && dentro4.indexOf(hasta2) > dentro4.indexOf(variableDe(e3, r2.veces))) p2(`"${nombreVariable(hasta2)}" debe ir antes, porque una condición usa ${n3}`);
         if (saltosDe(q).some((c) => !variableDe(interior(r2), c.v) || !completa(c))) p2(`Falta la respuesta que abre ${n3}`);
         if (saltosDe(q).some((c) => c.vals?.some((x2) => codigosSinDato(variableDe(interior(r2), c.v)).includes(x2)))) p2(`La condición de ${n3} usa una respuesta que cuenta como sin dato`);
         if (q.clase === "entero" && codigosSinDato(q).some((x2) => !(x2 < q.minimo || x2 > q.maximo))) p2(`En ${n3}, el código de "${q.noSabe < q.minimo || q.noSabe > q.maximo ? "no responde" : "no sabe"}" debe quedar fuera de ${q.minimo} a ${q.maximo}`);
@@ -17906,7 +17907,7 @@ p > .boton--enlace { min-height: 24px; }
   var conNoSabe = (v) => v?.noSabe !== void 0 && v.noSabe !== null;
   var codigosSinDato = (v) => conOpciones(v) ? v.opciones.filter((o3) => o3.sinDato).map((o3) => o3.valor) : v?.clase === "entero" ? [v.noSabe, v.noResponde].filter((n3) => n3 !== void 0 && n3 !== null) : [];
   var diceNoSabe = (t) => /^(no (sabe|responde|opina|precisa|recuerda|contesta|quiere|desea)|ns|nr|ns[ /-]*n[rc]|prefiere no|se niega|do ?n.?t know|does ?n.?t know|do not know|refuse[sd]?|no (answer|response)|prefers? not|dk|sin (respuesta|dato|informacion)|rechaza)([^a-z]|$)/.test(clave(t));
-  var enCondiciones = (e3, id, valor2) => [...e3.indicadores.flatMap((i2) => [...i2.cond, ...i2.base]), ...e3.variables.flatMap((v) => [...saltosDe(v), ...esConteo(v) ? v.cuentan : []]), ...(e3.secciones ?? []).flatMap(saltosDe), ...(e3.control ?? []).flatMap(saltosDe)].some((c) => c.v === id && c.vals?.includes(valor2));
+  var enCondiciones = (e3, id, valor2) => [...e3.indicadores.flatMap((i2) => [...i2.cond, ...i2.base]), ...e3.variables.flatMap((v) => [...saltosDe(v), ...esConteo(v) ? v.cuentan : []]), ...(e3.secciones ?? []).flatMap(saltosDe), ...(e3.control ?? []).flatMap(saltosDe), ...(e3.reglas ?? []).flatMap((r2) => [r2.si, r2.debe])].some((c) => c?.v === id && c.vals?.includes(valor2));
   var aDato = (v, valor2) => {
     const c = valor2 === null || valor2 === void 0 ? [] : codigosSinDato(v);
     return !c.length ? valor2 : (v.clase === "multiple" ? String(valor2).split(" ").some((x2) => c.includes(x2)) : c.includes(valor2)) ? null : valor2;
@@ -29510,10 +29511,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       l.map((o3) => {
         const usa = !o3.sinDato && usada(o3.valor);
         return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "casilla", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { type: "checkbox", checked: Boolean(o3.sinDato), disabled: usa, title: usa ? "La usa una condición" : void 0, onChange: (x2) => alMarcar(o3.valor, x2.target.checked) }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { type: "checkbox", checked: Boolean(o3.sinDato), disabled: usa, title: usa ? "La usa una condición o una regla" : void 0, onChange: (x2) => alMarcar(o3.valor, x2.target.checked) }),
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("span", { children: [
             o3.rotulo,
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: usa ? "La usa una condición" : o3.sinDato ? "No suma ni resta. La cifra dice cuántos son" : "Ahora es una respuesta más y entra a la base" })
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("small", { children: usa ? "La usa una condición o una regla" : o3.sinDato ? "No suma ni resta. La cifra dice cuántos son" : "Ahora es una respuesta más y entra a la base" })
           ] })
         ] }, o3.valor);
       })
@@ -29569,7 +29570,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         otro.pedidas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { children: [
           "En ",
           enLista(otro.pedidas.map((n3) => `"${n3}"`)),
-          " una condición la usa y sigue como respuesta."
+          " una condición o una regla la usa y sigue como respuesta."
         ] }),
         otro.cambian.length > 0 && medicionesConDatos(e3).length > 0 && (cifras3.length ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("ul", { children: cifras3.map((c) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("li", { children: [
           c.nombre,

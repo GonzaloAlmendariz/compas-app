@@ -24,6 +24,10 @@ test("no sabe por estudio: cambia la cifra, respeta la que una condición pide y
   const cifra = (x) => { const f = armarFuente(x, { hoja: { nombre: "h", filas: [["c", "a"], ["1", "Sí"], ["2", "No"], ["3", "No sabe"]] }, columnas: { codigo: 0, agua: 1 }, nombre: "f", archivo: "f.csv", medicion: "base", pregunta: "igual" }), y = { ...x, fuentes: [f] }; return calcular(conIndicador(y, "i_a"), ordenar(y), "base"); };
   assert.deepEqual([cifra(e), cifra(r.e)].map((c) => [c.si, c.conDato, c.sinDato]), [[1, 3, 0], [1, 2, 1]]);
 });
+test("no sabe por estudio: si una regla de coherencia la nombra, sigue como respuesta y la contradicción se ve", () => {
+  const e = { ...base(), indicadores: [{ ...base().indicadores[0], cond: [{ id: "c", v: "gas", vals: ["si"] }] }], reglas: [{ id: "r1", tipo: "implica", si: { v: "agua", vals: ["ns"] }, debe: { v: "luz", vals: ["no"] }, mensaje: "" }] }, r = contarNoSabe(e, "sinDato");
+  assert.deepEqual([r.pedidas, r.cambian, marcas(r.e)], [["Agua"], ["Luz"], [null, true, true]]); assert.deepEqual(contarNoSabe({ ...e, reglas: [{ id: "r1", tipo: "implica", si: null, debe: null }] }, "sinDato").cambian, ["Agua", "Luz"]);
+});
 test("no sabe por estudio: vale para lo que llega después, y no para lo que alguien decidió aparte", () => {
   const e = contarNoSabe(base(), "sinDato").e, llega = (x) => alLlegar(e, x), ultima = (x) => x.variables.at(-1).opciones.at(-1).sinDato;
   assert.equal(ultima(llega({ ...e, variables: [...e.variables, v("tv", "Tele")] })), true); assert.equal(ultima(alLlegar(base(), { ...base(), variables: [...base().variables, v("tv", "Tele")] })), undefined);
@@ -43,6 +47,6 @@ test("no sabe por estudio: la ficha en Excel lo lleva, con sus excepciones, y se
 test("no sabe por estudio: el panel muestra qué cambia antes de aplicarlo", async () => {
   const f = (x) => armarFuente(x, { hoja: { nombre: "h", filas: [["c", "a"], ["1", "Sí"], ["2", "No"], ["3", "No sabe"]] }, columnas: { codigo: 0, agua: 1 }, nombre: "f", archivo: "f.csv", medicion: "base", pregunta: "igual" }), b = base();
   const e = { ...b, fuentes: [{ ...f(b), id: "f1" }] }, a = await abrirApp({ hash: "#estandar", guardado: JSON.stringify({ formato: 1, ficha: { secciones: [] }, registros: [], correcciones: [], decisiones: {}, estudio: e }) }), radio = () => [...a.d.querySelectorAll(".no-sabe input")].at(-1);
-  await a.pulsar(radio()); assert.match(a.texto(".no-sabe"), /Cambia en 1 pregunta: "Agua"/); assert.match(a.texto(".no-sabe"), /En "Luz" una condición la usa/); assert.match(a.texto(".no-sabe"), /de 33.3\s% a 50.0\s%/);
+  await a.pulsar(radio()); assert.match(a.texto(".no-sabe"), /Cambia en 1 pregunta: "Agua"/); assert.match(a.texto(".no-sabe"), /En "Luz" una condición o una regla la usa/); assert.match(a.texto(".no-sabe"), /de 33.3\s% a 50.0\s%/);
   await a.pulsar("Aplicar"); assert.equal(a.trabajo().estudio.noSabe, "sinDato"); assert.equal(a.trabajo().estudio.variables[1].opciones[2].sinDato, true); await a.pulsar("Deshacer"); assert.equal(a.trabajo().estudio.noSabe, undefined); assert.deepEqual(a.errores, []); a.w.close();
 });

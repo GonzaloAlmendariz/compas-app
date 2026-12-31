@@ -264,8 +264,8 @@ const conNoSabe = (v) => v?.noSabe !== undefined && v.noSabe !== null;
 export const codigosSinDato = (v) => (conOpciones(v) ? v.opciones.filter((o) => o.sinDato).map((o) => o.valor) : v?.clase === "entero" ? [v.noSabe, v.noResponde].filter((n) => n !== undefined && n !== null) : []);
 /** Textos con que un cuestionario dice que no hay respuesta. Solo se ofrece contarlos como sin dato: a veces son la respuesta que interesa. */
 export const diceNoSabe = (t) => /^(no (sabe|responde|opina|precisa|recuerda|contesta|quiere|desea)|ns|nr|ns[ /-]*n[rc]|prefiere no|se niega|do ?n.?t know|does ?n.?t know|do not know|refuse[sd]?|no (answer|response)|prefers? not|dk|sin (respuesta|dato|informacion)|rechaza)([^a-z]|$)/.test(clave(t));
-/** Si alguna condición del estudio usa esa opción. */
-export const enCondiciones = (e, id, valor) => [...e.indicadores.flatMap((i) => [...i.cond, ...i.base]), ...e.variables.flatMap((v) => [...saltosDe(v), ...(esConteo(v) ? v.cuentan : [])]), ...(e.secciones ?? []).flatMap(saltosDe), ...(e.control ?? []).flatMap(saltosDe)].some((c) => c.v === id && c.vals?.includes(valor));
+/** Si alguna condición o regla de coherencia del estudio usa esa opción. */
+export const enCondiciones = (e, id, valor) => [...e.indicadores.flatMap((i) => [...i.cond, ...i.base]), ...e.variables.flatMap((v) => [...saltosDe(v), ...(esConteo(v) ? v.cuentan : [])]), ...(e.secciones ?? []).flatMap(saltosDe), ...(e.control ?? []).flatMap(saltosDe), ...(e.reglas ?? []).flatMap((r) => [r.si, r.debe])].some((c) => c?.v === id && c.vals?.includes(valor));
 /** El valor como entra a las cuentas: null si es uno de esos códigos. */
 export const aDato = (v, valor) => { const c = valor === null || valor === undefined ? [] : codigosSinDato(v); return !c.length ? valor : (v.clase === "multiple" ? String(valor).split(" ").some((x) => c.includes(x)) : c.includes(valor)) ? null : valor; };
 

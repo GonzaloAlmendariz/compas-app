@@ -100,16 +100,17 @@ export function erroresDeRepeticion(e, dentro) {
     else if (v.resume.que === "cumplen" && v.resume.si.some((c) => !completa(c))) er(`Falta la respuesta de una condición de ${n}`, v.id);
     else if (v.resume.que === "cumplen" && v.resume.si.some((c) => c.vals?.some((x) => codigosSinDato(variableDe(interior(r), c.v)).includes(x)))) er(`Una condición de ${n} usa una respuesta que cuenta como sin dato`, v.id);
   }
-  for (const r of repeticionesDe(e).filter((x) => dentro.some((v) => v.resume?.grupo === x.id))) {
+  for (const r of repeticionesDe(e).filter((x) => dentro.some((v) => v.resume?.grupo === x.id) || usadasEn(x, [], true).length)) {
+    const van = usadasEn(r, dentro, true); // también las que solo se conservan: van en el formulario
     const en = `en lo que se pregunta por cada ${nombreRepeticion(r)}`, p = (t) => er(`${t}, ${en}`, r.veces);
     if (!limpio(r.uno) || !limpio(r.varios)) er("Falta decir qué se repite, en singular y en plural", r.veces);
-    for (const q of usadasEn(r, dentro)) {
+    for (const q of van) {
       const n = `"${nombreVariable(q)}"`;
       if (!limpio(q.pregunta)) p(`Falta la pregunta de ${n}`);
       if (q.clase === "entero" && !(Number.isFinite(q.minimo) && Number.isFinite(q.maximo) && q.minimo < q.maximo)) p(`${n} necesita un mínimo menor que el máximo`);
       const hasta = q.nace && variableDe(e, q.nace.hasta);
       if (q.nace && !hasta?.fecha) p(`Falta la fecha hasta la que se cuenta ${n}`);
-      else if (hasta && usadasEn(r, dentro).some((x) => saltosDe(x).some((c) => c.v === q.id)) && dentro.indexOf(hasta) > dentro.indexOf(variableDe(e, r.veces))) p(`"${nombreVariable(hasta)}" debe ir antes, porque una condición usa ${n}`);
+      else if (hasta && van.some((x) => saltosDe(x).some((c) => c.v === q.id)) && dentro.indexOf(hasta) > dentro.indexOf(variableDe(e, r.veces))) p(`"${nombreVariable(hasta)}" debe ir antes, porque una condición usa ${n}`);
       if (saltosDe(q).some((c) => !variableDe(interior(r), c.v) || !completa(c))) p(`Falta la respuesta que abre ${n}`);
       if (saltosDe(q).some((c) => c.vals?.some((x) => codigosSinDato(variableDe(interior(r), c.v)).includes(x)))) p(`La condición de ${n} usa una respuesta que cuenta como sin dato`);
       if (q.clase === "entero" && codigosSinDato(q).some((x) => !(x < q.minimo || x > q.maximo))) p(`En ${n}, el código de "${q.noSabe < q.minimo || q.noSabe > q.maximo ? "no responde" : "no sabe"}" debe quedar fuera de ${q.minimo} a ${q.maximo}`);

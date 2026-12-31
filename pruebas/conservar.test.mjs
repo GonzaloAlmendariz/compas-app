@@ -34,6 +34,10 @@ test("conservar: una por una se decide cuáles quedan, y la que abre otra pregun
   assert.deepEqual(enFormulario(e.e).map((v) => v.id), ["codigo", "huerto", "surcos", "luz", "personas"]); // el huerto abre los surcos, y las personas cuentan las edades
   const f = conservar(e.e, ["surcos"], false).e; assert.deepEqual(enFormulario(f).map((v) => v.id), ["codigo", "luz", "personas"]); assert.equal(contarSinUso(f), "1 va en el formulario y 3 no.");
 });
+test("conservar: una pregunta por integrante que solo se conserva también se revisa antes de descargar", () => {
+  const e = traer(true), con = (c) => ({ ...e, repeticiones: e.repeticiones.map((r) => ({ ...r, preguntas: r.preguntas.map((p) => ({ ...p, ...c })) })) }), textos = (x) => validarEstandar(x).map((y) => y.texto).join();
+  assert.match(textos(con({ minimo: 20, maximo: 10 })), /necesita un mínimo menor que el máximo/); assert.equal(textos(con({ minimo: 20, maximo: 10, conserva: undefined })), "");
+});
 test("conservar: la ficha en Excel y el propio XLSForm lo devuelven", () => {
   const e = traer(true), x = fichaDesdeHojas(hojasDeFicha(e)); assert.deepEqual(filas({ ...e, ...x }), filas(e));
   const otra = leerXlsform(xlsform(e, "1")); assert.deepEqual(otra.preguntas.map((p) => p.variable.id), ["huerto", "surcos", "luz", "personas"]);
