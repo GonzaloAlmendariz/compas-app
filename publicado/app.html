@@ -21575,7 +21575,8 @@ p > .boton--enlace { min-height: 24px; }
     const { hoja: hoja2, usadas } = tablaDe(ficha, hojas);
     if (!hoja2?.filas.length) throw new Error("El archivo está vacío");
     const encabezados = hoja2.filas[0].map(limpio), lugares = columnasDe(ficha, encabezados, opciones2), faltan = lugares.filter((l) => l.i < 0);
-    if (!lugares.some((l) => !l.campo && l.i >= 0) && !opciones2.elegidas) throw new Error("Ninguna columna del archivo corresponde a los criterios de la ficha. Revisa que sea la exportación del mismo formulario");
+    const sinCriterios = !lugares.some((l) => !l.campo && l.i >= 0);
+    if (sinCriterios && !opciones2.elegidas && !(opciones2.porElegir && lugares.some((l) => l.campo && l.i >= 0) && encabezados.some((h, i2) => h && !h.startsWith("_") && !lugares.some((l) => l.i === i2)))) throw new Error("Ninguna columna del archivo corresponde a los criterios de la ficha. Revisa que sea la exportación del mismo formulario");
     const [iUuid, iId, iEnvio] = ["_uuid", "_id", "_submission_time"].map((c) => ubicar(encabezados, c));
     let sinIdentificador = false;
     const registros = hoja2.filas.slice(1).filter((f) => f.some((v) => limpio(v))).map((f) => {
@@ -21597,7 +21598,8 @@ p > .boton--enlace { min-height: 24px; }
       hoja: hoja2.nombre,
       otrasHojas: hojas.filter((h) => !usadas.includes(h)).map((h) => h.nombre).filter((n3) => !/^(Etiquetas|Nombres) de las variables$/.test(n3)),
       totales: hoja2.totales ?? 0,
-      sinIdentificador
+      sinIdentificador,
+      sinCriterios
     };
   }
 
@@ -22866,7 +22868,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       poner4(null);
       try {
         const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer()));
-        poner4({ nombre: f.name, hojas, ...interpretar(trabajo.ficha, hojas, { guardadas: trabajo.columnas }) });
+        poner4({ nombre: f.name, hojas, ...interpretar(trabajo.ficha, hojas, { guardadas: trabajo.columnas, porElegir: true }) });
         elegirModo("reemplazar");
       } catch (e3) {
         ponerError(`${f.name}: ${e3.message}. ${trabajo.registros.length ? "Los registros cargados no cambiaron." : ""}`);
@@ -22998,7 +23000,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Columnas, { previa, alElegir: elegirColumna }),
           previa.sinIdentificador && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { children: "El archivo no trae la columna _uuid ni _id. Si un registro cambia en Kobo, la app lo tomará como uno nuevo." }) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "botones", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(Boton, { tipo: "principal", onClick: aplicar, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(Boton, { tipo: "principal", motivo: previa.sinCriterios ? "Falta elegir la columna de al menos un criterio" : "", onClick: aplicar, children: [
               "Cargar ",
               contar2(previa.registros.length, "registro", "registros")
             ] }),

@@ -67,15 +67,17 @@ function columnasDe(ficha, encabezados, { elegidas = {}, guardadas = {} }) {
 
 /**
  * @param hojas salida de leerArchivo
- * @param opciones { elegidas: { [columna de la ficha]: encabezado del archivo, o "" si no está }, guardadas: { [columna]: [encabezados de cargas anteriores] } }
+ * @param opciones { elegidas: { [columna de la ficha]: encabezado del archivo, o "" si no está }, guardadas: { [columna]: [encabezados de cargas anteriores] }, porElegir: true si las columnas se pueden elegir después }
  * Un archivo de SPSS o Stata trae los mismos datos en dos hojas: la que no se usa no se avisa.
- * @returns { registros, columnas: [{ columna, nombre, encabezado, por }], encabezados, faltan, hoja, otrasHojas, totales, sinIdentificador }
+ * @returns { registros, columnas: [{ columna, nombre, encabezado, por }], encabezados, faltan, hoja, otrasHojas, totales, sinIdentificador, sinCriterios }
  */
 export function interpretar(ficha, hojas, opciones = {}) {
   const { hoja, usadas } = tablaDe(ficha, hojas);
   if (!hoja?.filas.length) throw new Error("El archivo está vacío");
   const encabezados = hoja.filas[0].map(limpio), lugares = columnasDe(ficha, encabezados, opciones), faltan = lugares.filter((l) => l.i < 0);
-  if (!lugares.some((l) => !l.campo && l.i >= 0) && !opciones.elegidas) throw new Error("Ninguna columna del archivo corresponde a los criterios de la ficha. Revisa que sea la exportación del mismo formulario");
+  // Sin criterios pero con datos de identificación, quien muestra la vista previa deja elegir las columnas
+  const sinCriterios = !lugares.some((l) => !l.campo && l.i >= 0);
+  if (sinCriterios && !opciones.elegidas && !(opciones.porElegir && lugares.some((l) => l.campo && l.i >= 0) && encabezados.some((h, i) => h && !h.startsWith("_") && !lugares.some((l) => l.i === i)))) throw new Error("Ninguna columna del archivo corresponde a los criterios de la ficha. Revisa que sea la exportación del mismo formulario");
   const [iUuid, iId, iEnvio] = ["_uuid", "_id", "_submission_time"].map((c) => ubicar(encabezados, c));
   let sinIdentificador = false;
   const registros = hoja.filas.slice(1).filter((f) => f.some((v) => limpio(v))).map((f) => {
@@ -87,5 +89,5 @@ export function interpretar(ficha, hojas, opciones = {}) {
   });
   if (!registros.length) throw new Error("El archivo tiene encabezados y ningún registro");
   return { registros, columnas: lugares.map((l) => ({ columna: l.columna, nombre: l.nombre, encabezado: l.i < 0 ? "" : encabezados[l.i], por: l.por })), encabezados: encabezados.filter((h) => h && !h.startsWith("_")), faltan: faltan.map((l) => l.columna),
-    hoja: hoja.nombre, otrasHojas: hojas.filter((h) => !usadas.includes(h)).map((h) => h.nombre).filter((n) => !/^(Etiquetas|Nombres) de las variables$/.test(n)), totales: hoja.totales ?? 0, sinIdentificador };
+    hoja: hoja.nombre, otrasHojas: hojas.filter((h) => !usadas.includes(h)).map((h) => h.nombre).filter((n) => !/^(Etiquetas|Nombres) de las variables$/.test(n)), totales: hoja.totales ?? 0, sinIdentificador, sinCriterios };
 }

@@ -52,7 +52,7 @@ export function Archivo({ calculo, ir }) {
     ponerError(""); poner(null);
     try {
       const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer()));
-      poner({ nombre: f.name, hojas, ...interpretar(trabajo.ficha, hojas, { guardadas: trabajo.columnas }) });
+      poner({ nombre: f.name, hojas, ...interpretar(trabajo.ficha, hojas, { guardadas: trabajo.columnas, porElegir: true }) });
       elegirModo("reemplazar");
     } catch (e) { ponerError(`${f.name}: ${e.message}. ${trabajo.registros.length ? "Los registros cargados no cambiaron." : ""}`); }
   };
@@ -101,7 +101,7 @@ export function Archivo({ calculo, ir }) {
             {trabajo.correcciones.length > 0 && <p>Las correcciones hechas en la app se mantienen en los registros que siguen en el archivo.</p>}
             <Columnas previa={previa} alElegir={elegirColumna} />
             {previa.sinIdentificador && <div className="aviso aviso--medio"><div><p>El archivo no trae la columna _uuid ni _id. Si un registro cambia en Kobo, la app lo tomará como uno nuevo.</p></div></div>}
-            <div className="botones"><Boton tipo="principal" onClick={aplicar}>Cargar {contar(previa.registros.length, "registro", "registros")}</Boton><Boton onClick={() => poner(null)}>Cancelar</Boton></div>
+            <div className="botones"><Boton tipo="principal" motivo={previa.sinCriterios ? "Falta elegir la columna de al menos un criterio" : ""} onClick={aplicar}>Cargar {contar(previa.registros.length, "registro", "registros")}</Boton><Boton onClick={() => poner(null)}>Cancelar</Boton></div>
           </div>
         )}
       </section>

@@ -27,6 +27,14 @@ test("dos columnas parecidas al mismo dato no se eligen", () => {
   const filas = [["codigo_productor", "Nombre del padre", "Nombre de la madre", "g_cuaderno"], ["P-1", "a", "b", "si"]], r = interpretar(FICHA, [{ nombre: "x", filas }]);
   assert.equal(columna(r, "nombre_productor").encabezado, "");
 });
+test("sin ningún criterio reconocido, las columnas se eligen antes de cargar", async () => {
+  const filas = [["Cód.", "Nombres y apellidos", "Mapa"], ["P-1", "Ana", "Sí"]], hojas = [{ nombre: "x", filas }];
+  assert.throws(() => interpretar(FICHA, hojas), /Ninguna columna/);
+  assert.throws(() => interpretar(FICHA, [{ nombre: "x", filas: [["otra", "cosa"], ["1", "2"]] }], { porElegir: true }), /Ninguna columna/);
+  assert.equal(interpretar(FICHA, hojas, { porElegir: true }).sinCriterios, true);
+  assert.throws(() => interpretar(FICHA, [{ nombre: "x", filas: filas.map((f) => f.slice(0, 2)) }], { porElegir: true }), /Ninguna columna/); // sin columnas libres no hay qué elegir
+  const r = interpretar(FICHA, hojas, { elegidas: { g_croquis: "Mapa" } }); assert.equal(r.sinCriterios, false); assert.equal(r.registros[0].valores.g_croquis, "Sí");
+});
 test("escrituras: una decisión vale para todas las iguales, el registro no cambia y se puede retirar", () => {
   const { registros } = leer({ elegidas: { g_riego: "Riego" } }), copia = structuredClone(registros), antes = procesar(FICHA, { registros }, HOY), l = escriturasRepetidas(FICHA, antes.abiertos);
   assert.deepEqual(l.map((x) => [x.texto, x.n, x.criterios, x.propuesta]), [["Cumple", 5, 4, ""], ["No cumple", 2, 2, "No"], ["Sí.", 2, 1, "Sí"]]);
@@ -48,6 +56,8 @@ test("escrituras: una que nombra dos opciones no se propone, y un criterio que n
 test("en la app: se elige la columna, se recuerda, y una escritura se resuelve para todas a la vez", async () => {
   const a = await abrirApp({ hash: "#archivo" }), guardado = () => JSON.parse(a.w.localStorage.getItem("compas.trabajo"));
   const csv = (n) => Buffer.from(["Cód.;Nombre;Región;Tipo;Fecha;Cuaderno;Mapa", `Z-${n};Ana;Cumbre;Agrícola;2026-10-05;Cumple;Cumple`, `Z-${n + 1};Luz;Cumbre;Agrícola;2026-10-06;Cumple;No`].join("\n"));
+  await a.archivo("Archivo exportado de Kobo", "otra.csv", Buffer.from("Cód.;Nombre;Mapa\nY-1;Ana;Cumple")); const cargar = () => [...a.d.querySelectorAll("button")].find((b) => b.textContent === "Cargar 1 registro");
+  assert.equal(cargar().disabled, true); assert.match(a.texto(".previa"), /Falta elegir la columna de al menos un criterio/); await a.escribir("¿Tiene un croquis actualizado", "Mapa"); assert.equal(cargar().disabled, false); await a.pulsar("Cancelar");
   await a.archivo("Archivo exportado de Kobo", "visitas.csv", csv(1)); assert.match(a.texto(".columnas-archivo"), /Se propone por su nombre/);
   await a.escribir("¿Tiene un croquis actualizado", "Mapa"); assert.equal(a.campo("¿Tiene un croquis actualizado").value, "Mapa"); await a.pulsar("Cargar 2 registros");
   assert.deepEqual(guardado().columnas.codigo_productor, ["Cód."]); const e = Object.values(guardado().columnas); assert.ok(e.some((x) => x[0] === "Mapa"));
