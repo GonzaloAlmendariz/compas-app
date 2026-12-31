@@ -16,7 +16,7 @@ import { POCOS, panorama } from "./informe-panorama.js";
 import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectoFuentes, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan, pasos, sinSuPareja, conReservas } from "./indicador.js";
 import { cambio as cambioInformada, contraste, informadasDe } from "./informadas.js";
 import { notasDe, RELACION } from "./notas.js";
-import { TIPOS_MUESTRA, NOTA_CAMBIO, intervalo, intervaloDelCambio, intervaloDeDiferencia, muestraDe, muestreoEnTexto, notaDeMuestra, seleccionEnTexto } from "./muestra.js";
+import { TIPOS_MUESTRA, NOTA_CAMBIO, intervalo, intervaloDelCambio, intervaloDeDiferencia, muestraDe, muestreoDePreguntas, muestreoEnTexto, notaDeMuestra, seleccionEnTexto } from "./muestra.js";
 import { limitesAparte } from "./notas-de-informe.js";
 import { huellaDeImagen, imagenesDelEquipo } from "./imagenes.js";
 import { oracionesDe } from "./oraciones.js";
@@ -27,6 +27,7 @@ import { estadoPedidos } from "./pedidos.js";
 import { buscador, retirador } from "./personales.js";
 import { PASOS, seguidos } from "./seguidos.js";
 import { alcanceDeFechas } from "./tablero.js";
+import { citasDePreguntas, comentarioDePregunta, preguntasEnInforme, resultadosPorPregunta } from "./informe-preguntas.js";
 import { alcanceEnTexto, evolucionDe, pasoElegido, tablaPorPeriodo } from "./informe-periodos.js";
 
 /** Partes que escribe el equipo. */
@@ -49,19 +50,20 @@ export const PARTES = [
   { id: "panorama", nombre: "Todos los indicadores por cruce", hay: (M) => M.panorama.length > 0 },
   { id: "evaluacion", nombre: "Preguntas de evaluación", hay: (M) => M.evaluacion?.length > 0 },
   { id: "referencias", nombre: "Valores de referencia", hay: (M) => M.referencias?.length > 0 },
-  { id: "respuestas", nombre: "Respuestas a cada pregunta", hay: (M) => M.indicadores.some((m) => m.preguntas.length) }, { id: "cruces", nombre: "Resultados por cruce", hay: (M) => M.indicadores.some((m) => m.cruces.length) },
+  { id: "solas", nombre: "Preguntas sin indicador", hay: (M) => M.solas.length > 0 && M.indicadores.length > 0 }, // sin indicadores son el contenido del informe y no se quitan
+  { id: "respuestas", nombre: "Respuestas a cada pregunta", hay: (M) => M.indicadores.some((m) => m.preguntas.length) }, { id: "cruces", nombre: "Resultados por cruce", hay: (M) => M.indicadores.some((m) => m.cruces.length) || M.solas.some((q) => q.grupos.length) },
   { id: "inicio", nombre: "Grupos al inicio y casos perdidos", hay: (M) => Boolean(M.inicio) }, { id: "pasos", nombre: "Registros en cada paso de la cuenta", hay: (M) => M.indicadores.some((m) => m.pasos) }, { id: "fuentes", nombre: "Efecto de cada fuente en la cifra", hay: (M) => M.indicadores.some((m) => m.porFuente.length) }, { id: "mismos", nombre: "Mismos casos en ambas mediciones", hay: (M) => M.indicadores.some((m) => m.mismos) },
   { id: "notas", nombre: "Notas cualitativas", hay: (M) => M.indicadores.some((m) => m.notas.length) },
   { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) }, { id: "informadas", nombre: "Anexo de cifras informadas antes", hay: (M) => M.informadas.length > 0 }, { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 }, { id: "completitud", nombre: "Anexo de datos por pregunta", hay: (M) => Boolean(M.completitud) }, { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 },
 ];
-const CON_PARTES = { word: PARTES.map((p) => p.id), impreso: PARTES.map((p) => p.id), presentacion: ["periodos", "referencias", "evaluacion", "panorama", "respuestas", "cruces", "mismos", "grupos"], lectura: ["periodos", "referencias", "evaluacion", "panorama", "grupos", "respuestas", "cruces", "notas"] };
+const CON_PARTES = { word: PARTES.map((p) => p.id), impreso: PARTES.map((p) => p.id), presentacion: ["periodos", "referencias", "evaluacion", "panorama", "solas", "respuestas", "cruces", "mismos", "grupos"], lectura: ["periodos", "referencias", "evaluacion", "panorama", "solas", "grupos", "respuestas", "cruces", "notas"] };
 const MUCHOS = 4;
 /** Con más de cuatro indicadores, la presentación da los cruces en las tablas del panorama. Una lámina por cruce e indicador serían decenas. */
 export const enTablas = (M) => M.indicadores.length > MUCHOS && M.panorama.length > 0;
 /** Un cruce con más de 12 categorías llenaría varias láminas por indicador. Si ya tiene su tabla con todos los indicadores, la presentación usa solo esa. */
 export const soloEnTabla = (M, c) => enTablas(M) || (c.filas.length > 12 && M.panorama.some((p) => p.cruce === c.nombre));
 /** Partes que el equipo puede quitar de un archivo. M: el informe completo. Con varios indicadores, la presentación lleva los cruces y el panorama. */
-export const partesDe = (M, archivo, fuera = []) => PARTES.filter((p) => (CON_PARTES[archivo] ?? []).includes(p.id) && p.hay(M) && (archivo !== "presentacion" || !M.varias || ["periodos", "panorama", "evaluacion", "referencias"].includes(p.id) || (p.id === "cruces" && (!enTablas(M) || fuera.includes("panorama")))));
+export const partesDe = (M, archivo, fuera = []) => PARTES.filter((p) => (CON_PARTES[archivo] ?? []).includes(p.id) && p.hay(M) && (archivo !== "presentacion" || !M.varias || ["periodos", "panorama", "evaluacion", "referencias", "solas"].includes(p.id) || (p.id === "cruces" && (M.solas.some((q) => q.grupos.length) || !enTablas(M) || fuera.includes("panorama")))));
 export const partesFuera = (e, archivo) => (e.informe?.fuera ?? []).filter((id) => (CON_PARTES[archivo] ?? []).includes(id));
 
 const n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -190,7 +192,8 @@ export function unionesEnTexto(e, orden) {
 }
 /**
  * Contenido de los informes de un estudio. indicadores: el resultado de cada uno. Los datos del primero están también en la raíz.
- * @param hoy fecha AAAA-MM-DD, para saber qué fuente prevista ya venció, y partes que se dejan fuera @returns null si ningún indicador tiene un registro con dato
+ * solas: resultados de las preguntas que ningún indicador usa. Sin indicadores son todas, e indicadores queda vacío.
+ * @param hoy fecha AAAA-MM-DD, para saber qué fuente prevista ya venció, y partes que se dejan fuera @returns null si ni un indicador ni una pregunta tiene un registro con dato
  */
 // La pantalla arma el informe completo y el que lleva solo las partes elegidas. Lo más largo se calcula una vez para los dos
 const hechos = new WeakMap();
@@ -225,27 +228,33 @@ function fichaTecnica(e, orden, ms, muestra, quitar, alcance) {
     ...(cruza.length ? [["Desagregación", enLista(cruza)]] : [])];
 }
 
+/** Lo que lee la raíz del informe cuando no hay ningún indicador. */
+const sinIndicador = ({ uno, varios }, solo, oraciones) => ({ id: "", indicador: "", clase: "", es: false, pct: false, dos: false, solo, acumula: false, unidad: "", notaCambio: "", uno, varios, cuenta: "", meta: null, metaTexto: "", cambio: null, mediciones: [], cruces: [], porCruce: [], preguntas: [], distribucion: [], notas: [], limites: [], definicion: [], oraciones });
+
 export function informe(e, orden, hoy = "", sin = []) {
   const fuera = new Set(sin);
   const quitar = retirador(e, orden, new Map()), elegidos = incluidos(e); if (elegidos.length < 2) fuera.add("panorama"); // los nombres de fuentes pueden traer un dato personal
   const todos = elegidos.map((i) => [i, resultado(conIndicador(e, i.id), orden, quitar, fuera)]), l = todos.map(([, m]) => m).filter(Boolean);
-  if (!l.length) return null;
-  const { uno, varios, fijada: f } = e, id = identificacion(e), solo = soloContinuo(e), alcance = solo ? unaVez(orden, basadoEn(e), "alcance", () => alcanceDeFechas(e, deMedicion(orden, CONTINUO))) : null, porMes = tablaPorPeriodo(l, alcance, uno, varios), ms = conNombre(MEDICIONES.filter((x) => l.some((m) => m.mediciones.some((y) => y.id === x.id))), solo), nombres = ms.length > 1 ? [ms[0], ms.at(-1)] : ms;
+  const solo = soloContinuo(e), solas = unaVez(orden, basadoEn(e), `solas ${fuera.has("solas")} ${fuera.has("cruces")} ${e.informe?.sinPreguntas ?? ""}`, () => resultadosPorPregunta(e, orden, conNombre(medicionesConDatos(e), solo), fuera, solo));
+  if (!l.length && !solas.length) return null;
+  const { uno, varios, fijada: f } = e, id = identificacion(e), alcance = solo ? unaVez(orden, basadoEn(e), "alcance", () => alcanceDeFechas(e, deMedicion(orden, CONTINUO))) : null, porMes = tablaPorPeriodo(l, alcance, uno, varios), ms = conNombre(MEDICIONES.filter((x) => (l.length ? l : solas).some((m) => m.mediciones.some((y) => y.id === x.id))), solo), nombres = ms.length > 1 ? [ms[0], ms.at(-1)] : ms;
   const pedidos = estadoPedidos(e, orden, hoy), porRecibir = pedidos.filter((q) => q.estado !== "recibida").map((q) => ({ nombre: quitar(q.nombre), responsable: q.responsable || "Sin responsable", medicion: nombreMedicion(q.medicion), limite: q.limite, vencida: q.estado === "vencida", afecta: ms.some((m) => m.id === q.medicion) }));
   const van = todos.filter(([, m]) => m).map(([i]) => i), antes = informadasAntes(e, orden, van, ms, quitar), alFijar = informadasAntes(e, orden, van, ms, quitar, true).filter((x) => !antes.some((y) => y.indicador === x.indicador && y.medicion === x.medicion && y.antes === x.antes));
   const inicio = alInicio(e, orden, nombres, elegidos);
   const muestra = muestraDe(e), hayError = l.some((m) => m.mediciones.some((x) => x.intervalo)), excede = muestra.poblacion !== null && ms.some((m) => deMedicion(orden, m.id).filter((r) => !r.apartado).length >= muestra.poblacion), sinError = l.filter((m) => m.clase === "razon" || m.mediana).map((m) => `"${m.indicador}"`);
-  const generales = [...(!f ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} no se fijó antes de cargar los datos.`] : f.conDatos ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} se fijó con datos ya cargados.`] : []),
+  const generales = [...(!l.length ? [] : !f ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} no se fijó antes de cargar los datos.`] : f.conDatos ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} se fijó con datos ya cargados.`] : []),
     ...(e.padron.length ? recibidos(ms.map((m) => [m, avance(e, orden, m.id)]).filter(([, v]) => v.faltan.length), uno, varios) : []),
     ...(inicio?.perdidos ? [pierde(inicio, uno, varios)] : []),
     ...porRecibir.filter((q) => q.afecta).map((q) => `${q.medicion}: falta recibir la fuente "${q.nombre}". Sus registros no están en ${l.length > 1 ? "las cifras" : "la cifra"}.`),
     ...todos.filter(([, m]) => !m).map(([i]) => `"${nombreIndicador(i)}" no tiene registros con dato y no aparece en el informe.`),
     ...avisoInformadas(antes), ...avisoAlFijar(alFijar),
-    `${muestreoEnTexto(muestra, excede)} El informe no estima el efecto causal.`];
+    ...(solas.some((q) => q.mediciones.length > 1) ? [`${l.length ? "Las preguntas sin indicador muestran" : "El informe muestra"} juntas las respuestas de cada medición. No se comprobó si se pueden comparar y no se calcula el cambio.`] : []),
+    ...(hayError && solas.length ? ["Las preguntas sin indicador no llevan intervalo de confianza."] : []),
+    `${l.length ? muestreoEnTexto(muestra, excede) : muestreoDePreguntas(muestra)} El informe no estima el efecto causal.`];
   const efecto = { conEfecto: fuera.has("decisiones") ? [] : l.flatMap((m) => m.decisiones.conEfecto), total: l.reduce((n, m) => n + m.decisiones.total, 0) };
   return conTextos({
     evaluacion: fuera.has("evaluacion") ? null : [], referencias: fuera.has("referencias") ? null : [],
-    ...l[0], indicadores: l, varias: l.length > 1, generales, limitaciones: [...juntas(l), ...generales], sinRangos: [...juntas(l, true), ...generales], decisiones: efecto, informadas: fuera.has("informadas") ? [] : antes, panorama: fuera.has("panorama") ? [] : panorama(l, ms.at(-1)), inicio: fuera.has("inicio") ? null : inicio,
+    ...(l[0] ?? sinIndicador(e, solo, ms.length > 1 ? [] : [`El informe reúne las respuestas de ${n1(deMedicion(orden, ms[0].id).filter((r) => !r.apartado).length, uno, varios)} a ${n1(solas.length, "pregunta", "preguntas")}.`])), solas, indicadores: l, varias: l.length > 1, generales, limitaciones: [...juntas(l), ...generales], sinRangos: [...juntas(l, true), ...generales], decisiones: efecto, informadas: fuera.has("informadas") ? [] : antes, panorama: fuera.has("panorama") ? [] : panorama(l, ms.at(-1)), inicio: fuera.has("inicio") ? null : inicio,
     muestreo: hayError ? { cifras: notaDeMuestra(muestra, varios, sinError), nota: `${notaDeMuestra(muestra, varios, sinError)}${l.some((m) => m.cambio !== null) ? ` ${NOTA_CAMBIO}` : ""}` } : null,
     seleccion: [seleccionEnTexto(muestra, varios), ms.some((m) => ponderada(e, m.id)) ? "Las cifras usan los pesos de muestreo de cada fuente. La base se cuenta sin ponderar." : ""].filter(Boolean).join(" "), estudio: e.nombre, tipoBase: solo ? "Informe de resultados" : `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`, ejemplo: Boolean(e.ejemplo),
     tecnica: fichaTecnica(e, orden, ms, muestra, quitar, alcance), periodos: porMes ? [porMes] : [], alcance, fechas: quitar(periodosEnTexto(e, MEDICIONES.filter((q) => e.fuentes.some((x) => x.medicion === q.id)))) || alcanceEnTexto(alcance),
@@ -259,7 +268,7 @@ export function informe(e, orden, hoy = "", sin = []) {
 export function conTextos(M, e) {
   const citar = citador(citasDe(M)), t = textosDe(e), comentario = (id) => citar(comentarioDe(e, id));
   const evaluacion = M.evaluacion && preguntasDeEvaluacion(e).map((q) => { const van = M.indicadores.filter((m) => q.indicadores.includes(m.id)).map((m) => m.id); return { ...q, van, nota: notaDePregunta(q, van), respuesta: citar(q.respuesta) }; });
-  return { ...M, ...conPortada(e, M.tipoBase), numerar: Boolean(e.informe?.numerar), evaluacion, referencias: M.referencias && conReferencias(M, e), recomendaciones: conSustento(M, e, citar), imagenes: imagenesDelEquipo(e), textos: Object.fromEntries(Object.entries(t).map(([id, x]) => [id, CON_CITAS.has(id) ? citar(x) : x])), aspecto: e.informe?.aspecto ?? {}, comentario: comentario(M.id), indicadores: M.indicadores.map((m) => ({ ...m, comentario: comentario(m.id) })) };
+  return { ...M, ...conPortada(e, M.tipoBase), numerar: Boolean(e.informe?.numerar), evaluacion, referencias: M.referencias && conReferencias(M, e), recomendaciones: conSustento(M, e, citar), imagenes: imagenesDelEquipo(e), textos: Object.fromEntries(Object.entries(t).map(([id, x]) => [id, CON_CITAS.has(id) ? citar(x) : x])), aspecto: e.informe?.aspecto ?? {}, comentario: comentario(M.id), indicadores: M.indicadores.map((m) => ({ ...m, comentario: comentario(m.id) })), solas: M.solas.map((q) => ({ ...q, comentario: citar(comentarioDePregunta(e, q.id)) })) };
 }
 /** Textos que pueden llevar cifras. Los objetivos y el trabajo de campo también van en el plan, que no tiene resultados. */
 export const CON_CITAS = new Set(["resumen", "comentario", "limitaciones", "conclusiones", "recomendaciones"]);
@@ -269,22 +278,24 @@ export const intervaloDelCambioEnTexto = (m) => (m.intervaloCambio ? `${conSigno
 export const citasDe = (M) => M.indicadores.flatMap((m) => [
   ...m.mediciones.flatMap((x) => [[x.nombre.toLowerCase(), x.nombre, m.pc(x.cifra)], [`base de ${x.nombre.toLowerCase()}`, `Base de ${x.nombre.toLowerCase()}`, m.base(x, m.varios)], ...(x.intervalo ? [[`intervalo de ${x.nombre.toLowerCase()}`, `Intervalo de ${x.nombre.toLowerCase()}`, intervaloEnTexto(m, x)]] : [])]),
   ...(m.cambio === null ? [] : [["cambio", "Cambio", conSigno(m.cambio)], ...(m.intervaloCambio ? [["intervalo del cambio", "Intervalo del cambio", intervaloDelCambioEnTexto(m)]] : [])]), ...(m.meta === null ? [] : [["meta", "Meta", m.metaTexto]]),
-].map(([id, corto, valor]) => ({ grupo: m.indicador, corto, nombre: `${m.indicador}: ${id}`, valor })).concat(oracionesDe(m)));
+].map(([id, corto, valor]) => ({ grupo: m.indicador, corto, nombre: `${m.indicador}: ${id}`, valor })).concat(oracionesDe(m))).concat(citasDePreguntas(M.solas));
 /** Si dos versiones del estudio dan las mismas cifras en el informe: solo cambian textos, aspecto o constancias. */
-export const mismasCifras = (a, b) => a.informe?.incluye?.join() === b.informe?.incluye?.join() && a.informe?.muestra === b.informe?.muestra && a.informe?.periodo === b.informe?.periodo && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => k === "informe" || (k === "indicador" ? a[k]?.id === b[k]?.id : a[k] === b[k])); // indicador se arma de nuevo cada vez desde indicadores
+export const mismasCifras = (a, b) => a.informe?.incluye?.join() === b.informe?.incluye?.join() && a.informe?.muestra === b.informe?.muestra && a.informe?.periodo === b.informe?.periodo && a.informe?.sinPreguntas?.join() === b.informe?.sinPreguntas?.join() && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => k === "informe" || (k === "indicador" ? a[k]?.id === b[k]?.id : a[k] === b[k])); // indicador se arma de nuevo cada vez desde indicadores
 
 /** Posibles datos personales en los textos del equipo: { id del texto: [lo encontrado] }. Se avisan y no se cambian. */
 export function personalesEnTextos(e, orden, buscar = buscador(e, orden)) {
   const t = textosDe(e);
   const de = (x) => [...new Set(buscar(x).map((h) => h.texto))];
-  return Object.fromEntries([...TEXTOS.filter((x) => x.id !== "comentario").map((x) => [x.id, de(t[x.id])]), ...incluidos(e).map((i) => [`comentario:${i.id}`, de(comentarioDe(e, i.id))]), ...preguntasDeEvaluacion(e).map((q) => [`evaluacion:${q.id}`, de(`${q.texto}\n${q.respuesta}`)]), ...referenciasDe(e).map((x) => [`referencia:${x.id}`, de(x.fuente)]), ...recomendacionesDe(e).map((x) => [`recomendacion:${x.id}`, de(`${x.texto}\n${x.dirigida}`)]), ...imagenesDelEquipo(e).map((x) => [`imagen:${x.id}`, de(`${x.titulo}\n${x.fuente}`)])].filter(([, l]) => l.length));
+  return Object.fromEntries([...TEXTOS.filter((x) => x.id !== "comentario").map((x) => [x.id, de(t[x.id])]), ...incluidos(e).map((i) => [`comentario:${i.id}`, de(comentarioDe(e, i.id))]), ...preguntasEnInforme(e).map((v) => [`comentario:pregunta:${v.id}`, de(comentarioDePregunta(e, v.id))]), ...preguntasDeEvaluacion(e).map((q) => [`evaluacion:${q.id}`, de(`${q.texto}\n${q.respuesta}`)]), ...referenciasDe(e).map((x) => [`referencia:${x.id}`, de(x.fuente)]), ...recomendacionesDe(e).map((x) => [`recomendacion:${x.id}`, de(`${x.texto}\n${x.dirigida}`)]), ...imagenesDelEquipo(e).map((x) => [`imagen:${x.id}`, de(`${x.titulo}\n${x.fuente}`)])].filter(([, l]) => l.length));
 }
 
 /** Constancia de un archivo generado: con qué estudio y con qué textos se hizo. */
-export const registrarInforme = (e, archivo, fecha) => ({ ...e.informe, [archivo]: { ...registrarEntrega(e, fecha), textos: textosUsados(e, archivo), aspecto: huella(e), previstas: previstas(e), fechas: fechasDe(e), fijados: fijados(e), muestra: JSON.stringify(muestraDe(e)), incluye: incluidos(e).map((i) => i.id).join(), quitadas: quitadas(e, archivo), ...(e.informe?.periodo && { periodo: e.informe.periodo }), ...(e.continuo && { porFecha: porFecha(e) }) } });
+export const registrarInforme = (e, archivo, fecha) => ({ ...e.informe, [archivo]: { ...registrarEntrega(e, fecha), textos: textosUsados(e, archivo), aspecto: huella(e), previstas: previstas(e), fechas: fechasDe(e), fijados: fijados(e), muestra: JSON.stringify(muestraDe(e)), incluye: incluidos(e).map((i) => i.id).join(), quitadas: quitadas(e, archivo), ...(suyas(e, archivo).length && { preguntas: suyas(e, archivo).join() }), ...(e.informe?.periodo && { periodo: e.informe.periodo }), ...(e.continuo && { porFecha: porFecha(e) }) } });
 /** La pregunta que ubica cada registro en su periodo. Al cambiarla cambia la evolución aunque los datos sean los mismos. */
 const porFecha = (e) => fechaDelRegistro(e)?.id ?? "";
-const textosUsados = (e, archivo) => { const t = textosDe(e); return USA[archivo].map((k) => (k === "comentario" ? incluidos(e).map((i) => comentarioDe(e, i.id)).join("|") : t[k])).concat(preguntasDelInforme(e, archivo).map((q) => JSON.stringify([q.texto, q.criterio, q.indicadores, q.respuesta]))).concat(archivo === "resumen" || ((CON_PARTES[archivo] ?? []).includes("referencias") && !partesFuera(e, archivo).includes("referencias")) ? referenciasDe(e).map((x) => JSON.stringify(x)) : []).concat(archivo === "seguimiento" ? [] : recomendacionesDe(e).map((x) => JSON.stringify(x))).concat(archivo === "seguimiento" || !e.informe?.portada ? [] : [JSON.stringify(portadaDe(e))]).concat(imagenesDe(e, archivo).map(huellaDeImagen)); };
+/** Las preguntas que lleva un archivo por sí solas, sin un indicador. El resumen las lleva solo si no hay indicadores. */
+const suyas = (e, archivo) => (archivo === "seguimiento" || (completos(e).length && (archivo === "resumen" || partesFuera(e, archivo).includes("solas"))) ? [] : preguntasEnInforme(e).map((v) => v.id));
+const textosUsados = (e, archivo) => { const t = textosDe(e); return USA[archivo].map((k) => (k === "comentario" ? incluidos(e).map((i) => comentarioDe(e, i.id)).join("|") : t[k])).concat(preguntasDelInforme(e, archivo).map((q) => JSON.stringify([q.texto, q.criterio, q.indicadores, q.respuesta]))).concat(archivo === "resumen" || ((CON_PARTES[archivo] ?? []).includes("referencias") && !partesFuera(e, archivo).includes("referencias")) ? referenciasDe(e).map((x) => JSON.stringify(x)) : []).concat(archivo === "seguimiento" ? [] : recomendacionesDe(e).map((x) => JSON.stringify(x))).concat(archivo === "seguimiento" || !e.informe?.portada ? [] : [JSON.stringify(portadaDe(e))]).concat(imagenesDe(e, archivo).map(huellaDeImagen)).concat(archivo === "resumen" ? [] : suyas(e, archivo).map((id) => comentarioDePregunta(e, id)).filter(Boolean)); };
 /** Las imágenes que lleva un archivo. */
 const imagenesDe = (e, archivo) => (["word", "impreso", "presentacion"].includes(archivo) ? imagenesDelEquipo(e).filter((x) => archivo !== "presentacion" || x.lamina) : []);
 const quitadas = (e, archivo) => partesFuera(e, archivo).join() + (e.informe?.numerar && ["word", "impreso"].includes(archivo) ? "|numerar" : "");
@@ -296,5 +307,5 @@ const previstas = (e) => JSON.stringify((e.pedidos ?? []).map((p) => [p.nombre, 
 export function cambiosDesdeInforme(e, archivo) {
   const x = e.informe?.[archivo];
   if (!x) return [];
-  return [...cambiosDesdeEntrega({ ...e, entrega: x }), ...(JSON.stringify(x.textos) === JSON.stringify(textosUsados(e, archivo)) ? [] : ["los textos del equipo"]), ...((x.aspecto ?? "|0|") === huella(e) ? [] : ["la identidad de la institución"]), ...(archivo === "seguimiento" || (x.fechas ?? "") === fechasDe(e) ? [] : ["las fechas de las mediciones"]), ...((x.incluye ?? incluidos(e).map((i) => i.id).join()) === incluidos(e).map((i) => i.id).join() ? [] : ["los indicadores incluidos"]), ...((x.quitadas ?? "") === quitadas(e, archivo) ? [] : ["las partes incluidas"]), ...((x.periodo ?? "") === (e.informe?.periodo ?? "") ? [] : ["el periodo de la evolución"]), ...(x.porFecha === undefined || x.porFecha === porFecha(e) ? [] : ["la fecha del registro"]), ...((x.muestra ?? JSON.stringify(muestraDe({}))) === JSON.stringify(muestraDe(e)) ? [] : ["la selección de los casos"]), ...(!["word", "impreso"].includes(archivo) || (x.previstas ?? "[]") === previstas(e) ? [] : ["las fuentes previstas"]), ...(!["word", "impreso"].includes(archivo) || (x.fijados ?? "{}") === fijados(e) ? [] : ["los datos fijados"])];
+  return [...cambiosDesdeEntrega({ ...e, entrega: x }), ...(JSON.stringify(x.textos) === JSON.stringify(textosUsados(e, archivo)) ? [] : ["los textos del equipo"]), ...((x.aspecto ?? "|0|") === huella(e) ? [] : ["la identidad de la institución"]), ...(archivo === "seguimiento" || (x.fechas ?? "") === fechasDe(e) ? [] : ["las fechas de las mediciones"]), ...((x.incluye ?? incluidos(e).map((i) => i.id).join()) === incluidos(e).map((i) => i.id).join() ? [] : ["los indicadores incluidos"]), ...((x.preguntas ?? "") === suyas(e, archivo).join() ? [] : ["las preguntas incluidas"]), ...((x.quitadas ?? "") === quitadas(e, archivo) ? [] : ["las partes incluidas"]), ...((x.periodo ?? "") === (e.informe?.periodo ?? "") ? [] : ["el periodo de la evolución"]), ...(x.porFecha === undefined || x.porFecha === porFecha(e) ? [] : ["la fecha del registro"]), ...((x.muestra ?? JSON.stringify(muestraDe({}))) === JSON.stringify(muestraDe(e)) ? [] : ["la selección de los casos"]), ...(!["word", "impreso"].includes(archivo) || (x.previstas ?? "[]") === previstas(e) ? [] : ["las fuentes previstas"]), ...(!["word", "impreso"].includes(archivo) || (x.fijados ?? "{}") === fijados(e) ? [] : ["los datos fijados"])];
 }

@@ -11,7 +11,9 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 
 ## Estudio
 
-Un estudio puede tener solo preguntas. Los indicadores se definen antes o después, y sin ninguno el formulario, los registros, los resultados por pregunta, los tabulados y el expediente funcionan igual.
+Un estudio puede tener solo preguntas. Los indicadores se definen antes o después, y sin ninguno el formulario, los registros, los resultados por pregunta, los informes, los tabulados y el expediente funcionan igual.
+
+Informes por pregunta (`dominio/medicion/informe-preguntas.js`, `datos/preguntas-informe.js`): sin indicadores, el informe, el resumen, la presentación y la página muestran cada pregunta con su resultado principal, sus respuestas y los cruces. Con indicadores, las preguntas que ninguno usa van en la parte "Preguntas sin indicador", que se puede quitar. El equipo elige qué preguntas incluye y puede comentar cada una. Entre dos mediciones se muestran las dos cifras y no se calcula el cambio, porque la app no comprobó que se puedan comparar. La presentación lleva los cruces si caben en 24 láminas. La tabla de seguimiento y las fichas son solo de indicadores.
 
 | Pantalla | Tarea |
 | --- | --- |

@@ -43,7 +43,7 @@
 .respuestas .respuestas__cifra { color: var(--tinta-2); } .respuestas__cifra b { font-size: var(--t-titulo); font-weight: 600; color: var(--tinta); }
 .respuestas .barras { margin: var(--e-2) 0; padding-top: 0; border-top: 0; } .respuestas .barras small { font-size: var(--t-nota); font-weight: 400; color: var(--tinta-3); }
 .respuestas .tabla tbody th { font-weight: 400; } .respuestas > .boton--enlace { align-self: flex-start; margin-top: auto; }
-.escritas { display: grid; gap: var(--e-3); margin-top: var(--e-4); } .escritas h2, .escritas > p { margin: 0; } .escrita .buscar { align-self: stretch; }
+.escritas { display: grid; gap: var(--e-3); margin-top: var(--e-4); } .escritas h2, .escritas > p { margin: 0; } .escrita .buscar { flex: none; width: min(320px, 100%); }
 .escrita__lista { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; } .escrita__lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e-3); align-items: baseline; padding: var(--e-2) 0; border-top: 1px solid var(--linea); }
 .escrita__lista li p { font-size: var(--t-cuerpo); overflow-wrap: anywhere; } .escrita__lista small { font-size: var(--t-nota); color: var(--tinta-3); }
 .lista-respuestas > :last-child:nth-child(odd) { grid-column: 1 / -1; }

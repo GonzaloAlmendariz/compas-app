@@ -4,10 +4,11 @@
 // Los demás textos, en estudio.informe.idiomas = { en: { clave: { texto, de } } }. "de" es el español que se tradujo: si cambia, la traducción queda por revisar.
 import { traductor, ABRE, CIERRA, LISTO, fijoEnIngles } from "../../textos/traductor.js";
 import { limpio } from "../util.js";
-import { MEDICIONES, enRegistro } from "./estandar.js";
+import { MEDICIONES, enRegistro, nombreVariable } from "./estandar.js";
 import { gruposDe } from "./indicador.js";
 import { textosDe as textosDelFormulario, traducir, traduccion } from "./idiomas.js";
 import { CON_CITAS, TEXTOS, USA, cambiosDesdeInforme as cambiosEnEspanol, comentarioDe, incluidos, registrarInforme as registrarEnEspanol, textosDe } from "./informe.js";
+import { claveDePregunta, comentarioDePregunta, preguntasEnInforme } from "./informe-preguntas.js";
 import { imagenesDelEquipo } from "./imagenes.js";
 import { portadaDe } from "./portada.js";
 import { preguntasDeEvaluacion } from "./evaluacion.js";
@@ -37,7 +38,7 @@ export function textosDeInforme(e, archivo = "word") {
   for (const m of MEDICIONES) suelto(`periodo:${m.id}`, `Fecha de ${m.nombre.toLowerCase()}`, e.periodos?.[m.id]);
   const p = portadaDe(e); if (archivo !== "seguimiento") { suelto("portada:entregable", "Entregable", p.entregable); suelto("portada:elaborado", "Elaborado por", p.elaborado); suelto("portada:encargo", "Preparado para", p.encargo); }
   const t = textosDe(e), usa = USA[archivo] ?? [];
-  for (const { id, nombre } of TEXTOS) if (usa.includes(id)) { if (id === "comentario") for (const i of incluidos(e)) suelto(`comentario:${i.id}`, `${nombre}: ${i.nombre}`, comentarioDe(e, i.id), { largo: true, citas: true }); else suelto(`texto:${id}`, nombre, t[id], { largo: true, citas: CON_CITAS.has(id) }); }
+  for (const { id, nombre } of TEXTOS) if (usa.includes(id)) { if (id === "comentario") { for (const i of incluidos(e)) suelto(`comentario:${i.id}`, `${nombre}: ${i.nombre}`, comentarioDe(e, i.id), { largo: true, citas: true }); for (const v of preguntasEnInforme(e)) suelto(`comentario:${claveDePregunta(v.id)}`, `Comentario de la pregunta: ${nombreVariable(v)}`, comentarioDePregunta(e, v.id), { largo: true, citas: true }); } else suelto(`texto:${id}`, nombre, t[id], { largo: true, citas: CON_CITAS.has(id) }); }
   if (archivo === "seguimiento") return out;
   for (const r of recomendacionesDe(e)) { suelto(`recomendacion:${r.id}:texto`, "Recomendación", r.texto, { largo: true, citas: true }); suelto(`recomendacion:${r.id}:dirigida`, "Dirigida a", r.dirigida); suelto(`recomendacion:${r.id}:plazo`, "Plazo", r.plazo); }
   if (["word", "presentacion", "lectura"].includes(archivo)) for (const q of preguntasDeEvaluacion(e)) { suelto(`evaluacion:${q.id}:texto`, "Pregunta de evaluación", q.texto); suelto(`evaluacion:${q.id}:respuesta`, "Respuesta", q.respuesta, { largo: true, citas: true }); }
