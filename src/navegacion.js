@@ -26,6 +26,7 @@ export const ACCIONES = [
   { caso: "medicion", nombre: "Ordenar el formulario", ir: ["estandar", "formulario"], alias: ["preguntas", "secciones", "traducir", "idiomas"] },
   { caso: "medicion", nombre: "Cargar el padrón", ir: ["estandar", "padron"], alias: ["lista de casos", "grupos", "tratamiento y comparación"] },
   { caso: "medicion", nombre: "Comparar mediciones", ir: ["indicador", "comparacion"], alias: ["línea base y cierre", "cambio", "casos perdidos"] },
+  { caso: "medicion", nombre: "Comparar territorios o grupos", ir: ["indicador", "panorama"], alias: ["panorama", "por región", "por grupo", "mapa de calor"] },
   { caso: "medicion", nombre: "Descargar el expediente", ir: ["entregas"], alias: ["Excel", "libro de códigos"] },
   { caso: "medicion", nombre: "Descargar el XLSForm", ir: ["entregas"], alias: ["formulario de Kobo"] },
   { caso: "medicion", nombre: "Preparar informes", ir: ["entregas", "informes"], alias: ["Word", "PowerPoint", "PDF", "presentación", "resumen", "seguimiento"] },
