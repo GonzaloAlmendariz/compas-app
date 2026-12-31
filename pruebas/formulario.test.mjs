@@ -5,10 +5,10 @@ import { revisarEstudio } from "../src/datos/almacen.js";
 import { emparejar } from "../src/datos/fuentes.js";
 import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
 import { llevar, motivoMover, mover, moverSeccion, renombrarOpcion, retirarOpcion, retirarSeccion, retirarVariable, saltosDeSeccion } from "../src/dominio/medicion/editar.js";
-import { cambiosDesdeFijada, conIndicador, cuenta, fijar, llega, metaEnTexto, necesarias, usos, validarEstandar, variableDe } from "../src/dominio/medicion/estandar.js";
+import { cambiosDesdeFijada, conIndicador, cuenta, fijar, llega, metaEnTexto, necesarias, tramosDe, usos, validarEstandar, variableDe } from "../src/dominio/medicion/estandar.js";
 import { papel, valorDe } from "../src/dominio/medicion/evaluar.js";
 import { calcular, contraFijada, efectos } from "../src/dominio/medicion/indicador.js";
-import { leer, mostrar, ordenar, revision, valorDecidido } from "../src/dominio/medicion/ordenar.js";
+import { categoria, leer, mostrar, ordenar, revision, valorDecidido } from "../src/dominio/medicion/ordenar.js";
 import { expediente } from "../src/dominio/medicion/entregas.js";
 import { xlsform } from "../src/dominio/medicion/xlsform.js";
 import { FILAS, huertos } from "./huertos.mjs";
@@ -93,4 +93,13 @@ test("formulario: una columna de varias respuestas se empareja, también dentro 
 test("formulario: el expediente guarda las varias respuestas y su fórmula", () => {
   const h = expediente(huertos(), ordenar(huertos()), { sinCodigos: false }), b = h.find((x) => x.nombre === "base").filas, k = b[0].indexOf("riego");
   assert.deepEqual(b.slice(1, 4).map((f) => f[k]), ["Goteo; Zanja", "No corresponde", "Goteo; Zanja"]); assert.match(b[1][b[0].indexOf("i_1")].f, /ISNUMBER\(FIND\("; Goteo;"/);
+});
+test("formulario: una pregunta numérica admite decimales si se dice", () => {
+  const v = { id: "ha", clase: "entero", nombre: "Hectáreas", pregunta: "¿Hectáreas?", ayuda: "", minimo: 0, maximo: 2000, decimales: true, tramos: [0, 0.5, 2] }, de = (t) => leer(v, t);
+  assert.deepEqual([de("1,5"), de("0.125"), de(1.125), de("2 ha").propuesta.valor], [{ valor: 1.5 }, { valor: 0.125 }, { valor: 1.125 }, 2]);
+  assert.deepEqual(de("1.500"), { falta: "noReconocido" }); assert.equal(leer({ ...v, decimales: undefined }, "1.5").falta, "noReconocido");
+  assert.deepEqual(tramosDe(v).map((t) => t.rotulo), ["De 0 a menos de 0.5", "De 0.5 a menos de 2", "De 2 a 2000"]);
+  const e = huertos(); e.variables[1] = { ...e.variables[1], decimales: true, tramos: [1, 2.5], cruce: true }; e.fuentes[0].filas[0].parcelas = 2.4; e.fuentes[0].filas[2].parcelas = 2.5;
+  assert.deepEqual(validarEstandar(e), []); assert.deepEqual(ordenar(e).registros.slice(0, 3).map((r) => categoria(e, r, "parcelas")), ["De 1 a menos de 2.5", "De 1 a menos de 2.5", "De 2.5 a 9"]);
+  assert.equal(xlsform(e, "1")[0].filas[2][0], "decimal");
 });

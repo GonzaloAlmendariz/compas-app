@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { ArrowDown, ArrowUp, Download, Plus, Trash2 } from "lucide-react";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
-import { condicionesDe, nombreIndicador, nombreSeccion, nombreVariable, respuesta, usos, variableDe } from "../../../dominio/medicion/estandar.js";
+import { admite, condicionesDe, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, usos, variableDe } from "../../../dominio/medicion/estandar.js";
 import { corresponde, papelEnTexto } from "../../../dominio/medicion/evaluar.js";
 import { bloques, xlsform } from "../../../dominio/medicion/xlsform.js";
 import { idDesde } from "../../../dominio/util.js";
@@ -20,15 +20,15 @@ import { Condicion, formula } from "./ranura.jsx";
 const CARAS = [{ id: "llenado", nombre: "Prueba de llenado" }, { id: "archivo", nombre: "XLSForm" }];
 
 export function Formulario({ e, errores, sel, acciones: a }) {
-  const u = usos(e), dentro = e.variables.filter((v) => u.get(v.id).length), fuera = e.variables.filter((v) => !u.get(v.id).length), vacias = (e.secciones ?? []).filter((s) => !dentro.some((v) => v.seccion === s.id));
+  const u = usos(e), dentro = e.variables.filter((v) => u.get(v.id).length), conSitio = e.variables.filter((v) => u.get(v.id).length || v.seccion), fuera = e.variables.filter((v) => !conSitio.includes(v)), vacias = (e.secciones ?? []).filter((s) => !conSitio.some((v) => v.seccion === s.id));
   const lista = (vs) => vs.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={u.get(v.id)} acciones={a} />);
   const [cara, ver] = useSesion("formulario.cara", "llenado", true), [r, poner] = useSesion("formulario.prueba", {});
   const hojas = errores.length ? null : xlsform(e, hoyIso().replaceAll("-", ""));
   return <div className="constructor__formulario">
     <section aria-label="Preguntas"><header><h2>Preguntas</h2><div className="botones"><Boton icono={Plus} onClick={a.nuevaSeccion}>Sección</Boton><NuevaVariable e={e} a={a} /></div></header>
-      <ol>{bloques(e, dentro).map((b) => (b.seccion ? <Seccion key={b.seccion.id} e={e} s={b.seccion} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id)}><ol>{lista(b.variables)}</ol></Seccion> : lista(b.variables)))}
+      <ol>{bloques(e, conSitio).map((b) => (b.seccion ? <Seccion key={b.seccion.id} e={e} s={b.seccion} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id)}><ol>{lista(b.variables)}</ol></Seccion> : lista(b.variables)))}
         {vacias.map((s) => <Seccion key={s.id} e={e} s={s} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo")}><p className="apagado">Sin preguntas. No entra al formulario.</p></Seccion>)}</ol>
-      {fuera.length > 0 && <><h3>Fuera del formulario</h3><p className="apagado">Ningún indicador ni cruce las usa.</p><ol>{fuera.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={[]} acciones={a} />)}</ol></>}</section>
+      {fuera.length > 0 && <><h3>Fuera del formulario</h3><p className="apagado">Ningún indicador ni cruce las usa. Únelas a un indicador o márcalas como cruce.</p><ol>{fuera.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={[]} acciones={a} />)}</ol></>}</section>
     <section aria-label="Formulario de Kobo"><header><Segmentado rotulo="Vista del formulario" opciones={CARAS} valor={cara} alElegir={ver} /><Boton tipo="principal" icono={Download} motivo={errores[0] && `${errores[0].texto}.`} onClick={() => bajar(`formulario-${idDesde(e.nombre)}.xlsx`, escribirXlsx(hojas))}>Descargar XLSForm</Boton></header>
       {cara === "llenado" ? <div className="llenado"><Telefono e={e} preguntas={dentro} r={r} poner={poner} /><Papeles e={e} r={r} limpiar={() => poner({})} /></div>
         : !hojas ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{x.texto}.</li>)}</ul>
@@ -50,8 +50,8 @@ function Seccion({ e, s, otras, acciones: a, children }) {
 }
 
 function Pregunta({ e, v, abierta, usos: u, acciones: a }) {
-  const I = ICONO[v.clase], apoyo = v.clase === "calculada" ? `Calculada: ${formula(e, v)}` : v.si ? soloSi(e, v.si) : u.map((x) => x.nombre).join(", ") || "Sin uso";
-  return <li className={cx("reactivo", abierta && "reactivo--abierto")}>
+  const I = ICONO[v.clase], apoyo = v.clase === "calculada" ? `Calculada: ${formula(e, v)}` : v.si ? soloSi(e, v.si) : u.map((x) => x.nombre).join(", ") || "Sin uso: no entra al formulario";
+  return <li className={cx("reactivo", !u.length && "reactivo--suelto", abierta && "reactivo--abierto")}>
     <div className="reactivo__fila"><button type="button" className="reactivo__texto" aria-expanded={abierta} onClick={() => a.elegir(abierta ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.clase === "calculada" ? nombreVariable(v) : v.pregunta || "Sin pregunta"}<small>{apoyo}</small></span></button>
       {[-1, 1].map((p) => { const m = motivoMover(e, v.id, p), t = `${p < 0 ? "Subir" : "Bajar"} ${nombreVariable(v)}`; return <Boton key={p} tipo="icono" disabled={Boolean(m)} title={m || t} aria-label={t} onClick={() => a.mover(v.id, p)}>{p < 0 ? <ArrowUp size={16} aria-hidden /> : <ArrowDown size={16} aria-hidden />}</Boton>; })}</div>
     {abierta && <EditorVariable e={e} v={v} acciones={a} />}</li>;
@@ -64,7 +64,7 @@ function Telefono({ e, preguntas, r, poner }) {
   return <div className="telefono" role="group" aria-label="Prueba de llenado"><h3>{e.nombre}</h3>{bloques(e, visibles).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>{b.seccion && <h4>{nombreSeccion(b.seccion)}</h4>}{b.variables.map((v) => <fieldset key={v.id}><legend>{v.pregunta || "Sin pregunta"}</legend>{v.ayuda && <p className="apagado">{v.ayuda}</p>}
     {v.clase === "opciones" ? v.opciones.map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /><span>{o.rotulo || "Sin texto"}</span></label>)
       : v.clase === "multiple" ? <Varias v={v} valor={r[v.id]} alCambiar={(x) => responder(v.id, x)} />
-      : v.clase === "entero" ? <><CampoNumero aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n)} unidad={v.unidad} />{typeof r[v.id] === "number" && (!Number.isInteger(r[v.id]) || r[v.id] < v.minimo || r[v.id] > v.maximo) && <p className="falta">Escribe un número entero de {v.minimo} a {v.maximo}.</p>}</>
+      : v.clase === "entero" ? <><CampoNumero aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n)} unidad={v.unidad} />{typeof r[v.id] === "number" && !admite(v, r[v.id]) && <p className="falta">Escribe {reglaNumero(v)}.</p>}</>
         : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}</fieldset>)}</Fragment>)}</div>;
 }
 /** Lo que haría este registro en cada indicador. */

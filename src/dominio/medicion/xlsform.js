@@ -1,6 +1,6 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { idDesde, limpio } from "../util.js";
-import { conOpciones, condicionesDe, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, reglaDe, seccionDe, variableDe } from "./estandar.js";
+import { conOpciones, condicionesDe, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, reglaDe, reglaNumero, seccionDe, variableDe } from "./estandar.js";
 
 const S = (id) => `\${${id}}`;
 const o = (a) => (a.length > 1 ? `(${a.join(" or ")})` : a[0]);
@@ -50,7 +50,7 @@ export function xlsform(e, version) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
       survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? `${enLista(solas.map((x) => `"${limpio(x.rotulo)}"`))} no se combina con otras respuestas.` : "", ""]);
       for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo)]);
-    } else if (v.clase === "entero") survey.push(["integer", ...comun, "", rel, `. >= ${v.minimo} and . <= ${v.maximo}`, `Escribe un número entero de ${v.minimo} a ${v.maximo}.`, ""]);
+    } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, `. >= ${v.minimo} and . <= ${v.maximo}`, `Escribe ${reglaNumero(v)}.`, ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", v.cifras ? `Formato: ${reglaDe(v)}.` : "", ""]);
     else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(v.a)} != '' and ${S(v.b)} != ''${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
   };

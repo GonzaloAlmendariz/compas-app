@@ -37,7 +37,7 @@ export function useAcciones(e, elegir) {
     nuevoIndicador: () => { const i = indicadorNuevo(e); cambiarEstudio((x) => ({ indicadores: [...x.indicadores, i] }), "Indicador añadido"); elegir({ tipo: "i", id: i.id }); },
     retirarIndicador: (i) => { elegir(null); cambiarEstudio((x) => ({ indicadores: x.indicadores.filter((y) => y.id !== i.id) }), `"${nombreIndicador(i)}" retirado`); },
     renombrarIndicador: (antes, id) => { enIndicador(antes, (i) => ({ ...i, id })); elegir({ tipo: "i", id }); },
-    nuevaVariable: (clase, seccion) => { const v = variableNueva(e, clase); cambiarEstudio((x) => { const y = { ...x, variables: [...x.variables, v] }; return { variables: (seccion && llevar(y, v.id, seccion).variables) || y.variables }; }, "Variable añadida"); elegir({ tipo: "v", id: v.id }); },
+    nuevaVariable: (clase, seccion) => { const v = variableNueva(e, clase); cambiarEstudio((x) => { const y = { ...x, variables: [...x.variables, v] }; return { variables: (seccion && llevar(y, v.id, seccion).variables) || y.variables }; }, "Variable añadida"); elegir({ tipo: "v", id: v.id }); ponerAbrir(`variable:${v.id}`); },
     retirarVariable: (v) => { elegir(null); cambiarEstudio((x) => retirarVariable(x, v.id), `"${nombreVariable(v)}" retirada`); },
     renombrarVariable: (antes, id) => { cambiarEstudio((x) => renombrar(x, antes, id)); elegir({ tipo: "v", id }); },
     /** El nombre en Kobo sigue al texto mientras nada dependa de él. */
