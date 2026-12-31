@@ -192,6 +192,12 @@ export function juntarIguales(lecturas, separadas = new Set()) {
 /** Valor listo para leer: el rótulo de una opción, los de varias, o el número. */
 export const mostrar = (v, valor, union = ", ") => (valor === null || valor === undefined ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x) => rotuloDe(v, x)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : String(valor));
 export const estadoRegistro = (r) => (r.apartado ? "apartado" : !r.codigo || r.porRevisar.length ? "revisar" : r.sinDato.length ? "sinDato" : "estandar");
+/** Orden de los registros por una columna. Un dato que falta va al final en los dos sentidos. campo: id de variable, "codigo", "fuente" o "estado" */
+export function ordenarRegistros(registros, vars, { campo, sentido }) {
+  const v = vars.find((x) => x.id === campo), grado = Object.keys(ESTADO_REGISTRO);
+  const de = (r) => (campo === "fuente" ? r.fuente.nombre : campo === "estado" ? grado.indexOf(estadoRegistro(r)) : v?.opciones && v.clase !== "multiple" ? (r.valores[v.id] == null ? null : v.opciones.findIndex((o) => o.valor === r.valores[v.id])) : v ? r.valores[v.id] ?? null : r.codigo ?? null);
+  return registros.map((r) => [de(r), r]).sort(([a], [b]) => (a === null || b === null ? (a === null) - (b === null) : sentido * (typeof a === "number" ? a - b : String(a).localeCompare(String(b), "es", { numeric: true })))).map(([, r]) => r);
+}
 export const ESTADO_REGISTRO = { estandar: "En el estándar", revisar: "Por revisar", sinDato: "Sin dato", apartado: "Repetido, no suma" };
 
 /** Categoría de un registro en un cruce, o null si no se sabe. variable "grupo" sale del padrón. */

@@ -3,22 +3,24 @@ import { useDeferredValue, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { condicionesDe, faltaEn, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe } from "../../dominio/medicion/estandar.js";
 import { aporta, papelEnTexto, valorDe } from "../../dominio/medicion/evaluar.js";
-import { ESTADO_REGISTRO, claveCorreccion, estadoRegistro, mostrar, valorDecidido } from "../../dominio/medicion/ordenar.js";
+import { ESTADO_REGISTRO, claveCorreccion, estadoRegistro, mostrar, ordenarRegistros, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { clave, limpio } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
 import { Varias } from "../../ui/varias.jsx";
-import { Boton, Campo, DePersona, Encabezado, Panel, Resultado, Vacio, cx } from "../../ui/piezas.jsx";
+import { Boton, Campo, DePersona, Encabezado, Orden, Panel, Resultado, Vacio, cx } from "../../ui/piezas.jsx";
 
 const TONO = { estandar: "bien", revisar: "medio", sinDato: "incompleto", apartado: "incompleto" }, TANDA = 70;
 
 export function Base({ estudio: e, orden, elemento, ir }) {
   const abierto = orden.registros.find((r) => r.id === elemento);
-  const [filtro, poner] = useSesion("base.filtros", { texto: "", medicion: "", fuente: "", estado: "" }, true), [cuantas, ver] = useState(TANDA);
+  const [filtro, poner] = useSesion("base.filtros", { texto: "", medicion: "", fuente: "", estado: "" }, true), [porColumna, ordenarPor] = useSesion("base.orden", null, true), [cuantas, ver] = useState(TANDA);
   const texto = clave(useDeferredValue(filtro.texto)), vars = preguntasDe(e).filter((v) => v.clase !== "codigo");
-  const filas = orden.registros.filter((r) => (!filtro.medicion || r.medicion === filtro.medicion) && (!filtro.fuente || r.fuente.id === filtro.fuente) && (!filtro.estado || estadoRegistro(r) === filtro.estado)
+  const elegidas = orden.registros.filter((r) => (!filtro.medicion || r.medicion === filtro.medicion) && (!filtro.fuente || r.fuente.id === filtro.fuente) && (!filtro.estado || estadoRegistro(r) === filtro.estado)
     && (!texto || clave([r.codigo, ...Object.values(r.crudo), ...vars.map((v) => mostrar(v, r.valores[v.id]))].join(" ")).includes(texto)));
+  const filas = porColumna ? ordenarRegistros(elegidas, preguntasDe(e), porColumna) : elegidas;
+  const cabeza = (campo, texto) => <Orden key={campo} scope="col" campo={campo} orden={porColumna ?? {}} alOrdenar={() => ordenarPor(porColumna?.campo !== campo ? { campo, sentido: 1 } : porColumna.sentido > 0 ? { campo, sentido: -1 } : null)}>{texto}</Orden>;
   const cambiar = (c) => { poner({ ...filtro, ...c }); ver(TANDA); };
   const lista = (campo, rotulo, todos, ops) => <select aria-label={rotulo} value={filtro[campo]} onChange={(x) => cambiar({ [campo]: x.target.value })}><option value="">{todos}</option>{ops.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>;
   return (
@@ -32,10 +34,10 @@ export function Base({ estudio: e, orden, elemento, ir }) {
       </div>
       {!orden.registros.length ? <Vacio titulo="Todavía no hay registros."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>
         : !filas.length ? <Vacio titulo="Ningún registro cumple los filtros."><Boton onClick={() => cambiar({ texto: "", medicion: "", fuente: "", estado: "" })}>Quitar filtros</Boton></Vacio>
-          : <div className="tabla-caja" tabIndex={0} role="region" aria-label="Registros"><table className="tabla tabla--apila tabla--base"><thead><tr><th scope="col">Código</th>{vars.map((v) => <th key={v.id} scope="col">{nombreVariable(v)}</th>)}<th scope="col">Fuente</th><th scope="col">Estado</th></tr></thead><tbody>
+          : <div className="tabla-caja" tabIndex={0} role="region" aria-label="Registros"><table className="tabla tabla--apila tabla--base"><thead><tr>{cabeza("codigo", "Código")}{vars.map((v) => cabeza(v.id, nombreVariable(v)))}{cabeza("fuente", "Fuente")}{cabeza("estado", "Estado")}</tr></thead><tbody>
             {filas.slice(0, cuantas).map((r) => <tr key={r.id} className={cx("fila", r === abierto && "es-actual")} onClick={() => ir("base", r.id)}><td><button type="button" className="fila__nombre" aria-current={r === abierto || undefined}>{r.codigo ?? "Sin código"}</button>{r.grupo && <small>{r.grupo}</small>}</td>
-              {vars.map((v) => <td key={v.id} data-r={nombreVariable(v)}><Valor v={v} r={r} noVa={condicionesDe(e, v).length > 0 && valorDe(e, r, v.id).estado === "no"} decision={e.valores[r.claves[v.id]]} /></td>)}
-              <td data-r="Fuente">{r.fuente.nombre}<small>{nombreMedicion(r.medicion)}</small></td><td data-r="Estado"><Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} /></td></tr>)}
+              {vars.map((v) => { const noVa = condicionesDe(e, v).length > 0 && valorDe(e, r, v.id).estado === "no", decision = e.valores[r.claves[v.id]], pide = r.valores[v.id] == null && r.fuente.columnas[v.id] && !decision && !noVa && !r.apartado; return <td key={v.id} data-r={nombreVariable(v)} className={pide ? undefined : "es-secundario"}><Valor v={v} r={r} noVa={noVa} decision={decision} /></td>; })}
+              <td className="base__fuente">{r.fuente.nombre}<small>{nombreMedicion(r.medicion)}</small></td><td className="base__estado"><Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} /></td></tr>)}
           </tbody></table>{filas.length > cuantas && <div className="botones mas"><Boton onClick={() => ver(cuantas + TANDA)}>Mostrar {Math.min(TANDA, filas.length - cuantas)} más</Boton></div>}</div>}
     </div>{abierto && <Registro key={abierto.id} r={abierto} e={e} orden={orden} ir={ir} />}</div>
   );
