@@ -96,6 +96,7 @@ const TODAS = [
   "#inicio >> text=Crear desde una hoja",
   "#inicio >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
   "#inicio >> text=Guardar con contraseña",
+  "#archivo >> text=Descargar con contraseña",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"]",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"] >> section[aria-label=\"Datos por medición\"] form input => Ana Prueba >> section[aria-label=\"Datos por medición\"] form button[type=submit] >> [aria-label=\"Abrir los datos de línea base\"]",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"] >> section[aria-label=\"Datos por medición\"] form input => Ana Prueba >> section[aria-label=\"Datos por medición\"] form button[type=submit] >> nav a:has-text(\"Revisión\")",

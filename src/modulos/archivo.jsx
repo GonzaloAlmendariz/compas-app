@@ -1,7 +1,8 @@
-import { Download, FileUp, FolderOpen } from "lucide-react";
+import { Download, FileUp, FolderOpen, LockKeyhole } from "lucide-react";
 import { useRef, useState } from "react";
 import { cambiar, trabajoDeEjemplo, useEstado } from "../estado/tienda.js";
 import { FORMATO, revisarCopia } from "../datos/almacen.js";
+import { TIPO_CIFRADO, cifrar, descifrar, sePuedeCifrar } from "../datos/cifrado.js";
 import { interpretar, leerArchivo } from "../datos/kobo.js";
 import { comparar, unir } from "../dominio/registros.js";
 import FORMULARIO from "../../ejemplo/formulario-ejemplo.xlsx";
@@ -10,6 +11,7 @@ import EXPORTACION_2025 from "../../ejemplo/exportacion-ejemplo-2025.xlsx";
 import PRUEBA from "../../ejemplo/prueba-ejemplo.xlsx";
 import ACTUALIZADA from "../../ejemplo/exportacion-ejemplo-actualizada.xlsx";
 import { contar, fecha, hoyIso } from "../textos/formatos.js";
+import { Clave } from "../ui/clave.jsx";
 import { Boton, Campo, Dialogo, Encabezado, cx } from "../ui/piezas.jsx";
 import { Periodos } from "./periodo.jsx";
 import { RegistroAMano } from "./registro-a-mano.jsx";
@@ -40,7 +42,7 @@ export function Archivo({ calculo, ir }) {
   const [modo, elegirModo] = useState("reemplazar");
   const [error, ponerError] = useState("");
   const [encima, ponerEncima] = useState(false);
-  const [confirmar, pedir] = useState(null);
+  const [confirmar, pedir] = useState(null), [protegida, conClave] = useState(null);
   const entrada = useRef(null), copia = useRef(null);
   const a = trabajo.archivo;
 
@@ -62,8 +64,15 @@ export function Archivo({ calculo, ir }) {
     ir("resultados");
   };
   const abrirCopia = async (f) => {
-    try { const t = revisarCopia(JSON.parse(await f.text())); cambiar(t, "Copia abierta"); ponerError(""); } catch (e) { ponerError(`${f.name}: ${e instanceof SyntaxError ? "el archivo no es una copia de esta app" : e.message}.`); }
+    try {
+      const x = JSON.parse(await f.text());
+      if (x?.tipo === TIPO_CIFRADO) { ponerError(""); return conClave({ archivo: f.name, cifrado: x }); }
+      cambiar(revisarCopia(x), "Copia abierta"); ponerError("");
+    } catch (e) { ponerError(`${f.name}: ${e instanceof SyntaxError ? "el archivo no es una copia de esta app" : e.message}.`); }
   };
+  const sobre = () => ({ formato: FORMATO, ...trabajo });
+  const guardarConClave = async (clave) => { if ((await bajar(`copia-compas-${hoyIso()}-con-contrasena.json`, JSON.stringify(await cifrar(sobre(), clave)), "application/json")) === "listo") conClave(null); };
+  const abrirConClave = async (clave) => { const t = revisarCopia(await descifrar(protegida.cifrado, clave)); conClave(null); cambiar(t, "Copia abierta"); };
   const cambios = previa && comparar(trabajo.registros, previa.registros);
 
   return (
@@ -99,9 +108,11 @@ export function Archivo({ calculo, ir }) {
       <section className="bloque">
         <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, los periodos, los planes de mejora, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en este navegador, así que la copia sirve para pasarlo a otro equipo.</p></div>
         <div className="botones">
-          <Boton icono={Download} onClick={() => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify({ formato: FORMATO, ...trabajo }), "application/json")}>Descargar copia</Boton>
+          <Boton icono={Download} onClick={() => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify(sobre()), "application/json")}>Descargar copia</Boton>
+          <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} onClick={() => conClave({})}>Descargar con contraseña</Boton>
           <input ref={copia} type="file" accept=".json" hidden aria-label="Copia del trabajo" onChange={(e) => { if (e.target.files[0]) abrirCopia(e.target.files[0]); e.target.value = ""; }} />
           <Boton icono={FolderOpen} onClick={() => copia.current.click()}>Abrir copia</Boton>
+          {protegida && <Clave nuevo={!protegida.cifrado} titulo={protegida.archivo ?? "Descargar con contraseña"} que="Esta copia está protegida" cerrar={() => conClave(null)} aceptar={protegida.cifrado ? abrirConClave : guardarConClave} />}
         </div>
       </section>
       <section className="bloque">
