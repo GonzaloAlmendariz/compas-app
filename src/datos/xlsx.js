@@ -57,7 +57,12 @@ export function leerXlsx(bytes) {
       while (n && filas.length < n - 1 && n < 1e5) filas.push([]);
       filas.push(Array.from(fila, (x) => x ?? ""));
     }
-    return { nombre: h.getAttribute("name"), filas };
+    // Una celda combinada hacia abajo guarda su valor solo en la primera fila. Vale para todas las que abarca
+    if (hoja) for (const m of todos(xml(hoja), "mergeCell")) {
+      const [a, b] = m.getAttribute("ref").split(":"), [f, g] = [a, b ?? a].map((x) => Number(x.replace(/\D/g, "")) - 1), j = columna(a), v = filas[f]?.[j];
+      if (v !== undefined && v !== "") for (let i = f + 1; i <= Math.min(g, filas.length - 1); i++) { while (filas[i].length < j) filas[i].push(""); filas[i][j] = v; }
+    }
+    return { nombre: h.getAttribute("name"), filas, ...(["hidden", "veryHidden"].includes(h.getAttribute("state")) && { oculta: true }) };
   });
 }
 

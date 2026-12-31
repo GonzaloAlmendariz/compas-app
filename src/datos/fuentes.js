@@ -43,10 +43,10 @@ export function emparejar(e, hoja) {
 }
 
 /** Guarda solo las columnas emparejadas. El resto del archivo, con otros datos personales, no entra al estudio. */
-export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada }) {
+export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte }) {
   const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== "");
   return {
-    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, preguntas: Object.fromEntries(pares.map(([v]) => [v, pregunta])), sinOpciones,
+    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), preguntas: Object.fromEntries(pares.map(([v]) => [v, pregunta])), sinOpciones,
     columnas: Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])),
     filas: hoja.filas.slice(1).map((f) => Object.fromEntries(pares.map(([v, c]) => [v, typeof f[c] === "number" ? f[c] : limpio(f[c])]))).filter((f) => Object.values(f).some((x) => x !== "")),
   };
