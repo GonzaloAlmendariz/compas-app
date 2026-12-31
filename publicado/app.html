@@ -42332,8 +42332,8 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         ". Aquí aparece el formulario para probarlo."
       ] })
     ] });
-    const preguntas2 = enFormulario(e3), libre = preguntas2.find((v) => v.id !== "fecha" && v.clase !== "codigo"), x2 = r2[libre?.id], fuera2 = typeof x2 === "number" && (x2 < libre.minimo || x2 > libre.maximo);
-    const motivo = r2.fecha === void 0 ? "Falta la fecha" : libre && (x2 === void 0 || x2 === null) ? "Falta responder" : fuera2 ? "El número está fuera de lo admitido" : "";
+    const preguntas2 = enFormulario(e3), libre = preguntas2.find((v) => v.id !== "fecha" && v.clase !== "codigo"), x2 = r2[libre?.id], fecha4 = preguntas2.find((v) => v.id === "fecha");
+    const motivo = r2.fecha === void 0 ? "Falta la fecha" : !admite(fecha4, r2.fecha) ? "La fecha está fuera de lo admitido" : libre && (x2 === void 0 || x2 === null) ? "Falta responder" : typeof x2 === "number" && !admite(libre, x2) ? "El formulario no admite ese número" : "";
     const p2 = filas2.length ? cifraDePrueba(e3, filas2, hoy) : null, i2 = e3.indicadores[0], w = { ...e3, indicador: i2 };
     return /* @__PURE__ */ (0, import_jsx_runtime69.jsxs)("aside", { className: "prueba", "aria-label": "Prueba", children: [
       /* @__PURE__ */ (0, import_jsx_runtime69.jsxs)("div", { className: "bloque__titulo", children: [

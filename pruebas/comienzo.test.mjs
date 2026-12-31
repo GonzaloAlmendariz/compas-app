@@ -23,3 +23,9 @@ test("comienzo: la guía da una cifra de prueba y crea el estudio sin esos regis
 test("comienzo: un archivo que no se puede leer no crea un estudio", async () => {
   const a = await abrirApp({ hash: "", ejemplo: null }); await a.archivo("Hoja para el estándar", "vacio.csv", new TextEncoder().encode("")); assert.match(a.texto("[role=alert]"), /vacio\.csv/); assert.equal(a.w.localStorage.getItem("compas.trabajo"), null); a.w.close();
 });
+test("comienzo: la prueba rechaza lo mismo que el formulario, como un decimal en un número entero", async () => {
+  const a = await guia(); await a.escribir("Registro, en singular", "taller"); a.d.querySelectorAll("[name=guia-cuenta]")[2].click(); await a.espera(); await a.escribir("Pregunta", "¿Cuántas personas asistieron?");
+  const caja = a.d.querySelector(".prueba"), poner = (n) => a.escribir("¿Cuántas personas asistieron?", n, caja);
+  await poner("1.5"); assert.equal(a.boton("Registrar taller").disabled, true); assert.match(a.texto(".prueba .motivo"), /no admite ese número/);
+  await poner("12"); await a.pulsar("Registrar taller"); assert.match(a.texto(".prueba__cifra"), /12 personas/); assert.deepEqual(a.errores, []); a.w.close();
+});

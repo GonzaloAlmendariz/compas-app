@@ -1,7 +1,7 @@
 // La guía para comenzar un estudio: qué se registra, el primer indicador y una prueba con su cifra, antes de crear nada.
 import { ArrowLeft, Plus, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { cuenta as enPalabras, enFormulario, esPct, metaEnTexto } from "../../dominio/medicion/estandar.js";
+import { admite, cuenta as enPalabras, enFormulario, esPct, metaEnTexto } from "../../dominio/medicion/estandar.js";
 import { aSerie, deSerie } from "../../dominio/medicion/fechas.js";
 import { casosEnTexto } from "../../dominio/medicion/indicador.js";
 import { CUENTAS, borradorNuevo, cifraDePrueba, conPrimerIndicador, faltaEnBorrador, nombrePropuesto, plural, unidadDicha, variosDe } from "../../dominio/medicion/primer-indicador.js";
@@ -39,8 +39,8 @@ export function Guia({ base, crear, ir }) {
 function Prueba({ e, hoy, falta }) {
   const vacio = { fecha: aSerie(hoy) }, [r, poner] = useState(vacio), [filas, sumar] = useState([]);
   if (!e) return <aside className="prueba prueba--vacia" aria-label="Prueba"><h2>Prueba</h2><p>{falta}. Aquí aparece el formulario para probarlo.</p></aside>;
-  const preguntas = enFormulario(e), libre = preguntas.find((v) => v.id !== "fecha" && v.clase !== "codigo"), x = r[libre?.id], fuera = typeof x === "number" && (x < libre.minimo || x > libre.maximo);
-  const motivo = r.fecha === undefined ? "Falta la fecha" : libre && (x === undefined || x === null) ? "Falta responder" : fuera ? "El número está fuera de lo admitido" : "";
+  const preguntas = enFormulario(e), libre = preguntas.find((v) => v.id !== "fecha" && v.clase !== "codigo"), x = r[libre?.id], fecha = preguntas.find((v) => v.id === "fecha");
+  const motivo = r.fecha === undefined ? "Falta la fecha" : !admite(fecha, r.fecha) ? "La fecha está fuera de lo admitido" : libre && (x === undefined || x === null) ? "Falta responder" : typeof x === "number" && !admite(libre, x) ? "El formulario no admite ese número" : "";
   const p = filas.length ? cifraDePrueba(e, filas, hoy) : null, i = e.indicadores[0], w = { ...e, indicador: i };
   return <aside className="prueba" aria-label="Prueba">
     <div className="bloque__titulo"><h2>Prueba</h2><p>El formulario y la cifra que resulta. Estos registros no se guardan.</p></div>
