@@ -51,3 +51,15 @@ test("total: en la app se arma eligiendo números", async () => {
   await a.pulsar("Nueva variable: Variable").catch(() => a.pulsar(/Variable$/)); await a.pulsar(/^Total/); const elegir = (t) => a.pulsar([...a.d.querySelectorAll(".menu button")].find((b) => b.textContent.startsWith(t))); await a.pulsar("elegir número o pregunta"); await elegir("Litros al día"); assert.equal(est().unidad, "litros"); await a.pulsar("Añadir"); await elegir("Tamaño del hogar"); assert.equal(est().unidad, "");
   assert.deepEqual([est().op, est().suman.length], ["total", 2]); assert.deepEqual(a.errores, []); a.w.close();
 });
+
+test("cálculo con un número fijo: base, límites, formulario, lectura, ficha y Excel", () => {
+  const semana = { id: "semanal", clase: "calculada", nombre: "Gasto semanal", pregunta: "", ayuda: "", a: "agua", op: "div", b: 4, unidad: "soles" }, f = { ...con, variables: [...con.variables, semana], indicadores: [{ ...e.indicadores[0], num: "semanal" }] };
+  assert.deepEqual(validarEstandar(f), []); const o = ordenar(f), [a, b] = o.registros; assert.deepEqual([valorDe(f, a, "semanal"), valorDe(f, b, "semanal")], [{ estado: "dato", x: 7.5 }, { estado: "no" }]); // 30 ÷ 4, y quien no riega no corresponde
+  assert.deepEqual(limites(f, { ...a, valores: { ...a.valores, agua: null } }, "semanal"), [0, 125]); // de 0 a 500, entre 4
+  const hojas = xlsform(f, "1"), fila = hojas[0].filas.find((x) => x[1] === "semanal"); assert.ok(fila.includes("if(${agua} != '', ${agua} div 4, '')"));
+  const v = leerXlsform(hojas).preguntas.find((p) => p.variable.id === "semanal").variable; assert.deepEqual([v.a, v.op, v.b], ["agua", "div", 4]);
+  const al = leerXlsform([{ nombre: "survey", filas: [["type", "name", "label", "calculation"], ["integer", "semilla", "Semilla", ""], ["calculate", "anual", "Al año", "12 * ${semilla}"], ["calculate", "mal", "", "${semilla} div 0"]] }]); assert.deepEqual(al.preguntas.slice(1).map((p) => [p.variable.a, p.variable.op, p.variable.b]), [["semilla", "por", 12]]);
+  const ficha = fichaDesdeHojas(hojasDeFicha(f), v0).variables.find((x) => x.id === "semanal"); assert.deepEqual([ficha.a, ficha.op, ficha.b], ["agua", "div", 4]);
+  const [cab, ...filas] = expediente(f, o, { sinCodigos: false }).find((y) => y.nombre === "base").filas, j = cab.indexOf("semanal"); assert.deepEqual(filas.map((y) => y[j].v), [7.5, "No corresponde", 7.5]); assert.match(filas[0][j].f, /\/4\)\)$/);
+  const con0 = (b) => validarEstandar({ ...f, variables: f.variables.map((x) => (x.id === "semanal" ? { ...x, b } : x)) })[0].texto; assert.match(con0(0), /entre cero/); assert.match(con0(null), /Falta un número/); assert.equal(circular({ ...f }) ?? null, circular(e) ?? null); assert.ok(revisarEstudio(f)); assert.equal(renombrar(f, "agua", "riego_agua").variables.at(-1).b, 4);
+});

@@ -138,7 +138,7 @@ export function variableNueva(e, clase) {
   if (clase === "total") return { ...variableNueva(e, "texto"), clase: "calculada", op: "total", suman: [], unidad: "" };
   if (clase === "resumen") { const r = e.repeticiones[0]; return { ...variableNueva(e, "entero"), maximo: variableDe(e, r.veces).maximo, resume: { grupo: r.id, que: "cumplen", si: [] } }; }
   const n = e.variables.filter((v) => v.clase === "entero"), base = { id: idDesde("variable", [...e.variables, ...e.indicadores].map((v) => v.id)), nombre: "", clase, pregunta: "", ayuda: "" };
-  return clase === "opciones" || clase === "multiple" ? { ...base, opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }] } : clase === "entero" ? { ...base, minimo: 0, maximo: 100, unidad: "", tramos: [0] } : clase === "texto" ? base : { ...base, a: n[0].id, op: "div", b: (n[1] ?? n[0]).id, unidad: "" };
+  return clase === "opciones" || clase === "multiple" ? { ...base, opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }] } : clase === "entero" ? { ...base, minimo: 0, maximo: 100, unidad: "", tramos: [0] } : clase === "texto" ? base : { ...base, a: n[0].id, op: "div", b: n[1]?.id ?? null, unidad: "" };
 }
 /** Pasa una pregunta de una a varias opciones, o al revés. Con varias no hay cruce, porque un registro caería en dos categorías. */
 export function normalizarClase(e, id, clase) {

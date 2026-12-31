@@ -16,7 +16,7 @@
 //     en las dos, especifica: true en la opción que pide escribir cuál (especificar.js)
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe
-//     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de un número o de una pregunta con puntos], media: true si es el promedio. Un cálculo puede usar otro
+//     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. b puede ser un número fijo, como 7. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de un número o de una pregunta con puntos], media: true si es el promedio. Un cálculo puede usar otro
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
@@ -53,7 +53,9 @@ export const conTipo = ({ pct: _, ...i }, tipo) => (tipo === "parte" ? { ...i, t
 export const esPct = (i) => i.tipo === "porcentaje" || tipoDe(i) === "parte";
 export const SIGNOS = { ">=": "o más", "<=": "o menos", "=": "exactamente" };
 /** Variables de las que sale una calculada. Ninguna si no lo es. */
-export const origenesDe = (v) => [...new Set(v.clase !== "calculada" ? [] : v.op === "cuenta" ? v.cuentan.map((c) => c.v) : v.op === "total" ? v.suman : [v.a, v.b])];
+export const origenesDe = (v) => [...new Set(v.clase !== "calculada" ? [] : v.op === "cuenta" ? v.cuentan.map((c) => c.v) : v.op === "total" ? v.suman : [v.a, v.b].filter((x) => x !== null && typeof x !== "number"))];
+/** El segundo término de una operación es un número y no otra variable. null mientras se escribe. */
+export const conFijo = (v) => v?.clase === "calculada" && !v.cuentan && !v.suman && (v.b === null || typeof v.b === "number");
 export const esConteo = (v) => v?.clase === "calculada" && v.op === "cuenta";
 /** Suma de varios números. El que no correspondía suma cero, y si falta uno no hay total. */
 export const esTotal = (v) => v?.clase === "calculada" && v.op === "total";
@@ -223,6 +225,7 @@ export function validarEstandar(e) {
     vistos.add(v.id);
     if (!u.get(v.id).length) continue; // sin uso no entra al formulario
     if (v.clase !== "calculada" && !v.resume && !limpio(v.pregunta)) er(`Falta la pregunta de ${n}`, { variable: v.id });
+    if (conFijo(v) && (v.b === null || (v.op === "div" && v.b === 0))) er(v.b === 0 ? `${n} no se puede dividir entre cero` : `Falta un número en ${n}`, calc);
     if (esTotal(v) && v.suman.length < 2 && variableDe(e, v.suman[0])?.clase !== "multiple") er(`${n} necesita dos números o más que sumar`, calc);
     if (esTotal(v)) for (const o of v.suman.map((x) => variableDe(e, x)).filter((x) => conOpciones(x) && !conPuntos(x))) er(`En "${nombreVariable(o)}", una respuesta no tiene puntos y "${nombreVariable(v)}" los suma`, { variable: o.id });
     if (esConteo(v) && !v.cuentan.length) er(`Falta una condición en ${n}`, calc);

@@ -47,11 +47,11 @@ function leerRestriccion(t, v, de) {
   }
   return { reglas, resto };
 }
-const OPERA = { div: "div", "*": "por", "+": "mas", "-": "menos" }, CUENTA = new RegExp(`^${V}\\s*(div|\\*|\\+|-)\\s*${V}$`), SI_HAY = /^if\s*\((.*),\s*(?:''|"")\s*\)$/is;
+const OPERA = { div: "div", "*": "por", "+": "mas", "-": "menos" }, CUENTA = new RegExp(`^${V}\\s*(div|\\*|\\+|-)\\s*${V}$`), FIJO = new RegExp(`^${V}\\s*(div|\\*|\\+|-)\\s*(\\d+(?:\\.\\d+)?)$`), FIJO_ANTES = new RegExp(`^(\\d+(?:\\.\\d+)?)\\s*(\\*|\\+)\\s*${V}$`), SI_HAY = /^if\s*\((.*),\s*(?:''|"")\s*\)$/is;
 function leerCalculo(t) {
   const limpia = (x) => sinAdornos(x).replace(/number\(\s*(\$\{[^}]+\})\s*\)/gi, "$1"), si = partesDeSi(sinAdornos(t)), cero = si && /^['"]?0['"]?$/.test(pelar(si[2])), usa = si && (cero || /^(''|"")$/.test(pelar(si[2])));
   if (si && !usa) return null;
-  const m = CUENTA.exec(limpia(usa ? si[1] : t));
+  const cuerpo = limpia(usa ? si[1] : t), f = FIJO.exec(cuerpo), g = !f && FIJO_ANTES.exec(cuerpo), m = CUENTA.exec(cuerpo) ?? (f ? [0, f[1], f[2], Number(f[3])] : g ? [0, g[3], g[2], Number(g[1])] : null);
   return m && { a: m[1], op: OPERA[m[2]], b: m[3], avisos: [...(cero ? ["El archivo ponía cero si no se podía calcular. Aquí queda sin dato"] : []), ...(/\bround\s*\(/i.test(t) ? ["El archivo redondeaba el resultado. Aquí se usa completo"] : [])] };
 }
 
@@ -225,9 +225,9 @@ export function leerXlsform(hojas) {
       if (conteo) { v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "cuenta", cuentan: conteo.cuentan, unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...conteo.avisos] }); continue; }
       const total = leerTotal(f.calculation ?? ""), partes = total?.suman.map((n) => porNombre.get(n));
       if (total && !(total.sola && partes.every(esNumero)) && ponerPuntos(partes, total, total.suman)) { v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "total", suman: partes.map((x) => x.id), ...(total.media && { media: true }), unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...total.avisos] }); continue; }
-      const c = leerCalculo(f.calculation ?? ""), a = c && porNombre.get(c.a), b = c && porNombre.get(c.b);
-      if (!esNumero(a) || !esNumero(b)) { calculos.set(f.name, f); continue; }
-      avisos.push(...c.avisos); v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: b.id, unidad: "" };
+      const c = leerCalculo(f.calculation ?? ""), a = c && porNombre.get(c.a), fijo = typeof c?.b === "number", b = c && !fijo && porNombre.get(c.b);
+      if (!esNumero(a) || !(fijo ? c.b || c.op !== "div" : esNumero(b))) { calculos.set(f.name, f); continue; }
+      avisos.push(...c.avisos); v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: fijo ? c.b : b.id, unidad: "" };
     } else {
       if (!codigo && !grupo?.repite && (clase === "text" || clase === "barcode") && DE_CODIGO.test(clave(f.name))) { const forma = /^regex\(\s*\.\s*,\s*'\^(?:([\p{L}\d]+)-)?\[0-9\]\{(\d+)\}\$'\s*\)$/u.exec(f.constraint ?? ""); codigo = { ...conIdiomas({ id, pregunta, ayuda, original: f.name, ...(forma && { prefijo: forma[1] ?? "", cifras: Number(forma[2]) }) }, f, { pregunta: "label", ayuda: "hint" }) };
         const de = enPrincipal(f, "constraint_message", idioma); if (forma && de === formatoDe({ clase: "codigo", ...codigo })) codigo = idiomas.reduce((x, l) => traducir(x, l.codigo, "formato", f[`constraint_message::${l.columna}`], de), codigo);

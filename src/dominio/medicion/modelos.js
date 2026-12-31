@@ -2,7 +2,7 @@
 // Los textos son propios. No reproducen la definición de ninguna institución: quien los usa ajusta la pregunta y la meta a su estudio.
 import { clave, idDesde } from "../util.js";
 import { proponerPuntos } from "./puntos.js";
-import { conSaltos, esTotal, variableDe } from "./estandar.js";
+import { conFijo, conSaltos, esTotal, variableDe } from "./estandar.js";
 import { columnaLibre, condicionNueva, seccionNueva } from "./editar.js";
 
 const SN = ["Sí", "No"], opcion = (rotulos) => { const u = []; return rotulos.map((rotulo) => { const valor = idDesde(rotulo, u); u.push(valor); return { valor, rotulo, ...(rotulo.startsWith("Otr") && { especifica: true }) }; }); };
@@ -50,7 +50,7 @@ export function conModelo(e, modelo) {
     const ya = variableDe(e, v.id) ?? (v.pregunta && e.variables.find((x) => x.clase === v.clase && clave(x.pregunta) === clave(v.pregunta))); // la misma pregunta con otro nombre tampoco se repite
     if (ya && ya.clase === v.clase && rotulos(ya) === rotulos(v) && clave(ya.pregunta) === clave(v.pregunta) && v.clase !== "calculada" && !v.resume) { cual[v.id] = ya; continue; }
     const id = usados.includes(v.id) ? idDesde(v.id, usados) : v.id; usados.push(id);
-    cual[v.id] = { ...v, id, ...(v.clase === "calculada" && (esTotal(v) ? { suman: v.suman.map((x) => cual[x].id) } : { a: cual[v.a].id, b: cual[v.b].id })) };
+    cual[v.id] = { ...v, id, ...(v.clase === "calculada" && (esTotal(v) ? { suman: v.suman.map((x) => cual[x].id) } : { a: cual[v.a].id, b: conFijo(v) ? v.b : cual[v.b].id })) };
     if (v.si) { const { id: _, ...c } = condicion(cual, v.si); cual[v.id].si = c; }
     if (v.resume) cual[v.id].maximo = cual[p.veces].maximo;
     if (v.resume) cual[v.id].resume = { grupo: repite.id, que: v.resume.que, si: v.resume.si.map((c) => condicion(cual, c)) };

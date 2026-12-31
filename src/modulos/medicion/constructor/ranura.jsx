@@ -6,7 +6,7 @@ import { OPERACIONES, SIGNOS, bastaUna, conOpciones, conSaltos, esConteo, esTota
 import { saltoNuevo } from "../../../dominio/medicion/editar.js";
 import { Boton, CampoNumero, cx } from "../../../ui/piezas.jsx";
 
-export const formula = (e, v) => esConteo(v) ? (v.cuentan.length ? `cuántas se cumplen de ${v.cuentan.length}` : "sin condiciones") : esTotal(v) ? (v.suman.length > 2 || v.media ? `${v.media ? "promedio" : "suma"} de ${v.suman.length} ${v.suman.some((id) => conOpciones(variableDe(e, id))) ? "respuestas" : "números"}` : v.suman.map((id) => nombreVariable(variableDe(e, id))).join(" + ") || "sin números") : [v.a, v.b].map((id) => (variableDe(e, id) ? nombreVariable(variableDe(e, id)) : "?")).join(` ${OPERACIONES[v.op]} `);
+export const formula = (e, v) => esConteo(v) ? (v.cuentan.length ? `cuántas se cumplen de ${v.cuentan.length}` : "sin condiciones") : esTotal(v) ? (v.suman.length > 2 || v.media ? `${v.media ? "promedio" : "suma"} de ${v.suman.length} ${v.suman.some((id) => conOpciones(variableDe(e, id))) ? "respuestas" : "números"}` : v.suman.map((id) => nombreVariable(variableDe(e, id))).join(" + ") || "sin números") : [v.a, v.b].map((id) => (typeof id === "number" ? String(id) : variableDe(e, id) ? nombreVariable(variableDe(e, id)) : "?")).join(` ${OPERACIONES[v.op]} `);
 
 export function Ranura({ rotulo, texto, vacio = "elegir", abierta = false, alCerrar, clase = "", motivo, children }) {
   const [abierto, abrir] = useState(abierta), [lugar, ubicar] = useState(null), boton = useRef(null), globo = useRef(null);

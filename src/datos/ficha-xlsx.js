@@ -90,8 +90,8 @@ export function fichaDesdeHojas(hojas) {
     if (clase === "conteo") return { ...comun, clase: "calculada", op: "cuenta", cuentan: id, unidad: limpio(f.unidad) }; // sus condiciones van en la hoja "condiciones"
     if (clase === "total" || clase === "media") return { ...comun, clase: "calculada", op: "total", ...(clase === "media" && { media: true }), suman: limpio(f.calculo).split(/\s*\+\s*/).filter(Boolean).map((x) => existe(x, `El cálculo de "${id}"`)), unidad: limpio(f.unidad) };
     const m = /^(\S+)\s*([÷×+−/*x-])\s*(\S+)$/.exec(limpio(f.calculo));
-    if (!m) throw new Error(`El cálculo de "${id}" no se entiende. Va una variable, un signo (÷, ×, + o −) y otra variable`);
-    return { ...comun, a: existe(m[1], `El cálculo de "${id}"`), op: { "÷": "div", "/": "div", "×": "por", "*": "por", x: "por", "+": "mas", "−": "menos", "-": "menos" }[m[2]], b: existe(m[3], `El cálculo de "${id}"`), unidad: limpio(f.unidad) };
+    if (!m) throw new Error(`El cálculo de "${id}" no se entiende. Va una variable, un signo (÷, ×, + o −) y otra variable o un número`);
+    return { ...comun, a: existe(m[1], `El cálculo de "${id}"`), op: { "÷": "div", "/": "div", "×": "por", "*": "por", x: "por", "+": "mas", "−": "menos", "-": "menos" }[m[2]], b: /^\d+(?:[.,]\d+)?$/.test(m[3]) ? Number(m[3].replace(",", ".")) : existe(m[3], `El cálculo de "${id}"`), unidad: limpio(f.unidad) };
   });
   if (variables.filter((v) => v.clase === "codigo").length !== 1) throw new Error("La ficha necesita una variable de tipo Código, y solo una");
   const condiciones = filas(con);
