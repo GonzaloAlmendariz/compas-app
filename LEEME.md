@@ -428,3 +428,23 @@ Límite conocido: el navegador guarda unos 5 MB, cerca de 7000 registros con la 
 - Usar solo datos inventados. No conectar cuentas reales de Kobo sin que Gonzalo lo pida.
 - No contactar ni enviar nada a nadie sin consultarlo con Gonzalo.
 - La app no afirma que alguien esté certificado o aprobado.
+
+## Programa de Mac y Windows
+
+La carpeta `escritorio/` abre `publicado/app.html` como un programa, con ventana, menú y archivos propios (Electron). No hay una segunda versión de la app: `preparar.mjs` toma el archivo publicado y solo cambia dónde se guarda y las frases que hablan del navegador. `src/modulos/escritorio.jsx` responde al menú y no se monta en un navegador.
+
+- **Guardado**. Cada cambio se escribe en la carpeta de datos del programa, sin el límite de unos 5 MB del navegador. Antes del primer cambio del día se guarda cómo estaba, durante 14 días (Archivo, Abrir un respaldo).
+- **Archivos**. Un estudio se guarda como `.compas`, que es el mismo contenido del `.json` anterior. Los dos se abren. Al cerrar se pregunta solo si el archivo elegido quedó atrás. Aunque no se guarde, el cambio sigue en Compás. Si otra persona cambió el archivo, se avisa antes de reemplazarlo. Un archivo con contraseña la conserva.
+- **Sin internet**. El programa cancela toda conexión de la app. No busca actualizaciones: una versión nueva se instala encima.
+- **Sin firma**. Mac y Windows muestran un aviso la primera vez. Quitarlo requiere cuentas de pago.
+
+```bash
+cd escritorio
+npm ci && npx install-electron
+npm run abrir       # abre el programa
+npm run probar      # recorrido completo; en Linux, con xvfb-run
+npm run mac         # deja los .zip en escritorio/salida; en Linux necesita rcodesign
+npm run windows     # deja el instalador; en Linux necesita wine
+```
+
+GitHub repite el recorrido en un Mac y en un Windows, empaqueta, instala y abre un estudio (`escritorio.yml`). No publica los instaladores.
