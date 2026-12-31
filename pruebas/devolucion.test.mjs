@@ -22,7 +22,7 @@ test("devolución: cada responsable con sus fuentes, y sus cifras frente al tota
   assert.deepEqual(tabla(ana, "Información").map((f) => f.slice(0, 3)), [["Lista uno", "Línea base", "3"], ["Lista tres", "Cierre", "2"]]);
   // Con las dos fuentes, el 023 queda por revisar: el total es 2 sí (021 y 024) de 3 con dato. Con "uno" sola no hay nada que resolver: 1 de 3
   assert.deepEqual(tabla(ana, "Cifras"), [["Escuelas con botiquín", "Línea base", "33.3\u00a0% *\n1 de 3", "66.7\u00a0%\n2 de 3", "\u221233.3"], ["Escuelas con botiquín", "Cierre", "100.0\u00a0% *\n2 de 2", "100.0\u00a0%\n2 de 2", "0.0"]]);
-  assert.deepEqual(tabla(luis, "Cifras"), [["Escuelas con botiquín", "Línea base", "100.0\u00a0% *\n2 de 2", "66.7\u00a0%\n2 de 3", "+33.3"]]); assert.deepEqual(luis.limites, ["Línea base, Escuelas con botiquín: 1 escuela por revisar o sin dato. La cifra quedaría entre 66.7\u00a0% y 100.0\u00a0%."]);
+  assert.deepEqual(tabla(luis, "Cifras"), [["Escuelas con botiquín", "Línea base", "100.0\u00a0% *\n2 de 2", "66.7\u00a0% a 100.0\u00a0%\n1 escuela", "66.7\u00a0%\n2 de 3", "+33.3"]]);
   assert.equal(tabla(ana, "Respuestas"), undefined); assert.equal(tabla(luis, "Respuestas"), undefined); // "SÍ" es la misma respuesta
 });
 test("devolución: lo que se registró con otro valor, y una entrega sin responsable va con el nombre de su fuente", () => {

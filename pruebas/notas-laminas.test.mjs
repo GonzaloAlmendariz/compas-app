@@ -17,3 +17,7 @@ test("notas de las láminas: cada una con la cuenta y los límites de su indicad
 test("notas de las láminas: sin notas no se añade ninguna parte", () => {
   const z = unzipSync(archivoDe(laminasDe(M, HOY).slice(0, 1), M)); assert.ok(!Object.keys(z).some((n) => /notes|theme2/.test(n))); assert.doesNotMatch(strFromU8(z["ppt/presentation.xml"]), /notesMaster/);
 });
+test("notas de las láminas de la evaluación con ficha: la regla del resultado, sin códigos de personas", async () => {
+  const { abrirApp } = await import("./navegador.mjs"), a = await abrirApp({ hash: "#informes" }); await a.pulsar("Presentación"); await a.pulsar("Descargar presentación"); const f = a.descargas.at(-1), z = unzipSync(new Uint8Array(await new Promise((ok) => { const r = new a.w.FileReader(); r.onload = () => ok(r.result); r.readAsArrayBuffer(f); })));
+  const notas = Object.keys(z).filter((n) => /notesSlides\/notesSlide\d+\.xml$/.test(n)).map((n) => strFromU8(z[n])); assert.ok(notas.length >= 4); assert.match(notas.join(""), /Un criterio crítico incumplido define el resultado/); a.w.close();
+});

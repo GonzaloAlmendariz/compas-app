@@ -39,26 +39,23 @@ function equivalencias(e, orden, ids, quitar) {
 }
 
 const signo = (x) => { const r = redondear(x, 1); return `${r > 0 ? "+" : r < 0 ? "\u2212" : ""}${Math.abs(r).toFixed(1)}`; };
-/** Cifras de unas fuentes en cada medición en la que entregaron, junto al total de esa medición. */
+/** Cifras de unas fuentes en cada medición en la que entregaron, junto al total de esa medición. Con datos pendientes, también entre qué valores quedaría cada una. */
 function cifras(e, orden, M, ids) {
-  const filas = [], limites = [];
-  for (const m of M.indicadores) { const w = conIndicador(e, m.id); for (const t of m.mediciones) {
-    const v = cifraDeFuentes(w, orden, t.id, ids); if (v.cifra === null) continue;
-    filas.push([`${m.indicador}${m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : ""}`, t.nombre, `${m.pc(v.cifra)}${v.conDato < POCOS ? " *" : ""}\n${m.base(v)}`, `${m.pc(t.cifra)}\n${m.base(t)}`, signo(v.cifra - t.cifra)]);
-    if (v.pendientes) limites.push(`${t.nombre}, ${m.indicador}: ${v.pendientes} ${v.pendientes === 1 ? M.uno : M.varios} por revisar o sin dato. ${v.minimo === null || v.maximo === null ? "No se puede acotar la cifra" : `La cifra quedaría entre ${m.pc(v.minimo)} y ${m.pc(v.maximo)}`}.`);
-  } }
-  return { filas, limites };
+  const l = M.indicadores.flatMap((m) => { const w = conIndicador(e, m.id); return m.mediciones.map((t) => ({ m, t, v: cifraDeFuentes(w, orden, t.id, ids) })).filter((x) => x.v.cifra !== null); }), abierta = l.some((x) => x.v.pendientes);
+  const rango = ({ m, v }) => (!v.pendientes ? "Completa" : `${v.minimo === null || v.maximo === null ? "Sin acotar" : `${m.pc(v.minimo)} a ${m.pc(v.maximo)}`}\n${v.pendientes} ${v.pendientes === 1 ? M.uno : M.varios}`);
+  return { titulo: "Cifras frente al total del estudio", anchos: abierta ? [29, 13, 16, 19, 13, 10] : [34, 14, 19, 19, 14], filas: [["Indicador", "Medición", "Esta entrega", ...(abierta ? ["Con los datos que faltan"] : []), "Total", "Diferencia"], ...l.map((x) => { const { m, t, v } = x; return [`${m.indicador}${m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : ""}`, t.nombre, `${m.pc(v.cifra)}${v.conDato < POCOS ? " *" : ""}\n${m.base(v)}`, ...(abierta ? [rango(x)] : []), `${m.pc(t.cifra)}\n${m.base(t)}`, signo(v.cifra - t.cifra)]; })],
+    nota: `La diferencia es la cifra de esta entrega menos la del total de la misma medición.${l.some((x) => x.v.conDato < POCOS) ? ` Con un asterisco, cifras con menos de ${POCOS} casos con dato.` : ""}` };
 }
-/** Una hoja por responsable. null si solo hay una entrega. M: objeto de informe() @returns { cruce, tipo, fichas: [{ nombre, tablas: [{ titulo, anchos, filas, nota }], limites }], resumen, ... } */
+/** Una hoja por responsable. null si solo hay una entrega. M: objeto de informe() @returns { cruce, tipo, fichas: [{ nombre, tablas: [{ titulo, anchos, filas, nota }] }], resumen, ... } */
 export function devolucion(e, orden, M) {
   const quitar = retirador(e, orden, new Map()), grupos = entregasDe(e, quitar); if (grupos.length < 2) return null;
   const cruce = hayResponsables(e) ? "Responsable" : "Fuente", CAB = ["Medición", "Registros", "En el estándar", "Por revisar", "Sin dato", "Repetidos"], corta = (l, que) => (l.length > EN_TABLA ? `Van ${EN_TABLA} de ${l.length} ${que}.` : "");
   const fila = (f) => { const a = aporteDe(orden, f); return [quitar(f.nombre), nombreMedicion(f.medicion), a.registros, a.conDato, a.porRevisar, a.sinDato, a.repetidos].map(String); };
   const lista = grupos.map((g) => {
     const ids = new Set(g.fuentes.map((f) => f.id)), c = cifras(e, orden, M, ids), falta = porCompletar(e, orden, ids), eq = equivalencias(e, orden, ids, quitar);
-    return { nombre: g.nombre, limites: c.limites, tablas: [
+    return { nombre: g.nombre, tablas: [
       { titulo: "Información entregada", anchos: [28, 14, 12, 12, 12, 10, 12], filas: [["Fuente", ...CAB], ...g.fuentes.map(fila)] },
-      ...(c.filas.length ? [{ titulo: "Cifras frente al total del estudio", anchos: [34, 14, 19, 19, 14], filas: [["Indicador", "Medición", "Esta entrega", "Total", "Diferencia"], ...c.filas], nota: `La diferencia es la cifra de esta entrega menos la del total de la misma medición.${c.filas.some((f) => f[2].includes(" *")) ? ` Con un asterisco, cifras con menos de ${POCOS} casos con dato.` : ""}` }] : []),
+      ...(c.filas.length > 1 ? [c] : []),
       ...(falta.length ? [{ titulo: "Preguntas con datos por completar", anchos: [60, 20, 20], filas: [["Pregunta", "Registros sin dato", "De un total de"], ...falta.slice(0, EN_TABLA).map((q) => [q.pregunta, String(q.falta), String(q.de)])], nota: corta(falta, "preguntas") }] : []),
       ...(eq.length ? [{ titulo: "Respuestas registradas con otro valor", anchos: [28, 30, 27, 15], filas: [["Pregunta", "Como llegó", "Se registró como", "Registros"], ...eq.slice(0, EN_TABLA).map((q) => [q.pregunta, q.llego, q.queda, String(q.registros)])], nota: corta(eq, "respuestas") }] : []),
     ] };
