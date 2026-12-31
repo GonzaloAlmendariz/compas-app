@@ -10,6 +10,10 @@ const { chromium } = (() => { try { return createRequire(import.meta.url)("playw
 const TODAS = [
   "",
   "#inicio",
+  "#inicio >> .abre-buscador",
+  "#base >> .abre-buscador >> .buscador input => ver",
+  "#base >> .abre-buscador >> .buscador input => resutlados",
+  "#base >> .abre-buscador >> .buscador input => zzz",
   "#indicador-cierre",
   "#indicador-cierre >> .indicadores li:last-child button",
   "#indicador-comparacion",
