@@ -1,5 +1,6 @@
 // Fichas por categoría de un cruce, como una por región: todos los indicadores de esa categoría frente al total del estudio.
 // Parten del objeto de informe(), así que cada cifra es la misma del informe.
+import { MEDICIONES } from "./estandar.js";
 import { redondear } from "../util.js";
 
 const POCOS = 5;
@@ -22,7 +23,7 @@ function frenteAMeta(m, v) {
 export function fichas(M, id) {
   const con = M.indicadores.map((m) => [m, m.cruces.find((c) => c.id === id)]), hay = con.filter(([, c]) => c);
   if (!hay.length) return null;
-  const mediciones = [...new Map(M.indicadores.flatMap((m) => m.mediciones.map((x) => [x.id, x.nombre]))).entries()].map(([k, nombre]) => ({ id: k, nombre })), orden = ["base", "seguimiento", "cierre"];
+  const mediciones = [...new Map(M.indicadores.flatMap((m) => m.mediciones.map((x) => [x.id, x.nombre]))).entries()].map(([k, nombre]) => ({ id: k, nombre })), orden = MEDICIONES.map((m) => m.id);
   mediciones.sort((a, b) => orden.indexOf(a.id) - orden.indexOf(b.id));
   const extremos = mediciones.length > 1 ? [mediciones[0], mediciones.at(-1)] : mediciones, fin = extremos.at(-1);
   // El orden de las categorías es el de su catálogo. Ningún indicador tiene por qué traerlas todas

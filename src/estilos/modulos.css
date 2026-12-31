@@ -113,7 +113,7 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
 .suma--bien { color: var(--bien); } .suma--mal { color: var(--bajo); font-weight: 600; }
 .sumas { display: inline-flex; flex-wrap: wrap; gap: var(--e-1) var(--e-4); }
 .grupo__cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; }
-.segmentado { display: flex; padding: 3px; gap: 2px; background: var(--superficie-2); border-radius: var(--r-2); }
+.segmentado { display: flex; flex-wrap: wrap; padding: 3px; gap: 2px; background: var(--superficie-2); border-radius: var(--r-2); }
 .segmentado button { min-height: 30px; padding: 0 var(--e-3); border: 0; border-radius: 6px; background: none; font-size: var(--t-apoyo); font-weight: 500; color: var(--tinta-2); }
 .segmentado button:hover { color: var(--tinta); }
 .segmentado button[aria-pressed=true] { background: var(--superficie); color: var(--marca); box-shadow: 0 0 0 1px var(--linea); }
@@ -201,7 +201,7 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
   .ficha__nombre { flex-direction: column; align-items: stretch; gap: var(--e-1); } .ficha__nombre .campo { flex: none; }
   .partes, .niveles { flex-direction: column; align-items: stretch; gap: var(--e-3); }
   .parte > .campo:first-child, .nivel > .campo:first-child { flex: 1; width: auto; }
-  .segmentado { width: 100%; overflow-x: auto; } .segmentado button { flex: 1 0 auto; min-width: var(--alto-toque); min-height: var(--alto-toque); padding: 0 var(--e-2); }
+  .encabezado__acciones, .encabezado__acciones .segmentado { min-width: 0; max-width: 100%; } .segmentado { width: 100%; overflow-x: auto; flex-wrap: nowrap; } .segmentado button { flex: 1 0 auto; min-width: var(--alto-toque); min-height: var(--alto-toque); padding: 0 var(--e-2); }
   .seccion-ficha header { flex-wrap: wrap; } .criterio { gap: var(--e-3); }
   .aplicar { position: sticky; bottom: 0; flex-direction: column; margin: 0 calc(-1 * var(--e-4)); padding: var(--e-2) var(--e-4); gap: var(--e-2); }
   .aplicar__texto { min-height: 0; } .aplicar__botones { width: 100%; } .aplicar__botones .boton { flex: 1; }

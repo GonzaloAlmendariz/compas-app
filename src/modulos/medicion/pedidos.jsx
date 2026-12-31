@@ -5,7 +5,7 @@ import { paginaDeEntrega, programaAbierto } from "../../datos/pagina-entrega.js"
 import { paraPagina } from "../../dominio/medicion/encargo.js";
 import { comprimir } from "../../datos/comprimir.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
-import { MEDICIONES, enLista, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, medicionesPara, enLista, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
 import { ESTADO_PEDIDO, agregarPedido, cambiarPedido, casosParaPlantilla, cargoEnTexto, faltaEnPedido, mensajeDe, partesDe, preguntasDelPedido, sinFuente, porRepetir, repetirPedidos } from "../../dominio/medicion/pedidos.js";
 import { completos } from "../../dominio/medicion/evaluar.js";
 import { idDesde } from "../../dominio/util.js";
@@ -43,7 +43,7 @@ export function Pedidos({ e, orden, pedidos }) {
       {repite && <form className="pedido-nuevo" aria-label="Fuentes para otra medición" onSubmit={(x) => { x.preventDefault(); if (faltaRepetir) return; cambiarEstudio((s) => repetirPedidos(s, repite.de, repite.a, repite.limite), `${contar(nRepite, "fuente prevista agregada", "fuentes previstas agregadas")} en ${nombreMedicion(repite.a).toLowerCase()}`); repetir(null); }}>
         <div className="rejilla rejilla--justa">
           <Campo rotulo="Fuentes de"><select value={repite.de} onChange={(x) => repetir({ ...repite, de: x.target.value })}>{conPrevistas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
-          <Campo rotulo="Medición nueva"><select value={repite.a} onChange={(x) => repetir({ ...repite, a: x.target.value })}>{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
+          <Campo rotulo="Medición nueva"><select value={repite.a} onChange={(x) => repetir({ ...repite, a: x.target.value })}>{medicionesPara(e, repite.a).map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
           <Campo rotulo="Fecha límite"><input type="date" value={repite.limite} onChange={(x) => repetir({ ...repite, limite: x.target.value })} /></Campo>
         </div>
         <p className="apagado">Se copian el nombre, el responsable, los registros y los indicadores a su cargo.</p>
@@ -54,7 +54,7 @@ export function Pedidos({ e, orden, pedidos }) {
           <Campo rotulo="Fuente"><input type="text" autoFocus value={nuevo.nombre} onChange={(x) => poner({ ...nuevo, nombre: x.target.value })} /></Campo>
           {partes.length > 0 && !editando?.fuente && <Campo rotulo="Registros a su cargo"><select value={nuevo.parte ? JSON.stringify(nuevo.parte) : ""} onChange={(x) => poner({ ...nuevo, parte: x.target.value ? JSON.parse(x.target.value) : null })}><option value="">Todos</option>{partes.map((v) => <optgroup key={v.id} label={nombreVariable(v)}>{!nuevo.id && <option value={JSON.stringify({ variable: v.id, cada: true })}>Una fuente por cada opción ({v.opciones.length})</option>}{v.opciones.map((o) => <option key={o.valor} value={JSON.stringify({ variable: v.id, valor: o.valor })}>{nombreVariable(v)}: {o.rotulo}</option>)}</optgroup>)}</select></Campo>}
           <Campo rotulo="Responsable" nota={nuevo.parte?.cada ? "Se puede completar después en cada fuente" : undefined}><input type="text" value={nuevo.responsable} onChange={(x) => poner({ ...nuevo, responsable: x.target.value })} /></Campo>
-          <Campo rotulo="Medición"><select value={nuevo.medicion} onChange={(x) => poner({ ...nuevo, medicion: x.target.value })}>{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
+          <Campo rotulo="Medición"><select value={nuevo.medicion} onChange={(x) => poner({ ...nuevo, medicion: x.target.value })}>{medicionesPara(e, nuevo.medicion).map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
           <Campo rotulo="Fecha límite"><input type="date" value={nuevo.limite} onChange={(x) => poner({ ...nuevo, limite: x.target.value })} /></Campo>
         </div>
         {listos.length > 1 && !editando?.fuente && <fieldset className="casillas"><legend>Indicadores a su cargo</legend>{listos.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={!nuevo.indicadores || nuevo.indicadores.includes(i.id)} onChange={(x) => { const l = listos.map((y) => y.id).filter((y) => (y === i.id ? x.target.checked : !nuevo.indicadores || nuevo.indicadores.includes(y))); poner({ ...nuevo, indicadores: l.length === e.indicadores.length ? null : l }); }} />{nombreIndicador(i)}</label>)}
@@ -69,7 +69,7 @@ export function Pedidos({ e, orden, pedidos }) {
             {copiado?.id === p.id && <tr className="tabla__ancha"><td colSpan={5}><Campo rotulo={`Mensaje de ${p.nombre}`}><textarea readOnly rows={11} value={copiado.texto} onFocus={(x) => x.target.select()} /></Campo></td></tr>}</Fragment>)}
         </tbody></table>
         {sinFuente(e).map((x) => <p key={x.medicion.id} className="falta">Ninguna fuente de {x.medicion.nombre.toLowerCase()} trae {enLista(x.preguntas.map((v) => `"${nombreVariable(v)}"`))}.</p>)}
-        {!nuevo && !repite && <div className="botones"><Boton tipo="enlace" onClick={() => { const de = conPrevistas.at(-1).id; repetir({ de: conPrevistas[0].id, a: MEDICIONES.find((m) => !conPrevistas.includes(m))?.id ?? de, limite: "" }); }}>Repetir en otra medición</Boton></div>}
+        {!nuevo && !repite && <div className="botones"><Boton tipo="enlace" onClick={() => { const de = conPrevistas.at(-1).id; repetir({ de: conPrevistas[0].id, a: medicionesPara(e).find((m) => !conPrevistas.includes(m))?.id ?? de, limite: "" }); }}>Repetir en otra medición</Boton></div>}
         {faltan.length > 0 && programaAbierto() && <div className="barra"><span className="apagado">Se envía</span><Segmentado rotulo="Qué se envía al responsable" opciones={ENVIOS} valor={envio} alElegir={elegirEnvio} /></div>}
         {faltan.length > 0 && <p className="apagado">{pagina ? "Quien ya tiene su información en una hoja la carga en la página, empareja sus columnas, corrige lo que no cumple el estándar y devuelve un archivo. No necesita internet ni una cuenta." : "Quien va a escribir la información la llena en Excel, con listas de respuesta."}</p>}
         {e.padron.length > 0 && <label className="casilla"><input type="checkbox" checked={conCasos} onChange={(x) => marcar(x.target.checked)} />Escribir en la plantilla de Excel los códigos del padrón que faltan en esa medición</label>}

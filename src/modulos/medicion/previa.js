@@ -5,7 +5,7 @@ import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hoj
 import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repartirTabla, tablaPropia } from "../../datos/integrantes.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
-import { MEDICIONES, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, medicionDe, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
 import { pedidoDelArchivo } from "../../dominio/medicion/pedidos.js";
 import { clasesEn } from "../../dominio/medicion/personales.js";
 import { enUso } from "../../dominio/medicion/repeticiones.js";
@@ -56,7 +56,6 @@ export async function leerPrevia(e, f, reemplaza) {
   const dicha = medicionDelTexto(f.name, ...utiles[i].filas.slice(0, fila).flat()), ya = dicha || !p.medicion ? { n: 0 } : yaCargados(e, p.hoja, p.columnas, p.medicion);
   return { ...p, medicion: dicha || (ya.n > ya.total / 2 ? "" : p.medicion), porMedicion: Boolean(dicha) };
 }
-const medicionDe = (valor) => MEDICIONES.find((m) => clave(m.nombre) === clave(valor) || m.id === clave(valor))?.id;
 /** Carga solo una parte de las filas. El nombre y la medición siguen a esa parte. */
 export function conParte(e, previa, corte) {
   const raiz = previa.raiz ?? previa.nombre, p = conTabla(e, { ...previa, raiz }, previa.iHoja, previa.fila, previa.sinTotales, corte);

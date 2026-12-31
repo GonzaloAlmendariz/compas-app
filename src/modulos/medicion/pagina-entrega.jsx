@@ -5,7 +5,7 @@ import { corteDeMedicion } from "../../datos/hojas.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { entregaDe, huella } from "../../dominio/medicion/encargo.js";
-import { MEDICIONES, enLista, enunciado, nombreMedicion, nombreVariable, reglaDe } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, medicionDe, enLista, enunciado, nombreMedicion, nombreVariable, reglaDe } from "../../dominio/medicion/estandar.js";
 import { porResolver, revision } from "../../dominio/medicion/ordenar.js";
 import { fueraDeParte, parteEnTexto, preguntasDelPedido } from "../../dominio/medicion/pedidos.js";
 import { idDesde } from "../../dominio/util.js";
@@ -39,7 +39,7 @@ export function PaginaDeEntrega({ encargo }) {
 
 function Entrega({ e, orden, n, encargo, revisar }) {
   const p = e.pedidos[0], f = e.fuentes[0], [previa, poner] = useState(null), [error, ponerError] = useState(""), entrada = useRef(null), { reemplazo, actualizar } = useReemplazo(e, previa, () => poner(null));
-  const suya = (x) => MEDICIONES.find((m) => m.id === p.medicion && x.toLowerCase().trim() === m.nombre.toLowerCase());
+  const suya = (x) => medicionDe(x) === p.medicion;
   const abrir = async (a) => {
     ponerError(""); poner(null);
     try {

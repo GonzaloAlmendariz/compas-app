@@ -1,6 +1,6 @@
 import { FileImage, PencilLine, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { MEDICIONES, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaDe, enunciado, admite, reglaNumero } from "../../dominio/medicion/estandar.js";
+import { medicionesPara, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaDe, enunciado, admite, reglaNumero } from "../../dominio/medicion/estandar.js";
 import { juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../dominio/medicion/reglas.js";
 import { enUso, nombreRepeticion, resumenEnTexto } from "../../dominio/medicion/repeticiones.js";
@@ -24,7 +24,7 @@ export function NuevaTranscripcion({ e, libres, ir, cerrar }) {
     <form className="previa" aria-label="Nueva transcripción" onSubmit={(x) => { x.preventDefault(); if (!falta) crear(); }}>
       <h3>Transcripción de documentos</h3><p>Cada documento se registra con las preguntas del formulario. Lo que no encaje en el estándar pasa a Revisión.</p>
       <div className="rejilla rejilla--justa">{libres.length > 0 && <Campo rotulo="Fuente prevista"><select value={n.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner({ ...n, pedido: x.target.value, ...(q && { nombre: q.nombre, medicion: q.medicion }) }); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}{q.responsable && `, ${q.responsable}`}</option>)}</select></Campo>}<Campo rotulo="Nombre de la transcripción"><input type="text" autoFocus value={n.nombre} onChange={(x) => poner({ ...n, nombre: x.target.value })} /></Campo>
-        <Campo rotulo="Medición de los documentos"><select value={n.medicion} onChange={(x) => poner({ ...n, medicion: x.target.value })}>{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo></div>
+        <Campo rotulo="Medición de los documentos"><select value={n.medicion} onChange={(x) => poner({ ...n, medicion: x.target.value })}>{medicionesPara(e, n.medicion).map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo></div>
       <div className="botones"><Boton type="submit" tipo="principal" motivo={falta}>Empezar</Boton><Boton onClick={cerrar}>Cancelar</Boton></div>
     </form>
   );
