@@ -75,17 +75,21 @@ function piezas(M) {
   };
   return { graficos, grafico, equipo, chico, de };
 }
-/** Tabla de los indicadores: cifra y base de cada medición, cambio y meta. */
+/** Filas de la tabla de indicadores: cifra y base de cada medición, cambio y meta. La primera es la cabecera. Cada celda lleva su detalle en otra línea. */
+export function filasDeSeguimiento(M) {
+  const ids = MEDICIONES.filter((x) => M.indicadores.some((m) => m.mediciones.some((y) => y.id === x.id))), dos = ids.length > 1;
+  return [["Indicador", ...ids.map((x) => x.nombre), ...(dos ? [M.indicadores.every((m) => m.es) ? "Cambio, en puntos" : "Cambio"] : []), "Meta"], ...M.indicadores.map((m) => [m.indicador + (m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : ""), ...ids.map((x) => { const v = m.mediciones.find((y) => y.id === x.id); return v ? `${m.pc(v.cifra)}\n${m.base(v)}` : "Sin dato"; }), ...(dos ? [m.cambio === null ? (m.dos ? "No comparable" : "") : signo(m.cambio)] : []), m.metaTexto + (m.estadoMeta ? `\n${m.estadoMeta}` : "")])];
+}
+export const NOTA_AVANCE = "Avance hacia la meta: cambio logrado entre la primera y la última medición, dividido entre el cambio que pedía la meta.", hayAvance = (M) => M.indicadores.some((m) => m.avance > 0 && m.avance < 100);
 function seguimientoDe(M) {
-  const ids = MEDICIONES.filter((x) => M.indicadores.some((m) => m.mediciones.some((y) => y.id === x.id))), dos = ids.length > 1, n = ids.length + (dos ? 2 : 1), k = Math.floor(6000 / n), celda = (a, b) => p(r(a, { b: 1, s: 9.5 }), { despues: 0 }) + (b ? p(r(b, { c: C.tinta3, s: 8.5 }), { despues: 0 }) : "");
-  return tabla([ANCHO - k * n, ...Array(n).fill(k)], [["Indicador", ...ids.map((x) => x.nombre), ...(dos ? [M.indicadores.every((m) => m.es) ? "Cambio, en puntos" : "Cambio"] : []), "Meta"], ...M.indicadores.map((m) => [celda(m.indicador, m.clase === "promedio" ? m.unidad : ""), ...ids.map((x) => { const v = m.mediciones.find((y) => y.id === x.id); return v ? celda(m.pc(v.cifra), m.base(v)) : "Sin dato"; }), ...(dos ? [m.cambio === null ? (m.dos ? "No comparable" : "") : signo(m.cambio)] : []), m.meta === null ? "Sin meta" : m.metaTexto + (m.estadoMeta ? `\n${m.estadoMeta}` : "")])], { cabeza: 1 })
-    + (M.indicadores.some((m) => m.avance > 0 && m.avance < 100) ? p(r("Avance hacia la meta: cambio logrado entre la primera y la última medición, dividido entre el cambio que pedía la meta.", { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "");
+  const [cab, ...filas] = filasDeSeguimiento(M), n = cab.length - 1, k = Math.floor(6000 / n), celda = (t, i) => { const [a, ...b] = t.split("\n"); return p(r(a, { b: i < cab.length - 1 - (cab.length > 3 ? 1 : 0), s: 9.5 }), { despues: 0 }) + b.map((x) => p(r(x, { c: C.tinta3, s: 8.5 }), { despues: 0 })).join(""); };
+  return tabla([ANCHO - k * n, ...Array(n).fill(k)], [cab, ...filas.map((f) => f.map(celda))], { cabeza: 1 }) + (hayAvance(M) ? p(r(NOTA_AVANCE, { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "");
 }
 const filaDe = (d, i) => { const f = d.filasDeCruces[i]; return f.length > 1 ? tabla([ANCHO / 2, ANCHO / 2], [f.map((c) => d.cruce(c, 8.1))], { lineas: 0, alto: 0 }) + p(r("", { s: 2 }), { despues: 0 }) : d.cruce(f[0], 17); };
 export const nuevaPagina = (t) => `<w:p><w:pPr><w:pStyle w:val="Ttulo1"/><w:pageBreakBefore/><w:spacing w:before="0"/></w:pPr>${r(t)}</w:p>`;
 
 const DECISIONES = 10; // las que más mueven la cifra
-const textoDecisiones = ({ varias, decisiones: { conEfecto, total } }) => `${total === 1 ? "La única decisión sobre la respuesta mueve la cifra" : varias ? `${conEfecto.length} de ${total} efectos de las decisiones mueven una cifra. Una decisión puede afectar a varios indicadores` : `${conEfecto.length} de ${total} decisiones sobre la respuesta ${conEfecto.length === 1 ? "mueve" : "mueven"} la cifra`}${conEfecto.length > DECISIONES ? `. Se muestran las ${DECISIONES} de mayor efecto` : ""}. La última columna es la cifra que habría si la decisión hubiera sido otra, de una en una.`;
+export const textoDecisiones = ({ varias, decisiones: { conEfecto, total } }) => `${total === 1 ? "La única decisión sobre la respuesta mueve la cifra" : varias ? `${conEfecto.length} de ${total} efectos de las decisiones mueven una cifra. Una decisión puede afectar a varios indicadores` : `${conEfecto.length} de ${total} decisiones sobre la respuesta ${conEfecto.length === 1 ? "mueve" : "mueven"} la cifra`}${conEfecto.length > DECISIONES ? `. Se muestran las ${DECISIONES} de mayor efecto` : ""}. La última columna es la cifra que habría si la decisión hubiera sido otra, de una en una.`;
 /** Cambio de cada grupo y diferencia entre ambos cambios. */
 export function filasDeGrupos(m) {
   const par = (x) => (x.cifra === null ? "Sin dato" : `${m.pc(x.cifra)}\n${m.base(x)}`), rango = (c) => (c.minimo === null ? "Sin poder acotarlo" : Math.abs(c.maximo - c.minimo) < 0.05 ? "Sin datos por revisar" : `De ${signo(c.minimo)} a ${signo(c.maximo)}`);
@@ -126,7 +130,7 @@ export function escribirInforme(M, hoy) {
   return documento(M, cuerpo, d.graficos, true);
 }
 /** Las decisiones que más mueven. Entre indicadores de unidad distinta, se compara cuánto mueven respecto de su cifra. */
-const masEfecto = (M) => [...M.decisiones.conEfecto].sort((a, b) => (M.varias ? b.mueve / Math.abs(b.cifra || 1) - a.mueve / Math.abs(a.cifra || 1) : b.mueve - a.mueve)).slice(0, DECISIONES);
+export const masEfecto = (M) => [...M.decisiones.conEfecto].sort((a, b) => (M.varias ? b.mueve / Math.abs(b.cifra || 1) - a.mueve / Math.abs(a.cifra || 1) : b.mueve - a.mueve)).slice(0, DECISIONES);
 
 /** Aviso de los cruces que no entran en el resumen. */
 export function crucesAparte(m) {

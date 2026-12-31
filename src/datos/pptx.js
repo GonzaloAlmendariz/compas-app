@@ -1,8 +1,7 @@
 // Presentación en PowerPoint: láminas de 16:9 con la cifra en un panel de color y un gráfico grande.
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
-import { MEDICIONES } from "../dominio/medicion/estandar.js";
-import { barrasDe, filasDeGrupos, textoGrupos } from "./docx.js";
+import { barrasDe, filasDeGrupos, filasDeSeguimiento, textoGrupos } from "./docx.js";
 import { logoEn, temaDe } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, esc, graficoBarras, graficoColumnas, graficoEvolucion, graficoRespuestas, imagen, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
@@ -60,10 +59,10 @@ export function laminasDe(M, hoy) {
   t.texto(96, 396, 1088, 200, [[[M.tipo, 26, "FFFFFF"]], ...(L.length > 4 ? [[[`${L.length} indicadores`, 22, C.sobreMarca]]] : L.map((m) => [[m.indicador, 22, C.sobreMarca]]))], { tras: 8 }); t.texto(96, 620, 1088, 28, [[[[M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), 18, C.sobreMarca]]]);
 
   if (M.varias) {
-    const ids = MEDICIONES.filter((x) => L.some((m) => m.mediciones.some((y) => y.id === x.id))), dos = ids.length > 1, k = ids.length > 2 ? 128 : 160;
+    const [cab, ...filas] = filasDeSeguimiento(M), dos = cab.length > 3, n = cab.length - (dos ? 3 : 2), k = n > 2 ? 128 : 160;
     for (let i = 0; i < L.length; i += FILAS) {
       const s = nueva(); titulo(s, L.length > FILAS ? `Indicadores, ${i / FILAS + 1} de ${Math.ceil(L.length / FILAS)}` : "Indicadores");
-      s.tabla(64, 136, [AN - 128 - k * ids.length - (dos ? 130 : 0) - 250, ...ids.map(() => k), ...(dos ? [130] : []), 250], [["Indicador", ...ids.map((x) => x.nombre), ...(dos ? ["Cambio"] : []), "Meta"], ...L.slice(i, i + FILAS).map((m) => [m.indicador + (m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : ""), ...ids.map((x) => { const v = m.mediciones.find((y) => y.id === x.id); return v ? `${m.pc(v.cifra)}\n${m.base(v)}` : "Sin dato"; }), ...(dos ? [m.cambio === null ? (m.dos ? "No comparable" : "") : signo(m.cambio)] : []), m.metaTexto + (m.estadoMeta ? `\n${m.estadoMeta}` : "")])], 76);
+      s.tabla(64, 136, [AN - 128 - k * n - (dos ? 130 : 0) - 250, ...Array(n).fill(k), ...(dos ? [130] : []), 250], [cab, ...filas.slice(i, i + FILAS)], 76);
       pie(s, 64, `Bajo cada cifra, su base${inventados}`);
     }
     const b = barrasDe(M); if (b) for (let i = 0; i < b.filas.length; i += FILAS) { const s = nueva(), f = b.filas.slice(i, i + FILAS); titulo(s, "Indicadores en porcentaje"); s.grafico(56, 130, AN - 112, Math.min(520, 80 + f.length * (b.series.length > 1 ? 110 : 80)), graficoBarras(f, "Indicador", b.series, 14), f.map((x) => `${x[0]}: ${x.slice(1).map(pc).join(" y ")}`).join("; ")); pie(s, 64, `Las bases están en la lámina "Indicadores"${inventados}`); }

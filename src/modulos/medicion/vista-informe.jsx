@@ -1,6 +1,6 @@
 // Vista previa de los informes. Usa las mismas cifras, piezas y gráficos que los archivos. Los colores son los del archivo, no los de la app.
 import { useMemo } from "react";
-import { barrasDe, crucesAparte, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
+import { barrasDe, crucesAparte, filasDeSeguimiento, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
 import { temaDe, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoBarras, graficoEvolucion, graficoPuntos, graficoRespuestas } from "../../datos/ooxml.js";
 import { laminasDe } from "../../datos/pptx.js";
@@ -8,14 +8,15 @@ import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
 import { fecha } from "../../textos/formatos.js";
 
 // Cada tono es una variable: así la vista previa toma el color de la organización igual que el archivo
-const tinte = (h) => `var(--t-${h}, #${h})`, tonos = (aspecto) => { const t = temaDe(aspecto), v = Object.fromEntries(Object.entries(t).map(([k, c]) => [`--t-${k}`, `#${c}`])); return t[C.marca] ? { ...v, "--marca": `#${t[C.marca]}` } : v; };
+export const tinte = (h) => `var(--t-${h}, #${h})`;
+export const tonos = (aspecto) => { const t = temaDe(aspecto), v = Object.fromEntries(Object.entries(t).map(([k, c]) => [`--t-${k}`, `#${c}`])); return t[C.marca] ? { ...v, "--marca": `#${t[C.marca]}` } : v; };
 const uno = (x) => Number(x).toFixed(1), LETRA = "Arial, Helvetica, sans-serif", claro = (c) => ![C.fuerte, C.marca2, "7D8296"].includes(c);
 /** Parte un rótulo largo en líneas de n letras como máximo. */
 const enLineas = (t, n) => t.split(" ").reduce((l, x) => { const u = l.at(-1); return u && `${u} ${x}`.length <= n ? [...l.slice(0, -1), `${u} ${x}`] : [...l, x]; }, []);
 const Rotulo = ({ children, b, c = C.tinta, ...p }) => <text textAnchor="middle" fontWeight={b ? 700 : 400} fill={tinte(c)} {...p}>{children}</text>;
 
 /** g: gráfico de ooxml.js. w y h en la unidad de la página. k convierte puntos de letra a esa unidad */
-function Grafico({ g, w, h, k = 4 / 3 }) {
+export function Grafico({ g, w, h, k = 4 / 3 }) {
   const [[, ...nombres], ...filas] = g.filas, t = g.t * k;
   const lienzo = (dentro) => <svg viewBox={`0 0 ${w} ${h}`} fontFamily={LETRA} fontSize={t}>{dentro}</svg>;
   if (g.clase === "respuestas") {
@@ -51,7 +52,7 @@ function Grafico({ g, w, h, k = 4 / 3 }) {
 
 /** Primera página del resumen cuando hay varios indicadores. */
 export function PaginaDeResumen({ m: M, hoy }) {
-  const b = barrasDe(M), [cab, ...filas] = laminasDe(M, hoy).flat().filter((f) => f.clase === "tabla").flatMap((f, i) => (i ? f.filas.slice(1) : f.filas)).slice(0, M.indicadores.length + 1);
+  const b = barrasDe(M), [cab, ...filas] = filasDeSeguimiento(M);
   return (
     <div className="previa__marco" style={tonos(M.aspecto)}><div className="hoja-word" role="img" aria-label={M.indicadores.map((m) => `${m.indicador}. ${m.oraciones.join(" ")}`).join(" ")}><div aria-hidden="true">
       {M.aspecto.logo && <img className="hoja-word__logo" src={urlDeLogo(M.aspecto)} alt="" />}<p className="hoja-word__tipo">{M.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{M.ejemplo && ". Datos inventados"}</p><h2>{M.estudio}</h2>
