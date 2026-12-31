@@ -16,6 +16,7 @@ import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 import { useAcciones } from "./constructor/acciones.js";
 import { NoSabeDelEstudio } from "./constructor/sin-dato.jsx";
+import { CambiosDelEstudio, PorDecidir } from "./cambios.jsx";
 import { Simulados } from "./constructor/simulacro.jsx";
 import { MasAjustes } from "./constructor/editor-comun.jsx";
 import { EditorVariable } from "./constructor/editores.jsx";
@@ -51,13 +52,13 @@ function PestanaIndicadores({ e, ir, orden, errores, sel, acciones: a }) {
     <Mapa e={e} orden={orden} sel={sel} acciones={a} />
     <aside ref={panel} className={cx("detalle", sel && "detalle--abierto")} aria-label={i ? `Indicador: ${nombreIndicador(i)}` : v ? "Variable" : "Estudio"} data-ayuda="detalle">
       {sel && <button type="button" className="boton boton--icono detalle__cerrar" aria-label="Cerrar el detalle" title="Cerrar el detalle" onClick={() => a.elegir(null)}><X size={18} aria-hidden /></button>}
-      {i ? <EditorIndicador key={i.id} e={e} i={i} orden={orden} acciones={a} /> : v ? <EditorVariable key={v.id} e={e} v={v} orden={orden} acciones={a} /> : <DelEstudio e={e} errores={errores} elegir={a.elegir} ir={ir} />}
+      {i ? <EditorIndicador key={i.id} e={e} i={i} orden={orden} acciones={a} /> : v ? <EditorVariable key={v.id} e={e} v={v} orden={orden} acciones={a} /> : <DelEstudio e={e} orden={orden} errores={errores} elegir={a.elegir} ir={ir} />}
     </aside>
   </div>;
 }
 
 /** Sin nada elegido, el panel muestra el estudio: cómo se llama cada registro, lo que falta y la constancia. */
-function DelEstudio({ e, errores, elegir, ir }) {
+function DelEstudio({ e, orden, errores, elegir, ir }) {
   const entrada = useRef(null), [error, ponerError] = useState("");
   const abrir = async (f) => {
     ponerError("");
@@ -67,10 +68,12 @@ function DelEstudio({ e, errores, elegir, ir }) {
   const poner = (c) => cambiarEstudio(c, "", `estudio:${Object.keys(c)[0]}`), lugar = (x) => (x.indicador ? { tipo: "i", id: x.indicador } : x.variable && { tipo: "v", id: x.variable });
   return <div className="editor">
     <h2>Estudio</h2>
+    <PorDecidir e={e} orden={orden} elegir={elegir} />
     <Campo rotulo="Nombre"><input type="text" value={e.nombre} onChange={(x) => poner({ nombre: x.target.value })} /></Campo>
     <div className="linea linea--campos"><Campo rotulo="Registro, en singular"><input type="text" value={e.uno} onChange={(x) => poner({ uno: x.target.value })} /></Campo><Campo rotulo="En plural"><input type="text" value={e.varios} onChange={(x) => poner({ varios: x.target.value })} /></Campo></div>
     <section><h3>{errores.length ? "Por completar" : "Definición"}</h3>
       {errores.length > 0 ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : x.seccion || x.control || x.regla ? <button type="button" className="boton boton--enlace" onClick={() => ir("estandar", "formulario")}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul> : <Constancia e={e} />}</section>
+    <CambiosDelEstudio e={e} />
     <Simulados e={e} elegir={elegir} ir={ir} />
     <MasAjustes titulo="Cómo se cuentan los registros"><Llegada e={e} />
     <Campo rotulo="Peso de cada registro" nota={e.ponderar ? "Cada fuente indica su columna al cargarla. En una medición sin pesos, todos valen lo mismo." : undefined}><select value={e.ponderar ? "si" : ""} onChange={(x) => cambiarEstudio({ ponderar: x.target.value === "si" }, x.target.value ? "Las cifras usan los pesos de muestreo" : "Las cifras no usan los pesos de muestreo")}><option value="">Todos valen lo mismo</option><option value="si">Según los pesos de muestreo</option></select></Campo>

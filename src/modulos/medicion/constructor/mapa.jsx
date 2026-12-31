@@ -22,6 +22,7 @@ import { iconoDe } from "./iconos.jsx";
 import { CrearIndicador } from "./crear-indicador.jsx";
 import { VariablesSinUso } from "./usar.jsx";
 import { IndicadoresSinVariables } from "./unir.jsx";
+import { Marca } from "../cambios.jsx";
 import { Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
 
 export { iconoDe };
@@ -118,7 +119,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
     const I = iconoDe(v), sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && (v.clase !== "calculada" || esConteo(v) || esTotal(v));
     return <li key={v.id} className={cx("nodo nodo--variable", sinUso && !v.conserva && "nodo--suelto", sel && !(elegido ? foco.has(v.id) : vecina(v)) && "nodo--tenue", este && "nodo--elegido", arrastre?.sobre === `v:${v.id}` && arrastre.id !== v.id && "nodo--destino")} data-soltar={admite ? `v:${v.id}` : undefined} onContextMenu={conMenu(() => v.clase === "codigo" ? [] : [{ texto: "Editar", icono: PencilLine, hacer: () => a.elegir({ tipo: "v", id: v.id }) }, !v.base && { texto: "Duplicar", icono: Copy, hacer: () => a.duplicarVariable(v.id) }, "-", { texto: "Quitar", icono: Trash2, hacer: () => a.retirarVariable(v) }])}>
       <span className="punta punta--relacion" data-punto={`r:${v.id}`} />
-      <button type="button" className="nodo__cuerpo" aria-pressed={este} onPointerDown={v.clase === "codigo" ? undefined : empezar(v.id)} onClick={() => a.elegir(este ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.nombre || v.pregunta || "Variable sin nombre"}<small>{detalle(v, sinUso)}</small></span></button>
+      <button type="button" className="nodo__cuerpo" aria-pressed={este} onPointerDown={v.clase === "codigo" ? undefined : empezar(v.id)} onClick={() => a.elegir(este ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.nombre || v.pregunta || "Variable sin nombre"}<small>{detalle(v, sinUso)}</small><Marca e={e} clase="variables" id={v.id} /></span></button>
       {v.enlaza && <span className="punta punta--seccion" data-punto={`v:${v.id}`} />}{v.clase !== "codigo" && <button type="button" className={cx("puerto", activo === v.id && "puerto--activo")} data-punto={`v:${v.id}`} aria-label={`Unir ${nombreVariable(v)} a un indicador`} title="Arrastra hasta un indicador, o pulsa y elige" aria-pressed={conectando === v.id} onPointerDown={empezar(v.id)} onClick={() => conectar(conectando === v.id ? null : v.id)} />}
     </li>;
   };
@@ -134,7 +135,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
     const este = elegido === i, texto = conectando && nombreVariable(variableDe(e, conectando));
     return <li key={i.id} className={cx("nodo nodo--indicador", sel && !(elegido ? este : usa(i)) && !activo && "nodo--tenue", este && "nodo--elegido", activo && "nodo--espera", arrastre?.sobre?.startsWith(`i:${i.id}`) && "nodo--destino")} data-soltar={`i:${i.id}`} onClick={(x) => !x.currentTarget.contains(x.target) || x.target.closest("button, input, select, label") || a.elegir(este ? null : { tipo: "i", id: i.id })} onContextMenu={conMenu(() => [{ texto: "Editar", icono: PencilLine, hacer: () => a.elegir({ tipo: "i", id: i.id }) }, { texto: "Duplicar", icono: Copy, hacer: () => a.duplicarIndicador(i.id) }, "-", { texto: "Quitar", icono: Trash2, hacer: () => a.retirarIndicador(i) }])}>
       {conectando && <button type="button" className="nodo__recibir" aria-label={`Unir ${texto} a ${nombreIndicador(i)}`} onClick={() => soltar(conectando, `i:${i.id}`)} />}
-      <button type="button" className="nodo__titulo" aria-pressed={este} onClick={() => a.elegir(este ? null : { tipo: "i", id: i.id })}>{nombreIndicador(i)}</button>
+      <button type="button" className="nodo__titulo" aria-pressed={este} onClick={() => a.elegir(este ? null : { tipo: "i", id: i.id })}>{nombreIndicador(i)}<Marca e={e} clase="indicadores" id={i.id} /></button>
       {porCondiciones(i) && !i.cond.length && <div className="toma">{sinRepetir(i) && <span className="punta" data-punto={`c:${i.id}:distintos`} />}<span>{i.tipo === "conteo" ? `Número de ${loQueCuenta(e, i)}${sinRepetir(i) ? ", sin repetir" : ""}` : `${e.varios.charAt(0).toUpperCase() + e.varios.slice(1)} donde`}</span><ElegirVariable e={e} i={i} lugar="cond" rotulo="Primera condición" vacio={i.tipo === "conteo" ? "Solo algunos" : "elegir variable"} clase={i.tipo === "conteo" ? "ranura--mas" : ""} donde="mapa" acciones={a} /></div>}
       {porCondiciones(i) ? i.cond.map((c, k) => <div key={c.id}>{k === 0 && i.une === "minimo" && <p className="toma toma--minimo">Al menos {i.cuantas} de {i.cond.length}</p>}{toma(i, c, "cond", k > 0 && i.une !== "minimo" && (i.une === "todas" ? "y" : "o"))}</div>) : <>{numerica(i, "num", i.tipo === "promedio" ? `${i.mediana ? "Mediana" : "Promedio"} de` : i.pct ? "Porcentaje que representa" : i.tipo === "suma" ? "Suma de" : "Total de")}{i.tipo === "razon" && numerica(i, "den", `${i.pct ? "en" : "entre"} el total de`)}</>}
       {i.base.map((c) => toma(i, c, "base"))}

@@ -16,6 +16,7 @@ import { CampoFecha, Boton, Campo, CampoNumero } from "../../../ui/piezas.jsx";
 import { CodigoNoSabe, SinDato } from "./sin-dato.jsx";
 import { ListaDeOpciones } from "./opciones.jsx";
 import { Resumen } from "./repetir.jsx";
+import { Historia, SolicitudesDe } from "../cambios.jsx";
 import { EnSimulados } from "./simulacro.jsx";
 import { Condiciones, Menu, Ranura, RanuraRespuesta } from "./ranura.jsx";
 import { TIEMPOS, TIEMPO_EN_TEXTO, fechaEnTexto } from "../../../dominio/medicion/fechas.js";
@@ -88,6 +89,7 @@ const CLASES = { codigo: "Identificación", opciones: "Una opción", multiple: "
 export function EditorVariable({ e, v, orden, acciones: a }) {
   const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), saltos = posiblesSaltos(e, v.id), numericas = operandos(e, v.id), nombre = nombreVariable(v), entero = v.clase === "entero" && !esFecha(v);
   return <div className="editor">
+    <SolicitudesDe e={e} clase="variables" id={v.id} orden={orden} />
     {conOpciones(v) && bloqueada(e, v.id) ? <p className="apagado">{CLASES[v.clase]}. No cambia: hay datos o una definición fijada</p> : conOpciones(v) ? <Campo rotulo="Respuesta">{(p) => <select {...p} value={v.clase} onChange={(x) => a.clase(v.id, x.target.value)}>{["opciones", "multiple"].map((c) => <option key={c} value={c}>{CLASES[c]}</option>)}</select>}</Campo> : <p className="apagado">{esConteo(v) ? "Conteo" : esTotal(v) ? (v.media ? "Promedio" : "Total") : v.resume ? "Resumen" : esFecha(v) ? "Fecha" : esTiempo(v) ? "Tiempo entre dos fechas" : CLASES[v.clase]}</p>}
     <Campo rotulo="Nombre de la variable"><input type="text" autoFocus={a.abrir === `variable:${v.id}`} onFocus={a.yaAbierta} value={v.nombre} placeholder={v.pregunta} onChange={(x) => poner({ nombre: x.target.value })} onBlur={() => a.nombrarColumna(v)} /></Campo>
     {v.base ? <p className="apagado">Viene de {e.bases.find((b) => b.id === v.base).nombre}. No se pregunta en el formulario.</p> : <EnSimulados e={e} variable={v.id} />}
@@ -123,6 +125,7 @@ export function EditorVariable({ e, v, orden, acciones: a }) {
       <NombreEnBase key={v.id} e={e} x={v} rotulo="Columna en la base" renombrar={(id) => a.renombrarVariable(v.id, id)} />
     </MasAjustes>}
     <Usos e={e} v={v} acciones={a} />
+    <Historia e={e} clase="variables" id={v.id} />
     {v.clase !== "codigo" && <div className="editor__pie">{!v.base && <Boton tipo="enlace" icono={Copy} onClick={() => a.duplicarVariable(v.id)}>Duplicar</Boton>}<Boton tipo="enlace" icono={Trash2} onClick={() => a.retirarVariable(v)}>Retirar variable</Boton></div>}
   </div>;
 }
