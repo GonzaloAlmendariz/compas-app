@@ -17140,7 +17140,7 @@ p > .boton--enlace { min-height: 24px; }
     for (let i2 = 2; usados2.includes(id); i2++) id = `${base}_${i2}`;
     return id;
   };
-  var plural = (t) => /[aeiouáéó]$/i.test(t) ? `${t}s` : /z$/i.test(t) ? `${t.slice(0, -1)}ces` : /s$/i.test(t) ? t : `${t}es`;
+  var plural = (t) => /[aeiouáéó]$/i.test(t) ? `${t}s` : /z$/i.test(t) ? `${t.slice(0, -1)}ces` : /s$/i.test(t) ? t : /[áéíóú]n$/i.test(t) ? `${t.slice(0, -2)}${"aeiou"["áéíóú".indexOf(t.at(-2).toLowerCase())]}nes` : /joven$/i.test(t) ? `${t.slice(0, -4)}óvenes` : `${t}es`;
 
   // src/dominio/medicion/puntos.js
   var cuentan = (v) => v.opciones.filter((o3) => !o3.sinDato);
@@ -32505,6 +32505,20 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     } : v) : variables } };
   }
 
+  // src/dominio/medicion/registro.js
+  var UNIDADES = ["hogar", "vivienda", "familia", "productor", "productora", "agricultor", "agricultora", "beneficiario", "beneficiaria", "participante", "usuario", "usuaria", "escuela", "colegio", "institución educativa", "estudiante", "docente", "director", "directora", "madre", "niño", "niña", "adolescente", "joven", "paciente", "trabajador", "trabajadora", "empresa", "negocio", "organización", "asociación", "cooperativa", "comunidad", "parcela", "finca", "taller", "establecimiento de salud", "puesto de salud", "municipalidad", "comerciante", "artesano", "artesana", "emprendedor", "emprendedora"];
+  var POR_PALABRA = (u) => u.split(" ").map((p2) => /^(?:de|salud)$/.test(p2) ? p2 : plural(p2)).join(" ");
+  function registroEn(...textos3) {
+    for (const t of textos3) {
+      const k = ` ${clave(t).replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ")} `, hay = UNIDADES.flatMap((uno2) => {
+        const varios = POR_PALABRA(uno2), en = [uno2, varios].map((x2) => k.indexOf(` ${clave(x2)} `)).filter((n3) => n3 >= 0);
+        return en.length ? [{ uno: uno2, varios, en: Math.min(...en) }] : [];
+      }).sort((a, b) => a.en - b.en)[0];
+      if (hay) return { uno: hay.uno, varios: hay.varios };
+    }
+    return null;
+  }
+
   // src/modulos/medicion/constructor/importar.jsx
   var import_jsx_runtime35 = __toESM(require_jsx_runtime(), 1);
   function deArchivo(texto5) {
@@ -32597,8 +32611,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     };
     const suyo = { ...e3, variables: [...leido2.preguntas.map((p2) => p2.variable), ...e3.variables] }, ver2 = (t) => enCitas(t, (id2) => nombreCitado({ ...suyo, repeticiones: leido2.repeticiones, control: leido2.control }, id2));
     const PARTES4 = ["variables", "secciones", "indicadores", "control", "reglas", "idiomas", "repeticiones", "avisos", "equivalencias"], entran = [r2.nuevas && contar2(r2.nuevas, "pregunta", "preguntas"), suyos.length && contar2(suyos.length, "indicador", "indicadores")].filter(Boolean).join(" y ");
+    const trata = e3.nombre === SIN_NOMBRE && e3.uno === "hogar" && !e3.fuentes.length ? registroEn(leido2.nombre, leido2.codigo?.pregunta) : null, registro2 = trata?.uno !== e3.uno ? trata : null;
     const guardar2 = () => {
-      cambiarEstudio(() => ({ ...Object.fromEntries(PARTES4.filter((k) => r2.estudio[k]).map((k) => [k, r2.estudio[k]])), ...leido2.nombre && e3.nombre === SIN_NOMBRE && { nombre: leido2.nombre } }), entran ? `${r2.nuevas + suyos.length === 1 ? "Se añadió" : "Se añadieron"} ${entran}` : "Formulario leído");
+      cambiarEstudio(() => ({ ...Object.fromEntries(PARTES4.filter((k) => r2.estudio[k]).map((k) => [k, r2.estudio[k]])), ...leido2.nombre && e3.nombre === SIN_NOMBRE && { nombre: leido2.nombre }, ...registro2 }), entran ? `${r2.nuevas + suyos.length === 1 ? "Se añadió" : "Se añadieron"} ${entran}` : "Formulario leído");
       cerrar();
       document.querySelector("main")?.scrollTo?.(0, 0);
     };
@@ -32712,6 +32727,13 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { children: o3.nombre }),
           /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { className: "apagado", children: o3.motivo })
         ] }, k)) })
+      ] }),
+      registro2 && /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("p", { className: "apagado", children: [
+        'Cada registro se llamará "',
+        registro2.uno,
+        '", por el ',
+        registroEn(leido2.nombre) ? "título" : "texto de su código",
+        ". Se cambia en el panel del estudio."
       ] }),
       deMas > 0 && /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("p", { className: "apagado", children: [
         deMas === 1 ? "Se añade 1 más, porque" : `Se añaden ${deMas} más, porque`,
