@@ -103,6 +103,7 @@ function resultado(e, orden, quitar, fuera) {
     ...ms.flatMap((m) => [...Map.groupBy(noAportan(e, m.id), (x) => enLista(x.faltan.map((v) => `"${nombreVariable(v)}"`)))].map(([faltan, l]) => `${m.nombre}: ${enLista(l.map((x) => `"${quitar(x.fuente.nombre)}"`))} no ${l.length > 1 ? "traen" : "trae"} ${faltan} y no ${l.length > 1 ? "entran" : "entra"} en esta cifra.`)),
     ...(cambios[0] === "indicador añadido" ? ["El indicador se añadió después de fijar la definición."] : cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => { const c = contraFijada(e, m.id); return c && c.cifra !== null ? ` ${m.nombre}, con la definición fijada: ${pc(c.cifra)}.` : ""; }).join("")}`] : []),
     ...cruces.flatMap((c) => (dos ? [a, b] : [a]).map((m, k) => [m, c.sinCategoria[k]]).filter(([, n]) => n).map(([m, n]) => `${m.nombre}: ${n1(n, uno, varios)} sin dato de ${c.nombre.toLowerCase()}. ${n === 1 ? "Suma" : "Suman"} al total y no ${n === 1 ? "aparece" : "aparecen"} en ese cruce.`)),
+    ...ms.filter((m) => m.conDato > 0 && m.conDato < POCOS).map((m) => `${m.nombre}: la cifra sale de solo ${n1(m.conDato, uno, varios)} con dato. Un solo caso la cambia mucho.`),
     ...(cruces.some((c) => c.filas.some((x) => x.valores.some((v) => v.conDato && v.conDato < POCOS))) ? [`Hay categorías con menos de ${POCOS} ${varios} con dato. En ellas, un solo caso cambia mucho la cifra.`] : [])];
 
   // Una pregunta con opciones de la que depende la suma se muestra completa. Un número se resume en la cifra

@@ -38,6 +38,7 @@ test("informe: cifra, cambio, avance y rango de un estudio pequeño", () => {
   assert.deepEqual([m.primera.cifra, m.ultima.cifra, r1(m.cambio), r1(m.avance), m.primera.minimo, m.primera.maximo], [50, 80, 30, 75, 40, 60]);
   assert.match(m.estadoMeta, /^75\s% de avance$/); assert.match(m.oraciones.join(" "), /50\.0\s%: 2 de 4 escuelas con dato\..*80\.0\s%: 4 de 5 escuelas con dato\. Son 30\.0 puntos porcentuales más\. La meta es 90\s% o más\.$/);
   assert.match(m.limitaciones[0], /^Línea base: 1 escuela por revisar\. Con ese dato, la cifra quedaría entre 40\.0\s% y 60\.0\s%\.$/);
+  assert.deepEqual(m.limitaciones.filter((x) => /de solo/.test(x)), ["Línea base: la cifra sale de solo 4 escuelas con dato. Un solo caso la cambia mucho."]); // el cierre tiene 5
   assert.deepEqual(m.distribucion.map((d) => d.partes.map((p) => [p.rotulo, p.n, p.pct])), [[["Sí", 2, 50], ["No", 2, 50]], [["Sí", 4, 80], ["No", 1, 20]]]);
 });
 test("informe: avance hacia la meta", () => {

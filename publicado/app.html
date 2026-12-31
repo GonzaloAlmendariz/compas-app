@@ -19692,6 +19692,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
         return c && c.cifra !== null ? ` ${m.nombre}, con la definición fijada: ${pc4(c.cifra)}.` : "";
       }).join("")}`] : [],
       ...cruces2.flatMap((c) => (dos ? [a, b] : [a]).map((m, k) => [m, c.sinCategoria[k]]).filter(([, n]) => n).map(([m, n]) => `${m.nombre}: ${n1(n, uno2, varios)} sin dato de ${c.nombre.toLowerCase()}. ${n === 1 ? "Suma" : "Suman"} al total y no ${n === 1 ? "aparece" : "aparecen"} en ese cruce.`)),
+      ...ms.filter((m) => m.conDato > 0 && m.conDato < POCOS).map((m) => `${m.nombre}: la cifra sale de solo ${n1(m.conDato, uno2, varios)} con dato. Un solo caso la cambia mucho.`),
       ...cruces2.some((c) => c.filas.some((x2) => x2.valores.some((v) => v.conDato && v.conDato < POCOS))) ? [`Hay categorías con menos de ${POCOS} ${varios} con dato. En ellas, un solo caso cambia mucho la cifra.`] : []
     ];
     const preguntas = es && !fuera.has("respuestas") ? [...new Set(i2.cond.map((c) => c.v))].map((v) => variableDe(e2, v)).filter(conOpciones).map((v) => ({ pregunta: v.pregunta, varias: v.clase === "multiple", distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e2, orden, m.id, v) })) })) : [];
@@ -22991,7 +22992,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
     nombre,
     "]"
   ] }) });
-  function Tabla({ filas: [cab, ...filas], lineas }) {
+  function Tabla({ filas: [cab, ...filas], lineas, anchos }) {
     const celda = (t) => {
       const [a, ...b] = String(t).split("\n");
       return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
@@ -22999,7 +23000,8 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
         b.map((x2, i2) => lineas ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { children: x2 }, i2) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: x2 }, i2))
       ] });
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "impreso__tabla", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("table", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "impreso__tabla", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("table", { style: anchos && { tableLayout: "fixed" }, children: [
+      anchos && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("colgroup", { children: anchos.map((x2, i2) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("col", { style: { width: `${x2}%` } }, i2)) }),
       cab && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("tr", { children: cab.map((c, i2) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("th", { scope: "col", children: c }, i2)) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("tbody", { children: filas.map((f, i2) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("tr", { children: f.map((c, k) => k ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("td", { children: celda(c) }, k) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("th", { scope: "row", children: celda(c) }, k)) }, i2)) })
     ] }) });
@@ -23121,7 +23123,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
       m.variables.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { className: "pagina", children: [
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { children: "Anexo. Preguntas y valores" }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "nota", children: "La base, el libro de códigos y el registro de decisiones están en el expediente en Excel." }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Tabla, { filas: [["Variable", "Pregunta", "Valores", "Uso"], ...m.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])] })
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Tabla, { anchos: [18, 27, 27, 28], filas: [["Variable", "Pregunta", "Valores", "Uso"], ...m.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])] })
       ] }),
       m.decisiones.conEfecto.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { children: "Anexo. Decisiones con efecto en la cifra" }),
