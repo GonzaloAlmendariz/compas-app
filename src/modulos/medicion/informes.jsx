@@ -1,7 +1,7 @@
 import { Portada } from "./portada.jsx";
 import { porResolver } from "../../dominio/medicion/ordenar.js";
 import { ChartColumn, Download, FolderDown, Printer } from "lucide-react";
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useMemo, useRef } from "react";
 import { comprimir } from "../../datos/comprimir.js";
 import { imagenesDe } from "../../ui/imagenes.js";
 import { escribirInforme, escribirResumen } from "../../datos/docx.js";
@@ -18,12 +18,12 @@ import { completos } from "../../dominio/medicion/evaluar.js";
 import { idDesde } from "../../dominio/util.js";
 import { cifrasDe } from "../../dominio/citas.js";
 import { CampoConCifras } from "../../ui/campo-cifras.jsx";
-import { dejarEnSesion } from "../../estado/sesion.js";
+import { useSesion, dejarEnSesion } from "../../estado/sesion.js";
 import { ultimaInformada } from "../../dominio/medicion/informadas.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Resultado, Vacio, Plegable } from "../../ui/piezas.jsx";
-import { Segmentado } from "../../ui/segmentado.jsx";
+import { SegmentadoEnGrupos } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 import { enVisor } from "../../datos/descargas.js";
 import { medicionDelAvance } from "../../dominio/medicion/avance.js";
@@ -59,10 +59,11 @@ const faltante = (archivo, faltan) => {
 };
 
 const OPCIONES = [...Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre })), { id: "tabulados", nombre: "Tabulados" }, { id: "fichas", nombre: "Fichas" }, { id: "avance", nombre: "Avance" }, { id: "plan", nombre: "Plan" }, { id: "manual", nombre: "Manual" }];
+const APARTE = { plan: 0, manual: 0, avance: 1 }, GRUPOS = ["Preparación", "Recolección", "Resultados"].map((nombre, i) => [nombre, (id) => (APARTE[id] ?? 2) === i]); // en el orden del estudio
 /** El plan solo necesita un indicador completo, y el de avance, una fuente prevista o recibida. Los demás se arman con las cifras. */
 export function Informes(p) {
-  const [archivo, elegir] = useState("word"), { estudio: e, orden } = p, hay = { tabulados: Boolean(orden?.registros.some((r) => !r.apartado)), fichas: Boolean(orden) && crucesDe(e).length > 0 && medicionesConDatos(e).length > 0, avance: orden && medicionDelAvance(e), plan: completos(e).length > 0, manual: completos(e).length > 0 }, aparte = !ARCHIVOS[archivo];
-  return <>{(hay.fichas || hay.avance || hay.plan) && <Segmentado rotulo="Informe" opciones={OPCIONES.filter((o) => hay[o.id] !== false && hay[o.id] !== null)} valor={archivo} alElegir={elegir} />}{archivo === "tabulados" && hay.tabulados ? <Tabulados estudio={e} orden={orden} /> : archivo === "fichas" && hay.fichas ? <Fichas estudio={e} orden={orden} /> : archivo === "avance" && hay.avance ? <Avance estudio={e} orden={orden} /> : archivo === "plan" && hay.plan ? <Plan estudio={e} orden={orden} /> : archivo === "manual" && hay.manual ? <Manual estudio={e} ir={p.ir} /> : <DeResultados {...p} archivo={aparte ? "word" : archivo} />}</>;
+  const [archivo, elegir] = useSesion("entregas.informe", "word"), { estudio: e, orden } = p, hay = { tabulados: Boolean(orden?.registros.some((r) => !r.apartado)), fichas: Boolean(orden) && crucesDe(e).length > 0 && medicionesConDatos(e).length > 0, avance: orden && medicionDelAvance(e), plan: completos(e).length > 0, manual: completos(e).length > 0 }, aparte = !ARCHIVOS[archivo];
+  return <>{(hay.fichas || hay.avance || hay.plan) && <SegmentadoEnGrupos rotulo="Informe" grupos={GRUPOS.map(([nombre, ids]) => ({ nombre, opciones: OPCIONES.filter((o) => ids(o.id) && hay[o.id] !== false && hay[o.id] !== null) }))} valor={aparte && !hay[archivo] ? "word" : archivo} alElegir={elegir} />}{archivo === "tabulados" && hay.tabulados ? <Tabulados estudio={e} orden={orden} /> : archivo === "fichas" && hay.fichas ? <Fichas estudio={e} orden={orden} /> : archivo === "avance" && hay.avance ? <Avance estudio={e} orden={orden} /> : archivo === "plan" && hay.plan ? <Plan estudio={e} orden={orden} /> : archivo === "manual" && hay.manual ? <Manual estudio={e} ir={p.ir} /> : <DeResultados {...p} archivo={aparte ? "word" : archivo} />}</>;
 }
 
 /** Si las cifras del informe son las mismas de la última vez que se informaron. */

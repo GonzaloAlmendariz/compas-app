@@ -370,6 +370,7 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
 .segmentado { display: flex; flex-wrap: wrap; padding: 3px; gap: 2px; background: var(--superficie-2); border-radius: var(--r-2); }
 .segmentado button { min-height: 30px; padding: 0 var(--e-3); border: 0; border-radius: 6px; background: none; font-size: var(--t-apoyo); font-weight: 500; color: var(--tinta-2); }
 .segmentado button:hover { color: var(--tinta); }
+.grupos { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-4); } .grupos > div { display: grid; gap: var(--e-1); justify-items: start; } .grupos p { font-size: var(--t-nota); color: var(--tinta-3); }
 .segmentado button[aria-pressed=true] { background: var(--superficie); color: var(--marca); box-shadow: 0 0 0 1px var(--linea); }
 .parte-secciones { display: flex; flex-direction: column; gap: var(--e-3); align-items: stretch; }
 .parte-secciones + .parte-secciones { margin-top: var(--e-4); }
@@ -456,6 +457,7 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
   .partes, .niveles { flex-direction: column; align-items: stretch; gap: var(--e-3); }
   .parte > .campo:first-child, .nivel > .campo:first-child { flex: 1; width: auto; }
   .encabezado__acciones, .encabezado__acciones .segmentado { min-width: 0; max-width: 100%; } .segmentado { width: 100%; overflow-x: auto; flex-wrap: nowrap; } .segmentado button { flex: 1 0 auto; min-width: var(--alto-toque); min-height: var(--alto-toque); padding: 0 var(--e-2); }
+  .grupos { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--e-4)); padding: 2px var(--e-4); gap: var(--e-3); } .grupos > div { flex: none; } .grupos .segmentado { width: auto; overflow: visible; }
   .seccion-ficha header { flex-wrap: wrap; } .criterio { gap: var(--e-3); }
   .aplicar { position: sticky; bottom: 0; flex-direction: column; margin: 0 calc(-1 * var(--e-4)); padding: var(--e-2) var(--e-4); gap: var(--e-2); }
   .aplicar__texto { min-height: 0; } .aplicar__botones { width: 100%; } .aplicar__botones .boton { flex: 1; }
@@ -806,7 +808,7 @@ p > .boton--enlace { min-height: 24px; }
 .hoja-word__tabla { width: 100%; border-collapse: collapse; font-size: calc(var(--u) * 12.6); line-height: 1.35; } .hoja-word__tabla :is(th, td) { padding: calc(var(--u) * 8) calc(var(--u) * 10) calc(var(--u) * 8) 0; border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; } .hoja-word__tabla th { font-weight: 400; color: var(--tinta-3); }
 .hoja-word__tabla b { display: block; } .hoja-word__tabla span { display: block; font-size: calc(var(--u) * 11.4); color: var(--tinta-3); }
 .impreso-marco { padding: clamp(16px, 4cqw, 48px); border: 1px solid var(--linea); border-radius: var(--r-1); }
-@media print { .informes, .informes__previa { display: block; padding: 0; border: 0; background: none; } .impreso-marco { padding: 0; border: 0; } .vista > .segmentado, .informes > .columna, .informes__previa > .bloque__titulo { display: none; } }
+@media print { .informes, .informes__previa { display: block; padding: 0; border: 0; background: none; } .impreso-marco { padding: 0; border: 0; } .vista > .grupos, .vista > .segmentado, .informes > .columna, .informes__previa > .bloque__titulo { display: none; } }
 .informes__pagina { display: block; width: 100%; height: min(78dvh, 900px); border: 1px solid var(--linea); border-radius: var(--r-2); background: var(--fondo); }
 .matriz { border-top: 1px solid var(--linea); padding-top: var(--e-3); } .matriz summary { cursor: pointer; font-weight: 500; } .matriz summary .apagado { display: block; font-weight: 400; font-size: var(--t-apoyo); } .matriz > div { display: grid; gap: var(--e-3); padding: var(--e-3) 0; }
 
@@ -26853,6 +26855,17 @@ ${x2.base}`, x2.sin, x2.mueve])];
   // src/ui/segmentado.jsx
   var import_react20 = __toESM(require_react(), 1);
   var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
+  function SegmentadoEnGrupos({ rotulo: rotulo2, grupos, valor: valor2, alElegir }) {
+    const caja = (0, import_react20.useRef)(null), id = (0, import_react20.useId)();
+    (0, import_react20.useEffect)(() => {
+      const c = caja.current, b = c.querySelector("[aria-pressed=true]");
+      if (b && c.scrollWidth > c.clientWidth) c.scrollLeft = b.getBoundingClientRect().left - c.getBoundingClientRect().left + c.scrollLeft - (c.clientWidth - b.offsetWidth) / 2;
+    }, [valor2]);
+    return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "grupos", ref: caja, role: "group", "aria-label": rotulo2, children: grupos.filter((g) => g.opciones.length).map((g, i2) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { role: "group", "aria-labelledby": `${id}-${i2}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { id: `${id}-${i2}`, children: g.nombre }),
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Segmentado, { opciones: g.opciones, valor: valor2, alElegir })
+    ] }, g.nombre)) });
+  }
   function Segmentado({ rotulo: rotulo2, opciones: opciones2, valor: valor2, alElegir }) {
     const caja = (0, import_react20.useRef)(null);
     (0, import_react20.useEffect)(() => {
@@ -30387,10 +30400,12 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     return `Sin texto de ${lista2}. La presentación omite ${n3 === 1 ? "esa lámina" : "esas láminas"}.`;
   };
   var OPCIONES = [...Object.entries(ARCHIVOS).map(([id, x2]) => ({ id, nombre: x2.nombre })), { id: "tabulados", nombre: "Tabulados" }, { id: "fichas", nombre: "Fichas" }, { id: "avance", nombre: "Avance" }, { id: "plan", nombre: "Plan" }, { id: "manual", nombre: "Manual" }];
+  var APARTE = { plan: 0, manual: 0, avance: 1 };
+  var GRUPOS2 = ["Preparación", "Recolección", "Resultados"].map((nombre, i2) => [nombre, (id) => (APARTE[id] ?? 2) === i2]);
   function Informes(p2) {
-    const [archivo, elegir] = (0, import_react35.useState)("word"), { estudio: e3, orden } = p2, hay = { tabulados: Boolean(orden?.registros.some((r2) => !r2.apartado)), fichas: Boolean(orden) && crucesDe(e3).length > 0 && medicionesConDatos(e3).length > 0, avance: orden && medicionDelAvance(e3), plan: completos(e3).length > 0, manual: completos(e3).length > 0 }, aparte = !ARCHIVOS[archivo];
+    const [archivo, elegir] = useSesion("entregas.informe", "word"), { estudio: e3, orden } = p2, hay = { tabulados: Boolean(orden?.registros.some((r2) => !r2.apartado)), fichas: Boolean(orden) && crucesDe(e3).length > 0 && medicionesConDatos(e3).length > 0, avance: orden && medicionDelAvance(e3), plan: completos(e3).length > 0, manual: completos(e3).length > 0 }, aparte = !ARCHIVOS[archivo];
     return /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(import_jsx_runtime36.Fragment, { children: [
-      (hay.fichas || hay.avance || hay.plan) && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Segmentado, { rotulo: "Informe", opciones: OPCIONES.filter((o2) => hay[o2.id] !== false && hay[o2.id] !== null), valor: archivo, alElegir: elegir }),
+      (hay.fichas || hay.avance || hay.plan) && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(SegmentadoEnGrupos, { rotulo: "Informe", grupos: GRUPOS2.map(([nombre, ids2]) => ({ nombre, opciones: OPCIONES.filter((o2) => ids2(o2.id) && hay[o2.id] !== false && hay[o2.id] !== null) })), valor: aparte && !hay[archivo] ? "word" : archivo, alElegir: elegir }),
       archivo === "tabulados" && hay.tabulados ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Tabulados, { estudio: e3, orden }) : archivo === "fichas" && hay.fichas ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Fichas, { estudio: e3, orden }) : archivo === "avance" && hay.avance ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Avance, { estudio: e3, orden }) : archivo === "plan" && hay.plan ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Plan, { estudio: e3, orden }) : archivo === "manual" && hay.manual ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Manual, { estudio: e3, ir: p2.ir }) : /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(DeResultados, { ...p2, archivo: aparte ? "word" : archivo })
     ] });
   }
