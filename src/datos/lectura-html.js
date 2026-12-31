@@ -4,9 +4,9 @@ import { decimal, fecha } from "../textos/formatos.js";
 import { temaDe, urlDeLogo } from "./aspecto.js";
 import { COLOR as C } from "./ooxml.js";
 
-const e = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const parrafos = (t) => t.split(/\n+/).filter((x) => x.trim()).map((x) => `<p>${e(x.trim())}</p>`).join("");
-const lista = (l) => `<ul>${l.map((x) => `<li>${e(x)}</li>`).join("")}</ul>`;
+export const e = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+export const parrafos = (t) => t.split(/\n+/).filter((x) => x.trim()).map((x) => `<p>${e(x.trim())}</p>`).join("");
+export const lista = (l) => `<ul>${l.map((x) => `<li>${e(x)}</li>`).join("")}</ul>`;
 const parte = (titulo, dentro, n = 3) => (dentro ? `<section class="parte"><h${n}>${e(titulo)}</h${n}>${dentro}</section>` : "");
 
 /** Una barra desde cero, con el rango que dejan los datos por revisar y la línea de la meta. */
@@ -55,27 +55,32 @@ summary{cursor:pointer;font-weight:500;min-height:28px}dl{margin:12px 0 0}dl div
 // Muestra un indicador y un cruce por vez. El indicador elegido queda en la dirección, para poder enlazarlo
 const GUION = `(function(){var A=[].slice.call(document.querySelectorAll(".indicador")),N=[].slice.call(document.querySelectorAll("nav a"));
 function ver(id){var hay=A.some(function(a){return a.id===id});if(!hay)id=A[0].id;A.forEach(function(a){a.hidden=a.id!==id});N.forEach(function(n){if(n.getAttribute("href")==="#"+id)n.setAttribute("aria-current","true");else n.removeAttribute("aria-current")})}
-if(N.length){N.forEach(function(n){n.addEventListener("click",function(v){v.preventDefault();var id=n.getAttribute("href").slice(1);ver(id);try{history.replaceState(null,"","#"+id)}catch(x){}var a=document.getElementById(id);if(a.getBoundingClientRect().top<0||innerWidth<=760)a.scrollIntoView()})});ver(location.hash.slice(1))}
+if(!A.length)N=[];if(N.length){N.forEach(function(n){n.addEventListener("click",function(v){v.preventDefault();var id=n.getAttribute("href").slice(1);ver(id);try{history.replaceState(null,"","#"+id)}catch(x){}var a=document.getElementById(id);if(a.getBoundingClientRect().top<0||innerWidth<=760)a.scrollIntoView()})});ver(location.hash.slice(1))}
 [].forEach.call(document.querySelectorAll(".cruces"),function(c){var L=[].slice.call(c.children);if(L.length<2)return;var g=document.createElement("div");g.className="elegir";g.setAttribute("role","group");g.setAttribute("aria-label","Cruce");
 function poner(k){L.forEach(function(l,i){l.hidden=i!==k});[].forEach.call(g.children,function(b,i){b.setAttribute("aria-pressed",i===k)})}
 L.forEach(function(l,i){l.querySelector("h4").className="solo-impreso";var b=document.createElement("button");b.type="button";b.textContent=l.querySelector("h4").textContent;b.addEventListener("click",function(){poner(i)});g.appendChild(b)});c.insertBefore(g,c.firstChild);poner(0)});
 addEventListener("beforeprint",function(){[].forEach.call(document.querySelectorAll("details"),function(d){d.open=true})})})()`;
 
+export const bloque = (titulo, dentro) => (dentro ? `<section class="bloque"><h3>${e(titulo)}</h3>${dentro}</section>` : "");
+/** El archivo completo. de(tono de Compás) da el tono de la organización. @param x { aspecto, titulo, lineas: bajo el título, cuerpo(de), estilos } */
+export function pagina({ aspecto, titulo, lineas, cuerpo, estilos = "" }) {
+  const t = temaDe(aspecto), de = (h) => `#${t[h] ?? h}`, logo = urlDeLogo(aspecto);
+  const colores = { marca: de(C.marca), medio: de(C.marca2), claro: de(C.marca3), "marca-fondo": de(C.fondoMarca), fondo: "#f2f2f6", pista: "#eceef4", linea: "#dfe1eb", "linea-control": "#7d8296", tinta: "#161926", "tinta-2": "#46495b" };
+  return `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"><title>${e(`${titulo}. Resultados`)}</title>
+<style>:root{${Object.entries(colores).map(([k, v]) => `--${k}:${v}`).join(";")}}${ESTILOS}${estilos}</style></head>
+<body><header class="cabeza"><div>${logo ? `<img src="${logo}" alt="Logo de la organización">` : ""}<h1>${e(titulo)}</h1>${lineas.filter(Boolean).map((x) => `<p>${e(x)}</p>`).join("")}</div></header>
+<main>${cuerpo(de)}</main>
+<script>${GUION}</script></body></html>`;
+}
+
 /** @param M objeto de informe() @param hoy fecha AAAA-MM-DD @returns el archivo completo */
 export function escribirLectura(M, hoy) {
-  const t = temaDe(M.aspecto), de = (h) => `#${t[h] ?? h}`, logo = urlDeLogo(M.aspecto), T = M.textos;
-  const colores = { marca: de(C.marca), medio: de(C.marca2), claro: de(C.marca3), "marca-fondo": de(C.fondoMarca), fondo: "#f2f2f6", pista: "#eceef4", linea: "#dfe1eb", "linea-control": "#7d8296", tinta: "#161926", "tinta-2": "#46495b" };
-  const indicadores = M.indicadores.map((m, k) => deIndicador(m, k)).join("\n");
+  const T = M.textos, indicadores = M.indicadores.map((m, k) => deIndicador(m, k)).join("\n");
   const indice = `<nav aria-label="Indicadores">${M.indicadores.map((m, k) => `<a href="#i${k + 1}"><span>${e(m.indicador)}</span><strong>${e(m.pc(m.ultima.cifra))}</strong>${m.estadoMeta ? `<small>Meta: ${e(m.metaTexto)}. ${e(m.estadoMeta)}</small>` : ""}</a>`).join("")}</nav>`;
-  const bloque = (titulo, dentro) => (dentro ? `<section class="bloque"><h3>${e(titulo)}</h3>${dentro}</section>` : "");
-  return `<!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"><title>${e(`${M.estudio}. Resultados`)}</title>
-<style>:root{${Object.entries(colores).map(([k, v]) => `--${k}:${v}`).join(";")}}${ESTILOS}</style></head>
-<body><header class="cabeza"><div>${logo ? `<img src="${logo}" alt="Logo de la organización">` : ""}<h1>${e(M.estudio)}</h1><p>${e(M.tipo.replace(/^Informe de/, "Resultados de"))}</p><p>${e([M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "))}</p></div></header>
-<main>${bloque("Resumen", T.resumen && parrafos(T.resumen))}
+  return pagina({ aspecto: M.aspecto, titulo: M.estudio, lineas: [M.tipo.replace(/^Informe de/, "Resultados de"), [M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")], cuerpo: () => `${bloque("Resumen", T.resumen && parrafos(T.resumen))}
 ${M.varias ? `<div class="con-indice">${indice}<div>${indicadores}</div></div>` : indicadores}
 ${bloque("Conclusiones", T.conclusiones && parrafos(T.conclusiones))}${bloque("Recomendaciones", T.recomendaciones && parrafos(T.recomendaciones))}
 ${bloque("Fuentes", `<div class="tabla"><table><thead><tr><th>Fuente</th><th>Medición</th><th>Registros</th><th>Por revisar</th></tr></thead><tbody>${M.fuentes.map((f) => `<tr><td>${e(f.nombre)}</td><td>${e(f.medicion)}</td><td>${f.registros}</td><td>${f.porRevisar}</td></tr>`).join("")}</tbody></table></div>${M.uniones ? `<p class="nota">${e(M.uniones)}</p>` : ""}`)}
-${bloque("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones) : ""}${lista(M.generales)}`)}</main>
-<script>${GUION}</script></body></html>`;
+${bloque("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones) : ""}${lista(M.generales)}`)}` });
 }

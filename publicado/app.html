@@ -18647,8 +18647,8 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       const a = previo2.get(p2.id);
       if (!a) continue;
       if (a.evaluacion.puntaje !== p2.evaluacion.puntaje || a.evaluacion.minimo !== p2.evaluacion.minimo) puntaje++;
-      const [n15, n2] = [nombre(fichaAntes, a.resultado), nombre(fichaDespues, p2.resultado)];
-      if (n15 !== n2) cambios.push({ id: p2.id, nombre: p2.nombre, codigo: p2.codigo, antes: n15, despues: n2, puntajeAntes: a.evaluacion.puntaje, puntajeDespues: p2.evaluacion.puntaje });
+      const [n16, n2] = [nombre(fichaAntes, a.resultado), nombre(fichaDespues, p2.resultado)];
+      if (n16 !== n2) cambios.push({ id: p2.id, nombre: p2.nombre, codigo: p2.codigo, antes: n16, despues: n2, puntajeAntes: a.evaluacion.puntaje, puntajeDespues: p2.evaluacion.puntaje });
     }
     return { total: despues.length, puntaje, cambios };
   }
@@ -24775,8 +24775,8 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.otra])], { cabeza: 1 })] : []
     return l.length > 1 ? { filas: l.map((m) => [m.indicador, ...n.length > 1 ? [m.primera.cifra] : [], m.ultima.cifra]), series: n } : null;
   };
   function escribirResumen(M, hoy) {
-    const d = piezas(M), registros = M.fuentes.reduce((n, f) => n + f.registros, 0), n15 = (n, x3, y) => `${n} ${n === 1 ? x3 : y}`, uno2 = M.indicadores[0], x2 = d.de(uno2), otros = M.varias ? "" : crucesAparte(uno2), barras = barrasDe(M);
-    const fuentes = `Se usaron ${n15(M.fuentes.length, "fuente", "fuentes")} con ${n15(registros, "registro", "registros")}: ${M.fuentes.map((f) => `${f.nombre} (${f.medicion.toLowerCase()}, ${f.registros})`).join(", ")}.`, preguntas = uno2.definicion[2];
+    const d = piezas(M), registros = M.fuentes.reduce((n, f) => n + f.registros, 0), n16 = (n, x3, y) => `${n} ${n === 1 ? x3 : y}`, uno2 = M.indicadores[0], x2 = d.de(uno2), otros = M.varias ? "" : crucesAparte(uno2), barras = barrasDe(M);
+    const fuentes = `Se usaron ${n16(M.fuentes.length, "fuente", "fuentes")} con ${n16(registros, "registro", "registros")}: ${M.fuentes.map((f) => `${f.nombre} (${f.medicion.toLowerCase()}, ${f.registros})`).join(", ")}.`, preguntas = uno2.definicion[2];
     const cifras = M.varias ? [seguimientoDe(M), ...barras ? [h2("Indicadores en porcentaje"), d.grafico(graficoBarras(barras.filas, "Indicador", barras.series), 1.2 + barras.filas.length * (barras.series.length > 1 ? 1.5 : 0.9), barras.filas.map((f) => `${f[0]}: ${f.slice(1).map(pc).join(" y ")}`).join("; "))] : []] : [p(r(M.oraciones.join(" "))), h2(M.indicador), x2.cabecera(), x2.respuestas(), ...uno2.cruces.length ? [x2.leyenda, filaDe(x2, 0)] : [], ...otros ? [d.chico(otros)] : [], x2.pie()];
     const cuerpo2 = [
       logo(M, 4.5, 1.3, 160),
@@ -24863,27 +24863,30 @@ summary{cursor:pointer;font-weight:500;min-height:28px}dl{margin:12px 0 0}dl div
 @media print{body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}[hidden]{display:block!important}nav,.elegir{display:none!important}.con-indice{display:block}.indicador,.bloque{padding:0 0 24px}.categoria,.cifras,blockquote,tr{break-inside:avoid}h2,h3,h4,h5{break-after:avoid}}`;
   var GUION = `(function(){var A=[].slice.call(document.querySelectorAll(".indicador")),N=[].slice.call(document.querySelectorAll("nav a"));
 function ver(id){var hay=A.some(function(a){return a.id===id});if(!hay)id=A[0].id;A.forEach(function(a){a.hidden=a.id!==id});N.forEach(function(n){if(n.getAttribute("href")==="#"+id)n.setAttribute("aria-current","true");else n.removeAttribute("aria-current")})}
-if(N.length){N.forEach(function(n){n.addEventListener("click",function(v){v.preventDefault();var id=n.getAttribute("href").slice(1);ver(id);try{history.replaceState(null,"","#"+id)}catch(x){}var a=document.getElementById(id);if(a.getBoundingClientRect().top<0||innerWidth<=760)a.scrollIntoView()})});ver(location.hash.slice(1))}
+if(!A.length)N=[];if(N.length){N.forEach(function(n){n.addEventListener("click",function(v){v.preventDefault();var id=n.getAttribute("href").slice(1);ver(id);try{history.replaceState(null,"","#"+id)}catch(x){}var a=document.getElementById(id);if(a.getBoundingClientRect().top<0||innerWidth<=760)a.scrollIntoView()})});ver(location.hash.slice(1))}
 [].forEach.call(document.querySelectorAll(".cruces"),function(c){var L=[].slice.call(c.children);if(L.length<2)return;var g=document.createElement("div");g.className="elegir";g.setAttribute("role","group");g.setAttribute("aria-label","Cruce");
 function poner(k){L.forEach(function(l,i){l.hidden=i!==k});[].forEach.call(g.children,function(b,i){b.setAttribute("aria-pressed",i===k)})}
 L.forEach(function(l,i){l.querySelector("h4").className="solo-impreso";var b=document.createElement("button");b.type="button";b.textContent=l.querySelector("h4").textContent;b.addEventListener("click",function(){poner(i)});g.appendChild(b)});c.insertBefore(g,c.firstChild);poner(0)});
 addEventListener("beforeprint",function(){[].forEach.call(document.querySelectorAll("details"),function(d){d.open=true})})})()`;
-  function escribirLectura(M, hoy) {
-    const t = temaDe(M.aspecto), de2 = (h) => `#${t[h] ?? h}`, logo2 = urlDeLogo(M.aspecto), T = M.textos;
+  var bloque2 = (titulo, dentro3) => dentro3 ? `<section class="bloque"><h3>${e2(titulo)}</h3>${dentro3}</section>` : "";
+  function pagina({ aspecto, titulo, lineas, cuerpo: cuerpo2, estilos = "" }) {
+    const t = temaDe(aspecto), de2 = (h) => `#${t[h] ?? h}`, logo2 = urlDeLogo(aspecto);
     const colores = { marca: de2(COLOR.marca), medio: de2(COLOR.marca2), claro: de2(COLOR.marca3), "marca-fondo": de2(COLOR.fondoMarca), fondo: "#f2f2f6", pista: "#eceef4", linea: "#dfe1eb", "linea-control": "#7d8296", tinta: "#161926", "tinta-2": "#46495b" };
-    const indicadores = M.indicadores.map((m, k) => deIndicador(m, k)).join("\n");
-    const indice = `<nav aria-label="Indicadores">${M.indicadores.map((m, k) => `<a href="#i${k + 1}"><span>${e2(m.indicador)}</span><strong>${e2(m.pc(m.ultima.cifra))}</strong>${m.estadoMeta ? `<small>Meta: ${e2(m.metaTexto)}. ${e2(m.estadoMeta)}</small>` : ""}</a>`).join("")}</nav>`;
-    const bloque2 = (titulo, dentro3) => dentro3 ? `<section class="bloque"><h3>${e2(titulo)}</h3>${dentro3}</section>` : "";
     return `<!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"><title>${e2(`${M.estudio}. Resultados`)}</title>
-<style>:root{${Object.entries(colores).map(([k, v]) => `--${k}:${v}`).join(";")}}${ESTILOS2}</style></head>
-<body><header class="cabeza"><div>${logo2 ? `<img src="${logo2}" alt="Logo de la organización">` : ""}<h1>${e2(M.estudio)}</h1><p>${e2(M.tipo.replace(/^Informe de/, "Resultados de"))}</p><p>${e2([M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "))}</p></div></header>
-<main>${bloque2("Resumen", T.resumen && parrafos(T.resumen))}
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"><title>${e2(`${titulo}. Resultados`)}</title>
+<style>:root{${Object.entries(colores).map(([k, v]) => `--${k}:${v}`).join(";")}}${ESTILOS2}${estilos}</style></head>
+<body><header class="cabeza"><div>${logo2 ? `<img src="${logo2}" alt="Logo de la organización">` : ""}<h1>${e2(titulo)}</h1>${lineas.filter(Boolean).map((x2) => `<p>${e2(x2)}</p>`).join("")}</div></header>
+<main>${cuerpo2(de2)}</main>
+<script>${GUION}<\/script></body></html>`;
+  }
+  function escribirLectura(M, hoy) {
+    const T = M.textos, indicadores = M.indicadores.map((m, k) => deIndicador(m, k)).join("\n");
+    const indice = `<nav aria-label="Indicadores">${M.indicadores.map((m, k) => `<a href="#i${k + 1}"><span>${e2(m.indicador)}</span><strong>${e2(m.pc(m.ultima.cifra))}</strong>${m.estadoMeta ? `<small>Meta: ${e2(m.metaTexto)}. ${e2(m.estadoMeta)}</small>` : ""}</a>`).join("")}</nav>`;
+    return pagina({ aspecto: M.aspecto, titulo: M.estudio, lineas: [M.tipo.replace(/^Informe de/, "Resultados de"), [M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")], cuerpo: () => `${bloque2("Resumen", T.resumen && parrafos(T.resumen))}
 ${M.varias ? `<div class="con-indice">${indice}<div>${indicadores}</div></div>` : indicadores}
 ${bloque2("Conclusiones", T.conclusiones && parrafos(T.conclusiones))}${bloque2("Recomendaciones", T.recomendaciones && parrafos(T.recomendaciones))}
 ${bloque2("Fuentes", `<div class="tabla"><table><thead><tr><th>Fuente</th><th>Medición</th><th>Registros</th><th>Por revisar</th></tr></thead><tbody>${M.fuentes.map((f) => `<tr><td>${e2(f.nombre)}</td><td>${e2(f.medicion)}</td><td>${f.registros}</td><td>${f.porRevisar}</td></tr>`).join("")}</tbody></table></div>${M.uniones ? `<p class="nota">${e2(M.uniones)}</p>` : ""}`)}
-${bloque2("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones) : ""}${lista(M.generales)}`)}</main>
-<script>${GUION}<\/script></body></html>`;
+${bloque2("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones) : ""}${lista(M.generales)}`)}` });
   }
 
   // src/datos/pptx.js
@@ -25812,11 +25815,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
         const valores2 = extremos.map(de2), u = valores2.at(-1), total = m.mediciones.find((x2) => x2.id === fin.id) ?? null;
         return { indicador: m.indicador, m, valores: valores2, total, cambio: valores2.length > 1 && m.cambio !== null && valores2[0] && u ? u.cifra - valores2[0].cifra : null, diferencia: u && total ? u.cifra - total.cifra : null, meta: u ? frenteAMeta(m, u) : "" };
       });
-      const vistos = filas2.flatMap((x2) => x2.valores.map((v, k) => [x2, v, extremos[k].nombre])).filter(([, v]) => v), n15 = (n) => `${n} ${n === 1 ? M.uno : M.varios}`;
+      const vistos = filas2.flatMap((x2) => x2.valores.map((v, k) => [x2, v, extremos[k].nombre])).filter(([, v]) => v), n16 = (n) => `${n} ${n === 1 ? M.uno : M.varios}`;
       const pocos = vistos.filter(([, v]) => v.conDato < POCOS2);
       const limites2 = [
         ...pocos.length ? [`${pocos.length === vistos.length ? "Todas las cifras salen" : pocos.length === 1 ? "1 cifra sale" : `${pocos.length} cifras salen`} de menos de ${POCOS2} ${M.varios} con dato. Un solo caso las cambia mucho.`.replace(/^(1 cifra.*)las cambia/, "$1la cambia")] : [],
-        ...vistos.filter(([, v]) => v.pendientes).map(([x2, v, q]) => `${q}, ${x2.indicador}: ${n15(v.pendientes)} por revisar o sin dato. ${v.minimo === null || v.maximo === null ? "No se puede acotar la cifra" : `La cifra quedaría entre ${x2.m.pc(v.minimo)} y ${x2.m.pc(v.maximo)}`}.`)
+        ...vistos.filter(([, v]) => v.pendientes).map(([x2, v, q]) => `${q}, ${x2.indicador}: ${n16(v.pendientes)} por revisar o sin dato. ${v.minimo === null || v.maximo === null ? "No se puede acotar la cifra" : `La cifra quedaría entre ${x2.m.pc(v.minimo)} y ${x2.m.pc(v.maximo)}`}.`)
       ];
       return { nombre, filas: filas2, limites: limites2 };
     });
@@ -26235,7 +26238,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const imprimir = () => {
       anotar("impreso");
       setTimeout(() => globalThis.print());
-    }, pagina = () => {
+    }, pagina2 = () => {
       bajar(`${a.archivo}-${idDesde(e3.nombre)}-${hoy}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html");
       anotar("impreso");
     };
@@ -26272,7 +26275,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
             ] }),
             archivo === "word" && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
               !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Boton, { icono: Printer, onClick: imprimir, children: "Imprimir o guardar como PDF" }),
-              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Boton, { icono: Download, onClick: pagina, children: "Descargar página para imprimir" })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Boton, { icono: Download, onClick: pagina2, children: "Descargar página para imprimir" })
             ] })
           ] }),
           hechos2.map(({ id, rotulo: rotulo2, fecha: dia, cambios }) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "vigencia", children: [
@@ -30500,9 +30503,36 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
   }
   var escribirPresentacionConsolidada = (m, hoy) => archivoDe(laminasDelConsolidado(m, hoy), m);
 
+  // src/datos/lectura-ficha-html.js
+  var d13 = (x2) => redondear(x2, 1).toFixed(1);
+  var n14 = (n, uno2, varios) => `${n} ${n === 1 ? uno2 : varios}`;
+  var tabla4 = ([cab, ...filas2]) => `<div class="tabla"><table><thead><tr>${cab.map((x2) => `<th>${e2(x2)}</th>`).join("")}</tr></thead><tbody>${filas2.map((f) => `<tr>${f.map((x2, i2) => i2 ? `<td>${e2(x2)}</td>` : `<th>${e2(x2)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  function apiladas(filas2, columna2, de2) {
+    const tonos3 = barrasDelConsolidado(filas2, columna2)[0].g.tonos.map((h) => de2(h)), tinta = (h) => contraste(h.slice(1), "FFFFFF") >= 4.5 ? "#fff" : `#${COLOR.tinta}`;
+    return `${filas2.map((f) => `<div class="apilada"><span>${e2(f.nombre)}</span><span class="partes" aria-hidden="true">${f.partes.map((x2, i2) => x2.n ? `<i style="width:${x2.pct.toFixed(3)}%;background:${tonos3[i2]};color:${tinta(tonos3[i2])}">${x2.pct >= 9 ? d13(x2.pct) : ""}</i>` : "").join("")}</span><span class="apagado">${n14(f.total, "evaluación", "evaluaciones")}</span></div>`).join("")}
+<ul class="leyenda">${filas2[0].partes.map((x2, i2) => `<li><i class="muestra" style="background:${tonos3[i2]}"></i>${e2(x2.rotulo)}</li>`).join("")}</ul><p class="nota">Porcentaje de evaluaciones.</p>`;
+  }
+  var ESTILOS3 = `.apilada{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:12px;align-items:center;padding:4px 0}.partes{display:flex;height:26px;gap:2px}.partes i{display:flex;align-items:center;justify-content:center;min-width:2px;font-style:normal;font-size:13px;font-weight:600;border-radius:2px;overflow:hidden}.muestra{width:12px;height:12px;border-radius:2px}.criterio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px 110px;gap:12px;align-items:center;padding:4px 0}.criterio strong{font-weight:600}.bloque details{margin-top:12px}.bloque h4{margin-top:20px}.bloque .cruce h4{margin-top:0}
+@media(max-width:760px){.apilada{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.apilada .partes{grid-area:2/1/3/3}.criterio{grid-template-columns:minmax(0,1fr) 48px;gap:2px 10px}.criterio>span:first-child{grid-area:1/1/2/3}.criterio .apagado{grid-area:3/1/4/3}}
+@media print{.apilada,.criterio{break-inside:avoid}}`;
+  function escribirLecturaFicha(m, hoy) {
+    const T = tablasDelConsolidado(m), X2 = m.cambio && piezasDelCambio(m.cambio), P2 = piezasDelPlan(m), [alto, ...resto] = cifrasDelConsolidado(m);
+    return pagina({ aspecto: m.aspecto, titulo: m.estudio, estilos: ESTILOS3, lineas: ["Resultados de la evaluación", [m.periodo && `Periodo: ${m.periodo}`, m.filtros, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")], cuerpo: (de2) => {
+      const cruce = (nombre, filas2) => filas2.length ? `<div class="cruce"><h4>${nombre}</h4>${apiladas(filas2, nombre, de2)}<details><summary>Tabla con cantidades y mediana</summary>${tabla4(T.cruce(nombre, filas2))}</details></div>` : "";
+      return `${bloque2("Resumen", `<div class="cifras">${[alto, ...resto].map(([n, v, nota2], i2) => `<div${i2 ? "" : ' class="es-ultima"'}><span>${e2(n)}</span><strong>${e2(v)}</strong><small>${e2(nota2)}</small></div>`).join("")}</div>${m.textos.resumen ? `<div class="texto">${parrafos(m.textos.resumen)}</div>` : ""}`)}
+${bloque2("Resultados", `<div class="cruces">${cruce("Región", m.regiones)}${m.tipos.length > 1 ? cruce("Tipo de producción", m.tipos) : ""}</div>`)}
+${X2 ? bloque2(X2.titulo, `<p>${e2(X2.base)}</p>${apiladas(X2.partes.map((x2) => ({ ...x2, total: m.cambio.n })), "Periodo", de2)}<p>${e2(X2.puntaje)}</p><details><summary>Paso de un resultado a otro</summary>${tabla4(X2.pasos)}<p class="nota">${e2(X2.notaPasos)}</p></details>${X2.criterios ? `<h4>Criterios que más cambian</h4>${tabla4(X2.criterios)}<p class="nota">${e2(X2.notaCriterios)}</p>` : ""}`) : ""}
+${bloque2("Criterios con menor puntaje", m.bajos.length ? `${m.bajos.map((x2) => `<div class="criterio"><span>${e2(x2.criterio.texto)}</span><span class="pista" aria-hidden="true"><i class="ultima" style="left:0;width:${x2.promedio}%"></i></span><strong>${d13(x2.promedio)}</strong><span class="apagado">${n14(x2.base, "respuesta", "respuestas")}</span></div>`).join("")}<p class="nota">Promedio de 0 a 100 puntos entre quienes respondieron.</p>` : "")}
+${bloque2("Criterios críticos incumplidos", T.criticos ? tabla4(T.criticos) : `<p>${NOTAS.sinCriticos}</p>`)}
+${P2 ? bloque2("Plan de mejora", `${P2.textos.map((x2) => `<p>${e2(x2)}</p>`).join("")}${P2.tabla ? tabla4(P2.tabla) : ""}`) : ""}
+${bloque2("Conclusiones", m.textos.conclusiones && parrafos(m.textos.conclusiones))}${bloque2("Recomendaciones", m.textos.recomendaciones && parrafos(m.textos.recomendaciones))}
+${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>` : ""}${lista(m.limitaciones)}<details><summary>Niveles y pesos de la ficha</summary>${tabla4(T.niveles)}<p class="nota">${e2(NOTAS.niveles)}</p>${tabla4(T.ficha)}<p class="nota">${e2(NOTAS.pesos)}</p></details>`)}`;
+    } });
+  }
+
   // src/dominio/consolidado.js
   var pc3 = (n, base) => `${n} de ${base} (${redondear(100 * n / base, 1).toFixed(1)} %)`;
-  var n14 = (n, uno2, varios) => `${n} ${n === 1 ? uno2 : varios}`;
+  var n15 = (n, uno2, varios) => `${n} ${n === 1 ? uno2 : varios}`;
   var parte2 = (nombre, lista2, ficha) => {
     const r2 = resumir2(lista2, ficha);
     return { nombre, total: r2.total, conPuntaje: r2.conPuntaje, mediana: r2.mediana, partes: resultadosPosibles(ficha).map((x2) => ({ id: x2.id, rotulo: x2.nombre, suma: ![ESTADOS.CRITICO, ESTADOS.INCOMPLETO].includes(x2.id), n: r2.cuenta[x2.id], pct: r2.total ? 100 * r2.cuenta[x2.id] / r2.total : null })) };
@@ -30568,19 +30598,19 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       porRevisar,
       corregidos,
       oraciones: [
-        `Hay ${n14(n, "evaluación", "evaluaciones")}. ${pc3(alto.n, n)} ${alto.n === 1 ? "tiene" : "tienen"} el resultado "${alto.rotulo}".`,
-        ...general.mediana === null ? [] : [`La mediana del puntaje es ${general.mediana.toFixed(1)} de 100, entre ${n14(general.conPuntaje, "evaluación", "evaluaciones")} con puntaje completo.`],
+        `Hay ${n15(n, "evaluación", "evaluaciones")}. ${pc3(alto.n, n)} ${alto.n === 1 ? "tiene" : "tienen"} el resultado "${alto.rotulo}".`,
+        ...general.mediana === null ? [] : [`La mediana del puntaje es ${general.mediana.toFixed(1)} de 100, entre ${n15(general.conPuntaje, "evaluación", "evaluaciones")} con puntaje completo.`],
         ...cuenta2[ESTADOS.CRITICO] ? [`${pc3(cuenta2[ESTADOS.CRITICO], n)} ${cuenta2[ESTADOS.CRITICO] === 1 ? "incumple" : "incumplen"} al menos un criterio crítico.`] : [],
         ...cuenta2[ESTADOS.INCOMPLETO] ? [`${pc3(cuenta2[ESTADOS.INCOMPLETO], n)} ${cuenta2[ESTADOS.INCOMPLETO] === 1 ? "queda incompleta" : "quedan incompletas"}.`] : []
       ],
       limitaciones: [
         ...minimo === maximo ? [] : [`Según lo que resulte de los datos que faltan, entre ${minimo} y ${maximo} evaluaciones tendrían el resultado "${alto.rotulo}".`],
-        ...sinPuntaje ? [`${n14(sinPuntaje, "evaluación no tiene", "evaluaciones no tienen")} puntaje completo y no ${sinPuntaje === 1 ? "entra" : "entran"} en la mediana. Un dato que falta no vale cero.`] : [],
-        ...sinPeriodo ? [`${n14(sinPeriodo, "evaluación no tiene", "evaluaciones no tienen")} periodo, por falta de fecha o por ser anterior al primero, y no ${sinPeriodo === 1 ? "entra" : "entran"} en el informe.`] : [],
+        ...sinPuntaje ? [`${n15(sinPuntaje, "evaluación no tiene", "evaluaciones no tienen")} puntaje completo y no ${sinPuntaje === 1 ? "entra" : "entran"} en la mediana. Un dato que falta no vale cero.`] : [],
+        ...sinPeriodo ? [`${n15(sinPeriodo, "evaluación no tiene", "evaluaciones no tienen")} periodo, por falta de fecha o por ser anterior al primero, y no ${sinPeriodo === 1 ? "entra" : "entran"} en el informe.`] : [],
         ...cambio2 ? [`El cambio desde ${antes.nombre} usa solo las ${cambio2.n} evaluaciones que tienen otra del mismo código y tipo en ese periodo. Las dos se calculan con la ficha vigente. El cambio describe los datos y no demuestra qué lo causó.`] : [],
-        ...futuras ? [`${n14(futuras, "evaluación tiene", "evaluaciones tienen")} una fecha posterior a la del informe.`] : [],
-        ...porRevisar ? [`${n14(porRevisar, "evaluación tiene", "evaluaciones tienen")} datos por revisar.`] : [],
-        ...corregidos ? [`${n14(corregidos, "evaluación tiene", "evaluaciones tienen")} respuestas corregidas en la app. El registro original se conserva.`] : [],
+        ...futuras ? [`${n15(futuras, "evaluación tiene", "evaluaciones tienen")} una fecha posterior a la del informe.`] : [],
+        ...porRevisar ? [`${n15(porRevisar, "evaluación tiene", "evaluaciones tienen")} datos por revisar.`] : [],
+        ...corregidos ? [`${n15(corregidos, "evaluación tiene", "evaluaciones tienen")} respuestas corregidas en la app. El registro original se conserva.`] : [],
         ...filtros ? [`El informe incluye solo una parte de las evaluaciones: ${filtros}.`] : [],
         "Los resultados describen a quienes fueron evaluados. No representan a otras personas si no se eligieron con una muestra.",
         "El puntaje ordena la información. No equivale a una certificación ni la reemplaza."
@@ -30884,7 +30914,8 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
   var OOXML = "application/vnd.openxmlformats-officedocument.";
   var ARCHIVOS2 = {
     word: { nombre: "Informe", titulo: "Informe consolidado", detalle: "Resultados por tipo y región, criterios incumplidos y con menor puntaje, y un anexo por código, sin nombres. En Word los gráficos se editan.", vista: "Informe completo", boton: "Descargar informe", archivo: "informe-consolidado", ext: "docx", tipo: `${OOXML}wordprocessingml.document`, escribir: escribirConsolidado, textos: ["resumen", "conclusiones", "recomendaciones"] },
-    presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los resultados de conjunto en láminas, sin códigos ni nombres. Los gráficos se editan en PowerPoint.", vista: "Todas las láminas", boton: "Descargar presentación", archivo: "presentacion-consolidada", ext: "pptx", tipo: `${OOXML}presentationml.presentation`, escribir: escribirPresentacionConsolidada, textos: ["conclusiones", "recomendaciones"] }
+    presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los resultados de conjunto en láminas, sin códigos ni nombres. Los gráficos se editan en PowerPoint.", vista: "Todas las láminas", boton: "Descargar presentación", archivo: "presentacion-consolidada", ext: "pptx", tipo: `${OOXML}presentationml.presentation`, escribir: escribirPresentacionConsolidada, textos: ["conclusiones", "recomendaciones"] },
+    lectura: { nombre: "Página", titulo: "Página de resultados", detalle: "Un archivo que se abre en cualquier navegador, también sin conexión. Lleva cifras de conjunto, sin códigos ni nombres.", vista: "Página completa", boton: "Descargar página", archivo: "resultados-evaluacion", ext: "html", tipo: "text/html", escribir: escribirLecturaFicha, textos: ["resumen", "conclusiones", "recomendaciones"] }
   };
   var filtrosEnTexto = ({ region, tipo, resultado: resultado2, texto: texto4 } = {}, ficha) => [region && `Región: ${region}`, tipo && `Tipo: ${tipo}`, resultado2 && `Resultado: ${resultadosPosibles(ficha).find((r2) => r2.id === resultado2)?.nombre ?? resultado2}`, texto4 && "Búsqueda por nombre o código"].filter(Boolean).join(". ");
   function Cruce({ T, columna: columna2, filas: filas2 }) {
@@ -31015,7 +31046,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
             /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("h2", { children: "Vista previa" }),
             /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("p", { children: a.vista })
           ] }),
-          cual === "word" ? /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("div", { className: "impreso-marco", ref: hoja2, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Hoja4, { m, hoy }) }) : /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Laminas, { m, hoy, de: laminasDelConsolidado })
+          cual === "word" ? /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("div", { className: "impreso-marco", ref: hoja2, children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Hoja4, { m, hoy }) }) : cual === "lectura" ? /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("iframe", { className: "informes__pagina", title: "Página de resultados", sandbox: "allow-scripts", srcDoc: escribirLecturaFicha(m, hoy) }) : /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Laminas, { m, hoy, de: laminasDelConsolidado })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("div", { className: "columna", children: [
           /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("section", { className: "bloque", children: [
@@ -31026,7 +31057,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
             periodos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Campo, { rotulo: "Periodo", children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(FiltroPeriodo, { calculo: calculo2 }) }),
             /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("p", { children: puestos ? `Incluye ${contar(lista2.length, "evaluación", "evaluaciones")} de ${enElPeriodo}. ${puestos}.` : `Incluye todas: ${contar(lista2.length, "evaluación", "evaluaciones")}.` }),
             puestos && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Boton, { tipo: "enlace", onClick: quitarFiltros, children: "Quitar filtros" }),
-            faltan.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("p", { className: "apagado", children: cual === "word" ? `Sin texto de ${enLista(faltan)}. En el archivo queda señalado como pendiente.` : `Sin texto de ${enLista(faltan)}. La presentación omite ${faltan.length === 1 ? "esa lámina" : "esas láminas"}.` }),
+            faltan.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("p", { className: "apagado", children: cual === "word" ? `Sin texto de ${enLista(faltan)}. En el archivo queda señalado como pendiente.` : cual === "lectura" ? `Sin texto de ${enLista(faltan)}. La página omite ${faltan.length === 1 ? "esa parte" : "esas partes"}.` : `Sin texto de ${enLista(faltan)}. La presentación omite ${faltan.length === 1 ? "esa lámina" : "esas láminas"}.` }),
             /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("div", { className: "botones", children: [
               /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Boton, { tipo: "principal", icono: Download, onClick: () => bajar(`${a.archivo}-${hoy}.${a.ext}`, a.escribir(m, hoy), a.tipo), children: a.boton }),
               cual === "word" && /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)(import_jsx_runtime47.Fragment, { children: [

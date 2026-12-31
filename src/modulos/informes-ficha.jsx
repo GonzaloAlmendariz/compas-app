@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import { colorLegible, urlDeLogo } from "../datos/aspecto.js";
 import { barrasDeCriterios, barrasDelConsolidado, cifrasDelConsolidado, escribirConsolidado, NOTAS, piezasDelCambio, piezasDelPlan, tablasDelConsolidado } from "../datos/consolidado-docx.js";
 import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../datos/consolidado-pptx.js";
+import { escribirLecturaFicha } from "../datos/lectura-ficha-html.js";
 import { enVisor } from "../datos/descargas.js";
 import { consolidado, personalesEnFicha, TEXTOS_FICHA } from "../dominio/consolidado.js";
 import { enPeriodo } from "../dominio/periodos.js";
@@ -25,6 +26,7 @@ const OOXML = "application/vnd.openxmlformats-officedocument.";
 const ARCHIVOS = {
   word: { nombre: "Informe", titulo: "Informe consolidado", detalle: "Resultados por tipo y región, criterios incumplidos y con menor puntaje, y un anexo por código, sin nombres. En Word los gráficos se editan.", vista: "Informe completo", boton: "Descargar informe", archivo: "informe-consolidado", ext: "docx", tipo: `${OOXML}wordprocessingml.document`, escribir: escribirConsolidado, textos: ["resumen", "conclusiones", "recomendaciones"] },
   presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los resultados de conjunto en láminas, sin códigos ni nombres. Los gráficos se editan en PowerPoint.", vista: "Todas las láminas", boton: "Descargar presentación", archivo: "presentacion-consolidada", ext: "pptx", tipo: `${OOXML}presentationml.presentation`, escribir: escribirPresentacionConsolidada, textos: ["conclusiones", "recomendaciones"] },
+  lectura: { nombre: "Página", titulo: "Página de resultados", detalle: "Un archivo que se abre en cualquier navegador, también sin conexión. Lleva cifras de conjunto, sin códigos ni nombres.", vista: "Página completa", boton: "Descargar página", archivo: "resultados-evaluacion", ext: "html", tipo: "text/html", escribir: escribirLecturaFicha, textos: ["resumen", "conclusiones", "recomendaciones"] },
 };
 /** Los filtros puestos, en palabras. El texto buscado no se copia: puede ser un nombre. */
 export const filtrosEnTexto = ({ region, tipo, resultado, texto } = {}, ficha) => [region && `Región: ${region}`, tipo && `Tipo: ${tipo}`, resultado && `Resultado: ${resultadosPosibles(ficha).find((r) => r.id === resultado)?.nombre ?? resultado}`, texto && "Búsqueda por nombre o código"].filter(Boolean).join(". ");
@@ -73,14 +75,14 @@ export function InformesFicha({ calculo, ir }) {
       <Segmentado rotulo="Informe" opciones={Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre }))} valor={cual} alElegir={elegir} />
       <div className="dos-columnas informes">
         <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
-          {cual === "word" ? <div className="impreso-marco" ref={hoja}><Hoja m={m} hoy={hoy} /></div> : <Laminas m={m} hoy={hoy} de={laminasDelConsolidado} />}</section>
+          {cual === "word" ? <div className="impreso-marco" ref={hoja}><Hoja m={m} hoy={hoy} /></div> : cual === "lectura" ? <iframe className="informes__pagina" title="Página de resultados" sandbox="allow-scripts" srcDoc={escribirLecturaFicha(m, hoy)} /> : <Laminas m={m} hoy={hoy} de={laminasDelConsolidado} />}</section>
         <div className="columna">
           <section className="bloque">
             <div className="bloque__titulo"><h2>{a.titulo}</h2><p>{a.detalle}</p></div>
             {periodos.length > 0 && <Campo rotulo="Periodo"><FiltroPeriodo calculo={calculo} /></Campo>}
             <p>{puestos ? `Incluye ${contar(lista.length, "evaluación", "evaluaciones")} de ${enElPeriodo}. ${puestos}.` : `Incluye todas: ${contar(lista.length, "evaluación", "evaluaciones")}.`}</p>
             {puestos && <Boton tipo="enlace" onClick={quitarFiltros}>Quitar filtros</Boton>}
-            {faltan.length > 0 && <p className="apagado">{cual === "word" ? `Sin texto de ${enLista(faltan)}. En el archivo queda señalado como pendiente.` : `Sin texto de ${enLista(faltan)}. La presentación omite ${faltan.length === 1 ? "esa lámina" : "esas láminas"}.`}</p>}
+            {faltan.length > 0 && <p className="apagado">{cual === "word" ? `Sin texto de ${enLista(faltan)}. En el archivo queda señalado como pendiente.` : cual === "lectura" ? `Sin texto de ${enLista(faltan)}. La página omite ${faltan.length === 1 ? "esa parte" : "esas partes"}.` : `Sin texto de ${enLista(faltan)}. La presentación omite ${faltan.length === 1 ? "esa lámina" : "esas láminas"}.`}</p>}
             <div className="botones"><Boton tipo="principal" icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.${a.ext}`, a.escribir(m, hoy), a.tipo)}>{a.boton}</Boton>
               {cual === "word" && <>{!enVisor() && <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html")}>Descargar página para imprimir</Boton></>}</div>
           </section>
