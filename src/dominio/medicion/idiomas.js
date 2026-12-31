@@ -46,7 +46,7 @@ export function textosDe(e) {
     repite.filter((r) => r.veces === v.id).forEach(deRepeticion);
   }
   deControl("final");
-  for (const r of vigentes(e).filter((x) => !x.dePorcentaje)) anadir(`${r.id}/mensaje`, "Mensaje de una regla", mensajeDe(e, r), r, "mensaje", (f) => en("reglas", r.id, f));
+  for (const r of vigentes(e).filter((x) => !x.dePorcentaje && x.tipo !== "pertenece")) anadir(`${r.id}/mensaje`, "Mensaje de una regla", mensajeDe(e, r), r, "mensaje", (f) => en("reglas", r.id, f));
   const preguntas = enFormulario(e);
   for (const v of preguntas) anadir(`${v.id}/formato`, "Aviso del código", formatoDe({ ...v, formato: "" }), v, "formato", (f) => en("variables", v.id, f));
   for (const k of [...avisosEnUso([...preguntas.filter((v) => !v.resume), ...repite.flatMap((r) => r.preguntas)]), ...(reglasDePorcentaje(e).length ? ["parte"] : []), ...(preguntas.some(laQuePide) ? ["especifica"] : [])]) anadir(`avisos/${k}`, "Aviso de una respuesta", AVISOS[k], e.avisos?.[k] ?? {}, "texto", (f) => (y) => ({ ...y, avisos: { ...y.avisos, [k]: f(y.avisos?.[k] ?? {}) } }));

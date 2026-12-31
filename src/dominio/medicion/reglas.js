@@ -9,6 +9,7 @@
 import { idDesde, limpio } from "../util.js";
 import { completa, conOpciones, enFormulario, nombreVariable, respuesta, variableDe } from "./estandar.js";
 import { avisoDe } from "./avisos.js";
+import { listaSegun } from "./listas.js";
 import { cumple, valorDe } from "./evaluar.js";
 
 export const COMPARA = { "<=": "menor o igual que", ">=": "mayor o igual que", "=": "igual a", "<": "menor que", ">": "mayor que" };
@@ -16,7 +17,7 @@ const compara = { "<=": (x, y) => x <= y, ">=": (x, y) => x >= y, "=": (x, y) =>
 
 export const reglasDe = (e) => e.reglas ?? [];
 /** Las dos variables de una regla, en el orden en que se leen. */
-export const enRegla = (r) => (r.tipo === "comparar" ? [r.a, r.b] : [r.si?.v, r.debe?.v]);
+export const enRegla = (r) => (r.tipo === "comparar" || r.tipo === "pertenece" ? [r.a, r.b] : [r.si?.v, r.debe?.v]);
 /** Qué le falta a una regla, o "". */
 export function faltaEnRegla(e, r) {
   const [a, b] = enRegla(r).map((id) => variableDe(e, id));
@@ -35,11 +36,13 @@ function deParte(e) {
   }
   return [...out.values()];
 }
-/** Las reglas que la app añade y que rigen. */
+/** Una opción de una lista que depende de otra respuesta debe ser de esa otra. En el formulario lo asegura la lista. */
+const deLista = (e) => e.variables.filter((v) => listaSegun(e, v)).map((v) => ({ id: `lista_${v.id}`, tipo: "pertenece", a: v.segun, b: v.id, mensaje: "" }));
+/** Las reglas de un porcentaje de un total que la app añade y que rigen. */
 export const reglasDePorcentaje = (e) => vigentes(e).filter((r) => r.dePorcentaje);
 /** Reglas que rigen: completas y con sus dos preguntas en el formulario. */
 export function vigentes(e) {
-  const propias = deParte(e);
+  const propias = [...deParte(e), ...deLista(e)];
   if (!reglasDe(e).length && !propias.length) return [];
   const dentro = new Set(enFormulario(e).filter((v) => v.clase !== "calculada" && !v.resume).map((v) => v.id));
   return [...reglasDe(e), ...propias].filter((r) => !faltaEnRegla(e, r) && enRegla(r).every((id) => dentro.has(id)));
@@ -47,6 +50,7 @@ export function vigentes(e) {
 /** La regla en una oración, sin punto final. */
 export function reglaEnTexto(e, r) {
   const n = (id) => `"${nombreVariable(variableDe(e, id))}"`, pide = (c) => (conOpciones(variableDe(e, c.v)) ? respuesta(e, c, true) : respuesta(e, c));
+  if (r.tipo === "pertenece") return `${n(r.b)} debe corresponder a ${n(r.a)}`;
   return r.tipo === "comparar" ? `${n(r.a)} debe ser ${COMPARA[r.op]} ${n(r.b)}` : `Si ${n(r.si.v)} es ${pide(r.si)}, ${n(r.debe.v)} debe ser ${pide(r.debe)}`;
 }
 export const mensajeDe = (e, r) => (r.dePorcentaje ? avisoDe(e, "parte", { parte: `"${nombreVariable(variableDe(e, r.a))}"`, total: `"${nombreVariable(variableDe(e, r.b))}"` }) : "") || limpio(r.mensaje) || `${reglaEnTexto(e, r)}.`;
@@ -55,6 +59,7 @@ export const mensajeDe = (e, r) => (r.dePorcentaje ? avisoDe(e, "parte", { parte
 export function coherente(e, r, regla) {
   const [x, y] = enRegla(regla).map((id) => valorDe(e, r, id));
   if (x.estado !== "dato" || y.estado !== "dato") return null;
+  if (regla.tipo === "pertenece") return variableDe(e, regla.b).opciones.filter((o) => String(y.x).split(" ").includes(o.valor)).every((o) => !o.de || o.de === x.x);
   return regla.tipo === "comparar" ? compara[regla.op](x.x, y.x) : !cumple(e, r, regla.si) || cumple(e, r, regla.debe);
 }
 /** Contradicciones de un registro: [{ clave, regla, decision }]. La clave lleva los dos valores: si uno cambia, se revisa de nuevo. */

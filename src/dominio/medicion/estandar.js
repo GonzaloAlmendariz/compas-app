@@ -12,6 +12,7 @@
 //   variables: [{ id, nombre, pregunta, ayuda, clase, cruce, si, seccion }]
 //     clase "codigo":    uso: "identificacion", prefijo, cifras. Hay una sola
 //     clase "opciones":  opciones: [{ valor, rotulo }]
+//     en las dos, segun: otra pregunta de una opción, y en cada opción de: su valor con el que aparece (listas.js)
 //     en las dos, especifica: true en la opción que pide escribir cuál (especificar.js)
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales
@@ -29,6 +30,7 @@
 //   repetidos: { [medición|código]: { registro, autor, fecha, motivo } }
 // }
 // Las pantallas reciben una vista del estudio con "indicador", el elegido. La crea conIndicador y no se guarda.
+import { listaSegun, sinLugar } from "./listas.js";
 import { erroresDeControl } from "./control.js";
 import { erroresDeRepeticion, resumenEnTexto } from "./repeticiones.js";
 import { clave, idDesde, limpio, redondear } from "../util.js";
@@ -115,6 +117,7 @@ export function usos(e) {
       if (hechas.has(v) || !u.get(v.id).length) continue;
       hechas.add(v); otra = true;
       for (const x of new Set(saltosDe(v).map((c) => c.v))) poner(x, { tipo: "salto", id: v.id, nombre: `Condición de "${nombreVariable(v)}"` });
+      if (listaSegun(e, v)) poner(v.segun, { tipo: "salto", id: v.id, nombre: `Lista de "${nombreVariable(v)}"` });
       const s = seccionDe(e, v);
       if (s && !secciones.has(s)) { secciones.add(s); for (const x of new Set(saltosDe(s).map((c) => c.v))) poner(x, { tipo: "salto", seccion: s.id, nombre: `Condición de la sección "${nombreSeccion(s)}"` }); }
       for (const x of dependeDe(e, v)) poner(x, { tipo: "calculo", id: v.id, nombre: `Cálculo de "${nombreVariable(v)}"` });
@@ -197,6 +200,7 @@ export function validarEstandar(e) {
     if (saltosDe(v).some((c) => !completa(c))) er(`Falta la respuesta que abre ${n}`, { variable: v.id });
     if (conOpciones(v)) {
       if (v.opciones.length < 2) er(`${n} necesita al menos dos opciones`, calc);
+      const sueltas = listaSegun(e, v) ? sinLugar(v) : []; if (sueltas.length) er(`En ${n}, ${sueltas.length === 1 ? `la opción "${limpio(sueltas[0].rotulo)}" no dice` : `${sueltas.length} opciones no dicen`} a qué respuesta de "${nombreVariable(listaSegun(e, v))}" ${sueltas.length === 1 ? "corresponde" : "corresponden"}`, { variable: v.id });
       if (v.opciones.some((o) => !limpio(o.rotulo))) er(`${n} tiene una opción sin texto`, calc);
       const r = v.opciones.map((o) => clave(o.rotulo)).filter(Boolean);
       if (new Set(r).size !== r.length) er(`${n} tiene dos opciones iguales`, calc);

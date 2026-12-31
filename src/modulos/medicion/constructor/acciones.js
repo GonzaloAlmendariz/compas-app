@@ -1,4 +1,7 @@
 // Lo que se puede hacer con el estándar desde el mapa, la frase y el formulario. Todo cambio se puede deshacer.
+import { ordenar as ordenarRegistrosDe } from "../../../dominio/medicion/ordenar.js";
+import { conLista, proponerLugares } from "../../../dominio/medicion/listas.js";
+import { clave } from "../../../dominio/util.js";
 import { useCallback, useState } from "react";
 import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
 import { cambiarInterior, nombrarPregunta, nombreRepeticion, preguntaNueva, repeticionDe, repeticionNueva, repeticionesDe, resumenesDe } from "../../../dominio/medicion/repeticiones.js";
@@ -86,7 +89,10 @@ export function useAcciones(e, elegir) {
     /** Una por pregunta: "Otro, ¿cuál?". */
     especifica: (id, valor) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map(({ especifica: _, campo: __, ...o }) => (o.valor === valor ? { ...o, especifica: true } : o)) }), "", `opciones:${id}`),
     nuevaOpcion: (id) => enVariable(id, (v) => ({ ...v, opciones: [...v.opciones, { valor: idDesde("opcion", v.opciones.map((o) => o.valor)), rotulo: "" }] }), "", `opciones:${id}`),
-    listaDeOpciones: (id, textos) => cambiarEstudio((x) => opcionesDesdeLista(x, id, textos), "Opciones cambiadas"),
+    listaDeOpciones: (id, lineas) => cambiarEstudio((x) => { const y = opcionesDesdeLista(x, id, lineas.map((l) => l.rotulo)); return !variableDe(y, id).segun ? y : { ...y, variables: y.variables.map((v) => (v.id !== id ? v : { ...v, opciones: v.opciones.map(({ de: _, ...o }) => { const l = lineas.find((z) => clave(z.rotulo) === clave(o.rotulo)); return l?.de ? { ...o, de: l.de } : o; }) })) }; }, "Opciones cambiadas"),
+    /** La lista depende de otra respuesta, o de ninguna. */
+    segun: (id, otra) => cambiarEstudio((x) => { const l = conLista(variableDe(x, id), otra), n = otra && x.fuentes.length ? proponerLugares(l, ordenarRegistrosDe(x).registros) : l; return { ...x, variables: x.variables.map((v) => (v.id === id ? n : v)) }; }, "", `segun:${id}`),
+    aparece: (id, valor, de) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { de: _, ...y } = o; return de ? { ...y, de } : y; }) }), "", `opciones:${id}`),
     duplicarVariable: (id) => { const r = duplicarVariable(e, id); cambiarEstudio({ variables: r.variables }, `"${r.copia.nombre}" añadida`); elegir({ tipo: "v", id: r.copia.id }); ponerAbrir(`variable:${r.copia.id}`); },
     duplicarIndicador: (id) => { const r = duplicarIndicador(e, id); cambiarEstudio({ indicadores: r.indicadores }, `"${r.copia.nombre}" añadido`); elegir({ tipo: "i", id: r.copia.id }); },
     mover: (id, paso) => ordenar(mover(e, id, paso), `mover:${id}`),

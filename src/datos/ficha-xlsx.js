@@ -21,7 +21,7 @@ export function hojasDeFicha(e) {
     { nombre: "condiciones", anchos: [18, 22, 24, 50], filas: [["Columna", "Uso", "Variable", "Respuestas"], ...e.indicadores.flatMap((i) => ["cond", "base"].flatMap((k) => i[k].map((c) => [i.id, LUGAR[k], c.v, pide(e, c)]))), ...e.variables.filter(esConteo).flatMap((v) => v.cuentan.map((c) => [v.id, CONTEO, c.v, pide(e, c)])), ...e.variables.filter((v) => v.resume?.que === "cumplen").flatMap((v) => v.resume.si.map((c) => [v.id, RESUMEN, c.v, pide(interior(repeticionDe(e, v.resume.grupo)), c)]))] },
     { nombre: "variables", anchos: [22, 14, 10, 26, 50, 50, 10, 10, 14, 18, 10, 10, 24, 30, 36, 18, 12], filas: [["Variable", "Tipo", "Cruce", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Unidad", "Tramos desde", "Prefijo", "Cifras", "Se pregunta según", "Con respuesta", "Cálculo", "Sección", "Decimales"],
       ...e.variables.map((v) => [v.id, esConteo(v) ? CONTEO : v.resume ? RESUMEN : CLASE[v.clase], v.cruce ? "Sí" : "", v.nombre ?? "", v.pregunta, v.ayuda, v.minimo ?? "", v.maximo ?? "", v.unidad ?? "", v.tramos?.join(", ") ?? "", v.prefijo ?? "", v.cifras ?? "", ...segunDe(e, v), v.clase === "calculada" && !esConteo(v) ? `${v.a} ${SIGNO[v.op]} ${v.b}` : v.resume ? (v.resume.que === "suma" ? `Suma de ${v.resume.de ?? ""}` : `Cuántos de ${v.resume.grupo}`) : "", v.seccion ?? "", v.decimales ? "Sí" : ""])] },
-    { nombre: "opciones", anchos: [22, 34, 24, 22, 18], filas: [["Variable", "Opción", "Nombre en Kobo", "No se combina", "Pide especificar"], ...[...e.variables, ...repeticionesDe(e).flatMap((r) => r.preguntas)].flatMap((v) => (v.opciones ?? []).map((o) => [v.id, o.rotulo, o.valor, o.sola ? "Sí" : "", o.especifica ? "Sí" : ""]))] },
+    { nombre: "opciones", anchos: [22, 34, 24, 22, 18, 20, 20], filas: [["Variable", "Opción", "Nombre en Kobo", "No se combina", "Pide especificar", "Según", "Aparece con"], ...[...e.variables, ...repeticionesDe(e).flatMap((r) => r.preguntas)].flatMap((v) => (v.opciones ?? []).map((o) => [v.id, o.rotulo, o.valor, o.sola ? "Sí" : "", o.especifica ? "Sí" : "", v.segun ?? "", o.de ?? ""]))] },
     { nombre: "secciones", anchos: [18, 44, 24, 30], filas: [["Sección", "Nombre", "Se pregunta según", "Con respuesta"], ...(e.secciones ?? []).map((s) => [s.id, s.nombre, ...segunDe(e, s)])] },
     ...(repeticionesDe(e).length ? [{ nombre: "repetidas", anchos: [22, 18, 18, 24, 22, 14, 26, 50, 50, 10, 10, 14, 12], filas: [["Grupo", "En singular", "En plural", "Se repite según", "Variable", "Tipo", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Unidad", "Decimales"],
       ...repeticionesDe(e).flatMap((r) => r.preguntas.map((p) => [r.id, r.uno, r.varios, r.veces, p.id, CLASE[p.clase], p.nombre, p.pregunta, p.ayuda, p.minimo ?? "", p.maximo ?? "", p.unidad ?? "", p.decimales ? "Sí" : ""]))] }] : []),
@@ -38,13 +38,14 @@ export function fichaDesdeHojas(hojas) {
   if (!est || !ind || !con || !vars || !ops) throw new Error(`El archivo no sigue la plantilla: necesita las hojas ${nombres.map((n) => `"${n}"`).join(", ")}`);
   const campo = Object.fromEntries(est.map((f) => [clave(f[0]), limpio(f[1])]));
   const filas = (t) => { const c = (t[0] ?? []).map(clave); return t.slice(1).filter((f) => f.some((x) => limpio(x))).map((f) => Object.fromEntries(c.map((n, j) => [n, f[j] ?? ""]))); };
-  const opciones = {};
+  const opciones = {}, listas = {};
   for (const o of filas(ops)) {
     const l = (opciones[limpio(o.variable)] ??= []), rotulo = limpio(o.opcion);
     if (!rotulo) continue;
     const valor = limpio(o["nombre en kobo"]) || idDesde(rotulo, l.map((x) => x.valor));
     if (l.some((x) => x.valor === valor)) throw new Error(`La hoja "opciones" repite el nombre en Kobo "${valor}" en la variable "${limpio(o.variable)}". Cada opción necesita uno propio`);
-    l.push({ valor, rotulo, ...(afirma(o["no se combina"]) && { sola: true }), ...(afirma(o["pide especificar"]) && !l.some((x) => x.especifica) && { especifica: true }) });
+    l.push({ valor, rotulo, ...(afirma(o["no se combina"]) && { sola: true }), ...(afirma(o["pide especificar"]) && !l.some((x) => x.especifica) && { especifica: true }), ...(limpio(o["aparece con"]) && { de: limpio(o["aparece con"]) }) });
+    if (limpio(o.segun)) listas[limpio(o.variable)] = limpio(o.segun);
   }
   const filasV = filas(vars), ids = new Set(filasV.map((f) => limpio(f.variable)));
   const existe = (id, donde) => { if (!ids.has(id)) throw new Error(`${donde} nombra la variable "${id}", que no está en la hoja "variables"`); return id; };
@@ -74,7 +75,7 @@ export function fichaDesdeHojas(hojas) {
     if (!clase) throw new Error(`La variable "${id}" tiene un tipo que no se reconoce. Puede ser ${Object.values(CLASE).join(", ")}`);
     const comun = { id, ...(clase === "codigo" && { uso: "identificacion" }), clase, nombre: limpio(f.nombre), pregunta: limpio(f.pregunta), ayuda: limpio(f.ayuda), ...(afirma(f.cruce) && { cruce: true }), ...(segun && conSaltos({}, varias(segun, f["con respuesta"], `La condición de "${id}"`))), ...(limpio(f.seccion) && { seccion: enSeccion(limpio(f.seccion), id) }) };
     if (clase === "codigo") return { ...comun, prefijo: limpio(f.prefijo).toUpperCase(), cifras: numero(f.cifras) ?? 0 };
-    if (conOpciones({ clase })) return { ...comun, opciones: opciones[id] ?? [] };
+    if (conOpciones({ clase })) return { ...comun, ...(listas[id] && { segun: existe(listas[id], 'La hoja "opciones"') }), opciones: opciones[id] ?? [] };
     const res = clase === "resumen" && /^(suma|cuantos) de (\S+)$/.exec(clave(f.calculo)), grupo = res && repeticiones.find((r) => (res[1] === "suma" ? r.preguntas.some((p) => p.id === res[2]) : r.id === res[2]));
     if (clase === "resumen" && !grupo) throw new Error(`El cálculo de "${id}" no se entiende. Va "Suma de" y una pregunta de la hoja "repetidas", o "Cuántos de" y un grupo`);
     if (clase === "resumen") return { ...comun, clase: "entero", minimo: numero(f.minimo) ?? 0, maximo: numero(f.maximo), unidad: limpio(f.unidad), tramos: limpio(f["tramos desde"]) ? limpio(f["tramos desde"]).split(/[,;]\s*/).map((x) => numero(x)) : [numero(f.minimo) ?? 0], ...(afirma(f.decimales) && { decimales: true }), resume: { grupo: grupo.id, ...(res[1] === "suma" ? { que: "suma", de: res[2] } : { que: "cumplen", si: [] }) } };

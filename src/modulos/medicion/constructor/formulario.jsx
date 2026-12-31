@@ -6,6 +6,7 @@ import { escribirXlsx } from "../../../datos/xlsx.js";
 import { colocar, colocarSeccion, moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
 import { admite, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
 import { campoDe, laQuePide, preguntaDe } from "../../../dominio/medicion/especificar.js";
+import { opcionesPara } from "../../../dominio/medicion/listas.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../../dominio/medicion/reglas.js";
 import { consentimientoDe, controlesDe } from "../../../dominio/medicion/control.js";
 import { conResumenes, repeticionesDe, resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
@@ -79,12 +80,12 @@ function Pregunta({ e, v, abierta, usos: u, acciones: a, arrastre }) {
 /** El registro de prueba, con la forma de uno ya llevado al estándar. */
 const registro = (r) => ({ codigo: "prueba", valores: r });
 function Telefono({ e, preguntas, r, poner }) {
-  const visibles = preguntas.filter((v) => v.clase !== "calculada" && !v.resume && (!condicionesDe(e, v).length || corresponde(e, registro(r), v) === true)), responder = (id, x) => poner({ ...r, [id]: x }), orden = preguntas.map((v) => v.id);
+  const visibles = preguntas.filter((v) => v.clase !== "calculada" && !v.resume && (!condicionesDe(e, v).length || corresponde(e, registro(r), v) === true)), responder = (id, x) => { const y = { ...r, [id]: x }; for (const v of e.variables) if (v.segun === id && y[v.id] !== undefined) y[v.id] = String(y[v.id]).split(" ").filter((z) => opcionesPara(e, v, y).some((o) => o.valor === z)).join(" ") || undefined; poner(y); }, orden = preguntas.map((v) => v.id);
   const si = consentimientoDe(e), sigue = !si || r[si.id] === "si", inicio = controlesDe(e, "inicio"), antes = inicio.slice(0, si ? inicio.indexOf(si) + 1 : 0);
   const choca = (v) => vigentes(e).filter((x) => { const [a, b] = enRegla(x); return v.id === (orden.indexOf(a) > orden.indexOf(b) ? a : b) && coherente(e, registro(r), x) === false; }); // en Kobo, la restricción va en la segunda de las dos
   return <div className="telefono" role="group" aria-label="Prueba de llenado"><h3>{e.nombre}</h3><EnTelefono lista={antes} r={r} responder={responder} />{!sigue && r[si.id] === "no" && <p className="apagado">El formulario termina aquí.</p>}{sigue && <><EnTelefono lista={inicio.filter((c) => !antes.includes(c))} r={r} responder={responder} />{bloques(e, visibles).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>{b.seccion && <h4>{nombreSeccion(b.seccion)}</h4>}{b.variables.map((v) => <Fragment key={v.id}><fieldset><legend>{v.pregunta || "Sin pregunta"}</legend>{v.ayuda && <p className="apagado">{v.ayuda}</p>}
-    {v.clase === "opciones" ? v.opciones.map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /><span>{o.rotulo || "Sin texto"}</span></label>)
-      : v.clase === "multiple" ? <Varias v={v} valor={r[v.id]} alCambiar={(x) => responder(v.id, x)} />
+    {v.opciones && !opcionesPara(e, v, r).length ? <p className="apagado">Aparecen al responder "{nombreVariable(variableDe(e, v.segun))}".</p> : v.clase === "opciones" ? opcionesPara(e, v, r).map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /><span>{o.rotulo || "Sin texto"}</span></label>)
+      : v.clase === "multiple" ? <Varias v={v} ver={opcionesPara(e, v, r)} valor={r[v.id]} alCambiar={(x) => responder(v.id, x)} />
       : v.clase === "entero" ? <><CampoNumero aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n)} unidad={v.unidad} />{typeof r[v.id] === "number" && !admite(v, r[v.id]) && <p className="falta">Escribe {reglaNumero(v)}.</p>}</>
         : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}{laQuePide(v) && String(r[v.id] ?? "").split(" ").includes(laQuePide(v).valor) && <label className="telefono__cual"><span>{preguntaDe(e, laQuePide(v))}</span><input type="text" value={r[campoDe(e, v)] ?? ""} onChange={(x) => responder(campoDe(e, v), x.target.value)} /></label>}{choca(v).map((x) => <p key={x.id} className="falta">{mensajeDe(e, x)}</p>)}</fieldset><RepetidasEnTelefono e={e} v={v} r={r} responder={responder} /></Fragment>)}</Fragment>)}<EnTelefono lista={controlesDe(e, "final")} r={r} responder={responder} /></>}</div>;
 }

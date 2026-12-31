@@ -5,9 +5,12 @@ import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
 import { enUso, interior } from "./repeticiones.js";
 import { avisoDe, formatoDe } from "./avisos.js";
+import { listaSegun } from "./listas.js";
 import { campoDe, laQuePide, preguntaDe } from "./especificar.js";
 import { enRegla, mensajeDe, vigentes } from "./reglas.js";
 
+/** Columna de choices que dice con qué respuesta de la otra pregunta aparece cada opción. */
+const DEPENDE = "depende_de";
 const S = (id) => `\${${id}}`;
 const o = (a) => (a.length > 1 ? `(${a.join(" or ")})` : a[0]);
 const OP = { div: "div", por: "*", mas: "+", menos: "-" };
@@ -53,7 +56,7 @@ export function bloques(e, variables = enFormulario(e)) {
 /** Reglas de coherencia como restricción de la segunda de sus dos preguntas: Map(variable → [{ expresion, mensaje }]). En blanco, la otra respuesta no impide seguir. */
 function restricciones(e) {
   const orden = bloques(e).flatMap((b) => b.variables.map((v) => v.id)), out = new Map();
-  for (const r of vigentes(e)) {
+  for (const r of vigentes(e).filter((x) => x.tipo !== "pertenece")) {
     const [a, b] = enRegla(r), ultima = orden.indexOf(a) > orden.indexOf(b) ? a : b, otra = ultima === a ? b : a, x = (id) => (id === ultima ? "." : S(id));
     const expresion = `(${S(otra)} = '' or ${r.tipo === "comparar" ? `${x(a)} ${r.op} ${x(b)}` : `not(${cumpleX(e, r.si, x(a))}) or ${cumpleX(e, r.debe, x(b))}`})`;
     out.set(ultima, [...(out.get(ultima) ?? []), { expresion, mensaje: mensajeDe(e, r) }]);
@@ -84,13 +87,15 @@ function enUnIdioma(e, version) {
   usados.push(...e.variables.filter(laQuePide).map((v) => campoDe(e, v)));
   const repite = enUso(e), sumas = new Map(); usados.push(...repite.flatMap((r) => [r.id, ...r.preguntas.map((p) => p.id)]));
   const reglas = restricciones(e), limite = (v, propia, mensaje) => { const r = reglas.get(v.id) ?? []; return [[propia, ...r.map((x) => x.expresion)].filter(Boolean).join(" and "), [mensaje, ...r.map((x) => x.mensaje)].filter(Boolean).join(" ")]; };
+  const filtros = new Map(); // fila de survey → qué opciones de su lista se muestran
   const pregunta = (v) => {
     const rel = abre(v), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
     if (v.resume) { const { veces } = repite.find((r) => r.id === v.resume.grupo); survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(veces)} != '', sum(${S(sumas.get(v.id))}), '')`]); return; }
     if (conOpciones(v)) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
       survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, ...limite(v, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? avisoDe(e, "sola", { respuesta: enLista(solas.map((x) => `"${limpio(x.rotulo)}"`)) }) : ""), ""]);
-      for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo)]);
+      const otra = listaSegun(e, v); if (otra) filtros.set(survey.length - 1, `${v.opciones.some((x) => !x.de) ? `${DEPENDE} = '' or ` : ""}${DEPENDE} = ${S(otra.id)}`);
+      for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo), ...(otra ? [x.de ?? ""] : [])]);
       const pide = laQuePide(v); if (pide) survey.push(["text", campoDe(e, v), preguntaDe(e, pide), "", "", cumpleX(e, { v: v.id, vals: [pide.valor] }), "", "", ""]);
     } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, `. >= ${v.minimo} and . <= ${v.maximo}`, avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", formatoDe(v), ""]);
@@ -107,9 +112,10 @@ function enUnIdioma(e, version) {
   for (const i of e.indicadores) for (const c of calculosDe(e, i)) survey.push(["calculate", c.nombre, limpio(c.rotulo), "", "", "", "", "", c.expresion]);
   survey.push(...control.cierre);
   if (repite.length) survey.forEach((f, k) => { f[9] ??= k ? "" : "repeat_count"; });
+  if (filtros.size) { const j = survey[0].length; survey.forEach((f, k) => { f[j] = k ? filtros.get(k) ?? "" : "choice_filter"; }); choices.forEach((f, k) => { f[3] ??= k ? "" : DEPENDE; }); }
   return [
-    { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...(repite.length ? [16] : [])] },
-    { nombre: "choices", filas: choices, anchos: [24, 20, 28] },
+    { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...(repite.length ? [16] : []), ...(filtros.size ? [36] : [])] },
+    { nombre: "choices", filas: choices, anchos: [24, 20, 28, ...(filtros.size ? [20] : [])] },
     { nombre: "settings", filas: [["form_title", "form_id", "version"], [limpio(e.nombre), idDesde(e.nombre), version]], anchos: [40, 32, 16] },
   ];
 }

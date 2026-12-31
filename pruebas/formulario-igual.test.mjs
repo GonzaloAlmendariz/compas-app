@@ -21,7 +21,7 @@ function estudioAlAzar(r) {
   const sin = ({ id, ...c }) => c, abre = (x) => { const p = variables.filter((v) => v.clase !== "codigo"); if (!p.length || r() < 0.5) return x; const c = condicion(de(p)); if (r() < 0.3) { const d = condicion(de(p)); if (d.v !== c.v) return { ...x, si: sin(c), ademas: [sin(d)] }; } return { ...x, si: sin(c) }; };
   for (let k = 0; k < 7; k++) {
     if (k === 3 && r() < 0.6) secciones.push(abre({ id: "s1", nombre: "Sección" }));
-    const clase = de(["opciones", "multiple", "entero", "entero"]), v = abre({ id: `v${k}`, clase, nombre: `V${k}`, pregunta: `Pregunta ${k}`, ayuda: "", ...(clase === "entero" ? { minimo: 0, maximo: 9, unidad: "", tramos: [0] } : { opciones: ops(n(2, 4)) }), ...(k >= 3 && secciones.length && { seccion: "s1" }) }); variables.push(v);
+    const clase = de(["opciones", "multiple", "entero", "entero"]), v = abre({ id: `v${k}`, clase, nombre: `V${k}`, pregunta: `Pregunta ${k}`, ayuda: "", ...(clase === "entero" ? { minimo: 0, maximo: 9, unidad: "", tramos: [0] } : { opciones: ops(n(2, 4)) }), ...(k >= 3 && secciones.length && { seccion: "s1" }) }); const otra = v.opciones && r() < 0.4 && variables.find((y) => y.clase === "opciones"); if (otra) Object.assign(v, { segun: otra.id, opciones: v.opciones.map((o) => (r() < 0.8 ? { ...o, de: de(otra.opciones).valor } : o)) }); variables.push(v);
   }
   const nums = variables.filter((v) => v.clase === "entero"); if (nums.length > 1) variables.push({ id: "calc", clase: "calculada", nombre: "Calc", pregunta: "", op: de(["div", "por", "mas", "menos"]), a: nums[0].id, b: nums[1].id, unidad: "" });
   variables.push({ id: "conteo", clase: "calculada", nombre: "Conteo", pregunta: "", op: "cuenta", cuentan: variables.slice(2, 5).map(condicion), unidad: "" });
@@ -33,10 +33,12 @@ function estudioAlAzar(r) {
 function llenar(e, survey, r) {
   const x = {}, leer = (n) => x[n] ?? "", abiertas = [true], col = Object.fromEntries(survey[0].map((c, i) => [c, i]));
   for (const f of survey.slice(1)) {
-    const tipo = f[col.type], v = e.variables.find((y) => y.id === f[col.name]), abre = abiertas.at(-1) && (!f[col.relevant] || evaluar(f[col.relevant], leer));
+    const tipo = f[col.type], abre = abiertas.at(-1) && (!f[col.relevant] || evaluar(f[col.relevant], leer));
+    let v = e.variables.find((y) => y.id === f[col.name]);
     if (tipo === "begin_group") { abiertas.push(Boolean(abre)); continue; } if (tipo === "end_group") { abiertas.pop(); continue; }
     if (tipo === "calculate") { const y = evaluar(f[col.calculation], leer); x[f[col.name]] = String(y); continue; }
     if (!v || v.clase === "codigo" || !abre || r() < 0.15) continue;
+    if (v.opciones) v = { ...v, opciones: v.opciones.filter((o) => !v.segun || !o.de || o.de === x[v.segun]) }; if (v.opciones && !v.opciones.length) continue;
     x[v.id] = v.clase === "entero" ? String(Math.floor(r() * 10)) : v.clase === "opciones" ? v.opciones[Math.floor(r() * v.opciones.length)].valor : v.opciones.filter(() => r() < 0.4).map((o) => o.valor).join(" ");
   }
   return x;
