@@ -2,7 +2,7 @@
 //
 // porcentaje: cifra = suman / con dato. mínimo: si ningún registro por revisar sumara. máximo: si todos sumaran
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
-import { MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { aporta, aportaRegistro, entra, limites, suma, valorDe } from "./evaluar.js";
 import { categoria, conRespuestaDeAdentro, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 import { clave } from "../util.js";
@@ -185,7 +185,7 @@ function probador(e, orden, m, i) {
   return { total: resumir(todo, i), con };
 }
 /** Respuestas con que se prueba una pregunta. De un número basta con sus extremos. De varias opciones, cada una sola y todas juntas. */
-const posibles = (v) => (esNumero(v) ? [v.minimo, v.maximo] : [...v.opciones.map((o) => o.valor), ...(v.clase === "multiple" ? [juntarVarias(v, v.opciones.filter((o) => !o.sola).map((o) => o.valor))] : [])]).filter((x) => x !== "" && x !== null && x !== undefined);
+const posibles = (v) => (!v.opciones ? [v.minimo, v.maximo] : [...v.opciones.map((o) => o.valor), ...(v.clase === "multiple" ? [juntarVarias(v, v.opciones.filter((o) => !o.sola).map((o) => o.valor))] : [])]).filter((x) => x !== "" && x !== null && x !== undefined);
 
 /**
  * Cuánto puede mover una cifra cada dato por revisar, para empezar por el que más pesa. Map(clave → { mueve, parte, indicador }).

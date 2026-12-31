@@ -20252,7 +20252,7 @@ p > .boton--enlace { min-height: 24px; }
     };
     return { total: resumir3(todo, i2), con };
   }
-  var posibles = (v) => (esNumero(v) ? [v.minimo, v.maximo] : [...v.opciones.map((o2) => o2.valor), ...v.clase === "multiple" ? [juntarVarias(v, v.opciones.filter((o2) => !o2.sola).map((o2) => o2.valor))] : []]).filter((x2) => x2 !== "" && x2 !== null && x2 !== void 0);
+  var posibles = (v) => (!v.opciones ? [v.minimo, v.maximo] : [...v.opciones.map((o2) => o2.valor), ...v.clase === "multiple" ? [juntarVarias(v, v.opciones.filter((o2) => !o2.sola).map((o2) => o2.valor))] : []]).filter((x2) => x2 !== "" && x2 !== null && x2 !== void 0);
   function alcance(e3, orden, pendientes, repetidos) {
     const out = /* @__PURE__ */ new Map(), codigo2 = identificacion(e3).id;
     const anotar = (clave2, i2, cifras3, cifra3) => {
