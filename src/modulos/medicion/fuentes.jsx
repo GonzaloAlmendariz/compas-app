@@ -2,12 +2,12 @@ import { porResolver } from "../../dominio/medicion/ordenar.js";
 import { FileUp, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { armarFuente, emparejar, faltaParaCargar, hojaPrincipal, nombreDeArchivo } from "../../datos/fuentes.js";
+import { armarFuente, emparejar, faltaParaCargar, hojaPrincipal, nombreDeArchivo, proponerFijos } from "../../datos/fuentes.js";
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
-import { MEDICIONES, nombreMedicion, nombreVariable, paraCargar, preguntasDe, preguntasDelIndicador } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, nombreMedicion, nombreVariable, paraCargar, preguntasDe, preguntasDelIndicador, trae } from "../../dominio/medicion/estandar.js";
 import { estadoPedidos } from "../../dominio/medicion/pedidos.js";
 import { CLASES, clasesEn } from "../../dominio/medicion/personales.js";
 import { clave, limpio } from "../../dominio/util.js";
@@ -23,7 +23,8 @@ function conTabla(e, previa, iHoja, fila, sinTotales = true, corte = null) {
   const hoja = tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte }), pares = emparejar(e, hoja), antes = e.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
   const columnas = Object.fromEntries(Object.entries(pares).map(([v, x]) => [v, x.columna]));
   if (antes) for (const v of paraCargar(e)) { const j = hoja.filas[0].indexOf(antes[v.id]); if (antes[v.id] && j >= 0) columnas[v.id] = j; } // la fuente ya tenía sus columnas elegidas
-  return { ...previa, iHoja, fila, sinTotales, corte, hoja, por: antes ? {} : pares, columnas };
+  const texto = previa.hojas[iHoja], previos = e.fuentes.find((f) => f.id === previa.reemplaza)?.fijos, fijos = previa.fijosDe ?? previos ?? proponerFijos(e, [nombreDeArchivo(previa.archivo), texto.nombre, ...texto.filas.slice(0, fila).flat()], columnas);
+  return { ...previa, iHoja, fila, sinTotales, corte, hoja, por: antes ? {} : pares, columnas, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
 }
 
 async function leerPrevia(e, f, reemplaza) {
@@ -33,7 +34,7 @@ async function leerPrevia(e, f, reemplaza) {
     if (plantilla.deOtro) throw new Error("La plantilla es de otro estudio");
     if (plantilla.vacia) throw new Error("La plantilla no tiene ninguna respuesta");
     const p = plantilla.pedido, recibida = p && e.fuentes.some((x) => x.id === p.fuente) ? p.fuente : undefined;
-    return conTabla(e, { ...base, ...(p && { nombre: p.nombre, medicion: p.medicion, pedido: p.id }), pregunta: "igual", hojas: [plantilla.hoja], reemplaza: reemplaza ?? recibida }, 0, 0);
+    return conTabla(e, { ...base, ...(p && { nombre: p.nombre, medicion: p.medicion, pedido: p.id }), pregunta: "igual", hojas: [plantilla.hoja], fijosDe: plantilla.fijos, reemplaza: reemplaza ?? recibida }, 0, 0);
   }
   hojaPrincipal(hojas); // rechaza un archivo vacío
   const utiles = conHojasUnidas(e, hojasConDatos(hojas)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conTabla(e, { ...base, hojas: utiles }, i, fila);
@@ -62,7 +63,7 @@ export function Fuentes({ estudio: e, orden, rev, ir }) {
     cambiarEstudio(cambio, `${contar(f.filas.length, "registro cargado", "registros cargados")} de "${f.nombre}"`);
     // Si el archivo se carga por partes, sigue con la que falta
     const hechas = [...(previa.hechas ?? []), previa.corte?.valor], otra = previa.corte && previa.hoja.partes.find((p) => p.columna === previa.corte.columna)?.valores.find((v) => !hechas.includes(v));
-    if (otra) return poner({ ...conParte({ ...e, ...cambio }, { ...previa, hechas, pedido: "" }, { ...previa.corte, valor: otra }), columnas: previa.columnas });
+    if (otra) return poner({ ...conParte({ ...e, ...cambio }, { ...previa, hechas, pedido: "" }, { ...previa.corte, valor: otra }), columnas: previa.columnas, fijos: previa.fijos });
     siguiente(cambio);
   };
   const reemplazo = useMemo(() => {
@@ -76,7 +77,7 @@ export function Fuentes({ estudio: e, orden, rev, ir }) {
   }), `Fuente retirada: ${f.nombre}${decididas(f) ? `, con ${contar(decididas(f), "decisión", "decisiones")}` : ""}`);
   const poneF = (id, c, texto) => cambiarEstudio((x) => ({ fuentes: x.fuentes.map((f) => (f.id === id ? { ...f, ...c } : f)) }), texto);
   const pend = (f) => porResolver(rev, f);
-  const usadas = new Set(e.indicadores.flatMap((i) => preguntasDelIndicador(e, i).map((v) => v.id))), deIndicadores = (f) => e.variables.filter((v) => usadas.has(v.id) && f.columnas[v.id]);
+  const usadas = new Set(e.indicadores.flatMap((i) => preguntasDelIndicador(e, i).map((v) => v.id))), deIndicadores = (f) => e.variables.filter((v) => usadas.has(v.id) && trae(f, v.id));
   const cuantas = (f, x) => deIndicadores(f).filter((v) => (f.preguntas[v.id] ?? "sin_confirmar") === x).length, sinConfirmar = (f) => cuantas(f, "sin_confirmar") > 0;
   const estadoPreguntas = (f) => { const n = deIndicadores(f).length, d = cuantas(f, "distinta"), s = cuantas(f, "sin_confirmar"); return !n ? "No trae preguntas de los indicadores" : s ? `${contar(s, "pregunta", "preguntas")} por confirmar` : d ? `${contar(d, "pregunta no equivalente", "preguntas no equivalentes")}` : n === 1 ? "La pregunta es equivalente" : `Las ${n} preguntas son equivalentes`; };
   const pedidos = useMemo(() => estadoPedidos(e, orden, hoyIso()), [e, orden]);
@@ -99,10 +100,10 @@ export function Fuentes({ estudio: e, orden, rev, ir }) {
           <h2>{m.nombre}</h2>
           {l.map((f) => { const n = pend(f), de = pedidos.find((x) => x.fuente === f.id); return (
             <article key={f.id} className="bloque bloque--fuente" aria-label={f.nombre}>
-              <div className="bloque__titulo bloque__titulo--accion"><div><h3>{f.nombre}</h3><p>{de && `${de.responsable}, `}{f.archivo}, {contar(f.filas.length, "registro", "registros")}, {fecha(f.cargada)}</p></div>
+              <div className="bloque__titulo bloque__titulo--accion"><div><h3>{f.nombre}</h3><p>{de?.responsable && `${de.responsable}, `}{f.archivo}, {contar(f.filas.length, "registro", "registros")}, {fecha(f.cargada)}</p></div>
                 <div className="botones">{n > 0 ? <Boton tipo="enlace" onClick={() => ir("decisiones")}>{contar(n, "dato por revisar", "datos por revisar")}</Boton> : <span className="apagado">Sin datos por revisar</span>}<Boton icono={RefreshCw} className="boton--compacto" aria-label={`Actualizar ${f.nombre}`} onClick={() => elegir(f.id)}>Actualizar</Boton><Boton tipo="icono" aria-label={`Retirar ${f.nombre}`} title="Retirar la fuente" onClick={() => quitar(f)}><Trash2 size={16} aria-hidden /></Boton></div></div>
               <details className="fuente__detalle" open={sinConfirmar(f) || undefined}><summary>Columnas y preguntas <span>{estadoPreguntas(f)}</span></summary>
-              <dl className="pares">{preguntasDe(e).map((v) => <div key={v.id}><dt>{nombreVariable(v)}</dt><dd>{f.columnas[v.id] ? <code>{f.columnas[v.id]}</code> : <span className="apagado">Sin columna</span>}</dd></div>)}</dl>
+              <dl className="pares">{preguntasDe(e).map((v) => <div key={v.id}><dt>{nombreVariable(v)}</dt><dd>{f.columnas[v.id] ? <code>{f.columnas[v.id]}</code> : trae(f, v.id) ? `${v.opciones?.find((o) => o.valor === f.fijos[v.id])?.rotulo}, igual en todo el archivo` : <span className="apagado">Sin columna</span>}</dd></div>)}</dl>
               <div className="rejilla rejilla--justa">
                 <Campo rotulo="Medición"><select value={f.medicion} onChange={(x) => poneF(f.id, { medicion: x.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x.target.value).toLowerCase()}`)}>{MEDICIONES.map((y) => <option key={y.id} value={y.id}>{y.nombre}</option>)}</select></Campo>
               </div>
@@ -133,7 +134,7 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola
   const caja = useRef(null);
   useEffect(() => { caja.current.focus({ preventScroll: true }); caja.current.scrollIntoView?.({ block: "start" }); }, [previa.archivo, previa.reemplaza]);
   const hoja = previa.hojas[previa.iHoja], libres = pedidos.filter((x) => x.estado !== "recibida"), deOtra = !hoja.filas[previa.fila]?.some((x) => limpio(x));
-  const ajustar = (h, f, t) => poner(conTabla(e, previa, h, f, t, h === previa.iHoja && f === previa.fila ? previa.corte : null)), falta = reemplazo ? faltaParaCargar({ ...e, fuentes: [] }, previa.columnas, reemplazo.f.nombre, reemplazo.f.medicion) : faltaParaCargar(e, previa.columnas, previa.nombre, previa.medicion);
+  const ajustar = (h, f, t) => poner(conTabla(e, previa, h, f, t, h === previa.iHoja && f === previa.fila ? previa.corte : null)), falta = reemplazo ? faltaParaCargar({ ...e, fuentes: [] }, previa.columnas, reemplazo.f.nombre, reemplazo.f.medicion, previa.fijos) : faltaParaCargar(e, previa.columnas, previa.nombre, previa.medicion, previa.fijos);
   const emparejadas = new Set(Object.values(previa.columnas)), partes = previa.hoja.partes.filter((p) => p.columna === previa.corte?.columna || !emparejadas.has(previa.hoja.filas[0].indexOf(p.columna)));
   const enFormulario = new Set(preguntasDe(e).map((v) => v.id)), quedan = previa.corte ? (previa.hoja.partes.find((p) => p.columna === previa.corte.columna)?.valores ?? []).filter((v) => v !== previa.corte.valor && !previa.hechas?.includes(v)) : [];
   const nombreFila = (f, i) => `Fila ${i + 1}: ${f.map(limpio).filter(Boolean).slice(0, 4).join(", ").slice(0, 60) || "vacía"}`;
@@ -141,7 +142,7 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola
     <div className="previa" ref={caja} tabIndex={-1} role="region" aria-label="Vista previa de la fuente">
       <h3>{reemplazo ? `Actualizar "${reemplazo.f.nombre}"` : previa.archivo}</h3><p>{reemplazo && `${previa.archivo}, `}{contar(previa.hoja.filas.length - 1, "registro", "registros")}. Solo se guardan las columnas emparejadas.{cola > 0 && ` ${cola === 1 ? "Queda 1 archivo" : `Quedan ${cola} archivos`} después de este.`}{!reemplazo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`}</p>
       {!reemplazo && <div className="rejilla rejilla--justa">
-        {libres.length > 0 && <Campo rotulo="Fuente prevista"><select value={previa.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner({ ...previa, pedido: x.target.value, ...(q && { nombre: q.nombre, medicion: q.medicion }) }); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}, {q.responsable}</option>)}</select></Campo>}
+        {libres.length > 0 && <Campo rotulo="Fuente prevista"><select value={previa.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner({ ...previa, pedido: x.target.value, ...(q && { nombre: q.nombre, medicion: q.medicion, ...(q.parte && previa.columnas[q.parte.variable] === undefined && { fijos: { ...previa.fijos, [q.parte.variable]: q.parte.valor } }) }) }); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}{q.responsable && `, ${q.responsable}`}</option>)}</select></Campo>}
         <Campo rotulo="Nombre de la fuente"><input type="text" value={previa.nombre} onChange={(x) => poner({ ...previa, nombre: x.target.value })} /></Campo>
         <Campo rotulo="Medición de la fuente"><select value={previa.medicion} onChange={(x) => poner({ ...previa, medicion: x.target.value })}>{!previa.medicion && <option value="">Elegir</option>}{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
         <Campo rotulo="Preguntas de los indicadores"><select value={previa.pregunta} onChange={(x) => poner({ ...previa, pregunta: x.target.value })}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
@@ -153,9 +154,9 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola
       </div>
       {previa.hoja.totales > 0 && <label className="casilla"><input type="checkbox" checked={previa.sinTotales} onChange={(x) => ajustar(previa.iHoja, previa.fila, x.target.checked)} />Omitir {contar(previa.hoja.totales, "fila de totales o notas", "filas de totales o notas")}</label>}
       <table className="tabla tabla--apila"><thead><tr><th scope="col">Variable</th><th scope="col">Columna del archivo</th><th scope="col">Valores</th></tr></thead><tbody>
-        {paraCargar(e).map((v) => { const c = previa.columnas[v.id], por = previa.por[v.id]; return <tr key={v.id}><td><b>{nombreVariable(v)}</b>{!enFormulario.has(v.id) && <small>Sin uso todavía</small>}</td>
-          <td data-r="Columna"><select aria-label={`Columna de ${nombreVariable(v)}`} value={c ?? ""} onChange={(x) => poner({ ...previa, columnas: { ...previa.columnas, [v.id]: x.target.value === "" ? undefined : Number(x.target.value) } })}><option value="">Sin columna</option>{cab.map((n, j) => n && <option key={j} value={j}>{n}</option>)}</select>{por && por.columna === c && <small>Propuesta por {por.por === "nombre" ? "el nombre" : "el contenido"}</small>}</td>
-          <td data-r="Valores">{c === undefined ? <span className="apagado">Ninguno</span> : ejemplos(c)}{personales(v, c) && <small className="tono--medio">Posible dato personal: {personales(v, c)}</small>}</td></tr>; })}
+        {paraCargar(e).map((v) => { const c = previa.columnas[v.id], por = previa.por[v.id], fijo = c === undefined ? previa.fijos[v.id] : undefined; return <tr key={v.id}><td><b>{nombreVariable(v)}</b>{!enFormulario.has(v.id) && <small>Sin uso todavía</small>}</td>
+          <td data-r="Columna"><select aria-label={`Columna de ${nombreVariable(v)}`} value={c ?? (fijo === undefined ? "" : `=${fijo}`)} onChange={(x) => { const y = x.target.value, igual = y.startsWith("="); poner({ ...previa, columnas: { ...previa.columnas, [v.id]: y === "" || igual ? undefined : Number(y) }, fijos: { ...previa.fijos, [v.id]: igual ? y.slice(1) : undefined } }); }}><option value="">Sin columna</option>{cab.map((n, j) => n && <option key={j} value={j}>{n}</option>)}{v.clase === "opciones" && <optgroup label="Igual en todo el archivo">{v.opciones.map((o) => <option key={o.valor} value={`=${o.valor}`}>{o.rotulo}</option>)}</optgroup>}</select>{fijo !== undefined && previa.porArchivo[v.id] === fijo && <small>Propuesta por el nombre o el título del archivo</small>}{por && por.columna === c && <small>Propuesta por {por.por === "nombre" ? "el nombre" : "el contenido"}</small>}</td>
+          <td data-r="Valores">{fijo !== undefined ? "Igual en todo el archivo" : c === undefined ? <span className="apagado">Ninguno</span> : ejemplos(c)}{personales(v, c) && <small className="tono--medio">Posible dato personal: {personales(v, c)}</small>}</td></tr>; })}
       </tbody></table>
       {reemplazo && !falta && <Cambios r={reemplazo.resumen} />}
       <div className="botones">{reemplazo ? <Boton tipo="principal" motivo={falta} onClick={actualizar}>Actualizar fuente</Boton> : <Boton tipo="principal" motivo={falta} onClick={cargar}>{previa.medicion ? `Cargar en ${nombreMedicion(previa.medicion).toLowerCase()}` : "Cargar"}</Boton>}

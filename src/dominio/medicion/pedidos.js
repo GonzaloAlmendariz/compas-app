@@ -1,8 +1,9 @@
 // Fuentes previstas: qué información se espera, de quién y para cuándo. Funciones puras.
 //
-// estudio.pedidos = [{ id, nombre, responsable, medicion, limite: "AAAA-MM-DD" | "", fuente: id de la fuente recibida | null }]
+// estudio.pedidos = [{ id, nombre, responsable, medicion, limite: "AAAA-MM-DD" | "", parte: { variable, valor } | null, fuente: id de la fuente recibida | null }]
+// parte: los registros a cargo de esa persona, por ejemplo los de una región. Su plantilla no la pregunta y al volver ya la trae.
 import { idDesde, limpio } from "../util.js";
-import { identificacion, nombreMedicion } from "./estandar.js";
+import { identificacion, nombreMedicion, nombreVariable } from "./estandar.js";
 import { porResolver, revision } from "./ordenar.js";
 
 export const ESTADO_PEDIDO = { recibida: "Recibida", pendiente: "Pendiente", vencida: "Vencida" };
@@ -20,23 +21,35 @@ export function estadoPedidos(e, orden, hoy) {
 
 export function faltaEnPedido(e, p) {
   if (!limpio(p.nombre)) return "Falta el nombre de la fuente";
-  if (!limpio(p.responsable)) return "Falta el responsable";
+  if (p.parte && !partesDe(e).some((v) => v.id === p.parte.variable)) return "Falta elegir los registros a su cargo";
+  if (!p.parte?.cada && !limpio(p.responsable)) return "Falta el responsable";
+  if (p.parte?.cada && !agregarPedido(e, p).pedidos.slice(pedidosDe(e).length).length) return "Ya hay una fuente prevista por cada opción";
   return pedidosDe(e).some((x) => x.id !== p.id && limpio(x.nombre).toLowerCase() === limpio(p.nombre).toLowerCase() && x.medicion === p.medicion) ? "Ya hay una fuente prevista con ese nombre en esa medición" : "";
 }
-export const agregarPedido = (e, p) => ({ pedidos: [...pedidosDe(e), { id: idDesde(`${p.nombre} ${p.medicion}`, pedidosDe(e).map((x) => x.id)), nombre: limpio(p.nombre), responsable: limpio(p.responsable), medicion: p.medicion, limite: p.limite || "", fuente: null }] });
+/** Variables que pueden repartir los registros entre varias personas. */
+export const partesDe = (e) => e.variables.filter((v) => v.clase === "opciones" && v.cruce);
+export const parteEnTexto = (e, p) => { const v = p.parte && e.variables.find((x) => x.id === p.parte.variable); return v ? `${nombreVariable(v)}: ${v.opciones.find((o) => o.valor === p.parte.valor)?.rotulo ?? p.parte.valor}` : ""; };
+const pedido = (e, l, p) => ({ id: idDesde(`${p.nombre} ${p.medicion}`, l.map((x) => x.id)), nombre: limpio(p.nombre), responsable: limpio(p.responsable), medicion: p.medicion, limite: p.limite || "", parte: p.parte ?? null, fuente: null });
+/** Con parte.cada se agrega una fuente por opción: "Hogares, Ribera", "Hogares, Ladera". Las que ya existen no se repiten. */
+export function agregarPedido(e, p) {
+  const v = p.parte?.cada && e.variables.find((x) => x.id === p.parte.variable), varios = v ? v.opciones.map((o) => ({ ...p, nombre: `${limpio(p.nombre)}, ${o.rotulo}`, parte: { variable: v.id, valor: o.valor } })).filter((x) => !faltaEnPedido(e, { ...x, responsable: "-" })) : [p];
+  return { pedidos: varios.reduce((l, x) => [...l, pedido(e, l, x)], pedidosDe(e)) };
+}
+export const cambiarPedido = (e, id, c) => ({ pedidos: pedidosDe(e).map((p) => (p.id === id ? { ...p, ...c } : p)) });
 
 /** Texto para enviar la plantilla. La persona lo copia y lo manda por su medio habitual. */
 export function mensajeDe(e, p, fecha) {
-  return [`Hola, ${p.responsable}:`, "",
-    `Te envío la plantilla de Excel para registrar "${p.nombre}" (${nombreMedicion(p.medicion).toLowerCase()}) en el estudio "${e.nombre}".`, "",
+  return [p.responsable ? `Hola, ${p.responsable}:` : "Hola:", "",
+    `Te envío la plantilla de Excel para registrar "${p.nombre}" (${nombreMedicion(p.medicion).toLowerCase()}) en el estudio "${e.nombre}".${p.parte ? ` Corresponde solo a ${parteEnTexto(e, p)}.` : ""}`, "",
     '1. Lee la hoja "Instrucciones".',
     `2. Completa una fila por ${e.uno || "registro"} en la hoja "Registros". Las respuestas se eligen de una lista.`,
     `3. Guarda el archivo como .xlsx y devuélvemelo${p.limite ? ` hasta el ${fecha(p.limite)}` : ""}.`, "",
     "Deja en blanco lo que no se sepa y no agregues nombres, teléfonos ni documentos de identidad."].join("\n");
 }
 
-/** Casos que la plantilla puede traer escritos: los del padrón que esa medición todavía no tiene. */
-export function casosParaPlantilla(e, orden, medicion) {
+/** Casos que la plantilla puede traer escritos: los del padrón que esa medición todavía no tiene. Con parte, solo los que otra fuente ya ubicó en ella. */
+export function casosParaPlantilla(e, orden, medicion, parte = null) {
   const id = identificacion(e), hay = new Set((orden?.registros ?? []).filter((r) => r.medicion === medicion).map((r) => r.valores[id.id]).filter(Boolean));
-  return e.padron.map((x) => x.codigo).filter((c) => !hay.has(c));
+  const suyos = parte && new Set((orden?.registros ?? []).filter((r) => !r.apartado && r.valores[parte.variable] === parte.valor).map((r) => r.valores[id.id]));
+  return e.padron.map((x) => x.codigo).filter((c) => !hay.has(c) && (!suyos || suyos.has(c)));
 }

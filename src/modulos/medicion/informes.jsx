@@ -6,7 +6,7 @@ import { escribirPresentacion } from "../../datos/pptx.js";
 import { pintar, temaDe } from "../../datos/aspecto.js";
 import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
-import { cambiosDesdeInforme, faltanTextos, incluidos, informe, personalesEnTextos, registrarInforme, TEXTOS, USA } from "../../dominio/medicion/informe.js";
+import { PARTES, partesDe, partesFuera, cambiosDesdeInforme, faltanTextos, incluidos, informe, personalesEnTextos, registrarInforme, TEXTOS, USA } from "../../dominio/medicion/informe.js";
 import { enLista, nombreIndicador } from "../../dominio/medicion/estandar.js";
 import { completos } from "../../dominio/medicion/evaluar.js";
 import { idDesde } from "../../dominio/util.js";
@@ -16,14 +16,15 @@ import { Boton, Campo, Resultado, Vacio } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 import { enVisor } from "../../datos/descargas.js";
+import { medicionDelAvance } from "../../dominio/medicion/avance.js";
+import { Avance } from "./avance.jsx";
 import { Aspecto } from "./aspecto.jsx";
 import { Impreso, paginaDe } from "./impreso.jsx";
 import { Laminas, PaginaDeResumen, PaginaDelIndicador, Seguimiento } from "./vista-informe.jsx";
 
 const WORD = { programa: "Word", ext: "docx", tipo: "vnd.openxmlformats-officedocument.wordprocessingml.document" };
 const ARCHIVOS = {
-  word: { nombre: "Informe", titulo: "Informe en Word", detalle: "Portada, resumen, metodología, una parte por indicador, limitaciones, conclusiones y anexo. Los gráficos se editan en Word.", vista: "Página del indicador", archivo: "informe", ...WORD, escribir: escribirInforme },
-  impreso: { nombre: "PDF", titulo: "Informe para imprimir o guardar como PDF", detalle: "El mismo contenido que el informe en Word. Al imprimir, elige \"Guardar como PDF\" en el destino. También se descarga como una página que se abre en cualquier navegador.", vista: "Informe completo", archivo: "informe", ext: "html" },
+  word: { nombre: "Informe", titulo: "Informe de resultados", detalle: "Portada, resumen, metodología, una parte por indicador, limitaciones, conclusiones y anexo. En Word los gráficos se editan. Para el PDF, elige \"Guardar como PDF\" en el destino al imprimir.", vista: "Informe completo", archivo: "informe", ...WORD, escribir: escribirInforme },
   resumen: { nombre: "Resumen", titulo: "Resumen en Word", detalle: "Una página con las cifras y otra con hallazgos, método y limitaciones. Con textos largos ocupa más. Los gráficos se editan en Word.", vista: "Primera página", archivo: "resumen", ...WORD, escribir: escribirResumen },
   presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los gráficos se editan en PowerPoint.", vista: "Todas las láminas", archivo: "presentacion", programa: "PowerPoint", ext: "pptx", tipo: "vnd.openxmlformats-officedocument.presentationml.presentation", escribir: escribirPresentacion },
   seguimiento: { nombre: "Seguimiento", titulo: "Tabla de seguimiento en Excel", boton: "tabla", detalle: "Por indicador, una fila para el total y otra por categoría. El cambio y los avances son fórmulas.", vista: "Total y categorías", archivo: "seguimiento", programa: "Excel", ext: "xlsx", tipo: "vnd.openxmlformats-officedocument.spreadsheetml.sheet", escribir: (m) => escribirXlsx(hojasDeSeguimiento(m), (x) => pintar(x, temaDe(m.aspecto))) },
@@ -35,39 +36,46 @@ const faltante = (archivo, faltan) => {
   return `Sin texto de ${lista}. La presentación omite ${n === 1 ? "esa lámina" : "esas láminas"}.`;
 };
 
+const OPCIONES = [...Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre })), { id: "avance", nombre: "Avance" }];
+/** El informe de avance solo necesita una fuente prevista o recibida. Los demás se arman con las cifras. */
+export function Informes(p) {
+  const [archivo, elegir] = useState("word"), { estudio: e, orden } = p, hayAvance = orden && medicionDelAvance(e);
+  return <>{hayAvance && <Segmentado rotulo="Informe" opciones={OPCIONES} valor={archivo} alElegir={elegir} />}{archivo === "avance" && hayAvance ? <Avance estudio={e} orden={orden} /> : <DeResultados {...p} archivo={archivo === "avance" ? "word" : archivo} />}</>;
+}
+
 /** Informes que se arman con los resultados. La cifra y sus límites salen del cálculo; la interpretación la escribe el equipo. */
-export function Informes({ estudio: e, orden, rev, ir, elegirIndicador }) {
-  const [archivo, elegir] = useState("word"), a = ARCHIVOS[archivo], hoy = hoyIso(), hoja = useRef(null);
-  const m = useMemo(() => (orden ? informe(e, orden, hoyIso()) : null), [e, orden]);
+function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
+  const a = ARCHIVOS[archivo], hoy = hoyIso(), hoja = useRef(null);
+  const completo = useMemo(() => (orden ? informe(e, orden, hoyIso()) : null), [e, orden]), fuera = partesFuera(e, archivo), quita = fuera.join();
+  const m = useMemo(() => (completo && quita ? informe(e, orden, hoyIso(), quita.split(",")) : completo), [completo, quita]);
   const personales = useMemo(() => (orden ? personalesEnTextos(e, orden) : {}), [e, orden]);
   if (!m) return <Vacio titulo="Todavía no hay registros con dato para armar un informe."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>;
   const posibles = completos(e), van = incluidos(e).map((i) => i.id), visto = m.indicadores.find((x) => x.id === e.indicador?.id) ?? m.indicadores[0];
   const incluir = (id, si) => cambiarEstudio((x) => ({ informe: { ...x.informe, incluye: posibles.map((i) => i.id).filter((i) => (i === id ? si : van.includes(i))) } }));
-  const faltan = faltanTextos(e, archivo), hecho = e.informe?.[archivo], cambios = cambiosDesdeInforme(e, archivo), pendientes = porResolver(rev);
+  const partes = partesDe(completo, archivo), poner = (id, si) => cambiarEstudio((x) => ({ informe: { ...x.informe, fuera: PARTES.map((p) => p.id).filter((p) => (p === id ? !si : x.informe?.fuera?.includes(p))) } }));
+  const faltan = faltanTextos(e, archivo), hechos = [[archivo, "Última descarga"], ...(archivo === "word" ? [["impreso", "Última versión para imprimir"]] : [])].filter(([id]) => e.informe?.[id]).map(([id, rotulo]) => ({ id, rotulo, fecha: e.informe[id].fecha, cambios: cambiosDesdeInforme(e, id) })), pendientes = porResolver(rev);
   const escribir = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, textos: { ...x.informe?.textos, [id]: texto } } }));
   const comentar = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, comentarios: { ...x.informe?.comentarios, [id]: texto } } })), crudo = (id) => e.informe?.comentarios?.[id] ?? (e.indicadores[0]?.id === id ? e.informe?.textos?.comentario : "") ?? "";
-  const anotar = () => cambiarEstudio((x) => ({ informe: registrarInforme(x, archivo, hoy) }));
-  const imprimir = () => { anotar(); setTimeout(() => globalThis.print()); }, pagina = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html"); anotar(); };
+  const anotar = (id = archivo) => cambiarEstudio((x) => ({ informe: registrarInforme(x, id, hoy) }));
+  const imprimir = () => { anotar("impreso"); setTimeout(() => globalThis.print()); }, pagina = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html"); anotar("impreso"); };
   const descargar = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.${a.ext}`, a.escribir(m, hoy), `application/${a.tipo}`); anotar(); };
   return (
-    <>
-    <Segmentado rotulo="Informe" opciones={Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre }))} valor={archivo} alElegir={elegir} />
     <div className="dos-columnas informes">
       <section className="bloque informes__previa">
         <div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
-        {archivo === "word" && m.varias && <Campo rotulo="Indicador de la vista previa"><select value={visto.id} onChange={(x) => elegirIndicador(x.target.value)}>{m.indicadores.map((x) => <option key={x.id} value={x.id}>{x.indicador}</option>)}</select></Campo>}
-        {archivo === "impreso" ? <div className="impreso-marco" ref={hoja}><Impreso m={m} hoy={hoy} /></div> : archivo === "presentacion" ? <Laminas m={m} hoy={hoy} /> : archivo === "seguimiento" ? <Seguimiento m={m} /> : archivo === "resumen" && m.varias ? <PaginaDeResumen m={m} hoy={hoy} /> : <PaginaDelIndicador M={m} m={visto} hoy={hoy} breve={archivo === "resumen"} />}
+        {archivo === "word" ? <div className="impreso-marco" ref={hoja}><Impreso m={m} hoy={hoy} /></div> : archivo === "presentacion" ? <Laminas m={m} hoy={hoy} /> : archivo === "seguimiento" ? <Seguimiento m={m} /> : archivo === "resumen" && m.varias ? <PaginaDeResumen m={m} hoy={hoy} /> : <PaginaDelIndicador M={m} m={visto} hoy={hoy} breve={archivo === "resumen"} />}
       </section>
       <div className="columna">
         <section className="bloque">
           <div className="bloque__titulo"><h2>{a.titulo}</h2><p>{a.detalle}</p></div>
           {pendientes > 0 && <div className="aviso aviso--medio"><div><p>{pendientes === 1 ? "Queda 1 dato" : `Quedan ${pendientes} datos`} por revisar. El archivo muestra el rango de la cifra.</p><Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></div></div>}
           {faltan.length > 0 && <p className="apagado">{faltante(archivo, faltan)}</p>}
-          <div className="botones">{archivo !== "impreso" ? <Boton tipo="principal" icono={Download} onClick={descargar}>Descargar {a.boton ?? a.nombre.toLowerCase()}</Boton>
-            : <>{!enVisor() && <Boton tipo="principal" icono={Printer} onClick={imprimir}>Imprimir o guardar como PDF</Boton>}<Boton tipo={enVisor() ? "principal" : "borde"} icono={Download} onClick={pagina}>{enVisor() ? "Descargar para imprimir" : "Descargar página"}</Boton></>}</div>
-          {hecho && <div className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>{archivo === "impreso" ? "Última entrega" : "Última descarga"}: {fecha(hecho.fecha)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("l") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>}
+          <div className="botones"><Boton tipo="principal" icono={Download} onClick={descargar}>Descargar {a.boton ?? a.nombre.toLowerCase()}</Boton>
+            {archivo === "word" && <>{!enVisor() && <Boton icono={Printer} onClick={imprimir}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={pagina}>Descargar página para imprimir</Boton></>}</div>
+          {hechos.map(({ id, rotulo, fecha: dia, cambios }) => <div key={id} className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>{rotulo}: {fecha(dia)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("l") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>)}
         </section>
         {posibles.length > 1 && <section className="bloque"><fieldset className="casillas"><legend>Indicadores incluidos</legend>{posibles.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={van.includes(i.id)} disabled={van.length === 1 && van[0] === i.id} title={van.length === 1 && van[0] === i.id ? "El informe necesita al menos un indicador" : undefined} onChange={(x) => incluir(i.id, x.target.checked)} />{nombreIndicador(i)}</label>)}</fieldset></section>}
+        {partes.length > 0 && <section className="bloque"><fieldset className="casillas"><legend>Partes incluidas</legend>{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}</fieldset></section>}
         <section className="bloque informes__textos">
           <div className="bloque__titulo"><h2>Textos del equipo</h2></div>
           {TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x) => { const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave = `comentario:${x.id}`; return <Campo key={clave} rotulo={m.varias ? `${nombre}: ${x.indicador}` : nombre} nota={personales[clave] ? `Posible dato personal: ${enLista(personales[clave])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : undefined}><textarea rows={3} value={crudo(x.id)} onChange={(y) => comentar(x.id, y.target.value)} /></Campo>; }) : [<Campo key={t.id} rotulo={t.nombre} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : undefined}><textarea rows={3} value={e.informe?.textos?.[t.id] ?? ""} onChange={(x) => escribir(t.id, x.target.value)} /></Campo>])}
@@ -75,6 +83,5 @@ export function Informes({ estudio: e, orden, rev, ir, elegirIndicador }) {
         <Aspecto aspecto={m.aspecto} conLogo={archivo !== "seguimiento"} />
       </div>
     </div>
-    </>
   );
 }

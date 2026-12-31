@@ -206,7 +206,11 @@ const siempre = (e, i) => i.cond[i.une === "alguna" ? "some" : "every"]((c) => {
 export const impiden = (e, errores = validarEstandar(e)) => { const graves = errores.filter((x) => x.calculo); return graves.length || e.indicadores.some((i) => !faltaEn(e, i)) ? graves : errores; };
 
 /** El nombre de una opción en Kobo sigue a su texto mientras no haya datos ni definición fijada que dependan de él. Lo mismo vale para el nombre y el tipo de una variable. */
-export const bloqueada = (e, id) => e.fuentes.some((f) => f.columnas[id]) || Boolean(e.fijada && [...e.fijada.variables, ...e.fijada.indicadores].some((x) => x.id === id));
+/** La fuente trae esa pregunta: en una columna, o con un valor igual para todas sus filas. f.fijos = { [variable]: valor de una opción } */
+export const trae = (f, id) => Boolean(f.columnas[id]) || f.fijos?.[id] !== undefined;
+/** "Región: Ribera", por cada valor igual en toda la fuente. */
+export const fijosEnTexto = (e, f) => Object.entries(f.fijos ?? {}).map(([id, x]) => { const v = e.variables.find((y) => y.id === id); return v && `${nombreVariable(v)}: ${v.opciones?.find((o) => o.valor === x)?.rotulo ?? x}`; }).filter(Boolean);
+export const bloqueada = (e, id) => e.fuentes.some((f) => trae(f, id)) || Boolean(e.fijada && [...e.fijada.variables, ...e.fijada.indicadores].some((x) => x.id === id));
 export function cambiarOpcion(v, valor, rotulo, libre) {
   const nuevo = libre ? idDesde(rotulo, v.opciones.filter((o) => o.valor !== valor).map((o) => o.valor)) : valor;
   return { valor: nuevo, variable: { ...v, opciones: v.opciones.map((o) => (o.valor === valor ? { ...o, valor: nuevo, rotulo } : o)) } };

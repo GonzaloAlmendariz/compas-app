@@ -9,7 +9,7 @@
 // 6. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
 // 7. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { clave, limpio } from "../util.js";
-import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe } from "./estandar.js";
+import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
 import { aporta, completos, corresponde, papel, valorDe } from "./evaluar.js";
 
@@ -115,6 +115,8 @@ export function ordenar(e) {
     const r = { id: `${f.id}:${fila}`, fuente: f, fila, medicion: f.medicion, crudo, valores: {}, claves: {}, repetido: false, conflicto: false, apartado: false };
     for (const v of preguntas) {
       if (corregir(e, v, r, lecturas)) continue;
+      const fijo = f.fijos?.[v.id];
+      if (fijo !== undefined && !f.columnas[v.id]) { r.valores[v.id] = valido(v, fijo) ? fijo : null; continue; } // lo indicó quien cargó la fuente
       const c = crudo[v.id], m = `${v.id}|${typeof c}|${c}`;
       let l = memoria.get(m);
       if (!l) memoria.set(m, (l = leer(v, c)));
@@ -157,7 +159,7 @@ export const confirmado = (r, pide) => Boolean(r.codigo) && !r.distinto?.some((v
 export function resolverGrupo(e, g, elegido, reglas = vigentes(e)) {
   const id = identificacion(e), hay = g.some((r) => r.id === elegido);
   // Solo se comparan los registros cuya fuente trae la pregunta
-  const difiere = (v) => { const con = g.filter((r) => r.fuente.columnas[v.id]); return con.some((r) => r.valores[v.id] !== con[0].valores[v.id]); };
+  const difiere = (v) => { const con = g.filter((r) => trae(r.fuente, v.id)); return con.some((r) => r.valores[v.id] !== con[0].valores[v.id]); };
   g.forEach((r, i) => {
     r.repetido = g.length > 1;
     r.apartado = hay ? r.id !== elegido : i > 0;
@@ -204,6 +206,12 @@ export function juntarIguales(lecturas, separadas = new Set()) {
 /** Valor listo para leer: el rótulo de una opción, los de varias, o el número. */
 export const mostrar = (v, valor, union = ", ") => (valor === null || valor === undefined ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x) => rotuloDe(v, x)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : String(valor));
 export const estadoRegistro = (r) => (r.apartado ? "apartado" : !r.codigo || r.porRevisar.length || r.contradice?.some((x) => !x.decision) ? "revisar" : r.sinDato.length ? "sinDato" : "estandar");
+/** Orden de los registros por una columna. Un dato que falta va al final en los dos sentidos. campo: id de variable, "codigo", "fuente" o "estado" */
+export function ordenarRegistros(registros, vars, { campo, sentido }) {
+  const v = vars.find((x) => x.id === campo), grado = Object.keys(ESTADO_REGISTRO);
+  const de = (r) => (campo === "fuente" ? r.fuente.nombre : campo === "estado" ? grado.indexOf(estadoRegistro(r)) : v?.opciones && v.clase !== "multiple" ? (r.valores[v.id] == null ? null : v.opciones.findIndex((o) => o.valor === r.valores[v.id])) : v ? r.valores[v.id] ?? null : r.codigo ?? null);
+  return registros.map((r) => [de(r), r]).sort(([a], [b]) => (a === null || b === null ? (a === null) - (b === null) : sentido * (typeof a === "number" ? a - b : String(a).localeCompare(String(b), "es", { numeric: true })))).map(([, r]) => r);
+}
 export const ESTADO_REGISTRO = { estandar: "En el estándar", revisar: "Por revisar", sinDato: "Sin dato", apartado: "Repetido, no suma" };
 
 /** Categoría de un registro en un cruce, o null si no se sabe. variable "grupo" sale del padrón. */

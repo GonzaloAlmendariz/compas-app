@@ -15,12 +15,12 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 | Estándar, Formulario | Orden y texto de las preguntas, prueba de llenado con el efecto del registro en cada indicador, y XLSForm |
 | Estándar, Padrón | Lista de casos previstos y su grupo |
 | Fuentes | Fuentes previstas, con responsable, fecha límite, plantilla de Excel y estado. Carga varios archivos seguidos, propone la hoja, la fila de encabezado y la columna de cada variable, y solo guarda las columnas emparejadas. Una fuente se actualiza con un archivo más reciente |
-| Revisión | Valores fuera del estándar y registros repetidos. Cada decisión lleva autor, fecha y motivo, y se puede retirar |
+| Revisión | Valores fuera del estándar y registros repetidos, por variable o por cuánto pueden mover la cifra. No dice hacia dónde, para que se decida por la evidencia. Las respuestas en blanco se marcan juntas como "sin dato". Cada decisión lleva autor, fecha y motivo, y se puede retirar |
 | Base | Cada registro con su valor en el estándar, el valor que llegó y su fuente. Al abrir uno se ven sus decisiones, el mismo caso en otras fuentes y "Corregir", que cambia un valor aunque ya esté en el estándar y vale solo para ese registro |
 | Resultados | Lista de indicadores y, del elegido, cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, cambio de los mismos casos y avance de la muestra |
 | Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
-| Entregas, Informes | Informe de resultados y resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Reúnen los indicadores que el equipo elige, cada uno con su unidad. Admiten el color y el logo de la organización. El informe en Word dice qué aportó cada fuente, quién responde por ella y cuáles faltan. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |
-| Evaluación con ficha, Descargar resultados | Informe consolidado en Word: resultados por tipo y región, criterios incumplidos y con menor puntaje, rango según los datos que faltan y anexo por código, sin nombres |
+| Entregas, Informes | Informe de resultados en Word o para imprimir como PDF, resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Reúnen los indicadores y las partes que el equipo elige, cada indicador con su unidad. Admiten el color y el logo de la organización. El informe de avance da, para una medición, los registros recibidos por grupo, las fuentes con su responsable y fecha límite, y los datos por revisar, sin cifras de los indicadores. El informe en Word dice qué aportó cada fuente, quién responde por ella y cuáles faltan. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |
+| Evaluación con ficha, Descargar resultados | Informe consolidado en Word: resultados por tipo y región, criterios incumplidos y con menor puntaje, rango según los datos que faltan y anexo por código, sin nombres. Presentación en PowerPoint con los resultados de conjunto, sin códigos |
 
 Reglas del cálculo:
 
@@ -55,7 +55,9 @@ Reglas del informe (`dominio/medicion/informe.js`):
 
 Límites de esta versión: el informe muestra un indicador a la vez y está pensado para porcentajes. Sin secciones ni preguntas de opción múltiple. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. Los tramos, opciones y nombres se fijan antes de cargar datos.
 
-Plantilla para responsables (`datos/plantilla.js`): sale del estándar, con listas de respuestas y los códigos del padrón. Quien la llena solo necesita Excel. Al volver, la app reconoce la fuente, su medición y sus columnas. Los avisos de la plantilla no impiden escribir otra cosa: eso llega a Revisión.
+Plantilla para responsables (`datos/plantilla.js`): sale del estándar, con listas de respuestas y los códigos del padrón. Quien la llena solo necesita Excel. Al volver, la app reconoce la fuente, su medición y sus columnas. Los avisos de la plantilla no impiden escribir otra cosa: eso llega a Revisión. Una fuente prevista puede abarcar solo una parte de los registros, como una región: su plantilla no la pregunta, trae los códigos que otra fuente ya ubicó ahí y al volver completa ese valor. Se descargan juntas en un `.zip` con los mensajes.
+
+Valor igual en todo el archivo (`fuente.fijos`): cuando un archivo no trae una columna, como la región, quien lo carga indica la opción que vale para todas sus filas. Se propone si el nombre, la hoja o el título nombran una sola opción de un cruce. En el expediente figura como "Igual en todo el archivo", no como un dato que llegó.
 
 Actualización de una fuente (`dominio/medicion/actualizar.js`): dos filas son la misma si son idénticas o tienen el mismo código. Se conserva la decisión cuyo valor original no cambió. Antes de aplicar se ve cuántos registros entran, cambian y salen.
 
