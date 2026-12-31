@@ -68,7 +68,7 @@ function ResultadoDelIndicador({ e, i, orden }) {
   </>;
 }
 
-const Propuesto = ({ texto, usar }) => texto && <Boton tipo="enlace" className="propuesto" onClick={(x) => { x.currentTarget.previousElementSibling?.querySelector("textarea")?.focus(); usar(texto); }}>Usar "{texto}"</Boton>;
+export const Propuesto = ({ texto, usar }) => texto && <Boton tipo="enlace" className="propuesto" onClick={(x) => { x.currentTarget.previousElementSibling?.querySelector("textarea")?.focus(); usar(texto); }}>Usar "{texto}"</Boton>;
 
 export function EditorIndicador({ e, i, orden, acciones: a }) {
   const poner = (c) => a.indicador(i.id, c, `${Object.keys(c)[0]}:${i.id}`);
@@ -95,7 +95,7 @@ function Conteo({ e, v, saltos, acciones: a }) {
 }
 
 /** Los puntos de cada respuesta de una pregunta, contraídos hasta que se piden. */
-function Puntos({ v, titulo, acciones: a }) {
+export function Puntos({ v, titulo, acciones: a }) {
   const l = v.opciones.filter((o) => !o.sinDato), p = l.map((o) => o.puntos), todos = p.every((x) => typeof x === "number");
   return <details className="escala-puntos"><summary><span>{titulo}</span><small className={todos ? undefined : "es-aviso"}>{!todos ? "Falta un valor" : v.clase === "multiple" ? "Suma lo marcado" : `De ${Math.min(...p)} a ${Math.max(...p)}`}</small><ChevronDown size={16} aria-hidden /></summary>
     <ul>{l.map((o) => <li key={o.valor}><label><span>{o.rotulo || "Sin texto"}</span><CampoNumero aria-label={`Puntos de ${o.rotulo || "la opción sin texto"} en ${nombreVariable(v)}`} valor={o.puntos} alCambiar={(n) => a.puntos(v.id, o.valor, n)} /></label></li>)}</ul></details>;
@@ -126,18 +126,18 @@ function Total({ e, v, acciones: a }) {
 }
 
 /** El nombre se guarda al salir del campo y solo si sirve: a medio escribir puede coincidir con otro. */
-function NombreEnBase({ e, x, rotulo, renombrar }) {
+export function NombreEnBase({ e, x, rotulo, renombrar }) {
   const [id, poner] = useState(x.id), usado = bloqueada(e, x.id), error = id === x.id ? "" : errorDeNombre(e, x, id);
   return <Campo rotulo={rotulo} nota={usado ? "No cambia: hay datos o una definición fijada" : ""} error={error}>{(p) => <input type="text" {...p} className="codigo" value={id} readOnly={usado} onChange={(y) => poner(y.target.value.toLowerCase().replace(/\s/g, "_"))} onBlur={() => { if (id !== x.id && !error) renombrar(id); }} onKeyDown={(y) => { if (y.key === "Enter") y.currentTarget.blur(); }} />}</Campo>;
 }
 
-function Tramos({ v, poner }) {
+export function Tramos({ v, poner }) {
   const [texto, escribir] = useState((v.tramos ?? []).slice(1).join(", "));
   return <Campo rotulo="Inicio de cada tramo siguiente" nota={`El primero empieza en ${v.minimo ?? "el mínimo"}. Por ejemplo: 4, 6`}><input type="text" inputMode="numeric" value={texto} onChange={(x) => { escribir(x.target.value); poner({ tramos: [v.minimo, ...x.target.value.split(/[,;\s]+/).filter(Boolean).map((t) => (/^\d+$/.test(t) ? Number(t) : null))] }); }} /></Campo>;
 }
 
 /** Lo que respondió cada registro ya cargado. Con dos mediciones, se elige cuál. */
-function Respuestas({ e, v, orden }) {
+export function Respuestas({ e, v, orden }) {
   const con = orden ? medicionesConDatos(e).map((m) => ({ m, d: enDatos(e, orden, m.id, v) })).filter((x) => x.d.con + x.d.falta + x.d.no) : [], [cual, elegir] = useSesion("variable.medicion", ""); if (!con.length) return null;
   const { d } = con.find((x) => x.m.id === cual) ?? con[0], n = corto, rotulo = (r) => (typeof r === "object" ? (r.menos ? `${n(r.de)} a menos de ${n(r.a)}` : r.de === r.a ? n(r.de) : `${n(r.de)} a ${n(r.a)}`) : typeof r === "number" ? n(r) : r || "Sin texto"), mas = Math.max(...d.filas.map((x) => x.pct ?? 0), 1);
   const fuera = [d.falta && `${d.falta} sin dato o por revisar`, d.no && `a ${d.no} no les correspondía`].filter(Boolean).join(" y ");
@@ -149,11 +149,18 @@ function Respuestas({ e, v, orden }) {
     {v.clase === "multiple" && <p>Cada registro puede dar varias, por eso suman más de 100 %.</p>}{fuera && <p>{fuera.replace(/^./, (x) => x.toUpperCase())}.</p>}</details>;
 }
 
+/** Qué indicadores y cruces usan una pregunta, y con qué respuesta. */
+export function Usos({ e, v, acciones: a }) {
+  const u = usos(e, false).get(v.id), poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`);
+  return <section><h3>Usos</h3>{u.length ? <ul className="usos">{u.map((x, k) => <li key={k}>{x.tipo === "indicador" ? <button type="button" className="frase__variable" title="Abrir el indicador" onClick={() => a.elegir({ tipo: "i", id: x.id })}>{x.nombre}</button> : x.nombre}{x.tipo === "indicador" && ["cond", "base"].flatMap((en) => e.indicadores.find((i) => i.id === x.id)[en].filter((c) => c.v === v.id).map((c) => <span key={c.id} className="usos__respuesta">{en === "base" ? "Limita la base: " : "Suma con: "}<RanuraRespuesta e={e} c={c} rotulo={`Respuesta en ${x.nombre}`} alCambiar={(y) => a.condicion(x.id, en, y)} /></span>))}</li>)}</ul> : <p className={v.conserva ? "apagado" : "falta"}>{v.conserva ? "Sus respuestas se muestran por sí solas, sin un indicador." : "Ningún indicador ni cruce la usa, y no entra al formulario."}</p>}
+      {!u.length && !v.base && <label className="casilla"><input type="checkbox" checked={Boolean(v.conserva)} onChange={(x) => poner({ conserva: x.target.checked || undefined })} /><span>Incluir en el formulario</span></label>}
+      {v.clase !== "codigo" && !esFecha(v) && e.indicadores.length > 0 && <p><Ranura rotulo="Unir a un indicador" vacio="Unir a un indicador" clase="ranura--mas">{(cerrar) => <Menu rotulo="Unir a un indicador" opciones={e.indicadores.map((i) => ({ id: i.id, nombre: nombreIndicador(i), motivo: variablesDe(i).includes(v.id) ? "Ya la usa" : conectar(e, i, v.id).motivo ?? "" }))} alElegir={(id) => { cerrar(); a.conectar(v.id, id, undefined, "variable"); }} />}</Ranura></p>}</section>;
+}
 const CLASES = { codigo: "Identificación", opciones: "Una opción", multiple: "Varias opciones", entero: "Número", calculada: "Calculada" };
 /** Lo que casi nunca se toca. Se abre solo si algo ya está puesto. */
-function MasAjustes({ abiertos, children }) { const [ver, poner] = useState(abiertos); return <details className="mas-ajustes" open={ver} onToggle={(x) => poner(x.currentTarget.open)}><summary>Más ajustes</summary><div>{children}</div></details>; }
+export function MasAjustes({ abiertos, children }) { const [ver, poner] = useState(abiertos); return <details className="mas-ajustes" open={ver} onToggle={(x) => poner(x.currentTarget.open)}><summary>Más ajustes</summary><div>{children}</div></details>; }
 export function EditorVariable({ e, v, orden, acciones: a }) {
-  const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e, false).get(v.id), saltos = posiblesSaltos(e, v.id), numericas = operandos(e, v.id), nombre = nombreVariable(v), entero = v.clase === "entero" && !esFecha(v);
+  const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), saltos = posiblesSaltos(e, v.id), numericas = operandos(e, v.id), nombre = nombreVariable(v), entero = v.clase === "entero" && !esFecha(v);
   return <div className="editor">
     {conOpciones(v) && bloqueada(e, v.id) ? <p className="apagado">{CLASES[v.clase]}. No cambia: hay datos o una definición fijada</p> : conOpciones(v) ? <Campo rotulo="Respuesta">{(p) => <select {...p} value={v.clase} onChange={(x) => a.clase(v.id, x.target.value)}>{["opciones", "multiple"].map((c) => <option key={c} value={c}>{CLASES[c]}</option>)}</select>}</Campo> : <p className="apagado">{esConteo(v) ? "Conteo" : esTotal(v) ? (v.media ? "Promedio" : "Total") : v.resume ? "Resumen" : esFecha(v) ? "Fecha" : esTiempo(v) ? "Tiempo entre dos fechas" : CLASES[v.clase]}</p>}
     <Campo rotulo="Nombre de la variable"><input type="text" autoFocus={a.abrir === `variable:${v.id}`} onFocus={a.yaAbierta} value={v.nombre} placeholder={v.pregunta} onChange={(x) => poner({ nombre: x.target.value })} onBlur={() => a.nombrarColumna(v)} /></Campo>
@@ -189,9 +196,7 @@ export function EditorVariable({ e, v, orden, acciones: a }) {
       {entero && !v.resume && e.variables.includes(v) && !e.repeticiones?.some((r) => r.veces === v.id) && <CodigoNoSabe v={v} alCambiar={poner} />}
       <NombreEnBase key={v.id} e={e} x={v} rotulo="Columna en la base" renombrar={(id) => a.renombrarVariable(v.id, id)} />
     </MasAjustes>}
-    <section><h3>Usos</h3>{u.length ? <ul className="usos">{u.map((x, k) => <li key={k}>{x.tipo === "indicador" ? <button type="button" className="frase__variable" title="Abrir el indicador" onClick={() => a.elegir({ tipo: "i", id: x.id })}>{x.nombre}</button> : x.nombre}{x.tipo === "indicador" && ["cond", "base"].flatMap((en) => e.indicadores.find((i) => i.id === x.id)[en].filter((c) => c.v === v.id).map((c) => <span key={c.id} className="usos__respuesta">{en === "base" ? "Limita la base: " : "Suma con: "}<RanuraRespuesta e={e} c={c} rotulo={`Respuesta en ${x.nombre}`} alCambiar={(y) => a.condicion(x.id, en, y)} /></span>))}</li>)}</ul> : <p className={v.conserva ? "apagado" : "falta"}>{v.conserva ? "Sus respuestas se muestran por sí solas, sin un indicador." : "Ningún indicador ni cruce la usa, y no entra al formulario."}</p>}
-      {!u.length && !v.base && <label className="casilla"><input type="checkbox" checked={Boolean(v.conserva)} onChange={(x) => poner({ conserva: x.target.checked || undefined })} /><span>Incluir en el formulario</span></label>}
-      {v.clase !== "codigo" && !esFecha(v) && e.indicadores.length > 0 && <p><Ranura rotulo="Unir a un indicador" vacio="Unir a un indicador" clase="ranura--mas">{(cerrar) => <Menu rotulo="Unir a un indicador" opciones={e.indicadores.map((i) => ({ id: i.id, nombre: nombreIndicador(i), motivo: variablesDe(i).includes(v.id) ? "Ya la usa" : conectar(e, i, v.id).motivo ?? "" }))} alElegir={(id) => { cerrar(); a.conectar(v.id, id, undefined, "variable"); }} />}</Ranura></p>}</section>
+    <Usos e={e} v={v} acciones={a} />
     {v.clase !== "codigo" && <div className="editor__pie">{!v.base && <Boton tipo="enlace" icono={Copy} onClick={() => a.duplicarVariable(v.id)}>Duplicar</Boton>}<Boton tipo="enlace" icono={Trash2} onClick={() => a.retirarVariable(v)}>Retirar variable</Boton></div>}
   </div>;
 }

@@ -7,9 +7,10 @@ import { cx } from "../../../ui/piezas.jsx";
 /**
  * Cada fila que recibe lleva data-fila="id". El destino es el borde más cercano de la fila que está bajo el puntero.
  * @param probar función (id, destino, "antes" | "despues") → { variables } o { motivo }
+ * @param marca nombre del atributo de cada fila, si no es data-fila
  * @returns {{ asa, donde }} asa: propiedades del botón que inicia el arrastre. donde: { id, destino, lado, motivo } mientras se arrastra
  */
-export function useArrastre(probar, soltar) {
+export function useArrastre(probar, soltar, marca = "fila") {
   const [donde, poner] = useState(null), vigente = useRef(null), limpiar = useRef(null);
   vigente.current = { probar, soltar };
   useEffect(() => () => limpiar.current?.(), []);
@@ -18,9 +19,9 @@ export function useArrastre(probar, soltar) {
     ev.preventDefault();
     const y0 = ev.clientY, puntero = ev.pointerId; let ultimo = null, x = ev.clientX, y = y0, movio = false, cuadro = 0;
     const buscar = () => {
-      const cerca = document.elementFromPoint(x, y)?.closest("[data-fila]"), fila = (id.startsWith("s:") && cerca?.closest(".seccion")) || cerca, destino = fila?.dataset.fila;
+      const cerca = document.elementFromPoint(x, y)?.closest(`[data-${marca}]`), fila = (id.startsWith("s:") && cerca?.closest(".seccion")) || cerca, destino = fila?.dataset[marca];
       if (!destino || destino === id) { ultimo = null; poner({ id }); return; }
-      const r = (fila.querySelector(":scope > .reactivo__fila") ?? fila).getBoundingClientRect(), lado = y < r.top + r.height / 2 ? "antes" : "despues";
+      const r = (fila.querySelector(":scope > .reactivo__fila, :scope > .preg__caja") ?? fila).getBoundingClientRect(), lado = y < r.top + r.height / 2 ? "antes" : "despues";
       if (ultimo?.destino !== destino || ultimo.lado !== lado) { ultimo = { id, destino, lado, motivo: vigente.current.probar(id, destino, lado).motivo ?? "" }; poner(ultimo); }
     };
     const correr = () => { const paso = y < 72 ? -10 : y > innerHeight - 72 ? 10 : 0; if (paso && movio) { scrollBy(0, paso); buscar(); } cuadro = requestAnimationFrame(correr); }; // cerca del borde, la página avanza
@@ -37,4 +38,4 @@ export function useArrastre(probar, soltar) {
 /** Clase de una fila mientras algo se arrastra: la que se lleva, o el borde donde caería. */
 export const claseArrastre = (d, id) => cx(d?.id === id && "fila--llevada", d?.destino === id && `fila--${id.startsWith("s:") && !d.id.startsWith("s:") ? "dentro" : d.lado}`, d?.destino === id && d.motivo && "fila--no");
 /** No es un botón: para el teclado y los lectores de pantalla están las flechas. */
-export const Asa = ({ alIniciar }) => <span className="asa" aria-hidden title="Arrastrar" onPointerDown={alIniciar}><GripVertical size={16} /></span>;
+export const Asa = ({ alIniciar, clase = "" }) => <span className={cx("asa", clase)} aria-hidden title="Arrastrar" onPointerDown={alIniciar}><GripVertical size={16} /></span>;

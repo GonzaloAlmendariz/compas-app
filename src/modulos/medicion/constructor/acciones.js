@@ -4,10 +4,11 @@ import { proponerPuntos } from "../../../dominio/medicion/puntos.js";
 import { conLista, proponerLugares } from "../../../dominio/medicion/listas.js";
 import { clave } from "../../../dominio/util.js";
 import { useCallback, useState } from "react";
-import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, sinContenido, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
+import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, sinContenido, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, variableNueva } from "../../../dominio/medicion/editar.js";
 import { cambiarInterior, nombrarPregunta, nombreRepeticion, preguntaNueva, repeticionDe, repeticionNueva, repeticionesDe, resumenesDe } from "../../../dominio/medicion/repeticiones.js";
 import { esFecha, esTiempo, bloqueada, cambiarOpcion, conOpciones, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, soloPesos, sumables, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
+import { anadirOpciones, cambiarTipo, conColumnas, conEscala, cuadroNuevo, enFilas, filasDe, filasNuevas, insertar, moverOpcion, obligatorias, opcionEspecial, preguntaDeTipo, quitarOpcion, seccionEn, sinBlancos } from "../../../dominio/medicion/armar.js";
 import { conModelo } from "../../../dominio/medicion/modelos.js";
 import { idDesde } from "../../../dominio/util.js";
 import { TIEMPOS, TIEMPO_EN_TEXTO } from "../../../dominio/medicion/fechas.js";
@@ -112,10 +113,27 @@ export function useAcciones(e, elegir) {
     renombrarIndicador: (antes, id) => { enIndicador(antes, (i) => ({ ...i, id })); elegir({ tipo: "i", id }); },
     nuevaVariable: (clase, seccion) => { const v = { ...variableNueva(e, clase), conserva: true }; // una pregunta vale por sí sola: el indicador puede venir después
       cambiarEstudio((x) => { const y = { ...x, variables: [...x.variables, v] }; return { variables: (seccion && llevar(y, v.id, seccion).variables) || y.variables }; }, "Variable añadida"); elegir({ tipo: "v", id: v.id }); ponerAbrir(`variable:${v.id}`); },
+    /** Una pregunta de un tipo, en su lugar, lista para escribirla. */
+    nuevaPregunta: (tipo, lugar, { datos, respuestas } = {}) => {
+      if (tipo === "cuadro") { const c = cuadroNuevo(e, lugar); cambiarEstudio(c.cambio, "Cuadro añadido"); elegir({ tipo: "s", id: c.id }); ponerAbrir(`seccion:${c.id}`); return c; }
+      const v = preguntaDeTipo(e, tipo, datos, respuestas); cambiarEstudio((x) => insertar(x, v, lugar), v.clase === "calculada" ? "Cálculo añadido" : "Pregunta añadida"); elegir({ tipo: "v", id: v.id }); ponerAbrir(`${v.clase === "calculada" ? "variable" : "titulo"}:${v.id}`); return v;
+    },
+    cambiarTipo: (id, tipo) => cambiarEstudio((x) => cambiarTipo(x, id, tipo), "Tipo de respuesta cambiado"),
+    escala: (id, cual) => cambiarEstudio((x) => enFilas(x, id, (y, q) => conEscala(y, q, cual)), "Escala cambiada"),
+    anadirOpciones: (id, textos, tras) => cambiarEstudio((x) => anadirOpciones(x, id, textos, tras), "", `opciones:${id}`),
+    moverOpcion: (id, valor, destino, lado) => cambiarEstudio((x) => moverOpcion(x, id, valor, destino, lado), "", `orden:${id}:${valor}`),
+    /** Pega varias opciones después de una, y ocupa las que estaban en blanco. */
+    pegarOpciones: (id, textos, tras) => cambiarEstudio((x) => variableDe(x, id).opciones.filter((o) => !o.rotulo.trim()).reduce((y, o) => quitarOpcion(y, id, o.valor), anadirOpciones(x, id, textos, tras)), `${textos.length} opciones añadidas`),
+    quitarOpcion: (id, valor, callado) => cambiarEstudio((x) => quitarOpcion(x, id, valor), callado ? "" : "Opción retirada", callado ? `opciones:${id}` : undefined),
+    opcionEspecial: (id, cual) => cambiarEstudio((x) => opcionEspecial(x, id, cual), "", `opciones:${id}`),
+    obligatorias: (si) => cambiarEstudio((x) => obligatorias(x, si), si ? "Todas las preguntas son obligatorias" : "Ninguna pregunta es obligatoria"),
+    nuevaFila: (tras, textos = [""]) => { const r = filasNuevas(e, tras, textos); cambiarEstudio({ variables: r.variables }, "", `filas:${tras}`); elegir({ tipo: "v", id: r.ids.at(-1) }); ponerAbrir(`titulo:${r.ids.at(-1)}`); },
+    /** Al dejar una pregunta, su columna toma el nombre de su texto y se retiran las opciones en blanco. Sin aviso: no cambia nada que la persona haya escrito. */
+    alDejar: (menos) => cambiarEstudio((x) => { const solo = (id) => id !== menos, y = sinBlancos(x, solo), r = conColumnas(y, renombrar, solo); return r.cambios.size || y !== x ? r.e : {}; }),
     retirarVariable: (v) => { elegir(null); cambiarEstudio((x) => retirarVariable(x, v.id), `"${nombreVariable(v)}" retirada`); },
     renombrarVariable: (antes, id) => { cambiarEstudio((x) => renombrar(x, antes, id)); elegir({ tipo: "v", id }); },
     /** El nombre en Kobo sigue al texto mientras nada dependa de él. */
-    opcion: (id, valor, rotulo) => cambiarEstudio((x) => { const r = cambiarOpcion(variableDe(x, id), valor, rotulo, !bloqueada(x, id)), y = { ...x, variables: x.variables.map((v) => (v.id === id ? r.variable : v)) }; return r.valor === valor ? y : renombrarOpcion(y, id, valor, r.valor); }, "", `opciones:${id}`),
+    opcion: (id, valor, rotulo) => cambiarEstudio((x) => filasDe(x, id).reduce((z, q) => { const r = cambiarOpcion(variableDe(z, q), valor, rotulo, !bloqueada(z, q)), y = { ...z, variables: z.variables.map((v) => (v.id === q ? r.variable : v)) }; return r.valor === valor ? y : renombrarOpcion(y, q, valor, r.valor); }, x), "", `opciones:${id}`),
     /** Una o varias opciones. Las condiciones que la usan siguen valiendo: bastaba una y sigue bastando. */
     clase: (id, clase) => cambiarEstudio((x) => normalizarClase(x, id, clase), "", `clase:${id}`),
     sola: (id, valor, sola) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { sola: _, ...y } = o; return sola ? { ...y, sola } : y; }) }), "", `opciones:${id}`),
@@ -129,13 +147,13 @@ export function useAcciones(e, elegir) {
     /** La lista depende de otra respuesta, o de ninguna. */
     segun: (id, otra) => cambiarEstudio((x) => { const l = conLista(variableDe(x, id), otra), n = otra && x.fuentes.length ? proponerLugares(l, ordenarRegistrosDe(x).registros) : l; return { ...x, variables: x.variables.map((v) => (v.id === id ? n : v)) }; }, "", `segun:${id}`),
     aparece: (id, valor, de) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { de: _, ...y } = o; return de ? { ...y, de } : y; }) }), "", `opciones:${id}`),
-    duplicarVariable: (id) => { const r = duplicarVariable(e, id); cambiarEstudio({ variables: r.variables }, `"${r.copia.nombre}" añadida`); elegir({ tipo: "v", id: r.copia.id }); ponerAbrir(`variable:${r.copia.id}`); },
+    duplicarVariable: (id) => { const r = duplicarVariable(e, id); cambiarEstudio({ variables: r.variables }, `"${r.copia.nombre}" añadida`); elegir({ tipo: "v", id: r.copia.id }); ponerAbrir(`${location.hash === "#estandar-formulario" ? "titulo" : "variable"}:${r.copia.id}`); },
     duplicarIndicador: (id) => { const r = duplicarIndicador(e, id); cambiarEstudio({ indicadores: r.indicadores }, `"${r.copia.nombre}" añadido`); elegir({ tipo: "i", id: r.copia.id }); },
     mover: (id, paso) => ordenar(mover(e, id, paso), `mover:${id}`),
     colocar: (id, destino, lado) => ordenar(id.startsWith("s:") ? colocarSeccion(e, id.slice(2), destino, lado) : colocar(e, id, destino, lado)),
     llevar: (id, seccion) => ordenar(llevar(e, id, seccion)),
     seccion: (id, c, junto = `${Object.keys(c)[0]}:${id}`) => cambiarEstudio((x) => ({ secciones: x.secciones.map((s) => (s.id === id ? { ...s, ...c } : s)) }), "", junto),
-    nuevaSeccion: () => { const s = seccionNueva(e); cambiarEstudio((x) => ({ secciones: [...(x.secciones ?? []), s] }), "Sección añadida"); ponerAbrir(`seccion:${s.id}`); },
+    nuevaSeccion: (tras) => { const r = seccionEn(e, tras); cambiarEstudio(r.cambio, r.n ? `Sección añadida, con ${r.n === 1 ? "la pregunta que seguía" : `las ${r.n} preguntas que seguían`}` : "Sección añadida"); elegir({ tipo: "s", id: r.id }); ponerAbrir(`seccion:${r.id}`); },
     moverSeccion: (id, paso) => ordenar(moverSeccion(e, id, paso), `mover:${id}`),
     nuevaRegla: (tipo) => cambiarEstudio((x) => ({ reglas: [...reglasDe(x), reglaNueva(x, tipo)] }), "Regla añadida"),
     regla: (id, c) => cambiarEstudio((x) => ({ reglas: x.reglas.map((r) => (r.id === id ? { ...r, ...c } : r)) }), "", `${Object.keys(c)[0]}:${id}`),

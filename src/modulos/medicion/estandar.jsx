@@ -27,11 +27,12 @@ const PESTANAS = [{ id: "formulario", nombre: "Preguntas" }, { id: "mapa", nombr
 
 export function Estandar({ estudio: e, orden, errores, elemento, ir }) {
   const angosto = useAngosto(), pestana = PESTANAS.some((p) => p.id === elemento) ? elemento : "mapa", [sel, elegir] = useSesion("estandar.elegido", null), a = useAcciones(e, elegir);
-  const vigente = sel && (sel.tipo === "i" ? e.indicadores.some((i) => i.id === sel.id) : variableDe(e, sel.id)) ? sel : null; // al deshacer puede dejar de existir
+  const vigente = sel && (sel.tipo === "i" ? e.indicadores.some((i) => i.id === sel.id) : sel.tipo === "s" ? pestana === "formulario" && e.secciones?.some((x) => x.id === sel.id) : sel.tipo === "c" ? pestana === "formulario" && e.control?.some((x) => x.id === sel.id) : variableDe(e, sel.id)) ? sel : null; // al deshacer puede dejar de existir
+  const partes = angosto && <Segmentado rotulo="Parte del estándar" opciones={PESTANAS.filter((p) => p.id !== "padron" || pestana === "padron" || !esAuto(identificacion(e)))} valor={pestana} alElegir={(p) => ir("estandar", p === "mapa" ? "" : p)} />;
   return (
-    <div className={cx("vista", pestana !== "padron" && "vista--ancha")}>
-      <Encabezado titulo={PESTANAS.find((p) => p.id === pestana).nombre} detalle={angosto ? "" : e.nombre} recorrido={pestana === "mapa" ? "estandar" : undefined}>{angosto && <Segmentado rotulo="Parte del estándar" opciones={PESTANAS.filter((p) => p.id !== "padron" || pestana === "padron" || !esAuto(identificacion(e)))} valor={pestana} alElegir={(p) => ir("estandar", p === "mapa" ? "" : p)} />}</Encabezado>
-      {pestana === "mapa" ? <PestanaIndicadores ir={ir} e={e} orden={orden} errores={errores} sel={vigente} acciones={a} /> : pestana === "formulario" ? <Formulario e={e} errores={errores} sel={vigente} acciones={a} /> : <PestanaPadron e={e} errores={errores.filter((x) => x.calculo)} />}
+    <div className={cx("vista", pestana === "formulario" && "vista--armar", pestana !== "padron" && "vista--ancha")}>
+      {pestana !== "formulario" && <Encabezado titulo={PESTANAS.find((p) => p.id === pestana).nombre} detalle={angosto ? "" : e.nombre} recorrido={pestana === "mapa" ? "estandar" : undefined}>{partes}</Encabezado>}
+      {pestana === "mapa" ? <PestanaIndicadores ir={ir} e={e} orden={orden} errores={errores} sel={vigente} acciones={a} /> : pestana === "formulario" ? <Formulario e={e} orden={orden} errores={errores} sel={vigente} acciones={a} partes={partes} /> : <PestanaPadron e={e} errores={errores.filter((x) => x.calculo)} />}
     </div>
   );
 }
