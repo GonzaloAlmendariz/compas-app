@@ -47,7 +47,7 @@ Idioma
 ```text
 Lee CLAUDE.md, LEEME.md y propuesta/index.html. Corre las pruebas y dime si pasan las 48.
 
-Después propón los hilos para el primer horizonte, sin abrirlos todavía. Creo que son tres: llevar el nombre y la identidad de Compás al prototipo, que todavía se llama Cotejo; ampliar a 44 px los controles que se usan con el dedo; y correr las pruebas en cada cambio. Dime en qué orden conviene hacerlos para que no se crucen.
+Después propón los hilos para el primer horizonte, sin abrirlos todavía. Creo que son tres. El primero lleva el nombre y la identidad de Compás al prototipo, que todavía se llama Cotejo. El segundo amplía a 44 px los controles que se usan con el dedo. El tercero hace que las pruebas corran en cada cambio. Dime en qué orden conviene hacerlos para que no se crucen.
 
 Hazme también las dos preguntas que CLAUDE.md deja pendientes: si el propósito de P1 es el que tengo en mente y si hay un estudio real para usarlo como caso de prueba.
 ```
