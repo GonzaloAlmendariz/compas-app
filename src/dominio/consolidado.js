@@ -1,4 +1,5 @@
 // Contenido del informe consolidado de una evaluación con ficha. Función pura. Cada cifra dice sobre cuántas evaluaciones se calculó.
+import { oracionesDeFicha } from "./medicion/oraciones.js";
 import { citador } from "./citas.js";
 import { ESTADOS, nivelDe } from "./evaluar.js";
 import { criteriosBajos, resultadosPosibles, resumir } from "./resumen.js";
@@ -35,8 +36,8 @@ export const textosDeFicha = (textos = {}) => Object.fromEntries(TEXTOS_FICHA.ma
 /** El mismo informe con los textos, el color y el logo de ahora, y las cifras citadas en ellos. */
 export const conTextosDeFicha = (m, { textos, aspecto } = {}) => { const citar = citador(citasDeFicha(m)); return { ...m, textos: Object.fromEntries(Object.entries(textosDeFicha(textos)).map(([id, t]) => [id, citar(t)])), aspecto: aspecto ?? {} }; };
 /** Cifras que se pueden poner en un texto: el total, cada resultado y la mediana. */
-export const citasDeFicha = ({ general: g }) => [{ grupo: "Evaluaciones", corto: "Total", nombre: "Total de evaluaciones", valor: String(g.total) }, ...(g.mediana === null ? [] : [{ grupo: "Evaluaciones", corto: "Mediana del puntaje", nombre: "Mediana del puntaje", valor: g.mediana.toFixed(1) }]),
-  ...g.partes.flatMap((x) => [{ grupo: x.rotulo, corto: "Porcentaje", nombre: x.rotulo, valor: `${x.pct.toFixed(1)}\u00a0%` }, { grupo: x.rotulo, corto: "Evaluaciones", nombre: `${x.rotulo}: evaluaciones`, valor: `${x.n} de ${g.total}` }])];
+export const citasDeFicha = ({ general: g, ...m }) => [{ grupo: "Evaluaciones", corto: "Total", nombre: "Total de evaluaciones", valor: String(g.total) }, ...(g.mediana === null ? [] : [{ grupo: "Evaluaciones", corto: "Mediana del puntaje", nombre: "Mediana del puntaje", valor: g.mediana.toFixed(1) }]),
+  ...g.partes.flatMap((x) => [{ grupo: x.rotulo, corto: "Porcentaje", nombre: x.rotulo, valor: `${x.pct.toFixed(1)}\u00a0%` }, { grupo: x.rotulo, corto: "Evaluaciones", nombre: `${x.rotulo}: evaluaciones`, valor: `${x.n} de ${g.total}` }]), ...oracionesDeFicha({ general: g, ...m })];
 /** Nombres y códigos de las personas evaluadas, y datos de contacto, escritos en esos textos: { id: [lo encontrado] }. Se avisan y no se cambian. */
 export function personalesEnFicha(textos, lista) {
   const enTexto = (t) => { const c = ` ${clave(t).replace(/[^\p{L}\d-]+/gu, " ")} `; return [...lista.flatMap((p) => [p.nombre, p.codigo]).filter((x) => clave(x).length > 2 && c.includes(` ${clave(x).replace(/[^\p{L}\d-]+/gu, " ")} `)), ...contactosEn(t)]; };

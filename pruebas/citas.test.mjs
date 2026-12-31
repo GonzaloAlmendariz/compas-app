@@ -26,8 +26,8 @@ test("citas en el informe: la cifra sigue a los datos y el texto guardado no cam
   assert.equal(new Set(citasDe(M).map((c) => c.nombre)).size, citasDe(M).length); assert.equal(conTextos(M, { ...e, informe: { comentarios: { i_trata: `{${n}: cierre}` } } }).indicadores[0].comentario, `83.3${NB}%`);
 });
 test("citas en la app: se insertan desde una lista y avisan si la cifra no existe", async () => {
-  const a = await abrirApp({ hash: "#entregas-informes" }); await a.escribir("Conclusiones", "El cierre llega a"); await a.escribir("Insertar cifra en Conclusiones", "Hogares que tratan el agua que beben: cierre"); await a.espera(150);
+  const a = await abrirApp({ hash: "#entregas-informes" }); await a.escribir("Conclusiones", "El cierre llega a"); await a.escribir("Insertar cifra u oración en Conclusiones", "Hogares que tratan el agua que beben: cierre"); await a.espera(150);
   assert.equal(a.trabajo().estudio.informe.textos.conclusiones, "El cierre llega a {Hogares que tratan el agua que beben: cierre}"); assert.match(a.texto(".impreso"), /El cierre llega a 83\.3/);
   await a.escribir("Conclusiones", "Llega a 71.9 %"); assert.match(a.texto(".informes__textos"), /71\.9 % no está entre las cifras del informe/);
-  const b = await abrirApp({ hash: "#informes" }); await b.escribir("Insertar cifra en Conclusiones", "Alcanza el mínimo"); await b.espera(150); assert.match(b.texto(".impreso"), /Conclusiones39\.6/); assert.deepEqual([a.errores, b.errores], [[], []]);
+  const b = await abrirApp({ hash: "#informes" }); await b.escribir("Insertar cifra u oración en Conclusiones", "Alcanza el mínimo"); await b.espera(150); assert.match(b.texto(".impreso"), /Conclusiones39\.6/); assert.deepEqual([a.errores, b.errores], [[], []]);
 });

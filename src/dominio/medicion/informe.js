@@ -13,6 +13,7 @@ import { POCOS, panorama } from "./informe-panorama.js";
 import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectoFuentes, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan, pasos } from "./indicador.js";
 import { cambio as cambioInformada, contraste, informadasDe } from "./informadas.js";
 import { notasDe, RELACION } from "./notas.js";
+import { oracionesDe } from "./oraciones.js";
 import { estadoPedidos } from "./pedidos.js";
 import { buscador, retirador } from "./personales.js";
 import { PASOS, seguidos } from "./seguidos.js";
@@ -219,7 +220,7 @@ export const CON_CITAS = new Set(["resumen", "comentario", "limitaciones", "conc
 export const citasDe = (M) => M.indicadores.flatMap((m) => [
   ...m.mediciones.flatMap((x) => [[x.nombre.toLowerCase(), x.nombre, m.pc(x.cifra)], [`base de ${x.nombre.toLowerCase()}`, `Base de ${x.nombre.toLowerCase()}`, m.base(x, m.varios)]]),
   ...(m.cambio === null ? [] : [["cambio", "Cambio", conSigno(m.cambio)]]), ...(m.meta === null ? [] : [["meta", "Meta", m.metaTexto]]),
-].map(([id, corto, valor]) => ({ grupo: m.indicador, corto, nombre: `${m.indicador}: ${id}`, valor })));
+].map(([id, corto, valor]) => ({ grupo: m.indicador, corto, nombre: `${m.indicador}: ${id}`, valor })).concat(oracionesDe(m)));
 /** Si dos versiones del estudio dan las mismas cifras en el informe: solo cambian textos, aspecto o constancias. */
 export const mismasCifras = (a, b) => a.informe?.incluye?.join() === b.informe?.incluye?.join() && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => k === "informe" || (k === "indicador" ? a[k]?.id === b[k]?.id : a[k] === b[k])); // indicador se arma de nuevo cada vez desde indicadores
 

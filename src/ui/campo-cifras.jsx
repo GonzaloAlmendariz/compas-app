@@ -12,8 +12,8 @@ export function CampoConCifras({ rotulo, valor, alCambiar, filas = 3, citas = []
   return (
     <div className="campo-cifras">
       <Campo rotulo={rotulo} nota={[nota, ...avisos].filter(Boolean).join(" ") || undefined}><textarea ref={caja} rows={filas} value={valor} onChange={(x) => alCambiar(x.target.value)} /></Campo>
-      {citas.length > 0 && <select aria-label={`Insertar cifra en ${rotulo}`} value="" onChange={(x) => poner(x.target.value)}><option value="">Insertar cifra</option>
-        {grupos.map((g) => <optgroup key={g} label={g}>{citas.filter((c) => c.grupo === g).map((c) => <option key={c.nombre} value={c.nombre}>{c.corto}, {c.valor}</option>)}</optgroup>)}</select>}
+      {citas.length > 0 && <select aria-label={`Insertar cifra u oración en ${rotulo}`} value="" onChange={(x) => poner(x.target.value)}><option value="">Insertar cifra u oración</option>
+        {grupos.map((g) => <optgroup key={g} label={g}>{citas.filter((c) => c.grupo === g).map((c) => <option key={c.nombre} value={c.nombre}>{c.oracion ? c.corto : `${c.corto}, ${c.valor}`}</option>)}</optgroup>)}</select>}
     </div>
   );
 }
