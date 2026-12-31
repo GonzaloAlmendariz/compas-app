@@ -86,24 +86,24 @@ function partesDeSi(t) {
 const constante = (t) => { const x = pelar(t).replace(/^(['"])(.*)\1$/, "$2").trim(); return x === "" ? "" : /^[01]$/.test(x) ? Number(x) : null; };
 const EN_BLANCO = new RegExp(`^${V}\\s*=\\s*(?:''|"")$`), todas = (t, palabra, forma) => partir(pelar(t), palabra).every((x) => forma.test(x));
 /** Suma de "if(condición, 1, 0)" como lista de condiciones. null si hay otra cosa. */
-function sumandos(t, de) {
-  const p = separar(pelar(t), "+"); if (p.length < 2) return null;
+function sumandos(t, de, desde = 2) {
+  const p = separar(pelar(t), "+"); if (p.length < desde) return null;
   const l = p.map((x) => { const y = partesDeSi(x); return y && constante(y[1]) === 1 && constante(y[2]) === 0 ? leerCondicion(y[0], de) : null; });
   return l.every(Boolean) ? l : null;
 }
 /** Condiciones que se cumplen todas, alguna o al menos cierto número. */
 function juntas(t, de) {
   const c = leerCondiciones(t, de); if (c) return { une: "todas", cond: c };
-  const m = /^(.*\))\s*>\s*(=?)\s*(\d+)$/s.exec(pelar(t)), s = m && sumandos(m[1], de);
+  const m = /^(.*\))\s*>\s*(=?)\s*(\d+)$/s.exec(pelar(t)), s = m && sumandos(m[1], de, 1);
   if (s) return { une: "minimo", cuantas: Number(m[3]) + (m[2] ? 0 : 1), cond: s };
   const o = partir(pelar(t), "or").map((x) => leerCondicion(x, de)); return o.length > 1 && o.every(Boolean) ? { une: "alguna", cond: o } : null;
 }
 /** Un cálculo que da 1 o 0 en cada registro. "blancos" dice qué hace con lo que falta: "aparte" lo deja vacío, "cero" lo cuenta como que no cumple, "exacto" depende de cada condición y hay que compararlo. */
 function leerUnoOCero(t, de) {
   const p = partesDeSi(t); if (!p) return null;
-  const [si, no] = [constante(p[1]), constante(p[2])], con = (x, blancos) => { const y = juntas(x, de); return y && { ...y, blancos }; };
+  const [si, no] = [constante(p[1]), constante(p[2])], con = (x, blancos) => { const y = juntas(x, de); return y && { ...y, blancos }; }, conUna = (y) => (y?.une === "todas" && y.cond.length === 1 ? { ...y, une: "alguna" } : y); // con una sola condición es lo mismo, y así se escribe igual
   if (si === 1 && no !== null && no !== 1) return con(p[0], "cero");
-  if (si === 1) { const q = partesDeSi(p[2]); return q && constante(q[1]) === 0 && constante(q[2]) === "" ? con(p[0], "exacto") : null; }
+  if (si === 1) { const q = partesDeSi(p[2]); return q && constante(q[1]) === 0 && constante(q[2]) === "" ? conUna(con(p[0], "exacto")) : null; }
   if (si === 0) { const q = partesDeSi(p[2]); return q && constante(q[1]) === 1 && constante(q[2]) === "" ? con(q[0], "exacto") : null; }
   const dentro = si === "" && todas(p[0], "or", EN_BLANCO) ? p[2] : no === "" && todas(p[0], "and", VACIA) ? p[1] : null, q = dentro && partesDeSi(dentro);
   return q && constante(q[1]) === 1 && constante(q[2]) === 0 ? con(q[0], "aparte") : null;

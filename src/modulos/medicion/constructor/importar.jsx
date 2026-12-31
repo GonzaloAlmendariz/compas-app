@@ -23,7 +23,7 @@ export function PreguntasLeidas({ e, archivo, leido, error, cerrar }) {
   if (error) return <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p><Boton tipo="enlace" onClick={cerrar}>Cerrar</Boton></div></div>;
   const r = traerPreguntas(e, leido, elegidas, codigo && libre, conControl, suyos), deMas = r.nuevas - elegidas.length, deRegla = (r.estudio.reglas?.length ?? 0) - (e.reglas?.length ?? 0), seccion = (v) => { const s = leido.secciones.find((x) => x.id === v.seccion); return s ? nombreSeccion(s) : ""; };
   const PARTES = ["variables", "secciones", "indicadores", "control", "reglas", "idiomas", "repeticiones", "avisos"], entran = [r.nuevas && contar(r.nuevas, "pregunta", "preguntas"), suyos.length && contar(suyos.length, "indicador", "indicadores")].filter(Boolean).join(" y ");
-  const guardar = () => { cambiarEstudio(() => Object.fromEntries(PARTES.filter((k) => r.estudio[k]).map((k) => [k, r.estudio[k]])), entran ? `${r.nuevas + suyos.length === 1 ? "Se añadió" : "Se añadieron"} ${entran}` : "Formulario leído"); cerrar(); document.documentElement.scrollTop = 0; // lo añadido se ve desde el inicio
+  const guardar = () => { cambiarEstudio(() => Object.fromEntries(PARTES.filter((k) => r.estudio[k]).map((k) => [k, r.estudio[k]])), entran ? `${r.nuevas + suyos.length === 1 ? "Se añadió" : "Se añadieron"} ${entran}` : "Formulario leído"); cerrar(); document.querySelector("main")?.scrollTo?.(0, 0); // lo añadido se ve desde el inicio
   };
   const cuentaDe = (i) => cuenta(conIndicador({ ...e, variables: [...leido.preguntas.map((p) => p.variable), ...e.variables], secciones: leido.secciones, indicadores: [i] }, i.id));
   return <section className="bloque leidas" ref={caja} tabIndex={-1} aria-label={`Formulario ${archivo}`}>

@@ -27901,7 +27901,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const guardar2 = () => {
       cambiarEstudio(() => Object.fromEntries(PARTES3.filter((k) => r2.estudio[k]).map((k) => [k, r2.estudio[k]])), entran ? `${r2.nuevas + suyos.length === 1 ? "Se añadió" : "Se añadieron"} ${entran}` : "Formulario leído");
       cerrar();
-      document.documentElement.scrollTop = 0;
+      document.querySelector("main")?.scrollTo?.(0, 0);
     };
     const cuentaDe = (i2) => cuenta(conIndicador({ ...e2, variables: [...leido2.preguntas.map((p2) => p2.variable), ...e2.variables], secciones: leido2.secciones, indicadores: [i2] }, i2.id));
     return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("section", { className: "bloque leidas", ref: caja, tabIndex: -1, "aria-label": `Formulario ${archivo}`, children: [
