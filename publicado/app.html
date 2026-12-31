@@ -30684,9 +30684,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         continue;
       }
       if (/^end[ _](group|repeat)/.test(tipo)) {
-        pila.pop();
-        const p2 = pila.at(-1);
-        if (p2?.seccion) p2.sigue = leidas.some((x2) => x2.variable.seccion === p2.seccion.id);
+        const cierra = pila.pop(), p2 = pila.at(-1);
+        if (p2?.seccion && cierra?.seccion && cierra.seccion !== p2.seccion) p2.sigue = leidas.some((x2) => x2.variable.seccion === p2.seccion.id);
         continue;
       }
       if (!f.name || DEL_EQUIPO.has(clase)) continue;

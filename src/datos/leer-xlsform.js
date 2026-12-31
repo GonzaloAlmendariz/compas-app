@@ -202,7 +202,7 @@ export function leerXlsform(hojas) {
       const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, ...(/\b(field|table)-list\b/.test(f.appearance ?? "") && { pantalla: true }), ...(/\btable-list\b/.test(f.appearance ?? "") && { tabla: true }) }, f, { nombre: "label" }), [...deArriba, ...propias.cond], propias.alguna || bastaUna(arriba?.seccion));
       secciones.push(seccion); pila.push({ seccion, avisos }); continue;
     }
-    if (/^end[ _](group|repeat)/.test(tipo)) { pila.pop(); const p = pila.at(-1); if (p?.seccion) p.sigue = leidas.some((x) => x.variable.seccion === p.seccion.id); continue; }
+    if (/^end[ _](group|repeat)/.test(tipo)) { const cierra = pila.pop(), p = pila.at(-1); if (p?.seccion && cierra?.seccion && cierra.seccion !== p.seccion) p.sigue = leidas.some((x) => x.variable.seccion === p.seccion.id); continue; }
     if (!f.name || DEL_EQUIPO.has(clase)) continue;
     let grupo = pila.at(-1);
     if (grupo?.sigue) { // lo que sigue a una sección interna va después de ella, no con lo que estaba antes

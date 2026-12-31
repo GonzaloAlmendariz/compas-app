@@ -59,3 +59,7 @@ test("integrantes: el formulario y la ficha leídos de nuevo dan los mismos cál
     assert.deepEqual(de(fichaDesdeHojas(hojasDeFicha(e)).repeticiones[0]), de(r));
   }
 });
+test("integrantes: lo que sigue a las preguntas por integrante queda en la misma sección", () => {
+  const l = leerXlsform([{ nombre: "survey", filas: [["type", "name", "label", "repeat_count"], ["begin group", "hogar", "Hogar"], ["integer", "son", "¿Cuántos son?"], ["begin repeat", "persona", "Persona", "${son}"], ["integer", "edad", "Edad"], ["end repeat"], ["integer", "gasto", "Gasto"], ["end group"]] }]);
+  assert.deepEqual([l.secciones.map((s) => s.nombre), l.preguntas.map((p) => p.variable.seccion)], [["Hogar"], [l.secciones[0].id, l.secciones[0].id]]);
+});
