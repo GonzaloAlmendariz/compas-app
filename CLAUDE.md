@@ -4,7 +4,7 @@ Escrito el 30 dic 2026. Reemplaza a `PROMPT.md` y a `PROPUESTA.md`, que quedan c
 
 ## Qué es Compás
 
-Una app para definir una medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Sirve para indicadores, líneas base y evaluaciones, también con información que llega desordenada.
+Compás convierte los criterios de una organización en un sistema de registro, cálculo y reportes que su propia gente puede usar, entender y mantener. Es una app para definir una medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Sirve para indicadores, líneas base y evaluaciones, también con información que llega desordenada.
 
 1. Se define el indicador y las variables que necesita.
 2. De esa definición sale el formulario de Kobo. El formulario hace que todos registren lo mismo y de la misma forma.
@@ -33,7 +33,11 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 
 - El nombre es "Compás".
 - El propósito es el de P1: no solo medir, también definir la medición y estandarizarla mediante la construcción de formularios. Compás parte del indicador y el formulario de Kobo ordena la información (D1). Evaluar con ficha es un caso, no el propósito.
-- El primer usuario es quien arma el sistema de medición, por ejemplo en una consultoría (P3 y D12, 31 dic 2026). Con Compás prepara el formulario, el cálculo y los reportes, y entrega archivos que funcionan sin Compás. Para eso faltan el Excel con fórmulas en la evaluación con ficha y varias fichas en un mismo estudio. Que cada organización use Compás todos los días, con servidor y cuentas, queda para más adelante.
+- El primer usuario es quien arma el sistema de medición, por ejemplo en una consultoría (P3 y D12, 31 dic 2026). Prepara el formulario, el cálculo y los reportes.
+- Después la organización sigue por dos caminos que valen a la vez (D12, 31 dic 2026). Con los archivos, como un Excel con fórmulas, hace sus propios reportes sin Compás. Con la app ajusta un indicador o los requisitos de una pregunta, ve qué cambia y obtiene reportes, tablero y presentaciones listos.
+- La app debe ser intuitiva y todo lo que muestra, entendible para esa organización.
+- Cada institución define su paleta y su identidad para los reportes y presentaciones. Puede ser cualquier institución.
+- Para lo anterior faltan el Excel con fórmulas en la evaluación con ficha, varias fichas en un mismo estudio, la paleta completa (hoy se admite un color y el logo) y un tablero que reúna los resultados.
 - La letra del nombre se construye con circunferencias exactas, en grosor "Media", con la "á" en el color de marca.
 - El logo es la "á" con tilde.
 - La paleta es "Índigo y gris azulado", con marca `#4347B0`.
@@ -53,7 +57,8 @@ No presentes nada de esta lista como aprobado.
 - Dos aportes más, sugeridos por la investigación: la reconstrucción de la línea base y el expediente verificable.
 - El precio (P9), sin evidencia todavía.
 - El recorrido: Estándar, Fuentes, Revisión, Base, Resultados y Entregas, con Inicio y Panorama (D4).
-- El archivo por estudio, sin servidor (D2).
+- La redacción de la frase inicial del propósito. Gonzalo precisó la idea y falta que confirme el texto.
+- El archivo por estudio, sin servidor (D2). No ha pedido servidor ni cuentas. Falta saber si varias personas de una organización trabajarían a la vez.
 - Los contenedores y las piezas de la sección Identidad. Los pidió, pero no ha dicho si le convencen.
 - El trazo más grueso del icono por debajo de 24 px (D3).
 
