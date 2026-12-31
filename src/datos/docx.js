@@ -3,7 +3,7 @@ import { tablaDeRecomendaciones } from "../dominio/medicion/recomendaciones.js";
 import { filasDeReferencias, NOTA_REFERENCIA } from "../dominio/medicion/referencias.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.js";
 import { fecha } from "../textos/formatos.js";
-import { redondear } from "../dominio/util.js";
+import { mayuscula, redondear } from "../dominio/util.js";
 import { loQueFalta } from "../dominio/medicion/indicador.js";
 import { enLista, MEDICIONES } from "../dominio/medicion/estandar.js";
 import { TEXTOS, intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
@@ -181,7 +181,7 @@ export function filasDeInicio(x, uno, varios) {
   };
 }
 export const tituloDeInicio = (x) => `Grupos en ${x.medicion.toLowerCase()}`;
-export const tituloDePerdidos = (x, varios) => `${varios[0].toUpperCase()}${varios.slice(1)} de ${x.medicion.toLowerCase()} sin ${x.despues.toLowerCase()}`;
+export const tituloDePerdidos = (x, varios) => `${mayuscula(varios)} de ${x.medicion.toLowerCase()} sin ${x.despues.toLowerCase()}`;
 function inicioDe(M) {
   if (!M.inicio) return [];
   const { grupos, perdidos } = filasDeInicio(M.inicio, M.uno, M.varios), k = grupos && Math.floor(6200 / (grupos[0].length - 1));
@@ -191,7 +191,7 @@ function inicioDe(M) {
     ...(grupos ? [(perdidos ? h1 : abre)(tituloDeInicio(M.inicio)), tabla([ANCHO - k * (grupos[0].length - 1), ...Array(grupos[0].length - 1).fill(k)], grupos, { cabeza: 1, alto: 45, juntas: 18 }), ...(M.inicio.grupos.length === 2 ? [p(r(NOTA_INICIO, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : [])] : [])];
 }
 export const NOTAS_CUALITATIVAS = "Notas cualitativas";
-export const tituloDeMismos = (m) => `${m.varios[0].toUpperCase()}${m.varios.slice(1)} en ambas mediciones: ${m.mismos.n}`;
+export const tituloDeMismos = (m) => `${mayuscula(m.varios)} en ambas mediciones: ${m.mismos.n}`;
 function mismosDe(m, nombres) {
   if (!m.mismos) return [];
   const { casos, cifras, notas } = filasDeMismos(m, nombres), k = casos && Math.floor(7400 / (casos[0].length - 1));
@@ -206,7 +206,7 @@ export function filasDeFuentes(M) {
 /** Si los datos de cada medición quedaron fijados y, si se abrieron después, cuándo y por qué. Una oración por paso. */
 export const fijadosEnTexto = (M) => M.fijados.map(({ medicion, pasos }) => `${medicion}: ${pasos.map((x, i) => (x.accion === "fijar"
   ? `${i ? "Se volvieron a fijar" : "los datos se fijaron"} el ${fecha(x.fecha)}, con ${x.registros} ${x.registros === 1 ? "registro" : "registros"} y ${x.pendientes ? `${x.pendientes} ${x.pendientes === 1 ? "dato" : "datos"} por revisar` : "ningún dato por revisar"}.`
-  : `Se abrieron el ${fecha(x.fecha)}. Motivo: ${x.motivo.replace(/\.$/, "")}.`)).join(" ")}`);
+  : `Se abrieron el ${fecha(x.fecha)}. Motivo: ${x.motivo.replace(/\.(?=\uE001?$)/, "")}.`)).join(" ")}`);
 const fuentesDe = (m) => {
   const filas = filasDeFuentes(m), fuerte = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
   return tabla([3138, 1300, 1040, 1040, 1040, 1040, 1040], filas.map((f, i) => (m.fuentes.length > 1 && i === filas.length - 1 ? f.map(fuerte) : f)), { cabeza: 1 }) + (m.uniones ? p(r(m.uniones, { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "")
