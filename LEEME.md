@@ -19,7 +19,7 @@ Informes por pregunta (`dominio/medicion/informe-preguntas.js`, `datos/preguntas
 | --- | --- |
 | Estudios | Portada: comenzar un estudio desde preguntas o desde un archivo, seguir con otro de este navegador o abrir un ejemplo. "Crear estudio" (`modulos/medicion/guia.jsx`, `dominio/medicion/comienzo.js`) pide el nombre, qué ocupa cada registro y su plural, añade la fecha del registro y abre Preguntas. `modulos/medicion/kobo.jsx` explica qué es Kobo a quien no lo conoce |
 | Inicio | Los seis pasos del estudio, con el que sigue señalado (`dominio/medicion/camino.js`). Lo que falta atender, en orden: estándar incompleto, fuentes vencidas, datos por revisar, preguntas sin confirmar y archivos desactualizados. Cifra de cada indicador por medición y frente a su meta. Sin registros todavía, el formulario de Kobo, la carga y los demás indicadores. Copia del estudio en un archivo |
-| Preguntas | Preguntas y secciones, que se ordenan arrastrando o con botones, y las condiciones que las abren. Observaciones sobre las preguntas. "Elegir varias" cambia juntas la sección, una respuesta o el cruce, o las retira. Preguntas por cada integrante. Reglas de coherencia, datos de control e idiomas. Prueba de llenado con el efecto del registro en cada indicador. Lee un XLSForm que ya existe, un cuestionario en Word o su texto pegado. Descarga el XLSForm y el cuestionario en Word. En "Probar" se llena el formulario y, si el registro es continuo, "Registrar" muestra los resultados con esos registros de prueba, que no se guardan |
+| Preguntas | Preguntas y secciones, que se ordenan arrastrando o con botones, y las condiciones que las abren. El índice marca lo que lleva cada pregunta, se filtra por esa marca y también ordena, arrastrando o con Alt y las flechas. "Condiciones" muestra en un mapa qué respuesta abre cada pregunta o sección, con listas, cálculos y reglas: se arrastra de una pregunta a otra para crear la condición y se pulsa una flecha para cambiarla. Observaciones sobre las preguntas. "Elegir varias" cambia juntas la sección, una respuesta o el cruce, o las retira. Preguntas por cada integrante. Reglas de coherencia, datos de control e idiomas. Prueba de llenado con el efecto del registro en cada indicador. Lee un XLSForm que ya existe, un cuestionario en Word o su texto pegado. Descarga el XLSForm y el cuestionario en Word. En "Probar" se llena el formulario por secciones o todo seguido. Se ve cuánto falta en cada una y por qué no aparece una pregunta, y "Siguiente" no avanza con una obligatoria vacía o una regla sin cumplir. Cada pregunta lleva a su edición. También, si el registro es continuo, "Registrar" muestra los resultados con esos registros de prueba, que no se guardan |
 | Indicadores | Mapa que une preguntas e indicadores. El botón "Indicador" abre una ventana: se elige una pregunta, qué se calcula y qué respuestas cuentan, con la cifra a la vista (`dominio/medicion/crear-indicador.js`). Después cada indicador se ajusta con una frase que se edita por partes. "Otras formas" empieza en blanco, con una matriz o con un modelo, que trae sus preguntas. Las secciones se contraen. Con más de 16 elementos se contraen solas las que nada usa, y el mapa se busca y se limita a lo relacionado. Deja constancia de la definición antes de cargar datos |
 | Padrón | Lista de casos previstos y su grupo. No aparece si el código es automático |
 | Fuentes | Fuentes previstas, con responsable, fecha límite, plantilla de Excel y estado. Carga varios archivos seguidos, propone la hoja, la fila de encabezado y la columna de cada variable, y solo guarda las columnas emparejadas. Una fuente se actualiza con un archivo más reciente |
@@ -341,6 +341,17 @@ scripts/         construir, generar-ejemplo y revisar-navegador
 publicado/       app.html, un solo archivo
 ```
 
+## Lienzo
+
+`src/dominio/lienzo/` calcula y `src/ui/lienzo.jsx` dibuja. No conocen los formularios ni los indicadores.
+
+- `camara.js`: acercar hacia el puntero, encuadrar y llevar un elemento a la vista.
+- `trazado.js`: una columna por sección y un carril por pregunta de origen, para que las flechas no pasen por encima de las tarjetas. Una sección se puede mover, y "Reordenar" la devuelve a su lugar.
+- `dominio/medicion/grafo-logica.js` convierte las condiciones, listas, cálculos y reglas de un estudio en nodos y flechas. Un cálculo que no decide nada queda fuera y se cuenta aparte.
+- `dominio/medicion/tramos.js` reparte el formulario en secciones para probarlo y dice qué falta en cada una.
+
+Una condición solo puede salir de una pregunta anterior: el mapa ofrece las mismas que los ajustes de la pregunta. "Tiene respuesta" y "distinto de" se guardan como las respuestas que las cumplen. Una condición de "está vacía" no se ofrece, porque un dato que falta no es una respuesta.
+
 ## Reglas de pantalla con prueba
 
 `pruebas/criterio.test.mjs` falla si alguna deja de cumplirse.
@@ -396,6 +407,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 
 ## Sin comprobar
 
+- **El lienzo con un formulario muy largo o un panel táctil.** Se revisó con 24 preguntas y con ratón y rueda simulados.
 - **Safari en un equipo de Apple y Windows.** Las pantallas se revisaron en Chromium y diecinueve de ellas en WebKitGTK, con el tamaño de un teléfono simulado.
 - **Word y PowerPoint.** Los archivos no se abrieron en los programas de Microsoft.
 - **Una cuenta de Kobo.** La exportación es simulada. Falta subir el XLSForm, llenar registros y cargar la exportación verdadera.
