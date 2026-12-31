@@ -12,7 +12,6 @@ import { contar, fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Encabezado, Resultado } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
-import { Estudios } from "./estudios.jsx";
 import { Informes } from "./informes.jsx";
 
 const PARTES = [{ id: "archivos", nombre: "Archivos" }, { id: "informes", nombre: "Informes" }];
@@ -48,7 +47,6 @@ function Archivos({ estudio: e, orden, rev, ir }) {
         <div className="bloque__titulo"><h2>Formulario de Kobo</h2><p>XLSForm con {contar(preguntasDe(e).length, "pregunta", "preguntas")}, listo para importar en Kobo.</p></div>
         <div className="botones"><Boton icono={Download} motivo={validarEstandar(e)[0]?.texto} onClick={() => bajar(`formulario-${nombre}.xlsx`, escribirXlsx(xlsform(e, hoyIso().replaceAll("-", ""))))}>Descargar XLSForm</Boton></div>
       </section>
-      <Estudios e={e} ir={ir} />
     </>
   );
 }

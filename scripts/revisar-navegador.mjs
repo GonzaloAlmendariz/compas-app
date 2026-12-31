@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
 const TODAS = [
   "",
+  "#inicio",
   "#indicador-cierre",
   "#indicador-cierre >> .indicadores li:last-child button",
   "#indicador-comparacion",
@@ -70,10 +71,10 @@ const TODAS = [
   "#ficha",
   "#archivo",
   "#fuentes >> archivos código;tratamiento;litros;integrantes;región/H-801;Hervida;40;4;Ribera|código;tratamiento/H-802;No|a;b/1;2",
-  "#entregas >> text=Crear desde una hoja",
-  "#entregas >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
-  "#entregas >> text=Crear estudio",
-  "#entregas >> text=Crear estudio >> .nodo .ranura",
+  "#inicio >> text=Crear desde una hoja",
+  "#inicio >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
+  "#inicio >> text=Crear estudio",
+  "#inicio >> text=Crear estudio >> .nodo .ranura",
   "#entregas",
 ];
 const servidor = createServer((_, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(readFileSync(new URL("../publicado/app.html", import.meta.url))); }).listen(0, "127.0.0.1");

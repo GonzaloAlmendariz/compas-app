@@ -1,7 +1,8 @@
 // Destinos de la app. Alimenta el menú, los títulos y las pruebas.
 // Cada caso tiene sus propios destinos. El primero es donde abre.
-export const CASOS = [{ id: "medicion", nombre: "Línea base y cierre", inicio: "indicador" }, { id: "ficha", nombre: "Evaluación con ficha", inicio: "resultados" }];
+export const CASOS = [{ id: "medicion", nombre: "Línea base y cierre", inicio: "inicio" }, { id: "ficha", nombre: "Evaluación con ficha", inicio: "resultados" }];
 const MEDICION = [
+  { id: "inicio", nombre: "Inicio", tarea: "El equipo ve qué falta atender, la cifra de cada indicador y el estudio abierto." },
   { id: "estandar", nombre: "Estándar", tarea: "El equipo define el indicador y sus variables, y obtiene el formulario de Kobo." },
   { id: "fuentes", nombre: "Fuentes", tarea: "El equipo carga cada archivo y empareja sus columnas con las variables." },
   { id: "decisiones", nombre: "Revisión", tarea: "Una persona decide cada dato que no cumple el estándar." },
