@@ -124,6 +124,11 @@ export function llevar(e, id, seccion) {
   const r = probar(e, poner(resto, resto.indexOf(grupo.at(-1)) + 1, x));
   return r.motivo ? probar(e, poner(resto, resto.indexOf(grupo[0]), x)) : r;
 }
+/** Lleva varias a la vez al final de una sección, o junto a la suya si salen de todas. En el orden que ya tenían. */
+export function llevarJuntas(e, ids, seccion) {
+  const van = e.variables.filter((v) => ids.includes(v.id) && (v.seccion ?? null) !== seccion), x = van.map((v) => ({ ...v, seccion })), resto = sin(e.variables, ...van), k = seccion ? resto.findLastIndex((v) => v.seccion === seccion) : -1;
+  return probar(e, k < 0 ? e.variables.map((v) => x[van.indexOf(v)] ?? v) : poner(resto, k + 1, ...x));
+}
 /** Mueve una sección entera, sobre la sección o la pregunta vecina. */
 export function moverSeccion(e, id, paso) {
   const grupo = e.variables.filter((v) => v.seccion === id), resto = sin(e.variables, ...grupo), preguntas = e.variables.filter((v) => v.seccion || !cuenta(v)), k = preguntas.indexOf(paso < 0 ? grupo[0] : grupo.at(-1)), o = grupo.length ? preguntas[k + paso] : null;
