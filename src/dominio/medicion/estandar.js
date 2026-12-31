@@ -8,7 +8,7 @@
 //     vals en una pregunta de varias opciones: basta una, o con todas: true hacen falta todas. sentido: "baja" si la meta es llegar a esa cifra o menos
 //     pct: true en una razón: se expresa como porcentaje, por ejemplo personas que cumplen entre todas las personas
 //     num y den: variable que se promedia o se suma, y variable del divisor
-//   secciones: [{ id, nombre, si }]                                           grupos de preguntas. si y ademas: igual que en una pregunta
+//   secciones: [{ id, nombre, si, pantalla }]                                         grupos de preguntas. si y ademas: igual que en una pregunta. pantalla: true si va en una sola pantalla
 //   variables: [{ id, nombre, pregunta, ayuda, clase, cruce, si, seccion }]
 //     clase "codigo":    uso: "identificacion", prefijo, cifras. Hay una sola
 //     clase "opciones":  opciones: [{ valor, rotulo }]

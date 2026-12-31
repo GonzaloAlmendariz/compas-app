@@ -11,6 +11,11 @@ import { enRegla, mensajeDe, vigentes } from "./reglas.js";
 
 /** Columna de choices que dice con qué respuesta de la otra pregunta aparece cada opción. */
 const DEPENDE = "depende_de";
+/** Desde aquí una lista se abre en un menú con buscador. */
+export const LISTA_LARGA = 10;
+/** Una sección puede ir en una sola pantalla, salvo que tenga algo que se repite: KoboCollect no lo muestra dentro de otra pantalla. */
+export const enUnaPantalla = (e, s) => Boolean(s?.pantalla) && !seRepiteEn(e, s);
+export const seRepiteEn = (e, s) => enUso(e).some((r) => variableDe(e, r.veces)?.seccion === s.id);
 const S = (id) => `\${${id}}`;
 const o = (a) => (a.length > 1 ? `(${a.join(" or ")})` : a[0]);
 const OP = { div: "div", por: "*", mas: "+", menos: "-" };
@@ -87,6 +92,7 @@ function enUnIdioma(e, version) {
   usados.push(...e.variables.filter(laQuePide).map((v) => campoDe(e, v)));
   const repite = enUso(e), sumas = new Map(); usados.push(...repite.flatMap((r) => [r.id, ...r.preguntas.map((p) => p.id)]));
   const reglas = restricciones(e), limite = (v, propia, mensaje) => { const r = reglas.get(v.id) ?? []; return [[propia, ...r.map((x) => x.expresion)].filter(Boolean).join(" and "), [mensaje, ...r.map((x) => x.mensaje)].filter(Boolean).join(" ")]; };
+  const aspecto = new Map(); // fila de survey → cómo se muestra
   const filtros = new Map(); // fila de survey → qué opciones de su lista se muestran
   const pregunta = (v) => {
     const rel = abre(v), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
@@ -94,6 +100,7 @@ function enUnIdioma(e, version) {
     if (conOpciones(v)) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
       survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, ...limite(v, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? avisoDe(e, "sola", { respuesta: enLista(solas.map((x) => `"${limpio(x.rotulo)}"`)) }) : ""), ""]);
+      if (v.opciones.length > LISTA_LARGA) aspecto.set(survey.length - 1, "minimal autocomplete");
       const otra = listaSegun(e, v); if (otra) filtros.set(survey.length - 1, `${v.opciones.some((x) => !x.de) ? `${DEPENDE} = '' or ` : ""}${DEPENDE} = ${S(otra.id)}`);
       for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo), ...(otra ? [x.de ?? ""] : [])]);
       const pide = laQuePide(v); if (pide) survey.push(["text", campoDe(e, v), preguntaDe(e, pide), "", "", cumpleX(e, { v: v.id, vals: [pide.valor] }), "", "", ""]);
@@ -104,7 +111,7 @@ function enUnIdioma(e, version) {
   };
   const control = filasDeControl(e, usados); survey.push(...control.antes); choices.push(...control.opciones);
   for (const { seccion: s, variables } of bloques(e)) {
-    if (s) { const n = idDesde(`s ${s.nombre}`, usados); usados.push(n); survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s), "", "", ""]); }
+    if (s) { const n = idDesde(`s ${s.nombre}`, usados); usados.push(n); survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s), "", "", ""]); if (enUnaPantalla(e, s)) aspecto.set(survey.length - 1, "field-list"); }
     variables.forEach(pregunta);
     if (s) survey.push(["end_group", "", "", "", "", "", "", "", ""]);
   }
@@ -113,9 +120,11 @@ function enUnIdioma(e, version) {
   survey.push(...control.cierre);
   if (repite.length) survey.forEach((f, k) => { f[9] ??= k ? "" : "repeat_count"; });
   if (filtros.size) { const j = survey[0].length; survey.forEach((f, k) => { f[j] = k ? filtros.get(k) ?? "" : "choice_filter"; }); choices.forEach((f, k) => { f[3] ??= k ? "" : DEPENDE; }); }
+  if (aspecto.size) { const j = survey[0].length; survey.forEach((f, k) => { f[j] = k ? aspecto.get(k) ?? "" : "appearance"; }); }
+  const porPantallas = [...aspecto.values()].includes("field-list"); // en la versión web hace falta decirlo para que cada sección sea una pantalla
   return [
-    { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...(repite.length ? [16] : []), ...(filtros.size ? [36] : [])] },
+    { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...(repite.length ? [16] : []), ...(filtros.size ? [36] : []), ...(aspecto.size ? [22] : [])] },
     { nombre: "choices", filas: choices, anchos: [24, 20, 28, ...(filtros.size ? [20] : [])] },
-    { nombre: "settings", filas: [["form_title", "form_id", "version"], [limpio(e.nombre), idDesde(e.nombre), version]], anchos: [40, 32, 16] },
+    { nombre: "settings", filas: [["form_title", "form_id", "version", ...(porPantallas ? ["style"] : [])], [limpio(e.nombre), idDesde(e.nombre), version, ...(porPantallas ? ["pages"] : [])]], anchos: [40, 32, 16, ...(porPantallas ? [12] : [])] },
   ];
 }

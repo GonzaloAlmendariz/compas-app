@@ -84,6 +84,7 @@ const TODAS = [
   "#inicio >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
   "#inicio >> text=Crear desde una hoja >> archivo Código;Región;Distrito;Tiene agua/E-1;Norte;Loma;Sí/E-2;Sur;Playa;No/E-3;Norte;Loma;Sí/E-4;Norte;Risco;Sí/E-5;Norte;Risco;Sí/E-6;Sur;Playa;Sí >> .casillas >> text=Distrito según",
   "#decisiones >> .lectura:has(option[value='+nueva']) select => +nueva",
+  "#estandar >> text=Formulario >> text=Todas sus preguntas en una pantalla >> .segmentado >> text=XLSForm",
   "#inicio >> text=Crear estudio",
   "#inicio >> text=Crear estudio >> .nodo .ranura",
   "#entregas",

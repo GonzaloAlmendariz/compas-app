@@ -101,7 +101,7 @@ export function leerXlsform(hojas) {
       if (repite && veces?.clase === "entero" && !veces.decimales) { const uno = nombre.toLowerCase(), r = { ...conIdiomas({ id: nombrar(f.name || nombre, usados), uno }, f, { uno: "label" }), varios: "", veces: veces.id, preguntas: [] }; usados.push(r.id); repeticiones.push(r); pila.push({ repite: true, nombre, r }); continue; }
       if (repite || arriba?.repite) { pila.push({ repite: true, nombre }); continue; }
       const propias = condicion(f.relevant, avisos, "de su sección"); // una sección dentro de otra se abre con las condiciones de las dos
-      const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre }, f, { nombre: "label" }), [...saltosDe(arriba?.seccion), ...propias]);
+      const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, ...(/\bfield-list\b/.test(f.appearance ?? "") && { pantalla: true }) }, f, { nombre: "label" }), [...saltosDe(arriba?.seccion), ...propias]);
       secciones.push(seccion); pila.push({ seccion, avisos }); continue;
     }
     if (/^end[ _](group|repeat)/.test(tipo)) { pila.pop(); continue; }

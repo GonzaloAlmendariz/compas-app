@@ -24048,6 +24048,9 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
 
   // src/dominio/medicion/xlsform.js
   var DEPENDE = "depende_de";
+  var LISTA_LARGA = 10;
+  var enUnaPantalla = (e3, s) => Boolean(s?.pantalla) && !seRepiteEn(e3, s);
+  var seRepiteEn = (e3, s) => enUso(e3).some((r2) => variableDe(e3, r2.veces)?.seccion === s.id);
   var S = (id) => `\${${id}}`;
   var o = (a) => a.length > 1 ? `(${a.join(" or ")})` : a[0];
   var OP = { div: "div", por: "*", mas: "+", menos: "-" };
@@ -24132,6 +24135,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       const r2 = reglas.get(v.id) ?? [];
       return [[propia2, ...r2.map((x2) => x2.expresion)].filter(Boolean).join(" and "), [mensaje, ...r2.map((x2) => x2.mensaje)].filter(Boolean).join(" ")];
     };
+    const aspecto = /* @__PURE__ */ new Map();
     const filtros = /* @__PURE__ */ new Map();
     const pregunta2 = (v) => {
       const rel = abre(v), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
@@ -24143,6 +24147,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       if (conOpciones(v)) {
         const solas = v.clase === "multiple" ? v.opciones.filter((x2) => x2.sola) : [];
         survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, ...limite(v, solas.map((x2) => `not(selected(., '${x2.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? avisoDe(e3, "sola", { respuesta: enLista(solas.map((x2) => `"${limpio(x2.rotulo)}"`)) }) : ""), ""]);
+        if (v.opciones.length > LISTA_LARGA) aspecto.set(survey.length - 1, "minimal autocomplete");
         const otra = listaSegun(e3, v);
         if (otra) filtros.set(survey.length - 1, `${v.opciones.some((x2) => !x2.de) ? `${DEPENDE} = '' or ` : ""}${DEPENDE} = ${S(otra.id)}`);
         for (const x2 of v.opciones) choices.push([`${v.id}_op`, x2.valor, limpio(x2.rotulo), ...otra ? [x2.de ?? ""] : []]);
@@ -24165,6 +24170,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         const n2 = idDesde(`s ${s.nombre}`, usados2);
         usados2.push(n2);
         survey.push(["begin_group", n2, limpio(s.nombre), "", "", abre(s), "", "", ""]);
+        if (enUnaPantalla(e3, s)) aspecto.set(survey.length - 1, "field-list");
       }
       variables.forEach(pregunta2);
       if (s) survey.push(["end_group", "", "", "", "", "", "", "", ""]);
@@ -24184,10 +24190,17 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         f[3] ??= k ? "" : DEPENDE;
       });
     }
+    if (aspecto.size) {
+      const j = survey[0].length;
+      survey.forEach((f, k) => {
+        f[j] = k ? aspecto.get(k) ?? "" : "appearance";
+      });
+    }
+    const porPantallas = [...aspecto.values()].includes("field-list");
     return [
-      { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...repite.length ? [16] : [], ...filtros.size ? [36] : []] },
+      { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...repite.length ? [16] : [], ...filtros.size ? [36] : [], ...aspecto.size ? [22] : []] },
       { nombre: "choices", filas: choices, anchos: [24, 20, 28, ...filtros.size ? [20] : []] },
-      { nombre: "settings", filas: [["form_title", "form_id", "version"], [limpio(e3.nombre), idDesde(e3.nombre), version]], anchos: [40, 32, 16] }
+      { nombre: "settings", filas: [["form_title", "form_id", "version", ...porPantallas ? ["style"] : []], [limpio(e3.nombre), idDesde(e3.nombre), version, ...porPantallas ? ["pages"] : []]], anchos: [40, 32, 16, ...porPantallas ? [12] : []] }
     ];
   }
 
@@ -26489,7 +26502,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         ...e3.variables.map((v) => [v.id, esConteo(v) ? CONTEO : v.resume ? RESUMEN : CLASE[v.clase], v.cruce ? "Sí" : "", v.nombre ?? "", v.pregunta, v.ayuda, v.minimo ?? "", v.maximo ?? "", v.unidad ?? "", v.tramos?.join(", ") ?? "", v.prefijo ?? "", v.cifras ?? "", ...segunDe(e3, v), v.clase === "calculada" && !esConteo(v) ? `${v.a} ${SIGNO[v.op]} ${v.b}` : v.resume ? v.resume.que === "suma" ? `Suma de ${v.resume.de ?? ""}` : `Cuántos de ${v.resume.grupo}` : "", v.seccion ?? "", v.decimales ? "Sí" : ""])
       ] },
       { nombre: "opciones", anchos: [22, 34, 24, 22, 18, 20, 20], filas: [["Variable", "Opción", "Nombre en Kobo", "No se combina", "Pide especificar", "Según", "Aparece con"], ...[...e3.variables, ...repeticionesDe(e3).flatMap((r2) => r2.preguntas)].flatMap((v) => (v.opciones ?? []).map((o2) => [v.id, o2.rotulo, o2.valor, o2.sola ? "Sí" : "", o2.especifica ? "Sí" : "", v.segun ?? "", o2.de ?? ""]))] },
-      { nombre: "secciones", anchos: [18, 44, 24, 30], filas: [["Sección", "Nombre", "Se pregunta según", "Con respuesta"], ...(e3.secciones ?? []).map((s) => [s.id, s.nombre, ...segunDe(e3, s)])] },
+      { nombre: "secciones", anchos: [18, 44, 24, 30, 20], filas: [["Sección", "Nombre", "Se pregunta según", "Con respuesta", "En una pantalla"], ...(e3.secciones ?? []).map((s) => [s.id, s.nombre, ...segunDe(e3, s), s.pantalla ? "Sí" : ""])] },
       ...repeticionesDe(e3).length ? [{ nombre: "repetidas", anchos: [22, 18, 18, 24, 22, 14, 26, 50, 50, 10, 10, 14, 12], filas: [
         ["Grupo", "En singular", "En plural", "Se repite según", "Variable", "Tipo", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Unidad", "Decimales"],
         ...repeticionesDe(e3).flatMap((r2) => r2.preguntas.map((p2) => [r2.id, r2.uno, r2.varios, r2.veces, p2.id, CLASE[p2.clase], p2.nombre, p2.pregunta, p2.ayuda, p2.minimo ?? "", p2.maximo ?? "", p2.unidad ?? "", p2.decimales ? "Sí" : ""]))
@@ -26554,7 +26567,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     };
     const hojaS = de2("secciones"), secciones = (hojaS ? filas2(hojaS) : []).map((s) => {
       const id = limpio(s.seccion), segun = limpio(s["se pregunta segun"]);
-      return conSaltos({ id, nombre: limpio(s.nombre) }, varias2(segun, s["con respuesta"], `La condición de la sección "${id}"`));
+      return conSaltos({ id, nombre: limpio(s.nombre), ...afirma(s["en una pantalla"]) && { pantalla: true } }, varias2(segun, s["con respuesta"], `La condición de la sección "${id}"`));
     });
     const enSeccion = (s, id) => {
       if (!secciones.some((x2) => x2.id === s)) throw new Error(`La variable "${id}" nombra la sección "${s}", que no está en la hoja "secciones"`);
@@ -28017,7 +28030,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           continue;
         }
         const propias = condicion2(f.relevant, avisos2, "de su sección");
-        const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre }, f, { nombre: "label" }), [...saltosDe(arriba?.seccion), ...propias]);
+        const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, .../\bfield-list\b/.test(f.appearance ?? "") && { pantalla: true } }, f, { nombre: "label" }), [...saltosDe(arriba?.seccion), ...propias]);
         secciones.push(seccion);
         pila.push({ seccion, avisos: avisos2 });
         continue;
@@ -28865,6 +28878,13 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           "Se abre ",
           /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Condiciones, { e: e3, de: s, saltos: saltosDeSeccion(e3, s.id), rotulo: `Condición de la sección ${n2}`, alCambiar: ({ si, ademas }) => a.seccion(s.id, { si, ademas }) })
         ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("label", { className: "casilla", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("input", { type: "checkbox", checked: enUnaPantalla(e3, s), disabled: seRepiteEn(e3, s), title: seRepiteEn(e3, s) ? "La sección tiene preguntas que se repiten" : void 0, onChange: (x2) => a.seccion(s.id, { pantalla: x2.target.checked || void 0 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("span", { children: [
+            "Todas sus preguntas en una pantalla",
+            seRepiteEn(e3, s) && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("small", { children: "No se puede: tiene preguntas que se repiten" })
+          ] })
+        ] }),
         children,
         /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(NuevaVariable, { e: e3, a, seccion: s.id, texto: "Pregunta", clase: "boton boton--borde boton--compacto", existentes: otras })
       ] })
@@ -28921,6 +28941,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
                 'Aparecen al responder "',
                 nombreVariable(variableDe(e3, v.segun)),
                 '".'
+              ] }) : v.clase === "opciones" && v.opciones.length > LISTA_LARGA ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("select", { "aria-label": v.pregunta || nombreVariable(v), value: r2[v.id] ?? "", onChange: (x2) => responder(v.id, x2.target.value || void 0), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("option", { value: "", children: "Elegir" }),
+                opcionesPara(e3, v, r2).map((o2) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("option", { value: o2.valor, children: o2.rotulo || "Sin texto" }, o2.valor))
               ] }) : v.clase === "opciones" ? opcionesPara(e3, v, r2).map((o2) => /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("label", { className: "casilla", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("input", { type: "radio", name: `prueba-${v.id}`, checked: r2[v.id] === o2.valor, onChange: () => responder(v.id, o2.valor) }),
                 /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { children: o2.rotulo || "Sin texto" })
