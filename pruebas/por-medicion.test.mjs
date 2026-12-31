@@ -71,3 +71,20 @@ test("un archivo con dos mediciones para una fuente prevista de cierre propone l
   const e = { ...E, pedidos: [{ id: "q1", nombre: "Oficina zonal", responsable: "Rosa Inga", medicion: "cierre", fuente: "" }] }, f = xlsx([["Código", "Región", "Tratamiento LB", "Tratamiento LF"], ["H-001", "Ribera", "Hierve", "Clora"], ["H-002", "Cumbre", "Clora", "Clora"]]);
   const p = await leerPrevia(e, new File([await f.arrayBuffer()], "oficina zonal.xlsx")); assert.deepEqual([p.pedido, p.medicion, p.corte.valor], ["q1", "cierre", "Cierre"]);
 });
+test("una hoja por medición: se carga una a la vez, también si se llaman LB y LF, por año o de otra forma", async () => {
+  const C = ["Código", "Región", "Tratamiento del agua"], F = [["H-001", "Ribera", "Hierve"], ["H-002", "Cumbre", "Clora"], ["H-003", "Cumbre", "Clora"]], libro = (a, b, suyas = F, mas = []) => new File([escribirXlsx([{ nombre: a, filas: [C, ...F] }, { nombre: b, filas: [[...C, ...mas], ...suyas.map((f) => [...f, ...mas.map(() => 20)])] }])], "datos.xlsx");
+  const ver = async (...x) => { const p = await leerPrevia(E, libro(...x)); return [p.corte?.valor ?? null, p.medicion, p.hoja.filas.length - 1]; };
+  assert.deepEqual(await ver("LF", "LB"), ["LB", "base", 3]); assert.deepEqual(await ver("Línea base 2024", "Cierre 2026"), ["Línea base 2024", "base", 3]);
+  assert.deepEqual(await ver("2024", "2026"), ["2024", "", 3]); assert.deepEqual(await ver("Entrada", "Hoja2"), ["Entrada", "", 3]);
+  assert.deepEqual(await ver("Norte", "Sur", [["H-004", "Ribera", "Hierve"], ["H-005", "Cumbre", "Clora"], ["H-001", "Cumbre", "Clora"]]), [null, "base", 6]); // dos lugares con un caso repetido
+  const p = await leerPrevia(E, libro("LB", "LF", F, ["Litros al día"])); assert.deepEqual([p.hojas[p.iHoja].nombre, p.medicion, p.aparte], ["LF", "cierre", ["LB"]]); // con preguntas distintas no se unen por el código
+  for (const [a, m] of [["hogares_LB.csv", "base"], ["hogares LF 2026.csv", "cierre"], ["base final.csv", "base"]]) assert.equal((await leerPrevia({ ...E, fuentes: [] }, new File([[C, ...F].map((f) => f.join(";")).join("\n")], a))).medicion, m);
+});
+test("dos mediciones con firmas al pie, totales, bloques por región o región al inicio del grupo", async () => {
+  const A = Array.from({ length: 8 }, (_, i) => [`H-10${i}`, i < 4 ? "Ribera" : "Cumbre", "Hierve", "Con tapa"]), Z = A.map((f) => [f[0], f[1], "Clora", "Sin tapa"]), C = ["Código", "Región", "Tratamiento del agua", "Recipiente"], pie = [[], ["Elaborado por:", "Ana"], ["Fecha:", "12/03/2026"]], total = [["TOTAL", 8]];
+  const grupo = (l) => l.map((f, i) => (i % 4 ? [f[0], "", ...f.slice(2)] : f)), bloques = (l) => [0, 4].flatMap((k) => [[`REGIÓN ${l[k][1].toUpperCase()}`], ...l.slice(k, k + 4).map((f) => [f[0], ...f.slice(2)])]), libro = (...hojas) => new File([escribirXlsx(hojas.map(([nombre, filas]) => ({ nombre, filas })))], "datos.xlsx");
+  const formas = { ancha: libro(["Datos", [["Código", "Región", "Tratamiento del agua línea base 2024", "Recipiente línea base 2024", "Tratamiento del agua cierre 2026", "Recipiente cierre 2026"], ...A.map((f, i) => [...f, ...Z[i].slice(2)]), ...total, ...pie]]),
+    grupo: libro(["LB", [C, ...grupo(A), ...total, ...pie]], ["LF", [C, ...grupo(Z), ...pie]]), columna: libro(["Datos", [[...C, "Momento"], ...grupo(A).map((f) => [...f, "LB"]), ...grupo(Z).map((f) => [...f, "LF"]), ...pie]]), bloques: libro(["LB", [[C[0], C[2], C[3]], ...bloques(A), ...pie]], ["LF", [[C[0], C[2], C[3]], ...bloques(Z), ...pie]]) };
+  const bien = [["base", A, "hierve", "con_tapa"], ["cierre", Z, "clora", "sin_tapa"]].flatMap(([m, l, t, r]) => l.map((f) => `${m} ${f[0]} ${f[1].toLowerCase()} ${t} ${r}`)).sort();
+  for (const [k, a] of Object.entries(formas)) assert.deepEqual(ordenar(await partes({ ...E, padron: [] }, a)).registros.map((r) => `${r.medicion} ${["h_codigo", "h_region", "h_tratamiento", "h_recipiente"].map((v) => r.valores[v]).join(" ")}`).sort(), bien, k);
+});

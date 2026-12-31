@@ -8,7 +8,7 @@ import { conTablasAlLado } from "../../datos/al-lado.js";
 import { conColumnasPorMedicion } from "../../datos/por-medicion.js";
 import { conHojasLargas } from "../../datos/largas.js";
 import { conHojasPorModulo, hojasAparte } from "../../datos/por-modulo.js";
-import { corteQueRepite, medicionDicha } from "../../datos/momentos.js";
+import { corteQueRepite, medicionDeHoja, medicionDicha } from "../../datos/momentos.js";
 import { conMarcas } from "../../datos/marcas.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { porRellenar, rellenar } from "../../datos/rellenar.js";
@@ -75,7 +75,7 @@ export async function leerPrevia(e, f, reemplaza) {
   if (corte) return conParte(e, p, corte);
   if (reemplaza || q) return p;
   // El nombre o el título suelen decir la medición. Si no, y sus casos ya están cargados con las mismas preguntas, la elige la persona
-  const dicha = medicionDelTexto(f.name, ...utiles[i].filas.slice(0, fila).flat()), ya = dicha || !p.medicion ? { n: 0 } : yaCargados(e, p.hoja, p.columnas, p.medicion);
+  const dicha = medicionDeHoja(utiles[i]) || medicionDelTexto(f.name, ...utiles[i].filas.slice(0, fila).flat()), ya = dicha || !p.medicion ? { n: 0 } : yaCargados(e, p.hoja, p.columnas, p.medicion);
   return { ...p, medicion: dicha || (ya.n > ya.total / 2 ? "" : p.medicion), porMedicion: Boolean(dicha) };
 }
 /** Carga solo una parte de las filas. El nombre y la medición siguen a esa parte. */

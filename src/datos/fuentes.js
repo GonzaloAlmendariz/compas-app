@@ -55,7 +55,7 @@ export function emparejar(e, hoja) {
 /** "cierre_escuelas-v2.xlsx" → "Cierre escuelas v2". */
 export const nombreDeArchivo = (a) => { const t = limpio(a.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")); return t.charAt(0).toUpperCase() + t.slice(1); };
 
-const DICE = { base: /\b(linea (de )?base|basal|baseline)\b/, seguimiento: /\b(seguimiento|intermedi[ao]|midline)\b/, cierre: /\b(cierre|linea (de )?salida|endline)\b/ };
+const DICE = { base: /\b(linea (de )?base|basal|baseline|lb)\b/, seguimiento: /\b(seguimiento|intermedi[ao]|midline)\b/, cierre: /\b(cierre|linea (de )?salida|endline|lf)\b/ };
 const ORDINALES = ["segundo|2do", "tercer|3er", "cuarto|4to"];
 /** El estudio abarca todas sus mediciones, así que su nombre no lleva la del primer archivo. */
 export const nombreDeEstudio = (a) => { const t = limpio(nombreDeArchivo(a).replace(/(^|\s)(l[ií]nea\s?(de\s)?base|cierre|seguimiento(\s\d)?)(?=\s|$)/giu, " ")); return t.length > 2 ? t.charAt(0).toUpperCase() + t.slice(1) : nombreDeArchivo(a); };

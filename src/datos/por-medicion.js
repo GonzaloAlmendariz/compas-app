@@ -1,6 +1,6 @@
 // Una fila por caso y una columna por medición: "Tratamiento, línea base" y "Tratamiento, cierre". Pasa a una fila por caso y medición.
 import { clave, limpio } from "../dominio/util.js";
-import { nombraUna } from "./hojas.js";
+import { TOTAL, ajenas, nombraUna } from "./hojas.js";
 import { esDelCodigo } from "./largas.js";
 import { momentoEn } from "./momentos.js";
 
@@ -23,7 +23,8 @@ export function conColumnasPorMedicion(e, hojas, reconoce = { nombra: nombraUna(
   return [...hojas.flatMap((h) => {
     const x = leer(reconoce, h.filas); if (!x) return [];
     const { i, id, columnas, momentos } = x, suyas = new Set(columnas.map((c) => c.j)), comunes = h.filas[i].map((t, j) => j).filter((j) => limpio(h.filas[i][j]) && !suyas.has(j)), restos = [...new Map(columnas.map((c) => [clave(c.resto), c.resto]))], con = new Map(columnas.map((c) => [`${c.momento} ${clave(c.resto)}`, c.j]));
-    const filas = momentos.flatMap((m) => h.filas.slice(i + 1).flatMap((f) => { const l = restos.map(([r]) => f[con.get(`${m} ${r}`)] ?? ""); return l.some((y) => limpio(y)) || !columnas.some((c) => limpio(f[c.j])) && m === momentos[0] && limpio(f[id]) ? [[...comunes.map((j) => f[j] ?? ""), ...l, m]] : []; }));
+    const cuerpo = h.filas.slice(i + 1), sobran = ajenas(cuerpo), suyos = cuerpo.filter((f) => !sobran.has(f) && !TOTAL.test(clave(f.find((y) => limpio(y)))));
+    const filas = momentos.flatMap((m) => suyos.flatMap((f) => { const l = restos.map(([r]) => f[con.get(`${m} ${r}`)] ?? ""); return l.some((y) => limpio(y)) || !columnas.some((c) => limpio(f[c.j])) && m === momentos[0] && limpio(f[id]) ? [[...comunes.map((j) => f[j] ?? ""), ...l, m]] : []; }));
     return [{ nombre: `${h.nombre}${POR_MEDICION}`, deHojas: h.deHojas ?? [h.nombre], filas: [...h.filas.slice(0, i).filter((f) => f.filter((y) => limpio(y)).length === 1 && !momentoEn(f.find((y) => limpio(y)))), [...comunes.map((j) => h.filas[i][j]), ...restos.map(([, t]) => t), MOMENTO], ...filas] }];
   }), ...hojas];
 }
