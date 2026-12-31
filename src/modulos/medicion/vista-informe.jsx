@@ -1,5 +1,5 @@
 // Vista previa de los informes. Usa las mismas cifras, piezas y gráficos que los archivos. Los colores son los del archivo, no los de la app.
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import { notaDeRedondeo } from "../../dominio/medicion/notas-de-informe.js";
 import { barrasDe, crucesAparte, filasDeSeguimiento, notaDeOmitidas, piezasDeBarras, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
 import { familiaDe, letraDe, LETRAS, temaDe, urlDeImagen, urlDeLogo } from "../../datos/aspecto.js";
@@ -13,13 +13,15 @@ import { fecha } from "../../textos/formatos.js";
 export const tinte = (h) => `var(--t-${h}, #${h})`;
 export const tonos = (aspecto) => { const t = temaDe(aspecto), v = Object.fromEntries(Object.entries(t).map(([k, c]) => [`--t-${k}`, `#${c}`])); if (letraDe(aspecto) !== LETRAS[0]) v["--i-letra"] = familiaDe(aspecto); return t[C.marca] ? { ...v, "--marca": `#${t[C.marca]}` } : v; };
 const uno = (x) => Number(x).toFixed(1), LETRA = "var(--i-letra, Arial, Helvetica, sans-serif)", claro = (c) => ![C.fuerte, C.marca2, "7D8296"].includes(c);
+/** Pasa un rótulo al idioma del informe antes de medirlo y partirlo en líneas. */
+export const EnIdioma = createContext((t) => t);
 /** Parte un rótulo largo en líneas de n letras como máximo. */
 const enLineas = (t, n) => t.split(" ").reduce((l, x) => { const u = l.at(-1); return u && `${u} ${x}`.length <= n ? [...l.slice(0, -1), `${u} ${x}`] : [...l, x]; }, []);
 const Rotulo = ({ children, b, c = C.tinta, ...p }) => <text textAnchor="middle" fontWeight={b ? 700 : 400} fill={tinte(c)} {...p}>{children}</text>;
 
 /** g: gráfico de ooxml.js. w y h en la unidad de la página. k convierte puntos de letra a esa unidad */
 export function Grafico({ g, w, h, k = 4 / 3 }) {
-  const [[, ...nombres], ...filas] = g.filas, t = g.t * k;
+  const T = useContext(EnIdioma), [[, ...nombres], ...filas] = g.filas.map((f) => f.map((x) => (typeof x === "string" ? T(x) : x))), t = g.t * k;
   const lienzo = (dentro) => <svg viewBox={`0 0 ${w} ${h}`} style={{ fontFamily: LETRA }} fontSize={t}>{dentro}</svg>;
   if (g.clase === "respuestas") {
     const x0 = Math.max(...filas.map((f) => String(f[0]).length)) * t * 0.55 + 8, ancho = w - x0;
