@@ -39,3 +39,8 @@ test("índice: marca lo que lleva cada pregunta, filtra y mueve con el teclado",
   let foco; fila("sexo").querySelector("button").focus = function () { foco = this; }; await tecla("edad", { key: "ArrowDown" }); assert.equal(foco?.closest("li").dataset.indice, "sexo"); // el navegador de las pruebas no enfoca un panel que oculta por ancho
   await tecla("edad", { key: "ArrowDown", altKey: true }); assert.equal(orden().indexOf("edad"), n + 1); assert.deepEqual(a.errores, []); a.w.close();
 });
+test("condición: tiene respuesta y distinto de, con un botón, y el formulario las escribe", async () => {
+  const a = await abrirApp(con(E)); await a.pulsar("Condiciones"); await a.pulsar(a.d.querySelector("[data-soltar='v:nivel'] button")); const elegir = async (t) => { await a.pulsar(a.d.querySelector(".panel-l [aria-label^='Respuesta de Estudia']")); await a.pulsar(a.boton(t, a.d.querySelector(".globo"))); await a.espera(50); }, vals = () => leer(a).variables.find((v) => v.id === "nivel").si.vals;
+  assert.deepEqual(vals(), ["si"]); await elegir("Todas menos las marcadas"); assert.deepEqual(vals(), ["no"]); a.d.dispatchEvent(new a.w.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await a.espera();
+  if (!a.d.querySelector(".globo")) await elegir("Cualquier respuesta"); else { await a.pulsar(a.boton("Cualquier respuesta", a.d.querySelector(".globo"))); await a.espera(50); } assert.deepEqual(vals(), ["si", "no"]); assert.ok(!a.d.querySelector(".globo .menu__atajos"), "sin nada más que proponer"); assert.deepEqual(a.errores, []); a.w.close();
+});

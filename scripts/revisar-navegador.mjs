@@ -26,6 +26,7 @@ const TODAS = [
   "?ejemplo=talleres#estandar",
   "?ejemplo=talleres#estandar-formulario",
   "?ejemplo=talleres#fuentes",
+  "?largo#estandar-formulario >> text=Condiciones >> [data-soltar='v:nivel'] button >> .panel-l [aria-label^='Respuesta de']",
   "?largo#estandar-formulario >> text=Probar >> text=Responder esta sección >> button:has-text(\"Siguiente\") >> .llenado__ocultas summary",
   "?largo#estandar-formulario >> text=Todas obligatorias >> text=Probar >> button:has-text(\"Siguiente\")",
   "?largo#estandar-formulario >> text=Probar >> text=Llenar al azar >> .recorre button:has-text(\"Todo\") >> text=Revisar obligatorias",

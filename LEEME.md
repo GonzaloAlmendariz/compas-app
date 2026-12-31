@@ -350,7 +350,7 @@ publicado/       app.html, un solo archivo
 - `dominio/medicion/grafo-logica.js` convierte las condiciones, listas, cálculos y reglas de un estudio en nodos y flechas. Un cálculo que no decide nada queda fuera y se cuenta aparte.
 - `dominio/medicion/tramos.js` reparte el formulario en secciones para probarlo y dice qué falta en cada una.
 
-Una condición solo puede salir de una pregunta anterior: el mapa ofrece las mismas que los ajustes de la pregunta.
+Una condición solo puede salir de una pregunta anterior: el mapa ofrece las mismas que los ajustes de la pregunta. "Tiene respuesta" y "distinto de" se guardan como las respuestas que las cumplen. Una condición de "está vacía" no se ofrece, porque un dato que falta no es una respuesta.
 
 ## Reglas del cálculo
 

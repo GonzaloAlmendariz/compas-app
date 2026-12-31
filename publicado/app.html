@@ -843,6 +843,8 @@ p > .boton--enlace { min-height: 24px; }
 .propuesto { justify-self: start; margin-top: calc(-1 * var(--e-2)); }
 .formulario__ajenas { display: flex; align-items: flex-start; gap: var(--e-2); margin-top: var(--e-4); padding: var(--e-3) var(--e-4); font-size: var(--t-apoyo); color: var(--tinta-2); background: var(--superficie-2); border-radius: var(--r-2); } .formulario__ajenas svg { flex: none; margin-top: 2px; }
 
+.menu__atajos { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-4); padding: var(--e-1) var(--e-3); font-size: var(--t-apoyo); }
+
 /* Armado del formulario: paleta de tipos, preguntas que se escriben en su lugar y ajustes de la elegida */
 .vista--armar .encabezado__acciones .segmentado { margin-right: var(--e-2); }
 .armar { display: grid; grid-template-columns: 208px minmax(0, 1fr) 312px; gap: var(--e-5); align-items: start; }
@@ -38750,6 +38752,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("span", { children: o3.rotulo || "Sin texto" })
         ] }, o3.valor)) })
       ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(Atajos, { v, c, alCambiar: alCambiar2 }),
       v.clase === "multiple" && c.vals.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { className: "comparador", children: /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("select", { "aria-label": "Respuestas necesarias", value: c.todas ? "todas" : "una", onChange: (x2) => {
         const { todas: todas4, ...y } = c;
         alCambiar2(x2.target.value === "todas" ? { ...y, todas: true } : y);
@@ -38759,6 +38762,16 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       ] }) })
     ] });
   }
+  function atajosDe(v, c) {
+    if (v.clase === "entero" && !esFecha(v) && typeof v.minimo === "number") return c.op === ">=" && c.n === v.minimo ? [] : [{ nombre: "Cualquier número", c: { ...c, op: ">=", n: v.minimo } }];
+    if (!v.opciones) return [];
+    const todas4 = v.opciones.filter((o3) => !o3.sinDato).map((o3) => o3.valor), demas2 = todas4.filter((x2) => !c.vals.includes(x2)), { todas: _, ...y } = c;
+    return [...demas2.length ? [{ nombre: "Cualquier respuesta", c: { ...y, vals: todas4 } }] : [], ...v.clase === "opciones" && demas2.length && demas2.length < todas4.length ? [{ nombre: "Todas menos las marcadas", c: { ...y, vals: demas2 } }] : []];
+  }
+  var Atajos = ({ v, c, alCambiar: alCambiar2 }) => {
+    const l = atajosDe(v, c);
+    return l.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { className: "menu__atajos", children: l.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("button", { type: "button", className: "boton boton--enlace", onClick: () => alCambiar2(x2.c), children: x2.nombre }, x2.nombre)) });
+  };
   function RanuraRespuesta({ e: e3, c, alCambiar: alCambiar2, alQuitar, abierta: abierta3, alCerrar, rotulo: rotulo2 }) {
     return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(Ranura, { rotulo: rotulo2 ?? nombreVariable(variableDe(e3, c.v)), texto: respuesta(e3, c), vacio: "elegir respuesta", abierta: abierta3, alCerrar, children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)(import_jsx_runtime50.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(PideRespuesta, { e: e3, c, alCambiar: alCambiar2, alTerminar: cerrar }),
