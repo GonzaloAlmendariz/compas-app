@@ -123,8 +123,8 @@ export function useReemplazo(e, previa, terminar) {
 /** Si cada pregunta de un indicador se hizo igual que en el estándar, y qué opciones faltaban. De eso depende comparar dos mediciones. */
 function Equivalencia({ f, preguntas, poner }) {
   return (
-    <div className="equivalencia" role="group" aria-label={`Preguntas de los indicadores en ${f.nombre}`}>
-      <h4>Preguntas de los indicadores</h4>
+    <div className="equivalencia" role="group" aria-label={`Preguntas del estudio en ${f.nombre}`}>
+      <h4>Preguntas del estudio</h4>
       {preguntas.map((v) => { const sin = f.sinOpciones[v.id] ?? [], n = nombreVariable(v); return (
         <div key={v.id} className="equivalencia__fila">
           <Campo rotulo={n}><select value={f.preguntas[v.id] ?? "sin_confirmar"} onChange={(x) => poner({ preguntas: { ...f.preguntas, [v.id]: x.target.value } }, `"${n}" en "${f.nombre}": ${PREGUNTA.find(([y]) => y === x.target.value)[1].toLowerCase()}`)}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
@@ -157,7 +157,7 @@ export function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedido
         {libres.length > 0 && <Campo rotulo="Fuente prevista" nota={previa.propuesto && previa.propuesto === previa.pedido ? "Propuesta por el nombre del archivo" : undefined}><select value={previa.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner(conParteDe(q, { ...previa, propuesto: "", pedido: "", ...(q && dePedido(q)) })); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}{q.responsable && `, ${q.responsable}`}</option>)}</select></Campo>}
         <Campo rotulo="Nombre de la fuente" nota={previa.medicion === CONTINUO ? deMedicion : undefined}><input type="text" value={previa.nombre} onChange={(x) => poner({ ...previa, nombre: x.target.value })} /></Campo>
         {medicionesPara(e, previa.medicion).some((m) => m.id !== previa.medicion) && <Campo rotulo="Medición de la fuente" nota={deMedicion}><select value={previa.medicion} onChange={(x) => poner({ ...previa, medicion: x.target.value })}>{!previa.medicion && <option value="">Elegir</option>}{medicionesPara(e, previa.medicion).map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>}
-        <Campo rotulo="Preguntas de los indicadores"><select value={previa.pregunta} onChange={(x) => poner({ ...previa, pregunta: x.target.value })}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
+        <Campo rotulo="Preguntas del estudio"><select value={previa.pregunta} onChange={(x) => poner({ ...previa, pregunta: x.target.value })}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
       </div>}
       <div className="rejilla rejilla--justa rejilla--ancha">
         {previa.hojas.length > 1 && <Campo rotulo="Hoja"><select value={previa.iHoja} onChange={(x) => { const i = Number(x.target.value); ajustar(i, filaDeEncabezado(e, previa.hojas[i].filas), previa.sinTotales, reemplazo || previa.pedido ? "" : medicionDeHoja(previa.hojas[i])); }}>{previa.hojas.map((h, i) => <option key={h.nombre} value={i}>{h.nombre}, {contar(h.filas.length, "fila", "filas")}</option>)}</select></Campo>}

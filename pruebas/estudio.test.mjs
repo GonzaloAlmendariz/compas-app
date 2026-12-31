@@ -37,16 +37,16 @@ test("estudio: cambiar la cuenta muestra la cifra con la definición fijada", as
   sin(a); a.w.close();
 });
 test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", async () => {
-  const a = await abrirApp({ hash: "#inicio" });
-  await a.pulsar("Crear estudio"); assert.match(a.texto("h1"), /Preguntas/); await a.pulsar("Indicadores"); await a.pulsar(/^Nuevo indicador/); await a.pulsar("En blanco"); await a.pulsar("Cerrar el detalle");
+  const a = await abrirApp({ hash: "#estudios-nuevo" });
+  await a.pulsar("Crear estudio", a.d.querySelector("dialog")); assert.match(a.texto("h1"), /Preguntas/); await a.pulsar("Indicadores"); await a.pulsar(/^Nuevo indicador/); await a.pulsar("En blanco"); await a.pulsar("Cerrar el detalle");
   await a.escribir("Registro, en singular", "escuela"); await a.escribir("En plural", "escuelas");
   await a.pulsar("Indicador sin nombre"); await a.escribir("Indicador", "Escuelas con botiquín"); await a.pulsar(/sin definir/, a.d.querySelector(".detalle")); await a.escribir("Variable nueva", "Respuesta", a.d.querySelector(".globo")); await a.pulsar("Crear y unir"); // queda abierta la respuesta que suma
   a.d.querySelector(".globo input[type=checkbox]").click(); await a.espera(); await a.pulsar("Listo");
-  a.d.querySelector(".nodo--variable:nth-child(2) .nodo__cuerpo").click(); await a.espera(); await a.escribir("Pregunta", "¿La escuela tiene botiquín?"); await a.pulsar("Cerrar el detalle");
-  assert.equal(a.d.querySelector(".errores"), null);
+  a.d.querySelector(".nodo--variable:nth-child(3) .nodo__cuerpo").click(); await a.espera(); await a.escribir("Pregunta", "¿La escuela tiene botiquín?"); await a.pulsar("Cerrar el detalle");
+  assert.equal(a.texto(".errores"), "");
   await a.escribir("Persona responsable", "Ana"); await a.pulsar("Fijar definición"); assert.equal(estudio(a).fijada.conDatos, false);
   await a.pulsar("Fuentes");
-  await a.archivo("Archivo de una fuente", "kobo.csv", csv("codigo;respuesta\n001;si\n002;no\n003;si\n")); await a.pulsar("Cargar");
+  await a.archivo("Archivo de una fuente", "kobo.csv", csv("codigo;respuesta;fecha\n001;si;2026-03-01\n002;no;2026-03-02\n003;si;2026-03-03\n")); await a.pulsar("Cargar");
   await a.archivo("Archivo de una fuente", "ugel.csv", csv("IE,Director,Botiquín\n4,Rosa Inventada,SÍ\n5,Luis Inventado,tal vez\n"));
   assert.equal(a.boton("Cargar").disabled, false); await a.escribir("Columna de Código", "0"); await a.pulsar("Cargar"); // un estudio nuevo pone el código solo, y aquí se toma el de la hoja
   assert.ok(!JSON.stringify(estudio(a)).includes("Inventad")); // solo entran las columnas emparejadas
@@ -57,11 +57,11 @@ test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", 
   sin(a); a.w.close();
 });
 test("estudio: un nombre de variable repetido se rechaza y no se guarda", async () => {
-  const a = await abrirApp({ hash: "#inicio" }); await a.pulsar("Crear estudio"); assert.match(a.texto("h1"), /Preguntas/); await a.pulsar("Indicadores"); await a.pulsar(/^Nuevo indicador/); await a.pulsar("En blanco"); 
+  const a = await abrirApp({ hash: "#estudios-nuevo" }); await a.pulsar("Crear estudio", a.d.querySelector("dialog")); assert.match(a.texto("h1"), /Preguntas/); await a.pulsar("Indicadores"); await a.pulsar(/^Nuevo indicador/); await a.pulsar("En blanco"); 
   await a.pulsar(/Primera condición/, a.d.querySelector(".mapa")); await a.escribir("Variable nueva", "Respuesta", a.d.querySelector(".globo")); await a.pulsar("Crear y unir"); await a.pulsar("Listo");
-  a.d.querySelector(".nodo--variable:nth-child(2) .nodo__cuerpo").click(); await a.espera(); const r = a.d.querySelector(".detalle"), salir = async () => { a.campo("Columna en la base", r).dispatchEvent(new a.w.FocusEvent("focusout", { bubbles: true })); await a.espera(); };
-  await a.escribir("Columna en la base", "codigo", r); await salir(); assert.match(r.textContent, /Ya hay una variable con ese nombre/); assert.equal(estudio(a).variables[1].id, "respuesta");
-  await a.escribir("Columna en la base", "codigo_agua", r); await salir(); assert.equal(estudio(a).variables[1].id, "codigo_agua"); assert.equal(estudio(a).indicadores[0].cond[0].v, "codigo_agua");
+  a.d.querySelector(".nodo--variable:nth-child(3) .nodo__cuerpo").click(); await a.espera(); const r = a.d.querySelector(".detalle"), salir = async () => { a.campo("Columna en la base", r).dispatchEvent(new a.w.FocusEvent("focusout", { bubbles: true })); await a.espera(); };
+  await a.escribir("Columna en la base", "codigo", r); await salir(); assert.match(r.textContent, /Ya hay una variable con ese nombre/); assert.equal(estudio(a).variables[2].id, "respuesta");
+  await a.escribir("Columna en la base", "codigo_agua", r); await salir(); assert.equal(estudio(a).variables[2].id, "codigo_agua"); assert.equal(estudio(a).indicadores[0].cond[0].v, "codigo_agua");
   sin(a); a.w.close();
 });
 test("estudio: el trabajo guardado con el nombre anterior se abre y conserva su ficha", async () => {
@@ -69,7 +69,7 @@ test("estudio: el trabajo guardado con el nombre anterior se abre y conserva su 
   const b = await abrirApp({ guardado: t }); sin(b); assert.equal(b.d.querySelectorAll("tbody .fila").length, 48); b.w.close();
 });
 test("estudio: un archivo ajeno no reemplaza el estudio", async () => {
-  const a = await abrirApp({ hash: "#inicio" }); await a.archivo("Archivo de un estudio", "x.json", csv('{"a":1}')); assert.match(a.texto("[role=alert]"), /no es un estudio de Compás/); a.w.close();
+  const a = await abrirApp({ hash: "#estudios" }); await a.archivo("Archivo de un estudio", "x.json", csv('{"a":1}')); assert.match(a.texto("[role=alert]"), /no es un estudio de Compás/); a.w.close();
 });
 test("estudio: lo escrito a medias y los filtros siguen al volver a la pantalla", async () => {
   const a = await abrirApp({ hash: "#estandar-padron" }); await a.escribir("Código y grupo", "H-050"); await a.pulsar("Registros"); await a.escribir("Buscar en la base", "H-001");

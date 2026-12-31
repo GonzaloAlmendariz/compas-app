@@ -11,5 +11,5 @@ test("si una pantalla falla, las demás siguen y se puede guardar una copia", as
 });
 test("si falla toda la app, el estudio se conserva y se puede abrir otro", async () => {
   const a = await abrirApp({ hash: "#fuentes", guardado: con({ padron: [null] }) }); assert.equal(a.texto("h1"), "No se pudo mostrar esta pantalla"); assert.equal(a.d.querySelector("nav"), null);
-  await a.pulsar("Abrir el estudio de ejemplo"); await a.espera(50); assert.equal(a.texto("h1"), "Inicio"); assert.match(a.texto("main"), /Pozos/); a.w.close();
+  await a.pulsar("Abrir el estudio de ejemplo"); await a.espera(50); assert.equal(a.texto("h1"), "Inicio"); await a.pulsar(/^Cambiar de estudio/); assert.match(a.texto("main"), /Pozos/); a.w.close();
 });

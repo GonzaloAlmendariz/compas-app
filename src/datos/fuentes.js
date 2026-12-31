@@ -2,7 +2,7 @@
 import { celdaEscrita, columnasEscritas } from "../dominio/medicion/escritas.js";
 import { lectorDePesos, PESO } from "../dominio/medicion/pesos.js";
 import { diceSinDato, incluyeOtro, leer, leerCodigo } from "../dominio/medicion/ordenar.js";
-import { esAuto, identificacion, primeraMedicion, nombreVariable, paraCargar, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
+import { esAuto, identificacion, primeraMedicion, nombreVariable, paraCargar, preguntasDe, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
 import { columnasDeControl, sinConsentimiento } from "../dominio/medicion/control.js";
 import { columnasQueEspecifican, juntas } from "../dominio/medicion/especificar.js";
 import { aporta, completos } from "../dominio/medicion/evaluar.js";
