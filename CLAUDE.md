@@ -6,10 +6,14 @@ Escrito el 30 dic 2026. Reemplaza a `PROMPT.md` y a `PROPUESTA.md`, que quedan c
 
 Compás ayuda a las instituciones a organizar cómo registran su información, para que datos que llegan de muchas personas y en distintos formatos se relacionen y muestren, al día, el avance de sus indicadores. Es una app para definir una medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Sirve para indicadores, líneas base y evaluaciones, también con información que llega desordenada.
 
-1. Se define el indicador y las variables que necesita.
-2. De esa definición sale el formulario de Kobo. El formulario hace que todos registren lo mismo y de la misma forma.
-3. La información que ya existe entra por las mismas variables: los documentos se transcriben con el formulario y las hojas de cálculo se cargan y se emparejan.
-4. Con todo en un mismo estándar se calcula el indicador, se compara entre mediciones y se ve de dónde sale cada cifra.
+1. Se definen los indicadores: qué se mide, con qué regla y hasta qué meta.
+2. De esa definición sale el formulario de Kobo, con sus validaciones y cálculos.
+3. Las personas registran en Kobo, todas de la misma forma.
+4. Se relacionan las otras bases que ya existen o siguen llegando en Excel. Los documentos se transcriben con el formulario.
+5. Se muestra el avance al día y de dónde sale cada cifra.
+6. Se entregan reportes, presentaciones y Excel.
+
+Gonzalo precisó el 31 dic 2026 que el formulario va antes de mostrar el avance. Una institución que ya tiene archivos puede entrar por el paso 4 y mejorar después su formulario. Es una segunda entrada, no el camino principal.
 
 Kobo es el mecanismo que Compás propone para estandarizar el registro. El formulario nace del indicador y lleva dentro sus validaciones y sus cálculos. Lo pidió Gonzalo el 31 dic 2026. El propósito completo está en la sección Propósito de `propuesta/index.html`.
 
