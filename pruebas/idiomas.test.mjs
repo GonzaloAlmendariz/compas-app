@@ -20,8 +20,8 @@ function bilingue() {
 
 test("idiomas: los textos salen en el orden del formulario y se sabe cuántos faltan", () => {
   // Código, parcelas, sección, riego y sus 4 opciones. "minutos" no se usa y no se traduce
-  const e = bilingue(); assert.deepEqual(textosDe(e).map((t) => t.id), ["codigo/pregunta", "parcelas/pregunta", "s1/seccion", "riego/pregunta", "riego/goteo", "riego/zanja", "riego/aspersion", "riego/ninguna"]);
-  assert.deepEqual(avance(e, "qu"), { total: 8, faltan: 4, revisar: 0 });
+  const e = bilingue(); assert.deepEqual(textosDe(e).map((t) => t.id), ["codigo/pregunta", "parcelas/pregunta", "s1/seccion", "riego/pregunta", "riego/goteo", "riego/zanja", "riego/aspersion", "riego/ninguna", "codigo/formato", "avisos/entero", "avisos/sola"]);
+  assert.deepEqual(avance(e, "qu"), { total: 11, faltan: 7, revisar: 0 });
   // Si cambia el español, la traducción queda por revisar. Repetirla la da por buena
   const x = { ...e, variables: e.variables.map((v) => (v.id === "parcelas" ? { ...v, pregunta: "¿Cuántas parcelas cultivan?" } : v)) }, t = textosDe(x)[1];
   assert.deepEqual([traduccion(t, "qu"), avance(x, "qu").revisar], [{ texto: "QU parcelas", estado: "revisar" }, 1]);
@@ -45,9 +45,9 @@ test("idiomas: el XLSForm bilingüe se lee con sus traducciones", () => {
 test("idiomas: la hoja de traducción va y vuelve", () => {
   const e = { ...huertos(), idiomas: [QU] }, filas = hojaDeTextos(e).filas; assert.deepEqual(filas[0], ["Elemento", "Lugar", "Español (es)", "Quechua (qu)"]);
   const llenas = filas.map((f) => [...f]); llenas[2][3] = "QU parcelas"; llenas.push(["retirada/pregunta", "", "¿Algo?", "QU algo"]);
-  const r = traerTextos(e, llenas); assert.deepEqual([r.puestos, r.sinLugar, avance(r.estudio, "qu").faltan], [1, 1, 7]);
+  const r = traerTextos(e, llenas); assert.deepEqual([r.puestos, r.sinLugar, avance(r.estudio, "qu").faltan], [1, 1, 10]);
   // El español de la hoja ya no es el del estudio: entra y queda por revisar
-  llenas[2][2] = "¿Cuántas parcelas tiene?"; assert.deepEqual(avance(traerTextos(e, llenas).estudio, "qu"), { total: 8, faltan: 7, revisar: 1 });
+  llenas[2][2] = "¿Cuántas parcelas tiene?"; assert.deepEqual(avance(traerTextos(e, llenas).estudio, "qu"), { total: 11, faltan: 10, revisar: 1 });
   assert.throws(() => traerTextos(e, [["Elemento", "Español (es)"]]), /una por idioma/);
   const b = bilingue(), f = fichaDesdeHojas(hojasDeFicha(b)); assert.deepEqual([f.idiomas, avance(f, "qu")], [[QU], avance(b, "qu")]);
 });
@@ -56,4 +56,13 @@ test("idiomas: traducir no cambia la definición y una respuesta en otro idioma 
   const antes = fijar({ ...huertos(), idiomas: [QU] }, "Ana", "2026-12-31"), t = textosDe(antes).find((x) => x.id === "riego/goteo"); assert.deepEqual(cambiosDesdeFijada(t.poner(antes, "qu", "QU goteo")), []);
   const sin = retirarIdioma(e, "qu"); assert.deepEqual([sin.idiomas, JSON.stringify(sin.variables)], [[], JSON.stringify(huertos().variables)]);
   assert.doesNotThrow(() => revisarEstudio(e)); assert.throws(() => revisarEstudio({ ...e, idiomas: [{}] }), /idioma incompleto/);
+});
+test("idiomas: los avisos de límites se traducen una vez y conservan sus partes", () => {
+  let e = bilingue(); const poner = (id, t) => { e = textosDe(e).find((x) => x.id === id).poner(e, "qu", t); };
+  poner("avisos/entero", "QU de [mínimo] hasta [máximo]"); poner("codigo/formato", "QU formato");
+  const aviso = () => { const [s] = xlsform(e, "1"), j = s.filas[0].indexOf("constraint_message::Quechua (qu)"); return ["parcelas", "codigo"].map((n) => s.filas.find((f) => f[1] === n)[j]); }, v = variableDe(e, "parcelas");
+  assert.deepEqual(aviso(), [`QU de ${v.minimo} hasta ${v.maximo}`, "QU formato"]); assert.equal(avance(e, "qu").faltan, 5);
+  // Sin una de sus partes la persona no sabría el límite: sale en español
+  poner("avisos/entero", "QU hasta [máximo]"); assert.match(aviso()[0], /^Escribe un número entero de/); assert.equal(traduccion(textosDe(e).find((x) => x.id === "avisos/entero"), "qu").estado, "incompleta");
+  assert.deepEqual(avance(fichaDesdeHojas(hojasDeFicha(e)), "qu"), avance(e, "qu")); assert.doesNotThrow(() => revisarEstudio(e)); assert.ok(!JSON.stringify(retirarIdioma(e, "qu")).includes("QU"));
 });

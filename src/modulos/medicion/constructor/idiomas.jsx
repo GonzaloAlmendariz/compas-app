@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { leerArchivo } from "../../../datos/kobo.js";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { LENGUAS, avance, hojaDeTextos, idiomasDe, retirarIdioma, textosDe, traduccion, traerTextos } from "../../../dominio/medicion/idiomas.js";
+import { partesPerdidas } from "../../../dominio/medicion/avisos.js";
 import { clave, idDesde, limpio } from "../../../dominio/util.js";
 import { useSesion } from "../../../estado/sesion.js";
 import { cambiarEstudio } from "../../../estado/tienda.js";
@@ -48,5 +49,6 @@ function Texto({ t, l }) {
   const x = traduccion(t, l.codigo), id = `traduccion-${t.id}`, poner = (texto) => cambiarEstudio((e) => t.poner(e, l.codigo, texto), "", id);
   return <li><label htmlFor={id}><small>{t.lugar}</small>{t.texto}</label>
     <div><textarea id={id} rows={t.texto.length > 46 ? 2 : 1} lang={l.codigo} value={x.texto} placeholder="Sin traducir" onChange={(y) => poner(y.target.value.replace(/\n/g, " "))} />
+      {x.estado === "incompleta" && <p className="falta">Falta {partesPerdidas(t.texto, x.texto).join(" y ")}. Sale en español.</p>}
       {x.estado === "revisar" && <p className="falta">El texto en español cambió. <Boton tipo="enlace" onClick={() => poner(x.texto)}>Sigue valiendo</Boton></p>}</div></li>;
 }

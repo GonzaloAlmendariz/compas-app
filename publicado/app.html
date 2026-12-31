@@ -22531,6 +22531,13 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   // src/modulos/medicion/entregas.jsx
   var import_react23 = __toESM(require_react(), 1);
 
+  // src/dominio/medicion/avisos.js
+  var AVISOS = { entero: "Escribe un número entero de [mínimo] a [máximo].", decimal: "Escribe un número de [mínimo] a [máximo].", sola: "[respuesta] no se combina con otras respuestas." };
+  var avisoDe2 = (e2, k, datos) => Object.entries(datos).reduce((t, [n, x2]) => t.replaceAll(`[${n}]`, x2), e2.avisos?.[k]?.texto || AVISOS[k]);
+  var partesPerdidas = (de2, texto4) => (de2.match(/\[[^\]]+\]/g) ?? []).filter((x2) => !texto4.includes(x2));
+  var avisosEnUso = (preguntas) => Object.keys(AVISOS).filter((k) => preguntas.some((v) => k === "sola" ? v.clase === "multiple" && v.opciones.some((o2) => o2.sola) : v.clase === "entero" && Boolean(v.decimales) === (k === "decimal")));
+  var formatoDe = (v) => v.clase === "codigo" && v.cifras ? limpio(v.formato) || `Formato: ${reglaDe(v)}.` : "";
+
   // src/dominio/medicion/idiomas.js
   var PRINCIPAL = "Español (es)";
   var LENGUAS = [["qu", "Quechua"], ["ay", "Aimara"], ["cni", "Asháninka"], ["agr", "Awajún"], ["shp", "Shipibo-konibo"], ["en", "Inglés"], ["fr", "Francés"], ["pt", "Portugués"]].map(([codigo2, nombre]) => ({ codigo: codigo2, nombre }));
@@ -22577,27 +22584,34 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     }
     deControl("final");
     for (const r2 of vigentes(e2)) anadir(`${r2.id}/mensaje`, "Mensaje de una regla", mensajeDe(e2, r2), r2, "mensaje", (f) => en("reglas", r2.id, f));
+    const preguntas = enFormulario(e2);
+    for (const v of preguntas) anadir(`${v.id}/formato`, "Aviso del código", formatoDe({ ...v, formato: "" }), v, "formato", (f) => en("variables", v.id, f));
+    for (const k of avisosEnUso([...preguntas.filter((v) => !v.resume), ...repite.flatMap((r2) => r2.preguntas)])) anadir(`avisos/${k}`, "Aviso de una respuesta", AVISOS[k], e2.avisos?.[k] ?? {}, "texto", (f) => (y) => ({ ...y, avisos: { ...y.avisos, [k]: f(y.avisos?.[k] ?? {}) } }));
     return out;
   }
   function traduccion(t, l) {
     const x2 = t.x.idiomas?.[l]?.[t.campo];
-    return !x2 ? { texto: "", estado: "falta" } : { texto: x2.texto, estado: x2.de === t.texto ? "listo" : "revisar" };
+    return !x2 ? { texto: "", estado: "falta" } : { texto: x2.texto, estado: partesPerdidas(t.texto, x2.texto).length ? "incompleta" : x2.de === t.texto ? "listo" : "revisar" };
   }
   function avance2(e2, l) {
     const ts = textosDe(e2).map((t) => traduccion(t, l).estado);
-    return { total: ts.length, faltan: ts.filter((x2) => x2 === "falta").length, revisar: ts.filter((x2) => x2 === "revisar").length };
+    return { total: ts.length, faltan: ts.filter((x2) => x2 === "falta" || x2 === "incompleta").length, revisar: ts.filter((x2) => x2 === "revisar").length };
   }
   function enIdioma(e2, l) {
     if (!l || !idiomasDe(e2).some((x2) => x2.codigo === l)) return e2;
     const con = (x2, ...campos) => ({ ...x2, ...Object.fromEntries(campos.map((c) => [c, limpio(x2.idiomas?.[l]?.[c]?.texto) || x2[c]])) });
-    const pregunta2 = (v) => ({ ...con(v, "pregunta", "ayuda"), ...v.opciones && { opciones: v.opciones.map((o2) => con(o2, "rotulo")) } });
+    const pregunta2 = (v) => ({ ...con(v, "pregunta", "ayuda", ...v.idiomas?.[l]?.formato ? ["formato"] : []), ...v.opciones && { opciones: v.opciones.map((o2) => con(o2, "rotulo")) } });
     return {
       ...e2,
       variables: e2.variables.map(pregunta2),
       ...e2.control && { control: e2.control.map(pregunta2) },
       ...e2.repeticiones && { repeticiones: e2.repeticiones.map((r2) => ({ ...con(r2, "uno"), preguntas: r2.preguntas.map(pregunta2) })) },
       ...e2.secciones && { secciones: e2.secciones.map((s) => con(s, "nombre")) },
-      ...e2.reglas && { reglas: e2.reglas.map((r2) => con(r2, "mensaje")) }
+      ...e2.reglas && { reglas: e2.reglas.map((r2) => con(r2, "mensaje")) },
+      ...e2.avisos && { avisos: Object.fromEntries(Object.keys(e2.avisos).map((k) => {
+        const t = limpio(e2.avisos[k].idiomas?.[l]?.texto?.texto);
+        return [k, partesPerdidas(AVISOS[k], t).length ? {} : { texto: t }];
+      })) }
     };
   }
   var COLUMNAS = ["label", "hint", "constraint_message"];
@@ -22641,7 +22655,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       return Object.keys(otros).length ? { ...y, idiomas: otros } : y;
     };
     const pregunta2 = (v) => ({ ...sin2(v), ...v.opciones && { opciones: v.opciones.map(sin2) } });
-    return { ...e2, idiomas: idiomasDe(e2).filter((x2) => x2.codigo !== l), variables: e2.variables.map(pregunta2), ...e2.control && { control: e2.control.map(pregunta2) }, ...e2.repeticiones && { repeticiones: e2.repeticiones.map((r2) => ({ ...sin2(r2), preguntas: r2.preguntas.map(pregunta2) })) }, ...e2.secciones && { secciones: e2.secciones.map(sin2) }, ...e2.reglas && { reglas: e2.reglas.map(sin2) } };
+    return { ...e2, idiomas: idiomasDe(e2).filter((x2) => x2.codigo !== l), variables: e2.variables.map(pregunta2), ...e2.control && { control: e2.control.map(pregunta2) }, ...e2.repeticiones && { repeticiones: e2.repeticiones.map((r2) => ({ ...sin2(r2), preguntas: r2.preguntas.map(pregunta2) })) }, ...e2.secciones && { secciones: e2.secciones.map(sin2) }, ...e2.reglas && { reglas: e2.reglas.map(sin2) }, ...e2.avisos && { avisos: Object.fromEntries(Object.entries(e2.avisos).map(([k, x2]) => [k, sin2(x2)])) } };
   }
 
   // src/dominio/medicion/xlsform.js
@@ -22700,7 +22714,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   function filasRepetidas(e2, r2, usados2, choices) {
     const d = interior(r2), filas = [["begin_repeat", r2.id, limpio(r2.uno).replace(/^./, (x2) => x2.toUpperCase()), "", "", "", "", "", "", S(r2.veces)]], suma3 = /* @__PURE__ */ new Map();
     for (const p2 of r2.preguntas) {
-      filas.push(conOpciones(p2) ? [`select_one ${p2.id}_op`, p2.id, limpio(p2.pregunta), limpio(p2.ayuda), "yes", "", "", "", ""] : [p2.decimales ? "decimal" : "integer", p2.id, limpio(p2.pregunta), limpio(p2.ayuda), "yes", "", `. >= ${p2.minimo} and . <= ${p2.maximo}`, `Escribe ${reglaNumero(p2)}.`, ""]);
+      filas.push(conOpciones(p2) ? [`select_one ${p2.id}_op`, p2.id, limpio(p2.pregunta), limpio(p2.ayuda), "yes", "", "", "", ""] : [p2.decimales ? "decimal" : "integer", p2.id, limpio(p2.pregunta), limpio(p2.ayuda), "yes", "", `. >= ${p2.minimo} and . <= ${p2.maximo}`, avisoDe2(e2, p2.decimales ? "decimal" : "entero", { mínimo: p2.minimo, máximo: p2.maximo }), ""]);
       for (const x2 of p2.opciones ?? []) choices.push([`${p2.id}_op`, x2.valor, limpio(x2.rotulo)]);
     }
     for (const v of enFormulario(e2).filter((x2) => x2.resume?.grupo === r2.id)) {
@@ -22737,10 +22751,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       }
       if (conOpciones(v)) {
         const solas = v.clase === "multiple" ? v.opciones.filter((x2) => x2.sola) : [];
-        survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, ...limite(v, solas.map((x2) => `not(selected(., '${x2.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? `${enLista(solas.map((x2) => `"${limpio(x2.rotulo)}"`))} no se combina con otras respuestas.` : ""), ""]);
+        survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, ...limite(v, solas.map((x2) => `not(selected(., '${x2.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? avisoDe2(e2, "sola", { respuesta: enLista(solas.map((x2) => `"${limpio(x2.rotulo)}"`)) }) : ""), ""]);
         for (const x2 of v.opciones) choices.push([`${v.id}_op`, x2.valor, limpio(x2.rotulo)]);
-      } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, `. >= ${v.minimo} and . <= ${v.maximo}`, `Escribe ${reglaNumero(v)}.`), ""]);
-      else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", v.cifras ? `Formato: ${reglaDe(v)}.` : "", ""]);
+      } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, `. >= ${v.minimo} and . <= ${v.maximo}`, avisoDe2(e2, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
+      else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", formatoDe(v), ""]);
       else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e2, v.cuentan) : `if(${S(v.a)} != '' and ${S(v.b)} != ''${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
       for (const r2 of repite) if (r2.veces === v.id) {
         const x2 = filasRepetidas(e2, r2, usados2, choices);
@@ -27566,6 +27580,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("textarea", { id, rows: t.texto.length > 46 ? 2 : 1, lang: l.codigo, value: x2.texto, placeholder: "Sin traducir", onChange: (y) => poner4(y.target.value.replace(/\n/g, " ")) }),
+        x2.estado === "incompleta" && /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("p", { className: "falta", children: [
+          "Falta ",
+          partesPerdidas(t.texto, x2.texto).join(" y "),
+          ". Sale en español."
+        ] }),
         x2.estado === "revisar" && /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("p", { className: "falta", children: [
           "El texto en español cambió. ",
           /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Boton, { tipo: "enlace", onClick: () => poner4(x2.texto), children: "Sigue valiendo" })
