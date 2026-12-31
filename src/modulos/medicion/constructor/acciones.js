@@ -63,6 +63,13 @@ export function useAcciones(e, elegir) {
       if (!ya) enVariable(destino, (v) => ({ ...v, cuentan: [...v.cuentan, c] }), `"${nombreVariable(o)}" añadida a "${nombreVariable(d)}"`);
       elegir({ tipo: "v", id: destino }); ponerAbrir(`conteo:${(ya ?? c).id}`);
     },
+    /** Añade un número a un total. */
+    sumar: (destino, origen) => {
+      const o = variableDe(e, origen), d = variableDe(e, destino), comun = (l) => { const u = new Set(l.map((x) => variableDe(e, x).unidad ?? "")); return u.size === 1 ? [...u][0] : ""; }; // la unidad es la de los números, si todos tienen la misma
+      if (o.clase !== "entero") return avisar(`"${nombreVariable(o)}" no es una pregunta numérica.`);
+      if (!d.suman.includes(origen)) enVariable(destino, (v) => ({ ...v, suman: [...v.suman, origen], unidad: (v.unidad ?? "") === comun(v.suman) ? comun([...v.suman, origen]) : v.unidad }), `"${nombreVariable(o)}" añadida a "${nombreVariable(d)}"`);
+      elegir({ tipo: "v", id: destino });
+    },
     /** Soltar una variable sobre otra: la segunda se pregunta según la primera. */
     saltar: (destino, origen) => {
       const o = variableDe(e, origen), d = variableDe(e, destino);

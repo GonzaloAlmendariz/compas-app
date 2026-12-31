@@ -2,11 +2,11 @@
 import { Check, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { OPERACIONES, SIGNOS, conSaltos, esConteo, esNumero, nombreVariable, respuesta, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { OPERACIONES, SIGNOS, conSaltos, esConteo, esTotal, esNumero, nombreVariable, respuesta, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { saltoNuevo } from "../../../dominio/medicion/editar.js";
 import { Boton, CampoNumero, cx } from "../../../ui/piezas.jsx";
 
-export const formula = (e, v) => esConteo(v) ? (v.cuentan.length ? `cuántas se cumplen de ${v.cuentan.length}` : "sin condiciones") : [v.a, v.b].map((id) => (variableDe(e, id) ? nombreVariable(variableDe(e, id)) : "?")).join(` ${OPERACIONES[v.op]} `);
+export const formula = (e, v) => esConteo(v) ? (v.cuentan.length ? `cuántas se cumplen de ${v.cuentan.length}` : "sin condiciones") : esTotal(v) ? (v.suman.length > 2 ? `suma de ${v.suman.length} números` : v.suman.map((id) => nombreVariable(variableDe(e, id))).join(" + ") || "sin números") : [v.a, v.b].map((id) => (variableDe(e, id) ? nombreVariable(variableDe(e, id)) : "?")).join(` ${OPERACIONES[v.op]} `);
 
 export function Ranura({ rotulo, texto, vacio = "elegir", abierta = false, alCerrar, clase = "", motivo, children }) {
   const [abierto, abrir] = useState(abierta), [lugar, ubicar] = useState(null), boton = useRef(null), globo = useRef(null);

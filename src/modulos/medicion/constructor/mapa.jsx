@@ -3,7 +3,7 @@
 import { ElegirVariable } from "./elegir.jsx";
 import { Calculator, CircleDot, Hash, KeyRound, Plus, Search, Sigma, SquareCheck } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
-import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, dependeDe, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, dependeDe, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { AbrirXlsform, PreguntasLeidas } from "./importar.jsx";
@@ -18,7 +18,7 @@ const ICONO = { codigo: KeyRound, opciones: CircleDot, multiple: SquareCheck, en
 export const iconoDe = (v) => (v.resume ? Sigma : ICONO[v.clase]);
 export function NuevaVariable({ e, a, seccion, texto = "Variable", clase = "boton boton--borde", existentes = [] }) {
   const sinNumeros = e.variables.some((v) => v.clase === "entero") ? "" : "Necesita una pregunta numérica";
-  const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "calculada", nombre: "Calculada", detalle: "Sale de dos preguntas numéricas", motivo: sinNumeros }, { id: "conteo", nombre: "Conteo", detalle: "Cuántas condiciones se cumplen", motivo: e.variables.length > 1 ? "" : "Necesita una pregunta" }];
+  const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "calculada", nombre: "Calculada", detalle: "Sale de dos preguntas numéricas", motivo: sinNumeros }, { id: "total", nombre: "Total", detalle: "Suma de varios números", motivo: sinNumeros }, { id: "conteo", nombre: "Conteo", detalle: "Cuántas condiciones se cumplen", motivo: e.variables.length > 1 ? "" : "Necesita una pregunta" }];
   return <Ranura rotulo="Nueva variable" vacio={<><Plus size={16} aria-hidden />{texto}</>} clase={clase}>{(cerrar) => <>
     <Menu rotulo="Tipo de variable" opciones={clases} alElegir={(c) => { cerrar(); a.nuevaVariable(c, seccion); }} />
     {existentes.length > 0 && <><p className="globo__grupo">Traer una pregunta</p><Menu rotulo="Pregunta del formulario" opciones={existentes.map((v) => ({ id: v.id, nombre: nombreVariable(v) }))} alElegir={(id) => { cerrar(); a.llevar(id, seccion); }} /></>}</>}</Ranura>;
@@ -98,7 +98,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const [texto, buscar] = useSesion("mapa.texto", ""), [solo, verSolo] = useSesion("mapa.solo", false, true), grande = e.variables.length + e.indicadores.length > GRANDE;
   const vista = grande ? vistaDelMapa(e, texto, sel, solo) : null, visibles = vista ? [...vista.variables, "/", ...vista.indicadores].join() : "", ve = (v) => !vista || vista.variables.has(v.id);
   const caja = useRef(null), lineas = useLineas(caja, e, visibles), [conectando, conectar] = useState(null), u = usos(e), entre = internas(e);
-  const soltar = (id, destino) => { conectar(null); const [t, d, lugar] = destino.split(":"); if (t === "i") a.conectar(id, d, lugar || undefined, "mapa"); else if (d !== id) (esConteo(variableDe(e, d)) ? a.contar : a.saltar)(d, id); };
+  const soltar = (id, destino) => { conectar(null); const [t, d, lugar] = destino.split(":"); if (t === "i") a.conectar(id, d, lugar || undefined, "mapa"); else if (d !== id) (esTotal(variableDe(e, d)) ? a.sumar : esConteo(variableDe(e, d)) ? a.contar : a.saltar)(d, id); };
   const [arrastre, empezar] = useArrastre(soltar), activo = conectando ?? arrastre?.id, elegido = sel?.tipo === "i" ? e.indicadores.find((i) => i.id === sel.id) : null;
 
   // Con algo elegido, lo que no se relaciona se atenúa
@@ -111,7 +111,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? "Identificación" : v.resume ? resumenEnTexto(e, v) : sinUso ? "Sin uso" : [conOpciones(v) ? `${v.opciones.length} opciones` : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
 
   const nodo = (v) => {
-    const I = iconoDe(v), sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && (v.clase !== "calculada" || esConteo(v));
+    const I = iconoDe(v), sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && (v.clase !== "calculada" || esConteo(v) || esTotal(v));
     return <li key={v.id} className={cx("nodo nodo--variable", sinUso && "nodo--suelto", sel && !(elegido ? foco.has(v.id) : vecina(v)) && "nodo--tenue", este && "nodo--elegido", arrastre?.sobre === `v:${v.id}` && arrastre.id !== v.id && "nodo--destino")} data-soltar={admite ? `v:${v.id}` : undefined}>
       <span className="punta punta--relacion" data-punto={`r:${v.id}`} />
       <button type="button" className="nodo__cuerpo" aria-pressed={este} onPointerDown={v.clase === "codigo" ? undefined : empezar(v.id)} onClick={() => a.elegir(este ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.nombre || v.pregunta || "Variable sin nombre"}<small>{detalle(v, sinUso)}</small></span></button>

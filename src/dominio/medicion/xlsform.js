@@ -1,6 +1,6 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { idDesde, limpio } from "../util.js";
-import { codigosSinDato, conOpciones, condicionesDe, esConteo, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, seccionDe, variableDe } from "./estandar.js";
+import { codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, seccionDe, variableDe } from "./estandar.js";
 import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
 import { enUso, interior, usadasEn } from "./repeticiones.js";
@@ -32,6 +32,7 @@ const cumpleX = (e, c, x = S(c.v)) => (variableDe(e, c.v).clase === "multiple" ?
 /** Casos en que la pregunta no correspondía, como expresiones. Lista vacía si siempre se hace. */
 function noCorresponde(e, id) {
   const v = variableDe(e, id), partes = condicionesDe(e, v).flatMap((c) => noCumple(e, c));
+  if (esTotal(v)) { const t = v.suman.map((x) => noCorresponde(e, x)); return [...new Set([...partes, ...(t.every((x) => x.length) ? [`(${t.map(o).join(" and ")})`] : [])])]; } // solo si ninguno correspondía
   return [...new Set(v.clase === "calculada" && !esConteo(v) ? [...partes, ...noCorresponde(e, v.a), ...noCorresponde(e, v.b)] : partes)];
 }
 function noCumple(e, c) { return [`(${tieneX(e, c.v)} and not(${cumpleX(e, c)}))`, ...noCorresponde(e, c.v)]; }
@@ -39,6 +40,11 @@ const noCumpleX = (e, c) => o(noCumple(e, c));
 const cuantosX = (a) => `(${a.map((x) => `if(${x}, 1, 0)`).join(" + ")})`;
 /** Cuántas condiciones se cumplen, o vacío si falta el dato de alguna. */
 const conteoX = (e, conds) => { const si = conds.map((c) => cumpleX(e, c)); return `if(${si.map((x, k) => `(${x} or ${noCumpleX(e, conds[k])})`).join(" and ")}, ${cuantosX(si)}, '')`; };
+/** La suma de varios números. El que no correspondía suma cero. */
+function totalX(e, suman) {
+  const no = suman.map((x) => noCorresponde(e, x)), hay = suman.map((x, k) => (no[k].length ? `((${tieneX(e, x)}) or ${o(no[k])})` : tieneX(e, x)));
+  return `if(${[...hay, ...(no.every((x) => x.length) ? [`not(${no.map(o).join(" and ")})`] : [])].join(" and ")}, ${suman.map((x, k) => (no[k].length ? `if(${o(no[k])}, 0, ${S(x)})` : S(x))).join(" + ")}, '')`;
+}
 /** 1 si cumple, 0 si no, vacío si falta el dato. */
 function juntaX(e, conds, une, cuantas) {
   const si = conds.map((c) => cumpleX(e, c)), no = conds.map((c) => noCumpleX(e, c));
@@ -118,7 +124,7 @@ function enUnIdioma(e, version) {
       const pide = laQuePide(v); if (pide) survey.push(["text", campoDe(e, v), preguntaDe(e, pide), "", "", cumpleX(e, { v: v.id, vals: [pide.valor] }), "", "", ""]);
     } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, limitesX(v), avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", formatoDe(v), ""]);
-    else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e, v.cuentan) : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
+    else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e, v.cuentan) : esTotal(v) ? totalX(e, v.suman) : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
     for (const r of repite) if (r.veces === v.id) { const x = filasRepetidas(e, r, usados, choices); survey.push(...x.filas); for (const y of x.suma) sumas.set(...y); for (const y of x.faltan) sinSuma.set(...y); }
   };
   const control = filasDeControl(e, usados); survey.push(...control.antes); choices.push(...control.opciones);

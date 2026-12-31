@@ -46,6 +46,7 @@ const TODAS = [
   "#estandar-formulario >> .seccion__plegar",
   "#estandar-formulario >> text=XLSForm",
   "#estandar-formulario >> text=Idiomas >> .idiomas__barra select => qu",
+  "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Litros al\") >> .definicion__mas .ranura >> .menu button:has-text(\"Tamaño del\")",
   "#estandar-padron",
   "#fuentes",
   "#indicador-cierre >> text=Agregar nota",

@@ -1,0 +1,43 @@
+// Una variable que suma varios números. Cuentas hechas a mano.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
+import { armarFuente } from "../src/datos/fuentes.js";
+import { leerXlsform } from "../src/datos/leer-xlsform.js";
+import { renombrar, retirarVariable } from "../src/dominio/medicion/editar.js";
+import { expediente } from "../src/dominio/medicion/entregas.js";
+import { validarEstandar } from "../src/dominio/medicion/estandar.js";
+import { limites, valorDe } from "../src/dominio/medicion/evaluar.js";
+import { calcular } from "../src/dominio/medicion/indicador.js";
+import { ordenar } from "../src/dominio/medicion/ordenar.js";
+import { xlsform } from "../src/dominio/medicion/xlsform.js";
+import { estudioVacio } from "../src/ejemplo/estudio.js";
+import { abrirApp } from "./navegador.mjs";
+
+const num = (id, nombre, mas = {}) => ({ id, clase: "entero", nombre, pregunta: `¿Cuánto gastó en ${nombre}?`, ayuda: "", minimo: 0, maximo: 500, unidad: "soles", tramos: [0], ...mas }), v0 = estudioVacio("x");
+const e = { ...v0, nombre: "Gastos", uno: "hogar", varios: "hogares", variables: [{ ...v0.variables[0], id: "codigo", pregunta: "Código" }, { id: "riega", clase: "opciones", nombre: "Riego", pregunta: "¿Riega?", ayuda: "", opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }] }, num("semilla", "semilla"), num("abono", "abono"), num("agua", "agua", { si: { v: "riega", vals: ["si"] } }),
+  { id: "gasto", clase: "calculada", nombre: "Gasto total", pregunta: "", ayuda: "", op: "total", suman: ["semilla", "abono", "agua"], unidad: "soles" }], indicadores: [{ ...v0.indicadores[0], id: "i_1", nombre: "Gasto por hogar", tipo: "promedio", cond: [], base: [], num: "gasto", den: null }] };
+// 001: 10 + 20 + 30. 002 no riega: 10 + 20. 003: falta el abono, así que el total va de 40 a 540
+const FILAS = [["001", "Sí", 10, 20, 30], ["002", "No", 10, 20, ""], ["003", "Sí", 10, "", 30]], cols = ["codigo", "riega", "semilla", "abono", "agua"];
+const con = { ...e, fuentes: [armarFuente(e, { hoja: { nombre: "h", filas: [cols, ...FILAS] }, columnas: Object.fromEntries(cols.map((c, k) => [c, k])), nombre: "f", archivo: "f.csv", medicion: "base", pregunta: "igual" })] };
+
+test("total: suma varios números, el que no correspondía vale cero y con uno que falta no hay total", () => {
+  assert.deepEqual(validarEstandar(e), []); const o = ordenar(con), [a, b, c] = o.registros;
+  assert.deepEqual([a, b, c].map((r) => valorDe(con, r, "gasto")), [{ estado: "dato", x: 60 }, { estado: "dato", x: 30 }, { estado: "falta" }]); assert.deepEqual(limites(con, c, "gasto"), [40, 540]);
+  const k = calcular({ ...con, indicador: { ...e.indicadores[0], uno: "hogar", varios: "hogares" } }, o, "base"); assert.deepEqual([k.cifra, k.conDato, k.minimo.toFixed(1), k.maximo], [45, 2, "43.3", 210]); // (60 + 30 + 40) ÷ 3 y (60 + 30 + 540) ÷ 3
+  assert.match(validarEstandar({ ...e, variables: e.variables.map((v) => (v.id === "gasto" ? { ...v, suman: ["semilla"] } : v)) })[0].texto, /necesita dos números o más/);
+});
+test("total: va al formulario, a la ficha y a la entrega, y vuelve igual", () => {
+  const h = xlsform(e, "1"), f = h[0].filas.find((x) => x[1] === "gasto")[8]; assert.match(f, /\$\{semilla\} \+ \$\{abono\} \+ if\(.*, 0, \$\{agua\}\), ''\)$/);
+  const x = leerXlsform(h), v = x.preguntas.find((p) => p.variable.id === "gasto"); assert.deepEqual([v.variable.op, v.variable.suman, v.avisos], ["total", ["semilla", "abono", "agua"], []]);
+  assert.deepEqual(fichaDesdeHojas(hojasDeFicha(e)).variables.at(-1).suman, ["semilla", "abono", "agua"]);
+  const [cab, ...filas] = expediente(con, ordenar(con), { sinCodigos: false }).find((y) => y.nombre === "base").filas, j = cab.indexOf("gasto"); assert.deepEqual(filas.map((y) => y[j].v), [60, 30, ""]); assert.match(filas[0][j].f, /SUM\(\$/);
+});
+test("total: retirar un número lo saca de la suma y cambiar su nombre la conserva", () => {
+  assert.deepEqual(retirarVariable(e, "abono").variables.at(-1).suman, ["semilla", "agua"]); assert.deepEqual(renombrar(e, "abono", "guano").variables.at(-1).suman, ["semilla", "guano", "agua"]);
+});
+test("total: en la app se arma eligiendo números", async () => {
+  const a = await abrirApp({ hash: "#estandar" }), est = () => JSON.parse(a.w.localStorage.getItem("compas.trabajo")).estudio.variables.at(-1);
+  await a.pulsar("Nueva variable: Variable").catch(() => a.pulsar(/Variable$/)); await a.pulsar(/^Total/); const elegir = (t) => a.pulsar([...a.d.querySelectorAll(".menu button")].find((b) => b.textContent.startsWith(t))); await a.pulsar("elegir número"); await elegir("Litros al día"); assert.equal(est().unidad, "litros"); await a.pulsar("Añadir número"); await elegir("Tamaño del hogar"); assert.equal(est().unidad, "");
+  assert.deepEqual([est().op, est().suman.length], ["total", 2]); assert.deepEqual(a.errores, []); a.w.close();
+});

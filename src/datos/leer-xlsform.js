@@ -55,6 +55,19 @@ function leerCalculo(t) {
   return m && { a: m[1], op: OPERA[m[2]], b: m[3], avisos: [...(cero ? ["El archivo ponía cero si no se podía calcular. Aquí queda sin dato"] : []), ...(/\bround\s*\(/i.test(t) ? ["El archivo redondeaba el resultado. Aquí se usa completo"] : [])] };
 }
 
+/** La suma de tres números o más, o de dos si alguno puede no corresponder. Cada uno como "${x}", "coalesce(${x}, 0)", "if(${x} = '', 0, ${x})" o "if(no correspondía, 0, ${x})". */
+function leerTotal(t) {
+  const si = partesDeSi(sinAdornos(t)), dentro = si && /^(''|"")$/.test(pelar(si[2])) ? si[1] : t; let blancos = false, salta = false;
+  const suman = separar(pelar(dentro), "+").map((x) => {
+    const y = sinAdornos(x), solo = new RegExp(`^${V}$`).exec(y); if (solo) return solo[1];
+    const c = new RegExp(`^coalesce\\(\\s*${V}\\s*,\\s*'?0'?\\s*\\)$`, "i").exec(y); if (c) { blancos = true; return c[1]; }
+    const p = partesDeSi(y); if (!p) return null; const [cero, otro] = [p[1], p[2]].map(pelar), n = new RegExp(`^${V}$`).exec(cero === "0" ? otro : otro === "0" ? cero : ""); if (!n) return null;
+    if (new RegExp(`^${V}\\s*!?=\\s*(''|"")$`).test(pelar(p[0]))) blancos = true; else if (cero === "0" && si) salta = true; else return null;
+    return n[1];
+  });
+  if (suman.includes(null) || suman.length < (salta || blancos ? 2 : 3) || new Set(suman).size < suman.length) return null;
+  return { suman, avisos: blancos ? ["El archivo contaba una respuesta en blanco como cero. Aquí, si falta una, no hay total"] : [] };
+}
 /** Un resumen de lo que se repite: "sum(${x})", solo o dentro de un "if" que espera a que se responda cuántas veces. El nombre de x, o null. */
 const leerSuma = (t) => { const s = pelar(t.trim()), dentro = SI_HAY.exec(s)?.[1].replace(/^.*?,\s*(?=sum\s*\()/is, "") ?? s; return new RegExp(`^sum\\s*\\(\\s*${V}\\s*\\)$`, "i").exec(dentro.trim())?.[1] ?? null; };
 const RESPONDIO = new RegExp(`^(?:${V}\\s*!=\\s*(?:''|"")|string-length\\s*\\(\\s*${V}\\s*\\)\\s*(?:>\\s*0|!=\\s*0|>=\\s*1))$`, "i");
@@ -181,6 +194,8 @@ export function leerXlsform(hojas) {
       const s = sumables.get(leerSuma(f.calculation ?? ""));
       if (s) { const tope = porNombre.get(s.r.veces)?.maximo ?? leidas.find((x) => x.variable.id === s.r.veces)?.variable.maximo ?? 100, { idiomas: _, ...sin } = comun; v = { ...sin, nombre: pregunta || f.name, pregunta: "", ayuda: "", clase: "entero", minimo: 0, maximo: s.de ? s.maximo * tope : tope, unidad: "", tramos: [0], ...(s.decimales && { decimales: true }), resume: { grupo: s.r.id, ...(s.de ? { que: "suma", de: s.de } : { que: "cumplen", si: s.si }) } };
         usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos }); continue; }
+      const total = leerTotal(f.calculation ?? ""), partes = total?.suman.map((n) => porNombre.get(n));
+      if (total && partes.every((x) => x?.clase === "entero")) { const { idiomas: _, ...sin } = comun; v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "total", suman: partes.map((x) => x.id), unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...total.avisos] }); continue; }
       const c = leerCalculo(f.calculation ?? ""), a = c && porNombre.get(c.a), b = c && porNombre.get(c.b);
       const { idiomas: _, ...sin } = comun, conteo = leerConteo(f.calculation ?? "", (n) => porNombre.get(n));
       if (conteo) { v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "cuenta", cuentan: conteo.cuentan, unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...conteo.avisos] }); continue; }

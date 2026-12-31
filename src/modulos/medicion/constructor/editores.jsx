@@ -3,7 +3,7 @@ import { listaSegun } from "../../../dominio/medicion/listas.js";
 import { laQuePide } from "../../../dominio/medicion/especificar.js";
 import { Copy, Plus, Repeat2, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { enCondiciones, OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esConteo, esNumero, esPct, tipoDe, faltaEn, nombreIndicador, nombreSeccion, nombreVariable, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { enCondiciones, OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esConteo, esTotal, esNumero, esPct, tipoDe, faltaEn, nombreIndicador, nombreSeccion, nombreVariable, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { conectar, posiblesSaltos, retirarOpcion } from "../../../dominio/medicion/editar.js";
 import { loQueFalta, calcular, crucesDe, cruzar, medicionesConDatos, pasos } from "../../../dominio/medicion/indicador.js";
 import { contar } from "../../../textos/formatos.js";
@@ -80,6 +80,14 @@ function Conteo({ e, v, saltos, acciones: a }) {
     <p className="definicion__mas"><Ranura rotulo="Condición que se cuenta" vacio={v.cuentan.length ? "Añadir condición" : "elegir variable"} clase={v.cuentan.length ? "ranura--mas" : ""}>{(cerrar) => <Menu rotulo="Condición que se cuenta" opciones={libres.map((x) => ({ id: x.id, nombre: nombreVariable(x), detalle: x.nombre ? x.pregunta : "" }))} alElegir={(id) => { cerrar(); a.contar(v.id, id); }} />}</Ranura></p></div>;
 }
 
+/** La suma de varios números de un registro. */
+function Total({ e, v, acciones: a }) {
+  const poner = (suman) => a.variable(v.id, { suman }, `suman:${v.id}`), libres = e.variables.filter((x) => x.clase === "entero" && !v.suman.includes(x.id));
+  return <div className="definicion"><p className="frase">Suma de {v.suman.map((id, k) => <span key={id}>{k > 0 && (k === v.suman.length - 1 ? " y " : ", ")}<Ranura rotulo="Número que se suma" texto={nombreVariable(variableDe(e, id))}>{(cerrar) => <Menu rotulo="Número que se suma" valor={id} opciones={[{ id: "", nombre: "Quitar de la suma" }, variableDe(e, id), ...libres].map((x) => ({ id: x.id, nombre: x.id ? nombreVariable(x) : x.nombre }))} alElegir={(y) => { cerrar(); poner(y ? v.suman.map((z) => (z === id ? y : z)) : v.suman.filter((z) => z !== id)); }} />}</Ranura></span>)}{v.suman.length > 1 && "."}</p>
+    {libres.length > 0 && <p className="definicion__mas"><Ranura rotulo="Número que se añade" vacio={v.suman.length ? "Añadir número" : "elegir número"} clase={v.suman.length ? "ranura--mas" : ""}>{(cerrar) => <Menu rotulo="Número que se añade" opciones={libres.map((x) => ({ id: x.id, nombre: nombreVariable(x), detalle: x.nombre ? x.pregunta : "" }))} alElegir={(id) => { cerrar(); a.sumar(v.id, id); }} />}</Ranura></p>}
+    <p className="apagado">Una pregunta que no correspondía suma cero. Si falta una respuesta, no hay total.</p></div>;
+}
+
 /** El nombre se guarda al salir del campo y solo si sirve: a medio escribir puede coincidir con otro. */
 function NombreEnBase({ e, x, rotulo, renombrar }) {
   const [id, poner] = useState(x.id), usado = bloqueada(e, x.id), error = id === x.id ? "" : errorDeNombre(e, x, id);
@@ -95,9 +103,9 @@ const CLASES = { codigo: "Identificación", opciones: "Una opción", multiple: "
 export function EditorVariable({ e, v, acciones: a }) {
   const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e).get(v.id), saltos = posiblesSaltos(e, v.id), numericas = e.variables.filter((x) => x.clase === "entero"), nombre = nombreVariable(v);
   return <div className="editor">
-    {conOpciones(v) ? <Campo rotulo="Respuesta" nota={bloqueada(e, v.id) ? "No cambia: hay datos o una definición fijada" : ""}>{(p) => <select {...p} value={v.clase} disabled={bloqueada(e, v.id)} title={bloqueada(e, v.id) ? "Hay datos o una definición fijada" : undefined} onChange={(x) => a.clase(v.id, x.target.value)}>{["opciones", "multiple"].map((c) => <option key={c} value={c}>{CLASES[c]}</option>)}</select>}</Campo> : <p className="apagado">{esConteo(v) ? "Conteo" : v.resume ? "Resumen" : CLASES[v.clase]}</p>}
+    {conOpciones(v) ? <Campo rotulo="Respuesta" nota={bloqueada(e, v.id) ? "No cambia: hay datos o una definición fijada" : ""}>{(p) => <select {...p} value={v.clase} disabled={bloqueada(e, v.id)} title={bloqueada(e, v.id) ? "Hay datos o una definición fijada" : undefined} onChange={(x) => a.clase(v.id, x.target.value)}>{["opciones", "multiple"].map((c) => <option key={c} value={c}>{CLASES[c]}</option>)}</select>}</Campo> : <p className="apagado">{esConteo(v) ? "Conteo" : esTotal(v) ? "Total" : v.resume ? "Resumen" : CLASES[v.clase]}</p>}
     <Campo rotulo="Nombre de la variable"><input type="text" autoFocus={a.abrir === `variable:${v.id}`} onFocus={a.yaAbierta} value={v.nombre} placeholder={v.pregunta} onChange={(x) => poner({ nombre: x.target.value })} onBlur={() => a.nombrarColumna(v)} /></Campo>
-    {esConteo(v) ? <Conteo e={e} v={v} saltos={saltos} acciones={a} /> : v.clase === "calculada" ? <p className="frase">Se calcula como {["a", "op", "b"].map((k) => (k === "op" ? <Ranura key={k} rotulo="Operación" texto={OPERACIONES[v.op]}>{(cerrar) => <Menu rotulo="Operación" valor={v.op} opciones={[["div", "dividido entre"], ["por", "por"], ["mas", "más"], ["menos", "menos"]].map(([id, detalle]) => ({ id, nombre: OPERACIONES[id], detalle }))} alElegir={(op) => { poner({ op }); cerrar(); }} />}</Ranura>
+    {esConteo(v) ? <Conteo e={e} v={v} saltos={saltos} acciones={a} /> : esTotal(v) ? <Total e={e} v={v} acciones={a} /> : v.clase === "calculada" ? <p className="frase">Se calcula como {["a", "op", "b"].map((k) => (k === "op" ? <Ranura key={k} rotulo="Operación" texto={OPERACIONES[v.op]}>{(cerrar) => <Menu rotulo="Operación" valor={v.op} opciones={[["div", "dividido entre"], ["por", "por"], ["mas", "más"], ["menos", "menos"]].map(([id, detalle]) => ({ id, nombre: OPERACIONES[id], detalle }))} alElegir={(op) => { poner({ op }); cerrar(); }} />}</Ranura>
       : <span key={k}> <Ranura rotulo="Variable numérica" texto={variableDe(e, v[k]) ? nombreVariable(variableDe(e, v[k])) : ""}>{(cerrar) => <Menu rotulo="Variable numérica" valor={v[k]} opciones={numericas.map((x) => ({ id: x.id, nombre: nombreVariable(x) }))} alElegir={(id) => { poner({ [k]: id }); cerrar(); }} />}</Ranura> </span>))}</p>
       : v.resume ? <Resumen e={e} v={v} acciones={a} /> : <><Campo rotulo="Pregunta"><textarea rows={2} value={v.pregunta} onChange={(x) => poner({ pregunta: x.target.value.replace(/\n/g, " ") })} /></Campo>
         <Campo rotulo="Texto de ayuda"><input type="text" value={v.ayuda} onChange={(x) => poner({ ayuda: x.target.value })} /></Campo></>}

@@ -2,7 +2,7 @@
 //
 // Un valor tiene tres estados: hay dato, falta, o la pregunta no correspondía. Una condición sobre una pregunta que
 // no correspondía no se cumple. Una condición sobre un dato que falta queda sin resolver, no en falso.
-import { cifraEnTexto, esConteo, conOpciones, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
+import { cifraEnTexto, esConteo, esTotal, conOpciones, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
 
 const FALTA = { estado: "falta" }, NO = { estado: "no" };
 const operar = (op, a, b) => (op === "div" ? a / b : op === "por" ? a * b : op === "mas" ? a + b : a - b);
@@ -14,6 +14,7 @@ export function valorDe(e, r, id) {
   const abre = corresponde(e, r, v);
   if (abre !== true) return abre === false ? NO : FALTA;
   if (esConteo(v)) { const t = v.cuentan.map((c) => cumple(e, r, c)); return t.includes(null) ? FALTA : { estado: "dato", x: t.filter(Boolean).length }; }
+  if (esTotal(v)) { const t = v.suman.map((x) => valorDe(e, r, x)); return t.every((x) => x.estado === "no") ? NO : t.some((x) => x.estado === "falta") ? FALTA : { estado: "dato", x: t.reduce((s, x) => s + (x.x ?? 0), 0) }; }
   if (v.clase === "calculada") {
     const a = valorDe(e, r, v.a), b = valorDe(e, r, v.b);
     if (a.estado === "no" || b.estado === "no") return NO;
@@ -56,6 +57,7 @@ export function limites(e, r, id) {
   if (v.resume) { const x = origenDe(r, id).entre?.[id]; if (x) return x; const g = e.repeticiones?.find((y) => y.id === v.resume.grupo), son = g && v.resume.que === "cumplen" ? limites(e, r, g.veces)[1] : Infinity; return [v.minimo ?? 0, Math.min(son, v.maximo ?? Infinity)]; } // no pueden cumplir más de los que son
   if (v.clase !== "calculada") return [v.minimo ?? -Infinity, v.maximo ?? Infinity];
   if (esConteo(v)) { const t = v.cuentan.map((c) => cumple(e, r, c)), si = t.filter(Boolean).length; return [si, si + t.filter((x) => x === null).length]; }
+  if (esTotal(v)) return v.suman.map((x) => (valorDe(e, r, x).estado === "no" ? [0, 0] : limites(e, r, x))).reduce((s, x) => [s[0] + x[0], s[1] + x[1]], [0, 0]);
   const a = limites(e, r, v.a), b = limites(e, r, v.b);
   if (v.op === "div" && b[0] <= 0) return [-Infinity, Infinity];
   const t = a.flatMap((x) => b.map((y) => operar(v.op, x, y)));
