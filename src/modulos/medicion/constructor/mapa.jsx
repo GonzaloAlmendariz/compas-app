@@ -156,12 +156,12 @@ export function Mapa({ e, orden, sel, acciones: a }) {
         {b.seccion && cabeza(b)}{!cerradas.has(b.seccion?.id) && b.variables.map(nodo)}</Fragment>)}{(e.bases ?? []).map(deBase)}</ul></div>
       <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><NuevoIndicador e={e} orden={orden} a={a} /></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul>{!vista && <><IndicadoresSinVariables e={e} /><VariablesSinUso e={e} orden={orden} alCrear={(id) => a.elegir({ tipo: "i", id })} /></>}</div>
     </div>
-    {e.variables.length === 1 && <Inicio e={e} a={a} />}
+    {sinPreguntas(e) && <Inicio e={e} a={a} />}
   </section>;
 }
 
-/** Un estudio nuevo: solo el código y ningún indicador con contenido. */
-const sinEmpezar = (e) => e.variables.length === 1 && e.indicadores.every(sinContenido);
+/** Un estudio nuevo: solo el código, la fecha que ya viene puesta y ningún indicador con contenido. */
+const sinPreguntas = (e) => e.variables.every((v) => v.clase === "codigo" || v.id === e.fecha), sinEmpezar = (e) => sinPreguntas(e) && e.indicadores.every(sinContenido);
 /** Formas de empezar cuando el mapa está vacío. Se retira con la primera variable. */
 function Inicio({ e, a }) {
   const [archivo, abrir] = useState(null), [matriz, traer] = useState(false);

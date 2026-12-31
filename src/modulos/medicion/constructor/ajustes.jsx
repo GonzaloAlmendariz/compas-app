@@ -12,6 +12,7 @@ import { Boton, Campo } from "../../../ui/piezas.jsx";
 import { Historia, SolicitudesDe } from "../cambios.jsx";
 import { MasAjustes, NombreEnBase } from "./editor-comun.jsx";
 import { EditorVariable, Puntos, Respuestas, Tramos, Usos } from "./editores.jsx";
+import { AcercaDeKobo } from "../kobo.jsx";
 import { Observaciones } from "./observa.jsx";
 import { Condiciones } from "./ranura.jsx";
 import { Reglas } from "./reglas.jsx";
@@ -67,6 +68,7 @@ export function AjustesSeccion({ e, s, acciones: a }) {
 export function DelFormulario({ e, orden, errores, elegir, quitar, acciones: a }) {
   const l = enFormulario(e).filter((v) => sePregunta(v)), datos = (e.control ?? []).filter((c) => !["nota", "consentimiento"].includes(c.clase)), si = l.filter((v) => v.obligatoria).length, auto = e.variables.find((v) => v.clase === "codigo" && esAuto(v)), lugar = (x) => (x.variable ? { tipo: "v", id: x.variable } : x.seccion ? { tipo: "s", id: x.seccion } : x.control ? { tipo: "c", id: x.control } : null);
   return <div className="editor"><h2>Formulario</h2>
+    <p><AcercaDeKobo /></p>
     <dl className="datos"><div><dt>Obligatorias</dt><dd>{si + datos.filter((c) => c.obligatorio).length} de {l.length + datos.length}</dd></div>{auto && <div><dt>Código del registro</dt><dd><button type="button" className="boton boton--enlace" title="Cambiar el código" onClick={() => elegir({ tipo: "v", id: auto.id })}>Automático</button></dd></div>}</dl>
     {l.length > 0 && <div className="botones">{si < l.length && <Boton tipo="enlace" onClick={() => a.obligatorias(true)}>Todas obligatorias</Boton>}{si > 0 && <Boton tipo="enlace" onClick={() => a.obligatorias(false)}>Ninguna obligatoria</Boton>}</div>}
     {errores.length > 0 && <section><h3>Por completar</h3><ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul></section>}

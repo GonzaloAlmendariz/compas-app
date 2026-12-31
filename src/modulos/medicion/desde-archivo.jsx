@@ -21,6 +21,7 @@ export function conHoja(p, iHoja, fila, corte = null) {
   // Una sola fecha no da ninguna cuenta, pero ubica cada registro en su semana o en su mes
   return { ...p, iHoja, fila, corte, hoja, cols: p.continuo && fechas.length === 1 && !fechas[0].aviso && !/nacim|nacio/i.test(fechas[0].columna) ? cols.map((c) => (c === fechas[0] ? { ...c, usar: true } : c)) : cols };
 }
+/** Lo que se propone a partir de un archivo, antes de crear nada. */
 export async function leerPrevia(e, f) {
   const hojas = conColumnasPorMedicionSinEstandar(conHojasUnidas(e, hojasConDatos(leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())))));
   if (!hojas.length) throw new Error("El archivo no tiene registros");

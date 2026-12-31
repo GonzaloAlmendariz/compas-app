@@ -30,7 +30,7 @@ test("un estudio se guarda con contraseña, se abre en otro navegador y se puede
   assert.ok(!JSON.stringify(a.trabajo()).includes(CLAVE));
   const bytes = await new Promise((r) => { const l = new a.w.FileReader(); l.onload = () => r(new TextEncoder().encode(l.result)); l.readAsText(a.descargas.at(-1)); }); assert.deepEqual(a.errores, []); a.w.close();
 
-  const b = await abrirApp({ hash: "#inicio" });
+  const b = await abrirApp({ hash: "#estudios" });
   const cargar = (rotulo) => b.archivo(rotulo, "estudio-con-contrasena.json", bytes), abierto = async () => { for (let i = 0; i < 100 && b.d.querySelector("dialog"); i++) await b.espera(30); };
   await cargar("Archivo de un estudio"); await b.escribir("Contraseña", "otra clave larga"); await b.pulsar("Abrir archivo");
   for (let i = 0; i < 100 && !b.d.querySelector("dialog [role=alert]"); i++) await b.espera(30);
@@ -38,7 +38,7 @@ test("un estudio se guarda con contraseña, se abre en otro navegador y se puede
   await b.escribir("Contraseña", CLAVE); await b.pulsar("Abrir archivo"); await abierto();
   assert.equal(b.trabajo().estudio.nombre, "Agua segura");
   await cargar("Copia para unir"); await b.escribir("Contraseña", CLAVE); await b.pulsar("Abrir archivo"); await abierto();
-  assert.match(b.texto('[aria-label="Estudio"]'), /estudio-con-contrasena\.json/); assert.deepEqual(b.errores, []); b.w.close();
+  assert.match(b.texto('[aria-label="Copia del estudio"]'), /estudio-con-contrasena\.json/); assert.deepEqual(b.errores, []); b.w.close();
 });
 test("la copia de la evaluación con ficha se descarga con contraseña y se abre en otro navegador", async () => {
   const espera = async (x, si) => { for (let i = 0; i < 100 && !si(); i++) await x.espera(30); };

@@ -339,7 +339,7 @@ export function validarEstandar(e) {
     if (conFijo(v) && (v.b === null || (v.op === "div" && v.b === 0))) er(v.b === 0 ? `${n} no se puede dividir entre cero` : `Falta un número en ${n}`, calc);
     if (esTiempo(v) && ![v.a, v.b].every((x) => esFecha(variableDe(e, x)))) er(`Falta una fecha en ${n}`, calc);
     else if (esTiempo(v) && v.a === v.b) er(`${n} usa dos veces la misma fecha`, calc);
-    if (esTotal(v) && v.suman.length < 2 && variableDe(e, v.suman[0])?.clase !== "multiple") er(`${n} necesita dos números o más que sumar`, calc);
+    if (esTotal(v) && v.suman.length < 2 && !conOpciones(variableDe(e, v.suman[0]))) er(`${n} necesita dos números o más que sumar`, calc);
     if (esTotal(v) && v.suman.some((x) => !(pesoDe(v, x) > 0))) er(`En ${n}, cada peso debe ser un número mayor que cero`, calc);
     if (esTotal(v)) for (const o of v.suman.map((x) => variableDe(e, x)).filter((x) => conOpciones(x) && !conPuntos(x))) er(`En "${nombreVariable(o)}", una respuesta no tiene puntos y "${nombreVariable(v)}" los suma`, { variable: o.id });
     if (esConteo(v) && !v.cuentan.length) er(`Falta una condición en ${n}`, calc);

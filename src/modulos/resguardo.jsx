@@ -28,7 +28,7 @@ export class Resguardo extends Component {
           {pila.length > 0 && <Boton icono={Undo2} onClick={() => { deshacer(); otra(); }}>Deshacer el último cambio</Boton>}
           {!ENCARGO && !this.props.raiz && <Boton icono={House} onClick={() => { location.hash = "#inicio"; }}>Ir a Inicio</Boton>}
           {!ENCARGO && this.props.raiz && <Boton icono={FolderOpen} onClick={apartar}>Abrir el estudio de ejemplo</Boton>}</div>
-        {!ENCARGO && this.props.raiz && <p className="apagado">{this.state.lleno ? "No hay espacio en el navegador para conservar el estudio actual, así que no se abrió otro." : "El estudio actual queda en la lista de estudios de Inicio."}</p>}
+        {!ENCARGO && this.props.raiz && <p className="apagado">{this.state.lleno ? "No hay espacio en el navegador para conservar el estudio actual, así que no se abrió otro." : "El estudio actual queda en la lista de Estudios."}</p>}
         <details><summary>Detalle técnico</summary><p className="apagado">{String(error?.message ?? error)}</p></details>
       </div>
     );

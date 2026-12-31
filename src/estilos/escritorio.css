@@ -38,7 +38,7 @@
 /* Dos columnas: lo que se atiende a la izquierda y lo que se consulta a la derecha */
 @media screen and (min-width: 1360px) {
   .vista--dos .lista > .lista__fila { grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--e-4); align-items: center; } .vista--dos .lista > .lista__fila > :is(b, span):not(:last-child) { grid-column: 1; } .vista--dos .lista > .lista__fila > :last-child { grid-area: 1 / 2 / span 2; }
-  .app .vista--dos { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(400px, 1fr); align-content: start; align-items: start; } .vista--dos > :is(.encabezado, .camino, .aviso) { grid-column: 1 / -1; }
+  .app .vista--dos { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(400px, 1fr); align-content: start; align-items: start; } .vista--dos > :is(.encabezado, .camino, .aviso, .siguientes), .vista__columna:empty + .bloque { grid-column: 1 / -1; } .vista__columna:empty { display: none; }
 }
 /* Lista a la izquierda con su propio desplazamiento, y a la derecha el elemento elegido */
 @media screen and (min-width: 1000px) {
