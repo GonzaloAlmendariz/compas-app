@@ -1,6 +1,6 @@
 // Lo que se puede hacer con el estándar desde el mapa, la frase y el formulario. Todo cambio se puede deshacer.
 import { useCallback, useState } from "react";
-import { columnaPara, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
+import { colocar, colocarSeccion, columnaPara, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
 import { bloqueada, cambiarOpcion, conSaltos, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { idDesde } from "../../../dominio/util.js";
@@ -59,6 +59,7 @@ export function useAcciones(e, elegir) {
     duplicarVariable: (id) => { const r = duplicarVariable(e, id); cambiarEstudio({ variables: r.variables }, `"${r.copia.nombre}" añadida`); elegir({ tipo: "v", id: r.copia.id }); ponerAbrir(`variable:${r.copia.id}`); },
     duplicarIndicador: (id) => { const r = duplicarIndicador(e, id); cambiarEstudio({ indicadores: r.indicadores }, `"${r.copia.nombre}" añadido`); elegir({ tipo: "i", id: r.copia.id }); },
     mover: (id, paso) => ordenar(mover(e, id, paso), `mover:${id}`),
+    colocar: (id, destino, lado) => ordenar(id.startsWith("s:") ? colocarSeccion(e, id.slice(2), destino, lado) : colocar(e, id, destino, lado)),
     llevar: (id, seccion) => ordenar(llevar(e, id, seccion)),
     seccion: (id, c, junto = `${Object.keys(c)[0]}:${id}`) => cambiarEstudio((x) => ({ secciones: x.secciones.map((s) => (s.id === id ? { ...s, ...c } : s)) }), "", junto),
     nuevaSeccion: () => { const s = seccionNueva(e); cambiarEstudio((x) => ({ secciones: [...(x.secciones ?? []), s] }), "Sección añadida"); ponerAbrir(`seccion:${s.id}`); },

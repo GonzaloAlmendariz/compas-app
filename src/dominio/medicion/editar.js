@@ -107,6 +107,21 @@ export function moverSeccion(e, id, paso) {
   const vecinos = o.seccion ? resto.filter((v) => v.seccion === o.seccion) : [o];
   return probar(e, poner(resto, paso < 0 ? resto.indexOf(vecinos[0]) : resto.indexOf(vecinos.at(-1)) + 1, ...grupo));
 }
+/** Pone una pregunta junto a otra, en la sección de esa otra. El destino "s:id" es la cabeza de una sección: queda como su primera pregunta. */
+export function colocar(e, id, destino, lado) {
+  const v = variableDe(e, id), enSeccion = destino.startsWith("s:") && destino.slice(2), grupo = enSeccion ? e.variables.filter((x) => x.seccion === enSeccion && x !== v) : [];
+  if (enSeccion && !grupo.length) return v.seccion === enSeccion ? { variables: e.variables } : llevar(e, id, enSeccion);
+  const o = enSeccion ? grupo[0] : variableDe(e, destino), seccion = o.seccion ?? null, resto = sin(e.variables, v);
+  if (seccion && v.clase === "codigo") return { motivo: FUERA };
+  return probar(e, poner(resto, resto.indexOf(o) + (lado === "despues" && !enSeccion ? 1 : 0), (v.seccion ?? null) === seccion ? v : { ...v, seccion }));
+}
+/** Pone una sección entera antes o después de otra sección o de una pregunta suelta. */
+export function colocarSeccion(e, id, destino, lado) {
+  const grupo = e.variables.filter((v) => v.seccion === id), resto = sin(e.variables, ...grupo), otra = destino.startsWith("s:") ? destino.slice(2) : variableDe(e, destino)?.seccion, vecinos = otra ? resto.filter((v) => v.seccion === otra) : [variableDe(e, destino)];
+  if (otra === id) return { variables: e.variables };
+  if (!grupo.length || !vecinos.length) return { motivo: "La sección no tiene preguntas" };
+  return probar(e, poner(resto, lado === "antes" ? resto.indexOf(vecinos[0]) : resto.indexOf(vecinos.at(-1)) + 1, ...grupo));
+}
 export const seccionNueva = (e) => ({ id: idDesde("seccion 1", (e.secciones ?? []).map((s) => s.id)), nombre: "", si: null });
 /** Quita la sección y conserva sus preguntas. */
 export const retirarSeccion = (e, id) => ({ secciones: e.secciones.filter((s) => s.id !== id), variables: e.variables.map((v) => (v.seccion === id ? { ...v, seccion: null } : v)) });

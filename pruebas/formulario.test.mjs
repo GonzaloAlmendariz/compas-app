@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { revisarEstudio } from "../src/datos/almacen.js";
 import { emparejar } from "../src/datos/fuentes.js";
 import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
-import { llevar, motivoMover, mover, moverSeccion, renombrarOpcion, retirarOpcion, retirarSeccion, retirarVariable, saltosDeSeccion } from "../src/dominio/medicion/editar.js";
+import { colocar, colocarSeccion, llevar, motivoMover, mover, moverSeccion, renombrarOpcion, retirarOpcion, retirarSeccion, retirarVariable, saltosDeSeccion } from "../src/dominio/medicion/editar.js";
 import { cambiosDesdeFijada, conIndicador, cuenta, fijar, llega, metaEnTexto, necesarias, tramosDe, usos, validarEstandar, variableDe } from "../src/dominio/medicion/estandar.js";
 import { papel, valorDe } from "../src/dominio/medicion/evaluar.js";
 import { calcular, contraFijada, efectos } from "../src/dominio/medicion/indicador.js";
@@ -110,4 +110,17 @@ test("formulario: una pregunta numérica admite decimales si se dice", () => {
   const e = huertos(); e.variables[1] = { ...e.variables[1], decimales: true, tramos: [1, 2.5], cruce: true }; e.fuentes[0].filas[0].parcelas = 2.4; e.fuentes[0].filas[2].parcelas = 2.5;
   assert.deepEqual(validarEstandar(e), []); assert.deepEqual(ordenar(e).registros.slice(0, 3).map((r) => categoria(e, r, "parcelas")), ["De 1 a menos de 2.5", "De 1 a menos de 2.5", "De 2.5 a 9"]);
   assert.equal(xlsform(e, "1")[0].filas[4][0], "decimal");
+});
+test("formulario: una pregunta arrastrada toma la sección de su nueva vecina, si no rompe una condición", () => {
+  const e = huertos(), orden = (r) => r.variables.map((v) => `${v.id}${v.seccion ? "*" : ""}`).join(" ");
+  assert.equal(orden(colocar(e, "minutos", "riego", "antes")), "codigo parcelas minutos* riego*");
+  // Junto a "parcelas" sale de la sección. "riego" depende de "parcelas" por su sección y no puede quedar antes
+  assert.equal(orden(colocar(e, "minutos", "parcelas", "despues")), "codigo parcelas minutos riego*");
+  assert.match(colocar(e, "parcelas", "minutos", "despues").motivo, /depende de "Parcelas"/);
+  assert.match(colocar(e, "codigo", "riego", "antes").motivo, /fuera de las secciones/);
+  const x = { ...e, secciones: [...e.secciones, { id: "s2", nombre: "Otra", si: null }] }; assert.equal(colocar(x, "minutos", "s:s2").variables.find((v) => v.id === "minutos").seccion, "s2");
+  assert.equal(orden(colocar(e, "minutos", "s:s1")), "codigo parcelas minutos* riego*");
+  // La sección entera
+  assert.match(colocarSeccion(e, "s1", "parcelas", "antes").motivo, /depende de "Parcelas"/);
+  const libre = { ...e, secciones: [{ ...e.secciones[0], si: null }] }; assert.equal(orden(colocarSeccion(libre, "s1", "parcelas", "antes")), "codigo riego* minutos* parcelas");
 });
