@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { filtrar, useEstado } from "../estado/tienda.js";
 import { FiltroPeriodo, usePeriodo } from "./periodo.jsx";
 import { enPeriodo } from "../dominio/periodos.js";
-import { criteriosBajos, porRegion as agrupar, resultadosPosibles, resumir } from "../dominio/resumen.js";
+import { criteriosBajos, puntajePorSeccion, porRegion as agrupar, resultadosPosibles, resumir } from "../dominio/resumen.js";
 import { contar, decimal, porcentaje } from "../textos/formatos.js";
 import { Boton, Encabezado, Vacio } from "../ui/piezas.jsx";
 import { nombresDe } from "../dominio/ficha.js";
@@ -12,7 +12,7 @@ export function Regiones({ calculo, ir }) {
   const { trabajo: { ficha } } = useEstado(), { filtros } = usePeriodo(calculo);
   const lista = useMemo(() => calculo.productores.filter((p) => enPeriodo(p, filtros.periodo) && (!filtros.tipo || p.tipo === filtros.tipo)), [calculo, filtros.tipo, filtros.periodo]);
   const posibles = resultadosPosibles(ficha);
-  const nombres = nombresDe(ficha), total = resumir(lista, ficha), regiones = agrupar(lista, ficha), bajos = criteriosBajos(lista);
+  const nombres = nombresDe(ficha), total = resumir(lista, ficha), regiones = agrupar(lista, ficha), bajos = criteriosBajos(lista), secciones = puntajePorSeccion(lista, ficha);
   const abrir = (region, resultado = "") => { filtrar({ region, resultado, texto: "" }); ir("resultados"); };
   const mayor = Math.max(1, ...regiones.map((r) => r.total));
   return (
@@ -38,6 +38,16 @@ export function Regiones({ calculo, ir }) {
               <tfoot><tr><td>Todas</td><td /><td className="num">{total.total}</td><td className="num">{total.mediana === null ? "Sin puntaje" : decimal(total.mediana)}</td></tr></tfoot>
             </table>
           </section>
+          {secciones.length > 1 && <section className="bloque">
+            <div className="bloque__titulo"><h2>Puntaje por sección</h2><p>Promedio de 0 a 100 puntos entre las evaluaciones con la sección completa.</p></div>
+            <table className="tabla tabla--criterios">
+              <thead><tr><th>Sección</th><th>Promedio</th><th className="num">Evaluaciones</th></tr></thead>
+              <tbody>{secciones.map((s) => (
+                <tr key={s.id}><td>{s.nombre}<span className="fila__apoyo">{s.parte}</span></td>
+                  <td><div className="medida"><div><i style={{ width: `${s.promedio}%` }} /></div><b>{decimal(s.promedio)}</b></div></td><td className="num">{s.base}</td></tr>
+              ))}</tbody>
+            </table>
+          </section>}
           <section className="bloque">
             <div className="bloque__titulo"><h2>Criterios con menor puntaje</h2><p>Promedio de 0 a 100 puntos entre quienes respondieron.</p></div>
             <table className="tabla tabla--criterios">

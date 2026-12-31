@@ -54,7 +54,10 @@ export function barrasDelConsolidado(filas, columna) {
   const l = tonos(filas); return Array.from({ length: Math.ceil(l.length / POR_GRAFICO) }, (_, i) => l.slice(i * POR_GRAFICO, (i + 1) * POR_GRAFICO)).map((x) => ({ g: graficoRespuestas(x, 9, columna), cm: 1.5 + x.length * 0.75, px: 75 + x.length * 28, texto: x.map((f) => `${f.nombre}: ${f.partes.map((y) => `${y.rotulo}, ${d1(y.pct)} %`).join("; ")}`).join(". ") }));
 }
 export const barrasDeCriterios = (m) => ({ g: graficoBarras(m.bajos.map((x) => [x.criterio.texto, x.promedio]), "Criterio", ["Promedio"]), cm: 1 + m.bajos.length * 0.85, px: 38 + m.bajos.length * 32, texto: m.bajos.map((x) => `${x.criterio.texto}: ${d1(x.promedio)}`).join("; ") });
+/** Puntaje por sección, partido si la ficha tiene muchas. */
+export const barrasDeSecciones = (m) => Array.from({ length: Math.ceil(m.secciones.length / POR_GRAFICO) }, (_, i) => m.secciones.slice(i * POR_GRAFICO, (i + 1) * POR_GRAFICO)).map((l) => ({ g: graficoBarras(l.map((x) => [x.nombre, x.promedio]), "Sección", ["Promedio"]), cm: 1 + l.length * 0.85, px: 38 + l.length * 32, texto: l.map((x) => `${x.nombre}: ${d1(x.promedio)}`).join("; ") }));
 export const NOTAS = {
+  secciones: (m) => `Promedio de 0 a 100 puntos entre las evaluaciones con la sección completa. Base: ${m.secciones.map((x) => `${x.nombre}, ${x.base}`).join("; ")}.`,
   cruce: (filas) => `Porcentaje de evaluaciones. Base: ${filas.map((f) => `${f.nombre}, ${f.total}`).join("; ")}.`,
   bajos: (m) => `Promedio de 0 a 100 puntos entre quienes respondieron. Base, en el mismo orden: ${m.bajos.map((x) => x.base).join(", ")}.`,
   pesos: "El peso de cada sección es dentro de su parte y de su tipo. Lo que no aplica sale del cálculo y su peso se reparte.",
@@ -72,6 +75,7 @@ export function escribirConsolidado(m, hoy) {
     INDICE, nuevaPagina("Resumen ejecutivo"), bloqueDeCifras(cifrasDelConsolidado(m)), p(m.oraciones.join(" "), { antes: 200 }), textoDelEquipo(m.textos.resumen, "resumen ejecutivo"),
     ...(m.tipos.length > 1 ? cruce(porTipo(m), columnaTipo(m), m.tipos) : []), nuevaPagina(porRegion(m)), ...cruce("", m.nombres.region, m.regiones),
     h1("Criterios críticos incumplidos"), T.criticos ? tabla([ANCHO - 3000, 1500, 1500], T.criticos, { cabeza: 1 }) : p(NOTAS.sinCriticos),
+    ...(m.secciones.length > 1 ? [h1("Puntaje por sección"), ...barrasDeSecciones(m).map(dibujo), nota(NOTAS.secciones(m))] : []),
     ...(m.bajos.length ? [h1("Criterios con menor puntaje"), dibujo(barrasDeCriterios(m)), nota(NOTAS.bajos(m))] : []),
     ...(X ? [nuevaPagina(X.titulo), p(X.base), ...barrasDelConsolidado(X.partes, "Periodo").map(dibujo), nota(`Porcentaje de evaluaciones. Base en cada periodo: ${m.cambio.n}.`), p(X.puntaje), h2("Paso de un resultado a otro"), tabla([ANCHO - kx * (X.pasos[0].length - 1), ...X.pasos[0].slice(1).map(() => kx)], X.pasos, { cabeza: 1 }), chica(X.notaPasos), ...(X.criterios ? [h2("Criterios que más cambian"), tabla([ANCHO - 4000, 1000, 1000, 1000, 1000], X.criterios, { cabeza: 1 }), chica(X.notaCriterios)] : [])] : []),
     ...(plan ? [h1("Plan de mejora"), ...plan.textos.map((x) => p(x)), ...(plan.tabla ? [tabla([ANCHO - 1500, 1500], plan.tabla, { cabeza: 1 })] : [])] : []),

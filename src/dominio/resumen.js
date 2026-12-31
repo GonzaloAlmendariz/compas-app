@@ -41,6 +41,14 @@ export function criteriosBajos(productores, cuantos = 5) {
     .sort((a, b) => a.promedio - b.promedio || b.base - a.base || a.criterio.texto.localeCompare(b.criterio.texto, "es")).slice(0, cuantos);
 }
 
+/** Promedio de cada sección, en el orden de la ficha, entre las evaluaciones que la tienen completa. abiertas: cuántas no entran porque les falta un dato. */
+export function puntajePorSeccion(productores, ficha) {
+  const m = new Map(ficha.secciones.map((s) => [s.id, { seccion: s, puntos: [], abiertas: 0 }])), rotulo = (t) => ficha.catalogos.tipo.find((x) => x.valor === t)?.rotulo ?? t;
+  for (const p of productores) for (const parte of p.evaluacion.partes) for (const s of parte.secciones) { const a = m.get(s.seccion.id); if (s.puntaje !== null) a.puntos.push(s.puntaje); else if (s.pendiente) a.abiertas++; }
+  const veces = (n) => ficha.secciones.filter((s) => s.nombre === n).length;
+  return ficha.partes.flatMap((p) => [...m.values()].filter((a) => a.seccion.parte === p.id && a.puntos.length).map((a) => ({ id: a.seccion.id, parte: p.nombre, nombre: a.seccion.nombre + (veces(a.seccion.nombre) > 1 ? ` (${a.seccion.tipos?.length ? a.seccion.tipos.map(rotulo).join(", ") : p.nombre})` : ""), base: a.puntos.length, abiertas: a.abiertas, promedio: redondear(suma(a.puntos) / a.puntos.length) })));
+}
+
 /** Qué pasaría con los resultados al cambiar la ficha. */
 export function impacto(antes, despues, fichaAntes, fichaDespues) {
   const nombre = (f, id) => resultadosPosibles(f).find((r) => r.id === id)?.nombre ?? id;

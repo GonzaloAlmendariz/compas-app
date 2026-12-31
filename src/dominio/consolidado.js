@@ -2,7 +2,7 @@
 import { oracionesDeFicha } from "./medicion/oraciones.js";
 import { citador } from "./citas.js";
 import { ESTADOS, nivelDe } from "./evaluar.js";
-import { criteriosBajos, resultadosPosibles, resumir } from "./resumen.js";
+import { criteriosBajos, puntajePorSeccion, resultadosPosibles, resumir } from "./resumen.js";
 import { contactosEn } from "./medicion/personales.js";
 import { resumenDePlanes } from "./mejoras.js";
 import { cambioEntre } from "./periodos.js";
@@ -66,7 +66,7 @@ export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy =
   const sinPuntaje = n - general.conPuntaje;
   return conTextosDeFicha({
     estudio: ficha.nombre, tipo: "Informe consolidado de evaluación", version: ficha.version, ejemplo: Boolean(ejemplo || ficha.ejemplo), filtros, periodo, cambio, planes: resumenDePlanes(lista), previas: cambio && resumenDePlanes(lista.map((p) => p.anterior).filter((p) => p && antes.lista.includes(p))), nombres: nombresDe(ficha), general, regiones: por(lista, ficha, "region", "Sin dato"), tipos: por(lista, ficha, "tipo", "Sin dato"),
-    criticos, bajos: criteriosBajos(lista, 8), rango: { minimo, maximo }, desde: fechas[0] ?? "", hasta: fechas.at(-1) ?? "", porRevisar, corregidos,
+    criticos, bajos: criteriosBajos(lista, 8), secciones: puntajePorSeccion(lista, ficha), rango: { minimo, maximo }, desde: fechas[0] ?? "", hasta: fechas.at(-1) ?? "", porRevisar, corregidos,
     oraciones: [`Hay ${n1(n, "evaluación", "evaluaciones")}. ${pc(alto.n, n)} ${alto.n === 1 ? "tiene" : "tienen"} el resultado "${alto.rotulo}".`,
       ...(general.mediana === null ? [] : [`La mediana del puntaje es ${general.mediana.toFixed(1)} de 100, entre ${n1(general.conPuntaje, "evaluación", "evaluaciones")} con puntaje completo.`]),
       ...(cuenta[ESTADOS.CRITICO] ? [`${pc(cuenta[ESTADOS.CRITICO], n)} ${cuenta[ESTADOS.CRITICO] === 1 ? "incumple" : "incumplen"} al menos un criterio crítico.`] : []),

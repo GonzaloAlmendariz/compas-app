@@ -28,6 +28,7 @@ export function laminasDelConsolidado(m, hoy) {
     }
   }
   for (const [f, sigue] of partido(m.criticos, CRITERIOS)) { const s = nueva(); titulo(s, `Criterios críticos incumplidos${sigue}`); s.tabla(64, 136, [AN - 128 - 400, 200, 200], [["Criterio", "Incumplen", "Respondieron"], ...f.map((x) => [x.texto, `${x.n}\n${d1((100 * x.n) / x.base)}\u00a0%`, x.base])], 72, { hasta: 640 }); pie(s, 64, base); }
+  if (m.secciones.length > 1) for (const [f, sigue] of partido(m.secciones, 12)) { const s = nueva(), h = Math.min(440, 40 + f.length * 64); titulo(s, `Puntaje por sección${sigue}`); s.grafico(56, 130, AN - 112, h, graficoBarras(f.map((x) => [x.nombre, x.promedio]), "Sección", ["Promedio"], 13), f.map((x) => `${x.nombre}: ${d1(x.promedio)}`).join("; ")); s.texto(64, 140 + h, AN - 128, 60, [[[NOTAS.secciones({ secciones: f }), 16, C.tinta2]]]); pie(s, 64, base); }
   if (m.bajos.length) { const s = nueva(), h = Math.min(480, 40 + m.bajos.length * 64); titulo(s, "Criterios con menor puntaje"); s.grafico(56, 130, AN - 112, h, graficoBarras(m.bajos.map((x) => [x.criterio.texto, x.promedio]), "Criterio", ["Promedio"], 13), m.bajos.map((x) => `${x.criterio.texto}: ${d1(x.promedio)}`).join("; ")); s.texto(64, 140 + h, AN - 128, 40, [[[`Promedio de 0 a 100 puntos entre quienes respondieron. Base, en el mismo orden: ${m.bajos.map((x) => x.base).join(", ")}.`, 16, C.tinta2]]]); pie(s, 64, base); }
   if (m.cambio) {
     const X = piezasDelCambio(m.cambio), s = nueva(); titulo(s, X.titulo);

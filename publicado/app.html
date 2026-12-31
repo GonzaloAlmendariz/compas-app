@@ -19278,6 +19278,16 @@ p > .boton--enlace { min-height: 24px; }
     }
     return [...m.values()].map((a) => ({ ...a, base: a.puntos.length, promedio: redondear(suma(a.puntos) / a.puntos.length) })).sort((a, b) => a.promedio - b.promedio || b.base - a.base || a.criterio.texto.localeCompare(b.criterio.texto, "es")).slice(0, cuantos2);
   }
+  function puntajePorSeccion(productores, ficha) {
+    const m = new Map(ficha.secciones.map((s) => [s.id, { seccion: s, puntos: [], abiertas: 0 }])), rotulo2 = (t) => ficha.catalogos.tipo.find((x2) => x2.valor === t)?.rotulo ?? t;
+    for (const p2 of productores) for (const parte3 of p2.evaluacion.partes) for (const s of parte3.secciones) {
+      const a = m.get(s.seccion.id);
+      if (s.puntaje !== null) a.puntos.push(s.puntaje);
+      else if (s.pendiente) a.abiertas++;
+    }
+    const veces = (n3) => ficha.secciones.filter((s) => s.nombre === n3).length;
+    return ficha.partes.flatMap((p2) => [...m.values()].filter((a) => a.seccion.parte === p2.id && a.puntos.length).map((a) => ({ id: a.seccion.id, parte: p2.nombre, nombre: a.seccion.nombre + (veces(a.seccion.nombre) > 1 ? ` (${a.seccion.tipos?.length ? a.seccion.tipos.map(rotulo2).join(", ") : p2.nombre})` : ""), base: a.puntos.length, abiertas: a.abiertas, promedio: redondear(suma(a.puntos) / a.puntos.length) })));
+  }
   function impacto(antes, despues, fichaAntes, fichaDespues) {
     const nombre = (f, id) => resultadosPosibles(f).find((r2) => r2.id === id)?.nombre ?? id;
     const previo2 = new Map(antes.map((p2) => [p2.id, p2]));
@@ -33708,7 +33718,9 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
     return Array.from({ length: Math.ceil(l.length / POR_GRAFICO) }, (_, i2) => l.slice(i2 * POR_GRAFICO, (i2 + 1) * POR_GRAFICO)).map((x2) => ({ g: graficoRespuestas(x2, 9, columna2), cm: 1.5 + x2.length * 0.75, px: 75 + x2.length * 28, texto: x2.map((f) => `${f.nombre}: ${f.partes.map((y) => `${y.rotulo}, ${d1(y.pct)} %`).join("; ")}`).join(". ") }));
   }
   var barrasDeCriterios = (m) => ({ g: graficoBarras(m.bajos.map((x2) => [x2.criterio.texto, x2.promedio]), "Criterio", ["Promedio"]), cm: 1 + m.bajos.length * 0.85, px: 38 + m.bajos.length * 32, texto: m.bajos.map((x2) => `${x2.criterio.texto}: ${d1(x2.promedio)}`).join("; ") });
+  var barrasDeSecciones = (m) => Array.from({ length: Math.ceil(m.secciones.length / POR_GRAFICO) }, (_, i2) => m.secciones.slice(i2 * POR_GRAFICO, (i2 + 1) * POR_GRAFICO)).map((l) => ({ g: graficoBarras(l.map((x2) => [x2.nombre, x2.promedio]), "Sección", ["Promedio"]), cm: 1 + l.length * 0.85, px: 38 + l.length * 32, texto: l.map((x2) => `${x2.nombre}: ${d1(x2.promedio)}`).join("; ") }));
   var NOTAS = {
+    secciones: (m) => `Promedio de 0 a 100 puntos entre las evaluaciones con la sección completa. Base: ${m.secciones.map((x2) => `${x2.nombre}, ${x2.base}`).join("; ")}.`,
     cruce: (filas2) => `Porcentaje de evaluaciones. Base: ${filas2.map((f) => `${f.nombre}, ${f.total}`).join("; ")}.`,
     bajos: (m) => `Promedio de 0 a 100 puntos entre quienes respondieron. Base, en el mismo orden: ${m.bajos.map((x2) => x2.base).join(", ")}.`,
     pesos: "El peso de cada sección es dentro de su parte y de su tipo. Lo que no aplica sale del cálculo y su peso se reparte.",
@@ -33741,6 +33753,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
       ...cruce("", m.nombres.region, m.regiones),
       h1("Criterios críticos incumplidos"),
       T2.criticos ? tabla2([ANCHO - 3e3, 1500, 1500], T2.criticos, { cabeza: 1 }) : p(NOTAS.sinCriticos),
+      ...m.secciones.length > 1 ? [h1("Puntaje por sección"), ...barrasDeSecciones(m).map(dibujo), nota(NOTAS.secciones(m))] : [],
       ...m.bajos.length ? [h1("Criterios con menor puntaje"), dibujo(barrasDeCriterios(m)), nota(NOTAS.bajos(m))] : [],
       ...X2 ? [nuevaPagina(X2.titulo), p(X2.base), ...barrasDelConsolidado(X2.partes, "Periodo").map(dibujo), nota(`Porcentaje de evaluaciones. Base en cada periodo: ${m.cambio.n}.`), p(X2.puntaje), h2("Paso de un resultado a otro"), tabla2([ANCHO - kx * (X2.pasos[0].length - 1), ...X2.pasos[0].slice(1).map(() => kx)], X2.pasos, { cabeza: 1 }), chica(X2.notaPasos), ...X2.criterios ? [h2("Criterios que más cambian"), tabla2([ANCHO - 4e3, 1e3, 1e3, 1e3, 1e3], X2.criterios, { cabeza: 1 }), chica(X2.notaCriterios)] : []] : [],
       ...plan ? [h1("Plan de mejora"), ...plan.textos.map((x2) => p(x2)), ...plan.tabla ? [tabla2([ANCHO - 1500, 1500], plan.tabla, { cabeza: 1 })] : []] : [],
@@ -33801,6 +33814,13 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
 ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72, { hasta: 640 });
       pie(s, 64, base);
     }
+    if (m.secciones.length > 1) for (const [f, sigue] of partido(m.secciones, 12)) {
+      const s = nueva(), h = Math.min(440, 40 + f.length * 64);
+      titulo(s, `Puntaje por sección${sigue}`);
+      s.grafico(56, 130, AN - 112, h, graficoBarras(f.map((x2) => [x2.nombre, x2.promedio]), "Sección", ["Promedio"], 13), f.map((x2) => `${x2.nombre}: ${d12(x2.promedio)}`).join("; "));
+      s.texto(64, 140 + h, AN - 128, 60, [[[NOTAS.secciones({ secciones: f }), 16, COLOR.tinta2]]]);
+      pie(s, 64, base);
+    }
     if (m.bajos.length) {
       const s = nueva(), h = Math.min(480, 40 + m.bajos.length * 64);
       titulo(s, "Criterios con menor puntaje");
@@ -33839,6 +33859,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72, { hasta: 640 });
   var ESTILOS3 = `.apilada{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:12px;align-items:center;padding:4px 0}.partes{display:flex;height:26px;gap:2px}.partes i{display:flex;align-items:center;justify-content:center;min-width:2px;font-style:normal;font-size:13px;font-weight:600;border-radius:2px;overflow:hidden}.muestra{width:12px;height:12px;border-radius:2px}.criterio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px 110px;gap:12px;align-items:center;padding:4px 0}.criterio strong{font-weight:600}.bloque details{margin-top:12px}.bloque h4{margin-top:20px}.bloque .cruce h4{margin-top:0}
 @media(max-width:760px){.apilada{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.apilada .partes{grid-area:2/1/3/3}.criterio{grid-template-columns:minmax(0,1fr) 48px;gap:2px 10px}.criterio>span:first-child{grid-area:1/1/2/3}.criterio .apagado{grid-area:3/1/4/3}}
 @media print{.apilada,.criterio{break-inside:avoid}}`;
+  var barra2 = (nombre, x2, base) => `<div class="criterio"><span>${e2(nombre)}</span><span class="pista" aria-hidden="true"><i class="ultima" style="left:0;width:${x2}%"></i></span><strong>${d13(x2)}</strong><span class="apagado">${base}</span></div>`;
   function escribirLecturaFicha(m, hoy) {
     const T2 = tablasDelConsolidado(m), X2 = m.cambio && piezasDelCambio(m.cambio), P2 = piezasDelPlan(m), [alto, ...resto] = cifrasDelConsolidado(m);
     return pagina({ aspecto: m.aspecto, titulo: m.estudio, estilos: ESTILOS3, lineas: ["Resultados de la evaluación", [m.periodo && `Periodo: ${m.periodo}`, m.filtros, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")], cuerpo: (de2) => {
@@ -33846,7 +33867,8 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72, { hasta: 640 });
       return `${bloque2("Resumen", `<div class="cifras">${[alto, ...resto].map(([n3, v, nota2], i2) => `<div${i2 ? "" : ' class="es-ultima"'}><span>${e2(n3)}</span><strong>${e2(v)}</strong><small>${e2(nota2)}</small></div>`).join("")}</div>${m.textos.resumen ? `<div class="texto">${parrafos(m.textos.resumen)}</div>` : ""}`)}
 ${bloque2("Resultados", `<div class="cruces">${cruce(m.nombres.region, m.regiones)}${m.tipos.length > 1 ? cruce(m.nombres.tipo, m.tipos) : ""}</div>`)}
 ${X2 ? bloque2(X2.titulo, `<p>${e2(X2.base)}</p>${apiladas(X2.partes.map((x2) => ({ ...x2, total: m.cambio.n })), "Periodo", de2)}<p>${e2(X2.puntaje)}</p><details><summary>Paso de un resultado a otro</summary>${tabla4(X2.pasos)}<p class="nota">${e2(X2.notaPasos)}</p></details>${X2.criterios ? `<h4>Criterios que más cambian</h4>${tabla4(X2.criterios)}<p class="nota">${e2(X2.notaCriterios)}</p>` : ""}`) : ""}
-${bloque2("Criterios con menor puntaje", m.bajos.length ? `${m.bajos.map((x2) => `<div class="criterio"><span>${e2(x2.criterio.texto)}</span><span class="pista" aria-hidden="true"><i class="ultima" style="left:0;width:${x2.promedio}%"></i></span><strong>${d13(x2.promedio)}</strong><span class="apagado">${n14(x2.base, "respuesta", "respuestas")}</span></div>`).join("")}<p class="nota">Promedio de 0 a 100 puntos entre quienes respondieron.</p>` : "")}
+${m.secciones.length > 1 ? bloque2("Puntaje por sección", `${m.secciones.map((x2) => barra2(x2.nombre, x2.promedio, n14(x2.base, "evaluación", "evaluaciones"))).join("")}<p class="nota">Promedio de 0 a 100 puntos entre las evaluaciones con la sección completa.</p>`) : ""}
+${bloque2("Criterios con menor puntaje", m.bajos.length ? `${m.bajos.map((x2) => barra2(x2.criterio.texto, x2.promedio, n14(x2.base, "respuesta", "respuestas"))).join("")}<p class="nota">Promedio de 0 a 100 puntos entre quienes respondieron.</p>` : "")}
 ${bloque2("Criterios críticos incumplidos", T2.criticos ? tabla4(T2.criticos) : `<p>${NOTAS.sinCriticos}</p>`)}
 ${P2 ? bloque2("Plan de mejora", `${P2.textos.map((x2) => `<p>${e2(x2)}</p>`).join("")}${P2.tabla ? tabla4(P2.tabla) : ""}`) : ""}
 ${bloque2("Conclusiones", m.textos.conclusiones && parrafos(m.textos.conclusiones))}${bloque2("Recomendaciones", m.textos.recomendaciones && parrafos(m.textos.recomendaciones))}
@@ -33926,6 +33948,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
       tipos: por(lista2, ficha, "tipo", "Sin dato"),
       criticos,
       bajos: criteriosBajos(lista2, 8),
+      secciones: puntajePorSeccion(lista2, ficha),
       rango: { minimo, maximo },
       desde: fechas[0] ?? "",
       hasta: fechas.at(-1) ?? "",
@@ -34319,6 +34342,11 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
         /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("h3", { children: "Criterios críticos incumplidos" }),
         T2.criticos ? /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Tabla, { filas: T2.criticos }) : /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("p", { children: NOTAS.sinCriticos })
       ] }),
+      m.secciones.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("h3", { children: "Puntaje por sección" }),
+        barrasDeSecciones(m).map((x2, i2) => /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Figura, { g: x2.g, w: 642, h: x2.px, texto: x2.texto }, i2)),
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("p", { className: "nota", children: NOTAS.secciones(m) })
+      ] }),
       b && /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("section", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("h3", { children: "Criterios con menor puntaje" }),
         /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Figura, { g: b.g, w: 642, h: b.px, texto: b.texto }),
@@ -34455,7 +34483,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
     const { trabajo: { ficha } } = useEstado(), { filtros } = usePeriodo(calculo2);
     const lista2 = (0, import_react57.useMemo)(() => calculo2.productores.filter((p2) => enPeriodo(p2, filtros.periodo) && (!filtros.tipo || p2.tipo === filtros.tipo)), [calculo2, filtros.tipo, filtros.periodo]);
     const posibles2 = resultadosPosibles(ficha);
-    const nombres = nombresDe(ficha), total = resumir2(lista2, ficha), regiones = porRegion(lista2, ficha), bajos = criteriosBajos(lista2);
+    const nombres = nombresDe(ficha), total = resumir2(lista2, ficha), regiones = porRegion(lista2, ficha), bajos = criteriosBajos(lista2), secciones = puntajePorSeccion(lista2, ficha);
     const abrir2 = (region, resultado2 = "") => {
       filtrar({ region, resultado: resultado2, texto: "" });
       ir("resultados");
@@ -34506,6 +34534,30 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
               /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("td", { className: "num", children: total.total }),
               /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("td", { className: "num", children: total.mediana === null ? "Sin puntaje" : decimal(total.mediana) })
             ] }) })
+          ] })
+        ] }),
+        secciones.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("section", { className: "bloque", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("div", { className: "bloque__titulo", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("h2", { children: "Puntaje por sección" }),
+            /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("p", { children: "Promedio de 0 a 100 puntos entre las evaluaciones con la sección completa." })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("table", { className: "tabla tabla--criterios", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("th", { children: "Sección" }),
+              /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("th", { children: "Promedio" }),
+              /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("th", { className: "num", children: "Evaluaciones" })
+            ] }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("tbody", { children: secciones.map((s) => /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("td", { children: [
+                s.nombre,
+                /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("span", { className: "fila__apoyo", children: s.parte })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("div", { className: "medida", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("i", { style: { width: `${s.promedio}%` } }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("b", { children: decimal(s.promedio) })
+              ] }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("td", { className: "num", children: s.base })
+            ] }, s.id)) })
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("section", { className: "bloque", children: [

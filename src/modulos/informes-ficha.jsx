@@ -5,7 +5,7 @@ import { CampoConCifras } from "../ui/campo-cifras.jsx";
 import { memo, useDeferredValue, useMemo, useRef } from "react";
 import { comprimir } from "../datos/comprimir.js";
 import { colorLegible, urlDeLogo } from "../datos/aspecto.js";
-import { barrasDeCriterios, barrasDelConsolidado, cifrasDelConsolidado, escribirConsolidado, NOTAS, piezasDelCambio, piezasDelPlan, tablasDelConsolidado, porTipo, porRegion, columnaTipo } from "../datos/consolidado-docx.js";
+import { barrasDeCriterios, barrasDeSecciones, barrasDelConsolidado, cifrasDelConsolidado, escribirConsolidado, NOTAS, piezasDelCambio, piezasDelPlan, tablasDelConsolidado, porTipo, porRegion, columnaTipo } from "../datos/consolidado-docx.js";
 import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../datos/consolidado-pptx.js";
 import { escribirLecturaFicha } from "../datos/lectura-ficha-html.js";
 import { enVisor } from "../datos/descargas.js";
@@ -52,6 +52,7 @@ const Hoja = memo(function Hoja({ m, hoy }) {
       {m.tipos.length > 1 && <section><h3>{porTipo(m)}</h3><Cruce T={T} columna={columnaTipo(m)} filas={m.tipos} /></section>}
       <section className="pagina"><h3>{porRegion(m)}</h3><Cruce T={T} columna={m.nombres.region} filas={m.regiones} /></section>
       <section><h3>Criterios críticos incumplidos</h3>{T.criticos ? <Tabla filas={T.criticos} /> : <p>{NOTAS.sinCriticos}</p>}</section>
+      {m.secciones.length > 1 && <section><h3>Puntaje por sección</h3>{barrasDeSecciones(m).map((x, i) => <Figura key={i} g={x.g} w={642} h={x.px} texto={x.texto} />)}<p className="nota">{NOTAS.secciones(m)}</p></section>}
       {b && <section><h3>Criterios con menor puntaje</h3><Figura g={b.g} w={642} h={b.px} texto={b.texto} /><p className="nota">{NOTAS.bajos(m)}</p></section>}
       {X && <section className="pagina"><h3>{X.titulo}</h3><p>{X.base}</p>{barrasDelConsolidado(X.partes, "Periodo").map((y, i) => <Figura key={i} g={y.g} w={642} h={y.px} texto={y.texto} />)}<p className="nota">Porcentaje de evaluaciones. Base en cada periodo: {m.cambio.n}.</p><p>{X.puntaje}</p>
         <h4>Paso de un resultado a otro</h4><Tabla filas={X.pasos} /><p className="nota">{X.notaPasos}</p>

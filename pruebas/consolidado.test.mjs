@@ -55,7 +55,7 @@ test("consolidado en la app: vista previa con filtros, textos que se guardan y d
   const a = await abrirApp(), leer = () => JSON.parse(a.w.localStorage.getItem("compas.trabajo")).informeFicha;
   await a.escribir("Región", "Ladera"); await a.pulsar("Descargar resultados"); await a.pulsar("Abrir Informes"); assert.match(a.texto(".columna"), /Incluye 8 evaluaciones de 48\. Región: Ladera\./); assert.match(a.texto(".impreso"), /Región: Ladera.*0 de 8/); await a.pulsar("Quitar filtros"); assert.match(a.texto(".impreso"), /19 de 48/);
   await a.escribir("Conclusiones", "Texto del equipo"); assert.equal(leer().textos.conclusiones, "Texto del equipo"); await a.espera(150); assert.match(a.texto(".impreso"), /Texto del equipo/); assert.ok(!/Pendiente: conclusiones/.test(a.texto(".impreso")));
-  await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-consolidado-.*\.docx$/); await a.pulsar("Presentación"); assert.equal(a.d.querySelectorAll(".lamina").length, 10); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /^presentacion-consolidada-.*\.pptx$/); assert.deepEqual(a.errores, []);
+  await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-consolidado-.*\.docx$/); await a.pulsar("Presentación"); assert.equal(a.d.querySelectorAll(".lamina").length, 11); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /^presentacion-consolidada-.*\.pptx$/); assert.deepEqual(a.errores, []);
 });
 
 test("consolidado: el mismo resultado aunque los registros lleguen en otro orden", async () => {
@@ -67,4 +67,11 @@ test("consolidado: el mismo resultado aunque los registros lleguen en otro orden
   const m = de(base), sin = m.casos.filter((x) => x.codigo === "Sin código"); assert.ok(sin.length > 5);
   for (const otro of [[...base].reverse(), [...base].sort((a, b) => a.uuid.localeCompare(b.uuid)), [...base.slice(40), ...base.slice(0, 40)]]) assert.deepEqual(de(otro), m);
   const clave = (x) => `${x.region}|${x.tipo}|${x.fecha}`; assert.deepEqual(sin.map(clave), sin.map(clave).sort((a, b) => a.localeCompare(b, "es"))); // sin código: región, tipo y fecha
+});
+test("puntaje por sección: solo las evaluaciones que la tienen completa", () => {
+  const [s] = FICHA.secciones, F = { ...FICHA, secciones: [{ ...s, peso: 60, criterios: s.criterios.slice(0, 2) }, { ...s, id: "t", nombre: "Dos", peso: 40, criterios: s.criterios.slice(2) }] }, m = consolidado(F, procesar(F, { registros: REGISTROS }, HOY).productores, { hoy: HOY });
+  // Uno (x, y): 100, 100, 0, 100, 100 y 100, promedio 83.3. Dos (z, w): 100, 50, 100 y 50, promedio 75. A P-5 y P-6 les falta un dato de la segunda
+  assert.deepEqual(m.secciones.map((x) => [x.nombre, x.base, x.abiertas, x.promedio.toFixed(1)]), [["Uno", 6, 0, "83.3"], ["Dos", 4, 2, "75.0"]]);
+  const t = strFromU8(unzipSync(escribirConsolidado(m, HOY))["word/document.xml"]); assert.match(t, /Puntaje por sección/); assert.match(t, /Base: Uno, 6; Dos, 4\./); assert.ok(JSON.stringify(laminasDelConsolidado(m, HOY)).includes("Puntaje por sección"));
+  assert.ok(!strFromU8(unzipSync(escribirConsolidado(consolidado(FICHA, lista, { hoy: HOY }), HOY))["word/document.xml"]).includes("Puntaje por sección")); // con una sola sección sería la misma cifra
 });
