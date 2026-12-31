@@ -38,7 +38,7 @@ test("estudio: cambiar la cuenta muestra la cifra con la definición fijada", as
 });
 test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", async () => {
   const a = await abrirApp({ hash: "#entregas" });
-  await a.pulsar("Crear estudio"); await a.pulsar("Crear estudio", a.d.querySelector("dialog")); assert.match(a.texto("h1"), /Estándar/);
+  await a.pulsar("Crear estudio"); assert.match(a.texto("h1"), /Estándar/);
   await a.escribir("Nombre del indicador", "Escuelas con botiquín"); await a.escribir("Registro, en singular", "escuela"); await a.escribir("Registro, en plural", "escuelas");
   const r = a.d.querySelector('[aria-label="Respuesta del indicador"]'); await a.escribir("Pregunta", "¿La escuela tiene botiquín?", r); r.querySelector("input[type=checkbox]").click(); await a.espera();
   assert.equal(a.d.querySelector(".errores"), null);
@@ -55,7 +55,7 @@ test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", 
   sin(a); a.w.close();
 });
 test("estudio: un nombre de variable repetido se rechaza y no se guarda", async () => {
-  const a = await abrirApp({ hash: "#entregas" }); await a.pulsar("Crear estudio"); await a.pulsar("Crear estudio", a.d.querySelector("dialog"));
+  const a = await abrirApp({ hash: "#entregas" }); await a.pulsar("Crear estudio");
   const r = a.d.querySelector('[aria-label="Respuesta del indicador"]'), salir = async () => { a.campo("Variable en la base", r).dispatchEvent(new a.w.FocusEvent("focusout", { bubbles: true })); await a.espera(); };
   await a.escribir("Variable en la base", "codigo", r); await salir(); assert.match(r.textContent, /Ya hay una variable con ese nombre/); assert.equal(estudio(a).variables[1].id, "respuesta");
   await a.escribir("Variable en la base", "codigo_agua", r); await salir(); assert.equal(estudio(a).variables[1].id, "codigo_agua"); assert.equal(estudio(a).indicador.variable, "codigo_agua");

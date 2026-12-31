@@ -76,8 +76,11 @@ const partes = (e) => {
 };
 /** Constancia de un expediente descargado, para saber después si sigue vigente. */
 export const registrarEntrega = (e, fecha) => ({ fecha, partes: partes(e) });
+const distintas = (ahora, constancia) => (constancia ? Object.keys(ahora).filter((k) => ahora[k] !== constancia.partes?.[k]) : []);
 /** Qué cambió desde el último expediente. Lista vacía si nada. */
-export function cambiosDesdeEntrega(e) {
-  const ahora = partes(e);
-  return e.entrega ? Object.keys(ahora).filter((k) => ahora[k] !== e.entrega.partes?.[k]) : [];
-}
+export const cambiosDesdeEntrega = (e) => distintas(partes(e), e.entrega);
+
+// La copia del estudio en un archivo lleva además lo que no entra al expediente
+const partesDeCopia = (e) => ({ ...partes(e), "las fuentes previstas": mezcla(JSON.stringify(e.pedidos ?? [])), "los textos del informe": mezcla(JSON.stringify(e.informe?.textos ?? {})) });
+export const registrarCopia = (e, fecha) => ({ fecha, partes: partesDeCopia(e) });
+export const cambiosDesdeCopia = (e) => distintas(partesDeCopia(e), e.copia);
