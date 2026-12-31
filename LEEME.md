@@ -352,6 +352,14 @@ publicado/       app.html, un solo archivo
 
 Una condición solo puede salir de una pregunta anterior: el mapa ofrece las mismas que los ajustes de la pregunta. "Tiene respuesta" y "distinto de" se guardan como las respuestas que las cumplen. Una condición de "está vacía" no se ofrece, porque un dato que falta no es una respuesta.
 
+## Versiones, duración y listas
+
+- `dominio/medicion/comparar-formulario.js` compara dos XLSForm por sus hojas. Sirve igual para una versión descargada de Compás y para el archivo que está en Kobo. El estudio guarda las últimas cinco descargas en `descargas`.
+- Una pregunta con el mismo texto y tipo, y otra columna, es la misma con otro nombre. Una sección con otro título es la misma si conserva más de la mitad de sus preguntas.
+- Dejan de coincidir con los registros ya recogidos una pregunta retirada, otro nombre de columna, otro tipo o una respuesta retirada. La app lo avisa y no lo impide.
+- `dominio/medicion/duracion.js` estima cuánto tarda el formulario con 60 registros simulados, que siguen las condiciones. Muestra desde el décimo más breve hasta el más largo. Los tiempos de `RITMO` son supuestos de Compás, sin contrastar con entrevistas reales.
+- `dominio/medicion/banco-de-listas.js` trae listas de respuestas. Las que guarda la persona quedan en el equipo (`compas.listas`), no en el estudio, y sirven para otros. Usar una lista copia sus opciones: cambiarla después no altera las preguntas.
+
 ## Reglas del cálculo
 
 1. Cada respuesta vale de 0 a 100 puntos. Un criterio con varias respuestas suma los puntos de las marcadas, hasta 100, y puede tener una opción que no se combina, como "Ninguna". La sección es el promedio ponderado de sus criterios, la parte el de sus secciones y el total el de las partes.
@@ -397,6 +405,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 ## Sin comprobar
 
 - **El lienzo con un formulario muy largo o un panel táctil.** Se revisó con 24 preguntas y con ratón y rueda simulados.
+- **La duración estimada.** Falta compararla con la hora de inicio y de fin de registros verdaderos.
 - **Safari en un equipo de Apple y Windows.** Las pantallas se revisaron en Chromium y diecinueve de ellas en WebKitGTK, con el tamaño de un teléfono simulado.
 - **Word y PowerPoint.** Los archivos no se abrieron en los programas de Microsoft.
 - **Una cuenta de Kobo.** La exportación es simulada. Falta subir el XLSForm, llenar registros y cargar la exportación verdadera.

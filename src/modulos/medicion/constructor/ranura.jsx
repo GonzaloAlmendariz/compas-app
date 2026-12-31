@@ -20,8 +20,9 @@ export function Ranura({ rotulo, texto, vacio = "elegir", abierta = false, alCer
       ubicar({ left: Math.max(8, Math.min(r.left, innerWidth - ancho - 8)), top: debajo + alto > innerHeight && r.top - alto - 6 > 8 ? r.top - alto - 6 : Math.min(debajo, Math.max(8, innerHeight - alto - 8)) });
     };
     poner();
+    const crece = globalThis.ResizeObserver && new ResizeObserver(poner); if (globo.current) crece?.observe(globo.current); // si su contenido crece, sigue dentro de la ventana
     addEventListener("scroll", poner, true); addEventListener("resize", poner);
-    return () => { removeEventListener("scroll", poner, true); removeEventListener("resize", poner); };
+    return () => { crece?.disconnect(); removeEventListener("scroll", poner, true); removeEventListener("resize", poner); };
   }, [abierto]);
   const listo = Boolean(lugar);
   useEffect(() => { if (listo) globo.current?.querySelector(`[aria-checked=true], .globo__cuerpo :is(button, input${lugar.hoja ? ":not([type=search])" : ""}):not(:disabled)`)?.focus({ preventScroll: true }); }, [listo]); // oculto no recibe el foco
