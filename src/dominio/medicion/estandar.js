@@ -15,7 +15,7 @@
 //     en las dos, segun: otra pregunta de una opción, y en cada opción de: su valor con el que aparece (listas.js)
 //     en las dos, especifica: true en la opción que pide escribir cuál (especificar.js)
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
-//     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales
+//     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe
 //     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
@@ -179,8 +179,17 @@ export const errorDeNombre = (e, v, id) => (!NOMBRE.test(id) ? "Usa minúsculas,
 export const RESERVADOS = /^(start|end|caso|medicion|grupo|fuente|estado|original_.*)$/; // columnas propias de la base que se entrega
 const entero = (n) => Number.isInteger(n) && n >= 0;
 /** Si un número cabe en una pregunta numérica. */
-export const admite = (v, n) => Number.isFinite(n) && (v.decimales || Number.isInteger(n)) && n >= v.minimo && n <= v.maximo;
-export const reglaNumero = (v) => `${v.decimales ? "un número" : "un número entero"} de ${v.minimo} a ${v.maximo}`;
+export const admite = (v, n) => (Number.isFinite(n) && n === v.noSabe) || Number.isFinite(n) && (v.decimales || Number.isInteger(n)) && n >= v.minimo && n <= v.maximo;
+export const reglaNumero = (v) => `${v.decimales ? "un número" : "un número entero"} de ${v.minimo} a ${v.maximo}${conNoSabe(v) ? ` o ${v.noSabe} si no se sabe` : ""}`;
+const conNoSabe = (v) => v?.noSabe !== undefined && v.noSabe !== null;
+/** "No sabe" y "No responde", si el estándar dice que cuentan como sin dato: nombres de opciones, o el código de una pregunta numérica. */
+export const codigosSinDato = (v) => (conOpciones(v) ? v.opciones.filter((o) => o.sinDato).map((o) => o.valor) : conNoSabe(v) ? [v.noSabe] : []);
+/** Textos con que un cuestionario dice que no hay respuesta. Solo se ofrece contarlos como sin dato: a veces son la respuesta que interesa. */
+export const diceNoSabe = (t) => /^(no (sabe|responde|opina|precisa|recuerda|contesta|quiere|desea)|ns|nr|ns[ /-]*n[rc]|prefiere no|se niega|sin (respuesta|dato|informacion)|rechaza)([^a-z]|$)/.test(clave(t));
+/** Si alguna condición del estudio usa esa opción. */
+export const enCondiciones = (e, id, valor) => [...e.indicadores.flatMap((i) => [...i.cond, ...i.base]), ...e.variables.flatMap((v) => [...saltosDe(v), ...(esConteo(v) ? v.cuentan : [])]), ...(e.secciones ?? []).flatMap(saltosDe)].some((c) => c.v === id && c.vals?.includes(valor));
+/** El valor como entra a las cuentas: null si es uno de esos códigos. */
+export const aDato = (v, valor) => { const c = valor === null || valor === undefined ? [] : codigosSinDato(v); return !c.length ? valor : (v.clase === "multiple" ? String(valor).split(" ").some((x) => c.includes(x)) : c.includes(valor)) ? null : valor; };
 
 /** Errores del estándar. { texto, variable?, indicador?, calculo }. calculo: también impide calcular; los demás solo impiden descargar el formulario. */
 export function validarEstandar(e) {
@@ -202,15 +211,23 @@ export function validarEstandar(e) {
       if (v.opciones.length < 2) er(`${n} necesita al menos dos opciones`, calc);
       const sueltas = listaSegun(e, v) ? sinLugar(v) : []; if (sueltas.length) er(`En ${n}, ${sueltas.length === 1 ? `la opción "${limpio(sueltas[0].rotulo)}" no dice` : `${sueltas.length} opciones no dicen`} a qué respuesta de "${nombreVariable(listaSegun(e, v))}" ${sueltas.length === 1 ? "corresponde" : "corresponden"}`, { variable: v.id });
       if (v.opciones.some((o) => !limpio(o.rotulo))) er(`${n} tiene una opción sin texto`, calc);
+      if (v.opciones.filter((o) => !o.sinDato).length < 2) er(`${n} necesita dos opciones que no cuenten como sin dato`, calc);
       const r = v.opciones.map((o) => clave(o.rotulo)).filter(Boolean);
       if (new Set(r).size !== r.length) er(`${n} tiene dos opciones iguales`, calc);
       if (new Set(v.opciones.map((o) => o.valor)).size !== v.opciones.length) er(`${n} tiene dos opciones con el mismo nombre en Kobo`, calc);
     } else if (v.clase === "entero") {
       const sirve = v.decimales ? (x) => Number.isFinite(x) && x >= 0 : entero;
       if (!sirve(v.minimo) || !sirve(v.maximo) || v.minimo >= v.maximo) er(`${n} necesita un mínimo menor que el máximo${v.decimales ? "" : ", en números enteros"}`, calc);
+      else if (conNoSabe(v) && (!sirve(v.noSabe) || (v.noSabe >= v.minimo && v.noSabe <= v.maximo))) er(`En ${n}, el código de "no sabe" debe quedar fuera de ${v.minimo} a ${v.maximo}`, calc);
+      else if (conNoSabe(v) && (e.repeticiones ?? []).some((r) => r.veces === v.id)) er(`${n} dice cuántas veces se repite un grupo y no puede tener un código de "no sabe"`, calc);
       else if (v.cruce && (!v.tramos?.length || v.tramos[0] !== v.minimo || v.tramos.some((t, k) => !sirve(t) || t > v.maximo || (k && t <= v.tramos[k - 1])))) er(`Los tramos de ${n} deben empezar en ${v.minimo}, ir de menor a mayor y no pasar de ${v.maximo}`, calc);
     } else if (v.clase === "codigo" && (!entero(v.cifras) || v.cifras > 12)) er(`${n} admite de 0 a 12 cifras`, calc);
   }
+  // Una condición no puede esperar una respuesta que cuenta como sin dato
+  const usan = (l, x) => { for (const c of l ?? []) { const v = c && variableDe(e, c.v), o = v?.opciones?.find((y) => y.sinDato && c.vals?.includes(y.valor)); if (o) er(`"${limpio(o.rotulo)}", de "${nombreVariable(v)}", cuenta como sin dato y no puede estar en una condición`, x); } };
+  for (const v of e.variables.filter((x) => u.get(x.id).length)) usan([...saltosDe(v), ...(esConteo(v) ? v.cuentan : [])], { variable: v.id, calculo: true });
+  for (const s of e.secciones ?? []) usan(saltosDe(s), { seccion: s.id, calculo: true });
+  for (const i of e.indicadores) usan([...i.cond, ...i.base], { indicador: i.id, calculo: true });
   for (const s of e.secciones ?? []) {
     if (!e.variables.some((v) => v.seccion === s.id && u.get(v.id).length)) continue; // vacía no entra al formulario
     if (!limpio(s.nombre)) er("Falta el nombre de una sección", { seccion: s.id });
@@ -232,7 +249,7 @@ export function validarEstandar(e) {
 }
 const reglaIncompleta = (e, r) => { const [a, b] = r.tipo === "comparar" ? [r.a, r.b] : [r.si?.v, r.debe?.v]; return !variableDe(e, a) || !variableDe(e, b) || a === b || (r.tipo === "implica" && !(completa(r.si) && completa(r.debe))); };
 /** Si cada condición admite todas las respuestas, no separa nada. */
-const siempre = (e, i) => i.cond.filter((c) => { const v = variableDe(e, c.v); return conOpciones(v) && !c.todas && !condicionesDe(e, v).length && c.vals.length === v.opciones.length; }).length >= ({ alguna: 1, minimo: i.cuantas }[i.une] ?? i.cond.length);
+const siempre = (e, i) => i.cond.filter((c) => { const v = variableDe(e, c.v); return conOpciones(v) && !c.todas && !condicionesDe(e, v).length && c.vals.length === v.opciones.filter((o) => !o.sinDato).length; }).length >= ({ alguna: 1, minimo: i.cuantas }[i.une] ?? i.cond.length);
 /** Lo que impide calcular. Un indicador a medio definir no detiene a los demás. */
 export const impiden = (e, errores = validarEstandar(e)) => { const graves = errores.filter((x) => x.calculo); return graves.length || e.indicadores.some((i) => !faltaEn(e, i)) ? graves : errores; };
 
@@ -262,7 +279,7 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
   if (definicionDe(antes) !== definicionDe(i)) out.push("cuenta");
   const pares = e.variables.filter((v) => necesarias(e, i).has(v.id)).map((v) => [f.variables.find((x) => x.id === v.id), v]).filter(([a]) => a);
   if (pares.some(([a, v]) => limpio(a.pregunta) !== limpio(v.pregunta))) out.push("pregunta");
-  if (pares.some(([a, v]) => JSON.stringify([sinIdiomas(a), a.minimo, a.maximo, a.decimales]) !== JSON.stringify([sinIdiomas(v), v.minimo, v.maximo, v.decimales]))) out.push("opciones");
+  if (pares.some(([a, v]) => JSON.stringify([sinIdiomas(a), a.minimo, a.maximo, a.decimales, a.noSabe]) !== JSON.stringify([sinIdiomas(v), v.minimo, v.maximo, v.decimales, v.noSabe]))) out.push("opciones");
   if (pares.some(([a, v]) => JSON.stringify([condicionesDe(f, a), a.a, a.op, a.b, a.cuentan, resumenDe(f, a)]) !== JSON.stringify([condicionesDe(e, v), v.a, v.op, v.b, v.cuentan, resumenDe(e, v)]))) out.push("condiciones");
   return out;
 }

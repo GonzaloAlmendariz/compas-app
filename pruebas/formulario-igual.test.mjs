@@ -17,11 +17,11 @@ test("evaluador: blancos, precedencia y funciones", () => {
 function estudioAlAzar(r) {
   const n = (a, b) => a + Math.floor(r() * (b - a + 1)), de = (l) => l[n(0, l.length - 1)], ops = (k) => Array.from({ length: k }, (_, i) => ({ valor: `o${i}`, rotulo: `Opción ${i}` }));
   const variables = [{ id: "codigo", clase: "codigo", uso: "identificacion", nombre: "", pregunta: "Código", ayuda: "", prefijo: "", cifras: 0 }], secciones = []; let serie = 0;
-  const condicion = (v) => { const id = `c${serie++}`; if (!v.opciones) return { id, v: v.id, op: de([">=", "<="]), n: n(0, 6) }; const vals = v.opciones.map((x) => x.valor).filter(() => r() < 0.5); return { id, v: v.id, vals: vals.length ? vals : ["o0"], ...(v.clase === "multiple" && r() < 0.5 && { todas: true }) }; };
+  const condicion = (v) => { const id = `c${serie++}`; if (!v.opciones) return { id, v: v.id, op: de([">=", "<="]), n: n(0, 6) }; const vals = v.opciones.filter((x) => !x.sinDato).map((x) => x.valor).filter(() => r() < 0.5); return { id, v: v.id, vals: vals.length ? vals : ["o0"], ...(v.clase === "multiple" && r() < 0.5 && { todas: true }) }; };
   const sin = ({ id, ...c }) => c, abre = (x) => { const p = variables.filter((v) => v.clase !== "codigo"); if (!p.length || r() < 0.5) return x; const c = condicion(de(p)); if (r() < 0.3) { const d = condicion(de(p)); if (d.v !== c.v) return { ...x, si: sin(c), ademas: [sin(d)] }; } return { ...x, si: sin(c) }; };
   for (let k = 0; k < 7; k++) {
     if (k === 3 && r() < 0.6) secciones.push(abre({ id: "s1", nombre: "Sección" }));
-    const clase = de(["opciones", "multiple", "entero", "entero"]), v = abre({ id: `v${k}`, clase, nombre: `V${k}`, pregunta: `Pregunta ${k}`, ayuda: "", ...(clase === "entero" ? { minimo: 0, maximo: 9, unidad: "", tramos: [0] } : { opciones: ops(n(2, 4)) }), ...(k >= 3 && secciones.length && { seccion: "s1" }) }); const otra = v.opciones && r() < 0.4 && variables.find((y) => y.clase === "opciones"); if (otra) Object.assign(v, { segun: otra.id, opciones: v.opciones.map((o) => (r() < 0.8 ? { ...o, de: de(otra.opciones).valor } : o)) }); variables.push(v);
+    const clase = de(["opciones", "multiple", "entero", "entero"]), v = abre({ id: `v${k}`, clase, nombre: `V${k}`, pregunta: `Pregunta ${k}`, ayuda: "", ...(clase === "entero" ? { minimo: 0, maximo: 9, unidad: "", tramos: [0] } : { opciones: ops(n(2, 4)) }), ...(k >= 3 && secciones.length && { seccion: "s1" }) }); const otra = v.opciones && r() < 0.4 && variables.find((y) => y.clase === "opciones"); if (otra) Object.assign(v, { segun: otra.id, opciones: v.opciones.map((o) => (r() < 0.8 ? { ...o, de: de(otra.opciones).valor } : o)) }); if (r() < 0.3) { if (v.opciones) v.opciones.push({ valor: "ns", rotulo: "No sabe", sinDato: true, ...(clase === "multiple" && { sola: true }) }); else v.noSabe = 99; } variables.push(v);
   }
   const nums = variables.filter((v) => v.clase === "entero"); if (nums.length > 1) variables.push({ id: "calc", clase: "calculada", nombre: "Calc", pregunta: "", op: de(["div", "por", "mas", "menos"]), a: nums[0].id, b: nums[1].id, unidad: "" });
   variables.push({ id: "conteo", clase: "calculada", nombre: "Conteo", pregunta: "", op: "cuenta", cuentan: variables.slice(2, 5).map(condicion), unidad: "" });
@@ -39,7 +39,7 @@ function llenar(e, survey, r) {
     if (tipo === "calculate") { const y = evaluar(f[col.calculation], leer); x[f[col.name]] = String(y); continue; }
     if (!v || v.clase === "codigo" || !abre || r() < 0.15) continue;
     if (v.opciones) v = { ...v, opciones: v.opciones.filter((o) => !v.segun || !o.de || o.de === x[v.segun]) }; if (v.opciones && !v.opciones.length) continue;
-    x[v.id] = v.clase === "entero" ? String(Math.floor(r() * 10)) : v.clase === "opciones" ? v.opciones[Math.floor(r() * v.opciones.length)].valor : v.opciones.filter(() => r() < 0.4).map((o) => o.valor).join(" ");
+    x[v.id] = v.clase === "entero" ? (v.noSabe && r() < 0.25 ? "99" : null) ?? String(Math.floor(r() * 10)) : v.clase === "opciones" ? v.opciones[Math.floor(r() * v.opciones.length)].valor : v.opciones.filter(() => r() < 0.4).map((o) => o.valor).join(" "); if (v.clase === "multiple" && /\bns\b/.test(x[v.id])) x[v.id] = "ns";
   }
   return x;
 }

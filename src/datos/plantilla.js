@@ -15,7 +15,7 @@ export function hojasDePlantilla(e, pedido, casos = []) {
   const valida = (v, i) => {
     const comun = { rango: `${col(i)}2:${col(i)}${fin}`, titulo: nombreVariable(v), ayuda: [enunciado(e, v), v.ayuda].map(limpio).filter(Boolean).join(" ") };
     if (v.clase === "opciones") { const c = col(conLista.indexOf(v)); return { ...comun, tipo: "list", uno: `Listas!$${c}$2:$${c}$${v.opciones.length + 1}`, error: "Elige una respuesta de la lista." }; }
-    if (v.clase === "entero") return { ...comun, tipo: v.decimales ? "decimal" : "whole", uno: v.minimo, dos: v.maximo, error: `Debe ser ${reglaNumero(v)}.` };
+    if (v.clase === "entero") return { ...comun, tipo: v.decimales ? "decimal" : "whole", uno: Math.min(v.minimo, v.noSabe ?? v.minimo), dos: Math.max(v.maximo, v.noSabe ?? v.maximo), error: `Debe ser ${reglaNumero(v)}.` };
     return v.clase === "multiple" ? { ...comun, ayuda: `${comun.ayuda} Si son varias, sepáralas con punto y coma.`.trim() } : comun;
   };
   const uno = e.uno || "registro";

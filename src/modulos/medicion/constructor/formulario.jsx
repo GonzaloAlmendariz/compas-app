@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FileText, Plus
 import { escribirCuestionario } from "../../../datos/cuestionario-docx.js";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { colocar, colocarSeccion, moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
-import { admite, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
+import { aDato, admite, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
 import { campoDe, laQuePide, preguntaDe } from "../../../dominio/medicion/especificar.js";
 import { opcionesPara } from "../../../dominio/medicion/listas.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../../dominio/medicion/reglas.js";
@@ -12,7 +12,7 @@ import { consentimientoDe, controlesDe } from "../../../dominio/medicion/control
 import { conResumenes, repeticionesDe, resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { enIdioma } from "../../../dominio/medicion/idiomas.js";
 import { corresponde, papelEnTexto } from "../../../dominio/medicion/evaluar.js";
-import { bloques, enUnaPantalla, LISTA_LARGA, seRepiteEn, xlsform } from "../../../dominio/medicion/xlsform.js";
+import { ayudaDe, bloques, enUnaPantalla, LISTA_LARGA, seRepiteEn, xlsform } from "../../../dominio/medicion/xlsform.js";
 import { cuestionario } from "../../../dominio/medicion/cuestionario.js";
 import { idDesde } from "../../../dominio/util.js";
 import { useSesion } from "../../../estado/sesion.js";
@@ -79,12 +79,12 @@ function Pregunta({ e, v, abierta, usos: u, acciones: a, arrastre }) {
 }
 
 /** El registro de prueba, con la forma de uno ya llevado al estándar. */
-const registro = (r) => ({ codigo: "prueba", valores: r });
+const registro = (e, r) => ({ codigo: "prueba", valores: Object.fromEntries(Object.entries(r).map(([id, x]) => { const v = variableDe(e, id); return [id, v ? aDato(v, x) : x]; })) });
 function Telefono({ e, preguntas, r, poner }) {
-  const visibles = preguntas.filter((v) => v.clase !== "calculada" && !v.resume && (!condicionesDe(e, v).length || corresponde(e, registro(r), v) === true)), responder = (id, x) => { const y = { ...r, [id]: x }; for (const v of e.variables) if (v.segun === id && y[v.id] !== undefined) y[v.id] = String(y[v.id]).split(" ").filter((z) => opcionesPara(e, v, y).some((o) => o.valor === z)).join(" ") || undefined; poner(y); }, orden = preguntas.map((v) => v.id);
+  const visibles = preguntas.filter((v) => v.clase !== "calculada" && !v.resume && (!condicionesDe(e, v).length || corresponde(e, registro(e, r), v) === true)), responder = (id, x) => { const y = { ...r, [id]: x }; for (const v of e.variables) if (v.segun === id && y[v.id] !== undefined) y[v.id] = String(y[v.id]).split(" ").filter((z) => opcionesPara(e, v, y).some((o) => o.valor === z)).join(" ") || undefined; poner(y); }, orden = preguntas.map((v) => v.id);
   const si = consentimientoDe(e), sigue = !si || r[si.id] === "si", inicio = controlesDe(e, "inicio"), antes = inicio.slice(0, si ? inicio.indexOf(si) + 1 : 0);
-  const choca = (v) => vigentes(e).filter((x) => { const [a, b] = enRegla(x); return v.id === (orden.indexOf(a) > orden.indexOf(b) ? a : b) && coherente(e, registro(r), x) === false; }); // en Kobo, la restricción va en la segunda de las dos
-  return <div className="telefono" role="group" aria-label="Prueba de llenado"><h3>{e.nombre}</h3><EnTelefono lista={antes} r={r} responder={responder} />{!sigue && r[si.id] === "no" && <p className="apagado">El formulario termina aquí.</p>}{sigue && <><EnTelefono lista={inicio.filter((c) => !antes.includes(c))} r={r} responder={responder} />{bloques(e, visibles).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>{b.seccion && <h4>{nombreSeccion(b.seccion)}</h4>}{b.variables.map((v) => <Fragment key={v.id}><fieldset><legend>{v.pregunta || "Sin pregunta"}</legend>{v.ayuda && <p className="apagado">{v.ayuda}</p>}
+  const choca = (v) => vigentes(e).filter((x) => { const [a, b] = enRegla(x); return v.id === (orden.indexOf(a) > orden.indexOf(b) ? a : b) && coherente(e, registro(e, r), x) === false; }); // en Kobo, la restricción va en la segunda de las dos
+  return <div className="telefono" role="group" aria-label="Prueba de llenado"><h3>{e.nombre}</h3><EnTelefono lista={antes} r={r} responder={responder} />{!sigue && r[si.id] === "no" && <p className="apagado">El formulario termina aquí.</p>}{sigue && <><EnTelefono lista={inicio.filter((c) => !antes.includes(c))} r={r} responder={responder} />{bloques(e, visibles).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>{b.seccion && <h4>{nombreSeccion(b.seccion)}</h4>}{b.variables.map((v) => <Fragment key={v.id}><fieldset><legend>{v.pregunta || "Sin pregunta"}</legend>{ayudaDe(e, v) && <p className="apagado">{ayudaDe(e, v)}</p>}
     {v.opciones && !opcionesPara(e, v, r).length ? <p className="apagado">Aparecen al responder "{nombreVariable(variableDe(e, v.segun))}".</p> : v.clase === "opciones" && v.opciones.length > LISTA_LARGA ? <select aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value || undefined)}><option value="">Elegir</option>{opcionesPara(e, v, r).map((o) => <option key={o.valor} value={o.valor}>{o.rotulo || "Sin texto"}</option>)}</select>
       : v.clase === "opciones" ? opcionesPara(e, v, r).map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /><span>{o.rotulo || "Sin texto"}</span></label>)
       : v.clase === "multiple" ? <Varias v={v} ver={opcionesPara(e, v, r)} valor={r[v.id]} alCambiar={(x) => responder(v.id, x)} />
@@ -93,5 +93,5 @@ function Telefono({ e, preguntas, r, poner }) {
 }
 /** Lo que haría este registro en cada indicador. */
 function Papeles({ e, r, limpiar }) {
-  return <div className="papeles"><h3>Efecto de este registro</h3><ul>{e.indicadores.map((i) => { const p = papelEnTexto(e, registro(r), i); return <li key={i.id}><span>{nombreIndicador(i)}</span><b className={`papel papel--${p.clase}`}>{p.texto}</b></li>; })}</ul><Boton tipo="enlace" onClick={limpiar}>Vaciar respuestas</Boton></div>;
+  return <div className="papeles"><h3>Efecto de este registro</h3><ul>{e.indicadores.map((i) => { const p = papelEnTexto(e, registro(e, r), i); return <li key={i.id}><span>{nombreIndicador(i)}</span><b className={`papel papel--${p.clase}`}>{p.texto}</b></li>; })}</ul><Boton tipo="enlace" onClick={limpiar}>Vaciar respuestas</Boton></div>;
 }

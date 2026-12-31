@@ -11,7 +11,7 @@
 // 9. Un resumen se calcula con lo que contestó cada integrante, si la fuente lo trae. Lo que no está en el estándar se decide sobre esa respuesta. Si falta una que hace falta, vale el resumen que trajo el archivo.
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { clave, enIdiomas, limpio } from "../util.js";
-import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { claveTabla, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
 import { laQuePide, partes } from "./especificar.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
@@ -53,8 +53,9 @@ function opcionCon(v, t) {
   const k = clave(t), otras = () => { const x = v.opciones.filter((o) => Object.values(o.idiomas ?? {}).some((y) => clave(y.rotulo?.texto) === k)); return x.length === 1 ? x[0] : undefined; };
   return v.opciones.find((o) => clave(o.valor) === k) ?? v.opciones.find((o) => clave(o.rotulo) === k) ?? (k ? otras() : undefined);
 }
-/** Interpreta un valor sin decisiones. { valor } si se reconoce, o { falta: "vacio" | "noReconocido" | "fueraDeRango", propuesta } */
-export function leer(v, crudo) {
+/** Interpreta un valor sin decisiones. Un "No sabe" que cuenta como sin dato se lee como null: nadie tiene que revisarlo. { valor } si se reconoce, o { falta: "vacio" | "noReconocido" | "fueraDeRango", propuesta } */
+export function leer(v, crudo) { const l = leerTal(v, crudo); return l.valor === undefined || l.valor === null ? l : { ...l, valor: aDato(v, l.valor) }; }
+function leerTal(v, crudo) {
   const t = limpio(crudo);
   if (!t) return { falta: "vacio" };
   if (v.clase === "codigo") { const valor = leerCodigo(v, t); return valor ? { valor } : { falta: "noReconocido" }; }
@@ -64,6 +65,7 @@ export function leer(v, crudo) {
     const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\s*[^\d.,\s][^\d]*)?$/ : /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/).exec(t);
     if (!m || (v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1]))) return { falta: "noReconocido" };
     const n = Number(m[1].replace(",", "."));
+    if (n === v.noSabe) return { valor: n };
     if (n < v.minimo || n > v.maximo) return { falta: "fueraDeRango" };
     return m[2] ? { falta: "noReconocido", propuesta: { valor: n, motivo: "Número al inicio del texto" } } : { valor: n };
   }
@@ -112,7 +114,7 @@ export const claveCorreccion = (v, fuente, fila) => `${v.id}|${fuente}|!${fila}`
 function corregir(e, v, r, lecturas) {
   const k = claveCorreccion(v, r.fuente.id, r.fila), d = Object.hasOwn(e.valores, k) ? e.valores[k] : null;
   if (!d || (d.valor !== null && !valido(v, d.valor))) return false;
-  r.claves[v.id] = k; r.valores[v.id] = d.valor;
+  r.claves[v.id] = k; r.valores[v.id] = aDato(v, d.valor);
   lecturas.set(k, { clave: k, variable: v, fuente: r.fuente, crudo: limpio(r.crudo[v.id]), falta: "corregido", propuesta: null, decision: d, registros: [r] });
   return true;
 }
@@ -121,7 +123,7 @@ function corregir(e, v, r, lecturas) {
 export function valorDecidido(v, texto) {
   if (v.clase === "opciones") return v.opciones.some((o) => o.valor === texto) ? { valor: texto } : { error: "Falta elegir una opción" };
   if (v.clase === "multiple") { const a = limpio(texto).split(" ").filter(Boolean); return !a.length ? { error: "Falta elegir una opción" } : valido(v, juntarVarias(v, a)) ? { valor: juntarVarias(v, a) } : { error: "Una de las opciones elegidas no se combina con otras" }; }
-  const r = leer(v, texto);
+  const r = leerTal(v, texto);
   if (r.valor !== undefined) return { valor: r.valor };
   return { error: v.clase === "entero" ? `Debe ser ${reglaNumero(v)}` : "El código no tiene el formato del estándar" };
 }
@@ -177,7 +179,7 @@ export function ordenar(e) {
         else if (abiertas.length) { r.valores[v.id] = null; (r.abiertas ??= new Set()).add(v.id); continue; } // se resuelve la respuesta de adentro, no el resumen
       }
       const fijo = f.fijos?.[v.id];
-      if (fijo !== undefined && !f.columnas[v.id]) { r.valores[v.id] = valido(v, fijo) ? fijo : null; continue; } // lo indicó quien cargó la fuente
+      if (fijo !== undefined && !f.columnas[v.id]) { r.valores[v.id] = valido(v, fijo) ? aDato(v, fijo) : null; continue; } // lo indicó quien cargó la fuente
       const c = r.crudo[v.id], m = `${v.id}|${typeof c}|${c}`;
       let l = memoria.get(m);
       if (!l) memoria.set(m, (l = leer(v, c)));
@@ -185,7 +187,7 @@ export function ordenar(e) {
       if (!f.columnas[v.id] && v !== id) { r.valores[v.id] = null; continue; } // la fuente no trae esa pregunta: no hay nada que decidir fila por fila
       const k = claveLectura(v, f.id, fila, c), d = Object.hasOwn(e.valores, k) ? e.valores[k] : null;
       r.claves[v.id] = k;
-      r.valores[v.id] = d && valido(v, d.valor) ? d.valor : null;
+      r.valores[v.id] = d && valido(v, d.valor) ? aDato(v, d.valor) : null;
       const x = lecturas.get(k);
       if (x) x.registros.push(r);
       else lecturas.set(k, { clave: k, variable: v, fuente: f, crudo: limpio(c), falta: l.falta, propuesta: l.propuesta ?? null, decision: d && (d.valor === null || valido(v, d.valor)) ? d : null, registros: [r] });

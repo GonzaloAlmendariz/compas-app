@@ -85,6 +85,8 @@ const TODAS = [
   "#inicio >> text=Crear desde una hoja >> archivo Código;Región;Distrito;Tiene agua/E-1;Norte;Loma;Sí/E-2;Sur;Playa;No/E-3;Norte;Loma;Sí/E-4;Norte;Risco;Sí/E-5;Norte;Risco;Sí/E-6;Sur;Playa;Sí >> .casillas >> text=Distrito según",
   "#decisiones >> .lectura:has(option[value='+nueva']) select => +nueva",
   "#estandar >> text=Formulario >> text=Todas sus preguntas en una pantalla >> .segmentado >> text=XLSForm",
+  "#estandar >> text=Formulario >> .reactivo__texto:has-text(\"Dónde guardan\") >> text=Añadir opción >> input[aria-label^=\"Opción 3 de\"] => No sabe >> .casillas input",
+  "#estandar >> text=Formulario >> .reactivo__texto:has-text(\"Cuántos minutos\") >> .campo:has-text(\"Código si no se sabe\") input => 15",
   "#inicio >> text=Crear estudio",
   "#inicio >> text=Crear estudio >> .nodo .ranura",
   "#entregas",

@@ -1,6 +1,6 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { idDesde, limpio } from "../util.js";
-import { conOpciones, condicionesDe, esConteo, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, seccionDe, variableDe } from "./estandar.js";
+import { codigosSinDato, conOpciones, condicionesDe, esConteo, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, seccionDe, variableDe } from "./estandar.js";
 import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
 import { enUso, interior } from "./repeticiones.js";
@@ -11,6 +11,8 @@ import { enRegla, mensajeDe, vigentes } from "./reglas.js";
 
 /** Columna de choices que dice con qué respuesta de la otra pregunta aparece cada opción. */
 const DEPENDE = "depende_de";
+/** Texto de ayuda y, en un número, el código que se escribe si no se sabe. */
+export const ayudaDe = (e, v) => [limpio(v.ayuda), v.clase === "entero" && codigosSinDato(v).length ? avisoDe(e, "nosabe", { código: v.noSabe }) : ""].filter(Boolean).join(" ");
 /** Desde aquí una lista se abre en un menú con buscador. */
 export const LISTA_LARGA = 10;
 /** Una sección puede ir en una sola pantalla, salvo que tenga algo que se repite: KoboCollect no lo muestra dentro de otra pantalla. */
@@ -21,13 +23,17 @@ const o = (a) => (a.length > 1 ? `(${a.join(" or ")})` : a[0]);
 const OP = { div: "div", por: "*", mas: "+", menos: "-" };
 const varias = (de, vals, todas) => { const t = vals.map((x) => `selected(${de}, '${x}')`); return todas && t.length > 1 ? `(${t.join(" and ")})` : o(t); };
 const eligio = (de, vals) => o(vals.map((x) => `${de} = '${x}'`));
-const cumpleX = (e, c, x = S(c.v)) => (variableDe(e, c.v).clase === "multiple" ? varias(x, c.vals, c.todas) : conOpciones(variableDe(e, c.v)) ? eligio(x, c.vals) : x === "." ? `. ${c.op} ${c.n}` : `(${x} != '' and ${x} ${c.op} ${c.n})`);
+/** El "no sabe" que cuenta como sin dato, en x: ["${edad} = 99"]. */
+const noSabeX = (v, x) => codigosSinDato(v).map((y) => (v.clase === "multiple" ? `selected(${x}, '${y}')` : v.clase === "opciones" ? `${x} = '${y}'` : `${x} = ${y}`));
+/** Hay un dato que cuenta. */
+const tieneX = (e, id) => [`${S(id)} != ''`, ...codigosSinDato(variableDe(e, id)).map((y) => (variableDe(e, id).clase === "multiple" ? `not(selected(${S(id)}, '${y}'))` : `${S(id)} != ${variableDe(e, id).opciones ? `'${y}'` : y}`))].join(" and ");
+const cumpleX = (e, c, x = S(c.v)) => (variableDe(e, c.v).clase === "multiple" ? varias(x, c.vals, c.todas) : conOpciones(variableDe(e, c.v)) ? eligio(x, c.vals) : x === "." ? `. ${c.op} ${c.n}` : `(${tieneX(e, c.v)} and ${x} ${c.op} ${c.n})`);
 /** Casos en que la pregunta no correspondía, como expresiones. Lista vacía si siempre se hace. */
 function noCorresponde(e, id) {
   const v = variableDe(e, id), partes = condicionesDe(e, v).flatMap((c) => noCumple(e, c));
   return [...new Set(v.clase === "calculada" && !esConteo(v) ? [...partes, ...noCorresponde(e, v.a), ...noCorresponde(e, v.b)] : partes)];
 }
-function noCumple(e, c) { return [`(${S(c.v)} != '' and not(${cumpleX(e, c)}))`, ...noCorresponde(e, c.v)]; }
+function noCumple(e, c) { return [`(${tieneX(e, c.v)} and not(${cumpleX(e, c)}))`, ...noCorresponde(e, c.v)]; }
 const noCumpleX = (e, c) => o(noCumple(e, c));
 const cuantosX = (a) => `(${a.map((x) => `if(${x}, 1, 0)`).join(" + ")})`;
 /** Cuántas condiciones se cumplen, o vacío si falta el dato de alguna. */
@@ -63,7 +69,8 @@ function restricciones(e) {
   const orden = bloques(e).flatMap((b) => b.variables.map((v) => v.id)), out = new Map();
   for (const r of vigentes(e).filter((x) => x.tipo !== "pertenece")) {
     const [a, b] = enRegla(r), ultima = orden.indexOf(a) > orden.indexOf(b) ? a : b, otra = ultima === a ? b : a, x = (id) => (id === ultima ? "." : S(id));
-    const expresion = `(${S(otra)} = '' or ${r.tipo === "comparar" ? `${x(a)} ${r.op} ${x(b)}` : `not(${cumpleX(e, r.si, x(a))}) or ${cumpleX(e, r.debe, x(b))}`})`;
+    const libres = [a, b].flatMap((id) => noSabeX(variableDe(e, id), x(id))); // con un "no sabe" no hay nada que comparar
+    const expresion = `(${[`${S(otra)} = ''`, ...libres].join(" or ")} or ${r.tipo === "comparar" ? `${x(a)} ${r.op} ${x(b)}` : `not(${cumpleX(e, r.si, x(a))}) or ${cumpleX(e, r.debe, x(b))}`})`;
     out.set(ultima, [...(out.get(ultima) ?? []), { expresion, mensaje: mensajeDe(e, r) }]);
   }
   return out;
@@ -95,7 +102,7 @@ function enUnIdioma(e, version) {
   const aspecto = new Map(); // fila de survey → cómo se muestra
   const filtros = new Map(); // fila de survey → qué opciones de su lista se muestran
   const pregunta = (v) => {
-    const rel = abre(v), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
+    const rel = abre(v), comun = [v.id, limpio(v.pregunta), ayudaDe(e, v)];
     if (v.resume) { const { veces } = repite.find((r) => r.id === v.resume.grupo); survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(veces)} != '', sum(${S(sumas.get(v.id))}), '')`]); return; }
     if (conOpciones(v)) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
@@ -104,9 +111,9 @@ function enUnIdioma(e, version) {
       const otra = listaSegun(e, v); if (otra) filtros.set(survey.length - 1, `${v.opciones.some((x) => !x.de) ? `${DEPENDE} = '' or ` : ""}${DEPENDE} = ${S(otra.id)}`);
       for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo), ...(otra ? [x.de ?? ""] : [])]);
       const pide = laQuePide(v); if (pide) survey.push(["text", campoDe(e, v), preguntaDe(e, pide), "", "", cumpleX(e, { v: v.id, vals: [pide.valor] }), "", "", ""]);
-    } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, `. >= ${v.minimo} and . <= ${v.maximo}`, avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
+    } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, codigosSinDato(v).length ? `((. >= ${v.minimo} and . <= ${v.maximo}) or . = ${v.noSabe})` : `. >= ${v.minimo} and . <= ${v.maximo}`, avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", formatoDe(v), ""]);
-    else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e, v.cuentan) : `if(${S(v.a)} != '' and ${S(v.b)} != ''${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
+    else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e, v.cuentan) : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
     for (const r of repite) if (r.veces === v.id) { const x = filasRepetidas(e, r, usados, choices); survey.push(...x.filas); for (const y of x.suma) sumas.set(...y); }
   };
   const control = filasDeControl(e, usados); survey.push(...control.antes); choices.push(...control.opciones);
@@ -120,6 +127,7 @@ function enUnIdioma(e, version) {
   survey.push(...control.cierre);
   if (repite.length) survey.forEach((f, k) => { f[9] ??= k ? "" : "repeat_count"; });
   if (filtros.size) { const j = survey[0].length; survey.forEach((f, k) => { f[j] = k ? filtros.get(k) ?? "" : "choice_filter"; }); choices.forEach((f, k) => { f[3] ??= k ? "" : DEPENDE; }); }
+  if (e.variables.some((v) => v.opciones && codigosSinDato(v).length)) { const j = choices[0].length, si = new Set(e.variables.filter((v) => v.opciones).flatMap((v) => codigosSinDato(v).map((y) => `${v.id}_op ${y}`))); choices.forEach((f, k) => { f[j] = k ? (si.has(`${f[0]} ${f[1]}`) ? "yes" : "") : "sin_dato"; }); } // Kobo no la usa: queda para leer el formulario de nuevo
   if (aspecto.size) { const j = survey[0].length; survey.forEach((f, k) => { f[j] = k ? aspecto.get(k) ?? "" : "appearance"; }); }
   const porPantallas = [...aspecto.values()].includes("field-list"); // en la versión web hace falta decirlo para que cada sección sea una pantalla
   return [

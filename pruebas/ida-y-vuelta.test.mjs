@@ -24,7 +24,8 @@ function estudio(r) {
     const clase = de(["opciones", "opciones", "multiple", "entero"]), nombre = temas[k], lista = de(LISTAS), v = { id: `p_${k}`, clase, nombre, pregunta: r() < 0.5 ? `¿${nombre}?` : `${k + 1}. ${nombre}: marque lo que corresponda`, ayuda: "", ...(clase === "entero" ? { minimo: 0, maximo: 99, unidad: "", tramos: [0], ...(r() < 0.4 && { decimales: true }) } : { cruce: clase === "opciones", opciones: lista.map((rotulo, i) => ({ valor: r() < 0.5 ? `op${i}` : String(i + 1), rotulo })) }), ...(k > 2 && secciones.length && { seccion: "s1" }) };
     if (v.opciones && new Set(v.opciones.map((o) => o.valor)).size < v.opciones.length) v.opciones.forEach((o, i) => { o.valor = `op${i}`; });
     if (v.opciones && r() < 0.3) v.opciones.push({ valor: "otro", rotulo: "Otro", especifica: true });
-    const antes = variables.filter((x) => x.clase === "opciones"); if (antes.length && r() < 0.3) { const p = de(antes); v.si = { v: p.id, vals: [de(p.opciones).valor] }; }
+    if (r() < 0.25) { if (v.opciones) v.opciones.push({ valor: "88", rotulo: "No responde", sinDato: true, ...(clase === "multiple" && { sola: true }) }); else v.noSabe = 999; }
+    const antes = variables.filter((x) => x.clase === "opciones"); if (antes.length && r() < 0.3) { const p = de(antes); v.si = { v: p.id, vals: [p.opciones[0].valor] }; }
     if (v.clase === "opciones" && antes.length && r() < 0.3) { const p = de(antes); v.segun = p.id; v.opciones = v.opciones.map((o) => (o.especifica ? o : { ...o, de: de(p.opciones).valor })); }
     variables.push(v);
   }
@@ -45,8 +46,8 @@ function llenar(e, survey, r, k) {
     const v = e.variables.find((y) => y.id === f[1]); if (!ve) continue; if (f[0] === "text" && !v) { x[f[1]] = ["cisterna", "Del vecino"][Math.floor(r() * 2)]; continue; } if (!v) continue;
     if (v.clase === "codigo") { x[v.id] = `${v.prefijo ? `${v.prefijo}-` : ""}${100 + k}`; continue; }
     const ops = v.opciones?.filter((o) => !v.segun || !o.de || o.de === x[v.segun]); if (ops && !ops.length) continue;
-    if (v.clase === "entero") x[v.id] = v.decimales ? String(Math.floor(r() * 990) / 10) : String(Math.floor(r() * 99)); else if (v.clase === "opciones") x[v.id] = ops[Math.floor(r() * ops.length)].valor;
-    else { const l = ops.filter(() => r() < 0.5); x[v.id] = (l.length ? l : [ops[0]]).map((o) => o.valor).join(" "); }
+    if (v.clase === "entero") x[v.id] = v.noSabe && r() < 0.2 ? "999" : v.decimales ? String(Math.floor(r() * 990) / 10) : String(Math.floor(r() * 99)); else if (v.clase === "opciones") x[v.id] = ops[Math.floor(r() * ops.length)].valor;
+    else { const l = ops.filter(() => r() < 0.5); x[v.id] = (l.some((o) => o.sola) ? l.filter((o) => o.sola) : l.length ? l : [ops[0]]).map((o) => o.valor).join(" "); }
   }
   return x;
 }
@@ -71,7 +72,8 @@ test("ida y vuelta: lo respondido vuelve igual desde cada forma de exportar de K
     for (const x of llenos) {
       const y = o.registros.find((z) => z.codigo === x.codigo); if (!y) { fallas.push([s, forma, "sin registro", x.codigo]); continue; }
       for (const v of e.variables.slice(1)) {
-        const espera = x[v.id] === undefined ? null : v.clase === "entero" ? Number(x[v.id]) : x[v.id], pide = laQuePide(v) && x[campoDe(e, v)] && espera?.split?.(" ").includes("otro"); if (pide) { const t = x[campoDe(e, v)], l = [...o.lecturas.values()].find((z) => z.variable.id === v.id && z.registros.some((q) => q.codigo === x.codigo)); if (!l?.crudo.endsWith(`: ${t}`)) fallas.push([s, forma, "otro", v.pregunta, t, l?.crudo]); continue; }
+        const espera = x[v.id] === undefined || x[v.id] === (v.opciones ? "88" : "999") ? null : v.clase === "entero" ? Number(x[v.id]) : x[v.id], pide = laQuePide(v) && x[campoDe(e, v)] && espera?.split?.(" ").includes("otro"); if (pide) { const t = x[campoDe(e, v)], l = [...o.lecturas.values()].find((z) => z.variable.id === v.id && z.registros.some((q) => q.codigo === x.codigo)); if (!l?.crudo.endsWith(`: ${t}`)) fallas.push([s, forma, "otro", v.pregunta, t, l?.crudo]); continue; }
+        if (espera === null && x[v.id] !== undefined && y.claves[v.id] !== undefined) fallas.push([s, forma, "quedó por revisar", v.pregunta, x[v.id]]);
         const hay = y.valores[v.id] ?? null; if (hay !== espera) fallas.push([s, forma, v.clase, v.pregunta, v.opciones?.map((z) => `${z.valor}=${z.rotulo}`).join("|"), espera, hay, previa.columnas[v.id]]);
       }
     }

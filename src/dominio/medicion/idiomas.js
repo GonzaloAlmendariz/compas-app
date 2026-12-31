@@ -4,7 +4,7 @@
 // Cada traducción va junto a su texto: x.idiomas = { qu: { campo: { texto, de } } }, donde x es una variable, una opción, una sección o una regla, y "de" es el español que se tradujo.
 // Si el español cambia después, la traducción queda por revisar. Un texto sin traducir sale en español.
 import { clave, limpio } from "../util.js";
-import { enFormulario, nombreVariable, seccionDe } from "./estandar.js";
+import { codigosSinDato, enFormulario, nombreVariable, seccionDe } from "./estandar.js";
 import { controlesDe } from "./control.js";
 import { enUso } from "./repeticiones.js";
 import { AVISOS, avisosEnUso, formatoDe, partesPerdidas } from "./avisos.js";
@@ -49,7 +49,7 @@ export function textosDe(e) {
   for (const r of vigentes(e).filter((x) => !x.dePorcentaje && x.tipo !== "pertenece")) anadir(`${r.id}/mensaje`, "Mensaje de una regla", mensajeDe(e, r), r, "mensaje", (f) => en("reglas", r.id, f));
   const preguntas = enFormulario(e);
   for (const v of preguntas) anadir(`${v.id}/formato`, "Aviso del código", formatoDe({ ...v, formato: "" }), v, "formato", (f) => en("variables", v.id, f));
-  for (const k of [...avisosEnUso([...preguntas.filter((v) => !v.resume), ...repite.flatMap((r) => r.preguntas)]), ...(reglasDePorcentaje(e).length ? ["parte"] : []), ...(preguntas.some(laQuePide) ? ["especifica"] : [])]) anadir(`avisos/${k}`, "Aviso de una respuesta", AVISOS[k], e.avisos?.[k] ?? {}, "texto", (f) => (y) => ({ ...y, avisos: { ...y.avisos, [k]: f(y.avisos?.[k] ?? {}) } }));
+  for (const k of [...avisosEnUso([...preguntas.filter((v) => !v.resume), ...repite.flatMap((r) => r.preguntas)]), ...(reglasDePorcentaje(e).length ? ["parte"] : []), ...(preguntas.some(laQuePide) ? ["especifica"] : []), ...(preguntas.some((v) => v.clase === "entero" && codigosSinDato(v).length) ? ["nosabe"] : [])]) anadir(`avisos/${k}`, "Aviso de una respuesta", AVISOS[k], e.avisos?.[k] ?? {}, "texto", (f) => (y) => ({ ...y, avisos: { ...y.avisos, [k]: f(y.avisos?.[k] ?? {}) } }));
   return out;
 }
 /** { texto, estado }: "falta", "incompleta" si perdió una parte entre corchetes, "revisar" si el español cambió después de traducirlo, o "listo". */

@@ -1,5 +1,6 @@
 // Condiciones y cálculos escritos en un XLSForm. Se lee solo lo que Compás puede representar.
 import { calculosDe } from "../dominio/medicion/xlsform.js";
+import { codigosSinDato } from "../dominio/medicion/estandar.js";
 import { idCondicion } from "../dominio/medicion/editar.js";
 
 /** Quita los paréntesis que envuelven toda la expresión. */
@@ -30,9 +31,16 @@ const TEXTO = String.raw`['"]([^'"]*)['"]`;
 export const VACIA = new RegExp(`^${V}\\s*!=\\s*(?:''|"")$`);
 const IGUAL = new RegExp(`^${V}\\s*(!?=)\\s*(?:${TEXTO}|(-?\\d+(?:\\.\\d+)?))$`), ELEGIDA = new RegExp(`^(not\\s*\\(\\s*)?selected\\s*\\(\\s*${V}\\s*,\\s*${TEXTO}\\s*\\)(\\s*\\))?$`, "i"), NUMERO = new RegExp(`^${V}\\s*(>=|<=|>|<|=)\\s*(\\d+(?:\\.\\d+)?)$`);
 
+/** "Hay un dato": no está en blanco ni es el "no sabe" que cuenta como sin dato. */
+const hayDato = (x, de) => {
+  if (VACIA.test(x)) return true;
+  const m = IGUAL.exec(x), s = !m && ELEGIDA.exec(x), v = m?.[2] === "!=" ? de(m[1]) : s?.[1] ? de(s[2]) : null;
+  return Boolean(v) && codigosSinDato(v).some((y) => String(y) === (m ? m[3] ?? m[4] : s[3]));
+};
+
 /** Una condición de XLSForm como { v, vals, todas } o { v, op, n }. null si Compás no la puede representar. @param de función que da la variable leída por su nombre en el archivo */
 export function leerCondicion(expresion, de) {
-  const t = pelar(expresion), y = partir(t, "and").filter((x) => !VACIA.test(x)), partes = y.length > 1 ? y : partir(y[0] ?? "", "or"), union = y.length > 1 ? "and" : "or";
+  const t = pelar(expresion), y = partir(t, "and").filter((x) => !hayDato(x, de)), partes = y.length > 1 ? y : partir(y[0] ?? "", "or"), union = y.length > 1 ? "and" : "or";
   const leidas = partes.map((p) => {
     let m = NUMERO.exec(p);
     const v = m && de(m[1]);
@@ -60,7 +68,7 @@ export function leerCondicion(expresion, de) {
 export function leerCondiciones(expresion, de) {
   const sola = leerCondicion(expresion, de);
   if (sola) return [sola];
-  const grupos = new Map(), partes = partir(pelar(expresion), "and").filter((x) => !VACIA.test(x));
+  const grupos = new Map(), partes = partir(pelar(expresion), "and").filter((x) => !hayDato(x, de));
   if (partes.length < 2) return null;
   // Las partes sobre la misma pregunta de opciones se leen juntas: "distinto de A y distinto de B". Dos límites de un número van por separado
   for (const p of partes) { const n = new RegExp(V).exec(p)?.[1], v = de(n), k = v?.opciones ? n : p; if (!v) return null; grupos.set(k, [...(grupos.get(k) ?? []), p]); }
