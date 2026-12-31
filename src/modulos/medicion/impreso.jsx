@@ -7,14 +7,14 @@ import { fecha } from "../../textos/formatos.js";
 import { Grafico, tinte, tonos } from "./vista-informe.jsx";
 import estilos from "./impreso.css";
 
-const Texto = ({ t, id, nombre = TEXTOS.find((x) => x.id === id).nombre.toLowerCase() }) => (t ? t.split(/\n+/).map((x, i) => <p key={i}>{x}</p>) : <p><span className="pendiente">[Pendiente: {nombre}]</span></p>);
+export const Texto = ({ t, id, nombre = TEXTOS.find((x) => x.id === id).nombre.toLowerCase() }) => (t ? t.split(/\n+/).map((x, i) => <p key={i}>{x}</p>) : <p><span className="pendiente">[Pendiente: {nombre}]</span></p>);
 /** filas: textos, la primera es la cabecera. Lo que va después de un salto de línea es detalle de la celda. */
-function Tabla({ filas: [cab, ...filas], lineas }) {
+export function Tabla({ filas: [cab, ...filas], lineas }) {
   const celda = (t) => { const [a, ...b] = String(t).split("\n"); return <>{a}{b.map((x, i) => (lineas ? <div key={i}>{x}</div> : <span key={i}>{x}</span>))}</>; };
   return <div className="impreso__tabla"><table>{cab && <thead><tr>{cab.map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead>}<tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => (k ? <td key={k}>{celda(c)}</td> : <th key={k} scope="row">{celda(c)}</th>))}</tr>)}</tbody></table></div>;
 }
-const Lista = ({ de }) => <ul>{de.map((x) => <li key={x}>{x}</li>)}</ul>;
-const Figura = ({ texto, ...g }) => <figure role="img" aria-label={texto}><div aria-hidden="true"><Grafico {...g} /></div></figure>;
+export const Lista = ({ de }) => <ul>{de.map((x) => <li key={x}>{x}</li>)}</ul>;
+export const Figura = ({ texto, ...g }) => <figure role="img" aria-label={texto}><div aria-hidden="true"><Grafico {...g} /></div></figure>;
 
 function DelIndicador({ m, varias }) {
   const { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], mismos = m.mismos && filasDeMismos(m, nombres);
