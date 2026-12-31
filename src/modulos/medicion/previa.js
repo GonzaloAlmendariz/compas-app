@@ -44,7 +44,7 @@ export const dePedido = (q) => ({ pedido: q.id, nombre: q.nombre, medicion: q.me
 export const conParteDe = (q, p) => (q?.parte && p.columnas[q.parte.variable] === undefined ? { ...p, fijos: { ...p.fijos, [q.parte.variable]: q.parte.valor } } : p);
 
 /** Hojas iguales van una debajo de otra. Si traen preguntas distintas de los mismos casos, se unen por el código. Las dos hojas de un archivo de SPSS o Stata son la misma tabla. */
-const unir = (e, hojas, archivo) => { const l = conHojasUnidas(e, hojas); if (/\.(z?sav|dta)$/i.test(archivo)) return hojas.map((h, i) => (i ? { ...h, de: [hojas[0].nombre] } : h)); return l.length > hojas.length ? l : conHojasPorModulo(e, hojas); };
+const unir = (e, hojas, archivo) => { const l = conHojasUnidas(e, hojas); if (/\.(z?sav|dta)$/i.test(archivo)) return hojas.map((h, i) => (i ? { ...h, deHojas: [hojas[0].nombre] } : h)); return l.length > hojas.length ? l : conHojasPorModulo(e, hojas); };
 
 export async function leerPrevia(e, f, reemplaza) {
   const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas) && leerPlantilla(e, hojas), todas = e.fuentes.map((x) => x.medicion);

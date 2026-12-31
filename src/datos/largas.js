@@ -53,6 +53,6 @@ export function desdeLarga(filas, { cab, codigo, pregunta, respuesta, nombres })
 
 /** Añade delante la hoja con una fila por registro. La original sigue disponible. Las que no tienen esa forma pasan por "demas". */
 export function conHojasLargas(e, hojas, demas = (l) => l) {
-  const largas = [], otras = []; for (const h of hojas) { const x = formaLarga(e, h.filas); if (x) largas.push({ nombre: `${h.nombre}${LARGA}`, de: h.de ?? [h.nombre], filas: desdeLarga(h.filas, x) }, h); else otras.push(h); }
+  const largas = [], otras = []; for (const h of hojas) { const x = formaLarga(e, h.filas); if (x) largas.push({ nombre: `${h.nombre}${LARGA}`, deHojas: h.deHojas ?? [h.nombre], filas: desdeLarga(h.filas, x) }, h); else otras.push(h); }
   return [...largas, ...(otras.length ? demas(otras) : [])];
 }
