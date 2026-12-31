@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { revisarEstudio } from "../src/datos/almacen.js";
 import { asuntos } from "../src/dominio/medicion/atencion.js";
 import { conIndicador, elegido } from "../src/dominio/medicion/estandar.js";
 import { calcular } from "../src/dominio/medicion/indicador.js";
@@ -19,6 +20,7 @@ const DECIDE = { "h_tratamiento|uno|=hervida": { valor: "hierve", autor: "Ana", 
 test("informadas: guardan la cifra y su base, sin respuestas ni códigos, y no cambian si nada cambió", () => {
   const c = con[0].cifras.find((x) => x.indicador === "i_trata"); assert.deepEqual([c.cifra.toFixed(1), c.si, c.conDato, c.pendientes], ["66.7", 2, 3, 1]);
   assert.ok(!/H-00|hervida/.test(JSON.stringify(con))); assert.equal(contraste(base, ordenar(base), con[0]).cambiaron, 0);
+  assert.doesNotThrow(() => revisarEstudio({ ...base, informadas: con })); assert.throws(() => revisarEstudio({ ...base, informadas: [{ id: "x" }] }), /registro de cifras incompleto/);
 });
 test("informadas: el cambio se reparte entre la fuente nueva y la decisión, y las partes suman la diferencia", () => {
   // Fuente nueva: H-005 y H-006 no tratan. 2 de 5, 40 %. Después "hervida" es "Hierve": 3 de 6, 50 %

@@ -1,5 +1,6 @@
 import { Download, FileUp } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { comprimir } from "../../datos/comprimir.js";
 import { hojasDeConsulta, leerConsulta, porConsultar } from "../../datos/consulta.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
@@ -15,31 +16,34 @@ const MOTIVO = "Respuesta de quien entregó la fuente";
 
 /** Los datos por revisar de cada fuente, en una hoja para quien la entregó. */
 export function Consultas({ e, orden, rev }) {
-  const [leida, poner] = useState(null), [error, ponerError] = useState(""), entrada = useRef(null);
+  const [leidas, poner] = useState([]), leida = useMemo(() => leidas.length > 0 && { ...leerConsulta(e, orden, leidas[0].hojas), archivo: leidas[0].archivo }, [e, orden, leidas]), [errores, ponerErrores] = useState([]), entrada = useRef(null);
   const fuentes = e.fuentes.map((f) => ({ f, n: porConsultar(e, rev, f).length, de: (e.pedidos ?? []).find((p) => p.fuente === f.id)?.responsable ?? "" })).filter((x) => x.n);
-  const abrir = async (a) => {
-    poner(null); ponerError("");
-    try {
-      const r = leerConsulta(e, orden, leerArchivo(a.name, new Uint8Array(await a.arrayBuffer())));
-      if (!r) throw new Error("El archivo no es una consulta de Compás");
-      if (r.deOtro) throw new Error("La consulta es de otro estudio");
-      if (!r.fuente) throw new Error("La fuente de esa consulta ya no está en el estudio");
-      poner({ ...r, archivo: a.name });
-    } catch (x) { ponerError(`${a.name}: ${x.message}.`); }
+  const archivo = ({ f, de }) => [`consulta-${idDesde(f.nombre)}-${hoyIso()}.xlsx`, escribirXlsx(hojasDeConsulta(e, rev, f, de))];
+  const leer = async (a) => {
+    const hojas = leerArchivo(a.name, new Uint8Array(await a.arrayBuffer())), r = leerConsulta(e, orden, hojas);
+    if (!r) throw new Error("El archivo no es una consulta de Compás");
+    if (r.deOtro) throw new Error("La consulta es de otro estudio");
+    if (!r.fuente) throw new Error("La fuente de esa consulta ya no está en el estudio");
+    return { archivo: a.name, hojas };
+  };
+  // Las respuestas de varias personas se cargan juntas y se aplican una por una
+  const abrir = async (archivos) => {
+    const l = await Promise.all(archivos.map((a) => leer(a).catch((x) => ({ error: `${a.name}: ${x.message}.` }))));
+    ponerErrores(l.filter((x) => x.error).map((x) => x.error)); poner(l.filter((x) => !x.error));
   };
   return (
-    <details className="bloque consultas" open={leida || error ? true : undefined}><summary>Consultas a las fuentes <span className="apagado">{contar(fuentes.length, "fuente", "fuentes")} con datos por revisar</span></summary>
+    <details className="bloque consultas" open={leida || errores.length ? true : undefined}><summary>Consultas a las fuentes <span className="apagado">{contar(fuentes.length, "fuente", "fuentes")} con datos por revisar</span></summary>
       <p className="apagado">Cada hoja lleva los datos por revisar de una fuente. Las respuestas vuelven como decisiones con el nombre de quien respondió. Los repetidos y las contradicciones se resuelven aquí.</p>
       <ul className="lista">{fuentes.map(({ f, n, de }) => <li key={f.id} className="lista__fila lista__fila--fija"><b>{f.nombre}<span>{[nombreMedicion(f.medicion), de].filter(Boolean).join(", ")}</span></b><span className="apagado">{contar(n, "dato", "datos")}</span>
-        <Boton icono={Download} className="boton--compacto" aria-label={`Descargar la consulta de ${f.nombre}`} onClick={() => bajar(`consulta-${idDesde(f.nombre)}-${hoyIso()}.xlsx`, escribirXlsx(hojasDeConsulta(e, rev, f, de)))}>Consulta</Boton></li>)}</ul>
-      <div className="botones"><input ref={entrada} type="file" accept=".xlsx" hidden aria-label="Respuestas de una consulta" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} /><Boton icono={FileUp} onClick={() => entrada.current.click()}>Cargar respuestas</Boton></div>
-      {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
-      {leida && <Respuestas key={leida.archivo} r={leida} cerrar={() => poner(null)} />}
+        <Boton icono={Download} className="boton--compacto" aria-label={`Descargar la consulta de ${f.nombre}`} onClick={() => bajar(...archivo({ f, de }))}>Consulta</Boton></li>)}</ul>
+      <div className="botones"><input ref={entrada} type="file" accept=".xlsx" multiple hidden aria-label="Respuestas de una consulta" onChange={(x) => { const l = [...x.target.files]; if (l.length) abrir(l); x.target.value = ""; }} /><Boton icono={FileUp} onClick={() => entrada.current.click()}>Cargar respuestas</Boton>{fuentes.length > 1 && <Boton icono={Download} onClick={() => bajar(`consultas-${hoyIso()}.zip`, comprimir(fuentes.map(archivo)), "application/zip")}>Descargar {fuentes.length} consultas</Boton>}</div>
+      {errores.length > 0 && <div className="aviso aviso--critico-suave" role="alert"><div>{errores.map((x) => <p key={x}>{x}</p>)}</div></div>}
+      {leida && <Respuestas key={leida.archivo} r={leida} quedan={leidas.length - 1} cerrar={() => poner(leidas.slice(1))} />}
     </details>
   );
 }
 
-function Respuestas({ r, cerrar }) {
+function Respuestas({ r, quedan, cerrar }) {
   const [persona, poner] = useState(r.persona), caja = useRef(null), n = r.respuestas.length;
   useEffect(() => { caja.current.focus({ preventScroll: true }); caja.current.scrollIntoView?.({ block: "nearest" }); }, []);
   const aplicar = () => {
@@ -48,7 +52,7 @@ function Respuestas({ r, cerrar }) {
   };
   return (
     <div className="previa" ref={caja} tabIndex={-1} role="region" aria-label="Respuestas de la consulta">
-      <h3>{r.archivo}</h3>
+      <h3>{r.archivo}</h3>{quedan > 0 && <p className="apagado">{quedan === 1 ? "Después queda 1 archivo." : `Después quedan ${quedan} archivos.`}</p>}
       <dl className="pares"><div><dt>Fuente</dt><dd>{r.fuente.nombre}</dd></div><div><dt>Respuestas</dt><dd><b>{n}</b></dd></div><div><dt>Sin responder</dt><dd><b>{r.blancas}</b></dd></div>{r.pasadas > 0 && <div><dt>Ya resueltas o con otro dato</dt><dd><b>{r.pasadas}</b></dd></div>}{r.fallas.length > 0 && <div><dt>No se reconocen</dt><dd><b>{r.fallas.length}</b></dd></div>}</dl>
       {r.fallas.length > 0 && <ul className="aviso aviso--medio aviso--lista">{r.fallas.slice(0, 10).map((x) => <li key={x.n}>Fila {x.n}, {nombreVariable(x.lectura.variable)}: "{x.texto}". Sigue por revisar.</li>)}{r.fallas.length > 10 && <li>y {r.fallas.length - 10} más</li>}</ul>}
       {n > 0 && <table className="tabla tabla--apila"><thead><tr><th scope="col">Dato</th><th scope="col">Respuesta</th><th scope="col">Comentario</th></tr></thead><tbody>

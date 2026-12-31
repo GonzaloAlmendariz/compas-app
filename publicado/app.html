@@ -16780,6 +16780,8 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     { caso: "medicion", nombre: "Comparar mediciones", ir: ["indicador", "comparacion"], alias: ["línea base y cierre", "cambio", "casos perdidos"] },
     { caso: "medicion", nombre: "Comparar territorios o grupos", ir: ["indicador", "panorama"], alias: ["panorama", "por región", "por grupo", "mapa de calor"] },
     { caso: "medicion", nombre: "Descargar el expediente", ir: ["entregas"], alias: ["Excel", "libro de códigos"] },
+    { caso: "medicion", nombre: "Registrar las cifras informadas", ir: ["entregas"], alias: ["cifras ya comunicadas", "por qué cambió una cifra"] },
+    { caso: "medicion", nombre: "Pedir información a los responsables", ir: ["fuentes"], alias: ["plantilla de Excel", "página de entrega", "fuentes previstas", "fecha límite"] },
     { caso: "medicion", nombre: "Descargar el XLSForm", ir: ["entregas"], alias: ["formulario de Kobo"] },
     { caso: "medicion", nombre: "Preparar informes", ir: ["entregas", "informes"], alias: ["Word", "PowerPoint", "PDF", "presentación", "resumen", "seguimiento"] },
     { caso: "medicion", nombre: "Crear o abrir un estudio", ir: ["inicio"], alias: ["nuevo estudio", "guardar en un archivo", "unir otra copia"] },
@@ -18558,6 +18560,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const repeticiones = e3.repeticiones ?? [], deGrupo = (v) => repeticiones.find((r2) => r2.id === v.resume.grupo)?.preguntas.map((p2) => p2.id);
     if (!Array.isArray(repeticiones) || repeticiones.some((r2) => !r2?.id || !ids2.has(r2.veces) || !Array.isArray(r2.preguntas) || r2.preguntas.some((p2) => !p2?.id || p2.clase !== "entero" && !Array.isArray(p2.opciones))) || e3.variables.some((v) => v.resume && (!deGrupo(v) || (v.resume.que === "suma" ? v.resume.de && !deGrupo(v).includes(v.resume.de) : !Array.isArray(v.resume.si) || v.resume.si.some((c) => !deGrupo(v).includes(c.v)))))) throw new Error("El estudio tiene un grupo repetido incompleto");
     if (e3.idiomas !== void 0 && (!Array.isArray(e3.idiomas) || e3.idiomas.some((l) => !l?.codigo || !l.nombre))) throw new Error("El estudio tiene un idioma incompleto");
+    if (e3.informadas !== void 0 && (!Array.isArray(e3.informadas) || e3.informadas.some((x3) => !x3?.id || !Array.isArray(x3.cifras) || !objeto(x3.estado) || !objeto(x3.estado.fuentes) || !Array.isArray(x3.estado.definicion?.variables)))) throw new Error("El estudio tiene un registro de cifras incompleto");
     if (e3.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !objeto(f.preguntas) || !objeto(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
     return e3;
   }
@@ -20049,7 +20052,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     return salida;
   }
   var previo = {};
-  var AJENOS = /* @__PURE__ */ new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados", "notas"]);
+  var AJENOS = /* @__PURE__ */ new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados", "notas", "informadas", "bajada"]);
   var mismosDatos = (a, b) => Boolean(a) && [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => AJENOS.has(k) || a[k] === b[k]);
   function ordenDe(estudio) {
     if (!mismosDatos(previo.estudio, estudio)) {
@@ -23004,6 +23007,18 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   // src/modulos/medicion/consultas.jsx
   var import_react14 = __toESM(require_react(), 1);
 
+  // src/datos/comprimir.js
+  function comprimir(archivos) {
+    const out = {};
+    for (const [nombre, datos] of archivos) {
+      const [, base, fin] = nombre.match(/^(.*?)(\.[^.]+)?$/);
+      let n3 = nombre;
+      for (let i2 = 2; n3 in out; i2++) n3 = `${base}-${i2}${fin ?? ""}`;
+      out[n3] = [typeof datos === "string" ? strToU8(datos) : datos, { level: /\.(xlsx|docx|pptx|zip)$/i.test(nombre) ? 0 : 6 }];
+    }
+    return zipSync(out);
+  }
+
   // src/dominio/medicion/seguidos.js
   var PASOS = { ambas: "Cumple en ambas", pasa: "Pasa a cumplir", deja: "Deja de cumplir", ninguna: "No cumple en ninguna", sube: "Aumenta", igual: "Sin cambio", baja: "Disminuye", falta: "Falta un dato", fuera: "Fuera de la base en alguna" };
   var CASILLAS = { porcentaje: ["ambas", "pasa", "deja", "ninguna", "falta", "fuera"], promedio: ["sube", "igual", "baja", "falta", "fuera"] };
@@ -23422,22 +23437,22 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
   var MOTIVO = "Respuesta de quien entregó la fuente";
   function Consultas({ e: e3, orden, rev: rev2 }) {
-    const [leida, poner4] = (0, import_react14.useState)(null), [error, ponerError] = (0, import_react14.useState)(""), entrada = (0, import_react14.useRef)(null);
+    const [leidas, poner4] = (0, import_react14.useState)([]), leida = (0, import_react14.useMemo)(() => leidas.length > 0 && { ...leerConsulta(e3, orden, leidas[0].hojas), archivo: leidas[0].archivo }, [e3, orden, leidas]), [errores, ponerErrores] = (0, import_react14.useState)([]), entrada = (0, import_react14.useRef)(null);
     const fuentes = e3.fuentes.map((f) => ({ f, n: porConsultar(e3, rev2, f).length, de: (e3.pedidos ?? []).find((p2) => p2.fuente === f.id)?.responsable ?? "" })).filter((x2) => x2.n);
-    const abrir = async (a) => {
-      poner4(null);
-      ponerError("");
-      try {
-        const r2 = leerConsulta(e3, orden, leerArchivo(a.name, new Uint8Array(await a.arrayBuffer())));
-        if (!r2) throw new Error("El archivo no es una consulta de Compás");
-        if (r2.deOtro) throw new Error("La consulta es de otro estudio");
-        if (!r2.fuente) throw new Error("La fuente de esa consulta ya no está en el estudio");
-        poner4({ ...r2, archivo: a.name });
-      } catch (x2) {
-        ponerError(`${a.name}: ${x2.message}.`);
-      }
+    const archivo = ({ f, de: de2 }) => [`consulta-${idDesde(f.nombre)}-${hoyIso()}.xlsx`, escribirXlsx(hojasDeConsulta(e3, rev2, f, de2))];
+    const leer3 = async (a) => {
+      const hojas = leerArchivo(a.name, new Uint8Array(await a.arrayBuffer())), r2 = leerConsulta(e3, orden, hojas);
+      if (!r2) throw new Error("El archivo no es una consulta de Compás");
+      if (r2.deOtro) throw new Error("La consulta es de otro estudio");
+      if (!r2.fuente) throw new Error("La fuente de esa consulta ya no está en el estudio");
+      return { archivo: a.name, hojas };
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("details", { className: "bloque consultas", open: leida || error ? true : void 0, children: [
+    const abrir = async (archivos) => {
+      const l = await Promise.all(archivos.map((a) => leer3(a).catch((x2) => ({ error: `${a.name}: ${x2.message}.` }))));
+      ponerErrores(l.filter((x2) => x2.error).map((x2) => x2.error));
+      poner4(l.filter((x2) => !x2.error));
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("details", { className: "bloque consultas", open: leida || errores.length ? true : void 0, children: [
       /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("summary", { children: [
         "Consultas a las fuentes ",
         /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "apagado", children: [
@@ -23452,20 +23467,26 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: [nombreMedicion(f.medicion), de2].filter(Boolean).join(", ") })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "apagado", children: contar2(n3, "dato", "datos") }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Boton, { icono: Download, className: "boton--compacto", "aria-label": `Descargar la consulta de ${f.nombre}`, onClick: () => bajar(`consulta-${idDesde(f.nombre)}-${hoyIso()}.xlsx`, escribirXlsx(hojasDeConsulta(e3, rev2, f, de2))), children: "Consulta" })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Boton, { icono: Download, className: "boton--compacto", "aria-label": `Descargar la consulta de ${f.nombre}`, onClick: () => bajar(...archivo({ f, de: de2 })), children: "Consulta" })
       ] }, f.id)) }),
       /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "botones", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx", hidden: true, "aria-label": "Respuestas de una consulta", onChange: (x2) => {
-          if (x2.target.files[0]) abrir(x2.target.files[0]);
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx", multiple: true, hidden: true, "aria-label": "Respuestas de una consulta", onChange: (x2) => {
+          const l = [...x2.target.files];
+          if (l.length) abrir(l);
           x2.target.value = "";
         } }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Boton, { icono: FileUp, onClick: () => entrada.current.click(), children: "Cargar respuestas" })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Boton, { icono: FileUp, onClick: () => entrada.current.click(), children: "Cargar respuestas" }),
+        fuentes.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Boton, { icono: Download, onClick: () => bajar(`consultas-${hoyIso()}.zip`, comprimir(fuentes.map(archivo)), "application/zip"), children: [
+          "Descargar ",
+          fuentes.length,
+          " consultas"
+        ] })
       ] }),
-      error && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
-      leida && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Respuestas, { r: leida, cerrar: () => poner4(null) }, leida.archivo)
+      errores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "aviso aviso--critico-suave", role: "alert", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { children: errores.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { children: x2 }, x2)) }) }),
+      leida && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Respuestas, { r: leida, quedan: leidas.length - 1, cerrar: () => poner4(leidas.slice(1)) }, leida.archivo)
     ] });
   }
-  function Respuestas({ r: r2, cerrar }) {
+  function Respuestas({ r: r2, quedan, cerrar }) {
     const [persona, poner4] = (0, import_react14.useState)(r2.persona), caja = (0, import_react14.useRef)(null), n3 = r2.respuestas.length;
     (0, import_react14.useEffect)(() => {
       caja.current.focus({ preventScroll: true });
@@ -23477,6 +23498,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     };
     return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "previa", ref: caja, tabIndex: -1, role: "region", "aria-label": "Respuestas de la consulta", children: [
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h3", { children: r2.archivo }),
+      quedan > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "apagado", children: quedan === 1 ? "Después queda 1 archivo." : `Después quedan ${quedan} archivos.` }),
       /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("dl", { className: "pares", children: [
         /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("dt", { children: "Fuente" }),
@@ -25896,18 +25918,6 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
 
   // src/modulos/medicion/fichas.jsx
   var import_react21 = __toESM(require_react(), 1);
-
-  // src/datos/comprimir.js
-  function comprimir(archivos) {
-    const out = {};
-    for (const [nombre, datos] of archivos) {
-      const [, base, fin] = nombre.match(/^(.*?)(\.[^.]+)?$/);
-      let n3 = nombre;
-      for (let i2 = 2; n3 in out; i2++) n3 = `${base}-${i2}${fin ?? ""}`;
-      out[n3] = [typeof datos === "string" ? strToU8(datos) : datos, { level: /\.(xlsx|docx|pptx|zip)$/i.test(nombre) ? 0 : 6 }];
-    }
-    return zipSync(out);
-  }
 
   // src/dominio/medicion/fichas.js
   var POCOS2 = 5;
