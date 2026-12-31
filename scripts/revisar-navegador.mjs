@@ -6,6 +6,7 @@ import { availableParallelism } from "node:os";
 import { escribirLectura } from "../src/datos/lectura-html.js";
 import { informe } from "../src/dominio/medicion/informe.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
+import { CUESTIONARIO_LARGO } from "../pruebas/cuestionario-largo.mjs";
 import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -25,6 +26,17 @@ const TODAS = [
   "?ejemplo=talleres#estandar",
   "?ejemplo=talleres#estandar-formulario",
   "?ejemplo=talleres#fuentes",
+  "?largo#estandar-formulario >> text=Condiciones",
+  "?largo#estandar-formulario >> text=Condiciones >> [data-soltar='v:asiste'] button",
+  "?largo#estandar-formulario >> text=Condiciones >> .grupo-l__titulo >> [aria-label='Ver todo']",
+  "?largo#estandar-formulario >> text=Condiciones >> arrastrar [data-soltar='v:edad'] .hilo => [data-soltar='v:nivel']",
+  "?largo#estandar-formulario >> text=Condiciones >> arrastrar [data-soltar='v:edad'] .hilo => [data-soltar='v:nivel'] >> .globo--condicion input => 18 >> .globo--condicion .boton--principal >> [data-soltar='v:nivel'] button",
+  "?largo#estandar-formulario >> text=Condiciones >> .marco-l__fin button",
+  "?largo#estandar-formulario >> text=Condiciones >> .marco-l__barra input[type=search] => trabaj",
+  "?largo#estandar-formulario >> text=Condiciones >> .marco-l__barra >> text=Lista",
+  "?ejemplo=satisfaccion#estandar-formulario >> text=Condiciones",
+  "?largo#estandar",
+  "?largo#estandar >> .nodo--variable button",
   "?ejemplo=talleres#decisiones",
   "?ejemplo=talleres#base",
   "?ejemplo=talleres#indicador",
@@ -61,10 +73,10 @@ const TODAS = [
   "?ejemplo=asistencias#base",
   "?ejemplo=asistencias#estandar",
   "?ejemplo=asistencias#estandar >> .mapa__indicadores .nodo__titulo",
-  "?ejemplo=satisfaccion#estandar >> .mapa__indicadores header .boton--principal",
-  "?ejemplo=satisfaccion#estandar >> .mapa__indicadores header .boton--principal >> .crear__preguntas button:has-text(\"Satisfacción\") >> .crear label:has-text(\"Muy satisfecho\")",
-  "?ejemplo=satisfaccion#estandar >> .mapa__indicadores header .boton--principal >> .crear__preguntas button:has-text(\"Minutos\") >> .crear label:has-text(\"Porcentaje según\")",
-  "#estandar >> .mapa__indicadores header .boton--principal >> .crear__preguntas button:has-text(\"Tamaño del\") >> .crear label:has-text(\"Total por cada\")",
+  "?ejemplo=satisfaccion#estandar >> .mapa__nuevo .boton--principal",
+  "?ejemplo=satisfaccion#estandar >> .mapa__nuevo .boton--principal >> .crear__preguntas button:has-text(\"Satisfacción\") >> .crear label:has-text(\"Muy satisfecho\")",
+  "?ejemplo=satisfaccion#estandar >> .mapa__nuevo .boton--principal >> .crear__preguntas button:has-text(\"Minutos\") >> .crear label:has-text(\"Porcentaje según\")",
+  "#estandar >> .mapa__nuevo .boton--principal >> .crear__preguntas button:has-text(\"Tamaño del\") >> .crear label:has-text(\"Total por cada\")",
   "#estandar >> .mas-ajustes summary",
   "#estandar >> .mapa__indicadores .nodo__titulo >> .mas-ajustes summary",
   "?ejemplo=asistencias#estandar >> .mapa__indicadores .nodo__titulo >> [aria-label^='Qué se cuenta']",
@@ -107,11 +119,11 @@ const TODAS = [
   "#estandar >> [data-soltar='v:h_minutos'] .nodo__cuerpo",
   "#estandar >> .nodo--indicador .toma .ranura",
   "#estandar >> [data-soltar='v:h_recipiente'] .puerto",
-  "#estandar >> .mapa__indicadores header button",
-  "#estandar >> .mapa__indicadores header button >> text=Al menos un número",
+  "#estandar >> .mapa__nuevo button",
+  "#estandar >> .mapa__nuevo button >> text=Al menos un número",
   "#estandar >> .mapa__variables :text(\"Litros al día\") >> .en-datos summary", "#estandar >> .mapa__variables :text(\"Tratamiento del agua\") >> .en-datos summary",
   "#estandar >> .nodo--indicador .ranura:has-text(\"3 o más\") >> select[aria-label=\"Comparación\"] => más de",
-  "#estandar >> .mapa__indicadores header button >> .menu button:has-text(\"Escala de varias\") >> text=Contraer secciones >> .mapa__indicadores .nodo__titulo",
+  "#estandar >> .mapa__nuevo button >> .menu button:has-text(\"Escala de varias\") >> [aria-label='Contraer secciones'] >> .mapa__indicadores .nodo__titulo",
   "#estandar >> .mapa__plegar",
   "#estandar >> .nodo__titulo >> .editor label:has-text(\"Meta\") input => 75 >> .cambios__historia > summary >> .cambios__lista summary",
   "#estandar >> .nodo__titulo >> .editor label:has-text(\"Meta\") input => 75 >> .cambios__historia > summary >> .cambios__lista summary >> text=Pasar a solicitud",
@@ -119,18 +131,18 @@ const TODAS = [
   "#estandar >> .nodo__titulo >> .editor label:has-text(\"Meta\") input => 75 >> .cambios__historia > summary >> .cambios__lista summary >> text=Pasar a solicitud >> .cambios__lista label:has-text(\"Tu nombre\") input => Elena Rivas >> .cambios__lista textarea => La meta se revisa >> text=Crear solicitud >> .cambio--solicitud button:has-text(\"Rechazar\")",
   "#estandar >> .nodo__titulo >> .editor label:has-text(\"Meta\") input => 75 >> .cambios__historia > summary >> .cambios__lista summary >> text=Pasar a solicitud >> .cambios__lista label:has-text(\"Tu nombre\") input => Elena Rivas >> .cambios__lista textarea => La meta se revisa >> text=Crear solicitud >> tecla Escape",
   "#estandar >> .nodo__titulo >> .editor label:has-text(\"Meta\") input => 75 >> .cambios__historia > summary >> .cambios__lista summary >> text=Pasar a solicitud >> .cambios__lista label:has-text(\"Tu nombre\") input => Elena Rivas >> .cambios__lista textarea => La meta se revisa >> text=Crear solicitud >> tecla Escape >> nav a[href=\"#inicio\"]",
-  "#estandar >> .mapa__indicadores header button >> .menu button:has-text(\"Plazo entre\") >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> text=Probar >> .telefono input[type=date] => 2026-03-01",
-  "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Fecha\")",
-  "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Fecha\") >> label:has-text(\"Nombre de la variable\") input => Inicio >> tecla Escape >> .mapa__variables header button >> .menu button:has-text(\"Fecha\") >> label:has-text(\"Nombre de la variable\") input => Entrega >> tecla Escape >> .mapa__variables header button >> .menu button:has-text(\"Tiempo\")",
-  "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Fecha\") >> label:has-text(\"Nombre de la variable\") input => Inicio >> tecla Escape >> .mapa__variables header button >> .menu button:has-text(\"Fecha\") >> label:has-text(\"Nombre de la variable\") input => Entrega >> tecla Escape >> .mapa__variables header button >> .menu button:has-text(\"Tiempo\") >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\")",
+  "#estandar >> .mapa__nuevo button >> .menu button:has-text(\"Plazo entre\") >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> text=Probar >> .telefono input[type=date] => 2026-03-01",
+  "#estandar >> .mapa__acciones button >> .menu button:has-text(\"Fecha\")",
+  "#estandar >> .mapa__acciones button >> .menu button:has-text(\"Fecha\") >> label:has-text(\"Nombre de la variable\") input => Inicio >> tecla Escape >> .mapa__acciones button >> .menu button:has-text(\"Fecha\") >> label:has-text(\"Nombre de la variable\") input => Entrega >> tecla Escape >> .mapa__acciones button >> .menu button:has-text(\"Tiempo\")",
+  "#estandar >> .mapa__acciones button >> .menu button:has-text(\"Fecha\") >> label:has-text(\"Nombre de la variable\") input => Inicio >> tecla Escape >> .mapa__acciones button >> .menu button:has-text(\"Fecha\") >> label:has-text(\"Nombre de la variable\") input => Entrega >> tecla Escape >> .mapa__acciones button >> .menu button:has-text(\"Tiempo\") >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\")",
   "#estudios-nuevo >> dialog footer button:last-child >> .lateral nav :is(a, button):has-text(\"Indicadores\") >> .inicio-mapa li button >> button.cambia-estudio >> button:has-text(\"Crear estudio\") >> dialog footer button:last-child >> button:has-text(\"Traer preguntas\")",
   "#estudios-nuevo >> dialog footer button:last-child >> .lateral nav :is(a, button):has-text(\"Indicadores\") >> .inicio-mapa li button >> button.cambia-estudio >> button:has-text(\"Crear estudio\") >> dialog footer button:last-child >> button:has-text(\"Traer preguntas\") >> button:has-text(\"Usar su estándar\")",
-  "#estandar >> .mapa__indicadores header button >> .menu button:has-text(\"Escala de varias\") >> .editor .ranura--mas >> .globo input[type=search] => personas",
+  "#estandar >> .mapa__nuevo button >> .menu button:has-text(\"Escala de varias\") >> .editor .ranura--mas >> .globo input[type=search] => personas",
   "#estandar-formulario >> text=¿Cuántas personas >> text=Preguntar por cada uno >> .repite .ranura",
   "#estandar-formulario >> .preg__titulo:has-text(\"Cuántas personas\") >> .preg--abierta .preg__escribir => ¿Cuántas personas viven con ${jefa}?",
-  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> .repite > .botones .ranura >> .globo :text(\"Varias opciones\") >> .repite__pregunta:last-child .casillas input",
-  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> nav a:has-text(\"Fuentes\") >> button:has-text(\"Transcri\") >> text=Empezar >> input[aria-label=\"Tamaño del hogar\"] => 3",
-  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> nav a:has-text(\"Fuentes\") >> archivo codigo;Edad;Asiste a la escuela/H-801;8;Sí/H-801;9;a veces/H-801;40;No/H-802;10;Sí >> label:has-text(\"Medición de la fuente\") ~ select, label:has-text(\"Medición de la fuente\") select => base",
+  "#estandar >> .mapa__nuevo button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> .repite > .botones .ranura >> .globo :text(\"Varias opciones\") >> .repite__pregunta:last-child .casillas input",
+  "#estandar >> .mapa__nuevo button >> text=Porcentaje de personas >> tecla Escape >> nav a:has-text(\"Fuentes\") >> button:has-text(\"Transcri\") >> text=Empezar >> input[aria-label=\"Tamaño del hogar\"] => 3",
+  "#estandar >> .mapa__nuevo button >> text=Porcentaje de personas >> tecla Escape >> nav a:has-text(\"Fuentes\") >> archivo codigo;Edad;Asiste a la escuela/H-801;8;Sí/H-801;9;a veces/H-801;40;No/H-802;10;Sí >> label:has-text(\"Medición de la fuente\") ~ select, label:has-text(\"Medición de la fuente\") select => base",
   "#fuentes >> archivo encuesta seguimiento/Código;Región;Tratamiento del agua;Factor de expansión/H-810;Altura;Ninguno;80,5/H-811;Ribera;Hierve;93,5/H-812;Altura;Hierve;107/H-813;Ribera;Clora;/H-814;Altura;Hierve;134",
   "#fuentes >> archivo encuesta seguimiento/Código;Región;Tratamiento del agua;Factor de expansión/H-810;Altura;Ninguno;80,5/H-811;Ribera;Hierve;93,5/H-812;Altura;Hierve;107/H-813;Ribera;Clora;/H-814;Altura;Hierve;134 >> .previa button:has-text(\"Cargar en\")",
   "#fuentes >> archivo encuesta seguimiento/Código;Región;Tratamiento del agua;Factor de expansión/H-810;Altura;Ninguno;80,5/H-811;Ribera;Hierve;93,5/H-812;Altura;Hierve;107/H-813;Ribera;Clora;/H-814;Altura;Hierve;134 >> .previa button:has-text(\"Cargar en\") >> nav a:has-text(\"Resultados\") >> text=Seguimiento >> .pesos button:has-text(\"Con pesos\")",
@@ -177,11 +189,11 @@ const TODAS = [
   "#estudios-nuevo >> dialog footer button:last-child >> text=Traer preguntas >> dialog textarea => 1. ¿Tiene luz? Sí / No (pase a la 3)\n2. ¿Cuántas horas al día?\n3. ¿De dónde viene el agua?\na) Red\nb) Pozo\nSolo si llueve >> dialog footer button:last-child",
   "#estudios-nuevo >> dialog footer button:last-child >> text=Traer preguntas >> dialog textarea => 1. ¿Tiene luz? Sí / No\n2. ¿Cuántas horas al día?\n3. ¿De dónde viene el agua?\na) Red\nb) Pozo >> dialog footer button:last-child >> .leidas .botones .boton--principal >> .sin-uso button:last-child >> .sin-uso__lista li:last-child label",
   "#estandar-formulario >> text=Idiomas >> .idiomas__barra select => qu",
-  "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Litros al\") >> .definicion__mas .ranura >> .menu button:has-text(\"Tamaño del\")",
+  "#estandar >> .mapa__acciones button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Litros al\") >> .definicion__mas .ranura >> .menu button:has-text(\"Tamaño del\")",
   "#estandar >> .mapa__variables button:has-text(\"Minutos de hervor\") >> .frase .ranura--mas >> .menu button:has-text(\"Según Región\") >> .ranura--union >> .menu button:has-text(\"al menos una\") >> .ranura--union",
-  "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Recipiente\") >> .escala-puntos summary",
-  "#estandar >> .mapa__indicadores header button >> .menu button:has-text(\"Escala de varias\") >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> text=Probar >> .telefono__tabla input",
-  "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Recipiente\") >> .definicion__mas .ranura >> .menu button:has-text(\"Tratamiento del agua\") >> .escala-puntos summary",
+  "#estandar >> .mapa__acciones button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Recipiente\") >> .escala-puntos summary",
+  "#estandar >> .mapa__nuevo button >> .menu button:has-text(\"Escala de varias\") >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> text=Probar >> .telefono__tabla input",
+  "#estandar >> .mapa__acciones button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Recipiente\") >> .definicion__mas .ranura >> .menu button:has-text(\"Tratamiento del agua\") >> .escala-puntos summary",
   "#estandar-padron",
   "#fuentes",
   "#indicador-cierre >> text=Agregar nota",
@@ -250,9 +262,9 @@ const TODAS = [
   "#estandar >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .seccion__escribir >> text=Todas sus preguntas en una pantalla >> .segmentado >> text=XLSForm",
   "#estandar >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Dónde guardan\") >> text=Añadir opción >> input[aria-label^=\"Opción 3 de\"] => No sabe >> .casillas input",
   "#estandar >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántos minutos\") >> .mas-ajustes summary >> .campo:has-text(\"Código si no se sabe\") input => 15",
-  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> .repite__pregunta .reactivo__texto >> .repite__pregunta .campo:has-text(\"Código si no se sabe\") input => 999",
-  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> text=Probar >> .telefono input[aria-label^=\"¿Cuántas personas\"] => 2 >> .telefono input[aria-label$=\"cumplidos?, 1\"] => 8 >> text=Armar >> .repite__pregunta:last-child .reactivo__texto >> .repite__pregunta:last-child .frase .ranura",
-  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> .repite__pregunta .reactivo__texto >> label:has-text(\"Se contesta con la fecha\") >> text=Probar >> .telefono input[aria-label^=\"¿Cuántas personas\"] => 1 >> .telefono input[aria-label$=\"nacimiento?, 1\"] => 2016-05-11 >> text=Armar >> .repite__pregunta .reactivo__texto >> .repite__pregunta .frase .ranura",
+  "#estandar >> .mapa__nuevo button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> .repite__pregunta .reactivo__texto >> .repite__pregunta .campo:has-text(\"Código si no se sabe\") input => 999",
+  "#estandar >> .mapa__nuevo button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> text=Probar >> .telefono input[aria-label^=\"¿Cuántas personas\"] => 2 >> .telefono input[aria-label$=\"cumplidos?, 1\"] => 8 >> text=Armar >> .repite__pregunta:last-child .reactivo__texto >> .repite__pregunta:last-child .frase .ranura",
+  "#estandar >> .mapa__nuevo button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> .repite__pregunta .reactivo__texto >> label:has-text(\"Se contesta con la fecha\") >> text=Probar >> .telefono input[aria-label^=\"¿Cuántas personas\"] => 1 >> .telefono input[aria-label$=\"nacimiento?, 1\"] => 2016-05-11 >> text=Armar >> .repite__pregunta .reactivo__texto >> .repite__pregunta .frase .ranura",
   "#inicio >> text=Guardar con contraseña",
   "#archivo >> text=Descargar con contraseña",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"]",
@@ -323,7 +335,7 @@ function medir() {
     const oculto = r.width < 2 || r.height < 2 || /inset\((50|100)%/.test(s.clipPath); // solo para lectores de pantalla
     const texto = !oculto && !e.closest("[aria-hidden=true], math") && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
     const control = e.matches("button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=switch], [role=tab]");
-    if (!oculto && !control && !e.title && ["hidden", "clip"].includes(s.overflowX) && e.scrollWidth > e.clientWidth + 1) falla(texto ? "Texto cortado" : "Contenido recortado", e, `${e.scrollWidth - e.clientWidth} px`);
+    if (!oculto && !control && !e.title && !e.matches(".superficie") && ["hidden", "clip"].includes(s.overflowX) && e.scrollWidth > e.clientWidth + 1) falla(texto ? "Texto cortado" : "Contenido recortado", e, `${e.scrollWidth - e.clientWidth} px`);
     if (texto) {
       if (parseFloat(s.fontSize) < 12) falla("Texto menor de 12 px", e, s.fontSize);
       const f = fondo(e), t = rgb(s.color);
@@ -339,7 +351,8 @@ function medir() {
     if (!nombre) falla("Control sin nombre", e, e.outerHTML.slice(0, 60));
     if (e.matches(":disabled") && !e.title && !e.getAttribute("aria-describedby")) falla("Deshabilitado sin motivo", e);
     const caja = (e.matches("input") && e.closest("label")?.getBoundingClientRect()) || r, area = getComputedStyle(e, "::after"); // su rótulo o un ::after amplían la zona que responde
-    const [w, h] = ["width", "height"].map((d) => Math.round(Math.max(r[d], caja[d], area.position === "absolute" ? parseFloat(area[d]) || 0 : 0)));
+    const escala = e.closest(".superficie__mundo") ? e.closest(".superficie__mundo").getBoundingClientRect().width : 1; // en el lienzo, la persona elige la escala: se mide a tamaño real
+    const [w, h] = ["width", "height"].map((d) => Math.round(Math.max(r[d] / escala, caja[d] / escala, area.position === "absolute" ? parseFloat(area[d]) || 0 : 0)));
     if (s.display !== "inline" && Math.min(w, h) < (dedo ? 44 : 24)) falla("Control pequeño", e, `${w}x${h}`);
     if (dedo && e.matches("select, textarea, input") && !/checkbox|radio|range|color|button|submit/.test(e.type) && parseFloat(s.fontSize) < 16) falla("Campo con letra menor de 16 px", e, s.fontSize);
   }
@@ -379,6 +392,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
   const revisarVista = async (orden, ruta) => {
     // Cada vista empieza con el navegador vacío: lo que guarda una no cambia lo que encuentra la siguiente
     const contexto = await navegador.newContext({ viewport: { width, height }, hasTouch: movil, isMobile: movil, reducedMotion: "reduce" });
+    if (ruta.startsWith("?largo")) await contexto.addInitScript((t) => { if (!localStorage.getItem("compas.trabajo")) localStorage.setItem("compas.trabajo", t); }, JSON.stringify({ formato: 1, ficha: { secciones: [] }, registros: [], correcciones: [], decisiones: {}, estudio: CUESTIONARIO_LARGO }));
     const pagina = await contexto.newPage(), errores = [];
     pagina.on("pageerror", (e) => errores.push(`Error en consola: ${e.message}`));
     pagina.on("console", (m) => m.type() === "error" && errores.push(`Error en consola: ${m.text()}`));
@@ -390,6 +404,10 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
       if (p.startsWith("elegir ")) { const [rotulo, valor] = p.slice(7).split("="); await pagina.locator("label, .campo").filter({ hasText: rotulo }).locator("select").first().selectOption(valor, { timeout: 2000 }).catch(() => fallas.push(`No se pudo elegir ${rotulo}`)); await asentar(pagina); continue; }
       if (p.startsWith("archivos ")) { await pagina.locator("input[type=file]").first().setInputFiles(p.slice(9).split("|").map((x, k) => ({ name: `lista ${k + 1} cierre.csv`, mimeType: "text/csv", buffer: Buffer.from(x.replaceAll("/", "\n")) }))); await asentar(pagina); continue; } // varios archivos, separados por "|"
       if (/^archivo2? /.test(p)) { await pagina.locator("input[type=file]").nth(p[7] === "2" ? 1 : 0).setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(p.replace(/^\S+ /, "").replaceAll("/", "\n")) }); await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await asentar(pagina); continue; } // los colores de un botón que cambia de tipo tardan un cuadro. Un archivo de una hoja, con las filas separadas por "/"
+      if (p.startsWith("arrastrar ")) { // de un elemento a otro, como al unir dos preguntas en el lienzo
+        const [a, b] = await Promise.all(p.slice(10).split(" => ").map((x) => pagina.locator(x).first().boundingBox({ timeout: 2000 }).catch(() => null))); if (!a || !b) { fallas.push(`No se pudo arrastrar ${p}`); continue; }
+        await pagina.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await pagina.mouse.down(); await pagina.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 }); await pagina.mouse.up(); await asentar(pagina); continue;
+      }
       if (p.startsWith("derecho ")) { await pagina.locator(p.slice(8)).first().click({ button: "right", timeout: 2000 }).catch(() => fallas.push(`No se pudo pulsar ${p}`)); await asentar(pagina); continue; }
       if (p.startsWith("tecla ")) { await pagina.keyboard.press(p.slice(6)); await asentar(pagina); continue; }
       const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista y en un campo escribe

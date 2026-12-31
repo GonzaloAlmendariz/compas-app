@@ -1,16 +1,17 @@
 // Lo que se puede añadir al formulario, y el índice de lo que ya tiene. Un tipo se pulsa o se arrastra hasta su lugar.
-import { AlignLeft, Calculator, CalendarClock, CalendarDays, Camera, ChevronRight, CircleDot, Clock, File, FileSignature, Gauge, Hash, ListChecks, ListOrdered, MapPin, MessageSquareText, Mic, Plus, Route, Rows3, ScanBarcode, Sigma, SlidersHorizontal, SquareCheck, SquareCheckBig, SquareDashed, Star, Table2, ToggleLeft, Type, Video } from "lucide-react";
-import { useState } from "react";
+import { AlignLeft, Asterisk, Calculator, CalendarClock, CalendarDays, Camera, ChevronRight, CircleDot, Clock, File, FileSignature, Gauge, GitBranch, Hash, ListChecks, ListOrdered, ListTree, MapPin, MessageSquareText, Mic, Plus, Route, Rows3, ScanBarcode, ShieldCheck, Sigma, SlidersHorizontal, SquareCheck, SquareCheckBig, SquareDashed, Star, Table2, Target, ToggleLeft, TriangleAlert, Type, Video } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CALCULOS, FRECUENTES, TIPOS_DE_PREGUNTA, faltaParaCalculo, tipoDePregunta } from "../../../dominio/medicion/armar.js";
 import { CONTROLES, consentimientoDe } from "../../../dominio/medicion/control.js";
 import { esTiempo, esTotal, esConteo } from "../../../dominio/medicion/estandar.js";
 import { useSesion } from "../../../estado/sesion.js";
 import { cx } from "../../../ui/piezas.jsx";
 import { Segmentado } from "../../../ui/segmentado.jsx";
+import { claseArrastre } from "./arrastre.jsx";
 import { Ranura } from "./ranura.jsx";
 
-export const ICONO_DE_TIPO = { sino: ToggleLeft, opciones: CircleDot, multiple: SquareCheck, escala: Gauge, cuadro: Table2, entero: Hash, puntuacion: SlidersHorizontal, estrellas: Star, fecha: CalendarDays, calculada: Calculator, total: Sigma, tiempo: CalendarClock, conteo: ListOrdered, seccion: Rows3,
-  texto: AlignLeft, nota: MessageSquareText, consentimiento: FileSignature, hora: Clock, ubicacion: MapPin, recorrido: Route, area: SquareDashed, foto: Camera, audio: Mic, video: Video, archivo: File, barras: ScanBarcode, confirmacion: SquareCheckBig };
+export const ICONO_DE_TIPO = { sino: ToggleLeft, opciones: CircleDot, multiple: SquareCheck, escala: Gauge, cuadro: Table2, entero: Hash, puntuacion: SlidersHorizontal, estrellas: Star, fecha: CalendarDays, calculada: Calculator, total: Sigma, tiempo: CalendarClock, conteo: ListOrdered, ListTree, seccion: Rows3,
+  texto: AlignLeft, nota: MessageSquareText, consentimiento: FileSignature, hora: Clock, ubicacion: MapPin, recorrido: Route, area: SquareDashed, foto: Camera, audio: Mic, video: Video, archivo: File, barras: ScanBarcode, ShieldCheck, confirmacion: SquareCheckBig };
 export const iconoDePregunta = (v) => (v.clase === "codigo" ? Type : v.resume || esTotal(v) ? Sigma : esConteo(v) ? ListOrdered : esTiempo(v) ? CalendarClock : ICONO_DE_TIPO[tipoDePregunta(v) ?? v.clase] ?? Calculator);
 
 const DE_REGISTRO = ["consentimiento", "ubicacion", "foto", "hora", "confirmacion", "barras", "audio", "video", "archivo", "recorrido", "area"];
@@ -43,10 +44,35 @@ export function Anadir({ e, elegir, rotulo = "Añadir al formulario", texto = "A
 }
 
 const TABS = [{ id: "tipos", nombre: "Añadir" }, { id: "indice", nombre: "Índice" }];
-/** @param indice [{ clave, n, texto, seccion, falla, elegida, abrir }] */
-export function Lateral({ e, elegir, iniciar, indice }) {
+/** @param indice [{ clave, id, n, texto, seccion, dentro, marcas, falla, elegida, abrir }] @param arrastre { donde, iniciar } @param mover (id, paso) */
+export function Lateral({ e, elegir, iniciar, indice, arrastre, mover }) {
   const [cual, ver] = useSesion("paleta.cara", "tipos", true);
   return <aside className="tipos" aria-label="Añadir e índice"><Segmentado rotulo="Panel izquierdo" opciones={TABS} valor={cual} alElegir={ver} />
-    {cual === "tipos" ? <Piezas e={e} elegir={elegir} iniciar={iniciar} /> : indice.length ? <ol className="indice">{indice.map((x) => <li key={x.clave}><button type="button" className={cx(x.seccion && "indice__seccion", x.dentro && "indice__dentro")} aria-current={x.elegida ? "true" : undefined} onClick={x.abrir}>{x.n && <i>{x.n}</i>}<span>{x.texto}</span>{x.falla && <b title={x.falla} aria-label={x.falla} />}</button></li>)}</ol> : <p className="apagado">Sin preguntas todavía.</p>}
+    {cual === "tipos" ? <Piezas e={e} elegir={elegir} iniciar={iniciar} /> : indice.length ? <Indice indice={indice} arrastre={arrastre} mover={mover} /> : <p className="apagado">Sin preguntas todavía.</p>}
   </aside>;
+}
+
+const MARCAS = { obligatoria: ["Obligatoria", Asterisk], condicion: ["Con condición", GitBranch], lista: ["Lista según otra respuesta", ListTree], regla: ["Con una regla", ShieldCheck], calculo: ["Cálculo", Calculator], indicador: ["La usa un indicador", Target], falla: ["Por completar", TriangleAlert] };
+/** El formulario completo de un vistazo: qué lleva cada pregunta, y su orden, que se cambia arrastrando o con Alt y las flechas. */
+function Indice({ indice, arrastre: { donde, iniciar }, mover }) {
+  const [filtro, filtrar] = useSesion("indice.filtro", ""), lista = useRef(null), con = (x, m) => (m === "falla" ? Boolean(x.falla) : x.marcas.includes(m)), hay = Object.keys(MARCAS).filter((m) => indice.some((x) => con(x, m))), f = hay.includes(filtro) ? filtro : "", total = indice.filter((x) => !x.seccion).length;
+  const cumple = new Set(indice.filter((x) => !f || con(x, f))), conCumple = new Set(); let cabeza = null;
+  for (const x of indice) { if (x.seccion) cabeza = x; else if (x.dentro && cumple.has(x)) conCumple.add(cabeza); } // el título de una sección queda si dentro hay algo que ver
+  const ven = indice.filter((x) => cumple.has(x) || conCumple.has(x));
+  // Al cambiar el orden, cada fila se desliza desde donde estaba
+  const antes = useRef(new Map()), orden = indice.map((x) => x.clave).join();
+  useLayoutEffect(() => {
+    const filas = [...lista.current.querySelectorAll("[data-indice]")], quieto = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches, ya = new Map();
+    for (const x of filas) { const y = x.offsetTop, y0 = antes.current.get(x.dataset.indice); ya.set(x.dataset.indice, y); if (!quieto && y0 !== undefined && y0 !== y && x.animate) x.animate([{ transform: `translateY(${y0 - y}px)` }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(.23, 1, .32, 1)" }); }
+    antes.current = ya;
+  }, [orden, f]);
+  useEffect(() => { lista.current?.querySelector("[aria-current]")?.scrollIntoView?.({ block: "nearest" }); }, [indice.find((x) => x.elegida)?.clave]);
+  const teclas = (x) => {
+    const paso = { ArrowUp: -1, ArrowDown: 1 }[x.key], fila = x.target.closest("[data-indice]"); if (!paso || !fila || x.ctrlKey || x.metaKey) return; x.preventDefault(); x.stopPropagation();
+    if (x.altKey) return mover(fila.dataset.indice, paso);
+    const l = [...lista.current.querySelectorAll("[data-indice] > button")]; l[l.indexOf(x.target) + paso]?.focus();
+  };
+  return <>{hay.length > 0 && <div className="indice__filtro"><select aria-label="Ver en el índice" value={f} onChange={(x) => filtrar(x.target.value)}><option value="">Todas las preguntas</option>{hay.map((m) => <option key={m} value={m}>{MARCAS[m][0]}</option>)}</select>{f && <span role="status">{[...cumple].filter((x) => !x.seccion).length} de {total}</span>}</div>}
+    <ol className={cx("indice", donde && "lista--arrastre")} ref={lista} onKeyDown={teclas}>{ven.map((x) => <li key={x.clave} data-indice={x.id || undefined} className={cx(x.id && claseArrastre(donde, x.id), !cumple.has(x) && "indice--contexto")}><button type="button" className={cx(x.seccion && "indice__seccion", x.dentro && "indice__dentro")} aria-current={x.elegida ? "true" : undefined} title={x.id ? "Arrastra para cambiar el orden, o Alt con las flechas" : undefined} onPointerDown={x.id ? iniciar(x.id) : undefined} onClick={x.abrir}>
+      {x.n && <i>{x.n}</i>}<span>{x.texto}</span><em className="indice__marcas">{x.marcas.filter((m) => m !== "indicador").map((m) => { const [t, I] = MARCAS[m]; return <I key={m} size={13} role="img" aria-label={t}><title>{t}</title></I>; })}{x.falla && <b title={x.falla} aria-label={x.falla} />}</em></button></li>)}</ol></>;
 }

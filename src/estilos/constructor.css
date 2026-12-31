@@ -15,7 +15,7 @@
 .editor .datos { flex-direction: column; gap: var(--e-1); } .editor .datos > div { display: flex; justify-content: space-between; gap: var(--e-3); } .editor .aviso ul { padding-left: var(--e-4); list-style: disc; }
 .usos { display: grid; gap: var(--e-1); font-size: var(--t-apoyo); }
 .lineas-mapa { display: grid; gap: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .lineas-mapa div { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--e-3); align-items: center; } .lineas-mapa dt { display: grid; }
-:is(.lineas-mapa, .mapa__lineas) path { fill: none; stroke: var(--marca); stroke-width: 1.6; } :is(.lineas-mapa, .mapa__lineas) path.base { stroke-dasharray: 5 4; } :is(.lineas-mapa, .mapa__lineas) path.interna { stroke: var(--linea-control); stroke-width: 1.3; }
+.lineas-mapa path { fill: none; stroke: var(--marca); stroke-width: 1.6; } .lineas-mapa path.base { stroke-dasharray: 5 4; } .lineas-mapa path.interna { stroke: var(--linea-control); stroke-width: 1.3; }
 
 /* Frase con partes editables */
 .frase { line-height: 2.1; } .frase b { font-weight: 600; }
@@ -37,9 +37,9 @@
 .pasos { display: grid; gap: var(--e-2); } .pasos li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px var(--e-3); font-size: var(--t-apoyo); } .pasos i { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--linea-control); } .pasos .pasos--suma i { background: var(--marca); } .pasos b { font-weight: 600; } .pasos small { margin-left: 6px; font-weight: 400; font-size: var(--t-nota); color: var(--tinta-3); }
 
 /* Mapa */
-.lienzo { container-type: inline-size; min-width: 0; }
-.mapa { position: relative; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 420px); justify-content: space-between; column-gap: clamp(44px, 12cqw, 200px); padding: 0 1px 0 var(--e-7); }
-.mapa__lineas { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; } .mapa__lineas--encima { z-index: 4; } .mapa__lineas path { transition: opacity var(--m-estado); } .mapa__lineas path.apagada { opacity: .13; } .mapa__lineas path.encendida { stroke-width: 2.4; } .mapa__lineas path.encendida.interna { stroke: var(--tinta-2); }
+.lienzo { min-width: 0; }
+.mapa { position: relative; display: grid; width: max-content; grid-template-columns: 260px 366px; column-gap: 90px; padding: 0 1px 0 40px; }
+.mapa__lineas { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; } .mapa__lineas--encima { z-index: 4; } .mapa__lineas g { transition: opacity var(--m-estado); } .mapa__lineas .apagada { opacity: .13; } .mapa__linea { fill: none; stroke: var(--marca); stroke-width: 1.75; } .mapa__punta { fill: var(--marca); } .base > .mapa__linea { stroke-dasharray: 5 4; } .interna > .mapa__linea { stroke: var(--linea-control); stroke-width: 1.4; } .interna > .mapa__punta { fill: var(--linea-control); } .encendida > .mapa__linea { stroke-width: 2.75; } .encendida.interna > .mapa__linea { stroke: var(--tinta-2); } .encendida.interna > .mapa__punta { fill: var(--tinta-2); }
 :is(.mapa__variables, .mapa__indicadores) { min-width: 0; } :is(.mapa__variables, .mapa__indicadores) ul { display: grid; gap: 10px; margin-top: var(--e-3); } .mapa__indicadores ul { gap: 14px; }
 .nodo { position: relative; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); transition: opacity var(--m-estado), border-color var(--m-pulsar); } .nodo:hover { border-color: var(--marca-linea); } .nodo--tenue > :not(.punta, .puerto) { opacity: .62; } .nodo--tenue { border-color: var(--superficie-2); } .nodo--suelto { background: none; border-style: dashed; border-color: var(--linea-control); } .nodo--elegido { border-color: var(--marca); box-shadow: 0 0 0 1px var(--marca); } .nodo--espera { border-color: var(--marca-3); } .nodo--destino { border-color: var(--marca); background: var(--marca-fondo); }
 .nodo__cuerpo { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 5px var(--e-6) 5px 14px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; font-weight: 500; line-height: 1.25; text-align: left; cursor: pointer; } .nodo__cuerpo > svg { flex: none; color: var(--tinta-3); } .nodo__cuerpo span { min-width: 0; overflow-wrap: anywhere; } .nodo__cuerpo small { display: block; font-size: var(--t-nota); font-weight: 400; color: var(--tinta-3); }
@@ -118,8 +118,7 @@
 .toma--minimo { margin: 0; font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); }
 .control h4 { margin: var(--e-3) 0 var(--e-2); font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); }
 .control__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); } .reactivo--control .reactivo__texto { min-height: 44px; font-weight: 400; } .reactivo--control .reactivo__texto > span { flex: 1; min-width: 0; } .control__detalle { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); padding: var(--e-3) var(--e-4) var(--e-4); border-top: 1px solid var(--linea); } .control__detalle p { margin: 0; }
-.mapa__barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-5); margin-bottom: var(--e-4); padding-left: var(--e-7); } .mapa__nada { padding-left: var(--e-7); color: var(--tinta-2); }
-@media (max-width: 760px) { .mapa__barra, .mapa__nada { padding-left: 14px; } }
+.mapa__nuevo { margin-left: auto; } .mapa__acciones :is(.boton, .ranura.boton) { min-height: 32px; font-size: var(--t-apoyo); } .mapa__acciones .boton--compacto { min-height: var(--alto-compacto); } .guia--lienzo { position: absolute; top: var(--e-3); left: 50%; translate: -50% 0; margin: 0; cursor: default; }
 
 /* Preguntas que se repiten por cada integrante, parcela o compra */
 .repite { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); margin: 0 var(--e-3) var(--e-3); padding: var(--e-3); background: var(--superficie-2); border-radius: var(--r-2); }

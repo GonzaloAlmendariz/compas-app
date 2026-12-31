@@ -15,6 +15,8 @@
   --alerta-tinta: #933a18;  --alerta-fondo: #f9e5da;
   /* Barras con el conteo encima: tonos que dejan leer el número */
   --barra-bien: #2f7049;  --barra-medio-tinta: #241800;  --barra-bajo: #b04a24;  --medio-icono: #96690a;
+  /* Lienzo: la retícula y los colores que distinguen de qué pregunta sale cada flecha */
+  --reticula: #cfd3e0;  --hilo-a: #4347b0;  --hilo-b: #b04a24;  --hilo-c: #1c7480;  --hilo-d: #8a3f7a;  --hilo-e: #7a6312;  --hilo-f: #3c6fb5;
   --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px; --e-7: 32px; --e-8: 40px; --e-9: 48px;
   --t-nota: 12px; --t-apoyo: 13px; --t-cuerpo: 15px; --t-seccion: 17px; --t-titulo: 22px; --t-cifra: 36px;
   --r-1: 4px; --r-2: 10px; --r-3: 14px; --r-4: 16px; --r-capsula: 999px;

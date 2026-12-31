@@ -37,7 +37,7 @@ test("contar registros, con nombre y meta propios", () => {
   assert.equal(indicadorCon(T, { v: TODOS, cuenta: "registros" }).nombre, "Número de talleres");
 });
 test("pantalla: la ventana dice qué falta, muestra la cifra y abre lo creado", async () => {
-  const a = await abrirApp({ hash: "#estandar", ejemplo: "satisfaccion" }); await a.pulsar([...a.d.querySelectorAll(".mapa__indicadores header button")].at(-1)); assert.match(a.texto("dialog"), /Falta elegir una pregunta/);
+  const a = await abrirApp({ hash: "#estandar", ejemplo: "satisfaccion" }); await a.pulsar([...a.d.querySelectorAll(".mapa__nuevo button")].at(-1)); assert.match(a.texto("dialog"), /Falta elegir una pregunta/);
   await a.pulsar([...a.d.querySelectorAll(".crear__preguntas button")].find((b) => /^Volver/.test(b.textContent))); assert.match(a.texto(".crear__cuenta"), /¿Volvería a la biblioteca\?/);
   await a.pulsar([...a.d.querySelectorAll(".crear__preguntas button")].find((b) => /^Minutos/.test(b.textContent))); assert.match(a.texto(".crear__cifra"), /minutos.*46 visitantes/); await a.pulsar("Añadir indicador");
   assert.match(a.texto(".detalle"), /Cuenta por pasos|Promedio/); assert.equal(a.d.querySelectorAll(".nodo--indicador").length, 1); assert.deepEqual(a.errores, []); a.w.close();

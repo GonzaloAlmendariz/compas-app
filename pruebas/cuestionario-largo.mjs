@@ -1,0 +1,23 @@
+// Un cuestionario inventado con secciones, condiciones, un cálculo que decide, una lista según otra respuesta y un dato de control. Para revisar el lienzo.
+import { estudioVacio } from "../src/ejemplo/estudio.js";
+
+const op = (...r) => r.map((rotulo) => ({ valor: rotulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_"), rotulo })), SN = op("Sí", "No");
+const uno = (id, seccion, nombre, pregunta, opciones = SN, mas) => ({ id, seccion, clase: "opciones", conserva: true, nombre, pregunta, ayuda: "", opciones, ...mas }), num = (id, seccion, nombre, pregunta, maximo, unidad, mas) => ({ id, seccion, clase: "entero", conserva: true, nombre, pregunta, ayuda: "", minimo: 0, maximo, unidad, ...mas });
+const si = (v, ...vals) => ({ si: { v, vals } }), mas = (v, n) => ({ v, op: ">=", n });
+export const CUESTIONARIO_LARGO = {
+  ...estudioVacio(), nombre: "Encuesta de jóvenes del distrito", uno: "joven", varios: "jóvenes", indicadores: [], continuo: true, fecha: null,
+  secciones: [{ id: "datos", nombre: "Datos generales", si: null }, { id: "estudio", nombre: "Educación", si: null }, { id: "trabajo", nombre: "Trabajo", si: mas("edad", 15) }, { id: "salud", nombre: "Salud", si: null }, { id: "cultura", nombre: "Actividades culturales", si: null }, { id: "cierre", nombre: "Cierre", si: null }],
+  variables: [
+    { ...estudioVacio().variables[0], id: "codigo", clase: "codigo", nombre: "Código", pregunta: "", ayuda: "", auto: true, prefijo: "", cifras: 0 },
+    num("edad", "datos", "Edad", "¿Cuántos años cumplidos tiene?", 29, "años"), uno("sexo", "datos", "Sexo", "¿Cuál es su sexo?", op("Mujer", "Hombre")), uno("zona", "datos", "Zona", "¿En qué zona vive?", op("Norte", "Centro", "Sur")),
+    uno("barrio", "datos", "Barrio", "¿En qué barrio vive?", [...op("Las Lomas", "El Molino").map((o) => ({ ...o, de: "norte" })), ...op("Plaza Vieja").map((o) => ({ ...o, de: "centro" })), ...op("La Ribera").map((o) => ({ ...o, de: "sur" }))], { segun: "zona" }),
+    uno("asiste", "estudio", "Estudia actualmente", "¿Está estudiando actualmente?"), uno("nivel", "estudio", "Nivel que cursa", "¿Qué nivel cursa?", op("Secundaria", "Técnica", "Universitaria"), si("asiste", "si")), uno("motivo", "estudio", "Motivo de no estudiar", "¿Por qué no está estudiando?", op("Trabaja", "Costo", "Terminó", "Otro"), si("asiste", "no")), num("horas_clase", "estudio", "Horas de clase", "¿Cuántas horas de clase tiene por semana?", 60, "horas", si("asiste", "si")),
+    uno("trabaja", "trabajo", "Trabajó la semana pasada", "La semana pasada, ¿trabajó al menos una hora?"), uno("busca", "trabajo", "Busca trabajo", "¿Está buscando trabajo?", SN, si("trabaja", "no")), num("horas_trabajo", "trabajo", "Horas de trabajo", "¿Cuántas horas trabajó la semana pasada?", 90, "horas", si("trabaja", "si")), uno("contrato", "trabajo", "Tiene contrato", "¿Tiene un contrato escrito?", SN, si("trabaja", "si")),
+    { id: "carga", seccion: "trabajo", clase: "calculada", nombre: "Carga semanal", pregunta: "", ayuda: "", a: "horas_clase", b: "horas_trabajo", op: "+", unidad: "horas" },
+    uno("cansancio", "salud", "Cansancio", "¿Se siente cansado con frecuencia?", SN, { si: mas("carga", 48) }), uno("seguro", "salud", "Tiene seguro", "¿Tiene seguro de salud?"), uno("tipo_seguro", "salud", "Tipo de seguro", "¿Qué seguro tiene?", op("Público", "Del trabajo", "Privado"), { si: { v: "seguro", vals: ["si"] }, ademas: [mas("edad", 18)] }), uno("ultima", "salud", "Última atención", "¿Cuándo fue la última vez que se atendió?", op("Este año", "Antes", "Nunca")),
+    uno("participa", "cultura", "Participa en actividades", "¿Participa en alguna actividad cultural?"), uno("cual", "cultura", "Actividad principal", "¿Cuál es la principal?", op("Música", "Danza", "Teatro", "Lectura"), si("participa", "si")), num("dias", "cultura", "Días por semana", "¿Cuántos días a la semana le dedica?", 7, "días", si("participa", "si")), uno("razon", "cultura", "Razón para no participar", "¿Por qué no participa?", op("Falta de tiempo", "No le interesa", "No hay cerca"), si("participa", "no")),
+    uno("contacto", "cierre", "Acepta otra visita", "¿Podemos visitarle otra vez?"), uno("horario", "cierre", "Horario preferido", "¿En qué horario prefiere la visita?", op("Mañana", "Tarde", "Noche"), { si: { v: "contacto", vals: ["si"] }, ademas: [{ v: "trabaja", vals: ["si"] }] }),
+  ],
+  control: [{ id: "comentario", clase: "texto", pregunta: "¿Desea agregar algo?", ayuda: "", al: "final", obligatorio: false, si: { v: "participa", vals: ["si"] } }],
+  reglas: [{ id: "r1", tipo: "comparar", a: "horas_clase", op: "<=", b: "horas_trabajo", mensaje: "" }],
+};
