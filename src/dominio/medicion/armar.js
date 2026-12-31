@@ -1,5 +1,6 @@
 // Armado del formulario: tipos de pregunta, escalas y preguntas listas, cambio de tipo, opciones y cuadros. Funciones puras.
 import { clave, idDesde, limpio } from "../util.js";
+import { CONTROLES, TOMA_EL_TELEFONO, controlesDe } from "./control.js";
 import { colocar, colocarSeccion, columnaPara, llevar, normalizarClase, opcionesDesdeLista, retirarOpcion, seccionNueva, variableNueva } from "./editar.js";
 import { bloqueada, conOpciones, dependeDe, diceNoSabe, esFecha, esNumero, fechasDe, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "./estandar.js";
 import { conPuntos, tienePuntos } from "./puntos.js";
@@ -162,8 +163,10 @@ export function conColumnas(e, renombrar, solo = () => true) {
 /** Todas o ninguna obligatoria, en el formulario o en una sección. */
 export const obligatorias = (e, si, seccion) => ({ variables: e.variables.map((x) => { if (seccion && x.seccion !== seccion) return x; const { obligatoria: _, ...v } = x; return si && sePregunta(v) ? { ...v, obligatoria: true } : v; }) });
 export const sePregunta = (v) => v.clase !== "calculada" && v.clase !== "codigo" && !v.resume && !v.base;
-/** Preguntas obligatorias que una prueba deja sin contestar. @param hechas ids de las que se muestran */
-export const sinContestar = (e, respuestas, hechas) => e.variables.filter((v) => hechas.has(v.id) && v.obligatoria && (respuestas[v.id] === undefined || respuestas[v.id] === "")).map((v) => ({ id: v.id, nombre: nombreVariable(v) }));
+/** Lo obligatorio que una prueba deja sin contestar, en el orden del formulario. @param hechas ids de lo que se muestra, también los datos de control */
+export const sinContestar = (e, respuestas, hechas) => [...hechas].flatMap((id) => { const v = e.variables.find((x) => x.id === id), c = !v && controlesDe(e).find((x) => x.id === id), pide = v ? v.obligatoria : c && pideControl(c) && !TOMA_EL_TELEFONO.has(c.clase); return pide && (respuestas[id] === undefined || respuestas[id] === "") ? [{ id, nombre: v ? nombreVariable(v) : c.pregunta || CONTROLES[c.clase].nombre }] : []; });
+/** Un dato de control que Kobo exige. */
+export const pideControl = (c) => Boolean(c.obligatorio) && c.clase !== "nota";
 /** El tipo que sugiere el texto de una pregunta que todavía no tiene respuestas. null si nada lo indica. */
 export function tipoSugerido(texto) {
   const t = clave(texto).replace(/^[¿\s\d.)-]+/, "");
@@ -191,7 +194,7 @@ export function sinBlancos(e, solo = () => true) {
   let x = e;
   for (const { id, seccion } of e.variables) {
     if (!solo(id) || bloqueada(e, id)) continue; const v = variableDe(x, id), s = seccion && (x.secciones ?? []).find((y) => y.id === seccion);
-    if (s && !limpio(v.pregunta) && enTabla(x, s) && x.variables.filter((y) => y.seccion === seccion && limpio(y.pregunta)).length > 1 && !quienUsa(x, id)) { x = { ...x, variables: x.variables.filter((y) => y.id !== id) }; continue; }
+    if (s && sePregunta(v) && !limpio(v.pregunta) && enTabla(x, s) && x.variables.filter((y) => y.seccion === seccion && sePregunta(y) && limpio(y.pregunta)).length > 1 && !quienUsa(x, id)) { x = { ...x, variables: x.variables.filter((y) => y.id !== id) }; continue; }
     if (conOpciones(v) && v.opciones.some((o) => !limpio(o.rotulo)) && v.opciones.filter((o) => limpio(o.rotulo)).length > 1) for (const o of v.opciones) if (!limpio(o.rotulo)) x = quitarOpcion(x, id, o.valor);
   }
   return x;

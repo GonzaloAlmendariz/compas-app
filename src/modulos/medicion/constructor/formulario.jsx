@@ -10,7 +10,7 @@ import { cuestionario } from "../../../dominio/medicion/cuestionario.js";
 import { colocar, colocarSeccion, renombrar } from "../../../dominio/medicion/editar.js";
 import { deOtraBase, enLista, esAuto, nombreSeccion, nombreVariable, usos, variableDe } from "../../../dominio/medicion/estandar.js";
 import { enIdioma } from "../../../dominio/medicion/idiomas.js";
-import { bloques, enTabla, xlsform } from "../../../dominio/medicion/xlsform.js";
+import { bloques, enTabla, filasDeTabla, xlsform } from "../../../dominio/medicion/xlsform.js";
 import { clave, idDesde } from "../../../dominio/util.js";
 import { useSesion } from "../../../estado/sesion.js";
 import { cambiarEstudio } from "../../../estado/tienda.js";
@@ -85,7 +85,7 @@ function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo }) 
   const entre = (x) => <Anadir e={e} rotulo={`Añadir después de ${nombreVariable(x)}`} texto="" clase="entre__mas" elegir={(id) => anadir(id, { tras: x.id })} />;
   const fila = (f, k2, l) => (f.c ? <TarjetaControl key={f.c.id} e={e} c={f.c} n={n.get(f.c.id)} abierta={c === f.c} compacta={compacta} elegir={elegir} acciones={a} /> : <Fragment key={f.v.id}>{tarjeta(f.v)}{f.v.clase !== "codigo" && k2 < l.length - 1 && <li className={cx("entre", v === f.v && "entre--visto")}>{entre(f.v)}</li>}</Fragment>);
   const bloque = (f, k2, l) => { if (!f.s) return fila(f, k2, l); const x = f.s, comun = { e, s: x, abierta: s === x, elegir, acciones: a, arrastre, clase: claseArrastre(donde, `s:${x.id}`) };
-    return enTabla(e, x) ? <Cuadro key={x.id} {...comun} n={n} fila={v} fallas={fallas} filas={f.dentro.filter((y) => y.v).map((y) => y.v)} compacta={compacta}>{f.dentro.filter((y) => y.c).map(fila)}</Cuadro>
+    return enTabla(e, x) ? <Cuadro key={x.id} {...comun} n={n} fila={v} fallas={fallas} filas={filasDeTabla(e, x)} compacta={compacta}>{f.dentro.filter((y) => !filasDeTabla(e, x).includes(y.v)).map((y) => (y.c ? fila(y) : tarjeta(y.v)))}</Cuadro>
       : <Seccion key={x.id} {...comun} cerrada={cerradas.includes(x.id)} plegar={() => cerrar(cerradas.includes(x.id) ? cerradas.filter((y) => y !== x.id) : [...cerradas, x.id])} cuantas={f.dentro.filter((y) => n.has((y.v ?? y.c).id)).length} fallas={s === x ? [] : fallas("seccion", x.id)}>{f.dentro.length ? <ol>{f.dentro.map(fila)}</ol> : <p className="apagado">Sin preguntas. No entra al formulario.</p>}<Anadir e={e} rotulo={`Añadir en ${nombreSeccion(x)}`} texto="Añadir pregunta" clase="boton boton--plano boton--compacto" elegir={(id) => anadir(id, { seccion: x.id })} /></Seccion>; };
   const dice = (x) => (x.v ? x.v.clase === "calculada" || x.v.resume || esAuto(x.v) ? nombreVariable(x.v) : enCitas(x.v.pregunta, (id) => nombreCitado(e, id)) || "Sin pregunta" : x.c.pregunta || CONTROLES[x.c.clase].nombre);
   const entrada = (x, dentro) => { const y = x.v ?? x.c, t = x.v ? "v" : "c"; return { clave: y.id, n: n.get(y.id), texto: dice(x), dentro, falla: fallas(x.v ? "variable" : "control", y.id)[0], elegida: sel?.tipo === t && sel.id === y.id, abrir: () => irA({ tipo: t, id: y.id }) }; }, indice = filas.flatMap((f) => (f.s ? [{ clave: `s:${f.s.id}`, texto: nombreSeccion(f.s), seccion: true, elegida: s === f.s, falla: fallas("seccion", f.s.id)[0], abrir: () => irA({ tipo: "s", id: f.s.id }) }, ...f.dentro.map((x) => entrada(x, true))] : [entrada(f)]));

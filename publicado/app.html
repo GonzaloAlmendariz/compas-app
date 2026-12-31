@@ -35964,7 +35964,11 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     return si2 && sePregunta(v) ? { ...v, obligatoria: true } : v;
   }) });
   var sePregunta = (v) => v.clase !== "calculada" && v.clase !== "codigo" && !v.resume && !v.base;
-  var sinContestar = (e3, respuestas3, hechas2) => e3.variables.filter((v) => hechas2.has(v.id) && v.obligatoria && (respuestas3[v.id] === void 0 || respuestas3[v.id] === "")).map((v) => ({ id: v.id, nombre: nombreVariable(v) }));
+  var sinContestar = (e3, respuestas3, hechas2) => [...hechas2].flatMap((id) => {
+    const v = e3.variables.find((x2) => x2.id === id), c = !v && controlesDe(e3).find((x2) => x2.id === id), pide2 = v ? v.obligatoria : c && pideControl(c) && !TOMA_EL_TELEFONO.has(c.clase);
+    return pide2 && (respuestas3[id] === void 0 || respuestas3[id] === "") ? [{ id, nombre: v ? nombreVariable(v) : c.pregunta || CONTROLES[c.clase].nombre }] : [];
+  });
+  var pideControl = (c) => Boolean(c.obligatorio) && c.clase !== "nota";
   function tipoSugerido(texto7) {
     const t = clave(texto7).replace(/^[¿\s\d.)-]+/, "");
     if (/^(cuantos|cuantas|que edad|a que edad|cuanto (mide|pesa|gasta|gana|dinero|tiempo|cuesta|pago))\b/.test(t)) return "entero";
@@ -35998,7 +36002,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     for (const { id, seccion } of e3.variables) {
       if (!solo(id) || bloqueada(e3, id)) continue;
       const v = variableDe(x2, id), s = seccion && (x2.secciones ?? []).find((y) => y.id === seccion);
-      if (s && !limpio(v.pregunta) && enTabla2(x2, s) && x2.variables.filter((y) => y.seccion === seccion && limpio(y.pregunta)).length > 1 && !quienUsa(x2, id)) {
+      if (s && sePregunta(v) && !limpio(v.pregunta) && enTabla2(x2, s) && x2.variables.filter((y) => y.seccion === seccion && sePregunta(y) && limpio(y.pregunta)).length > 1 && !quienUsa(x2, id)) {
         x2 = { ...x2, variables: x2.variables.filter((y) => y.id !== id) };
         continue;
       }
@@ -38525,7 +38529,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var soloSi2 = (e3, v) => `Solo si ${enLista(saltosDe(v).map((c) => `${nombreVariable(variableDe(e3, c.v))} es ${respuesta(e3, c) || "(falta la respuesta)"}`), bastaUna(v) ? "o" : "y")}`;
   var POR_ESCRITO = { texto: "text", fecha: "date", hora: "time" };
   var TOMA = { ubicacion: "La registra el teléfono", recorrido: "Se registra caminando con el teléfono", area: "Se registra caminando el contorno", foto: "Se toma con el teléfono", audio: "Se graba con el teléfono", video: "Se graba con el teléfono", archivo: "Se elige en el teléfono", barras: "Se lee con la cámara" };
-  var EnTelefono = ({ lista: lista2, r: r2, responder }) => lista2.map((c) => /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("fieldset", { "data-llenado": c.id, children: [
+  var EnTelefono = ({ lista: lista2, r: r2, responder, faltan = [] }) => lista2.map((c) => /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("fieldset", { "data-llenado": c.id, className: faltan.includes(c.id) ? "telefono__falta" : void 0, children: [
     /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("legend", { children: [
       c.pregunta || CONTROLES[c.clase].nombre,
       c.obligatorio && c.clase !== "nota" && /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("em", { title: "Obligatoria", "aria-label": ", obligatoria", children: "*" })
@@ -42295,7 +42299,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   function Prueba({ e: e3, sel }) {
     const u = usos(e3), dentro4 = e3.variables.filter((v) => !deOtraBase(e3, v) && u.get(v.id).length), [crudas, guardar2] = useSesion("formulario.prueba", {}), r2 = conResumenes(e3, crudas), [idioma, enCual] = useSesion("formulario.verEn", ""), ei = enIdioma(e3, idioma);
     const et2 = conCitas(ei, (id) => r2[id] === void 0 || r2[id] === "" ? nombreCitado(ei, id) : decir(ei, id, r2[id])), sinLugar2 = citasSinLugar(e3), elegida = sel?.tipo === "v" || sel?.tipo === "c" ? sel.id : null, caja = (0, import_react62.useRef)(null);
-    const [revisada, revisar] = (0, import_react62.useState)(false), registroDe3 = registro(e3, r2), toca2 = (v) => v.clase !== "calculada" && !v.resume && !esAuto(v) && (!condicionesDe(e3, v).length || corresponde(e3, registroDe3, v) === true), faltan = sinContestar(e3, r2, new Set(dentro4.filter(toca2).map((v) => v.id)));
+    const [revisada, revisar] = (0, import_react62.useState)(false), registroDe3 = registro(e3, r2), toca2 = (v) => v.clase !== "calculada" && !v.resume && !esAuto(v) && (!condicionesDe(e3, v).length || corresponde(e3, registroDe3, v) === true), a = aLaVista2(e3, dentro4, r2, toca2), faltan = sinContestar(e3, r2, new Set(a.map((x2) => x2.id))), alTomar = a.filter((c) => TOMA_EL_TELEFONO.has(c.clase) && pideControl(c)).map((c) => c.pregunta || CONTROLES[c.clase].nombre);
     (0, import_react62.useEffect)(() => {
       if (elegida) caja.current?.querySelector(`[data-llenado="${elegida}"]`)?.scrollIntoView?.({ block: "center" });
     }, []);
@@ -42333,7 +42337,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
             ] })
           ] }) : /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)("p", { className: "llenado__listo", role: "status", children: [
             /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(Check, { size: 16, "aria-hidden": true }),
-            dentro4.some((v) => v.obligatoria) ? "Las obligatorias están contestadas." : "Ninguna pregunta es obligatoria."
+            alTomar.length ? `Las demás obligatorias están contestadas. En el teléfono falta registrar: ${enLista(alTomar)}.` : [...dentro4, ...controlesDe(e3)].some((x2) => x2.obligatoria || pideControl(x2)) ? "Las obligatorias están contestadas." : "Ninguna pregunta es obligatoria."
           ] })),
           /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(Boton, { onClick: () => revisar(true), children: "Revisar obligatorias" })
         ] })
@@ -42341,12 +42345,18 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(Papeles, { e: e3, r: r2, poner: poner5 })
     ] });
   }
+  function aLaVista2(e3, dentro4, r2, toca2) {
+    const lugar3 = enSuLugar(e3), si2 = consentimientoDe(e3), inicio = lugar3("inicio"), de2 = (al, v) => lugar3(al, v?.id).filter((c) => toca2({ ...c, seccion: v?.seccion }));
+    return si2 && r2[si2.id] !== "si" ? inicio.slice(0, inicio.indexOf(si2) + 1) : [...inicio.filter(toca2), ...dentro4.flatMap((v) => [...de2("antes", v), ...toca2(v) ? [v] : [], ...de2("tras", v)]), ...de2("final")];
+  }
+  var DE_PRUEBA = { texto: "Respuesta de prueba", fecha: "2026-01-15", hora: "10:00", confirmacion: "OK" };
+  var controlAlAzar = (e3) => Object.fromEntries(controlesDe(e3).filter((c) => pideControl(c) && (DE_PRUEBA[c.clase] || c.opciones)).map((c) => [c.id, DE_PRUEBA[c.clase] ?? c.opciones[0].valor]));
   var registro = (e3, r2) => ({ codigo: "prueba", valores: Object.fromEntries(Object.entries(r2).map(([id, x2]) => {
     const v = variableDe(e3, id);
     return [id, v ? aDato(v, x2) : x2];
   })) });
   function Telefono({ e: e3, preguntas: preguntas2, r: r2, poner: poner5, elegida, faltan }) {
-    const lugar3 = enSuLugar(e3), toca2 = (x2) => !condicionesDe(e3, x2).length || corresponde(e3, registro(e3, r2), x2) === true, datos = (al, v) => /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(EnTelefono, { lista: lugar3(al, v?.id).filter((c) => toca2({ ...c, seccion: v?.seccion })), r: r2, responder });
+    const lugar3 = enSuLugar(e3), toca2 = (x2) => !condicionesDe(e3, x2).length || corresponde(e3, registro(e3, r2), x2) === true, datos = (al, v) => /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(EnTelefono, { lista: lugar3(al, v?.id).filter((c) => toca2({ ...c, seccion: v?.seccion })), r: r2, responder, faltan });
     const hacen = preguntas2.filter((v) => v.clase !== "calculada" && !v.resume && !esAuto(v)), visibles = hacen.filter((v) => !condicionesDe(e3, v).length || corresponde(e3, registro(e3, r2), v) === true), responder = (id, x2) => {
       const y = { ...r2, [id]: x2 };
       for (const v of e3.variables) if (v.segun === id && y[v.id] !== void 0) y[v.id] = String(y[v.id]).split(" ").filter((z) => opcionesPara(e3, v, y).some((o3) => o3.valor === z)).join(" ") || void 0;
@@ -42359,10 +42369,10 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     });
     return /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)("div", { className: "telefono", role: "group", "aria-label": "Prueba de llenado", children: [
       /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("h3", { children: e3.nombre }),
-      /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(EnTelefono, { lista: antes, r: r2, responder }),
+      /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(EnTelefono, { lista: antes, r: r2, responder, faltan }),
       !sigue && r2[si2.id] === "no" && /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("p", { className: "apagado", children: "El formulario termina aquí." }),
       sigue && /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)(import_jsx_runtime68.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(EnTelefono, { lista: inicio.filter((c) => !antes.includes(c)), r: r2, responder }),
+        /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(EnTelefono, { lista: inicio.filter((c) => !antes.includes(c)), r: r2, responder, faltan }),
         bloques(e3, hacen).map((b) => /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)(import_react62.Fragment, { children: [
           b.seccion && b.variables.some((v) => visibles.includes(v)) && /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("h4", { children: nombreSeccion(b.seccion) }),
           enTabla2(e3, b.seccion) ? /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)(import_jsx_runtime68.Fragment, { children: [
@@ -42452,7 +42462,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   function Papeles({ e: e3, r: r2, poner: poner5 }) {
     const fallas = useExamen(e3), simular = (i2, hace) => {
       const x2 = registroSimulado(e3, Math.floor(Math.random() * 1e6), i2, hace);
-      if (x2) poner5({ ...x2, ...consentimientoDe(e3) && { [consentimientoDe(e3).id]: "si" } });
+      if (x2) poner5({ ...x2, ...controlAlAzar(e3), ...consentimientoDe(e3) && { [consentimientoDe(e3).id]: "si" } });
     };
     return /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)("div", { className: "papeles", children: [
       e3.indicadores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("h3", { children: "Efecto de este registro" }),
@@ -42604,7 +42614,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const bloque3 = (f, k2, l) => {
       if (!f.s) return fila(f, k2, l);
       const x2 = f.s, comun2 = { e: e3, s: x2, abierta: s === x2, elegir, acciones: a, arrastre, clase: claseArrastre(donde2, `s:${x2.id}`) };
-      return enTabla2(e3, x2) ? /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(Cuadro, { ...comun2, n: n4, fila: v, fallas, filas: f.dentro.filter((y) => y.v).map((y) => y.v), compacta, children: f.dentro.filter((y) => y.c).map(fila) }, x2.id) : /* @__PURE__ */ (0, import_jsx_runtime69.jsxs)(Seccion, { ...comun2, cerrada: cerradas.includes(x2.id), plegar: () => cerrar(cerradas.includes(x2.id) ? cerradas.filter((y) => y !== x2.id) : [...cerradas, x2.id]), cuantas: f.dentro.filter((y) => n4.has((y.v ?? y.c).id)).length, fallas: s === x2 ? [] : fallas("seccion", x2.id), children: [
+      return enTabla2(e3, x2) ? /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(Cuadro, { ...comun2, n: n4, fila: v, fallas, filas: filasDeTabla(e3, x2), compacta, children: f.dentro.filter((y) => !filasDeTabla(e3, x2).includes(y.v)).map((y) => y.c ? fila(y) : tarjeta(y.v)) }, x2.id) : /* @__PURE__ */ (0, import_jsx_runtime69.jsxs)(Seccion, { ...comun2, cerrada: cerradas.includes(x2.id), plegar: () => cerrar(cerradas.includes(x2.id) ? cerradas.filter((y) => y !== x2.id) : [...cerradas, x2.id]), cuantas: f.dentro.filter((y) => n4.has((y.v ?? y.c).id)).length, fallas: s === x2 ? [] : fallas("seccion", x2.id), children: [
         f.dentro.length ? /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("ol", { children: f.dentro.map(fila) }) : /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("p", { className: "apagado", children: "Sin preguntas. No entra al formulario." }),
         /* @__PURE__ */ (0, import_jsx_runtime69.jsx)(Anadir, { e: e3, rotulo: `Añadir en ${nombreSeccion(x2)}`, texto: "Añadir pregunta", clase: "boton boton--plano boton--compacto", elegir: (id) => anadir(id, { seccion: x2.id }) })
       ] }, x2.id);

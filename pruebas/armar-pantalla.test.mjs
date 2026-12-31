@@ -26,3 +26,13 @@ test("armar: se añade en medio, y la prueba avisa de las obligatorias sin conte
   assert.deepEqual(e().variables.slice(1).map((v) => v.pregunta), ["¿Vino antes?", "¿Cuántas estrellas?", "¿Qué día vino?"]);
   await a.pulsar("Probar"); await a.pulsar("Revisar obligatorias"); assert.match(a.texto(".llenado__fin"), /faltan 3 respuestas obligatorias/); await a.pulsar("Llenar al azar"); assert.match(a.texto(".llenado__fin"), /están contestadas/); assert.deepEqual(a.errores, []); a.w.close();
 });
+test("armar: un cálculo puesto en la sección de un cuadro no es una de sus filas", async () => {
+  const { a, tecla } = await abrir(); await pieza(a, "Cuadro"); const filas = () => [...a.d.querySelectorAll(".cuadro__fila textarea")]; filas()[0].focus(); await a.espera(); await a.escribir(filas()[0], "El trato"); await tecla("Enter"); await a.escribir(a.d.activeElement, "El local"); await a.pulsar("Cerrar los ajustes");
+  const t = a.trabajo(), x = t.estudio, k = x.variables.findIndex((v) => v.seccion), s = x.variables[k].seccion; x.variables.splice(k, 0, { id: "doble", clase: "calculada", nombre: "Doble", pregunta: "", seccion: s, a: "veces", op: "por", b: 2, conserva: true }, { id: "veces", clase: "entero", nombre: "Veces", pregunta: "¿Cuántas veces vino?", minimo: 0, maximo: 9, conserva: true }); a.w.close();
+  const b = await abrirApp({ hash: "#estandar-formulario", guardado: JSON.stringify(t), ejemplo: "" }); assert.equal(b.d.querySelectorAll(".cuadro__fila").length, 2); assert.match(b.texto(".cuadro"), /Doble/); assert.ok(b.trabajo().estudio.variables.some((v) => v.id === "doble")); assert.deepEqual(b.errores, []); b.w.close();
+});
+test("armar: la prueba cuenta los datos de control obligatorios, y aparte los que toma el teléfono", async () => {
+  const { a, e } = await abrir(); await pieza(a, "Sí o no"); await a.escribir(a.d.activeElement, "¿Vino antes?"); await pieza(a, "Respuesta abierta"); await a.escribir(a.d.activeElement, "¿Qué cambiaría?"); await a.pulsar([...a.d.querySelectorAll(".preg--abierta .preg__pie input")][0]); assert.equal(e().control[0].obligatorio, true); await a.pulsar("Cerrar los ajustes");
+  await a.pulsar("Probar"); await a.pulsar("Revisar obligatorias"); assert.match(a.texto(".llenado__fin"), /faltan 2 respuestas obligatorias.*¿Qué cambiaría\?/s); assert.equal(a.d.querySelectorAll(".telefono__falta").length, 2);
+  await a.pulsar("Llenar al azar"); assert.match(a.texto(".llenado__fin"), /Las obligatorias están contestadas/); assert.deepEqual(a.errores, []); a.w.close();
+});
