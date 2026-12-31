@@ -7,6 +7,7 @@
 //   partes:    [{ id, nombre, peso }]                               los pesos suman 100
 //   secciones: [{ id, parte, nombre, peso, tipos: [], criterios }]  suman 100 en cada parte y tipo; tipos vacío = todos
 //   criterio:  { id, columna, texto, ayuda, peso, critico, clase: "opciones", opciones: [{ valor, rotulo, puntos, noAplica, falla }] }
+//              clase: "varias", con las mismas opciones y sola: true en la que no se combina con otras. Suma los puntos de las marcadas, hasta 100
 //              { id, columna, texto, peso, critico, clase: "numero", minimo, maximo, unidad, tramos: [{ desde, puntos, falla }] }
 //   niveles:   [{ id, nombre, desde }]                              de mayor a menor; el último empieza en 0
 // }
@@ -32,6 +33,9 @@ export const aplicaA = (seccion, tipo) => !seccion.tipos?.length || seccion.tipo
 
 /** Todos los criterios con la sección a la que pertenecen. */
 export const criteriosDe = (ficha) => ficha.secciones.flatMap((s) => s.criterios.map((c) => ({ ...c, seccion: s })));
+
+/** Un criterio con varias respuestas, con la forma de una pregunta de selección múltiple. "No aplica" tampoco se combina. */
+export const conSolas = (c) => ({ ...c, clase: "multiple", opciones: c.opciones.map((o) => (o.noAplica ? { ...o, sola: true } : o)) });
 
 const cien = (total) => Math.abs(total - 100) < 0.005;
 const falta = (total) => {
@@ -102,6 +106,7 @@ export function validarFicha(ficha) {
       } else {
         const v = (c.opciones ?? []).map((o) => clave(o.valor));
         if (v.some((x) => !x)) e(`${n} tiene una opción sin valor`, lugar);
+        if (c.clase === "varias" && v.some((x) => /\s/.test(x))) e(`${n} admite varias respuestas y tiene un valor con espacios`, lugar);
         if (new Set(v).size !== v.length) e(`${n} tiene dos opciones con el mismo valor`, lugar);
       }
     }

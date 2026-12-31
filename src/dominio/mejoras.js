@@ -4,13 +4,17 @@
 // Si la persona se evalúa de nuevo, el resultado de cada mejora sale de su respuesta y no de lo que alguien declare.
 import { evaluar, resultadoDe } from "./evaluar.js";
 import { periodoDe } from "./periodos.js";
-import { clave, limpio, redondear } from "./util.js";
+import { clave, limpio, redondear, suma } from "./util.js";
 
 export const personaDe = (p) => `${p.codigo}|${clave(p.tipo)}`;
 const criteriosDe = (p) => p.evaluacion.partes.flatMap((x) => x.secciones.flatMap((s) => s.criterios));
 
 /** La respuesta que más puntos da sin incumplir: { valor, puntos }. null si no hay ninguna. */
 function mejorRespuesta(c) {
+  if (c.clase === "varias") { // todas las que suman, o la que no se combina si vale más
+    const sirve = c.opciones.filter((o) => !o.noAplica && !(c.critico && o.falla)), juntas = sirve.filter((o) => !o.sola && o.puntos > 0), sola = sirve.filter((o) => o.sola).sort((a, b) => b.puntos - a.puntos)[0], x = { valor: juntas.map((o) => o.valor).join(" "), puntos: Math.min(100, suma(juntas, (o) => o.puntos)) };
+    return sola && sola.puntos > x.puntos ? { valor: sola.valor, puntos: sola.puntos } : juntas.length ? x : null;
+  }
   const l = c.clase === "numero" ? c.tramos.map((t) => ({ valor: Math.max(t.desde, c.minimo), puntos: t.puntos, falla: t.falla })) : c.opciones.filter((o) => !o.noAplica).map((o) => ({ valor: o.valor, puntos: o.puntos, falla: o.falla }));
   return l.filter((x) => !(c.critico && x.falla)).reduce((a, x) => (!a || x.puntos > a.puntos ? x : a), null);
 }

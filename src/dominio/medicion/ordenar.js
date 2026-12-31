@@ -77,7 +77,7 @@ export function leer(v, crudo) {
 export const juntarVarias = (v, elegidas) => v.opciones.map((o) => o.valor).filter((x) => elegidas.includes(x)).join(" ");
 const sePuede = (v, elegidas) => elegidas.length > 0 && (elegidas.length === 1 || !v.opciones.some((o) => o.sola && elegidas.includes(o.valor)));
 /** Varias respuestas en una celda: nombres separados por espacio, como las guarda Kobo, o textos separados por coma, punto y coma, barra o "y". */
-function leerVarias(v, t) {
+export function leerVarias(v, t) {
   const listo = (a) => (sePuede(v, a) ? { valor: juntarVarias(v, a) } : { falta: "noReconocido" });
   const una = (x) => opcionCon(v, x)?.valor;
   const todas = (a) => (a.length && a.every(Boolean) ? a : null), partes = t.split(/[;,|/]+/).map(limpio).filter(Boolean);

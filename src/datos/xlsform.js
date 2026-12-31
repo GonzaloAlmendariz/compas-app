@@ -1,5 +1,5 @@
 // Arma una ficha en borrador a partir de un formulario de Kobo (XLSForm).
-// Cada grupo con preguntas de una opción o numéricas pasa a ser una sección. Los puntos se proponen y la persona los confirma.
+// Cada grupo con preguntas de una opción, de varias o numéricas pasa a ser una sección. Los puntos se proponen y la persona los confirma.
 import { clave, idDesde, limpio, redondear } from "../dominio/util.js";
 import { leerXlsx } from "./xlsx.js";
 
@@ -20,6 +20,13 @@ export function proponerPuntos(opciones) {
   const todas = conocidas.every((x) => x !== undefined);
   usan.forEach((o, i) => { o.puntos = todas ? conocidas[i] : usan.length === 1 ? 100 : redondear(100 - (100 * i) / (usan.length - 1), 0); });
   return con.map((o) => (o.noAplica ? { valor: o.valor, rotulo: o.rotulo, noAplica: true } : { valor: o.valor, rotulo: o.rotulo, puntos: o.puntos }));
+}
+
+const NINGUNA = /^(ningun[oa]?|no|nada)(_|$)/;
+/** Con varias respuestas, las opciones se reparten los 100 puntos. "Ninguna" vale 0 y no se combina. */
+export function repartirPuntos(opciones) {
+  const k = (o) => clave(o.valor).replace(/[ -]/g, "_"), suman = opciones.filter((o) => !NO_APLICA.test(k(o)) && !NINGUNA.test(k(o))), p = repartir(suman.length || 1);
+  return opciones.map(({ valor, rotulo }) => { const i = suman.findIndex((o) => o.valor === valor); return NO_APLICA.test(k({ valor })) ? { valor, rotulo, noAplica: true } : i < 0 ? { valor, rotulo, puntos: 0, sola: true } : { valor, rotulo, puntos: p[i] }; });
 }
 
 /** Pesos enteros que suman 100. */
@@ -50,9 +57,9 @@ export function fichaDesdeXlsform(bytes, base) {
   const omitidas = [];
   for (const p of preguntas) {
     if (usadas.has(p.name)) continue;
-    const unaOpcion = p.clase === "select_one" && listas[p.lista]?.length > 1;
+    const deLista = (p.clase === "select_one" || p.clase === "select_multiple") && listas[p.lista]?.length > 1;
     const numerica = p.clase === "integer" || p.clase === "decimal" || p.clase === "range";
-    if (!unaOpcion && !numerica) { if (p.clase === "select_multiple") omitidas.push(rotulo(p)); continue; }
+    if (!deLista && !numerica) { if (p.clase === "select_multiple") omitidas.push(rotulo(p)); continue; }
     const gid = p.grupo?.name ?? "sin_grupo";
     let s = secciones.find((x) => x.grupo === gid);
     if (!s) {
@@ -63,14 +70,14 @@ export function fichaDesdeXlsform(bytes, base) {
     }
     const pista = p.hint || Object.entries(p).find(([k, v]) => k.startsWith("hint") && v)?.[1] || "", u = numerica ? /^(.*?)\s*(?<![^.\s])En ((?!el |la |los |las |un |una )\S+(?: \S+)?)\.?$/.exec(pista) : null, ayuda = limpio(u ? u[1] : pista); // "En metros", al final, es la unidad
     const c = { id: p.name, columna: p.name, texto: rotulo(p), ...(ayuda && { ayuda }), peso: 1, critico: false };
-    if (unaOpcion) s.criterios.push({ ...c, clase: "opciones", opciones: proponerPuntos(listas[p.lista]) });
+    if (deLista) s.criterios.push({ ...c, ...(p.clase === "select_one" ? { clase: "opciones", opciones: proponerPuntos(listas[p.lista]) } : { clase: "varias", opciones: repartirPuntos(listas[p.lista]) }) });
     else {
       const lim = [...(p.constraint ?? "").matchAll(/\.\s*(>=|<=)\s*(\d+(?:\.\d+)?)/g)];
       const minimo = Number(lim.find((m) => m[1] === ">=")?.[2] ?? 0), maximo = Number(lim.find((m) => m[1] === "<=")?.[2] ?? 100);
       s.criterios.push({ ...c, clase: "numero", minimo, maximo, unidad: u?.[2] ?? "", tramos: [{ desde: minimo, puntos: 0 }, { desde: (minimo + maximo) / 2, puntos: 100 }] });
     }
   }
-  if (!secciones.length) throw new Error("El formulario no tiene preguntas de una opción ni numéricas para evaluar");
+  if (!secciones.length) throw new Error("El formulario no tiene preguntas con opciones ni numéricas para evaluar");
   // Peso parejo entre las secciones que comparten parte y tipo
   const tipos = catalogo("tipo");
   for (const p of parte) {

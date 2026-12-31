@@ -1,10 +1,13 @@
 // La ficha en hojas de Excel: el formulario para Kobo (XLSForm) que resulta de ella, y la ficha como tabla, que se edita fuera y se vuelve a abrir.
-import { CAMPOS, conDecimales, nombresDe } from "../dominio/ficha.js";
+import { CAMPOS, conDecimales, conSolas, nombresDe } from "../dominio/ficha.js";
 import { clave, idDesde, limpio, numero, suma } from "../dominio/util.js";
 import { hojasConDatos, tablaDesde } from "./hojas.js";
-import { proponerPuntos, repartir } from "./xlsform.js";
+import { proponerPuntos, repartir, repartirPuntos } from "./xlsform.js";
 
 const nombreXls = (t) => (/^[A-Za-z_][\w.-]*$/.test(t) ? t : idDesde(t)), valorXls = (t) => (/^\S+$/.test(limpio(t)) ? limpio(t) : idDesde(t));
+
+/** Las opciones que no se combinan, como límite de la pregunta en Kobo. */
+const solasDe = (c) => { const l = conSolas(c).opciones.filter((o) => o.sola); return l.length ? { limite: l.map((o) => `not(selected(., '${valorXls(o.valor)}') and count-selected(.) > 1)`).join(" and "), aviso: `${l.map((o) => `"${limpio(o.rotulo)}"`).join(" y ")} no se ${l.length > 1 ? "combinan" : "combina"} con otras` } : {}; };
 
 /** Hojas survey, choices y settings. Cada pregunta sale de un dato de la ficha o de un criterio. */
 export function formularioDeFicha(ficha, hoy) {
@@ -22,7 +25,7 @@ export function formularioDeFicha(ficha, hoy) {
     survey.push(fila("begin_group", nombreXls(s.id), s.nombre, { si: tipos.length > 1 && s.tipos.length ? s.tipos.map((t) => `${tipo} = '${valorXls(t)}'`).join(" or ") : "" }));
     for (const c of s.criterios) survey.push(c.clase === "numero"
       ? fila(conDecimales(c) ? "decimal" : "integer", nombreXls(c.columna), c.texto, { ayuda: [limpio(c.ayuda), c.unidad && `En ${c.unidad}`].filter(Boolean).join(" "), limite: `. >= ${c.minimo} and . <= ${c.maximo}`, aviso: `Debe estar entre ${c.minimo} y ${c.maximo}` })
-      : fila(`select_one ${lista(c.opciones.length < 4 ? c.opciones.map((o) => o.valor).join(" ") : c.columna, c.opciones)}`, nombreXls(c.columna), c.texto, { ayuda: limpio(c.ayuda) }));
+      : fila(`${c.clase === "varias" ? "select_multiple" : "select_one"} ${lista(c.opciones.length < 4 ? c.opciones.map((o) => o.valor).join(" ") : c.columna, c.opciones)}`, nombreXls(c.columna), c.texto, { ayuda: limpio(c.ayuda), ...(c.clase === "varias" && solasDe(c)) }));
     survey.push(fila("end_group", ""));
   }
   return [{ nombre: "survey", filas: survey, anchos: [22, 22, 56, 16, 10, 40, 30, 40, 16] }, { nombre: "choices", filas: [["list_name", "name", "label"], ...choices], anchos: [22, 22, 40] },
@@ -37,15 +40,15 @@ export function cuestionarioDeFicha(ficha, uno = null) {
   const cifras = (c) => String(Math.trunc(Math.max(Math.abs(c.minimo), Math.abs(c.maximo)))).length;
   return { titulo: limpio(ficha.nombre), inicio: [linea("Código"), linea("Nombre"), ...(region.length ? [] : [linea(N.region)]), { clase: "fecha", texto: "Fecha de la evaluación" }], final: [], comprobaciones: [],
     bloques: [...(primero.length ? [{ seccion: "Identificación", cuando: "", preguntas: primero }] : []), ...ficha.partes.flatMap((p) => ficha.secciones.filter((s) => s.parte === p.id && s.criterios.length && (!uno || !s.tipos.length || s.tipos.includes(uno))).map((s) => ({ seccion: limpio(s.nombre), cuando: delTipo && s.tipos.length ? `Solo si la respuesta ${delTipo} es ${s.tipos.map((t) => `"${de(t)}"`).join(" o ")}` : "",
-      preguntas: numerar(s.criterios.map((c) => (c.clase === "numero" ? { ...comun, ayuda: limpio(c.ayuda), clase: "entero", texto: limpio(c.texto), cifras: cifras(c), decimales: conDecimales(c), unidad: limpio(c.unidad), regla: `De ${c.minimo} a ${c.maximo}` } : { ...comun, ayuda: limpio(c.ayuda), clase: "unica", texto: limpio(c.texto), opciones: opciones(c.opciones) }))) })))] };
+      preguntas: numerar(s.criterios.map((c) => (c.clase === "numero" ? { ...comun, ayuda: limpio(c.ayuda), clase: "entero", texto: limpio(c.texto), cifras: cifras(c), decimales: conDecimales(c), unidad: limpio(c.unidad), regla: `De ${c.minimo} a ${c.maximo}` } : { ...comun, ayuda: limpio(c.ayuda), clase: c.clase === "varias" ? "multiple" : "unica", texto: limpio(c.texto), opciones: c.clase === "varias" ? conSolas(c).opciones.map((o) => ({ rotulo: limpio(o.rotulo), sola: o.sola })) : opciones(c.opciones) }))) })))] };
 }
 
 /** Con varios tipos, una ficha para cada uno: en campo se lleva solo la que corresponde. @returns [[nombre del tipo o vacío, cuestionario]] */
 export const fichasParaLlenar = (ficha) => (ficha.catalogos.tipo.length > 1 ? ficha.catalogos.tipo.map((t) => [limpio(t.rotulo), cuestionarioDeFicha(ficha, t.valor)]) : [["", cuestionarioDeFicha(ficha)]]);
 
-const FALLA = ", incumple", NO_APLICA = "no aplica";
+const FALLA = ", incumple", NO_APLICA = "no aplica", VARIAS = "Varias respuestas", SOLA = ", no se combina";
 const respuestas = (c) => (c.clase === "numero" ? [`De ${c.minimo} a ${c.maximo} ${c.unidad ?? ""}`.trim(), ...c.tramos.map((t) => `Desde ${t.desde} = ${t.puntos}${t.falla ? FALLA : ""}`)]
-  : c.opciones.map((o) => `${o.rotulo}${o.valor === idDesde(o.rotulo) ? "" : ` [${o.valor}]`} = ${o.noAplica ? NO_APLICA : `${o.puntos}${o.falla ? FALLA : ""}`}`)).join("\n");
+  : [...(c.clase === "varias" ? [VARIAS] : []), ...c.opciones.map((o) => `${o.rotulo}${o.valor === idDesde(o.rotulo) ? "" : ` [${o.valor}]`} = ${o.noAplica ? NO_APLICA : `${o.puntos}${o.falla ? FALLA : ""}${o.sola ? SOLA : ""}`}`)]).join("\n");
 const CAB = ["Parte", "Peso de la parte", "Sección", "Peso de la sección", "Tipos", "Criterio", "Peso", "Crítico", "Respuestas y puntos", "Columna", "Ayuda"];
 
 /** La ficha como libro de Excel: una fila por criterio, los resultados, las listas y las columnas de identificación. */
@@ -64,18 +67,18 @@ const SI = /^(si|x|1|critico|obligatorio|verdadero|true)$/;
 
 /** Lee "Sí = 100, No = 0" o "De 0 a 50 m; Desde 0 = 0; Desde 2 = 50". Sin puntos, los propone. */
 export function leerRespuestas(texto) {
-  const todo = String(texto ?? ""), partes = todo.split(/\n/.test(todo.trim()) ? /\n/ : /[;|]|,(?=[^,=;|]*[=(])| \/ |\/(?=\D)/).map(limpio).filter(Boolean); // con una respuesta por línea, los demás signos son parte del texto
+  const todo = String(texto ?? ""), crudas = todo.split(/\n/.test(todo.trim()) ? /\n/ : /[;|]|,(?=[^,=;|]*[=(])| \/ |\/(?=\D)/).map(limpio).filter(Boolean), varias = /^(varias|multiples?)( respuestas| opciones)?$/.test(clave(crudas[0]).replace(/:$/, "")), partes = varias ? crudas.slice(1) : crudas; // con una respuesta por línea, los demás signos son parte del texto
   const rango = partes.map((t) => /^de (-?[\d.,]+) a (-?[\d.,]+)\s*([^=]*)$/i.exec(t)).find(Boolean), PUNTOS = "(no aplica|-?\\d+(?:[.,]\\d+)?)(?![\\p{L}\\d])(.*)$";
   const leer = (t) => {
     const x = new RegExp(`^(.*)=\\s*${PUNTOS}`, "iu").exec(t) ?? new RegExp(`^(.*?)(?::|\\()\\s*${PUNTOS}`, "iu").exec(t), nombre = limpio(x ? x[1] : t), v = /^(.+?)\s*\[([^\]]+)\]$/.exec(nombre), no = Boolean(x && /no aplica/i.test(x[2]));
-    return { rotulo: v ? v[1] : nombre, valor: v?.[2], puntos: x && !no ? numero(x[2]) : null, noAplica: no, falla: Boolean(x && /incumple/i.test(x[3])) };
+    return { rotulo: v ? v[1] : nombre, valor: v?.[2], puntos: x && !no ? numero(x[2]) : null, noAplica: no, falla: Boolean(x && /incumple/i.test(x[3])), sola: Boolean(x && /no se combina/i.test(x[3])) };
   };
   if (rango) {
     const tramos = partes.map((t) => [/^desde (-?[\d.,]+)/i.exec(t), leer(t)]).filter(([d]) => d).map(([d, x]) => ({ desde: numero(d[1]), puntos: x.puntos ?? 0, ...(x.falla && { falla: true }) })).sort((a, b) => a.desde - b.desde), minimo = numero(rango[1]), maximo = numero(rango[2]);
     return { clase: "numero", minimo, maximo, unidad: rango[3], tramos: tramos.length ? tramos : [{ desde: minimo, puntos: 0 }, { desde: (minimo + maximo) / 2, puntos: 100 }], propuesto: !tramos.length };
   }
   const l = (partes.length > 1 ? partes : ["Sí", "No"]).map(leer), usados = [], con = l.map((o) => { const valor = o.valor ?? idDesde(o.rotulo, usados); usados.push(valor); return { ...o, valor }; }), faltan = con.some((o) => o.puntos === null && !o.noAplica);
-  return { clase: "opciones", propuesto: faltan, opciones: faltan ? proponerPuntos(con.map(({ valor, rotulo }) => ({ valor, rotulo }))) : con.map((o) => (o.noAplica ? { valor: o.valor, rotulo: o.rotulo, noAplica: true } : { valor: o.valor, rotulo: o.rotulo, puntos: o.puntos, ...(o.falla && { falla: true }) })) };
+  return { clase: varias ? "varias" : "opciones", propuesto: faltan, opciones: faltan ? (varias ? repartirPuntos : proponerPuntos)(con.map(({ valor, rotulo }) => ({ valor, rotulo }))) : con.map((o) => (o.noAplica ? { valor: o.valor, rotulo: o.rotulo, noAplica: true } : { valor: o.valor, rotulo: o.rotulo, puntos: o.puntos, ...(o.falla && { falla: true }), ...(varias && o.sola && { sola: true }) })) };
 }
 
 /** Porcentajes escritos como 0.2, como los guarda Excel, pasan a 20. Sin ningún peso, se reparten por igual. */

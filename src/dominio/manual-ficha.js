@@ -1,11 +1,11 @@
 // Manual de aplicación de una ficha: cómo se registra cada criterio, para que dos personas evalúen igual. No dice los puntos ni qué criterio es crítico. Funciones puras.
-import { aplicaA, camposDe, conDecimales, enFrase, nombresDe } from "./ficha.js";
+import { aplicaA, camposDe, conDecimales, conSolas, enFrase, nombresDe } from "./ficha.js";
 import { enLista } from "./medicion/estandar.js";
 import { comoSeRegistra } from "./medicion/manual.js";
 import { limpio } from "./util.js";
 
 export const TEXTO_MANUAL_FICHA = { id: "aplicacion", nombre: "Preparación de la visita" };
-const registroDe = (c) => (c.clase === "numero" ? comoSeRegistra({ clase: "entero", decimales: conDecimales(c), regla: `De ${c.minimo} a ${c.maximo}`, unidad: limpio(c.unidad) }) : comoSeRegistra({ clase: "unica", opciones: c.opciones }));
+const registroDe = (c) => (c.clase === "numero" ? comoSeRegistra({ clase: "entero", decimales: conDecimales(c), regla: `De ${c.minimo} a ${c.maximo}`, unidad: limpio(c.unidad) }) : comoSeRegistra(c.clase === "varias" ? conSolas(c) : { clase: "unica", opciones: c.opciones }));
 
 /** @param informe { textos, aspecto } de la evaluación con ficha @returns la forma que espera escribirManual() */
 export function manualDeFicha(ficha, informe = {}) {

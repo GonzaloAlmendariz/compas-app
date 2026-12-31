@@ -202,7 +202,7 @@ publicado/       app.html, un solo archivo
 
 ## Reglas del cálculo
 
-1. Cada respuesta vale de 0 a 100 puntos. La sección es el promedio ponderado de sus criterios, la parte el de sus secciones y el total el de las partes.
+1. Cada respuesta vale de 0 a 100 puntos. Un criterio con varias respuestas suma los puntos de las marcadas, hasta 100, y puede tener una opción que no se combina, como "Ninguna". La sección es el promedio ponderado de sus criterios, la parte el de sus secciones y el total el de las partes.
 2. Las partes suman 100 %. Dentro de cada parte, las secciones que usa cada tipo de producción también suman 100 %. Con otra suma, la ficha no se puede aplicar y la app dice cuánto falta o sobra.
 3. "No aplica" sale del cálculo y su peso se reparte dentro de la sección. Si toda la sección no aplica, se reparte dentro de la parte. Si toda la parte no aplica, no hay puntaje.
 4. Una respuesta vacía, no reconocida o fuera de rango no vale cero. Deja la evaluación incompleta y se informa entre qué valores quedaría el puntaje.
@@ -252,7 +252,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 2. Subir `ejemplo/formulario-ejemplo.xlsx` a una cuenta de Kobo de prueba y cargar su exportación.
 3. Contrastar las reglas con una ficha real: qué hacer con "no aplica", con las respuestas vacías y con los repetidos.
 4. Guardar varias fichas y elegir una por región. Hoy hay una sola ficha activa, y las demás se abren desde su archivo.
-5. Preguntas de opción múltiple y grupos repetibles de Kobo. En la evaluación con ficha se omiten: la conversión de XLSForm avisa cuáles, y la carga avisa qué hojas no usa.
+5. Grupos repetibles de Kobo en la evaluación con ficha. La carga avisa qué hojas no usa.
 6. Protección de datos si se usa con personas reales: contraseña también en las entregas, y borrado al terminar en equipos compartidos.
 7. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.
 

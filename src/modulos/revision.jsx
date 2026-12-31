@@ -2,13 +2,15 @@ import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cambiar, useEstado } from "../estado/tienda.js";
 import { criteriosSinRespuesta, escriturasRepetidas, escriturasUsadas } from "../dominio/escrituras.js";
+import { leerRespuesta } from "../dominio/evaluar.js";
 import { rechazo } from "../dominio/registros.js";
 import { limpio } from "../dominio/util.js";
 import { PROBLEMA, grupoDe } from "../textos/estados.js";
 import { contar, fecha, hoyIso } from "../textos/formatos.js";
 import { textoProblema } from "../textos/problemas.js";
 import { Boton, Campo, CampoNumero, Encabezado, Panel, Vacio, cx } from "../ui/piezas.jsx";
-import { nombresDe, enFrase } from "../dominio/ficha.js";
+import { Varias } from "../ui/varias.jsx";
+import { conSolas, nombresDe, enFrase } from "../dominio/ficha.js";
 
 const ordenados = (abiertos) => [...abiertos].sort((a, b) => PROBLEMA[grupoDe(a)].orden - PROBLEMA[grupoDe(b)].orden);
 
@@ -107,7 +109,7 @@ function Correccion({ p, persona, resolver, ficha }) {
     ev.preventDefault();
     tocar(true);
     if (rechazo(ficha, p, valor, hoyIso()) || !limpio(motivo)) return;
-    const nueva = { uuid: persona.uuid, columna: p.columna, antes: limpio(persona.valores[p.columna]), valor, rotulo: opciones?.find((o) => o.valor === valor)?.rotulo ?? String(valor), motivo: limpio(motivo), fecha: hoyIso(), nombre: persona.nombre || (p.campo === "nombre" ? String(valor) : ""), pregunta: c?.texto ?? p.texto };
+    const nueva = { uuid: persona.uuid, columna: p.columna, antes: limpio(persona.valores[p.columna]), valor, rotulo: opciones?.find((o) => o.valor === valor)?.rotulo ?? (c?.clase === "varias" ? leerRespuesta(c, valor).respuesta : String(valor)), motivo: limpio(motivo), fecha: hoyIso(), nombre: persona.nombre || (p.campo === "nombre" ? String(valor) : ""), pregunta: c?.texto ?? p.texto };
     resolver((t) => ({ correcciones: [...t.correcciones.filter((k) => !(k.uuid === nueva.uuid && k.columna === nueva.columna)), nueva] }), "Dato corregido");
   };
   return (
@@ -115,10 +117,10 @@ function Correccion({ p, persona, resolver, ficha }) {
       <p className="pregunta">{c?.texto ?? p.texto}</p>
       {p.seccion && <p className="apagado">{p.seccion.nombre}</p>}
       <dl className="datos"><div><dt>Valor en Kobo</dt><dd>{limpio(persona.valores[p.columna]) || "Vacío"}</dd></div>{c?.clase === "numero" && <div><dt>Rango permitido</dt><dd>{c.minimo} a {c.maximo} {c.unidad}</dd></div>}</dl>
-      <Campo rotulo="Valor corregido" error={error}>{(a) => opciones
+      {c?.clase === "varias" ? <Varias v={conSolas(c)} rotulo="Valor corregido" error={error} valor={valor} alCambiar={poner} /> : <Campo rotulo="Valor corregido" error={error}>{(a) => opciones
         ? <select {...a} value={valor} onChange={(e) => poner(e.target.value)}><option value="">Elegir</option>{opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}</select>
         : c?.clase === "numero" ? <CampoNumero {...a} valor={null} unidad={c.unidad} alCambiar={(n) => poner(n ?? "")} onBlur={() => valor !== "" && tocar(true)} />
-          : <input {...a} type={p.campo === "fecha" ? "date" : "text"} value={valor} onChange={(e) => poner(e.target.value)} />}</Campo>
+          : <input {...a} type={p.campo === "fecha" ? "date" : "text"} value={valor} onChange={(e) => poner(e.target.value)} />}</Campo>}
       <Campo rotulo="Motivo" error={tocado && !limpio(motivo) ? "Falta el motivo" : ""} nota="Aparece en el reporte junto al valor anterior.">{(a) => <input {...a} type="text" value={motivo} onChange={(e) => ponerMotivo(e.target.value)} />}</Campo>
       <Boton tipo="principal" type="submit" icono={Check}>Guardar corrección</Boton>
       <p className="apagado">El archivo de Kobo no cambia. Si el dato se corrige allá, basta con cargar la exportación nueva.</p>
@@ -132,7 +134,7 @@ function Repetido({ p, resolver, ficha }) {
   const difieren = Object.keys(p.opciones[0].valores).filter((c) => new Set(p.opciones.map((o) => limpio(o.valores[c]))).size > 1);
   const criterios = ficha.secciones.flatMap((s) => s.criterios);
   const titulo = (c) => criterios.find((x) => x.columna === c)?.texto ?? { [ficha.campos.fecha]: "Fecha", [ficha.campos.evaluador]: "Persona que evaluó", [ficha.campos.nombre]: "Nombre", [ficha.campos.region]: nombresDe(ficha).region }[c] ?? c;
-  const ver = (c, v) => (c === ficha.campos.fecha ? fecha(v) || v : criterios.find((x) => x.columna === c)?.opciones?.find((o) => o.valor === v)?.rotulo ?? v) || "Vacío";
+  const ver = (c, v) => (c === ficha.campos.fecha ? fecha(v) || v : criterios.some((x) => x.columna === c) ? leerRespuesta(criterios.find((x) => x.columna === c), v).respuesta : v) || "Vacío";
   return (
     <form className="formulario" onSubmit={(e) => { e.preventDefault(); resolver((t) => ({ decisiones: { ...t.decisiones, repetidos: { ...t.decisiones.repetidos, [p.grupo]: elegido } } }), "Registro elegido"); }}>
       <p className="pregunta">Hay {p.opciones.length} registros con el código {p.opciones[0].codigo}</p>

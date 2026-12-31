@@ -1,13 +1,14 @@
 // Una evaluación que se llenó en papel o que no pasó por Kobo. Se registra con las mismas respuestas de la ficha.
 import { PencilLine, Trash2 } from "lucide-react";
 import { useRef } from "react";
-import { nombresDe } from "../dominio/ficha.js";
+import { conSolas, nombresDe } from "../dominio/ficha.js";
 import { registroAMano, revisarAMano, seccionesPara } from "../dominio/registros.js";
 import { clave, fechaIso, limpio } from "../dominio/util.js";
 import { useSesion } from "../estado/sesion.js";
 import { cambiar, useEstado } from "../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../textos/formatos.js";
 import { Boton, Campo } from "../ui/piezas.jsx";
+import { Varias } from "../ui/varias.jsx";
 
 const nuevoId = () => globalThis.crypto?.randomUUID?.() ?? `mano-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 const Lista = ({ de, ...p }) => <select {...p}><option value="">Elegir</option>{de.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}</select>;
@@ -41,7 +42,7 @@ export function RegistroAMano() {
           </div>
           {repetida && <p className="aviso aviso--medio">Ya hay una evaluación de ese código y tipo{periodos?.length > 0 && " en el mismo periodo"}. Si guardas esta, pasa a Por revisar como repetida.</p>}
           {tipo ? seccionesPara(ficha, tipo).map((s) => <div key={s.id}><h3 className="transcribir__seccion">{s.nombre}</h3>
-            {s.criterios.map((c) => fila(c.columna, c.texto, c.clase === "numero" ? <input type="text" inputMode="decimal" autoComplete="off" aria-label={c.texto} value={v(c.columna)} onChange={dar(c.columna)} /> : <Lista de={c.opciones} aria-label={c.texto} value={v(c.columna)} onChange={dar(c.columna)} />, c.clase === "numero" && `De ${c.minimo} a ${c.maximo}${c.unidad ? ` ${c.unidad}` : ""}`))}</div>) : <p className="apagado">Los criterios aparecen al elegir: {N.tipo}.</p>}
+            {s.criterios.map((c) => fila(c.columna, c.texto, c.clase === "numero" ? <input type="text" inputMode="decimal" autoComplete="off" aria-label={c.texto} value={v(c.columna)} onChange={dar(c.columna)} /> : c.clase === "varias" ? <Varias v={conSolas(c)} valor={v(c.columna)} alCambiar={(y) => poner({ ...d, datos: { ...datos, [c.columna]: y } })} /> : <Lista de={c.opciones} aria-label={c.texto} value={v(c.columna)} onChange={dar(c.columna)} />, c.clase === "numero" && `De ${c.minimo} a ${c.maximo}${c.unidad ? ` ${c.unidad}` : ""}`))}</div>) : <p className="apagado">Los criterios aparecen al elegir: {N.tipo}.</p>}
           {tipo && sin.length > 0 && <p className="apagado">{sin.length === 1 ? "1 criterio sin respuesta pasará" : `${sin.length} criterios sin respuesta pasarán`} a Por revisar.</p>}
           <div className="botones"><Boton type="submit" tipo="principal" motivo={falta}>{d.id ? "Guardar corrección" : "Guardar y seguir"}</Boton><Boton onClick={() => poner(null)}>Cerrar</Boton></div>
         </form>)}

@@ -5,7 +5,7 @@ import { fichasParaLlenar, fichaDesdeTabla, formularioDeFicha, hojasDeLaFicha } 
 import { comprimir } from "../datos/comprimir.js";
 import { escribirCuestionario } from "../datos/cuestionario-docx.js";
 import { leerArchivo } from "../datos/kobo.js";
-import { fichaDesdeXlsform } from "../datos/xlsform.js";
+import { fichaDesdeXlsform, proponerPuntos, repartirPuntos } from "../datos/xlsform.js";
 import { escribirXlsx } from "../datos/xlsx.js";
 import { camposDe, nombresDe, aplicaA, pareceFicha, validarFicha } from "../dominio/ficha.js";
 import { columnasQueFaltan, procesar } from "../dominio/registros.js";
@@ -179,7 +179,7 @@ function EditorCriterio({ ficha, s, c, errores, cerrar }) {
   const ed = (g) => editar((f) => { const x = seccionDe(f, s.id); g(x.criterios.find((k) => k.id === c.id), x); });
   const i = s.criterios.findIndex((k) => k.id === c.id);
   const mover = (d) => ed((x, sec) => { const [k] = sec.criterios.splice(i, 1); sec.criterios.splice(i + d, 0, k); });
-  const num = c.clase === "numero", filas = num ? c.tramos : c.opciones, lista = num ? "tramos" : "opciones";
+  const num = c.clase === "numero", varias = c.clase === "varias", filas = num ? c.tramos : c.opciones, lista = num ? "tramos" : "opciones";
   return (
     <Panel id={c.id} titulo="Criterio" detalle={s.nombre} alCerrar={cerrar}
       pie={<><button type="button" className="boton boton--icono" aria-label="Subir" title="Subir" disabled={!i} onClick={() => mover(-1)}><ArrowUp size={16} aria-hidden /></button><button type="button" className="boton boton--icono" aria-label="Bajar" title="Bajar" disabled={i === s.criterios.length - 1} onClick={() => mover(1)}><ArrowDown size={16} aria-hidden /></button>
@@ -191,23 +191,27 @@ function EditorCriterio({ ficha, s, c, errores, cerrar }) {
         <Campo rotulo="Columna en el archivo de Kobo"><input type="text" spellCheck="false" value={c.columna} onChange={(e) => ed((x) => { x.columna = e.target.value.trim(); })} /></Campo>
         <div className="dos"><Campo rotulo="Peso frente a los demás criterios" nota="Con 0, el criterio solo alerta."><CampoNumero valor={c.peso} alCambiar={(n) => ed((x) => { x.peso = n; })} /></Campo>
           <Campo rotulo="Respuesta"><select value={c.clase} onChange={(e) => ed((x) => {
-            x.clase = e.target.value;
+            const antes = x.clase; x.clase = e.target.value;
             if (x.clase === "numero") { delete x.opciones; Object.assign(x, { minimo: 0, maximo: 10, unidad: "", tramos: [{ desde: 0, puntos: 0 }, { desde: 5, puntos: 100 }] }); }
+            else if (x.clase === "varias") { for (const k of ["minimo", "maximo", "unidad", "tramos"]) delete x[k]; x.opciones = repartirPuntos(antes === "opciones" && x.opciones.length > 2 ? x.opciones : [["opcion_1", "Opción 1"], ["opcion_2", "Opción 2"], ["ninguna", "Ninguna"]].map(([valor, rotulo]) => ({ valor, rotulo }))); }
+            else if (antes === "varias") x.opciones = proponerPuntos(x.opciones);
             else { for (const k of ["minimo", "maximo", "unidad", "tramos"]) delete x[k]; x.opciones = [{ valor: "si", rotulo: "Sí", puntos: 100 }, { valor: "no", rotulo: "No", puntos: 0 }]; }
-          })}><option value="opciones">Una opción</option><option value="numero">Número</option></select></Campo></div>
+          })}><option value="opciones">Una opción</option><option value="varias">Varias opciones</option><option value="numero">Número</option></select></Campo></div>
         <label className="casilla"><input type="checkbox" checked={c.critico} onChange={(e) => ed((x) => { x.critico = e.target.checked; if (!x.critico) for (const o of x[lista]) delete o.falla; })} />Criterio crítico: incumplirlo define el resultado</label>
         {num && <div className="tres"><Campo rotulo="Mínimo"><CampoNumero valor={c.minimo} alCambiar={(n) => ed((x) => { x.minimo = n; if (x.tramos[0]) x.tramos[0].desde = n; })} /></Campo><Campo rotulo="Máximo"><CampoNumero valor={c.maximo} alCambiar={(n) => ed((x) => { x.maximo = n; })} /></Campo><Campo rotulo="Unidad"><input type="text" value={c.unidad} onChange={(e) => ed((x) => { x.unidad = e.target.value; })} /></Campo></div>}
-        <table className={cx("puntos", c.critico && "puntos--critico")}><caption>{num ? "Puntos por tramo" : "Puntos por opción"}</caption>
-          <thead><tr><th>{num ? "Desde" : "Valor en Kobo"}</th>{!num && <th>Nombre</th>}<th>Puntos</th>{c.critico && <th>Incumple</th>}<th><span className="oculto">Quitar</span></th></tr></thead>
+        <table className="puntos"><caption>{num ? "Puntos por tramo" : "Puntos por opción"}</caption>
+          <thead><tr><th>{num ? "Desde" : "Valor en Kobo"}</th>{!num && <th>Nombre</th>}<th>Puntos</th>{c.critico && <th>Incumple</th>}{varias && <th>No se combina</th>}<th><span className="oculto">Quitar</span></th></tr></thead>
           <tbody>{filas.map((o, j) => (
             <tr key={j}>
               {num ? <td><CampoNumero aria-label={`Desde, tramo ${j + 1}`} valor={o.desde} readOnly={!j} alCambiar={(n) => ed((x) => { x.tramos[j].desde = n; })} /></td>
                 : <><td><input type="text" spellCheck="false" aria-label={`Valor, opción ${j + 1}`} value={o.valor} onChange={(e) => ed((x) => { x.opciones[j].valor = e.target.value.trim(); })} /></td><td><input type="text" aria-label={`Nombre, opción ${j + 1}`} value={o.rotulo} onChange={(e) => ed((x) => { x.opciones[j].rotulo = e.target.value; })} /></td></>}
               <td>{o.noAplica ? <button type="button" className="boton boton--compacto" title="Volver a dar puntos" onClick={() => ed((x) => { delete x.opciones[j].noAplica; x.opciones[j].puntos = 0; })}>Fuera del cálculo</button> : <CampoNumero aria-label={`Puntos, fila ${j + 1}`} valor={o.puntos} alCambiar={(n) => ed((x) => { x[lista][j].puntos = n; })} />}</td>
               {c.critico && <td className="centro">{!o.noAplica && <input type="checkbox" aria-label={`${o.rotulo ?? `Desde ${o.desde}`} incumple`} checked={Boolean(o.falla)} onChange={(e) => ed((x) => { if (e.target.checked) x[lista][j].falla = true; else delete x[lista][j].falla; })} />}</td>}
+              {varias && <td className="centro">{!o.noAplica && <input type="checkbox" aria-label={`${o.rotulo} no se combina`} checked={Boolean(o.sola)} onChange={(e) => ed((x) => { if (e.target.checked) x.opciones[j].sola = true; else delete x.opciones[j].sola; })} />}</td>}
               <td><button type="button" className="boton boton--icono" aria-label={`Quitar fila ${j + 1}`} title="Quitar" disabled={filas.length < 2 || (num && !j)} onClick={() => ed((x) => { x[lista].splice(j, 1); })}><Trash2 size={16} aria-hidden /></button></td>
             </tr>
           ))}</tbody></table>
+        {varias && <p className="apagado">Se suman los puntos de las opciones marcadas, hasta 100. Juntas suman {corto(suma(c.opciones.filter((o) => !o.noAplica && !o.sola), (o) => Number(o.puntos) || 0))}.</p>}
         <div className="botones"><Boton tipo="enlace" icono={Plus} onClick={() => ed((x) => { if (num) x.tramos.push({ desde: (x.tramos.at(-1).desde ?? 0) + 1, puntos: 100 }); else x.opciones.push({ valor: "", rotulo: "", puntos: 0 }); })}>{num ? "Añadir tramo" : "Añadir opción"}</Boton>
           {!num && !c.opciones.some((o) => o.noAplica) && <Boton tipo="enlace" icono={Plus} onClick={() => ed((x) => { x.opciones.push({ valor: "no_aplica", rotulo: "No aplica", noAplica: true }); })}>Añadir "No aplica"</Boton>}</div>
       </div>

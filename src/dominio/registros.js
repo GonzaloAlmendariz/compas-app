@@ -108,7 +108,7 @@ export function rechazo(ficha, problema, valor, hoy) {
   if (problema.criterio) {
     const r = leerRespuesta(problema.criterio, valor);
     if (r.estado === "fueraDeRango") return `Debe estar entre ${problema.criterio.minimo} y ${problema.criterio.maximo}`;
-    if (r.estado === "noReconocido") return problema.criterio.clase === "numero" ? "Debe ser un número" : "No es una de las opciones";
+    if (r.estado === "noReconocido") return problema.criterio.clase === "numero" ? "Debe ser un número" : problema.criterio.clase === "varias" ? "Las respuestas marcadas no están en la ficha o no se combinan" : "No es una de las opciones";
   }
   if (problema.campo === "fecha") {
     const f = fechaIso(valor);
