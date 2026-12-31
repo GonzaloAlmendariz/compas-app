@@ -4,13 +4,13 @@ import { FileUp, Keyboard, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { armarFuente, emparejar, faltaParaCargar, hojaPrincipal, nombreDeArchivo, proponerFijos } from "../../datos/fuentes.js";
-import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
+import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, tablaDesde } from "../../datos/hojas.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { esConsulta } from "../../datos/consulta.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
 import { MEDICIONES, nombreMedicion, nombreVariable, paraCargar, preguntasDe, preguntasDelIndicador, trae } from "../../dominio/medicion/estandar.js";
-import { estadoPedidos } from "../../dominio/medicion/pedidos.js";
+import { estadoPedidos, pedidoDelArchivo } from "../../dominio/medicion/pedidos.js";
 import { CLASES, clasesEn } from "../../dominio/medicion/personales.js";
 import { clave, limpio } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -23,12 +23,16 @@ const PREGUNTA = [["sin_confirmar", "Sin confirmar"], ["igual", "Equivalente"], 
 
 /** Vuelve a proponer las columnas cuando cambia la hoja o la fila de encabezado. */
 function conTabla(e, previa, iHoja, fila, sinTotales = true, corte = null) {
-  const hoja = tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte }), pares = emparejar(e, hoja), antes = e.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
+  const hoja = tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte, nombres: nombresDe(e) }), pares = emparejar(e, hoja), antes = e.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
   const columnas = Object.fromEntries(Object.entries(pares).map(([v, x]) => [v, x.columna]));
   if (antes) for (const v of paraCargar(e)) { const j = hoja.filas[0].indexOf(antes[v.id]); if (antes[v.id] && j >= 0) columnas[v.id] = j; } // la fuente ya tenía sus columnas elegidas
   const texto = previa.hojas[iHoja], previos = e.fuentes.find((f) => f.id === previa.reemplaza)?.fijos, fijos = previa.fijosDe ?? previos ?? proponerFijos(e, [nombreDeArchivo(previa.archivo), texto.nombre, ...texto.filas.slice(0, fila).flat()], columnas);
   return { ...previa, iHoja, fila, sinTotales, corte, hoja, por: antes ? {} : pares, columnas, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
 }
+
+const dePedido = (q) => ({ pedido: q.id, nombre: q.nombre, medicion: q.medicion });
+/** Si el responsable tiene a su cargo una región y el archivo no la trae, el valor vale para todo el archivo. */
+const conParteDe = (q, p) => (q?.parte && p.columnas[q.parte.variable] === undefined ? { ...p, fijos: { ...p.fijos, [q.parte.variable]: q.parte.valor } } : p);
 
 async function leerPrevia(e, f, reemplaza) {
   const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas) && leerPlantilla(e, hojas), todas = e.fuentes.map((x) => x.medicion);
@@ -40,8 +44,9 @@ async function leerPrevia(e, f, reemplaza) {
     const p = plantilla.pedido, recibida = p && e.fuentes.some((x) => x.id === p.fuente) ? p.fuente : undefined;
     return conTabla(e, { ...base, ...(p && { nombre: p.nombre, medicion: p.medicion, pedido: p.id }), pregunta: "igual", hojas: [plantilla.hoja], fijosDe: plantilla.fijos, reemplaza: reemplaza ?? recibida }, 0, 0);
   }
+  const q = reemplaza ? null : pedidoDelArchivo(e, f.name); if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
   hojaPrincipal(hojas); // rechaza un archivo vacío
-  const utiles = conHojasUnidas(e, hojasConDatos(hojas)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conTabla(e, { ...base, hojas: utiles }, i, fila);
+  const utiles = conHojasUnidas(e, hojasConDatos(hojas)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
   const antes = e.fuentes.find((x) => x.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p.hoja.partes, MEDICIONES);
   return corte ? conParte(e, p, corte) : p;
 }
@@ -96,11 +101,11 @@ function Lista({ estudio: e, orden, rev, ir }) {
       <Encabezado titulo="Fuentes" detalle={`${contar(e.fuentes.length, "fuente", "fuentes")}${pedidos.length ? `, ${contar(pedidos.filter((x) => x.estado !== "recibida").length, "por recibir", "por recibir")}` : ""}`} />
       <section className="bloque">
         <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir([...x.dataTransfer.files]); }}>
-          <input ref={entrada} type="file" accept=".xlsx,.csv" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />
+          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />
           <Boton tipo={previa ? "borde" : "principal"} icono={FileUp} onClick={() => elegir()}>Elegir archivos</Boton><Boton icono={Keyboard} onClick={() => transcribir(true)}>Transcribir documentos</Boton>
-          <p>Plantillas devueltas, exportaciones de Kobo, Excel (.xlsx) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
+          <p>Plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
         </div>
-        {nueva && <NuevaTranscripcion e={e} ir={ir} cerrar={() => transcribir(false)} />}
+        {nueva && <NuevaTranscripcion e={e} libres={pedidos.filter((x) => x.estado !== "recibida")} ir={ir} cerrar={() => transcribir(false)} />}
         {error && <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p>{cola.length > 0 && <Boton tipo="enlace" onClick={() => abrir(cola)}>Seguir con el siguiente archivo</Boton>}</div></div>}
         {previa && <Previa e={e} previa={previa} poner={poner} cargar={cargar} reemplazo={reemplazo} actualizar={actualizar} pedidos={pedidos} cola={cola.length} cancelar={() => siguiente({})} />}
       </section>
@@ -153,7 +158,7 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola
     <div className="previa" ref={caja} tabIndex={-1} role="region" aria-label="Vista previa de la fuente">
       <h3>{reemplazo ? `Actualizar "${reemplazo.f.nombre}"` : previa.archivo}</h3><p>{reemplazo && `${previa.archivo}, `}{contar(previa.hoja.filas.length - 1, "registro", "registros")}.{sinAceptar > 0 && ` ${contar(sinAceptar, "persona no aceptó participar y su registro", "personas no aceptaron participar y sus registros")} no ${sinAceptar === 1 ? "entra" : "entran"}.`} Solo se guardan las columnas emparejadas.{cola > 0 && ` ${cola === 1 ? "Queda 1 archivo" : `Quedan ${cola} archivos`} después de este.`}{!reemplazo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`}</p>
       {!reemplazo && <div className="rejilla rejilla--justa">
-        {libres.length > 0 && <Campo rotulo="Fuente prevista"><select value={previa.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner({ ...previa, pedido: x.target.value, ...(q && { nombre: q.nombre, medicion: q.medicion, ...(q.parte && previa.columnas[q.parte.variable] === undefined && { fijos: { ...previa.fijos, [q.parte.variable]: q.parte.valor } }) }) }); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}{q.responsable && `, ${q.responsable}`}</option>)}</select></Campo>}
+        {libres.length > 0 && <Campo rotulo="Fuente prevista" nota={previa.propuesto && previa.propuesto === previa.pedido ? "Propuesta por el nombre del archivo" : undefined}><select value={previa.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner(conParteDe(q, { ...previa, propuesto: "", pedido: "", ...(q && dePedido(q)) })); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}{q.responsable && `, ${q.responsable}`}</option>)}</select></Campo>}
         <Campo rotulo="Nombre de la fuente"><input type="text" value={previa.nombre} onChange={(x) => poner({ ...previa, nombre: x.target.value })} /></Campo>
         <Campo rotulo="Medición de la fuente"><select value={previa.medicion} onChange={(x) => poner({ ...previa, medicion: x.target.value })}>{!previa.medicion && <option value="">Elegir</option>}{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
         <Campo rotulo="Preguntas de los indicadores"><select value={previa.pregunta} onChange={(x) => poner({ ...previa, pregunta: x.target.value })}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
@@ -166,7 +171,7 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola
       {previa.hoja.totales > 0 && <label className="casilla"><input type="checkbox" checked={previa.sinTotales} onChange={(x) => ajustar(previa.iHoja, previa.fila, x.target.checked)} />Omitir {contar(previa.hoja.totales, "fila de totales o notas", "filas de totales o notas")}</label>}
       <table className="tabla tabla--apila"><thead><tr><th scope="col">Variable</th><th scope="col">Columna del archivo</th><th scope="col">Valores</th></tr></thead><tbody>
         {paraCargar(e).map((v) => { const c = previa.columnas[v.id], por = previa.por[v.id], fijo = c === undefined ? previa.fijos[v.id] : undefined; return <tr key={v.id}><td><b>{nombreVariable(v)}</b>{!enFormulario.has(v.id) && <small>Sin uso todavía</small>}</td>
-          <td data-r="Columna"><select aria-label={`Columna de ${nombreVariable(v)}`} value={c ?? (fijo === undefined ? "" : `=${fijo}`)} onChange={(x) => { const y = x.target.value, igual = y.startsWith("="); poner({ ...previa, columnas: { ...previa.columnas, [v.id]: y === "" || igual ? undefined : Number(y) }, fijos: { ...previa.fijos, [v.id]: igual ? y.slice(1) : undefined } }); }}><option value="">Sin columna</option>{cab.map((n, j) => n && <option key={j} value={j}>{n}</option>)}{v.clase === "opciones" && <optgroup label="Igual en todo el archivo">{v.opciones.map((o) => <option key={o.valor} value={`=${o.valor}`}>{o.rotulo}</option>)}</optgroup>}</select>{fijo !== undefined && previa.porArchivo[v.id] === fijo && <small>Propuesta por el nombre o el título del archivo</small>}{por && por.columna === c && <small>Propuesta por {por.por === "nombre" ? "el nombre" : "el contenido"}</small>}</td>
+          <td data-r="Columna"><select aria-label={`Columna de ${nombreVariable(v)}`} value={c ?? (fijo === undefined ? "" : `=${fijo}`)} onChange={(x) => { const y = x.target.value, igual = y.startsWith("="); poner({ ...previa, columnas: { ...previa.columnas, [v.id]: y === "" || igual ? undefined : Number(y) }, fijos: { ...previa.fijos, [v.id]: igual ? y.slice(1) : undefined } }); }}><option value="">Sin columna</option>{cab.map((n, j) => n && <option key={j} value={j}>{n}</option>)}{v.clase === "opciones" && <optgroup label="Igual en todo el archivo">{v.opciones.map((o) => <option key={o.valor} value={`=${o.valor}`}>{o.rotulo}</option>)}</optgroup>}</select>{fijo !== undefined && previa.porArchivo[v.id] === fijo && <small>Propuesta por el nombre o el título del archivo</small>}{por && por.columna === c && <small>Propuesta por {{ nombre: "el nombre", parecido: "un nombre parecido", contenido: "el contenido" }[por.por]}</small>}</td>
           <td data-r="Valores">{fijo !== undefined ? "Igual en todo el archivo" : c === undefined ? <span className="apagado">Ninguno</span> : ejemplos(c)}{personales(v, c) && <small className="tono--medio">Posible dato personal: {personales(v, c)}</small>}</td></tr>; })}
       </tbody></table>
       {reemplazo && !falta && <Cambios r={reemplazo.resumen} />}

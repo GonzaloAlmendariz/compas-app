@@ -10,7 +10,7 @@ import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
 import { actualizarFuente } from "../src/dominio/medicion/actualizar.js";
 import { cruzar } from "../src/dominio/medicion/indicador.js";
 import { ordenar, revision } from "../src/dominio/medicion/ordenar.js";
-import { agregarPedido, casosParaPlantilla, estadoPedidos, faltaEnPedido, mensajeDe, preguntasDelPedido, sinFuente } from "../src/dominio/medicion/pedidos.js";
+import { agregarPedido, casosParaPlantilla, estadoPedidos, faltaEnPedido, mensajeDe, pedidoDelArchivo, preguntasDelPedido, sinFuente } from "../src/dominio/medicion/pedidos.js";
 import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
 
 const nuevo = () => structuredClone(ESTUDIO_EJEMPLO), f = { autor: "Ana Prueba", fecha: "2026-12-31", motivo: "Prueba" };
@@ -122,4 +122,10 @@ test("fuentes previstas: cada responsable recibe solo las preguntas de sus indic
   // Nadie trae todavía la región, el tratamiento, los minutos ni el recipiente
   assert.deepEqual(sinFuente(e)[0].preguntas.map((v) => v.id), ["h_region", "h_tratamiento", "h_minutos", "h_recipiente"]);
   e.pedidos = agregarPedido(e, { nombre: "Hogares", responsable: "Rosa Inga", medicion: "seguimiento", indicadores: null }).pedidos; assert.deepEqual(sinFuente(e), []);
+});
+test("fuentes previstas: se reconoce por el nombre del archivo, si solo una coincide", () => {
+  const e = structuredClone(ESTUDIO_EJEMPLO), id = (x) => pedidoDelArchivo(e, x)?.id ?? null;
+  assert.equal(id("REGISTRO_promotores seguimiento v2.xlsx"), "promotores_seguimiento"); assert.equal(id("encuesta otra oficina.xlsx"), null); // ya se recibió
+  assert.equal(id("avance diciembre.xlsx"), null); e.pedidos.push({ id: "p2", nombre: "Promotores", responsable: "", medicion: "cierre", fuente: null });
+  assert.equal(id("promotores.xlsx"), null); assert.equal(id("promotores cierre.xlsx"), "p2");
 });

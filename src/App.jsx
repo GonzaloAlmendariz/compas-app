@@ -25,6 +25,7 @@ import { Boton, Vacio, Encabezado } from "./ui/piezas.jsx";
 
 const ICONOS = { estandar: Ruler, fuentes: FileStack, decisiones: TriangleAlert, base: Database, indicador: ChartNoAxesColumn, entregas: PackageCheck, resultados: ListChecks, revision: TriangleAlert, regiones: MapPinned, informes: PackageCheck, ficha: ClipboardList, archivo: Archive };
 const VISTAS = { estandar: Estandar, fuentes: Fuentes, decisiones: Decisiones, base: Base, indicador: Indicador, entregas: Entregas, resultados: Resultados, revision: Revision, regiones: Regiones, informes: InformesFicha, ficha: Ficha, archivo: Archivo, reporte: Reporte };
+const ANGOSTO = matchMedia("(max-width: 760px)");
 const SIN_CALCULO = new Set(["ficha", "archivo", "estandar"]);
 
 export function App() {
@@ -47,12 +48,12 @@ export function App() {
     const f = (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !e.target.closest?.("input, textarea, select, dialog")) { e.preventDefault(); deshacer(); } };
     addEventListener("keydown", f); return () => removeEventListener("keydown", f);
   }, []);
-  // Cada pantalla recuerda hasta dónde se había bajado
-  const alturas = useRef({});
+  // Cada pantalla recuerda hasta dónde se había bajado. En el teléfono, un detalle ocupa la pantalla: empieza arriba y al cerrarlo se vuelve a la lista
+  const alturas = useRef({}), tapado = Boolean(lugar.elemento) && !SIN_CALCULO.has(lugar.vista) && ANGOSTO.matches;
   useLayoutEffect(() => {
-    const m = document.querySelector("main"); m?.scrollTo?.(0, alturas.current[lugar.vista] ?? 0);
+    const m = document.querySelector("main"); m?.scrollTo?.(0, tapado ? 0 : alturas.current[lugar.vista] ?? 0); if (tapado) return;
     const f = () => { alturas.current[lugar.vista] = m.scrollTop; }; m?.addEventListener("scroll", f, { passive: true }); return () => m?.removeEventListener("scroll", f);
-  }, [lugar.vista]);
+  }, [lugar.vista, tapado && lugar.elemento]);
   const Vista = VISTAS[lugar.vista];
   const conErrores = errores.length > 0 && !SIN_CALCULO.has(lugar.vista), corregir = medicion ? "estandar" : "ficha";
   const ejemplo = medicion ? trabajo.estudio.ejemplo : trabajo.archivo?.ejemplo;

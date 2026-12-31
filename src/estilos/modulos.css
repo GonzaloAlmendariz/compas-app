@@ -79,6 +79,9 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
 .bloque .tabla :is(th, td):first-child { padding-left: 0; } .bloque .tabla :is(th, td):last-child { padding-right: 0; }
 .bloque .tabla:not(:has(tfoot)) tbody tr:last-child td { border-bottom: 0; }
 .bloque .tabla:has(tfoot) tbody tr:last-child td { border-bottom-color: var(--linea-control); }
+.historia h3 { margin-bottom: var(--e-2); } .historia details { margin-top: var(--e-3); } .historia .lista { margin-top: var(--e-2); } .historia .lista > li { padding: var(--e-2) var(--e-3); }
+.tabla--historia .es-actual td { background: var(--marca-fondo); }
+.periodos { display: grid; gap: var(--e-3); } .periodos > li { display: grid; grid-template-columns: minmax(0, 220px) 170px 110px auto; gap: var(--e-3); align-items: end; justify-content: start; } .periodos__n { align-self: end; padding-bottom: var(--e-2); color: var(--tinta-2); }
 .tabla--regiones td:nth-child(2) { width: 58%; }
 .tabla--regiones tfoot td { font-weight: 600; }
 .apilada { display: flex; gap: 2px; height: 24px; }
@@ -176,6 +179,7 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
   .por-revisar { margin-top: 0; }
   .lista__fila { grid-template-columns: minmax(0, 1fr); }
   .bloque { padding: var(--e-4); }
+  .periodos > li { grid-template-columns: minmax(0, 1fr) auto; } .periodos .campo:nth-child(2) { grid-area: 2 / 1; } .periodos__n { grid-area: 2 / 2; } .periodos .campo:nth-child(1) { grid-area: 1 / 1; }
   .tabla--regiones thead { display: none; }
   .tabla--regiones :is(tbody, tfoot, tr) { display: block; }
   .tabla--regiones tr { display: grid; grid-template-columns: 1fr auto auto; gap: var(--e-1) var(--e-4); padding: var(--e-3) 0; border-bottom: 1px solid var(--linea); }

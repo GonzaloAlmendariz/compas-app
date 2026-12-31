@@ -22,7 +22,7 @@ export function hojasDeConsulta(e, rev, fuente, responsable = "") {
   const alto = Math.max(0, ...conLista.map((v) => v.opciones.length)) + 2;
   const valida = (v, i) => {
     const filas = lista.flatMap((l, k) => (l.variable === v ? [k + 2] : [])), c = letra(i);
-    return { rango: `E${filas[0]}:E${filas.at(-1)}`, titulo: nombreVariable(v), ayuda: limpio(v.pregunta), tipo: "list", uno: `Listas!$${c}$2:$${c}$${v.opciones.length + 2}`, error: "Elige una respuesta de la lista." };
+    return { rango: `E${filas[0]}:E${filas.at(-1)}`, titulo: nombreVariable(v), ayuda: limpio(enunciado(e, v)), tipo: "list", uno: `Listas!$${c}$2:$${c}$${v.opciones.length + 2}`, error: "Elige una respuesta de la lista." };
   };
   const opcion = (v, i) => (i === 0 ? nombreVariable(v) : i <= v.opciones.length ? v.opciones[i - 1].rotulo : i === v.opciones.length + 1 ? NO_SABE : "");
   return [

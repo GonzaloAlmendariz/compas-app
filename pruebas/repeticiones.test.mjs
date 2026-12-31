@@ -13,6 +13,7 @@ import { conModelo } from "../src/dominio/medicion/modelos.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { cambiarInterior, conResumenes, resumenEnTexto } from "../src/dominio/medicion/repeticiones.js";
 import { xlsform } from "../src/dominio/medicion/xlsform.js";
+import { conTablas, crearTranscripcion, guardarRegistro } from "../src/dominio/medicion/transcripcion.js";
 import { ESTUDIO_EJEMPLO, estudioInicial } from "../src/ejemplo/estudio.js";
 import { abrirApp } from "./navegador.mjs";
 
@@ -24,6 +25,7 @@ test("repeticiones: el resumen cuenta a quienes cumplen todas las condiciones, y
   // Cuatro personas: 8 que asiste, 16 que no, 40 que asiste, 5 que asiste. De 6 a 16 años hay dos y asiste una
   const r = con([[8, "si"], [16, "no"], [40, "si"], [5, "si"]]); assert.deepEqual([r.ninos_edad, r.ninos_asisten], [2, 1]);
   const f = con([[8, undefined], [40, undefined]]); assert.deepEqual([f.ninos_edad, f.ninos_asisten], [1, undefined]); // a la persona de 40 no le hace falta la segunda respuesta
+  assert.equal(con([[300, "si"]]).ninos_edad, undefined); // fuera de rango
   assert.equal(con([]).ninos_edad, 0); assert.equal(conResumenes(e, {}).ninos_edad, undefined);
   assert.equal(resumenEnTexto(e, e.variables.find((v) => v.id === "ninos_asisten")), 'Número de integrantes con Edad de 6 o más, Edad de 16 o menos y Asiste a la escuela "Sí"');
 });
@@ -75,4 +77,13 @@ test("repeticiones: en la app se crean desde un número y se resumen", async () 
   await a.pulsar("Resumen"); const v = est().variables.find((x) => x.resume); assert.equal(v.maximo, ESTUDIO_EJEMPLO.variables.find((x) => x.id === est().repeticiones[0].veces).maximo);
   await a.pulsar(/^Condición del resumen/); await a.pulsar("dato"); assert.equal(est().variables.find((x) => x.resume).resume.si.length, 1);
   await a.pulsar(/^Quitar las preguntas/); assert.deepEqual([est().repeticiones.length, est().variables.some((x) => x.resume)], [0, false]); a.w.close();
+});
+test("repeticiones: al transcribir, la tabla de integrantes calcula el resumen y se puede corregir", () => {
+  const f = crearTranscripcion(e, { nombre: "Papel", medicion: "base", fecha: "2026-12-31" }), y = { ...e, fuentes: [f] }, cod = e.variables.find((v) => v.clase === "codigo").id, comun = { persona: "Ana", fecha: "2026-12-31" };
+  const uno = { ...y, ...guardarRegistro(y, f, { ...comun, respuestas: { [cod]: "1", integrantes_hogar: "3" }, repetidas: { integrantes: [{ edad: 8, asiste: "si" }, { edad: 12, asiste: "no" }, { edad: 40, asiste: "no" }, { edad: 9, asiste: "si" }] } }) };
+  assert.deepEqual([uno.fuentes[0].filas[0].ninos_edad, uno.fuentes[0].filas[0].ninos_asisten], [2, 1]); // la cuarta fila no cuenta: el hogar tiene tres personas
+  assert.equal(uno.fuentes[0].transcripcion[0].repetidas.integrantes.length, 3);
+  // Sin la tabla vale el resumen escrito a mano
+  const dos = guardarRegistro(uno, uno.fuentes[0], { ...comun, respuestas: { [cod]: "2", integrantes_hogar: "5", ninos_edad: "2", ninos_asisten: "2" } }); assert.equal(dos.fuentes[0].filas[1].ninos_edad, "2");
+  assert.deepEqual(conTablas(e, { integrantes_hogar: "2" }, { integrantes: [{ edad: 8 }] }), { respuestas: { integrantes_hogar: "2", ninos_edad: "", ninos_asisten: "" }, calculadas: ["ninos_edad", "ninos_asisten"] });
 });

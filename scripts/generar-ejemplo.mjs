@@ -114,4 +114,18 @@ writeFileSync("ejemplo/exportacion-ejemplo-actualizada.xlsx", escribirXlsx([{ no
 
 const registros = filas.map((f) => ({ uuid: f._uuid, enviado: f._submission_time, valores: Object.fromEntries(COLUMNAS.map((c) => [c, f[c] ?? ""])) }));
 writeFileSync("src/ejemplo/registros.json", JSON.stringify(registros).replace(/\},\{"uuid"/g, '},\n{"uuid"') + "\n");
+// Periodo anterior: casi las mismas personas un año antes, con respuestas algo peores y sin datos por revisar
+const antes = [];
+for (let i = 0; i < 46; i++) {
+  if (i === 37 || i % 6 === 4) continue; // una no tiene código y otras se evaluaron por primera vez este año
+  const f = filas[i], r = { ...f, _id: 30100 + i, _uuid: uuid(), evaluador: elige(EVALUADORES), fecha_evaluacion: `2025-${String(10 + (i % 2)).padStart(2, "0")}-${String(3 + Math.floor(azar() * 25)).padStart(2, "0")}` };
+  for (const c of paraTipo(f.tipo_produccion)) if (azar() < 0.3 || f[c.columna] === "" || f[c.columna] > (c.maximo ?? Infinity)) r[c.columna] = responder(c, 0.3);
+  antes.push(r);
+}
+for (let i = 60; i < 63; i++) antes.push(registro(i, { fecha_evaluacion: `2025-11-${i - 40}` })); // ya no están este año
+antes[1].g_acceso = criterios.find((x) => x.columna === "g_acceso").opciones.find((o) => o.falla).valor;
+for (const f of antes) { delete f.tipo; f._submission_time = `${f.fecha_evaluacion}T15:00:00`; }
+writeFileSync("ejemplo/exportacion-ejemplo-2025.xlsx", escribirXlsx([{ nombre: "Ficha de ejemplo", filas: exportar(antes) }]));
+writeFileSync("src/ejemplo/registros-2025.json", JSON.stringify(antes.map((f) => ({ uuid: f._uuid, enviado: f._submission_time, valores: Object.fromEntries(COLUMNAS.map((c) => [c, f[c] ?? ""])) }))).replace(/\},\{"uuid"/g, '},\n{"uuid"') + "\n");
+console.log(`${antes.length} registros del periodo anterior`);
 console.log(`${filas.length} registros de ejemplo, ${nuevas.length} en la segunda descarga`);

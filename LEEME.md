@@ -20,7 +20,7 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 | Resultados | Lista de indicadores y, del elegido, cifra, rango por datos por revisar, efecto de cada decisión, cruces y avance de la muestra. En la vista Comparación: cambio de cada indicador, por grupo y en los mismos casos, casos perdidos y parecido de los grupos al inicio |
 | Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
 | Entregas, Informes | Informe de resultados en Word o para imprimir como PDF, resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Reúnen los indicadores y las partes que el equipo elige, cada indicador con su unidad. Admiten el color y el logo de la organización. El plan de medición reúne la ficha de cada indicador, las variables, las fuentes previstas, la muestra y lo que falta definir, y se puede entregar antes de tener datos. El informe de avance da, para una medición, los registros recibidos por grupo, las fuentes con su responsable y fecha límite, y los datos por revisar, sin cifras de los indicadores. El informe en Word dice qué aportó cada fuente, quién responde por ella y cuáles faltan. También compara los grupos en la primera medición y cuenta los casos perdidos de cada uno. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado "Fichas" arma una hoja por categoría de un cruce, como una por región, con sus indicadores frente al total del estudio, en un documento o en un archivo por categoría |
-| Evaluación con ficha, Informes | Informe consolidado en Word o para imprimir como PDF, con vista previa: resultados por tipo y región, criterios incumplidos y con menor puntaje, rango según los datos que faltan y anexo por código, sin nombres. Presentación en PowerPoint con los resultados de conjunto, sin códigos. Las evaluaciones son las que quedan con los filtros de Resultados. Admite los textos, el color y el logo del equipo |
+| Evaluación con ficha, Informes | Informe consolidado en Word o para imprimir como PDF, con vista previa: resultados por tipo y región, criterios incumplidos y con menor puntaje, rango según los datos que faltan y anexo por código, sin nombres. Presentación en PowerPoint con los resultados de conjunto, sin códigos. Las evaluaciones son las que quedan con los filtros de Resultados. Con periodos, compara a quienes fueron evaluados en los dos: resultado, puntaje y criterios que más cambian. Admite los textos, el color y el logo del equipo |
 
 Reglas del cálculo:
 
@@ -60,13 +60,13 @@ Reglas del formulario (`dominio/medicion/xlsform.js`):
 3. Una sección y una pregunta pueden tener varias condiciones, unidas por "y". Las secciones no se anidan. Una pregunta no se puede mover antes de otra de la que depende.
 4. Una regla de coherencia (`reglas.js`) compara dos números o liga dos respuestas. En Kobo es una restricción de la segunda pregunta. En los datos cargados, dos respuestas que se contradicen no cuentan hasta que se corrige una o se confirma que las dos son correctas.
 5. "Al menos 2 de 4" se resuelve aunque falte un dato, si ese dato no cambia la respuesta. Un conteo, en cambio, necesita todas sus respuestas.
-6. Lo que se pregunta por cada integrante, parcela o compra (`repeticiones.js`) sigue a un número que dice cuántas veces. Una variable lo resume para el registro: cuántos cumplen o cuánto suman. Kobo calcula ese resumen y lo entrega en la fila del registro. La base sigue teniendo una fila por registro, y otra fuente trae el resumen en una columna.
+6. Lo que se pregunta por cada integrante, parcela o compra (`repeticiones.js`) sigue a un número que dice cuántas veces. Una variable lo resume para el registro: cuántos cumplen o cuánto suman. Kobo calcula ese resumen y lo entrega en la fila del registro. La base sigue teniendo una fila por registro, y otra fuente trae el resumen en una columna. Al transcribir un documento se llena una fila por integrante y el resumen se calcula. Una respuesta fuera de sus límites cuenta como dato que falta.
 7. El porcentaje de personas es el total de un resumen en el total de otro, sumando todos los registros. No es el promedio de los porcentajes de cada hogar.
 8. El español es el idioma principal (`idiomas.js`). Lo que no se tradujo sale en español. Si el español cambia, la traducción queda por revisar. Una hoja de Excel sirve para traducir fuera de la app.
 
 Lectura de un XLSForm (`datos/leer-xlsform.js`): entran las preguntas de opciones, los números, las operaciones entre dos números, las secciones, las condiciones y lo que se repite según un número. Los textos, fechas, ubicaciones, fotos y notas entran como datos de control. Lo que no se puede representar se nombra con su motivo.
 
-Límites de esta versión: los datos por integrante no se cargan uno por uno, solo su resumen. El rango de un porcentaje de personas puede pasar de 100 % si faltan datos. Los avisos de límites del formulario salen solo en español. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. Los tramos, opciones y nombres se fijan antes de cargar datos.
+Límites de esta versión: una hoja con una fila por integrante no se carga todavía, solo su resumen. El rango de un porcentaje de personas puede pasar de 100 % si faltan datos. Los avisos de límites del formulario salen solo en español. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. Los tramos, opciones y nombres se fijan antes de cargar datos.
 
 Plantilla para responsables (`datos/plantilla.js`): sale del estándar, con listas de respuestas y los códigos del padrón. Quien la llena solo necesita Excel. Al volver, la app reconoce la fuente, su medición y sus columnas. Los avisos de la plantilla no impiden escribir otra cosa: eso llega a Revisión. Una fuente prevista puede abarcar solo una parte de los registros, como una región: su plantilla no la pregunta, trae los códigos que otra fuente ya ubicó ahí y al volver completa ese valor. También puede quedar a cargo de algunos indicadores: su plantilla trae solo el código y las preguntas que esos indicadores necesitan, y Fuentes avisa si ninguna fuente de la medición trae una pregunta. Se descargan juntas en un `.zip` con los mensajes.
 
@@ -78,6 +78,8 @@ La comparación entre mediciones se ve por grupo o por cualquier cruce. Cada reg
 
 Notas (`dominio/medicion/notas.js`): junto a cada indicador se registra lo que dijo un grupo focal, una entrevista o un documento. Cada nota lleva su fuente y dice si explica la cifra, coincide con ella o la contradice. No cambia el cálculo. Sale en la hoja "notas" del expediente, sin los datos personales encontrados.
 
+Hojas desordenadas (`datos/hojas.js`): se leen `.xlsx`, `.ods` y `.csv`. La tabla se busca bajo los títulos, se omiten totales y notas, varias hojas iguales se ofrecen unidas, y un reporte por bloques, con "REGIÓN RIBERA" en una fila sola y sus registros debajo, pasa ese título a una columna. Con dos niveles de encabezado, dos columnas del mismo nombre se distinguen por el de arriba. Una columna se propone por su nombre, por un nombre parecido ("Litros por día" y "Litros al día") o por su contenido, y la persona la confirma.
+
 Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca.
 
 Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Entregas se une con "Unir otra copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto.
@@ -85,6 +87,8 @@ Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trab
 Guardado en el navegador (`datos/paquete.js`): las fuentes de 200 registros o más se comprimen y se escriben solo cuando cambian. Con 60 000 registros y siete variables, el estudio pasa de 8.7 MB a 0.3 MB. Si un trabajo guardado no se puede abrir, se conserva para descargarlo.
 
 Valor igual en todo el archivo (`fuente.fijos`): cuando un archivo no trae una columna, como la región, quien lo carga indica la opción que vale para todas sus filas. Se propone si el nombre, la hoja o el título nombran una sola opción de un cruce. En el expediente figura como "Igual en todo el archivo", no como un dato que llegó.
+
+Periodos en la evaluación con ficha (`dominio/periodos.js`): el equipo define cada periodo por su fecha de inicio, en Archivo, y termina cuando empieza el siguiente. Una persona tiene una evaluación por periodo, código y tipo. Dos envíos dentro del mismo periodo siguen siendo repetidos. Todos los periodos se calculan con la ficha vigente. El cambio del conjunto usa solo a quienes fueron evaluados en ambos, se informa con su base y no afirma qué lo causó. Si falta un dato, el cambio de una persona es un rango. Un registro sin fecha, o anterior al primer periodo, queda sin periodo y se avisa.
 
 Actualización de una fuente (`dominio/medicion/actualizar.js`): dos filas son la misma si son idénticas o tienen el mismo código. Se conserva la decisión cuyo valor original no cambió. Antes de aplicar se ve cuántos registros entran, cambian y salen.
 
@@ -115,7 +119,7 @@ Ayuda: Resultados, Estándar y Revisión tienen un recorrido (`textos/recorridos
 
 Abrir `publicado/app.html` con doble clic. Funciona sin internet y ya trae los datos de ejemplo.
 
-Para probar una segunda carga en la evaluación con ficha: Archivo, Elegir archivo de Kobo, `ejemplo/exportacion-ejemplo-actualizada.xlsx`. Debe anunciar 4 registros nuevos, 3 con datos distintos y 47 iguales.
+Para probar una segunda carga en la evaluación con ficha: Archivo, Elegir archivo de Kobo, `ejemplo/exportacion-ejemplo-actualizada.xlsx`. Debe anunciar 4 registros nuevos, 3 con datos distintos, 47 iguales y 41 que dejan de estar, porque el archivo no trae los de 2025.
 
 ## Desarrollo
 
@@ -202,10 +206,9 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 2. Subir `ejemplo/formulario-ejemplo.xlsx` a una cuenta de Kobo de prueba y cargar su exportación.
 3. Contrastar las reglas con una ficha real: qué hacer con "no aplica", con las respuestas vacías y con los repetidos.
 4. Guardar varias fichas y elegir una por región. Hoy hay una sola ficha activa, y las demás se abren desde su archivo.
-5. Historial de una persona entre años. Hoy dos evaluaciones del mismo código y tipo se tratan como repetidas.
-6. Preguntas de opción múltiple y grupos repetibles de Kobo. En la evaluación con ficha se omiten: la conversión de XLSForm avisa cuáles, y la carga avisa qué hojas no usa.
-7. Protección de datos si se usa con personas reales: clave para la copia descargada y borrado al terminar en equipos compartidos.
-8. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.
+5. Preguntas de opción múltiple y grupos repetibles de Kobo. En la evaluación con ficha se omiten: la conversión de XLSForm avisa cuáles, y la carga avisa qué hojas no usa.
+6. Protección de datos si se usa con personas reales: clave para la copia descargada y borrado al terminar en equipos compartidos.
+7. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.
 
 Límite conocido: el navegador guarda unos 5 MB, cerca de 7000 registros con la ficha de ejemplo. Si no cabe, la app muestra "Sin guardar" y pide descargar una copia.
 
