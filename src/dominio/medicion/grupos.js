@@ -1,17 +1,19 @@
 // Qué tan parecidos eran los grupos en la primera medición y cuántos casos pierde cada uno después. Funciones puras.
 //
 // Un porcentaje se trata como un promedio de ceros y unos. Solo entran los registros con dato.
+// Si las cifras usan pesos de muestreo, aquí también: cada registro entra con el suyo.
 // Diferencia estandarizada = diferencia entre grupos / raíz del promedio de las dos varianzas. Describe el tamaño de la
 // Una mediana entra con el promedio de su variable: esta medida se define con promedios.
 // diferencia y no es una prueba de significancia. Varianza: p(1 - p) en un porcentaje, con n - 1 en un número.
 import { cruces, nombreIndicador, nombreVariable, unidadDe, variableDe } from "./estandar.js";
 import { aportaRegistro, completos, papel, valorDe } from "./evaluar.js";
 import { deMedicion, gruposDe } from "./indicador.js";
+import { pesador } from "./pesos.js";
 
 const validos = (orden, m) => deMedicion(orden, m).filter((r) => !r.apartado && r.codigo);
 function resumen(x, pct) {
-  const n = x.length; if (!n) return { n, cifra: null, varianza: null };
-  const media = x.reduce((s, y) => s + y, 0) / n, varianza = pct ? media * (1 - media) : n > 1 ? x.reduce((s, y) => s + (y - media) ** 2, 0) / (n - 1) : null;
+  const n = x.length, total = x.reduce((s, [, w]) => s + w, 0); if (!n || !total) return { n, cifra: null, varianza: null };
+  const media = x.reduce((s, [y, w]) => s + y * w, 0) / total, varianza = pct ? media * (1 - media) : n > 1 ? (x.reduce((s, [y, w]) => s + w * (y - media) ** 2, 0) / total) * (n / (n - 1)) : null;
   return { n, cifra: pct ? media * 100 : media, varianza };
 }
 
@@ -32,9 +34,9 @@ function rasgos(e) {
 export function parecido(e, orden, m, solo = null) {
   const filas = validos(orden, m).filter((r) => !solo || solo.has(r.codigo)), grupos = gruposDe(e).filter((g) => filas.some((r) => r.grupo === g));
   if (grupos.length < 2) return null;
-  const de = grupos.map((g) => filas.filter((r) => r.grupo === g));
+  const peso = pesador(e), de = grupos.map((g) => filas.filter((r) => r.grupo === g));
   return { grupos: grupos.map((nombre, k) => ({ nombre, n: de[k].length })), filas: rasgos(e).map(({ valor, ...x }) => {
-    const celdas = de.map((l) => resumen(l.map(valor).filter((y) => y !== null), x.pct)), [a, b] = celdas, hay = celdas.length === 2 && a.n && b.n, raiz = hay && a.varianza !== null && b.varianza !== null ? Math.sqrt((a.varianza + b.varianza) / 2) : 0;
+    const celdas = de.map((l) => resumen(l.map((r) => [valor(r), peso(r)]).filter(([y, w]) => y !== null && w !== null), x.pct)), [a, b] = celdas, hay = celdas.length === 2 && a.n && b.n, raiz = hay && a.varianza !== null && b.varianza !== null ? Math.sqrt((a.varianza + b.varianza) / 2) : 0;
     return { ...x, celdas, diferencia: hay ? a.cifra - b.cifra : null, estandarizada: raiz ? (a.cifra - b.cifra) / (x.pct ? 100 : 1) / raiz : null };
   }).filter((x) => x.celdas.some((c) => (x.categoria ? c.cifra : c.n))) }; // una opción que nadie eligió en ningún grupo no compara nada
 }

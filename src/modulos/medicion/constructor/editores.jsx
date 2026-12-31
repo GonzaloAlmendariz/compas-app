@@ -7,7 +7,7 @@ import { useState } from "react";
 import { tienePuntos } from "../../../dominio/medicion/puntos.js";
 import { esFecha, esTiempo, fechasDe, conFijo, enCondiciones, OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esConteo, esTotal, esNumero, esPct, tipoDe, faltaEn, quedaria, nombreIndicador, nombreSeccion, nombreVariable, operandos, conPeso, pesoDe, soloPesos, sumables, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { conectar, posiblesSaltos, retirarOpcion } from "../../../dominio/medicion/editar.js";
-import { loQueFalta, calcular, crucesDe, cruzar, medicionesConDatos, pasos } from "../../../dominio/medicion/indicador.js";
+import { casosEnTexto, loQueFalta, calcular, crucesDe, cruzar, medicionesConDatos, pasos } from "../../../dominio/medicion/indicador.js";
 import { enDatos } from "../../../dominio/medicion/en-datos.js";
 import { useSesion } from "../../../estado/sesion.js";
 import { contar, corto, decimal } from "../../../textos/formatos.js";
@@ -47,7 +47,7 @@ export function Cuanto({ e, i, orden, conBarra }) {
   if (!orden || !m) return <p className="apagado">Sin datos cargados</p>;
   const w = conIndicador(e, i.id), c = calcular(w, orden, m.id);
   if (c.cifra === null) return <p className="apagado">{c.total ? "Sin datos para la cuenta" : `${m.nombre}: ninguna fuente lo trae`}</p>;
-  return <div className="cuanto"><b>{conUnidad(w, i, c.cifra)}</b><span>{m.nombre}, {i.tipo === "porcentaje" ? `${c.si} de ${c.conDato}` : contar(c.conDato, e.uno, e.varios)}</span>{conBarra && i.tipo === "porcentaje" && <Rango e={e} c={c} i={i} escala={escalaDe(e, i, [])} />}</div>;
+  return <div className="cuanto"><b>{conUnidad(w, i, c.cifra)}</b><span>{m.nombre}, {casosEnTexto(e, i, c)}</span>{conBarra && i.tipo === "porcentaje" && <Rango e={e} c={c} i={i} escala={escalaDe(e, i, [])} />}</div>;
 }
 
 const textoDelPaso = (e, i, x) => ({ todos: `Total de ${e.varios}`, base: "Dentro del límite de la base", dato: "Con dato" })[x.id] ?? (x.alMenos ? `Al menos ${x.alMenos} de ${i.cond.length}` : null) ?? `${i.une === "alguna" && x.condicion !== i.cond[0] ? "O " : ""}${nombreVariable(variableDe(e, x.condicion.v))}: ${respuesta(e, x.condicion)}`;
@@ -62,7 +62,7 @@ function ResultadoDelIndicador({ e, i, orden }) {
     {c.pendientes > 0 && <p className="apagado">{loQueFalta(c).replace(/^./, (x) => x.toUpperCase())}. {c.minimo === null || c.maximo === null ? "La cifra no se puede acotar." : `La cifra ${quedaria((x) => cifraEnTexto(i, x), c)}.`}</p>}
     {p.length > 1 && <section><h3>Cuenta por pasos</h3><ol className="pasos">{p.map((x, k) => <li key={x.id ?? k} className={k === p.length - 1 ? "pasos--suma" : ""}><span>{textoDelPaso(e, i, x)}</span><b>{x.n}</b><i style={{ width: `${(100 * x.n) / (p[0].n || 1)}%` }} /></li>)}</ol></section>}
     {cruce && filas.length > 0 && <section><div className="linea"><h3>{cs.length > 1 ? "Resultado por" : `Resultado por ${cruce.nombre.toLowerCase()}`}</h3>{cs.length > 1 && <select aria-label="Cruce del resultado" value={cruce.id} onChange={(x) => elegir(x.target.value)}>{cs.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>}</div>
-      <ol className="pasos">{filas.map((f) => <li key={f.nombre ?? "sin"} className="pasos--suma"><span>{f.nombre ?? "Sin dato"}</span><b>{cifraEnTexto(i, f.cifra)}<small>{i.tipo === "porcentaje" ? `${f.si} de ${f.conDato}` : contar(f.conDato, e.uno, e.varios)}</small></b><i style={{ width: ancho(f.cifra ?? escala.minimo) }} /></li>)}</ol></section>}
+      <ol className="pasos">{filas.map((f) => <li key={f.nombre ?? "sin"} className="pasos--suma"><span>{f.nombre ?? "Sin dato"}</span><b>{cifraEnTexto(i, f.cifra)}<small>{casosEnTexto(e, i, f)}</small></b><i style={{ width: ancho(f.cifra ?? escala.minimo) }} /></li>)}</ol></section>}
   </>;
 }
 

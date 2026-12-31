@@ -655,6 +655,9 @@ p > .boton--enlace { min-height: 24px; }
 .propuestas:focus { outline: none; } .propuestas td .casilla { align-items: flex-start; } .propuestas td small { display: block; color: var(--tinta-3); } .propuestas td b { overflow-wrap: anywhere; } .propuestas .tabla { width: 100%; } .propuestas > .botones { margin-top: var(--e-4); }
 @media (max-width: 760px) { .propuestas .tabla--apila tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--e-3); } .propuestas .tabla--apila td:nth-child(n + 3) { grid-column: 1 / -1; } .propuestas .tabla--apila td:nth-child(n + 3)::before { display: none; } .propuestas .tabla--apila td:nth-child(n + 3) { font-size: var(--t-apoyo); color: var(--tinta-2); } }
 
+/* Pesos de muestreo en Resultados */
+.pesos { display: grid; gap: var(--e-2); } .pesos .linea { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-4); }
+
 /* Constructor: mapa de variables, frase del indicador y formulario */
 .vista--ancha { max-width: 1480px; }
 .falta { color: var(--bajo); font-size: var(--t-apoyo); }
@@ -1036,9 +1039,9 @@ p > .boton--enlace { min-height: 24px; }
     };
   })();
 
-  // node_modules/scheduler/cjs/scheduler.production.js
+  // ../compas-app/node_modules/scheduler/cjs/scheduler.production.js
   var require_scheduler_production = __commonJS({
-    "node_modules/scheduler/cjs/scheduler.production.js"(exports) {
+    "../compas-app/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
       "use strict";
       function push(heap, node) {
         var index = heap.length;
@@ -1309,9 +1312,9 @@ p > .boton--enlace { min-height: 24px; }
     }
   });
 
-  // node_modules/scheduler/index.js
+  // ../compas-app/node_modules/scheduler/index.js
   var require_scheduler = __commonJS({
-    "node_modules/scheduler/index.js"(exports, module) {
+    "../compas-app/node_modules/scheduler/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_scheduler_production();
@@ -1321,9 +1324,9 @@ p > .boton--enlace { min-height: 24px; }
     }
   });
 
-  // node_modules/react/cjs/react.production.js
+  // ../compas-app/node_modules/react/cjs/react.production.js
   var require_react_production = __commonJS({
-    "node_modules/react/cjs/react.production.js"(exports) {
+    "../compas-app/node_modules/react/cjs/react.production.js"(exports) {
       "use strict";
       var REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element");
       var REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal");
@@ -1773,9 +1776,9 @@ p > .boton--enlace { min-height: 24px; }
     }
   });
 
-  // node_modules/react/index.js
+  // ../compas-app/node_modules/react/index.js
   var require_react = __commonJS({
-    "node_modules/react/index.js"(exports, module) {
+    "../compas-app/node_modules/react/index.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_production();
@@ -1785,9 +1788,9 @@ p > .boton--enlace { min-height: 24px; }
     }
   });
 
-  // node_modules/react-dom/cjs/react-dom.production.js
+  // ../compas-app/node_modules/react-dom/cjs/react-dom.production.js
   var require_react_dom_production = __commonJS({
-    "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
+    "../compas-app/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
       var React = require_react();
       function formatProdErrorMessage(code) {
@@ -1942,9 +1945,9 @@ p > .boton--enlace { min-height: 24px; }
     }
   });
 
-  // node_modules/react-dom/index.js
+  // ../compas-app/node_modules/react-dom/index.js
   var require_react_dom = __commonJS({
-    "node_modules/react-dom/index.js"(exports, module) {
+    "../compas-app/node_modules/react-dom/index.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -1968,9 +1971,9 @@ p > .boton--enlace { min-height: 24px; }
     }
   });
 
-  // node_modules/react-dom/cjs/react-dom-client.production.js
+  // ../compas-app/node_modules/react-dom/cjs/react-dom-client.production.js
   var require_react_dom_client_production = __commonJS({
-    "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
+    "../compas-app/node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       var Scheduler = require_scheduler();
       var React = require_react();
@@ -15512,9 +15515,9 @@ p > .boton--enlace { min-height: 24px; }
     }
   });
 
-  // node_modules/react-dom/client.js
+  // ../compas-app/node_modules/react-dom/client.js
   var require_client = __commonJS({
-    "node_modules/react-dom/client.js"(exports, module) {
+    "../compas-app/node_modules/react-dom/client.js"(exports, module) {
       "use strict";
       function checkDCE() {
         if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ === "undefined" || typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE !== "function") {
@@ -15538,9 +15541,9 @@ p > .boton--enlace { min-height: 24px; }
     }
   });
 
-  // node_modules/react/cjs/react-jsx-runtime.production.js
+  // ../compas-app/node_modules/react/cjs/react-jsx-runtime.production.js
   var require_react_jsx_runtime_production = __commonJS({
-    "node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
+    "../compas-app/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
       "use strict";
       var REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element");
       var REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment");
@@ -15568,9 +15571,9 @@ p > .boton--enlace { min-height: 24px; }
     }
   });
 
-  // node_modules/react/jsx-runtime.js
+  // ../compas-app/node_modules/react/jsx-runtime.js
   var require_jsx_runtime = __commonJS({
-    "node_modules/react/jsx-runtime.js"(exports, module) {
+    "../compas-app/node_modules/react/jsx-runtime.js"(exports, module) {
       "use strict";
       if (true) {
         module.exports = require_react_jsx_runtime_production();
@@ -15583,16 +15586,16 @@ p > .boton--enlace { min-height: 24px; }
   // src/main.jsx
   var import_client = __toESM(require_client(), 1);
 
-  // node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/createLucideIcon.mjs
   var import_react3 = __toESM(require_react(), 1);
 
-  // node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
   var toKebabCase = (value) => {
     if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) return value;
     return (value.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g) ?? []).join("-").toLowerCase();
   };
 
-  // node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
   function toLucideIconData(iconName, iconNode, aliases = []) {
     if (iconNode == null) {
       throw new Error("[lucide]: iconNode is required when icon name is used");
@@ -15605,7 +15608,7 @@ p > .boton--enlace { min-height: 24px; }
     };
   }
 
-  // node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
   var toCamelCase = (string) => {
     let out = "";
     let upperNext = false;
@@ -15624,16 +15627,16 @@ p > .boton--enlace { min-height: 24px; }
     return out;
   };
 
-  // node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
   var toPascalCase = (string) => {
     const camelCase = toCamelCase(string);
     return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
   };
 
-  // node_modules/lucide-react/dist/esm/Icon.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/Icon.mjs
   var import_react2 = __toESM(require_react(), 1);
 
-  // node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
   var mergeClasses = (...classes) => {
     const tokens = /* @__PURE__ */ new Set();
     for (const cls of classes) {
@@ -15645,7 +15648,7 @@ p > .boton--enlace { min-height: 24px; }
     return [...tokens].join(" ");
   };
 
-  // node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
   var defaultAttributes = {
     xmlns: "http://www.w3.org/2000/svg",
     width: 24,
@@ -15658,7 +15661,7 @@ p > .boton--enlace { min-height: 24px; }
     "stroke-linejoin": "round"
   };
 
-  // node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
   function isDefined(value) {
     return value !== null && value !== void 0;
   }
@@ -15715,7 +15718,7 @@ p > .boton--enlace { min-height: 24px; }
     ];
   }
 
-  // node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
   function buildLucideIconForReact(icon, params = {}) {
     return buildLucideIconNode(icon, {
       ...params,
@@ -15730,7 +15733,7 @@ p > .boton--enlace { min-height: 24px; }
     });
   }
 
-  // node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
   var hasA11yProp = (props) => {
     if (props == null || typeof props !== "object") {
       return false;
@@ -15743,12 +15746,12 @@ p > .boton--enlace { min-height: 24px; }
     return false;
   };
 
-  // node_modules/lucide-react/dist/esm/context.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/context.mjs
   var import_react = __toESM(require_react(), 1);
   var LucideContext = (0, import_react.createContext)({});
   var useLucideContext = () => (0, import_react.useContext)(LucideContext);
 
-  // node_modules/lucide-react/dist/esm/Icon.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/Icon.mjs
   var Icon = (0, import_react2.forwardRef)(
     ({
       color,
@@ -15802,7 +15805,7 @@ p > .boton--enlace { min-height: 24px; }
     }
   );
 
-  // node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/createLucideIcon.mjs
   function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
     const iconData = typeof iconDataOrName === "string" ? toLucideIconData(iconDataOrName, iconNode, aliases) : iconDataOrName;
     const Component2 = (0, import_react3.forwardRef)(
@@ -15819,7 +15822,7 @@ p > .boton--enlace { min-height: 24px; }
     return Component2;
   }
 
-  // node_modules/lucide-react/dist/esm/icons/archive.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/archive.mjs
   var __iconData = {
     name: "archive",
     size: 24,
@@ -15832,7 +15835,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData.node;
   var Archive = createLucideIcon(__iconData);
 
-  // node_modules/lucide-react/dist/esm/icons/arrow-down.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/arrow-down.mjs
   var __iconData2 = {
     name: "arrow-down",
     size: 24,
@@ -15844,7 +15847,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData2.node;
   var ArrowDown = createLucideIcon(__iconData2);
 
-  // node_modules/lucide-react/dist/esm/icons/arrow-left.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/arrow-left.mjs
   var __iconData3 = {
     name: "arrow-left",
     size: 24,
@@ -15856,7 +15859,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData3.node;
   var ArrowLeft = createLucideIcon(__iconData3);
 
-  // node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
   var __iconData4 = {
     name: "arrow-up",
     size: 24,
@@ -15868,7 +15871,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData4.node;
   var ArrowUp = createLucideIcon(__iconData4);
 
-  // node_modules/lucide-react/dist/esm/icons/calculator.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/calculator.mjs
   var __iconData5 = {
     name: "calculator",
     size: 24,
@@ -15888,7 +15891,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData5.node;
   var Calculator = createLucideIcon(__iconData5);
 
-  // node_modules/lucide-react/dist/esm/icons/calendar-clock.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/calendar-clock.mjs
   var __iconData6 = {
     name: "calendar-clock",
     size: 24,
@@ -15907,7 +15910,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData6.node;
   var CalendarClock = createLucideIcon(__iconData6);
 
-  // node_modules/lucide-react/dist/esm/icons/calendar-days.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/calendar-days.mjs
   var __iconData7 = {
     name: "calendar-days",
     size: 24,
@@ -15927,7 +15930,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData7.node;
   var CalendarDays = createLucideIcon(__iconData7);
 
-  // node_modules/lucide-react/dist/esm/icons/calendar-range.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/calendar-range.mjs
   var __iconData8 = {
     name: "calendar-range",
     size: 24,
@@ -15945,7 +15948,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData8.node;
   var CalendarRange = createLucideIcon(__iconData8);
 
-  // node_modules/lucide-react/dist/esm/icons/camera.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/camera.mjs
   var __iconData9 = {
     name: "camera",
     size: 24,
@@ -15963,7 +15966,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData9.node;
   var Camera = createLucideIcon(__iconData9);
 
-  // node_modules/lucide-react/dist/esm/icons/chart-column.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/chart-column.mjs
   var __iconData10 = {
     name: "chart-column",
     size: 24,
@@ -15978,7 +15981,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData10.node;
   var ChartColumn = createLucideIcon(__iconData10);
 
-  // node_modules/lucide-react/dist/esm/icons/chart-no-axes-column.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/chart-no-axes-column.mjs
   var __iconData11 = {
     name: "chart-no-axes-column",
     size: 24,
@@ -15992,7 +15995,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData11.node;
   var ChartNoAxesColumn = createLucideIcon(__iconData11);
 
-  // node_modules/lucide-react/dist/esm/icons/check.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/check.mjs
   var __iconData12 = {
     name: "check",
     size: 24,
@@ -16001,7 +16004,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData12.node;
   var Check = createLucideIcon(__iconData12);
 
-  // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
   var __iconData13 = {
     name: "chevron-down",
     size: 24,
@@ -16010,7 +16013,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData13.node;
   var ChevronDown = createLucideIcon(__iconData13);
 
-  // node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
   var __iconData14 = {
     name: "chevron-right",
     size: 24,
@@ -16019,7 +16022,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData14.node;
   var ChevronRight = createLucideIcon(__iconData14);
 
-  // node_modules/lucide-react/dist/esm/icons/chevron-up.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/chevron-up.mjs
   var __iconData15 = {
     name: "chevron-up",
     size: 24,
@@ -16028,7 +16031,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData15.node;
   var ChevronUp = createLucideIcon(__iconData15);
 
-  // node_modules/lucide-react/dist/esm/icons/circle-check.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/circle-check.mjs
   var __iconData16 = {
     name: "circle-check",
     size: 24,
@@ -16041,7 +16044,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData16.node;
   var CircleCheck = createLucideIcon(__iconData16);
 
-  // node_modules/lucide-react/dist/esm/icons/circle-dashed.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/circle-dashed.mjs
   var __iconData17 = {
     name: "circle-dashed",
     size: 24,
@@ -16059,7 +16062,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData17.node;
   var CircleDashed = createLucideIcon(__iconData17);
 
-  // node_modules/lucide-react/dist/esm/icons/circle-dot.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/circle-dot.mjs
   var __iconData18 = {
     name: "circle-dot",
     size: 24,
@@ -16071,7 +16074,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData18.node;
   var CircleDot = createLucideIcon(__iconData18);
 
-  // node_modules/lucide-react/dist/esm/icons/circle-exclamation-point.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/circle-exclamation-point.mjs
   var __iconData19 = {
     name: "circle-exclamation-point",
     size: 24,
@@ -16085,7 +16088,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData19.node;
   var CircleExclamationPoint = createLucideIcon(__iconData19);
 
-  // node_modules/lucide-react/dist/esm/icons/circle-question-mark.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/circle-question-mark.mjs
   var __iconData20 = {
     name: "circle-question-mark",
     size: 24,
@@ -16099,7 +16102,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData20.node;
   var CircleQuestionMark = createLucideIcon(__iconData20);
 
-  // node_modules/lucide-react/dist/esm/icons/circle-slash-2.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/circle-slash-2.mjs
   var __iconData21 = {
     name: "circle-slash-2",
     size: 24,
@@ -16112,7 +16115,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData21.node;
   var CircleSlash2 = createLucideIcon(__iconData21);
 
-  // node_modules/lucide-react/dist/esm/icons/clipboard-list.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/clipboard-list.mjs
   var __iconData22 = {
     name: "clipboard-list",
     size: 24,
@@ -16134,7 +16137,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData22.node;
   var ClipboardList = createLucideIcon(__iconData22);
 
-  // node_modules/lucide-react/dist/esm/icons/clock.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/clock.mjs
   var __iconData23 = {
     name: "clock",
     size: 24,
@@ -16146,7 +16149,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData23.node;
   var Clock = createLucideIcon(__iconData23);
 
-  // node_modules/lucide-react/dist/esm/icons/combine.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/combine.mjs
   var __iconData24 = {
     name: "combine",
     size: 24,
@@ -16162,7 +16165,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData24.node;
   var Combine = createLucideIcon(__iconData24);
 
-  // node_modules/lucide-react/dist/esm/icons/copy.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/copy.mjs
   var __iconData25 = {
     name: "copy",
     size: 24,
@@ -16174,7 +16177,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData25.node;
   var Copy = createLucideIcon(__iconData25);
 
-  // node_modules/lucide-react/dist/esm/icons/database.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/database.mjs
   var __iconData26 = {
     name: "database",
     size: 24,
@@ -16187,7 +16190,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData26.node;
   var Database = createLucideIcon(__iconData26);
 
-  // node_modules/lucide-react/dist/esm/icons/dices.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/dices.mjs
   var __iconData27 = {
     name: "dices",
     size: 24,
@@ -16209,7 +16212,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData27.node;
   var Dices = createLucideIcon(__iconData27);
 
-  // node_modules/lucide-react/dist/esm/icons/download.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/download.mjs
   var __iconData28 = {
     name: "download",
     size: 24,
@@ -16222,7 +16225,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData28.node;
   var Download = createLucideIcon(__iconData28);
 
-  // node_modules/lucide-react/dist/esm/icons/eye.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/eye.mjs
   var __iconData29 = {
     name: "eye",
     size: 24,
@@ -16240,7 +16243,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData29.node;
   var Eye = createLucideIcon(__iconData29);
 
-  // node_modules/lucide-react/dist/esm/icons/file-check-corner.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/file-check-corner.mjs
   var __iconData30 = {
     name: "file-check-corner",
     size: 24,
@@ -16260,7 +16263,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData30.node;
   var FileCheckCorner = createLucideIcon(__iconData30);
 
-  // node_modules/lucide-react/dist/esm/icons/file-image.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/file-image.mjs
   var __iconData31 = {
     name: "file-image",
     size: 24,
@@ -16280,7 +16283,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData31.node;
   var FileImage = createLucideIcon(__iconData31);
 
-  // node_modules/lucide-react/dist/esm/icons/file-pen-line.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/file-pen-line.mjs
   var __iconData32 = {
     name: "file-pen-line",
     size: 24,
@@ -16307,7 +16310,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData32.node;
   var FilePenLine = createLucideIcon(__iconData32);
 
-  // node_modules/lucide-react/dist/esm/icons/file-plus-corner.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/file-plus-corner.mjs
   var __iconData33 = {
     name: "file-plus-corner",
     size: 24,
@@ -16328,7 +16331,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData33.node;
   var FilePlusCorner = createLucideIcon(__iconData33);
 
-  // node_modules/lucide-react/dist/esm/icons/file-spreadsheet.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/file-spreadsheet.mjs
   var __iconData34 = {
     name: "file-spreadsheet",
     size: 24,
@@ -16350,7 +16353,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData34.node;
   var FileSpreadsheet = createLucideIcon(__iconData34);
 
-  // node_modules/lucide-react/dist/esm/icons/file-stack.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/file-stack.mjs
   var __iconData35 = {
     name: "file-stack",
     size: 24,
@@ -16369,7 +16372,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData35.node;
   var FileStack = createLucideIcon(__iconData35);
 
-  // node_modules/lucide-react/dist/esm/icons/file-text.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/file-text.mjs
   var __iconData36 = {
     name: "file-text",
     size: 24,
@@ -16390,7 +16393,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData36.node;
   var FileText = createLucideIcon(__iconData36);
 
-  // node_modules/lucide-react/dist/esm/icons/file-up.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/file-up.mjs
   var __iconData37 = {
     name: "file-up",
     size: 24,
@@ -16410,7 +16413,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData37.node;
   var FileUp = createLucideIcon(__iconData37);
 
-  // node_modules/lucide-react/dist/esm/icons/file.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/file.mjs
   var __iconData38 = {
     name: "file",
     size: 24,
@@ -16428,7 +16431,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData38.node;
   var File = createLucideIcon(__iconData38);
 
-  // node_modules/lucide-react/dist/esm/icons/folder-down.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/folder-down.mjs
   var __iconData39 = {
     name: "folder-down",
     size: 24,
@@ -16447,7 +16450,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData39.node;
   var FolderDown = createLucideIcon(__iconData39);
 
-  // node_modules/lucide-react/dist/esm/icons/folder-open.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/folder-open.mjs
   var __iconData40 = {
     name: "folder-open",
     size: 24,
@@ -16464,7 +16467,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData40.node;
   var FolderOpen = createLucideIcon(__iconData40);
 
-  // node_modules/lucide-react/dist/esm/icons/grip-vertical.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/grip-vertical.mjs
   var __iconData41 = {
     name: "grip-vertical",
     size: 24,
@@ -16480,7 +16483,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData41.node;
   var GripVertical = createLucideIcon(__iconData41);
 
-  // node_modules/lucide-react/dist/esm/icons/hash.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/hash.mjs
   var __iconData42 = {
     name: "hash",
     size: 24,
@@ -16494,7 +16497,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData42.node;
   var Hash = createLucideIcon(__iconData42);
 
-  // node_modules/lucide-react/dist/esm/icons/house.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/house.mjs
   var __iconData43 = {
     name: "house",
     size: 24,
@@ -16513,7 +16516,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData43.node;
   var House = createLucideIcon(__iconData43);
 
-  // node_modules/lucide-react/dist/esm/icons/image-down.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/image-down.mjs
   var __iconData44 = {
     name: "image-down",
     size: 24,
@@ -16533,7 +16536,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData44.node;
   var ImageDown = createLucideIcon(__iconData44);
 
-  // node_modules/lucide-react/dist/esm/icons/image-plus.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/image-plus.mjs
   var __iconData45 = {
     name: "image-plus",
     size: 24,
@@ -16548,7 +16551,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData45.node;
   var ImagePlus = createLucideIcon(__iconData45);
 
-  // node_modules/lucide-react/dist/esm/icons/key-round.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/key-round.mjs
   var __iconData46 = {
     name: "key-round",
     size: 24,
@@ -16566,7 +16569,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData46.node;
   var KeyRound = createLucideIcon(__iconData46);
 
-  // node_modules/lucide-react/dist/esm/icons/keyboard.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/keyboard.mjs
   var __iconData47 = {
     name: "keyboard",
     size: 24,
@@ -16585,7 +16588,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData47.node;
   var Keyboard = createLucideIcon(__iconData47);
 
-  // node_modules/lucide-react/dist/esm/icons/link-horizontal.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/link-horizontal.mjs
   var __iconData48 = {
     name: "link-horizontal",
     size: 24,
@@ -16599,7 +16602,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData48.node;
   var LinkHorizontal = createLucideIcon(__iconData48);
 
-  // node_modules/lucide-react/dist/esm/icons/list-checks.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/list-checks.mjs
   var __iconData49 = {
     name: "list-checks",
     size: 24,
@@ -16614,7 +16617,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData49.node;
   var ListChecks = createLucideIcon(__iconData49);
 
-  // node_modules/lucide-react/dist/esm/icons/lock-keyhole.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/lock-keyhole.mjs
   var __iconData50 = {
     name: "lock-keyhole",
     size: 24,
@@ -16627,7 +16630,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData50.node;
   var LockKeyhole = createLucideIcon(__iconData50);
 
-  // node_modules/lucide-react/dist/esm/icons/lock-open.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/lock-open.mjs
   var __iconData51 = {
     name: "lock-open",
     size: 24,
@@ -16640,7 +16643,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData51.node;
   var LockOpen = createLucideIcon(__iconData51);
 
-  // node_modules/lucide-react/dist/esm/icons/lock.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/lock.mjs
   var __iconData52 = {
     name: "lock",
     size: 24,
@@ -16652,7 +16655,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData52.node;
   var Lock = createLucideIcon(__iconData52);
 
-  // node_modules/lucide-react/dist/esm/icons/map-pin.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/map-pin.mjs
   var __iconData53 = {
     name: "map-pin",
     size: 24,
@@ -16670,7 +16673,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData53.node;
   var MapPin = createLucideIcon(__iconData53);
 
-  // node_modules/lucide-react/dist/esm/icons/map-pinned.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/map-pinned.mjs
   var __iconData54 = {
     name: "map-pinned",
     size: 24,
@@ -16695,7 +16698,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData54.node;
   var MapPinned = createLucideIcon(__iconData54);
 
-  // node_modules/lucide-react/dist/esm/icons/message-square-text.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/message-square-text.mjs
   var __iconData55 = {
     name: "message-square-text",
     size: 24,
@@ -16715,7 +16718,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData55.node;
   var MessageSquareText = createLucideIcon(__iconData55);
 
-  // node_modules/lucide-react/dist/esm/icons/mic.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/mic.mjs
   var __iconData56 = {
     name: "mic",
     size: 24,
@@ -16728,7 +16731,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData56.node;
   var Mic = createLucideIcon(__iconData56);
 
-  // node_modules/lucide-react/dist/esm/icons/octagon-exclamation-point.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/octagon-exclamation-point.mjs
   var __iconData57 = {
     name: "octagon-exclamation-point",
     size: 24,
@@ -16748,7 +16751,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData57.node;
   var OctagonExclamationPoint = createLucideIcon(__iconData57);
 
-  // node_modules/lucide-react/dist/esm/icons/package-check.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/package-check.mjs
   var __iconData58 = {
     name: "package-check",
     size: 24,
@@ -16769,7 +16772,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData58.node;
   var PackageCheck = createLucideIcon(__iconData58);
 
-  // node_modules/lucide-react/dist/esm/icons/pencil-line.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/pencil-line.mjs
   var __iconData59 = {
     name: "pencil-line",
     size: 24,
@@ -16788,7 +16791,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData59.node;
   var PencilLine = createLucideIcon(__iconData59);
 
-  // node_modules/lucide-react/dist/esm/icons/pencil.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/pencil.mjs
   var __iconData60 = {
     name: "pencil",
     size: 24,
@@ -16806,7 +16809,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData60.node;
   var Pencil = createLucideIcon(__iconData60);
 
-  // node_modules/lucide-react/dist/esm/icons/plus.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/plus.mjs
   var __iconData61 = {
     name: "plus",
     size: 24,
@@ -16818,7 +16821,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData61.node;
   var Plus = createLucideIcon(__iconData61);
 
-  // node_modules/lucide-react/dist/esm/icons/printer.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/printer.mjs
   var __iconData62 = {
     name: "printer",
     size: 24,
@@ -16837,7 +16840,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData62.node;
   var Printer = createLucideIcon(__iconData62);
 
-  // node_modules/lucide-react/dist/esm/icons/refresh-cw.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/refresh-cw.mjs
   var __iconData63 = {
     name: "refresh-cw",
     size: 24,
@@ -16851,7 +16854,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData63.node;
   var RefreshCw = createLucideIcon(__iconData63);
 
-  // node_modules/lucide-react/dist/esm/icons/repeat-2.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/repeat-2.mjs
   var __iconData64 = {
     name: "repeat-2",
     size: 24,
@@ -16865,7 +16868,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData64.node;
   var Repeat2 = createLucideIcon(__iconData64);
 
-  // node_modules/lucide-react/dist/esm/icons/route.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/route.mjs
   var __iconData65 = {
     name: "route",
     size: 24,
@@ -16878,7 +16881,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData65.node;
   var Route = createLucideIcon(__iconData65);
 
-  // node_modules/lucide-react/dist/esm/icons/ruler.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/ruler.mjs
   var __iconData66 = {
     name: "ruler",
     size: 24,
@@ -16899,7 +16902,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData66.node;
   var Ruler = createLucideIcon(__iconData66);
 
-  // node_modules/lucide-react/dist/esm/icons/scan-barcode.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/scan-barcode.mjs
   var __iconData67 = {
     name: "scan-barcode",
     size: 24,
@@ -16916,7 +16919,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData67.node;
   var ScanBarcode = createLucideIcon(__iconData67);
 
-  // node_modules/lucide-react/dist/esm/icons/search.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/search.mjs
   var __iconData68 = {
     name: "search",
     size: 24,
@@ -16928,7 +16931,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData68.node;
   var Search = createLucideIcon(__iconData68);
 
-  // node_modules/lucide-react/dist/esm/icons/sigma.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/sigma.mjs
   var __iconData69 = {
     name: "sigma",
     size: 24,
@@ -16945,7 +16948,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData69.node;
   var Sigma = createLucideIcon(__iconData69);
 
-  // node_modules/lucide-react/dist/esm/icons/square-check-big.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/square-check-big.mjs
   var __iconData70 = {
     name: "square-check-big",
     size: 24,
@@ -16961,7 +16964,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData70.node;
   var SquareCheckBig = createLucideIcon(__iconData70);
 
-  // node_modules/lucide-react/dist/esm/icons/square-check.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/square-check.mjs
   var __iconData71 = {
     name: "square-check",
     size: 24,
@@ -16974,7 +16977,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData71.node;
   var SquareCheck = createLucideIcon(__iconData71);
 
-  // node_modules/lucide-react/dist/esm/icons/square-dashed.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/square-dashed.mjs
   var __iconData72 = {
     name: "square-dashed",
     size: 24,
@@ -16997,7 +17000,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData72.node;
   var SquareDashed = createLucideIcon(__iconData72);
 
-  // node_modules/lucide-react/dist/esm/icons/trash.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/trash.mjs
   var __iconData73 = {
     name: "trash",
     size: 24,
@@ -17013,7 +17016,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData73.node;
   var Trash = createLucideIcon(__iconData73);
 
-  // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
   var __iconData74 = {
     name: "triangle-exclamation-point",
     size: 24,
@@ -17033,7 +17036,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData74.node;
   var TriangleExclamationPoint = createLucideIcon(__iconData74);
 
-  // node_modules/lucide-react/dist/esm/icons/type.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/type.mjs
   var __iconData75 = {
     name: "type",
     size: 24,
@@ -17046,7 +17049,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData75.node;
   var Type = createLucideIcon(__iconData75);
 
-  // node_modules/lucide-react/dist/esm/icons/undo-2.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/undo-2.mjs
   var __iconData76 = {
     name: "undo-2",
     size: 24,
@@ -17058,7 +17061,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData76.node;
   var Undo2 = createLucideIcon(__iconData76);
 
-  // node_modules/lucide-react/dist/esm/icons/user-round.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/user-round.mjs
   var __iconData77 = {
     name: "user-round",
     size: 24,
@@ -17071,7 +17074,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData77.node;
   var UserRound = createLucideIcon(__iconData77);
 
-  // node_modules/lucide-react/dist/esm/icons/video.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/video.mjs
   var __iconData78 = {
     name: "video",
     size: 24,
@@ -17089,7 +17092,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData78.node;
   var Video = createLucideIcon(__iconData78);
 
-  // node_modules/lucide-react/dist/esm/icons/x.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/x.mjs
   var __iconData79 = {
     name: "x",
     size: 24,
@@ -17101,7 +17104,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData79.node;
   var X = createLucideIcon(__iconData79);
 
-  // node_modules/lucide-react/dist/esm/icons/zoom-in.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/zoom-in.mjs
   var __iconData80 = {
     name: "zoom-in",
     size: 24,
@@ -17115,7 +17118,7 @@ p > .boton--enlace { min-height: 24px; }
   __iconData80.node;
   var ZoomIn = createLucideIcon(__iconData80);
 
-  // node_modules/lucide-react/dist/esm/icons/zoom-out.mjs
+  // ../compas-app/node_modules/lucide-react/dist/esm/icons/zoom-out.mjs
   var __iconData81 = {
     name: "zoom-out",
     size: 24,
@@ -17772,7 +17775,6 @@ p > .boton--enlace { min-height: 24px; }
   var enOracion = (id) => `${id === "base" ? "la" : "el"} ${nombreMedicion(id).toLowerCase()}`;
   var OBTENCION = [["", "En la medición"], ["recuerdo", "Después, por recuerdo"], ["registros", "Después, con registros de la época"]];
   var TARDIO = { recuerdo: (f) => `Los datos de "${f.nombre}" se obtuvieron después, por lo que las personas recordaban. No se puede medir cuánto cambia eso la cifra`, registros: (f) => `Los datos de "${f.nombre}" se obtuvieron después, de registros de la época. No se puede medir cuánto cambia eso la cifra` };
-  var avisoDePesos = (f) => f.pesos ? `"${f.nombre}" trae pesos de muestreo en la columna "${f.pesos}" y esta cifra no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, puede no representar a la población` : "";
   var reconstruida = (f) => TARDIO[f.origen]?.(f) ?? "";
   var periodoDe = (e3, m) => typeof e3.periodos?.[m] === "string" ? limpio(e3.periodos[m]) : "";
   var periodosEnTexto = (e3, ms) => ms.filter((m) => periodoDe(e3, m.id)).map((m) => `${m.nombre}: ${periodoDe(e3, m.id).replace(/\.$/, "")}.`).join(" ");
@@ -17947,7 +17949,7 @@ p > .boton--enlace { min-height: 24px; }
   };
   var NOMBRE = /^[a-z_][a-z0-9_]*$/;
   var errorDeNombre = (e3, v, id) => !NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : RESERVADOS.test(id) ? "Ese nombre lo usa una columna de la base que se entrega" : [...e3.variables, ...e3.indicadores, ...e3.control ?? [], ...(e3.repeticiones ?? []).flatMap((r2) => [r2, ...r2.preguntas])].some((x2) => x2 !== v && x2.id === id) ? "Ya hay una variable con ese nombre" : "";
-  var RESERVADOS = /^(start|end|caso|medicion|grupo|fuente|estado|original_.*)$/;
+  var RESERVADOS = /^(start|end|caso|medicion|grupo|fuente|estado|peso_muestral|original_.*)$/;
   var entero = (n3) => Number.isInteger(n3) && n3 >= 0;
   var admite = (v, n3) => Number.isFinite(n3) && codigosSinDato(v).includes(n3) || Number.isFinite(n3) && (v.decimales || Number.isInteger(n3)) && n3 >= v.minimo && n3 <= v.maximo;
   var reglaNumero = (v) => esFecha(v) ? `una fecha del ${fechaEnTexto(v.minimo)} al ${fechaEnTexto(v.maximo)}` : `${v.decimales ? "un número" : "un número entero"} de ${v.minimo} a ${v.maximo}${codigosSinDato(v).length ? `${codigosSinDato(v).length > 1 ? "," : " o"} ${codigosEnTexto(v)}` : ""}`;
@@ -18051,7 +18053,7 @@ p > .boton--enlace { min-height: 24px; }
     const nuevo = libre ? idDesde(rotulo2, v.opciones.filter((o3) => o3.valor !== valor2).map((o3) => o3.valor)) : valor2;
     return { valor: nuevo, variable: { ...v, opciones: v.opciones.map((o3) => o3.valor === valor2 ? { ...o3, valor: nuevo, rotulo: rotulo2 } : o3) } };
   }
-  var fijar = (e3, autor, fecha4) => ({ ...e3, fijada: { fecha: fecha4, autor, conDatos: e3.fuentes.length > 0, indicadores: structuredClone(e3.indicadores), variables: structuredClone(e3.variables), secciones: structuredClone(e3.secciones ?? []), ...e3.repeticiones && { repeticiones: structuredClone(e3.repeticiones) } } });
+  var fijar = (e3, autor, fecha4) => ({ ...e3, fijada: { fecha: fecha4, autor, conDatos: e3.fuentes.length > 0, indicadores: structuredClone(e3.indicadores), variables: structuredClone(e3.variables), secciones: structuredClone(e3.secciones ?? []), ...e3.ponderar && { ponderar: true }, ...e3.repeticiones && { repeticiones: structuredClone(e3.repeticiones) } } });
   var resumenDe = (e3, v) => v.resume && [v.resume, e3.repeticiones?.find((r2) => r2.id === v.resume.grupo)?.preguntas.map((p2) => [p2.id, limpio(p2.pregunta), sinIdiomas(p2), p2.minimo, p2.maximo, p2.noSabe, p2.noResponde, ...p2.nace ? [p2.nace] : [], ...saltosDe(p2).length ? [saltosDe(p2)] : [], ...bastaUna(p2) ? ["alguna"] : []])];
   var definicionDe = (i2) => JSON.stringify([tipoDe(i2), ...i2.tipo === "porcentaje" ? [i2.une, ...i2.une === "minimo" ? [i2.cuantas] : [], i2.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i2.num, i2.den], i2.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
   var comoSeFijo = (e3, i2 = elegido(e3)) => e3.fijada?.indicadores.find((x2) => x2.id === i2.id) ?? null;
@@ -18062,6 +18064,7 @@ p > .boton--enlace { min-height: 24px; }
     if (!f) return out;
     if (!antes) return ["indicador añadido"];
     if (definicionDe(antes) !== definicionDe(i2)) out.push("cuenta");
+    if (Boolean(f.ponderar) !== Boolean(e3.ponderar)) out.push("pesos de muestreo");
     const pares2 = e3.variables.filter((v) => necesarias(e3, i2).has(v.id)).map((v) => [f.variables.find((x2) => x2.id === v.id), v]).filter(([a]) => a);
     if (pares2.some(([a, v]) => limpio(a.pregunta) !== limpio(v.pregunta))) out.push("pregunta");
     if (pares2.some(([a, v]) => JSON.stringify([sinIdiomas(a), a.minimo, a.maximo, a.decimales, a.noSabe, a.noResponde]) !== JSON.stringify([sinIdiomas(v), v.minimo, v.maximo, v.decimales, v.noSabe, v.noResponde]))) out.push("opciones");
@@ -18142,7 +18145,7 @@ p > .boton--enlace { min-height: 24px; }
   });
   var reglaNueva = (e3, tipo) => ({ id: idDesde("regla 1", reglasDe(e3).map((r2) => r2.id)), tipo, mensaje: "", ...tipo === "comparar" ? { a: null, op: "<=", b: null } : { si: null, debe: null } });
 
-  // node_modules/fflate/esm/browser.js
+  // ../compas-app/node_modules/fflate/esm/browser.js
   var u8 = Uint8Array;
   var u16 = Uint16Array;
   var i32 = Int32Array;
@@ -19524,6 +19527,55 @@ p > .boton--enlace { min-height: 24px; }
   var CONTINUA = /^(m|m²|m2|km|cm|ha|kg|g|t|l|lt|litros|metros|kilos|hectareas|%|horas|soles)$/;
   var conDecimales = (c) => CONTINUA.test(clave(c.unidad)) || [c.minimo, c.maximo, ...c.tramos.map((t) => t.desde)].some((n3) => !Number.isInteger(n3));
 
+  // src/dominio/medicion/pesos.js
+  var PESO = "#peso";
+  var SIN_PESO = "Sin peso";
+  var MILES = { ",": /^\d{1,3}(\.\d{3})*(,\d+)?$/, ".": /^\d{1,3}(,\d{3})*(\.\d+)?$/ };
+  function lectorDePesos(valores2) {
+    const t = valores2.filter((x2) => typeof x2 !== "number").map((x2) => limpio(x2).replace(/\s/g, "")).filter((x2) => /\d/.test(x2)), sirve = (d2) => t.filter((x2) => MILES[d2].test(x2) || (d2 === "." ? /^\d*\.?\d+$/ : /^\d*,?\d+$/).test(x2)).length;
+    const [punto, coma] = [sirve("."), sirve(",")], grandes = t.some((x2) => /^\d{3,}$/.test(x2)), miles = (s) => t.some((x2) => x2.includes(s)) && t.every((x2) => !x2.includes(s) || new RegExp(`^\\d{1,3}(\\${s}\\d{3})+$`).test(x2));
+    const d = punto !== coma ? punto > coma ? "." : "," : grandes && miles(".") ? "," : grandes && miles(",") ? "." : t.some((x2) => x2.includes(",")) ? "," : ".";
+    return (x2) => {
+      if (typeof x2 === "number") return Number.isFinite(x2) && x2 >= 0 ? x2 : null;
+      const y = limpio(x2).replace(/\s/g, ""), n3 = y.replaceAll(d === "." ? "," : ".", "").replace(d, ".");
+      return /^(\d+\.?\d*|\.\d+)$/.test(n3) ? Number(n3) : null;
+    };
+  }
+  var tienePesos = (f) => Boolean(f.pesos) && f.filas.some((x2) => typeof x2[PESO] === "number");
+  var ponderada = (e3, m) => Boolean(e3.ponderar) && e3.fuentes.some((f) => f.medicion === m && tienePesos(f));
+  function pesador(e3) {
+    const con2 = new Set(!e3.ponderar ? [] : e3.fuentes.filter(tienePesos).map((f) => f.medicion));
+    return (r2) => !con2.has(r2.medicion) ? 1 : r2.peso ?? null;
+  }
+  var sumaDePesos = (f) => {
+    const l = f.filas.map((x2) => x2[PESO]).filter((x2) => typeof x2 === "number");
+    return { n: l.length, suma: l.reduce((a, b) => a + b, 0) };
+  };
+  function avisoDePesos(e3, f) {
+    if (!e3.ponderar) return f.pesos ? `"${f.nombre}" trae pesos de muestreo en la columna "${f.pesos}" y esta cifra no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, puede no representar a la población` : "";
+    if (f.pesos && !tienePesos(f)) return `"${f.nombre}" se cargó sin guardar sus pesos de muestreo. Actualízala con el mismo archivo para usarlos`;
+    if (!tienePesos(f)) return ponderada(e3, f.medicion) ? `"${f.nombre}" no trae pesos de muestreo, así que sus registros no entran en esta cifra` : "";
+    const media = (x2) => {
+      const s = sumaDePesos(x2);
+      return s.suma / s.n;
+    }, a = media(f), otras = e3.fuentes.filter((x2) => x2 !== f && x2.medicion === f.medicion && tienePesos(x2)).map(media);
+    return otras.some((b) => a > b * 10) ? `Los pesos de "${f.nombre}" son en promedio más de diez veces los de otra fuente de la misma medición. Si no están en la misma escala, la cifra queda dominada por ella` : "";
+  }
+  function pesosDistintos(e3, a, b) {
+    const [x2, y] = [ponderada(e3, a), ponderada(e3, b)];
+    return x2 === y ? "" : "Solo una de las dos mediciones trae pesos de muestreo. En la otra cada registro pesa lo mismo";
+  }
+  function medianaPonderada(pares2) {
+    const l = pares2.filter(([, w]) => w > 0).sort((a, b) => a[0] - b[0]), total2 = l.reduce((s2, x2) => s2 + x2[1], 0);
+    let s = 0;
+    for (let k = 0; k < l.length; k++) {
+      s += l[k][1];
+      if (Math.abs(s - total2 / 2) <= total2 * 1e-12 && k + 1 < l.length) return (l[k][0] + l[k + 1][0]) / 2;
+      if (s > total2 / 2) return l[k][0];
+    }
+    return null;
+  }
+
   // src/dominio/medicion/cantidades.js
   var PALABRAS = Object.fromEntries([
     ["cero", 0],
@@ -19940,6 +19992,7 @@ p > .boton--enlace { min-height: 24px; }
         else lecturas.set(k, { clave: k, variable: v, fuente: f, crudo: limpio(c), falta: l.falta, propuesta: l.propuesta ?? null, decision: d && (d.valor === null || valido(v, d.valor)) ? d : null, registros: [r2] });
       }
       r2.codigo = r2.valores[id.id];
+      if (typeof crudo[PESO] === "number") r2.peso = crudo[PESO];
       r2.grupo = padron.get(r2.codigo) || null;
       registros.push(r2);
     });
@@ -19958,6 +20011,10 @@ p > .boton--enlace { min-height: 24px; }
         for (const v of conCondicion) if (r2.claves[v.id] && !limpio(r2.crudo[v.id]) && corresponde(e3, r2, v) === null) quitar(lecturas, r2, v.id);
       }
       resolverGrupo(e3, g, e3.repetidos[k]?.registro, reglas, preguntas2);
+      if (g.length > 1 && g.some((r2) => r2.peso === void 0)) {
+        const con2 = g.find((r2) => r2.peso !== void 0);
+        if (con2) for (const r2 of g) r2.peso ??= con2.peso;
+      }
     }
     for (const l of lecturas.values()) if (!l.decision) for (const r2 of l.registros) (r2.abiertas ??= /* @__PURE__ */ new Set()).add(l.variable.id);
     for (const r2 of registros) if (r2.aportes) {
@@ -20760,97 +20817,129 @@ p > .boton--enlace { min-height: 24px; }
   // src/dominio/medicion/indicador.js
   var pct = (a, b) => b ? a / b * 100 : null;
   var finito = (x2) => Number.isFinite(x2) ? x2 : null;
-  var CERO2 = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, num2: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0, casos: null };
+  var CERO2 = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, num2: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0, casos: null, sinPeso: 0, pesada: 0 };
+  var CUENTAN = ["si", "no", "total", "n", "sinBase", "sinDato"];
+  for (const k of CUENTAN) CERO2[`#${k}`] = 0;
   var mas = (x2, y, s = 1) => Object.fromEntries(Object.keys(x2).map((k) => [k, k === "casos" ? juntos(x2[k], y[k], s) : x2[k] + s * y[k]]));
   var NINGUNO = { l: [], entran: [], salen: [] };
+  var NADA = { x: [], p: null };
   var juntos = (x2, y, s) => {
     if (!y?.l.length) return x2;
     const { de: de2 = x2 ?? NINGUNO, entran = [], salen = [] } = x2?.de ? x2 : {};
     return s > 0 ? { l: de2.l, de: de2, entran: [...entran, ...y.l], salen } : { l: de2.l, de: de2, entran, salen: [...salen, ...y.l] };
   };
-  var enOrden2 = (l, k) => Float64Array.from(l.map((c) => c[k]).filter((x2) => x2 !== null)).sort();
-  var hasta = (l, x2) => {
+  var enOrden2 = (l, k) => {
+    const c = l.filter((y) => y[k] !== null);
+    if (c.every((y) => y[3] === 1)) return { x: Float64Array.from(c, (y) => y[k]).sort(), p: null };
+    c.sort((a, b) => a[k] - b[k]);
+    const p2 = [0];
+    for (const y of c) p2.push(p2.at(-1) + y[3]);
+    return { x: c.map((y) => y[k]), p: p2 };
+  };
+  var hasta = ({ x: l, p: p2 }, x2) => {
     let a = 0, b = l.length;
     while (a < b) {
       const m = a + b >> 1;
       if (l[m] <= x2) a = m + 1;
       else b = m;
     }
-    return a;
+    return p2 ? p2[a] : a;
   };
   function mediana3(casos, k) {
-    const c = casos ?? NINGUNO, de2 = c.de ?? c, base = de2 === NINGUNO ? [] : (de2.orden ??= [])[k] ??= enOrden2(de2.l, k), mas2 = c.de ? enOrden2(c.entran, k) : [], menos = c.de ? enOrden2(c.salen, k) : [], n3 = base.length + mas2.length - menos.length;
-    if (n3 <= 0) return null;
-    const van = (x3) => hasta(base, x3) + hasta(mas2, x3) - hasta(menos, x3), primero = (l, q) => {
+    const c = casos ?? NINGUNO, de2 = c.de ?? c, base = de2 === NINGUNO ? NADA : (de2.orden ??= [])[k] ??= enOrden2(de2.l, k), mas2 = c.de ? enOrden2(c.entran, k) : NADA, menos = c.de ? enOrden2(c.salen, k) : NADA;
+    const van = (x3) => hasta(base, x3) + hasta(mas2, x3) - hasta(menos, x3), todo = van(Infinity), roce = todo * 1e-9;
+    if (!(todo > 1e-9)) return null;
+    const primero = ({ x: l }, pasa) => {
       let a = 0, b = l.length;
       while (a < b) {
         const m = a + b >> 1;
-        if (van(l[m]) >= q) b = m;
+        if (pasa(van(l[m]))) b = m;
         else a = m + 1;
       }
       return a < l.length ? l[a] : Infinity;
     };
-    const lugar3 = (q) => Math.min(primero(base, q), primero(mas2, q)), x2 = lugar3(n3 + 1 >> 1), y = n3 % 2 ? x2 : lugar3(n3 / 2 + 1);
+    const lugar3 = (pasa) => Math.min(primero(base, pasa), primero(mas2, pasa)), x2 = lugar3((w) => w >= todo / 2 - roce), y = lugar3((w) => w > todo / 2 + roce);
     return finito(x2 === y ? x2 : (x2 + y) / 2);
   }
   function acumular(e3, registros, i2) {
-    const t = { ...CERO2, casos: esMediana(i2) ? { l: [] } : null }, pide2 = necesarias(e3, i2), sirve = /* @__PURE__ */ new Map();
+    const t = { ...CERO2, casos: esMediana(i2) ? { l: [] } : null }, pide2 = necesarias(e3, i2), sirve = /* @__PURE__ */ new Map(), peso = pesador(e3), c = Object.fromEntries(CUENTAN.map((k) => [k, 0]));
+    let w = 1, pesada = 0;
+    const mas2 = (k, x2 = 1) => {
+      t[k] += x2 * w;
+      if (k in c) c[k] += x2;
+    };
     for (const r2 of registros) {
       if (r2.apartado) continue;
       if (!sirve.has(r2.fuente)) sirve.set(r2.fuente, aporta(e3, r2.fuente, i2, pide2));
       if (!sirve.get(r2.fuente) && !(r2.aportes && aportaRegistro(e3, r2, i2, pide2))) continue;
       const b = entra(e3, r2, i2);
       if (b === false) continue;
+      w = peso(r2);
+      if (w !== null && w !== 1) pesada++;
       if (i2.tipo === "porcentaje") {
+        if (w === null) {
+          t.sinPeso++;
+          continue;
+        }
         const s = suma2(e3, r2, i2);
-        t.total++;
-        if (b === null) t[s === true ? "dudaSi" : s === false ? "dudaNo" : "dudaNada"]++;
-        else t[s === null ? "revisar" : s ? "si" : "no"]++;
-        if ((b === null || s === null) && confirmado(r2, pide2)) t.sinDato++;
-        continue;
-      }
-      if (b === null) {
-        t.total++;
-        t.sinBase++;
-        if (confirmado(r2, pide2)) t.sinDato++;
+        mas2("total");
+        if (b === null) mas2(s === true ? "dudaSi" : s === false ? "dudaNo" : "dudaNada");
+        else mas2(s === null ? "revisar" : s ? "si" : "no");
+        if ((b === null || s === null) && confirmado(r2, pide2)) mas2("sinDato");
         continue;
       }
       const x2 = valorDe(e3, r2, i2.num), y = i2.tipo === "razon" ? valorDe(e3, r2, i2.den) : { estado: "dato", x: 1 };
-      if (x2.estado === "no" || y.estado === "no") continue;
-      t.total++;
-      const [a0, a1] = limites(e3, r2, i2.num), [b0, b1] = i2.tipo === "razon" ? limites(e3, r2, i2.den) : [1, 1];
-      const parte3 = i2.tipo === "razon" && i2.pct, alto = parte3 && x2.estado === "falta" ? Math.max(a0, Math.min(a1, b1)) : a1, bajo = parte3 && y.estado === "falta" ? Math.min(b1, Math.max(b0, alto)) : b0;
-      t.a0 += a0;
-      t.a1 += alto;
-      t.b0 += bajo;
-      t.b1 += b1;
-      t.casos?.l.push([x2.estado === "falta" ? null : x2.x, a0, a1]);
-      if (x2.estado === "falta" || y.estado === "falta") {
-        if (confirmado(r2, pide2)) t.sinDato++;
+      if (b !== null && (x2.estado === "no" || y.estado === "no")) continue;
+      if (w === null) {
+        t.sinPeso++;
         continue;
       }
-      t.n++;
-      t.num += x2.x;
-      t.num2 += x2.x * x2.x;
-      t.den += y.x;
+      mas2("total");
+      if (b === null) {
+        mas2("sinBase");
+        if (confirmado(r2, pide2)) mas2("sinDato");
+        continue;
+      }
+      const [a0, a1] = limites(e3, r2, i2.num), [b0, b1] = i2.tipo === "razon" ? limites(e3, r2, i2.den) : [1, 1];
+      const parte3 = i2.tipo === "razon" && i2.pct, alto = parte3 && x2.estado === "falta" ? Math.max(a0, Math.min(a1, b1)) : a1, bajo = parte3 && y.estado === "falta" ? Math.min(b1, Math.max(b0, alto)) : b0;
+      if (w > 0) {
+        mas2("a0", a0);
+        mas2("a1", alto);
+        mas2("b0", bajo);
+        mas2("b1", b1);
+      }
+      t.casos?.l.push([x2.estado === "falta" ? null : x2.x, a0, a1, w]);
+      if (x2.estado === "falta" || y.estado === "falta") {
+        if (confirmado(r2, pide2)) mas2("sinDato");
+        continue;
+      }
+      mas2("n");
+      mas2("num", x2.x);
+      mas2("num2", x2.x * x2.x);
+      mas2("den", y.x);
     }
+    for (const k of CUENTAN) t[`#${k}`] = c[k];
+    t.pesada = pesada;
     return t;
   }
   function resumir3(t, i2) {
+    const n3 = (k2) => t[`#${k2}`], con2 = i2.tipo === "porcentaje" ? n3("si") + n3("no") : n3("n"), casos = { ...i2.tipo === "porcentaje" && { si: n3("si") }, conDato: con2, pendientes: n3("total") - con2, sinDato: n3("sinDato"), total: n3("total"), ...t.sinPeso > 0 && { sinPeso: t.sinPeso } }, hay = con2 > 0;
     if (i2.tipo === "porcentaje") {
-      const con2 = t.si + t.no;
-      return { si: t.si, conDato: con2, pendientes: t.total - con2, sinDato: t.sinDato, total: t.total, cifra: pct(t.si, con2), minimo: pct(t.si, con2 + t.revisar + t.dudaNo + t.dudaNada), maximo: pct(t.si + t.revisar + t.dudaSi + t.dudaNada, con2 + t.revisar + t.dudaSi + t.dudaNada) };
+      const con3 = t.si + t.no, de2 = (a, b) => b > 1e-9 ? pct(a, b) : null, minimo = de2(t.si, con3 + t.revisar + t.dudaNo + t.dudaNada), maximo = de2(t.si + t.revisar + t.dudaSi + t.dudaNada, con3 + t.revisar + t.dudaSi + t.dudaNada);
+      return { ...casos, cifra: hay ? de2(t.si, con3) : null, minimo, maximo, ...t.pesada > 0 && { pesada: { si: t.si, conDato: con3 } } };
     }
+    const pesada = t.pesada > 0 && { pesada: { conDato: t.n } };
     if (esMediana(i2)) {
-      const de2 = (k2) => t.sinBase ? null : mediana3(t.casos, k2);
-      return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: mediana3(t.casos, 0), minimo: de2(1), maximo: de2(2) };
+      const de2 = (k2) => n3("sinBase") ? null : mediana3(t.casos, k2);
+      return { ...casos, cifra: hay ? mediana3(t.casos, 0) : null, minimo: de2(1), maximo: de2(2), ...pesada };
     }
-    const acota = !t.sinBase && t.b0 > 0;
+    const acota = !n3("sinBase") && t.b0 > 0;
     const k = esPct(i2) ? 100 : 1, v = (x2) => finito(x2) === null ? null : x2 * k;
-    return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: t.den ? v(t.num / t.den) : null, minimo: acota ? v(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? v(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den], cuadrados: t.num2 };
+    return { ...casos, cifra: hay && Math.abs(t.den) > (t.pesada > 0 ? 1e-9 : 0) ? v(t.num / t.den) : null, minimo: acota ? v(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? v(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den], cuadrados: t.num2, ...pesada };
   }
   var VACIO = { si: 0, conDato: 0, pendientes: 0, sinDato: 0, total: 0, cifra: null, minimo: null, maximo: null };
   var loQueFalta = (c) => [c.pendientes > c.sinDato && `${c.pendientes - c.sinDato} por revisar`, c.sinDato > 0 && `${c.sinDato} sin dato`].filter(Boolean).join(" y ");
+  var casosEnTexto = (e3, i2, c) => i2.tipo === "porcentaje" && !c.pesada ? `${c.si} de ${c.conDato}` : `${c.conDato} ${c.conDato === 1 ? e3.uno : e3.varios}`;
   var contar = (e3, registros, i2 = elegido(e3)) => !i2 || faltaEn(e3, i2) ? { ...VACIO } : resumir3(acumular(e3, registros, i2), i2);
   var deMedicion = (orden, m) => orden.registros.filter((r2) => r2.medicion === m);
   var calcular = (e3, orden, m) => contar(e3, deMedicion(orden, m));
@@ -20891,7 +20980,7 @@ p > .boton--enlace { min-height: 24px; }
   function contraFijada(e3, m) {
     const c = cambiosDesdeFijada(e3), i2 = comoSeFijo(e3);
     if (!i2 || !c.some((x2) => x2 !== "pregunta")) return null;
-    const antes = { ...e3, variables: e3.fijada.variables, indicadores: e3.fijada.indicadores, secciones: e3.fijada.secciones ?? [], repeticiones: e3.fijada.repeticiones ?? [], indicador: { ...i2, uno: e3.uno, varios: e3.varios } };
+    const antes = { ...e3, variables: e3.fijada.variables, indicadores: e3.fijada.indicadores, secciones: e3.fijada.secciones ?? [], repeticiones: e3.fijada.repeticiones ?? [], ponderar: Boolean(e3.fijada.ponderar), indicador: { ...i2, uno: e3.uno, varios: e3.varios } };
     return calcular(antes, ordenar(antes), m);
   }
   function efectos(e3, orden, m) {
@@ -21010,7 +21099,7 @@ p > .boton--enlace { min-height: 24px; }
   }
   var conReservas = (e3, m) => {
     const i2 = elegido(e3), l = i2 ? preguntasDelIndicador(e3, i2) : [];
-    return e3.fuentes.filter((f) => f.medicion === m && i2 && (reconstruida(f) || f.pesos) && participa(e3, f, i2, l));
+    return e3.fuentes.filter((f) => f.medicion === m && i2 && (reconstruida(f) || avisoDePesos(e3, f)) && participa(e3, f, i2, l));
   };
   var participa = (e3, f, i2, preguntas2) => aporta(e3, f, i2) || preguntas2.some((v) => trae(f, v.id)) && preguntas2.every((v) => e3.fuentes.some((x2) => x2.medicion === f.medicion && trae(x2, v.id)));
   function equivalencia(e3, a, b) {
@@ -21026,6 +21115,8 @@ p > .boton--enlace { min-height: 24px; }
         if (faltan.length) razones.push({ nivel: "reservas", texto: `"${f.nombre}" no ofrecía la opción ${faltan.map((o3) => `"${rotuloDe(v, o3)}"`).join(", ")}${una2 ? "" : ` en "${nombreVariable(v)}"`}. No se sabe qué respondieron esas personas y el rango no lo incluye` });
       }
     }
+    const otros = i2 && pesosDistintos(e3, a, b);
+    if (otros) razones.push({ nivel: "reservas", texto: otros });
     return { nivel: razones.some((r2) => r2.nivel === "no") ? "no" : razones.length ? "reservas" : "comparable", razones };
   }
   var cambio = (a, b) => a.cifra === null || b.cifra === null ? null : { valor: b.cifra - a.cifra, ...[a.minimo, a.maximo, b.minimo, b.maximo].includes(null) ? { minimo: null, maximo: null } : { minimo: b.minimo - a.maximo, maximo: b.maximo - a.minimo } };
@@ -21054,7 +21145,7 @@ p > .boton--enlace { min-height: 24px; }
     if (!deFuente.has(f)) deFuente.set(f, huella([f.medicion, f.columnas, f.fijos ?? null, f.filas]));
     return deFuente.get(f);
   };
-  var definicion2 = (e3) => ({ variables: e3.variables, indicadores: e3.indicadores, reglas: e3.reglas ?? [], secciones: e3.secciones ?? [], repeticiones: e3.repeticiones ?? [] });
+  var definicion2 = (e3) => ({ variables: e3.variables, indicadores: e3.indicadores, reglas: e3.reglas ?? [], secciones: e3.secciones ?? [], repeticiones: e3.repeticiones ?? [], ...e3.ponderar && { ponderar: true } });
   var DECISIONES = ["valores", "repetidos", "mantenidos"];
   var loDecidido = (campo, d) => campo === "valores" ? d.valor : campo === "repetidos" ? d.registro : 1;
   var n = (k, uno2, varios) => `${k} ${k === 1 ? uno2 : varios}`;
@@ -21105,7 +21196,7 @@ p > .boton--enlace { min-height: 24px; }
         return o3 ??= y === e3 ? orden : ordenar(y);
       } });
     };
-    const vieja = d.definicion ? { ...e3, ...x2.estado.definicion } : e3, de2 = (l, m) => l.filter((f) => f.medicion === m), nombres = (l) => enLista(l.map((f) => `"${f.nombre}"`));
+    const vieja = d.definicion ? { ...e3, ponderar: void 0, ...x2.estado.definicion } : e3, de2 = (l, m) => l.filter((f) => f.medicion === m), nombres = (l) => enLista(l.map((f) => `"${f.nombre}"`));
     const decisiones = Object.fromEntries(DECISIONES.map((c) => [c, d.decididas || Object.keys(d.propias).length ? d.siguen[c] : e3[c] ?? {}]));
     if (d.actualizadas.length || d.retiradas || d.quitadas) poner4((m) => [de2(d.actualizadas, m).length && `${de2(d.actualizadas, m).length === 1 ? "Fuente actualizada" : "Fuentes actualizadas"}: ${nombres(de2(d.actualizadas, m))}`, d.retiradas && n(d.retiradas, "fuente retirada", "fuentes retiradas"), d.quitadas && n(d.quitadas, "decisión retirada", "decisiones retiradas")].filter(Boolean).join(". "), { ...vieja, fuentes: e3.fuentes.filter((f) => !ids2.has(f.id)), ...decisiones });
     if (d.nuevas.length) poner4((m) => `${de2(d.nuevas, m).length === 1 ? "Fuente nueva" : "Fuentes nuevas"}: ${nombres(de2(d.nuevas, m))}`, { ...vieja, ...decisiones, valores: { ...decisiones.valores, ...d.propias } });
@@ -23339,7 +23430,7 @@ p > .boton--enlace { min-height: 24px; }
   var deEscala = ({ minimo, maximo }) => ({ f: (maximo - minimo) / 100, eje: { min: minimo, max: minimo + (maximo - minimo) * 1.12, unidad: (maximo - minimo) / 2 } });
   var v1 = (x2) => x2 === null ? "" : redondear(x2, 1);
   var relleno = (c) => `<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`;
-  var NADA = "<a:noFill/>";
+  var NADA2 = "<a:noFill/>";
   var SIN = "<a:ln><a:noFill/></a:ln>";
   var letra3 = (t, c, b = 0, junto5 = 0) => `<c:txPr><a:bodyPr${junto5 ? ' wrap="none"' : ""}/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${t * 100}" b="${b}">${relleno(c)}<a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr>`;
   var col = (c, n3) => `datos!$${c}$2:$${c}$${n3 + 1}`;
@@ -23349,7 +23440,7 @@ p > .boton--enlace { min-height: 24px; }
   var ver = (val2, cat = 0) => `<c:showLegendKey val="0"/><c:showVal val="${val2}"/><c:showCatName val="${cat}"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/>`;
   var ejeV = (id, otro, pos, t, { quitar: quitar2 = 0, rejilla = 1, max: max2 = 100, min = 0, unidad = 25, invertir = 0, tras = "between" } = {}) => `<c:valAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/><c:max val="${max2}"/><c:min val="${min}"/></c:scaling><c:delete val="${quitar2}"/><c:axPos val="${pos}"/>${rejilla ? `<c:majorGridlines><c:spPr><a:ln w="9525">${relleno(COLOR.linea)}</a:ln></c:spPr></c:majorGridlines>` : ""}<c:numFmt formatCode="0.##" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${quitar2 ? "none" : "nextTo"}"/><c:spPr>${SIN}</c:spPr>${letra3(t, COLOR.tinta3)}<c:crossAx val="${otro}"/><c:crosses val="${invertir === 2 ? "max" : "autoZero"}"/><c:crossBetween val="${tras}"/><c:majorUnit val="${unidad}"/></c:valAx>`;
   var ejeC = (id, otro, pos, t, invertir = 0) => `<c:catAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr>${SIN}</c:spPr>${letra3(t, COLOR.tinta)}<c:crossAx val="${otro}"/><c:crosses val="autoZero"/><c:auto val="0"/><c:lblAlgn val="ctr"/><c:lblOffset val="60"/><c:tickLblSkip val="1"/><c:noMultiLvlLbl val="0"/></c:catAx>`;
-  var area = (dentro4, leyenda2 = "", caja = "") => `${CAB}<c:chartSpace xmlns:c="${NS}/drawingml/2006/chart" xmlns:a="${NS}/drawingml/2006/main" xmlns:r="${REL}"><c:date1904 val="0"/><c:roundedCorners val="0"/><c:chart><c:autoTitleDeleted val="1"/><c:plotArea>${caja || "<c:layout/>"}${dentro4}<c:spPr>${NADA}</c:spPr></c:plotArea>${leyenda2}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr>${NADA}${SIN}</c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr><a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr><c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>`;
+  var area = (dentro4, leyenda2 = "", caja = "") => `${CAB}<c:chartSpace xmlns:c="${NS}/drawingml/2006/chart" xmlns:a="${NS}/drawingml/2006/main" xmlns:r="${REL}"><c:date1904 val="0"/><c:roundedCorners val="0"/><c:chart><c:autoTitleDeleted val="1"/><c:plotArea>${caja || "<c:layout/>"}${dentro4}<c:spPr>${NADA2}</c:spPr></c:plotArea>${leyenda2}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr>${NADA2}${SIN}</c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr><a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr><c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>`;
   var L = (i2) => String.fromCharCode(65 + i2);
   function coloresDeRespuestas(partes5) {
     const si2 = [COLOR.fuerte, COLOR.marca2, COLOR.marca3, "7B84F0", "D0D7FE"], no2 = [COLOR.no, "A2A6B8", "BFC3D2", "7D8296"];
@@ -23361,7 +23452,7 @@ p > .boton--enlace { min-height: 24px; }
     const op2 = dist[0].partes, tonos3 = coloresDeRespuestas(op2), cats = dist.map((d) => d.nombre), n3 = cats.length;
     const series = op2.map((o3, i2) => {
       const xs = dist.map((d) => v1(d.partes[i2].pct));
-      return `<c:ser>${serie(i2, L(i2 + 1), o3.rotulo)}<c:spPr>${relleno(tonos3[i2])}<a:ln w="19050">${relleno("FFFFFF")}</a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x2, k) => x2 === "" || x2 < 6 ? `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>` : "").join("")}<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra3(t, claro(tonos3[i2]) ? COLOR.tinta : "FFFFFF", 0, 1)}<c:dLblPos val="ctr"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(i2 + 1), n3), xs)}</c:val></c:ser>`;
+      return `<c:ser>${serie(i2, L(i2 + 1), o3.rotulo)}<c:spPr>${relleno(tonos3[i2])}<a:ln w="19050">${relleno("FFFFFF")}</a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x2, k) => x2 === "" || x2 < 6 ? `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>` : "").join("")}<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA2}${SIN}</c:spPr>${letra3(t, claro(tonos3[i2]) ? COLOR.tinta : "FFFFFF", 0, 1)}<c:dLblPos val="ctr"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(i2 + 1), n3), xs)}</c:val></c:ser>`;
     }).join("");
     return {
       clase: "respuestas",
@@ -23374,7 +23465,7 @@ p > .boton--enlace { min-height: 24px; }
   var lineaMeta = (k, n3, cats, meta) => `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/><c:ser>${serie(k, L(k + 1), "Meta")}<c:spPr><a:ln><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:trendline><c:spPr><a:ln w="15875">${relleno(COLOR.tinta2)}<a:prstDash val="dash"/></a:ln></c:spPr><c:trendlineType val="linear"/><c:forward val="0.5"/><c:backward val="0.5"/><c:dispRSqr val="0"/><c:dispEq val="0"/></c:trendline><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(k + 1), n3), cats.map(() => meta))}</c:val><c:smooth val="0"/></c:ser><c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>`;
   function graficoColumnas(cruce, nombres, meta, t = 12, escala = CIEN) {
     const cats = cruce.filas.map((f2) => f2.nombre), n3 = cats.length, linea = meta !== null && n3 > 1, { f, eje } = deEscala(escala);
-    const etiqueta = (i2, dentro4) => `<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra3(t, dentro4 && i2 === nombres.length - 1 ? "FFFFFF" : COLOR.tinta, i2 === nombres.length - 1 ? 1 : 0)}<c:dLblPos val="${dentro4 ? "inEnd" : "outEnd"}"/>${ver(1)}`;
+    const etiqueta = (i2, dentro4) => `<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA2}${SIN}</c:spPr>${letra3(t, dentro4 && i2 === nombres.length - 1 ? "FFFFFF" : COLOR.tinta, i2 === nombres.length - 1 ? 1 : 0)}<c:dLblPos val="${dentro4 ? "inEnd" : "outEnd"}"/>${ver(1)}`;
     const series = nombres.map((m, i2) => {
       const xs = cruce.filas.map((f2) => v1(f2.valores[i2].cifra));
       return `<c:ser>${serie(i2, L(i2 + 1), m)}<c:spPr>${relleno(i2 === nombres.length - 1 ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x2, k) => linea && x2 !== "" && x2 >= escala.minimo + 10 * f && x2 <= meta && x2 > meta - 9 * f ? `<c:dLbl><c:idx val="${k}"/>${etiqueta(i2, 1)}</c:dLbl>` : "").join("")}${etiqueta(i2, 0)}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(i2 + 1), n3), xs)}</c:val></c:ser>`;
@@ -23429,7 +23520,7 @@ p > .boton--enlace { min-height: 24px; }
     const n3 = filas2.length, k = series.length, cats = filas2.map((f) => f[0]), caja = `<c:layout><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="${margen.toFixed(3)}"/><c:y val="0.02"/><c:w val="${(0.98 - margen).toFixed(3)}"/><c:h val="${k > 1 ? 0.96 - 0.5 / (n3 + 1) : 0.96}"/></c:manualLayout></c:layout>`;
     const s = series.map((nombre, j) => {
       const fin = j === k - 1, xs = filas2.map((f) => v1(f[j + 1]));
-      return `<c:ser>${serie(j, L(j + 1), nombre)}<c:spPr>${relleno(fin ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls><c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra3(t, COLOR.tinta, fin ? 1 : 0)}<c:dLblPos val="outEnd"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(j + 1), n3), xs)}</c:val></c:ser>`;
+      return `<c:ser>${serie(j, L(j + 1), nombre)}<c:spPr>${relleno(fin ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls><c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA2}${SIN}</c:spPr>${letra3(t, COLOR.tinta, fin ? 1 : 0)}<c:dLblPos val="outEnd"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(j + 1), n3), xs)}</c:val></c:ser>`;
     }).join("");
     return {
       clase: "barras",
@@ -24357,9 +24448,9 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
   // src/dominio/medicion/grupos.js
   var validos = (orden, m) => deMedicion(orden, m).filter((r2) => !r2.apartado && r2.codigo);
   function resumen(x2, pct3) {
-    const n3 = x2.length;
-    if (!n3) return { n: n3, cifra: null, varianza: null };
-    const media = x2.reduce((s, y) => s + y, 0) / n3, varianza = pct3 ? media * (1 - media) : n3 > 1 ? x2.reduce((s, y) => s + (y - media) ** 2, 0) / (n3 - 1) : null;
+    const n3 = x2.length, total2 = x2.reduce((s, [, w]) => s + w, 0);
+    if (!n3 || !total2) return { n: n3, cifra: null, varianza: null };
+    const media = x2.reduce((s, [y, w]) => s + y * w, 0) / total2, varianza = pct3 ? media * (1 - media) : n3 > 1 ? x2.reduce((s, [y, w]) => s + w * (y - media) ** 2, 0) / total2 * (n3 / (n3 - 1)) : null;
     return { n: n3, cifra: pct3 ? media * 100 : media, varianza };
   }
   function rasgos(e3) {
@@ -24382,9 +24473,9 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
   function parecido(e3, orden, m, solo = null) {
     const filas2 = validos(orden, m).filter((r2) => !solo || solo.has(r2.codigo)), grupos = gruposDe(e3).filter((g) => filas2.some((r2) => r2.grupo === g));
     if (grupos.length < 2) return null;
-    const de2 = grupos.map((g) => filas2.filter((r2) => r2.grupo === g));
+    const peso = pesador(e3), de2 = grupos.map((g) => filas2.filter((r2) => r2.grupo === g));
     return { grupos: grupos.map((nombre, k) => ({ nombre, n: de2[k].length })), filas: rasgos(e3).map(({ valor: valor2, ...x2 }) => {
-      const celdas2 = de2.map((l) => resumen(l.map(valor2).filter((y) => y !== null), x2.pct)), [a, b] = celdas2, hay = celdas2.length === 2 && a.n && b.n, raiz = hay && a.varianza !== null && b.varianza !== null ? Math.sqrt((a.varianza + b.varianza) / 2) : 0;
+      const celdas2 = de2.map((l) => resumen(l.map((r2) => [valor2(r2), peso(r2)]).filter(([y, w]) => y !== null && w !== null), x2.pct)), [a, b] = celdas2, hay = celdas2.length === 2 && a.n && b.n, raiz = hay && a.varianza !== null && b.varianza !== null ? Math.sqrt((a.varianza + b.varianza) / 2) : 0;
       return { ...x2, celdas: celdas2, diferencia: hay ? a.cifra - b.cifra : null, estandarizada: raiz ? (a.cifra - b.cifra) / (x2.pct ? 100 : 1) / raiz : null };
     }).filter((x2) => x2.celdas.some((c) => x2.categoria ? c.cifra : c.n)) };
   }
@@ -24680,7 +24771,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       ["Cruces", usan2.filter((v) => v.cruce).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
       ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
       ...MEDICIONES.filter((m) => periodoDe(e3, m.id)).map((m) => [`Fecha, ${m.nombre.toLowerCase()}`, T2(periodoDe(e3, m.id))]),
-      ...e3.fuentes.map((x2) => [`Fuente, ${nombreMedicion(x2.medicion).toLowerCase()}`, `${T2(x2.nombre)}: ${x2.filas.length} registros, cargada el ${x2.cargada}${fijosEnTexto(e3, x2).map((y) => `. ${y}, igual en todo el archivo`).join("")}${reconstruida(x2) ? `. ${OBTENCION.find(([o3]) => o3 === x2.origen)[1]}` : ""}${x2.pesos ? `. Trae pesos de muestreo en "${x2.pesos}", que no se usan` : ""}`]),
+      ...e3.fuentes.map((x2) => [`Fuente, ${nombreMedicion(x2.medicion).toLowerCase()}`, `${T2(x2.nombre)}: ${x2.filas.length} registros, cargada el ${x2.cargada}${fijosEnTexto(e3, x2).map((y) => `. ${y}, igual en todo el archivo`).join("")}${reconstruida(x2) ? `. ${OBTENCION.find(([o3]) => o3 === x2.origen)[1]}` : ""}${x2.pesos ? `. Trae pesos de muestreo en "${x2.pesos}", que ${e3.ponderar && tienePesos(x2) ? "se usan en las cifras" : "no se usan"}` : ""}`]),
       ...inds.flatMap((i2) => {
         const w = vista(i2), t = (x2) => cifraEnTexto(i2, x2), cambios = cambiosDesdeFijada(w);
         return [
@@ -24693,7 +24784,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
           ...cambios.length ? [["Cambios desde que se fijó", cambios.join(", ")]] : [],
           ...ms.flatMap((m) => {
             const r2 = calcular(w, orden, m.id), c = contraFijada(w, m.id), sin2 = noAportan(w, orden, m.id);
-            const cuantos2 = i2.tipo === "porcentaje" ? `${r2.si} de ${r2.conDato} ${varios} con dato` : `${r2.conDato} ${varios} con dato`;
+            const cuantos2 = r2.pesada ? `con pesos de muestreo, ${r2.conDato} ${varios} con dato${r2.sinPeso ? ` y ${r2.sinPeso} sin peso, que no entran` : ""}` : i2.tipo === "porcentaje" ? `${r2.si} de ${r2.conDato} ${varios} con dato` : `${r2.conDato} ${varios} con dato`;
             return [
               [m.nombre, r2.total ? `${t(r2.cifra)}, ${cuantos2}${r2.pendientes ? `. Con ${loQueFalta(r2)}, ${r2.minimo === null || r2.maximo === null ? "la cifra no se puede acotar" : `entre ${t(r2.minimo)} y ${t(r2.maximo)}`}` : ""}` : "Sin datos"],
               ...sin2.length ? [[`${m.nombre}, fuentes que no entran`, sin2.map((x2) => `${T2(x2.fuente.nombre)}: no trae ${x2.faltan.map(nombreVariable).join(", ")}`).join(". ")]] : [],
@@ -24703,7 +24794,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
         ];
       })
     ];
-    const cab = ["caso", "medicion", ...hayGrupo ? ["grupo"] : [], ...usan2.map((v) => v.id), ...inds.flatMap(columnasDe2), "fuente", "estado", ...preguntas2.map((v) => `original_${v.id}`)], antes = hayGrupo ? 3 : 2;
+    const pesan = ms.some((m) => ponderada(e3, m.id)), peso = pesador(e3), cab = ["caso", "medicion", ...hayGrupo ? ["grupo"] : [], ...usan2.map((v) => v.id), ...inds.flatMap(columnasDe2), "fuente", "estado", ...pesan ? ["peso_muestral"] : [], ...preguntas2.map((v) => `original_${v.id}`)], antes = hayGrupo ? 3 : 2;
     const L3 = (k) => letra4(k), colVar = (v) => antes + usan2.findIndex((x2) => x2.id === v), colInd = (i2) => antes + usan2.length + inds.slice(0, inds.indexOf(i2)).reduce((n4, x2) => n4 + columnasDe2(x2).length, 0);
     const filas2 = sinCodigos ? orden.registros.map((r2) => [r2, codigo2(r2)]).sort(([a2, x2], [b3, y]) => ms.findIndex((m) => m.id === a2.medicion) - ms.findIndex((m) => m.id === b3.medicion) || (x2 < y ? -1 : x2 > y ? 1 : 0)).map(([r2]) => r2) : orden.registros;
     const adentro = hojasDeAdentro(e3, filas2, codigo2, T2, sinCodigos), conCuenta = (h) => h.filas.length * orden.registros.length < 2e7;
@@ -24730,12 +24821,14 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
           const n4 = columnasDe2(i2);
           if (r2.apartado) return n4.map(() => r2.unido ? "Unido" : "Repetido");
           if (!aportaRegistro(e3, r2, i2)) return n4.map(() => "La fuente no lo trae");
+          if (peso(r2) === null) return n4.map(() => SIN_PESO);
           if (!r2.codigo) return n4.map(() => PAPEL.revisar);
           const v = valores(e3, i2, r2);
           return formulas(e3, i2, celda2).map((x2, j) => ({ f: x2, v: v[j] }));
         }),
         [r2, ...new Set(r2.apartado ? [] : Object.values(r2.aportes ?? {}))].map((x2) => T2(x2.fuente.nombre)).join(" y "),
         ESTADO_REGISTRO[estadoRegistro(r2)],
+        ...pesan ? [peso(r2) ?? ""] : [],
         ...preguntas2.map((v) => {
           const o3 = r2.apartado ? r2 : origenDe(r2, v.id);
           return !o3.fuente.columnas[v.id] && trae(o3.fuente, v.id) ? "Igual en todo el archivo" : T2(o3.crudo[v.id]);
@@ -24752,6 +24845,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       ...inds.flatMap((i2) => columnasDe2(i2).map((c, k) => [c, nombreIndicador(i2), i2.tipo === "porcentaje" ? Object.values(PAPEL).join(", ") : `${k ? "Valor del divisor" : "Valor que entra a la cuenta"}, ${PAPEL.fuera} o ${PAPEL.revisar}`, "Resultado del registro en el indicador"])),
       ["fuente", "", "", "Origen del registro"],
       ["estado", "", Object.values(ESTADO_REGISTRO).join(", "), "Solo suma lo que está en el estándar"],
+      ...pesan ? [["peso_muestral", "Peso de muestreo", "Cuánto pesa el registro en las cifras. Vacío si la fuente no lo trae: ese registro no entra", "Cálculo"]] : [],
       ["original_", "", "Valor como llegó. Los datos personales retirados se señalan entre corchetes", "Verificación"]
     ];
     for (const h of adentro) libro.push(["", "", "", ""], ...h.preguntas.map((p2) => [p2.id, enunciado(e3, p2), p2.opciones ? p2.opciones.map((o3) => o3.rotulo).join(", ") : reglaDe(p2), `Hoja ${h.nombre}, una fila por ${nombreRepeticion(h.grupo)}`]), ...usan2.filter((v) => v.resume?.grupo === h.grupo.id).map((v) => [v.id, resumenEnTexto(e3, v), "", "Se calcula con esa hoja si la fuente trae a cada uno"]));
@@ -24776,6 +24870,33 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       }, k = colInd(i2);
       const cuantos2 = (m, t, c = k) => `COUNTIFS(${col3(1)},${criterio(m.nombre)},${col3(c)},${t})`, F = (formula2, v) => ({ f: formula2, v });
       calculo2.push([""], [nombreIndicador(i2)]);
+      const kp = antes + usan2.length + inds.reduce((s, x2) => s + columnasDe2(x2).length, 0) + 2, pesos2 = (m, t, c = k) => `SUMIFS(${col3(kp)},${col3(1)},${criterio(m.nombre)},${col3(c)},${t})`, porPeso = (m, c) => `SUMPRODUCT(--(${col3(1)}=${texto2(m.nombre)}),${col3(kp)},${col3(c)})`;
+      if (pesan && i2.tipo === "porcentaje") {
+        const w = (m, t) => pesos2(m, criterio(PAPEL[t])), n4 = (m, t) => cuantos2(m, criterio(PAPEL[t]));
+        fila(`${varios} con dato, sin ponderar`, (m, _, r2) => F(`${n4(m, "suma")}+${n4(m, "no")}`, r2.conDato));
+        fila(`${varios} por revisar o sin dato`, (m, _, r2) => F(["revisar", "dudaSi", "dudaNo"].map((t) => n4(m, t)).join("+"), r2.pendientes));
+        const s = fila("Suma de pesos de los que cumplen", (m, _, r2) => F(w(m, "suma"), r2.pesada?.si ?? r2.si)), d = fila("Suma de pesos de los que tienen dato", (m, _, r2) => F(`${w(m, "suma")}+${w(m, "no")}`, r2.pesada?.conDato ?? r2.conDato));
+        fila("Cifra, en porcentaje", (_, c, r2) => F(`IF(${c}${d}=0,"",${c}${s}/${c}${d}*100)`, r2.cifra));
+        fila("Cifra mínima", (m, c, r2) => {
+          const z = `(${c}${d}+${w(m, "revisar")}+${w(m, "dudaNo")})`;
+          return F(`IF(${z}=0,"",${c}${s}/${z}*100)`, r2.minimo);
+        });
+        fila("Cifra máxima", (m, c, r2) => {
+          const x2 = `${w(m, "revisar")}+${w(m, "dudaSi")}`;
+          return F(`IF(${c}${d}+${x2}=0,"",(${c}${s}+${x2})/(${c}${d}+${x2})*100)`, r2.maximo);
+        });
+        continue;
+      }
+      if (pesan && !i2.mediana) {
+        const casos2 = '">-1E+300"';
+        fila(`${varios} con dato, sin ponderar`, (m, _, r2) => F(cuantos2(m, casos2), r2.conDato));
+        fila(`${varios} por revisar o sin dato`, (m, _, r2) => F(cuantos2(m, criterio(PAPEL.revisar)), r2.pendientes));
+        const a2 = fila(`Suma de peso por ${nombreVariable(variableDe(e3, i2.num))}`, (m, _, r2) => F(porPeso(m, k), r2.totales?.[0] ?? 0)), d = fila(i2.tipo === "razon" ? `Suma de peso por ${nombreVariable(variableDe(e3, i2.den))}` : "Suma de pesos de los que tienen dato", (m, _, r2) => F(i2.tipo === "razon" ? porPeso(m, k + 1) : pesos2(m, casos2), r2.totales?.[1] ?? 0));
+        fila(`Cifra${esPct(i2) ? ", en porcentaje" : unidadDe(e3, i2) ? `, en ${unidadDe(e3, i2)}` : ""}`, (_, c, r2) => F(`IF(${c}${d}=0,"",${c}${a2}/${c}${d}${esPct(i2) ? "*100" : ""})`, r2.cifra));
+        fila("Cifra mínima", (_, c, r2) => r2.minimo ?? "No se puede acotar");
+        fila("Cifra máxima", (_, c, r2) => r2.maximo ?? "No se puede acotar");
+        continue;
+      }
       if (i2.tipo === "porcentaje") {
         const w = (m, t) => cuantos2(m, criterio(PAPEL[t])), s = fila(`${varios} que suman`, (m, _, r2) => F(w(m, "suma"), r2.si)), d = fila(`${varios} con dato`, (m, _, r2) => F(`${w(m, "suma")}+${w(m, "no")}`, r2.conDato)), p2 = fila(`${varios} por revisar o sin dato`, (m, _, r2) => F(["revisar", "dudaSi", "dudaNo"].map((t) => w(m, t)).join("+"), r2.pendientes));
         fila("Cifra, en porcentaje", (_, c, r2) => F(`IF(${c}${d}=0,"",${c}${s}/${c}${d}*100)`, r2.cifra));
@@ -24784,7 +24905,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       } else if (i2.mediana) {
         const h = fila(`${varios} con dato`, (m, _, r2) => F(cuantos2(m, '">-1E+300"'), r2.conDato));
         fila(`${varios} por revisar o sin dato`, (m, _, r2) => F(cuantos2(m, criterio(PAPEL.revisar)), r2.pendientes));
-        fila(`Cifra, mediana${unidadDe(e3, i2) ? ` en ${unidadDe(e3, i2)}` : ""}`, (m, c, r2) => ({ ...F(`IF(${c}${h}=0,"",MEDIAN(IF(${col3(1)}=${texto2(m.nombre)},IF(ISNUMBER(${col3(k)}),${col3(k)}))))`, r2.cifra), matriz: true }));
+        fila(`Cifra, mediana${pesan ? " con pesos de muestreo" : ""}${unidadDe(e3, i2) ? ` en ${unidadDe(e3, i2)}` : ""}`, (m, c, r2) => pesan ? r2.cifra ?? "" : { ...F(`IF(${c}${h}=0,"",MEDIAN(IF(${col3(1)}=${texto2(m.nombre)},IF(ISNUMBER(${col3(k)}),${col3(k)}))))`, r2.cifra), matriz: true });
         fila("Cifra mínima", (_, c, r2) => r2.minimo ?? "No se puede acotar");
         fila("Cifra máxima", (_, c, r2) => r2.maximo ?? "No se puede acotar");
       } else {
@@ -24839,8 +24960,8 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     return hojas2;
   }
   var partes4 = (e3) => {
-    const { nombre, uno: uno2, varios, indicadores, variables, secciones, padron, fijada, fuentes, valores: valores2, repetidos, conservados, reglas, mantenidos, repeticiones, notas } = e3;
-    return Object.fromEntries(Object.entries({ "el estándar": [nombre, uno2, varios, indicadores, variables, fijada, ...secciones?.length ? [secciones] : [], ...reglas?.length ? [reglas] : [], ...repeticiones?.length ? [repeticiones] : []], "el padrón": padron, "las fuentes": fuentes, "las decisiones": [valores2, repetidos, ...conservados?.length ? [conservados] : [], ...Object.keys(mantenidos ?? {}).length ? [mantenidos] : []], ...(notas?.length || e3.entrega?.partes?.["las notas"] || e3.copia?.partes?.["las notas"]) && { "las notas": notas ?? [] } }).map(([k, x2]) => [k, mezcla(JSON.stringify(x2))]));
+    const { nombre, uno: uno2, varios, indicadores, variables, secciones, padron, fijada, fuentes, valores: valores2, repetidos, conservados, reglas, mantenidos, repeticiones, notas, ponderar } = e3;
+    return Object.fromEntries(Object.entries({ "el estándar": [nombre, uno2, varios, indicadores, variables, fijada, ...secciones?.length ? [secciones] : [], ...reglas?.length ? [reglas] : [], ...repeticiones?.length ? [repeticiones] : [], ...ponderar ? ["pesos"] : []], "el padrón": padron, "las fuentes": fuentes, "las decisiones": [valores2, repetidos, ...conservados?.length ? [conservados] : [], ...Object.keys(mantenidos ?? {}).length ? [mantenidos] : []], ...(notas?.length || e3.entrega?.partes?.["las notas"] || e3.copia?.partes?.["las notas"]) && { "las notas": notas ?? [] } }).map(([k, x2]) => [k, mezcla(JSON.stringify(x2))]));
   };
   var registrarEntrega = (e3, fecha4) => ({ fecha: fecha4, partes: partes4(e3) });
   var distintas = (ahora, constancia) => constancia ? Object.keys(ahora).filter((k) => ahora[k] !== constancia.partes?.[k]) : [];
@@ -24860,7 +24981,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
   var mayor = (x2, de2) => typeof x2 === "number" && Number.isFinite(x2) && x2 >= de2 ? x2 : null;
   function muestraDe(e3) {
     const m = e3.informe?.muestra ?? {}, tipo = TIPOS_MUESTRA.some((t) => t.id === m.tipo) ? m.tipo : "";
-    return { tipo, poblacion: mayor(m.poblacion, 1), efecto: tipo === "grupos" ? mayor(m.efecto, 0.1) : 1, ...(e3.fuentes ?? []).some((f) => f.pesos) && { pesos: true } };
+    return { tipo, poblacion: mayor(m.poblacion, 1), efecto: tipo === "grupos" ? mayor(m.efecto, 0.1) : 1, ...(e3.fuentes ?? []).some((f) => f.pesos) && { pesos: e3.ponderar ? "usados" : "sinUsar" } };
   }
   var conIntervalo = (x2) => (x2.tipo === "azar" || x2.tipo === "grupos") && x2.efecto !== null && !x2.pesos;
   var Z = 1.959964;
@@ -24905,7 +25026,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const rangos = "Los rangos cubren los datos por revisar y sin dato";
     if (x2.tipo === "todos") return `${rangos}. Se buscó a todos los casos, así que no hay error de muestreo.`;
     if (x2.tipo === "otra") return `${rangos}. Los casos no se eligieron al azar: las cifras describen los casos registrados y no tienen un margen de error para los demás.`;
-    if (x2.pesos && x2.tipo) return `${rangos}, no el error de muestreo: una fuente trae pesos de muestreo que la cifra no usa.`;
+    if (x2.pesos && x2.tipo) return `${rangos}, no el error de muestreo: ${x2.pesos === "usados" ? "las cifras usan pesos de muestreo y su intervalo se calcula con un programa estadístico" : "una fuente trae pesos de muestreo que la cifra no usa"}.`;
     if (excede) return `${rangos}, no el error de muestreo: hay tantos registros como la población declarada, o más.`;
     if (conIntervalo(x2)) return `${rangos}. El error de muestreo va aparte, en los intervalos de confianza.`;
     return `${rangos}, no el error de muestreo${x2.tipo === "grupos" ? ": falta el efecto de diseño de la muestra" : ""}.`;
@@ -25191,7 +25312,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       return { ...c, filas: filas2, sinCategoria: tablas.map((t) => t.find((f2) => f2.nombre === null)?.conDato ?? 0) };
     }).filter((c) => c.filas.length), cruces2 = fuera2.has("cruces") ? [] : porCruce, vistos = fuera2.has("panorama") ? cruces2 : porCruce;
     const que = es ? "la cifra es" : i2.tipo === "promedio" ? i2.mediana ? "la mediana es" : "el promedio es" : pct3 ? "la cifra es" : "la razón es", metaTexto = metaEnTexto(e3, i2) || "Sin meta";
-    const frase = (m) => `En ${enOracion(m.id)}, ${que} ${con2(m.cifra)}${es ? `: ${m.si} de ${n1(m.conDato, uno2, varios)} con dato` : `, entre ${n1(m.conDato, uno2, varios)} con dato`}.`;
+    const frase = (m) => `En ${enOracion(m.id)}, ${que} ${con2(m.cifra)}${es && !m.pesada ? `: ${m.si} de ${n1(m.conDato, uno2, varios)} con dato` : `, ${m.pesada ? "con pesos de muestreo, " : ""}entre ${n1(m.conDato, uno2, varios)} con dato`}.`;
     const dif = cambio3 === null ? "" : redondear(Math.abs(cambio3), 1).toFixed(1), enUnidad = pct3 ? "puntos porcentuales " : i2.tipo === "promedio" && unidad ? `${unidad} ` : "";
     const oraciones = [
       ...dos ? [frase(a), frase(b)] : [frase(a)],
@@ -25205,9 +25326,10 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const grupos = !fuera2.has("grupos") && c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre && { ...c2.entre, intervalo: a.intervalo && b.intervalo ? intervaloDeDiferencia(i2, c2.grupos.map((g) => ({ ...g, parejas: juntos2?.parejasDe(g.nombre) ?? [] })), muestra) : null } } : null;
     const decisiones = ms.flatMap((m) => efectos(e3, orden, m.id).map((x2) => ({ indicador: nombre, medicion: m.nombre, nombre: x2.tipo === "repetido" ? "Registro repetido" : quitar2(x2.nombre), fuente: quitar2(x2.fuente), elegido: quitar2(x2.elegido), registros: x2.registros, cifra: m.cifra, minimo: x2.minimo, maximo: x2.maximo, mueve: x2.mueve, otra: x2.minimo === null ? "Sin dato" : x2.minimo === x2.maximo ? pc4(x2.minimo) : `${pc4(x2.minimo)} a ${pc4(x2.maximo)}` }))).sort((x2, y) => y.mueve - x2.mueve);
     const limites2 = [
+      ...ms.filter((m) => m.sinPeso).map((m) => `${m.nombre}: ${n1(m.sinPeso, uno2, varios)} sin peso de muestreo no ${m.sinPeso === 1 ? "entra" : "entran"} en la cifra ni en su rango.`),
       ...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${loQueFalta(m).replace(/^(\d+)/, (n3) => n1(Number(n3), uno2, varios))}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango2(m)}.`),
       ...abierta2 ? [`${b.nombre}: con los datos que faltan, la cifra podría quedar ${!llega3 ? `en la meta o por ${baja ? "debajo" : "encima"}` : `por ${baja ? "encima" : "debajo"} de la meta`}.`] : [],
-      ...new Set([...(comparacion?.razones ?? []).map((r2) => r2.texto), ...ms.flatMap((m) => conReservas(e3, m.id).flatMap((f2) => [reconstruida(f2), avisoDePesos(f2)].filter(Boolean)))].map((t) => quitar2(`${t}.`))),
+      ...new Set([...(comparacion?.razones ?? []).map((r2) => r2.texto), ...ms.flatMap((m) => conReservas(e3, m.id).flatMap((f2) => [reconstruida(f2), avisoDePesos(e3, f2)].filter(Boolean)))].map((t) => quitar2(`${t}.`))),
       ...ms.flatMap((m) => [...Map.groupBy(noAportan(e3, orden, m.id), (x2) => enLista(x2.faltan.map((v) => `"${nombreVariable(v)}"`)))].map(([faltan, l]) => `${m.nombre}: ${enLista(l.map((x2) => `"${quitar2(x2.fuente.nombre)}"${x2.registros < x2.de ? ` (${x2.registros} de ${x2.de} registros)` : ""}`))} no ${l.length > 1 ? "traen" : "trae"} ${faltan} y no ${l.length > 1 ? "entran" : "entra"} en esta cifra.`)),
       ...cambios[0] === "indicador añadido" ? ["El indicador se añadió después de fijar la definición."] : cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => {
         const c = contraFijada(e3, m.id);
@@ -25235,7 +25357,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       pc: pc4,
       con: con2,
       metaTexto,
-      base: (v, n3 = "") => es ? `${v.si} de ${v.conDato}${n3 && ` ${n3}`}` : n1(v.conDato, uno2, varios),
+      base: (v, n3 = "") => es && !v.pesada ? `${v.si} de ${v.conDato}${n3 && ` ${n3}`}` : n1(v.conDato, uno2, varios),
       notaCambio: pct3 ? "puntos porcentuales" : i2.tipo === "promedio" ? unidad : "",
       uno: uno2,
       varios,
@@ -25304,7 +25426,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     if (!x2.m.has(clave2)) x2.m.set(clave2, f());
     return x2.m.get(clave2);
   }
-  var basadoEn = (e3) => [e3.variables, e3.indicadores, e3.fuentes, e3.valores, e3.repetidos, e3.mantenidos, e3.reglas, e3.informadas, e3.secciones, e3.repeticiones];
+  var basadoEn = (e3) => [e3.variables, e3.indicadores, e3.fuentes, e3.valores, e3.repetidos, e3.mantenidos, e3.reglas, e3.informadas, e3.secciones, e3.repeticiones, e3.ponderar];
   function informadasAntes(e3, orden, elegidos, ms, quitar2, fija = false) {
     const ultima = /* @__PURE__ */ new Map(), clave2 = (c) => `${c.indicador} ${c.medicion}`, van = new Set(elegidos.flatMap((i2) => ms.map((m) => clave2({ indicador: i2.id, medicion: m.id }))));
     for (const x2 of informadasDe(e3)) if (Boolean(x2.fija) === fija) {
@@ -25375,7 +25497,7 @@ ${quitar2(periodoDe(e3, m.id))}` : ""}`]),
       panorama: fuera2.has("panorama") ? [] : panorama(l, ms.at(-1)),
       inicio: fuera2.has("inicio") ? null : inicio,
       muestreo: hayError ? { cifras: notaDeMuestra(muestra, varios, sinError), nota: `${notaDeMuestra(muestra, varios, sinError)}${l.some((m) => m.cambio !== null) ? ` ${NOTA_CAMBIO}` : ""}` } : null,
-      seleccion: seleccionEnTexto(muestra, varios),
+      seleccion: [seleccionEnTexto(muestra, varios), ms.some((m) => ponderada(e3, m.id)) ? "Las cifras usan los pesos de muestreo de cada fuente. La base se cuenta sin ponderar." : ""].filter(Boolean).join(" "),
       estudio: e3.nombre,
       tipoBase: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`,
       ejemplo: Boolean(e3.ejemplo),
@@ -26586,7 +26708,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       const l = leer2(id, fila[id.id]);
       return l.falta ? clave(fila[id.id]) : l.valor;
     };
-    const vars = [.../* @__PURE__ */ new Set([...Object.keys(f.columnas), ...Object.keys(nueva.columnas), ...repeticionesDe(e3).map(claveTabla)])], tablaDe3 = (v) => {
+    const vars = [.../* @__PURE__ */ new Set([...Object.keys(f.columnas), ...Object.keys(nueva.columnas), ...repeticionesDe(e3).map(claveTabla), PESO])], tablaDe3 = (v) => {
       const r2 = repeticionDe(e3, e3.variables.find((x2) => x2.id === v)?.resume?.grupo);
       return r2 && claveTabla(r2);
     }, huella7 = (x2) => JSON.stringify(vars.map((v) => texto3(x2[v])));
@@ -27142,9 +27264,11 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     });
     return j < 0 ? "" : limpio(hoja2.filas[0][j]);
   }
-  function armarFuente(e3, { hoja: hoja2, columnas, nombre, archivo, medicion, pregunta: pregunta2, sinOpciones = {}, cargada, corte, fijos = {}, tablas = [] }) {
+  var pesosElegidos = (hoja2, elegida) => elegida === "" || elegida && hoja2.filas[0]?.some((h) => limpio(h) === elegida) ? elegida : columnaDePesos(hoja2);
+  function armarFuente(e3, { hoja: hoja2, columnas, nombre, archivo, medicion, pregunta: pregunta2, sinOpciones = {}, cargada, corte, fijos = {}, tablas = [], pesos: elegida }) {
     const fijas = Object.entries(fijos).filter(([v, x2]) => x2 !== void 0 && columnas[v] === void 0);
-    const pares2 = Object.entries(columnas).filter(([, c]) => c !== null && c !== void 0 && c !== ""), sin2 = sinConsentimiento(e3, hoja2.filas), pesos2 = columnaDePesos(hoja2), extra = columnasDeTablas(e3, tablas, columnas), otras = columnasQueEspecifican(e3, hoja2.filas[0], columnas), de2 = new Map(e3.variables.map((v) => [v.id, v]));
+    const pares2 = Object.entries(columnas).filter(([, c]) => c !== null && c !== void 0 && c !== ""), sin2 = sinConsentimiento(e3, hoja2.filas), pesos2 = pesosElegidos(hoja2, elegida), extra = columnasDeTablas(e3, tablas, columnas), otras = columnasQueEspecifican(e3, hoja2.filas[0], columnas), de2 = new Map(e3.variables.map((v) => [v.id, v]));
+    const jp = pesos2 ? hoja2.filas[0].findIndex((h) => limpio(h) === pesos2) : -1, pesar = jp < 0 ? null : lectorDePesos(hoja2.filas.slice(1).map((f) => f[jp])), peso = (k) => pesar ? { [PESO]: pesar(hoja2.filas[k + 1][jp]) ?? limpio(hoja2.filas[k + 1][jp]) } : {};
     const celda2 = (v, c, f) => {
       const x2 = typeof f[c] === "number" ? f[c] : limpio(f[c]), texto6 = otras.has(v) ? limpio(f[otras.get(v)]) : "";
       return texto6 && incluyeOtro(de2.get(v), limpio(x2)) ? juntas(x2, texto6) : x2;
@@ -27162,7 +27286,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       preguntas: Object.fromEntries([...pares2, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta2])),
       sinOpciones,
       columnas: { ...Object.fromEntries(pares2.map(([v, c]) => [v, limpio(hoja2.filas[0][c])])), ...extra },
-      filas: hoja2.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares2.map(([v, c]) => [v, celda2(v, c, f)])), ...deTablas(tablas, extra, k) })).filter((_, k) => !sin2.has(k)).filter((f) => Object.values(f).some((x2) => x2 !== ""))
+      filas: hoja2.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares2.map(([v, c]) => [v, celda2(v, c, f)])), ...deTablas(tablas, extra, k) })).map((f, k) => [f, k]).filter(([f, k]) => !sin2.has(k) && Object.values(f).some((x2) => x2 !== "")).map(([f, k]) => ({ ...f, ...peso(k) }))
     };
   }
   function faltaParaCargar(e3, columnas, nombre, medicion = "base", fijos = {}) {
@@ -28733,6 +28857,8 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
         if (i2.tipo === "razon") poner4(`${i2.id}_divisor`, `Indicador: ${nombre}, divisor`, entra2(i2.den), { medida: "escala", decimales: 2 });
       }
     }
+    const peso = pesador(e3);
+    if (ms.some((m) => ponderada(e3, m.id))) poner4("peso_muestral", "Peso de muestreo que usa la cifra", peso, { medida: "escala", decimales: 4 });
     poner4("fuente", "Fuente del registro", (r2) => lugarEn(fuentes, r2.fuente), { valores: numerados(fuentes.map((f) => T2(f.nombre))) });
     const orden_ = new Map(ms.map((m, k) => [m.id, k])), filas2 = [...vivos].sort((a, b) => orden_.get(a.medicion) - orden_.get(b.medicion) || (caso(a) < caso(b) ? -1 : caso(a) > caso(b) ? 1 : 0));
     return armar3(filas2);
@@ -28769,8 +28895,8 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
   }
   function calculoEn(e3, orden, lengua, opciones2) {
     const base = baseEstadistica(e3, orden, opciones2), L3 = LENGUAS[lengua], T2 = traductor(e3, base, L3), vivos = orden.registros.filter((r2) => !r2.apartado), ms = MEDICIONES.filter((m) => vivos.some((r2) => r2.medicion === m.id)), fuentes = [...new Set(vivos.map((r2) => r2.fuente))];
-    const todos2 = completos(e3), van = todos2.filter((i2) => [...i2.cond, ...i2.base].every((c) => (c.o ?? [c]).every((x2) => seEscribe(e3, x2.v))) && (i2.tipo === "porcentaje" || [i2.num, ...i2.tipo === "razon" ? [i2.den] : []].every((x2) => seEscribe(e3, x2))));
-    return { base, omitidos: todos2.filter((i2) => !van.includes(i2)).map(nombreIndicador), medicion: "medicion", ejemplo: Boolean(e3.ejemplo), estudio: e3.nombre, indicadores: van.map((i2) => {
+    const pesada = ms.some((m) => ponderada(e3, m.id)), todos2 = completos(e3), van = todos2.filter((i2) => !(pesada && i2.mediana) && [...i2.cond, ...i2.base].every((c) => (c.o ?? [c]).every((x2) => seEscribe(e3, x2.v))) && (i2.tipo === "porcentaje" || [i2.num, ...i2.tipo === "razon" ? [i2.den] : []].every((x2) => seEscribe(e3, x2))));
+    return { base, omitidos: todos2.filter((i2) => !van.includes(i2)).map(nombreIndicador), medicion: "medicion", pesada, ejemplo: Boolean(e3.ejemplo), estudio: e3.nombre, indicadores: van.map((i2) => {
       const pide2 = necesarias(e3, i2), columna2 = base.variables.find((c) => c.indicador === i2.id).nombre, w = conIndicador(e3, i2.id);
       const van2 = fuentes.map((f, k) => {
         const l = vivos.filter((r2) => r2.fuente === f), n3 = l.filter((r2) => aportaRegistro(e3, r2, i2, pide2)).length;
@@ -28814,7 +28940,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     }
     return [...out, l.trimEnd()].join("\n");
   };
-  var omitidos = (S2) => S2.omitidos.length ? `No se calculan aquí, porque usan escalas, totales o fechas: ${S2.omitidos.join(", ")}. Su valor en cada registro sí está en la base` : "";
+  var omitidos = (S2) => S2.omitidos.length ? `No se calculan aquí, porque usan escalas, totales o fechas${S2.pesada ? ", o son una mediana con pesos, que cada programa define a su manera" : ""}: ${S2.omitidos.join(", ")}. Su valor en cada registro sí está en la base` : "";
   function escribirSps(e3, orden, opciones2) {
     const S2 = calculoEn(e3, orden, "spss", opciones2), nota2 = (t) => partir(`* ${llano(t).replace(/\.+$/, "")}.`, "  "), texto6 = (t) => `'${llano(t).replaceAll("'", "''")}'`;
     let libre = "calculo";
@@ -28828,7 +28954,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
         ...pasos2.map((p2) => partir(p2)),
         "EXECUTE.",
         `DATASET DECLARE ${d}.`,
-        partir(`AGGREGATE OUTFILE=${d} /BREAK=medicion ${razon ? `/arriba=SUM(${x2}) /abajo=SUM(${x2}_d)` : `/cifra=${i2.mediana ? "MEDIAN" : "MEAN"}(${x2})`} /casos=N(${x2}).`),
+        partir(`AGGREGATE OUTFILE=${d} /BREAK=medicion ${razon ? `/arriba=SUM(${x2}) /abajo=SUM(${x2}_d)` : `/cifra=${i2.mediana ? "MEDIAN" : "MEAN"}(${x2})`} /casos=${S2.pesada ? "NU" : "N"}(${x2}).`),
         `DATASET ACTIVATE ${d}.`,
         ...razon ? [`COMPUTE cifra = ${i2.por} * arriba / abajo.`] : [],
         ...i2.mediciones.map((m) => `IF (medicion = ${m.k}) compas = ${cifra2(m.cifra)}.`),
@@ -28848,6 +28974,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       nota2("Antes de ejecutar, abre esta sintaxis desde la carpeta donde está la base o escribe la ruta completa en la línea siguiente"),
       `GET FILE='${NOMBRE_BASE}'.`,
       "DATASET NAME estudio.",
+      ...S2.pesada ? [nota2("Las cifras usan pesos de muestreo. Los casos se cuentan sin peso"), "WEIGHT BY peso_muestral."] : [],
       "",
       ...bloques2
     ].join("\n")}`;
@@ -28876,6 +29003,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       'mediciones <- names(sort(attr(leida$medicion, "labels")))',
       "resultado <- NULL",
       "",
+      ...S2.pesada ? [nota2("Las cifras usan pesos de muestreo. Los casos se cuentan sin peso.")] : [],
       nota2("Un dato que falta no es falso: la condición queda sin resolver"),
       "es <- function(x, valores) ifelse(is.na(x), NA, x %in% valores)",
       "cociente <- function(a, b) { x <- a / b; x[is.infinite(x) | is.nan(x)] <- NA; x }",
@@ -28887,8 +29015,8 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       "}",
       "anotar <- function(indicador, entra, x, d, por, resumen, compas) {",
       "  for (k in names(compas)) {",
-      "    va <- which(entra & b$medicion == as.numeric(k) & !is.na(x) & (if (is.null(d)) TRUE else !is.na(d)))",
-      "    cifra <- if (is.null(d)) resumen(x[va]) else por * sum(x[va]) / sum(d[va])",
+      `    va <- which(entra & b$medicion == as.numeric(k) & !is.na(x) & (if (is.null(d)) TRUE else !is.na(d))${S2.pesada ? " & !is.na(b$peso_muestral)" : ""})`,
+      S2.pesada ? "    w <- b$peso_muestral[va]\n    cifra <- if (is.null(d)) sum(w * x[va]) / sum(w) else por * sum(w * x[va]) / sum(w * d[va])" : "    cifra <- if (is.null(d)) resumen(x[va]) else por * sum(x[va]) / sum(d[va])",
       "    resultado <<- rbind(resultado, data.frame(indicador, medicion = mediciones[as.numeric(k)], cifra = round(cifra, 4),",
       "      casos = length(va), compas = round(compas[[k]], 4), diferencia = round(cifra - compas[[k]], 4)))",
       "  }",
@@ -29466,7 +29594,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
 
   // src/ui/leer-foto.js
   var LADO2 = 1400;
-  var PESO = 26e4;
+  var PESO2 = 26e4;
   async function leerFoto(archivo) {
     const url = URL.createObjectURL(archivo);
     try {
@@ -29485,7 +29613,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
         datos = c.toDataURL("image/jpeg", calidad).split(",")[1];
         if (calidad > 0.6) calidad -= 0.1;
         else lado2 = Math.round(lado2 * 0.85);
-      } while (datos.length > PESO && lado2 > 500);
+      } while (datos.length > PESO2 && lado2 > 500);
       return { datos, ancho: c.width, alto: c.height };
     } finally {
       URL.revokeObjectURL(url);
@@ -31126,7 +31254,10 @@ ${f.meta}` : "")])
   };
   var diaEnTexto = (n3) => fecha(new Date((n3 - 25569) * 864e5).toISOString().slice(0, 10));
   var RESUMEN_FECHA = [["Primera fecha", (l) => diaEnTexto(l.reduce((a, b) => Math.min(a, b)))], ["Última fecha", (l) => diaEnTexto(l.reduce((a, b) => Math.max(a, b)))]];
-  var RESUMEN_NUMERO = [["Promedio", (l) => l.reduce((s, x2) => s + x2, 0) / l.length], ["Mediana", mediana4], ["Mínimo", (l) => l.reduce((a, b) => Math.min(a, b))], ["Máximo", (l) => l.reduce((a, b) => Math.max(a, b))]];
+  var RESUMEN_NUMERO = [["Promedio", (l) => l.reduce((s, x2) => s + x2, 0) / l.length, (l) => {
+    const t = l.reduce((s, x2) => s + x2[1], 0);
+    return t ? l.reduce((s, x2) => s + x2[0] * x2[1], 0) / t : null;
+  }], ["Mediana", mediana4, medianaPonderada], ["Mínimo", (l) => l.reduce((a, b) => Math.min(a, b))], ["Máximo", (l) => l.reduce((a, b) => Math.max(a, b))]];
   var paresDe = (e3) => crucesDe(e3).flatMap((a, k, l) => l.slice(k + 1).map((b) => ({ id: `${a.id}+${b.id}`, nombre: `${a.nombre} y ${b.nombre.toLowerCase()}`, de: [a, b] })));
   var CIFRA2 = { promedio: "Promedio", razon: "Razón" };
   var deIndicadores = (e3, columnas) => completos(e3).map((i2) => {
@@ -31141,15 +31272,18 @@ ${f.meta}` : "")])
       for (const r2 of todos2) de2.get(categoria(e3, r2, c.id))?.push(r2);
       return [...de2].map(([nombre, l]) => ({ cruce: c.nombre, nombre, de: l }));
     }), ...par2 ? categoriasDe(e3, par2.de[0].id).flatMap((x2) => categoriasDe(e3, par2.de[1].id).map((y) => ({ cruce: par2.nombre, nombre: `${x2}, ${y}`, de: todos2.filter((r2) => categoria(e3, r2, par2.de[0].id) === x2 && categoria(e3, r2, par2.de[1].id) === y) }))) : []].filter((c) => c.de.length);
-    const id = identificacion(e3), preguntas2 = [], sinPreguntar = [];
+    const peso = pesador(e3), pesada = ponderada(e3, m), id = identificacion(e3), preguntas2 = [], sinPreguntar = [];
     for (const v of enFormulario(e3)) {
       if (v === id || !(v.opciones || ["entero", "calculada"].includes(v.clase))) continue;
-      const leido2 = new Map(todos2.map((r2) => [r2, valorDe(e3, r2, v.id)])), con2 = columnas.map((c) => c.de.map((r2) => leido2.get(r2)).filter((d) => d.estado === "dato").map((d) => d.x)), base = con2.map((l) => l.length);
+      const leido2 = new Map(todos2.map((r2) => [r2, valorDe(e3, r2, v.id)])), con2 = columnas.map((c) => c.de.map((r2) => leido2.get(r2)).filter((d) => d.estado === "dato").map((d) => d.x)), base = con2.map((l) => l.length), pesan = pesada && columnas.map((c) => c.de.map((r2) => [leido2.get(r2), peso(r2)]).filter(([d, w]) => d.estado === "dato" && w !== null).map(([d, w]) => [d.x, w])), parte3 = (k, da2) => {
+        const l = pesan[k], t = l.reduce((s, x2) => s + x2[1], 0);
+        return t ? l.reduce((s, x2) => s + (da2(x2[0]) ? x2[1] : 0), 0) / t * 100 : null;
+      };
       if (!base[0]) {
         sinPreguntar.push(nombreVariable(v));
         continue;
       }
-      const cuenta3 = (o3) => con2.map((l) => l.filter((x2) => v.clase === "multiple" ? String(x2).split(" ").includes(o3.valor) : x2 === o3.valor).length), estados = [...leido2.values()];
+      const da = (o3) => (x2) => v.clase === "multiple" ? String(x2).split(" ").includes(o3.valor) : x2 === o3.valor, cuenta3 = (o3) => con2.map((l) => l.filter(da(o3)).length), estados = [...leido2.values()];
       preguntas2.push({
         id: v.id,
         nombre: nombreVariable(v),
@@ -31159,13 +31293,13 @@ ${f.meta}` : "")])
         base,
         filas: v.opciones ? v.opciones.map((o3) => {
           const casos = cuenta3(o3);
-          return { nombre: o3.rotulo, casos, valores: casos.map((n3, k) => base[k] ? n3 / base[k] * 100 : null) };
-        }) : (v.fecha ? RESUMEN_FECHA : RESUMEN_NUMERO).map(([nombre, f]) => ({ nombre, casos: base.map(() => null), valores: con2.map((l) => l.length ? f(l) : null) })),
+          return { nombre: o3.rotulo, casos, valores: casos.map((n3, k) => !base[k] ? null : pesada ? parte3(k, da(o3)) : n3 / base[k] * 100) };
+        }) : (v.fecha ? RESUMEN_FECHA : RESUMEN_NUMERO).map(([nombre, f, g]) => ({ nombre, casos: base.map(() => null), valores: con2.map((l, k) => !l.length ? null : pesada && g ? g(pesan[k]) : f(l)) })),
         sinDato: estados.filter((d) => d.estado === "falta").length,
         noCorresponde: estados.filter((d) => d.estado === "no").length
       });
     }
-    return { medicion: nombreMedicion(m), fecha: periodoDe(e3, m), registros: todos2.length, columnas: columnas.map((c) => ({ cruce: c.cruce, nombre: c.nombre, n: c.de.length })), indicadores: deIndicadores(e3, columnas), preguntas: preguntas2, sinPreguntar };
+    return { medicion: nombreMedicion(m), fecha: periodoDe(e3, m), registros: todos2.length, ...pesada && { pesada }, columnas: columnas.map((c) => ({ cruce: c.cruce, nombre: c.nombre, n: c.de.length })), indicadores: deIndicadores(e3, columnas), preguntas: preguntas2, sinPreguntar };
   }
 
   // src/dominio/medicion/devolucion.js
@@ -31833,7 +31967,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       textos: { objetivos: t.objetivos, campo: t.campo },
       indicadores,
       fuentes,
-      seleccion: seleccionEnTexto(muestraDe(e3), e3.varios),
+      seleccion: [seleccionEnTexto(muestraDe(e3), e3.varios), e3.ponderar ? "Las cifras usan los pesos de muestreo que trae cada fuente." : ""].filter(Boolean).join(" "),
       padron: e3.padron.length ? { n: e3.padron.length, grupos: grupos.map((g) => ({ nombre: g, n: e3.padron.filter((x2) => x2.grupo === g).length })) } : null,
       variables: enFormulario(e3).flatMap((v) => [{ v }, ...enUso(e3).filter((r2) => r2.veces === v.id).flatMap((r2) => r2.preguntas.map((p2) => ({ v: p2, r: r2 })))]).map(({ v, r: r2 }) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: r2 ? `Por cada ${r2.uno}: ${v.pregunta}` : v.resume ? enunciado(e3, v) : v.pregunta || "Se calcula", valores: v.opciones ? v.opciones.map((o3) => o3.rotulo).join(", ") : reglaDe(v), uso: r2 ? `Resumen por ${r2.uno}` : usoDe(e3, v) })),
       reglas: vigentes(e3).map((r2) => `${reglaEnTexto(e3, r2)}.`),
@@ -31915,7 +32049,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "radio", name: "seleccion", checked: x2.tipo === t.id, onChange: () => poner4({ tipo: t.id }) }),
         t.nombre
       ] }, t.id)) }),
-      azar && x2.pesos && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: "aviso aviso--medio", children: "Una fuente trae pesos de muestreo y Compás no los usa. Por eso los informes no llevan intervalos de confianza." }),
+      azar && x2.pesos && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { className: "aviso aviso--medio", children: x2.pesos === "usados" ? "Las cifras usan pesos de muestreo. Su intervalo de confianza se calcula con un programa estadístico: los informes no lo llevan." : "Una fuente trae pesos de muestreo que las cifras no usan. Por eso los informes no llevan intervalos de confianza." }),
       azar && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(import_jsx_runtime33.Fragment, { children: [
         x2.tipo === "grupos" && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Efecto de diseño", nota: x2.efecto === null ? "Sin este dato no se calculan los intervalos. Lo da quien diseñó la muestra." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(CampoNumero, { valor: x2.efecto, alCambiar: (v) => poner4({ efecto: v }), "aria-label": "Efecto de diseño" }) }),
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: `Total de ${e3.varios} de la población`, nota: "Opcional. El intervalo es más angosto si se registró una buena parte.", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(CampoNumero, { valor: x2.poblacion, alCambiar: (v) => poner4({ poblacion: v }), "aria-label": `Total de ${e3.varios} de la población` }) })
@@ -32177,7 +32311,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       ...l.some((T2) => T2.indicadores?.length) ? [["Indicador", "La cifra con la cuenta de su ficha, en cada columna. Su base son los registros con dato en todo lo que pide."]] : [],
       ["Base", `Registros con dato en la pregunta. Con menos de ${POCOS}, un solo caso cambia mucho la cifra.`],
       ...l.some((T2) => T2.preguntas.some((q) => q.clase === "varias")) ? [["Varias respuestas", "En estas preguntas se elige más de una, así que los porcentajes pueden sumar más de 100."]] : [],
-      ["Registros", deFicha ? 'Cada evaluación pesa lo mismo. Las respuestas "No aplica" y los criterios de otro tipo no están en la base.' : `Cada registro pesa lo mismo. No entran los que se apartaron por repetidos. Los ${varios} sin categoría en un cruce están solo en el total.`],
+      ["Registros", deFicha ? 'Cada evaluación pesa lo mismo. Las respuestas "No aplica" y los criterios de otro tipo no están en la base.' : `${l.some((T2) => T2.pesada) ? `Los porcentajes, promedios y medianas usan pesos de muestreo${l.every((T2) => T2.pesada) ? "" : ` en ${l.filter((T2) => T2.pesada).map((T2) => T2.medicion.toLowerCase()).join(" y ")}`}. Los casos y la base se cuentan sin peso.` : "Cada registro pesa lo mismo."} No entran los que se apartaron por repetidos. Los ${varios} sin categoría en un cruce están solo en el total.`],
       ...l.filter((T2) => T2.sinPreguntar.length).map((T2) => [`Sin datos en ${T2.medicion.toLowerCase()}`, T2.sinPreguntar.join(", ")]),
       ...ejemplo ? [["Datos", "Inventados"]] : []
     ];
@@ -32572,7 +32706,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var segunDe = (e3, x2) => [saltosDe(x2).map((c) => c.v).join(" | "), saltosDe(x2).map((c) => pide(e3, c)).join(" | ")];
   function hojasDeFicha(e3) {
     return [
-      { nombre: "estudio", anchos: [30, 70], filas: [["Campo", "Contenido"], ["Estudio", e3.nombre], ["Registro, en singular", e3.uno], ["Registro, en plural", e3.varios]] },
+      { nombre: "estudio", anchos: [30, 70], filas: [["Campo", "Contenido"], ["Estudio", e3.nombre], ["Registro, en singular", e3.uno], ["Registro, en plural", e3.varios], ["Usa pesos de muestreo", e3.ponderar ? "Sí" : "No"]] },
       { nombre: "indicadores", anchos: [18, 54, 20, 16, 24, 24, 22, 10, 20, 60], filas: [
         ["Columna", "Indicador", "Tipo", "Condiciones", "Variable", "Divisor", "Origen", "Meta", "Sentido de la meta", "Datos de la matriz"],
         ...e3.indicadores.map((i2) => [i2.id, i2.nombre, TIPOS.find((t) => t.id === tipoDe(i2)).nombre, i2.une === "minimo" ? `Al menos ${i2.cuantas}` : UNION[i2.une], i2.num ?? "", i2.den ?? "", i2.origen, i2.meta ?? "", SENTIDO[i2.sentido ?? "sube"], i2.definicion ?? ""])
@@ -32739,7 +32873,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       const c = controlNuevo({ control: l, variables, indicadores }, clase);
       return [...l, { ...c, id: limpio(f.dato) || c.id, pregunta: limpio(f.pregunta), ayuda: limpio(f.ayuda), ...lugarEn2(f.lugar), obligatorio: afirma(f.obligatorio), ...limpio(f["se pregunta segun"]) && conSaltos({}, varias2(limpio(f["se pregunta segun"]), f["con respuesta"], `La condición de "${limpio(f.pregunta)}"`), basta(f)) }];
     }, []);
-    const hojaT = de2("traducciones"), estudio = { nombre: campo.estudio ?? "", uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", secciones, variables, indicadores, reglas, ...control2.length && { control: control2 }, ...repeticiones.length && { repeticiones } };
+    const hojaT = de2("traducciones"), estudio = { nombre: campo.estudio ?? "", uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", secciones, variables, indicadores, reglas, ...afirma(campo["usa pesos de muestreo"]) && { ponderar: true }, ...control2.length && { control: control2 }, ...repeticiones.length && { repeticiones } };
     return hojaT ? traerTextos(estudio, hojaT).estudio : estudio;
   }
 
@@ -34026,7 +34160,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("span", { children: [
         m.nombre,
         ", ",
-        i2.tipo === "porcentaje" ? `${c.si} de ${c.conDato}` : contar2(c.conDato, e3.uno, e3.varios)
+        casosEnTexto(e3, i2, c)
       ] }),
       conBarra && i2.tipo === "porcentaje" && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Rango, { e: e3, c, i: i2, escala: escalaDe(e3, i2, []) })
     ] });
@@ -34062,7 +34196,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { children: f.nombre ?? "Sin dato" }),
           /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("b", { children: [
             cifraEnTexto(i2, f.cifra),
-            /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("small", { children: i2.tipo === "porcentaje" ? `${f.si} de ${f.conDato}` : contar2(f.conDato, e3.uno, e3.varios) })
+            /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("small", { children: casosEnTexto(e3, i2, f) })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("i", { style: { width: ancho(f.cifra ?? escala.minimo) } })
         ] }, f.nombre ?? "sin")) })
@@ -35671,9 +35805,9 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   }
   var usan = (x2) => x2.v ? [x2.v] : x2.op ? [...usan(x2.a), ...usan(x2.b)] : [];
   var veces = (x2) => x2.op ? 1 + veces(x2.a) + veces(x2.b) : 0;
-  var ponderada = (x2) => {
+  var ponderada2 = (x2) => {
     if (x2?.op === "div" && x2.b.n > 0) {
-      const w = ponderada(x2.a);
+      const w = ponderada2(x2.a);
       return w && Math.abs(w - x2.b.n) < 1e-6 ? w : 0;
     }
     const t = (y) => y.op === "+" ? [...t(y.a), ...t(y.b)] : [y], l = x2?.op === "+" ? t(x2).map((y) => y.v ? [y.v, 1] : y.op === "*" && (y.a.v ?? y.b.v) && (y.a.n ?? y.b.n) > 0 ? [y.a.v ?? y.b.v, y.a.n ?? y.b.n] : null) : [];
@@ -35800,7 +35934,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           numeros2.add(f.name);
         } else if (sirve(x2)) {
           const suma4 = /^[^*]*$/.test(cuerpo2) && !/\bdiv\b|-/.test(cuerpo2) && usan(x2).length === veces(x2) + 1;
-          if (veces(x2) > 1 && !suma4 && !ponderada(x2) && puede2(x2)) {
+          if (veces(x2) > 1 && !suma4 && !ponderada2(x2) && puede2(x2)) {
             const paso4 = (z) => reducir(z, f, `${rotulo2}, paso`), a = paso4(x2.a), b = paso4(x2.b), t = a.n !== void 0 ? `${escrito(b)} ${x2.op} ${escrito(a)}` : `${escrito(a)} ${x2.op} ${escrito(b)}`;
             y.calculation = args?.length === 2 ? `round(${t}, ${args[1]})` : si2 ? `if(${espera[0]}, ${t}, '')` : t;
           }
@@ -36309,15 +36443,15 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       return { v: id, ...debe };
     }, conteos = /* @__PURE__ */ new Map();
     const condicion2 = (t, avisos, que, contar3) => {
-      const NADA2 = { cond: [], alguna: false };
-      if (!t) return NADA2;
+      const NADA3 = { cond: [], alguna: false };
+      if (!t) return NADA3;
       const c = abiertas(t), x2 = !c && contar3 && leerMezcla(t, (n3) => porNombre2.get(n3));
       if (x2) {
         avisos.push(x2.aviso);
         return { cond: [...x2.cond, ...x2.grupos.map(contar3)], alguna: x2.alguna };
       }
       if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`);
-      return c ?? NADA2;
+      return c ?? NADA3;
     };
     const EDADES = />= (\d+) and (?:(?! and ).)+ <= (\d+)\)$/, nacimientos = /* @__PURE__ */ new Map();
     const marcas = new Set(tabla3(encuesta).flatMap((f) => [...(f.calculation ?? "").matchAll(new RegExp(`sum\\(\\s*${V}\\s*\\)\\s*=\\s*0`, "g"))].map((m) => m[1])));
@@ -38490,6 +38624,10 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Campo, { rotulo: "Registro, en singular", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("input", { type: "text", value: e3.uno, onChange: (x2) => poner4({ uno: x2.target.value }) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Campo, { rotulo: "En plural", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("input", { type: "text", value: e3.varios, onChange: (x2) => poner4({ varios: x2.target.value }) }) })
       ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Campo, { rotulo: "Peso de cada registro", nota: e3.ponderar ? "Cada fuente indica su columna al cargarla. En una medición sin pesos, todos valen lo mismo." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("select", { value: e3.ponderar ? "si" : "", onChange: (x2) => cambiarEstudio({ ponderar: x2.target.value === "si" }, x2.target.value ? "Las cifras usan los pesos de muestreo" : "Las cifras no usan los pesos de muestreo"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("option", { value: "", children: "Todos valen lo mismo" }),
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("option", { value: "si", children: "Según los pesos de muestreo" })
+      ] }) }),
       /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("h3", { children: errores.length ? "Por completar" : "Definición" }),
         errores.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("ul", { className: "errores", children: errores.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("li", { children: lugar3(x2) ? /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("button", { type: "button", className: "boton boton--enlace", onClick: () => elegir(lugar3(x2)), children: x2.texto }) : x2.seccion || x2.control || x2.regla ? /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("button", { type: "button", className: "boton boton--enlace", onClick: () => ir("estandar", "formulario"), children: x2.texto }) : `${x2.texto}.` }, x2.texto)) }) : /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Constancia, { e: e3 })
@@ -38870,7 +39008,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     if (previa.reemplaza) return `Actualiza "${e3.fuentes.find((f) => f.id === previa.reemplaza)?.nombre}"`;
     const l = conIntegrantes(e3, previa), falta3 = l.falta || faltaParaCargar(e3, l.puestas, previa.nombre, previa.medicion, previa.fijos);
     if (falta3) return falta3;
-    const pesos2 = columnaDePesos(l.hoja);
+    const pesos2 = pesosElegidos(l.hoja, previa.pesos);
     if (pesos2) return `Trae pesos de muestreo en "${pesos2}"`;
     if (previa.corte) return `Tiene varias mediciones en "${previa.corte.columna}"`;
     if (previa.hojas[previa.iHoja].sinCabecera) return "La hoja no trae encabezados";
@@ -39877,11 +40015,21 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
               parteEnTexto(e3, de2),
               ", que es lo que esta fuente tiene a su cargo."
             ] }),
-            f.pesos && /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)("p", { className: "apagado", children: [
+            f.pesos && (tienePesos(f) ? /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)("p", { className: "apagado", children: [
+              'Pesos de muestreo en "',
+              f.pesos,
+              '", suman ',
+              decimal(sumaDePesos(f).suma),
+              ". ",
+              e3.ponderar ? "Las cifras los usan." : "Las cifras no los usan.",
+              " ",
+              /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(Boton, { tipo: "enlace", onClick: () => ir("indicador", f.medicion), children: "Ver Resultados" })
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)("p", { className: "apagado", children: [
               'Trae pesos de muestreo en "',
               f.pesos,
-              '", que no se usan.'
-            ] }),
+              '", que no se guardaron. Actualiza la fuente con el mismo archivo para poder usarlos.'
+            ] })),
+            !f.pesos && ponderada(e3, f.medicion) && /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("p", { className: "aviso aviso--medio", children: "No trae pesos de muestreo y las cifras de esta medición los usan: sus registros no entran." }),
             unionesDe(orden, f).map((x2) => /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)("p", { className: "apagado", children: [
               contar2(x2.n, "registro se completa", "registros se completan"),
               ' con "',
@@ -39950,7 +40098,11 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
     const sinAceptar = sinConsentimiento(e3, lista2.hoja.filas).size, hoja2 = previa.hojas[previa.iHoja], libres = pedidos.filter((x2) => x2.estado !== "recibida"), deOtra = !hoja2.filas[previa.fila]?.some((x2) => limpio(x2));
     const fija = reemplazo?.f.medicion ?? previa.medicion, fijada = fija && fijadaEn(e3, fija) ? `Los datos de ${nombreMedicion(fija).toLowerCase()} están fijados` : "";
     const ajustar = (h, f, t, m) => poner4(conTabla(e3, m ? { ...previa, medicion: m } : previa, h, f, t, h === previa.iHoja && f === previa.fila ? previa.corte : null)), falta3 = fijada || (reemplazo ? lista2.falta || faltaParaCargar({ ...e3, fuentes: [] }, lista2.puestas, reemplazo.f.nombre, reemplazo.f.medicion, previa.fijos) : lista2.falta || faltaParaCargar(e3, lista2.puestas, previa.nombre, previa.medicion, previa.fijos));
-    const pesos2 = (0, import_react62.useMemo)(() => externo ? "" : columnaDePesos(lista2.hoja), [lista2.hoja]);
+    const pesos2 = pesosElegidos(lista2.hoja, previa.pesos), pesan = (0, import_react62.useMemo)(() => {
+      if (!pesos2) return null;
+      const j = lista2.hoja.filas[0].findIndex((h) => limpio(h) === pesos2), l = lista2.hoja.filas.slice(1).map((f) => f[j]), leer4 = lectorDePesos(l), x2 = l.map(leer4).filter((y) => y !== null);
+      return { n: x2.length, de: l.length, suma: x2.reduce((a, b) => a + b, 0) };
+    }, [lista2.hoja, pesos2]);
     const emparejadas = new Set(Object.values(previa.columnas)), partes5 = previa.hoja.partes.filter((p2) => p2.columna === previa.corte?.columna || !emparejadas.has(lista2.hoja.filas[0].indexOf(p2.columna)));
     const enFormulario2 = new Set(preguntasDe(e3).map((v) => v.id)), quedan = previa.corte ? (previa.hoja.partes.find((p2) => p2.columna === previa.corte.columna)?.valores ?? []).filter((v) => v !== previa.corte.valor && !previa.hechas?.includes(v)) : [];
     const donde2 = reemplazo ? "" : previa.medicion || MEDICIONES.find((m) => e3.fuentes.some((f) => f.medicion === m.id))?.id, ya = (0, import_react62.useMemo)(() => donde2 ? yaCargados(e3, lista2.hoja, lista2.puestas, donde2) : { n: 0 }, [e3, lista2, donde2]);
@@ -40004,6 +40156,10 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
             ": ",
             v
           ] }, v)) }, p2.columna))
+        ] }) }),
+        (!externo || pesos2) && /* @__PURE__ */ (0, import_jsx_runtime65.jsx)(Campo, { rotulo: "Pesos de muestreo", nota: pesan ? `${pesan.n < pesan.de ? `${pesan.n} de ${contar2(pesan.de, "registro tiene", "registros tienen")} peso. ` : ""}Suman ${decimal(pesan.suma)}.${externo ? "" : e3.ponderar ? " Las cifras del estudio los usan." : " En Resultados se decide si la cifra los usa."}` : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)("select", { value: pesos2, onChange: (x2) => poner4({ ...previa, pesos: x2.target.value }), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("option", { value: "", children: "Sin columna de pesos" }),
+          [...new Set(lista2.hoja.filas[0].map(limpio))].filter(Boolean).map((h) => /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("option", { value: h, children: h }, h))
         ] }) })
       ] }),
       previa.porElegir && previa.corte && /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)("p", { className: "aviso aviso--medio", children: [
@@ -40037,11 +40193,6 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("input", { type: "checkbox", checked: previa.sinTotales, onChange: (x2) => ajustar(previa.iHoja, previa.fila, x2.target.checked) }),
         "Omitir ",
         contar2(previa.hoja.totales, "fila de totales o notas", "filas de totales o notas")
-      ] }),
-      pesos2 && /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)("p", { className: "aviso aviso--medio", children: [
-        'La columna "',
-        pesos2,
-        '" parece tener pesos de muestreo y Compás no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, la cifra puede no representar a la población.'
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)("table", { className: "tabla tabla--apila", children: [
         /* @__PURE__ */ (0, import_jsx_runtime65.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime65.jsxs)("tr", { children: [
@@ -40393,7 +40544,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
             valores2.map((c, k) => /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("td", { className: "num", "data-r": p2.mediciones[k].nombre, children: !c ? /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("span", { className: "apagado", children: "Sin datos" }) : /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)(import_jsx_runtime67.Fragment, { children: [
               /* @__PURE__ */ (0, import_jsx_runtime67.jsx)("b", { children: conUnidad2(vista, vista.indicador, c.cifra) }),
               /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)("small", { children: [
-                i2.tipo === "porcentaje" ? `${c.si} de ${c.conDato}` : contar2(c.conDato, e3.uno, e3.varios),
+                casosEnTexto(e3, i2, c),
                 !c.pendientes ? "" : c.minimo !== null && c.maximo !== null ? `, entre ${cifraEnTexto(vista.indicador, c.minimo)} y ${cifraEnTexto(vista.indicador, c.maximo)}` : `, con ${loQueFalta(c)}`
               ] })
             ] }) }, p2.mediciones[k].id)),
@@ -40459,7 +40610,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
     const k = M.columnas.findIndex((x2) => x2.indicador.id === por2?.campo && !x2.motivo), filas2 = k < 0 ? M.filas : ordenarMapa(M.filas, k, por2.sentido);
     const alOrdenar = (campo) => ordenar4(por2?.campo !== campo ? { campo, sentido: -1 } : por2.sentido < 0 ? { campo, sentido: 1 } : null);
     const texto6 = (x2, w) => x2?.valor == null ? /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("span", { className: "apagado", children: x2?.motivo ?? "Sin dato" }) : /* @__PURE__ */ (0, import_jsx_runtime68.jsx)("b", { children: cambio3 ? `${signo9(x2.valor)}${esPct(w.indicador) ? " puntos" : ""}` : conUnidad2(w, w.indicador, x2.valor) });
-    const base = (x2, w) => !x2?.c || x2.valor == null ? "" : cambio3 ? `${cifraEnTexto(w.indicador, x2.antes.cifra)} a ${cifraEnTexto(w.indicador, x2.c.cifra)}` : w.indicador.tipo === "porcentaje" ? `${x2.c.si} de ${x2.c.conDato}` : contar2(x2.c.conDato, e3.uno, e3.varios);
+    const base = (x2, w) => !x2?.c || x2.valor == null ? "" : cambio3 ? `${cifraEnTexto(w.indicador, x2.antes.cifra)} a ${cifraEnTexto(w.indicador, x2.c.cifra)}` : casosEnTexto(e3, w.indicador, x2.c);
     const pocos2 = M.filas.some((f) => f.celdas.some((x2) => x2?.valor != null && x2.pocos)), tonos3 = M.filas.some((f) => f.celdas.some((x2) => x2?.tono != null));
     return /* @__PURE__ */ (0, import_jsx_runtime68.jsxs)("div", { className: "vista", children: [
       /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(Encabezado, { titulo: "Resultados", detalle: e3.nombre, children: /* @__PURE__ */ (0, import_jsx_runtime68.jsx)(Segmentado, { rotulo: "Resultados", opciones: partes5, valor: PANORAMA, alElegir: (x2) => ir("indicador", x2) }) }),
@@ -40639,7 +40790,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
           ] }) }),
           [[f.antes, a], [f.despues, b]].map(([x2, m]) => /* @__PURE__ */ (0, import_jsx_runtime69.jsxs)("td", { className: "num", "data-r": m.nombre, children: [
             /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("b", { children: pc4(x2.cifra) }),
-            /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("small", { children: e3.indicador.tipo === "porcentaje" ? `${x2.si} de ${x2.conDato}` : contar2(x2.conDato, e3.uno, e3.varios) })
+            /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("small", { children: casosEnTexto(e3, e3.indicador, x2) })
           ] }, m.id)),
           !no2 && /* @__PURE__ */ (0, import_jsx_runtime69.jsx)("td", { className: "num", "data-r": "Cambio", children: dif(f.cambio) })
         ] }, f.nombre ?? "-")) })
@@ -40907,7 +41058,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         nombreMedicion(m).toLowerCase()
       ] }) }),
       /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("ul", { className: "indicadores", children: e3.indicadores.map((x2) => {
-        const w = conIndicador(e3, x2.id), i2 = w.indicador, c = calcular(w, orden, m), falta3 = faltaEn(e3, x2), base = i2.tipo === "porcentaje" ? `${c.si} de ${c.conDato}` : contar2(c.conDato, e3.uno, e3.varios);
+        const w = conIndicador(e3, x2.id), i2 = w.indicador, c = calcular(w, orden, m), falta3 = faltaEn(e3, x2), base = casosEnTexto(e3, i2, c);
         return /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("button", { type: "button", "aria-pressed": x2.id === e3.indicador.id, disabled: Boolean(falta3), title: falta3 || void 0, onClick: () => elegir(x2.id), children: [
           /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("b", { children: nombreIndicador(x2) }),
           /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("span", { className: "indicadores__barra", children: /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(Rango, { e: e3, c, i: i2, escala: escalaDe(e3, i2, [c.maximo, c.cifra, i2.meta]) }) }),
@@ -40947,7 +41098,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
           /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("p", { children: [
               /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("strong", { children: [
-                es ? `${c.si} de ` : "",
+                es && !c.pesada ? `${c.si} de ` : "",
                 contar2(c.conDato, uno2, varios)
               ] }),
               " con dato, ",
@@ -40998,16 +41149,18 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("p", { className: "apagado", children: [
           cuenta(e3),
           ".",
-          !es && c.totales && c.cifra !== null && ` ${decimal(c.totales[0])} entre ${i2.tipo === "razon" ? decimal(c.totales[1]) : contar2(c.conDato, uno2, varios)}.`
+          !es && c.totales && c.cifra !== null && ` ${decimal(c.totales[0])} entre ${i2.tipo === "razon" || c.pesada ? decimal(c.totales[1]) : contar2(c.conDato, uno2, varios)}.`,
+          c.pesada && es && c.cifra !== null && ` Con pesos: ${decimal(c.pesada.si)} de ${decimal(c.pesada.conDato)}.`
         ] }),
         c.total > 0 && sin2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("p", { className: "apagado", children: [
           "No entran en esta cifra: ",
           enLista(sin2.map((x2) => `"${x2.fuente.nombre}", que no trae ${enLista(x2.faltan.map((v) => nombreVariable(v).toLowerCase()))}${x2.registros < x2.de ? `, en ${x2.registros} de ${x2.de} registros` : ""}`)),
           "."
         ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(Pesos2, { e: e3, orden, m, c }),
         fijada ? /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("p", { children: [
-          "La definición cambió después de fijarse. Con la definición fijada, la cifra sería ",
-          pc4(fijada.cifra),
+          "La definición cambió después de fijarse. Con la definición fijada, ",
+          fijada.cifra === null ? "no habría cifra" : `la cifra sería ${pc4(fijada.cifra)}`,
           "."
         ] }) }) }) : !e3.fijada && /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("p", { children: "La definición no está fijada." }),
@@ -41101,6 +41254,33 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(Notas, { e: e3, m }),
       e3.padron.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(Muestra2, { a: avance(e3, orden, m), e: e3 })
+    ] });
+  }
+  function Pesos2({ e: e3, orden, m, c }) {
+    const suyas2 = e3.fuentes.filter((f) => f.medicion === m), otra = (0, import_react67.useMemo)(() => suyas2.some(tienePesos) ? calcular({ ...e3, ponderar: !e3.ponderar }, orden, m) : null, [e3, orden, m]), pc4 = (x2) => x2 === null ? "sin dato" : cifraEnTexto(e3.indicador, x2);
+    if (!otra) return null;
+    const avisos = e3.ponderar ? suyas2.map((f) => avisoDePesos(e3, f)).filter(Boolean) : [], con2 = e3.ponderar ? c : otra, sin2 = e3.ponderar ? otra : c;
+    return /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("div", { className: "pesos", role: "group", "aria-label": "Pesos de muestreo", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("div", { className: "linea", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime71.jsx)("b", { children: "Pesos de muestreo" }),
+        /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(Segmentado, { rotulo: "Pesos de muestreo", opciones: [{ id: "con", nombre: "Con pesos" }, { id: "sin", nombre: "Sin pesos" }], valor: e3.ponderar ? "con" : "sin", alElegir: (x2) => {
+          if (x2 === "con" !== Boolean(e3.ponderar)) cambiarEstudio({ ponderar: x2 === "con" }, x2 === "con" ? "Las cifras usan los pesos de muestreo" : "Las cifras no usan los pesos de muestreo");
+        } })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("p", { children: [
+        con2.cifra === null && sin2.cifra === null ? "" : `Con pesos, ${pc4(con2.cifra)}. Sin pesos, ${pc4(sin2.cifra)}. `,
+        "La elección vale para todos los indicadores del estudio."
+      ] }),
+      con2.sinPeso > 0 && /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("p", { className: "aviso aviso--medio", children: [
+        contar2(con2.sinPeso, `${e3.uno} no tiene`, `${e3.varios} no tienen`),
+        " peso y no ",
+        con2.sinPeso === 1 ? "entra" : "entran",
+        " en la cifra con pesos ni en su rango."
+      ] }),
+      avisos.map((a) => /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("p", { className: "aviso aviso--medio", children: [
+        a,
+        "."
+      ] }, a))
     ] });
   }
   function Efectos({ ef, c, e: e3, escala }) {

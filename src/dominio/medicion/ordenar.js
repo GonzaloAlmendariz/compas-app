@@ -10,6 +10,7 @@
 // 7. Si dos fuentes traen preguntas distintas del mismo caso, el registro que se usa toma de la otra las que la suya no trae.
 // 9. Un resumen se calcula con lo que contestó cada integrante, si la fuente lo trae. Lo que no está en el estándar se decide sobre esa respuesta. Si falta una que hace falta, vale el resumen que trajo el archivo.
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
+import { PESO } from "./pesos.js";
 import { proponerCantidad } from "./cantidades.js";
 import { esOtraCorta, nombraVarias, opcionParecida } from "./opciones-parecidas.js";
 import { clave, enIdiomas, limpio } from "../util.js";
@@ -226,6 +227,7 @@ export function ordenar(e) {
       else lecturas.set(k, { clave: k, variable: v, fuente: f, crudo: limpio(c), falta: l.falta, propuesta: l.propuesta ?? null, decision: d && (d.valor === null || valido(v, d.valor)) ? d : null, registros: [r] });
     }
     r.codigo = r.valores[id.id];
+    if (typeof crudo[PESO] === "number") r.peso = crudo[PESO];
     r.grupo = padron.get(r.codigo) || null;
     registros.push(r);
   });
@@ -240,6 +242,7 @@ export function ordenar(e) {
       for (const v of conCondicion) if (r.claves[v.id] && !limpio(r.crudo[v.id]) && corresponde(e, r, v) === null) quitar(lecturas, r, v.id); // primero se resuelve la que decide
     }
     resolverGrupo(e, g, e.repetidos[k]?.registro, reglas, preguntas);
+    if (g.length > 1 && g.some((r) => r.peso === undefined)) { const con = g.find((r) => r.peso !== undefined); if (con) for (const r of g) r.peso ??= con.peso; } // el peso puede venir en otra fuente del mismo caso
   }
   for (const l of lecturas.values()) if (!l.decision) for (const r of l.registros) (r.abiertas ??= new Set()).add(l.variable.id);
   for (const r of registros) if (r.aportes) { const abre = Object.entries(r.aportes).filter(([v, o]) => o.abiertas?.has(v)).map(([v]) => v); if (abre.length) r.abiertas = new Set([...(r.abiertas ?? []), ...abre]); }

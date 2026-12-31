@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { cifraEnTexto, esPct, metaEnTexto, nombreIndicador } from "../../dominio/medicion/estandar.js";
-import { crucesDe } from "../../dominio/medicion/indicador.js";
+import { casosEnTexto, crucesDe } from "../../dominio/medicion/indicador.js";
 import { POCOS, mapa, ordenarMapa } from "../../dominio/medicion/panorama.js";
 import { useSesion } from "../../estado/sesion.js";
-import { contar, decimal } from "../../textos/formatos.js";
+import { decimal } from "../../textos/formatos.js";
 import { Encabezado, Orden } from "../../ui/piezas.jsx";
 import { conUnidad } from "../../ui/rango.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
@@ -19,7 +19,7 @@ export function Panorama({ e, orden, ms, partes, ir, abrir }) {
   const k = M.columnas.findIndex((x) => x.indicador.id === por?.campo && !x.motivo), filas = k < 0 ? M.filas : ordenarMapa(M.filas, k, por.sentido);
   const alOrdenar = (campo) => ordenar(por?.campo !== campo ? { campo, sentido: -1 } : por.sentido < 0 ? { campo, sentido: 1 } : null);
   const texto = (x, w) => (x?.valor == null ? <span className="apagado">{x?.motivo ?? "Sin dato"}</span> : <b>{cambio ? `${signo(x.valor)}${esPct(w.indicador) ? " puntos" : ""}` : conUnidad(w, w.indicador, x.valor)}</b>);
-  const base = (x, w) => (!x?.c || x.valor == null ? "" : cambio ? `${cifraEnTexto(w.indicador, x.antes.cifra)} a ${cifraEnTexto(w.indicador, x.c.cifra)}` : w.indicador.tipo === "porcentaje" ? `${x.c.si} de ${x.c.conDato}` : contar(x.c.conDato, e.uno, e.varios));
+  const base = (x, w) => (!x?.c || x.valor == null ? "" : cambio ? `${cifraEnTexto(w.indicador, x.antes.cifra)} a ${cifraEnTexto(w.indicador, x.c.cifra)}` : casosEnTexto(e, w.indicador, x.c));
   const pocos = M.filas.some((f) => f.celdas.some((x) => x?.valor != null && x.pocos)), tonos = M.filas.some((f) => f.celdas.some((x) => x?.tono != null));
   return (
     <div className="vista">

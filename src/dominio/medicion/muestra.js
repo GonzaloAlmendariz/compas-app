@@ -8,10 +8,10 @@ export const TIPOS_MUESTRA = [
   { id: "grupos", nombre: "Al azar, por conglomerados o estratos" }, { id: "otra", nombre: "Sin selección al azar" },
 ];
 const mayor = (x, de) => (typeof x === "number" && Number.isFinite(x) && x >= de ? x : null);
-/** Lo declarado, sin valores imposibles. efecto: cuántas veces crece la varianza frente a elegir caso por caso. pesos: una fuente trae pesos de muestreo, que la cifra no usa. Un intervalo alrededor de esa cifra daría una precisión falsa, así que no se calcula. */
+/** Lo declarado, sin valores imposibles. efecto: cuántas veces crece la varianza frente a elegir caso por caso. pesos: una fuente trae pesos de muestreo. Estas fórmulas suponen que cada registro pesa lo mismo, así que con ellos no se calcula el intervalo, los use o no la cifra. */
 export function muestraDe(e) {
   const m = e.informe?.muestra ?? {}, tipo = TIPOS_MUESTRA.some((t) => t.id === m.tipo) ? m.tipo : "";
-  return { tipo, poblacion: mayor(m.poblacion, 1), efecto: tipo === "grupos" ? mayor(m.efecto, 0.1) : 1, ...((e.fuentes ?? []).some((f) => f.pesos) && { pesos: true }) };
+  return { tipo, poblacion: mayor(m.poblacion, 1), efecto: tipo === "grupos" ? mayor(m.efecto, 0.1) : 1, ...((e.fuentes ?? []).some((f) => f.pesos) && { pesos: e.ponderar ? "usados" : "sinUsar" }) };
 }
 export const conIntervalo = (x) => (x.tipo === "azar" || x.tipo === "grupos") && x.efecto !== null && !x.pesos;
 
@@ -71,7 +71,7 @@ export function muestreoEnTexto(x, excede) {
   const rangos = "Los rangos cubren los datos por revisar y sin dato";
   if (x.tipo === "todos") return `${rangos}. Se buscó a todos los casos, así que no hay error de muestreo.`;
   if (x.tipo === "otra") return `${rangos}. Los casos no se eligieron al azar: las cifras describen los casos registrados y no tienen un margen de error para los demás.`;
-  if (x.pesos && x.tipo) return `${rangos}, no el error de muestreo: una fuente trae pesos de muestreo que la cifra no usa.`;
+  if (x.pesos && x.tipo) return `${rangos}, no el error de muestreo: ${x.pesos === "usados" ? "las cifras usan pesos de muestreo y su intervalo se calcula con un programa estadístico" : "una fuente trae pesos de muestreo que la cifra no usa"}.`;
   if (excede) return `${rangos}, no el error de muestreo: hay tantos registros como la población declarada, o más.`;
   if (conIntervalo(x)) return `${rangos}. El error de muestreo va aparte, en los intervalos de confianza.`;
   return `${rangos}, no el error de muestreo${x.tipo === "grupos" ? ": falta el efecto de diseño de la muestra" : ""}.`;
