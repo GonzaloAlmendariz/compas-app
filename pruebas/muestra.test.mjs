@@ -8,6 +8,7 @@ import { escribirPlan } from "../src/datos/plan-docx.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { cambiosDesdeInforme, citasDe, informe, registrarInforme } from "../src/dominio/medicion/informe.js";
 import { intervalo, intervaloDelCambio, muestraDe } from "../src/dominio/medicion/muestra.js";
+import { gruposDe } from "../src/dominio/medicion/indicador.js";
 import { planDeMedicion } from "../src/dominio/medicion/plan.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO as E } from "../src/ejemplo/estudio.js";
@@ -28,6 +29,9 @@ test("promedio: t por el error estándar, y la parte de la población que ya se 
   const x = { conDato: 4, cifra: 13, totales: [52, 4], cuadrados: 100 + 144 + 196 + 256 }; assert.deepEqual(dos(intervalo(M, x, azar, 4)), ["8.89", "17.11"]);
   assert.deepEqual(dos(intervalo(M, x, { ...azar, poblacion: 8 }, 4)), ["10.10", "15.90"]); // 4.108 * raíz(1/2) = 2.905
   assert.equal(intervalo(M, x, { ...azar, poblacion: 4 }, 4), null); assert.equal(intervalo(M, { ...x, conDato: 1 }, azar, 1), null);
+});
+test("la diferencia entre grupos resta el de comparación, en cualquier orden del padrón", () => {
+  const g = (...l) => gruposDe({ padron: l.map((grupo) => ({ grupo })) }); assert.deepEqual(g("De comparación", "Con intervención", ""), ["Con intervención", "De comparación"]); assert.deepEqual(g("Control", "Tratamiento A", "Tratamiento B"), ["Tratamiento A", "Tratamiento B", "Control"]); assert.deepEqual(g("Sin programa", "Con programa"), ["Con programa", "Sin programa"]); assert.deepEqual(g("Norte", "Sur"), ["Norte", "Sur"]);
 });
 test("cambio: independientes, los mismos casos o una parte en común", () => {
   const a = v(20, 40), b = v(30, 40), rep = (n, p) => Array.from({ length: n }, () => p), c = (l, x = azar) => intervaloDelCambio(P, a, b, x, l);

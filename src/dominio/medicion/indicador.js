@@ -86,7 +86,9 @@ export function cruzar(e, orden, m, id) {
   const filas = deMedicion(orden, m);
   return [...categoriasDe(e, id), null].map((nombre) => ({ nombre, ...contar(e, filas.filter((r) => categoria(e, r, id) === nombre)) })).filter((x) => x.total);
 }
-export const gruposDe = (e) => [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))];
+/** Grupos en el orden del padrón. El que por su nombre sirve de comparación va al final, para que la diferencia sea "intervención menos comparación" aunque el padrón empiece por él. */
+const DE_COMPARACION = /\b(compar\w*|control|testigo|contraste|(sin|no) (interv|program|proyect|tratam|benefici|particip)\w*)/;
+export const gruposDe = (e) => { const l = [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))], ref = (g) => DE_COMPARACION.test(clave(g)); return [...l.filter((g) => !ref(g)), ...l.filter(ref)]; };
 export const crucesDe = (e) => [...(gruposDe(e).length ? [{ id: "grupo", nombre: "Grupo" }] : []), ...cruces(e).map((v) => ({ id: v.id, nombre: nombreVariable(v) }))];
 
 export function avance(e, orden, m) {

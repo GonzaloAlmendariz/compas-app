@@ -19937,7 +19937,11 @@ p > .boton--enlace { min-height: 24px; }
     const filas2 = deMedicion(orden, m);
     return [...categoriasDe(e3, id), null].map((nombre) => ({ nombre, ...contar(e3, filas2.filter((r2) => categoria(e3, r2, id) === nombre)) })).filter((x2) => x2.total);
   }
-  var gruposDe = (e3) => [...new Set(e3.padron.map((x2) => x2.grupo).filter(Boolean))];
+  var DE_COMPARACION = /\b(compar\w*|control|testigo|contraste|(sin|no) (interv|program|proyect|tratam|benefici|particip)\w*)/;
+  var gruposDe = (e3) => {
+    const l = [...new Set(e3.padron.map((x2) => x2.grupo).filter(Boolean))], ref = (g) => DE_COMPARACION.test(clave(g));
+    return [...l.filter((g) => !ref(g)), ...l.filter(ref)];
+  };
   var crucesDe = (e3) => [...gruposDe(e3).length ? [{ id: "grupo", nombre: "Grupo" }] : [], ...cruces(e3).map((v) => ({ id: v.id, nombre: nombreVariable(v) }))];
   function avance(e3, orden, m) {
     const hay = new Set(deMedicion(orden, m).map((r2) => r2.codigo).filter(Boolean)), previstos = new Set(e3.padron.map((x2) => x2.codigo));
@@ -24024,7 +24028,7 @@ ${m.estadoMeta}` : "")])];
     };
     return tabla2([ANCHO - k * n3, ...Array(n3).fill(k)], [cab, ...filas2.map((f) => f.map(celda2))], { cabeza: 1 }) + (notaDeOmitidas(M) ? p(r(notaDeOmitidas(M), { c: COLOR.tinta2, s: 9.5 }), { antes: 120 }) : "") + (hayAvance(M) ? p(r(NOTA_AVANCE, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 }) : "");
   }
-  var panoramaDe = (M) => M.panorama.flatMap((P2, i2) => [(i2 ? h1 : nuevaPagina)(tituloDePanorama(P2)), ...tablasDePanorama(P2).flatMap((t, j) => {
+  var panoramaDe = (M) => M.panorama.flatMap((P2) => [h1(tituloDePanorama(P2)), ...tablasDePanorama(P2).flatMap((t, j) => {
     const n3 = t.filas[0].length - 1, k = Math.floor((ANCHO - 2200) / n3), celda2 = (x2, q, c) => {
       const [a, ...b] = x2.split("\n");
       return p(r(a, { b: c === 0 || q === t.filas.length - 1, s: 9.5 }), { despues: 0 }) + b.map((y) => p(r(y, { c: COLOR.tinta2, s: 8.5 }), { despues: 0 })).join("");
