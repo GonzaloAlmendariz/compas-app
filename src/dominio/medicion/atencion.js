@@ -4,6 +4,7 @@
 // alto: detiene una cifra o ya venció. medio: puede cambiar una cifra o su comparación. bajo: conviene hacerlo antes de entregar.
 import { cifraEnTexto, conIndicador, enLista, faltaEn, hayMeta, llega, nombreIndicador, nombreMedicion, nombreVariable } from "./estandar.js";
 import { cambiosDesdeCopia, cambiosDesdeEntrega } from "./entregas.js";
+import { fijadaEn } from "./fijados.js";
 import { cambio, contraste, informadasDe } from "./informadas.js";
 import { calcular, equivalencia, medicionesConDatos } from "./indicador.js";
 import { porResolver } from "./ordenar.js";
@@ -21,7 +22,7 @@ export function asuntos(e, { orden, rev, errores, hoy }) {
   if (vencidas.length) poner("vencidas", "alto", vencidas.length === 1 ? "Una fuente prevista venció" : `${vencidas.length} fuentes previstas vencieron`, `${algunos(vencidas.map(quien))}.`, "Ver fuentes", "fuentes");
   if (orden && !e.fuentes.length) poner("sin-fuentes", "alto", "Todavía no hay fuentes cargadas", pedidos.length ? `Se ${pedidos.length === 1 ? "espera 1" : `esperan ${pedidos.length}`}.` : "Se carga un archivo, se transcriben documentos o se pide a cada responsable.", "Ir a Fuentes", "fuentes");
   if (rev) {
-    const k = porResolver(rev);
+    const k = porResolver(rev); // rev llega sin lo que quedó así al fijar los datos
     if (k) {
       // El indicador cuya cifra depende más de lo que falta
       const abiertas = medicionesConDatos(e).flatMap((m) => listos.map((i) => { const w = conIndicador(e, i.id), c = calcular(w, orden, m.id); return { i, w, m, c, ancho: c.minimo === null || c.maximo === null || c.pendientes === c.sinDato ? -1 : (c.maximo - c.minimo) / (Math.abs(c.maximo) || 1) }; })).filter((x) => x.ancho > 0).sort((a, b) => b.ancho - a.ancho)[0];
@@ -37,10 +38,11 @@ export function asuntos(e, { orden, rev, errores, hoy }) {
   }
   if (pronto.length) poner("pronto", "bajo", pronto.length === 1 ? "Una fuente prevista vence pronto" : `${pronto.length} fuentes previstas vencen pronto`, `${algunos(pronto.map((p) => { const d = dias(hoy, p.limite); return `${quien(p)}, ${d === 0 ? "hoy" : d === 1 ? "mañana" : `en ${d} días`}`; }))}.`, "Ver fuentes", "fuentes");
   if (listos.length && !errores.length && !e.fijada) poner("definicion", "bajo", "La definición no está fijada", e.fuentes.length ? "Ya hay datos cargados y la constancia lo dirá." : "Fijarla antes de cargar datos deja constancia de que no se cambió al ver los resultados.", "Fijar", "estandar");
-  const ultima = orden && informadasDe(e).at(-1);
-  if (ultima) {
+  // La última que se comunicó, y las que se registraron al fijar los datos de una medición
+  const vistas = orden ? informadasDe(e) : [], avisan = [vistas.findLast((x) => !x.fija), ...new Set(vistas.filter((x) => x.fija && fijadaEn(e, x.fija)).map((x) => vistas.findLast((y) => y.fija === x.fija)))].filter(Boolean);
+  for (const ultima of avisan) {
     const l = contraste(e, orden, ultima).filas.filter(cambio), t = (c, x) => cifraEnTexto(e.indicadores.find((i) => i.id === c.indicador), x);
-    if (l.length) poner("informadas", "medio", l.length === 1 ? `Una cifra de "${ultima.documento}" cambió` : `${l.length} cifras de "${ultima.documento}" cambiaron`, `"${l[0].nombre}", ${nombreMedicion(l[0].medicion).toLowerCase()}: ${l[0].hoy === null ? "ya no se calcula" : `de ${t(l[0], l[0].cifra)} a ${t(l[0], l[0].hoy)}`}.`, "Ver diferencias", "entregas");
+    if (l.length) poner(ultima.fija ? `fijados-${ultima.fija}` : "informadas", "medio", l.length === 1 ? `Una cifra de "${ultima.documento}" cambió` : `${l.length} cifras de "${ultima.documento}" cambiaron`, `"${l[0].nombre}", ${nombreMedicion(l[0].medicion).toLowerCase()}: ${l[0].hoy === null ? "ya no se calcula" : `de ${t(l[0], l[0].cifra)} a ${t(l[0], l[0].hoy)}`}.`, "Ver diferencias", "entregas");
   }
   if (e.entrega && cambiosDesdeEntrega(e).length) poner("entrega", "bajo", "El último expediente está desactualizado", `Después de descargarlo, ${cambiosDesdeEntrega(e).length > 1 || cambiosDesdeEntrega(e)[0].startsWith("las") ? "cambiaron" : "cambió"} ${enLista(cambiosDesdeEntrega(e))}.`, "Ver entregas", "entregas");
   if (!e.ejemplo && e.fuentes.length && (!e.copia || cambiosDesdeCopia(e).length)) poner("copia", "bajo", e.copia ? "La copia del estudio está desactualizada" : "El estudio no tiene copia en un archivo", "Si se borran los datos del navegador, el estudio se pierde.", "", "inicio");

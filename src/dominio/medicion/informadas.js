@@ -17,18 +17,18 @@ const DECISIONES = ["valores", "repetidos", "mantenidos"], loDecidido = (campo, 
 const huellas = (campo, o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, d]) => [huella(k), huella(loDecidido(campo, d))]));
 
 export const informadasDe = (e) => e.informadas ?? [];
-/** La última vez que se informó esa cifra, con su documento y su fecha, o null. */
-export const ultimaInformada = (e, indicador, medicion) => { const x = informadasDe(e).findLast((y) => y.cifras.some((c) => c.indicador === indicador && c.medicion === medicion)); return x ? { documento: x.documento, fecha: x.fecha, ...x.cifras.find((c) => c.indicador === indicador && c.medicion === medicion) } : null; };
+/** La última vez que se informó esa cifra, con su documento y su fecha, o null. Fijar los datos no es informar. */
+export const ultimaInformada = (e, indicador, medicion) => { const x = informadasDe(e).findLast((y) => !y.fija && y.cifras.some((c) => c.indicador === indicador && c.medicion === medicion)); return x ? { documento: x.documento, fecha: x.fecha, ...x.cifras.find((c) => c.indicador === indicador && c.medicion === medicion) } : null; };
 export const faltaEnInforme = (x) => (!limpio(x.documento) ? "Falta el documento o destinatario" : !limpio(x.autor) ? "Falta la persona que registra" : "");
 
-/** Registra todas las cifras del estudio como están ahora. */
-export function registrarCifras(e, orden, { documento, autor, fecha }) {
-  const cifras = medicionesConDatos(e).flatMap((m) => e.indicadores.filter((i) => !faltaEn(e, i)).map((i) => {
+/** Registra las cifras del estudio como están ahora: todas, o las de una medición cuando se fijan sus datos. */
+export function registrarCifras(e, orden, { documento, autor, fecha, medicion }) {
+  const cifras = medicionesConDatos(e).filter((m) => !medicion || m.id === medicion).flatMap((m) => e.indicadores.filter((i) => !faltaEn(e, i)).map((i) => {
     const c = calcular(conIndicador(e, i.id), orden, m.id);
     return { indicador: i.id, nombre: nombreIndicador(i), medicion: m.id, cifra: c.cifra, minimo: c.minimo, maximo: c.maximo, ...(i.tipo === "porcentaje" && { si: c.si }), conDato: c.conDato, pendientes: c.pendientes };
   })).filter((c) => c.cifra !== null);
   const estado = { definicion: structuredClone(definicion(e)), fuentes: Object.fromEntries(e.fuentes.map((f) => [f.id, huellaFuente(f)])), ...Object.fromEntries(DECISIONES.map((k) => [k, huellas(k, e[k])])) };
-  return { informadas: [...informadasDe(e), { id: idDesde("informe", informadasDe(e).map((x) => x.id)), fecha, documento: limpio(documento), autor: limpio(autor), cifras, estado }] };
+  return { informadas: [...informadasDe(e), { id: idDesde("informe", informadasDe(e).map((x) => x.id)), fecha, documento: limpio(documento), autor: limpio(autor), ...(medicion && { fija: medicion }), cifras, estado }] };
 }
 export const quitarInforme = (e, id) => ({ informadas: informadasDe(e).filter((x) => x.id !== id) });
 

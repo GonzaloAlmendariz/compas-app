@@ -57,7 +57,6 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
         {fijada ? <div className="aviso aviso--medio"><div><p>La definición cambió después de fijarse. Con la definición fijada, la cifra sería {pc(fijada.cifra)}.</p></div></div>
           : !e.fijada && <div className="aviso aviso--medio"><div><p>La definición no está fijada.</p><Boton tipo="enlace" onClick={() => ir("estandar")}>Fijarla en Estándar</Boton></div></div>}
       </section>
-      <Notas e={e} m={m} />
       <section className="bloque" aria-label="Efecto de cada decisión" data-ayuda="efecto">
         <div className="bloque__titulo"><h2>Efecto de cada decisión</h2><p>Cifra que resultaría si esa decisión hubiera sido otra. La línea vertical es la cifra actual, {pc(c.cifra)}.</p></div>
         {!ef.length ? <p className="apagado">Ninguna decisión tomada afecta esta medición.</p> : <Efectos ef={ef} c={c} e={e} escala={escala} />}
@@ -75,6 +74,7 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
           {porCruce.map((x) => <tr key={x.nombre ?? "-"}><td>{x.nombre ?? <span className="apagado">Sin {cual.nombre.toLowerCase()}</span>}</td><td className="ancho"><Rango e={e} c={x} i={i} escala={escala} /></td><td className="num"><b>{pc(x.cifra)}</b></td><td className="num" data-r="Base">{x.conDato}</td><td className="num" data-r="Falta">{x.pendientes}</td></tr>)}
         </tbody></table>
       </section>}
+      <Notas e={e} m={m} />
       {e.padron.length > 0 && <Muestra a={avance(e, orden, m)} e={e} />}
     </div>
   );

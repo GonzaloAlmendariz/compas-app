@@ -5,6 +5,7 @@ import { PASOS, seguidos } from "./seguidos.js";
 import { parecido, perdidos, quienesSiguen } from "./grupos.js";
 import { aportaRegistro, origenDe, completos, entra, papel, suma, valorDe } from "./evaluar.js";
 import { avance, calcular, contraFijada, efectoFuentes, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan } from "./indicador.js";
+import { hojaDeFijados } from "./fijados.js";
 import { hojaDeInformadas } from "./informadas.js";
 import { hojaDeNotas } from "./notas.js";
 import { retirador } from "./personales.js";
@@ -179,6 +180,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   if (quedan) { const p = perdidos(e, orden, a.id, b.id), deSu = (c) => codigo(orden.registros.find((r) => r.codigo === c && r.medicion === a.id && !r.apartado)); hojas.push({ nombre: "perdidos", anchos: [24, 14, 14, 14, 20, 60], filas: [["Grupo", a.nombre, `Siguen en ${b.nombre.toLowerCase()}`, "Perdidos", "Porcentaje perdido", "Casos perdidos"], ...[...p.grupos, p.total].map((f) => [T(f.nombre), f.antes, f.siguen, f.codigos.length, num(f.tasa), f.codigos.map(deSu).join(", ")])] }); }
   const notas = hojaDeNotas(e, T); if (notas) hojas.push(notas);
   const informadas = hojaDeInformadas(e, orden, T); if (informadas) hojas.push(informadas);
+  const fijados = hojaDeFijados(e, T); if (fijados) hojas.push(fijados);
   return hojas;
 }
 
@@ -194,6 +196,6 @@ const distintas = (ahora, constancia) => (constancia ? Object.keys(ahora).filter
 export const cambiosDesdeEntrega = (e) => distintas(partes(e), e.entrega);
 
 // La copia del estudio en un archivo lleva además lo que no entra al expediente
-const partesDeCopia = (e) => ({ ...partes(e), "las fuentes previstas": mezcla(JSON.stringify(e.pedidos ?? [])), "los textos del informe": mezcla(JSON.stringify(e.informe?.textos ?? {})), ...((e.informadas?.length || e.copia?.partes?.["las cifras informadas"]) && { "las cifras informadas": mezcla(JSON.stringify((e.informadas ?? []).map((x) => [x.id, x.fecha, x.documento]))) }) });
+const partesDeCopia = (e) => ({ ...partes(e), "las fuentes previstas": mezcla(JSON.stringify(e.pedidos ?? [])), "los textos del informe": mezcla(JSON.stringify(e.informe?.textos ?? {})), ...((e.informadas?.length || e.copia?.partes?.["las cifras informadas"]) && { "las cifras informadas": mezcla(JSON.stringify((e.informadas ?? []).map((x) => [x.id, x.fecha, x.documento]))) }), ...((e.fijados || e.copia?.partes?.["los datos fijados"]) && { "los datos fijados": mezcla(JSON.stringify(e.fijados ?? {})) }) });
 export const registrarCopia = (e, fecha) => ({ fecha, partes: partesDeCopia(e) });
 export const cambiosDesdeCopia = (e) => distintas(partesDeCopia(e), e.copia);

@@ -12,6 +12,7 @@ import { contar, fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Encabezado, Resultado } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
+import { Fijados } from "./fijados.jsx";
 import { Informadas } from "./informadas.jsx";
 import { Informes } from "./informes.jsx";
 
@@ -44,6 +45,7 @@ function Archivos({ estudio: e, orden, rev, ir }) {
           {!vacio && <Boton onClick={() => bajar(`clave-de-casos-${nombre}.xlsx`, escribirXlsx(claves()))}>Descargar clave de casos</Boton>}</div>
         {e.entrega && <div className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>Último expediente: {fecha(e.entrega.fecha)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("las") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>}
       </section>
+      <Fijados e={e} orden={orden} />
       <Informadas e={e} orden={orden} vacio={vacio} />
       <section className="bloque">
         <div className="bloque__titulo"><h2>Formulario de Kobo</h2><p>XLSForm con {contar(preguntasDe(e).length, "pregunta", "preguntas")}, listo para importar en Kobo.</p></div>
