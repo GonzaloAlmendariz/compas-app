@@ -36,7 +36,7 @@ export function dibujoDelMapa(e, medir) {
   const ANCHO = 1240, X = 72, W = 420, XI = 680, WI = 520, u = usos(e, false), cajas = [], textos = [], lineas = [], sale = new Map(), entra = new Map();
   const escribir = (x, y, ls, tam, peso, tono) => { const alto = Math.round(tam * 1.4); ls.forEach((t, k) => textos.push({ tipo: "texto", x, y: y + alto * k + Math.round(tam * 1.05), t, tam, peso, tono })); return y + alto * ls.length; };
   let y = escribir(40, 36, renglones(e.nombre || "Estudio sin nombre", ANCHO - 80, 22, 600, medir), 22, 600, "tinta") + 24; const titulos = y;
-  escribir(X, titulos, ["Variables"], 15, 600, "tinta"); escribir(XI, titulos, ["Indicadores"], 15, 600, "tinta"); y += 34; let yi = y;
+  escribir(X, titulos, ["Preguntas"], 15, 600, "tinta"); escribir(XI, titulos, ["Indicadores"], 15, 600, "tinta"); y += 34; let yi = y;
   const detalle = (v) => v.clase === "codigo" ? "Identificación" : v.clase === "calculada" ? enMayuscula(formula(e, v)) : v.resume ? resumenEnTexto(e, v) : conOpciones(v) ? v.opciones.map((o) => o.rotulo).join(", ") : esFecha(v) ? `Del ${fechaEnTexto(v.minimo)} al ${fechaEnTexto(v.maximo)}` : `De ${v.minimo} a ${v.maximo}${v.unidad ? ` ${v.unidad}` : ""}`;
   for (const b of bloques(e, e.variables.filter((v) => v.clase === "codigo" || u.get(v.id).length))) {
     if (b.seccion) { y += 10; const y0 = y; y = escribir(X, y, renglones(nombreSeccion(b.seccion), W, 13, 600, medir), 13, 600, "apagada") + 8; entra.set(`s:${b.seccion.id}`, y0 + 9); }

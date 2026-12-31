@@ -1,7 +1,7 @@
 // Mapa de relaciones: las variables a la izquierda, los indicadores a la derecha y las líneas que los unen.
 // Se une arrastrando el punto de una variable, o pulsándolo y eligiendo el indicador.
 import { ElegirVariable } from "./elegir.jsx";
-import { CalendarDays, CalendarClock, Calculator, ChevronDown, ChevronRight, CircleDot, Hash, KeyRound, ListChecks, Plus, Search, Sigma, SquareCheck } from "lucide-react";
+import { ChevronDown, ChevronRight, ListChecks, Plus, Search } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sinRepetir, loQueCuenta, relacionaCon, porCondiciones, esFecha, esTiempo, esNumero, fechasDe, conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
@@ -9,19 +9,21 @@ import { resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { TraerPreguntas, PreguntasLeidas } from "./importar.jsx";
 import { TraerIndicadores } from "./matriz.jsx";
 import { sinContenido } from "../../../dominio/medicion/editar.js";
+import { calculables } from "../../../dominio/medicion/crear-indicador.js";
 import { MODELOS } from "../../../dominio/medicion/modelos.js";
 import { camino, internas, uniones } from "../../../dominio/medicion/dibujo-mapa.js";
 import { seccionesContraidas, vistaDelMapa } from "../../../dominio/medicion/relaciones.js";
 import { contar } from "../../../textos/formatos.js";
 import { useSesion } from "../../../estado/sesion.js";
 import { Boton, cx } from "../../../ui/piezas.jsx";
-import { Cuanto } from "./editores.jsx";
+import { Cuanto } from "./indicador-editor.jsx";
+import { iconoDe } from "./iconos.jsx";
+import { CrearIndicador } from "./crear-indicador.jsx";
 import { VariablesSinUso } from "./usar.jsx";
 import { IndicadoresSinVariables } from "./unir.jsx";
 import { Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
 
-const ICONO = { codigo: KeyRound, opciones: CircleDot, multiple: SquareCheck, entero: Hash, calculada: Calculator };
-export const iconoDe = (v) => (esFecha(v) ? CalendarDays : esTiempo(v) ? CalendarClock : v.resume ? Sigma : ICONO[v.clase]);
+export { iconoDe };
 export function NuevaVariable({ e, a, seccion, texto = "Variable", clase = "boton boton--borde", existentes = [], abierta }) {
   const sinNumeros = e.variables.some(esNumero) ? "" : "Necesita una pregunta numérica";
   const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "fecha", nombre: "Fecha" }, { id: "calculada", nombre: "Calculada", detalle: "Operación entre dos números", motivo: sinNumeros }, { id: "total", nombre: "Total", detalle: "Suma o promedio de números o puntos", motivo: sinNumeros }, { id: "tiempo", nombre: "Tiempo", detalle: "Días, semanas, meses o años entre dos fechas", motivo: fechasDe(e).length > 1 ? "" : "Necesita dos preguntas de fecha" }, { id: "conteo", nombre: "Conteo", detalle: "Cuántas condiciones se cumplen", motivo: e.variables.length > 1 ? "" : "Necesita una pregunta" }, ...(abierta ? [{ id: "abierta", nombre: "Pregunta abierta", detalle: "Se responde con texto y no se calcula" }] : [])];
@@ -30,12 +32,12 @@ export function NuevaVariable({ e, a, seccion, texto = "Variable", clase = "boto
     {existentes.length > 0 && <><p className="globo__grupo">Traer una pregunta</p><Menu e={e} rotulo="Pregunta del formulario" opciones={existentes.map((v) => ({ id: v.id, nombre: nombreVariable(v) }))} alElegir={(id) => { cerrar(); a.llevar(id, seccion); }} /></>}</>}</Ranura>;
 }
 
-function NuevoIndicador({ e, a }) {
-  const [matriz, traer] = useState(false);
-  return <>{matriz && <TraerIndicadores e={e} alCerrar={() => traer(false)} />}<Ranura rotulo="Nuevo indicador" vacio={<><Plus size={16} aria-hidden />Indicador</>} clase="boton boton--borde">{(cerrar) => <>
+function NuevoIndicador({ e, orden, a }) {
+  const [matriz, traer] = useState(false), [crea, crear] = useState(false);
+  return <div className="botones">{crea && <CrearIndicador e={e} orden={orden} cerrar={() => crear(false)} alCrear={(id) => a.elegir({ tipo: "i", id })} />}{matriz && <TraerIndicadores e={e} alCerrar={() => traer(false)} />}<Ranura rotulo="Nuevo indicador" vacio="Otras formas" clase="boton boton--borde">{(cerrar) => <>
     <Menu rotulo="Nuevo indicador" opciones={[{ id: "", nombre: "En blanco" }, { id: "matriz", nombre: "De una matriz", detalle: "Excel, Word o tabla copiada" }]} alElegir={(id) => { cerrar(); if (id) traer(true); else a.nuevoIndicador(); }} />
     <p className="globo__grupo">Modelos, con sus preguntas</p>
-    <Menu rotulo="Modelos" opciones={MODELOS} alElegir={(id) => { cerrar(); a.modelo(id); }} /></>}</Ranura></>;
+    <Menu rotulo="Modelos" opciones={MODELOS} alElegir={(id) => { cerrar(); a.modelo(id); }} /></>}</Ranura>{calculables(e).length > 0 && <Boton tipo="principal" icono={Plus} onClick={() => crear(true)}>Indicador</Boton>}</div>;
 }
 
 /** Arrastre con ratón o dedo desde una variable. Un toque sin mover queda como clic. */
@@ -108,12 +110,12 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const vecina = (v) => v.id === sel.id || entre.some((l) => (l.de === sel.id && l.a === v.id) || (l.a === sel.id && l.de === v.id));
   const usa = (i) => { const vs = variablesDe(i); return vs.includes(sel.id) || entre.some((l) => l.de === sel.id && vs.includes(l.a)); };
   const o = arrastre && caja.current?.getBoundingClientRect(), p = arrastre && caja.current?.querySelector(`[data-punto="v:${arrastre.id}"]`)?.getBoundingClientRect();
-  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? (v.auto ? "Automático" : v.enlaza ? relacionaCon(e, v) : "Identificación") : v.resume ? resumenEnTexto(e, v) : sinUso ? (v.conserva ? "Sin uso, se conserva" : "Sin uso") : [conOpciones(v) ? `${v.opciones.length} opciones` : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
+  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? (v.auto ? "Automático" : v.enlaza ? relacionaCon(e, v) : "Identificación") : v.resume ? resumenEnTexto(e, v) : sinUso && !v.conserva ? "Fuera del formulario" : [conOpciones(v) ? `${v.opciones.length} opciones` : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
 
   const deBase = (b) => <Fragment key={b.id}><li className="mapa__seccion"><span>{b.nombre}</span><small>base relacionada</small></li>{e.variables.filter((v) => v.base === b.id && ve(v)).map(nodo)}</Fragment>;
   const nodo = (v) => {
     const I = iconoDe(v), sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && (v.clase !== "calculada" || esConteo(v) || esTotal(v));
-    return <li key={v.id} className={cx("nodo nodo--variable", sinUso && "nodo--suelto", sel && !(elegido ? foco.has(v.id) : vecina(v)) && "nodo--tenue", este && "nodo--elegido", arrastre?.sobre === `v:${v.id}` && arrastre.id !== v.id && "nodo--destino")} data-soltar={admite ? `v:${v.id}` : undefined}>
+    return <li key={v.id} className={cx("nodo nodo--variable", sinUso && !v.conserva && "nodo--suelto", sel && !(elegido ? foco.has(v.id) : vecina(v)) && "nodo--tenue", este && "nodo--elegido", arrastre?.sobre === `v:${v.id}` && arrastre.id !== v.id && "nodo--destino")} data-soltar={admite ? `v:${v.id}` : undefined}>
       <span className="punta punta--relacion" data-punto={`r:${v.id}`} />
       <button type="button" className="nodo__cuerpo" aria-pressed={este} onPointerDown={v.clase === "codigo" ? undefined : empezar(v.id)} onClick={() => a.elegir(este ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.nombre || v.pregunta || "Variable sin nombre"}<small>{detalle(v, sinUso)}</small></span></button>
       {v.enlaza && <span className="punta punta--seccion" data-punto={`v:${v.id}`} />}{v.clase !== "codigo" && <button type="button" className={cx("puerto", activo === v.id && "puerto--activo")} data-punto={`v:${v.id}`} aria-label={`Unir ${nombreVariable(v)} a un indicador`} title="Arrastra hasta un indicador, o pulsa y elige" aria-pressed={conectando === v.id} onPointerDown={empezar(v.id)} onClick={() => conectar(conectando === v.id ? null : v.id)} />}
@@ -148,9 +150,9 @@ export function Mapa({ e, orden, sel, acciones: a }) {
     <div ref={caja} className="mapa">
       <svg className="mapa__lineas" aria-hidden>{[...lineas].sort((x, y) => viva(x) - viva(y)).map((l) => <path key={l.k} d={l.d} className={cx(!viva(l) && "apagada", l.base && "base", l.interna && "interna", sel && viva(l) && "encendida")} />)}</svg>
       {arrastre && p && <svg className="mapa__lineas mapa__lineas--encima" aria-hidden><path className="encendida" d={`M${p.left + p.width / 2 - o.left} ${p.top + p.height / 2 - o.top}L${arrastre.x - o.left} ${arrastre.y - o.top}`} /></svg>}
-      <div className="mapa__variables" data-ayuda="variables"><header><h2>Variables</h2><NuevaVariable e={e} a={a} /></header><ul>{bloques(e, e.variables.filter((v) => !v.base && ve(v))).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>
+      <div className="mapa__variables" data-ayuda="variables"><header><h2>Preguntas</h2><NuevaVariable e={e} a={a} texto="Pregunta" /></header><ul>{bloques(e, e.variables.filter((v) => !v.base && ve(v))).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>
         {b.seccion && cabeza(b)}{!cerradas.has(b.seccion?.id) && b.variables.map(nodo)}</Fragment>)}{(e.bases ?? []).map(deBase)}</ul></div>
-      <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><NuevoIndicador e={e} a={a} /></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul>{!vista && <><IndicadoresSinVariables e={e} /><VariablesSinUso e={e} /></>}</div>
+      <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><NuevoIndicador e={e} orden={orden} a={a} /></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul>{!vista && <><IndicadoresSinVariables e={e} /><VariablesSinUso e={e} orden={orden} alCrear={(id) => a.elegir({ tipo: "i", id })} /></>}</div>
     </div>
     {e.variables.length === 1 && <Inicio e={e} a={a} />}
   </section>;

@@ -1,10 +1,10 @@
-// Formulario que resulta de los indicadores: orden y texto de las preguntas, prueba de llenado y XLSForm.
+// Preguntas del estudio, con indicadores o sin ellos: orden y texto de las preguntas, prueba de llenado y XLSForm.
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Dices, Download, FileText, Link2, ListChecks, Plus, Trash2, Search } from "lucide-react";
 import { escribirCuestionario } from "../../../datos/cuestionario-docx.js";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { colocar, colocarSeccion, moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
-import { enLista, baseQueUsa, deOtraBase, porCondiciones, esAuto, esFecha, aDato, admite, condicionesDe, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
+import { enLista, baseQueUsa, deOtraBase, porCondiciones, esAuto, esFecha, aDato, admite, condicionesDe, nombreIndicador, nombreSeccion, nombreVariable, reglaDe, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
 import { citasSinLugar, conCitas, enCitas, nombreCitado } from "../../../dominio/medicion/citas.js";
 import { campoDe, laQuePide, preguntaDe } from "../../../dominio/medicion/especificar.js";
 import { opcionesPara } from "../../../dominio/medicion/listas.js";
@@ -58,16 +58,17 @@ export function Formulario({ e, errores, sel, acciones: a }) {
   useEffect(() => { const s = abierta && e.variables.find((v) => v.id === abierta)?.seccion; if (s && cerradas.includes(s)) cerrar(cerradas.filter((x) => x !== s)); }, [abierta]); // la pregunta elegida no queda dentro de una sección contraída
   const hojas = errores.length ? null : xlsform(e, hoyIso().replaceAll("-", ""));
   return <div className="constructor__formulario">
-    <section aria-label="Preguntas"><header><h2>Preguntas</h2><div className="botones"><TraerPreguntas e={e} alLeer={abrir} />{mias.length > 3 && !lote && <Boton icono={ListChecks} onClick={() => { a.elegir(null); enLote("todas"); }}>Elegir varias</Boton>}<Boton icono={Plus} onClick={() => { enLote(null); a.nuevaSeccion(); }}>Sección</Boton><NuevaVariable e={e} a={a} abierta={() => preguntaAbierta()} /></div></header>
+    <section aria-label="Preguntas"><header><h2>{contar(dentro.filter((v) => !esAuto(v) && v.clase !== "calculada" && !v.resume).length, "pregunta", "preguntas")}</h2><div className="botones"><TraerPreguntas e={e} alLeer={abrir} />{mias.length > 3 && !lote && <Boton icono={ListChecks} onClick={() => { a.elegir(null); enLote("todas"); }}>Elegir varias</Boton>}<Boton icono={Plus} onClick={() => { enLote(null); a.nuevaSeccion(); }}>Sección</Boton><NuevaVariable e={e} a={a} texto="Pregunta" abierta={() => preguntaAbierta()} /></div></header>
       {archivo && <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={() => abrir(null)} />}
       {lote ? <EnLote e={e} soloSueltas={lote === "sueltas"} cerrar={() => enLote(null)} /> : <>
       {e.variables.length > 16 && <div className="formulario__barra"><label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en las preguntas" placeholder="Buscar pregunta u opción" value={texto} onChange={(x) => buscar(x.target.value)} /></label>
         {!k && (e.secciones?.length ?? 0) > 1 && <Boton tipo="enlace" onClick={() => cerrar(todasCerradas ? [] : e.secciones.map((s) => s.id))}>{todasCerradas ? "Expandir secciones" : "Contraer secciones"}</Boton>}{k && <span className="apagado" role="status">{halladas.length ? contar(halladas.length, "pregunta", "preguntas") : "Ninguna coincide"}</span>}</div>}
       {k ? <ol>{halladas.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={u.get(v.id)} propios={propios.get(v.id)} acciones={a} />)}</ol> : <>
-      {!archivo && !k && <><VariablesSinUso e={e} elegir={() => { a.elegir(null); enLote("sueltas"); }} /><Observaciones e={e} abrir={a.elegir} /></>}
+      {!archivo && !k && <>{e.indicadores.length > 0 && <VariablesSinUso e={e} elegir={() => { a.elegir(null); enLote("sueltas"); }} />}<Observaciones e={e} abrir={a.elegir} /></>}
       <ol className={cx(donde && "lista--arrastre")}>{bloques(e, conSitio).map((b) => (b.seccion ? <Seccion key={b.seccion.id} abierta={preguntaAbierta} plegado={plegado} arrastre={arrastre} e={e} s={b.seccion} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id)}><ol>{lista(b.variables)}</ol></Seccion> : lista(b.variables)))}
         {vacias.map((s) => <Seccion key={s.id} plegado={plegado} arrastre={arrastre} e={e} s={s} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo")}><p className="apagado">Sin preguntas. No entra al formulario.</p></Seccion>)}</ol>
-      {fuera.length > 0 && <><h3>Fuera del formulario</h3><p className="apagado">Ningún indicador ni cruce las usa, y no están marcadas para conservarse.</p><ol>{fuera.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={[]} acciones={a} />)}</ol></>}
+      {!archivo && !e.indicadores.length && <VariablesSinUso e={e} />}
+      {fuera.length > 0 && <><h3>Fuera del formulario</h3><p className="apagado">No las usa ningún indicador ni cruce. Para preguntarlas, ábrelas y marca "Incluir en el formulario".</p><ol>{fuera.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={[]} acciones={a} />)}</ol></>}
       {ajenas.length > 0 && <p className="formulario__ajenas"><Link2 size={16} aria-hidden /><span>{(e.bases ?? []).map((b) => `De ${b.nombre}: ${enLista(ajenas.filter((v) => v.base === b.id).map(nombreVariable))}`).join(". ")}. No se preguntan aquí.</span></p>}
       </>}</>}
       <Reglas e={e} dentro={dentro} acciones={a} /><Control e={e} abierto={control} abrir={abrirControl} /></section>
@@ -104,7 +105,7 @@ function Pregunta({ antes, tras, ...x }) { return <>{antes}<Reactivo {...x} />{t
 /** Para qué se usa una pregunta. Varios indicadores se cuentan, para que la fila no crezca. */
 const paraQue = (u) => { const l = u.filter((x) => x.tipo === "indicador"), otros = u.filter((x) => x.tipo !== "indicador").map((x) => x.nombre); return [...(l.length > 1 ? [`${l.length} indicadores`] : l.map((x) => x.nombre)), ...(otros.length > 2 ? [otros[0], `y ${otros.length - 1} usos más`] : otros)].join(", ").replace(", y ", " y "); };
 function Reactivo({ e, v, abierta, usos: u, propios, acciones: a, arrastre }) {
-  const I = iconoDe(v), apoyo = v.clase === "calculada" ? `Calculada: ${formula(e, v)}` : v.resume ? resumenEnTexto(e, v) : esAuto(v) ? "Automático: no se pregunta" : !u.length ? "Sin uso: no entra al formulario" : !propios?.length ? "Sin uso, se conserva" : v.si ? soloSi(e, v) : paraQue(u);
+  const I = iconoDe(v), apoyo = v.clase === "calculada" ? `Calculada: ${formula(e, v)}` : v.resume ? resumenEnTexto(e, v) : esAuto(v) ? "Automático: no se pregunta" : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi(e, v) : !propios?.length ? (e.indicadores.length ? "Sin indicador" : reglaDe(v)) : paraQue(u);
   return <li className={cx("reactivo", !u.length && "reactivo--suelto", abierta && "reactivo--abierto", claseArrastre(arrastre?.donde, v.id))} data-fila={arrastre && v.id}>
     {arrastre?.donde?.destino === v.id && arrastre.donde.motivo && <Motivo texto={arrastre.donde.motivo} />}
     <div className="reactivo__fila">{arrastre && <Asa alIniciar={arrastre.iniciar(v.id)} />}<button type="button" className="reactivo__texto" aria-expanded={abierta} onClick={() => a.elegir(abierta ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.clase === "calculada" || v.resume ? v.nombre || "Resumen sin nombre" : esAuto(v) ? nombreVariable(v) : enCitas(v.pregunta, (id) => nombreCitado(e, id)) || "Sin pregunta"}<small>{apoyo}</small></span></button>

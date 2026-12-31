@@ -1,19 +1,23 @@
 import { RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
-import { sinRepetir, CONTINUO, cifraEnTexto, cuenta, escalaDe, hayMeta, metaEnTexto, nombreIndicador, nombreMedicion, seAcumula, unidadDe, esPct } from "../../dominio/medicion/estandar.js";
+import { sinRepetir, CONTINUO, cifraEnTexto, cuenta, escalaDe, fechaDelRegistro, hayMeta, metaEnTexto, nombreIndicador, nombreMedicion, seAcumula, unidadDe, esPct } from "../../dominio/medicion/estandar.js";
 import { fechaEnTexto } from "../../dominio/medicion/fechas.js";
-import { casosEnTexto, loQueFalta } from "../../dominio/medicion/indicador.js";
+import { casosEnTexto, loQueFalta, rangoEnTexto } from "../../dominio/medicion/indicador.js";
 import { porResolver } from "../../dominio/medicion/ordenar.js";
 import { PASOS, estadoDeMeta, filtrosDe, parteDeMeta, tablero } from "../../dominio/medicion/tablero.js";
+import { porPregunta, preguntasSolas } from "../../dominio/medicion/por-pregunta.js";
 import { useSesion } from "../../estado/sesion.js";
 import { contar, decimal, fecha } from "../../textos/formatos.js";
 import { Boton, Encabezado, Resultado, Vacio, cx } from "../../ui/piezas.jsx";
 import { Rango, conUnidad } from "../../ui/rango.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
+import { Filtro, ListaDeRespuestas, PREGUNTAS } from "./preguntas.jsx";
 
 const META = { alcanzada: { tono: "bien", nombre: "Alcanzada" }, falta: { tono: "bajo", nombre: "No alcanzada" }, depende: { tono: "medio", nombre: "Por confirmar" } };
 /** Mientras siguen llegando registros, una meta que falta todavía se puede alcanzar. */
 export const POR_ALCANZAR = { tono: "incompleto", nombre: "Por alcanzar" };
+/** Un cuestionario largo no cabe en el tablero: las demás se ven en Resultados. */
+const TOPE = 12;
 const DEL_PASO = { semana: "En la semana", mes: "En el mes", trimestre: "En el trimestre", anio: "En el año" };
 
 /** Todos los indicadores hasta la última actualización: su cifra, su meta si tiene y cómo cambió. */
@@ -21,34 +25,37 @@ export function Tablero({ estudio: e, orden, rev, ir, elegirIndicador }) {
   const [ver, separar] = useSesion("tablero.ver", "", true), [filtro, filtrar] = useSesion("tablero.filtro", null, true), [medicion, medir] = useSesion("tablero.medicion", "", true), [forma, mostrar] = useSesion("tablero.forma", "graficos", true);
   const filtros = useMemo(() => filtrosDe(e), [e]), vigente = filtro && filtros.find((c) => c.id === filtro.id)?.categorias.includes(filtro.nombre) ? filtro : null, paso = PASOS.some((p) => p.id === ver) ? ver : "", cruce = filtros.some((c) => c.id === ver) ? ver : "";
   const t = useMemo(() => tablero(e, orden, { paso, ver: cruce, filtro: vigente, medicion }), [e, orden, paso, cruce, vigente?.id, vigente?.nombre, medicion]);
+  const solas = useMemo(() => new Set(preguntasSolas(e).map((v) => v.id)), [e]), p = useMemo(() => (solas.size ? porPregunta(e, orden, t.medicion, { filtro: vigente, por: cruce }) : null), [e, orden, solas, t.medicion, vigente?.id, vigente?.nombre, cruce]), suyas = p?.preguntas.filter((q) => solas.has(q.v.id) && q.v !== fechaDelRegistro(e)) ?? [], sinCifras = !t.tarjetas.length;
   const abrir = (i) => { elegirIndicador(i.id); ir("indicador", t.medicion); }, dudas = rev ? porResolver(rev) : 0;
-  if (!orden.registros.length) return <div className="vista"><Encabezado titulo="Tablero" /><Vacio titulo="Todavía no hay registros. Las cifras aparecen al cargar la primera fuente."><Boton tipo="principal" onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
+  if (!orden.registros.length) return <div className="vista"><Encabezado titulo="Tablero" /><Vacio titulo="Todavía no hay registros. Los resultados aparecen al cargar la primera fuente."><Boton tipo="principal" onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
   return (
     <div className="vista">
       <Encabezado titulo="Tablero" recorrido="tablero"><Boton icono={RefreshCw} onClick={() => ir("fuentes")}>Actualizar datos</Boton></Encabezado>
       <div className="tablero__barra" data-ayuda="filtros">
         {t.mediciones.length > 1 && <label className="filtro"><span>Medición</span><select value={t.medicion} onChange={(x) => medir(x.target.value)}>{t.mediciones.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></label>}
-        <label className="filtro"><span>Ver por</span><select value={paso || cruce} onChange={(x) => separar(x.target.value)}><option value="">Automático</option>{t.fechas && <optgroup label="Tiempo">{PASOS.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</optgroup>}{filtros.length > 0 && <optgroup label="Grupo">{filtros.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</optgroup>}</select></label>
-        {filtros.length > 0 && <label className="filtro"><span>Mostrar</span><select value={vigente ? JSON.stringify([vigente.id, vigente.nombre]) : ""} onChange={(x) => { const [id, nombre] = x.target.value ? JSON.parse(x.target.value) : []; filtrar(id ? { id, nombre } : null); }}><option value="">Todos los registros</option>{filtros.map((c) => <optgroup key={c.id} label={c.nombre}>{c.categorias.map((n) => <option key={n} value={JSON.stringify([c.id, n])}>{n}</option>)}</optgroup>)}</select></label>}
-        <Segmentado rotulo="Forma de ver las cifras" opciones={[{ id: "graficos", nombre: "Gráficos" }, { id: "tabla", nombre: "Tabla" }]} valor={forma} alElegir={mostrar} />
+        {(!sinCifras || filtros.length > 0) && <label className="filtro"><span>Ver por</span><select value={paso || cruce} onChange={(x) => separar(x.target.value)}><option value="">{sinCifras ? "Solo el total" : "Automático"}</option>{t.fechas && !sinCifras && <optgroup label="Tiempo">{PASOS.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</optgroup>}{filtros.length > 0 && <optgroup label="Grupo">{filtros.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</optgroup>}</select></label>}
+        {filtros.length > 0 && <Filtro filtros={filtros} valor={vigente} alElegir={filtrar} />}
+        {!sinCifras && <Segmentado rotulo="Forma de ver las cifras" opciones={[{ id: "graficos", nombre: "Gráficos" }, { id: "tabla", nombre: "Tabla" }]} valor={forma} alElegir={mostrar} />}
       </div>
       <p className="tablero__corte" data-ayuda="corte">{contar(t.registros, e.uno || "registro", e.varios || "registros")}{t.fechas && `, del ${fechaEnTexto(t.fechas.desde)} al ${fechaEnTexto(t.fechas.hasta)}`}. Última actualización: {fecha(t.corte)}.{dudas > 0 && <> <Boton tipo="enlace" onClick={() => ir("decisiones")}>{contar(dudas, "dato por revisar", "datos por revisar")}</Boton></>}</p>
       {!t.registros ? <Vacio titulo={`Ningún registro tiene "${vigente?.nombre}".`}><Boton onClick={() => filtrar(null)}>Quitar el filtro</Boton></Vacio>
-        : forma === "tabla" ? <Tabla e={e} t={t} abrir={abrir} />
+        : sinCifras ? null : forma === "tabla" ? <Tabla e={e} t={t} abrir={abrir} />
         : <ul className="tablero" data-ayuda="tarjetas">{t.tarjetas.map((x) => <Tarjeta key={x.indicador.id} e={e} x={x} filtrada={Boolean(vigente)} abrir={abrir} />)}</ul>}
+      {t.registros > 0 && suyas.length > 0 && <section className="tablero__preguntas" aria-label="Respuestas por pregunta" data-ayuda={sinCifras ? "tarjetas" : undefined}>{!sinCifras && <h2>Preguntas sin indicador</h2>}<ListaDeRespuestas e={e} orden={orden} r={p} preguntas={suyas.slice(0, TOPE)} />
+        {suyas.length > TOPE && <p><Boton tipo="enlace" onClick={() => ir("indicador", PREGUNTAS)}>Ver las {suyas.length} preguntas</Boton></p>}</section>}
       {t.falta.length > 0 && <p className="apagado">{contar(t.falta.length, "indicador", "indicadores")} por completar. <Boton tipo="enlace" onClick={() => ir("estandar")}>Ver Indicadores</Boton></p>}
     </div>
   );
 }
 
 function Tarjeta({ e, x, filtrada, abrir }) {
-  const { indicador: i, total: c } = x, w = { ...e, indicador: i }, meta = hayMeta(i) && !filtrada, parte = meta && parteDeMeta(i, c.cifra), acota = c.pendientes > 0 && c.minimo !== null && c.maximo !== null && c.minimo !== c.maximo, cual = meta && estadoDeMeta(i, c), estado = cual === "falta" && e.continuo ? POR_ALCANZAR : META[cual], unidad = i.tipo === "razon" || esPct(i) || c.cifra === null ? "" : conUnidad(w, i, c.cifra).slice(cifraEnTexto(i, c.cifra).length);
+  const { indicador: i, total: c } = x, w = { ...e, indicador: i }, meta = hayMeta(i) && !filtrada, parte = meta && parteDeMeta(i, c.cifra), rango = rangoEnTexto(i, c), cual = meta && estadoDeMeta(i, c), estado = cual === "falta" && e.continuo ? POR_ALCANZAR : META[cual], unidad = i.tipo === "razon" || esPct(i) || c.cifra === null ? "" : conUnidad(w, i, c.cifra).slice(cifraEnTexto(i, c.cifra).length);
   const base = seAcumula(i) && !i.cond.length && i.tipo === "conteo" ? "" : casosEnTexto(e, i, c);
   return (
     <li className="tarjeta">
       <h2><button type="button" onClick={() => abrir(i)} title={cuenta(w, i)}>{nombreIndicador(i)}</button></h2>
       <p className="tarjeta__cifra"><b>{c.cifra === null ? "Sin dato" : cifraEnTexto(i, c.cifra)}{unidad && <small>{unidad}</small>}</b>{estado && <Resultado r={estado} />}</p>
-      <p className="tarjeta__base">{[base && `${base} ${base.includes(" de ") ? e.varios : "con dato"}`, acota ? `quedaría entre ${cifraEnTexto(i, c.minimo)} y ${cifraEnTexto(i, c.maximo)} con ${loQueFalta(c)}` : c.pendientes > 0 && loQueFalta(c)].filter(Boolean).join(", ")}</p>
+      <p className="tarjeta__base">{[base && `${base} ${base.includes(" de ") ? e.varios : "con dato"}`, !rango && c.pendientes > 0 && loQueFalta(c)].filter(Boolean).join(", ")}{rango && <>{base && ". "}{rango}.</>}</p>
       <div className="tarjeta__meta">{meta ? <><Rango e={w} c={c} i={i} escala={seAcumula(i) ? { minimo: 0, maximo: Math.max(i.meta, c.maximo ?? 0, c.cifra ?? 0) } : escalaDe(w, i, [c.maximo, c.cifra, i.meta])} /><p>{typeof parte === "number" ? `${decimal(parte)} % de la meta: ${metaEnTexto(w, i)}` : `Meta: ${metaEnTexto(w, i)}`}</p></> : <p>{filtrada && hayMeta(i) ? "La meta es del total, no de una parte" : "Sin meta"}</p>}</div>
       {x.forma === "periodos" ? <Columnas x={x} w={w} meta={meta ? i.meta : null} /> : x.serie.length > 0 && <Barras x={x} w={w} />}
     </li>

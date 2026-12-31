@@ -1,0 +1,31 @@
+/* Indicador nuevo: la pregunta a la izquierda, y a la derecha su cuenta con la cifra */
+.crear { width: min(940px, calc(100vw - 32px)); }
+.crear--una { width: min(600px, calc(100vw - 32px)); }
+.crear .dialogo__cuerpo { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: var(--e-6); height: min(600px, calc(100dvh - 190px)); }
+.crear--una .dialogo__cuerpo { grid-template-columns: minmax(0, 1fr); height: auto; max-height: calc(100dvh - 190px); overflow: auto; }
+.crear h3 { margin: 0; font-size: var(--t-cuerpo); font-weight: 600; }
+.crear__preguntas { display: flex; flex-direction: column; gap: var(--e-3); min-height: 0; padding-right: var(--e-5); border-right: 1px solid var(--linea); }
+.crear .crear__preguntas ul { display: block; flex: 1; min-height: 0; margin: 0; padding: 2px; list-style: none; overflow: auto; }
+.crear__preguntas li > button { display: flex; align-items: flex-start; gap: var(--e-3); width: 100%; padding: var(--e-2) var(--e-3); border: 0; border-radius: var(--r-2); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.crear__preguntas li > button:hover { background: var(--fondo); }
+.crear__preguntas li > button[aria-pressed="true"] { background: var(--marca-fondo); color: var(--marca); }
+.crear__preguntas svg { flex: none; margin-top: 3px; }
+.crear small { display: block; font-size: var(--t-apoyo); font-weight: 400; color: var(--tinta-2); }
+.crear__cuenta { display: flex; flex-direction: column; gap: var(--e-5); min-height: 0; padding: 2px; overflow: auto; }
+.crear__cuenta > * { flex: none; }
+.crear--una .crear__cuenta { overflow: visible; }
+.crear__vacio { margin: auto; max-width: 320px; color: var(--tinta-2); text-align: center; }
+.crear fieldset { display: grid; gap: var(--e-2); margin: 0; padding: 0; border: 0; }
+.crear legend { padding: 0 0 var(--e-2); font-size: var(--t-apoyo); font-weight: 600; }
+.crear__cuentas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.crear__cuentas label { display: flex; gap: var(--e-2); padding: var(--e-3); border: 1px solid var(--linea-control); border-radius: var(--r-2); cursor: pointer; }
+.crear__cuentas label:has(:checked) { border-color: var(--marca); background: var(--marca-fondo); }
+.crear__cuentas input { flex: none; margin-top: 4px; }
+.crear .crear__respuestas { gap: 0; }
+.crear__respuestas .casilla { display: flex; align-items: center; min-height: var(--alto-control); }
+.crear__respuestas small { margin-left: auto; font-variant-numeric: tabular-nums; }
+.crear__limite { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); }
+.crear__cifra { display: grid; align-content: center; gap: var(--e-1); min-height: 96px; padding: var(--e-4); border-radius: var(--r-3); background: var(--fondo); }
+.crear__cifra b { font-size: var(--t-cifra); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.crear__cifra p { margin: 0; color: var(--tinta-2); font-size: var(--t-apoyo); }
+@media (max-width: 760px) { .crear .dialogo__cuerpo { display: flex; flex-direction: column; height: auto; } .crear__preguntas { padding: 0; border: 0; } .crear :is(.crear__cuentas, .crear__limite) { grid-template-columns: minmax(0, 1fr); } .crear__cuenta { overflow: visible; } }

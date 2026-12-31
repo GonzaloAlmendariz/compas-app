@@ -145,12 +145,12 @@ export function Orden({ campo, orden, alOrdenar, children, ...p }) {
   );
 }
 
-export function Dialogo({ titulo, children, alCerrar, acciones }) {
+export function Dialogo({ titulo, clase, children, alCerrar, acciones }) {
   const ref = useRef(null);
   const id = useId();
   useEffect(() => { const d = ref.current; d.showModal(); return () => d.close(); }, []);
   return (
-    <dialog ref={ref} className="dialogo" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); alCerrar(); }}>
+    <dialog ref={ref} className={cx("dialogo", clase)} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); alCerrar(); }}>
       <h2 id={id}>{titulo}</h2>
       <div className="dialogo__cuerpo">{children}</div>
       <footer>{acciones}</footer>

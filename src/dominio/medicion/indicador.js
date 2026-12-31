@@ -5,7 +5,7 @@
 // conteo: los que suman. suma: el total de una variable. Las dos parten de lo que ya se sabe y crecen con lo que falta
 // conteo sin repetir: cuántos casos distintos hay entre los que suman. Lo que falta puede ser alguien ya contado o alguien nuevo
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
-import { sinRepetir, MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esMediana, esNumero, esPct, porCondiciones, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { cifraEnTexto, quedaria, seAcumula, sinRepetir, MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esMediana, esNumero, esPct, porCondiciones, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { aporta, aportaRegistro, entra, limites, papel, quienEs, quizaNo, suma, valorDe, sinPareja, traeRegistro } from "./evaluar.js";
 import { categoria, conRespuestaDeAdentro, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 import { clave } from "../util.js";
@@ -123,6 +123,11 @@ function resumir(t, i) {
 const VACIO = { si: 0, conDato: 0, pendientes: 0, sinDato: 0, total: 0, cifra: null, minimo: null, maximo: null };
 /** Lo que falta en una cifra: "5 por revisar y 2 sin dato". Sin dato es lo que alguien ya decidió que no existe. */
 export const loQueFalta = (c) => [c.pendientes > c.sinDato && `${c.pendientes - c.sinDato} por revisar`, c.sinDato > 0 && `${c.sinDato} sin dato`].filter(Boolean).join(" y ");
+/** Entre qué valores quedaría una cifra con lo que falta, o "" si nada falta o no se puede acotar. En lo que se acumula, la cifra es lo registrado hasta ahora y el rango es del total: por eso puede quedar entero por encima de ella. */
+export function rangoEnTexto(i, c) {
+  const pc = (x) => cifraEnTexto(i, x), acota = c.minimo !== null && c.maximo !== null; if (!c.pendientes || !acota) return "";
+  return seAcumula(i) ? `Es lo registrado hasta ahora. Con ${loQueFalta(c)}, el total ${quedaria(pc, c)}` : c.minimo === c.maximo ? "" : `Con ${loQueFalta(c)}, la cifra ${quedaria(pc, c)}`;
+}
 /** Los casos de los que sale una cifra: "19 de 36" en un porcentaje, o "36 hogares". Con pesos, "19 de 36" no daría la cifra, así que va solo la base. */
 export const casosEnTexto = (e, i, c) => (sinRepetir(i) ? `${c.si} ${c.si === 1 ? e.uno : e.varios}` : (i.tipo === "porcentaje" || (i.tipo === "conteo" && i.cond.length)) && !c.pesada ? `${c.si} de ${c.conDato}` : `${c.conDato} ${c.conDato === 1 ? e.uno : e.varios}`);
 /** Resultado de un indicador en una lista de registros ya resueltos. Los apartados no entran, ni las fuentes que no traen sus preguntas. */

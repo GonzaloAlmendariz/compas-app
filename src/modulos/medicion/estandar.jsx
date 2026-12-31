@@ -17,13 +17,15 @@ import { bajar } from "../descargas.jsx";
 import { useAcciones } from "./constructor/acciones.js";
 import { NoSabeDelEstudio } from "./constructor/sin-dato.jsx";
 import { Simulados } from "./constructor/simulacro.jsx";
-import { EditorIndicador, EditorVariable } from "./constructor/editores.jsx";
+import { MasAjustes } from "./constructor/editor-comun.jsx";
+import { EditorVariable } from "./constructor/editores.jsx";
+import { EditorIndicador } from "./constructor/indicador-editor.jsx";
 import { Formulario } from "./constructor/formulario.jsx";
 import { Mapa } from "./constructor/mapa.jsx";
 import { useAngosto } from "../../ui/menu.jsx";
 import { imagenDelMapa } from "./constructor/imagen-mapa.js";
 
-const PESTANAS = [{ id: "mapa", nombre: "Indicadores" }, { id: "formulario", nombre: "Formulario" }, { id: "padron", nombre: "Padrón" }];
+const PESTANAS = [{ id: "formulario", nombre: "Preguntas" }, { id: "mapa", nombre: "Indicadores" }, { id: "padron", nombre: "Padrón" }];
 
 export function Estandar({ estudio: e, orden, errores, elemento, ir }) {
   const angosto = useAngosto(), pestana = PESTANAS.some((p) => p.id === elemento) ? elemento : "mapa", [sel, elegir] = useSesion("estandar.elegido", null), a = useAcciones(e, elegir);
@@ -66,12 +68,13 @@ function DelEstudio({ e, errores, elegir, ir }) {
     <h2>Estudio</h2>
     <Campo rotulo="Nombre"><input type="text" value={e.nombre} onChange={(x) => poner({ nombre: x.target.value })} /></Campo>
     <div className="linea linea--campos"><Campo rotulo="Registro, en singular"><input type="text" value={e.uno} onChange={(x) => poner({ uno: x.target.value })} /></Campo><Campo rotulo="En plural"><input type="text" value={e.varios} onChange={(x) => poner({ varios: x.target.value })} /></Campo></div>
-    <Llegada e={e} />
-    <Campo rotulo="Peso de cada registro" nota={e.ponderar ? "Cada fuente indica su columna al cargarla. En una medición sin pesos, todos valen lo mismo." : undefined}><select value={e.ponderar ? "si" : ""} onChange={(x) => cambiarEstudio({ ponderar: x.target.value === "si" }, x.target.value ? "Las cifras usan los pesos de muestreo" : "Las cifras no usan los pesos de muestreo")}><option value="">Todos valen lo mismo</option><option value="si">Según los pesos de muestreo</option></select></Campo>
-    <NoSabeDelEstudio e={e} />
     <section><h3>{errores.length ? "Por completar" : "Definición"}</h3>
       {errores.length > 0 ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : x.seccion || x.control || x.regla ? <button type="button" className="boton boton--enlace" onClick={() => ir("estandar", "formulario")}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul> : <Constancia e={e} />}</section>
     <Simulados e={e} elegir={elegir} ir={ir} />
+    <MasAjustes titulo="Cómo se cuentan los registros"><Llegada e={e} />
+    <Campo rotulo="Peso de cada registro" nota={e.ponderar ? "Cada fuente indica su columna al cargarla. En una medición sin pesos, todos valen lo mismo." : undefined}><select value={e.ponderar ? "si" : ""} onChange={(x) => cambiarEstudio({ ponderar: x.target.value === "si" }, x.target.value ? "Las cifras usan los pesos de muestreo" : "Las cifras no usan los pesos de muestreo")}><option value="">Todos valen lo mismo</option><option value="si">Según los pesos de muestreo</option></select></Campo>
+    <NoSabeDelEstudio e={e} /></MasAjustes>
+    <MasAjustes titulo="Ficha en Excel y mapa">
     <section><h3>Ficha en Excel</h3><p className="apagado">Plantilla para cargar indicadores que ya definió el financiador.</p>
       <div className="botones">
         <input ref={entrada} type="file" accept=".xlsx" hidden aria-label="Ficha en Excel" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} />
@@ -79,7 +82,7 @@ function DelEstudio({ e, errores, elegir, ir }) {
         <Boton icono={FileUp} motivo={e.fuentes.length ? "Hay fuentes cargadas con el estándar actual" : ""} onClick={() => entrada.current.click()}>Cargar ficha</Boton>
       </div>{error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}</section>
     <section><h3>Líneas del mapa</h3><dl className="lineas-mapa">{[["", "Suma al indicador o se calcula en él"], ["base", "Limita la base del indicador"], ["interna", "Una variable depende de otra"]].map(([c, t]) => <div key={t}><dt><svg viewBox="0 0 40 12" aria-hidden><path className={c} d="M2 6H38" /></svg></dt><dd>{t}</dd></div>)}</dl>
-      {e.variables.length > 1 && <div className="botones"><Boton icono={ImageDown} onClick={async () => bajar(`mapa-${idDesde(e.nombre)}.png`, await imagenDelMapa(e), "image/png")}>Descargar imagen</Boton></div>}</section>
+      {e.variables.length > 1 && <div className="botones"><Boton icono={ImageDown} onClick={async () => bajar(`mapa-${idDesde(e.nombre)}.png`, await imagenDelMapa(e), "image/png")}>Descargar imagen</Boton></div>}</section></MasAjustes>
   </div>;
 }
 

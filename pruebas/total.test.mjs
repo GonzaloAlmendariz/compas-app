@@ -48,7 +48,7 @@ test("total: retirar un número lo saca de la suma y cambiar su nombre la conser
 });
 test("total: en la app se arma eligiendo números", async () => {
   const a = await abrirApp({ hash: "#estandar" }), est = () => JSON.parse(a.w.localStorage.getItem("compas.trabajo")).estudio.variables.at(-1);
-  await a.pulsar("Nueva variable: Variable").catch(() => a.pulsar(/Variable$/)); await a.pulsar(/^Total/); const elegir = (t) => a.pulsar([...a.d.querySelectorAll(".menu button")].find((b) => b.textContent.startsWith(t))); await a.pulsar("elegir número o pregunta"); await elegir("Litros al día"); assert.equal(est().unidad, "litros"); await a.pulsar("Añadir"); await elegir("Tamaño del hogar"); assert.equal(est().unidad, "");
+  await a.pulsar("Nueva variable: Variable").catch(() => a.pulsar(/^Pregunta$/)); await a.pulsar(/^Total/); const elegir = (t) => a.pulsar([...a.d.querySelectorAll(".menu button")].find((b) => b.textContent.startsWith(t))); await a.pulsar("elegir número o pregunta"); await elegir("Litros al día"); assert.equal(est().unidad, "litros"); await a.pulsar("Añadir"); await elegir("Tamaño del hogar"); assert.equal(est().unidad, "");
   assert.deepEqual([est().op, est().suman.length], ["total", 2]); assert.deepEqual(a.errores, []); a.w.close();
 });
 
