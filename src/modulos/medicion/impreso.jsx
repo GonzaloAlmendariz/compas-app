@@ -1,7 +1,7 @@
 // Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
 import { NOTA_AVANCE, filasDeFuentes, filasDeGrupos, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos, tituloDeMismos } from "../../datos/docx.js";
 import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
-import { COLOR as C, graficoEvolucion, graficoPregunta, graficoPuntos, notaPregunta } from "../../datos/ooxml.js";
+import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta, notaPregunta } from "../../datos/ooxml.js";
 import { TEXTOS } from "../../dominio/medicion/informe.js";
 import { fecha } from "../../textos/formatos.js";
 import { Grafico, tinte, tonos } from "./vista-informe.jsx";
@@ -24,7 +24,7 @@ function DelIndicador({ m, varias }) {
       {m.mediciones.length > 2 && <><h4>Evolución</h4><Figura g={graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala)} w={642} h={151} texto={m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")} /></>}
       {m.preguntas.map((q) => <div key={q.pregunta}><h4>{q.pregunta}</h4><Figura g={graficoPregunta(q).g} w={642} h={graficoPregunta(q).px} texto={q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${x.n}`).join("; ")}`).join(". ")} /><p className="nota">{notaPregunta(q, m.varios)}</p></div>)}
       {m.cruces.length > 0 && <p className="impreso__leyenda">{nombres.map((n, i) => <span key={n}><i style={{ background: tinte(i === nombres.length - 1 ? C.marca : C.base) }} />{n}</span>)}{m.meta !== null && <span><i className="discontinua" />Meta {m.metaTexto}</span>}</p>}
-      <div className="impreso__cruces">{repartirCruces(m.cruces).flatMap((f) => f.map((c) => <div key={c.nombre} className={f.length > 1 ? "" : "ancha"}><h4>{c.nombre}</h4><Figura g={graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala)} w={f.length > 1 ? 306 : 642} h={151} texto={c.filas.map((x) => `${x.nombre}: ${x.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")} /><p className="nota">{porBase(m, c)}</p></div>))}</div>
+      <div className="impreso__cruces">{repartirCruces(m.cruces).flatMap((f) => f.map((c) => <div key={c.nombre} className={f.length > 1 ? "" : "ancha"}><h4>{c.nombre}</h4><Figura g={graficoCruce(c, nombres, m).g} w={f.length > 1 ? 306 : 642} h={graficoCruce(c, nombres, m).px} texto={c.filas.map((x) => `${x.nombre}: ${x.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")} /><p className="nota">{porBase(m, c)}</p></div>))}</div>
       <div className="impreso__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>
       {m.pasos && <><h4>Registros en cada paso de la cuenta</h4><Tabla filas={[["Paso", ...m.pasos.mediciones], ...m.pasos.filas]} /></>}
       {mismos && <><h4>{tituloDeMismos(m)}</h4>{mismos.casos && <Tabla filas={mismos.casos} />}<Tabla filas={mismos.cifras} />{m.mismos.solos.map((t) => <p key={t} className="nota">{t}</p>)}</>}
@@ -51,7 +51,7 @@ export function Impreso({ m, hoy }) {
       {L.map((x) => <DelIndicador key={x.id} m={x} varias={m.varias} />)}
       <section className="pagina"><h3>Limitaciones</h3>{m.varias && <p className="nota">Las que afectan a una sola cifra están en la parte de su indicador.</p>}<Lista de={m.varias ? m.generales : m.limitaciones} /><Texto t={t.limitaciones} id="limitaciones" /></section>
       <section><h3>Conclusiones</h3><Texto t={t.conclusiones} id="conclusiones" /></section><section><h3>Recomendaciones</h3><Texto t={t.recomendaciones} id="recomendaciones" /></section>
-      <section className="pagina"><h3>Anexo. Preguntas y valores</h3><p className="nota">La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.</p><Tabla filas={[["Variable", "Pregunta", "Valores", "Uso"], ...m.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])]} /></section>
+      {m.variables.length > 0 && <section className="pagina"><h3>Anexo. Preguntas y valores</h3><p className="nota">La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.</p><Tabla filas={[["Variable", "Pregunta", "Valores", "Uso"], ...m.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])]} /></section>}
       {m.decisiones.conEfecto.length > 0 && <section><h3>Anexo. Decisiones con efecto en la cifra</h3><p>{textoDecisiones(m)}</p><Tabla filas={[[m.varias ? "Indicador" : "Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...masEfecto(m).map((x) => [m.varias ? `${x.indicador}\n${x.medicion}` : x.medicion, x.nombre + (x.fuente ? `\n${x.fuente}` : ""), x.elegido, x.registros, x.otra])]} /></section>}
     </article>
   );

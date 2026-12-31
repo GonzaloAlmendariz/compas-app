@@ -5,7 +5,7 @@ import { loQueFalta } from "../dominio/medicion/indicador.js";
 import { MEDICIONES } from "../dominio/medicion/estandar.js";
 import { TEXTOS } from "../dominio/medicion/informe.js";
 import { logoEn, temaDe } from "./aspecto.js";
-import { CAB, COLOR as C, LETRA, NS, REL, esc, imagen, graficoBarras, graficoEvolucion, graficoPregunta, graficoPuntos, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
+import { CAB, COLOR as C, LETRA, NS, REL, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
 const W = `${NS}/wordprocessingml/2006/main`;
 export const ANCHO = 9638; // 17 cm en veinteavos de punto
@@ -32,12 +32,17 @@ const bloque = (t, x) => p(r(t, { b: 1, s: 8.5 }), { despues: 30 }) + p(r(x, { c
 
 /** Los cruces de pocas categorías van de dos en dos. Uno muy largo se parte, sin perder ninguna. */
 export function repartirCruces(cruces) {
-  const cortos = cruces.filter((c) => c.filas.length <= CORTO), filas = [];
+  const corto = (c) => c.filas.length <= CORTO && !enBarras(c), cortos = cruces.filter(corto), filas = [];
   for (let i = 0; i < cortos.length; i += 2) filas.push(cortos.slice(i, i + 2));
-  for (const c of cruces.filter((x) => x.filas.length > CORTO)) { const k = Math.ceil(c.filas.length / LARGO), de = Math.ceil(c.filas.length / k); for (let i = 0; i < k; i++) filas.push([{ ...c, nombre: k > 1 ? `${c.nombre}, ${i + 1} de ${k}` : c.nombre, filas: c.filas.slice(i * de, (i + 1) * de) }]); }
+  for (const c of cruces.filter((x) => !corto(x))) for (const x of enPartes(c, enBarras(c) ? 12 : LARGO)) filas.push([x]);
   return filas;
 }
-export const porBase = (m, c) => `Base por ${c.nombre.toLowerCase()}${m.dos ? `, ${m.primera.nombre.toLowerCase()} y ${m.ultima.nombre.toLowerCase()}` : ""}: ${c.filas.map((f) => `${f.nombre}, ${f.valores.map((v) => v.conDato).join(" y ")}`).join("; ")}.`;
+/** Un cruce en partes parecidas de n categorías como máximo. */
+export function enPartes(c, n) {
+  const k = Math.ceil(c.filas.length / n), de = Math.ceil(c.filas.length / k);
+  return Array.from({ length: k }, (_, i) => ({ ...c, nombre: k > 1 ? `${c.nombre}, ${i + 1} de ${k}` : c.nombre, filas: c.filas.slice(i * de, (i + 1) * de) }));
+}
+export const porBase = (m, c) => `Base por ${c.nombre.toLowerCase()}${m.dos ? `, ${m.primera.nombre.toLowerCase()} y ${m.ultima.nombre.toLowerCase()}` : ""}: ${c.filas.map((f) => `${f.nombre}, ${f.valores.map((v) => v.conDato).join(" y ")}`).join("; ")}.${enBarras(c) && m.meta !== null ? ` Meta: ${m.metaTexto}.` : ""}`;
 const NIVEL = { comparable: "Comparable: misma pregunta y mismas opciones en ambas mediciones.", reservas: "Comparable con reservas. Se explican en Limitaciones.", no: "No comparable. Se explica en Limitaciones." };
 /** Cifras de la cabecera, la principal primero, y datos del pie de la página del indicador. */
 export function resumenDe(m) {
@@ -67,7 +72,7 @@ function piezas(M) {
   const de = (m) => {
     const nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], { cifras, pie } = resumenDe(m), meta = `Meta ${m.metaTexto}`, pieDatos = pie.map((x) => bloque(...x));
     const leyenda = p([...(m.dos ? [muestra(C.base), r(`${nombres[0]}    `, { c: C.tinta2, s: 9 })] : []), muestra(C.marca), r(nombres.at(-1), { c: C.tinta2, s: 9 }), ...(m.meta === null ? [] : [r(`    - - -  ${meta}`, { c: C.tinta2, s: 9 })])].join(""), { antes: 240, despues: 0, junto: 1 });
-    const cruce = (c, ancho) => h2(c.nombre) + grafico(graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), 4, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + chico(porBase(m, c));
+    const cruce = (c, ancho) => h2(c.nombre) + grafico(graficoCruce(c, nombres, m).g, graficoCruce(c, nombres, m).cm, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + chico(porBase(m, c));
     return { nombres, leyenda, filasDeCruces: repartirCruces(m.cruces), cruce, cabecera: () => bloqueDeCifras(cifras), comentario: () => texto(m.comentario, "comentario del resultado"),
       evolucion: () => (m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala), 4, m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")) + chico(`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`)),
       respuestas: () => m.preguntas.map((q) => h2(q.pregunta) + grafico(graficoPregunta(q).g, graficoPregunta(q).cm, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + chico(notaPregunta(q, m.varios))).join(""),
@@ -140,8 +145,8 @@ export function escribirInforme(M, hoy) {
     ...paginas,
     ...(M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: C.tinta2, s: 9.5 }))] : [h1("Limitaciones")]), ...(M.varias ? M.generales : M.limitaciones).map((x) => p(x, { lista: 1 })), equipo("limitaciones"),
     h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), equipo("recomendaciones"),
-    nuevaPagina("Anexo. Preguntas y valores"), tabla([2000, 3338, 2400, 1900], [["Variable", "Pregunta", "Valores", "Uso"], ...M.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
-    p(r("La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.", { c: C.tinta2, s: 9.5 }), { antes: 160 }),
+    ...(M.variables.length ? [nuevaPagina("Anexo. Preguntas y valores"), tabla([2000, 3338, 2400, 1900], [["Variable", "Pregunta", "Valores", "Uso"], ...M.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
+    p(r("La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.", { c: C.tinta2, s: 9.5 }), { antes: 160 })] : []),
     ...(M.decisiones.conEfecto.length ? [h1("Anexo. Decisiones con efecto en la cifra"), p(r(textoDecisiones(M))), tabla(M.varias ? [2938, 2200, 1700, 1100, 1700] : [1500, 2500, 2338, 1200, 2100], [[M.varias ? "Indicador" : "Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...masEfecto(M).map((x) => [M.varias ? `${x.indicador}\n${x.medicion}` : x.medicion, x.nombre + (x.fuente ? `\n${x.fuente}` : ""), x.elegido, x.registros, x.otra])], { cabeza: 1 })] : []),
   ].join("");
   return documento(M, cuerpo, d.graficos, true);

@@ -36,7 +36,7 @@ export async function abrirApp({ hash = "#resultados", guardado = null, sinAlmac
       if (!b) throw new Error(`No hay un control "${t}"`);
       return b;
     },
-    async pulsar(t, dentro) { const b = t instanceof w.Element ? t : app.boton(t, dentro); if (b.disabled) throw new Error(`"${t}" está deshabilitado`); b.click(); await espera(); },
+    async pulsar(t, dentro) { for (let i = 0; i < 40 && !(t instanceof w.Element); i++) { try { app.boton(t, dentro); break; } catch { await espera(25); } } const b = t instanceof w.Element ? t : app.boton(t, dentro); if (b.disabled) throw new Error(`"${t}" está deshabilitado`); b.click(); await espera(); },
     campo(rotulo, dentro = d) {
       const l = [...dentro.querySelectorAll("label")].find((x) => (x.querySelector(".campo__rotulo") ?? x).textContent.trim().startsWith(rotulo));
       const c = l?.querySelector("input, select, textarea") ?? [...dentro.querySelectorAll("input, select, textarea")].find((x) => x.getAttribute("aria-label") === rotulo);

@@ -32,7 +32,6 @@ const TODAS = [
   "#base-kobo:0 >> text=Corregir",
   "#entregas",
   "#entregas-informes",
-  "#entregas-informes >> text=PDF",
   "#entregas-informes >> text=Resumen",
   "#entregas-informes >> text=Presentación",
   "#entregas-informes >> text=Seguimiento",

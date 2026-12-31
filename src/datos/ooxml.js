@@ -37,7 +37,7 @@ export const CIEN = { minimo: 0, maximo: 100 }; // escala de un porcentaje
 const deEscala = ({ minimo, maximo }) => ({ f: (maximo - minimo) / 100, eje: { min: minimo, max: minimo + (maximo - minimo) * 1.12, unidad: (maximo - minimo) / 2 } });
 const v1 = (x) => (x === null ? "" : redondear(x, 1));
 const relleno = (c) => `<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`, NADA = "<a:noFill/>", SIN = "<a:ln><a:noFill/></a:ln>";
-const letra = (t, c, b = 0) => `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${t * 100}" b="${b}">${relleno(c)}<a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr>`;
+const letra = (t, c, b = 0, junto = 0) => `<c:txPr><a:bodyPr${junto ? ' wrap="none"' : ""}/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${t * 100}" b="${b}">${relleno(c)}<a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr>`;
 const col = (c, n) => `datos!$${c}$2:$${c}$${n + 1}`;
 const nums = (ref, xs) => `<c:numRef><c:f>${ref}</c:f><c:numCache><c:formatCode>0.0</c:formatCode><c:ptCount val="${xs.length}"/>${xs.map((x, i) => (x === null || x === "" ? "" : `<c:pt idx="${i}"><c:v>${x}</c:v></c:pt>`)).join("")}</c:numCache></c:numRef>`;
 const textos = (ref, xs) => `<c:strRef><c:f>${ref}</c:f><c:strCache><c:ptCount val="${xs.length}"/>${xs.map((x, i) => `<c:pt idx="${i}"><c:v>${esc(x)}</c:v></c:pt>`).join("")}</c:strCache></c:strRef>`;
@@ -61,7 +61,7 @@ export function graficoRespuestas(dist, t = 9, primera = "Medición") {
   const op = dist[0].partes, tonos = coloresDeRespuestas(op), cats = dist.map((d) => d.nombre), n = cats.length;
   const series = op.map((o, i) => {
     const xs = dist.map((d) => v1(d.partes[i].pct));
-    return `<c:ser>${serie(i, L(i + 1), o.rotulo)}<c:spPr>${relleno(tonos[i])}<a:ln w="19050">${relleno("FFFFFF")}</a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x, k) => (x === "" || x < 6 ? `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>` : "")).join("")}<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, claro(tonos[i]) ? COLOR.tinta : "FFFFFF")}<c:dLblPos val="ctr"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(i + 1), n), xs)}</c:val></c:ser>`;
+    return `<c:ser>${serie(i, L(i + 1), o.rotulo)}<c:spPr>${relleno(tonos[i])}<a:ln w="19050">${relleno("FFFFFF")}</a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x, k) => (x === "" || x < 6 ? `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>` : "")).join("")}<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, claro(tonos[i]) ? COLOR.tinta : "FFFFFF", 0, 1)}<c:dLblPos val="ctr"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(i + 1), n), xs)}</c:val></c:ser>`;
   }).join("");
   return { clase: "respuestas", t, tonos, filas: [[primera, ...op.map((o) => o.rotulo)], ...dist.map((d) => [d.nombre, ...d.partes.map((x) => v1(x.pct))])],
     xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="percentStacked"/><c:varyColors val="0"/>${series}<c:gapWidth val="35"/><c:overlap val="100"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: 1, unidad: 1 })}`, `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra(t, COLOR.tinta2)}</c:legend>`) };
@@ -103,13 +103,24 @@ export function graficoEvolucion(mediciones, meta, unir = true, t = 9, escala = 
 }
 
 /** Barras horizontales de 0 a 100, en el orden recibido, con una o dos series. La última lleva el color de marca. @param filas [[nombre, ...valores]] @param series nombres de las series */
-export function graficoBarras(filas, primera, series, t = 9) {
+export function graficoBarras(filas, primera, series, t = 9, escala = CIEN) {
   const margen = Math.min(0.44, Math.max(0.1, 0.03 + Math.max(...filas.map((f) => f[0].length)) * 0.0115)); // parte del ancho que ocupan los rótulos
   const n = filas.length, k = series.length, cats = filas.map((f) => f[0]), caja = `<c:layout><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="${margen.toFixed(3)}"/><c:y val="0.02"/><c:w val="${(0.98 - margen).toFixed(3)}"/><c:h val="${k > 1 ? 0.96 - 0.5 / (n + 1) : 0.96}"/></c:manualLayout></c:layout>`;
   const s = series.map((nombre, j) => { const fin = j === k - 1, xs = filas.map((f) => v1(f[j + 1])); return `<c:ser>${serie(j, L(j + 1), nombre)}<c:spPr>${relleno(fin ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls><c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, COLOR.tinta, fin ? 1 : 0)}<c:dLblPos val="outEnd"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(j + 1), n), xs)}</c:val></c:ser>`; }).join("");
-  return { clase: "barras", t, margen, filas: [[primera, ...series], ...filas.map((f) => [f[0], ...f.slice(1).map(v1)])],
-    xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/><c:varyColors val="0"/>${s}<c:gapWidth val="70"/><c:overlap val="${k > 1 ? -6 : 0}"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: 112 })}`, k > 1 ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra(t, COLOR.tinta2)}</c:legend>` : "", caja) };
+  return { clase: "barras", t, margen, tope: escala.maximo * 1.12, filas: [[primera, ...series], ...filas.map((f) => [f[0], ...f.slice(1).map(v1)])],
+    xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/><c:varyColors val="0"/>${s}<c:gapWidth val="70"/><c:overlap val="${k > 1 ? -6 : 0}"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: escala.maximo * 1.12, min: Math.min(0, escala.minimo), unidad: escala.maximo / 2 })}`, k > 1 ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra(t, COLOR.tinta2)}</c:legend>` : "", caja) };
 }
+/** Un cruce con nombres largos va en barras horizontales: bajo una columna se inclinarían. */
+export const enBarras = (c) => c.filas.length > 2 && c.filas.some((f) => f.nombre.length > 14);
+const barrasDeCruce = (c, nombres, t, escala) => graficoBarras(c.filas.map((f) => [f.nombre, ...f.valores.map((v) => v.cifra)]), c.nombre, nombres, t, escala);
+/** Gráfico de un cruce en un documento. cm y px: alto en el archivo y en la vista previa. */
+export function graficoCruce(c, nombres, m) {
+  if (!enBarras(c)) return { g: graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), cm: 4, px: 151 };
+  const n = c.filas.length, dos = nombres.length > 1; return { g: barrasDeCruce(c, nombres, 9, m.escala), cm: 1.2 + n * (dos ? 1 : 0.7), px: 45 + n * (dos ? 38 : 27) };
+}
+/** Gráfico de un cruce en una lámina. */
+export const graficoDeLamina = (c, nombres, m, largo) => (largo ? barrasDeCruce(c, nombres, 12, m.escala) : graficoColumnas(c, nombres, m.meta, c.filas.length > 4 ? 12 : 14, m.escala));
+
 /** Gráfico de una pregunta. Las respuestas únicas reparten el 100 % en una barra. Si se eligen varias, cada opción tiene la suya, en la primera y la última medición. cm y px: alto en el documento y en la vista previa. */
 export function graficoPregunta({ varias, distribucion: d }, t = 9) {
   if (!varias) return { g: graficoRespuestas(d, t), cm: 1.5 + d.length * 0.85, px: 57 + d.length * 32, lamina: 180 + d.length * 120 };
