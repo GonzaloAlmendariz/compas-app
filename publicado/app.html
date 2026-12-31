@@ -17486,8 +17486,10 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     return salida;
   }
   var previo = {};
+  var AJENOS = /* @__PURE__ */ new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados"]);
+  var mismosDatos = (a, b) => Boolean(a) && [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => AJENOS.has(k) || a[k] === b[k]);
   function ordenDe(estudio) {
-    if (previo.estudio !== estudio) {
+    if (!mismosDatos(previo.estudio, estudio)) {
       const todos2 = validarEstandar(estudio), errores = impiden(estudio, todos2);
       previo = { estudio, salida: { todos: todos2, errores, orden: errores.length ? null : ordenar(estudio) } };
     }
@@ -21802,8 +21804,9 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       delete c[clave2];
       return { [campo]: c };
     }, "Decisión retirada");
-    const juntas2 = juntarIguales(rev2.pendientes, new Set(separadas)), porVariable = preguntasDe(e2).map((v) => [v, juntas2.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
-    const pesos = (0, import_react12.useMemo)(() => alcance(e2, orden, juntas2, rev2.repetidos), [orden, separadas]), [orden2, ordenarPor] = useSesion("decisiones.orden", "variable", true), porEfecto = orden2 === "efecto" && juntas2.length > 1, peso = (x2) => pesos.get(x2.clave)?.parte ?? 0;
+    const juntas2 = (0, import_react12.useMemo)(() => juntarIguales(rev2.pendientes, new Set(separadas)), [rev2, separadas]), porVariable = preguntasDe(e2).map((v) => [v, juntas2.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
+    const [orden2, ordenarPor] = useSesion("decisiones.orden", "variable", true), porEfecto = orden2 === "efecto" && juntas2.length > 1, conPesos = porEfecto || rev2.pendientes.length < 4e3;
+    const pesos = (0, import_react12.useMemo)(() => conPesos ? alcance(e2, orden, juntas2, rev2.repetidos) : /* @__PURE__ */ new Map(), [orden, separadas, conPesos]), peso = (x2) => pesos.get(x2.clave)?.parte ?? 0;
     const blancos = rev2.pendientes.filter((l) => !l.crudo && l.falta === "vacio" && l.variable.id !== identificacion(e2).id);
     const sinResponder = () => {
       puesto.current = 0;
