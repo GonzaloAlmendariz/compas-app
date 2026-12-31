@@ -29,3 +29,8 @@ test("matriz de indicadores: entran al estudio por definir, dejan el lugar del v
   assert.equal(hojasDeFicha(x).find((h) => h.nombre === "indicadores").filas[1].at(-1), "Productores que riegan / total.");
   const otra = conMatriz({ ...x, uno: "hogar" }, m.indicadores); assert.deepEqual([otra.uno, otra.indicadores.length], [undefined, 4]); // un estudio ya empezado conserva el nombre de su registro
 });
+test("matriz de indicadores: metas escritas de muchas formas", () => {
+  const de = (meta, nombre = "Porcentaje de hogares con agua") => { const [i] = leerMatriz([[["Indicador", "Meta"], [nombre, meta]]]).indicadores; return i.meta === null ? null : `${i.meta} ${i.sentido ?? "sube"}`; };
+  for (const [t, r] of [["No menos de 75%", "75 sube"], ["No más del 10 %", "10 baja"], ["Reducir del 30% al 10%", "10 baja"], ["Incrementar de 20% a 50%", "50 sube"], ["80% (LB: 35%)", "80 sube"], ["2027: 80%", "80 sube"], ["75,5 %", "75.5 sube"], [1, "100 sube"], [0.055, "5.5 sube"], ["+15%", null], ["1,200", null], ["3 de cada 5", null], ["80-90%", null], ["0,8", null], ["por definir", null], [250, null]]) assert.equal(de(t), r, String(t));
+  assert.equal(de("", "Al 2027, al menos el 80 % de los hogares trata el agua"), "80 sube"); assert.equal(de("", "500 hogares capacitados"), null); assert.equal(de(1200, "Promedio de ingreso mensual"), "1200 sube");
+});

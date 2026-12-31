@@ -32905,12 +32905,12 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   // src/datos/leer-matriz.js
   var COLUMNAS2 = [
     ["meta", /^(?:metas?|valor(?:es)? (?:objetivo|esperado|meta)|target)(?![a-z])|(?:^| )meta(?: |$)/],
-    ["linea", /linea (?:de )?base|valor inicial|baseline/],
-    ["fuente", /fuente|medios? de verificacion|verificacion|instrumento/],
+    ["linea", /linea (?:de )?base|valor inicial|baseline|^lb$/],
+    ["fuente", /fuente|medios? de verificacion|verificacion|instrumento|^mdv$/],
     ["definicion", /definicion|formula|calculo|como se mide|descripcion|metodologia/],
     ["unidad", /^unidad(?:es)?(?: de medida)?$/],
     ["codigo", /^(?:n|nro|no|num|numero|codigo|cod|id|item|n°|nº|#)(?: (?:de(?:l)? )?indicador)?$/],
-    ["nombre", /indicador|^medida$/],
+    ["nombre", /indicador|^indicators?$|^iov$|^medida$/],
     ["nivel", /nivel|objetivo|resultado|producto|componente|jerarquia|logica/]
   ];
   var marcaDe = (t) => /^\s*(?:[-•▪*]\s+|(?:i|ind|indicador)?\.?\s?(?:\d{1,2}(?:\.\d{1,2}){1,3}\s+|\d{1,2}(?:\.\d{1,2}){0,3}\s?[.):-]\s*)|[a-zñ][.)]\s+)/i.exec(t)?.[0] ?? "";
@@ -32935,7 +32935,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var filasDeWord = (lineas) => lineas.filter((l) => l.tabla).map((l) => l.tabla.map((f) => f.map((c) => c.map((x2) => x2.numero ? `${x2.numero} ${x2.t}` : x2.t).join("\n"))));
   function cuentaDe2(texto5, unidad) {
     const k = clave(texto5), u = clave(unidad), avisos = [];
-    if (/^(?:n(?:umero|ro|°|º|o)?\.?|cantidad|total) (?:total )?de /.test(k) && !/%|porcentaje/.test(u)) {
+    if (/^(?:n(?:umero|ro|°|º|o)?\.?|#|cantidad|total) (?:total )?de |^\d+ (?!%)[a-zñ]/.test(k) && !/%|porcentaje/.test(u)) {
       avisos.push("Pide un número. Compás calcula el porcentaje y muestra cuántos son");
       return { tipo: "porcentaje", conteo: true, avisos };
     }
@@ -32943,22 +32943,34 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       avisos.push("Es una tasa por una cantidad fija. Compás la calcula como razón, sin multiplicarla");
       return { tipo: "razon", avisos };
     }
-    if (/^(?:%|porcentaje|proporcion|tasa|por ciento)|\d? ?%? de los |^%/.test(k) || /%|porcentaje/.test(u)) return { tipo: "porcentaje", avisos };
+    if (/variacion|incremento|reduccion|disminucion|aumento/.test(k)) {
+      avisos.push("Es un cambio entre mediciones. Compás calcula cada medición y las compara");
+      return { tipo: /promedio|ingreso|rendimiento|produccion/.test(k) ? "promedio" : "porcentaje", avisos };
+    }
+    if (/^mediana/.test(k)) {
+      avisos.push("Pide la mediana. Compás calcula el promedio");
+      return { tipo: "promedio", avisos };
+    }
+    if (/^(?:%|porcentaje|proporcion|tasa|por ciento|prevalencia|incidencia|cobertura)|%/.test(k) || /%|porcentaje/.test(u)) return { tipo: "porcentaje", avisos };
     if (/promedio|^media de|puntaje medio/.test(k)) return { tipo: "promedio", avisos };
-    if (/^(?:razon|rendimiento|densidad|productividad|cobertura per)|\bpor (?:persona|habitante|hectarea|hogar|trabajador|animal)\b/.test(k)) return { tipo: "razon", avisos };
+    if (/^(?:razon|rendimiento|densidad|productividad|gasto per|ingreso per)|\bper capita\b|\bpor (?:persona|habitante|hectarea|hogar|trabajador|animal)\b/.test(k)) return { tipo: "razon", avisos };
     avisos.push("No dice qué cuenta lleva. Se propone un porcentaje");
     return { tipo: "porcentaje", avisos };
   }
   function metaDe(crudo, tipo, conteo) {
     const t = limpio(crudo), k = clave(t);
     if (!t || /^(?:-|n\/?a|s\/?d|por definir|pendiente|tbd)$/i.test(t)) return { meta: null, avisos: [] };
+    const cambio3 = /(?:^|[^a-z])(?:de|del|desde)\s+(\d+(?:[.,]\d+)?)\s*%?\s+(?:a|al|hasta)\s+(?:un\s+|el\s+)?(\d+(?:[.,]\d+)?)/.exec(k), n22 = (x3) => Number(x3.replace(",", "."));
+    if (cambio3 && /increment|aument|sub[ei]|pasa|reduc|dismin|baja/.test(k) && !(tipo === "porcentaje" && Math.max(n22(cambio3[1]), n22(cambio3[2])) > 100)) return { meta: n22(cambio3[2]), sentido: n22(cambio3[2]) < n22(cambio3[1]) ? "baja" : "sube", avisos: [] };
     const no2 = (que) => ({ meta: null, avisos: [`${que}: "${t}"`] });
-    if (/aument|increment|reduc|dismin|mejor|puntos porcentuales|\bpp\b|adicional|respecto|mas que/.test(k) && !/(?:hasta|a(?:l)?) (?:un |el )?\d/.test(k)) return no2("La meta es un cambio y no un valor");
-    const n3 = [...t.replace(/\b(?:19|20)\d\d\b/g, " ").matchAll(/(\d+(?:[.,]\d+)?)\s*(%)?/g)].map((m) => ({ n: Number(m[1].replace(",", ".")), pct: Boolean(m[2]) })), conPct = n3.filter((x3) => x3.pct), x2 = conPct.length === 1 && !/\d\s*%?\s*(?:a|y|-|–)\s*\d/.test(k) ? conPct[0] : n3.length === 1 ? n3[0] : null;
+    if (/^\+|aument|increment|reduc|dismin|mejor|puntos porcentuales|\bpp\b|adicional|respecto|mas que/.test(k) && !/(?:hasta|a(?:l)?) (?:un |el )?\d/.test(k)) return no2("La meta es un cambio y no un valor");
+    if (typeof crudo !== "number" && /(?<![\d.,])[1-9]\d{0,2}[.,]\d{3}(?![\d])/.test(t)) return no2("La meta puede leerse como miles o con decimales");
+    const n3 = [...t.replace(/\(?\s*(?:lb|l[ií]nea\s+(?:de\s+)?base)\s*[:=]?\s*\d+(?:[.,]\d+)?\s*%?\s*\)?/i, " ").replace(/\b(?:19|20)\d\d\b/g, " ").matchAll(/(\d+(?:[.,]\d+)?)\s*(%)?/g)].map((m) => ({ n: Number(m[1].replace(",", ".")), pct: Boolean(m[2]) })), conPct = n3.filter((x3) => x3.pct), x2 = conPct.length === 1 && !/\d\s*%?\s*(?:a|y|-|–)\s*\d/.test(k) ? conPct[0] : n3.length === 1 ? n3[0] : null;
     if (!x2) return no2(n3.length ? "La meta tiene más de un número" : "La meta no tiene un número");
     if (conteo && !x2.pct) return no2("La meta es una cantidad y no un porcentaje");
     const sentido = /<|≤|menos|menor|maximo|no mas|hasta|reduc|dismin|como mucho/.test(k) && !/al menos|no menos|por lo menos/.test(k) ? "baja" : "sube";
     if (tipo === "porcentaje" && typeof crudo === "number" && crudo > 0 && crudo <= 1) return { meta: Math.round(crudo * 1e3) / 10, sentido, avisos: [] };
+    if (tipo === "porcentaje" && !x2.pct && x2.n > 0 && x2.n <= 1) return no2("La meta puede ser una proporción o un porcentaje");
     if (tipo === "porcentaje" && x2.n > 100) return no2("La meta pasa de 100 %");
     return { meta: x2.n, sentido, avisos: [] };
   }
@@ -32995,6 +33007,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
             return;
           }
           const de2 = (que) => partido ? "" : (c[que] ?? []).map((j) => limpio(f[j])).filter(Boolean).join(". "), cuenta3 = cuentaDe2(nombre, de2("unidad")), meta = suyas2.length === nombres.length ? metaDe(suyas2[k], cuenta3.tipo, cuenta3.conteo) : { meta: null, avisos: limpio(suyas2.join("")) ? ["Hay varias metas en la misma celda y no se sabe cuál es la suya"] : [] };
+          const enNombre = meta.meta === null && !limpio(suyas2[k]) && cuenta3.tipo === "porcentaje" && !cuenta3.conteo && /\d\s*%/.test(nombre) ? metaDe(nombre.replace(/%.*$/, "%"), "porcentaje") : null;
+          if (enNombre && enNombre.meta !== null) Object.assign(meta, enNombre, { avisos: ["La meta sale de su nombre"] });
           const base = limpio(typeof f[c.linea?.[0]] === "number" && f[c.linea[0]] <= 1 && cuenta3.tipo === "porcentaje" ? `${Math.round(f[c.linea[0]] * 1e3) / 10} %` : de2("linea"));
           const definicion3 = [de2("definicion"), base && `Línea base: ${base}`, de2("fuente") && `Fuente: ${de2("fuente")}`, meta.meta === null && limpio(suyas2[k]) && `Meta: ${limpio(suyas2[k])}`].filter(Boolean).map((x2) => x2.replace(/[.\s]+$/, "")).join(". ");
           out.indicadores.push({ nombre, tipo: cuenta3.tipo, meta: meta.meta, ...meta.sentido === "baja" && { sentido: "baja" }, definicion: definicion3 && `${definicion3}.`, avisos: [...cuenta3.avisos, ...meta.avisos] });
