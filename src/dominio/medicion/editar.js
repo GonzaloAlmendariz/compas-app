@@ -155,6 +155,10 @@ export const seccionNueva = (e) => ({ id: idDesde("seccion 1", (e.secciones ?? [
 /** Quita la sección y conserva sus preguntas. */
 export const retirarSeccion = (e, id) => ({ secciones: e.secciones.filter((s) => s.id !== id), variables: e.variables.map((v) => (v.seccion === id ? { ...v, seccion: null } : v)) });
 
+/** Lleva a otra medición sus fuentes, las previstas y lo que ya se decidió sobre sus registros repetidos. */
+export const pasarMedicion = (e, de, a) => ({ fuentes: e.fuentes.map((x) => (x.medicion === de ? { ...x, medicion: a } : x)), ...(e.pedidos && { pedidos: e.pedidos.map((x) => (x.medicion === de ? { ...x, medicion: a } : x)) }),
+  repetidos: Object.fromEntries(Object.entries(e.repetidos).map(([k, d]) => [k.startsWith(`${de}|`) ? `${a}${k.slice(de.length)}` : k, d])) });
+
 /** Columna de un indicador nuevo: i_1, i_2, la primera sin usar. */
 export const columnaLibre = (usados) => { let n = 1; while (usados.includes(`i_${n}`)) n++; return `i_${n}`; };
 export const indicadorNuevo = (e) => ({ id: columnaLibre([...e.indicadores, ...e.variables].map((x) => x.id)), nombre: "", origen: "Equipo técnico", meta: null, tipo: "porcentaje", une: "todas", cond: [], base: [], num: null, den: null });

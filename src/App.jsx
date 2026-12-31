@@ -78,7 +78,7 @@ export function App() {
       {!angosto && <Lateral {...menu} inicio={CASOS.find((c) => c.id === caso).inicio} />}
       <header className="cabecera">
         {angosto && <a className="marca" href={direccion(CASOS[0].inicio)} aria-label="Compás" onClick={(e) => { e.preventDefault(); ir(CASOS.find((c) => c.id === caso).inicio); }}><Nombre /></a>}
-        <div className="cabecera__estudio"><b>{medicion ? trabajo.estudio.nombre : "Evaluación con ficha"}</b>{ejemplo && <span className="ejemplo">Datos de ejemplo</span>}</div>
+        <div className="cabecera__estudio"><b title={medicion ? trabajo.estudio.nombre : undefined}>{medicion ? trabajo.estudio.nombre : "Evaluación con ficha"}</b>{ejemplo && <span className="ejemplo">Datos de ejemplo</span>}</div>
         {ejemplo && !angosto && lugar.vista !== "archivo" && lugar.vista !== "inicio" && lugar.vista !== "reporte" && <Boton tipo="enlace" onClick={() => ir(medicion ? "inicio" : "archivo")}>{medicion ? "Crear o abrir un estudio" : "Cargar un archivo"}</Boton>}
         <p className="guardado" role="status">{guardado === "si" ? <><Check size={16} aria-hidden /><span>Guardado</span></> : <span className="guardado--no"><CircleAlert size={14} aria-hidden />Sin guardar: descarga una copia</span>}</p>
         <button type="button" className="abre-buscador" aria-label="Buscar" title={`Buscar (${MAC ? "⌘" : "Ctrl"} K)`} onClick={() => abrirBuscador(true)}><Search size={18} aria-hidden /><span className="solo-ancho">Buscar</span><kbd>{MAC ? "⌘" : "Ctrl"} K</kbd></button>

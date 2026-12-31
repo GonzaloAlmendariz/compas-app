@@ -29,3 +29,10 @@ test("tablero: al filtrar una parte no se compara con la meta del total", async 
   await a.escribir("Mostrar", ""); await a.escribir("Ver por", "distrito"); const n = [...a.d.querySelector(".barras").querySelectorAll("b")].map((x) => parseInt(x.textContent, 10)); assert.equal(n.reduce((x, y) => x + y, 0), 58); // cada taller está en un distrito
   assert.deepEqual(a.errores, []); a.w.close();
 });
+test("tablero: un periodo negativo baja desde el cero y no se ve como un mes vacío", async () => {
+  const e = structuredClone(ESTUDIO_TALLERES), n = (id) => ({ id, clase: "calculada", nombre: "Saldo", pregunta: "", ayuda: "", a: "mujeres", op: "menos", b: "asistentes", unidad: "personas" });
+  e.variables.push(n("saldo")); e.indicadores = [{ ...e.indicadores[4], num: "saldo" }];
+  const a = await abrirApp({ hash: "#tablero", ejemplo: "talleres", guardado: JSON.stringify({ formato: 1, ficha: { secciones: [] }, registros: [], correcciones: [], decisiones: {}, estudio: e }) }), l = [...a.d.querySelectorAll(".tramo__alto")];
+  assert.ok(l.length > 3); for (const x of l) { assert.ok(x.classList.contains("es-negativo")); assert.ok(parseFloat(x.style.height) > 5); assert.ok(parseFloat(x.style.bottom) + parseFloat(x.style.height) < 100.01); }
+  assert.equal(a.d.querySelectorAll(".columnas__cero").length, 1); a.w.close(); assert.deepEqual(a.errores, []);
+});

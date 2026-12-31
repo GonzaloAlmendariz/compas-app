@@ -18,7 +18,8 @@
 .columnas, .barras { margin: var(--e-4) 0 0; padding-top: var(--e-4); border-top: 1px solid var(--linea); }
 .tarjeta > :is(.columnas, .barras) { border-top: 0; padding-top: 0; margin-top: var(--e-5); }
 .columnas__plano { position: relative; z-index: 1; display: flex; align-items: flex-end; height: 120px; border-bottom: 1px solid var(--linea-control); }
-.tramo { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; } .tramo__alto { width: min(64%, 28px); min-height: 0; display: flex; flex-direction: column; gap: 2px; border-radius: var(--r-1) var(--r-1) 0 0; overflow: hidden; }
+.tramo { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; justify-content: center; } .tramo__alto { position: absolute; width: min(64%, 28px); min-height: 0; display: flex; flex-direction: column; gap: 2px; border-radius: var(--r-1) var(--r-1) 0 0; overflow: hidden; }
+.tramo__alto.es-negativo { border-radius: 0 0 var(--r-1) var(--r-1); } .columnas__plano.con-negativos { border-bottom-color: transparent; } .columnas__cero { position: absolute; z-index: 1; inset-inline: 0; border-top: 1px solid var(--linea-control); }
 .tramo__nuevo { flex: none; background: var(--marca); } .tramo__antes { flex: 1; min-height: 0; background: var(--marca-3); } .tramo__alto .tramo__nuevo:last-child { flex: 1; }
 .tramo.es-actual { background: linear-gradient(var(--fondo), var(--fondo)); } .columnas__plano:hover .tramo:not(.es-actual) .tramo__alto { opacity: .7; }
 .columnas__meta { position: absolute; z-index: 1; inset-inline: 0; height: 0; border-top: 1.5px dashed var(--tinta-3); pointer-events: none; } .columnas:has(.columnas__meta) :is(.columnas__plano, .columnas__eje) { margin-right: 38px; } .columnas__meta span { position: absolute; left: calc(100% + 6px); top: -8px; font-style: normal; font-size: var(--t-nota); line-height: 1.2; color: var(--tinta-2); }
