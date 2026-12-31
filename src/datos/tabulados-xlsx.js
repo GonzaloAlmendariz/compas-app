@@ -1,0 +1,22 @@
+// Tabulados en Excel: por medición, una hoja con porcentajes y otra con casos. Una fila por respuesta, para filtrar y ordenar.
+import { POCOS } from "../dominio/medicion/informe-panorama.js";
+
+const cabeza = (l) => l.map((v) => ({ v, estilo: "cabeza" })), nombreDe = (c) => (c.cruce ? `${c.cruce}: ${c.nombre}` : c.nombre);
+/** @param l tabulados de cada medición, de tabular() @param x { estudio, ejemplo, varios } @returns hojas para escribirXlsx */
+export function hojasDeTabulados(l, { estudio, ejemplo, varios }) {
+  const hoja = (T, casos) => ({
+    nombre: `${T.medicion}, ${casos ? "casos" : "porcentajes"}`.slice(0, 31), columnas: 3, horizontal: true, anchos: [24, 44, 24, ...T.columnas.map(() => 13)],
+    filas: [cabeza(["Variable", "Pregunta", "Respuesta", ...T.columnas.map(nombreDe)]), ...T.preguntas.filter((q) => !casos || q.clase !== "numero").flatMap((q) => {
+      const antes = [{ v: q.nombre, estilo: "texto" }, { v: q.pregunta, estilo: "texto" }];
+      return [...q.filas.map((f) => [...antes, { v: f.nombre + (q.clase === "numero" && q.unidad ? `, ${q.unidad}` : ""), estilo: "texto" }, ...(casos ? f.casos : f.valores).map((v) => ({ v, estilo: casos ? "texto" : "decimal" }))]), [...antes.map((c) => ({ ...c, estilo: "fuerte" })), { v: "Base", estilo: "fuerte" }, ...q.base.map((v) => ({ v, estilo: "fuerte" }))]];
+    })],
+  });
+  const faltan = l.flatMap((T) => T.preguntas.map((q) => [q.nombre, T.medicion, T.registros, q.base[0], q.sinDato, q.noCorresponde])), texto = (f) => f.map((v) => ({ v, estilo: "texto" }));
+  const notas = [["Estudio", estudio], ["Porcentaje", "Registros que dieron esa respuesta entre los registros con dato en la pregunta."], ["Base", `Registros con dato en la pregunta. Con menos de ${POCOS}, un solo caso cambia mucho la cifra.`],
+    ...(l.some((T) => T.preguntas.some((q) => q.clase === "varias")) ? [["Varias respuestas", "En estas preguntas se elige más de una, así que los porcentajes pueden sumar más de 100."]] : []),
+    ["Registros", `Cada registro pesa lo mismo. No entran los que se apartaron por repetidos. Los ${varios} sin categoría en un cruce están solo en el total.`],
+    ...l.filter((T) => T.sinPreguntar.length).map((T) => [`Sin datos en ${T.medicion.toLowerCase()}`, T.sinPreguntar.join(", ")]), ...(ejemplo ? [["Datos", "Inventados"]] : [])];
+  return [...l.flatMap((T) => [hoja(T, false), ...(T.preguntas.some((q) => q.clase !== "numero") ? [hoja(T, true)] : [])]),
+    { nombre: "sin dato", horizontal: true, anchos: [30, 16, 13, 13, 24, 20], filas: [cabeza(["Variable", "Medición", "Registros", "Con dato", "Por revisar o sin dato", "No le corresponde"]), ...faltan.map(texto)] },
+    { nombre: "notas", anchos: [28, 100], filas: [cabeza(["Término", "Definición"]), ...notas.map(texto)] }];
+}

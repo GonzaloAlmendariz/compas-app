@@ -80,7 +80,7 @@ export function pasos(e, orden, m) {
   return out;
 }
 
-const categoriasDe = (e, id) => { const v = e.variables.find((x) => x.id === id); return id === "grupo" ? gruposDe(e) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o) => o.rotulo); };
+export const categoriasDe = (e, id) => { const v = e.variables.find((x) => x.id === id); return id === "grupo" ? gruposDe(e) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o) => o.rotulo); };
 /** Resultado por categoría. Lo que no tiene categoría va al final, sin nombre. */
 export function cruzar(e, orden, m, id) {
   const filas = deMedicion(orden, m);
