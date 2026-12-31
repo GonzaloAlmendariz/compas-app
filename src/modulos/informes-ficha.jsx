@@ -84,7 +84,7 @@ export function InformesFicha({ calculo, ir }) {
   const personales = useMemo(() => personalesEnFicha(escritos ?? {}, calculo.productores), [escritos, calculo]);
   const enElPeriodo = calculo.productores.filter((p) => enPeriodo(p, visto)).length;
   const faltan = TEXTOS_FICHA.filter((t) => a.textos.includes(t.id) && !textos[t.id]?.trim()).map((t) => t.nombre.toLowerCase());
-  const cabeza = <><Encabezado titulo="Informes" /><Segmentado rotulo="Informe" opciones={[...Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre })), { id: "tabulados", nombre: "Tabulados" }, { id: "manual", nombre: "Manual" }]} valor={cual} alElegir={elegir} /></>;
+  const cabeza = <><Encabezado titulo="Informes" recorrido={m && ARCHIVOS[cual] ? "informesFicha" : undefined} /><Segmentado rotulo="Informe" opciones={[...Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre })), { id: "tabulados", nombre: "Tabulados" }, { id: "manual", nombre: "Manual" }]} valor={cual} alElegir={elegir} /></>;
   if (cual === "manual") return <div className="vista">{cabeza}<ManualDeFicha ficha={ficha} informe={informeFicha} poner={poner} ir={ir} /></div>;
   if (!m) return <div className="vista">{cabeza}<Vacio titulo={calculo.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados."}>{calculo.productores.length ? <Boton onClick={quitarFiltros}>Quitar filtros</Boton> : <Boton onClick={() => ir("archivo")}>Cargar registros</Boton>}</Vacio></div>;
   const alcance = <>{periodos.length > 0 && <Campo rotulo="Periodo"><FiltroPeriodo calculo={calculo} /></Campo>}
@@ -96,10 +96,10 @@ export function InformesFicha({ calculo, ir }) {
     <div className="vista">
       {cabeza}
       <div className="dos-columnas informes">
-        <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
+        <section className="bloque informes__previa" data-ayuda="previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
           {cual === "word" ? <Marco hoja={hoja}><Hoja m={previa} hoy={hoy} /></Marco> : cual === "lectura" ? <iframe className="informes__pagina" title="Página de resultados" sandbox="allow-scripts" srcDoc={escribirLecturaFicha(previa, hoy)} /> : <Laminas m={previa} hoy={hoy} de={laminasDelConsolidado} />}</section>
         <div className="columna">
-          <section className="bloque">
+          <section className="bloque" data-ayuda="descarga">
             <div className="bloque__titulo"><h2>{a.titulo}</h2><p>{a.detalle}</p></div>
             {alcance}
             {faltan.length > 0 && <p className="apagado">{cual === "word" ? `Sin texto de ${enLista(faltan)}. En el archivo queda señalado como pendiente.` : cual === "lectura" ? `Sin texto de ${enLista(faltan)}. La página omite ${faltan.length === 1 ? "esa parte" : "esas partes"}.` : `Sin texto de ${enLista(faltan)}. La presentación omite ${faltan.length === 1 ? "esa lámina" : "esas láminas"}.`}</p>}
@@ -107,7 +107,7 @@ export function InformesFicha({ calculo, ir }) {
               {cual === "word" && <>{enVisor() ? <Boton icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html")}>Descargar página para imprimir</Boton> : <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}<Boton icono={ChartColumn} onClick={async () => bajar(`graficos-evaluacion-${hoy}.zip`, comprimir(await imagenesDe(hoja.current.querySelector(".impreso"), m.ejemplo ? "Datos inventados." : "")), "application/zip")}>Descargar gráficos en PNG</Boton></>}
               <Boton icono={FolderDown} onClick={() => bajar(`informes-evaluacion-${hoy}.zip`, comprimir(Object.values(ARCHIVOS).map((x) => [`${x.archivo}-${hoy}.${x.ext}`, x.escribir(m, hoy)])), "application/zip")}>Descargar los {Object.keys(ARCHIVOS).length} en un .zip</Boton></div>
           </section>
-          <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Textos del equipo</h2></div>
+          <section className="bloque informes__textos" data-ayuda="textos"><div className="bloque__titulo"><h2>Textos del equipo</h2></div>
             {TEXTOS_FICHA.filter((t) => a.textos.includes(t.id)).map((t) => <CampoConCifras key={t.id} rotulo={t.nombre} filas={4} citas={citas} cifras={todas} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : ""} valor={textos[t.id] ?? ""} alCambiar={(x) => poner("textos", { [t.id]: x })} />)}</section>
           <Agrupados titulo="Formato"><Portada portada={informeFicha?.portada} alCambiar={(x) => poner("portada", x)} />
           <Aspecto deFicha aspecto={aspecto} conLogo alCambiar={(x) => poner("aspecto", x)} /></Agrupados>

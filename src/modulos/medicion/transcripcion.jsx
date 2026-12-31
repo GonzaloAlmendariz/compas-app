@@ -34,7 +34,7 @@ export function NuevaTranscripcion({ e, libres, ir, cerrar }) {
 }
 
 export function Transcripcion({ e, f, ir }) {
-  const [t, poner] = useSesion(`transcripcion.${f.id}`, VACIO, true), [persona, firmar] = useSesion("transcripcion.persona", e.revisor, true), [docs, ponerDocs] = useState([]), [cual, elegir] = useState(0), form = useRef(null), entrada = useRef(null);
+  const [t, poner] = useSesion(`transcripcion.${f.id}`, VACIO), [persona, firmar] = useSesion("transcripcion.persona", e.revisor, true), [docs, ponerDocs] = useState([]), [cual, elegir] = useState(0), form = useRef(null), entrada = useRef(null);
   const { enBlanco, fila, repetidas = {} } = t, { respuestas: r, calculadas } = conTablas(e, t.respuestas, repetidas), id = identificacion(e), tocan = porResponder(e, r, f), sin = tocan.filter((v) => limpio(r[v.id]) === "" && !enBlanco.includes(v.id) && v !== id), registro = registroDe(e, r, f), codigo = leer(id, r[id.id] ?? "").valor;
   const repetida = codigo ? f.filas.findIndex((x, i) => i !== fila && leer(id, x[id.id]).valor === codigo) : -1, falta = !persona.trim() ? "Falta la persona que transcribe" : !esAuto(id) && limpio(r[id.id]) === "" ? "Falta el código" : "";
   const responder = (v, x) => poner({ ...t, respuestas: { ...t.respuestas, [v.id]: x }, enBlanco: enBlanco.filter((y) => y !== v.id) }), primero = () => setTimeout(() => form.current?.querySelector(".transcribir__fila :is(input, select)")?.focus(), 0);

@@ -94,9 +94,9 @@ function useLineas(caja, e, visibles) {
 
 const GRANDE = 16; // desde aquí hacen falta un buscador y ver solo una parte
 export function Mapa({ e, orden, sel, acciones: a }) {
-  const [texto, buscar] = useSesion("mapa.texto", ""), [solo, verSolo] = useSesion("mapa.solo", false, true), grande = e.variables.length + e.indicadores.length > GRANDE;
+  const [texto, buscar] = useSesion("mapa.texto", ""), [solo, verSolo] = useSesion("mapa.solo", false), grande = e.variables.length + e.indicadores.length > GRANDE;
   const vista = grande ? vistaDelMapa(e, texto, sel, solo) : null, visibles = vista ? [...vista.variables, "/", ...vista.indicadores].join() : "", ve = (v) => !vista || vista.variables.has(v.id);
-  const [plegadas, plegar] = useSesion("mapa.secciones", {}, true), cerradas = vista ? new Set() : seccionesContraidas(e, plegadas, grande, sel), todas = (e.secciones ?? []).filter((s) => e.variables.some((v) => v.seccion === s.id)).map((s) => s.id);
+  const [plegadas, plegar] = useSesion("mapa.secciones", {}), cerradas = vista ? new Set() : seccionesContraidas(e, plegadas, grande, sel), todas = (e.secciones ?? []).filter((s) => e.variables.some((v) => v.seccion === s.id)).map((s) => s.id);
   const contraer = (ids, si) => { if (si && sel?.tipo === "v" && ids.includes(variableDe(e, sel.id)?.seccion)) a.elegir(null); plegar({ ...plegadas, ...Object.fromEntries(ids.map((id) => [id, si])) }); };
   const caja = useRef(null), lineas = useLineas(caja, e, `${visibles}|${[...cerradas]}`), [marcada, conectar] = useState(null), conectando = e.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e, false), entre = internas(e);
   // Lo que se acaba de añadir puede quedar fuera de la ventana

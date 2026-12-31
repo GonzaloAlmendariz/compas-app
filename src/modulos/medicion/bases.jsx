@@ -20,7 +20,7 @@ const sinNada = { variables: [] };
 
 /** Los registros y las otras bases que dicen algo de ellos, unidas por la columna que comparten. */
 export function Bases({ estudio: e, orden, rev, ir }) {
-  const [p, poner] = useSesion("bases.previa", null), [error, ponerError] = useState(""), entrada = useRef(null), para = useRef(null), l = useMemo(() => uniones(e, orden), [e, orden]);
+  const [p, poner] = useSesion("bases.previa", null, false), [error, ponerError] = useState(""), entrada = useRef(null), para = useRef(null), l = useMemo(() => uniones(e, orden), [e, orden]);
   const elegir = (x) => { para.current = x; entrada.current.click(); };
   const abrir = async (f) => {
     if (!f) return; ponerError(""); const que = para.current;
@@ -33,13 +33,13 @@ export function Bases({ estudio: e, orden, rev, ir }) {
   useSoltados(([f]) => { para.current = null; abrir(f); });
   return (
     <div className="vista">
-      <Encabezado titulo="Bases" detalle={l.length ? contar(l.length, "base relacionada", "bases relacionadas") : ""} />
+      <Encabezado titulo="Bases" detalle={l.length ? contar(l.length, "base relacionada", "bases relacionadas") : ""} recorrido={p ? undefined : "bases"} />
       <input ref={entrada} type="file" accept={ARCHIVOS} hidden aria-label="Archivo de la otra base" onChange={(x) => { abrir(x.target.files[0]); x.target.value = ""; }} />
       <Mapa e={e} orden={orden} l={l} ir={ir} />
       {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
       {!p && l.map((u) => <Relacionada key={u.base.id} e={e} u={u} rev={rev} ir={ir} elegir={elegir} />)}
       {p ? <section className="bloque" aria-label="Relacionar una base"><Previa e={e} p={p} poner={poner} /></section>
-        : <section className="bloque bases__nueva"><div className="bloque__titulo"><h2>Relacionar otra base</h2><p>Un archivo con preguntas distintas, como una lista de personas o de distritos. Se une por un código o un nombre que también está en los registros.</p></div><div className="botones"><Boton tipo={l.length ? "borde" : "principal"} icono={FileUp} onClick={() => elegir(null)}>Elegir archivo</Boton></div></section>}
+        : <section className="bloque bases__nueva" data-ayuda="nueva"><div className="bloque__titulo"><h2>Relacionar otra base</h2><p>Un archivo con preguntas distintas, como una lista de personas o de distritos. Se une por un código o un nombre que también está en los registros.</p></div><div className="botones"><Boton tipo={l.length ? "borde" : "principal"} icono={FileUp} onClick={() => elegir(null)}>Elegir archivo</Boton></div></section>}
     </div>
   );
 }
@@ -60,7 +60,7 @@ function cargarEn(e, { base, fuente }, previa) {
 function Mapa({ e, orden, l, ir }) {
   const n = orden.registros.filter((r) => !r.apartado).length, varios = limpio(e.varios) || "registros", ligas = new Set(l.map((u) => u.base.liga)), suyas = preguntasDe(e).filter((v) => !esAuto(v) && !ligas.has(v.id));
   return (
-    <section className={cx("mapa-bases", !l.length && "es-sola")} aria-label="Relación entre las bases">
+    <section className={cx("mapa-bases", !l.length && "es-sola")} aria-label="Relación entre las bases" data-ayuda="mapa">
       <article className="base-caja base-caja--centro" style={{ gridRow: `1 / span ${Math.max(1, l.length)}` }}>
         <h2>{mayuscula(varios)}</h2><p className="base-caja__n"><b>{n.toLocaleString("en-US")}</b> {n === 1 ? limpio(e.uno) || "registro" : varios}</p>
         <Preguntas l={suyas} />
@@ -87,7 +87,7 @@ function Relacionada({ e, u, rev, ir, elegir }) {
   ].filter(Boolean);
   const nombra = (c) => cambiarEstudio((x) => ({ bases: x.bases.map((y) => (y.id === b.id ? { ...y, ...c } : y)) }), "", `base.${b.id}`);
   return (
-    <section className="bloque" aria-label={b.nombre}>
+    <section className="bloque" aria-label={b.nombre} data-ayuda="relacionada">
       <div className="bloque__titulo bloque__titulo--accion"><div><h2>{b.nombre}</h2><p>Se relaciona por {liga}</p></div>
         <div className="botones"><Boton icono={Plus} className="boton--compacto" aria-label={`Añadir un archivo a ${b.nombre}`} onClick={() => elegir({ base: b.id })}>Añadir archivo</Boton><Boton className="boton--compacto" aria-label={`Quitar ${b.nombre}`} motivo={usos.length ? `La ${usos.length === 1 ? "usa" : "usan"} ${usos.slice(0, 2).join(" y ")}${usos.length > 2 ? ` y ${usos.length - 2} más` : ""}` : ""} onClick={() => cambiarEstudio((x) => sinBase(x, b), `${b.nombre} ya no está relacionada`)}>Quitar</Boton></div></div>
       <ul className="bases__hechos">{hechos.map(([t, a]) => <li key={t}><span>{t}</span>{a && <Boton tipo="enlace" onClick={() => ir(a)}>Revisar</Boton>}</li>)}</ul>

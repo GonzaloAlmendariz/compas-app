@@ -7,7 +7,7 @@ import { contar } from "../../../textos/formatos.js";
 import { Boton } from "../../../ui/piezas.jsx";
 
 export function Observaciones({ e, abrir }) {
-  const [omitidas, omitir] = useSesion("formulario.omitidas", [], true), todas = observaciones(e), l = todas.filter((x) => !omitidas.includes(`${x.id}|${x.texto}`)), fuera = todas.length - l.length;
+  const [omitidas, omitir] = useSesion("formulario.omitidas", []), todas = observaciones(e), l = todas.filter((x) => !omitidas.includes(`${x.id}|${x.texto}`)), fuera = todas.length - l.length;
   if (!l.length) return null;
   const de = (id) => { const v = variableDe(e, id); if (v) return { v, abre: id }; const r = repeticionesDe(e).find((x) => x.preguntas.some((p) => p.id === id)); return { v: r.preguntas.find((p) => p.id === id), abre: r.veces }; };
   return <details className="mas-ajustes observa"><summary>{contar(l.length, "observación sobre las preguntas", "observaciones sobre las preguntas")}</summary><div><ul>
