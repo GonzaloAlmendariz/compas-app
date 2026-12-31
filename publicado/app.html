@@ -23750,7 +23750,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       if (!veces2 || veces2 < dentro4.length * 0.8 || new Set(dentro4.map(clave)).size < dentro4.length * 0.8 || dentro4.length < (u - i2 + 1) * 0.6) continue;
       const siguen = filas2.slice(u + 1), cola = siguen.slice(Math.max(0, siguen.findIndex((f) => !TOTAL.test(clave(f.find((x2) => limpio(x2))))))), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n3 / 2)) ? cola.filter(llenas) : [];
       const nadieLoRepite = () => filas2[0].every((x2, c) => !limpio(x2) || !/\d/.test(limpio(x2)) && filas2.slice(1).every((f) => clave(f[c]) !== clave(x2)));
-      const otra = !envios && i2 === 1 && veces2 > 2 && (l[0] ? !/\d/.test(l[0]) && llenas(filas2[0]) > n3 / 2 : llenas(filas2[0]) > 0 && nadieLoRepite());
+      const otra = !envios && i2 === 1 && (l[0] ? veces2 > 2 && !/\d/.test(l[0]) && llenas(filas2[0]) > n3 / 2 : veces2 > 5 && nadieLoRepite());
       return /* @__PURE__ */ new Set([...otra ? [filas2[0]] : [], ...pie]);
     }
     return /* @__PURE__ */ new Set();
@@ -24176,7 +24176,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   // src/datos/por-medicion.js
   var POR_MEDICION = ", con una fila por medición";
   var MOMENTO = "Medición";
-  function leer3({ nombra: nombra2, esId }, filas2) {
+  var deUnaVariable = (e3) => {
+    const s = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean)), con2 = (x2) => s.has(clave(x2));
+    return (x2) => con2(x2) && Boolean(momentoEn(x2));
+  };
+  function leer3({ nombra: nombra2, esId, propia: propia2 }, filas2) {
     for (let i2 = 0; i2 < Math.min(12, filas2.length); i2++) {
       const f = filas2[i2], arriba = filas2[i2 - 1] ?? [], id = f.findIndex((x2) => limpio(x2) && esId(x2));
       if (id < 0) continue;
@@ -24189,7 +24193,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         return actual;
       });
       const columnas = f.map((x2, j) => {
-        if (!limpio(x2) || j === id) return null;
+        if (!limpio(x2) || j === id || propia2(x2)) return null;
         const propio = momentoEn(x2);
         return encima[j] ? { j, momento: encima[j], resto: limpio(x2) } : propio?.resto && nombra2(propio.resto) ? { j, ...propio } : null;
       }).filter(Boolean);
@@ -24199,7 +24203,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     }
     return null;
   }
-  function conColumnasPorMedicion(e3, hojas2, reconoce = { nombra: nombraUna(e3), esId: esDelCodigo(e3) }) {
+  function conColumnasPorMedicion(e3, hojas2, reconoce = { nombra: nombraUna(e3), esId: esDelCodigo(e3), propia: deUnaVariable(e3) }) {
     return [...hojas2.flatMap((h) => {
       const x2 = leer3(reconoce, h.filas);
       if (!x2) return [];
@@ -24211,7 +24215,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       return [{ nombre: `${h.nombre}${POR_MEDICION}`, deHojas: h.deHojas ?? [h.nombre], filas: [...h.filas.slice(0, i2).filter((f) => f.filter((y) => limpio(y)).length === 1 && !momentoEn(f.find((y) => limpio(y)))), [...comunes.map((j) => h.filas[i2][j]), ...restos.map(([, t]) => t), MOMENTO], ...filas2] }];
     }), ...hojas2];
   }
-  var conColumnasPorMedicionSinEstandar = (hojas2) => conColumnasPorMedicion(null, hojas2, { nombra: (x2) => limpio(x2).length > 2, esId: (x2) => /^(codigo|cod|id|folio|n[°º]|numero)\b/.test(clave(x2)) });
+  var conColumnasPorMedicionSinEstandar = (hojas2) => conColumnasPorMedicion(null, hojas2, { nombra: (x2) => limpio(x2).length > 2, propia: (x2) => /^\d+$/.test(momentoEn(x2)?.momento ?? ""), esId: (x2) => /^(codigo|cod|id|folio|n[°º]|numero)\b/.test(clave(x2)) });
 
   // src/datos/separadas.js
   var MARCA = /^(1|1\.0|true|verdadero|si|yes|x|✓|marcado)$/;
@@ -32171,6 +32175,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   }
   function enPasos(filas2, listas, texto5) {
     const nombres = new Set(filas2.map((f) => f.name?.toLowerCase())), numeros2 = new Set(filas2.filter((f) => /^(integer|decimal|range)$/i.test(f.type)).map((f) => f.name)), varias2 = new Map(filas2.map((f) => [f, /^select_multiple\s+(\S+)/i.exec(f.type)]).filter(([, m]) => m && listas[m[1]]).map(([f, m]) => [f.name, { f, l: listas[m[1]] }]));
+    for (const f of filas2) if (/^calculate$/i.test(f.type) && new RegExp(`^sum\\s*\\(\\s*${V}\\s*\\)$`, "i").test(pelar(f.calculation ?? ""))) numeros2.add(f.name);
     const out = [], hechos2 = /* @__PURE__ */ new Map();
     let repite = 0;
     const nuevo = (base) => {
@@ -32278,6 +32283,39 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     }
     for (const f of out) if (juntados.has(f.name)) f.juntado = "si";
     return out;
+  }
+  var PARTE = new RegExp(`\\bsum\\s*\\(\\s*${V}\\s*\\)|\\bcount\\s*\\(\\s*${V}\\s*(\\[[^[\\]]*\\])?\\s*\\)`, "gi");
+  function conResumenes2(filas2, esResumen, texto5) {
+    const nombres = new Set(filas2.map((f) => f.name?.toLowerCase())), dentro4 = /* @__PURE__ */ new Map(), veces2 = /* @__PURE__ */ new Map(), pila = [];
+    for (const f of filas2) {
+      if (/^begin[ _]repeat/i.test(f.type)) {
+        pila.push(f.name);
+        veces2.set(f.name, new RegExp(`^${V}$`).exec((f.repeat_count ?? "").trim())?.[1]);
+      } else if (/^end[ _]repeat/i.test(f.type)) pila.pop();
+      else if (pila.length && f.name) dentro4.set(f.name, pila.at(-1));
+    }
+    const hechos2 = /* @__PURE__ */ new Map();
+    let n3 = 0;
+    return filas2.flatMap((f) => {
+      if (/^begin[ _]repeat/i.test(f.type)) n3++;
+      if (/^end[ _]repeat/i.test(f.type)) n3--;
+      if (n3 || !/^calculate$/i.test(f.type) || !f.calculation || esResumen(f.calculation)) return [f];
+      const pasos2 = [], calculation = f.calculation.replace(PARTE, (t, x2, g, si2) => {
+        if (g && !si2) return veces2.get(g) ? `\${${veces2.get(g)}}` : t;
+        if (x2 ? !dentro4.has(x2) : !veces2.has(g)) return t;
+        if (si2 && pelar(f.calculation) === t.trim()) return t;
+        if (!hechos2.has(t)) {
+          let k = 1;
+          while (nombres.has(`${f.name}_resumen_${k}`.toLowerCase())) k++;
+          const name = `${f.name}_resumen_${k}`;
+          nombres.add(name.toLowerCase());
+          hechos2.set(t, name);
+          pasos2.push({ type: "calculate", name, label: `${texto5(f) || f.name}, resumen`, calculation: t, esPaso: true });
+        }
+        return `\${${hechos2.get(t)}}`;
+      });
+      return [...pasos2, calculation === f.calculation ? f : { ...f, calculation }];
+    });
   }
   var CUENTA = new RegExp(`^count\\s*\\(\\s*${V}\\s*\\[(.*)\\]\\s*\\)$`, "is");
   function conCuentas(filas2) {
@@ -32590,8 +32628,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     return new RegExp(`^sum\\s*\\(\\s*${V}\\s*\\)$`, "i").exec(dentro4.trim())?.[1] ?? null;
   };
   var repiteA = (t) => {
-    const s = pelar(t), m = new RegExp(`^(?:${V}|coalesce\\s*\\(\\s*${V}\\s*,\\s*(?:0|''|"")\\s*\\)|jr:choice-name\\s*\\(\\s*${V}\\s*,\\s*(['"])\\s*${V}\\s*\\4\\s*\\))$`, "i").exec(s);
-    return !m || m[3] && m[3] !== m[5] ? null : m[1] ?? m[2] ?? m[3];
+    const s = pelar(t), m = new RegExp(`^(?:${V}|number\\s*\\(\\s*${V}\\s*\\)|coalesce\\s*\\(\\s*${V}\\s*,\\s*(?:0|''|"")\\s*\\)|jr:choice-name\\s*\\(\\s*${V}\\s*,\\s*(['"])\\s*${V}\\s*\\5\\s*\\))$`, "i").exec(s);
+    return !m || m[4] && m[4] !== m[6] ? null : m[1] ?? m[2] ?? m[3] ?? m[4];
   };
   var RESPONDIO = new RegExp(`^(?:${V}\\s*!=\\s*(?:''|"")|string-length\\s*\\(\\s*${V}\\s*\\)\\s*(?:>\\s*0|!=\\s*0|>=\\s*1))$`, "i");
   var UNO_O_CERO = /^if\s*\((.*),\s*1\s*,\s*0\s*\)$/is;
@@ -32810,7 +32848,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       sumables2.set(f.name, { r: r2, p: p2, ...p2.clase === "entero" && { de: id, maximo: p2.maximo, decimales: p2.decimales } });
       return true;
     };
-    const filas2 = desplegar(enPasos(despuesDeLoQueUsan(conCuentas(deKobo(tabla3(encuesta).map((f) => ({ ...f, type: tipoDe2(f.type ?? ""), ...f.relevant && { relevant: sinSiempre(f.relevant) }, ...f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) } })), omitir, listas))), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas2);
+    const filas2 = desplegar(enPasos(despuesDeLoQueUsan(conCuentas(conResumenes2(deKobo(tabla3(encuesta).map((f) => ({ ...f, type: tipoDe2(f.type ?? ""), ...f.relevant && { relevant: sinSiempre(f.relevant) }, ...f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) } })), omitir, listas), (t) => leerSuma(t) !== null, (f) => enPrincipal(f, "label", idioma)))), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas2);
     const consiente = consentimientoEn(filas2, listas, (f) => enPrincipal(f, "label", idioma));
     if (consiente) {
       const { fila: f, si: si2, no: no2 } = consiente, id = nombrar2(f.name, usados2);

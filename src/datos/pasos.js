@@ -23,6 +23,7 @@ function separarPor(t, s) { let n = 0, c = ""; for (let i = 0; i < t.length; i++
 /** @param listas opciones de cada lista, para contar las marcadas @param texto rótulo de una fila @returns las filas con los pasos que hicieron falta */
 export function enPasos(filas, listas, texto) {
   const nombres = new Set(filas.map((f) => f.name?.toLowerCase())), numeros = new Set(filas.filter((f) => /^(integer|decimal|range)$/i.test(f.type)).map((f) => f.name)), varias = new Map(filas.map((f) => [f, /^select_multiple\s+(\S+)/i.exec(f.type)]).filter(([, m]) => m && listas[m[1]]).map(([f, m]) => [f.name, { f, l: listas[m[1]] }]));
+  for (const f of filas) if (/^calculate$/i.test(f.type) && new RegExp(`^sum\\s*\\(\\s*${V}\\s*\\)$`, "i").test(pelar(f.calculation ?? ""))) numeros.add(f.name);
   const out = [], hechos = new Map(); let repite = 0;
   const nuevo = (base) => { let n = 1; while (nombres.has(`${base}_${n}`.toLowerCase())) n++; nombres.add(`${base}_${n}`.toLowerCase()); return `${base}_${n}`; };
   const anadir = (calculation, f, rotulo) => { if (hechos.has(calculation)) return hechos.get(calculation); const name = nuevo(`${f.name}_paso`); out.push({ type: "calculate", name, label: rotulo, calculation, esPaso: true }); hechos.set(calculation, name); numeros.add(name); return name; };
@@ -67,6 +68,24 @@ export function enPasos(filas, listas, texto) {
   return out;
 }
 
+const PARTE = new RegExp(`\\bsum\\s*\\(\\s*${V}\\s*\\)|\\bcount\\s*\\(\\s*${V}\\s*(\\[[^[\\]]*\\])?\\s*\\)`, "gi");
+/** "sum(${ingreso}) div ${personas}": el resumen de lo que se repite pasa a su propio cálculo, y la cuenta lo usa. "count(${persona})" es la pregunta que dice cuántas veces. esResumen: si toda la cuenta ya es un resumen. */
+export function conResumenes(filas, esResumen, texto) {
+  const nombres = new Set(filas.map((f) => f.name?.toLowerCase())), dentro = new Map(), veces = new Map(), pila = [];
+  for (const f of filas) { if (/^begin[ _]repeat/i.test(f.type)) { pila.push(f.name); veces.set(f.name, new RegExp(`^${V}$`).exec((f.repeat_count ?? "").trim())?.[1]); } else if (/^end[ _]repeat/i.test(f.type)) pila.pop(); else if (pila.length && f.name) dentro.set(f.name, pila.at(-1)); }
+  const hechos = new Map(); let n = 0;
+  return filas.flatMap((f) => {
+    if (/^begin[ _]repeat/i.test(f.type)) n++; if (/^end[ _]repeat/i.test(f.type)) n--;
+    if (n || !/^calculate$/i.test(f.type) || !f.calculation || esResumen(f.calculation)) return [f];
+    const pasos = [], calculation = f.calculation.replace(PARTE, (t, x, g, si) => {
+      if (g && !si) return veces.get(g) ? `\${${veces.get(g)}}` : t; if (x ? !dentro.has(x) : !veces.has(g)) return t;
+      if (si && pelar(f.calculation) === t.trim()) return t; // ya es solo eso
+      if (!hechos.has(t)) { let k = 1; while (nombres.has(`${f.name}_resumen_${k}`.toLowerCase())) k++; const name = `${f.name}_resumen_${k}`; nombres.add(name.toLowerCase()); hechos.set(t, name); pasos.push({ type: "calculate", name, label: `${texto(f) || f.name}, resumen`, calculation: t, esPaso: true }); }
+      return `\${${hechos.get(t)}}`;
+    });
+    return [...pasos, calculation === f.calculation ? f : { ...f, calculation }];
+  });
+}
 const CUENTA = new RegExp(`^count\\s*\\(\\s*${V}\\s*\\[(.*)\\]\\s*\\)$`, "is");
 /** "count(${persona}[${edad} < 5])" cuenta dentro de lo que se repite: se escribe como un 1 o 0 en cada vuelta y su suma. */
 export function conCuentas(filas) {

@@ -43,6 +43,8 @@ test("no se parte una hoja cuyas columnas o respuestas solo mencionan un momento
   const F = [["H-001", "Ribera", "Hierve", "Antes"], ["H-002", "Cumbre", "Clora", "Después"], ["H-003", "Cumbre", "Clora", "Antes"], ["H-004", "Cumbre", "Clora", "Después"]];
   for (const c of ["Lavado de manos", "Etapa"]) assert.equal((await leerPrevia(E, xlsx([["Código", "Región", "Tratamiento del agua", c], ...F]))).corte, null);
   assert.equal((await leerPrevia(E, xlsx([["Código", "Región", "Tratamiento del agua final"], ...F.map((f) => f.slice(0, 3))]))).hojas.length, 1);
+  const peso = (id, nombre) => ({ ...E.variables.find((v) => v.clase === "entero"), id, nombre, pregunta: nombre, minimo: 0, maximo: 200 }), K = { ...E, variables: [...E.variables, peso("p1", "Peso inicial"), peso("p2", "Peso final")] };
+  const k = await leerPrevia(K, xlsx([["Código", "Región", "Tratamiento del agua", "Peso inicial", "Peso final"], ...F.map((f) => [...f.slice(0, 3), 50, 55])])); assert.equal(k.hojas.length, 1); assert.ok(k.columnas.p1 >= 0 && k.columnas.p2 >= 0);
   assert.equal(momentoEn("Litros al día"), null); assert.deepEqual(momentoEn("LB_Litros al día"), { momento: "Línea base", resto: "Litros al día" }); assert.equal(momentoEn("De línea base a cierre"), null);
 });
 test("Fuentes avisa que un código se repite por año", async () => {

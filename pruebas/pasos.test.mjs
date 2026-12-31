@@ -38,3 +38,13 @@ test("al azar: el formulario ajeno y el que descarga Compás calculan lo mismo",
   }
   assert.ok(leidos > total * 0.6, `${leidos} de ${total}`);
 });
+test("resúmenes dentro de una cuenta: ingreso por persona y proporción de menores, con dos personas a mano", () => {
+  const cab = [...CAB, "repeat_count"], x = leerXlsform([{ nombre: "survey", filas: [cab, entero("n"), entero("otros"), ["begin_repeat", "per", "Persona", "", "", "", "${n}"], entero("edad"), entero("ing"), ["end_repeat"],
+    cuenta("por_persona", "(sum(${ing}) + ${otros}) div count(${per})"), cuenta("menores", "if(${n} != '', count(${per}[${edad} < 15]) div ${n}, '')"), cuenta("anual", "sum(${ing}) * 12"), cuenta("cuantos", "count(${per})"), cuenta("copia", "number(${otros})"), cuenta("total", "sum(${ing})")] }, { nombre: "choices", filas: choices }]);
+  assert.deepEqual(x.preguntas.map((p) => p.variable.id), ["n", "otros", "por_persona_resumen_1", "por_persona_paso_1", "por_persona", "menores_resumen_1", "menores", "anual", "total"]);
+  const e = estudio(x); e.indicadores.push(...["por_persona", "menores", "anual", "total"].map((num, k) => ({ id: `usa_${k}`, nombre: `Uso ${k}`, tipo: "promedio", une: "todas", cond: [], base: [], num, den: null, meta: null, origen: "" })));
+  const h = xlsform(e, "1")[0].filas, c = Object.fromEntries(h[0].map((t, k) => [t, k])), z = h.findIndex((f) => f[0] === "end_repeat"), v = { n: "2", otros: "50" }, gente = [{ edad: "10", ing: "100" }, { edad: "30", ing: "300" }];
+  for (const f of h.slice(0, z)) if (f[0] === "calculate") for (const g of gente) g[f[1]] = String(evaluar(f[c.calculation], (n) => g[n] ?? v[n] ?? ""));
+  for (const f of h.slice(z)) if (f[0] === "calculate") v[f[1]] = String(evaluar(f[c.calculation], (n) => (n in gente[0] ? gente.map((g) => g[n]) : v[n] ?? "")));
+  assert.deepEqual([v.por_persona, v.menores, v.anual, v.total].map(Number), [225, 0.5, 4800, 400]); // (100 + 300 + 50) ÷ 2, 1 de 2, 400 × 12
+});

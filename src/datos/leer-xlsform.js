@@ -3,7 +3,7 @@
 // 1. Entran las preguntas que se pueden calcular: una opción, varias opciones, números y cálculos entre dos números. También los indicadores que el formulario ya calcula con 1 y 0.
 // 2. Lo demás se informa con su motivo. Nada se descarta en silencio.
 // 3. De una condición o un límite se toma lo que Compás puede representar. Si no se entiende, la pregunta entra sin él y se avisa.
-import { conCuentas, despuesDeLoQueUsan, enPasos } from "./pasos.js";
+import { conCuentas, conResumenes, despuesDeLoQueUsan, enPasos } from "./pasos.js";
 import { choques, distinta } from "./de-estudio.js";
 import { consentimientoEn, sinConsentir } from "./consentimiento.js";
 import { desplegar, gruposDeNumero } from "./desplegar.js";
@@ -107,7 +107,7 @@ function ponerPuntos(partes, total, nombres) {
 /** Un resumen de lo que se repite: "sum(${x})", solo o dentro de un "if" que espera a que se responda cuántas veces. El nombre de x, o null. */
 const leerSuma = (t) => { const s = pelar(t.trim()), dentro = SI_HAY.exec(s)?.[1].replace(/^.*?,\s*(?=sum\s*\()/is, "") ?? s; return new RegExp(`^sum\\s*\\(\\s*${V}\\s*\\)$`, "i").exec(dentro.trim())?.[1] ?? null; };
 /** Un cálculo que solo repite una respuesta: su texto, con jr:choice-name, o ella misma. El nombre de la pregunta, o null. */
-const repiteA = (t) => { const s = pelar(t), m = new RegExp(`^(?:${V}|coalesce\\s*\\(\\s*${V}\\s*,\\s*(?:0|''|"")\\s*\\)|jr:choice-name\\s*\\(\\s*${V}\\s*,\\s*(['"])\\s*${V}\\s*\\4\\s*\\))$`, "i").exec(s); return !m || (m[3] && m[3] !== m[5]) ? null : m[1] ?? m[2] ?? m[3]; };
+const repiteA = (t) => { const s = pelar(t), m = new RegExp(`^(?:${V}|number\\s*\\(\\s*${V}\\s*\\)|coalesce\\s*\\(\\s*${V}\\s*,\\s*(?:0|''|"")\\s*\\)|jr:choice-name\\s*\\(\\s*${V}\\s*,\\s*(['"])\\s*${V}\\s*\\5\\s*\\))$`, "i").exec(s); return !m || (m[4] && m[4] !== m[6]) ? null : m[1] ?? m[2] ?? m[3] ?? m[4]; };
 const RESPONDIO = new RegExp(`^(?:${V}\\s*!=\\s*(?:''|"")|string-length\\s*\\(\\s*${V}\\s*\\)\\s*(?:>\\s*0|!=\\s*0|>=\\s*1))$`, "i");
 const UNO_O_CERO = /^if\s*\((.*),\s*1\s*,\s*0\s*\)$/is;
 
@@ -217,7 +217,7 @@ export function leerXlsform(hojas) {
     if (p.clase === "entero") { Object.assign(p, codigosDe(f.constraint ?? "", p)); avisoDeLimites(f, p); }
     if (abre.cond.length) Object.assign(p, conSaltos({}, abre.cond, abre.alguna)); usados.push(id); r.preguntas.push(p); sumables.set(f.name, { r, p, ...(p.clase === "entero" && { de: id, maximo: p.maximo, decimales: p.decimales }) }); return true;
   };
-  const filas = desplegar(enPasos(despuesDeLoQueUsan(conCuentas(deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? ""), ...(f.relevant && { relevant: sinSiempre(f.relevant) }), ...(f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) }) })), omitir, listas))), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas);
+  const filas = desplegar(enPasos(despuesDeLoQueUsan(conCuentas(conResumenes(deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? ""), ...(f.relevant && { relevant: sinSiempre(f.relevant) }), ...(f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) }) })), omitir, listas), (t) => leerSuma(t) !== null, (f) => enPrincipal(f, "label", idioma)))), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas);
   // "¿Acepta participar?" no es un dato del estudio: abre el formulario, y quien no acepta no entra a la base
   const consiente = consentimientoEn(filas, listas, (f) => enPrincipal(f, "label", idioma));
   if (consiente) { const { fila: f, si, no } = consiente, id = nombrar(f.name, usados); usados.push(id);

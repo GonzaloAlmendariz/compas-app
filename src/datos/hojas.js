@@ -77,7 +77,7 @@ function ajenas(filas, envios) {
     if (!veces || veces < dentro.length * 0.8 || new Set(dentro.map(clave)).size < dentro.length * 0.8 || dentro.length < (u - i + 1) * 0.6) continue; // un código está en casi todas las filas; una respuesta como "op1", no siempre
     const siguen = filas.slice(u + 1), cola = siguen.slice(Math.max(0, siguen.findIndex((f) => !TOTAL.test(clave(f.find((x) => limpio(x))))))), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n / 2)) ? cola.filter(llenas) : [];
     const nadieLoRepite = () => filas[0].every((x, c) => !limpio(x) || (!/\d/.test(limpio(x)) && filas.slice(1).every((f) => clave(f[c]) !== clave(x)))); // la segunda línea de un encabezado
-    const otra = !envios && i === 1 && veces > 2 && (l[0] ? !/\d/.test(l[0]) && llenas(filas[0]) > n / 2 : llenas(filas[0]) > 0 && nadieLoRepite());
+    const otra = !envios && i === 1 && (l[0] ? veces > 2 && !/\d/.test(l[0]) && llenas(filas[0]) > n / 2 : veces > 5 && nadieLoRepite());
     return new Set([...(otra ? [filas[0]] : []), ...pie]);
   }
   return new Set();

@@ -29,7 +29,7 @@ test("la vista previa avisa que faltan los encabezados", async () => {
 test("un segundo encabezado, las firmas y la leyenda no son registros, y un registro incompleto sí", async () => {
   const V = ["", "", "", ""], n = async (...filas) => { const p = await leerPrevia(E, csv(C, ...filas)); return [de(p).length, p.hoja.totales]; };
   assert.deepEqual(await n(["Code", "Region", "Water treatment", "Container"], ...F), [4, 1]); assert.deepEqual(await n(...F, V, ["Elaborado por:", "Ana", "", ""], ["Fecha:", "12/03/2026", "", ""]), [4, 2]);
-  assert.deepEqual(await n(["", "", "antes de beber", "donde guarda"], ...F), [4, 1]); assert.deepEqual(await n(["", "Ribera", "Hierve", ""], ...F), [5, 0]);
+  const G = [...F, ...F.map((f, i) => [`H-01${i}`, ...f.slice(1)])]; assert.deepEqual(await n(["", "", "antes de beber", "donde guarda"], ...G), [8, 1]); assert.deepEqual(await n(["", "Ladera", "Filtra", ""], ...F), [5, 0]); assert.deepEqual(await n(["", "Ribera", "Hierve", ""], ...F), [5, 0]);
   assert.deepEqual(await n(...F, V, ["Leyenda", "", "", ""], ["1", "Hierve", "", ""]), [4, 2]);
   assert.deepEqual(await n(...F, V, ["", "Ribera", "Hierve", "Con tapa"]), [5, 0]); assert.deepEqual(await n(...F, V, ["HX-05", "Ribera", "", ""]), [5, 0]); assert.deepEqual(await n(...F, ["por asignar", "Ribera", "", ""]), [5, 0]);
 });
