@@ -17,7 +17,7 @@ import { Boton, Campo } from "../../ui/piezas.jsx";
 import { bajar } from "../descargas.jsx";
 import { Aspecto } from "./aspecto.jsx";
 import { Muestra } from "./muestra.jsx";
-import { Lista, paginaDe, Tabla, Texto } from "./impreso.jsx";
+import { Indice, Lista, paginaDe, Tabla, Texto } from "./impreso.jsx";
 import { tonos } from "./vista-informe.jsx";
 
 /** P: objeto de planDeMedicion() */
@@ -25,7 +25,7 @@ function Hoja({ P, hoy }) {
   const t = tablasDelPlan(P), propia = P.aspecto.color ? { "--i-marca": `#${colorLegible(P.aspecto.color)}` } : {};
   return (
     <article className="impreso" style={{ ...tonos(P.aspecto), ...propia }}>
-      <header className="impreso__portada">{P.aspecto.logo && <img src={urlDeLogo(P.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{P.tipo}</p><h2>{P.estudio}</h2><p>{[P.autor, fecha(hoy), P.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header>
+      <header className="impreso__portada">{P.aspecto.logo && <img src={urlDeLogo(P.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{P.tipo}</p><h2>{P.estudio}</h2><p>{[P.autor, fecha(hoy), P.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
       <section><h3>Objetivos y alcance</h3><Texto t={P.textos.objetivos} id="objetivos" /></section>
       <section><h3>Indicadores</h3><Tabla filas={t.indicadores} />{P.fijada && <p className="nota">{definicionFijada(P)}</p>}</section>
       <section><h3>Fuentes</h3>{t.fuentes ? <Tabla filas={t.fuentes} /> : <p>No hay fuentes previstas.</p>}</section>

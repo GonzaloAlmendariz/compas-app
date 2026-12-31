@@ -14,7 +14,7 @@ import { fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Vacio } from "../../ui/piezas.jsx";
 import { bajar } from "../descargas.jsx";
 import { Aspecto } from "./aspecto.jsx";
-import { Figura, Lista, paginaDe, Tabla } from "./impreso.jsx";
+import { Indice, Figura, Lista, paginaDe, Tabla } from "./impreso.jsx";
 import { tonos } from "./vista-informe.jsx";
 
 /** F: objeto de fichas() */
@@ -22,7 +22,7 @@ function Hoja({ F, hoy }) {
   const propia = F.aspecto.color ? { "--i-marca": `#${colorLegible(F.aspecto.color)}` } : {}, fin = F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : "";
   return (
     <article className="impreso" style={{ ...tonos(F.aspecto), ...propia }}>
-      <header className="impreso__portada">{F.aspecto.logo && <img src={urlDeLogo(F.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{F.tipo}</p><h2>{F.estudio}</h2><p>{[F.autor, fecha(hoy), F.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header>
+      <header className="impreso__portada">{F.aspecto.logo && <img src={urlDeLogo(F.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{F.tipo}</p><h2>{F.estudio}</h2><p>{[F.autor, fecha(hoy), F.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
       <section><h3>Cifras por {F.cruce.toLowerCase()}{fin}</h3>{comparativo(F).map((t, i) => <Tabla key={i} filas={t} />)}{notaComparativo(F) && <p className="nota">{notaComparativo(F)}</p>}</section>
       {F.fichas.map((x) => { const b = barrasDeFicha(x); return (
         <section className="pagina" key={x.nombre}><h3>{x.nombre}</h3><Tabla filas={filasDeFicha(F, x)} anchos={F.dos ? [25, 13, 13, 10, 13, 12, 14] : [34, 16, 16, 16, 18]} /><p className="nota">{NOTA_FICHA(F)}</p>

@@ -1,4 +1,5 @@
 // Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
+import { useLayoutEffect, useRef, useState } from "react";
 import { NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_FUENTES, NOTA_INFORMADAS, NOTA_INICIO, fijadosEnTexto, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMuestreo, filasDeMismos, filasDeSeguimiento, filasPorFuente, hayAvance, masEfecto, notaDeOmitidas, porBase, repartirCruces, resumenDe, soloRepite, tablaInformadas, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "../../datos/panorama.js";
 import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
@@ -16,6 +17,14 @@ export function Tabla({ filas: [cab, ...filas], lineas, anchos, fondo }) {
 }
 export const Lista = ({ de }) => <ul>{de.map((x) => <li key={x}>{x}</li>)}</ul>;
 export const Figura = ({ texto, ...g }) => <figure role="img" aria-label={texto}><div aria-hidden="true"><Grafico {...g} /></div></figure>;
+
+/** Índice con enlaces, tomado de los títulos que ya están en el informe. En el PDF y en la página descargada los enlaces funcionan solos. En la vista previa se desplaza sin cambiar la dirección de la app. */
+export function Indice() {
+  const nav = useRef(null), [titulos, poner] = useState([]), de = () => [...nav.current.closest(".impreso").querySelectorAll("section h3")];
+  useLayoutEffect(() => { const l = de().map((h, i) => { h.id = `parte-${i + 1}`; return h.textContent; }); if (l.join("\n") !== titulos.join("\n")) poner(l); });
+  const llevar = (x, i) => { x.preventDefault(); const h = de()[i]; h.tabIndex = -1; h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); };
+  return <nav ref={nav} className="impreso__indice" aria-label="Índice del informe" hidden={titulos.length < 4}><p>Índice</p><ol>{titulos.map((t, i) => <li key={i}><a href={`#parte-${i + 1}`} onClick={(x) => llevar(x, i)}>{t}</a></li>)}</ol></nav>;
+}
 
 function DelIndicador({ m, varias }) {
   const { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], mismos = m.mismos && filasDeMismos(m, nombres);
@@ -49,7 +58,7 @@ export function Impreso({ m, hoy }) {
   const t = m.textos, L = m.indicadores, propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
   return (
     <article className="impreso" style={{ ...tonos(m.aspecto), ...propia }}>
-      <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2>{L.map((x) => <p key={x.id}>{x.indicador}</p>)}<p>{[m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header>
+      <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2>{L.map((x) => <p key={x.id}>{x.indicador}</p>)}<p>{[m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
       <section><h3>Resumen ejecutivo</h3>{!m.varias && <p>{m.oraciones.join(" ")}</p>}<Tabla filas={filasDeSeguimiento(m)} />{notaDeOmitidas(m) && <p className="nota">{notaDeOmitidas(m)}</p>}{hayAvance(m) && <p className="nota">{NOTA_AVANCE}</p>}<Texto t={t.resumen} id="resumen" /></section>
       <section><h3>Objetivos y alcance</h3><Texto t={t.objetivos} id="objetivos" /></section>
       <section><h3>Metodología</h3>

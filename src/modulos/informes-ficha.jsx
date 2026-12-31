@@ -23,7 +23,7 @@ import { Segmentado } from "../ui/segmentado.jsx";
 import { bajar } from "./descargas.jsx";
 import { Aspecto } from "./medicion/aspecto.jsx";
 import { ManualDeFicha } from "./medicion/manual.jsx";
-import { Figura, Lista, paginaDe, Tabla, Texto } from "./medicion/impreso.jsx";
+import { Indice, Figura, Lista, paginaDe, Tabla, Texto } from "./medicion/impreso.jsx";
 import { Laminas, tonos } from "./medicion/vista-informe.jsx";
 import { FiltroPeriodo, usePeriodo } from "./periodo.jsx";
 import { filtrarLista } from "./resultados.jsx";
@@ -31,7 +31,7 @@ import { nombresDe } from "../dominio/ficha.js";
 
 const OOXML = "application/vnd.openxmlformats-officedocument.";
 const ARCHIVOS = {
-  word: { nombre: "Informe", titulo: "Informe consolidado", detalle: "Resultados por tipo y lugar, criterios incumplidos y con menor puntaje, y un anexo por código, sin nombres. En Word los gráficos se editan. El índice muestra los números de página al actualizarlo: clic derecho y \"Actualizar campos\".", vista: "Informe completo", boton: "Descargar informe", archivo: "informe-consolidado", ext: "docx", tipo: `${OOXML}wordprocessingml.document`, escribir: escribirConsolidado, textos: ["resumen", "conclusiones", "recomendaciones"] },
+  word: { nombre: "Informe", titulo: "Informe consolidado", detalle: "Resultados por tipo y lugar, criterios incumplidos y con menor puntaje, y un anexo por código, sin nombres. En Word los gráficos se editan y el índice toma los números de página con clic derecho y \"Actualizar campos\".", vista: "Informe completo", boton: "Descargar informe", archivo: "informe-consolidado", ext: "docx", tipo: `${OOXML}wordprocessingml.document`, escribir: escribirConsolidado, textos: ["resumen", "conclusiones", "recomendaciones"] },
   presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los resultados de conjunto en láminas, sin códigos ni nombres. Los gráficos se editan en PowerPoint.", vista: "Todas las láminas", boton: "Descargar presentación", archivo: "presentacion-consolidada", ext: "pptx", tipo: `${OOXML}presentationml.presentation`, escribir: escribirPresentacionConsolidada, textos: ["conclusiones", "recomendaciones"] },
   lectura: { nombre: "Página", titulo: "Página de resultados", detalle: "Un archivo que se abre en cualquier navegador, también sin conexión. Lleva cifras de conjunto, sin códigos ni nombres.", vista: "Página completa", boton: "Descargar página", archivo: "resultados-evaluacion", ext: "html", tipo: "text/html", escribir: escribirLecturaFicha, textos: ["resumen", "conclusiones", "recomendaciones"] },
 };
@@ -48,7 +48,7 @@ const Hoja = memo(function Hoja({ m, hoy }) {
   const X = m.cambio && piezasDelCambio(m.cambio), plan = piezasDelPlan(m), T = tablasDelConsolidado(m), propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {}, b = m.bajos.length ? barrasDeCriterios(m) : null, [primera, ...resto] = cifrasDelConsolidado(m);
   return (
     <article className="impreso" style={{ ...tonos(m.aspecto), ...propia }}>
-      <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2><p>Ficha, versión {m.version}{m.periodo && `. Periodo: ${m.periodo}`}{m.filtros && `. ${m.filtros}`}</p><p>{fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p></header>
+      <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2><p>Ficha, versión {m.version}{m.periodo && `. Periodo: ${m.periodo}`}{m.filtros && `. ${m.filtros}`}</p><p>{fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p></header><Indice />
       <section><h3>Resumen ejecutivo</h3><div className="impreso__cifras">{[primera, ...resto].map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota}</span></p>)}</div><p>{m.oraciones.join(" ")}</p><Texto t={m.textos.resumen} nombre="resumen ejecutivo" /></section>
       {m.tipos.length > 1 && <section><h3>{porTipo(m)}</h3><Cruce T={T} columna={columnaTipo(m)} filas={m.tipos} /></section>}
       <section className="pagina"><h3>{porRegion(m)}</h3><Cruce T={T} columna={m.nombres.region} filas={m.regiones} /></section>
