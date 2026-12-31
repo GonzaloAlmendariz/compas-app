@@ -31,3 +31,14 @@ test("desde una hoja: del archivo a la primera cifra", async () => {
   await a.escribir("Registro, en singular", "escuela"); await a.escribir("En plural", "escuelas"); await a.pulsar("Crear 6 variables y cargar 8 registros"); const e = a.trabajo().estudio; assert.equal(e.fuentes[0].filas.length, 8); assert.equal(e.variables.length, 6); assert.ok(!JSON.stringify(e).includes("Quispe"));
   assert.match(a.texto("h1"), /Estándar/); a.w.close();
 });
+test("desde una hoja: nombres cortos sin perder la pregunta, y una barra que no es un grupo", () => {
+  const col = (cab, valores, otras = []) => proponerColumnas({ filas: [["Codigo", cab, ...otras], ...valores.map((x, i) => [`E-${i + 1}`, x, ...otras.map(() => (i % 2 ? "A" : "B"))])] })[1], sn = ["SI", "NO", "SI", "NO"];
+  for (const [cab, nombre, pregunta = cab, otras] of [["PROVINCIA / DISTRITO", "Provincia / distrito"], ["¿Tiene agua? SI/NO", "Tiene agua"], ["P3. ¿LA ESCUELA CUENTA CON BIBLIOTECA (marcar una)?", "La escuela cuenta con biblioteca"], ["2.1) Tipo de gestión", "Tipo de gestión"], ["Personas (total)", "Personas (total)"], ["2025", "2025"],
+    ["datos/region", "Region", "region"], ["Datos generales/Zona", "Zona", "Zona", ["Datos generales/Sede"]], ["Zona/Sede", "Zona/Sede"]]) { const c = col(cab, sn, otras); assert.deepEqual([c.nombre, c.pregunta], [nombre, pregunta], cab); }
+});
+test("desde una hoja: cantidades con unidad, tramos en orden y nombres que no gritan", () => {
+  const de = (valores) => proponerColumnas({ filas: [["Codigo", "Dato"], ...valores.map((x, i) => [`E-${i + 1}`, x])] })[1];
+  const h = de(["1", "2", "2.5", "3", "10", "14 h"]); assert.deepEqual([h.clase, h.maximo, h.decimales], ["entero", 14, true]); assert.notEqual(de(["1A", "2B", "1A", "2B", "3", "3"]).clase, "entero"); // un grado no es una cantidad
+  assert.deepEqual(de(["De 10 a 20", "De 5 a 9", "De 10 a 20", "De 21 a más", "De 10 a 20", "De 5 a 9"]).opciones, ["De 5 a 9", "De 10 a 20", "De 21 a más"]);
+  assert.deepEqual(de(["ALTO VERDE", "Alto Verde", "ALTO VERDE", "Bajo", "Bajo", "Bajo"]).opciones, ["Alto Verde", "Bajo"]);
+});

@@ -33,3 +33,4 @@
 .hoja-word__tabla b { display: block; } .hoja-word__tabla span { display: block; font-size: calc(var(--u) * 11.4); color: var(--tinta-3); }
 .impreso-marco { padding: clamp(16px, 4cqw, 48px); border: 1px solid var(--linea); border-radius: var(--r-1); }
 @media print { .informes, .informes__previa { display: block; padding: 0; border: 0; background: none; } .impreso-marco { padding: 0; border: 0; } .vista > .segmentado, .informes > .columna, .informes__previa > .bloque__titulo { display: none; } }
+.informes__pagina { display: block; width: 100%; height: min(78dvh, 900px); border: 1px solid var(--linea); border-radius: var(--r-2); background: var(--fondo); }

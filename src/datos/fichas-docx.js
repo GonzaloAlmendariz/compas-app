@@ -24,7 +24,7 @@ const anchos = (n, primera, ultima = 0) => { const q = ultima ? n - 1 : n, k = M
 
 function hoja(F, x, grafico, titulo) {
   const filas = filasDeFicha(F, x), b = barrasDeFicha(x);
-  return [titulo, tabla(anchos(filas[0].length - 1, 2650, 1400), filas, { cabeza: 1 }), p(r(NOTA_FICHA(F), { c: C.tinta2, s: 9 }), { antes: 120 }),
+  return [titulo, tabla(anchos(filas[0].length - 1, 2350, 1400), filas, { cabeza: 1 }), p(r(NOTA_FICHA(F), { c: C.tinta2, s: 9 }), { antes: 120 }),
     ...(b ? [h2(`Indicadores en porcentaje${F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : ""}`), grafico(graficoBarras(b.filas, "Indicador", b.series), altoDeBarras(b), textoDeBarras(b))] : []),
     ...(x.limites.length ? [h2("Límites de estas cifras"), ...x.limites.map((t) => p(t, { lista: 1 }))] : [])].join("");
 }
