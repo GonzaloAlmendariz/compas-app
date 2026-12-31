@@ -1,5 +1,6 @@
 // El estándar como libro de Excel: indicadores, condiciones, variables y opciones. Se descarga, se llena con lo que fijó el financiador y se vuelve a cargar.
 import { ORIGENES, TIPOS, conOpciones, conSaltos, saltosDe, variableDe } from "../dominio/medicion/estandar.js";
+import { COMPARA, faltaEnRegla, reglasDe } from "../dominio/medicion/reglas.js";
 import { clave, idDesde, limpio, numero } from "../dominio/util.js";
 
 const CLASE = { codigo: "Código", opciones: "Opciones", multiple: "Varias opciones", entero: "Número", calculada: "Calculada" }, SIGNO = { div: "÷", por: "×", mas: "+", menos: "−" };
@@ -19,6 +20,7 @@ export function hojasDeFicha(e) {
       ...e.variables.map((v) => [v.id, CLASE[v.clase], v.cruce ? "Sí" : "", v.nombre ?? "", v.pregunta, v.ayuda, v.minimo ?? "", v.maximo ?? "", v.unidad ?? "", v.tramos?.join(", ") ?? "", v.prefijo ?? "", v.cifras ?? "", ...segunDe(e, v), v.clase === "calculada" ? `${v.a} ${SIGNO[v.op]} ${v.b}` : "", v.seccion ?? "", v.decimales ? "Sí" : ""])] },
     { nombre: "opciones", anchos: [22, 34, 24, 22], filas: [["Variable", "Opción", "Nombre en Kobo", "No se combina"], ...e.variables.flatMap((v) => (v.opciones ?? []).map((o) => [v.id, o.rotulo, o.valor, o.sola ? "Sí" : ""]))] },
     { nombre: "secciones", anchos: [18, 44, 24, 30], filas: [["Sección", "Nombre", "Se pregunta según", "Con respuesta"], ...(e.secciones ?? []).map((s) => [s.id, s.nombre, ...segunDe(e, s)])] },
+    { nombre: "coherencia", anchos: [24, 20, 24, 24, 24, 60], filas: [["Variable", "Respuesta", "Debe ser", "Otra variable", "Otra respuesta", "Mensaje"], ...reglasDe(e).filter((r) => !faltaEnRegla(e, r)).map((r) => (r.tipo === "comparar" ? [r.a, "", COMPARA[r.op], r.b, "", r.mensaje] : [r.si.v, pide(e, r.si), "", r.debe.v, pide(e, r.debe), r.mensaje]))] },
   ];
 }
 
@@ -73,5 +75,10 @@ export function fichaDesdeHojas(hojas) {
     return { id, nombre: limpio(f.indicador), origen: ORIGENES.find((o) => clave(o) === clave(f.origen)) ?? ORIGENES[1], meta: numero(f.meta), ...(clave(f["sentido de la meta"]) === "o menos" && { sentido: "baja" }), tipo, une: buscar(UNION, f.condiciones) ?? "todas", cond, base, num: num ? existe(num, `El indicador "${id}"`) : null, den: den ? existe(den, `El indicador "${id}"`) : null };
   });
   if (!indicadores.length) throw new Error('La hoja "indicadores" está vacía');
-  return { nombre: campo.estudio ?? "", uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", secciones, variables, indicadores };
+  const hojaR = de("coherencia"), D = 'La hoja "coherencia"', reglas = (hojaR ? filas(hojaR) : []).map((f, k) => {
+    const a = existe(limpio(f.variable), D), b = existe(limpio(f["otra variable"]), D), op = buscar(COMPARA, f["debe ser"]), comun = { id: `regla_${k + 1}`, mensaje: limpio(f.mensaje) };
+    if (!op && !limpio(f.respuesta)) throw new Error(`${D} necesita una comparación (${Object.values(COMPARA).join(", ")}) o una respuesta en la fila de "${a}"`);
+    return op ? { ...comun, tipo: "comparar", a, op, b } : { ...comun, tipo: "implica", si: condicion(a, f.respuesta), debe: condicion(b, f["otra respuesta"]) };
+  });
+  return { nombre: campo.estudio ?? "", uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", secciones, variables, indicadores, reglas };
 }

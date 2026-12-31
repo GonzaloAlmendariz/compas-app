@@ -1,6 +1,7 @@
 // Cambios al estándar desde el constructor: unir, retirar y ordenar variables. Funciones puras.
 import { idDesde } from "../util.js";
 import { conOpciones, conSaltos, esNumero, nombreVariable, saltosDe, seccionDe, usos, variableDe } from "./estandar.js";
+import { enRegla } from "./reglas.js";
 
 let serie = 0;
 export const idCondicion = () => `c${Date.now().toString(36)}${serie++}`;
@@ -10,7 +11,8 @@ export const condicionNueva = (v) => (conOpciones(v) ? { id: idCondicion(), v: v
 export const saltoNuevo = (v) => { const { id, ...c } = condicionNueva(v); return c; };
 /** Aplica un cambio a toda condición del estándar: las que abren preguntas y secciones, y las de los indicadores. */
 const enCondiciones = (e, f) => ({ ...e, variables: e.variables.map((v) => (v.si ? conSaltos(v, saltosDe(v).map(f).filter(Boolean)) : v)), ...(e.secciones && { secciones: e.secciones.map((x) => (x.si ? conSaltos(x, saltosDe(x).map(f).filter(Boolean)) : x)) }),
-  indicadores: e.indicadores.map((i) => ({ ...i, cond: i.cond.map(f).filter(Boolean), base: i.base.map(f).filter(Boolean) })) });
+  indicadores: e.indicadores.map((i) => ({ ...i, cond: i.cond.map(f).filter(Boolean), base: i.base.map(f).filter(Boolean) })),
+  ...(e.reglas && { reglas: e.reglas.map((r) => (r.tipo === "implica" ? { ...r, si: r.si && f(r.si), debe: r.debe && f(r.debe) } : r)) }) });
 
 /** Une una variable a un indicador en el lugar que le toca. { indicador, condicion } o { motivo } si no se puede. */
 export function conectar(e, i, id, lugar) {
@@ -29,7 +31,7 @@ export function conectar(e, i, id, lugar) {
 /** Retira una variable y todo lo que apuntaba a ella. */
 export function retirarVariable(e, id) {
   const fuera = new Set([id, ...e.variables.filter((v) => v.clase === "calculada" && (v.a === id || v.b === id)).map((v) => v.id)]), x = enCondiciones(e, (c) => (fuera.has(c.v) ? null : c));
-  return { ...x, variables: x.variables.filter((v) => !fuera.has(v.id)), indicadores: x.indicadores.map((i) => ({ ...i, num: fuera.has(i.num) ? null : i.num, den: fuera.has(i.den) ? null : i.den })) };
+  return { ...x, ...(e.reglas && { reglas: e.reglas.filter((r) => !enRegla(r).some((v) => fuera.has(v))) }), variables: x.variables.filter((v) => !fuera.has(v.id)), indicadores: x.indicadores.map((i) => ({ ...i, num: fuera.has(i.num) ? null : i.num, den: fuera.has(i.den) ? null : i.den })) };
 }
 export function retirarOpcion(e, id, valorOpcion) {
   const x = enCondiciones(e, (c) => (c.v === id && c.vals ? { ...c, vals: c.vals.filter((y) => y !== valorOpcion) } : c));
@@ -99,7 +101,7 @@ export function normalizarClase(e, id, clase) {
 /** Cambia el nombre de una variable y todo lo que la usa. */
 export function renombrar(e, antes, id) {
   const n = (x) => (x === antes ? id : x), x = enCondiciones(e, (c) => ({ ...c, v: n(c.v) }));
-  return { ...x, variables: x.variables.map((v) => ({ ...v, id: n(v.id), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }) })), indicadores: x.indicadores.map((i) => ({ ...i, num: n(i.num), den: n(i.den) })) };
+  return { ...x, ...(x.reglas && { reglas: x.reglas.map((r) => (r.tipo === "comparar" ? { ...r, a: n(r.a), b: n(r.b) } : r)) }), variables: x.variables.map((v) => ({ ...v, id: n(v.id), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }) })), indicadores: x.indicadores.map((i) => ({ ...i, num: n(i.num), den: n(i.den) })) };
 }
 /** Cambia el nombre en Kobo de una opción y las condiciones que la piden. */
 export const renombrarOpcion = (e, variable, antes, valor) => enCondiciones(e, (c) => (c.v === variable && c.vals ? { ...c, vals: c.vals.map((y) => (y === antes ? valor : y)) } : c));

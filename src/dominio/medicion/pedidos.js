@@ -3,7 +3,7 @@
 // estudio.pedidos = [{ id, nombre, responsable, medicion, limite: "AAAA-MM-DD" | "", fuente: id de la fuente recibida | null }]
 import { idDesde, limpio } from "../util.js";
 import { identificacion, nombreMedicion } from "./estandar.js";
-import { revision } from "./ordenar.js";
+import { porResolver, revision } from "./ordenar.js";
 
 export const ESTADO_PEDIDO = { recibida: "Recibida", pendiente: "Pendiente", vencida: "Vencida" };
 export const pedidosDe = (e) => e.pedidos ?? [];
@@ -14,7 +14,7 @@ export function estadoPedidos(e, orden, hoy) {
   return pedidosDe(e).map((p) => {
     const f = e.fuentes.find((x) => x.id === p.fuente);
     if (!f) return { ...p, fuente: null, estado: p.limite && p.limite < hoy ? "vencida" : "pendiente", registros: 0, porRevisar: 0 };
-    return { ...p, estado: "recibida", registros: f.filas.length, porRevisar: rev ? rev.pendientes.filter((l) => l.fuente.id === f.id).length + rev.repetidos.filter((r) => r.registros.some((x) => x.fuente.id === f.id)).length : 0 };
+    return { ...p, estado: "recibida", registros: f.filas.length, porRevisar: rev ? porResolver(rev, f) : 0 };
   });
 }
 

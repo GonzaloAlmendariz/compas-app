@@ -2,6 +2,7 @@
 import { useCallback, useState } from "react";
 import { conectar, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
 import { bloqueada, cambiarOpcion, conSaltos, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { idDesde } from "../../../dominio/util.js";
 import { avisar, cambiarEstudio } from "../../../estado/tienda.js";
 
@@ -51,6 +52,9 @@ export function useAcciones(e, elegir) {
     seccion: (id, c, junto = `${Object.keys(c)[0]}:${id}`) => cambiarEstudio((x) => ({ secciones: x.secciones.map((s) => (s.id === id ? { ...s, ...c } : s)) }), "", junto),
     nuevaSeccion: () => { const s = seccionNueva(e); cambiarEstudio((x) => ({ secciones: [...(x.secciones ?? []), s] }), "Sección añadida"); ponerAbrir(`seccion:${s.id}`); },
     moverSeccion: (id, paso) => ordenar(moverSeccion(e, id, paso), `mover:${id}`),
+    nuevaRegla: (tipo) => cambiarEstudio((x) => ({ reglas: [...reglasDe(x), reglaNueva(x, tipo)] }), "Regla añadida"),
+    regla: (id, c) => cambiarEstudio((x) => ({ reglas: x.reglas.map((r) => (r.id === id ? { ...r, ...c } : r)) }), "", `${Object.keys(c)[0]}:${id}`),
+    retirarRegla: (id) => cambiarEstudio((x) => ({ reglas: x.reglas.filter((r) => r.id !== id) }), "Regla retirada"),
     retirarSeccion: (s) => cambiarEstudio((x) => retirarSeccion(x, s.id), `"${nombreSeccion(s)}" retirada. Sus preguntas siguen en el formulario`),
   };
 }

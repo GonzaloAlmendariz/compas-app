@@ -20,8 +20,8 @@ export function PreguntasLeidas({ e, archivo, leido, error, cerrar }) {
   const libre = leido?.codigo && !bloqueada(e, id.id) && !e.variables.some((v) => v !== id && v.id === leido.codigo.id), [codigo, usarCodigo] = useState(Boolean(libre)), caja = useRef(null);
   useEffect(() => { caja.current?.focus({ preventScroll: true }); }, [archivo]);
   if (error) return <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p><Boton tipo="enlace" onClick={cerrar}>Cerrar</Boton></div></div>;
-  const r = traerPreguntas(e, leido, elegidas, codigo && libre), deMas = r.nuevas - elegidas.length, seccion = (v) => { const s = leido.secciones.find((x) => x.id === v.seccion); return s ? nombreSeccion(s) : ""; };
-  const guardar = () => { cambiarEstudio(() => ({ variables: r.estudio.variables, secciones: r.estudio.secciones }), `${contar(r.nuevas, "pregunta añadida", "preguntas añadidas")}`); cerrar(); };
+  const r = traerPreguntas(e, leido, elegidas, codigo && libre), deMas = r.nuevas - elegidas.length, deRegla = (r.estudio.reglas?.length ?? 0) - (e.reglas?.length ?? 0), seccion = (v) => { const s = leido.secciones.find((x) => x.id === v.seccion); return s ? nombreSeccion(s) : ""; };
+  const guardar = () => { cambiarEstudio(() => ({ variables: r.estudio.variables, secciones: r.estudio.secciones, ...(r.estudio.reglas && { reglas: r.estudio.reglas }) }), `${contar(r.nuevas, "pregunta añadida", "preguntas añadidas")}`); cerrar(); };
   return <section className="bloque leidas" ref={caja} tabIndex={-1} aria-label={`Preguntas de ${archivo}`}>
     <div className="bloque__titulo"><h2>Preguntas de {archivo}</h2><p>Entran al estándar y quedan sin uso hasta unirlas a un indicador o marcarlas como cruce.</p></div>
     {libre && <label className="casilla"><input type="checkbox" checked={codigo} onChange={(x) => usarCodigo(x.target.checked)} /><span>Usar "{leido.codigo.pregunta || leido.codigo.original}" como código del registro</span></label>}
@@ -29,6 +29,7 @@ export function PreguntasLeidas({ e, archivo, leido, error, cerrar }) {
     {nuevas.length > 0 && nuevas.length < leido.preguntas.length && <p className="apagado">{contar(leido.preguntas.length - nuevas.length, "pregunta ya está", "preguntas ya están")} en el estándar y no cambia{leido.preguntas.length - nuevas.length === 1 ? "" : "n"}.</p>}
     {leido.omitidas.length > 0 && <details><summary>No entran <span className="apagado">{leido.omitidas.length}</span></summary><ul className="leidas__fuera">{leido.omitidas.map((o, k) => <li key={k}><span>{o.nombre}</span><span className="apagado">{o.motivo}</span></li>)}</ul></details>}
     {deMas > 0 && <p className="apagado">{deMas === 1 ? "Se añade 1 más, porque" : `Se añaden ${deMas} más, porque`} las elegidas dependen de {deMas === 1 ? "ella" : "ellas"}.</p>}
+    {deRegla > 0 && <p className="apagado">{deRegla === 1 ? "Con ellas entra 1 regla" : `Con ellas entran ${deRegla} reglas`} de coherencia.</p>}
     <div className="botones"><Boton tipo="principal" motivo={!r.nuevas && !(codigo && libre) ? "Falta elegir una pregunta" : ""} onClick={guardar}>{r.nuevas ? `Añadir ${contar(r.nuevas, "pregunta", "preguntas")}` : "Usar el código"}</Boton><Boton onClick={cerrar}>Cancelar</Boton></div>
   </section>;
 }

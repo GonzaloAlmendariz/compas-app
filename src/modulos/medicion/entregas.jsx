@@ -1,3 +1,4 @@
+import { porResolver } from "../../dominio/medicion/ordenar.js";
 import { Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { escribirXlsx } from "../../datos/xlsx.js";
@@ -28,7 +29,7 @@ export function Entregas({ elemento, ...p }) {
 
 function Archivos({ estudio: e, orden, rev, ir }) {
   const [conCodigos, poner] = useState(false);
-  const nombre = idDesde(e.nombre), vacio = orden.registros.length ? "" : "Todavía no hay fuentes cargadas", pendientes = rev.pendientes.length + rev.repetidos.length;
+  const nombre = idDesde(e.nombre), vacio = orden.registros.length ? "" : "Todavía no hay fuentes cargadas", pendientes = porResolver(rev);
   const cambios = cambiosDesdeEntrega(e), datos = useMemo(() => hallazgos(e, orden, { sinCodigos: !conCodigos }), [e, orden, conCodigos]);
   const claves = () => [{ nombre: "clave", anchos: [16, 24], filas: [["caso", identificacion(e).id], ...[...claveDeCasos(e, orden, e.semilla)].filter(([c]) => !c.startsWith("?")).map(([c, n]) => [n, c]).sort((a, b) => (a[0] < b[0] ? -1 : 1))] }];
   return (

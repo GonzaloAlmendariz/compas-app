@@ -14,6 +14,7 @@
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales
 //     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse
+//   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
 //   fijada:    null | { fecha, autor, conDatos, indicadores, variables }     copia de la definición
 //   padron:    [{ codigo, grupo }]                                            casos previstos
 //   fuentes:   [{ id, nombre, archivo, cargada, medicion, preguntas: { [variable]: "igual" | "distinta" | "sin_confirmar" }, sinOpciones: { [variable]: [valor] },
@@ -42,7 +43,7 @@ export const cruces = (e) => e.variables.filter((v) => v.cruce);
 export const conOpciones = (v) => v?.clase === "opciones" || v?.clase === "multiple";
 export const seccionDe = (e, v) => (v.seccion && e.secciones?.find((s) => s.id === v.seccion)) || null;
 export const nombreSeccion = (s) => limpio(s.nombre) || "Sección sin nombre";
-const completa = (c) => Boolean(c?.vals ? c.vals.length : typeof c?.n === "number");
+export const completa = (c) => Boolean(c?.vals ? c.vals.length : typeof c?.n === "number");
 /** Condiciones propias de una pregunta o una sección. */
 export const saltosDe = (x) => [x?.si, ...(x?.ademas ?? [])].filter(Boolean);
 export const conSaltos = (x, lista) => { const { ademas, ...y } = x; return { ...y, si: lista[0] ?? null, ...(lista.length > 1 && { ademas: lista.slice(1) }) }; };
@@ -183,6 +184,7 @@ export function validarEstandar(e) {
     if (!limpio(s.nombre)) er("Falta el nombre de una sección", { seccion: s.id });
     if (saltosDe(s).some((c) => !completa(c))) er(`Falta la respuesta que abre la sección "${nombreSeccion(s)}"`, { seccion: s.id });
   }
+  for (const r of e.reglas ?? []) if (reglaIncompleta(e, r)) er("Falta completar una regla de coherencia", { regla: r.id });
   if (!e.indicadores.length) er("Falta un indicador", { calculo: true });
   for (const i of e.indicadores) {
     const de = (texto) => er(e.indicadores.length > 1 ? `${nombreIndicador(i)}: ${texto.charAt(0).toLowerCase()}${texto.slice(1)}` : texto, { indicador: i.id }), falta = faltaEn(e, i);
@@ -194,6 +196,7 @@ export function validarEstandar(e) {
   }
   return errores;
 }
+const reglaIncompleta = (e, r) => { const [a, b] = r.tipo === "comparar" ? [r.a, r.b] : [r.si?.v, r.debe?.v]; return !variableDe(e, a) || !variableDe(e, b) || a === b || (r.tipo === "implica" && !(completa(r.si) && completa(r.debe))); };
 /** Si cada condición admite todas las respuestas, no separa nada. */
 const siempre = (e, i) => i.cond[i.une === "alguna" ? "some" : "every"]((c) => { const v = variableDe(e, c.v); return conOpciones(v) && !c.todas && !condicionesDe(e, v).length && c.vals.length === v.opciones.length; });
 /** Lo que impide calcular. Un indicador a medio definir no detiene a los demás. */

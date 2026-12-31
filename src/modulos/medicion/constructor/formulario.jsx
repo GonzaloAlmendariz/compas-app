@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Download, Plus, Trash2 } from "lucide-react";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
 import { admite, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
+import { coherente, enRegla, mensajeDe, vigentes } from "../../../dominio/medicion/reglas.js";
 import { corresponde, papelEnTexto } from "../../../dominio/medicion/evaluar.js";
 import { bloques, xlsform } from "../../../dominio/medicion/xlsform.js";
 import { idDesde } from "../../../dominio/util.js";
@@ -16,6 +17,7 @@ import { bajar } from "../../descargas.jsx";
 import { EditorVariable } from "./editores.jsx";
 import { AbrirXlsform, PreguntasLeidas } from "./importar.jsx";
 import { ICONO, NuevaVariable } from "./mapa.jsx";
+import { Reglas } from "./reglas.jsx";
 import { Condiciones, formula } from "./ranura.jsx";
 
 const CARAS = [{ id: "llenado", nombre: "Prueba de llenado" }, { id: "archivo", nombre: "XLSForm" }];
@@ -30,7 +32,8 @@ export function Formulario({ e, errores, sel, acciones: a }) {
       {archivo && <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={() => abrir(null)} />}
       <ol>{bloques(e, conSitio).map((b) => (b.seccion ? <Seccion key={b.seccion.id} e={e} s={b.seccion} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id)}><ol>{lista(b.variables)}</ol></Seccion> : lista(b.variables)))}
         {vacias.map((s) => <Seccion key={s.id} e={e} s={s} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo")}><p className="apagado">Sin preguntas. No entra al formulario.</p></Seccion>)}</ol>
-      {fuera.length > 0 && <><h3>Fuera del formulario</h3><p className="apagado">Ningún indicador ni cruce las usa. Únelas a un indicador o márcalas como cruce.</p><ol>{fuera.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={[]} acciones={a} />)}</ol></>}</section>
+      {fuera.length > 0 && <><h3>Fuera del formulario</h3><p className="apagado">Ningún indicador ni cruce las usa. Únelas a un indicador o márcalas como cruce.</p><ol>{fuera.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={[]} acciones={a} />)}</ol></>}
+      <Reglas e={e} dentro={dentro} acciones={a} /></section>
     <section aria-label="Formulario de Kobo"><header><Segmentado rotulo="Vista del formulario" opciones={CARAS} valor={cara} alElegir={ver} /><Boton tipo="principal" icono={Download} motivo={errores[0] && `${errores[0].texto}.`} onClick={() => bajar(`formulario-${idDesde(e.nombre)}.xlsx`, escribirXlsx(hojas))}>Descargar XLSForm</Boton></header>
       {cara === "llenado" ? <div className="llenado"><Telefono e={e} preguntas={dentro} r={r} poner={poner} /><Papeles e={e} r={r} limpiar={() => poner({})} /></div>
         : !hojas ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{x.texto}.</li>)}</ul>
@@ -62,12 +65,13 @@ function Pregunta({ e, v, abierta, usos: u, acciones: a }) {
 /** El registro de prueba, con la forma de uno ya llevado al estándar. */
 const registro = (r) => ({ codigo: "prueba", valores: r });
 function Telefono({ e, preguntas, r, poner }) {
-  const visibles = preguntas.filter((v) => v.clase !== "calculada" && (!condicionesDe(e, v).length || corresponde(e, registro(r), v) === true)), responder = (id, x) => poner({ ...r, [id]: x });
+  const visibles = preguntas.filter((v) => v.clase !== "calculada" && (!condicionesDe(e, v).length || corresponde(e, registro(r), v) === true)), responder = (id, x) => poner({ ...r, [id]: x }), orden = preguntas.map((v) => v.id);
+  const choca = (v) => vigentes(e).filter((x) => { const [a, b] = enRegla(x); return v.id === (orden.indexOf(a) > orden.indexOf(b) ? a : b) && coherente(e, registro(r), x) === false; }); // en Kobo, la restricción va en la segunda de las dos
   return <div className="telefono" role="group" aria-label="Prueba de llenado"><h3>{e.nombre}</h3>{bloques(e, visibles).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>{b.seccion && <h4>{nombreSeccion(b.seccion)}</h4>}{b.variables.map((v) => <fieldset key={v.id}><legend>{v.pregunta || "Sin pregunta"}</legend>{v.ayuda && <p className="apagado">{v.ayuda}</p>}
     {v.clase === "opciones" ? v.opciones.map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /><span>{o.rotulo || "Sin texto"}</span></label>)
       : v.clase === "multiple" ? <Varias v={v} valor={r[v.id]} alCambiar={(x) => responder(v.id, x)} />
       : v.clase === "entero" ? <><CampoNumero aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n)} unidad={v.unidad} />{typeof r[v.id] === "number" && !admite(v, r[v.id]) && <p className="falta">Escribe {reglaNumero(v)}.</p>}</>
-        : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}</fieldset>)}</Fragment>)}</div>;
+        : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}{choca(v).map((x) => <p key={x.id} className="falta">{mensajeDe(e, x)}</p>)}</fieldset>)}</Fragment>)}</div>;
 }
 /** Lo que haría este registro en cada indicador. */
 function Papeles({ e, r, limpiar }) {

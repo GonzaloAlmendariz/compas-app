@@ -5,6 +5,7 @@
 import { MEDICIONES, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe } from "./estandar.js";
 import { aporta, entra, limites, suma, valorDe } from "./evaluar.js";
 import { categoria, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
+import { vigentes } from "./reglas.js";
 
 const pct = (a, b) => (b ? (a / b) * 100 : null), finito = (x) => (Number.isFinite(x) ? x : null);
 // Cada registro añade a estas sumas. Al ser sumas, un cambio se calcula solo con los registros que toca
@@ -100,13 +101,13 @@ export function contraFijada(e, m) {
 export function efectos(e, orden, m) {
   const i = elegido(e), out = [];
   if (!i || faltaEn(e, i)) return out;
-  const todo = acumular(e, deMedicion(orden, m), i), total = resumir(todo, i), pide = necesarias(e, i), codigo = identificacion(e).id;
+  const reglas = vigentes(e), todo = acumular(e, deMedicion(orden, m), i), total = resumir(todo, i), pide = necesarias(e, i), codigo = identificacion(e).id;
   if (total.cifra === null) return out;
   const con = (claves, cambio, elegida) => {
     let t = todo;
     for (const k of claves) {
       const g = orden.grupos.get(k), copia = g.map((r) => cambio({ ...r, valores: { ...r.valores } }));
-      resolverGrupo(e, copia, elegida ?? e.repetidos[k]?.registro);
+      resolverGrupo(e, copia, elegida ?? e.repetidos[k]?.registro, reglas);
       t = mas(mas(t, acumular(e, g, i), -1), acumular(e, copia, i));
     }
     return resumir(t, i).cifra;

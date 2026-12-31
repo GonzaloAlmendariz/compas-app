@@ -1,3 +1,4 @@
+import { porResolver } from "../../dominio/medicion/ordenar.js";
 import { Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { escribirInforme, escribirResumen } from "../../datos/docx.js";
@@ -39,7 +40,7 @@ export function Informes({ estudio: e, orden, rev, ir, elegirIndicador }) {
   if (!m) return <Vacio titulo="Todavía no hay registros con dato para armar un informe."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>;
   const posibles = completos(e), van = incluidos(e).map((i) => i.id), visto = m.indicadores.find((x) => x.id === e.indicador?.id) ?? m.indicadores[0];
   const incluir = (id, si) => cambiarEstudio((x) => ({ informe: { ...x.informe, incluye: posibles.map((i) => i.id).filter((i) => (i === id ? si : van.includes(i))) } }));
-  const faltan = faltanTextos(e, archivo), hecho = e.informe?.[archivo], cambios = cambiosDesdeInforme(e, archivo), pendientes = rev.pendientes.length + rev.repetidos.length;
+  const faltan = faltanTextos(e, archivo), hecho = e.informe?.[archivo], cambios = cambiosDesdeInforme(e, archivo), pendientes = porResolver(rev);
   const escribir = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, textos: { ...x.informe?.textos, [id]: texto } } }));
   const comentar = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, comentarios: { ...x.informe?.comentarios, [id]: texto } } })), crudo = (id) => e.informe?.comentarios?.[id] ?? (e.indicadores[0]?.id === id ? e.informe?.textos?.comentario : "") ?? "";
   const descargar = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.${a.ext}`, a.escribir(m, hoy), `application/${a.tipo}`); cambiarEstudio((x) => ({ informe: registrarInforme(x, archivo, hoy) })); };

@@ -37,6 +37,7 @@ export const ESTUDIO_EJEMPLO = {
   nombre: "Agua en seis regiones", revisor: "", semilla: "ejemplo", ejemplo: true,
   uno: "hogar", varios: "hogares", indicadores: INDICADORES,
   secciones: SECCIONES, variables: VARIABLES,
+  reglas: [{ id: "regla_1", tipo: "comparar", a: "h_litros", op: ">=", b: "h_integrantes", mensaje: "El hogar usa menos de un litro por persona. Revisa los dos números." }],
   fijada: { fecha: "2026-03-02", autor: "Equipo técnico", conDatos: false, indicadores: structuredClone(INDICADORES), variables: structuredClone(VARIABLES), secciones: structuredClone(SECCIONES) },
   padron: Array.from({ length: 20 }, (_, i) => ({ codigo: `H-${String(i + 1).padStart(3, "0")}`, grupo: CON.has(i + 1) ? "Con intervención" : "De comparación" })),
   fuentes: FUENTES,

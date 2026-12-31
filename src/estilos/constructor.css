@@ -82,6 +82,9 @@
   .detalle--abierto { inset: auto 0 0; width: auto; max-height: 78dvh; border-radius: 18px 18px 0 0; padding-bottom: calc(var(--e-5) + env(safe-area-inset-bottom)); }
   .velo { position: fixed; inset: 0; z-index: 30; background: rgb(22 25 38 / .4); } .globo--hoja { inset: auto 0 0; width: 100%; max-width: none; max-height: 80dvh; border-radius: 18px 18px 0 0; padding: var(--e-3) var(--e-3) calc(var(--e-6) + env(safe-area-inset-bottom)); }
   .mapa { grid-template-columns: minmax(0, 7fr) minmax(0, 10fr); column-gap: 34px; padding-left: 14px; } .mapa header h2 { width: 100%; font-size: var(--t-cuerpo); } .nodo__cuerpo { padding: 6px 14px 6px 10px; font-size: var(--t-apoyo); } .nodo__cuerpo > svg { display: none; } .nodo--indicador { padding: var(--e-2) 10px 10px 14px; } .toma .punta { left: -20px; } .nodo__titulo { font-size: var(--t-apoyo); } .cuanto > b { font-size: var(--t-seccion); }
-  .toma .ranura { padding-block: 8px; } .editor .frase { line-height: 2.7; } .editor .ranura:not(.boton) { padding-block: 9px; } .equivalencia__fila { grid-template-columns: minmax(0, 1fr); }
+  .toma .ranura { padding-block: 8px; } :is(.editor, .regla, .seccion) .frase { line-height: 2.7; } :is(.editor, .regla, .seccion) .frase .ranura { padding-block: 9px; } .equivalencia__fila { grid-template-columns: minmax(0, 1fr); }
 }
 @media (pointer: coarse) { .ranura:not(.boton) { position: relative; } .ranura:not(.boton)::after { content: ""; position: absolute; left: 0; top: 50%; width: 100%; min-width: 44px; height: 44px; translate: 0 -50%; } }
+
+.reglas { display: grid; gap: var(--e-2); margin-top: var(--e-6); } .reglas > .linea { justify-content: space-between; } .reglas ul { display: grid; gap: var(--e-2); }
+.regla { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e-2) var(--e-3); align-items: start; padding: var(--e-3) var(--e-4) var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); } .regla > :is(.campo, .falta) { grid-column: 1 / -1; }

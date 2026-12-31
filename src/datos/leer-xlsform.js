@@ -84,6 +84,17 @@ function leerLimites(t, decimales) {
   for (const m of t.matchAll(/(?<![\w.}])\.\s*(>=|<=|>|<)\s*(\d+(?:\.\d+)?)(?![\d.])/g)) { const n = Number(m[2]), paso = decimales ? 0 : 1; if (m[1][0] === ">") out.minimo ??= m[1] === ">" ? n + paso : n; else out.maximo ??= m[1] === "<" ? n - paso : n; }
   return out;
 }
+const LIMITE = /^\.\s*(>=|<=|>|<)\s*\d+(?:\.\d+)?$/, SOLA = /^not\s*\(\s*selected\s*\(\s*\.\s*,.*and\s*count-selected\s*\(\s*\.\s*\)\s*>\s*1\s*\)$/i, OTRA = new RegExp(`^(?:\\.\\s*(>=|<=|>|<|=)\\s*${V}|${V}\\s*(>=|<=|>|<|=)\\s*\\.)$`), VACIO = new RegExp(`^${V}\\s*=\\s*(?:''|"")$`);
+/** Lo que una restricción pide además de los límites: comparaciones con otra pregunta numérica, y lo que no se entiende. */
+function leerRestriccion(t, v, de) {
+  const reglas = [], resto = [];
+  for (const p of partir(pelar(t), "and")) {
+    if (LIMITE.test(p) || SOLA.test(p)) continue;
+    const o = partir(p, "or").filter((x) => !VACIO.test(x)), m = o.length === 1 && OTRA.exec(o[0]), x = m && de(m[2] ?? m[3]);
+    if (x?.clase === "entero" && v.clase === "entero") reglas.push(m[2] ? { a: v.id, op: m[1], b: x.id } : { a: x.id, op: m[4], b: v.id }); else resto.push(p);
+  }
+  return { reglas, resto };
+}
 const OPERA = { div: "div", "*": "por", "+": "mas", "-": "menos" }, CUENTA = new RegExp(`^${V}\\s*(div|\\*|\\+|-)\\s*${V}$`), SI_HAY = /^if\s*\((.*),\s*(?:''|"")\s*\)$/is;
 function leerCalculo(t) {
   const si = SI_HAY.exec(t.trim()), dentro = si && (() => { let n = 0; for (let i = 0; i < si[1].length; i++) { n += si[1][i] === "(" ? 1 : si[1][i] === ")" ? -1 : 0; if (!n && si[1][i] === ",") return si[1].slice(i + 1); } return ""; })();
@@ -100,14 +111,14 @@ const DE_CODIGO = /(^|_)(cod|codigo|code|id|folio)(_|$)/, POR_DEFECTO = { minimo
 
 /**
  * @param hojas las del archivo, como las da leerXlsx
- * @returns {{ nombre, secciones, preguntas: [{ variable, avisos: [texto] }], codigo: { id, pregunta, ayuda } | null, omitidas: [{ nombre, motivo }] }}
+ * @returns {{ nombre, secciones, reglas: [{ tipo, a, op, b, mensaje }], preguntas: [{ variable, avisos: [texto] }], codigo: { id, pregunta, ayuda } | null, omitidas: [{ nombre, motivo }] }}
  */
 export function leerXlsform(hojas) {
   const de = (n) => hojas.find((h) => clave(h.nombre) === n), encuesta = de("survey");
   if (!encuesta) throw new Error('El archivo no es un XLSForm: falta la hoja "survey"');
   const ajustes = tabla(de("settings"))[0] ?? {}, idioma = (ajustes.default_language ?? "").toLowerCase(), listas = {};
   for (const c of tabla(de("choices"))) { const l = c.list_name || c["list name"], valor = c.name || c.value; if (l && valor) (listas[l] ??= []).push({ original: valor, rotulo: enIdioma(c, "label", idioma) || valor }); }
-  const secciones = [], leidas = [], omitidas = [], usados = [], pila = [], porNombre = new Map();
+  const reglas = [], secciones = [], leidas = [], omitidas = [], usados = [], pila = [], porNombre = new Map();
   let codigo = null;
   const omitir = (f, motivo) => omitidas.push({ nombre: enIdioma(f, "label", idioma) || f.name || f.type, motivo });
   const condicion = (t, avisos, que) => { if (!t) return []; const c = leerCondiciones(t, (n) => porNombre.get(n)); if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`); return c ?? []; };
@@ -147,6 +158,10 @@ export function leerXlsform(hojas) {
       if (!codigo && !grupo?.repite && (clase === "text" || clase === "barcode") && DE_CODIGO.test(clave(f.name))) { codigo = { id, pregunta, ayuda, original: f.name }; usados.push(id); continue; }
       omitir(f, MOTIVO[clase] ?? `Tipo "${clase}"`); continue;
     }
+    if (f.constraint && v.clase !== "calculada") {
+      const r = leerRestriccion(f.constraint, v, (n) => porNombre.get(n)); if (r.resto.length) avisos.push(`No se pudo leer la restricción: ${r.resto.join(" and ")}`);
+      reglas.push(...r.reglas.map((x) => ({ tipo: "comparar", ...x, mensaje: r.reglas.length === 1 && partir(pelar(f.constraint), "and").length === 1 ? enIdioma(f, "constraint_message", idioma) : "" })));
+    }
     if (v.clase !== "calculada") v = conSaltos(v, condicion(f.relevant, avisos, "de la pregunta"));
     usados.push(id); porNombre.set(f.name, v);
     if (id !== f.name.toLowerCase()) avisos.push(`En la base se llama "${id}"`);
@@ -154,7 +169,7 @@ export function leerXlsform(hojas) {
   }
   if (!leidas.length) throw new Error("El formulario no tiene preguntas de opciones ni numéricas");
   for (const { variable: v } of leidas) if (v.opciones) v.opciones = v.opciones.map(({ original, ...o }) => o);
-  return { nombre: ajustes.form_title ?? "", secciones, preguntas: leidas, codigo, omitidas };
+  return { nombre: ajustes.form_title ?? "", secciones, reglas, preguntas: leidas, codigo, omitidas };
 }
 
 /** Añade al estudio las preguntas elegidas, las que ellas necesitan y sus secciones. Una variable que ya está no cambia. */
@@ -165,5 +180,7 @@ export function traerPreguntas(e, leido, elegidas, conCodigo = false) {
   const vale = (s) => { const v = e.variables.find((x) => x.id === s.v); return !v || (s.vals ? s.vals.every((y) => v.opciones?.some((o) => o.valor === y)) : !v.opciones) ? s : null; }, valen = (x) => conSaltos(x, saltosDe(x).map(vale).filter(Boolean)); // una variable del mismo nombre puede ser otra
   const secciones = leido.secciones.filter((s) => nuevas.some((v) => v.seccion === s.id)).map((s) => { cual[s.id] = idDesde(s.id, usadas); usadas.push(cual[s.id]); return { ...s, id: cual[s.id] }; }).map((s) => valen(s));
   const variables = [...e.variables, ...nuevas.map((v) => ({ ...v, ...("si" in v && valen(v)), ...(v.seccion && { seccion: cual[v.seccion] }) }))], c = conCodigo && leido.codigo;
-  return { nuevas: nuevas.length, estudio: { ...e, secciones: [...(e.secciones ?? []), ...secciones], variables: c ? variables.map((v) => (v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda } : v)) : variables } };
+  const numeros = new Set(variables.filter((v) => v.clase === "entero").map((v) => v.id)), estan = new Set(nuevas.map((v) => v.id)), reglas = [...(e.reglas ?? [])];
+  for (const r of leido.reglas) if (numeros.has(r.a) && numeros.has(r.b) && (estan.has(r.a) || estan.has(r.b))) reglas.push({ ...r, id: idDesde("regla 1", reglas.map((x) => x.id)) });
+  return { nuevas: nuevas.length, estudio: { ...e, ...(reglas.length && { reglas }), secciones: [...(e.secciones ?? []), ...secciones], variables: c ? variables.map((v) => (v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda } : v)) : variables } };
 }
