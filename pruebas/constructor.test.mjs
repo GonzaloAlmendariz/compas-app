@@ -112,3 +112,9 @@ test("constructor: Resultados cambia de indicador y lo recuerda", async () => {
   const a = await abrirApp({ hash: "#indicador-cierre" }); await a.pulsar(/^Litros de agua por persona/); assert.match(a.texto(".cifra"), /12\.6 litros18 hogares/); await a.pulsar("Comparación"); assert.match(a.texto(".tabla--elegir .es-actual"), /^Litros de agua por persona.*\+0\.6$/); await a.pulsar(/^Hogares que tratan el agua que beben/); assert.match(a.texto("[aria-label='Comparación entre mediciones']"), /70\.0 %7 de 10/); await a.pulsar(/^Litros de agua por persona/); await a.pulsar("Cierre");
   await a.pulsar("Base"); await a.pulsar("Resultados"); assert.match(a.texto(".cifra"), /litros/); sin(a); a.w.close();
 });
+test("mapa: deshacer quita la variable que se estaba uniendo y la pantalla sigue", async () => {
+  const a = await abrirApp({ hash: "#estandar" }), puertos = () => [...a.d.querySelectorAll("button.puerto")], antes = puertos().length;
+  await a.pulsar(/^Nuevo indicador/); await a.pulsar(/^Una cantidad entre otra, en cada registro/); assert.ok(puertos().length > antes);
+  const nueva = puertos().find((b) => /dormitorio/.test(b.getAttribute("aria-label"))); await a.pulsar(nueva); assert.ok(a.d.querySelector(".puerto--activo")); await a.pulsar("Deshacer");
+  assert.ok(a.d.querySelector("h1")); assert.equal(puertos().length, antes); assert.ok(!a.d.querySelector(".puerto--activo")); assert.deepEqual(a.errores, []); a.w.close();
+});

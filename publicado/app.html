@@ -29057,7 +29057,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   function Mapa({ e: e3, orden, sel, acciones: a }) {
     const [texto4, buscar3] = useSesion("mapa.texto", ""), [solo, verSolo] = useSesion("mapa.solo", false, true), grande = e3.variables.length + e3.indicadores.length > GRANDE;
     const vista = grande ? vistaDelMapa(e3, texto4, sel, solo) : null, visibles = vista ? [...vista.variables, "/", ...vista.indicadores].join() : "", ve = (v) => !vista || vista.variables.has(v.id);
-    const caja = (0, import_react34.useRef)(null), lineas = useLineas(caja, e3, visibles), [conectando, conectar2] = (0, import_react34.useState)(null), u = usos(e3), entre = internas(e3);
+    const caja = (0, import_react34.useRef)(null), lineas = useLineas(caja, e3, visibles), [marcada, conectar2] = (0, import_react34.useState)(null), conectando = e3.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e3), entre = internas(e3);
     const soltar = (id, destino) => {
       conectar2(null);
       const [t, d, lugar3] = destino.split(":");
