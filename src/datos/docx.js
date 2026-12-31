@@ -179,10 +179,13 @@ export function escribirInforme(M, hoy) {
     h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), equipo("recomendaciones"),
     ...(M.variables.length ? [nuevaPagina("Anexo. Preguntas y valores"), tabla([1700, 2800, 2400, 2738], [["Variable", "Pregunta", "Valores", "Uso"], ...M.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
     p(r("La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.", { c: C.tinta2, s: 9.5 }), { antes: 160 })] : []),
+    ...(M.informadas.length ? [h1("Anexo. Cifras informadas antes"), p(r(NOTA_INFORMADAS), { junto: 1 }), tabla([2700, 2300, 1100, 1100, 2438], tablaInformadas(M), { cifras: [2, 3] })] : []),
     ...(M.decisiones.conEfecto.length ? [h1("Anexo. Decisiones con efecto en la cifra"), p(r(textoDecisiones(M)), { junto: 1 }), tabla(M.varias ? [2938, 2200, 1700, 1100, 1700] : [1500, 2500, 2338, 1200, 2100], [[M.varias ? "Indicador" : "Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...masEfecto(M).map((x) => [M.varias ? `${x.indicador}\n${x.medicion}` : x.medicion, x.nombre + (x.fuente ? `\n${x.fuente}` : ""), x.elegido, x.registros, x.otra])], { cabeza: 1 })] : []),
   ].join("");
   return documento(M, cuerpo, d.graficos, true);
 }
+export const NOTA_INFORMADAS = "Cifras de este informe que difieren de la última vez que se informaron. Las causas se miden en el orden en que aparecen y suman la diferencia.";
+export const tablaInformadas = (M) => [["Indicador", "Documento", "Informada", "Actual", "Causas del cambio"], ...M.informadas.map((x) => [`${x.indicador}\n${x.medicion}`, `${x.documento}\n${fecha(x.fecha)}`, x.antes, `${x.hoy}\n${x.cambio}`, x.causas.join("\n")])];
 /** Las decisiones que más mueven. Entre indicadores de unidad distinta, se compara cuánto mueven respecto de su cifra. */
 export const masEfecto = (M) => [...M.decisiones.conEfecto].sort((a, b) => (M.varias ? b.mueve / Math.abs(b.cifra || 1) - a.mueve / Math.abs(a.cifra || 1) : b.mueve - a.mueve)).slice(0, DECISIONES);
 

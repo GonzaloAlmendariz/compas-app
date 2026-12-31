@@ -1,6 +1,6 @@
 import { porResolver } from "../../dominio/medicion/ordenar.js";
 import { Download, FolderDown, Printer } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { comprimir } from "../../datos/comprimir.js";
 import { escribirInforme, escribirResumen } from "../../datos/docx.js";
 import { escribirLectura } from "../../datos/lectura-html.js";
@@ -8,11 +8,14 @@ import { escribirPresentacion } from "../../datos/pptx.js";
 import { pintar, temaDe } from "../../datos/aspecto.js";
 import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
-import { enTablas, PARTES, partesDe, partesFuera, cambiosDesdeInforme, faltanTextos, incluidos, informe, personalesEnTextos, registrarInforme, TEXTOS, USA } from "../../dominio/medicion/informe.js";
+import { conTextos, mismasCifras, enTablas, PARTES, partesDe, partesFuera, cambiosDesdeInforme, faltanTextos, incluidos, informe, personalesEnTextos, registrarInforme, TEXTOS, USA } from "../../dominio/medicion/informe.js";
+import { buscador } from "../../dominio/medicion/personales.js";
 import { enLista, nombreIndicador } from "../../dominio/medicion/estandar.js";
 import { crucesDe, medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { completos } from "../../dominio/medicion/evaluar.js";
 import { idDesde } from "../../dominio/util.js";
+import { dejarEnSesion } from "../../estado/sesion.js";
+import { ultimaInformada } from "../../dominio/medicion/informadas.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Resultado, Vacio } from "../../ui/piezas.jsx";
@@ -50,12 +53,19 @@ export function Informes(p) {
   return <>{(hay.fichas || hay.avance || hay.plan) && <Segmentado rotulo="Informe" opciones={OPCIONES.filter((o) => hay[o.id] !== false && hay[o.id] !== null)} valor={archivo} alElegir={elegir} />}{archivo === "fichas" && hay.fichas ? <Fichas estudio={e} orden={orden} /> : archivo === "avance" && hay.avance ? <Avance estudio={e} orden={orden} /> : archivo === "plan" && hay.plan ? <Plan estudio={e} orden={orden} /> : <DeResultados {...p} archivo={aparte ? "word" : archivo} />}</>;
 }
 
+/** Si las cifras del informe son las mismas de la última vez que se informaron. */
+const yaInformadas = (e, M) => M.indicadores.every((m) => m.mediciones.every((x) => { const y = ultimaInformada(e, m.id, x.id); return x.cifra === null || (y && y.cifra.toFixed(1) === x.cifra.toFixed(1)); }));
+
 /** Informes que se arman con los resultados. La cifra y sus límites salen del cálculo; la interpretación la escribe el equipo. */
 function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
   const a = ARCHIVOS[archivo], hoy = hoyIso(), hoja = useRef(null);
-  const completo = useMemo(() => (orden ? informe(e, orden, hoyIso()) : null), [e, orden]), fuera = partesFuera(e, archivo), quita = fuera.join();
-  const m = useMemo(() => (completo && quita ? informe(e, orden, hoyIso(), quita.split(",")) : completo), [completo, quita]);
-  const personales = useMemo(() => (orden ? personalesEnTextos(e, orden) : {}), [e, orden]);
+  // Escribir un texto no repite el cálculo, y la vista previa lo alcanza cuando puede. Las cifras nunca van con retraso
+  const base = useRef(e); if (base.current !== e && !mismasCifras(base.current, e)) base.current = e;
+  const fijo = base.current, fuera = partesFuera(e, archivo), quita = fuera.join();
+  const completo = useMemo(() => (orden ? informe(fijo, orden, hoyIso()) : null), [fijo, orden]);
+  const cifras = useMemo(() => (completo && quita ? informe(fijo, orden, hoyIso(), quita.split(",")) : completo), [completo, quita]);
+  const vigente = useMemo(() => cifras && { cifras, m: conTextos(cifras, e) }, [cifras, e]), antes = useDeferredValue(vigente), m = vigente && (antes?.cifras === cifras ? antes : vigente).m;
+  const buscar = useMemo(() => orden && buscador(fijo, orden), [fijo, orden]), personales = useMemo(() => (buscar ? personalesEnTextos(e, orden, buscar) : {}), [e, buscar]);
   if (!m) return <Vacio titulo="Todavía no hay registros con dato para armar un informe."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>;
   const posibles = completos(e), van = incluidos(e).map((i) => i.id), visto = m.indicadores.find((x) => x.id === e.indicador?.id) ?? m.indicadores[0];
   const incluir = (id, si) => cambiarEstudio((x) => ({ informe: { ...x.informe, incluye: posibles.map((i) => i.id).filter((i) => (i === id ? si : van.includes(i))) } }));
@@ -65,7 +75,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
   const comentar = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, comentarios: { ...x.informe?.comentarios, [id]: texto } } })), crudo = (id) => e.informe?.comentarios?.[id] ?? (e.indicadores[0]?.id === id ? e.informe?.textos?.comentario : "") ?? "";
   const anotar = (id = archivo) => cambiarEstudio((x) => ({ informe: registrarInforme(x, id, hoy) }));
   const imprimir = () => { anotar("impreso"); setTimeout(() => globalThis.print()); }, pagina = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html"); anotar("impreso"); };
-  const nombreDe = (x) => `${x.archivo}-${idDesde(e.nombre)}-${hoy}.${x.ext}`, descargar = () => { bajar(nombreDe(a), a.escribir(m, hoy), a.tipo ? `application/${a.tipo}` : "text/html"); anotar(); };
+  const nombreDe = (x) => `${x.archivo}-${idDesde(e.nombre)}-${hoy}.${x.ext}`, descargar = () => { bajar(nombreDe(a), a.escribir(vigente.m, hoy), a.tipo ? `application/${a.tipo}` : "text/html"); anotar(); };
   const ids = Object.keys(ARCHIVOS), todos = () => {
     bajar(`informes-${idDesde(e.nombre)}-${hoy}.zip`, comprimir(ids.map((id) => [nombreDe(ARCHIVOS[id]), ARCHIVOS[id].escribir(informe(e, orden, hoy, partesFuera(e, id)), hoy)])), "application/zip");
     cambiarEstudio((x) => ({ informe: ids.reduce((y, id) => ({ ...y, informe: registrarInforme(y, id, hoy) }), x).informe }));
@@ -84,6 +94,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
           <div className="botones"><Boton tipo="principal" icono={Download} onClick={descargar}>Descargar {a.boton ?? a.nombre.toLowerCase()}</Boton>
             {archivo === "word" && <>{!enVisor() && <Boton icono={Printer} onClick={imprimir}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={pagina}>Descargar página para imprimir</Boton></>}</div>
           {hechos.map(({ id, rotulo, fecha: dia, cambios }) => <div key={id} className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>{rotulo}: {fecha(dia)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("l") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>)}
+          {hechos.length > 0 && !yaInformadas(e, m) && <div><Boton tipo="enlace" onClick={() => { dejarEnSesion("entregas.informada", { documento: m.tipo, autor: e.revisor }); ir("entregas"); }}>Registrar sus cifras como informadas</Boton></div>}
         </section>
         <section className="bloque"><div className="bloque__titulo"><h2>Todos los informes</h2></div>
           <ul className="informes__estado">{ids.map((id) => { const x = e.informe?.[id], cambios = x ? cambiosDesdeInforme(e, id) : []; return <li key={id}><span>{ARCHIVOS[id].nombre}</span>{x ? <Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /> : <span className="apagado">Sin descargar</span>}</li>; })}</ul>
@@ -94,7 +105,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
           <div className="bloque__titulo"><h2>Textos del equipo</h2></div>
           {TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x) => { const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave = `comentario:${x.id}`; return <Campo key={clave} rotulo={m.varias ? `${nombre}: ${x.indicador}` : nombre} nota={personales[clave] ? `Posible dato personal: ${enLista(personales[clave])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : undefined}><textarea rows={3} value={crudo(x.id)} onChange={(y) => comentar(x.id, y.target.value)} /></Campo>; }) : [<Campo key={t.id} rotulo={t.nombre} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : undefined}><textarea rows={3} value={e.informe?.textos?.[t.id] ?? ""} onChange={(x) => escribir(t.id, x.target.value)} /></Campo>])}
         </section>
-        <Aspecto aspecto={m.aspecto} conLogo={archivo !== "seguimiento"} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x } } }))} />
+        <Aspecto aspecto={e.informe?.aspecto ?? {}} conLogo={archivo !== "seguimiento"} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x } } }))} />
       </div>
     </div>
   );

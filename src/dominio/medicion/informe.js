@@ -9,6 +9,7 @@ import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { aportaRegistro, completos, entra, valorDe } from "./evaluar.js";
 import { POCOS, panorama } from "./informe-panorama.js";
 import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan, pasos } from "./indicador.js";
+import { cambio as cambioInformada, contraste, informadasDe } from "./informadas.js";
 import { notasDe, RELACION } from "./notas.js";
 import { estadoPedidos } from "./pedidos.js";
 import { buscador, retirador } from "./personales.js";
@@ -32,7 +33,7 @@ export const PARTES = [
   { id: "respuestas", nombre: "Respuestas a cada pregunta", hay: (M) => M.indicadores.some((m) => m.preguntas.length) }, { id: "cruces", nombre: "Resultados por cruce", hay: (M) => M.indicadores.some((m) => m.cruces.length) },
   { id: "inicio", nombre: "Grupos al inicio y casos perdidos", hay: (M) => Boolean(M.inicio) }, { id: "pasos", nombre: "Registros en cada paso de la cuenta", hay: (M) => M.indicadores.some((m) => m.pasos) }, { id: "mismos", nombre: "Mismos casos en ambas mediciones", hay: (M) => M.indicadores.some((m) => m.mismos) },
   { id: "notas", nombre: "Notas cualitativas", hay: (M) => M.indicadores.some((m) => m.notas.length) },
-  { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) }, { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 }, { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 },
+  { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) }, { id: "informadas", nombre: "Anexo de cifras informadas antes", hay: (M) => M.informadas.length > 0 }, { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 }, { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 },
 ];
 const CON_PARTES = { word: PARTES.map((p) => p.id), impreso: PARTES.map((p) => p.id), presentacion: ["panorama", "respuestas", "cruces", "mismos", "grupos"], lectura: ["panorama", "respuestas", "cruces", "notas"] };
 const MUCHOS = 4;
@@ -154,6 +155,19 @@ export function unionesEnTexto(e, orden) {
  * Contenido de los informes de un estudio. indicadores: el resultado de cada uno. Los datos del primero están también en la raíz.
  * @param hoy fecha AAAA-MM-DD, para saber qué fuente prevista ya venció, y partes que se dejan fuera @returns null si ningún indicador tiene un registro con dato
  */
+/** Cifras del informe que difieren de la última vez que se informaron, con sus causas. Un texto escrito por el equipo puede traer un dato personal. */
+function informadasAntes(e, orden, elegidos, ms, quitar) {
+  const ultima = new Map(), clave = (c) => `${c.indicador} ${c.medicion}`, van = new Set(elegidos.flatMap((i) => ms.map((m) => clave({ indicador: i.id, medicion: m.id }))));
+  for (const x of informadasDe(e)) for (const c of x.cifras) if (van.has(clave(c))) ultima.set(clave(c), x);
+  const difieren = [...new Set(ultima.values())].flatMap((x) => contraste(e, orden, x).filas.filter((f) => ultima.get(clave(f)) === x && f.hoy !== null && cambioInformada(f)).map((f) => [x, f]));
+  return elegidos.flatMap((i) => ms.flatMap((m) => difieren.filter(([, f]) => f.indicador === i.id && f.medicion === m.id).map(([x, f]) => ({
+    indicador: nombreIndicador(i), medicion: m.nombre, documento: quitar(x.documento), fecha: x.fecha, antes: cifraEnTexto(i, f.cifra), hoy: cifraEnTexto(i, f.hoy), cambio: conSigno(f.cambio),
+    causas: f.causas.map((c) => `${quitar(c.texto)}${c.mueve === null ? "" : ` (${conSigno(c.mueve)})`}`),
+  }))));
+}
+const conSigno = (x) => `${x > 0 ? "+" : "\u2212"}${Math.abs(x).toFixed(1)}`;
+const avisoInformadas = (l) => (l.length > 3 ? [`${l.length} cifras de este informe difieren de las que ya se informaron.`] : l.map((x) => `"${x.indicador}", ${x.medicion.toLowerCase()}: se informó ${x.antes} en "${x.documento}" y ahora es ${x.hoy}.`));
+
 export function informe(e, orden, hoy = "", sin = []) {
   const fuera = new Set(sin);
   const quitar = retirador(e, orden, new Map()), elegidos = incluidos(e); if (elegidos.length < 2) fuera.add("panorama"); // los nombres de fuentes pueden traer un dato personal
@@ -161,25 +175,32 @@ export function informe(e, orden, hoy = "", sin = []) {
   if (!l.length) return null;
   const { uno, varios, fijada: f } = e, id = identificacion(e), ms = MEDICIONES.filter((x) => l.some((m) => m.mediciones.some((y) => y.id === x.id))), nombres = ms.length > 1 ? [ms[0], ms.at(-1)] : ms;
   const pedidos = estadoPedidos(e, orden, hoy), porRecibir = pedidos.filter((q) => q.estado !== "recibida").map((q) => ({ nombre: quitar(q.nombre), responsable: q.responsable || "Sin responsable", medicion: nombreMedicion(q.medicion), limite: q.limite, vencida: q.estado === "vencida", afecta: ms.some((m) => m.id === q.medicion) }));
+  const antes = informadasAntes(e, orden, todos.filter(([, m]) => m).map(([i]) => i), ms, quitar);
   const inicio = alInicio(e, orden, nombres, elegidos);
   const generales = [...(!f ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} no se fijó antes de cargar los datos.`] : f.conDatos ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} se fijó con datos ya cargados.`] : []),
     ...(e.padron.length ? ms.map((m) => [m, avance(e, orden, m.id)]).filter(([, v]) => v.faltan.length).map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno} previsto`, `${varios} del padrón`)}.`) : []),
     ...(inicio?.perdidos ? [pierde(inicio, uno, varios)] : []),
     ...porRecibir.filter((q) => q.afecta).map((q) => `${q.medicion}: falta recibir la fuente "${q.nombre}". Sus registros no están en ${l.length > 1 ? "las cifras" : "la cifra"}.`),
     ...todos.filter(([, m]) => !m).map(([i]) => `"${nombreIndicador(i)}" no tiene registros con dato y no aparece en el informe.`),
+    ...avisoInformadas(antes),
     "Los rangos cubren los datos por revisar y sin dato, no el error de muestreo. El informe no estima el efecto causal."];
   const efecto = { conEfecto: fuera.has("decisiones") ? [] : l.flatMap((m) => m.decisiones.conEfecto), total: l.reduce((n, m) => n + m.decisiones.total, 0) };
   return {
-    ...l[0], indicadores: l, varias: l.length > 1, generales, limitaciones: [...juntas(l), ...generales], decisiones: efecto, panorama: fuera.has("panorama") ? [] : panorama(l, ms.at(-1)), inicio: fuera.has("inicio") ? null : inicio,
+    ...l[0], indicadores: l, varias: l.length > 1, generales, limitaciones: [...juntas(l), ...generales], decisiones: efecto, informadas: fuera.has("informadas") ? [] : antes, panorama: fuera.has("panorama") ? [] : panorama(l, ms.at(-1)), inicio: fuera.has("inicio") ? null : inicio,
     estudio: e.nombre, autor: e.revisor || "", tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`, ejemplo: Boolean(e.ejemplo), textos: textosDe(e), aspecto: e.informe?.aspecto ?? {},
     fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), responsable: pedidos.find((q) => q.fuente === x.id)?.responsable ?? "", fijos: fijosEnTexto(e, x).map(quitar), ...aporteDe(orden, x), cargada: x.cargada })), porRecibir, uniones: unionesEnTexto(e, orden),
     variables: fuera.has("variables") ? [] : enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e, v), valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
   };
 }
 
+/** El mismo informe con los textos, el color y el logo de ahora. Un texto no cambia ninguna cifra, así que no hace falta calcular otra vez. */
+export const conTextos = (M, e) => ({ ...M, textos: textosDe(e), aspecto: e.informe?.aspecto ?? {}, comentario: comentarioDe(e, M.id), indicadores: M.indicadores.map((m) => ({ ...m, comentario: comentarioDe(e, m.id) })) });
+/** Si dos versiones del estudio dan las mismas cifras en el informe: solo cambian textos, aspecto o constancias. */
+export const mismasCifras = (a, b) => a.informe?.incluye?.join() === b.informe?.incluye?.join() && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => k === "informe" || (k === "indicador" ? a[k]?.id === b[k]?.id : a[k] === b[k])); // indicador se arma de nuevo cada vez desde indicadores
+
 /** Posibles datos personales en los textos del equipo: { id del texto: [lo encontrado] }. Se avisan y no se cambian. */
-export function personalesEnTextos(e, orden) {
-  const buscar = buscador(e, orden), t = textosDe(e);
+export function personalesEnTextos(e, orden, buscar = buscador(e, orden)) {
+  const t = textosDe(e);
   const de = (x) => [...new Set(buscar(x).map((h) => h.texto))];
   return Object.fromEntries([...TEXTOS.filter((x) => x.id !== "comentario").map((x) => [x.id, de(t[x.id])]), ...incluidos(e).map((i) => [`comentario:${i.id}`, de(comentarioDe(e, i.id))])].filter(([, l]) => l.length));
 }

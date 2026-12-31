@@ -1,5 +1,5 @@
 // Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
-import { NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_INICIO, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
+import { NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_INFORMADAS, NOTA_INICIO, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, tablaInformadas, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "../../datos/panorama.js";
 import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta, notaPregunta } from "../../datos/ooxml.js";
@@ -62,6 +62,7 @@ export function Impreso({ m, hoy }) {
       <section className="pagina"><h3>Limitaciones</h3>{m.varias && <p className="nota">Las que afectan a una sola cifra están en la parte de su indicador.</p>}<Lista de={m.varias ? m.generales : m.limitaciones} /><Texto t={t.limitaciones} id="limitaciones" /></section>
       <section><h3>Conclusiones</h3><Texto t={t.conclusiones} id="conclusiones" /></section><section><h3>Recomendaciones</h3><Texto t={t.recomendaciones} id="recomendaciones" /></section>
       {m.variables.length > 0 && <section className="pagina"><h3>Anexo. Preguntas y valores</h3><p className="nota">La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.</p><Tabla anchos={[18, 27, 27, 28]} filas={[["Variable", "Pregunta", "Valores", "Uso"], ...m.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])]} /></section>}
+      {m.informadas.length > 0 && <section><h3>Anexo. Cifras informadas antes</h3><p>{NOTA_INFORMADAS}</p><Tabla filas={tablaInformadas(m)} /></section>}
       {m.decisiones.conEfecto.length > 0 && <section><h3>Anexo. Decisiones con efecto en la cifra</h3><p>{textoDecisiones(m)}</p><Tabla filas={[[m.varias ? "Indicador" : "Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...masEfecto(m).map((x) => [m.varias ? `${x.indicador}\n${x.medicion}` : x.medicion, x.nombre + (x.fuente ? `\n${x.fuente}` : ""), x.elegido, x.registros, x.otra])]} /></section>}
     </article>
   );

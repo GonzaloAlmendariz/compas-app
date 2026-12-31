@@ -12,7 +12,8 @@ import { tablasDePanorama } from "../src/datos/panorama.js";
 import { panorama } from "../src/dominio/medicion/informe-panorama.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
-import { partesDe, partesFuera, avanceMeta, cambiosDesdeInforme, faltanTextos, informe, personalesEnTextos, registrarInforme } from "../src/dominio/medicion/informe.js";
+import { conTextos, mismasCifras, partesDe, partesFuera, avanceMeta, cambiosDesdeInforme, faltanTextos, informe, personalesEnTextos, registrarInforme } from "../src/dominio/medicion/informe.js";
+import { conIndicador as verIndicador } from "../src/dominio/medicion/estandar.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 import { abrirApp } from "./navegador.mjs";
@@ -101,7 +102,7 @@ test("informe: en la app, descargar, escribir un texto y conservarlo al deshacer
   const a = await abrirApp({ hash: "#entregas-informes" }); assert.match(a.texto("main"), /Faltan 7 textos/);
   await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-.*\.docx$/); assert.match(a.texto(".vigencia"), /^Vigente/);
   await a.escribir("Conclusiones", "La cifra subió"); assert.match(a.texto(".vigencia"), /^Desactualizado.*cambiaron los textos del equipo/); assert.match(a.texto("main"), /Faltan 6 textos/);
-  await a.pulsar("Presentación"); assert.equal(a.d.querySelectorAll(".lamina").length, 21); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
+  await a.pulsar("Presentación"); for (let i = 0; i < 40 && a.d.querySelectorAll(".lamina").length !== 21; i++) await a.espera(25); assert.equal(a.d.querySelectorAll(".lamina").length, 21); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
   await a.pulsar("Archivos"); assert.match(a.texto("main"), /Expediente en Excel/); assert.equal(a.trabajo().estudio.informe.textos.conclusiones, "La cifra subió");
   assert.deepEqual(a.errores, []); a.w.close();
 });
@@ -226,7 +227,7 @@ test("informe: un cruce con nombres largos va en barras y no pierde categorías"
   assert.match(w["word/document.xml"], /Meta: 90\s% o más\./);
 });
 test("informe: las partes que el equipo quita salen de todos los archivos, y los límites quedan", async () => {
-  const e = { ...solo(), informe: { incluye: ["i_trata"], textos: {}, fuera: ["cruces", "mismos", "variables", "decisiones"] } }, o = ordenar(e), entero = informe(e, o, HOY), m = informe(e, o, HOY, partesFuera(e, "word"));
+  const e = { ...solo(), informe: { incluye: ["i_trata"], textos: {}, fuera: ["cruces", "mismos", "informadas", "variables", "decisiones"] } }, o = ordenar(e), entero = informe(e, o, HOY), m = informe(e, o, HOY, partesFuera(e, "word"));
   assert.deepEqual([m.cruces.length, m.mismos, m.variables.length, m.decisiones.conEfecto.length], [0, null, 0, 0]); assert.ok(entero.cruces.length && entero.mismos && m.grupos); assert.deepEqual([m.ultima.cifra, m.cambio], [entero.ultima.cifra, entero.cambio]);
   const w = bienArmado(escribirInforme(m, HOY))["word/document.xml"]; assert.ok(!/Anexo|en ambas mediciones: |Base por/.test(w)); assert.match(w, /Limitaciones/); assert.match(w, /por revisar/); bienArmado(escribirPresentacion(informe(e, o, HOY, partesFuera(e, "presentacion")), HOY));
   assert.deepEqual(partesFuera(e, "presentacion"), ["cruces", "mismos"]); assert.deepEqual(partesFuera(e, "seguimiento"), []);
@@ -271,4 +272,9 @@ test("presentación: con más de cuatro indicadores, los cruces van en las tabla
   const e = structuredClone(ESTUDIO_EJEMPLO); e.indicadores.push({ ...structuredClone(e.indicadores[0]), id: "i_quinto", nombre: "Quinto" }); const m = de(e), sin = informe(e, ordenar(e), HOY, ["panorama"]);
   assert.equal(laminasDe(m, HOY).length, 13); // portada, tabla, barras, 3 panoramas, 5 indicadores y 2 de alcance
   assert.ok(laminasDe(sin, HOY).length >= 3 + 5 * 3); assert.deepEqual(partesDe(m, "presentacion").map((p) => p.id), ["panorama"]); assert.deepEqual(partesDe(m, "presentacion", ["panorama"]).map((p) => p.id), ["panorama", "cruces"]);
+});
+test("informe: cambiar un texto o el color sin calcular otra vez da el mismo informe", () => {
+  const e = verIndicador({ ...ESTUDIO_EJEMPLO }, "i_trata"), o = ordenar(e), t = verIndicador({ ...ESTUDIO_EJEMPLO, informe: { ...ESTUDIO_EJEMPLO.informe, textos: { resumen: " Uno ", conclusiones: "Dos" }, comentarios: { i_trata: "Tres" }, aspecto: { color: "#0a5c36" } } }, "i_trata"), limpio = (x) => JSON.stringify({ ...x, panorama: x.panorama.length }); // el panorama no muestra los comentarios
+  assert.equal(mismasCifras(e, t), true); assert.equal(limpio(conTextos(informe(e, o, HOY), t)), limpio(informe(t, o, HOY))); assert.equal(conTextos(informe(e, o, HOY), t).indicadores.find((m) => m.id === "i_trata").comentario, "Tres");
+  assert.equal(mismasCifras(e, { ...t, informe: { incluye: ["i_trata"] } }), false); assert.equal(mismasCifras(e, { ...t, valores: {} }), false);
 });
