@@ -17838,7 +17838,7 @@ p > .boton--enlace { min-height: 24px; }
     if (!i2 || faltaEn(e3, i2)) return "";
     const cond = (c) => `${definicion(e3, c.v)} ${conOpciones(variableDe(e3, c.v)) ? respuesta(e3, c, true) : `de ${respuesta(e3, c)}`}`;
     const que = i2.tipo === "porcentaje" ? `Porcentaje de ${e3.varios} con ${enLista(i2.cond.map(cond), i2.une === "alguna" ? "o" : "y")}`.replace(/ con /, i2.une === "minimo" ? ` con al menos ${i2.cuantas} de ${i2.cond.length}: ` : " con ") : i2.tipo === "promedio" ? `${esMediana(i2) ? "Mediana" : "Promedio"} de ${definicion(e3, i2.num)}` : `${esPct(i2) ? "Porcentaje que representa" : "Total de"} ${definicion(e3, i2.num)} ${esPct(i2) ? "en" : "entre"} el total de ${definicion(e3, i2.den)}`;
-    return `${que}, entre el total de ${e3.varios} ${i2.base.length ? `con ${enLista(i2.base.map(cond))} y ` : ""}con dato`;
+    return `${que}, ${esMediana(i2) ? "en" : "entre el total de"} ${e3.varios} ${i2.base.length ? `con ${enLista(i2.base.map(cond))} y ` : ""}con dato`;
   }
   var unidadDe = (e3, i2 = elegido(e3)) => esPct(i2) ? "%" : i2.tipo === "promedio" ? limpio(variableDe(e3, i2.num)?.unidad) : `${definicion(e3, i2.num)} ÷ ${definicion(e3, i2.den)}`;
   var cifraEnTexto = (i2, x2) => x2 === null || x2 === void 0 ? "Sin dato" : `${redondear(x2, 1).toFixed(1)}${esPct(i2) ? " %" : ""}`;
@@ -24798,8 +24798,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     if (grupos.length < 2) return null;
     const de2 = grupos.map((g) => filas2.filter((r2) => r2.grupo === g));
     return { grupos: grupos.map((nombre, k) => ({ nombre, n: de2[k].length })), filas: rasgos(e3).map(({ valor: valor2, ...x2 }) => {
-      const celdas = de2.map((l) => resumen(l.map(valor2).filter((y) => y !== null), x2.pct)), [a, b] = celdas, hay = celdas.length === 2 && a.n && b.n, raiz = hay && a.varianza !== null && b.varianza !== null ? Math.sqrt((a.varianza + b.varianza) / 2) : 0;
-      return { ...x2, celdas, diferencia: hay ? a.cifra - b.cifra : null, estandarizada: raiz ? (a.cifra - b.cifra) / (x2.pct ? 100 : 1) / raiz : null };
+      const celdas2 = de2.map((l) => resumen(l.map(valor2).filter((y) => y !== null), x2.pct)), [a, b] = celdas2, hay = celdas2.length === 2 && a.n && b.n, raiz = hay && a.varianza !== null && b.varianza !== null ? Math.sqrt((a.varianza + b.varianza) / 2) : 0;
+      return { ...x2, celdas: celdas2, diferencia: hay ? a.cifra - b.cifra : null, estandarizada: raiz ? (a.cifra - b.cifra) / (x2.pct ? 100 : 1) / raiz : null };
     }).filter((x2) => x2.celdas.some((c) => c.n)) };
   }
   function perdidos(e3, orden, a, b) {
@@ -24870,15 +24870,15 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const x2 = celda(c.v), v = variableDe(e3, c.v);
     return `IF(${x2}=${texto3(NO_CORRESPONDE)},0,IF(${x2}="",0.5,IF(${conOpciones(v) ? marca(v, c, x2) : `${x2}${c.op}${c.n}`},1,0)))`;
   };
-  function totalEnHoja(e3, v, celdas) {
+  function totalEnHoja(e3, v, celdas2) {
     const no2 = texto3(NO_CORRESPONDE), t = v.suman.map((id, k) => {
-      const x2 = variableDe(e3, id), c = celdas[k];
+      const x2 = variableDe(e3, id), c = celdas2[k];
       const w = pesoDe(v, id);
       if (!conOpciones(x2)) return w === 1 ? c : `${w}*SUM(${c})`;
       const l = x2.opciones.filter((o3) => typeof o3.puntos === "number" && !o3.sinDato).map((o3) => `IF(${marca(x2, { vals: [o3.valor] }, c)},${o3.puntos},0)`);
       return w === 1 ? l.join("+") : `${w}*(${l.join("+")})`;
     }), s = `SUM(${t.join(",")})`;
-    return v.media ? `${s}/(${celdas.map((c, k) => `IF(${c}=${no2},0,${pesoDe(v, v.suman[k])})`).join("+")})` : s;
+    return v.media ? `${s}/(${celdas2.map((c, k) => `IF(${c}=${no2},0,${pesoDe(v, v.suman[k])})`).join("+")})` : s;
   }
   function formulas(e3, i2, celda) {
     const cond = (c) => condicionX(e3, c, celda);
@@ -30016,7 +30016,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           " donde ",
           condiciones("base")
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(import_jsx_runtime33.Fragment, { children: [
-          "entre el total de ",
+          i2.mediana ? "en" : "entre el total de",
+          " ",
           e3.varios,
           " con dato"
         ] }),
@@ -31589,16 +31590,16 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           continue;
         }
         tras = true;
-        const celdas = f.map((c) => c.filter((x2) => limpio(x2.t))).filter((c) => c.length);
-        if (celdas.length > 1 && /^\d{1,3}(\.\d{1,2})?[.)]?$/.test(limpio(celdas[0][0].t)) && celdas[0].length === 1) n3 = limpio(celdas.shift()[0].t).replace(/[.)]$/, "");
-        const todas4 = celdas.flat(), k = n3 ? todas4.findIndex((x2) => !/^\(?\s*solo\s+si/i.test(x2.t)) : -1;
+        const celdas2 = f.map((c) => c.filter((x2) => limpio(x2.t))).filter((c) => c.length);
+        if (celdas2.length > 1 && /^\d{1,3}(\.\d{1,2})?[.)]?$/.test(limpio(celdas2[0][0].t)) && celdas2[0].length === 1) n3 = limpio(celdas2.shift()[0].t).replace(/[.)]$/, "");
+        const todas4 = celdas2.flat(), k = n3 ? todas4.findIndex((x2) => !/^\(?\s*solo\s+si/i.test(x2.t)) : -1;
         if (k >= 0) {
           const [x2] = todas4.splice(k, 1);
           q = null;
           preguntar(limpio(x2.t), n3);
           tras = false;
         }
-        const saltos = q && k >= 0 && celdas.length > 1 && celdas.at(-1).every((x2) => SOLO_SALTO.test(limpio(x2.t))) ? celdas.at(-1) : [];
+        const saltos = q && k >= 0 && celdas2.length > 1 && celdas2.at(-1).every((x2) => SOLO_SALTO.test(limpio(x2.t))) ? celdas2.at(-1) : [];
         enCelda = k >= 0;
         for (const x2 of todas4) if (!saltos.includes(x2)) leer3(x2);
         enCelda = false;
@@ -31981,6 +31982,38 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     for (const f of out) if (juntados.has(f.name)) f.juntado = "si";
     return out;
   }
+  var CUENTA = new RegExp(`^count\\s*\\(\\s*${V}\\s*\\[(.*)\\]\\s*\\)$`, "is");
+  function conCuentas(filas2) {
+    const nombres = new Set(filas2.map((f) => f.name?.toLowerCase())), grupos = /* @__PURE__ */ new Map(), pila = [], dentro4 = /* @__PURE__ */ new Map(), cambia = /* @__PURE__ */ new Map();
+    for (const f of filas2) {
+      if (/^begin[ _]repeat/i.test(f.type)) {
+        pila.push(f.name);
+        grupos.set(f.name, /* @__PURE__ */ new Set());
+      } else if (/^end[ _]repeat/i.test(f.type)) pila.pop();
+      else if (pila.length === 1 && f.name) grupos.get(pila[0]).add(f.name);
+    }
+    for (const f of filas2) {
+      if (!/^calculate$/i.test(f.type) || !f.calculation) continue;
+      const c = CUENTA.exec(sinAdornos(f.calculation)), g = c?.[1];
+      if (!grupos.has(g) || grupos.get(g).has(f.name)) continue;
+      const propias = grupos.get(g), cond = c[2].split(/('[^']*'|"[^"]*")/).map((x2, k2) => k2 % 2 ? x2 : x2.replace(/\$\{[^}]*\}|(?:\.\/)?[A-Za-z_][\w.-]*/g, (y) => {
+        const n4 = y.replace(/^\.\//, "");
+        return propias.has(n4) ? `\${${n4}}` : y;
+      })).join("");
+      if (/[[\]]/.test(cond)) continue;
+      let n3 = `${f.name}_cada`, k = 2;
+      while (nombres.has(n3.toLowerCase())) n3 = `${f.name}_cada_${k++}`;
+      nombres.add(n3.toLowerCase());
+      dentro4.set(g, [...dentro4.get(g) ?? [], { type: "calculate", name: n3, calculation: `if(${cond}, 1, 0)`, interna: true }]);
+      cambia.set(f, `sum(\${${n3}})`);
+    }
+    const abiertos = [];
+    return !cambia.size ? filas2 : filas2.flatMap((f) => {
+      if (/^begin[ _]repeat/i.test(f.type)) abiertos.push(f.name);
+      if (/^end[ _]repeat/i.test(f.type)) return [...dentro4.get(abiertos.pop()) ?? [], f];
+      return [cambia.has(f) ? { ...f, calculation: cambia.get(f) } : f];
+    });
+  }
 
   // src/datos/desplegar.js
   var LITERAL = /^(?:(['"])(.*)\1|(-?\d+(?:\.\d+)?))$/;
@@ -32157,14 +32190,14 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   }
   var solasEn = (t) => new Set([...t.matchAll(/not\s*\(\s*selected\s*\(\s*\.\s*,\s*['"]([^'"]+)['"]\s*\)\s*and\s*count-selected\s*\(\s*\.\s*\)\s*>\s*1\s*\)/gi)].map((m) => m[1]));
   var OPERA = { div: "div", "*": "por", "+": "mas", "-": "menos" };
-  var CUENTA = new RegExp(`^${V}\\s*(div|\\*|\\+|-)\\s*${V}$`);
+  var CUENTA2 = new RegExp(`^${V}\\s*(div|\\*|\\+|-)\\s*${V}$`);
   var FIJO = new RegExp(`^${V}\\s*(div|\\*|\\+|-)\\s*(\\d+(?:\\.\\d+)?)$`);
   var FIJO_ANTES = new RegExp(`^(\\d+(?:\\.\\d+)?)\\s*(\\*|\\+)\\s*${V}$`);
   var SI_HAY = /^if\s*\((.*),\s*(?:''|"")\s*\)$/is;
   function leerCalculo(t) {
     const limpia3 = (x2) => sinAdornos(x2).replace(/number\(\s*(\$\{[^}]+\})\s*\)/gi, "$1"), si2 = partesDeSi(sinAdornos(t)), cero = si2 && /^['"]?0['"]?$/.test(pelar(si2[2])), usa = si2 && (cero || /^(''|"")$/.test(pelar(si2[2])));
     if (si2 && !usa) return null;
-    const cuerpo2 = limpia3(usa ? si2[1] : t), f = FIJO.exec(cuerpo2), g = !f && FIJO_ANTES.exec(cuerpo2), m = CUENTA.exec(cuerpo2) ?? (f ? [0, f[1], f[2], Number(f[3])] : g ? [0, g[3], g[2], Number(g[1])] : null);
+    const cuerpo2 = limpia3(usa ? si2[1] : t), f = FIJO.exec(cuerpo2), g = !f && FIJO_ANTES.exec(cuerpo2), m = CUENTA2.exec(cuerpo2) ?? (f ? [0, f[1], f[2], Number(f[3])] : g ? [0, g[3], g[2], Number(g[1])] : null);
     return m && { a: m[1], op: OPERA[m[2]], b: m[3], avisos: [...cero ? ["El archivo ponía cero si no se podía calcular. Aquí queda sin dato"] : [], .../\bround\s*\(/i.test(t) ? ["El archivo redondeaba el resultado. Aquí se usa completo"] : []] };
   }
   var conPeso2 = (t) => {
@@ -32231,21 +32264,50 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   };
   var RESPONDIO = new RegExp(`^(?:${V}\\s*!=\\s*(?:''|"")|string-length\\s*\\(\\s*${V}\\s*\\)\\s*(?:>\\s*0|!=\\s*0|>=\\s*1))$`, "i");
   var UNO_O_CERO = /^if\s*\((.*),\s*1\s*,\s*0\s*\)$/is;
-  function deKobo(filas2, omitir) {
-    let lista2 = null, fuera = false;
+  function celdas({ f, cols }, items) {
+    const { "kobo--matrix_list": _, ...abre } = f, nombre = (o3, c) => `${f.name}_${o3.original}_${c.name}`;
+    const junta = (o3, c) => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, /^label/.test(k) ? [o3.fila[k] || (k === "label" ? o3.rotulo : ""), v].filter(Boolean).join(": ") : /^(relevant|constraint|calculation)$/.test(k) ? cols.reduce((t, x2) => t.replaceAll(`\${${x2.name}}`, () => `\${${nombre(o3, x2)}}`), v) : v]));
+    return [{ ...abre, type: "begin_group" }, ...items.flatMap((o3) => cols.map((c) => ({ ...junta(o3, c), name: nombre(o3, c), appearance: "" }))), { type: "end_group", name: "" }];
+  }
+  var REPETIBLE = "En Kobo cada opción va en un solo lugar del orden. Aquí el formulario no impide repetirla";
+  function deKobo(filas2, omitir, listas) {
+    let lista2 = null, fuera = false, matriz2 = null;
     const out = [];
     for (const f of filas2) {
       const t = f.type.toLowerCase();
-      if (/^begin_(rank|kobomatrix)/.test(t)) {
-        fuera = true;
-        omitir(f, /rank/.test(t) ? "Orden de preferencia" : "Matriz de Kobo");
+      if (/^begin_kobomatrix/.test(t)) {
+        matriz2 = { f, cols: [] };
         continue;
       }
-      if (/^end_(rank|kobomatrix)/.test(t)) {
+      if (matriz2) {
+        const items = listas[matriz2.f["kobo--matrix_list"]];
+        if (!/^end_kobomatrix/.test(t)) {
+          if (t && f.name) matriz2.cols.push(f);
+          continue;
+        }
+        if (items?.length) out.push(...celdas(matriz2, items));
+        else omitir(matriz2.f, "Matriz de Kobo sin su lista de filas");
+        matriz2 = null;
+        continue;
+      }
+      if (/^begin_rank/.test(t)) {
+        lista2 = f["kobo--rank-items"] ?? "";
+        fuera = !listas[lista2];
+        if (fuera) omitir(f, "Orden de preferencia sin su lista");
+        else out.push({ ...f, type: "begin_group", appearance: "field-list" });
+        continue;
+      }
+      if (/^end_rank/.test(t)) {
+        if (!fuera) out.push({ ...f, type: "end_group" });
         fuera = false;
+        lista2 = null;
         continue;
       }
       if (fuera) continue;
+      if (t === "rank__level") {
+        out.push({ ...f, type: `select_one ${lista2 ?? ""}`, avisa: REPETIBLE });
+        continue;
+      }
       if (/^begin_score/.test(t)) {
         lista2 = f["kobo--score-choices"] ?? "";
         out.push({ ...f, type: "begin_group", appearance: "field-list" });
@@ -32331,7 +32393,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       }
     };
     const control2 = [], DE_CONTROL = Object.fromEntries(Object.entries(CONTROLES).filter(([k]) => k !== "consentimiento").map(([k, c]) => [c.tipo, k]));
-    const omitir = (f, motivo) => omitidas.push({ nombre: enPrincipal(f, "label", idioma) || f.name || f.type, motivo });
+    const omitir = (f, motivo) => f.interna || omitidas.push({ nombre: enPrincipal(f, "label", idioma) || f.name || f.type, motivo });
     const respondio = (t, de3 = (n3) => porNombre.get(n3)) => {
       const m = RESPONDIO.exec(pelar(t)), v = m && de3(m[1] ?? m[2]);
       return !v ? null : v.opciones ? [{ v: v.id, vals: v.opciones.filter((o3) => !o3.sinDato).map((o3) => o3.valor) }] : v.clase === "entero" ? [{ v: v.id, op: ">=", n: v.minimo }] : null;
@@ -32413,7 +32475,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       sumables2.set(f.name, { r: r2, p: p2, ...p2.clase === "entero" && { de: id, maximo: p2.maximo, decimales: p2.decimales } });
       return true;
     };
-    const filas2 = desplegar(enPasos(deKobo(tabla3(encuesta).map((f) => ({ ...f, type: tipoDe2(f.type ?? ""), ...f.relevant && { relevant: sinSiempre(f.relevant) }, ...f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) } })), omitir), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas2);
+    const filas2 = desplegar(enPasos(conCuentas(deKobo(tabla3(encuesta).map((f) => ({ ...f, type: tipoDe2(f.type ?? ""), ...f.relevant && { relevant: sinSiempre(f.relevant) }, ...f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) } })), omitir, listas)), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas2);
     const consiente = consentimientoEn(filas2, listas, (f) => enPrincipal(f, "label", idioma));
     if (consiente) {
       const { fila: f, si: si2, no: no2 } = consiente, id = nombrar2(f.name, usados2);
@@ -32528,7 +32590,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         omitir(f, grupo.r && f.relevant && /^(select_one|select_multiple|integer|decimal)$/.test(clase) ? `No se pudo leer su condición: ${f.relevant}` : grupo.r ? `En "${grupo.nombre}" solo se leen preguntas de opciones y números` : `Está en un grupo que se repite, "${grupo.nombre}"`);
         continue;
       }
-      const id = nombrar2(f.name, usados2), pregunta2 = enPrincipal(f, "label", idioma), ayuda = enPrincipal(f, "hint", idioma), avisos = [...grupo?.avisos ?? []], comun2 = conIdiomas({ id, nombre: "", pregunta: pregunta2, ayuda, ...grupo?.seccion && { seccion: grupo.seccion.id } }, f, { pregunta: "label", ayuda: "hint" });
+      const id = nombrar2(f.name, usados2), pregunta2 = enPrincipal(f, "label", idioma), ayuda = enPrincipal(f, "hint", idioma), avisos = [...grupo?.avisos ?? [], ...f.avisa ? [f.avisa] : []], comun2 = conIdiomas({ id, nombre: "", pregunta: pregunta2, ayuda, ...grupo?.seccion && { seccion: grupo.seccion.id } }, f, { pregunta: "label", ayuda: "hint" });
       let v = null;
       if (clase === "select_one" || clase === "select_multiple") {
         const l = listas[lista2];

@@ -66,3 +66,18 @@ export function enPasos(filas, listas, texto) {
   for (const f of out) if (juntados.has(f.name)) f.juntado = "si";
   return out;
 }
+
+const CUENTA = new RegExp(`^count\\s*\\(\\s*${V}\\s*\\[(.*)\\]\\s*\\)$`, "is");
+/** "count(${persona}[${edad} < 5])" cuenta dentro de lo que se repite: se escribe como un 1 o 0 en cada vuelta y su suma. */
+export function conCuentas(filas) {
+  const nombres = new Set(filas.map((f) => f.name?.toLowerCase())), grupos = new Map(), pila = [], dentro = new Map(), cambia = new Map();
+  for (const f of filas) { if (/^begin[ _]repeat/i.test(f.type)) { pila.push(f.name); grupos.set(f.name, new Set()); } else if (/^end[ _]repeat/i.test(f.type)) pila.pop(); else if (pila.length === 1 && f.name) grupos.get(pila[0]).add(f.name); }
+  for (const f of filas) {
+    if (!/^calculate$/i.test(f.type) || !f.calculation) continue; const c = CUENTA.exec(sinAdornos(f.calculation)), g = c?.[1]; if (!grupos.has(g) || grupos.get(g).has(f.name)) continue;
+    // Dentro de los corchetes el nombre puede ir solo, como "edad < 5" o "./edad < 5"
+    const propias = grupos.get(g), cond = c[2].split(/('[^']*'|"[^"]*")/).map((x, k) => (k % 2 ? x : x.replace(/\$\{[^}]*\}|(?:\.\/)?[A-Za-z_][\w.-]*/g, (y) => { const n = y.replace(/^\.\//, ""); return propias.has(n) ? `\${${n}}` : y; }))).join("");
+    if (/[[\]]/.test(cond)) continue; let n = `${f.name}_cada`, k = 2; while (nombres.has(n.toLowerCase())) n = `${f.name}_cada_${k++}`; nombres.add(n.toLowerCase());
+    dentro.set(g, [...(dentro.get(g) ?? []), { type: "calculate", name: n, calculation: `if(${cond}, 1, 0)`, interna: true }]); cambia.set(f, `sum(\${${n}})`);
+  }
+  const abiertos = []; return !cambia.size ? filas : filas.flatMap((f) => { if (/^begin[ _]repeat/i.test(f.type)) abiertos.push(f.name); if (/^end[ _]repeat/i.test(f.type)) return [...(dentro.get(abiertos.pop()) ?? []), f]; return [cambia.has(f) ? { ...f, calculation: cambia.get(f) } : f]; });
+}

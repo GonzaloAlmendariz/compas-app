@@ -35,7 +35,7 @@ export function Frase({ i, e, acciones: a }) {
     {i.tipo === "porcentaje" && <>donde {varias && <>se cumplen {union(`al menos ${i.cuantas ?? "?"} de ${n}`)}: </>}{i.cond.length ? condiciones("cond") : anadir("cond", "Primera condición", "elegir variable", true)}</>}
     {i.tipo === "promedio" && <>de {numerica("num", i.mediana ? "Variable de la mediana" : "Variable que se promedia")}</>}
     {i.tipo === "razon" && <>{i.pct ? "" : "de "}{numerica("num", "Variable del total")} {i.pct ? "en" : "entre"} el total de {numerica("den", "Variable del divisor")}</>}
-    {", "}{i.base.length ? <>solo entre {e.varios} donde {condiciones("base")}</> : <>entre el total de {e.varios} con dato</>}.
+    {", "}{i.base.length ? <>solo entre {e.varios} donde {condiciones("base")}</> : <>{i.mediana ? "en" : "entre el total de"} {e.varios} con dato</>}.
   </p><p className="definicion__mas">{i.tipo === "porcentaje" && i.cond.length > 0 && anadir("cond", "Añadir condición", "Añadir condición")}{anadir("base", "Limitar la base", "Limitar la base")}</p></div>;
 }
 

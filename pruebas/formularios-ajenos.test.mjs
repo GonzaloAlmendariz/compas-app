@@ -77,3 +77,18 @@ test("formularios ajenos: límites por cantidad de cifras o con el número delan
   const l = leerXlsform([{ nombre: "survey", filas: [["type", "name", "label", "constraint", "relevant"], ["integer", "tel", "Teléfono", "string-length(.) = 9", "true()"], ["integer", "dni", "Documento", "regex(., '^[0-9]{8}$')"], ["integer", "anexo", "Anexo", "regex(., '^\\d{1,3}$')"], ["integer", "edad", "Edad", "0 <= . and 110 > .", "true() and ${tel} > 5"], ["decimal", "peso", "Peso", "(0.5 < .) and . < 200"]] }, { nombre: "choices", filas: [["list_name", "name", "label"]] }]);
   assert.deepEqual(l.preguntas.map((p) => [p.variable.minimo, p.variable.maximo]), [[1e8, 999999999], [1e7, 99999999], [0, 999], [0, 109], [0.5, 200]]); assert.deepEqual(l.preguntas.map((p) => p.variable.si ?? null), [null, null, null, { v: "tel", op: ">", n: 5 }, null]); assert.ok(l.preguntas.every((p) => !p.avisos.some((a) => /No se pudo/.test(a))));
 });
+test("formularios ajenos: una matriz de Kobo es una pregunta por fila y columna, y un orden de preferencia, una por lugar", () => {
+  const x = leido(["type", "name", "label", "relevant", "required", "kobo--matrix_list", "kobo--rank-items"], ["select_one yn", "usa", "¿Usa agua?", "", "", "", ""], ["begin_kobomatrix", "uso", "Uso de cada fuente", "${usa} = 1", "", "agua", ""], ["select_one yn", "bebe", "¿La bebe?", "", "true", "", ""], ["integer", "dias", "Días por semana", "${bebe} = 1", "true", "", ""], ["end_kobomatrix", "", "", "", "", "", ""],
+    ["begin_rank", "orden", "Prioridades", "", "", "", "agua"], ["rank__level", "primera", "Primera opción", "", "", "", ""], ["rank__level", "segunda", "Segunda opción", "", "", "", ""], ["end_rank", "", "", "", "", "", ""], ["integer", "n", "N", "", "", "", ""]);
+  assert.deepEqual(x.preguntas.map((p) => p.variable.id), ["usa", "uso_red_bebe", "uso_red_dias", "uso_pozo_bebe", "uso_pozo_dias", "uso_rio_bebe", "uso_rio_dias", "primera", "segunda", "n"]);
+  assert.deepEqual([x.de("uso_pozo_bebe").pregunta, x.de("uso_rio_dias").pregunta, x.de("uso_rio_dias").si], ["Pozo: ¿La bebe?", "Río: Días por semana", { v: "uso_rio_bebe", vals: ["1"] }]);
+  assert.deepEqual(x.secciones.map((s) => [s.nombre, s.si]), [["Uso de cada fuente", { v: "usa", vals: ["1"] }], ["Prioridades", null]]); assert.ok(!x.de("n").seccion && !x.de("usa").seccion);
+  assert.deepEqual(x.de("primera").opciones.map((o) => o.valor), ["red", "pozo", "rio"]); assert.match(x.aviso("primera"), /no impide repetirla/); assert.deepEqual(x.omitidas, []);
+});
+test("formularios ajenos: contar con una condición dentro de lo que se repite", () => {
+  const x = leido(["type", "name", "label", "calculation", "repeat_count"], ["integer", "n", "¿Cuántos son?", "", ""], ["begin repeat", "gente", "Persona", "", "${n}"], ["integer", "edad", "Edad", "", ""], ["select_one yn", "estudia", "¿Estudia?", "", ""], ["text", "apodo", "Apodo", "", ""], ["end repeat", "", "", "", ""],
+    ["calculate", "chicos", "Menores de 5", "count(${gente}[${edad} < 5])", ""], ["calculate", "escolares", "Escolares", "count(${gente}[./edad >= 6 and edad <= 16 and estudia = '1'])", ""], ["calculate", "raro", "Raro", "count(${gente}[${apodo} = 'x'])", ""]);
+  assert.deepEqual([x.de("chicos").resume.que, x.de("chicos").resume.si.map(({ v, op, n }) => [v, op, n])], ["cumplen", [["edad", "<", 5]]]);
+  assert.deepEqual(x.de("escolares").resume.si.map(({ v, op, n, vals }) => [v, op ?? vals, n]), [["edad", ">=", 6], ["edad", "<=", 16], ["estudia", ["1"], undefined]]);
+  assert.deepEqual(x.omitidas.map((o) => o.nombre), ["Apodo", "Raro"]);
+});

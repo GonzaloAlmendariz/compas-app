@@ -3,7 +3,7 @@
 // 1. Entran las preguntas que se pueden calcular: una opción, varias opciones, números y cálculos entre dos números. También los indicadores que el formulario ya calcula con 1 y 0.
 // 2. Lo demás se informa con su motivo. Nada se descarta en silencio.
 // 3. De una condición o un límite se toma lo que Compás puede representar. Si no se entiende, la pregunta entra sin él y se avisa.
-import { enPasos } from "./pasos.js";
+import { conCuentas, enPasos } from "./pasos.js";
 import { choques, distinta } from "./de-estudio.js";
 import { consentimientoEn, sinConsentir } from "./consentimiento.js";
 import { desplegar, gruposDeNumero } from "./desplegar.js";
@@ -109,12 +109,26 @@ const leerSuma = (t) => { const s = pelar(t.trim()), dentro = SI_HAY.exec(s)?.[1
 const RESPONDIO = new RegExp(`^(?:${V}\\s*!=\\s*(?:''|"")|string-length\\s*\\(\\s*${V}\\s*\\)\\s*(?:>\\s*0|!=\\s*0|>=\\s*1))$`, "i");
 const UNO_O_CERO = /^if\s*\((.*),\s*1\s*,\s*0\s*\)$/is;
 
-/** Las preguntas propias de Kobo. Una de calificación es una sección con una pregunta por fila. Las de orden y las matrices no se leen. */
-function deKobo(filas, omitir) {
-  let lista = null, fuera = false; const out = [];
+/** Las preguntas de una matriz de Kobo: cada columna se pregunta en cada fila, con el texto de las dos. Una condición entre columnas vale dentro de su fila. */
+function celdas({ f, cols }, items) {
+  const { "kobo--matrix_list": _, ...abre } = f, nombre = (o, c) => `${f.name}_${o.original}_${c.name}`;
+  const junta = (o, c) => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, /^label/.test(k) ? [o.fila[k] || (k === "label" ? o.rotulo : ""), v].filter(Boolean).join(": ") : /^(relevant|constraint|calculation)$/.test(k) ? cols.reduce((t, x) => t.replaceAll(`\${${x.name}}`, () => `\${${nombre(o, x)}}`), v) : v]));
+  return [{ ...abre, type: "begin_group" }, ...items.flatMap((o) => cols.map((c) => ({ ...junta(o, c), name: nombre(o, c), appearance: "" }))), { type: "end_group", name: "" }];
+}
+
+const REPETIBLE = "En Kobo cada opción va en un solo lugar del orden. Aquí el formulario no impide repetirla";
+/** Las preguntas propias de Kobo. Una de calificación es una sección con una pregunta por fila, una de orden, una con una pregunta por lugar, y una matriz, una con una pregunta por cada fila y columna. */
+function deKobo(filas, omitir, listas) {
+  let lista = null, fuera = false, matriz = null; const out = [];
   for (const f of filas) {
     const t = f.type.toLowerCase();
-    if (/^begin_(rank|kobomatrix)/.test(t)) { fuera = true; omitir(f, /rank/.test(t) ? "Orden de preferencia" : "Matriz de Kobo"); continue; } if (/^end_(rank|kobomatrix)/.test(t)) { fuera = false; continue; } if (fuera) continue;
+    if (/^begin_kobomatrix/.test(t)) { matriz = { f, cols: [] }; continue; }
+    if (matriz) { const items = listas[matriz.f["kobo--matrix_list"]];
+      if (!/^end_kobomatrix/.test(t)) { if (t && f.name) matriz.cols.push(f); continue; }
+      if (items?.length) out.push(...celdas(matriz, items)); else omitir(matriz.f, "Matriz de Kobo sin su lista de filas"); matriz = null; continue; }
+    if (/^begin_rank/.test(t)) { lista = f["kobo--rank-items"] ?? ""; fuera = !listas[lista]; if (fuera) omitir(f, "Orden de preferencia sin su lista"); else out.push({ ...f, type: "begin_group", appearance: "field-list" }); continue; }
+    if (/^end_rank/.test(t)) { if (!fuera) out.push({ ...f, type: "end_group" }); fuera = false; lista = null; continue; } if (fuera) continue;
+    if (t === "rank__level") { out.push({ ...f, type: `select_one ${lista ?? ""}`, avisa: REPETIBLE }); continue; }
     if (/^begin_score/.test(t)) { lista = f["kobo--score-choices"] ?? ""; out.push({ ...f, type: "begin_group", appearance: "field-list" }); continue; }
     if (/^end_score/.test(t)) { lista = null; out.push({ ...f, type: "end_group" }); continue; }
     if (t === "score__row") { out.push({ ...f, type: `select_one ${lista ?? ""}` }); continue; }
@@ -166,7 +180,7 @@ export function leerXlsform(hojas) {
     for (const v of con) { const antes = v.idiomas ?? {}; v.ayuda = v.ayuda.slice(0, -nota(v).length).trim(); for (const [l, x] of Object.entries(antes)) if (x.ayuda) { const t = x.ayuda.texto, n = nota(v, l), y = traducir(v, l, "ayuda", v.ayuda ? (t.endsWith(n) ? t.slice(0, -n.length).trim() : t) : "", v.ayuda); if (y.idiomas) v.idiomas = y.idiomas; else delete v.idiomas; } }
   };
   const control = [], DE_CONTROL = Object.fromEntries(Object.entries(CONTROLES).filter(([k]) => k !== "consentimiento").map(([k, c]) => [c.tipo, k])); // no se calculan, y siguen en el formulario
-  const omitir = (f, motivo) => omitidas.push({ nombre: enPrincipal(f, "label", idioma) || f.name || f.type, motivo });
+  const omitir = (f, motivo) => f.interna || omitidas.push({ nombre: enPrincipal(f, "label", idioma) || f.name || f.type, motivo });
   /** "Si ya respondió": con opciones, cualquiera de ellas. Con un número, desde su mínimo. */
   const respondio = (t, de = (n) => porNombre.get(n)) => { const m = RESPONDIO.exec(pelar(t)), v = m && de(m[1] ?? m[2]); return !v ? null : v.opciones ? [{ v: v.id, vals: v.opciones.filter((o) => !o.sinDato).map((o) => o.valor) }] : v.clase === "entero" ? [{ v: v.id, op: ">=", n: v.minimo }] : null; };
   const abiertas = (t, de = (n) => porNombre.get(n)) => { const c = respondio(t, de); return c ? { cond: c, alguna: false } : leerSaltos(t, de); };
@@ -200,7 +214,7 @@ export function leerXlsform(hojas) {
     if (p.clase === "entero") { Object.assign(p, codigosDe(f.constraint ?? "", p)); avisoDeLimites(f, p); }
     if (abre.cond.length) Object.assign(p, conSaltos({}, abre.cond, abre.alguna)); usados.push(id); r.preguntas.push(p); sumables.set(f.name, { r, p, ...(p.clase === "entero" && { de: id, maximo: p.maximo, decimales: p.decimales }) }); return true;
   };
-  const filas = desplegar(enPasos(deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? ""), ...(f.relevant && { relevant: sinSiempre(f.relevant) }), ...(f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) }) })), omitir), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas);
+  const filas = desplegar(enPasos(conCuentas(deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? ""), ...(f.relevant && { relevant: sinSiempre(f.relevant) }), ...(f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) }) })), omitir, listas)), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas);
   // "¿Acepta participar?" no es un dato del estudio: abre el formulario, y quien no acepta no entra a la base
   const consiente = consentimientoEn(filas, listas, (f) => enPrincipal(f, "label", idioma));
   if (consiente) { const { fila: f, si, no } = consiente, id = nombrar(f.name, usados); usados.push(id);
@@ -249,7 +263,7 @@ export function leerXlsform(hojas) {
     }
     if (grupo?.r && leerRepetida(f, clase, lista, grupo.r)) continue;
     if (grupo?.repite) { omitir(f, grupo.r && f.relevant && /^(select_one|select_multiple|integer|decimal)$/.test(clase) ? `No se pudo leer su condición: ${f.relevant}` : grupo.r ? `En "${grupo.nombre}" solo se leen preguntas de opciones y números` : `Está en un grupo que se repite, "${grupo.nombre}"`); continue; }
-    const id = nombrar(f.name, usados), pregunta = enPrincipal(f, "label", idioma), ayuda = enPrincipal(f, "hint", idioma), avisos = [...(grupo?.avisos ?? [])], comun = conIdiomas({ id, nombre: "", pregunta, ayuda, ...(grupo?.seccion && { seccion: grupo.seccion.id }) }, f, { pregunta: "label", ayuda: "hint" });
+    const id = nombrar(f.name, usados), pregunta = enPrincipal(f, "label", idioma), ayuda = enPrincipal(f, "hint", idioma), avisos = [...(grupo?.avisos ?? []), ...(f.avisa ? [f.avisa] : [])], comun = conIdiomas({ id, nombre: "", pregunta, ayuda, ...(grupo?.seccion && { seccion: grupo.seccion.id }) }, f, { pregunta: "label", ayuda: "hint" });
     let v = null;
     if (clase === "select_one" || clase === "select_multiple") {
       const l = listas[lista];
