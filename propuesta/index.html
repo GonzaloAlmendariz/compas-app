@@ -101,6 +101,7 @@ p.nota { color: var(--tinta-2); max-width: 720px; margin-bottom: 20px; }
 .entrada.suelta .m { transform: translate(var(--dx), var(--dy)); }
 .entrada__regiones { display: grid; grid-template-columns: repeat(6, 1fr); margin-top: 8px; color: var(--tinta-3); font-size: 13px; }
 .entrada__regiones span { padding-left: 8px; }
+@media (max-width: 480px) { .entrada__regiones { grid-template-columns: repeat(6, minmax(0, 1fr)); font-size: 12px; } .entrada__regiones span { padding-left: 2px; } .entrada__regiones span:nth-child(even) { margin-top: 18px; } }
 .entrada__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--linea); font-size: 14px; color: var(--tinta-2); }
 .leyenda { display: flex; align-items: center; gap: 8px; }
 .leyenda i { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--tinta); }
@@ -556,7 +557,7 @@ svg.tilde { width: 11px; height: 12px; color: var(--lapiz); vertical-align: 2px;
 .interr[aria-checked="true"] i, .interr.es i { background: var(--marca); }
 .interr[aria-checked="true"] i::after, .interr.es i::after { transform: translateX(20px); }
 .rev__cuerpo { position: relative; display: grid; grid-template-columns: minmax(250px, 350px) minmax(0, 1fr); min-height: 384px; }
-.rev__lista { border-right: 1px solid var(--linea); padding: 6px; display: grid; gap: 2px; align-content: start; background: var(--hoja-2); }
+.rev__lista { position: relative; border-right: 1px solid var(--linea); padding: 6px; display: grid; gap: 2px; align-content: start; background: var(--hoja-2); }
 .rev__fila { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; text-align: left; padding: 7px 10px; border: 1px solid transparent; border-radius: 10px; background: none; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .rev__fila:hover { background: var(--hoja); border-color: var(--linea); } }
 .rev__fila:active { background: color-mix(in srgb, var(--tinta) 7%, transparent); }
@@ -567,6 +568,15 @@ svg.tilde { width: 11px; height: 12px; color: var(--lapiz); vertical-align: 2px;
 .rev__marca svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; stroke-dashoffset: 22; }
 .rev__fila.hecha .rev__marca { background: var(--marca); box-shadow: none; transition: background-color calc(120ms * var(--k)); }
 .rev__fila.hecha .rev__marca svg { stroke-dashoffset: 0; transition: stroke-dashoffset calc(200ms * var(--k)) var(--entra); }
+.rev__fila--sale, .rev__fila--sale[aria-current="true"] { position: absolute; z-index: 1; pointer-events: none; background: color-mix(in srgb, var(--lapiz) 12%, var(--hoja-2)); }
+.rev__form { display: grid; gap: 12px; }
+.rev__campos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.rev__campos label { display: grid; gap: 4px; font-size: 13px; color: var(--tinta-2); }
+.rev__campos :is(input, select) { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--linea-control); border-radius: 10px; background: var(--hoja); color: var(--tinta); font: 500 14px/1.2 var(--texto); }
+.rev__campos [aria-invalid="true"] { border-color: var(--bajo); }
+.rev__campos small { font-size: 12.5px; color: var(--tinta-2); }
+.rev__campos small.mal { color: var(--bajo); }
+@media (pointer: coarse) { .rev .segm button, .rev .segm__pildora, .rev .boton, .rev .rev__aviso button, .rev .interr { height: 44px; } .rev .rev__fila { min-height: 48px; } .rev .rev__campos :is(input, select) { height: 44px; font-size: 16px; } .rev kbd, .rev .rev__pie { display: none; } }
 .rev__nada { padding: 12px 10px; color: var(--tinta-3); font-size: 13px; }
 .rev__caso { padding: 18px 22px 68px; }
 .rev__caso-cuerpo { display: grid; gap: 14px; align-content: start; }
@@ -584,7 +594,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 .rev__pie { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 18px; border-top: 1px solid var(--linea); background: var(--hoja-2); color: var(--tinta-3); font-size: 12.5px; }
 .rev__vacio { display: grid; gap: 10px; justify-items: start; padding: 24px 0; }
 .rev__vacio p { color: var(--tinta-2); }
-@media (max-width: 760px) { .rev__cuerpo { grid-template-columns: 1fr; } .rev__lista { border-right: 0; border-bottom: 1px solid var(--linea); } .rev__par { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .rev__cuerpo { grid-template-columns: 1fr; } .rev__lista { border-right: 0; border-bottom: 1px solid var(--linea); } .rev__par, .rev__campos { grid-template-columns: 1fr; } }
 .reglas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 12px; }
 .regla { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 16px 18px; display: grid; gap: 6px; align-content: start; }
 .regla b { font-weight: 650; font-size: 15px; }
@@ -1083,7 +1093,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
   </div>
 
   <h3 class="sub">Revisión en funcionamiento</h3>
-  <p class="nota">Esta pieza funciona. Acepta un caso y observa la lista, el contador, los puntos de avance y el aviso con "Deshacer". Con el teclado nada espera a una animación. "Cámara lenta" alarga cada movimiento cinco veces.</p>
+  <p class="nota">Esta pieza funciona. Acepta o corrige un caso y observa la lista, el contador, los puntos de avance y el aviso con "Deshacer". Ninguna acción espera a una animación, tampoco con el ratón. "Cámara lenta" alarga cada movimiento cinco veces.</p>
   <div class="rev" id="rev" tabindex="0" role="group" aria-label="Demostración de la pantalla Revisión">
     <div class="rev__cab">
       <span class="tit">Revisión</span>
@@ -1104,7 +1114,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
       <div class="rev__caso"><div class="rev__caso-cuerpo" aria-live="polite"></div></div>
       <div class="rev__aviso" role="status" hidden><span></span><button type="button" data-ac="deshacer"><svg class="ico"><use href="#i-deshacer"/></svg>Deshacer <kbd>Z</kbd></button></div>
     </div>
-    <div class="rev__pie"><span><kbd>↑</kbd> <kbd>↓</kbd> recorre</span><span><kbd>A</kbd> acepta la propuesta</span><span><kbd>D</kbd> deja el dato como está</span><span><kbd>Z</kbd> deshace</span></div>
+    <div class="rev__pie"><span><kbd>↑</kbd> <kbd>↓</kbd> recorre</span><span><kbd>A</kbd> acepta la propuesta</span><span><kbd>C</kbd> corrige con otro valor</span><span><kbd>D</kbd> deja el dato como está</span><span><kbd>Z</kbd>, Ctrl Z o ⌘ Z deshacen</span></div>
   </div>
   <p class="pie">Ocho casos inventados. Las teclas actúan cuando el foco está dentro de la pieza. En la app, cada corrección aceptada se guardará como capa con autor, fecha y motivo.</p>
 
@@ -1545,18 +1555,18 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
     var ASIENTA = "cubic-bezier(.22,.8,.26,1)", ENTRA = "cubic-bezier(.23,1,.32,1)", SALE = "cubic-bezier(.4,0,1,1)", k = 1;
     var ms = function (n) { return quieto ? 1 : n * k; };
     var CASOS = [
-      { id: "c1", quien: "Marta Arrayán Colle", cod: "PR-012", tipo: "catalogo", etiqueta: "Catálogo", variable: "Distrito", reg: "sta. rosa de la ladera", prop: "Santa Rosa de la Ladera", motivo: "Coincide con un distrito del catálogo si se quita la abreviatura.", nota: "Otros 6 registros traen el mismo texto. Al aceptar, la equivalencia se guarda como regla del catálogo y se aplica a los 7.", hecho: "Distrito corregido en 7 registros" },
-      { id: "c2", quien: "Aurelio Colle Muña", cod: "PR-027", tipo: "formato", etiqueta: "Formato", variable: "Fecha de la visita", reg: "13/11/26", prop: "13 nov 2026", motivo: "El 13 no puede ser un mes, así que el orden es día, mes y año.", nota: "El estándar guarda la fecha como 2026-11-13 y la muestra con el mes en letras.", hecho: "Fecha de la visita corregida" },
-      { id: "c3", quien: "Delia Quinual Colle", cod: "PR-031", tipo: "otros", etiqueta: "Fuera de rango", variable: "Metros a la parcela vecina", reg: "500", prop: "50", motivo: "El estándar admite de 0 a 50. El valor tiene un cero de más y coincide con el máximo.", nota: "Sin resolver, su evaluación queda incompleta, entre 61.2 y 74.0 puntos.", hecho: "Metros a la parcela vecina corregidos a 50" },
-      { id: "c4", quien: "Irma Capulí Queñua", cod: "PR-044", tipo: "formato", etiqueta: "Formato", variable: "Área cultivada", reg: "2,5 ha", prop: "2.5", motivo: "La unidad vino escrita dentro del valor. El estándar guarda el número en hectáreas.", nota: "Otros 3 registros traen la unidad dentro del valor. Al aceptar se corrigen los 4.", hecho: "Área cultivada corregida en 4 registros" },
-      { id: "c5", quien: "Rufino Molle Tara", cod: "pr 052", tipo: "formato", etiqueta: "Formato", variable: "Código de la persona", reg: "pr 052", prop: "PR-052", motivo: "El estándar pide dos letras mayúsculas, un guion y tres cifras.", nota: "Con el código corregido, este registro se une al de su visita de octubre.", hecho: "Código corregido a PR-052" },
-      { id: "c6", quien: "Gladys Capulí Queñua", cod: "PR-018", tipo: "otros", etiqueta: "Repetido", variable: "Registro repetido", reg: "2 registros del 9 nov", prop: "Conservar el de las 16:42", motivo: "Tienen el mismo código y tipo. El más reciente trae 3 respuestas más.", nota: "El otro registro no se borra. Queda apartado y se puede recuperar.", hecho: "Registro anterior apartado" },
-      { id: "c7", quien: "Yolanda Retama Sauco", cod: "PR-009", tipo: "catalogo", etiqueta: "Catálogo", variable: "Tipo de producción", reg: "Agricola", prop: "Agrícola", motivo: "Solo difiere en la tilde de una opción del catálogo.", nota: "Otros 11 registros traen el mismo texto. Al aceptar se corrigen los 12.", hecho: "Tipo de producción corregido en 12 registros" },
-      { id: "c8", quien: "Isidro Arrayán Huarango", cod: "PR-040", tipo: "otros", etiqueta: "Sin respuesta", variable: "Abonos de origen natural", reg: "Sin respuesta", prop: "Confirmar sin respuesta", motivo: "No hay otro registro de esta persona del que tomar el dato.", nota: "Un dato que falta no vale cero. La evaluación queda incompleta hasta que alguien lo complete.", hecho: "Confirmado sin respuesta" }
+      { id: "c1", quien: "Marta Arrayán Colle", cod: "PR-012", tipo: "catalogo", etiqueta: "Catálogo", variable: "Distrito", reg: "sta. rosa de la ladera", prop: "Santa Rosa de la Ladera", motivo: "Coincide con un distrito del catálogo si se quita la abreviatura.", nota: "Otros 6 registros traen el mismo texto. Al aceptar, la equivalencia se guarda como regla del catálogo y se aplica a los 7.", hecho: "Distrito corregido en 7 registros", opciones: ["Santa Rosa de la Ladera", "San Isidro de la Laguna", "Villa Ribera", "Alto Cumbre"] },
+      { id: "c2", quien: "Aurelio Colle Muña", cod: "PR-027", tipo: "formato", etiqueta: "Formato", variable: "Fecha de la visita", reg: "13/11/26", prop: "13 nov 2026", motivo: "El 13 no puede ser un mes, así que el orden es día, mes y año.", nota: "El estándar guarda la fecha como 2026-11-13 y la muestra con el mes en letras.", hecho: "Fecha de la visita corregida", pide: "Día, mes y año, como 13 nov 2026", vale: function (v) { var m = /^(\d{1,2}) (ene|feb|mar|abr|may|jun|jul|ago|set|oct|nov|dic) (\d{4})$/i.exec(v); return !!m && +m[1] >= 1 && +m[1] <= new Date(+m[3], "enefebmarabrmayjunjulagosetoctnovdic".indexOf(m[2].toLowerCase()) / 3 + 1, 0).getDate(); } },
+      { id: "c3", quien: "Delia Quinual Colle", cod: "PR-031", tipo: "otros", etiqueta: "Fuera de rango", variable: "Metros a la parcela vecina", reg: "500", prop: "50", motivo: "El estándar admite de 0 a 50. El valor tiene un cero de más y coincide con el máximo.", nota: "Sin resolver, su evaluación queda incompleta, entre 61.2 y 74.0 puntos.", hecho: "Metros a la parcela vecina corregidos a 50", pide: "Un número de 0 a 50", vale: function (v) { return /^\d+(\.\d+)?$/.test(v) && +v <= 50; } },
+      { id: "c4", quien: "Irma Capulí Queñua", cod: "PR-044", tipo: "formato", etiqueta: "Formato", variable: "Área cultivada", reg: "2,5 ha", prop: "2.5", motivo: "La unidad vino escrita dentro del valor. El estándar guarda el número en hectáreas.", nota: "Otros 3 registros traen la unidad dentro del valor. Al aceptar se corrigen los 4.", hecho: "Área cultivada corregida en 4 registros", pide: "Un número en hectáreas, con punto decimal", vale: function (v) { return /^\d+(\.\d+)?$/.test(v); } },
+      { id: "c5", quien: "Rufino Molle Tara", cod: "pr 052", tipo: "formato", etiqueta: "Formato", variable: "Código de la persona", reg: "pr 052", prop: "PR-052", motivo: "El estándar pide dos letras mayúsculas, un guion y tres cifras.", nota: "Con el código corregido, este registro se une al de su visita de octubre.", hecho: "Código corregido a PR-052", pide: "PR, guion y tres cifras", vale: function (v) { return /^PR-\d{3}$/.test(v); } },
+      { id: "c6", quien: "Gladys Capulí Queñua", cod: "PR-018", tipo: "otros", etiqueta: "Repetido", variable: "Registro repetido", reg: "2 registros del 9 nov", prop: "Conservar el de las 16:42", motivo: "Tienen el mismo código y tipo. El más reciente trae 3 respuestas más.", nota: "El otro registro no se borra. Queda apartado y se puede recuperar.", hecho: "Registro anterior apartado", fijo: true },
+      { id: "c7", quien: "Yolanda Retama Sauco", cod: "PR-009", tipo: "catalogo", etiqueta: "Catálogo", variable: "Tipo de producción", reg: "Agricola", prop: "Agrícola", motivo: "Solo difiere en la tilde de una opción del catálogo.", nota: "Otros 11 registros traen el mismo texto. Al aceptar se corrigen los 12.", hecho: "Tipo de producción corregido en 12 registros", opciones: ["Agrícola", "Pecuaria", "Forestal"] },
+      { id: "c8", quien: "Isidro Arrayán Huarango", cod: "PR-040", tipo: "otros", etiqueta: "Sin respuesta", variable: "Abonos de origen natural", reg: "Sin respuesta", prop: "Confirmar sin respuesta", motivo: "No hay otro registro de esta persona del que tomar el dato.", nota: "Un dato que falta no vale cero. La evaluación queda incompleta hasta que alguien lo complete.", hecho: "Confirmado sin respuesta", opciones: ["Sí", "No"] }
     ];
     var FY = [-12, -7, -15, -5, -10, -14, -6, -9];
-    var hechos = {}, sel = CASOS[0].id, filtro = "todos", pila = [], ocupado = false, reloj = 0, nodos = {};
-    var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+    var hechos = {}, sel = CASOS[0].id, filtro = "todos", pila = [], corrigiendo = false, borrador = {}, reloj = 0, nodos = {};
+    var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
     var deId = function (id) { return CASOS.filter(function (c) { return c.id === id; })[0]; };
     var pendientes = function () { return CASOS.filter(function (c) { return !hechos[c.id] && (filtro === "todos" || c.tipo === filtro); }); };
     CASOS.forEach(function (c, i) {
@@ -1566,27 +1576,68 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
       var p = document.createElement("i"); p.style.setProperty("--fy", FY[i] + "px"); puntos.appendChild(p);
     });
 
-    function medir() { var m = {}; lista.querySelectorAll(".rev__fila").forEach(function (e) { m[e.getAttribute("data-id")] = e.getBoundingClientRect(); }); return m; }
-    function pintarLista(anima) {
+    function medir() { var m = {}; lista.querySelectorAll(".rev__fila[data-id]").forEach(function (e) { m[e.getAttribute("data-id")] = e.getBoundingClientRect(); }); return m; }
+    function pintarLista(anima, espera) {
       var antes = anima && !quieto ? medir() : null, p = pendientes();
-      lista.textContent = "";
-      p.forEach(function (c) { var n = nodos[c.id]; n.classList.remove("hecha"); n.getAnimations().forEach(function (a) { a.cancel(); }); n.setAttribute("aria-current", String(c.id === sel)); lista.appendChild(n); });
+      lista.querySelectorAll(".rev__fila:not(.rev__fila--sale), .rev__nada").forEach(function (e) { e.remove(); });
+      p.forEach(function (c) { var n = nodos[c.id]; n.getAnimations().forEach(function (a) { a.cancel(); }); n.setAttribute("aria-current", String(c.id === sel)); lista.appendChild(n); });
       if (!p.length) { var v = document.createElement("p"); v.className = "rev__nada"; v.textContent = "Ningún caso pendiente."; lista.appendChild(v); }
       if (!antes) return;
       p.forEach(function (c) {
         var n = nodos[c.id], a = antes[c.id], d = n.getBoundingClientRect();
         if (!a) n.animate([{ opacity: 0, transform: "translateY(-8px) scale(.985)" }, { opacity: 1, transform: "none" }], { duration: ms(380), easing: ASIENTA });
-        else if (Math.abs(a.top - d.top) > .5) n.animate([{ transform: "translateY(" + (a.top - d.top) + "px)" }, { transform: "none" }], { duration: ms(380), easing: ASIENTA });
+        else if (Math.abs(a.top - d.top) > .5) n.animate([{ transform: "translateY(" + (a.top - d.top) + "px)" }, { transform: "none" }], { duration: ms(380), delay: ms(espera || 0), fill: "backwards", easing: ASIENTA });
       });
+    }
+    /* La fila resuelta ya salió del estado. Lo que se despide es una copia que no recibe foco ni clics */
+    function despedir(fila) {
+      lista.querySelectorAll(".rev__fila--sale").forEach(function (e) { e.remove(); });
+      var copia = fila.cloneNode(true), r = fila.getBoundingClientRect(), m = lista.getBoundingClientRect(), top = r.top - m.top, left = r.left - m.left - lista.clientLeft, ancho = r.width;
+      copia.className = "rev__fila rev__fila--sale"; copia.removeAttribute("data-id"); copia.tabIndex = -1; copia.setAttribute("aria-hidden", "true");
+      copia.style.top = top + "px"; copia.style.left = left + "px"; copia.style.width = ancho + "px";
+      lista.appendChild(copia); void copia.offsetWidth; copia.classList.add("hecha");
+      var quitar = function () { copia.remove(); };
+      copia.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(16px)" }], { duration: ms(200), delay: ms(220), easing: SALE, fill: "forwards" }).finished.then(quitar, quitar);
+    }
+    function resumen() {
+      var n = { aceptado: 0, corregido: 0, dejado: 0 }; Object.keys(hechos).forEach(function (id) { n[hechos[id]]++; });
+      return "Propuestas aceptadas: " + n.aceptado + ". Corregidos con otro valor: " + n.corregido + ". Sin cambio: " + n.dejado + ".";
+    }
+    function formulario(c) {
+      var b = borrador[c.id] || { valor: c.opciones || c.reg === "Sin respuesta" ? "" : c.reg, motivo: "" };
+      return "<form class=\"rev__form\" novalidate><div class=\"rev__campos\"><label>Valor corregido"
+        + (c.opciones ? "<select name=\"valor\" aria-describedby=\"rev-e1\"><option value=\"\">Elegir del catálogo</option>" + c.opciones.map(function (o) { return "<option" + (o === b.valor ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") + "</select>"
+          : "<input name=\"valor\" autocomplete=\"off\" aria-describedby=\"rev-e1\" value=\"" + esc(b.valor) + "\">")
+        + "<small id=\"rev-e1\">" + esc(c.pide || "Opciones del catálogo") + "</small></label>"
+        + "<label>Motivo<input name=\"motivo\" autocomplete=\"off\" aria-describedby=\"rev-e2\" value=\"" + esc(b.motivo) + "\"><small id=\"rev-e2\">Queda junto al autor y la fecha</small></label></div>"
+        + "<p class=\"ant\">Se aplica solo a este registro.</p>"
+        + "<div class=\"acciones\"><button type=\"submit\" class=\"boton boton--principal\">Guardar corrección</button><button type=\"button\" class=\"boton\" data-ac=\"cancelar\">Cancelar <kbd>Esc</kbd></button></div></form>";
+    }
+    function abrirCorreccion(si) {
+      var c = deId(sel); if (!c || c.fijo) return;
+      corrigiendo = si; pintarCaso(false);
+      var e = caso.querySelector(si ? "[name=valor]" : "[data-ac=corregir]"); if (e) { e.focus({ preventScroll: true }); if (e.select) e.select(); }
+    }
+    function guardarCorreccion() {
+      var c = deId(sel), v = caso.querySelector("[name=valor]"), m = caso.querySelector("[name=motivo]"), valor = v.value.trim(), malo = null;
+      var decir = function (campo, texto, ayuda) {
+        var s = document.getElementById(campo.getAttribute("aria-describedby"));
+        campo.setAttribute("aria-invalid", String(!!texto)); s.className = texto ? "mal" : ""; s.textContent = texto || ayuda;
+        if (texto && !malo) malo = campo;
+      };
+      decir(v, !valor ? "Falta el valor" : valor === c.reg ? "Es el valor registrado. Para conservarlo, cancela y elige \"Dejar como está\"" : c.vale && !c.vale(valor) ? "No cumple el estándar: " + c.pide.charAt(0).toLowerCase() + c.pide.slice(1) : "", c.pide || "Opciones del catálogo");
+      decir(m, m.value.trim() ? "" : "Falta el motivo", "Queda junto al autor y la fecha");
+      if (malo) { malo.focus({ preventScroll: true }); return; }
+      resolver("corregido", false, c.variable + ": " + valor + ", en 1 registro");
     }
     function pintarCaso(anima) {
       var c = deId(sel), quedan = CASOS.filter(function (x) { return !hechos[x.id]; }).length;
       if (c) caso.innerHTML = "<div><h3>" + esc(c.quien) + "</h3><span class=\"mono\" style=\"color:var(--tinta-3)\">" + esc(c.cod) + "</span> <span class=\"chip chip--incompleto\">" + esc(c.etiqueta) + "</span></div>"
         + "<div class=\"bloque\"><div class=\"ant\">" + esc(c.variable) + "</div><div class=\"rev__par\"><div><small>Registrado en la fuente</small><b>" + esc(c.reg) + "</b></div><div><small>Propuesta</small><b class=\"lz\">" + esc(c.prop) + "</b><span>" + esc(c.motivo) + "</span></div></div></div>"
-        + "<p class=\"ant\">" + esc(c.nota) + "</p>"
-        + "<div class=\"acciones\"><button type=\"button\" class=\"boton boton--principal\" data-ac=\"aceptar\">Aceptar propuesta <kbd>A</kbd></button><button type=\"button\" class=\"boton\" data-ac=\"dejar\">Dejar como está <kbd>D</kbd></button></div>";
+        + (corrigiendo ? formulario(c) : "<p class=\"ant\">" + esc(c.nota) + "</p>"
+        + "<div class=\"acciones\"><button type=\"button\" class=\"boton boton--principal\" data-ac=\"aceptar\">Aceptar propuesta <kbd>A</kbd></button>" + (c.fijo ? "" : "<button type=\"button\" class=\"boton\" data-ac=\"corregir\">Corregir <kbd>C</kbd></button>") + "<button type=\"button\" class=\"boton\" data-ac=\"dejar\">Dejar como está <kbd>D</kbd></button></div>");
       else if (quedan) caso.innerHTML = "<div class=\"rev__vacio\"><h3>Ningún caso pendiente de este tipo</h3><button type=\"button\" class=\"boton\" data-ac=\"todos\">" + (quedan === 1 ? "Ver el caso que queda" : "Ver los " + quedan + " que quedan") + "</button></div>";
-      else caso.innerHTML = "<div class=\"rev__vacio\"><h3>No queda ningún caso por revisar</h3><p>Los 8 registros cumplen el estándar o quedaron confirmados por una persona.</p><button type=\"button\" class=\"boton\" data-ac=\"reiniciar\">Reiniciar la demostración</button></div>";
+      else caso.innerHTML = "<div class=\"rev__vacio\"><h3>No queda ningún caso por revisar</h3><p>" + resumen() + "</p><button type=\"button\" class=\"boton\" data-ac=\"reiniciar\">Reiniciar la demostración</button></div>";
       if (anima && !quieto) caso.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: ms(220), easing: ENTRA });
     }
     function pintarAvance() {
@@ -1601,36 +1652,34 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
       aviso.querySelector("span").textContent = texto;
       aviso.querySelector("button").hidden = !conDeshacer;
       aviso.hidden = false;
-      if (!conDeshacer) reloj = setTimeout(function () { aviso.hidden = true; }, 2600);
+      if (!conDeshacer) reloj = setTimeout(function () { if (pila.length) avisar(pila[pila.length - 1].texto, true); else aviso.hidden = true; }, 2600);
     }
     function elegir(id, anima) {
       if (!id || id === sel) return;
-      sel = id;
-      lista.querySelectorAll(".rev__fila").forEach(function (e) { e.setAttribute("aria-current", String(e.getAttribute("data-id") === sel)); });
+      sel = id; corrigiendo = false;
+      lista.querySelectorAll(".rev__fila[data-id]").forEach(function (e) { e.setAttribute("aria-current", String(e.getAttribute("data-id") === sel)); });
       pintarCaso(anima);
     }
     function vecino(id) { var p = pendientes(), i = p.map(function (x) { return x.id; }).indexOf(id); return (p[i + 1] || p[i - 1] || {}).id || null; }
-    function resolver(como, teclado) {
-      var c = deId(sel); if (!c || ocupado) return;
-      var fila = nodos[c.id], sig = vecino(c.id), tenia = caso.contains(document.activeElement);
-      var aplicar = function () {
-        ocupado = false; hechos[c.id] = como; pila.push(c.id); sel = sig;
-        pintarLista(true); pintarCaso(!teclado); pintarAvance();
-        avisar(como === "aceptado" ? c.hecho : "Se dejó como está: " + c.variable.toLowerCase(), true);
-        if (tenia) { var b = caso.querySelector("[data-ac=" + (como === "aceptado" ? "aceptar" : "dejar") + "]") || caso.querySelector("button"); if (b) b.focus({ preventScroll: true }); else raiz.focus({ preventScroll: true }); }
-      };
-      if (teclado || quieto) return aplicar();
-      ocupado = true; fila.classList.add("hecha");
-      setTimeout(function () {
-        fila.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(16px)" }], { duration: ms(200), easing: SALE, fill: "forwards" }).finished.then(aplicar, aplicar);
-      }, ms(220));
+    /* El estado cambia primero. La animación acompaña y nunca retiene la acción siguiente */
+    function resolver(como, teclado, texto) {
+      var c = deId(sel); if (!c) return;
+      var sig = vecino(c.id), tenia = caso.contains(document.activeElement), anima = !teclado && !quieto;
+      if (anima) despedir(nodos[c.id]);
+      hechos[c.id] = como; sel = sig; corrigiendo = false;
+      pila.push({ id: c.id, texto: texto || (como === "aceptado" ? c.hecho : "Se dejó como está: " + c.variable.toLowerCase()) });
+      pintarLista(true, anima ? 220 : 0); pintarCaso(anima); pintarAvance();
+      avisar(pila[pila.length - 1].texto, true);
+      if (tenia) { var b = caso.querySelector("[data-ac=" + (como === "dejado" ? "dejar" : "aceptar") + "]") || caso.querySelector("button"); if (b) b.focus({ preventScroll: true }); else raiz.focus({ preventScroll: true }); }
     }
     function deshacer() {
-      var id = pila.pop(); if (!id || ocupado) return;
-      delete hechos[id];
+      var u = pila.pop(); if (!u) return;
+      var id = u.id, tenia = caso.contains(document.activeElement) || aviso.contains(document.activeElement);
+      delete hechos[id]; corrigiendo = false;
       if (filtro !== "todos" && deId(id).tipo !== filtro) ponerFiltro("todos", true);
       sel = id; pintarLista(true); pintarCaso(true); pintarAvance();
       avisar("Cambio deshecho: " + deId(id).variable.toLowerCase(), false);
+      if (tenia) raiz.focus({ preventScroll: true });
     }
     function colocarPildora(sinAnimar) {
       var b = segm.querySelector("[aria-pressed=true]");
@@ -1639,7 +1688,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
       if (sinAnimar) { void pildora.offsetWidth; segm.setAttribute("data-lista", ""); }
     }
     function ponerFiltro(f, callado) {
-      filtro = f;
+      filtro = f; corrigiendo = false;
       segm.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-f") === f)); });
       colocarPildora(false);
       var p = pendientes();
@@ -1652,18 +1701,24 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
     caso.addEventListener("click", function (e) {
       var b = e.target.closest("[data-ac]"); if (!b) return;
       var ac = b.getAttribute("data-ac");
-      if (ac === "aceptar") resolver("aceptado"); else if (ac === "dejar") resolver("dejado"); else if (ac === "todos") ponerFiltro("todos");
-      else if (ac === "reiniciar") { hechos = {}; pila = []; filtro = "todos"; sel = CASOS[0].id; aviso.hidden = true; ponerFiltro("todos", true); pintarLista(true); pintarCaso(true); pintarAvance(); }
+      if (ac === "aceptar") resolver("aceptado"); else if (ac === "dejar") resolver("dejado"); else if (ac === "corregir") abrirCorreccion(true); else if (ac === "cancelar") abrirCorreccion(false); else if (ac === "todos") ponerFiltro("todos");
+      else if (ac === "reiniciar") { hechos = {}; pila = []; borrador = {}; clearTimeout(reloj); filtro = "todos"; sel = CASOS[0].id; aviso.hidden = true; ponerFiltro("todos", true); pintarLista(true); pintarCaso(true); pintarAvance(); }
       if (ac === "todos" || ac === "reiniciar") { var foco = caso.querySelector("[data-ac=aceptar]"); (foco || raiz).focus({ preventScroll: true }); }
     });
+    caso.addEventListener("submit", function (e) { e.preventDefault(); guardarCorreccion(); });
+    caso.addEventListener("input", function () { borrador[sel] = { valor: caso.querySelector("[name=valor]").value, motivo: caso.querySelector("[name=motivo]").value }; });
     lenta.addEventListener("click", function () { k = k === 1 ? 5 : 1; lenta.setAttribute("aria-checked", String(k === 5)); raiz.style.setProperty("--k", k); });
     raiz.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && corrigiendo) { e.preventDefault(); return abrirCorreccion(false); }
+      if (e.target.matches("input, select")) return;
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") { e.preventDefault(); return deshacer(); }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       var t = e.key.length === 1 ? e.key.toLowerCase() : e.key, p = pendientes(), i = p.map(function (x) { return x.id; }).indexOf(sel);
       if (t === "ArrowDown" || t === "j") { e.preventDefault(); elegir((p[Math.min(p.length - 1, i + 1)] || {}).id, false); }
       else if (t === "ArrowUp" || t === "k") { e.preventDefault(); elegir((p[Math.max(0, i - 1)] || {}).id, false); }
-      else if (t === "a") resolver("aceptado", true);
-      else if (t === "d") resolver("dejado", true);
+      else if (t === "a" && !corrigiendo) resolver("aceptado", true);
+      else if (t === "d" && !corrigiendo) resolver("dejado", true);
+      else if (t === "c" && !corrigiendo) { e.preventDefault(); abrirCorreccion(true); }
       else if (t === "z") deshacer();
     });
     addEventListener("resize", function () { colocarPildora(true); });
