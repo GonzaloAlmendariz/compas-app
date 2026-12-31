@@ -1,7 +1,7 @@
 // Lee un archivo y propone qué hoja, qué columnas y qué medición. No guarda nada.
 import { esConsulta } from "../../datos/consulta.js";
 import { armarFuente, columnaDePesos, emparejar, faltaParaCargar, hojaPrincipal, medicionDelTexto, nombreDeArchivo, proponerFijos, yaCargados } from "../../datos/fuentes.js";
-import { conHojasGiradas, conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, tablaDesde } from "../../datos/hojas.js";
+import { conCabecera, conHojasGiradas, conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, tablaDesde } from "../../datos/hojas.js";
 import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repartirTabla, tablaPropia } from "../../datos/integrantes.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { conTablasAlLado } from "../../datos/al-lado.js";
@@ -57,7 +57,7 @@ export async function leerPrevia(e, f, reemplaza) {
   }
   const q = reemplaza ? null : pedidoDelArchivo(e, f.name); if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
   hojaPrincipal(hojas); // rechaza un archivo vacío
-  const utiles = conHojasLargas(e, conTablasAlLado(e, unir(e, hojasConDatos(hojas), f.name)), (l) => conHojasGiradas(e, l)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
+  const utiles = conHojasLargas(e, conTablasAlLado(e, unir(e, hojasConDatos(hojas), f.name)), (l) => conHojasGiradas(e, l)).map((h) => (h.deHojas ? h : conCabecera(e, h))), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
   const antes = e.fuentes.find((x) => x.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p.hoja.partes, MEDICIONES);
   if (corte) return conParte(e, p, corte);
   if (reemplaza || q) return p;
@@ -83,6 +83,7 @@ export function porMirar(e, previa) {
   const l = conIntegrantes(e, previa), falta = l.falta || faltaParaCargar(e, l.puestas, previa.nombre, previa.medicion, previa.fijos); if (falta) return falta;
   const pesos = columnaDePesos(l.hoja); if (pesos) return `Trae pesos de muestreo en "${pesos}"`;
   if (previa.corte) return `Tiene varias mediciones en "${previa.corte.columna}"`;
+  if (previa.hojas[previa.iHoja].sinCabecera) return "La hoja no trae encabezados";
   const dudosas = paraCargar(e).filter((v) => previa.columnas[v.id] !== undefined && previa.por[v.id] && previa.por[v.id].por !== "nombre"); if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;
   if (Object.values(previa.porArchivo ?? {}).some((x) => x !== undefined)) return "Un valor igual para todo el archivo";
   if (previa.aparte?.length) return `También hay datos en la hoja "${previa.aparte[0]}"`;

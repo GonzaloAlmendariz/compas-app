@@ -33,6 +33,16 @@ export function filaDeEncabezado(e, filas) {
   return i < 0 ? Math.max(0, primeras.findIndex((f) => llenas(f))) : i;
 }
 
+const forma = (t) => limpio(t).replace(/\p{L}/gu, "A").replace(/\d+/g, "9");
+/** Una hoja sin encabezados empieza con un registro: su primera fila se escribe como las de abajo. Se le ponen encima "Columna A", "Columna B", para no perderlo. */
+export function conCabecera(e, h) {
+  const i = filaDeEncabezado(e, h.filas), f = h.filas[i] ?? [], abajo = h.filas.slice(i + 1, i + 200).filter((x) => llenas(x) > 1); if (abajo.length < 2 || llenas(f) < 2 || queNombran(e)(f)) return h;
+  const igual = (x, j) => { const l = abajo.map((y) => limpio(y[j])).filter(Boolean), t = limpio(x); return l.length > 0 && (/\d/.test(t) ? l.filter((y) => forma(y) === forma(t)).length >= l.length * 0.8 : l.some((y) => clave(y) === clave(t))); };
+  const con = f.map((x, j) => [x, j]).filter(([x]) => limpio(x)), n = con.filter(([x, j]) => igual(x, j)).length;
+  if (!igual(...con[0]) || n < con.length * 0.6) return h;
+  return { ...h, sinCabecera: true, filas: [...h.filas.slice(0, i), Array.from({ length: Math.max(f.length, ...abajo.map((x) => x.length)) }, (_, j) => `Columna ${letra(j)}`), ...h.filas.slice(i)] };
+}
+
 export const DE_BLOQUE = "Título de cada bloque";
 export const LUGAR = /^(region|provincia|distrito|comunidad|localidad|zona|sede|barrio|sector|cuenca|municipio|red|ugel|institucion|escuela|grupo)$/;
 /** "DISTRITO: El Carmen" y "DISTRITO: Los Olivos" dicen de qué trata el título: { nombre: "Distrito", valor: (t) => "El Carmen" } */
@@ -41,24 +51,38 @@ function deQueTrata(titulos) {
   const p = titulos.map(partir), k = p[0] && clave(p[0][0]);
   return p.length > 1 && p.every((x) => x && clave(x[0]) === k) ? { nombre: p[0][0].charAt(0).toUpperCase() + p[0][0].slice(1).toLowerCase(), valor: (t) => partir(t)[1] } : null;
 }
+/** "RIBERA (2)" y "RIBERA (2 hogares)": el conteo no es parte del nombre. */
+const sinConteo = (t) => limpio(t).replace(/\s*\((n\s*=\s*)?\d+[^)\d]*\)$/i, "");
 /** Un reporte por bloques pone "REGIÓN RIBERA" en una fila sola y debajo sus registros. Ese título pasa a una columna. Devuelve null si la tabla no está armada así. */
 function porBloques(cuerpo, quita) {
-  const solo = (f) => (llenas(f) === 1 ? f.findIndex((x) => limpio(x)) : -1), j = cuerpo.length ? solo(cuerpo[0]) : -1, titulo = (f) => solo(f) === j && typeof f[j] === "string" && !/\d/.test(f[j]) && limpio(f[j]).length > 2 && !TOTAL.test(clave(f[j]));
+  const solo = (f) => (llenas(f) === 1 ? f.findIndex((x) => limpio(x)) : -1), j = cuerpo.length ? solo(cuerpo[0]) : -1, titulo = (f) => solo(f) === j && typeof f[j] === "string" && !/\d/.test(sinConteo(f[j])) && limpio(f[j]).length > 2 && !TOTAL.test(clave(f[j]));
   if (j < 0 || j > 1 || !titulo(cuerpo[0])) return null;
   const datos = cuerpo.filter((f) => llenas(f) > 1 && !TOTAL.test(clave(f.find((x) => limpio(x))))), con = datos.filter((f) => limpio(f[j]));
   if (datos.length < 2 || con.filter((f) => /\d/.test(limpio(f[j]))).length < con.length / 2) return null; // si esa columna guarda nombres, una fila sola puede ser un registro incompleto
   const nombre = (t) => { const k = clave(t), q = quita.find((x) => k.startsWith(`${x} `) || k.startsWith(`${x}:`)); return limpio(q ? limpio(t).slice(q.length).replace(/^\s*[:\-]\s*/, "") : t); };
-  const abre = (f, i) => titulo(f) && cuerpo[i + 1] && !TOTAL.test(clave(cuerpo[i + 1].find((x) => limpio(x)))), titulos = cuerpo.filter(abre).map((f) => f[j]), tema = deQueTrata(titulos);
+  const abre = (f, i) => titulo(f) && cuerpo[i + 1] && !TOTAL.test(clave(cuerpo[i + 1].find((x) => limpio(x)))), titulos = cuerpo.filter(abre).map((f) => sinConteo(f[j])), tema = deQueTrata(titulos);
   let actual = ""; const filas = [];
-  cuerpo.forEach((f, i) => { if (abre(f, i)) actual = tema ? tema.valor(f[j]) : nombre(f[j]); else filas.push([f, actual]); });
+  cuerpo.forEach((f, i) => { if (abre(f, i)) actual = tema ? tema.valor(sinConteo(f[j])) : nombre(sinConteo(f[j])); else filas.push([f, actual]); });
   return { filas, bloques: titulos.length, columna: tema?.nombre ?? DE_BLOQUE };
 }
 
+/** Filas que no son registros porque su código no tiene la forma de los demás, "H-001": un segundo encabezado con los nombres en otro idioma, y las firmas o la leyenda que siguen a una fila en blanco. */
+function ajenas(filas) {
+  const con = filas.filter((f) => llenas(f)), n = Math.max(0, ...con.slice(0, 200).map((f) => f.length)), mixto = (t) => /\p{L}/u.test(t) && /\d/.test(t);
+  for (let j = 0; j < n; j++) {
+    const l = filas.map((f) => limpio(f[j])), cuenta = new Map(); for (const t of l) if (mixto(t)) cuenta.set(forma(t), (cuenta.get(forma(t)) ?? 0) + 1);
+    const [k, veces] = [...cuenta].sort((a, b) => b[1] - a[1])[0] ?? [], i = l.findIndex((t) => forma(t) === k), u = l.findLastIndex((t) => forma(t) === k), dentro = l.slice(i, u + 1).filter(Boolean);
+    if (!(veces >= 3) || veces < dentro.length * 0.8 || new Set(dentro.map(clave)).size < dentro.length * 0.8) continue;
+    const cola = filas.slice(u + 1), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n / 2)) ? cola.filter(llenas) : [];
+    return new Set([...(i === 1 && l[0] && !/\d/.test(l[0]) && llenas(filas[0]) > n / 2 ? [filas[0]] : []), ...pie]);
+  }
+  return new Set();
+}
 /** Tabla desde su encabezado. Las columnas sin nombre toman su letra. nombres: los de las variables, para leer "Región Ribera" como "Ribera". */
 export function tablaDesde(hoja, fila, { sinTotales = true, corte = null, nombres = [] } = {}) {
   // Un encabezado que se repite más abajo, como al imprimir o al pegar otra tabla debajo, no es un registro
   const rotulos = (hoja.filas[fila] ?? []).map(clave), otroEncabezado = (f) => llenas(f) > 1 && f.every((x, j) => !limpio(x) || clave(x) === rotulos[j]);
-  const entero = hoja.filas.slice(fila + 1).filter((f) => f.some((x) => limpio(x)) && !otroEncabezado(f)), bloques = porBloques(entero, nombres), m = bloques ? Math.max(hoja.filas[fila]?.length ?? 0, ...bloques.filas.map(([f]) => f.length)) : 0;
+  const entero = hoja.filas.slice(fila + 1).filter((f) => f.some((x) => limpio(x)) && !otroEncabezado(f)), sobran = ajenas(hoja.filas.slice(fila + 1)), bloques = porBloques(entero, nombres), m = bloques ? Math.max(hoja.filas[fila]?.length ?? 0, ...bloques.filas.map(([f]) => f.length)) : 0;
   const cuerpo = bloques ? bloques.filas.map(([f, t]) => (llenas(f) > 1 ? [...Array.from({ length: m }, (_, j) => f[j] ?? ""), t] : f)) : entero, n = Math.max(hoja.filas[fila]?.length ?? 0, ...cuerpo.slice(0, 500).map((f) => f.length));
   const conDatos = (j) => cuerpo.some((f) => limpio(f[j]));
   const propio = (j) => limpio(hoja.filas[fila]?.[j]), arriba = hoja.filas[fila - 1] ?? [], repetidos = new Set((hoja.filas[fila] ?? []).map(limpio).filter((x, j, l) => x && l.indexOf(x) !== j));
@@ -70,7 +94,7 @@ export function tablaDesde(hoja, fila, { sinTotales = true, corte = null, nombre
     return t && veces > 1 ? `${t} (columna ${letra(j)})` : t; // dos encabezados iguales se distinguen por su columna
   });
   const aclara = (f) => f === cuerpo[0] && llenas(f) > 1 && f.every((x) => !limpio(x) || /^\(.*\)$/.test(limpio(x))); // "(nombre)", "(litros)" bajo el encabezado
-  const esTotal = (f) => aclara(f) || TOTAL.test(clave(f.find((x) => limpio(x)))) || (n > 2 && llenas(f) === 1 && /\S+ \S+ \S+/.test(limpio(f.find((x) => limpio(x))))), totales = cuerpo.filter(esTotal).length;
+  const esTotal = (f) => aclara(f) || sobran.has(f) || TOTAL.test(clave(f.find((x) => limpio(x)))) || (n > 2 && llenas(f) === 1 && /\S+ \S+ \S+/.test(limpio(f.find((x) => limpio(x))))), totales = cuerpo.filter(esTotal).length;
   const filas = sinTotales && totales ? cuerpo.filter((f) => !esTotal(f)) : cuerpo, k = corte ? cab.indexOf(corte.columna) : -1;
   return { nombre: hoja.nombre, filas: [cab, ...(k < 0 ? filas : filas.filter((f) => clave(f[k]) === clave(corte.valor)))], totales, ...(bloques && { bloques: bloques.bloques }), partes: partesDe(cab, filas) };
 }

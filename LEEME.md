@@ -128,6 +128,10 @@ Si otra hoja del libro también trae el código y preguntas del estándar, y no 
 
 Tablas al costado: si una hoja trae dos o más tablas con los mismos encabezados, una junto a otra, se ofrece la hoja con las tablas una debajo de otra. El título de cada una queda como columna y, si dice la medición, separa las filas por medición. Un encabezado que se repite más abajo no cuenta como registro, y una fila de aclaraciones entre paréntesis bajo el encabezado se omite junto con los totales.
 
+Hoja sin encabezados: si la primera fila se escribe como las de abajo, es un registro. Se le ponen encima "Columna A", "Columna B", y la vista previa avisa que las columnas se propusieron por sus valores.
+
+Filas que no son registros: cuando los códigos tienen una forma común, como "H-001", se omiten el segundo encabezado en otro idioma y las firmas o la leyenda que siguen a una fila en blanco. Una fila con más de la mitad de sus celdas llenas o con un código nunca se omite por esta regla. La casilla para incluirlas está en la vista previa.
+
 Hojas con una fila por respuesta: si el código se repite, una columna trae la pregunta y otra la respuesta, se ofrece la hoja con una fila por registro. Se reconoce porque la columna de preguntas nombra variables del estándar. Un código escrito solo en la primera fila de su grupo vale para las siguientes. Dos respuestas distintas a la misma pregunta se conservan juntas y pasan a Revisión. Una columna que cambia dentro del registro, como la hora, no se ofrece. Si hay una columna con la medición, cada medición es un registro aparte.
 
 Fallas al dibujar (`modulos/resguardo.jsx`): si una pantalla falla, las demás siguen y se ofrece guardar una copia, deshacer el último cambio o ir a Inicio. Si falla toda la app, el estudio queda en la lista y se abre el de ejemplo. Nada se borra.
