@@ -39738,13 +39738,13 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       return i2 >= 0 ? i2 : cabeza5.findIndex((c) => clave(c.split(/::?/)[0]) === k);
     };
     const lugar3 = Object.fromEntries(["type", "name", "label", "hint", "required", "relevant", "constraint", "calculation", "choice_filter", "list_name", "form_title", "version"].map((k) => [k, de2(k)]));
-    return h.filas.slice(1).map((f) => Object.fromEntries(Object.entries(lugar3).map(([k, i2]) => [k, i2 < 0 ? "" : limpio(f[i2] ?? "")])));
+    return h.filas.slice(1).map((f) => ({ ...Object.fromEntries(Object.entries(lugar3).map(([k, i2]) => [k, i2 < 0 ? "" : limpio(f[i2] ?? "")])), columnas: Object.fromEntries(cabeza5.map((c, i2) => [c, limpio(f[i2] ?? "")])) }));
   }
   function formaDeHojas(hojas2) {
     const survey = filasDe3(hojas2, "survey");
     if (!survey.some((f) => f.type && f.name)) throw new Error("no es un XLSForm: falta la hoja survey con sus preguntas");
     const listas = /* @__PURE__ */ new Map();
-    for (const f of filasDe3(hojas2, "choices")) if (f.list_name && f.name) listas.set(f.list_name, [...listas.get(f.list_name) ?? [], { valor: f.name, rotulo: f.label }]);
+    for (const f of filasDe3(hojas2, "choices")) if (f.list_name && f.name) listas.set(f.list_name, [...listas.get(f.list_name) ?? [], { valor: f.name, rotulo: f.label, columnas: f.columnas }]);
     const out = [], dentro4 = [];
     for (const f of survey) {
       const t = clave(f.type).replace(/^select one /, "select_one ").replace(/^select multiple /, "select_multiple "), grupo = abre(t);
@@ -39774,8 +39774,9 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     }
     return a.length - colas.length;
   }
+  var ligas = (x2) => [...(x2.filtro ?? "").matchAll(/([\p{L}_][\p{L}\p{N}_.-]*)=\$\{([^}]+)\}/gu)].map(([, columna2, de2]) => ({ columna: columna2, de: de2 }));
   var nombra = (t) => TIPOS5[t] ?? t;
-  function cambiosDe2(a, b, nombreSeccion2, frase) {
+  function cambiosDe2(a, b, nombreSeccion2, frase, respuestaDe3) {
     const out = [], si2 = (que, x2, y, mas2) => {
       if (x2 !== y) out.push({ que, antes: x2, ahora: y, ...mas2 });
     };
@@ -39790,6 +39791,10 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         if (quita.length) out.push({ que: "Respuestas retiradas", antes: dice(quita), datos: true });
         if (pone.length) out.push({ que: "Respuestas nuevas", ahora: dice(pone) });
         for (const o3 of b.opciones) if (x2.has(o3.valor)) si2("Respuesta", x2.get(o3.valor), o3.rotulo);
+        if (a.filtro && b.filtro) for (const o3 of b.opciones) {
+          const antes = a.opciones.find((y2) => y2.valor === o3.valor), con2 = (k, p2, y2) => ligas(p2).map((l2) => respuestaDe3(k, l2.de, y2.columnas[l2.columna] ?? "")).filter(Boolean).join(", ") || "cualquier respuesta";
+          if (antes) si2(`"${o3.rotulo || o3.valor}" aparece con`, con2(0, a, antes), con2(1, b, o3));
+        }
       }
       if (a.restriccion !== b.restriccion) out.push({ que: "Validación", codigo: true, antes: a.restriccion, ahora: b.restriccion });
       if (a.calculo !== b.calculo) out.push({ que: "Cálculo", codigo: true, antes: a.calculo, ahora: b.calculo });
@@ -39827,7 +39832,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const pares2 = A.map((x2) => [x2, par2.get(x2.id) ?? enB.get(x2.id)]).filter(([, y]) => y);
     const nombre2 = (k, id) => k === 0 && id && enB.has(llega3(id)) ? rotulo2(1, llega3(id)) : rotulo2(k, id);
     const hoy = (x2) => x2?.replace(/\$\{([^}]+)\}/g, (_, id) => `\${${llega3(id)}}`), alDia = (x2) => ({ ...x2, condicion: hoy(x2.condicion), restriccion: hoy(x2.restriccion), calculo: hoy(x2.calculo), filtro: hoy(x2.filtro) }), Ahoy = A.map((x2) => ({ ...x2, id: llega3(x2.id) }));
-    const cambian = pares2.map(([de2, a]) => ({ de: de2, a, cambios: cambiosDe2(alDia(de2), a, nombre2, (k, x2) => enPalabras(x2, k ? B : Ahoy)) })).filter((x2) => x2.cambios.length).sort((x2, y) => B.indexOf(x2.a) - B.indexOf(y.a));
+    const cambian = pares2.map(([de2, a]) => ({ de: de2, a, cambios: cambiosDe2(alDia(de2), a, nombre2, (k, x2) => enPalabras(x2, k ? B : Ahoy), (k, id, valor3) => (k ? B : Ahoy).find((x2) => x2.id === id)?.opciones?.find((o3) => o3.valor === valor3)?.rotulo || valor3) })).filter((x2) => x2.cambios.length).sort((x2, y) => B.indexOf(x2.a) - B.indexOf(y.a));
     const movidas = movidos(pares2.map(([, y]) => y.id), B.filter((y) => pares2.some(([, z]) => z === y)).map((y) => y.id)), pregunta3 = (x2) => x2.clase !== "seccion";
     return { nuevas, retiradas, cambian, movidas, datos: retiradas.filter((x2) => pregunta3(x2) && x2.tipo !== "note").length + cambian.filter((x2) => pregunta3(x2.a) && x2.cambios.some((c) => c.datos)).length, total: nuevas.length + retiradas.length + cambian.length + movidas };
   }
@@ -39862,7 +39867,11 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   function duracionDe(e3, dentro4) {
     const hacen = dentro4.filter((v) => v.clase !== "calculada" && !v.resume && !(v.clase === "codigo" && v.auto)), control2 = controlesDe(e3);
     if (!hacen.length && !control2.length) return null;
-    const fijo = control2.reduce((s, c) => s + deControl(c), 0), partes6 = /* @__PURE__ */ new Map(), van = new Map(hacen.map((v) => {
+    const conSitio = new Set(conLugar(e3).map((v) => v.id)), controles = control2.map((c) => {
+      const x2 = { ...c, seccion: variableDe(e3, lugarDe(c, e3.variables, conSitio).de)?.seccion };
+      return { x: x2, segundos: deControl(c), siempre: !condicionesDe(e3, x2).length };
+    });
+    const deControles = (r2) => controles.reduce((s, c) => s + (c.siempre || corresponde(e3, { codigo: "prueba", valores: r2 }, c.x) === true ? c.segundos : 0), 0), partes6 = /* @__PURE__ */ new Map(), van = new Map(hacen.map((v) => {
       const s = seccionDe(e3, v), id = s?.id ?? "";
       if (!partes6.has(id)) partes6.set(id, { id, nombre: s ? nombreSeccion(s) : "Sin sección", preguntas: 0, l: [] });
       partes6.get(id).preguntas++;
@@ -39884,7 +39893,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         }
       }
       for (const [id, p2] of partes6) p2.l.push(de2.get(id) ?? 0);
-      totales.push(fijo + [...de2.values()].reduce((s, x2) => s + x2, 0));
+      totales.push(deControles(r2) + [...de2.values()].reduce((s, x2) => s + x2, 0));
     }
     if (!totales.length) return null;
     const en2 = (l2, q) => [...l2].sort((a, b) => a - b)[Math.min(l2.length - 1, Math.floor(l2.length * q))];
@@ -46529,7 +46538,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     cambiarEstudio({ bases: basesDe(e3).map((x2) => x2.id === b.id ? { ...x2, fuentes } : x2), valores: valores2, repetidos }, `"${modelo.nombre}" actualizada: ${contar2(r2.nuevas, "nueva", "nuevas")}, ${contar2(r2.cambiadas, "con cambios", "con cambios")}, ${contar2(r2.retiradas, "que ya no está", "que ya no están")}`);
   }
   function Mapa2({ e: e3, orden, l: l2, ir }) {
-    const n4 = orden.registros.filter((r2) => !r2.apartado).length, varios = limpio(e3.varios) || "registros", ligas = new Set(l2.map((u) => u.base.liga)), suyas3 = preguntasDe(e3).filter((v) => !esAuto(v) && !ligas.has(v.id));
+    const n4 = orden.registros.filter((r2) => !r2.apartado).length, varios = limpio(e3.varios) || "registros", ligas2 = new Set(l2.map((u) => u.base.liga)), suyas3 = preguntasDe(e3).filter((v) => !esAuto(v) && !ligas2.has(v.id));
     return /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)("section", { className: cx("mapa-bases", !l2.length && "es-sola"), "aria-label": "Relación entre las bases", "data-ayuda": "mapa", children: [
       /* @__PURE__ */ (0, import_jsx_runtime83.jsxs)("article", { className: "base-caja base-caja--centro", style: { gridRow: `1 / span ${Math.max(1, l2.length)}` }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime83.jsx)("h2", { children: mayuscula4(varios) }),

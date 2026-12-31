@@ -37,6 +37,15 @@ test("versiones: se guardan las últimas cinco descargas y la misma no se repite
   for (let n = 1; n < 8; n++) e = { ...e, ...conDescarga(e, X(con("sexo", (v) => ({ ...v, pregunta: `¿Sexo ${n}?` }))), `2026-02-0${n}T10:00:00Z`) }; assert.equal(e.descargas.length, 5); assert.equal(e.descargas.at(-1).fecha, "2026-02-07T10:00:00Z");
   assert.equal(revisarEstudio(structuredClone(e)).descargas.length, 5); assert.throws(() => revisarEstudio({ ...structuredClone(e), descargas: [{ fecha: "x" }] }), /versión del formulario/); assert.throws(() => formaDeHojas([{ nombre: "Hoja1", filas: [["a"], ["1"]] }]), /no es un XLSForm/);
 });
+test("versiones: una respuesta que pasa a depender de otra se ve como cambio", () => {
+  const b = E.variables.find((v) => v.id === "barrio"), [o, ...resto] = b.opciones, r = de(E, con("barrio", (v) => ({ ...v, opciones: [{ ...o, de: "sur" }, ...resto] }))); assert.equal(o.de, "norte");
+  assert.deepEqual(r.cambian.map((x) => [x.a.id, x.cambios]), [["barrio", [{ que: `"${o.rotulo}" aparece con`, antes: "Norte", ahora: "Sur" }]]]); assert.equal(r.datos, 0);
+});
+test("duración: un dato de control cuenta solo cuando su condición o la de su sección se cumple", () => {
+  const nota = (mas) => ({ ...E, control: [{ id: "aviso", clase: "nota", pregunta: Array(130).fill("palabra").join(" "), ayuda: "", al: "final", ...mas }] }), t = (e) => duracionDe(e, enFormulario(e)).tipico, base = t({ ...E, control: [] });
+  assert.equal(Math.round(t(nota({})) - base), 60, "130 palabras son un minuto"); assert.equal(t(nota({ si: { v: "edad", op: ">", n: 100 } })), base);
+  const cerrada = nota({ al: "tras", de: "nivel" }); cerrada.secciones = E.secciones.map((s) => (s.id === "estudio" ? { ...s, si: { v: "edad", op: ">", n: 100 } } : s)); assert.equal(t(cerrada), t({ ...cerrada, control: [] }));
+});
 test("versiones: una condición se dice con sus preguntas, y lo que no se sabe decir queda como está", () => {
   const f = [{ id: "a", texto: "¿Trabaja?", opciones: [{ valor: "si", rotulo: "Sí" }] }, { id: "edad", texto: "Edad" }];
   assert.equal(enPalabras("${a} = 'si' and (${edad} != '' and ${edad} >= 18)", f), '"¿Trabaja?" es Sí y "Edad" es mayor o igual que 18'); assert.equal(enPalabras("not(selected(${a}, 'si')) or ${edad} = ''", f), '"¿Trabaja?" no es Sí o "Edad" está sin responder');

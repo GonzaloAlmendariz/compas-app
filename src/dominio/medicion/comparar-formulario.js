@@ -21,12 +21,12 @@ function filasDe(hojas, nombre) {
   const h = hojas.find((x) => clave(x.nombre) === nombre); if (!h?.filas?.length) return [];
   const cabeza = h.filas[0].map((x) => limpio(x)), de = (k) => { const i = cabeza.findIndex((c) => clave(c) === k); return i >= 0 ? i : cabeza.findIndex((c) => clave(c.split(/::?/)[0]) === k); };
   const lugar = Object.fromEntries(["type", "name", "label", "hint", "required", "relevant", "constraint", "calculation", "choice_filter", "list_name", "form_title", "version"].map((k) => [k, de(k)]));
-  return h.filas.slice(1).map((f) => Object.fromEntries(Object.entries(lugar).map(([k, i]) => [k, i < 0 ? "" : limpio(f[i] ?? "")])));
+  return h.filas.slice(1).map((f) => ({ ...Object.fromEntries(Object.entries(lugar).map(([k, i]) => [k, i < 0 ? "" : limpio(f[i] ?? "")])), columnas: Object.fromEntries(cabeza.map((c, i) => [c, limpio(f[i] ?? "")])) }));
 }
 /** Un XLSForm como lista de preguntas y secciones, en su orden. Lanza un error si no lo es. */
 export function formaDeHojas(hojas) {
   const survey = filasDe(hojas, "survey"); if (!survey.some((f) => f.type && f.name)) throw new Error("no es un XLSForm: falta la hoja survey con sus preguntas");
-  const listas = new Map(); for (const f of filasDe(hojas, "choices")) if (f.list_name && f.name) listas.set(f.list_name, [...(listas.get(f.list_name) ?? []), { valor: f.name, rotulo: f.label }]);
+  const listas = new Map(); for (const f of filasDe(hojas, "choices")) if (f.list_name && f.name) listas.set(f.list_name, [...(listas.get(f.list_name) ?? []), { valor: f.name, rotulo: f.label, columnas: f.columnas }]);
   const out = [], dentro = [];
   for (const f of survey) {
     const t = clave(f.type).replace(/^select one /, "select_one ").replace(/^select multiple /, "select_multiple "), grupo = abre(t);
@@ -43,9 +43,11 @@ export function formaDeHojas(hojas) {
 function movidos(a, b) {
   const lugar = new Map(b.map((x, k) => [x, k])), colas = []; for (const x of a) { const n = lugar.get(x); let k = colas.findIndex((y) => y >= n); if (k < 0) k = colas.length; colas[k] = n; } return a.length - colas.length;
 }
+/** De qué depende cada respuesta en una lista según otra: las columnas de choices que su filtro compara con una pregunta. [{ columna, de: id }] */
+const ligas = (x) => [...(x.filtro ?? "").matchAll(/([\p{L}_][\p{L}\p{N}_.-]*)=\$\{([^}]+)\}/gu)].map(([, columna, de]) => ({ columna, de }));
 const nombra = (t) => TIPOS[t] ?? t;
 /** Lo que cambió en una pregunta: [{ que, antes?, ahora?, datos? }]. datos: con registros ya recogidos, la columna deja de coincidir. */
-function cambiosDe(a, b, nombreSeccion, frase) {
+function cambiosDe(a, b, nombreSeccion, frase, respuestaDe) {
   const out = [], si = (que, x, y, mas) => { if (x !== y) out.push({ que, antes: x, ahora: y, ...mas }); };
   if (a.id !== b.id && a.clase !== "seccion") out.push({ que: "Columna", antes: a.id, ahora: b.id, datos: true });
   si("Texto", a.texto, b.texto); if (a.clase === "pregunta" && b.clase === "pregunta") {
@@ -54,6 +56,7 @@ function cambiosDe(a, b, nombreSeccion, frase) {
     if (a.opciones.length && b.opciones.length) {
       if (quita.length) out.push({ que: "Respuestas retiradas", antes: dice(quita), datos: true }); if (pone.length) out.push({ que: "Respuestas nuevas", ahora: dice(pone) });
       for (const o of b.opciones) if (x.has(o.valor)) si("Respuesta", x.get(o.valor), o.rotulo);
+      if (a.filtro && b.filtro) for (const o of b.opciones) { const antes = a.opciones.find((y) => y.valor === o.valor), con = (k, p, y) => ligas(p).map((l) => respuestaDe(k, l.de, y.columnas[l.columna] ?? "")).filter(Boolean).join(", ") || "cualquier respuesta"; if (antes) si(`"${o.rotulo || o.valor}" aparece con`, con(0, a, antes), con(1, b, o)); }
     }
     if (a.restriccion !== b.restriccion) out.push({ que: "Validación", codigo: true, antes: a.restriccion, ahora: b.restriccion });
     if (a.calculo !== b.calculo) out.push({ que: "Cálculo", codigo: true, antes: a.calculo, ahora: b.calculo });
@@ -83,7 +86,7 @@ export function compararFormularios(antes, ahora) {
   const nombre = (k, id) => (k === 0 && id && enB.has(llega(id)) ? rotulo(1, llega(id)) : rotulo(k, id));
   // Las fórmulas de antes, con los nombres de columna de ahora: cambiar un nombre no cambia las que lo usan
   const hoy = (x) => x?.replace(/\$\{([^}]+)\}/g, (_, id) => `\${${llega(id)}}`), alDia = (x) => ({ ...x, condicion: hoy(x.condicion), restriccion: hoy(x.restriccion), calculo: hoy(x.calculo), filtro: hoy(x.filtro) }), Ahoy = A.map((x) => ({ ...x, id: llega(x.id) }));
-  const cambian = pares.map(([de, a]) => ({ de, a, cambios: cambiosDe(alDia(de), a, nombre, (k, x) => enPalabras(x, k ? B : Ahoy)) })).filter((x) => x.cambios.length).sort((x, y) => B.indexOf(x.a) - B.indexOf(y.a));
+  const cambian = pares.map(([de, a]) => ({ de, a, cambios: cambiosDe(alDia(de), a, nombre, (k, x) => enPalabras(x, k ? B : Ahoy), (k, id, valor) => (k ? B : Ahoy).find((x) => x.id === id)?.opciones?.find((o) => o.valor === valor)?.rotulo || valor) })).filter((x) => x.cambios.length).sort((x, y) => B.indexOf(x.a) - B.indexOf(y.a));
   const movidas = movidos(pares.map(([, y]) => y.id), B.filter((y) => pares.some(([, z]) => z === y)).map((y) => y.id)), pregunta = (x) => x.clase !== "seccion";
   return { nuevas, retiradas, cambian, movidas, datos: retiradas.filter((x) => pregunta(x) && x.tipo !== "note").length + cambian.filter((x) => pregunta(x.a) && x.cambios.some((c) => c.datos)).length, total: nuevas.length + retiradas.length + cambian.length + movidas };
 }

@@ -1,6 +1,7 @@
 // Cuánto tardaría en llenarse el formulario. Una estimación con supuestos a la vista, no una medida: la real sale de la hora de inicio y de fin de cada registro. Funciones puras.
-import { controlesDe } from "./control.js";
-import { nombreSeccion, seccionDe } from "./estandar.js";
+import { conLugar, controlesDe, lugarDe } from "./control.js";
+import { condicionesDe, nombreSeccion, seccionDe, variableDe } from "./estandar.js";
+import { corresponde } from "./evaluar.js";
 import { formaDe } from "./formas.js";
 import { simulador } from "./simulacro.js";
 import { ayudaDe, enTabla, LISTA_LARGA } from "./xlsform.js";
@@ -22,13 +23,15 @@ const deControl = (c) => leer(c.pregunta, c.ayuda) + (c.clase === "nota" ? 0 : c
  */
 export function duracionDe(e, dentro) {
   const hacen = dentro.filter((v) => v.clase !== "calculada" && !v.resume && !(v.clase === "codigo" && v.auto)), control = controlesDe(e); if (!hacen.length && !control.length) return null;
-  const fijo = control.reduce((s, c) => s + deControl(c), 0), partes = new Map(), van = new Map(hacen.map((v) => { const s = seccionDe(e, v), id = s?.id ?? ""; if (!partes.has(id)) partes.set(id, { id, nombre: s ? nombreSeccion(s) : "Sin sección", preguntas: 0, l: [] }); partes.get(id).preguntas++; return [v, id]; }));
+  // Un dato de control se pide solo si se cumplen su condición y la de la sección en que queda
+  const conSitio = new Set(conLugar(e).map((v) => v.id)), controles = control.map((c) => { const x = { ...c, seccion: variableDe(e, lugarDe(c, e.variables, conSitio).de)?.seccion }; return { x, segundos: deControl(c), siempre: !condicionesDe(e, x).length }; });
+  const deControles = (r) => controles.reduce((s, c) => s + (c.siempre || corresponde(e, { codigo: "prueba", valores: r }, c.x) === true ? c.segundos : 0), 0), partes = new Map(), van = new Map(hacen.map((v) => { const s = seccionDe(e, v), id = s?.id ?? ""; if (!partes.has(id)) partes.set(id, { id, nombre: s ? nombreSeccion(s) : "Sin sección", preguntas: 0, l: [] }); partes.get(id).preguntas++; return [v, id]; }));
   const costo = new Map(hacen.map((v) => { const s = seccionDe(e, v), junto = s && enTabla(e, s), primera = junto && hacen.find((x) => x.seccion === v.seccion) === v; return [v, segundosDe(e, v, junto && !primera)]; })), simula = simulador(e, 7), totales = [];
   for (let k = 0; k < REGISTROS * 4 && totales.length < REGISTROS; k++) {
     const r = simula(); if (!r) continue; const de = new Map();
     for (const v of hacen) if (r[v.id] !== undefined) de.set(van.get(v), (de.get(van.get(v)) ?? 0) + costo.get(v));
     for (const g of e.repeticiones ?? []) { const v = hacen.find((x) => x.id === g.veces); if (v) for (const f of r[`rep:${g.id}`] ?? []) for (const p of g.preguntas) if (f[p.id] !== undefined) de.set(van.get(v), (de.get(van.get(v)) ?? 0) + segundosDe(e, p)); }
-    for (const [id, p] of partes) p.l.push(de.get(id) ?? 0); totales.push(fijo + [...de.values()].reduce((s, x) => s + x, 0));
+    for (const [id, p] of partes) p.l.push(de.get(id) ?? 0); totales.push(deControles(r) + [...de.values()].reduce((s, x) => s + x, 0));
   }
   if (!totales.length) return null;
   const en = (l, q) => [...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * q))];
