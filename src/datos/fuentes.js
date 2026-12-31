@@ -39,11 +39,14 @@ export function emparejar(e, hoja) {
   const deCodigo = (v) => {
     const uno = clave(e.uno), pre = clave(v.prefijo);
     const c = libre(0.8, v, (j) => new Set(columna(j)).size > columna(j).length * 0.9).map((j) => ({ j, n: (/(^|[^a-z])(id|cod|codigo|clave)([^a-z]|$)/.test(k[j]) ? 1 : 0) + (uno && k[j].includes(uno) ? 1 : 0) + (pre && columna(j).some((x) => clave(x).startsWith(pre)) ? 2 : 0) })).sort((a, b) => b.n - a.n);
-    return c[0]?.n && c[0].n !== c[1]?.n ? c[0].j : null;
+    if (c[0]?.n) return c[0].n !== c[1]?.n ? c[0].j : null;
+    // "Cód. hogar" con códigos de otra forma, como 1001: se propone por el nombre y cada código va a Revisión
+    const dichas = uno ? cab.map((_, j) => j).filter((j) => !usadas.has(j) && /(^|[^a-z])(id|cod|codigo|clave)([^a-z]|$)/.test(k[j]) && k[j].includes(uno)) : [];
+    return dichas.length === 1 ? dichas[0] : null;
   };
   for (const v of orden) {
     if (out[v.id]) continue;
-    if (v.clase === "codigo") { const j = deCodigo(v); if (j !== null) tomar(v, j, "contenido"); continue; }
+    if (v.clase === "codigo") { const j = deCodigo(v); if (j !== null) tomar(v, j, parte(v, j) >= 0.8 ? "contenido" : "parecido"); continue; }
     const c = libre(v.opciones ? 0.4 : 0.8, v, (j) => v.clase !== "entero" || !NUMERO_DE_FILA.test(k[j]));
     if (c.length === 1) tomar(v, c[0], "contenido");
   }

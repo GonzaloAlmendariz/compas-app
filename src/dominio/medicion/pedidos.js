@@ -30,6 +30,8 @@ export function faltaEnPedido(e, p) {
 }
 /** Variables que pueden repartir los registros entre varias personas. */
 export const partesDe = (e) => e.variables.filter((v) => v.clase === "opciones" && v.cruce);
+/** Registros de una fuente que no son los que esa persona tiene a su cargo. Los que falta revisar no cuentan. */
+export const fueraDeParte = (orden, p, f) => (p?.parte ? orden.registros.filter((r) => r.fuente.id === f.id && ![null, undefined, "", p.parte.valor].includes(r.valores[p.parte.variable])) : []);
 export const parteEnTexto = (e, p) => { const v = p.parte && e.variables.find((x) => x.id === p.parte.variable); return v ? `${nombreVariable(v)}: ${v.opciones.find((o) => o.valor === p.parte.valor)?.rotulo ?? p.parte.valor}` : ""; };
 const pedido = (e, l, p) => ({ id: idDesde(`${p.nombre} ${p.medicion}`, l.map((x) => x.id)), nombre: limpio(p.nombre), responsable: limpio(p.responsable), medicion: p.medicion, limite: p.limite || "", parte: p.parte ?? null, indicadores: p.indicadores?.length ? p.indicadores : null, fuente: null });
 /** Indicadores que siguen en el estudio. null si la fuente trae todas las preguntas. */
@@ -64,7 +66,14 @@ export function pedidoDelArchivo(e, archivo) {
 }
 
 /** Texto para enviar la plantilla. La persona lo copia y lo manda por su medio habitual. */
-export function mensajeDe(e, p, fecha) {
+export function mensajeDe(e, p, fecha, pagina = false) {
+  const suyo = `"${p.nombre}" (${nombreMedicion(p.medicion).toLowerCase()}) en el estudio "${e.nombre}".${p.parte ? ` Corresponde solo a ${parteEnTexto(e, p)}.` : ""}`;
+  if (pagina) return [p.responsable ? `Hola, ${p.responsable}:` : "Hola:", "", `Te envío una página para entregar la información de ${suyo}`, "",
+    "1. Guarda el archivo .html en tu computadora y ábrelo con doble clic. No necesita internet.",
+    "2. Elige tu hoja de cálculo. No hace falta cambiarle los encabezados.",
+    "3. Revisa los datos que la página señala y corrige los que conozcas.",
+    `4. Pulsa "Descargar entrega" y envíame ese archivo${p.limite ? ` hasta el ${fecha(p.limite)}` : ""}.`, "",
+    "La página no envía nada por su cuenta. El archivo de entrega lleva solo las columnas que emparejes."].join("\n");
   return [p.responsable ? `Hola, ${p.responsable}:` : "Hola:", "",
     `Te envío la plantilla de Excel para registrar "${p.nombre}" (${nombreMedicion(p.medicion).toLowerCase()}) en el estudio "${e.nombre}".${p.parte ? ` Corresponde solo a ${parteEnTexto(e, p)}.` : ""}${indicadoresDe(e, p) ? ` Trae solo las preguntas de ${enLista(indicadoresDe(e, p).map((i) => `"${nombreIndicador(i)}"`))}.` : ""}`, "",
     '1. Lee la hoja "Instrucciones".',

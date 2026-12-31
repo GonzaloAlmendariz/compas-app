@@ -19,7 +19,7 @@ const criterio = (t) => `"=${String(t).replace(/[~*?]/g, "~$&").replace(/"/g, '"
 const mezcla = (texto) => { let a = 0x811c9dc5; for (let i = 0; i < texto.length; i++) a = Math.imul(a ^ texto.charCodeAt(i), 0x01000193); a ^= a >>> 15; a = Math.imul(a, 0x2c1b3c6d); a ^= a >>> 12; return a >>> 0; };
 
 /** Marca del estudio para los archivos que van a otras personas. No lleva la semilla: con ella y los códigos se podría saber qué número recibió cada caso. */
-export const sello = (e) => (e.semilla ? `s${mezcla(`sello ${e.semilla}`).toString(36)}${mezcla(`${e.semilla} sello`).toString(36)}` : limpio(e.nombre));
+export const sello = (e) => (e.sello ? e.sello : e.semilla ? `s${mezcla(`sello ${e.semilla}`).toString(36)}${mezcla(`${e.semilla} sello`).toString(36)}` : limpio(e.nombre));
 /** Si un archivo devuelto es de este estudio. Los que salieron antes llevaban la semilla. */
 export const esDelEstudio = (e, dice) => dice === sello(e) || dice === limpio(e.semilla || e.nombre);
 

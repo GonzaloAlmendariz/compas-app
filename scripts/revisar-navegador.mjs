@@ -7,6 +7,9 @@ import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
+import { paginaDeEntrega } from "../src/datos/pagina-entrega.js";
+import { paraPagina } from "../src/dominio/medicion/encargo.js";
+import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
 const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
 const TODAS = [
   "",
@@ -93,8 +96,17 @@ const TODAS = [
   "#inicio >> text=Crear estudio",
   "#inicio >> text=Crear estudio >> .nodo .ranura",
   "#entregas",
+  "#fuentes >> text=Página de entrega",
+  "entrega.html",
+  "entrega.html >> archivo Cód. hogar;Jefe de hogar;Región;Agua que toman;Recipiente;Miembros/H-001;Luz;Rivera;hervida;Con tapa;5/H-002;Leo;Ladera;cloro;con tpa;3 pers.",
+  "entrega.html >> archivo Cód. hogar;Jefe de hogar;Región;Agua que toman;Recipiente;Miembros/H-001;Luz;Rivera;hervida;Con tapa;5/H-002;Leo;Ladera;cloro;con tpa;3 pers. >> text=Usar este archivo",
+  "entrega.html >> archivo Cód. hogar;Jefe de hogar;Región;Agua que toman;Recipiente;Miembros/H-001;Luz;Rivera;hervida;Con tapa;5/H-002;Leo;Ladera;cloro;con tpa;3 pers. >> text=Usar este archivo >> nav a:has-text(\"Revisión\")",
 ];
-const servidor = createServer((_, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(readFileSync(new URL("../publicado/app.html", import.meta.url))); }).listen(0, "127.0.0.1");
+const app = readFileSync(new URL("../publicado/app.html", import.meta.url), "utf8");
+const entre = (a, b, hasta = app.indexOf(b, app.indexOf(a))) => app.slice(app.indexOf(a) + a.length, hasta), js = entre('<script id="programa">', "", app.lastIndexOf("</script>")), css = entre('<style id="estilos">', "</style>");
+/** La página de entrega que recibiría el responsable de la última fuente prevista del ejemplo. */
+const entrega = paginaDeEntrega(paraPagina(ESTUDIO_EJEMPLO, null, ESTUDIO_EJEMPLO.pedidos.at(-1), false), { js, css });
+const servidor = createServer((q, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(q.url.startsWith("/entrega.html") ? entrega : app); }).listen(0, "127.0.0.1");
 await new Promise((ok) => servidor.once("listening", ok));
 const base = `http://127.0.0.1:${servidor.address().port}/`, rutas = process.argv.length > 2 ? process.argv.slice(2) : TODAS;
 const HIBRIDA = true; // false en una app solo para computadora
