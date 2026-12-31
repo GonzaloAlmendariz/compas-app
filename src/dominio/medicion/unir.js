@@ -4,6 +4,7 @@
 // 2. Lo que solo está en la copia se agrega. Lo que es igual en las dos no cambia.
 // 3. Lo que difiere no se decide solo: se conserva lo del estudio abierto salvo que la persona elija lo de la copia.
 // 4. Una decisión vale para los registros con los que se tomó. Si la copia trae otra versión de una fuente, sus decisiones sobre ella solo entran si se elige esa versión.
+import { unirInformadas } from "./informadas.js";
 import { unirNotas } from "./notas.js";
 import { clave, idDesde, limpio } from "../util.js";
 
@@ -55,9 +56,9 @@ export function unirCopia(e, otra, elegidas = {}) {
   // Casos y fuentes previstas
   const hay = new Set(e.padron.map((x) => x.codigo)), nuevos = otra.padron.filter((x) => !hay.has(x.codigo)); resumen.casos = nuevos.length;
   const pedidos = (e.pedidos ?? []).map((p) => { const q = !p.fuente && (otra.pedidos ?? []).find((x) => x.id === p.id), f = q?.fuente && renombra.get(q.fuente); return f ? { ...p, fuente: f } : p; }), otros = (otra.pedidos ?? []).filter((p) => !pedidos.some((x) => x.id === p.id)).map((p) => ({ ...p, fuente: (p.fuente && renombra.get(p.fuente)) || null }));
-  const notas = unirNotas(e, otra); resumen.notas = notas.n;
+  const notas = unirNotas(e, otra), informadas = unirInformadas(e, otra); resumen.notas = notas.n; const suyas = informadas.length - (e.informadas?.length ?? 0); if (suyas) resumen.informadas = suyas;
   return {
-    cambio: { ...(notas.n && { notas: notas.notas }), fuentes, valores, repetidos, padron: [...e.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...(Object.keys(mantenidos).length && { mantenidos }) }, resumen, diferencias,
+    cambio: { ...(resumen.informadas && { informadas }), ...(notas.n && { notas: notas.notas }), fuentes, valores, repetidos, padron: [...e.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...(Object.keys(mantenidos).length && { mantenidos }) }, resumen, diferencias,
     estandar: JSON.stringify([e.variables, e.indicadores, e.reglas ?? []]) !== JSON.stringify([otra.variables, otra.indicadores, otra.reglas ?? []]),
   };
 }

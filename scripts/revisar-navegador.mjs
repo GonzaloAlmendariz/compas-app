@@ -99,6 +99,7 @@ const TODAS = [
   "#inicio >> text=Crear estudio >> .nodo .ranura",
   "#entregas",
   "#fuentes >> text=Página de entrega",
+  "#entregas >> text=Registrar cifras de hoy",
   "entrega.html",
   "entrega.html >> archivo Cód. hogar;Jefe de hogar;Región;Agua que toman;Recipiente;Miembros/H-001;Luz;Rivera;hervida;Con tapa;5/H-002;Leo;Ladera;cloro;con tpa;3 pers.",
   "entrega.html >> archivo Cód. hogar;Jefe de hogar;Región;Agua que toman;Recipiente;Miembros/H-001;Luz;Rivera;hervida;Con tapa;5/H-002;Leo;Ladera;cloro;con tpa;3 pers. >> text=Usar este archivo",

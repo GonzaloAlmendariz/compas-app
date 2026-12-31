@@ -61,6 +61,7 @@ export function hallazgos(e, orden, { sinCodigos = true } = {}) {
   for (const l of orden.lecturas.values()) if (l.decision && !(l.variable === id && sinCodigos)) mirar(l.decision.motivo, "Motivo de una decisión");
   for (const [k, d] of Object.entries(e.repetidos)) if (orden.grupos.has(k)) mirar(d.motivo, "Motivo de una decisión");
   for (const r of orden.registros) for (const x of r.contradice ?? []) if (x.decision) mirar(x.decision.motivo, "Motivo de una decisión");
+  for (const x of e.informadas ?? []) mirar(x.documento, "Cifras informadas");
   for (const n of e.notas ?? []) { mirar(n.texto, "Nota de un indicador"); mirar(n.fuente, "Nota de un indicador"); }
   return [...out.values()];
 }

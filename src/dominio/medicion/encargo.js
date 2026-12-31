@@ -50,7 +50,7 @@ export function leerEntrega(e, x) {
   // Si lo de esa persona ya llegó por otro medio, como la plantilla, su entrega es otra versión de esa misma fuente
   if (e.fuentes.some((f) => f.id === p?.fuente) && x.fuentes.length === 1) x = conFuente(x, p.fuente);
   return { pedido: p ?? null, cambio: Boolean(p) && paraPagina(e, null, p, false).estandar !== x.estandar,
-    otra: { ...entero, fuentes: x.fuentes, valores: x.valores, repetidos: x.repetidos, mantenidos: objeto(x.mantenidos) ? x.mantenidos : {}, padron: [], notas: [], pedidos: p ? [{ ...p, fuente: x.fuentes[0].id }] : [] } };
+    otra: { ...entero, fuentes: x.fuentes, valores: x.valores, repetidos: x.repetidos, mantenidos: objeto(x.mantenidos) ? x.mantenidos : {}, padron: [], notas: [], informadas: [], pedidos: p ? [{ ...p, fuente: x.fuentes[0].id }] : [] } };
 }
 
 /** Junta en orden las entregas que no piden ninguna elección. @returns { cambio, unidas: [posición], quedan: [posición] } */
