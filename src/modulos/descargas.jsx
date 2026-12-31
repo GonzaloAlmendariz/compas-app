@@ -3,6 +3,8 @@ import { useState } from "react";
 import { avisar, leerEstado } from "../estado/tienda.js";
 import { descargar } from "../datos/descargas.js";
 import { hojasDeResultados } from "../datos/resultados-xlsx.js";
+import { escribirSav } from "../datos/sav.js";
+import { baseDeFicha } from "../dominio/base-ficha.js";
 import { escribirXlsx } from "../datos/xlsx.js";
 import { contar, hoyIso } from "../textos/formatos.js";
 import { Boton, Dialogo } from "../ui/piezas.jsx";
@@ -29,6 +31,8 @@ export function MenuDescargas({ lista, hayFiltros, periodo, ir }) {
           <div className="opciones-descarga">
             <div><h3>Tabla en Excel</h3><p>Una hoja con los resultados, otra con el cálculo por criterio y otra con los datos por revisar.</p>
               <Boton motivo={motivo} onClick={() => bajar(`resultados-${hoyIso()}.xlsx`, escribirXlsx(hojasDeResultados(lista, leerEstado().trabajo.ficha, leerEstado().trabajo.periodos)))}>Descargar tabla</Boton></div>
+            <div><h3>Base para SPSS</h3><p>Una fila por evaluación, con la respuesta y los puntos de cada criterio como números con etiqueta. Lleva el código y no el nombre. También se abre en Stata y R.</p>
+              <Boton motivo={motivo} onClick={() => bajar(`base-${hoyIso()}.sav`, escribirSav(baseDeFicha(lista, leerEstado().trabajo.ficha, leerEstado().trabajo.periodos), { titulo: leerEstado().trabajo.ficha.nombre }), "application/x-spss-sav")}>Descargar base</Boton></div>
             <div><h3>Informe y presentación</h3><p>Resultados de conjunto en Word, PDF o PowerPoint, con vista previa y los textos del equipo.</p>
               <Boton motivo={motivo} onClick={() => ir("informes")}>Abrir Informes</Boton></div>
             <div><h3>Reportes para imprimir</h3><p>Un solo archivo con todos los reportes. Cada uno empieza en una hoja nueva. Se abre en el navegador y desde ahí se imprime o se guarda como PDF.</p>

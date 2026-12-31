@@ -7,22 +7,11 @@ import { claveDeCasos } from "./entregas.js";
 import { aportaRegistro, completos, papel, valorDe } from "./evaluar.js";
 import { gruposDe } from "./indicador.js";
 import { retirador } from "./personales.js";
-
-const SI_NO = [[0, "No"], [1, "Sí"]], RESERVADOS = new Set("all and by eq ge gt le lt ne not or to with if in using byte int long float double".split(" "));
-/** Nombres que aceptan SPSS, Stata y R: empiezan con letra, hasta 32 caracteres y sin repetirse, tampoco en mayúsculas. */
-function nombrador() {
-  const usados = new Set();
-  return (texto) => {
-    const s = String(texto).normalize("NFD").replace(/[^\w]+/g, "_").replace(/_+$/, ""), base = (/^[a-z]/i.test(s) && !RESERVADOS.has(s.toLowerCase()) ? s : `v_${s}`).slice(0, 32); let n = base;
-    for (let k = 2; usados.has(n.toLowerCase()); k++) n = `${base.slice(0, 31 - String(k).length)}_${k}`;
-    usados.add(n.toLowerCase()); return n;
-  };
-}
+import { columnasDeBase, lugarEn as lugar, numerados as lista, SI_NO } from "../variables.js";
 
 /** @returns { variables: [{ nombre, etiqueta, tipo: "numero" | "texto", medida: "nominal" | "escala", decimales, valores: [[número, rótulo]] }], filas: [[valor o null]] } */
 export function baseEstadistica(e, orden, { sinCodigos = true } = {}) {
-  const id = identificacion(e), casos = claveDeCasos(e, orden, e.semilla), T = retirador(e, orden, sinCodigos ? casos : null), nombrar = nombrador(), columnas = [], caso = (r) => (sinCodigos ? casos.get(r.codigo ?? `?${r.id}`) : r.codigo ?? "");
-  const poner = (nombre, etiqueta, valor, mas = {}) => columnas.push({ nombre: nombrar(nombre), etiqueta, tipo: "numero", medida: "nominal", decimales: 0, valores: [], ...mas, valor }), lista = (l) => l.map((t, k) => [k + 1, t]), lugar = (l, x) => { const k = l.indexOf(x); return k < 0 ? null : k + 1; };
+  const id = identificacion(e), casos = claveDeCasos(e, orden, e.semilla), T = retirador(e, orden, sinCodigos ? casos : null), { poner, armar } = columnasDeBase(), caso = (r) => (sinCodigos ? casos.get(r.codigo ?? `?${r.id}`) : r.codigo ?? "");
   const vivos = orden.registros.filter((r) => !r.apartado), ms = MEDICIONES.filter((m) => vivos.some((r) => r.medicion === m.id)), grupos = gruposDe(e), fuentes = [...new Set(vivos.map((r) => r.fuente))];
   poner("caso", sinCodigos ? "Número asignado al caso" : id.pregunta, caso, { tipo: "texto" });
   poner("medicion", "Medición", (r) => lugar(ms.map((m) => m.id), r.medicion), { valores: lista(ms.map((m) => m.nombre)) });
@@ -42,5 +31,5 @@ export function baseEstadistica(e, orden, { sinCodigos = true } = {}) {
   poner("fuente", "Fuente del registro", (r) => lugar(fuentes, r.fuente), { valores: lista(fuentes.map((f) => T(f.nombre))) });
   // Sin códigos, las filas van por número de caso: en el orden del archivo original, la posición diría cuál es cada una
   const orden_ = new Map(ms.map((m, k) => [m.id, k])), filas = [...vivos].sort((a, b) => orden_.get(a.medicion) - orden_.get(b.medicion) || (caso(a) < caso(b) ? -1 : caso(a) > caso(b) ? 1 : 0));
-  return { variables: columnas.map(({ valor, ...c }) => c), filas: filas.map((r) => columnas.map((c) => c.valor(r))) };
+  return armar(filas);
 }

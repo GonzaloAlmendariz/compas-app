@@ -9,6 +9,8 @@ import { completos } from "../src/dominio/medicion/evaluar.js";
 import { calcular, medicionesConDatos } from "../src/dominio/medicion/indicador.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
+import { baseDeFicha } from "../src/dominio/base-ficha.js";
+import { procesar } from "../src/dominio/registros.js";
 import { abrirApp } from "./navegador.mjs";
 
 const E = { ...ESTUDIO_EJEMPLO, semilla: "s" }, hoja = (b, k) => leerSav(b)[k].filas;
@@ -30,4 +32,15 @@ test("base para SPSS: una pregunta de varias respuestas ocupa una variable por o
 });
 test("pantalla: la base para SPSS se descarga desde Entregas", async () => {
   const a = await abrirApp({ hash: "#entregas" }); await a.pulsar("Descargar base para SPSS"); assert.match(a.descargas.at(-1).nombre, /^base-.*\.sav$/); assert.deepEqual(a.errores, []); a.w.close();
+});
+test("base para SPSS de una ficha: respuesta y puntos de cada criterio, sin nombres", async () => {
+  const sn = [{ valor: "si", rotulo: "Sí", puntos: 100 }, { valor: "no", rotulo: "No", puntos: 0 }, { valor: "na", rotulo: "No aplica", noAplica: true }], c = (id, mas) => ({ id, columna: id, texto: `Criterio ${id}`, peso: 1, critico: false, clase: "opciones", opciones: sn, ...mas });
+  const F = { nombre: "Prueba", version: 1, campos: { codigo: "codigo", nombre: "nombre", region: "region", tipo: "tipo", fecha: "fecha" }, catalogos: { region: [], tipo: [{ valor: "a", rotulo: "Agrícola" }] }, partes: [{ id: "g", nombre: "General", peso: 100 }], niveles: [{ id: "alto", nombre: "Alcanza", desde: 75 }, { id: "bajo", nombre: "No alcanza", desde: 0 }],
+    secciones: [{ id: "s", parte: "g", nombre: "Uno", peso: 100, tipos: [], criterios: [c("x"), c("n", { clase: "numero", minimo: 0, maximo: 9, unidad: "visitas", tramos: [{ desde: 0, puntos: 0 }, { desde: 3, puntos: 100 }] }), c("v", { clase: "varias", opciones: [{ valor: "a", rotulo: "A", puntos: 50 }, { valor: "b", rotulo: "B", puntos: 50 }] })] }] };
+  const f = (i, region, x, n, v) => ({ uuid: `u${i}`, valores: { codigo: `P-${i}`, nombre: `Persona ${i}`, region, tipo: "a", fecha: "2026-10-05", x, n, v } });
+  const l = procesar(F, { registros: [f(1, "Norte", "si", "4", "a b"), f(2, "Sur", "na", "1", "b"), f(3, "Sur", "tal vez", "", "")] }, "2026-12-30").productores.sort((a, b) => (a.codigo < b.codigo ? -1 : 1)), B = baseDeFicha(l, F);
+  assert.deepEqual(B.variables.map((v) => v.nombre), ["codigo", "region", "tipo", "puntaje", "resultado", "x", "x_puntos", "n", "n_puntos", "v_a", "v_b", "v_puntos"]);
+  assert.deepEqual(B.filas.map((x) => x.filter((_, k) => k !== 4)), [["P-1", 1, 1, 100, 1, 100, 4, 100, 1, 1, 100], ["P-2", 2, 1, 25, 3, null, 1, 0, 0, 1, 50], ["P-3", 2, 1, null, null, null, null, null, null, null, null]]); // P-2: "No aplica" sale y quedan 0 y 50
+  assert.doesNotMatch(JSON.stringify(B), /Persona/); const hojas = leerSav(escribirSav(B)); assert.equal(hojas[1].filas[2][5], "No aplica"); assert.equal(hojas[1].filas[1][4], "Alcanza");
+  const a = await abrirApp({ hash: "#resultados" }); await a.pulsar("Descargar resultados"); await a.pulsar("Descargar base"); assert.match(a.descargas.at(-1).nombre, /^base-.*\.sav$/); assert.deepEqual(a.errores, []); a.w.close();
 });

@@ -38,7 +38,7 @@ function Archivos({ estudio: e, orden, rev, ir }) {
   return (
     <>
       <section className="bloque">
-        <div className="bloque__titulo"><h2>Expediente en Excel</h2><p>Ficha, base, libro de códigos, decisiones, efecto de cada una y cálculo con fórmulas. Si se cambia un valor en la hoja "base", Excel vuelve a calcular la cifra. La base para SPSS también se abre en Stata y R: lleva números con sus etiquetas y el resultado de cada {e.uno} en los indicadores, sin los repetidos apartados.</p></div>
+        <div className="bloque__titulo"><h2>Expediente y base de datos</h2><p>El expediente en Excel lleva ficha, base, libro de códigos, decisiones, efecto de cada una y cálculo con fórmulas. Si se cambia un valor en la hoja "base", Excel vuelve a calcular la cifra. La base para SPSS también se abre en Stata y R: lleva números con sus etiquetas y el resultado de cada {e.uno} en los indicadores, sin los repetidos apartados.</p></div>
         {pendientes > 0 && <div className="aviso aviso--medio"><div><p>{pendientes === 1 ? "Queda 1 dato" : `Quedan ${pendientes} datos`} por revisar. El expediente los señala y muestra el rango de la cifra.</p><Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></div></div>}
         <label className="casilla"><input type="checkbox" checked={conCodigos} onChange={(x) => poner(x.target.checked)} />Incluir el código de cada {e.uno}</label>
         <p className="apagado">{conCodigos ? "Quien tenga el padrón podrá saber de quién es cada respuesta." : "Cada caso lleva un número asignado al azar. La clave se descarga aparte."}</p>

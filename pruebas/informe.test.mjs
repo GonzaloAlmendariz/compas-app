@@ -104,7 +104,7 @@ test("informe: en la app, descargar, escribir un texto y conservarlo al deshacer
   await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-.*\.docx$/); assert.match(a.texto(".vigencia"), /^Vigente/);
   await a.escribir("Conclusiones", "La cifra subió"); assert.match(a.texto(".vigencia"), /^Desactualizado.*cambiaron los textos del equipo/); assert.match(a.texto("main"), /Faltan 6 textos/);
   await a.pulsar("Presentación"); for (let i = 0; i < 40 && a.d.querySelectorAll(".lamina").length !== 21; i++) await a.espera(25); assert.equal(a.d.querySelectorAll(".lamina").length, 21); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
-  await a.pulsar("Archivos"); assert.match(a.texto("main"), /Expediente en Excel/); assert.equal(a.trabajo().estudio.informe.textos.conclusiones, "La cifra subió");
+  await a.pulsar("Archivos"); assert.match(a.texto("main"), /Expediente y base de datos/); assert.equal(a.trabajo().estudio.informe.textos.conclusiones, "La cifra subió");
   assert.deepEqual(a.errores, []); a.w.close();
 });
 test("informe: resumen, con todas sus limitaciones y los cruces que deja fuera", () => {
