@@ -143,7 +143,7 @@ export const tramosDe = (v) => {
 const NOMBRE = /^[a-z_][a-z0-9_]*$/;
 /** Motivo que impide llamar así a una variable, o "". */
 export const errorDeNombre = (e, v, id) => (!NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : RESERVADOS.test(id) ? "Ese nombre lo usa una columna de la base que se entrega" : [...e.variables, ...e.indicadores].some((x) => x !== v && x.id === id) ? "Ya hay una variable con ese nombre" : "");
-const RESERVADOS = /^(caso|medicion|grupo|fuente|estado|original_.*)$/; // columnas propias de la base que se entrega
+export const RESERVADOS = /^(caso|medicion|grupo|fuente|estado|original_.*)$/; // columnas propias de la base que se entrega
 const entero = (n) => Number.isInteger(n) && n >= 0;
 /** Si un número cabe en una pregunta numérica. */
 export const admite = (v, n) => Number.isFinite(n) && (v.decimales || Number.isInteger(n)) && n >= v.minimo && n <= v.maximo;
@@ -196,8 +196,8 @@ const siempre = (e, i) => i.cond[i.une === "alguna" ? "some" : "every"]((c) => {
 /** Lo que impide calcular. Un indicador a medio definir no detiene a los demás. */
 export const impiden = (e, errores = validarEstandar(e)) => { const graves = errores.filter((x) => x.calculo); return graves.length || e.indicadores.some((i) => !faltaEn(e, i)) ? graves : errores; };
 
-/** El nombre de una opción en Kobo sigue a su texto mientras no haya datos ni definición fijada que dependan de él. */
-export const enUso = (e) => e.fuentes.length > 0 || Boolean(e.fijada);
+/** El nombre de una opción en Kobo sigue a su texto mientras no haya datos ni definición fijada que dependan de él. Lo mismo vale para el nombre y el tipo de una variable. */
+export const bloqueada = (e, id) => e.fuentes.some((f) => f.columnas[id]) || Boolean(e.fijada && [...e.fijada.variables, ...e.fijada.indicadores].some((x) => x.id === id));
 export function cambiarOpcion(v, valor, rotulo, libre) {
   const nuevo = libre ? idDesde(rotulo, v.opciones.filter((o) => o.valor !== valor).map((o) => o.valor)) : valor;
   return { valor: nuevo, variable: { ...v, opciones: v.opciones.map((o) => (o.valor === valor ? { ...o, valor: nuevo, rotulo } : o)) } };

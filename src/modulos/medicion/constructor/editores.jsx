@@ -1,7 +1,7 @@
 // Panel de detalle del constructor: la frase de un indicador con su resultado, y los datos de una variable.
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { OPERACIONES, ORIGENES, TIPOS, cifraEnTexto, conIndicador, conOpciones, enUso, errorDeNombre, escalaDe, esNumero, faltaEn, nombreIndicador, nombreSeccion, nombreVariable, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esNumero, faltaEn, nombreIndicador, nombreSeccion, nombreVariable, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { conectar, posiblesSaltos, retirarOpcion } from "../../../dominio/medicion/editar.js";
 import { calcular, crucesDe, cruzar, medicionesConDatos, pasos } from "../../../dominio/medicion/indicador.js";
 import { contar } from "../../../textos/formatos.js";
@@ -69,7 +69,7 @@ export function EditorIndicador({ e, i, orden, acciones: a }) {
 
 /** El nombre se guarda al salir del campo y solo si sirve: a medio escribir puede coincidir con otro. */
 function NombreEnBase({ e, x, rotulo, renombrar }) {
-  const [id, poner] = useState(x.id), usado = enUso(e), error = id === x.id ? "" : errorDeNombre(e, x, id);
+  const [id, poner] = useState(x.id), usado = bloqueada(e, x.id), error = id === x.id ? "" : errorDeNombre(e, x, id);
   return <Campo rotulo={rotulo} nota={usado ? "No cambia: hay datos o una definición fijada" : ""} error={error}>{(p) => <input type="text" {...p} className="codigo" value={id} readOnly={usado} onChange={(y) => poner(y.target.value.toLowerCase().replace(/\s/g, "_"))} onBlur={() => { if (id !== x.id && !error) renombrar(id); }} onKeyDown={(y) => { if (y.key === "Enter") y.currentTarget.blur(); }} />}</Campo>;
 }
 
@@ -82,7 +82,7 @@ const CLASES = { codigo: "Identificación", opciones: "Una opción", multiple: "
 export function EditorVariable({ e, v, acciones: a }) {
   const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e).get(v.id), saltos = posiblesSaltos(e, v.id), numericas = e.variables.filter((x) => x.clase === "entero"), nombre = nombreVariable(v);
   return <div className="editor">
-    {conOpciones(v) ? <Campo rotulo="Respuesta" nota={enUso(e) ? "No cambia: hay datos o una definición fijada" : ""}>{(p) => <select {...p} value={v.clase} disabled={enUso(e)} title={enUso(e) ? "Hay datos o una definición fijada" : undefined} onChange={(x) => a.clase(v.id, x.target.value)}>{["opciones", "multiple"].map((c) => <option key={c} value={c}>{CLASES[c]}</option>)}</select>}</Campo> : <p className="apagado">{CLASES[v.clase]}</p>}
+    {conOpciones(v) ? <Campo rotulo="Respuesta" nota={bloqueada(e, v.id) ? "No cambia: hay datos o una definición fijada" : ""}>{(p) => <select {...p} value={v.clase} disabled={bloqueada(e, v.id)} title={bloqueada(e, v.id) ? "Hay datos o una definición fijada" : undefined} onChange={(x) => a.clase(v.id, x.target.value)}>{["opciones", "multiple"].map((c) => <option key={c} value={c}>{CLASES[c]}</option>)}</select>}</Campo> : <p className="apagado">{CLASES[v.clase]}</p>}
     <Campo rotulo="Nombre de la variable"><input type="text" autoFocus={a.abrir === `variable:${v.id}`} onFocus={a.yaAbierta} value={v.nombre} placeholder={v.pregunta} onChange={(x) => poner({ nombre: x.target.value })} /></Campo>
     {v.clase === "calculada" ? <p className="frase">Se calcula como {["a", "op", "b"].map((k) => (k === "op" ? <Ranura key={k} rotulo="Operación" texto={OPERACIONES[v.op]}>{(cerrar) => <Menu rotulo="Operación" valor={v.op} opciones={[["div", "dividido entre"], ["por", "por"], ["mas", "más"], ["menos", "menos"]].map(([id, detalle]) => ({ id, nombre: OPERACIONES[id], detalle }))} alElegir={(op) => { poner({ op }); cerrar(); }} />}</Ranura>
       : <span key={k}> <Ranura rotulo="Variable numérica" texto={variableDe(e, v[k]) ? nombreVariable(variableDe(e, v[k])) : ""}>{(cerrar) => <Menu rotulo="Variable numérica" valor={v[k]} opciones={numericas.map((x) => ({ id: x.id, nombre: nombreVariable(x) }))} alElegir={(id) => { poner({ [k]: id }); cerrar(); }} />}</Ranura> </span>))}</p>

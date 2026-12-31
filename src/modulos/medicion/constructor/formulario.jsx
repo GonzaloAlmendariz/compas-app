@@ -1,5 +1,5 @@
 // Formulario que resulta de los indicadores: orden y texto de las preguntas, prueba de llenado y XLSForm.
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { ArrowDown, ArrowUp, Download, Plus, Trash2 } from "lucide-react";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
@@ -14,6 +14,7 @@ import { Segmentado } from "../../../ui/segmentado.jsx";
 import { Varias } from "../../../ui/varias.jsx";
 import { bajar } from "../../descargas.jsx";
 import { EditorVariable } from "./editores.jsx";
+import { AbrirXlsform, PreguntasLeidas } from "./importar.jsx";
 import { ICONO, NuevaVariable } from "./mapa.jsx";
 import { Condicion, formula } from "./ranura.jsx";
 
@@ -22,10 +23,11 @@ const CARAS = [{ id: "llenado", nombre: "Prueba de llenado" }, { id: "archivo", 
 export function Formulario({ e, errores, sel, acciones: a }) {
   const u = usos(e), dentro = e.variables.filter((v) => u.get(v.id).length), conSitio = e.variables.filter((v) => u.get(v.id).length || v.seccion), fuera = e.variables.filter((v) => !conSitio.includes(v)), vacias = (e.secciones ?? []).filter((s) => !conSitio.some((v) => v.seccion === s.id));
   const lista = (vs) => vs.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={u.get(v.id)} acciones={a} />);
-  const [cara, ver] = useSesion("formulario.cara", "llenado", true), [r, poner] = useSesion("formulario.prueba", {});
+  const [cara, ver] = useSesion("formulario.cara", "llenado", true), [r, poner] = useSesion("formulario.prueba", {}), [archivo, abrir] = useState(null);
   const hojas = errores.length ? null : xlsform(e, hoyIso().replaceAll("-", ""));
   return <div className="constructor__formulario">
-    <section aria-label="Preguntas"><header><h2>Preguntas</h2><div className="botones"><Boton icono={Plus} onClick={a.nuevaSeccion}>Sección</Boton><NuevaVariable e={e} a={a} /></div></header>
+    <section aria-label="Preguntas"><header><h2>Preguntas</h2><div className="botones"><AbrirXlsform alLeer={abrir} /><Boton icono={Plus} onClick={a.nuevaSeccion}>Sección</Boton><NuevaVariable e={e} a={a} /></div></header>
+      {archivo && <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={() => abrir(null)} />}
       <ol>{bloques(e, conSitio).map((b) => (b.seccion ? <Seccion key={b.seccion.id} e={e} s={b.seccion} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id)}><ol>{lista(b.variables)}</ol></Seccion> : lista(b.variables)))}
         {vacias.map((s) => <Seccion key={s.id} e={e} s={s} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo")}><p className="apagado">Sin preguntas. No entra al formulario.</p></Seccion>)}</ol>
       {fuera.length > 0 && <><h3>Fuera del formulario</h3><p className="apagado">Ningún indicador ni cruce las usa. Únelas a un indicador o márcalas como cruce.</p><ol>{fuera.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={[]} acciones={a} />)}</ol></>}</section>

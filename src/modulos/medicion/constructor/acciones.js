@@ -1,7 +1,7 @@
 // Lo que se puede hacer con el estándar desde el mapa, la frase y el formulario. Todo cambio se puede deshacer.
 import { useCallback, useState } from "react";
 import { conectar, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
-import { cambiarOpcion, enUso, nombreIndicador, nombreSeccion, nombreVariable, variableDe } from "../../../dominio/medicion/estandar.js";
+import { bloqueada, cambiarOpcion, nombreIndicador, nombreSeccion, nombreVariable, variableDe } from "../../../dominio/medicion/estandar.js";
 import { idDesde } from "../../../dominio/util.js";
 import { avisar, cambiarEstudio } from "../../../estado/tienda.js";
 
@@ -41,7 +41,7 @@ export function useAcciones(e, elegir) {
     retirarVariable: (v) => { elegir(null); cambiarEstudio((x) => retirarVariable(x, v.id), `"${nombreVariable(v)}" retirada`); },
     renombrarVariable: (antes, id) => { cambiarEstudio((x) => renombrar(x, antes, id)); elegir({ tipo: "v", id }); },
     /** El nombre en Kobo sigue al texto mientras nada dependa de él. */
-    opcion: (id, valor, rotulo) => cambiarEstudio((x) => { const r = cambiarOpcion(variableDe(x, id), valor, rotulo, !enUso(x)), y = { ...x, variables: x.variables.map((v) => (v.id === id ? r.variable : v)) }; return r.valor === valor ? y : renombrarOpcion(y, id, valor, r.valor); }, "", `opciones:${id}`),
+    opcion: (id, valor, rotulo) => cambiarEstudio((x) => { const r = cambiarOpcion(variableDe(x, id), valor, rotulo, !bloqueada(x, id)), y = { ...x, variables: x.variables.map((v) => (v.id === id ? r.variable : v)) }; return r.valor === valor ? y : renombrarOpcion(y, id, valor, r.valor); }, "", `opciones:${id}`),
     /** Una o varias opciones. Las condiciones que la usan siguen valiendo: bastaba una y sigue bastando. */
     clase: (id, clase) => cambiarEstudio((x) => normalizarClase(x, id, clase), "", `clase:${id}`),
     sola: (id, valor, sola) => enVariable(id, (v) => ({ ...v, opciones: v.opciones.map((o) => { if (o.valor !== valor) return o; const { sola: _, ...y } = o; return sola ? { ...y, sola } : y; }) }), "", `opciones:${id}`),
