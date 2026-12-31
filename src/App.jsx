@@ -5,6 +5,7 @@ import { dejarEnSesion, useSesion } from "./estado/sesion.js";
 import { calculo as calcular, cerrarAviso, deshacer, ordenDe, useEstado } from "./estado/tienda.js";
 import { conIndicador, faltaEn } from "./dominio/medicion/estandar.js";
 import { abiertosDe } from "./dominio/medicion/fijados.js";
+import { codigosParecidos } from "./dominio/medicion/parecidos.js";
 import { porResolver, revision } from "./dominio/medicion/ordenar.js";
 import { Archivo } from "./modulos/archivo.jsx";
 import { Buscador, entradasDe } from "./modulos/buscador.jsx";
@@ -45,7 +46,8 @@ export function App() {
   const [cual, elegirIndicador] = useSesion("indicador", "", true); // el mismo indicador en Resultados e Informes
   const estudio = useMemo(() => { const e = trabajo.estudio, listo = (i) => !faltaEn(e, i); return conIndicador(e, (e.indicadores.find((i) => i.id === cual && listo(i)) ?? e.indicadores.find(listo))?.id); }, [trabajo.estudio, cual]);
   const rev = useMemo(() => (orden ? abiertosDe(trabajo.estudio, revision(trabajo.estudio, orden)) : null), [orden, trabajo.estudio.fijados]);
-  const pendientes = medicion ? (rev ? porResolver(rev) : 0) : calculo.abiertos.length;
+  const parecidos = useMemo(() => (medicion ? codigosParecidos(trabajo.estudio, orden).length : 0), [orden, trabajo.estudio.distintos]);
+  const pendientes = medicion ? (rev ? porResolver(rev) + parecidos : 0) : calculo.abiertos.length;
   const [buscando, abrirBuscador] = useState(false), [vez, otraVez] = useState(0);
   const entradas = useMemo(() => (buscando ? entradasDe({ caso, estudio, orden, calculo }) : []), [buscando, caso, estudio, orden, calculo]);
   const hallado = (x) => { abrirBuscador(false); if (x.indicador) elegirIndicador(x.indicador); if (x.elegido) dejarEnSesion("estandar.elegido", x.elegido); ir(...x.ir); otraVez((n) => n + 1); };

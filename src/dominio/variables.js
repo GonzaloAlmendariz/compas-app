@@ -1,5 +1,5 @@
 // Variables para un programa estadístico: nombres que aceptan SPSS, Stata y R, y valores numéricos con su rótulo.
-const RESERVADOS = new Set("all and by eq ge gt le lt ne not or to with if in using byte int long float double".split(" "));
+const RESERVADOS = new Set("all and by eq ge gt le lt ne not or to with if in using byte int long float double if else repeat while function for next break true false null na inf nan".split(" "));
 /** Da nombres que empiezan con letra, de hasta 32 caracteres y sin repetirse, tampoco en mayúsculas. */
 export function nombrador() {
   const usados = new Set();

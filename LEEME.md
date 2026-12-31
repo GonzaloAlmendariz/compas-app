@@ -135,6 +135,8 @@ SPSS y Stata (`datos/estadisticos.js`): se leen `.sav`, `.zsav` y `.dta` desde S
 
 Base para SPSS (`dominio/medicion/base-estadistica.js`, `datos/sav.js`): Entregas descarga un `.sav` con una fila por registro contado, sin los repetidos apartados. Las respuestas van como números con su etiqueta, una pregunta de varias respuestas ocupa una variable por opción, y cada indicador tiene su variable, con la que el promedio en SPSS da la misma cifra que Compás. Lo que falta, está por revisar o no corresponde queda vacío, sin distinguirlo: el expediente en Excel sí lo distingue. Un texto se corta a 255 bytes. Se comprobó leyéndolo con pyreadstat (ReadStat), no con SPSS ni Stata. La evaluación con ficha tiene la suya (`dominio/base-ficha.js`), con la respuesta y los puntos de cada criterio y sin nombres.
 
+Sintaxis (`dominio/medicion/sintaxis.js`, `datos/sintaxis.js`): Entregas descarga un `.zip` con `base.sav`, `indicadores.sps` e `indicadores.R`. Los dos últimos calculan cada indicador desde las respuestas, sin usar la columna que ya trae el resultado, y lo comparan con la cifra de Compás. Un dato que falta deja la condición sin resolver, igual que en la app. Si una fuente solo aporta a un indicador en algunos casos, unidos con otra fuente, esos casos se toman de la columna del indicador. La sintaxis no repite el orden de los datos: parte de la base ya ordenada. Se ejecutó con PSPP y con R (paquete haven) en 47 estudios inventados al azar, sin diferencias. No se probó en SPSS. Las pruebas la ejecutan si esos programas están instalados.
+
 Pesos de muestreo: no se usan. Cada registro pesa lo mismo. Si un archivo trae una columna de factor de expansión con valores distintos, se avisa al cargarlo, y el informe y la ficha del expediente lo dicen.
 
 Preguntas repartidas (`datos/marcas.js`): si un archivo trae una columna por opción, con 1 y 0, "X" o el nombre de la opción, se juntan en una sola respuesta y la vista previa dice de qué columnas sale. Sin ninguna marca, la respuesta queda en blanco, porque no se sabe si no eligió ninguna o no respondió. Con dos grupos posibles, como "Antes" y "Ahora", no se junta ninguno.
@@ -142,6 +144,8 @@ Preguntas repartidas (`datos/marcas.js`): si un archivo trae una columna por opc
 Hojas giradas: si los nombres de las variables están en una columna y cada registro ocupa la suya, se ofrece la hoja con filas y columnas intercambiadas. La original sigue en la lista de hojas.
 
 Fallas al dibujar (`modulos/resguardo.jsx`): si una pantalla falla, las demás siguen y se ofrece guardar una copia, deshacer el último cambio o ir a Inicio. Si falla toda la app, el estudio queda en la lista y se abre el de ejemplo. Nada se borra.
+
+Códigos parecidos (`medicion/parecidos.js`): si el código no tiene un formato fijo, como un nombre de escuela, Revisión muestra los que difieren solo en tildes, espacios, signos, ceros a la izquierda o una letra. Con otro número son otro caso. No se unen solos: una persona dice si son el mismo, y queda como corrección del código.
 
 Fecha de la medición: texto libre por medición, que se escribe en Fuentes. Sale junto a la cifra, en la comparación, en los informes y en la ficha del expediente. No cambia ningún cálculo.
 

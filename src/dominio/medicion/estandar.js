@@ -26,6 +26,7 @@
 //                 pesos?: encabezado de una columna con pesos de muestreo, que Compás no usa,
 //                 origen?: "recuerdo" | "registros", si los datos se obtuvieron después de la medición,
 //                 columnas: { [variable]: encabezado }, filas: [{ [variable]: valor como llegó }] }]
+//   distintos?: [clave]   códigos parecidos que una persona revisó y son casos distintos (parecidos.js)
 //   periodos?: { [medición]: texto }                                          cuándo se hizo cada medición, como lo escribe el equipo
 //   valores:   { [clave de lectura]: { valor, autor, fecha, motivo } }   valor null: queda sin dato, por decisión
 //   repetidos: { [medición|código]: { registro, autor, fecha, motivo } }
