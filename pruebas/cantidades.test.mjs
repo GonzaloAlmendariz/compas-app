@@ -17,3 +17,9 @@ test("no se propone lo que puede ser otra cantidad ni lo que sale del rango", ()
   assert.equal(proponerCantidad({ ...V, decimales: true }, "1.500"), null); assert.equal(proponerCantidad({ ...V, decimales: true }, "2,5 kg").valor, 2.5);
   assert.deepEqual(leer(V, "120"), { valor: 120 }); assert.deepEqual(leer(V, "7000"), { falta: "fueraDeRango" }); assert.deepEqual(leer(V, "7000 litros"), { falta: "fueraDeRango" });
 });
+test("una cantidad en otra unidad se convierte o no se propone", () => {
+  const M = { ...V, nombre: "Minutos de hervor", unidad: "minutos" }, L = { ...V, nombre: "Litros al día", unidad: "litros" }, K = { ...V, nombre: "Distancia", unidad: "km" };
+  assert.deepEqual(proponerCantidad(M, "2 horas"), { valor: 120, motivo: 'Está en otra unidad: "horas"', duda: true }); assert.equal(proponerCantidad(M, "15 min").valor, 15); assert.equal(proponerCantidad(M, "15 minutos").duda, undefined);
+  assert.equal(proponerCantidad(M, "30 segundos"), null); assert.equal(proponerCantidad(L, "3 días"), null); assert.equal(proponerCantidad(L, "120 lts").valor, 120); assert.equal(proponerCantidad(K, "2000 metros").valor, 2); assert.equal(proponerCantidad(K, "500 m"), null);
+  assert.equal(proponerCantidad({ ...V, nombre: "Tamaño del hogar" }, "4 personas").valor, 4);
+});

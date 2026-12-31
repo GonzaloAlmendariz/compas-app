@@ -18,6 +18,9 @@ const trozos = (t) => clave(t).split(/[^\p{L}\d]+/u).filter(Boolean);
 const raizDe = (x) => (x.length < 4 || /\d/.test(x) ? x : x.replace(/s$/, "").replace(/[aeo]$/, ""));
 const bolsa = (l) => l.filter((x) => !SOBRAN.has(x)).map(raizDe).sort().join(" "), junto = (t) => trozos(t).join(""), cifras = (t) => t.replace(/\D/g, ""), niega = (t) => trozos(t).filter((x) => NIEGA.has(x)).length;
 
+/** "Zona A" y "Zona C" se distinguen en una letra, pero son otra cosa. */
+const cambiaCorta = (a, b) => a.length > 1 && a.length === b.length && a.some((x, i) => x !== b[i] && Math.min(x.length, b[i].length) < 4);
+export const esOtraCorta = (rotulo, crudo) => cambiaCorta(trozos(rotulo), trozos(crudo));
 /** @returns { valor, motivo, duda: true si hay que mirarla con más cuidado } o null */
 export function opcionParecida(v, crudo) {
   const t = trozos(crudo), largas = v.opciones.filter((o) => trozos(o.rotulo).length); if (!t.length || /\?/.test(crudo)) return null;
@@ -27,7 +30,7 @@ export function opcionParecida(v, crudo) {
   const enteras = t.map((x, i) => (i < t.length - 1 && ABREVIADAS[x]) || x), b = bolsa(enteras); if (!b.replaceAll(" ", "")) return null;
   return unica((o) => enteras.join(" ") === trozos(o.rotulo).join(" "), "Es una abreviatura de una sola opción")
     ?? unica((o) => bolsa(trozos(o.rotulo)) === b, "Tiene las mismas palabras que una sola opción")
-    ?? (junto(crudo).length >= 5 ? unica((o) => difierenEnUna(junto(o.rotulo), enteras.join("")), "Se distingue en una letra de una sola opción", true) : null);
+    ?? (junto(crudo).length >= 5 ? unica((o) => difierenEnUna(junto(o.rotulo), enteras.join("")) && !cambiaCorta(trozos(o.rotulo), enteras), "Se distingue en una letra de una sola opción", true) : null);
 }
 /** Nombra más de una opción, como "Hierve y clora". */
 export function nombraVarias(v, crudo) {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { test } from "node:test";
 import { conHojasPorModulo, POR_MODULO } from "../src/datos/por-modulo.js";
@@ -24,4 +25,7 @@ test("no se unen dos mediciones, otros casos, un padrón más grande, una fila p
   const n = (...l) => unir(...l).length - l.length, padron = [["Código", "Litros al día"], ...Array.from({ length: 30 }, (_, k) => [`H-${String(k + 1).padStart(3, "0")}`, 5])];
   assert.equal(n(["Línea base", V], ["Cierre", A]), 0); assert.equal(n(["Vivienda", V], ["Agua", [A[0], ["H-050", "Ribera", "Clora"]]]), 0); assert.equal(n(["Vivienda", V], ["Padrón", padron]), 0);
   assert.equal(n(["Vivienda", V], ["Personas", [["Código", "Tratamiento del agua"], ["H-001", "Clora"], ["H-001", "Hierve"]]]), 0); assert.equal(n(["Vivienda", V], ["Notas", [["Código", "Observación"], ["H-001", "x"]]]), 0); assert.equal(n(["Vivienda", V]), 0);
+});
+test("las dos hojas de un archivo de SPSS son la misma tabla y no se unen", async () => {
+  const p = await leerPrevia(E, new File([readFileSync(new URL("./archivos/encuesta.sav", import.meta.url))], "encuesta.sav")); assert.ok(p.hojas.every((h) => !h.nombre.includes("unidas")), p.hojas.map((h) => h.nombre).join());
 });

@@ -42,8 +42,8 @@ export const dePedido = (q) => ({ pedido: q.id, nombre: q.nombre, medicion: q.me
 /** Si el responsable tiene a su cargo una región y el archivo no la trae, el valor vale para todo el archivo. */
 export const conParteDe = (q, p) => (q?.parte && p.columnas[q.parte.variable] === undefined ? { ...p, fijos: { ...p.fijos, [q.parte.variable]: q.parte.valor } } : p);
 
-/** Hojas iguales van una debajo de otra. Si traen preguntas distintas de los mismos casos, se unen por el código. */
-const unir = (e, hojas) => { const l = conHojasUnidas(e, hojas); return l.length > hojas.length ? l : conHojasPorModulo(e, hojas); };
+/** Hojas iguales van una debajo de otra. Si traen preguntas distintas de los mismos casos, se unen por el código. Las dos hojas de un archivo de SPSS o Stata son la misma tabla. */
+const unir = (e, hojas, archivo) => { const l = conHojasUnidas(e, hojas); return l.length > hojas.length || /\.(z?sav|dta)$/i.test(archivo) ? l : conHojasPorModulo(e, hojas); };
 
 export async function leerPrevia(e, f, reemplaza) {
   const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas) && leerPlantilla(e, hojas), todas = e.fuentes.map((x) => x.medicion);
@@ -57,7 +57,7 @@ export async function leerPrevia(e, f, reemplaza) {
   }
   const q = reemplaza ? null : pedidoDelArchivo(e, f.name); if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
   hojaPrincipal(hojas); // rechaza un archivo vacío
-  const utiles = conHojasLargas(e, conTablasAlLado(e, unir(e, hojasConDatos(hojas))), (l) => conHojasGiradas(e, l)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
+  const utiles = conHojasLargas(e, conTablasAlLado(e, unir(e, hojasConDatos(hojas), f.name)), (l) => conHojasGiradas(e, l)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
   const antes = e.fuentes.find((x) => x.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p.hoja.partes, MEDICIONES);
   if (corte) return conParte(e, p, corte);
   if (reemplaza || q) return p;
