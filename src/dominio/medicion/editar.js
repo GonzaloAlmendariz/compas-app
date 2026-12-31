@@ -165,10 +165,10 @@ export function normalizarClase(e, id, clase) {
 /** Cambia el nombre de una variable y todo lo que la usa. */
 export function renombrar(e, antes, id) {
   const n = (x) => (x === antes ? id : x), x = enCondiciones(conCitas(e, (y) => (y === antes ? `\${${id}}` : undefined)), (c) => ({ ...c, v: n(c.v) }));
-  return { ...x, ...(x.repeticiones && { repeticiones: x.repeticiones.map((r) => ({ ...r, veces: n(r.veces) })) }), ...(x.reglas && { reglas: x.reglas.map((r) => (r.tipo === "comparar" ? { ...r, a: n(r.a), b: n(r.b) } : r)) }), variables: x.variables.map((v) => ({ ...v, id: n(v.id), ...(v.segun && { segun: n(v.segun) }), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }), ...(esTotal(v) && { suman: v.suman.map(n) }) })), indicadores: x.indicadores.map((i) => ({ ...i, num: n(i.num), den: n(i.den) })) };
+  return { ...x, ...(x.repeticiones && { repeticiones: x.repeticiones.map((r) => ({ ...r, veces: n(r.veces) })) }), ...(x.reglas && { reglas: x.reglas.map((r) => (r.tipo === "comparar" ? { ...r, a: n(r.a), b: n(r.b) } : r)) }), variables: x.variables.map((v) => ({ ...v, id: n(v.id), ...(v.segun && { segun: n(v.segun) }), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }), ...(esTotal(v) && { suman: v.suman.map(n) }) })), indicadores: x.indicadores.map((i) => ({ ...i, num: n(i.num), den: n(i.den) })), ...(x.equivalencias && { equivalencias: x.equivalencias.map((y) => ({ ...y, v: n(y.v) })) }) };
 }
 /** Cambia el nombre en Kobo de una opción y las condiciones que la piden. */
-export const renombrarOpcion = (e, variable, antes, valor) => enCondiciones({ ...e, variables: enListas(e.variables, variable, (y) => (y === antes ? valor : y)) }, (c) => (c.v === variable && c.vals ? { ...c, vals: c.vals.map((y) => (y === antes ? valor : y)) } : c));
+export const renombrarOpcion = (e, variable, antes, valor) => enCondiciones({ ...e, variables: enListas(e.variables, variable, (y) => (y === antes ? valor : y)), ...(e.equivalencias && { equivalencias: e.equivalencias.map((x) => (x.v === variable ? { ...x, valor: x.valor.split(" ").map((y) => (y === antes ? valor : y)).join(" ") } : x)) }) }, (c) => (c.v === variable && c.vals ? { ...c, vals: c.vals.map((y) => (y === antes ? valor : y)) } : c));
 
 /** Una respuesta que apareció en los datos pasa a la lista: { variables, valor }. Va antes de "Otro" y de las que no se combinan. Si ya estaba, se usa esa. En una lista que depende de otra, toma el lugar que más la acompaña en sus registros. */
 export function respuestaNueva(e, id, texto, registros = []) {

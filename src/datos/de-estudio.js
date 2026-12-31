@@ -1,9 +1,19 @@
 // El estándar de otro estudio, en la misma forma que un formulario leído: así dos estudios miden lo mismo con las mismas respuestas y códigos.
+// Pasan también las equivalencias que ya se resolvieron, como "hervida" y "hierve", para proponerlas en las fuentes nuevas.
 // No pasan sus datos, su padrón, sus decisiones ni sus metas. Funciones puras.
-import { esNumero, faltaEn, identificacion, nombreIndicador, origenesDe } from "../dominio/medicion/estandar.js";
+import { conOpciones, esNumero, faltaEn, identificacion, nombreIndicador, origenesDe } from "../dominio/medicion/estandar.js";
 import { controlesDe } from "../dominio/medicion/control.js";
-import { clave } from "../dominio/util.js";
+import { clave, limpio } from "../dominio/util.js";
 
+/** Las equivalencias resueltas de un estudio: [{ v, crudo, valor, de: el estudio donde se resolvió }]. Un código numérico no, porque cada cuestionario usa los suyos. Un texto largo tampoco: es un comentario, no una respuesta. */
+export function equivalenciasDe(e) {
+  const l = new Map((e.equivalencias ?? []).map((x) => [`${x.v}|${x.crudo}`, x]));
+  for (const [k, d] of Object.entries(e.valores ?? {})) {
+    const [v, , ...resto] = k.split("|"), crudo = resto.join("|"); if (!crudo.startsWith("=") || typeof d?.valor !== "string" || !/[a-z]/.test(crudo) || crudo.length > 61) continue;
+    if (conOpciones(e.variables.find((x) => x.id === v))) l.set(`${v}|${crudo.slice(1)}`, { v, crudo: crudo.slice(1), valor: d.valor, de: limpio(e.nombre) || "Sin nombre" });
+  }
+  return [...l.values()];
+}
 export function deEstudio(e) {
   const con = (v) => { const { enArchivo, ...x } = structuredClone(v); return x; }, id = identificacion(e), listos = e.indicadores.filter((i) => !faltaEn(e, i));
   return {
@@ -11,6 +21,7 @@ export function deEstudio(e) {
     preguntas: e.variables.filter((v) => v !== id).map((v) => ({ variable: con(v), avisos: [] })),
     indicadores: listos.map((i) => ({ indicador: { ...structuredClone(i), meta: null }, avisos: i.meta == null ? [] : ["Su meta no se trae"] })),
     control: controlesDe(e).map((c) => ({ ...con(c), avisos: [] })), codigo: { ...con(id), original: id.id },
+    equivalencias: equivalenciasDe(e),
     omitidas: e.indicadores.filter((i) => !listos.includes(i)).map((i) => ({ nombre: nombreIndicador(i), motivo: "Le falta una parte de su definición" })),
   };
 }

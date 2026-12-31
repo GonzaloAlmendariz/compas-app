@@ -19835,7 +19835,7 @@ p > .boton--enlace { min-height: 24px; }
       r2.porRevisar = faltan.filter((i2) => !confirmado(r2, pide2.get(i2.id))).map((i2) => i2.id);
       r2.sinDato = faltan.filter((i2) => confirmado(r2, pide2.get(i2.id))).map((i2) => i2.id);
     }
-    proponerDesdeOtras(lecturas);
+    proponerDesdeOtras(lecturas, e3.equivalencias);
     return { registros, grupos, lecturas };
   }
   function quitar(lecturas, r2, id) {
@@ -19890,8 +19890,8 @@ p > .boton--enlace { min-height: 24px; }
       r2.distinto = [.../* @__PURE__ */ new Set([...r2.distinto, ...r2.contradice.filter((x2) => !x2.decision).flatMap((x2) => enRegla(x2.regla))])];
     });
   }
-  function proponerDesdeOtras(lecturas) {
-    const antes = /* @__PURE__ */ new Map();
+  function proponerDesdeOtras(lecturas, deOtro = []) {
+    const antes = /* @__PURE__ */ new Map(), traidas = new Map(deOtro.map((x2) => [`${x2.v}|${x2.crudo}`, x2]));
     for (const l of lecturas.values()) if (conOpciones(l.variable) && l.decision?.valor && /[a-z]/i.test(l.crudo)) {
       const k = `${l.variable.id}|${clave(l.crudo)}`;
       if (!antes.has(k)) antes.set(k, l);
@@ -19899,7 +19899,12 @@ p > .boton--enlace { min-height: 24px; }
     for (const l of lecturas.values()) {
       if (l.decision || !conOpciones(l.variable)) continue;
       const a = antes.get(`${l.variable.id}|${clave(l.crudo)}`);
-      if (a) l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` };
+      if (a) {
+        l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` };
+        continue;
+      }
+      const t = traidas.get(`${l.variable.id}|${clave(l.crudo)}`);
+      if (t && t.valor.split(" ").every((y) => l.variable.opciones.some((o3) => o3.valor === y))) l.propuesta = { valor: t.valor, motivo: `Resuelto antes en el estudio "${t.de}"` };
     }
   }
   var porResolver = (rev2, f) => !f ? rev2.pendientes.length + rev2.repetidos.length + rev2.contradicciones.length : rev2.pendientes.filter((l) => l.fuente.id === f.id).length + rev2.repetidos.filter((r2) => r2.registros.some((x2) => x2.fuente.id === f.id)).length + rev2.contradicciones.filter((x2) => x2.registro.fuente.id === f.id).length;
@@ -23567,9 +23572,9 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   }
   function renombrar(e3, antes, id) {
     const n3 = (x3) => x3 === antes ? id : x3, x2 = enCondiciones2(conCitas(e3, (y) => y === antes ? `\${${id}}` : void 0), (c) => ({ ...c, v: n3(c.v) }));
-    return { ...x2, ...x2.repeticiones && { repeticiones: x2.repeticiones.map((r2) => ({ ...r2, veces: n3(r2.veces) })) }, ...x2.reglas && { reglas: x2.reglas.map((r2) => r2.tipo === "comparar" ? { ...r2, a: n3(r2.a), b: n3(r2.b) } : r2) }, variables: x2.variables.map((v) => ({ ...v, id: n3(v.id), ...v.segun && { segun: n3(v.segun) }, ...v.clase === "calculada" && { a: n3(v.a), b: n3(v.b) }, ...esTotal(v) && { suman: v.suman.map(n3) } })), indicadores: x2.indicadores.map((i2) => ({ ...i2, num: n3(i2.num), den: n3(i2.den) })) };
+    return { ...x2, ...x2.repeticiones && { repeticiones: x2.repeticiones.map((r2) => ({ ...r2, veces: n3(r2.veces) })) }, ...x2.reglas && { reglas: x2.reglas.map((r2) => r2.tipo === "comparar" ? { ...r2, a: n3(r2.a), b: n3(r2.b) } : r2) }, variables: x2.variables.map((v) => ({ ...v, id: n3(v.id), ...v.segun && { segun: n3(v.segun) }, ...v.clase === "calculada" && { a: n3(v.a), b: n3(v.b) }, ...esTotal(v) && { suman: v.suman.map(n3) } })), indicadores: x2.indicadores.map((i2) => ({ ...i2, num: n3(i2.num), den: n3(i2.den) })), ...x2.equivalencias && { equivalencias: x2.equivalencias.map((y) => ({ ...y, v: n3(y.v) })) } };
   }
-  var renombrarOpcion = (e3, variable, antes, valor2) => enCondiciones2({ ...e3, variables: enListas(e3.variables, variable, (y) => y === antes ? valor2 : y) }, (c) => c.v === variable && c.vals ? { ...c, vals: c.vals.map((y) => y === antes ? valor2 : y) } : c);
+  var renombrarOpcion = (e3, variable, antes, valor2) => enCondiciones2({ ...e3, variables: enListas(e3.variables, variable, (y) => y === antes ? valor2 : y), ...e3.equivalencias && { equivalencias: e3.equivalencias.map((x2) => x2.v === variable ? { ...x2, valor: x2.valor.split(" ").map((y) => y === antes ? valor2 : y).join(" ") } : x2) } }, (c) => c.v === variable && c.vals ? { ...c, vals: c.vals.map((y) => y === antes ? valor2 : y) } : c);
   function respuestaNueva(e3, id, texto5, registros = []) {
     const v = variableDe(e3, id), crudo = limpio(texto5), rotulo2 = crudo.replace(new RegExp("^\\p{Ll}", "u"), (l) => l.toUpperCase()), ya = v.opciones.find((o3) => clave(o3.rotulo) === clave(rotulo2));
     if (ya) return { variables: e3.variables, valor: ya.valor };
@@ -29187,6 +29192,15 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var import_react32 = __toESM(require_react(), 1);
 
   // src/datos/de-estudio.js
+  function equivalenciasDe(e3) {
+    const l = new Map((e3.equivalencias ?? []).map((x2) => [`${x2.v}|${x2.crudo}`, x2]));
+    for (const [k, d] of Object.entries(e3.valores ?? {})) {
+      const [v, , ...resto] = k.split("|"), crudo = resto.join("|");
+      if (!crudo.startsWith("=") || typeof d?.valor !== "string" || !/[a-z]/.test(crudo) || crudo.length > 61) continue;
+      if (conOpciones(e3.variables.find((x2) => x2.id === v))) l.set(`${v}|${crudo.slice(1)}`, { v, crudo: crudo.slice(1), valor: d.valor, de: limpio(e3.nombre) || "Sin nombre" });
+    }
+    return [...l.values()];
+  }
   function deEstudio(e3) {
     const con = (v) => {
       const { enArchivo, ...x2 } = structuredClone(v);
@@ -29203,6 +29217,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       indicadores: listos.map((i2) => ({ indicador: { ...structuredClone(i2), meta: null }, avisos: i2.meta == null ? [] : ["Su meta no se trae"] })),
       control: controlesDe(e3).map((c) => ({ ...con(c), avisos: [] })),
       codigo: { ...con(id), original: id.id },
+      equivalencias: equivalenciasDe(e3),
       omitidas: e3.indicadores.filter((i2) => !listos.includes(i2)).map((i2) => ({ nombre: nombreIndicador(i2), motivo: "Le falta una parte de su definición" }))
     };
   }
@@ -30744,7 +30759,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       return { ...i2, id };
     });
     const avisos = Object.fromEntries(Object.entries({ ...nuevas.length ? leido2.avisos : {}, ...e3.avisos }));
-    return { nuevas: nuevas.length, estudio: { ...e3, ...llegan.length && { indicadores: [...quedan, ...llegan] }, ...Object.keys(avisos).length && { avisos }, ...control2.length && { control: control2 }, ...repiten.length && { repeticiones: [...e3.repeticiones ?? [], ...repiten] }, ...reglas.length && { reglas }, ...(idiomas.length || e3.idiomas) && { idiomas }, secciones: [...e3.secciones ?? [], ...secciones], variables: c ? variables.map((v) => v.clase === "codigo" ? {
+    const hayEq = new Set((e3.equivalencias ?? []).map((x2) => `${x2.v}|${x2.crudo}`)), equivalencias = [...e3.equivalencias ?? [], ...(leido2.equivalencias ?? []).filter((x2) => !mal.has(x2.v) && !hayEq.has(`${x2.v}|${x2.crudo}`) && variables.some((v) => v.id === x2.v))];
+    return { nuevas: nuevas.length, estudio: { ...e3, ...equivalencias.length && { equivalencias }, ...llegan.length && { indicadores: [...quedan, ...llegan] }, ...Object.keys(avisos).length && { avisos }, ...control2.length && { control: control2 }, ...repiten.length && { repeticiones: [...e3.repeticiones ?? [], ...repiten] }, ...reglas.length && { reglas }, ...(idiomas.length || e3.idiomas) && { idiomas }, secciones: [...e3.secciones ?? [], ...secciones], variables: c ? variables.map((v) => v.clase === "codigo" ? {
       ...v,
       id: c.id,
       pregunta: c.pregunta || v.pregunta,
@@ -30842,12 +30858,12 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { children: error }),
       /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Boton, { tipo: "enlace", onClick: cerrar, children: "Cerrar" })
     ] }) });
-    const r2 = traerPreguntas(e3, leido2, elegidas, codigo2 && libre, conControl, suyos), deMas = r2.nuevas - elegidas.length, deRegla = (r2.estudio.reglas?.length ?? 0) - (e3.reglas?.length ?? 0), seccion = (v) => {
+    const r2 = traerPreguntas(e3, leido2, elegidas, codigo2 && libre, conControl, suyos), deMas = r2.nuevas - elegidas.length, deEq = (r2.estudio.equivalencias?.length ?? 0) - (e3.equivalencias?.length ?? 0), deRegla = (r2.estudio.reglas?.length ?? 0) - (e3.reglas?.length ?? 0), seccion = (v) => {
       const s = leido2.secciones.find((x2) => x2.id === v.seccion);
       return s ? nombreSeccion(s) : "";
     };
     const suyo = { ...e3, variables: [...leido2.preguntas.map((p2) => p2.variable), ...e3.variables] }, ver2 = (t) => enCitas(t, (id2) => nombreCitado({ ...suyo, repeticiones: leido2.repeticiones, control: leido2.control }, id2));
-    const PARTES4 = ["variables", "secciones", "indicadores", "control", "reglas", "idiomas", "repeticiones", "avisos"], entran = [r2.nuevas && contar2(r2.nuevas, "pregunta", "preguntas"), suyos.length && contar2(suyos.length, "indicador", "indicadores")].filter(Boolean).join(" y ");
+    const PARTES4 = ["variables", "secciones", "indicadores", "control", "reglas", "idiomas", "repeticiones", "avisos", "equivalencias"], entran = [r2.nuevas && contar2(r2.nuevas, "pregunta", "preguntas"), suyos.length && contar2(suyos.length, "indicador", "indicadores")].filter(Boolean).join(" y ");
     const guardar2 = () => {
       cambiarEstudio(() => ({ ...Object.fromEntries(PARTES4.filter((k) => r2.estudio[k]).map((k) => [k, r2.estudio[k]])), ...leido2.nombre && e3.nombre === SIN_NOMBRE && { nombre: leido2.nombre } }), entran ? `${r2.nuevas + suyos.length === 1 ? "Se añadió" : "Se añadieron"} ${entran}` : "Formulario leído");
       cerrar();
@@ -30968,6 +30984,12 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         "Sus textos en ",
         enLista(leido2.idiomas.map((l) => l.nombre.toLowerCase())),
         " entran como traducción."
+      ] }),
+      deEq > 0 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: "apagado", children: [
+        deEq === 1 ? "Con ellas entra 1 equivalencia ya resuelta" : `Con ellas entran ${deEq} equivalencias ya resueltas`,
+        ". Se propone",
+        deEq === 1 ? "" : "n",
+        " en Revisión cuando la misma respuesta aparezca en una fuente."
       ] }),
       deRegla > 0 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: "apagado", children: [
         deRegla === 1 ? "Con ellas entra 1 regla" : `Con ellas entran ${deRegla} reglas`,

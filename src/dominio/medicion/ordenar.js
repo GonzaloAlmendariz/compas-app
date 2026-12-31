@@ -220,7 +220,7 @@ export function ordenar(e) {
     r.porRevisar = faltan.filter((i) => !confirmado(r, pide.get(i.id))).map((i) => i.id);
     r.sinDato = faltan.filter((i) => confirmado(r, pide.get(i.id))).map((i) => i.id);
   }
-  proponerDesdeOtras(lecturas);
+  proponerDesdeOtras(lecturas, e.equivalencias);
   return { registros, grupos, lecturas };
 }
 function quitar(lecturas, r, id) { const x = lecturas.get(r.claves[id]); if (!x || x.falta === "corregido") return; x.registros = x.registros.filter((y) => y !== r); if (!x.registros.length) lecturas.delete(x.clave); }
@@ -268,14 +268,15 @@ export function resolverGrupo(e, g, elegido, reglas = vigentes(e), preguntas = p
   });
 }
 
-/** Regla 3: una equivalencia resuelta en otra fuente se propone en la siguiente. Los códigos numéricos no, porque cada cuestionario usa los suyos. */
-function proponerDesdeOtras(lecturas) {
-  const antes = new Map();
+/** Regla 3: una equivalencia resuelta en otra fuente se propone en la siguiente. También las que vinieron con el estándar de otro estudio (e.equivalencias), si aquí no hay una. Los códigos numéricos no, porque cada cuestionario usa los suyos. */
+function proponerDesdeOtras(lecturas, deOtro = []) {
+  const antes = new Map(), traidas = new Map(deOtro.map((x) => [`${x.v}|${x.crudo}`, x]));
   for (const l of lecturas.values()) if (conOpciones(l.variable) && l.decision?.valor && /[a-z]/i.test(l.crudo)) { const k = `${l.variable.id}|${clave(l.crudo)}`; if (!antes.has(k)) antes.set(k, l); }
   for (const l of lecturas.values()) {
     if (l.decision || !conOpciones(l.variable)) continue;
     const a = antes.get(`${l.variable.id}|${clave(l.crudo)}`);
-    if (a) l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` };
+    if (a) { l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` }; continue; }
+    const t = traidas.get(`${l.variable.id}|${clave(l.crudo)}`); if (t && t.valor.split(" ").every((y) => l.variable.opciones.some((o) => o.valor === y))) l.propuesta = { valor: t.valor, motivo: `Resuelto antes en el estudio "${t.de}"` };
   }
 }
 
