@@ -5,6 +5,7 @@ import { columnasDeControl, sinConsentimiento } from "../dominio/medicion/contro
 import { aporta, completos } from "../dominio/medicion/evaluar.js";
 import { dentro, palabras } from "./hojas.js";
 import { clave, idDesde, limpio } from "../dominio/util.js";
+import { columnasDeTablas, deTablas } from "./integrantes.js";
 
 /** La hoja con más celdas útiles. Kobo pone los grupos repetibles en hojas aparte. */
 export function hojaPrincipal(hojas) {
@@ -72,13 +73,13 @@ export function proponerFijos(e, textos, columnas) {
 }
 
 /** Quien no aceptó participar no entra. Guarda solo las columnas emparejadas. El resto del archivo, con otros datos personales, no entra al estudio. */
-export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte, fijos = {} }) {
+export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte, fijos = {}, tablas = [] }) {
   const fijas = Object.entries(fijos).filter(([v, x]) => x !== undefined && columnas[v] === undefined);
-  const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== ""), sin = sinConsentimiento(e, hoja.filas);
+  const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== ""), sin = sinConsentimiento(e, hoja.filas), extra = columnasDeTablas(e, tablas, columnas);
   return {
-    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), preguntas: Object.fromEntries([...pares, ...fijas].map(([v]) => [v, pregunta])), sinOpciones,
-    columnas: Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])),
-    filas: hoja.filas.slice(1).filter((_, k) => !sin.has(k)).map((f) => Object.fromEntries(pares.map(([v, c]) => [v, typeof f[c] === "number" ? f[c] : limpio(f[c])]))).filter((f) => Object.values(f).some((x) => x !== "")),
+    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta])), sinOpciones,
+    columnas: { ...Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])), ...extra },
+    filas: hoja.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares.map(([v, c]) => [v, typeof f[c] === "number" ? f[c] : limpio(f[c])])), ...deTablas(tablas, extra, k) })).filter((_, k) => !sin.has(k)).filter((f) => Object.values(f).some((x) => x !== "")),
   };
 }
 

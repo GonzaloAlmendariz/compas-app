@@ -4,7 +4,8 @@ import { useSesion } from "../../estado/sesion.js";
 import { condicionesDe, faltaEn, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, trae } from "../../dominio/medicion/estandar.js";
 import { aportaRegistro, origenDe, papelEnTexto, valorDe, traeRegistro } from "../../dominio/medicion/evaluar.js";
 import { mensajeDe } from "../../dominio/medicion/reglas.js";
-import { ESTADO_REGISTRO, claveCorreccion, estadoRegistro, mostrar, ordenarRegistros, valorDecidido } from "../../dominio/medicion/ordenar.js";
+import { nombreRepeticion, resumenEnTexto } from "../../dominio/medicion/repeticiones.js";
+import { ESTADO_REGISTRO, claveCorreccion, estadoRegistro, mostrar, ordenarRegistros, valorDecidido, respuestasDeAdentro } from "../../dominio/medicion/ordenar.js";
 import { documentoDe } from "../../dominio/medicion/transcripcion.js";
 import { medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { clave, limpio } from "../../dominio/util.js";
@@ -63,10 +64,18 @@ function Registro({ r, e, orden, ir }) {
       <Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} />
       {r.contradice?.map((x) => <p key={x.clave} className={x.decision ? "apagado" : "falta"}>{mensajeDe(e, x.regla)}{x.decision && ` ${x.decision.autor} mantuvo las dos respuestas: ${x.decision.motivo}`}</p>)}
       <ul className="lista registro">{preguntas.map((v) => <Celda key={v.id} v={v} r={r} e={e} />)}</ul>
+      {[r, ...new Set(Object.values(r.aportes ?? {}))].flatMap((x) => respuestasDeAdentro(e, x)).map((t, k) => <DeCadaUno key={k} t={t} />)}
       {indicadores.length > 0 && <section className="papeles papeles--registro"><h3>Efecto en los indicadores</h3><ul>{indicadores.map((i) => { const x = papelEnTexto(e, r, i); return <li key={i.id}><span>{nombreIndicador(i)}</span><b className={`papel papel--${x.clase}`}>{x.texto}</b></li>; })}</ul></section>}
       {otros.length > 0 && <section><h3>Otros registros de {r.codigo}</h3><ul className="lista">{otros.map((x) => <li key={x.id} className="registro__otro"><button type="button" className="fila__nombre" onClick={() => ir("base", x.id)}>{nombreMedicion(x.medicion)}, {x.fuente.nombre}</button><small>{p.filter((v) => traeRegistro(x, v.id)).map((v) => `${nombreVariable(v)}: ${mostrar(v, x.valores[v.id]) || "sin dato"}`).join(". ")}</small></li>)}</ul></section>}
     </Panel>
   );
+}
+
+/** Lo que contestó cada integrante, con lo que se decidió. */
+function DeCadaUno({ t: { grupo, preguntas, filas } }) {
+  const uno = nombreRepeticion(grupo), M = uno.replace(/^./, (x) => x.toUpperCase());
+  return <section><h3>Respuestas por {uno}</h3><div className="tabla-caja tabla-caja--libre" tabIndex={0} role="region" aria-label={`Respuestas por ${uno}`}><table className="tabla"><thead><tr><th scope="col">{M}</th>{preguntas.map((p) => <th key={p.id} scope="col">{nombreVariable(p)}</th>)}</tr></thead><tbody>
+    {filas.map((f, k) => <tr key={k}><th scope="row">{k + 1}</th>{f.map((x, j) => <td key={j}>{x.estado === "decidido" ? <DePersona title={`Llegó como "${x.crudo}"`}>{x.texto || "Sin dato"}</DePersona> : x.texto || <span className="apagado">{x.estado === "vacio" ? "En blanco" : "Por revisar"}</span>}{x.estado === "revisar" && <small>Llegó como "{x.crudo}"</small>}</td>)}</tr>)}</tbody></table></div></section>;
 }
 
 function Celda({ v, r, e }) {
@@ -83,7 +92,7 @@ function Celda({ v, r, e }) {
   return (
     <li className="registro__celda">
       <div className="registro__dato"><div><small>{nombreVariable(v)}</small><b>{noVa ? <span className="apagado">No corresponde</span> : final ? (d ? <DePersona>{final}</DePersona> : final) : <span className="apagado">{d ? "Sin dato" : traeRegistro(r, v.id) ? "Por revisar" : "No lo trae la fuente"}</span>}</b>
-        <small>{crudo ? `Llegó como "${crudo}"` : o.fuente.columnas[v.id] ? "Llegó en blanco" : trae(o.fuente, v.id) ? "Igual en toda la fuente" : ""}{o !== r && <> en "{o.fuente.nombre}", registro {o.fila + 1}</>}</small>{d && <small>{d.autor}, {fecha(d.fecha)}: {d.motivo}</small>}</div>
+        <small>{o.calculadas?.has(v.id) ? `${resumenEnTexto(e, v)}${o !== r ? "," : ""}` : crudo ? `Llegó como "${crudo}"` : o.fuente.columnas[v.id] ? "Llegó en blanco" : trae(o.fuente, v.id) ? "Igual en toda la fuente" : ""}{o !== r && <> en "{o.fuente.nombre}", registro {o.fila + 1}</>}</small>{d && <small>{d.autor}, {fecha(d.fecha)}: {d.motivo}</small>}</div>
         {!abierta && <div className="botones">{corregida && <Boton tipo="enlace" onClick={retirar} aria-label={`Retirar la corrección de ${nombreVariable(v)}`}>Retirar</Boton>}<button type="button" ref={boton} className="boton boton--borde boton--compacto" aria-label={`Corregir ${nombreVariable(v)}`} onClick={() => { poner(""); escribir(""); abrir(true); }}><PencilLine size={16} aria-hidden />Corregir</button></div>}</div>
       {abierta && <form className="registro__correccion" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>
         {v.clase === "multiple" ? <Varias v={v} rotulo="Valor correcto" valor={valor} sinDato="sin-dato" error={error} alCambiar={(x) => { poner(x); ponerError(""); }} /> : <Campo rotulo="Valor correcto" error={error}>{(a) => v.opciones ? <select {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }}><option value="">Elegir</option>{v.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value="sin-dato">Sin dato</option></select> : <input type="text" {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} />}</Campo>}

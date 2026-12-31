@@ -8,7 +8,7 @@
 //
 // Kobo calcula el resumen y lo entrega en la misma fila del registro. La base de Compás sigue teniendo una fila por registro.
 import { clave, idDesde, limpio } from "../util.js";
-import { admite, completa, conOpciones, enFormulario, enLista, nombreVariable, respuesta, variableDe } from "./estandar.js";
+import { admite, completa, conOpciones, enFormulario, enLista, nombreVariable, preguntasDe, respuesta, variableDe } from "./estandar.js";
 import { cumple } from "./evaluar.js";
 
 export const repeticionesDe = (e) => e.repeticiones ?? [];
@@ -16,12 +16,16 @@ export const repeticionDe = (e, id) => repeticionesDe(e).find((r) => r.id === id
 export const nombreRepeticion = (r) => limpio(r.uno) || "elemento";
 /** Las preguntas de adentro como si fueran un estudio: así sirven las mismas condiciones y la misma forma de editarlas. */
 export const interior = (r) => ({ variables: r.preguntas, indicadores: [], fuentes: [], fijada: null });
+/** Dónde guarda la fila de una fuente lo que contestó cada uno: fila["rep:id"] = [{ [pregunta]: lo que llegó }]. */
+export const claveTabla = (r) => `rep:${r.id}`;
 export const resumenesDe = (e, id) => e.variables.filter((v) => v.resume?.grupo === id);
 /** Preguntas de adentro que usa algún resumen de la lista. */
 export const usadasEn = (r, resumenes) => { const u = new Set(resumenes.filter((v) => v.resume?.grupo === r.id).flatMap((v) => (v.resume.que === "suma" ? [v.resume.de] : v.resume.si.map((c) => c.v)))); return r.preguntas.filter((p) => u.has(p.id)); };
 /** Repeticiones que entran al formulario, con las preguntas que usa algún resumen. Como en el resto del formulario, lo que nadie usa no se pregunta. */
 export const enUso = (e) => { if (!e.repeticiones?.length) return []; const dentro = enFormulario(e); return e.repeticiones.filter((r) => dentro.some((v) => v.resume?.grupo === r.id)).map((r) => ({ ...r, preguntas: usadasEn(r, dentro) })); };
 
+/** Las preguntas del formulario y las que se repiten, en el orden en que se hacen. */
+export const preguntasYAdentro = (e) => { const g = enUso(e); return preguntasDe(e).flatMap((v) => [v, ...g.filter((r) => r.veces === v.id).flatMap((r) => r.preguntas)]); };
 /** "Cuántos integrantes con Edad de 5 o menos" o "Suma de Ingreso, por integrante". */
 export function resumenEnTexto(e, v) {
   const r = repeticionDe(e, v.resume.grupo); if (!r) return "";
@@ -52,8 +56,8 @@ export function preguntaNueva(e, clase, nombre = "") {
 /** El nombre en Kobo de una pregunta de adentro, la primera vez que se le pone nombre. */
 export function nombrarPregunta(e, r, id) {
   const p = r.preguntas.find((x) => x.id === id); if (!limpio(p.nombre) || !/^dato(_\d+)?$/.test(id)) return e;
-  const k = idDesde(p.nombre, usados(e)), nuevo = /^[a-z_]/.test(k) ? k : idDesde(`p ${p.nombre}`, usados(e)), n = (x) => (x === id ? nuevo : x);
-  return { ...e, repeticiones: repeticionesDe(e).map((x) => (x.id === r.id ? { ...x, preguntas: x.preguntas.map((y) => ({ ...y, id: n(y.id) })) } : x)),
+  const k = idDesde(p.nombre, usados(e)), nuevo = /^[a-z_]/.test(k) ? k : idDesde(`p ${p.nombre}`, usados(e)), n = (x) => (x === id ? nuevo : x), t = claveTabla(r), llave = (f) => (!f[t] ? f : { ...f, [t]: f[t].map((y) => Object.fromEntries(Object.entries(y).map(([q, x]) => [n(q), x]))) });
+  return { ...e, fuentes: e.fuentes.map((f) => (f.filas.some((x) => x[t]) ? { ...f, filas: f.filas.map(llave) } : f)), repeticiones: repeticionesDe(e).map((x) => (x.id === r.id ? { ...x, preguntas: x.preguntas.map((y) => ({ ...y, id: n(y.id) })) } : x)),
     variables: e.variables.map((v) => (v.resume?.grupo === r.id ? { ...v, resume: { ...v.resume, ...(v.resume.de && { de: n(v.resume.de) }), ...(v.resume.si && { si: v.resume.si.map((c) => ({ ...c, v: n(c.v) })) }) } } : v)) };
 }
 /** Aplica a las preguntas de adentro un cambio pensado para variables, y lleva a los resúmenes lo que cambie en sus condiciones. */

@@ -1,6 +1,6 @@
 // Transcripción de documentos con el formulario del estudio: el resultado es una fuente más, con las mismas reglas. Funciones puras.
 //
-// fuente.transcripcion = [{ documento, persona, fecha, repetidas }], una por fila. repetidas: { [repetición]: [respuestas de cada integrante] }, con las que se calculan sus resúmenes
+// fuente.transcripcion = [{ documento, persona, fecha }], una por fila. Lo que contestó cada integrante va en la misma fila, y con eso se calculan sus resúmenes
 // fuente.solo = [variable]: las preguntas a cargo de un responsable, si no son todas. fuente.fijos: lo que vale para todos sus documentos, como la región.
 // Se guarda lo que dice el documento: una opción por su rótulo, un número, o el texto tal cual si no está en el estándar. Eso último va a Revisión.
 // Una respuesta que falta en el papel se marca al transcribir, y queda como "sin dato" con la firma de quien lo vio.
@@ -11,7 +11,7 @@ import { condicionesDe, identificacion, nombreVariable, preguntasDe } from "./es
 import { corresponde } from "./evaluar.js";
 import { leer } from "./ordenar.js";
 import { indicadoresDe, preguntasDelPedido } from "./pedidos.js";
-import { conResumenes, enUso, repeticionDe } from "./repeticiones.js";
+import { claveTabla, conResumenes, enUso, repeticionDe, repeticionesDe } from "./repeticiones.js";
 
 export const EN_BLANCO = "En blanco en el documento";
 const suyas = (e, f) => preguntasDe(e).filter((v) => f?.fijos?.[v.id] === undefined && (!f?.solo || f.solo.includes(v.id)));
@@ -56,16 +56,18 @@ export function avisoDe(v, x) {
  * @returns { fuentes, valores, repetidos }
  */
 export function guardarRegistro(e, f, { respuestas: escritas, repetidas, enBlanco = [], documento = "", persona, fecha, fila = null }) {
-  const { respuestas } = conTablas(e, escritas, repetidas), tablas = Object.fromEntries(Object.entries(repetidas ?? {}).filter(([id, l]) => repeticionDe(e, id) && tieneDatos(l)).map(([id, l]) => [id, l.slice(0, vecesEn(e, repeticionDe(e, id), respuestas))]));
-  const tocan = porResponder(e, respuestas, f), nueva = Object.fromEntries(suyas(e, f).map((v) => [v.id, tocan.includes(v) ? (typeof respuestas[v.id] === "number" ? respuestas[v.id] : limpio(respuestas[v.id])) : ""]));
+  const { respuestas, calculadas } = conTablas(e, escritas, repetidas), tablas = Object.fromEntries(Object.entries(repetidas ?? {}).filter(([id, l]) => repeticionDe(e, id) && tieneDatos(l)).map(([id, l]) => [claveTabla({ id }), l.slice(0, vecesEn(e, repeticionDe(e, id), respuestas))]));
+  const tocan = porResponder(e, respuestas, f), nueva = Object.fromEntries(suyas(e, f).map((v) => [v.id, tocan.includes(v) && !calculadas.includes(v.id) ? (typeof respuestas[v.id] === "number" ? respuestas[v.id] : limpio(respuestas[v.id])) : ""]).concat(Object.entries(tablas)));
   const i = fila ?? f.filas.length, poner = (l, x) => (fila === null ? [...l, x] : l.map((y, k) => (k === fila ? x : y))), columnas = { ...f.columnas, ...columnasDe(e, f) };
   const datos = { ...f, columnas, filas: poner(f.filas, nueva), cargada: fecha };
   const base = fila === null ? { fuentes: e.fuentes.map((x) => (x.id === f.id ? datos : x)), valores: e.valores, repetidos: e.repetidos } : cambiar(e, f, datos);
-  const preguntas = Object.fromEntries(Object.keys(columnas).map((v) => [v, f.preguntas[v] ?? "igual"])), transcripcion = poner(f.transcripcion ?? [], { documento: limpio(documento), persona: limpio(persona), fecha, ...(Object.keys(tablas).length && { repetidas: tablas }) });
+  const preguntas = Object.fromEntries(Object.keys(columnas).map((v) => [v, f.preguntas[v] ?? "igual"])), transcripcion = poner(f.transcripcion ?? [], { documento: limpio(documento), persona: limpio(persona), fecha });
   const blancos = tocan.filter((v) => enBlanco.includes(v.id) && nueva[v.id] === "").map((v) => [`${v.id}|${f.id}|#${i}`, { valor: null, autor: limpio(persona), fecha, motivo: EN_BLANCO }]);
   const deAntes = Object.entries(base.valores).filter(([k, d]) => !(k.endsWith(`|${f.id}|#${i}`) && d.motivo === EN_BLANCO));
   return { ...base, fuentes: base.fuentes.map((x) => (x.id === f.id ? { ...x, preguntas, transcripcion } : x)), valores: Object.fromEntries([...deAntes, ...blancos]) };
 }
+/** Lo que contestó cada integrante en una fila, por repetición. */
+export const tablasDe = (e, fila) => Object.fromEntries(repeticionesDe(e).filter((r) => fila[claveTabla(r)]).map((r) => [r.id, fila[claveTabla(r)]]));
 /** Las decisiones sobre las demás filas se conservan. */
 export function quitarRegistro(e, f, fila) {
   const sin = (l) => l.filter((_, k) => k !== fila), r = cambiar(e, f, { ...f, filas: sin(f.filas) });
