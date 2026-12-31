@@ -25,13 +25,15 @@ const minuscula = (t) => t.replace(/^\p{Lu}(?=\p{Ll})/u, (l) => l.toLowerCase())
 /** "¿Cuántas personas viven en el hogar?" es "personas que viven en el hogar". Otra pregunta queda entre comillas. */
 export function cantidadDe(t) { const m = /^¿\s*cu[aá]nt[oa]s\s+(\p{L}+)\s+(.+)\?$/iu.exec(limpio(t)); return m ? `${m[1].toLowerCase()} ${/^(?:a|de|del|al|en|por|que|con)\s/i.test(m[2]) ? "" : "que "}${m[2]}` : /[¿?]/.test(t) ? `"${limpio(t)}"` : minuscula(limpio(t)); }
 const o = (l) => l.map((x) => `"${x}"`).join(", ").replace(/, ("[^"]*")$/, " o $1");
+/** "Visitantes con "Satisfecho" en satisfacción con la visita". */
+export function conRespuestas(e, v, vals) { const V = limpio(e.varios).replace(/^./, (x) => x.toUpperCase()) || "Registros", nombre = nombreVariable(v), cuentan = o(v.opciones.filter((y) => vals.includes(y.valor)).map((y) => y.rotulo)); return /\?/.test(nombre) ? `${V} que responden ${cuentan} a "${nombre}"` : `${V} con ${cuentan} en ${minuscula(nombre)}`; }
 const enBlanco = (i) => !limpio(i.nombre) && !i.cond.length && !i.base.length && !i.num && !i.den;
 /** @param usan [{ id, indicador, cruce, vals }] @returns { variables, indicadores }. Un indicador todavía en blanco se retira. */
 export function conUso(e, usan) {
   const de = new Map(usan.map((x) => [x.id, x])), V = limpio(e.varios).replace(/^./, (x) => x.toUpperCase()) || "Registros", variables = e.variables.map((v) => (de.get(v.id)?.cruce ? { ...v, cruce: true } : v)), indicadores = e.indicadores.filter((i) => !enBlanco(i));
   for (const v of e.variables) {
-    const x = de.get(v.id); if (!x?.indicador) continue; const i = indicadorNuevo({ ...e, indicadores }), nombre = nombreVariable(v), cuentan = x.vals && o(v.opciones.filter((y) => x.vals.includes(y.valor)).map((y) => y.rotulo));
-    indicadores.push(x.vals ? { ...i, nombre: /\?/.test(nombre) ? `${V} que responden ${cuentan} a "${nombre}"` : `${V} con ${cuentan} en ${minuscula(nombre)}`, cond: [{ ...condicionNueva(v), vals: x.vals }] } : { ...i, tipo: "promedio", nombre: `Promedio de ${cantidadDe(nombre)}`, num: v.id, cond: [] });
+    const x = de.get(v.id); if (!x?.indicador) continue; const i = indicadorNuevo({ ...e, indicadores }), nombre = nombreVariable(v);
+    indicadores.push(x.vals ? { ...i, nombre: conRespuestas(e, v, x.vals), cond: [{ ...condicionNueva(v), vals: x.vals }] } : { ...i, tipo: "promedio", nombre: `Promedio de ${cantidadDe(nombre)}`, num: v.id, cond: [] });
   }
   // Por integrante: un resumen que cuenta o suma, entre quienes debían responder
   for (const r of repeticionesDe(e)) for (const p of r.preguntas) {

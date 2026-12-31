@@ -159,8 +159,8 @@ export function conColumnas(e, renombrar, solo = () => true) {
   for (const { id } of e.variables) { const v = variableDe(x, id); if (!SIN_COLUMNA.test(id) || !solo(id) || bloqueada(e, id)) continue; const nueva = limpio(v.nombre) ? columnaPara(x, v.nombre) : limpio(v.pregunta) ? columnaDePregunta(x, v.pregunta) : null; if (nueva) { x = renombrar(x, id, nueva); cambios.set(id, nueva); } }
   return { e: x, cambios };
 }
-/** Todas o ninguna obligatoria. */
-export const obligatorias = (e, si) => ({ variables: e.variables.map(({ obligatoria: _, ...v }) => (si && sePregunta(v) ? { ...v, obligatoria: true } : v)) });
+/** Todas o ninguna obligatoria, en el formulario o en una sección. */
+export const obligatorias = (e, si, seccion) => ({ variables: e.variables.map((x) => { if (seccion && x.seccion !== seccion) return x; const { obligatoria: _, ...v } = x; return si && sePregunta(v) ? { ...v, obligatoria: true } : v; }) });
 export const sePregunta = (v) => v.clase !== "calculada" && v.clase !== "codigo" && !v.resume && !v.base;
 /** Preguntas obligatorias que una prueba deja sin contestar. @param hechas ids de las que se muestran */
 export const sinContestar = (e, respuestas, hechas) => e.variables.filter((v) => hechas.has(v.id) && v.obligatoria && (respuestas[v.id] === undefined || respuestas[v.id] === "")).map((v) => ({ id: v.id, nombre: nombreVariable(v) }));

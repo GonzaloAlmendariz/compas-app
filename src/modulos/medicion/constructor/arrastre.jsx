@@ -24,7 +24,7 @@ export function useArrastre(probar, soltar, marca = "fila") {
       const r = (fila.querySelector(":scope > .reactivo__fila, :scope > .preg__caja") ?? fila).getBoundingClientRect(), lado = y < r.top + r.height / 2 ? "antes" : "despues";
       if (ultimo?.destino !== destino || ultimo.lado !== lado) { ultimo = { id, destino, lado, motivo: vigente.current.probar(id, destino, lado).motivo ?? "" }; poner(ultimo); }
     };
-    const correr = () => { const paso = y < 72 ? -10 : y > innerHeight - 72 ? 10 : 0; if (paso && movio) { scrollBy(0, paso); buscar(); } cuadro = requestAnimationFrame(correr); }; // cerca del borde, la página avanza
+    const caja = document.querySelector("main") ?? document.documentElement, correr = () => { const paso = y < 110 ? -10 : y > innerHeight - 72 ? 10 : 0; if (paso && movio) { caja.scrollTop += paso; buscar(); } cuadro = requestAnimationFrame(correr); }; // cerca del borde, la página avanza
     const mover = (m) => { if (m.pointerId !== puntero) return; x = m.clientX; y = m.clientY; if (!movio && Math.abs(y - y0) < 5) return; movio = true; m.preventDefault(); buscar(); };
     const cerrar = () => { cancelAnimationFrame(cuadro); removeEventListener("pointermove", mover); removeEventListener("pointerup", fin); removeEventListener("pointercancel", cerrar); removeEventListener("keydown", tecla, true); limpiar.current = null; poner(null); };
     const fin = (m) => { if (m.pointerId !== puntero) return; const u = ultimo; cerrar(); if (u) { if (u.motivo) avisar(`${u.motivo}.`); else vigente.current.soltar(u.id, u.destino, u.lado); } };

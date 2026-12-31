@@ -41,7 +41,7 @@ export function Tablero({ estudio: e, orden, rev, ir, elegirIndicador }) {
       {!t.registros ? <Vacio titulo={`Ningún registro tiene "${vigente?.nombre}".`}><Boton onClick={() => filtrar(null)}>Quitar el filtro</Boton></Vacio>
         : sinCifras ? null : forma === "tabla" ? <Tabla e={e} t={t} abrir={abrir} />
         : <ul className="tablero" data-ayuda="tarjetas">{t.tarjetas.map((x) => <Tarjeta key={x.indicador.id} e={e} x={x} filtrada={Boolean(vigente)} abrir={abrir} />)}</ul>}
-      {t.registros > 0 && suyas.length > 0 && <section className="tablero__preguntas" aria-label="Respuestas por pregunta" data-ayuda={sinCifras ? "tarjetas" : undefined}>{!sinCifras && <h2>Preguntas sin indicador</h2>}<ListaDeRespuestas e={e} r={p} preguntas={suyas.slice(0, TOPE)} />
+      {t.registros > 0 && suyas.length > 0 && <section className="tablero__preguntas" aria-label="Respuestas por pregunta" data-ayuda={sinCifras ? "tarjetas" : undefined}>{!sinCifras && <h2>Preguntas sin indicador</h2>}<ListaDeRespuestas e={e} orden={orden} r={p} preguntas={suyas.slice(0, TOPE)} />
         {suyas.length > TOPE && <p><Boton tipo="enlace" onClick={() => ir("indicador", PREGUNTAS)}>Ver las {suyas.length} preguntas</Boton></p>}</section>}
       {t.falta.length > 0 && <p className="apagado">{contar(t.falta.length, "indicador", "indicadores")} por completar. <Boton tipo="enlace" onClick={() => ir("estandar")}>Ver Indicadores</Boton></p>}
     </div>

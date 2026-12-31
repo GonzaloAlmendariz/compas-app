@@ -6,7 +6,7 @@ const { outputFiles } = await build({
   entryPoints: ["src/main.jsx"], bundle: true, write: false, format: "iife", target: ["es2022", "safari16.4"], jsx: "automatic", charset: "utf8", legalComments: "none",
   minify: process.argv.includes("--minimo"), define: { "process.env.NODE_ENV": '"production"' }, loader: { ".css": "text", ".xlsx": "binary", ".json": "json" },
 });
-const css = ["tokens", "base", "modulos", "medicion", "constructor", "preguntas", "informes", "ayuda", "tablero"].map((f) => readFileSync(`src/estilos/${f}.css`, "utf8")).join("\n") + readFileSync("src/modulos/reporte/reporte.css", "utf8") + readFileSync("src/modulos/medicion/impreso.css", "utf8");
+const css = ["tokens", "base", "modulos", "medicion", "constructor", "preguntas", "informes", "ayuda", "tablero", "indicadores"].map((f) => readFileSync(`src/estilos/${f}.css`, "utf8")).join("\n") + readFileSync("src/modulos/reporte/reporte.css", "utf8") + readFileSync("src/modulos/medicion/impreso.css", "utf8");
 const js = outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 const html = readFileSync("src/plantilla.html", "utf8").replace("/*ESTILOS*/", () => css).replace("/*PROGRAMA*/", () => js);
 mkdirSync("publicado", { recursive: true });
