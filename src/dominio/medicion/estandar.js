@@ -103,7 +103,7 @@ export function faltaEn(e, i) {
   if (i.tipo === "promedio" && !i.num) return "Falta la variable que se promedia";
   if (i.tipo === "razon" && (!i.num || !i.den)) return i.num ? "Falta la variable del divisor" : "Falta la variable del total";
   const c = [...(i.tipo === "porcentaje" ? i.cond : []), ...i.base].find((x) => !respuesta(e, x));
-  return c ? `Falta la respuesta de "${nombreVariable(variableDe(e, c.v))}"` : "";
+  return !c ? "" : variableDe(e, c.v) ? `Falta la respuesta de "${nombreVariable(variableDe(e, c.v))}"` : "Falta una variable";
 }
 export const definicion = (e, id) => variableDe(e, id) ? nombreVariable(variableDe(e, id)) : "";
 /** La cuenta completa en una oración. "" si le falta algo. */

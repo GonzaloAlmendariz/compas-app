@@ -2,7 +2,7 @@
 
 App para definir una medición, estandarizarla con un formulario de Kobo y calcular sus resultados. Resuelve dos casos, que se eligen en la barra superior:
 
-- **Línea base y cierre**, el caso principal. Va de la ficha de un indicador al expediente que se entrega.
+- **Línea base y cierre**, el caso principal. Va de la definición de los indicadores al expediente que se entrega.
 - **Evaluación con ficha**. Calcula un puntaje por persona con pesos, criterios críticos y datos por revisar.
 
 La app calcula y una persona decide: ningún texto afirma que alguien esté certificado. Todas las personas, regiones y criterios de ejemplo son inventados.
@@ -11,23 +11,31 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 
 | Pantalla | Tarea |
 | --- | --- |
-| Estándar | Ficha del indicador, variables, opciones que suman, cruces, formulario de Kobo y padrón. Deja constancia de la definición antes de cargar datos |
-| Fuentes | Carga Excel o CSV y propone qué columna corresponde a cada variable. Solo guarda las columnas emparejadas |
+| Estándar, Indicadores | Mapa que une variables e indicadores. Cada indicador se define con una frase que se edita por partes y muestra su cifra. Deja constancia de la definición antes de cargar datos |
+| Estándar, Formulario | Orden y texto de las preguntas, prueba de llenado con el efecto del registro en cada indicador, y XLSForm |
+| Estándar, Padrón | Lista de casos previstos y su grupo |
+| Fuentes | Fuentes previstas, con responsable, fecha límite, plantilla de Excel y estado. Carga varios archivos seguidos, propone la hoja, la fila de encabezado y la columna de cada variable, y solo guarda las columnas emparejadas. Una fuente se actualiza con un archivo más reciente |
 | Revisión | Valores fuera del estándar y registros repetidos. Cada decisión lleva autor, fecha y motivo, y se puede retirar |
 | Base | Cada registro con su valor en el estándar, el valor que llegó y su fuente |
-| Resultados | Cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, y avance de la muestra |
+| Resultados | Lista de indicadores y, del elegido, cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, y avance de la muestra |
 | Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
-| Entregas, Informes | Informe de resultados en Word y presentación en PowerPoint, con vista previa y gráficos editables. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |
+| Entregas, Informes | Informe de resultados y resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |
 
 Reglas del cálculo:
 
 1. Cifra: registros que suman entre registros con dato. Mínimo: los que suman entre todos. Máximo: los que suman más los que están por revisar, entre todos.
 2. Se resuelve solo lo que difiere en mayúsculas, tildes, espacios o escritura del código. Lo demás se propone con su motivo y espera una decisión.
 3. Una equivalencia vale para su fuente. En la fuente siguiente se propone. Un código numérico no se propone, porque cada cuestionario usa los suyos.
-4. Dos registros con el mismo código en una medición son un repetido. Si dicen lo mismo se usa el primero. Si difieren en el indicador, quedan por revisar hasta que alguien elija.
+4. Dos registros con el mismo código en una medición son un repetido. Si dicen lo mismo se usa el primero. Si difieren en un dato que usa el indicador, quedan por revisar hasta que alguien elija.
 5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación.
 6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción.
 7. El rango no incluye el error de muestreo y Compás no estima el efecto causal.
+8. Un indicador es un porcentaje, un promedio o una razón de totales. Un porcentaje admite varias condiciones, unidas por "y" o por "o", y cualquiera admite un límite de la base.
+9. Una pregunta que no correspondía hacer no se cumple y tampoco falta. En un promedio, ese registro queda fuera de la base.
+10. En un promedio o una razón, el dato que falta va del mínimo al máximo de su variable. Si uno de los dos no existe, el rango no se da.
+11. Una fuente entra en un indicador si trae todas sus preguntas. Resultados nombra las que no entran y lo que les falta.
+12. Un indicador a medio definir no detiene a los demás.
+13. Una variable que no usa ningún indicador, cruce ni condición queda fuera del formulario y de la base.
 
 Reglas del informe (`dominio/medicion/informe.js`):
 
@@ -35,9 +43,16 @@ Reglas del informe (`dominio/medicion/informe.js`):
 2. La meta figura como "Alcanzada, por confirmar" si los datos por revisar podrían dejar la cifra por debajo.
 3. Cada gráfico lleva la base de cada categoría. Con menos de 5 registros con dato, el informe lo advierte.
 4. Un cruce largo se parte en varios gráficos. Ninguna categoría se omite.
-5. Las oraciones con cifras salen de una plantilla fija. El resto lo escribe el equipo. Un archivo recuerda con qué datos y textos se hizo, y pasa a "Desactualizado" si cambian.
+5. La tabla de seguimiento da dos cuentas distintas: el porcentaje de la meta (última cifra entre la meta) y el avance hacia la meta (regla 1).
+6. Con dos grupos, el informe da la diferencia entre sus cambios y su rango. No afirma su causa.
+7. El anexo del Word muestra las 10 decisiones que más mueven la cifra y la que habría con otra respuesta.
+8. Las oraciones con cifras salen de una plantilla fija. El resto lo escribe el equipo. Un archivo recuerda con qué datos y textos se hizo, y pasa a "Desactualizado" si cambian.
 
-Límites de esta versión: un indicador por estudio, calculado como porcentaje de una pregunta de una sola opción. Sin saltos entre preguntas ni indicadores compuestos. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. Los tramos, opciones y nombres se fijan antes de cargar datos.
+Límites de esta versión: el informe muestra un indicador a la vez y está pensado para porcentajes. Sin secciones ni preguntas de opción múltiple. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. Los tramos, opciones y nombres se fijan antes de cargar datos.
+
+Plantilla para responsables (`datos/plantilla.js`): sale del estándar, con listas de respuestas y los códigos del padrón. Quien la llena solo necesita Excel. Al volver, la app reconoce la fuente, su medición y sus columnas. Los avisos de la plantilla no impiden escribir otra cosa: eso llega a Revisión.
+
+Actualización de una fuente (`dominio/medicion/actualizar.js`): dos filas son la misma si son idénticas o tienen el mismo código. Se conserva la decisión cuyo valor original no cambió. Antes de aplicar se ve cuántos registros entran, cambian y salen.
 
 Datos personales: Entregas busca correos, teléfonos, ubicaciones, números de 8 a 12 cifras, códigos de caso y posibles nombres en los textos que salen (`dominio/medicion/personales.js`). Se retiran del archivo, salvo lo que la persona conserve. La búsqueda es por forma: un nombre suelto o en minúsculas puede pasar.
 
@@ -81,11 +96,11 @@ Si se cambia algo en `src/`, hay que construir antes de probar. Trabajar en una 
 
 ```
 src/
-  dominio/medicion/  línea base: estandar.js, ordenar.js, indicador.js y entregas.js
+  dominio/medicion/  línea base: estandar.js (modelo y definición), editar.js (cambios), evaluar.js (condiciones en un registro), ordenar.js, indicador.js, xlsform.js y entregas.js
   dominio/       reglas de la ficha, sin interfaz: ficha.js (validación), evaluar.js (puntaje), registros.js (repetidos, correcciones), resumen.js
   datos/         fuentes.js (empareja columnas), ficha-xlsx.js, xlsx.js, csv.js, kobo.js (interpreta la exportación), xlsform.js, almacen.js, descargas.js, resultados-xlsx.js
   estado/        tienda.js: trabajo guardado, avisos y deshacer
-  modulos/       una pantalla por archivo; las de línea base, en medicion/. reporte/documento.js genera el reporte como HTML
+  modulos/       una pantalla por archivo; las de línea base, en medicion/. el mapa, la frase y el formulario, en medicion/constructor/. reporte/documento.js genera el reporte como HTML
   ui/            botones, campos, panel, regla de puntaje y recorrido de ayuda
   textos/        formatos, estados y pasos de ayuda
   estilos/       tokens.css tiene todos los colores y medidas
@@ -128,7 +143,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 - Pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
 - Se alteró el cálculo a propósito en cuatro lugares y las pruebas lo detectaron.
 - Los dos XLSForm pasan pyxform y ODK Validate.
-- LibreOffice recalcula el expediente y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia.
+- LibreOffice recalcula las 192 fórmulas del expediente de ejemplo y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia.
 - `npm run revisar` no encuentra fallas en ninguna vista, en 5 tamaños de Chromium.
 - El Word y el PowerPoint cumplen el esquema de Office Open XML y se revisaron en imágenes con LibreOffice, que no dibuja la línea entre los puntos del gráfico del Word.
 - Las pantallas se revisaron en imágenes de 1440, 1024 y 360 px de ancho, y el reporte en hojas A4.

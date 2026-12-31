@@ -31,16 +31,17 @@ test("estudio: aceptar propuestas con autor, elegir un repetido, deshacer y reti
 });
 test("estudio: cambiar la cuenta muestra la cifra con la definición fijada", async () => {
   const a = await abrirApp({ hash: "#estandar" });
-  a.d.querySelectorAll(".opciones-editor input[type=checkbox]")[2].click(); await a.espera();
-  assert.match(a.texto(".columna--fija"), /Después cambió: cuenta/); await a.pulsar("Resultados");
+  await a.pulsar(/Tratamiento del agua: Hierve, Clora o Filtra/); a.d.querySelectorAll(".globo input[type=checkbox]")[2].click(); await a.espera(); await a.pulsar("Listo");
+  assert.match(a.texto(".detalle"), /Después de fijarla cambió:.*beben: cuenta\. Antes: .*"Filtra"/); await a.pulsar("Resultados");
   assert.match(a.texto(".cifra"), /60\.0/); assert.match(a.texto("main"), /Con la definición fijada, la cifra sería 70\.0/);
   sin(a); a.w.close();
 });
 test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", async () => {
   const a = await abrirApp({ hash: "#entregas" });
   await a.pulsar("Crear estudio"); await a.pulsar("Crear estudio", a.d.querySelector("dialog")); assert.match(a.texto("h1"), /Estándar/);
-  await a.escribir("Nombre del indicador", "Escuelas con botiquín"); await a.escribir("Registro, en singular", "escuela"); await a.escribir("Registro, en plural", "escuelas");
-  const r = a.d.querySelector('[aria-label="Respuesta del indicador"]'); await a.escribir("Pregunta", "¿La escuela tiene botiquín?", r); r.querySelector("input[type=checkbox]").click(); await a.espera();
+  await a.escribir("Registro, en singular", "escuela"); await a.escribir("En plural", "escuelas");
+  await a.pulsar("Indicador sin nombre"); await a.escribir("Indicador", "Escuelas con botiquín"); await a.pulsar(/sin definir/, a.d.querySelector(".detalle")); a.d.querySelector(".globo input[type=checkbox]").click(); await a.espera(); await a.pulsar("Listo");
+  a.d.querySelector(".nodo--variable:nth-child(2) .nodo__cuerpo").click(); await a.espera(); await a.escribir("Pregunta", "¿La escuela tiene botiquín?"); await a.pulsar("Cerrar el detalle");
   assert.equal(a.d.querySelector(".errores"), null);
   await a.escribir("Persona responsable", "Ana"); await a.pulsar("Fijar definición"); assert.equal(estudio(a).fijada.conDatos, false);
   await a.pulsar("Fuentes");
@@ -56,9 +57,9 @@ test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", 
 });
 test("estudio: un nombre de variable repetido se rechaza y no se guarda", async () => {
   const a = await abrirApp({ hash: "#entregas" }); await a.pulsar("Crear estudio"); await a.pulsar("Crear estudio", a.d.querySelector("dialog"));
-  const r = a.d.querySelector('[aria-label="Respuesta del indicador"]'), salir = async () => { a.campo("Variable en la base", r).dispatchEvent(new a.w.FocusEvent("focusout", { bubbles: true })); await a.espera(); };
-  await a.escribir("Variable en la base", "codigo", r); await salir(); assert.match(r.textContent, /Ya hay una variable con ese nombre/); assert.equal(estudio(a).variables[1].id, "respuesta");
-  await a.escribir("Variable en la base", "codigo_agua", r); await salir(); assert.equal(estudio(a).variables[1].id, "codigo_agua"); assert.equal(estudio(a).indicador.variable, "codigo_agua");
+  a.d.querySelector(".nodo--variable:nth-child(2) .nodo__cuerpo").click(); await a.espera(); const r = a.d.querySelector(".detalle"), salir = async () => { a.campo("Columna en la base", r).dispatchEvent(new a.w.FocusEvent("focusout", { bubbles: true })); await a.espera(); };
+  await a.escribir("Columna en la base", "codigo", r); await salir(); assert.match(r.textContent, /Ya hay una variable con ese nombre/); assert.equal(estudio(a).variables[1].id, "respuesta");
+  await a.escribir("Columna en la base", "codigo_agua", r); await salir(); assert.equal(estudio(a).variables[1].id, "codigo_agua"); assert.equal(estudio(a).indicadores[0].cond[0].v, "codigo_agua");
   sin(a); a.w.close();
 });
 test("estudio: el trabajo guardado con el nombre anterior se abre y conserva su ficha", async () => {
@@ -79,6 +80,6 @@ test("estudio: al resolver un dato el foco pasa al siguiente, y retirar una fuen
   await a.pulsar("Fuentes"); await a.pulsar("Retirar Encuesta de otra oficina"); assert.match(a.texto(".emergente"), /con 3 decisiones/); sin(a); a.w.close();
 });
 test("estudio: otra pestaña actualiza el trabajo abierto", async () => {
-  const a = await abrirApp({ hash: "#estandar" }); await a.escribir("Estudio", "Uno"); const t = JSON.parse(a.w.localStorage.getItem("compas.trabajo")); t.estudio.nombre = "Desde otra pestaña";
-  a.w.dispatchEvent(new a.w.StorageEvent("storage", { key: "compas.trabajo", newValue: JSON.stringify(t) })); await a.espera(); assert.equal(a.campo("Estudio").value, "Desde otra pestaña"); assert.match(a.texto(".emergente"), /otra pestaña/); sin(a); a.w.close();
+  const a = await abrirApp({ hash: "#estandar" }); await a.escribir("Nombre", "Uno"); const t = JSON.parse(a.w.localStorage.getItem("compas.trabajo")); t.estudio.nombre = "Desde otra pestaña";
+  a.w.dispatchEvent(new a.w.StorageEvent("storage", { key: "compas.trabajo", newValue: JSON.stringify(t) })); await a.espera(); assert.equal(a.campo("Nombre").value, "Desde otra pestaña"); assert.match(a.texto(".emergente"), /otra pestaña/); sin(a); a.w.close();
 });

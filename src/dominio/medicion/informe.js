@@ -2,10 +2,11 @@
 //
 // avance hacia la meta = (última - primera) / (meta - primera). Con mediciones no comparables no hay cambio ni avance.
 import { redondear } from "../util.js";
-import { cambiosDesdeFijada, conIndicador, cuenta, enFormulario, enLista, identificacion, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, usoDe } from "./estandar.js";
+import { MEDICIONES, cambiosDesdeFijada, conIndicador, cuenta, enFormulario, enLista, identificacion, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, usoDe } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { valorDe } from "./evaluar.js";
-import { avance, calcular, contraFijada, crucesDe, cruzar, deMedicion, equivalencia, medicionesConDatos } from "./indicador.js";
+import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectos, equivalencia, medicionesConDatos } from "./indicador.js";
+import { buscador, retirador } from "./personales.js";
 
 /** Partes que escribe el equipo. */
 export const TEXTOS = [
@@ -14,7 +15,7 @@ export const TEXTOS = [
   { id: "conclusiones", nombre: "Conclusiones" }, { id: "recomendaciones", nombre: "Recomendaciones" },
 ];
 /** Partes del equipo que usa cada archivo. */
-export const USA = { word: TEXTOS.map((t) => t.id), presentacion: ["conclusiones", "recomendaciones"] };
+export const USA = { word: TEXTOS.map((t) => t.id), resumen: ["resumen", "conclusiones", "recomendaciones"], presentacion: ["conclusiones", "recomendaciones"], seguimiento: ["comentario"] };
 export const textosDe = (e) => Object.fromEntries(TEXTOS.map((t) => [t.id, String(e.informe?.textos?.[t.id] ?? "").trim()]));
 export const faltanTextos = (e, archivo) => { const t = textosDe(e); return TEXTOS.filter((x) => USA[archivo].includes(x.id) && !t[x.id]); };
 
@@ -44,8 +45,8 @@ export function informe(x, orden) {
   const cambio = comparable ? b.cifra - a.cifra : null, logro = comparable ? avanceMeta(a.cifra, b.cifra, meta) : null;
   const vacia = { si: 0, conDato: 0, cifra: null };
   const cruces = crucesDe(e).map((c) => {
-    const tablas = (dos ? [a, b] : [a]).map((m) => cruzar(e, orden, m.id, c.id)), nombres = [...new Set(tablas.flat().map((x) => x.nombre))];
-    const filas = nombres.filter((x) => x !== null).map((x) => ({ nombre: x, valores: tablas.map((t) => t.find((f) => f.nombre === x) ?? vacia) })).filter((f) => f.valores.some((v) => v.cifra !== null));
+    const de = ms.map((m) => cruzar(e, orden, m.id, c.id)), tablas = dos ? [de[0], de.at(-1)] : [de[0]], nombres = [...new Set(de.flat().map((x) => x.nombre))];
+    const filas = nombres.filter((x) => x !== null).map((x) => ({ nombre: x, valores: tablas.map((t) => t.find((f) => f.nombre === x) ?? vacia), todos: de.map((t) => t.find((f) => f.nombre === x) ?? vacia) })).filter((f) => f.valores.some((v) => v.cifra !== null));
     return { ...c, filas, sinCategoria: tablas.map((t) => t.find((f) => f.nombre === null)?.conDato ?? 0) };
   }).filter((c) => c.filas.length);
 
@@ -59,9 +60,14 @@ export function informe(x, orden) {
   const lado = meta === null || !b.pendientes || (b.minimo >= meta) === (b.maximo >= meta) ? null : b.cifra >= meta ? "por debajo de" : "en";
   const estadoMeta = meta === null ? "" : b.cifra >= meta ? (lado ? "Alcanzada, por confirmar" : "Alcanzada") : logro === null ? "" : logro <= 0 ? "Sin avance" : `${redondear(logro, 0)}\u00a0% de avance`;
 
+  const quitar = retirador(e, orden, new Map()); // los nombres de fuentes pueden traer un dato personal
   const p = principal(e), id = identificacion(e), f = e.fijada, cambios = cambiosDesdeFijada(e);
   const deterioro = ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${n1(m.pendientes, `${uno} por revisar`, `${varios} por revisar`)}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra quedaría entre ${pc(m.minimo)} y ${pc(m.maximo)}.`);
-  const limitaciones = [...deterioro, ...(lado ? [`${b.nombre}: con los datos por revisar, la cifra podría quedar ${lado} la meta${lado === "en" ? " o por encima" : ""}.`] : []), ...(comparacion?.razones ?? []).map((r) => `${r.texto}.`),
+  // La diferencia entre los cambios de dos grupos describe los datos. No estima un efecto causal
+  const c2 = comparable ? comparar(e, orden, a.id, b.id) : null, grupos = c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre } : null;
+  // Decisiones de Revisión que cambiarían la cifra si hubieran sido otras, primero las que más la mueven
+  const decisiones = ms.flatMap((m) => efectos(e, orden, m.id).map((x) => ({ medicion: m.nombre, nombre: x.tipo === "repetido" ? "Registro repetido" : quitar(x.nombre), fuente: quitar(x.fuente), elegido: quitar(x.elegido), registros: x.registros, cifra: m.cifra, minimo: x.minimo, maximo: x.maximo, mueve: x.mueve }))).sort((x, y) => y.mueve - x.mueve);
+  const limitaciones = [...deterioro, ...(lado ? [`${b.nombre}: con los datos por revisar, la cifra podría quedar ${lado} la meta${lado === "en" ? " o por encima" : ""}.`] : []), ...(comparacion?.razones ?? []).map((r) => quitar(`${r.texto}.`)),
     ...(!f ? ["La definición del indicador no se fijó antes de cargar los datos."] : f.conDatos ? ["La definición del indicador se fijó con datos ya cargados."] : []),
     ...(cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => { const c = contraFijada(e, m.id); return c && c.cifra !== null ? ` ${m.nombre}, con la definición fijada: ${pc(c.cifra)}.` : ""; }).join("")}`] : []),
     ...(e.padron.length ? ms.map((m) => [m, avance(e, orden, m.id)]).filter(([, v]) => v.faltan.length).map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno} previsto`, `${varios} del padrón`)}.`) : []),
@@ -72,12 +78,19 @@ export function informe(x, orden) {
   return {
     estudio: e.nombre, autor: e.revisor || "", tipo: dos ? `Informe de ${a.nombre.toLowerCase()} y ${b.nombre.toLowerCase()}` : `Informe de ${a.nombre.toLowerCase()}`, ejemplo: Boolean(e.ejemplo),
     indicador: nombre, uno, varios, pregunta: p.pregunta, cuenta: `${cuenta(e)}.`, meta, mediciones: ms, primera: a, ultima: b, dos, cambio, avance: logro, estadoMeta, comparacion,
-    distribucion: (dos ? [a, b] : [a]).map((m) => ({ nombre: m.nombre, partes: distribucion(e, orden, m.id) })), cruces, oraciones, limitaciones, textos: textosDe(e),
+    grupos, decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length },
+    distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e, orden, m.id) })), cruces, oraciones, limitaciones, textos: textosDe(e),
     definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e)}.`], ["Pregunta", p.pregunta], ["Meta", meta === null ? "Sin meta" : `${meta}\u00a0%`], ["Definición", f ? `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"]],
     fijadaEl: f?.fecha ?? "",
-    fuentes: e.fuentes.map((x) => ({ nombre: x.nombre, medicion: nombreMedicion(x.medicion), registros: x.filas.length, cargada: x.cargada })),
+    fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), registros: x.filas.length, cargada: x.cargada })),
     variables: enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.pregunta, valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
   };
+}
+
+/** Posibles datos personales en los textos del equipo: { id del texto: [lo encontrado] }. Se avisan y no se cambian. */
+export function personalesEnTextos(e, orden) {
+  const buscar = buscador(e, orden), t = textosDe(e);
+  return Object.fromEntries(TEXTOS.map((x) => [x.id, [...new Set(buscar(t[x.id]).map((h) => h.texto))]]).filter(([, l]) => l.length));
 }
 
 /** Constancia de un archivo generado: con qué estudio y con qué textos se hizo. */

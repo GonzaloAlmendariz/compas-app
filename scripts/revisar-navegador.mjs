@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
-const TODAS = ["", "#indicador-cierre", "#estandar", "#estandar-formulario >> text=XLSForm", "#estandar-padron", "#fuentes", "#decisiones >> summary", "#decisiones >> text=Aceptar 5 propuestas", "#entregas >> text=Descargar expediente", "#base", "#entregas", "#entregas-informes", "#entregas-informes >> text=PowerPoint", "#entregas-informes >> text=Descargar informe", "#entregas >> text=Crear estudio", "#resultados", "#resultados >> tbody .fila__nombre", "#revision", "#regiones", "#ficha", "#archivo"];
+const TODAS = ["", "#indicador-cierre", "#indicador-cierre >> .indicadores li:last-child button", "#estandar", "#estandar >> .nodo__titulo", "#estandar >> .nodo--variable:nth-child(5) .nodo__cuerpo", "#estandar >> .nodo--indicador .toma .ranura", "#estandar >> .nodo--variable:nth-child(6) .puerto", "#estandar-formulario", "#estandar-formulario >> .reactivo:nth-child(2) .reactivo__texto", "#estandar-formulario >> text=XLSForm", "#estandar-padron", "#fuentes", "#fuentes >> text=Agregar fuente prevista", "#decisiones >> summary", "#decisiones >> text=Aceptar 5 propuestas", "#entregas >> text=Descargar expediente", "#base", "#entregas", "#entregas-informes", "#entregas-informes >> text=Resumen", "#entregas-informes >> text=Presentación", "#entregas-informes >> text=Seguimiento", "#entregas-informes >> text=Descargar informe", "#entregas >> text=Crear estudio", "#resultados", "#resultados >> tbody .fila__nombre", "#revision", "#regiones", "#ficha", "#archivo"];
 const servidor = createServer((_, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(readFileSync(new URL("../publicado/app.html", import.meta.url))); }).listen(0, "127.0.0.1");
 await new Promise((ok) => servidor.once("listening", ok));
 const base = `http://127.0.0.1:${servidor.address().port}/`, rutas = process.argv.length > 2 ? process.argv.slice(2) : TODAS;
@@ -78,7 +78,7 @@ const asentar = (pagina) => pagina.waitForFunction(() => document.querySelector(
 
 async function revisarRecorrido(pagina) { // cada paso encuentra su elemento y el globo cabe sin taparlo
   const boton = pagina.locator("[data-recorrido]:visible").first(), pie = pagina.locator(".recorrido footer span"), fallas = [];
-  if (!(await boton.count()) || (await boton.evaluate((e) => e.closest("[inert]") || document.querySelector("dialog[open]")))) return fallas;
+  if (!(await boton.count()) || (await boton.evaluate((e) => e.closest("[inert]") || document.querySelector("dialog[open], .globo")))) return fallas; // con un globo abierto, el fondo no responde
   const previstos = Number(await boton.getAttribute("data-pasos"));
   await boton.click({ timeout: 1000 }).catch(() => fallas.push('El botón "?" no responde'));
   const vistos = Number((await pie.innerText({ timeout: 1000 }).catch(() => "0")).match(/\d+$/)[0]);
