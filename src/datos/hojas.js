@@ -4,7 +4,7 @@ import { medicionDe } from "../dominio/medicion/estandar.js";
 
 const letra = (i) => { let s = ""; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
 const llenas = (f) => f.filter((x) => limpio(x)).length;
-const TOTAL = /^(sub)?total(es)?\b|^(suma|promedio)( total| general)?:?$/;
+export const TOTAL = /^(sub)?total(es)?\b|^(suma|promedio)( total| general)?:?$/;
 
 /** Los nombres de las variables, para reconocerlos al inicio de un título. */
 export const nombresDe = (e) => e.variables.map((v) => clave(v.nombre)).filter(Boolean);
@@ -34,7 +34,7 @@ export function filaDeEncabezado(e, filas) {
 }
 
 export const DE_BLOQUE = "Título de cada bloque";
-const LUGAR = /^(region|provincia|distrito|comunidad|localidad|zona|sede|barrio|sector|cuenca|municipio|red|ugel|institucion|escuela|grupo)$/;
+export const LUGAR = /^(region|provincia|distrito|comunidad|localidad|zona|sede|barrio|sector|cuenca|municipio|red|ugel|institucion|escuela|grupo)$/;
 /** "DISTRITO: El Carmen" y "DISTRITO: Los Olivos" dicen de qué trata el título: { nombre: "Distrito", valor: (t) => "El Carmen" } */
 function deQueTrata(titulos) {
   const partir = (t) => { const x = /^([^:]{3,40}?)\s*:\s*(\S.*)$/.exec(limpio(t)) ?? /^(\S+)\s+(\S.*)$/.exec(limpio(t)); return x && (limpio(t).includes(":") || LUGAR.test(clave(x[1]))) ? [x[1], x[2]] : null; };
