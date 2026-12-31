@@ -5,7 +5,7 @@
 // Si el español cambia después, la traducción queda por revisar. Un texto sin traducir sale en español.
 import { clave, limpio } from "../util.js";
 import { codigosSinDato, enFormulario, nombreVariable, seccionDe } from "./estandar.js";
-import { controlesDe } from "./control.js";
+import { enSuLugar } from "./control.js";
 import { enUso } from "./repeticiones.js";
 import { AVISOS, avisosEnUso, formatoDe, partesPerdidas } from "./avisos.js";
 import { laQuePide } from "./especificar.js";
@@ -33,17 +33,19 @@ export function textosDe(e) {
   const deRepeticion = (r) => { anadir(`${r.id}/uno`, "Lo que se repite", r.uno, r, "uno", (f) => en("repeticiones", r.id, f));
     for (const p of r.preguntas) { for (const [campo, lugar] of [["pregunta", `Pregunta por cada ${limpio(r.uno)}`], ["ayuda", `Ayuda de "${nombreVariable(p)}"`]]) anadir(`${p.id}/${campo}`, lugar, p[campo], p, campo, (f) => dentroDe(r, p.id, f));
       for (const o of p.opciones ?? []) anadir(`${p.id}/${o.valor}`, `Opción de "${nombreVariable(p)}"`, o.rotulo, o, "rotulo", (f) => dentroDe(r, p.id, (z) => ({ ...z, opciones: z.opciones.map((w) => (w.valor === o.valor ? f(w) : w)) }))); } };
-  const repite = enUso(e), deControl = (al) => { for (const c of controlesDe(e, al)) { for (const [campo, lugar] of [["pregunta", "Dato de control"], ["ayuda", "Ayuda de un dato de control"]]) anadir(`${c.id}/${campo}`, lugar, c[campo], c, campo, (f) => en("control", c.id, f));
+  const repite = enUso(e), lugar = enSuLugar(e), deControl = (al, de) => { for (const c of lugar(al, de)) { for (const [campo, lugar] of [["pregunta", "Dato de control"], ["ayuda", "Ayuda de un dato de control"]]) anadir(`${c.id}/${campo}`, lugar, c[campo], c, campo, (f) => en("control", c.id, f));
     for (const o of c.opciones ?? []) anadir(`${c.id}/${o.valor}`, "Opción del consentimiento", o.rotulo, o, "rotulo", (f) => en("control", c.id, (z) => ({ ...z, opciones: z.opciones.map((w) => (w.valor === o.valor ? f(w) : w)) }))); } };
   deControl("inicio");
   for (const v of enFormulario(e)) {
     const s = seccionDe(e, v), n = nombreVariable(v);
     if (s && !vistas.has(s)) { vistas.add(s); anadir(`${s.id}/seccion`, "Sección", s.nombre, s, "nombre", (f) => en("secciones", s.id, f)); }
     if (v.clase === "calculada" || v.resume) continue;
+    deControl("antes", v.id);
     anadir(`${v.id}/pregunta`, "Pregunta", v.pregunta, v, "pregunta", (f) => en("variables", v.id, f));
     anadir(`${v.id}/ayuda`, `Ayuda de "${n}"`, v.ayuda, v, "ayuda", (f) => en("variables", v.id, f));
     for (const o of v.opciones ?? []) anadir(`${v.id}/${o.valor}`, `Opción de "${n}"`, o.rotulo, o, "rotulo", (f) => en("variables", v.id, (z) => ({ ...z, opciones: z.opciones.map((w) => (w.valor === o.valor ? f(w) : w)) })));
     repite.filter((r) => r.veces === v.id).forEach(deRepeticion);
+    deControl("tras", v.id);
   }
   deControl("final");
   for (const r of vigentes(e).filter((x) => !x.dePorcentaje && !x.deFechas && x.tipo !== "pertenece")) anadir(`${r.id}/mensaje`, "Mensaje de una regla", mensajeDe(e, r), r, "mensaje", (f) => en("reglas", r.id, f));

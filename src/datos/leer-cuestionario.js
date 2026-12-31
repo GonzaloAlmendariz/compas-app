@@ -3,6 +3,7 @@
 // reconoce se dice y no se inventa. El resultado tiene la misma forma que el de un XLSForm (leer-xlsform.js).
 import { clave, idDesde, limpio, plural } from "../dominio/util.js";
 import { conSaltos, enLista, RESERVADOS, saltosDe } from "../dominio/medicion/estandar.js";
+import { ubicar } from "../dominio/medicion/control.js";
 import { leerFecha } from "../dominio/medicion/fechas.js";
 
 const NUMERO = /^(?:p(?:regunta)?\s*\.?\s*(?:n[.°º]*\s*)?)?(\d{1,3}(?:\.\d{1,2})?)\s*(?:[.)\-:–°]+\s*|\s+)(?=\S)/i;
@@ -114,7 +115,7 @@ export function leerCuestionario(lineas) {
 
 /** De lo reconocido a variables, datos de control y condiciones. */
 function armar({ preguntas, secciones, omitidas, titulo, cuadros = [] }) {
-  const usados = [], out = [], control = []; let codigo = null;
+  const usados = [], out = []; let codigo = null;
   for (const q of preguntas) {
     const previa = /^si\s+(?:(?:la\s+respuesta|su\s+respuesta)\s+(?:es|fue)|respondi[oó]|contest[oó]|es)\s+([^,¿]+),?\s*(¿.+)$/iu.exec(q.texto); if (previa) { q.condiciones.push(`Si respondió ${previa[1].trim()}`); q.texto = previa[2].replace(/^¿(\p{Ll})/u, (x, l) => `¿${l.toUpperCase()}`); }
     const texto = limpio(q.texto), ayuda = limpio(q.ayudas.join(" ")), avisos = [...q.avisos], comun = () => ({ id: nombrar(texto, usados), nombre: "", pregunta: texto, ayuda, ...(q.seccion && { seccion: q.seccion.id }) });
@@ -127,18 +128,19 @@ function armar({ preguntas, secciones, omitidas, titulo, cuadros = [] }) {
     else if (!q.fecha && (CUANTO.test(texto) || DE_NUMERO.test(texto) || ((q.cifras || q.limites) && !/fecha/i.test(texto)))) {
       const edad = /\bedad\b|a[nñ]os\s+cumplidos/i.test(texto), u = /cu[aá]nt[oa]s\s/i.test(texto) ? CUANTO.exec(texto)?.[1] : "", maximo = edad ? 110 : PLAZOS.find(([x]) => x.test(texto))?.[1] ?? (q.cifras ? 10 ** Math.min(q.cifras, 9) - 1 : 9999), r = q.limites, [de, a] = r ?? [0, maximo];
       if (!r) avisos.push(`No decía límites. Se propone de ${de} a ${a}`); q.v = { ...comun(), clase: "entero", minimo: de, maximo: a, unidad: q.unidad ?? (edad ? "años" : u && !VACIAS.has(clave(u)) && !/^(tiempo|dinero|veces)$/i.test(u) ? u.toLowerCase() : ""), tramos: [de] };
-    } else { const c = comun(), clase = q.fecha || /\bfecha\b/i.test(texto) ? "fecha" : "texto"; control.push({ id: c.id, clase, pregunta: texto.replace(/\s*:$/, ""), ayuda, al: out.length ? "final" : "inicio", obligatorio: false, avisos: q.condiciones.length ? ["Tenía una condición y aquí se pide siempre"] : [] }); continue; }
+    } else { const c = comun(), clase = q.fecha || /\bfecha\b/i.test(texto) ? "fecha" : /\bhora\b/i.test(texto) && /^(?:¿?\s*a\s+qu[eé]\s+)?hora\b/i.test(texto) ? "hora" : "texto"; q.c = { id: c.id, clase, pregunta: texto.replace(/\s*:$/, ""), ayuda, obligatorio: false, avisos: [] }; continue; }
     out.push({ variable: q.v, avisos });
   }
-  const conV = preguntas.filter((q) => q.v), de = (n) => conV.find((q) => q.n && Number(q.n) === Number(n)), avisar = (q, t) => out.find((p) => p.variable === q.v).avisos.push(t), abren = new Map(conV.map((q) => [q, []]));
+  const conV = preguntas.filter((q) => q.v), todas = preguntas.filter((q) => q.v || q.c), de = (n) => conV.find((q) => q.n && Number(q.n) === Number(n)), avisar = (q, t) => out.find((p) => p.variable === q.v).avisos.push(t), abren = new Map(todas.map((q) => [q, []]));
   // "No, pase a la 8": las que están en medio se hacen con las demás respuestas
-  conV.forEach((q, k) => {
+  conV.forEach((q) => {
+    const k = todas.indexOf(q);
     const van = (o) => /^sección /.test(o.salta), a = (o) => (/ siguiente$/.test(o.salta) ? secciones.indexOf(q.seccion) + 1 : secciones.findIndex((s) => s.marca === o.salta.slice(8)));
-    const saltan = q.opciones.filter((o) => o.salta && !(van(o) && a(o) < 0)), hasta = (o) => (van(o) ? conV.findIndex((x) => secciones.indexOf(x.seccion) >= a(o)) : conV.findIndex((x) => x.n && Number(x.n) >= Number(o.salta)));
+    const saltan = q.opciones.filter((o) => o.salta && !(van(o) && a(o) < 0)), hasta = (o) => (van(o) ? todas.findIndex((x) => secciones.indexOf(x.seccion) >= a(o)) : todas.findIndex((x) => x.n && Number(x.n) >= Number(o.salta)));
     for (const o of q.opciones) if (o.salta && van(o) && a(o) < 0) avisar(q, `Tenía un salto que no se leyó: "${o.rotulo}" pasa a la ${o.salta.replace(/ (\w+)$/, (_, m) => ` ${m.toUpperCase()}`)}, que no está`);
     if (!saltan.length) return;
     if (q.v.clase !== "opciones") return avisar(q, "Tenía saltos que no se pueden leer, porque admite varias respuestas");
-    conV.slice(k + 1).forEach((x, j) => { const fuera = saltan.filter((o) => { const h = hasta(o); return h < 0 || k + 1 + j < h; }); if (fuera.length && fuera.length < q.opciones.length) abren.get(x).push({ v: q.v.id, vals: q.v.opciones.filter((o) => !fuera.some((f) => f.rotulo === o.rotulo)).map((o) => o.valor) }); });
+    todas.slice(k + 1).forEach((x, j) => { const fuera = saltan.filter((o) => { const h = hasta(o); return h < 0 || k + 1 + j < h; }); if (fuera.length && fuera.length < q.opciones.length) abren.get(x).push({ v: q.v.id, vals: q.v.opciones.filter((o) => !fuera.some((f) => f.rotulo === o.rotulo)).map((o) => o.valor) }); });
   });
   /** "Solo si la respuesta 2 es "Sí" o la respuesta 3 es 5 o más". { lista, alguna } o null */
   const leerSi = (t, antes) => {
@@ -150,6 +152,7 @@ function armar({ preguntas, secciones, omitidas, titulo, cuadros = [] }) {
   };
   const poner = (x, textos, lista, aviso, antes) => { let alguna = false; const l = [...lista]; for (const t of textos) { const c = leerSi(t, antes); if (!c || (c.alguna && l.length) || (alguna && c.lista.length)) aviso(`No se pudo leer su condición: ${t}`); else { l.push(...c.lista.filter((y) => !l.some((z) => JSON.stringify(z) === JSON.stringify(y)))); alguna = c.alguna; } } return conSaltos(x, l, alguna); };
   for (const q of conV) { const p = out.find((x) => x.variable === q.v); p.variable = poner(q.v, q.condiciones, abren.get(q), (t) => p.avisos.push(t), conV.slice(0, conV.indexOf(q)).findLast((x) => x.v.clase !== "entero" && !x.condiciones.length)); }
+  for (const q of todas) if (q.c) q.c = poner(q.c, q.condiciones, abren.get(q), (t) => q.c.avisos.push(`${t}. Se pide siempre`), conV.filter((x) => preguntas.indexOf(x) < preguntas.indexOf(q)).findLast((x) => x.v.clase !== "entero" && !x.condiciones.length));
   const propias = secciones.filter((s) => out.some((p) => p.variable.seccion === s.id)).map(({ condiciones, marca: _, ...s }) => poner(s, condiciones, [], (t) => omitidas.push({ nombre: s.nombre, motivo: t })));
   // Un cuadro por integrante: sus columnas son preguntas que se repiten tantas veces como dice la pregunta anterior con una cantidad
   const repeticiones = cuadros.flatMap((c) => {
@@ -162,6 +165,8 @@ function armar({ preguntas, secciones, omitidas, titulo, cuadros = [] }) {
     for (const p of suyas) { cual[p.variable.id] = idDesde(p.variable.id, usados); usados.push(cual[p.variable.id]); }
     return [{ id, uno, varios, veces: cuantos.v.id, preguntas: suyas.map(({ variable: { tramos: _, seccion: __, ...v } }) => ({ ...conSaltos(v, saltosDe(v).map((y) => ({ ...y, v: cual[y.v] })), v.abren === "alguna"), id: cual[v.id] })) }];
   });
+  const deControl = secciones.map(({ condiciones, ...s }) => propias.find((x) => x.id === s.id) ?? (todas.some((q) => q.c && q.seccion?.id === s.id) ? poner(s, condiciones, [], (t) => omitidas.push({ nombre: s.nombre, motivo: t })) : s));
+  const control = ubicar(todas.map((q) => (q.v ? { v: q.v } : { c: saltosDe(q.c).length ? q.c : (({ si: _, ...c }) => c)(q.c), seccion: q.seccion?.id ?? null })), deControl);
   const sola = secciones[0] && !preguntas.some((q) => q.seccion === secciones[0]) ? secciones[0].nombre : "", nombre = titulo || sola; // un título sin preguntas es el del cuestionario
   return { indicadores: [], avisos: {}, nombre: nombre === nombre.toUpperCase() ? nombre.charAt(0) + nombre.slice(1).toLowerCase() : nombre, idiomas: [], secciones: propias, reglas: [], repeticiones, preguntas: out, control, codigo, omitidas };
 }

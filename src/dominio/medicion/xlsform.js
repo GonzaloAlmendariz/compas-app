@@ -161,11 +161,13 @@ function enUnIdioma(e, version) {
     else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", calculoX(e, v)]);
     for (const r of repite) if (r.veces === v.id) { const x = filasRepetidas(e, r, usados, choices); survey.push(...x.filas); for (const y of x.suma) sumas.set(...y); for (const y of x.faltan) sinSuma.set(...y); }
   };
-  const control = filasDeControl(e, usados); survey.push(...control.antes); choices.push(...control.opciones);
+  const control = filasDeControl(e, usados, (c, fuera) => (fuera ? condicionesDe(e, { ...c, seccion: variableDe(e, c.de)?.seccion }).map((y) => cumpleX(e, y)).join(" and ") : abre(c))); survey.push(...control.antes); choices.push(...control.opciones);
   for (const { seccion: s, variables } of bloques(e)) {
     if (s) { const n = idDesde(`s ${s.nombre}`, usados); usados.push(n); survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s), "", "", ""]); if (enUnaPantalla(e, s)) aspecto.set(survey.length - 1, enTabla(e, s) ? "table-list" : "field-list"); }
-    variables.forEach(pregunta);
+    const junta = s && enTabla(e, s); // una tabla solo lleva sus preguntas: lo demás va después de ella
+    for (const v of variables) { if (!junta) survey.push(...control.junto("antes", v.id)); pregunta(v); if (!junta) survey.push(...control.junto("tras", v.id)); }
     if (s) survey.push(["end_group", "", "", "", "", "", "", "", ""]);
+    if (junta) for (const v of variables) survey.push(...control.junto("antes", v.id, true), ...control.junto("tras", v.id, true));
   }
   survey.push(...control.despues);
   for (const i of e.indicadores) for (const c of calculosDe(e, i)) survey.push(["calculate", c.nombre, limpio(c.rotulo), "", "", "", "", "", c.expresion]);

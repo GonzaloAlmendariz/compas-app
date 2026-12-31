@@ -27,7 +27,7 @@ export function hojasDeFicha(e) {
     ...(repeticionesDe(e).length ? [{ nombre: "repetidas", anchos: [22, 18, 18, 24, 22, 14, 26, 50, 50, 10, 10, 14, 12, 20, 24, 30, 20, 30], filas: [["Grupo", "En singular", "En plural", "Se repite según", "Variable", "Tipo", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Unidad", "Decimales", "Código si no sabe", "Se pregunta según", "Con respuesta", "Basta una condición", "Edad por fecha de nacimiento"],
       ...repeticionesDe(e).flatMap((r) => r.preguntas.map((p) => [r.id, r.uno, r.varios, r.veces, p.id, CLASE[p.clase], p.nombre, p.pregunta, p.ayuda, p.minimo ?? "", p.maximo ?? "", p.unidad ?? "", p.decimales ? "Sí" : "", p.noSabe ?? "", ...segunDe(interior(r), p), bastaUna(p) ? "Sí" : "", p.nace ? `${TIEMPOS[p.nace.op]} hasta ${p.nace.hasta ?? ""}` : ""]))] }] : []),
     { nombre: "coherencia", anchos: [24, 20, 24, 24, 24, 60], filas: [["Variable", "Respuesta", "Debe ser", "Otra variable", "Otra respuesta", "Mensaje"], ...reglasDe(e).filter((r) => !faltaEnRegla(e, r)).map((r) => (r.tipo === "comparar" ? [r.a, "", COMPARA[r.op], r.b, "", r.mensaje] : [r.si.v, pide(e, r.si), "", r.debe.v, pide(e, r.debe), r.mensaje]))] },
-    { nombre: "control", anchos: [20, 18, 12, 60, 50, 12], filas: [["Dato", "Tipo", "Lugar", "Pregunta", "Ayuda", "Obligatorio"], ...controlesDe(e).map((c) => [c.id, CONTROLES[c.clase].nombre, c.al === "final" ? "Final" : "Inicio", c.pregunta, c.ayuda, c.obligatorio ? "Sí" : ""])] },
+    { nombre: "control", anchos: [20, 18, 24, 60, 50, 12, 24, 30, 20], filas: [["Dato", "Tipo", "Lugar", "Pregunta", "Ayuda", "Obligatorio", "Se pregunta según", "Con respuesta", "Basta una condición"], ...controlesDe(e).map((c) => [c.id, CONTROLES[c.clase].nombre, { final: "Final", antes: `Antes de ${c.de}`, tras: `Después de ${c.de}` }[c.al] ?? "Inicio", c.pregunta, c.ayuda, c.obligatorio ? "Sí" : "", ...segunDe(e, c), bastaUna(c) ? "Sí" : ""])] },
     ...(idiomasDe(e).length ? [hojaDeTextos(e)] : []),
   ];
 }
@@ -123,11 +123,12 @@ export function fichaDesdeHojas(hojas) {
     if (!op && !limpio(f.respuesta)) throw new Error(`${D} necesita una comparación (${Object.values(COMPARA).join(", ")}) o una respuesta en la fila de "${a}"`);
     return op ? { ...comun, tipo: "comparar", a, op, b } : { ...comun, tipo: "implica", si: condicion(a, f.respuesta), debe: condicion(b, f["otra respuesta"]) };
   });
+  const lugarEn = (t) => { const m = /^(antes|despues) de (\S+)$/.exec(clave(t)); return m ? { al: m[1] === "antes" ? "antes" : "tras", de: existe(m[2], 'La hoja "control"') } : { al: clave(t) === "final" ? "final" : "inicio" }; };
   const hojaC = de("control"), control = (hojaC ? filas(hojaC) : []).reduce((l, f) => {
     const clase = Object.keys(CONTROLES).find((k) => clave(CONTROLES[k].nombre) === clave(f.tipo));
     if (!clase) throw new Error(`La hoja "control" tiene un tipo que no se reconoce, "${limpio(f.tipo)}". Puede ser ${Object.values(CONTROLES).map((c) => c.nombre).join(", ")}`);
     const c = controlNuevo({ control: l, variables, indicadores }, clase);
-    return [...l, { ...c, id: limpio(f.dato) || c.id, pregunta: limpio(f.pregunta), ayuda: limpio(f.ayuda), al: clave(f.lugar) === "final" ? "final" : "inicio", obligatorio: afirma(f.obligatorio) }];
+    return [...l, { ...c, id: limpio(f.dato) || c.id, pregunta: limpio(f.pregunta), ayuda: limpio(f.ayuda), ...lugarEn(f.lugar), obligatorio: afirma(f.obligatorio), ...(limpio(f["se pregunta segun"]) && conSaltos({}, varias(limpio(f["se pregunta segun"]), f["con respuesta"], `La condición de "${limpio(f.pregunta)}"`), basta(f))) }];
   }, []);
   const hojaT = de("traducciones"), estudio = { nombre: campo.estudio ?? "", uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", secciones, variables, indicadores, reglas, ...(control.length && { control }), ...(repeticiones.length && { repeticiones }) };
   return hojaT ? traerTextos(estudio, hojaT).estudio : estudio;

@@ -7,7 +7,7 @@ import { enPasos } from "./pasos.js";
 import { choques, distinta } from "./de-estudio.js";
 import { consentimientoEn, sinConsentir } from "./consentimiento.js";
 import { desplegar, gruposDeNumero } from "./desplegar.js";
-import { consentimientoDe } from "../dominio/medicion/control.js";
+import { CONTROLES, consentimientoDe, lugarDe, ubicar } from "../dominio/medicion/control.js";
 import { enCitas, entreCorchetes } from "../dominio/medicion/citas.js";
 import { leerIdioma, traducir } from "../dominio/medicion/idiomas.js";
 import { esFecha, RESERVADOS, bastaUna, conSaltos, esNumero, enLista, nombreVariable, origenesDe, saltosDe, variablesDe } from "../dominio/medicion/estandar.js";
@@ -154,7 +154,7 @@ export function leerXlsform(hojas) {
     for (const v of con.filter((x) => x.ayuda === nota(x))) for (const [l, x] of Object.entries(v.idiomas ?? {})) if (x.ayuda && !avisosLeidos.nosabe?.idiomas?.[l]) avisosLeidos = { ...avisosLeidos, nosabe: traducir(avisosLeidos.nosabe ?? {}, l, "texto", x.ayuda.texto.replace(String(v.noSabe), "[código]"), AVISOS.nosabe) };
     for (const v of con) { const antes = v.idiomas ?? {}; v.ayuda = v.ayuda.slice(0, -nota(v).length).trim(); for (const [l, x] of Object.entries(antes)) if (x.ayuda) { const t = x.ayuda.texto, n = nota(v, l), y = traducir(v, l, "ayuda", v.ayuda ? (t.endsWith(n) ? t.slice(0, -n.length).trim() : t) : "", v.ayuda); if (y.idiomas) v.idiomas = y.idiomas; else delete v.idiomas; } }
   };
-  const control = [], DE_CONTROL = { text: "texto", date: "fecha", geopoint: "ubicacion", image: "foto", note: "nota" }; // no se calculan, y siguen en el formulario
+  const control = [], DE_CONTROL = Object.fromEntries(Object.entries(CONTROLES).filter(([k]) => k !== "consentimiento").map(([k, c]) => [c.tipo, k])); // no se calculan, y siguen en el formulario
   const omitir = (f, motivo) => omitidas.push({ nombre: enPrincipal(f, "label", idioma) || f.name || f.type, motivo });
   /** "Si ya respondió": con opciones, cualquiera de ellas. Con un número, desde su mínimo. */
   const respondio = (t, de = (n) => porNombre.get(n)) => { const m = RESPONDIO.exec(pelar(t)), v = m && de(m[1] ?? m[2]); return !v ? null : v.opciones ? [{ v: v.id, vals: v.opciones.filter((o) => !o.sinDato).map((o) => o.valor) }] : v.clase === "entero" ? [{ v: v.id, op: ">=", n: v.minimo }] : null; };
@@ -274,7 +274,7 @@ export function leerXlsform(hojas) {
       // "Otro, ¿cuál?": un texto que se abre con una sola respuesta que dice "otro"
       const c = clase === "text" && f.relevant && leerCondicion(f.relevant, (n) => porNombre.get(n)), suya = c?.vals?.length === 1 && leidas.find((x) => x.variable.id === c.v)?.variable, o = suya && !suya.opciones.some((x) => x.especifica) && suya.opciones.find((x) => x.valor === c.vals[0] && (f.name === `${suya.id}_otro` || /(^|[^a-z])(otr[oa]s?|other)([^a-z]|$)|especif|specify/.test(clave(`${x.rotulo} ${x.original} ${pregunta}`))));
       if (o) { Object.assign(o, { especifica: true }, f.name !== `${suya.id}_otro` && { campo: f.name }); usados.push(id); leerAviso(f, "especifica", (l) => ({ respuesta: o.idiomas?.[l]?.rotulo?.texto || o.rotulo }), "label"); continue; }
-      if (DE_CONTROL[clase] && pregunta) { usados.push(id); control.push({ original: f.name, ...conIdiomas({ id, pregunta, ayuda }, f, { pregunta: "label", ayuda: "hint" }), clase: DE_CONTROL[clase], al: leidas.length ? "final" : "inicio", obligatorio: /^(yes|true)/i.test(f.required ?? ""), avisos: f.relevant ? ["Tenía una condición y aquí se pide siempre"] : [] }); continue; }
+      if (DE_CONTROL[clase] && pregunta) { usados.push(id); const suyos = [], abre = condicion(f.relevant, suyos, "de este dato, que se pide siempre"); control.push({ original: f.name, ...conIdiomas({ id, pregunta, ayuda }, f, { pregunta: "label", ayuda: "hint" }), clase: DE_CONTROL[clase], sigueA: leidas.at(-1)?.variable, seccion: grupo?.seccion?.id ?? null, obligatorio: /^(yes|true)/i.test(f.required ?? ""), ...(abre.cond.length && conSaltos({}, abre.cond, abre.alguna)), avisos: suyos }); continue; }
       omitir(f, MOTIVO[clase] ?? `Tipo "${clase}"`); continue;
     }
     if (v.clase === "entero" && !v.fecha && f.constraint) { const n = leerNoSabe(f.constraint); if (n !== null && (n < v.minimo || n > v.maximo)) v.noSabe = n; const mas = leerNoSabes(f.constraint).slice(1); if (mas.length) avisos.push(`También admitía ${enLista(mas)}. Aquí hay un solo código de "no sabe" y ${mas.length === 1 ? "ese valor queda" : "esos valores quedan"} por revisar`); }
@@ -313,9 +313,12 @@ export function leerXlsform(hojas) {
   const texto = new Map(tabla(encuesta).map((f) => [f.name, enPrincipal(f, "label", idioma) || f.name])), llega = new Map([...[...porNombre].map(([n, v]) => [n, v.id]), ...[...sumables].filter(([, x]) => x.p).map(([n, x]) => [n, x.p.id]), ...control.map((c) => [c.original, c.id]), ...indicadores.map((i) => [i.indicador.id, i.indicador.id]), ...(codigo ? [[codigo.original, codigo.id]] : [])]);
   const citar = (n) => (llega.has(n) ? `\${${llega.get(n)}}` : entreCorchetes(texto.get(n) ?? n)), sinCitas = (x) => { const { avisos, original, ...y } = x, faltan = new Set(); const z = enCitas(y, (n) => { if (!llega.has(n)) faltan.add(citar(n)); return citar(n); }); return { ...z, ...(avisos && { avisos: [...avisos, ...[...faltan].map((t) => `Citaba una respuesta que no entra. En su lugar dice ${t}`)] }), ...(original && x === codigo && { original }) }; };
   const deCodigo = codigo && sinCitas(codigo); leerOrden();
+  // Cada dato de control queda junto a la pregunta que tenía al lado
+  const suyo = (c) => { const { sigueA: _, seccion, ...x } = c; return { c: x, seccion }; }, van = leidas.map((x) => x.variable), enOrden = [...control.filter((c) => !van.includes(c.sigueA)).map(suyo), ...van.flatMap((v) => [{ v }, ...control.filter((c) => c.sigueA === v).map(suyo)])];
+  const ubicados = ubicar(enOrden, secciones);
   // El orden de dos fechas con un cálculo entre ellas lo pone la app sola
   const sola = (r) => !r.mensaje && r.op === "<=" && leidas.some(({ variable: v }) => TIEMPOS[v.op] && v.a === r.a && v.b === r.b);
-  return { ...enCitas({ secciones, reglas: reglas.filter((r) => !sola(r)), repeticiones }, citar), indicadores: indicadores.map(sinCitas), preguntas: leidas.map(sinCitas), control: control.map(sinCitas), codigo: deCodigo, omitidas, avisos: avisosLeidos, nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna, ...l }) => l) };
+  return { ...enCitas({ secciones, reglas: reglas.filter((r) => !sola(r)), repeticiones }, citar), indicadores: indicadores.map(sinCitas), preguntas: leidas.map(sinCitas), control: ubicados.map(sinCitas), codigo: deCodigo, omitidas, avisos: avisosLeidos, nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna, ...l }) => l) };
 }
 
 /** Un indicador recién creado, sin nombre ni respuestas elegidas. Se retira cuando entran otros. */
@@ -325,7 +328,6 @@ export const sinDefinir = (i) => !i.nombre.trim() && ![...i.cond, ...i.base].som
 const mismoGrupo = (e, leido, id) => { const [aqui, alla] = [e, leido].map((x) => x.repeticiones?.find((r) => r.id === id)); return Boolean(aqui && alla) && aqui.veces === alla.veces && alla.preguntas.every((p) => aqui.preguntas.some((q) => q.id === p.id && !distinta(q, p))); };
 /** Añade al estudio las preguntas elegidas, las que ellas necesitan y sus secciones. Una variable que ya está no cambia. */
 export function traerPreguntas(e, leido, elegidas, conCodigo = false, conControl = false, indicadores = []) {
-  const deAntes = new Set([...(e.control ?? []), ...e.variables, ...e.indicadores].map((x) => x.id)), control = [...(e.control ?? []), ...(conControl ? leido.control : []).filter((c) => !deAntes.has(c.id) && !(c.clase === "consentimiento" && consentimientoDe(e))).map(({ avisos, ...c }) => c)];
   const hay = new Set(e.variables.map((v) => v.id)), todas = new Map(leido.preguntas.map((p) => [p.variable.id, p.variable])), mal = choques(e, leido).no, traidos = (leido.indicadores ?? []).filter((x) => indicadores.includes(x.indicador.id) && !variablesDe(x.indicador).some((id) => mal.has(id))).map((x) => x.indicador), pide = new Set([...elegidas, ...traidos.flatMap(variablesDe)].filter((id) => todas.has(id)));
   for (const id of pide) { const v = todas.get(id), s = leido.secciones.find((x) => x.id === v.seccion); for (const x of [...[...saltosDe(v), ...saltosDe(s)].map((c) => c.v), ...origenesDe(v), v.segun]) if (x && todas.has(x)) pide.add(x); }
   // Lo que se repite entra con la pregunta que dice cuántas veces, y con él sus resúmenes elegidos
@@ -338,8 +340,11 @@ export function traerPreguntas(e, leido, elegidas, conCodigo = false, conControl
   const numeros = new Set(variables.filter((v) => v.clase === "entero").map((v) => v.id)), estan = new Set(nuevas.map((v) => v.id)), reglas = [...(e.reglas ?? [])], idiomas = [...(e.idiomas ?? []), ...(nuevas.length ? leido.idiomas : []).filter((l) => !e.idiomas?.some((x) => x.codigo === l.codigo))];
   for (const r of leido.reglas) if (numeros.has(r.a) && numeros.has(r.b) && (estan.has(r.a) || estan.has(r.b))) reglas.push({ ...r, id: idDesde("regla 1", reglas.map((x) => x.id)) });
   const quedan = e.indicadores.filter((i) => !sinDefinir(i)), ids = [...variables, ...(traidos.length ? quedan : e.indicadores), ...repiten.flatMap((r) => [r, ...r.preguntas])].map((x) => x.id), llegan = traidos.map((i) => { const id = ids.includes(i.id) ? idDesde("i 1", ids) : i.id; ids.push(id); return { ...i, id }; });
+  // Un dato de control entra si está lo que decide su condición, y queda junto a su pregunta o a la más cercana de las que entran
+  const deAntes = new Set([...(e.control ?? []), ...e.variables, ...e.indicadores].map((x) => x.id)), deLeido = leido.preguntas.map((p) => p.variable), aqui = new Set(variables.map((v) => v.id)), porTraer = (conControl ? leido.control : []).filter((c) => !deAntes.has(c.id) && !(c.clase === "consentimiento" && consentimientoDe(e)));
+  const entran = porTraer.filter((c) => saltosDe(c).every((s) => aqui.has(s.v) && vale(s))), control = [...(e.control ?? []), ...entran.map(({ avisos, de: _, ...c }) => ({ ...c, ...lugarDe({ ...c, de: _ }, deLeido, aqui) }))];
   const avisos = Object.fromEntries(Object.entries({ ...(nuevas.length ? leido.avisos : {}), ...e.avisos }));
   const hayEq = new Set((e.equivalencias ?? []).map((x) => `${x.v}|${x.crudo}`)), equivalencias = [...(e.equivalencias ?? []), ...(leido.equivalencias ?? []).filter((x) => !mal.has(x.v) && !hayEq.has(`${x.v}|${x.crudo}`) && variables.some((v) => v.id === x.v))];
-  return { nuevas: nuevas.length, estudio: { ...e, ...(equivalencias.length && { equivalencias }), ...(llegan.length && { indicadores: [...quedan, ...llegan] }), ...(Object.keys(avisos).length && { avisos }), ...(control.length && { control }), ...(repiten.length && { repeticiones: [...(e.repeticiones ?? []), ...repiten] }), ...(reglas.length && { reglas }), ...((idiomas.length || e.idiomas) && { idiomas }), secciones: [...(e.secciones ?? []), ...secciones], variables: c ? variables.map((v) => (v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda, prefijo: c.prefijo ?? "", cifras: c.cifras ?? 0, // sin un formato que se entienda, vale cualquier código
+  return { nuevas: nuevas.length, sinControl: porTraer.filter((c) => !entran.includes(c)), estudio: { ...e, ...(equivalencias.length && { equivalencias }), ...(llegan.length && { indicadores: [...quedan, ...llegan] }), ...(Object.keys(avisos).length && { avisos }), ...(control.length && { control }), ...(repiten.length && { repeticiones: [...(e.repeticiones ?? []), ...repiten] }), ...(reglas.length && { reglas }), ...((idiomas.length || e.idiomas) && { idiomas }), secciones: [...(e.secciones ?? []), ...secciones], variables: c ? variables.map((v) => (v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda, prefijo: c.prefijo ?? "", cifras: c.cifras ?? 0, // sin un formato que se entienda, vale cualquier código
  ...(c.idiomas && { idiomas: c.idiomas }) } : v)) : variables } };
 }

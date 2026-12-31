@@ -32,6 +32,9 @@ function estudio(r) {
   }
   const cond = (v) => (v.opciones ? { id: `c_${v.id}`, v: v.id, vals: [v.opciones[0].valor] } : { id: `c_${v.id}`, v: v.id, op: ">=", n: 3 }), i = { origen: "", meta: null, tipo: "porcentaje", une: "todas", base: [], num: null, den: null };
   const e = { ...estudioVacio("azar"), nombre: "Azar", uno: "hogar", varios: "hogares", variables, secciones, indicadores: variables.slice(1).map((v, k) => ({ ...i, id: `i_${k + 1}`, nombre: `Indicador ${k + 1}`, cond: [cond(v)] })) };
+  // Preguntas abiertas entre las demás, con textos que se parecen a los de una pregunta que sí se carga
+  const abierta = (k, al, v) => ({ id: `abierta_${k}`, clase: "texto", pregunta: de([v.nombre, `${v.nombre}, observaciones`, `¿Por qué ${v.nombre.toLowerCase()}?`, "Otro"]), ayuda: "", al, ...(al !== "final" && { de: v.id }), obligatorio: false, ...(v.clase === "opciones" && al !== "antes" && r() < 0.5 && { si: { v: v.id, vals: [v.opciones[0].valor] } }) });
+  if (r() < 0.5) e.control = [0, 1, 2].map((k) => abierta(k, de(["antes", "tras", "final"]), de(variables.slice(1))));
   if (r() < 0.7) return e;
   // Traducido por completo a un idioma inventado, donde ninguna palabra coincide con el español
   const x = { ...e, idiomas: [{ codigo: "qu", nombre: "Quechua" }] }; return textosDe(x).reduce((y, t) => textosDe(y).find((z) => z.id === t.id).poner(y, "qu", alOtro(t.texto)), x);

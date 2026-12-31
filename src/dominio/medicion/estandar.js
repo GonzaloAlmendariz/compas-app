@@ -170,6 +170,7 @@ export function usos(e) {
     if (v.cruce) poner(v.id, { tipo: "cruce", nombre: "Cruce de resultados" });
   }
   for (const i of e.indicadores) for (const id of variablesDe(i)) poner(id, { tipo: "indicador", id: i.id, nombre: nombreIndicador(i) });
+  for (const c of e.control ?? []) for (const x of new Set(saltosDe(c).map((y) => y.v))) poner(x, { tipo: "salto", control: c.id, nombre: `Condición de "${limpio(c.pregunta) || "un dato de control"}"` });
   const hechas = new Set(), secciones = new Set();
   for (let otra = true; otra;) {
     otra = false;
@@ -248,7 +249,7 @@ export const codigosSinDato = (v) => (conOpciones(v) ? v.opciones.filter((o) => 
 /** Textos con que un cuestionario dice que no hay respuesta. Solo se ofrece contarlos como sin dato: a veces son la respuesta que interesa. */
 export const diceNoSabe = (t) => /^(no (sabe|responde|opina|precisa|recuerda|contesta|quiere|desea)|ns|nr|ns[ /-]*n[rc]|prefiere no|se niega|sin (respuesta|dato|informacion)|rechaza)([^a-z]|$)/.test(clave(t));
 /** Si alguna condición del estudio usa esa opción. */
-export const enCondiciones = (e, id, valor) => [...e.indicadores.flatMap((i) => [...i.cond, ...i.base]), ...e.variables.flatMap((v) => [...saltosDe(v), ...(esConteo(v) ? v.cuentan : [])]), ...(e.secciones ?? []).flatMap(saltosDe)].some((c) => c.v === id && c.vals?.includes(valor));
+export const enCondiciones = (e, id, valor) => [...e.indicadores.flatMap((i) => [...i.cond, ...i.base]), ...e.variables.flatMap((v) => [...saltosDe(v), ...(esConteo(v) ? v.cuentan : [])]), ...(e.secciones ?? []).flatMap(saltosDe), ...(e.control ?? []).flatMap(saltosDe)].some((c) => c.v === id && c.vals?.includes(valor));
 /** El valor como entra a las cuentas: null si es uno de esos códigos. */
 export const aDato = (v, valor) => { const c = valor === null || valor === undefined ? [] : codigosSinDato(v); return !c.length ? valor : (v.clase === "multiple" ? String(valor).split(" ").some((x) => c.includes(x)) : c.includes(valor)) ? null : valor; };
 

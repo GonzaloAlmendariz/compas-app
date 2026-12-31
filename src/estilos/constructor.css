@@ -114,7 +114,8 @@
 :is(.usos, .apagado) .frase__variable { min-height: 24px; }
 @media (pointer: coarse) { .frase .frase__variable { position: relative; } .frase .frase__variable::after { content: ""; position: absolute; left: 0; top: 50%; width: 100%; min-width: 44px; height: 44px; transform: translateY(-50%); } :is(.usos, .apagado) .frase__variable { min-height: 44px; } }
 .toma--minimo { margin: 0; font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); }
-.control h4 { margin: var(--e-3) 0 var(--e-2); font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); } .control__fila { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); } .control__cabeza { display: flex; align-items: center; gap: var(--e-1); } .control__cabeza b { flex: 1; font-weight: 600; } .control__cabeza > svg { color: var(--tinta-3); margin-right: 4px; }
+.control h4 { margin: var(--e-3) 0 var(--e-2); font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); }
+.control__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); } .reactivo--control .reactivo__texto { min-height: 44px; font-weight: 400; } .reactivo--control .reactivo__texto > span { flex: 1; min-width: 0; } .control__detalle { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); padding: var(--e-3) var(--e-4) var(--e-4); border-top: 1px solid var(--linea); } .control__detalle p { margin: 0; }
 .mapa__barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-5); margin-bottom: var(--e-4); padding-left: var(--e-7); } .mapa__nada { padding-left: var(--e-7); color: var(--tinta-2); }
 @media (max-width: 760px) { .mapa__barra, .mapa__nada { padding-left: 14px; } }
 
