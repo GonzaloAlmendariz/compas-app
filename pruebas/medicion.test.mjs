@@ -184,3 +184,9 @@ test("medición: dos opciones con el mismo nombre en Kobo no se aceptan", () => 
   const e = nuevo(), o = de(e, "h_tratamiento").opciones; o[3].valor = "hierve"; assert.ok(validarEstandar(e).some((x) => /mismo nombre en Kobo/.test(x.texto)));
   assert.throws(() => fichaDesdeHojas(leerXlsx(escribirXlsx(hojasDeFicha(e)))), /repite el nombre en Kobo "hierve"/);
 });
+test("alcance: ordena los datos por revisar por cuánto pueden mover la cifra, sin decir hacia dónde", async () => {
+  const { alcance } = await import("../src/dominio/medicion/indicador.js"), { ESTUDIO_EJEMPLO: e } = await import("../src/ejemplo/estudio.js"), { ordenar, revision } = await import("../src/dominio/medicion/ordenar.js");
+  const o = ordenar(e), r = revision(e, o), a = alcance(e, o, r.pendientes, r.repetidos), de = (c) => a.get(r.pendientes.find((l) => l.crudo === c && l.variable.id === "h_tratamiento").clave);
+  // Línea base, 7 de 10 con dato. Si "hervida" fuera "No trata", H-007 no cumple y H-003 deja de contradecirse: 7 de 12
+  assert.ok(Math.abs(de("hervida").mueve - (70 - 700 / 12)) < 1e-9); assert.equal(de("hervida").indicador.id, "i_trata"); assert.deepEqual(Object.keys(de("cloro")).sort(), ["indicador", "mueve", "parte"]);
+});
