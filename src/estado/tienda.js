@@ -2,8 +2,10 @@
 import { useSyncExternalStore } from "react";
 import { abrirGuardado, alCambiarEnOtraPestana, guardar } from "../datos/almacen.js";
 import { validarFicha } from "../dominio/ficha.js";
+import { asignarPlanes } from "../dominio/mejoras.js";
 import { procesar } from "../dominio/registros.js";
 import { FICHA_EJEMPLO } from "../ejemplo/ficha.js";
+import { MEJORAS_EJEMPLO } from "../ejemplo/mejoras.js";
 import REGISTROS_EJEMPLO from "../ejemplo/registros.json";
 import REGISTROS_2025 from "../ejemplo/registros-2025.json";
 import { ESTUDIO_EJEMPLO } from "../ejemplo/estudio.js";
@@ -14,6 +16,7 @@ import { hoyIso } from "../textos/formatos.js";
 export const trabajoDeEjemplo = () => ({
   ficha: structuredClone(FICHA_EJEMPLO), borrador: null, registros: structuredClone([...REGISTROS_EJEMPLO, ...REGISTROS_2025]), correcciones: [],
   periodos: [{ id: "p2025", nombre: "2025", desde: "2025-01-01" }, { id: "p2026", nombre: "2026", desde: "2026-01-01" }],
+  mejoras: MEJORAS_EJEMPLO.map(([persona, fecha, criterio, accion, responsable, plazo], i) => ({ id: `m${i + 1}`, persona, fecha, criterio, accion, responsable, plazo })),
   decisiones: { repetidos: {}, homonimos: {} }, archivo: { nombre: "exportacion-ejemplo.xlsx", cargado: hoyIso(), ejemplo: true }, informeFicha: undefined,
 });
 
@@ -58,8 +61,16 @@ export const filtrar = (f) => poner({ filtros: { ...estado.filtros, ...f } });
 export const ordenar = (campo) => poner({ orden: { campo, sentido: estado.orden.campo === campo ? -estado.orden.sentido : 1 } });
 
 // El cálculo se repite solo cuando cambia lo que lo afecta
-let memoria = {};
+let memoria = {}, planes = {};
+/** El cálculo con el plan de mejora de cada evaluación. Escribir una mejora no obliga a calcular otra vez. */
 export function calculo(t) {
+  const base = calcular(t);
+  if (planes.base === base && planes.mejoras === t.mejoras) return planes.salida;
+  asignarPlanes(base.productores, t.mejoras ?? [], t.periodos ?? [], hoyIso());
+  planes = { base, mejoras: t.mejoras, salida: { ...base } };
+  return planes.salida;
+}
+function calcular(t) {
   const hoy = hoyIso();
   if (memoria.ficha === t.ficha && memoria.registros === t.registros && memoria.correcciones === t.correcciones && memoria.decisiones === t.decisiones && memoria.periodos === t.periodos && memoria.hoy === hoy) return memoria.salida;
   const errores = validarFicha(t.ficha);

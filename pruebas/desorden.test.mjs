@@ -7,14 +7,14 @@ import { strToU8, zipSync } from "fflate";
 import { emparejar, medicionDelTexto, yaCargados } from "../src/datos/fuentes.js";
 import { DE_BLOQUE, filaDeEncabezado, nombresDe, tablaDesde } from "../src/datos/hojas.js";
 import { leerArchivo } from "../src/datos/kobo.js";
-import { opcionesDe, proponerColumnas } from "../src/dominio/medicion/desde-hoja.js";
+import { opcionesDe, proponerColumnas, sinMayusculas, variablesDesde } from "../src/dominio/medicion/desde-hoja.js";
 import { diceSinDato, leer } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO as E } from "../src/ejemplo/estudio.js";
 
 const FILAS = [["Programa de agua, consolidado"], [], ["N°", "Hogar", "", "Consumo"], ["", "Código", "Integrantes", "Litros", "Tratamiento"], ["REGIÓN RIBERA"], [1, "H-021", 3, 40, "Hierve"], [2, "H-022", 4, "60 lts", "Clora"], ["Subtotal", "", 7, 100], ["Región: Ladera"], [3, "H-023", 5, 50, "No"], [4, "H-024", "", "", ""], ["TOTAL", "", 12, 150], [], ["Fuente: elaboración propia del programa"]];
 test("hojas: el título de cada bloque pasa a una columna", () => {
   const i = filaDeEncabezado(E, FILAS), t = tablaDesde({ nombre: "x", filas: FILAS }, i, { nombres: nombresDe(E) }); assert.equal(i, 3);
-  assert.deepEqual(t.filas.map((f) => [f[1], f.at(-1)]), [["Código", DE_BLOQUE], ["H-021", "RIBERA"], ["H-022", "RIBERA"], ["H-023", "Ladera"], ["H-024", "Ladera"]]); assert.equal(t.bloques, 2);
+  assert.deepEqual(t.filas.map((f) => [f[1], f.at(-1)]), [["Código", "Región"], ["H-021", "RIBERA"], ["H-022", "RIBERA"], ["H-023", "Ladera"], ["H-024", "Ladera"]]); assert.equal(t.bloques, 2);
   const c = emparejar(E, t); assert.equal(c.h_region.columna, 5); assert.deepEqual([c.h_litros, c.h_tratamiento].map((x) => [x.columna, x.por]), [[3, "parecido"], [4, "parecido"]]);
 });
 test("hojas: una fila con solo el nombre del caso no es un título si esa columna guarda nombres", () => {
@@ -50,3 +50,8 @@ test("fuentes: la medición sale del nombre del archivo, y los casos ya cargados
   assert.deepEqual(yaCargados(E, hoja, col, "base"), { n: 3, total: 4 }); assert.equal(yaCargados(E, hoja, { h_codigo: 0 }, "base").n, 0); // sin preguntas en común, las fuentes se completan
 });
 test("propuesta de estándar: la respuesta conserva su tilde aunque la mayoría la omita", () => { assert.equal(opcionesDe(["Si", "Si", "SI", "Sí", "No"])[0].rotulo, "Sí"); });
+test("propuesta de estándar: una lista toda en mayúsculas pasa a escritura corriente, y un lugar se propone como cruce", () => {
+  assert.deepEqual(sinMayusculas(["SAN JUAN DE LA SIERRA", "ÑUÑO", "LOS OLIVOS"]), ["San Juan de la Sierra", "Ñuño", "Los Olivos"]); assert.deepEqual(sinMayusculas(["SÍ", "NO"]), ["SÍ", "NO"]); assert.deepEqual(sinMayusculas(["Los Olivos", "ONG"]), ["Los Olivos", "ONG"]);
+  const v = variablesDesde(proponerColumnas({ filas: [["Código", "Distrito", "¿Tiene agua?"], ["E-1", "NORTE ALTO", "Sí"], ["E-2", "SUR", "No"], ["E-3", "SUR", "No"], ["E-4", "NORTE ALTO", "Sí"]] })).variables;
+  assert.deepEqual(v.map((x) => [x.nombre, Boolean(x.cruce)]), [["Código", false], ["Distrito", true], ["Tiene agua", false]]); assert.equal(v[2].pregunta, "¿Tiene agua?");
+});

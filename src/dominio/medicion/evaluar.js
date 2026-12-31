@@ -48,6 +48,7 @@ export const suma = (e, r, i) => { const a = i.cond.map((c) => cumple(e, r, c));
 export function limites(e, r, id) {
   const v = variableDe(e, id), d = valorDe(e, r, id);
   if (d.estado === "dato") return [d.x, d.x];
+  if (v.resume) { const x = origenDe(r, id).entre?.[id]; if (x) return x; const g = e.repeticiones?.find((y) => y.id === v.resume.grupo), son = g && v.resume.que === "cumplen" ? limites(e, r, g.veces)[1] : Infinity; return [v.minimo ?? 0, Math.min(son, v.maximo ?? Infinity)]; } // no pueden cumplir más de los que son
   if (v.clase !== "calculada") return [v.minimo ?? -Infinity, v.maximo ?? Infinity];
   if (esConteo(v)) { const t = v.cuentan.map((c) => cumple(e, r, c)), si = t.filter(Boolean).length; return [si, si + t.filter((x) => x === null).length]; }
   const a = limites(e, r, v.a), b = limites(e, r, v.b);

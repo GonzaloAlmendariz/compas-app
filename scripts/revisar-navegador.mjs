@@ -64,11 +64,14 @@ const TODAS = [
   "#resultados >> text=Descargar resultados",
   "#resultados >> tbody .fila__nombre",
   "#resultados >> text=Fermín Queñua Capulí >> .historia summary",
+  "#resultados >> text=Fermín Queñua Capulí >> text=Añadir mejora",
   "#revision",
   "#regiones",
   "#ficha",
   "#archivo",
+  "#fuentes >> archivos código;tratamiento;litros;integrantes;región/H-801;Hervida;40;4;Ribera|código;tratamiento/H-802;No|a;b/1;2",
   "#entregas >> text=Crear desde una hoja",
+  "#entregas >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
   "#entregas >> text=Crear estudio",
   "#entregas >> text=Crear estudio >> .nodo .ranura",
   "#entregas",
@@ -106,6 +109,8 @@ function medir() {
   const dedo = matchMedia("(pointer: coarse)").matches;
   const sobra = document.documentElement.scrollWidth - document.documentElement.clientWidth, titulos = todos.filter((e) => e.tagName === "H1").length;
   if (sobra > 1) falla("Desborde horizontal", null, `${sobra} px`);
+  const m = document.querySelector("main"), corre = m ? m.scrollWidth - m.clientWidth : 0; // la página puede desplazarse dentro de main
+  if (corre > 1) falla("Desborde horizontal", null, `${corre} px dentro de main`);
   if (titulos !== 1 && raiz === document.body) falla("Un solo H1", null, `hay ${titulos}`);
   for (const e of document.querySelectorAll("dialog[open], [aria-modal=true], :popover-open")) {
     const r = e.getBoundingClientRect(), fuera = Math.round(Math.max(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight));
@@ -176,6 +181,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
     await pagina.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {}); // sigue aunque una petición no responda
     await asentar(pagina);
     for (const p of pulsar) {
+      if (p.startsWith("archivos ")) { await pagina.locator("input[type=file]").first().setInputFiles(p.slice(9).split("|").map((x, k) => ({ name: `lista ${k + 1} cierre.csv`, mimeType: "text/csv", buffer: Buffer.from(x.replaceAll("/", "\n")) }))); await asentar(pagina); continue; } // varios archivos, separados por "|"
       if (p.startsWith("archivo ")) { await pagina.locator("input[type=file]").first().setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(p.slice(8).replaceAll("/", "\n")) }); await asentar(pagina); continue; } // un archivo de una hoja, con las filas separadas por "/"
       if (p.startsWith("tecla ")) { await pagina.keyboard.press(p.slice(6)); await asentar(pagina); continue; }
       const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista y en un campo escribe

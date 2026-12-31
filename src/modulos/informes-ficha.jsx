@@ -2,7 +2,7 @@
 import { Download, Printer } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { colorLegible, urlDeLogo } from "../datos/aspecto.js";
-import { barrasDeCriterios, barrasDelConsolidado, cifrasDelConsolidado, escribirConsolidado, NOTAS, piezasDelCambio, tablasDelConsolidado } from "../datos/consolidado-docx.js";
+import { barrasDeCriterios, barrasDelConsolidado, cifrasDelConsolidado, escribirConsolidado, NOTAS, piezasDelCambio, piezasDelPlan, tablasDelConsolidado } from "../datos/consolidado-docx.js";
 import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../datos/consolidado-pptx.js";
 import { enVisor } from "../datos/descargas.js";
 import { consolidado, personalesEnFicha, TEXTOS_FICHA } from "../dominio/consolidado.js";
@@ -34,7 +34,7 @@ function Cruce({ T, columna, filas }) {
 }
 /** m: objeto de consolidado() */
 function Hoja({ m, hoy }) {
-  const X = m.cambio && piezasDelCambio(m.cambio), T = tablasDelConsolidado(m), propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {}, b = m.bajos.length ? barrasDeCriterios(m) : null, [primera, ...resto] = cifrasDelConsolidado(m);
+  const X = m.cambio && piezasDelCambio(m.cambio), plan = piezasDelPlan(m), T = tablasDelConsolidado(m), propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {}, b = m.bajos.length ? barrasDeCriterios(m) : null, [primera, ...resto] = cifrasDelConsolidado(m);
   return (
     <article className="impreso" style={{ ...tonos(m.aspecto), ...propia }}>
       <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2><p>Ficha, versión {m.version}{m.periodo && `. Periodo: ${m.periodo}`}{m.filtros && `. ${m.filtros}`}</p><p>{fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p></header>
@@ -46,6 +46,7 @@ function Hoja({ m, hoy }) {
       {X && <section className="pagina"><h3>{X.titulo}</h3><p>{X.base}</p>{barrasDelConsolidado(X.partes, "Periodo").map((y, i) => <Figura key={i} g={y.g} w={642} h={y.px} texto={y.texto} />)}<p className="nota">Porcentaje de evaluaciones. Base en cada periodo: {m.cambio.n}.</p><p>{X.puntaje}</p>
         <h4>Paso de un resultado a otro</h4><Tabla filas={X.pasos} /><p className="nota">{X.notaPasos}</p>
         {X.criterios && <><h4>Criterios que más cambian</h4><Tabla filas={X.criterios} anchos={[56, 11, 11, 11, 11]} /><p className="nota">{X.notaCriterios}</p></>}</section>}
+      {plan && <section><h3>Plan de mejora</h3>{plan.textos.map((x) => <p key={x}>{x}</p>)}{plan.tabla && <Tabla filas={plan.tabla} anchos={[84, 16]} />}</section>}
       <section><h3>Conclusiones</h3><Texto t={m.textos.conclusiones} nombre="conclusiones" /></section>
       <section><h3>Recomendaciones</h3><Texto t={m.textos.recomendaciones} nombre="recomendaciones" /></section>
       <section><h3>Alcance y limitaciones</h3>{m.desde && <p>{NOTAS.fechas(m)}</p>}<Lista de={m.limitaciones} /></section>

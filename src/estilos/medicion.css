@@ -54,7 +54,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 
 .tabla--base .orden { text-align: left; gap: var(--e-1); }
 .tabla--elegir tr.es-actual td { background: var(--marca-fondo); } .tabla--elegir :is(th, td):first-child { padding-left: var(--e-3); } .tabla--elegir :is(th, td):last-child { padding-right: var(--e-3); }
-.union { margin: 0; padding: 0; list-style: none; } .union li { padding: var(--e-3) 0; border-top: 1px solid var(--linea); } .union fieldset { margin: 0; padding: 0; border: 0; } .union legend { padding: 0; font-size: var(--t-cuerpo); color: var(--tinta); margin-bottom: var(--e-2); } .union legend small { display: block; font-size: var(--t-apoyo); color: var(--tinta-2); }
+.union-lista { margin: 0; padding: 0; list-style: none; } .union-lista li { padding: var(--e-3) 0; border-top: 1px solid var(--linea); } .union-lista fieldset { margin: 0; padding: 0; border: 0; } .union-lista legend { padding: 0; font-size: var(--t-cuerpo); color: var(--tinta); margin-bottom: var(--e-2); } .union-lista legend small { display: block; font-size: var(--t-apoyo); color: var(--tinta-2); }
 .consultas > :not(summary) { margin-top: var(--e-4); } .consultas .lista__fila { align-items: center; }
 .transcribir { display: grid; gap: var(--e-5); align-items: start; } .transcribir--doble { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .transcribir__fila { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 128px; gap: var(--e-1) var(--e-4); align-items: center; padding: var(--e-2) 0; border-bottom: 1px solid var(--linea); } .transcribir__fila > div { display: grid; gap: 2px; justify-items: start; } .transcribir__fila :is(input[type=text], select) { width: 100%; } .transcribir__fila b { font-weight: 500; } .transcribir__fila > div:last-child .boton { text-align: left; white-space: normal; }
@@ -122,3 +122,4 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .tabla--columnas small { display: block; } .tabla--columnas td select { min-width: 150px; } .tabla--columnas td input[type=text] { min-width: 200px; } @media (max-width: 760px) { .tabla--columnas td:empty { display: none; } } .tabla--columnas td:first-child { min-width: 180px; } .tabla--columnas .casilla { overflow-wrap: anywhere; }
 .lectura__dato .boton--enlace { align-self: flex-start; padding-inline: 0; min-width: 0; }
 .con-salida { display: flex; align-items: center; gap: var(--e-2); } .con-salida input { flex: 1; min-width: 0; } .con-salida .boton { flex: none; }
+.pareja { display: flex; align-items: center; justify-content: flex-end; gap: var(--e-2); }

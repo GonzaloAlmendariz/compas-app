@@ -12,7 +12,7 @@
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { clave, limpio } from "../util.js";
 import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
-import { claveTabla, repeticionDe, repeticionesDe, resumir, usadasEn } from "./repeticiones.js";
+import { claveTabla, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
 import { aportaRegistro, completos, corresponde, papel, valorDe } from "./evaluar.js";
 
@@ -121,14 +121,14 @@ export const claveRepetida = (p, fuente, fila, k, crudo) => (conOpciones(p) ? `$
  */
 export function resumenDeFila(e, v, r, decisiones = e.valores) {
   const g = repeticionDe(e, v.resume.grupo), l = g && r.crudo[claveTabla(g)]; if (!l) return null;
-  if (l.length !== r.valores[g.veces]) return { valor: null, dudas: [] };
   const dudas = [], suyas = usadasEn(g, [v]), filas = l.map((f, k) => Object.fromEntries(suyas.map((p) => {
     const x = leer(p, f[p.id] ?? ""); if (!x.falta || x.falta === "vacio") return [p.id, x.valor];
     const c = claveRepetida(p, r.fuente.id, r.fila, k, f[p.id]), d = Object.hasOwn(decisiones, c) && (decisiones[c].valor === null || valido(p, decisiones[c].valor)) ? decisiones[c] : null;
     dudas.push({ clave: c, pregunta: p, crudo: limpio(f[p.id]), falta: x.falta, propuesta: x.propuesta ?? null, decision: d });
     return [p.id, d?.valor ?? undefined];
   })));
-  return { valor: resumir(e, v, filas), dudas };
+  const son = r.valores[g.veces], valor = l.length === son ? resumir(e, v, filas) : null;
+  return { valor, dudas: l.length === son ? dudas : [], entre: valor === null && son >= l.length ? rangoDeResumen(e, v, filas, son - l.length) : null };
 }
 /** Lo que contestó cada integrante de un registro, para leerlo: [{ grupo, preguntas, filas: [[{ texto, crudo, estado: "estandar" | "decidido" | "revisar" | "vacio" }]] }]. */
 export const respuestasDeAdentro = (e, r) => repeticionesDe(e).filter((g) => r.crudo[claveTabla(g)]?.length).map((g) => {
@@ -157,7 +157,7 @@ export function ordenar(e) {
       if (corregir(e, v, r, lecturas)) continue;
       const suma = v.resume && resumenDeFila(e, v, r);
       if (suma) {
-        (r.calculadas ??= new Set()).add(v.id);
+        (r.calculadas ??= new Set()).add(v.id); if (suma.entre) (r.entre ??= {})[v.id] = suma.entre;
         const abiertas = suma.valor === null ? suma.dudas.filter((x) => !x.decision) : [];
         for (const x of [...suma.dudas.filter((y) => y.decision), ...abiertas]) { const y = lecturas.get(x.clave); if (!y) lecturas.set(x.clave, { clave: x.clave, variable: x.pregunta, fuente: f, crudo: x.crudo, falta: x.falta, propuesta: x.propuesta, decision: x.decision, registros: [r] }); else if (!y.registros.includes(r)) y.registros.push(r); }
         if (suma.valor !== null) r.crudo = { ...r.crudo, [v.id]: suma.valor };

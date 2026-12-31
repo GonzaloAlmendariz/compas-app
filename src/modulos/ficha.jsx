@@ -68,7 +68,7 @@ export function Ficha() {
                 <div key={p.id} className="parte-secciones">
                   <h3>{p.nombre}<Sumas ficha={ficha} parte={p} tipo={tipo} /></h3>
                   {suyas.map((x) => (
-                    <article key={x.id} className={cx("seccion", conError({ seccion: x.id }) && "con-error")}>
+                    <article key={x.id} className={cx("seccion-ficha", conError({ seccion: x.id }) && "con-error")}>
                       <header><button type="button" className="seccion__nombre" onClick={() => elegir({ seccion: x.id })}>{x.nombre || "Sección sin nombre"}</button>
                         {x.tipos.length > 0 && <span className="etiqueta">Solo {x.tipos.map((t) => ficha.catalogos.tipo.find((k) => k.valor === t)?.rotulo.toLowerCase() ?? t).join(", ")}</span>}
                         <CampoNumero valor={x.peso} unidad="%" aria-label={`Peso de ${x.nombre}`} alCambiar={(n) => editar((f) => { seccionDe(f, x.id).peso = n; })} /></header>
@@ -166,7 +166,7 @@ function EditorCriterio({ ficha, s, c, errores, cerrar }) {
       pie={<><button type="button" className="boton boton--icono" aria-label="Subir" title="Subir" disabled={!i} onClick={() => mover(-1)}><ArrowUp size={16} aria-hidden /></button><button type="button" className="boton boton--icono" aria-label="Bajar" title="Bajar" disabled={i === s.criterios.length - 1} onClick={() => mover(1)}><ArrowDown size={16} aria-hidden /></button>
         <Boton icono={Trash2} onClick={() => { ed((x, sec) => { sec.criterios = sec.criterios.filter((k) => k.id !== c.id); }); avisar("Criterio retirado de la ficha. Con Descartar se recupera"); cerrar(); }}>Quitar criterio</Boton></>}>
       <div className="formulario">
-        {errores.length > 0 && <ul className="errores">{errores.map((e) => <li key={e.texto}>{e.texto}</li>)}</ul>}
+        {errores.length > 0 && <ul className="errores-ficha">{errores.map((e) => <li key={e.texto}>{e.texto}</li>)}</ul>}
         <Campo rotulo="Pregunta"><textarea rows={2} value={c.texto} onChange={(e) => ed((x) => { x.texto = e.target.value; })} /></Campo>
         <Campo rotulo="Columna en el archivo de Kobo"><input type="text" spellCheck="false" value={c.columna} onChange={(e) => ed((x) => { x.columna = e.target.value.trim(); })} /></Campo>
         <div className="dos"><Campo rotulo="Peso frente a los demás criterios" nota="Con 0, el criterio solo alerta."><CampoNumero valor={c.peso} alCambiar={(n) => ed((x) => { x.peso = n; })} /></Campo>

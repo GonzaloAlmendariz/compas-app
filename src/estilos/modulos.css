@@ -1,5 +1,5 @@
 /* Regla: el rasgo propio. Aporte de cada sección de 0 a 100 y marcas de los mínimos */
-.regla { position: relative; }
+.regla-puntaje { position: relative; }
 .regla__pista { display: flex; height: 6px; background: var(--superficie-2); border-radius: 3px; overflow: hidden; }
 .regla__tramo { flex: none; background: var(--marca); }
 .regla__tramo.parte-0 { background: var(--marca-2); } .regla__tramo.parte-2 { background: var(--marca-3); }
@@ -21,7 +21,7 @@
 .conteo__dato:hover { border-color: var(--linea-control); }
 .conteo__dato[aria-pressed=true] { border-color: var(--marca); background: var(--marca-fondo); }
 .col-puntaje { width: 190px; }
-.col-puntaje .regla { margin-top: var(--e-1); }
+.col-puntaje .regla-puntaje { margin-top: var(--e-1); }
 .cifra-tabla { font-weight: 600; }
 .cifra-rango { color: var(--tinta-2); }
 .por-revisar { display: flex; align-items: center; gap: var(--e-1); margin-top: var(--e-1); font-size: var(--t-nota); color: var(--medio); }
@@ -100,8 +100,8 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
 .previa { display: flex; flex-direction: column; gap: var(--e-4); padding-top: var(--e-4); border-top: 1px solid var(--linea); }
 .previa h3 { overflow-wrap: anywhere; } .previa h3 + p { margin-top: calc(-1 * var(--e-3)); color: var(--tinta-2); }
 .opciones--fila { flex-direction: row; flex-wrap: wrap; } .opciones--fila .opcion { flex: 1 1 220px; }
-.cambios { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-6); }
-.cambios b { font-size: var(--t-seccion); }
+.cambios-registros { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-6); }
+.cambios-registros b { font-size: var(--t-seccion); }
 
 /* Ficha */
 .ficha__nombre { display: flex; align-items: flex-end; gap: var(--e-4); }
@@ -121,13 +121,13 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
 .parte-secciones + .parte-secciones { margin-top: var(--e-4); }
 .parte-secciones > h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--e-1) var(--e-4); }
 .parte-secciones > .boton { align-self: flex-start; }
-.seccion { padding: var(--e-3) var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); }
-.seccion.con-error { border-color: var(--bajo-dato); }
-.seccion header { display: flex; align-items: center; gap: var(--e-3); }
+.seccion-ficha { padding: var(--e-3) var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); }
+.seccion-ficha.con-error { border-color: var(--bajo-dato); }
+.seccion-ficha header { display: flex; align-items: center; gap: var(--e-3); }
 .seccion__nombre { min-height: var(--alto-compacto); padding: 0; border: 0; background: none; font-weight: 600; text-align: left; text-decoration: underline; text-decoration-color: var(--linea-control); text-underline-offset: 4px; }
 .seccion__nombre:hover { text-decoration-color: currentColor; }
-.seccion header .numero { margin-left: auto; }
-.seccion ul { margin: var(--e-2) calc(-1 * var(--e-2)) var(--e-1); }
+.seccion-ficha header .numero { margin-left: auto; }
+.seccion-ficha ul { margin: var(--e-2) calc(-1 * var(--e-2)) var(--e-1); }
 .criterio { display: flex; align-items: center; justify-content: space-between; gap: var(--e-4); width: 100%; min-height: var(--alto-control); padding: var(--e-1) var(--e-2); border: 0; border-radius: var(--r-1); background: none; text-align: left; font-size: var(--t-cuerpo); }
 .criterio:hover { background: var(--fondo); }
 .criterio.es-actual { background: var(--marca-fondo); }
@@ -141,7 +141,7 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
 .catalogo__fila { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--e-2); margin-bottom: var(--e-2); }
 .dos, .tres { display: grid; gap: var(--e-3); grid-template-columns: 1fr 1fr; align-items: start; } .tres { grid-template-columns: 1fr 1fr 1fr; }
 .tres .numero input { width: 100%; }
-.errores { padding: var(--e-3) var(--e-4); border-radius: var(--r-2); background: var(--bajo-fondo); color: var(--bajo); font-size: var(--t-cuerpo); }
+.errores-ficha { padding: var(--e-3) var(--e-4); border-radius: var(--r-2); background: var(--bajo-fondo); color: var(--bajo); font-size: var(--t-cuerpo); }
 .puntos { width: 100%; border-collapse: collapse; }
 .puntos th { font-size: var(--t-nota); font-weight: 500; color: var(--tinta-3); text-align: left; padding: 0 var(--e-2) var(--e-1) 0; }
 .puntos td { padding: 0 var(--e-2) var(--e-2) 0; } .puntos td:last-child { padding-right: 0; width: var(--alto-control); }
@@ -179,6 +179,8 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
   .por-revisar { margin-top: 0; }
   .lista__fila { grid-template-columns: minmax(0, 1fr); }
   .bloque { padding: var(--e-4); }
+  .tabla--historia :is(td, th) { padding-left: var(--e-2); padding-right: var(--e-2); } .tabla--historia .estado { white-space: normal; text-align: left; }
+  .mejora { grid-template-columns: minmax(0, 1fr); }
   .periodos > li { grid-template-columns: minmax(0, 1fr) auto; } .periodos .campo:nth-child(2) { grid-area: 2 / 1; } .periodos__n { grid-area: 2 / 2; } .periodos .campo:nth-child(1) { grid-area: 1 / 1; }
   .tabla--regiones thead { display: none; }
   .tabla--regiones :is(tbody, tfoot, tr) { display: block; }
@@ -200,10 +202,12 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
   .partes, .niveles { flex-direction: column; align-items: stretch; gap: var(--e-3); }
   .parte > .campo:first-child, .nivel > .campo:first-child { flex: 1; width: auto; }
   .segmentado { width: 100%; overflow-x: auto; } .segmentado button { flex: 1 0 auto; min-width: var(--alto-toque); min-height: var(--alto-toque); padding: 0 var(--e-2); }
-  .seccion header { flex-wrap: wrap; } .criterio { gap: var(--e-3); }
+  .seccion-ficha header { flex-wrap: wrap; } .criterio { gap: var(--e-3); }
   .aplicar { position: sticky; bottom: 0; flex-direction: column; margin: 0 calc(-1 * var(--e-4)); padding: var(--e-2) var(--e-4); gap: var(--e-2); }
   .aplicar__texto { min-height: 0; } .aplicar__botones { width: 100%; } .aplicar__botones .boton { flex: 1; }
   .puntos .numero input { width: 64px; padding: 0 var(--e-2); } .puntos input:not([type=checkbox]) { padding: 0 var(--e-2); }
   .vista--reporte { padding: var(--e-4) 0; } .vista--reporte > .encabezado { padding: 0 var(--e-4); }
   .hoja .reporte { border-width: 1px 0; border-radius: 0; }
 }
+.mejoras > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e-3); align-items: start; } .mejoras__lado { display: grid; justify-items: end; gap: var(--e-1); } .mejoras__lado > span { display: flex; } .historia h3 + .botones, .historia .lista + .boton { margin-top: var(--e-3); } .historia .lista + h3 { margin-top: var(--e-5); }
+.mejoras__total { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); margin: var(--e-3) 0; } .mejora { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); padding: var(--e-4); background: var(--superficie-2); border-radius: var(--r-2); } .mejora > :is(.campo:nth-child(-n + 2), .botones) { grid-column: 1 / -1; }

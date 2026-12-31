@@ -4,7 +4,7 @@ import { useSesion } from "../../estado/sesion.js";
 import { armarFuente, medicionDelTexto, nombreDeArchivo } from "../../datos/fuentes.js";
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
 import { leerArchivo } from "../../datos/kobo.js";
-import { CLASE_COLUMNA, faltaEnColumnas, proponerColumnas, variablesDesde } from "../../dominio/medicion/desde-hoja.js";
+import { CLASE_COLUMNA, faltaEnColumnas, indicadoresDesde, proponerColumnas, variablesDesde } from "../../dominio/medicion/desde-hoja.js";
 import { MEDICIONES } from "../../dominio/medicion/estandar.js";
 import { limpio } from "../../dominio/util.js";
 import { estudioVacio } from "../../ejemplo/estudio.js";
@@ -23,6 +23,9 @@ async function leerPrevia(e, f) {
   return corte ? conHoja(p, i, p.fila, corte) : p;
 }
 
+/** Un indicador propuesto se reconoce por lo que cuenta, que no cambia al editar los nombres. El primero viene marcado. */
+const huella = (i) => i.num ?? i.cond[0].v, elegido = (p, i, k) => p.indicadores?.[huella(i)] ?? k === 0;
+
 /** Un estudio nuevo puede partir de una hoja que ya existe: propone las variables y carga sus registros. */
 export function DesdeArchivo({ e, ir }) {
   const [p, poner] = useSesion("desde.previa", null), [error, ponerError] = useState(""), [encima, ponerEncima] = useState(false), entrada = useRef(null);
@@ -30,9 +33,9 @@ export function DesdeArchivo({ e, ir }) {
   const crear = () => {
     const { variables, columnas } = variablesDesde(p.cols), base = { ...e, variables, fuentes: [], uno: limpio(p.uno), varios: limpio(p.varios) };
     const f = armarFuente(base, { hoja: p.hoja, columnas, nombre: nombreDeArchivo(p.archivo), archivo: p.archivo, medicion: p.medicion, pregunta: "igual", cargada: hoyIso(), corte: p.corte });
-    const nuevo = structuredClone(estudioVacio("").indicadores[0]), con = variables.filter((v) => v.opciones).sort((a, b) => a.opciones.length - b.opciones.length)[0], num = variables.find((v) => v.clase === "entero");
+    const elegidos = indicadoresDesde(variables, p.varios).filter((i, k) => elegido(p, i, k)), nuevo = structuredClone(estudioVacio("").indicadores[0]), con = variables.filter((v) => v.opciones).sort((a, b) => a.opciones.length - b.opciones.length)[0], num = variables.find((v) => v.clase === "entero");
     const primero = con ? { ...nuevo, cond: [{ id: "c1", v: con.id, vals: [] }] } : num ? { ...nuevo, tipo: "promedio", cond: [], num: num.id } : { ...nuevo, cond: [] };
-    cambiarEstudio({ ...(e.nombre === "Estudio nuevo" && { nombre: nombreDeArchivo(p.archivo) }), uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: [primero], fuentes: [f] }, `${contar(variables.length, "variable", "variables")} y ${contar(f.filas.length, "registro", "registros")} de ${p.archivo}`);
+    cambiarEstudio({ ...(e.nombre === "Estudio nuevo" && { nombre: nombreDeArchivo(p.archivo) }), uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: elegidos.length ? elegidos : [primero], fuentes: [f] }, `${contar(variables.length, "variable", "variables")} y ${contar(f.filas.length, "registro", "registros")} de ${p.archivo}`);
     poner(null); ir("estandar");
   };
   return (
@@ -53,7 +56,7 @@ export function DesdeArchivo({ e, ir }) {
 }
 
 function Columnas({ p, poner, crear }) {
-  const falta = !limpio(p.uno) || !limpio(p.varios) ? "Falta decir qué es un registro" : faltaEnColumnas(p.cols), hoja = p.hojas[p.iHoja], n = p.cols.filter((c) => c.usar).length;
+  const falta = !limpio(p.uno) || !limpio(p.varios) ? "Falta decir qué es un registro" : faltaEnColumnas(p.cols), hoja = p.hojas[p.iHoja], n = p.cols.filter((c) => c.usar).length, propuestos = indicadoresDesde(variablesDesde(p.cols).variables, p.varios);
   const poneC = (j, c) => poner({ ...p, cols: p.cols.map((x) => (x.j === j ? { ...x, ...c } : c.clase === "codigo" && x.clase === "codigo" ? { ...x, clase: x.posibles.find((y) => y !== "codigo") ?? null, usar: false } : x)) });
   const muestra = (c) => (c.clase === "opciones" || c.clase === "multiple" ? `${c.opciones.slice(0, 6).join(", ")}${c.opciones.length > 6 ? ` y ${c.opciones.length - 6} más` : ""}` : `${c.ejemplos.join(", ")}`);
   return (
@@ -75,6 +78,7 @@ function Columnas({ p, poner, crear }) {
           <td data-r="Clase">{c.usar && <select aria-label={`Clase de ${c.columna}`} value={c.clase ?? ""} onChange={(x) => poneC(c.j, { clase: x.target.value })}>{c.posibles.map((k) => <option key={k} value={k}>{CLASE_COLUMNA[k]}</option>)}</select>}</td>
           <td data-r={c.usar ? "Valores" : undefined} className={c.usar ? "" : "apagado"}>{muestra(c)}</td></tr>)}
       </tbody></table>
+      {propuestos.length > 0 && <fieldset className="casillas"><legend>Indicadores propuestos</legend>{propuestos.map((i, k) => <label key={i.id} className="casilla"><input type="checkbox" checked={elegido(p, i, k)} onChange={(x) => poner({ ...p, indicadores: { ...p.indicadores, [huella(i)]: x.target.checked } })} /><span>{i.nombre}</span></label>)}</fieldset>}
       <div className="botones"><Boton tipo="principal" motivo={falta} onClick={crear}>Crear {contar(n, "variable", "variables")} y cargar {contar(p.hoja.filas.length - 1, "registro", "registros")}</Boton><Boton onClick={() => poner(null)}>Cancelar</Boton></div>
     </div>
   );

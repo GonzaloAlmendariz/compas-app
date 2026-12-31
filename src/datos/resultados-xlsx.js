@@ -1,6 +1,7 @@
 // Tabla de resultados para Excel. Tres hojas: resultados, cálculo por criterio y datos por revisar.
 import { resultadosPosibles } from "../dominio/resumen.js";
 import { cambioDe } from "../dominio/periodos.js";
+import { ESTADO_MEJORA } from "../dominio/mejoras.js";
 import { redondear } from "../dominio/util.js";
 import { RESPUESTA } from "../textos/estados.js";
 import { textoProblema } from "../textos/problemas.js";
@@ -24,5 +25,7 @@ export function hojasDeResultados(lista, ficha, periodos = []) {
       ])))),
     ] },
     { nombre: "Por revisar", anchos: [12, 30, 70], filas: [["Código", "Nombre", "Dato por revisar"], ...lista.flatMap((p) => p.problemas.map((x) => [p.codigo, p.nombre, textoProblema(x)]))] },
+    ...(lista.some((p) => p.plan?.length) ? [{ nombre: "Plan de mejora", anchos: [12, 30, 14, 52, 20, 52, 24, 14, 14, 16, ...(hay ? [14] : [])], filas: [["Código", "Nombre", "Región", "Criterio", "Respuesta", "Acción", "Responsable", "Plazo", "Estado", "Puntos que suma", ...(hay ? ["Periodo"] : [])],
+      ...lista.flatMap((p) => (p.plan ?? []).map((m) => [p.codigo, p.nombre, p.region, m.texto, m.respuesta, m.accion, m.responsable, m.plazo, ESTADO_MEJORA[m.estado], m.suma, ...(hay ? [periodo(p)] : [])]))] }] : []),
   ];
 }
