@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { nombreMedicion, nombreVariable, preguntasDe } from "../../dominio/medicion/estandar.js";
 import { juntarIguales, mostrar, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
@@ -29,7 +29,7 @@ export function Decisiones({ estudio: e, orden, rev }) {
   const aceptar = () => { puesto.current = 0; cambiarEstudio((x) => ({ valores: { ...x.valores, ...Object.fromEntries(conPropuesta.map((l) => [l.clave, { valor: l.propuesta.valor, ...firma(l.propuesta.motivo) }])) } }), `${contar(conPropuesta.length, "propuesta aceptada", "propuestas aceptadas")}`); };
   const elegir = (r, registro, motivo) => { seguir(); cambiarEstudio((x) => ({ repetidos: { ...x.repetidos, [r.clave]: { registro, ...firma(motivo) } } }), `Registro elegido para ${r.codigo}`); };
   const retirar = (campo, clave) => cambiarEstudio((x) => { const c = { ...x[campo] }; delete c[clave]; return { [campo]: c }; }, "Decisión retirada");
-  const juntas = juntarIguales(rev.pendientes, new Set(separadas)), porVariable = e.variables.map((v) => [v, juntas.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
+  const juntas = juntarIguales(rev.pendientes, new Set(separadas)), porVariable = preguntasDe(e).map((v) => [v, juntas.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
   let quedan = cuantas;
 
   return (
@@ -43,7 +43,7 @@ export function Decisiones({ estudio: e, orden, rev }) {
       {rev.repetidos.length > 0 && <section className="grupo"><h2>Registros repetidos <span className="apagado">{rev.repetidos.length}</span></h2>
         {rev.repetidos.map((r) => <Repetido key={r.clave} r={r} e={e} elegir={conPersona(elegir)} />)}</section>}
       {porVariable.map(([v, l]) => { const parte = l.slice(0, Math.max(0, quedan)); quedan -= parte.length; return parte.length > 0 && <section key={v.id} className="grupo"><h2>{nombreVariable(v)} <span className="apagado">{l.length}</span></h2>
-        <ul className="lista">{parte.map((x) => <Lectura key={`${x.clave}/${x.claves.length > 1}`} l={x} separar={x.claves.length > 1 ? () => separar([...separadas, x.grupo]) : null} decidir={conPersona(decidir)} uno={e.indicador} />)}</ul></section>; })}
+        <ul className="lista">{parte.map((x) => <Lectura key={`${x.clave}/${x.claves.length > 1}`} l={x} separar={x.claves.length > 1 ? () => separar([...separadas, x.grupo]) : null} decidir={conPersona(decidir)} uno={e} />)}</ul></section>; })}
       {juntas.length > cuantas && <div className="botones"><Boton onClick={() => ver(cuantas + TANDA)}>Mostrar {Math.min(TANDA, juntas.length - cuantas)} más</Boton></div>}
       {hechas > 0 && <details className="grupo historial" data-ayuda="resueltos"><summary>Resueltos <span className="apagado">{hechas}</span></summary><ul className="lista">
         {rev.elegidos.map((r) => <li key={r.clave} className="lista__fila lista__fila--fija"><b>{r.codigo}, repetido<span>{nombreMedicion(r.medicion)}</span></b><Firma d={r.decision}>Se usa el registro de "{r.registros.find((x) => x.id === r.decision.registro).fuente.nombre}"</Firma><Boton tipo="enlace" onClick={() => retirar("repetidos", r.clave)} aria-label={`Retirar la decisión sobre ${r.codigo}`}>Retirar</Boton></li>)}
@@ -76,7 +76,7 @@ function Repetido({ r, e, elegir }) {
   return (
     <fieldset className="bloque repetido" data-pendiente data-ayuda="repetido" tabIndex={-1}><legend className="oculto">{r.codigo}, repetido</legend>
       <div className="bloque__titulo"><h3>{r.codigo}</h3><p>{contar(r.registros.length, "registro", "registros")} en {nombreMedicion(r.medicion).toLowerCase()} con respuestas distintas</p></div>
-      <div className="opciones opciones--fila">{r.registros.map((x) => <label key={x.id} className="opcion"><input type="radio" name={r.clave} checked={cual === x.id} onChange={() => poner(x.id)} /><span><b>{x.fuente.nombre}</b>{e.variables.filter((v) => v.uso !== "identificacion").map((v) => <span key={v.id}>{nombreVariable(v)}: {mostrar(v, x.valores[v.id]) || (x.crudo[v.id] ? `"${x.crudo[v.id]}", por revisar` : "sin dato")}</span>)}</span></label>)}</div>
+      <div className="opciones opciones--fila">{r.registros.map((x) => <label key={x.id} className="opcion"><input type="radio" name={r.clave} checked={cual === x.id} onChange={() => poner(x.id)} /><span><b>{x.fuente.nombre}</b>{preguntasDe(e).filter((v) => v.clase !== "codigo" && x.fuente.columnas[v.id]).map((v) => <span key={v.id}>{nombreVariable(v)}: {mostrar(v, x.valores[v.id]) || (x.crudo[v.id] ? `"${x.crudo[v.id]}", por revisar` : "sin dato")}</span>)}</span></label>)}</div>
       <div className="repetido__pie"><Campo rotulo={`Motivo de la elección en ${r.codigo}`}><input type="text" value={motivo} onChange={(x) => escribir(x.target.value)} /></Campo>
         <div className="con-motivo"><Boton data-accion motivo={!cual ? "Falta elegir un registro" : !motivo.trim() ? "Falta el motivo" : ""} onClick={() => elegir(r, cual, motivo.trim())}>Usar este registro</Boton></div></div>
     </fieldset>

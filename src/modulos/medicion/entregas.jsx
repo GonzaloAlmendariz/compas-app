@@ -1,7 +1,8 @@
 import { Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { escribirXlsx } from "../../datos/xlsx.js";
-import { enLista, identificacion, xlsform } from "../../dominio/medicion/estandar.js";
+import { enLista, identificacion, preguntasDe, validarEstandar } from "../../dominio/medicion/estandar.js";
+import { xlsform } from "../../dominio/medicion/xlsform.js";
 import { cambiosDesdeEntrega, claveDeCasos, expediente, registrarEntrega } from "../../dominio/medicion/entregas.js";
 import { CLASES, conservar, hallazgos } from "../../dominio/medicion/personales.js";
 import { idDesde } from "../../dominio/util.js";
@@ -35,7 +36,7 @@ function Archivos({ estudio: e, orden, rev, ir }) {
       <section className="bloque">
         <div className="bloque__titulo"><h2>Expediente en Excel</h2><p>Ficha, base, libro de códigos, decisiones, efecto de cada una y cálculo con fórmulas. Si se cambia un valor en la hoja "base", Excel vuelve a calcular la cifra.</p></div>
         {pendientes > 0 && <div className="aviso aviso--medio"><div><p>{pendientes === 1 ? "Queda 1 dato" : `Quedan ${pendientes} datos`} por revisar. El expediente los señala y muestra el rango de la cifra.</p><Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></div></div>}
-        <label className="casilla"><input type="checkbox" checked={conCodigos} onChange={(x) => poner(x.target.checked)} />Incluir el código de cada {e.indicador.uno}</label>
+        <label className="casilla"><input type="checkbox" checked={conCodigos} onChange={(x) => poner(x.target.checked)} />Incluir el código de cada {e.uno}</label>
         <p className="apagado">{conCodigos ? "Quien tenga el padrón podrá saber de quién es cada respuesta." : "Cada caso lleva un número asignado al azar. La clave se descarga aparte."}</p>
         {!vacio && <Personales datos={datos} />}
         <div className="botones"><Boton tipo="principal" icono={Download} motivo={vacio} onClick={() => { bajar(`expediente-${nombre}-${hoyIso()}.xlsx`, escribirXlsx(expediente(e, orden, { sinCodigos: !conCodigos, semilla: e.semilla }))); cambiarEstudio((x) => ({ entrega: registrarEntrega(x, hoyIso()) })); }}>Descargar expediente</Boton>
@@ -43,8 +44,8 @@ function Archivos({ estudio: e, orden, rev, ir }) {
         {e.entrega && <div className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>Último expediente: {fecha(e.entrega.fecha)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("las") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>}
       </section>
       <section className="bloque">
-        <div className="bloque__titulo"><h2>Formulario de Kobo</h2><p>XLSForm con {contar(e.variables.length, "pregunta", "preguntas")}, listo para importar en Kobo.</p></div>
-        <div className="botones"><Boton icono={Download} onClick={() => bajar(`formulario-${idDesde(e.indicador.nombre)}.xlsx`, escribirXlsx(xlsform(e, hoyIso().replaceAll("-", ""))))}>Descargar XLSForm</Boton></div>
+        <div className="bloque__titulo"><h2>Formulario de Kobo</h2><p>XLSForm con {contar(preguntasDe(e).length, "pregunta", "preguntas")}, listo para importar en Kobo.</p></div>
+        <div className="botones"><Boton icono={Download} motivo={validarEstandar(e)[0]?.texto} onClick={() => bajar(`formulario-${nombre}.xlsx`, escribirXlsx(xlsform(e, hoyIso().replaceAll("-", ""))))}>Descargar XLSForm</Boton></div>
       </section>
       <Estudios e={e} ir={ir} />
     </>

@@ -79,7 +79,7 @@ export function escribirXlsx(hojas, tema = (x) => x) {
     const k = v?.estilo ? ESTILOS.indexOf(v.estilo) : n ? (ajustar ? 6 : 0) : 1, s = k ? ` s="${k}"` : "";
     if (v?.estilo && !v.f) { const x = v.v; if (x === null || x === undefined || x === "") return `<c r="${letra(i)}${n + 1}"${s}/>`; v = x; }
     if (v === null || v === undefined || v === "") return "";
-    if (v.f) return `<c r="${letra(i)}${n + 1}"${s}><f>${esc(v.f)}</f>${typeof v.v === "number" ? `<v>${v.v}</v>` : ""}</c>`; // fórmula con su valor ya calculado
+    if (v.f) return `<c r="${letra(i)}${n + 1}"${s}${typeof v.v === "string" ? ' t="str"' : ""}><f>${esc(v.f)}</f>${v.v === null || v.v === undefined ? "" : `<v>${esc(v.v)}</v>`}</c>`; // fórmula con su valor ya calculado
     return typeof v === "number" ? `<c r="${letra(i)}${n + 1}"${s}><v>${v}</v></c>` : `<c r="${letra(i)}${n + 1}"${s} t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
   };
   const archivos = {

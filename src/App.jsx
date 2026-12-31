@@ -1,7 +1,9 @@
 import { Archive, Check, ChartNoAxesColumn, CircleAlert, ClipboardList, Database, FileStack, ListChecks, MapPinned, PackageCheck, Ruler, TriangleAlert, Undo2, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CASOS, DESTINOS, direccion, leerDireccion } from "./navegacion.js";
+import { useSesion } from "./estado/sesion.js";
 import { calculo as calcular, cerrarAviso, deshacer, ordenDe, useEstado } from "./estado/tienda.js";
+import { conIndicador, faltaEn } from "./dominio/medicion/estandar.js";
 import { revision } from "./dominio/medicion/ordenar.js";
 import { Archivo } from "./modulos/archivo.jsx";
 import { Ficha } from "./modulos/ficha.jsx";
@@ -32,7 +34,9 @@ export function App() {
   const destino = DESTINOS.find((d) => d.id === actual), { caso } = destino;
   const medicion = caso === "medicion";
   const calculo = useMemo(() => (medicion ? null : calcular(trabajo)), [trabajo, medicion]);
-  const { orden, errores } = medicion ? ordenDe(trabajo.estudio) : { orden: null, errores: calculo.errores };
+  const { orden, errores, todos } = medicion ? ordenDe(trabajo.estudio) : { orden: null, errores: calculo.errores };
+  const [cual, elegirIndicador] = useSesion("indicador", "", true); // el mismo indicador en Resultados e Informes
+  const estudio = useMemo(() => { const e = trabajo.estudio, listo = (i) => !faltaEn(e, i); return conIndicador(e, (e.indicadores.find((i) => i.id === cual && listo(i)) ?? e.indicadores.find(listo))?.id); }, [trabajo.estudio, cual]);
   const rev = useMemo(() => (orden ? revision(trabajo.estudio, orden) : null), [orden]);
   const pendientes = medicion ? (rev ? rev.pendientes.length + rev.repetidos.length : 0) : calculo.abiertos.length;
   // El aviso con "Deshacer" se queda mientras sea el último cambio
@@ -63,7 +67,7 @@ export function App() {
       {ejemplo && lugar.vista !== "reporte" && <p className="ejemplo"><span>Datos de ejemplo<span className="solo-ancho">, todos inventados</span></span>{lugar.vista !== "archivo" && lugar.vista !== "entregas" && <Boton tipo="enlace" onClick={() => ir(medicion ? "entregas" : "archivo")}>{medicion ? "Crear o abrir un estudio" : "Cargar un archivo"}</Boton>}</p>}
       <main>
         {conErrores ? <div className="vista"><Encabezado titulo={destino.nombre} /><Vacio titulo={`${medicion ? "El estándar" : "La ficha"} tiene errores y no se puede calcular. ${errores[0].texto}.`}><Boton onClick={() => ir(corregir)}>{medicion ? "Corregir el estándar" : "Corregir la ficha"}</Boton></Vacio>{lugar.vista === "entregas" && <Estudios e={trabajo.estudio} ir={ir} />}</div>
-          : medicion ? <Vista estudio={trabajo.estudio} orden={orden} errores={errores} rev={rev} elemento={lugar.elemento} ir={ir} /> : <Vista calculo={calculo} elemento={lugar.elemento} ir={ir} />}
+          : medicion ? <Vista estudio={estudio} orden={orden} errores={todos} rev={rev} elegirIndicador={elegirIndicador} elemento={lugar.elemento} ir={ir} /> : <Vista calculo={calculo} elemento={lugar.elemento} ir={ir} />}
       </main>
       {aviso && <div className="emergente" role="status" key={aviso.id}><p>{aviso.texto}</p>{aviso.deshacer && <button type="button" className="boton boton--emergente" onClick={deshacer}><Undo2 size={16} aria-hidden />Deshacer</button>}<button type="button" className="boton boton--emergente boton--icono" aria-label="Cerrar el aviso" onClick={cerrarAviso}><X size={16} aria-hidden /></button></div>}
     </div>

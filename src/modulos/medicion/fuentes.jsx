@@ -6,8 +6,8 @@ import { filaDeEncabezado, hojasConDatos, tablaDesde } from "../../datos/hojas.j
 import { leerArchivo } from "../../datos/kobo.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
-import { MEDICIONES, nombreMedicion, nombreVariable, principal } from "../../dominio/medicion/estandar.js";
-import { estadoPedidos, preguntasDe } from "../../dominio/medicion/pedidos.js";
+import { MEDICIONES, nombreMedicion, nombreVariable, preguntasDe, preguntasDelIndicador } from "../../dominio/medicion/estandar.js";
+import { estadoPedidos } from "../../dominio/medicion/pedidos.js";
 import { CLASES, clasesEn } from "../../dominio/medicion/personales.js";
 import { limpio } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -64,7 +64,8 @@ export function Fuentes({ estudio: e, orden, rev, ir }) {
   }), `Fuente retirada: ${f.nombre}${decididas(f) ? `, con ${contar(decididas(f), "decisión", "decisiones")}` : ""}`);
   const poneF = (id, c, texto) => cambiarEstudio((x) => ({ fuentes: x.fuentes.map((f) => (f.id === id ? { ...f, ...c } : f)) }), texto);
   const pend = (f) => rev.pendientes.filter((l) => l.fuente.id === f.id).length + rev.repetidos.filter((r) => r.registros.some((x) => x.fuente.id === f.id)).length;
-  const p = principal(e), pedidos = useMemo(() => estadoPedidos(e, orden, hoyIso()), [e, orden]);
+  const usadas = new Set(e.indicadores.flatMap((i) => preguntasDelIndicador(e, i).map((v) => v.id))), deIndicadores = (f) => e.variables.filter((v) => usadas.has(v.id) && f.columnas[v.id]);
+  const pedidos = useMemo(() => estadoPedidos(e, orden, hoyIso()), [e, orden]);
 
   return (
     <div className="vista">
@@ -89,11 +90,24 @@ export function Fuentes({ estudio: e, orden, rev, ir }) {
               <dl className="pares">{preguntasDe(e).map((v) => <div key={v.id}><dt>{nombreVariable(v)}</dt><dd>{f.columnas[v.id] ? <code>{f.columnas[v.id]}</code> : <span className="apagado">Sin columna</span>}</dd></div>)}</dl>
               <div className="rejilla rejilla--justa">
                 <Campo rotulo="Medición"><select value={f.medicion} onChange={(x) => poneF(f.id, { medicion: x.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x.target.value).toLowerCase()}`)}>{MEDICIONES.map((y) => <option key={y.id} value={y.id}>{y.nombre}</option>)}</select></Campo>
-                <Campo rotulo="Pregunta del indicador"><select value={f.pregunta} onChange={(x) => poneF(f.id, { pregunta: x.target.value }, `Pregunta de "${f.nombre}": ${PREGUNTA.find(([y]) => y === x.target.value)[1].toLowerCase()}`)}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
               </div>
-              <fieldset className="casillas"><legend>Opciones que esta fuente no ofrecía</legend>{p.opciones.map((o) => <label key={o.valor} className="casilla"><input type="checkbox" checked={f.sinOpciones.includes(o.valor)} onChange={(x) => poneF(f.id, { sinOpciones: x.target.checked ? [...f.sinOpciones, o.valor] : f.sinOpciones.filter((y) => y !== o.valor) }, `Opciones de "${f.nombre}" actualizadas`)} />{o.rotulo}</label>)}</fieldset>
+              <Equivalencia f={f} preguntas={deIndicadores(f)} poner={(c, texto) => poneF(f.id, c, texto)} />
             </article>); })}
         </section>))}
+    </div>
+  );
+}
+
+/** Si cada pregunta de un indicador se hizo igual que en el estándar, y qué opciones faltaban. De eso depende comparar dos mediciones. */
+function Equivalencia({ f, preguntas, poner }) {
+  return (
+    <div className="equivalencia" role="group" aria-label={`Preguntas de los indicadores en ${f.nombre}`}>
+      <h4>Preguntas de los indicadores</h4>
+      {preguntas.map((v) => { const sin = f.sinOpciones[v.id] ?? [], n = nombreVariable(v); return (
+        <div key={v.id} className="equivalencia__fila">
+          <Campo rotulo={n}><select value={f.preguntas[v.id] ?? "sin_confirmar"} onChange={(x) => poner({ preguntas: { ...f.preguntas, [v.id]: x.target.value } }, `"${n}" en "${f.nombre}": ${PREGUNTA.find(([y]) => y === x.target.value)[1].toLowerCase()}`)}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
+          {v.opciones && <fieldset className="casillas"><legend>Opciones que esta fuente no ofrecía</legend>{v.opciones.map((o) => <label key={o.valor} className="casilla"><input type="checkbox" checked={sin.includes(o.valor)} onChange={(x) => poner({ sinOpciones: { ...f.sinOpciones, [v.id]: x.target.checked ? [...sin, o.valor] : sin.filter((y) => y !== o.valor) } }, `Opciones de "${f.nombre}" actualizadas`)} />{o.rotulo}</label>)}</fieldset>}
+        </div>); })}
     </div>
   );
 }
@@ -113,7 +127,7 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola
         {libres.length > 0 && <Campo rotulo="Fuente prevista"><select value={previa.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner({ ...previa, pedido: x.target.value, ...(q && { nombre: q.nombre, medicion: q.medicion }) }); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}, {q.responsable}</option>)}</select></Campo>}
         <Campo rotulo="Nombre de la fuente"><input type="text" value={previa.nombre} onChange={(x) => poner({ ...previa, nombre: x.target.value })} /></Campo>
         <Campo rotulo="Medición de la fuente"><select value={previa.medicion} onChange={(x) => poner({ ...previa, medicion: x.target.value })}>{!previa.medicion && <option value="">Elegir</option>}{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
-        <Campo rotulo="Pregunta del indicador"><select value={previa.pregunta} onChange={(x) => poner({ ...previa, pregunta: x.target.value })}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
+        <Campo rotulo="Preguntas de los indicadores"><select value={previa.pregunta} onChange={(x) => poner({ ...previa, pregunta: x.target.value })}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
       </div>}
       <div className="rejilla rejilla--justa rejilla--ancha">
         {previa.hojas.length > 1 && <Campo rotulo="Hoja"><select value={previa.iHoja} onChange={(x) => { const i = Number(x.target.value); ajustar(i, filaDeEncabezado(e, previa.hojas[i].filas), previa.sinTotales); }}>{previa.hojas.map((h, i) => <option key={h.nombre} value={i}>{h.nombre}, {contar(h.filas.length, "fila", "filas")}</option>)}</select></Campo>}

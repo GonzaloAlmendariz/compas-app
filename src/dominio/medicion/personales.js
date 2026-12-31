@@ -4,7 +4,7 @@
 // 2. Un código de caso escrito en un texto se cambia por el número de la entrega, para que se entienda sin revelar el código.
 // 3. La búsqueda es por forma. Un nombre suelto o en minúsculas puede pasar, y la pantalla lo dice.
 import { clave, limpio } from "../util.js";
-import { MEDICIONES, identificacion, nombreVariable } from "./estandar.js";
+import { MEDICIONES, identificacion, nombreVariable, preguntasDe } from "./estandar.js";
 import { leer, leerCodigo } from "./ordenar.js";
 
 export const CLASES = { correo: "Correo", ubicacion: "Ubicación", telefono: "Teléfono", documento: "Número largo", codigo: "Código de caso", nombre: "Posible nombre" };
@@ -26,7 +26,7 @@ export function buscador(e, orden) {
   const pre = limpio(id.prefijo), deCodigo = pre && id.cifras ? new RegExp(`(?<![\\p{L}\\d])${pre.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\-_.]*\\d+(?!\\d)`, "giu") : null;
   // Palabras del propio estudio: una región "Valle Alto" no es una persona
   const autores = [...Object.values(e.valores), ...Object.values(e.repetidos)].map((d) => d.autor);
-  const propias = new Set([e.nombre, e.indicador.nombre, ...MEDICIONES.map((m) => m.nombre), ...e.padron.map((x) => x.grupo), ...autores, e.revisor, ...e.variables.flatMap((v) => [nombreVariable(v), v.pregunta, ...(v.opciones ?? []).map((o) => o.rotulo)])].flatMap((t) => clave(t).split(/[^\p{L}]+/u)).filter((x) => x.length > 2));
+  const propias = new Set([e.nombre, ...e.indicadores.map((i) => i.nombre), e.uno, e.varios, ...MEDICIONES.map((m) => m.nombre), ...e.padron.map((x) => x.grupo), ...autores, e.revisor, ...e.variables.flatMap((v) => [nombreVariable(v), v.pregunta, ...(v.opciones ?? []).map((o) => o.rotulo)])].flatMap((t) => clave(t).split(/[^\p{L}]+/u)).filter((x) => x.length > 2));
   const memoria = new Map();
   return (crudo) => {
     const t = limpio(crudo);
@@ -54,7 +54,7 @@ export function hallazgos(e, orden, { sinCodigos = true } = {}) {
     else { y.veces++; if (!y.lugares.includes(lugar)) y.lugares.push(lugar); }
   } };
   for (const f of e.fuentes) mirar(f.nombre, "Nombre de la fuente");
-  for (const r of orden.registros) for (const v of e.variables) if (v !== id && r.crudo[v.id] !== undefined && leer(v, r.crudo[v.id]).falta) mirar(r.crudo[v.id], `Valor original de ${nombreVariable(v).toLowerCase()}`);
+  for (const r of orden.registros) for (const v of preguntasDe(e)) if (v !== id && r.crudo[v.id] !== undefined && leer(v, r.crudo[v.id]).falta) mirar(r.crudo[v.id], `Valor original de ${nombreVariable(v).toLowerCase()}`);
   for (const l of orden.lecturas.values()) if (l.decision && !(l.variable === id && sinCodigos)) mirar(l.decision.motivo, "Motivo de una decisión");
   for (const [k, d] of Object.entries(e.repetidos)) if (orden.grupos.has(k)) mirar(d.motivo, "Motivo de una decisión");
   return [...out.values()];
@@ -75,6 +75,6 @@ export function retirador(e, orden, casos) {
 export const conservar = (e, texto, si) => ({ conservados: [...(e.conservados ?? []).filter((x) => x !== clave(texto)), ...(si ? [clave(texto)] : [])] });
 /** Clases que aparecen en una muestra de valores que la variable no reconoce. Sirve para avisar antes de cargar una columna. */
 export function clasesEn(v, valores) {
-  const buscar = buscador({ nombre: "", revisor: "", indicador: {}, padron: [], valores: {}, repetidos: {}, variables: [{ uso: "identificacion", clase: "codigo", cifras: 1, id: "_", pregunta: "" }, v] }, { registros: [] });
+  const buscar = buscador({ nombre: "", revisor: "", indicadores: [], padron: [], valores: {}, repetidos: {}, variables: [{ uso: "identificacion", clase: "codigo", cifras: 1, id: "_", pregunta: "" }, v] }, { registros: [] });
   return [...new Set(valores.filter((x) => v.clase !== "codigo" && leer(v, x).falta).flatMap((x) => buscar(x)).map((x) => x.clase))];
 }

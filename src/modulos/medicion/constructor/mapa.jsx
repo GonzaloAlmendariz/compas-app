@@ -1,0 +1,120 @@
+// Mapa de relaciones: las variables a la izquierda, los indicadores a la derecha y las líneas que los unen.
+// Se une arrastrando el punto de una variable, o pulsándolo y eligiendo el indicador.
+import { Calculator, CircleDot, Hash, KeyRound, Plus } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { nombreIndicador, nombreVariable, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { Boton, cx } from "../../../ui/piezas.jsx";
+import { Cuanto } from "./editores.jsx";
+import { Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
+
+export const ICONO = { codigo: KeyRound, opciones: CircleDot, entero: Hash, calculada: Calculator };
+export function NuevaVariable({ e, a }) {
+  const sinNumeros = e.variables.some((v) => v.clase === "entero") ? "" : "Necesita una pregunta numérica";
+  const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "entero", nombre: "Número entero" }, { id: "calculada", nombre: "Calculada", detalle: "Sale de dos preguntas numéricas", motivo: sinNumeros }];
+  return <Ranura rotulo="Nueva variable" vacio={<><Plus size={16} aria-hidden />Variable</>} clase="boton boton--borde">{(cerrar) => <Menu rotulo="Tipo de variable" opciones={clases} alElegir={(c) => { cerrar(); a.nuevaVariable(c); }} />}</Ranura>;
+}
+
+/** Arrastre con ratón o dedo desde una variable. Un toque sin mover queda como clic. */
+function useArrastre(alSoltar) {
+  const [linea, poner] = useState(null);
+  const empezar = (id) => (ev) => {
+    if (ev.button) return;
+    const x0 = ev.clientX, y0 = ev.clientY, puntero = ev.pointerId, destino = (x, y) => document.elementFromPoint(x, y)?.closest("[data-soltar]")?.dataset.soltar;
+    let movio = false;
+    const mover = (x) => { if (x.pointerId !== puntero || (!movio && Math.hypot(x.clientX - x0, x.clientY - y0) < 6)) return; movio = true; x.preventDefault(); poner({ id, x: x.clientX, y: x.clientY, sobre: destino(x.clientX, x.clientY) }); };
+    const fin = (x) => {
+      if (x.pointerId !== puntero) return;
+      removeEventListener("pointermove", mover); removeEventListener("pointerup", fin); removeEventListener("pointercancel", fin);
+      poner(null);
+      if (!movio) return;
+      const anular = (c) => { c.stopPropagation(); c.preventDefault(); }; // el clic que sigue al arrastre no elige nada
+      addEventListener("click", anular, true); setTimeout(() => removeEventListener("click", anular, true), 50);
+      const d = x.type === "pointerup" && destino(x.clientX, x.clientY);
+      if (d) alSoltar(id, d);
+    };
+    addEventListener("pointermove", mover, { passive: false }); addEventListener("pointerup", fin); addEventListener("pointercancel", fin);
+  };
+  return [linea, empezar];
+}
+
+/** Camino con esquinas de cuarto de circunferencia, como la letra del nombre. */
+function camino(x1, y1, x2, y2, xm) {
+  const dy = y2 - y1, r = Math.min(14, Math.abs(dy) / 2, Math.abs(xm - x1), Math.abs(x2 - xm));
+  if (Math.abs(dy) < 1 || r < 1) return `M${x1} ${y1}H${xm}V${y2}H${x2}`;
+  const s = Math.sign(dy), h1 = Math.sign(xm - x1), h2 = Math.sign(x2 - xm);
+  return `M${x1} ${y1}H${xm - h1 * r}A${r} ${r} 0 0 ${h1 * s > 0 ? 1 : 0} ${xm} ${y1 + s * r}V${y2 - s * r}A${r} ${r} 0 0 ${h2 * s > 0 ? 0 : 1} ${xm + h2 * r} ${y2}H${x2}`;
+}
+/** Uniones entre variables e indicadores, y entre variables. */
+const uniones = (e) => e.indicadores.flatMap((i) => [...(i.tipo === "porcentaje" ? i.cond.map((k) => ({ de: k.v, a: k.id })) : [i.num && { de: i.num, a: `${i.id}:num` }, i.tipo === "razon" && i.den && { de: i.den, a: `${i.id}:den` }]), ...i.base.map((k) => ({ de: k.v, a: k.id, base: true }))].filter(Boolean).map((x) => ({ ...x, ind: i.id })));
+const internas = (e) => e.variables.flatMap((v) => (v.clase === "calculada" ? [...new Set([v.a, v.b])].map((x) => ({ de: x, a: v.id })) : v.si ? [{ de: v.si.v, a: v.id }] : []));
+
+function useLineas(caja, e) {
+  const [lineas, trazar] = useState([]);
+  useLayoutEffect(() => {
+    const c = caja.current;
+    const medir = () => {
+      const o = c.getBoundingClientRect(), punto = (s) => { const r = c.querySelector(`[data-punto="${s}"]`)?.getBoundingClientRect(); return r && { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top }; };
+      const col = c.querySelector(".mapa__indicadores")?.getBoundingClientRect(), izq = c.querySelector(".mapa__variables")?.getBoundingClientRect();
+      if (!col || !izq) return;
+      const ejes = uniones(e), salen = e.variables.map((v) => v.id).filter((id) => ejes.some((x) => x.de === id)), x0 = izq.right - o.left, ancho = col.left - izq.right, out = [];
+      for (const x of ejes) { // cada variable tiene su propio carril vertical, así dos líneas no se confunden
+        const p = punto(`v:${x.de}`), q = punto(`c:${x.a}`);
+        if (p && q) out.push({ ...x, k: `${x.de}>${x.a}`, d: camino(p.x, p.y, q.x, q.y, x0 + (ancho * (salen.length - salen.indexOf(x.de))) / (salen.length + 1)) });
+      }
+      internas(e).forEach((x, n) => { const p = punto(`r:${x.de}`), q = punto(`r:${x.a}`); if (p && q) out.push({ de: x.de, hasta: x.a, interna: true, k: `r${x.de}>${x.a}`, d: camino(p.x, p.y, q.x, q.y, p.x - 8 - (n % 4) * 6) }); });
+      trazar((y) => (JSON.stringify(y) === JSON.stringify(out) ? y : out));
+    };
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(c); c.querySelectorAll(".nodo").forEach((n) => ro.observe(n));
+    return () => ro.disconnect();
+  }, [e]);
+  return lineas;
+}
+
+export function Mapa({ e, orden, sel, acciones: a }) {
+  const caja = useRef(null), lineas = useLineas(caja, e), [conectando, conectar] = useState(null), u = usos(e), entre = internas(e);
+  const soltar = (id, destino) => { conectar(null); const [t, d, lugar] = destino.split(":"); if (t === "i") a.conectar(id, d, lugar || undefined, "mapa"); else if (d !== id) a.saltar(d, id); };
+  const [arrastre, empezar] = useArrastre(soltar), activo = conectando ?? arrastre?.id, elegido = sel?.tipo === "i" ? e.indicadores.find((i) => i.id === sel.id) : null;
+
+  // Con algo elegido, lo que no se relaciona se atenúa
+  const foco = new Set(elegido ? variablesDe(elegido) : []);
+  for (const id of foco) for (const x of entre) if (x.a === id) foco.add(x.de);
+  const viva = (l) => !sel || (elegido ? l.ind === sel.id || (l.interna && foco.has(l.hasta)) : l.de === sel.id || l.hasta === sel.id);
+  const vecina = (v) => v.id === sel.id || entre.some((l) => (l.de === sel.id && l.a === v.id) || (l.a === sel.id && l.de === v.id));
+  const usa = (i) => { const vs = variablesDe(i); return vs.includes(sel.id) || entre.some((l) => l.de === sel.id && vs.includes(l.a)); };
+  const o = arrastre && caja.current?.getBoundingClientRect(), p = arrastre && caja.current?.querySelector(`[data-punto="v:${arrastre.id}"]`)?.getBoundingClientRect();
+  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? "Identificación" : sinUso ? "Sin uso" : [v.clase === "opciones" ? `${v.opciones.length} opciones` : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
+
+  const nodo = (v) => {
+    const I = ICONO[v.clase], sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase === "opciones" || v.clase === "entero";
+    return <li key={v.id} className={cx("nodo nodo--variable", sinUso && "nodo--suelto", sel && !(elegido ? foco.has(v.id) : vecina(v)) && "nodo--tenue", este && "nodo--elegido", arrastre?.sobre === `v:${v.id}` && arrastre.id !== v.id && "nodo--destino")} data-soltar={admite ? `v:${v.id}` : undefined}>
+      <span className="punta punta--relacion" data-punto={`r:${v.id}`} />
+      <button type="button" className="nodo__cuerpo" aria-pressed={este} onPointerDown={v.clase === "codigo" ? undefined : empezar(v.id)} onClick={() => a.elegir(este ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.nombre || v.pregunta || "Variable sin nombre"}<small>{detalle(v, sinUso)}</small></span></button>
+      {v.clase !== "codigo" && <button type="button" className={cx("puerto", activo === v.id && "puerto--activo")} data-punto={`v:${v.id}`} aria-label={`Unir ${nombreVariable(v)} a un indicador`} title="Arrastra hasta un indicador, o pulsa y elige" aria-pressed={conectando === v.id} onPointerDown={empezar(v.id)} onClick={() => conectar(conectando === v.id ? null : v.id)} />}
+    </li>;
+  };
+  const toma = (i, c, en) => <div key={c.id} className="toma"><span className={cx("punta", en === "base" && "punta--base")} data-punto={`c:${c.id}`} /><span>{en === "base" ? "Solo si " : ""}{nombreVariable(variableDe(e, c.v))}</span><RanuraRespuesta e={e} c={c} abierta={a.abrir === `mapa:${c.id}`} alCerrar={a.yaAbierta} alCambiar={(x) => a.condicion(i.id, en, x)} alQuitar={() => a.quitar(i.id, en, c.id)} /></div>;
+  const numerica = (i, en, t) => <div className="toma"><span className="punta" data-punto={`c:${i.id}:${en}`} /><span>{t}</span>{i[en] ? <b>{nombreVariable(variableDe(e, i[en]))}</b> : <span className="falta">una variable numérica</span>}</div>;
+  const tarjeta = (i) => {
+    const este = elegido === i, texto = conectando && nombreVariable(variableDe(e, conectando));
+    return <li key={i.id} className={cx("nodo nodo--indicador", sel && !(elegido ? este : usa(i)) && !activo && "nodo--tenue", este && "nodo--elegido", activo && "nodo--espera", arrastre?.sobre?.startsWith(`i:${i.id}`) && "nodo--destino")} data-soltar={`i:${i.id}`}>
+      {conectando && <button type="button" className="nodo__recibir" aria-label={`Unir ${texto} a ${nombreIndicador(i)}`} onClick={() => soltar(conectando, `i:${i.id}`)} />}
+      <button type="button" className="nodo__titulo" aria-pressed={este} onClick={() => a.elegir(este ? null : { tipo: "i", id: i.id })}>{nombreIndicador(i)}</button>
+      {i.tipo === "porcentaje" ? i.cond.map((c, k) => <div key={c.id}>{k > 0 && <span className="union">{i.une === "todas" ? "y" : "o"}</span>}{toma(i, c, "cond")}</div>) : <>{numerica(i, "num", i.tipo === "promedio" ? "Promedio de" : "Total de")}{i.tipo === "razon" && numerica(i, "den", "entre el total de")}</>}
+      {i.base.map((c) => toma(i, c, "base"))}
+      {activo && <span className="nodo__base" data-soltar={`i:${i.id}:base`}>{conectando ? <button type="button" onClick={() => soltar(conectando, `i:${i.id}:base`)}>Usar como límite de la base</button> : "Soltar aquí como límite de la base"}</span>}
+      <Cuanto e={e} i={i} orden={orden} conBarra />
+    </li>;
+  };
+  return <section className="lienzo" aria-label="Mapa de variables e indicadores" onKeyDown={(x) => { if (x.key === "Escape" && conectando) { x.stopPropagation(); conectar(null); } }}>
+    {conectando && <div className="guia" role="status"><span>Elige el indicador que usará "{nombreVariable(variableDe(e, conectando))}"</span><Boton tipo="emergente" onClick={() => conectar(null)}>Cancelar</Boton></div>}
+    <div ref={caja} className="mapa">
+      <svg className="mapa__lineas" aria-hidden>{[...lineas].sort((x, y) => viva(x) - viva(y)).map((l) => <path key={l.k} d={l.d} className={cx(!viva(l) && "apagada", l.base && "base", l.interna && "interna", sel && viva(l) && "encendida")} />)}</svg>
+      {arrastre && p && <svg className="mapa__lineas mapa__lineas--encima" aria-hidden><path className="encendida" d={`M${p.left + p.width / 2 - o.left} ${p.top + p.height / 2 - o.top}L${arrastre.x - o.left} ${arrastre.y - o.top}`} /></svg>}
+      <div className="mapa__variables" data-ayuda="variables"><header><h2>Variables</h2><NuevaVariable e={e} a={a} /></header><ul>{e.variables.map(nodo)}</ul></div>
+      <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><Boton icono={Plus} onClick={a.nuevoIndicador}>Indicador</Boton></header><ul>{e.indicadores.map(tarjeta)}</ul></div>
+    </div>
+  </section>;
+}

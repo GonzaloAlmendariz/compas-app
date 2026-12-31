@@ -1,7 +1,7 @@
 // Plantilla de Excel para quien entrega información y no usa Compás. Sale del estándar y vuelve sin emparejar columnas.
 import { limpio } from "../dominio/util.js";
 import { identificacion, nombreMedicion, nombreVariable, reglaDe } from "../dominio/medicion/estandar.js";
-import { preguntasDe } from "../dominio/medicion/pedidos.js";
+import { preguntasDe } from "../dominio/medicion/estandar.js";
 
 const cabeza = (v) => ({ v, estilo: "cabeza" });
 const FILAS = 1000, MARCA = "compas", letra = (i) => String.fromCharCode(65 + (i % 26));
@@ -17,7 +17,7 @@ export function hojasDePlantilla(e, pedido, casos = []) {
     if (v.clase === "entero") return { ...comun, tipo: "whole", uno: v.minimo, dos: v.maximo, error: `Debe ser un número entero de ${v.minimo} a ${v.maximo}.` };
     return comun;
   };
-  const uno = e.indicador.uno || "registro";
+  const uno = e.uno || "registro";
   return [
     { nombre: "Instrucciones", ajustar: true, anchos: [28, 60, 60], filas: [[pedido.nombre, `${e.nombre}, ${nombreMedicion(pedido.medicion).toLowerCase()}`, ""], ["Responsable", pedido.responsable, ""], ["", "", ""],
       ["1", `Completa una fila por ${uno} en la hoja "Registros".`, ""], ["2", "Elige las respuestas de la lista. Deja en blanco lo que no se sepa.", ""], ["3", casos.length ? `Los códigos ya están escritos. Si un ${uno} no tiene información, deja su fila sin responder.` : "Escribe el código en todas las filas. Sin código no se puede ubicar el caso.", ""], ["4", "No agregues nombres, teléfonos ni documentos de identidad.", ""], ["5", "Guarda el archivo como .xlsx y devuélvelo a quien te lo envió.", ""], ["", "", ""],

@@ -6,7 +6,7 @@ import { procesar } from "../dominio/registros.js";
 import { FICHA_EJEMPLO } from "../ejemplo/ficha.js";
 import REGISTROS_EJEMPLO from "../ejemplo/registros.json";
 import { ESTUDIO_EJEMPLO } from "../ejemplo/estudio.js";
-import { validarEstandar } from "../dominio/medicion/estandar.js";
+import { impiden, validarEstandar } from "../dominio/medicion/estandar.js";
 import { ordenar as llevarAlEstandar } from "../dominio/medicion/ordenar.js";
 import { hoyIso } from "../textos/formatos.js";
 
@@ -19,7 +19,7 @@ const estudioDeEjemplo = () => structuredClone(ESTUDIO_EJEMPLO);
 const guardado = abrirGuardado();
 let estado = {
   trabajo: { estudio: estudioDeEjemplo(), ...(guardado ?? trabajoDeEjemplo()) },
-  pila: [], // hasta 25 cambios que se pueden deshacer
+  junto: null, pila: [], // hasta 25 cambios que se pueden deshacer
   guardado: "si", // si, no: solo cambia al guardar
   aviso: null, // { texto, deshacer }
   filtros: { texto: "", region: "", tipo: "", resultado: "" }, orden: { campo: "nombre", sentido: 1 },
@@ -32,14 +32,14 @@ export const useEstado = () => useSyncExternalStore((f) => { oyentes.add(f); ret
 // Con la app abierta en dos pestañas, ambas muestran lo último que se guardó: así ninguna borra lo de la otra
 alCambiarEnOtraPestana((trabajo) => poner({ trabajo: { ...estado.trabajo, ...trabajo }, pila: [], guardado: "si", aviso: { texto: "Se actualizó con lo guardado en otra pestaña", id: Date.now() } }));
 
-/** Cambia el trabajo, lo guarda y, si se da un texto, avisa y permite deshacer. */
-export function cambiar(f, texto) {
+/** Cambia el trabajo, lo guarda y, si se da un texto, avisa y permite deshacer. junto: los cambios seguidos con la misma clave se deshacen de una vez, sin aviso. */
+export function cambiar(f, texto, junto = null) {
   const antes = estado.trabajo;
   const trabajo = { ...antes, ...(typeof f === "function" ? f(antes) : f) };
-  poner({ trabajo, guardado: guardar(trabajo) ? "si" : "no", ...(texto && { pila: [...estado.pila.slice(-24), antes], aviso: { texto, deshacer: true, id: Date.now() + Math.random() } }) });
+  poner({ trabajo, guardado: guardar(trabajo) ? "si" : "no", junto, ...((texto || (junto && junto !== estado.junto)) && { pila: [...estado.pila.slice(-24), antes] }), ...(texto ? { aviso: { texto, deshacer: true, id: Date.now() + Math.random() } } : junto && { aviso: null }) });
 }
 /** Cambia el estudio de línea base. */
-export const cambiarEstudio = (f, texto) => cambiar((t) => ({ estudio: { ...t.estudio, ...(typeof f === "function" ? f(t.estudio) : f) } }), texto);
+export const cambiarEstudio = (f, texto, junto) => cambiar((t) => ({ estudio: { ...t.estudio, ...(typeof f === "function" ? f(t.estudio) : f) } }), texto, junto);
 export const avisar = (texto) => poner({ aviso: { texto, id: Date.now() } });
 export const cerrarAviso = () => poner({ aviso: null });
 export function deshacer() {
@@ -49,7 +49,7 @@ export function deshacer() {
   // Los textos del informe tampoco: se escriben sin dejar un paso para deshacer, y se perderían con otro cambio
   const { entrega, informe, copia, semilla } = estado.trabajo.estudio, propios = { ...(entrega && { entrega }), ...(informe && { informe }), ...(copia && { copia }) };
   const trabajo = antes.estudio.semilla === semilla ? { ...antes, estudio: { ...antes.estudio, ...propios } } : antes;
-  poner({ trabajo, pila: estado.pila.slice(0, -1), guardado: guardar(trabajo) ? "si" : "no", aviso: { texto: "Cambio deshecho", id: Date.now() } });
+  poner({ trabajo, junto: null, pila: estado.pila.slice(0, -1), guardado: guardar(trabajo) ? "si" : "no", aviso: { texto: "Cambio deshecho", id: Date.now() } });
 }
 export const filtrar = (f) => poner({ filtros: { ...estado.filtros, ...f } });
 export const ordenar = (campo) => poner({ orden: { campo, sentido: estado.orden.campo === campo ? -estado.orden.sentido : 1 } });
@@ -66,8 +66,8 @@ export function calculo(t) {
 }
 
 let previo = {};
-/** Registros del estudio llevados al estándar. orden es null si el estándar tiene errores. */
+/** Registros del estudio llevados al estándar. errores: los que impiden calcular, y entonces orden es null. todos: también los que solo afectan al formulario. */
 export function ordenDe(estudio) {
-  if (previo.estudio !== estudio) { const errores = validarEstandar(estudio); previo = { estudio, salida: { errores, orden: errores.length ? null : llevarAlEstandar(estudio) } }; }
+  if (previo.estudio !== estudio) { const todos = validarEstandar(estudio), errores = impiden(estudio, todos); previo = { estudio, salida: { todos, errores, orden: errores.length ? null : llevarAlEstandar(estudio) } }; }
   return previo.salida;
 }

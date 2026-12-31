@@ -1,35 +1,78 @@
-// La cifra del indicador, su rango, el efecto de cada decisión y la comparación. Funciones puras.
+// La cifra de un indicador, su rango, el efecto de cada decisión y la comparación. Funciones puras. Usan el indicador elegido en la vista del estudio.
 //
-// cifra  = suman / con dato
-// mínimo = suman / todos                 si ningún registro por revisar sumara
-// máximo = (suman + por revisar) / todos si todos sumaran
-import { MEDICIONES, cambiosDesdeFijada, cruces, nombreVariable, principal, rotuloDe, tramosDe } from "./estandar.js";
-import { categoria, ordenar, resolverGrupo } from "./ordenar.js";
+// porcentaje: cifra = suman / con dato. mínimo: si ningún registro por revisar sumara. máximo: si todos sumaran
+// promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
+import { MEDICIONES, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe } from "./estandar.js";
+import { aporta, entra, limites, suma, valorDe } from "./evaluar.js";
+import { categoria, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 
-const pct = (a, b) => (b ? (a / b) * 100 : null);
-const resumir = (si, conDato, total) => ({ si, conDato, pendientes: total - conDato, total, cifra: pct(si, conDato), minimo: pct(si, total), maximo: pct(si + total - conDato, total) });
+const pct = (a, b) => (b ? (a / b) * 100 : null), finito = (x) => (Number.isFinite(x) ? x : null);
+// Cada registro añade a estas sumas. Al ser sumas, un cambio se calcula solo con los registros que toca
+const CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0 };
+const mas = (x, y, s = 1) => Object.fromEntries(Object.keys(x).map((k) => [k, x[k] + s * y[k]]));
 
-/** Cuenta registros ya resueltos. Los apartados no entran. */
-export function contar(registros, cuentan) {
-  let si = 0, conDato = 0, total = 0;
+function acumular(e, registros, i) {
+  const t = { ...CERO }, pide = necesarias(e, i), sirve = new Map();
   for (const r of registros) {
     if (r.apartado) continue;
-    total++;
-    if (r.principal === null || r.principal === undefined) continue;
-    conDato++;
-    if (cuentan.includes(r.principal)) si++;
+    if (!sirve.has(r.fuente)) sirve.set(r.fuente, aporta(e, r.fuente, i, pide));
+    if (!sirve.get(r.fuente)) continue;
+    const b = entra(e, r, i);
+    if (b === false) continue;
+    if (i.tipo === "porcentaje") {
+      const s = suma(e, r, i);
+      t.total++;
+      if (b === null) t[s === true ? "dudaSi" : s === false ? "dudaNo" : "dudaNada"]++;
+      else t[s === null ? "revisar" : s ? "si" : "no"]++;
+      continue;
+    }
+    if (b === null) { t.total++; t.sinBase++; continue; }
+    const x = valorDe(e, r, i.num), y = i.tipo === "razon" ? valorDe(e, r, i.den) : { estado: "dato", x: 1 };
+    if (x.estado === "no" || y.estado === "no") continue;
+    t.total++;
+    const [a0, a1] = limites(e, r, i.num), [b0, b1] = i.tipo === "razon" ? limites(e, r, i.den) : [1, 1];
+    t.a0 += a0; t.a1 += a1; t.b0 += b0; t.b1 += b1;
+    if (x.estado === "falta" || y.estado === "falta") continue;
+    t.n++; t.num += x.x; t.den += y.x;
   }
-  return resumir(si, conDato, total);
+  return t;
 }
+function resumir(t, i) {
+  if (i.tipo === "porcentaje") {
+    const con = t.si + t.no;
+    return { si: t.si, conDato: con, pendientes: t.total - con, total: t.total, cifra: pct(t.si, con), minimo: pct(t.si, con + t.revisar + t.dudaNo + t.dudaNada), maximo: pct(t.si + t.revisar + t.dudaSi + t.dudaNada, con + t.revisar + t.dudaSi + t.dudaNada) };
+  }
+  // Con un total negativo, el divisor menor da el extremo más lejano de cero
+  const acota = !t.sinBase && t.b0 > 0;
+  return { conDato: t.n, pendientes: t.total - t.n, total: t.total, cifra: t.den ? finito(t.num / t.den) : null, minimo: acota ? finito(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? finito(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den] };
+}
+const VACIO = { si: 0, conDato: 0, pendientes: 0, total: 0, cifra: null, minimo: null, maximo: null };
+/** Resultado de un indicador en una lista de registros ya resueltos. Los apartados no entran, ni las fuentes que no traen sus preguntas. */
+export const contar = (e, registros, i = elegido(e)) => (!i || faltaEn(e, i) ? { ...VACIO } : resumir(acumular(e, registros, i), i));
 export const deMedicion = (orden, m) => orden.registros.filter((r) => r.medicion === m);
-export const calcular = (e, orden, m) => contar(deMedicion(orden, m), e.indicador.cuentan);
+export const calcular = (e, orden, m) => contar(e, deMedicion(orden, m));
 export const medicionesConDatos = (e) => MEDICIONES.filter((m) => e.fuentes.some((f) => f.medicion === m.id));
+
+/** Fuentes de una medición que no traen alguna pregunta del indicador, con lo que les falta. */
+export const noAportan = (e, m) => e.fuentes.filter((f) => f.medicion === m && !aporta(e, f, elegido(e))).map((f) => ({ fuente: f, faltan: preguntasDelIndicador(e).filter((v) => !f.columnas[v.id]) }));
+
+/** Cuántos registros quedan en cada paso de un porcentaje. */
+export function pasos(e, orden, m) {
+  const i = elegido(e);
+  if (!i || faltaEn(e, i) || i.tipo !== "porcentaje") return [];
+  const filas = deMedicion(orden, m).filter((r) => !r.apartado && aporta(e, r.fuente, i)), out = [{ id: "todos", n: filas.length }];
+  const enBase = filas.filter((r) => entra(e, r, i) === true), conDato = enBase.filter((r) => suma(e, r, i) !== null);
+  if (i.base.length) out.push({ id: "base", n: enBase.length });
+  out.push({ id: "dato", n: conDato.length });
+  i.cond.forEach((c, k) => out.push({ id: c.id, condicion: c, n: conDato.filter((r) => suma(e, r, { ...i, cond: i.cond.slice(0, k + 1) }) === true).length }));
+  return out;
+}
 
 /** Resultado por categoría. Lo que no tiene categoría va al final, sin nombre. */
 export function cruzar(e, orden, m, id) {
   const v = e.variables.find((x) => x.id === id), filas = deMedicion(orden, m);
   const nombres = id === "grupo" ? gruposDe(e) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o) => o.rotulo);
-  return [...nombres, null].map((nombre) => ({ nombre, ...contar(filas.filter((r) => categoria(e, r, id) === nombre), e.indicador.cuentan) })).filter((x) => x.total);
+  return [...nombres, null].map((nombre) => ({ nombre, ...contar(e, filas.filter((r) => categoria(e, r, id) === nombre)) })).filter((x) => x.total);
 }
 export const gruposDe = (e) => [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))];
 export const crucesDe = (e) => [...(gruposDe(e).length ? [{ id: "grupo", nombre: "Grupo" }] : []), ...cruces(e).map((v) => ({ id: v.id, nombre: nombreVariable(v) }))];
@@ -39,44 +82,47 @@ export function avance(e, orden, m) {
   return { previstos: previstos.size, recibidos: [...previstos].filter((c) => hay.has(c)).length, faltan: [...previstos].filter((c) => !hay.has(c)), fuera: [...hay].filter((c) => !previstos.has(c)) };
 }
 
-/** Cifra con la definición que se fijó, si la cuenta o las opciones cambiaron. Vuelve a leer los datos con las opciones de entonces. */
+/** Cifra con la definición que se fijó, si cambió lo que la afecta. Vuelve a leer los datos con las opciones de entonces. */
 export function contraFijada(e, m) {
-  const c = cambiosDesdeFijada(e), p = principal(e);
-  if (!c.includes("cuenta") && !c.includes("opciones")) return null;
-  const antes = { ...e, variables: e.variables.map((v) => (v === p ? { ...v, opciones: e.fijada.opciones } : v)), indicador: { ...e.indicador, cuentan: e.fijada.cuentan } };
+  const c = cambiosDesdeFijada(e), i = comoSeFijo(e);
+  if (!i || !c.some((x) => x !== "pregunta")) return null;
+  const antes = { ...e, variables: e.fijada.variables, indicadores: e.fijada.indicadores, indicador: { ...i, uno: e.uno, varios: e.varios } };
   return calcular(antes, ordenar(antes), m);
 }
 
 /**
- * Cuánto se movería la cifra si cada decisión ya tomada hubiera sido otra. Solo las que tocan la respuesta del indicador o un repetido.
+ * Cuánto se movería la cifra si cada decisión ya tomada hubiera sido otra. Solo las que tocan una pregunta del indicador o un repetido.
  * Se recalculan solo los grupos afectados, así que el tiempo no crece con toda la base por cada decisión.
  */
 export function efectos(e, orden, m) {
-  const p = principal(e), { cuentan } = e.indicador, total = calcular(e, orden, m), out = [];
+  const i = elegido(e), out = [];
+  if (!i || faltaEn(e, i)) return out;
+  const todo = acumular(e, deMedicion(orden, m), i), total = resumir(todo, i), pide = necesarias(e, i), codigo = identificacion(e).id;
   if (total.cifra === null) return out;
-  const con = (claves, cambio, elegido) => {
-    let si = total.si, conDato = total.conDato;
+  const con = (claves, cambio, elegida) => {
+    let t = todo;
     for (const k of claves) {
-      const g = orden.grupos.get(k), a = contar(g, cuentan), copia = g.map((r) => cambio({ ...r, valores: { ...r.valores } }));
-      resolverGrupo(e, copia, elegido ?? e.repetidos[k]?.registro);
-      const b = contar(copia, cuentan);
-      si += b.si - a.si; conDato += b.conDato - a.conDato;
+      const g = orden.grupos.get(k), copia = g.map((r) => cambio({ ...r, valores: { ...r.valores } }));
+      resolverGrupo(e, copia, elegida ?? e.repetidos[k]?.registro);
+      t = mas(mas(t, acumular(e, g, i), -1), acumular(e, copia, i));
     }
-    return resumir(si, conDato, total.total).cifra;
+    return resumir(t, i).cifra;
   };
   const sumar = (x, cifras) => {
     const otras = cifras.filter((y) => y !== null), mueve = Math.max(0, ...otras.map((y) => Math.abs(y - total.cifra)));
     out.push({ ...x, minimo: otras.length ? Math.min(...otras) : null, maximo: otras.length ? Math.max(...otras) : null, mueve: mueve < 1e-9 ? 0 : mueve });
   };
   for (const l of orden.lecturas.values()) {
-    if (!l.decision || l.variable.id !== p.id || l.fuente.medicion !== m) continue;
+    const v = l.variable;
+    if (!l.decision || v.id === codigo || !pide.has(v.id) || l.fuente.medicion !== m) continue;
     const claves = new Set(l.registros.map((r) => r.clave)), suyos = new Set(l.registros.map((r) => r.id));
-    sumar({ tipo: "valor", clave: l.clave, nombre: l.crudo ? `"${l.crudo}"` : "En blanco", fuente: l.fuente.nombre, elegido: l.decision.valor === null ? "Sin dato" : rotuloDe(p, l.decision.valor), registros: l.registros.length },
-      p.opciones.filter((o) => o.valor !== l.decision.valor).map((o) => con(claves, (r) => { if (suyos.has(r.id)) r.valores[p.id] = o.valor; return r; })));
+    const otros = (esNumero(v) ? [v.minimo, v.maximo] : v.opciones.map((o) => o.valor)).filter((x) => x !== l.decision.valor); // de un número basta con probar sus extremos
+    sumar({ tipo: "valor", clave: l.clave, variable: nombreVariable(v), nombre: l.crudo ? `"${l.crudo}"` : "En blanco", fuente: l.fuente.nombre, elegido: l.decision.valor === null ? "Sin dato" : mostrar(v, l.decision.valor), registros: l.registros.length },
+      otros.map((x) => con(claves, (r) => { if (suyos.has(r.id)) r.valores[v.id] = x; return r; })));
   }
   for (const [k, g] of orden.grupos) {
     const d = e.repetidos[k];
-    if (g[0].medicion !== m || !d || !g.some((r) => r.id === d.registro)) continue;
+    if (g[0].medicion !== m || !d || !g.some((r) => r.id === d.registro) || !g.some((r) => aporta(e, r.fuente, i, pide))) continue;
     sumar({ tipo: "repetido", clave: k, nombre: `${g[0].codigo}, repetido`, fuente: "", elegido: `Registro de "${g.find((r) => r.id === d.registro).fuente.nombre}"`, registros: g.length },
       g.filter((r) => r.id !== d.registro).map((r) => con([k], (x) => x, r.id)));
   }
@@ -85,25 +131,29 @@ export function efectos(e, orden, m) {
 
 /** Qué impide o limita comparar dos mediciones. nivel: comparable, reservas, no */
 export function equivalencia(e, a, b) {
-  const razones = [], p = principal(e);
-  for (const f of e.fuentes.filter((x) => x.medicion === a || x.medicion === b)) {
-    if (f.pregunta === "distinta") razones.push({ nivel: "no", texto: `"${f.nombre}" usó una pregunta que no es equivalente` });
-    if (f.pregunta === "sin_confirmar") razones.push({ nivel: "reservas", texto: `Falta confirmar si la pregunta de "${f.nombre}" es equivalente` });
-    const faltan = f.sinOpciones.filter((o) => p.opciones.some((x) => x.valor === o));
-    if (faltan.length) razones.push({ nivel: "reservas", texto: `"${f.nombre}" no ofrecía la opción ${faltan.map((o) => `"${rotuloDe(p, o)}"`).join(", ")}. No se sabe qué respondieron esas personas y el rango no lo incluye` });
+  const razones = [], i = elegido(e), preguntas = i ? preguntasDelIndicador(e, i) : [], una = preguntas.length === 1;
+  for (const f of e.fuentes.filter((x) => (x.medicion === a || x.medicion === b) && i && aporta(e, x, i))) {
+    const con = (estado) => preguntas.filter((v) => (f.preguntas[v.id] ?? "sin_confirmar") === estado), nombres = (l) => l.map((v) => `"${nombreVariable(v)}"`).join(", ");
+    const no = con("distinta"), duda = con("sin_confirmar");
+    if (no.length) razones.push({ nivel: "no", texto: `"${f.nombre}" usó ${una ? "una pregunta que no es equivalente" : `una pregunta que no es equivalente en ${nombres(no)}`}` });
+    if (duda.length) razones.push({ nivel: "reservas", texto: `Falta confirmar si ${una ? `la pregunta de "${f.nombre}" es equivalente` : `"${f.nombre}" preguntó lo mismo en ${nombres(duda)}`}` });
+    for (const v of preguntas) {
+      const faltan = (f.sinOpciones[v.id] ?? []).filter((o) => v.opciones?.some((x) => x.valor === o));
+      if (faltan.length) razones.push({ nivel: "reservas", texto: `"${f.nombre}" no ofrecía la opción ${faltan.map((o) => `"${rotuloDe(v, o)}"`).join(", ")}${una ? "" : ` en "${nombreVariable(v)}"`}. No se sabe qué respondieron esas personas y el rango no lo incluye` });
+    }
   }
   return { nivel: razones.some((r) => r.nivel === "no") ? "no" : razones.length ? "reservas" : "comparable", razones };
 }
 
-const cambio = (a, b) => (a.cifra === null || b.cifra === null ? null : { valor: b.cifra - a.cifra, minimo: b.minimo - a.maximo, maximo: b.maximo - a.minimo });
+const cambio = (a, b) => (a.cifra === null || b.cifra === null ? null : { valor: b.cifra - a.cifra, ...([a.minimo, a.maximo, b.minimo, b.maximo].includes(null) ? { minimo: null, maximo: null } : { minimo: b.minimo - a.maximo, maximo: b.maximo - a.minimo }) });
 
 /** Compara dos mediciones en total y por grupo. Con dos grupos, también la diferencia entre sus cambios. No estima un efecto causal. */
 export function comparar(e, orden, a, b) {
-  const de = (m, g) => contar(deMedicion(orden, m).filter((r) => g === undefined || r.grupo === g), e.indicador.cuentan);
+  const de = (m, g) => contar(e, deMedicion(orden, m).filter((r) => g === undefined || r.grupo === g));
   const fila = (nombre, g) => { const x = de(a, g), y = de(b, g); return { nombre, antes: x, despues: y, cambio: cambio(x, y) }; };
-  const grupos = gruposDe(e).map((g) => fila(g, g)), codigos = (m) => new Set(deMedicion(orden, m).map((r) => r.codigo).filter(Boolean));
+  const grupos = gruposDe(e).map((g) => fila(g, g)), codigos = (m) => new Set(deMedicion(orden, m).filter((r) => aporta(e, r.fuente, elegido(e))).map((r) => r.codigo).filter(Boolean));
   const ca = codigos(a), cb = codigos(b);
   let entre = null;
-  if (grupos.length === 2 && grupos.every((g) => g.cambio)) { const [x, y] = grupos.map((g) => g.cambio); entre = { valor: x.valor - y.valor, minimo: x.minimo - y.maximo, maximo: x.maximo - y.minimo }; }
+  if (grupos.length === 2 && grupos.every((g) => g.cambio)) { const [x, y] = grupos.map((g) => g.cambio); entre = { valor: x.valor - y.valor, ...([x.minimo, y.minimo].includes(null) ? { minimo: null, maximo: null } : { minimo: x.minimo - y.maximo, maximo: x.maximo - y.minimo }) }; }
   return { ...equivalencia(e, a, b), total: fila("Total"), grupos, entre, enAmbas: [...ca].filter((c) => cb.has(c)).length };
 }

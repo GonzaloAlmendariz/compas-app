@@ -23,7 +23,7 @@ test("plantilla: va y vuelve por Excel con sus columnas emparejadas y sin las fi
   assert.equal(leerPlantilla(e, hojas).vacia, true);
   hojas[1].filas[2] = ["H-002", "Clora", "Ladera", 3]; hojas[1].filas[5] = ["H-005", "", "Laguna", ""];
   const r = leerPlantilla(e, hojas); assert.equal(r.pedido.id, p.id); assert.equal(r.deOtro, false); assert.equal(r.hoja.filas.length, 3);
-  const pares = emparejar(e, r.hoja); assert.deepEqual(Object.values(pares).map((x) => [x.columna, x.por]), [[0, "nombre"], [1, "nombre"], [2, "nombre"], [3, "nombre"]]);
+  const pares = emparejar(e, r.hoja); assert.deepEqual(Object.values(pares).map((x) => [x.columna, x.por]), [0, 1, 2, 3, 4, 5, 6].map((n) => [n, "nombre"]));
   const otro = nuevo(); otro.semilla = "distinta"; assert.equal(leerPlantilla(otro, hojas).deOtro, true);
   assert.equal(leerPlantilla(e, [{ nombre: "Datos", filas: [["a"], ["b"]] }]), null);
 });

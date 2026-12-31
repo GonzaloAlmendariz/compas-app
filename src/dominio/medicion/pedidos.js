@@ -7,7 +7,6 @@ import { revision } from "./ordenar.js";
 
 export const ESTADO_PEDIDO = { recibida: "Recibida", pendiente: "Pendiente", vencida: "Vencida" };
 export const pedidosDe = (e) => e.pedidos ?? [];
-export const preguntasDe = (e) => e.variables.filter((v) => v.clase !== "calculada");
 
 /** Una fuente retirada vuelve a quedar pendiente. */
 export function estadoPedidos(e, orden, hoy) {
@@ -31,7 +30,7 @@ export function mensajeDe(e, p, fecha) {
   return [`Hola, ${p.responsable}:`, "",
     `Te envío la plantilla de Excel para registrar "${p.nombre}" (${nombreMedicion(p.medicion).toLowerCase()}) en el estudio "${e.nombre}".`, "",
     '1. Lee la hoja "Instrucciones".',
-    `2. Completa una fila por ${e.indicador.uno || "registro"} en la hoja "Registros". Las respuestas se eligen de una lista.`,
+    `2. Completa una fila por ${e.uno || "registro"} en la hoja "Registros". Las respuestas se eligen de una lista.`,
     `3. Guarda el archivo como .xlsx y devuélvemelo${p.limite ? ` hasta el ${fecha(p.limite)}` : ""}.`, "",
     "Deja en blanco lo que no se sepa y no agregues nombres, teléfonos ni documentos de identidad."].join("\n");
 }

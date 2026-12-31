@@ -3,8 +3,9 @@
 // avance hacia la meta = (última - primera) / (meta - primera). Con mediciones no comparables no hay cambio ni avance.
 import { redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
-import { MEDICIONES, cambiosDesdeFijada, cuenta, enLista, identificacion, nombreMedicion, nombreVariable, principal, reglaDe, usoDe } from "./estandar.js";
+import { MEDICIONES, cambiosDesdeFijada, conIndicador, cuenta, enFormulario, enLista, identificacion, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, usoDe } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
+import { valorDe } from "./evaluar.js";
 import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectos, equivalencia, medicionesConDatos } from "./indicador.js";
 import { estadoPedidos } from "./pedidos.js";
 import { buscador, retirador } from "./personales.js";
@@ -25,10 +26,12 @@ const POCOS = 5; // base mínima de una categoría sin advertencia
 const pts = (x) => redondear(x, 1).toFixed(1);
 const n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
+/** Primera pregunta con opciones del indicador. Falta mostrar las demás cuando tiene varias condiciones. */
+const principal = (e) => preguntasDelIndicador(e).find((v) => v.opciones) ?? { id: "", pregunta: "", opciones: [] };
 /** Porcentaje que da cada respuesta, entre los registros con dato. */
 export function distribucion(e, orden, m) {
-  const filas = deMedicion(orden, m).filter((r) => !r.apartado && r.principal !== null && r.principal !== undefined);
-  return principal(e).opciones.map((o) => { const n = filas.filter((r) => r.principal === o.valor).length; return { valor: o.valor, rotulo: o.rotulo, suma: e.indicador.cuentan.includes(o.valor), n, pct: filas.length ? (n / filas.length) * 100 : null }; });
+  const p = principal(e), filas = deMedicion(orden, m).filter((r) => !r.apartado).map((r) => valorDe(e, r, p.id)).filter((d) => d.estado === "dato"), cuentan = e.indicador.cond.find((c) => c.v === p.id)?.vals ?? [];
+  return p.opciones.map((o) => { const n = filas.filter((d) => d.x === o.valor).length; return { valor: o.valor, rotulo: o.rotulo, suma: cuentan.includes(o.valor), n, pct: filas.length ? (n / filas.length) * 100 : null }; });
 }
 
 /** Avance hacia la meta, en porcentaje. null si falta un dato o la meta ya estaba cumplida en la primera medición. */
@@ -38,7 +41,8 @@ export const avanceMeta = (primera, ultima, meta) => (primera === null || ultima
 export const aporteDe = (orden, f) => { const l = orden.registros.filter((r) => r.fuente.id === f.id), c = (x) => l.filter((r) => estadoRegistro(r) === x).length; return { registros: l.length, conDato: c("estandar"), porRevisar: c("revisar"), repetidos: c("apartado") }; };
 
 /** @param hoy fecha AAAA-MM-DD, para saber qué fuente prevista ya venció @returns el informe, o null si ninguna medición tiene un registro con dato */
-export function informe(e, orden, hoy = "") {
+export function informe(x, orden, hoy = "") {
+  const e = x.indicador ? x : conIndicador(x);
   const ms = medicionesConDatos(e).map((m) => ({ id: m.id, nombre: m.nombre, ...calcular(e, orden, m.id) })).filter((m) => m.conDato);
   if (!ms.length) return null;
   const { uno, varios, nombre } = e.indicador, meta = e.indicador.meta ?? null, a = ms[0], b = ms.at(-1), dos = ms.length > 1;
@@ -86,7 +90,7 @@ export function informe(e, orden, hoy = "") {
     definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e)}.`], ["Pregunta", p.pregunta], ["Meta", meta === null ? "Sin meta" : `${meta}\u00a0%`], ["Definición", f ? `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"]],
     fijadaEl: f?.fecha ?? "",
     fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), responsable: pedidos.find((q) => q.fuente === x.id)?.responsable ?? "", ...aporteDe(orden, x), cargada: x.cargada })), porRecibir,
-    variables: e.variables.map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.pregunta, valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(v) })),
+    variables: enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.pregunta, valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
   };
 }
 

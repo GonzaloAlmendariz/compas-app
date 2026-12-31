@@ -1,11 +1,11 @@
 // Hojas del expediente que se entrega. La base puede ir sin el código de cada caso.
 import { redondear } from "../util.js";
-import { cambiosDesdeFijada, cuenta, identificacion, nombreMedicion, nombreVariable, principal, reglaDe, usoDe } from "./estandar.js";
-import { avance, calcular, contraFijada, efectos, equivalencia, medicionesConDatos } from "./indicador.js";
+import { cambiosDesdeFijada, cifraEnTexto, conIndicador, cuenta, enFormulario, identificacion, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe } from "./estandar.js";
+import { aporta, completos, entra, papel, suma, valorDe } from "./evaluar.js";
+import { avance, calcular, contraFijada, efectos, equivalencia, medicionesConDatos, noAportan } from "./indicador.js";
 import { retirador } from "./personales.js";
 import { ESTADO_REGISTRO, estadoRegistro, mostrar, revision } from "./ordenar.js";
 
-const pc = (x) => (x === null ? "Sin dato" : `${redondear(x, 1).toFixed(1)} %`);
 const letra = (i) => { let s = ""; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
 /** Criterio exacto para COUNTIFS: sin comodines ni operadores. */
 const criterio = (t) => `"=${String(t).replace(/[~*?]/g, "~$&").replace(/"/g, '""')}"`;
@@ -20,59 +20,109 @@ export function claveDeCasos(e, orden, semilla) {
   return new Map(casos.map((c, i) => [c, `C-${String(i + 1).padStart(cifras, "0")}`]));
 }
 
+// Lo que hace un registro en un porcentaje. Las fórmulas del libro cuentan estos textos
+const PAPEL = { suma: "Suma", no: "No suma", fuera: "Fuera de la base", revisar: "Por revisar", dudaSi: "Por revisar, sumaría", dudaNo: "Por revisar, no sumaría" }, NO_CORRESPONDE = "No corresponde";
+const texto = (t) => `"${String(t).replace(/"/g, '""')}"`;
+
+/** Fórmulas de una fila de la base. celda(variable) da la dirección. Una condición vale 1, 0 o 0.5 si falta el dato: "y" es el mínimo y "o", el máximo. */
+function formulas(e, i, celda) {
+  const cond = (c) => { const x = celda(c.v), v = variableDe(e, c.v); return `IF(${x}=${texto(NO_CORRESPONDE)},0,IF(${x}="",0.5,IF(${v.clase === "opciones" ? `OR(${v.opciones.filter((o) => c.vals.includes(o.valor)).map((o) => `${x}=${texto(o.rotulo)}`).join(",")})` : `${x}${c.op}${c.n}`},1,0)))`; };
+  const base = i.base.length ? `MIN(${i.base.map(cond).join(",")})` : "1";
+  if (i.tipo === "porcentaje") {
+    const s = `${i.une === "alguna" ? "MAX" : "MIN"}(${i.cond.map(cond).join(",")})`;
+    const papel = `IF(${s}=1,${texto(PAPEL.suma)},IF(${s}=0,${texto(PAPEL.no)},${texto(PAPEL.revisar)}))`;
+    return [!i.base.length ? papel : `IF(${base}=0,${texto(PAPEL.fuera)},IF(${base}=0.5,IF(${s}=1,${texto(PAPEL.dudaSi)},IF(${s}=0,${texto(PAPEL.dudaNo)},${texto(PAPEL.revisar)})),${papel}))`];
+  }
+  const usa = [i.num, ...(i.tipo === "razon" ? [i.den] : [])].map(celda), o = (t) => `OR(${usa.map((x) => `${x}=${texto(t)}`).join(",")})`;
+  return usa.map((x) => `IF(${i.base.length ? `OR(${base}=0,${o(NO_CORRESPONDE)})` : o(NO_CORRESPONDE)},${texto(PAPEL.fuera)},IF(${i.base.length ? `OR(${base}=0.5,${o("")})` : o("")},${texto(PAPEL.revisar)},${x}))`);
+}
+/** El mismo resultado, calculado aquí, para que la hoja lo muestre sin recalcular. */
+function valores(e, i, r) {
+  const p = papel(e, r, i);
+  if (p === "valor") return [i.num, ...(i.tipo === "razon" ? [i.den] : [])].map((id) => valorDe(e, r, id).x);
+  const s = i.tipo === "porcentaje" && p === "revisar" && entra(e, r, i) === null ? suma(e, r, i) : null, t = s === null ? PAPEL[p] : s ? PAPEL.dudaSi : PAPEL.dudaNo;
+  return i.tipo === "razon" ? [t, t] : [t];
+}
+const columnasDe = (i) => (i.tipo === "razon" ? [i.id, `${i.id}_divisor`] : [i.id]);
+
 /** @param opciones { sinCodigos, semilla } */
 export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
-  const id = identificacion(e), p = principal(e), ms = medicionesConDatos(e), { varios } = e.indicador, casos = claveDeCasos(e, orden, semilla), rev = revision(e, orden);
+  const id = identificacion(e), ms = medicionesConDatos(e), { varios } = e, casos = claveDeCasos(e, orden, semilla), rev = revision(e, orden), inds = completos(e), vista = (i) => conIndicador(e, i.id);
   const codigo = (r) => (sinCodigos ? casos.get(r.codigo ?? `?${r.id}`) : r.codigo ?? "");
   const T = retirador(e, orden, sinCodigos ? casos : null); // todo texto que llegó de afuera o escribió una persona pasa por aquí
-  const f = e.fijada, cambios = cambiosDesdeFijada(e), usan = e.variables.filter((v) => v !== id), hayGrupo = e.padron.some((x) => x.grupo);
+  const f = e.fijada, usan = enFormulario(e).filter((v) => v !== id), preguntas = usan.filter((v) => v.clase !== "calculada"), hayGrupo = e.padron.some((x) => x.grupo);
 
-  const ficha = [["Campo", "Contenido"], ["Estudio", e.nombre], ["Indicador", e.indicador.nombre], ["Origen de la definición", e.indicador.origen], ["Cuenta", cuenta(e)], ["Pregunta", p.pregunta], ["Unidad", `Porcentaje de ${varios}`], ["Registro", e.indicador.uno],
-    ["Meta", e.indicador.meta === null || e.indicador.meta === undefined ? "Sin meta" : `${e.indicador.meta} %`], ["Cruces", usan.filter((v) => v !== p).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
+  const ficha = [["Campo", "Contenido"], ["Estudio", e.nombre], ["Registro", e.uno], ["Cruces", usan.filter((v) => v.cruce).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
     ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
-    ...(cambios.length ? [["Cambios desde entonces", cambios.join(", ")], ["Cuenta fijada", `Respuestas ${f.rotulos.join(", ")}`]] : []),
-    ...ms.flatMap((m) => { const r = calcular(e, orden, m.id), c = contraFijada(e, m.id); return [[m.nombre, `${pc(r.cifra)}, ${r.si} de ${r.conDato} ${varios} con dato${r.pendientes ? `. Con ${r.pendientes} por revisar, entre ${pc(r.minimo)} y ${pc(r.maximo)}` : ""}`], ...(c ? [[`${m.nombre}, con la definición fijada`, pc(c.cifra)]] : [])]; }),
-    ...e.fuentes.map((x) => [`Fuente, ${nombreMedicion(x.medicion).toLowerCase()}`, `${T(x.nombre)}: ${x.filas.length} registros, cargada el ${x.cargada}`])];
+    ...e.fuentes.map((x) => [`Fuente, ${nombreMedicion(x.medicion).toLowerCase()}`, `${T(x.nombre)}: ${x.filas.length} registros, cargada el ${x.cargada}`]),
+    ...inds.flatMap((i) => {
+      const w = vista(i), t = (x) => cifraEnTexto(i, x), cambios = cambiosDesdeFijada(w);
+      return [["", ""], ["Indicador", nombreIndicador(i)], ["Origen de la definición", i.origen], ["Cuenta", cuenta(w)], ["Unidad", i.tipo === "porcentaje" ? `Porcentaje de ${varios}` : unidadDe(e, i) || "Sin unidad"], ["Meta", i.meta === null || i.meta === undefined ? "Sin meta" : `${i.meta}${i.tipo === "porcentaje" ? " %" : ""}`],
+        ...(cambios.length ? [["Cambios desde que se fijó", cambios.join(", ")]] : []),
+        ...ms.flatMap((m) => {
+          const r = calcular(w, orden, m.id), c = contraFijada(w, m.id), sin = noAportan(w, m.id);
+          const cuantos = i.tipo === "porcentaje" ? `${r.si} de ${r.conDato} ${varios} con dato` : `${r.conDato} ${varios} con dato`;
+          return [[m.nombre, r.total ? `${t(r.cifra)}, ${cuantos}${r.pendientes ? `. Con ${r.pendientes} por revisar, ${r.minimo === null || r.maximo === null ? "la cifra no se puede acotar" : `entre ${t(r.minimo)} y ${t(r.maximo)}`}` : ""}` : "Sin datos"],
+            ...(sin.length ? [[`${m.nombre}, fuentes que no entran`, sin.map((x) => `${T(x.fuente.nombre)}: no trae ${x.faltan.map(nombreVariable).join(", ")}`).join(". ")]] : []), ...(c ? [[`${m.nombre}, con la definición fijada`, t(c.cifra)]] : [])];
+        })];
+    })];
 
-  const cab = ["caso", "medicion", ...(hayGrupo ? ["grupo"] : []), ...usan.map((v) => v.id), "fuente", "estado", ...usan.map((v) => `original_${v.id}`)];
-  const base = [cab, ...orden.registros.map((r) => [codigo(r), nombreMedicion(r.medicion), ...(hayGrupo ? [r.grupo ?? ""] : []),
-    ...usan.map((v) => { const x = v === p ? r.principal ?? (r.apartado ? r.valores[v.id] : null) : r.distinto.includes(v.id) ? null : r.valores[v.id]; return v.clase === "entero" ? x ?? "" : mostrar(v, x); }),
-    T(r.fuente.nombre), ESTADO_REGISTRO[estadoRegistro(r)], ...usan.map((v) => T(r.crudo[v.id]))])];
+  // Las fórmulas leen la hoja base: si allí cambia una respuesta, Excel vuelve a calcular cada columna y la cifra
+  const cab = ["caso", "medicion", ...(hayGrupo ? ["grupo"] : []), ...usan.map((v) => v.id), ...inds.flatMap(columnasDe), "fuente", "estado", ...preguntas.map((v) => `original_${v.id}`)], antes = hayGrupo ? 3 : 2;
+  const L = (k) => letra(k), colVar = (v) => antes + usan.findIndex((x) => x.id === v), colInd = (i) => antes + usan.length + inds.slice(0, inds.indexOf(i)).reduce((n, x) => n + columnasDe(x).length, 0); // por posición: un nombre de un estudio anterior puede repetirse
+  const base = [cab, ...orden.registros.map((r, k) => {
+    const celda = (v) => `$${L(colVar(v))}${k + 2}`;
+    const dato = (v) => { if (r.apartado) return r.valores[v.id] ?? null; const d = valorDe(e, r, v.id); return d.estado === "no" ? NO_CORRESPONDE : d.estado === "dato" ? d.x : null; };
+    return [codigo(r), nombreMedicion(r.medicion), ...(hayGrupo ? [r.grupo ?? ""] : []),
+      ...usan.map((v) => { const x = dato(v); if (v.clase !== "calculada") return x === NO_CORRESPONDE ? x : v.clase === "entero" ? x ?? "" : mostrar(v, x);
+        const [a, b] = [celda(v.a), celda(v.b)], op = { div: "/", por: "*", mas: "+", menos: "-" }[v.op];
+        return { f: `IF(OR(${a}=${texto(NO_CORRESPONDE)},${b}=${texto(NO_CORRESPONDE)}),${texto(NO_CORRESPONDE)},IF(OR(${a}="",${b}=""${v.op === "div" ? `,${b}=0` : ""}),"",${a}${op}${b}))`, v: x ?? "" }; }),
+      ...inds.flatMap((i) => { const n = columnasDe(i); if (r.apartado) return n.map(() => "Repetido"); if (!aporta(e, r.fuente, i)) return n.map(() => "La fuente no lo trae"); if (!r.codigo) return n.map(() => PAPEL.revisar);
+        const v = valores(e, i, r); return formulas(e, i, celda).map((x, j) => ({ f: x, v: v[j] })); }),
+      T(r.fuente.nombre), ESTADO_REGISTRO[estadoRegistro(r)], ...preguntas.map((v) => T(r.crudo[v.id]))];
+  })];
 
   const libro = [["Variable", "Pregunta", "Valores", "Uso"], ["caso", sinCodigos ? "Número asignado para la entrega" : id.pregunta, sinCodigos ? "C, guion y número" : reglaDe(id), "Identificación"], ["medicion", "", "Línea base, Seguimiento, Cierre", "Comparación"], ...(hayGrupo ? [["grupo", "Asignado en el padrón", [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))].join(", "), "Comparación"]] : []),
-    ...usan.map((v) => [v.id, v.pregunta, v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), usoDe(v)]), ["fuente", "", "", "Origen del registro"], ["estado", "", Object.values(ESTADO_REGISTRO).join(", "), "Solo suma lo que está en el estándar"], ["original_", "", "Valor como llegó. Los datos personales retirados se señalan entre corchetes", "Verificación"]];
+    ...usan.map((v) => [v.id, v.clase === "calculada" ? `Calculada: ${nombreVariable(v)}` : v.pregunta, `${v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : v.clase === "calculada" ? `${nombreVariable(variableDe(e, v.a))} ${{ div: "entre", por: "por", mas: "más", menos: "menos" }[v.op]} ${nombreVariable(variableDe(e, v.b))}` : reglaDe(v)}${v.si ? `. ${NO_CORRESPONDE} si no se debía preguntar` : ""}`, usoDe(e, v)]),
+    ...inds.flatMap((i) => columnasDe(i).map((c, k) => [c, nombreIndicador(i), i.tipo === "porcentaje" ? Object.values(PAPEL).join(", ") : `${k ? "Valor del divisor" : "Valor que entra a la cuenta"}, ${PAPEL.fuera} o ${PAPEL.revisar}`, "Resultado del registro en el indicador"])),
+    ["fuente", "", "", "Origen del registro"], ["estado", "", Object.values(ESTADO_REGISTRO).join(", "), "Solo suma lo que está en el estándar"], ["original_", "", "Valor como llegó. Los datos personales retirados se señalan entre corchetes", "Verificación"]];
 
   const decisiones = [["Tipo", "Fuente", "Variable", "Como llegó", "En el estándar", "Registros", "Autor", "Fecha", "Motivo"],
     ...[...rev.resueltas, ...rev.pendientes].map((l) => { const oculto = sinCodigos && l.variable === id; return ["Valor", T(l.fuente.nombre), l.variable.id, oculto ? "Código retirado" : T(l.crudo) || "En blanco", l.decision ? (l.decision.valor === null ? "Sin dato" : oculto ? "Código corregido" : mostrar(l.variable, l.decision.valor)) : "Por revisar", l.registros.length, l.decision?.autor ?? "", l.decision?.fecha ?? "", oculto ? "" : T(l.decision?.motivo)]; }),
     ...[...rev.elegidos, ...rev.repetidos].map((x) => ["Repetido", x.registros.map((r) => T(r.fuente.nombre)).join(", "), "caso", codigo(x.registros[0]), x.decision ? `Se usa el de ${T(x.registros.find((r) => r.id === x.decision.registro).fuente.nombre)}` : "Por revisar", x.registros.length, x.decision?.autor ?? "", x.decision?.fecha ?? "", T(x.decision?.motivo)])];
 
-  // Las fórmulas leen la hoja base: si allí cambia un valor, Excel vuelve a calcular la cifra
-  const n = base.length, col = (c) => { const l = letra(typeof c === "number" ? c : cab.indexOf(c)); return `base!$${l}$2:$${l}$${n}`; };
-  const rs = ms.map((m) => calcular(e, orden, m.id)), L = (i) => letra(i + 1);
-  const por = (f2) => ms.map((m, i) => f2(m, i, rs[i])), F = (formula, v) => ({ f: formula, v });
-  const colEstado = (hayGrupo ? 3 : 2) + usan.length + 1; // por posición: una variable de un estudio anterior puede llamarse "estado"
-  const enEstado = (m, estado) => `${col("medicion")},${criterio(m.nombre)},${col(colEstado)},${criterio(ESTADO_REGISTRO[estado])}`;
-  const calculo = [["Paso", ...ms.map((m) => m.nombre)],
-    [`${varios} que suman`, ...por((m, _, r) => F(p.opciones.filter((o) => e.indicador.cuentan.includes(o.valor)).map((o) => `COUNTIFS(${col((hayGrupo ? 3 : 2) + usan.indexOf(p))},${criterio(o.rotulo)},${enEstado(m, "estandar")})`).join("+"), r.si))],
-    [`${varios} con dato`, ...por((m, _, r) => F(`COUNTIFS(${enEstado(m, "estandar")})`, r.conDato))],
-    [`${varios} por revisar`, ...por((m, _, r) => F(`COUNTIFS(${enEstado(m, "revisar")})`, r.pendientes))],
-    ["Cifra, en porcentaje", ...por((_, i, r) => F(`IF(${L(i)}3=0,"",${L(i)}2/${L(i)}3*100)`, r.cifra))],
-    ["Cifra mínima", ...por((_, i, r) => F(`IF(${L(i)}3+${L(i)}4=0,"",${L(i)}2/(${L(i)}3+${L(i)}4)*100)`, r.minimo))],
-    ["Cifra máxima", ...por((_, i, r) => F(`IF(${L(i)}3+${L(i)}4=0,"",(${L(i)}2+${L(i)}4)/(${L(i)}3+${L(i)}4)*100)`, r.maximo))]];
+  const n = base.length, col = (k) => { const l = L(k); return `base!$${l}$2:$${l}$${n}`; }, calculo = [["Paso", ...ms.map((m) => m.nombre)]];
+  for (const i of inds) {
+    const rs = ms.map((m) => calcular(vista(i), orden, m.id)), fila = (rotulo, g) => { calculo.push([rotulo, ...ms.map((m, k) => g(m, letra(k + 1), rs[k]))]); return calculo.length; }, k = colInd(i);
+    const cuantos = (m, t, c = k) => `COUNTIFS(${col(1)},${criterio(m.nombre)},${col(c)},${t})`, F = (formula, v) => ({ f: formula, v });
+    calculo.push([""], [nombreIndicador(i)]);
+    if (i.tipo === "porcentaje") {
+      const w = (m, t) => cuantos(m, criterio(PAPEL[t])), s = fila(`${varios} que suman`, (m, _, r) => F(w(m, "suma"), r.si)), d = fila(`${varios} con dato`, (m, _, r) => F(`${w(m, "suma")}+${w(m, "no")}`, r.conDato)), p = fila(`${varios} por revisar`, (m, _, r) => F(["revisar", "dudaSi", "dudaNo"].map((t) => w(m, t)).join("+"), r.pendientes));
+      fila("Cifra, en porcentaje", (_, c, r) => F(`IF(${c}${d}=0,"",${c}${s}/${c}${d}*100)`, r.cifra));
+      fila("Cifra mínima", (m, c, r) => F(`IF(${c}${d}+${c}${p}-${w(m, "dudaSi")}=0,"",${c}${s}/(${c}${d}+${c}${p}-${w(m, "dudaSi")})*100)`, r.minimo));
+      fila("Cifra máxima", (m, c, r) => F(`IF(${c}${d}+${c}${p}-${w(m, "dudaNo")}=0,"",(${c}${s}+${c}${p}-${w(m, "dudaNo")})/(${c}${d}+${c}${p}-${w(m, "dudaNo")})*100)`, r.maximo));
+    } else {
+      const total = (m, c) => `SUMIFS(${col(c)},${col(1)},${criterio(m.nombre)})`, a = fila(`Total de ${nombreVariable(variableDe(e, i.num))}`, (m, _, r) => F(total(m, k), r.totales?.[0] ?? 0));
+      const d = i.tipo === "razon" ? fila(`Total de ${nombreVariable(variableDe(e, i.den))}`, (m, _, r) => F(total(m, k + 1), r.totales?.[1] ?? 0)) : 0, h = fila(`${varios} con dato`, (m, _, r) => F(cuantos(m, '">-1E+300"'), r.conDato));
+      fila(`${varios} por revisar`, (m, _, r) => F(cuantos(m, criterio(PAPEL.revisar)), r.pendientes));
+      fila(`Cifra${unidadDe(e, i) ? `, en ${unidadDe(e, i)}` : ""}`, (_, c, r) => F(`IF(${c}${d || h}=0,"",${c}${a}/${c}${d || h})`, r.cifra));
+      fila("Cifra mínima", (_, c, r) => r.minimo ?? "No se puede acotar"); fila("Cifra máxima", (_, c, r) => r.maximo ?? "No se puede acotar");
+    }
+  }
 
-  const efecto = [["Medición", "Decisión", "Fuente", "Valor elegido", "Registros", "Cifra", "Cifra con otra respuesta, mínima", "Cifra con otra respuesta, máxima"],
-    ...ms.flatMap((m, i) => efectos(e, orden, m.id).map((x) => [m.nombre, x.tipo === "repetido" && sinCodigos ? `${codigo(orden.grupos.get(x.clave)[0])}, repetido` : T(x.nombre), T(x.fuente), T(x.elegido), x.registros, redondear(rs[i].cifra, 4), x.minimo === null ? "" : redondear(x.minimo, 4), x.maximo === null ? "" : redondear(x.maximo, 4)]))];
+  const efecto = [["Indicador", "Medición", "Decisión", "Fuente", "Valor elegido", "Registros", "Cifra", "Cifra con otra respuesta, mínima", "Cifra con otra respuesta, máxima"],
+    ...inds.flatMap((i) => ms.flatMap((m) => { const w = vista(i), r = calcular(w, orden, m.id); return efectos(w, orden, m.id).map((x) => [nombreIndicador(i), m.nombre, x.tipo === "repetido" && sinCodigos ? `${codigo(orden.grupos.get(x.clave)[0])}, repetido` : T(x.nombre), T(x.fuente), T(x.elegido), x.registros, redondear(r.cifra, 4), x.minimo === null ? "" : redondear(x.minimo, 4), x.maximo === null ? "" : redondear(x.maximo, 4)]); }))];
 
-  const hojas = [{ nombre: "ficha", filas: ficha, anchos: [34, 90] }, { nombre: "calculo", filas: calculo, anchos: [34, 18, 18, 18] }, { nombre: "base", filas: base }, { nombre: "libro", filas: libro, anchos: [24, 48, 60, 34] }, { nombre: "decisiones", filas: decisiones, anchos: [12, 30, 20, 24, 24, 12, 22, 14, 44] }, { nombre: "efecto", filas: efecto, anchos: [16, 24, 30, 30, 12, 12, 32, 32] }];
+  const hojas = [{ nombre: "ficha", filas: ficha, anchos: [38, 90] }, { nombre: "calculo", filas: calculo, anchos: [44, 18, 18, 18] }, { nombre: "base", filas: base }, { nombre: "libro", filas: libro, anchos: [24, 48, 60, 44] }, { nombre: "decisiones", filas: decisiones, anchos: [12, 30, 20, 24, 24, 12, 22, 14, 44] }, { nombre: "efecto", filas: efecto, anchos: [44, 16, 24, 30, 30, 12, 12, 32, 32] }];
   if (e.padron.length) hojas.push({ nombre: "avance", anchos: [18, 14, 14, 14, 20], filas: [["Medición", "Previstos", "Recibidos", "Faltan", "Fuera del padrón"], ...ms.map((m) => { const a = avance(e, orden, m.id); return [m.nombre, a.previstos, a.recibidos, a.faltan.length, a.fuera.length]; })] });
-  if (ms.length > 1) { const q = equivalencia(e, ms[0].id, ms.at(-1).id); hojas.push({ nombre: "comparacion", anchos: [40, 100], filas: [["Comparación", "Observación"], [`${ms[0].nombre} y ${ms.at(-1).nombre}`, { comparable: "Comparable", reservas: "Comparable con reservas", no: "No comparable" }[q.nivel]], ...q.razones.map((r) => ["", T(r.texto)])] }); }
+  if (ms.length > 1) hojas.push({ nombre: "comparacion", anchos: [44, 30, 100], filas: [["Indicador", `${ms[0].nombre} y ${ms.at(-1).nombre.toLowerCase()}`, "Observación"], ...inds.flatMap((i) => { const q = equivalencia(vista(i), ms[0].id, ms.at(-1).id); return [[nombreIndicador(i), { comparable: "Comparable", reservas: "Comparable con reservas", no: "No comparable" }[q.nivel]], ...q.razones.map((r) => ["", "", T(r.texto)])]; })] });
   return hojas;
 }
 
 /** Partes del estudio de las que depende el expediente, cada una con una huella corta. */
 const partes = (e) => {
-  const { nombre, indicador, variables, padron, fijada, fuentes, valores, repetidos, conservados } = e;
-  return Object.fromEntries(Object.entries({ "el estándar": [nombre, indicador, variables, fijada], "el padrón": padron, "las fuentes": fuentes, "las decisiones": conservados?.length ? [valores, repetidos, conservados] : [valores, repetidos] }).map(([k, x]) => [k, mezcla(JSON.stringify(x))]));
+  const { nombre, uno, varios, indicadores, variables, padron, fijada, fuentes, valores, repetidos, conservados } = e;
+  return Object.fromEntries(Object.entries({ "el estándar": [nombre, uno, varios, indicadores, variables, fijada], "el padrón": padron, "las fuentes": fuentes, "las decisiones": conservados?.length ? [valores, repetidos, conservados] : [valores, repetidos] }).map(([k, x]) => [k, mezcla(JSON.stringify(x))]));
 };
 /** Constancia de un expediente descargado, para saber después si sigue vigente. */
 export const registrarEntrega = (e, fecha) => ({ fecha, partes: partes(e) });

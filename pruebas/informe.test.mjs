@@ -15,10 +15,10 @@ import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 import { abrirApp } from "./navegador.mjs";
 
 const HOY = "2026-12-30", r1 = (x) => Math.round(x * 10) / 10, de = (e) => informe(e, ordenar(e));
-const fuente = (medicion, respuestas) => ({ id: medicion, nombre: `Lista ${medicion}`, tipo: "carga", medicion, cargada: "2026-05-04", pregunta: "igual", sinOpciones: [], columnas: { codigo: "codigo", respuesta: "respuesta" }, filas: respuestas.map((x, i) => ({ codigo: `${i + 1}`.padStart(3, "0"), respuesta: x })) });
+const fuente = (medicion, respuestas) => ({ id: medicion, nombre: `Lista ${medicion}`, tipo: "carga", medicion, cargada: "2026-05-04", preguntas: { respuesta: "igual" }, sinOpciones: {}, columnas: { codigo: "codigo", respuesta: "respuesta" }, filas: respuestas.map((x, i) => ({ codigo: `${i + 1}`.padStart(3, "0"), respuesta: x })) });
 /** Cinco escuelas en cada medición. Línea base: 2 de 4, con una por revisar. Cierre: 4 de 5. */
 function chico(meta = 90, cierre = ["si", "si", "si", "si", "no"]) {
-  const e = estudioVacio("prueba"); Object.assign(e.indicador, { nombre: "Escuelas con botiquín", uno: "escuela", varios: "escuelas", cuentan: ["si"], meta });
+  const e = estudioVacio("prueba"); Object.assign(e, { uno: "escuela", varios: "escuelas" }); Object.assign(e.indicadores[0], { nombre: "Escuelas con botiquín", meta, cond: [{ id: "c1", v: "respuesta", vals: ["si"] }] });
   e.variables[1].pregunta = "¿La escuela tiene botiquín?"; e.fuentes = [fuente("base", ["si", "no", "si", "no", "quizá"]), ...(cierre ? [fuente("cierre", cierre)] : [])];
   return e;
 }
@@ -53,7 +53,7 @@ test("informe: la meta queda por confirmar si depende de datos por revisar", () 
 test("informe: una medición, sin datos y mediciones no comparables", () => {
   const una = de(chico(90, null)); assert.deepEqual([una.dos, una.cambio, una.avance, una.tipo, una.distribucion.length], [false, null, null, "Informe de línea base", 1]); bienArmado(escribirInforme(una, HOY)); bienArmado(escribirPresentacion(una, HOY));
   assert.equal(de(estudioVacio("x")), null);
-  const e = chico(); e.fuentes[0].pregunta = "distinta"; const m = de(e); assert.deepEqual([m.cambio, m.avance, m.estadoMeta], [null, null, ""]); assert.match(m.oraciones.join(" "), /no son comparables/);
+  const e = chico(); e.fuentes[0].preguntas.respuesta = "distinta"; const m = de(e); assert.deepEqual([m.cambio, m.avance, m.estadoMeta], [null, null, ""]); assert.match(m.oraciones.join(" "), /no son comparables/);
   const p = bienArmado(escribirInforme(m, HOY)); assert.ok(!Object.values(p).some((x) => x.includes("hiLowLines"))); assert.match(p["word/document.xml"], /No comparable/);
 });
 test("informe: cruces del ejemplo, con la base de cada categoría", () => {
@@ -89,7 +89,7 @@ test("informe: desactualizado por los datos o por los textos que usa", () => {
   e.informe = registrarInforme(e, "presentacion", HOY); assert.deepEqual(cambiosDesdeInforme(e, "presentacion"), []); assert.deepEqual(cambiosDesdeInforme(e, "word"), []);
   e.informe = con({ objetivos: "Otro" }); assert.deepEqual(cambiosDesdeInforme(e, "presentacion"), []); // la presentación no usa ese texto
   e.informe = con({ conclusiones: "Otra" }); assert.deepEqual(cambiosDesdeInforme(e, "presentacion"), ["los textos del equipo"]);
-  e.indicador.meta = 60; assert.equal(cambiosDesdeInforme(e, "presentacion").length, 2);
+  e.indicadores[0].meta = 60; assert.equal(cambiosDesdeInforme(e, "presentacion").length, 2);
 });
 test("informe: en la app, descargar, escribir un texto y conservarlo al deshacer", async () => {
   const a = await abrirApp({ hash: "#entregas-informes" }); assert.match(a.texto("main"), /Faltan 7 textos/);
