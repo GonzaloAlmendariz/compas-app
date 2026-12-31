@@ -134,7 +134,7 @@ const TODAS = [
   "#estandar >> .nodo__titulo >> .editor label:has-text(\"Meta\") input => 75 >> .cambios__historia > summary >> .cambios__lista summary >> text=Pasar a solicitud >> .cambios__lista label:has-text(\"Tu nombre\") input => Elena Rivas >> .cambios__lista textarea => La meta se revisa >> text=Crear solicitud >> .cambio--solicitud button:has-text(\"Rechazar\")",
   "#estandar >> .nodo__titulo >> .editor label:has-text(\"Meta\") input => 75 >> .cambios__historia > summary >> .cambios__lista summary >> text=Pasar a solicitud >> .cambios__lista label:has-text(\"Tu nombre\") input => Elena Rivas >> .cambios__lista textarea => La meta se revisa >> text=Crear solicitud >> tecla Escape",
   "#estandar >> .nodo__titulo >> .editor label:has-text(\"Meta\") input => 75 >> .cambios__historia > summary >> .cambios__lista summary >> text=Pasar a solicitud >> .cambios__lista label:has-text(\"Tu nombre\") input => Elena Rivas >> .cambios__lista textarea => La meta se revisa >> text=Crear solicitud >> tecla Escape >> nav a[href=\"#inicio\"]",
-  "#estandar >> .mapa__nuevo button >> .menu button:has-text(\"Plazo entre\") >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> text=Probar >> .telefono input[type=date] => 2026-03-01",
+  "#estandar >> .mapa__nuevo button >> .menu button:has-text(\"Plazo entre\") >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> text=Probar >> .recorre button:has-text(\"Todo\") >> .telefono input[type=date] => 2026-03-01",
   "#estandar >> .mapa__acciones button >> .menu button:has-text(\"Fecha\")",
   "#estandar >> .mapa__acciones button >> .menu button:has-text(\"Fecha\") >> label:has-text(\"Nombre de la variable\") input => Inicio >> tecla Escape >> .mapa__acciones button >> .menu button:has-text(\"Fecha\") >> label:has-text(\"Nombre de la variable\") input => Entrega >> tecla Escape >> .mapa__acciones button >> .menu button:has-text(\"Tiempo\")",
   "#estandar >> .mapa__acciones button >> .menu button:has-text(\"Fecha\") >> label:has-text(\"Nombre de la variable\") input => Inicio >> tecla Escape >> .mapa__acciones button >> .menu button:has-text(\"Fecha\") >> label:has-text(\"Nombre de la variable\") input => Entrega >> tecla Escape >> .mapa__acciones button >> .menu button:has-text(\"Tiempo\") >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\")",
@@ -195,7 +195,7 @@ const TODAS = [
   "#estandar >> .mapa__acciones button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Litros al\") >> .definicion__mas .ranura >> .menu button:has-text(\"Tamaño del\")",
   "#estandar >> .mapa__variables button:has-text(\"Minutos de hervor\") >> .frase .ranura--mas >> .menu button:has-text(\"Según Región\") >> .ranura--union >> .menu button:has-text(\"al menos una\") >> .ranura--union",
   "#estandar >> .mapa__acciones button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Recipiente\") >> .escala-puntos summary",
-  "#estandar >> .mapa__nuevo button >> .menu button:has-text(\"Escala de varias\") >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> text=Probar >> .telefono__tabla input",
+  "#estandar >> .mapa__nuevo button >> .menu button:has-text(\"Escala de varias\") >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> text=Probar >> .recorre button:has-text(\"Todo\") >> .telefono__tabla input",
   "#estandar >> .mapa__acciones button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Recipiente\") >> .definicion__mas .ranura >> .menu button:has-text(\"Tratamiento del agua\") >> .escala-puntos summary",
   "#estandar-padron",
   "#fuentes",
@@ -415,6 +415,8 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
       if (p.startsWith("tecla ")) { await pagina.keyboard.press(p.slice(6)); await asentar(pagina); continue; }
       const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista y en un campo escribe
       if (p.startsWith("nav a") && !(await en.count())) { await pagina.locator(".inferior button").click({ timeout: 2000 }).catch(() => {}); await asentar(pagina); } // en el teléfono, lo que no es diario está en "Más"
+      // El lienzo no se desplaza como una página: lo que queda fuera se trae con el foco, igual que al pasar con Tab
+      if (await en.evaluate((x) => { const c = x.closest(".superficie"); if (!c) return false; const r = x.getBoundingClientRect(), v = c.getBoundingClientRect(), y = Math.min(v.bottom, innerHeight); if (r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= y) return false; (x.closest("button, a, input, select") ?? x.querySelector("button, input") ?? x.closest(".nodo, .ficha-l")?.querySelector("button"))?.focus({ focusVisible: true }); return true; }, null, { timeout: 2000 }).catch(() => false)) await asentar(pagina);
       await (opcion ? en.selectOption(opcion, { timeout: 2000 }).catch(() => en.fill(opcion, { timeout: 2000 })) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));
       await asentar(pagina);
     }

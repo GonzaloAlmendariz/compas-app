@@ -24,10 +24,10 @@ export function inicial(ventana, caja, { margen = 32, tapado = 0, legible = 1 } 
   const z = entre((ventana.w - tapado - 2 * margen) / caja.w, legible, 1), w = ventana.w - tapado;
   return { z, x: caja.w * z <= w - 2 * margen ? (w - caja.w * z) / 2 - caja.x * z : margen - caja.x * z, y: margen - caja.y * z };
 }
-/** Mueve lo justo para que una caja quede a la vista. Si ya se ve, la cámara no cambia. */
-export function mostrar(c, ventana, caja, { margen = 24, tapado = 0 } = {}) {
+/** Mueve lo justo para que una caja quede a la vista. Si ya se ve, la cámara no cambia. tapado y pie: lo que cubren un panel a la derecha y los controles de abajo. */
+export function mostrar(c, ventana, caja, { margen = 24, tapado = 0, pie = 0 } = {}) {
   const w = ventana.w - tapado, eje = (p, a, largo, v) => { const ini = p + a * c.z, fin = ini + largo * c.z; return ini >= margen && fin <= v - margen ? p : largo * c.z > v - 2 * margen || ini < margen ? margen - a * c.z : v - margen - (a + largo) * c.z; };
-  const y = { ...c, x: eje(c.x, caja.x, caja.w, w), y: eje(c.y, caja.y, caja.h, ventana.h) };
+  const y = { ...c, x: eje(c.x, caja.x, caja.w, w), y: eje(c.y, caja.y, caja.h, ventana.h - pie) };
   return y.x === c.x && y.y === c.y ? c : y;
 }
 /** El contenido no se pierde: siempre queda a la vista una parte. */

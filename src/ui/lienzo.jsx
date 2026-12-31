@@ -16,6 +16,7 @@ const FIJO = "button, a, input, select, textarea, label, summary, [data-fijo]", 
  * @param encima controles y paneles que no se mueven con la cámara
  * La referencia da: mundo(clientX, clientY), escala(), visible(), ver(caja), ajustar(), empujar(clientX, clientY)
  */
+const PIE = 48; // alto de los controles de acercar
 export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], memoria, margen = 32, tapado = 0, encima, alFondo, alTeclear, clase, ayuda, children }, ref) {
   const raiz = useRef(null), [guardada, guardar] = useSesion(`${memoria}.camara`, null, true), [ventana, medir] = useState(null), [camara, poner] = useState(guardada), [mueve, mover] = useState(false), vivo = useRef({}), [agarra, agarrar] = useState(false);
   const c = camara ?? { x: 32, y: 32, z: 1 }; vivo.current = { ...vivo.current, camara: c, ventana, caja, tapado, tocada: vivo.current.tocada ?? Boolean(guardada) };
@@ -36,7 +37,7 @@ export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], mem
   useImperativeHandle(ref, () => ({
     raiz: () => raiz.current, escala: () => vivo.current.camara.z, ajustar: entero, visible: () => aLaVista(vivo.current.camara, { w: (vivo.current.ventana?.w ?? 0) - vivo.current.tapado, h: vivo.current.ventana?.h ?? 0 }),
     mundo: (x, y) => aLienzo(vivo.current.camara, ...local(x, y)),
-    ver: (b, lento = true) => { const v = vivo.current; if (v.ventana && mostrar(v.camara, v.ventana, b, { tapado: v.tapado }) !== v.camara) cambiar((a, w) => mostrar(a, w, b, { tapado: v.tapado }), lento); },
+    ver: (b, lento = true) => { const v = vivo.current; if (v.ventana && mostrar(v.camara, v.ventana, b, { tapado: v.tapado, pie: PIE }) !== v.camara) cambiar((a, w) => mostrar(a, w, b, { tapado: v.tapado, pie: PIE }), lento); },
     /** Al arrastrar cerca del borde, el lienzo avanza. */
     empujar: (x, y) => { const [a, b] = local(x, y), v = vivo.current.ventana, eje = (p, largo) => (p < 36 ? 9 : p > largo - 36 ? -9 : 0), dx = eje(a, v?.w ?? 0), dy = eje(b, v?.h ?? 0); if (!v || (!dx && !dy)) return false; cambiar((k) => ({ ...k, x: k.x + dx, y: k.y + dy })); return true; },
   }));
@@ -60,7 +61,7 @@ export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], mem
   };
   // Con Tab se puede llegar a algo que no está a la vista: el lienzo va hasta ahí y no se desplaza por su cuenta
   const aSuSitio = () => { const r = raiz.current; if (r.scrollLeft || r.scrollTop) { r.scrollLeft = 0; r.scrollTop = 0; } };
-  const enfoca = (x) => { const r = raiz.current; aSuSitio(); if (x.target === r || x.target.closest("[data-fijo]") || !x.target.matches(":focus-visible")) return; const b = x.target.getBoundingClientRect(), p = aLienzo(vivo.current.camara, ...local(b.left, b.top)), z = vivo.current.camara.z; const n = mostrar(vivo.current.camara, vivo.current.ventana ?? { w: 0, h: 0 }, { ...p, w: b.width / z, h: b.height / z }, { tapado }); if (n !== vivo.current.camara) cambiar(() => n, true); };
+  const enfoca = (x) => { const r = raiz.current; aSuSitio(); if (x.target === r || x.target.closest("[data-fijo]") || !x.target.matches(":focus-visible")) return; const b = x.target.getBoundingClientRect(), p = aLienzo(vivo.current.camara, ...local(b.left, b.top)), z = vivo.current.camara.z; const n = mostrar(vivo.current.camara, vivo.current.ventana ?? { w: 0, h: 0 }, { ...p, w: b.width / z, h: b.height / z }, { tapado, pie: PIE }); if (n !== vivo.current.camara) cambiar(() => n, true); };
   const vista = ventana && aLaVista(c, { w: ventana.w - tapado, h: ventana.h }), cabe = !vista || (caja.w < vista.w * 1.4 && caja.h < vista.h * 1.4 && caja.x < vista.x + vista.w && caja.x + caja.w > vista.x && caja.y < vista.y + vista.h && caja.y + caja.h > vista.y);
   return <div ref={raiz} className={cx("superficie", agarra && "superficie--agarra", clase)} role="group" aria-label={rotulo} data-ayuda={ayuda} tabIndex={0} style={{ "--z": c.z, backgroundPosition: `${c.x}px ${c.y}px`, backgroundSize: `${24 * Math.max(c.z, 0.5)}px ${24 * Math.max(c.z, 0.5)}px` }} onPointerDown={bajar} onKeyDown={teclas} onFocus={enfoca} onScroll={aSuSitio}>
     <div className={cx("superficie__mundo", mueve && "superficie__mundo--suave")} style={{ transform: `translate(${c.x}px, ${c.y}px) scale(${c.z})` }} onTransitionEnd={(x) => { if (x.target === x.currentTarget) mover(false); }}>{children}</div>

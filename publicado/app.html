@@ -43672,12 +43672,12 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const z = entre((ventana.w - tapado - 2 * margen) / caja.w, legible, 1), w = ventana.w - tapado;
     return { z, x: caja.w * z <= w - 2 * margen ? (w - caja.w * z) / 2 - caja.x * z : margen - caja.x * z, y: margen - caja.y * z };
   }
-  function mostrar3(c, ventana, caja, { margen = 24, tapado = 0 } = {}) {
+  function mostrar3(c, ventana, caja, { margen = 24, tapado = 0, pie = 0 } = {}) {
     const w = ventana.w - tapado, eje = (p2, a, largo, v) => {
       const ini = p2 + a * c.z, fin = ini + largo * c.z;
       return ini >= margen && fin <= v - margen ? p2 : largo * c.z > v - 2 * margen || ini < margen ? margen - a * c.z : v - margen - (a + largo) * c.z;
     };
-    const y = { ...c, x: eje(c.x, caja.x, caja.w, w), y: eje(c.y, caja.y, caja.h, ventana.h) };
+    const y = { ...c, x: eje(c.x, caja.x, caja.w, w), y: eje(c.y, caja.y, caja.h, ventana.h - pie) };
     return y.x === c.x && y.y === c.y ? c : y;
   }
   function sujetar(c, ventana, caja, minimo = 80) {
@@ -43695,6 +43695,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var import_jsx_runtime71 = __toESM(require_jsx_runtime(), 1);
   var FIJO2 = "button, a, input, select, textarea, label, summary, [data-fijo]";
   var suave = () => !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  var PIE = 48;
   var Lienzo = (0, import_react65.forwardRef)(function Lienzo2({ rotulo: rotulo2, caja, cajas = [], memoria: memoria3, margen = 32, tapado = 0, encima, alFondo, alTeclear, clase, ayuda, children }, ref) {
     const raiz = (0, import_react65.useRef)(null), [guardada2, guardar3] = useSesion(`${memoria3}.camara`, null, true), [ventana, medir] = (0, import_react65.useState)(null), [camara, poner6] = (0, import_react65.useState)(guardada2), [mueve, mover2] = (0, import_react65.useState)(false), vivo = (0, import_react65.useRef)({}), [agarra, agarrar] = (0, import_react65.useState)(false);
     const c = camara ?? { x: 32, y: 32, z: 1 };
@@ -43741,7 +43742,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       mundo: (x2, y) => aLienzo(vivo.current.camara, ...local(x2, y)),
       ver: (b, lento = true) => {
         const v = vivo.current;
-        if (v.ventana && mostrar3(v.camara, v.ventana, b, { tapado: v.tapado }) !== v.camara) cambiar3((a, w) => mostrar3(a, w, b, { tapado: v.tapado }), lento);
+        if (v.ventana && mostrar3(v.camara, v.ventana, b, { tapado: v.tapado, pie: PIE }) !== v.camara) cambiar3((a, w) => mostrar3(a, w, b, { tapado: v.tapado, pie: PIE }), lento);
       },
       /** Al arrastrar cerca del borde, el lienzo avanza. */
       empujar: (x2, y) => {
@@ -43813,7 +43814,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       aSuSitio();
       if (x2.target === r2 || x2.target.closest("[data-fijo]") || !x2.target.matches(":focus-visible")) return;
       const b = x2.target.getBoundingClientRect(), p2 = aLienzo(vivo.current.camara, ...local(b.left, b.top)), z = vivo.current.camara.z;
-      const n4 = mostrar3(vivo.current.camara, vivo.current.ventana ?? { w: 0, h: 0 }, { ...p2, w: b.width / z, h: b.height / z }, { tapado });
+      const n4 = mostrar3(vivo.current.camara, vivo.current.ventana ?? { w: 0, h: 0 }, { ...p2, w: b.width / z, h: b.height / z }, { tapado, pie: PIE });
       if (n4 !== vivo.current.camara) cambiar3(() => n4, true);
     };
     const vista = ventana && aLaVista2(c, { w: ventana.w - tapado, h: ventana.h }), cabe = !vista || caja.w < vista.w * 1.4 && caja.h < vista.h * 1.4 && caja.x < vista.x + vista.w && caja.x + caja.w > vista.x && caja.y < vista.y + vista.h && caja.y + caja.h > vista.y;
