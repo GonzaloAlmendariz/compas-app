@@ -16,6 +16,7 @@ import { fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo } from "../../ui/piezas.jsx";
 import { bajar } from "../descargas.jsx";
 import { Aspecto } from "./aspecto.jsx";
+import { Evaluacion } from "./evaluacion.jsx";
 import { Muestra } from "./muestra.jsx";
 import { Indice, Lista, paginaDe, Tabla, Texto } from "./impreso.jsx";
 import { tonos } from "./vista-informe.jsx";
@@ -28,6 +29,7 @@ function Hoja({ P, hoy }) {
       <header className="impreso__portada">{P.aspecto.logo && <img src={urlDeLogo(P.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{P.tipo}</p><h2>{P.estudio}</h2><p>{[P.autor, fecha(hoy), P.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
       <section><h3>Objetivos y alcance</h3><Texto t={P.textos.objetivos} id="objetivos" /></section>
       <section><h3>Indicadores</h3><Tabla filas={t.indicadores} />{P.fijada && <p className="nota">{definicionFijada(P)}</p>}</section>
+      {P.evaluacion && <section><h3>Preguntas de evaluación</h3><Tabla lineas filas={P.evaluacion} /></section>}
       <section><h3>Fuentes</h3>{t.fuentes ? <Tabla filas={t.fuentes} /> : <p>No hay fuentes previstas.</p>}</section>
       <section><h3>Muestra y trabajo de campo</h3>{P.seleccion && <p>{P.seleccion}</p>}{P.padron && <p>{padronEnTexto(P)}</p>}{t.padron && <Tabla filas={t.padron} />}<Texto t={P.textos.campo} id="campo" /></section>
       {P.pendientes.length > 0 && <section><h3>Por definir</h3><Lista de={P.pendientes} /></section>}
@@ -57,6 +59,7 @@ export function Plan({ estudio: e, orden }) {
               <Campo rotulo="Objetivo o resultado"><input type="text" list="resultados-escritos" value={escrito("resultado")} onChange={poner("resultado")} /></Campo>
               <Campo rotulo="Frecuencia"><input type="text" placeholder={momentos(e)} value={escrito("frecuencia")} onChange={poner("frecuencia")} /></Campo>
               <Campo rotulo="Supuestos y riesgos"><textarea rows={2} value={escrito("supuestos")} onChange={poner("supuestos")} /></Campo></div></details>); })}</section>
+        <Evaluacion estudio={e} personales={personales} />
         <Muestra estudio={e} />
         <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Textos del equipo</h2><p>Son los mismos del informe de resultados.</p></div>
           {TEXTOS_PLAN.map((t) => <Campo key={t.id} rotulo={t.nombre} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : undefined}><textarea rows={4} value={e.informe?.textos?.[t.id] ?? ""} onChange={(x) => informe("textos", { [t.id]: x.target.value })} /></Campo>)}</section>

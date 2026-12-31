@@ -1,5 +1,6 @@
 // Página de resultados: un archivo .html para quien lee los resultados y no usa Compás. Se abre en cualquier navegador, sin conexión.
 // Parte del objeto de informe(): solo lleva cifras de conjunto, sin códigos ni registros. Sin JavaScript se ve completa, una parte tras otra.
+import { criterioDe, tituloDePregunta } from "./docx.js";
 import { intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
 import { decimal, fecha } from "../textos/formatos.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.js";
@@ -85,7 +86,7 @@ export function escribirLectura(M, hoy) {
   return pagina({ aspecto: M.aspecto, titulo: M.estudio, lineas: [M.tipo.replace(/^Informe de/, "Resultados de"), [M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")], cuerpo: (de) => `${bloque("Resumen", T.resumen && parrafos(T.resumen))}
 ${M.varias ? `<div class="con-indice">${indice}<div>${indicadores}</div></div>` : indicadores}
 ${bloque(M.panorama.length ? `Todos los indicadores, ${M.panorama[0].medicion.toLowerCase()}` : "", M.panorama.length && `<div class="cruces">${M.panorama.map((P) => `<div class="cruce"><h4>${e(P.cruce)}</h4>${tablasDePanorama(P).map((t) => tablaDePanorama(t, de)).join("")}<p class="nota">${e(notaDePanorama(P))}</p></div>`).join("")}</div>`)}
-${bloque("Conclusiones", T.conclusiones && parrafos(T.conclusiones))}${bloque("Recomendaciones", T.recomendaciones && parrafos(T.recomendaciones))}
+${bloque("Preguntas de evaluación", (M.evaluacion ?? []).filter((q) => q.respuesta).map((q) => `<h4>${e(tituloDePregunta(q))}</h4>${q.criterio ? `<p class="nota">${e(criterioDe(q))}</p>` : ""}${parrafos(q.respuesta)}${q.van.length ? lista(M.indicadores.filter((m) => q.van.includes(m.id)).map((m) => `${m.indicador}: ${m.pc(m.ultima.cifra)}, ${m.ultima.nombre.toLowerCase()}`)) : ""}${q.nota ? `<p class="nota">${e(q.nota)}</p>` : ""}`).join(""))}${bloque("Conclusiones", T.conclusiones && parrafos(T.conclusiones))}${bloque("Recomendaciones", T.recomendaciones && parrafos(T.recomendaciones))}
 ${bloque("Fuentes", `<div class="tabla"><table><thead><tr><th>Fuente</th><th>Medición</th><th>Registros</th><th>Por revisar</th></tr></thead><tbody>${M.fuentes.map((f) => `<tr><td>${e(f.nombre)}</td><td>${e(f.medicion)}</td><td>${f.registros}</td><td>${f.porRevisar}</td></tr>`).join("")}</tbody></table></div>${M.uniones ? `<p class="nota">${e(M.uniones)}</p>` : ""}`)}
 ${bloque("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones) : ""}${lista(M.muestreo ? [M.muestreo.nota, ...M.generales] : M.generales)}`)}` });
 }

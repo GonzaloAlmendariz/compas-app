@@ -97,10 +97,14 @@ export function filasDeSeguimiento(M) {
   return [["Indicador", ...ids.map((x) => x.nombre), ...(dos ? [M.indicadores.every((m) => m.pct) ? "Cambio, en puntos" : "Cambio"] : []), "Meta"], ...M.indicadores.map((m) => [m.indicador + (m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : ""), ...ids.map((x) => { const v = m.mediciones.find((y) => y.id === x.id); return v ? `${m.pc(v.cifra)}\n${m.base(v)}` : "Sin dato"; }), ...(dos ? [m.cambio === null ? (m.dos ? "No comparable" : "") : signo(m.cambio)] : []), m.metaTexto + (m.estadoMeta ? `\n${m.estadoMeta}` : "")])];
 }
 export const NOTA_AVANCE = "Avance hacia la meta: cambio logrado entre la primera y la última medición, dividido entre el cambio que pedía la meta.", hayAvance = (M) => M.indicadores.some((m) => m.avance > 0 && m.avance < 100);
-function seguimientoDe(M) {
+function seguimientoDe(M, conAvance = hayAvance(M)) {
   const [cab, ...filas] = filasDeSeguimiento(M), n = cab.length - 1, k = Math.floor(6000 / n), celda = (t, i) => { const [a, ...b] = t.split("\n"); return p(r(a, { b: i < cab.length - 1 - (cab.length > 3 ? 1 : 0), s: 9.5 }), { despues: 0 }) + b.map((x) => p(r(x, { c: C.tinta3, s: 8.5 }), { despues: 0 })).join(""); };
-  return tabla([ANCHO - k * n, ...Array(n).fill(k)], [cab, ...filas.map((f) => f.map(celda))], { cabeza: 1 }) + (notaDeOmitidas(M) ? p(r(notaDeOmitidas(M), { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "") + (hayAvance(M) ? p(r(NOTA_AVANCE, { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "");
+  return tabla([ANCHO - k * n, ...Array(n).fill(k)], [cab, ...filas.map((f) => f.map(celda))], { cabeza: 1 }) + (notaDeOmitidas(M) ? p(r(notaDeOmitidas(M), { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "") + (conAvance ? p(r(NOTA_AVANCE, { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "");
 }
+/** Cifras de los indicadores que responden una pregunta de evaluación. null si no hay ninguno. */
+export const cifrasDePregunta = (M, q) => (q.van.length ? { ...M, indicadores: M.indicadores.filter((m) => q.van.includes(m.id)) } : null);
+export const tituloDePregunta = (q) => `${q.numero}. ${q.texto}`, criterioDe = (q) => (q.criterio ? `Criterio: ${q.criterio.toLowerCase()}` : "");
+const evaluacionDe = (M) => (M.evaluacion?.length ? [nuevaPagina("Preguntas de evaluación"), ...M.evaluacion.flatMap((q) => [h2(tituloDePregunta(q)), ...(q.criterio ? [p(r(criterioDe(q), { c: C.tinta2, s: 9.5 }), { junto: 1 })] : []), ...(q.van.length ? [seguimientoDe(cifrasDePregunta(M, q), false), p(r("", { s: 4 }), { despues: 0 })] : []), ...(q.nota ? [p(r(q.nota, { c: C.tinta2, s: 9.5 }))] : []), textoDelEquipo(q.respuesta, "respuesta")])] : []);
 const panoramaDe = (M) => M.panorama.flatMap((P) => [h1(tituloDePanorama(P)), ...tablasDePanorama(P).flatMap((t, j) => {
   const n = t.filas[0].length - 1, k = Math.floor((ANCHO - 2200) / n), celda = (x, q, c) => { const [a, ...b] = x.split("\n"); return p(r(a, { b: c === 0 || q === t.filas.length - 1, s: 9.5 }), { despues: 0 }) + b.map((y) => p(r(y, { c: C.tinta2, s: 8.5 }), { despues: 0 })).join(""); };
   return [...(j ? [p("", { despues: 60 })] : []), tabla([ANCHO - k * n, ...Array(n).fill(k)], [t.filas[0], ...t.filas.slice(1).map((f, q) => f.map((x, c) => celda(x, q + 1, c)))], { cabeza: 1, margen: 90, fondo: (q, c) => t.fondo(q, c) })];
@@ -192,6 +196,7 @@ export function escribirInforme(M, hoy) {
     ...panoramaDe(M),
     ...inicioDe(M),
     ...paginas,
+    ...evaluacionDe(M),
     ...(M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: C.tinta2, s: 9.5 }))] : [h1("Limitaciones")]), ...(M.varias ? M.generales : M.limitaciones).map((x) => p(x, { lista: 1 })), equipo("limitaciones"),
     h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), equipo("recomendaciones"),
     ...(M.variables.length ? [nuevaPagina("Anexo. Preguntas y valores"), tabla([1700, 2800, 2400, 2738], [["Variable", "Pregunta", "Valores", "Uso"], ...M.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),

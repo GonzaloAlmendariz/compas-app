@@ -66,6 +66,7 @@ const TODAS = [
   "#entregas-informes",
   "#entregas-informes >> text=Resumen",
   "#entregas-informes >> text=Al azar, por conglomerados o estratos",
+  "#entregas-informes >> text=Añadir pregunta",
   "#entregas-informes >> text=Fichas",
   "#entregas-informes >> text=Avance",
   "#entregas-informes >> text=Plan >> .matriz summary",

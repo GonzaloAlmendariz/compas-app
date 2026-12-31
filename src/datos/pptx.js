@@ -4,7 +4,7 @@ import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.j
 import { enOracion } from "../dominio/medicion/estandar.js";
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
-import { barrasDe, enPartes, filasDeGrupos, filasDeMismos, filasDeSeguimiento, notaDeOmitidas, textoGrupos, tituloDeMismos } from "./docx.js";
+import { barrasDe, cifrasDePregunta, criterioDe, enPartes, tituloDePregunta, filasDeGrupos, filasDeMismos, filasDeSeguimiento, notaDeOmitidas, textoGrupos, tituloDeMismos } from "./docx.js";
 import { logoEn, temaDe } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, graficoBarras, graficoDeLamina, graficoEvolucion, graficoPregunta, imagen, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
@@ -103,6 +103,17 @@ export function laminasDe(M, hoy) {
 
   const nombres = M.dos ? [M.primera.nombre, M.ultima.nombre] : [];
   listas("Alcance de los datos", repartir([...(M.varias ? [] : [M.cuenta, ...(M.cambio === null ? [] : [`Cambio entre ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}: ${signo(M.cambio)}${M.notaCambio && ` ${M.notaCambio}`}.`])]), ...M.limitaciones].join("\n")), 1);
+  // Una pregunta de evaluación con respuesta: cifras y respuesta en una lámina si caben. Si no, primero las cifras y después el texto
+  for (const q of (M.evaluacion ?? []).filter((x) => x.respuesta)) {
+    const nombre = tituloDePregunta(q), t = repartir(q.respuesta, 100, 9), van = cifrasDePregunta(M, q), [cab, ...filas] = van ? filasDeSeguimiento(van) : [[]], juntas = filas.length <= 3 && t.length === 1, partes = van ? Array.from({ length: Math.ceil(filas.length / FILAS) }, (_, i) => filas.slice(i * FILAS, (i + 1) * FILAS)) : [];
+    partes.forEach((f, i) => {
+      const s = nueva(), n = cab.length - 1, k = Math.min(200, Math.floor(700 / n)); titulo(s, `${nombre}${partes.length > 1 ? `, ${i + 1} de ${partes.length}` : ""}`); if (q.criterio) s.texto(64, 108, AN - 128, 24, [[[criterioDe(q), 16, C.tinta2]]]);
+      s.tabla(64, 144, [AN - 128 - k * n, ...Array(n).fill(k)], [cab, ...f], 68, { altoCabeza: 44, hasta: juntas ? 144 + 44 + f.length * 68 : 640 });
+      if (juntas) s.texto(64, 424, AN - 128, 232, t[0].map((x) => [[x, 20, C.tinta]]), { tras: 8 });
+      pie(s, 64, `Bajo cada cifra, su base${q.nota && `. ${q.nota.replace(/\.$/, "")}`}${inventados}`);
+    });
+    if (!van || !juntas) listas(nombre, repartir(q.respuesta), 0);
+  }
   for (const [id, nombre] of [["conclusiones", "Conclusiones"], ["recomendaciones", "Recomendaciones"]]) if (M.textos[id]) listas(nombre, repartir(M.textos[id]), 0);
 
   return laminas.map((l) => l.piezas);

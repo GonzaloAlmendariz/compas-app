@@ -21,6 +21,7 @@ export function escribirPlan(P, hoy) {
     logo(P, 4.5, 1.3, 160), p(r(P.tipo, { c: C.marca, b: 1, s: 12 }), { despues: 60 }), p(r(P.estudio), { estilo: "Ttulo" }), p(r([P.autor, fecha(hoy), P.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), { c: C.tinta2, s: 11 }), { despues: 240 }),
     h1("Objetivos y alcance"), textoDelEquipo(P.textos.objetivos, "objetivos y alcance"),
     h1("Indicadores"), tabla(t.indicadores[0].length > 3 ? [2700, ANCHO - 6300, 2100, 1500] : [ANCHO - 4600, 2700, 1900], t.indicadores, { cabeza: 1 }), ...(P.fijada ? [p(r(definicionFijada(P), { c: C.tinta2, s: 9.5 }), { antes: 120 })] : []),
+    ...(P.evaluacion ? [h1("Preguntas de evaluación"), tabla(P.evaluacion[0].length > 3 ? [1500, 3038, 2400, 2700] : [3838, 2800, 3000], P.evaluacion, { cabeza: 1 })] : []),
     h1("Fuentes"), t.fuentes ? tabla([3738, 1900, 2000, 2000], t.fuentes, { cabeza: 1 }) : p("No hay fuentes previstas."),
     h1("Muestra y trabajo de campo"), ...(P.seleccion ? [p(P.seleccion)] : []), ...(P.padron ? [p(padronEnTexto(P), { junto: t.padron ? 1 : 0 })] : []), ...(t.padron ? [tabla([ANCHO - 2000, 2000], t.padron, { cabeza: 1 }), p("", { despues: 60 })] : []), textoDelEquipo(P.textos.campo, "muestra y trabajo de campo"),
     ...(P.pendientes.length ? [h1("Por definir"), ...P.pendientes.map((x) => p(x, { lista: 1 }))] : []),
