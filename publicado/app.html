@@ -19626,7 +19626,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 },
     { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 }
   ];
-  var CON_PARTES = { word: PARTES.map((p2) => p2.id), impreso: PARTES.map((p2) => p2.id), presentacion: ["respuestas", "cruces", "grupos"] };
+  var CON_PARTES = { word: PARTES.map((p2) => p2.id), impreso: PARTES.map((p2) => p2.id), presentacion: ["respuestas", "cruces", "mismos", "grupos"] };
   var partesDe2 = (M, archivo) => PARTES.filter((p2) => (CON_PARTES[archivo] ?? []).includes(p2.id) && p2.hay(M) && (archivo !== "presentacion" || !M.varias || p2.id === "cruces"));
   var partesFuera = (e2, archivo) => (e2.informe?.fuera ?? []).filter((id) => (CON_PARTES[archivo] ?? []).includes(id));
   var POCOS = 5;
@@ -20452,6 +20452,20 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.otra])], { cabeza: 1 })] : []
       pie(l, 440, baseTexto);
     }
     if (M.varias) return;
+    if (m.mismos) {
+      const { casos, cifras } = filasDeMismos(m, nombres), t = tituloDeMismos(m), l = nueva();
+      titulo(l, t);
+      l.tabla(64, 150, [AN - 128 - 690, 230, 230, 230], cifras, 76);
+      if (m.mismos.solos.length) l.texto(64, 150 + 76 * cifras.length + 28, AN - 128, 90, m.mismos.solos.map((x2) => [[x2, 18, COLOR.tinta2]]), { tras: 6 });
+      pie(l, 64, baseTexto);
+      const [cab, ...filas] = casos ?? [[]], k = cab.length > 6 ? 124 : 150;
+      for (let i2 = 0; i2 < filas.length; i2 += FILAS) {
+        const s = nueva();
+        titulo(s, `${t}${filas.length > 1 ? ", por grupo" : ", cambio"}${filas.length > FILAS ? `, ${i2 / FILAS + 1} de ${Math.ceil(filas.length / FILAS)}` : ""}`);
+        s.tabla(64, 150, [AN - 128 - k * (cab.length - 1), ...Array(cab.length - 1).fill(k)], [cab, ...filas.slice(i2, i2 + FILAS)], 68);
+        pie(s, 64, `Cada fila cuenta ${m.varios} con registro en las dos mediciones${inventados}`);
+      }
+    }
     if (m.grupos) {
       const l = nueva();
       titulo(l, "Comparación entre grupos");

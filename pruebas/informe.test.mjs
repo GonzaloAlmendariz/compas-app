@@ -84,7 +84,7 @@ test("informe: Word completo, con los gráficos y sus datos", async () => {
 });
 test("informe: PowerPoint, con una lámina por cruce y sin láminas vacías", () => {
   const e = solo(), n = (x) => Object.keys(bienArmado(escribirPresentacion(de(x), HOY))).filter((k) => /slides\/slide\d+\.xml$/.test(k)).length;
-  assert.equal(n(e), 7); e.informe = { ...e.informe, textos: { conclusiones: "Una", recomendaciones: "Dos" } }; assert.equal(n(e), 9);
+  assert.equal(n(e), 9); e.informe = { ...e.informe, textos: { conclusiones: "Una", recomendaciones: "Dos" } }; assert.equal(n(e), 11); // dos son de los mismos casos
 });
 test("informe: desactualizado por los datos o por los textos que usa", () => {
   const e = chico(), con = (t) => ({ ...e.informe, textos: { ...e.informe?.textos, ...t } });
@@ -144,6 +144,7 @@ test("informe: mismos casos en ambas mediciones, sin sus códigos", () => {
   assert.equal(s.n, 4); assert.deepEqual(s.casos.casillas, ["Cumple en ambas", "Pasa a cumplir", "Deja de cumplir", "No cumple en ninguna"]); assert.deepEqual(s.casos.filas, [{ nombre: "Total", valores: [1, 1, 1, 1], total: 4 }]);
   assert.deepEqual(s.cifras.map((f) => [f.antes.cifra, f.despues.cifra, f.cambio]), [[50, 50, 0], [50, 60, 10]]); assert.deepEqual(s.solos.map((x) => x.replace(/\s/g, " ")), ["Solo en la línea base: 1 escuela.", "Solo en el cierre: 1 escuela, con una cifra de 100.0 %."]);
   const w = bienArmado(escribirInforme(m, HOY))["word/document.xml"]; assert.match(w, /Escuelas en ambas mediciones: 4/);
+  const l = laminasDe(m, HOY).flat().filter((f) => f.clase === "tabla"); assert.deepEqual(l.map((t) => t.filas.length), [3, 2]); bienArmado(escribirPresentacion(m, HOY)); // la cifra con ellos y con todos, y el total de casos
 });
 test("informe: un dato que alguien confirmó que falta se cuenta aparte", () => {
   const e = chico(); e.valores["respuesta|base|=quiza"] = { valor: null, autor: "Ana", fecha: HOY, motivo: "No respondió" }; const m = de(e), f = m.fuentes[0];
@@ -225,7 +226,7 @@ test("informe: las partes que el equipo quita salen de todos los archivos, y los
   const e = { ...solo(), informe: { incluye: ["i_trata"], textos: {}, fuera: ["cruces", "mismos", "variables", "decisiones"] } }, o = ordenar(e), entero = informe(e, o, HOY), m = informe(e, o, HOY, partesFuera(e, "word"));
   assert.deepEqual([m.cruces.length, m.mismos, m.variables.length, m.decisiones.conEfecto.length], [0, null, 0, 0]); assert.ok(entero.cruces.length && entero.mismos && m.grupos); assert.deepEqual([m.ultima.cifra, m.cambio], [entero.ultima.cifra, entero.cambio]);
   const w = bienArmado(escribirInforme(m, HOY))["word/document.xml"]; assert.ok(!/Anexo|en ambas mediciones: |Base por/.test(w)); assert.match(w, /Limitaciones/); assert.match(w, /por revisar/); bienArmado(escribirPresentacion(informe(e, o, HOY, partesFuera(e, "presentacion")), HOY));
-  assert.deepEqual(partesFuera(e, "presentacion"), ["cruces"]); assert.deepEqual(partesFuera(e, "seguimiento"), []);
+  assert.deepEqual(partesFuera(e, "presentacion"), ["cruces", "mismos"]); assert.deepEqual(partesFuera(e, "seguimiento"), []);
   e.informe = registrarInforme(e, "word", HOY); assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.informe = { ...e.informe, fuera: [] }; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["las partes incluidas"]);
   const a = await abrirApp({ hash: "#entregas-informes" }); assert.match(a.texto(".impreso"), /Anexo\. Preguntas y valores/); a.campo("Anexo de preguntas y valores").click(); await a.espera(60); assert.ok(!/Anexo\. Preguntas y valores/.test(a.texto(".impreso"))); assert.deepEqual(a.errores, []);
 });
