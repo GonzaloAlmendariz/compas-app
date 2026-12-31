@@ -167,3 +167,4 @@ p > .boton--enlace { min-height: 24px; }
 .parecidos { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .parecidos p + p { margin-top: var(--e-1); } .parecidos b { font-weight: 500; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .parecidos { grid-template-columns: minmax(0, 1fr); } }
 .propuestas:focus { outline: none; } .propuestas td .casilla { align-items: flex-start; } .propuestas td small { display: block; color: var(--tinta-3); } .propuestas td b { overflow-wrap: anywhere; } .propuestas .tabla { width: 100%; } .propuestas > .botones { margin-top: var(--e-4); }
+@media (max-width: 760px) { .propuestas .tabla--apila tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--e-3); } .propuestas .tabla--apila td:nth-child(n + 3) { grid-column: 1 / -1; } .propuestas .tabla--apila td:nth-child(n + 3)::before { display: none; } .propuestas .tabla--apila td:nth-child(n + 3) { font-size: var(--t-apoyo); color: var(--tinta-2); } }

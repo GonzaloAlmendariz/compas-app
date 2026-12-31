@@ -21,6 +21,6 @@ export function Propuestas({ l, e, aceptar, cerrar }) {
         <td data-r="Quedaría">{x.propuesta.valor === null ? "Sin dato" : mostrar(x.variable, x.propuesta.valor)}</td><td data-r="Motivo">{x.propuesta.motivo}</td>
         <td data-r="Fuente">{x.fuente.nombre}, {x.registros.length === 1 ? x.registros[0].codigo ?? `registro ${x.registros[0].fila + 1}` : contar(x.registros.length, e.uno || "registro", e.varios || "registros")}</td></tr>)}
     </tbody></table>
-    <div className="botones con-motivo"><Boton tipo="principal" icono={Check} motivo={van.length ? "" : "Falta marcar una propuesta"} onClick={() => aceptar(van)}>Aceptar {contar(van.length, "propuesta", "propuestas")}</Boton><Boton onClick={cerrar}>Cerrar</Boton></div>
+    <div className="botones"><div className="con-motivo"><Boton tipo="principal" icono={Check} motivo={van.length ? "" : "Falta marcar una propuesta"} onClick={() => aceptar(van)}>Aceptar {contar(van.length, "propuesta", "propuestas")}</Boton></div><Boton onClick={cerrar}>Cerrar</Boton></div>
   </section>;
 }
