@@ -8,7 +8,10 @@ import { avisoDe } from "./avisos.js";
 
 export const laQuePide = (v) => v?.opciones?.find((o) => o.especifica);
 /** Nombre en Kobo de la pregunta de texto. */
-export const campoDe = (e, v) => laQuePide(v)?.campo || idDesde(`${v.id} otro`, [...e.variables, ...e.indicadores, ...(e.control ?? []), ...(e.repeticiones ?? []).flatMap((r) => [r, ...r.preguntas])].map((x) => x.id));
+export function campoDe(e, v) {
+  const suyo = laQuePide(v)?.campo, ids = [...e.variables, ...e.indicadores, ...(e.control ?? []), ...(e.repeticiones ?? []).flatMap((r) => [r, ...r.preguntas])].map((x) => x.id), campos = suyo ? e.variables.slice(0, e.variables.findIndex((x) => x.id === v.id)).map((x) => laQuePide(x)?.campo) : e.variables.map((x) => laQuePide(x)?.campo).filter(Boolean);
+  return suyo && !campos.includes(suyo) && !ids.includes(suyo) ? suyo : idDesde(`${v.id} otro`, [...ids, ...campos.filter(Boolean)]); // dos preguntas de un archivo ajeno pueden traer el mismo
+}
 /** "Otro: ¿cuál?" */
 export const preguntaDe = (e, o) => avisoDe(e, "especifica", { respuesta: limpio(o.rotulo) });
 

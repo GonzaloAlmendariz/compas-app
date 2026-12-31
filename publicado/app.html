@@ -20103,7 +20103,10 @@ p > .boton--enlace { min-height: 24px; }
 
   // src/dominio/medicion/especificar.js
   var laQuePide = (v) => v?.opciones?.find((o3) => o3.especifica);
-  var campoDe = (e3, v) => laQuePide(v)?.campo || idDesde(`${v.id} otro`, [...e3.variables, ...e3.indicadores, ...e3.control ?? [], ...(e3.repeticiones ?? []).flatMap((r2) => [r2, ...r2.preguntas])].map((x2) => x2.id));
+  function campoDe(e3, v) {
+    const suyo = laQuePide(v)?.campo, ids2 = [...e3.variables, ...e3.indicadores, ...e3.control ?? [], ...(e3.repeticiones ?? []).flatMap((r2) => [r2, ...r2.preguntas])].map((x2) => x2.id), campos = suyo ? e3.variables.slice(0, e3.variables.findIndex((x2) => x2.id === v.id)).map((x2) => laQuePide(x2)?.campo) : e3.variables.map((x2) => laQuePide(x2)?.campo).filter(Boolean);
+    return suyo && !campos.includes(suyo) && !ids2.includes(suyo) ? suyo : idDesde(`${v.id} otro`, [...ids2, ...campos.filter(Boolean)]);
+  }
   var preguntaDe = (e3, o3) => avisoDe(e3, "especifica", { respuesta: limpio(o3.rotulo) });
   var preguntasDe2 = (e3, o3) => {
     const a = e3.avisos?.especifica ?? {};
@@ -32474,7 +32477,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var DEL_EQUIPO = /* @__PURE__ */ new Set(["start", "end", "today", "deviceid", "subscriberid", "simserial", "phonenumber", "username", "email", "audit", "start-geopoint", "background-audio", "hidden", "xml-external", "csv-external"]);
   var nombrar2 = (n3, usados2) => {
     const k = n3.toLowerCase(), x2 = /^[a-z_][a-z0-9_]*$/.test(k) ? k : idDesde(/^\d/.test(n3) ? `p_${n3}` : n3, usados2);
-    return RESERVADOS.test(x2) ? `p_${x2}` : usados2.includes(x2) ? idDesde(x2, usados2) : x2;
+    return RESERVADOS.test(x2) ? usados2.includes(`p_${x2}`) ? idDesde(`p_${x2}`, usados2) : `p_${x2}` : usados2.includes(x2) ? idDesde(x2, usados2) : x2;
   };
   var DE_CODIGO = /(^|_)(cod|codigo|code|id|folio)(_|$)/;
   var POR_DEFECTO = { minimo: 0, maximo: 9999 };

@@ -144,7 +144,7 @@ function deKobo(filas, omitir, listas) {
 const MOTIVO = { text: "Texto abierto", note: "Nota", date: "Fecha", datetime: "Fecha y hora", time: "Hora", geopoint: "Ubicación", geotrace: "Ubicación", geoshape: "Ubicación", image: "Foto", audio: "Audio", video: "Video", file: "Archivo", barcode: "Código de barras", rank: "Orden de preferencia", select_one_from_file: "Opciones en un archivo aparte", select_multiple_from_file: "Opciones en un archivo aparte", acknowledge: "Confirmación" };
 const DEL_EQUIPO = new Set(["start", "end", "today", "deviceid", "subscriberid", "simserial", "phonenumber", "username", "email", "audit", "start-geopoint", "background-audio", "hidden", "xml-external", "csv-external"]);
 /** El nombre del archivo, si sirve como nombre de variable. */
-const nombrar = (n, usados) => { const k = n.toLowerCase(), x = /^[a-z_][a-z0-9_]*$/.test(k) ? k : idDesde(/^\d/.test(n) ? `p_${n}` : n, usados); return RESERVADOS.test(x) ? `p_${x}` : usados.includes(x) ? idDesde(x, usados) : x; };
+const nombrar = (n, usados) => { const k = n.toLowerCase(), x = /^[a-z_][a-z0-9_]*$/.test(k) ? k : idDesde(/^\d/.test(n) ? `p_${n}` : n, usados); return RESERVADOS.test(x) ? (usados.includes(`p_${x}`) ? idDesde(`p_${x}`, usados) : `p_${x}`) : usados.includes(x) ? idDesde(x, usados) : x; };
 const DE_CODIGO = /(^|_)(cod|codigo|code|id|folio)(_|$)/, POR_DEFECTO = { minimo: 0, maximo: 9999 };
 
 /**
