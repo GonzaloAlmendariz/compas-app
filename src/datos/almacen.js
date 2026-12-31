@@ -1,4 +1,5 @@
 import { saltosDe } from "../dominio/medicion/estandar.js";
+import { CONTROLES } from "../dominio/medicion/control.js";
 import { enRegla } from "../dominio/medicion/reglas.js";
 import { desempacar, empacar } from "./paquete.js";
 // Guardado en este navegador. Una sola clave con todo el trabajo y su número de formato.
@@ -57,10 +58,14 @@ export function revisarEstudio(x) {
   const listas = ["variables", "padron", "fuentes"], objetos = ["valores", "repetidos"], objeto = (y) => y && typeof y === "object" && !Array.isArray(y);
   if (!objeto(x) || listas.some((k) => !Array.isArray(x[k])) || objetos.some((k) => !objeto(x[k])) || (!Array.isArray(x.indicadores) && !objeto(x.indicador))) throw new Error("El archivo no es un estudio de Compás o está incompleto");
   const e = convertir(desempacar(x)), ids = new Set(e.variables.map((v) => v.id)), secciones = e.secciones ?? [], grupos = new Set((Array.isArray(secciones) ? secciones : []).map((s) => s?.id));
-  if (e.variables.filter((v) => v.clase === "codigo").length !== 1 || e.variables.some((v) => ((v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones)) || (v.seccion && !grupos.has(v.seccion)) || saltosDe(v).some((c) => !ids.has(c.v)) || (v.clase === "calculada" && !(ids.has(v.a) && ids.has(v.b))))) throw new Error("El estudio tiene variables incompletas");
+  if (e.variables.filter((v) => v.clase === "codigo").length !== 1 || e.variables.some((v) => ((v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones)) || (v.seccion && !grupos.has(v.seccion)) || saltosDe(v).some((c) => !ids.has(c.v)) || (v.clase === "calculada" && (v.op === "cuenta" ? !Array.isArray(v.cuentan) || v.cuentan.some((c) => !ids.has(c.v)) : !(ids.has(v.a) && ids.has(v.b)))))) throw new Error("El estudio tiene variables incompletas");
   if (!Array.isArray(secciones) || secciones.some((s) => !s?.id || saltosDe(s).some((c) => !ids.has(c.v)))) throw new Error("El estudio tiene una sección incompleta");
   if (e.indicadores.some((i) => !Array.isArray(i.cond) || !Array.isArray(i.base) || [...i.cond, ...i.base].some((c) => !ids.has(c.v)) || [i.num, i.den].some((v) => v && !ids.has(v)))) throw new Error("El estudio tiene un indicador incompleto");
   if (e.reglas !== undefined && (!Array.isArray(e.reglas) || e.reglas.some((r) => !r?.id || !(r.tipo in { comparar: 1, implica: 1 }) || enRegla(r).some((v) => v && !ids.has(v))))) throw new Error("El estudio tiene una regla incompleta");
+  if (e.control !== undefined && (!Array.isArray(e.control) || e.control.some((c) => !c?.id || !(c.clase in CONTROLES)))) throw new Error("El estudio tiene un dato de control incompleto");
+  const repeticiones = e.repeticiones ?? [], deGrupo = (v) => repeticiones.find((r) => r.id === v.resume.grupo)?.preguntas.map((p) => p.id);
+  if (!Array.isArray(repeticiones) || repeticiones.some((r) => !r?.id || !ids.has(r.veces) || !Array.isArray(r.preguntas) || r.preguntas.some((p) => !p?.id || (p.clase !== "entero" && !Array.isArray(p.opciones))))
+    || e.variables.some((v) => v.resume && (!deGrupo(v) || (v.resume.que === "suma" ? v.resume.de && !deGrupo(v).includes(v.resume.de) : !Array.isArray(v.resume.si) || v.resume.si.some((c) => !deGrupo(v).includes(c.v)))))) throw new Error("El estudio tiene un grupo repetido incompleto");
   if (e.idiomas !== undefined && (!Array.isArray(e.idiomas) || e.idiomas.some((l) => !l?.codigo || !l.nombre))) throw new Error("El estudio tiene un idioma incompleto");
   if (e.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !objeto(f.preguntas) || !objeto(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
   return e;

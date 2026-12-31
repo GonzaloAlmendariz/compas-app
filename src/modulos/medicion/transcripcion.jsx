@@ -1,6 +1,6 @@
 import { FileImage, PencilLine, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { MEDICIONES, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaDe } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaDe, enunciado } from "../../dominio/medicion/estandar.js";
 import { juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../dominio/medicion/reglas.js";
 import { avisoDe, blancosDe, crearTranscripcion, guardarRegistro, porResponder, quitarRegistro, registroDe } from "../../dominio/medicion/transcripcion.js";
@@ -53,7 +53,7 @@ export function Transcripcion({ e, f, ir }) {
           <div className="bloque__titulo bloque__titulo--accion"><h2>{fila === null ? `Registro ${f.filas.length + 1}` : `Corrección de ${limpio(f.filas[fila]?.[id.id])}`}</h2>
             <input ref={entrada} type="file" hidden aria-label="Documentos para transcribir" accept="image/*,application/pdf" multiple onChange={(x) => { if (x.target.files.length) abrir(x.target.files); x.target.value = ""; }} /><Boton icono={FileImage} onClick={() => entrada.current.click()}>Abrir documentos</Boton></div>
           {bloques(e, tocan).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>{b.seccion && <h3 className="transcribir__seccion">{nombreSeccion(b.seccion)}</h3>}
-            {b.variables.map((v) => <Pregunta key={v.id} v={v} x={r[v.id]} vacia={enBlanco.includes(v.id)} esCodigo={v === id} responder={responder} blanco={blanco} avisos={[avisoDe(v, r[v.id]), ...(v === id && repetida >= 0 ? [`Ya está en el registro ${repetida + 1}. Quedará como repetido`] : []), ...chocan(v).map((y) => mensajeDe(e, y))].filter(Boolean)} />)}</Fragment>)}
+            {b.variables.map((v) => <Pregunta key={v.id} e={e} v={v} x={r[v.id]} vacia={enBlanco.includes(v.id)} esCodigo={v === id} responder={responder} blanco={blanco} avisos={[avisoDe(v, r[v.id]), ...(v === id && repetida >= 0 ? [`Ya está en el registro ${repetida + 1}. Quedará como repetido`] : []), ...chocan(v).map((y) => mensajeDe(e, y))].filter(Boolean)} />)}</Fragment>)}
           <div className="rejilla rejilla--justa transcribir__pie"><Campo rotulo="Documento" nota="Folio, número o nombre del archivo"><input type="text" value={t.documento} placeholder={docs[cual]?.nombre} onChange={(x) => poner({ ...t, documento: x.target.value })} /></Campo><Campo rotulo="Persona que transcribe"><input type="text" value={persona} onChange={(x) => firmar(x.target.value)} /></Campo></div>
           {sin.length > 0 && Object.keys(r).length > 0 && <p className="apagado">{sin.length === 1 ? "1 pregunta sin respuesta irá" : `${sin.length} preguntas sin respuesta irán`} a Revisión. <Boton tipo="enlace" onClick={() => poner({ ...t, enBlanco: [...enBlanco, ...sin.map((v) => v.id)] })}>Marcar en blanco en el documento</Boton></p>}
           <div className="botones"><Boton type="submit" tipo="principal" motivo={falta}>{fila === null ? "Guardar y seguir" : "Guardar corrección"}</Boton>{(fila !== null || Object.keys(r).length > 0) && <Boton onClick={() => { poner(VACIO); primero(); }}>{fila === null ? "Vaciar" : "Cancelar"}</Boton>}</div>
@@ -67,7 +67,7 @@ export function Transcripcion({ e, f, ir }) {
   );
 }
 
-function Pregunta({ v, x, vacia, esCodigo, responder, blanco, avisos }) {
+function Pregunta({ e, v, x, vacia, esCodigo, responder, blanco, avisos }) {
   const n = nombreVariable(v), conocida = v.clase === "opciones" && v.opciones.find((o) => o.rotulo === x), [libre, abrir] = useState(false), otra = libre || (v.clase === "opciones" && limpio(x) !== "" && !conocida);
   const marcar = <Boton tipo="enlace" aria-pressed={vacia} aria-label={`${n}: en blanco en el documento`} onClick={() => { abrir(false); blanco(v, !vacia); }}>{vacia ? "En blanco en el documento. Retirar" : "En blanco"}</Boton>;
   const campo = v.clase === "opciones" && !otra ? <select aria-label={n} value={x ?? ""} disabled={vacia} title={vacia ? "Marcada en blanco" : undefined} onChange={(y) => (y.target.value === OTRA ? abrir(true) : responder(v, y.target.value))}><option value="">Elegir</option>{v.opciones.map((o) => <option key={o.valor} value={o.rotulo}>{o.rotulo}</option>)}<option value={OTRA}>Otra respuesta</option></select>
@@ -75,7 +75,7 @@ function Pregunta({ v, x, vacia, esCodigo, responder, blanco, avisos }) {
       : <input type="text" aria-label={n} autoFocus={libre} inputMode={v.clase === "entero" ? "decimal" : undefined} autoComplete="off" disabled={vacia} title={vacia ? "Marcada en blanco" : undefined} value={x ?? ""} onChange={(y) => responder(v, y.target.value)} />;
   return (
     <div className="transcribir__fila" role="group" aria-label={n}>
-      <div><b>{v.pregunta || n}</b>{!v.opciones && <small>{reglaDe(v)}{v.unidad && ` ${v.unidad}`}</small>}</div>
+      <div><b>{enunciado(e, v) || n}</b>{!v.opciones && <small>{reglaDe(v)}{v.unidad && ` ${v.unidad}`}</small>}</div>
       <div>{campo}{otra && <Boton tipo="enlace" onClick={() => { abrir(false); responder(v, ""); }}>Elegir de la lista</Boton>}{avisos.map((a) => <small key={a} className="tono--medio">{a}</small>)}</div>
       <div>{!esCodigo && (vacia || limpio(x) === "") && marcar}</div>
     </div>

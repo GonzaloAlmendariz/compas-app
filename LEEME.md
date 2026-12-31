@@ -11,8 +11,8 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 
 | Pantalla | Tarea |
 | --- | --- |
-| Estándar, Indicadores | Mapa que une variables e indicadores. Cada indicador se define con una frase que se edita por partes y muestra su cifra. Deja constancia de la definición antes de cargar datos |
-| Estándar, Formulario | Orden y texto de las preguntas, prueba de llenado con el efecto del registro en cada indicador, y XLSForm |
+| Estándar, Indicadores | Mapa que une variables e indicadores. Cada indicador se define con una frase que se edita por partes y muestra su cifra. Se empieza en blanco o con uno de ocho modelos, que traen sus preguntas. Con más de 16 elementos, el mapa se busca y se limita a lo relacionado. Deja constancia de la definición antes de cargar datos |
+| Estándar, Formulario | Preguntas y secciones, que se ordenan arrastrando o con botones, y las condiciones que las abren. Preguntas por cada integrante. Reglas de coherencia, datos de control e idiomas. Prueba de llenado con el efecto del registro en cada indicador. Lee un XLSForm que ya existe. Descarga el XLSForm y el cuestionario en Word |
 | Estándar, Padrón | Lista de casos previstos y su grupo |
 | Fuentes | Fuentes previstas, con responsable, fecha límite, plantilla de Excel y estado. Carga varios archivos seguidos, propone la hoja, la fila de encabezado y la columna de cada variable, y solo guarda las columnas emparejadas. Una fuente se actualiza con un archivo más reciente |
 | Revisión | Valores fuera del estándar y registros repetidos, por variable o por cuánto pueden mover la cifra. No dice hacia dónde, para que se decida por la evidencia. Las respuestas en blanco se marcan juntas como "sin dato". Cada decisión lleva autor, fecha y motivo, y se puede retirar |
@@ -31,7 +31,7 @@ Reglas del cálculo:
 5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación.
 6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción.
 7. El rango no incluye el error de muestreo y Compás no estima el efecto causal.
-8. Un indicador es un porcentaje, un promedio o una razón de totales. Un porcentaje admite varias condiciones, unidas por "y" o por "o", y cualquiera admite un límite de la base.
+8. Un indicador es un porcentaje, un promedio o una razón de totales. Una razón se puede expresar en porcentaje. Un porcentaje admite varias condiciones, unidas por "y", por "o" o por "al menos" un número de ellas, y cualquiera admite un límite de la base.
 9. Una pregunta que no correspondía hacer no se cumple y tampoco falta. En un promedio, ese registro queda fuera de la base.
 10. En un promedio o una razón, el dato que falta va del mínimo al máximo de su variable. Si uno de los dos no existe, el rango no se da.
 11. Una fuente entra en un indicador si trae todas sus preguntas. Resultados nombra las que no entran y lo que les falta.
@@ -53,7 +53,20 @@ Reglas del informe (`dominio/medicion/informe.js`):
 7. El anexo del Word muestra las 10 decisiones que más mueven la cifra y la que habría con otra respuesta.
 8. Las oraciones con cifras salen de una plantilla fija. El resto lo escribe el equipo. Un archivo recuerda con qué datos y textos se hizo, y pasa a "Desactualizado" si cambian.
 
-Límites de esta versión: el informe muestra un indicador a la vez y está pensado para porcentajes. Sin secciones ni preguntas de opción múltiple. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. Los tramos, opciones y nombres se fijan antes de cargar datos.
+Reglas del formulario (`dominio/medicion/xlsform.js`):
+
+1. Cada pregunta existe porque la usa un indicador, un cruce o la identificación. La excepción son los datos de control.
+2. Los datos de control (`control.js`) son el consentimiento, la fecha, la ubicación, una foto, un texto o una nota. Quedan en Kobo: no se cargan en la base ni entran en las cuentas. Con "No" en el consentimiento el formulario termina, y al cargar la exportación ese registro no entra. Fuentes dice cuántos son.
+3. Una sección y una pregunta pueden tener varias condiciones, unidas por "y". Las secciones no se anidan. Una pregunta no se puede mover antes de otra de la que depende.
+4. Una regla de coherencia (`reglas.js`) compara dos números o liga dos respuestas. En Kobo es una restricción de la segunda pregunta. En los datos cargados, dos respuestas que se contradicen no cuentan hasta que se corrige una o se confirma que las dos son correctas.
+5. "Al menos 2 de 4" se resuelve aunque falte un dato, si ese dato no cambia la respuesta. Un conteo, en cambio, necesita todas sus respuestas.
+6. Lo que se pregunta por cada integrante, parcela o compra (`repeticiones.js`) sigue a un número que dice cuántas veces. Una variable lo resume para el registro: cuántos cumplen o cuánto suman. Kobo calcula ese resumen y lo entrega en la fila del registro. La base sigue teniendo una fila por registro, y otra fuente trae el resumen en una columna.
+7. El porcentaje de personas es el total de un resumen en el total de otro, sumando todos los registros. No es el promedio de los porcentajes de cada hogar.
+8. El español es el idioma principal (`idiomas.js`). Lo que no se tradujo sale en español. Si el español cambia, la traducción queda por revisar. Una hoja de Excel sirve para traducir fuera de la app.
+
+Lectura de un XLSForm (`datos/leer-xlsform.js`): entran las preguntas de opciones, los números, las operaciones entre dos números, las secciones, las condiciones y lo que se repite según un número. Los textos, fechas, ubicaciones, fotos y notas entran como datos de control. Lo que no se puede representar se nombra con su motivo.
+
+Límites de esta versión: los datos por integrante no se cargan uno por uno, solo su resumen. El rango de un porcentaje de personas puede pasar de 100 % si faltan datos. Los avisos de límites del formulario salen solo en español. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. Los tramos, opciones y nombres se fijan antes de cargar datos.
 
 Plantilla para responsables (`datos/plantilla.js`): sale del estándar, con listas de respuestas y los códigos del padrón. Quien la llena solo necesita Excel. Al volver, la app reconoce la fuente, su medición y sus columnas. Los avisos de la plantilla no impiden escribir otra cosa: eso llega a Revisión. Una fuente prevista puede abarcar solo una parte de los registros, como una región: su plantilla no la pregunta, trae los códigos que otra fuente ya ubicó ahí y al volver completa ese valor. También puede quedar a cargo de algunos indicadores: su plantilla trae solo el código y las preguntas que esos indicadores necesitan, y Fuentes avisa si ninguna fuente de la medición trae una pregunta. Se descargan juntas en un `.zip` con los mensajes.
 
@@ -167,8 +180,8 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 
 - Pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
 - Se alteró el cálculo a propósito en cuatro lugares y las pruebas lo detectaron.
-- Los dos XLSForm pasan pyxform y ODK Validate.
-- LibreOffice recalcula las 192 fórmulas del expediente de ejemplo y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia.
+- Los XLSForm, también con varios idiomas, conteos, datos de control y preguntas por integrante, pasan pyxform y ODK Validate.
+- LibreOffice recalcula las fórmulas del expediente en cuatro estudios de prueba, también con conteos y porcentajes de un total, y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia.
 - `npm run revisar` no encuentra fallas en ninguna vista, en 5 tamaños de Chromium.
 - El Word y el PowerPoint cumplen el esquema de Office Open XML y se revisaron en imágenes con LibreOffice, que no dibuja la línea entre los puntos del gráfico del Word.
 - Las pantallas se revisaron en imágenes de 1440, 1024 y 360 px de ancho, y el reporte en hojas A4.
@@ -188,7 +201,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 3. Contrastar las reglas con una ficha real: qué hacer con "no aplica", con las respuestas vacías y con los repetidos.
 4. Guardar varias fichas y elegir una por región. Hoy hay una sola ficha activa, y las demás se abren desde su archivo.
 5. Historial de una persona entre años. Hoy dos evaluaciones del mismo código y tipo se tratan como repetidas.
-6. Preguntas de opción múltiple y grupos repetibles de Kobo. Hoy se omiten: la conversión de XLSForm avisa cuáles, y la carga avisa qué hojas no usa.
+6. Preguntas de opción múltiple y grupos repetibles de Kobo. En la evaluación con ficha se omiten: la conversión de XLSForm avisa cuáles, y la carga avisa qué hojas no usa.
 7. Protección de datos si se usa con personas reales: clave para la copia descargada y borrado al terminar en equipos compartidos.
 8. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.
 

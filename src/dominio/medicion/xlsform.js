@@ -1,7 +1,9 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { idDesde, limpio } from "../util.js";
-import { conOpciones, condicionesDe, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, reglaDe, reglaNumero, seccionDe, variableDe } from "./estandar.js";
+import { conOpciones, condicionesDe, esConteo, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, reglaDe, reglaNumero, seccionDe, variableDe } from "./estandar.js";
+import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
+import { enUso, interior } from "./repeticiones.js";
 import { enRegla, mensajeDe, vigentes } from "./reglas.js";
 
 const S = (id) => `\${${id}}`;
@@ -13,13 +15,17 @@ const cumpleX = (e, c, x = S(c.v)) => (variableDe(e, c.v).clase === "multiple" ?
 /** Casos en que la pregunta no correspondía, como expresiones. Lista vacía si siempre se hace. */
 function noCorresponde(e, id) {
   const v = variableDe(e, id), partes = condicionesDe(e, v).flatMap((c) => noCumple(e, c));
-  return [...new Set(v.clase === "calculada" ? [...partes, ...noCorresponde(e, v.a), ...noCorresponde(e, v.b)] : partes)];
+  return [...new Set(v.clase === "calculada" && !esConteo(v) ? [...partes, ...noCorresponde(e, v.a), ...noCorresponde(e, v.b)] : partes)];
 }
 function noCumple(e, c) { return [`(${S(c.v)} != '' and not(${cumpleX(e, c)}))`, ...noCorresponde(e, c.v)]; }
 const noCumpleX = (e, c) => o(noCumple(e, c));
+const cuantosX = (a) => `(${a.map((x) => `if(${x}, 1, 0)`).join(" + ")})`;
+/** Cuántas condiciones se cumplen, o vacío si falta el dato de alguna. */
+const conteoX = (e, conds) => { const si = conds.map((c) => cumpleX(e, c)); return `if(${si.map((x, k) => `(${x} or ${noCumpleX(e, conds[k])})`).join(" and ")}, ${cuantosX(si)}, '')`; };
 /** 1 si cumple, 0 si no, vacío si falta el dato. */
-function juntaX(e, conds, une) {
+function juntaX(e, conds, une, cuantas) {
   const si = conds.map((c) => cumpleX(e, c)), no = conds.map((c) => noCumpleX(e, c));
+  if (une === "minimo") return `if(${cuantosX(si)} >= ${cuantas}, 1, if(${cuantosX(no)} > ${conds.length - cuantas}, 0, ''))`;
   return une === "alguna" ? `if(${si.join(" or ")}, 1, if(${no.join(" and ")}, 0, ''))` : `if(${no.join(" or ")}, 0, if(${si.join(" and ")}, 1, ''))`;
 }
 
@@ -28,7 +34,7 @@ export function calculosDe(e, i) {
   if (faltaEn(e, i)) return [];
   const filas = [];
   if (i.base.length) filas.push({ nombre: `${i.id}_base`, rotulo: `${nombreIndicador(i)}: entra a la cuenta`, expresion: juntaX(e, i.base, "todas") });
-  if (i.tipo === "porcentaje") filas.push({ nombre: i.id, rotulo: nombreIndicador(i), expresion: juntaX(e, i.cond, i.une) });
+  if (i.tipo === "porcentaje") filas.push({ nombre: i.id, rotulo: nombreIndicador(i), expresion: juntaX(e, i.cond, i.une, i.cuantas) });
   return filas;
 }
 
@@ -53,30 +59,52 @@ function restricciones(e) {
   return out;
 }
 
+/** Filas de lo que se repite, justo después de la pregunta que dice cuántas veces. Cada una deja listo lo que suman los resúmenes. */
+function filasRepetidas(e, r, usados, choices) {
+  const d = interior(r), filas = [["begin_repeat", r.id, limpio(r.uno).replace(/^./, (x) => x.toUpperCase()), "", "", "", "", "", "", S(r.veces)]], suma = new Map();
+  for (const p of r.preguntas) {
+    filas.push(conOpciones(p) ? [`select_one ${p.id}_op`, p.id, limpio(p.pregunta), limpio(p.ayuda), "yes", "", "", "", ""] : [p.decimales ? "decimal" : "integer", p.id, limpio(p.pregunta), limpio(p.ayuda), "yes", "", `. >= ${p.minimo} and . <= ${p.maximo}`, `Escribe ${reglaNumero(p)}.`, ""]);
+    for (const x of p.opciones ?? []) choices.push([`${p.id}_op`, x.valor, limpio(x.rotulo)]);
+  }
+  for (const v of enFormulario(e).filter((x) => x.resume?.grupo === r.id)) {
+    if (v.resume.que === "suma") { suma.set(v.id, v.resume.de); continue; }
+    const n = idDesde(`${v.id} uno`, usados); usados.push(n); suma.set(v.id, n);
+    filas.push(["calculate", n, nombreVariable(v), "", "", "", "", "", `if(${v.resume.si.map((c) => cumpleX(d, c)).join(" and ")}, 1, 0)`]);
+  }
+  return { filas: [...filas, ["end_repeat", "", "", "", "", "", "", "", ""]], suma };
+}
+
 /** Hojas survey, choices y settings, con una columna de texto por idioma si hay varios. start y end guardan la hora en que empieza y termina cada registro. */
 export const xlsform = (e, version) => hojasEnIdiomas(e, (x) => enUnIdioma(x, version));
 function enUnIdioma(e, version) {
   const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], ...["start", "end"].map((x) => [x, x, "", "", "", "", "", "", ""])], choices = [["list_name", "name", "label"]];
   const abre = (x) => { const c = condicionesDe({}, { si: x.si, ademas: x.ademas }).map((y) => cumpleX(e, y)); return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1"); }, usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);
+  const repite = enUso(e), sumas = new Map(); usados.push(...repite.flatMap((r) => [r.id, ...r.preguntas.map((p) => p.id)]));
   const reglas = restricciones(e), limite = (v, propia, mensaje) => { const r = reglas.get(v.id) ?? []; return [[propia, ...r.map((x) => x.expresion)].filter(Boolean).join(" and "), [mensaje, ...r.map((x) => x.mensaje)].filter(Boolean).join(" ")]; };
   const pregunta = (v) => {
     const rel = abre(v), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
+    if (v.resume) { const { veces } = repite.find((r) => r.id === v.resume.grupo); survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(veces)} != '', sum(${S(sumas.get(v.id))}), '')`]); return; }
     if (conOpciones(v)) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
       survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, ...limite(v, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? `${enLista(solas.map((x) => `"${limpio(x.rotulo)}"`))} no se combina con otras respuestas.` : ""), ""]);
       for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo)]);
     } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, `. >= ${v.minimo} and . <= ${v.maximo}`, `Escribe ${reglaNumero(v)}.`), ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", v.cifras ? `Formato: ${reglaDe(v)}.` : "", ""]);
-    else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(v.a)} != '' and ${S(v.b)} != ''${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
+    else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e, v.cuentan) : `if(${S(v.a)} != '' and ${S(v.b)} != ''${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
+    for (const r of repite) if (r.veces === v.id) { const x = filasRepetidas(e, r, usados, choices); survey.push(...x.filas); for (const y of x.suma) sumas.set(...y); }
   };
+  const control = filasDeControl(e, usados); survey.push(...control.antes); choices.push(...control.opciones);
   for (const { seccion: s, variables } of bloques(e)) {
     if (s) { const n = idDesde(`s ${s.nombre}`, usados); usados.push(n); survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s), "", "", ""]); }
     variables.forEach(pregunta);
     if (s) survey.push(["end_group", "", "", "", "", "", "", "", ""]);
   }
+  survey.push(...control.despues);
   for (const i of e.indicadores) for (const c of calculosDe(e, i)) survey.push(["calculate", c.nombre, limpio(c.rotulo), "", "", "", "", "", c.expresion]);
+  survey.push(...control.cierre);
+  if (repite.length) survey.forEach((f, k) => { f[9] ??= k ? "" : "repeat_count"; });
   return [
-    { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70] },
+    { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...(repite.length ? [16] : [])] },
     { nombre: "choices", filas: choices, anchos: [24, 20, 28] },
     { nombre: "settings", filas: [["form_title", "form_id", "version"], [limpio(e.nombre), idDesde(e.nombre), version]], anchos: [40, 32, 16] },
   ];

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { Consultas } from "./consultas.jsx";
 import { Contradicciones, Mantenidas } from "./coherencia.jsx";
-import { identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, unidadDe, trae } from "../../dominio/medicion/estandar.js";
+import { esPct, identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, unidadDe, trae } from "../../dominio/medicion/estandar.js";
 import { alcance } from "../../dominio/medicion/indicador.js";
 import { juntarIguales, mostrar, porResolver, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -14,7 +14,7 @@ import { Boton, Campo, DePersona, Encabezado, Vacio } from "../../ui/piezas.jsx"
 
 const FALTA = { vacio: "Sin respuesta", noReconocido: "No está en el estándar", fueraDeRango: "Fuera de rango" }, TANDA = 60;
 const SIN_DATO = "sin-dato", FALTA_PERSONA = "Escribe quién revisa para guardar decisiones", ORDENES = [{ id: "variable", nombre: "Variable" }, { id: "efecto", nombre: "Efecto" }], EN_BLANCO = "La fuente no trae respuesta";
-const textoAlcance = (e, x) => (x ? `Efecto en ${e.indicadores.length > 1 ? `"${nombreIndicador(x.indicador)}"` : "la cifra"}: hasta ${`${decimal(x.mueve)} ${x.indicador.tipo === "porcentaje" ? "puntos" : x.indicador.tipo === "promedio" ? unidadDe(e, x.indicador) : ""}`.trim()}` : "");
+const textoAlcance = (e, x) => (x ? `Efecto en ${e.indicadores.length > 1 ? `"${nombreIndicador(x.indicador)}"` : "la cifra"}: hasta ${`${decimal(x.mueve)} ${esPct(x.indicador) ? "puntos" : x.indicador.tipo === "promedio" ? unidadDe(e, x.indicador) : ""}`.trim()}` : "");
 
 export function Decisiones({ estudio: e, orden, rev }) {
   const [cuantas, ver] = useState(TANDA), [separadas, separar] = useSesion("decisiones.separadas", []);
