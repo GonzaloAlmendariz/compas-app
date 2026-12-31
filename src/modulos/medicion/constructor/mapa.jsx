@@ -17,6 +17,7 @@ import { useSesion } from "../../../estado/sesion.js";
 import { Boton, cx } from "../../../ui/piezas.jsx";
 import { Cuanto } from "./editores.jsx";
 import { VariablesSinUso } from "./usar.jsx";
+import { IndicadoresSinVariables } from "./unir.jsx";
 import { Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
 
 const ICONO = { codigo: KeyRound, opciones: CircleDot, multiple: SquareCheck, entero: Hash, calculada: Calculator };
@@ -148,7 +149,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
       {arrastre && p && <svg className="mapa__lineas mapa__lineas--encima" aria-hidden><path className="encendida" d={`M${p.left + p.width / 2 - o.left} ${p.top + p.height / 2 - o.top}L${arrastre.x - o.left} ${arrastre.y - o.top}`} /></svg>}
       <div className="mapa__variables" data-ayuda="variables"><header><h2>Variables</h2><NuevaVariable e={e} a={a} /></header><ul>{bloques(e, e.variables.filter(ve)).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>
         {b.seccion && cabeza(b)}{!cerradas.has(b.seccion?.id) && b.variables.map(nodo)}</Fragment>)}</ul></div>
-      <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><NuevoIndicador e={e} a={a} /></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul>{!vista && <VariablesSinUso e={e} />}</div>
+      <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><NuevoIndicador e={e} a={a} /></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul>{!vista && <><IndicadoresSinVariables e={e} /><VariablesSinUso e={e} /></>}</div>
     </div>
     {e.variables.length === 1 && <Inicio e={e} a={a} />}
   </section>;

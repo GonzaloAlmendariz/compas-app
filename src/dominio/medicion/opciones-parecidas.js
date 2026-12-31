@@ -18,16 +18,16 @@ const trozos = (t) => clave(t).split(/[^\p{L}\d]+/u).filter(Boolean);
 const raizDe = (x) => (x.length < 4 || /\d/.test(x) ? x : x.replace(/s$/, "").replace(/[aeo]$/, ""));
 const bolsa = (l) => l.filter((x) => !SOBRAN.has(x)).map(raizDe).sort().join(" "), junto = (t) => trozos(t).join(""), cifras = (t) => t.replace(/\D/g, ""), niega = (t) => trozos(t).filter((x) => NIEGA.has(x)).length;
 
-/** @returns { valor, motivo } o null */
+/** @returns { valor, motivo, duda: true si hay que mirarla con más cuidado } o null */
 export function opcionParecida(v, crudo) {
   const t = trozos(crudo), largas = v.opciones.filter((o) => trozos(o.rotulo).length); if (!t.length || /\?/.test(crudo)) return null;
-  const unica = (f, motivo) => { const x = largas.filter((o) => cifras(junto(o.rotulo)) === cifras(junto(crudo)) && niega(o.rotulo) === niega(crudo) && f(o)); return x.length === 1 ? { valor: x[0].valor, motivo } : null; };
+  const unica = (f, motivo, duda) => { const x = largas.filter((o) => cifras(junto(o.rotulo)) === cifras(junto(crudo)) && niega(o.rotulo) === niega(crudo) && f(o)); return x.length === 1 ? { valor: x[0].valor, motivo, ...(duda && { duda }) } : null; };
   if (t.length === 1 && /^(verdadero|true|afirmativo|yes)$/.test(t[0])) return unica((o) => clave(o.rotulo) === "si", `"${t[0]}" es otra forma de decir "Sí"`);
   if (t.length === 1 && /^(falso|false|negativo)$/.test(t[0])) { const x = largas.filter((o) => clave(o.rotulo) === "no"); return x.length === 1 ? { valor: x[0].valor, motivo: `"${t[0]}" es otra forma de decir "No"` } : null; }
   const enteras = t.map((x, i) => (i < t.length - 1 && ABREVIADAS[x]) || x), b = bolsa(enteras); if (!b.replaceAll(" ", "")) return null;
   return unica((o) => enteras.join(" ") === trozos(o.rotulo).join(" "), "Es una abreviatura de una sola opción")
     ?? unica((o) => bolsa(trozos(o.rotulo)) === b, "Tiene las mismas palabras que una sola opción")
-    ?? (junto(crudo).length >= 5 ? unica((o) => difierenEnUna(junto(o.rotulo), enteras.join("")), "Se distingue en una letra de una sola opción") : null);
+    ?? (junto(crudo).length >= 5 ? unica((o) => difierenEnUna(junto(o.rotulo), enteras.join("")), "Se distingue en una letra de una sola opción", true) : null);
 }
 /** Nombra más de una opción, como "Hierve y clora". */
 export function nombraVarias(v, crudo) {

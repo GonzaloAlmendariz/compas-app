@@ -20,9 +20,9 @@ export function numeroEnPalabras(t) {
 }
 
 const APROXIMADO = /^(?:~|≈|±|aprox(?:imadamente)?\.?|mas o menos|unos|unas|alrededor de|cerca de|casi|como)\s*/, VECES = { mil: 1000, docena: 12, docenas: 12 };
-/** @param v variable numérica @param t lo que llegó @returns { valor, motivo } dentro del rango de la variable, o null */
+/** @param v variable numérica @param t lo que llegó @returns { valor, motivo, duda } dentro del rango de la variable, o null */
 export function proponerCantidad(v, t) {
-  const k = clave(t), sin = k.replace(APROXIMADO, ""), cerca = sin !== k, dar = (valor, motivo) => (Number.isFinite(valor) && valor >= v.minimo && valor <= v.maximo ? { valor, motivo: cerca ? "Está escrito como aproximado" : motivo } : null);
+  const k = clave(t), sin = k.replace(APROXIMADO, ""), cerca = sin !== k, dar = (valor, motivo) => (Number.isFinite(valor) && valor >= v.minimo && valor <= v.maximo ? { valor, motivo: cerca ? "Está escrito como aproximado" : motivo, ...(cerca && { duda: true }) } : null);
   if (/^(ningun[oa]?|nadie|nada)$/.test(k)) return dar(0, "Dice que no hay");
   const palabras = numeroEnPalabras(sin); if (palabras !== null) return dar(palabras, "Está escrito en palabras");
   if (/^\d*o\d+$|^\d+o$/.test(sin)) return dar(Number(sin.replaceAll("o", "0")), "Trae una letra O en lugar de un cero");
