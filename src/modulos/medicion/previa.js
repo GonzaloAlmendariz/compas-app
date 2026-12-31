@@ -4,6 +4,8 @@ import { armarFuente, columnaDePesos, emparejar, faltaParaCargar, hojaPrincipal,
 import { conHojasGiradas, conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, tablaDesde } from "../../datos/hojas.js";
 import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repartirTabla, tablaPropia } from "../../datos/integrantes.js";
 import { leerArchivo } from "../../datos/kobo.js";
+import { conTablasAlLado } from "../../datos/al-lado.js";
+import { conHojasLargas } from "../../datos/largas.js";
 import { conMarcas } from "../../datos/marcas.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { MEDICIONES, medicionDe, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
@@ -49,7 +51,7 @@ export async function leerPrevia(e, f, reemplaza) {
   }
   const q = reemplaza ? null : pedidoDelArchivo(e, f.name); if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
   hojaPrincipal(hojas); // rechaza un archivo vacío
-  const utiles = conHojasGiradas(e, conHojasUnidas(e, hojasConDatos(hojas))), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
+  const utiles = conHojasLargas(e, conTablasAlLado(e, conHojasUnidas(e, hojasConDatos(hojas))), (l) => conHojasGiradas(e, l)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
   const antes = e.fuentes.find((x) => x.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p.hoja.partes, MEDICIONES);
   if (corte) return conParte(e, p, corte);
   if (reemplaza || q) return p;

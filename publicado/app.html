@@ -18907,6 +18907,71 @@ p > .boton--enlace { min-height: 24px; }
   var CONTINUA = /^(m|m²|m2|km|cm|ha|kg|g|t|l|lt|litros|metros|kilos|hectareas|%|horas|soles)$/;
   var conDecimales = (c) => CONTINUA.test(clave(c.unidad)) || [c.minimo, c.maximo, ...c.tramos.map((t) => t.desde)].some((n3) => !Number.isInteger(n3));
 
+  // src/dominio/medicion/cantidades.js
+  var PALABRAS = Object.fromEntries([
+    ["cero", 0],
+    ["un", 1],
+    ["uno", 1],
+    ["una", 1],
+    ["dos", 2],
+    ["tres", 3],
+    ["cuatro", 4],
+    ["cinco", 5],
+    ["seis", 6],
+    ["siete", 7],
+    ["ocho", 8],
+    ["nueve", 9],
+    ["diez", 10],
+    ["once", 11],
+    ["doce", 12],
+    ["trece", 13],
+    ["catorce", 14],
+    ["quince", 15],
+    ...["seis", "siete", "ocho", "nueve"].map((x2, k) => [`dieci${x2}`, 16 + k]),
+    ["veinte", 20],
+    ...["un", "uno", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"].map((x2, k) => [`veinti${x2}`, 21 + Math.max(0, k - 2)]),
+    ...["treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"].map((x2, k) => [x2, 30 + 10 * k]),
+    ["cien", 100],
+    ["ciento", 100],
+    ...["doscient", "trescient", "cuatrocient", "quinient", "seiscient", "setecient", "ochocient", "novecient"].flatMap((x2, k) => ["os", "as"].map((y) => [`${x2}${y}`, 200 + 100 * k]))
+  ]);
+  function numeroEnPalabras(t) {
+    const partes3 = clave(t).split(/\s+/).filter((x2) => x2 && x2 !== "y");
+    if (!partes3.length) return null;
+    let total = 0, grupo = 0, tope2 = Infinity, conMil = false;
+    for (const p2 of partes3) {
+      if (p2 === "mil") {
+        if (conMil) return null;
+        total = (grupo || 1) * 1e3;
+        grupo = 0;
+        tope2 = Infinity;
+        conMil = true;
+        continue;
+      }
+      const n3 = PALABRAS[p2];
+      if (n3 === void 0 || n3 >= tope2) return null;
+      grupo += n3;
+      tope2 = n3 >= 100 ? 100 : n3 >= 30 ? 10 : 0;
+    }
+    return total + grupo;
+  }
+  var APROXIMADO = /^(?:~|≈|±|aprox(?:imadamente)?\.?|mas o menos|unos|unas|alrededor de|cerca de|casi|como)\s*/;
+  var VECES = { mil: 1e3, docena: 12, docenas: 12 };
+  function proponerCantidad(v, t) {
+    const k = clave(t), sin2 = k.replace(APROXIMADO, ""), cerca = sin2 !== k, dar = (valor2, motivo) => Number.isFinite(valor2) && valor2 >= v.minimo && valor2 <= v.maximo ? { valor: valor2, motivo: cerca ? "Está escrito como aproximado" : motivo } : null;
+    if (/^(ningun[oa]?|nadie|nada)$/.test(k)) return dar(0, "Dice que no hay");
+    const palabras4 = numeroEnPalabras(sin2);
+    if (palabras4 !== null) return dar(palabras4, "Está escrito en palabras");
+    if (/^\d*o\d+$|^\d+o$/.test(sin2)) return dar(Number(sin2.replaceAll("o", "0")), "Trae una letra O en lugar de un cero");
+    if (!v.decimales && /^[1-9]\d{0,2}([.,]\d{3})+$/.test(sin2)) return dar(Number(sin2.replace(/[.,]/g, "")), "Trae separador de miles");
+    const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\D*)$/ : /^(\d+)(?:[.,]0+)?(\D*)$/).exec(sin2);
+    if (!m) return null;
+    if (v.decimales && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1])) return null;
+    const n3 = Number(m[1].replace(",", ".")), resto = m[2].trim(), por2 = VECES[resto.split(/\s+/)[0]];
+    if (por2) return dar(n3 * por2, `Dice "${resto.split(/\s+/)[0]}"`);
+    return /(^|\s)(y|o|a|medi[oa]s?|cuartos?|mas|menos|millon(es)?|cient[oa]s?|decenas?|pares?)(\s|$)|^[-+/x*]\s*$|^[-+/x]/.test(resto) ? null : dar(n3, resto ? "Número al inicio del texto" : "Es un número");
+  }
+
   // src/dominio/medicion/ordenar.js
   function leerCodigo(v, crudo) {
     const t = limpio(crudo).toUpperCase();
@@ -18949,6 +19014,10 @@ p > .boton--enlace { min-height: 24px; }
     };
     return v.opciones.find((o2) => clave(o2.valor) === k) ?? v.opciones.find((o2) => clave(o2.rotulo) === k) ?? (k ? otras() : void 0);
   }
+  var dudosa = (v, t) => {
+    const propuesta2 = proponerCantidad(v, t);
+    return { falta: "noReconocido", ...propuesta2 && { propuesta: propuesta2 } };
+  };
   function leer2(v, crudo) {
     const t = limpio(crudo);
     if (!t) return { falta: "vacio" };
@@ -18959,10 +19028,12 @@ p > .boton--enlace { min-height: 24px; }
     if (v.clase === "entero") {
       if (diceSinDato(t)) return { falta: "noReconocido", propuesta: PROPONE_SIN_DATO };
       const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\s*[^\d.,\s][^\d]*)?$/ : /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/).exec(t);
-      if (!m || v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1])) return { falta: "noReconocido" };
+      if (!m || v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1])) return dudosa(v, t);
       const n3 = Number(m[1].replace(",", "."));
+      const d = m[2] && dudosa(v, t);
+      if (d?.propuesta) return d;
       if (n3 < v.minimo || n3 > v.maximo) return { falta: "fueraDeRango" };
-      return m[2] ? { falta: "noReconocido", propuesta: { valor: n3, motivo: "Número al inicio del texto" } } : { valor: n3 };
+      return d || { valor: n3 };
     }
     if (v.clase === "multiple") {
       const l = leerVarias(v, t);
@@ -21048,12 +21119,16 @@ p > .boton--enlace { min-height: 24px; }
   var MENORES = /* @__PURE__ */ new Set(["del", "los", "las", "por", "para", "con", "que", "una", "uno"]);
   var palabras = (t) => clave(t).split(/[^\p{L}\d]+/u).filter((x2) => x2.length > 2 && !MENORES.has(x2)).map((x2) => x2.replace(/(?<=[^aeiou])es$|s$/, ""));
   var dentro = (a, b) => a.some((x2) => x2.length > 3) && a.every((x2) => b.includes(x2));
-  function queNombran(e3) {
+  var queNombran = (e3) => {
+    const nombra = nombraUna(e3);
+    return (f) => f.filter(nombra).length;
+  };
+  function nombraUna(e3) {
     const nombres = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean)), partes3 = e3.variables.map((v) => palabras(v.nombre));
-    return (f) => f.filter((x2) => {
+    return (x2) => {
       const k = clave(x2), u = k.split("/").at(-1);
-      return k && (nombres.has(k) || nombres.has(u) || partes3.some((w) => dentro(palabras(u), w)));
-    }).length;
+      return Boolean(k) && (nombres.has(k) || nombres.has(u) || partes3.some((w) => dentro(palabras(u), w)));
+    };
   }
   function filaDeEncabezado(e3, filas2) {
     const primeras = filas2.slice(0, 20), hallados = queNombran(e3);
@@ -21092,7 +21167,8 @@ p > .boton--enlace { min-height: 24px; }
     return { filas: filas2, bloques: titulos.length, columna: tema?.nombre ?? DE_BLOQUE };
   }
   function tablaDesde(hoja2, fila, { sinTotales = true, corte = null, nombres = [] } = {}) {
-    const entero2 = hoja2.filas.slice(fila + 1).filter((f) => f.some((x2) => limpio(x2))), bloques2 = porBloques(entero2, nombres), m = bloques2 ? Math.max(hoja2.filas[fila]?.length ?? 0, ...bloques2.filas.map(([f]) => f.length)) : 0;
+    const rotulos = (hoja2.filas[fila] ?? []).map(clave), otroEncabezado = (f) => llenas(f) > 1 && f.every((x2, j) => !limpio(x2) || clave(x2) === rotulos[j]);
+    const entero2 = hoja2.filas.slice(fila + 1).filter((f) => f.some((x2) => limpio(x2)) && !otroEncabezado(f)), bloques2 = porBloques(entero2, nombres), m = bloques2 ? Math.max(hoja2.filas[fila]?.length ?? 0, ...bloques2.filas.map(([f]) => f.length)) : 0;
     const cuerpo2 = bloques2 ? bloques2.filas.map(([f, t]) => llenas(f) > 1 ? [...Array.from({ length: m }, (_, j) => f[j] ?? ""), t] : f) : entero2, n3 = Math.max(hoja2.filas[fila]?.length ?? 0, ...cuerpo2.slice(0, 500).map((f) => f.length));
     const conDatos = (j) => cuerpo2.some((f) => limpio(f[j]));
     const propio = (j) => limpio(hoja2.filas[fila]?.[j]), arriba = hoja2.filas[fila - 1] ?? [], repetidos = new Set((hoja2.filas[fila] ?? []).map(limpio).filter((x2, j, l) => x2 && l.indexOf(x2) !== j));
@@ -21109,7 +21185,8 @@ p > .boton--enlace { min-height: 24px; }
       vistos.set(t, veces);
       return t && veces > 1 ? `${t} (columna ${letra(j)})` : t;
     });
-    const esTotal = (f) => TOTAL.test(clave(f.find((x2) => limpio(x2)))) || n3 > 2 && llenas(f) === 1 && /\S+ \S+ \S+/.test(limpio(f.find((x2) => limpio(x2)))), totales = cuerpo2.filter(esTotal).length;
+    const aclara = (f) => f === cuerpo2[0] && llenas(f) > 1 && f.every((x2) => !limpio(x2) || /^\(.*\)$/.test(limpio(x2)));
+    const esTotal = (f) => aclara(f) || TOTAL.test(clave(f.find((x2) => limpio(x2)))) || n3 > 2 && llenas(f) === 1 && /\S+ \S+ \S+/.test(limpio(f.find((x2) => limpio(x2)))), totales = cuerpo2.filter(esTotal).length;
     const filas2 = sinTotales && totales ? cuerpo2.filter((f) => !esTotal(f)) : cuerpo2, k = corte ? cab.indexOf(corte.columna) : -1;
     return { nombre: hoja2.nombre, filas: [cab, ...k < 0 ? filas2 : filas2.filter((f) => clave(f[k]) === clave(corte.valor))], totales, ...bloques2 && { bloques: bloques2.bloques }, partes: partesDe(cab, filas2) };
   }
@@ -21164,10 +21241,7 @@ p > .boton--enlace { min-height: 24px; }
   }
   function hojaDelEstandar(e3, hojas) {
     const nombres = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean));
-    const n3 = (h) => (h.filas[filaDeEncabezado(e3, h.filas)] ?? []).filter((x2) => {
-      const k = clave(x2);
-      return k && (nombres.has(k) || nombres.has(k.split("/").at(-1)));
-    }).length;
+    const n3 = (h) => new Set((h.filas[filaDeEncabezado(e3, h.filas)] ?? []).map(clave).filter((k) => k && (nombres.has(k) || nombres.has(k.split("/").at(-1))))).size;
     const l = hojas.map((h, i2) => ({ i: i2, n: n3(h), filas: h.filas.length })).sort((a, b) => b.n - a.n || b.filas - a.filas || a.i - b.i);
     return l[0].i;
   }
@@ -27169,8 +27243,10 @@ ${x2.base}`, x2.sin, x2.mueve])];
   };
   function escribirSps(e3, orden, opciones2) {
     const S2 = calculoEn(e3, orden, "spss", opciones2), nota2 = (t) => partir(`* ${llano(t).replace(/\.+$/, "")}.`, "  "), texto5 = (t) => `'${llano(t).replaceAll("'", "''")}'`;
+    let libre = "calculo";
+    while (S2.base.variables.some((v) => v.nombre.toLowerCase().startsWith(libre))) libre += "_";
     const bloques2 = S2.indicadores.map((i2, k) => {
-      const x2 = `r${k + 1}`, d = `t${k + 1}`, c = i2.cond.map((_, j) => `${x2}_c${j + 1}`), razon = i2.tipo === "razon";
+      const x2 = `${libre}${k + 1}`, d = `tabla${k + 1}`, c = i2.cond.map((_, j) => `${x2}_c${j + 1}`), razon = i2.tipo === "razon";
       const pasos2 = i2.tipo === "porcentaje" && i2.une === "minimo" ? [...i2.cond.map((q, j) => `COMPUTE ${c[j]} = (${q}).`), `COMPUTE ${x2}_si = SUM(${["0", ...c].join(", ")}).`, `COMPUTE ${x2}_falta = NMISS(${c.join(", ")}).`, `COMPUTE ${x2} = $SYSMIS.`, `IF ((${i2.base}) AND ${x2}_si >= ${i2.cuantas}) ${x2} = 100.`, `IF ((${i2.base}) AND ${x2}_si + ${x2}_falta < ${i2.cuantas}) ${x2} = 0.`] : i2.tipo === "porcentaje" ? [`COMPUTE ${x2} = $SYSMIS.`, `IF (${i2.base}) ${x2} = 100 * (${i2.suma}).`] : [`COMPUTE ${x2} = $SYSMIS.`, `IF (${i2.base}) ${x2} = ${i2.num}.`, ...razon ? [`COMPUTE ${x2}_d = $SYSMIS.`, `IF (${i2.base}) ${x2}_d = ${i2.den}.`, `IF MISSING(${x2}_d) ${x2} = $SYSMIS.`, `IF MISSING(${x2}) ${x2}_d = $SYSMIS.`] : []];
       return [
         nota2(`Indicador: ${i2.nombre}`),
@@ -32912,6 +32988,93 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   // src/modulos/medicion/lote.jsx
   var import_react48 = __toESM(require_react(), 1);
 
+  // src/datos/al-lado.js
+  var AL_LADO = ", con las tablas una debajo de otra";
+  var DE_TABLA = "Título de cada tabla";
+  function conTablasAlLado(e3, hojas) {
+    const nombra = nombraUna(e3);
+    return [...hojas.flatMap((h) => {
+      const i2 = filaDeEncabezado(e3, h.filas), cab = (h.filas[i2] ?? []).map((x2) => clave(x2)), k0 = cab.findIndex((x2) => x2), inicios = cab.flatMap((x2, j) => x2 && x2 === cab[k0] ? [j] : []);
+      if (k0 < 0 || inicios.length < 2) return [];
+      const tramo = (n3) => {
+        const l = cab.slice(inicios[n3], inicios[n3 + 1]);
+        while (l.length && !l.at(-1)) l.pop();
+        return l;
+      }, uno2 = tramo(0);
+      if (uno2.length < 2 || uno2.filter(nombra).length < 2 || inicios.some((_, n3) => JSON.stringify(tramo(n3)) !== JSON.stringify(uno2))) return [];
+      const titulos = inicios.map((a) => {
+        for (let f = i2 - 1; f >= 0; f--) {
+          const t = h.filas[f].slice(a, a + uno2.length).map(limpio).find(Boolean);
+          if (t) return t;
+        }
+        return "";
+      }), con = new Set(titulos.map(clave)).size > 1 && titulos.every(Boolean);
+      const filas2 = inicios.flatMap((a, n3) => h.filas.slice(i2 + 1).map((f) => Array.from({ length: uno2.length }, (_, j) => f[a + j] ?? "")).filter((f) => f.some((x2) => limpio(x2))).map((f) => con ? [...f, titulos[n3]] : f));
+      return [{ nombre: `${h.nombre}${AL_LADO}`, filas: [...h.filas.slice(0, i2).filter((f) => f.filter((x2) => limpio(x2)).length === 1), [...Array.from({ length: uno2.length }, (_, j) => h.filas[i2][k0 + j] ?? ""), ...con ? [DE_TABLA] : []], ...filas2] }];
+    }), ...hojas];
+  }
+
+  // src/datos/largas.js
+  var LARGA = ", con una fila por registro";
+  var RESPUESTA2 = /^(respuestas?|valor(es)?|datos?|resultados?|contestacion|answer|value)([^a-z]|$)/;
+  function formaLarga(e3, filas2) {
+    const nombra = nombraUna(e3), ancho = Math.max(0, ...filas2.slice(0, 50).map((f) => f.length));
+    if (ancho < 3) return null;
+    const id = e3.variables.find((v) => v.uso === "identificacion"), suyos = [id?.id, id?.nombre, id?.pregunta].filter(Boolean), esId = (x2) => suyos.some((s) => clave(s) === clave(x2) || dentro(palabras(x2), palabras(s)));
+    const halladas = Array.from({ length: ancho }, (_, j) => {
+      const llenas2 = filas2.map((f) => limpio(f[j])).filter(Boolean), si = llenas2.filter(nombra), distintas2 = new Set(si.map(clave));
+      return { j, n: distintas2.size, sirve: distintas2.size > 1 && si.length >= distintas2.size * 1.5 && si.length >= (llenas2.length - 1) * 0.5 };
+    }).filter((x2) => x2.sirve).sort((a, b) => b.n - a.n);
+    if (!halladas.length) return null;
+    const pregunta2 = halladas[0].j, primera = filas2.findIndex((f) => nombra(f[pregunta2] ?? "")), cab = filas2.findIndex((f) => limpio(f[pregunta2]) && f.filter((x2) => limpio(x2)).length > 2);
+    if (cab < 0 || cab >= primera) return null;
+    const nombres = Array.from({ length: ancho }, (_, j) => limpio(filas2[cab][j])), otras = nombres.map((_, j) => j).filter((j) => j !== pregunta2);
+    const respuesta3 = otras.find((j) => RESPUESTA2.test(clave(nombres[j]))) ?? otras.find((j) => j === pregunta2 + 1);
+    if (respuesta3 === void 0) return null;
+    const codigo2 = otras.find((j) => j !== respuesta3 && esId(nombres[j])) ?? otras.find((j) => j < pregunta2 && j !== respuesta3 && new Set(filas2.slice(cab + 1).map((f) => limpio(f[j])).filter(Boolean)).size > 1);
+    if (codigo2 === void 0) return null;
+    return { cab, codigo: codigo2, pregunta: pregunta2, respuesta: respuesta3, nombres };
+  }
+  function desdeLarga(filas2, { cab, codigo: codigo2, pregunta: pregunta2, respuesta: respuesta3, nombres }) {
+    const cuerpo2 = filas2.slice(cab + 1).filter((f) => clave(f[pregunta2]) !== clave(nombres[pregunta2]) || clave(f[respuesta3]) !== clave(nombres[respuesta3])), otras = nombres.map((_, j) => j).filter((j) => nombres[j] && ![codigo2, pregunta2, respuesta3].includes(j));
+    const mediciones = otras.filter((j) => {
+      const l2 = cuerpo2.map((f) => limpio(f[j])).filter(Boolean);
+      return l2.length && l2.every(medicionDe);
+    });
+    const registros = /* @__PURE__ */ new Map(), preguntas = /* @__PURE__ */ new Map();
+    let ultimo = "", momentos2 = {};
+    for (const f of cuerpo2) {
+      const p2 = limpio(f[pregunta2]), propio = limpio(f[codigo2]);
+      if (!p2) continue;
+      if (propio && propio !== ultimo) {
+        ultimo = propio;
+        momentos2 = {};
+      }
+      for (const j of mediciones) if (limpio(f[j])) momentos2[j] = limpio(f[j]);
+      const k = JSON.stringify([ultimo, ...mediciones.map((j) => momentos2[j] ?? "")]);
+      if (!registros.has(k)) registros.set(k, { codigo: propio ? f[codigo2] : ultimo, fijas: Object.fromEntries(mediciones.map((j) => [j, [momentos2[j] ?? ""]])), respuestas: {} });
+      const r2 = registros.get(k), q = clave(p2), poner4 = (l2, x2) => {
+        if (limpio(x2) && !l2.some((y) => limpio(y) === limpio(x2))) l2.push(x2);
+        return l2;
+      };
+      if (!preguntas.has(q)) preguntas.set(q, p2);
+      for (const j of otras) if (!mediciones.includes(j)) r2.fijas[j] = poner4(r2.fijas[j] ?? [], f[j]);
+      r2.respuestas[q] = poner4(r2.respuestas[q] ?? [], f[respuesta3]);
+    }
+    const una2 = (l2 = []) => l2.length > 1 ? l2.map(limpio).join("; ") : l2[0] ?? "", l = [...registros.values()];
+    const quedan = otras.filter((j) => l.every((r2) => (r2.fijas[j] ?? []).length < 2));
+    return [[nombres[codigo2] || "Código", ...quedan.map((j) => nombres[j]), ...preguntas.values()], ...l.map((r2) => [r2.codigo, ...quedan.map((j) => una2(r2.fijas[j])), ...[...preguntas.keys()].map((q) => una2(r2.respuestas[q]))])];
+  }
+  function conHojasLargas(e3, hojas, demas2 = (l) => l) {
+    const largas = [], otras = [];
+    for (const h of hojas) {
+      const x2 = formaLarga(e3, h.filas);
+      if (x2) largas.push({ nombre: `${h.nombre}${LARGA}`, filas: desdeLarga(h.filas, x2) }, h);
+      else otras.push(h);
+    }
+    return [...largas, ...otras.length ? demas2(otras) : []];
+  }
+
   // src/datos/marcas.js
   var SI3 = /* @__PURE__ */ new Set(["1", "si", "x", "true", "verdadero", "✓", "✔"]);
   var NO3 = /* @__PURE__ */ new Set(["0", "no", "false", "falso"]);
@@ -33045,7 +33208,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const q = reemplaza ? null : pedidoDelArchivo(e3, f.name);
     if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
     hojaPrincipal(hojas);
-    const utiles = conHojasGiradas(e3, conHojasUnidas(e3, hojasConDatos(hojas))), i2 = hojaDelEstandar(e3, utiles), fila = filaDeEncabezado(e3, utiles[i2].filas), p2 = conParteDe(q, conTabla(e3, { ...base, hojas: utiles }, i2, fila));
+    const utiles = conHojasLargas(e3, conTablasAlLado(e3, conHojasUnidas(e3, hojasConDatos(hojas))), (l) => conHojasGiradas(e3, l)), i2 = hojaDelEstandar(e3, utiles), fila = filaDeEncabezado(e3, utiles[i2].filas), p2 = conParteDe(q, conTabla(e3, { ...base, hojas: utiles }, i2, fila));
     const antes = e3.fuentes.find((x2) => x2.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p2.hoja.partes, MEDICIONES);
     if (corte) return conParte(e3, p2, corte);
     if (reemplaza || q) return p2;

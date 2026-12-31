@@ -28,7 +28,7 @@ Reglas del cálculo:
 
 1. Cifra: registros que suman entre registros con dato. Mínimo: los que suman entre todos. Máximo: los que suman más los que están por revisar, entre todos.
 2. Se resuelve solo lo que difiere en mayúsculas, tildes, espacios o escritura del código. Lo demás se propone con su motivo y espera una decisión.
-3. Una equivalencia vale para su fuente. "Si hay" se propone como "Sí". "No sabe", "no todos" o "sí, pero poca" no se proponen. En la fuente siguiente se propone. Un código numérico no se propone, porque cada cuestionario usa los suyos.
+3. Una equivalencia vale para su fuente. "Si hay" se propone como "Sí". "No sabe", "no todos" o "sí, pero poca" no se proponen. En la fuente siguiente se propone. Un código numérico no se propone, porque cada cuestionario usa los suyos. En una cantidad se proponen "120 litros", "unos 120", "ciento veinte", "2 mil", "1,200" y "ninguno". No se propone un rango ni "2 y medio" o "3 o más".
 4. Dos registros con el mismo código en una medición son un repetido. Si dicen lo mismo se usa el primero. Si difieren en un dato que usa el indicador, quedan por revisar hasta que alguien elija.
 5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación. Los datos que llegaron igual en una fuente y se decidieron igual cuentan como una sola decisión.
 6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción. También si los datos de una fuente se obtuvieron después de la medición, por recuerdo o con registros de la época: se indica en Fuentes, y el informe y la ficha del expediente lo dicen. La cifra no cambia. Lo que falta confirmar también se resuelve en Comparación, junto a la columna de cada fuente.
@@ -146,6 +146,10 @@ Pesos de muestreo: no se usan. Cada registro pesa lo mismo. Si un archivo trae u
 Preguntas repartidas (`datos/marcas.js`): si un archivo trae una columna por opción, con 1 y 0, "X" o el nombre de la opción, se juntan en una sola respuesta y la vista previa dice de qué columnas sale. Sin ninguna marca, la respuesta queda en blanco, porque no se sabe si no eligió ninguna o no respondió. Con dos grupos posibles, como "Antes" y "Ahora", no se junta ninguno.
 
 Hojas giradas: si los nombres de las variables están en una columna y cada registro ocupa la suya, se ofrece la hoja con filas y columnas intercambiadas. La original sigue en la lista de hojas.
+
+Tablas al costado: si una hoja trae dos o más tablas con los mismos encabezados, una junto a otra, se ofrece la hoja con las tablas una debajo de otra. El título de cada una queda como columna y, si dice la medición, separa las filas por medición. Un encabezado que se repite más abajo no cuenta como registro, y una fila de aclaraciones entre paréntesis bajo el encabezado se omite junto con los totales.
+
+Hojas con una fila por respuesta: si el código se repite, una columna trae la pregunta y otra la respuesta, se ofrece la hoja con una fila por registro. Se reconoce porque la columna de preguntas nombra variables del estándar. Un código escrito solo en la primera fila de su grupo vale para las siguientes. Dos respuestas distintas a la misma pregunta se conservan juntas y pasan a Revisión. Una columna que cambia dentro del registro, como la hora, no se ofrece. Si hay una columna con la medición, cada medición es un registro aparte.
 
 Fallas al dibujar (`modulos/resguardo.jsx`): si una pantalla falla, las demás siguen y se ofrece guardar una copia, deshacer el último cambio o ir a Inicio. Si falla toda la app, el estudio queda en la lista y se abre el de ejemplo. Nada se borra.
 

@@ -10,6 +10,7 @@
 // 7. Si dos fuentes traen preguntas distintas del mismo caso, el registro que se usa toma de la otra las que la suya no trae.
 // 9. Un resumen se calcula con lo que contestó cada integrante, si la fuente lo trae. Lo que no está en el estándar se decide sobre esa respuesta. Si falta una que hace falta, vale el resumen que trajo el archivo.
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
+import { proponerCantidad } from "./cantidades.js";
 import { clave, limpio } from "../util.js";
 import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { claveTabla, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
@@ -56,6 +57,7 @@ export function opcionCon(v, t) {
   const k = clave(t), otras = () => { const x = v.opciones.filter((o) => Object.values(o.idiomas ?? {}).some((y) => clave(y.rotulo?.texto) === k)); return x.length === 1 ? x[0] : undefined; };
   return v.opciones.find((o) => clave(o.valor) === k) ?? v.opciones.find((o) => clave(o.rotulo) === k) ?? (k ? otras() : undefined);
 }
+const dudosa = (v, t) => { const propuesta = proponerCantidad(v, t); return { falta: "noReconocido", ...(propuesta && { propuesta }) }; };
 /** Interpreta un valor sin decisiones. { valor } si se reconoce, o { falta: "vacio" | "noReconocido" | "fueraDeRango", propuesta } */
 export function leer(v, crudo) {
   const t = limpio(crudo);
@@ -65,10 +67,11 @@ export function leer(v, crudo) {
     if (diceSinDato(t)) return { falta: "noReconocido", propuesta: PROPONE_SIN_DATO };
     // Con decimales, "1.500" escrito como texto puede ser mil quinientos o uno y medio: lo decide una persona
     const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\s*[^\d.,\s][^\d]*)?$/ : /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/).exec(t);
-    if (!m || (v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1]))) return { falta: "noReconocido" };
+    if (!m || (v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1]))) return dudosa(v, t);
     const n = Number(m[1].replace(",", "."));
+    const d = m[2] && dudosa(v, t); if (d?.propuesta) return d;
     if (n < v.minimo || n > v.maximo) return { falta: "fueraDeRango" };
-    return m[2] ? { falta: "noReconocido", propuesta: { valor: n, motivo: "Número al inicio del texto" } } : { valor: n };
+    return d || { valor: n };
   }
   if (v.clase === "multiple") { const l = leerVarias(v, t); return l.falta && diceSinDato(t) ? { falta: l.falta, propuesta: PROPONE_SIN_DATO } : l; }
   const o = opcionCon(v, t);

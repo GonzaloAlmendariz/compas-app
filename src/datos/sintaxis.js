@@ -9,8 +9,9 @@ const partir = (t, sangria = "    ", max = 110) => { const out = []; let l = "";
 
 export function escribirSps(e, orden, opciones) {
   const S = calculoEn(e, orden, "spss", opciones), nota = (t) => partir(`* ${llano(t).replace(/\.+$/, "")}.`, "  "), texto = (t) => `'${llano(t).replaceAll("'", "''")}'`;
+  let libre = "calculo"; while (S.base.variables.some((v) => v.nombre.toLowerCase().startsWith(libre))) libre += "_"; // para no escribir encima de una pregunta
   const bloques = S.indicadores.map((i, k) => {
-    const x = `r${k + 1}`, d = `t${k + 1}`, c = i.cond.map((_, j) => `${x}_c${j + 1}`), razon = i.tipo === "razon";
+    const x = `${libre}${k + 1}`, d = `tabla${k + 1}`, c = i.cond.map((_, j) => `${x}_c${j + 1}`), razon = i.tipo === "razon";
     const pasos = i.tipo === "porcentaje" && i.une === "minimo"
       ? [...i.cond.map((q, j) => `COMPUTE ${c[j]} = (${q}).`), `COMPUTE ${x}_si = SUM(${["0", ...c].join(", ")}).`, `COMPUTE ${x}_falta = NMISS(${c.join(", ")}).`, `COMPUTE ${x} = $SYSMIS.`, `IF ((${i.base}) AND ${x}_si >= ${i.cuantas}) ${x} = 100.`, `IF ((${i.base}) AND ${x}_si + ${x}_falta < ${i.cuantas}) ${x} = 0.`]
       : i.tipo === "porcentaje" ? [`COMPUTE ${x} = $SYSMIS.`, `IF (${i.base}) ${x} = 100 * (${i.suma}).`]

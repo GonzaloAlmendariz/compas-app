@@ -37,6 +37,9 @@ test("sintaxis de SPSS: líneas de menos de 256 caracteres y ninguna vacía dent
   const e = structuredClone(ESTUDIO_EJEMPLO); e.semilla = "s"; e.indicadores[0].nombre = `Hogares d'agua ${"muy largo ".repeat(30)}`; const t = escribirSps(e, ordenar(e)); assert.ok(t.startsWith("\ufeff"));
   assert.ok(t.split("\n").every((l) => l.length < 256)); assert.ok(t.split("\n\n").filter((p) => p.trim()).every((p) => p.trimEnd().endsWith("."))); assert.match(t, /TITLE 'Hogares d''agua [^']*'\./);
 });
+test("sintaxis de SPSS: lo que calcula no reemplaza una pregunta con el mismo nombre", () => {
+  const e = estudio(), t = (id) => { e.variables[4].id = id; e.variables[5].b = id; e.indicadores[3].den = id; return escribirSps(e, ordenar(e)); }; assert.match(t("if"), /COMPUTE calculo1 = /); assert.match(t("calculo1"), /COMPUTE calculo_1 = /);
+});
 test("sintaxis: sin cifra en ninguna medición, el indicador no entra", () => { const e = estudio(); e.fuentes = []; assert.equal(calculoEn(e, ordenar(e), "r").indicadores.length, 0); });
 const hay = (p) => spawnSync(p, ["--version"]).status === 0;
 for (const [programa, archivo, escribir] of [["pspp", "indicadores.sps", escribirSps], ["Rscript", "indicadores.R", escribirR]]) test(`${programa}: al ejecutarla, la diferencia con Compás es cero`, { skip: !hay(programa) && `${programa} no está instalado` }, () => {
