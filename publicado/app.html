@@ -700,7 +700,9 @@ p > .boton--enlace { min-height: 24px; }
 .papeles { position: sticky; top: var(--e-4); display: grid; gap: var(--e-2); justify-items: start; } .papeles ul { width: 100%; } .papeles__fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); } .papeles li { display: grid; gap: 6px; justify-items: start; padding: 10px 0; border-bottom: 1px solid var(--linea); font-size: var(--t-apoyo); }
 .papel { padding: 3px 10px; border-radius: var(--r-capsula); background: var(--superficie-2); color: var(--tinta-2); font-weight: 600; } .papel--si { background: var(--marca); color: var(--sobre-marca); } .papel--pendiente { background: var(--bajo-fondo); color: var(--bajo); } .papel--falta { background: none; box-shadow: inset 0 0 0 1px var(--linea-control); }
 .seccion { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); justify-items: start; padding: var(--e-4); background: var(--superficie-2); border-radius: var(--r-3); } .seccion > :is(ol, .seccion__cabeza) { width: 100%; } .seccion .frase { line-height: 1.9; }
-.seccion__cabeza { display: flex; align-items: flex-end; gap: var(--e-2); } .seccion__cabeza > .campo { flex: 1; } .seccion__botones { display: flex; } .constructor__formulario ol .seccion { margin-block: var(--e-2); }
+.seccion__cabeza { display: flex; align-items: center; gap: var(--e-1); margin-block: calc(-1 * var(--e-1)); }
+.seccion__titulo { flex: 1; min-width: 0; min-height: var(--alto-control); padding: var(--e-1) var(--e-2); border: 0; border-radius: var(--r-1); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .seccion__titulo span { font-size: var(--t-seccion); font-weight: 600; } .seccion__titulo:hover span { color: var(--marca-fuerte); } .seccion__titulo small { display: block; font-size: var(--t-nota); color: var(--tinta-2); }
+.seccion__editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); justify-items: start; width: 100%; padding: var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); } .seccion__editor > .campo { width: 100%; } .seccion__botones { display: flex; } .constructor__formulario ol .seccion { margin-block: var(--e-2); }
 .telefono h4 { margin: 0; padding-top: var(--e-3); border-top: 1px solid var(--linea); font-size: var(--t-cuerpo); font-weight: 600; color: var(--marca-fuerte); }
 .mapa__seccion { position: relative; display: flex; align-items: baseline; gap: var(--e-2); margin-top: var(--e-2); font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); } .mapa__seccion small { font-size: var(--t-nota); font-weight: 400; color: var(--tinta-3); }
 .mapa__plegar { display: flex; align-items: center; gap: var(--e-1); min-height: var(--alto-compacto); margin-left: -2px; padding: 0 var(--e-2) 0 0; border: 0; border-radius: var(--r-1); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .mapa__plegar svg { flex: none; color: var(--tinta-3); } .mapa__plegar:hover { color: var(--marca-fuerte); } .mapa__plegar small { margin-left: var(--e-2); }
@@ -744,7 +746,7 @@ p > .boton--enlace { min-height: 24px; }
 .idiomas .linea { align-items: center; } .idiomas .linea p { flex: 1; margin: 0; }
 .idiomas__textos > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e-2) var(--e-4); align-items: start; padding: var(--e-3) 0; border-top: 1px solid var(--linea); } .idiomas__textos label small { display: block; font-size: var(--t-nota); color: var(--tinta-3); } .idiomas__textos textarea { width: 100%; } .idiomas__textos .falta { margin: var(--e-1) 0 0; }
 @media (max-width: 760px) { .idiomas__textos > li { grid-template-columns: minmax(0, 1fr); } }
-.asa { display: grid; place-items: center; flex: none; align-self: stretch; width: 26px; min-height: 36px; color: var(--tinta-3); cursor: grab; touch-action: none; } .asa:hover { color: var(--marca); } .asa + .reactivo__texto { padding-left: 2px; } .seccion__cabeza .asa { align-self: flex-end; margin-left: -8px; }
+.asa { display: grid; place-items: center; flex: none; align-self: stretch; width: 26px; min-height: 36px; color: var(--tinta-3); cursor: grab; touch-action: none; } .asa:hover { color: var(--marca); } .asa + .reactivo__texto { padding-left: 2px; } .seccion__cabeza .asa { align-self: center; margin-left: -8px; }
 .lista--arrastre { cursor: grabbing; user-select: none; } .lista--arrastre .asa { cursor: grabbing; } .fila--llevada { opacity: .45; }
 .reactivo, .seccion { position: relative; } .fila--antes::before, .fila--despues::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--marca); } .fila--antes::before { top: -6px; } .fila--despues::before { bottom: -6px; } .fila--dentro { outline: 2px solid var(--marca); }
 .fila--no::before { background: var(--linea-control); } .fila--no.fila--dentro { outline-color: var(--linea-control); } .fila__motivo { position: absolute; z-index: 2; top: 50%; right: var(--e-3); transform: translateY(-50%); max-width: calc(100% - 60px); margin: 0; padding: 6px 10px; border-radius: var(--r-1); background: var(--tinta); color: var(--superficie); font-size: var(--t-apoyo); pointer-events: none; }
@@ -794,6 +796,7 @@ p > .boton--enlace { min-height: 24px; }
 @media (max-width: 760px) { .uniones li { grid-template-columns: minmax(0, 1fr); } .uniones small { grid-column: 1; } }
 .lote { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); } .lote__barra { position: sticky; top: var(--e-2); z-index: 5; display: grid; gap: var(--e-2); padding: var(--e-3); border: 1px solid var(--marca-3); border-radius: var(--r-2); background: var(--superficie); } .lote__barra > div:first-child { display: flex; align-items: center; justify-content: space-between; } .lote__barra p { margin: 0; font-size: var(--t-apoyo); color: var(--tinta-2); }
 .lote ul { display: grid; gap: var(--e-1); } .lote ul ul { padding-left: var(--e-6); } .lote .casilla { width: 100%; } .lote__fila { padding: var(--e-1) 0; } .lote__fila > svg { flex: none; margin-top: 2px; color: var(--tinta-3); } .lote__fila small { display: block; font-size: var(--t-nota); color: var(--tinta-3); }
+.constructor__formulario > section > header .botones { gap: var(--e-2); } .constructor__formulario > section > header .botones .boton { padding-inline: var(--e-3); }
 
 /* Informes: la vista previa mide en unidades de su página, así conserva las proporciones a cualquier ancho */
 .informes textarea { min-height: 76px; }
@@ -34279,39 +34282,51 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     ] });
   }
   function Seccion({ e: e3, s, otras, acciones: a, arrastre, plegado, abierta, children }) {
-    const n3 = nombreSeccion(s), { cerradas, cerrar } = plegado, cerrada = cerradas.includes(s.id), preguntas2 = e3.variables.filter((v) => v.seccion === s.id).length;
+    const n3 = nombreSeccion(s), { cerradas, cerrar } = plegado, cerrada = cerradas.includes(s.id), preguntas2 = e3.variables.filter((v) => v.seccion === s.id).length, repite = seRepiteEn(e3, s), pantalla = enUnaPantalla(e3, s), nueva = a.abrir === `seccion:${s.id}`;
+    const [editada, editar2] = (0, import_react43.useState)(nueva || !s.nombre.trim()), abrir2 = (si2) => {
+      editar2(si2);
+      if (si2 && cerrada) cerrar(cerradas.filter((x2) => x2 !== s.id));
+    };
+    (0, import_react43.useEffect)(() => {
+      if (nueva) editar2(true);
+    }, [nueva]);
+    const apoyo = [preguntas2 ? contar2(preguntas2, "pregunta", "preguntas") : "Sin preguntas", saltosDe(s).length > 0 && soloSi(e3, s), enTabla(e3, s) ? "En una tabla" : pantalla && "En una pantalla"].filter(Boolean).join(". ");
     return /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("li", { className: cx("seccion", claseArrastre(arrastre.donde, `s:${s.id}`)), "data-fila": `s:${s.id}`, children: [
       arrastre.donde?.destino === `s:${s.id}` && arrastre.donde.motivo && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Motivo, { texto: arrastre.donde.motivo }),
       /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("div", { className: "seccion__cabeza", children: [
         /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Asa, { alIniciar: arrastre.iniciar(`s:${s.id}`) }),
         /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { tipo: "icono", className: "seccion__plegar", "aria-expanded": !cerrada, "aria-label": `${cerrada ? "Expandir" : "Contraer"} la sección ${n3}`, title: cerrada ? "Expandir" : "Contraer", onClick: () => cerrar(cerrada ? cerradas.filter((x2) => x2 !== s.id) : [...cerradas, s.id]), children: cerrada ? /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(ChevronRight, { size: 16, "aria-hidden": true }) : /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(ChevronDown, { size: 16, "aria-hidden": true }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Campo, { rotulo: "Sección", children: /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("input", { type: "text", value: s.nombre, autoFocus: a.abrir === `seccion:${s.id}`, onFocus: a.yaAbierta, placeholder: "Nombre de la sección", onChange: (x2) => a.seccion(s.id, { nombre: x2.target.value }) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("div", { className: "seccion__botones", children: [
-          [-1, 1].map((p2) => {
-            const m = moverSeccion(e3, s.id, p2).motivo, t = `${p2 < 0 ? "Subir" : "Bajar"} la sección ${n3}`;
-            return /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { tipo: "icono", disabled: Boolean(m), title: m || t, "aria-label": t, onClick: () => a.moverSeccion(s.id, p2), children: p2 < 0 ? /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(ArrowUp, { size: 16, "aria-hidden": true }) : /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(ArrowDown, { size: 16, "aria-hidden": true }) }, p2);
-          }),
-          /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { tipo: "icono", title: "Quitar la sección y conservar sus preguntas", "aria-label": `Quitar la sección ${n3}`, onClick: () => a.retirarSeccion(s), children: /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Trash, { size: 16, "aria-hidden": true }) })
-        ] })
+        /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("button", { type: "button", className: "seccion__titulo", "aria-expanded": editada && !cerrada, title: "Editar la sección", onClick: () => abrir2(!editada || cerrada), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("span", { children: n3 }),
+          /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("small", { children: apoyo })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("div", { className: "seccion__botones", children: [-1, 1].map((p2) => {
+          const m = moverSeccion(e3, s.id, p2).motivo, t = `${p2 < 0 ? "Subir" : "Bajar"} la sección ${n3}`;
+          return /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { tipo: "icono", disabled: Boolean(m), title: m || t, "aria-label": t, onClick: () => a.moverSeccion(s.id, p2), children: p2 < 0 ? /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(ArrowUp, { size: 16, "aria-hidden": true }) : /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(ArrowDown, { size: 16, "aria-hidden": true }) }, p2);
+        }) })
       ] }),
-      cerrada ? /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("p", { className: "apagado", children: contar2(preguntas2, "pregunta", "preguntas") }) : /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)(import_jsx_runtime44.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("p", { className: "frase", children: [
-          "Se abre ",
-          /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Condiciones, { e: e3, de: s, saltos: saltosDeSeccion(e3, s.id), rotulo: `Condición de la sección ${n3}`, alCambiar: ({ si: si2, ademas, abren }) => a.seccion(s.id, { si: si2, ademas, abren }) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("label", { className: "casilla", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("input", { type: "checkbox", checked: enUnaPantalla(e3, s), disabled: seRepiteEn(e3, s), title: seRepiteEn(e3, s) ? "La sección tiene preguntas que se repiten" : void 0, onChange: (x2) => a.seccion(s.id, { pantalla: x2.target.checked || void 0 }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("span", { children: [
-            "Todas sus preguntas en una pantalla",
-            seRepiteEn(e3, s) && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("small", { children: "No se puede: tiene preguntas que se repiten" })
-          ] })
-        ] }),
-        enUnaPantalla(e3, s) && (s.tabla || filasDeTabla(e3, s).length > 0) && /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("label", { className: "casilla", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("input", { type: "checkbox", checked: Boolean(s.tabla), onChange: (x2) => a.seccion(s.id, { tabla: x2.target.checked || void 0 }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("span", { children: [
-            "En una tabla, con una columna por respuesta",
-            s.tabla && !enTabla(e3, s) && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("small", { children: "Por ahora van una debajo de otra: hacen falta dos preguntas o más, con las mismas respuestas y sin condición" })
-          ] })
+      !cerrada && /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)(import_jsx_runtime44.Fragment, { children: [
+        editada && /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("div", { className: "seccion__editor", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Campo, { rotulo: "Nombre de la sección", children: /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("input", { type: "text", value: s.nombre, autoFocus: nueva, onFocus: a.yaAbierta, onChange: (x2) => a.seccion(s.id, { nombre: x2.target.value }) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("p", { className: "frase", children: [
+            "Se abre ",
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Condiciones, { e: e3, de: s, saltos: saltosDeSeccion(e3, s.id), rotulo: `Condición de la sección ${n3}`, alCambiar: ({ si: si2, ademas, abren }) => a.seccion(s.id, { si: si2, ademas, abren }) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("label", { className: "casilla", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("input", { type: "checkbox", checked: pantalla, disabled: repite, title: repite ? "La sección tiene preguntas que se repiten" : void 0, onChange: (x2) => a.seccion(s.id, { pantalla: x2.target.checked || void 0 }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("span", { children: [
+              "Todas sus preguntas en una pantalla",
+              repite && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("small", { children: "No se puede: tiene preguntas que se repiten" })
+            ] })
+          ] }),
+          pantalla && (s.tabla || filasDeTabla(e3, s).length > 0) && /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("label", { className: "casilla", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("input", { type: "checkbox", checked: Boolean(s.tabla), onChange: (x2) => a.seccion(s.id, { tabla: x2.target.checked || void 0 }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("span", { children: [
+              "En una tabla, con una columna por respuesta",
+              s.tabla && !enTabla(e3, s) && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("small", { children: "Por ahora van una debajo de otra: hacen falta dos preguntas o más, con las mismas respuestas y sin condición" })
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Boton, { icono: Trash, title: "Sus preguntas se conservan", onClick: () => a.retirarSeccion(s), children: "Quitar sección" })
         ] }),
         children,
         /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(NuevaVariable, { e: e3, a, abierta: abierta && (() => abierta(s.id)), seccion: s.id, texto: "Pregunta", clase: "boton boton--borde boton--compacto", existentes: otras })
