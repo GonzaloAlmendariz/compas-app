@@ -81,9 +81,11 @@ test("repeticiones: en la app se crean desde un número y se resumen", async () 
 test("repeticiones: al transcribir, la tabla de integrantes calcula el resumen y se puede corregir", () => {
   const f = crearTranscripcion(e, { nombre: "Papel", medicion: "base", fecha: "2026-12-31" }), y = { ...e, fuentes: [f] }, cod = e.variables.find((v) => v.clase === "codigo").id, comun = { persona: "Ana", fecha: "2026-12-31" };
   const uno = { ...y, ...guardarRegistro(y, f, { ...comun, respuestas: { [cod]: "1", integrantes_hogar: "3" }, repetidas: { integrantes: [{ edad: 8, asiste: "si" }, { edad: 12, asiste: "no" }, { edad: 40, asiste: "no" }, { edad: 9, asiste: "si" }] } }) };
-  assert.deepEqual([uno.fuentes[0].filas[0].ninos_edad, uno.fuentes[0].filas[0].ninos_asisten], [2, 1]); // la cuarta fila no cuenta: el hogar tiene tres personas
-  assert.equal(uno.fuentes[0].transcripcion[0].repetidas.integrantes.length, 3);
+  const deFila = (z, k) => { const { valores: x } = ordenar(z).registros[k]; return [x.ninos_edad, x.ninos_asisten]; }; assert.deepEqual(deFila(uno, 0), [2, 1]); // la cuarta fila no cuenta: el hogar tiene tres personas
+  assert.equal(uno.fuentes[0].filas[0]["rep:integrantes"].length, 3);
   // Sin la tabla vale el resumen escrito a mano
-  const dos = guardarRegistro(uno, uno.fuentes[0], { ...comun, respuestas: { [cod]: "2", integrantes_hogar: "5", ninos_edad: "2", ninos_asisten: "2" } }); assert.equal(dos.fuentes[0].filas[1].ninos_edad, "2");
+  const dos = guardarRegistro(uno, uno.fuentes[0], { ...comun, respuestas: { [cod]: "2", integrantes_hogar: "5", ninos_edad: "2", ninos_asisten: "2" } }); assert.deepEqual(deFila({ ...uno, ...dos }, 1), [2, 2]);
+  // Si la definición cambia, el resumen se vuelve a calcular con las mismas respuestas: de 9 a 16 años hay una persona
+  const otra = { ...uno, variables: uno.variables.map((v) => (v.id === "ninos_edad" ? { ...v, resume: { ...v.resume, si: v.resume.si.map((c, k) => (k ? c : { ...c, n: 9 })) } } : v)) }; assert.equal(deFila(otra, 0)[0], 1);
   assert.deepEqual(conTablas(e, { integrantes_hogar: "2" }, { integrantes: [{ edad: 8 }] }), { respuestas: { integrantes_hogar: "2", ninos_edad: "", ninos_asisten: "" }, calculadas: ["ninos_edad", "ninos_asisten"] });
 });

@@ -4,7 +4,7 @@
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
 import { MEDICIONES, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { aporta, aportaRegistro, entra, limites, suma, valorDe } from "./evaluar.js";
-import { categoria, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
+import { categoria, conRespuestaDeAdentro, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 import { vigentes } from "./reglas.js";
 
 const pct = (a, b) => (b ? (a / b) * 100 : null), finito = (x) => (Number.isFinite(x) ? x : null);
@@ -114,11 +114,11 @@ export function efectos(e, orden, m) {
   };
   for (const l of orden.lecturas.values()) {
     const v = l.variable;
-    if (!l.decision || v.id === codigo || !pide.has(v.id) || l.fuente.medicion !== m) continue;
+    if (!l.decision || v.id === codigo || !toca(e, pide, v) || l.fuente.medicion !== m) continue;
     const claves = new Set(l.registros.map((r) => r.clave)), suyos = new Set(l.registros.map((r) => r.id));
     const otros = posibles(v).filter((x) => x !== l.decision.valor);
     sumar({ tipo: "valor", clave: l.clave, variable: nombreVariable(v), nombre: l.crudo ? `"${l.crudo}"` : "En blanco", fuente: l.fuente.nombre, elegido: l.decision.valor === null ? "Sin dato" : mostrar(v, l.decision.valor), registros: l.registros.length },
-      otros.map((x) => con(claves, (r) => { if (suyos.has(r.id)) r.valores[v.id] = x; return r; })));
+      otros.map((x) => con(claves, cambiando(e, l, suyos, x))));
   }
   for (const [k, g] of orden.grupos) {
     const d = e.repetidos[k];
@@ -129,6 +129,9 @@ export function efectos(e, orden, m) {
   return out.sort((a, b) => b.mueve - a.mueve);
 }
 
+/** Si una pregunta entra en el indicador, también por un resumen que la usa. */
+const toca = (e, pide, v) => pide.has(v.id) || [...pide].some((id) => { const s = variableDe(e, id)?.resume; return s && (s.que === "suma" ? s.de === v.id : s.si.some((c) => c.v === v.id)); });
+const cambiando = (e, l, suyos, x) => { const f = variableDe(e, l.variable.id) ? (r) => { r.valores[l.variable.id] = x; return r; } : conRespuestaDeAdentro(e, l, x); return (r) => (suyos.has(r.id) ? f(r) : r); };
 /** Recalcula la cifra con un cambio, solo en los grupos que toca. */
 function probador(e, orden, m, i) {
   const reglas = vigentes(e), todo = acumular(e, deMedicion(orden, m), i);
@@ -156,9 +159,9 @@ export function alcance(e, orden, pendientes, repetidos) {
   for (const m of medicionesConDatos(e)) for (const i of e.indicadores.filter((x) => !faltaEn(e, x))) {
     const { total, con } = probador(e, orden, m.id, i), pide = necesarias(e, i); if (total.cifra === null) continue;
     for (const l of pendientes) {
-      const v = l.variable; if (v.id === codigo || !pide.has(v.id) || l.fuente.medicion !== m.id) continue;
+      const v = l.variable; if (v.id === codigo || !toca(e, pide, v) || l.fuente.medicion !== m.id) continue;
       const suyos = new Set(l.registros.map((r) => r.id)), claves = new Set(l.registros.map((r) => r.clave));
-      anotar(l.clave, i, posibles(v).map((x) => con(claves, (r) => { if (suyos.has(r.id)) r.valores[v.id] = x; return r; })), total.cifra);
+      anotar(l.clave, i, posibles(v).map((x) => con(claves, cambiando(e, l, suyos, x))), total.cifra);
     }
     for (const r of repetidos) if (r.medicion === m.id) anotar(r.clave, i, r.registros.map((x) => con([r.clave], (y) => y, x.id)), total.cifra);
   }

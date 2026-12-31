@@ -105,6 +105,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .pedido-nuevo { display: flex; flex-direction: column; gap: var(--e-3); } .tabla--pedidos td:last-child { width: 1%; } .botones--fila { flex-wrap: nowrap; justify-content: flex-end; } .tabla--pedidos .campo { margin-top: var(--e-2); }
 .cambios { display: flex; flex-direction: column; gap: var(--e-3); }
 @media (max-width: 760px) { .botones--fila { flex-wrap: wrap; justify-content: flex-start; } .tabla--pedidos td:last-child { width: auto; padding-top: var(--e-2) !important; } }
+.previa__integrantes { display: flex; flex-direction: column; gap: var(--e-3); } .previa__integrantes :is(h4, p) { margin: 0; }
 .previa { scroll-margin-top: 96px; } .previa:focus { outline: none; }
 .rejilla--ancha { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); max-width: 760px; }
 .tabla__ancha textarea { max-width: 720px; }

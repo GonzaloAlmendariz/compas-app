@@ -6,11 +6,13 @@
 import { clave, limpio } from "../util.js";
 import { identificacion } from "./estandar.js";
 import { leer } from "./ordenar.js";
+import { claveTabla, repeticionDe, repeticionesDe } from "./repeticiones.js";
 
-const texto = (x) => limpio(x);
+const dentroDe = (fila, v, k) => Object.values(fila).some((x) => Array.isArray(x) && x.some((y) => clave(y[v]) === k)); // lo que contestó un integrante
+const texto = (x) => (Array.isArray(x) ? JSON.stringify(x) : limpio(x));
 export function actualizarFuente(e, f, nueva) {
   const id = identificacion(e), codigo = (fila) => { const l = leer(id, fila[id.id]); return l.falta ? clave(fila[id.id]) : l.valor; };
-  const vars = [...new Set([...Object.keys(f.columnas), ...Object.keys(nueva.columnas)])], huella = (x) => JSON.stringify(vars.map((v) => texto(x[v])));
+  const vars = [...new Set([...Object.keys(f.columnas), ...Object.keys(nueva.columnas), ...repeticionesDe(e).map(claveTabla)])], tablaDe = (v) => { const r = repeticionDe(e, e.variables.find((x) => x.id === v)?.resume?.grupo); return r && claveTabla(r); }, huella = (x) => JSON.stringify(vars.map((v) => texto(x[v])));
   const mapa = new Map(), usadas = new Set();
   const unir = (clavede) => {
     const libres = new Map();
@@ -24,9 +26,9 @@ export function actualizarFuente(e, f, nueva) {
   for (const [k, d] of Object.entries(e.valores)) {
     const [v, fuente] = k.split("|"), resto = k.slice(v.length + fuente.length + 2);
     if (fuente !== f.id) { valores[k] = d; continue; }
-    if (resto.startsWith("=")) { if (nueva.filas.some((x) => clave(x[v]) === resto.slice(1))) valores[k] = d; else perdidas.push(k); continue; }
+    if (resto.startsWith("=")) { if (nueva.filas.some((x) => clave(x[v]) === resto.slice(1) || dentroDe(x, v, resto.slice(1)))) valores[k] = d; else perdidas.push(k); continue; }
     const i = Number(resto.slice(1));
-    if (mapa.has(i) && !cambio(i, v)) valores[`${v}|${fuente}|${resto[0]}${mapa.get(i)}`] = d; else perdidas.push(k);
+    if (mapa.has(i) && !cambio(i, v) && !(tablaDe(v) && cambio(i, tablaDe(v)))) valores[`${v}|${fuente}|${resto[0]}${mapa.get(i)}`] = d; else perdidas.push(k);
   }
   const codigosNuevos = new Set(nuevas.map((i) => codigo(nueva.filas[i])));
   for (const [k, d] of Object.entries(e.repetidos)) {
