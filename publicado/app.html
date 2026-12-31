@@ -803,6 +803,7 @@ p > .boton--enlace { min-height: 24px; }
 .mas-ajustes > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); padding-block: var(--e-1) var(--e-4); }
 .constructor__formulario .sin-uso { margin-top: 0; padding: var(--e-3) var(--e-4); }
 .observa { padding-inline: var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); } .observa ul { display: grid; margin: 0; padding: 0; list-style: none; } .observa li { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-1) 0; border-top: 1px solid var(--linea); } .observa__cual { flex: 1; min-width: 0; min-height: var(--alto-control); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .observa__cual b { font-weight: 500; } .observa__cual:hover b { color: var(--marca-fuerte); } .reactivo { scroll-margin-top: var(--e-4); } .observa small { display: block; margin-top: 2px; font-size: var(--t-apoyo); color: var(--tinta-2); } .observa p { margin: 0; }
+.propuesto { justify-self: start; margin-top: calc(-1 * var(--e-2)); }
 
 /* Informes: la vista previa mide en unidades de su página, así conserva las proporciones a cualquier ancho */
 .informes textarea { min-height: 76px; }
@@ -29589,6 +29590,26 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     ] });
   }
 
+  // src/dominio/medicion/proponer-texto.js
+  var minuscula = (t) => new RegExp("^\\p{Lu}(?!\\p{Lu})", "u").test(t) ? t[0].toLowerCase() + t.slice(1) : t;
+  var mayuscula2 = (t) => t.replace(new RegExp("^\\p{L}", "u"), (x2) => x2.toUpperCase());
+  var soloSi = (v, c) => conOpciones(v) && c.vals?.length === 1 && clave(v.opciones.find((o3) => o3.valor === c.vals[0])?.rotulo) === "si";
+  var VERBO = /^(no )?(se |le |les |ha |han )?(accede|almacena|alquila|aplica|asiste|asistio|conoce|consume|cocina|compra|cuenta con|cultiva|cumple|dispone|estudia|existe|forma parte|gasta|hierve|lava|lee|llega|participa|participo|paga|pertenece|posee|practica|produce|quema|recibe|recibio|recicla|registra|riega|sabe|tiene|trabaja|trabajo la|trata|usa|utiliza|vende|vive)\b/;
+  function nombrePropuesto(e3, i2) {
+    if (faltaEn(e3, i2)) return "";
+    const nombre = (id) => nombreVariable(variableDe(e3, id)), dice = (id) => minuscula(nombre(id));
+    if (i2.tipo === "promedio") return /\?/.test(nombre(i2.num)) ? "" : `${esMediana(i2) ? "Mediana" : "Promedio"} de ${dice(i2.num)}`;
+    if (i2.tipo === "razon") return /\?/.test(nombre(i2.num) + nombre(i2.den)) ? "" : `${mayuscula2(nombre(i2.num))} ${esPct(i2) ? "entre" : "por"} ${dice(i2.den)}`;
+    const quienes = mayuscula2(limpio(e3.varios) || "registros"), l = i2.cond.filter((c) => c.v);
+    if (l.some((c) => c.o || /\?/.test(nombre(c.v)))) return "";
+    if (l.length && l.length < 4 && l.every((c) => soloSi(variableDe(e3, c.v), c)) && ["todas", "alguna"].includes(i2.une)) return `${quienes}: ${enLista(l.map((c) => dice(c.v)), i2.une === "todas" ? "y" : "o")}`;
+    return l.length === 1 ? `${quienes} con ${dice(l[0].v)}: ${respuesta(e3, l[0])}` : "";
+  }
+  function preguntaPropuesta(v) {
+    const t = limpio(v.nombre);
+    return v.clase === "opciones" && v.opciones.some((o3) => clave(o3.rotulo) === "si") && v.opciones.some((o3) => clave(o3.rotulo) === "no") && VERBO.test(clave(t)) && !/[?¿]/.test(t) ? `¿${mayuscula2(t)}?` : "";
+  }
+
   // src/modulos/medicion/constructor/editores.jsx
   var import_react33 = __toESM(require_react(), 1);
 
@@ -30324,10 +30345,19 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       ] })
     ] });
   }
+  var Propuesto = ({ texto: texto5, usar }) => texto5 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(Boton, { tipo: "enlace", className: "propuesto", onClick: (x2) => {
+    x2.currentTarget.previousElementSibling?.querySelector("textarea")?.focus();
+    usar(texto5);
+  }, children: [
+    'Usar "',
+    texto5,
+    '"'
+  ] });
   function EditorIndicador({ e: e3, i: i2, orden, acciones: a }) {
     const poner4 = (c) => a.indicador(i2.id, c, `${Object.keys(c)[0]}:${i2.id}`);
     return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "editor", children: [
       /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Indicador", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("textarea", { rows: 2, value: i2.nombre, placeholder: "Nombre del indicador", onChange: (x2) => poner4({ nombre: x2.target.value.replace(/\n/g, " ") }) }) }),
+      !i2.nombre.trim() && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Propuesto, { texto: nombrePropuesto(e3, i2), usar: (nombre) => poner4({ nombre }) }),
       i2.definicion !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Datos de la matriz", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("textarea", { rows: 3, value: i2.definicion, onChange: (x2) => poner4({ definicion: x2.target.value }) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Frase, { e: e3, i: i2, acciones: a }),
       /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(EnSimulados, { e: e3, indicador: i2.id }),
@@ -30565,6 +30595,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         ] }, k))
       ] }) : v.resume ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Resumen, { e: e3, v, acciones: a }) : /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(import_jsx_runtime33.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Pregunta", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("textarea", { rows: 2, value: v.pregunta, onChange: (x2) => poner4({ pregunta: x2.target.value.replace(/\n/g, " ") }) }) }),
+        !v.pregunta.trim() && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Propuesto, { texto: preguntaPropuesta(v), usar: (pregunta2) => poner4({ pregunta: pregunta2 }) }),
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Texto de ayuda", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "text", value: v.ayuda, onChange: (x2) => poner4({ ayuda: x2.target.value }) }) })
       ] }),
       conOpciones(v) && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("fieldset", { className: "opciones-editor", children: [
@@ -30865,7 +30896,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     ] });
   }
   var FilasDeControl = ({ e: e3, lista: lista2, abierto, abrir: abrir2 }) => lista2.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("ul", { className: "control__lista", children: lista2.map((c) => /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(Fila, { e: e3, c, abierta: abierto === c.id, abrir: abrir2 }, c.id)) });
-  var soloSi = (e3, v) => `Solo si ${enLista(saltosDe(v).map((c) => `${nombreVariable(variableDe(e3, c.v))} es ${respuesta(e3, c) || "(falta la respuesta)"}`), bastaUna(v) ? "o" : "y")}`;
+  var soloSi2 = (e3, v) => `Solo si ${enLista(saltosDe(v).map((c) => `${nombreVariable(variableDe(e3, c.v))} es ${respuesta(e3, c) || "(falta la respuesta)"}`), bastaUna(v) ? "o" : "y")}`;
   function Fila({ e: e3, c, abierta, abrir: abrir2 }) {
     const I = ICONO[c.clase], F = abierta ? ChevronDown : ChevronRight, n3 = CONTROLES[c.clase].nombre, poner4 = (x2) => cambiarEstudio((y) => ({ control: y.control.map((z) => z.id === c.id ? { ...z, ...x2 } : z) }), "", `control:${c.id}:${Object.keys(x2)[0]}`), saltos = saltosDeControl(e3, c), [nueva] = (0, import_react35.useState)(!c.pregunta.trim()), problema = c.pregunta.trim() && erroresDeControl({ ...e3, control: [c] })[0];
     const lugares = [{ id: "inicio", nombre: "Al inicio" }, ...conLugar(e3).map((v) => ({ id: `tras ${v.id}`, nombre: `Después de ${nombreVariable(v)}` })), { id: "final", nombre: "Al final" }], texto5 = c.al === "antes" || c.al === "tras" ? variableDe(e3, c.de) && `${c.al === "antes" ? "antes" : "después"} de ${nombreVariable(variableDe(e3, c.de))}` : c.al === "final" ? "al final" : "al inicio";
@@ -30878,7 +30909,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
             /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("small", { children: [
               n3,
               ", sin cálculo",
-              saltosDe(c).length > 0 && `. ${soloSi(e3, c)}`
+              saltosDe(c).length > 0 && `. ${soloSi2(e3, c)}`
             ] }),
             problema && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("small", { className: "falta", children: problema })
           ] }),
@@ -33786,10 +33817,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const x2 = usan2.find((y) => y.indicador && y.vals && !y.vals.length);
     return x2 ? `Falta elegir qué respuestas cuentan en "${nombreVariable(e3.variables.find((v) => v.id === x2.id) ?? repeticionesDe(e3).flatMap((r2) => r2.preguntas).find((p2) => p2.id === x2.id))}"` : usan2.some((y) => y.indicador || y.cruce) ? "" : "Falta marcar una variable";
   }
-  var minuscula = (t) => t.replace(new RegExp("^\\p{Lu}(?=\\p{Ll})", "u"), (l) => l.toLowerCase());
+  var minuscula2 = (t) => t.replace(new RegExp("^\\p{Lu}(?=\\p{Ll})", "u"), (l) => l.toLowerCase());
   function cantidadDe(t) {
     const m = new RegExp("^¿\\s*cu[aá]nt[oa]s\\s+(\\p{L}+)\\s+(.+)\\?$", "iu").exec(limpio(t));
-    return m ? `${m[1].toLowerCase()} ${/^(?:a|de|del|al|en|por|que|con)\s/i.test(m[2]) ? "" : "que "}${m[2]}` : /[¿?]/.test(t) ? `"${limpio(t)}"` : minuscula(limpio(t));
+    return m ? `${m[1].toLowerCase()} ${/^(?:a|de|del|al|en|por|que|con)\s/i.test(m[2]) ? "" : "que "}${m[2]}` : /[¿?]/.test(t) ? `"${limpio(t)}"` : minuscula2(limpio(t));
   }
   var o2 = (l) => l.map((x2) => `"${x2}"`).join(", ").replace(/, ("[^"]*")$/, " o $1");
   var enBlanco = (i2) => !limpio(i2.nombre) && !i2.cond.length && !i2.base.length && !i2.num && !i2.den;
@@ -33799,7 +33830,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       const x2 = de2.get(v.id);
       if (!x2?.indicador) continue;
       const i2 = indicadorNuevo({ ...e3, indicadores }), nombre = nombreVariable(v), cuentan2 = x2.vals && o2(v.opciones.filter((y) => x2.vals.includes(y.valor)).map((y) => y.rotulo));
-      indicadores.push(x2.vals ? { ...i2, nombre: /\?/.test(nombre) ? `${V2} que responden ${cuentan2} a "${nombre}"` : `${V2} con ${cuentan2} en ${minuscula(nombre)}`, cond: [{ ...condicionNueva(v), vals: x2.vals }] } : { ...i2, tipo: "promedio", nombre: `Promedio de ${cantidadDe(nombre)}`, num: v.id, cond: [] });
+      indicadores.push(x2.vals ? { ...i2, nombre: /\?/.test(nombre) ? `${V2} que responden ${cuentan2} a "${nombre}"` : `${V2} con ${cuentan2} en ${minuscula2(nombre)}`, cond: [{ ...condicionNueva(v), vals: x2.vals }] } : { ...i2, tipo: "promedio", nombre: `Promedio de ${cantidadDe(nombre)}`, num: v.id, cond: [] });
     }
     for (const r2 of repeticionesDe(e3)) for (const p2 of r2.preguntas) {
       const x2 = de2.get(p2.id);
@@ -33810,8 +33841,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         variables.splice(variables.findLastIndex((y) => y.id === r2.veces || y.resume?.grupo === r2.id) + 1, 0, v);
         return v.id;
       };
-      const den = saltosDe(p2).length ? resumen3(`${G} a quienes corresponde ${/\?/.test(nombre) ? `"${nombre}"` : minuscula(nombre)}`, { que: "cumplen", si: junto5(saltosDe(p2)) }, veces2.maximo) : r2.veces, cuentan2 = x2.vals && o2(p2.opciones.filter((y) => x2.vals.includes(y.valor)).map((y) => y.rotulo));
-      const titulo = !x2.vals ? `Suma de ${cantidadDe(nombre)}, por ${nombreRepeticion(r2)}` : /\?/.test(nombre) ? `${G} que responden ${cuentan2} a "${nombre}"` : `${G} con ${cuentan2} en ${minuscula(nombre)}`;
+      const den = saltosDe(p2).length ? resumen3(`${G} a quienes corresponde ${/\?/.test(nombre) ? `"${nombre}"` : minuscula2(nombre)}`, { que: "cumplen", si: junto5(saltosDe(p2)) }, veces2.maximo) : r2.veces, cuentan2 = x2.vals && o2(p2.opciones.filter((y) => x2.vals.includes(y.valor)).map((y) => y.rotulo));
+      const titulo = !x2.vals ? `Suma de ${cantidadDe(nombre)}, por ${nombreRepeticion(r2)}` : /\?/.test(nombre) ? `${G} que responden ${cuentan2} a "${nombre}"` : `${G} con ${cuentan2} en ${minuscula2(nombre)}`;
       const num2 = x2.vals ? resumen3(titulo, { que: "cumplen", si: junto5([...saltosDe(p2), { ...condicionNueva(p2), vals: x2.vals }]) }, veces2.maximo) : resumen3(titulo, { que: "suma", de: p2.id }, p2.maximo * veces2.maximo);
       indicadores.push({ ...indicadorNuevo({ ...e3, variables, indicadores }), tipo: "razon", ...x2.vals && { pct: true }, nombre: x2.vals ? titulo : `Promedio de ${cantidadDe(nombre)}, por ${nombreRepeticion(r2)}`, cond: [], num: num2, den });
     }
@@ -34605,7 +34636,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     (0, import_react43.useEffect)(() => {
       if (nueva) editar2(true);
     }, [nueva]);
-    const apoyo = [preguntas2 ? contar2(preguntas2, "pregunta", "preguntas") : "Sin preguntas", saltosDe(s).length > 0 && soloSi(e3, s), enTabla(e3, s) ? "En una tabla" : pantalla && "En una pantalla"].filter(Boolean).join(". ");
+    const apoyo = [preguntas2 ? contar2(preguntas2, "pregunta", "preguntas") : "Sin preguntas", saltosDe(s).length > 0 && soloSi2(e3, s), enTabla(e3, s) ? "En una tabla" : pantalla && "En una pantalla"].filter(Boolean).join(". ");
     return /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("li", { className: cx("seccion", claseArrastre(arrastre.donde, `s:${s.id}`)), "data-fila": `s:${s.id}`, children: [
       arrastre.donde?.destino === `s:${s.id}` && arrastre.donde.motivo && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Motivo, { texto: arrastre.donde.motivo }),
       /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: "seccion__cabeza", children: [
@@ -34661,7 +34692,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     return [...l.length > 1 ? [`${l.length} indicadores`] : l.map((x2) => x2.nombre), ...otros.length > 2 ? [otros[0], `y ${otros.length - 1} usos más`] : otros].join(", ").replace(", y ", " y ");
   };
   function Reactivo({ e: e3, v, abierta, usos: u, acciones: a, arrastre }) {
-    const I = iconoDe(v), apoyo = v.clase === "calculada" ? `Calculada: ${formula(e3, v)}` : v.resume ? resumenEnTexto(e3, v) : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi(e3, v) : paraQue(u);
+    const I = iconoDe(v), apoyo = v.clase === "calculada" ? `Calculada: ${formula(e3, v)}` : v.resume ? resumenEnTexto(e3, v) : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi2(e3, v) : paraQue(u);
     return /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("li", { className: cx("reactivo", !u.length && "reactivo--suelto", abierta && "reactivo--abierto", claseArrastre(arrastre?.donde, v.id)), "data-fila": arrastre && v.id, children: [
       arrastre?.donde?.destino === v.id && arrastre.donde.motivo && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Motivo, { texto: arrastre.donde.motivo }),
       /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: "reactivo__fila", children: [
@@ -36980,7 +37011,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
   var COMPARACION2 = "comparacion";
   var vistasDe = (e3, ms) => [...ms, ...ms.length > 1 || ms.length && gruposDe(e3).length > 1 ? [{ id: COMPARACION2, nombre: "Comparación" }] : [], ...ms.length && crucesDe(e3).length ? [{ id: PANORAMA, nombre: "Panorama" }] : []];
   var signo8 = (x2) => `${x2 > 0.049 ? "+" : x2 < -0.049 ? "−" : ""}${decimal(Math.abs(x2))}`;
-  var mayuscula2 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  var mayuscula3 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   function Comparaciones({ e: e3, orden, ms, partes: partes5, ir, elegir }) {
     const [par2, poner4] = useSesion("comparacion.par", ["", ""], true), a = ms.find((m) => m.id === par2[0] && m !== ms.at(-1)) ?? ms[0], despues = ms.slice(ms.indexOf(a) + 1), b = despues.find((m) => m.id === par2[1]) ?? despues.at(-1);
     return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "vista", children: [
@@ -37187,7 +37218,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
     if (!p2.total.codigos.length) return null;
     return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("section", { className: "bloque", "aria-label": "Casos perdidos", "data-ayuda": "perdidos", children: [
       /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("h2", { children: [
-        mayuscula2(e3.varios),
+        mayuscula3(e3.varios),
         " de ",
         a.nombre.toLowerCase(),
         " sin ",

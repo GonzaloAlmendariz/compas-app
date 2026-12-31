@@ -1,4 +1,5 @@
 // Panel de detalle del constructor: la frase de un indicador con su resultado, y los datos de una variable.
+import { nombrePropuesto, preguntaPropuesta } from "../../../dominio/medicion/proponer-texto.js";
 import { listaSegun } from "../../../dominio/medicion/listas.js";
 import { laQuePide } from "../../../dominio/medicion/especificar.js";
 import { ChevronDown, Copy, Plus, Repeat2, Trash2 } from "lucide-react";
@@ -65,10 +66,13 @@ function ResultadoDelIndicador({ e, i, orden }) {
   </>;
 }
 
+const Propuesto = ({ texto, usar }) => texto && <Boton tipo="enlace" className="propuesto" onClick={(x) => { x.currentTarget.previousElementSibling?.querySelector("textarea")?.focus(); usar(texto); }}>Usar "{texto}"</Boton>;
+
 export function EditorIndicador({ e, i, orden, acciones: a }) {
   const poner = (c) => a.indicador(i.id, c, `${Object.keys(c)[0]}:${i.id}`);
   return <div className="editor">
     <Campo rotulo="Indicador"><textarea rows={2} value={i.nombre} placeholder="Nombre del indicador" onChange={(x) => poner({ nombre: x.target.value.replace(/\n/g, " ") })} /></Campo>
+    {!i.nombre.trim() && <Propuesto texto={nombrePropuesto(e, i)} usar={(nombre) => poner({ nombre })} />}
     {i.definicion !== undefined && <Campo rotulo="Datos de la matriz"><textarea rows={3} value={i.definicion} onChange={(x) => poner({ definicion: x.target.value })} /></Campo>}
     <Frase e={e} i={i} acciones={a} />
     <EnSimulados e={e} indicador={i.id} />
@@ -156,7 +160,7 @@ export function EditorVariable({ e, v, orden, acciones: a }) {
     {esConteo(v) ? <Conteo e={e} v={v} saltos={saltos} acciones={a} /> : esTotal(v) ? <Total e={e} v={v} acciones={a} /> : esTiempo(v) ? <Tiempo e={e} v={v} poner={poner} /> : v.clase === "calculada" ? <p className="frase">Se calcula como {["a", "op", "b"].map((k) => (k === "op" ? <Ranura key={k} rotulo="Operación" texto={OPERACIONES[v.op]}>{(cerrar) => <Menu rotulo="Operación" valor={v.op} opciones={[["div", "dividido entre"], ["por", "por"], ["mas", "más"], ["menos", "menos"]].map(([id, detalle]) => ({ id, nombre: OPERACIONES[id], detalle }))} alElegir={(op) => { poner({ op }); cerrar(); }} />}</Ranura>
       : <span key={k}> {k === "b" && conFijo(v) ? <Ranura rotulo="Número fijo" texto={typeof v.b === "number" ? String(v.b) : ""} vacio="escribir número">{(cerrar) => <><div className="comparador"><CampoNumero aria-label="Número fijo" valor={v.b} alCambiar={(n) => poner({ b: n ?? null })} onKeyDown={(x) => x.key === "Enter" && cerrar()} /></div><div className="globo__pie"><Boton tipo="enlace" onClick={() => { poner({ b: v.a }); cerrar(); }}>Usar una variable</Boton><Boton className="boton--compacto" onClick={cerrar}>Listo</Boton></div></>}</Ranura>
         : <Ranura rotulo="Variable numérica" texto={variableDe(e, v[k]) ? nombreVariable(variableDe(e, v[k])) : ""}>{(cerrar) => <><Menu e={e} rotulo="Variable numérica" valor={v[k]} opciones={numericas.map((x) => ({ id: x.id, nombre: nombreVariable(x) }))} alElegir={(id) => { poner({ [k]: id }); cerrar(); }} />{k === "b" && <div className="globo__pie"><Boton tipo="enlace" onClick={() => { poner({ b: null }); cerrar(); }}>Usar un número fijo</Boton></div>}</>}</Ranura>} </span>))}</p>
-      : v.resume ? <Resumen e={e} v={v} acciones={a} /> : <><Campo rotulo="Pregunta"><textarea rows={2} value={v.pregunta} onChange={(x) => poner({ pregunta: x.target.value.replace(/\n/g, " ") })} /></Campo>
+      : v.resume ? <Resumen e={e} v={v} acciones={a} /> : <><Campo rotulo="Pregunta"><textarea rows={2} value={v.pregunta} onChange={(x) => poner({ pregunta: x.target.value.replace(/\n/g, " ") })} /></Campo>{!v.pregunta.trim() && <Propuesto texto={preguntaPropuesta(v)} usar={(pregunta) => poner({ pregunta })} />}
         <Campo rotulo="Texto de ayuda"><input type="text" value={v.ayuda} onChange={(x) => poner({ ayuda: x.target.value })} /></Campo></>}
     {conOpciones(v) && <fieldset className="opciones-editor"><legend>Opciones</legend>{v.opciones.map((o, k) => <div key={k} className="opciones-editor__fila"><input type="text" aria-label={`Opción ${k + 1} de ${nombre}`} value={o.rotulo} onChange={(x) => a.opcion(v.id, o.valor, x.target.value)} />
       <Boton tipo="icono" aria-label={`Quitar la opción ${o.rotulo || k + 1}`} disabled={v.opciones.length < 3} title={v.opciones.length < 3 ? "Hacen falta dos opciones" : "Quitar la opción"} onClick={() => a.cambiar((x) => retirarOpcion(x, v.id, o.valor), "Opción retirada")}><Trash2 size={16} aria-hidden /></Boton>
