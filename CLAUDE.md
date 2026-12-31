@@ -13,7 +13,7 @@ Compás ayuda a las instituciones a organizar cómo registran su información, p
 5. Se muestra el avance al día y de dónde sale cada cifra.
 6. Se entregan reportes, presentaciones y Excel.
 
-Gonzalo precisó el 31 dic 2026 que el formulario va antes de mostrar el avance. Una institución que ya tiene archivos puede entrar por el paso 4 y mejorar después su formulario. Es una segunda entrada, no el camino principal.
+Gonzalo precisó el 31 dic 2026 que el formulario va antes de mostrar el avance. Una institución que ya tiene archivos define al menos un indicador, pasa a relacionar sus bases y ver el avance (pasos 4 y 5), y después arma su formulario. Es una segunda entrada, no el camino principal.
 
 Kobo es el mecanismo que Compás propone para estandarizar el registro. El formulario nace del indicador y lleva dentro sus validaciones y sus cálculos. Lo pidió Gonzalo el 31 dic 2026. El propósito completo está en la sección Propósito de `propuesta/index.html`.
 
@@ -39,7 +39,7 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 
 - El nombre es "Compás".
 - El propósito es ayudar a las instituciones a organizar cómo registran su información y a ver, al día, el avance de sus indicadores (D1, confirmado el 31 dic 2026). Compás parte del indicador, y Kobo es la forma común de registrar. Evaluar con ficha es un caso, no el propósito.
-- El usuario principal es quien coordina el registro en una institución (P3 y D12, 31 dic 2026). Quien arma el sistema, por ejemplo en una consultoría, es el segundo usuario. Reemplaza la elección anterior, que ponía primero a quien arma el sistema.
+- Eligió como primer usuario a quien arma el sistema de medición, por ejemplo en una consultoría (P3 y D12, 31 dic 2026). Después precisó que la institución también usa la app.
 - La organización sigue por dos caminos que valen a la vez (D12, 31 dic 2026). Con los archivos, como un Excel con fórmulas, hace sus propios reportes sin Compás. Con la app ajusta un indicador o los requisitos de una pregunta, ve qué cambia y obtiene reportes, tablero y presentaciones listos.
 - La app debe ser intuitiva y todo lo que muestra, entendible para esa organización.
 - Cada institución define su paleta y su identidad para los reportes y presentaciones. Puede ser cualquier institución.
@@ -52,7 +52,7 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 - La investigación de mercado se integra a la propuesta definitiva (30 dic 2026). De ahí sale la línea base como caso principal (D8). Informe: https://claude.ai/artifact/SDzEpHy6jGmgJTupJg7dZ3
 - Compás no copia a Opti' ni a otra herramienta. Debe aportar algo innovador y útil para la investigación y la evaluación de impacto. Lo que existe sirve de referencia para no repetirlo.
 - Aprobó la propuesta y pidió empezar a implementarla (30 dic 2026). Las decisiones todavía abiertas se trabajan con su recomendación.
-- El propósito común: definir una medición y obtener resultados que se puedan repetir, comparar y verificar. Una función entra si ayuda a definir, estandarizar, calcular o verificar una medición.
+- Los resultados se deben poder repetir, comparar y verificar. Una función entra si ayuda a definir, estandarizar, calcular o verificar una medición.
 - Los tres casos: línea base y cierre, evaluación de impacto y evaluación con ficha. El indicador compuesto, el seguimiento de actividades, el padrón y la revisión de documentos pasan a ser partes.
 - Las funciones por versión y lo que queda fuera, en la sección Horizontes. Fuera: recolección propia, tamaño de muestra, efecto causal, codificación de entrevistas, informe con inteligencia artificial y control diario de campo.
 - El aporte propio (D11) son tres funciones: el efecto de cada decisión en la cifra, la definición fijada antes de los datos y la comparación comprobada entre mediciones y grupos. Compás no estima el efecto causal. Que sean nuevas y útiles sigue siendo una hipótesis por contrastar.
@@ -64,8 +64,9 @@ No presentes nada de esta lista como aprobado.
 - Dos aportes más, sugeridos por la investigación: la reconstrucción de la línea base y el expediente verificable.
 - El precio (P9), sin evidencia todavía.
 - El recorrido: Estándar, Fuentes, Revisión, Base, Resultados y Entregas, con Inicio y Panorama (D4).
-- El efecto del propósito nuevo en dos decisiones aprobadas, que siguen vigentes hasta que Gonzalo las cambie:
+- El efecto del propósito nuevo en tres decisiones aprobadas, que siguen vigentes hasta que Gonzalo las cambie:
   - D8: se recomienda que el seguimiento continuo pase al centro y la línea base quede como un uso más.
+  - D12: se recomienda que el usuario principal sea quien coordina el registro en la institución, y que quien arma el sistema quede como segundo.
   - D11: se recomienda que las tres funciones queden como apoyo. La diferencia se busca en el paso del registro desordenado al formulario de Kobo.
 - La diferencia con otras herramientas es una hipótesis. No se probó ninguna, y Opti' ya parte del indicador y muestra un cálculo dentro del formulario.
 - Las partes de la app que sirven, apoyan o podrían sobrar, en la sección Propósito. No se quita ninguna sin que él lo decida.
