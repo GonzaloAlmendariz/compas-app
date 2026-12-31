@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { PANORAMA } from "./panorama.jsx";
 import { useSesion } from "../../estado/sesion.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
-import { cifraEnTexto, enunciado, esPct, conIndicador, enLista, faltaEn, nombreIndicador, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { cifraEnTexto, enunciado, esPct, conIndicador, enLista, faltaEn, nombreIndicador, nombreVariable, periodosEnTexto } from "../../dominio/medicion/estandar.js";
 import { parecido, perdidos, quienesSiguen } from "../../dominio/medicion/grupos.js";
 import { calcular, comparar, crucesDe, equivalencia, gruposDe } from "../../dominio/medicion/indicador.js";
 import { PASOS, seguidos } from "../../dominio/medicion/seguidos.js";
@@ -55,7 +55,7 @@ function Comparacion({ e, orden, a, b }) {
   const dif = (x) => (x ? <><b>{signo(x.valor)}</b>{x.minimo !== null && x.maximo - x.minimo > 0.049 && <small>{signo(x.minimo)} a {signo(x.maximo)}</small>}</> : "Sin dato");
   return (
     <section className="bloque" aria-label="Comparación entre mediciones" data-ayuda="comparacion">
-      <div className="bloque__titulo bloque__titulo--accion"><h2>{a.nombre} y {b.nombre.toLowerCase()}</h2><Resultado r={NIVEL[c.nivel]} /></div>
+      <div className="bloque__titulo bloque__titulo--accion"><div><h2>{a.nombre} y {b.nombre.toLowerCase()}</h2>{periodosEnTexto(e, [a, b]) && <p>{periodosEnTexto(e, [a, b])}</p>}</div><Resultado r={NIVEL[c.nivel]} /></div>
       {otras.length > 0 && <ul className="aviso aviso--medio aviso--lista">{otras.map((r) => <li key={r.texto}>{r.texto}.</li>)}</ul>}
       {dudas.length > 0 && <div className="por-confirmar"><h3>Preguntas por confirmar</h3><p className="apagado">La comparación vale si cada fuente preguntó lo mismo que el estándar.</p>
         <table className="tabla tabla--apila"><thead><tr><th scope="col">Pregunta del estándar</th><th scope="col">Columna de la fuente</th><th scope="col" className="num">Equivalencia</th></tr></thead><tbody>{dudas.map(({ fuente: f, variable: v }) => <tr key={`${f.id}|${v.id}`}><td>{enunciado(e, v)}</td><td data-r="Columna de la fuente">{f.columnas[v.id] ?? "Igual en todo el archivo"}<small>{f.nombre}</small></td>

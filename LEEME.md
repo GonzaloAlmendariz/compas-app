@@ -116,6 +116,8 @@ SPSS y Stata (`datos/estadisticos.js`): se leen `.sav`, `.zsav` y `.dta` desde S
 
 Pesos de muestreo: no se usan. Cada registro pesa lo mismo. Si un archivo trae una columna de factor de expansión con valores distintos, se avisa al cargarlo, y el informe y la ficha del expediente lo dicen.
 
+Fecha de la medición: texto libre por medición, que se escribe en Fuentes. Sale junto a la cifra, en la comparación, en los informes y en la ficha del expediente. No cambia ningún cálculo.
+
 Seguimientos: un estudio puede tener línea base, hasta cuatro seguimientos y cierre. El segundo se ofrece cuando el primero ya tiene una fuente cargada o prevista, y así con los demás. En una columna, "Seguimiento 1" y "Seguimiento" son la misma medición.
 
 Fuentes para otra medición: "Repetir en otra medición", en Fuentes previstas, copia lo que se pidió en una medición a otra, con el mismo responsable, los mismos registros e indicadores a su cargo y otra fecha límite. Las que ya existen no se repiten.

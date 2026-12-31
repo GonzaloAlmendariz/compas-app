@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { dejarEnSesion, useSesion } from "../../estado/sesion.js";
-import { cifraEnTexto, conIndicador, cuenta, enLista, escalaDe, faltaEn, hayMeta, llega, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { periodoDe, cifraEnTexto, conIndicador, cuenta, enLista, escalaDe, faltaEn, hayMeta, llega, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
 import { avance, calcular, contraFijada, crucesDe, cruzar, efectoFuentes, efectos, loQueFalta, medicionesConDatos, noAportan } from "../../dominio/medicion/indicador.js";
 import { COMPARACION, Comparaciones, vistasDe } from "./comparacion.jsx";
 import { PANORAMA, Panorama } from "./panorama.jsx";
@@ -46,7 +46,7 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
       {e.indicadores.length > 1 && <Resumen e={e} orden={orden} m={m} elegir={elegirIndicador} />}
       <section className="bloque" aria-label="Cifra del indicador" data-ayuda="cifra">
         <div className="bloque__titulo"><h2>{nombreIndicador(i)}</h2></div>
-        <div className="cifra"><b>{conUnidad(e, i, c.cifra)}</b><div><p><strong>{es ? `${c.si} de ` : ""}{contar(c.conDato, uno, varios)}</strong> con dato, {nombreMedicion(m).toLowerCase()}</p>
+        <div className="cifra"><b>{conUnidad(e, i, c.cifra)}</b><div><p><strong>{es ? `${c.si} de ` : ""}{contar(c.conDato, uno, varios)}</strong> con dato, {nombreMedicion(m).toLowerCase()}{periodoDe(e, m) && ` (${periodoDe(e, m)})`}</p>
           {!c.total ? <p>Ninguna fuente de esta medición trae todas sus preguntas.</p> : c.pendientes > 0 ? <p>Con {loQueFalta(c)}, {acota ? `la cifra quedaría entre ${pc(c.minimo)} y ${pc(c.maximo)}` : "la cifra no se puede acotar"}.{c.pendientes > c.sinDato && <> <Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></>}</p> : <p>Ningún dato queda por revisar.</p>}</div></div>
         <Rango e={e} c={c} i={i} escala={escala} grande />
         {c.pendientes > 0 && acota && <ul className="leyenda"><li><i className="muestra rango__firme" />Mínimo con lo ya revisado</li><li><i className="muestra rango__abierto" />Depende de los datos {c.sinDato === c.pendientes ? "que faltan" : c.sinDato ? "por revisar o que faltan" : "por revisar"}</li></ul>}

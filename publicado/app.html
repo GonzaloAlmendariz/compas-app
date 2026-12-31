@@ -630,6 +630,7 @@ p > .boton--enlace { min-height: 24px; }
 .fijados__fila > .boton { justify-self: end; }
 @media (max-width: 760px) { .fijados__fila { grid-template-columns: minmax(0, 1fr); } .fijados__fila > .boton { justify-self: start; } }
 .por-confirmar { display: grid; gap: var(--e-2); }
+.periodo { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .periodo input { width: 190px; }
 
 /* Constructor: mapa de variables, frase del indicador y formulario */
 .vista--ancha { max-width: 1480px; }
@@ -17184,6 +17185,8 @@ p > .boton--enlace { min-height: 24px; }
   var TARDIO = { recuerdo: (f) => `Los datos de "${f.nombre}" se obtuvieron después, por lo que las personas recordaban. No se puede medir cuánto cambia eso la cifra`, registros: (f) => `Los datos de "${f.nombre}" se obtuvieron después, de registros de la época. No se puede medir cuánto cambia eso la cifra` };
   var avisoDePesos = (f) => f.pesos ? `"${f.nombre}" trae pesos de muestreo en la columna "${f.pesos}" y esta cifra no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, puede no representar a la población` : "";
   var reconstruida = (f) => TARDIO[f.origen]?.(f) ?? "";
+  var periodoDe = (e3, m) => typeof e3.periodos?.[m] === "string" ? limpio(e3.periodos[m]) : "";
+  var periodosEnTexto = (e3, ms) => ms.filter((m) => periodoDe(e3, m.id)).map((m) => `${m.nombre}: ${periodoDe(e3, m.id).replace(/\.$/, "")}.`).join(" ");
   var nombreMedicion = (id) => MEDICIONES.find((m) => m.id === id)?.nombre ?? "";
   var ORIGENES = ["Equipo técnico", "Financiador"];
   var TIPOS = [
@@ -18912,7 +18915,7 @@ p > .boton--enlace { min-height: 24px; }
   var TODOS = "todos";
   var SIN_PERIODO = "sin";
   var FECHA = /^\d{4}-\d{2}-\d{2}$/;
-  var periodoDe = (periodos, fecha2) => (fecha2 ? periodos.findLast((p2) => p2.desde <= fecha2) : null) ?? null;
+  var periodoDe2 = (periodos, fecha2) => (fecha2 ? periodos.findLast((p2) => p2.desde <= fecha2) : null) ?? null;
   var porAnio = (fechas, hoy) => [...new Set(fechas.filter((f) => f && f <= hoy).map((f) => f.slice(0, 4)))].sort().map((a) => ({ id: `p${a}`, nombre: a, desde: `${a}-01-01` }));
   function erroresDePeriodos(periodos) {
     const out = {};
@@ -19014,7 +19017,7 @@ p > .boton--enlace { min-height: 24px; }
   function asignarPlanes(evaluaciones, mejoras, periodos, hoy) {
     const por2 = Map.groupBy(mejoras, (m) => m.persona), siguiente = new Map(evaluaciones.filter((p2) => p2.anterior).map((p2) => [p2.anterior, p2]));
     for (const p2 of evaluaciones) {
-      const suyas2 = p2.codigo ? (por2.get(personaDe(p2)) ?? []).filter((m) => !periodos.length || (periodoDe(periodos, m.fecha)?.id ?? null) === p2.periodo) : [], posibles2 = suyas2.length ? mejorables(p2) : [];
+      const suyas2 = p2.codigo ? (por2.get(personaDe(p2)) ?? []).filter((m) => !periodos.length || (periodoDe2(periodos, m.fecha)?.id ?? null) === p2.periodo) : [], posibles2 = suyas2.length ? mejorables(p2) : [];
       p2.plan = suyas2.map((m) => {
         const c = criteriosDe2(p2).find((x2) => x2.criterio.id === m.criterio), q = posibles2.find((x2) => x2.criterio.id === m.criterio);
         return c && { ...m, texto: c.criterio.texto, respuesta: c.respuesta, suma: q?.suma ?? 0, critico: Boolean(q?.critico), estado: estadoDe(m, p2, siguiente.get(p2) ?? null, hoy) };
@@ -19077,7 +19080,7 @@ p > .boton--enlace { min-height: 24px; }
     }
     const grupos = /* @__PURE__ */ new Map(), sinPeriodo = /* @__PURE__ */ new Map();
     for (const r2 of unicos) {
-      r2.periodo = periodoDe(periodos, r2.fecha)?.id ?? null;
+      r2.periodo = periodoDe2(periodos, r2.fecha)?.id ?? null;
       const persona = `${r2.codigo}|${clave(r2.tipo)}`, k = !r2.codigo ? `sin-codigo:${r2.uuid}` : periodos.length ? `${persona}|${r2.periodo ?? "sin"}` : persona;
       sinPeriodo.set(k, persona);
       grupos.set(k, [...grupos.get(k) ?? [], r2]);
@@ -21235,7 +21238,7 @@ p > .boton--enlace { min-height: 24px; }
   }
   function Periodos({ calculo: calculo2 }) {
     const { trabajo: { periodos = [] } } = useEstado(), [borrador, poner4] = (0, import_react7.useState)(null), l = borrador ?? periodos, errores = erroresDePeriodos(l), orden = enOrden(l), hoy = hoyIso();
-    const fechas = calculo2.productores.flatMap((p2) => p2.registros.map((r2) => r2.fecha)), anios = porAnio(fechas, hoy), cuantos2 = (p2) => fechas.filter((f) => periodoDe(orden, f) === p2).length, fuera = fechas.filter((f) => !periodoDe(orden, f)).length;
+    const fechas = calculo2.productores.flatMap((p2) => p2.registros.map((r2) => r2.fecha)), anios = porAnio(fechas, hoy), cuantos2 = (p2) => fechas.filter((f) => periodoDe2(orden, f) === p2).length, fuera = fechas.filter((f) => !periodoDe2(orden, f)).length;
     const editar2 = (i2, x2) => poner4(l.map((p2, k) => k === i2 ? { ...p2, ...x2 } : p2)), mal = Object.keys(errores).length > 0;
     const guardar2 = () => {
       cambiar({ periodos: orden.map((p2) => ({ ...p2, nombre: p2.nombre.trim() })) }, l.length ? "Periodos guardados" : "Periodos retirados");
@@ -23762,6 +23765,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ["Registro", e3.uno],
       ["Cruces", usan.filter((v) => v.cruce).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
       ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
+      ...MEDICIONES.filter((m) => periodoDe(e3, m.id)).map((m) => [`Fecha, ${m.nombre.toLowerCase()}`, T(periodoDe(e3, m.id))]),
       ...e3.fuentes.map((x2) => [`Fuente, ${nombreMedicion(x2.medicion).toLowerCase()}`, `${T(x2.nombre)}: ${x2.filas.length} registros, cargada el ${x2.cargada}${fijosEnTexto(e3, x2).map((y) => `. ${y}, igual en todo el archivo`).join("")}${reconstruida(x2) ? `. ${OBTENCION.find(([o2]) => o2 === x2.origen)[1]}` : ""}${x2.pesos ? `. Trae pesos de muestreo en "${x2.pesos}", que no se usan` : ""}`]),
       ...inds.flatMap((i2) => {
         const w = vista(i2), t = (x2) => cifraEnTexto(i2, x2), cambios = cambiosDesdeFijada(w);
@@ -25123,6 +25127,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ejemplo: Boolean(e3.ejemplo),
       textos: textosDe2(e3),
       aspecto: e3.informe?.aspecto ?? {},
+      fechas: quitar2(periodosEnTexto(e3, MEDICIONES.filter((q) => e3.fuentes.some((x2) => x2.medicion === q.id)))),
       fuentes: MEDICIONES.flatMap((q) => e3.fuentes.filter((x2) => x2.medicion === q.id)).map((x2) => ({ nombre: quitar2(x2.nombre), medicion: nombreMedicion(x2.medicion), responsable: pedidos.find((q) => q.fuente === x2.id)?.responsable ?? "", fijos: fijosEnTexto(e3, x2).map(quitar2), ...aporteDe(orden, x2), cargada: x2.cargada })),
       porRecibir,
       uniones: unionesEnTexto(e3, orden),
@@ -25530,6 +25535,7 @@ ${f.fijos.length ? `${f.fijos.join(". ")}
       h1("Metodología"),
       ...L3.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion3(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
       h2("Fuentes"),
+      M.fechas ? p(r(M.fechas)) : "",
       fuentesDe2(M),
       h2("Muestra y trabajo de campo"),
       equipo("campo"),
@@ -25669,7 +25675,7 @@ addEventListener("beforeprint",function(){[].forEach.call(document.querySelector
 <main>${bloque2("Resumen", T.resumen && parrafos(T.resumen))}
 ${M.varias ? `<div class="con-indice">${indice}<div>${indicadores}</div></div>` : indicadores}
 ${bloque2("Conclusiones", T.conclusiones && parrafos(T.conclusiones))}${bloque2("Recomendaciones", T.recomendaciones && parrafos(T.recomendaciones))}
-${bloque2("Fuentes", `<div class="tabla"><table><thead><tr><th>Fuente</th><th>Medición</th><th>Registros</th><th>Por revisar</th></tr></thead><tbody>${M.fuentes.map((f) => `<tr><td>${e2(f.nombre)}</td><td>${e2(f.medicion)}</td><td>${f.registros}</td><td>${f.porRevisar}</td></tr>`).join("")}</tbody></table></div>${M.uniones ? `<p class="nota">${e2(M.uniones)}</p>` : ""}`)}
+${bloque2("Fuentes", `${M.fechas ? `<p>${e2(M.fechas)}</p>` : ""}<div class="tabla"><table><thead><tr><th>Fuente</th><th>Medición</th><th>Registros</th><th>Por revisar</th></tr></thead><tbody>${M.fuentes.map((f) => `<tr><td>${e2(f.nombre)}</td><td>${e2(f.medicion)}</td><td>${f.registros}</td><td>${f.porRevisar}</td></tr>`).join("")}</tbody></table></div>${M.uniones ? `<p class="nota">${e2(M.uniones)}</p>` : ""}`)}
 ${bloque2("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones) : ""}${lista(M.generales)}`)}</main>
 <script>${GUION}<\/script></body></html>`;
   }
@@ -26418,6 +26424,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
           /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Tabla, { lineas: true, filas: [null, ...(m.varias ? x2.definicion.slice(1) : x2.definicion).map(([k, v]) => [k, k === "Definición" && x2.fijadaEl ? `${v}, el ${fecha(x2.fijadaEl)}` : v])] })
         ] }, x2.id)),
         /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h4", { children: "Fuentes" }),
+        m.fechas && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { children: m.fechas }),
         /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Tabla, { filas: filasDeFuentes(m) }),
         m.uniones && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "nota", children: m.uniones }),
         m.porRecibir.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
@@ -29976,7 +29983,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const suyas2 = informadas.length - (e3.informadas?.length ?? 0);
     if (suyas2) resumen3.informadas = suyas2;
     return {
-      cambio: { ...otra.llaves?.length && { llaves: [...e3.llaves ?? [], ...otra.llaves].filter((x2, i2, l) => l.findIndex((y) => y.id === x2.id) === i2) }, ...resumen3.informadas && { informadas }, ...(e3.fijados || otra.fijados) && { fijados: unirFijados(e3, otra) }, ...notas.n && { notas: notas.notas }, fuentes, valores: valores2, repetidos, padron: [...e3.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...Object.keys(mantenidos).length && { mantenidos } },
+      cambio: { ...otra.periodos && { periodos: { ...otra.periodos, ...Object.fromEntries(Object.entries(e3.periodos ?? {}).filter(([, t]) => t)) } }, ...otra.llaves?.length && { llaves: [...e3.llaves ?? [], ...otra.llaves].filter((x2, i2, l) => l.findIndex((y) => y.id === x2.id) === i2) }, ...resumen3.informadas && { informadas }, ...(e3.fijados || otra.fijados) && { fijados: unirFijados(e3, otra) }, ...notas.n && { notas: notas.notas }, fuentes, valores: valores2, repetidos, padron: [...e3.padron, ...nuevos], pedidos: [...pedidos, ...otros], ...Object.keys(mantenidos).length && { mantenidos } },
       resumen: resumen3,
       diferencias,
       estandar: JSON.stringify([e3.variables, e3.indicadores, e3.reglas ?? []]) !== JSON.stringify([otra.variables, otra.indicadores, otra.reglas ?? []])
@@ -30757,7 +30764,13 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(Pedidos, { e: e3, orden, pedidos }),
       MEDICIONES.map((m) => [m, e3.fuentes.filter((f) => f.medicion === m.id)]).filter(([, l]) => l.length).map(([m, l]) => /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("section", { className: "grupo", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h2", { children: m.nombre }),
+        /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "grupo__cabeza", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("h2", { children: m.nombre }),
+          /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("label", { className: "periodo", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("span", { children: "Fecha de la medición" }),
+            /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("input", { type: "text", value: e3.periodos?.[m.id] ?? "", placeholder: "Marzo de 2026", onChange: (x2) => cambiarEstudio((y) => ({ periodos: { ...y.periodos, [m.id]: x2.target.value } }), "", `periodo.${m.id}`) })
+          ] })
+        ] }),
         l.map((f) => {
           const n3 = pend(f), de2 = pedidos.find((x2) => x2.fuente === f.id);
           return /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("article", { className: "bloque bloque--fuente", "data-ayuda": "fuente", "aria-label": f.nombre, children: [
@@ -31527,10 +31540,13 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
     ] }) : "Sin dato";
     return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("section", { className: "bloque", "aria-label": "Comparación entre mediciones", "data-ayuda": "comparacion", children: [
       /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("h2", { children: [
-          a.nombre,
-          " y ",
-          b.nombre.toLowerCase()
+        /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("h2", { children: [
+            a.nombre,
+            " y ",
+            b.nombre.toLowerCase()
+          ] }),
+          periodosEnTexto(e3, [a, b]) && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("p", { children: periodosEnTexto(e3, [a, b]) })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Resultado, { r: NIVEL2[c.nivel] })
       ] }),
@@ -31884,7 +31900,8 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
                 contar2(c.conDato, uno2, varios)
               ] }),
               " con dato, ",
-              nombreMedicion(m).toLowerCase()
+              nombreMedicion(m).toLowerCase(),
+              periodoDe(e3, m) && ` (${periodoDe(e3, m)})`
             ] }),
             !c.total ? /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("p", { children: "Ninguna fuente de esta medición trae todas sus preguntas." }) : c.pendientes > 0 ? /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)("p", { children: [
               "Con ",
