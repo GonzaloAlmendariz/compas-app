@@ -8,17 +8,19 @@ import { escribirPresentacion } from "../../datos/pptx.js";
 import { pintar, temaDe } from "../../datos/aspecto.js";
 import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
-import { conTextos, mismasCifras, enTablas, PARTES, partesDe, partesFuera, cambiosDesdeInforme, faltanTextos, incluidos, informe, personalesEnTextos, registrarInforme, TEXTOS, USA } from "../../dominio/medicion/informe.js";
+import { CON_CITAS, citasDe, conTextos, mismasCifras, enTablas, PARTES, partesDe, partesFuera, cambiosDesdeInforme, faltanTextos, incluidos, informe, personalesEnTextos, registrarInforme, TEXTOS, USA } from "../../dominio/medicion/informe.js";
 import { buscador } from "../../dominio/medicion/personales.js";
 import { enLista, nombreIndicador } from "../../dominio/medicion/estandar.js";
 import { crucesDe, medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { completos } from "../../dominio/medicion/evaluar.js";
 import { idDesde } from "../../dominio/util.js";
+import { cifrasDe } from "../../dominio/citas.js";
+import { CampoConCifras } from "../../ui/campo-cifras.jsx";
 import { dejarEnSesion } from "../../estado/sesion.js";
 import { ultimaInformada } from "../../dominio/medicion/informadas.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { fecha, hoyIso } from "../../textos/formatos.js";
-import { Boton, Campo, Resultado, Vacio } from "../../ui/piezas.jsx";
+import { Boton, Resultado, Vacio } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 import { enVisor } from "../../datos/descargas.js";
@@ -64,6 +66,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
   const fijo = base.current, fuera = partesFuera(e, archivo), quita = fuera.join();
   const completo = useMemo(() => (orden ? informe(fijo, orden, hoyIso()) : null), [fijo, orden]);
   const cifras = useMemo(() => (completo && quita ? informe(fijo, orden, hoyIso(), quita.split(",")) : completo), [completo, quita]);
+  const citas = useMemo(() => (cifras ? citasDe(cifras) : []), [cifras]), todas = useMemo(() => (completo ? [...cifrasDe(completo)] : []), [completo]);
   const vigente = useMemo(() => cifras && { cifras, m: conTextos(cifras, e) }, [cifras, e]), antes = useDeferredValue(vigente), m = vigente && (antes?.cifras === cifras ? antes : vigente).m;
   const buscar = useMemo(() => orden && buscador(fijo, orden), [fijo, orden]), personales = useMemo(() => (buscar ? personalesEnTextos(e, orden, buscar) : {}), [e, buscar]);
   if (!m) return <Vacio titulo="Todavía no hay registros con dato para armar un informe."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>;
@@ -103,7 +106,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
         {partes.length > 0 && <section className="bloque"><fieldset className="casillas"><legend>Partes incluidas</legend>{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}{archivo === "presentacion" && enTablas(m) && <p className="apagado">Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador.</p>}</fieldset></section>}
         <section className="bloque informes__textos">
           <div className="bloque__titulo"><h2>Textos del equipo</h2></div>
-          {TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x) => { const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave = `comentario:${x.id}`; return <Campo key={clave} rotulo={m.varias ? `${nombre}: ${x.indicador}` : nombre} nota={personales[clave] ? `Posible dato personal: ${enLista(personales[clave])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : undefined}><textarea rows={3} value={crudo(x.id)} onChange={(y) => comentar(x.id, y.target.value)} /></Campo>; }) : [<Campo key={t.id} rotulo={t.nombre} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : undefined}><textarea rows={3} value={e.informe?.textos?.[t.id] ?? ""} onChange={(x) => escribir(t.id, x.target.value)} /></Campo>])}
+          {TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x) => { const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave = `comentario:${x.id}`; return <CampoConCifras key={clave} citas={citas} cifras={todas} rotulo={m.varias ? `${nombre}: ${x.indicador}` : nombre} nota={personales[clave] ? `Posible dato personal: ${enLista(personales[clave])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : ""} valor={crudo(x.id)} alCambiar={(y) => comentar(x.id, y)} />; }) : [<CampoConCifras key={t.id} rotulo={t.nombre} citas={CON_CITAS.has(t.id) ? citas : undefined} cifras={todas} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : ""} valor={e.informe?.textos?.[t.id] ?? ""} alCambiar={(x) => escribir(t.id, x)} />])}
         </section>
         <Aspecto aspecto={e.informe?.aspecto ?? {}} conLogo={archivo !== "seguimiento"} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x } } }))} />
       </div>

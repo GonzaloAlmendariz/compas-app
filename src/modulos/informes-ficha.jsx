@@ -1,5 +1,7 @@
 // Informe consolidado y presentación de la evaluación con ficha: vista previa, textos del equipo y descarga.
 import { Download, FolderDown, Printer } from "lucide-react";
+import { cifrasDe } from "../dominio/citas.js";
+import { CampoConCifras } from "../ui/campo-cifras.jsx";
 import { memo, useDeferredValue, useMemo, useRef } from "react";
 import { comprimir } from "../datos/comprimir.js";
 import { colorLegible, urlDeLogo } from "../datos/aspecto.js";
@@ -7,7 +9,7 @@ import { barrasDeCriterios, barrasDelConsolidado, cifrasDelConsolidado, escribir
 import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../datos/consolidado-pptx.js";
 import { escribirLecturaFicha } from "../datos/lectura-ficha-html.js";
 import { enVisor } from "../datos/descargas.js";
-import { consolidado, textosDeFicha, personalesEnFicha, TEXTOS_FICHA } from "../dominio/consolidado.js";
+import { citasDeFicha, conTextosDeFicha, consolidado, personalesEnFicha, TEXTOS_FICHA } from "../dominio/consolidado.js";
 import { enPeriodo } from "../dominio/periodos.js";
 import { enLista } from "../dominio/medicion/estandar.js";
 import { resultadosPosibles } from "../dominio/resumen.js";
@@ -70,7 +72,8 @@ export function InformesFicha({ calculo, ir }) {
   const antes = useMemo(() => { const i = periodos.findIndex((p) => p.id === visto), q = i > 0 && !filtros.resultado && !filtros.texto ? periodos.slice(0, i).findLast((p) => calculo.productores.some((x) => x.periodo === p.id)) : null; return q ? { nombre: q.nombre, lista: filtrarLista(calculo.productores, { ...filtros, periodo: q.id }) } : null; }, [calculo, periodos, visto, filtros.region, filtros.tipo, filtros.resultado, filtros.texto]);
   // Escribir un texto no repite el cálculo, y la vista previa lo alcanza cuando puede. Las cifras nunca van con retraso
   const cifras = useMemo(() => consolidado(ficha, lista, { filtros: puestos, ejemplo: archivo?.ejemplo, hoy, periodo: nombrePeriodo, antes, sinPeriodo: periodos.length && visto ? calculo.productores.filter((p) => !p.periodo).length : 0 }), [ficha, lista, puestos, archivo, hoy, antes, nombrePeriodo]);
-  const m = useMemo(() => cifras && { ...cifras, textos: textosDeFicha(informeFicha?.textos), aspecto: informeFicha?.aspecto ?? {} }, [cifras, informeFicha]), retraso = useDeferredValue(m), previa = retraso?.casos === m?.casos ? retraso : m, escritos = useDeferredValue(informeFicha?.textos);
+  const citas = useMemo(() => (cifras ? citasDeFicha(cifras) : []), [cifras]), todas = useMemo(() => (cifras ? [...cifrasDe(cifras)] : []), [cifras]);
+  const m = useMemo(() => cifras && conTextosDeFicha(cifras, informeFicha), [cifras, informeFicha]), retraso = useDeferredValue(m), previa = retraso?.casos === m?.casos ? retraso : m, escritos = useDeferredValue(informeFicha?.textos);
   const personales = useMemo(() => personalesEnFicha(escritos ?? {}, calculo.productores), [escritos, calculo]);
   const enElPeriodo = calculo.productores.filter((p) => enPeriodo(p, visto)).length;
   const faltan = TEXTOS_FICHA.filter((t) => a.textos.includes(t.id) && !textos[t.id]?.trim()).map((t) => t.nombre.toLowerCase());
@@ -94,7 +97,7 @@ export function InformesFicha({ calculo, ir }) {
               <Boton icono={FolderDown} onClick={() => bajar(`informes-evaluacion-${hoy}.zip`, comprimir(Object.values(ARCHIVOS).map((x) => [`${x.archivo}-${hoy}.${x.ext}`, x.escribir(m, hoy)])), "application/zip")}>Descargar los {Object.keys(ARCHIVOS).length} en un .zip</Boton></div>
           </section>
           <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Textos del equipo</h2></div>
-            {TEXTOS_FICHA.filter((t) => a.textos.includes(t.id)).map((t) => <Campo key={t.id} rotulo={t.nombre} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : undefined}><textarea rows={4} value={textos[t.id] ?? ""} onChange={(x) => poner("textos", { [t.id]: x.target.value })} /></Campo>)}</section>
+            {TEXTOS_FICHA.filter((t) => a.textos.includes(t.id)).map((t) => <CampoConCifras key={t.id} rotulo={t.nombre} filas={4} citas={citas} cifras={todas} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : ""} valor={textos[t.id] ?? ""} alCambiar={(x) => poner("textos", { [t.id]: x })} />)}</section>
           <Aspecto deFicha aspecto={aspecto} conLogo alCambiar={(x) => poner("aspecto", x)} />
         </div>
       </div>

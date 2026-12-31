@@ -2,6 +2,7 @@
 //
 // avance hacia la meta = (última - primera) / (meta - primera). Con mediciones no comparables no hay cambio ni avance.
 import { parecido, perdidos } from "./grupos.js";
+import { citador } from "../citas.js";
 import { redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
 import { MEDICIONES, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado } from "./estandar.js";
@@ -125,7 +126,7 @@ function resultado(e, orden, quitar, fuera) {
   const lista = preguntasDelIndicador(e).map((v) => enunciado(e, v)), escala = escalaDe(e, i, [meta, ...ms.map((m) => m.cifra), ...cruces.flatMap((c) => c.filas.flatMap((x) => x.todos.map((v) => v.cifra)))]);
   return {
     id: i.id, indicador: nombre, clase: i.tipo, es, pct, unidad, baja, escala, pc, con, metaTexto, base: (v, n = "") => (es ? `${v.si} de ${v.conDato}${n && ` ${n}`}` : n1(v.conDato, uno, varios)), notaCambio: pct ? "puntos porcentuales" : i.tipo === "promedio" ? unidad : "", uno, varios,
-    cuenta: `${cuenta(e)}.`, meta, mediciones: ms, primera: a, ultima: b, dos, cambio, avance: logro, estadoMeta, comparacion, cruces, porCruce, oraciones, limites, comentario: comentarioDe(e, i.id), rangoTexto: (m) => (acota(m) ? `entre ${pc(m.minimo)} y ${pc(m.maximo)}` : "sin poder acotar la cifra"),
+    cuenta: `${cuenta(e)}.`, meta, mediciones: ms, primera: a, ultima: b, dos, cambio, avance: logro, estadoMeta, comparacion, cruces, porCruce, oraciones, limites, rangoTexto: (m) => (acota(m) ? `entre ${pc(m.minimo)} y ${pc(m.maximo)}` : "sin poder acotar la cifra"),
     notas: fuera.has("notas") ? [] : citas(e, i.id, quitar), grupos, mismos: comparable && !fuera.has("mismos") ? mismosCasos(e, orden, a, b, pc) : null, decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length }, preguntas, pregunta: preguntas[0]?.pregunta ?? "", distribucion: preguntas[0]?.distribucion ?? [],
     pasos: de.length ? { mediciones: ms.map((m) => m.nombre), filas: de[0].map((p, k) => [nombrePaso(p), ...de.map((x) => x[k].n)]) } : null,
     definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e)}.`], [lista.length > 1 ? "Preguntas" : "Pregunta", lista.join("\n")], ["Meta", metaTexto], ["Definición", !f ? "No se fijó" : cambios[0] === "indicador añadido" ? "Se añadió después de fijar las demás" : `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}`]],
@@ -165,7 +166,7 @@ function informadasAntes(e, orden, elegidos, ms, quitar) {
     causas: f.causas.map((c) => `${quitar(c.texto)}${c.mueve === null ? "" : ` (${conSigno(c.mueve)})`}`),
   }))));
 }
-const conSigno = (x) => `${x > 0 ? "+" : "\u2212"}${Math.abs(x).toFixed(1)}`;
+const conSigno = (x) => `${Math.abs(x) < 0.05 ? "" : x > 0 ? "+" : "\u2212"}${redondear(Math.abs(x), 1).toFixed(1)}`;
 const avisoInformadas = (l) => (l.length > 3 ? [`${l.length} cifras de este informe difieren de las que ya se informaron.`] : l.map((x) => `"${x.indicador}", ${x.medicion.toLowerCase()}: se informó ${x.antes} en "${x.documento}" y ahora es ${x.hoy}.`));
 
 export function informe(e, orden, hoy = "", sin = []) {
@@ -185,16 +186,26 @@ export function informe(e, orden, hoy = "", sin = []) {
     ...avisoInformadas(antes),
     "Los rangos cubren los datos por revisar y sin dato, no el error de muestreo. El informe no estima el efecto causal."];
   const efecto = { conEfecto: fuera.has("decisiones") ? [] : l.flatMap((m) => m.decisiones.conEfecto), total: l.reduce((n, m) => n + m.decisiones.total, 0) };
-  return {
+  return conTextos({
     ...l[0], indicadores: l, varias: l.length > 1, generales, limitaciones: [...juntas(l), ...generales], decisiones: efecto, informadas: fuera.has("informadas") ? [] : antes, panorama: fuera.has("panorama") ? [] : panorama(l, ms.at(-1)), inicio: fuera.has("inicio") ? null : inicio,
-    estudio: e.nombre, autor: e.revisor || "", tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`, ejemplo: Boolean(e.ejemplo), textos: textosDe(e), aspecto: e.informe?.aspecto ?? {},
+    estudio: e.nombre, autor: e.revisor || "", tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`, ejemplo: Boolean(e.ejemplo),
     fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), responsable: pedidos.find((q) => q.fuente === x.id)?.responsable ?? "", fijos: fijosEnTexto(e, x).map(quitar), ...aporteDe(orden, x), cargada: x.cargada })), porRecibir, uniones: unionesEnTexto(e, orden),
     variables: fuera.has("variables") ? [] : enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e, v), valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
-  };
+  }, e);
 }
 
 /** El mismo informe con los textos, el color y el logo de ahora. Un texto no cambia ninguna cifra, así que no hace falta calcular otra vez. */
-export const conTextos = (M, e) => ({ ...M, textos: textosDe(e), aspecto: e.informe?.aspecto ?? {}, comentario: comentarioDe(e, M.id), indicadores: M.indicadores.map((m) => ({ ...m, comentario: comentarioDe(e, m.id) })) });
+export function conTextos(M, e) {
+  const citar = citador(citasDe(M)), t = textosDe(e), comentario = (id) => citar(comentarioDe(e, id));
+  return { ...M, textos: Object.fromEntries(Object.entries(t).map(([id, x]) => [id, CON_CITAS.has(id) ? citar(x) : x])), aspecto: e.informe?.aspecto ?? {}, comentario: comentario(M.id), indicadores: M.indicadores.map((m) => ({ ...m, comentario: comentario(m.id) })) };
+}
+/** Textos que pueden llevar cifras. Los objetivos y el trabajo de campo también van en el plan, que no tiene resultados. */
+export const CON_CITAS = new Set(["resumen", "comentario", "limitaciones", "conclusiones", "recomendaciones"]);
+/** Cifras que se pueden poner en un texto: la de cada medición con su base, el cambio y la meta de cada indicador. */
+export const citasDe = (M) => M.indicadores.flatMap((m) => [
+  ...m.mediciones.flatMap((x) => [[x.nombre.toLowerCase(), x.nombre, m.pc(x.cifra)], [`base de ${x.nombre.toLowerCase()}`, `Base de ${x.nombre.toLowerCase()}`, m.base(x, m.varios)]]),
+  ...(m.cambio === null ? [] : [["cambio", "Cambio", conSigno(m.cambio)]]), ...(m.meta === null ? [] : [["meta", "Meta", m.metaTexto]]),
+].map(([id, corto, valor]) => ({ grupo: m.indicador, corto, nombre: `${m.indicador}: ${id}`, valor })));
 /** Si dos versiones del estudio dan las mismas cifras en el informe: solo cambian textos, aspecto o constancias. */
 export const mismasCifras = (a, b) => a.informe?.incluye?.join() === b.informe?.incluye?.join() && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => k === "informe" || (k === "indicador" ? a[k]?.id === b[k]?.id : a[k] === b[k])); // indicador se arma de nuevo cada vez desde indicadores
 
