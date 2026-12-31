@@ -24,7 +24,7 @@ import { bajar } from "../../descargas.jsx";
 import { Asa, claseArrastre, useArrastre } from "./arrastre.jsx";
 import { Control, EnTelefono } from "./control.jsx";
 import { EditorVariable } from "./editores.jsx";
-import { AbrirXlsform, PreguntasLeidas } from "./importar.jsx";
+import { TraerPreguntas, PreguntasLeidas } from "./importar.jsx";
 import { Idiomas, VerEnIdioma } from "./idiomas.jsx";
 import { NuevaVariable, iconoDe } from "./mapa.jsx";
 import { Repeticion, RepetidasEnTelefono } from "./repetir.jsx";
@@ -43,7 +43,7 @@ export function Formulario({ e, errores, sel, acciones: a }) {
   useEffect(() => { const caja = vista.current, q = abierta && caja?.querySelector(`[data-llenado="${abierta}"]`); if (!q || getComputedStyle(caja).overflowY !== "auto") return; caja.scrollTop += q.getBoundingClientRect().top - caja.getBoundingClientRect().top - 48; }, [abierta, cara]);
   const hojas = errores.length ? null : xlsform(e, hoyIso().replaceAll("-", ""));
   return <div className="constructor__formulario">
-    <section aria-label="Preguntas"><header><h2>Preguntas</h2><div className="botones"><AbrirXlsform alLeer={abrir} /><Boton icono={Plus} onClick={a.nuevaSeccion}>Sección</Boton><NuevaVariable e={e} a={a} /></div></header>
+    <section aria-label="Preguntas"><header><h2>Preguntas</h2><div className="botones"><TraerPreguntas alLeer={abrir} /><Boton icono={Plus} onClick={a.nuevaSeccion}>Sección</Boton><NuevaVariable e={e} a={a} /></div></header>
       {archivo && <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={() => abrir(null)} />}
       <ol className={cx(donde && "lista--arrastre")}>{bloques(e, conSitio).map((b) => (b.seccion ? <Seccion key={b.seccion.id} plegado={plegado} arrastre={arrastre} e={e} s={b.seccion} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id)}><ol>{lista(b.variables)}</ol></Seccion> : lista(b.variables)))}
         {vacias.map((s) => <Seccion key={s.id} plegado={plegado} arrastre={arrastre} e={e} s={s} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo")}><p className="apagado">Sin preguntas. No entra al formulario.</p></Seccion>)}</ol>

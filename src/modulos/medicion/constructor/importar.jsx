@@ -2,35 +2,49 @@
 import { FileUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { leerArchivo } from "../../../datos/kobo.js";
+import { leerCuestionario, lineasDeTexto } from "../../../datos/leer-cuestionario.js";
+import { leerDocx } from "../../../datos/leer-docx.js";
 import { leerXlsform, traerPreguntas } from "../../../datos/leer-xlsform.js";
-import { bloqueada, conIndicador, cuenta, enLista, identificacion, nombreSeccion, nombreVariable, reglaDe } from "../../../dominio/medicion/estandar.js";
+import { bastaUna, bloqueada, conIndicador, cuenta, enLista, identificacion, nombreSeccion, nombreVariable, reglaDe, respuesta, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { clave } from "../../../dominio/util.js";
 import { cambiarEstudio } from "../../../estado/tienda.js";
 import { contar } from "../../../textos/formatos.js";
-import { Boton } from "../../../ui/piezas.jsx";
+import { Boton, Dialogo } from "../../../ui/piezas.jsx";
 
-/** Botón que abre el archivo. alLeer recibe lo leído. */
-export function AbrirXlsform({ alLeer }) {
-  const entrada = useRef(null);
-  const abrir = async (f) => { try { alLeer({ archivo: f.name, leido: leerXlsform(leerArchivo(f.name, new Uint8Array(await f.arrayBuffer()))) }); } catch (x) { alLeer({ archivo: f.name, error: `${f.name}: ${x.message}.` }); } };
-  return <><input ref={entrada} type="file" accept=".xlsx" hidden aria-label="XLSForm existente" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} /><Boton icono={FileUp} onClick={() => entrada.current.click()}>Abrir XLSForm</Boton></>;
+/** Diálogo para traer preguntas de un XLSForm, de un Word o de un texto pegado. alLeer recibe lo leído. */
+export function TraerPreguntas({ alLeer }) {
+  const entrada = useRef(null), [abierto, abrirlo] = useState(false), [texto, escribir] = useState("");
+  const leido = (x) => { abrirlo(false); escribir(""); alLeer(x); };
+  const abrir = async (f) => { try { const b = new Uint8Array(await f.arrayBuffer()); if (/\.docx?$/i.test(f.name)) leido({ archivo: f.name, leido: conAlgo(leerCuestionario(leerDocx(b))) }); else leido({ archivo: f.name, leido: leerXlsform(leerArchivo(f.name, b)) }); } catch (x) { leido({ archivo: f.name, error: `${f.name}: ${x.message}.` }); } };
+  const hay = texto.trim() ? leerCuestionario(lineasDeTexto(texto)) : null, n = hay ? hay.preguntas.length + hay.control.length + (hay.codigo ? 1 : 0) : 0;
+  return <><input ref={entrada} type="file" accept=".xlsx,.docx" hidden aria-label="XLSForm existente" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} /><Boton icono={FileUp} onClick={() => abrirlo(true)}>Traer preguntas</Boton>
+    {abierto && <Dialogo titulo="Traer preguntas" alCerrar={() => abrirlo(false)} acciones={<><Boton onClick={() => abrirlo(false)}>Cancelar</Boton><Boton tipo="principal" motivo={!hay ? "Falta pegar el cuestionario" : !n ? "No se reconoce ninguna pregunta" : ""} onClick={() => leido({ archivo: "pegado", leido: hay })}>{n ? `Revisar ${contar(n, "pregunta", "preguntas")}` : "Revisar preguntas"}</Boton></>}>
+      <div className="traer"><Boton icono={FileUp} onClick={() => entrada.current.click()}>Abrir archivo</Boton><span className="apagado">XLSForm (.xlsx) o cuestionario en Word (.docx)</span></div>
+      <label className="campo"><span>Cuestionario en texto</span><textarea rows={11} value={texto} onChange={(x) => escribir(x.target.value)} placeholder={EJEMPLO} /></label></Dialogo>}</>;
 }
+const EJEMPLO = "1. ¿Tiene huerto?\n   a) Sí\n   b) No (pase a la 3)\n2. ¿Cuántos kilos cosechó? ____ kilos";
+/** Un estudio recién creado toma el título del formulario. */
+const SIN_NOMBRE = "Estudio nuevo";
+const conAlgo = (l) => { if (!l.preguntas.length && !l.control.length && !l.codigo) throw new Error("no se reconoce ninguna pregunta. Copia su texto y pégalo"); return l; };
 
+/** Las respuestas se leen aquí mismo, para comprobar lo que se reconoció. */
+const conRespuestas = (v) => (v.opciones ? `${v.clase === "multiple" ? "Varias opciones" : "Una opción"}: ${v.opciones.slice(0, 8).map((o) => o.rotulo).join(", ")}${v.opciones.length > 8 ? ` y ${v.opciones.length - 8} más` : ""}` : reglaDe(v));
 export function PreguntasLeidas({ e, archivo, leido, error, cerrar }) {
   const ya = new Set(e.variables.map((v) => v.id)), nuevas = leido?.preguntas.filter((p) => !ya.has(p.variable.id)) ?? [], [elegidas, elegir] = useState(() => nuevas.map((p) => p.variable.id)), id = identificacion(e);
   const libre = leido?.codigo && !bloqueada(e, id.id) && !e.variables.some((v) => v !== id && v.id === leido.codigo.id), [codigo, usarCodigo] = useState(Boolean(libre)), [conControl, traerControl] = useState(true), yaHay = new Set([...(e.control ?? []), ...e.variables, ...e.indicadores].map((x) => x.id)), deControl = leido?.control.filter((c) => !yaHay.has(c.id)) ?? [], caja = useRef(null), hechos = new Set(e.indicadores.map((i) => clave(i.nombre))), porTraer = leido?.indicadores.filter((x) => !hechos.has(clave(x.indicador.nombre))) ?? [], [suyos, elegirSuyos] = useState(() => porTraer.map((x) => x.indicador.id));
   useEffect(() => { caja.current?.focus({ preventScroll: true }); }, [archivo]);
   if (error) return <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p><Boton tipo="enlace" onClick={cerrar}>Cerrar</Boton></div></div>;
   const r = traerPreguntas(e, leido, elegidas, codigo && libre, conControl, suyos), deMas = r.nuevas - elegidas.length, deRegla = (r.estudio.reglas?.length ?? 0) - (e.reglas?.length ?? 0), seccion = (v) => { const s = leido.secciones.find((x) => x.id === v.seccion); return s ? nombreSeccion(s) : ""; };
+  const suyo = { ...e, variables: [...leido.preguntas.map((p) => p.variable), ...e.variables] };
   const PARTES = ["variables", "secciones", "indicadores", "control", "reglas", "idiomas", "repeticiones", "avisos"], entran = [r.nuevas && contar(r.nuevas, "pregunta", "preguntas"), suyos.length && contar(suyos.length, "indicador", "indicadores")].filter(Boolean).join(" y ");
-  const guardar = () => { cambiarEstudio(() => Object.fromEntries(PARTES.filter((k) => r.estudio[k]).map((k) => [k, r.estudio[k]])), entran ? `${r.nuevas + suyos.length === 1 ? "Se añadió" : "Se añadieron"} ${entran}` : "Formulario leído"); cerrar(); document.querySelector("main")?.scrollTo?.(0, 0); // lo añadido se ve desde el inicio
+  const guardar = () => { cambiarEstudio(() => ({ ...Object.fromEntries(PARTES.filter((k) => r.estudio[k]).map((k) => [k, r.estudio[k]])), ...(leido.nombre && e.nombre === SIN_NOMBRE && { nombre: leido.nombre }) }), entran ? `${r.nuevas + suyos.length === 1 ? "Se añadió" : "Se añadieron"} ${entran}` : "Formulario leído"); cerrar(); document.querySelector("main")?.scrollTo?.(0, 0); // lo añadido se ve desde el inicio
   };
   const cuentaDe = (i) => cuenta(conIndicador({ ...e, variables: [...leido.preguntas.map((p) => p.variable), ...e.variables], secciones: leido.secciones, indicadores: [i] }, i.id));
   return <section className="bloque leidas" ref={caja} tabIndex={-1} aria-label={`Formulario ${archivo}`}>
-    <div className="bloque__titulo"><h2>Formulario {archivo}</h2><p>Las que no usa un indicador quedan sin uso hasta unirlas a uno o marcarlas como cruce.</p></div>
+    <div className="bloque__titulo"><h2>{archivo === "pegado" ? "Cuestionario pegado" : `Formulario ${archivo}`}</h2><p>Las que no usa un indicador quedan sin uso hasta unirlas a uno o marcarlas como cruce.</p></div>
     {libre && <label className="casilla"><input type="checkbox" checked={codigo} onChange={(x) => usarCodigo(x.target.checked)} /><span>Usar "{leido.codigo.pregunta || leido.codigo.original}" como código del registro</span></label>}
     {porTraer.length > 0 && <><h3>Indicadores que calcula</h3><ul className="leidas__lista leidas__indicadores">{porTraer.map(({ indicador: i, avisos }) => <li key={i.id}><label className="casilla"><input type="checkbox" checked={suyos.includes(i.id)} onChange={(x) => elegirSuyos(x.target.checked ? [...suyos, i.id] : suyos.filter((y) => y !== i.id))} /><span>{i.nombre}<small>{cuentaDe(i)}</small>{avisos.map((a) => <small key={a} className="tono--medio">{a}.</small>)}</span></label></li>)}</ul><h3>Preguntas</h3></>}
-    {nuevas.length > 0 ? <ul className="leidas__lista">{nuevas.map(({ variable: v, avisos }) => <li key={v.id}><label className="casilla"><input type="checkbox" checked={elegidas.includes(v.id)} onChange={(x) => elegir(x.target.checked ? [...elegidas, v.id] : elegidas.filter((y) => y !== v.id))} /><span>{v.pregunta || nombreVariable(v)}<small>{[reglaDe(v), seccion(v)].filter(Boolean).join(", ")}</small>{avisos.map((a) => <small key={a} className="tono--medio">{a}.</small>)}</span></label></li>)}</ul> : <p>Todas sus preguntas ya están en el estándar.</p>}
+    {nuevas.length > 0 ? <ul className="leidas__lista">{nuevas.map(({ variable: v, avisos }) => <li key={v.id}><label className="casilla"><input type="checkbox" checked={elegidas.includes(v.id)} onChange={(x) => elegir(x.target.checked ? [...elegidas, v.id] : elegidas.filter((y) => y !== v.id))} /><span>{v.pregunta || nombreVariable(v)}<small>{[conRespuestas(v), seccion(v) && `Sección ${seccion(v)}`].filter(Boolean).join(". ")}</small>{saltosDe(v).length > 0 && <small>Solo si {saltosDe(v).map((c) => `"${nombreVariable(variableDe(suyo, c.v))}" es ${respuesta(suyo, c)}`).join(bastaUna(v) ? " o " : " y ")}</small>}{avisos.map((a) => <small key={a} className="tono--medio">{a}.</small>)}</span></label></li>)}</ul> : <p>Todas sus preguntas ya están en el estándar.</p>}
     {nuevas.length > 0 && nuevas.length < leido.preguntas.length && <p className="apagado">{contar(leido.preguntas.length - nuevas.length, "pregunta ya está", "preguntas ya están")} en el estándar y no cambia{leido.preguntas.length - nuevas.length === 1 ? "" : "n"}.</p>}
     {deControl.length > 0 && <><label className="casilla"><input type="checkbox" checked={conControl} onChange={(x) => traerControl(x.target.checked)} /><span>Traer {contar(deControl.length, "dato de control", "datos de control")}<small>No se calculan: {enLista(deControl.map((c) => c.pregunta))}</small></span></label>{conControl && deControl.some((c) => c.avisos.length) && <p className="tono--medio">{contar(deControl.filter((c) => c.avisos.length).length, "tenía una condición y se pedirá siempre", "tenían una condición y se pedirán siempre")}.</p>}</>}
     {leido.omitidas.length > 0 && <details><summary>No entran <span className="apagado">{leido.omitidas.length}</span></summary><ul className="leidas__fuera">{leido.omitidas.map((o, k) => <li key={k}><span>{o.nombre}</span><span className="apagado">{o.motivo}</span></li>)}</ul></details>}

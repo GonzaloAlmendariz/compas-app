@@ -6,7 +6,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, dependeDe, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
-import { AbrirXlsform, PreguntasLeidas } from "./importar.jsx";
+import { TraerPreguntas, PreguntasLeidas } from "./importar.jsx";
 import { MODELOS } from "../../../dominio/medicion/modelos.js";
 import { vistaDelMapa } from "../../../dominio/medicion/relaciones.js";
 import { useSesion } from "../../../estado/sesion.js";
@@ -157,6 +157,6 @@ const sinEmpezar = (e) => e.variables.length === 1 && e.indicadores.every((i) =>
 function Inicio({ e, a }) {
   const [archivo, abrir] = useState(null);
   if (archivo) return <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={() => abrir(null)} />;
-  return <section className="inicio-mapa" aria-labelledby="inicio-mapa"><header><h2 id="inicio-mapa">Indicadores modelo</h2><AbrirXlsform alLeer={abrir} /></header>
+  return <section className="inicio-mapa" aria-labelledby="inicio-mapa"><header><h2 id="inicio-mapa">Indicadores modelo</h2><TraerPreguntas alLeer={abrir} /></header>
     <ul>{MODELOS.map((m) => <li key={m.id}><button type="button" onClick={() => a.modelo(m.id)}><b>{m.nombre}</b><small>{m.detalle}</small></button></li>)}</ul></section>;
 }

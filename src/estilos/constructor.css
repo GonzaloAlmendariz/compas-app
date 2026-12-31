@@ -92,6 +92,7 @@
 @media (min-width: 761px) { .repetido__pie--valor { grid-template-columns: 200px minmax(0, 1fr) 200px; } }
 .nueva { display: grid; gap: var(--e-2); padding: var(--e-2); } .nueva--debajo { margin-top: var(--e-2); padding-top: var(--e-3); border-top: 1px solid var(--linea); } .nueva .boton { justify-self: start; }
 .frase__variable { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--linea-control); text-underline-offset: 4px; } .frase__variable:hover { color: var(--marca); text-decoration-color: currentColor; }
+.traer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); margin-bottom: var(--e-4); }
 .lista-opciones { display: grid; gap: var(--e-3); padding: var(--e-1) var(--e-2); } .lista-opciones textarea { resize: vertical; }
 .editor__pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e-2) var(--e-4); }
 .reglas { display: grid; gap: var(--e-2); margin-top: var(--e-6); } .reglas > .linea { justify-content: space-between; } .reglas ul { display: grid; gap: var(--e-2); }

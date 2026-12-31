@@ -45,6 +45,7 @@ const TODAS = [
   "#estandar-formulario >> .control .ranura >> text=Consentimiento",
   "#estandar-formulario >> .seccion__plegar",
   "#estandar-formulario >> text=XLSForm",
+  "#estandar-formulario >> text=Traer preguntas",
   "#estandar-formulario >> text=Idiomas >> .idiomas__barra select => qu",
   "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Litros al\") >> .definicion__mas .ranura >> .menu button:has-text(\"Tamaño del\")",
   "#estandar >> .mapa__variables button:has-text(\"Minutos de hervor\") >> .frase .ranura--mas >> .menu button:has-text(\"Según Región\") >> .ranura--union >> .menu button:has-text(\"al menos una\") >> .ranura--union",
