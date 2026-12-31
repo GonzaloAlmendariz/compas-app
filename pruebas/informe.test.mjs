@@ -103,7 +103,7 @@ test("informe: en la app, descargar, escribir un texto y conservarlo al deshacer
   const a = await abrirApp({ hash: "#entregas-informes" }); assert.match(a.texto("main"), /Faltan 7 textos/);
   await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-.*\.docx$/); assert.match(a.texto(".vigencia"), /^Vigente/);
   await a.escribir("Conclusiones", "La cifra subió"); assert.match(a.texto(".vigencia"), /^Desactualizado.*cambiaron los textos del equipo/); assert.match(a.texto("main"), /Faltan 6 textos/);
-  await a.pulsar("Presentación"); for (let i = 0; i < 40 && a.d.querySelectorAll(".lamina").length !== 21; i++) await a.espera(25); assert.equal(a.d.querySelectorAll(".lamina").length, 21); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
+  await a.pulsar("Presentación"); for (let i = 0; i < 40 && a.d.querySelectorAll(".lamina").length !== 19; i++) await a.espera(25); assert.equal(a.d.querySelectorAll(".lamina").length, 19); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
   await a.pulsar("Archivos"); assert.match(a.texto("main"), /Expediente y base de datos/); assert.equal(a.trabajo().estudio.informe.textos.conclusiones, "La cifra subió");
   assert.deepEqual(a.errores, []); a.w.close();
 });
@@ -199,8 +199,14 @@ test("informe: varios indicadores, cada uno con su unidad", () => {
   assert.deepEqual(m.indicadores[1].cruces.find((c) => c.nombre === "Región").filas.map((f) => f.nombre), ["Cumbre", "Ladera", "Laguna", "Meseta", "Quebrada", "Ribera"]); // en el orden del estándar
   const p = bienArmado(escribirInforme(m, HOY)), w = p["word/document.xml"]; assert.equal(Object.keys(p).filter((k) => /charts\/chart\d+\.xml$/.test(k)).length, 16); // el de todos los porcentajes, 1, 2, 0 y 0 preguntas, más 3 cruces en cada uno
   for (const x of m.indicadores) assert.ok(w.includes(x.indicador)); assert.match(w, /Registros en cada paso de la cuenta/); bienArmado(escribirResumen(m, HOY));
-  assert.equal(laminasDe(m, HOY).length, 20); bienArmado(escribirPresentacion(m, HOY)); // portada, tabla, barras, 3 panoramas, 4 × 3 cruces y 2 de alcance
+  assert.equal(laminasDe(m, HOY).length, 18); bienArmado(escribirPresentacion(m, HOY)); // portada, tabla, barras, 3 panoramas, el cambio por grupo, 4 × 2 de cruces, los rangos y 2 de alcance
   const [cab, ...filas] = hojasDeSeguimiento(m)[0].filas; assert.equal(filas.length, 45); assert.ok(cab.some((c) => c.v === "Cambio")); assert.equal(filas.find((f) => f[0].v === litros.indicador)[1].v, "litros"); // 12, 12, 9 y 12
+});
+test("presentación: los rangos van en una tabla, los demás límites en la lista y dos cruces breves en una lámina", () => {
+  const m = de(structuredClone(ESTUDIO_EJEMPLO)), l = laminasDe(m, HOY), t = l.flatMap((x) => x.filter((f) => f.clase === "tabla")).find((x) => JSON.stringify(x.filas).includes("por revisar"));
+  const conRango = m.limitaciones.filter((x) => /la cifra quedaría entre|la cifra no se puede acotar/.test(x)); assert.ok(conRango.length > 3); assert.deepEqual([...m.sinRangos, ...conRango].sort(), m.limitaciones.toSorted());
+  assert.equal(t.filas.slice(1).flatMap((f) => f.slice(1)).filter((c) => /\n\d+ (por revisar|sin dato)/.test(c)).length, m.indicadores.flatMap((x) => x.mediciones).filter((x) => x.pendientes).length);
+  assert.equal(l.filter((x) => x.filter((f) => f.g).length === 2).length, 4);
 });
 test("informe: indicadores incluidos y comentario de cada uno", () => {
   const e = structuredClone(ESTUDIO_EJEMPLO); e.informe = { textos: { comentario: "Del primero" } }; assert.deepEqual(de(e).indicadores.map((x) => x.comentario), ["Del primero", "", "", ""]); assert.ok(faltanTextos(e, "seguimiento").length);
@@ -273,8 +279,8 @@ test("informe: los cinco archivos juntos, cada uno con sus partes, y todos queda
 });
 test("presentación: con más de cuatro indicadores, los cruces van en las tablas que los reúnen", () => {
   const e = structuredClone(ESTUDIO_EJEMPLO); e.indicadores.push({ ...structuredClone(e.indicadores[0]), id: "i_quinto", nombre: "Quinto" }); const m = de(e), sin = informe(e, ordenar(e), HOY, ["panorama"]);
-  assert.equal(laminasDe(m, HOY).length, 13); // portada, tabla, barras, 3 panoramas, 5 indicadores y 2 de alcance
-  assert.ok(laminasDe(sin, HOY).length >= 3 + 5 * 3); assert.deepEqual(partesDe(m, "presentacion").map((p) => p.id), ["panorama"]); assert.deepEqual(partesDe(m, "presentacion", ["panorama"]).map((p) => p.id), ["panorama", "cruces"]);
+  assert.equal(laminasDe(m, HOY).length, 15); // portada, tabla, barras, 3 panoramas, el cambio por grupo, 5 indicadores, los rangos y 2 de alcance
+  assert.ok(laminasDe(sin, HOY).length >= 3 + 5 * 2); assert.deepEqual(partesDe(m, "presentacion").map((p) => p.id), ["panorama"]); assert.deepEqual(partesDe(m, "presentacion", ["panorama"]).map((p) => p.id), ["panorama", "cruces"]);
 });
 test("informe: cambiar un texto o el color sin calcular otra vez da el mismo informe", () => {
   const e = verIndicador({ ...ESTUDIO_EJEMPLO }, "i_trata"), o = ordenar(e), t = verIndicador({ ...ESTUDIO_EJEMPLO, informe: { ...ESTUDIO_EJEMPLO.informe, textos: { resumen: " Uno ", conclusiones: "Dos" }, comentarios: { i_trata: "Tres" }, aspecto: { color: "#0a5c36" } } }, "i_trata"), limpio = (x) => JSON.stringify({ ...x, panorama: x.panorama.length }); // el panorama no muestra los comentarios

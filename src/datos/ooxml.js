@@ -125,7 +125,7 @@ export function graficoCruce(c, nombres, m) {
   const n = c.filas.length, dos = nombres.length > 1, x = demas(c.filas.map((f) => f.nombre)); return { g: barrasDeCruce(c, nombres, 9, m.escala), cm: 1.2 + n * ((dos ? 1 : 0.7) + x), px: Math.round(45 + n * ((dos ? 38 : 27) + x * 38)) };
 }
 /** Gráfico de un cruce en una lámina. */
-export const graficoDeLamina = (c, nombres, m, largo) => (largo ? barrasDeCruce(c, nombres, 12, m.escala) : graficoColumnas(c, nombres, m.meta, c.filas.length > 4 ? 12 : 14, m.escala));
+export const graficoDeLamina = (c, nombres, m, largo, t = c.filas.length > 4 ? 12 : 14) => (largo ? barrasDeCruce(c, nombres, 12, m.escala) : graficoColumnas(c, nombres, m.meta, t, m.escala));
 
 /** Gráfico de una pregunta. Las respuestas únicas reparten el 100 % en una barra. Si se eligen varias, cada opción tiene la suya, en la primera y la última medición. cm y px: alto en el documento y en la vista previa. */
 export function graficoPregunta({ varias, distribucion: d }, t = 9) {

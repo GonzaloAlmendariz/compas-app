@@ -6,7 +6,7 @@ import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.j
 import { enOracion } from "../dominio/medicion/estandar.js";
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
-import { barrasDe, cifrasDePregunta, criterioDe, enPartes, tituloDePregunta, filasDeGrupos, filasDeMismos, filasDeSeguimiento, notaDeOmitidas, textoGrupos, tituloDeMismos } from "./docx.js";
+import { TITULO_CAMBIO, cambioPorGrupo, barrasDe, cifrasDePregunta, criterioDe, enPartes, tituloDePregunta, filasDeGrupos, filasDeMismos, filasDeSeguimiento, notaDeOmitidas, textoGrupos, tituloDeMismos } from "./docx.js";
 import { notaDeRedondeo } from "../dominio/medicion/notas-de-informe.js";
 import { fuenteDeImagen, tituloDeImagen } from "../dominio/medicion/imagenes.js";
 import { bytesDeImagen, logoEn, temaCompleto } from "./aspecto.js";
@@ -112,19 +112,24 @@ export function laminasDe(M, hoy) {
     titulo(s, `${tituloDePanorama(P)}${t.parte}`);
     s.tabla(64, 124, [AN - 128 - k * n, ...Array(n).fill(k)], t.filas, 58, { altoCabeza: Math.max(40, lineas * 20 + 12), fondo: t.fondo, hasta: k >= 150 ? 612 : 0 }); s.texto(64, 632, AN - 128, 36, [[[notaDePanorama(P), 14, C.tinta2]]]); pie(s, 64, `Bajo cada cifra, su base${inventados}`);
   }
+  const G = cambioPorGrupo(M);
+  if (G) for (let i = 1; i < G.filas.length; i += FILAS) { const s = nueva(), n = G.filas[0].length - 1, k = Math.min(230, Math.floor(860 / n)); titulo(s, `${TITULO_CAMBIO}${G.filas.length > FILAS + 1 ? `, ${(i - 1) / FILAS + 1} de ${Math.ceil((G.filas.length - 1) / FILAS)}` : ""}`); s.tabla(64, 124, [AN - 128 - k * n, ...Array(n).fill(k)], [G.filas[0], ...G.filas.slice(i, i + FILAS)], 72, { altoCabeza: 44, hasta: 606 }); s.texto(64, 616, AN - 128, 52, [[[G.nota, 14, C.tinta2]]]); pie(s, 64, M.estudio + inventados); }
   for (const m of L) delIndicador(M, m, { nueva, pie, titulo, inventados });
 
   const nombres = M.dos ? [M.primera.nombre, M.ultima.nombre] : [];
-  listas("Alcance de los datos", repartir([...(M.varias ? [] : [M.cuenta, ...(M.cambio === null ? [] : [`Cambio entre ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}: ${signo(M.cambio)}${M.notaCambio && ` ${M.notaCambio}`}.`])]), ...M.limitaciones].join("\n")), 1);
   const [cabRef, ...refs] = filasDeReferencias(M.referencias ?? []);
   for (let i = 0; i < refs.length; i += 6) { const s = nueva(); titulo(s, `Valores de referencia${refs.length > 6 ? `, ${i / 6 + 1} de ${Math.ceil(refs.length / 6)}` : ""}`); s.tabla(64, 124, [372, 210, 150, 160, 260], [cabRef, ...refs.slice(i, i + 6)], 72, { altoCabeza: 44, hasta: 600 }); s.texto(64, 616, AN - 128, 48, [[[NOTA_REFERENCIA, 14, C.tinta2]]]); pie(s, 64, M.estudio + inventados); }
+  // Con varios indicadores, los rangos van en una tabla y no en una oración por cifra
+  const enTabla = M.varias && L[0].mediciones.length <= 4, medidas = [...new Set(L.flatMap((m) => m.mediciones.map((x) => x.nombre)))], pendientes = enTabla ? L.filter((m) => m.porCompletar.some(Boolean)).map((m) => [m.indicador, ...medidas.map((n) => { const k = m.mediciones.findIndex((x) => x.nombre === n), x = m.porCompletar[k]; return k < 0 ? "Sin dato" : x ? `${x.rango}\n${x.falta}` : `${m.pc(m.mediciones[k].cifra)}\nCompleta`; })]) : [];
+  for (let i = 0; i < pendientes.length; i += FILAS) { const s = nueva(), k = Math.min(260, Math.floor(760 / medidas.length)); titulo(s, `Rango de cada cifra con los datos por completar${pendientes.length > FILAS ? `, ${i / FILAS + 1} de ${Math.ceil(pendientes.length / FILAS)}` : ""}`); s.tabla(64, 136, [AN - 128 - k * medidas.length, ...Array(medidas.length).fill(k)], [["Indicador", ...medidas], ...pendientes.slice(i, i + FILAS)], 76, { hasta: 610 }); s.texto(64, 626, AN - 128, 36, [[["Una cifra quedaría dentro de su rango al completar esos datos. No es un margen de error de la muestra.", 14, C.tinta2]]]); pie(s, 64, M.estudio + inventados); }
+  if (!enTabla || M.sinRangos.length) listas("Alcance de los datos", repartir([...(M.varias ? [] : [M.cuenta, ...(M.cambio === null ? [] : [`Cambio entre ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}: ${signo(M.cambio)}${M.notaCambio && ` ${M.notaCambio}`}.`])]), ...(enTabla ? M.sinRangos : M.limitaciones)].join("\n")), 1);
   // Una pregunta de evaluación con respuesta: cifras y respuesta en una lámina si caben. Si no, primero las cifras y después el texto
   for (const q of (M.evaluacion ?? []).filter((x) => x.respuesta)) {
-    const nombre = tituloDePregunta(q), t = repartir(q.respuesta, 100, 9), van = cifrasDePregunta(M, q), [cab, ...filas] = van ? filasDeSeguimiento(van) : [[]], juntas = filas.length <= 3 && t.length === 1, partes = van ? Array.from({ length: Math.ceil(filas.length / FILAS) }, (_, i) => filas.slice(i * FILAS, (i + 1) * FILAS)) : [];
+    const nombre = tituloDePregunta(q), t = repartir(q.respuesta, 100, 8), van = cifrasDePregunta(M, q), [cab, ...filas] = van ? filasDeSeguimiento(van) : [[]], juntas = filas.length <= 4 && t.length === 1, h = filas.length > 3 ? 60 : 68, partes = van ? Array.from({ length: Math.ceil(filas.length / FILAS) }, (_, i) => filas.slice(i * FILAS, (i + 1) * FILAS)) : [];
     partes.forEach((f, i) => {
       const s = nueva(), n = cab.length - 1, k = Math.min(200, Math.floor(700 / n)); titulo(s, `${nombre}${partes.length > 1 ? `, ${i + 1} de ${partes.length}` : ""}`); if (q.criterio) s.texto(64, 108, AN - 128, 24, [[[criterioDe(q), 16, C.tinta2]]]);
-      s.tabla(64, 144, [AN - 128 - k * n, ...Array(n).fill(k)], [cab, ...f], 68, { altoCabeza: 44, hasta: juntas ? 144 + 44 + f.length * 68 : 640 });
-      if (juntas) s.texto(64, 424, AN - 128, 232, t[0].map((x) => [[x, 20, C.tinta]]), { tras: 8 });
+      s.tabla(64, 144, [AN - 128 - k * n, ...Array(n).fill(k)], [cab, ...f], juntas ? h : 68, { altoCabeza: 44, hasta: juntas ? 144 + 44 + f.length * h : 640 });
+      if (juntas) s.texto(64, 212 + f.length * h, AN - 128, 444 - f.length * h, t[0].map((x) => [[x, 20, C.tinta]]), { tras: 8 });
       pie(s, 64, `Bajo cada cifra, su base${q.nota && `. ${q.nota.replace(/\.$/, "")}`}${inventados}`);
     });
     if (!van || !juntas) listas(nombre, repartir(q.respuesta), 0);
@@ -160,11 +165,15 @@ function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
   };
   const conPanel = (nombre, alto, g, texto, nota, largo) => { const l = nueva(); panel(l); l.texto(440, 46, 380, 28, [[[nombre, 23, C.tinta, 1]]], { ancla: "ctr" }); leyenda(l, 50, largo); l.grafico(436, 96, 792, alto, g, texto); if (nota) l.texto(440, 96 + alto + 8, 784, 672 - 104 - alto, [[[nota, 14, C.tinta2]]]); pie(l, 440, baseTexto); };
   if (m.mediciones.length > 2) { const l = nueva(); panel(l); l.texto(440, 46, 780, 28, [[["Evolución", 23, C.tinta, 1]]], { ancla: "ctr" }); l.grafico(436, 96, 792, 508, graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 14, m.escala), m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")); l.texto(440, 612, 784, 50, [[[`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`, 14, C.tinta2]]]); pie(l, 440, baseTexto); }
-  const cruces = m.cruces.filter((c) => !soloEnTabla(M, c));
-  for (const c of cruces) for (const x of enPartes(c, enBarras(c) ? 8 : MAX)) {
+  const cruces = m.cruces.filter((c) => !soloEnTabla(M, c)), leida = (x) => `${x.nombre}. ${x.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, basesDe = (x, en) => bases(x.filas.map((f) => [f.nombre, f.valores.map((v) => v.conDato).join(" y ")]), `Base${en}`);
+  // Dos cruces con pocas categorías de nombre corto comparten lámina
+  const breves = M.varias ? cruces.filter((c) => c.filas.length <= 3 && c.filas.every((f) => f.nombre.length <= 16)) : [], par = breves.length > 1 ? breves.slice(0, 2) : [];
+  for (const c of cruces) if (c === par[0]) {
+    const l = nueva(); panel(l); leyenda(l, 50); const en = m.dos ? ` en ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}` : "";
+    par.forEach((x, k) => { const n = par.map((y) => y.filas.length), w = Math.round((768 * n[k]) / (n[0] + n[1])), z = k ? 1228 - w : 436; l.texto(z + 4, 92, w - 8, 28, [[[x.nombre, 21, C.tinta, 1]]], { ancla: "ctr" }); l.grafico(z, 128, w, 470, graficoDeLamina(x, nombres, m, false, 12), leida(x)); l.texto(z + 4, 606, w - 8, 60, [[[`${basesDe(x, en)}.`, 14, C.tinta2]]]); }); pie(l, 440, baseTexto);
+  } else if (c !== par[1]) for (const x of enPartes(c, enBarras(c) ? 8 : MAX)) {
     const largo = enBarras(c);
-    conPanel(x.nombre, 508, graficoDeLamina(x, nombres, m, largo), `${x.nombre}. ${x.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`,
-      `${bases(x.filas.map((f) => [f.nombre, f.valores.map((v) => v.conDato).join(" y ")]), `Base${m.dos ? ` en ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}` : ""}`)}.`, largo);
+    conPanel(x.nombre, 508, graficoDeLamina(x, nombres, m, largo), leida(x), `${basesDe(x, m.dos ? ` en ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}` : "")}.`, largo);
   }
   if (!cruces.length && m.mediciones.length < 3 && (M.varias || !m.preguntas.length)) { const l = nueva(); panel(l); l.texto(440, 96, 784, 420, [...m.oraciones, m.cuenta].map((x) => [[x, 26, C.tinta]]), { tras: 16 }); pie(l, 440, baseTexto); }
   if (M.varias) return;

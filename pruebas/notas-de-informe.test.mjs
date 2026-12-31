@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
-import { escribirInforme } from "../src/datos/docx.js";
+import { cambioPorGrupo, escribirInforme } from "../src/datos/docx.js";
 import { informe } from "../src/dominio/medicion/informe.js";
-import { cambioPorRedondeo, notaDeRedondeo, preguntasSinRepetir } from "../src/dominio/medicion/notas-de-informe.js";
+import { cambioPorRedondeo, detalleEnAnexo, limitesAparte, notaDeRedondeo, preguntasSinRepetir } from "../src/dominio/medicion/notas-de-informe.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO as E } from "../src/ejemplo/estudio.js";
 
@@ -23,4 +23,14 @@ test("en el Word, una pregunta de dos indicadores tiene un solo gráfico y la pr
   const t = strFromU8(unzipSync(escribirInforme(M, "2026-12-31"))["word/document.xml"]).replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "");
   const p = M.indicadores[0].preguntas[0].pregunta; assert.equal(t.split("\n").filter((x) => /^Gráfico \d+\./.test(x) && x.endsWith(`. ${p}`)).length, 2); // en el índice y sobre el gráfico
   assert.ok(t.replaceAll("&quot;", '"').includes(`Las respuestas a "${p}" están en la parte de "${M.indicadores[0].indicador}".`)); assert.match(t, /^Tabla 1\. Indicadores del estudio$/m);
+});
+test("cambio por grupo: el cambio de cada uno, la diferencia y su rango", () => {
+  const pc = (x) => `${x.toFixed(1)} %`, g = (nombre, a, b) => ({ nombre, antes: { cifra: a }, despues: { cifra: b }, cambio: { valor: b - a } }), uno = { id: "a", indicador: "Uno", pct: true, unidad: "", pc, primera: { nombre: "Línea base" }, ultima: { nombre: "Cierre" }, grupos: { filas: [g("Con", 40, 60), g("Sin", 50, 55)], entre: { valor: 15, minimo: 10, maximo: 18 } } };
+  const M = { varias: true, indicadores: [uno, { ...uno, id: "b", grupos: null }] }, { filas, nota } = cambioPorGrupo(M); assert.deepEqual(filas, [["Indicador", "Con", "Sin", "Diferencia"], ["Uno", "+20.0\n40.0 % a 60.0 %", "+5.0\n50.0 % a 55.0 %", "+15.0\nDe +10.0 a +18.0"]]); assert.match(nota, /no demuestra qué la causó/);
+  assert.equal(cambioPorGrupo({ ...M, varias: false }), null); assert.equal(cambioPorGrupo({ varias: true, indicadores: [{ ...uno, grupos: { filas: [1, 2, 3, 4, 5].map((n) => g(`G${n}`, 1, 2)), entre: null } }] }), null);
+});
+test("detalle en anexos: con varios indicadores, sus tablas salen de la página de cada uno y nada se pierde", () => {
+  const e = structuredClone(E), M = informe(e, ordenar(e), "2026-12-31"), t = strFromU8(unzipSync(escribirInforme(M, "2026-12-31"))["word/document.xml"]).replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "").replaceAll("&quot;", '"'), fin = t.indexOf("\nLimitaciones\n", t.indexOf("\nMetodología\n", t.indexOf("\nMetodología\n") + 1));
+  assert.ok(fin > 0); assert.ok(!/\n(Efecto de cada fuente en la cifra|Comparación entre grupos)\n/.test(t.slice(0, fin))); for (const m of M.indicadores) { assert.ok(t.includes(`\nAnexo. ${m.indicador}\n`, fin)); assert.ok(t.includes(detalleEnAnexo(M, m))); assert.ok(limitesAparte(m).every((x) => t.includes(x))); }
+  assert.equal(t.slice(fin).split("\nComparación entre grupos\n").length - 1, 4); assert.match(detalleEnAnexo(M, M.indicadores[0]), /^La comparación entre grupos, el efecto .* están en "Anexo\. Hogares que tratan el agua que beben"\.$/);
 });

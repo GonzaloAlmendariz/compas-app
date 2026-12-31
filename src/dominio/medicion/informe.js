@@ -16,6 +16,7 @@ import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion,
 import { cambio as cambioInformada, contraste, informadasDe } from "./informadas.js";
 import { notasDe, RELACION } from "./notas.js";
 import { TIPOS_MUESTRA, NOTA_CAMBIO, intervalo, intervaloDelCambio, muestraDe, muestreoEnTexto, notaDeMuestra, seleccionEnTexto } from "./muestra.js";
+import { limitesAparte } from "./notas-de-informe.js";
 import { huellaDeImagen, imagenesDelEquipo } from "./imagenes.js";
 import { oracionesDe } from "./oraciones.js";
 import { conSustento, recomendacionesDe } from "./recomendaciones.js";
@@ -145,7 +146,7 @@ function resultado(e, orden, quitar, fuera) {
   const lista = preguntasDelIndicador(e).map((v) => enunciado(e, v)), escala = escalaDe(e, i, [meta, ...ms.map((m) => m.cifra), ...cruces.flatMap((c) => c.filas.flatMap((x) => x.todos.map((v) => v.cifra)))]);
   return {
     id: i.id, indicador: nombre, clase: i.tipo, mediana: Boolean(i.mediana), es, pct, unidad, baja, escala, pc, con, metaTexto, base: (v, n = "") => (es ? `${v.si} de ${v.conDato}${n && ` ${n}`}` : n1(v.conDato, uno, varios)), notaCambio: pct ? "puntos porcentuales" : i.tipo === "promedio" ? unidad : "", uno, varios,
-    cuenta: `${cuenta(e)}.`, meta, mediciones: ms, primera: a, ultima: b, dos, cambio, intervaloCambio, avance: logro, estadoMeta, comparacion, cruces, porCruce, oraciones, limites, rangoTexto: (m) => (acota(m) ? `entre ${pc(m.minimo)} y ${pc(m.maximo)}` : "sin poder acotar la cifra"),
+    cuenta: `${cuenta(e)}.`, meta, mediciones: ms, primera: a, ultima: b, dos, cambio, intervaloCambio, avance: logro, estadoMeta, comparacion, cruces, porCruce, oraciones, limites, porCompletar: ms.map((m) => (m.pendientes ? { falta: loQueFalta(m), rango: acota(m) ? `De ${pc(m.minimo)} a ${pc(m.maximo)}` : "No se puede acotar" } : null)), rangoTexto: (m) => (acota(m) ? `entre ${pc(m.minimo)} y ${pc(m.maximo)}` : "sin poder acotar la cifra"),
     notas: fuera.has("notas") ? [] : citas(e, i.id, quitar), grupos, mismos: comparable && !fuera.has("mismos") ? mismosCasos(e, orden, a, b, pc) : null, decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length }, preguntas, pregunta: preguntas[0]?.pregunta ?? "", distribucion: preguntas[0]?.distribucion ?? [],
     porFuente, pasos: de.length ? { mediciones: ms.map((m) => m.nombre), filas: de[0].map((p, k) => [nombrePaso(p), ...de.map((x) => x[k].n)]) } : null,
     definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e)}.`], [lista.length > 1 ? "Preguntas" : "Pregunta", lista.join("\n")], ["Meta", metaTexto], ["Definición", !f ? "No se fijó" : cambios[0] === "indicador añadido" ? "Se añadió después de fijar las demás" : `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}`]],
@@ -154,8 +155,9 @@ function resultado(e, orden, quitar, fuera) {
 }
 
 /** Límites de todos los indicadores. Uno que se repite se dice una vez, con los indicadores a los que toca. */
-function juntas(l) {
-  const m = new Map(); for (const x of l) for (const t of x.limites) m.set(t, [...(m.get(t) ?? []), x.indicador]);
+function juntas(l, sinRangos) {
+  // Los primeros límites de cada indicador son los rangos de sus mediciones con datos por completar
+  const m = new Map(); for (const x of l) for (const t of sinRangos ? limitesAparte(x) : x.limites) m.set(t, [...(m.get(t) ?? []), x.indicador]);
   return [...m].map(([t, n]) => (n.length === l.length ? t : `${enLista(n)}. ${t}`));
 }
 /** Los grupos en la primera medición, con los indicadores del informe, y los casos que no llegaron a la última. null si no hay nada que decir. */
@@ -228,7 +230,7 @@ export function informe(e, orden, hoy = "", sin = []) {
   const efecto = { conEfecto: fuera.has("decisiones") ? [] : l.flatMap((m) => m.decisiones.conEfecto), total: l.reduce((n, m) => n + m.decisiones.total, 0) };
   return conTextos({
     evaluacion: fuera.has("evaluacion") ? null : [], referencias: fuera.has("referencias") ? null : [],
-    ...l[0], indicadores: l, varias: l.length > 1, generales, limitaciones: [...juntas(l), ...generales], decisiones: efecto, informadas: fuera.has("informadas") ? [] : antes, panorama: fuera.has("panorama") ? [] : panorama(l, ms.at(-1)), inicio: fuera.has("inicio") ? null : inicio,
+    ...l[0], indicadores: l, varias: l.length > 1, generales, limitaciones: [...juntas(l), ...generales], sinRangos: [...juntas(l, true), ...generales], decisiones: efecto, informadas: fuera.has("informadas") ? [] : antes, panorama: fuera.has("panorama") ? [] : panorama(l, ms.at(-1)), inicio: fuera.has("inicio") ? null : inicio,
     muestreo: hayError ? { cifras: notaDeMuestra(muestra, varios, sinError), nota: `${notaDeMuestra(muestra, varios, sinError)}${l.some((m) => m.cambio !== null) ? ` ${NOTA_CAMBIO}` : ""}` } : null,
     seleccion: seleccionEnTexto(muestra, varios), estudio: e.nombre, tipoBase: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`, ejemplo: Boolean(e.ejemplo),
     tecnica: fichaTecnica(e, orden, ms, muestra, quitar), fechas: quitar(periodosEnTexto(e, MEDICIONES.filter((q) => e.fuentes.some((x) => x.medicion === q.id)))),

@@ -2,9 +2,9 @@
 import { tablaDeRecomendaciones } from "../../dominio/medicion/recomendaciones.js";
 import { filasDeReferencias, NOTA_REFERENCIA } from "../../dominio/medicion/referencias.js";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { barrasDe, piezaDeBarras, cifrasDePregunta, criterioDe, tituloDePregunta, NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_FUENTES, NOTA_INFORMADAS, NOTA_INICIO, fijadosEnTexto, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMuestreo, filasDeMismos, filasDeSeguimiento, filasPorFuente, hayAvance, masEfecto, notaDeOmitidas, porBase, repartirCruces, resumenDe, soloRepite, tablaInformadas, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
+import { TITULO_CAMBIO, cambioPorGrupo, barrasDe, piezaDeBarras, cifrasDePregunta, criterioDe, tituloDePregunta, NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_FUENTES, NOTA_INFORMADAS, NOTA_INICIO, fijadosEnTexto, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMuestreo, filasDeMismos, filasDeSeguimiento, filasPorFuente, hayAvance, masEfecto, notaDeOmitidas, porBase, repartirCruces, resumenDe, soloRepite, tablaInformadas, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "../../datos/panorama.js";
-import { notaDeRedondeo, preguntasSinRepetir } from "../../dominio/medicion/notas-de-informe.js";
+import { detalleEnAnexo, limitesAparte, notaDeRedondeo, preguntasSinRepetir, tituloDeAnexo } from "../../dominio/medicion/notas-de-informe.js";
 import { enLugar, fuenteDeImagen, tituloDeImagen } from "../../dominio/medicion/imagenes.js";
 import { colorLegible, urlDeImagen, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta, notaPregunta } from "../../datos/ooxml.js";
@@ -43,8 +43,18 @@ export function Indice() {
   return <nav ref={nav} className="impreso__indice" aria-label="Índice del informe" hidden={titulos.length < 4}><p>Índice</p><ol>{titulos.map((t, i) => <li key={i}><a href={`#parte-${i + 1}`} onClick={(x) => llevar(x, i)}>{t}</a></li>)}</ol></nav>;
 }
 
+/** Efecto de cada fuente, pasos de la cuenta y los mismos casos. Con varios indicadores van en el anexo. */
+function Detalle({ m }) {
+  const nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], mismos = m.mismos && filasDeMismos(m, nombres);
+  return <>
+    {m.grupos && <><h4>Comparación entre grupos</h4><Tabla filas={[["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)]} />{textoGrupos(m) && <p className="nota">{textoGrupos(m)}</p>}</>}
+    {m.porFuente.length > 0 && <><h4>Efecto de cada fuente en la cifra</h4><Tabla filas={filasPorFuente(m)} />{soloRepite(m) && <p className="nota">{NOTA_FUENTES}</p>}</>}
+    {m.pasos && <><h4>Registros en cada paso de la cuenta</h4><Tabla filas={[["Paso", ...m.pasos.mediciones], ...m.pasos.filas]} /></>}
+    {mismos && <><h4>{tituloDeMismos(m)}</h4>{mismos.casos && <Tabla filas={mismos.casos} />}<Tabla filas={mismos.cifras} />{m.mismos.solos.map((t) => <p key={t} className="nota">{t}</p>)}</>}
+  </>;
+}
 function DelIndicador({ M, m, varias }) {
-  const { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], mismos = m.mismos && filasDeMismos(m, nombres);
+  const { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre];
   return (
     <section className="pagina"><h3>{m.indicador}</h3>
       <div className="impreso__cifras">{cifras.map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota || "\u00a0"}</span></p>)}</div>
@@ -54,12 +64,10 @@ function DelIndicador({ M, m, varias }) {
       <div className="impreso__cruces">{repartirCruces(m.cruces).flatMap((f) => f.map((c) => <div key={c.nombre} className={f.length > 1 ? "" : "ancha"}><h4>{c.nombre}</h4><Figura g={graficoCruce(c, nombres, m).g} w={f.length > 1 ? 306 : 642} h={graficoCruce(c, nombres, m).px} texto={c.filas.map((x) => `${x.nombre}: ${x.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")} /><p className="nota">{porBase(m, c)}</p></div>))}</div>
       <div className="impreso__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>
       <h4>Comentario</h4><Texto t={m.comentario} id="comentario" />
-      {varias && m.limites.length > 0 && <><h4>Límites de esta cifra</h4><Lista de={m.limites} /></>}
-      {m.grupos && <><h4>Comparación entre grupos</h4><Tabla filas={[["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)]} />{textoGrupos(m) && <p className="nota">{textoGrupos(m)}</p>}</>}
-      {m.porFuente.length > 0 && <><h4>Efecto de cada fuente en la cifra</h4><Tabla filas={filasPorFuente(m)} />{soloRepite(m) && <p className="nota">{NOTA_FUENTES}</p>}</>}
-      {m.pasos && <><h4>Registros en cada paso de la cuenta</h4><Tabla filas={[["Paso", ...m.pasos.mediciones], ...m.pasos.filas]} /></>}
-      {mismos && <><h4>{tituloDeMismos(m)}</h4>{mismos.casos && <Tabla filas={mismos.casos} />}<Tabla filas={mismos.cifras} />{m.mismos.solos.map((t) => <p key={t} className="nota">{t}</p>)}</>}
+      {varias && limitesAparte(m).length > 0 && <><h4>Límites de esta cifra</h4><Lista de={limitesAparte(m)} /></>}
+      {!varias && <Detalle m={m} />}
       {m.notas.length > 0 && <><h4>{NOTAS_CUALITATIVAS}</h4>{m.notas.map((n, i) => <blockquote key={i} className="impreso__junto"><p>{n.texto}</p><footer>{n.origen}. {n.relacion}.</footer></blockquote>)}</>}
+      {detalleEnAnexo(M, m) && <p className="nota">{detalleEnAnexo(M, m)}</p>}
     </section>
   );
 }
@@ -73,7 +81,7 @@ function GruposAlInicio({ m }) {
 
 /** m: objeto de informe() */
 export function Impreso({ m, hoy }) {
-  const t = m.textos, recs = tablaDeRecomendaciones(m.recomendaciones), L = m.indicadores, porcentajes = barrasDe(m), barras = porcentajes && piezaDeBarras(porcentajes), propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
+  const t = m.textos, porGrupo = cambioPorGrupo(m), recs = tablaDeRecomendaciones(m.recomendaciones), L = m.indicadores, porcentajes = barrasDe(m), barras = porcentajes && piezaDeBarras(porcentajes), propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
   return (
     <article className={`impreso${m.numerar ? " impreso--numerado" : ""}`} style={{ ...tonos(m.aspecto), ...propia }}>
       <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2>{L.map((x) => <p key={x.id}>{x.indicador}</p>)}{m.creditos.length > 1 && m.creditos.map((x) => <p key={x}>{x}</p>)}<p>{[m.creditos.length > 1 ? "" : m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
@@ -88,6 +96,7 @@ export function Impreso({ m, hoy }) {
         {m.muestreo && <><h4>Error de muestreo</h4><Tabla filas={filasDeMuestreo(m)} /><p className="nota">{m.muestreo.nota}</p></>}</section>
       {m.panorama.map((P, k) => <section key={P.id} className={k ? undefined : "pagina"}><h3>{tituloDePanorama(P)}</h3>{tablasDePanorama(P).map((x, i) => <Tabla key={i} filas={x.filas} fondo={x.fondo} />)}<p className="nota">{notaDePanorama(P)}</p></section>)}
       {m.inicio && <GruposAlInicio m={m} />}
+      {porGrupo && <section><h3>{TITULO_CAMBIO}</h3><Tabla filas={porGrupo.filas} /><p className="nota">{porGrupo.nota}</p></section>}
       {L.map((x) => <DelIndicador key={x.id} M={m} m={x} varias={m.varias} />)}
       {m.evaluacion?.length > 0 && <section className="pagina"><h3>Preguntas de evaluación</h3>{m.evaluacion.map((q) => <div key={q.id}><h4>{tituloDePregunta(q)}</h4>{q.criterio && <p className="nota">{criterioDe(q)}</p>}{q.van.length > 0 && <Tabla filas={filasDeSeguimiento(cifrasDePregunta(m, q))} />}{q.nota && <p className="nota">{q.nota}</p>}<Texto t={q.respuesta} nombre="respuesta" /></div>)}</section>}
       <section className="pagina"><h3>Limitaciones</h3>{m.varias && <p className="nota">Las que afectan a una sola cifra están en la parte de su indicador.</p>}<Lista de={m.varias ? m.generales : m.limitaciones} /><Texto t={t.limitaciones} id="limitaciones" /></section>
@@ -95,6 +104,7 @@ export function Impreso({ m, hoy }) {
       {enLugar(m, "anexo").length > 0 && <section className="pagina"><h3>Anexo. Imágenes</h3><Imagenes m={m} lugar="anexo" /></section>}
       {m.variables.length > 0 && <section className="pagina"><h3>Anexo. Preguntas y valores</h3><p className="nota">La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.</p><Tabla anchos={[18, 27, 27, 28]} filas={[["Variable", "Pregunta", "Valores", "Uso"], ...m.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])]} /></section>}
       {m.completitud && <section><h3>Anexo. Datos por pregunta</h3><p>{m.completitud.nota}</p><Tabla filas={m.completitud.filas} /></section>}
+      {L.filter((x) => detalleEnAnexo(m, x)).map((x, i) => <section key={x.id} className={i ? undefined : "pagina"}><h3>{tituloDeAnexo(x)}</h3><Detalle m={x} /></section>)}
       {m.informadas.length > 0 && <section><h3>Anexo. Cifras informadas antes</h3><p>{NOTA_INFORMADAS}</p><Tabla filas={tablaInformadas(m)} /></section>}
       {m.decisiones.conEfecto.length > 0 && <section><h3>Anexo. Decisiones con efecto en la cifra</h3><p>{textoDecisiones(m)}</p><Tabla filas={[[m.varias ? "Indicador" : "Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...masEfecto(m).map((x) => [m.varias ? `${x.indicador}\n${x.medicion}` : x.medicion, x.nombre + (x.fuente ? `\n${x.fuente}` : ""), x.elegido, x.registros, x.otra])]} /></section>}
     </article>

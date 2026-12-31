@@ -7,7 +7,7 @@ import { redondear } from "../dominio/util.js";
 import { loQueFalta } from "../dominio/medicion/indicador.js";
 import { enLista, MEDICIONES } from "../dominio/medicion/estandar.js";
 import { TEXTOS, intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
-import { notaDeRedondeo, preguntasSinRepetir } from "../dominio/medicion/notas-de-informe.js";
+import { detalleEnAnexo, limitesAparte, notaDeRedondeo, preguntasSinRepetir, tituloDeAnexo } from "../dominio/medicion/notas-de-informe.js";
 import { enLugar, fuenteDeImagen, tituloDeImagen } from "../dominio/medicion/imagenes.js";
 import { bytesDeImagen, logoEn, temaCompleto } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
@@ -140,6 +140,17 @@ export function textoGrupos(m) {
 }
 const gruposDe = (m, nombres) => (m.grupos ? [h2("Comparación entre grupos"), tabla([2838, 1700, 1700, 1500, 1900], [["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)], { cabeza: 1 }), ...(textoGrupos(m) ? [p(r(textoGrupos(m), { s: 9.5, c: C.tinta2 }), { antes: 120 })] : [])] : []);
 
+/** Con varios indicadores, el cambio de cada grupo en una sola tabla y, con dos grupos, su diferencia. null si no hay grupos o son más de cuatro. La primera fila es la cabecera. */
+export function cambioPorGrupo(M) {
+  const con = M.varias ? M.indicadores.filter((m) => m.grupos) : [], nombres = [...new Set(con.flatMap((m) => m.grupos.filas.map((g) => g.nombre)))]; if (!con.length || nombres.length > 4) return null;
+  const dos = nombres.length === 2, celda = (m, n) => { const g = m.grupos.filas.find((x) => x.nombre === n); return g?.cambio ? `${signo(g.cambio.valor)}\n${m.pc(g.antes.cifra)} a ${m.pc(g.despues.cifra)}` : "Sin dato"; };
+  const diferencia = ({ grupos: { entre: x } }) => (!x ? "Sin dato" : `${signo(x.valor)}\n${x.minimo === null ? "Sin poder acotar" : x.maximo - x.minimo < 0.05 ? "No falta ningún dato" : `De ${signo(x.minimo)} a ${signo(x.maximo)}`}`);
+  return { filas: [["Indicador", ...nombres, ...(dos ? ["Diferencia"] : [])], ...con.map((m) => [m.indicador + (m.unidad ? `\n${m.unidad}` : ""), ...nombres.map((n) => celda(m, n)), ...(dos ? [diferencia(m)] : [])])],
+    nota: `Cambio entre ${con[0].primera.nombre.toLowerCase()} y ${con[0].ultima.nombre.toLowerCase()}${con.some((m) => m.pct) ? ", en puntos si el indicador es un porcentaje" : ""}.${dos ? ` La diferencia es el cambio de "${nombres[0]}" menos el de "${nombres[1]}", y debajo va su rango con los datos que faltan. Describe los datos y no demuestra qué la causó.` : ""}` };
+}
+export const TITULO_CAMBIO = "Cambio por grupo";
+const cambioDe = (M) => { const x = cambioPorGrupo(M), n = x && x.filas[0].length - 1, k = x && Math.min(2100, Math.floor(6800 / n)); return x ? [h1(TITULO_CAMBIO), tabla([ANCHO - k * n, ...Array(n).fill(k)], x.filas, { cabeza: 1 }), p(r(x.nota, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : []; };
+
 /** Tablas de los casos que están en ambas mediciones: cuántos cambiaron y la cifra solo con ellos. La primera fila es la cabecera. */
 export function filasDeMismos(m, nombres) {
   const { casos, cifras } = m.mismos, par = (x) => (x.cifra === null ? "Sin dato" : `${m.pc(x.cifra)}\n${m.base(x)}`);
@@ -206,7 +217,10 @@ const barrasEn = (d, b) => { if (!b) return []; const x = piezaDeBarras(b); retu
 export function escribirInforme(M, hoy) {
   const d = piezas(M), { equipo } = d, L = M.indicadores;
   const definicion = (m) => tabla([2200, ANCHO - 2200], m.definicion.map(([k, v]) => [p(r(k, { b: 1, s: 9.5 }), { despues: 0 }), k === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v]));
-  const paginas = L.map((m) => { const x = d.de(m); return [nuevaPagina(m.indicador), x.cabecera(), x.evolucion(), x.respuestas(), ...(m.cruces.length ? [x.leyenda] : []), ...x.filasDeCruces.map((_, i) => filaDe(x, i)), x.pie(), h2("Comentario"), x.comentario(), ...(M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : []), ...gruposDe(m, x.nombres), x.fuentes(), x.pasos(), ...mismosDe(m, x.nombres), ...(m.notas.length ? [h2(NOTAS_CUALITATIVAS), ...m.notas.flatMap((n) => [p(r(n.texto), { despues: 20, junto: 1 }), p(r(`${n.origen}. ${n.relacion}.`, { c: C.tinta2, s: 9.5 }))])] : [])].join(""); });
+  // Con varios indicadores, las tablas de detalle van en un anexo: la parte de cada uno queda con sus cifras, su comentario y sus límites
+  const detalle = (m, x) => [...gruposDe(m, x.nombres), x.fuentes(), x.pasos(), ...mismosDe(m, x.nombres)];
+  const paginas = L.map((m) => { const x = d.de(m); return [nuevaPagina(m.indicador), x.cabecera(), x.evolucion(), x.respuestas(), ...(m.cruces.length ? [x.leyenda] : []), ...x.filasDeCruces.map((_, i) => filaDe(x, i)), x.pie(), h2("Comentario"), x.comentario(), ...(M.varias && limitesAparte(m).length ? [h2("Límites de esta cifra"), ...limitesAparte(m).map((t) => p(t, { lista: 1 }))] : []), ...(M.varias ? [] : detalle(m, x)), ...(m.notas.length ? [h2(NOTAS_CUALITATIVAS), ...m.notas.flatMap((n) => [p(r(n.texto), { despues: 20, junto: 1 }), p(r(`${n.origen}. ${n.relacion}.`, { c: C.tinta2, s: 9.5 }))])] : []), ...(detalleEnAnexo(M, m) ? [p(r(detalleEnAnexo(M, m), { c: C.tinta2, s: 9.5 }), { antes: 160 })] : [])].join(""); });
+  const anexos = L.filter((m) => detalleEnAnexo(M, m)).flatMap((m, i) => [(i ? h1 : nuevaPagina)(tituloDeAnexo(m)), ...detalle(m, d.de(m))]);
   const cuerpo = [
     logo(M, 7, 2.4, 0), p(r(M.tipo, { c: C.marca, b: 1, s: 12 }), { antes: M.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(M.estudio), { estilo: "Ttulo" }), ...L.slice(0, 8).map((m, i, l) => p(r(m.indicador, { c: C.tinta2, s: M.varias ? 12 : 14 }), { despues: i === l.length - 1 ? 900 : 60 })),
     ...M.creditos.map((x) => p(r(x, { s: 11 }), { despues: 40 })), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(M.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
@@ -215,7 +229,7 @@ export function escribirInforme(M, hoy) {
     h1("Metodología"), h2("Ficha técnica"), definicion({ ...M, definicion: M.tecnica }), ...L.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
     h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), ...(M.seleccion ? [p(M.seleccion)] : []), equipo("campo"), imagenesEn(M, "campo"), ...(M.muestreo ? [h2("Error de muestreo"), muestreoDe(M)] : []),
     ...panoramaDe(M),
-    ...inicioDe(M),
+    ...inicioDe(M), ...cambioDe(M),
     ...paginas,
     ...evaluacionDe(M),
     ...(M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: C.tinta2, s: 9.5 }))] : [h1("Limitaciones")]), ...(M.varias ? M.generales : M.limitaciones).map((x) => p(x, { lista: 1 })), equipo("limitaciones"),
@@ -224,6 +238,7 @@ export function escribirInforme(M, hoy) {
     ...(M.variables.length ? [nuevaPagina("Anexo. Preguntas y valores"), tabla([1700, 2800, 2400, 2738], [["Variable", "Pregunta", "Valores", "Uso"], ...M.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
     p(r("La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.", { c: C.tinta2, s: 9.5 }), { antes: 160 })] : []),
     ...(M.completitud ? [h1("Anexo. Datos por pregunta"), p(r(M.completitud.nota), { junto: 1 }), tabla([ANCHO - 1900 * (M.completitud.filas[0].length - 1), ...M.completitud.filas[0].slice(1).map(() => 1900)], M.completitud.filas, { cabeza: 1 })] : []),
+    ...anexos,
     ...(M.informadas.length ? [h1("Anexo. Cifras informadas antes"), p(r(NOTA_INFORMADAS), { junto: 1 }), tabla([2700, 2300, 1100, 1100, 2438], tablaInformadas(M), { cabeza: 1 })] : []),
     ...(M.decisiones.conEfecto.length ? [h1("Anexo. Decisiones con efecto en la cifra"), p(r(textoDecisiones(M)), { junto: 1 }), tabla(M.varias ? [2938, 2200, 1700, 1100, 1700] : [1500, 2500, 2338, 1200, 2100], [[M.varias ? "Indicador" : "Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...masEfecto(M).map((x) => [M.varias ? `${x.indicador}\n${x.medicion}` : x.medicion, x.nombre + (x.fuente ? `\n${x.fuente}` : ""), x.elegido, x.registros, x.otra])], { cabeza: 1 })] : []),
   ].join("");
