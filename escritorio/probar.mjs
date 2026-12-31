@@ -52,7 +52,7 @@ try {
   await paso("abrir el mismo archivo trae los cambios que le faltan", async () => { await c.responder([elegir(uno)]); await c.menu("Archivo", "Abrir..."); assert.match(await c.titulo(), /^\*Huertos del norte/); });
   await paso("cerrar guardando pasa el cambio al archivo", async () => { await c.responder([boton(0)]); await c.cerrar(); assert.equal(leer(uno).estudio.nombre, "Huertos del norte"); });
   await paso("un cierre forzado no pierde lo escrito", async () => {
-    c = await abrir(); await nombrar(c.p, "Huertos de la costa"); const p = c.app.process(); await Promise.all([new Promise((r) => p.once("exit", r)), p.kill("SIGKILL")]); await new Promise((r) => setTimeout(r, 1500)); // el sistema tarda en soltar los archivos
+    c = await abrir(); await nombrar(c.p, "Huertos de la costa"); const p = c.app.process(); await Promise.all([new Promise((r) => p.once("exit", r)), process.platform === "win32" ? execSync(`taskkill /F /T /PID ${p.pid}`) : p.kill("SIGKILL")]); await new Promise((r) => setTimeout(r, 1500)); // el sistema tarda en soltar los archivos
     c = await abrir(); assert.match(await c.titulo(), /^\*Huertos de la costa/);
   });
   await paso("si otra persona cambió el archivo, se avisa antes de reemplazarlo", async () => {
