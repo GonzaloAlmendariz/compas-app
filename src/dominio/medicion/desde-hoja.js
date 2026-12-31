@@ -72,17 +72,21 @@ export function proponerColumnas(hoja, buscarPersonales = clasesEn) {
   return out.map(({ k, personal, unicos, deFila, descarta, deFecha, ...c }) => ({ ...c, aviso: c.clase === "codigo" ? "" : c.aviso, usar: Boolean(c.clase) && (c.clase === "codigo" || (!descarta && (!deFecha || varias))) }));
 }
 
-export function faltaEnColumnas(cols) {
+/** auto: sin una columna que identifique, cada registro recibe un código al cargar. */
+export function faltaEnColumnas(cols, auto = false) {
   const usan = cols.filter((c) => c.usar), ids = usan.filter((c) => c.clase === "codigo");
-  if (!ids.length) return "Falta elegir la columna que identifica cada registro";
+  if (!ids.length && !auto) return "Falta elegir la columna que identifica cada registro";
   if (ids.length > 1) return "Solo una columna puede identificar el registro";
   if (usan.some((c) => !limpio(c.nombre))) return "Una variable no tiene nombre";
-  return usan.length < 2 ? "Falta elegir al menos una variable más" : "";
+  return usan.length < (ids.length ? 2 : 1) ? "Falta elegir al menos una variable más" : "";
 }
+
+/** El código de un registro que nadie escribe. */
+export const CODIGO_AUTO = { id: "codigo", uso: "identificacion", clase: "codigo", nombre: "Código", pregunta: "", ayuda: "", prefijo: "", cifras: 0, auto: true };
 
 /** Variables del estándar y, para la fuente, qué columna del archivo corresponde a cada una. */
 export function variablesDesde(cols) {
-  const usados = [], columnas = {};
+  const sinCodigo = !cols.some((c) => c.usar && c.clase === "codigo"), usados = sinCodigo ? ["codigo"] : [], columnas = {};
   const variables = [...cols.filter((c) => c.usar)].sort((a, b) => (b.clase === "codigo") - (a.clase === "codigo")).map((c) => {
     let id = idDesde(c.nombre, usados); if (!NOMBRE.test(id) || RESERVADOS.test(id)) id = idDesde(`v ${c.nombre}`, usados);
     usados.push(id); columnas[id] = c.j;
@@ -92,7 +96,7 @@ export function variablesDesde(cols) {
     if (c.clase === "entero") return { ...v, ...(c.decimales && { decimales: true }), minimo: 0, maximo: tope(c.maximo ?? 100), unidad: "", tramos: [0] };
     const vistas = []; return { ...v, ...(c.clase === "opciones" && LUGAR.test(clave(c.nombre)) && c.opciones.length > 1 && c.opciones.length <= MAX_OPCIONES && { cruce: true }), opciones: c.opciones.map((rotulo) => { const valor = idDesde(rotulo, vistas); vistas.push(valor); return { valor, rotulo }; }) };
   });
-  return { variables, columnas };
+  return { variables: sinCodigo ? [CODIGO_AUTO, ...variables] : variables, columnas };
 }
 
 /** Lugares que dependen de otro según las filas, como el distrito de su provincia: [{ id, segun, de: { opción: a cuál corresponde }, fuera: registros que no coinciden }].

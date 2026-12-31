@@ -6,7 +6,7 @@
 // Quedan en Kobo. No son variables: no entran en ninguna cuenta y no se cargan en la base.
 // "consentimiento" abre el resto del formulario. Un registro que responde "No" no se carga.
 import { clave, enIdiomas, idDesde, limpio } from "../util.js";
-import { bastaUna, codigosSinDato, completa, conOpciones, conSaltos, dependeDe, enFormulario, esFecha, preguntasDe, saltosDe, variableDe } from "./estandar.js";
+import { esAuto, bastaUna, codigosSinDato, completa, conOpciones, conSaltos, dependeDe, enFormulario, esFecha, preguntasDe, saltosDe, variableDe } from "./estandar.js";
 
 export const CONTROLES = {
   consentimiento: { nombre: "Consentimiento", detalle: "Con \"No\", el formulario termina", tipo: "select_one", pregunta: "¿Acepta participar en el estudio?" },
@@ -33,7 +33,7 @@ export function controlNuevo(e, clase) {
 /** Lo que no se escribe: lo toma el teléfono. */
 export const TOMA_EL_TELEFONO = new Set(["ubicacion", "recorrido", "area", "foto", "audio", "video", "archivo", "barras"]);
 /** Las que se preguntan en el formulario, que son las que pueden tener un dato de control al lado. */
-export const conLugar = (e) => preguntasDe(e).filter((v) => !v.resume);
+export const conLugar = (e) => preguntasDe(e).filter((v) => !v.resume && !esAuto(v));
 /** Dónde queda: { al, de }. Si la pregunta de su lado no está entre las que van, junto a la más cercana de su sección. Si no hay, al inicio cuando ninguna va antes, o al final. @param todas las preguntas en orden @param van las que entran */
 export function lugarDe(c, todas, van) {
   if (c.al !== "antes" && c.al !== "tras") return { al: c.al };

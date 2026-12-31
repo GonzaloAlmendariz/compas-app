@@ -6,7 +6,7 @@ import { paginaDeEntrega, programaAbierto } from "../../datos/pagina-entrega.js"
 import { paraPagina } from "../../dominio/medicion/encargo.js";
 import { comprimir } from "../../datos/comprimir.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
-import { MEDICIONES, medicionesPara, enLista, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, medicionesPara, primeraMedicion, enLista, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
 import { ESTADO_PEDIDO, agregarPedido, cambiarPedido, casosParaPlantilla, cargoEnTexto, faltaEnPedido, mensajeDe, partesDe, preguntasDelPedido, sinFuente, porRepetir, repetirPedidos } from "../../dominio/medicion/pedidos.js";
 import { completos } from "../../dominio/medicion/evaluar.js";
 import { idDesde } from "../../dominio/util.js";
@@ -42,7 +42,7 @@ export function Pedidos({ e, orden, pedidos }) {
   return (
     <section className="bloque" aria-label="Fuentes previstas" data-ayuda="previstas">
       <div className="bloque__titulo bloque__titulo--accion"><div><h2>Fuentes previstas</h2><p>{pedidos.length ? `${recibidas} de ${contar(pedidos.length, "recibida", "recibidas")}` : "Cada responsable recibe una plantilla de Excel con las preguntas del estándar. Al devolverla, sus columnas ya están emparejadas."}</p></div>
-        {!nuevo && !repite && <div className="botones">{faltan.length > 1 && <Boton icono={Download} onClick={todas}>Descargar {faltan.length} {que}s</Boton>}<Boton icono={Plus} onClick={() => poner(NUEVO)}>Agregar fuente prevista</Boton></div>}</div>
+        {!nuevo && !repite && <div className="botones">{faltan.length > 1 && <Boton icono={Download} onClick={todas}>Descargar {faltan.length} {que}s</Boton>}<Boton icono={Plus} onClick={() => poner({ ...NUEVO, medicion: primeraMedicion(e) })}>Agregar fuente prevista</Boton></div>}</div>
       {repite && <form className="pedido-nuevo" aria-label="Fuentes para otra medición" onSubmit={(x) => { x.preventDefault(); if (faltaRepetir) return; cambiarEstudio((s) => repetirPedidos(s, repite.de, repite.a, repite.limite), `${contar(nRepite, "fuente prevista agregada", "fuentes previstas agregadas")} en ${nombreMedicion(repite.a).toLowerCase()}`); repetir(null); }}>
         <div className="rejilla rejilla--justa">
           <Campo rotulo="Fuentes de"><select value={repite.de} onChange={(x) => repetir({ ...repite, de: x.target.value })}>{conPrevistas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>

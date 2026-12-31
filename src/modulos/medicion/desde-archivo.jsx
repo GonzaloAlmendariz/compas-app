@@ -3,11 +3,12 @@ import { useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { armarFuente, medicionDelTexto, nombreDeArchivo, nombreDeEstudio } from "../../datos/fuentes.js";
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
+import { medicionDicha } from "../../datos/momentos.js";
 import { POR_MEDICION, conColumnasPorMedicionSinEstandar } from "../../datos/por-medicion.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { juntarSinEstandar } from "../../datos/separadas.js";
 import { CLASE_COLUMNA, conListas, faltaEnColumnas, indicadoresDesde, listasDesde, tiemposDesde, proponerColumnas, variablesDesde } from "../../dominio/medicion/desde-hoja.js";
-import { MEDICIONES, esFecha, medicionesPara } from "../../dominio/medicion/estandar.js";
+import { CONTINUO, MEDICIONES, esFecha, medicionesPara, primeraMedicion } from "../../dominio/medicion/estandar.js";
 import { limpio } from "../../dominio/util.js";
 import { estudioVacio } from "../../ejemplo/estudio.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -15,13 +16,15 @@ import { contar, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
 
 function conHoja(p, iHoja, fila, corte = null) {
-  const hoja = juntarSinEstandar(tablaDesde(p.hojas[iHoja], fila, { corte }));
-  return { ...p, iHoja, fila, corte, hoja, cols: proponerColumnas(hoja) };
+  const hoja = juntarSinEstandar(tablaDesde(p.hojas[iHoja], fila, { corte })), cols = proponerColumnas(hoja), fechas = cols.filter((c) => c.clase === "fecha");
+  // Una sola fecha no da ninguna cuenta, pero ubica cada registro en su semana o en su mes
+  return { ...p, iHoja, fila, corte, hoja, cols: p.continuo && fechas.length === 1 && !fechas[0].aviso && !/nacim|nacio/i.test(fechas[0].columna) ? cols.map((c) => (c === fechas[0] ? { ...c, usar: true } : c)) : cols };
 }
 async function leerPrevia(e, f) {
   const hojas = conColumnasPorMedicionSinEstandar(conHojasUnidas(e, hojasConDatos(leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())))));
   if (!hojas.length) throw new Error("El archivo no tiene registros");
-  const i = hojas[0]?.nombre.endsWith(POR_MEDICION) ? 0 : hojaDelEstandar({ ...e, variables: [] }, hojas), fila = filaDeEncabezado(e, hojas[i].filas), p = conHoja({ archivo: f.name, hojas, medicion: medicionDelTexto(f.name, ...hojas[i].filas.slice(0, fila).flat()) || "base", uno: "", varios: "" }, i, fila), corte = corteDeMedicion(p.hoja.partes, MEDICIONES);
+  const i = hojas[0]?.nombre.endsWith(POR_MEDICION) ? 0 : hojaDelEstandar({ ...e, variables: [] }, hojas), fila = filaDeEncabezado(e, hojas[i].filas), p = conHoja({ archivo: f.name, hojas, medicion: medicionDelTexto(f.name, ...hojas[i].filas.slice(0, fila).flat()) || primeraMedicion(e), continuo: Boolean(e.continuo), uno: "", varios: "" }, i, fila), corte = corteDeMedicion(p.hoja.partes, MEDICIONES);
+  if (corte) p.medicion = medicionDicha(corte.valor) ?? p.medicion;
   return corte ? conHoja(p, i, p.fila, corte) : p;
 }
 
@@ -46,7 +49,7 @@ export function DesdeArchivo({ e, ir }) {
     const f = armarFuente(base, { hoja: p.hoja, columnas, nombre: nombreDeArchivo(p.archivo), archivo: p.archivo, medicion: p.medicion, pregunta: "igual", cargada: hoyIso(), corte: p.corte });
     const elegidos = indicadoresDesde(variables, p.varios).filter((i, k) => elegido(p, i, k)), nuevo = structuredClone(estudioVacio("").indicadores[0]), con = variables.filter((v) => v.opciones).sort((a, b) => a.opciones.length - b.opciones.length)[0], num = variables.find((v) => v.clase === "entero" && !esFecha(v));
     const primero = con ? { ...nuevo, cond: [{ id: "c1", v: con.id, vals: [] }] } : num ? { ...nuevo, tipo: "promedio", cond: [], num: num.id } : { ...nuevo, cond: [] };
-    cambiarEstudio({ ...(e.nombre === "Estudio nuevo" && { nombre: nombreDeEstudio(p.archivo) }), uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: elegidos.length ? elegidos : [primero], fuentes: [f] }, `${contar(variables.length, "variable", "variables")} y ${contar(f.filas.length, "registro", "registros")} de ${p.archivo}`);
+    cambiarEstudio({ ...(e.continuo && { continuo: p.medicion === CONTINUO || undefined }), ...(e.nombre === "Estudio nuevo" && { nombre: nombreDeEstudio(p.archivo) }), uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: elegidos.length ? elegidos : [primero], fuentes: [f] }, `${contar(variables.length, "variable", "variables")} y ${contar(f.filas.length, "registro", "registros")} de ${p.archivo}`);
     poner(null); ir("estandar");
   };
   return (
@@ -67,7 +70,7 @@ export function DesdeArchivo({ e, ir }) {
 }
 
 function Columnas({ p, poner, crear }) {
-  const falta = !limpio(p.uno) || !limpio(p.varios) ? "Falta decir qué es un registro" : faltaEnColumnas(p.cols), hoja = p.hojas[p.iHoja], { variables, listas, tiempos } = armado(p), n = variables.length, propuestos = indicadoresDesde(variables, p.varios), nombre = (id) => variables.find((v) => v.id === id).nombre;
+  const falta = !limpio(p.uno) || !limpio(p.varios) ? "Falta decir qué es un registro" : faltaEnColumnas(p.cols, p.continuo), hoja = p.hojas[p.iHoja], { variables, listas, tiempos } = armado(p), n = variables.length, propuestos = indicadoresDesde(variables, p.varios), nombre = (id) => variables.find((v) => v.id === id).nombre;
   const poneC = (j, c) => poner({ ...p, cols: p.cols.map((x) => (x.j === j ? { ...x, ...c } : c.clase === "codigo" && x.clase === "codigo" ? { ...x, clase: x.posibles.find((y) => y !== "codigo") ?? null, usar: false } : x)) });
   const muestra = (c) => (c.clase === "opciones" || c.clase === "multiple" ? `${c.opciones.slice(0, 6).join(", ")}${c.opciones.length > 6 ? ` y ${c.opciones.length - 6} más` : ""}` : `${c.ejemplos.join(", ")}`);
   return (
@@ -76,7 +79,7 @@ function Columnas({ p, poner, crear }) {
       <div className="rejilla rejilla--justa">
         <Campo rotulo="Registro, en singular"><input type="text" placeholder="hogar" value={p.uno} onChange={(x) => poner({ ...p, uno: x.target.value })} /></Campo>
         <Campo rotulo="En plural"><input type="text" placeholder="hogares" value={p.varios} onChange={(x) => poner({ ...p, varios: x.target.value })} /></Campo>
-        <Campo rotulo="Medición"><select value={p.medicion} onChange={(x) => poner({ ...p, medicion: x.target.value })}>{medicionesPara({}, p.medicion).map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
+        <Campo rotulo="Medición"><select value={p.medicion} onChange={(x) => poner({ ...p, medicion: x.target.value })}>{[...(p.continuo ? medicionesPara({ continuo: true }) : []), ...medicionesPara({}, p.medicion === CONTINUO ? undefined : p.medicion)].map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
       </div>
       <div className="rejilla rejilla--justa rejilla--ancha">
         {p.hojas.length > 1 && <Campo rotulo="Hoja"><select value={p.iHoja} onChange={(x) => { const i = Number(x.target.value); poner(conHoja(p, i, filaDeEncabezado({ variables: [] }, p.hojas[i].filas))); }}>{p.hojas.map((h, i) => <option key={h.nombre} value={i}>{h.nombre}</option>)}</select></Campo>}

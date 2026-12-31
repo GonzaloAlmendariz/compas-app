@@ -11,7 +11,7 @@
 //     num y den: variable que se promedia o se suma, y variable del divisor
 //   secciones: [{ id, nombre, si, pantalla, tabla }]                                     grupos de preguntas. si y ademas: igual que en una pregunta. pantalla: true si va en una sola pantalla. tabla: true si además va como tabla
 //   variables: [{ id, nombre, pregunta, ayuda, clase, cruce, si, seccion, enArchivo: su columna en el XLSForm del que vino, si es otra }]
-//     clase "codigo":    uso: "identificacion", prefijo, cifras. Hay una sola
+//     clase "codigo":    uso: "identificacion", prefijo, cifras. Hay una sola. auto: true si nadie lo escribe: viene de Kobo o se asigna al cargar
 //     clase "opciones":  opciones: [{ valor, rotulo }]
 //     en las dos, segun: otra pregunta de una opción, y en cada opción de: su valor con el que aparece (listas.js)
 //     en las dos, especifica: true en la opción que pide escribir cuál (especificar.js)
@@ -25,6 +25,8 @@
 //   control:   datos que identifican o verifican el registro y no se calculan. Están descritos en control.js
 //   idiomas:   textos del formulario en otros idiomas. Están descritos en idiomas.js
 //   noSabe?:   "sinDato" | "respuesta"     cómo cuentan las opciones que dicen "No sabe" (no-sabe.js)
+//   continuo?: true si los registros siguen llegando y van todos juntos, sin línea base ni cierre
+//   fecha?:    id de la variable con la fecha de cada registro. Sin elegir, la primera del formulario. null: ninguna (tablero.js)
 //   fijada:    null | { fecha, autor, conDatos, indicadores, variables }     copia de la definición
 //   padron:    [{ codigo, grupo }]                                            casos previstos
 //   fuentes:   [{ id, nombre, archivo, cargada, medicion, preguntas: { [variable]: "igual" | "distinta" | "sin_confirmar" }, sinOpciones: { [variable]: [valor] },
@@ -47,14 +49,19 @@ import { clave, idDesde, limpio, redondear } from "../util.js";
 import { TIEMPOS, fechaEnTexto } from "./fechas.js";
 
 // En orden de tiempo. Hasta cuatro seguimientos: cada uno se ofrece cuando el anterior ya se usa
-export const MEDICIONES = [{ id: "base", nombre: "Línea base" }, { id: "seguimiento", nombre: "Seguimiento" }, ...[2, 3, 4].map((n) => ({ id: `seguimiento${n}`, nombre: `Seguimiento ${n}` })), { id: "cierre", nombre: "Cierre" }];
+export const MEDICIONES = [{ id: "base", nombre: "Línea base" }, { id: "seguimiento", nombre: "Seguimiento" }, ...[2, 3, 4].map((n) => ({ id: `seguimiento${n}`, nombre: `Seguimiento ${n}` })), { id: "cierre", nombre: "Cierre" }, { id: "registro", nombre: "Registro continuo" }];
+// Los registros siguen llegando y no hay un antes y un después que comparar: todos van juntos y se separan por su fecha
+export const CONTINUO = "registro";
+/** La medición que se propone para lo primero que llega. */
+export const primeraMedicion = (e) => (e.continuo ? CONTINUO : "base");
 /** Las mediciones que se pueden elegir en este estudio. ya: la elegida en ese momento, que se ofrece siempre. */
 export function medicionesPara(e, ya) {
   const usa = (id) => id === ya || [...(e.fuentes ?? []), ...(e.pedidos ?? [])].some((x) => x.medicion === id);
-  return MEDICIONES.filter((m, i) => !/\d$/.test(m.id) || usa(m.id) || usa(MEDICIONES[i - 1].id));
+  if (e.continuo) return MEDICIONES.filter((m) => m.id === CONTINUO || usa(m.id)).sort((a, b) => (b.id === CONTINUO) - (a.id === CONTINUO));
+  return MEDICIONES.filter((m, i) => m.id === CONTINUO ? usa(m.id) : !/\d$/.test(m.id) || usa(m.id) || usa(MEDICIONES[i - 1].id));
 }
 /** La medición que nombra un valor escrito, o undefined. "Seguimiento 1" es el primero. */
-export const medicionDe = (valor) => { const t = clave(valor).replace(/^(seguimiento) ?1$/, "$1"); return MEDICIONES.find((m) => clave(m.nombre) === t || m.id === t)?.id; };
+export const medicionDe = (valor) => { const t = clave(valor).replace(/^(seguimiento) ?1$/, "$1"); return MEDICIONES.find((m) => m.id !== CONTINUO && (clave(m.nombre) === t || m.id === t))?.id; };
 /** La medición dentro de una oración: "la línea base", "el seguimiento 2". */
 export const enOracion = (id) => `${id === "base" ? "la" : "el"} ${nombreMedicion(id).toLowerCase()}`;
 /** Cuándo se obtuvieron los datos de una fuente. Sin origen, en la medición. */
@@ -114,6 +121,10 @@ export const OPERACIONES = { div: "÷", por: "×", mas: "+", menos: "−" };
 
 export const variableDe = (e, id) => e.variables.find((v) => v.id === id);
 export const identificacion = (e) => e.variables.find((v) => v.clase === "codigo");
+/** Un código que nadie escribe: viene en el archivo de Kobo o lo pone Compás al cargar. No se pregunta ni se pide. */
+export const esAuto = (v) => v?.clase === "codigo" && Boolean(v.auto);
+/** La fecha con que un registro se ubica en el tiempo: la elegida, o la primera del formulario que no sea de nacimiento. e.fecha null: ninguna. */
+export const fechaDelRegistro = (e) => (e.fecha === null ? null : e.variables.find((v) => v.id === e.fecha && esFecha(v)) ?? e.variables.find((v) => esFecha(v) && !/nacim|nacio/.test(clave(`${v.id} ${v.nombre} ${v.pregunta}`))) ?? null);
 export const cruces = (e) => e.variables.filter((v) => v.cruce);
 export const conOpciones = (v) => v?.clase === "opciones" || v?.clase === "multiple";
 export const seccionDe = (e, v) => (v.seccion && e.secciones?.find((s) => s.id === v.seccion)) || null;
@@ -184,6 +195,7 @@ export function usos(e, conservadas = true) {
     if (v.cruce) poner(v.id, { tipo: "cruce", nombre: "Cruce de resultados" });
     if (conservadas && v.conserva && v.clase !== "codigo") poner(v.id, CONSERVADA);
   }
+  if (e.continuo || e.fecha) { const f = fechaDelRegistro(e); if (f) poner(f.id, { tipo: "fecha", nombre: "Fecha del registro" }); }
   // Lo que se conserva por cada integrante necesita saber cuántos son y hasta qué fecha se cuenta su edad
   if (conservadas) for (const r of e.repeticiones ?? []) { const l = usadasEn(r, [], true); if (l.length) for (const x of new Set([r.veces, ...l.map((p) => p.nace?.hasta)])) poner(x, { tipo: "repite", nombre: `Preguntas por cada ${limpio(r.uno) || "integrante"}` }); }
   for (const i of e.indicadores) for (const id of variablesDe(i)) poner(id, { tipo: "indicador", id: i.id, nombre: nombreIndicador(i) });
@@ -296,7 +308,7 @@ export function validarEstandar(e) {
     if (vistos.has(v.id)) er(`Hay dos variables con el nombre "${v.id}"`, calc);
     vistos.add(v.id);
     if (!u.get(v.id).length) continue; // sin uso no entra al formulario
-    if (v.clase !== "calculada" && !v.resume && !limpio(v.pregunta)) er(`Falta la pregunta de ${n}`, { variable: v.id });
+    if (v.clase !== "calculada" && !v.resume && !limpio(v.pregunta) && !esAuto(v)) er(`Falta la pregunta de ${n}`, { variable: v.id });
     if (conFijo(v) && (v.b === null || (v.op === "div" && v.b === 0))) er(v.b === 0 ? `${n} no se puede dividir entre cero` : `Falta un número en ${n}`, calc);
     if (esTiempo(v) && ![v.a, v.b].every((x) => esFecha(variableDe(e, x)))) er(`Falta una fecha en ${n}`, calc);
     else if (esTiempo(v) && v.a === v.b) er(`${n} usa dos veces la misma fecha`, calc);
@@ -388,7 +400,7 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
 }
 
 /** La pregunta de una variable o, si no se pregunta, de dónde sale. */
-export const enunciado = (e, v) => (v.clase === "calculada" ? `Calculada: ${nombreVariable(v)}` : v.resume ? `Resumen: ${resumenEnTexto(e, v)}` : v.pregunta);
+export const enunciado = (e, v) => (v.clase === "calculada" ? `Calculada: ${nombreVariable(v)}` : v.resume ? `Resumen: ${resumenEnTexto(e, v)}` : esAuto(v) ? "Se asigna al cargar el registro" : v.pregunta);
 export const patronCodigo = (v) => `^${v.prefijo ? `${v.prefijo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-` : ""}[0-9]{${v.cifras}}$`;
 /** Lo que admite, con los códigos que valen cuando no hay respuesta. Para quien llena o transcribe. */
 export const reglaConCodigos = (v) => `${reglaDe(v)}${v.clase === "entero" && codigosSinDato(v).length ? `, o ${codigosEnTexto(v)}` : ""}`;

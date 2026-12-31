@@ -17,7 +17,7 @@ const LARGO = 7, TOPE = 1500; // con más casos, comparar letra por letra tardar
 
 /** @returns [{ clave, exacto: solo cambian signos, tildes o ceros, queda: código que se conserva, otros: [código], casos: [{ codigo, registros }] }] */
 export function codigosParecidos(e, orden) {
-  const id = identificacion(e); if (!orden || !id || id.cifras) return [];
+  const id = identificacion(e); if (!orden || !id || id.cifras || id.auto) return [];
   const de = new Map(); for (const r of orden.registros) if (r.codigo) { if (de.has(r.codigo)) de.get(r.codigo).push(r); else de.set(r.codigo, [r]); }
   const padron = new Set(e.padron.map((x) => x.codigo)), lugar = (c) => (padron.has(c) ? -1 : Math.min(...de.get(c).map((r) => MEDICIONES.findIndex((m) => m.id === r.medicion))));
   const grupos = new Map(); for (const c of de.keys()) { const k = junto(c); if (k) grupos.set(k, [...(grupos.get(k) ?? []), c]); }
