@@ -20980,12 +20980,15 @@ p > .boton--enlace { min-height: 24px; }
   var MENORES = /* @__PURE__ */ new Set(["del", "los", "las", "por", "para", "con", "que", "una", "uno"]);
   var palabras = (t) => clave(t).split(/[^\p{L}\d]+/u).filter((x2) => x2.length > 2 && !MENORES.has(x2)).map((x2) => x2.replace(/(?<=[^aeiou])es$|s$/, ""));
   var dentro = (a, b) => a.some((x2) => x2.length > 3) && a.every((x2) => b.includes(x2));
-  function filaDeEncabezado(e3, filas2) {
-    const primeras = filas2.slice(0, 20), nombres = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean)), partes3 = e3.variables.map((v) => palabras(v.nombre));
-    const hallados = (f) => f.filter((x2) => {
+  function queNombran(e3) {
+    const nombres = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean)), partes3 = e3.variables.map((v) => palabras(v.nombre));
+    return (f) => f.filter((x2) => {
       const k = clave(x2), u = k.split("/").at(-1);
       return k && (nombres.has(k) || nombres.has(u) || partes3.some((w) => dentro(palabras(u), w)));
     }).length;
+  }
+  function filaDeEncabezado(e3, filas2) {
+    const primeras = filas2.slice(0, 20), hallados = queNombran(e3);
     const mejor = primeras.map((f, i3) => ({ i: i3, n: hallados(f) })).sort((a, b) => b.n - a.n || a.i - b.i)[0];
     if (mejor?.n >= 2) return mejor.i;
     const anchos2 = filas2.slice(0, 200).map(llenas).filter(Boolean).sort((a, b) => a - b), ancho = anchos2[Math.floor(anchos2.length / 2)] ?? 0;
@@ -21078,6 +21081,18 @@ p > .boton--enlace { min-height: 24px; }
       })], de: g.map(({ h }) => h) };
     });
     return [...unidas, ...hojas];
+  }
+  var GIRADA = ", con las filas como columnas";
+  function conHojasGiradas(e3, hojas) {
+    const hallados = queNombran(e3);
+    const giradas = hojas.flatMap((h) => {
+      const filas2 = h.filas.slice(0, 300), ancho = Math.max(0, ...filas2.map((f) => f.length));
+      if (h.filas.length > 300 || ancho < 2 || filas2.slice(0, 20).some((f) => hallados(f) > 1)) return [];
+      const j = [0, 1, 2].map((k) => ({ k, n: hallados(filas2.map((f) => f[k] ?? "")) })).sort((a, b) => b.n - a.n || a.k - b.k)[0];
+      if (j.n < 2) return [];
+      return [{ nombre: `${h.nombre}${GIRADA}`, filas: Array.from({ length: ancho - j.k }, (_, c) => filas2.map((f) => f[c + j.k] ?? "")).filter((f, c) => !c || f.some((x2) => limpio(x2))) }];
+    });
+    return [...giradas, ...hojas];
   }
   function hojaDelEstandar(e3, hojas) {
     const nombres = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean));
@@ -32445,7 +32460,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const q = reemplaza ? null : pedidoDelArchivo(e3, f.name);
     if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
     hojaPrincipal(hojas);
-    const utiles = conHojasUnidas(e3, hojasConDatos(hojas)), i2 = hojaDelEstandar(e3, utiles), fila = filaDeEncabezado(e3, utiles[i2].filas), p2 = conParteDe(q, conTabla(e3, { ...base, hojas: utiles }, i2, fila));
+    const utiles = conHojasGiradas(e3, conHojasUnidas(e3, hojasConDatos(hojas))), i2 = hojaDelEstandar(e3, utiles), fila = filaDeEncabezado(e3, utiles[i2].filas), p2 = conParteDe(q, conTabla(e3, { ...base, hojas: utiles }, i2, fila));
     const antes = e3.fuentes.find((x2) => x2.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p2.hoja.partes, MEDICIONES);
     if (corte) return conParte(e3, p2, corte);
     if (reemplaza || q) return p2;
@@ -34042,7 +34057,13 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
             ] }) }),
             f.celdas.map((x2, j) => {
               const { indicador: i2, vista: w, motivo } = M.columnas[j];
-              return /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("td", { className: "num", "data-r": nombreIndicador(i2), style: x2?.tono == null ? void 0 : { "--tono": `${Math.round(x2.tono * 100)}%` }, "data-tono": x2?.tono == null ? void 0 : "", children: motivo ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "apagado", children: motivo }) : /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("button", { type: "button", className: "mapa__celda", "aria-label": `${nombreIndicador(i2)}, ${f.nombre ?? `sin ${cual.nombre.toLowerCase()}`}`, onClick: () => abrir2(i2.id, cual.id, cambio3 ? "comparacion" : m.id), children: [
+              return /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("td", { className: "num", "data-r": nombreIndicador(i2), style: x2?.tono == null ? void 0 : { "--tono": `${Math.round(x2.tono * 100)}%` }, "data-tono": x2?.tono == null ? void 0 : "", children: motivo ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "apagado", children: motivo }) : /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("button", { type: "button", className: "mapa__celda", onClick: () => abrir2(i2.id, cual.id, cambio3 ? "comparacion" : m.id), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { className: "oculto", children: [
+                  nombreIndicador(i2),
+                  ", ",
+                  f.nombre ?? `sin ${cual.nombre.toLowerCase()}`,
+                  ": "
+                ] }),
                 texto5(x2, w),
                 /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("small", { children: [
                   base(x2, w),

@@ -15,10 +15,14 @@ export const palabras = (t) => clave(t).split(/[^\p{L}\d]+/u).filter((x) => x.le
 /** Un nombre más corto que dice parte de otro: "Litros" en "Litros al día". */
 export const dentro = (a, b) => a.some((x) => x.length > 3) && a.every((x) => b.includes(x));
 
+/** Cuenta las celdas que nombran una variable del estándar, por completo o en parte. */
+function queNombran(e) {
+  const nombres = new Set(e.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean)), partes = e.variables.map((v) => palabras(v.nombre));
+  return (f) => f.filter((x) => { const k = clave(x), u = k.split("/").at(-1); return k && (nombres.has(k) || nombres.has(u) || partes.some((w) => dentro(palabras(u), w))); }).length;
+}
 /** Fila que hace de encabezado: la que nombra más variables del estándar. Si ninguna, la primera tan ancha como la tabla. */
 export function filaDeEncabezado(e, filas) {
-  const primeras = filas.slice(0, 20), nombres = new Set(e.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean)), partes = e.variables.map((v) => palabras(v.nombre));
-  const hallados = (f) => f.filter((x) => { const k = clave(x), u = k.split("/").at(-1); return k && (nombres.has(k) || nombres.has(u) || partes.some((w) => dentro(palabras(u), w))); }).length;
+  const primeras = filas.slice(0, 20), hallados = queNombran(e);
   const mejor = primeras.map((f, i) => ({ i, n: hallados(f) })).sort((a, b) => b.n - a.n || a.i - b.i)[0];
   if (mejor?.n >= 2) return mejor.i;
   // El ancho usual de la tabla: la mediana de celdas llenas. Un título ocupa una o dos
@@ -96,6 +100,17 @@ export function conHojasUnidas(e, hojas) {
     return { nombre: g.length === 2 ? `${g[0].h.nombre} y ${g[1].h.nombre}, unidas` : `${g.length} hojas unidas`, filas: [[...cab, DE_HOJA], ...g.flatMap(({ h, t }) => { const lugar = cab.map((c) => t.filas[0].findIndex((x) => clave(x) === clave(c))); return t.filas.slice(1).map((f) => [...lugar.map((j) => f[j] ?? ""), h.nombre]); })], de: g.map(({ h }) => h) };
   });
   return [...unidas, ...hojas];
+}
+export const GIRADA = ", con las filas como columnas";
+/** Si los nombres de las variables están en una columna y cada registro ocupa la suya, añade delante la hoja girada. La original sigue disponible. */
+export function conHojasGiradas(e, hojas) {
+  const hallados = queNombran(e);
+  const giradas = hojas.flatMap((h) => {
+    const filas = h.filas.slice(0, 300), ancho = Math.max(0, ...filas.map((f) => f.length)); if (h.filas.length > 300 || ancho < 2 || filas.slice(0, 20).some((f) => hallados(f) > 1)) return [];
+    const j = [0, 1, 2].map((k) => ({ k, n: hallados(filas.map((f) => f[k] ?? "")) })).sort((a, b) => b.n - a.n || a.k - b.k)[0]; if (j.n < 2) return [];
+    return [{ nombre: `${h.nombre}${GIRADA}`, filas: Array.from({ length: ancho - j.k }, (_, c) => filas.map((f) => f[c + j.k] ?? "")).filter((f, c) => !c || f.some((x) => limpio(x))) }];
+  });
+  return [...giradas, ...hojas];
 }
 /** La hoja que más se parece al estándar. Si empatan, la que tiene más filas. */
 export function hojaDelEstandar(e, hojas) {
