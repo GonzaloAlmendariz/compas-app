@@ -29,6 +29,8 @@ const TODAS = [
   "#estandar-padron",
   "#fuentes",
   "#fuentes >> text=Agregar fuente prevista",
+  "#fuentes >> text=Transcribir documentos",
+  "#fuentes >> text=Transcribir documentos >> text=Empezar",
   "#decisiones >> .historial summary",
   "#decisiones >> .consultas summary",
   "#decisiones >> text=Aceptar 5 propuestas",
