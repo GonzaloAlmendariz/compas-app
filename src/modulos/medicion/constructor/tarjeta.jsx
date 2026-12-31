@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Copy, GitBranch, Plus, Star, Trash2, TriangleAlert,
 import { useEffect, useRef, useState } from "react";
 import { ESCALAS, tipoSugerido, tipoDePregunta, TIPOS_DE_PREGUNTA } from "../../../dominio/medicion/armar.js";
 import { enCitas, nombreCitado } from "../../../dominio/medicion/citas.js";
+import { guardar, pideDatoPersonal, seGuarda } from "../../../dominio/medicion/escritas.js";
 import { CONTROLES, moverControl, saltosDeControl, erroresDeControl, controlesDe, conLugar } from "../../../dominio/medicion/control.js";
 import { conOpciones, diceNoSabe, esAuto, esFecha, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { motivoMover } from "../../../dominio/medicion/editar.js";
@@ -119,9 +120,12 @@ export function TarjetaControl({ e, c, n: num, abierta, compacta, elegir, accion
     {abierta && <div className="preg__pie">{c.clase !== "nota" && c.clase !== "consentimiento" ? <label className="casilla"><input type="checkbox" role="switch" checked={Boolean(c.obligatorio)} onChange={(x) => poner({ obligatorio: x.target.checked })} /><span>Obligatoria</span></label> : <span />}
       <div><Mover nombre={c.pregunta || n} subir={con(-1)} bajar={con(1)} /><Boton tipo="icono" title="Quitar" aria-label={`Quitar ${c.pregunta || n}`} onClick={() => { elegir(null); retirarControl(c); }}><Trash2 size={16} aria-hidden /></Boton></div></div>}</li>;
 }
+const faltanEn = (e, c) => e.fuentes.filter((f) => !f.transcripcion && !f.escritas?.[c.id]).length;
 /** Dónde va y cuándo se pide. */
 export function AjustesControl({ e, c }) {
   const saltos = saltosDeControl(e, c), lugares = [{ id: "inicio", nombre: "Al inicio" }, ...conLugar(e).map((v) => ({ id: `tras ${v.id}`, nombre: `Después de ${nombreVariable(v)}` })), { id: "final", nombre: "Al final" }], texto = c.al === "antes" || c.al === "tras" ? variableDe(e, c.de) && `${c.al === "antes" ? "antes" : "después"} de ${nombreVariable(variableDe(e, c.de))}` : c.al === "final" ? "al final" : "al inicio";
-  return <div className="editor"><h2>{CONTROLES[c.clase].nombre}</h2><p className="apagado">{c.clase === "nota" ? "Un texto que se lee. No pide respuesta." : "Su respuesta queda en Kobo: no se carga en la base ni entra en las cuentas."}</p>
+  return <div className="editor"><h2>{CONTROLES[c.clase].nombre}</h2><p className="apagado">{c.clase === "nota" ? "Un texto que se lee. No pide respuesta." : c.clase === "texto" ? "Se lee con las palabras de cada persona. No entra en las cuentas." : "Su respuesta queda en Kobo: no se carga en la base ni entra en las cuentas."}</p>
+    {c.clase === "texto" && <><label className="casilla"><input type="checkbox" checked={seGuarda(c)} onChange={(x) => deControl(c.id, guardar(c, x.target.checked))} /><span>Leer las respuestas en Resultados</span></label>
+      {pideDatoPersonal(c) ? <p className="aviso aviso--medio">{seGuarda(c) ? "Parece pedir un dato personal, y se guardará en el estudio." : "Parece pedir un dato personal. Sin marcar, la respuesta queda solo en Kobo."}</p> : seGuarda(c) && faltanEn(e, c) > 0 && <p className="apagado">{faltanEn(e, c) === 1 ? "Una fuente cargada no trae" : `${faltanEn(e, c)} fuentes cargadas no traen`} estas respuestas. Para leerlas, actualiza cada una en Fuentes con su archivo.</p>}</>}
     {c.clase !== "consentimiento" ? <p className="frase">Va <Ranura rotulo="Lugar" texto={texto} vacio="elegir lugar">{(cerrar) => <Menu e={e} rotulo="Lugar" valor={c.al === "tras" ? `tras ${c.de}` : c.al} opciones={lugares} alElegir={(id) => { cerrar(); const [al, de] = id.split(" "); cambiarEstudio((y) => ({ control: controlesDe(y).map((z) => { if (z.id !== c.id) return z; const { de: _, ...w } = z; return { ...w, al, ...(de && { de }), ...(al === "inicio" && { si: undefined, ademas: undefined, abren: undefined }) }; }) }), "Lugar cambiado"); }} />}</Ranura>{saltos.length > 0 && <> y se pide <Condiciones e={e} de={c} saltos={saltos} rotulo={`Condición de ${c.pregunta || CONTROLES[c.clase].nombre}`} alCambiar={({ si, ademas, abren }) => deControl(c.id, { si, ademas, abren })} /></>}.</p> : <p className="apagado">Con "No", el formulario termina.</p>}</div>;
 }

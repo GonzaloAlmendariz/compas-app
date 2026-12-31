@@ -6,6 +6,7 @@
 import { clave, limpio } from "../util.js";
 import { basesDe, ordenadas } from "./bases.js";
 import { MEDICIONES, esEnlace, identificacion, nombreVariable, preguntasDe, variableDe } from "./estandar.js";
+import { escrito, escritasDe } from "./escritas.js";
 import { leer, leerCodigo } from "./ordenar.js";
 
 export const CLASES = { correo: "Correo", ubicacion: "Ubicación", telefono: "Teléfono", documento: "Número largo", codigo: "Código de caso", nombre: "Posible nombre" };
@@ -60,6 +61,7 @@ export function hallazgos(e, orden, { sinCodigos = true } = {}) {
     else { y.veces++; if (!y.lugares.includes(lugar)) y.lugares.push(lugar); }
   } };
   for (const f of e.fuentes) mirar(f.nombre, "Nombre de la fuente");
+  for (const c of escritasDe(e)) for (const r of orden.registros) if (!r.apartado) mirar(escrito(r, c.id), `Respuesta abierta: ${limpio(c.pregunta)}`);
   for (const r of orden.registros) for (const v of preguntasDe(e)) if (v !== id && r.crudo[v.id] !== undefined && leer(v, r.crudo[v.id]).falta) mirar(r.crudo[v.id], `Valor original de ${nombreVariable(v).toLowerCase()}`);
   for (const l of orden.lecturas.values()) if (l.decision && !(l.variable === id && sinCodigos)) mirar(l.decision.motivo, "Motivo de una decisión");
   for (const { orden: o } of ordenadas(e)) for (const l of o.lecturas.values()) { if (l.falta === "noReconocido" && l.variable.clase !== "codigo") mirar(l.crudo, `Valor original de ${nombreVariable(l.variable).toLowerCase()}`); if (l.decision) mirar(l.decision.motivo, "Motivo de una decisión"); }

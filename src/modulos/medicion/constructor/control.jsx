@@ -4,7 +4,7 @@ import { bastaUna, enLista, nombreVariable, respuesta, saltosDe, variableDe } fr
 import { cambiarEstudio } from "../../../estado/tienda.js";
 
 /** @param lugar { al, de } si no va en su lugar de siempre */
-export const anadirControl = (clase, lugar) => { let id; cambiarEstudio((x) => { const c = { ...controlNuevo(x, clase), ...lugar }; id = c.id; return { control: clase === "consentimiento" ? [c, ...controlesDe(x)] : [...controlesDe(x), c] }; }, `${CONTROLES[clase].nombre} en el formulario`); return id; };
+export const anadirControl = (clase, lugar) => { let id; cambiarEstudio((x) => { const c = { ...controlNuevo(x, clase), ...(clase === "texto" && { guarda: true }), ...lugar }; id = c.id; return { control: clase === "consentimiento" ? [c, ...controlesDe(x)] : [...controlesDe(x), c] }; }, `${CONTROLES[clase].nombre} en el formulario`); return id; };
 export const soloSi = (e, v) => `Solo si ${enLista(saltosDe(v).map((c) => `${nombreVariable(variableDe(e, c.v))} es ${respuesta(e, c) || "(falta la respuesta)"}`), bastaUna(v) ? "o" : "y")}`;
 const POR_ESCRITO = { texto: "text", fecha: "date", hora: "time" }, TOMA = { ubicacion: "La registra el teléfono", recorrido: "Se registra caminando con el teléfono", area: "Se registra caminando el contorno", foto: "Se toma con el teléfono", audio: "Se graba con el teléfono", video: "Se graba con el teléfono", archivo: "Se elige en el teléfono", barras: "Se lee con la cámara" };
 /** Los mismos datos en la prueba de llenado. */

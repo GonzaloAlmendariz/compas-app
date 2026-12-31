@@ -7,6 +7,7 @@ import { useSesion } from "../../estado/sesion.js";
 import { contar, corto, decimal } from "../../textos/formatos.js";
 import { Boton, Encabezado, Vacio } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
+import { RespuestasAbiertas } from "./escritas.jsx";
 import { CrearIndicador } from "./constructor/crear-indicador.jsx";
 
 export const PREGUNTAS = "preguntas";
@@ -51,6 +52,7 @@ export function PorPregunta({ e, orden, ms, partes, ir }) {
     <p className="tablero__corte">{contar(r?.registros ?? 0, e.uno || "registro", e.varios || "registros")}{m !== CONTINUO && `, ${ms.find((x) => x.id === m).nombre.toLowerCase()}`}. El porcentaje es sobre quienes tienen dato en cada pregunta.</p>
     {!r ? <Vacio titulo={vigente ? `Ningún registro tiene "${vigente.nombre}".` : "Todavía no hay registros."}>{vigente && <Boton onClick={() => filtrar(null)}>Quitar el filtro</Boton>}</Vacio>
       : r.preguntas.length ? <ListaDeRespuestas e={e} orden={orden} r={r} /> : <Vacio titulo="Ninguna pregunta tiene respuestas que se puedan contar."><Boton onClick={() => ir("estandar", "formulario")}>Ver Preguntas</Boton></Vacio>}
+    {r && <RespuestasAbiertas e={e} orden={orden} m={m} filtro={vigente} ir={ir} />}
     {r?.sinPreguntar.length > 0 && <p className="apagado">Sin ninguna respuesta: {r.sinPreguntar.join(", ")}.</p>}
   </div>;
 }
