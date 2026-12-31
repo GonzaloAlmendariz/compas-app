@@ -66,6 +66,8 @@ export function intervaloDelCambio(i, a, b, x, parejas = []) {
 }
 export const NOTA_CAMBIO = `El del cambio toma en cuenta qué casos están en ambas mediciones, y se calcula con ${CASOS} casos o más en cada una. En un porcentaje, al menos ${LADO} deben cumplir y ${LADO} no. Si incluye el cero, los datos no permiten decir que la cifra cambió en la población.`;
 
+/** Lo mismo en un informe sin indicadores: sus porcentajes y promedios no llevan rango ni intervalo. */
+export const muestreoDePreguntas = (x) => `Los datos por revisar y sin dato no entran en los porcentajes ni en los promedios. ${x.tipo === "todos" ? "Se buscó a todos los casos, así que no hay error de muestreo." : x.tipo === "otra" ? "Los casos no se eligieron al azar: las cifras describen los casos registrados y no tienen un margen de error para los demás." : "Las cifras no llevan un margen de error de muestreo."}`;
 /** Lo que el informe dice del error de muestreo en sus limitaciones. */
 export function muestreoEnTexto(x, excede) {
   const rangos = "Los rangos cubren los datos por revisar y sin dato";

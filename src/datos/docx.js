@@ -9,6 +9,7 @@ import { enLista, MEDICIONES } from "../dominio/medicion/estandar.js";
 import { TEXTOS, intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
 import { detalleEnAnexo, limitesAparte, notaDeRedondeo, preguntasSinRepetir, tituloDeAnexo } from "../dominio/medicion/notas-de-informe.js";
 import { enLugar, fuenteDeImagen, tituloDeImagen } from "../dominio/medicion/imagenes.js";
+import { baseDePregunta, filasDePreguntas, graficoSeparado, graficosDePregunta, notaSeparada, tablasSeparadas, tituloDePreguntas, tituloSeparado } from "./preguntas-informe.js";
 import { bytesDeImagen, esColor, logoEn, nombreEnPortada, temaCompleto, textoDelLogo } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones, basesDePeriodos, clavesDePeriodos, graficoPeriodos, periodosLeidos, tituloDePeriodos } from "./ooxml.js";
 
@@ -231,9 +232,19 @@ export const piezasDeBarras = (b) => { const n = Math.ceil(b.filas.length / EN_B
 const piezaDeBarras = (b) => ({ g: graficoBarras(b.filas, "Indicador", b.series), cm: 1.2 + b.filas.length * (b.series.length > 1 ? 1.5 : 0.9), px: 45 + b.filas.length * (b.series.length > 1 ? 57 : 34), texto: b.filas.map((f) => `${f[0]}: ${f.slice(1).map(pc).join(" y ")}`).join("; ") });
 const barrasEn = (d, b) => { if (!b) return []; return [h2("Indicadores en porcentaje"), ...piezasDeBarras(b).map((x) => d.grafico(x.g, x.cm, x.texto)), d.chico(b.nota)]; };
 
+/** Tabla con el resultado principal de cada pregunta. */
+const principalesDe = (M) => { const f = filasDePreguntas(M), n = f[0].length - 1, k = n > 2 ? 2000 : 0, anchos = f[0].at(-1) === "Con dato" ? [4938, 3500, 1200] : [ANCHO - (k || 2800) * n, ...Array(n).fill(k || 2800)]; return tabla(anchos, detalladas(f), { cabeza: 1 }); };
+/** Una pregunta: qué se respondió, su gráfico, las respuestas por cada cruce y el comentario del equipo, si lo hay. */
+const dePregunta = (d, M, q) => [h2(q.pregunta), ...(q.oraciones.length ? [p(r(q.oraciones.join(" ")), { junto: 1 })] : []), ...graficosDePregunta(q).map((x) => d.grafico(x.g, x.cm, x.texto)), d.chico([baseDePregunta(q, M.varios), ...q.notas].join(" ")),
+  ...q.grupos.flatMap((g) => { const t = p(r(tituloSeparado(g), { b: 1, s: 9.5 }), { antes: 160, despues: 60, junto: 1 }); if (g.dist) { const x = graficoSeparado(g); return [t, d.grafico(x.g, x.cm, x.texto), d.chico(notaSeparada(g))]; }
+    return [...tablasSeparadas(g).flatMap((f, i) => { const n = f[0].length - 1, k = Math.min(1500, Math.floor(6400 / n)); return [i ? p("", { despues: 60 }) : t, `<!--tabla:${esc(tituloSeparado(g))}-->${tabla([ANCHO - k * n, ...Array(n).fill(k)], f, { cabeza: 1, alto: 60, juntas: 16 })}`]; }), p(r(g.nota, { c: C.tinta3, s: 8.5 }), { antes: 80 })]; }),
+  ...(q.comentario ? [textoDelEquipo(q.comentario)] : [])].join("");
+const preguntasDe = (d, M) => (M.solas.length ? [nuevaPagina(tituloDePreguntas(M)), ...M.solas.map((q) => dePregunta(d, M, q))] : []);
+
 /** @param M objeto de informe() @param hoy fecha AAAA-MM-DD @returns Uint8Array */
 /** Indicadores de la portada. Si no caben, su cantidad. */
-export const enPortada = (M) => (M.indicadores.length > 8 ? [`${M.indicadores.length} indicadores`] : M.indicadores.map((m) => m.indicador));
+export const cuantasPreguntas = (M) => `${M.solas.length} ${M.solas.length === 1 ? "pregunta" : "preguntas"}`;
+export const enPortada = (M) => (!M.indicadores.length ? [cuantasPreguntas(M)] : M.indicadores.length > 8 ? [`${M.indicadores.length} indicadores`] : M.indicadores.map((m) => m.indicador));
 export function escribirInforme(M, hoy) {
   const d = piezas(M), { equipo } = d, L = M.indicadores;
   const definicion = (m) => tabla([2200, ANCHO - 2200], m.definicion.map(([k, v]) => [p(r(k, { b: 1, s: 9.5 }), { despues: 0 }), k === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v]));
@@ -244,13 +255,14 @@ export function escribirInforme(M, hoy) {
   const cuerpo = [
     logo(M, 7, 2.4, 0), p(r(M.tipo, { c: C.marca, b: 1, s: 12 }), { antes: M.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(M.estudio), { estilo: "Ttulo" }), ...enPortada(M).map((x, i, l) => p(r(x, { c: C.tinta2, s: M.varias ? 12 : 14 }), { despues: i === l.length - 1 ? 900 : 60 })),
     ...M.creditos.map((x) => p(r(x, { s: 11 }), { despues: 40 })), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(M.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
-    INDICE, nuevaPagina("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), "<!--tabla:=Indicadores del estudio-->" + seguimientoDe(M), ...barrasEn(d, barrasDe(M)), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"), ...referenciasDe(M),
+    INDICE, nuevaPagina("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), L.length ? "<!--tabla:=Indicadores del estudio-->" + seguimientoDe(M) : `<!--tabla:=Resultado principal de cada pregunta-->${principalesDe(M)}`, ...barrasEn(d, barrasDe(M)), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"), ...referenciasDe(M),
     h1("Objetivos y alcance"), equipo("objetivos"), imagenesEn(M, "objetivos"),
     h1("Metodología"), h2("Ficha técnica"), definicion({ ...M, definicion: M.tecnica }), ...(filasDeDefinicion(M) ? [h2("Indicadores"), tabla([2500, 3738, 2400, 1000], detalladas(filasDeDefinicion(M)), { cabeza: 1 })] : []), ...(filasDeDefinicion(M) ? [] : L).flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
     h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), ...(M.seleccion ? [p(M.seleccion)] : []), equipo("campo"), imagenesEn(M, "campo"), ...(M.muestreo ? [h2("Error de muestreo"), muestreoDe(M)] : []),
     ...panoramaDe(M),
     ...inicioDe(M), ...cambioDe(M),
     ...paginas,
+    ...preguntasDe(d, M),
     ...evaluacionDe(M),
     ...(M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: C.tinta2, s: 9.5 }))] : [h1("Limitaciones")]), ...(M.varias ? M.generales : M.limitaciones).map((x) => p(x, { lista: 1 })), equipo("limitaciones"),
     h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), ...recomendacionesDe(M),
@@ -284,15 +296,16 @@ export function filasDeDefinicion(M) {
 }
 /** Barras de los indicadores en porcentaje, en su primera y su última medición. */
 export const barrasDe = (M) => { const l = M.indicadores.filter((m) => m.pct && m.mediciones.every((x) => x.cifra <= 100)), x = l.filter((m) => m.dos), n = x.length === l.length && l.every((m) => m.primera.id === l[0].primera.id && m.ultima.id === l[0].ultima.id) ? [l[0]?.primera.nombre, l[0]?.ultima.nombre] : ["Última medición"]; return l.length > 1 ? { filas: l.map((m) => [m.indicador, ...(n.length > 1 ? [m.primera.cifra] : []), m.ultima.cifra]), series: n, nota: `Porcentaje de ${M.varios} con dato. Base, en el mismo orden: ${n.map((x, k) => `${n.length > 1 ? `${x.toLowerCase()}, ` : ""}${l.map((m) => (n.length > 1 && !k ? m.primera : m.ultima).conDato).join(", ")}`).join("; ")}.` } : null; };
+export const CON_GRAFICO = 6; // preguntas que el resumen muestra con su gráfico. Con más, van solo en la tabla
 /** Resumen breve: las cifras en una página y, en la siguiente, método, límites y textos del equipo. */
 export function escribirResumen(M, hoy) {
-  const d = piezas(M), registros = M.fuentes.reduce((n, f) => n + f.registros, 0), n1 = (n, x, y) => `${n} ${n === 1 ? x : y}`, uno = M.indicadores[0], x = d.de(uno), otros = M.varias ? "" : crucesAparte(uno), barras = barrasDe(M);
-  const fuentes = `${M.fuentes.length === 1 ? "Se usó" : "Se usaron"} ${n1(M.fuentes.length, "fuente", "fuentes")} con ${n1(registros, "registro", "registros")}: ${M.fuentes.map((f) => `${f.nombre} (${f.medicion.toLowerCase()}, ${f.registros})`).join(", ")}.${M.fechas ? ` ${M.fechas}` : ""}`, preguntas = uno.definicion[2];
-  const cifras = M.varias ? [seguimientoDe(M), ...barrasEn(d, barras)]
+  const d = piezas(M), registros = M.fuentes.reduce((n, f) => n + f.registros, 0), n1 = (n, x, y) => `${n} ${n === 1 ? x : y}`, uno = M.indicadores[0], x = uno && d.de(uno), otros = M.varias || !uno ? "" : crucesAparte(uno), barras = barrasDe(M);
+  const fuentes = `${M.fuentes.length === 1 ? "Se usó" : "Se usaron"} ${n1(M.fuentes.length, "fuente", "fuentes")} con ${n1(registros, "registro", "registros")}: ${M.fuentes.map((f) => `${f.nombre} (${f.medicion.toLowerCase()}, ${f.registros})`).join(", ")}.${M.fechas ? ` ${M.fechas}` : ""}`, preguntas = uno?.definicion[2];
+  const cifras = !uno ? [p(r(M.oraciones.join(" "))), principalesDe(M), ...(M.solas.length <= CON_GRAFICO ? M.solas.map((q) => dePregunta(d, M, { ...q, grupos: [], comentario: "" })) : [])] : M.varias ? [seguimientoDe(M), ...barrasEn(d, barras)]
     : [p(r(M.oraciones.join(" "))), h2(M.indicador), x.cabecera(), uno.periodos ? x.evolucion() : "", x.respuestas(), ...(uno.cruces.length ? [x.leyenda, filaDe(x, 0)] : []), ...(otros ? [d.chico(otros)] : []), x.pie()];
   cifras.push(...referenciasDe(M));
   const cuerpo = [logo(M, 4.5, 1.3, 160), p(r(`${M.tipo.replace("Informe", "Resumen")}. ${fecha(hoy)}${M.ejemplo ? ". Datos inventados" : ""}`, { c: C.marca, b: 1, s: 10 }), { despues: 60 }), p(r(M.estudio), { estilo: "Ttulo" }), ...cifras,
-    (M.varias ? h1 : nuevaPagina)("Hallazgos"), d.equipo("resumen"), ...cambioDe(M, h2), h1("Conclusiones"), d.equipo("conclusiones"), h1("Recomendaciones"), ...recomendacionesDe(M), h1("Método"), ...(M.varias ? M.indicadores.map((m) => p([r(`${m.indicador}. `, { b: 1 }), r(m.cuenta)].join(""), { lista: 1 })) : []), p(r(M.varias ? fuentes : `Indicador: ${uno.cuenta} ${preguntas[0]}: ${preguntas[1].split("\n").map((t) => (/[.?!]$/.test(t) ? t : `${t}.`)).join(" ")} ${fuentes}`)), h1("Limitaciones"), ...(rangosPorCompletar(M) ? M.sinRangos : M.limitaciones).map((t) => p(r(t), { lista: 1 })), ...rangosDe(M)].join("");
+    (M.varias || !uno ? h1 : nuevaPagina)("Hallazgos"), d.equipo("resumen"), ...cambioDe(M, h2), h1("Conclusiones"), d.equipo("conclusiones"), h1("Recomendaciones"), ...recomendacionesDe(M), h1("Método"), ...(M.varias ? M.indicadores.map((m) => p([r(`${m.indicador}. `, { b: 1 }), r(m.cuenta)].join(""), { lista: 1 })) : []), p(r(M.varias || !uno ? fuentes : `Indicador: ${uno.cuenta} ${preguntas[0]}: ${preguntas[1].split("\n").map((t) => (/[.?!]$/.test(t) ? t : `${t}.`)).join(" ")} ${fuentes}`)), h1("Limitaciones"), ...(rangosPorCompletar(M) ? M.sinRangos : M.limitaciones).map((t) => p(r(t), { lista: 1 })), ...rangosDe(M)].join("");
   return documento(M, cuerpo, d.graficos);
 }
 
