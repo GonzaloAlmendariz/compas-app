@@ -41,7 +41,7 @@ function porBloques(cuerpo, quita) {
   const datos = cuerpo.filter((f) => llenas(f) > 1 && !TOTAL.test(clave(f.find((x) => limpio(x))))), con = datos.filter((f) => limpio(f[j]));
   if (datos.length < 2 || con.filter((f) => /\d/.test(limpio(f[j]))).length < con.length / 2) return null; // si esa columna guarda nombres, una fila sola puede ser un registro incompleto
   const nombre = (t) => { const k = clave(t), q = quita.find((x) => k.startsWith(`${x} `) || k.startsWith(`${x}:`)); return limpio(q ? limpio(t).slice(q.length).replace(/^\s*[:\-]\s*/, "") : t); };
-  const abre = (f, i) => titulo(f) && cuerpo[i + 1] && !TOTAL.test(clave(cuerpo[i + 1].find((x) => limpio(x)))), titulos = cuerpo.filter(abre).map((f) => f[j]), tema = titulos.some((t) => nombre(t) !== limpio(t)) ? null : deQueTrata(titulos);
+  const abre = (f, i) => titulo(f) && cuerpo[i + 1] && !TOTAL.test(clave(cuerpo[i + 1].find((x) => limpio(x)))), titulos = cuerpo.filter(abre).map((f) => f[j]), tema = deQueTrata(titulos);
   let actual = ""; const filas = [];
   cuerpo.forEach((f, i) => { if (abre(f, i)) actual = tema ? tema.valor(f[j]) : nombre(f[j]); else filas.push([f, actual]); });
   return { filas, bloques: titulos.length, columna: tema?.nombre ?? DE_BLOQUE };

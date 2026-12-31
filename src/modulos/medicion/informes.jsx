@@ -2,6 +2,7 @@ import { porResolver } from "../../dominio/medicion/ordenar.js";
 import { Download, Printer } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { escribirInforme, escribirResumen } from "../../datos/docx.js";
+import { escribirLectura } from "../../datos/lectura-html.js";
 import { escribirPresentacion } from "../../datos/pptx.js";
 import { pintar, temaDe } from "../../datos/aspecto.js";
 import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
@@ -30,11 +31,13 @@ const ARCHIVOS = {
   word: { nombre: "Informe", titulo: "Informe de resultados", detalle: "Portada, resumen, metodología, una parte por indicador, limitaciones, conclusiones y anexo. En Word los gráficos se editan. Para el PDF, elige \"Guardar como PDF\" en el destino al imprimir.", vista: "Informe completo", archivo: "informe", ...WORD, escribir: escribirInforme },
   resumen: { nombre: "Resumen", titulo: "Resumen en Word", detalle: "Una página con las cifras y otra con hallazgos, método y limitaciones. Con textos largos ocupa más. Los gráficos se editan en Word.", vista: "Primera página", archivo: "resumen", ...WORD, escribir: escribirResumen },
   presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los gráficos se editan en PowerPoint.", vista: "Todas las láminas", archivo: "presentacion", programa: "PowerPoint", ext: "pptx", tipo: "vnd.openxmlformats-officedocument.presentationml.presentation", escribir: escribirPresentacion },
+  lectura: { nombre: "Página", titulo: "Página de resultados", detalle: "Un archivo que se abre en cualquier navegador, también sin conexión. Quien lo recibe elige el indicador y el cruce. Lleva cifras de conjunto, sin códigos ni registros.", vista: "Página completa", archivo: "resultados", ext: "html", tipo: "", escribir: escribirLectura },
   seguimiento: { nombre: "Seguimiento", titulo: "Tabla de seguimiento en Excel", boton: "tabla", detalle: "Por indicador, una fila para el total y otra por categoría. El cambio y los avances son fórmulas.", vista: "Total y categorías", archivo: "seguimiento", programa: "Excel", ext: "xlsx", tipo: "vnd.openxmlformats-officedocument.spreadsheetml.sheet", escribir: (m) => escribirXlsx(hojasDeSeguimiento(m), (x) => pintar(x, temaDe(m.aspecto))) },
 };
 const faltante = (archivo, faltan) => {
   const n = faltan.length, lista = enLista(faltan.map((t) => t.nombre.toLowerCase()));
   if (archivo === "seguimiento") return "Sin comentario del resultado. La columna \"Motivo de la diferencia\" queda vacía.";
+  if (archivo === "lectura") return `Sin texto de ${lista}. La página omite ${n === 1 ? "esa parte" : "esas partes"}.`;
   if (archivo !== "presentacion") return `${n === 1 ? "Falta 1 texto" : `Faltan ${n} textos`} del equipo. En el archivo ${n === 1 ? "queda señalado como pendiente" : "quedan señalados como pendientes"}.`;
   return `Sin texto de ${lista}. La presentación omite ${n === 1 ? "esa lámina" : "esas láminas"}.`;
 };
@@ -61,12 +64,12 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
   const comentar = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, comentarios: { ...x.informe?.comentarios, [id]: texto } } })), crudo = (id) => e.informe?.comentarios?.[id] ?? (e.indicadores[0]?.id === id ? e.informe?.textos?.comentario : "") ?? "";
   const anotar = (id = archivo) => cambiarEstudio((x) => ({ informe: registrarInforme(x, id, hoy) }));
   const imprimir = () => { anotar("impreso"); setTimeout(() => globalThis.print()); }, pagina = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html"); anotar("impreso"); };
-  const descargar = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.${a.ext}`, a.escribir(m, hoy), `application/${a.tipo}`); anotar(); };
+  const descargar = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.${a.ext}`, a.escribir(m, hoy), a.tipo ? `application/${a.tipo}` : "text/html"); anotar(); };
   return (
     <div className="dos-columnas informes">
       <section className="bloque informes__previa">
         <div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
-        {archivo === "word" ? <div className="impreso-marco" ref={hoja}><Impreso m={m} hoy={hoy} /></div> : archivo === "presentacion" ? <Laminas m={m} hoy={hoy} /> : archivo === "seguimiento" ? <Seguimiento m={m} /> : archivo === "resumen" && m.varias ? <PaginaDeResumen m={m} hoy={hoy} /> : <PaginaDelIndicador M={m} m={visto} hoy={hoy} breve={archivo === "resumen"} />}
+        {archivo === "word" ? <div className="impreso-marco" ref={hoja}><Impreso m={m} hoy={hoy} /></div> : archivo === "presentacion" ? <Laminas m={m} hoy={hoy} /> : archivo === "lectura" ? <iframe className="informes__pagina" title="Página de resultados" sandbox="allow-scripts" srcDoc={escribirLectura(m, hoy)} /> : archivo === "seguimiento" ? <Seguimiento m={m} /> : archivo === "resumen" && m.varias ? <PaginaDeResumen m={m} hoy={hoy} /> : <PaginaDelIndicador M={m} m={visto} hoy={hoy} breve={archivo === "resumen"} />}
       </section>
       <div className="columna">
         <section className="bloque">

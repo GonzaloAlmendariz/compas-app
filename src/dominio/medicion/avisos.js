@@ -3,11 +3,11 @@
 import { reglaDe } from "./estandar.js";
 import { limpio } from "../util.js";
 
-export const AVISOS = { entero: "Escribe un número entero de [mínimo] a [máximo].", decimal: "Escribe un número de [mínimo] a [máximo].", sola: "[respuesta] no se combina con otras respuestas." };
+export const AVISOS = { entero: "Escribe un número entero de [mínimo] a [máximo].", decimal: "Escribe un número de [mínimo] a [máximo].", sola: "[respuesta] no se combina con otras respuestas.", parte: "[parte] no puede ser mayor que [total]." };
 /** El aviso con sus datos: avisoDe(e, "entero", { mínimo: 1, máximo: 20 }). */
 export const avisoDe = (e, k, datos) => Object.entries(datos).reduce((t, [n, x]) => t.replaceAll(`[${n}]`, x), e.avisos?.[k]?.texto || AVISOS[k]);
 /** Partes entre corchetes que la traducción perdió. */
 export const partesPerdidas = (de, texto) => (de.match(/\[[^\]]+\]/g) ?? []).filter((x) => !texto.includes(x));
 /** Avisos que usa el formulario con estas preguntas. */
-export const avisosEnUso = (preguntas) => Object.keys(AVISOS).filter((k) => preguntas.some((v) => (k === "sola" ? v.clase === "multiple" && v.opciones.some((o) => o.sola) : v.clase === "entero" && Boolean(v.decimales) === (k === "decimal"))));
+export const avisosEnUso = (preguntas) => ["entero", "decimal", "sola"].filter((k) => preguntas.some((v) => (k === "sola" ? v.clase === "multiple" && v.opciones.some((o) => o.sola) : v.clase === "entero" && Boolean(v.decimales) === (k === "decimal"))));
 export const formatoDe = (v) => (v.clase === "codigo" && v.cifras ? limpio(v.formato) || `Formato: ${reglaDe(v)}.` : "");

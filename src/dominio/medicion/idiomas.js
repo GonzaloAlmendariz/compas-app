@@ -8,7 +8,7 @@ import { enFormulario, nombreVariable, seccionDe } from "./estandar.js";
 import { controlesDe } from "./control.js";
 import { enUso } from "./repeticiones.js";
 import { AVISOS, avisosEnUso, formatoDe, partesPerdidas } from "./avisos.js";
-import { mensajeDe, vigentes } from "./reglas.js";
+import { mensajeDe, reglasDePorcentaje, vigentes } from "./reglas.js";
 
 export const PRINCIPAL = "Español (es)";
 export const LENGUAS = [["qu", "Quechua"], ["ay", "Aimara"], ["cni", "Asháninka"], ["agr", "Awajún"], ["shp", "Shipibo-konibo"], ["en", "Inglés"], ["fr", "Francés"], ["pt", "Portugués"]].map(([codigo, nombre]) => ({ codigo, nombre }));
@@ -45,10 +45,10 @@ export function textosDe(e) {
     repite.filter((r) => r.veces === v.id).forEach(deRepeticion);
   }
   deControl("final");
-  for (const r of vigentes(e)) anadir(`${r.id}/mensaje`, "Mensaje de una regla", mensajeDe(e, r), r, "mensaje", (f) => en("reglas", r.id, f));
+  for (const r of vigentes(e).filter((x) => !x.dePorcentaje)) anadir(`${r.id}/mensaje`, "Mensaje de una regla", mensajeDe(e, r), r, "mensaje", (f) => en("reglas", r.id, f));
   const preguntas = enFormulario(e);
   for (const v of preguntas) anadir(`${v.id}/formato`, "Aviso del código", formatoDe({ ...v, formato: "" }), v, "formato", (f) => en("variables", v.id, f));
-  for (const k of avisosEnUso([...preguntas.filter((v) => !v.resume), ...repite.flatMap((r) => r.preguntas)])) anadir(`avisos/${k}`, "Aviso de una respuesta", AVISOS[k], e.avisos?.[k] ?? {}, "texto", (f) => (y) => ({ ...y, avisos: { ...y.avisos, [k]: f(y.avisos?.[k] ?? {}) } }));
+  for (const k of [...avisosEnUso([...preguntas.filter((v) => !v.resume), ...repite.flatMap((r) => r.preguntas)]), ...(reglasDePorcentaje(e).length ? ["parte"] : [])]) anadir(`avisos/${k}`, "Aviso de una respuesta", AVISOS[k], e.avisos?.[k] ?? {}, "texto", (f) => (y) => ({ ...y, avisos: { ...y.avisos, [k]: f(y.avisos?.[k] ?? {}) } }));
   return out;
 }
 /** { texto, estado }: "falta", "incompleta" si perdió una parte entre corchetes, "revisar" si el español cambió después de traducirlo, o "listo". */

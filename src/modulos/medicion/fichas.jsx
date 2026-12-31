@@ -25,7 +25,7 @@ function Hoja({ F, hoy }) {
       <header className="impreso__portada">{F.aspecto.logo && <img src={urlDeLogo(F.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{F.tipo}</p><h2>{F.estudio}</h2><p>{[F.autor, fecha(hoy), F.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header>
       <section><h3>Cifras por {F.cruce.toLowerCase()}{fin}</h3>{comparativo(F).map((t, i) => <Tabla key={i} filas={t} />)}</section>
       {F.fichas.map((x) => { const b = barrasDeFicha(x); return (
-        <section className="pagina" key={x.nombre}><h3>{x.nombre}</h3><Tabla filas={filasDeFicha(F, x)} anchos={F.dos ? [27, 12, 12, 11, 12, 12, 14] : [34, 16, 16, 16, 18]} /><p className="nota">{NOTA_FICHA(F)}</p>
+        <section className="pagina" key={x.nombre}><h3>{x.nombre}</h3><Tabla filas={filasDeFicha(F, x)} anchos={F.dos ? [25, 13, 13, 10, 13, 12, 14] : [34, 16, 16, 16, 18]} /><p className="nota">{NOTA_FICHA(F)}</p>
           {b && <><h4>Indicadores en porcentaje{fin}</h4><Figura g={graficoBarras(b.filas, "Indicador", b.series)} w={642} h={altoDeBarras(b) * 37.8} texto={textoDeBarras(b)} /></>}
           {x.limites.length > 0 && <><h4>Límites de estas cifras</h4><Lista de={x.limites} /></>}</section>); })}
     </article>
