@@ -35,6 +35,24 @@ export function intervalo(i, v, x, recibidos) {
   return [v.cifra - m, v.cifra + m];
 }
 
+/** Casos con dato que necesita cada medición para dar el intervalo del cambio. En un porcentaje, además, cuántos deben cumplir y cuántos no. */
+const CASOS = 30, LADO = 5;
+/**
+ * Intervalo de confianza de 95 % del cambio entre dos mediciones. null si no corresponde o hay pocos casos.
+ * Error estándar: raíz(efecto * (s1^2/n1 + s2^2/n2 - 2 * m * cov / (n1 * n2))). m y cov salen de los casos con dato en ambas.
+ * Sin casos en común es la fórmula de dos muestras independientes, y si son los mismos, la de datos pareados. No descuenta la población: el intervalo queda algo más ancho.
+ * @param parejas valores [antes, después] de cada caso con dato en ambas. En un porcentaje, 1 si cumple y 0 si no
+ */
+export function intervaloDelCambio(i, a, b, x, parejas = []) {
+  if (!conIntervalo(x) || !["porcentaje", "promedio"].includes(i.tipo) || [a, b].some((v) => v.cifra === null || v.conDato < CASOS || (i.tipo === "porcentaje" && Math.min(v.si, v.conDato - v.si) < LADO))) return null;
+  const s2 = (v) => (i.tipo === "porcentaje" ? v.si * (1 - v.si / v.conDato) : v.cuadrados - v.totales[0] ** 2 / v.conDato) / (v.conDato - 1), m = parejas.length, media = (k) => parejas.reduce((t, p) => t + p[k], 0) / m;
+  const [p, q] = m > 1 ? [media(0), media(1)] : [0, 0], cov = m > 1 ? parejas.reduce((t, [y, z]) => t + (y - p) * (z - q), 0) / (m - 1) : 0;
+  const varianza = x.efecto * (s2(a) / a.conDato + s2(b) / b.conDato - (2 * m * cov) / (a.conDato * b.conDato)); if (!(varianza > 1e-12)) return null;
+  const k = i.tipo === "porcentaje" ? 100 : 1, margen = k * (k === 100 ? Z : t95(Math.min(a.conDato, b.conDato) - 1)) * Math.sqrt(varianza), d = b.cifra - a.cifra;
+  return k === 100 ? [Math.max(-100, d - margen), Math.min(100, d + margen)] : [d - margen, d + margen];
+}
+export const NOTA_CAMBIO = `El del cambio toma en cuenta qué casos están en ambas mediciones, y se calcula con ${CASOS} casos o más en cada una. En un porcentaje, al menos ${LADO} deben cumplir y ${LADO} no. Si incluye el cero, los datos no permiten decir que la cifra cambió en la población.`;
+
 /** Lo que el informe dice del error de muestreo en sus limitaciones. */
 export function muestreoEnTexto(x, excede) {
   const rangos = "Los rangos cubren los datos por revisar y sin dato";

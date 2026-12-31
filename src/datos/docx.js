@@ -4,7 +4,7 @@ import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
 import { loQueFalta } from "../dominio/medicion/indicador.js";
 import { enLista, MEDICIONES } from "../dominio/medicion/estandar.js";
-import { TEXTOS, intervaloEnTexto } from "../dominio/medicion/informe.js";
+import { TEXTOS, intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
 import { logoEn, temaDe } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
@@ -172,7 +172,8 @@ const fuentesDe = (m) => {
 /** Cada cifra con su intervalo de confianza, en las mediciones de la tabla de resumen. La primera fila es la cabecera. */
 export function filasDeMuestreo(M) {
   const todas = conDatoEn(M), ids = todas.length > 4 ? [todas[0], ...todas.slice(-2)] : todas;
-  return [["Indicador", ...ids.map((x) => x.nombre)], ...M.indicadores.filter((m) => m.mediciones.some((x) => x.intervalo)).map((m) => [m.indicador, ...ids.map((x) => { const v = m.mediciones.find((y) => y.id === x.id); return !v ? "Sin dato" : v.intervalo ? `${intervaloEnTexto(m, v)}\nCifra: ${m.pc(v.cifra)}` : "Un solo caso"; })])];
+  const hay = M.indicadores.some((m) => m.intervaloCambio);
+  return [["Indicador", ...ids.map((x) => x.nombre), ...(hay ? ["Cambio"] : [])], ...M.indicadores.filter((m) => m.mediciones.some((x) => x.intervalo)).map((m) => [m.indicador, ...ids.map((x) => { const v = m.mediciones.find((y) => y.id === x.id); return !v ? "Sin dato" : v.intervalo ? `${intervaloEnTexto(m, v)}\nCifra: ${m.pc(v.cifra)}` : "Un solo caso"; }), ...(hay ? [m.intervaloCambio ? `${intervaloDelCambioEnTexto(m)}\nCambio: ${signo(m.cambio)}` : "No se calcula"] : [])])];
 }
 const muestreoDe = (M) => { const f = filasDeMuestreo(M), n = f[0].length - 1, k = Math.floor(Math.min(2400 * n, 6400) / n); return tabla([ANCHO - k * n, ...Array(n).fill(k)], f, { cabeza: 1 }) + p(r(M.muestreo.nota, { c: C.tinta2, s: 9.5 }), { antes: 120 }); };
 

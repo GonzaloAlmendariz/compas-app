@@ -6,8 +6,8 @@ const L = (i) => String.fromCharCode(65 + i);
 
 /** @param M objeto de informe() @returns hojas para escribirXlsx */
 export function hojasDeSeguimiento(M) {
-  const ms = M.indicadores, cambio = ms.every((m) => m.pct) ? "Cambio, en puntos" : "Cambio", mediciones = MEDICIONES.filter((x) => ms.some((m) => m.mediciones.some((y) => y.id === x.id))), dos = mediciones.length > 1;
-  const cab = ["Indicador", "Unidad", "Cruce", "Categoría", ...mediciones.flatMap((x) => [x.nombre, `Base, ${x.nombre.toLowerCase()}`]), ...(dos ? [cambio] : []), "Meta", "Porcentaje de la meta", ...(dos ? ["Avance hacia la meta"] : []), "Por revisar", "Sin dato", "Cifra mínima", "Cifra máxima", ...(M.muestreo ? mediciones.flatMap((x) => [`Intervalo desde, ${x.nombre.toLowerCase()}`, `Intervalo hasta, ${x.nombre.toLowerCase()}`]) : []), ...(dos ? ["Comparación"] : []), "Motivo de la diferencia"];
+  const ms = M.indicadores, cambio = ms.every((m) => m.pct) ? "Cambio, en puntos" : "Cambio", mediciones = MEDICIONES.filter((x) => ms.some((m) => m.mediciones.some((y) => y.id === x.id))), dos = mediciones.length > 1, conCambio = ms.some((m) => m.intervaloCambio);
+  const cab = ["Indicador", "Unidad", "Cruce", "Categoría", ...mediciones.flatMap((x) => [x.nombre, `Base, ${x.nombre.toLowerCase()}`]), ...(dos ? [cambio] : []), "Meta", "Porcentaje de la meta", ...(dos ? ["Avance hacia la meta"] : []), "Por revisar", "Sin dato", "Cifra mínima", "Cifra máxima", ...(M.muestreo ? mediciones.flatMap((x) => [`Intervalo desde, ${x.nombre.toLowerCase()}`, `Intervalo hasta, ${x.nombre.toLowerCase()}`]) : []), ...(conCambio ? ["Intervalo del cambio, desde", "Intervalo del cambio, hasta"] : []), ...(dos ? ["Comparación"] : []), "Motivo de la diferencia"];
   const META = cab.indexOf("Meta"), col = (id) => 4 + 2 * mediciones.findIndex((x) => x.id === id), filas = [cab.map((v) => ({ v, estilo: "cabeza" }))];
   /** valores: un resultado por medición del indicador, en su orden */
   const fila = (m, cruce, nombre, valores) => {
@@ -18,7 +18,7 @@ export function hojasDeSeguimiento(M) {
       ...(dos ? [hay ? { f: `${c(B)}-${c(A)}`, v: u.cifra - x.cifra, estilo: num } : { v: m.comparacion?.nivel === "no" ? "No comparable" : "", estilo: txt }] : []),
       { v: total ? m.meta : null, estilo: num }, conMeta && !m.baja ? { f: `${c(B)}/${c(META)}*100`, v: (u.cifra / m.meta) * 100, estilo: num } : { v: "", estilo: num },
       ...(dos ? [total && m.avance !== null ? { f: `(${c(B)}-${c(A)})/(${c(META)}-${c(A)})*100`, v: m.avance, estilo: num } : { v: "", estilo: num }] : []),
-      { v: u.pendientes === undefined ? null : u.pendientes - u.sinDato, estilo: txt }, { v: u.sinDato ?? null, estilo: txt }, { v: u.pendientes ? u.minimo : null, estilo: num }, { v: u.pendientes ? u.maximo : null, estilo: num }, ...(M.muestreo ? mediciones.flatMap((q) => { const y = valores[m.mediciones.findIndex((z) => z.id === q.id)]?.intervalo; return [0, 1].map((k) => ({ v: y ? y[k] : null, estilo: num })); }) : []), ...(dos ? [{ v: total && m.comparacion ? COMPARACION[m.comparacion.nivel] : "", estilo: txt }] : []), { v: total ? m.comentario : "", estilo: txt }]);
+      { v: u.pendientes === undefined ? null : u.pendientes - u.sinDato, estilo: txt }, { v: u.sinDato ?? null, estilo: txt }, { v: u.pendientes ? u.minimo : null, estilo: num }, { v: u.pendientes ? u.maximo : null, estilo: num }, ...(M.muestreo ? mediciones.flatMap((q) => { const y = valores[m.mediciones.findIndex((z) => z.id === q.id)]?.intervalo; return [0, 1].map((k) => ({ v: y ? y[k] : null, estilo: num })); }) : []), ...(conCambio ? [0, 1].map((k) => ({ v: total && m.intervaloCambio ? m.intervaloCambio[k] : null, estilo: num })) : []), ...(dos ? [{ v: total && m.comparacion ? COMPARACION[m.comparacion.nivel] : "", estilo: txt }] : []), { v: total ? m.comentario : "", estilo: txt }]);
   };
   for (const m of ms) {
     fila(m, "", "", m.mediciones);

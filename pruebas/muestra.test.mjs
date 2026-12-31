@@ -7,7 +7,7 @@ import { escribirLectura } from "../src/datos/lectura-html.js";
 import { escribirPlan } from "../src/datos/plan-docx.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { cambiosDesdeInforme, citasDe, informe, registrarInforme } from "../src/dominio/medicion/informe.js";
-import { intervalo, muestraDe } from "../src/dominio/medicion/muestra.js";
+import { intervalo, intervaloDelCambio, muestraDe } from "../src/dominio/medicion/muestra.js";
 import { planDeMedicion } from "../src/dominio/medicion/plan.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO as E } from "../src/ejemplo/estudio.js";
@@ -28,6 +28,23 @@ test("promedio: t por el error estándar, y la parte de la población que ya se 
   const x = { conDato: 4, cifra: 13, totales: [52, 4], cuadrados: 100 + 144 + 196 + 256 }; assert.deepEqual(dos(intervalo(M, x, azar, 4)), ["8.89", "17.11"]);
   assert.deepEqual(dos(intervalo(M, x, { ...azar, poblacion: 8 }, 4)), ["10.10", "15.90"]); // 4.108 * raíz(1/2) = 2.905
   assert.equal(intervalo(M, x, { ...azar, poblacion: 4 }, 4), null); assert.equal(intervalo(M, { ...x, conDato: 1 }, azar, 1), null);
+});
+test("cambio: independientes, los mismos casos o una parte en común", () => {
+  const a = v(20, 40), b = v(30, 40), rep = (n, p) => Array.from({ length: n }, () => p), c = (l, x = azar) => intervaloDelCambio(P, a, b, x, l);
+  // De 50 a 75 %. Varianzas 20 * 0.5 / 39 y 30 * 0.25 / 39, entre 40 cada una: suma 0.011218, raíz 0.10592, por 1.96 son 20.76 puntos
+  assert.deepEqual(dos(c([])), ["4.24", "45.76"]);
+  // Los mismos 40: 20 cumplen en ambas, 10 pasan a cumplir y 10 en ninguna. Covarianza (20 - 40 * 0.5 * 0.75) / 39 = 0.128205. Queda 0.0048077, que es la varianza de las 40 diferencias entre 40
+  assert.deepEqual(dos(c([...rep(20, [1, 1]), ...rep(10, [0, 1]), ...rep(10, [0, 0])])), ["11.41", "38.59"]);
+  assert.deepEqual(dos(c([], { tipo: "grupos", poblacion: null, efecto: 4 })), ["-16.52", "66.52"]); // efecto 4: el doble de margen
+  assert.equal(intervaloDelCambio(P, v(20, 29), b, azar), null); assert.equal(intervaloDelCambio(P, v(4, 40), b, azar), null); assert.equal(intervaloDelCambio({ tipo: "razon" }, a, b, azar), null); assert.equal(c([], { tipo: "otra", poblacion: null, efecto: 1 }), null);
+  // Promedios de 40 casos, 10 a 12, varianza 4 en ambas: raíz(0.2) = 0.44721, t con 39 grados = 2.0227
+  const m = (x) => ({ conDato: 40, cifra: x, totales: [40 * x, 40], cuadrados: 39 * 4 + 40 * x * x }); assert.deepEqual(dos(intervaloDelCambio(M, m(10), m(12), azar)), ["1.10", "2.90"]);
+});
+test("el intervalo del cambio llega al Word, al Excel, a la página y a los textos", () => {
+  const mu = con({ tipo: "azar" }), r = informe(mu, ordenar(mu)); assert.equal(r.indicadores[0].intervaloCambio, null); assert.match(r.muestreo.nota, /30 casos o más en cada una/);
+  const M2 = { ...r, indicadores: r.indicadores.map((m, k) => (k ? m : { ...m, intervaloCambio: [-3.2, 29.9] })) }, t = strFromU8(unzipSync(escribirInforme(M2, "2026-12-31"))["word/document.xml"]).replace(/<[^>]+>/g, "|"); assert.match(t, /\u22123\.2 a \+29\.9/); assert.match(t, /No se calcula/);
+  const [cab, total] = hojasDeSeguimiento(M2)[0].filas.map((x) => x.map((c) => c.v)); assert.equal(total[cab.indexOf("Intervalo del cambio, desde")], -3.2); assert.equal(total.length, cab.length);
+  assert.match(escribirLectura(M2, "2026-12-31"), /Intervalo: \u22123\.2 a \+29\.9/); assert.ok(citasDe(M2).some((c) => c.nombre.endsWith(": intervalo del cambio") && c.valor === "\u22123.2 a +29.9"));
 });
 test("sin selección al azar no hay intervalo, y el informe lo dice", () => {
   for (const [m, dice] of [[undefined, /no el error de muestreo\. El informe/], [{ tipo: "todos" }, /no hay error de muestreo/], [{ tipo: "otra" }, /no se eligieron al azar/], [{ tipo: "grupos" }, /falta el efecto de diseño/], [{ tipo: "azar", poblacion: 5 }, /tantos registros como la población/], [{ tipo: "azar", poblacion: "x" }, /va aparte, en los intervalos/]]) {

@@ -1,6 +1,6 @@
 // Página de resultados: un archivo .html para quien lee los resultados y no usa Compás. Se abre en cualquier navegador, sin conexión.
 // Parte del objeto de informe(): solo lleva cifras de conjunto, sin códigos ni registros. Sin JavaScript se ve completa, una parte tras otra.
-import { intervaloEnTexto } from "../dominio/medicion/informe.js";
+import { intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
 import { decimal, fecha } from "../textos/formatos.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.js";
 import { temaDe, urlDeLogo } from "./aspecto.js";
@@ -29,7 +29,7 @@ const leyenda = (m, l) => { const x = [...(hayRango(l) ? ['<li><i class="rango">
 function deIndicador(m, k) {
   const cruces = m.cruces.map((c, j) => `<div class="cruce" data-cruce="${j}"><h4>${e(c.nombre)}</h4>${c.filas.map((f) => `<div class="categoria"><h5>${e(f.nombre)}</h5>${filas(m, f.todos)}</div>`).join("")}${leyenda(m, c.filas.flatMap((f) => f.todos))}</div>`).join("");
   const respuestas = m.preguntas.map((p) => `<div class="pregunta"><h4>${e(p.pregunta)}</h4><div class="tabla"><table><thead><tr><th>Respuesta</th>${p.distribucion.map((d) => `<th>${e(d.nombre)}</th>`).join("")}</tr></thead><tbody>${p.distribucion[0].partes.map((x, j) => `<tr><th>${e(x.rotulo)}</th>${p.distribucion.map(({ partes: q }) => `<td>${q[j].pct === null ? "Sin dato" : `${decimal(q[j].pct)}\u00a0% <small>${q[j].n}</small>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="nota">Porcentaje y cantidad de ${e(m.varios)}.${p.varias ? " Se podía elegir más de una respuesta, por eso suman más de 100\u00a0%." : ""}</p></div>`).join("");
-  const cambio = m.cambio === null ? "" : `<div><span>Cambio</span><strong>${m.cambio > 0.049 ? "+" : m.cambio < -0.049 ? "\u2212" : ""}${decimal(Math.abs(m.cambio))}</strong><small>${e(m.notaCambio)}</small></div>`;
+  const cambio = m.cambio === null ? "" : `<div><span>Cambio</span><strong>${m.cambio > 0.049 ? "+" : m.cambio < -0.049 ? "\u2212" : ""}${decimal(Math.abs(m.cambio))}</strong><small>${e(m.notaCambio)}</small>${m.intervaloCambio ? `<small>Intervalo: ${e(intervaloDelCambioEnTexto(m))}</small>` : ""}</div>`;
   return `<article class="indicador" id="i${k + 1}"><h2>${e(m.indicador)}</h2>
 <div class="cifras">${m.mediciones.map((v, j) => `<div${j === m.mediciones.length - 1 ? ' class="es-ultima"' : ""}><span>${e(v.nombre)}</span><strong>${e(m.con(v.cifra))}</strong><small>${e(m.base(v, m.varios))}</small>${v.intervalo ? `<small>Intervalo: ${e(intervaloEnTexto(m, v))}</small>` : ""}${rango(m, v) ? `<small>${e(rango(m, v))}</small>` : ""}</div>`).join("")}${cambio}${m.meta === null ? "" : `<div><span>Meta</span><strong>${e(m.metaTexto)}</strong><small>${e(m.estadoMeta)}</small></div>`}</div>
 <div class="total">${filas(m, m.mediciones, true)}${leyenda(m, m.mediciones)}</div>

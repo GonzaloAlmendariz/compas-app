@@ -23049,6 +23049,10 @@ ${m.base(v)}`;
     const de2 = (m) => new Map(deMedicion(orden, m).filter((r2) => !r2.apartado && r2.codigo && aportaRegistro(e3, r2, i2)).map((r2) => [r2.codigo, r2]));
     const x2 = de2(a), y = de2(b), casos = [...x2.keys()].filter((c) => y.has(c)).sort();
     if (!casos.length) return null;
+    const valor2 = (r2) => {
+      const p2 = papel(e3, r2, i2);
+      return p2 === "suma" ? 1 : p2 === "no" ? 0 : p2 === "valor" && i2.tipo === "promedio" ? valorDe(e3, r2, i2.num).x : null;
+    };
     const casillas2 = CASILLAS[i2.tipo] ?? [], cada = casillas2.length ? casos.map((c) => ({ codigo: c, grupo: y.get(c).grupo, paso: paso(e3, x2.get(c), y.get(c), i2) })) : [];
     const fila = (nombre, l) => ({ nombre, total: l.length, casos: Object.fromEntries(casillas2.map((k) => [k, l.filter((z) => z.paso === k).map((z) => z.codigo)])) });
     const grupos = gruposDe(e3), solo = (p2, q) => {
@@ -23060,6 +23064,7 @@ ${m.base(v)}`;
       total: fila("Total", cada),
       grupos: grupos.length > 1 ? grupos.map((g) => fila(g, cada.filter((z) => z.grupo === g))).filter((f) => f.total) : [],
       mismos: { antes: contar(e3, casos.map((c) => x2.get(c))), despues: contar(e3, casos.map((c) => y.get(c))), n: casos.length },
+      parejas: casos.map((c) => [valor2(x2.get(c)), valor2(y.get(c))]).filter(([p2, q]) => p2 !== null && q !== null),
       solo: { antes: solo(x2, y), despues: solo(y, x2) }
     };
   }
@@ -23447,6 +23452,18 @@ ${m.base(v)}`;
     const s2 = Math.max(0, (v.cuadrados - v.totales[0] ** 2 / v.conDato) / (v.conDato - 1)), m = t95(v.conDato - 1) * Math.sqrt(s2 / n3);
     return [v.cifra - m, v.cifra + m];
   }
+  var CASOS2 = 30;
+  var LADO = 5;
+  function intervaloDelCambio(i2, a, b, x2, parejas = []) {
+    if (!conIntervalo(x2) || !["porcentaje", "promedio"].includes(i2.tipo) || [a, b].some((v) => v.cifra === null || v.conDato < CASOS2 || i2.tipo === "porcentaje" && Math.min(v.si, v.conDato - v.si) < LADO)) return null;
+    const s2 = (v) => (i2.tipo === "porcentaje" ? v.si * (1 - v.si / v.conDato) : v.cuadrados - v.totales[0] ** 2 / v.conDato) / (v.conDato - 1), m = parejas.length, media = (k2) => parejas.reduce((t, p3) => t + p3[k2], 0) / m;
+    const [p2, q] = m > 1 ? [media(0), media(1)] : [0, 0], cov = m > 1 ? parejas.reduce((t, [y, z]) => t + (y - p2) * (z - q), 0) / (m - 1) : 0;
+    const varianza = x2.efecto * (s2(a) / a.conDato + s2(b) / b.conDato - 2 * m * cov / (a.conDato * b.conDato));
+    if (!(varianza > 1e-12)) return null;
+    const k = i2.tipo === "porcentaje" ? 100 : 1, margen = k * (k === 100 ? Z : t95(Math.min(a.conDato, b.conDato) - 1)) * Math.sqrt(varianza), d = b.cifra - a.cifra;
+    return k === 100 ? [Math.max(-100, d - margen), Math.min(100, d + margen)] : [d - margen, d + margen];
+  }
+  var NOTA_CAMBIO = `El del cambio toma en cuenta qué casos están en ambas mediciones, y se calcula con ${CASOS2} casos o más en cada una. En un porcentaje, al menos ${LADO} deben cumplir y ${LADO} no. Si incluye el cero, los datos no permiten decir que la cifra cambió en la población.`;
   function muestreoEnTexto(x2, excede) {
     const rangos = "Los rangos cubren los datos por revisar y sin dato";
     if (x2.tipo === "todos") return `${rangos}. Se buscó a todos los casos, así que no hay error de muestreo.`;
@@ -23677,6 +23694,7 @@ ${m.base(v)}`;
     const meta = i2.meta ?? null, a = ms[0], b = ms.at(-1), dos = ms.length > 1, nombre = nombreIndicador(i2), acota = (m) => m.minimo !== null && m.maximo !== null;
     const comparacion = dos ? equivalencia(e3, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple2 = (x2) => llega(i2, x2);
     const cambio3 = comparable ? b.cifra - a.cifra : null, logro = comparable ? avanceMeta(a.cifra, b.cifra, meta, baja) : null;
+    const intervaloCambio = comparable && a.intervalo && b.intervalo ? intervaloDelCambio(i2, a, b, muestra, seguidos(e3, orden, a.id, b.id)?.parejas) : null;
     const vacia = { si: 0, conDato: 0, cifra: null };
     const porCruce = crucesDe(e3).map((c) => {
       const de3 = ms.map((m) => cruzar(e3, orden, m.id, c.id).map((v2) => conError(m.id, v2))), tablas = dos ? [de3[0], de3.at(-1)] : [de3[0]], v = variableDe(e3, c.id), todas3 = c.id === "grupo" ? gruposDe(e3) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o2) => o2.rotulo), hay = new Set(de3.flat().map((x2) => x2.nombre)), nombres = todas3.filter((x2) => hay.has(x2));
@@ -23738,6 +23756,7 @@ ${m.base(v)}`;
       ultima: b,
       dos,
       cambio: cambio3,
+      intervaloCambio,
       avance: logro,
       estadoMeta,
       comparacion,
@@ -23844,7 +23863,7 @@ ${m.base(v)}`;
       informadas: fuera2.has("informadas") ? [] : antes,
       panorama: fuera2.has("panorama") ? [] : panorama(l, ms.at(-1)),
       inicio: fuera2.has("inicio") ? null : inicio,
-      muestreo: hayError ? { nota: notaDeMuestra(muestra, varios, sinError) } : null,
+      muestreo: hayError ? { nota: `${notaDeMuestra(muestra, varios, sinError)}${l.some((m) => m.cambio !== null) ? ` ${NOTA_CAMBIO}` : ""}` } : null,
       seleccion: seleccionEnTexto(muestra, varios),
       estudio: e3.nombre,
       autor: e3.revisor || "",
@@ -23863,9 +23882,10 @@ ${m.base(v)}`;
   }
   var CON_CITAS = /* @__PURE__ */ new Set(["resumen", "comentario", "limitaciones", "conclusiones", "recomendaciones"]);
   var intervaloEnTexto = (m, x2) => x2?.intervalo ? `${m.pc(x2.intervalo[0])} a ${m.pc(x2.intervalo[1])}` : "";
+  var intervaloDelCambioEnTexto = (m) => m.intervaloCambio ? `${conSigno(m.intervaloCambio[0])} a ${conSigno(m.intervaloCambio[1])}` : "";
   var citasDe = (M) => M.indicadores.flatMap((m) => [
     ...m.mediciones.flatMap((x2) => [[x2.nombre.toLowerCase(), x2.nombre, m.pc(x2.cifra)], [`base de ${x2.nombre.toLowerCase()}`, `Base de ${x2.nombre.toLowerCase()}`, m.base(x2, m.varios)], ...x2.intervalo ? [[`intervalo de ${x2.nombre.toLowerCase()}`, `Intervalo de ${x2.nombre.toLowerCase()}`, intervaloEnTexto(m, x2)]] : []]),
-    ...m.cambio === null ? [] : [["cambio", "Cambio", conSigno(m.cambio)]],
+    ...m.cambio === null ? [] : [["cambio", "Cambio", conSigno(m.cambio)], ...m.intervaloCambio ? [["intervalo del cambio", "Intervalo del cambio", intervaloDelCambioEnTexto(m)]] : []],
     ...m.meta === null ? [] : [["meta", "Meta", m.metaTexto]]
   ].map(([id, corto2, valor2]) => ({ grupo: m.indicador, corto: corto2, nombre: `${m.indicador}: ${id}`, valor: valor2 })).concat(oracionesDe(m)));
   var mismasCifras = (a, b) => a.informe?.incluye?.join() === b.informe?.incluye?.join() && a.informe?.muestra === b.informe?.muestra && [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => k === "informe" || (k === "indicador" ? a[k]?.id === b[k]?.id : a[k] === b[k]));
@@ -24079,11 +24099,13 @@ ${f.fijos.length ? `${f.fijos.join(". ")}
   };
   function filasDeMuestreo(M) {
     const todas3 = conDatoEn(M), ids2 = todas3.length > 4 ? [todas3[0], ...todas3.slice(-2)] : todas3;
-    return [["Indicador", ...ids2.map((x2) => x2.nombre)], ...M.indicadores.filter((m) => m.mediciones.some((x2) => x2.intervalo)).map((m) => [m.indicador, ...ids2.map((x2) => {
+    const hay = M.indicadores.some((m) => m.intervaloCambio);
+    return [["Indicador", ...ids2.map((x2) => x2.nombre), ...hay ? ["Cambio"] : []], ...M.indicadores.filter((m) => m.mediciones.some((x2) => x2.intervalo)).map((m) => [m.indicador, ...ids2.map((x2) => {
       const v = m.mediciones.find((y) => y.id === x2.id);
       return !v ? "Sin dato" : v.intervalo ? `${intervaloEnTexto(m, v)}
 Cifra: ${m.pc(v.cifra)}` : "Un solo caso";
-    })])];
+    }), ...hay ? [m.intervaloCambio ? `${intervaloDelCambioEnTexto(m)}
+Cambio: ${signo3(m.cambio)}` : "No se calcula"] : []])];
   }
   var muestreoDe = (M) => {
     const f = filasDeMuestreo(M), n3 = f[0].length - 1, k = Math.floor(Math.min(2400 * n3, 6400) / n3);
@@ -25882,14 +25904,14 @@ ${x2.base}`, x2.sin, x2.mueve])];
   var MARCA = "compas";
   var HOJA = "Consultas";
   var NO_SABE = "No se sabe";
-  var CASOS2 = 12;
+  var CASOS3 = 12;
   var cabeza = (v) => ({ v, estilo: "cabeza" });
   var letra5 = (i2) => (i2 < 26 ? "" : String.fromCharCode(64 + Math.floor(i2 / 26))) + String.fromCharCode(65 + i2 % 26);
   var CAB3 = ["N°", "Caso", "Pregunta", "Respuesta que llegó", "Respuesta correcta", "Comentario"];
   var porConsultar = (e3, rev2, fuente2) => preguntasYAdentro(e3).flatMap((v) => rev2.pendientes.filter((l) => l.fuente.id === fuente2.id && l.variable.id === v.id));
   var casosDe = (l) => {
     const c = l.registros.map((r2) => r2.codigo ?? `registro ${r2.fila + 1}`);
-    return c.length > CASOS2 ? `${c.slice(0, CASOS2).join(", ")} y ${c.length - CASOS2} más` : c.join(", ");
+    return c.length > CASOS3 ? `${c.slice(0, CASOS3).join(", ")} y ${c.length - CASOS3} más` : c.join(", ");
   };
   var respuestaDe2 = (v) => v.opciones ? `${v.clase === "multiple" ? "Una o varias, separadas por punto y coma: " : ""}${v.opciones.map((o2) => o2.rotulo).join(", ")}` : reglaDe(v);
   function hojasDeConsulta(e3, rev2, fuente2, responsable = "") {
@@ -26900,7 +26922,7 @@ ${x2.base}`, x2.sin, x2.mueve])];
   function deIndicador(m, k) {
     const cruces2 = m.cruces.map((c, j) => `<div class="cruce" data-cruce="${j}"><h4>${e2(c.nombre)}</h4>${c.filas.map((f) => `<div class="categoria"><h5>${e2(f.nombre)}</h5>${filas(m, f.todos)}</div>`).join("")}${leyenda(m, c.filas.flatMap((f) => f.todos))}</div>`).join("");
     const respuestas3 = m.preguntas.map((p2) => `<div class="pregunta"><h4>${e2(p2.pregunta)}</h4><div class="tabla"><table><thead><tr><th>Respuesta</th>${p2.distribucion.map((d) => `<th>${e2(d.nombre)}</th>`).join("")}</tr></thead><tbody>${p2.distribucion[0].partes.map((x2, j) => `<tr><th>${e2(x2.rotulo)}</th>${p2.distribucion.map(({ partes: q }) => `<td>${q[j].pct === null ? "Sin dato" : `${decimal(q[j].pct)} % <small>${q[j].n}</small>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="nota">Porcentaje y cantidad de ${e2(m.varios)}.${p2.varias ? " Se podía elegir más de una respuesta, por eso suman más de 100 %." : ""}</p></div>`).join("");
-    const cambio3 = m.cambio === null ? "" : `<div><span>Cambio</span><strong>${m.cambio > 0.049 ? "+" : m.cambio < -0.049 ? "−" : ""}${decimal(Math.abs(m.cambio))}</strong><small>${e2(m.notaCambio)}</small></div>`;
+    const cambio3 = m.cambio === null ? "" : `<div><span>Cambio</span><strong>${m.cambio > 0.049 ? "+" : m.cambio < -0.049 ? "−" : ""}${decimal(Math.abs(m.cambio))}</strong><small>${e2(m.notaCambio)}</small>${m.intervaloCambio ? `<small>Intervalo: ${e2(intervaloDelCambioEnTexto(m))}</small>` : ""}</div>`;
     return `<article class="indicador" id="i${k + 1}"><h2>${e2(m.indicador)}</h2>
 <div class="cifras">${m.mediciones.map((v, j) => `<div${j === m.mediciones.length - 1 ? ' class="es-ultima"' : ""}><span>${e2(v.nombre)}</span><strong>${e2(m.con(v.cifra))}</strong><small>${e2(m.base(v, m.varios))}</small>${v.intervalo ? `<small>Intervalo: ${e2(intervaloEnTexto(m, v))}</small>` : ""}${rango(m, v) ? `<small>${e2(rango(m, v))}</small>` : ""}</div>`).join("")}${cambio3}${m.meta === null ? "" : `<div><span>Meta</span><strong>${e2(m.metaTexto)}</strong><small>${e2(m.estadoMeta)}</small></div>`}</div>
 <div class="total">${filas(m, m.mediciones, true)}${leyenda(m, m.mediciones)}</div>
@@ -27041,9 +27063,9 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
       t.texto(96, 620, 1088, 28, [[[[M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), 18, COLOR.sobreMarca]]]);
     };
     const listas = (nombre, grupos, vinetas) => grupos.forEach((g, i2) => {
-      const l = nueva();
+      const l = nueva(), pocas = grupos.length === 1 && repartir2(g.join("\n"), 76, 11).length === 1;
       titulo(l, grupos.length > 1 ? `${nombre}, ${i2 + 1} de ${grupos.length}` : nombre);
-      l.texto(64, 136, AN - 128, 520, g.map((x2) => [[x2, 22, COLOR.tinta]]), { tras: 12, vinetas });
+      l.texto(64, 136, AN - 128, 520, g.map((x2) => [[x2, pocas ? 28 : 22, COLOR.tinta]]), { tras: pocas ? 20 : 12, vinetas });
       pie(l, 64, M.estudio);
     });
     return { laminas, nueva, pie, titulo, inventados, portada, listas };
@@ -27210,8 +27232,8 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
   var COMPARACION = { comparable: "Comparable", reservas: "Comparable con reservas", no: "No comparable" };
   var L2 = (i2) => String.fromCharCode(65 + i2);
   function hojasDeSeguimiento(M) {
-    const ms = M.indicadores, cambio3 = ms.every((m) => m.pct) ? "Cambio, en puntos" : "Cambio", mediciones = MEDICIONES.filter((x2) => ms.some((m) => m.mediciones.some((y) => y.id === x2.id))), dos = mediciones.length > 1;
-    const cab = ["Indicador", "Unidad", "Cruce", "Categoría", ...mediciones.flatMap((x2) => [x2.nombre, `Base, ${x2.nombre.toLowerCase()}`]), ...dos ? [cambio3] : [], "Meta", "Porcentaje de la meta", ...dos ? ["Avance hacia la meta"] : [], "Por revisar", "Sin dato", "Cifra mínima", "Cifra máxima", ...M.muestreo ? mediciones.flatMap((x2) => [`Intervalo desde, ${x2.nombre.toLowerCase()}`, `Intervalo hasta, ${x2.nombre.toLowerCase()}`]) : [], ...dos ? ["Comparación"] : [], "Motivo de la diferencia"];
+    const ms = M.indicadores, cambio3 = ms.every((m) => m.pct) ? "Cambio, en puntos" : "Cambio", mediciones = MEDICIONES.filter((x2) => ms.some((m) => m.mediciones.some((y) => y.id === x2.id))), dos = mediciones.length > 1, conCambio = ms.some((m) => m.intervaloCambio);
+    const cab = ["Indicador", "Unidad", "Cruce", "Categoría", ...mediciones.flatMap((x2) => [x2.nombre, `Base, ${x2.nombre.toLowerCase()}`]), ...dos ? [cambio3] : [], "Meta", "Porcentaje de la meta", ...dos ? ["Avance hacia la meta"] : [], "Por revisar", "Sin dato", "Cifra mínima", "Cifra máxima", ...M.muestreo ? mediciones.flatMap((x2) => [`Intervalo desde, ${x2.nombre.toLowerCase()}`, `Intervalo hasta, ${x2.nombre.toLowerCase()}`]) : [], ...conCambio ? ["Intervalo del cambio, desde", "Intervalo del cambio, hasta"] : [], ...dos ? ["Comparación"] : [], "Motivo de la diferencia"];
     const META2 = cab.indexOf("Meta"), col3 = (id) => 4 + 2 * mediciones.findIndex((x2) => x2.id === id), filas2 = [cab.map((v) => ({ v, estilo: "cabeza" }))];
     const fila = (m, cruce, nombre, valores2) => {
       const n3 = filas2.length + 1, total = !cruce, num2 = total ? "decimalFuerte" : "decimal", txt = total ? "fuerte" : "texto", c = (i2) => `${L2(i2)}${n3}`;
@@ -27237,6 +27259,7 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
           const y = valores2[m.mediciones.findIndex((z) => z.id === q.id)]?.intervalo;
           return [0, 1].map((k) => ({ v: y ? y[k] : null, estilo: num2 }));
         }) : [],
+        ...conCambio ? [0, 1].map((k) => ({ v: total && m.intervaloCambio ? m.intervaloCambio[k] : null, estilo: num2 })) : [],
         ...dos ? [{ v: total && m.comparacion ? COMPARACION[m.comparacion.nivel] : "", estilo: txt }] : [],
         { v: total ? m.comentario : "", estilo: txt }
       ]);

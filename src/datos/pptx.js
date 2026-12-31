@@ -69,7 +69,7 @@ export function mazo(M, hoy) {
   const l = logoEn(M.aspecto, 250, 84); if (l) { t.caja(96, 64, l.ancho + 40, l.alto + 32, "FFFFFF"); t.logo(116, 80, l.ancho, l.alto); } // sobre blanco: el logo puede tener cualquier color
   t.texto(96, 200, 1088, 170, [[[M.estudio, M.estudio.length > 60 ? 42 : 60, "FFFFFF", 1]]], { titulo: 1, ancla: "b" });
   t.texto(96, 396, 1088, 200, [[[M.tipo, 26, "FFFFFF"]], ...lineas.map((x) => [[x, 22, C.sobreMarca]])], { tras: 8 }); t.texto(96, 620, 1088, 28, [[[[M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), 18, C.sobreMarca]]]); };
-  const listas = (nombre, grupos, vinetas) => grupos.forEach((g, i) => { const l = nueva(); titulo(l, grupos.length > 1 ? `${nombre}, ${i + 1} de ${grupos.length}` : nombre); l.texto(64, 136, AN - 128, 520, g.map((x) => [[x, 22, C.tinta]]), { tras: 12, vinetas }); pie(l, 64, M.estudio); });
+  const listas = (nombre, grupos, vinetas) => grupos.forEach((g, i) => { const l = nueva(), pocas = grupos.length === 1 && repartir(g.join("\n"), 76, 11).length === 1; titulo(l, grupos.length > 1 ? `${nombre}, ${i + 1} de ${grupos.length}` : nombre); l.texto(64, 136, AN - 128, 520, g.map((x) => [[x, pocas ? 28 : 22, C.tinta]]), { tras: pocas ? 20 : 12, vinetas }); pie(l, 64, M.estudio); });
   return { laminas, nueva, pie, titulo, inventados, portada, listas };
 }
 
