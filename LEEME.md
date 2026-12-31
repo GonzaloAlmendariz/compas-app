@@ -2,7 +2,7 @@
 
 App para definir una medición, estandarizarla con un formulario de Kobo y calcular sus resultados. Resuelve dos casos, que se eligen en la barra superior:
 
-- **Línea base y cierre**, el caso principal. Va de la definición de los indicadores al expediente que se entrega.
+- **Línea base y cierre**, el caso más desarrollado. Va de la definición de los indicadores al expediente que se entrega.
 - **Evaluación con ficha**. Calcula un puntaje por persona con pesos, criterios críticos y datos por revisar.
 
 La app calcula y una persona decide: ningún texto afirma que alguien esté certificado. Todas las personas, regiones y criterios de ejemplo son inventados.
@@ -131,7 +131,9 @@ Registro a mano (`modulos/registro-a-mano.jsx`, reglas en `dominio/registros.js`
 
 Varios informes a la vez: Entregas, Informes descarga los cinco archivos en un .zip y dice cuáles quedaron desactualizados. En la evaluación con ficha se descargan los tres.
 
-Formato de los informes: el color, el logo y las partes incluidas se pueden copiar de otro estudio conservado en el navegador o de la evaluación con ficha. Los textos no se copian. "Volver al formato anterior" lo retira.
+Identidad de la institución (`datos/aspecto.js`, panel en `modulos/medicion/aspecto.jsx`): nombre, logo, tres colores y letra. Van en la presentación, el Word, el resumen, la página de resultados, las fichas, el plan, el manual y el reporte por persona. La interfaz de Compás no cambia. El color principal se oscurece si no admite texto blanco. El secundario, que marca la medición anterior, se ajusta hasta tener un contraste de 3 a 1 con el blanco y de 1.8 a 1 con el principal, para distinguirlos también en una impresión en grises. El de acento es solo adorno. Los colores pueden tomarse del logo. La identidad se guarda en un archivo y se abre en otro estudio. Una letra que no esté instalada en el equipo de quien lee se reemplaza por una parecida.
+
+Formato de los informes: la identidad y las partes incluidas se pueden copiar de otro estudio conservado en el navegador o de la evaluación con ficha. Los textos no se copian. "Volver al formato anterior" lo retira.
 
 Hojas que no vienen de Kobo en la evaluación con ficha (`datos/kobo.js`): la tabla se busca bajo los títulos, sin totales, y las hojas con los mismos encabezados se unen. Una columna con otro nombre se propone si es la única que se parece a un dato y no se parece a otro. Las demás las elige una persona, y lo elegido se recuerda para la carga siguiente. Una respuesta escrita de otra forma, como "Cumple" donde la ficha dice "Sí" (`dominio/escrituras.js`), se decide una vez para todas las iguales. El registro no cambia, la decisión se retira en Por revisar, y el informe dice cuántas respuestas se leyeron así. Un criterio sin esa opción sigue por revisar.
 

@@ -1,7 +1,7 @@
 // Fichas por categoría de un cruce: vista previa, impresión y descarga en un documento o en uno por categoría.
 import { Download, FolderDown, Printer } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
+import { colorLegible } from "../../datos/aspecto.js";
 import { comprimir } from "../../datos/comprimir.js";
 import { enVisor } from "../../datos/descargas.js";
 import { altoDeBarras, comparativo, notaComparativo, escribirDevolucion, escribirFichas, devolucionesSueltas, fichasSueltas, filasDeFicha, NOTA_FICHA, textoDeBarras } from "../../datos/fichas-docx.js";
@@ -17,7 +17,7 @@ import { bajar } from "../descargas.jsx";
 import { Aspecto } from "./aspecto.jsx";
 import { NOTA_RANGOS, TITULO_RANGOS } from "../../datos/docx.js";
 import { Marco, Indice, Figura, Lista, paginaDe, Tabla } from "./impreso.jsx";
-import { tonos } from "./vista-informe.jsx";
+import { tonos, Membrete } from "./vista-informe.jsx";
 
 const TablaDe = ({ t, titulo: T = "h4" }) => <><T>{t.titulo}</T><Tabla filas={t.filas} anchos={t.anchos} />{t.nota && <p className="nota">{t.nota}</p>}</>;
 /** F: objeto de fichas() o de devolucion() */
@@ -25,7 +25,7 @@ function Hoja({ F, hoy }) {
   const propia = F.aspecto.color ? { "--i-marca": `#${colorLegible(F.aspecto.color)}` } : {}, fin = F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : "";
   return (
     <article className="impreso" style={{ ...tonos(F.aspecto), ...propia }}>
-      <header className="impreso__portada">{F.aspecto.logo && <img src={urlDeLogo(F.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{F.tipo}</p><h2>{F.estudio}</h2><p>{[F.autor, fecha(hoy), F.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
+      <header className="impreso__portada"><Membrete aspecto={F.aspecto} /><p className="impreso__tipo">{F.tipo}</p><h2>{F.estudio}</h2><p>{[F.autor, fecha(hoy), F.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
       {F.resumen ? <section><TablaDe t={F.resumen} titulo="h3" /></section> : <section><h3>Cifras por {F.cruce.toLowerCase()}{fin}</h3>{comparativo(F).map((t, i) => <Tabla key={i} filas={t} />)}{notaComparativo(F) && <p className="nota">{notaComparativo(F)}</p>}</section>}
       {F.fichas.map((x) => { if (x.tablas) return <section className="pagina" key={x.nombre}><h3>{x.nombre}</h3>{x.tablas.map((t) => <TablaDe key={t.titulo} t={t} />)}</section>; const b = barrasDeFicha(x); return (
         <section className="pagina" key={x.nombre}><h3>{x.nombre}</h3><Tabla filas={filasDeFicha(F, x)} anchos={F.dos ? [25, 13, 13, 10, 13, 12, 14] : [34, 16, 16, 16, 18]} /><p className="nota">{NOTA_FICHA(F)}</p>

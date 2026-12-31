@@ -2,7 +2,7 @@
 import { createContext, useContext, useMemo } from "react";
 import { notaDeRedondeo } from "../../dominio/medicion/notas-de-informe.js";
 import { barrasDe, crucesAparte, filasDeSeguimiento, notaDeOmitidas, piezasDeBarras, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
-import { familiaDe, letraDe, LETRAS, temaDe, urlDeImagen, urlDeLogo } from "../../datos/aspecto.js";
+import { esColor, familiaDe, letraDe, LETRAS, nombreEnPortada, temaDe, textoDelLogo, urlDeImagen, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta } from "../../datos/ooxml.js";
 import { letraDeTabla, negrita, laminasDe } from "../../datos/pptx.js";
 import { filasDeReferencias, NOTA_REFERENCIA } from "../../dominio/medicion/referencias.js";
@@ -13,6 +13,8 @@ import { fecha } from "../../textos/formatos.js";
 export const tinte = (h) => `var(--t-${h}, #${h})`;
 export const tonos = (aspecto) => { const t = temaDe(aspecto), v = Object.fromEntries(Object.entries(t).map(([k, c]) => [`--t-${k}`, `#${c}`])); if (letraDe(aspecto) !== LETRAS[0]) v["--i-letra"] = familiaDe(aspecto); return t[C.marca] ? { ...v, "--marca": `#${t[C.marca]}` } : v; };
 const uno = (x) => Number(x).toFixed(1), LETRA = "var(--i-letra, Arial, Helvetica, sans-serif)", claro = (c) => ![C.fuerte, C.marca2, "7D8296"].includes(c);
+/** Lo que va arriba de la portada: la franja de acento y el logo, o el nombre si no hay logo. */
+export const Membrete = ({ aspecto: a = {} }) => <>{esColor(a.color3) && <div className="membrete__franja" style={{ background: tinte(C.acento) }} />}{a.logo ? <img src={urlDeLogo(a)} alt={textoDelLogo(a)} /> : nombreEnPortada(a) && <p className="membrete__nombre">{nombreEnPortada(a)}</p>}</>;
 /** Pasa un rótulo al idioma del informe antes de medirlo y partirlo en líneas. */
 export const EnIdioma = createContext((t) => t);
 /** Parte un rótulo largo en líneas de n letras como máximo. */
@@ -64,7 +66,7 @@ export function PaginaDeResumen({ m: M, hoy }) {
   const b = barrasDe(M), [cab, ...filas] = filasDeSeguimiento(M);
   return (
     <div className="previa__marco" style={tonos(M.aspecto)}><div className="hoja-word" role="img" aria-label={M.indicadores.map((m) => `${m.indicador}. ${m.oraciones.join(" ")}`).join(" ")}><div aria-hidden="true">
-      {M.aspecto.logo && <img className="hoja-word__logo" src={urlDeLogo(M.aspecto)} alt="" />}<p className="hoja-word__tipo">{M.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{M.ejemplo && ". Datos inventados"}</p><h2>{M.estudio}</h2>
+      <Membrete aspecto={M.aspecto} /><p className="hoja-word__tipo">{M.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{M.ejemplo && ". Datos inventados"}</p><h2>{M.estudio}</h2>
       <table className="hoja-word__tabla"><thead><tr>{cab.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => { const [x, ...y] = String(c).split("\n"); return <td key={k}>{k < cab.length - 1 ? <b>{x}</b> : x}{y.map((z) => <span key={z}>{z}</span>)}</td>; })}</tr>)}</tbody></table>{notaDeOmitidas(M) && <p className="hoja-word__texto">{notaDeOmitidas(M)}</p>}{notaDeRedondeo(M) && <p className="hoja-word__texto">{notaDeRedondeo(M)}</p>}
       {b && <><h4>Indicadores en porcentaje</h4>{piezasDeBarras(b).map((x, i) => <Grafico key={i} g={x.g} w={642} h={x.px} />)}<p className="hoja-word__texto">{b.nota}</p></>}<Referencias M={M} />
     </div></div></div>
@@ -76,7 +78,7 @@ export function PaginaDelIndicador({ M, m, hoy, breve }) {
   const filas = repartirCruces(m.cruces).slice(0, breve ? 1 : undefined), aparte = breve && crucesAparte(m), { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre];
   return (
       <div className="previa__marco" style={tonos(M.aspecto)}><div className="hoja-word" role="img" aria-label={`${m.indicador}. ${m.oraciones.join(" ")}`}><div aria-hidden="true">
-        {breve ? <>{M.aspecto.logo && <img className="hoja-word__logo" src={urlDeLogo(M.aspecto)} alt="" />}<p className="hoja-word__tipo">{M.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{M.ejemplo && ". Datos inventados"}</p><h2>{M.estudio}</h2><p className="hoja-word__texto">{m.oraciones.join(" ")}</p><h4>{m.indicador}</h4></> : <h3>{m.indicador}</h3>}
+        {breve ? <><Membrete aspecto={M.aspecto} /><p className="hoja-word__tipo">{M.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{M.ejemplo && ". Datos inventados"}</p><h2>{M.estudio}</h2><p className="hoja-word__texto">{m.oraciones.join(" ")}</p><h4>{m.indicador}</h4></> : <h3>{m.indicador}</h3>}
         <div className="hoja-word__cifras">{cifras.map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota}</span></p>)}</div>
         {!breve && m.mediciones.length > 2 && <><h4>Evolución</h4><Grafico g={graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala)} w={642} h={151} /></>}
         {m.preguntas.map((q) => <div key={q.pregunta}><h4>{q.pregunta}</h4><Grafico g={graficoPregunta(q).g} w={642} h={graficoPregunta(q).px} /></div>)}

@@ -6,11 +6,11 @@ import { enPortada, TITULO_CAMBIO, filasDeDefinicion, cambioPorGrupo, barrasDe, 
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "../../datos/panorama.js";
 import { detalleEnAnexo, limitesAparte, notaDeRedondeo, preguntasSinRepetir, tituloDeAnexo } from "../../dominio/medicion/notas-de-informe.js";
 import { enLugar, fuenteDeImagen, tituloDeImagen } from "../../dominio/medicion/imagenes.js";
-import { colorLegible, urlDeImagen, urlDeLogo } from "../../datos/aspecto.js";
+import { colorLegible, urlDeImagen } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta, notaPregunta } from "../../datos/ooxml.js";
 import { TEXTOS } from "../../dominio/medicion/informe.js";
 import { fecha } from "../../textos/formatos.js";
-import { Grafico, tinte, tonos } from "./vista-informe.jsx";
+import { Grafico, tinte, tonos, Membrete } from "./vista-informe.jsx";
 import estilos from "./impreso.css";
 
 /** Marco de la vista previa. Lo que no entra en un ancho angosto se desplaza de costado, y solo entonces recibe el foco para verlo con el teclado. */
@@ -88,7 +88,7 @@ export function Impreso({ m, hoy }) {
   const t = m.textos, porGrupo = cambioPorGrupo(m), recs = tablaDeRecomendaciones(m.recomendaciones), L = m.indicadores, porcentajes = barrasDe(m), barras = porcentajes && piezasDeBarras(porcentajes), definiciones = filasDeDefinicion(m), propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
   return (
     <article className={`impreso${m.numerar ? " impreso--numerado" : ""}`} style={{ ...tonos(m.aspecto), ...propia }}>
-      <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2>{enPortada(m).map((x) => <p key={x}>{x}</p>)}{m.creditos.length > 1 && m.creditos.map((x) => <p key={x}>{x}</p>)}<p>{[m.creditos.length > 1 ? "" : m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
+      <header className="impreso__portada"><Membrete aspecto={m.aspecto} /><p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2>{enPortada(m).map((x) => <p key={x}>{x}</p>)}{m.creditos.length > 1 && m.creditos.map((x) => <p key={x}>{x}</p>)}<p>{[m.creditos.length > 1 ? "" : m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
       <section><h3>Resumen ejecutivo</h3>{!m.varias && <p>{m.oraciones.join(" ")}</p>}<Tabla filas={filasDeSeguimiento(m)} />{notaDeOmitidas(m) && <p className="nota">{notaDeOmitidas(m)}</p>}{hayAvance(m) && <p className="nota">{NOTA_AVANCE}</p>}{notaDeRedondeo(m) && <p className="nota">{notaDeRedondeo(m)}</p>}{barras && <><h4>Indicadores en porcentaje</h4>{barras.map((b, i) => <Figura key={i} g={b.g} w={642} h={b.px} texto={b.texto} />)}<p className="nota">{porcentajes.nota}</p></>}<Texto t={t.resumen} id="resumen" />{m.referencias?.length > 0 && <><h4>Valores de referencia</h4><Tabla filas={filasDeReferencias(m.referencias)} /><p className="nota">{NOTA_REFERENCIA}</p></>}</section>
       <section><h3>Objetivos y alcance</h3><Texto t={t.objetivos} id="objetivos" /><Imagenes m={m} lugar="objetivos" /></section>
       <section><h3>Metodología</h3><h4>Ficha técnica</h4><Tabla lineas filas={[null, ...m.tecnica]} />

@@ -188,7 +188,7 @@ test("informe: color y logo de la organización", () => {
   const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", e = chico(); e.informe = { aspecto: { color: "#0f9e8e", logo: { datos: png, ancho: 200, alto: 100 } }, textos: { resumen: "Tono 4347B0" } };
   for (const f of [escribirInforme, escribirResumen, escribirPresentacion]) { const z = f(de(e), HOY), p = bienArmado(z), todo = Object.entries(p).map(([, v]) => v).join(""); assert.ok(!/="4347B0"/.test(todo)); assert.match(todo, new RegExp(`="${colorLegible("#0f9e8e")}"`)); assert.ok(Object.keys(unzipSync(z)).some((k) => k.endsWith("media/logo.png"))); }
   assert.match(partes(escribirInforme(de(e), HOY))["word/document.xml"], /Tono 4347B0/); // los textos no se tocan
-  e.informe = registrarInforme(e, "word", HOY); assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.informe = { ...e.informe, aspecto: { color: "#112233" } }; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["el color, el logo o la letra"]);
+  e.informe = registrarInforme(e, "word", HOY); assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.informe = { ...e.informe, aspecto: { color: "#112233" } }; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["la identidad de la institución"]);
 });
 
 test("informe: aporte de cada fuente y fuentes por recibir", () => {

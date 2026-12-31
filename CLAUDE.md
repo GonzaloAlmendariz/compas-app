@@ -4,12 +4,18 @@ Escrito el 30 dic 2026. Reemplaza a `PROMPT.md` y a `PROPUESTA.md`, que quedan c
 
 ## Qué es Compás
 
-Una app para definir una medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Sirve para indicadores, líneas base y evaluaciones, también con información que llega desordenada.
+Compás ayuda a las instituciones a organizar cómo registran su información, para que lo que llega de muchas personas y en distintos formatos se relacione y dé resultados claros y al día. Es una app para definir una medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Sirve para seguir una meta, conocer el perfil de un grupo, hacer una encuesta de satisfacción, una línea base o una evaluación con ficha. Son ejemplos: cada persona define sus variables y sus cálculos, y la meta es opcional.
 
-1. Se define el indicador y las variables que necesita.
-2. De esa definición sale el formulario de Kobo. El formulario hace que todos registren lo mismo y de la misma forma.
-3. La información que ya existe entra por las mismas variables: los documentos se transcriben con el formulario y las hojas de cálculo se cargan y se emparejan.
-4. Con todo en un mismo estándar se calcula el indicador, se compara entre mediciones y se ve de dónde sale cada cifra.
+1. Se definen los indicadores: qué se quiere saber, con qué regla y, si corresponde, hasta qué meta.
+2. De esa definición sale el formulario de Kobo, con sus validaciones y cálculos.
+3. Las personas registran en Kobo, todas de la misma forma.
+4. Se relacionan las otras bases que ya existen o siguen llegando en Excel. Los documentos se transcriben con el formulario.
+5. Se muestran los resultados, hasta la última actualización, y de dónde sale cada cifra.
+6. Se entregan reportes, presentaciones y Excel.
+
+Gonzalo precisó el 31 dic 2026 que el formulario va antes de mostrar el avance. Una institución que ya tiene archivos define al menos un indicador, pasa a relacionar sus bases y ver el avance (pasos 4 y 5), y después arma su formulario. Es una segunda entrada, no el camino principal.
+
+Kobo es el mecanismo que Compás propone para estandarizar el registro. El formulario nace del indicador y lleva dentro sus validaciones y sus cálculos. Lo pidió Gonzalo el 31 dic 2026. El propósito completo está en la sección Propósito de `propuesta/index.html`.
 
 El punto de partida fue la evaluación de productores con una ficha. Gonzalo pidió ir más allá de ese caso. La idea central, en sus palabras, es que Kobo permita formularios que luego permitan estandarizar la información.
 
@@ -19,7 +25,7 @@ El punto de partida fue la evaluación de productores con una ficha. Gonzalo pid
 
 | Ruta | Contenido |
 | --- | --- |
-| `propuesta/index.html` | Propuesta definitiva de app, con dos archivos aparte para la sección Núcleo. Es la referencia principal: preguntas P1 a P10, casos, recorrido, pantallas, fluidez, identidad, horizontes y decisiones D1 a D11 |
+| `propuesta/index.html` | Propuesta definitiva de app, con dos archivos aparte para la sección Núcleo. Es la referencia principal: preguntas P1 a P10, casos, recorrido, pantallas, fluidez, identidad, horizontes y decisiones D1 a D12 |
 | `propuesta/nucleo.css`, `propuesta/nucleo.js` | Pieza de la sección Núcleo: un indicador desde la ficha hasta la entrega, con XLSForm y Excel descargables. Su cálculo no conoce la página y se prueba en `pruebas/nucleo-propuesta.test.mjs` |
 | `propuesta/letra.py`, `propuesta/paletas.py` | Generadores de la letra del nombre y de las paletas |
 | `src/`, `pruebas/`, `scripts/`, `publicado/`, `ejemplo/` | App que funciona, con dos casos: línea base y cierre (`src/dominio/medicion`, `src/modulos/medicion`) y evaluación con ficha |
@@ -32,15 +38,25 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 ## Decidido por Gonzalo
 
 - El nombre es "Compás".
-- El propósito es el de P1: no solo medir, también definir la medición y estandarizarla mediante la construcción de formularios. Compás parte del indicador y el formulario de Kobo ordena la información (D1). Evaluar con ficha es un caso, no el propósito.
+- El propósito es ayudar a las instituciones a organizar cómo registran su información (D1, 31 dic 2026). La frase del inicio de este archivo es la vigente. El centro es sistematizar la entrada de información. Seguir indicadores hacia una meta, mes a mes, es un uso entre varios, junto con la demografía de un grupo o una encuesta de satisfacción (D8). La línea base queda como un uso más.
+- Los usos que se nombran son ejemplos, no modos ni presets, "porque el usuario define sus cálculos y sus variables" (31 dic 2026). Ninguna pantalla debe limitar a esos usos ni exigir una meta.
+- El problema de origen es sobre todo una misma plantilla mal llenada por muchas personas. Los formatos distintos son el segundo problema.
+- "Al día" puede ser hasta la última actualización, con un botón, mientras todo sea local.
+- Compás parte del indicador, y Kobo es la forma común de registrar. Evaluar con ficha es un caso, no el propósito.
+- Quien arma el sistema y quien coordina el registro son la misma persona (P3 y D12, 31 dic 2026). No hay dos modos ni dos menús.
+- La organización sigue por dos caminos que valen a la vez (D12, 31 dic 2026). Con los archivos, como un Excel con fórmulas, hace sus propios reportes sin Compás. Con la app ajusta un indicador o los requisitos de una pregunta, ve qué cambia y obtiene reportes, tablero y presentaciones listos.
+- La app debe ser intuitiva y todo lo que muestra, entendible para esa organización.
+- Cada institución define su paleta y su identidad para los reportes y presentaciones. Puede ser cualquier institución.
+- Para lo anterior faltan el Excel con fórmulas en la evaluación con ficha, varias fichas en un mismo estudio, la paleta completa (hoy se admite un color y el logo) y un tablero que reúna los resultados.
+- Por ahora todo es local, sin servidor ni cuentas (D2, 31 dic 2026). Compás debe permitir el trabajo en equipo, con control de cambios y solicitudes. Una solicitud es un cambio que una persona propone y otra acepta o rechaza. Esa lectura y la forma en que circulan entre copias locales faltan confirmarse con el diseño.
 - La letra del nombre se construye con circunferencias exactas, en grosor "Media", con la "á" en el color de marca.
 - El logo es la "á" con tilde.
 - La paleta es "Índigo y gris azulado", con marca `#4347B0`.
 - La identidad debe verse moderna. Descartó la letra manuscrita y las figuras que parecen un polígono encima de otro.
-- La investigación de mercado se integra a la propuesta definitiva (30 dic 2026). De ahí sale la línea base como caso principal (D8). Informe: https://claude.ai/artifact/SDzEpHy6jGmgJTupJg7dZ3
+- La investigación de mercado se integra a la propuesta definitiva (30 dic 2026). De ahí salió la línea base como caso principal, que D8 reemplazó el 31 dic 2026. Informe: https://claude.ai/artifact/SDzEpHy6jGmgJTupJg7dZ3
 - Compás no copia a Opti' ni a otra herramienta. Debe aportar algo innovador y útil para la investigación y la evaluación de impacto. Lo que existe sirve de referencia para no repetirlo.
 - Aprobó la propuesta y pidió empezar a implementarla (30 dic 2026). Las decisiones todavía abiertas se trabajan con su recomendación.
-- El propósito común: definir una medición y obtener resultados que se puedan repetir, comparar y verificar. Una función entra si ayuda a definir, estandarizar, calcular o verificar una medición.
+- Los resultados se deben poder repetir, comparar y verificar. Una función entra si ayuda a definir, estandarizar, calcular o verificar una medición.
 - Los tres casos: línea base y cierre, evaluación de impacto y evaluación con ficha. El indicador compuesto, el seguimiento de actividades, el padrón y la revisión de documentos pasan a ser partes.
 - Las funciones por versión y lo que queda fuera, en la sección Horizontes. Fuera: recolección propia, tamaño de muestra, efecto causal, codificación de entrevistas, informe con inteligencia artificial y control diario de campo.
 - Lo que depende de cada estudio se elige en el estudio, con una interfaz generalista (31 dic 2026). Por ejemplo, si "No sabe" cuenta como respuesta o como dato que falta.
@@ -52,11 +68,13 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 
 No presentes nada de esta lista como aprobado.
 
-- El primer usuario: quien hace la consultoría o dirige el seguimiento y debe entregar una línea base en uno a tres meses (P3).
 - Dos aportes más, sugeridos por la investigación: la reconstrucción de la línea base y el expediente verificable.
 - El precio (P9), sin evidencia todavía.
 - El recorrido: Estándar, Fuentes, Revisión, Base, Resultados y Entregas, con Inicio y Panorama (D4).
-- El archivo por estudio, sin servidor (D2).
+- El efecto del propósito nuevo en una decisión aprobada, que sigue vigente hasta que Gonzalo la cambie:
+  - D11: se recomienda que las tres funciones queden como apoyo. La diferencia se busca en el paso del registro desordenado al formulario de Kobo.
+- La diferencia con otras herramientas es una hipótesis. No se probó ninguna, y Opti' ya parte del indicador y muestra un cálculo dentro del formulario.
+- Las partes de la app que sirven, apoyan o podrían sobrar, en la sección Propósito. No se quita ninguna sin que él lo decida.
 - Los contenedores y las piezas de la sección Identidad. Los pidió, pero no ha dicho si le convencen.
 - El trazo más grueso del icono por debajo de 24 px (D3).
 

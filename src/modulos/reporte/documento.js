@@ -6,7 +6,7 @@ import { RESPUESTA } from "../../textos/estados.js";
 import { corto, decimal, fecha } from "../../textos/formatos.js";
 import { textoProblema } from "../../textos/problemas.js";
 import { COLOR as C } from "../../datos/ooxml.js";
-import { temaDe, urlDeLogo } from "../../datos/aspecto.js";
+import { nombreEnPortada, temaDe, textoDelLogo, urlDeLogo } from "../../datos/aspecto.js";
 import estilos from "./reporte.css";
 import { nombresDe } from "../../dominio/ficha.js";
 
@@ -49,7 +49,7 @@ export function cuerpo(p, ficha, hoy, aspecto = {}) {
   const puntaje = ev.minimo === null ? "Sin puntaje" : ev.puntaje === null ? `${decimal(ev.minimo)} a ${decimal(ev.maximo)}` : decimal(ev.puntaje);
   const niveles = ficha.niveles.map((n, i) => `${e(n.nombre)}: ${i ? `de ${corto(n.desde)} a menos de ${corto(ficha.niveles[i - 1].desde)}` : `desde ${corto(n.desde)}`}`).join(". ");
   return `<article class="reporte"${tonosDe(aspecto)}>
-${urlDeLogo(aspecto) ? `<img class="r-logo" src="${e(urlDeLogo(aspecto))}" alt="Logo de la organización">` : ""}<header class="r-cabeza"><div><p class="r-tipo">Reporte de evaluación</p><h2>${e(p.nombre || "Sin nombre")}</h2></div><p class="r-ficha">${e(ficha.nombre)}, versión ${e(ficha.version)}${ficha.ejemplo ? "<br>Criterios de ejemplo" : ""}</p></header>
+${urlDeLogo(aspecto) ? `<img class="r-logo" src="${e(urlDeLogo(aspecto))}" alt="${e(textoDelLogo(aspecto))}">` : nombreEnPortada(aspecto) ? `<p class="r-tipo">${e(nombreEnPortada(aspecto))}</p>` : ""}<header class="r-cabeza"><div><p class="r-tipo">Reporte de evaluación</p><h2>${e(p.nombre || "Sin nombre")}</h2></div><p class="r-ficha">${e(ficha.nombre)}, versión ${e(ficha.version)}${ficha.ejemplo ? "<br>Criterios de ejemplo" : ""}</p></header>
 <dl class="r-datos">${datos.map(([k, v]) => `<div><dt>${k}</dt><dd>${e(v)}</dd></div>`).join("")}</dl>
 <section class="r-resultado"><div><p class="r-cifra">${puntaje}${ev.minimo === null ? "" : "<small> de 100</small>"}</p><p class="r-nombre r-${e(p.resultado === "critico" ? "critico" : p.resultado === "incompleto" ? "incompleto" : "nivel")}">${e(resultado)}</p></div>${ev.partes.length ? regla(ev, ficha.niveles) : ""}<p class="r-nota">${niveles}.</p></section>
 ${ev.alertas.length ? `<section class="r-aviso"><h3>Criterios críticos incumplidos</h3><ul>${ev.alertas.map((a) => `<li>${e(a.criterio.texto)} <b>${e(a.respuesta)}</b></li>`).join("")}</ul><p>Un criterio crítico incumplido define el resultado, sin importar el puntaje.</p></section>` : ""}
