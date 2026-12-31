@@ -1,9 +1,10 @@
 // Un libro con una hoja por módulo: "Vivienda" trae unas preguntas y "Agua" otras de los mismos casos. Se unen por el código.
-import { identificacion, medicionDe } from "../dominio/medicion/estandar.js";
+import { identificacion } from "../dominio/medicion/estandar.js";
 import { leerCodigo } from "../dominio/medicion/ordenar.js";
 import { clave, limpio } from "../dominio/util.js";
 import { filaDeEncabezado, nombraUna, nombresDe, tablaDesde } from "./hojas.js";
 import { esDelCodigo } from "./largas.js";
+import { momentoEn } from "./momentos.js";
 
 export const POR_MODULO = ", unidas por el código";
 /** Añade delante la unión, con todos los casos de cualquiera de las hojas. Si dos hojas traen la misma columna con datos distintos, quedan los dos y se ven en Revisión. */
@@ -22,7 +23,7 @@ export function conHojasPorModulo(e, hojas) {
     partes.push({ h, j, filas, codigos }); cab.forEach((x, k) => { if (!x || k === j) return; const c = clave(x); if (!vistas.has(c)) { vistas.set(c, columnas.length); columnas.push(x); } });
     partes.at(-1).lugar = cab.map((x, k) => (!x || k === j ? -1 : vistas.get(clave(x)))); partes.at(-1).rotulo = cab[j];
   }
-  const momentos = new Set(partes.map((p) => medicionDe(p.h.nombre)).filter(Boolean)); if (partes.length < 2 || momentos.size > 1) return hojas;
+  const momentos = new Set(partes.map((p) => momentoEn(p.h.nombre)?.momento).filter(Boolean)); if (partes.length < 2 || momentos.size > 1) return hojas;
   const casos = new Map();
   for (const p of partes) for (const f of p.filas) {
     const c = codigo(f[p.j]) || `sin código ${casos.size}`; if (!casos.has(c)) casos.set(c, { codigo: f[p.j] ?? "", datos: columnas.map(() => []) });
