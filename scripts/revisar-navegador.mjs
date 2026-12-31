@@ -46,6 +46,8 @@ const TODAS = [
   "#estandar-formulario >> .seccion__plegar",
   "#estandar-formulario >> text=XLSForm",
   "#estandar-formulario >> text=Traer preguntas",
+  "#inicio >> text=Crear estudio >> text=Traer preguntas >> dialog textarea => 1. ¿Tiene luz? Sí / No (pase a la 3)\n2. ¿Cuántas horas al día?\n3. ¿De dónde viene el agua?\na) Red\nb) Pozo\nSolo si llueve >> dialog footer button:last-child",
+  "#inicio >> text=Crear estudio >> text=Traer preguntas >> dialog textarea => 1. ¿Tiene luz? Sí / No\n2. ¿Cuántas horas al día?\n3. ¿De dónde viene el agua?\na) Red\nb) Pozo >> dialog footer button:last-child >> .leidas .botones .boton--principal >> .sin-uso button >> .sin-uso__lista li:last-child label",
   "#estandar-formulario >> text=Idiomas >> .idiomas__barra select => qu",
   "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Litros al\") >> .definicion__mas .ranura >> .menu button:has-text(\"Tamaño del\")",
   "#estandar >> .mapa__variables button:has-text(\"Minutos de hervor\") >> .frase .ranura--mas >> .menu button:has-text(\"Según Región\") >> .ranura--union >> .menu button:has-text(\"al menos una\") >> .ranura--union",
