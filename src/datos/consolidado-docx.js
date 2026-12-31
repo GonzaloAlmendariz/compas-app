@@ -16,7 +16,7 @@ export const columnaTipo = (m) => (/^tipo /i.test(m.nombres.tipo) ? "Tipo" : m.n
 /** Cifras de la primera página: [rótulo, valor, nota]. */
 export function cifrasDelConsolidado(m) {
   const g = m.general, [alto] = g.partes, de = (x) => `${x.n} de ${g.total}`, critico = g.partes.find((x) => x.id === "critico"), incompleto = g.partes.find((x) => x.id === "incompleto");
-  return [[alto.rotulo, pct(alto.pct), de(alto)], ["Mediana del puntaje", g.mediana === null ? "Sin puntaje" : d1(g.mediana), `${g.conPuntaje} con puntaje`], ["Criterio crítico", pct(critico.pct), `${de(critico)}, incumplido`], ["Incompletas", pct(incompleto.pct), de(incompleto)]];
+  return [[alto.rotulo, pct(alto.pct), de(alto)], ["Mediana del puntaje", g.mediana === null ? "Sin puntaje" : d1(g.mediana), `${g.conPuntaje} con puntaje`], ["Crítico incumplido", pct(critico.pct), de(critico)], ["Incompletas", pct(incompleto.pct), de(incompleto)]];
 }
 /** Tablas del informe. La primera fila es la cabecera. */
 export function tablasDelConsolidado(m) {

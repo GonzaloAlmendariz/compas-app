@@ -17,7 +17,7 @@ const texto = (x) => x.textContent.replace(/\s+/g, " "), abrir = (html) => new J
 
 test("página de la ficha: cifras y barras iguales a la cuenta a mano", () => {
   const d = abrir(escribirLecturaFicha(consolidado(FICHA, lista, { hoy: HOY }), HOY)), t = texto(d.querySelector(".cifras"));
-  assert.match(t, /Alcanza40\.0 %2 de 5/); assert.match(t, /Mediana del puntaje75\.04 con puntaje/); assert.match(t, /Criterio crítico20\.0 %1 de 5/); // 50, 75, 75 y 100
+  assert.match(t, /Alcanza40\.0 %2 de 5/); assert.match(t, /Mediana del puntaje75\.04 con puntaje/); assert.match(t, /Crítico incumplido20\.0 %1 de 5/); // 50, 75, 75 y 100
   const [norte, sur] = d.querySelectorAll(".cruce .apilada"); assert.deepEqual([...norte.querySelectorAll("i")].map((x) => x.style.width), ["100%"]); assert.equal(sur.querySelectorAll("i").length, 3); // un caso en cada uno de tres resultados
   for (const i of sur.querySelectorAll("i")) assert.equal(i.style.width, "33.333%");
   assert.match(texto(sur), /Sur.*3 evaluaciones/); assert.equal(d.querySelectorAll(".elegir").length, 0); // con un solo tipo no hay nada que elegir
