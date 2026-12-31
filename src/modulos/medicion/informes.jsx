@@ -79,7 +79,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
           <div className="bloque__titulo"><h2>Textos del equipo</h2></div>
           {TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x) => { const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave = `comentario:${x.id}`; return <Campo key={clave} rotulo={m.varias ? `${nombre}: ${x.indicador}` : nombre} nota={personales[clave] ? `Posible dato personal: ${enLista(personales[clave])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : undefined}><textarea rows={3} value={crudo(x.id)} onChange={(y) => comentar(x.id, y.target.value)} /></Campo>; }) : [<Campo key={t.id} rotulo={t.nombre} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : undefined}><textarea rows={3} value={e.informe?.textos?.[t.id] ?? ""} onChange={(x) => escribir(t.id, x.target.value)} /></Campo>])}
         </section>
-        <Aspecto aspecto={m.aspecto} conLogo={archivo !== "seguimiento"} />
+        <Aspecto aspecto={m.aspecto} conLogo={archivo !== "seguimiento"} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x } } }))} />
       </div>
     </div>
   );

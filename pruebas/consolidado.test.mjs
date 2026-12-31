@@ -2,10 +2,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
-import { consolidado, rangoDelPrimerNivel } from "../src/dominio/consolidado.js";
+import { consolidado, personalesEnFicha, rangoDelPrimerNivel } from "../src/dominio/consolidado.js";
 import { procesar } from "../src/dominio/registros.js";
 import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../src/datos/consolidado-pptx.js";
 import { escribirConsolidado } from "../src/datos/consolidado-docx.js";
+import { abrirApp } from "./navegador.mjs";
 
 const op = (id, extra = {}) => ({ id, columna: id, texto: `Criterio ${id}`, peso: 1, critico: false, clase: "opciones", opciones: [{ valor: "si", rotulo: "Sí", puntos: 100 }, { valor: "no", rotulo: "No", puntos: 0, ...(extra.critico && { falla: true }) }], ...extra });
 const FICHA = { nombre: "Prueba", version: 2, campos: { codigo: "codigo", nombre: "nombre", region: "region", tipo: "tipo", fecha: "fecha" }, catalogos: { region: [], tipo: [{ valor: "a", rotulo: "Agrícola" }] }, partes: [{ id: "g", nombre: "General", peso: 100 }],
@@ -38,4 +39,20 @@ test("consolidado en Word: sin nombres de personas, con gráficos y todas las ev
   assert.ok(!doc.includes("Persona")); for (let i = 1; i < 7; i++) assert.ok(doc.includes(`P-${i}<`), i);
   assert.ok(doc.includes("50.0 a 100.0")); assert.ok(doc.includes("solo una parte de las evaluaciones: Región: Sur."));
   assert.equal(Object.keys(zip).filter((k) => /charts\/chart\d/.test(k)).length, 2); // un solo tipo: región y criterios
+});
+
+const PUNTO = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+test("consolidado: textos del equipo, color y logo", () => {
+  const m = consolidado(FICHA, lista, { hoy: HOY, textos: { conclusiones: "Primera idea.\nSegunda idea." }, aspecto: { color: "#0a6b4f", logo: { datos: PUNTO, ancho: 1, alto: 1 } } });
+  const word = unzipSync(escribirConsolidado(m, HOY)), doc = strFromU8(word["word/document.xml"]), pptx = unzipSync(escribirPresentacionConsolidada(m, HOY)), laminas = Object.entries(pptx).filter(([k]) => /slides\/slide\d/.test(k)).map(([, v]) => strFromU8(v)).join("");
+  assert.match(doc, />Primera idea\.<.*>Segunda idea\.</); assert.ok(!doc.includes("[Pendiente: conclusiones]")); assert.ok(doc.includes("[Pendiente: recomendaciones]")); assert.ok(laminas.includes("Segunda idea.")); assert.ok(!laminas.includes("Recomendaciones"));
+  assert.ok(word["word/media/logo.png"] && pptx["ppt/media/logo.png"]); for (const x of [doc, laminas]) { assert.ok(!x.includes("4347B0")); assert.ok(x.includes("0A6B4F")); }
+});
+test("consolidado: avisa si un texto nombra a una persona evaluada", () => {
+  assert.deepEqual(personalesEnFicha({ resumen: "Se visitó a persona 3 y a P-4. Llamar al 987654321.", conclusiones: "Persona 33 no existe. Tampoco P-44." }, lista), { resumen: ["Persona 3", "P-4", "987654321"] });
+});
+test("consolidado en la app: los textos se guardan y no se pierden al deshacer otro cambio", async () => {
+  const a = await abrirApp(), leer = () => JSON.parse(a.w.localStorage.getItem("compas.trabajo")).informeFicha;
+  await a.pulsar("Descargar resultados"); await a.pulsar("Textos, color y logo del informe"); await a.escribir("Conclusiones", "Texto del equipo"); assert.equal(leer().textos.conclusiones, "Texto del equipo");
+  await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /^presentacion-consolidada-.*\.pptx$/); assert.deepEqual(a.errores, []);
 });

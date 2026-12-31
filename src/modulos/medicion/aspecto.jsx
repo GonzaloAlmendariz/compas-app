@@ -2,7 +2,6 @@ import { ImagePlus } from "lucide-react";
 import { useRef, useState } from "react";
 import { colorLegible, esColor, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR } from "../../datos/ooxml.js";
-import { cambiarEstudio } from "../../estado/tienda.js";
 import { Boton, Campo } from "../../ui/piezas.jsx";
 
 const MAXIMO = 600; // px del lado mayor: se ve bien impreso y ocupa poco en el estudio
@@ -17,14 +16,13 @@ async function leerLogo(archivo) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-/** Color y logo que llevan los informes de este estudio. */
-export function Aspecto({ aspecto, conLogo }) {
+/** Color y logo que llevan los informes. alCambiar recibe solo lo que cambia. */
+export function Aspecto({ aspecto, conLogo, alCambiar: cambiar, Titulo = "h2", className = "bloque informes__aspecto" }) {
   const entrada = useRef(null), [error, ponerError] = useState(""), propio = esColor(aspecto.color), ajustado = propio && `#${colorLegible(aspecto.color)}`.toLowerCase() !== aspecto.color.toLowerCase();
-  const cambiar = (x) => cambiarEstudio((e) => ({ informe: { ...e.informe, aspecto: { ...e.informe?.aspecto, ...x } } }));
   const elegir = async (f) => { ponerError(""); try { cambiar({ logo: await leerLogo(f) }); } catch { ponerError(`${f.name}: no se pudo leer como imagen.`); } };
   return (
-    <section className="bloque informes__aspecto">
-      <div className="bloque__titulo"><h2>Color y logo</h2></div>
+    <section className={className}>
+      <div className="bloque__titulo"><Titulo>Color y logo</Titulo></div>
       <Campo rotulo="Color principal" nota={ajustado ? "Se usa un tono más oscuro, para que se lea el texto blanco." : undefined}><input type="color" value={propio ? aspecto.color : `#${COLOR.marca.toLowerCase()}`} onChange={(x) => cambiar({ color: x.target.value })} /></Campo>
       {conLogo && <div className="logo-informe">
         {aspecto.logo && <img src={urlDeLogo(aspecto)} alt="Logo de la organización" />}

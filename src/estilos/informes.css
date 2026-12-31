@@ -1,5 +1,5 @@
 /* Informes: la vista previa mide en unidades de su página, así conserva las proporciones a cualquier ancho */
-.informes textarea { min-height: 76px; }
+.informes textarea, .opciones-descarga textarea { min-height: 76px; }
 .previa__marco { container-type: inline-size; border: 1px solid var(--linea); border-radius: var(--r-1); overflow: hidden; background: var(--superficie); }
 .previa__marco svg { display: block; width: 100%; height: auto; }
 .previa__marco :is(h3, h4, p) { margin: 0; font-family: Arial, Helvetica, sans-serif; line-height: 1.25; }

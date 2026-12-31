@@ -1,7 +1,7 @@
 // Informe consolidado de una evaluación con ficha, en Word. Las evaluaciones van por código, sin nombres.
 import { redondear } from "../dominio/util.js";
 import { fecha } from "../textos/formatos.js";
-import { ANCHO, documento, h1, h2, lienzo, nuevaPagina, p, pendiente, r, salto, tabla, bloqueDeCifras } from "./docx.js";
+import { ANCHO, documento, h1, h2, lienzo, logo, nuevaPagina, p, r, salto, tabla, bloqueDeCifras, textoDelEquipo } from "./docx.js";
 import { COLOR as C, graficoBarras, graficoRespuestas } from "./ooxml.js";
 
 export const TONO = { critico: "7D8296", incompleto: C.no }; // el gris oscuro distingue el criterio crítico
@@ -17,13 +17,13 @@ export function escribirConsolidado(m, hoy) {
   const conFecha = m.desde ? (m.desde === m.hasta ? `el ${fecha(m.desde)}` : `entre el ${fecha(m.desde)} y el ${fecha(m.hasta)}`) : "";
   const [alto] = ids, critico = ids.find((x) => x.id === "critico"), incompleto = ids.find((x) => x.id === "incompleto"), de = (x) => `${x.n} de ${g.total}`;
   const cuerpo = [
-    p(r(m.tipo, { c: C.marca, b: 1, s: 12 }), { antes: 3600, despues: 120 }), p(r(m.estudio), { estilo: "Ttulo" }), p(r(`Ficha, versión ${m.version}${m.filtros ? `. ${m.filtros}` : ""}`, { c: C.tinta2, s: 14 }), { despues: 900 }), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(m.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
+    logo(m, 7, 2.4, 0), p(r(m.tipo, { c: C.marca, b: 1, s: 12 }), { antes: m.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(m.estudio), { estilo: "Ttulo" }), p(r(`Ficha, versión ${m.version}${m.filtros ? `. ${m.filtros}` : ""}`, { c: C.tinta2, s: 14 }), { despues: 900 }), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(m.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
     h1("Resumen ejecutivo"), bloqueDeCifras([[alto.rotulo, `${d1(alto.pct)}\u00a0%`, de(alto)], ["Mediana del puntaje", g.mediana === null ? "Sin puntaje" : d1(g.mediana), `${g.conPuntaje} con puntaje`], ["Criterio crítico", `${d1(critico.pct)}\u00a0%`, `${de(critico)}, incumplido`], ["Incompletas", `${d1(incompleto.pct)}\u00a0%`, de(incompleto)]]),
-    p(m.oraciones.join(" "), { antes: 200 }), pendiente("resumen ejecutivo"),
+    p(m.oraciones.join(" "), { antes: 200 }), textoDelEquipo(m.textos.resumen, "resumen ejecutivo"),
     ...(m.tipos.length > 1 ? cruce("Resultados por tipo de producción", "Tipo", m.tipos) : []), nuevaPagina("Resultados por región"), ...cruce("", "Región", m.regiones),
     h1("Criterios críticos incumplidos"), m.criticos.length ? tabla([ANCHO - 3000, 1500, 1500], [["Criterio", "Incumplen", "Respondieron"], ...m.criticos.map((x) => [x.texto, `${x.n} (${d1((100 * x.n) / x.base)}\u00a0%)`, x.base])], { cabeza: 1 }) : p("Ninguna evaluación incumple un criterio crítico."),
     ...(m.bajos.length ? [h1("Criterios con menor puntaje"), grafico(graficoBarras(m.bajos.map((x) => [x.criterio.texto, x.promedio]), "Criterio", ["Promedio"]), 1 + m.bajos.length * 1.05, m.bajos.map((x) => `${x.criterio.texto}: ${d1(x.promedio)}`).join("; ")), nota(`Promedio de 0 a 100 puntos entre quienes respondieron. Base, en el mismo orden: ${m.bajos.map((x) => x.base).join(", ")}.`)] : []),
-    h1("Conclusiones"), pendiente("conclusiones"), h1("Recomendaciones"), pendiente("recomendaciones"),
+    h1("Conclusiones"), textoDelEquipo(m.textos.conclusiones, "conclusiones"), h1("Recomendaciones"), textoDelEquipo(m.textos.recomendaciones, "recomendaciones"),
     h1("Alcance y limitaciones"), ...(conFecha ? [p(`Las evaluaciones se hicieron ${conFecha}.`)] : []), ...m.limitaciones.map((x) => p(x, { lista: 1 })),
     nuevaPagina("Anexo. Ficha de evaluación"), tabla([4238, 1300, 1300, 2800], [["Parte y sección", "Peso", "Criterios", "Tipo de producción"], ...m.ficha.partes.flatMap((x) => [[x.nombre, `${x.peso}\u00a0%`, "", ""].map(negrita), ...x.secciones.map((s) => [s.nombre, `${s.peso}\u00a0%`, s.criterios, s.tipos])])], { cabeza: 1 }),
     p(r("El peso de cada sección es dentro de su parte y de su tipo de producción. Lo que no aplica sale del cálculo y su peso se reparte.", { c: C.tinta2, s: 9.5 }), { antes: 120 }), h2("Niveles"), tabla([4238, 5400], [["Nivel", "Puntaje"], ...m.ficha.niveles], { cabeza: 1 }), p(r("Un criterio crítico incumplido define el resultado, sin importar el puntaje.", { c: C.tinta2, s: 9.5 }), { antes: 120 }),

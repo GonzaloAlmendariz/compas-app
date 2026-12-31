@@ -15,7 +15,7 @@ export const r = (t, { b, c, s, i } = {}) => `<w:r><w:rPr>${b ? "<w:b/>" : ""}${
 export const p = (dentro, { estilo, antes, despues, junto, lista, lado } = {}) => `<w:p><w:pPr>${estilo ? `<w:pStyle w:val="${estilo}"/>` : ""}${junto ? "<w:keepNext/>" : ""}${lista ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : ""}${antes !== undefined || despues !== undefined ? `<w:spacing${antes !== undefined ? ` w:before="${antes}"` : ""}${despues !== undefined ? ` w:after="${despues}"` : ""}/>` : ""}${lado ? `<w:jc w:val="${lado}"/>` : ""}</w:pPr>${typeof dentro === "string" && dentro.startsWith("<w:") ? dentro : r(dentro)}</w:p>`;
 export const h1 = (t) => p(r(t), { estilo: "Ttulo1" }), h2 = (t) => p(r(t), { estilo: "Ttulo2" });
 /** Logo de la organización, o nada. Medidas en centímetros */
-const logo = (m, ancho, alto, despues) => {
+export const logo = (m, ancho, alto, despues) => {
   const l = logoEn(m.aspecto, ancho, alto); if (!l) return "";
   const cx = Math.round(l.ancho * 360000), cy = Math.round(l.alto * 360000);
   return `<w:p><w:pPr><w:spacing w:after="${despues}"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="900" name="Logo" descr="Logo de la organización"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="${NS}/drawingml/2006/picture"><pic:pic xmlns:pic="${NS}/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="900" name="Logo"/><pic:cNvPicPr/></pic:nvPicPr>${imagen("rIdLogo", cx, cy, "pic")}</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
@@ -60,20 +60,22 @@ export function lienzo() {
 }
 /** Lugar de un texto que escribe el equipo. */
 export const pendiente = (nombre) => `<w:p><w:r><w:rPr><w:color w:val="${C.tinta2}"/><w:shd w:val="clear" w:color="auto" w:fill="F7ECCB"/></w:rPr><w:t>[Pendiente: ${esc(nombre)}]</w:t></w:r></w:p>`;
+/** El texto del equipo en párrafos, o la señal de que falta. */
+export const textoDelEquipo = (t, nombre) => (t ? t.split(/\n+/).map((x) => p(r(x))).join("") : pendiente(nombre));
 /** Cifra principal y las que la acompañan, en una fila. */
 export const bloqueDeCifras = (cifras) => { const resto = cifras.length - 1; return tabla([ANCHO - resto * 2150, ...Array(resto).fill(2150)], [cifras.map((x, i) => cifra(...x, !i))], { lineas: 0, alto: 0 }); };
 
 /** Piezas comunes de los documentos. Los gráficos de todos los indicadores se apuntan en la misma lista. */
 function piezas(M) {
   const { graficos, grafico } = lienzo();
-  const texto = (t, nombre) => (t ? t.split(/\n+/).map((x) => p(r(x))).join("") : pendiente(nombre)), equipo = (id) => texto(M.textos[id], TEXTOS.find((x) => x.id === id).nombre.toLowerCase());
+  const equipo = (id) => textoDelEquipo(M.textos[id], TEXTOS.find((x) => x.id === id).nombre.toLowerCase());
   const muestra = (c) => r("\u25CF ", { c, s: 9 }), chico = (t) => p(r(t, { c: C.tinta3, s: 8.5 }));
   /** Las piezas de un indicador. */
   const de = (m) => {
     const nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], { cifras, pie } = resumenDe(m), meta = `Meta ${m.metaTexto}`, pieDatos = pie.map((x) => bloque(...x));
     const leyenda = p([...(m.dos ? [muestra(C.base), r(`${nombres[0]}    `, { c: C.tinta2, s: 9 })] : []), muestra(C.marca), r(nombres.at(-1), { c: C.tinta2, s: 9 }), ...(m.meta === null ? [] : [r(`    - - -  ${meta}`, { c: C.tinta2, s: 9 })])].join(""), { antes: 240, despues: 0, junto: 1 });
     const cruce = (c, ancho) => h2(c.nombre) + grafico(graficoCruce(c, nombres, m).g, graficoCruce(c, nombres, m).cm, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + chico(porBase(m, c));
-    return { nombres, leyenda, filasDeCruces: repartirCruces(m.cruces), cruce, cabecera: () => bloqueDeCifras(cifras), comentario: () => texto(m.comentario, "comentario del resultado"),
+    return { nombres, leyenda, filasDeCruces: repartirCruces(m.cruces), cruce, cabecera: () => bloqueDeCifras(cifras), comentario: () => textoDelEquipo(m.comentario, "comentario del resultado"),
       evolucion: () => (m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala), 4, m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")) + chico(`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`)),
       respuestas: () => m.preguntas.map((q) => h2(q.pregunta) + grafico(graficoPregunta(q).g, graficoPregunta(q).cm, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + chico(notaPregunta(q, m.varios))).join(""),
       pasos: () => (m.pasos ? h2("Registros en cada paso de la cuenta") + tabla([ANCHO - 1500 * m.pasos.mediciones.length, ...m.pasos.mediciones.map(() => 1500)], [["Paso", ...m.pasos.mediciones], ...m.pasos.filas], { cabeza: 1 }) : ""),

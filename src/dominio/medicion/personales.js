@@ -14,11 +14,14 @@ const esFecha = (t) => { const m = /^(19|20)\d\d(\d\d)(\d\d)$/.exec(t); return B
 const PATRONES = [
   ["correo", /[^\s@,;:<>()"]+@[^\s@,;:<>()"]+\.\p{L}{2,}/gu],
   ["ubicacion", /-?\d{1,3}\.\d{4,}\s*[,;\s]\s*-?\d{1,3}\.\d{4,}/g],
-  ["telefono", /(?<![\d.])(?:\+\d{1,3}[\s-]?\d(?:[\s-]?\d){6,11}|9\d\d([\s-]?)\d{3}\1\d{3})(?![\d.])/g],
-  ["documento", /(?<![\d.])\d{8,12}(?![\d.])/g],
+  ["telefono", /(?<![\d.])(?:\+\d{1,3}[\s-]?\d(?:[\s-]?\d){6,11}|9\d\d([\s-]?)\d{3}\1\d{3})(?!\d|\.\d)/g],
+  ["documento", /(?<![\d.])\d{8,12}(?!\d|\.\d)/g],
 ];
 const NOMBRE = /(?<![\p{L}\d])\p{Lu}\p{L}{2,}(?:\s+(?:(?:de|del|la|las|los|y)\s+){0,2}\p{Lu}\p{L}{2,})+/gu;
 const TRATO = /(?<![\p{L}\d])(?:señora?|sra?\.|don|doña|dra?\.|ing\.|lic\.|prof\.)\s+(\p{Lu}\p{L}{2,})/giu;
+
+/** Correos, ubicaciones, teléfonos y números de documento escritos en un texto. */
+export const contactosEn = (texto) => PATRONES.flatMap(([clase, p]) => [...limpio(texto).matchAll(p)].map((m) => m[0]).filter((x) => clase !== "documento" || !esFecha(x)));
 
 /** Prepara la búsqueda para un estudio. @returns (texto) → [{ clase, texto, i }] en orden y sin cruces */
 export function buscador(e, orden) {
