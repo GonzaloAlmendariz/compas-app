@@ -114,6 +114,8 @@ Datos fijados (`dominio/medicion/fijados.js`, en Entregas): al fijar los datos d
 
 SPSS y Stata (`datos/estadisticos.js`): se leen `.sav`, `.zsav` y `.dta` desde Stata 8 (formatos 113 a 119), con las etiquetas de valores en lugar de los códigos, las fechas como texto y los datos perdidos en blanco. Un perdido con etiqueta, como "No sabe", la conserva. Se ofrecen dos encabezados, las etiquetas de las variables y sus nombres, y se propone el que coincide con el estándar. Se comprobó con archivos escritos por pandas y pyreadstat, no por SPSS ni Stata. Compás no escribe estos formatos.
 
+Pesos de muestreo: no se usan. Cada registro pesa lo mismo. Si un archivo trae una columna de factor de expansión con valores distintos, se avisa al cargarlo, y el informe y la ficha del expediente lo dicen.
+
 Seguimientos: un estudio puede tener línea base, hasta cuatro seguimientos y cierre. El segundo se ofrece cuando el primero ya tiene una fuente cargada o prevista, y así con los demás. En una columna, "Seguimiento 1" y "Seguimiento" son la misma medición.
 
 Fuentes para otra medición: "Repetir en otra medición", en Fuentes previstas, copia lo que se pidió en una medición a otra, con el mismo responsable, los mismos registros e indicadores a su cargo y otra fecha límite. Las que ya existen no se repiten.

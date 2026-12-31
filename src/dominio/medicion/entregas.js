@@ -87,7 +87,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
 
   const ficha = [["Campo", "Contenido"], ["Estudio", e.nombre], ["Registro", e.uno], ["Cruces", usan.filter((v) => v.cruce).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
     ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
-    ...e.fuentes.map((x) => [`Fuente, ${nombreMedicion(x.medicion).toLowerCase()}`, `${T(x.nombre)}: ${x.filas.length} registros, cargada el ${x.cargada}${fijosEnTexto(e, x).map((y) => `. ${y}, igual en todo el archivo`).join("")}${reconstruida(x) ? `. ${OBTENCION.find(([o]) => o === x.origen)[1]}` : ""}`]),
+    ...e.fuentes.map((x) => [`Fuente, ${nombreMedicion(x.medicion).toLowerCase()}`, `${T(x.nombre)}: ${x.filas.length} registros, cargada el ${x.cargada}${fijosEnTexto(e, x).map((y) => `. ${y}, igual en todo el archivo`).join("")}${reconstruida(x) ? `. ${OBTENCION.find(([o]) => o === x.origen)[1]}` : ""}${x.pesos ? `. Trae pesos de muestreo en "${x.pesos}", que no se usan` : ""}`]),
     ...inds.flatMap((i) => {
       const w = vista(i), t = (x) => cifraEnTexto(i, x), cambios = cambiosDesdeFijada(w);
       return [["", ""], ["Indicador", nombreIndicador(i)], ["Origen de la definición", i.origen], ["Cuenta", cuenta(w)], ["Unidad", i.tipo === "porcentaje" ? `Porcentaje de ${varios}` : esPct(i) ? "Porcentaje" : unidadDe(e, i) || "Sin unidad"], ["Meta", metaEnTexto(e, i) || "Sin meta"],

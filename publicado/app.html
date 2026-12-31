@@ -17181,6 +17181,7 @@ p > .boton--enlace { min-height: 24px; }
   var enOracion = (id) => `${id === "base" ? "la" : "el"} ${nombreMedicion(id).toLowerCase()}`;
   var OBTENCION = [["", "En la medición"], ["recuerdo", "Después, por recuerdo"], ["registros", "Después, con registros de la época"]];
   var TARDIO = { recuerdo: (f) => `Los datos de "${f.nombre}" se obtuvieron después, por lo que las personas recordaban. No se puede medir cuánto cambia eso la cifra`, registros: (f) => `Los datos de "${f.nombre}" se obtuvieron después, de registros de la época. No se puede medir cuánto cambia eso la cifra` };
+  var conPesos = (f) => f.pesos ? `"${f.nombre}" trae pesos de muestreo en la columna "${f.pesos}" y esta cifra no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, puede no representar a la población` : "";
   var reconstruida = (f) => TARDIO[f.origen]?.(f) ?? "";
   var nombreMedicion = (id) => MEDICIONES.find((m) => m.id === id)?.nombre ?? "";
   var ORIGENES = ["Equipo técnico", "Financiador"];
@@ -19867,9 +19868,9 @@ p > .boton--enlace { min-height: 24px; }
     }
     return out;
   }
-  var reconstruidas = (e3, m) => {
+  var conReservas = (e3, m) => {
     const i2 = elegido(e3), l = i2 ? preguntasDelIndicador(e3, i2) : [];
-    return e3.fuentes.filter((f) => f.medicion === m && i2 && f.origen && reconstruida(f) && participa(e3, f, i2, l));
+    return e3.fuentes.filter((f) => f.medicion === m && i2 && (reconstruida(f) || f.pesos) && participa(e3, f, i2, l));
   };
   var participa = (e3, f, i2, preguntas) => aporta(e3, f, i2) || preguntas.some((v) => trae(f, v.id)) && preguntas.every((v) => e3.fuentes.some((x2) => x2.medicion === f.medicion && trae(x2, v.id)));
   function equivalencia(e3, a, b) {
@@ -22295,7 +22296,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     }
     const propias = (o2) => Object.keys(o2).filter((k) => k.split("|")[1] === f.id).length;
     return {
-      fuentes: e3.fuentes.map((x2) => x2 === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, filas: nueva.filas } : x2),
+      fuentes: e3.fuentes.map((x2) => x2 === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, pesos: nueva.pesos, filas: nueva.filas } : x2),
       valores: valores2,
       repetidos,
       resumen: { nuevas: nuevas.length, cambiadas: cambiadas.length, iguales: mapa2.size - cambiadas.length, retiradas: retiradas.length, conservadas: propias(valores2) + Object.values(repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length, perdidas: perdidas.length, codigosRetirados: retiradas.map((i2) => codigo2(f.filas[i2])).filter(Boolean) }
@@ -22999,9 +23000,18 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const usadas = new Set(e3.indicadores.flatMap((i2) => preguntasDelIndicador(e3, i2).map((v) => v.id))), t = ` ${textos3.map((x2) => clave(limpio(x2).replace(/[^\p{L}\p{N}]+/gu, " "))).join(" | ")} `;
     return Object.fromEntries(paraCargar(e3).filter((v) => v.clase === "opciones" && !usadas.has(v.id) && columnas[v.id] === void 0).map((v) => [v.id, v.opciones.filter((o2) => limpio(o2.rotulo).length > 3 && t.includes(` ${clave(o2.rotulo)} `))]).filter(([, l]) => l.length === 1).map(([id, [o2]]) => [id, o2.valor]));
   }
+  var DE_PESOS = /\b(fact(or|ores)?( de)? (expansion|ponderacion|muestral)|fexp|facpob|factor ?07|ponderador(es)?|ponderacion|pesos? (muestral(es)?|de (muestreo|la muestra|expansion|diseno))|sampling weights?|sample weights?|survey weights?|pweights?|wgt|hhweight)\b|^factor$/;
+  function columnaDePesos(hoja2) {
+    const j = (hoja2.filas[0] ?? []).findIndex((h, k) => {
+      if (!DE_PESOS.test(clave(limpio(h).replace(/[_.\-]+/g, " ")))) return false;
+      const l = hoja2.filas.slice(1).map((f) => limpio(f[k])).filter(Boolean);
+      return new Set(l).size > 1 && l.filter((x2) => /^\d+([.,]\d+)*$/.test(x2)).length >= l.length * 0.8;
+    });
+    return j < 0 ? "" : limpio(hoja2.filas[0][j]);
+  }
   function armarFuente(e3, { hoja: hoja2, columnas, nombre, archivo, medicion, pregunta: pregunta2, sinOpciones = {}, cargada, corte, fijos = {}, tablas = [] }) {
     const fijas = Object.entries(fijos).filter(([v, x2]) => x2 !== void 0 && columnas[v] === void 0);
-    const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== void 0 && c !== ""), sin2 = sinConsentimiento(e3, hoja2.filas), extra = columnasDeTablas(e3, tablas, columnas);
+    const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== void 0 && c !== ""), sin2 = sinConsentimiento(e3, hoja2.filas), pesos = columnaDePesos(hoja2), extra = columnasDeTablas(e3, tablas, columnas);
     return {
       id: idDesde(nombre, e3.fuentes.map((f) => f.id)),
       nombre: limpio(nombre),
@@ -23011,6 +23021,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ...corte && { corte },
       ...fijas.length && { fijos: Object.fromEntries(fijas) },
       ...sin2.size && { sinConsentimiento: sin2.size },
+      ...pesos && { pesos },
       preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta2])),
       sinOpciones,
       columnas: { ...Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja2.filas[0][c])])), ...extra },
@@ -23743,7 +23754,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ["Registro", e3.uno],
       ["Cruces", usan.filter((v) => v.cruce).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
       ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
-      ...e3.fuentes.map((x2) => [`Fuente, ${nombreMedicion(x2.medicion).toLowerCase()}`, `${T(x2.nombre)}: ${x2.filas.length} registros, cargada el ${x2.cargada}${fijosEnTexto(e3, x2).map((y) => `. ${y}, igual en todo el archivo`).join("")}${reconstruida(x2) ? `. ${OBTENCION.find(([o2]) => o2 === x2.origen)[1]}` : ""}`]),
+      ...e3.fuentes.map((x2) => [`Fuente, ${nombreMedicion(x2.medicion).toLowerCase()}`, `${T(x2.nombre)}: ${x2.filas.length} registros, cargada el ${x2.cargada}${fijosEnTexto(e3, x2).map((y) => `. ${y}, igual en todo el archivo`).join("")}${reconstruida(x2) ? `. ${OBTENCION.find(([o2]) => o2 === x2.origen)[1]}` : ""}${x2.pesos ? `. Trae pesos de muestreo en "${x2.pesos}", que no se usan` : ""}`]),
       ...inds.flatMap((i2) => {
         const w = vista(i2), t = (x2) => cifraEnTexto(i2, x2), cambios = cambiosDesdeFijada(w);
         return [
@@ -24269,8 +24280,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       return { [campo]: c };
     }, "Decisión retirada");
     const juntas2 = (0, import_react17.useMemo)(() => juntarIguales(rev2.pendientes, new Set(separadas)), [rev2, separadas]), porVariable = preguntasYAdentro(e3).map((v) => [v, juntas2.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
-    const [orden2, ordenarPor] = useSesion("decisiones.orden", "variable", true), porEfecto = !externo && orden2 === "efecto" && juntas2.length > 1, conPesos = porEfecto || juntas2.length * e3.indicadores.length < 5e3;
-    const pesos = (0, import_react17.useMemo)(() => conPesos && !externo ? alcance(e3, orden, juntas2, rev2.repetidos) : /* @__PURE__ */ new Map(), [orden, separadas, conPesos]), peso = (x2) => pesos.get(x2.clave)?.parte ?? 0;
+    const [orden2, ordenarPor] = useSesion("decisiones.orden", "variable", true), porEfecto = !externo && orden2 === "efecto" && juntas2.length > 1, conPesos2 = porEfecto || juntas2.length * e3.indicadores.length < 5e3;
+    const pesos = (0, import_react17.useMemo)(() => conPesos2 && !externo ? alcance(e3, orden, juntas2, rev2.repetidos) : /* @__PURE__ */ new Map(), [orden, separadas, conPesos2]), peso = (x2) => pesos.get(x2.clave)?.parte ?? 0;
     const blancos = rev2.pendientes.filter((l) => !l.crudo && l.falta === "vacio" && l.variable.id !== identificacion(e3).id);
     const sinResponder = () => {
       puesto.current = 0;
@@ -24989,7 +25000,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const limites2 = [
       ...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${loQueFalta(m).replace(/^(\d+)/, (n3) => n1(Number(n3), uno2, varios))}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango2(m)}.`),
       ...abierta ? [`${b.nombre}: con los datos que faltan, la cifra podría quedar ${!llega3 ? `en la meta o por ${baja ? "debajo" : "encima"}` : `por ${baja ? "encima" : "debajo"} de la meta`}.`] : [],
-      ...new Set([...(comparacion?.razones ?? []).map((r2) => r2.texto), ...ms.flatMap((m) => reconstruidas(e3, m.id).map(reconstruida))].map((t) => quitar2(`${t}.`))),
+      ...new Set([...(comparacion?.razones ?? []).map((r2) => r2.texto), ...ms.flatMap((m) => conReservas(e3, m.id).flatMap((f2) => [reconstruida(f2), conPesos(f2)].filter(Boolean)))].map((t) => quitar2(`${t}.`))),
       ...ms.flatMap((m) => [...Map.groupBy(noAportan(e3, orden, m.id), (x2) => enLista(x2.faltan.map((v) => `"${nombreVariable(v)}"`)))].map(([faltan, l]) => `${m.nombre}: ${enLista(l.map((x2) => `"${quitar2(x2.fuente.nombre)}"${x2.registros < x2.de ? ` (${x2.registros} de ${x2.de} registros)` : ""}`))} no ${l.length > 1 ? "traen" : "trae"} ${faltan} y no ${l.length > 1 ? "entran" : "entra"} en esta cifra.`)),
       ...cambios[0] === "indicador añadido" ? ["El indicador se añadió después de fijar la definición."] : cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => {
         const c = contraFijada(e3, m.id);
@@ -29708,6 +29719,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     if (previa.reemplaza) return `Actualiza "${e3.fuentes.find((f) => f.id === previa.reemplaza)?.nombre}"`;
     const l = conIntegrantes(e3, previa), falta3 = l.falta || faltaParaCargar(e3, l.puestas, previa.nombre, previa.medicion, previa.fijos);
     if (falta3) return falta3;
+    const pesos = columnaDePesos(l.hoja);
+    if (pesos) return `Trae pesos de muestreo en "${pesos}"`;
     if (previa.corte) return `Tiene varias mediciones en "${previa.corte.columna}"`;
     const dudosas = paraCargar(e3).filter((v) => previa.columnas[v.id] !== void 0 && previa.por[v.id] && previa.por[v.id].por !== "nombre");
     if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar2(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;
@@ -30762,6 +30775,11 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
               parteEnTexto(e3, de2),
               ", que es lo que esta fuente tiene a su cargo."
             ] }),
+            f.pesos && /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("p", { className: "apagado", children: [
+              'Trae pesos de muestreo en "',
+              f.pesos,
+              '", que no se usan.'
+            ] }),
             unionesDe(orden, f).map((x2) => /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("p", { className: "apagado", children: [
               contar2(x2.n, "registro se completa", "registros se completan"),
               ' con "',
@@ -30830,6 +30848,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
     const sinAceptar = sinConsentimiento(e3, lista2.hoja.filas).size, hoja2 = previa.hojas[previa.iHoja], libres = pedidos.filter((x2) => x2.estado !== "recibida"), deOtra = !hoja2.filas[previa.fila]?.some((x2) => limpio(x2));
     const fija = reemplazo?.f.medicion ?? previa.medicion, fijada = fija && fijadaEn(e3, fija) ? `Los datos de ${nombreMedicion(fija).toLowerCase()} están fijados` : "";
     const ajustar = (h, f, t) => poner4(conTabla(e3, previa, h, f, t, h === previa.iHoja && f === previa.fila ? previa.corte : null)), falta3 = fijada || (reemplazo ? lista2.falta || faltaParaCargar({ ...e3, fuentes: [] }, lista2.puestas, reemplazo.f.nombre, reemplazo.f.medicion, previa.fijos) : lista2.falta || faltaParaCargar(e3, lista2.puestas, previa.nombre, previa.medicion, previa.fijos));
+    const pesos = (0, import_react42.useMemo)(() => externo ? "" : columnaDePesos(lista2.hoja), [lista2.hoja]);
     const emparejadas = new Set(Object.values(previa.columnas)), partes3 = previa.hoja.partes.filter((p2) => p2.columna === previa.corte?.columna || !emparejadas.has(lista2.hoja.filas[0].indexOf(p2.columna)));
     const enFormulario2 = new Set(preguntasDe(e3).map((v) => v.id)), quedan = previa.corte ? (previa.hoja.partes.find((p2) => p2.columna === previa.corte.columna)?.valores ?? []).filter((v) => v !== previa.corte.valor && !previa.hechas?.includes(v)) : [];
     const donde = reemplazo ? "" : previa.medicion || MEDICIONES.find((m) => e3.fuentes.some((f) => f.medicion === m.id))?.id, ya = (0, import_react42.useMemo)(() => donde ? yaCargados(e3, lista2.hoja, lista2.puestas, donde) : { n: 0 }, [e3, lista2, donde]);
@@ -30889,6 +30908,11 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
         /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("input", { type: "checkbox", checked: previa.sinTotales, onChange: (x2) => ajustar(previa.iHoja, previa.fila, x2.target.checked) }),
         "Omitir ",
         contar2(previa.hoja.totales, "fila de totales o notas", "filas de totales o notas")
+      ] }),
+      pesos && /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("p", { className: "aviso aviso--medio", children: [
+        'La columna "',
+        pesos,
+        '" parece tener pesos de muestreo y Compás no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, la cifra puede no representar a la población.'
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("table", { className: "tabla tabla--apila", children: [
         /* @__PURE__ */ (0, import_jsx_runtime43.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("tr", { children: [
