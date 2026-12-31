@@ -4,12 +4,14 @@ Escrito el 30 dic 2026. Reemplaza a `PROMPT.md` y a `PROPUESTA.md`, que quedan c
 
 ## Qué es Compás
 
-Compás convierte los criterios de una organización en un sistema de registro, cálculo y reportes que su propia gente puede usar, entender y mantener. Es una app para definir una medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Sirve para indicadores, líneas base y evaluaciones, también con información que llega desordenada.
+Compás ayuda a las instituciones a organizar cómo registran su información, para que datos que llegan de muchas personas y en distintos formatos se relacionen y muestren, al día, el avance de sus indicadores. Es una app para definir una medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Sirve para indicadores, líneas base y evaluaciones, también con información que llega desordenada.
 
 1. Se define el indicador y las variables que necesita.
 2. De esa definición sale el formulario de Kobo. El formulario hace que todos registren lo mismo y de la misma forma.
 3. La información que ya existe entra por las mismas variables: los documentos se transcriben con el formulario y las hojas de cálculo se cargan y se emparejan.
 4. Con todo en un mismo estándar se calcula el indicador, se compara entre mediciones y se ve de dónde sale cada cifra.
+
+Kobo es el mecanismo que Compás propone para estandarizar el registro. El formulario nace del indicador y lleva dentro sus validaciones y sus cálculos. Lo pidió Gonzalo el 31 dic 2026. El propósito completo está en la sección Propósito de `propuesta/index.html`.
 
 El punto de partida fue la evaluación de productores con una ficha. Gonzalo pidió ir más allá de ese caso. La idea central, en sus palabras, es que Kobo permita formularios que luego permitan estandarizar la información.
 
@@ -32,9 +34,9 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 ## Decidido por Gonzalo
 
 - El nombre es "Compás".
-- El propósito es el de P1: no solo medir, también definir la medición y estandarizarla mediante la construcción de formularios. Compás parte del indicador y el formulario de Kobo ordena la información (D1). Evaluar con ficha es un caso, no el propósito.
-- El primer usuario es quien arma el sistema de medición, por ejemplo en una consultoría (P3 y D12, 31 dic 2026). Prepara el formulario, el cálculo y los reportes.
-- Después la organización sigue por dos caminos que valen a la vez (D12, 31 dic 2026). Con los archivos, como un Excel con fórmulas, hace sus propios reportes sin Compás. Con la app ajusta un indicador o los requisitos de una pregunta, ve qué cambia y obtiene reportes, tablero y presentaciones listos.
+- El propósito es ayudar a las instituciones a organizar cómo registran su información y a ver, al día, el avance de sus indicadores (D1, confirmado el 31 dic 2026). Compás parte del indicador, y Kobo es la forma común de registrar. Evaluar con ficha es un caso, no el propósito.
+- El usuario principal es quien coordina el registro en una institución (P3 y D12, 31 dic 2026). Quien arma el sistema, por ejemplo en una consultoría, es el segundo usuario. Reemplaza la elección anterior, que ponía primero a quien arma el sistema.
+- La organización sigue por dos caminos que valen a la vez (D12, 31 dic 2026). Con los archivos, como un Excel con fórmulas, hace sus propios reportes sin Compás. Con la app ajusta un indicador o los requisitos de una pregunta, ve qué cambia y obtiene reportes, tablero y presentaciones listos.
 - La app debe ser intuitiva y todo lo que muestra, entendible para esa organización.
 - Cada institución define su paleta y su identidad para los reportes y presentaciones. Puede ser cualquier institución.
 - Para lo anterior faltan el Excel con fórmulas en la evaluación con ficha, varias fichas en un mismo estudio, la paleta completa (hoy se admite un color y el logo) y un tablero que reúna los resultados.
@@ -58,7 +60,11 @@ No presentes nada de esta lista como aprobado.
 - Dos aportes más, sugeridos por la investigación: la reconstrucción de la línea base y el expediente verificable.
 - El precio (P9), sin evidencia todavía.
 - El recorrido: Estándar, Fuentes, Revisión, Base, Resultados y Entregas, con Inicio y Panorama (D4).
-- La redacción de la frase inicial del propósito. Gonzalo precisó la idea y falta que confirme el texto.
+- El efecto del propósito nuevo en dos decisiones aprobadas, que siguen vigentes hasta que Gonzalo las cambie:
+  - D8: se recomienda que el seguimiento continuo pase al centro y la línea base quede como un uso más.
+  - D11: se recomienda que las tres funciones queden como apoyo. La diferencia se busca en el paso del registro desordenado al formulario de Kobo.
+- La diferencia con otras herramientas es una hipótesis. No se probó ninguna, y Opti' ya parte del indicador y muestra un cálculo dentro del formulario.
+- Las partes de la app que sirven, apoyan o podrían sobrar, en la sección Propósito. No se quita ninguna sin que él lo decida.
 - Los contenedores y las piezas de la sección Identidad. Los pidió, pero no ha dicho si le convencen.
 - El trazo más grueso del icono por debajo de 24 px (D3).
 
