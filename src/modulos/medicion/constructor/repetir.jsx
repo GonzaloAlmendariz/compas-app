@@ -1,6 +1,7 @@
 // Lo que se pregunta por cada integrante, parcela o compra, y las variables que lo resumen para el registro.
-import { CircleDot, Hash, Plus, Repeat2, SquareCheck, Trash2 } from "lucide-react";
-import { aDato, conOpciones, enFormulario, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { useState } from "react";
+import { ChevronDown, ChevronRight, CircleDot, Hash, Plus, Repeat2, SquareCheck, Trash2 } from "lucide-react";
+import { aDato, conOpciones, enFormulario, nombreVariable, respuesta, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { enUso, interior, nombreRepeticion, repeticionDe, resumenesDe, usadasEn } from "../../../dominio/medicion/repeticiones.js";
 import { corresponde } from "../../../dominio/medicion/evaluar.js";
 import { condicionNueva } from "../../../dominio/medicion/editar.js";
@@ -28,8 +29,12 @@ export function Repeticion({ e, r, acciones: a }) {
 
 function Pregunta({ e, r, p, usada, acciones: a }) {
   const poner = (c) => a.repetida(r.id, p.id, c), I = p.clase === "multiple" ? SquareCheck : conOpciones(p) ? CircleDot : Hash, n = nombreVariable(p);
-  return <li className={cx("repite__pregunta", !usada && "reactivo--suelto")}>
-    <div className="repite__fila"><I size={16} aria-hidden /><Campo rotulo="Dato"><input type="text" value={p.nombre} placeholder={conOpciones(p) ? "Asistencia" : "Edad"} autoFocus={a.abrir === `repetida:${p.id}`} onFocus={a.yaAbierta} onChange={(x) => poner({ nombre: x.target.value })} onBlur={() => a.nombrarRepetida(r, p.id)} /></Campo>
+  const [vista, ver] = useState(!p.pregunta.trim()), abierta = vista || a.abrir === `repetida:${p.id}`, saltos = saltosDe(p).map((c) => `${nombreVariable(variableDe(interior(r), c.v))} ${conOpciones(variableDe(interior(r), c.v)) ? "es" : "de"} ${respuesta(interior(r), c, conOpciones(variableDe(interior(r), c.v))) || "?"}`);
+  const detalle = !usada ? "Sin uso: no entra al formulario" : saltos.length ? `Solo si ${saltos.join(p.abren === "alguna" ? " o " : " y ")}` : conOpciones(p) ? `${p.opciones.slice(0, 4).map((o) => o.rotulo || "Sin texto").join(", ")}${p.opciones.length > 4 ? ` y ${p.opciones.length - 4} más` : ""}` : `De ${p.minimo ?? "?"} a ${p.maximo ?? "?"}${p.unidad ? ` ${p.unidad}` : ""}`, F = abierta ? ChevronDown : ChevronRight;
+  const fila = () => <button type="button" className="reactivo__texto" aria-expanded={abierta} onClick={() => { if (abierta) a.yaAbierta?.(); ver(!abierta); }}><I size={16} aria-hidden /><span>{p.pregunta || "Sin pregunta"}<small>{detalle}</small></span><F size={16} aria-hidden /></button>;
+  if (!abierta) return <li className={cx("repite__pregunta repite__pregunta--cerrada", !usada && "reactivo--suelto")}>{fila()}</li>;
+  return <li className={cx("repite__pregunta", !usada && "reactivo--suelto")}>{fila()}
+    <div className="repite__fila"><Campo rotulo="Dato"><input type="text" value={p.nombre} placeholder={conOpciones(p) ? "Asistencia" : "Edad"} autoFocus={a.abrir === `repetida:${p.id}`} onFocus={a.yaAbierta} onChange={(x) => poner({ nombre: x.target.value })} onBlur={() => a.nombrarRepetida(r, p.id)} /></Campo>
       <Boton tipo="icono" title="Quitar la pregunta" aria-label={`Quitar ${n}`} onClick={() => a.retirarRepetida(r.id, p)}><Trash2 size={16} aria-hidden /></Boton></div>
     <Campo rotulo="Pregunta"><textarea rows={2} value={p.pregunta} onChange={(x) => poner({ pregunta: x.target.value.replace(/\n/g, " ") })} /></Campo>
     {conOpciones(p) ? <p className="repite__opciones">{p.opciones.map((o) => o.rotulo).join(", ")} <ListaDeOpciones e={e} v={p} alGuardar={(t) => a.opcionesRepetidas(r.id, p.id, t)} /></p>
@@ -39,7 +44,7 @@ function Pregunta({ e, r, p, usada, acciones: a }) {
     {p.clase === "multiple" && <fieldset className="casillas"><legend>No se combinan con otras</legend>{p.opciones.map((o) => <label key={o.valor} className="casilla"><input type="checkbox" checked={Boolean(o.sola)} onChange={(x) => poner({ opciones: p.opciones.map(({ sola, ...y }) => ({ ...y, ...((y.valor === o.valor ? x.target.checked : sola) && { sola: true }) })) })} /><span>{o.rotulo || "Sin texto"}</span></label>)}</fieldset>}
     <SinDato v={p} usada={(x) => [...resumenesDe(e, r.id).flatMap((s) => s.resume.si ?? []), ...r.preguntas.flatMap(saltosDe)].some((c) => c.v === p.id && c.vals?.includes(x))} alMarcar={(x, si) => poner({ opciones: p.opciones.map(({ sinDato: _, ...o }) => ({ ...o, ...((o.valor === x ? si : _) && { sinDato: true }) })) })} />
     {r.preguntas.indexOf(p) > 0 && <p className="frase">Se pregunta <Condiciones e={interior(r)} de={p} saltos={r.preguntas.slice(0, r.preguntas.indexOf(p))} rotulo="Condición de la pregunta" alCambiar={({ si, ademas, abren }) => poner({ si, ademas, abren })} /></p>}
-    {!usada && <p className="apagado">Ningún resumen en uso la necesita: no entra al formulario.</p>}</li>;
+</li>;
 }
 
 /** Qué lleva un resumen al registro, como oración. */

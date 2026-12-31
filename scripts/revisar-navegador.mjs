@@ -117,8 +117,8 @@ const TODAS = [
   "#estandar >> text=Formulario >> text=Todas sus preguntas en una pantalla >> .segmentado >> text=XLSForm",
   "#estandar >> text=Formulario >> .reactivo__texto:has-text(\"Dónde guardan\") >> text=Añadir opción >> input[aria-label^=\"Opción 3 de\"] => No sabe >> .casillas input",
   "#estandar >> text=Formulario >> .reactivo__texto:has-text(\"Cuántos minutos\") >> .campo:has-text(\"Código si no se sabe\") input => 15",
-  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> text=Formulario >> .reactivo__texto:has-text(\"Cuántas personas viven\") >> .repite__pregunta .campo:has-text(\"Código si no se sabe\") input => 999",
-  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> text=Formulario >> .reactivo__texto:has-text(\"Cuántas personas viven\") >> .telefono input[aria-label^=\"¿Cuántas personas\"] => 2 >> .telefono input[aria-label$=\"cumplidos?, 1\"] => 8 >> .repite__pregunta:last-child .frase .ranura",
+  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> text=Formulario >> .reactivo__texto:has-text(\"Cuántas personas viven\") >> .repite__pregunta .reactivo__texto >> .repite__pregunta .campo:has-text(\"Código si no se sabe\") input => 999",
+  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> text=Formulario >> .reactivo__texto:has-text(\"Cuántas personas viven\") >> .telefono input[aria-label^=\"¿Cuántas personas\"] => 2 >> .telefono input[aria-label$=\"cumplidos?, 1\"] => 8 >> .repite__pregunta:last-child .reactivo__texto >> .repite__pregunta:last-child .frase .ranura",
   "#inicio >> text=Guardar con contraseña",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"]",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"] >> section[aria-label=\"Datos por medición\"] form input => Ana Prueba >> section[aria-label=\"Datos por medición\"] form button[type=submit] >> [aria-label=\"Abrir los datos de línea base\"]",
@@ -195,6 +195,8 @@ function medir() {
         if (k < (parseFloat(s.fontSize) >= 24 ? 3 : 4.5)) falla("Contraste bajo", e, k.toFixed(1));
       }
     }
+    const fuera = e.localName === "button" && !oculto ? Math.round(Math.max(0, ...[...e.children].map((h) => h.getBoundingClientRect()).filter((h) => h.height > 1).flatMap((h) => [r.top - h.top, h.bottom - r.bottom]))) : 0;
+    if (fuera > 1) falla("Contenido que se sale del botón", e, `${fuera} px`);
     if (!control || oculto) continue;
     const nombre = [e.textContent, e.ariaLabel, e.getAttribute("aria-labelledby"), e.title].some((x) => x?.trim()) || e.labels?.length || e.querySelector("img[alt]:not([alt=''])");
     if (!nombre) falla("Control sin nombre", e, e.outerHTML.slice(0, 60));
