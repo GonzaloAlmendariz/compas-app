@@ -156,6 +156,10 @@ test("informe: si todos los casos están en ambas mediciones, la cifra no se rep
   assert.match(w, /La cifra es la misma con todos los registros\./); assert.doesNotMatch(w, /Todos los registros/);
   assert.deepEqual(laminasDe(m, HOY).flat().filter((f) => f.clase === "tabla").map((x) => x.filas.length), [2]);
 });
+test("informe: con una medición y una fuente, sin leyenda de una sola serie y con el método bien escrito", () => {
+  const e = chico(null, null); e.variables[1].pregunta = "Botiquín"; e.variables[1].grupo = false; const m = de(e), texto = bienArmado(escribirResumen(m, HOY))["word/document.xml"].replace(/<[^>]+>/g, "");
+  assert.match(texto, /Botiquín\. Se usó 1 fuente con 5 registros/); assert.doesNotMatch(texto, /\u25CF/); assert.doesNotMatch(bienArmado(escribirInforme(m, HOY))["word/document.xml"], /\u25CF/);
+});
 test("informe: un dato que alguien confirmó que falta se cuenta aparte", () => {
   const e = chico(); e.valores["respuesta|base|=quiza"] = { valor: null, autor: "Ana", fecha: HOY, motivo: "No respondió" }; const m = de(e), f = m.fuentes[0];
   assert.deepEqual([f.registros, f.conDato, f.porRevisar, f.sinDato, f.repetidos], [5, 4, 0, 1, 0]); assert.match(m.limitaciones[0], /^Línea base: 1 escuela sin dato\. Con ese dato, la cifra quedaría entre 40\.0/);

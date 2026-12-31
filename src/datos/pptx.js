@@ -163,7 +163,7 @@ function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
     let x = AN - 56;
     const pon = (t, dibujo, w) => { x -= w; l.texto(x, y, w, 20, [[[t, 16, C.tinta2]]], { ancla: "ctr" }); dibujo(x - 20); x -= 44; };
     if (m.meta !== null) pon(meta, (z) => !largo && l.trazo(z - 6, y + 10, 20, C.tinta2, 1), meta.length * 8.4 + 6);
-    if (!largo) [...nombres].reverse().forEach((n, i) => pon(n, (z) => l.caja(z + 2, y + 4, 12, 12, i ? C.base : C.marca), n.length * 8.4 + 6));
+    if (!largo && m.dos) [...nombres].reverse().forEach((n, i) => pon(n, (z) => l.caja(z + 2, y + 4, 12, 12, i ? C.base : C.marca), n.length * 8.4 + 6));
   };
   const conPanel = (nombre, alto, g, texto, nota, largo) => { const l = nueva(); panel(l); l.texto(440, 46, 380, 28, [[[nombre, 23, C.tinta, 1]]], { ancla: "ctr" }); leyenda(l, 50, largo); l.grafico(436, 96, 792, alto, g, texto); if (nota) l.texto(440, 96 + alto + 8, 784, 672 - 104 - alto, [[[nota, 14, C.tinta2]]]); pie(l, 440, baseTexto); };
   if (m.mediciones.length > 2) { const l = nueva(); panel(l); l.texto(440, 46, 780, 28, [[["Evolución", 23, C.tinta, 1]]], { ancla: "ctr" }); l.grafico(436, 96, 792, 508, graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 14, m.escala), m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")); l.texto(440, 612, 784, 50, [[[`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`, 14, C.tinta2]]]); pie(l, 440, baseTexto); }

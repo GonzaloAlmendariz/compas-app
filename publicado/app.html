@@ -24753,7 +24753,7 @@ ${x2.fuente}`)])].filter(([, l]) => l.length));
     const muestra = (c) => r("● ", { c, s: 9 }), chico2 = (t) => p(r(t, { c: COLOR.tinta3, s: 8.5 }));
     const de2 = (m) => {
       const nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], { cifras: cifras3, pie } = resumenDe2(m), meta = `Meta ${m.metaTexto}`, pieDatos = pie.map((x2) => bloque(...x2));
-      const leyenda2 = p([...m.dos ? [muestra(COLOR.base), r(`${nombres[0]}    `, { c: COLOR.tinta2, s: 9 })] : [], muestra(COLOR.marca), r(nombres.at(-1), { c: COLOR.tinta2, s: 9 }), ...m.meta === null ? [] : [r(`    - - -  ${meta}`, { c: COLOR.tinta2, s: 9 })]].join(""), { antes: 240, despues: 0, junto: 1 });
+      const leyenda2 = !m.dos && m.meta === null ? "" : p([...m.dos ? [muestra(COLOR.base), r(`${nombres[0]}    `, { c: COLOR.tinta2, s: 9 }), muestra(COLOR.marca), r(`${nombres.at(-1)}    `, { c: COLOR.tinta2, s: 9 })] : [], ...m.meta === null ? [] : [r(`- - -  ${meta}`, { c: COLOR.tinta2, s: 9 })]].join(""), { antes: 240, despues: 0, junto: 1 });
       const cruce = (c, ancho) => h2(c.nombre) + grafico(graficoCruce(c, nombres, m).g, graficoCruce(c, nombres, m).cm, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + chico2(porBase(m, c));
       return {
         nombres,
@@ -25043,7 +25043,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
   };
   function escribirResumen(M, hoy) {
     const d = piezas(M), registros = M.fuentes.reduce((n3, f) => n3 + f.registros, 0), n16 = (n3, x3, y) => `${n3} ${n3 === 1 ? x3 : y}`, uno2 = M.indicadores[0], x2 = d.de(uno2), otros = M.varias ? "" : crucesAparte(uno2), barras = barrasDe(M);
-    const fuentes = `Se usaron ${n16(M.fuentes.length, "fuente", "fuentes")} con ${n16(registros, "registro", "registros")}: ${M.fuentes.map((f) => `${f.nombre} (${f.medicion.toLowerCase()}, ${f.registros})`).join(", ")}.${M.fechas ? ` ${M.fechas}` : ""}`, preguntas = uno2.definicion[2];
+    const fuentes = `${M.fuentes.length === 1 ? "Se usó" : "Se usaron"} ${n16(M.fuentes.length, "fuente", "fuentes")} con ${n16(registros, "registro", "registros")}: ${M.fuentes.map((f) => `${f.nombre} (${f.medicion.toLowerCase()}, ${f.registros})`).join(", ")}.${M.fechas ? ` ${M.fechas}` : ""}`, preguntas = uno2.definicion[2];
     const cifras3 = M.varias ? [seguimientoDe(M), ...barrasEn(d, barras)] : [p(r(M.oraciones.join(" "))), h2(M.indicador), x2.cabecera(), x2.respuestas(), ...uno2.cruces.length ? [x2.leyenda, filaDe(x2, 0)] : [], ...otros ? [d.chico(otros)] : [], x2.pie()];
     cifras3.push(...referenciasDe2(M));
     const cuerpo2 = [
@@ -25060,7 +25060,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       ...recomendacionesDe2(M),
       h1("Método"),
       ...M.varias ? M.indicadores.map((m) => p([r(`${m.indicador}. `, { b: 1 }), r(m.cuenta)].join(""), { lista: 1 })) : [],
-      p(r(M.varias ? fuentes : `Indicador: ${uno2.cuenta} ${preguntas[0]}: ${preguntas[1].replaceAll("\n", " ")} ${fuentes}`)),
+      p(r(M.varias ? fuentes : `Indicador: ${uno2.cuenta} ${preguntas[0]}: ${preguntas[1].split("\n").map((t) => /[.?!]$/.test(t) ? t : `${t}.`).join(" ")} ${fuentes}`)),
       h1("Limitaciones"),
       ...(rangosPorCompletar(M) ? M.sinRangos : M.limitaciones).map((t) => p(r(t), { lista: 1 })),
       ...rangosDe(M)
@@ -28821,7 +28821,7 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
         x2 -= 44;
       };
       if (m.meta !== null) pon(meta, (z) => !largo && l.trazo(z - 6, y + 10, 20, COLOR.tinta2, 1), meta.length * 8.4 + 6);
-      if (!largo) [...nombres].reverse().forEach((n3, i2) => pon(n3, (z) => l.caja(z + 2, y + 4, 12, 12, i2 ? COLOR.base : COLOR.marca), n3.length * 8.4 + 6));
+      if (!largo && m.dos) [...nombres].reverse().forEach((n3, i2) => pon(n3, (z) => l.caja(z + 2, y + 4, 12, 12, i2 ? COLOR.base : COLOR.marca), n3.length * 8.4 + 6));
     };
     const conPanel = (nombre, alto, g, texto5, nota2, largo) => {
       const l = nueva();
@@ -29514,8 +29514,8 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "nota", children: notaPregunta(q, m.varios) })
       ] }, q.pregunta)),
       preguntasSinRepetir(M, m).nota && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "nota", children: preguntasSinRepetir(M, m).nota }),
-      m.cruces.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "impreso__leyenda", children: [
-        nombres.map((n3, i2) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("span", { children: [
+      m.cruces.length > 0 && (m.dos || m.meta !== null) && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "impreso__leyenda", children: [
+        m.dos && nombres.map((n3, i2) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("span", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("i", { style: { background: tinte(i2 === nombres.length - 1 ? COLOR.marca : COLOR.base) } }),
           n3
         ] }, n3)),
