@@ -6,7 +6,7 @@ import { aportaRegistro, completos } from "./evaluar.js";
 import { baseEstadistica } from "./base-estadistica.js";
 import { calcular } from "./indicador.js";
 import { ponderada } from "./pesos.js";
-import { condicionesDe, conIndicador, cuenta, esConteo, esPct, MEDICIONES, necesarias, nombreIndicador, variableDe } from "./estandar.js";
+import { porCondiciones, condicionesDe, conIndicador, cuenta, esConteo, esPct, MEDICIONES, necesarias, nombreIndicador, variableDe } from "./estandar.js";
 
 const LENGUAS = {
   spss: { y: " AND ", o: " OR ", igual: "=", si: "1=1", no: "1=0", es: (v, l) => `ANY(${v}, ${l.join(", ")})`, entre: (a, b) => `${a} / ${b}`, hay: (v) => `NOT MISSING(${v})` },
@@ -42,15 +42,15 @@ function traductor(e, B, L) {
  */
 export function calculoEn(e, orden, lengua, opciones) {
   const base = baseEstadistica(e, orden, opciones), L = LENGUAS[lengua], T = traductor(e, base, L), vivos = orden.registros.filter((r) => !r.apartado), ms = MEDICIONES.filter((m) => vivos.some((r) => r.medicion === m.id)), fuentes = [...new Set(vivos.map((r) => r.fuente))];
-  const pesada = ms.some((m) => ponderada(e, m.id)), todos = completos(e), van = todos.filter((i) => !(pesada && i.mediana) && [...i.cond, ...i.base].every((c) => (c.o ?? [c]).every((x) => seEscribe(e, x.v))) && (i.tipo === "porcentaje" || [i.num, ...(i.tipo === "razon" ? [i.den] : [])].every((x) => seEscribe(e, x))));
+  const pesada = ms.some((m) => ponderada(e, m.id)), todos = completos(e), van = todos.filter((i) => !(pesada && i.mediana) && [...i.cond, ...i.base].every((c) => (c.o ?? [c]).every((x) => seEscribe(e, x.v))) && (porCondiciones(i) || [i.num, ...(i.tipo === "razon" ? [i.den] : [])].every((x) => seEscribe(e, x))));
   return { base, omitidos: todos.filter((i) => !van.includes(i)).map(nombreIndicador), medicion: "medicion", pesada, ejemplo: Boolean(e.ejemplo), estudio: e.nombre, indicadores: van.map((i) => {
     const pide = necesarias(e, i), columna = base.variables.find((c) => c.indicador === i.id).nombre, w = conIndicador(e, i.id);
     // Una fuente que no trae todas las preguntas no entra en el indicador. Si solo aporta en algunos casos, unidos con otra fuente, se toman los que la base marca
     const van = fuentes.map((f, k) => { const l = vivos.filter((r) => r.fuente === f), n = l.filter((r) => aportaRegistro(e, r, i, pide)).length; return { k: k + 1, n, todas: n === l.length }; }), enteras = van.filter((x) => x.todas).map((x) => x.k), partes = van.filter((x) => x.n && !x.todas).map((x) => x.k);
     const filtro = enteras.length === van.length ? [] : [T.alguna([...(enteras.length ? [L.es("fuente", enteras)] : []), ...(partes.length ? [T.todas([L.es("fuente", partes), L.hay(columna)])] : [])])], razon = i.tipo === "razon";
-    const valores = i.tipo === "porcentaje" ? [] : [i.num, ...(razon ? [i.den] : [])];
+    const valores = porCondiciones(i) ? [] : [i.num, ...(razon ? [i.den] : [])];
     return { id: i.id, nombre: nombreIndicador(i), cuenta: `${cuenta(e, i)}.`, tipo: i.tipo, mediana: i.tipo === "promedio" && Boolean(i.mediana), por: esPct(i) ? 100 : 1, une: i.une, cuantas: i.cuantas, columna,
-      base: T.todas([...filtro, ...i.base.map(T.cumple), ...valores.flatMap(T.abre)]), cond: i.tipo === "porcentaje" ? i.cond.map(T.cumple) : [], suma: i.tipo !== "porcentaje" || i.une === "minimo" ? "" : i.une === "alguna" ? T.alguna(i.cond.map(T.cumple)) : T.todas(i.cond.map(T.cumple)),
+      base: T.todas([...filtro, ...i.base.map(T.cumple), ...valores.flatMap(T.abre)]), cond: porCondiciones(i) ? i.cond.map(T.cumple) : [], suma: !porCondiciones(i) || (i.cond.length && i.une === "minimo") ? "" : i.une === "alguna" ? T.alguna(i.cond.map(T.cumple)) : T.todas(i.cond.map(T.cumple)),
       num: valores[0] ? T.valor(valores[0]) : "", den: razon ? T.valor(valores[1]) : "", mediciones: ms.map((m, k) => ({ k: k + 1, nombre: m.nombre, cifra: calcular(w, orden, m.id).cifra })).filter((x) => x.cifra !== null) };
   }).filter((i) => i.mediciones.length) };
 }

@@ -1,6 +1,6 @@
 // Los mismos casos en dos mediciones: qué cambió en cada uno y cuánto de la diferencia viene de que los casos no son los mismos. Funciones puras.
 import { contar, deMedicion, gruposDe } from "./indicador.js";
-import { elegido, faltaEn } from "./estandar.js";
+import { porCondiciones, elegido, faltaEn } from "./estandar.js";
 import { aportaRegistro, papel, valorDe } from "./evaluar.js";
 
 export const PASOS = { ambas: "Cumple en ambas", pasa: "Pasa a cumplir", deja: "Deja de cumplir", ninguna: "No cumple en ninguna", sube: "Aumenta", igual: "Sin cambio", baja: "Disminuye", falta: "Falta un dato", fuera: "Fuera de la base en alguna" };
@@ -10,7 +10,7 @@ function paso(e, x, y, i) {
   const [p, q] = [papel(e, x, i), papel(e, y, i)];
   if (p === "revisar" || q === "revisar") return "falta";
   if (p === "fuera" || q === "fuera") return "fuera";
-  if (i.tipo === "porcentaje") return p === "suma" ? (q === "suma" ? "ambas" : "deja") : q === "suma" ? "pasa" : "ninguna";
+  if (porCondiciones(i)) return p === "suma" ? (q === "suma" ? "ambas" : "deja") : q === "suma" ? "pasa" : "ninguna";
   const d = valorDe(e, y, i.num).x - valorDe(e, x, i.num).x;
   return Math.abs(d) < 1e-9 ? "igual" : d > 0 ? "sube" : "baja";
 }

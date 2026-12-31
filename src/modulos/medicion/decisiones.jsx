@@ -20,7 +20,7 @@ import { Boton, Campo, DePersona, Encabezado, Vacio } from "../../ui/piezas.jsx"
 
 const FALTA = { vacio: "Sin respuesta", noReconocido: "No está en el estándar", fueraDeRango: "Fuera de rango" }, TANDA = 60;
 const NUEVA = "+nueva", ES_NUEVA = "Respuesta que faltaba en la lista", SIN_DATO = "sin-dato", FALTA_PERSONA = "Escribe quién revisa para guardar decisiones", ORDENES = [{ id: "variable", nombre: "Variable" }, { id: "efecto", nombre: "Efecto" }], EN_BLANCO = "La fuente no trae respuesta";
-const textoAlcance = (e, x) => (x ? `Efecto en ${e.indicadores.length > 1 ? `"${nombreIndicador(x.indicador)}"` : "la cifra"}: hasta ${`${decimal(x.mueve)} ${esPct(x.indicador) ? "puntos" : x.indicador.tipo === "promedio" ? unidadDe(e, x.indicador) : ""}`.trim()}` : "");
+const textoAlcance = (e, x) => (x ? `Efecto en ${e.indicadores.length > 1 ? `"${nombreIndicador(x.indicador)}"` : "la cifra"}: hasta ${`${decimal(x.mueve)} ${esPct(x.indicador) ? "puntos" : x.indicador.tipo !== "razon" ? unidadDe(e, x.indicador) : ""}`.trim()}` : "");
 
 /** externo: la usa el responsable de una fuente en su página de entrega. No ve cuánto mueve cada dato el resultado. */
 export function Decisiones({ estudio: e, orden, rev, ir, externo }) {

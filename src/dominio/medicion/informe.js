@@ -8,7 +8,7 @@ import { citador } from "../citas.js";
 import { mayuscula, redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
 import { historiaDe } from "./fijados.js";
-import { periodoDe, periodosEnTexto, MEDICIONES, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado, quedaria } from "./estandar.js";
+import { periodoDe, periodosEnTexto, MEDICIONES, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, seAcumula, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado, quedaria } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { avisoDePesos, ponderada } from "./pesos.js";
 import { aportaRegistro, completos, entra, valorDe } from "./evaluar.js";
@@ -113,9 +113,9 @@ function resultado(e, orden, quitar, fuera) {
     return { ...c, filas, sinCategoria: tablas.map((t) => t.find((f) => f.nombre === null)?.conDato ?? 0) };
   }).filter((c) => c.filas.length), cruces = fuera.has("cruces") ? [] : porCruce, vistos = fuera.has("panorama") ? cruces : porCruce;
 
-  const que = es ? "la cifra es" : i.tipo === "promedio" ? (i.mediana ? "la mediana es" : "el promedio es") : pct ? "la cifra es" : "la razón es", metaTexto = metaEnTexto(e, i) || "Sin meta";
+  const que = es ? "la cifra es" : i.tipo === "promedio" ? (i.mediana ? "la mediana es" : "el promedio es") : pct ? "la cifra es" : i.tipo === "conteo" ? "la cuenta es" : i.tipo === "suma" ? "el total es" : "la razón es", metaTexto = metaEnTexto(e, i) || "Sin meta";
   const frase = (m) => `En ${enOracion(m.id)}, ${que} ${con(m.cifra)}${es && !m.pesada ? `: ${m.si} de ${n1(m.conDato, uno, varios)} con dato` : `, ${m.pesada ? "con pesos de muestreo, " : ""}entre ${n1(m.conDato, uno, varios)} con dato`}.`;
-  const dif = cambio === null ? "" : redondear(Math.abs(cambio), 1).toFixed(1), enUnidad = pct ? "puntos porcentuales " : i.tipo === "promedio" && unidad ? `${unidad} ` : "";
+  const dif = cambio === null ? "" : seAcumula(i) ? cifraEnTexto(i, Math.abs(cambio)) : redondear(Math.abs(cambio), 1).toFixed(1), enUnidad = pct ? "puntos porcentuales " : i.tipo !== "razon" && unidad ? `${unidad} ` : "";
   const oraciones = [...(dos ? [frase(a), frase(b)] : [frase(a)]),
     ...(cambio === null ? [] : [!redondear(cambio, 1) ? "La cifra no cambió entre ambas." : `Son ${dif} ${enUnidad}${cambio > 0 ? "más" : "menos"}.`]),
     ...(dos && !comparable ? ["Las dos mediciones no son comparables, así que no se calcula el cambio."] : []),
@@ -123,7 +123,7 @@ function resultado(e, orden, quitar, fuera) {
 
   // Alcanzar la meta depende de los datos que faltan cuando el rango la contiene
   const abierta = meta !== null && b.pendientes > 0 && (!acota(b) || cumple(b.minimo) !== cumple(b.maximo)), llega = meta !== null && cumple(b.cifra);
-  const estadoMeta = meta === null ? "" : llega ? (abierta ? "Alcanzada, por confirmar" : "Alcanzada") : logro === null ? "" : logro <= 0 ? "Sin avance" : `${redondear(logro, 0)}\u00a0% de avance`;
+  const estadoMeta = meta === null ? "" : llega ? (abierta ? "Alcanzada, por confirmar" : "Alcanzada") : logro === null ? (seAcumula(i) && !baja && meta > 0 && b.cifra !== null ? `${redondear((100 * b.cifra) / meta, 0)}\u00a0% de la meta` : "") : logro <= 0 ? "Sin avance" : `${redondear(logro, 0)}\u00a0% de avance`;
 
   const f = e.fijada, cambios = cambiosDesdeFijada(e), rango = (m) => (acota(m) ? quedaria(pc, m) : "no se puede acotar"), c2 = comparable ? comparar(e, orden, a.id, b.id) : null;
   // La diferencia entre los cambios de dos grupos describe los datos. No estima un efecto causal
@@ -146,7 +146,7 @@ function resultado(e, orden, quitar, fuera) {
   const porFuente = fuera.has("fuentes") ? [] : ms.flatMap((m) => unaVez(orden, basadoEn(e), `fuentes ${i.id} ${m.id}`, () => efectoFuentes(e, orden, m.id)).map((x) => ({ fuente: quitar(x.fuente.nombre), medicion: m.nombre, propia: x.propia.cifra === null ? "Sin dato" : pc(x.propia.cifra), base: n1(x.propia.conDato, uno, varios), sin: x.sin.cifra === null ? "Sin dato" : pc(x.sin.cifra), mueve: x.mueve === null ? "" : conSigno(x.mueve) })));
   const lista = preguntasDelIndicador(e).map((v) => enunciado(e, v)), escala = escalaDe(e, i, [meta, ...ms.map((m) => m.cifra), ...cruces.flatMap((c) => c.filas.flatMap((x) => x.todos.map((v) => v.cifra)))]);
   return {
-    id: i.id, indicador: nombre, clase: i.tipo, mediana: Boolean(i.mediana), es, pct, unidad, baja, escala, pc, con, metaTexto, base: (v, n = "") => (es && !v.pesada ? `${v.si} de ${v.conDato}${n && ` ${n}`}` : n1(v.conDato, uno, varios)), notaCambio: pct ? "puntos porcentuales" : i.tipo === "promedio" ? unidad : "", uno, varios,
+    id: i.id, indicador: nombre, clase: i.tipo, mediana: Boolean(i.mediana), es, pct, unidad, baja, escala, pc, con, metaTexto, base: (v, n = "") => (es && !v.pesada ? `${v.si} de ${v.conDato}${n && ` ${n}`}` : n1(v.conDato, uno, varios)), notaCambio: pct ? "puntos porcentuales" : i.tipo !== "razon" ? unidad : "", uno, varios,
     cuenta: `${cuenta(e)}.`, meta, mediciones: ms, primera: a, ultima: b, dos, cambio, intervaloCambio, avance: logro, estadoMeta, comparacion, cruces, porCruce, oraciones, limites, porCompletar: ms.map((m) => (m.pendientes ? { falta: loQueFalta(m), rango: acota(m) ? `De ${pc(m.minimo)} a ${pc(m.maximo)}` : "No se puede acotar" } : null)), rangoTexto: (m) => (acota(m) ? `entre ${pc(m.minimo)} y ${pc(m.maximo)}` : "sin poder acotar la cifra"),
     notas: fuera.has("notas") ? [] : citas(e, i.id, quitar), grupos, mismos: comparable && !fuera.has("mismos") ? mismosCasos(e, orden, a, b, pc) : null, decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length }, preguntas, pregunta: preguntas[0]?.pregunta ?? "", distribucion: preguntas[0]?.distribucion ?? [],
     porFuente, pasos: de.length ? { mediciones: ms.map((m) => m.nombre), filas: de[0].map((p, k) => [nombrePaso(p), ...de.map((x) => x[k].n)]) } : null,

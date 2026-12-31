@@ -2,7 +2,7 @@
 //
 // No lleva los valores originales, las decisiones ni las fórmulas: para eso está el expediente. Un registro apartado por repetido no entra.
 // Una pregunta de varias respuestas ocupa una variable por opción, con 1 si se eligió. Lo que falta o no corresponde queda vacío.
-import { esConteo, enFormulario, enunciado, identificacion, MEDICIONES, nombreIndicador, nombreVariable, unidadDe } from "./estandar.js";
+import { porCondiciones, esConteo, enFormulario, enunciado, identificacion, MEDICIONES, nombreIndicador, nombreVariable, unidadDe } from "./estandar.js";
 import { claveDeCasos } from "./entregas.js";
 import { aportaRegistro, completos, papel, valorDe } from "./evaluar.js";
 import { gruposDe } from "./indicador.js";
@@ -25,8 +25,8 @@ export function baseEstadistica(e, orden, { sinCodigos = true } = {}) {
     else poner(v.id, texto, de, { medida: "escala", decimales: v.decimales || (v.clase === "calculada" && !esConteo(v)) ? 2 : 0, de: v.id });
   }
   for (const i of completos(e)) {
-    const que = (r) => (r.codigo && aportaRegistro(e, r, i) ? papel(e, r, i) : "revisar"), nombre = nombreIndicador(i), entra = (v) => (r) => (que(r) === "valor" ? valorDe(e, r, v).x : null), unidad = i.tipo === "promedio" ? unidadDe(e, i) : "";
-    if (i.tipo === "porcentaje") poner(i.id, `Indicador: ${nombre}`, (r) => ({ suma: 1, no: 0 })[que(r)] ?? null, { valores: [[0, "No cumple"], [1, "Cumple"]], indicador: i.id });
+    const que = (r) => (r.codigo && aportaRegistro(e, r, i) ? papel(e, r, i) : "revisar"), nombre = nombreIndicador(i), entra = (v) => (r) => (que(r) === "valor" ? valorDe(e, r, v).x : null), unidad = ["promedio", "suma"].includes(i.tipo) ? unidadDe(e, i) : "";
+    if (porCondiciones(i)) poner(i.id, `Indicador: ${nombre}`, (r) => ({ suma: 1, no: 0 })[que(r)] ?? null, { valores: [[0, "No cumple"], [1, "Cumple"]], indicador: i.id });
     else { poner(i.id, `Indicador: ${nombre}${i.tipo === "razon" ? ", parte de arriba de la división" : unidad ? `, en ${unidad}` : ""}`, entra(i.num), { medida: "escala", decimales: 2, indicador: i.id }); if (i.tipo === "razon") poner(`${i.id}_divisor`, `Indicador: ${nombre}, divisor`, entra(i.den), { medida: "escala", decimales: 2 }); }
   }
   const peso = pesador(e); if (ms.some((m) => ponderada(e, m.id))) poner("peso_muestral", "Peso de muestreo que usa la cifra", peso, { medida: "escala", decimales: 4 });

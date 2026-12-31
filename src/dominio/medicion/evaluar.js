@@ -4,7 +4,7 @@
 // no correspondía no se cumple. Una condición sobre un dato que falta queda sin resolver, no en falso.
 import { limitesPuntos, puntosDe } from "./puntos.js";
 import { tiempo } from "./fechas.js";
-import { cifraEnTexto, esTiempo, origenesDe, esConteo, esTotal, conOpciones, pesoDe, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
+import { cifraEnTexto, esTiempo, origenesDe, porCondiciones, esConteo, esTotal, conOpciones, pesoDe, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
 
 const FALTA = { estado: "falta" }, NO = { estado: "no" };
 const operar = (op, a, b) => (op === "div" ? a / b : op === "por" ? a * b : op === "mas" ? a + b : a - b);
@@ -33,7 +33,7 @@ export function valorDe(e, r, id) {
 /** Lo mismo, con los puntos de la respuesta si es una pregunta de opciones. */
 function enNumero(e, r, id) { const v = variableDe(e, id), d = valorDe(e, r, id); if (d.estado !== "dato" || !conOpciones(v)) return d; const x = puntosDe(v, d.x); return x === undefined ? FALTA : { estado: "dato", x }; }
 /** Lo que falta puede ser que no correspondía. */
-const quizaNo = (e, r, id) => { const v = variableDe(e, id); return corresponde(e, r, v) === null || (v.clase === "calculada" && !esConteo(v) && origenesDe(v).some((x) => quizaNo(e, r, x))); };
+export const quizaNo = (e, r, id) => { const v = variableDe(e, id); return corresponde(e, r, v) === null || (v.clase === "calculada" && !esConteo(v) && origenesDe(v).some((x) => quizaNo(e, r, x))); };
 /** Si la pregunta se debía hacer: true, false o null si falta el dato que lo decide. */
 export const corresponde = (e, r, v) => todas(condicionesDe(e, v).map((c) => cumple(e, r, c)));
 
@@ -57,7 +57,8 @@ const alguna = (a) => (a.includes(true) ? true : a.includes(null) ? null : false
 /** Al menos n. Queda sin resolver mientras lo que falta pueda cambiar la respuesta. */
 const alMenos = (a, n) => { const si = a.filter((x) => x === true).length; return si >= n ? true : si + a.filter((x) => x === null).length < n ? false : null; };
 export const entra = (e, r, i) => todas(i.base.map((c) => cumple(e, r, c)));
-export const suma = (e, r, i) => { const a = i.cond.map((c) => cumple(e, r, c)); return i.une === "minimo" ? alMenos(a, i.cuantas) : i.une === "alguna" ? alguna(a) : todas(a); };
+/** Si un registro cumple las condiciones. Un conteo sin condiciones cuenta a todos. */
+export const suma = (e, r, i) => { if (!i.cond.length) return true; const a = i.cond.map((c) => cumple(e, r, c)); return i.une === "minimo" ? alMenos(a, i.cuantas) : i.une === "alguna" ? alguna(a) : todas(a); };
 
 /** Entre qué valores puede estar un dato. Lo que falta va del mínimo al máximo de su variable. */
 export function limites(e, r, id) {
@@ -95,7 +96,7 @@ export function aportaRegistro(e, r, i, pide = necesarias(e, i)) { return [...pi
 export function papel(e, r, i) {
   const b = entra(e, r, i);
   if (b === false) return "fuera";
-  if (i.tipo === "porcentaje") { const s = suma(e, r, i); return b === null || s === null ? "revisar" : s ? "suma" : "no"; }
+  if (porCondiciones(i)) { const s = suma(e, r, i); return b === null || s === null ? "revisar" : s ? "suma" : "no"; }
   const x = [i.num, ...(i.tipo === "razon" ? [i.den] : [])].map((id) => valorDe(e, r, id).estado);
   return x.includes("no") ? "fuera" : b === null || x.includes("falta") ? "revisar" : "valor";
 }

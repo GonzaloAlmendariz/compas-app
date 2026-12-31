@@ -1,6 +1,6 @@
 // Hojas del expediente que se entrega. La base puede ir sin el código de cada caso.
 import { limpio, redondear } from "../util.js";
-import { MEDICIONES, periodoDe, esFecha, esTiempo, OBTENCION, reconstruida, cambiosDesdeFijada, conFijo, cifraEnTexto, conOpciones, condicionesDe, enLista, esConteo, esTotal, esPct, respuesta, conIndicador, cuenta, enFormulario, enunciado, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, pesoDe, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
+import { MEDICIONES, periodoDe, esFecha, esTiempo, OBTENCION, reconstruida, cambiosDesdeFijada, conFijo, cifraEnTexto, conOpciones, condicionesDe, enLista, esConteo, esTotal, esPct, porCondiciones, respuesta, conIndicador, cuenta, enFormulario, enunciado, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, pesoDe, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
 import { TIEMPO_EN_TEXTO } from "./fechas.js";
 import { PASOS, seguidos } from "./seguidos.js";
 import { parecido, perdidos, quienesSiguen } from "./grupos.js";
@@ -51,9 +51,9 @@ function totalEnHoja(e, v, celdas) {
 function formulas(e, i, celda) {
   const cond = (c) => condicionX(e, c, celda);
   const base = i.base.length ? `MIN(${i.base.map(cond).join(",")})` : "1";
-  if (i.tipo === "porcentaje") {
-    const c = i.cond.map(cond), junta = `${i.une === "alguna" ? "MAX" : "MIN"}(${c.join(",")})`, cuantas = (signo) => c.map((x) => `(${x}${signo})`).join("+");
-    const [si, no] = i.une === "minimo" ? [`${cuantas("=1")}>=${i.cuantas}`, `${cuantas(">0")}<${i.cuantas}`] : [`${junta}=1`, `${junta}=0`];
+  if (porCondiciones(i)) {
+    const c = i.cond.map(cond), todos = !c.length, junta = `${i.une === "alguna" ? "MAX" : "MIN"}(${c.join(",")})`, cuantas = (signo) => c.map((x) => `(${x}${signo})`).join("+");
+    const [si, no] = todos ? ["TRUE", "FALSE"] : i.une === "minimo" ? [`${cuantas("=1")}>=${i.cuantas}`, `${cuantas(">0")}<${i.cuantas}`] : [`${junta}=1`, `${junta}=0`];
     const papel = `IF(${si},${texto(PAPEL.suma)},IF(${no},${texto(PAPEL.no)},${texto(PAPEL.revisar)}))`;
     return [!i.base.length ? papel : `IF(${base}=0,${texto(PAPEL.fuera)},IF(${base}=0.5,IF(${si},${texto(PAPEL.dudaSi)},IF(${no},${texto(PAPEL.dudaNo)},${texto(PAPEL.revisar)})),${papel}))`];
   }
@@ -64,7 +64,7 @@ function formulas(e, i, celda) {
 function valores(e, i, r) {
   const p = papel(e, r, i);
   if (p === "valor") return [i.num, ...(i.tipo === "razon" ? [i.den] : [])].map((id) => valorDe(e, r, id).x);
-  const s = i.tipo === "porcentaje" && p === "revisar" && entra(e, r, i) === null ? suma(e, r, i) : null, t = s === null ? PAPEL[p] : s ? PAPEL.dudaSi : PAPEL.dudaNo;
+  const s = porCondiciones(i) && p === "revisar" && entra(e, r, i) === null ? suma(e, r, i) : null, t = s === null ? PAPEL[p] : s ? PAPEL.dudaSi : PAPEL.dudaNo;
   return i.tipo === "razon" ? [t, t] : [t];
 }
 const columnasDe = (i) => (i.tipo === "razon" ? [i.id, `${i.id}_divisor`] : [i.id]);
@@ -100,7 +100,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
     ...e.fuentes.map((x) => [`Fuente, ${nombreMedicion(x.medicion).toLowerCase()}`, `${T(x.nombre)}: ${x.filas.length} registros, cargada el ${x.cargada}${fijosEnTexto(e, x).map((y) => `. ${y}, igual en todo el archivo`).join("")}${reconstruida(x) ? `. ${OBTENCION.find(([o]) => o === x.origen)[1]}` : ""}${x.pesos ? `. Trae pesos de muestreo en "${x.pesos}", que ${e.ponderar && tienePesos(x) ? "se usan en las cifras" : "no se usan"}` : ""}`]),
     ...inds.flatMap((i) => {
       const w = vista(i), t = (x) => cifraEnTexto(i, x), cambios = cambiosDesdeFijada(w);
-      return [["", ""], ["Indicador", nombreIndicador(i)], ["Origen de la definición", i.origen], ["Cuenta", cuenta(w)], ["Unidad", i.tipo === "porcentaje" ? `Porcentaje de ${varios}` : esPct(i) ? "Porcentaje" : unidadDe(e, i) || "Sin unidad"], ["Meta", metaEnTexto(e, i) || "Sin meta"],
+      return [["", ""], ["Indicador", nombreIndicador(i)], ["Origen de la definición", i.origen], ["Cuenta", cuenta(w)], ["Unidad", i.tipo === "porcentaje" ? `Porcentaje de ${varios}` : i.tipo === "conteo" ? `Número de ${varios}` : esPct(i) ? "Porcentaje" : unidadDe(e, i) || "Sin unidad"], ["Meta", metaEnTexto(e, i) || "Sin meta"],
         ...(cambios.length ? [["Cambios desde que se fijó", cambios.join(", ")]] : []),
         ...ms.flatMap((m) => {
           const r = calcular(w, orden, m.id), c = contraFijada(w, m.id), sin = noAportan(w, orden, m.id);
@@ -151,10 +151,14 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
     calculo.push([""], [nombreIndicador(i)]);
     // Con pesos, la cifra sale de sumas de pesos y no de la cuenta de casos, que va antes
     const kp = antes + usan.length + inds.reduce((s, x) => s + columnasDe(x).length, 0) + 2, pesos = (m, t, c = k) => `SUMIFS(${col(kp)},${col(1)},${criterio(m.nombre)},${col(c)},${t})`, porPeso = (m, c) => `SUMPRODUCT(--(${col(1)}=${texto(m.nombre)}),${col(kp)},${col(c)})`;
-    if (pesan && i.tipo === "porcentaje") {
+    if (pesan && porCondiciones(i)) {
       const w = (m, t) => pesos(m, criterio(PAPEL[t])), n = (m, t) => cuantos(m, criterio(PAPEL[t]));
       fila(`${varios} con dato, sin ponderar`, (m, _, r) => F(`${n(m, "suma")}+${n(m, "no")}`, r.conDato)); fila(`${varios} por revisar o sin dato`, (m, _, r) => F(["revisar", "dudaSi", "dudaNo"].map((t) => n(m, t)).join("+"), r.pendientes));
       const s = fila("Suma de pesos de los que cumplen", (m, _, r) => F(w(m, "suma"), r.pesada?.si ?? r.si)), d = fila("Suma de pesos de los que tienen dato", (m, _, r) => F(`${w(m, "suma")}+${w(m, "no")}`, r.pesada?.conDato ?? r.conDato));
+      if (i.tipo === "conteo") {
+        fila(`Cifra, en ${varios}`, (_, c, r) => F(`IF(${c}${d}=0,"",${c}${s})`, r.cifra)); fila("Cifra mínima", (_, c, r) => F(`${c}${s}`, r.minimo)); fila("Cifra máxima", (m, c, r) => F(`${c}${s}+${w(m, "revisar")}+${w(m, "dudaSi")}`, r.maximo));
+        continue;
+      }
       fila("Cifra, en porcentaje", (_, c, r) => F(`IF(${c}${d}=0,"",${c}${s}/${c}${d}*100)`, r.cifra));
       fila("Cifra mínima", (m, c, r) => { const z = `(${c}${d}+${w(m, "revisar")}+${w(m, "dudaNo")})`; return F(`IF(${z}=0,"",${c}${s}/${z}*100)`, r.minimo); });
       fila("Cifra máxima", (m, c, r) => { const x = `${w(m, "revisar")}+${w(m, "dudaSi")}`; return F(`IF(${c}${d}+${x}=0,"",(${c}${s}+${x})/(${c}${d}+${x})*100)`, r.maximo); });
@@ -163,12 +167,16 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
     if (pesan && !i.mediana) {
       const casos = '">-1E+300"'; fila(`${varios} con dato, sin ponderar`, (m, _, r) => F(cuantos(m, casos), r.conDato)); fila(`${varios} por revisar o sin dato`, (m, _, r) => F(cuantos(m, criterio(PAPEL.revisar)), r.pendientes));
       const a = fila(`Suma de peso por ${nombreVariable(variableDe(e, i.num))}`, (m, _, r) => F(porPeso(m, k), r.totales?.[0] ?? 0)), d = fila(i.tipo === "razon" ? `Suma de peso por ${nombreVariable(variableDe(e, i.den))}` : "Suma de pesos de los que tienen dato", (m, _, r) => F(i.tipo === "razon" ? porPeso(m, k + 1) : pesos(m, casos), r.totales?.[1] ?? 0));
-      fila(`Cifra${esPct(i) ? ", en porcentaje" : unidadDe(e, i) ? `, en ${unidadDe(e, i)}` : ""}`, (_, c, r) => F(`IF(${c}${d}=0,"",${c}${a}/${c}${d}${esPct(i) ? "*100" : ""})`, r.cifra));
+      fila(`Cifra${esPct(i) ? ", en porcentaje" : unidadDe(e, i) ? `, en ${unidadDe(e, i)}` : ""}`, (_, c, r) => F(i.tipo === "suma" ? `IF(${c}${d}=0,"",${c}${a})` : `IF(${c}${d}=0,"",${c}${a}/${c}${d}${esPct(i) ? "*100" : ""})`, r.cifra));
       fila("Cifra mínima", (_, c, r) => r.minimo ?? "No se puede acotar"); fila("Cifra máxima", (_, c, r) => r.maximo ?? "No se puede acotar");
       continue;
     }
-    if (i.tipo === "porcentaje") {
+    if (porCondiciones(i)) {
       const w = (m, t) => cuantos(m, criterio(PAPEL[t])), s = fila(`${varios} que suman`, (m, _, r) => F(w(m, "suma"), r.si)), d = fila(`${varios} con dato`, (m, _, r) => F(`${w(m, "suma")}+${w(m, "no")}`, r.conDato)), p = fila(`${varios} por revisar o sin dato`, (m, _, r) => F(["revisar", "dudaSi", "dudaNo"].map((t) => w(m, t)).join("+"), r.pendientes));
+      if (i.tipo === "conteo") {
+        fila(`Cifra, en ${varios}`, (_, c, r) => F(`IF(${c}${d}=0,"",${c}${s})`, r.cifra)); fila("Cifra mínima", (_, c, r) => F(`${c}${s}`, r.minimo)); fila("Cifra máxima", (m, c, r) => F(`${c}${s}+${c}${p}-${w(m, "dudaNo")}`, r.maximo));
+        continue;
+      }
       fila("Cifra, en porcentaje", (_, c, r) => F(`IF(${c}${d}=0,"",${c}${s}/${c}${d}*100)`, r.cifra));
       fila("Cifra mínima", (m, c, r) => F(`IF(${c}${d}+${c}${p}-${w(m, "dudaSi")}=0,"",${c}${s}/(${c}${d}+${c}${p}-${w(m, "dudaSi")})*100)`, r.minimo));
       fila("Cifra máxima", (m, c, r) => F(`IF(${c}${d}+${c}${p}-${w(m, "dudaNo")}=0,"",(${c}${s}+${c}${p}-${w(m, "dudaNo")})/(${c}${d}+${c}${p}-${w(m, "dudaNo")})*100)`, r.maximo));
@@ -180,7 +188,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
       const total = (m, c) => `SUMIFS(${col(c)},${col(1)},${criterio(m.nombre)})`, a = fila(`Total de ${nombreVariable(variableDe(e, i.num))}`, (m, _, r) => F(total(m, k), r.totales?.[0] ?? 0));
       const d = i.tipo === "razon" ? fila(`Total de ${nombreVariable(variableDe(e, i.den))}`, (m, _, r) => F(total(m, k + 1), r.totales?.[1] ?? 0)) : 0, h = fila(`${varios} con dato`, (m, _, r) => F(cuantos(m, '">-1E+300"'), r.conDato));
       fila(`${varios} por revisar o sin dato`, (m, _, r) => F(cuantos(m, criterio(PAPEL.revisar)), r.pendientes));
-      fila(`Cifra${esPct(i) ? ", en porcentaje" : unidadDe(e, i) ? `, en ${unidadDe(e, i)}` : ""}`, (_, c, r) => F(`IF(${c}${d || h}=0,"",${c}${a}/${c}${d || h}${esPct(i) ? "*100" : ""})`, r.cifra));
+      fila(`Cifra${esPct(i) ? ", en porcentaje" : unidadDe(e, i) ? `, en ${unidadDe(e, i)}` : ""}`, (_, c, r) => F(i.tipo === "suma" ? `IF(${c}${h}=0,"",${c}${a})` : `IF(${c}${d || h}=0,"",${c}${a}/${c}${d || h}${esPct(i) ? "*100" : ""})`, r.cifra));
       fila("Cifra mínima", (_, c, r) => r.minimo ?? "No se puede acotar"); fila("Cifra máxima", (_, c, r) => r.maximo ?? "No se puede acotar");
     }
   }

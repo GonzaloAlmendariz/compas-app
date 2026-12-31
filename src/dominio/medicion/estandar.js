@@ -2,10 +2,11 @@
 //
 // estudio = {
 //   nombre, revisor, uno: "hogar", varios: "hogares",
-//   indicadores: [{ id, nombre, origen, meta, sentido, tipo: "porcentaje" | "promedio" | "razon", une: "todas" | "alguna" | "minimo", cuantas, cond, base, num, den }]
+//   indicadores: [{ id, nombre, origen, meta, sentido, tipo: "porcentaje" | "conteo" | "suma" | "promedio" | "razon", une: "todas" | "alguna" | "minimo", cuantas, cond, base, num, den }]
 //     une "minimo": se cumplen al menos "cuantas" de las condiciones
 //     cond y base: [{ id, v: variable, vals: [valor] } o { id, v: variable, op: ">=" | "<=" | "=" | ">" | "<", n }]
 //     vals en una pregunta de varias opciones: basta una, o con todas: true hacen falta todas. sentido: "baja" si la meta es llegar a esa cifra o menos
+//     conteo: cuántos registros cumplen cond. Sin condiciones, cuántos hay en la base. suma: el total de num. Los dos se acumulan con cada registro que llega
 //     pct: true en una razón: se expresa como porcentaje, por ejemplo personas que cumplen entre todas las personas
 //     num y den: variable que se promedia o se suma, y variable del divisor
 //   secciones: [{ id, nombre, si, pantalla, tabla }]                                     grupos de preguntas. si y ademas: igual que en una pregunta. pantalla: true si va en una sola pantalla. tabla: true si además va como tabla
@@ -69,6 +70,8 @@ export const ORIGENES = ["Equipo técnico", "Financiador"];
 
 export const TIPOS = [
   { id: "porcentaje", nombre: "Porcentaje", detalle: "Registros que cumplen, entre los que tienen dato" },
+  { id: "conteo", nombre: "Conteo", detalle: "Cuántos registros hay, o cuántos cumplen" },
+  { id: "suma", nombre: "Suma", detalle: "Total de una variable numérica" },
   { id: "promedio", nombre: "Promedio", detalle: "Media de una variable numérica" },
   { id: "mediana", nombre: "Mediana", detalle: "Valor del medio de una variable numérica" },
   { id: "razon", nombre: "Razón de totales", detalle: "Total de una variable entre el total de otra" },
@@ -78,6 +81,12 @@ export const TIPOS = [
 export const tipoDe = (i) => (i.tipo === "razon" && i.pct ? "parte" : esMediana(i) ? "mediana" : i.tipo);
 export const conTipo = ({ pct: _, mediana: __, ...i }, tipo) => (tipo === "parte" ? { ...i, tipo: "razon", pct: true } : tipo === "mediana" ? { ...i, tipo: "promedio", mediana: true } : { ...i, tipo });
 export const esMediana = (i) => i.tipo === "promedio" && Boolean(i.mediana);
+/** Si se define con condiciones sobre cada registro: un porcentaje o un conteo. */
+export const porCondiciones = (i) => i.tipo === "porcentaje" || i.tipo === "conteo";
+/** Si la cifra es una cantidad que crece con cada registro. */
+export const seAcumula = (i) => i.tipo === "conteo" || i.tipo === "suma";
+/** Si la cifra se lee en la unidad de una sola variable. */
+const enSuUnidad = (i) => i.tipo === "promedio" || i.tipo === "suma";
 /** Si la cifra es un porcentaje. */
 export const esPct = (i) => i.tipo === "porcentaje" || tipoDe(i) === "parte";
 export const SIGNOS = { ">=": "o más", "<=": "o menos", "=": "exactamente", ">": "más de", "<": "menos de" };
@@ -155,7 +164,7 @@ export const enLista = (a, y = "y") => { if (a.length < 2) return a.join(""); co
 /** Variables que un indicador nombra. */
 /** Todas las que se preguntan: primero las que usa el formulario, después las que nadie usa todavía. Una fuente guarda ambas, así un cruce nuevo no obliga a cargarla otra vez. */
 export const paraCargar = (e) => { const p = preguntasDe(e); return [...p, ...e.variables.filter((v) => v.clase !== "calculada" && !p.includes(v))]; };
-export const variablesDe = (i) => [...new Set([...(i.tipo === "porcentaje" ? i.cond.map((c) => c.v) : [i.num, i.tipo === "razon" ? i.den : null]), ...i.base.map((c) => c.v)].filter(Boolean))];
+export const variablesDe = (i) => [...new Set([...(porCondiciones(i) ? i.cond.map((c) => c.v) : [i.num, i.tipo === "razon" ? i.den : null]), ...i.base.map((c) => c.v)].filter(Boolean))];
 /** Las que nombra y las que hacen falta para conocerlas: partes de un cálculo y condiciones de una pregunta. */
 export function necesarias(e, i) {
   const out = new Set(variablesDe(i));
@@ -216,10 +225,11 @@ export function respuesta(e, c, comillas = false) {
 /** Motivo por el que un indicador todavía no se puede calcular, o "". */
 export function faltaEn(e, i) {
   if (i.tipo === "porcentaje" && !i.cond.length) return "Falta una variable";
+  if (i.tipo === "suma" && !i.num) return "Falta la variable que se suma";
   if (i.tipo === "promedio" && !i.num) return esMediana(i) ? "Falta la variable de la mediana" : "Falta la variable que se promedia";
   if (i.tipo === "razon" && (!i.num || !i.den)) return i.num ? "Falta la variable del divisor" : "Falta la variable del total";
-  const c = [...(i.tipo === "porcentaje" ? i.cond : []), ...i.base].find((x) => !respuesta(e, x));
-  if (!c && i.tipo === "porcentaje" && i.une === "minimo" && !(i.cuantas >= 1 && i.cuantas <= i.cond.length)) return `Las condiciones que deben cumplirse van de 1 a ${i.cond.length}`;
+  const c = [...(porCondiciones(i) ? i.cond : []), ...i.base].find((x) => !respuesta(e, x));
+  if (!c && porCondiciones(i) && i.cond.length && i.une === "minimo" && !(i.cuantas >= 1 && i.cuantas <= i.cond.length)) return `Las condiciones que deben cumplirse van de 1 a ${i.cond.length}`;
   return !c ? "" : variableDe(e, c.v) ? `Falta la respuesta de "${nombreVariable(variableDe(e, c.v))}"` : "Falta una variable";
 }
 export const definicion = (e, id) => variableDe(e, id) ? nombreVariable(variableDe(e, id)) : "";
@@ -227,19 +237,24 @@ export const definicion = (e, id) => variableDe(e, id) ? nombreVariable(variable
 export function cuenta(e, i = elegido(e)) {
   if (!i || faltaEn(e, i)) return "";
   const cond = (c) => `${definicion(e, c.v)} ${conOpciones(variableDe(e, c.v)) ? respuesta(e, c, true) : `de ${respuesta(e, c)}`}`;
+  const sinBase = () => `${e.varios} ${i.base.length ? `con ${enLista(i.base.map(cond))} y ` : ""}con dato`;
+  if (i.tipo === "suma") return `Suma de ${definicion(e, i.num)} de ${sinBase()}`;
+  if (i.tipo === "conteo") { const l = i.cond.length ? [i.une === "minimo" ? `al menos ${i.cuantas} de ${i.cond.length}: ${enLista(i.cond.map(cond))}` : enLista(i.cond.map(cond), i.une === "alguna" ? "o" : "y")] : []; return `Número de ${e.varios}${l.length ? ` con ${l[0]}` : ""}${i.base.length ? `${l.length ? ", entre los que tienen" : " con"} ${enLista(i.base.map(cond))}` : ""}`; }
   const que = i.tipo === "porcentaje" ? `Porcentaje de ${e.varios} con ${enLista(i.cond.map(cond), i.une === "alguna" ? "o" : "y")}`.replace(/ con /, i.une === "minimo" ? ` con al menos ${i.cuantas} de ${i.cond.length}: ` : " con ") : i.tipo === "promedio" ? `${esMediana(i) ? "Mediana" : "Promedio"} de ${definicion(e, i.num)}` : `${esPct(i) ? "Porcentaje que representa" : "Total de"} ${definicion(e, i.num)} ${esPct(i) ? "en" : "entre"} el total de ${definicion(e, i.den)}`;
   return `${que}, ${esMediana(i) ? "en" : "entre el total de"} ${e.varios} ${i.base.length ? `con ${enLista(i.base.map(cond))} y ` : ""}con dato`;
 }
 /** Unidad de la cifra: "%" o la de su variable. */
-export const unidadDe = (e, i = elegido(e)) => (esPct(i) ? "%" : i.tipo === "promedio" ? limpio(variableDe(e, i.num)?.unidad) : `${definicion(e, i.num)} ÷ ${definicion(e, i.den)}`);
-/** Cifra con un decimal. Solo un porcentaje lleva %. */
-export const cifraEnTexto = (i, x) => (x === null || x === undefined ? "Sin dato" : `${redondear(x, 1).toFixed(1)}${esPct(i) ? "\u00a0%" : ""}`);
+export const unidadDe = (e, i = elegido(e)) => (esPct(i) ? "%" : i.tipo === "conteo" ? limpio(e.varios) : enSuUnidad(i) ? limpio(variableDe(e, i.num)?.unidad) : `${definicion(e, i.num)} ÷ ${definicion(e, i.den)}`);
+/** Un número con coma en los miles: "1,250". */
+export const conMiles = (t) => String(t).replace(/^(-?\d+)/, (n) => n.replace(/\B(?=(\d{3})+$)/g, ","));
+/** Cifra con un decimal. Una cantidad entera va sin decimales. Solo un porcentaje lleva %. */
+export const cifraEnTexto = (i, x) => (x === null || x === undefined ? "Sin dato" : seAcumula(i) ? conMiles(redondear(x, 1).toFixed(Number.isInteger(redondear(x, 1)) ? 0 : 1)) : `${redondear(x, 1).toFixed(1)}${esPct(i) ? "\u00a0%" : ""}`);
 
 export const hayMeta = (i) => i.meta !== null && i.meta !== undefined;
 /** Dónde quedaría la cifra con los datos que faltan. Con sus dos extremos iguales a la vista, uno solo. */
 export const quedaria = (pc, c) => (pc(c.minimo) === pc(c.maximo) ? `quedaría en ${pc(c.minimo)}` : `quedaría entre ${pc(c.minimo)} y ${pc(c.maximo)}`);
 /** "80 % o más", o "50 litros o menos" si la meta es bajar. "" si no hay meta. */
-export const metaEnTexto = (e, i) => (!hayMeta(i) ? "" : `${i.meta}${esPct(i) ? "\u00a0%" : i.tipo === "promedio" && unidadDe(e, i) ? ` ${unidadDe(e, i)}` : ""} o ${i.sentido === "baja" ? "menos" : "más"}`);
+export const metaEnTexto = (e, i) => (!hayMeta(i) ? "" : `${seAcumula(i) ? conMiles(i.meta) : i.meta}${esPct(i) ? "\u00a0%" : i.tipo !== "razon" && unidadDe(e, i) ? ` ${unidadDe(e, i)}` : ""} o ${i.sentido === "baja" ? "menos" : "más"}`);
 /** Si una cifra llega a la meta. null si falta la cifra o la meta. */
 export const llega = (i, x) => (!hayMeta(i) || x === null || x === undefined ? null : i.sentido === "baja" ? x <= i.meta + 1e-9 : x >= i.meta - 1e-9);
 
@@ -353,7 +368,7 @@ export function cambiarOpcion(v, valor, rotulo, libre) {
 /** Deja constancia de la definición vigente. */
 export const fijar = (e, autor, fecha) => ({ ...e, fijada: { fecha, autor, conDatos: e.fuentes.length > 0, indicadores: structuredClone(e.indicadores), variables: structuredClone(e.variables), secciones: structuredClone(e.secciones ?? []), ...(e.ponderar && { ponderar: true }), ...(e.repeticiones && { repeticiones: structuredClone(e.repeticiones) }) } });
 const resumenDe = (e, v) => v.resume && [v.resume, e.repeticiones?.find((r) => r.id === v.resume.grupo)?.preguntas.map((p) => [p.id, limpio(p.pregunta), sinIdiomas(p), p.minimo, p.maximo, p.noSabe, p.noResponde, ...(p.nace ? [p.nace] : []), ...(saltosDe(p).length ? [saltosDe(p)] : []), ...(bastaUna(p) ? ["alguna"] : [])])];
-const definicionDe = (i) => JSON.stringify([tipoDe(i), ...(i.tipo === "porcentaje" ? [i.une, ...(i.une === "minimo" ? [i.cuantas] : []), i.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i.num, i.den]), i.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
+const definicionDe = (i) => JSON.stringify([tipoDe(i), ...(porCondiciones(i) ? [i.une, ...(i.une === "minimo" ? [i.cuantas] : []), i.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i.num, i.den]), i.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
 /** El indicador como se fijó, o null si se añadió después. */
 export const comoSeFijo = (e, i = elegido(e)) => e.fijada?.indicadores.find((x) => x.id === i.id) ?? null;
 const sinIdiomas = (v) => v.opciones?.map(({ idiomas: _, ...o }) => o); // traducir no cambia la definición

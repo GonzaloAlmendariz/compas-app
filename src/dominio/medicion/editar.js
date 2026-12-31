@@ -3,7 +3,7 @@ import { conCitas } from "./citas.js";
 import { enListas, proponerLugares, sinLista } from "./listas.js";
 import { partes } from "./especificar.js";
 import { clave, idDesde, limpio } from "../util.js";
-import { ORIGENES, conTipo, esMediana, esFecha, fechasDe, NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esTotal, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, sale, seccionDe, usos, variableDe } from "./estandar.js";
+import { ORIGENES, conTipo, porCondiciones, esMediana, esFecha, fechasDe, NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esTotal, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, sale, seccionDe, usos, variableDe } from "./estandar.js";
 import { TIEMPOS, aSerie } from "./fechas.js";
 import { enRegla } from "./reglas.js";
 import { lugarDe } from "./control.js";
@@ -25,12 +25,12 @@ export function conectar(e, i, id, lugar) {
   const v = variableDe(e, id);
   if (esFecha(v)) return { motivo: `"${nombreVariable(v)}" es una fecha. Se usa en un cálculo del tiempo entre dos fechas` };
   if (v.clase === "codigo") return { motivo: "El código identifica al registro y no se calcula" };
-  if (lugar === "base" || (i.tipo === "porcentaje" && lugar !== "num" && lugar !== "den")) {
+  if (lugar === "base" || (porCondiciones(i) && lugar !== "num" && lugar !== "den")) {
     const c = condicionNueva(v), en = lugar === "base" ? "base" : "cond";
     const ya = i[en].find((x) => x.v === id);
     return ya ? { indicador: i, condicion: ya.id } : { indicador: { ...i, [en]: [...i[en], c] }, condicion: c.id };
   }
-  if (!esNumero(v)) return { motivo: `"${nombreVariable(v)}" no es numérica. Un ${i.tipo === "razon" ? "total" : esMediana(i) ? "indicador de mediana" : "promedio"} necesita números` };
+  if (!esNumero(v)) return { motivo: `"${nombreVariable(v)}" no es numérica. Un ${i.tipo === "razon" ? "total" : esMediana(i) ? "indicador de mediana" : i.tipo === "suma" ? "indicador de suma" : "promedio"} necesita números` };
   const en = lugar ?? (i.tipo === "razon" && i.num ? "den" : "num");
   return { indicador: { ...i, [en]: id } };
 }

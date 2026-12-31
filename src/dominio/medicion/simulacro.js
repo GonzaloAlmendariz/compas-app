@@ -4,7 +4,7 @@
 // 2. Los números se eligen sobre todo junto a los valores que deciden algo: los límites y los de cada condición.
 // 3. No prueban que algo sea imposible. Dicen que en tantos registros simulados no ocurrió, y qué condiciones no coincidieron.
 // 4. No se guardan ni se descargan: no son datos.
-import { conOpciones, condicionesDe, enLista, esConteo, faltaEn, nombreIndicador, nombreVariable, origenesDe, preguntasDe, respuesta, saltosDe, variableDe } from "./estandar.js";
+import { porCondiciones, conOpciones, condicionesDe, enLista, esConteo, faltaEn, nombreIndicador, nombreVariable, origenesDe, preguntasDe, respuesta, saltosDe, variableDe } from "./estandar.js";
 import { corresponde, cumple, papel } from "./evaluar.js";
 import { deSerie } from "./fechas.js";
 import { opcionesPara } from "./listas.js";
@@ -102,7 +102,8 @@ export function* examinarPorPasos(e) {
   for (const i of e.indicadores) {
     yield; if (van > TOTAL) return fallas; if (faltaEn(e, i)) continue; const n = `"${nombreIndicador(i)}"`, dentro = ["suma", "no", "valor"];
     if (i.base.length && !ocurre(i, dentro, i.base, TOPE)) { fallas.push({ indicador: i.id, texto: `Ningún registro entra en la base de ${n}${causa(e, i, i.base, (y) => ocurre(y, dentro, y.base, CAUSA), "base")}` }); continue; }
-    if (i.tipo !== "porcentaje") { if (!ocurre(i, ["valor"], i.base, TOPE)) fallas.push({ indicador: i.id, texto: `Ningún registro aporta a ${n}` }); continue; }
+    if (i.tipo === "conteo" && !i.cond.length) continue;
+    if (!porCondiciones(i)) { if (!ocurre(i, ["valor"], i.base, TOPE)) fallas.push({ indicador: i.id, texto: `Ningún registro aporta a ${n}` }); continue; }
     const c = [...i.cond, ...i.base];
     if (!ocurre(i, ["suma"], c, TOPE)) fallas.push({ indicador: i.id, texto: `Ningún registro cumple ${n}${i.une === "todas" || i.cond.length < 2 ? causa(e, i, c, (y) => ocurre(y, ["suma"], [...y.cond, ...y.base], CAUSA)) : ""}` });
     else if (!ocurre(i, ["no"], i.base, TOPE)) fallas.push({ indicador: i.id, texto: `Todos los registros de la base cumplen ${n}` });
@@ -112,7 +113,7 @@ export function* examinarPorPasos(e) {
 /** Las condiciones sin las que sí ocurre son las que no coinciden entre sí. */
 function causa(e, i, conds, ocurre, donde) {
   const sin = (c) => ({ ...i, cond: i.cond.filter((x) => x !== c), base: i.base.filter((x) => x !== c) });
-  const l = conds.length < 2 ? [] : conds.filter((c) => { const y = sin(c); return i.tipo === "porcentaje" && !y.cond.length ? donde !== "base" : ocurre(y); });
+  const l = conds.length < 2 ? [] : conds.filter((c) => { const y = sin(c); return porCondiciones(i) && !y.cond.length ? donde !== "base" : ocurre(y); });
   const dice = (c) => (c.o ? enLista(c.o.map(dice), "o") : `${nombreVariable(variableDe(e, c.v))} ${conOpciones(variableDe(e, c.v)) ? "es" : "de"} ${respuesta(e, c, conOpciones(variableDe(e, c.v)))}`);
   return l.length > 1 ? `. No coinciden ${enLista(l.map(dice))}` : "";
 }
