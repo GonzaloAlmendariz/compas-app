@@ -1,6 +1,6 @@
 // Datos de control del formulario: identifican o verifican cada registro. Funciones puras.
 //
-// estudio.control = [{ id, clase, pregunta, ayuda, al: "inicio" | "antes" | "tras" | "final", de: variable si va antes o después de ella, si, ademas, abren, obligatorio, opciones }]
+// estudio.control = [{ id, clase, pregunta, ayuda, al: "inicio" | "antes" | "tras" | "final", de: variable si va antes o después de ella, si, ademas, abren, obligatorio, opciones, guarda: si sus respuestas entran a la base (escritas.js) }]
 //   Va en la sección de la pregunta que tiene al lado. Con una condición, se pide solo a algunos: "¿Por qué no trata el agua?"
 // enArchivo: cómo se llama, él o una de sus opciones, en el XLSForm del que vino. Los datos ya recogidos traen ese nombre.
 // Quedan en Kobo. No son variables: no entran en ninguna cuenta y no se cargan en la base.

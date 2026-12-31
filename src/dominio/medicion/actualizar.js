@@ -3,6 +3,7 @@
 // 1. Dos filas son la misma si son idénticas o, si no, si tienen el mismo código. Con códigos repetidos se emparejan en orden.
 // 2. Una decisión sobre una fila se conserva solo si el valor que llegó no cambió. Una equivalencia, mientras el valor siga apareciendo.
 // 3. La elección de un repetido se retira si el registro elegido cambió o si llegó otro con el mismo código.
+// 4. Las respuestas abiertas se reemplazan por las nuevas y no cuentan como cambio: ninguna decisión depende de ellas.
 import { clave, limpio } from "../util.js";
 import { esAuto, identificacion } from "./estandar.js";
 import { leer } from "./ordenar.js";
@@ -53,7 +54,7 @@ export function actualizarFuente(e, f, nueva) {
   }
   const propias = (o) => Object.keys(o).filter((k) => k.split("|")[1] === f.id).length;
   return {
-    fuentes: e.fuentes.map((x) => (x === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, pesos: nueva.pesos, sinConsentimiento: nueva.sinConsentimiento, filas: nueva.filas } : x)), valores, repetidos, mantenidos,
+    fuentes: e.fuentes.map((x) => (x === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, pesos: nueva.pesos, sinConsentimiento: nueva.sinConsentimiento, escritas: nueva.escritas, filas: nueva.filas } : x)), valores, repetidos, mantenidos,
     resumen: { nuevas: nuevas.length, cambiadas: cambiadas.length, iguales: mapa.size - cambiadas.length, retiradas: retiradas.length, conservadas: propias(valores) + Object.values(repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length + Object.keys(mantenidos).filter((k) => k.split("|")[1].startsWith(`${f.id}:`)).length, perdidas: perdidas.length, codigosRetirados: retiradas.map((i) => codigo(f.filas[i])).filter(Boolean) },
   };
 }

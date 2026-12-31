@@ -8,6 +8,7 @@ import { parecido, perdidos, quienesSiguen } from "./grupos.js";
 import { aportaRegistro, origenDe, completos, entra, papel, suma, valorDe } from "./evaluar.js";
 import { basesDe, ordenadas, uniones } from "./bases.js";
 import { avance, calcular, contraFijada, efectoFuentes, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan, sinSuPareja } from "./indicador.js";
+import { hojaDeEscritas } from "./escritas.js";
 import { hojaDeFijados } from "./fijados.js";
 import { hojaDeInformadas } from "./informadas.js";
 import { hojaDeNotas } from "./notas.js";
@@ -247,6 +248,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   if (unos) hojas.push({ nombre: "grupos", anchos: [44, 24, 34, ...unos.grupos.flatMap(() => [22, 12]), 14, 26], filas: [["Característica", "Categoría", "Casos", ...unos.grupos.flatMap((x) => [T(x.nombre), "Con dato"]), ...(unos.grupos.length === 2 ? ["Diferencia", "Diferencia estandarizada"] : [])],
     ...[[`${a.nombre}, todos`, unos], ...(otros && quedan.size && b ? [[`${a.nombre}, los que siguen en ${b.nombre.toLowerCase()}`, otros]] : [])].flatMap(([cuales, p]) => p.filas.map((x) => [x.nombre, x.categoria || (x.pct ? "" : `Promedio${x.unidad ? `, en ${x.unidad}` : ""}`), cuales, ...x.celdas.flatMap((c) => [num(c.cifra), c.n]), ...(p.grupos.length === 2 ? [num(x.diferencia), num(x.estandarizada)] : [])]))] });
   if (quedan) { const p = perdidos(e, orden, a.id, b.id), deSu = (c) => codigo(orden.registros.find((r) => r.codigo === c && r.medicion === a.id && !r.apartado)); hojas.push({ nombre: "perdidos", anchos: [24, 14, 14, 14, 20, 60], filas: [["Grupo", a.nombre, `Siguen en ${b.nombre.toLowerCase()}`, "Perdidos", "Porcentaje perdido", "Casos perdidos"], ...[...p.grupos, p.total].map((f) => [T(f.nombre), f.antes, f.siguen, f.codigos.length, num(f.tasa), f.codigos.map(deSu).join(", ")])] }); }
+  const escritas = hojaDeEscritas(e, orden, filas, codigo, (r) => nombreMedicion(r.medicion), T); if (escritas) hojas.push(escritas);
   const notas = hojaDeNotas(e, T); if (notas) hojas.push(notas);
   const informadas = hojaDeInformadas(e, orden, T); if (informadas) hojas.push(informadas);
   const fijados = hojaDeFijados(e, T); if (fijados) hojas.push(fijados);
