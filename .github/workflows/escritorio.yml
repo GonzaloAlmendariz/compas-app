@@ -1,0 +1,63 @@
+name: Escritorio
+# Prueba el programa en un Mac y en un Windows. No publica los instaladores.
+on:
+  pull_request:
+    paths: ["escritorio/**", "publicado/app.html", ".github/workflows/escritorio.yml"]
+concurrency: { group: "escritorio-${{ github.ref }}", cancel-in-progress: true }
+permissions:
+  contents: read
+jobs:
+  programa:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run: { shell: bash, working-directory: escritorio }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --prefix .. && npm ci && npx install-electron
+      - run: npm i -g playwright
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: npm run probar
+      - name: Empaquetar para Mac
+        if: runner.os == 'macOS'
+        run: npm run mac
+      - name: Abrir el programa en Mac
+        if: runner.os == 'macOS'
+        run: node probar-instalado.mjs "$PWD/salida/mac-arm64/Compas.app"
+      - name: Abrir en Mac el programa firmado como se hace en Linux
+        if: runner.os == 'macOS'
+        run: |
+          rm -rf "$HOME/Library/Application Support/Compas"
+          curl -sSfL "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-macos-universal.tar.gz" | tar xz
+          app=salida/mac-arm64/Compas.app
+          ./apple-codesign-*/rcodesign sign "$app" >/dev/null 2>&1
+          codesign --verify --deep --strict --verbose=2 "$app"
+          (cd salida/mac-arm64 && zip -qry -6 ../prueba.zip Compas.app) && mkdir desdezip && ditto -xk salida/prueba.zip desdezip
+          codesign --verify --deep --strict desdezip/Compas.app
+          mdls -name kMDItemDisplayName desdezip/Compas.app
+          node probar-instalado.mjs "$PWD/desdezip/Compas.app"
+      - name: Lo que dice el programa si no abre
+        if: failure() && runner.os == 'macOS'
+        run: |
+          ls -R "$HOME/Library/Application Support/Compas" | head -40 || true
+          for f in ~/Library/Logs/DiagnosticReports/Comp*.ips; do head -c 9000 "$f"; done
+      - name: Empaquetar para Windows
+        env: { ELECTRON_BUILDER_COMPRESSION_LEVEL: "5" }
+        if: runner.os == 'Windows'
+        run: npm run windows
+      - name: Instalar y abrir en Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $i = Get-ChildItem salida/*-windows.exe | Select-Object -First 1
+          Start-Process $i.FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Compas.exe | Select-Object -First 1
+          Write-Output $exe.FullName
+          Write-Output "Archivos .compas: $((Get-ItemProperty 'HKCU:\Software\Classes\.compas').'(default)')"
+          node probar-instalado.mjs $exe.FullName
