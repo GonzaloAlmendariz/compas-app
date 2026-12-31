@@ -195,7 +195,7 @@ export function unionesEnTexto(e, orden) {
 // La pantalla arma el informe completo y el que lleva solo las partes elegidas. Lo más largo se calcula una vez para los dos
 const hechos = new WeakMap();
 function unaVez(orden, de, clave, f) { let x = hechos.get(orden); if (!x || de.some((y, i) => y !== x.de[i])) hechos.set(orden, (x = { de, m: new Map() })); if (!x.m.has(clave)) x.m.set(clave, f()); return x.m.get(clave); }
-const basadoEn = (e) => [e.variables, e.indicadores, e.fuentes, e.valores, e.repetidos, e.mantenidos, e.reglas, e.informadas, e.secciones, e.repeticiones, e.ponderar, e.fecha];
+const basadoEn = (e) => [e.variables, e.indicadores, e.fuentes, e.valores, e.repetidos, e.mantenidos, e.reglas, e.informadas, e.secciones, e.repeticiones, e.ponderar, e.fecha, e.bases, e.sueltos];
 
 /** Cifras del informe que difieren de la última vez que se informaron, con sus causas. Un texto escrito por el equipo puede traer un dato personal. */
 function informadasAntes(e, orden, elegidos, ms, quitar, fija = false) {

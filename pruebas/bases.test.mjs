@@ -8,7 +8,7 @@ import { calcular, contar, cruzar, efectos, efectoFuentes } from "../src/dominio
 import { ordenar, porResolver, revision } from "../src/dominio/medicion/ordenar.js";
 import { porPeriodo } from "../src/dominio/medicion/tablero.js";
 import { calculosDe, xlsform } from "../src/dominio/medicion/xlsform.js";
-import { expediente } from "../src/dominio/medicion/entregas.js";
+import { cambiosDesdeCopia, cambiosDesdeEntrega, expediente, registrarCopia, registrarEntrega } from "../src/dominio/medicion/entregas.js";
 import { armarFuente } from "../src/datos/fuentes.js";
 import { empacar } from "../src/datos/paquete.js";
 import { revisarEstudio } from "../src/datos/almacen.js";
@@ -203,4 +203,10 @@ test("si la base se une por el código del propio registro, las dos hojas llevan
   const otra = new Map(de(`con_${r.base.id}`).slice(1).map((f) => [f[0], f[1]])), unidas = de("base").slice(1).filter((f) => otra.has(f[0]));
   assert.equal(de(`con_${r.base.id}`)[0][0], "caso"); assert.equal(otra.size, 3); assert.deepEqual(unidas.map((f) => [otra.get(f[0]), f[horas]]).sort(), [[4, 4], [6, 6]]);
   assert.match(JSON.stringify(de("base")[1].find((c) => c?.f)), /\$A2/); assert.doesNotMatch(JSON.stringify(h), /"A(0|1|99)"/i);
+});
+test("cambiar o quitar una base relacionada, o la fecha del registro, deja sin vigencia el expediente y la copia", () => {
+  const [e0] = con(ind("i_1", "conteo", { distintos: "persona" })), e = { ...e0, entrega: registrarEntrega(e0, "2026-12-31"), copia: registrarCopia(e0, "2026-12-31") };
+  assert.deepEqual([cambiosDesdeEntrega(e), cambiosDesdeCopia(e)], [[], []]);
+  const otra = { ...e, bases: e.bases.map((b) => ({ ...b, nombre: "Otra lista" })) }; assert.deepEqual([cambiosDesdeEntrega(otra), cambiosDesdeCopia(otra)], [["las bases relacionadas"], ["las bases relacionadas"]]);
+  assert.ok(cambiosDesdeEntrega({ ...e, bases: [] }).includes("las bases relacionadas")); assert.deepEqual(cambiosDesdeCopia({ ...e, fecha: null }), ["la fecha del registro"]);
 });
