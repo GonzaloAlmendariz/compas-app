@@ -157,6 +157,16 @@ export function efectoFuentes(e, orden, m) {
   }).filter((x) => x.propia.total || (x.mueve !== null && Math.abs(x.mueve) > 1e-9));
   return out.length > 1 ? out.sort((a, b) => (b.mueve === null) - (a.mueve === null) || Math.abs(b.mueve) - Math.abs(a.mueve)) : [];
 }
+/** La cifra que darían unas fuentes solas. Un caso repetido entre ellas se resuelve otra vez sin las demás. ids: Set de fuentes */
+export function cifraDeFuentes(e, orden, m, ids) {
+  const i = elegido(e); if (!i || faltaEn(e, i)) return { ...VACIO };
+  const reglas = vigentes(e), casos = new Set(deMedicion(orden, m).filter((r) => ids.has(r.fuente.id)).map((r) => r.clave)); let t = { ...CERO };
+  for (const k of casos) {
+    const g = orden.grupos.get(k), l = g.filter((r) => ids.has(r.fuente.id)).map((r) => ({ ...r, valores: { ...r.valores } }));
+    resolverGrupo(e, l, e.repetidos[k]?.registro, reglas, undefined, l.length < g.length); t = mas(t, acumular(e, l, i));
+  }
+  return resumir(t, i);
+}
 /** Si una pregunta entra en el indicador, también por un resumen que la usa. */
 const toca = (e, pide, v) => pide.has(v.id) || [...pide].some((id) => { const s = variableDe(e, id)?.resume; return s && (s.que === "suma" ? s.de === v.id : s.si.some((c) => c.v === v.id)); });
 const cambiando = (e, l, suyos, x) => { const f = variableDe(e, l.variable.id) ? (r) => { r.valores[l.variable.id] = x; return r; } : conRespuestaDeAdentro(e, l, x); return (r) => (suyos.has(r.id) ? f(r) : r); };

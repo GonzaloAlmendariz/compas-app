@@ -35,6 +35,13 @@ function hoja(F, x, grafico, titulo) {
 }
 const cabeza = (F, hoy, titulo) => [logo(F, 4.5, 1.3, 160), p(r(F.tipo, { c: C.marca, b: 1, s: 12 }), { despues: 60 }), p(r(titulo), { estilo: "Ttulo" }), p(r([titulo === F.estudio ? "" : F.estudio, F.autor, fecha(hoy), F.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), { c: C.tinta2, s: 11 }), { despues: 240 })];
 
+const tablaDe = (t, titulo = h2) => [titulo(t.titulo), tabla(t.anchos.map((q) => Math.floor((ANCHO * q) / 100)), t.filas, { cabeza: 1 }), ...(t.nota ? [p(r(t.nota, { c: C.tinta2, s: 9 }), { antes: 120 })] : [])];
+const entrega = (x) => [...x.tablas.flatMap((t) => tablaDe(t)), ...(x.limites.length ? [h2("Límites de estas cifras"), ...x.limites.map((t) => p(t, { lista: 1 }))] : [])].join("");
+/** Devolución a quien entregó la información: lo recibido de todos y una hoja para cada responsable. @param F objeto de devolucion() */
+export const escribirDevolucion = (F, hoy) => documento(F, [...cabeza(F, hoy, F.estudio), ...tablaDe(F.resumen, h1), ...F.fichas.map((x) => nuevaPagina(x.nombre) + entrega(x))].join(""), [], false);
+/** Un archivo por responsable, sin nada de los demás. */
+export const devolucionesSueltas = (F, hoy) => { const usados = []; return F.fichas.map((x) => { usados.push(idDesde(x.nombre, usados)); return [`${usados.at(-1)}.docx`, documento({ ...F, tipo: `${F.tipo}: ${x.nombre}` }, [...cabeza(F, hoy, x.nombre), entrega(x)].join(""), [], false)]; }); };
+
 /** Todas las categorías: una tabla que las compara y una hoja para cada una. @param F objeto de fichas() @returns Uint8Array */
 export function escribirFichas(F, hoy) {
   const { graficos, grafico } = lienzo();
