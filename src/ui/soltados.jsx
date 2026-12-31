@@ -13,16 +13,17 @@ export function useSoltados(abrir, que = "fuente") {
     return () => { if (reciben[que] === f) delete reciben[que]; };
   }, []);
 }
-/** Un archivo de estudio dice qué es en sus primeras letras. Una entrega también es .json y se carga como fuente. */
-export const esDeEstudio = async (f) => {
+/** Un archivo de estudio dice qué es en sus primeras letras. Una entrega también es .json y se carga como fuente.
+    Con contraseña no se sabe qué hay dentro: vale el caso que está abierto, estudio o evaluación con ficha. */
+export const esDeEstudio = async (f, enFicha = false) => {
   if (/\.compas$/i.test(f.name)) return true; if (!/\.json$/i.test(f.name)) return false;
-  const inicio = await f.slice(0, 300).text(); return [TIPO_ESTUDIO, TIPO_CIFRADO].some((t) => inicio.includes(`"${t}"`));
+  const inicio = await f.slice(0, 300).text(); return [TIPO_ESTUDIO, ...(enFicha ? [] : [TIPO_CIFRADO])].some((t) => inicio.includes(`"${t}"`));
 };
 
 const trae = (x) => [...(x.dataTransfer?.types ?? [])].includes("Files");
 /** @param ir abre la pantalla que recibe "fuente" o "estudio" */
-export function Soltados({ ir, texto }) {
-  const [encima, poner] = useState(false), hacer = useRef(ir); hacer.current = ir;
+export function Soltados({ ir, texto, enFicha }) {
+  const [encima, poner] = useState(false), hacer = useRef(ir), ficha = useRef(enFicha); hacer.current = ir; ficha.current = enFicha;
   useEffect(() => {
     let hondo = 0; const fin = () => { hondo = 0; poner(false); };
     const entra = (x) => { if (!trae(x) || document.querySelector("dialog[open]")) return; hondo += 1; poner(true); }, sale = (x) => { if (trae(x) && (hondo = Math.max(0, hondo - 1)) === 0) poner(false); };
@@ -30,7 +31,7 @@ export function Soltados({ ir, texto }) {
     const suelta = async (x) => {
       const propio = x.defaultPrevented; fin(); if (!trae(x)) return; x.preventDefault(); if (propio || document.querySelector("dialog[open]")) return;
       const l = [...x.dataTransfer.files]; if (!l.length) return;
-      const que = l.length === 1 && await esDeEstudio(l[0]) ? "estudio" : "fuente";
+      const que = l.length === 1 && await esDeEstudio(l[0], ficha.current) ? "estudio" : "fuente";
       if (que === "estudio" && globalThis.compasAbrirArchivo) return globalThis.compasAbrirArchivo(l[0]);
       if (reciben[que]) reciben[que](l); else { esperan = { que, l }; hacer.current(que); }
     };

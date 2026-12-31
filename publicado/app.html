@@ -23507,16 +23507,17 @@ p > .boton--enlace { min-height: 24px; }
       };
     }, []);
   }
-  var esDeEstudio = async (f) => {
+  var esDeEstudio = async (f, enFicha = false) => {
     if (/\.compas$/i.test(f.name)) return true;
     if (!/\.json$/i.test(f.name)) return false;
     const inicio = await f.slice(0, 300).text();
-    return [TIPO_ESTUDIO, TIPO_CIFRADO].some((t) => inicio.includes(`"${t}"`));
+    return [TIPO_ESTUDIO, ...enFicha ? [] : [TIPO_CIFRADO]].some((t) => inicio.includes(`"${t}"`));
   };
   var trae2 = (x2) => [...x2.dataTransfer?.types ?? []].includes("Files");
-  function Soltados({ ir, texto: texto8 }) {
-    const [encima, poner5] = (0, import_react7.useState)(false), hacer = (0, import_react7.useRef)(ir);
+  function Soltados({ ir, texto: texto8, enFicha }) {
+    const [encima, poner5] = (0, import_react7.useState)(false), hacer = (0, import_react7.useRef)(ir), ficha = (0, import_react7.useRef)(enFicha);
     hacer.current = ir;
+    ficha.current = enFicha;
     (0, import_react7.useEffect)(() => {
       let hondo = 0;
       const fin = () => {
@@ -23541,7 +23542,7 @@ p > .boton--enlace { min-height: 24px; }
         if (propio || document.querySelector("dialog[open]")) return;
         const l = [...x2.dataTransfer.files];
         if (!l.length) return;
-        const que = l.length === 1 && await esDeEstudio(l[0]) ? "estudio" : "fuente";
+        const que = l.length === 1 && await esDeEstudio(l[0], ficha.current) ? "estudio" : "fuente";
         if (que === "estudio" && globalThis.compasAbrirArchivo) return globalThis.compasAbrirArchivo(l[0]);
         if (reciben[que]) reciben[que](l);
         else {
@@ -49167,7 +49168,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
       ] }),
       atajos && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(ListaDeAtajos, { destinos, conPreguntas: medicion, cerrar: () => verAtajos(false) }),
       /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Contextual, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Soltados, { texto: medicion ? "Suelta el archivo para abrirlo o cargarlo" : "Suelta los registros de Kobo para cargarlos", ir: (que) => ir(que === "estudio" ? "inicio" : medicion ? "fuentes" : "archivo") }),
+      /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Soltados, { enFicha: !medicion, texto: medicion ? "Suelta el archivo para abrirlo o cargarlo" : "Suelta los registros de Kobo para cargarlos", ir: (que) => ir(que === "estudio" ? "inicio" : medicion ? "fuentes" : "archivo") }),
       angosto && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Inferior, { ...menu }),
       buscando && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Buscador, { entradas, alElegir: hallado, alCerrar: () => abrirBuscador(false) }),
       aviso && (angosto || pasado !== aviso.id) && /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("div", { className: "emergente", role: "status", children: [

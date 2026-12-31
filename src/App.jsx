@@ -103,7 +103,7 @@ export function App() {
         <button type="button" className="pie__atajos" onClick={() => verAtajos(true)}><Keyboard size={14} aria-hidden />Atajos<kbd>F1</kbd></button></footer>}
       {atajos && <ListaDeAtajos destinos={destinos} conPreguntas={medicion} cerrar={() => verAtajos(false)} />}
       <Contextual />
-      <Soltados texto={medicion ? "Suelta el archivo para abrirlo o cargarlo" : "Suelta los registros de Kobo para cargarlos"} ir={(que) => ir(que === "estudio" ? "inicio" : medicion ? "fuentes" : "archivo")} />
+      <Soltados enFicha={!medicion} texto={medicion ? "Suelta el archivo para abrirlo o cargarlo" : "Suelta los registros de Kobo para cargarlos"} ir={(que) => ir(que === "estudio" ? "inicio" : medicion ? "fuentes" : "archivo")} />
       {angosto && <Inferior {...menu} />}
       {buscando && <Buscador entradas={entradas} alElegir={hallado} alCerrar={() => abrirBuscador(false)} />}
       {aviso && (angosto || pasado !== aviso.id) && <div className="emergente" role="status" key={aviso.id}><p>{aviso.texto}</p>{aviso.deshacer && <button type="button" className="boton boton--emergente" onClick={deshacer}><Undo2 size={16} aria-hidden />Deshacer</button>}<button type="button" className="boton boton--emergente boton--icono" aria-label="Cerrar el aviso" onClick={cerrarAviso}><X size={16} aria-hidden /></button></div>}

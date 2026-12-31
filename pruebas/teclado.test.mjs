@@ -41,3 +41,15 @@ test("soltar: un archivo soltado en el tablero abre Fuentes con su vista previa"
   for (let k = 0; k < 40 && !d.querySelector(".previa"); k++) await new Promise((r) => setTimeout(r, 50));
   assert.equal(d.querySelector("h1").textContent, "Fuentes"); assert.match(d.querySelector(".previa").textContent, /nuevos\.csv/);
 });
+
+test("soltar: una copia con contraseña va al caso que está abierto", async () => {
+  const soltar = async (hash) => {
+    const { d, w } = await abrirApp({ hash, ejemplo: "talleres" }), t = JSON.stringify({ tipo: "compas-estudio-cifrado", formato: 1, vueltas: 1, sal: "", iv: "", datos: "" });
+    const v = new w.Event("drop", { bubbles: true, cancelable: true }); v.dataTransfer = { types: ["Files"], files: [{ name: "copia.json", text: async () => t, slice: () => ({ text: async () => t }) }] };
+    d.querySelector("h1").dispatchEvent(v); for (let k = 0; k < 40 && !d.querySelector("dialog[open]"); k++) await new Promise((r) => setTimeout(r, 50));
+    return [d.querySelector("h1").textContent, d.querySelector("dialog[open] h2")?.textContent];
+  };
+  assert.deepEqual(await soltar("#tablero"), ["Inicio", "copia.json"]);
+  assert.deepEqual(await soltar("#archivo"), ["Archivo", "copia.json"]);
+  assert.deepEqual(await soltar("#regiones"), ["Archivo", "copia.json"]);
+});
