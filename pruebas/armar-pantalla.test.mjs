@@ -26,6 +26,10 @@ test("armar: se añade en medio, y la prueba avisa de las obligatorias sin conte
   assert.deepEqual(e().variables.slice(1).map((v) => v.pregunta), ["¿Vino antes?", "¿Cuántas estrellas?", "¿Qué día vino?"]);
   await a.pulsar("Probar"); await a.pulsar("Revisar obligatorias"); assert.match(a.texto(".llenado__fin"), /faltan 3 respuestas obligatorias/); await a.pulsar("Llenar al azar"); assert.match(a.texto(".llenado__fin"), /están contestadas/); assert.deepEqual(a.errores, []); a.w.close();
 });
+test("armar: una lista pegada en un cuadro vacío conserva todas sus filas", async () => {
+  const { a, e } = await abrir(); await pieza(a, "Cuadro"); const f = a.d.querySelector(".cuadro__fila textarea"); f.focus(); await a.espera(); const p = new a.w.Event("paste", { bubbles: true, cancelable: true }); p.clipboardData = { getData: () => "1. El trato\n2. El local\n3. El horario" }; f.dispatchEvent(p); await a.espera(40); await a.pulsar("Cerrar los ajustes");
+  assert.deepEqual(e().variables.filter((v) => v.seccion).map((v) => v.pregunta), ["El trato", "El local", "El horario"]); assert.deepEqual(a.errores, []); a.w.close();
+});
 test("armar: un cálculo puesto en la sección de un cuadro no es una de sus filas", async () => {
   const { a, tecla } = await abrir(); await pieza(a, "Cuadro"); const filas = () => [...a.d.querySelectorAll(".cuadro__fila textarea")]; filas()[0].focus(); await a.espera(); await a.escribir(filas()[0], "El trato"); await tecla("Enter"); await a.escribir(a.d.activeElement, "El local"); await a.pulsar("Cerrar los ajustes");
   const t = a.trabajo(), x = t.estudio, k = x.variables.findIndex((v) => v.seccion), s = x.variables[k].seccion; x.variables.splice(k, 0, { id: "doble", clase: "calculada", nombre: "Doble", pregunta: "", seccion: s, a: "veces", op: "por", b: 2, conserva: true }, { id: "veces", clase: "entero", nombre: "Veces", pregunta: "¿Cuántas veces vino?", minimo: 0, maximo: 9, conserva: true }); a.w.close();

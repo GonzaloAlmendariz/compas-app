@@ -9,7 +9,7 @@ import { Opciones, Titulo } from "./tarjeta.jsx";
 /** @param filas sus preguntas @param fila la que está elegida */
 export function Cuadro({ e, s, abierta, elegir, acciones: a, arrastre, clase, n, filas, fila, fallas, compacta, children }) {
   const mia = filas.includes(fila) ? fila : null, abierto = abierta || Boolean(mia), ops = filas[0].opciones, errores = abierto ? [] : [...fallas("seccion", s.id), ...new Set(filas.flatMap((v) => fallas("variable", v.id)))];
-  const pegar = (x, v) => { const t = x.clipboardData.getData("text").split(/\r?\n/).map((y) => y.replace(/^\s*(?:[-•*]|\d{1,2}[.)]|[a-z][.)])\s+/i, "").trim()).filter(Boolean); if (t.length < 2) return; x.preventDefault(); const quedan = v.pregunta.trim() ? t : t.slice(1); if (quedan !== t) a.variable(v.id, { pregunta: t[0] }, `pregunta:${v.id}`); setTimeout(() => a.nuevaFila(v.id, quedan)); };
+  const pegar = (x, v) => { const t = x.clipboardData.getData("text").split(/\r?\n/).map((y) => y.replace(/^\s*(?:[-•*]|\d{1,2}[.)]|[a-z][.)])\s+/i, "").trim()).filter(Boolean); if (t.length < 2) return; x.preventDefault(); if (v.pregunta.trim()) a.nuevaFila(v.id, t); else a.nuevaFila(v.id, t.slice(1), t[0]); };
   return <li className={cx("cuadro", abierto && "cuadro--abierto", clase)} data-fila={`s:${s.id}`}>
     <div className="seccion__cabeza"><Asa alIniciar={arrastre.iniciar(`s:${s.id}`)} /><NombreDeSeccion s={s} elegir={elegir} acciones={a} vacio="Título del cuadro" /></div>
     <PieDeSeccion e={e} s={s} fallas={errores} />

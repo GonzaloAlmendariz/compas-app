@@ -127,7 +127,7 @@ export function useAcciones(e, elegir) {
     quitarOpcion: (id, valor, callado) => cambiarEstudio((x) => quitarOpcion(x, id, valor), callado ? "" : "Opción retirada", callado ? `opciones:${id}` : undefined),
     opcionEspecial: (id, cual) => cambiarEstudio((x) => opcionEspecial(x, id, cual), "", `opciones:${id}`),
     obligatorias: (si, seccion) => cambiarEstudio((x) => obligatorias(x, si, seccion), `${si ? "Todas las preguntas son obligatorias" : "Ninguna pregunta es obligatoria"}${seccion ? " en la sección" : ""}`),
-    nuevaFila: (tras, textos = [""]) => { const r = filasNuevas(e, tras, textos); cambiarEstudio({ variables: r.variables }, "", `filas:${tras}`); elegir({ tipo: "v", id: r.ids.at(-1) }); ponerAbrir(`titulo:${r.ids.at(-1)}`); },
+    nuevaFila: (tras, textos = [""], suya) => { const r = filasNuevas(suya === undefined ? e : { ...e, variables: e.variables.map((v) => (v.id === tras ? { ...v, pregunta: suya } : v)) }, tras, textos); cambiarEstudio({ variables: r.variables }, "", `filas:${tras}`); elegir({ tipo: "v", id: r.ids.at(-1) }); ponerAbrir(`titulo:${r.ids.at(-1)}`); },
     /** Al dejar una pregunta, su columna toma el nombre de su texto y se retiran las opciones en blanco. Sin aviso: no cambia nada que la persona haya escrito. */
     alDejar: (menos) => cambiarEstudio((x) => { const solo = (id) => id !== menos, y = sinBlancos(x, solo), r = conColumnas(y, renombrar, solo); return r.cambios.size || y !== x ? r.e : {}; }),
     retirarVariable: (v) => { elegir(null); cambiarEstudio((x) => retirarVariable(x, v.id), `"${nombreVariable(v)}" retirada`); },

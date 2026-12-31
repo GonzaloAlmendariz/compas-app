@@ -36322,8 +36322,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       quitarOpcion: (id, valor2, callado) => cambiarEstudio((x2) => quitarOpcion(x2, id, valor2), callado ? "" : "Opción retirada", callado ? `opciones:${id}` : void 0),
       opcionEspecial: (id, cual2) => cambiarEstudio((x2) => opcionEspecial(x2, id, cual2), "", `opciones:${id}`),
       obligatorias: (si2, seccion) => cambiarEstudio((x2) => obligatorias(x2, si2, seccion), `${si2 ? "Todas las preguntas son obligatorias" : "Ninguna pregunta es obligatoria"}${seccion ? " en la sección" : ""}`),
-      nuevaFila: (tras, textos3 = [""]) => {
-        const r2 = filasNuevas(e3, tras, textos3);
+      nuevaFila: (tras, textos3 = [""], suya) => {
+        const r2 = filasNuevas(suya === void 0 ? e3 : { ...e3, variables: e3.variables.map((v) => v.id === tras ? { ...v, pregunta: suya } : v) }, tras, textos3);
         cambiarEstudio({ variables: r2.variables }, "", `filas:${tras}`);
         elegir({ tipo: "v", id: r2.ids.at(-1) });
         ponerAbrir(`titulo:${r2.ids.at(-1)}`);
@@ -38989,9 +38989,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       const t = x2.clipboardData.getData("text").split(/\r?\n/).map((y) => y.replace(/^\s*(?:[-•*]|\d{1,2}[.)]|[a-z][.)])\s+/i, "").trim()).filter(Boolean);
       if (t.length < 2) return;
       x2.preventDefault();
-      const quedan = v.pregunta.trim() ? t : t.slice(1);
-      if (quedan !== t) a.variable(v.id, { pregunta: t[0] }, `pregunta:${v.id}`);
-      setTimeout(() => a.nuevaFila(v.id, quedan));
+      if (v.pregunta.trim()) a.nuevaFila(v.id, t);
+      else a.nuevaFila(v.id, t.slice(1), t[0]);
     };
     return /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("li", { className: cx("cuadro", abierto && "cuadro--abierto", clase), "data-fila": `s:${s.id}`, children: [
       /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("div", { className: "seccion__cabeza", children: [
