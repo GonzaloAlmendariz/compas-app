@@ -159,3 +159,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .informada ul { list-style: none; margin: 0; padding: 0; } .informada summary { cursor: pointer; font-weight: 500; }
 @media (max-width: 760px) { .tabla--informadas td.num { text-align: left; } }
 .clave { display: flex; flex-direction: column; gap: var(--e-4); }
+.fijados__fila { grid-template-columns: minmax(160px, 1fr) minmax(0, 2fr) 124px; align-items: start; }
+.fijados__fila :is(p, li, summary) { font-size: var(--t-apoyo); color: var(--tinta-3); } .fijados__fila p { margin-top: var(--e-1); }
+.fijados__fila > .boton { justify-self: end; }
+@media (max-width: 760px) { .fijados__fila { grid-template-columns: minmax(0, 1fr); } .fijados__fila > .boton { justify-self: start; } }

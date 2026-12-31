@@ -10,6 +10,7 @@ import { MEJORAS_EJEMPLO } from "../ejemplo/mejoras.js";
 import REGISTROS_EJEMPLO from "../ejemplo/registros.json";
 import REGISTROS_2025 from "../ejemplo/registros-2025.json";
 import { ESTUDIO_EJEMPLO } from "../ejemplo/estudio.js";
+import { motivoFijada, tocadas } from "../dominio/medicion/fijados.js";
 import { impiden, validarEstandar } from "../dominio/medicion/estandar.js";
 import { ordenar as llevarAlEstandar } from "../dominio/medicion/ordenar.js";
 import { hoyIso } from "../textos/formatos.js";
@@ -47,8 +48,11 @@ export function cambiar(f, texto, junto = null) {
   const trabajo = { ...antes, ...(typeof f === "function" ? f(antes) : f) };
   poner({ trabajo, guardado: guardar(trabajo) ? "si" : "no", junto, ...((texto || (junto && junto !== estado.junto)) && { pila: [...estado.pila.slice(-24), antes] }), ...(texto ? { aviso: { texto, deshacer: true, id: Date.now() + Math.random() } } : junto && { aviso: null }) });
 }
-/** Cambia el estudio de línea base. */
-export const cambiarEstudio = (f, texto, junto) => cambiar((t) => ({ estudio: { ...t.estudio, ...(typeof f === "function" ? f(t.estudio) : f) } }), texto, junto);
+/** Cambia el estudio de línea base. Un cambio en los datos de una medición fijada no se hace y se dice por qué. */
+export function cambiarEstudio(f, texto, junto) {
+  const e = estado.trabajo.estudio, estudio = { ...e, ...(typeof f === "function" ? f(e) : f) }, l = tocadas(e, estudio);
+  return l.length ? avisar(motivoFijada(l)) : cambiar({ estudio }, texto, junto);
+}
 export const avisar = (texto) => poner({ aviso: { texto, id: Date.now() } });
 export const cerrarAviso = () => poner({ aviso: null });
 export function deshacer() {
@@ -85,7 +89,7 @@ function calcular(t) {
 
 let previo = {};
 // Escribir un nombre o un texto del informe no obliga a leer otra vez todos los registros
-const AJENOS = new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados", "notas", "informadas", "bajada"]);
+const AJENOS = new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados", "notas", "informadas", "fijados", "bajada"]);
 const mismosDatos = (a, b) => Boolean(a) && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => AJENOS.has(k) || a[k] === b[k]);
 /** Registros del estudio llevados al estándar. errores: los que impiden calcular, y entonces orden es null. todos: también los que solo afectan al formulario. */
 export function ordenDe(estudio) {

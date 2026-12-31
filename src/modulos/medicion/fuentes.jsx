@@ -1,4 +1,5 @@
 import { sinConsentimiento } from "../../dominio/medicion/control.js";
+import { fijadaEn } from "../../dominio/medicion/fijados.js";
 import { porResolver, unionesDe } from "../../dominio/medicion/ordenar.js";
 import { FileUp, Keyboard, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -134,7 +135,8 @@ export function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedido
   const caja = useRef(null);
   useEffect(() => { caja.current.focus({ preventScroll: true }); caja.current.scrollIntoView?.({ block: "start" }); }, [previa.archivo, previa.reemplaza]);
   const sinAceptar = sinConsentimiento(e, lista.hoja.filas).size, hoja = previa.hojas[previa.iHoja], libres = pedidos.filter((x) => x.estado !== "recibida"), deOtra = !hoja.filas[previa.fila]?.some((x) => limpio(x));
-  const ajustar = (h, f, t) => poner(conTabla(e, previa, h, f, t, h === previa.iHoja && f === previa.fila ? previa.corte : null)), falta = reemplazo ? lista.falta || faltaParaCargar({ ...e, fuentes: [] }, lista.puestas, reemplazo.f.nombre, reemplazo.f.medicion, previa.fijos) : lista.falta || faltaParaCargar(e, lista.puestas, previa.nombre, previa.medicion, previa.fijos);
+  const fija = reemplazo?.f.medicion ?? previa.medicion, fijada = fija && fijadaEn(e, fija) ? `Los datos de ${nombreMedicion(fija).toLowerCase()} están fijados` : "";
+  const ajustar = (h, f, t) => poner(conTabla(e, previa, h, f, t, h === previa.iHoja && f === previa.fila ? previa.corte : null)), falta = fijada || (reemplazo ? lista.falta || faltaParaCargar({ ...e, fuentes: [] }, lista.puestas, reemplazo.f.nombre, reemplazo.f.medicion, previa.fijos) : lista.falta || faltaParaCargar(e, lista.puestas, previa.nombre, previa.medicion, previa.fijos));
   const emparejadas = new Set(Object.values(previa.columnas)), partes = previa.hoja.partes.filter((p) => p.columna === previa.corte?.columna || !emparejadas.has(lista.hoja.filas[0].indexOf(p.columna)));
   const enFormulario = new Set(preguntasDe(e).map((v) => v.id)), quedan = previa.corte ? (previa.hoja.partes.find((p) => p.columna === previa.corte.columna)?.valores ?? []).filter((v) => v !== previa.corte.valor && !previa.hechas?.includes(v)) : [];
   const donde = reemplazo ? "" : previa.medicion || MEDICIONES.find((m) => e.fuentes.some((f) => f.medicion === m.id))?.id, ya = useMemo(() => (donde ? yaCargados(e, lista.hoja, lista.puestas, donde) : { n: 0 }), [e, lista, donde]);
