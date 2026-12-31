@@ -39,15 +39,16 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 - La identidad debe verse moderna. Descartó la letra manuscrita y las figuras que parecen un polígono encima de otro.
 - La investigación de mercado se integra a la propuesta definitiva (30 dic 2026). De ahí sale la línea base como caso principal (D8). Informe: https://claude.ai/artifact/SDzEpHy6jGmgJTupJg7dZ3
 - Compás no copia a Opti' ni a otra herramienta. Debe aportar algo innovador y útil para la investigación y la evaluación de impacto. Lo que existe sirve de referencia para no repetirlo.
+- Aprobó la propuesta y pidió empezar a implementarla (30 dic 2026). Las decisiones todavía abiertas se trabajan con su recomendación.
+- El propósito común: definir una medición y obtener resultados que se puedan repetir, comparar y verificar. Una función entra si ayuda a definir, estandarizar, calcular o verificar una medición.
+- Los tres casos: línea base y cierre, evaluación de impacto y evaluación con ficha. El indicador compuesto, el seguimiento de actividades, el padrón y la revisión de documentos pasan a ser partes.
+- Las funciones por versión y lo que queda fuera, en la sección Horizontes. Fuera: recolección propia, tamaño de muestra, efecto causal, codificación de entrevistas, informe con inteligencia artificial y control diario de campo.
 - El aporte propio (D11) son tres funciones: el efecto de cada decisión en la cifra, la definición fijada antes de los datos y la comparación comprobada entre mediciones y grupos. Compás no estima el efecto causal. Que sean nuevas y útiles sigue siendo una hipótesis por contrastar.
 
 ## Propuesto y sin confirmar
 
 No presentes nada de esta lista como aprobado.
 
-- El propósito común: definir una medición y obtener resultados que se puedan repetir, comparar y verificar. Una función entra si ayuda a definir, estandarizar, calcular o verificar una medición.
-- Los tres casos: línea base y cierre, evaluación de impacto y evaluación con ficha. El indicador compuesto, el seguimiento de actividades, el padrón y la revisión de documentos pasan a ser partes.
-- Las funciones por versión y lo que queda fuera, en la sección Horizontes. Fuera: recolección propia, tamaño de muestra, efecto causal, codificación de entrevistas, informe con inteligencia artificial y control diario de campo.
 - El primer usuario: quien hace la consultoría o dirige el seguimiento y debe entregar una línea base en uno a tres meses (P3).
 - Dos aportes más, sugeridos por la investigación: la reconstrucción de la línea base y el expediente verificable.
 - El precio (P9), sin evidencia todavía.
