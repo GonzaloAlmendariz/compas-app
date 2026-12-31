@@ -40,7 +40,7 @@ export function conCabecera(e, h) {
   const igual = (x, j) => { const l = abajo.map((y) => limpio(y[j])).filter(Boolean), t = limpio(x); return l.length > 0 && (/\d/.test(t) ? l.filter((y) => forma(y) === forma(t)).length >= l.length * 0.8 : l.some((y) => clave(y) === clave(t))); };
   const con = f.map((x, j) => [x, j]).filter(([x]) => limpio(x)), n = con.filter(([x, j]) => igual(x, j)).length;
   if (!igual(...con[0]) || n < con.length * 0.6) return h;
-  return { ...h, sinCabecera: true, filas: [...h.filas.slice(0, i), Array.from({ length: Math.max(f.length, ...abajo.map((x) => x.length)) }, (_, j) => `Columna ${letra(j)}`), ...h.filas.slice(i)] };
+  return { ...h, sinCabecera: true, ...(h.escondidas && { escondidas: h.escondidas.map((x) => (x >= i ? x + 1 : x)) }), filas: [...h.filas.slice(0, i), Array.from({ length: Math.max(f.length, ...abajo.map((x) => x.length)) }, (_, j) => `Columna ${letra(j)}`), ...h.filas.slice(i)] };
 }
 
 export const DE_BLOQUE = "Título de cada bloque";
@@ -74,7 +74,9 @@ function ajenas(filas) {
     const [k, veces] = [...cuenta].sort((a, b) => b[1] - a[1])[0] ?? [], i = l.findIndex((t) => forma(t) === k), u = l.findLastIndex((t) => forma(t) === k), dentro = l.slice(i, u + 1).filter(Boolean);
     if (!(veces >= 3) || veces < dentro.length * 0.8 || new Set(dentro.map(clave)).size < dentro.length * 0.8) continue;
     const cola = filas.slice(u + 1), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n / 2)) ? cola.filter(llenas) : [];
-    return new Set([...(i === 1 && l[0] && !/\d/.test(l[0]) && llenas(filas[0]) > n / 2 ? [filas[0]] : []), ...pie]);
+    const nadieLoRepite = () => filas[0].every((x, c) => !limpio(x) || (!/\d/.test(limpio(x)) && filas.slice(1).every((f) => clave(f[c]) !== clave(x)))); // la segunda línea de un encabezado
+    const otra = i === 1 && (l[0] ? !/\d/.test(l[0]) && llenas(filas[0]) > n / 2 : llenas(filas[0]) > 0 && nadieLoRepite());
+    return new Set([...(otra ? [filas[0]] : []), ...pie]);
   }
   return new Set();
 }
@@ -113,6 +115,9 @@ export function corteDeMedicion(partes, mediciones) {
   return p ? { columna: p.columna, valor: [...p.valores].sort((a, b) => mediciones.findIndex((m) => m.id === nombre(a)) - mediciones.findIndex((m) => m.id === nombre(b)))[0] } : null;
 }
 
+/** Filas ocultas en Excel debajo del encabezado. En una hoja que se armó con otras se cuentan las de todas. */
+export const filasOcultas = (h, fila, hojas) => (h.deHojas ? hojas.filter((x) => h.deHojas.includes(x.nombre)).reduce((s, x) => s + (x.escondidas?.length ?? 0), 0) : (h.escondidas ?? []).filter((i) => i > fila).length);
+export const sinOcultas = (h) => { const x = new Set(h.escondidas); return { ...h, filas: h.filas.map((f, i) => (x.has(i) ? [] : f)) }; };
 /** Hojas visibles con al menos dos filas llenas. Las ocultas solo si no hay otras. */
 export const hojasConDatos = (hojas) => { const l = hojas.filter((h) => h.filas.filter((f) => f.some((x) => limpio(x))).length > 1), v = l.filter((h) => !h.oculta); return v.length ? v : l; };
 

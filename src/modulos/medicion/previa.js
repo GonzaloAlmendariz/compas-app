@@ -1,7 +1,7 @@
 // Lee un archivo y propone qué hoja, qué columnas y qué medición. No guarda nada.
 import { esConsulta } from "../../datos/consulta.js";
 import { armarFuente, columnaDePesos, emparejar, faltaParaCargar, hojaPrincipal, medicionDelTexto, nombreDeArchivo, proponerFijos, yaCargados } from "../../datos/fuentes.js";
-import { conCabecera, conHojasGiradas, conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, tablaDesde } from "../../datos/hojas.js";
+import { conCabecera, conHojasGiradas, conHojasUnidas, corteDeMedicion, filaDeEncabezado, filasOcultas, hojaDelEstandar, hojasConDatos, nombresDe, sinOcultas, tablaDesde } from "../../datos/hojas.js";
 import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repartirTabla, tablaPropia } from "../../datos/integrantes.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { conTablasAlLado } from "../../datos/al-lado.js";
@@ -19,14 +19,14 @@ import { contar } from "../../textos/formatos.js";
 
 /** Vuelve a proponer las columnas cuando cambia la hoja o la fila de encabezado. */
 export function conTabla(e, previa, iHoja, fila, sinTotales = true, corte = null) {
-  const vacias = previa.fijosDe ? [] : porRellenar(e, previa.hojas[iHoja], fila), entera = previa.sinRellenar ? previa.hojas[iHoja] : rellenar(previa.hojas[iHoja], fila, vacias);
+  const vacias = previa.fijosDe ? [] : porRellenar(e, previa.hojas[iHoja], fila), rellena = previa.sinRellenar ? previa.hojas[iHoja] : rellenar(previa.hojas[iHoja], fila, vacias), entera = previa.sinOcultas && iHoja === previa.iHoja ? sinOcultas(rellena) : rellena;
   const hoja = conMarcas(e, tablaDesde(entera, fila, { sinTotales, corte, nombres: nombresDe(e) }), previa.hojas[iHoja].filas[fila - 1]), pares = { ...emparejar(e, hoja), ...Object.fromEntries(Object.entries(hoja.marcas ?? {}).map(([v, m]) => [v, { columna: m.columna, por: "marcas" }])) }, antes = e.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
   const columnas = Object.fromEntries(Object.entries(pares).map(([v, x]) => [v, x.columna]));
   if (antes) for (const v of paraCargar(e)) { const j = hoja.filas[0].indexOf(antes[v.id]); if (antes[v.id] && j >= 0) columnas[v.id] = j; } // la fuente ya tenía sus columnas elegidas
   const codigo = columnas[identificacion(e).id], propias = previa.fijosDe ? {} : tablaPropia(e, hoja, codigo), unir = { ...(!previa.fijosDe && proponerTablas(e, previa.hojas, iHoja, hoja, codigo)), ...Object.fromEntries(Object.entries(propias).map(([k, t]) => [k, { iHoja, fila, ...t }])) };
   const deCadaUno = new Set(Object.values(propias).flatMap((t) => Object.values(t.columnas))); for (const v of Object.keys(columnas)) if (deCadaUno.has(columnas[v])) delete columnas[v];
   const texto = previa.hojas[iHoja], previos = e.fuentes.find((f) => f.id === previa.reemplaza)?.fijos, fijos = previa.fijosDe ?? previos ?? proponerFijos(e, [nombreDeArchivo(previa.archivo), texto.nombre, ...texto.filas.slice(0, fila).flat()], columnas);
-  return { ...previa, iHoja, fila, sinTotales, corte, hoja, rellenas: vacias.map((x) => x.columna), aparte: previa.fijosDe ? [] : hojasAparte(e, previa.hojas, iHoja, Object.values(unir).map((t) => t.iHoja)), por: antes ? {} : pares, columnas, unir, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
+  return { ...previa, iHoja, fila, sinTotales, corte, hoja, sinOcultas: iHoja === previa.iHoja && previa.sinOcultas, ocultas: filasOcultas(previa.hojas[iHoja], fila, previa.hojas), rellenas: vacias.map((x) => x.columna), aparte: previa.fijosDe ? [] : hojasAparte(e, previa.hojas, iHoja, Object.values(unir).map((t) => t.iHoja)), por: antes ? {} : pares, columnas, unir, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
 }
 
 /** Lo que se va a cargar: la hoja con una fila por registro, las tablas repartidas y las variables que salen de ellas. */
@@ -86,6 +86,7 @@ export function porMirar(e, previa) {
   if (previa.hojas[previa.iHoja].sinCabecera) return "La hoja no trae encabezados";
   const dudosas = paraCargar(e).filter((v) => previa.columnas[v.id] !== undefined && previa.por[v.id] && previa.por[v.id].por !== "nombre"); if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;
   if (Object.values(previa.porArchivo ?? {}).some((x) => x !== undefined)) return "Un valor igual para todo el archivo";
+  if (previa.ocultas) return `${contar(previa.ocultas, "fila está oculta", "filas están ocultas")} en el archivo`;
   if (previa.aparte?.length) return `También hay datos en la hoja "${previa.aparte[0]}"`;
   if (previa.rellenas?.length) return `"${previa.rellenas[0]}" está solo en la primera fila de cada grupo`;
   if (Object.keys(previa.unir ?? {}).length) return "Trae una fila por integrante";

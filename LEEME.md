@@ -132,6 +132,8 @@ Hoja sin encabezados: si la primera fila se escribe como las de abajo, es un reg
 
 Filas que no son registros: cuando los códigos tienen una forma común, como "H-001", se omiten el segundo encabezado en otro idioma y las firmas o la leyenda que siguen a una fila en blanco. Una fila con más de la mitad de sus celdas llenas o con un código nunca se omite por esta regla. La casilla para incluirlas está en la vista previa.
 
+Filas ocultas en Excel o LibreOffice, por un filtro o a mano: se cargan con las demás y la vista previa ofrece omitirlas. Si la hoja se armó uniendo varias, solo se avisa.
+
 Hojas con una fila por respuesta: si el código se repite, una columna trae la pregunta y otra la respuesta, se ofrece la hoja con una fila por registro. Se reconoce porque la columna de preguntas nombra variables del estándar. Un código escrito solo en la primera fila de su grupo vale para las siguientes. Dos respuestas distintas a la misma pregunta se conservan juntas y pasan a Revisión. Una columna que cambia dentro del registro, como la hora, no se ofrece. Si hay una columna con la medición, cada medición es un registro aparte.
 
 Fallas al dibujar (`modulos/resguardo.jsx`): si una pantalla falla, las demás siguen y se ofrece guardar una copia, deshacer el último cambio o ir a Inicio. Si falla toda la app, el estudio queda en la lista y se abre el de ejemplo. Nada se borra.
