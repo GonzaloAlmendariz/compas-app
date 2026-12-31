@@ -9,7 +9,7 @@ import { crucesAparte, escribirInforme, escribirResumen, repartirCruces, textoGr
 import { escribirPresentacion, laminasDe, repartir } from "../src/datos/pptx.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
-import { avanceMeta, cambiosDesdeInforme, faltanTextos, informe, personalesEnTextos, registrarInforme } from "../src/dominio/medicion/informe.js";
+import { partesFuera, avanceMeta, cambiosDesdeInforme, faltanTextos, informe, personalesEnTextos, registrarInforme } from "../src/dominio/medicion/informe.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 import { abrirApp } from "./navegador.mjs";
@@ -150,7 +150,7 @@ test("informe: un dato que alguien confirmó que falta se cuenta aparte", () => 
   const [cab, total] = hojasDeSeguimiento(de({ ...e, fuentes: [e.fuentes[0]] }))[0].filas, en = (n) => total[cab.findIndex((c) => c.v === n)].v; assert.deepEqual([en("Por revisar"), en("Sin dato")], [0, 1]);
 });
 test("informe: página para imprimir, con el mismo contenido y sin partes de la app", async () => {
-  const a = await abrirApp({ hash: "#entregas-informes" }); await a.pulsar("PDF"); await a.pulsar("Descargar página");
+  const a = await abrirApp({ hash: "#entregas-informes" }); await a.pulsar("Descargar página para imprimir");
   const x = a.descargas.at(-1), t = await new Promise((r) => { const l = new a.w.FileReader(); l.onload = () => r(l.result); l.readAsText(x); }); assert.match(x.nombre, /^informe-.*\.html$/); assert.match(t, /^<!DOCTYPE html>/); assert.ok(!/<script|<button|var\(--(?!i-|t-[0-9A-F]{6}, #)/.test(t));
   for (const s of ["Resumen ejecutivo", "Metodología", "Comparación entre grupos", "Limitaciones", "Anexo. Preguntas y valores", "[Pendiente: "]) assert.ok(t.includes(s), s);
   assert.ok(a.trabajo().informe?.impreso ?? JSON.stringify(a.trabajo()).includes('"impreso"')); assert.deepEqual(a.errores, []);
@@ -219,4 +219,12 @@ test("informe: un cruce con nombres largos va en barras y no pierde categorías"
   const w = bienArmado(escribirInforme(m, HOY)), p = bienArmado(escribirPresentacion(m, HOY)), barras = (x) => Object.entries(x).filter(([k, v]) => /charts\/chart\d+\.xml$/.test(k) && /barDir val="bar"/.test(v) && /Comunidad campesina/.test(v)).map(([, v]) => v);
   for (const l of [barras(w), barras(p)]) { assert.equal(l.length, 2); for (const f of filas) assert.ok(l.some((x) => x.includes(`>${f.nombre}<`)), f.nombre); }
   assert.match(w["word/document.xml"], /Meta: 90\s% o más\./);
+});
+test("informe: las partes que el equipo quita salen de todos los archivos, y los límites quedan", async () => {
+  const e = { ...solo(), informe: { incluye: ["i_trata"], textos: {}, fuera: ["cruces", "mismos", "variables", "decisiones"] } }, o = ordenar(e), entero = informe(e, o, HOY), m = informe(e, o, HOY, partesFuera(e, "word"));
+  assert.deepEqual([m.cruces.length, m.mismos, m.variables.length, m.decisiones.conEfecto.length], [0, null, 0, 0]); assert.ok(entero.cruces.length && entero.mismos && m.grupos); assert.deepEqual([m.ultima.cifra, m.cambio], [entero.ultima.cifra, entero.cambio]);
+  const w = bienArmado(escribirInforme(m, HOY))["word/document.xml"]; assert.ok(!/Anexo|en ambas mediciones: |Base por/.test(w)); assert.match(w, /Limitaciones/); assert.match(w, /por revisar/); bienArmado(escribirPresentacion(informe(e, o, HOY, partesFuera(e, "presentacion")), HOY));
+  assert.deepEqual(partesFuera(e, "presentacion"), ["cruces"]); assert.deepEqual(partesFuera(e, "seguimiento"), []);
+  e.informe = registrarInforme(e, "word", HOY); assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.informe = { ...e.informe, fuera: [] }; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["las partes incluidas"]);
+  const a = await abrirApp({ hash: "#entregas-informes" }); assert.match(a.texto(".impreso"), /Anexo\. Preguntas y valores/); a.campo("Anexo de preguntas y valores").click(); await a.espera(60); assert.ok(!/Anexo\. Preguntas y valores/.test(a.texto(".impreso"))); assert.deepEqual(a.errores, []);
 });
