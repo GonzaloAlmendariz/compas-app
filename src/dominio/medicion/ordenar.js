@@ -10,6 +10,8 @@
 // 7. Si dos fuentes traen preguntas distintas del mismo caso, el registro que se usa toma de la otra las que la suya no trae.
 // 9. Un resumen se calcula con lo que contestó cada integrante, si la fuente lo trae. Lo que no está en el estándar se decide sobre esa respuesta. Si falta una que hace falta, vale el resumen que trajo el archivo.
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
+import { proponerCantidad } from "./cantidades.js";
+import { nombraVarias, opcionParecida } from "./opciones-parecidas.js";
 import { clave, enIdiomas, limpio } from "../util.js";
 import { codigosSinDato, esFecha, aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, saltosDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { deSerie, fechaEnTexto, leerFecha, ordenDeFechas, tiempo } from "./fechas.js";
@@ -43,9 +45,10 @@ export function proponerOpcion(v, crudo) {
   if (inicio) return { valor: inicio, motivo: "Coincide con el inicio de una sola opción" };
   const dice = k.match(/^(si|no)\b[\s,.:;]*(.*)$/), corta = dice && !MATIZ.test(dice[2]) ? unica((o) => clave(o.rotulo) === dice[1]) : /^[sn]$/.test(k) ? unica((o) => clave(o.rotulo) === (k === "s" ? "si" : "no")) : null;
   if (corta) return { valor: corta, motivo: dice ? `Empieza con "${rotuloDe(v, corta)}"` : `Es la inicial de "${rotuloDe(v, corta)}"` };
-  const c = consonantes(k);
-  const raiz = c.length >= 3 ? unica((o) => { const x = consonantes(o.rotulo); return x.length >= 3 && (x.startsWith(c) || c.startsWith(x)); }) : null;
-  return raiz ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : null;
+  if (nombraVarias(v, k)) return null;
+  const c = consonantes(k), matiza = (o) => (k.match(new RegExp(MATIZ, "g")) ?? []).some((x) => !clave(o.rotulo).split(/\s+/).includes(x)); // "Hierve a veces" no es "Hierve"
+  const raiz = c.length >= 3 ? unica((o) => { const x = consonantes(o.rotulo); return x.length >= 3 && (x.startsWith(c) || c.startsWith(x)) && !matiza(o); }) : null;
+  return raiz ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : opcionParecida(v, crudo);
 }
 
 const SIN_DATO = /^([-–—.*?]+|s\.?\s*[/-]?\s*d\.?|s\/i|n\.?\s*[/-]?\s*d\.?|sin (dato|datos|informacion|registro)|no (registra|registrado|disponible)|null|nan)$/;
@@ -58,6 +61,7 @@ export function opcionCon(v, t) {
   const k = clave(t), otras = () => { const x = v.opciones.filter((o) => Object.values(o.idiomas ?? {}).some((y) => clave(y.rotulo?.texto) === k)); return x.length === 1 ? x[0] : undefined; };
   return v.opciones.find((o) => clave(o.valor) === k) ?? v.opciones.find((o) => clave(o.rotulo) === k) ?? (k ? otras() : undefined);
 }
+const dudosa = (v, t) => { const propuesta = proponerCantidad(v, t); return { falta: "noReconocido", ...(propuesta && { propuesta }) }; };
 /** Interpreta un valor sin decisiones. Un "No sabe" que cuenta como sin dato se lee como null: nadie tiene que revisarlo. { valor } si se reconoce, o { falta: "vacio" | "noReconocido" | "fueraDeRango", propuesta } */
 export function leer(v, crudo, orden, hasta) { const l = v.nace ? leerEdad(v, crudo, orden, hasta) : leerTal(v, crudo, orden); return l.valor === undefined || l.valor === null ? l : { ...l, valor: aDato(v, l.valor) }; }
 /** Una edad llega como fecha de nacimiento o ya contada. conFecha dice que la fecha se entiende, aunque falte aquella hasta la que se cuenta. */
@@ -84,11 +88,12 @@ function leerTal(v, crudo, orden) {
     if (v.fecha) { const f = leerFecha(crudo, orden), n = f?.n ?? f?.propone, fuera = n < v.minimo || n > v.maximo; return !f ? { falta: "noReconocido" } : fuera ? { falta: "fueraDeRango" } : f.propone === undefined ? { valor: n } : { falta: "noReconocido", propuesta: { valor: n, motivo: f.motivo } }; }
     // Con decimales, "1.500" escrito como texto puede ser mil quinientos o uno y medio: lo decide una persona
     const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\s*[^\d.,\s][^\d]*)?$/ : /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/).exec(t);
-    if (!m || (v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1]))) return { falta: "noReconocido" };
+    if (!m || (v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1]))) return dudosa(v, t);
     const n = Number(m[1].replace(",", "."));
     if (codigosSinDato(v).includes(n)) return { valor: n };
+    const d = m[2] && dudosa(v, t); if (d?.propuesta) return d;
     if (n < v.minimo || n > v.maximo) return { falta: "fueraDeRango" };
-    return m[2] ? { falta: "noReconocido", propuesta: { valor: n, motivo: "Número al inicio del texto" } } : { valor: n };
+    return d || { valor: n };
   }
   if (v.clase === "multiple") { const l = leerVarias(v, t); return l.falta && diceSinDato(t) ? { falta: l.falta, propuesta: PROPONE_SIN_DATO } : l; }
   const o = opcionCon(v, t);

@@ -16,9 +16,11 @@ export const palabras = (t) => clave(t).split(/[^\p{L}\d]+/u).filter((x) => x.le
 export const dentro = (a, b) => a.some((x) => x.length > 3) && a.every((x) => b.includes(x));
 
 /** Cuenta las celdas que nombran una variable del estándar, por completo o en parte. */
-function queNombran(e) {
+const queNombran = (e) => { const nombra = nombraUna(e); return (f) => f.filter(nombra).length; };
+/** Dice si un texto nombra una variable del estándar. */
+export function nombraUna(e) {
   const nombres = new Set(e.variables.flatMap((v) => [v.id, v.nombre, ...enIdiomas(v, "pregunta")]).map(clave).filter(Boolean)), partes = e.variables.map((v) => palabras(v.nombre));
-  return (f) => f.filter((x) => { const k = clave(x), u = k.split("/").at(-1); return k && (nombres.has(k) || nombres.has(u) || partes.some((w) => dentro(palabras(u), w))); }).length;
+  return (x) => { const k = clave(x), u = k.split("/").at(-1); return Boolean(k) && (nombres.has(k) || nombres.has(u) || partes.some((w) => dentro(palabras(u), w))); };
 }
 /** Fila que hace de encabezado: la que nombra más variables del estándar. Si ninguna, la primera tan ancha como la tabla. */
 export function filaDeEncabezado(e, filas) {
@@ -54,7 +56,9 @@ function porBloques(cuerpo, quita) {
 
 /** Tabla desde su encabezado. Las columnas sin nombre toman su letra. nombres: los de las variables, para leer "Región Ribera" como "Ribera". */
 export function tablaDesde(hoja, fila, { sinTotales = true, corte = null, nombres = [] } = {}) {
-  const entero = hoja.filas.slice(fila + 1).filter((f) => f.some((x) => limpio(x))), bloques = porBloques(entero, nombres), m = bloques ? Math.max(hoja.filas[fila]?.length ?? 0, ...bloques.filas.map(([f]) => f.length)) : 0;
+  // Un encabezado que se repite más abajo, como al imprimir o al pegar otra tabla debajo, no es un registro
+  const rotulos = (hoja.filas[fila] ?? []).map(clave), otroEncabezado = (f) => llenas(f) > 1 && f.every((x, j) => !limpio(x) || clave(x) === rotulos[j]);
+  const entero = hoja.filas.slice(fila + 1).filter((f) => f.some((x) => limpio(x)) && !otroEncabezado(f)), bloques = porBloques(entero, nombres), m = bloques ? Math.max(hoja.filas[fila]?.length ?? 0, ...bloques.filas.map(([f]) => f.length)) : 0;
   const cuerpo = bloques ? bloques.filas.map(([f, t]) => (llenas(f) > 1 ? [...Array.from({ length: m }, (_, j) => f[j] ?? ""), t] : f)) : entero, n = Math.max(hoja.filas[fila]?.length ?? 0, ...cuerpo.slice(0, 500).map((f) => f.length));
   const conDatos = (j) => cuerpo.some((f) => limpio(f[j]));
   const propio = (j) => limpio(hoja.filas[fila]?.[j]), arriba = hoja.filas[fila - 1] ?? [], repetidos = new Set((hoja.filas[fila] ?? []).map(limpio).filter((x, j, l) => x && l.indexOf(x) !== j));
@@ -65,7 +69,8 @@ export function tablaDesde(hoja, fila, { sinTotales = true, corte = null, nombre
     const veces = (vistos.get(t) ?? 0) + 1; vistos.set(t, veces);
     return t && veces > 1 ? `${t} (columna ${letra(j)})` : t; // dos encabezados iguales se distinguen por su columna
   });
-  const esTotal = (f) => TOTAL.test(clave(f.find((x) => limpio(x)))) || (n > 2 && llenas(f) === 1 && /\S+ \S+ \S+/.test(limpio(f.find((x) => limpio(x))))), totales = cuerpo.filter(esTotal).length;
+  const aclara = (f) => f === cuerpo[0] && llenas(f) > 1 && f.every((x) => !limpio(x) || /^\(.*\)$/.test(limpio(x))); // "(nombre)", "(litros)" bajo el encabezado
+  const esTotal = (f) => aclara(f) || TOTAL.test(clave(f.find((x) => limpio(x)))) || (n > 2 && llenas(f) === 1 && /\S+ \S+ \S+/.test(limpio(f.find((x) => limpio(x))))), totales = cuerpo.filter(esTotal).length;
   const filas = sinTotales && totales ? cuerpo.filter((f) => !esTotal(f)) : cuerpo, k = corte ? cab.indexOf(corte.columna) : -1;
   return { nombre: hoja.nombre, filas: [cab, ...(k < 0 ? filas : filas.filter((f) => clave(f[k]) === clave(corte.valor)))], totales, ...(bloques && { bloques: bloques.bloques }), partes: partesDe(cab, filas) };
 }
@@ -115,7 +120,7 @@ export function conHojasGiradas(e, hojas) {
 /** La hoja que más se parece al estándar. Si empatan, la que tiene más filas. */
 export function hojaDelEstandar(e, hojas) {
   const nombres = new Set(e.variables.flatMap((v) => [v.id, v.nombre, ...enIdiomas(v, "pregunta")]).map(clave).filter(Boolean));
-  const n = (h) => (h.filas[filaDeEncabezado(e, h.filas)] ?? []).filter((x) => { const k = clave(x); return k && (nombres.has(k) || nombres.has(k.split("/").at(-1))); }).length;
+  const n = (h) => new Set((h.filas[filaDeEncabezado(e, h.filas)] ?? []).map(clave).filter((k) => k && (nombres.has(k) || nombres.has(k.split("/").at(-1))))).size;
   const l = hojas.map((h, i) => ({ i, n: n(h), filas: h.filas.length })).sort((a, b) => b.n - a.n || b.filas - a.filas || a.i - b.i);
   return l[0].i;
 }
