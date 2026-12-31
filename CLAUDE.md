@@ -1,0 +1,125 @@
+# Compás: indicaciones para continuar el proyecto
+
+Escrito el 30 dic 2026. Reemplaza a `PROMPT.md` y a `PROPUESTA.md`, que quedan como antecedente. Si algo se contradice, vale este archivo, y sobre este, lo que diga Gonzalo en el chat.
+
+## Qué es Compás
+
+Una app para construir indicadores, líneas base y evaluaciones con información que llega desordenada.
+
+1. Se define el indicador y las variables que necesita.
+2. De esa definición sale el formulario de Kobo. El formulario hace que todos registren lo mismo y de la misma forma.
+3. La información que ya existe entra por las mismas variables: los documentos se transcriben con el formulario y las hojas de cálculo se cargan y se emparejan.
+4. Con todo en un mismo estándar se calcula el indicador, se compara entre mediciones y se ve de dónde sale cada cifra.
+
+El punto de partida fue la evaluación de productores con una ficha. Gonzalo pidió ir más allá de ese caso. La idea central, en sus palabras, es que Kobo permita formularios que luego permitan estandarizar la información.
+
+"Compás" lleva tilde siempre. Alude al paso del desorden al orden.
+
+## Qué hay en el repositorio
+
+| Ruta | Contenido |
+| --- | --- |
+| `propuesta/index.html` | Propuesta de app completa, en un solo archivo. Es la referencia principal: preguntas P1 a P10, casos, recorrido, pantallas, fluidez, identidad, horizontes y decisiones D1 a D10 |
+| `propuesta/letra.py`, `propuesta/paletas.py` | Generadores de la letra del nombre y de las paletas |
+| `src/`, `pruebas/`, `scripts/`, `publicado/`, `ejemplo/` | Prototipo que funciona. Todavía se llama "Cotejo" y solo evalúa con una ficha |
+| `LEEME.md` | Reglas del cálculo, decisiones técnicas, lo que falta probar y los límites del prototipo |
+| `PROYECTO-CLAUDE.md` | Instrucciones y primer mensaje para el proyecto de Claude |
+| `letra-pluma/` | Letra manuscrita reservada para otra app. No se usa en Compás |
+
+La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/artifact/3DvgEjKFMYWhULb3MLEb7J. Se actualiza desde `propuesta/index.html`, si el entorno tiene acceso a sus artefactos. Antes de hacerlo se lee la versión en línea, porque ahí puede haber comentarios suyos.
+
+## Decidido por Gonzalo
+
+- El nombre es "Compás".
+- La app sirve para gestionar y estandarizar datos. Evaluar con ficha es un caso, no el propósito.
+- La letra del nombre se construye con circunferencias exactas, en grosor "Media", con la "á" en el color de marca.
+- El logo es la "á" con tilde.
+- La paleta es "Índigo y gris azulado", con marca `#4347B0`.
+- La identidad debe verse moderna. Descartó la letra manuscrita y las figuras que parecen un polígono encima de otro.
+
+## Propuesto y sin confirmar
+
+No presentes nada de esta lista como aprobado.
+
+- El propósito en su redacción actual (P1 y D1), escrito a partir de su último comentario.
+- Los seis casos: línea base, indicador compuesto, evaluación con ficha, seguimiento de actividades, padrón y revisión de documentos. Solo el tercero sale de una necesidad documentada.
+- El recorrido: Estándar, Fuentes, Revisión, Base, Resultados y Entregas, con Inicio y Panorama (D4).
+- El archivo por estudio, sin servidor (D2).
+- La línea base como segundo caso (D8).
+- Los contenedores y las piezas de la sección Identidad. Los pidió, pero no ha dicho si le convencen.
+- El trazo más grueso del icono por debajo de 24 px (D3).
+
+## Vocabulario
+
+| Término | Significado |
+| --- | --- |
+| Estudio | Un trabajo completo, guardado en un expediente |
+| Medición | Cada momento del estudio: línea base, seguimiento o cierre. No se usa "campaña" |
+| Indicador | Lo que se calcula, con su ficha: cuenta, unidad, cruces y meta. No se usa "medida" |
+| Estándar | Indicadores, variables, catálogos y reglas, con variantes por territorio o tipo de caso |
+| Registro | Una fila de la base: un hogar, una escuela, un taller |
+| Levantamiento, transcripción, carga de archivos | Las tres entradas de información |
+| Por revisar | Un dato que no se puede interpretar todavía |
+
+## Reglas del producto
+
+1. Cada pregunta del formulario existe porque la usa un indicador, un cruce o la identificación del registro.
+2. El dato original no se modifica. Una corrección es una capa con autor, fecha y motivo, y se puede retirar.
+3. Un dato que falta no vale cero. Se informa entre qué valores quedaría la cifra.
+4. Cada cifra muestra su cuenta y su base.
+5. La app propone y una persona decide. Ningún texto afirma que alguien está certificado o aprobado.
+6. Una equivalencia resuelta una vez, como "hervida" y "hierve", se guarda y se propone en la fuente siguiente.
+
+## Límites
+
+- Usa solo datos y personas inventados.
+- No reutilices texto, tablas ni diseño de propuestas de terceros.
+- No uses código, diseño, nombre ni datos de otros proyectos.
+- No pongas nombres ni logos de instituciones reales en la app ni en la propuesta, salvo las herramientas que se citan como referencia.
+- No conectes cuentas de Kobo ni envíes nada a nadie sin preguntar. Antes de ofrecer la app a alguien, se consulta con Gonzalo.
+- Ningún archivo, commit, pull request ni comentario nombra a terceros, salvo las herramientas citadas como referencia.
+
+## Herramientas parecidas
+
+Se buscaron el 30 dic 2026 en sus páginas oficiales, sin usarlas. El detalle y los enlaces están en P10.
+
+- Survey Designer, del Programa Mundial de Alimentos, arma formularios de Kobo desde los indicadores de su catálogo.
+- ActivityInfo y TolaData guardan datos y siguen indicadores en línea.
+- OpenRefine limpia hojas desordenadas en el equipo.
+
+En esa búsqueda no apareció una que vaya del indicador a la cifra y que además ordene la información existente. Compás ocupa ese tramo y puede entregar su base a cualquiera de ellas.
+
+## Desarrollo
+
+Requiere Node 22 o posterior.
+
+```bash
+npm ci
+npm run construir   # genera publicado/app.html
+npm run probar      # deben pasar 48 pruebas
+```
+
+- El cálculo está en `src/dominio/` y no conoce la interfaz. Todo cambio ahí lleva una prueba con una cuenta hecha a mano.
+- Los colores y las medidas salen de `src/estilos/tokens.css`. Todavía no tiene la paleta índigo.
+- `scripts/revisar-navegador.mjs` revisa la app en un navegador. En su primera ejecución encontró 173 fallas: 162 son controles de menos de 44 px con el dedo, 10 son avisos falsos de contraste y 1 es una pantalla sin título.
+- Falta probar en Safari, en Windows, en un teléfono real y con una exportación verdadera de Kobo.
+
+## Por dónde empezar
+
+1. Lee este archivo y `LEEME.md`, y abre `propuesta/index.html` y `publicado/app.html` en un navegador.
+2. Corre las pruebas.
+3. Pregunta a Gonzalo dos cosas: si el propósito de P1 es el que tiene en mente, y si hay un estudio real, aunque sea pequeño, para usarlo como caso de prueba.
+4. Mientras responde, avanza con el primer horizonte, que no depende de esas respuestas: el nombre y la identidad en el prototipo, el tamaño de los controles en teléfono y las comprobaciones automáticas en cada cambio.
+5. Antes de construir el editor del estándar, resuelve el caso real con Kobo y OpenRefine (D10). Lo que resulte lento o quede sin constancia es lo que Compás debe construir.
+
+Para el editor, el orden recomendado es: ficha del indicador, variables que necesita, formulario XLSForm que resulta y cálculo sobre los registros. Una primera versión con un solo indicador, de punta a punta, vale más que el editor completo sin cálculo.
+
+## Forma de trabajo con Gonzalo
+
+- Escribe en español de Perú, de tú, con el resultado primero. Usa comillas dobles rectas. No uses emojis, eslóganes ni expresiones argentinas.
+- Un rótulo nombra una cosa y no la narra. Los títulos y botones usan términos del oficio.
+- Usa los skills `criterio-app-web` y `criterio-redaccion` si están disponibles.
+- Gonzalo decide mirando. Muéstrale opciones comparables o una pantalla que funcione, no una descripción.
+- Una corrección suya se aplica a todos los casos iguales, no solo al que señaló.
+- Di qué quedó hecho, qué quedó débil y qué no se comprobó.
+- En el proyecto de Claude, trabaja en una rama y propón un pull request. En una sesión local, guarda cambios en el repositorio cuando él lo pida.
