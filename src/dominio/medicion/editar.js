@@ -3,7 +3,7 @@ import { conCitas } from "./citas.js";
 import { enListas, proponerLugares, sinLista } from "./listas.js";
 import { partes } from "./especificar.js";
 import { clave, idDesde, limpio } from "../util.js";
-import { ORIGENES, conTipo, porCondiciones, esMediana, esFecha, fechasDe, NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esTotal, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, sale, seccionDe, usos, variableDe } from "./estandar.js";
+import { ORIGENES, conTipo, porCondiciones, esMediana, esFecha, fechasDe, NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esTotal, esNumero, dependeDe, deOtraBase, nombreIndicador, nombreVariable, saltosDe, sale, seccionDe, usos, variableDe } from "./estandar.js";
 import { TIEMPOS, aSerie } from "./fechas.js";
 import { enRegla } from "./reglas.js";
 import { lugarDe } from "./control.js";
@@ -39,7 +39,7 @@ export function conectar(e, i, id, lugar) {
 export function retirarVariable(e, id) {
   const fuera = new Set([id, ...e.variables.filter((v) => !esConteo(v) && !esTotal(v) && dependeDe(e, v).includes(id)).map((v) => v.id)]), x = enCondiciones(e, (c) => (fuera.has(c.v) ? null : c));
   const van = new Set(e.variables.filter((v) => !fuera.has(v.id) && v.clase !== "calculada" && !v.resume).map((v) => v.id));
-  return { ...x, ...(x.control && { control: x.control.map((c) => (fuera.has(c.de) ? (({ de: _, ...y }) => ({ ...y, ...lugarDe(c, e.variables, van) }))(c) : c)) }), ...(e.repeticiones && { repeticiones: e.repeticiones.filter((r) => !fuera.has(r.veces)).map((r) => ({ ...r, preguntas: r.preguntas.map((p) => (fuera.has(p.nace?.hasta) ? { ...p, nace: { ...p.nace, hasta: null } } : p)) })) }), ...(e.reglas && { reglas: e.reglas.filter((r) => !enRegla(r).some((v) => fuera.has(v))) }), variables: x.variables.filter((v) => !fuera.has(v.id)).map((v) => (fuera.has(v.segun) ? sinLista(v) : esTotal(v) ? { ...v, suman: v.suman.filter((y) => !fuera.has(y)), ...(v.pesos && { pesos: Object.fromEntries(Object.entries(v.pesos).filter(([y]) => !fuera.has(y))) }) } : v)), indicadores: x.indicadores.map((i) => ({ ...i, num: fuera.has(i.num) ? null : i.num, den: fuera.has(i.den) ? null : i.den })) };
+  return { ...x, ...(x.control && { control: x.control.map((c) => (fuera.has(c.de) ? (({ de: _, ...y }) => ({ ...y, ...lugarDe(c, e.variables, van) }))(c) : c)) }), ...(e.repeticiones && { repeticiones: e.repeticiones.filter((r) => !fuera.has(r.veces)).map((r) => ({ ...r, preguntas: r.preguntas.map((p) => (fuera.has(p.nace?.hasta) ? { ...p, nace: { ...p.nace, hasta: null } } : p)) })) }), ...(e.reglas && { reglas: e.reglas.filter((r) => !enRegla(r).some((v) => fuera.has(v))) }), variables: x.variables.filter((v) => !fuera.has(v.id)).map((v) => (fuera.has(v.segun) ? sinLista(v) : esTotal(v) ? { ...v, suman: v.suman.filter((y) => !fuera.has(y)), ...(v.pesos && { pesos: Object.fromEntries(Object.entries(v.pesos).filter(([y]) => !fuera.has(y))) }) } : v)), ...(e.bases && { bases: e.bases.filter((b) => !fuera.has(b.liga)) }), indicadores: x.indicadores.map((i) => ({ ...i, num: fuera.has(i.num) ? null : i.num, den: fuera.has(i.den) ? null : i.den, ...(fuera.has(i.distintos) && { distintos: undefined }) })) };
 }
 export function retirarOpcion(e, id, valorOpcion) {
   const x = enCondiciones(e, (c) => (c.v === id && c.vals ? { ...c, vals: c.vals.filter((y) => y !== valorOpcion) } : c));
@@ -73,7 +73,7 @@ export function duplicarIndicador(e, id) {
 /** Preguntas anteriores que pueden decidir si esta se hace, o si se abre una sección. */
 export const posiblesSaltos = (e, id) => anteriores(e, e.variables.findIndex((v) => v.id === id)).filter((v) => !esFecha(v) && !sale(e, v.id, id));
 export const saltosDeSeccion = (e, id) => { const k = e.variables.findIndex((v) => v.seccion === id); return anteriores(e, k < 0 ? e.variables.length : k).filter((v) => !e.variables.some((x) => x.seccion === id && sale(e, v.id, x.id))); };
-const anteriores = (e, k) => e.variables.slice(0, k).filter((v) => v.clase !== "codigo");
+const anteriores = (e, k) => e.variables.slice(0, k).filter((v) => v.clase !== "codigo" && !deOtraBase(e, v));
 
 /** Dependencias que el orden no respeta: [la que depende, de quién]. */
 function rotas(e) {
@@ -186,7 +186,7 @@ export function normalizarClase(e, id, clase) {
 /** Cambia el nombre de una variable y todo lo que la usa. */
 export function renombrar(e, antes, id) {
   const n = (x) => (x === antes ? id : x), x = enCondiciones(conCitas(e, (y) => (y === antes ? `\${${id}}` : undefined)), (c) => ({ ...c, v: n(c.v) }));
-  return { ...x, ...(x.control && { control: x.control.map((c) => (c.de ? { ...c, de: n(c.de) } : c)) }), ...(x.repeticiones && { repeticiones: x.repeticiones.map((r) => ({ ...r, veces: n(r.veces), preguntas: r.preguntas.map((p) => (p.nace ? { ...p, nace: { ...p.nace, hasta: n(p.nace.hasta) } } : p)) })) }), ...(x.reglas && { reglas: x.reglas.map((r) => (r.tipo === "comparar" ? { ...r, a: n(r.a), b: n(r.b) } : r)) }), variables: x.variables.map((v) => ({ ...v, id: n(v.id), ...(v.segun && { segun: n(v.segun) }), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }), ...(esTotal(v) && { suman: v.suman.map(n), ...(v.pesos && { pesos: Object.fromEntries(Object.entries(v.pesos).map(([y, w]) => [n(y), w])) }) }) })), indicadores: x.indicadores.map((i) => ({ ...i, num: n(i.num), den: n(i.den) })), ...(x.equivalencias && { equivalencias: x.equivalencias.map((y) => ({ ...y, v: n(y.v) })) }) };
+  return { ...x, ...(x.bases && { bases: x.bases.map((b) => ({ ...b, liga: n(b.liga) })) }), ...(x.control && { control: x.control.map((c) => (c.de ? { ...c, de: n(c.de) } : c)) }), ...(x.repeticiones && { repeticiones: x.repeticiones.map((r) => ({ ...r, veces: n(r.veces), preguntas: r.preguntas.map((p) => (p.nace ? { ...p, nace: { ...p.nace, hasta: n(p.nace.hasta) } } : p)) })) }), ...(x.reglas && { reglas: x.reglas.map((r) => (r.tipo === "comparar" ? { ...r, a: n(r.a), b: n(r.b) } : r)) }), variables: x.variables.map((v) => ({ ...v, id: n(v.id), ...(v.segun && { segun: n(v.segun) }), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }), ...(esTotal(v) && { suman: v.suman.map(n), ...(v.pesos && { pesos: Object.fromEntries(Object.entries(v.pesos).map(([y, w]) => [n(y), w])) }) }) })), indicadores: x.indicadores.map((i) => ({ ...i, num: n(i.num), den: n(i.den), ...(i.distintos && { distintos: n(i.distintos) }) })), ...(x.equivalencias && { equivalencias: x.equivalencias.map((y) => ({ ...y, v: n(y.v) })) }) };
 }
 /** Cambia el nombre en Kobo de una opción y las condiciones que la piden. */
 export const renombrarOpcion = (e, variable, antes, valor) => enCondiciones({ ...e, variables: enListas(e.variables, variable, (y) => (y === antes ? valor : y)), ...(e.equivalencias && { equivalencias: e.equivalencias.map((x) => (x.v === variable ? { ...x, valor: x.valor.split(" ").map((y) => (y === antes ? valor : y)).join(" ") } : x)) }) }, (c) => (c.v === variable && c.vals ? { ...c, vals: c.vals.map((y) => (y === antes ? valor : y)) } : c));

@@ -1,6 +1,6 @@
 import { RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
-import { CONTINUO, cifraEnTexto, cuenta, escalaDe, hayMeta, metaEnTexto, nombreIndicador, nombreMedicion, seAcumula, unidadDe, esPct } from "../../dominio/medicion/estandar.js";
+import { sinRepetir, CONTINUO, cifraEnTexto, cuenta, escalaDe, hayMeta, metaEnTexto, nombreIndicador, nombreMedicion, seAcumula, unidadDe, esPct } from "../../dominio/medicion/estandar.js";
 import { fechaEnTexto } from "../../dominio/medicion/fechas.js";
 import { casosEnTexto, loQueFalta } from "../../dominio/medicion/indicador.js";
 import { porResolver } from "../../dominio/medicion/ordenar.js";
@@ -64,10 +64,10 @@ function Columnas({ x, w, meta }) {
     <figure className="columnas">
       <div className="columnas__plano" role="img" aria-label={serie.map((z) => `${z.nombre}: ${acumula ? `${cifra(z.propia.cifra)}, acumulado ${cifra(z.acumulada.cifra)}` : cifra(z.propia.cifra)}`).join(". ")} onPointerLeave={() => elegir(null)}>
         {meta !== null && <i className="columnas__meta" style={{ bottom: en(meta) }}><span>Meta</span></i>}
-        {serie.map((z, n) => { const v = alto(z), nuevo = acumula ? Math.max(0, Math.min(v, z.propia.cifra ?? 0)) : v; return <div key={z.desde} className={cx("tramo", n === k && "es-actual")} onPointerEnter={() => elegir(n)} onPointerDown={() => elegir(n)}><div className="tramo__alto" style={{ height: en(v) }}>{nuevo > 0 && <i className="tramo__nuevo" style={{ height: `${v ? (100 * nuevo) / v : 0}%` }} />}{v - nuevo > 0 && <i className="tramo__antes" />}</div></div>; })}
+        {serie.map((z, n) => { const v = alto(z), nuevo = acumula ? Math.max(0, v - (n ? alto(serie[n - 1]) : 0)) : v; return <div key={z.desde} className={cx("tramo", n === k && "es-actual")} onPointerEnter={() => elegir(n)} onPointerDown={() => elegir(n)}><div className="tramo__alto" style={{ height: en(v) }}>{nuevo > 0 && <i className="tramo__nuevo" style={{ height: `${v ? (100 * nuevo) / v : 0}%` }} />}{v - nuevo > 0 && <i className="tramo__antes" />}</div></div>; })}
       </div>
       <div className="columnas__eje" aria-hidden>{serie.map((z, n) => <span key={z.desde}>{va(n) ? z.corto : ""}</span>)}</div>
-      <figcaption><p><b>{y.nombre}</b>: {cifra(y.propia.cifra)}{acumula && y.acumulada.cifra !== null && `, ${cifraEnTexto(i, y.acumulada.cifra)} en total`}</p>
+      <figcaption><p><b>{y.nombre}</b>: {cifra(y.propia.cifra)}{sinRepetir(i) && k > 0 && `, ${cifraEnTexto(i, Math.max(0, alto(y) - alto(serie[k - 1])))} por primera vez`}{acumula && y.acumulada.cifra !== null && `, ${cifraEnTexto(i, y.acumulada.cifra)} en total`}</p>
         {acumula && <ul className="leyenda"><li><i className="muestra tramo__nuevo" />{DEL_PASO[paso]}</li><li><i className="muestra tramo__antes" />Antes</li></ul>}{sinFecha > 0 && <p>{contar(sinFecha, w.uno || "registro", w.varios || "registros")} sin fecha, solo en el total</p>}</figcaption>
     </figure>
   );

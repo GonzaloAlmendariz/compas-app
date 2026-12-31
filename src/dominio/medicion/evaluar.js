@@ -4,7 +4,7 @@
 // no correspondía no se cumple. Una condición sobre un dato que falta queda sin resolver, no en falso.
 import { limitesPuntos, puntosDe } from "./puntos.js";
 import { tiempo } from "./fechas.js";
-import { cifraEnTexto, esTiempo, origenesDe, porCondiciones, esConteo, esTotal, conOpciones, pesoDe, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
+import { sinRepetir, cifraEnTexto, esTiempo, origenesDe, porCondiciones, esConteo, esTotal, conOpciones, pesoDe, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
 
 const FALTA = { estado: "falta" }, NO = { estado: "no" };
 const operar = (op, a, b) => (op === "div" ? a / b : op === "por" ? a * b : op === "mas" ? a + b : a - b);
@@ -83,20 +83,22 @@ export function limites(e, r, id) {
   return t.some(Number.isNaN) ? [-Infinity, Infinity] : [Math.min(...t), Math.max(...t)];
 }
 
+/** No se busca en la fuente: se calcula, o viene de otra base por un código que sí se busca. */
+const derivada = (v) => v?.clase === "calculada" || Boolean(v?.base);
 /** Una fuente aporta a un indicador si trae todas sus preguntas. */
-export function aporta(e, f, i, pide = necesarias(e, i)) { return [...pide].every((id) => variableDe(e, id)?.clase === "calculada" || trae(f, id)); }
+export function aporta(e, f, i, pide = necesarias(e, i)) { return [...pide].every((id) => derivada(variableDe(e, id)) || trae(f, id)); }
 
 /** De qué registro sale un dato: el mismo, o el de otra fuente que trae esa pregunta del mismo caso. */
 export const origenDe = (r, id) => r.aportes?.[id] ?? r;
 export const traeRegistro = (r, id) => trae(r.fuente, id) || Boolean(r.aportes?.[id]);
 /** Un registro aporta a un indicador si entre su fuente y las que lo completan traen todas las preguntas. */
-export function aportaRegistro(e, r, i, pide = necesarias(e, i)) { return [...pide].every((id) => variableDe(e, id)?.clase === "calculada" || traeRegistro(r, id)); }
+export function aportaRegistro(e, r, i, pide = necesarias(e, i)) { return [...pide].every((id) => derivada(variableDe(e, id)) || traeRegistro(r, id)); }
 
 /** "suma" | "no" | "fuera" | "revisar" | "valor". Lo que hace un registro en un indicador. */
 export function papel(e, r, i) {
   const b = entra(e, r, i);
   if (b === false) return "fuera";
-  if (porCondiciones(i)) { const s = suma(e, r, i); return b === null || s === null ? "revisar" : s ? "suma" : "no"; }
+  if (porCondiciones(i)) { const s = suma(e, r, i); return b === null || s === null || (s && sinRepetir(i) && valorDe(e, r, i.distintos).estado !== "dato") ? "revisar" : s ? "suma" : "no"; }
   const x = [i.num, ...(i.tipo === "razon" ? [i.den] : [])].map((id) => valorDe(e, r, id).estado);
   return x.includes("no") ? "fuera" : b === null || x.includes("falta") ? "revisar" : "valor";
 }
