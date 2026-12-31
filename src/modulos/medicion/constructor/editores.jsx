@@ -63,7 +63,7 @@ export function EditorIndicador({ e, i, orden, acciones: a }) {
     <Frase e={e} i={i} acciones={a} />
     <ResultadoDelIndicador e={e} i={i} orden={orden} />
     <Campo rotulo="Origen de la definición"><select value={i.origen} onChange={(x) => poner({ origen: x.target.value })}>{ORIGENES.map((o) => <option key={o}>{o}</option>)}</select></Campo>
-    <div className="linea linea--campos"><Campo rotulo="Meta"><CampoNumero valor={i.meta} alCambiar={(n) => poner({ meta: i.tipo === "porcentaje" && n > 100 ? null : n })} unidad={esPct(i) ? "%" : ""} /></Campo>
+    <div className="linea linea--campos"><Campo rotulo="Meta"><CampoNumero valor={i.meta} maximo={i.tipo === "porcentaje" ? 100 : undefined} alCambiar={(n) => poner({ meta: n })} unidad={esPct(i) ? "%" : ""} /></Campo>
       <Campo rotulo="Sentido de la meta"><select value={i.sentido ?? "sube"} onChange={(x) => poner({ sentido: x.target.value })}><option value="sube">o más</option><option value="baja">o menos</option></select></Campo></div>
     <NombreEnBase key={i.id} e={e} x={i} rotulo="Columna en la base" renombrar={(id) => a.renombrarIndicador(i.id, id)} />
     <div className="editor__pie"><Boton tipo="enlace" icono={Copy} onClick={() => a.duplicarIndicador(i.id)}>Duplicar</Boton><Boton tipo="enlace" icono={Trash2} onClick={() => a.retirarIndicador(i)}>Retirar indicador</Boton></div>

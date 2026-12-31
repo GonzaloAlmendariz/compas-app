@@ -81,6 +81,7 @@ input:read-only { background: var(--superficie-2); border-color: var(--superfici
 .numero { display: flex; align-items: center; gap: var(--e-2); }
 .numero input { width: 84px; text-align: right; }
 .numero span { color: var(--tinta-3); }
+.numero:has(.campo__nota) { flex-wrap: wrap; } .numero .campo__nota { flex-basis: 100%; color: var(--bajo); font-weight: 500; }
 .buscar { position: relative; flex: 0 1 320px; }
 .buscar svg { position: absolute; left: var(--e-3); top: 50%; translate: 0 -50%; color: var(--tinta-3); }
 .buscar input { padding-left: 36px; }

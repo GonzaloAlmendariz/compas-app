@@ -4,9 +4,11 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
 import { strToU8, zipSync } from "fflate";
-import { emparejar } from "../src/datos/fuentes.js";
+import { emparejar, medicionDelTexto, yaCargados } from "../src/datos/fuentes.js";
 import { DE_BLOQUE, filaDeEncabezado, nombresDe, tablaDesde } from "../src/datos/hojas.js";
 import { leerArchivo } from "../src/datos/kobo.js";
+import { opcionesDe, proponerColumnas } from "../src/dominio/medicion/desde-hoja.js";
+import { diceSinDato, leer } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO as E } from "../src/ejemplo/estudio.js";
 
 const FILAS = [["Programa de agua, consolidado"], [], ["N°", "Hogar", "", "Consumo"], ["", "Código", "Integrantes", "Litros", "Tratamiento"], ["REGIÓN RIBERA"], [1, "H-021", 3, 40, "Hierve"], [2, "H-022", 4, "60 lts", "Clora"], ["Subtotal", "", 7, 100], ["Región: Ladera"], [3, "H-023", 5, 50, "No"], [4, "H-024", "", "", ""], ["TOTAL", "", 12, 150], [], ["Fuente: elaboración propia del programa"]];
@@ -28,3 +30,23 @@ test("hojas: lee un archivo de LibreOffice con celdas repetidas, combinadas, fec
   assert.deepEqual(leerArchivo("a.ods", zipSync({ "content.xml": strToU8(xml) })), [{ nombre: "Hoja1", filas: [["Región", "Código", "Fecha", "Litros"], ["Ribera", "H-001", "2026-03-01", 40.5], ["Ribera", "H-002"]] }]);
   assert.throws(() => leerArchivo("a.ods", new Uint8Array([1, 2, 3])), /LibreOffice/);
 });
+test("hojas: si los títulos dicen de qué tratan, la columna toma ese nombre", () => {
+  const con = (a, b) => tablaDesde({ nombre: "x", filas: [["N°", "Código", "Agua"], [a], [1, "E-1", "Sí"], [2, "E-2", "S/D"], [b], [3, "E-3", "No"], [4, "E-4", "-"]] }, 0).filas.map((f) => f.at(-1));
+  assert.deepEqual(con("DISTRITO: EL CARMEN", "Distrito : Los Olivos"), ["Distrito", "EL CARMEN", "EL CARMEN", "Los Olivos", "Los Olivos"]);
+  assert.deepEqual(con("PROVINCIA NORTE", "PROVINCIA SUR"), ["Provincia", "NORTE", "NORTE", "SUR", "SUR"]);
+  assert.deepEqual(con("SAN PEDRO", "SAN JUAN")[0], DE_BLOQUE); // "San" no dice de qué trata
+});
+test("lectura: lo que se anota cuando falta el dato se propone como sin dato, y no es una respuesta del estándar", () => {
+  for (const x of ["S/D", "s.d.", "-", "Sin información", "N.D.", "s/i"]) assert.equal(diceSinDato(x), true, x);
+  for (const x of ["Sí", "SI", "No", "N/A", "No aplica", "No responde", "0", "Sur"]) assert.equal(diceSinDato(x), false, x);
+  const v = { clase: "opciones", opciones: [{ valor: "si", rotulo: "Sí" }] }; assert.equal(leer(v, "S/D").propuesta.valor, null); assert.equal(leer({ clase: "entero", minimo: 0, maximo: 9 }, "-").propuesta.valor, null);
+  assert.deepEqual(leer({ clase: "opciones", opciones: [{ valor: "sd", rotulo: "S/D" }] }, "S/D"), { valor: "sd" }); // si el estándar la tiene como respuesta, vale
+  const c = proponerColumnas({ filas: [["Código", "Agua"], ["E-1", "Sí"], ["E-2", "S/D"], ["E-3", "No"], ["E-4", "-"], ["E-5", "No"], ["E-6", "Sí"]] }); assert.deepEqual(c[1].opciones.toSorted(), ["No", "Sí"]);
+});
+test("fuentes: la medición sale del nombre del archivo, y los casos ya cargados se avisan", () => {
+  assert.deepEqual(["escuelas_cierre.xlsx", "Línea de base 2026.csv", "base de hogares.xlsx", "línea base y cierre.xlsx", "Seguimiento-2.ods"].map((x) => medicionDelTexto(x)), ["cierre", "base", "", "", "seguimiento"]);
+  assert.equal(medicionDelTexto("hoja.xlsx", "", "ENCUESTA DE LÍNEA BASE"), "base");
+  const f = E.fuentes.find((x) => x.medicion === "base"), hoja = { filas: [["Código", "Tratamiento"], ...f.filas.slice(0, 3).map((x) => [x.h_codigo, "No"]), ["H-999", "No"]] }, col = { h_codigo: 0, h_tratamiento: 1 };
+  assert.deepEqual(yaCargados(E, hoja, col, "base"), { n: 3, total: 4 }); assert.equal(yaCargados(E, hoja, { h_codigo: 0 }, "base").n, 0); // sin preguntas en común, las fuentes se completan
+});
+test("propuesta de estándar: la respuesta conserva su tilde aunque la mayoría la omita", () => { assert.equal(opcionesDe(["Si", "Si", "SI", "Sí", "No"])[0].rotulo, "Sí"); });

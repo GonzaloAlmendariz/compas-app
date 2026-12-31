@@ -27,6 +27,13 @@ export function filaDeEncabezado(e, filas) {
 }
 
 export const DE_BLOQUE = "Título de cada bloque";
+const LUGAR = /^(region|provincia|distrito|comunidad|localidad|zona|sede|barrio|sector|cuenca|municipio|red|ugel|institucion|escuela|grupo)$/;
+/** "DISTRITO: El Carmen" y "DISTRITO: Los Olivos" dicen de qué trata el título: { nombre: "Distrito", valor: (t) => "El Carmen" } */
+function deQueTrata(titulos) {
+  const partir = (t) => { const x = /^([^:]{3,40}?)\s*:\s*(\S.*)$/.exec(limpio(t)) ?? /^(\S+)\s+(\S.*)$/.exec(limpio(t)); return x && (limpio(t).includes(":") || LUGAR.test(clave(x[1]))) ? [x[1], x[2]] : null; };
+  const p = titulos.map(partir), k = p[0] && clave(p[0][0]);
+  return p.length > 1 && p.every((x) => x && clave(x[0]) === k) ? { nombre: p[0][0].charAt(0).toUpperCase() + p[0][0].slice(1).toLowerCase(), valor: (t) => partir(t)[1] } : null;
+}
 /** Un reporte por bloques pone "REGIÓN RIBERA" en una fila sola y debajo sus registros. Ese título pasa a una columna. Devuelve null si la tabla no está armada así. */
 function porBloques(cuerpo, quita) {
   const solo = (f) => (llenas(f) === 1 ? f.findIndex((x) => limpio(x)) : -1), j = cuerpo.length ? solo(cuerpo[0]) : -1, titulo = (f) => solo(f) === j && typeof f[j] === "string" && !/\d/.test(f[j]) && limpio(f[j]).length > 2 && !TOTAL.test(clave(f[j]));
@@ -34,9 +41,10 @@ function porBloques(cuerpo, quita) {
   const datos = cuerpo.filter((f) => llenas(f) > 1 && !TOTAL.test(clave(f.find((x) => limpio(x))))), con = datos.filter((f) => limpio(f[j]));
   if (datos.length < 2 || con.filter((f) => /\d/.test(limpio(f[j]))).length < con.length / 2) return null; // si esa columna guarda nombres, una fila sola puede ser un registro incompleto
   const nombre = (t) => { const k = clave(t), q = quita.find((x) => k.startsWith(`${x} `) || k.startsWith(`${x}:`)); return limpio(q ? limpio(t).slice(q.length).replace(/^\s*[:\-]\s*/, "") : t); };
-  let actual = "", bloques = 0; const filas = [];
-  cuerpo.forEach((f, i) => { if (titulo(f) && cuerpo[i + 1] && !TOTAL.test(clave(cuerpo[i + 1].find((x) => limpio(x))))) { actual = nombre(f[j]); bloques++; } else filas.push([f, actual]); });
-  return { filas, bloques };
+  const abre = (f, i) => titulo(f) && cuerpo[i + 1] && !TOTAL.test(clave(cuerpo[i + 1].find((x) => limpio(x)))), titulos = cuerpo.filter(abre).map((f) => f[j]), tema = titulos.some((t) => nombre(t) !== limpio(t)) ? null : deQueTrata(titulos);
+  let actual = ""; const filas = [];
+  cuerpo.forEach((f, i) => { if (abre(f, i)) actual = tema ? tema.valor(f[j]) : nombre(f[j]); else filas.push([f, actual]); });
+  return { filas, bloques: titulos.length, columna: tema?.nombre ?? DE_BLOQUE };
 }
 
 /** Tabla desde su encabezado. Las columnas sin nombre toman su letra. nombres: los de las variables, para leer "Región Ribera" como "Ribera". */
@@ -48,7 +56,7 @@ export function tablaDesde(hoja, fila, { sinTotales = true, corte = null, nombre
   // Con dos niveles de encabezado, "Hombres" bajo "Docentes" y "Hombres" bajo "Alumnos" se distinguen por el de arriba
   const conSuperior = (j) => { const t = propio(j); if (!repetidos.has(t) || llenas(arriba) < 2) return t; let k = j; while (k >= 0 && !limpio(arriba[k])) k--; return k >= 0 && limpio(arriba[k]) !== t ? `${limpio(arriba[k])}, ${t}` : t; };
   const vistos = new Map(), cab = Array.from({ length: n }, (_, j) => {
-    const t = (bloques && j === m ? DE_BLOQUE : "") || conSuperior(j) || (conDatos(j) ? `Columna ${letra(j)}` : "");
+    const t = (bloques && j === m ? bloques.columna : "") || conSuperior(j) || (conDatos(j) ? `Columna ${letra(j)}` : "");
     const veces = (vistos.get(t) ?? 0) + 1; vistos.set(t, veces);
     return t && veces > 1 ? `${t} (columna ${letra(j)})` : t; // dos encabezados iguales se distinguen por su columna
   });

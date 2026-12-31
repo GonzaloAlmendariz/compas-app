@@ -1,7 +1,7 @@
 import { FileUp } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { armarFuente, nombreDeArchivo } from "../../datos/fuentes.js";
+import { armarFuente, medicionDelTexto, nombreDeArchivo } from "../../datos/fuentes.js";
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { CLASE_COLUMNA, faltaEnColumnas, proponerColumnas, variablesDesde } from "../../dominio/medicion/desde-hoja.js";
@@ -19,7 +19,7 @@ function conHoja(p, iHoja, fila, corte = null) {
 async function leerPrevia(e, f) {
   const hojas = conHojasUnidas(e, hojasConDatos(leerArchivo(f.name, new Uint8Array(await f.arrayBuffer()))));
   if (!hojas.length) throw new Error("El archivo no tiene registros");
-  const i = hojaDelEstandar({ ...e, variables: [] }, hojas), p = conHoja({ archivo: f.name, hojas, medicion: "base", uno: "", varios: "" }, i, filaDeEncabezado(e, hojas[i].filas)), corte = corteDeMedicion(p.hoja.partes, MEDICIONES);
+  const i = hojaDelEstandar({ ...e, variables: [] }, hojas), fila = filaDeEncabezado(e, hojas[i].filas), p = conHoja({ archivo: f.name, hojas, medicion: medicionDelTexto(f.name, ...hojas[i].filas.slice(0, fila).flat()) || "base", uno: "", varios: "" }, i, fila), corte = corteDeMedicion(p.hoja.partes, MEDICIONES);
   return corte ? conHoja(p, i, p.fila, corte) : p;
 }
 

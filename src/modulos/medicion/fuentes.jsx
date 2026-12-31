@@ -3,7 +3,7 @@ import { porResolver, unionesDe } from "../../dominio/medicion/ordenar.js";
 import { FileUp, Keyboard, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { armarFuente, emparejar, faltaParaCargar, hojaPrincipal, nombreDeArchivo, proponerFijos } from "../../datos/fuentes.js";
+import { armarFuente, emparejar, faltaParaCargar, hojaPrincipal, medicionDelTexto, nombreDeArchivo, proponerFijos, yaCargados } from "../../datos/fuentes.js";
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, tablaDesde } from "../../datos/hojas.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { esConsulta } from "../../datos/consulta.js";
@@ -48,7 +48,11 @@ async function leerPrevia(e, f, reemplaza) {
   hojaPrincipal(hojas); // rechaza un archivo vacío
   const utiles = conHojasUnidas(e, hojasConDatos(hojas)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
   const antes = e.fuentes.find((x) => x.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p.hoja.partes, MEDICIONES);
-  return corte ? conParte(e, p, corte) : p;
+  if (corte) return conParte(e, p, corte);
+  if (reemplaza || q) return p;
+  // El nombre o el título suelen decir la medición. Si no, y sus casos ya están cargados con las mismas preguntas, la elige la persona
+  const dicha = medicionDelTexto(f.name, ...utiles[i].filas.slice(0, fila).flat()), ya = dicha || !p.medicion ? { n: 0 } : yaCargados(e, p.hoja, p.columnas, p.medicion);
+  return { ...p, medicion: dicha || (ya.n > ya.total / 2 ? "" : p.medicion), porMedicion: Boolean(dicha) };
 }
 const medicionDe = (valor) => MEDICIONES.find((m) => clave(m.nombre) === clave(valor) || m.id === clave(valor))?.id;
 /** Carga solo una parte de las filas. El nombre y la medición siguen a esa parte. */
@@ -153,6 +157,8 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola
   const ajustar = (h, f, t) => poner(conTabla(e, previa, h, f, t, h === previa.iHoja && f === previa.fila ? previa.corte : null)), falta = reemplazo ? faltaParaCargar({ ...e, fuentes: [] }, previa.columnas, reemplazo.f.nombre, reemplazo.f.medicion, previa.fijos) : faltaParaCargar(e, previa.columnas, previa.nombre, previa.medicion, previa.fijos);
   const emparejadas = new Set(Object.values(previa.columnas)), partes = previa.hoja.partes.filter((p) => p.columna === previa.corte?.columna || !emparejadas.has(previa.hoja.filas[0].indexOf(p.columna)));
   const enFormulario = new Set(preguntasDe(e).map((v) => v.id)), quedan = previa.corte ? (previa.hoja.partes.find((p) => p.columna === previa.corte.columna)?.valores ?? []).filter((v) => v !== previa.corte.valor && !previa.hechas?.includes(v)) : [];
+  const donde = reemplazo ? "" : previa.medicion || MEDICIONES.find((m) => e.fuentes.some((f) => f.medicion === m.id))?.id, ya = useMemo(() => (donde ? yaCargados(e, previa.hoja, previa.columnas, donde) : { n: 0 }), [e, previa.hoja, previa.columnas, donde]);
+  const deMedicion = ya.n ? `${ya.n} de ${contar(ya.total, e.uno || "registro", e.varios || "registros")} ya ${ya.n === 1 ? "está" : "están"} en ${nombreMedicion(donde).toLowerCase()}` : previa.porMedicion && medicionDelTexto(previa.archivo, ...hoja.filas.slice(0, previa.fila).flat()) === previa.medicion ? "Propuesta por el nombre o el título" : undefined;
   const nombreFila = (f, i) => `Fila ${i + 1}: ${f.map(limpio).filter(Boolean).slice(0, 4).join(", ").slice(0, 60) || "vacía"}`;
   return (
     <div className="previa" ref={caja} tabIndex={-1} role="region" aria-label="Vista previa de la fuente">
@@ -160,7 +166,7 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola
       {!reemplazo && <div className="rejilla rejilla--justa">
         {libres.length > 0 && <Campo rotulo="Fuente prevista" nota={previa.propuesto && previa.propuesto === previa.pedido ? "Propuesta por el nombre del archivo" : undefined}><select value={previa.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner(conParteDe(q, { ...previa, propuesto: "", pedido: "", ...(q && dePedido(q)) })); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}{q.responsable && `, ${q.responsable}`}</option>)}</select></Campo>}
         <Campo rotulo="Nombre de la fuente"><input type="text" value={previa.nombre} onChange={(x) => poner({ ...previa, nombre: x.target.value })} /></Campo>
-        <Campo rotulo="Medición de la fuente"><select value={previa.medicion} onChange={(x) => poner({ ...previa, medicion: x.target.value })}>{!previa.medicion && <option value="">Elegir</option>}{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
+        <Campo rotulo="Medición de la fuente" nota={deMedicion}><select value={previa.medicion} onChange={(x) => poner({ ...previa, medicion: x.target.value })}>{!previa.medicion && <option value="">Elegir</option>}{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
         <Campo rotulo="Preguntas de los indicadores"><select value={previa.pregunta} onChange={(x) => poner({ ...previa, pregunta: x.target.value })}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
       </div>}
       <div className="rejilla rejilla--justa rejilla--ancha">

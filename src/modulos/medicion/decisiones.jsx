@@ -72,10 +72,10 @@ export const Firma = ({ d, children }) => <span>{children}<small className="firm
 
 function Lectura({ l, decidir, uno, separar, alcance, conVariable }) {
   const v = l.variable, p = l.propuesta, opciones = v.clase === "opciones";
-  const [valor, poner] = useSesion(`lectura.${l.clave}`, p ? String(p.valor) : ""), [motivo, escribir] = useSesion(`motivo.${l.clave}`, ""), [error, ponerError] = useState("");
-  const igual = p && valor === String(p.valor), nombre = l.crudo ? `"${l.crudo}"` : "espacio en blanco";
+  const [valor, poner] = useSesion(`lectura.${l.clave}`, p ? p.valor === null ? SIN_DATO : String(p.valor) : ""), [motivo, escribir] = useSesion(`motivo.${l.clave}`, ""), [error, ponerError] = useState("");
+  const igual = p && valor === (p.valor === null ? SIN_DATO : String(p.valor)), nombre = l.crudo ? `"${l.crudo}"` : "espacio en blanco";
   const falta = !valor ? "Falta el valor" : !igual && !motivo.trim() ? "Falta el motivo" : "";
-  const guardar = () => { if (valor === SIN_DATO) return decidir(l, null, motivo.trim()); const r = valorDecidido(v, valor); if (r.error) return ponerError(r.error); decidir(l, r.valor, igual ? p.motivo : motivo.trim()); };
+  const guardar = () => { if (valor === SIN_DATO) return decidir(l, null, igual ? p.motivo : motivo.trim()); const r = valorDecidido(v, valor); if (r.error) return ponerError(r.error); decidir(l, r.valor, igual ? p.motivo : motivo.trim()); };
   const donde = l.registros.length === 1 ? `${l.registros[0].codigo ?? `Registro ${l.registros[0].fila + 1}`}, ${l.fuente.nombre}` : `${contar(l.registros.length, uno.uno, uno.varios)}, ${l.fuente.nombre}`;
   return (
     <li className="lectura" data-pendiente data-ayuda="lectura" tabIndex={-1}>
