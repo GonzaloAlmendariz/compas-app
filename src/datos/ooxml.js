@@ -49,18 +49,18 @@ const L = (i) => String.fromCharCode(65 + i);
 export function coloresDeRespuestas(partes) {
   const si = [COLOR.fuerte, COLOR.marca2, COLOR.marca3, "7B84F0", "D0D7FE"], no = [COLOR.no, "A2A6B8", "BFC3D2", "7D8296"];
   let i = 0, j = 0;
-  return partes.map((p) => (p.suma ? si[i++ % si.length] : no[j++ % no.length]));
+  return partes.map((p) => p.tono ?? (p.suma ? si[i++ % si.length] : no[j++ % no.length]));
 }
 const claro = (c) => ![COLOR.fuerte, COLOR.marca2, "7D8296"].includes(c);
 
 /** Una barra de 100 % por medición, con el porcentaje de cada respuesta. */
-export function graficoRespuestas(dist, t = 9) {
+export function graficoRespuestas(dist, t = 9, primera = "Medición") {
   const op = dist[0].partes, tonos = coloresDeRespuestas(op), cats = dist.map((d) => d.nombre), n = cats.length;
   const series = op.map((o, i) => {
     const xs = dist.map((d) => v1(d.partes[i].pct));
     return `<c:ser>${serie(i, L(i + 1), o.rotulo)}<c:spPr>${relleno(tonos[i])}<a:ln w="19050">${relleno("FFFFFF")}</a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x, k) => (x === "" || x < 6 ? `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>` : "")).join("")}<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, claro(tonos[i]) ? COLOR.tinta : "FFFFFF")}<c:dLblPos val="ctr"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(i + 1), n), xs)}</c:val></c:ser>`;
   }).join("");
-  return { clase: "respuestas", t, tonos, filas: [["Medición", ...op.map((o) => o.rotulo)], ...dist.map((d) => [d.nombre, ...d.partes.map((x) => v1(x.pct))])],
+  return { clase: "respuestas", t, tonos, filas: [[primera, ...op.map((o) => o.rotulo)], ...dist.map((d) => [d.nombre, ...d.partes.map((x) => v1(x.pct))])],
     xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="percentStacked"/><c:varyColors val="0"/>${series}<c:gapWidth val="35"/><c:overlap val="100"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: 1, unidad: 1 })}`, `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra(t, COLOR.tinta2)}</c:legend>`) };
 }
 
@@ -97,4 +97,12 @@ export function graficoEvolucion(mediciones, meta, unir = true, t = 9) {
   const s = `<c:ser>${serie(0, "B", "Cifra")}<c:spPr>${unir ? `<a:ln w="28575" cap="rnd">${relleno(COLOR.marca)}<a:round/></a:ln>` : "<a:ln><a:noFill/></a:ln>"}</c:spPr><c:marker><c:symbol val="circle"/><c:size val="9"/><c:spPr>${relleno(COLOR.marca)}<a:ln w="9525">${relleno("FFFFFF")}</a:ln></c:spPr></c:marker><c:dLbls>${etiqueta}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col("B", n), xs)}</c:val><c:smooth val="0"/></c:ser>`;
   return { clase: "evolucion", t, unir, meta: linea ? meta : null, filas: [["Medición", "Cifra", ...(linea ? ["Meta"] : [])], ...cats.map((c, i) => [c, xs[i], ...(linea ? [meta] : [])])],
     xml: area(`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${s}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${linea ? lineaMeta(1, n, cats, meta) : ""}${ejeC(1, 2, "b", t)}${ejeV(2, 1, "l", t - 1, { unidad: 50, max: 112 })}`) };
+}
+
+/** Barras horizontales de 0 a 100, en el orden recibido. @param filas [[nombre, valor]] */
+export function graficoBarras(filas, primera, medida, t = 9) {
+  const n = filas.length, xs = filas.map((f) => v1(f[1])), cats = filas.map((f) => f[0]), caja = '<c:layout><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="0.44"/><c:y val="0.02"/><c:w val="0.54"/><c:h val="0.96"/></c:manualLayout></c:layout>';
+  const s = `<c:ser>${serie(0, "B", medida)}<c:spPr>${relleno(COLOR.marca)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls><c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, COLOR.tinta, 1)}<c:dLblPos val="outEnd"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col("B", n), xs)}</c:val></c:ser>`;
+  return { clase: "barras", t, filas: [[primera, medida], ...cats.map((c, i) => [c, xs[i]])],
+    xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/><c:varyColors val="0"/>${s}<c:gapWidth val="70"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: 112 })}`, "", caja) };
 }

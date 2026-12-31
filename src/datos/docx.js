@@ -5,22 +5,23 @@ import { TEXTOS } from "../dominio/medicion/informe.js";
 import { logoEn, temaDe } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, esc, imagen, graficoEvolucion, graficoPuntos, graficoRespuestas, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
-const W = `${NS}/wordprocessingml/2006/main`, ANCHO = 9638; // 17 cm en veinteavos de punto
+const W = `${NS}/wordprocessingml/2006/main`;
+export const ANCHO = 9638; // 17 cm en veinteavos de punto
 const CORTO = 4, LARGO = 10; // categorías que caben en media página y en una línea
 const pc = (x) => (x === null ? "Sin dato" : `${redondear(x, 1).toFixed(1)}\u00a0%`), signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${redondear(Math.abs(x), 1).toFixed(1)}`;
-const r = (t, { b, c, s, i } = {}) => `<w:r><w:rPr>${b ? "<w:b/>" : ""}${i ? "<w:i/>" : ""}${c ? `<w:color w:val="${c}"/>` : ""}${s ? `<w:sz w:val="${s * 2}"/><w:szCs w:val="${s * 2}"/>` : ""}</w:rPr>${String(t).split("\n").map((x, k) => `${k ? "<w:br/>" : ""}<w:t xml:space="preserve">${esc(x)}</w:t>`).join("")}</w:r>`;
-const p = (dentro, { estilo, antes, despues, junto, lista, lado } = {}) => `<w:p><w:pPr>${estilo ? `<w:pStyle w:val="${estilo}"/>` : ""}${junto ? "<w:keepNext/>" : ""}${lista ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : ""}${antes !== undefined || despues !== undefined ? `<w:spacing${antes !== undefined ? ` w:before="${antes}"` : ""}${despues !== undefined ? ` w:after="${despues}"` : ""}/>` : ""}${lado ? `<w:jc w:val="${lado}"/>` : ""}</w:pPr>${typeof dentro === "string" && dentro.startsWith("<w:") ? dentro : r(dentro)}</w:p>`;
-const h1 = (t) => p(r(t), { estilo: "Ttulo1" }), h2 = (t) => p(r(t), { estilo: "Ttulo2" });
+export const r = (t, { b, c, s, i } = {}) => `<w:r><w:rPr>${b ? "<w:b/>" : ""}${i ? "<w:i/>" : ""}${c ? `<w:color w:val="${c}"/>` : ""}${s ? `<w:sz w:val="${s * 2}"/><w:szCs w:val="${s * 2}"/>` : ""}</w:rPr>${String(t).split("\n").map((x, k) => `${k ? "<w:br/>" : ""}<w:t xml:space="preserve">${esc(x)}</w:t>`).join("")}</w:r>`;
+export const p = (dentro, { estilo, antes, despues, junto, lista, lado } = {}) => `<w:p><w:pPr>${estilo ? `<w:pStyle w:val="${estilo}"/>` : ""}${junto ? "<w:keepNext/>" : ""}${lista ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : ""}${antes !== undefined || despues !== undefined ? `<w:spacing${antes !== undefined ? ` w:before="${antes}"` : ""}${despues !== undefined ? ` w:after="${despues}"` : ""}/>` : ""}${lado ? `<w:jc w:val="${lado}"/>` : ""}</w:pPr>${typeof dentro === "string" && dentro.startsWith("<w:") ? dentro : r(dentro)}</w:p>`;
+export const h1 = (t) => p(r(t), { estilo: "Ttulo1" }), h2 = (t) => p(r(t), { estilo: "Ttulo2" });
 /** Logo de la organización, o nada. Medidas en centímetros */
 const logo = (m, ancho, alto, despues) => {
   const l = logoEn(m.aspecto, ancho, alto); if (!l) return "";
   const cx = Math.round(l.ancho * 360000), cy = Math.round(l.alto * 360000);
   return `<w:p><w:pPr><w:spacing w:after="${despues}"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="900" name="Logo" descr="Logo de la organización"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="${NS}/drawingml/2006/picture"><pic:pic xmlns:pic="${NS}/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="900" name="Logo"/><pic:cNvPicPr/></pic:nvPicPr>${imagen("rIdLogo", cx, cy, "pic")}</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
 };
-const salto = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+export const salto = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
 
 /** celdas: contenido ya armado o texto. lineas: raya entre filas. fondo: color de toda la tabla */
-function tabla(anchos, filas, { lineas = 1, cabeza = 0, fondo, margen = 0, alto = 90 } = {}) {
+export function tabla(anchos, filas, { lineas = 1, cabeza = 0, fondo, margen = 0, alto = 90 } = {}) {
   const raya = `<w:${"insideH"} w:val="single" w:sz="4" w:space="0" w:color="${C.linea}"/>`;
   return `<w:tbl><w:tblPr><w:tblW w:w="${anchos.reduce((a, b) => a + b, 0)}" w:type="dxa"/>${lineas ? `<w:tblBorders>${raya}<w:insideV w:val="nil"/></w:tblBorders>`.replace("<w:insideH", `<w:bottom w:val="single" w:sz="4" w:space="0" w:color="${C.linea}"/><w:insideH`) : ""}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${alto}" w:type="dxa"/><w:left w:w="${margen}" w:type="dxa"/><w:bottom w:w="${alto}" w:type="dxa"/><w:right w:w="${margen || 140}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${anchos.map((a) => `<w:gridCol w:w="${a}"/>`).join("")}</w:tblGrid>${filas.map((f, k) => `<w:tr><w:trPr><w:cantSplit/>${cabeza && !k ? "<w:tblHeader/>" : ""}</w:trPr>${f.map((x, i) => `<w:tc><w:tcPr><w:tcW w:w="${anchos[i]}" w:type="dxa"/>${fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${fondo}"/>` : ""}</w:tcPr>${String(x).startsWith("<w:p>") ? x : p(r(x, cabeza && !k ? { c: C.tinta3, s: 9 } : { s: 9.5 }), { despues: 0 })}</w:tc>`).join("")}</w:tr>`).join("")}</w:tbl>`;
 }
@@ -44,21 +45,30 @@ export function resumenDe(m) {
     pie: [["Cuenta", m.cuenta], ["Por revisar", pend], ...(m.comparacion ? [["Comparación", NIVEL[m.comparacion.nivel]]] : [])] };
 }
 
+/** Lista de gráficos de un documento y la función que los dibuja y los apunta en ella. */
+export function lienzo() {
+  const graficos = [];
+  const grafico = (g, alto, texto, ancho = 17) => { graficos.push(g); const n = graficos.length; return `<w:p><w:pPr><w:keepNext/><w:spacing w:after="60"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${Math.round(ancho * 360000)}" cy="${Math.round(alto * 360000)}"/><wp:docPr id="${n}" name="Gráfico ${n}" descr="${esc(texto)}"/><wp:cNvGraphicFramePr/>${marcoGrafico(`rIdG${n}`)}</wp:inline></w:drawing></w:r></w:p>`; };
+  return { graficos, grafico };
+}
+/** Lugar de un texto que escribe el equipo. */
+export const pendiente = (nombre) => `<w:p><w:r><w:rPr><w:color w:val="${C.tinta2}"/><w:shd w:val="clear" w:color="auto" w:fill="F7ECCB"/></w:rPr><w:t>[Pendiente: ${esc(nombre)}]</w:t></w:r></w:p>`;
+/** Cifra principal y las que la acompañan, en una fila. */
+export const bloqueDeCifras = (cifras) => { const resto = cifras.length - 1; return tabla([ANCHO - resto * 2150, ...Array(resto).fill(2150)], [cifras.map((x, i) => cifra(...x, !i))], { lineas: 0, alto: 0 }); };
+
 /** Piezas comunes de los documentos. Los gráficos se apuntan en su lista en el orden en que se dibujan. */
 function piezas(m) {
-  const graficos = [], nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre];
-  const grafico = (g, alto, texto, ancho = 17) => { graficos.push(g); const n = graficos.length; return `<w:p><w:pPr><w:keepNext/><w:spacing w:after="60"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${Math.round(ancho * 360000)}" cy="${Math.round(alto * 360000)}"/><wp:docPr id="${n}" name="Gráfico ${n}" descr="${esc(texto)}"/><wp:cNvGraphicFramePr/>${marcoGrafico(`rIdG${n}`)}</wp:inline></w:drawing></w:r></w:p>`; };
-  const equipo = (id) => { const t = m.textos[id]; return t ? t.split(/\n+/).map((x) => p(r(x))).join("") : `<w:p><w:r><w:rPr><w:color w:val="${C.tinta2}"/><w:shd w:val="clear" w:color="auto" w:fill="F7ECCB"/></w:rPr><w:t>[Pendiente: ${esc(TEXTOS.find((x) => x.id === id).nombre.toLowerCase())}]</w:t></w:r></w:p>`; };
+  const { graficos, grafico } = lienzo(), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre];
+  const equipo = (id) => { const t = m.textos[id]; return t ? t.split(/\n+/).map((x) => p(r(x))).join("") : pendiente(TEXTOS.find((x) => x.id === id).nombre.toLowerCase()); };
   const muestra = (c) => r("\u25CF ", { c, s: 9 }), leyenda = p([...(m.dos ? [muestra(C.base), r(`${nombres[0]}    `, { c: C.tinta2, s: 9 })] : []), muestra(C.marca), r(nombres.at(-1), { c: C.tinta2, s: 9 }), ...(m.meta === null ? [] : [r(`    - - -  Meta ${m.meta}\u00a0%`, { c: C.tinta2, s: 9 })])].join(""), { antes: 240, despues: 0, junto: 1 });
   const { cifras, pie } = resumenDe(m);
-  const indicadores = cifras.map((x, i) => cifra(...x, !i)), resto = cifras.length - 1, wK = resto ? [ANCHO - resto * 2150, ...Array(resto).fill(2150)] : [ANCHO];
   const filasDeCruces = repartirCruces(m.cruces), cruce = (c, ancho) => h2(c.nombre) + grafico(graficoPuntos(c, nombres, m.meta, m.cambio !== null), 4, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + p(r(porBase(m, c), { c: C.tinta3, s: 8.5 }));
   const pieDatos = pie.map((x) => bloque(...x));
-  return { graficos, nombres, equipo, leyenda, filasDeCruces, cruce, cabecera: () => tabla(wK, [indicadores], { lineas: 0, alto: 0 }), evolucion: () => (m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null), 4, m.mediciones.map((x) => `${x.nombre}: ${pc(x.cifra)}`).join("; ")) + p(r(`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.meta}\u00a0%.`}`, { c: C.tinta3, s: 8.5 }))), respuestas: () => grafico(graficoRespuestas(m.distribucion), 1.5 + m.distribucion.length * 0.85, m.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + p(r(`Porcentaje de ${m.varios} con dato.`, { c: C.tinta3, s: 8.5 })), pie: () => tabla(Array(pieDatos.length).fill(Math.floor(ANCHO / pieDatos.length)), [pieDatos], { lineas: 0, fondo: C.suave, margen: 160, alto: 140 }) };
+  return { graficos, nombres, equipo, leyenda, filasDeCruces, cruce, cabecera: () => bloqueDeCifras(cifras), evolucion: () => (m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null), 4, m.mediciones.map((x) => `${x.nombre}: ${pc(x.cifra)}`).join("; ")) + p(r(`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.meta}\u00a0%.`}`, { c: C.tinta3, s: 8.5 }))), respuestas: () => grafico(graficoRespuestas(m.distribucion), 1.5 + m.distribucion.length * 0.85, m.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + p(r(`Porcentaje de ${m.varios} con dato.`, { c: C.tinta3, s: 8.5 })), pie: () => tabla(Array(pieDatos.length).fill(Math.floor(ANCHO / pieDatos.length)), [pieDatos], { lineas: 0, fondo: C.suave, margen: 160, alto: 140 }) };
 }
 
 const filaDe = (d, i) => { const f = d.filasDeCruces[i]; return f.length > 1 ? tabla([ANCHO / 2, ANCHO / 2], [f.map((c) => d.cruce(c, 8.1))], { lineas: 0, alto: 0 }) + p(r("", { s: 2 }), { despues: 0 }) : d.cruce(f[0], 17); };
-const nuevaPagina = (t) => `<w:p><w:pPr><w:pStyle w:val="Ttulo1"/><w:pageBreakBefore/><w:spacing w:before="0"/></w:pPr>${r(t)}</w:p>`;
+export const nuevaPagina = (t) => `<w:p><w:pPr><w:pStyle w:val="Ttulo1"/><w:pageBreakBefore/><w:spacing w:before="0"/></w:pPr>${r(t)}</w:p>`;
 
 const DECISIONES = 10; // las que más mueven la cifra
 const textoDecisiones = ({ decisiones: { conEfecto, total } }) => `${total === 1 ? "La única decisión sobre la respuesta mueve" : `${conEfecto.length} de ${total} decisiones sobre la respuesta ${conEfecto.length === 1 ? "mueve" : "mueven"}`} la cifra${conEfecto.length > DECISIONES ? `. Se muestran las ${DECISIONES} de mayor efecto` : ""}. La última columna es la cifra que habría si la decisión hubiera sido otra, de una en una.`;
@@ -90,11 +100,10 @@ export function escribirInforme(m, hoy) {
   const cuerpo = [
     logo(m, 7, 2.4, 0), p(r(m.tipo, { c: C.marca, b: 1, s: 12 }), { antes: m.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(m.estudio), { estilo: "Ttulo" }), p(r(m.indicador, { c: C.tinta2, s: 14 }), { despues: 900 }),
     ...(m.autor ? [p(r(m.autor, { s: 11 }), { despues: 40 })] : []), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(m.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
-    h1("Resumen ejecutivo"), p(m.oraciones.join(" ")), equipo("resumen"),
+    h1("Resumen ejecutivo"), p(m.oraciones.join(" ")), seguimiento, p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"),
     h1("Objetivos y alcance"), equipo("objetivos"),
     h1("Metodología"), h2("Indicador"), tabla([2200, ANCHO - 2200], m.definicion.map(([k, v]) => [p(r(k, { b: 1, s: 9.5 }), { despues: 0 }), k === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v])),
     h2("Fuentes"), fuentesDe(m), h2("Muestra y trabajo de campo"), equipo("campo"),
-    h1("Seguimiento del indicador"), seguimiento,
     nuevaPagina(m.indicador), d.cabecera(),
     d.evolucion(), h2(m.pregunta), d.respuestas(),
     ...(m.cruces.length ? [d.leyenda] : []), ...d.filasDeCruces.map((_, i) => filaDe(d, i)),
@@ -123,7 +132,7 @@ export function escribirResumen(m, hoy) {
   return documento(m, cuerpo, d.graficos);
 }
 
-function documento(m, cuerpo, graficos, portada) {
+export function documento(m, cuerpo, graficos, portada) {
   const estilo = (id, nombre, { s, b, c, antes, despues, nivel, base = "Normal" }) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nombre}"/><w:basedOn w:val="${base}"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="${antes}" w:after="${despues}" w:line="252" w:lineRule="auto"/>${nivel === undefined ? "" : `<w:outlineLvl w:val="${nivel}"/>`}</w:pPr><w:rPr>${b ? "<w:b/>" : ""}<w:color w:val="${c}"/><w:sz w:val="${s * 2}"/><w:szCs w:val="${s * 2}"/></w:rPr></w:style>`;
   const ns = `xmlns:w="${W}" xmlns:r="${REL}" xmlns:wp="${NS}/drawingml/2006/wordprocessingDrawing" xmlns:a="${NS}/drawingml/2006/main"`;
   const partes = {
