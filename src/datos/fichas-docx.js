@@ -9,7 +9,7 @@ import { COLOR as C, graficoBarras } from "./ooxml.js";
 
 const signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${redondear(Math.abs(x), 1).toFixed(1)}`;
 const conError = (m, v) => par(m, v) + (v?.intervalo ? `\n${intervaloEnTexto(m, v).replaceAll("\u00a0%", "")}` : "");
-const par = (m, v) => (v ? `${m.pc(v.cifra)}\n${m.base(v)}` : "Sin dato"), nombreDe = (m) => m.indicador + (m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : "");
+const par = (m, v) => (v ? `${m.pc(v.cifra)}\n${m.base(v)}` : "Sin dato"), nombreDe = (m) => m.indicador + (m.unidadAparte ? `\n${m.unidadAparte}` : "");
 const EN_FILA = 5; // indicadores que caben como columnas
 
 /** Tabla de una ficha. La primera fila es la cabecera. */
