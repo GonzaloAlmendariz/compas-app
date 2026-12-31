@@ -31587,7 +31587,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
         ".",
         sinAceptar > 0 && ` ${contar2(sinAceptar, "persona no aceptó participar y su registro", "personas no aceptaron participar y sus registros")} no ${sinAceptar === 1 ? "entra" : "entran"}.`,
         " Solo se guardan las columnas emparejadas.",
-        !reemplazo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`
+        !reemplazo && !externo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`
       ] }),
       !reemplazo && !externo && /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: "rejilla rejilla--justa", children: [
         libres.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Campo, { rotulo: "Fuente prevista", nota: previa.propuesto && previa.propuesto === previa.pedido ? "Propuesta por el nombre del archivo" : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("select", { value: previa.pedido, onChange: (x2) => {
