@@ -2,9 +2,11 @@
 //
 // registro   = { uuid, valores: { [columna]: valor }, enviado }
 // correccion = { uuid, columna, antes, valor, motivo, fecha }
+// periodos   = [{ id, nombre, desde }]: con ellos, cada persona tiene una evaluación por periodo. Ver periodos.js
 // decisiones = { repetidos: { [codigo|tipo]: uuid elegido }, homonimos: { [clave del par]: "distintas" } }
 import { evaluar, leerRespuesta, resultadoDe } from "./evaluar.js";
 import { criteriosDe } from "./ficha.js";
+import { ligar, periodoDe } from "./periodos.js";
 import { clave, fechaIso, limpio } from "./util.js";
 
 export const normalizarCodigo = (v) => limpio(v).toUpperCase().replace(/\s/g, "");
@@ -35,10 +37,10 @@ function identificar(ficha, registro, correcciones) {
 const masReciente = (a, b) => b.fecha.localeCompare(a.fecha) || String(b.enviado).localeCompare(String(a.enviado));
 
 /**
- * Lista final de evaluaciones, una por código y tipo de producción, y problemas encontrados.
+ * Lista final de evaluaciones, una por código, tipo de producción y periodo, y problemas encontrados.
  * @param hoy fecha AAAA-MM-DD, para reconocer fechas futuras
  */
-export function procesar(ficha, { registros, correcciones = [], decisiones = {} }, hoy) {
+export function procesar(ficha, { registros, correcciones = [], decisiones = {}, periodos = [] }, hoy) {
   const problemas = [];
   const unicos = [], porUuid = new Set();
   let copias = 0;
@@ -48,24 +50,26 @@ export function procesar(ficha, { registros, correcciones = [], decisiones = {} 
     unicos.push(identificar(ficha, r, correcciones));
   }
 
-  const grupos = new Map();
+  const grupos = new Map(), sinPeriodo = new Map(); // la clave de antes de definir los periodos, para no perder lo ya decidido
   for (const r of unicos) {
+    r.periodo = periodoDe(periodos, r.fecha)?.id ?? null;
     // Una evaluación por productor y tipo: quien cría animales y además cultiva tiene dos, y no son repetidas
-    const k = r.codigo ? `${r.codigo}|${clave(r.tipo)}` : `sin-codigo:${r.uuid}`;
+    const persona = `${r.codigo}|${clave(r.tipo)}`, k = !r.codigo ? `sin-codigo:${r.uuid}` : periodos.length ? `${persona}|${r.periodo ?? "sin"}` : persona;
+    sinPeriodo.set(k, persona);
     grupos.set(k, [...(grupos.get(k) ?? []), r]);
   }
 
   const productores = [];
   for (const [grupoId, grupo] of grupos) {
     grupo.sort(masReciente);
-    const elegido = grupo.find((r) => r.uuid === decisiones.repetidos?.[grupoId]);
-    const usado = elegido ?? grupo[0];
+    const elegido = [grupoId, sinPeriodo.get(grupoId)].map((k) => [k, grupo.find((r) => r.uuid === decisiones.repetidos?.[k])]).find(([, r]) => r);
+    const usado = elegido?.[1] ?? grupo[0];
     const tipo = ficha.catalogos.tipo.find((t) => t.rotulo === usado.tipo)?.valor ?? "";
     const evaluacion = evaluar(ficha, { tipo, respuestas: usado.valores });
     const productor = { ...usado, id: usado.uuid, registros: grupo, repetido: grupo.length > 1, evaluacion, resultado: resultadoDe(evaluacion), problemas: [] };
     const problema = (p) => { const x = { id: `${p.tipo}:${grupoId}:${p.columna ?? ""}`, productor: usado.uuid, ...p }; problemas.push(x); if (!x.resuelto) productor.problemas.push(x); };
 
-    if (grupo.length > 1) problema({ tipo: "repetido", grupo: grupoId, opciones: grupo, propuesto: grupo[0].uuid, usado: usado.uuid, resuelto: Boolean(elegido) });
+    if (grupo.length > 1) problema({ tipo: "repetido", grupo: grupoId, opciones: grupo, propuesto: grupo[0].uuid, usado: usado.uuid, decidido: elegido?.[0], resuelto: Boolean(elegido) });
     for (const [campo, nombre] of [["codigo", "código"], ["nombre", "nombre"], ["region", "región"]])
       if (!usado[campo]) problema({ tipo: "identificacion", campo, columna: ficha.campos[campo], texto: `Falta el ${nombre}`.replace("el región", "la región"), estado: "vacio" });
     if (evaluacion.sinBase === "tipo")
@@ -77,6 +81,8 @@ export function procesar(ficha, { registros, correcciones = [], decisiones = {} 
       problema({ tipo: "respuesta", columna: p.criterio.columna, criterio: p.criterio, seccion: p.seccion, estado: p.estado, crudo: p.crudo, impide: true });
     productores.push(productor);
   }
+
+  ligar(productores, periodos);
 
   // Mismo nombre y región con códigos distintos: se avisa, no se une
   const porNombre = new Map();

@@ -6,9 +6,11 @@ import { interpretar, leerArchivo } from "../datos/kobo.js";
 import { comparar, unir } from "../dominio/registros.js";
 import FORMULARIO from "../../ejemplo/formulario-ejemplo.xlsx";
 import EXPORTACION from "../../ejemplo/exportacion-ejemplo.xlsx";
+import EXPORTACION_2025 from "../../ejemplo/exportacion-ejemplo-2025.xlsx";
 import ACTUALIZADA from "../../ejemplo/exportacion-ejemplo-actualizada.xlsx";
 import { contar, fecha, hoyIso } from "../textos/formatos.js";
 import { Boton, Dialogo, Encabezado, cx } from "../ui/piezas.jsx";
+import { Periodos } from "./periodo.jsx";
 import { bajar } from "./descargas.jsx";
 
 export function Archivo({ calculo, ir }) {
@@ -32,7 +34,7 @@ export function Archivo({ calculo, ir }) {
     const sumar = modo === "sumar" && !a?.ejemplo;
     const registros = sumar ? unir(trabajo.registros, previa.registros) : previa.registros;
     const hay = new Set(registros.map((r) => r.uuid));
-    cambiar((t) => ({ registros, correcciones: t.correcciones.filter((c) => hay.has(c.uuid)), archivo: { nombre: sumar && t.archivo ? `${t.archivo.nombre} + ${previa.nombre}` : previa.nombre, cargado: hoyIso(), ejemplo: false } }), `${contar(registros.length, "registro cargado", "registros cargados")}`);
+    cambiar((t) => ({ registros, correcciones: t.correcciones.filter((c) => hay.has(c.uuid)), archivo: { nombre: sumar && t.archivo ? `${t.archivo.nombre} + ${previa.nombre}` : previa.nombre, cargado: hoyIso(), ejemplo: false }, ...(t.archivo?.ejemplo && { periodos: [] }) }), `${contar(registros.length, "registro cargado", "registros cargados")}`);
     poner(null);
     ir("resultados");
   };
@@ -59,7 +61,7 @@ export function Archivo({ calculo, ir }) {
             <p>{contar(previa.registros.length, "registro", "registros")} en la hoja "{previa.hoja}".{previa.otrasHojas.length > 0 && ` No se usan las otras hojas: ${previa.otrasHojas.join(", ")}.`}</p>
             {trabajo.registros.length > 0 && !a?.ejemplo && <fieldset className="opciones opciones--fila"><legend>Registros ya cargados</legend>
               <label className="opcion"><input type="radio" name="modo" checked={modo === "reemplazar"} onChange={() => elegirModo("reemplazar")} /><span><b>Reemplazar</b><span>Para una exportación nueva del mismo formulario</span></span></label>
-              <label className="opcion"><input type="radio" name="modo" checked={modo === "sumar"} onChange={() => elegirModo("sumar")} /><span><b>Sumar</b><span>Para el archivo de otra región</span></span></label></fieldset>}
+              <label className="opcion"><input type="radio" name="modo" checked={modo === "sumar"} onChange={() => elegirModo("sumar")} /><span><b>Sumar</b><span>Para el archivo de otra región o de otro periodo</span></span></label></fieldset>}
             <ul className="cambios"><li><b>{cambios.nuevos}</b> nuevos</li><li><b>{cambios.cambian}</b> con datos distintos</li><li><b>{cambios.iguales}</b> iguales</li><li><b>{modo === "sumar" ? 0 : cambios.salen}</b> dejan de estar</li></ul>
             {trabajo.correcciones.length > 0 && <p>Las correcciones hechas en la app se mantienen en los registros que siguen en el archivo.</p>}
             {previa.faltan.length > 0 && <div className="aviso aviso--medio"><div><p><b>{contar(previa.faltan.length, "columna de la ficha no está", "columnas de la ficha no están")} en el archivo.</b> Sus respuestas quedarán vacías: {previa.faltan.join(", ")}.</p></div></div>}
@@ -68,8 +70,9 @@ export function Archivo({ calculo, ir }) {
           </div>
         )}
       </section>
+      {trabajo.registros.length > 0 && <Periodos calculo={calculo} />}
       <section className="bloque">
-        <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en este navegador, así que la copia sirve para pasarlo a otro equipo.</p></div>
+        <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, los periodos, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en este navegador, así que la copia sirve para pasarlo a otro equipo.</p></div>
         <div className="botones">
           <Boton icono={Download} onClick={() => bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify({ formato: FORMATO, ...trabajo }), "application/json")}>Descargar copia</Boton>
           <input ref={copia} type="file" accept=".json" hidden aria-label="Copia del trabajo" onChange={(e) => { if (e.target.files[0]) abrirCopia(e.target.files[0]); e.target.value = ""; }} />
@@ -79,13 +82,13 @@ export function Archivo({ calculo, ir }) {
       <section className="bloque">
         <div className="bloque__titulo"><h2>Archivos de ejemplo</h2><p>Personas, regiones y criterios inventados.</p></div>
         <ul className="lista">
-          {[["Formulario (XLSForm)", "Se puede subir a Kobo para probar la recolección.", "formulario-ejemplo.xlsx", FORMULARIO], ["Exportación", "Los 50 registros con los que abre la app.", "exportacion-ejemplo.xlsx", EXPORTACION], ["Exportación actualizada", "Cuatro registros nuevos y tres corregidos, para probar una segunda carga.", "exportacion-ejemplo-actualizada.xlsx", ACTUALIZADA]].map(([t, d, n, b]) => (
+          {[["Formulario (XLSForm)", "Se puede subir a Kobo para probar la recolección.", "formulario-ejemplo.xlsx", FORMULARIO], ["Exportación", "Los 50 registros de 2026.", "exportacion-ejemplo.xlsx", EXPORTACION], ["Exportación de 2025", "41 registros de un año antes, para probar los periodos.", "exportacion-ejemplo-2025.xlsx", EXPORTACION_2025], ["Exportación actualizada", "Cuatro registros nuevos y tres corregidos, para probar una segunda carga.", "exportacion-ejemplo-actualizada.xlsx", ACTUALIZADA]].map(([t, d, n, b]) => (
             <li key={n} className="lista__fila lista__fila--fija"><b>{t}</b><span>{d}</span><Boton tipo="enlace" onClick={() => bajar(n, b)}>Descargar</Boton></li>))}
         </ul>
         <div className="botones"><Boton onClick={() => pedir("ejemplo")}>Volver a los datos de ejemplo</Boton><Boton onClick={() => pedir("vaciar")}>Borrar registros</Boton></div>
       </section>
       {confirmar && <Dialogo titulo={confirmar === "ejemplo" ? "Volver a los datos de ejemplo" : "Borrar registros"} alCerrar={() => pedir(null)} acciones={<><Boton onClick={() => pedir(null)}>Cancelar</Boton><Boton tipo="peligro" onClick={() => {
-        if (confirmar === "ejemplo") cambiar(trabajoDeEjemplo(), "Datos de ejemplo cargados"); else cambiar({ registros: [], correcciones: [], decisiones: { repetidos: {}, homonimos: {} }, archivo: null, informeFicha: { aspecto: trabajo.informeFicha?.aspecto } }, "Registros borrados");
+        if (confirmar === "ejemplo") cambiar(trabajoDeEjemplo(), "Datos de ejemplo cargados"); else cambiar({ registros: [], correcciones: [], decisiones: { repetidos: {}, homonimos: {} }, periodos: [], archivo: null, informeFicha: { aspecto: trabajo.informeFicha?.aspecto } }, "Registros borrados");
         pedir(null);
       }}>{confirmar === "ejemplo" ? "Reemplazar todo" : `Borrar ${contar(trabajo.registros.length, "registro", "registros")}`}</Boton></>}>
         <p>{confirmar === "ejemplo" ? `Se reemplazan la ficha, ${contar(trabajo.registros.length, "registro", "registros")} y ${contar(trabajo.correcciones.length, "corrección", "correcciones")}. También se borran los textos, el color y el logo del informe.` : `Se borran de este navegador ${contar(trabajo.registros.length, "registro", "registros")} y ${contar(trabajo.correcciones.length, "corrección", "correcciones")}. También se borran los textos del informe. La ficha, el color y el logo se conservan.`} Los archivos de Kobo no cambian.</p></Dialogo>}

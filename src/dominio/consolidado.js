@@ -2,6 +2,7 @@
 import { ESTADOS, nivelDe } from "./evaluar.js";
 import { criteriosBajos, resultadosPosibles, resumir } from "./resumen.js";
 import { contactosEn } from "./medicion/personales.js";
+import { cambioEntre } from "./periodos.js";
 import { clave, redondear } from "./util.js";
 
 const pc = (n, base) => `${n} de ${base} (${redondear((100 * n) / base, 1).toFixed(1)}\u00a0%)`;
@@ -43,16 +44,17 @@ export function criticosIncumplidos(lista) {
 }
 
 /**
- * @param lista evaluaciones de procesar() @param datos { filtros: descripción de los filtros puestos o "", ejemplo, hoy: fecha AAAA-MM-DD }
+ * @param lista evaluaciones de procesar() @param datos { filtros: descripción de los filtros puestos o "", ejemplo, hoy: fecha AAAA-MM-DD, periodo: nombre del que se informa, antes: { nombre, lista } del periodo anterior con los mismos filtros, sinPeriodo: cuántas no tienen periodo }
  * @returns el contenido, o null si no hay evaluaciones
  */
-export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy = "9999", textos = {}, aspecto = {} } = {}) {
+export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy = "9999", textos = {}, aspecto = {}, periodo = "", antes = null, sinPeriodo = 0 } = {}) {
   if (!lista.length) return null;
   const general = parte("Total", lista, ficha), n = lista.length, [alto] = general.partes, { minimo, maximo } = rangoDelPrimerNivel(lista, ficha), cuenta = Object.fromEntries(general.partes.map((x) => [x.id, x.n]));
   const criticos = criticosIncumplidos(lista), corregidos = lista.filter((p) => p.correcciones.length).length, porRevisar = lista.filter((p) => p.problemas.length).length, fechas = lista.map((p) => p.fecha).filter((x) => x && x <= hoy).sort(), futuras = lista.filter((p) => p.fecha > hoy).length;
+  const cambio = antes ? cambioEntre(ficha, antes.lista, lista, [antes.nombre, periodo]) : null;
   const sinPuntaje = n - general.conPuntaje;
   return {
-    estudio: ficha.nombre, tipo: "Informe consolidado de evaluación", version: ficha.version, ejemplo: Boolean(ejemplo || ficha.ejemplo), filtros, aspecto, textos: Object.fromEntries(TEXTOS_FICHA.map((t) => [t.id, (textos[t.id] ?? "").trim()])), general, regiones: por(lista, ficha, "region", "Sin región"), tipos: por(lista, ficha, "tipo", "Sin tipo"),
+    estudio: ficha.nombre, tipo: "Informe consolidado de evaluación", version: ficha.version, ejemplo: Boolean(ejemplo || ficha.ejemplo), filtros, periodo, cambio, aspecto, textos: Object.fromEntries(TEXTOS_FICHA.map((t) => [t.id, (textos[t.id] ?? "").trim()])), general, regiones: por(lista, ficha, "region", "Sin región"), tipos: por(lista, ficha, "tipo", "Sin tipo"),
     criticos, bajos: criteriosBajos(lista, 8), rango: { minimo, maximo }, desde: fechas[0] ?? "", hasta: fechas.at(-1) ?? "", porRevisar, corregidos,
     oraciones: [`Hay ${n1(n, "evaluación", "evaluaciones")}. ${pc(alto.n, n)} ${alto.n === 1 ? "tiene" : "tienen"} el resultado "${alto.rotulo}".`,
       ...(general.mediana === null ? [] : [`La mediana del puntaje es ${general.mediana.toFixed(1)} de 100, entre ${n1(general.conPuntaje, "evaluación", "evaluaciones")} con puntaje completo.`]),
@@ -61,6 +63,8 @@ export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy =
     limitaciones: [
       ...(minimo === maximo ? [] : [`Según lo que resulte de los datos que faltan, entre ${minimo} y ${maximo} evaluaciones tendrían el resultado "${alto.rotulo}".`]),
       ...(sinPuntaje ? [`${n1(sinPuntaje, "evaluación no tiene", "evaluaciones no tienen")} puntaje completo y no ${sinPuntaje === 1 ? "entra" : "entran"} en la mediana. Un dato que falta no vale cero.`] : []),
+      ...(sinPeriodo ? [`${n1(sinPeriodo, "evaluación no tiene", "evaluaciones no tienen")} periodo, por falta de fecha o por ser anterior al primero, y no ${sinPeriodo === 1 ? "entra" : "entran"} en el informe.`] : []),
+      ...(cambio ? [`El cambio desde ${antes.nombre} usa solo las ${cambio.n} evaluaciones que tienen otra del mismo código y tipo en ese periodo. Las dos se calculan con la ficha vigente. El cambio describe los datos y no demuestra qué lo causó.`] : []),
       ...(futuras ? [`${n1(futuras, "evaluación tiene", "evaluaciones tienen")} una fecha posterior a la del informe.`] : []),
       ...(porRevisar ? [`${n1(porRevisar, "evaluación tiene", "evaluaciones tienen")} datos por revisar.`] : []),
       ...(corregidos ? [`${n1(corregidos, "evaluación tiene", "evaluaciones tienen")} respuestas corregidas en la app. El registro original se conserva.`] : []),

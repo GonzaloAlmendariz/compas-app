@@ -1,5 +1,6 @@
 // Reporte individual. Es una función que devuelve HTML: la misma salida se ve en pantalla, se imprime y se descarga.
 import { resultadosPosibles } from "../../dominio/resumen.js";
+import { cambioDe } from "../../dominio/periodos.js";
 import { RESPUESTA } from "../../textos/estados.js";
 import { corto, decimal, fecha } from "../../textos/formatos.js";
 import { textoProblema } from "../../textos/problemas.js";
@@ -13,6 +14,16 @@ function regla(ev, niveles) {
   const tramos = ev.partes.map((p, i) => p.secciones.filter((s) => s.aporte > 0).map((s) => `<i class="r-parte-${Math.min(i, 2)}" style="width:${s.aporte.toFixed(3)}%"></i>`).join("")).join("");
   const abierto = ev.partes.reduce((n, p) => n + p.pendiente, 0);
   return `<div class="r-regla"><div class="r-pista">${tramos}${abierto ? `<i class="r-abierto" style="width:${abierto.toFixed(3)}%"></i>` : ""}</div>${niveles.filter((n) => n.desde > 0).map((n) => `<b style="left:${n.desde}%"><span>${corto(n.desde)}</span></b>`).join("")}<div class="r-fin"><span>0</span><span>100</span></div></div>`;
+}
+
+const signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${decimal(Math.abs(x))}`;
+const enTexto = (ev) => (ev.minimo === null ? "Sin puntaje" : ev.puntaje === null ? `${decimal(ev.minimo)} a ${decimal(ev.maximo)}` : decimal(ev.puntaje));
+/** Puntaje, resultado y respuestas que cambiaron desde la evaluación del periodo anterior. */
+function desdeLaAnterior(p, ficha) {
+  const a = p.anterior; if (!a) return "";
+  const c = cambioDe(a, p), nombre = (x) => resultadosPosibles(ficha).find((r) => r.id === x.resultado).nombre, cambio = c.puntaje !== null ? signo(c.puntaje) : c.minimo === null ? "" : `De ${signo(c.minimo)} a ${signo(c.maximo)}`;
+  return `<section><h3>Cambio desde la evaluación anterior</h3><table class="r-tabla"><thead><tr><th>Evaluación</th><th>Resultado</th><th class="r-num">Puntaje</th><th class="r-num">Cambio</th></tr></thead><tbody>${[[a, ""], [p, cambio]].map(([x, d]) => `<tr><td>${fecha(x.fecha)}</td><td>${e(nombre(x))}</td><td class="r-num">${enTexto(x.evaluacion)}</td><td class="r-num">${d}</td></tr>`).join("")}</tbody></table>
+${c.criterios.length ? `<table class="r-tabla"><thead><tr><th>Criterio</th><th>Antes</th><th>Ahora</th></tr></thead><tbody>${c.criterios.map((x) => `<tr><td>${e(x.criterio.texto)}</td><td>${respuesta(x.antes)}</td><td>${respuesta(x.despues)}</td></tr>`).join("")}</tbody></table>` : "<p>Las respuestas son las mismas.</p>"}<p class="r-nota">Las dos evaluaciones se calculan con la ficha vigente.</p></section>`;
 }
 
 /** Contenido del reporte de una persona. */
@@ -31,6 +42,7 @@ export function cuerpo(p, ficha, hoy) {
 ${ev.alertas.length ? `<section class="r-aviso"><h3>Criterios críticos incumplidos</h3><ul>${ev.alertas.map((a) => `<li>${e(a.criterio.texto)} <b>${e(a.respuesta)}</b></li>`).join("")}</ul><p>Un criterio crítico incumplido define el resultado, sin importar el puntaje.</p></section>` : ""}
 ${p.problemas.length ? `<section class="r-aviso r-aviso--dato"><h3>Datos por revisar</h3><ul>${p.problemas.map((x) => `<li>${e(textoProblema(x))}</li>`).join("")}</ul></section>` : ""}
 ${mejoras.length ? `<section><h3>Criterios con más puntos por ganar</h3><table class="r-tabla"><thead><tr><th>Criterio</th><th>Respuesta</th><th class="r-num">Puntos que suma si lo cumple</th></tr></thead><tbody>${mejoras.map((x) => `<tr><td>${e(x.criterio.texto)}</td><td>${respuesta(x)}</td><td class="r-num">${decimal(x.peso - x.aporte)}</td></tr>`).join("")}</tbody></table></section>` : ""}
+${desdeLaAnterior(p, ficha)}
 <section><h3>Cálculo del puntaje</h3><table class="r-tabla r-calculo"><thead><tr><th>Criterio</th><th>Respuesta</th><th class="r-num">Puntos</th><th class="r-num">Peso</th><th class="r-num">Aporte</th></tr></thead>
 ${ev.partes.map((x) => `<tbody><tr class="r-fila-parte"><th colspan="3">${e(x.parte.nombre)}</th><td class="r-num">${corto(x.peso)} %</td><td class="r-num">${decimal(x.aporte, 2)}</td></tr>${x.secciones.map((s) => `<tr class="r-fila-seccion"><th colspan="3">${e(s.seccion.nombre)}</th><td class="r-num">${s.peso ? `${decimal(s.peso, 2)} %` : "No aplica"}</td><td class="r-num">${s.peso ? decimal(s.aporte, 2) : ""}</td></tr>${s.criterios.map((c) => `<tr><td>${e(c.criterio.texto)}${c.criterio.critico ? ' <span class="r-marca">Crítico</span>' : ""}${p.correcciones.some((k) => k.columna === c.criterio.columna) ? ' <span class="r-marca">Corregido</span>' : ""}</td><td>${respuesta(c)}</td><td class="r-num">${c.estado === "ok" ? corto(c.puntos) : ""}</td><td class="r-num">${c.estado === "noAplica" ? "" : `${decimal(c.peso, 2)} %`}</td><td class="r-num">${c.aporte === null ? "" : decimal(c.aporte, 2)}</td></tr>`).join("")}`).join("")}</tbody>`).join("")}
 </table><p class="r-nota">Aporte es puntos por peso, entre 100. Lo que no aplica sale del cálculo y su peso se reparte dentro de la sección.</p></section>
