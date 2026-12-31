@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { interpretar, leerArchivo } from "../src/datos/kobo.js";
+import { criteriosDe } from "../src/dominio/ficha.js";
 import { FICHA_EJEMPLO } from "../src/ejemplo/ficha.js";
 import { abrirApp } from "./navegador.mjs";
 
@@ -33,5 +34,6 @@ test("pantalla: un .sav se empareja por las etiquetas de sus variables", async (
   await a.pulsar(/^Cargar en seguimiento/); const f = a.trabajo().estudio.fuentes.at(-1); assert.equal(f.filas.length, 8); assert.equal(f.filas[1].h_tratamiento, "Clora"); assert.deepEqual(a.errores, []); a.w.close();
 });
 test("evaluación con ficha: las dos hojas de un .sav son los mismos datos y no se avisa la que no se usa", () => {
-  const r = interpretar({ ...FICHA_EJEMPLO, campos: { ...FICHA_EJEMPLO.campos, codigo: "codigo" } }, leerArchivo("encuesta.sav", bytes("encuesta.sav"))); assert.equal(r.registros.length, 8); assert.deepEqual(r.otrasHojas, []);
+  const F = structuredClone(FICHA_EJEMPLO); F.campos.codigo = "codigo"; Object.assign(criteriosDe(F)[0], { columna: "trata", texto: "¿Qué hacen con el agua antes de beberla?" });
+  const r = interpretar(F, leerArchivo("encuesta.sav", bytes("encuesta.sav"))); assert.equal(r.registros.length, 8); assert.deepEqual(r.otrasHojas, []);
 });
