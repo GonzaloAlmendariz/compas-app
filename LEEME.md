@@ -28,7 +28,9 @@ Reglas del cálculo:
 6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción.
 7. El rango no incluye el error de muestreo y Compás no estima el efecto causal.
 
-Límites de esta versión: un indicador por estudio, calculado como porcentaje de una pregunta de una sola opción. Sin saltos entre preguntas ni indicadores compuestos. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. El expediente retira los códigos, pero no detecta datos personales escritos en otra columna o en un motivo. Los tramos, opciones y nombres se fijan antes de cargar datos.
+Límites de esta versión: un indicador por estudio, calculado como porcentaje de una pregunta de una sola opción. Sin saltos entre preguntas ni indicadores compuestos. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. Los tramos, opciones y nombres se fijan antes de cargar datos.
+
+Datos personales: Entregas busca correos, teléfonos, ubicaciones, números de 8 a 12 cifras, códigos de caso y posibles nombres en los textos que salen (`dominio/medicion/personales.js`). Se retiran del archivo, salvo lo que la persona conserve. La búsqueda es por forma: un nombre suelto o en minúsculas puede pasar.
 
 Trabajo en curso: los filtros y lo escrito a medias se conservan al cambiar de pantalla (`estado/sesion.js`). Con la app abierta en dos pestañas, ambas muestran lo último que se guardó.
 
