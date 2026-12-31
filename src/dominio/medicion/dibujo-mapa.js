@@ -1,6 +1,6 @@
 // El mapa de variables e indicadores: qué líneas lo forman y su dibujo para un anexo. Funciones puras.
 import { limpio } from "../util.js";
-import { porCondiciones, OPERACIONES, conOpciones, conPeso, conPesosDistintos, dependeDe, esConteo, esFecha, esTiempo, esTotal, hayMeta, metaEnTexto, nombreIndicador, nombreSeccion, nombreVariable, respuesta, saltosDe, usos, variableDe } from "./estandar.js";
+import { sinRepetir, loQueCuenta, porCondiciones, OPERACIONES, conOpciones, conPeso, conPesosDistintos, dependeDe, esConteo, esFecha, esTiempo, esTotal, hayMeta, metaEnTexto, nombreIndicador, nombreSeccion, nombreVariable, respuesta, saltosDe, usos, variableDe } from "./estandar.js";
 import { TIEMPO_EN_TEXTO, fechaEnTexto } from "./fechas.js";
 import { resumenEnTexto } from "./repeticiones.js";
 import { bloques } from "./xlsform.js";
@@ -17,7 +17,7 @@ export function camino(x1, y1, x2, y2, xm) {
   return `M${x1} ${y1}H${xm - h1 * r}A${r} ${r} 0 0 ${h1 * s > 0 ? 1 : 0} ${xm} ${y1 + s * r}V${y2 - s * r}A${r} ${r} 0 0 ${h2 * s > 0 ? 0 : 1} ${xm + h2 * r} ${y2}H${x2}`;
 }
 /** Uniones entre variables e indicadores, y entre variables. */
-export const uniones = (e) => e.indicadores.flatMap((i) => [...(porCondiciones(i) ? i.cond.map((k) => ({ de: k.v, a: k.id })) : [i.num && { de: i.num, a: `${i.id}:num` }, i.tipo === "razon" && i.den && { de: i.den, a: `${i.id}:den` }]), ...i.base.map((k) => ({ de: k.v, a: k.id, base: true }))].filter(Boolean).map((x) => ({ ...x, ind: i.id })));
+export const uniones = (e) => e.indicadores.flatMap((i) => [...(porCondiciones(i) ? i.cond.map((k) => ({ de: k.v, a: k.id })) : [i.num && { de: i.num, a: `${i.id}:num` }, i.tipo === "razon" && i.den && { de: i.den, a: `${i.id}:den` }]), ...(sinRepetir(i) ? [{ de: i.distintos, a: `${i.id}:distintos` }] : []), ...i.base.map((k) => ({ de: k.v, a: k.id, base: true }))].filter(Boolean).map((x) => ({ ...x, ind: i.id })));
 export const internas = (e) => e.variables.flatMap((v) => (v.clase === "calculada" || v.resume ? dependeDe(e, v).map((x) => ({ de: x, a: v.id })) : [...new Set([...saltosDe(v).map((c) => c.v), ...(v.segun ? [v.segun] : [])])].map((x) => ({ de: x, a: v.id })))).concat((e.secciones ?? []).filter((s) => e.variables.some((v) => v.seccion === s.id)).flatMap((s) => [...new Set(saltosDe(s).map((c) => c.v))].map((x) => ({ de: x, a: `s:${s.id}` }))));
 
 /** Texto en renglones que caben en el ancho. medir(texto, tamaño, peso) da su ancho. */
@@ -36,7 +36,7 @@ export function dibujoDelMapa(e, medir) {
   const ANCHO = 1240, X = 72, W = 420, XI = 680, WI = 520, u = usos(e, false), cajas = [], textos = [], lineas = [], sale = new Map(), entra = new Map();
   const escribir = (x, y, ls, tam, peso, tono) => { const alto = Math.round(tam * 1.4); ls.forEach((t, k) => textos.push({ tipo: "texto", x, y: y + alto * k + Math.round(tam * 1.05), t, tam, peso, tono })); return y + alto * ls.length; };
   let y = escribir(40, 36, renglones(e.nombre || "Estudio sin nombre", ANCHO - 80, 22, 600, medir), 22, 600, "tinta") + 24; const titulos = y;
-  escribir(X, titulos, ["Variables"], 15, 600, "tinta"); escribir(XI, titulos, ["Indicadores"], 15, 600, "tinta"); y += 34; let yi = y;
+  escribir(X, titulos, ["Preguntas"], 15, 600, "tinta"); escribir(XI, titulos, ["Indicadores"], 15, 600, "tinta"); y += 34; let yi = y;
   const detalle = (v) => v.clase === "codigo" ? "Identificación" : v.clase === "calculada" ? enMayuscula(formula(e, v)) : v.resume ? resumenEnTexto(e, v) : conOpciones(v) ? v.opciones.map((o) => o.rotulo).join(", ") : esFecha(v) ? `Del ${fechaEnTexto(v.minimo)} al ${fechaEnTexto(v.maximo)}` : `De ${v.minimo} a ${v.maximo}${v.unidad ? ` ${v.unidad}` : ""}`;
   for (const b of bloques(e, e.variables.filter((v) => v.clase === "codigo" || u.get(v.id).length))) {
     if (b.seccion) { y += 10; const y0 = y; y = escribir(X, y, renglones(nombreSeccion(b.seccion), W, 13, 600, medir), 13, 600, "apagada") + 8; entra.set(`s:${b.seccion.id}`, y0 + 9); }
@@ -48,7 +48,7 @@ export function dibujoDelMapa(e, medir) {
   const toma = (id, t, base) => { const y0 = yi; yi = escribir(XI + 24, yi, renglones(t, WI - 44, 13, 400, medir), 13, 400, base ? "apagada" : "tinta") + 5; entra.set(`c:${id}`, y0 + 9); };
   for (const i of e.indicadores) {
     const y0 = yi, nombre = (c) => nombreVariable(variableDe(e, c.v) ?? { nombre: "Variable por elegir" }), que = (c) => `${nombre(c)}: ${respuesta(e, c) || "por definir"}`; yi = escribir(XI + 16, yi + 12, renglones(nombreIndicador(i), WI - 32, 15, 600, medir), 15, 600, "tinta") + 6;
-    if (porCondiciones(i)) { if (i.tipo === "conteo") yi = escribir(XI + 24, yi, [i.cond.length ? `Número de ${e.varios} donde` : `Número de ${e.varios}`], 13, 400, "apagada") + 4; if (i.une === "minimo") yi = escribir(XI + 24, yi, [`Al menos ${i.cuantas} de ${i.cond.length}`], 13, 400, "apagada") + 4; i.cond.forEach((c, k) => toma(c.id, `${k && i.une !== "minimo" ? (i.une === "todas" ? "y " : "o ") : ""}${que(c)}`)); }
+    if (porCondiciones(i)) { if (i.tipo === "conteo") yi = escribir(XI + 24, yi, [`Número de ${loQueCuenta(e, i)}${sinRepetir(i) ? ", sin repetir" : ""}${i.cond.length ? " donde" : ""}`], 13, 400, "apagada") + 4; if (i.une === "minimo") yi = escribir(XI + 24, yi, [`Al menos ${i.cuantas} de ${i.cond.length}`], 13, 400, "apagada") + 4; i.cond.forEach((c, k) => toma(c.id, `${k && i.une !== "minimo" ? (i.une === "todas" ? "y " : "o ") : ""}${que(c)}`)); }
     else { const n = (id) => nombreVariable(variableDe(e, id) ?? { nombre: "variable por elegir" }); toma(`${i.id}:num`, `${i.tipo === "promedio" ? `${i.mediana ? "Mediana" : "Promedio"} de` : i.pct ? "Porcentaje que representa" : i.tipo === "suma" ? "Suma de" : "Total de"} ${n(i.num)}`); if (i.tipo === "razon") toma(`${i.id}:den`, `${i.pct ? "en" : "entre"} el total de ${n(i.den)}`); }
     for (const c of i.base) toma(c.id, `Solo si ${que(c)}`, true);
     if (hayMeta(i)) yi = escribir(XI + 24, yi + 2, [`Meta: ${metaEnTexto(e, i)}`], 13, 500, "marca") + 2;

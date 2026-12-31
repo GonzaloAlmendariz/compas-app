@@ -109,7 +109,7 @@ test("pantalla: se elige la columna al cargar y en Resultados si la cifra la usa
   assert.match(a.texto(".previa"), /Suman 218\.5\. En Resultados se decide si la cifra los usa/); await a.pulsar(/^Cargar en cierre/);
   const f = a.trabajo().estudio.fuentes.at(-1); assert.equal(f.pesos, "Factor de expansión"); assert.deepEqual(f.filas.map((x) => x[PESO]), [120.5, 98]);
   assert.equal(Boolean(a.trabajo().estudio.ponderar), false); await a.pulsar(/^Ver Resultados$/); assert.match(a.texto(".pesos"), /Con pesos, .*Sin pesos, /);
-  await a.pulsar(/^Con pesos$/); assert.equal(a.trabajo().estudio.ponderar, true); assert.match(a.texto(".pesos"), /no trae pesos de muestreo, así que sus registros no entran/); assert.deepEqual(a.errores, []); a.w.close();
+  await a.pulsar(/^Con pesos$/); assert.equal(a.trabajo().estudio.ponderar, true); const u = a.trabajo().estudio.cambios.at(-1); assert.deepEqual(u.partes, [{ clase: "estudio", id: "estudio", campos: { ponderar: { despues: true } } }]); assert.match(u.fecha, /T.*Z$/); assert.ok(u.id.length > 10); assert.match(a.texto(".pesos"), /no trae pesos de muestreo, así que sus registros no entran/); assert.deepEqual(a.errores, []); a.w.close();
 });
 test("dos fuentes con pesos distintos para el mismo caso: no vale el de la primera, lo elige una persona", () => {
   const f = (k, w) => fuente(k, [["Sí", "Rural", 10, 1, w[0], "H-900"], ["Sí", "Rural", 90, 1, w[1], "H-901"]]), a = f(1, [1, 9]), b = f(2, [9, 1]);

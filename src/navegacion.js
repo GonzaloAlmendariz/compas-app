@@ -1,15 +1,16 @@
 // Destinos de la app. Alimenta el menú, los títulos y las pruebas.
 // Cada caso tiene sus propios destinos. El primero es donde abre.
-export const CASOS = [{ id: "medicion", nombre: "Estudio con indicadores", inicio: "inicio" }, { id: "ficha", nombre: "Evaluación con ficha", inicio: "resultados" }];
+export const CASOS = [{ id: "medicion", nombre: "Estudio", inicio: "inicio" }, { id: "ficha", nombre: "Evaluación con ficha", inicio: "resultados" }];
 const MEDICION = [
   { id: "inicio", nombre: "Inicio", tarea: "El equipo ve qué falta atender, la cifra de cada indicador y el estudio abierto.", alias: ["pendientes", "estudio", "copia"] },
   { id: "estudios", nombre: "Estudios", tarea: "Una persona comienza un estudio, abre otro o mira un ejemplo.", alias: ["nuevo estudio", "comenzar", "ejemplos", "abrir"] },
   { id: "tablero", nombre: "Tablero", tarea: "El equipo ve cómo va cada indicador hasta la última actualización.", alias: ["avance", "metas", "por mes", "evolución", "al día"] },
-  { id: "estandar", nombre: "Indicadores", tarea: "El equipo define el indicador y sus variables, y obtiene el formulario de Kobo.", alias: ["estándar", "definición", "variables", "formulario", "catálogo"] },
+  { id: "estandar", nombre: "Indicadores", tarea: "El equipo define qué cifras calcula con las respuestas.", alias: ["estándar", "definición", "variables", "catálogo", "metas"] },
   { id: "fuentes", nombre: "Fuentes", tarea: "El equipo carga cada archivo y empareja sus columnas con las variables.", alias: ["archivos", "cargar", "Kobo", "Excel"] },
+  { id: "bases", nombre: "Bases", tarea: "El equipo relaciona los registros con otra base por un código que las dos comparten.", alias: ["relacionar", "unir por código", "personas", "lista", "cruzar archivos"] },
   { id: "decisiones", nombre: "Revisión", tarea: "Una persona decide cada dato que no cumple el estándar.", alias: ["por revisar", "inconsistencias", "duplicados", "limpieza"] },
   { id: "base", nombre: "Registros", tarea: "El equipo consulta cada registro con su origen.", alias: ["base", "datos", "casos"] },
-  { id: "indicador", nombre: "Resultados", tarea: "El equipo lee la cifra, su rango y lo que depende de cada decisión.", alias: ["cifras", "comparación", "avance"] },
+  { id: "indicador", nombre: "Resultados", tarea: "El equipo lee las respuestas de cada pregunta y la cifra de cada indicador.", alias: ["cifras", "comparación", "avance"] },
   { id: "entregas", nombre: "Entregas", tarea: "El equipo descarga lo que sale del estudio.", alias: ["descargas", "expediente", "informes"] },
 ];
 const FICHA = [
@@ -26,8 +27,8 @@ const en = (id, x = {}) => ({ id, vista: id, elemento: "", nombre: DESTINOS.find
 const MENU = {
   medicion: [
     { nombre: "", destinos: [en("inicio", { diario: true })] },
-    { nombre: "Definir", destinos: [en("estandar"), { id: "formulario", vista: "estandar", elemento: "formulario", nombre: "Formulario" }, { id: "padron", vista: "estandar", elemento: "padron", nombre: "Padrón" }] },
-    { nombre: "Recoger", destinos: [en("fuentes", { diario: true }), en("decisiones", { diario: true, pendientes: true }), en("base")] },
+    { nombre: "Definir", destinos: [{ id: "formulario", vista: "estandar", elemento: "formulario", nombre: "Preguntas" }, en("estandar"), { id: "padron", vista: "estandar", elemento: "padron", nombre: "Padrón" }] },
+    { nombre: "Recoger", destinos: [en("fuentes", { diario: true }), en("bases"), en("decisiones", { diario: true, pendientes: true }), en("base")] },
     { nombre: "Mostrar", destinos: [en("tablero", { diario: true }), en("indicador"), en("entregas")] },
   ],
   ficha: [
@@ -43,9 +44,11 @@ export const destinoDe = ({ vista, elemento }) => (vista === "reporte" ? "result
 /** Lo que se hace dentro de una pantalla. El buscador lleva hasta ahí y la acción la confirma la persona. */
 export const ACCIONES = [
   { caso: "medicion", nombre: "Cargar una fuente", ir: ["fuentes"], alias: ["subir archivo", "importar"] },
+  { caso: "medicion", nombre: "Relacionar una base", ir: ["bases"], alias: ["lista de personas", "unir por código"] },
   { caso: "medicion", nombre: "Definir un indicador", ir: ["estandar"], alias: ["nuevo indicador", "agregar variable", "fijar definición"] },
-  { caso: "medicion", nombre: "Ordenar el formulario", ir: ["estandar", "formulario"], alias: ["preguntas", "secciones", "traducir", "idiomas"] },
+  { caso: "medicion", nombre: "Escribir las preguntas", ir: ["estandar", "formulario"], alias: ["formulario", "encuesta", "nueva pregunta", "ordenar", "secciones", "traducir", "idiomas"] },
   { caso: "medicion", nombre: "Cargar el padrón", ir: ["estandar", "padron"], alias: ["lista de casos", "grupos", "tratamiento y comparación"] },
+  { caso: "medicion", nombre: "Ver las respuestas de cada pregunta", ir: ["indicador", "preguntas"], alias: ["resultados por pregunta", "distribución", "frecuencias", "encuesta"] },
   { caso: "medicion", nombre: "Ver el avance por mes", ir: ["tablero"], alias: ["por semana", "por trimestre", "cuánto falta para la meta"] },
   { caso: "medicion", nombre: "Comparar mediciones", ir: ["indicador", "comparacion"], alias: ["línea base y cierre", "cambio", "casos perdidos"] },
   { caso: "medicion", nombre: "Comparar territorios o grupos", ir: ["indicador", "panorama"], alias: ["panorama", "por región", "por grupo", "mapa de calor"] },

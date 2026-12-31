@@ -3,6 +3,7 @@
 // 1. Entran las preguntas que se pueden calcular: una opción, varias opciones, números y cálculos entre dos números. También los indicadores que el formulario ya calcula con 1 y 0.
 // 2. Lo demás se informa con su motivo. Nada se descarta en silencio.
 // 3. De una condición o un límite se toma lo que Compás puede representar. Si no se entiende, la pregunta entra sin él y se avisa.
+import { leerForma } from "../dominio/medicion/formas.js";
 import { conCuentas, conResumenes, despuesDeLoQueUsan, enPasos } from "./pasos.js";
 import { choques, distinta } from "./de-estudio.js";
 import { consentimientoEn, sinConsentir } from "./consentimiento.js";
@@ -330,6 +331,7 @@ export function leerXlsform(hojas) {
     if (v.clase !== "calculada") { const c = condicion(f.relevant, avisos, "de la pregunta", contada(f, grupo?.seccion?.id)); v = conSaltos(v, c.cond, c.alguna);
       const otras = f.niega ? [...new Set(c.cond.map((y) => y.v))].map((n) => leidas.find((x) => x.variable.id === n)?.variable).filter((o) => o && (saltosDe(o).length || (o.seccion && o.seccion !== v.seccion && saltosDe(secciones.find((s) => s.id === o.seccion)).length))) : [];
       if (otras.length) avisos.push(`El archivo también la abría si no se había hecho ${enLista(otras.map((o) => `"${o.pregunta || nombreVariable(o)}"`))}. Aquí no`); }
+    if (v.clase !== "calculada") Object.assign(v, /^(yes|true)/i.test(f.required ?? "") && { obligatoria: true }, leerForma(clase, f.appearance, v));
     usados.push(id); porNombre.set(f.name, v);
     if (id !== f.name.toLowerCase()) { v.enArchivo = f.name; avisos.push(`En la base se llama "${id}"`); } // los datos ya recogidos traen el nombre del archivo
     leidas.push({ variable: v, avisos });

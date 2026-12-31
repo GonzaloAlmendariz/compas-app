@@ -10,7 +10,11 @@ import { MEJORAS_EJEMPLO } from "../ejemplo/mejoras.js";
 import REGISTROS_EJEMPLO from "../ejemplo/registros.json";
 import REGISTROS_2025 from "../ejemplo/registros-2025.json";
 import { ESTUDIO_EJEMPLO } from "../ejemplo/estudio.js";
+import { ESTUDIO_ASISTENCIAS } from "../ejemplo/asistencias.js";
+import { ESTUDIO_SATISFACCION } from "../ejemplo/satisfaccion.js";
 import { ESTUDIO_TALLERES } from "../ejemplo/talleres.js";
+import { anotar } from "../dominio/medicion/cambios.js";
+import { persona } from "./persona.js";
 import { motivoFijada, tocadas } from "../dominio/medicion/fijados.js";
 import { alLlegar } from "../dominio/medicion/no-sabe.js";
 import { impiden, validarEstandar } from "../dominio/medicion/estandar.js";
@@ -24,8 +28,8 @@ export const trabajoDeEjemplo = () => ({
   decisiones: { repetidos: {}, homonimos: {} }, archivo: { nombre: "exportacion-ejemplo.xlsx", cargado: hoyIso(), ejemplo: true }, informeFicha: undefined, prueba: undefined, columnas: {}, evaluacion: undefined,
 });
 
-// "?ejemplo=agua" abre el de línea base y cierre
-const estudioDeEjemplo = () => structuredClone(new URLSearchParams(globalThis.location?.search ?? "").get("ejemplo") === "agua" ? ESTUDIO_EJEMPLO : ESTUDIO_TALLERES);
+// "?ejemplo=agua" abre el de línea base y cierre, "?ejemplo=asistencias" el que relaciona dos bases y "?ejemplo=satisfaccion" una encuesta sin indicadores
+const estudioDeEjemplo = () => structuredClone({ agua: ESTUDIO_EJEMPLO, asistencias: ESTUDIO_ASISTENCIAS, satisfaccion: ESTUDIO_SATISFACCION }[new URLSearchParams(globalThis.location?.search ?? "").get("ejemplo")] ?? ESTUDIO_TALLERES);
 /** Lo que trae una página de entrega. null en la app completa. */
 export const ENCARGO = encargoAbierto();
 if (ENCARGO) guardarComo(`compas.entrega.${ENCARGO.estudio.sello}.${ENCARGO.estudio.pedidos[0].id}.${ENCARGO.estandar}`);
@@ -53,10 +57,16 @@ export function cambiar(f, texto, junto = null) {
   const trabajo = { ...antes, ...(typeof f === "function" ? f(antes) : f) };
   poner({ trabajo, guardado: guardar(trabajo) ? "si" : "no", junto, ...((texto || (junto && junto !== estado.junto)) && { pila: [...estado.pila.slice(-24), antes] }), ...(texto ? { aviso: { texto, deshacer: true, id: Date.now() + Math.random() } } : junto && { aviso: null }) });
 }
+/** Un id que no se repite entre copias del estudio. randomUUID falta si la app se abre desde un archivo en algunos navegadores. */
+export const idNuevo = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), (x) => x.toString(36)).join("");
 /** Cambia el estudio de línea base. Un cambio en los datos de una medición fijada no se hace y se dice por qué. */
 export function cambiarEstudio(f, texto, junto) {
   const e = estado.trabajo.estudio, estudio = alLlegar(e, { ...e, ...(typeof f === "function" ? f(e) : f) }), l = tocadas(e, estudio);
-  return l.length ? avisar(motivoFijada(l)) : cambiar({ estudio }, texto, junto);
+  if (l.length) return avisar(motivoFijada(l));
+  if (!ENCARGO && e.semilla === estudio.semilla && estudio.cambios === e.cambios) { // el control de cambios. Quien ya anotó el suyo, como al aceptar una solicitud, no lo repite
+    const cambios = anotar(e, e, estudio, { id: idNuevo(), fecha: new Date().toISOString(), autor: persona(), texto, sigue: Boolean(junto) && junto === estado.junto }); if (cambios.length || e.cambios) estudio.cambios = cambios;
+  }
+  return cambiar({ estudio }, texto, junto);
 }
 export const avisar = (texto) => poner({ aviso: { texto, id: Date.now() } });
 export const cerrarAviso = () => poner({ aviso: null });
@@ -95,7 +105,7 @@ function calcular(t) {
 
 let previo = {};
 // Escribir un nombre o un texto del informe no obliga a leer otra vez todos los registros
-const AJENOS = new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados", "notas", "informadas", "fijados", "bajada", "distintos"]);
+const AJENOS = new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados", "notas", "informadas", "fijados", "bajada", "distintos", "cambios", "solicitudes"]);
 const mismosDatos = (a, b) => Boolean(a) && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => AJENOS.has(k) || a[k] === b[k]);
 /** Registros del estudio llevados al estándar. errores: los que impiden calcular, y entonces orden es null. todos: también los que solo afectan al formulario. */
 export function ordenDe(estudio) {

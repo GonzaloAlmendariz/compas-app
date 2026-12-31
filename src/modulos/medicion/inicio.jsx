@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { asuntos, cifrasPorMedicion } from "../../dominio/medicion/atencion.js";
 import { camino } from "../../dominio/medicion/camino.js";
 import { CONTINUO, cifraEnTexto, hayMeta, metaEnTexto, nombreIndicador } from "../../dominio/medicion/estandar.js";
-import { casosEnTexto, loQueFalta } from "../../dominio/medicion/indicador.js";
+import { casosEnTexto, loQueFalta, rangoEnTexto } from "../../dominio/medicion/indicador.js";
 import { hoyIso } from "../../textos/formatos.js";
 import { Boton, Encabezado, IconoTono, Resultado } from "../../ui/piezas.jsx";
 import { conUnidad } from "../../ui/rango.jsx";
@@ -32,7 +32,7 @@ export function Inicio({ estudio: e, orden, rev, errores, ir, elegirIndicador })
         <table className="tabla tabla--inicio"><thead><tr><th scope="col">Indicador</th>{p.mediciones.map((m) => <th key={m.id} scope="col" className="num">{m.id === CONTINUO ? "Cifra" : m.nombre}</th>)}<th scope="col">Meta</th></tr></thead>
           <tbody>{p.filas.map(({ indicador: i, falta, vista, valores, meta }) => <tr key={i.id}>
             <td>{falta ? <>{nombreIndicador(i)}<small>{falta}</small></> : <button type="button" className="fila__nombre" onClick={() => abrir(i)}>{nombreIndicador(i)}</button>}</td>
-            {valores.map((c, k) => <td key={p.mediciones[k].id} className="num" data-r={p.mediciones[k].id === CONTINUO ? "Cifra" : p.mediciones[k].nombre}>{!c ? <span className="apagado">Sin datos</span> : <><b>{conUnidad(vista, vista.indicador, c.cifra)}</b><small>{i.tipo === "conteo" && !i.cond.length ? "" : casosEnTexto(e, i, c)}{!c.pendientes ? "" : c.minimo !== null && c.maximo !== null ? `, quedaría entre ${cifraEnTexto(vista.indicador, c.minimo)} y ${cifraEnTexto(vista.indicador, c.maximo)} con ${loQueFalta(c)}` : `, con ${loQueFalta(c)}`}</small></>}</td>)}
+            {valores.map((c, k) => <td key={p.mediciones[k].id} className="num" data-r={p.mediciones[k].id === CONTINUO ? "Cifra" : p.mediciones[k].nombre}>{!c ? <span className="apagado">Sin datos</span> : <><b>{conUnidad(vista, vista.indicador, c.cifra)}</b><small>{i.tipo === "conteo" && !i.cond.length ? "" : casosEnTexto(e, i, c)}</small>{c.pendientes > 0 && <small>{rangoEnTexto(vista.indicador, c) || `Con ${loQueFalta(c)}`}</small>}</>}</td>)}
             <td data-r="Meta">{meta ? <><Resultado r={e.continuo && meta === "No alcanzada" ? POR_ALCANZAR : { tono: META[meta], nombre: meta }} /><small>{metaEnTexto(vista, vista.indicador)}</small></> : <span className="apagado">{!falta && hayMeta(i) ? metaEnTexto(e, i) : "Sin meta"}</span>}</td></tr>)}</tbody></table>
       </section>}
       {orden && e.fuentes.length > 0 && !e.indicadores.length && <section className="bloque" aria-label="Indicadores"><div className="bloque__titulo"><h2>Indicadores</h2><p>Ninguno todavía. Con las respuestas cargadas se puede calcular, por ejemplo, un porcentaje o un promedio.</p></div><div className="botones"><Boton tipo="principal" onClick={() => ir("estandar")}>Definir indicador</Boton><Boton onClick={() => ir("tablero")}>Ver respuestas</Boton></div></section>}

@@ -15,7 +15,7 @@ import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
 
-function conHoja(p, iHoja, fila, corte = null) {
+export function conHoja(p, iHoja, fila, corte = null) {
   const hoja = juntarSinEstandar(tablaDesde(p.hojas[iHoja], fila, { corte })), cols = proponerColumnas(hoja), fechas = cols.filter((c) => c.clase === "fecha");
   // Una sola fecha no da ninguna cuenta, pero ubica cada registro en su semana o en su mes
   return { ...p, iHoja, fila, corte, hoja, cols: p.continuo && fechas.length === 1 && !fechas[0].aviso && !/nacim|nacio/i.test(fechas[0].columna) ? cols.map((c) => (c === fechas[0] ? { ...c, usar: true } : c)) : cols };
@@ -70,10 +70,22 @@ export function DesdeArchivo({ e, ir }) {
   );
 }
 
+/** Las columnas de un archivo: cuáles se usan, con qué nombre y de qué clase. */
+export function TablaColumnas({ cols, poneC }) {
+  const muestra = (c) => (c.clase === "opciones" || c.clase === "multiple" ? `${c.opciones.slice(0, 6).join(", ")}${c.opciones.length > 6 ? ` y ${c.opciones.length - 6} más` : ""}` : `${c.ejemplos.join(", ")}`);
+  return (
+      <table className="tabla tabla--apila tabla--columnas"><thead><tr><th scope="col">Columna</th><th scope="col">Nombre de la variable</th><th scope="col">Clase</th><th scope="col">Respuestas o valores</th></tr></thead><tbody>
+        {cols.map((c) => <tr key={c.j}><td><label className="casilla"><input type="checkbox" checked={c.usar} disabled={!c.posibles.length} title={c.posibles.length ? undefined : "Texto libre: ningún indicador lo puede contar"} onChange={(x) => poneC(c.j, { usar: x.target.checked, clase: c.clase ?? c.posibles[0] })} />{c.columna}</label>{c.aviso && <small className={c.aviso === "Posible dato personal" ? "tono--medio" : ""}>{c.aviso}</small>}</td>
+          <td data-r="Nombre">{c.usar ? <input type="text" aria-label={`Nombre de ${c.columna}`} value={c.nombre} onChange={(x) => poneC(c.j, { nombre: x.target.value })} /> : null}</td>
+          <td data-r="Clase">{c.usar && <select aria-label={`Clase de ${c.columna}`} value={c.clase ?? ""} onChange={(x) => poneC(c.j, { clase: x.target.value })}>{c.posibles.map((k) => <option key={k} value={k}>{CLASE_COLUMNA[k]}</option>)}</select>}</td>
+          <td data-r={c.usar ? "Valores" : undefined} className={c.usar ? "" : "apagado"}>{muestra(c)}</td></tr>)}
+      </tbody></table>
+  );
+}
+
 function Columnas({ p, poner, crear }) {
   const falta = !limpio(p.uno) || !limpio(p.varios) ? "Falta decir qué es un registro" : faltaEnColumnas(p.cols, p.continuo), hoja = p.hojas[p.iHoja], { variables, listas, tiempos } = armado(p), n = variables.length, propuestos = indicadoresDesde(variables, p.varios), nombre = (id) => variables.find((v) => v.id === id).nombre;
   const poneC = (j, c) => poner({ ...p, cols: p.cols.map((x) => (x.j === j ? { ...x, ...c } : c.clase === "codigo" && x.clase === "codigo" ? { ...x, clase: x.posibles.find((y) => y !== "codigo") ?? null, usar: false } : x)) });
-  const muestra = (c) => (c.clase === "opciones" || c.clase === "multiple" ? `${c.opciones.slice(0, 6).join(", ")}${c.opciones.length > 6 ? ` y ${c.opciones.length - 6} más` : ""}` : `${c.ejemplos.join(", ")}`);
   return (
     <div className="previa" role="region" aria-label="Variables propuestas">
       <h3>{p.archivo}</h3><p>{contar(p.hoja.filas.length - 1, "registro", "registros")}. Solo se guardan las columnas marcadas.</p>
@@ -87,12 +99,7 @@ function Columnas({ p, poner, crear }) {
         <Campo rotulo="Fila con los encabezados"><select value={p.fila} onChange={(x) => poner(conHoja(p, p.iHoja, Number(x.target.value)))}>{hoja.filas.slice(0, Math.max(20, p.fila + 1)).map((f, i) => <option key={i} value={i}>{`Fila ${i + 1}: ${f.map(limpio).filter(Boolean).slice(0, 4).join(", ").slice(0, 60) || "vacía"}`}</option>)}</select></Campo>
         {p.corte && <Campo rotulo="Filas que se cargan"><select value={p.corte.valor} onChange={(x) => poner({ ...p, ...conHoja(p, p.iHoja, p.fila, { ...p.corte, valor: x.target.value }), cols: p.cols })}>{p.hoja.partes.find((x) => x.columna === p.corte.columna).valores.map((v) => <option key={v} value={v}>{p.corte.columna}: {v}</option>)}</select></Campo>}
       </div>
-      <table className="tabla tabla--apila tabla--columnas"><thead><tr><th scope="col">Columna</th><th scope="col">Nombre de la variable</th><th scope="col">Clase</th><th scope="col">Respuestas o valores</th></tr></thead><tbody>
-        {p.cols.map((c) => <tr key={c.j}><td><label className="casilla"><input type="checkbox" checked={c.usar} disabled={!c.posibles.length} title={c.posibles.length ? undefined : "Texto libre: ningún indicador lo puede contar"} onChange={(x) => poneC(c.j, { usar: x.target.checked, clase: c.clase ?? c.posibles[0] })} />{c.columna}</label>{c.aviso && <small className={c.aviso === "Posible dato personal" ? "tono--medio" : ""}>{c.aviso}</small>}</td>
-          <td data-r="Nombre">{c.usar ? <input type="text" aria-label={`Nombre de ${c.columna}`} value={c.nombre} onChange={(x) => poneC(c.j, { nombre: x.target.value })} /> : null}</td>
-          <td data-r="Clase">{c.usar && <select aria-label={`Clase de ${c.columna}`} value={c.clase ?? ""} onChange={(x) => poneC(c.j, { clase: x.target.value })}>{c.posibles.map((k) => <option key={k} value={k}>{CLASE_COLUMNA[k]}</option>)}</select>}</td>
-          <td data-r={c.usar ? "Valores" : undefined} className={c.usar ? "" : "apagado"}>{muestra(c)}</td></tr>)}
-      </tbody></table>
+      <TablaColumnas cols={p.cols} poneC={poneC} />
       {listas.length > 0 && <fieldset className="casillas"><legend>Listas que dependen de otra respuesta</legend>{listas.map((l) => <label key={l.id} className="casilla"><input type="checkbox" checked={conLista(p, l)} onChange={(x) => poner({ ...p, listas: { ...p.listas, [`${l.id} ${l.segun}`]: x.target.checked } })} /><span>{nombre(l.id)} según {nombre(l.segun)}{l.fuera > 0 && <small>{contar(l.fuera, "registro no coincide y quedaría", "registros no coinciden y quedarían")} por revisar</small>}</span></label>)}</fieldset>}
       {tiempos.length > 0 && <fieldset className="casillas"><legend>Tiempo entre dos fechas</legend>{tiempos.map((t) => <label key={t.variable.id} className="casilla"><input type="checkbox" checked={conTiempo(p, t)} onChange={(x) => poner({ ...p, tiempos: { ...p.tiempos, [`${t.variable.a} ${t.variable.b}`]: x.target.checked } })} /><span>{t.variable.nombre}{t.fuera > 0 && <small>{contar(t.fuera, "registro trae las fechas al revés y quedaría", "registros traen las fechas al revés y quedarían")} por revisar</small>}</span></label>)}</fieldset>}
       {propuestos.length > 0 && <fieldset className="casillas"><legend>Indicadores propuestos</legend>{propuestos.map((i, k) => <label key={i.id} className="casilla"><input type="checkbox" checked={elegido(p, i, k)} onChange={(x) => poner({ ...p, indicadores: { ...p.indicadores, [huella(i)]: x.target.checked } })} /><span>{i.nombre}</span></label>)}</fieldset>}

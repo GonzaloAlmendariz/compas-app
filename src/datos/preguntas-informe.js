@@ -1,0 +1,35 @@
+// Resultados por pregunta en los archivos: títulos, gráficos y tablas que comparten Word, PowerPoint, la página y la vista previa.
+import { enPartes } from "./docx.js";
+import { bases, demas, graficoBarras, graficoRespuestas } from "./ooxml.js";
+
+export const tituloDePreguntas = (M) => (M.indicadores.length ? "Preguntas sin indicador" : "Resultados por pregunta");
+export const CADA_REGISTRO = 12; // barras por gráfico en un documento
+const valor = (x) => (x === null ? "Sin dato" : `${x.toFixed(1)}\u00a0%`);
+
+/** Gráficos con las respuestas de una pregunta: uno, o varios si hay muchas opciones. [] si no hay nada que dibujar. cm y px: alto en el documento y en la vista previa. */
+export function graficosDePregunta(q, por = CADA_REGISTRO, t = 9) {
+  if (!q.respuestas.length) return [];
+  const dos = q.series.length > 1;
+  return enPartes({ nombre: "", filas: q.respuestas }, por).map(({ filas: l }) => {
+    const n = l.length, x = demas(l.map((f) => f.rotulo));
+    return { g: graficoBarras(l.map((f) => [f.rotulo, ...f.valores.map((v) => v.pct)]), ["numero", "fecha"].includes(q.clase) ? "Valor" : "Respuesta", q.series, t), n, cm: 1 + n * ((dos ? 1.1 : 0.72) + x), px: Math.round(38 + n * ((dos ? 42 : 27) + x * 38)), texto: l.map((f) => `${f.rotulo}: ${f.valores.map((v) => valor(v.pct)).join(" y ")}`).join("; ") };
+  });
+}
+/** La barra de 100 % de cada categoría de un cruce. */
+export const graficoSeparado = (g, t = 9) => ({ g: graficoRespuestas(g.dist, t, g.cruce), cm: 1.5 + g.dist.length * 0.75, px: 57 + g.dist.length * 28, texto: g.dist.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${valor(x.pct)}`).join("; ")}`).join(". ") });
+export const tituloSeparado = (g) => `Por ${g.cruce.toLowerCase()}${g.medicion && `, ${g.medicion.toLowerCase()}`}`;
+/** Bajo un gráfico por cruce: la base de cada categoría y, en una escala, su promedio. */
+export const notaSeparada = (g) => [`${bases(g.bases, "Base")}.`, g.promedios.length && `${bases(g.promedios, "Promedio de puntos")}.`, g.nota].filter(Boolean).join(" ");
+/** Una tabla por cada cinco categorías. Todas repiten el total. */
+export function tablasSeparadas(g, por = 5) {
+  const n = g.filas[0].length - 2, k = Math.ceil(n / por), de = Math.ceil(n / k);
+  return Array.from({ length: k }, (_, i) => g.filas.map((f) => [f[0], f[1], ...f.slice(2 + i * de, 2 + (i + 1) * de)]));
+}
+/** Qué es el porcentaje y sobre cuántos. */
+export const baseDePregunta = (q, varios) => `${q.clase === "fecha" || (q.clase === "numero" && !q.respuestas.length) ? "" : `Porcentaje de ${varios} con dato. `}Base: ${q.mediciones.length > 1 ? q.mediciones.map((m) => `${m.nombre.toLowerCase()}, ${m.base}`).join("; ") : q.mediciones[0].base}.`;
+/** Una fila por pregunta con su resultado principal. La primera es la cabecera. */
+export function filasDePreguntas(M) {
+  const ms = [...new Map(M.solas.flatMap((q) => q.mediciones.map((m) => [m.id, m.nombre])))]; if (ms.length < 2) return [["Pregunta", "Resultado principal", "Con dato"], ...M.solas.map((q) => [q.pregunta, q.mediciones[0].lineas.join("\n"), String(q.mediciones[0].base)])];
+  const van = ms.length > 3 ? [ms[0], ...ms.slice(-2)] : ms;
+  return [["Pregunta", ...van.map(([, n]) => n)], ...M.solas.map((q) => [q.pregunta, ...van.map(([id]) => { const m = q.mediciones.find((x) => x.id === id); return m ? [...m.lineas, `Base: ${m.base}`].join("\n") : "No se preguntó"; })])];
+}

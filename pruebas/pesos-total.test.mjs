@@ -46,7 +46,7 @@ test("pesos: los de un formulario de otros", () => {
 });
 test("pesos: en la app se escriben junto a cada parte y se van con ella", async () => {
   const a = await abrirApp({ hash: "#estandar" }), est = () => JSON.parse(a.w.localStorage.getItem("compas.trabajo")).estudio.variables.at(-1), elegir = (t) => a.pulsar([...a.d.querySelectorAll(".menu button")].find((b) => b.textContent.startsWith(t)));
-  await a.pulsar(/^Variable$/); await a.pulsar(/^Total/); await a.pulsar("elegir número o pregunta"); await elegir("Litros al día"); await a.pulsar("Añadir"); await elegir("Tamaño del hogar");
+  await a.pulsar(/^Pregunta$/); await a.pulsar(/^Total/); await a.pulsar("elegir número o pregunta"); await elegir("Litros al día"); await a.pulsar("Añadir"); await elegir("Tamaño del hogar");
   await a.escribir("Peso de Litros al día", "0,4"); assert.deepEqual(Object.values(est().pesos), [0.4]); assert.match(a.d.querySelector(".editor .frase").textContent, /0\.4 × .*Litros al día/);
   await a.escribir("Peso de Litros al día", ""); assert.match(a.d.body.textContent, /cada peso debe ser un número mayor que cero/); await a.escribir("Peso de Litros al día", "1"); assert.equal(est().pesos, undefined);
   await a.escribir("Peso de Litros al día", "3"); await a.pulsar([...a.d.querySelectorAll(".editor .frase button")].find((b) => b.textContent.includes("Litros al día"))); await elegir("Quitar"); assert.equal(est().pesos, undefined); assert.deepEqual(a.errores, []); a.w.close();

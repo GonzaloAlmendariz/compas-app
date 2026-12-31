@@ -7,6 +7,8 @@ import { enLista } from "../../dominio/medicion/estandar.js";
 import { cambiosDesdeCopia, registrarCopia } from "../../dominio/medicion/entregas.js";
 import { idDesde } from "../../dominio/util.js";
 import { ESTUDIO_EJEMPLO, estudioInicial, estudioVacio } from "../../ejemplo/estudio.js";
+import { ESTUDIO_ASISTENCIAS } from "../../ejemplo/asistencias.js";
+import { ESTUDIO_SATISFACCION } from "../../ejemplo/satisfaccion.js";
 import { ESTUDIO_TALLERES } from "../../ejemplo/talleres.js";
 import { dejarEnSesion, olvidarSesion } from "../../estado/sesion.js";
 import { avisar, cambiar, cambiarEstudio } from "../../estado/tienda.js";
@@ -16,14 +18,14 @@ import { Boton, Dialogo, Resultado, cx } from "../../ui/piezas.jsx";
 import { bajar } from "../descargas.jsx";
 import { unirCopia } from "../../dominio/medicion/unir.js";
 import { leerPrevia } from "./desde-archivo.jsx";
-import { Guia } from "./guia.jsx";
+import { EstudioNuevo } from "./guia.jsx";
 import { Union } from "./union.jsx";
 
 const semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join("");
 
 /** Un estudio nuevo recibe registros sin fin y no pide un código a nadie. Las dos cosas se cambian en Indicadores. */
 const nuevo = (e) => ({ ...e, continuo: true, uno: "registro", varios: "registros", variables: e.variables.map((v) => (v.clase === "codigo" ? { ...v, auto: true, cifras: 0, pregunta: "" } : v)) });
-const EJEMPLOS = [ESTUDIO_TALLERES, ESTUDIO_EJEMPLO];
+const EJEMPLOS = [ESTUDIO_TALLERES, ESTUDIO_SATISFACCION, ESTUDIO_ASISTENCIAS, ESTUDIO_EJEMPLO];
 
 /** Lo que se puede hacer con los estudios de este navegador y sus archivos. ventanas: lo que hay que mostrar en la pantalla que lo use. */
 function useEstudios({ e: vista, ir }) {
@@ -36,7 +38,7 @@ function useEstudios({ e: vista, ir }) {
   // El ejemplo se puede volver a abrir siempre. Los demás se conservan antes de abrir otro
   const pasarA = (c, sinConservar) => {
     if (!e.ejemplo && !sinConservar && !conservarEstudio(e, c.estudio.semilla === e.semilla ? `${e.semilla}-${Date.now()}` : e.semilla, new Date().toISOString())) return pedir({ ...c, lleno: true });
-    olvidarSesion(); for (const [k, v] of Object.entries(c.sesion ?? {})) dejarEnSesion(k, v); cambiar({ estudio: c.estudio }, c.texto); pedir(null); listar(listarEstudios()); if (c.ir) ir(c.ir);
+    olvidarSesion(); for (const [k, v] of Object.entries(c.sesion ?? {})) dejarEnSesion(k, v); cambiar({ estudio: c.estudio }, c.texto); pedir(null); listar(listarEstudios()); if (c.ir) ir(...[c.ir].flat());
   };
   const usar = { abrir: (x) => pasarA({ estudio: revisarEstudio(x.estudio), texto: `"${x.estudio.nombre}" abierto`, ir: "inicio" }), unir: (x, nombre) => { const otra = revisarEstudio(x.estudio), r = unirCopia(e, otra); if (r.error) throw new Error(r.error); juntar({ archivo: nombre, otra }); } };
   const abrir = async (f, para) => {
@@ -100,7 +102,6 @@ export function Estudios({ estudio, ir, elemento, primera }) {
   const x = useEstudios({ e: estudio, ir }), { e, visibles, abrir, traer, pasarA, pedir, ponerError } = x, [encima, ponerEncima] = useState(false), [leyendo, leer] = useState(false);
   const crear = (estudioNuevo, destino) => pasarA({ estudio: estudioNuevo, texto: "Estudio creado", ir: destino });
   useEffect(() => { document.title = "Estudios | Compás"; }, [elemento]);
-  if (elemento === "nuevo") return <><Guia base={() => nuevo(estudioInicial(semilla()))} crear={crear} ir={ir} />{x.ventanas}</>;
   const desdeArchivo = async (f) => {
     if (!f) return; ponerError(""); if (/\.json$/i.test(f.name)) return abrir(f, "abrir");
     leer(true);
@@ -121,9 +122,10 @@ export function Estudios({ estudio, ir, elemento, primera }) {
       </div>
       {x.avisos}
       <section aria-labelledby="portada-ejemplos"><h2 id="portada-ejemplos">Ejemplos con datos inventados</h2><ul className="ejemplos">
-        {EJEMPLOS.map((y) => <li key={y.semilla}><button type="button" aria-label={`Abrir el ejemplo ${y.nombre}`} onClick={() => (e.ejemplo && e.semilla === y.semilla ? ir("inicio") : pasarA({ estudio: structuredClone(y), texto: "Ejemplo abierto", ir: "inicio" }))}><b>{y.nombre}</b><span>{y.continuo ? "Registros que siguen llegando, con metas" : "Línea base y cierre, con dos grupos"}</span></button></li>)}
+        {EJEMPLOS.map((y) => <li key={y.semilla}><button type="button" aria-label={`Abrir el ejemplo ${y.nombre}`} onClick={() => (e.ejemplo && e.semilla === y.semilla ? ir("inicio") : pasarA({ estudio: structuredClone(y), texto: "Ejemplo abierto", ir: "inicio" }))}><b>{y.nombre}</b><span>{y.bases?.length ? "Dos bases relacionadas por el código de la persona" : !y.indicadores.length ? "Encuesta con sus preguntas, sin indicadores" : y.continuo ? "Registros que siguen llegando, con metas" : "Línea base y cierre, con dos grupos"}</span></button></li>)}
         <li><button type="button" onClick={() => ir("resultados")}><b>Evaluación con ficha</b><span>Puntaje de cada caso según criterios y pesos</span></button></li></ul></section>
       <p className="portada__pie">Todo queda en este equipo. Para seguir con un estudio guardado en un archivo: <ElegirArchivo rotulo="Archivo de un estudio" tipo="enlace" icono={FolderOpen} alElegir={(f) => abrir(f, "abrir")}>Abrir un archivo de Compás</ElegirArchivo></p>
+      {elemento === "nuevo" && <EstudioNuevo base={() => nuevo(estudioInicial(semilla()))} crear={crear} cerrar={() => ir("estudios")} />}
       {x.ventanas}
     </div>
   );

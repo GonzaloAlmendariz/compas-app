@@ -3,9 +3,10 @@
 // porcentaje: cifra = suman / con dato. mínimo: si ningún registro por revisar sumara. máximo: si todos sumaran
 // mediana: el valor del medio. Lo que falta la mueve entre la mediana con cada dato en su mínimo y con cada dato en su máximo
 // conteo: los que suman. suma: el total de una variable. Las dos parten de lo que ya se sabe y crecen con lo que falta
+// conteo sin repetir: cuántos casos distintos hay entre los que suman. Lo que falta puede ser alguien ya contado o alguien nuevo
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
-import { MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esMediana, esNumero, esPct, porCondiciones, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
-import { aporta, aportaRegistro, entra, limites, quizaNo, suma, valorDe, papel, sinPareja, traeRegistro } from "./evaluar.js";
+import { cifraEnTexto, quedaria, seAcumula, sinRepetir, MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esMediana, esNumero, esPct, porCondiciones, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { aporta, aportaRegistro, entra, limites, papel, quienEs, quizaNo, suma, valorDe, sinPareja, traeRegistro } from "./evaluar.js";
 import { categoria, conRespuestaDeAdentro, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 import { clave } from "../util.js";
 import { avisoDePesos, pesador, pesosDistintos } from "./pesos.js";
@@ -13,16 +14,32 @@ import { vigentes } from "./reglas.js";
 
 const pct = (a, b) => (b ? (a / b) * 100 : null), finito = (x) => (Number.isFinite(x) ? x : null);
 // Cada registro añade a estas sumas. Al ser sumas, un cambio se calcula solo con los registros que toca
-const CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, num2: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0, casos: null, sinPeso: 0, pesada: 0 };
+const CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, num2: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0, casos: null, claves: null, sinPeso: 0, pesada: 0 };
 const CUENTAN = ["si", "no", "total", "n", "sinBase", "sinDato"]; // también se cuentan sin peso
 for (const k of CUENTAN) CERO[`#${k}`] = 0;
-const mas = (x, y, s = 1) => Object.fromEntries(Object.keys(x).map((k) => [k, k === "casos" ? juntos(x[k], y[k], s) : x[k] + s * y[k]]));
+const mas = (x, y, s = 1) => Object.fromEntries(Object.keys(x).map((k) => [k, k === "casos" ? juntos(x[k], y[k], s) : k === "claves" ? sumarClaves(x[k], y[k], s) : x[k] + s * y[k]]));
 /**
  * Una mediana no sale de sumas: guarda [valor, mínimo, máximo, peso] de cada registro. Un cambio no copia la lista:
  * anota qué casos entran y cuáles salen, y la mediana se busca por posición en la lista ya ordenada.
  */
 const NINGUNO = { l: [], entran: [], salen: [] }, NADA = { x: [], p: null };
 const juntos = (x, y, s) => { if (!y?.l.length) return x; const { de = x ?? NINGUNO, entran = [], salen = [] } = x?.de ? x : {}; return s > 0 ? { l: de.l, de, entran: [...entran, ...y.l], salen } : { l: de.l, de, entran, salen: [...salen, ...y.l] }; };
+/**
+ * Un conteo sin repetir tampoco sale de sumas: guarda cuántas veces aparece cada caso, seguro o quizá. Un cambio va aparte, en dif, para no copiar la lista entera.
+ * { de: Map(caso → [seguro, quizá]), dif: Map, sin: registros que suman y no dicen de quién son }
+ */
+const SIN_CASOS = { de: new Map(), dif: new Map(), sin: 0 }, vecesDe = (x, k) => { const a = x.de.get(k), b = x.dif.get(k); return [(a?.[0] ?? 0) + (b?.[0] ?? 0), (a?.[1] ?? 0) + (b?.[1] ?? 0)]; };
+function sumarClaves(x, y, s) {
+  if (!y) return x; const a = x ?? SIN_CASOS, dif = new Map(a.dif);
+  for (const k of new Set([...y.de.keys(), ...y.dif.keys()])) { const [p, q] = vecesDe(y, k), z = dif.get(k) ?? [0, 0]; dif.set(k, [z[0] + s * p, z[1] + s * q]); }
+  return { de: a.de, dif, sin: a.sin + s * y.sin };
+}
+/** Cuántos casos distintos hay seguros, y cuántos si cada duda fuera uno más. */
+function distintosDe(x) {
+  if (!x) return [0, 0]; const base = (x.de.cuantos ??= [...x.de.values()].reduce((n, [a, b]) => [n[0] + (a > 0), n[1] + (a + b > 0)], [0, 0]));
+  let [a, b] = base; for (const k of x.dif.keys()) { const [p, q] = x.de.get(k) ?? [0, 0], [r, s] = vecesDe(x, k); a += (r > 0) - (p > 0); b += (r + s > 0) - (p + q > 0); }
+  return [a, b + x.sin];
+}
 /** Los valores de menor a mayor y, si pesan distinto, cuánto peso suman los primeros de la lista. */
 const enOrden = (l, k) => {
   const c = l.filter((y) => y[k] !== null); if (c.every((y) => y[3] === 1)) return { x: Float64Array.from(c, (y) => y[k]).sort(), p: null };
@@ -40,7 +57,7 @@ function mediana(casos, k) {
 
 /** Suma dos veces: con el peso de cada registro, para la cifra, y sin él, para decir cuántos casos son. Sin pesos las dos sumas son la misma. */
 function acumular(e, registros, i) {
-  const t = { ...CERO, casos: esMediana(i) ? { l: [] } : null }, pide = necesarias(e, i), sirve = new Map(), peso = pesador(e), c = Object.fromEntries(CUENTAN.map((k) => [k, 0])); let w = 1, pesada = 0;
+  const t = { ...CERO, casos: esMediana(i) ? { l: [] } : null, claves: sinRepetir(i) ? { de: new Map(), dif: new Map(), sin: 0 } : null }, pide = necesarias(e, i), sirve = new Map(), peso = pesador(e), c = Object.fromEntries(CUENTAN.map((k) => [k, 0])); let w = 1, pesada = 0;
   const mas = (k, x = 1) => { t[k] += x * w; if (k in c) c[k] += x; };
   for (const r of registros) {
     if (r.apartado) continue;
@@ -48,11 +65,15 @@ function acumular(e, registros, i) {
     if (!sirve.get(r.fuente) && !((r.aportes || r.reunidas) && aportaRegistro(e, r, i, pide))) continue;
     const b = entra(e, r, i);
     if (b === false) continue;
-    w = peso(r); if (w !== null && w !== 1) pesada++;
+    w = t.claves ? 1 : peso(r); if (w !== null && w !== 1) pesada++;
     if (porCondiciones(i)) {
       if (w === null) { t.sinPeso++; continue; }
       const s = suma(e, r, i);
       mas("total");
+      if (t.claves && s !== false) { // cada caso cuenta una vez, aunque aparezca en muchos registros
+        const d = quienEs(e, r, i), sabe = d.estado === "dato", seguro = b === true && s === true && sabe; if (!sabe && d.estado !== "duda") t.claves.sin++; else { const x = t.claves.de.get(d.x) ?? [0, 0]; x[seguro ? 0 : 1]++; t.claves.de.set(d.x, x); }
+        if (b === true && s === true && !sabe) { mas("revisar"); if (d.estado !== "duda" && confirmado(r, pide)) mas("sinDato"); continue; }
+      }
       if (b === null) mas(s === true ? "dudaSi" : s === false ? "dudaNo" : "dudaNada");
       else mas(s === null ? "revisar" : s ? "si" : "no");
       if ((b === null || s === null) && confirmado(r, pide)) mas("sinDato");
@@ -82,6 +103,7 @@ function acumular(e, registros, i) {
 }
 function resumir(t, i) {
   const n = (k) => t[`#${k}`], con = porCondiciones(i) ? n("si") + n("no") : n("n"), casos = { ...(porCondiciones(i) && { si: n("si") }), conDato: con, pendientes: n("total") - con, sinDato: n("sinDato"), total: n("total"), ...(t.sinPeso > 0 && { sinPeso: t.sinPeso }) }, hay = con > 0;
+  if (sinRepetir(i)) { const [seguros, todos] = distintosDe(t.claves); return { ...casos, cifra: hay ? seguros : null, minimo: seguros, maximo: todos }; }
   if (i.tipo === "conteo") return { ...casos, cifra: hay ? t.si : null, minimo: t.si, maximo: t.si + t.revisar + t.dudaSi + t.dudaNada, ...(t.pesada > 0 && { pesada: { si: t.si, conDato: t.si + t.no } }) };
   if (i.tipo === "suma") return { ...casos, cifra: hay ? t.num : null, minimo: finito(t.a0), maximo: finito(t.a1), totales: [t.num, t.n], ...(t.pesada > 0 && { pesada: { conDato: t.n } }) };
   if (i.tipo === "porcentaje") {
@@ -101,8 +123,13 @@ function resumir(t, i) {
 const VACIO = { si: 0, conDato: 0, pendientes: 0, sinDato: 0, total: 0, cifra: null, minimo: null, maximo: null };
 /** Lo que falta en una cifra: "5 por revisar y 2 sin dato". Sin dato es lo que alguien ya decidió que no existe. */
 export const loQueFalta = (c) => [c.pendientes > c.sinDato && `${c.pendientes - c.sinDato} por revisar`, c.sinDato > 0 && `${c.sinDato} sin dato`].filter(Boolean).join(" y ");
+/** Entre qué valores quedaría una cifra con lo que falta, o "" si nada falta o no se puede acotar. En lo que se acumula, la cifra es lo registrado hasta ahora y el rango es del total: por eso puede quedar entero por encima de ella. */
+export function rangoEnTexto(i, c) {
+  const pc = (x) => cifraEnTexto(i, x), acota = c.minimo !== null && c.maximo !== null; if (!c.pendientes || !acota) return "";
+  return seAcumula(i) ? `Es lo registrado hasta ahora. Con ${loQueFalta(c)}, el total ${quedaria(pc, c)}` : c.minimo === c.maximo ? "" : `Con ${loQueFalta(c)}, la cifra ${quedaria(pc, c)}`;
+}
 /** Los casos de los que sale una cifra: "19 de 36" en un porcentaje, o "36 hogares". Con pesos, "19 de 36" no daría la cifra, así que va solo la base. */
-export const casosEnTexto = (e, i, c) => ((i.tipo === "porcentaje" || (i.tipo === "conteo" && i.cond.length)) && !c.pesada ? `${c.si} de ${c.conDato}` : `${c.conDato} ${c.conDato === 1 ? e.uno : e.varios}`);
+export const casosEnTexto = (e, i, c) => (sinRepetir(i) ? `${c.si} ${c.si === 1 ? e.uno : e.varios}` : (i.tipo === "porcentaje" || (i.tipo === "conteo" && i.cond.length)) && !c.pesada ? `${c.si} de ${c.conDato}` : `${c.conDato} ${c.conDato === 1 ? e.uno : e.varios}`);
 /** Resultado de un indicador en una lista de registros ya resueltos. Los apartados no entran, ni las fuentes que no traen sus preguntas. */
 export const contar = (e, registros, i = elegido(e)) => (!i || faltaEn(e, i) ? { ...VACIO } : resumir(acumular(e, registros, i), i));
 export const deMedicion = (orden, m) => orden.registros.filter((r) => r.medicion === m);
@@ -127,7 +154,7 @@ export function pasos(e, orden, m) {
   const i = elegido(e);
   if (!i || faltaEn(e, i) || !porCondiciones(i)) return [];
   const filas = deMedicion(orden, m).filter((r) => !r.apartado && aportaRegistro(e, r, i)), out = [{ id: "todos", n: filas.length }];
-  const enBase = filas.filter((r) => entra(e, r, i) === true), conDato = enBase.filter((r) => suma(e, r, i) !== null);
+  const enBase = filas.filter((r) => entra(e, r, i) === true), conDato = enBase.filter((r) => ["suma", "no"].includes(papel(e, r, i)));
   if (i.base.length) out.push({ id: "base", n: enBase.length });
   out.push({ id: "dato", n: conDato.length });
   if (i.une === "minimo") for (let k = 1; k <= i.cuantas; k++) out.push({ id: `min${k}`, alMenos: k, n: conDato.filter((r) => suma(e, r, { ...i, cuantas: k }) === true).length });
