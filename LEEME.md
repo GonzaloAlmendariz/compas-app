@@ -5,8 +5,7 @@ App para definir una medición, estandarizarla con un formulario de Kobo y calcu
 - **Estudio con indicadores**. Va de la definición de los indicadores al tablero y al expediente que se entrega. Los registros siguen llegando y se ven por semana, mes, trimestre o año, o van en mediciones separadas, como línea base y cierre.
 - **Evaluación con ficha**. Calcula un puntaje por persona con pesos, criterios críticos y datos por revisar. Se abre al pie del menú.
 
-Hay cuatro ejemplos: talleres con registro continuo, que abre al inicio, una encuesta de satisfacción sin indicadores (`?ejemplo=satisfaccion`), asistencias relacionadas con una lista de personas (`?ejemplo=asistencias`) y agua segura con línea base y cierre (`?ejemplo=agua`). También están en la lista de Inicio.
-Hay dos ejemplos: talleres con registro continuo (`?ejemplo=talleres`) y agua segura con línea base y cierre (`?ejemplo=agua`). Los dos están también en Estudios, que es donde abre la app si el navegador no tiene nada guardado.
+Hay cuatro ejemplos: talleres con registro continuo (`?ejemplo=talleres`), una encuesta de satisfacción sin indicadores (`?ejemplo=satisfaccion`), asistencias relacionadas con una lista de personas (`?ejemplo=asistencias`) y agua segura con línea base y cierre (`?ejemplo=agua`). Todos están también en Estudios, que es donde abre la app si el navegador no tiene nada guardado.
 
 La app calcula y una persona decide: ningún texto afirma que alguien esté certificado. Todas las personas, regiones y criterios de ejemplo son inventados.
 
