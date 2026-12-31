@@ -23,9 +23,12 @@ export const interior = (r) => ({ variables: r.preguntas, indicadores: [], fuent
 export const claveTabla = (r) => `rep:${r.id}`;
 export const resumenesDe = (e, id) => e.variables.filter((v) => v.resume?.grupo === id);
 /** Preguntas de adentro que usa algún resumen de la lista, con las que deciden si se hacen. */
-export const usadasEn = (r, resumenes) => { const u = new Set(resumenes.filter((v) => v.resume?.grupo === r.id).flatMap((v) => (v.resume.que === "suma" ? [v.resume.de] : v.resume.si.map((c) => c.v)))); for (const id of u) for (const c of saltosDe(variableDe(interior(r), id))) u.add(c.v); return r.preguntas.filter((p) => u.has(p.id)); };
-/** Repeticiones que entran al formulario, con las preguntas que usa algún resumen. Como en el resto del formulario, lo que nadie usa no se pregunta. */
-export const enUso = (e) => { if (!e.repeticiones?.length) return []; const dentro = enFormulario(e); return e.repeticiones.filter((r) => dentro.some((v) => v.resume?.grupo === r.id)).map((r) => ({ ...r, preguntas: usadasEn(r, dentro) })); };
+export const usadasEn = (r, resumenes, conservadas = false) => { const u = new Set([...resumenes.filter((v) => v.resume?.grupo === r.id).flatMap((v) => (v.resume.que === "suma" ? [v.resume.de] : v.resume.si.map((c) => c.v))), ...(conservadas ? r.preguntas.filter((p) => p.conserva).map((p) => p.id) : [])]); for (const id of u) for (const c of saltosDe(variableDe(interior(r), id))) u.add(c.v); return r.preguntas.filter((p) => u.has(p.id)); };
+/** Repeticiones que entran al formulario, con las preguntas que usa algún resumen. Como en el resto del formulario, lo que nadie usa no se pregunta, salvo lo que se conserva. */
+export const enUso = (e) => conPreguntas(e, true);
+/** Las que llegan a la base, resumidas. Lo que solo se conserva se pregunta en Kobo y queda en su archivo. */
+export const enBase = (e) => conPreguntas(e, false);
+const conPreguntas = (e, conservadas) => { if (!e.repeticiones?.length) return []; const dentro = enFormulario(e); return e.repeticiones.map((r) => ({ ...r, preguntas: usadasEn(r, dentro, conservadas) })).filter((r) => (r.preguntas.length && conservadas) || dentro.some((v) => v.resume?.grupo === r.id)); };
 
 /** Las preguntas del formulario y las que se repiten, en el orden en que se hacen. */
 export const preguntasYAdentro = (e) => { const g = enUso(e); return preguntasDe(e).flatMap((v) => [v, ...g.filter((r) => r.veces === v.id).flatMap((r) => r.preguntas)]); };
@@ -97,16 +100,17 @@ export function erroresDeRepeticion(e, dentro) {
     else if (v.resume.que === "cumplen" && v.resume.si.some((c) => !completa(c))) er(`Falta la respuesta de una condición de ${n}`, v.id);
     else if (v.resume.que === "cumplen" && v.resume.si.some((c) => c.vals?.some((x) => codigosSinDato(variableDe(interior(r), c.v)).includes(x)))) er(`Una condición de ${n} usa una respuesta que cuenta como sin dato`, v.id);
   }
-  for (const r of repeticionesDe(e).filter((x) => dentro.some((v) => v.resume?.grupo === x.id))) {
+  for (const r of repeticionesDe(e).filter((x) => dentro.some((v) => v.resume?.grupo === x.id) || usadasEn(x, [], true).length)) {
+    const van = usadasEn(r, dentro, true); // también las que solo se conservan: van en el formulario
     const en = `en lo que se pregunta por cada ${nombreRepeticion(r)}`, p = (t) => er(`${t}, ${en}`, r.veces);
     if (!limpio(r.uno) || !limpio(r.varios)) er("Falta decir qué se repite, en singular y en plural", r.veces);
-    for (const q of usadasEn(r, dentro)) {
+    for (const q of van) {
       const n = `"${nombreVariable(q)}"`;
       if (!limpio(q.pregunta)) p(`Falta la pregunta de ${n}`);
       if (q.clase === "entero" && !(Number.isFinite(q.minimo) && Number.isFinite(q.maximo) && q.minimo < q.maximo)) p(`${n} necesita un mínimo menor que el máximo`);
       const hasta = q.nace && variableDe(e, q.nace.hasta);
       if (q.nace && !hasta?.fecha) p(`Falta la fecha hasta la que se cuenta ${n}`);
-      else if (hasta && usadasEn(r, dentro).some((x) => saltosDe(x).some((c) => c.v === q.id)) && dentro.indexOf(hasta) > dentro.indexOf(variableDe(e, r.veces))) p(`"${nombreVariable(hasta)}" debe ir antes, porque una condición usa ${n}`);
+      else if (hasta && van.some((x) => saltosDe(x).some((c) => c.v === q.id)) && dentro.indexOf(hasta) > dentro.indexOf(variableDe(e, r.veces))) p(`"${nombreVariable(hasta)}" debe ir antes, porque una condición usa ${n}`);
       if (saltosDe(q).some((c) => !variableDe(interior(r), c.v) || !completa(c))) p(`Falta la respuesta que abre ${n}`);
       if (saltosDe(q).some((c) => c.vals?.some((x) => codigosSinDato(variableDe(interior(r), c.v)).includes(x)))) p(`La condición de ${n} usa una respuesta que cuenta como sin dato`);
       if (q.clase === "entero" && codigosSinDato(q).some((x) => !(x < q.minimo || x > q.maximo))) p(`En ${n}, el código de "${q.noSabe < q.minimo || q.noSabe > q.maximo ? "no responde" : "no sabe"}" debe quedar fuera de ${q.minimo} a ${q.maximo}`);

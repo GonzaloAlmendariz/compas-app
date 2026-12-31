@@ -1,19 +1,19 @@
 // Uso de varias variables a la vez: cuáles son indicador y cuáles separan los resultados.
-import { ListChecks } from "lucide-react";
+import { ListChecks, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { nombreSeccion, nombreVariable, reglaDe } from "../../../dominio/medicion/estandar.js";
-import { adentroSinUso, conUso, faltaEnUso, propuestaDe, sinUso } from "../../../dominio/medicion/sin-uso.js";
+import { contarSinUso, adentroSinUso, conUso, faltaEnUso, propuestaDe, sinUso } from "../../../dominio/medicion/sin-uso.js";
 import { nombreRepeticion } from "../../../dominio/medicion/repeticiones.js";
 import { cambiarEstudio } from "../../../estado/tienda.js";
 import { contar } from "../../../textos/formatos.js";
 import { Boton, Dialogo } from "../../../ui/piezas.jsx";
 
 /** Aparece bajo los indicadores cuando quedan tres o más variables sin uso. */
-export function VariablesSinUso({ e }) {
+export function VariablesSinUso({ e, elegir }) {
   const [abierto, abrir] = useState(false), adentro = adentroSinUso(e), n = sinUso(e).length + adentro.reduce((s, x) => s + x.preguntas.length, 0);
   if (n < 3 && !adentro.length && !abierto) return null;
-  return <div className="sin-uso"><p>{contar(n, "variable", "variables")} sin uso. {n === 1 ? "No entra" : "No entran"} al formulario.</p><Boton icono={ListChecks} onClick={() => abrir(true)}>Elegir indicadores y cruces</Boton>{abierto && <Elegir e={e} cerrar={() => abrir(false)} />}</div>;
+  return <div className="sin-uso"><p>{contar(n, "variable", "variables")} sin uso. {contarSinUso(e)}</p><div className="botones"><Boton icono={ListChecks} onClick={() => abrir(true)}>Elegir indicadores y cruces</Boton>{elegir && <Boton icono={Trash2} onClick={elegir}>Elegir cuáles quitar</Boton>}</div>{abierto && <Elegir e={e} cerrar={() => abrir(false)} />}</div>;
 }
 
 function Elegir({ e, cerrar }) {

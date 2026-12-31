@@ -51,7 +51,7 @@ function llenar(e, survey, r) {
 }
 test("formulario: cada indicador da en el campo lo mismo que en la base, en 150 estudios al azar", () => {
   for (let s = 1; s <= Number(process.env.CASOS ?? 150); s++) {
-    const r = azar(s * 7919), e = estudioAlAzar(r), survey = xlsform(e, "1")[0].filas, vs = e.variables.filter((v) => v.clase !== "calculada" && survey.some((f) => f[1] === v.id));
+    const r = azar(s * 7919), x0 = estudioAlAzar(r), e = s % 2 ? x0 : { ...x0, variables: x0.variables.map((v) => ({ ...v, conserva: true })) }, survey = xlsform(e, "1")[0].filas, vs = e.variables.filter((v) => v.clase !== "calculada" && survey.some((f) => f[1] === v.id));
     const llenos = Array.from({ length: 12 }, (_, k) => ({ ...llenar(e, survey, r), codigo: `C${k + 1}` })), columnas = Object.fromEntries(vs.map((v, j) => [v.id, j])), hoja = { nombre: "Datos", filas: [vs.map((v) => v.id), ...llenos.map((x) => vs.map((v) => x[v.id] ?? ""))] };
     const con = { ...e, fuentes: [{ ...armarFuente(e, { hoja, columnas, nombre: "Kobo", archivo: "kobo.xlsx", medicion: "base", pregunta: "igual" }), id: "f1" }] }, o = ordenar(con);
     for (const i of e.indicadores) for (const x of llenos) {

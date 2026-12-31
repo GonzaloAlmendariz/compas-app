@@ -12,7 +12,7 @@ import { corresponde } from "./evaluar.js";
 import { partes } from "./especificar.js";
 import { incluyeOtro, leer } from "./ordenar.js";
 import { indicadoresDe, preguntasDelPedido } from "./pedidos.js";
-import { claveTabla, conResumenes, enUso, repeticionDe, repeticionesDe } from "./repeticiones.js";
+import { claveTabla, conResumenes, enBase, repeticionDe, repeticionesDe } from "./repeticiones.js";
 
 export const EN_BLANCO = "En blanco en el documento";
 const suyas = (e, f) => preguntasDe(e).filter((v) => f?.fijos?.[v.id] === undefined && (!f?.solo || f.solo.includes(v.id)));
@@ -41,7 +41,7 @@ export const paraEdades = (e, r, respuestas) => Object.fromEntries(r.preguntas.f
 export const tieneDatos = (filas) => (filas ?? []).some((f) => Object.values(f).some((x) => x !== null && x !== undefined && x !== ""));
 /** Las respuestas con los resúmenes calculados de las tablas que se llenaron. Sin tabla, vale lo que se escribió. { respuestas, calculadas: ids } */
 export function conTablas(e, respuestas, repetidas = {}) {
-  const llenas = enUso(e).filter((r) => tieneDatos(repetidas[r.id])), calculadas = e.variables.filter((v) => v.resume && llenas.some((r) => r.id === v.resume.grupo)).map((v) => v.id);
+  const llenas = enBase(e).filter((r) => tieneDatos(repetidas[r.id])), calculadas = e.variables.filter((v) => v.resume && llenas.some((r) => r.id === v.resume.grupo)).map((v) => v.id);
   if (!llenas.length) return { respuestas, calculadas };
   const x = conResumenes(e, Object.fromEntries(llenas.flatMap((r) => [...Object.entries(paraEdades(e, r, respuestas)), [r.veces, vecesEn(e, r, respuestas)], [`rep:${r.id}`, repetidas[r.id]]])));
   return { respuestas: { ...respuestas, ...Object.fromEntries(calculadas.map((id) => [id, x[id] ?? ""])) }, calculadas };
