@@ -72,10 +72,10 @@ function ajenas(filas) {
   for (let j = 0; j < n; j++) {
     const l = filas.map((f) => limpio(f[j])), cuenta = new Map(); for (const t of l) if (mixto(t)) cuenta.set(forma(t), (cuenta.get(forma(t)) ?? 0) + 1);
     const [k, veces] = [...cuenta].sort((a, b) => b[1] - a[1])[0] ?? [], i = l.findIndex((t) => forma(t) === k), u = l.findLastIndex((t) => forma(t) === k), dentro = l.slice(i, u + 1).filter(Boolean);
-    if (!(veces >= 3) || veces < dentro.length * 0.8 || new Set(dentro.map(clave)).size < dentro.length * 0.8) continue;
-    const cola = filas.slice(u + 1), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n / 2)) ? cola.filter(llenas) : [];
+    if (!veces || veces < dentro.length * 0.8 || new Set(dentro.map(clave)).size < dentro.length * 0.8) continue;
+    const siguen = filas.slice(u + 1), cola = siguen.slice(Math.max(0, siguen.findIndex((f) => !TOTAL.test(clave(f.find((x) => limpio(x))))))), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n / 2)) ? cola.filter(llenas) : [];
     const nadieLoRepite = () => filas[0].every((x, c) => !limpio(x) || (!/\d/.test(limpio(x)) && filas.slice(1).every((f) => clave(f[c]) !== clave(x)))); // la segunda línea de un encabezado
-    const otra = i === 1 && (l[0] ? !/\d/.test(l[0]) && llenas(filas[0]) > n / 2 : llenas(filas[0]) > 0 && nadieLoRepite());
+    const otra = i === 1 && veces > 2 && (l[0] ? !/\d/.test(l[0]) && llenas(filas[0]) > n / 2 : llenas(filas[0]) > 0 && nadieLoRepite());
     return new Set([...(otra ? [filas[0]] : []), ...pie]);
   }
   return new Set();
