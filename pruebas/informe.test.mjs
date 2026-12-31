@@ -161,6 +161,12 @@ test("informe: con una medición y una fuente, sin leyenda de una sola serie y c
   assert.match(texto, /Botiquín\. Se usó 1 fuente con 5 registros/); assert.doesNotMatch(texto, /\u25CF/); assert.doesNotMatch(bienArmado(escribirInforme(m, HOY))["word/document.xml"], /\u25CF/);
   const u = de(chico(90, ["si"])); u.indicadores[0].primera.conDato = 1; assert.match(JSON.stringify(laminasDe(u, HOY)), /Base: 1 escuela en la línea base y 1 en el cierre/);
 });
+test("informe: la oración del cambio y la tabla redondean igual", () => {
+  // Veinte escuelas con 2 aulas. En el cierre, una tiene 3: 41 ÷ 20 = 2.05, y el cambio de 0.05 se redondea a +0.1
+  const e = chico(null, null), n = { id: "aulas", clase: "entero", nombre: "Aulas", pregunta: "¿Cuántas aulas tiene?", ayuda: "", minimo: 0, maximo: 20, unidad: "aulas" }; e.variables.push(n); Object.assign(e.indicadores[0], { tipo: "promedio", num: "aulas", cond: [] });
+  const f = (medicion, x) => ({ ...e.fuentes[0], id: medicion, medicion, columnas: { codigo: "codigo", aulas: "aulas" }, preguntas: { aulas: "igual" }, filas: Array.from({ length: 20 }, (_, k) => ({ codigo: String(k + 1).padStart(3, "0"), aulas: k ? 2 : x })) }); e.fuentes = [f("base", 2), f("cierre", 3)];
+  const m = de(e); assert.ok(Math.abs(m.cambio - 0.05) < 1e-9); assert.match(m.oraciones.join(" "), /Son 0\.1 aulas más/);
+});
 test("informe: un dato que alguien confirmó que falta se cuenta aparte", () => {
   const e = chico(); e.valores["respuesta|base|=quiza"] = { valor: null, autor: "Ana", fecha: HOY, motivo: "No respondió" }; const m = de(e), f = m.fuentes[0];
   assert.deepEqual([f.registros, f.conDato, f.porRevisar, f.sinDato, f.repetidos], [5, 4, 0, 1, 0]); assert.match(m.limitaciones[0], /^Línea base: 1 escuela sin dato\. Con ese dato, la cifra quedaría entre 40\.0/);

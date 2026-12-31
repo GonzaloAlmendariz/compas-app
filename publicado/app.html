@@ -24437,7 +24437,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const dif = cambio3 === null ? "" : redondear(Math.abs(cambio3), 1).toFixed(1), enUnidad = pct3 ? "puntos porcentuales " : i2.tipo === "promedio" && unidad ? `${unidad} ` : "";
     const oraciones = [
       ...dos ? [frase(a), frase(b)] : [frase(a)],
-      ...cambio3 === null ? [] : [Math.abs(cambio3) < 0.05 ? "La cifra no cambió entre ambas." : `Son ${dif} ${enUnidad}${cambio3 > 0 ? "más" : "menos"}.`],
+      ...cambio3 === null ? [] : [!redondear(cambio3, 1) ? "La cifra no cambió entre ambas." : `Son ${dif} ${enUnidad}${cambio3 > 0 ? "más" : "menos"}.`],
       ...dos && !comparable ? ["Las dos mediciones no son comparables, así que no se calcula el cambio."] : [],
       ...meta === null ? [] : [`La meta es ${metaTexto}.`]
     ];
@@ -24564,7 +24564,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       causas: f.causas.map((c) => `${quitar2(c.texto)}${c.mueve === null ? "" : ` (${conSigno(c.mueve)})`}`)
     }))));
   }
-  var conSigno = (x2) => `${Math.abs(x2) < 0.05 ? "" : x2 > 0 ? "+" : "−"}${redondear(Math.abs(x2), 1).toFixed(1)}`;
+  var conSigno = (x2) => `${!redondear(x2, 1) ? "" : x2 > 0 ? "+" : "−"}${redondear(Math.abs(x2), 1).toFixed(1)}`;
   var avisoInformadas = (l) => l.length > 3 ? [`${l.length} cifras de este informe difieren de las que ya se informaron.`] : l.map((x2) => `"${x2.indicador}", ${x2.medicion.toLowerCase()}: se informó ${x2.antes} en "${x2.documento}" y ahora es ${x2.hoy}.`);
   var avisoAlFijar = (l) => l.length > 3 ? [`${l.length} cifras cambiaron después de fijar los datos.`] : l.map((x2) => `"${x2.indicador}", ${x2.medicion.toLowerCase()}: era ${x2.antes} al fijar los datos y ahora es ${x2.hoy}.`);
   var recibidos = (l, uno2, varios) => l.length > 3 && new Set(l.map(([, v]) => v.previstos)).size === 1 ? [`No se recibieron todos los casos del padrón, que tiene ${l[0][1].previstos} ${varios}: ${enLista(l.map(([m, v]) => `${v.recibidos} en ${enOracion(m.id)}`))}.`] : l.map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno2} previsto`, `${varios} del padrón`)}.`);
@@ -28700,7 +28700,7 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
       }
       t.texto(96, 200, 1088, 170, [[[M.estudio, M.estudio.length > 60 ? 42 : 60, "FFFFFF", 1]]], { titulo: 1, ancla: "b" });
       t.texto(96, 396, 1088, 200, [[[M.tipo, 26, "FFFFFF"]], ...lineas.map((x2) => [[x2, 22, COLOR.sobreMarca]])], { tras: 8 });
-      const dia = [fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), van = M.creditos?.length > 1 ? [M.autor, dia] : [[M.autor, dia].filter(Boolean).join(". ")];
+      const dia2 = [fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), van = M.creditos?.length > 1 ? [M.autor, dia2] : [[M.autor, dia2].filter(Boolean).join(". ")];
       t.texto(96, van.length > 1 ? 612 : 620, 1088, van.length > 1 ? 80 : 28, van.map((x2) => [[x2, 18, COLOR.sobreMarca]]));
     };
     const listas = (nombre, grupos, vinetas) => grupos.forEach((g, i2) => {
@@ -30925,7 +30925,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       anchos: [24, 44, 24, ...T2.columnas.map(() => 13)],
       filas: [cabeza3(["Variable", "Pregunta", "Respuesta", ...T2.columnas.map(nombreDe3)]), ...deTodo(T2).filter((q) => !casos || q.clase !== "numero" && q.filas.some((f) => f.casos[0] !== null)).flatMap((q) => {
         const antes = [{ v: q.nombre, estilo: "texto" }, { v: q.pregunta, estilo: "texto" }];
-        return [...q.filas.map((f) => [...antes, { v: f.nombre + (q.clase === "numero" && q.unidad ? `, ${q.unidad}` : ""), estilo: "texto" }, ...(casos ? f.casos : f.valores).map((v) => ({ v, estilo: casos ? "texto" : "decimal" }))]), [...antes.map((c) => ({ ...c, estilo: "fuerte" })), { v: "Base", estilo: "fuerte" }, ...q.base.map((v) => ({ v, estilo: "fuerte" }))]];
+        return [...q.filas.map((f) => [...antes, { v: f.nombre + (q.clase === "numero" && q.unidad ? `, ${q.unidad}` : ""), estilo: "texto" }, ...(casos ? f.casos : f.valores).map((v) => ({ v, estilo: casos || typeof v === "string" ? "texto" : "decimal" }))]), [...antes.map((c) => ({ ...c, estilo: "fuerte" })), { v: "Base", estilo: "fuerte" }, ...q.base.map((v) => ({ v, estilo: "fuerte" }))]];
       })]
     });
     const faltan = l.flatMap((T2) => deTodo(T2).map((q) => [q.nombre, T2.medicion, T2.registros, q.base[0], q.sinDato, q.noCorresponde])), texto5 = (f) => f.map((v) => ({ v, estilo: "texto" }));
@@ -30953,6 +30953,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const o2 = [...l].sort((a, b) => a - b), k = Math.floor(o2.length / 2);
     return o2.length % 2 ? o2[k] : (o2[k - 1] + o2[k]) / 2;
   };
+  var dia = (n3) => fecha(new Date((n3 - 25569) * 864e5).toISOString().slice(0, 10));
+  var RESUMEN_FECHA = [["Primera fecha", (l) => dia(l.reduce((a, b) => Math.min(a, b)))], ["Última fecha", (l) => dia(l.reduce((a, b) => Math.max(a, b)))]];
   var RESUMEN_NUMERO = [["Promedio", (l) => l.reduce((s, x2) => s + x2, 0) / l.length], ["Mediana", mediana3], ["Mínimo", (l) => l.reduce((a, b) => Math.min(a, b))], ["Máximo", (l) => l.reduce((a, b) => Math.max(a, b))]];
   var paresDe = (e3) => crucesDe(e3).flatMap((a, k, l) => l.slice(k + 1).map((b) => ({ id: `${a.id}+${b.id}`, nombre: `${a.nombre} y ${b.nombre.toLowerCase()}`, de: [a, b] })));
   var CIFRA2 = { promedio: "Promedio", razon: "Razón" };
@@ -30987,7 +30989,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         filas: v.opciones ? v.opciones.map((o2) => {
           const casos = cuenta2(o2);
           return { nombre: o2.rotulo, casos, valores: casos.map((n3, k) => base[k] ? n3 / base[k] * 100 : null) };
-        }) : RESUMEN_NUMERO.map(([nombre, f]) => ({ nombre, casos: base.map(() => null), valores: con.map((l) => l.length ? f(l) : null) })),
+        }) : (v.fecha ? RESUMEN_FECHA : RESUMEN_NUMERO).map(([nombre, f]) => ({ nombre, casos: base.map(() => null), valores: con.map((l) => l.length ? f(l) : null) })),
         sinDato: estados.filter((d) => d.estado === "falta").length,
         noCorresponde: estados.filter((d) => d.estado === "no").length
       });
@@ -31002,7 +31004,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   function VistaTabulados({ l, x: x2, nombre, detalle, aspecto, poner: poner4, deFicha = false, antes, inicial = null }) {
     const [cual, setCual] = (0, import_react36.useState)(null), [cruce, setCruce] = (0, import_react36.useState)(null);
     const T2 = l.find((y) => y.medicion === cual) ?? l.at(-1), cruces2 = [...new Set(T2.columnas.map((c) => c.cruce).filter(Boolean))], por2 = cruce === NINGUNO ? "" : cruces2.includes(cruce) ? cruce : cruces2.includes(inicial) ? inicial : cruces2[0] ?? "";
-    const ver2 = T2.columnas.map((c, k) => ({ ...c, k })).filter((c) => !c.cruce || c.cruce === por2), cifra3 = (q, v) => v === null ? "" : `${v.toFixed(1)}${q.clase === "numero" ? "" : " %"}`;
+    const ver2 = T2.columnas.map((c, k) => ({ ...c, k })).filter((c) => !c.cruce || c.cruce === por2), cifra3 = (q, v) => v === null ? "" : typeof v === "string" ? v : `${v.toFixed(1)}${q.clase === "numero" ? "" : " %"}`;
     const descargar2 = () => bajar(nombre, escribirXlsx(hojasDeTabulados(l, x2), (y) => pintar(y, temaDe(aspecto))), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     return /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("div", { className: "dos-columnas informes", children: [
       /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("section", { className: "bloque informes__previa", children: [
@@ -31181,12 +31183,12 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
               /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Boton, { icono: ChartColumn, onClick: graficos, children: "Descargar gráficos en PNG" })
             ] })
           ] }),
-          hechos3.map(({ id, rotulo: rotulo2, fecha: dia, cambios }) => /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("div", { className: "vigencia", children: [
+          hechos3.map(({ id, rotulo: rotulo2, fecha: dia2, cambios }) => /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("div", { className: "vigencia", children: [
             /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Resultado, { r: cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" } }),
             /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("p", { children: [
               rotulo2,
               ": ",
-              fecha(dia),
+              fecha(dia2),
               ".",
               cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("l") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`
             ] })

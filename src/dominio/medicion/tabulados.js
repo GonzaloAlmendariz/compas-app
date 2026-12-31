@@ -6,8 +6,11 @@ import { enFormulario, enunciado, esPct, identificacion, nombreIndicador, unidad
 import { completos, valorDe } from "./evaluar.js";
 import { categoriasDe, contar, crucesDe, deMedicion } from "./indicador.js";
 import { categoria } from "./ordenar.js";
+import { fecha } from "../../textos/formatos.js";
 
 const mediana = (l) => { const o = [...l].sort((a, b) => a - b), k = Math.floor(o.length / 2); return o.length % 2 ? o[k] : (o[k - 1] + o[k]) / 2; };
+// De una fecha, que se guarda como número de días, solo interesan la primera y la última
+const dia = (n) => fecha(new Date((n - 25569) * 864e5).toISOString().slice(0, 10)), RESUMEN_FECHA = [["Primera fecha", (l) => dia(l.reduce((a, b) => Math.min(a, b)))], ["Última fecha", (l) => dia(l.reduce((a, b) => Math.max(a, b)))]];
 export const RESUMEN_NUMERO = [["Promedio", (l) => l.reduce((s, x) => s + x, 0) / l.length], ["Mediana", mediana], ["Mínimo", (l) => l.reduce((a, b) => Math.min(a, b))], ["Máximo", (l) => l.reduce((a, b) => Math.max(a, b))]];
 
 /** Pares de cruces que se pueden combinar: [{ id, nombre, de: [cruce, cruce] }]. Cada categoría del primero se parte con las del segundo. */
@@ -35,7 +38,7 @@ export function tabular(e, orden, m, par = null) {
     const cuenta = (o) => con.map((l) => l.filter((x) => (v.clase === "multiple" ? String(x).split(" ").includes(o.valor) : x === o.valor)).length), estados = [...leido.values()];
     preguntas.push({ id: v.id, nombre: nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e, v), clase: v.opciones ? (v.clase === "multiple" ? "varias" : "una") : "numero", unidad: v.opciones ? "" : v.unidad ?? "", base,
       filas: v.opciones ? v.opciones.map((o) => { const casos = cuenta(o); return { nombre: o.rotulo, casos, valores: casos.map((n, k) => (base[k] ? (n / base[k]) * 100 : null)) }; })
-        : RESUMEN_NUMERO.map(([nombre, f]) => ({ nombre, casos: base.map(() => null), valores: con.map((l) => (l.length ? f(l) : null)) })),
+        : (v.fecha ? RESUMEN_FECHA : RESUMEN_NUMERO).map(([nombre, f]) => ({ nombre, casos: base.map(() => null), valores: con.map((l) => (l.length ? f(l) : null)) })),
       sinDato: estados.filter((d) => d.estado === "falta").length, noCorresponde: estados.filter((d) => d.estado === "no").length });
   }
   return { medicion: nombreMedicion(m), fecha: periodoDe(e, m), registros: todos.length, columnas: columnas.map((c) => ({ cruce: c.cruce, nombre: c.nombre, n: c.de.length })), indicadores: deIndicadores(e, columnas), preguntas, sinPreguntar };

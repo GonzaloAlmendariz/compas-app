@@ -21,7 +21,7 @@ const NINGUNO = "Solo el total", nombreDe = (q) => (["Se calcula", "Indicador"].
 export function VistaTabulados({ l, x, nombre, detalle, aspecto, poner, deFicha = false, antes, inicial = null }) {
   const [cual, setCual] = useState(null), [cruce, setCruce] = useState(null);
   const T = l.find((y) => y.medicion === cual) ?? l.at(-1), cruces = [...new Set(T.columnas.map((c) => c.cruce).filter(Boolean))], por = cruce === NINGUNO ? "" : cruces.includes(cruce) ? cruce : cruces.includes(inicial) ? inicial : cruces[0] ?? "";
-  const ver = T.columnas.map((c, k) => ({ ...c, k })).filter((c) => !c.cruce || c.cruce === por), cifra = (q, v) => (v === null ? "" : `${v.toFixed(1)}${q.clase === "numero" ? "" : "\u00a0%"}`);
+  const ver = T.columnas.map((c, k) => ({ ...c, k })).filter((c) => !c.cruce || c.cruce === por), cifra = (q, v) => (v === null ? "" : typeof v === "string" ? v : `${v.toFixed(1)}${q.clase === "numero" ? "" : "\u00a0%"}`);
   const descargar = () => bajar(nombre, escribirXlsx(hojasDeTabulados(l, x), (y) => pintar(y, temaDe(aspecto))), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   return (
     <div className="dos-columnas informes">

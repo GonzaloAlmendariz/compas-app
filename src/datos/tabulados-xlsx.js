@@ -10,7 +10,7 @@ export function hojasDeTabulados(l, { estudio, ejemplo, varios, filtros, deFicha
     nombre: `${T.medicion}, ${casos ? "casos" : "porcentajes"}`.slice(0, 31), columnas: 3, horizontal: true, anchos: [24, 44, 24, ...T.columnas.map(() => 13)],
     filas: [cabeza(["Variable", "Pregunta", "Respuesta", ...T.columnas.map(nombreDe)]), ...deTodo(T).filter((q) => !casos || (q.clase !== "numero" && q.filas.some((f) => f.casos[0] !== null))).flatMap((q) => {
       const antes = [{ v: q.nombre, estilo: "texto" }, { v: q.pregunta, estilo: "texto" }];
-      return [...q.filas.map((f) => [...antes, { v: f.nombre + (q.clase === "numero" && q.unidad ? `, ${q.unidad}` : ""), estilo: "texto" }, ...(casos ? f.casos : f.valores).map((v) => ({ v, estilo: casos ? "texto" : "decimal" }))]), [...antes.map((c) => ({ ...c, estilo: "fuerte" })), { v: "Base", estilo: "fuerte" }, ...q.base.map((v) => ({ v, estilo: "fuerte" }))]];
+      return [...q.filas.map((f) => [...antes, { v: f.nombre + (q.clase === "numero" && q.unidad ? `, ${q.unidad}` : ""), estilo: "texto" }, ...(casos ? f.casos : f.valores).map((v) => ({ v, estilo: casos || typeof v === "string" ? "texto" : "decimal" }))]), [...antes.map((c) => ({ ...c, estilo: "fuerte" })), { v: "Base", estilo: "fuerte" }, ...q.base.map((v) => ({ v, estilo: "fuerte" }))]];
     })],
   });
   const faltan = l.flatMap((T) => deTodo(T).map((q) => [q.nombre, T.medicion, T.registros, q.base[0], q.sinDato, q.noCorresponde])), texto = (f) => f.map((v) => ({ v, estilo: "texto" }));

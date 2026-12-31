@@ -116,7 +116,7 @@ function resultado(e, orden, quitar, fuera) {
   const frase = (m) => `En ${enOracion(m.id)}, ${que} ${con(m.cifra)}${es ? `: ${m.si} de ${n1(m.conDato, uno, varios)} con dato` : `, entre ${n1(m.conDato, uno, varios)} con dato`}.`;
   const dif = cambio === null ? "" : redondear(Math.abs(cambio), 1).toFixed(1), enUnidad = pct ? "puntos porcentuales " : i.tipo === "promedio" && unidad ? `${unidad} ` : "";
   const oraciones = [...(dos ? [frase(a), frase(b)] : [frase(a)]),
-    ...(cambio === null ? [] : [Math.abs(cambio) < 0.05 ? "La cifra no cambió entre ambas." : `Son ${dif} ${enUnidad}${cambio > 0 ? "más" : "menos"}.`]),
+    ...(cambio === null ? [] : [!redondear(cambio, 1) ? "La cifra no cambió entre ambas." : `Son ${dif} ${enUnidad}${cambio > 0 ? "más" : "menos"}.`]),
     ...(dos && !comparable ? ["Las dos mediciones no son comparables, así que no se calcula el cambio."] : []),
     ...(meta === null ? [] : [`La meta es ${metaTexto}.`])];
 
@@ -194,7 +194,7 @@ function informadasAntes(e, orden, elegidos, ms, quitar, fija = false) {
     causas: f.causas.map((c) => `${quitar(c.texto)}${c.mueve === null ? "" : ` (${conSigno(c.mueve)})`}`),
   }))));
 }
-const conSigno = (x) => `${Math.abs(x) < 0.05 ? "" : x > 0 ? "+" : "\u2212"}${redondear(Math.abs(x), 1).toFixed(1)}`;
+const conSigno = (x) => `${!redondear(x, 1) ? "" : x > 0 ? "+" : "\u2212"}${redondear(Math.abs(x), 1).toFixed(1)}`;
 const avisoInformadas = (l) => (l.length > 3 ? [`${l.length} cifras de este informe difieren de las que ya se informaron.`] : l.map((x) => `"${x.indicador}", ${x.medicion.toLowerCase()}: se informó ${x.antes} en "${x.documento}" y ahora es ${x.hoy}.`));
 /** Una cifra que cambió después de fijar los datos: no se había informado a nadie, así que va en las limitaciones y no en el anexo. */
 const avisoAlFijar = (l) => (l.length > 3 ? [`${l.length} cifras cambiaron después de fijar los datos.`] : l.map((x) => `"${x.indicador}", ${x.medicion.toLowerCase()}: era ${x.antes} al fijar los datos y ahora es ${x.hoy}.`));

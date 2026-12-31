@@ -89,3 +89,9 @@ test("hojas para imprimir: la primera fila se repite en cada página, y solo en 
   const t = libro([{ nombre: "survey", filas: f }, { nombre: "D'Onofrio & hijos", horizontal: true, filas: f }]);
   assert.equal(t.match(/<definedName /g).length, 1); assert.ok(t.includes(`localSheetId="1">'D''Onofrio &amp; hijos'!$1:$1</definedName>`)); assert.doesNotMatch(libro([{ nombre: "survey", filas: f }]), /definedNames/);
 });
+test("tabulados: de una pregunta de fecha van la primera y la última, no un número de días", () => {
+  // 46000 es el 9 dic 2025 y 46005 el 14 dic 2025, contados desde el 30 dic 1899
+  const n = E.variables.find((v) => v.clase === "entero"), e = { ...E, variables: E.variables.map((v) => (v === n ? { ...v, fecha: true, minimo: 46000, maximo: 46010 } : v)), fuentes: E.fuentes.map((f) => ({ ...f, filas: f.filas.map((x, k) => ({ ...x, [n.id]: 46000 + k })) })) };
+  const T = tabular(e, ordenar(e), "base"), q = T.preguntas.find((x) => x.id === n.id); assert.deepEqual(q.filas.map((f) => [f.nombre, f.valores[0]]), [["Primera fecha", "9 dic 2025"], ["Última fecha", "14 dic 2025"]]);
+  assert.match(JSON.stringify(hojasDeTabulados([T], { estudio: "x", varios: "hogares" })), /"v":"9 dic 2025","estilo":"texto"/);
+});
