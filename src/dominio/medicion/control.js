@@ -3,7 +3,7 @@
 // estudio.control = [{ id, clase, pregunta, ayuda, al: "inicio" | "final", obligatorio, opciones }]
 // Quedan en Kobo. No son variables: no entran en ninguna cuenta y no se cargan en la base.
 // "consentimiento" abre el resto del formulario. Un registro que responde "No" no se carga.
-import { clave, idDesde, limpio } from "../util.js";
+import { clave, enIdiomas, idDesde, limpio } from "../util.js";
 
 export const CONTROLES = {
   consentimiento: { nombre: "Consentimiento", detalle: "Con \"No\", el formulario termina", tipo: "select_one", pregunta: "¿Acepta participar en el estudio?" },
@@ -39,7 +39,7 @@ export function filasDeControl(e, usados) {
 
 const encabezado = (t) => clave(limpio(t).split("/").at(-1));
 /** Columnas de un archivo que son datos de control, por su nombre o su pregunta: Map(índice → control). */
-export const columnasDeControl = (e, cab) => new Map(cab.map((t, j) => [j, controlesDe(e).find((c) => limpio(t) && (encabezado(t) === clave(c.id) || clave(t) === clave(c.pregunta)))]).filter(([, c]) => c));
+export const columnasDeControl = (e, cab) => new Map(cab.map((t, j) => [j, controlesDe(e).find((c) => limpio(t) && (encabezado(t) === clave(c.id) || enIdiomas(c, "pregunta").some((x) => clave(t) === clave(x))))]).filter(([, c]) => c));
 /** Filas de datos en que la persona no aceptó participar: Set de índices, sin contar el encabezado. */
 export function sinConsentimiento(e, filas) {
   const c = consentimientoDe(e), j = c && [...columnasDeControl(e, filas[0] ?? [])].find(([, x]) => x === c)?.[0], no = c?.opciones.find((o) => o.valor === "no");

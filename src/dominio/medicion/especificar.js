@@ -12,6 +12,9 @@ export const campoDe = (e, v) => laQuePide(v)?.campo || idDesde(`${v.id} otro`, 
 /** "Otro: ¿cuál?" */
 export const preguntaDe = (e, o) => avisoDe(e, "especifica", { respuesta: limpio(o.rotulo) });
 
+/** La misma pregunta en cada idioma del formulario, para reconocer su columna. */
+const preguntasDe = (e, o) => { const a = e.avisos?.especifica ?? {}; return [preguntaDe(e, o), ...Object.keys({ ...a.idiomas, ...o.idiomas }).map((l) => (a.idiomas?.[l]?.texto?.texto || preguntaDe(e, { rotulo: "[respuesta]" })).replaceAll("[respuesta]", limpio(o.idiomas?.[l]?.rotulo?.texto || o.rotulo)))].map(clave); };
+
 /** La respuesta y lo que especifica, si las trae juntas: { antes: "Otro", texto: "cisterna" }. @param lee función que dice si "antes" incluye la opción que pide especificar */
 export function partes(v, crudo, lee) {
   const o = laQuePide(v), t = String(crudo ?? ""); if (!o) return null;
@@ -25,10 +28,10 @@ export const juntas = (antes, texto) => (limpio(texto) ? `${limpio(antes)}: ${te
  * @param columnas { [variable]: índice } ya elegidas. Sin ellas, cualquier columna con ese texto
  */
 export function columnasQueEspecifican(e, cabecera, columnas = null) {
-  const k = cabecera.map((c) => clave(limpio(c).split("/").at(-1))), out = new Map();
+  const k = cabecera.map((c) => clave(limpio(c).split("/").at(-1)).replace(/ \(columna [a-z]+\)$/, "")), out = new Map(), puestas = new Set(), preguntas = Object.values(columnas ?? {}).filter((j) => Number.isInteger(j)); // con textos, "Otro: ¿cuál?" se repite: la de cada pregunta está antes de la siguiente
   for (const v of e.variables.filter(laQuePide)) {
     const desde = columnas ? columnas[v.id] : -1; if (desde === undefined || desde === null || desde === "") continue;
-    const nombre = clave(campoDe(e, v)), texto = clave(preguntaDe(e, laQuePide(v))), i = k.findIndex((x) => x === nombre), j = i >= 0 ? i : k.findIndex((x, n) => n > desde && x === texto); if (j >= 0) out.set(v.id, j);
+    const nombre = clave(campoDe(e, v)), textos = preguntasDe(e, laQuePide(v)), i = k.findIndex((x) => x === nombre), j = i >= 0 ? i : k.findIndex((x, n) => n > desde && !puestas.has(n) && textos.includes(x) && !preguntas.some((q) => q > desde && q < n)); if (j >= 0) { out.set(v.id, j); puestas.add(j); }
   }
   return out;
 }

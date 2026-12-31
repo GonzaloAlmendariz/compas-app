@@ -4,6 +4,7 @@ import { useSesion } from "../../estado/sesion.js";
 import { armarFuente, medicionDelTexto, nombreDeArchivo } from "../../datos/fuentes.js";
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
 import { leerArchivo } from "../../datos/kobo.js";
+import { juntarSinEstandar } from "../../datos/separadas.js";
 import { CLASE_COLUMNA, conListas, faltaEnColumnas, indicadoresDesde, listasDesde, proponerColumnas, variablesDesde } from "../../dominio/medicion/desde-hoja.js";
 import { MEDICIONES } from "../../dominio/medicion/estandar.js";
 import { limpio } from "../../dominio/util.js";
@@ -13,7 +14,7 @@ import { contar, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
 
 function conHoja(p, iHoja, fila, corte = null) {
-  const hoja = tablaDesde(p.hojas[iHoja], fila, { corte });
+  const hoja = juntarSinEstandar(tablaDesde(p.hojas[iHoja], fila, { corte }));
   return { ...p, iHoja, fila, corte, hoja, cols: proponerColumnas(hoja) };
 }
 async function leerPrevia(e, f) {

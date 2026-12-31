@@ -5,7 +5,7 @@ import { columnasDeControl, sinConsentimiento } from "../dominio/medicion/contro
 import { columnasQueEspecifican, juntas } from "../dominio/medicion/especificar.js";
 import { aporta, completos } from "../dominio/medicion/evaluar.js";
 import { dentro, palabras } from "./hojas.js";
-import { clave, idDesde, limpio } from "../dominio/util.js";
+import { clave, enIdiomas, idDesde, limpio } from "../dominio/util.js";
 import { columnasDeTablas, deTablas } from "./integrantes.js";
 
 /** La hoja con más celdas útiles. Kobo pone los grupos repetibles en hojas aparte. */
@@ -19,11 +19,11 @@ const NUMERO_DE_FILA = /^(n|nº|n°|no|nro|num|numero|item|fila|orden|#)\.?$/;
 
 /** @returns { [variable]: { columna: índice, por: "nombre" | "parecido" | "contenido" } } */
 export function emparejar(e, hoja) {
-  const cab = hoja.filas[0].map(limpio), k = cab.map(clave), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set([...columnasDeControl(e, cab).keys(), ...columnasQueEspecifican(e, cab).values()]), preguntas = paraCargar(e);
+  const cab = hoja.filas[0].map(limpio), k = cab.map((t) => clave(t).replace(/ \(columna [a-z]+\)$/, "")), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set([...columnasDeControl(e, cab).keys(), ...columnasQueEspecifican(e, cab).values()]), preguntas = paraCargar(e);
   const tomar = (v, columna, por) => { out[v.id] = { columna, por }; usadas.add(columna); };
   for (const v of preguntas) {
-    const nombres = [clave(v.id), clave(v.pregunta), clave(v.nombre)].filter(Boolean);
-    const i = k.findIndex((x, j) => !usadas.has(j) && x && (nombres.includes(x) || (x.includes("/") && nombres.includes(x.split("/").at(-1)))));
+    const nombres = [v.id, ...enIdiomas(v, "pregunta"), v.nombre].map(clave).filter(Boolean);
+    const i = k.findIndex((x, j) => !usadas.has(j) && x && (nombres.includes(x) || (x.includes("/") && nombres.some((n) => x.endsWith(`/${n}`)))));
     if (i >= 0) tomar(v, i, "nombre");
   }
   const parte = (v, j) => { const d = filas.map((f) => limpio(f[j])).filter((x) => x && !diceSinDato(x)); return d.length ? d.filter((x) => { const l = leer(v, x); return !l.falta || l.propuesta; }).length / d.length : 0; };

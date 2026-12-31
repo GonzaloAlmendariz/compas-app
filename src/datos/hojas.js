@@ -1,5 +1,5 @@
 // Encuentra dónde empieza la tabla en una hoja con títulos encima, celdas de encabezado vacías y filas de totales.
-import { clave, limpio } from "../dominio/util.js";
+import { clave, enIdiomas, limpio } from "../dominio/util.js";
 
 const letra = (i) => { let s = ""; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
 const llenas = (f) => f.filter((x) => limpio(x)).length;
@@ -16,7 +16,7 @@ export const dentro = (a, b) => a.some((x) => x.length > 3) && a.every((x) => b.
 
 /** Fila que hace de encabezado: la que nombra más variables del estándar. Si ninguna, la primera tan ancha como la tabla. */
 export function filaDeEncabezado(e, filas) {
-  const primeras = filas.slice(0, 20), nombres = new Set(e.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean)), partes = e.variables.map((v) => palabras(v.nombre));
+  const primeras = filas.slice(0, 20), nombres = new Set(e.variables.flatMap((v) => [v.id, v.nombre, ...enIdiomas(v, "pregunta")]).map(clave).filter(Boolean)), partes = e.variables.map((v) => palabras(v.nombre));
   const hallados = (f) => f.filter((x) => { const k = clave(x), u = k.split("/").at(-1); return k && (nombres.has(k) || nombres.has(u) || partes.some((w) => dentro(palabras(u), w))); }).length;
   const mejor = primeras.map((f, i) => ({ i, n: hallados(f) })).sort((a, b) => b.n - a.n || a.i - b.i)[0];
   if (mejor?.n >= 2) return mejor.i;
@@ -98,7 +98,7 @@ export function conHojasUnidas(e, hojas) {
 }
 /** La hoja que más se parece al estándar. Si empatan, la que tiene más filas. */
 export function hojaDelEstandar(e, hojas) {
-  const nombres = new Set(e.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean));
+  const nombres = new Set(e.variables.flatMap((v) => [v.id, v.nombre, ...enIdiomas(v, "pregunta")]).map(clave).filter(Boolean));
   const n = (h) => (h.filas[filaDeEncabezado(e, h.filas)] ?? []).filter((x) => { const k = clave(x); return k && (nombres.has(k) || nombres.has(k.split("/").at(-1))); }).length;
   const l = hojas.map((h, i) => ({ i, n: n(h), filas: h.filas.length })).sort((a, b) => b.n - a.n || b.filas - a.filas || a.i - b.i);
   return l[0].i;

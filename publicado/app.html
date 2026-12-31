@@ -16797,6 +16797,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   // src/dominio/util.js
   var limpio = (v) => v === null || v === void 0 ? "" : String(v).replace(/\s+/g, " ").trim();
   var clave = (v) => limpio(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  var enIdiomas = (x2, campo) => [x2?.[campo], ...Object.values(x2?.idiomas ?? {}).map((l) => l[campo]?.texto)].filter((t) => limpio(t));
   var redondear = (x2, n2 = 1) => {
     const f = 10 ** n2;
     return Math.sign(x2) * Math.round(Math.abs(x2) * f + 1e-7) / f || 0;
@@ -16903,7 +16904,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     };
   }
   var encabezado = (t) => clave(limpio(t).split("/").at(-1));
-  var columnasDeControl = (e3, cab) => new Map(cab.map((t, j) => [j, controlesDe(e3).find((c) => limpio(t) && (encabezado(t) === clave(c.id) || clave(t) === clave(c.pregunta)))]).filter(([, c]) => c));
+  var columnasDeControl = (e3, cab) => new Map(cab.map((t, j) => [j, controlesDe(e3).find((c) => limpio(t) && (encabezado(t) === clave(c.id) || enIdiomas(c, "pregunta").some((x2) => clave(t) === clave(x2))))]).filter(([, c]) => c));
   function sinConsentimiento(e3, filas2) {
     const c = consentimientoDe(e3), j = c && [...columnasDeControl(e3, filas2[0] ?? [])].find(([, x2]) => x2 === c)?.[0], no = c?.opciones.find((o2) => o2.valor === "no");
     if (j === void 0 || j === null) return /* @__PURE__ */ new Set();
@@ -19330,6 +19331,10 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   var laQuePide = (v) => v?.opciones?.find((o2) => o2.especifica);
   var campoDe = (e3, v) => laQuePide(v)?.campo || idDesde(`${v.id} otro`, [...e3.variables, ...e3.indicadores, ...e3.control ?? [], ...(e3.repeticiones ?? []).flatMap((r2) => [r2, ...r2.preguntas])].map((x2) => x2.id));
   var preguntaDe = (e3, o2) => avisoDe(e3, "especifica", { respuesta: limpio(o2.rotulo) });
+  var preguntasDe2 = (e3, o2) => {
+    const a = e3.avisos?.especifica ?? {};
+    return [preguntaDe(e3, o2), ...Object.keys({ ...a.idiomas, ...o2.idiomas }).map((l) => (a.idiomas?.[l]?.texto?.texto || preguntaDe(e3, { rotulo: "[respuesta]" })).replaceAll("[respuesta]", limpio(o2.idiomas?.[l]?.rotulo?.texto || o2.rotulo)))].map(clave);
+  };
   function partes(v, crudo, lee) {
     const o2 = laQuePide(v), t = String(crudo ?? "");
     if (!o2) return null;
@@ -19341,12 +19346,15 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   }
   var juntas = (antes, texto4) => limpio(texto4) ? `${limpio(antes)}: ${texto4}` : limpio(antes);
   function columnasQueEspecifican(e3, cabecera, columnas = null) {
-    const k = cabecera.map((c) => clave(limpio(c).split("/").at(-1))), out = /* @__PURE__ */ new Map();
+    const k = cabecera.map((c) => clave(limpio(c).split("/").at(-1)).replace(/ \(columna [a-z]+\)$/, "")), out = /* @__PURE__ */ new Map(), puestas = /* @__PURE__ */ new Set(), preguntas = Object.values(columnas ?? {}).filter((j) => Number.isInteger(j));
     for (const v of e3.variables.filter(laQuePide)) {
       const desde = columnas ? columnas[v.id] : -1;
       if (desde === void 0 || desde === null || desde === "") continue;
-      const nombre = clave(campoDe(e3, v)), texto4 = clave(preguntaDe(e3, laQuePide(v))), i2 = k.findIndex((x2) => x2 === nombre), j = i2 >= 0 ? i2 : k.findIndex((x2, n2) => n2 > desde && x2 === texto4);
-      if (j >= 0) out.set(v.id, j);
+      const nombre = clave(campoDe(e3, v)), textos3 = preguntasDe2(e3, laQuePide(v)), i2 = k.findIndex((x2) => x2 === nombre), j = i2 >= 0 ? i2 : k.findIndex((x2, n2) => n2 > desde && !puestas.has(n2) && textos3.includes(x2) && !preguntas.some((q) => q > desde && q < n2));
+      if (j >= 0) {
+        out.set(v.id, j);
+        puestas.add(j);
+      }
     }
     return out;
   }
@@ -19437,7 +19445,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       const o2 = laQuePide(v).valor, en = leerVarias(v, e3.antes).valor.split(" "), x2 = deEspecifica(v, e3.texto), l = [...new Set(en.map((y) => y === o2 ? x2.valor : y))];
       return { falta: "noReconocido", propuesta: { ...x2, valor: juntarVarias(v, sePuede(v, l) ? l : en) } };
     }
-    const textos3 = v.opciones.map((o2) => [clave(o2.rotulo), o2.valor]).filter(([x2]) => x2).sort((a, b) => b[0].length - a[0].length), seguidas = [];
+    const textos3 = v.opciones.flatMap((o2) => enIdiomas(o2, "rotulo").map((x2) => [clave(x2), o2.valor])).sort((a, b) => b[0].length - a[0].length), seguidas = [];
     for (let k = clave(t); k; ) {
       const x2 = textos3.find(([y]) => k.startsWith(y) && !/^[\p{L}\d]/u.test(k.slice(y.length)));
       if (!x2) {
@@ -22082,7 +22090,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var palabras3 = (t) => clave(t).split(/[^\p{L}\d]+/u).filter((x2) => x2.length > 2 && !MENORES.has(x2)).map((x2) => x2.replace(/(?<=[^aeiou])es$|s$/, ""));
   var dentro = (a, b) => a.some((x2) => x2.length > 3) && a.every((x2) => b.includes(x2));
   function filaDeEncabezado(e3, filas2) {
-    const primeras = filas2.slice(0, 20), nombres = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean)), partes4 = e3.variables.map((v) => palabras3(v.nombre));
+    const primeras = filas2.slice(0, 20), nombres = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, ...enIdiomas(v, "pregunta")]).map(clave).filter(Boolean)), partes4 = e3.variables.map((v) => palabras3(v.nombre));
     const hallados = (f) => f.filter((x2) => {
       const k = clave(x2), u = k.split("/").at(-1);
       return k && (nombres.has(k) || nombres.has(u) || partes4.some((w) => dentro(palabras3(u), w)));
@@ -22181,7 +22189,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return [...unidas, ...hojas];
   }
   function hojaDelEstandar(e3, hojas) {
-    const nombres = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean));
+    const nombres = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, ...enIdiomas(v, "pregunta")]).map(clave).filter(Boolean));
     const n2 = (h) => (h.filas[filaDeEncabezado(e3, h.filas)] ?? []).filter((x2) => {
       const k = clave(x2);
       return k && (nombres.has(k) || nombres.has(k.split("/").at(-1)));
@@ -22294,14 +22302,14 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   }
   var NUMERO_DE_FILA = /^(n|nº|n°|no|nro|num|numero|item|fila|orden|#)\.?$/;
   function emparejar(e3, hoja2) {
-    const cab = hoja2.filas[0].map(limpio), k = cab.map(clave), filas2 = hoja2.filas.slice(1, 201), out = {}, usadas = /* @__PURE__ */ new Set([...columnasDeControl(e3, cab).keys(), ...columnasQueEspecifican(e3, cab).values()]), preguntas = paraCargar(e3);
+    const cab = hoja2.filas[0].map(limpio), k = cab.map((t) => clave(t).replace(/ \(columna [a-z]+\)$/, "")), filas2 = hoja2.filas.slice(1, 201), out = {}, usadas = /* @__PURE__ */ new Set([...columnasDeControl(e3, cab).keys(), ...columnasQueEspecifican(e3, cab).values()]), preguntas = paraCargar(e3);
     const tomar = (v, columna3, por2) => {
       out[v.id] = { columna: columna3, por: por2 };
       usadas.add(columna3);
     };
     for (const v of preguntas) {
-      const nombres = [clave(v.id), clave(v.pregunta), clave(v.nombre)].filter(Boolean);
-      const i2 = k.findIndex((x2, j) => !usadas.has(j) && x2 && (nombres.includes(x2) || x2.includes("/") && nombres.includes(x2.split("/").at(-1))));
+      const nombres = [v.id, ...enIdiomas(v, "pregunta"), v.nombre].map(clave).filter(Boolean);
+      const i2 = k.findIndex((x2, j) => !usadas.has(j) && x2 && (nombres.includes(x2) || x2.includes("/") && nombres.some((n2) => x2.endsWith(`/${n2}`))));
       if (i2 >= 0) tomar(v, i2, "nombre");
     }
     const parte3 = (v, j) => {
@@ -22401,6 +22409,49 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       filas2.push({ codigo: codigo2, grupo: g.find(Boolean) ?? "" });
     }
     return { filas: filas2, malos };
+  }
+
+  // src/datos/separadas.js
+  var MARCA = /^(1|1\.0|true|verdadero|si|yes|x|✓|marcado)$/;
+  var SIN_MARCA = /^(|0|0\.0|false|falso|no)$/;
+  var UNE = ["/", ".", "_", ": ", " - ", ", "];
+  var conColumnas = (hoja2, nuevas, quitar2 = /* @__PURE__ */ new Set()) => {
+    const armar = (f, k) => f.flatMap((x2, j) => {
+      const n2 = nuevas.get(j);
+      return [...n2 ? [k ? n2[1](f) : n2[0]] : [], ...quitar2.has(j) ? [] : [x2]];
+    }), ancho = hoja2.filas[0].length;
+    return { ...hoja2, filas: hoja2.filas.map((f, k) => armar(Array.from({ length: ancho }, (_, j) => f[j] ?? ""), k)) };
+  };
+  function juntarSeparadas(e3, hoja2) {
+    const cab = hoja2.filas[0].map(clave), filas2 = hoja2.filas.slice(1), nuevas = /* @__PURE__ */ new Map(), nombresDe2 = (v) => [v.id, ...enIdiomas(v, "pregunta"), v.nombre].map(clave).filter(Boolean), es = (h, n2) => h === n2 || h.endsWith(`/${n2}`);
+    const propias = new Set(e3.variables.flatMap((v) => cab.flatMap((h, j) => nombresDe2(v).some((n2) => es(h, n2)) ? [j] : [])));
+    for (const v of e3.variables.filter((x2) => x2.clase === "multiple")) {
+      if (cab.some((h) => nombresDe2(v).some((n2) => es(h, n2)))) continue;
+      const formas = nombresDe2(v).flatMap((n2) => UNE.flatMap((u) => ["valor", "rotulo"].map((campo) => v.opciones.map((o2) => {
+        const l = enIdiomas(o2, campo).map((t) => `${n2}${u}${clave(t)}`);
+        return cab.findIndex((h, j) => !propias.has(j) && l.some((x2) => es(h, x2)));
+      }))));
+      const cols = formas.sort((a, b) => b.filter((j) => j >= 0).length - a.filter((j) => j >= 0).length)[0], hay = cols?.filter((j) => j >= 0) ?? [];
+      if (hay.length < 2 || hay.length < v.opciones.length / 2) continue;
+      const marcada = (f, k) => {
+        const x2 = clave(f[cols[k]]), o2 = v.opciones[k];
+        return MARCA.test(x2) || x2 !== "" && !SIN_MARCA.test(x2) && [o2.valor, o2.rotulo].some((t) => clave(t) === x2);
+      };
+      if (!filas2.every((f) => cols.every((j, k) => j < 0 || SIN_MARCA.test(clave(f[j])) || marcada(f, k)))) continue;
+      nuevas.set(Math.min(...hay), [limpio(v.pregunta) || v.id, (f) => v.opciones.filter((_, k) => cols[k] >= 0 && marcada(f, k)).map((o2) => o2.valor).join(" ")]);
+    }
+    return nuevas.size ? conColumnas(hoja2, nuevas) : hoja2;
+  }
+  function juntarSinEstandar(hoja2) {
+    const cab = hoja2.filas[0].map(limpio), filas2 = hoja2.filas.slice(1), marcas = cab.map((t, j) => t.includes("/") && filas2.every((f) => /^[01]?$/.test(limpio(f[j]))) && filas2.some((f) => limpio(f[j]) === "1")), nuevas = /* @__PURE__ */ new Map(), quitar2 = /* @__PURE__ */ new Set();
+    const inicios = (t) => [...t.matchAll(/\//g)].map((m) => t.slice(0, m.index)).filter(Boolean).reverse(), todos2 = [...new Set(cab.flatMap((t, j) => marcas[j] ? inicios(t) : []))].sort((a, b) => b.length - a.length);
+    for (const p2 of todos2) {
+      const l = cab.flatMap((t, j) => marcas[j] && !quitar2.has(j) && t.startsWith(`${p2}/`) ? [j] : []), junta = cab.indexOf(p2);
+      if (l.length < 2 || l.at(-1) - l[0] !== l.length - 1) continue;
+      l.forEach((j) => quitar2.add(j));
+      if (junta < 0) nuevas.set(l[0], [p2, (f) => l.filter((j) => limpio(f[j]) === "1").map((j) => cab[j].slice(p2.length + 1)).join("; ")]);
+    }
+    return quitar2.size ? conColumnas(hoja2, nuevas, quitar2) : hoja2;
   }
 
   // src/dominio/medicion/editar.js
@@ -22807,7 +22858,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   // src/modulos/medicion/desde-archivo.jsx
   var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
   function conHoja(p2, iHoja, fila, corte = null) {
-    const hoja2 = tablaDesde(p2.hojas[iHoja], fila, { corte });
+    const hoja2 = juntarSinEstandar(tablaDesde(p2.hojas[iHoja], fila, { corte }));
     return { ...p2, iHoja, fila, corte, hoja: hoja2, cols: proponerColumnas(hoja2) };
   }
   async function leerPrevia(e3, f) {
@@ -23302,7 +23353,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var cambiosDesdeCopia = (e3) => distintas(partesDeCopia(e3), e3.copia);
 
   // src/datos/consulta.js
-  var MARCA = "compas";
+  var MARCA2 = "compas";
   var HOJA = "Consultas";
   var NO_SABE = "No se sabe";
   var CASOS2 = 12;
@@ -23338,13 +23389,13 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ] },
       { nombre: HOJA, ajustar: true, anchos: [6, 30, 34, 28, 30, 44], filas: [CAB.map(cabeza), ...lista2.map((l, i2) => [i2 + 1, casosDe(l), nombreVariable(l.variable), l.crudo || "En blanco", "", ""])], validaciones: conLista3.map(valida) },
       { nombre: "Listas", oculta: true, filas: Array.from({ length: alto }, (_, i2) => conLista3.map((v) => opcion2(v, i2))) },
-      { nombre: MARCA, oculta: true, filas: [["clave", "valor"], ["consulta", fuente2.id], ["estudio", sello(e3)], ...lista2.map((l, i2) => [`fila ${i2 + 1}`, l.clave])] }
+      { nombre: MARCA2, oculta: true, filas: [["clave", "valor"], ["consulta", fuente2.id], ["estudio", sello(e3)], ...lista2.map((l, i2) => [`fila ${i2 + 1}`, l.clave])] }
     ];
   }
-  var esConsulta = (hojas) => hojas.some((h) => h.nombre === MARCA && h.filas.some((f) => limpio(f[0]) === "consulta"));
+  var esConsulta = (hojas) => hojas.some((h) => h.nombre === MARCA2 && h.filas.some((f) => limpio(f[0]) === "consulta"));
   function leerConsulta(e3, orden, hojas) {
     if (!esConsulta(hojas)) return null;
-    const hoja2 = (n2) => hojas.find((h) => h.nombre === n2)?.filas ?? [], claves2 = new Map(hoja2(MARCA).map((f) => [limpio(f[0]), limpio(f[1])])), datos = hoja2(HOJA);
+    const hoja2 = (n2) => hojas.find((h) => h.nombre === n2)?.filas ?? [], claves2 = new Map(hoja2(MARCA2).map((f) => [limpio(f[0]), limpio(f[1])])), datos = hoja2(HOJA);
     const lugar3 = Object.fromEntries(CAB.map((n2) => [n2, (datos[0] ?? []).findIndex((x2) => limpio(x2) === n2)])), en = (f, n2) => f[lugar3[n2]] ?? "";
     const out = {
       deOtro: !esDelEstudio(e3, claves2.get("estudio")),
@@ -29070,7 +29121,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   // src/datos/plantilla.js
   var cabeza3 = (v) => ({ v, estilo: "cabeza" });
   var FILAS3 = 1e3;
-  var MARCA2 = "compas";
+  var MARCA3 = "compas";
   var letra6 = (i2) => String.fromCharCode(65 + i2 % 26);
   var col2 = (i2) => i2 < 26 ? letra6(i2) : letra6(Math.floor(i2 / 26) - 1) + letra6(i2);
   function hojasDePlantilla(e3, pedido2, casos = []) {
@@ -29103,11 +29154,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       ] },
       { nombre: "Registros", anchos: vars.map((v) => Math.max(18, nombreVariable(v).length + 4)), filas: [vars.map((v) => cabeza3(nombreVariable(v))), ...casos.map((c) => vars.map((v) => v === id ? c : ""))], validaciones: vars.map(valida) },
       { nombre: "Listas", oculta: true, filas: listas },
-      { nombre: MARCA2, oculta: true, filas: [["clave", "valor"], ["pedido", pedido2.id], ["estudio", sello(e3)], ...pedido2.parte ? [["parte", pedido2.parte.variable], ["valor de la parte", pedido2.parte.valor]] : [], ...vars.map((v) => [`columna ${nombreVariable(v)}`, v.id])] }
+      { nombre: MARCA3, oculta: true, filas: [["clave", "valor"], ["pedido", pedido2.id], ["estudio", sello(e3)], ...pedido2.parte ? [["parte", pedido2.parte.variable], ["valor de la parte", pedido2.parte.valor]] : [], ...vars.map((v) => [`columna ${nombreVariable(v)}`, v.id])] }
     ];
   }
   function leerPlantilla(e3, hojas) {
-    const marca2 = hojas.find((h) => h.nombre === MARCA2), datos = hojas.find((h) => h.nombre === "Registros");
+    const marca2 = hojas.find((h) => h.nombre === MARCA3), datos = hojas.find((h) => h.nombre === "Registros");
     if (!marca2 || !datos?.filas.length) return null;
     const dice = (k) => limpio(marca2.filas.find((f) => limpio(f[0]) === k)?.[1]), cab = datos.filas[0].map(limpio), i2 = cab.indexOf(nombreVariable(identificacion(e3)));
     const filas2 = datos.filas.slice(1).filter((f) => f.some((x2, j) => j !== i2 && limpio(x2)));
@@ -29116,7 +29167,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
 
   // src/modulos/medicion/previa.js
   function conTabla(e3, previa, iHoja, fila, sinTotales = true, corte = null) {
-    const hoja2 = tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte, nombres: nombresDe(e3) }), pares = emparejar(e3, hoja2), antes = e3.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
+    const hoja2 = juntarSeparadas(e3, tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte, nombres: nombresDe(e3) })), pares = emparejar(e3, hoja2), antes = e3.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
     const columnas = Object.fromEntries(Object.entries(pares).map(([v, x2]) => [v, x2.columna]));
     if (antes) for (const v of paraCargar(e3)) {
       const j = hoja2.filas[0].indexOf(antes[v.id]);

@@ -10,7 +10,7 @@
 // 7. Si dos fuentes traen preguntas distintas del mismo caso, el registro que se usa toma de la otra las que la suya no trae.
 // 9. Un resumen se calcula con lo que contestó cada integrante, si la fuente lo trae. Lo que no está en el estándar se decide sobre esa respuesta. Si falta una que hace falta, vale el resumen que trajo el archivo.
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
-import { clave, limpio } from "../util.js";
+import { clave, enIdiomas, limpio } from "../util.js";
 import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { claveTabla, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
 import { laQuePide, partes } from "./especificar.js";
@@ -97,7 +97,7 @@ function leerVarias(v, t) {
   const e = partes(v, t, incluyeOtro);
   if (e) { const o = laQuePide(v).valor, en = leerVarias(v, e.antes).valor.split(" "), x = deEspecifica(v, e.texto), l = [...new Set(en.map((y) => (y === o ? x.valor : y)))]; return { falta: "noReconocido", propuesta: { ...x, valor: juntarVarias(v, sePuede(v, l) ? l : en) } }; }
   // Textos seguidos, sin separador claro: se toma cada vez el más largo que coincide
-  const textos = v.opciones.map((o) => [clave(o.rotulo), o.valor]).filter(([x]) => x).sort((a, b) => b[0].length - a[0].length), seguidas = [];
+  const textos = v.opciones.flatMap((o) => enIdiomas(o, "rotulo").map((x) => [clave(x), o.valor])).sort((a, b) => b[0].length - a[0].length), seguidas = [];
   for (let k = clave(t); k;) { const x = textos.find(([y]) => k.startsWith(y) && !/^[\p{L}\d]/u.test(k.slice(y.length))); if (!x) { seguidas.length = 0; break; } seguidas.push(x[1]); k = k.slice(x[0].length).replace(/^[\s;,|/]+/, "").replace(/^[ye]\s+/, ""); }
   if (seguidas.length) return listo(seguidas);
   const p = (trozos.length > 1 ? trozos : t.split(/\s+[ye]\s+/i)).map((x) => una(x) ?? proponerOpcion(v, x)?.valor);
