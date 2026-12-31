@@ -12,6 +12,7 @@
 import { clave, idDesde, limpio } from "../util.js";
 import { conOpciones, dependeDe, identificacion, nombreVariable, variableDe } from "./estandar.js";
 import { difierenEnUna } from "./opciones-parecidas.js";
+import { claveSuelto } from "./sueltos.js";
 import { claveCorreccion, leerCodigo, opcionCon, ordenar } from "./ordenar.js";
 
 export const basesDe = (e) => e.bases ?? [];
@@ -56,7 +57,7 @@ export function relacionar(e, r) {
   }
   return r;
 }
-export const claveSuelto = (b, codigo) => `${b.id}|${clave(codigo)}`;
+export { claveSuelto };
 /** Las preguntas de otra base que en este registro esperan a una persona. */
 export function porRelacionar(e, r) {
   return ordenadas(e).flatMap(({ base, variables }) => {

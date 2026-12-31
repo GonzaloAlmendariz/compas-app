@@ -1,4 +1,5 @@
 // Hojas del expediente que se entrega. La base puede ir sin el código de cada caso.
+import { claveSuelto } from "./sueltos.js";
 import { limpio, redondear } from "../util.js";
 import { MEDICIONES, periodoDe, esFecha, esTiempo, OBTENCION, reconstruida, cambiosDesdeFijada, conFijo, cifraEnTexto, conOpciones, condicionesDe, enLista, esConteo, esTotal, esPct, porCondiciones, respuesta, conIndicador, cuenta, enRegistro, sinRepetir, enunciado, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, pesoDe, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
 import { TIEMPO_EN_TEXTO } from "./fechas.js";
@@ -56,13 +57,13 @@ function totalEnHoja(e, v, celdas) {
   return v.media ? `${s}/(${celdas.map((c, k) => `IF(${c}=${no},0,${pesoDe(v, v.suman[k])})`).join("+")})` : s;
 }
 /** Fórmulas de una fila de la base. celda(variable) da la dirección. Una condición vale 1, 0 o 0.5 si falta el dato: "y" es el mínimo y "o", el máximo. */
-function formulas(e, i, celda) {
+function formulas(e, i, celda, sinQuien) {
   const cond = (c) => condicionX(e, c, celda);
   const base = i.base.length ? `MIN(${i.base.map(cond).join(",")})` : "1";
   if (porCondiciones(i)) {
     const c = i.cond.map(cond), todos = !c.length, junta = `${i.une === "alguna" ? "MAX" : "MIN"}(${c.join(",")})`, cuantas = (signo) => c.map((x) => `(${x}${signo})`).join("+");
     const [si, no] = todos ? ["TRUE", "FALSE"] : i.une === "minimo" ? [`${cuantas("=1")}>=${i.cuantas}`, `${cuantas(">0")}<${i.cuantas}`] : [`${junta}=1`, `${junta}=0`];
-    const papel = `IF(${si},${sinRepetir(i) ? `IF(${celda(i.distintos)}="",${texto(PAPEL.revisar)},${texto(PAPEL.suma)})` : texto(PAPEL.suma)},IF(${no},${texto(PAPEL.no)},${texto(PAPEL.revisar)}))`;
+    const papel = `IF(${si},${sinRepetir(i) ? `IF(${sinQuien(i.distintos)},${texto(PAPEL.revisar)},${texto(PAPEL.suma)})` : texto(PAPEL.suma)},IF(${no},${texto(PAPEL.no)},${texto(PAPEL.revisar)}))`;
     return [!i.base.length ? papel : `IF(${base}=0,${texto(PAPEL.fuera)},IF(${base}=0.5,IF(${si},${texto(PAPEL.dudaSi)},IF(${no},${texto(PAPEL.dudaNo)},${texto(PAPEL.revisar)})),${papel}))`];
   }
   const usa = [i.num, ...(i.tipo === "razon" ? [i.den] : [])].map(celda), o = (t) => `OR(${usa.map((x) => `${x}=${texto(t)}`).join(",")})`;
@@ -108,7 +109,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   const id = identificacion(e), ms = medicionesConDatos(e), { varios } = e, casos = claveDeCasos(e, orden, semilla), rev = revision(e, orden), inds = completos(e), vista = (i) => conIndicador(e, i.id);
   const codigo = (r) => (sinCodigos ? casos.get(r.codigo ?? `?${r.id}`) : r.codigo ?? "");
   const T = retirador(e, orden, sinCodigos ? casos : null); // todo texto que llegó de afuera o escribió una persona pasa por aquí
-  const f = e.fijada, usan = enRegistro(e).filter((v) => v !== id), preguntas = usan.filter((v) => v.clase !== "calculada" && !v.base), enlaces = new Map(usan.filter((v) => v.clase === "codigo").map((v) => [v.id, clavesDeEnlace(e, orden, v, sinCodigos)])), hayGrupo = e.padron.some((x) => x.grupo);
+  const f = e.fijada, usan = enRegistro(e).filter((v) => v !== id), preguntas = usan.filter((v) => v.clase !== "calculada" && !v.base), enlaces = new Map(usan.filter((v) => v.clase === "codigo").map((v) => [v.id, clavesDeEnlace(e, orden, v, sinCodigos)])), confirmados = (b) => [...new Set(orden.registros.filter((r) => r.relacion?.[b.id] === null && r.valores[b.liga] && e.sueltos?.[claveSuelto(b, r.valores[b.liga])]).map((r) => r.valores[b.liga]))], hayGrupo = e.padron.some((x) => x.grupo);
 
   const ficha = [["Campo", "Contenido"], ["Estudio", e.nombre], ["Registro", e.uno], ["Cruces", usan.filter((v) => v.cruce).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
     ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
@@ -145,7 +146,9 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
         const abre = condicionesDe(e, v).map((c) => condicionX(e, c, celda)), f = cuentan ? `IF(OR(${cuentan.map((x) => `${x}=0.5`).join(",")}),"",${cuentan.join("+")})` : esTotal(v) ? ((l) => `IF(OR(${l.map((x) => `${x}=""`).join(",")}),"",IF(AND(${l.map((x) => `${x}=${texto(NO_CORRESPONDE)}`).join(",")}),${texto(NO_CORRESPONDE)},${totalEnHoja(e, v, l)}))`)(v.suman.map(celda)) : esTiempo(v) ? `IF(OR(${a}=${texto(NO_CORRESPONDE)},${b}=${texto(NO_CORRESPONDE)}),${texto(NO_CORRESPONDE)},IF(OR(${a}="",${b}="",${b}<${a}),"",${v.op === "dias" ? `${b}-${a}` : v.op === "semanas" ? `INT((${b}-${a})/7)` : `DATEDIF(${a},${b},"${v.op === "meses" ? "m" : "y"}")`}))` : conFijo(v) ? `IF(${a}=${texto(NO_CORRESPONDE)},${texto(NO_CORRESPONDE)},IF(${a}="","",${a}${op}${b}))` : `IF(OR(${a}=${texto(NO_CORRESPONDE)},${b}=${texto(NO_CORRESPONDE)}),${texto(NO_CORRESPONDE)},IF(OR(${a}="",${b}=""${v.op === "div" ? `,${b}=0` : ""}),"",${a}${op}${b}))`;
         return { f: abre.length ? `IF(MIN(${abre.join(",")})=0,${texto(NO_CORRESPONDE)},IF(MIN(${abre.join(",")})<1,"",${f}))` : f, v: x ?? "" }; }),
       ...inds.flatMap((i) => { const n = columnasDe(i); if (r.apartado) return n.map(() => (r.unido ? "Unido" : "Repetido")); if (!aportaRegistro(e, r, i)) return n.map(() => "La fuente no lo trae"); if (peso(r) === null) return n.map(() => SIN_PESO); if (!r.codigo) return n.map(() => PAPEL.revisar);
-        const v = valores(e, i, r); return formulas(e, i, celda).map((x, j) => ({ f: x, v: v[j] })); }),
+        // en un conteo sin repetir, un código que no está en su base queda en duda, salvo que alguien lo haya confirmado
+        const sinQuien = (id) => { const x = celda(id), b = basesDe(e).find((y) => y.liga === id); if (!b || variableDe(e, id).clase !== "codigo") return `${x}=""`; const hoja = `con_${b.id}`.slice(0, 31), van = confirmados(b); return `OR(${x}="",${van.length ? "AND(" : ""}COUNTIF('${hoja}'!$A:$A,${x})=0${van.map((c) => `,${x}<>${texto(enlaces.get(id)(c))}`).join("")}${van.length ? ")" : ""})`; };
+        const v = valores(e, i, r); return formulas(e, i, celda, sinQuien).map((x, j) => ({ f: x, v: v[j] })); }),
       [r, ...new Set(r.apartado ? [] : Object.values(r.aportes ?? {}))].map((x) => T(x.fuente.nombre)).join(" y "), ESTADO_REGISTRO[estadoRegistro(r)], ...(pesan ? [peso(r) ?? ""] : []), ...preguntas.map((v) => { if (sinCodigos && enlaces.has(v.id)) return ""; const o = r.apartado ? r : origenDe(r, v.id); return !o.fuente.columnas[v.id] && trae(o.fuente, v.id) ? "Igual en todo el archivo" : T(o.crudo[v.id]); })];
   })];
 

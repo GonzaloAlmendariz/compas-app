@@ -14,6 +14,7 @@ import { empacar } from "../src/datos/paquete.js";
 import { revisarEstudio } from "../src/datos/almacen.js";
 import { unirCopia } from "../src/dominio/medicion/unir.js";
 import { tocadas } from "../src/dominio/medicion/fijados.js";
+import { abrirApp } from "./navegador.mjs";
 
 const op = (...l) => l.map((rotulo) => ({ valor: rotulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), rotulo }));
 const ind = (id, tipo, x) => ({ id, nombre: id, origen: "Equipo técnico", meta: null, tipo, une: "todas", cond: [], base: [], num: null, den: null, ...x });
@@ -58,9 +59,10 @@ test("un cruce por algo de la otra base", () => {
   assert.deepEqual(l.map((x) => [x.nombre, x.cifra]), [["Mujer", 3], ["Hombre", 2], [null, 3]]);
 });
 test("cuenta personas y no asistencias", () => {
-  // Seguras: P-01, P-02, P-03, P-04 y P-07. La que no dice quién puede ser otra: hasta 6
+  // Seguras: P-01, P-02, P-03 y P-04. P-07 no está en la lista y puede ser otra mal escrita; la que no dice quién, también: hasta 6
   const [e, o] = con(ind("i_1", "conteo", { distintos: "persona" })), c = calcular(e, o, M);
-  assert.equal(c.cifra, 5); assert.equal(c.minimo, 5); assert.equal(c.maximo, 6); assert.equal(c.si, 7);
+  assert.equal(c.cifra, 4); assert.equal(c.minimo, 4); assert.equal(c.maximo, 6); assert.equal(c.si, 6); assert.equal(c.pendientes, 2); assert.equal(c.sinDato, 0);
+  const r = { ...e, sueltos: { "personas|p-07": { autor: "Ana", fecha: "2026-12-01", motivo: "Se inscribió después" } } }, x = calcular(r, ordenar(r), M); assert.equal(x.cifra, 5); assert.equal(x.minimo, 5); assert.equal(x.maximo, 6); // confirmada, cuenta
   assert.equal(cuenta(e), "Número de personas sin repetir, en asistencias");
   // Mujeres seguras: P-01 y P-04. P-03 y P-07 no se sabe, y la que no dice quién tampoco
   const f = estudio([ind("i_2", "conteo", { distintos: "persona", cond: [{ id: "c", v: "sexo", vals: ["mujer"] }] })]), d = calcular(f, ordenar(f), M);
@@ -68,22 +70,22 @@ test("cuenta personas y no asistencias", () => {
 });
 test("por periodo, cada persona cuenta una vez en lo acumulado", () => {
   const [e, o] = con(ind("i_1", "conteo", { distintos: "persona" })), p = porPeriodo(e, o.registros, e.indicadores[0], "mes").periodos;
-  assert.deepEqual(p.map((x) => x.propia.cifra), [2, 4, null]); // jul: P-01, P-02. ago: P-03, P-02, P-04, P-07. set: no dice quién
-  assert.deepEqual(p.map((x) => x.acumulada.cifra), [2, 5, 5]); assert.equal(p[2].acumulada.maximo, 6);
+  assert.deepEqual(p.map((x) => x.propia.cifra), [2, 3, null]); // jul: P-01, P-02. ago: P-03, P-02, P-04, y P-07 en duda. set: no dice quién
+  assert.deepEqual(p.map((x) => x.acumulada.cifra), [2, 4, 4]); assert.equal(p[2].acumulada.maximo, 6);
 });
 test("el efecto de una decisión en un conteo sin repetir coincide con volver a calcular", () => {
   const i = ind("i_1", "conteo", { distintos: "persona", cond: [{ id: "c", v: "tema", vals: ["riego"] }] }), e0 = estudio([i]);
   e0.fuentes[0].filas[5].tema = "Regadío"; e0.valores = { "tema|lista|=regadio": { valor: "riego", autor: "Ana", fecha: "2026-12-01", motivo: "x" } };
   const o = ordenar(e0), x = efectos(e0, o, M).find((y) => y.tipo === "valor" && y.nombre === '"Regadío"');
   const otra = { ...e0, valores: { "tema|lista|=regadio": { valor: "siembra", autor: "Ana", fecha: "2026-12-01", motivo: "x" } } };
-  assert.equal(calcular(e0, o, M).cifra, 5); assert.equal(calcular(otra, ordenar(otra), M).cifra, 4); // riego: P-01, P-03, P-02, P-07, y P-04 solo si "Regadío" es riego
-  assert.equal(x.minimo, 4);
+  assert.equal(calcular(e0, o, M).cifra, 4); assert.equal(calcular(otra, ordenar(otra), M).cifra, 3); // riego: P-01, P-03, P-02, y P-04 solo si "Regadío" es riego
+  assert.equal(x.minimo, 3);
 });
 test("sin una fuente, un conteo sin repetir no resta dos veces a la misma persona", () => {
   const e = estudio([ind("i_1", "conteo", { distintos: "persona" })]);
   e.fuentes = [...e.fuentes, { ...e.fuentes[0], id: "otra", nombre: "Otra", filas: [{ codigo: "b1", fecha: "2026-09-02", tema: "Riego", persona: "P-01" }, { codigo: "b2", fecha: "2026-09-02", tema: "Riego", persona: "P-05" }] }];
   const x = efectoFuentes(e, ordenar(e), M).find((y) => y.fuente.id === "otra");
-  assert.equal(x.propia.cifra, 2); assert.equal(x.sin.cifra, 5); assert.equal(x.mueve, 1); // solo P-05 es nueva
+  assert.equal(x.propia.cifra, 2); assert.equal(x.sin.cifra, 4); assert.equal(x.mueve, 1); // solo P-05 es nueva
 });
 test("los valores de la otra base van a revisión y su decisión mueve la cifra", () => {
   const [e, o] = con(ind("i_1", "porcentaje", { cond: [{ id: "c", v: "sexo", vals: ["mujer"] }] })), l = revision(e, o).pendientes.find((x) => x.crudo === "mujeres");
@@ -167,5 +169,22 @@ test("el expediente sin códigos no muestra el de la otra base y permite unir la
   const [e, o] = con(ind("i", "conteo", { distintos: "quien" })), l = e.variables.find((v) => v.enlaza).id, w = l === "quien" ? e : { ...e, indicadores: [{ ...e.indicadores[0], distintos: l }] }, h = expediente(w, w === e ? o : ordenar(w), { semilla: "x" }), de = (n) => h.find((x) => x.nombre === n).filas;
   assert.doesNotMatch(JSON.stringify(h), /P-0\d|p 1/);
   const base = de("base"), j = base[0].indexOf(l), otra = new Set(de(`con_${e.bases[0].id}`).slice(1).map((f) => f[0])); assert.equal(base.slice(1).filter((f) => otra.has(f[j])).length, 6); // ocho asistencias, menos P-07 y la que no trae código
-  assert.equal(de("calculo").find((f) => /sin repetir/.test(f[0]))[1].v, 5); // P-01 a P-04 y P-07
+  assert.equal(de("calculo").find((f) => /sin repetir/.test(f[0]))[1].v, 4); // P-01 a P-04. P-07 espera revisión
+});
+
+test("pantalla de bases: muestra las dos bases, lo que falta encontrar y lleva a revisarlo", async () => {
+  const a = await abrirApp({ hash: "#bases", ejemplo: "asistencias" }), t = a.texto("main");
+  assert.match(t, /122 asistencias/); assert.match(t, /32 personas/);
+  await a.pulsar(a.boton("Revisar", a.d.querySelector(".bases__hechos")));
+  assert.match(a.texto("main"), /Sin encontrar en Personas/); assert.match(a.texto("main"), /P-103/); assert.deepEqual(a.errores, []);
+});
+
+test("pantalla de indicadores: un conteo pasa de asistencias a personas, y lo de otra base no se pregunta", async () => {
+  const a = await abrirApp({ hash: "#estandar", ejemplo: "asistencias" });
+  await a.pulsar(a.boton("Asistencias registradas")); assert.match(a.texto(".editor"), /Número de asistencias/);
+  await a.pulsar([...a.d.querySelectorAll(".editor .ranura")].find((x) => /Qué se cuenta/.test(x.getAttribute("aria-label"))));
+  await a.pulsar(a.boton(/personas sin repetir/, a.d.querySelector(".globo")));
+  const nodo = [...a.d.querySelectorAll(".nodo--indicador")].find((x) => /Asistencias registradas/.test(x.textContent)).textContent; assert.match(nodo, /32 personas/); // lo mismo que "Personas que participaron"
+  await a.pulsar(a.boton("Formulario")); const f = a.texto("main");
+  assert.match(f, /De Personas: Sexo, Edad y Comunidad\. No se preguntan aquí/); assert.doesNotMatch(a.texto(".telefono"), /edad|sexo/i); assert.deepEqual(a.errores, []);
 });

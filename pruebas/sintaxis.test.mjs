@@ -63,6 +63,6 @@ test("pantalla: la sintaxis se descarga con su base", async () => {
 });
 test("sintaxis: un indicador que usa una cuenta desconocida se deja fuera y los archivos lo dicen", () => {
   const n = E.variables.find((v) => v.clase === "entero").id, e = { ...E, variables: [...E.variables, { id: "escala", clase: "calculada", nombre: "Escala", pregunta: "", op: "total", suman: [n], a: n, b: n, unidad: "" }], indicadores: [E.indicadores[0], { ...E.indicadores[0], id: "i_escala", nombre: "Escala alta", cond: [{ id: "c1", v: "escala", op: ">=", n: 1 }], base: [] }] }, o = ordenar(e);
-  for (const t of [escribirSps(e, o), escribirR(e, o)]) { assert.match(t.replace(/\n[# ]*/g, " "), /No se calculan aquí, porque usan escalas, totales o fechas: Escala alta\./); assert.equal(t.match(/Indicador: /g).length, 1); }
+  for (const t of [escribirSps(e, o), escribirR(e, o)]) { assert.match(t.replace(/\n[# ]*/g, " "), /No se calculan aquí, porque cuentan sin repetir o usan escalas, totales o fechas: Escala alta\./); assert.equal(t.match(/Indicador: /g).length, 1); }
   assert.doesNotMatch(escribirR(E, ordenar(E)), /No se calculan/);
 });

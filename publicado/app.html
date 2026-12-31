@@ -17536,6 +17536,9 @@ p > .boton--enlace { min-height: 24px; }
     return op2 === "meses" ? m : Math.floor(m / 12);
   }
 
+  // src/dominio/medicion/sueltos.js
+  var claveSuelto = (b, codigo2) => `${b.id}|${clave(codigo2)}`;
+
   // src/dominio/medicion/evaluar.js
   var FALTA = { estado: "falta" };
   var NO = { estado: "no" };
@@ -17656,12 +17659,16 @@ p > .boton--enlace { min-height: 24px; }
   function aportaRegistro(e3, r2, i2, pide2 = necesarias(e3, i2)) {
     return [...pide2].every((id) => derivada(variableDe(e3, id)) || traeRegistro(r2, id));
   }
+  function quienEs(e3, r2, i2) {
+    const d = valorDe(e3, r2, i2.distintos), b = d.estado === "dato" && variableDe(e3, i2.distintos).clase === "codigo" && e3.bases?.find((x2) => x2.liga === i2.distintos);
+    return b && r2.relacion?.[b.id] === null && !e3.sueltos?.[claveSuelto(b, d.x)] ? { estado: "duda", x: d.x } : d;
+  }
   function papel(e3, r2, i2) {
     const b = entra(e3, r2, i2);
     if (b === false) return "fuera";
     if (porCondiciones(i2)) {
       const s = suma2(e3, r2, i2);
-      return b === null || s === null || s && sinRepetir(i2) && valorDe(e3, r2, i2.distintos).estado !== "dato" ? "revisar" : s ? "suma" : "no";
+      return b === null || s === null || s && sinRepetir(i2) && quienEs(e3, r2, i2).estado !== "dato" ? "revisar" : s ? "suma" : "no";
     }
     const x2 = [i2.num, ...i2.tipo === "razon" ? [i2.den] : []].map((id) => valorDe(e3, r2, id).estado);
     return x2.includes("no") ? "fuera" : b === null || x2.includes("falta") ? "revisar" : "valor";
@@ -20079,7 +20086,6 @@ p > .boton--enlace { min-height: 24px; }
     }
     return r2;
   }
-  var claveSuelto = (b, codigo2) => `${b.id}|${clave(codigo2)}`;
   function porRelacionar(e3, r2) {
     return ordenadas(e3).flatMap(({ base, variables }) => {
       const p2 = r2.relacion?.[base.id], c = r2.valores[base.liga];
@@ -21373,16 +21379,16 @@ p > .boton--enlace { min-height: 24px; }
         const s = suma2(e3, r2, i2);
         mas2("total");
         if (t.claves && s !== false) {
-          const d = valorDe(e3, r2, i2.distintos), seguro = b === true && s === true;
-          if (d.estado !== "dato") t.claves.sin++;
+          const d = quienEs(e3, r2, i2), sabe = d.estado === "dato", seguro = b === true && s === true && sabe;
+          if (!sabe && d.estado !== "duda") t.claves.sin++;
           else {
             const x3 = t.claves.de.get(d.x) ?? [0, 0];
             x3[seguro ? 0 : 1]++;
             t.claves.de.set(d.x, x3);
           }
-          if (seguro && d.estado !== "dato") {
+          if (b === true && s === true && !sabe) {
             mas2("revisar");
-            if (confirmado(r2, pide2)) mas2("sinDato");
+            if (d.estado !== "duda" && confirmado(r2, pide2)) mas2("sinDato");
             continue;
           }
         }
@@ -21475,7 +21481,7 @@ p > .boton--enlace { min-height: 24px; }
     const i2 = elegido(e3);
     if (!i2 || faltaEn(e3, i2) || !porCondiciones(i2)) return [];
     const filas2 = deMedicion(orden, m).filter((r2) => !r2.apartado && aportaRegistro(e3, r2, i2)), out = [{ id: "todos", n: filas2.length }];
-    const enBase2 = filas2.filter((r2) => entra(e3, r2, i2) === true), conDato = enBase2.filter((r2) => suma2(e3, r2, i2) !== null);
+    const enBase2 = filas2.filter((r2) => entra(e3, r2, i2) === true), conDato = enBase2.filter((r2) => ["suma", "no"].includes(papel(e3, r2, i2)));
     if (i2.base.length) out.push({ id: "base", n: enBase2.length });
     out.push({ id: "dato", n: conDato.length });
     if (i2.une === "minimo") for (let k = 1; k <= i2.cuantas; k++) out.push({ id: `min${k}`, alMenos: k, n: conDato.filter((r2) => suma2(e3, r2, { ...i2, cuantas: k }) === true).length });
@@ -25839,13 +25845,13 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     }), s = `SUM(${t.join(",")})`;
     return v.media ? `${s}/(${celdas2.map((c, k) => `IF(${c}=${no2},0,${pesoDe(v, v.suman[k])})`).join("+")})` : s;
   }
-  function formulas(e3, i2, celda2) {
+  function formulas(e3, i2, celda2, sinQuien) {
     const cond = (c) => condicionX(e3, c, celda2);
     const base = i2.base.length ? `MIN(${i2.base.map(cond).join(",")})` : "1";
     if (porCondiciones(i2)) {
       const c = i2.cond.map(cond), todos2 = !c.length, junta = `${i2.une === "alguna" ? "MAX" : "MIN"}(${c.join(",")})`, cuantas = (signo12) => c.map((x2) => `(${x2}${signo12})`).join("+");
       const [si2, no2] = todos2 ? ["TRUE", "FALSE"] : i2.une === "minimo" ? [`${cuantas("=1")}>=${i2.cuantas}`, `${cuantas(">0")}<${i2.cuantas}`] : [`${junta}=1`, `${junta}=0`];
-      const papel2 = `IF(${si2},${sinRepetir(i2) ? `IF(${celda2(i2.distintos)}="",${texto2(PAPEL.revisar)},${texto2(PAPEL.suma)})` : texto2(PAPEL.suma)},IF(${no2},${texto2(PAPEL.no)},${texto2(PAPEL.revisar)}))`;
+      const papel2 = `IF(${si2},${sinRepetir(i2) ? `IF(${sinQuien(i2.distintos)},${texto2(PAPEL.revisar)},${texto2(PAPEL.suma)})` : texto2(PAPEL.suma)},IF(${no2},${texto2(PAPEL.no)},${texto2(PAPEL.revisar)}))`;
       return [!i2.base.length ? papel2 : `IF(${base}=0,${texto2(PAPEL.fuera)},IF(${base}=0.5,IF(${si2},${texto2(PAPEL.dudaSi)},IF(${no2},${texto2(PAPEL.dudaNo)},${texto2(PAPEL.revisar)})),${papel2}))`];
     }
     const usa = [i2.num, ...i2.tipo === "razon" ? [i2.den] : []].map(celda2), o3 = (t) => `OR(${usa.map((x2) => `${x2}=${texto2(t)}`).join(",")})`;
@@ -25893,7 +25899,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const id = identificacion(e3), ms = medicionesConDatos(e3), { varios } = e3, casos = claveDeCasos(e3, orden, semilla2), rev2 = revision(e3, orden), inds = completos(e3), vista = (i2) => conIndicador(e3, i2.id);
     const codigo2 = (r2) => sinCodigos ? casos.get(r2.codigo ?? `?${r2.id}`) : r2.codigo ?? "";
     const T4 = retirador(e3, orden, sinCodigos ? casos : null);
-    const f = e3.fijada, usan2 = enRegistro(e3).filter((v) => v !== id), preguntas2 = usan2.filter((v) => v.clase !== "calculada" && !v.base), enlaces = new Map(usan2.filter((v) => v.clase === "codigo").map((v) => [v.id, clavesDeEnlace(e3, orden, v, sinCodigos)])), hayGrupo = e3.padron.some((x2) => x2.grupo);
+    const f = e3.fijada, usan2 = enRegistro(e3).filter((v) => v !== id), preguntas2 = usan2.filter((v) => v.clase !== "calculada" && !v.base), enlaces = new Map(usan2.filter((v) => v.clase === "codigo").map((v) => [v.id, clavesDeEnlace(e3, orden, v, sinCodigos)])), confirmados = (b3) => [...new Set(orden.registros.filter((r2) => r2.relacion?.[b3.id] === null && r2.valores[b3.liga] && e3.sueltos?.[claveSuelto(b3, r2.valores[b3.liga])]).map((r2) => r2.valores[b3.liga]))], hayGrupo = e3.padron.some((x2) => x2.grupo);
     const ficha = [
       ["Campo", "Contenido"],
       ["Estudio", e3.nombre],
@@ -25958,8 +25964,14 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
           if (!aportaRegistro(e3, r2, i2)) return n5.map(() => "La fuente no lo trae");
           if (peso(r2) === null) return n5.map(() => SIN_PESO);
           if (!r2.codigo) return n5.map(() => PAPEL.revisar);
+          const sinQuien = (id2) => {
+            const x2 = celda2(id2), b3 = basesDe(e3).find((y) => y.liga === id2);
+            if (!b3 || variableDe(e3, id2).clase !== "codigo") return `${x2}=""`;
+            const hoja2 = `con_${b3.id}`.slice(0, 31), van = confirmados(b3);
+            return `OR(${x2}="",${van.length ? "AND(" : ""}COUNTIF('${hoja2}'!$A:$A,${x2})=0${van.map((c) => `,${x2}<>${texto2(enlaces.get(id2)(c))}`).join("")}${van.length ? ")" : ""})`;
+          };
           const v = valores(e3, i2, r2);
-          return formulas(e3, i2, celda2).map((x2, j) => ({ f: x2, v: v[j] }));
+          return formulas(e3, i2, celda2, sinQuien).map((x2, j) => ({ f: x2, v: v[j] }));
         }),
         [r2, ...new Set(r2.apartado ? [] : Object.values(r2.aportes ?? {}))].map((x2) => T4(x2.fuente.nombre)).join(" y "),
         ESTADO_REGISTRO[estadoRegistro(r2)],
@@ -31250,6 +31262,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     ["Número de {} sin repetir, en {}", "Number of different {1}, in {2}"],
     ["Relación con {}", "Link to {1}"],
     ["Viene de {}", "From {1}"],
+    ["periodos", "periods"],
     ["Número de {}", "Number of {1}"],
     ["elemento", "item"],
     ["elementos", "items"],

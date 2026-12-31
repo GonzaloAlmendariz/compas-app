@@ -4,6 +4,7 @@
 // no correspondía no se cumple. Una condición sobre un dato que falta queda sin resolver, no en falso.
 import { limitesPuntos, puntosDe } from "./puntos.js";
 import { tiempo } from "./fechas.js";
+import { claveSuelto } from "./sueltos.js";
 import { sinRepetir, cifraEnTexto, esTiempo, origenesDe, porCondiciones, esConteo, esTotal, conOpciones, pesoDe, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
 
 const FALTA = { estado: "falta" }, NO = { estado: "no" };
@@ -94,11 +95,16 @@ export const traeRegistro = (r, id) => trae(r.fuente, id) || Boolean(r.aportes?.
 /** Un registro aporta a un indicador si entre su fuente y las que lo completan traen todas las preguntas. */
 export function aportaRegistro(e, r, i, pide = necesarias(e, i)) { return [...pide].every((id) => derivada(variableDe(e, id)) || traeRegistro(r, id)); }
 
+/** De quién es un registro en un conteo sin repetir. Un código que no está en su base queda en duda hasta que alguien lo revise: puede ser otra persona o una ya contada, mal escrita. */
+export function quienEs(e, r, i) {
+  const d = valorDe(e, r, i.distintos), b = d.estado === "dato" && variableDe(e, i.distintos).clase === "codigo" && e.bases?.find((x) => x.liga === i.distintos);
+  return b && r.relacion?.[b.id] === null && !e.sueltos?.[claveSuelto(b, d.x)] ? { estado: "duda", x: d.x } : d;
+}
 /** "suma" | "no" | "fuera" | "revisar" | "valor". Lo que hace un registro en un indicador. */
 export function papel(e, r, i) {
   const b = entra(e, r, i);
   if (b === false) return "fuera";
-  if (porCondiciones(i)) { const s = suma(e, r, i); return b === null || s === null || (s && sinRepetir(i) && valorDe(e, r, i.distintos).estado !== "dato") ? "revisar" : s ? "suma" : "no"; }
+  if (porCondiciones(i)) { const s = suma(e, r, i); return b === null || s === null || (s && sinRepetir(i) && quienEs(e, r, i).estado !== "dato") ? "revisar" : s ? "suma" : "no"; }
   const x = [i.num, ...(i.tipo === "razon" ? [i.den] : [])].map((id) => valorDe(e, r, id).estado);
   return x.includes("no") ? "fuera" : b === null || x.includes("falta") ? "revisar" : "valor";
 }

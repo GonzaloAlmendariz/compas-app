@@ -6,7 +6,7 @@
 // conteo sin repetir: cuántos casos distintos hay entre los que suman. Lo que falta puede ser alguien ya contado o alguien nuevo
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
 import { sinRepetir, MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esMediana, esNumero, esPct, porCondiciones, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
-import { aporta, aportaRegistro, entra, limites, quizaNo, suma, valorDe } from "./evaluar.js";
+import { aporta, aportaRegistro, entra, limites, papel, quienEs, quizaNo, suma, valorDe } from "./evaluar.js";
 import { categoria, conRespuestaDeAdentro, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 import { clave } from "../util.js";
 import { avisoDePesos, pesador, pesosDistintos } from "./pesos.js";
@@ -71,8 +71,8 @@ function acumular(e, registros, i) {
       const s = suma(e, r, i);
       mas("total");
       if (t.claves && s !== false) { // cada caso cuenta una vez, aunque aparezca en muchos registros
-        const d = valorDe(e, r, i.distintos), seguro = b === true && s === true; if (d.estado !== "dato") t.claves.sin++; else { const x = t.claves.de.get(d.x) ?? [0, 0]; x[seguro ? 0 : 1]++; t.claves.de.set(d.x, x); }
-        if (seguro && d.estado !== "dato") { mas("revisar"); if (confirmado(r, pide)) mas("sinDato"); continue; }
+        const d = quienEs(e, r, i), sabe = d.estado === "dato", seguro = b === true && s === true && sabe; if (!sabe && d.estado !== "duda") t.claves.sin++; else { const x = t.claves.de.get(d.x) ?? [0, 0]; x[seguro ? 0 : 1]++; t.claves.de.set(d.x, x); }
+        if (b === true && s === true && !sabe) { mas("revisar"); if (d.estado !== "duda" && confirmado(r, pide)) mas("sinDato"); continue; }
       }
       if (b === null) mas(s === true ? "dudaSi" : s === false ? "dudaNo" : "dudaNada");
       else mas(s === null ? "revisar" : s ? "si" : "no");
@@ -142,7 +142,7 @@ export function pasos(e, orden, m) {
   const i = elegido(e);
   if (!i || faltaEn(e, i) || !porCondiciones(i)) return [];
   const filas = deMedicion(orden, m).filter((r) => !r.apartado && aportaRegistro(e, r, i)), out = [{ id: "todos", n: filas.length }];
-  const enBase = filas.filter((r) => entra(e, r, i) === true), conDato = enBase.filter((r) => suma(e, r, i) !== null);
+  const enBase = filas.filter((r) => entra(e, r, i) === true), conDato = enBase.filter((r) => ["suma", "no"].includes(papel(e, r, i)));
   if (i.base.length) out.push({ id: "base", n: enBase.length });
   out.push({ id: "dato", n: conDato.length });
   if (i.une === "minimo") for (let k = 1; k <= i.cuantas; k++) out.push({ id: `min${k}`, alMenos: k, n: conDato.filter((r) => suma(e, r, { ...i, cuantas: k }) === true).length });
