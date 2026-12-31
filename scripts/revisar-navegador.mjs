@@ -31,6 +31,21 @@ const TODAS = [
   "?ejemplo=talleres#indicador-panorama",
   "?ejemplo=talleres#entregas",
   "?ejemplo=talleres#entregas-informes",
+  "?ejemplo=asistencias#bases",
+  "?ejemplo=asistencias#bases >> archivo Código de persona;Horas de capacitación/P-001;12/P-002;8/P-003;20",
+  "?ejemplo=asistencias#decisiones",
+  "?ejemplo=asistencias#tablero",
+  "?ejemplo=asistencias#base",
+  "?ejemplo=asistencias#estandar",
+  "?ejemplo=asistencias#estandar >> .mapa__indicadores .nodo__titulo",
+  "?ejemplo=asistencias#estandar >> .mapa__indicadores .nodo__titulo >> [aria-label^='Qué se cuenta']",
+  "?ejemplo=asistencias#estandar >> .mapa__variables button:has-text(\"Comunidad\")",
+  "?ejemplo=asistencias#estandar >> .mapa__variables button:has-text(\"Código de persona\")",
+  "?ejemplo=asistencias#estandar-formulario",
+  "?ejemplo=asistencias#entregas-informes",
+  "?ejemplo=talleres#bases",
+  "?ejemplo=talleres#bases >> archivo Distrito;Población;Tipo/Quilla;5200;Rural/Loma;3100;Urbano",
+  "#bases",
   "?ejemplo=talleres#entregas-informes >> text=Periodo de la evolución",
   "?ejemplo=talleres#entregas-informes >> text=Presentación",
   "?ejemplo=talleres#entregas-informes >> text=Seguimiento",
@@ -211,7 +226,7 @@ await new Promise((ok) => servidor.once("listening", ok));
 const base = `http://127.0.0.1:${servidor.address().port}/`, rutas = process.argv.length > 2 ? process.argv.slice(2) : TODAS;
 /** Sin otra indicación, cada vista abre el ejemplo de línea base y cierre. "?ejemplo=talleres" abre el de registro continuo. */
 const desde = (r) => (r.startsWith("#") || !r ? `?ejemplo=agua${r}` : r);
-const HIBRIDA = true; // false en una app solo para computadora
+const HIBRIDA = false; // Compás es para computadora, Mac y PC. Con true se revisa además en teléfono y tableta
 const TAMANOS = [[1024, 600], [1440, 900], [1920, 1080], ...(HIBRIDA ? [[360, 780, "dedo"], [820, 1180, "dedo"]] : [])];
 // Dos pantallas a la vez por tamaño, si el equipo tiene al menos cuatro núcleos
 const CARRILES = availableParallelism() > 3 ? 2 : 1;

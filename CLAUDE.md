@@ -45,6 +45,7 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 - Compás parte del indicador, y Kobo es la forma común de registrar. Evaluar con ficha es un caso, no el propósito.
 - Quien arma el sistema y quien coordina el registro son la misma persona (P3 y D12, 31 dic 2026). No hay dos modos ni dos menús.
 - La organización sigue por dos caminos que valen a la vez (D12, 31 dic 2026). Con los archivos, como un Excel con fórmulas, hace sus propios reportes sin Compás. Con la app ajusta un indicador o los requisitos de una pregunta, ve qué cambia y obtiene reportes, tablero y presentaciones listos.
+- Compás es una app para computadora, Mac y PC (31 dic 2026). No se diseña ni se revisa para el teléfono, y lo que ya funciona ahí se queda.
 - La app debe ser intuitiva y todo lo que muestra, entendible para esa organización.
 - Cada institución define su paleta y su identidad para los reportes y presentaciones. Puede ser cualquier institución.
 - Para lo anterior faltan el Excel con fórmulas en la evaluación con ficha, varias fichas en un mismo estudio, la paleta completa (hoy se admite un color y el logo) y un tablero que reúna los resultados.
@@ -84,6 +85,7 @@ No presentes nada de esta lista como aprobado.
 | --- | --- |
 | Estudio | Un trabajo completo, guardado en un expediente |
 | Medición | Cada momento del estudio: línea base, seguimiento o cierre. No se usa "campaña" |
+| Base relacionada | Otra base con preguntas distintas, como una lista de personas, que se une a los registros por un código |
 | Registro continuo | Estudio cuyos registros siguen llegando, sin mediciones separadas |
 | Tablero | Pantalla con todos los indicadores hasta la última actualización |
 | Indicador | Lo que se calcula, con su ficha: cuenta, unidad, cruces y meta. No se usa "medida" |
@@ -142,15 +144,15 @@ npm run revisar     # pantallas en Chromium, sin fallas
 
 - El cálculo está en `src/dominio/` y no conoce la interfaz. Todo cambio ahí lleva una prueba con una cuenta hecha a mano.
 - Los colores y las medidas salen de `src/estilos/tokens.css`.
-- `npm run revisar` revisa todas las pantallas en Chromium, en cinco tamaños. Una pantalla nueva se añade a su lista `TODAS`.
-- Falta probar en Safari, en Windows, en un teléfono real y con una exportación verdadera de Kobo.
+- `npm run revisar` revisa todas las pantallas en Chromium, en tres tamaños de computadora. Una pantalla nueva se añade a su lista `TODAS`.
+- Falta probar en Safari, en Windows y con una exportación verdadera de Kobo.
 
 ## Por dónde empezar
 
 1. Lee este archivo y `LEEME.md`, y abre `propuesta/index.html` y `publicado/app.html` en un navegador.
 2. Corre las pruebas.
 3. Pregunta a Gonzalo si hay un estudio real, aunque sea pequeño, para usarlo como caso de prueba.
-4. Mientras responde, avanza con el primer horizonte, que no depende de esa respuesta: el nombre y la identidad en el prototipo, el tamaño de los controles en teléfono y las comprobaciones automáticas en cada cambio.
+4. Mientras responde, avanza con el primer horizonte, que no depende de esa respuesta: el nombre y la identidad en el prototipo y las comprobaciones automáticas en cada cambio.
 5. Antes de construir el editor del estándar, resuelve el caso real con Kobo y OpenRefine, con las demás herramientas como referencia (D10). Lo que resulte lento o quede sin constancia es lo que Compás debe construir.
 
 Para el editor, el orden recomendado es: ficha del indicador, variables que necesita, formulario XLSForm que resulta y cálculo sobre los registros. La sección Núcleo de la propuesta muestra ese orden. Una primera versión con un solo indicador, dos fuentes de formato distinto y entrega de ficha, base y libro de códigos vale más que el editor completo sin cálculo.

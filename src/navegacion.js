@@ -6,6 +6,7 @@ const MEDICION = [
   { id: "tablero", nombre: "Tablero", tarea: "El equipo ve cómo va cada indicador hasta la última actualización.", alias: ["avance", "metas", "por mes", "evolución", "al día"] },
   { id: "estandar", nombre: "Indicadores", tarea: "El equipo define el indicador y sus variables, y obtiene el formulario de Kobo.", alias: ["estándar", "definición", "variables", "formulario", "catálogo"] },
   { id: "fuentes", nombre: "Fuentes", tarea: "El equipo carga cada archivo y empareja sus columnas con las variables.", alias: ["archivos", "cargar", "Kobo", "Excel"] },
+  { id: "bases", nombre: "Bases", tarea: "El equipo relaciona los registros con otra base por un código que las dos comparten.", alias: ["relacionar", "unir por código", "personas", "lista", "cruzar archivos"] },
   { id: "decisiones", nombre: "Revisión", tarea: "Una persona decide cada dato que no cumple el estándar.", alias: ["por revisar", "inconsistencias", "duplicados", "limpieza"] },
   { id: "base", nombre: "Registros", tarea: "El equipo consulta cada registro con su origen.", alias: ["base", "datos", "casos"] },
   { id: "indicador", nombre: "Resultados", tarea: "El equipo lee la cifra, su rango y lo que depende de cada decisión.", alias: ["cifras", "comparación", "avance"] },
@@ -26,7 +27,7 @@ const MENU = {
   medicion: [
     { nombre: "", destinos: [en("inicio", { diario: true })] },
     { nombre: "Definir", destinos: [en("estandar"), { id: "formulario", vista: "estandar", elemento: "formulario", nombre: "Formulario" }, { id: "padron", vista: "estandar", elemento: "padron", nombre: "Padrón" }] },
-    { nombre: "Recoger", destinos: [en("fuentes", { diario: true }), en("decisiones", { diario: true, pendientes: true }), en("base")] },
+    { nombre: "Recoger", destinos: [en("fuentes", { diario: true }), en("bases"), en("decisiones", { diario: true, pendientes: true }), en("base")] },
     { nombre: "Mostrar", destinos: [en("tablero", { diario: true }), en("indicador"), en("entregas")] },
   ],
   ficha: [
@@ -42,6 +43,7 @@ export const destinoDe = ({ vista, elemento }) => (vista === "reporte" ? "result
 /** Lo que se hace dentro de una pantalla. El buscador lleva hasta ahí y la acción la confirma la persona. */
 export const ACCIONES = [
   { caso: "medicion", nombre: "Cargar una fuente", ir: ["fuentes"], alias: ["subir archivo", "importar"] },
+  { caso: "medicion", nombre: "Relacionar una base", ir: ["bases"], alias: ["lista de personas", "unir por código"] },
   { caso: "medicion", nombre: "Definir un indicador", ir: ["estandar"], alias: ["nuevo indicador", "agregar variable", "fijar definición"] },
   { caso: "medicion", nombre: "Ordenar el formulario", ir: ["estandar", "formulario"], alias: ["preguntas", "secciones", "traducir", "idiomas"] },
   { caso: "medicion", nombre: "Cargar el padrón", ir: ["estandar", "padron"], alias: ["lista de casos", "grupos", "tratamiento y comparación"] },

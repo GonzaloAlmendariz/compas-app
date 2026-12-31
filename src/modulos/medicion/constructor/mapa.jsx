@@ -3,7 +3,7 @@
 import { ElegirVariable } from "./elegir.jsx";
 import { CalendarDays, CalendarClock, Calculator, ChevronDown, ChevronRight, CircleDot, Hash, KeyRound, ListChecks, Plus, Search, Sigma, SquareCheck } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { porCondiciones, esFecha, esTiempo, esNumero, fechasDe, conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { sinRepetir, loQueCuenta, relacionaCon, porCondiciones, esFecha, esTiempo, esNumero, fechasDe, conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { TraerPreguntas, PreguntasLeidas } from "./importar.jsx";
@@ -108,14 +108,15 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const vecina = (v) => v.id === sel.id || entre.some((l) => (l.de === sel.id && l.a === v.id) || (l.a === sel.id && l.de === v.id));
   const usa = (i) => { const vs = variablesDe(i); return vs.includes(sel.id) || entre.some((l) => l.de === sel.id && vs.includes(l.a)); };
   const o = arrastre && caja.current?.getBoundingClientRect(), p = arrastre && caja.current?.querySelector(`[data-punto="v:${arrastre.id}"]`)?.getBoundingClientRect();
-  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? (v.auto ? "Automático" : "Identificación") : v.resume ? resumenEnTexto(e, v) : sinUso ? (v.conserva ? "Sin uso, se conserva" : "Sin uso") : [conOpciones(v) ? `${v.opciones.length} opciones` : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
+  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? (v.auto ? "Automático" : v.enlaza ? relacionaCon(e, v) : "Identificación") : v.resume ? resumenEnTexto(e, v) : sinUso ? (v.conserva ? "Sin uso, se conserva" : "Sin uso") : [conOpciones(v) ? `${v.opciones.length} opciones` : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
 
+  const deBase = (b) => <Fragment key={b.id}><li className="mapa__seccion"><span>{b.nombre}</span><small>base relacionada</small></li>{e.variables.filter((v) => v.base === b.id && ve(v)).map(nodo)}</Fragment>;
   const nodo = (v) => {
     const I = iconoDe(v), sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && (v.clase !== "calculada" || esConteo(v) || esTotal(v));
     return <li key={v.id} className={cx("nodo nodo--variable", sinUso && "nodo--suelto", sel && !(elegido ? foco.has(v.id) : vecina(v)) && "nodo--tenue", este && "nodo--elegido", arrastre?.sobre === `v:${v.id}` && arrastre.id !== v.id && "nodo--destino")} data-soltar={admite ? `v:${v.id}` : undefined}>
       <span className="punta punta--relacion" data-punto={`r:${v.id}`} />
       <button type="button" className="nodo__cuerpo" aria-pressed={este} onPointerDown={v.clase === "codigo" ? undefined : empezar(v.id)} onClick={() => a.elegir(este ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.nombre || v.pregunta || "Variable sin nombre"}<small>{detalle(v, sinUso)}</small></span></button>
-      {v.clase !== "codigo" && <button type="button" className={cx("puerto", activo === v.id && "puerto--activo")} data-punto={`v:${v.id}`} aria-label={`Unir ${nombreVariable(v)} a un indicador`} title="Arrastra hasta un indicador, o pulsa y elige" aria-pressed={conectando === v.id} onPointerDown={empezar(v.id)} onClick={() => conectar(conectando === v.id ? null : v.id)} />}
+      {v.enlaza && <span className="punta punta--seccion" data-punto={`v:${v.id}`} />}{v.clase !== "codigo" && <button type="button" className={cx("puerto", activo === v.id && "puerto--activo")} data-punto={`v:${v.id}`} aria-label={`Unir ${nombreVariable(v)} a un indicador`} title="Arrastra hasta un indicador, o pulsa y elige" aria-pressed={conectando === v.id} onPointerDown={empezar(v.id)} onClick={() => conectar(conectando === v.id ? null : v.id)} />}
     </li>;
   };
   const cabeza = ({ seccion: s, variables }) => {
@@ -131,7 +132,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
     return <li key={i.id} className={cx("nodo nodo--indicador", sel && !(elegido ? este : usa(i)) && !activo && "nodo--tenue", este && "nodo--elegido", activo && "nodo--espera", arrastre?.sobre?.startsWith(`i:${i.id}`) && "nodo--destino")} data-soltar={`i:${i.id}`} onClick={(x) => !x.currentTarget.contains(x.target) || x.target.closest("button, input, select, label") || a.elegir(este ? null : { tipo: "i", id: i.id })}>
       {conectando && <button type="button" className="nodo__recibir" aria-label={`Unir ${texto} a ${nombreIndicador(i)}`} onClick={() => soltar(conectando, `i:${i.id}`)} />}
       <button type="button" className="nodo__titulo" aria-pressed={este} onClick={() => a.elegir(este ? null : { tipo: "i", id: i.id })}>{nombreIndicador(i)}</button>
-      {porCondiciones(i) && !i.cond.length && <div className="toma"><span>{i.tipo === "conteo" ? `Todos los ${e.varios}` : `${e.varios.charAt(0).toUpperCase() + e.varios.slice(1)} donde`}</span><ElegirVariable e={e} i={i} lugar="cond" rotulo="Primera condición" vacio={i.tipo === "conteo" ? "Solo algunos" : "elegir variable"} clase={i.tipo === "conteo" ? "ranura--mas" : ""} donde="mapa" acciones={a} /></div>}
+      {porCondiciones(i) && !i.cond.length && <div className="toma">{sinRepetir(i) && <span className="punta" data-punto={`c:${i.id}:distintos`} />}<span>{i.tipo === "conteo" ? `Número de ${loQueCuenta(e, i)}${sinRepetir(i) ? ", sin repetir" : ""}` : `${e.varios.charAt(0).toUpperCase() + e.varios.slice(1)} donde`}</span><ElegirVariable e={e} i={i} lugar="cond" rotulo="Primera condición" vacio={i.tipo === "conteo" ? "Solo algunos" : "elegir variable"} clase={i.tipo === "conteo" ? "ranura--mas" : ""} donde="mapa" acciones={a} /></div>}
       {porCondiciones(i) ? i.cond.map((c, k) => <div key={c.id}>{k === 0 && i.une === "minimo" && <p className="toma toma--minimo">Al menos {i.cuantas} de {i.cond.length}</p>}{toma(i, c, "cond", k > 0 && i.une !== "minimo" && (i.une === "todas" ? "y" : "o"))}</div>) : <>{numerica(i, "num", i.tipo === "promedio" ? `${i.mediana ? "Mediana" : "Promedio"} de` : i.pct ? "Porcentaje que representa" : i.tipo === "suma" ? "Suma de" : "Total de")}{i.tipo === "razon" && numerica(i, "den", `${i.pct ? "en" : "entre"} el total de`)}</>}
       {i.base.map((c) => toma(i, c, "base"))}
       {activo && <span className="nodo__base" data-soltar={`i:${i.id}:base`}>{conectando ? <button type="button" onClick={() => soltar(conectando, `i:${i.id}:base`)}>Usar como límite de la base</button> : "Soltar aquí como límite de la base"}</span>}
@@ -147,8 +148,8 @@ export function Mapa({ e, orden, sel, acciones: a }) {
     <div ref={caja} className="mapa">
       <svg className="mapa__lineas" aria-hidden>{[...lineas].sort((x, y) => viva(x) - viva(y)).map((l) => <path key={l.k} d={l.d} className={cx(!viva(l) && "apagada", l.base && "base", l.interna && "interna", sel && viva(l) && "encendida")} />)}</svg>
       {arrastre && p && <svg className="mapa__lineas mapa__lineas--encima" aria-hidden><path className="encendida" d={`M${p.left + p.width / 2 - o.left} ${p.top + p.height / 2 - o.top}L${arrastre.x - o.left} ${arrastre.y - o.top}`} /></svg>}
-      <div className="mapa__variables" data-ayuda="variables"><header><h2>Variables</h2><NuevaVariable e={e} a={a} /></header><ul>{bloques(e, e.variables.filter(ve)).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>
-        {b.seccion && cabeza(b)}{!cerradas.has(b.seccion?.id) && b.variables.map(nodo)}</Fragment>)}</ul></div>
+      <div className="mapa__variables" data-ayuda="variables"><header><h2>Variables</h2><NuevaVariable e={e} a={a} /></header><ul>{bloques(e, e.variables.filter((v) => !v.base && ve(v))).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>
+        {b.seccion && cabeza(b)}{!cerradas.has(b.seccion?.id) && b.variables.map(nodo)}</Fragment>)}{(e.bases ?? []).map(deBase)}</ul></div>
       <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><NuevoIndicador e={e} a={a} /></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul>{!vista && <><IndicadoresSinVariables e={e} /><VariablesSinUso e={e} /></>}</div>
     </div>
     {e.variables.length === 1 && <Inicio e={e} a={a} />}

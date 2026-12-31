@@ -8,7 +8,7 @@ import { citador } from "../citas.js";
 import { mayuscula, redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
 import { historiaDe } from "./fijados.js";
-import { CONTINUO, fechaDelRegistro, periodoDe, periodosEnTexto, MEDICIONES, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, seAcumula, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado, quedaria } from "./estandar.js";
+import { CONTINUO, fechaDelRegistro, periodoDe, periodosEnTexto, MEDICIONES, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enRegistro, enLista, escalaDe, esPct, seAcumula, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado, quedaria } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { avisoDePesos, ponderada } from "./pesos.js";
 import { aportaRegistro, completos, entra, valorDe } from "./evaluar.js";
@@ -195,7 +195,7 @@ export function unionesEnTexto(e, orden) {
 // La pantalla arma el informe completo y el que lleva solo las partes elegidas. Lo más largo se calcula una vez para los dos
 const hechos = new WeakMap();
 function unaVez(orden, de, clave, f) { let x = hechos.get(orden); if (!x || de.some((y, i) => y !== x.de[i])) hechos.set(orden, (x = { de, m: new Map() })); if (!x.m.has(clave)) x.m.set(clave, f()); return x.m.get(clave); }
-const basadoEn = (e) => [e.variables, e.indicadores, e.fuentes, e.valores, e.repetidos, e.mantenidos, e.reglas, e.informadas, e.secciones, e.repeticiones, e.ponderar, e.fecha];
+const basadoEn = (e) => [e.variables, e.indicadores, e.fuentes, e.valores, e.repetidos, e.mantenidos, e.reglas, e.informadas, e.secciones, e.repeticiones, e.ponderar, e.fecha, e.bases, e.sueltos];
 
 /** Cifras del informe que difieren de la última vez que se informaron, con sus causas. Un texto escrito por el equipo puede traer un dato personal. */
 function informadasAntes(e, orden, elegidos, ms, quitar, fija = false) {
@@ -251,7 +251,7 @@ export function informe(e, orden, hoy = "", sin = []) {
     tecnica: fichaTecnica(e, orden, ms, muestra, quitar, alcance), periodos: porMes ? [porMes] : [], alcance, fechas: quitar(periodosEnTexto(e, MEDICIONES.filter((q) => e.fuentes.some((x) => x.medicion === q.id)))) || alcanceEnTexto(alcance),
     fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), responsable: pedidos.find((q) => q.fuente === x.id)?.responsable ?? "", fijos: fijosEnTexto(e, x).map(quitar), ...aporteDe(orden, x), cargada: x.cargada })), porRecibir, uniones: unionesEnTexto(e, orden), fijados: ms.filter((m) => historiaDe(e, m.id).length).map((m) => ({ medicion: m.nombre, pasos: historiaDe(e, m.id).map((x) => ({ ...x, motivo: quitar(x.motivo ?? "") })) })),
     completitud: fuera.has("completitud") ? null : unaVez(orden, basadoEn(e), "completitud", () => tablaDeCompletitud(e, orden, ms)),
-    variables: fuera.has("variables") ? [] : enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e, v), valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
+    variables: fuera.has("variables") ? [] : enRegistro(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.base ? `Viene de ${e.bases.find((b) => b.id === v.base).nombre}` : v.clase === "calculada" ? "Se calcula" : enunciado(e, v), valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
   }, e);
 }
 

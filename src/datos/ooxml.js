@@ -125,7 +125,7 @@ export function graficoPeriodos(p, meta, t = 9, escala = CIEN) {
   const choca = (x) => linea && n <= EN_EJE && x !== "" && x <= meta && x > meta - 9 * f && x >= escala.minimo + 12 * f;
   if (!p.apila) return { clase: "periodos", t, escala, apila: false, meta: linea ? meta : null, filas: [[p.nombre, nombre, ...(linea ? ["Meta"] : [])], ...S.map((_, k) => [cats[k], xs[k], ...(linea ? [meta] : [])])],
     xml: area(`${barras("clustered", barra(0, nombre, COLOR.marca, xs, `${xs.map((x, k) => (!seRotula(k, n) ? sin(k) : choca(x) ? `<c:dLbl><c:idx val="${k}"/>${rotulo("FFFFFF", 1, "inEnd")}</c:dLbl>` : "")).join("")}${rotulo(COLOR.tinta, 1, "outEnd")}`))}${linea ? lineaMeta(1, n, cats, meta) : ""}${ejes}`) };
-  const antes = S.map((x) => v1(x.antes)), nuevo = S.map((x) => v1(x.v.cifra ?? 0));
+  const antes = S.map((x) => v1(x.antes)), nuevo = S.map((x) => v1(x.nuevo));
   // El total va en una serie sin línea: en columnas apiladas, Office no permite un rótulo encima
   const total = `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/><c:ser>${serie(2, "D", nombre)}<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:dLbls>${xs.map((_, k) => (seRotula(k, n) ? "" : sin(k))).join("")}${rotulo(COLOR.tinta, 1, "t").replace(NADA, relleno("FFFFFF"))}</c:dLbls>${datos(2, xs)}<c:smooth val="0"/></c:ser><c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>`;
   return { clase: "periodos", t, escala, apila: true, meta: linea ? meta : null, filas: [[p.nombre, "Antes", p.enPaso, nombre, ...(linea ? ["Meta"] : [])], ...S.map((_, k) => [cats[k], antes[k], nuevo[k], xs[k], ...(linea ? [meta] : [])])],

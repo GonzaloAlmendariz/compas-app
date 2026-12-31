@@ -1,4 +1,4 @@
-import { Archive, Check, ChartNoAxesColumn, CircleAlert, ClipboardList, Database, FileStack, Gauge, House, ListChecks, MapPinned, PackageCheck, Search, Target, TextCursorInput, TriangleAlert, Undo2, Users, X } from "lucide-react";
+import { Archive, Check, ChartNoAxesColumn, CircleAlert, ClipboardList, Database, FileStack, Gauge, House, ListChecks, MapPinned, PackageCheck, Search, Target, TextCursorInput, TriangleAlert, Undo2, Users, X, Waypoints } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CASOS, DESTINOS, destinoDe, direccion, leerDireccion, menuDe } from "./navegacion.js";
 import { dejarEnSesion, useSesion } from "./estado/sesion.js";
@@ -15,6 +15,7 @@ import { DesdeArchivo } from "./modulos/medicion/desde-archivo.jsx";
 import { Decisiones } from "./modulos/medicion/decisiones.jsx";
 import { Entregas } from "./modulos/medicion/entregas.jsx";
 import { Estandar } from "./modulos/medicion/estandar.jsx";
+import { Bases } from "./modulos/medicion/bases.jsx";
 import { Fuentes } from "./modulos/medicion/fuentes.jsx";
 import { Inicio } from "./modulos/medicion/inicio.jsx";
 import { Indicador } from "./modulos/medicion/indicador.jsx";
@@ -29,8 +30,8 @@ import { Inferior, Lateral, useAngosto } from "./ui/menu.jsx";
 import { Nombre } from "./ui/nombre.jsx";
 import { Boton, Vacio, Encabezado } from "./ui/piezas.jsx";
 
-const ICONOS = { inicio: House, tablero: Gauge, estandar: Target, formulario: TextCursorInput, padron: Users, fuentes: FileStack, decisiones: TriangleAlert, base: Database, indicador: ChartNoAxesColumn, entregas: PackageCheck, resultados: ListChecks, revision: TriangleAlert, regiones: MapPinned, informes: PackageCheck, ficha: ClipboardList, archivo: Archive };
-const VISTAS = { inicio: Inicio, tablero: Tablero, estandar: Estandar, fuentes: Fuentes, decisiones: Decisiones, base: Base, indicador: Indicador, entregas: Entregas, resultados: Resultados, revision: Revision, regiones: Regiones, informes: InformesFicha, ficha: Ficha, archivo: Archivo, reporte: Reporte };
+const ICONOS = { inicio: House, tablero: Gauge, estandar: Target, formulario: TextCursorInput, padron: Users, fuentes: FileStack, bases: Waypoints, decisiones: TriangleAlert, base: Database, indicador: ChartNoAxesColumn, entregas: PackageCheck, resultados: ListChecks, revision: TriangleAlert, regiones: MapPinned, informes: PackageCheck, ficha: ClipboardList, archivo: Archive };
+const VISTAS = { inicio: Inicio, tablero: Tablero, estandar: Estandar, fuentes: Fuentes, bases: Bases, decisiones: Decisiones, base: Base, indicador: Indicador, entregas: Entregas, resultados: Resultados, revision: Revision, regiones: Regiones, informes: InformesFicha, ficha: Ficha, archivo: Archivo, reporte: Reporte };
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform ?? "");
 const SIN_CALCULO = new Set(["inicio", "ficha", "archivo", "estandar"]);
 
