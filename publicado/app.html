@@ -20529,7 +20529,7 @@ p > .boton--enlace { min-height: 24px; }
   function porRelacionar(e3, r2) {
     return ordenadas(e3).flatMap(({ base, variables }) => {
       const p2 = r2.relacion?.[base.id], c = r2.valores[base.liga];
-      if (!p2) return c === null || c === void 0 || e3.sueltos?.[claveSuelto(base, c)] ? [] : variables.map((v) => v.id);
+      if (!p2) return !base.fuentes.length || c === null || c === void 0 || e3.sueltos?.[claveSuelto(base, c)] ? [] : variables.map((v) => v.id);
       return variables.filter((v) => p2.abiertas?.has(v.id) || p2.distinto?.includes(v.id)).map((v) => v.id);
     });
   }
@@ -20558,6 +20558,7 @@ p > .boton--enlace { min-height: 24px; }
       for (const r2 of vivos) {
         const c = r2.valores[base.liga], p2 = r2.relacion?.[base.id];
         if (c === null || c === void 0) sinCodigo++;
+        else if (!base.fuentes.length) continue;
         else if (p2) {
           unidos++;
           usados2.add(p2.codigo);
@@ -20624,7 +20625,7 @@ p > .boton--enlace { min-height: 24px; }
   }
   function ponerFuente(e3, b, f, reemplaza) {
     const ids2 = [...e3.fuentes, ...basesDe(e3).flatMap((x2) => x2.fuentes)].map((x2) => x2.id), nueva = { ...f, id: reemplaza ?? idDesde(`${b.id} ${f.nombre}`, ids2), medicion: aparteDe(b) };
-    return { fuente: nueva, bases: basesDe(e3).map((x2) => x2.id !== b.id ? x2 : { ...x2, fuentes: reemplaza ? x2.fuentes.map((y) => y.id === reemplaza ? nueva : y) : [...x2.fuentes, nueva] }) };
+    return { fuente: nueva, bases: basesDe(e3).map((x2) => x2.id !== b.id ? x2 : { ...x2, columnas: void 0, fuentes: reemplaza ? x2.fuentes.map((y) => y.id === reemplaza ? nueva : y) : [...x2.fuentes, nueva] }) };
   }
   var leerDeBase = (e3, b, armar3, { hoja: hoja2, columnas, nombre: nombre2, archivo, cargada }) => armar3(comoEstudio(e3, b), { hoja: hoja2, columnas, nombre: nombre2, archivo, medicion: aparteDe(b), pregunta: "igual", cargada });
   function relacionarArchivo(e3, armar3, { nombre: nombre2, uno: uno2, varios, liga, nueva, codigo: codigo2, variables, columnas, hoja: hoja2, archivo, archivoNombre, cargada }) {
@@ -23127,9 +23128,12 @@ p > .boton--enlace { min-height: 24px; }
   };
 
   // src/dominio/medicion/cambios.js
-  var LISTAS = ["indicadores", "variables", "secciones", "reglas", "repeticiones", "control"];
+  var LISTAS = ["indicadores", "variables", "secciones", "reglas", "repeticiones", "control", "bases"];
   var SUELTOS = ["nombre", "uno", "varios", "ponderar", "idiomas", "noSabe", "continuo", "fecha"];
-  var DECISIONES2 = ["valores", "repetidos", "mantenidos"];
+  var DECISIONES2 = ["valores", "repetidos", "mantenidos", "sueltos"];
+  var sinArchivos = ({ fuentes: _, columnas: __, ...b }) => b;
+  var paraAnotar = (clase, x2) => clase !== "bases" ? x2 : { ...sinArchivos(x2), fuentes: [], columnas: x2.fuentes[0]?.columnas ?? x2.columnas };
+  var comparable = (clase, x2) => clase === "bases" && x2 ? sinArchivos(x2) : x2;
   var texto = (x2) => JSON.stringify(x2, (_, y) => y && typeof y === "object" && !Array.isArray(y) ? Object.fromEntries(Object.keys(y).sort().map((k) => [k, y[k]])) : y);
   var igual2 = (a, b) => a === b || texto(a) === texto(b);
   var tiene = (o3, k) => o3?.[k] !== void 0;
@@ -23140,15 +23144,15 @@ p > .boton--enlace { min-height: 24px; }
     if (a === b) return [];
     const antes = new Map(a.map((x2) => [x2.id, x2])), despues = new Map(b.map((x2) => [x2.id, x2])), out = [], quitados = a.filter((x2) => !despues.has(x2.id)), nuevos = b.filter((x2) => !antes.has(x2.id)), venia = /* @__PURE__ */ new Map();
     if (quitados.length === 1 && nuevos.length === 1 && a.length === b.length && a.indexOf(quitados[0]) === b.indexOf(nuevos[0]) && quitados[0].clase === nuevos[0].clase && quitados[0].tipo === nuevos[0].tipo && Object.keys(campos(quitados[0], nuevos[0], ["id"])).length <= 2) venia.set(nuevos[0].id, quitados[0]);
-    for (const x2 of quitados.toReversed()) if (![...venia.values()].includes(x2)) out.push({ clase, id: x2.id, quitado: x2, lugar: a.indexOf(x2) });
+    for (const x2 of quitados.toReversed()) if (![...venia.values()].includes(x2)) out.push({ clase, id: x2.id, quitado: paraAnotar(clase, x2), lugar: a.indexOf(x2) });
     for (const x2 of b) {
       const y = antes.get(x2.id) ?? venia.get(x2.id);
       if (y === x2) continue;
       if (!y) {
-        out.push({ clase, id: x2.id, nuevo: x2, lugar: b.indexOf(x2) });
+        out.push({ clase, id: x2.id, nuevo: paraAnotar(clase, x2), lugar: b.indexOf(x2) });
         continue;
       }
-      const c = campos(y, x2, ["id"]);
+      const c = campos(comparable(clase, y), comparable(clase, x2), ["id"]);
       if (!vacio(c) || y.id !== x2.id) out.push({ clase, id: x2.id, ...y.id !== x2.id && { de: y.id }, campos: c });
     }
     const siguen = new Map([...venia].map(([id, x2]) => [x2.id, id])), i2 = a.filter((x2) => despues.has(x2.id) || siguen.has(x2.id)).map((x2) => siguen.get(x2.id) ?? x2.id), j = b.filter((x2) => antes.has(x2.id) || venia.has(x2.id)).map((x2) => x2.id);
@@ -23172,6 +23176,20 @@ p > .boton--enlace { min-height: 24px; }
     return hoy;
   }
   function aplicar(e3, partes6) {
+    const r2 = intentar(e3, partes6), siguen = new Set(r2.choques.filter((c) => c.parte.clase === "bases" && c.parte.quitado).map((c) => c.parte.id));
+    const suyas3 = partes6.filter((p2) => p2.clase === "variables" && siguen.has(p2.quitado?.base)), sobran = suyas3.length ? suyas3 : sinRelacion({ ...e3, ...r2.cambio }, partes6.filter((p2) => !r2.choques.some((c) => c.parte === p2 && !c.campo)));
+    if (!sobran.length) return r2;
+    const { cambio: cambio3, choques: choques2 } = aplicar(e3, partes6.filter((p2) => !sobran.includes(p2)));
+    return { cambio: cambio3, choques: [...choques2, ...sobran.map((parte3) => ({ parte: parte3, motivo: "relacion" }))] };
+  }
+  function sinRelacion(x2, partes6) {
+    const bases2 = new Set((x2.bases ?? []).map((b) => b.id)), hay = new Set(x2.variables.map((v) => v.id)), de2 = (clase, f) => partes6.filter((p2) => p2.clase === clase && f(p2));
+    return [.../* @__PURE__ */ new Set([
+      ...x2.variables.filter((v) => v.base && !bases2.has(v.base)).flatMap((v) => [...de2("variables", (p2) => p2.nuevo && p2.id === v.id), ...de2("bases", (p2) => p2.quitado && p2.id === v.base)]),
+      ...(x2.bases ?? []).filter((b) => !hay.has(b.liga)).flatMap((b) => [...de2("variables", (p2) => p2.quitado && p2.id === b.liga || p2.de === b.liga), ...de2("bases", (p2) => p2.id === b.id && (p2.nuevo || p2.campos?.liga))])
+    ])];
+  }
+  function intentar(e3, partes6) {
     const cambio3 = {}, choques2 = [], de2 = (k) => cambio3[k] ?? e3[k] ?? (DECISIONES2.includes(k) ? {} : []);
     const poner6 = (x2, p2, avisar2) => {
       const y = { ...x2 };
@@ -23216,7 +23234,7 @@ p > .boton--enlace { min-height: 24px; }
       const l = de2(p2.clase), id = nombreDeHoy(e3, p2.clase, p2.de ?? p2.id), i2 = l.findIndex((x2) => x2.id === id || x2.id === p2.id);
       if (p2.nuevo) {
         if (i2 < 0) cambio3[p2.clase] = p2.lugar >= 0 && p2.lugar < l.length ? [...l.slice(0, p2.lugar), p2.nuevo, ...l.slice(p2.lugar)] : [...l, p2.nuevo];
-        else if (!igual2(l[i2], p2.nuevo)) choca("existe", null, l[i2]);
+        else if (!igual2(comparable(p2.clase, l[i2]), comparable(p2.clase, p2.nuevo))) choca("existe", null, l[i2]);
         continue;
       }
       if (i2 < 0) {
@@ -23224,7 +23242,8 @@ p > .boton--enlace { min-height: 24px; }
         continue;
       }
       if (p2.quitado) {
-        if (igual2({ ...l[i2], id: p2.id }, p2.quitado)) cambio3[p2.clase] = l.filter((_, j) => j !== i2);
+        if (p2.clase === "bases" && l[i2].fuentes.length) choca("archivos");
+        else if (igual2(comparable(p2.clase, { ...l[i2], id: p2.id }), comparable(p2.clase, p2.quitado))) cambio3[p2.clase] = l.filter((_, j) => j !== i2);
         else choca("cambio", null, l[i2]);
         continue;
       }
@@ -23309,7 +23328,7 @@ p > .boton--enlace { min-height: 24px; }
   function impideVolver(e3, c) {
     if (!enPie(e3, c)) return "Ya se deshizo";
     const { cambio: cambio3, choques: choques2 } = aplicar(e3, invertir(c.partes));
-    return !vacio(cambio3) ? "" : choques2.length ? "Se cambió otra vez después" : "El estudio ya está así";
+    return !vacio(cambio3) ? "" : choques2.some((x2) => x2.motivo === "archivos") ? "Tiene un archivo cargado. Se quita desde Bases" : choques2.length ? "Se cambió otra vez después" : "El estudio ya está así";
   }
   function pasarASolicitud(e3, id, firma4) {
     const c = cambiosDe(e3).find((x2) => x2.id === id), partes6 = c.partes.filter((p2) => !DECISIONES2.includes(p2.clase)), s = { id: `s.${firma4.id}`, fecha: firma4.fecha, autor: firma4.autor, texto: c.texto ?? "", motivo: firma4.motivo, partes: partes6 };
@@ -27812,9 +27831,9 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const solo = soloContinuo(e3), acumula = seAcumula(i2), ms = conNombre(medicionesConDatos(e3), solo).map((m) => ({ id: m.id, nombre: m.nombre, ...conError2(m.id, calcular(e3, orden, m.id)) })).filter((m) => m.conDato && m.cifra !== null);
     if (!ms.length) return null;
     const meta = i2.meta ?? null, a = ms[0], b = ms.at(-1), dos = ms.length > 1, nombre2 = nombreIndicador(i2), acota = (m) => m.minimo !== null && m.maximo !== null;
-    const comparacion = dos ? equivalencia(e3, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple2 = (x2) => llega(i2, x2);
-    const cambio3 = comparable ? b.cifra - a.cifra : null, logro = comparable ? avanceMeta(a.cifra, b.cifra, meta, baja) : null;
-    const juntos2 = comparable && a.intervalo && b.intervalo ? seguidos(e3, orden, a.id, b.id) : null, intervaloCambio = comparable && a.intervalo && b.intervalo ? intervaloDelCambio(i2, a, b, muestra, juntos2?.parejas) : null;
+    const comparacion = dos ? equivalencia(e3, a.id, b.id) : null, comparable2 = dos && comparacion.nivel !== "no", cumple2 = (x2) => llega(i2, x2);
+    const cambio3 = comparable2 ? b.cifra - a.cifra : null, logro = comparable2 ? avanceMeta(a.cifra, b.cifra, meta, baja) : null;
+    const juntos2 = comparable2 && a.intervalo && b.intervalo ? seguidos(e3, orden, a.id, b.id) : null, intervaloCambio = comparable2 && a.intervalo && b.intervalo ? intervaloDelCambio(i2, a, b, muestra, juntos2?.parejas) : null;
     const vacia2 = { si: 0, conDato: 0, cifra: null };
     const porCruce = crucesDe(e3).map((c) => {
       const de3 = ms.map((m) => cruzar(e3, orden, m.id, c.id).map((v2) => conError2(m.id, v2))), tablas = dos ? [de3[0], de3.at(-1)] : [de3[0]], v = variableDe(e3, c.id), todas4 = c.id === "grupo" ? gruposDe(e3) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o3) => o3.rotulo), hay = new Set(de3.flat().map((x2) => x2.nombre)), nombres = todas4.filter((x2) => hay.has(x2));
@@ -27828,12 +27847,12 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const oraciones = [
       ...dos ? [frase(a), frase(b)] : [frase(a)],
       ...cambio3 === null ? [] : [!redondear(cambio3, 1) ? "La cifra no cambió entre ambas." : `Son ${dif} ${enUnidad}${cambio3 > 0 ? "más" : "menos"}.`],
-      ...dos && !comparable ? ["Las dos mediciones no son comparables, así que no se calcula el cambio."] : [],
+      ...dos && !comparable2 ? ["Las dos mediciones no son comparables, así que no se calcula el cambio."] : [],
       ...meta === null ? [] : [`La meta es ${metaTexto}.`]
     ];
     const abierta3 = meta !== null && b.pendientes > 0 && (!acota(b) || cumple2(b.minimo) !== cumple2(b.maximo)), llega3 = meta !== null && cumple2(b.cifra);
     const estadoMeta = meta === null ? "" : llega3 ? abierta3 ? "Alcanzada, por confirmar" : "Alcanzada" : logro === null ? seAcumula(i2) && !baja && meta > 0 && b.cifra !== null ? `${redondear(100 * b.cifra / meta, 0)} % de la meta` : e3.continuo ? abierta3 ? "Por confirmar" : "Por alcanzar" : "" : logro <= 0 ? "Sin avance" : `${redondear(logro, 0)} % de avance`;
-    const f = e3.fijada, cambios = cambiosDesdeFijada(e3), rango2 = (m) => acota(m) ? quedaria(pc4, m) : "no se puede acotar", c2 = comparable ? comparar3(e3, orden, a.id, b.id) : null;
+    const f = e3.fijada, cambios = cambiosDesdeFijada(e3), rango2 = (m) => acota(m) ? quedaria(pc4, m) : "no se puede acotar", c2 = comparable2 ? comparar3(e3, orden, a.id, b.id) : null;
     const grupos = !fuera2.has("grupos") && c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre && { ...c2.entre, intervalo: a.intervalo && b.intervalo ? intervaloDeDiferencia(i2, c2.grupos.map((g) => ({ ...g, parejas: juntos2?.parejasDe(g.nombre) ?? [] })), muestra) : null } } : null;
     const decisiones = ms.flatMap((m) => efectos(e3, orden, m.id).map((x2) => ({ indicador: nombre2, medicion: m.nombre, nombre: x2.tipo === "repetido" ? "Registro repetido" : quitar2(x2.nombre), fuente: quitar2(x2.fuente), elegido: quitar2(x2.elegido), registros: x2.registros, cifra: m.cifra, minimo: x2.minimo, maximo: x2.maximo, mueve: x2.mueve, otra: x2.minimo === null ? "Sin dato" : x2.minimo === x2.maximo ? pc4(x2.minimo) : `${pc4(x2.minimo)} a ${pc4(x2.maximo)}` }))).sort((x2, y) => y.mueve - x2.mueve);
     const limites2 = [
@@ -27904,7 +27923,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       rangoTexto: (m) => acota(m) ? `entre ${pc4(m.minimo)} y ${pc4(m.maximo)}` : "sin poder acotar la cifra",
       notas: fuera2.has("notas") ? [] : citas(e3, i2.id, quitar2),
       grupos,
-      mismos: comparable && !fuera2.has("mismos") ? mismosCasos(e3, orden, a, b, pc4) : null,
+      mismos: comparable2 && !fuera2.has("mismos") ? mismosCasos(e3, orden, a, b, pc4) : null,
       decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length },
       preguntas: preguntas2,
       pregunta: preguntas2[0]?.pregunta ?? "",
@@ -30360,7 +30379,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
   }
   function renombrar(e3, antes, id) {
     const n4 = (x3) => x3 === antes ? id : x3, x2 = enCondiciones2(conCitas(e3, (y) => y === antes ? `\${${id}}` : void 0), (c) => ({ ...c, v: n4(c.v) }));
-    return { ...x2, ...x2.bases && { bases: x2.bases.map((b) => ({ ...b, liga: n4(b.liga) })) }, ...x2.control && { control: x2.control.map((c) => c.de ? { ...c, de: n4(c.de) } : c) }, ...x2.repeticiones && { repeticiones: x2.repeticiones.map((r2) => ({ ...r2, veces: n4(r2.veces), preguntas: r2.preguntas.map((p2) => p2.nace ? { ...p2, nace: { ...p2.nace, hasta: n4(p2.nace.hasta) } } : p2) })) }, ...x2.reglas && { reglas: x2.reglas.map((r2) => r2.tipo === "comparar" ? { ...r2, a: n4(r2.a), b: n4(r2.b) } : r2) }, variables: x2.variables.map((v) => ({ ...v, id: n4(v.id), ...v.segun && { segun: n4(v.segun) }, ...v.clase === "calculada" && { a: n4(v.a), b: n4(v.b) }, ...esTotal(v) && { suman: v.suman.map(n4), ...v.pesos && { pesos: Object.fromEntries(Object.entries(v.pesos).map(([y, w]) => [n4(y), w])) } } })), indicadores: x2.indicadores.map((i2) => ({ ...i2, num: n4(i2.num), den: n4(i2.den), ...i2.distintos && { distintos: n4(i2.distintos) } })), ...x2.equivalencias && { equivalencias: x2.equivalencias.map((y) => ({ ...y, v: n4(y.v) })) } };
+    return { ...x2, ...x2.bases && { bases: x2.bases.map((b) => ({ ...b, liga: n4(b.liga), ...b.columnas && { columnas: Object.fromEntries(Object.entries(b.columnas).map(([v, c]) => [n4(v), c])) } })) }, ...x2.control && { control: x2.control.map((c) => c.de ? { ...c, de: n4(c.de) } : c) }, ...x2.repeticiones && { repeticiones: x2.repeticiones.map((r2) => ({ ...r2, veces: n4(r2.veces), preguntas: r2.preguntas.map((p2) => p2.nace ? { ...p2, nace: { ...p2.nace, hasta: n4(p2.nace.hasta) } } : p2) })) }, ...x2.reglas && { reglas: x2.reglas.map((r2) => r2.tipo === "comparar" ? { ...r2, a: n4(r2.a), b: n4(r2.b) } : r2) }, variables: x2.variables.map((v) => ({ ...v, id: n4(v.id), ...v.segun && { segun: n4(v.segun) }, ...v.clase === "calculada" && { a: n4(v.a), b: n4(v.b) }, ...esTotal(v) && { suman: v.suman.map(n4), ...v.pesos && { pesos: Object.fromEntries(Object.entries(v.pesos).map(([y, w]) => [n4(y), w])) } } })), indicadores: x2.indicadores.map((i2) => ({ ...i2, num: n4(i2.num), den: n4(i2.den), ...i2.distintos && { distintos: n4(i2.distintos) } })), ...x2.equivalencias && { equivalencias: x2.equivalencias.map((y) => ({ ...y, v: n4(y.v) })) } };
   }
   var renombrarOpcion = (e3, variable, antes, valor3) => enCondiciones2({ ...e3, variables: enListas(e3.variables, variable, (y) => y === antes ? valor3 : y), ...e3.equivalencias && { equivalencias: e3.equivalencias.map((x2) => x2.v === variable ? { ...x2, valor: x2.valor.split(" ").map((y) => y === antes ? valor3 : y).join(" ") } : x2) } }, (c) => c.v === variable && c.vals ? { ...c, vals: c.vals.map((y) => y === antes ? valor3 : y) } : c);
   function respuestaNueva(e3, id, texto8, registros = []) {
@@ -37748,9 +37767,9 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var import_react47 = __toESM(require_react(), 1);
 
   // src/dominio/medicion/cambios-texto.js
-  var CLASES2 = { indicadores: "Indicador", variables: "Pregunta", secciones: "Sección", reglas: "Regla", repeticiones: "Preguntas por integrante", control: "Dato de control", estudio: "Estudio", orden: "Orden", valores: "Decisión sobre un dato", repetidos: "Registro repetido", mantenidos: "Contradicción revisada" };
+  var CLASES2 = { indicadores: "Indicador", variables: "Pregunta", secciones: "Sección", reglas: "Regla", repeticiones: "Preguntas por integrante", control: "Dato de control", bases: "Base relacionada", sueltos: "Código sin encontrar", estudio: "Estudio", orden: "Orden", valores: "Decisión sobre un dato", repetidos: "Registro repetido", mantenidos: "Contradicción revisada" };
   var TIPOS2 = { opciones: "Una opción", multiple: "Varias opciones", entero: "Número", calculada: "Calculada", codigo: "Identificación" };
-  var ORDEN = { variables: "Orden de las preguntas", indicadores: "Orden de los indicadores", secciones: "Orden de las secciones", reglas: "Orden de las reglas", repeticiones: "Orden de los grupos", control: "Orden de los datos de control" };
+  var ORDEN = { variables: "Orden de las preguntas", indicadores: "Orden de los indicadores", secciones: "Orden de las secciones", reglas: "Orden de las reglas", repeticiones: "Orden de los grupos", control: "Orden de los datos de control", bases: "Orden de las bases" };
   var CUENTA = ["tipo", "une", "cuantas", "cond", "base", "num", "den", "pct", "mediana"];
   var SALTO2 = ["si", "ademas", "abren"];
   var ROTULOS = { nombre: "Nombre", origen: "Origen de la definición", definicion: "Datos de la matriz", pregunta: "Pregunta", ayuda: "Texto de ayuda", unidad: "Unidad", prefijo: "Prefijo", cifras: "Cifras", minimo: "Mínimo", maximo: "Máximo", uno: "Registro, en singular", varios: "Registro, en plural" };
@@ -37762,7 +37781,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     else y[k] = c[cual2];
     return y;
   };
-  var nombreEn = { indicadores: nombreIndicador, variables: nombreVariable, secciones: nombreSeccion };
+  var nombreEn = { indicadores: nombreIndicador, variables: nombreVariable, secciones: nombreSeccion, bases: (b) => limpio(b.nombre) || "Base sin nombre" };
   var nombreDe5 = (clase, x2) => nombreEn[clase]?.(x2) ?? (limpio(x2?.nombre) || limpio(x2?.pregunta) || CLASES2[clase]);
   var condicion2 = (e3, c) => {
     const v = variableDe(e3, c.v), r2 = respuesta(e3, c, true);
@@ -37776,7 +37795,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   function deOpciones(a = [], b = []) {
     const out = [], de2 = new Map(a.map((o3) => [o3.valor, o3])), t = (o3) => limpio(o3.rotulo) || "Sin texto", nuevas = b.filter((o3) => !de2.has(o3.valor)), quitadas2 = a.filter((o3) => !b.some((x2) => x2.valor === o3.valor)), otras = b.filter((o3) => de2.has(o3.valor) && t(o3) !== t(de2.get(o3.valor)));
     if (quitadas2.length) out.push({ que: quitadas2.length > 1 ? "Opciones que se quitan" : "Opción que se quita", antes: quitadas2.map(t).join(", ") });
-    if (nuevas.length) out.push({ que: nuevas.length > 1 ? "Opciones que se agregan" : "Opción que se agrega", despues: nuevas.map(t).join(", ") });
+    if (nuevas.length) out.push({ que: nuevas.length > 1 ? "Opciones que se añaden" : "Opción que se añade", despues: nuevas.map(t).join(", ") });
     for (const o3 of otras) out.push({ que: "Texto de una opción", antes: t(de2.get(o3.valor)), despues: t(o3) });
     return out.length ? out : [{ que: "Orden o ajustes de las opciones" }];
   }
@@ -37800,6 +37819,16 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       if (hay(CUENTA)) for (const [que, x3, y] of soloRespuestas(e3, a, b, campos2) ?? [["Cuenta", formula(e3, a), formula(e3, b)]]) poner6(que, x3, y);
       if (hay(["meta", "sentido"]) && (hayMeta(a) || hayMeta(b))) poner6("Meta", metaEnTexto(e3, a) || "Sin meta", metaEnTexto(e3, b) || "Sin meta");
     }
+    if (clase === "bases") {
+      const t = (id) => {
+        const v = id && variableDe(e3, id);
+        return v ? nombreVariable(v) : "Otra pregunta";
+      };
+      if (hay(["uno"])) poner6("Cada fila, en singular", a.uno || "En blanco", b.uno || "En blanco");
+      if (hay(["varios"])) poner6("Cada fila, en plural", a.varios || "En blanco", b.varios || "En blanco");
+      if (hay(["liga"])) poner6("Se une por", t(a.liga), t(b.liga));
+      campos2 = Object.fromEntries(Object.entries(campos2).filter(([k]) => !["uno", "varios", "liga"].includes(k)));
+    }
     if (clase === "variables" && hay(["clase"])) poner6("Tipo de respuesta", TIPOS2[a.clase], TIPOS2[b.clase]);
     if ("opciones" in campos2 && (conOpciones(a) || conOpciones(b))) out.push(...deOpciones(a.opciones, b.opciones));
     if (hay(SALTO2)) poner6("Condición de la pregunta", salto2(e3, a), salto2(e3, b));
@@ -37820,7 +37849,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   function describir(e3, partes6) {
     return partes6.map((p2) => {
       if (p2.clase === "orden") return { clase: "orden", id: p2.id, nombre: ORDEN[p2.id], lineas: [] };
-      if (p2.nuevo || p2.quitado) return { clase: p2.clase, id: p2.id, nombre: nombreDe5(p2.clase, p2.nuevo ?? p2.quitado), lineas: [{ que: p2.nuevo ? "Se agrega" : "Se quita" }] };
+      if (p2.nuevo || p2.quitado) return { clase: p2.clase, id: p2.id, nombre: nombreDe5(p2.clase, p2.nuevo ?? p2.quitado), lineas: [{ que: p2.nuevo ? "Se añade" : "Se quita" }] };
       if (p2.clase === "estudio") return { clase: "estudio", id: "estudio", nombre: "Estudio", lineas: deCampos(e3, "estudio", {}, p2.campos) };
       if (!CLASES2[p2.clase] || p2.campos.decision) return { clase: p2.clase, id: p2.id, nombre: CLASES2[p2.clase] ?? "Cambio", lineas: [{ que: p2.campos.decision.despues ? "Se cambió la decisión" : "Se retiró la decisión" }] };
       const x2 = (e3[p2.clase] ?? []).find((y) => y.id === p2.id || y.id === p2.de) ?? { id: p2.id, cond: [], base: [], tipo: p2.campos.tipo?.despues ?? "porcentaje", nombre: p2.campos.nombre?.despues };
@@ -37832,6 +37861,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   function enBreve(e3, partes6) {
     const l = describir(e3, partes6), [x2] = l, y = x2?.lineas[0];
     if (!x2) return "Sin cambios";
+    const b = partes6.find((p2) => p2.clase === "bases" && (p2.nuevo || p2.quitado));
+    if (b && l.length > 1) return `Se ${b.nuevo ? "añade" : "quita"} la base "${nombreDe5("bases", b.nuevo ?? b.quitado)}"`;
     if (l.length > 1) {
       const varios = l.every((z) => z.clase === x2.clase) && EN_PLURAL[x2.clase] || "elementos", [k] = l.map((z) => z.lineas[0]);
       return k?.antes && l.every((z) => z.lineas.length === 1 && z.lineas[0].que === k.que && z.lineas[0].antes === k.antes && z.lineas[0].despues === k.despues) ? `${corta(k) ?? k.que}, en ${l.length} ${varios}` : `Cambios en ${l.length} ${varios}`;
@@ -37841,6 +37872,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   function choqueEnTexto(e3, { parte: p2, motivo, campo }) {
     const quien2 = p2.clase === "orden" ? ORDEN[p2.id] : `"${nombreDe5(p2.clase, (e3[p2.clase] ?? []).find((x3) => x3.id === p2.id || x3.id === p2.de) ?? p2.nuevo ?? p2.quitado ?? { nombre: p2.campos?.nombre?.antes ?? p2.id })}"`;
     if (motivo === "falta") return `${quien2} ya no está en el estudio.`;
+    if (motivo === "archivos") return `${quien2} tiene un archivo cargado. Se quita desde Bases.`;
+    if (motivo === "relacion") return `${quien2} depende de una base o de una pregunta que no entra.`;
     if (motivo === "existe") return `${quien2} ya existe y es distinto.`;
     const x2 = campo && p2.campos && describir(e3, [{ ...p2, de: void 0, campos: { [campo]: p2.campos[campo] } }])[0]?.lineas[0];
     return x2 && x2.que !== "Ajustes" ? `${quien2}: ${x2.que.toLowerCase()} se cambió después de la propuesta.` : `${quien2} se cambió después de la propuesta.`;
@@ -38011,7 +38044,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
             /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("small", { children: paso4 ? `${quien(paso4)}${paso4.motivo ? `. ${paso4.motivo}` : ""}` : quien(s) })
           ] }, s.id);
         }
-        const no2 = impideVolver(e3, c), estandar = c.partes.some((p2) => !["valores", "repetidos", "mantenidos"].includes(p2.clase)), l2 = describir(e3, c.partes);
+        const no2 = impideVolver(e3, c), estandar = c.partes.some((p2) => !DECISIONES2.includes(p2.clase)), l2 = describir(e3, c.partes);
         return /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("li", { children: [
           tema(c.partes) && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("small", { children: tema(c.partes) }),
           /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("details", { children: [
@@ -44769,9 +44802,9 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     ] });
   }
   function cargarEn(e3, { base, fuente: fuente2 }, previa) {
-    const b = basesDe(e3).find((x2) => x2.id === base), sub = comoEstudio(e3, b), cab = previa.hoja.filas[0].map((x2) => clave(x2)), modelo = fuente2 ? b.fuentes.find((f2) => f2.id === fuente2) : b.fuentes[0];
+    const b = basesDe(e3).find((x2) => x2.id === base), sub = comoEstudio(e3, b), cab = previa.hoja.filas[0].map((x2) => clave(x2)), modelo = fuente2 ? b.fuentes.find((f2) => f2.id === fuente2) : b.fuentes[0] ?? { columnas: b.columnas ?? {} };
     const columnas = Object.fromEntries(Object.entries(modelo.columnas).map(([v, c]) => [v, cab.indexOf(clave(c))]).filter(([, j]) => j >= 0)), llave3 = llaveDe(b);
-    if (columnas[llave3] === void 0) throw new Error(`No tiene la columna "${modelo.columnas[llave3]}", que lleva el código`);
+    if (columnas[llave3] === void 0) throw new Error(modelo.columnas[llave3] ? `No tiene la columna "${modelo.columnas[llave3]}", que lleva el código` : "No se sabe qué columna lleva el código. Quita la base y vuelve a relacionarla");
     const faltan = Object.entries(modelo.columnas).filter(([v]) => columnas[v] === void 0).map(([, c]) => `"${c}"`);
     if (fuente2 && faltan.length) throw new Error(`Ya no tiene ${faltan.join(", ")}`);
     const f = leerDeBase(e3, b, armarFuente, { hoja: previa.hoja, columnas, nombre: fuente2 ? modelo.nombre : nombreDeArchivo(previa.archivo), archivo: previa.archivo, cargada: hoyIso() });
@@ -44836,7 +44869,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   ] });
   function Relacionada({ e: e3, u, rev: rev2, ir, elegir }) {
     const b = u.base, sueltos = u.sueltos.filter((x2) => !x2.decision), n4 = (l) => l.reduce((k, x2) => k + x2.registros.length, 0), liga = nombreVariable(variableDe(e3, b.liga)), usos2 = usosDeBase(e3, b), dudas = b.fuentes.reduce((k, f) => k + (rev2 ? porResolver(rev2, f) : 0), 0), fijas = u.sueltos.filter((x2) => x2.decision);
-    const hechos3 = [
+    const hechos3 = !b.fuentes.length ? [["Falta su archivo. Hasta cargarlo, sus preguntas quedan como dato que falta.", ""]] : [
       [`${contar2(u.unidos, e3.uno, e3.varios)} con su ${b.uno}`, ""],
       sueltos.length && [`${contar2(n4(sueltos), e3.uno, e3.varios)} con ${contar2(sueltos.length, `${b.uno} que no está`, `${b.varios} que no están`)} en la base`, "decisiones"],
       fijas.length && [`${contar2(n4(fijas), e3.uno, e3.varios)} sin ${b.uno} en la base, ya revisado`, ""],
@@ -44855,7 +44888,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)("div", { className: "botones", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime80.jsx)(Boton, { icono: Plus, className: "boton--compacto", "aria-label": `Añadir un archivo a ${b.nombre}`, onClick: () => elegir({ base: b.id }), children: "Añadir archivo" }),
+          /* @__PURE__ */ (0, import_jsx_runtime80.jsx)(Boton, { icono: Plus, className: "boton--compacto", "aria-label": b.fuentes.length ? `Añadir un archivo a ${b.nombre}` : `Cargar el archivo de ${b.nombre}`, onClick: () => elegir({ base: b.id }), children: b.fuentes.length ? "Añadir archivo" : "Cargar archivo" }),
           /* @__PURE__ */ (0, import_jsx_runtime80.jsx)(Boton, { className: "boton--compacto", "aria-label": `Quitar ${b.nombre}`, motivo: usos2.length ? `La ${usos2.length === 1 ? "usa" : "usan"} ${usos2.slice(0, 2).join(" y ")}${usos2.length > 2 ? ` y ${usos2.length - 2} más` : ""}` : "", onClick: () => cambiarEstudio((x2) => sinBase(x2, b), `${b.nombre} ya no está relacionada`), children: "Quitar" })
         ] })
       ] }),
@@ -44872,7 +44905,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("tbody", { children: variablesDeBase(e3, b).map((v) => /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)("tr", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("b", { children: nombreVariable(v) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("td", { "data-r": "Columna", children: /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("code", { children: b.fuentes.find((f) => trae(f, v.id))?.columnas[v.id] ?? "" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("td", { "data-r": "Columna", children: /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("code", { children: b.fuentes.find((f) => trae(f, v.id))?.columnas[v.id] ?? b.columnas?.[v.id] ?? "" }) }),
           /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("td", { "data-r": "Clase", children: CLASE_COLUMNA[v.fecha ? "fecha" : v.clase] }),
           /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("td", { "data-r": "Comparar", children: v.clase === "opciones" ? /* @__PURE__ */ (0, import_jsx_runtime80.jsxs)("label", { className: "casilla", children: [
             /* @__PURE__ */ (0, import_jsx_runtime80.jsx)("input", { type: "checkbox", "aria-label": `Comparar por ${nombreVariable(v)}`, checked: Boolean(v.cruce), onChange: (x2) => {
