@@ -1,16 +1,21 @@
 // Da uso a varias variables a la vez: un indicador por variable, o un cruce. Funciones puras.
 import { clave, limpio } from "../util.js";
 import { columnaPara, condicionNueva, indicadorNuevo } from "./editar.js";
-import { esFecha, bastaUna, nombreVariable, saltosDe, usos, variableDe } from "./estandar.js";
+import { esFecha, bastaUna, nombreVariable, saltosDe, sinUsar, variableDe } from "./estandar.js";
 import { nombreRepeticion, repeticionesDe, resumenesDe, usadasEn } from "./repeticiones.js";
 
 const SI = /^(si|yes)$/, SEPARA = /(region|provincia|distrito|comunidad|localidad|centro poblado|zona|sede|(^|[^a-z])(sexo|genero|area)([^a-z]|$))/;
 /** Variables que ningún indicador, cruce ni condición usa, y que se pueden contar. */
-export function sinUso(e) { const u = usos(e); return e.variables.filter((v) => ["opciones", "multiple", "entero", "calculada"].includes(v.clase) && !v.cruce && !esFecha(v) && !u.get(v.id).length); }
+export function sinUso(e) { return sinUsar(e).filter((v) => ["opciones", "multiple", "entero", "calculada"].includes(v.clase) && !esFecha(v)); }
 
 /** Lo mismo con lo que se pregunta por cada integrante: [{ grupo, preguntas }]. Queda fuera lo que se abre con una condición u otra, porque su total no sale de un solo conteo. */
 export const adentroSinUso = (e) => repeticionesDe(e).map((r) => ({ grupo: r, preguntas: r.preguntas.filter((p) => !usadasEn(r, resumenesDe(e, r.id)).includes(p) && !bastaUna(p)) })).filter((x) => x.preguntas.length);
 
+/** Cuántas de ellas van en el formulario y cuántas no. */
+export function contarSinUso(e) {
+  const l = [...sinUso(e), ...adentroSinUso(e).flatMap((x) => x.preguntas)], si = l.filter((v) => v.conserva).length, no = l.length - si, van = (n) => (n === 1 ? "va" : "van");
+  return !si ? `No ${l.length === 1 ? "entra" : "entran"} al formulario.` : !no ? `Se ${si === 1 ? "conserva" : "conservan"} en el formulario.` : `${si} ${van(si)} en el formulario y ${no} no.`;
+}
 /** Lo que se propone para cada una. indicador siempre parte sin marcar: qué se mide lo decide la persona. */
 export const propuestaDe = (v) => ({ id: v.id, indicador: false, cruce: v.clase === "opciones" && SEPARA.test(clave(nombreVariable(v))), vals: v.opciones ? v.opciones.filter((o) => SI.test(clave(o.rotulo))).map((o) => o.valor) : null });
 /** Por qué no se puede crear todavía. Texto vacío si se puede. */

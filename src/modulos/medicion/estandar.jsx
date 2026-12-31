@@ -14,6 +14,7 @@ import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 import { useAcciones } from "./constructor/acciones.js";
+import { NoSabeDelEstudio } from "./constructor/sin-dato.jsx";
 import { Simulados } from "./constructor/simulacro.jsx";
 import { EditorIndicador, EditorVariable } from "./constructor/editores.jsx";
 import { Formulario } from "./constructor/formulario.jsx";
@@ -63,6 +64,8 @@ function DelEstudio({ e, errores, elegir, ir }) {
     <h2>Estudio</h2>
     <Campo rotulo="Nombre"><input type="text" value={e.nombre} onChange={(x) => poner({ nombre: x.target.value })} /></Campo>
     <div className="linea linea--campos"><Campo rotulo="Registro, en singular"><input type="text" value={e.uno} onChange={(x) => poner({ uno: x.target.value })} /></Campo><Campo rotulo="En plural"><input type="text" value={e.varios} onChange={(x) => poner({ varios: x.target.value })} /></Campo></div>
+    <Campo rotulo="Peso de cada registro" nota={e.ponderar ? "Cada fuente indica su columna al cargarla. En una medición sin pesos, todos valen lo mismo." : undefined}><select value={e.ponderar ? "si" : ""} onChange={(x) => cambiarEstudio({ ponderar: x.target.value === "si" }, x.target.value ? "Las cifras usan los pesos de muestreo" : "Las cifras no usan los pesos de muestreo")}><option value="">Todos valen lo mismo</option><option value="si">Según los pesos de muestreo</option></select></Campo>
+    <NoSabeDelEstudio e={e} />
     <section><h3>{errores.length ? "Por completar" : "Definición"}</h3>
       {errores.length > 0 ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : x.seccion || x.control || x.regla ? <button type="button" className="boton boton--enlace" onClick={() => ir("estandar", "formulario")}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul> : <Constancia e={e} />}</section>
     <Simulados e={e} elegir={elegir} ir={ir} />

@@ -4,7 +4,7 @@ import { useSesion } from "../../estado/sesion.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { cifraEnTexto, enunciado, esPct, conIndicador, enLista, faltaEn, nombreIndicador, nombreVariable, periodosEnTexto } from "../../dominio/medicion/estandar.js";
 import { parecido, perdidos, quienesSiguen } from "../../dominio/medicion/grupos.js";
-import { calcular, comparar, crucesDe, equivalencia, gruposDe } from "../../dominio/medicion/indicador.js";
+import { casosEnTexto, calcular, comparar, crucesDe, equivalencia, gruposDe } from "../../dominio/medicion/indicador.js";
 import { PASOS, seguidos } from "../../dominio/medicion/seguidos.js";
 import { contar, decimal } from "../../textos/formatos.js";
 import { Boton, Encabezado, Resultado, cx } from "../../ui/piezas.jsx";
@@ -62,7 +62,7 @@ function Comparacion({ e, orden, a, b }) {
           <td data-r="Equivalencia"><div className="botones botones--fila">{[["igual", "Equivalente"], ["distinta", "No equivalente"]].map(([x, t]) => <Boton key={x} className="boton--compacto" aria-label={`${t}: ${nombreVariable(v)} en ${f.nombre}`} onClick={() => cambiarEstudio((s) => ({ fuentes: s.fuentes.map((y) => (y.id === f.id ? { ...y, preguntas: { ...y.preguntas, [v.id]: x } } : y)) }), `"${nombreVariable(v)}" en "${f.nombre}": ${t.toLowerCase()}`)}>{t}</Boton>)}</div></td></tr>)}</tbody></table></div>}
       {cs.length > 1 && <div className="barra"><Segmentado rotulo="Cruce de la comparación" opciones={cs} valor={cual.id} alElegir={elegir} /></div>}
       <table className="tabla tabla--comparacion"><thead><tr><th scope="col">{cual?.nombre ?? ""}</th><th scope="col" className="num">{a.nombre}</th><th scope="col" className="num">{b.nombre}</th>{!no && <th scope="col" className="num">{esPct(e.indicador) ? "Cambio, en puntos" : "Cambio"}</th>}</tr></thead>
-        <tbody>{filas.map((f) => <tr key={f.nombre ?? "-"}><td>{f.nombre ?? <span className="apagado">Sin {cual.nombre.toLowerCase()}</span>}</td>{[[f.antes, a], [f.despues, b]].map(([x, m]) => <td key={m.id} className="num" data-r={m.nombre}><b>{pc(x.cifra)}</b><small>{e.indicador.tipo === "porcentaje" ? `${x.si} de ${x.conDato}` : contar(x.conDato, e.uno, e.varios)}</small></td>)}{!no && <td className="num" data-r="Cambio">{dif(f.cambio)}</td>}</tr>)}</tbody></table>
+        <tbody>{filas.map((f) => <tr key={f.nombre ?? "-"}><td>{f.nombre ?? <span className="apagado">Sin {cual.nombre.toLowerCase()}</span>}</td>{[[f.antes, a], [f.despues, b]].map(([x, m]) => <td key={m.id} className="num" data-r={m.nombre}><b>{pc(x.cifra)}</b><small>{casosEnTexto(e, e.indicador, x)}</small></td>)}{!no && <td className="num" data-r="Cambio">{dif(f.cambio)}</td>}</tr>)}</tbody></table>
       {!no && c.entre && <p>El cambio de "{c.grupos[0].nombre}" y el de "{c.grupos[1].nombre}" difieren en <b>{signo(c.entre.valor)}{es && " puntos"}</b>{c.entre.minimo !== null && `, con un rango de ${signo(c.entre.minimo)} a ${signo(c.entre.maximo)} por los datos por revisar`}.</p>}
       <p className="apagado">{contar(c.enAmbas, e.uno, e.varios)} en ambas mediciones. El rango cubre los datos por revisar, no el error de muestreo. Compás no estima el efecto causal.</p>
     </section>

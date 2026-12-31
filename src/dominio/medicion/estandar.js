@@ -17,19 +17,22 @@
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe, y noResponde: 98 si otro dice que no responde. fecha: true si es una fecha, que se guarda como un número de días (fechas.js)
 //     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. b puede ser un número fijo, como 7. Con op: "dias" | "semanas" | "meses" | "anos", el tiempo de la fecha a a la fecha b. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de un número o de una pregunta con puntos], media: true si es el promedio, pesos: { [id]: número mayor que cero, si no es 1 }. Un cálculo puede usar otro
+//     conserva: true si va en el formulario aunque nada la use, como en un formulario traído de Kobo
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
 //   control:   datos que identifican o verifican el registro y no se calculan. Están descritos en control.js
 //   idiomas:   textos del formulario en otros idiomas. Están descritos en idiomas.js
+//   noSabe?:   "sinDato" | "respuesta"     cómo cuentan las opciones que dicen "No sabe" (no-sabe.js)
 //   fijada:    null | { fecha, autor, conDatos, indicadores, variables }     copia de la definición
 //   padron:    [{ codigo, grupo }]                                            casos previstos
 //   fuentes:   [{ id, nombre, archivo, cargada, medicion, preguntas: { [variable]: "igual" | "distinta" | "sin_confirmar" }, sinOpciones: { [variable]: [valor] },
-//                 pesos?: encabezado de una columna con pesos de muestreo, que Compás no usa,
+//                 pesos?: encabezado de la columna con pesos de muestreo. El de cada fila va en "#peso" (pesos.js),
 //                 origen?: "recuerdo" | "registros", si los datos se obtuvieron después de la medición,
 //                 columnas: { [variable]: encabezado }, filas: [{ [variable]: valor como llegó }] }]
 //   distintos?: [clave]   códigos parecidos que una persona revisó y son casos distintos (parecidos.js)
 //   periodos?: { [medición]: texto }                                          cuándo se hizo cada medición, como lo escribe el equipo
+//   ponderar?: true si las cifras usan los pesos de muestreo de las fuentes (pesos.js). fijada lo guarda
 //   valores:   { [clave de lectura]: { valor, autor, fecha, motivo } }   valor null: queda sin dato, por decisión
 //   repetidos: { [medición|código]: { registro, autor, fecha, motivo } }
 // }
@@ -57,7 +60,6 @@ export const enOracion = (id) => `${id === "base" ? "la" : "el"} ${nombreMedicio
 export const OBTENCION = [["", "En la medición"], ["recuerdo", "Después, por recuerdo"], ["registros", "Después, con registros de la época"]];
 const TARDIO = { recuerdo: (f) => `Los datos de "${f.nombre}" se obtuvieron después, por lo que las personas recordaban. No se puede medir cuánto cambia eso la cifra`, registros: (f) => `Los datos de "${f.nombre}" se obtuvieron después, de registros de la época. No se puede medir cuánto cambia eso la cifra` };
 /** Advertencia de una fuente reconstruida, o "". */
-export const avisoDePesos = (f) => (f.pesos ? `"${f.nombre}" trae pesos de muestreo en la columna "${f.pesos}" y esta cifra no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, puede no representar a la población` : "");
 export const reconstruida = (f) => TARDIO[f.origen]?.(f) ?? "";
 export const periodoDe = (e, m) => (typeof e.periodos?.[m] === "string" ? limpio(e.periodos[m]) : "");
 /** "Línea base: marzo de 2026. Cierre: noviembre de 2026.", o "". */
@@ -165,13 +167,16 @@ export const preguntasDelIndicador = (e, i = elegido(e)) => { const n = necesari
 
 /** Las edades por fecha de nacimiento que usa un resumen: necesitan la fecha hasta la que se cuentan. */
 const edadesDe = (e, v) => { const r = v.resume && e.repeticiones?.find((x) => x.id === v.resume.grupo); return r?.preguntas.some((p) => p.nace) ? usadasEn(r, [v]).filter((p) => p.nace) : []; };
-/** Para qué sirve cada variable: Map(id → [{ tipo, id, nombre }]). Lo que no sirve para nada queda fuera del formulario. */
-export function usos(e) {
+/** Para qué sirve cada variable: Map(id → [{ tipo, id, nombre }]). Lo que no sirve para nada queda fuera del formulario, salvo lo que se conserva. conservadas: false deja solo los usos de un indicador, un cruce o una condición. */
+export function usos(e, conservadas = true) {
   const u = new Map(e.variables.map((v) => [v.id, []])), poner = (id, x) => u.get(id)?.push(x);
   for (const v of e.variables) {
     if (v.clase === "codigo") poner(v.id, { tipo: "identificacion", nombre: "Identificación" });
     if (v.cruce) poner(v.id, { tipo: "cruce", nombre: "Cruce de resultados" });
+    if (conservadas && v.conserva && v.clase !== "codigo") poner(v.id, CONSERVADA);
   }
+  // Lo que se conserva por cada integrante necesita saber cuántos son y hasta qué fecha se cuenta su edad
+  if (conservadas) for (const r of e.repeticiones ?? []) { const l = usadasEn(r, [], true); if (l.length) for (const x of new Set([r.veces, ...l.map((p) => p.nace?.hasta)])) poner(x, { tipo: "repite", nombre: `Preguntas por cada ${limpio(r.uno) || "integrante"}` }); }
   for (const i of e.indicadores) for (const id of variablesDe(i)) poner(id, { tipo: "indicador", id: i.id, nombre: nombreIndicador(i) });
   for (const c of e.control ?? []) for (const x of new Set(saltosDe(c).map((y) => y.v))) poner(x, { tipo: "salto", control: c.id, nombre: `Condición de "${limpio(c.pregunta) || "un dato de control"}"` });
   const hechas = new Set(), secciones = new Set();
@@ -188,9 +193,13 @@ export function usos(e) {
       for (const x of dependeDe(e, v)) poner(x, { tipo: "calculo", id: v.id, nombre: `Cálculo de "${nombreVariable(v)}"` });
     }
   }
+  for (const [id, l] of u) if (l.length > 1) u.set(id, l.filter((x) => x !== CONSERVADA));
   return u;
 }
+const CONSERVADA = { tipo: "conservada", nombre: "Sin uso, se conserva" };
 export const usoDe = (e, v) => usos(e).get(v.id).map((x) => x.nombre).join(", ") || "Sin uso";
+/** Las que ningún indicador, cruce ni condición necesita, se conserven o no. */
+export const sinUsar = (e) => { const u = usos(e, false); return e.variables.filter((v) => !u.get(v.id).length); };
 /** Variables que entran al formulario y a la base. */
 export const enFormulario = (e) => { const u = usos(e); return e.variables.filter((v) => u.get(v.id).length); };
 /** De esas, las que se preguntan o se leen de un archivo. */
@@ -243,7 +252,7 @@ export const tramosDe = (v) => {
 export const NOMBRE = /^[a-z_][a-z0-9_]*$/;
 /** Motivo que impide llamar así a una variable, o "". */
 export const errorDeNombre = (e, v, id) => (!NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : RESERVADOS.test(id) ? "Ese nombre lo usa una columna de la base que se entrega" : [...e.variables, ...e.indicadores, ...(e.control ?? []), ...(e.repeticiones ?? []).flatMap((r) => [r, ...r.preguntas])].some((x) => x !== v && x.id === id) ? "Ya hay una variable con ese nombre" : "");
-export const RESERVADOS = /^(start|end|caso|medicion|grupo|fuente|estado|original_.*)$/; // columnas propias de la base que se entrega
+export const RESERVADOS = /^(start|end|caso|medicion|grupo|fuente|estado|peso_muestral|original_.*)$/; // columnas propias de la base que se entrega
 const entero = (n) => Number.isInteger(n) && n >= 0;
 /** Si un número cabe en una pregunta numérica. */
 export const admite = (v, n) => (Number.isFinite(n) && codigosSinDato(v).includes(n)) || Number.isFinite(n) && (v.decimales || Number.isInteger(n)) && n >= v.minimo && n <= v.maximo;
@@ -254,9 +263,9 @@ const conNoSabe = (v) => v?.noSabe !== undefined && v.noSabe !== null;
 /** "No sabe" y "No responde", si el estándar dice que cuentan como sin dato: nombres de opciones, o el código de una pregunta numérica. */
 export const codigosSinDato = (v) => (conOpciones(v) ? v.opciones.filter((o) => o.sinDato).map((o) => o.valor) : v?.clase === "entero" ? [v.noSabe, v.noResponde].filter((n) => n !== undefined && n !== null) : []);
 /** Textos con que un cuestionario dice que no hay respuesta. Solo se ofrece contarlos como sin dato: a veces son la respuesta que interesa. */
-export const diceNoSabe = (t) => /^(no (sabe|responde|opina|precisa|recuerda|contesta|quiere|desea)|ns|nr|ns[ /-]*n[rc]|prefiere no|se niega|sin (respuesta|dato|informacion)|rechaza)([^a-z]|$)/.test(clave(t));
-/** Si alguna condición del estudio usa esa opción. */
-export const enCondiciones = (e, id, valor) => [...e.indicadores.flatMap((i) => [...i.cond, ...i.base]), ...e.variables.flatMap((v) => [...saltosDe(v), ...(esConteo(v) ? v.cuentan : [])]), ...(e.secciones ?? []).flatMap(saltosDe), ...(e.control ?? []).flatMap(saltosDe)].some((c) => c.v === id && c.vals?.includes(valor));
+export const diceNoSabe = (t) => /^(no (sabe|responde|opina|precisa|recuerda|contesta|quiere|desea)|ns|nr|ns[ /-]*n[rc]|prefiere no|se niega|do ?n.?t know|does ?n.?t know|do not know|refuse[sd]?|no (answer|response)|prefers? not|dk|sin (respuesta|dato|informacion)|rechaza)([^a-z]|$)/.test(clave(t));
+/** Si alguna condición o regla de coherencia del estudio usa esa opción. */
+export const enCondiciones = (e, id, valor) => [...e.indicadores.flatMap((i) => [...i.cond, ...i.base]), ...e.variables.flatMap((v) => [...saltosDe(v), ...(esConteo(v) ? v.cuentan : [])]), ...(e.secciones ?? []).flatMap(saltosDe), ...(e.control ?? []).flatMap(saltosDe), ...(e.reglas ?? []).flatMap((r) => [r.si, r.debe])].some((c) => c?.v === id && c.vals?.includes(valor));
 /** El valor como entra a las cuentas: null si es uno de esos códigos. */
 export const aDato = (v, valor) => { const c = valor === null || valor === undefined ? [] : codigosSinDato(v); return !c.length ? valor : (v.clase === "multiple" ? String(valor).split(" ").some((x) => c.includes(x)) : c.includes(valor)) ? null : valor; };
 
@@ -342,7 +351,7 @@ export function cambiarOpcion(v, valor, rotulo, libre) {
 }
 
 /** Deja constancia de la definición vigente. */
-export const fijar = (e, autor, fecha) => ({ ...e, fijada: { fecha, autor, conDatos: e.fuentes.length > 0, indicadores: structuredClone(e.indicadores), variables: structuredClone(e.variables), secciones: structuredClone(e.secciones ?? []), ...(e.repeticiones && { repeticiones: structuredClone(e.repeticiones) }) } });
+export const fijar = (e, autor, fecha) => ({ ...e, fijada: { fecha, autor, conDatos: e.fuentes.length > 0, indicadores: structuredClone(e.indicadores), variables: structuredClone(e.variables), secciones: structuredClone(e.secciones ?? []), ...(e.ponderar && { ponderar: true }), ...(e.repeticiones && { repeticiones: structuredClone(e.repeticiones) }) } });
 const resumenDe = (e, v) => v.resume && [v.resume, e.repeticiones?.find((r) => r.id === v.resume.grupo)?.preguntas.map((p) => [p.id, limpio(p.pregunta), sinIdiomas(p), p.minimo, p.maximo, p.noSabe, p.noResponde, ...(p.nace ? [p.nace] : []), ...(saltosDe(p).length ? [saltosDe(p)] : []), ...(bastaUna(p) ? ["alguna"] : [])])];
 const definicionDe = (i) => JSON.stringify([tipoDe(i), ...(i.tipo === "porcentaje" ? [i.une, ...(i.une === "minimo" ? [i.cuantas] : []), i.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i.num, i.den]), i.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
 /** El indicador como se fijó, o null si se añadió después. */
@@ -355,6 +364,7 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
   if (!f) return out;
   if (!antes) return ["indicador añadido"];
   if (definicionDe(antes) !== definicionDe(i)) out.push("cuenta");
+  if (Boolean(f.ponderar) !== Boolean(e.ponderar)) out.push("pesos de muestreo");
   const pares = e.variables.filter((v) => necesarias(e, i).has(v.id)).map((v) => [f.variables.find((x) => x.id === v.id), v]).filter(([a]) => a);
   if (pares.some(([a, v]) => limpio(a.pregunta) !== limpio(v.pregunta))) out.push("pregunta");
   if (pares.some(([a, v]) => JSON.stringify([sinIdiomas(a), a.minimo, a.maximo, a.decimales, a.noSabe, a.noResponde]) !== JSON.stringify([sinIdiomas(v), v.minimo, v.maximo, v.decimales, v.noSabe, v.noResponde]))) out.push("opciones");

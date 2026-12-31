@@ -10,7 +10,8 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .opciones-editor__fila { display: flex; align-items: center; gap: var(--e-2); max-width: 460px; }
 .opciones-editor > .boton { align-self: flex-start; }
 .casilla--sola { min-width: var(--alto-compacto); justify-content: center; }
-.casillas { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-5); font-size: var(--t-cuerpo); } .casillas legend { float: left; width: 100%; } .casilla small { display: block; color: var(--tinta-2); font-size: var(--t-apoyo); } .casillas > p { flex: 1 0 100%; margin: 0; }
+.casillas { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-5); font-size: var(--t-cuerpo); } .casillas legend { float: left; width: 100%; } .casilla small { display: block; color: var(--tinta-2); font-size: var(--t-apoyo); } .no-sabe .casilla { width: 100%; } .no-sabe__cambio { flex: 1 0 100%; display: grid; gap: var(--e-2); padding: var(--e-3); border-radius: var(--r-2); background: var(--superficie-2); } .no-sabe__cambio :is(p, ul) { margin: 0; } .no-sabe__cambio ul { display: grid; gap: var(--e-2); padding: 0; list-style: none; }
+.casillas > p { flex: 1 0 100%; margin: 0; }
 .tabla small, .firma { display: block; font-size: var(--t-apoyo); color: var(--tinta-3); font-weight: 400; }
 .tabla--codigo { font-family: var(--codigo); font-size: var(--t-apoyo); } .tabla--codigo td { white-space: nowrap; }
 .de-persona { font-style: normal; font-weight: 500; } .de-persona svg { margin-right: 3px; vertical-align: -1px; color: var(--tinta-3); }
@@ -171,3 +172,6 @@ p > .boton--enlace { min-height: 24px; }
 .archivos { margin-top: var(--e-4); } .archivos > li { align-items: center; } .archivos > li > span:not([class]) { color: var(--tinta-2); font-size: var(--t-apoyo); max-width: 72ch; } .archivos .boton { justify-self: start; }
 .propuestas:focus { outline: none; } .propuestas td .casilla { align-items: flex-start; } .propuestas td small { display: block; color: var(--tinta-3); } .propuestas td b { overflow-wrap: anywhere; } .propuestas .tabla { width: 100%; } .propuestas > .botones { margin-top: var(--e-4); }
 @media (max-width: 760px) { .propuestas .tabla--apila tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--e-3); } .propuestas .tabla--apila td:nth-child(n + 3) { grid-column: 1 / -1; } .propuestas .tabla--apila td:nth-child(n + 3)::before { display: none; } .propuestas .tabla--apila td:nth-child(n + 3) { font-size: var(--t-apoyo); color: var(--tinta-2); } }
+
+/* Pesos de muestreo en Resultados */
+.pesos { display: grid; gap: var(--e-2); } .pesos .linea { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-4); }
