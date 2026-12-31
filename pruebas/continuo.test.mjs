@@ -5,6 +5,9 @@ import { armarFuente, emparejar, faltaParaCargar } from "../src/datos/fuentes.js
 import { hojasDePlantilla } from "../src/datos/plantilla.js";
 import { revisarEstudio } from "../src/datos/almacen.js";
 import { actualizarFuente } from "../src/dominio/medicion/actualizar.js";
+import { pasarMedicion } from "../src/dominio/medicion/editar.js";
+import { calcular } from "../src/dominio/medicion/indicador.js";
+import { escribirR } from "../src/datos/sintaxis.js";
 import { cuestionario } from "../src/dominio/medicion/cuestionario.js";
 import { faltaEnColumnas, proponerColumnas, variablesDesde } from "../src/dominio/medicion/desde-hoja.js";
 import { fechaDelRegistro, medicionDe, medicionesPara, usos, validarEstandar } from "../src/dominio/medicion/estandar.js";
@@ -83,4 +86,16 @@ test("meta: qué parte se alcanzó y si lo que falta por revisar puede cambiarlo
   const i = { tipo: "suma", meta: 200 }, c = (cifra, minimo, maximo, pendientes) => ({ cifra, minimo, maximo, pendientes }); assert.equal(parteDeMeta(i, 50), 25); assert.equal(parteDeMeta({ tipo: "porcentaje", meta: 50 }, 25), null);
   assert.deepEqual([c(210, 210, 210, 0), c(150, 150, 180, 2), c(190, 190, 230, 2), c(null, null, null, 0)].map((x) => estadoDeMeta(i, x)), ["alcanzada", "falta", "depende", ""]);
   assert.equal(estadoDeMeta({ tipo: "suma", meta: null }, c(10, 10, 10, 0)), "");
+});
+test("pasar a registro continuo conserva lo decidido sobre los repetidos", () => {
+  // Dos registros del mismo caso, con 20 y 35. Alguien eligió el segundo: la suma es 35 antes y después
+  const f = { id: "a", nombre: "A", archivo: "a.csv", cargada: "2026-01-01", medicion: "base", preguntas: {}, sinOpciones: {}, columnas: { cod: "cod", n: "n" }, filas: [{ cod: "X1", n: 20 }, { cod: "X1", n: 35 }] };
+  const e = { nombre: "E", revisor: "", uno: "caso", varios: "casos", semilla: "s", padron: [], valores: {}, pedidos: [], fijada: null, fuentes: [f], repetidos: { "base|X1": { registro: "a:1", autor: "Ana", fecha: "2026-01-02", motivo: "El último" } },
+    variables: [{ id: "cod", uso: "identificacion", clase: "codigo", nombre: "Código", pregunta: "Código", prefijo: "", cifras: 0 }, { id: "n", clase: "entero", nombre: "N", pregunta: "¿Cuántos?", minimo: 0, maximo: 100, unidad: "", tramos: [0] }], indicadores: [{ id: "i_1", nombre: "Suma", origen: "Equipo técnico", meta: null, tipo: "suma", une: "todas", cond: [], base: [], num: "n", den: null }] };
+  const y = { ...e, continuo: true, ...pasarMedicion(e, "base", "registro") };
+  assert.equal(calcular(e, ordenar(e), "base").cifra, 35); assert.equal(calcular(y, ordenar(y), "registro").cifra, 35);
+  assert.deepEqual({ ...y, continuo: undefined, ...pasarMedicion(y, "registro", "base") }.repetidos, e.repetidos);
+});
+test("en R, un conteo sin condiciones da un valor por cada fila y no uno solo", () => {
+  const e = E(), r = escribirR(e, ordenar(e)); assert.match(r, /x <- 1 \* rep\(TRUE, nrow\(b\)\)/); assert.doesNotMatch(r, /with\(b, TRUE\)/);
 });

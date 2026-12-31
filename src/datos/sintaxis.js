@@ -30,7 +30,7 @@ export function escribirSps(e, orden, opciones) {
 export function escribirR(e, orden, opciones) {
   const S = calculoEn(e, orden, "r", opciones), nota = (t) => partir(`# ${llano(t)}`, "# "), texto = (t) => JSON.stringify(llano(t));
   const bloques = S.indicadores.map((i) => {
-    const razon = i.tipo === "razon", condiciones = i.tipo === "porcentaje" || i.tipo === "conteo", uno = i.tipo === "conteo" ? 1 : 100, total = ["conteo", "suma"].includes(i.tipo), con = (x) => partir(`with(b, ${x})`, "    ");
+    const razon = i.tipo === "razon", condiciones = i.tipo === "porcentaje" || i.tipo === "conteo", uno = i.tipo === "conteo" ? 1 : 100, total = ["conteo", "suma"].includes(i.tipo), con = (x) => (x === "TRUE" ? "rep(TRUE, nrow(b))" : partir(`with(b, ${x})`, "    ")); // sin condiciones, un valor por cada fila
     return ["", nota(`Indicador: ${i.nombre}`), nota(i.cuenta), `entra <- ${con(i.base)}`,
       ...(!condiciones ? [`x <- ${con(i.num)}`, ...(razon ? [`d <- ${con(i.den)}`] : [])] : i.une === "minimo" && i.cond.length ? [`x <- ${uno} * al_menos(${i.cuantas}, list(`, i.cond.map((q) => `  ${con(q)}`).join(",\n"), "))"] : [`x <- ${uno} * ${con(i.suma)}`]),
       partir(`anotar(${texto(i.nombre)}, entra, x, ${razon ? `d, ${i.por}, mean` : `NULL, 1, ${total ? "sum" : i.mediana ? "median" : "mean"}`}, c(${i.mediciones.map((m) => `"${m.k}" = ${cifra(m.cifra)}`).join(", ")}))`)].join("\n");
