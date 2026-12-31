@@ -19343,38 +19343,6 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     return { ...equivalencia(e2, a, b), total: fila("Total"), grupos, entre, enAmbas: [...ca].filter((c) => cb.has(c)).length };
   }
 
-  // src/dominio/medicion/seguidos.js
-  var PASOS = { ambas: "Cumple en ambas", pasa: "Pasa a cumplir", deja: "Deja de cumplir", ninguna: "No cumple en ninguna", sube: "Aumenta", igual: "Sin cambio", baja: "Disminuye", falta: "Falta un dato", fuera: "Fuera de la base en alguna" };
-  var CASILLAS = { porcentaje: ["ambas", "pasa", "deja", "ninguna", "falta", "fuera"], promedio: ["sube", "igual", "baja", "falta", "fuera"] };
-  function paso(e2, x2, y, i2) {
-    const [p2, q] = [papel(e2, x2, i2), papel(e2, y, i2)];
-    if (p2 === "revisar" || q === "revisar") return "falta";
-    if (p2 === "fuera" || q === "fuera") return "fuera";
-    if (i2.tipo === "porcentaje") return p2 === "suma" ? q === "suma" ? "ambas" : "deja" : q === "suma" ? "pasa" : "ninguna";
-    const d = valorDe(e2, y, i2.num).x - valorDe(e2, x2, i2.num).x;
-    return Math.abs(d) < 1e-9 ? "igual" : d > 0 ? "sube" : "baja";
-  }
-  function seguidos(e2, orden, a, b) {
-    const i2 = elegido(e2);
-    if (!i2 || faltaEn(e2, i2)) return null;
-    const de = (m) => new Map(deMedicion(orden, m).filter((r2) => !r2.apartado && r2.codigo && aporta(e2, r2.fuente, i2)).map((r2) => [r2.codigo, r2]));
-    const x2 = de(a), y = de(b), casos = [...x2.keys()].filter((c) => y.has(c)).sort();
-    if (!casos.length) return null;
-    const casillas2 = CASILLAS[i2.tipo] ?? [], cada = casillas2.length ? casos.map((c) => ({ codigo: c, grupo: y.get(c).grupo, paso: paso(e2, x2.get(c), y.get(c), i2) })) : [];
-    const fila = (nombre, l) => ({ nombre, total: l.length, casos: Object.fromEntries(casillas2.map((k) => [k, l.filter((z) => z.paso === k).map((z) => z.codigo)])) });
-    const grupos = gruposDe(e2), solo = (p2, q) => {
-      const l = [...p2].filter(([c]) => !q.has(c)).map(([, r2]) => r2);
-      return { codigos: l.map((r2) => r2.codigo).sort(), ...contar2(e2, l) };
-    };
-    return {
-      casillas: casillas2.filter((k) => cada.some((z) => z.paso === k) || !["falta", "fuera"].includes(k)),
-      total: fila("Total", cada),
-      grupos: grupos.length > 1 ? grupos.map((g) => fila(g, cada.filter((z) => z.grupo === g))).filter((f) => f.total) : [],
-      mismos: { antes: contar2(e2, casos.map((c) => x2.get(c))), despues: contar2(e2, casos.map((c) => y.get(c))), n: casos.length },
-      solo: { antes: solo(x2, y), despues: solo(y, x2) }
-    };
-  }
-
   // src/dominio/medicion/grupos.js
   var validos = (orden, m) => deMedicion(orden, m).filter((r2) => !r2.apartado && r2.codigo);
   function resumen(x2, pct2) {
@@ -19421,6 +19389,38 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const y = new Set(validos(orden, b).map((r2) => r2.codigo));
     return new Set(validos(orden, a).map((r2) => r2.codigo).filter((c) => y.has(c)));
   };
+
+  // src/dominio/medicion/seguidos.js
+  var PASOS = { ambas: "Cumple en ambas", pasa: "Pasa a cumplir", deja: "Deja de cumplir", ninguna: "No cumple en ninguna", sube: "Aumenta", igual: "Sin cambio", baja: "Disminuye", falta: "Falta un dato", fuera: "Fuera de la base en alguna" };
+  var CASILLAS = { porcentaje: ["ambas", "pasa", "deja", "ninguna", "falta", "fuera"], promedio: ["sube", "igual", "baja", "falta", "fuera"] };
+  function paso(e2, x2, y, i2) {
+    const [p2, q] = [papel(e2, x2, i2), papel(e2, y, i2)];
+    if (p2 === "revisar" || q === "revisar") return "falta";
+    if (p2 === "fuera" || q === "fuera") return "fuera";
+    if (i2.tipo === "porcentaje") return p2 === "suma" ? q === "suma" ? "ambas" : "deja" : q === "suma" ? "pasa" : "ninguna";
+    const d = valorDe(e2, y, i2.num).x - valorDe(e2, x2, i2.num).x;
+    return Math.abs(d) < 1e-9 ? "igual" : d > 0 ? "sube" : "baja";
+  }
+  function seguidos(e2, orden, a, b) {
+    const i2 = elegido(e2);
+    if (!i2 || faltaEn(e2, i2)) return null;
+    const de = (m) => new Map(deMedicion(orden, m).filter((r2) => !r2.apartado && r2.codigo && aporta(e2, r2.fuente, i2)).map((r2) => [r2.codigo, r2]));
+    const x2 = de(a), y = de(b), casos = [...x2.keys()].filter((c) => y.has(c)).sort();
+    if (!casos.length) return null;
+    const casillas2 = CASILLAS[i2.tipo] ?? [], cada = casillas2.length ? casos.map((c) => ({ codigo: c, grupo: y.get(c).grupo, paso: paso(e2, x2.get(c), y.get(c), i2) })) : [];
+    const fila = (nombre, l) => ({ nombre, total: l.length, casos: Object.fromEntries(casillas2.map((k) => [k, l.filter((z) => z.paso === k).map((z) => z.codigo)])) });
+    const grupos = gruposDe(e2), solo = (p2, q) => {
+      const l = [...p2].filter(([c]) => !q.has(c)).map(([, r2]) => r2);
+      return { codigos: l.map((r2) => r2.codigo).sort(), ...contar2(e2, l) };
+    };
+    return {
+      casillas: casillas2.filter((k) => cada.some((z) => z.paso === k) || !["falta", "fuera"].includes(k)),
+      total: fila("Total", cada),
+      grupos: grupos.length > 1 ? grupos.map((g) => fila(g, cada.filter((z) => z.grupo === g))).filter((f) => f.total) : [],
+      mismos: { antes: contar2(e2, casos.map((c) => x2.get(c))), despues: contar2(e2, casos.map((c) => y.get(c))), n: casos.length },
+      solo: { antes: solo(x2, y), despues: solo(y, x2) }
+    };
+  }
 
   // src/dominio/medicion/personales.js
   var CLASES = { correo: "Correo", ubicacion: "Ubicación", telefono: "Teléfono", documento: "Número largo", codigo: "Código de caso", nombre: "Posible nombre" };
@@ -19779,6 +19779,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   var PARTES = [
     { id: "respuestas", nombre: "Respuestas a cada pregunta", hay: (M) => M.indicadores.some((m) => m.preguntas.length) },
     { id: "cruces", nombre: "Resultados por cruce", hay: (M) => M.indicadores.some((m) => m.cruces.length) },
+    { id: "inicio", nombre: "Grupos al inicio y casos perdidos", hay: (M) => Boolean(M.inicio) },
     { id: "pasos", nombre: "Registros en cada paso de la cuenta", hay: (M) => M.indicadores.some((m) => m.pasos) },
     { id: "mismos", nombre: "Mismos casos en ambas mediciones", hay: (M) => M.indicadores.some((m) => m.mismos) },
     { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) },
@@ -19903,6 +19904,21 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     for (const x2 of l) for (const t of x2.limites) m.set(t, [...m.get(t) ?? [], x2.indicador]);
     return [...m].map(([t, n]) => n.length === l.length ? t : `${enLista(n)}. ${t}`);
   }
+  function alInicio(e2, orden, [a, b], elegidos) {
+    const p2 = parecido(e2, orden, a.id), q = b ? perdidos(e2, orden, a.id, b.id) : null, van = new Set(elegidos.map(nombreIndicador)), faltan = q?.total.codigos.length > 0;
+    return p2 || faltan ? {
+      id: a.id,
+      medicion: a.nombre,
+      grupos: p2?.grupos ?? [],
+      filas: (p2?.filas ?? []).filter((x2) => x2.de !== "indicador" || van.has(x2.nombre)),
+      despues: b?.nombre ?? "",
+      perdidos: faltan ? [...q.grupos, q.total].map((f) => ({ nombre: f.nombre, antes: f.antes, siguen: f.siguen, perdidos: f.codigos.length, tasa: f.tasa })) : null
+    } : null;
+  }
+  var pierde = (x2, uno2, varios) => {
+    const t = x2.perdidos.at(-1), g = x2.perdidos.slice(0, -1), pct2 = (v) => `${redondear(v, 1).toFixed(1)} %`;
+    return `${x2.despues}: no hay registro de ${t.perdidos} de ${t.antes} ${t.antes === 1 ? uno2 : varios} que ${t.antes === 1 ? "estaba" : "estaban"} en ${x2.id === "base" ? "la línea base" : "el seguimiento"} (${pct2(t.tasa)}).${g.length ? ` Por grupo: ${g.map((f) => `${f.nombre}, ${pct2(f.tasa)}`).join("; ")}.` : ""}`;
+  };
   function informe(e2, orden, hoy = "", sin2 = []) {
     const fuera = new Set(sin2);
     const quitar2 = retirador(e2, orden, /* @__PURE__ */ new Map()), elegidos = incluidos(e2);
@@ -19910,9 +19926,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     if (!l.length) return null;
     const { uno: uno2, varios, fijada: f } = e2, id = identificacion(e2), ms = MEDICIONES.filter((x2) => l.some((m) => m.mediciones.some((y) => y.id === x2.id))), nombres = ms.length > 1 ? [ms[0], ms.at(-1)] : ms;
     const pedidos = estadoPedidos(e2, orden, hoy), porRecibir = pedidos.filter((q) => q.estado !== "recibida").map((q) => ({ nombre: quitar2(q.nombre), responsable: q.responsable || "Sin responsable", medicion: nombreMedicion(q.medicion), limite: q.limite, vencida: q.estado === "vencida", afecta: ms.some((m) => m.id === q.medicion) }));
+    const inicio = alInicio(e2, orden, nombres, elegidos);
     const generales = [
       ...!f ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} no se fijó antes de cargar los datos.`] : f.conDatos ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} se fijó con datos ya cargados.`] : [],
       ...e2.padron.length ? ms.map((m) => [m, avance(e2, orden, m.id)]).filter(([, v]) => v.faltan.length).map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno2} previsto`, `${varios} del padrón`)}.`) : [],
+      ...inicio?.perdidos ? [pierde(inicio, uno2, varios)] : [],
       ...porRecibir.filter((q) => q.afecta).map((q) => `${q.medicion}: falta recibir la fuente "${q.nombre}". Sus registros no están en ${l.length > 1 ? "las cifras" : "la cifra"}.`),
       ...todos2.filter(([, m]) => !m).map(([i2]) => `"${nombreIndicador(i2)}" no tiene registros con dato y no aparece en el informe.`),
       "Los rangos cubren los datos por revisar y sin dato, no el error de muestreo. El informe no estima el efecto causal."
@@ -19925,6 +19943,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       generales,
       limitaciones: [...juntas(l), ...generales],
       decisiones: efecto,
+      inicio: fuera.has("inicio") ? null : inicio,
       estudio: e2.nombre,
       autor: e2.revisor || "",
       tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`,
@@ -20266,6 +20285,32 @@ ${m.base(x2)}`, rango = (c) => c.minimo === null ? "Sin poder acotarlo" : Math.a
 ${m.base(x2)}`;
     return { casos: casos && [["Grupo", ...casos.casillas, "Total"], ...casos.filas.map((f) => [f.nombre, ...f.valores, f.total])], cifras: [["Registros", ...nombres, m.es ? "Cambio, en puntos" : "Cambio"], ...cifras.map((f) => [f.nombre, par(f.antes), par(f.despues), f.cambio === null ? "Sin dato" : signo(f.cambio)])] };
   }
+  var signo2 = (x2) => `${x2 > 4e-3 ? "+" : x2 < -4e-3 ? "−" : ""}${Math.abs(x2).toFixed(2)}`;
+  var GRUPOS = 5;
+  var NOTA_INICIO = "La diferencia estandarizada divide la diferencia entre la desviación estándar de los grupos. Permite comparar características con unidades distintas y no es una prueba de significancia.";
+  function filasDeInicio(x2, uno2, varios) {
+    const dos = x2.grupos.length === 2, cifra2 = (f, c, g) => c.cifra === null ? "Sin dato" : `${redondear(c.cifra, 1).toFixed(1)}${f.pct ? " %" : ""}${c.n === g.n ? "" : `
+${c.n} con dato`}`;
+    return {
+      grupos: x2.grupos.length && x2.grupos.length <= GRUPOS ? [
+        ["Característica", ...x2.grupos.map((g) => `${g.nombre}
+${g.n} ${g.n === 1 ? uno2 : varios}`), ...dos ? ["Diferencia", "Diferencia estandarizada"] : []],
+        ...x2.filas.map((f) => [`${f.nombre}${f.categoria ? `: ${f.categoria}` : ""}${!f.pct ? `
+Promedio${f.unidad ? `, en ${f.unidad}` : ""}` : ""}`, ...f.celdas.map((c, i2) => cifra2(f, c, x2.grupos[i2])), ...dos ? [f.diferencia === null ? "Sin dato" : signo(f.diferencia), f.estandarizada === null ? "No se calcula" : signo2(f.estandarizada)] : []])
+      ] : null,
+      perdidos: x2.perdidos && [["Grupo", x2.medicion, `Siguen en ${x2.despues.toLowerCase()}`, "Perdidos", "Porcentaje perdido"], ...x2.perdidos.map((f) => [f.nombre, f.antes, f.siguen, f.perdidos, `${redondear(f.tasa, 1).toFixed(1)} %`])]
+    };
+  }
+  var tituloDeInicio = (x2) => `Grupos en ${x2.medicion.toLowerCase()}`;
+  var tituloDePerdidos = (x2, varios) => `${varios[0].toUpperCase()}${varios.slice(1)} de ${x2.medicion.toLowerCase()} sin ${x2.despues.toLowerCase()}`;
+  function inicioDe(M) {
+    if (!M.inicio) return [];
+    const { grupos, perdidos: perdidos2 } = filasDeInicio(M.inicio, M.uno, M.varios), k = grupos && Math.floor(6200 / (grupos[0].length - 1));
+    return [
+      ...grupos ? [nuevaPagina(tituloDeInicio(M.inicio)), tabla([ANCHO - k * (grupos[0].length - 1), ...Array(grupos[0].length - 1).fill(k)], grupos, { cabeza: 1 }), ...M.inicio.grupos.length === 2 ? [p(r(NOTA_INICIO, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 })] : []] : [],
+      ...perdidos2 ? [h1(tituloDePerdidos(M.inicio, M.varios)), tabla([3638, 1500, 1500, 1500, 1500], perdidos2, { cabeza: 1 })] : []
+    ];
+  }
   var tituloDeMismos = (m) => `${m.varios[0].toUpperCase()}${m.varios.slice(1)} en ambas mediciones: ${m.mismos.n}`;
   function mismosDe(m, nombres) {
     if (!m.mismos) return [];
@@ -20311,6 +20356,7 @@ ${f.fijos.length ? `${f.fijos.join(". ")}
       fuentesDe(M),
       h2("Muestra y trabajo de campo"),
       equipo("campo"),
+      ...inicioDe(M),
       ...paginas,
       ...M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: COLOR.tinta2, s: 9.5 }))] : [h1("Limitaciones")],
       ...(M.varias ? M.generales : M.limitaciones).map((x2) => p(x2, { lista: 1 })),
@@ -20444,7 +20490,7 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.otra])], { cabeza: 1 })] : []
   var P = `${NS}/presentationml/2006/main`;
   var U = 9525;
   var pc2 = (x2) => x2 === null ? "Sin dato" : `${redondear(x2, 1).toFixed(1)} %`;
-  var signo2 = (x2) => `${x2 > 0.049 ? "+" : x2 < -0.049 ? "−" : ""}${redondear(Math.abs(x2), 1).toFixed(1)}`;
+  var signo3 = (x2) => `${x2 > 0.049 ? "+" : x2 < -0.049 ? "−" : ""}${redondear(Math.abs(x2), 1).toFixed(1)}`;
   var FILAS = 6;
   var MAX = 6;
   var limpia = (c) => `<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`;
@@ -20548,7 +20594,7 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.otra])], { cabeza: 1 })] : []
     }
     for (const m of L3) delIndicador(M, m, { nueva, pie, titulo, inventados });
     const nombres = M.dos ? [M.primera.nombre, M.ultima.nombre] : [];
-    listas("Alcance de los datos", repartir([...M.varias ? [] : [M.cuenta, ...M.cambio === null ? [] : [`Cambio entre ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}: ${signo2(M.cambio)}${M.notaCambio && ` ${M.notaCambio}`}.`]], ...M.limitaciones].join("\n")), 1);
+    listas("Alcance de los datos", repartir([...M.varias ? [] : [M.cuenta, ...M.cambio === null ? [] : [`Cambio entre ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}: ${signo3(M.cambio)}${M.notaCambio && ` ${M.notaCambio}`}.`]], ...M.limitaciones].join("\n")), 1);
     for (const [id, nombre] of [["conclusiones", "Conclusiones"], ["recomendaciones", "Recomendaciones"]]) if (M.textos[id]) listas(nombre, repartir(M.textos[id]), 0);
     return laminas.map((l) => l.piezas);
   }
@@ -23382,7 +23428,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
     };
     return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "impreso__tabla", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("table", { style: anchos && { tableLayout: "fixed" }, children: [
       anchos && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("colgroup", { children: anchos.map((x2, i2) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("col", { style: { width: `${x2}%` } }, i2)) }),
-      cab && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("tr", { children: cab.map((c, i2) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("th", { scope: "col", children: c }, i2)) }) }),
+      cab && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("tr", { children: cab.map((c, i2) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("th", { scope: "col", children: celda(c) }, i2)) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("tbody", { children: filas.map((f, i2) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("tr", { children: f.map((c, k) => k ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("td", { children: celda(c) }, k) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("th", { scope: "row", children: celda(c) }, k)) }, i2)) })
     ] }) });
   }
@@ -23449,6 +23495,20 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
       /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Texto, { t: m.comentario, id: "comentario" })
     ] });
   }
+  function GruposAlInicio({ m }) {
+    const { grupos, perdidos: perdidos2 } = filasDeInicio(m.inicio, m.uno, m.varios);
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+      grupos && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("section", { className: "pagina", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h3", { children: tituloDeInicio(m.inicio) }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Tabla, { filas: grupos }),
+        m.inicio.grupos.length === 2 && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "nota", children: NOTA_INICIO })
+      ] }),
+      perdidos2 && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("section", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h3", { children: tituloDePerdidos(m.inicio, m.varios) }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Tabla, { filas: perdidos2 })
+      ] })
+    ] });
+  }
   function Impreso({ m, hoy }) {
     const t = m.textos, L3 = m.indicadores, propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
     return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("article", { className: "impreso", style: { ...tonos(m.aspecto), ...propia }, children: [
@@ -23485,6 +23545,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
         /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h4", { children: "Muestra y trabajo de campo" }),
         /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Texto, { t: t.campo, id: "campo" })
       ] }),
+      m.inicio && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(GruposAlInicio, { m }),
       L3.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(DelIndicador, { m: x2, varias: m.varias }, x2.id)),
       /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("section", { className: "pagina", children: [
         /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h3", { children: "Limitaciones" }),
@@ -26371,7 +26432,7 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
   var import_jsx_runtime31 = __toESM(require_jsx_runtime(), 1);
   var COMPARACION2 = "comparacion";
   var vistasDe = (e2, ms) => [...ms, ...ms.length > 1 || ms.length && gruposDe(e2).length > 1 ? [{ id: COMPARACION2, nombre: "Comparación" }] : []];
-  var signo3 = (x2) => `${x2 > 0.049 ? "+" : x2 < -0.049 ? "−" : ""}${decimal(Math.abs(x2))}`;
+  var signo4 = (x2) => `${x2 > 0.049 ? "+" : x2 < -0.049 ? "−" : ""}${decimal(Math.abs(x2))}`;
   var mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   function Comparaciones({ e: e2, orden, ms, partes: partes3, ir, elegir }) {
     const [par, poner3] = useSesion("comparacion.par", ["", ""], true), a = ms.find((m) => m.id === par[0] && m !== ms.at(-1)) ?? ms[0], despues = ms.slice(ms.indexOf(a) + 1), b = despues.find((m) => m.id === par[1]) ?? despues.at(-1);
@@ -26408,7 +26469,7 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
             ] }),
             [["antes", a], ["despues", b]].map(([k, m]) => /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("td", { className: "num", "data-r": m.nombre, children: c ? cifraEnTexto(i2, c.total[k].cifra) : "" }, k)),
             /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("td", { className: "num", "data-r": "Cambio", children: !c ? "" : c.nivel === "no" ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { className: "apagado", children: "No se calcula" }) : c.total.cambio ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("b", { children: [
-              signo3(c.total.cambio.valor),
+              signo4(c.total.cambio.valor),
               i2.tipo === "porcentaje" && " puntos"
             ] }) : "Sin dato" })
           ] }, x2.id);
@@ -26420,11 +26481,11 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
   function Comparacion({ e: e2, orden, a, b }) {
     const pc4 = (x2) => cifraEnTexto(e2.indicador, x2), es = e2.indicador.tipo === "porcentaje", c = comparar3(e2, orden, a.id, b.id), no = c.nivel === "no", filas = [...c.grupos, c.total];
     const dif = (x2) => x2 ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(import_jsx_runtime31.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("b", { children: signo3(x2.valor) }),
+      /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("b", { children: signo4(x2.valor) }),
       x2.minimo !== null && /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("small", { children: [
-        signo3(x2.minimo),
+        signo4(x2.minimo),
         " a ",
-        signo3(x2.maximo)
+        signo4(x2.maximo)
       ] })
     ] }) : "Sin dato";
     return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("section", { className: "bloque", "aria-label": "Comparación entre mediciones", "data-ayuda": "comparacion", children: [
@@ -26463,10 +26524,10 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
         c.grupos[1].nombre,
         '" difieren en ',
         /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("b", { children: [
-          signo3(c.entre.valor),
+          signo4(c.entre.valor),
           es && " puntos"
         ] }),
-        c.entre.minimo !== null && `, con un rango de ${signo3(c.entre.minimo)} a ${signo3(c.entre.maximo)} por los datos por revisar`,
+        c.entre.minimo !== null && `, con un rango de ${signo4(c.entre.minimo)} a ${signo4(c.entre.maximo)} por los datos por revisar`,
         "."
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("p", { className: "apagado", children: [
@@ -26478,7 +26539,7 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
   function Seguidos({ e: e2, orden, a, b, ir }) {
     const s = (0, import_react32.useMemo)(() => seguidos(e2, orden, a.id, b.id), [e2, orden, a.id, b.id]), [abierta, abrir] = (0, import_react32.useState)("");
     if (!s || equivalencia(e2, a.id, b.id).nivel === "no") return null;
-    const pc4 = (x2) => cifraEnTexto(e2.indicador, x2), { uno: uno2, varios } = e2, filas = [...s.grupos, s.total], todos2 = [a, b].map((m) => calcular(e2, orden, m.id)), mueve = (x2, y) => x2.cifra === null || y.cifra === null ? "Sin dato" : signo3(y.cifra - x2.cifra);
+    const pc4 = (x2) => cifraEnTexto(e2.indicador, x2), { uno: uno2, varios } = e2, filas = [...s.grupos, s.total], todos2 = [a, b].map((m) => calcular(e2, orden, m.id)), mueve = (x2, y) => x2.cifra === null || y.cifra === null ? "Sin dato" : signo4(y.cifra - x2.cifra);
     const solos = [[a, s.solo.antes], [b, s.solo.despues]].filter(([, x2]) => x2.codigos.length);
     return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("section", { className: "bloque", "aria-label": "Mismos casos en ambas mediciones", "data-ayuda": "mismos", children: [
       /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("h2", { children: `${varios.charAt(0).toUpperCase()}${varios.slice(1)} en ambas mediciones: ${s.mismos.n}` }) }),
@@ -26607,7 +26668,7 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
     ] });
   }
   function Parecido({ e: e2, orden, a, b }) {
-    const [cuales, poner3] = useSesion("comparacion.casos", "todos", true), pierde = (0, import_react32.useMemo)(() => Boolean(b) && perdidos(e2, orden, a.id, b.id).total.codigos.length > 0, [e2, orden, a, b]), solo = pierde && cuales === "siguen";
+    const [cuales, poner3] = useSesion("comparacion.casos", "todos", true), pierde2 = (0, import_react32.useMemo)(() => Boolean(b) && perdidos(e2, orden, a.id, b.id).total.codigos.length > 0, [e2, orden, a, b]), solo = pierde2 && cuales === "siguen";
     const p2 = (0, import_react32.useMemo)(() => parecido(e2, orden, a.id, solo ? quienesSiguen(orden, a.id, b.id) : null), [e2, orden, a, b, solo]);
     if (!p2) return null;
     const dos = p2.grupos.length === 2, cifra2 = (x2, c) => c.cifra === null ? "Sin dato" : `${decimal(c.cifra)}${x2.pct ? " %" : ""}`;
@@ -26617,7 +26678,7 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
           "Grupos en ",
           a.nombre.toLowerCase()
         ] }),
-        pierde && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Segmentado, { rotulo: "Casos que se comparan", opciones: [{ id: "todos", nombre: "Todos" }, { id: "siguen", nombre: `Solo los que siguen en ${b.nombre.toLowerCase()}` }], valor: cuales, alElegir: poner3 })
+        pierde2 && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Segmentado, { rotulo: "Casos que se comparan", opciones: [{ id: "todos", nombre: "Todos" }, { id: "siguen", nombre: `Solo los que siguen en ${b.nombre.toLowerCase()}` }], valor: cuales, alElegir: poner3 })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("table", { className: "tabla tabla--comparacion tabla--parecido", children: [
         /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("tr", { children: [
@@ -26648,7 +26709,7 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
             ] })
           ] }, k)),
           dos && /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(import_jsx_runtime31.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("td", { className: "num", "data-r": "Diferencia", children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("b", { children: x2.diferencia === null ? "Sin dato" : signo3(x2.diferencia) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("td", { className: "num", "data-r": "Diferencia", children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("b", { children: x2.diferencia === null ? "Sin dato" : signo4(x2.diferencia) }) }),
             /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("td", { className: "num", "data-r": "Estandarizada", children: x2.estandarizada === null ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { className: "apagado", children: "No se calcula" }) : `${x2.estandarizada < -5e-3 ? "−" : x2.estandarizada > 5e-3 ? "+" : ""}${decimal(Math.abs(x2.estandarizada), 2)}` })
           ] })
         ] }, x2.nombre + x2.categoria)) })

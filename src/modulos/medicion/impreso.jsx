@@ -1,5 +1,5 @@
 // Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
-import { NOTA_AVANCE, filasDeFuentes, filasDeGrupos, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos, tituloDeMismos } from "../../datos/docx.js";
+import { NOTA_AVANCE, NOTA_INICIO, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
 import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta, notaPregunta } from "../../datos/ooxml.js";
 import { TEXTOS } from "../../dominio/medicion/informe.js";
@@ -11,7 +11,7 @@ export const Texto = ({ t, id, nombre = TEXTOS.find((x) => x.id === id).nombre.t
 /** filas: textos, la primera es la cabecera. Lo que va después de un salto de línea es detalle de la celda. */
 export function Tabla({ filas: [cab, ...filas], lineas, anchos }) {
   const celda = (t) => { const [a, ...b] = String(t).split("\n"); return <>{a}{b.map((x, i) => (lineas ? <div key={i}>{x}</div> : <span key={i}>{x}</span>))}</>; };
-  return <div className="impreso__tabla"><table style={anchos && { tableLayout: "fixed" }}>{anchos && <colgroup>{anchos.map((x, i) => <col key={i} style={{ width: `${x}%` }} />)}</colgroup>}{cab && <thead><tr>{cab.map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead>}<tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => (k ? <td key={k}>{celda(c)}</td> : <th key={k} scope="row">{celda(c)}</th>))}</tr>)}</tbody></table></div>;
+  return <div className="impreso__tabla"><table style={anchos && { tableLayout: "fixed" }}>{anchos && <colgroup>{anchos.map((x, i) => <col key={i} style={{ width: `${x}%` }} />)}</colgroup>}{cab && <thead><tr>{cab.map((c, i) => <th key={i} scope="col">{celda(c)}</th>)}</tr></thead>}<tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => (k ? <td key={k}>{celda(c)}</td> : <th key={k} scope="row">{celda(c)}</th>))}</tr>)}</tbody></table></div>;
 }
 export const Lista = ({ de }) => <ul>{de.map((x) => <li key={x}>{x}</li>)}</ul>;
 export const Figura = ({ texto, ...g }) => <figure role="img" aria-label={texto}><div aria-hidden="true"><Grafico {...g} /></div></figure>;
@@ -35,6 +35,12 @@ function DelIndicador({ m, varias }) {
   );
 }
 
+function GruposAlInicio({ m }) {
+  const { grupos, perdidos } = filasDeInicio(m.inicio, m.uno, m.varios);
+  return <>{grupos && <section className="pagina"><h3>{tituloDeInicio(m.inicio)}</h3><Tabla filas={grupos} />{m.inicio.grupos.length === 2 && <p className="nota">{NOTA_INICIO}</p>}</section>}
+    {perdidos && <section><h3>{tituloDePerdidos(m.inicio, m.varios)}</h3><Tabla filas={perdidos} /></section>}</>;
+}
+
 /** m: objeto de informe() */
 export function Impreso({ m, hoy }) {
   const t = m.textos, L = m.indicadores, propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
@@ -48,6 +54,7 @@ export function Impreso({ m, hoy }) {
         <h4>Fuentes</h4><Tabla filas={filasDeFuentes(m)} />
         {m.porRecibir.length > 0 && <><h4>Fuentes por recibir</h4><Tabla filas={[["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])]} /></>}
         <h4>Muestra y trabajo de campo</h4><Texto t={t.campo} id="campo" /></section>
+      {m.inicio && <GruposAlInicio m={m} />}
       {L.map((x) => <DelIndicador key={x.id} m={x} varias={m.varias} />)}
       <section className="pagina"><h3>Limitaciones</h3>{m.varias && <p className="nota">Las que afectan a una sola cifra están en la parte de su indicador.</p>}<Lista de={m.varias ? m.generales : m.limitaciones} /><Texto t={t.limitaciones} id="limitaciones" /></section>
       <section><h3>Conclusiones</h3><Texto t={t.conclusiones} id="conclusiones" /></section><section><h3>Recomendaciones</h3><Texto t={t.recomendaciones} id="recomendaciones" /></section>

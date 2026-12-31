@@ -5,7 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { JSDOM } from "jsdom";
 globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
 import { colorLegible, contraste, temaDe } from "../src/datos/aspecto.js";
-import { crucesAparte, escribirInforme, escribirResumen, repartirCruces, textoGrupos } from "../src/datos/docx.js";
+import { crucesAparte, escribirInforme, escribirResumen, repartirCruces, textoGrupos, filasDeInicio } from "../src/datos/docx.js";
 import { escribirPresentacion, laminasDe, repartir } from "../src/datos/pptx.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
@@ -229,4 +229,13 @@ test("informe: las partes que el equipo quita salen de todos los archivos, y los
   assert.deepEqual(partesFuera(e, "presentacion"), ["cruces", "mismos"]); assert.deepEqual(partesFuera(e, "seguimiento"), []);
   e.informe = registrarInforme(e, "word", HOY); assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.informe = { ...e.informe, fuera: [] }; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["las partes incluidas"]);
   const a = await abrirApp({ hash: "#entregas-informes" }); assert.match(a.texto(".impreso"), /Anexo\. Preguntas y valores/); a.campo("Anexo de preguntas y valores").click(); await a.espera(60); assert.ok(!/Anexo\. Preguntas y valores/.test(a.texto(".impreso"))); assert.deepEqual(a.errores, []);
+});
+test("informe: grupos al inicio y casos perdidos", async () => {
+  // Con: 001 sí, 002 no. Sin: 003 sí, 004 no y 005 por revisar. Al cierre faltan 002, 004 y 005
+  const e = chico(90, ["si"]); e.fuentes[1].filas = [{ codigo: "001", respuesta: "si" }, { codigo: "003", respuesta: "si" }]; e.padron = [1, 2, 3, 4, 5].map((n) => ({ codigo: `00${n}`, grupo: n < 3 ? "Con" : "Sin" }));
+  const m = de(e), x = m.inicio, t = filasDeInicio(x, "escuela", "escuelas"); assert.deepEqual(x.perdidos, [{ nombre: "Con", antes: 2, siguen: 1, perdidos: 1, tasa: 50 }, { nombre: "Sin", antes: 3, siguen: 1, perdidos: 2, tasa: (2 / 3) * 100 }, { nombre: "Total", antes: 5, siguen: 2, perdidos: 3, tasa: 60 }]);
+  assert.deepEqual(t.grupos[0], ["Característica", "Con\n2 escuelas", "Sin\n3 escuelas", "Diferencia", "Diferencia estandarizada"]); assert.deepEqual(t.grupos.at(-1).map((c) => c.replace(/\u00a0/g, " ")), ["Escuelas con botiquín", "50.0 %", "50.0 %\n2 con dato", "0.0", "0.00"]);
+  const limite = m.limitaciones.find((y) => /no hay registro/.test(y)); assert.equal(limite.replace(/\u00a0/g, " "), "Cierre: no hay registro de 3 de 5 escuelas que estaban en la línea base (60.0 %). Por grupo: Con, 50.0 %; Sin, 66.7 %.");
+  assert.match(bienArmado(escribirInforme(m, HOY))["word/document.xml"], /Escuelas de línea base sin cierre/); const sin = informe(e, ordenar(e), HOY, ["inicio"]); assert.equal(sin.inicio, null); assert.ok(sin.limitaciones.includes(limite)); // el límite no se quita
+  e.padron = []; e.fuentes[1].filas = e.fuentes[0].filas; assert.equal(de(e).inicio, null);
 });

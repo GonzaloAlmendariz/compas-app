@@ -114,6 +114,25 @@ export function filasDeMismos(m, nombres) {
   const { casos, cifras } = m.mismos, par = (x) => (x.cifra === null ? "Sin dato" : `${m.pc(x.cifra)}\n${m.base(x)}`);
   return { casos: casos && [["Grupo", ...casos.casillas, "Total"], ...casos.filas.map((f) => [f.nombre, ...f.valores, f.total])], cifras: [["Registros", ...nombres, m.es ? "Cambio, en puntos" : "Cambio"], ...cifras.map((f) => [f.nombre, par(f.antes), par(f.despues), f.cambio === null ? "Sin dato" : signo(f.cambio)])] };
 }
+const signo2 = (x) => `${x > 0.004 ? "+" : x < -0.004 ? "\u2212" : ""}${Math.abs(x).toFixed(2)}`, GRUPOS = 5; // más grupos no caben en una hoja
+export const NOTA_INICIO = "La diferencia estandarizada divide la diferencia entre la desviación estándar de los grupos. Permite comparar características con unidades distintas y no es una prueba de significancia.";
+/** Tablas de los grupos en la primera medición y de los casos perdidos. La primera fila es la cabecera. */
+export function filasDeInicio(x, uno, varios) {
+  const dos = x.grupos.length === 2, cifra = (f, c, g) => (c.cifra === null ? "Sin dato" : `${redondear(c.cifra, 1).toFixed(1)}${f.pct ? "\u00a0%" : ""}${c.n === g.n ? "" : `\n${c.n} con dato`}`);
+  return {
+    grupos: x.grupos.length && x.grupos.length <= GRUPOS ? [["Característica", ...x.grupos.map((g) => `${g.nombre}\n${g.n} ${g.n === 1 ? uno : varios}`), ...(dos ? ["Diferencia", "Diferencia estandarizada"] : [])],
+      ...x.filas.map((f) => [`${f.nombre}${f.categoria ? `: ${f.categoria}` : ""}${!f.pct ? `\nPromedio${f.unidad ? `, en ${f.unidad}` : ""}` : ""}`, ...f.celdas.map((c, i) => cifra(f, c, x.grupos[i])), ...(dos ? [f.diferencia === null ? "Sin dato" : signo(f.diferencia), f.estandarizada === null ? "No se calcula" : signo2(f.estandarizada)] : [])])] : null,
+    perdidos: x.perdidos && [["Grupo", x.medicion, `Siguen en ${x.despues.toLowerCase()}`, "Perdidos", "Porcentaje perdido"], ...x.perdidos.map((f) => [f.nombre, f.antes, f.siguen, f.perdidos, `${redondear(f.tasa, 1).toFixed(1)}\u00a0%`])],
+  };
+}
+export const tituloDeInicio = (x) => `Grupos en ${x.medicion.toLowerCase()}`;
+export const tituloDePerdidos = (x, varios) => `${varios[0].toUpperCase()}${varios.slice(1)} de ${x.medicion.toLowerCase()} sin ${x.despues.toLowerCase()}`;
+function inicioDe(M) {
+  if (!M.inicio) return [];
+  const { grupos, perdidos } = filasDeInicio(M.inicio, M.uno, M.varios), k = grupos && Math.floor(6200 / (grupos[0].length - 1));
+  return [...(grupos ? [nuevaPagina(tituloDeInicio(M.inicio)), tabla([ANCHO - k * (grupos[0].length - 1), ...Array(grupos[0].length - 1).fill(k)], grupos, { cabeza: 1 }), ...(M.inicio.grupos.length === 2 ? [p(r(NOTA_INICIO, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : [])] : []),
+    ...(perdidos ? [h1(tituloDePerdidos(M.inicio, M.varios)), tabla([3638, 1500, 1500, 1500, 1500], perdidos, { cabeza: 1 })] : [])];
+}
 export const tituloDeMismos = (m) => `${m.varios[0].toUpperCase()}${m.varios.slice(1)} en ambas mediciones: ${m.mismos.n}`;
 function mismosDe(m, nombres) {
   if (!m.mismos) return [];
@@ -144,6 +163,7 @@ export function escribirInforme(M, hoy) {
     h1("Objetivos y alcance"), equipo("objetivos"),
     h1("Metodología"), ...L.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
     h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), equipo("campo"),
+    ...inicioDe(M),
     ...paginas,
     ...(M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: C.tinta2, s: 9.5 }))] : [h1("Limitaciones")]), ...(M.varias ? M.generales : M.limitaciones).map((x) => p(x, { lista: 1 })), equipo("limitaciones"),
     h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), equipo("recomendaciones"),
