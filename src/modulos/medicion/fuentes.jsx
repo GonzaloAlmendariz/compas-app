@@ -4,7 +4,7 @@ import { FileUp, Keyboard, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { armarFuente, emparejar, faltaParaCargar, hojaPrincipal, nombreDeArchivo, proponerFijos } from "../../datos/fuentes.js";
-import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
+import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, tablaDesde } from "../../datos/hojas.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { esConsulta } from "../../datos/consulta.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
@@ -23,7 +23,7 @@ const PREGUNTA = [["sin_confirmar", "Sin confirmar"], ["igual", "Equivalente"], 
 
 /** Vuelve a proponer las columnas cuando cambia la hoja o la fila de encabezado. */
 function conTabla(e, previa, iHoja, fila, sinTotales = true, corte = null) {
-  const hoja = tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte }), pares = emparejar(e, hoja), antes = e.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
+  const hoja = tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte, nombres: nombresDe(e) }), pares = emparejar(e, hoja), antes = e.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
   const columnas = Object.fromEntries(Object.entries(pares).map(([v, x]) => [v, x.columna]));
   if (antes) for (const v of paraCargar(e)) { const j = hoja.filas[0].indexOf(antes[v.id]); if (antes[v.id] && j >= 0) columnas[v.id] = j; } // la fuente ya tenía sus columnas elegidas
   const texto = previa.hojas[iHoja], previos = e.fuentes.find((f) => f.id === previa.reemplaza)?.fijos, fijos = previa.fijosDe ?? previos ?? proponerFijos(e, [nombreDeArchivo(previa.archivo), texto.nombre, ...texto.filas.slice(0, fila).flat()], columnas);
@@ -101,9 +101,9 @@ function Lista({ estudio: e, orden, rev, ir }) {
       <Encabezado titulo="Fuentes" detalle={`${contar(e.fuentes.length, "fuente", "fuentes")}${pedidos.length ? `, ${contar(pedidos.filter((x) => x.estado !== "recibida").length, "por recibir", "por recibir")}` : ""}`} />
       <section className="bloque">
         <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir([...x.dataTransfer.files]); }}>
-          <input ref={entrada} type="file" accept=".xlsx,.csv" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />
+          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />
           <Boton tipo={previa ? "borde" : "principal"} icono={FileUp} onClick={() => elegir()}>Elegir archivos</Boton><Boton icono={Keyboard} onClick={() => transcribir(true)}>Transcribir documentos</Boton>
-          <p>Plantillas devueltas, exportaciones de Kobo, Excel (.xlsx) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
+          <p>Plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
         </div>
         {nueva && <NuevaTranscripcion e={e} libres={pedidos.filter((x) => x.estado !== "recibida")} ir={ir} cerrar={() => transcribir(false)} />}
         {error && <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p>{cola.length > 0 && <Boton tipo="enlace" onClick={() => abrir(cola)}>Seguir con el siguiente archivo</Boton>}</div></div>}
@@ -171,7 +171,7 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola
       {previa.hoja.totales > 0 && <label className="casilla"><input type="checkbox" checked={previa.sinTotales} onChange={(x) => ajustar(previa.iHoja, previa.fila, x.target.checked)} />Omitir {contar(previa.hoja.totales, "fila de totales o notas", "filas de totales o notas")}</label>}
       <table className="tabla tabla--apila"><thead><tr><th scope="col">Variable</th><th scope="col">Columna del archivo</th><th scope="col">Valores</th></tr></thead><tbody>
         {paraCargar(e).map((v) => { const c = previa.columnas[v.id], por = previa.por[v.id], fijo = c === undefined ? previa.fijos[v.id] : undefined; return <tr key={v.id}><td><b>{nombreVariable(v)}</b>{!enFormulario.has(v.id) && <small>Sin uso todavía</small>}</td>
-          <td data-r="Columna"><select aria-label={`Columna de ${nombreVariable(v)}`} value={c ?? (fijo === undefined ? "" : `=${fijo}`)} onChange={(x) => { const y = x.target.value, igual = y.startsWith("="); poner({ ...previa, columnas: { ...previa.columnas, [v.id]: y === "" || igual ? undefined : Number(y) }, fijos: { ...previa.fijos, [v.id]: igual ? y.slice(1) : undefined } }); }}><option value="">Sin columna</option>{cab.map((n, j) => n && <option key={j} value={j}>{n}</option>)}{v.clase === "opciones" && <optgroup label="Igual en todo el archivo">{v.opciones.map((o) => <option key={o.valor} value={`=${o.valor}`}>{o.rotulo}</option>)}</optgroup>}</select>{fijo !== undefined && previa.porArchivo[v.id] === fijo && <small>Propuesta por el nombre o el título del archivo</small>}{por && por.columna === c && <small>Propuesta por {por.por === "nombre" ? "el nombre" : "el contenido"}</small>}</td>
+          <td data-r="Columna"><select aria-label={`Columna de ${nombreVariable(v)}`} value={c ?? (fijo === undefined ? "" : `=${fijo}`)} onChange={(x) => { const y = x.target.value, igual = y.startsWith("="); poner({ ...previa, columnas: { ...previa.columnas, [v.id]: y === "" || igual ? undefined : Number(y) }, fijos: { ...previa.fijos, [v.id]: igual ? y.slice(1) : undefined } }); }}><option value="">Sin columna</option>{cab.map((n, j) => n && <option key={j} value={j}>{n}</option>)}{v.clase === "opciones" && <optgroup label="Igual en todo el archivo">{v.opciones.map((o) => <option key={o.valor} value={`=${o.valor}`}>{o.rotulo}</option>)}</optgroup>}</select>{fijo !== undefined && previa.porArchivo[v.id] === fijo && <small>Propuesta por el nombre o el título del archivo</small>}{por && por.columna === c && <small>Propuesta por {{ nombre: "el nombre", parecido: "un nombre parecido", contenido: "el contenido" }[por.por]}</small>}</td>
           <td data-r="Valores">{fijo !== undefined ? "Igual en todo el archivo" : c === undefined ? <span className="apagado">Ninguno</span> : ejemplos(c)}{personales(v, c) && <small className="tono--medio">Posible dato personal: {personales(v, c)}</small>}</td></tr>; })}
       </tbody></table>
       {reemplazo && !falta && <Cambios r={reemplazo.resumen} />}

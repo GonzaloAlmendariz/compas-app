@@ -1,0 +1,30 @@
+// Hojas como las que llegan: bloques por región, dos niveles de encabezado, LibreOffice y nombres parecidos.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { JSDOM } from "jsdom";
+globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
+import { strToU8, zipSync } from "fflate";
+import { emparejar } from "../src/datos/fuentes.js";
+import { DE_BLOQUE, filaDeEncabezado, nombresDe, tablaDesde } from "../src/datos/hojas.js";
+import { leerArchivo } from "../src/datos/kobo.js";
+import { ESTUDIO_EJEMPLO as E } from "../src/ejemplo/estudio.js";
+
+const FILAS = [["Programa de agua, consolidado"], [], ["N°", "Hogar", "", "Consumo"], ["", "Código", "Integrantes", "Litros", "Tratamiento"], ["REGIÓN RIBERA"], [1, "H-021", 3, 40, "Hierve"], [2, "H-022", 4, "60 lts", "Clora"], ["Subtotal", "", 7, 100], ["Región: Ladera"], [3, "H-023", 5, 50, "No"], [4, "H-024", "", "", ""], ["TOTAL", "", 12, 150], [], ["Fuente: elaboración propia del programa"]];
+test("hojas: el título de cada bloque pasa a una columna", () => {
+  const i = filaDeEncabezado(E, FILAS), t = tablaDesde({ nombre: "x", filas: FILAS }, i, { nombres: nombresDe(E) }); assert.equal(i, 3);
+  assert.deepEqual(t.filas.map((f) => [f[1], f.at(-1)]), [["Código", DE_BLOQUE], ["H-021", "RIBERA"], ["H-022", "RIBERA"], ["H-023", "Ladera"], ["H-024", "Ladera"]]); assert.equal(t.bloques, 2);
+  const c = emparejar(E, t); assert.equal(c.h_region.columna, 5); assert.deepEqual([c.h_litros, c.h_tratamiento].map((x) => [x.columna, x.por]), [[3, "parecido"], [4, "parecido"]]);
+});
+test("hojas: una fila con solo el nombre del caso no es un título si esa columna guarda nombres", () => {
+  const t = tablaDesde({ nombre: "x", filas: [["Escuela", "Alumnos", "Agua"], ["San Martín"], ["Los Pinos", 30, "Sí"], ["El Molino", 25, "No"]] }, 0); assert.equal(t.bloques, undefined); assert.equal(t.filas.length, 4);
+});
+test("hojas: con dos niveles, los encabezados repetidos llevan el de arriba", () => {
+  const t = tablaDesde({ nombre: "x", filas: [["", "Alumnos", "", "Docentes", ""], ["Código", "Hombres", "Mujeres", "Hombres", "Mujeres"], ["E-1", 1, 2, 3, 4], ["E-2", 1, 2, 3, 4]] }, 1);
+  assert.deepEqual(t.filas[0], ["Código", "Alumnos, Hombres", "Alumnos, Mujeres", "Docentes, Hombres", "Docentes, Mujeres"]);
+});
+test("hojas: lee un archivo de LibreOffice con celdas repetidas, combinadas, fechas y errores", () => {
+  const c = (x, a = "") => `<t:table-cell ${a}>${x === "" ? "" : `<p>${x}</p>`}</t:table-cell>`;
+  const xml = `<d xmlns:t="urn:t" xmlns:o="urn:o"><o:spreadsheet><t:table t:name="Hoja1"><t:table-row>${c("Región")}${c("Código")}${c("Fecha")}${c("Litros")}</t:table-row><t:table-row>${c("Ribera", 't:number-rows-spanned="2"')}${c("H-001")}${c("01/03/26", 'o:value-type="date" o:date-value="2026-03-01T00:00:00"')}${c("40,5", 'o:value-type="float" o:value="40.5"')}${c("", 't:number-columns-repeated="16380"')}</t:table-row><t:table-row><t:covered-table-cell/>${c("H-002")}${c("")}${c("#DIV/0!")}</t:table-row><t:table-row t:number-rows-repeated="1048570">${c("", 't:number-columns-repeated="16384"')}</t:table-row></t:table></o:spreadsheet></d>`;
+  assert.deepEqual(leerArchivo("a.ods", zipSync({ "content.xml": strToU8(xml) })), [{ nombre: "Hoja1", filas: [["Región", "Código", "Fecha", "Litros"], ["Ribera", "H-001", "2026-03-01", 40.5], ["Ribera", "H-002"]] }]);
+  assert.throws(() => leerArchivo("a.ods", new Uint8Array([1, 2, 3])), /LibreOffice/);
+});

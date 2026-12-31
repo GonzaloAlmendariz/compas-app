@@ -78,6 +78,8 @@ La comparación entre mediciones se ve por grupo o por cualquier cruce. Cada reg
 
 Notas (`dominio/medicion/notas.js`): junto a cada indicador se registra lo que dijo un grupo focal, una entrevista o un documento. Cada nota lleva su fuente y dice si explica la cifra, coincide con ella o la contradice. No cambia el cálculo. Sale en la hoja "notas" del expediente, sin los datos personales encontrados.
 
+Hojas desordenadas (`datos/hojas.js`): se leen `.xlsx`, `.ods` y `.csv`. La tabla se busca bajo los títulos, se omiten totales y notas, varias hojas iguales se ofrecen unidas, y un reporte por bloques, con "REGIÓN RIBERA" en una fila sola y sus registros debajo, pasa ese título a una columna. Con dos niveles de encabezado, dos columnas del mismo nombre se distinguen por el de arriba. Una columna se propone por su nombre, por un nombre parecido ("Litros por día" y "Litros al día") o por su contenido, y la persona la confirma.
+
 Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca.
 
 Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Entregas se une con "Unir otra copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto.
