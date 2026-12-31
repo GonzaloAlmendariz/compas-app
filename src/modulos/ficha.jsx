@@ -1,7 +1,9 @@
-import { ArrowDown, ArrowUp, Check, Download, FileSpreadsheet, FolderOpen, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Download, FileSpreadsheet, FolderOpen, Plus, Printer, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { avisar, calculo as calcular, cambiar, useEstado } from "../estado/tienda.js";
-import { fichaDesdeTabla, formularioDeFicha, hojasDeLaFicha } from "../datos/ficha-hojas.js";
+import { fichasParaLlenar, fichaDesdeTabla, formularioDeFicha, hojasDeLaFicha } from "../datos/ficha-hojas.js";
+import { comprimir } from "../datos/comprimir.js";
+import { escribirCuestionario } from "../datos/cuestionario-docx.js";
 import { leerArchivo } from "../datos/kobo.js";
 import { fichaDesdeXlsform } from "../datos/xlsform.js";
 import { escribirXlsx } from "../datos/xlsx.js";
@@ -47,6 +49,10 @@ export function Ficha() {
     } catch (e) { avisar(e instanceof SyntaxError ? "El archivo no es una ficha válida" : e.message); }
   };
 
+  const paraLlenar = () => {
+    const l = fichasParaLlenar(ficha).map(([t, c]) => [`ficha-para-llenar-${idDesde(t || ficha.nombre)}.docx`, escribirCuestionario(c, { hoy: hoyIso(), aspecto: trabajo.informeFicha?.aspecto, ejemplo: ficha.ejemplo, tipo: `Ficha de evaluación${t && `. ${nombresDe(ficha).tipo}: ${t}`}` })]);
+    if (l.length > 1) bajar(`fichas-para-llenar-${nombre}.zip`, comprimir(l), "application/zip"); else bajar(...l[0], "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+  };
   return (
     <div className={cx("vista vista--lista vista--ficha", s && "con-panel")}>
       <div className="vista__principal">
@@ -54,6 +60,7 @@ export function Ficha() {
           <input ref={archivo} type="file" accept=".json,.xlsx,.ods,.csv" hidden aria-label="Archivo de ficha" onChange={(e) => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; }} />
           <Boton icono={FolderOpen} onClick={() => archivo.current.click()}>Abrir ficha o XLSForm</Boton>
           <Boton icono={FileSpreadsheet} motivo={errores.length ? "La ficha tiene errores" : ""} onClick={() => bajar(`formulario-${nombre}.xlsx`, escribirXlsx(formularioDeFicha(ficha, hoyIso())))}>Formulario para Kobo</Boton>
+          <Boton icono={Printer} motivo={errores.length ? "La ficha tiene errores" : ""} onClick={() => paraLlenar()}>Ficha para llenar a mano</Boton>
           <Boton icono={Download} onClick={() => bajar(`ficha-${nombre}.xlsx`, escribirXlsx(hojasDeLaFicha(ficha)))}>Descargar ficha</Boton>
         </Encabezado>
         <div className="desplaza">

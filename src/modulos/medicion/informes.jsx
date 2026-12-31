@@ -1,6 +1,7 @@
 import { porResolver } from "../../dominio/medicion/ordenar.js";
-import { Download, Printer } from "lucide-react";
+import { Download, FolderDown, Printer } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { comprimir } from "../../datos/comprimir.js";
 import { escribirInforme, escribirResumen } from "../../datos/docx.js";
 import { escribirLectura } from "../../datos/lectura-html.js";
 import { escribirPresentacion } from "../../datos/pptx.js";
@@ -64,7 +65,11 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
   const comentar = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, comentarios: { ...x.informe?.comentarios, [id]: texto } } })), crudo = (id) => e.informe?.comentarios?.[id] ?? (e.indicadores[0]?.id === id ? e.informe?.textos?.comentario : "") ?? "";
   const anotar = (id = archivo) => cambiarEstudio((x) => ({ informe: registrarInforme(x, id, hoy) }));
   const imprimir = () => { anotar("impreso"); setTimeout(() => globalThis.print()); }, pagina = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html"); anotar("impreso"); };
-  const descargar = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.${a.ext}`, a.escribir(m, hoy), a.tipo ? `application/${a.tipo}` : "text/html"); anotar(); };
+  const nombreDe = (x) => `${x.archivo}-${idDesde(e.nombre)}-${hoy}.${x.ext}`, descargar = () => { bajar(nombreDe(a), a.escribir(m, hoy), a.tipo ? `application/${a.tipo}` : "text/html"); anotar(); };
+  const ids = Object.keys(ARCHIVOS), todos = () => {
+    bajar(`informes-${idDesde(e.nombre)}-${hoy}.zip`, comprimir(ids.map((id) => [nombreDe(ARCHIVOS[id]), ARCHIVOS[id].escribir(informe(e, orden, hoy, partesFuera(e, id)), hoy)])), "application/zip");
+    cambiarEstudio((x) => ({ informe: ids.reduce((y, id) => ({ ...y, informe: registrarInforme(y, id, hoy) }), x).informe }));
+  };
   return (
     <div className="dos-columnas informes">
       <section className="bloque informes__previa">
@@ -80,6 +85,9 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
             {archivo === "word" && <>{!enVisor() && <Boton icono={Printer} onClick={imprimir}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={pagina}>Descargar página para imprimir</Boton></>}</div>
           {hechos.map(({ id, rotulo, fecha: dia, cambios }) => <div key={id} className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>{rotulo}: {fecha(dia)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("l") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>)}
         </section>
+        <section className="bloque"><div className="bloque__titulo"><h2>Todos los informes</h2></div>
+          <ul className="informes__estado">{ids.map((id) => { const x = e.informe?.[id], cambios = x ? cambiosDesdeInforme(e, id) : []; return <li key={id}><span>{ARCHIVOS[id].nombre}</span>{x ? <Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /> : <span className="apagado">Sin descargar</span>}</li>; })}</ul>
+          <Boton icono={FolderDown} onClick={todos}>Descargar los {ids.length} en un .zip</Boton></section>
         {posibles.length > 1 && <section className="bloque"><fieldset className="casillas"><legend>Indicadores incluidos</legend>{posibles.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={van.includes(i.id)} disabled={van.length === 1 && van[0] === i.id} title={van.length === 1 && van[0] === i.id ? "El informe necesita al menos un indicador" : undefined} onChange={(x) => incluir(i.id, x.target.checked)} />{nombreIndicador(i)}</label>)}</fieldset></section>}
         {partes.length > 0 && <section className="bloque"><fieldset className="casillas"><legend>Partes incluidas</legend>{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}</fieldset></section>}
         <section className="bloque informes__textos">

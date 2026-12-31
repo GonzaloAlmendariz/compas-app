@@ -262,3 +262,8 @@ test("informe: panorama de los indicadores por cruce, con las cifras de cada uno
   assert.equal(m.panorama.length, 3); const sin = informe(e, ordenar(e), HOY, ["panorama"]), solo = informe(e, ordenar(e), HOY, ["cruces"]); assert.equal(sin.panorama.length, 0); assert.equal(sin.indicadores[0].cruces.length, 3); assert.equal(solo.panorama.length, 3); assert.equal(solo.indicadores[0].cruces.length, 0);
   assert.match(escribirLectura(m, HOY), /Todos los indicadores, cierre/); assert.doesNotMatch(escribirLectura(sin, HOY), /Todos los indicadores/);
 });
+test("informe: los cinco archivos juntos, cada uno con sus partes, y todos quedan vigentes", async () => {
+  const a = await abrirApp({ hash: "#entregas-informes" }), estados = () => [...a.d.querySelectorAll(".informes__estado li")].map((x) => x.lastChild.textContent.trim()); assert.deepEqual(estados(), Array(5).fill("Sin descargar"));
+  await a.pulsar("Descargar los 5 en un .zip"); const z = a.descargas.at(-1); assert.match(z.nombre, /^informes-.*\.zip$/); assert.deepEqual(estados(), Array(5).fill("Vigente"));
+  await a.escribir("Objetivos", "Un objetivo"); assert.deepEqual(estados(), ["Desactualizado", ...Array(4).fill("Vigente")]); assert.deepEqual(a.errores, []); a.w.close(); // los objetivos solo van en el informe
+});

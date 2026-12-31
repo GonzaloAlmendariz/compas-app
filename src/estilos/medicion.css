@@ -20,6 +20,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .bloque--fuente p { font-size: var(--t-apoyo); }
 
 .rejilla--pares { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.informes__estado { display: grid; margin: 0; padding: 0; list-style: none; } .informes__estado li { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); min-height: 36px; } .informes__estado li + li { border-top: 1px solid var(--linea); }
 .vigencia { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-2) var(--e-3); font-size: var(--t-apoyo); color: var(--tinta-2); }
 
 /* Ayuda ofrecida una sola vez, unida a su botón */

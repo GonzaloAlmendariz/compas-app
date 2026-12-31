@@ -1,6 +1,7 @@
 // Informe consolidado y presentación de la evaluación con ficha: vista previa, textos del equipo y descarga.
-import { Download, Printer } from "lucide-react";
+import { Download, FolderDown, Printer } from "lucide-react";
 import { useMemo, useRef } from "react";
+import { comprimir } from "../datos/comprimir.js";
 import { colorLegible, urlDeLogo } from "../datos/aspecto.js";
 import { barrasDeCriterios, barrasDelConsolidado, cifrasDelConsolidado, escribirConsolidado, NOTAS, piezasDelCambio, piezasDelPlan, tablasDelConsolidado, porTipo, porRegion, columnaTipo } from "../datos/consolidado-docx.js";
 import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../datos/consolidado-pptx.js";
@@ -85,7 +86,8 @@ export function InformesFicha({ calculo, ir }) {
             {puestos && <Boton tipo="enlace" onClick={quitarFiltros}>Quitar filtros</Boton>}
             {faltan.length > 0 && <p className="apagado">{cual === "word" ? `Sin texto de ${enLista(faltan)}. En el archivo queda señalado como pendiente.` : cual === "lectura" ? `Sin texto de ${enLista(faltan)}. La página omite ${faltan.length === 1 ? "esa parte" : "esas partes"}.` : `Sin texto de ${enLista(faltan)}. La presentación omite ${faltan.length === 1 ? "esa lámina" : "esas láminas"}.`}</p>}
             <div className="botones"><Boton tipo="principal" icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.${a.ext}`, a.escribir(m, hoy), a.tipo)}>{a.boton}</Boton>
-              {cual === "word" && <>{!enVisor() && <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html")}>Descargar página para imprimir</Boton></>}</div>
+              {cual === "word" && <>{!enVisor() && <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html")}>Descargar página para imprimir</Boton></>}
+              <Boton icono={FolderDown} onClick={() => bajar(`informes-evaluacion-${hoy}.zip`, comprimir(Object.values(ARCHIVOS).map((x) => [`${x.archivo}-${hoy}.${x.ext}`, x.escribir(m, hoy)])), "application/zip")}>Descargar los {Object.keys(ARCHIVOS).length} en un .zip</Boton></div>
           </section>
           <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Textos del equipo</h2></div>
             {TEXTOS_FICHA.filter((t) => a.textos.includes(t.id)).map((t) => <Campo key={t.id} rotulo={t.nombre} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : undefined}><textarea rows={4} value={textos[t.id] ?? ""} onChange={(x) => poner("textos", { [t.id]: x.target.value })} /></Campo>)}</section>

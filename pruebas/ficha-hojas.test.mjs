@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
-import { fichaDesdeTabla, formularioDeFicha, hojasDeLaFicha, leerRespuestas } from "../src/datos/ficha-hojas.js";
+import { cuestionarioDeFicha, fichasParaLlenar, fichaDesdeTabla, formularioDeFicha, hojasDeLaFicha, leerRespuestas } from "../src/datos/ficha-hojas.js";
+import { escribirCuestionario } from "../src/datos/cuestionario-docx.js";
 import { interpretar } from "../src/datos/kobo.js";
 import { fichaDesdeXlsform } from "../src/datos/xlsform.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
@@ -56,4 +57,14 @@ test("nombres propios de la ficha: el lugar y el tipo salen así en el formulari
   assert.deepEqual(formularioDeFicha(f, HOY)[0].filas.filter((x) => /^(region|tipo_produccion)$/.test(x[1])).map((x) => x[2]), ["UGEL", "Nivel educativo"]); assert.deepEqual(hojasDeResultados(p, f)[0].filas[0].slice(2, 4), ["UGEL", "Nivel educativo"]);
   const word = strFromU8(unzipSync(escribirConsolidado(m, HOY))["word/document.xml"]).replace(/<[^>]+>/g, "|"), html = escribirLecturaFicha(m, HOY); assert.match(word, /Resultados por UGEL/); assert.match(word, /Resultados por nivel educativo/); assert.doesNotMatch(word + html, /Región|región|Tipo de producción/);
   const a = await abrirApp({ hash: "#ficha" }); await a.pulsar(/^Columnas de identificación/); await a.escribir("Nombre del lugar", "Distrito"); await a.pulsar("Aplicar"); await a.pulsar("Regiones"); assert.match(a.texto("main"), /Resultados por distrito/); assert.deepEqual(a.errores, []);
+});
+test("ficha para llenar a mano: todos los criterios, numerados, con su condición y sin puntos", async () => {
+  const c = cuestionarioDeFicha(F), q = c.bloques.flatMap((b) => b.preguntas); assert.deepEqual(q.map((x) => x.n), q.map((_, i) => i + 1)); assert.equal(q.length, criteriosDe(F).length + 2); // más región y tipo
+  assert.equal(c.bloques[0].seccion, "Identificación"); assert.equal(c.bloques.find((b) => b.seccion === "Suelo y agua").cuando, 'Solo si la respuesta 2 es "Agrícola"'); assert.equal(c.bloques.find((b) => b.seccion === "Compromiso y visita").cuando, "");
+  assert.deepEqual((({ cifras, decimales, unidad, regla }) => [cifras, decimales, unidad, regla])(q.find((x) => /metros separan/.test(x.texto))), [2, true, "m", "De 0 a 50"]); assert.doesNotMatch(JSON.stringify(c), /punto|critic|falla/);
+  const cada = fichasParaLlenar(F); assert.deepEqual(cada.map(([t]) => t), ["Agrícola", "Pecuaria", "Transformación"]); // cada tipo lleva las secciones de todos y las suyas, sin condiciones
+  cada.forEach(([, x], i) => { const t = F.catalogos.tipo[i].valor, van = F.secciones.filter((s) => !s.tipos.length || s.tipos.includes(t)); assert.deepEqual(x.bloques.slice(1).map((b) => [b.seccion, b.cuando]), van.map((s) => [s.nombre, ""])); assert.equal(x.bloques[0].preguntas.length, 1); });
+  const una = structuredClone(F); una.catalogos.tipo = una.catalogos.tipo.slice(0, 1); una.catalogos.region = []; const u = cuestionarioDeFicha(una); assert.ok(u.bloques.every((b) => !b.cuando && b.seccion !== "Identificación")); assert.deepEqual(u.inicio.map((x) => x.texto), ["Código", "Nombre", "Región", "Fecha de la evaluación"]); assert.deepEqual(fichasParaLlenar(una).map(([t]) => t), [""]);
+  const x = strFromU8(unzipSync(escribirCuestionario(c, { hoy: "2026-12-31", tipo: "Ficha de evaluación" }))["word/document.xml"]); for (const t of ["Ficha de evaluación", "¿Rota sus cultivos?", "No aplica"]) assert.ok(x.includes(t), t); assert.ok(!x.includes("Cuestionario"));
+  const a = await abrirApp({ hash: "#ficha" }); await a.pulsar("Ficha para llenar a mano"); assert.match(a.descargas.at(-1).nombre, /^fichas-para-llenar-.*\.zip$/); assert.deepEqual(a.errores, []); a.w.close();
 });
