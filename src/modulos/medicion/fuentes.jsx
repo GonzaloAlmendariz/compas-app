@@ -16,6 +16,7 @@ import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
 import { Lote } from "./lote.jsx";
+import { Recibidas, leerEntregas } from "./recibidas.jsx";
 import { Pedidos } from "./pedidos.jsx";
 import { alCargar, conIntegrantes, conParte, conParteDe, conTabla, dePedido, leerLote, leerPrevia } from "./previa.js";
 import { NuevaTranscripcion, Transcripcion } from "./transcripcion.jsx";
@@ -28,10 +29,11 @@ export function Fuentes(p) {
 }
 
 function Lista({ estudio: e, orden, rev, ir }) {
-  const entrada = useRef(null), actual = useRef(undefined), [previa, poner] = useSesion("fuentes.previa", null), [lote, ponerLote] = useSesion("fuentes.lote", []), [error, ponerError] = useState(""), [encima, ponerEncima] = useState(false), [nueva, transcribir] = useState(false);
-  const abrir = async (archivos, reemplaza) => {
-    const [f] = archivos; if (!f) return;
-    ponerError(""); poner(null); ponerLote([]);
+  const entrada = useRef(null), actual = useRef(undefined), [previa, poner] = useSesion("fuentes.previa", null), [lote, ponerLote] = useSesion("fuentes.lote", []), [error, ponerError] = useState(""), [entregas, ponerEntregas] = useState([]), [encima, ponerEncima] = useState(false), [nueva, transcribir] = useState(false);
+  const abrir = async (todos, reemplaza) => {
+    if (!todos.length) return;
+    ponerError(""); poner(null); ponerLote([]); ponerEntregas(await leerEntregas(e, todos.filter((x) => /\.json$/i.test(x.name))));
+    const archivos = todos.filter((x) => !/\.json$/i.test(x.name)), [f] = archivos; if (!f) return;
     if (archivos.length > 1) return ponerLote(await leerLote(e, archivos));
     try { poner(await leerPrevia(e, f, reemplaza)); }
     catch (x) { ponerError(`${f.name}: ${x.message}.`); }
@@ -52,11 +54,7 @@ function Lista({ estudio: e, orden, rev, ir }) {
     if (otra) { if (previa.delLote !== undefined) ponerLote(lote.filter((_, k) => k !== previa.delLote)); return poner({ ...conParte({ ...e, ...cambio }, { ...previa, hechas, pedido: "", delLote: undefined }, { ...previa.corte, valor: otra }), columnas: previa.columnas, fijos: previa.fijos }); }
     terminar();
   };
-  const reemplazo = useMemo(() => {
-    const f = previa?.reemplaza && e.fuentes.find((x) => x.id === previa.reemplaza); if (!f) return null;
-    return { f, ...actualizarFuente(e, f, armarFuente(e, { ...conIntegrantes(e, previa), nombre: f.nombre, cargada: hoyIso() })) };
-  }, [e, previa]);
-  const actualizar = () => { const { fuentes, valores, repetidos, f } = reemplazo, cambio = { fuentes, valores, repetidos }; cambiarEstudio(cambio, `"${f.nombre}" actualizada con ${previa.archivo}`); terminar(); };
+  const { reemplazo, actualizar } = useReemplazo(e, previa, () => terminar());
   const decididas = (f) => Object.keys(e.valores).filter((k) => k.split("|")[1] === f.id).length + Object.values(e.repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length;
   const quitar = (f) => cambiarEstudio((x) => ({
     fuentes: x.fuentes.filter((y) => y.id !== f.id), valores: Object.fromEntries(Object.entries(x.valores).filter(([k]) => k.split("|")[1] !== f.id)), repetidos: Object.fromEntries(Object.entries(x.repetidos).filter(([, d]) => !d.registro.startsWith(`${f.id}:`))),
@@ -73,12 +71,13 @@ function Lista({ estudio: e, orden, rev, ir }) {
       <Encabezado titulo="Fuentes" detalle={`${contar(e.fuentes.length, "fuente", "fuentes")}${pedidos.some((x) => x.estado !== "recibida") ? `, ${pedidos.filter((x) => x.estado !== "recibida").length} por recibir` : ""}`} />
       <section className="bloque">
         <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir([...x.dataTransfer.files]); }}>
-          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />
+          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.json" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />
           <Boton tipo={previa ? "borde" : "principal"} icono={FileUp} onClick={() => elegir()}>Elegir archivos</Boton><Boton icono={Keyboard} onClick={() => transcribir(true)}>Transcribir documentos</Boton>
-          <p>Plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
+          <p>Entregas y plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
         </div>
         {nueva && <NuevaTranscripcion e={e} libres={pedidos.filter((x) => x.estado !== "recibida")} ir={ir} cerrar={() => transcribir(false)} />}
         {error && <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p></div></div>}
+        {entregas.length > 0 && <Recibidas e={e} entregas={entregas} poner={ponerEntregas} />}
         {!previa && lote.length > 0 && <Lote e={e} lote={lote} poner={ponerLote} cargar={cargarLote} revisar={(k) => poner({ ...lote[k].previa, delLote: k })} cerrar={() => ponerLote([])} />}
         {previa && <Previa e={e} previa={previa} poner={poner} cargar={cargar} reemplazo={reemplazo} actualizar={actualizar} pedidos={pedidos} cancelar={() => poner(null)} />}
       </section>
@@ -103,6 +102,16 @@ function Lista({ estudio: e, orden, rev, ir }) {
   );
 }
 
+/** Lo que cambia si el archivo leído reemplaza a una fuente ya cargada. */
+export function useReemplazo(e, previa, terminar) {
+  const reemplazo = useMemo(() => {
+    const f = previa?.reemplaza && e.fuentes.find((x) => x.id === previa.reemplaza); if (!f) return null;
+    return { f, ...actualizarFuente(e, f, armarFuente(e, { ...conIntegrantes(e, previa), nombre: f.nombre, cargada: hoyIso() })) };
+  }, [e, previa]);
+  const actualizar = () => { const { fuentes, valores, repetidos, f } = reemplazo, cambio = { fuentes, valores, repetidos }; cambiarEstudio(cambio, `"${f.nombre}" actualizada con ${previa.archivo}`); terminar(); };
+  return { reemplazo, actualizar };
+}
+
 /** Si cada pregunta de un indicador se hizo igual que en el estándar, y qué opciones faltaban. De eso depende comparar dos mediciones. */
 function Equivalencia({ f, preguntas, poner }) {
   return (
@@ -117,7 +126,8 @@ function Equivalencia({ f, preguntas, poner }) {
   );
 }
 
-function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cancelar }) {
+/** externo: en la página de entrega, la fuente y la medición ya vienen decididas. */
+export function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cancelar, externo }) {
   const lista = useMemo(() => conIntegrantes(e, previa), [e, previa]), cab = previa.hoja.filas[0].map(limpio), ejemplos = (c) => [...new Set(lista.hoja.filas.slice(1, 60).map((f) => limpio(f[c])).filter(Boolean))].slice(0, 4).join(", ");
   const personales = (v, c) => (c === undefined ? "" : clasesEn(v, lista.hoja.filas.slice(1, 201).map((f) => f[c])).map((x) => CLASES[x].toLowerCase().replace("posible ", "")).join(", "));
   const caja = useRef(null);
@@ -132,7 +142,7 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, canc
   return (
     <div className="previa" ref={caja} tabIndex={-1} role="region" aria-label="Vista previa de la fuente">
       <h3>{reemplazo ? `Actualizar "${reemplazo.f.nombre}"` : previa.archivo}</h3><p>{reemplazo && `${previa.archivo}, `}{contar(lista.hoja.filas.length - 1, "registro", "registros")}.{sinAceptar > 0 && ` ${contar(sinAceptar, "persona no aceptó participar y su registro", "personas no aceptaron participar y sus registros")} no ${sinAceptar === 1 ? "entra" : "entran"}.`} Solo se guardan las columnas emparejadas.{!reemplazo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`}</p>
-      {!reemplazo && <div className="rejilla rejilla--justa">
+      {!reemplazo && !externo && <div className="rejilla rejilla--justa">
         {libres.length > 0 && <Campo rotulo="Fuente prevista" nota={previa.propuesto && previa.propuesto === previa.pedido ? "Propuesta por el nombre del archivo" : undefined}><select value={previa.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner(conParteDe(q, { ...previa, propuesto: "", pedido: "", ...(q && dePedido(q)) })); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}{q.responsable && `, ${q.responsable}`}</option>)}</select></Campo>}
         <Campo rotulo="Nombre de la fuente"><input type="text" value={previa.nombre} onChange={(x) => poner({ ...previa, nombre: x.target.value })} /></Campo>
         <Campo rotulo="Medición de la fuente" nota={deMedicion}><select value={previa.medicion} onChange={(x) => poner({ ...previa, medicion: x.target.value })}>{!previa.medicion && <option value="">Elegir</option>}{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
@@ -151,8 +161,8 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, canc
       </tbody></table>
       {enUso(e).map((r) => <Integrantes key={r.id} e={e} r={r} previa={previa} t={previa.unir[r.id]} union={lista.tablas.find((x) => x.r.id === r.id)} registros={lista.hoja.filas.length - 1} poner={(t) => poner({ ...previa, unir: { ...previa.unir, [r.id]: t } })} />)}
       {reemplazo && !falta && <Cambios r={reemplazo.resumen} />}
-      <div className="botones">{reemplazo ? <Boton tipo="principal" motivo={falta} onClick={actualizar}>Actualizar fuente</Boton> : <Boton tipo="principal" motivo={falta} onClick={cargar}>{previa.medicion ? `Cargar en ${nombreMedicion(previa.medicion).toLowerCase()}` : "Cargar"}</Boton>}
-        {previa.pedido && reemplazo && <Boton onClick={() => poner({ ...previa, reemplaza: undefined, pedido: "", nombre: `${previa.nombre} 2` })}>Cargar como otra fuente</Boton>}<Boton onClick={cancelar}>{previa.delLote !== undefined ? "Volver a los archivos" : "Cancelar"}</Boton></div>
+      <div className="botones">{reemplazo ? <Boton tipo="principal" motivo={falta} onClick={actualizar}>{externo ? "Reemplazar archivo" : "Actualizar fuente"}</Boton> : <Boton tipo="principal" motivo={falta} onClick={cargar}>{externo ? "Usar este archivo" : previa.medicion ? `Cargar en ${nombreMedicion(previa.medicion).toLowerCase()}` : "Cargar"}</Boton>}
+        {previa.pedido && reemplazo && !externo && <Boton onClick={() => poner({ ...previa, reemplaza: undefined, pedido: "", nombre: `${previa.nombre} 2` })}>Cargar como otra fuente</Boton>}<Boton onClick={cancelar}>{previa.delLote !== undefined ? "Volver a los archivos" : "Cancelar"}</Boton></div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // Estado de la app. El trabajo (ficha, registros, correcciones y decisiones) se guarda solo; lo demás es de la sesión.
 import { useSyncExternalStore } from "react";
-import { abrirGuardado, alCambiarEnOtraPestana, guardar } from "../datos/almacen.js";
+import { abrirGuardado, alCambiarEnOtraPestana, guardar, guardarComo } from "../datos/almacen.js";
+import { encargoAbierto } from "../datos/pagina-entrega.js";
 import { validarFicha } from "../dominio/ficha.js";
 import { asignarPlanes } from "../dominio/mejoras.js";
 import { procesar } from "../dominio/registros.js";
@@ -21,9 +22,12 @@ export const trabajoDeEjemplo = () => ({
 });
 
 const estudioDeEjemplo = () => structuredClone(ESTUDIO_EJEMPLO);
+/** Lo que trae una página de entrega. null en la app completa. */
+export const ENCARGO = encargoAbierto();
+if (ENCARGO) guardarComo(`compas.entrega.${ENCARGO.estudio.sello}.${ENCARGO.estudio.pedidos[0].id}.${ENCARGO.estandar}`);
 const guardado = abrirGuardado();
 let estado = {
-  trabajo: { estudio: estudioDeEjemplo(), ...(guardado ?? trabajoDeEjemplo()) },
+  trabajo: { estudio: ENCARGO?.estudio ?? estudioDeEjemplo(), ...(guardado ?? trabajoDeEjemplo()) },
   junto: null, pila: [], // hasta 25 cambios que se pueden deshacer
   guardado: "si", // si, no: solo cambia al guardar
   aviso: null, // { texto, deshacer }

@@ -1,6 +1,8 @@
 import { Copy, Download, PencilLine, Plus, Trash2 } from "lucide-react";
 import { Fragment, useState } from "react";
 import { hojasDePlantilla } from "../../datos/plantilla.js";
+import { paginaDeEntrega, programaAbierto } from "../../datos/pagina-entrega.js";
+import { paraPagina } from "../../dominio/medicion/encargo.js";
 import { comprimir } from "../../datos/comprimir.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { MEDICIONES, enLista, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
@@ -11,8 +13,10 @@ import { useSesion } from "../../estado/sesion.js";
 import { avisar, cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha } from "../../textos/formatos.js";
 import { Boton, Campo, Resultado } from "../../ui/piezas.jsx";
+import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 
+const ENVIOS = [{ id: "plantilla", nombre: "Plantilla de Excel" }, { id: "pagina", nombre: "Página de entrega" }];
 const TONO = { recibida: "bien", pendiente: "incompleto", vencida: "medio" }, NUEVO = { nombre: "", responsable: "", medicion: "base", limite: "", parte: null, indicadores: null };
 
 /** Se escribe en la misma tabla: con una fuente por región hay que completar muchos. */
@@ -26,14 +30,15 @@ export function Pedidos({ e, orden, pedidos }) {
   const [nuevo, poner] = useSesion("fuentes.pedido", null), [conCasos, marcar] = useState(true), [copiado, copiar] = useState(null);
   const falta = nuevo ? faltaEnPedido(e, nuevo) : "", recibidas = pedidos.filter((p) => p.estado === "recibida").length;
   const editando = nuevo?.id && pedidos.find((p) => p.id === nuevo.id), faltan = pedidos.filter((p) => p.estado !== "recibida"), partes = partesDe(e), listos = completos(e);
-  const archivo = (p) => [`plantilla-${idDesde(p.nombre)}-${p.medicion}.xlsx`, escribirXlsx(hojasDePlantilla(e, p, conCasos ? casosParaPlantilla(e, orden, p.medicion, p.parte) : []))], plantilla = (p) => bajar(...archivo(p));
-  const todas = () => bajar("plantillas-pendientes.zip", comprimir([...faltan.map(archivo), ["mensajes.txt", faltan.map((p) => `${p.nombre}\n\n${mensajeDe(e, p, fecha)}`).join("\n\n----------\n\n")]]), "application/zip");
+  const [envio, elegirEnvio] = useSesion("fuentes.envio", "plantilla", true), pagina = envio === "pagina" && Boolean(programaAbierto()), que = pagina ? "página" : "plantilla";
+  const archivo = (p) => (pagina ? [`entregar-${idDesde(p.nombre)}-${p.medicion}.html`, new TextEncoder().encode(paginaDeEntrega(paraPagina(e, orden, p, conCasos), programaAbierto()))] : [`plantilla-${idDesde(p.nombre)}-${p.medicion}.xlsx`, escribirXlsx(hojasDePlantilla(e, p, conCasos ? casosParaPlantilla(e, orden, p.medicion, p.parte) : []))]), plantilla = (p) => bajar(...archivo(p), pagina ? "text/html" : undefined);
+  const todas = () => bajar(`${que === "página" ? "paginas" : "plantillas"}-pendientes.zip`, comprimir([...faltan.map(archivo), ["mensajes.txt", faltan.map((p) => `${p.nombre}\n\n${mensajeDe(e, p, fecha, pagina)}`).join("\n\n----------\n\n")]]), "application/zip");
   const guardar = () => { const { id, nombre, responsable, medicion, limite, parte, indicadores } = nuevo, limpio = { nombre: nombre.trim(), responsable: responsable.trim(), medicion, limite, parte, indicadores: indicadores?.length ? indicadores : null }; cambiarEstudio((s) => (id ? cambiarPedido(s, id, limpio) : agregarPedido(s, nuevo)), id ? `"${limpio.nombre}" actualizada` : parte?.cada ? `Fuentes previstas de "${limpio.nombre}" agregadas` : `Fuente prevista: ${limpio.nombre}`); poner(null); };
-  const mensaje = async (p) => { const t = mensajeDe(e, p, fecha); try { await navigator.clipboard.writeText(t); avisar("Mensaje copiado"); copiar(null); } catch { copiar({ id: p.id, texto: t }); } };
+  const mensaje = async (p) => { const t = mensajeDe(e, p, fecha, pagina); try { await navigator.clipboard.writeText(t); avisar("Mensaje copiado"); copiar(null); } catch { copiar({ id: p.id, texto: t }); } };
   return (
     <section className="bloque" aria-label="Fuentes previstas">
       <div className="bloque__titulo bloque__titulo--accion"><div><h2>Fuentes previstas</h2><p>{pedidos.length ? `${recibidas} de ${contar(pedidos.length, "recibida", "recibidas")}` : "Cada responsable recibe una plantilla de Excel con las preguntas del estándar. Al devolverla, sus columnas ya están emparejadas."}</p></div>
-        {!nuevo && <div className="botones">{faltan.length > 1 && <Boton icono={Download} onClick={todas}>Descargar {faltan.length} plantillas</Boton>}<Boton icono={Plus} onClick={() => poner(NUEVO)}>Agregar fuente prevista</Boton></div>}</div>
+        {!nuevo && <div className="botones">{faltan.length > 1 && <Boton icono={Download} onClick={todas}>Descargar {faltan.length} {que}s</Boton>}<Boton icono={Plus} onClick={() => poner(NUEVO)}>Agregar fuente prevista</Boton></div>}</div>
       {nuevo && <form className="pedido-nuevo" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>
         <div className="rejilla rejilla--justa">
           <Campo rotulo="Fuente"><input type="text" autoFocus value={nuevo.nombre} onChange={(x) => poner({ ...nuevo, nombre: x.target.value })} /></Campo>
@@ -50,11 +55,13 @@ export function Pedidos({ e, orden, pedidos }) {
         <table className="tabla tabla--apila tabla--pedidos"><thead><tr><th scope="col">Fuente</th><th scope="col">Responsable</th><th scope="col">Fecha límite</th><th scope="col">Estado</th><th scope="col"><span className="oculto">Acciones</span></th></tr></thead><tbody>
           {pedidos.map((p) => <Fragment key={p.id}><tr><td><b>{p.nombre}</b><small>{[nombreMedicion(p.medicion), cargoEnTexto(e, p)].filter(Boolean).join(". ")}</small></td><td data-r="Responsable">{p.responsable || <Responsable p={p} />}</td><td data-r="Fecha límite">{fecha(p.limite) || <span className="apagado">Sin fecha</span>}</td>
             <td data-r="Estado"><Resultado r={{ tono: TONO[p.estado], nombre: ESTADO_PEDIDO[p.estado] }} />{p.estado === "recibida" && <small>{contar(p.registros, "registro", "registros")}{p.porRevisar > 0 && `, ${p.porRevisar} por revisar`}</small>}</td>
-            <td><div className="botones botones--fila"><Boton icono={Download} className="boton--compacto" aria-label={`Descargar la plantilla de ${p.nombre}`} onClick={() => plantilla(p)}>Plantilla</Boton><Boton icono={Copy} className="boton--compacto" aria-label={`Copiar el mensaje de ${p.nombre}`} onClick={() => mensaje(p)}>Mensaje</Boton><Boton tipo="icono" aria-label={`Editar ${p.nombre}`} title="Editar" onClick={() => poner({ ...NUEVO, ...p })}><PencilLine size={16} aria-hidden /></Boton><Boton tipo="icono" aria-label={`Quitar ${p.nombre} de las previstas`} title="Quitar de las previstas" onClick={() => cambiarEstudio((s) => ({ pedidos: s.pedidos.filter((x) => x.id !== p.id) }), `"${p.nombre}" sale de las previstas`)}><Trash2 size={16} aria-hidden /></Boton></div></td></tr>
+            <td><div className="botones botones--fila"><Boton icono={Download} className="boton--compacto" aria-label={`Descargar la ${que} de ${p.nombre}`} onClick={() => plantilla(p)}>{pagina ? "Página" : "Plantilla"}</Boton><Boton icono={Copy} className="boton--compacto" aria-label={`Copiar el mensaje de ${p.nombre}`} onClick={() => mensaje(p)}>Mensaje</Boton><Boton tipo="icono" aria-label={`Editar ${p.nombre}`} title="Editar" onClick={() => poner({ ...NUEVO, ...p })}><PencilLine size={16} aria-hidden /></Boton><Boton tipo="icono" aria-label={`Quitar ${p.nombre} de las previstas`} title="Quitar de las previstas" onClick={() => cambiarEstudio((s) => ({ pedidos: s.pedidos.filter((x) => x.id !== p.id) }), `"${p.nombre}" sale de las previstas`)}><Trash2 size={16} aria-hidden /></Boton></div></td></tr>
             {copiado?.id === p.id && <tr className="tabla__ancha"><td colSpan={5}><Campo rotulo={`Mensaje de ${p.nombre}`}><textarea readOnly rows={11} value={copiado.texto} onFocus={(x) => x.target.select()} /></Campo></td></tr>}</Fragment>)}
         </tbody></table>
         {sinFuente(e).map((x) => <p key={x.medicion.id} className="falta">Ninguna fuente de {x.medicion.nombre.toLowerCase()} trae {enLista(x.preguntas.map((v) => `"${nombreVariable(v)}"`))}.</p>)}
-        {e.padron.length > 0 && <label className="casilla"><input type="checkbox" checked={conCasos} onChange={(x) => marcar(x.target.checked)} />Escribir en la plantilla los códigos del padrón que faltan en esa medición</label>}
+        {faltan.length > 0 && programaAbierto() && <div className="barra"><span className="apagado">Se envía</span><Segmentado rotulo="Qué se envía al responsable" opciones={ENVIOS} valor={envio} alElegir={elegirEnvio} /></div>}
+        {faltan.length > 0 && <p className="apagado">{pagina ? "Quien ya tiene su información en una hoja la carga en la página, empareja sus columnas, corrige lo que no cumple el estándar y devuelve un archivo. No necesita internet ni una cuenta." : "Quien va a escribir la información la llena en Excel, con listas de respuesta."}</p>}
+        {e.padron.length > 0 && <label className="casilla"><input type="checkbox" checked={conCasos} onChange={(x) => marcar(x.target.checked)} />Escribir en la plantilla de Excel los códigos del padrón que faltan en esa medición</label>}
       </>}
     </section>
   );

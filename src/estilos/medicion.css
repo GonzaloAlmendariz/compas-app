@@ -148,3 +148,6 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   .tabla--mapa td { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--e-3); padding: var(--e-1) var(--e-2) !important; border: 0 !important; border-radius: var(--r-1); } .tabla--mapa td::before { content: attr(data-r); text-align: left; font-size: var(--t-apoyo); color: var(--tinta-2); }
   .tabla--mapa tfoot td small { display: block; } .mapa__celda { padding: var(--e-1) 0; }
 }
+
+/* Página de entrega */
+.guardado--solo { margin-left: auto; } .barra > .apagado { align-self: center; }

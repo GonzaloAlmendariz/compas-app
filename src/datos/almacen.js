@@ -3,14 +3,16 @@ import { CONTROLES } from "../dominio/medicion/control.js";
 import { enRegla } from "../dominio/medicion/reglas.js";
 import { desempacar, empacar } from "./paquete.js";
 // Guardado en este navegador. Una sola clave con todo el trabajo y su número de formato.
-const CLAVE = "compas.trabajo", ANTERIOR = "cotejo.trabajo", ILEGIBLE = "compas.sin-abrir"; // el trabajo guardado con el nombre anterior también se abre
+let CLAVE = "compas.trabajo"; const ANTERIOR = "cotejo.trabajo", ILEGIBLE = "compas.sin-abrir"; // el trabajo guardado con el nombre anterior también se abre
 export const FORMATO = 1;
+/** Una página de entrega guarda aparte: abierta en el mismo equipo no debe tocar el trabajo de la app. */
+export const guardarComo = (clave) => { CLAVE = clave; };
 
 export function abrirGuardado(almacen) {
   let t = null;
   try {
     almacen ??= globalThis.localStorage; // en algunos marcos, solo leerlo ya da error
-    t = almacen.getItem(CLAVE) ?? almacen.getItem(ANTERIOR);
+    t = almacen.getItem(CLAVE) ?? (CLAVE === "compas.trabajo" ? almacen.getItem(ANTERIOR) : null);
     return t ? revisarCopia(JSON.parse(t)) : null;
   } catch {
     if (t) try { almacen.setItem(ILEGIBLE, t); } catch { /* no cabe */ } // el próximo guardado lo reemplazaría
