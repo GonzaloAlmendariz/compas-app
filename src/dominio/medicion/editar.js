@@ -3,10 +3,11 @@ import { conCitas } from "./citas.js";
 import { enListas, proponerLugares, sinLista } from "./listas.js";
 import { partes } from "./especificar.js";
 import { clave, idDesde, limpio } from "../util.js";
-import { esFecha, fechasDe, NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esTotal, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, sale, seccionDe, usos, variableDe } from "./estandar.js";
+import { ORIGENES, esFecha, fechasDe, NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esTotal, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, sale, seccionDe, usos, variableDe } from "./estandar.js";
 import { TIEMPOS, aSerie } from "./fechas.js";
 import { enRegla } from "./reglas.js";
 import { lugarDe } from "./control.js";
+import { registroEn } from "./registro.js";
 
 let serie = 0;
 export const idCondicion = () => `c${Date.now().toString(36)}${serie++}`;
@@ -152,6 +153,15 @@ export const retirarSeccion = (e, id) => ({ secciones: e.secciones.filter((s) =>
 /** Columna de un indicador nuevo: i_1, i_2, la primera sin usar. */
 export const columnaLibre = (usados) => { let n = 1; while (usados.includes(`i_${n}`)) n++; return `i_${n}`; };
 export const indicadorNuevo = (e) => ({ id: columnaLibre([...e.indicadores, ...e.variables].map((x) => x.id)), nombre: "", origen: "Equipo técnico", meta: null, tipo: "porcentaje", une: "todas", cond: [], base: [], num: null, den: null });
+/** Un indicador sin empezar, como el de un estudio nuevo. Deja su lugar al primero que se añade. */
+export const sinContenido = (i) => !i.nombre.trim() && !i.cond.length && !i.base.length && !i.num && !i.den;
+/** Añade los indicadores de una matriz ajena, sin variables todavía. Un estudio nuevo dice "hogar" hasta saber de qué trata: lo dicen los nombres. */
+export function conMatriz(e, lista) {
+  const indicadores = e.indicadores.filter((i) => !sinContenido(i));
+  for (const { nombre, tipo, meta, sentido, definicion } of lista) indicadores.push({ ...indicadorNuevo({ ...e, indicadores }), id: columnaPara({ ...e, indicadores }, nombre), nombre, tipo, meta, origen: ORIGENES[1], ...(sentido && { sentido }), ...(definicion && { definicion }) });
+  const trata = e.uno === "hogar" && e.variables.length === 1 && !e.indicadores.some((i) => !sinContenido(i)) ? registroEn(...lista.map((i) => i.nombre)) : null;
+  return { indicadores, ...trata };
+}
 /** Nombre de columna que sale del nombre de una variable. */
 export const columnaPara = (e, nombre) => { const usados = [...e.variables, ...e.indicadores].map((v) => v.id), id = idDesde(nombre, usados); return NOMBRE.test(id) && !RESERVADOS.test(id) ? id : idDesde(`v ${nombre}`, usados); };
 export function variableNueva(e, clase) {

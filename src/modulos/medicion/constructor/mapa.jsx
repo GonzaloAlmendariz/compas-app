@@ -1,12 +1,14 @@
 // Mapa de relaciones: las variables a la izquierda, los indicadores a la derecha y las líneas que los unen.
 // Se une arrastrando el punto de una variable, o pulsándolo y eligiendo el indicador.
 import { ElegirVariable } from "./elegir.jsx";
-import { CalendarDays, CalendarClock, Calculator, ChevronDown, ChevronRight, CircleDot, Hash, KeyRound, Plus, Search, Sigma, SquareCheck } from "lucide-react";
+import { CalendarDays, CalendarClock, Calculator, ChevronDown, ChevronRight, CircleDot, Hash, KeyRound, ListChecks, Plus, Search, Sigma, SquareCheck } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { esFecha, esTiempo, esNumero, fechasDe, conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { TraerPreguntas, PreguntasLeidas } from "./importar.jsx";
+import { TraerIndicadores } from "./matriz.jsx";
+import { sinContenido } from "../../../dominio/medicion/editar.js";
 import { MODELOS } from "../../../dominio/medicion/modelos.js";
 import { camino, internas, uniones } from "../../../dominio/medicion/dibujo-mapa.js";
 import { seccionesContraidas, vistaDelMapa } from "../../../dominio/medicion/relaciones.js";
@@ -27,11 +29,12 @@ export function NuevaVariable({ e, a, seccion, texto = "Variable", clase = "boto
     {existentes.length > 0 && <><p className="globo__grupo">Traer una pregunta</p><Menu e={e} rotulo="Pregunta del formulario" opciones={existentes.map((v) => ({ id: v.id, nombre: nombreVariable(v) }))} alElegir={(id) => { cerrar(); a.llevar(id, seccion); }} /></>}</>}</Ranura>;
 }
 
-function NuevoIndicador({ a }) {
-  return <Ranura rotulo="Nuevo indicador" vacio={<><Plus size={16} aria-hidden />Indicador</>} clase="boton boton--borde">{(cerrar) => <>
-    <Menu rotulo="Nuevo indicador" opciones={[{ id: "", nombre: "En blanco" }]} alElegir={() => { cerrar(); a.nuevoIndicador(); }} />
+function NuevoIndicador({ e, a }) {
+  const [matriz, traer] = useState(false);
+  return <>{matriz && <TraerIndicadores e={e} alCerrar={() => traer(false)} />}<Ranura rotulo="Nuevo indicador" vacio={<><Plus size={16} aria-hidden />Indicador</>} clase="boton boton--borde">{(cerrar) => <>
+    <Menu rotulo="Nuevo indicador" opciones={[{ id: "", nombre: "En blanco" }, { id: "matriz", nombre: "De una matriz", detalle: "Excel, Word o tabla copiada" }]} alElegir={(id) => { cerrar(); if (id) traer(true); else a.nuevoIndicador(); }} />
     <p className="globo__grupo">Modelos, con sus preguntas</p>
-    <Menu rotulo="Modelos" opciones={MODELOS} alElegir={(id) => { cerrar(); a.modelo(id); }} /></>}</Ranura>;
+    <Menu rotulo="Modelos" opciones={MODELOS} alElegir={(id) => { cerrar(); a.modelo(id); }} /></>}</Ranura></>;
 }
 
 /** Arrastre con ratón o dedo desde una variable. Un toque sin mover queda como clic. */
@@ -145,18 +148,20 @@ export function Mapa({ e, orden, sel, acciones: a }) {
       {arrastre && p && <svg className="mapa__lineas mapa__lineas--encima" aria-hidden><path className="encendida" d={`M${p.left + p.width / 2 - o.left} ${p.top + p.height / 2 - o.top}L${arrastre.x - o.left} ${arrastre.y - o.top}`} /></svg>}
       <div className="mapa__variables" data-ayuda="variables"><header><h2>Variables</h2><NuevaVariable e={e} a={a} /></header><ul>{bloques(e, e.variables.filter(ve)).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>
         {b.seccion && cabeza(b)}{!cerradas.has(b.seccion?.id) && b.variables.map(nodo)}</Fragment>)}</ul></div>
-      <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><NuevoIndicador a={a} /></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul>{!vista && <VariablesSinUso e={e} />}</div>
+      <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><NuevoIndicador e={e} a={a} /></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul>{!vista && <VariablesSinUso e={e} />}</div>
     </div>
-    {sinEmpezar(e) && <Inicio e={e} a={a} />}
+    {e.variables.length === 1 && <Inicio e={e} a={a} />}
   </section>;
 }
 
 /** Un estudio nuevo: solo el código y ningún indicador con contenido. */
-const sinEmpezar = (e) => e.variables.length === 1 && e.indicadores.every((i) => !i.nombre.trim() && !i.cond.length && !i.base.length && !i.num && !i.den);
+const sinEmpezar = (e) => e.variables.length === 1 && e.indicadores.every(sinContenido);
 /** Formas de empezar cuando el mapa está vacío. Se retira con la primera variable. */
 function Inicio({ e, a }) {
-  const [archivo, abrir] = useState(null);
+  const [archivo, abrir] = useState(null), [matriz, traer] = useState(false);
   if (archivo) return <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={() => abrir(null)} />;
-  return <section className="inicio-mapa" aria-labelledby="inicio-mapa"><header><h2 id="inicio-mapa">Indicadores modelo</h2><TraerPreguntas e={e} alLeer={abrir} /></header>
+  // Con los indicadores ya escritos faltan sus preguntas
+  if (!sinEmpezar(e)) return <section className="inicio-mapa" aria-labelledby="inicio-mapa"><header><h2 id="inicio-mapa">Preguntas del formulario</h2><TraerPreguntas e={e} alLeer={abrir} /></header></section>;
+  return <section className="inicio-mapa" aria-labelledby="inicio-mapa"><header><h2 id="inicio-mapa">Indicadores modelo</h2><div className="botones"><Boton icono={ListChecks} onClick={() => traer(true)}>Traer indicadores</Boton><TraerPreguntas e={e} alLeer={abrir} /></div></header>{matriz && <TraerIndicadores e={e} alCerrar={() => traer(false)} />}
     <ul>{MODELOS.map((m) => <li key={m.id}><button type="button" onClick={() => a.modelo(m.id)}><b>{m.nombre}</b><small>{m.detalle}</small></button></li>)}</ul></section>;
 }

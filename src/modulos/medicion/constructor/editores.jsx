@@ -69,6 +69,7 @@ export function EditorIndicador({ e, i, orden, acciones: a }) {
   const poner = (c) => a.indicador(i.id, c, `${Object.keys(c)[0]}:${i.id}`);
   return <div className="editor">
     <Campo rotulo="Indicador"><textarea rows={2} value={i.nombre} placeholder="Nombre del indicador" onChange={(x) => poner({ nombre: x.target.value.replace(/\n/g, " ") })} /></Campo>
+    {i.definicion !== undefined && <Campo rotulo="Datos de la matriz"><textarea rows={3} value={i.definicion} onChange={(x) => poner({ definicion: x.target.value })} /></Campo>}
     <Frase e={e} i={i} acciones={a} />
     <EnSimulados e={e} indicador={i.id} />
     <ResultadoDelIndicador e={e} i={i} orden={orden} />

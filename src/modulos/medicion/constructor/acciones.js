@@ -4,7 +4,7 @@ import { proponerPuntos } from "../../../dominio/medicion/puntos.js";
 import { conLista, proponerLugares } from "../../../dominio/medicion/listas.js";
 import { clave } from "../../../dominio/util.js";
 import { useCallback, useState } from "react";
-import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
+import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, sinContenido, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
 import { cambiarInterior, nombrarPregunta, nombreRepeticion, preguntaNueva, repeticionDe, repeticionNueva, repeticionesDe, resumenesDe } from "../../../dominio/medicion/repeticiones.js";
 import { esFecha, esTiempo, bloqueada, cambiarOpcion, conOpciones, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, soloPesos, sumables, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
@@ -105,7 +105,7 @@ export function useAcciones(e, elegir) {
     nuevoIndicador: () => { const i = indicadorNuevo(e); cambiarEstudio((x) => ({ indicadores: [...x.indicadores, i] }), "Indicador añadido"); elegir({ tipo: "i", id: i.id }); },
     /** Añade un indicador modelo. Un indicador vacío, como el de un estudio nuevo, deja su lugar. */
     modelo: (id) => {
-      const vacio = (i) => !i.nombre.trim() && !i.cond.length && !i.base.length && !i.num && !i.den, x = { ...e, indicadores: e.indicadores.filter((i) => !vacio(i)) }, r = conModelo(x, id);
+      const x = { ...e, indicadores: e.indicadores.filter((i) => !sinContenido(i)) }, r = conModelo(x, id);
       cambiarEstudio(r.cambio, `Indicador añadido${r.nuevas ? `, con ${r.nuevas === 1 ? "1 variable" : `${r.nuevas} variables`}` : ""}`); elegir({ tipo: "i", id: r.id });
     },
     retirarIndicador: (i) => { elegir(null); cambiarEstudio((x) => ({ indicadores: x.indicadores.filter((y) => y.id !== i.id) }), `"${nombreIndicador(i)}" retirado`); },
