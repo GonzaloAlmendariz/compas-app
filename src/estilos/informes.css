@@ -43,3 +43,5 @@
 .plegable > summary h2 { flex: 1; min-width: 0; margin: 0; } .plegable > summary span { color: var(--tinta-2); font-size: var(--t-apoyo); font-weight: 400; text-align: right; }
 .plegable__dentro { display: grid; gap: var(--e-4); margin-top: var(--e-4); }
 .plegable:not([open]) { padding-bottom: var(--e-5); } @media (max-width: 760px) { .plegable:not([open]) { padding-bottom: var(--e-4); } }
+.agrupados { gap: 0; padding-top: var(--e-4); padding-bottom: var(--e-2); } .agrupados__titulo { padding-bottom: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-3); }
+.agrupados > .plegable, .agrupados > .plegable:not([open]) { padding: var(--e-3) 0; border: 0; border-top: 1px solid var(--linea); border-radius: 0; background: none; } .agrupados > .plegable > summary h2 { font-size: var(--t-cuerpo); }

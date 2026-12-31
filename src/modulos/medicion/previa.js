@@ -6,6 +6,7 @@ import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repart
 import { leerArchivo } from "../../datos/kobo.js";
 import { conTablasAlLado } from "../../datos/al-lado.js";
 import { conHojasLargas } from "../../datos/largas.js";
+import { conHojasPorModulo } from "../../datos/por-modulo.js";
 import { conMarcas } from "../../datos/marcas.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { MEDICIONES, medicionDe, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
@@ -39,6 +40,9 @@ export const dePedido = (q) => ({ pedido: q.id, nombre: q.nombre, medicion: q.me
 /** Si el responsable tiene a su cargo una región y el archivo no la trae, el valor vale para todo el archivo. */
 export const conParteDe = (q, p) => (q?.parte && p.columnas[q.parte.variable] === undefined ? { ...p, fijos: { ...p.fijos, [q.parte.variable]: q.parte.valor } } : p);
 
+/** Hojas iguales van una debajo de otra. Si traen preguntas distintas de los mismos casos, se unen por el código. */
+const unir = (e, hojas) => { const l = conHojasUnidas(e, hojas); return l.length > hojas.length ? l : conHojasPorModulo(e, hojas); };
+
 export async function leerPrevia(e, f, reemplaza) {
   const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas) && leerPlantilla(e, hojas), todas = e.fuentes.map((x) => x.medicion);
   const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas.length ? "base" : todas.every((m) => m === todas[0]) ? todas[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza };
@@ -51,7 +55,7 @@ export async function leerPrevia(e, f, reemplaza) {
   }
   const q = reemplaza ? null : pedidoDelArchivo(e, f.name); if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
   hojaPrincipal(hojas); // rechaza un archivo vacío
-  const utiles = conHojasLargas(e, conTablasAlLado(e, conHojasUnidas(e, hojasConDatos(hojas))), (l) => conHojasGiradas(e, l)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
+  const utiles = conHojasLargas(e, conTablasAlLado(e, unir(e, hojasConDatos(hojas))), (l) => conHojasGiradas(e, l)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
   const antes = e.fuentes.find((x) => x.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p.hoja.partes, MEDICIONES);
   if (corte) return conParte(e, p, corte);
   if (reemplaza || q) return p;

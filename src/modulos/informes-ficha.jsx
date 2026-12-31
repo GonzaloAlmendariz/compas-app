@@ -19,7 +19,7 @@ import { resultadosPosibles } from "../dominio/resumen.js";
 import { useSesion } from "../estado/sesion.js";
 import { cambiar, filtrar, useEstado } from "../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../textos/formatos.js";
-import { Boton, Campo, Encabezado, Vacio } from "../ui/piezas.jsx";
+import { Agrupados, Boton, Campo, Encabezado, Vacio } from "../ui/piezas.jsx";
 import { Segmentado } from "../ui/segmentado.jsx";
 import { bajar } from "./descargas.jsx";
 import { Aspecto } from "./medicion/aspecto.jsx";
@@ -109,8 +109,8 @@ export function InformesFicha({ calculo, ir }) {
           </section>
           <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Textos del equipo</h2></div>
             {TEXTOS_FICHA.filter((t) => a.textos.includes(t.id)).map((t) => <CampoConCifras key={t.id} rotulo={t.nombre} filas={4} citas={citas} cifras={todas} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : ""} valor={textos[t.id] ?? ""} alCambiar={(x) => poner("textos", { [t.id]: x })} />)}</section>
-          <Portada portada={informeFicha?.portada} alCambiar={(x) => poner("portada", x)} />
-          <Aspecto deFicha aspecto={aspecto} conLogo alCambiar={(x) => poner("aspecto", x)} />
+          <Agrupados titulo="Formato"><Portada portada={informeFicha?.portada} alCambiar={(x) => poner("portada", x)} />
+          <Aspecto deFicha aspecto={aspecto} conLogo alCambiar={(x) => poner("aspecto", x)} /></Agrupados>
         </div>
       </div>
     </div>

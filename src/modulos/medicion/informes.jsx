@@ -23,7 +23,7 @@ import { useSesion, dejarEnSesion } from "../../estado/sesion.js";
 import { ultimaInformada } from "../../dominio/medicion/informadas.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { fecha, hoyIso } from "../../textos/formatos.js";
-import { Boton, Resultado, Vacio, Plegable } from "../../ui/piezas.jsx";
+import { Agrupados, Boton, Resultado, Vacio, Plegable } from "../../ui/piezas.jsx";
 import { SegmentadoEnGrupos } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 import { enVisor } from "../../datos/descargas.js";
@@ -115,18 +115,22 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
         <Plegable abierto clase="informes__textos" titulo="Textos del equipo" estado={faltan.length ? `${faltan.length === 1 ? "Falta" : "Faltan"} ${faltan.length}` : "Completos"}>
           {TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x) => { const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave = `comentario:${x.id}`; return <CampoConCifras key={clave} citas={citas} cifras={todas} rotulo={m.varias ? `${nombre}: ${x.indicador}` : nombre} nota={personales[clave] ? `Posible dato personal: ${enLista(personales[clave])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : ""} valor={crudo(x.id)} alCambiar={(y) => comentar(x.id, y)} />; }) : [<CampoConCifras key={t.id} rotulo={t.nombre} citas={CON_CITAS.has(t.id) ? citas : undefined} cifras={todas} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : ""} valor={e.informe?.textos?.[t.id] ?? ""} alCambiar={(x) => escribir(t.id, x)} />])}
         </Plegable>
-        <Plegable titulo="Todos los informes" estado={`${ids.filter((id) => e.informe?.[id]).length} de ${ids.length} descargados`}>
+        <Agrupados titulo="Contenido" clase="informes__textos">
+          {archivo !== "seguimiento" && <Recomendaciones estudio={e} personales={personales} />}
+          {["word", "presentacion", "lectura"].includes(archivo) && <Evaluacion estudio={e} conRespuesta citas={citas} cifras={todas} personales={personales} />}
+          {archivo !== "seguimiento" && <Referencias estudio={e} personales={personales} />}
+          {["word", "presentacion"].includes(archivo) && <Imagenes estudio={e} personales={personales} />}
+          {["word", "seguimiento"].includes(archivo) && <Muestra estudio={e} />}
+        </Agrupados>
+        <Agrupados titulo="Formato">
+          {posibles.length > 1 && <Plegable titulo="Indicadores incluidos" estado={`${van.length} de ${posibles.length}`}><fieldset className="casillas" aria-label="Indicadores incluidos">{posibles.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={van.includes(i.id)} disabled={van.length === 1 && van[0] === i.id} title={van.length === 1 && van[0] === i.id ? "El informe necesita al menos un indicador" : undefined} onChange={(x) => incluir(i.id, x.target.checked)} />{nombreIndicador(i)}</label>)}</fieldset></Plegable>}
+          {partes.length > 0 && <Plegable titulo="Partes incluidas" estado={`${partes.filter((p) => !fuera.includes(p.id)).length} de ${partes.length}`}><fieldset className="casillas" aria-label="Partes incluidas">{archivo === "word" && <label className="casilla"><input type="checkbox" checked={Boolean(e.informe?.numerar)} onChange={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, numerar: x.target.checked } }))} />Numerar tablas y gráficos</label>}{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}{archivo === "presentacion" && enTablas(m) && <p className="apagado">Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador.</p>}{archivo === "presentacion" && !enTablas(m) && m.indicadores[0].cruces.some((c) => soloEnTabla(m, c)) && <p className="apagado">Un cruce con más de 12 categorías va solo en la tabla que reúne los indicadores. El informe en Word lo muestra completo.</p>}</fieldset></Plegable>}
+          {archivo !== "seguimiento" && <Portada portada={e.informe?.portada} revisor={e.revisor} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, portada: { ...y.informe?.portada, ...x } } }))} />}
+          <Aspecto aspecto={e.informe?.aspecto ?? {}} conLogo={archivo !== "seguimiento"} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x } } }))} />
+        </Agrupados>
+        <Plegable titulo="Informes descargados" estado={`${ids.filter((id) => e.informe?.[id]).length} de ${ids.length}`}>
           <ul className="informes__estado">{ids.map((id) => { const x = e.informe?.[id], cambios = x ? cambiosDesdeInforme(e, id) : []; return <li key={id}><span>{ARCHIVOS[id].nombre}</span>{x ? <Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /> : <span className="apagado">Sin descargar</span>}</li>; })}</ul>
           <Boton icono={FolderDown} onClick={todos}>Descargar los {ids.length} en un .zip</Boton></Plegable>
-        {posibles.length > 1 && <Plegable titulo="Indicadores incluidos" estado={`${van.length} de ${posibles.length}`}><fieldset className="casillas" aria-label="Indicadores incluidos">{posibles.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={van.includes(i.id)} disabled={van.length === 1 && van[0] === i.id} title={van.length === 1 && van[0] === i.id ? "El informe necesita al menos un indicador" : undefined} onChange={(x) => incluir(i.id, x.target.checked)} />{nombreIndicador(i)}</label>)}</fieldset></Plegable>}
-        {partes.length > 0 && <Plegable titulo="Partes incluidas" estado={`${partes.filter((p) => !fuera.includes(p.id)).length} de ${partes.length}`}><fieldset className="casillas" aria-label="Partes incluidas">{archivo === "word" && <label className="casilla"><input type="checkbox" checked={Boolean(e.informe?.numerar)} onChange={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, numerar: x.target.checked } }))} />Numerar tablas y gráficos</label>}{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}{archivo === "presentacion" && enTablas(m) && <p className="apagado">Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador.</p>}{archivo === "presentacion" && !enTablas(m) && m.indicadores[0].cruces.some((c) => soloEnTabla(m, c)) && <p className="apagado">Un cruce con más de 12 categorías va solo en la tabla que reúne los indicadores. El informe en Word lo muestra completo.</p>}</fieldset></Plegable>}
-        {archivo !== "seguimiento" && <Portada portada={e.informe?.portada} revisor={e.revisor} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, portada: { ...y.informe?.portada, ...x } } }))} />}
-        {["word", "seguimiento"].includes(archivo) && <Muestra estudio={e} />}
-        {["word", "presentacion"].includes(archivo) && <Imagenes estudio={e} personales={personales} />}
-        {archivo !== "seguimiento" && <Recomendaciones estudio={e} personales={personales} />}
-        {archivo !== "seguimiento" && <Referencias estudio={e} personales={personales} />}
-        {["word", "presentacion", "lectura"].includes(archivo) && <Evaluacion estudio={e} conRespuesta citas={citas} cifras={todas} personales={personales} />}
-        <Aspecto aspecto={e.informe?.aspecto ?? {}} conLogo={archivo !== "seguimiento"} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x } } }))} />
       </div>
     </div>
   );
