@@ -13,14 +13,22 @@ const partes = (n) => deSerie(n).split("-").map(Number);
 export const fechaEnTexto = (n) => { if (!Number.isFinite(n)) return ""; const [a, m, d] = partes(n); return `${d} ${MESES[m - 1]} ${a}`; };
 
 const armar = (a, m, d) => aSerie(fechaIso(`${a}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`));
-/** Una fecha como llegó. { n } si se entiende, { propone, motivo } si hay que confirmarla, o null. Día, mes y año van en ese orden. */
-export function leerFecha(crudo) {
+const CON_CIFRAS = /^(\d{1,2})\s*[/.\-\s]\s*(\d{1,2})\s*[/.\-\s]\s*(\d{2}|\d{4})(?:\s+\d{1,2}:.*)?$/;
+/** En qué orden escribe una columna sus fechas: "mes" si alguna solo se entiende con el mes primero, "mezcla" si otra solo con el día, o "". Sin esto, "03/04/2019" en una columna con "03/25/2019" pasaría por el 3 de abril. */
+export function ordenDeFechas(valores) {
+  let mes = false, dia = false;
+  for (const v of valores) { const x = CON_CIFRAS.exec(limpio(v)); if (!x) continue; if (x[1] > 12 && x[2] <= 12) dia = true; if (x[2] > 12 && x[1] <= 12) mes = true; }
+  return mes ? (dia ? "mezcla" : "mes") : "";
+}
+/** Una fecha como llegó. { n } si se entiende, { propone, motivo } si hay que confirmarla, o null. Día, mes y año van en ese orden. @param orden el de su columna, según ordenDeFechas */
+export function leerFecha(crudo, orden = "") {
   const t = limpio(crudo).toLowerCase();
   if (/^\d{4}-\d{2}-\d{2}([t\s].*)?$/.test(t)) { const n = aSerie(fechaIso(t)); return n === null ? null : { n }; }
-  const x = /^(\d{1,2})\s*[/.\-\s]\s*(\d{1,2})\s*[/.\-\s]\s*(\d{2}|\d{4})(?:\s+\d{1,2}:.*)?$/.exec(t), y = /^(\d{1,2})[\s/.\-]*(?:de\s+)?([a-záéíóú]{3,})\.?[\s/.\-]*(?:del?\s+)?(\d{4}|\d{2})$/.exec(t);
+  const x = CON_CIFRAS.exec(t), y = /^(\d{1,2})[\s/.\-]*(?:de\s+)?([a-záéíóú]{3,})\.?[\s/.\-]*(?:del?\s+)?(\d{4}|\d{2})$/.exec(t);
   if (y) { const m = NOMBRES[y[2].normalize("NFD").replace(/\p{M}/gu, "").slice(0, 3)], n = m === undefined ? null : armar(siglo(y[3]), m + 1, y[1]); return n === null ? null : y[3].length === 4 ? { n } : { propone: n, motivo: "El año viene con dos cifras" }; }
   if (!x) return null;
   const n = armar(siglo(x[3]), x[2], x[1]), alReves = n === null ? armar(siglo(x[3]), x[1], x[2]) : null;
+  if (orden && n !== null && x[1] <= 12 && x[1] - x[2]) return orden === "mes" ? { propone: armar(siglo(x[3]), x[1], x[2]), motivo: "En esta columna el mes viene antes que el día" } : { propone: n, motivo: "La columna mezcla fechas con el día primero y con el mes primero" };
   if (n !== null) return x[3].length === 4 ? { n } : { propone: n, motivo: "El año viene con dos cifras" };
   return alReves === null ? null : { propone: alReves, motivo: "El mes viene antes que el día" };
 }

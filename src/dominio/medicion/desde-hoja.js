@@ -5,12 +5,13 @@
 // 3. "S/D", "-" y otras formas de anotar que falta el dato no son una respuesta.
 // 4. Las formas de escribir una misma respuesta se juntan solo si difieren en mayúsculas, tildes o espacios. Lo demás se revisa después.
 import { clave, idDesde, limpio } from "../util.js";
-import { cruces, NOMBRE, nombreVariable, RESERVADOS } from "./estandar.js";
+import { cruces, esFecha, esTiempo, NOMBRE, nombreVariable, RESERVADOS } from "./estandar.js";
 import { condicionNueva } from "./editar.js";
+import { TIEMPOS, aSerie, deSerie, leerFecha, ordenDeFechas } from "./fechas.js";
 import { diceSinDato } from "./ordenar.js";
 import { clasesEn } from "./personales.js";
 
-export const CLASE_COLUMNA = { codigo: "Identificación", opciones: "Opciones", multiple: "Varias opciones", entero: "Número" };
+export const CLASE_COLUMNA = { codigo: "Identificación", opciones: "Opciones", multiple: "Varias opciones", entero: "Número", fecha: "Fecha" };
 const MAX_OPCIONES = 15, MAX_LUGARES = 80, ID = /(^|[^a-z])(id|cod|codigo|code|clave|folio|n[°º]?|nro|numero)([^a-z]|$)/, PERSONA = /(^|[^a-z])(nombres?|apellidos?|dni|documento|telefono|celular|correo|email|direccion|firma|gps|latitud|longitud)([^a-z]|$)/;
 // Un lugar se propone como cruce: casi siempre se pide la cifra por región o distrito
 const LUGAR = /(region|provincia|distrito|comunidad|localidad|centro poblado|zona|sede|barrio|ciudad|municipio)/;
@@ -53,19 +54,22 @@ export function proponerColumnas(hoja, buscarPersonales = clasesEn) {
     const distintas = opcionesDe(valores), k = clave(columna), unicos = distintas.length === valores.length, num = valores.filter((x) => NUM.test(x)).length / valores.length;
     const partes = valores.some((x) => x.includes(";")) ? opcionesDe(valores.flatMap((x) => x.split(";").map(limpio).filter(Boolean))) : [], varias = partes.length > 1 && partes.length <= MAX_OPCIONES && partes.length < distintas.length + 2;
     const pocas = distintas.length > 1 && distintas.length <= (LUGAR.test(k) ? MAX_LUGARES : MAX_OPCIONES) && (distintas.length <= Math.max(3, valores.length / 2)), posibles = [];
+    const escritas = ordenDeFechas(valores), fechas = valores.map((x) => leerFecha(x, escritas)).map((x) => x?.n ?? x?.propone).filter(Boolean), deFecha = fechas.length >= valores.length * 0.9; // una fecha no identifica, y como respuestas daría una por día
+    if (deFecha) posibles.push("fecha");
     if (varias) posibles.push("multiple");
     if (num >= 0.9 || (num >= 0.5 && valores.every((x) => NUM.test(x) || CON_UNIDAD.test(x)))) posibles.push("entero");
     const cantidades = posibles.includes("entero") ? valores.map((x) => (NUM.test(x) || CON_UNIDAD.test(x) ? /^[\d.,]*\d/.exec(x)[0] : "")).filter(Boolean) : [];
     if (pocas) posibles.push("opciones");
-    if (distintas.length >= valores.length * 0.8 && valores.length > 1) posibles.push("codigo");
+    if (!deFecha && distintas.length >= valores.length * 0.8 && valores.length > 1) posibles.push("codigo");
     const halladas = buscarPersonales({ clase: "opciones", opciones: [] }, valores.slice(0, 200)), muchas = distintas.length > 5, largo = valores.reduce((n, x) => n + x.length, 0) / valores.length > 28 || /observaci|comentario|(^|[^a-z])(notas?|detalle)([^a-z]|$)/.test(k);
     const personal = halladas.some((x) => x !== "nombre") || (muchas && (PERSONA.test(k) || (halladas.includes("nombre") && !LUGAR.test(k)))), deFila = valores.length > 1 && valores.every((x, i) => Number(x) === i + 1);
-    return { j, columna, pregunta: sinGrupos(columna, cols.map((c) => c.columna)), nombre: nombreDe(sinGrupos(columna, cols.map((c) => c.columna))), clase: posibles[0] === "codigo" ? null : posibles[0] ?? null, posibles, opciones: sinMayusculas((varias ? partes : distintas).map((x) => x.rotulo)), aviso: deFila ? "Número de fila" : personal ? "Posible dato personal" : largo || !posibles.length ? "Texto libre" : "", ejemplos: [...new Set(valores.slice(0, 50))].slice(0, 4), conDato: valores.length, descarta: personal || deFila || (largo && !varias), personal, unicos, deFila, k, forma: formaDeCodigo(valores), maximo: cantidades.length ? cantidades.reduce((n, x) => Math.max(n, valorNum(x)), 0) : null, decimales: conDecimales(cantidades) };
+    return { j, columna, pregunta: sinGrupos(columna, cols.map((c) => c.columna)), nombre: nombreDe(sinGrupos(columna, cols.map((c) => c.columna))), clase: posibles[0] === "codigo" ? null : posibles[0] ?? null, posibles, opciones: sinMayusculas((varias ? partes : distintas).map((x) => x.rotulo)), aviso: deFila ? "Número de fila" : personal ? "Posible dato personal" : (largo && !deFecha) || !posibles.length ? "Texto libre" : "", ejemplos: [...new Set(valores.slice(0, 50))].slice(0, 4), conDato: valores.length, descarta: personal || deFila || (largo && !varias && !deFecha), personal, deFecha, ...(deFecha && { desde: fechas.reduce((a, b) => Math.min(a, b)), hasta: fechas.reduce((a, b) => Math.max(a, b)) }), unicos, deFila, k, forma: formaDeCodigo(valores), maximo: cantidades.length ? cantidades.reduce((n, x) => Math.max(n, valorNum(x)), 0) : null, decimales: conDecimales(cantidades) };
   });
   // El identificador: valores que casi no se repiten, y un nombre que lo diga o un código con letras
   const ids = out.filter((c) => c.posibles.includes("codigo") && !c.deFila && !(c.personal && PERSONA.test(c.k))).map((c) => ({ c, n: (ID.test(c.k) ? 2 : 0) + (c.forma.prefijo ? 2 : 0) + (c.unicos ? 1 : 0) - c.j / 100 })).sort((a, b) => b.n - a.n)[0];
   if (ids) ids.c.clase = "codigo";
-  return out.map(({ k, personal, unicos, deFila, descarta, ...c }) => ({ ...c, aviso: c.clase === "codigo" ? "" : c.aviso, usar: Boolean(c.clase) && (c.clase === "codigo" || !descarta) }));
+  const varias = out.filter((c) => c.deFecha && !c.descarta).length > 1; // una fecha sola no da ninguna cuenta
+  return out.map(({ k, personal, unicos, deFila, descarta, deFecha, ...c }) => ({ ...c, aviso: c.clase === "codigo" ? "" : c.aviso, usar: Boolean(c.clase) && (c.clase === "codigo" || (!descarta && (!deFecha || varias))) }));
 }
 
 export function faltaEnColumnas(cols) {
@@ -84,6 +88,7 @@ export function variablesDesde(cols) {
     usados.push(id); columnas[id] = c.j;
     const v = { id, clase: c.clase, nombre: limpio(c.nombre), pregunta: c.pregunta, ayuda: "" };
     if (c.clase === "codigo") return { ...v, uso: "identificacion", ...c.forma };
+    if (c.clase === "fecha") return { ...v, clase: "entero", fecha: true, minimo: aSerie(`${deSerie(c.desde).slice(0, 4)}-01-01`), maximo: aSerie(`${deSerie(c.hasta).slice(0, 4)}-12-31`) };
     if (c.clase === "entero") return { ...v, ...(c.decimales && { decimales: true }), minimo: 0, maximo: tope(c.maximo ?? 100), unidad: "", tramos: [0] };
     const vistas = []; return { ...v, ...(c.clase === "opciones" && LUGAR.test(clave(c.nombre)) && c.opciones.length > 1 && c.opciones.length <= MAX_OPCIONES && { cruce: true }), opciones: c.opciones.map((rotulo) => { const valor = idDesde(rotulo, vistas); vistas.push(valor); return { valor, rotulo }; }) };
   });
@@ -106,12 +111,25 @@ export function listasDesde(variables, columnas, filas) {
 }
 export const conListas = (variables, listas) => variables.map((v) => { const l = listas.find((x) => x.id === v.id); return l ? { ...v, segun: l.segun, opciones: v.opciones.map((o) => ({ ...o, de: l.de[o.valor] })) } : v; });
 
+/** Tiempo entre fechas que la hoja permite calcular: [{ variable, fuera: registros con las fechas al revés }]. Cada fecha con la que suele seguirle, y desde el nacimiento, en años. */
+export function tiemposDesde(variables, columnas, filas) {
+  const escritas = new Map(variables.filter(esFecha).map((v) => [v.id, ordenDeFechas(filas.map((f) => f[columnas[v.id]]))])), lee = (v, f) => { const x = leerFecha(limpio(f[columnas[v.id]]), escritas.get(v.id)); return x?.n ?? x?.propone ?? null; }, nace = (v) => /(nacimiento|nacio|nac)([^a-z]|$)/.test(clave(`${v.nombre} ${v.pregunta}`));
+  // Va antes la que es anterior en más registros con las dos. La mediana de cada una fallaría si a una le faltan datos
+  const gana = (a, b) => filas.reduce((n, f) => { const x = lee(a, f), y = lee(b, f); return x === null || y === null ? n : n + Math.sign(y - x); }, 0), fechas = variables.filter(esFecha), victorias = new Map(fechas.map((v) => [v, fechas.filter((x) => x !== v && gana(v, x) > 0).length]));
+  const corto = (v) => nombreVariable(v).replace(/^fecha\s+(?:de\s+la\s+|de\s+|del\s+)?(?=\S)/i, ""), orden = [...fechas].sort((a, b) => victorias.get(b) - victorias.get(a)), usados = variables.map((v) => v.id);
+  return orden.slice(1).flatMap((b, k) => {
+    const a = orden[k], pares = filas.map((f) => [lee(a, f), lee(b, f)]).filter(([x, y]) => x !== null && y !== null), fuera = pares.filter(([x, y]) => x > y).length; if (!pares.length || fuera > pares.length * 0.1 || pares.every(([x, y]) => x === y)) return [];
+    const op = nace(a) ? "anos" : "dias", nombre = op === "anos" ? `Edad en ${/^fecha /i.test(nombreVariable(b)) ? `la fecha${nombreVariable(b).slice(5)}` : nombreVariable(b)}` : `Días de ${corto(a)} a ${corto(b)}`, id = idDesde(op === "anos" ? "edad" : `dias ${b.id}`, usados); usados.push(id);
+    return [{ fuera, variable: { id, clase: "calculada", nombre, pregunta: "", ayuda: "", op, a: a.id, b: b.id, unidad: TIEMPOS[op] } }];
+  }).slice(0, 4);
+}
+
 const SI = /^(si|yes)$/, NO = /^(no)$/, NO_PROMEDIA = /(^|[^a-z])(ano|anio|year|mes|dia|fecha|telefono|dni|ruc|ubigeo|codigo|latitud|longitud|altitud)([^a-z]|$)/, MAX_PROPUESTOS = 6;
 /** Indicadores que la hoja ya permite calcular: el porcentaje que responde "Sí" y el promedio de cada número. Primero los de "Sí" y "No", en el orden de sus columnas. */
 export function indicadoresDesde(variables, varios) {
   const V = limpio(varios).replace(/^./, (x) => x.toUpperCase()) || "Registros", comun = { origen: "Equipo técnico", meta: null, une: "todas", cond: [], base: [], num: null, den: null }, fuera = new Set(cruces({ variables }).map((v) => v.id)), si = (v) => v.opciones.find((o) => SI.test(clave(o.rotulo)));
   const deSi = variables.filter((v) => v.clase === "opciones" && !fuera.has(v.id) && si(v) && v.opciones.some((o) => NO.test(clave(o.rotulo)))).map((v) => ({ ...comun, tipo: "porcentaje", nombre: `${V} con "Sí" en ${nombreVariable(v)}`, cond: [{ ...condicionNueva(v), vals: [si(v).valor] }] }));
-  const deNumero = variables.filter((v) => v.clase === "entero" && !NO_PROMEDIA.test(clave(v.nombre)) && !NO_PROMEDIA.test(clave(v.pregunta))).map((v) => ({ ...comun, tipo: "promedio", nombre: `Promedio de ${nombreVariable(v)}`, num: v.id }));
+  const deNumero = variables.filter((v) => esTiempo(v) || (v.clase === "entero" && !esFecha(v) && !NO_PROMEDIA.test(clave(v.nombre)) && !NO_PROMEDIA.test(clave(v.pregunta)))).sort((a, b) => (a.op === "anos") - (b.op === "anos")).map((v) => ({ ...comun, tipo: "promedio", nombre: `Promedio de ${nombreVariable(v)}`, num: v.id }));
   const usados = variables.map((v) => v.id);
   return [...deSi, ...deNumero].slice(0, MAX_PROPUESTOS).map((i) => { const id = idDesde("i 1", usados); usados.push(id); return { ...i, id }; });
 }

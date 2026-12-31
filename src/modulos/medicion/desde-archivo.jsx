@@ -5,8 +5,8 @@ import { armarFuente, medicionDelTexto, nombreDeArchivo, nombreDeEstudio } from 
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { juntarSinEstandar } from "../../datos/separadas.js";
-import { CLASE_COLUMNA, conListas, faltaEnColumnas, indicadoresDesde, listasDesde, proponerColumnas, variablesDesde } from "../../dominio/medicion/desde-hoja.js";
-import { MEDICIONES, medicionesPara } from "../../dominio/medicion/estandar.js";
+import { CLASE_COLUMNA, conListas, faltaEnColumnas, indicadoresDesde, listasDesde, tiemposDesde, proponerColumnas, variablesDesde } from "../../dominio/medicion/desde-hoja.js";
+import { MEDICIONES, esFecha, medicionesPara } from "../../dominio/medicion/estandar.js";
 import { limpio } from "../../dominio/util.js";
 import { estudioVacio } from "../../ejemplo/estudio.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -29,9 +29,11 @@ const huella = (i) => i.num ?? i.cond[0].v, elegido = (p, i, k) => p.indicadores
 
 /** Las listas que dependen de otra vienen marcadas solo si todos los registros coinciden. */
 const conLista = (p, l) => p.listas?.[`${l.id} ${l.segun}`] ?? !l.fuera;
+/** El tiempo entre dos fechas viene marcado si ningún registro las trae al revés. */
+const conTiempo = (p, t) => p.tiempos?.[`${t.variable.a} ${t.variable.b}`] ?? !t.fuera;
 function armado(p) {
-  const { variables, columnas } = variablesDesde(p.cols), listas = listasDesde(variables, columnas, p.hoja.filas.slice(1));
-  return { variables: conListas(variables, listas.filter((l) => conLista(p, l))), columnas, listas };
+  const { variables, columnas } = variablesDesde(p.cols), listas = listasDesde(variables, columnas, p.hoja.filas.slice(1)), tiempos = tiemposDesde(variables, columnas, p.hoja.filas.slice(1));
+  return { variables: [...conListas(variables, listas.filter((l) => conLista(p, l))), ...tiempos.filter((t) => conTiempo(p, t)).map((t) => t.variable)], columnas, listas, tiempos };
 }
 
 /** Un estudio nuevo puede partir de una hoja que ya existe: propone las variables y carga sus registros. */
@@ -41,7 +43,7 @@ export function DesdeArchivo({ e, ir }) {
   const crear = () => {
     const { variables, columnas } = armado(p), base = { ...e, variables, fuentes: [], uno: limpio(p.uno), varios: limpio(p.varios) };
     const f = armarFuente(base, { hoja: p.hoja, columnas, nombre: nombreDeArchivo(p.archivo), archivo: p.archivo, medicion: p.medicion, pregunta: "igual", cargada: hoyIso(), corte: p.corte });
-    const elegidos = indicadoresDesde(variables, p.varios).filter((i, k) => elegido(p, i, k)), nuevo = structuredClone(estudioVacio("").indicadores[0]), con = variables.filter((v) => v.opciones).sort((a, b) => a.opciones.length - b.opciones.length)[0], num = variables.find((v) => v.clase === "entero");
+    const elegidos = indicadoresDesde(variables, p.varios).filter((i, k) => elegido(p, i, k)), nuevo = structuredClone(estudioVacio("").indicadores[0]), con = variables.filter((v) => v.opciones).sort((a, b) => a.opciones.length - b.opciones.length)[0], num = variables.find((v) => v.clase === "entero" && !esFecha(v));
     const primero = con ? { ...nuevo, cond: [{ id: "c1", v: con.id, vals: [] }] } : num ? { ...nuevo, tipo: "promedio", cond: [], num: num.id } : { ...nuevo, cond: [] };
     cambiarEstudio({ ...(e.nombre === "Estudio nuevo" && { nombre: nombreDeEstudio(p.archivo) }), uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: elegidos.length ? elegidos : [primero], fuentes: [f] }, `${contar(variables.length, "variable", "variables")} y ${contar(f.filas.length, "registro", "registros")} de ${p.archivo}`);
     poner(null); ir("estandar");
@@ -64,7 +66,7 @@ export function DesdeArchivo({ e, ir }) {
 }
 
 function Columnas({ p, poner, crear }) {
-  const falta = !limpio(p.uno) || !limpio(p.varios) ? "Falta decir qué es un registro" : faltaEnColumnas(p.cols), hoja = p.hojas[p.iHoja], n = p.cols.filter((c) => c.usar).length, { variables, listas } = armado(p), propuestos = indicadoresDesde(variables, p.varios), nombre = (id) => variables.find((v) => v.id === id).nombre;
+  const falta = !limpio(p.uno) || !limpio(p.varios) ? "Falta decir qué es un registro" : faltaEnColumnas(p.cols), hoja = p.hojas[p.iHoja], { variables, listas, tiempos } = armado(p), n = variables.length, propuestos = indicadoresDesde(variables, p.varios), nombre = (id) => variables.find((v) => v.id === id).nombre;
   const poneC = (j, c) => poner({ ...p, cols: p.cols.map((x) => (x.j === j ? { ...x, ...c } : c.clase === "codigo" && x.clase === "codigo" ? { ...x, clase: x.posibles.find((y) => y !== "codigo") ?? null, usar: false } : x)) });
   const muestra = (c) => (c.clase === "opciones" || c.clase === "multiple" ? `${c.opciones.slice(0, 6).join(", ")}${c.opciones.length > 6 ? ` y ${c.opciones.length - 6} más` : ""}` : `${c.ejemplos.join(", ")}`);
   return (
@@ -87,6 +89,7 @@ function Columnas({ p, poner, crear }) {
           <td data-r={c.usar ? "Valores" : undefined} className={c.usar ? "" : "apagado"}>{muestra(c)}</td></tr>)}
       </tbody></table>
       {listas.length > 0 && <fieldset className="casillas"><legend>Listas que dependen de otra respuesta</legend>{listas.map((l) => <label key={l.id} className="casilla"><input type="checkbox" checked={conLista(p, l)} onChange={(x) => poner({ ...p, listas: { ...p.listas, [`${l.id} ${l.segun}`]: x.target.checked } })} /><span>{nombre(l.id)} según {nombre(l.segun)}{l.fuera > 0 && <small>{contar(l.fuera, "registro no coincide y quedaría", "registros no coinciden y quedarían")} por revisar</small>}</span></label>)}</fieldset>}
+      {tiempos.length > 0 && <fieldset className="casillas"><legend>Tiempo entre dos fechas</legend>{tiempos.map((t) => <label key={t.variable.id} className="casilla"><input type="checkbox" checked={conTiempo(p, t)} onChange={(x) => poner({ ...p, tiempos: { ...p.tiempos, [`${t.variable.a} ${t.variable.b}`]: x.target.checked } })} /><span>{t.variable.nombre}{t.fuera > 0 && <small>{contar(t.fuera, "registro trae las fechas al revés y quedaría", "registros traen las fechas al revés y quedarían")} por revisar</small>}</span></label>)}</fieldset>}
       {propuestos.length > 0 && <fieldset className="casillas"><legend>Indicadores propuestos</legend>{propuestos.map((i, k) => <label key={i.id} className="casilla"><input type="checkbox" checked={elegido(p, i, k)} onChange={(x) => poner({ ...p, indicadores: { ...p.indicadores, [huella(i)]: x.target.checked } })} /><span>{i.nombre}</span></label>)}</fieldset>}
       <div className="botones"><Boton tipo="principal" motivo={falta} onClick={crear}>Crear {contar(n, "variable", "variables")} y cargar {contar(p.hoja.filas.length - 1, "registro", "registros")}</Boton><Boton onClick={() => poner(null)}>Cancelar</Boton></div>
     </div>

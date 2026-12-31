@@ -13,7 +13,7 @@ import { enDatos } from "../src/dominio/medicion/en-datos.js";
 import { expediente } from "../src/dominio/medicion/entregas.js";
 import { validarEstandar } from "../src/dominio/medicion/estandar.js";
 import { limites, valorDe } from "../src/dominio/medicion/evaluar.js";
-import { aSerie, deSerie, fechaEnTexto, leerFecha, tiempo } from "../src/dominio/medicion/fechas.js";
+import { aSerie, deSerie, fechaEnTexto, leerFecha, ordenDeFechas, tiempo } from "../src/dominio/medicion/fechas.js";
 import { calcular } from "../src/dominio/medicion/indicador.js";
 import { mostrar, ordenar, revision, valorDecidido } from "../src/dominio/medicion/ordenar.js";
 import { mensajeDe, vigentes } from "../src/dominio/medicion/reglas.js";
@@ -73,4 +73,10 @@ test("fechas: en la app se unen dos y se elige la unidad", async () => {
   assert.equal(est().at(-1).fecha, true); await a.escribir("Primera fecha", "2020-02-03"); assert.equal(est().at(-1).minimo, F("2020-02-03"));
   await a.pulsar(/^Variable$/); await elegir("Tiempo"); assert.deepEqual([est().at(-1).a, est().at(-1).b].map((id) => est().find((v) => v.id === id).nombre), ["Nacimiento", "Visita"]);
   await a.pulsar("días"); await elegir("años"); assert.deepEqual([est().at(-1).op, est().at(-1).unidad], ["anos", "años"]); assert.deepEqual(a.errores, []); a.w.close();
+});
+test("fechas: el orden de día y mes se decide por la columna entera", () => {
+  assert.deepEqual([["3/4/2019", "25/4/2019"], ["3/4/2019", "3/25/2019"], ["3/25/2019", "25/3/2019"], ["3/4/2019"]].map(ordenDeFechas), ["", "mes", "mezcla", ""]);
+  assert.deepEqual([leerFecha("3/4/2019", "mes").propone, leerFecha("3/4/2019", "mezcla").propone, leerFecha("4/4/2019", "mes").n, leerFecha("2019-04-03", "mes").n], ["2019-03-04", "2019-04-03", "2019-04-04", "2019-04-03"].map(F));
+  const filas = [["001", "03/04/2024", "2026-05-01"], ["002", "03/25/2024", "2026-05-01"], ["003", "05/05/2024", "2026-05-01"]], x = { ...e, fuentes: [armarFuente(e, { hoja: { nombre: "h", filas: [cols, ...filas] }, columnas: { codigo: 0, nace: 1, visita: 2 }, nombre: "f", archivo: "f.csv", medicion: "base", pregunta: "igual" })] }, o = ordenar(x);
+  assert.deepEqual(o.registros.map((r) => valorDe(x, r, "nace").x ?? null), [null, null, F("2024-05-05")]); assert.deepEqual(revision(x, o).pendientes.map((y) => mostrar(y.variable, y.propuesta.valor)), ["4 mar 2024", "25 mar 2024"]);
 });

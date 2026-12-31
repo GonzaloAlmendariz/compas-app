@@ -111,6 +111,7 @@ const TODAS = [
   "#estandar >> text=Formulario >> .reactivo__texto:has-text(\"cuántos litros\") >> .reactivo__texto:has-text(\"Dónde guardan\") >> label:has-text(\"Lista según\") select => h_region >> text=Editar como lista",
   "#inicio >> text=Crear desde una hoja",
   "#inicio >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
+  "#inicio >> text=Crear desde una hoja >> archivo Código;Fecha de solicitud;Fecha de atención;Fecha de nacimiento/E-1;2026-03-02;2026-03-05;1990-05-01/E-2;2026-03-10;2026-03-20;2001-12-31/E-3;2026-04-01;2026-03-01;1984-02-29 >> .casillas input",
   "#inicio >> text=Crear desde una hoja >> archivo Código;Región;Distrito;Tiene agua/E-1;Norte;Loma;Sí/E-2;Sur;Playa;No/E-3;Norte;Loma;Sí/E-4;Norte;Risco;Sí/E-5;Norte;Risco;Sí/E-6;Sur;Playa;Sí >> .casillas >> text=Distrito según",
   "#decisiones >> .lectura:has(option[value='+nueva']) select => +nueva",
   "#estandar >> text=Formulario >> text=Todas sus preguntas en una pantalla >> .segmentado >> text=XLSForm",

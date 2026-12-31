@@ -12,7 +12,7 @@
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { clave, enIdiomas, limpio } from "../util.js";
 import { esFecha, aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, saltosDe, tramosDe, variableDe, trae } from "./estandar.js";
-import { deSerie, fechaEnTexto, leerFecha } from "./fechas.js";
+import { deSerie, fechaEnTexto, leerFecha, ordenDeFechas } from "./fechas.js";
 import { claveTabla, interior, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
 import { laQuePide, partes } from "./especificar.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
@@ -59,14 +59,14 @@ function opcionCon(v, t) {
   return v.opciones.find((o) => clave(o.valor) === k) ?? v.opciones.find((o) => clave(o.rotulo) === k) ?? (k ? otras() : undefined);
 }
 /** Interpreta un valor sin decisiones. Un "No sabe" que cuenta como sin dato se lee como null: nadie tiene que revisarlo. { valor } si se reconoce, o { falta: "vacio" | "noReconocido" | "fueraDeRango", propuesta } */
-export function leer(v, crudo) { const l = leerTal(v, crudo); return l.valor === undefined || l.valor === null ? l : { ...l, valor: aDato(v, l.valor) }; }
-function leerTal(v, crudo) {
+export function leer(v, crudo, orden) { const l = leerTal(v, crudo, orden); return l.valor === undefined || l.valor === null ? l : { ...l, valor: aDato(v, l.valor) }; }
+function leerTal(v, crudo, orden) {
   const t = limpio(crudo);
   if (!t) return { falta: "vacio" };
   if (v.clase === "codigo") { const valor = leerCodigo(v, t); return valor ? { valor } : { falta: "noReconocido" }; }
   if (v.clase === "entero") {
     if (diceSinDato(t)) return { falta: "noReconocido", propuesta: PROPONE_SIN_DATO };
-    if (v.fecha) { const f = leerFecha(crudo), n = f?.n ?? f?.propone, fuera = n < v.minimo || n > v.maximo; return !f ? { falta: "noReconocido" } : fuera ? { falta: "fueraDeRango" } : f.propone === undefined ? { valor: n } : { falta: "noReconocido", propuesta: { valor: n, motivo: f.motivo } }; }
+    if (v.fecha) { const f = leerFecha(crudo, orden), n = f?.n ?? f?.propone, fuera = n < v.minimo || n > v.maximo; return !f ? { falta: "noReconocido" } : fuera ? { falta: "fueraDeRango" } : f.propone === undefined ? { valor: n } : { falta: "noReconocido", propuesta: { valor: n, motivo: f.motivo } }; }
     // Con decimales, "1.500" escrito como texto puede ser mil quinientos o uno y medio: lo decide una persona
     const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\s*[^\d.,\s][^\d]*)?$/ : /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/).exec(t);
     if (!m || (v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1]))) return { falta: "noReconocido" };
@@ -177,6 +177,7 @@ export function conRespuestaDeAdentro(e, l, valor) {
 export function ordenar(e) {
   const id = identificacion(e), preguntas = preguntasDe(e), padron = new Map(e.padron.map((x) => [x.codigo, x.grupo]));
   const registros = [], lecturas = new Map(), memoria = new Map(), enOrden = [...preguntas.filter((v) => !v.resume), ...preguntas.filter((v) => v.resume)]; // un resumen necesita saber cuántos son
+  const ordenes = new Map(), ordenEn = (f, v) => { const k = `${f.id}|${v.id}`; if (!ordenes.has(k)) ordenes.set(k, ordenDeFechas(f.filas.map((x) => x[v.id]))); return ordenes.get(k); };
   for (const f of e.fuentes) f.filas.forEach((crudo, fila) => {
     const r = { id: `${f.id}:${fila}`, fuente: f, fila, medicion: f.medicion, crudo, valores: {}, claves: {}, repetido: false, conflicto: false, apartado: false };
     for (const v of enOrden) {
@@ -192,9 +193,9 @@ export function ordenar(e) {
       }
       const fijo = f.fijos?.[v.id];
       if (fijo !== undefined && !f.columnas[v.id]) { r.valores[v.id] = valido(v, fijo) ? aDato(v, fijo) : null; continue; } // lo indicó quien cargó la fuente
-      const c = r.crudo[v.id], m = `${v.id}|${typeof c}|${c}`;
+      const c = r.crudo[v.id], escrita = v.fecha ? ordenEn(f, v) : "", m = `${v.id}|${escrita}|${typeof c}|${c}`;
       let l = memoria.get(m);
-      if (!l) memoria.set(m, (l = leer(v, c)));
+      if (!l) memoria.set(m, (l = leer(v, c, escrita)));
       if (!l.falta) { r.valores[v.id] = l.valor; continue; }
       if (!f.columnas[v.id] && v !== id) { r.valores[v.id] = null; continue; } // la fuente no trae esa pregunta: no hay nada que decidir fila por fila
       const k = claveLectura(v, f.id, fila, c), d = Object.hasOwn(e.valores, k) ? e.valores[k] : null;
