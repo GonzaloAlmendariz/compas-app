@@ -1,8 +1,10 @@
 // Vista previa de los informes. Usa las mismas cifras, piezas y gráficos que los archivos. Los colores son los del archivo, no los de la app.
 import { useMemo } from "react";
-import { porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
+import { crucesAparte, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
 import { COLOR as C, graficoPuntos, graficoRespuestas } from "../../datos/ooxml.js";
 import { laminasDe } from "../../datos/pptx.js";
+import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
+import { fecha } from "../../textos/formatos.js";
 
 const uno = (x) => Number(x).toFixed(1), LETRA = "Arial, Helvetica, sans-serif", claro = (c) => ![C.fuerte, C.marca2, "7D8296"].includes(c);
 const Rotulo = ({ children, b, c = C.tinta, ...p }) => <text textAnchor="middle" fontWeight={b ? 700 : 400} fill={`#${c}`} {...p}>{children}</text>;
@@ -35,16 +37,17 @@ function Grafico({ g, w, h, k = 4 / 3 }) {
   </>);
 }
 
-/** Página del indicador del informe en Word, a escala. */
-export function PaginaDelIndicador({ m }) {
-  const { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre];
+/** Página del indicador del informe en Word o, si es breve, la primera del resumen. A escala. */
+export function PaginaDelIndicador({ m, hoy, breve }) {
+  const filas = repartirCruces(m.cruces).slice(0, breve ? 1 : undefined), aparte = breve && crucesAparte(m), { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre];
   return (
       <div className="previa__marco"><div className="hoja-word" role="img" aria-label={`${m.indicador}. ${m.oraciones.join(" ")}`}><div aria-hidden="true">
-        <h3>{m.indicador}</h3>
+        {breve ? <><p className="hoja-word__tipo">{m.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p><h2>{m.estudio}</h2><p className="hoja-word__texto">{m.oraciones.join(" ")}</p><h4>{m.indicador}</h4></> : <h3>{m.indicador}</h3>}
         <div className="hoja-word__cifras">{cifras.map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota}</span></p>)}</div>
         <h4>{m.pregunta}</h4><Grafico g={graficoRespuestas(m.distribucion)} w={642} h={m.dos ? 121 : 91} />
         {m.cruces.length > 0 && <p className="hoja-word__leyenda">{nombres.map((n, i) => <span key={n}><i style={{ background: `#${i === nombres.length - 1 ? C.marca : C.base}` }} />{n}</span>)}{m.meta !== null && <span><i className="discontinua" />Meta {m.meta} %</span>}</p>}
-        {repartirCruces(m.cruces).map((fila) => <div key={fila[0].nombre} className="hoja-word__cruces">{fila.map((c) => <div key={c.nombre}><h4>{c.nombre}</h4><Grafico g={graficoPuntos(c, nombres, m.meta, m.cambio !== null)} w={fila.length > 1 ? 306 : 642} h={151} /><small>{porBase(m, c)}</small></div>)}</div>)}
+        {filas.map((fila) => <div key={fila[0].nombre} className="hoja-word__cruces">{fila.map((c) => <div key={c.nombre}><h4>{c.nombre}</h4><Grafico g={graficoPuntos(c, nombres, m.meta, m.cambio !== null)} w={fila.length > 1 ? 306 : 642} h={151} /><small>{porBase(m, c)}</small></div>)}</div>)}
+        {aparte && <small>{aparte}</small>}
         <div className="hoja-word__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>
       </div></div></div>
   );
@@ -61,4 +64,12 @@ function Pieza({ f }) {
 export function Laminas({ m, hoy }) {
   const laminas = useMemo(() => laminasDe(m, hoy), [m, hoy]);
   return <ol className="laminas">{laminas.map((piezas, i) => <li key={i}><div className="previa__marco"><div className="lamina" role="img" aria-label={`Lámina ${i + 1}: ${piezas.filter((f) => f.clase === "texto").slice(0, 2).map((f) => f.parrafos[0].map((t) => t[0]).join("")).join(". ")}`}><div aria-hidden="true">{piezas.map((f, k) => <Pieza key={k} f={f} />)}</div></div></div></li>)}</ol>;
+}
+
+const OCULTAS = new Set(["Indicador", "Unidad", "Cruce", "Comparación", "Motivo de la diferencia"]);
+/** Hoja de seguimiento, sin las columnas que se repiten en cada fila. */
+export function Seguimiento({ m }) {
+  const [cab, ...filas] = hojasDeSeguimiento([m])[0].filas.map((f) => f.map((c) => c.v)), ver = cab.map((c, i) => [c, i]).filter(([c]) => !OCULTAS.has(c));
+  const texto = (c, v) => (typeof v !== "number" ? v : /^Base|Por revisar/.test(c) ? v : v.toFixed(1));
+  return <div className="tabla-marco seguimiento" tabIndex={0} role="region" aria-label="Tabla de seguimiento"><table className="tabla"><thead><tr>{ver.map(([c]) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i} className={f[2] === "Total" ? "seguimiento__total" : undefined}>{ver.map(([c, k]) => (k === 3 ? <th key={c} scope="row">{f[3] || "Total"}{f[3] && <span>{f[2]}</span>}</th> : <td key={c}>{texto(c, f[k])}</td>))}</tr>)}</tbody></table></div>;
 }

@@ -4,9 +4,10 @@ import { test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
 import { JSDOM } from "jsdom";
 globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
-import { escribirInforme, repartirCruces } from "../src/datos/docx.js";
+import { crucesAparte, escribirInforme, escribirResumen, repartirCruces } from "../src/datos/docx.js";
 import { escribirPresentacion, laminasDe, repartir } from "../src/datos/pptx.js";
-import { leerXlsx } from "../src/datos/xlsx.js";
+import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
+import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
 import { avanceMeta, cambiosDesdeInforme, faltanTextos, informe, registrarInforme } from "../src/dominio/medicion/informe.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
@@ -93,7 +94,22 @@ test("informe: en la app, descargar, escribir un texto y conservarlo al deshacer
   const a = await abrirApp({ hash: "#entregas-informes" }); assert.match(a.texto("main"), /Faltan 7 textos/);
   await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-.*\.docx$/); assert.match(a.texto(".vigencia"), /^Vigente/);
   await a.escribir("Conclusiones", "La cifra subió"); assert.match(a.texto(".vigencia"), /^Desactualizado.*cambiaron los textos del equipo/); assert.match(a.texto("main"), /Faltan 6 textos/);
-  await a.pulsar("PowerPoint"); assert.equal(a.d.querySelectorAll(".lamina").length, 7); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
+  await a.pulsar("Presentación"); assert.equal(a.d.querySelectorAll(".lamina").length, 7); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
   await a.pulsar("Archivos"); assert.match(a.texto("main"), /Expediente en Excel/); assert.equal(a.trabajo().estudio.informe.textos.conclusiones, "La cifra subió");
   assert.deepEqual(a.errores, []); a.w.close();
+});
+test("informe: resumen, con todas sus limitaciones y los cruces que deja fuera", () => {
+  const m = de(structuredClone(ESTUDIO_EJEMPLO)), d = bienArmado(escribirResumen(m, HOY))["word/document.xml"];
+  for (const x of m.limitaciones) assert.ok(d.includes(x.replaceAll('"', "&quot;")), x);
+  assert.match(d, /Los resultados completos por región están en el informe\./); assert.match(d, /4 fuentes con 37 registros/); // 6, 6, 6 y 19
+  assert.equal(crucesAparte(de(chico())), "");
+});
+test("informe: tabla de seguimiento con sus dos cuentas de avance", async () => {
+  // 80 entre 90 es 88.9 % de la meta. El avance es 30 de 40 puntos, 75 %
+  const m = de({ ...chico(), informe: { textos: { comentario: "Faltó una zona" } } }), hojas = hojasDeSeguimiento([m]), [cab, total, ...resto] = hojas[0].filas, v = (n) => total[cab.findIndex((c) => c.v === n)];
+  assert.deepEqual([v("Línea base").v, v("Cierre").v, v("Cambio, en puntos").v, r1(v("Porcentaje de la meta").v), v("Avance hacia la meta").v, v("Motivo de la diferencia").v], [50, 80, 30, 88.9, 75, "Faltó una zona"]);
+  assert.equal(v("Cambio, en puntos").f, "G2-E2"); assert.equal(v("Porcentaje de la meta").f, "G2/J2*100"); assert.equal(v("Avance hacia la meta").f, "(G2-E2)/(J2-E2)*100"); assert.equal(resto.length, 0);
+  assert.equal(cab.length, total.length); assert.equal(hojasDeSeguimiento([de(structuredClone(ESTUDIO_EJEMPLO))])[0].filas.length, 13); // título, total, 2 grupos, 6 regiones y 3 tramos
+  const una = hojasDeSeguimiento([de(chico(90, null))])[0].filas; assert.equal(una[0].length, una[1].length); assert.equal(una[1][una[0].findIndex((c) => c.v === "Porcentaje de la meta")].f, "E2/G2*100");
+  const leido = await leerXlsx(escribirXlsx(hojas)); assert.equal(leido[0].filas[1][6], 80);
 });

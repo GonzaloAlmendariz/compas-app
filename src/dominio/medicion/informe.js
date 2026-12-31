@@ -13,7 +13,7 @@ export const TEXTOS = [
   { id: "conclusiones", nombre: "Conclusiones" }, { id: "recomendaciones", nombre: "Recomendaciones" },
 ];
 /** Partes del equipo que usa cada archivo. */
-export const USA = { word: TEXTOS.map((t) => t.id), presentacion: ["conclusiones", "recomendaciones"] };
+export const USA = { word: TEXTOS.map((t) => t.id), resumen: ["resumen", "conclusiones", "recomendaciones"], presentacion: ["conclusiones", "recomendaciones"], seguimiento: ["comentario"] };
 export const textosDe = (e) => Object.fromEntries(TEXTOS.map((t) => [t.id, String(e.informe?.textos?.[t.id] ?? "").trim()]));
 export const faltanTextos = (e, archivo) => { const t = textosDe(e); return TEXTOS.filter((x) => USA[archivo].includes(x.id) && !t[x.id]); };
 
