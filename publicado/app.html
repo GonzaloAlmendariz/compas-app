@@ -24034,8 +24034,8 @@ ${q.respuesta}`)])].filter(([, l]) => l.length));
   };
   var salto = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
   var JUNTAS = 8;
-  function tabla2(anchos2, filas2, { lineas = 1, cabeza: cabeza5 = 0, fondo, margen = 0, alto = 90 } = {}) {
-    const unida = (x2, k) => filas2.length <= JUNTAS && k < filas2.length - 1 ? x2.replaceAll(/<w:pPr>(?!<w:pStyle|<w:keepNext)/g, "<w:pPr><w:keepNext/>") : x2;
+  function tabla2(anchos2, filas2, { lineas = 1, cabeza: cabeza5 = 0, fondo, margen = 0, alto = 90, juntas: juntas2 = JUNTAS } = {}) {
+    const unida = (x2, k) => filas2.length <= juntas2 && k < filas2.length - 1 ? x2.replaceAll(/<w:pPr>(?!<w:pStyle|<w:keepNext)/g, "<w:pPr><w:keepNext/>") : x2;
     const relleno2 = (k, i2) => {
       const c = typeof fondo === "function" ? fondo(k, i2) : fondo;
       return c ? `<w:shd w:val="clear" w:color="auto" w:fill="${c}"/>` : "";
@@ -24122,7 +24122,7 @@ ${m.estadoMeta}` : "")])];
   var NOTA_AVANCE = "Avance hacia la meta: cambio logrado entre la primera y la última medición, dividido entre el cambio que pedía la meta.";
   var hayAvance = (M) => M.indicadores.some((m) => m.avance > 0 && m.avance < 100);
   function seguimientoDe(M, conAvance = hayAvance(M)) {
-    const [cab, ...filas2] = filasDeSeguimiento(M), n3 = cab.length - 1, k = Math.floor(6e3 / n3), celda2 = (t, i2) => {
+    const [cab, ...filas2] = filasDeSeguimiento(M), n3 = cab.length - 1, k = Math.max(1200, Math.floor(6e3 / n3)), celda2 = (t, i2) => {
       const [a, ...b] = t.split("\n");
       return p(r(a, { b: i2 < cab.length - 1 - (cab.length > 3 ? 1 : 0), s: 9.5 }), { despues: 0 }) + b.map((x2) => p(r(x2, { c: COLOR.tinta3, s: 8.5 }), { despues: 0 })).join("");
     };
@@ -24182,9 +24182,10 @@ Promedio${f.unidad ? `, en ${f.unidad}` : ""}` : ""}`, ...f.celdas.map((c, i2) =
   function inicioDe(M) {
     if (!M.inicio) return [];
     const { grupos, perdidos: perdidos2 } = filasDeInicio(M.inicio, M.uno, M.varios), k = grupos && Math.floor(6200 / (grupos[0].length - 1));
+    const abre = M.panorama.length || !grupos ? h1 : nuevaPagina;
     return [
-      ...grupos ? [(M.panorama.length ? h1 : nuevaPagina)(tituloDeInicio(M.inicio)), tabla2([ANCHO - k * (grupos[0].length - 1), ...Array(grupos[0].length - 1).fill(k)], grupos, { cabeza: 1, alto: 45 }), ...M.inicio.grupos.length === 2 ? [p(r(NOTA_INICIO, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 })] : []] : [],
-      ...perdidos2 ? [h1(tituloDePerdidos(M.inicio, M.varios)), tabla2([3638, 1500, 1500, 1500, 1500], perdidos2, { cabeza: 1 })] : []
+      ...perdidos2 ? [abre(tituloDePerdidos(M.inicio, M.varios)), tabla2([3638, 1500, 1500, 1500, 1500], perdidos2, { cabeza: 1 })] : [],
+      ...grupos ? [(perdidos2 ? h1 : abre)(tituloDeInicio(M.inicio)), tabla2([ANCHO - k * (grupos[0].length - 1), ...Array(grupos[0].length - 1).fill(k)], grupos, { cabeza: 1, alto: 45, juntas: 18 }), ...M.inicio.grupos.length === 2 ? [p(r(NOTA_INICIO, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 })] : []] : []
     ];
   }
   var NOTAS_CUALITATIVAS = "Notas cualitativas";
@@ -24224,7 +24225,7 @@ Cambio: ${signo3(m.cambio)}` : "No se calcula"] : []])];
     const definicion3 = (m) => tabla2([2200, ANCHO - 2200], m.definicion.map(([k, v]) => [p(r(k, { b: 1, s: 9.5 }), { despues: 0 }), k === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v]));
     const paginas = L3.map((m) => {
       const x2 = d.de(m);
-      return [nuevaPagina(m.indicador), x2.cabecera(), x2.evolucion(), x2.respuestas(), ...m.cruces.length ? [x2.leyenda] : [], ...x2.filasDeCruces.map((_, i2) => filaDe(x2, i2)), x2.pie(), h2("Comentario"), x2.comentario(), ...M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : [], x2.fuentes(), x2.pasos(), ...mismosDe(m, x2.nombres), ...gruposDe2(m, x2.nombres), ...m.notas.length ? [h2(NOTAS_CUALITATIVAS), ...m.notas.flatMap((n3) => [p(r(n3.texto), { despues: 20, junto: 1 }), p(r(`${n3.origen}. ${n3.relacion}.`, { c: COLOR.tinta2, s: 9.5 }))])] : []].join("");
+      return [nuevaPagina(m.indicador), x2.cabecera(), x2.evolucion(), x2.respuestas(), ...m.cruces.length ? [x2.leyenda] : [], ...x2.filasDeCruces.map((_, i2) => filaDe(x2, i2)), x2.pie(), h2("Comentario"), x2.comentario(), ...M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : [], ...gruposDe2(m, x2.nombres), x2.fuentes(), x2.pasos(), ...mismosDe(m, x2.nombres), ...m.notas.length ? [h2(NOTAS_CUALITATIVAS), ...m.notas.flatMap((n3) => [p(r(n3.texto), { despues: 20, junto: 1 }), p(r(`${n3.origen}. ${n3.relacion}.`, { c: COLOR.tinta2, s: 9.5 }))])] : []].join("");
     });
     const cuerpo2 = [
       logo(M, 7, 2.4, 0),
@@ -28001,6 +28002,11 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h4", { children: "Límites de esta cifra" }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Lista3, { de: m.limites })
       ] }),
+      m.grupos && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h4", { children: "Comparación entre grupos" }),
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Tabla, { filas: [["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)] }),
+        textoGrupos(m) && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "nota", children: textoGrupos(m) })
+      ] }),
       m.porFuente.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h4", { children: "Efecto de cada fuente en la cifra" }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Tabla, { filas: filasPorFuente(m) }),
@@ -28015,11 +28021,6 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
         mismos.casos && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Tabla, { filas: mismos.casos }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Tabla, { filas: mismos.cifras }),
         m.mismos.solos.map((t) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "nota", children: t }, t))
-      ] }),
-      m.grupos && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h4", { children: "Comparación entre grupos" }),
-        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Tabla, { filas: [["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)] }),
-        textoGrupos(m) && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "nota", children: textoGrupos(m) })
       ] }),
       m.notas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h4", { children: NOTAS_CUALITATIVAS }),
@@ -28037,15 +28038,16 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
   }
   function GruposAlInicio({ m }) {
     const { grupos, perdidos: perdidos2 } = filasDeInicio(m.inicio, m.uno, m.varios);
+    const abre = m.panorama.length || !grupos ? void 0 : "pagina";
     return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
-      grupos && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("section", { className: m.panorama.length ? void 0 : "pagina", children: [
+      perdidos2 && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("section", { className: abre, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h3", { children: tituloDePerdidos(m.inicio, m.varios) }),
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Tabla, { filas: perdidos2 })
+      ] }),
+      grupos && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("section", { className: perdidos2 ? void 0 : abre, children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h3", { children: tituloDeInicio(m.inicio) }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Tabla, { filas: grupos }),
         m.inicio.grupos.length === 2 && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "nota", children: NOTA_INICIO })
-      ] }),
-      perdidos2 && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h3", { children: tituloDePerdidos(m.inicio, m.varios) }),
-        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Tabla, { filas: perdidos2 })
       ] })
     ] });
   }
