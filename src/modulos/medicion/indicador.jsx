@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { dejarEnSesion, useSesion } from "../../estado/sesion.js";
 import { periodoDe, cifraEnTexto, conIndicador, cuenta, enLista, escalaDe, faltaEn, hayMeta, llega, metaEnTexto, quedaria, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
-import { casosEnTexto, avance, calcular, contraFijada, crucesDe, cruzar, efectoFuentes, efectos, loQueFalta, medicionesConDatos, noAportan } from "../../dominio/medicion/indicador.js";
+import { casosEnTexto, avance, calcular, contraFijada, crucesDe, cruzar, efectoFuentes, efectos, loQueFalta, medicionesConDatos, noAportan, sinSuPareja } from "../../dominio/medicion/indicador.js";
 import { COMPARACION, Comparaciones, vistasDe } from "./comparacion.jsx";
 import { PANORAMA, Panorama } from "./panorama.jsx";
 import { Rango, conUnidad } from "../../ui/rango.jsx";
@@ -14,7 +14,7 @@ import { cambiarEstudio } from "../../estado/tienda.js";
 import { Segmentado } from "../../ui/segmentado.jsx";
 
 /** Si la cifra llega a la meta, y si eso puede cambiar con lo que falta revisar. */
-const fraseMeta = (i, c) => { const si = llega(i, c.cifra), firme = !c.pendientes || (llega(i, c.minimo) === si && llega(i, c.maximo) === si); return `La cifra ${si ? "la alcanza" : "no la alcanza"}${firme ? "" : ", y los datos por revisar pueden cambiarlo"}.`; };
+const fraseMeta = (i, c) => { const si = llega(i, c.cifra), firme = !c.pendientes || (llega(i, c.minimo) === si && llega(i, c.maximo) === si); return `La cifra ${si ? "la alcanza" : "no la alcanza"}${firme ? "" : `, y los datos ${c.pendientes > c.sinDato ? "por revisar" : "que faltan"} pueden cambiarlo`}.`; };
 
 /** Todos los indicadores de una medición. Al pulsar uno se abre su detalle debajo. */
 function Resumen({ e, orden, m, elegir }) {
@@ -39,7 +39,7 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
   if (elemento === PANORAMA && partes.some((x) => x.id === PANORAMA)) return <Panorama e={e} orden={orden} ms={ms} partes={partes} ir={ir} abrir={(i, por, donde) => { elegirIndicador(i); elegir(por); dejarEnSesion("comparacion.cruce", por); ir("indicador", donde); }} />;
   if (elemento === COMPARACION && partes.some((x) => x.id === COMPARACION)) return <Comparaciones e={e} orden={orden} ms={ms} partes={partes} ir={ir} elegir={elegirIndicador} />;
   if (!m) return <div className="vista"><Encabezado titulo="Resultados" detalle={e.nombre} /><Vacio titulo="Todavía no hay registros para calcular."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
-  const c = calcular(e, orden, m), i = e.indicador, { uno, varios } = e, pc = (x) => cifraEnTexto(i, x), es = i.tipo === "porcentaje", acota = c.minimo !== null && c.maximo !== null, sin = noAportan(e, orden, m), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0];
+  const c = calcular(e, orden, m), i = e.indicador, { uno, varios } = e, pc = (x) => cifraEnTexto(i, x), es = i.tipo === "porcentaje", acota = c.minimo !== null && c.maximo !== null, sin = noAportan(e, orden, m), solos = sinSuPareja(e, orden, m), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0];
   const antes = ultimaInformada(e, i.id, m);
   const porCruce = cual ? cruzar(e, orden, m, cual.id) : [], escala = escalaDe(e, i, [c.maximo, c.cifra, i.meta, ...ef.flatMap((x) => [x.maximo]), ...porCruce.flatMap((x) => [x.maximo, x.cifra]), ...deFuentes.map((x) => x.propia.cifra)]);
   return (
@@ -55,6 +55,7 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
         {hayMeta(i) && c.cifra !== null && <p>Meta: {metaEnTexto(e, i)}. {fraseMeta(i, c)}</p>}
         {antes && c.cifra !== null && pc(antes.cifra) !== pc(c.cifra) && <p>Se informó {pc(antes.cifra)} en "{antes.documento}", {fecha(antes.fecha)}. <Boton tipo="enlace" onClick={() => ir("entregas")}>Ver causas del cambio</Boton></p>}
         <p className="apagado">{cuenta(e)}.{!es && c.totales && c.cifra !== null && ` ${decimal(c.totales[0])} entre ${i.tipo === "razon" || c.pesada ? decimal(c.totales[1]) : contar(c.conDato, uno, varios)}.`}{c.pesada && es && c.cifra !== null && ` Con pesos: ${decimal(c.pesada.si)} de ${decimal(c.pesada.conDato)}.`}</p>
+        {solos.length > 0 && <p className="apagado">{solos.map((x) => `${contar(x.registros, uno, varios)} de "${x.fuente.nombre}" no ${x.registros === 1 ? "figura" : "figuran"} en otra fuente con ${enLista(x.faltan.map((v) => nombreVariable(v).toLowerCase()))}. ${x.registros === 1 ? "Cuenta" : "Cuentan"} en el rango como sin dato.`).join(" ")}</p>}
         {c.total > 0 && sin.length > 0 && <p className="apagado">No entran en esta cifra: {enLista(sin.map((x) => `"${x.fuente.nombre}", que no trae ${enLista(x.faltan.map((v) => nombreVariable(v).toLowerCase()))}${x.registros < x.de ? `, en ${x.registros} de ${x.de} registros` : ""}`))}.</p>}
         <Pesos e={e} orden={orden} m={m} c={c} />
         {fijada ? <div className="aviso aviso--medio"><div><p>La definición cambió después de fijarse. Con la definición fijada, {fijada.cifra === null ? "no habría cifra" : `la cifra sería ${pc(fijada.cifra)}`}.</p></div></div>
