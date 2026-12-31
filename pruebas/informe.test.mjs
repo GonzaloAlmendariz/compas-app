@@ -107,11 +107,11 @@ test("informe: resumen, con todas sus limitaciones y los cruces que deja fuera",
 });
 test("informe: tabla de seguimiento con sus dos cuentas de avance", async () => {
   // 80 entre 90 es 88.9 % de la meta. El avance es 30 de 40 puntos, 75 %
-  const m = de({ ...chico(), informe: { textos: { comentario: "Faltó una zona" } } }), hojas = hojasDeSeguimiento([m]), [cab, total, ...resto] = hojas[0].filas, v = (n) => total[cab.findIndex((c) => c.v === n)];
+  const m = de({ ...chico(), informe: { textos: { comentario: "Faltó una zona" } } }), hojas = hojasDeSeguimiento(m), [cab, total, ...resto] = hojas[0].filas, v = (n) => total[cab.findIndex((c) => c.v === n)];
   assert.deepEqual([v("Línea base").v, v("Cierre").v, v("Cambio, en puntos").v, r1(v("Porcentaje de la meta").v), v("Avance hacia la meta").v, v("Motivo de la diferencia").v], [50, 80, 30, 88.9, 75, "Faltó una zona"]);
   assert.equal(v("Cambio, en puntos").f, "G2-E2"); assert.equal(v("Porcentaje de la meta").f, "G2/J2*100"); assert.equal(v("Avance hacia la meta").f, "(G2-E2)/(J2-E2)*100"); assert.equal(resto.length, 0);
-  assert.equal(cab.length, total.length); assert.equal(hojasDeSeguimiento([de(structuredClone(ESTUDIO_EJEMPLO))])[0].filas.length, 13); // título, total, 2 grupos, 6 regiones y 3 tramos
-  const una = hojasDeSeguimiento([de(chico(90, null))])[0].filas; assert.equal(una[0].length, una[1].length); assert.equal(una[1][una[0].findIndex((c) => c.v === "Porcentaje de la meta")].f, "E2/G2*100");
+  assert.equal(cab.length, total.length); assert.equal(hojasDeSeguimiento(de(structuredClone(ESTUDIO_EJEMPLO)))[0].filas.length, 13); // título, total, 2 grupos, 6 regiones y 3 tramos
+  const una = hojasDeSeguimiento(de(chico(90, null)))[0].filas; assert.equal(una[0].length, una[1].length); assert.equal(una[1][una[0].findIndex((c) => c.v === "Porcentaje de la meta")].f, "E2/G2*100");
   const leido = await leerXlsx(escribirXlsx(hojas)); assert.equal(leido[0].filas[1][6], 80);
 });
 test("informe: datos personales, retirados de las fuentes y avisados en los textos", () => {
@@ -123,7 +123,7 @@ test("informe: tres mediciones, con su evolución", () => {
   const e = chico(); e.fuentes.push(fuente("seguimiento", ["si", "si", "si", "no", "no"])); const m = de(e); // 2 de 4, 3 de 5 y 4 de 5
   assert.deepEqual(m.mediciones.map((x) => [x.id, x.cifra]), [["base", 50], ["seguimiento", 60], ["cierre", 80]]); assert.deepEqual(m.fuentes.map((x) => x.medicion), ["Línea base", "Seguimiento", "Cierre"]);
   const p = bienArmado(escribirInforme(m, HOY)); assert.match(p["word/document.xml"], /Evolución/); assert.match(p["word/charts/chart1.xml"], /<c:v>50<\/c:v>.*<c:v>60<\/c:v>.*<c:v>80<\/c:v>/); bienArmado(escribirPresentacion(m, HOY));
-  const [cab, total] = hojasDeSeguimiento([m])[0].filas, en = (n) => total[cab.findIndex((c) => c.v === n)]; assert.deepEqual([en("Seguimiento").v, en("Cambio, en puntos").f, en("Avance hacia la meta").f], [60, "I2-E2", "(I2-E2)/(L2-E2)*100"]);
+  const [cab, total] = hojasDeSeguimiento(m)[0].filas, en = (n) => total[cab.findIndex((c) => c.v === n)]; assert.deepEqual([en("Seguimiento").v, en("Cambio, en puntos").f, en("Avance hacia la meta").f], [60, "I2-E2", "(I2-E2)/(L2-E2)*100"]);
 });
 test("informe: comparación entre grupos y decisiones con efecto", () => {
   // A: 2 de 3 y 3 de 3, sube 33.3. B: 0 de 1 y 1 de 2, sube 50; con el dato por revisar, de 0 a 50. Entre ambos -16.7, de -16.7 a 33.3

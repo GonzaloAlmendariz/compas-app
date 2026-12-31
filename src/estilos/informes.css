@@ -29,3 +29,5 @@
 .informes input[type=color] { width: 88px; padding: var(--e-1); cursor: pointer; } .logo-informe img { display: block; max-width: 180px; max-height: 72px; padding: var(--e-2); border: 1px solid var(--linea); border-radius: var(--r-1); background: var(--superficie); } .logo-informe:not(:has(img)) { display: none; }
 .hoja-word__logo { display: block; max-width: calc(var(--u) * 170); max-height: calc(var(--u) * 49); margin-bottom: calc(var(--u) * 12); } .lamina img { display: block; width: 100%; height: 100%; }
 @media (max-width: 960px) { .informes__aspecto { order: 3; } }
+.hoja-word__tabla { width: 100%; border-collapse: collapse; font-size: calc(var(--u) * 12.6); line-height: 1.35; } .hoja-word__tabla :is(th, td) { padding: calc(var(--u) * 8) calc(var(--u) * 10) calc(var(--u) * 8) 0; border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; } .hoja-word__tabla th { font-weight: 400; color: var(--tinta-3); }
+.hoja-word__tabla b { display: block; } .hoja-word__tabla span { display: block; font-size: calc(var(--u) * 11.4); color: var(--tinta-3); }
