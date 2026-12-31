@@ -19958,12 +19958,13 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     ];
     const lado2 = meta === null || !b.pendientes || b.minimo >= meta === b.maximo >= meta ? null : b.cifra >= meta ? "por debajo de" : "en";
     const estadoMeta = meta === null ? "" : b.cifra >= meta ? lado2 ? "Alcanzada, por confirmar" : "Alcanzada" : logro === null ? "" : logro <= 0 ? "Sin avance" : `${redondear(logro, 0)} % de avance`;
+    const quitar = retirador(e2, orden, /* @__PURE__ */ new Map());
     const p2 = principal(e2), id = identificacion(e2), f = e2.fijada, cambios = cambiosDesdeFijada(e2);
     const deterioro = ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${n1(m.pendientes, `${uno2} por revisar`, `${varios} por revisar`)}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra quedaría entre ${pc2(m.minimo)} y ${pc2(m.maximo)}.`);
     const limitaciones = [
       ...deterioro,
       ...lado2 ? [`${b.nombre}: con los datos por revisar, la cifra podría quedar ${lado2} la meta${lado2 === "en" ? " o por encima" : ""}.`] : [],
-      ...(comparacion?.razones ?? []).map((r2) => `${r2.texto}.`),
+      ...(comparacion?.razones ?? []).map((r2) => quitar(`${r2.texto}.`)),
       ...!f ? ["La definición del indicador no se fijó antes de cargar los datos."] : f.conDatos ? ["La definición del indicador se fijó con datos ya cargados."] : [],
       ...cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => {
         const c = contraFijada(e2, m.id);
@@ -20000,9 +20001,13 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       textos: textosDe(e2),
       definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e2)}.`], ["Pregunta", p2.pregunta], ["Meta", meta === null ? "Sin meta" : `${meta} %`], ["Definición", f ? `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"]],
       fijadaEl: f?.fecha ?? "",
-      fuentes: e2.fuentes.map((x2) => ({ nombre: x2.nombre, medicion: nombreMedicion(x2.medicion), registros: x2.filas.length, cargada: x2.cargada })),
+      fuentes: e2.fuentes.map((x2) => ({ nombre: quitar(x2.nombre), medicion: nombreMedicion(x2.medicion), registros: x2.filas.length, cargada: x2.cargada })),
       variables: e2.variables.map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.pregunta, valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(v) }))
     };
+  }
+  function personalesEnTextos(e2, orden) {
+    const buscar = buscador(e2, orden), t = textosDe(e2);
+    return Object.fromEntries(TEXTOS.map((x2) => [x2.id, [...new Set(buscar(t[x2.id]).map((h) => h.texto))]]).filter(([, l]) => l.length));
   }
   var registrarInforme = (e2, archivo, fecha2) => ({ ...e2.informe, [archivo]: { ...registrarEntrega(e2, fecha2), textos: textosUsados(e2, archivo) } });
   var textosUsados = (e2, archivo) => {
@@ -20634,6 +20639,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   function Informes({ estudio: e2, orden, rev: rev2, ir }) {
     const [archivo, elegir] = (0, import_react13.useState)("word"), a = ARCHIVOS[archivo], hoy = hoyIso();
     const m = (0, import_react13.useMemo)(() => orden ? informe(e2, orden) : null, [e2, orden]);
+    const personales = (0, import_react13.useMemo)(() => orden ? personalesEnTextos(e2, orden) : {}, [e2, orden]);
     if (!m) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Vacio, { titulo: "Todavía no hay registros con dato para armar un informe.", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { onClick: () => ir("fuentes"), children: "Cargar una fuente" }) });
     const faltan = faltanTextos(e2, archivo), hecho = e2.informe?.[archivo], cambios = cambiosDesdeInforme(e2, archivo), pendientes = rev2.pendientes.length + rev2.repetidos.length;
     const escribir = (id, texto2) => cambiarEstudio((x2) => ({ informe: { ...x2.informe, textos: { ...x2.informe?.textos, [id]: texto2 } } }));
@@ -20681,7 +20687,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "bloque informes__textos", children: [
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h2", { children: "Textos del equipo" }) }),
-            TEXTOS.filter((t) => USA[archivo].includes(t.id)).map((t) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Campo, { rotulo: archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, nota: archivo === "seguimiento" ? "Es el comentario del resultado del informe." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("textarea", { rows: 3, value: e2.informe?.textos?.[t.id] ?? "", onChange: (x2) => escribir(t.id, x2.target.value) }) }, t.id))
+            TEXTOS.filter((t) => USA[archivo].includes(t.id)).map((t) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Campo, { rotulo: archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, nota: personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : archivo === "seguimiento" ? "Es el comentario del resultado del informe." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("textarea", { rows: 3, value: e2.informe?.textos?.[t.id] ?? "", onChange: (x2) => escribir(t.id, x2.target.value) }) }, t.id))
           ] })
         ] })
       ] })

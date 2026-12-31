@@ -8,7 +8,7 @@ import { crucesAparte, escribirInforme, escribirResumen, repartirCruces } from "
 import { escribirPresentacion, laminasDe, repartir } from "../src/datos/pptx.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
-import { avanceMeta, cambiosDesdeInforme, faltanTextos, informe, registrarInforme } from "../src/dominio/medicion/informe.js";
+import { avanceMeta, cambiosDesdeInforme, faltanTextos, informe, personalesEnTextos, registrarInforme } from "../src/dominio/medicion/informe.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 import { abrirApp } from "./navegador.mjs";
@@ -112,4 +112,9 @@ test("informe: tabla de seguimiento con sus dos cuentas de avance", async () => 
   assert.equal(cab.length, total.length); assert.equal(hojasDeSeguimiento([de(structuredClone(ESTUDIO_EJEMPLO))])[0].filas.length, 13); // título, total, 2 grupos, 6 regiones y 3 tramos
   const una = hojasDeSeguimiento([de(chico(90, null))])[0].filas; assert.equal(una[0].length, una[1].length); assert.equal(una[1][una[0].findIndex((c) => c.v === "Porcentaje de la meta")].f, "E2/G2*100");
   const leido = await leerXlsx(escribirXlsx(hojas)); assert.equal(leido[0].filas[1][6], 80);
+});
+test("informe: datos personales, retirados de las fuentes y avisados en los textos", () => {
+  const e = chico(); e.fuentes[0].nombre = "Lista de Rosa Inventada, 987654321"; e.fuentes[0].pregunta = "sin_confirmar"; e.informe = { textos: { campo: "Escribir a ana@ejemplo.pe" } };
+  const m = de(e), d = strFromU8(unzipSync(escribirInforme(m, HOY))["word/document.xml"]); assert.ok(!/Inventada|987654321/.test(d)); assert.match(d, /dato retirado/); assert.ok(d.includes("ana@ejemplo.pe"));
+  assert.deepEqual(personalesEnTextos(e, ordenar(e)), { campo: ["ana@ejemplo.pe"] });
 });
