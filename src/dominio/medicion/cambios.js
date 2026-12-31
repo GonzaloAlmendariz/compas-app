@@ -127,9 +127,9 @@ export function decidir(e, id, { accion, ...x }) {
 /** Lo que trae otra copia del estudio: sus solicitudes, las decisiones sobre ellas y los cambios que hizo en el estándar, que entran como solicitudes. No aplica nada. */
 export function traer(e, otra) {
   const mios = new Set(cambiosDe(e).map((c) => c.id)), hay = new Map(solicitudesDe(e).map((s) => [s.id, s])), deEstandar = (p) => !DECISIONES.includes(p.clase); let decisiones = 0;
-  const suyos = enOrden(cambiosDe(otra).filter((c) => !mios.has(c.id) && c.partes.some(deEstandar) && !hay.has(`c.${c.id}`)));
-  // Un cambio que la otra persona ya deshizo no se propone, ni el que lo deshizo
-  const deshechos = new Set(suyos.filter((c) => c.deshace).flatMap((c) => [c.id, c.deshace])), propuestos = suyos.filter((c) => !deshechos.has(c.id) || (c.deshace && mios.has(c.deshace))).filter((c) => !c.solicitud || (!hay.has(c.solicitud) && !solicitudesDe(otra).some((y) => y.id === c.solicitud)));
+  const vistas = new Set([...hay.keys(), ...solicitudesDe(otra).map((s) => s.id)]), mioDe = (id) => mios.has(id) || Boolean(cambiosDe(otra).some((c) => c.id === id && c.solicitud && cambioDe(e, { id: c.solicitud })));
+  // Solo lo que sigue en pie en la otra copia. Un cambio que se deshizo no se propone. El que lo deshizo, solo si esta copia tiene lo deshecho
+  const propuestos = enOrden(cambiosDe(otra).filter((c) => !mios.has(c.id) && !vistas.has(`c.${c.id}`) && !(c.solicitud && vistas.has(c.solicitud)) && c.partes.some(deEstandar) && enPie(otra, c) && (!c.deshace || mioDe(c.deshace))));
   const unidas = juntar(solicitudesDe(e), solicitudesDe(otra)).map((s) => { const x = hay.get(s.id), y = solicitudesDe(otra).find((z) => z.id === s.id); if (!x || !y) return s; const pasos = juntar(x.pasos, y.pasos); decisiones += pasos.length - (x.pasos ?? []).length; return pasos.length === (x.pasos ?? []).length ? x : { ...x, pasos }; });
   const nuevas = propuestos.map((c) => ({ id: `c.${c.id}`, fecha: c.fecha, autor: c.autor, texto: c.texto ?? "", motivo: c.motivo ?? "", partes: c.partes.filter(deEstandar), pasos: [] }));
   return { solicitudes: enOrden([...unidas, ...nuevas]), resumen: { solicitudes: unidas.length - hay.size, cambios: nuevas.length, decisiones } };

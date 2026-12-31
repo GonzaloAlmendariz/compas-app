@@ -141,3 +141,12 @@ test("un estudio guardado sin registro de cambios se abre igual, y uno con un ca
   const { revisarEstudio } = await import("../src/datos/almacen.js"), c = hacer(E, con(E, "indicadores", "i_trata", { meta: 85 }), firma("c1")); assert.equal(revisarEstudio(E).cambios, undefined); assert.equal(revisarEstudio(c).cambios.length, 1);
   assert.throws(() => revisarEstudio({ ...E, cambios: [{ id: "x" }] }), /cambio o una solicitud/); assert.throws(() => revisarEstudio({ ...E, solicitudes: {} }), /cambio o una solicitud/);
 });
+test("deshacer lo deshecho: el cambio que quedó en pie se propone una vez a las demás copias", () => {
+  let luz = hacer(E, con(E, "indicadores", "i_trata", { meta: 85 }), firma("c1", "Luz")); const una = luz; luz = mas(luz, volverAtras(luz, "c1", firma("c2", "Luz"))); assert.equal(traer(E, luz).solicitudes.length, 0); assert.deepEqual(traer(una, luz).solicitudes.map((s) => s.id), ["c.c2"]); luz = mas(luz, volverAtras(luz, "c2", firma("c3", "Luz")));
+  const r = traer(E, luz).solicitudes; assert.equal(meta(luz), 85); assert.deepEqual(r.map((s) => s.id), ["c.c1"]); assert.equal(traer(una, luz).solicitudes.length, 0);
+});
+test("una solicitud ya decidida llega una sola vez a una tercera copia, aunque venga de quien la propuso", () => {
+  const luz = hacer(E, con(E, "indicadores", "i_trata", { meta: 85 }), firma("c1", "Luz")); let ana = mas(E, unirCopia(E, luz).cambio); ana = mas(ana, aceptar(ana, "c.c1", firma("a2", "Ana")));
+  const vuelta = mas(luz, unirCopia(luz, ana).cambio), leo = traer(E, vuelta); assert.deepEqual(leo.solicitudes.map((s) => [s.id, estadoDe(s).estado]), [["c.c1", "aceptada"]]);
+  const atras = mas(ana, volverAtras(ana, "a2", firma("a3", "Ana"))); assert.deepEqual(traer(vuelta, atras).solicitudes.map((s) => s.id).sort(), ["c.a3", "c.c1"]); // quien propuso se entera de que se volvió atrás
+});

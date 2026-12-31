@@ -22222,8 +22222,8 @@ p > .boton--enlace { min-height: 24px; }
   function traer(e3, otra) {
     const mios = new Set(cambiosDe(e3).map((c) => c.id)), hay = new Map(solicitudesDe(e3).map((s) => [s.id, s])), deEstandar = (p2) => !DECISIONES2.includes(p2.clase);
     let decisiones = 0;
-    const suyos = enOrden3(cambiosDe(otra).filter((c) => !mios.has(c.id) && c.partes.some(deEstandar) && !hay.has(`c.${c.id}`)));
-    const deshechos = new Set(suyos.filter((c) => c.deshace).flatMap((c) => [c.id, c.deshace])), propuestos = suyos.filter((c) => !deshechos.has(c.id) || c.deshace && mios.has(c.deshace)).filter((c) => !c.solicitud || !hay.has(c.solicitud) && !solicitudesDe(otra).some((y) => y.id === c.solicitud));
+    const vistas = /* @__PURE__ */ new Set([...hay.keys(), ...solicitudesDe(otra).map((s) => s.id)]), mioDe = (id) => mios.has(id) || Boolean(cambiosDe(otra).some((c) => c.id === id && c.solicitud && cambioDe2(e3, { id: c.solicitud })));
+    const propuestos = enOrden3(cambiosDe(otra).filter((c) => !mios.has(c.id) && !vistas.has(`c.${c.id}`) && !(c.solicitud && vistas.has(c.solicitud)) && c.partes.some(deEstandar) && enPie(otra, c) && (!c.deshace || mioDe(c.deshace))));
     const unidas = juntar(solicitudesDe(e3), solicitudesDe(otra)).map((s) => {
       const x2 = hay.get(s.id), y = solicitudesDe(otra).find((z) => z.id === s.id);
       if (!x2 || !y) return s;
