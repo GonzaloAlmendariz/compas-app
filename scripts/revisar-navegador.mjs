@@ -56,6 +56,8 @@ const TODAS = [
   "#estandar-formulario >> text=Variable >> text=Conteo >> .reactivo--abierto .ranura",
   "#estandar-formulario >> .control .ranura",
   "#estandar-formulario >> .control .ranura >> text=Consentimiento",
+  "#estandar-formulario >> text=Llenar al azar",
+  "#estandar >> text=Hogares que hierven el agua 3 >> .editor [aria-label*=Hierve] >> .globo label:has-text(\"Clora\") >> .globo label:has-text(\"Hierve\")",
   "#estandar-formulario >> [aria-label^=Nueva] >> text=Pregunta abierta >> [aria-label^=Lugar]",
   "#estandar-formulario >> .control .ranura >> text=Hora",
   "#estandar-formulario >> .seccion__plegar",

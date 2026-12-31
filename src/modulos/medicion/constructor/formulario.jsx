@@ -1,6 +1,6 @@
 // Formulario que resulta de los indicadores: orden y texto de las preguntas, prueba de llenado y XLSForm.
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FileText, Plus, Trash2, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Dices, Download, FileText, Plus, Trash2, Search } from "lucide-react";
 import { escribirCuestionario } from "../../../datos/cuestionario-docx.js";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { colocar, colocarSeccion, moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
@@ -28,6 +28,8 @@ import { EditorVariable } from "./editores.jsx";
 import { TraerPreguntas, PreguntasLeidas } from "./importar.jsx";
 import { Idiomas, VerEnIdioma } from "./idiomas.jsx";
 import { NuevaVariable, iconoDe } from "./mapa.jsx";
+import { useExamen } from "./simulacro.jsx";
+import { registroSimulado } from "../../../dominio/medicion/simulacro.js";
 import { Repeticion, RepetidasEnTelefono } from "./repetir.jsx";
 import { Reglas } from "./reglas.jsx";
 import { Condiciones, formula } from "./ranura.jsx";
@@ -61,7 +63,7 @@ export function Formulario({ e, errores, sel, acciones: a }) {
       </>}
       <Reglas e={e} dentro={dentro} acciones={a} /><Control e={e} abierto={control} abrir={abrirControl} /></section>
     <section aria-label="Formulario de Kobo" className={cx(cara === "llenado" && "vista-fija")}><header><Segmentado rotulo="Vista del formulario" opciones={CARAS} valor={cara} alElegir={ver} /><div className="botones"><Boton icono={FileText} disabled={!hojas} title={hojas ? undefined : `${errores[0].texto}.`} onClick={() => bajar(`cuestionario-${idDesde(e.nombre)}.docx`, escribirCuestionario(cuestionario(cara === "llenado" ? ei : e), { hoy: hoyIso(), aspecto: e.informe?.aspecto, ejemplo: e.ejemplo }), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}>Cuestionario en Word</Boton><Boton tipo="principal" icono={Download} motivo={errores[0] && `${errores[0].texto}.`} onClick={() => bajar(`formulario-${idDesde(e.nombre)}.xlsx`, escribirXlsx(hojas))}>Descargar XLSForm</Boton></div></header>
-      {cara === "llenado" ? <div className="llenado" ref={vista} tabIndex={-1}><div>{ei !== e || e.idiomas?.length ? <p className="llenado__idioma"><VerEnIdioma e={e} valor={ei === e ? "" : idioma} alElegir={enCual} rotulo="Idioma de la prueba de llenado" /></p> : null}{sinLugar.length > 0 && <div className="llenado__citas">{sinLugar.map((c) => <p key={`${c.texto} ${c.cita}`}>"{c.texto}" cita una respuesta que no entra al formulario. En su lugar dirá {c.cita}.</p>)}</div>}<Telefono e={et} preguntas={dentro.map((v) => variableDe(et, v.id))} r={r} poner={poner} elegida={abierta} /></div><Papeles e={e} r={r} limpiar={() => poner({})} /></div>
+      {cara === "llenado" ? <div className="llenado" ref={vista} tabIndex={-1}><div>{ei !== e || e.idiomas?.length ? <p className="llenado__idioma"><VerEnIdioma e={e} valor={ei === e ? "" : idioma} alElegir={enCual} rotulo="Idioma de la prueba de llenado" /></p> : null}{sinLugar.length > 0 && <div className="llenado__citas">{sinLugar.map((c) => <p key={`${c.texto} ${c.cita}`}>"{c.texto}" cita una respuesta que no entra al formulario. En su lugar dirá {c.cita}.</p>)}</div>}<Telefono e={et} preguntas={dentro.map((v) => variableDe(et, v.id))} r={r} poner={poner} elegida={abierta} /></div><Papeles e={e} r={r} poner={poner} /></div>
         : cara === "idiomas" ? <Idiomas e={e} />
         : !hojas ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{x.texto}.</li>)}</ul>
           : hojas.map((h) => <div key={h.nombre} className="tabla-caja tabla-caja--libre hoja-xls" tabIndex={0} role="region" aria-label={`Hoja ${h.nombre}`}><h3><code>{h.nombre}</code></h3><table className="tabla tabla--codigo"><thead><tr>{h.filas[0].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{h.filas.slice(1).map((f, k) => <tr key={k}>{f.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>)}
@@ -115,6 +117,7 @@ function TablaEnTelefono({ e, l, r, responder, elegida }) {
     {l.map((v) => <fieldset key={v.id} data-llenado={v.id} className={cx(v.id === elegida && "telefono__elegida")}><legend>{v.pregunta || "Sin pregunta"}</legend><div className="telefono__columnas">{ops.map((o) => <label key={o.valor} title={o.rotulo}><input type="radio" aria-label={o.rotulo} name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /></label>)}</div></fieldset>)}</div>;
 }
 /** Lo que haría este registro en cada indicador. */
-function Papeles({ e, r, limpiar }) {
-  return <div className="papeles"><h3>Efecto de este registro</h3><ul>{e.indicadores.map((i) => { const p = papelEnTexto(e, registro(e, r), i); return <li key={i.id}><span>{nombreIndicador(i)}</span><b className={`papel papel--${p.clase}`}>{p.texto}</b></li>; })}</ul><Boton tipo="enlace" onClick={limpiar}>Vaciar respuestas</Boton></div>;
+function Papeles({ e, r, poner }) {
+  const fallas = useExamen(e), simular = (i, hace) => { const x = registroSimulado(e, Math.floor(Math.random() * 1e6), i, hace); if (x) poner(x); };
+  return <div className="papeles"><h3>Efecto de este registro</h3><ul>{e.indicadores.map((i) => { const p = papelEnTexto(e, registro(e, r), i); return <li key={i.id}><span>{nombreIndicador(i)}</span><div className="papeles__fila"><b className={`papel papel--${p.clase}`}>{p.texto}</b>{i.tipo === "porcentaje" && p.texto !== "Suma" && p.clase !== "pendiente" && !fallas.some((x) => x.indicador === i.id && /^Ning/.test(x.texto)) && <Boton tipo="enlace" aria-label={`Ver caso que suma en ${nombreIndicador(i)}`} onClick={() => simular(i, "suma")}>Ver caso que suma</Boton>}</div></li>; })}</ul>{fallas.length > 0 && <div className="aviso aviso--medio aviso--lista"><p>En registros simulados:</p><ul>{fallas.map((x) => <li key={x.texto}>{x.texto}.</li>)}</ul></div>}<div className="botones"><Boton icono={Dices} onClick={() => simular(null)}>Llenar al azar</Boton><Boton tipo="enlace" onClick={() => poner({})}>Vaciar respuestas</Boton></div></div>;
 }
