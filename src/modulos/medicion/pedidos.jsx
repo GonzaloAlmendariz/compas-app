@@ -1,6 +1,7 @@
 import { Copy, Download, PencilLine, Plus, Trash2 } from "lucide-react";
 import { Fragment, useState } from "react";
 import { hojasDePlantilla } from "../../datos/plantilla.js";
+import { nuevaLlave, sePuedeCifrar } from "../../datos/cifrado.js";
 import { paginaDeEntrega, programaAbierto } from "../../datos/pagina-entrega.js";
 import { paraPagina } from "../../dominio/medicion/encargo.js";
 import { comprimir } from "../../datos/comprimir.js";
@@ -35,6 +36,8 @@ export function Pedidos({ e, orden, pedidos }) {
   const archivo = (p) => (pagina ? [`entregar-${idDesde(p.nombre)}-${p.medicion}.html`, new TextEncoder().encode(paginaDeEntrega(paraPagina(e, orden, p, conCasos), programaAbierto()))] : [`plantilla-${idDesde(p.nombre)}-${p.medicion}.xlsx`, escribirXlsx(hojasDePlantilla(e, p, conCasos ? casosParaPlantilla(e, orden, p.medicion, p.parte) : []))]), plantilla = (p) => bajar(...archivo(p), pagina ? "text/html" : undefined);
   const todas = () => bajar(`${que === "página" ? "paginas" : "plantillas"}-pendientes.zip`, comprimir([...faltan.map(archivo), ["mensajes.txt", faltan.map((p) => `${p.nombre}\n\n${mensajeDe(e, p, fecha, pagina)}`).join("\n\n----------\n\n")]]), "application/zip");
   const guardar = () => { const { id, nombre, responsable, medicion, limite, parte, indicadores } = nuevo, limpio = { nombre: nombre.trim(), responsable: responsable.trim(), medicion, limite, parte, indicadores: indicadores?.length ? indicadores : null }; cambiarEstudio((s) => (id ? cambiarPedido(s, id, limpio) : agregarPedido(s, nuevo)), id ? `"${limpio.nombre}" actualizada` : parte?.cada ? `Fuentes previstas de "${limpio.nombre}" agregadas` : `Fuente prevista: ${limpio.nombre}`); poner(null); };
+  // Activarlo crea la llave una sola vez. Al desactivarlo se conserva, para abrir lo que ya se envió
+  const cifrarEntregas = async (si) => { const llaves = si && !e.llaves?.length ? [await nuevaLlave()] : null; if (llaves) cambiarEstudio({ llaves }); cambiarEstudio({ cifrar: si }, si ? "Las páginas devolverán archivos cifrados" : "Las páginas devolverán archivos sin cifrar"); };
   const mensaje = async (p) => { const t = mensajeDe(e, p, fecha, pagina); try { await navigator.clipboard.writeText(t); avisar("Mensaje copiado"); copiar(null); } catch { copiar({ id: p.id, texto: t }); } };
   return (
     <section className="bloque" aria-label="Fuentes previstas" data-ayuda="previstas">
@@ -72,6 +75,8 @@ export function Pedidos({ e, orden, pedidos }) {
         {!nuevo && !repite && <div className="botones"><Boton tipo="enlace" onClick={() => { const de = conPrevistas.at(-1).id; repetir({ de: conPrevistas[0].id, a: medicionesPara(e).find((m) => !conPrevistas.includes(m))?.id ?? de, limite: "" }); }}>Repetir en otra medición</Boton></div>}
         {faltan.length > 0 && programaAbierto() && <div className="barra"><span className="apagado">Se envía</span><Segmentado rotulo="Qué se envía al responsable" opciones={ENVIOS} valor={envio} alElegir={elegirEnvio} /></div>}
         {faltan.length > 0 && <p className="apagado">{pagina ? "Quien ya tiene su información en una hoja la carga en la página, empareja sus columnas, corrige lo que no cumple el estándar y devuelve un archivo. No necesita internet ni una cuenta." : "Quien va a escribir la información la llena en Excel, con listas de respuesta."}</p>}
+        {faltan.length > 0 && pagina && (sePuedeCifrar() || e.cifrar) && <label className="casilla"><input type="checkbox" checked={Boolean(e.cifrar)} onChange={(x) => cifrarEntregas(x.target.checked)} />Cifrar el archivo que devuelve cada página</label>}
+        {pagina && e.cifrar && <p className="apagado">Vale para las páginas que descargues desde ahora. Esos archivos solo se abren en este estudio, así que guarda una copia de él. La página enviada y las plantillas de Excel no van cifradas.</p>}
         {e.padron.length > 0 && <label className="casilla"><input type="checkbox" checked={conCasos} onChange={(x) => marcar(x.target.checked)} />Escribir en la plantilla de Excel los códigos del padrón que faltan en esa medición</label>}
       </>}
     </section>
