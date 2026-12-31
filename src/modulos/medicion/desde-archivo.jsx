@@ -44,9 +44,9 @@ export function DesdeArchivo({ e, ir }) {
       <section className="bloque" aria-label="Crear el estándar desde una hoja">
         <div className="bloque__titulo"><h2>Estándar desde una hoja</h2><p>Propone las variables, sus respuestas y sus rangos a partir de un archivo que ya tienes, y carga sus registros. Si prefieres empezar por los indicadores, ve a <Boton tipo="enlace" onClick={() => ir("estandar")}>Estándar</Boton>.</p></div>
         <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir(x.dataTransfer.files[0]); }}>
-          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods" hidden aria-label="Hoja para el estándar" onChange={(x) => { abrir(x.target.files[0]); x.target.value = ""; }} />
+          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.sav,.zsav,.dta" hidden aria-label="Hoja para el estándar" onChange={(x) => { abrir(x.target.files[0]); x.target.value = ""; }} />
           <Boton tipo={p ? "borde" : "principal"} icono={FileUp} onClick={() => entrada.current.click()}>Elegir archivo</Boton>
-          <p>Excel (.xlsx), LibreOffice (.ods) o CSV. El archivo se lee en este equipo y no se envía a ningún servidor.</p>
+          <p>Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). El archivo se lee en este equipo y no se envía a ningún servidor.</p>
         </div>
         {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
         {p && <Columnas p={p} poner={poner} crear={crear} />}

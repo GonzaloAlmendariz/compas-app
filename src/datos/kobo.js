@@ -2,17 +2,21 @@
 import { camposDe, criteriosDe } from "../dominio/ficha.js";
 import { clave, idDesde, limpio } from "../dominio/util.js";
 import { leerCsv } from "./csv.js";
+import { esSpss, esStata, leerDta, leerSav } from "./estadisticos.js";
 import { conHojasUnidas, dentro, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, palabras, tablaDesde } from "./hojas.js";
 import { leerOds } from "./ods.js";
 import { leerXlsx } from "./xlsx.js";
 
 export const leerArchivo = (nombre, bytes) => {
   if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw new Error(/\.xls$/i.test(nombre) ? "El formato .xls antiguo no se puede leer. Ábrelo en Excel y guárdalo como .xlsx" : "El archivo tiene contraseña o es un Excel antiguo. Ábrelo en Excel y guárdalo como .xlsx, sin contraseña");
+  if (esSpss(bytes)) return leerSav(bytes);
+  if (esStata(bytes)) return leerDta(bytes);
+  if (/\.(z?sav|dta)$/i.test(nombre)) throw new Error(`El archivo no tiene el formato de ${/dta$/i.test(nombre) ? "Stata" : "SPSS"} o es de una versión muy antigua. Expórtalo como .csv`);
   if (/\.xls$/i.test(nombre)) throw new Error("El formato .xls antiguo no se puede leer. Descárgalo de Kobo como XLS (.xlsx) o CSV");
   if (/\.ods$/i.test(nombre)) return leerOds(bytes);
   if (/\.xlsx$/i.test(nombre) || (bytes[0] === 0x50 && bytes[1] === 0x4b)) return leerXlsx(bytes);
   if (/\.(csv|txt|tsv)$/i.test(nombre)) return leerCsv(bytes);
-  throw new Error("Solo se pueden abrir archivos .xlsx, .ods o .csv");
+  throw new Error("Solo se pueden abrir archivos .xlsx, .ods, .csv, .sav o .dta");
 };
 
 /** Kobo puede escribir el nombre de la pregunta, "grupo/pregunta" o el rótulo. Se buscan en ese orden. */
@@ -64,6 +68,7 @@ function columnasDe(ficha, encabezados, { elegidas = {}, guardadas = {} }) {
 /**
  * @param hojas salida de leerArchivo
  * @param opciones { elegidas: { [columna de la ficha]: encabezado del archivo, o "" si no está }, guardadas: { [columna]: [encabezados de cargas anteriores] } }
+ * Un archivo de SPSS o Stata trae los mismos datos en dos hojas: la que no se usa no se avisa.
  * @returns { registros, columnas: [{ columna, nombre, encabezado, por }], encabezados, faltan, hoja, otrasHojas, totales, sinIdentificador }
  */
 export function interpretar(ficha, hojas, opciones = {}) {
@@ -82,5 +87,5 @@ export function interpretar(ficha, hojas, opciones = {}) {
   });
   if (!registros.length) throw new Error("El archivo tiene encabezados y ningún registro");
   return { registros, columnas: lugares.map((l) => ({ columna: l.columna, nombre: l.nombre, encabezado: l.i < 0 ? "" : encabezados[l.i], por: l.por })), encabezados: encabezados.filter((h) => h && !h.startsWith("_")), faltan: faltan.map((l) => l.columna),
-    hoja: hoja.nombre, otrasHojas: hojas.filter((h) => !usadas.includes(h)).map((h) => h.nombre), totales: hoja.totales ?? 0, sinIdentificador };
+    hoja: hoja.nombre, otrasHojas: hojas.filter((h) => !usadas.includes(h)).map((h) => h.nombre).filter((n) => !/^(Etiquetas|Nombres) de las variables$/.test(n)), totales: hoja.totales ?? 0, sinIdentificador };
 }

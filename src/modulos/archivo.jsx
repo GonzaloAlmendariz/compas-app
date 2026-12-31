@@ -73,9 +73,9 @@ export function Archivo({ calculo, ir }) {
         <div className="bloque__titulo"><h2>Registros de Kobo</h2></div>
         {trabajo.registros.length > 0 ? <dl className="datos datos--fila"><div><dt>Archivo cargado</dt><dd>{a.nombre}</dd></div><div><dt>Fecha de carga</dt><dd>{fecha(a.cargado)}</dd></div><div><dt>Registros</dt><dd>{trabajo.registros.length}</dd></div><div><dt>Evaluaciones</dt><dd>{calculo.productores.length}</dd></div></dl> : <p>No hay registros cargados.</p>}
         <div className={cx("soltar", encima && "es-encima")} onDragOver={(e) => { e.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(e) => { e.preventDefault(); ponerEncima(false); if (e.dataTransfer.files[0]) abrir(e.dataTransfer.files[0]); }}>
-          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods" hidden aria-label="Archivo exportado de Kobo" onChange={(e) => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; }} />
+          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.sav,.zsav,.dta" hidden aria-label="Archivo exportado de Kobo" onChange={(e) => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; }} />
           <Boton tipo={previa ? "borde" : "principal"} icono={FileUp} onClick={() => entrada.current.click()}>Elegir archivo</Boton>
-          <p>La exportación de Kobo o una hoja con los mismos datos, en Excel (.xlsx), LibreOffice (.ods) o CSV. El archivo se lee en este equipo y no se envía a ningún servidor.</p>
+          <p>La exportación de Kobo o una hoja con los mismos datos, en Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). El archivo se lee en este equipo y no se envía a ningún servidor.</p>
         </div>
         {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
         {previa && (

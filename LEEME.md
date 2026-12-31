@@ -129,6 +129,8 @@ Efecto de cada fuente (`efectoFuentes`, en Resultados y en la hoja "efecto_fuent
 
 Datos fijados (`dominio/medicion/fijados.js`, en Entregas): al fijar los datos de una medición, sus fuentes y decisiones no se pueden cambiar hasta que alguien los abre con su nombre y un motivo. Lo que estaba por revisar queda así y deja de aparecer en Revisión. `cambiarEstudio` rechaza el cambio, venga de la pantalla que venga. La definición no queda protegida: si un cambio en ella mueve una cifra fijada, Inicio lo avisa. La historia va en la hoja "fijados" del expediente. No es una firma ni impide editar el archivo por fuera.
 
+SPSS y Stata (`datos/estadisticos.js`): se leen `.sav`, `.zsav` y `.dta` desde Stata 8 (formatos 113 a 119), con las etiquetas de valores en lugar de los códigos, las fechas como texto y los datos perdidos en blanco. Un perdido con etiqueta, como "No sabe", la conserva. Se ofrecen dos encabezados, las etiquetas de las variables y sus nombres, y se propone el que coincide con el estándar. Se comprobó con archivos escritos por pandas y pyreadstat, no por SPSS ni Stata. Compás no escribe estos formatos.
+
 Seguimientos: un estudio puede tener línea base, hasta cuatro seguimientos y cierre. El segundo se ofrece cuando el primero ya tiene una fuente cargada o prevista, y así con los demás. En una columna, "Seguimiento 1" y "Seguimiento" son la misma medición.
 
 Fuentes para otra medición: "Repetir en otra medición", en Fuentes previstas, copia lo que se pidió en una medición a otra, con el mismo responsable, los mismos registros e indicadores a su cargo y otra fecha límite. Las que ya existen no se repiten.
