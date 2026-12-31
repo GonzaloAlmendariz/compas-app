@@ -8,7 +8,7 @@ import { leerDocx } from "../src/datos/leer-docx.js";
 import { traerPreguntas } from "../src/datos/leer-xlsform.js";
 import { cuestionario } from "../src/dominio/medicion/cuestionario.js";
 import { MODELOS, conModelo } from "../src/dominio/medicion/modelos.js";
-import { validarEstandar } from "../src/dominio/medicion/estandar.js";
+import { saltosDe, validarEstandar } from "../src/dominio/medicion/estandar.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 
 globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
@@ -102,4 +102,22 @@ test("cuestionario en Word: el que escribe la app vuelve con las mismas pregunta
 test("cuestionario leído: entra al estándar sin errores", () => {
   const x = leer(HOGARES), r = traerPreguntas(estudioVacio(), x, x.preguntas.map((p) => p.variable.id), true, true, []);
   assert.equal(r.nuevas, 7); assert.deepEqual(validarEstandar({ ...r.estudio, indicadores: [] }).filter((y) => !/indicador/i.test(y.texto)), []);
+});
+
+test("salto a una sección: se saltan sus preguntas de en medio, y una sección que no está se avisa", () => {
+  const r = leerCuestionario(lineasDeTexto(`SECCIÓN I. VIVIENDA
+1. ¿Tiene agua en la casa?
+a) Sí
+b) No (pase a la sección III)
+SECCIÓN II. AGUA
+2. ¿Trata el agua? Sí / No → siguiente sección
+3. ¿Cómo la trata?
+( ) Hierve
+( ) Clora
+SECCIÓN III. SALUD
+4. ¿Hubo diarrea? 1. Sí 2. No, vaya al módulo 9
+5. ¿Cuántos días?`)), si = r.preguntas.map((p) => saltosDe(p.variable).map((c) => `${c.v}=${c.vals}`).join(" y "));
+  assert.deepEqual(si, ["", "agua_casa=si", "agua_casa=si y trata_agua=si", "", ""]);
+  assert.deepEqual(r.preguntas[3].avisos, ['Tenía un salto que no se leyó: "No" pasa a la sección 9, que no está']);
+  assert.deepEqual(r.secciones.map((s) => Object.keys(s)), Array(3).fill(["id", "nombre", "si"]));
 });

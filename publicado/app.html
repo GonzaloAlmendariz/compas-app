@@ -130,7 +130,7 @@ input:read-only { background: var(--superficie-2); border-color: var(--superfici
 .buscar input { padding-left: 36px; }
 .formulario { display: flex; flex-direction: column; align-items: stretch; gap: var(--e-4); }
 .formulario > .boton { align-self: flex-start; }
-.casilla { display: flex; align-items: center; gap: var(--e-2); min-height: var(--alto-compacto); }
+.casilla { display: flex; align-items: center; gap: var(--e-2); min-width: var(--alto-compacto); min-height: var(--alto-compacto); }
 .opciones { display: flex; flex-direction: column; gap: var(--e-2); }
 .opciones legend, .catalogo legend, .puntos caption { font-size: var(--t-apoyo); font-weight: 500; color: var(--tinta-2); padding: 0 0 var(--e-2); text-align: left; }
 .opcion { display: flex; gap: var(--e-3); padding: var(--e-3); border: 1px solid var(--linea); border-radius: var(--r-2); cursor: pointer; background: var(--superficie); }
@@ -773,7 +773,6 @@ p > .boton--enlace { min-height: 24px; }
 .sin-uso__lista fieldset { display: flex; flex-wrap: wrap; gap: 0 var(--e-4); padding: var(--e-1) var(--e-3); border: 0; border-radius: var(--r-2); background: var(--fondo); } .sin-uso__lista legend { float: left; width: 100%; padding: var(--e-1) 0; font-size: var(--t-nota); color: var(--tinta-3); }
 @media (max-width: 760px) { .sin-uso__lista li { grid-template-columns: auto auto 1fr; } .sin-uso__lista li > div { grid-column: 1 / -1; } }
 .formulario__barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-4); margin-bottom: var(--e-3); } .formulario__barra .buscar { flex: 1 1 220px; }
-.sin-uso__lista fieldset .casilla { min-width: 48px; }
 
 /* Informes: la vista previa mide en unidades de su página, así conserva las proporciones a cualquier ancho */
 .informes textarea { min-height: 76px; }
@@ -17307,6 +17306,9 @@ p > .boton--enlace { min-height: 24px; }
     return MEDICIONES.find((m) => clave(m.nombre) === t || m.id === t)?.id;
   };
   var enOracion = (id) => `${id === "base" ? "la" : "el"} ${nombreMedicion(id).toLowerCase()}`;
+  var OBTENCION = [["", "En la medición"], ["recuerdo", "Después, por recuerdo"], ["registros", "Después, con registros de la época"]];
+  var TARDIO = { recuerdo: (f) => `Los datos de "${f.nombre}" se obtuvieron después, por lo que las personas recordaban. No se puede medir cuánto cambia eso la cifra`, registros: (f) => `Los datos de "${f.nombre}" se obtuvieron después, de registros de la época. No se puede medir cuánto cambia eso la cifra` };
+  var reconstruida = (f) => TARDIO[f.origen]?.(f) ?? "";
   var nombreMedicion = (id) => MEDICIONES.find((m) => m.id === id)?.nombre ?? "";
   var ORIGENES = ["Equipo técnico", "Financiador"];
   var TIPOS = [
@@ -18387,6 +18389,13 @@ p > .boton--enlace { min-height: 24px; }
   var gzhl = function(o3) {
     return 10 + (o3.filename ? o3.filename.length + 1 : 0);
   };
+  var zls = function(d, dict) {
+    if ((d[0] & 15) != 8 || d[0] >> 4 > 7 || (d[0] << 8 | d[1]) % 31)
+      err(6, "invalid zlib data");
+    if ((d[1] >> 5 & 1) == +!dict)
+      err(6, "invalid zlib data: " + (d[1] & 32 ? "need" : "unexpected") + " dictionary");
+    return (d[1] >> 3 & 4) + 2;
+  };
   function deflateSync(data, opts) {
     return dopt(data, opts || {}, 0, 0);
   }
@@ -18406,6 +18415,9 @@ p > .boton--enlace { min-height: 24px; }
     if (sc < 0 || su > sc * 1032)
       err(6, "invalid gzip data");
     return inflt(data.subarray(st, -8), { i: 2 }, opts && opts.out || new u8(su), opts && opts.dictionary);
+  }
+  function unzlibSync(data, opts) {
+    return inflt(data.subarray(zls(data, opts && opts.dictionary), -4), { i: 2 }, opts && opts.out, opts && opts.dictionary);
   }
   var fltn = function(d, p2, t, o3) {
     for (var k in d) {
@@ -20111,12 +20123,17 @@ p > .boton--enlace { min-height: 24px; }
     }
     return out;
   }
+  var reconstruidas = (e3, m) => {
+    const i2 = elegido(e3), l = i2 ? preguntasDelIndicador(e3, i2) : [];
+    return e3.fuentes.filter((f) => f.medicion === m && i2 && f.origen && reconstruida(f) && participa(e3, f, i2, l));
+  };
   var participa = (e3, f, i2, preguntas) => aporta(e3, f, i2) || preguntas.some((v) => trae(f, v.id)) && preguntas.every((v) => e3.fuentes.some((x2) => x2.medicion === f.medicion && trae(x2, v.id)));
   function equivalencia(e3, a, b) {
     const razones = [], i2 = elegido(e3), preguntas = i2 ? preguntasDelIndicador(e3, i2) : [], una2 = preguntas.length === 1;
     for (const f of e3.fuentes.filter((x2) => (x2.medicion === a || x2.medicion === b) && i2 && participa(e3, x2, i2, preguntas))) {
       const con = (estado2) => preguntas.filter((v) => trae(f, v.id) && (f.preguntas[v.id] ?? "sin_confirmar") === estado2), nombres = (l) => l.map((v) => `"${nombreVariable(v)}"`).join(", ");
       const no = con("distinta"), duda = con("sin_confirmar");
+      if (reconstruida(f)) razones.push({ nivel: "reservas", texto: reconstruida(f) });
       if (no.length) razones.push({ nivel: "no", texto: `"${f.nombre}" usó ${una2 ? "una pregunta que no es equivalente" : `una pregunta que no es equivalente en ${nombres(no)}`}` });
       if (duda.length) razones.push({ nivel: "reservas", texto: `Falta confirmar si ${una2 ? `la pregunta de "${f.nombre}" es equivalente` : `"${f.nombre}" preguntó lo mismo en ${nombres(duda)}`}` });
       for (const v of preguntas) {
@@ -20414,8 +20431,8 @@ p > .boton--enlace { min-height: 24px; }
     const d = /* @__PURE__ */ new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   };
-  var fecha = (iso) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
+  var fecha = (iso2) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso2 ?? "");
     return m ? `${Number(m[3])} ${MESES[Number(m[2]) - 1]} ${m[1]}` : "";
   };
   var decimal = (x2, n3 = 1) => x2 === null || x2 === void 0 ? "" : Number(x2).toFixed(n3);
@@ -20551,9 +20568,322 @@ p > .boton--enlace { min-height: 24px; }
     return [{ nombre: "Datos", filas: filas2.filter((f) => f.some((x2) => x2 !== "")) }];
   }
 
+  // src/datos/estadisticos.js
+  var DANADO = "El archivo está dañado o incompleto";
+  var DIA = 864e5;
+  var iso = (ms, hora) => {
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, hora ? 16 : 10).replace("T", " ");
+  };
+  var decodificador = (nombre) => {
+    try {
+      return new TextDecoder(nombre || "windows-1252");
+    } catch {
+      return new TextDecoder("windows-1252");
+    }
+  };
+  var antiguo = { decode(b) {
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(b);
+    } catch {
+      return new TextDecoder("windows-1252").decode(b);
+    }
+  } };
+  function enHojas(columnas, filas2) {
+    if (!filas2.length) throw new Error("El archivo tiene variables y ningún registro");
+    const vistas = new Map(columnas.map((c) => [c.etiqueta, columnas.filter((x2) => x2.etiqueta === c.etiqueta).length])), nombres = columnas.map((c) => c.nombre);
+    const etiquetas = columnas.map((c) => !c.etiqueta ? c.nombre : vistas.get(c.etiqueta) > 1 ? `${c.etiqueta} (${c.nombre})` : c.etiqueta), propias = etiquetas.some((x2, i2) => x2 !== nombres[i2]);
+    return [...propias ? [{ nombre: "Etiquetas de las variables", filas: [etiquetas, ...filas2] }] : [], { nombre: "Nombres de las variables", filas: [nombres, ...filas2] }];
+  }
+  var positivo = (n3) => {
+    if (!(n3 >= 0 && n3 < 2 ** 31)) throw new Error(DANADO);
+    return n3;
+  };
+  var cuidado = (f) => (bytes) => {
+    try {
+      return f(bytes);
+    } catch (x2) {
+      if (x2 instanceof RangeError || x2 instanceof TypeError || /invalid|unexpected|flate/i.test(x2.message)) throw new Error(DANADO);
+      throw x2;
+    }
+  };
+  var FECHAS_SPSS = /* @__PURE__ */ new Set([20, 23, 24, 28, 29, 30, 38, 39]);
+  var CON_HORA = /* @__PURE__ */ new Set([22, 41]);
+  var DE_1582 = 12219379200;
+  var esSpss = (b) => b[0] === 36 && b[1] === 70 && b[2] === 76 && (b[3] === 50 || b[3] === 51);
+  var leerSav = cuidado((bytes) => {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), le = v.getInt32(64, true) === 2 || v.getInt32(64, true) === 3, i322 = (p3) => v.getInt32(p3, le), f64 = (p3) => v.getFloat64(p3, le), i64 = (p3) => Number(v.getBigInt64(p3, le));
+    const compresion = i322(72), sesgo = f64(84), crudas = [], rotulos = [], textoLargo = [];
+    let p2 = 176, codigo2 = "", extension = {};
+    for (; ; ) {
+      const tipo = i322(p2);
+      p2 += 4;
+      if (tipo === 2) {
+        const ancho = i322(p2), conEtiqueta = i322(p2 + 4), perdidos2 = i322(p2 + 8), formato = i322(p2 + 12) >> 16 & 255, nombre = bytes.subarray(p2 + 20, p2 + 28);
+        p2 += 28;
+        let etiqueta = null;
+        if (conEtiqueta) {
+          const n3 = positivo(i322(p2));
+          etiqueta = bytes.subarray(p2 + 4, p2 + 4 + n3);
+          p2 += 4 + Math.ceil(n3 / 4) * 4;
+        }
+        p2 += Math.abs(perdidos2) * 8;
+        crudas.push({ ancho, formato, nombre, etiqueta });
+      } else if (tipo === 3) {
+        const n3 = i322(p2), valores2 = [];
+        p2 += 4;
+        for (let k = 0; k < n3; k++) {
+          const l = bytes[p2 + 8];
+          valores2.push([p2, bytes.subarray(p2 + 9, p2 + 9 + l)]);
+          p2 += 8 + Math.ceil((l + 1) / 8) * 8;
+        }
+        if (i322(p2) !== 4) throw new Error(DANADO);
+        const m = i322(p2 + 4);
+        p2 += 8;
+        rotulos.push({ valores: valores2, en: Array.from({ length: m }, (_, k) => i322(p2 + 4 * k) - 1) });
+        p2 += 4 * m;
+      } else if (tipo === 6) p2 += 4 + 80 * positivo(i322(p2));
+      else if (tipo === 7) {
+        const sub = i322(p2), largo = positivo(i322(p2 + 4)) * positivo(i322(p2 + 8)), d = bytes.subarray(p2 + 12, p2 + 12 + largo);
+        if (sub === 20) codigo2 = new TextDecoder().decode(d);
+        else if (sub === 3 && !codigo2) {
+          const c = i322(p2 + 12 + 28);
+          codigo2 = c === 65001 ? "utf-8" : c > 1e3 ? `windows-${c}` : "";
+        } else if (sub === 21) textoLargo.push(p2 + 12, largo);
+        else extension[sub] = d;
+        p2 += 12 + largo;
+      } else if (tipo === 999) {
+        p2 += 4;
+        break;
+      } else throw new Error(DANADO);
+    }
+    const td2 = decodificador(codigo2.trim()), txt = (b) => td2.decode(b).replace(/[\s\0]+$/, "");
+    const pares = (sub) => new Map(txt(extension[sub] ?? new Uint8Array()).split("	").map((x2) => x2.replace(/\0/g, "").split("=")).filter((x2) => x2.length === 2)), largos = pares(13), muyLargos = pares(14);
+    const columnas = [];
+    let casillero = 0;
+    for (let k = 0; k < crudas.length; k++) {
+      const c = crudas[k];
+      if (c.ancho === -1) {
+        casillero++;
+        continue;
+      }
+      const corto2 = txt(c.nombre), n3 = Number(muyLargos.get(corto2)) || 0, partes4 = [];
+      let falta3 = n3 ? Math.ceil(n3 / 252) : 1;
+      const col3 = { desde: k, nombre: largos.get(corto2) ?? corto2, etiqueta: c.etiqueta ? limpio(txt(c.etiqueta)) : "", ancho: c.ancho, largo: n3, formato: c.formato, partes: partes4, rotulos: /* @__PURE__ */ new Map() };
+      columnas.push(col3);
+      for (; ; ) {
+        partes4.push([casillero]);
+        casillero++;
+        while (crudas[k + 1]?.ancho === -1) {
+          k++;
+          casillero++;
+        }
+        if (--falta3 < 1 || !crudas[k + 1]) break;
+        k++;
+      }
+    }
+    for (const r2 of rotulos) for (const j of r2.en) {
+      const c = columnas.find((x2) => x2.desde === j);
+      if (c) for (const [q, t] of r2.valores) c.rotulos.set(c.ancho ? txt(bytes.subarray(q, q + 8)) : f64(q), limpio(txt(t)));
+    }
+    for (let t = 0; t < textoLargo.length; t += 2) {
+      let q = textoLargo[t];
+      const fin = q + textoLargo[t + 1];
+      while (q < fin) {
+        const a = positivo(i322(q)), nombre = txt(bytes.subarray(q + 4, q + 4 + a));
+        q += 4 + a;
+        const m = i322(q + 4);
+        q += 8;
+        const c = columnas.find((x2) => x2.nombre.toUpperCase() === nombre.toUpperCase());
+        for (let k = 0; k < m; k++) {
+          const b = positivo(i322(q)), valor2 = txt(bytes.subarray(q + 4, q + 4 + b));
+          q += 4 + b;
+          const l = positivo(i322(q)), rotulo2 = limpio(txt(bytes.subarray(q + 4, q + 4 + l)));
+          q += 4 + l;
+          c?.rotulos.set(valor2, rotulo2);
+        }
+      }
+    }
+    const datos = compresion === 0 ? bytes.subarray(p2) : descomprimir(compresion === 2 ? bloquesZ(bytes, v, p2, i64, i322) : bytes.subarray(p2), sesgo, le);
+    const w = new DataView(datos.buffer, datos.byteOffset, datos.byteLength), paso3 = casillero * 8, filas2 = [];
+    if (!paso3) throw new Error(DANADO);
+    for (let q = 0; q + paso3 <= datos.length; q += paso3) filas2.push(columnas.map((c) => {
+      if (c.ancho) {
+        const n3 = c.partes.length, junto2 = n3 === 1 ? datos.subarray(q + c.partes[0][0] * 8, q + c.partes[0][0] * 8 + c.ancho) : Uint8Array.from(c.partes.flatMap(([s]) => [...datos.subarray(q + s * 8, q + s * 8 + 255)]).slice(0, c.largo)), t = limpio(txt(junto2));
+        return c.rotulos.get(t) ?? t;
+      }
+      const x2 = w.getFloat64(q + c.partes[0][0] * 8, le);
+      if (x2 <= -Number.MAX_VALUE || !Number.isFinite(x2)) return "";
+      if (c.rotulos.has(x2)) return c.rotulos.get(x2);
+      return FECHAS_SPSS.has(c.formato) ? iso((x2 - DE_1582) * 1e3) : CON_HORA.has(c.formato) ? iso((x2 - DE_1582) * 1e3, true) : x2;
+    }));
+    if (filas2.length < i322(80)) throw new Error(DANADO);
+    return enHojas(columnas, filas2);
+  });
+  function bloquesZ(bytes, v, p2, i64, i322) {
+    const q = i64(p2 + 8), n3 = i322(q + 20), partes4 = [];
+    for (let k = 0; k < n3; k++) {
+      const r2 = q + 24 + 24 * k, desde = i64(r2 + 8), largo = i322(r2 + 20);
+      partes4.push(unzlibSync(bytes.subarray(desde, desde + largo)));
+    }
+    const out = new Uint8Array(partes4.reduce((a, x2) => a + x2.length, 0));
+    let d = 0;
+    for (const x2 of partes4) {
+      out.set(x2, d);
+      d += x2.length;
+    }
+    return out;
+  }
+  function descomprimir(b, sesgo, le) {
+    let out = new Uint8Array(Math.max(1024, b.length * 3)), v = new DataView(out.buffer), n3 = 0;
+    const lugar3 = () => {
+      if (n3 + 8 > out.length) {
+        const x2 = new Uint8Array(out.length * 2);
+        x2.set(out);
+        out = x2;
+        v = new DataView(x2.buffer);
+      }
+    };
+    for (let p2 = 0; p2 + 8 <= b.length; ) {
+      const orden = b.subarray(p2, p2 + 8);
+      p2 += 8;
+      for (const c of orden) {
+        if (c === 0) continue;
+        if (c === 252) return out.subarray(0, n3);
+        lugar3();
+        if (c === 253) {
+          if (p2 + 8 > b.length) return out.subarray(0, n3);
+          out.set(b.subarray(p2, p2 + 8), n3);
+          p2 += 8;
+        } else if (c === 254) out.fill(32, n3, n3 + 8);
+        else v.setFloat64(n3, c === 255 ? -Number.MAX_VALUE : c - sesgo, le);
+        n3 += 8;
+      }
+    }
+    return out.subarray(0, n3);
+  }
+  var DE_1960 = 3653 * DIA;
+  var TOPE = { b: 100, i: 32740, l: 2147483620 };
+  var PERDIDO = 2147483621;
+  var NUM = { 65526: ["d", 8], 65527: ["f", 4], 65528: ["l", 4], 65529: ["i", 2], 65530: ["b", 1] };
+  var NUM_ANTES = { 255: 65526, 254: 65527, 253: 65528, 252: 65529, 251: 65530 };
+  var esStata = (b) => b[0] === 60 && new TextDecoder("latin1").decode(b.subarray(0, 11)) === "<stata_dta>" || [113, 114, 115].includes(b[0]) && (b[1] === 1 || b[1] === 2) && b[2] === 1;
+  var leerDta = cuidado((bytes) => {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), latin = new TextDecoder("latin1"), nueva = bytes[0] === 60;
+    let version = bytes[0], le = bytes[1] === 2, K, N, nombres, tipos, formatos, deRotulo, etiquetas, datos, finRotulos, rotulosEn, strls = null;
+    if (nueva) {
+      const cabeza4 = latin.decode(bytes.subarray(0, 200));
+      version = Number(/<release>(\d+)/.exec(cabeza4)?.[1]);
+      le = /<byteorder>LSF/.test(cabeza4);
+      if (![117, 118, 119].includes(version)) throw new Error("Esta versión de Stata no se puede leer. Guárdalo con saveold o expórtalo como .csv");
+      const k = cabeza4.indexOf("<K>") + 3, n3 = cabeza4.indexOf("<N>") + 3, mapa2 = latin.decode(bytes.subarray(0, Math.min(bytes.length, 2e3))).indexOf("<map>") + 5, en = (i2, marca2) => Number(v.getBigInt64(mapa2 + 8 * i2, le)) + marca2.length + 2;
+      K = version === 119 ? v.getUint32(k, le) : v.getUint16(k, le);
+      N = version === 117 ? v.getUint32(n3, le) : Number(v.getBigUint64(n3, le));
+      if (K * 40 > bytes.length || Number(v.getBigInt64(mapa2 + 8 * 13, le)) > bytes.length) throw new Error(DANADO);
+      const td3 = version === 117 ? antiguo : decodificador("utf-8"), L3 = version === 117 ? [33, 49, 33, 81] : [129, 57, 129, 321];
+      const lista2 = (p2, ancho2) => Array.from({ length: K }, (_, i2) => cadena(td3, bytes.subarray(p2 + i2 * ancho2, p2 + (i2 + 1) * ancho2)));
+      const q = en(2, "variable_types");
+      tipos = Array.from({ length: K }, (_, i2) => v.getUint16(q + 2 * i2, le));
+      nombres = lista2(en(3, "varnames"), L3[0]);
+      formatos = lista2(en(5, "formats"), L3[1]);
+      deRotulo = lista2(en(6, "value_label_names"), L3[2]);
+      etiquetas = lista2(en(7, "variable_labels"), L3[3]);
+      datos = en(9, "data");
+      strls = { td: td3, desde: en(10, "strls") };
+      rotulosEn = en(11, "value_labels");
+      finRotulos = Number(v.getBigInt64(mapa2 + 8 * 12, le)) - 15;
+    } else {
+      K = v.getUint16(4, le);
+      N = v.getUint32(6, le);
+      const td3 = antiguo, F = version === 113 ? 12 : 49;
+      let p2 = 109;
+      const lista2 = (ancho2) => {
+        const l = Array.from({ length: K }, (_, i2) => cadena(td3, bytes.subarray(p2 + i2 * ancho2, p2 + (i2 + 1) * ancho2)));
+        p2 += K * ancho2;
+        return l;
+      };
+      tipos = Array.from(bytes.subarray(p2, p2 + K), (t) => NUM_ANTES[t] ?? t);
+      p2 += K;
+      nombres = lista2(33);
+      p2 += 2 * (K + 1);
+      formatos = lista2(F);
+      deRotulo = lista2(33);
+      etiquetas = lista2(81);
+      for (; ; ) {
+        const t = bytes[p2], n3 = v.getInt32(p2 + 1, le);
+        p2 += 5;
+        if (!t && !n3) break;
+        if (n3 < 0 || p2 + n3 > bytes.length) throw new Error(DANADO);
+        p2 += n3;
+      }
+      datos = p2;
+      strls = { td: td3 };
+      finRotulos = bytes.length;
+    }
+    const { td: td2 } = strls, ancho = (t) => t === 32768 ? 8 : NUM[t]?.[1] ?? t, paso3 = tipos.reduce((a, t) => a + ancho(t), 0);
+    rotulosEn ??= datos + paso3 * N;
+    if (nombres.length !== K || datos + paso3 * N > bytes.length) throw new Error(DANADO);
+    const listas = /* @__PURE__ */ new Map(), LN = nueva && version > 117 ? 129 : 33;
+    for (let p2 = rotulosEn; p2 + 8 < finRotulos; ) {
+      if (nueva) {
+        if (latin.decode(bytes.subarray(p2, p2 + 5)) !== "<lbl>") break;
+        p2 += 5;
+      }
+      const largo = v.getInt32(p2, le), nombre = cadena(td2, bytes.subarray(p2 + 4, p2 + 4 + LN)), q = p2 + 4 + LN + 3, n3 = v.getInt32(q, le), m = v.getInt32(q + 4, le), t = q + 8 + 8 * n3, l = /* @__PURE__ */ new Map();
+      if (n3 < 0 || largo < 8) break;
+      for (let k = 0; k < n3; k++) l.set(v.getInt32(q + 8 + 4 * n3 + 4 * k, le), limpio(cadena(td2, bytes.subarray(t + v.getInt32(q + 8 + 4 * k, le), t + m))));
+      listas.set(nombre, l);
+      p2 = q + largo + (nueva ? 6 : 0);
+    }
+    const largos = /* @__PURE__ */ new Map();
+    if (nueva && tipos.includes(32768)) for (let p2 = strls.desde; latin.decode(bytes.subarray(p2, p2 + 3)) === "GSO"; ) {
+      const o3 = version === 117 ? 4 : 8, n3 = v.getUint32(p2 + 8 + o3, le);
+      largos.set(`${v.getUint32(p2 + 3, le)},${o3 === 4 ? v.getUint32(p2 + 7, le) : v.getBigUint64(p2 + 7, le)}`, cadena(td2, bytes.subarray(p2 + 12 + o3, p2 + 12 + o3 + n3)));
+      p2 += 12 + o3 + n3;
+    }
+    const apunta = (p2) => version === 117 ? `${v.getUint32(p2, le)},${v.getUint32(p2 + 4, le)}` : version === 118 ? `${v.getUint16(p2, le)},${seis(v, p2 + 2, le)}` : `${le ? v.getUint16(p2, le) + bytes[p2 + 2] * 65536 : v.getUint16(p2, le) * 256 + bytes[p2 + 2]},${cinco(bytes, p2 + 3, le)}`;
+    const leerNumero = (t, p2) => {
+      if (t === "d") {
+        const x3 = v.getFloat64(p2, le);
+        return x3 >= 2 ** 1023 ? [null, Math.round((x3 / 2 ** 1023 - 1) * 4096)] : [x3];
+      }
+      if (t === "f") {
+        const x3 = v.getFloat32(p2, le);
+        return x3 >= 2 ** 127 ? [null, Math.round((x3 / 2 ** 127 - 1) * 4096)] : [Number(x3.toPrecision(7))];
+      }
+      const x2 = t === "l" ? v.getInt32(p2, le) : t === "i" ? v.getInt16(p2, le) : v.getInt8(p2);
+      return x2 > TOPE[t] ? [null, x2 - TOPE[t] - 1] : [x2];
+    };
+    const filas2 = Array.from({ length: N }, (_, r2) => {
+      let p2 = datos + r2 * paso3;
+      return tipos.map((t, j) => {
+        const q = p2;
+        p2 += ancho(t);
+        if (t === 32768) return limpio(largos.get(apunta(q)) ?? "");
+        if (!NUM[t]) return limpio(cadena(td2, bytes.subarray(q, q + t)));
+        const [x2, cual] = leerNumero(NUM[t][0], q), l = listas.get(deRotulo[j]);
+        if (x2 === null) return cual && l?.get(PERDIDO + cual) || "";
+        if (l?.has(x2)) return l.get(x2);
+        const f = formatos[j];
+        return /^%-?t?d/.test(f) ? iso(x2 * DIA - DE_1960) : /^%-?tc/i.test(f) ? iso(x2 - DE_1960, true) : x2;
+      });
+    });
+    return enHojas(nombres.map((nombre, i2) => ({ nombre, etiqueta: limpio(etiquetas[i2]) })), filas2);
+  });
+  var cadena = (td2, b) => {
+    const n3 = b.indexOf(0);
+    return td2.decode(n3 < 0 ? b : b.subarray(0, n3));
+  };
+  var seis = (v, p2, le) => le ? v.getUint32(p2, true) + v.getUint16(p2 + 4, true) * 2 ** 32 : v.getUint16(p2, false) * 2 ** 32 + v.getUint32(p2 + 2, false);
+  var cinco = (b, p2, le) => {
+    let x2 = 0;
+    for (let k = 0; k < 5; k++) x2 = x2 * 256 + b[le ? p2 + 4 - k : p2 + k];
+    return x2;
+  };
+
   // src/datos/ods.js
   var MALO = "El archivo no es una hoja de LibreOffice .ods válida";
-  var TOPE = 16384;
+  var TOPE2 = 16384;
   var hijos = (n3, ...nombres) => [...n3.children].filter((x2) => nombres.includes(x2.localName));
   var filasDe = (n3) => [...n3.children].flatMap((x2) => x2.localName === "table-row" ? [x2] : /^table-(row-group|header-rows|rows)$/.test(x2.localName) ? filasDe(x2) : []);
   var de = (n3, nombre) => [...n3.attributes].find((a) => a.localName === nombre)?.value;
@@ -20583,8 +20913,8 @@ p > .boton--enlace { min-height: 24px; }
         for (const c of hijos(f, "table-cell", "covered-table-cell")) {
           const x2 = c.localName === "covered-table-cell" ? "" : valor(c), veces2 = Number(de(c, "number-columns-repeated") ?? 1), alto = Number(de(c, "number-rows-spanned") ?? 1);
           if (x2 !== "" && alto > 1) bajan.push({ i: filas2.length, j: fila.length, alto, x: x2 });
-          if (fila.length + veces2 > TOPE - 1 && x2 === "") break;
-          for (let k = 0; k < veces2 && fila.length < TOPE; k++) fila.push(x2);
+          if (fila.length + veces2 > TOPE2 - 1 && x2 === "") break;
+          for (let k = 0; k < veces2 && fila.length < TOPE2; k++) fila.push(x2);
         }
         while (fila.length && fila.at(-1) === "") fila.pop();
         const veces = Number(de(f, "number-rows-repeated") ?? 1);
@@ -20613,8 +20943,8 @@ p > .boton--enlace { min-height: 24px; }
   var esFormatoFecha = (codigo2) => /[dy]/i.test(codigo2.replace(/"[^"]*"|\\.|\[[^\]]*\]/g, ""));
   function fechaDesdeSerie(serie3, base1904) {
     const ms = Math.round((serie3 - (base1904 ? 24107 : 25569)) * 864e5);
-    const iso = new Date(ms).toISOString();
-    return Number.isInteger(serie3) ? iso.slice(0, 10) : iso.slice(0, 19);
+    const iso2 = new Date(ms).toISOString();
+    return Number.isInteger(serie3) ? iso2.slice(0, 10) : iso2.slice(0, 19);
   }
   function leerXlsx(bytes) {
     let zip;
@@ -20705,11 +21035,14 @@ p > .boton--enlace { min-height: 24px; }
   // src/datos/kobo.js
   var leerArchivo = (nombre, bytes) => {
     if (bytes[0] === 208 && bytes[1] === 207) throw new Error(/\.xls$/i.test(nombre) ? "El formato .xls antiguo no se puede leer. Ábrelo en Excel y guárdalo como .xlsx" : "El archivo tiene contraseña o es un Excel antiguo. Ábrelo en Excel y guárdalo como .xlsx, sin contraseña");
+    if (esSpss(bytes)) return leerSav(bytes);
+    if (esStata(bytes)) return leerDta(bytes);
+    if (/\.(z?sav|dta)$/i.test(nombre)) throw new Error(`El archivo no tiene el formato de ${/dta$/i.test(nombre) ? "Stata" : "SPSS"} o es de una versión muy antigua. Expórtalo como .csv`);
     if (/\.xls$/i.test(nombre)) throw new Error("El formato .xls antiguo no se puede leer. Descárgalo de Kobo como XLS (.xlsx) o CSV");
     if (/\.ods$/i.test(nombre)) return leerOds(bytes);
     if (/\.xlsx$/i.test(nombre) || bytes[0] === 80 && bytes[1] === 75) return leerXlsx(bytes);
     if (/\.(csv|txt|tsv)$/i.test(nombre)) return leerCsv(bytes);
-    throw new Error("Solo se pueden abrir archivos .xlsx, .ods o .csv");
+    throw new Error("Solo se pueden abrir archivos .xlsx, .ods, .csv, .sav o .dta");
   };
   function ubicar(encabezados, columna2, rotulos = []) {
     const k = clave(columna2);
@@ -21426,12 +21759,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           ponerEncima(false);
           if (e3.dataTransfer.files[0]) abrir2(e3.dataTransfer.files[0]);
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods", hidden: true, "aria-label": "Archivo exportado de Kobo", onChange: (e3) => {
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods,.sav,.zsav,.dta", hidden: true, "aria-label": "Archivo exportado de Kobo", onChange: (e3) => {
             if (e3.target.files[0]) abrir2(e3.target.files[0]);
             e3.target.value = "";
           } }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Boton, { tipo: previa ? "borde" : "principal", icono: FileUp, onClick: () => entrada.current.click(), children: "Elegir archivo de Kobo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "Excel (.xlsx), LibreOffice (.ods) o CSV. El archivo se lee en este equipo y no se envía a ningún servidor." })
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: "Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). El archivo se lee en este equipo y no se envía a ningún servidor." })
         ] }),
         error && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
         previa && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "previa", role: "region", "aria-label": "Vista previa de la carga", children: [
@@ -23286,10 +23619,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var PERSONA = /(^|[^a-z])(nombres?|apellidos?|dni|documento|telefono|celular|correo|email|direccion|firma|gps|latitud|longitud)([^a-z]|$)/;
   var LUGAR2 = /(region|provincia|distrito|comunidad|localidad|centro poblado|zona|sede|barrio|ciudad|municipio)/;
   var TECNICA = /^(_.*|start|end|today|deviceid|phonenumber|username|simserial|subscriberid|meta\/.*|formhub\/.*|__version__)$/i;
-  var NUM = /^\d+(?:[.,]\d+)?$/;
+  var NUM2 = /^\d+(?:[.,]\d+)?$/;
   var CON_UNIDAD = /^\d+(?:[.,]\d+)?\s*[\p{L}%]{1,12}\.?$/u;
   var valorNum = (t) => Number(t.replace(",", "."));
-  var conDecimales = (l) => l.some((t) => NUM.test(t) && !Number.isInteger(valorNum(t)));
+  var conDecimales = (l) => l.some((t) => NUM2.test(t) && !Number.isInteger(valorNum(t)));
   var sinGrupos = (cab, todas4) => {
     const i2 = cab.lastIndexOf("/"), g = cab.slice(0, i2 + 1);
     return i2 > 0 && i2 < cab.length - 1 && !/\s\/|\/\s/.test(cab) && (/^[a-z0-9_]+(\/[a-z0-9_]+)+$/.test(cab) || todas4.some((x2) => x2 !== cab && x2.startsWith(g))) ? limpio(cab.slice(i2 + 1)) : cab;
@@ -23333,12 +23666,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   function proponerColumnas(hoja2, buscarPersonales = clasesEn) {
     const [cab, ...filas2] = hoja2.filas, cols = cab.map((c, j) => ({ j, columna: limpio(c), valores: filas2.map((f) => limpio(f[j])).filter((x2) => x2 && !diceSinDato(x2)) })).filter((c) => c.columna && c.valores.length && !TECNICA.test(c.columna));
     const out = cols.map(({ j, columna: columna2, valores: valores2 }) => {
-      const distintas2 = opcionesDe(valores2), k = clave(columna2), unicos = distintas2.length === valores2.length, num2 = valores2.filter((x2) => NUM.test(x2)).length / valores2.length;
+      const distintas2 = opcionesDe(valores2), k = clave(columna2), unicos = distintas2.length === valores2.length, num2 = valores2.filter((x2) => NUM2.test(x2)).length / valores2.length;
       const partes4 = valores2.some((x2) => x2.includes(";")) ? opcionesDe(valores2.flatMap((x2) => x2.split(";").map(limpio).filter(Boolean))) : [], varias2 = partes4.length > 1 && partes4.length <= MAX_OPCIONES && partes4.length < distintas2.length + 2;
       const pocas = distintas2.length > 1 && distintas2.length <= (LUGAR2.test(k) ? MAX_LUGARES : MAX_OPCIONES) && distintas2.length <= Math.max(3, valores2.length / 2), posibles2 = [];
       if (varias2) posibles2.push("multiple");
-      if (num2 >= 0.9 || num2 >= 0.5 && valores2.every((x2) => NUM.test(x2) || CON_UNIDAD.test(x2))) posibles2.push("entero");
-      const cantidades = posibles2.includes("entero") ? valores2.map((x2) => NUM.test(x2) || CON_UNIDAD.test(x2) ? /^[\d.,]*\d/.exec(x2)[0] : "").filter(Boolean) : [];
+      if (num2 >= 0.9 || num2 >= 0.5 && valores2.every((x2) => NUM2.test(x2) || CON_UNIDAD.test(x2))) posibles2.push("entero");
+      const cantidades = posibles2.includes("entero") ? valores2.map((x2) => NUM2.test(x2) || CON_UNIDAD.test(x2) ? /^[\d.,]*\d/.exec(x2)[0] : "").filter(Boolean) : [];
       if (pocas) posibles2.push("opciones");
       if (distintas2.length >= valores2.length * 0.8 && valores2.length > 1) posibles2.push("codigo");
       const halladas = buscarPersonales({ clase: "opciones", opciones: [] }, valores2.slice(0, 200)), muchas = distintas2.length > 5, largo = valores2.reduce((n3, x2) => n3 + x2.length, 0) / valores2.length > 28 || /observaci|comentario|(^|[^a-z])(notas?|detalle)([^a-z]|$)/.test(k);
@@ -23477,12 +23810,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           ponerEncima(false);
           abrir2(x2.dataTransfer.files[0]);
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods", hidden: true, "aria-label": "Hoja para el estándar", onChange: (x2) => {
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods,.sav,.zsav,.dta", hidden: true, "aria-label": "Hoja para el estándar", onChange: (x2) => {
             abrir2(x2.target.files[0]);
             x2.target.value = "";
           } }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Boton, { tipo: p2 ? "borde" : "principal", icono: FileUp, onClick: () => entrada.current.click(), children: "Elegir archivo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { children: "Excel (.xlsx), LibreOffice (.ods) o CSV. El archivo se lee en este equipo y no se envía a ningún servidor." })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { children: "Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). El archivo se lee en este equipo y no se envía a ningún servidor." })
         ] }),
         error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
         p2 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Columnas, { p: p2, poner: poner4, crear })
@@ -23781,7 +24114,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ["Registro", e3.uno],
       ["Cruces", usan.filter((v) => v.cruce).map(nombreVariable).concat(hayGrupo ? ["Grupo"] : []).join(", ") || "Ninguno"],
       ["Constancia de la definición", f ? `${f.fecha}, ${f.autor}, ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"],
-      ...e3.fuentes.map((x2) => [`Fuente, ${nombreMedicion(x2.medicion).toLowerCase()}`, `${T(x2.nombre)}: ${x2.filas.length} registros, cargada el ${x2.cargada}${fijosEnTexto(e3, x2).map((y) => `. ${y}, igual en todo el archivo`).join("")}`]),
+      ...e3.fuentes.map((x2) => [`Fuente, ${nombreMedicion(x2.medicion).toLowerCase()}`, `${T(x2.nombre)}: ${x2.filas.length} registros, cargada el ${x2.cargada}${fijosEnTexto(e3, x2).map((y) => `. ${y}, igual en todo el archivo`).join("")}${reconstruida(x2) ? `. ${OBTENCION.find(([o3]) => o3 === x2.origen)[1]}` : ""}`]),
       ...inds.flatMap((i2) => {
         const w = vista(i2), t = (x2) => cifraEnTexto(i2, x2), cambios = cambiosDesdeFijada(w);
         return [
@@ -25116,7 +25449,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const limites2 = [
       ...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${loQueFalta(m).replace(/^(\d+)/, (n3) => n1(Number(n3), uno2, varios))}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango2(m)}.`),
       ...abierta ? [`${b.nombre}: con los datos que faltan, la cifra podría quedar ${!llega3 ? `en la meta o por ${baja ? "debajo" : "encima"}` : `por ${baja ? "encima" : "debajo"} de la meta`}.`] : [],
-      ...(comparacion?.razones ?? []).map((r2) => quitar2(`${r2.texto}.`)),
+      ...new Set([...(comparacion?.razones ?? []).map((r2) => r2.texto), ...ms.flatMap((m) => reconstruidas(e3, m.id).map(reconstruida))].map((t) => quitar2(`${t}.`))),
       ...ms.flatMap((m) => [...Map.groupBy(noAportan(e3, orden, m.id), (x2) => enLista(x2.faltan.map((v) => `"${nombreVariable(v)}"`)))].map(([faltan, l]) => `${m.nombre}: ${enLista(l.map((x2) => `"${quitar2(x2.fuente.nombre)}"${x2.registros < x2.de ? ` (${x2.registros} de ${x2.de} registros)` : ""}`))} no ${l.length > 1 ? "traen" : "trae"} ${faltan} y no ${l.length > 1 ? "entran" : "entra"} en esta cifra.`)),
       ...cambios[0] === "indicador añadido" ? ["El indicador se añadió después de fijar la definición."] : cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => {
         const c = contraFijada(e3, m.id);
@@ -28702,6 +29035,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var HUECO = /(?:\|?(?:_{2,}\|?)+|\|(?:\s*\|)+|\.{4,}|…{2,})/g;
   var CASILLAS2 = /(?:\|_{2,}){1,12}\|/;
   var SALTO = /\s*[(\[]?\s*(?:→|➔|⇒|->|=>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:a|en|con)?\s*(?:la\s+)?(?:pregunta|preg\.?|p\.?)?\s*(\d{1,3}(?:\.\d{1,2})?)\s*[)\]]?\s*\.?$/i;
+  var A_SECCION = /\s*[(\[]?\s*(?:→|➔|⇒|->|=>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:al?|en|con)?\s*(?:la\s+|el\s+)?(?:(siguiente\s+(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+siguiente)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+([ivx]+|\d{1,2}|[a-z])(?:\s*[.:]\s*[^()\[\]]*)?)\s*[)\]]?\s*\.?$/i;
   var TERMINA = /\s*[(\[]?\s*(?:(?:→|➔|⇒|->|=>|\bpase|\bir)\s*(?:al?)?\s*)?(?:fin(?:al)?(?:\s+de\s+la\s+(?:encuesta|entrevista))?|termin(?:e|a|ar)(?:\s+la\s+(?:encuesta|entrevista))?|agradezca\s+y\s+termine)\s*[)\]]?\s*\.?$/i;
   var CUANTO = new RegExp("^¿?\\s*(?:(?:a|en|hace|por|desde\\s+hace|con)\\s+)?cu[aá]nt[oa]s?\\s+(\\p{L}+)?", "iu");
   var DE_NUMERO = /\bedad\b|\bn[uú]mero\s+de\b|\bcantidad\s+de\b|\bmonto\b|\ba[nñ]os\s+cumplidos\b|\bsuperficie\b|^(?:n[.°º]+\s+de\s|hect[aá]reas|kilos|litros|soles|peso|talla|ingreso|gasto)|\bcu[aá]nt[oa]s?\b/i;
@@ -28743,14 +29077,14 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     if (/^\d+(?:[\s,]+\d+){2,}$/.test(t)) return t.split(/[\s,]+/);
     if (t.search(HUECO) >= 0) return [];
     const p2 = t.split(/\s*\/\s*/).map(limpio);
-    return p2.length > 1 && p2.map((x2) => limpio(x2.replace(SALTO, "").replace(TERMINA, ""))).every((x2) => x2 && palabras4(x2) <= 4 && !/[¿?]/.test(x2)) && !/\d\s*\/\s*\d/.test(t) ? p2 : [];
+    return p2.length > 1 && p2.map((x2) => limpio(x2.replace(A_SECCION, "").replace(SALTO, "").replace(TERMINA, ""))).every((x2) => x2 && palabras4(x2) <= 4 && !/[¿?]/.test(x2)) && !/\d\s*\/\s*\d/.test(t) ? p2 : [];
   }
   var siNo2 = (t) => {
     const x2 = limpio(t);
     return /^s[ií]$/i.test(x2) ? "Sí" : /^no$/i.test(x2) ? "No" : x2;
   };
   function opcionDe(t) {
-    const f = TERMINA.exec(t), m = SALTO.exec(t) ?? (f?.index ? Object.assign(f, { 1: "999" }) : null), sin2 = limpio((m ? t.slice(0, m.index) : t).replace(/\s*(?:\.{2,}|…+|_{2,})\s*\(?\d{1,3}\)?$/, "")), otro = new RegExp("^(otr[oa]s?(?:\\s+\\p{L}+)?)\\s*(?:[(:,.]|_{2,}|¿|especif).*$", "iu").exec(sin2);
+    const s = A_SECCION.exec(t), f = TERMINA.exec(t), m = (s && Object.assign(s, { 1: `sección ${(s[2] ?? "siguiente").toLowerCase()}` })) ?? SALTO.exec(t) ?? (f?.index ? Object.assign(f, { 1: "999" }) : null), sin2 = limpio((m ? t.slice(0, m.index) : t).replace(/\s*(?:\.{2,}|…+|_{2,})\s*\(?\d{1,3}\)?$/, "")), otro = new RegExp("^(otr[oa]s?(?:\\s+\\p{L}+)?)\\s*(?:[(:,.]|_{2,}|¿|especif).*$", "iu").exec(sin2);
     const rotulo2 = siNo2((otro ? otro[1] : sin2).replace(HUECO, " ").replace(/\(no se combina\)/i, "").replace(/[\s:;,.]+$/, ""));
     return { rotulo: rotulo2, ...(otro || /^otr[oa]s?$/i.test(rotulo2)) && { especifica: true }, .../\(no se combina\)/i.test(t) && { sola: true }, ...m && { salta: m[1] } };
   }
@@ -28772,7 +29106,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     };
     const conTitulo = (t) => {
       const nombre = limpio(t.replace(TITULO_SIN, "").replace(/[\s:.]+$/, "")) || limpio(t);
-      seccion = { id: idDesde(nombre, secciones.map((s) => s.id)), nombre: nombre === nombre.toUpperCase() ? nombre.charAt(0) + nombre.slice(1).toLowerCase() : nombre, si: null, condiciones: [] };
+      seccion = { id: idDesde(nombre, secciones.map((s) => s.id)), nombre: nombre === nombre.toUpperCase() ? nombre.charAt(0) + nombre.slice(1).toLowerCase() : nombre, si: null, condiciones: [], marca: (new RegExp("^(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\\s+([ivx]+|\\d{1,2}|[a-z])(?!\\p{L})", "iu").exec(limpio(t)) ?? /^([ivx]+|\d{1,2}|[a-z])\s*[.:)-]/i.exec(limpio(t)))?.[1].toLowerCase() ?? null };
       secciones.push(seccion);
       q = null;
     };
@@ -28821,7 +29155,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         q.hueco = true;
         return;
       }
-      const s = SALTO.exec(t);
+      const s = SALTO.exec(t) ?? A_SECCION.exec(t);
       if (s && s.index < 3) {
         q.avisos.push(`Tenía un salto que no se leyó: ${t}`);
         return;
@@ -28999,7 +29333,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     }
     const conV = preguntas.filter((q) => q.v), de2 = (n3) => conV.find((q) => q.n && Number(q.n) === Number(n3)), avisar2 = (q, t) => out.find((p2) => p2.variable === q.v).avisos.push(t), abren = new Map(conV.map((q) => [q, []]));
     conV.forEach((q, k) => {
-      const saltan = q.opciones.filter((o3) => o3.salta), hasta = (o3) => conV.findIndex((x2) => x2.n && Number(x2.n) >= Number(o3.salta));
+      const van = (o3) => /^sección /.test(o3.salta), a = (o3) => / siguiente$/.test(o3.salta) ? secciones.indexOf(q.seccion) + 1 : secciones.findIndex((s) => s.marca === o3.salta.slice(8));
+      const saltan = q.opciones.filter((o3) => o3.salta && !(van(o3) && a(o3) < 0)), hasta = (o3) => van(o3) ? conV.findIndex((x2) => secciones.indexOf(x2.seccion) >= a(o3)) : conV.findIndex((x2) => x2.n && Number(x2.n) >= Number(o3.salta));
+      for (const o3 of q.opciones) if (o3.salta && van(o3) && a(o3) < 0) avisar2(q, `Tenía un salto que no se leyó: "${o3.rotulo}" pasa a la ${o3.salta.replace(/ (\w+)$/, (_, m) => ` ${m.toUpperCase()}`)}, que no está`);
       if (!saltan.length) return;
       if (q.v.clase !== "opciones") return avisar2(q, "Tenía saltos que no se pueden leer, porque admite varias respuestas");
       conV.slice(k + 1).forEach((x2, j) => {
@@ -29041,7 +29377,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       const p2 = out.find((x2) => x2.variable === q.v);
       p2.variable = poner4(q.v, q.condiciones, abren.get(q), (t) => p2.avisos.push(t), conV.slice(0, conV.indexOf(q)).findLast((x2) => x2.v.clase !== "entero" && !x2.condiciones.length));
     }
-    const propias = secciones.filter((s) => out.some((p2) => p2.variable.seccion === s.id)).map(({ condiciones, ...s }) => poner4(s, condiciones, [], (t) => omitidas.push({ nombre: s.nombre, motivo: t })));
+    const propias = secciones.filter((s) => out.some((p2) => p2.variable.seccion === s.id)).map(({ condiciones, marca: _, ...s }) => poner4(s, condiciones, [], (t) => omitidas.push({ nombre: s.nombre, motivo: t })));
     const repeticiones = cuadros.flatMap((c) => {
       const cuantos2 = preguntas.slice(0, c.antes).findLast((q) => q.v?.clase === "entero" && /^¿?\s*cu[aá]nt[oa]s\s/i.test(q.texto)), x2 = leerCuestionario(c.cab.map((l, k) => [{ t: `${k + 1}. ${l[0].t}` }, ...l.slice(1)]).flat()), columnas = enLista(c.cab.map((l) => limpio(l[0].t)));
       const suyas2 = x2.preguntas, fuera = x2.control.map((y) => y.pregunta);
@@ -29326,22 +29662,22 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const cuerpo2 = limpia3(usa ? si[1] : t), f = FIJO.exec(cuerpo2), g = !f && FIJO_ANTES.exec(cuerpo2), m = CUENTA.exec(cuerpo2) ?? (f ? [0, f[1], f[2], Number(f[3])] : g ? [0, g[3], g[2], Number(g[1])] : null);
     return m && { a: m[1], op: OPERA[m[2]], b: m[3], avisos: [...cero ? ["El archivo ponía cero si no se podía calcular. Aquí queda sin dato"] : [], .../\bround\s*\(/i.test(t) ? ["El archivo redondeaba el resultado. Aquí se usa completo"] : []] };
   }
-  var NUM2 = /^-?\d+(?:\.\d+)?$/;
+  var NUM3 = /^-?\d+(?:\.\d+)?$/;
   var UNA = new RegExp(`^${V}$`);
   var DICE2 = new RegExp(`^${V}\\s*=\\s*['"]?([^'"]+?)['"]?$`);
   var MARCA4 = new RegExp(`^selected\\s*\\(\\s*${V}\\s*,\\s*['"]([^'"]*)['"]\\s*\\)$`, "i");
   function leerPuntos(t) {
     const y = pelar(t), marcas = separar(y, "+").map((x3) => {
       const p2 = partesDeSi(x3), m = p2 && MARCA4.exec(pelar(p2[0]));
-      return m && NUM2.test(pelar(p2[1])) && pelar(p2[2]) === "0" ? [m[1], m[2], Number(pelar(p2[1]))] : null;
+      return m && NUM3.test(pelar(p2[1])) && pelar(p2[2]) === "0" ? [m[1], m[2], Number(pelar(p2[1]))] : null;
     });
     if (marcas.every((m) => m && m[0] === marcas[0]?.[0])) return { n: marcas[0][0], puntos: new Map(marcas.map((m) => [m[1], m[2]])), resto: 0 };
     const puntos = /* @__PURE__ */ new Map();
     let n3 = null, x2 = y;
     for (; ; ) {
-      if (NUM2.test(x2) && n3) return { n: n3, puntos, resto: Number(x2) };
+      if (NUM3.test(x2) && n3) return { n: n3, puntos, resto: Number(x2) };
       const p2 = partesDeSi(x2), m = p2 && DICE2.exec(pelar(p2[0]));
-      if (!m || n3 && m[1] !== n3 || !NUM2.test(pelar(p2[1]))) return /^(''|"")$/.test(x2) && n3 ? { n: n3, puntos, resto: null } : null;
+      if (!m || n3 && m[1] !== n3 || !NUM3.test(pelar(p2[1]))) return /^(''|"")$/.test(x2) && n3 ? { n: n3, puntos, resto: null } : null;
       n3 = m[1];
       puntos.set(m[2], Number(pelar(p2[1])));
       x2 = pelar(p2[2]);
@@ -29350,7 +29686,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   function leerTotal(t) {
     const si = partesDeSi(sinAdornos(t)), dentro4 = pelar(si && /^(''|"")$/.test(pelar(si[2])) ? si[1] : t), entre = /^(\(.*\))\s*div\s*(\d+|\(.*\))$/s.exec(dentro4), puntos = /* @__PURE__ */ new Map();
     let blancos = false, salta = false;
-    const cuantos2 = entre && (NUM2.test(entre[2]) ? Number(entre[2]) : separar(pelar(entre[2]), "+").length), cuerpo2 = entre && pelar(entre[1]) !== entre[1] ? pelar(entre[1]) : dentro4;
+    const cuantos2 = entre && (NUM3.test(entre[2]) ? Number(entre[2]) : separar(pelar(entre[2]), "+").length), cuerpo2 = entre && pelar(entre[1]) !== entre[1] ? pelar(entre[1]) : dentro4;
     if (entre && cuerpo2 === dentro4) return null;
     const directo = (y) => {
       const solo = UNA.exec(y);
@@ -29384,7 +29720,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const nuevos = partes4.map((v, k) => {
       if (esNumero(v)) return true;
       if (!v?.opciones) return null;
-      const p2 = total2.puntos.get(nombres[k]), l = v.opciones.filter((o3) => !o3.sinDato).map((o3) => [o3, p2 ? p2.puntos.get(o3.original) ?? p2.puntos.get(o3.valor) ?? p2.resto : v.clase === "opciones" && NUM2.test(o3.original) ? Number(o3.original) : null]);
+      const p2 = total2.puntos.get(nombres[k]), l = v.opciones.filter((o3) => !o3.sinDato).map((o3) => [o3, p2 ? p2.puntos.get(o3.original) ?? p2.puntos.get(o3.valor) ?? p2.resto : v.clase === "opciones" && NUM3.test(o3.original) ? Number(o3.original) : null]);
       return l.some(([o3, x2]) => x2 === null || typeof o3.puntos === "number" && o3.puntos !== x2) ? null : l;
     });
     if (nuevos.includes(null)) return false;
@@ -31961,7 +32297,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
           ponerEncima(false);
           abrir2([...x2.dataTransfer.files]);
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods,.json", multiple: true, hidden: true, "aria-label": "Archivo de una fuente", onChange: (x2) => {
+          /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods,.sav,.zsav,.dta,.json", multiple: true, hidden: true, "aria-label": "Archivo de una fuente", onChange: (x2) => {
             const id = actual.current, l = [...x2.target.files];
             actual.current = void 0;
             abrir2(l, id);
@@ -31969,7 +32305,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
           } }),
           /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Boton, { tipo: previa ? "borde" : "principal", icono: FileUp, onClick: () => elegir(), children: "Elegir archivos" }),
           /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Boton, { icono: Keyboard, onClick: () => transcribir(true), children: "Transcribir documentos" }),
-          /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("p", { children: "Entregas y plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor." })
+          /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("p", { children: "Entregas y plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). Los archivos se leen en este equipo y no se envían a ningún servidor." })
         ] }),
         nueva && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(NuevaTranscripcion, { e: e3, libres: pedidos.filter((x2) => x2.estado !== "recibida"), ir, cerrar: () => transcribir(false) }),
         error && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("div", { className: "aviso aviso--critico-suave", role: "alert", children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("p", { children: error }) }) }),
@@ -31992,7 +32328,8 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
                   ", ",
                   contar2(f.filas.length, "registro", "registros"),
                   ", ",
-                  fecha(f.cargada)
+                  fecha(f.cargada),
+                  f.origen && OBTENCION.some(([o3]) => o3 === f.origen) && `. Datos obtenidos ${OBTENCION.find(([o3]) => o3 === f.origen)[1].toLowerCase().replace(",", "")}`
                 ] })
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: "botones", children: [
@@ -32022,7 +32359,10 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
                 /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("dt", { children: nombreVariable(v) }),
                 /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("dd", { children: f.columnas[v.id] ? /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("code", { children: f.columnas[v.id] }) : trae(f, v.id) ? `${v.opciones?.find((o3) => o3.valor === f.fijos[v.id])?.rotulo}, igual en todo el archivo` : /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { className: "apagado", children: "Sin columna" }) })
               ] }, v.id)) }),
-              /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("div", { className: "rejilla rejilla--justa", children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Campo, { rotulo: "Medición", children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("select", { value: f.medicion, onChange: (x2) => poneF(f.id, { medicion: x2.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x2.target.value).toLowerCase()}`), children: medicionesPara(e3, f.medicion).map((y) => /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("option", { value: y.id, children: y.nombre }, y.id)) }) }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: "rejilla rejilla--justa", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Campo, { rotulo: "Medición", children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("select", { value: f.medicion, onChange: (x2) => poneF(f.id, { medicion: x2.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x2.target.value).toLowerCase()}`), children: medicionesPara(e3, f.medicion).map((y) => /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("option", { value: y.id, children: y.nombre }, y.id)) }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Campo, { rotulo: "Obtención de los datos", children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("select", { value: f.origen ?? "", onChange: (x2) => poneF(f.id, { origen: x2.target.value || void 0 }, `Obtención de "${f.nombre}": ${OBTENCION.find(([o3]) => o3 === x2.target.value)[1].toLowerCase()}`), children: OBTENCION.map(([o3, t]) => /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("option", { value: o3, children: t }, o3)) }) })
+              ] }),
               /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Equivalencia, { f, preguntas: deIndicadores(f), poner: (c, texto5) => poneF(f.id, c, texto5) })
             ] })
           ] }, f.id);
@@ -32304,7 +32644,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
   var TIPO_CIFRADO = "compas-estudio-cifrado";
   var MINIMO2 = 8;
   var VUELTAS = 6e5;
-  var TOPE2 = 5e6;
+  var TOPE3 = 5e6;
   var aTexto2 = (b) => {
     let s = "";
     for (let i2 = 0; i2 < b.length; i2 += 32768) s += String.fromCharCode(...b.subarray(i2, i2 + 32768));
@@ -32329,7 +32669,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
     } catch {
       throw new Error("el archivo está dañado");
     }
-    if (!Number.isInteger(x2.vueltas) || x2.vueltas < 1 || x2.vueltas > TOPE2 || !sal.length || !iv.length) throw new Error("el archivo está dañado");
+    if (!Number.isInteger(x2.vueltas) || x2.vueltas < 1 || x2.vueltas > TOPE3 || !sal.length || !iv.length) throw new Error("el archivo está dañado");
     const k = await llave(clave2, sal, x2.vueltas);
     try {
       datos = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, k, datos);
@@ -34619,12 +34959,12 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
           x2.preventDefault();
           if (x2.dataTransfer.files[0]) abrir2(x2.dataTransfer.files[0]);
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods", hidden: true, "aria-label": "Archivo con los datos", onChange: (x2) => {
+          /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods,.sav,.zsav,.dta", hidden: true, "aria-label": "Archivo con los datos", onChange: (x2) => {
             if (x2.target.files[0]) abrir2(x2.target.files[0]);
             x2.target.value = "";
           } }),
           /* @__PURE__ */ (0, import_jsx_runtime61.jsx)(Boton, { tipo: f ? "borde" : "principal", icono: FileUp, onClick: () => entrada.current.click(), children: f ? "Cargar otra versión" : "Elegir archivo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("p", { children: "Tu hoja de Excel, LibreOffice o CSV, con sus propios encabezados. El archivo se lee en este equipo y no se envía a ningún servidor." })
+          /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("p", { children: "Tu hoja de Excel, LibreOffice, CSV, SPSS o Stata, con sus propios encabezados. El archivo se lee en este equipo y no se envía a ningún servidor." })
         ] }),
         error && /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
         previa && /* @__PURE__ */ (0, import_jsx_runtime61.jsx)(Previa, { externo: true, e: e3, previa, poner: poner4, cargar, reemplazo, actualizar, pedidos: [], cancelar: () => poner4(null) })

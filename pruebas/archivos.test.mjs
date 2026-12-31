@@ -57,7 +57,7 @@ test("archivos que no sirven se rechazan con su causa", () => {
   falla([], /vacío/);
   falla([["g_cuaderno", "region"]], /ningún registro/);
   assert.throws(() => leerArchivo("viejo.xls", strToU8("x")), /\.xls antiguo/);
-  assert.throws(() => leerArchivo("foto.png", strToU8("x")), /\.xlsx, \.ods o \.csv/);
+  assert.throws(() => leerArchivo("foto.png", strToU8("x")), /\.xlsx, \.ods, \.csv, \.sav o \.dta/);
 });
 
 test("sin _uuid ni _id, las filas reciben una huella estable y se avisa", () => {

@@ -9,7 +9,7 @@ import { columnasDeTabla } from "../../datos/integrantes.js";
 import { enUso, nombreRepeticion } from "../../dominio/medicion/repeticiones.js";
 import { filaDeEncabezado, tablaDesde } from "../../datos/hojas.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
-import { identificacion, MEDICIONES, medicionesPara, nombreMedicion, nombreVariable, paraCargar, preguntasDe, preguntasDelIndicador, trae } from "../../dominio/medicion/estandar.js";
+import { OBTENCION, identificacion, MEDICIONES, medicionesPara, nombreMedicion, nombreVariable, paraCargar, preguntasDe, preguntasDelIndicador, trae } from "../../dominio/medicion/estandar.js";
 import { estadoPedidos, fueraDeParte, parteEnTexto } from "../../dominio/medicion/pedidos.js";
 import { CLASES, clasesEn } from "../../dominio/medicion/personales.js";
 import { limpio } from "../../dominio/util.js";
@@ -72,9 +72,9 @@ function Lista({ estudio: e, orden, rev, ir }) {
       <Encabezado titulo="Fuentes" detalle={`${contar(e.fuentes.length, "fuente", "fuentes")}${pedidos.some((x) => x.estado !== "recibida") ? `, ${pedidos.filter((x) => x.estado !== "recibida").length} por recibir` : ""}`} recorrido="fuentes" />
       <section className="bloque" data-ayuda="cargar">
         <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir([...x.dataTransfer.files]); }}>
-          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.json" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />
+          <input ref={entrada} type="file" accept=".xlsx,.csv,.ods,.sav,.zsav,.dta,.json" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />
           <Boton tipo={previa ? "borde" : "principal"} icono={FileUp} onClick={() => elegir()}>Elegir archivos</Boton><Boton icono={Keyboard} onClick={() => transcribir(true)}>Transcribir documentos</Boton>
-          <p>Entregas y plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
+          <p>Entregas y plantillas devueltas, exportaciones de Kobo, Excel (.xlsx), LibreOffice (.ods), CSV, SPSS (.sav) o Stata (.dta). Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
         </div>
         {nueva && <NuevaTranscripcion e={e} libres={pedidos.filter((x) => x.estado !== "recibida")} ir={ir} cerrar={() => transcribir(false)} />}
         {error && <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p></div></div>}
@@ -88,7 +88,7 @@ function Lista({ estudio: e, orden, rev, ir }) {
           <h2>{m.nombre}</h2>
           {l.map((f) => { const n = pend(f), de = pedidos.find((x) => x.fuente === f.id); return (
             <article key={f.id} className="bloque bloque--fuente" data-ayuda="fuente" aria-label={f.nombre}>
-              <div className="bloque__titulo bloque__titulo--accion"><div><h3>{f.nombre}</h3><p>{de?.responsable && `${de.responsable}, `}{f.archivo}, {contar(f.filas.length, "registro", "registros")}, {fecha(f.cargada)}</p></div>
+              <div className="bloque__titulo bloque__titulo--accion"><div><h3>{f.nombre}</h3><p>{de?.responsable && `${de.responsable}, `}{f.archivo}, {contar(f.filas.length, "registro", "registros")}, {fecha(f.cargada)}{f.origen && OBTENCION.some(([o]) => o === f.origen) && `. Datos obtenidos ${OBTENCION.find(([o]) => o === f.origen)[1].toLowerCase().replace(",", "")}`}</p></div>
                 <div className="botones">{n > 0 ? <Boton tipo="enlace" onClick={() => ir("decisiones")}>{contar(n, "dato por revisar", "datos por revisar")}</Boton> : <span className="apagado">Sin datos por revisar</span>}{f.transcripcion ? <Boton icono={Keyboard} className="boton--compacto" aria-label={`Transcribir en ${f.nombre}`} onClick={() => ir("fuentes", f.id)}>Transcribir</Boton> : <Boton icono={RefreshCw} className="boton--compacto" aria-label={`Actualizar ${f.nombre}`} onClick={() => elegir(f.id)}>Actualizar</Boton>}<Boton tipo="icono" aria-label={`Retirar ${f.nombre}`} title="Retirar la fuente" onClick={() => quitar(f)}><Trash2 size={16} aria-hidden /></Boton></div></div>
               {fueraDeParte(orden, de, f).length > 0 && <p className="aviso aviso--medio">{contar(fueraDeParte(orden, de, f).length, "registro no es", "registros no son")} de {parteEnTexto(e, de)}, que es lo que esta fuente tiene a su cargo.</p>}
               {unionesDe(orden, f).map((x) => <p key={x.nombre} className="apagado">{contar(x.n, "registro se completa", "registros se completan")} con "{x.nombre}" por su código.</p>)}
@@ -96,6 +96,7 @@ function Lista({ estudio: e, orden, rev, ir }) {
               <dl className="pares">{preguntasDe(e).map((v) => <div key={v.id}><dt>{nombreVariable(v)}</dt><dd>{f.columnas[v.id] ? <code>{f.columnas[v.id]}</code> : trae(f, v.id) ? `${v.opciones?.find((o) => o.valor === f.fijos[v.id])?.rotulo}, igual en todo el archivo` : <span className="apagado">Sin columna</span>}</dd></div>)}</dl>
               <div className="rejilla rejilla--justa">
                 <Campo rotulo="Medición"><select value={f.medicion} onChange={(x) => poneF(f.id, { medicion: x.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x.target.value).toLowerCase()}`)}>{medicionesPara(e, f.medicion).map((y) => <option key={y.id} value={y.id}>{y.nombre}</option>)}</select></Campo>
+                <Campo rotulo="Obtención de los datos"><select value={f.origen ?? ""} onChange={(x) => poneF(f.id, { origen: x.target.value || undefined }, `Obtención de "${f.nombre}": ${OBTENCION.find(([o]) => o === x.target.value)[1].toLowerCase()}`)}>{OBTENCION.map(([o, t]) => <option key={o} value={o}>{t}</option>)}</select></Campo>
               </div>
               <Equivalencia f={f} preguntas={deIndicadores(f)} poner={(c, texto) => poneF(f.id, c, texto)} /></details>
             </article>); })}
