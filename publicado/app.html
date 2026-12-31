@@ -17529,7 +17529,8 @@ p > .boton--enlace { min-height: 24px; }
     if (!v) return { al: "final" };
     if (van.has(v.id)) return { al: c.al, de: v.id };
     const l = todas4.filter((x2) => (x2.seccion ?? null) === (v.seccion ?? null)), k = l.indexOf(v), antes = l.slice(0, k).findLast((x2) => van.has(x2.id)), sigue = l.slice(k + 1).find((x2) => van.has(x2.id));
-    return antes ? { al: "tras", de: antes.id } : sigue ? { al: "antes", de: sigue.id } : { al: "final" };
+    if (antes || sigue) return antes ? { al: "tras", de: antes.id } : { al: "antes", de: sigue.id };
+    return !saltosDe(c).length && !todas4.slice(0, todas4.indexOf(v)).some((x2) => van.has(x2.id) && x2.clase !== "codigo") ? { al: "inicio" } : { al: "final" };
   }
   function enSuLugar(e3, preguntas = conLugar(e3)) {
     const van = new Set(preguntas.map((v) => v.id)), l = controlesDe(e3).map((c) => [c, lugarDe(c, e3.variables, van)]);
@@ -17539,11 +17540,11 @@ p > .boton--enlace { min-height: 24px; }
     const l = e3.variables.filter((v) => v.clase !== "codigo" && !esFecha(v)), x2 = lugarDe(c, e3.variables, new Set(e3.variables.map((v) => v.id)));
     if (x2.al === "inicio") return [];
     if (x2.al === "final") return l;
-    const k = e3.variables.findIndex((v) => v.id === x2.de);
-    return l.filter((v) => {
-      const j = e3.variables.indexOf(v);
-      return x2.al === "tras" ? j <= k : j < k;
-    });
+    const k = e3.variables.findIndex((v) => v.id === x2.de), lugar3 = (v, vistos = []) => {
+      const de2 = vistos.includes(v) ? [] : dependeDe(e3, v);
+      return de2.length ? Math.max(...de2.map((id) => variableDe(e3, id) ? lugar3(variableDe(e3, id), [...vistos, v]) : Infinity)) : e3.variables.indexOf(v);
+    };
+    return l.filter((v) => x2.al === "tras" ? lugar3(v) <= k : lugar3(v) < k);
   }
   function ubicar(orden, secciones) {
     const de2 = (id) => secciones.find((s) => s.id === id), abierta = (id) => !saltosDe(de2(id)).length;
@@ -28941,7 +28942,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var TOPE4 = 1200;
   var CAUSA = 400;
   var TOTAL2 = 12e3;
-  function examinar(e3) {
+  function* examinarPorPasos(e3) {
     const fallas = [], s = simulador(e3), hechas = /* @__PURE__ */ new Set(), preguntas = preguntasDe(e3).filter((v) => !v.resume);
     let validos2 = 0, van = 0;
     const ver2 = (r2) => {
@@ -28965,12 +28966,14 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       return false;
     };
     for (const v of preguntas) {
+      yield;
       if (van > TOTAL2) return fallas;
       const c = condicionesDe(e3, v);
       for (let k = 0; k < TOPE4 && c.length && !hechas.has(v.id); k++) ver2(s(c));
       if (!hechas.has(v.id)) fallas.push({ variable: v.id, texto: `Nadie llega a la pregunta "${nombreVariable(v)}"` });
     }
     for (const i2 of e3.indicadores) {
+      yield;
       if (van > TOTAL2) return fallas;
       if (faltaEn(e3, i2)) continue;
       const n3 = `"${nombreIndicador(i2)}"`, dentro4 = ["suma", "no", "valor"];
@@ -29005,15 +29008,25 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const clave2 = JSON.stringify([e3.variables, e3.indicadores.map(({ meta, sentido, origen, ...i2 }) => i2), e3.reglas, e3.secciones, e3.repeticiones]), [hallado, poner4] = (0, import_react27.useState)(ultimo);
     (0, import_react27.useEffect)(() => {
       if (ultimo.clave === clave2) return poner4(ultimo);
-      const t = setTimeout(() => {
-        let fallas = [];
-        try {
-          fallas = validarEstandar(e3).length ? [] : examinar(e3);
-        } catch {
-        }
+      let t;
+      const listo = (fallas) => {
         ultimo = { clave: clave2, fallas };
         poner4(ultimo);
-      }, 500);
+      };
+      const seguir = (p2) => {
+        try {
+          const hasta = performance.now() + 12;
+          for (; ; ) {
+            const x2 = p2.next();
+            if (x2.done) return listo(x2.value);
+            if (performance.now() > hasta) break;
+          }
+          t = setTimeout(seguir, 0, p2);
+        } catch {
+          listo([]);
+        }
+      };
+      t = setTimeout(() => validarEstandar(e3).length ? listo([]) : seguir(examinarPorPasos(e3)), 500);
       return () => clearTimeout(t);
     }, [clave2]);
     return hallado.clave === clave2 ? hallado.fallas : [];
@@ -31953,6 +31966,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     };
     const deCodigo = codigo2 && sinCitas(codigo2);
     leerOrden();
+    const enFila = new Map(filas2.map((f, k) => [f.name, k]));
+    control2.sort((a, b) => enFila.get(a.original) - enFila.get(b.original));
     const suyo = (c) => {
       const { sigueA: _, seccion, ...x2 } = c;
       return { c: x2, seccion };
@@ -33130,7 +33145,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   function Papeles({ e: e3, r: r2, poner: poner4 }) {
     const fallas = useExamen(e3), simular = (i2, hace) => {
       const x2 = registroSimulado(e3, Math.floor(Math.random() * 1e6), i2, hace);
-      if (x2) poner4(x2);
+      if (x2) poner4({ ...x2, ...consentimientoDe(e3) && { [consentimientoDe(e3).id]: "si" } });
     };
     return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "papeles", children: [
       /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("h3", { children: "Efecto de este registro" }),

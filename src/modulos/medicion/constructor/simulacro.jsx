@@ -1,7 +1,7 @@
 // Lo que dicen los registros simulados sobre la definición, sin tener datos todavía.
 import { useEffect, useState } from "react";
 import { validarEstandar } from "../../../dominio/medicion/estandar.js";
-import { examinar } from "../../../dominio/medicion/simulacro.js";
+import { examinarPorPasos } from "../../../dominio/medicion/simulacro.js";
 
 let ultimo = { clave: "", fallas: [] };
 /** Fallas de la definición vigente. Se buscan cuando se deja de escribir, porque llenar cientos de registros toma una fracción de segundo. */
@@ -9,7 +9,9 @@ export function useExamen(e) {
   const clave = JSON.stringify([e.variables, e.indicadores.map(({ meta, sentido, origen, ...i }) => i), e.reglas, e.secciones, e.repeticiones]), [hallado, poner] = useState(ultimo);
   useEffect(() => {
     if (ultimo.clave === clave) return poner(ultimo);
-    const t = setTimeout(() => { let fallas = []; try { fallas = validarEstandar(e).length ? [] : examinar(e); } catch { /* una definición a medio escribir no se puede simular: no hay nada que decir */ } ultimo = { clave, fallas }; poner(ultimo); }, 500);
+    let t; const listo = (fallas) => { ultimo = { clave, fallas }; poner(ultimo); };
+    const seguir = (p) => { try { const hasta = performance.now() + 12; for (;;) { const x = p.next(); if (x.done) return listo(x.value); if (performance.now() > hasta) break; } t = setTimeout(seguir, 0, p); } catch { listo([]); } }; // una definición a medio escribir no se puede simular: no hay nada que decir
+    t = setTimeout(() => (validarEstandar(e).length ? listo([]) : seguir(examinarPorPasos(e))), 500);
     return () => clearTimeout(t);
   }, [clave]);
   return hallado.clave === clave ? hallado.fallas : [];

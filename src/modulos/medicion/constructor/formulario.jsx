@@ -118,6 +118,6 @@ function TablaEnTelefono({ e, l, r, responder, elegida }) {
 }
 /** Lo que haría este registro en cada indicador. */
 function Papeles({ e, r, poner }) {
-  const fallas = useExamen(e), simular = (i, hace) => { const x = registroSimulado(e, Math.floor(Math.random() * 1e6), i, hace); if (x) poner(x); };
+  const fallas = useExamen(e), simular = (i, hace) => { const x = registroSimulado(e, Math.floor(Math.random() * 1e6), i, hace); if (x) poner({ ...x, ...(consentimientoDe(e) && { [consentimientoDe(e).id]: "si" }) }); };
   return <div className="papeles"><h3>Efecto de este registro</h3><ul>{e.indicadores.map((i) => { const p = papelEnTexto(e, registro(e, r), i); return <li key={i.id}><span>{nombreIndicador(i)}</span><div className="papeles__fila"><b className={`papel papel--${p.clase}`}>{p.texto}</b>{i.tipo === "porcentaje" && p.texto !== "Suma" && p.clase !== "pendiente" && !fallas.some((x) => x.indicador === i.id && /^Ning/.test(x.texto)) && <Boton tipo="enlace" aria-label={`Ver caso que suma en ${nombreIndicador(i)}`} onClick={() => simular(i, "suma")}>Ver caso que suma</Boton>}</div></li>; })}</ul>{fallas.length > 0 && <div className="aviso aviso--medio aviso--lista"><p>En registros simulados:</p><ul>{fallas.map((x) => <li key={x.texto}>{x.texto}.</li>)}</ul></div>}<div className="botones"><Boton icono={Dices} onClick={() => simular(null)}>Llenar al azar</Boton><Boton tipo="enlace" onClick={() => poner({})}>Vaciar respuestas</Boton></div></div>;
 }

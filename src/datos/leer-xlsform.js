@@ -314,6 +314,7 @@ export function leerXlsform(hojas) {
   const citar = (n) => (llega.has(n) ? `\${${llega.get(n)}}` : entreCorchetes(texto.get(n) ?? n)), sinCitas = (x) => { const { avisos, original, ...y } = x, faltan = new Set(); const z = enCitas(y, (n) => { if (!llega.has(n)) faltan.add(citar(n)); return citar(n); }); return { ...z, ...(avisos && { avisos: [...avisos, ...[...faltan].map((t) => `Citaba una respuesta que no entra. En su lugar dice ${t}`)] }), ...(original && x === codigo && { original }) }; };
   const deCodigo = codigo && sinCitas(codigo); leerOrden();
   // Cada dato de control queda junto a la pregunta que tenía al lado
+  const enFila = new Map(filas.map((f, k) => [f.name, k])); control.sort((a, b) => enFila.get(a.original) - enFila.get(b.original)); // el consentimiento se busca antes que lo demás
   const suyo = (c) => { const { sigueA: _, seccion, ...x } = c; return { c: x, seccion }; }, van = leidas.map((x) => x.variable), enOrden = [...control.filter((c) => !van.includes(c.sigueA)).map(suyo), ...van.flatMap((v) => [{ v }, ...control.filter((c) => c.sigueA === v).map(suyo)])];
   const ubicados = ubicar(enOrden, secciones);
   // El orden de dos fechas con un cálculo entre ellas lo pone la app sola

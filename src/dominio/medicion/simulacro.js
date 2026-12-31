@@ -90,15 +90,17 @@ function conFechas(e, r) {
 
 const TOPE = 1200, CAUSA = 400, TOTAL = 12000;
 /** Lo que no ocurrió en los registros simulados: [{ texto, indicador | variable | regla }]. Vacío si todo puede ocurrir. Con demasiadas fallas se detiene: se muestran las primeras. */
-export function examinar(e) {
+export const examinar = (e) => { const p = examinarPorPasos(e); for (;;) { const x = p.next(); if (x.done) return x.value; } };
+/** Lo mismo, con una pausa después de cada pregunta e indicador para no detener la pantalla. */
+export function* examinarPorPasos(e) {
   const fallas = [], s = simulador(e), hechas = new Set(), preguntas = preguntasDe(e).filter((v) => !v.resume); let validos = 0, van = 0;
   const ver = (r) => { van++; if (r) { validos++; for (const v of preguntas) if (r[v.id] !== undefined) hechas.add(v.id); } return r; };
   for (let k = 0; k < 300 && (validos < 20 || k < 40); k++) ver(s());
   if (!validos) { const sin = simulador({ ...e, reglas: [] }), l = Array.from({ length: 60 }, () => sin()).filter(Boolean), r = vigentes(e).find((x) => l.length && l.every((y) => coherente(e, dato(y), x) === false)); return [{ ...(r && { regla: r.id }), texto: "Las reglas de coherencia no dejan guardar ningún registro simulado" }]; }
   const ocurre = (i, hace, conds, tope) => { for (let k = 0; k < tope; k++) { const r = ver(s(k % 5 ? conds : [])); if (r && hace.includes(papel(e, dato(r), i))) return true; } return false; };
-  for (const v of preguntas) { if (van > TOTAL) return fallas; const c = condicionesDe(e, v); for (let k = 0; k < TOPE && c.length && !hechas.has(v.id); k++) ver(s(c)); if (!hechas.has(v.id)) fallas.push({ variable: v.id, texto: `Nadie llega a la pregunta "${nombreVariable(v)}"` }); }
+  for (const v of preguntas) { yield; if (van > TOTAL) return fallas; const c = condicionesDe(e, v); for (let k = 0; k < TOPE && c.length && !hechas.has(v.id); k++) ver(s(c)); if (!hechas.has(v.id)) fallas.push({ variable: v.id, texto: `Nadie llega a la pregunta "${nombreVariable(v)}"` }); }
   for (const i of e.indicadores) {
-    if (van > TOTAL) return fallas; if (faltaEn(e, i)) continue; const n = `"${nombreIndicador(i)}"`, dentro = ["suma", "no", "valor"];
+    yield; if (van > TOTAL) return fallas; if (faltaEn(e, i)) continue; const n = `"${nombreIndicador(i)}"`, dentro = ["suma", "no", "valor"];
     if (i.base.length && !ocurre(i, dentro, i.base, TOPE)) { fallas.push({ indicador: i.id, texto: `Ningún registro entra en la base de ${n}${causa(e, i, i.base, (y) => ocurre(y, dentro, y.base, CAUSA), "base")}` }); continue; }
     if (i.tipo !== "porcentaje") { if (!ocurre(i, ["valor"], i.base, TOPE)) fallas.push({ indicador: i.id, texto: `Ningún registro aporta a ${n}` }); continue; }
     const c = [...i.cond, ...i.base];

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
 import { armarFuente, emparejar } from "../src/datos/fuentes.js";
 import { leerXlsform, traerPreguntas } from "../src/datos/leer-xlsform.js";
-import { controlNuevo, controlesDe, moverControl, sinConsentimiento } from "../src/dominio/medicion/control.js";
+import { controlNuevo, controlesDe, enSuLugar, moverControl, sinConsentimiento } from "../src/dominio/medicion/control.js";
 import { cuestionario } from "../src/dominio/medicion/cuestionario.js";
 import { leerCuestionario, lineasDeTexto } from "../src/datos/leer-cuestionario.js";
 import { renombrar, retirarVariable } from "../src/dominio/medicion/editar.js";
@@ -73,4 +73,19 @@ test("control: el formulario y la ficha se leen de nuevo con cada dato en su lug
 test("control: un cuestionario escrito deja las preguntas abiertas donde estaban, con sus saltos", () => {
   const x = leerCuestionario(lineasDeTexto(["AGUA", "1. ¿Trata el agua?", "( ) Sí (pase a la 3)", "( ) No", "2. ¿Por qué no la trata? ________", "3. ¿Cuántos litros usa? (de 1 a 90)", "4. ¿Qué mejoraría? ________", "Solo si la respuesta 3 es 50 o más"].join("\n")));
   assert.deepEqual(x.control.map((c) => [c.pregunta, c.al, c.de ?? null, c.si?.vals ?? c.si?.n ?? null]), [["¿Por qué no la trata?", "tras", x.preguntas[0].variable.id, ["no"]], ["¿Qué mejoraría?", "tras", x.preguntas[1].variable.id, 50]]);
+});
+test("control: puede depender de un cálculo ya conocido, aunque el cálculo esté más abajo en la lista", () => {
+  const num = (id) => ({ id, clase: "entero", nombre: id, pregunta: id, ayuda: "", minimo: 0, maximo: 9, unidad: "", tramos: [0] }), nota = (al, de) => ({ id: "nota", clase: "nota", pregunta: "Gasta mucho", ayuda: "", al, de, obligatorio: false, si: { v: "suma", op: ">", n: 9 } });
+  const e = { ...agua(), variables: [agua().variables[0], num("a"), num("b"), num("c"), { id: "suma", clase: "calculada", nombre: "Suma", pregunta: "", op: "mas", a: "a", b: "b", unidad: "" }], secciones: [], indicadores: [{ ...agua().indicadores[0], tipo: "promedio", cond: [], num: "suma" }, { ...agua().indicadores[0], id: "i_2", nombre: "C", tipo: "promedio", cond: [], num: "c" }] }, mal = (al, de) => validarEstandar({ ...e, control: [nota(al, de)] }).length;
+  assert.deepEqual([mal("tras", "b"), mal("antes", "c"), mal("tras", "a"), mal("antes", "b"), mal("final")], [0, 0, 1, 1, 0]);
+});
+test("control: un saludo escrito antes del consentimiento sigue antes", () => {
+  const l = leerXlsform([{ nombre: "survey", filas: [["type", "name", "label", "relevant"], ["note", "saludo", "Buenos días", ""], ["select_one sn", "acepta", "¿Acepta participar en la encuesta?", ""], ["begin_group", "todo", "", "${acepta} = 'si'"], ["select_one sn", "agua", "¿Tiene agua?", ""], ["end_group", "", "", ""]] }, { nombre: "choices", filas: [["list_name", "name", "label"], ["sn", "si", "Sí"], ["sn", "no", "No"]] }]);
+  assert.deepEqual(l.control.map((c) => [c.id, c.al]), [["saludo", "inicio"], ["acepta", "inicio"]]);
+});
+test("control: si su sección no entra al formulario, va al inicio o al final según lo que se pregunta antes", () => {
+  const e = agua(), [codigo, trata, origen, zona] = e.variables;
+  // Sin "trata" ni "origen" en uso, en su sección no queda ninguna
+  const usa = (id) => ({ ...e, indicadores: [{ ...e.indicadores[0], cond: [{ id: "a", v: id, vals: ["sur"] }] }] }), en = (...orden) => { const x = { ...usa("zona"), variables: orden, control: [{ ...e.control[0], si: undefined, de: "trata" }] }; return ["inicio", "final"].filter((d) => enSuLugar(x)(d).length); };
+  assert.deepEqual([en(codigo, trata, origen, zona), en(codigo, zona, trata, origen)], [["inicio"], ["final"]]);
 });

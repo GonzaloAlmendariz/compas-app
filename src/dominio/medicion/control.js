@@ -6,7 +6,7 @@
 // Quedan en Kobo. No son variables: no entran en ninguna cuenta y no se cargan en la base.
 // "consentimiento" abre el resto del formulario. Un registro que responde "No" no se carga.
 import { clave, enIdiomas, idDesde, limpio } from "../util.js";
-import { bastaUna, codigosSinDato, completa, conOpciones, conSaltos, enFormulario, esFecha, preguntasDe, saltosDe, variableDe } from "./estandar.js";
+import { bastaUna, codigosSinDato, completa, conOpciones, conSaltos, dependeDe, enFormulario, esFecha, preguntasDe, saltosDe, variableDe } from "./estandar.js";
 
 export const CONTROLES = {
   consentimiento: { nombre: "Consentimiento", detalle: "Con \"No\", el formulario termina", tipo: "select_one", pregunta: "¿Acepta participar en el estudio?" },
@@ -34,23 +34,25 @@ export function controlNuevo(e, clase) {
 export const TOMA_EL_TELEFONO = new Set(["ubicacion", "recorrido", "area", "foto", "audio", "video", "archivo", "barras"]);
 /** Las que se preguntan en el formulario, que son las que pueden tener un dato de control al lado. */
 export const conLugar = (e) => preguntasDe(e).filter((v) => !v.resume);
-/** Dónde queda: { al, de }. Si la pregunta de su lado no está entre las que van, junto a la más cercana de su sección, o al final. @param todas las preguntas en orden @param van las que entran */
+/** Dónde queda: { al, de }. Si la pregunta de su lado no está entre las que van, junto a la más cercana de su sección. Si no hay, al inicio cuando ninguna va antes, o al final. @param todas las preguntas en orden @param van las que entran */
 export function lugarDe(c, todas, van) {
   if (c.al !== "antes" && c.al !== "tras") return { al: c.al };
   const v = todas.find((x) => x.id === c.de); if (!v) return { al: "final" };
   if (van.has(v.id)) return { al: c.al, de: v.id };
   const l = todas.filter((x) => (x.seccion ?? null) === (v.seccion ?? null)), k = l.indexOf(v), antes = l.slice(0, k).findLast((x) => van.has(x.id)), sigue = l.slice(k + 1).find((x) => van.has(x.id));
-  return antes ? { al: "tras", de: antes.id } : sigue ? { al: "antes", de: sigue.id } : { al: "final" };
+  if (antes || sigue) return antes ? { al: "tras", de: antes.id } : { al: "antes", de: sigue.id };
+  return !saltosDe(c).length && !todas.slice(0, todas.indexOf(v)).some((x) => van.has(x.id) && x.clase !== "codigo") ? { al: "inicio" } : { al: "final" };
 }
 /** Los datos de control en el lugar en que quedan: enSuLugar(e)("tras", "edad"). */
 export function enSuLugar(e, preguntas = conLugar(e)) {
   const van = new Set(preguntas.map((v) => v.id)), l = controlesDe(e).map((c) => [c, lugarDe(c, e.variables, van)]);
   return (al, de) => l.filter(([, x]) => x.al === al && x.de === de).map(([c]) => c);
 }
-/** Preguntas que pueden abrir un dato de control: las que se hacen antes que él. */
+/** Preguntas y cálculos que pueden abrir un dato de control: lo que ya se conoce cuando se pide. Un cálculo se conoce al contestar la última pregunta de la que sale. */
 export function saltosDeControl(e, c) {
   const l = e.variables.filter((v) => v.clase !== "codigo" && !esFecha(v)), x = lugarDe(c, e.variables, new Set(e.variables.map((v) => v.id))); if (x.al === "inicio") return []; if (x.al === "final") return l;
-  const k = e.variables.findIndex((v) => v.id === x.de); return l.filter((v) => { const j = e.variables.indexOf(v); return x.al === "tras" ? j <= k : j < k; });
+  const k = e.variables.findIndex((v) => v.id === x.de), lugar = (v, vistos = []) => { const de = vistos.includes(v) ? [] : dependeDe(e, v); return de.length ? Math.max(...de.map((id) => (variableDe(e, id) ? lugar(variableDe(e, id), [...vistos, v]) : Infinity))) : e.variables.indexOf(v); };
+  return l.filter((v) => (x.al === "tras" ? lugar(v) <= k : lugar(v) < k));
 }
 /** Lee en orden lo que trae un formulario y dice junto a qué pregunta va cada dato de control. @param orden [{ v: variable } | { c: control, seccion: id }] @param secciones con sus condiciones. Devuelve los datos de control. */
 export function ubicar(orden, secciones) {
