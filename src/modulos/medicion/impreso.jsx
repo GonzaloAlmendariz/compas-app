@@ -28,11 +28,11 @@ function DelIndicador({ m, varias }) {
       <div className="impreso__cruces">{repartirCruces(m.cruces).flatMap((f) => f.map((c) => <div key={c.nombre} className={f.length > 1 ? "" : "ancha"}><h4>{c.nombre}</h4><Figura g={graficoCruce(c, nombres, m).g} w={f.length > 1 ? 306 : 642} h={graficoCruce(c, nombres, m).px} texto={c.filas.map((x) => `${x.nombre}: ${x.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")} /><p className="nota">{porBase(m, c)}</p></div>))}</div>
       <div className="impreso__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>
       <h4>Comentario</h4><Texto t={m.comentario} id="comentario" />
+      {varias && m.limites.length > 0 && <><h4>Límites de esta cifra</h4><Lista de={m.limites} /></>}
       {m.porFuente.length > 0 && <><h4>Efecto de cada fuente en la cifra</h4><Tabla filas={filasPorFuente(m)} />{soloRepite(m) && <p className="nota">{NOTA_FUENTES}</p>}</>}
       {m.pasos && <><h4>Registros en cada paso de la cuenta</h4><Tabla filas={[["Paso", ...m.pasos.mediciones], ...m.pasos.filas]} /></>}
       {mismos && <><h4>{tituloDeMismos(m)}</h4>{mismos.casos && <Tabla filas={mismos.casos} />}<Tabla filas={mismos.cifras} />{m.mismos.solos.map((t) => <p key={t} className="nota">{t}</p>)}</>}
       {m.grupos && <><h4>Comparación entre grupos</h4><Tabla filas={[["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)]} />{textoGrupos(m) && <p className="nota">{textoGrupos(m)}</p>}</>}
-      {varias && m.limites.length > 0 && <><h4>Límites de esta cifra</h4><Lista de={m.limites} /></>}
       {m.notas.length > 0 && <><h4>{NOTAS_CUALITATIVAS}</h4>{m.notas.map((n, i) => <blockquote key={i} className="impreso__junto"><p>{n.texto}</p><footer>{n.origen}. {n.relacion}.</footer></blockquote>)}</>}
     </section>
   );
@@ -40,7 +40,7 @@ function DelIndicador({ m, varias }) {
 
 function GruposAlInicio({ m }) {
   const { grupos, perdidos } = filasDeInicio(m.inicio, m.uno, m.varios);
-  return <>{grupos && <section className="pagina"><h3>{tituloDeInicio(m.inicio)}</h3><Tabla filas={grupos} />{m.inicio.grupos.length === 2 && <p className="nota">{NOTA_INICIO}</p>}</section>}
+  return <>{grupos && <section className={m.panorama.length ? undefined : "pagina"}><h3>{tituloDeInicio(m.inicio)}</h3><Tabla filas={grupos} />{m.inicio.grupos.length === 2 && <p className="nota">{NOTA_INICIO}</p>}</section>}
     {perdidos && <section><h3>{tituloDePerdidos(m.inicio, m.varios)}</h3><Tabla filas={perdidos} /></section>}</>;
 }
 

@@ -122,9 +122,8 @@ Archivos difíciles (`datos/hojas.js`): se omiten títulos, totales y notas al p
 Cifras en los textos del equipo (`dominio/citas.js`): "Insertar cifra" escribe `{Nombre del indicador: cierre}` y cada archivo pone ahí la cifra de hoy. Si el indicador cambia de nombre o sale del informe, el archivo dice "Cifra pendiente" y la pantalla avisa. También avisa si un porcentaje escrito a mano no está entre las cifras del informe ni es su complemento. Es una ayuda para revisar: un porcentaje equivocado que coincide con otra cifra no se avisa.
 
 Cifras informadas (`dominio/medicion/informadas.js`, en Entregas): registro de las cifras que ya se comunicaron en un documento. Si después cambian los datos, muestra cuánto se movió cada una y por qué: fuentes retiradas o actualizadas, fuentes nuevas con las decisiones sobre sus valores, las demás decisiones y la definición. Las causas se miden siempre en ese orden y suman la diferencia; con otro orden, cada una podría ser distinta. El registro guarda la definición de ese día y huellas de las fuentes y decisiones, sin respuestas ni códigos. Inicio avisa si cambió el último registro y el expediente los lleva en la hoja "informadas". El informe compara cada cifra con la última vez que se informó: si difiere, lo dice en las limitaciones, y un anexo del Word da el documento, la diferencia y sus causas. El equipo puede quitar el anexo, no el aviso. Después de descargar un informe, sus cifras se pueden registrar desde la misma pantalla.
-Efecto de cada fuente (`efectoFuentes`, en Resultados y en la hoja "efecto_fuentes" del expediente): la cifra que daría cada fuente sola y la que quedaría sin ella. Se recalculan solo los casos que esa fuente toca, con las mismas reglas de repetidos y de fuentes que se completan. Una prueba al azar lo compara con el cálculo completo. El Word lleva la misma tabla en la página de cada indicador, y se puede quitar.
 
-Cifras informadas (`dominio/medicion/informadas.js`, en Entregas): registro de las cifras que ya se comunicaron en un documento. Si después cambian los datos, muestra cuánto se movió cada una y por qué: fuentes retiradas o actualizadas, fuentes nuevas con las decisiones sobre sus valores, las demás decisiones y la definición. Las causas se miden siempre en ese orden y suman la diferencia; con otro orden, cada una podría ser distinta. El registro guarda la definición de ese día y huellas de las fuentes y decisiones, sin respuestas ni códigos. Inicio avisa si cambió el último registro y el expediente los lleva en la hoja "informadas".
+Efecto de cada fuente (`efectoFuentes`, en Resultados y en la hoja "efecto_fuentes" del expediente): la cifra que daría cada fuente sola y la que quedaría sin ella. Se recalculan solo los casos que esa fuente toca, con las mismas reglas de repetidos y de fuentes que se completan. Una prueba al azar lo compara con el cálculo completo. El Word lleva la misma tabla en la página de cada indicador, y se puede quitar.
 
 Fuentes para otra medición: "Repetir en otra medición", en Fuentes previstas, copia lo que se pidió en una medición a otra, con el mismo responsable, los mismos registros e indicadores a su cargo y otra fecha límite. Las que ya existen no se repiten.
 
@@ -135,6 +134,8 @@ Panorama (`dominio/medicion/panorama.js`), dentro de Resultados: una fila por te
 Buscador (`dominio/buscar.js`, `modulos/buscador.jsx`): se abre con Ctrl K, ⌘ K o la lupa. Encuentra pantallas, acciones, indicadores, variables, fuentes, registros y personas, sin tildes y por otros nombres. Con una falta de escritura muestra lo más parecido, salvo en los códigos: un código parecido es otro caso. Una acción lleva a su pantalla y no se ejecuta sola.
 
 Varios estudios (`datos/estudios.js`): al crear o abrir otro estudio, el anterior queda en este navegador y se vuelve a abrir desde Inicio. Si no cabe, la app pide guardarlo antes en un archivo. Entregas también avisa qué cambió desde la última copia en un archivo.
+
+Archivo con contraseña (`datos/cifrado.js`): el estudio se comprime y se cifra en el equipo con AES-GCM de 256 bits. La clave sale de la contraseña con PBKDF2, SHA-256 y 600 000 vueltas, con sal y vector nuevos en cada archivo. La contraseña no se guarda ni se puede recuperar. Se pide al abrir el archivo y al unir una copia. Las entregas de los responsables y el expediente todavía salen sin cifrar.
 
 Trabajo en curso: los filtros y lo escrito a medias se conservan al cambiar de pantalla (`estado/sesion.js`). Con la app abierta en dos pestañas, ambas muestran lo último que se guardó.
 
@@ -244,7 +245,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 3. Contrastar las reglas con una ficha real: qué hacer con "no aplica", con las respuestas vacías y con los repetidos.
 4. Guardar varias fichas y elegir una por región. Hoy hay una sola ficha activa, y las demás se abren desde su archivo.
 5. Preguntas de opción múltiple y grupos repetibles de Kobo. En la evaluación con ficha se omiten: la conversión de XLSForm avisa cuáles, y la carga avisa qué hojas no usa.
-6. Protección de datos si se usa con personas reales: clave para la copia descargada y borrado al terminar en equipos compartidos.
+6. Protección de datos si se usa con personas reales: contraseña también en las entregas y en la copia de la evaluación con ficha, y borrado al terminar en equipos compartidos.
 7. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.
 
 Límite conocido: el navegador guarda unos 5 MB, cerca de 7000 registros con la ficha de ejemplo. Si no cabe, la app muestra "Sin guardar" y pide descargar una copia.

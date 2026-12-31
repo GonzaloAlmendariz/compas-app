@@ -158,3 +158,4 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .informada__titulo { display: flex; align-items: center; gap: var(--e-3); flex-wrap: wrap; } .informada__titulo > div:first-child { flex: 1 1 240px; min-width: 0; } .informada__titulo p { color: var(--tinta-3); font-size: var(--t-apoyo); }
 .informada ul { list-style: none; margin: 0; padding: 0; } .informada summary { cursor: pointer; font-weight: 500; }
 @media (max-width: 760px) { .tabla--informadas td.num { text-align: left; } }
+.clave { display: flex; flex-direction: column; gap: var(--e-4); }

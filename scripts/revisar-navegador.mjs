@@ -91,6 +91,7 @@ const TODAS = [
   "#fuentes >> archivos código;tratamiento;litros;integrantes;región/H-801;Hervida;40;4;Ribera|código;tratamiento/H-802;No|a;b/1;2",
   "#inicio >> text=Crear desde una hoja",
   "#inicio >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
+  "#inicio >> text=Guardar con contraseña",
   "#inicio >> text=Crear estudio",
   "#inicio >> text=Crear estudio >> .nodo .ranura",
   "#entregas",

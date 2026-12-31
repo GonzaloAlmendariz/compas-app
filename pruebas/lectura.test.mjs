@@ -35,5 +35,5 @@ test("página de resultados: las partes que se quitan no aparecen y los límites
 });
 test("página de resultados en la app: vista previa, descarga y vigencia", async () => {
   const a = await abrirApp({ hash: "#entregas-informes" }); await a.pulsar("Página"); assert.match(a.d.querySelector("iframe").getAttribute("srcdoc"), /Agua en seis regiones/); assert.equal(a.d.querySelector("iframe").getAttribute("sandbox"), "allow-scripts");
-  await a.pulsar("Descargar página"); assert.match(a.descargas.at(-1).nombre, /^resultados-.*\.html$/); assert.match(a.texto(".vigencia"), /Vigente/); await a.escribir("Conclusiones", "Una conclusión"); assert.match(a.texto(".vigencia"), /Desactualizado/); assert.match(a.d.querySelector("iframe").getAttribute("srcdoc"), /Una conclusión/); a.w.close();
+  await a.pulsar("Descargar página"); assert.match(a.descargas.at(-1).nombre, /^resultados-.*\.html$/); assert.match(a.texto(".vigencia"), /Vigente/); await a.escribir("Conclusiones", "Una conclusión"); assert.match(a.texto(".vigencia"), /Desactualizado/); for (let i = 0; i < 40 && !/Una conclusión/.test(a.d.querySelector("iframe").getAttribute("srcdoc")); i++) await a.espera(25); assert.match(a.d.querySelector("iframe").getAttribute("srcdoc"), /Una conclusión/); a.w.close();
 });

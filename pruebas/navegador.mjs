@@ -12,6 +12,7 @@ export async function abrirApp({ hash = "#resultados", guardado = null, sinAlmac
     url: `https://ejemplo.test/app.html${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: consola,
     beforeParse(w) {
       Object.assign(w, { TextDecoder, TextEncoder, structuredClone, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
+      Object.defineProperty(w, "crypto", { value: globalThis.crypto }); // jsdom no trae las funciones de cifrado
       w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
       w.HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); this.dispatchEvent(new w.Event("close")); };
       w.Element.prototype.scrollIntoView = () => {};

@@ -139,7 +139,7 @@ export const tituloDePerdidos = (x, varios) => `${varios[0].toUpperCase()}${vari
 function inicioDe(M) {
   if (!M.inicio) return [];
   const { grupos, perdidos } = filasDeInicio(M.inicio, M.uno, M.varios), k = grupos && Math.floor(6200 / (grupos[0].length - 1));
-  return [...(grupos ? [nuevaPagina(tituloDeInicio(M.inicio)), tabla([ANCHO - k * (grupos[0].length - 1), ...Array(grupos[0].length - 1).fill(k)], grupos, { cabeza: 1 }), ...(M.inicio.grupos.length === 2 ? [p(r(NOTA_INICIO, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : [])] : []),
+  return [...(grupos ? [(M.panorama.length ? h1 : nuevaPagina)(tituloDeInicio(M.inicio)), tabla([ANCHO - k * (grupos[0].length - 1), ...Array(grupos[0].length - 1).fill(k)], grupos, { cabeza: 1, alto: 45 }), ...(M.inicio.grupos.length === 2 ? [p(r(NOTA_INICIO, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : [])] : []),
     ...(perdidos ? [h1(tituloDePerdidos(M.inicio, M.varios)), tabla([3638, 1500, 1500, 1500, 1500], perdidos, { cabeza: 1 })] : [])];
 }
 export const NOTAS_CUALITATIVAS = "Notas cualitativas";
@@ -165,7 +165,7 @@ const fuentesDe = (m) => {
 export function escribirInforme(M, hoy) {
   const d = piezas(M), { equipo } = d, L = M.indicadores;
   const definicion = (m) => tabla([2200, ANCHO - 2200], m.definicion.map(([k, v]) => [p(r(k, { b: 1, s: 9.5 }), { despues: 0 }), k === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v]));
-  const paginas = L.map((m) => { const x = d.de(m); return [nuevaPagina(m.indicador), x.cabecera(), x.evolucion(), x.respuestas(), ...(m.cruces.length ? [x.leyenda] : []), ...x.filasDeCruces.map((_, i) => filaDe(x, i)), x.pie(), h2("Comentario"), x.comentario(), x.fuentes(), x.pasos(), ...mismosDe(m, x.nombres), ...gruposDe(m, x.nombres), ...(M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : []), ...(m.notas.length ? [h2(NOTAS_CUALITATIVAS), ...m.notas.flatMap((n) => [p(r(n.texto), { despues: 20, junto: 1 }), p(r(`${n.origen}. ${n.relacion}.`, { c: C.tinta2, s: 9.5 }))])] : [])].join(""); });
+  const paginas = L.map((m) => { const x = d.de(m); return [nuevaPagina(m.indicador), x.cabecera(), x.evolucion(), x.respuestas(), ...(m.cruces.length ? [x.leyenda] : []), ...x.filasDeCruces.map((_, i) => filaDe(x, i)), x.pie(), h2("Comentario"), x.comentario(), ...(M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : []), x.fuentes(), x.pasos(), ...mismosDe(m, x.nombres), ...gruposDe(m, x.nombres), ...(m.notas.length ? [h2(NOTAS_CUALITATIVAS), ...m.notas.flatMap((n) => [p(r(n.texto), { despues: 20, junto: 1 }), p(r(`${n.origen}. ${n.relacion}.`, { c: C.tinta2, s: 9.5 }))])] : [])].join(""); });
   const cuerpo = [
     logo(M, 7, 2.4, 0), p(r(M.tipo, { c: C.marca, b: 1, s: 12 }), { antes: M.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(M.estudio), { estilo: "Ttulo" }), ...L.slice(0, 8).map((m, i, l) => p(r(m.indicador, { c: C.tinta2, s: M.varias ? 12 : 14 }), { despues: i === l.length - 1 ? 900 : 60 })),
     ...(M.autor ? [p(r(M.autor, { s: 11 }), { despues: 40 })] : []), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(M.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
@@ -207,7 +207,7 @@ export function escribirResumen(M, hoy) {
   const cifras = M.varias ? [seguimientoDe(M), ...(barras ? [h2("Indicadores en porcentaje"), d.grafico(graficoBarras(barras.filas, "Indicador", barras.series), 1.2 + barras.filas.length * (barras.series.length > 1 ? 1.5 : 0.9), barras.filas.map((f) => `${f[0]}: ${f.slice(1).map(pc).join(" y ")}`).join("; "))] : [])]
     : [p(r(M.oraciones.join(" "))), h2(M.indicador), x.cabecera(), x.respuestas(), ...(uno.cruces.length ? [x.leyenda, filaDe(x, 0)] : []), ...(otros ? [d.chico(otros)] : []), x.pie()];
   const cuerpo = [logo(M, 4.5, 1.3, 160), p(r(`${M.tipo.replace("Informe", "Resumen")}. ${fecha(hoy)}${M.ejemplo ? ". Datos inventados" : ""}`, { c: C.marca, b: 1, s: 10 }), { despues: 60 }), p(r(M.estudio), { estilo: "Ttulo" }), ...cifras,
-    nuevaPagina("Hallazgos"), d.equipo("resumen"), h1("Conclusiones"), d.equipo("conclusiones"), h1("Recomendaciones"), d.equipo("recomendaciones"), h1("Método"), ...(M.varias ? M.indicadores.map((m) => p([r(`${m.indicador}. `, { b: 1 }), r(m.cuenta)].join(""), { lista: 1 })) : []), p(r(M.varias ? fuentes : `Indicador: ${uno.cuenta} ${preguntas[0]}: ${preguntas[1].replaceAll("\n", " ")} ${fuentes}`)), h1("Limitaciones"), ...M.limitaciones.map((t) => p(r(t), { lista: 1 }))].join("");
+    (M.varias ? h1 : nuevaPagina)("Hallazgos"), d.equipo("resumen"), h1("Conclusiones"), d.equipo("conclusiones"), h1("Recomendaciones"), d.equipo("recomendaciones"), h1("Método"), ...(M.varias ? M.indicadores.map((m) => p([r(`${m.indicador}. `, { b: 1 }), r(m.cuenta)].join(""), { lista: 1 })) : []), p(r(M.varias ? fuentes : `Indicador: ${uno.cuenta} ${preguntas[0]}: ${preguntas[1].replaceAll("\n", " ")} ${fuentes}`)), h1("Limitaciones"), ...M.limitaciones.map((t) => p(r(t), { lista: 1 }))].join("");
   return documento(M, cuerpo, d.graficos);
 }
 

@@ -124,7 +124,7 @@ function resultado(e, orden, quitar, fuera) {
   const preguntas = es && !fuera.has("respuestas") ? [...new Set(i.cond.map((c) => c.v))].map((v) => variableDe(e, v)).filter(conOpciones).map((v) => ({ pregunta: v.pregunta, varias: v.clase === "multiple", distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e, orden, m.id, v) })) })) : [];
   const de = es && !fuera.has("pasos") && (i.cond.length > 1 || i.base.length) ? ms.map((m) => pasos(e, orden, m.id)) : [], nombrePaso = (p) => (p.id === "todos" ? "Con todas las preguntas del indicador" : p.id === "base" ? "Cumplen la condición de la base" : p.id === "dato" ? "Con dato" : p.alMenos ? `Cumplen al menos ${p.alMenos} de ${i.cond.length}` : `${i.une === "alguna" ? "Suman con" : "Cumplen"} ${nombreVariable(variableDe(e, p.condicion.v))}: ${respuesta(e, p.condicion)}`);
   // Una fila por fuente y medición: la cifra con esa fuente sola y sin ella
-  const porFuente = fuera.has("fuentes") ? [] : ms.flatMap((m) => efectoFuentes(e, orden, m.id).map((x) => ({ fuente: quitar(x.fuente.nombre), medicion: m.nombre, propia: x.propia.cifra === null ? "Sin dato" : pc(x.propia.cifra), base: n1(x.propia.conDato, uno, varios), sin: x.sin.cifra === null ? "Sin dato" : pc(x.sin.cifra), mueve: x.mueve === null ? "" : conSigno(x.mueve) })));
+  const porFuente = fuera.has("fuentes") ? [] : ms.flatMap((m) => unaVez(orden, basadoEn(e), `fuentes ${i.id} ${m.id}`, () => efectoFuentes(e, orden, m.id)).map((x) => ({ fuente: quitar(x.fuente.nombre), medicion: m.nombre, propia: x.propia.cifra === null ? "Sin dato" : pc(x.propia.cifra), base: n1(x.propia.conDato, uno, varios), sin: x.sin.cifra === null ? "Sin dato" : pc(x.sin.cifra), mueve: x.mueve === null ? "" : conSigno(x.mueve) })));
   const lista = preguntasDelIndicador(e).map((v) => enunciado(e, v)), escala = escalaDe(e, i, [meta, ...ms.map((m) => m.cifra), ...cruces.flatMap((c) => c.filas.flatMap((x) => x.todos.map((v) => v.cifra)))]);
   return {
     id: i.id, indicador: nombre, clase: i.tipo, es, pct, unidad, baja, escala, pc, con, metaTexto, base: (v, n = "") => (es ? `${v.si} de ${v.conDato}${n && ` ${n}`}` : n1(v.conDato, uno, varios)), notaCambio: pct ? "puntos porcentuales" : i.tipo === "promedio" ? unidad : "", uno, varios,
@@ -158,11 +158,16 @@ export function unionesEnTexto(e, orden) {
  * Contenido de los informes de un estudio. indicadores: el resultado de cada uno. Los datos del primero están también en la raíz.
  * @param hoy fecha AAAA-MM-DD, para saber qué fuente prevista ya venció, y partes que se dejan fuera @returns null si ningún indicador tiene un registro con dato
  */
+// La pantalla arma el informe completo y el que lleva solo las partes elegidas. Lo más largo se calcula una vez para los dos
+const hechos = new WeakMap();
+function unaVez(orden, de, clave, f) { let x = hechos.get(orden); if (!x || de.some((y, i) => y !== x.de[i])) hechos.set(orden, (x = { de, m: new Map() })); if (!x.m.has(clave)) x.m.set(clave, f()); return x.m.get(clave); }
+const basadoEn = (e) => [e.variables, e.indicadores, e.fuentes, e.valores, e.repetidos, e.mantenidos, e.reglas, e.informadas, e.secciones, e.repeticiones];
+
 /** Cifras del informe que difieren de la última vez que se informaron, con sus causas. Un texto escrito por el equipo puede traer un dato personal. */
 function informadasAntes(e, orden, elegidos, ms, quitar) {
   const ultima = new Map(), clave = (c) => `${c.indicador} ${c.medicion}`, van = new Set(elegidos.flatMap((i) => ms.map((m) => clave({ indicador: i.id, medicion: m.id }))));
   for (const x of informadasDe(e)) for (const c of x.cifras) if (van.has(clave(c))) ultima.set(clave(c), x);
-  const difieren = [...new Set(ultima.values())].flatMap((x) => contraste(e, orden, x).filas.filter((f) => ultima.get(clave(f)) === x && f.hoy !== null && cambioInformada(f)).map((f) => [x, f]));
+  const difieren = [...new Set(ultima.values())].flatMap((x) => unaVez(orden, basadoEn(e), x, () => contraste(e, orden, x)).filas.filter((f) => ultima.get(clave(f)) === x && f.hoy !== null && cambioInformada(f)).map((f) => [x, f]));
   return elegidos.flatMap((i) => ms.flatMap((m) => difieren.filter(([, f]) => f.indicador === i.id && f.medicion === m.id).map(([x, f]) => ({
     indicador: nombreIndicador(i), medicion: m.nombre, documento: quitar(x.documento), fecha: x.fecha, antes: cifraEnTexto(i, f.cifra), hoy: cifraEnTexto(i, f.hoy), cambio: conSigno(f.cambio),
     causas: f.causas.map((c) => `${quitar(c.texto)}${c.mueve === null ? "" : ` (${conSigno(c.mueve)})`}`),
