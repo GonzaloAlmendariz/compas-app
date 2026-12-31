@@ -38,6 +38,7 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 - La app debe ser intuitiva y todo lo que muestra, entendible para esa organización.
 - Cada institución define su paleta y su identidad para los reportes y presentaciones. Puede ser cualquier institución.
 - Para lo anterior faltan el Excel con fórmulas en la evaluación con ficha, varias fichas en un mismo estudio, la paleta completa (hoy se admite un color y el logo) y un tablero que reúna los resultados.
+- Por ahora todo es local, sin servidor ni cuentas (D2, 31 dic 2026). Compás debe permitir el trabajo en equipo, con control de cambios y solicitudes. Una solicitud es un cambio que una persona propone y otra acepta o rechaza. Esa lectura y la forma en que circulan entre copias locales faltan confirmarse con el diseño.
 - La letra del nombre se construye con circunferencias exactas, en grosor "Media", con la "á" en el color de marca.
 - El logo es la "á" con tilde.
 - La paleta es "Índigo y gris azulado", con marca `#4347B0`.
@@ -58,7 +59,6 @@ No presentes nada de esta lista como aprobado.
 - El precio (P9), sin evidencia todavía.
 - El recorrido: Estándar, Fuentes, Revisión, Base, Resultados y Entregas, con Inicio y Panorama (D4).
 - La redacción de la frase inicial del propósito. Gonzalo precisó la idea y falta que confirme el texto.
-- El archivo por estudio, sin servidor (D2). No ha pedido servidor ni cuentas. Falta saber si varias personas de una organización trabajarían a la vez.
 - Los contenedores y las piezas de la sección Identidad. Los pidió, pero no ha dicho si le convencen.
 - El trazo más grueso del icono por debajo de 24 px (D3).
 
