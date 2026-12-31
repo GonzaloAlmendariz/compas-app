@@ -29067,9 +29067,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var TONO2 = { recibida: "bien", pendiente: "incompleto", vencida: "medio" };
   var NUEVO = { nombre: "", responsable: "", medicion: "base", limite: "", parte: null, indicadores: null };
   function Responsable({ p: p2 }) {
-    const [texto4, poner4] = (0, import_react37.useState)(p2.responsable), guardar2 = () => {
+    const [texto4, poner4] = (0, import_react37.useState)(""), guardar2 = () => {
       const t = texto4.trim();
-      if (t !== p2.responsable) cambiarEstudio((s) => cambiarPedido(s, p2.id, { responsable: t }), t ? `Responsable de "${p2.nombre}": ${t}` : `"${p2.nombre}" queda sin responsable`);
+      if (t) cambiarEstudio((s) => cambiarPedido(s, p2.id, { responsable: t }), `Responsable de "${p2.nombre}": ${t}`);
     };
     return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("input", { type: "text", "aria-label": `Responsable de ${p2.nombre}`, placeholder: "Sin responsable", value: texto4, onChange: (x2) => poner4(x2.target.value), onBlur: guardar2, onKeyDown: (x2) => {
       if (x2.key === "Enter") x2.target.blur();
@@ -29169,7 +29169,7 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
                 /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("b", { children: p2.nombre }),
                 /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("small", { children: [nombreMedicion(p2.medicion), cargoEnTexto(e3, p2)].filter(Boolean).join(". ") })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("td", { "data-r": "Responsable", children: /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Responsable, { p: p2 }, p2.responsable) }),
+              /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("td", { "data-r": "Responsable", children: p2.responsable || /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Responsable, { p: p2 }) }),
               /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("td", { "data-r": "Fecha límite", children: fecha(p2.limite) || /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("span", { className: "apagado", children: "Sin fecha" }) }),
               /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("td", { "data-r": "Estado", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Resultado, { r: { tono: TONO2[p2.estado], nombre: ESTADO_PEDIDO[p2.estado] } }),
