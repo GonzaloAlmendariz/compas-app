@@ -1,6 +1,8 @@
 // Respuestas abiertas: entran a la base solo si el estudio lo pide, se leen sin datos personales y no cambian ninguna cuenta.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { aplicar, diferencia } from "../src/dominio/medicion/cambios.js";
+import { unirCopia } from "../src/dominio/medicion/unir.js";
 import { armarFuente } from "../src/datos/fuentes.js";
 import { ESTUDIO_SATISFACCION as S } from "../src/ejemplo/satisfaccion.js";
 import { actualizarFuente } from "../src/dominio/medicion/actualizar.js";
@@ -47,6 +49,17 @@ test("escritas: si otra fuente del mismo caso trae solo el texto, también se le
 });
 test("escritas: al retirar la pregunta no queda nada escrito que otra pueda heredar", () => {
   const r = sinEscritas(S, "mejora"); assert.doesNotMatch(JSON.stringify(r), /Quispe|mejora/); assert.equal(r.fuentes[0].filas.length, 47); assert.equal(r.fuentes[0].filas[1].sede, S.fuentes[0].filas[1].sede);
+});
+test("escritas: aceptar un cambio de otra copia que la retira o deja de guardarla también borra sus respuestas", () => {
+  for (const control of [S.control.filter((c) => c.id !== "mejora"), S.control.map((c) => (c.id === "mejora" ? { ...c, guarda: undefined } : c))]) {
+    const { cambio, choques } = aplicar(S, diferencia(S, { ...S, control })); assert.deepEqual(choques, []); assert.doesNotMatch(JSON.stringify(cambio.fuentes), /Quispe|mejora/);
+  }
+  assert.equal(aplicar(S, diferencia(S, { ...S, control: S.control.map((c) => (c.id === "mejora" ? { ...c, ayuda: "Opcional" } : c)) })).cambio.fuentes, undefined);
+});
+test("escritas: unir una copia anterior no devuelve las respuestas que ya se borraron", () => {
+  const e = { ...S, semilla: "s", control: S.control.filter((c) => c.id !== "mejora"), ...sinEscritas(S, "mejora") }, r = unirCopia(e, { ...S, semilla: "s" });
+  assert.deepEqual(r.diferencias, []); assert.doesNotMatch(JSON.stringify(r.cambio.fuentes ?? []), /Quispe/);
+  const nueva = unirCopia({ ...e, fuentes: [] }, { ...S, semilla: "s" }); assert.equal(nueva.cambio.fuentes.length, 1); assert.doesNotMatch(JSON.stringify(nueva.cambio.fuentes), /Quispe/);
 });
 test("escritas: en la app se leen en Resultados y se deciden en la pregunta", async () => {
   const a = await abrirApp({ hash: "#indicador", ejemplo: "satisfaccion" }); assert.match(a.texto(".escritas"), /¿Qué se podría mejorar\?Respondieron 16 de 47 visitantes\. En 2 respuestas se retiró un dato personal/); assert.equal(a.d.querySelectorAll(".escrita__lista li").length, 6);

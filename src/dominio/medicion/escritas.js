@@ -26,6 +26,11 @@ export function columnasEscritas(e, cab, ocupadas = new Set()) {
 
 /** Quita del estudio las respuestas de una pregunta: al retirarla o al dejar de guardarlas no queda nada escrito. Devuelve el cambio. */
 export const sinEscritas = (e, id) => ({ fuentes: e.fuentes.map((f) => { if (!f.escritas?.[id]) return f; const { [id]: _, ...escritas } = f.escritas; return { ...f, escritas, filas: f.filas.map((x) => { const { [celdaEscrita(id)]: __, ...y } = x; return y; }) }; }) });
+/** Lo mismo, para cada pregunta que ya no está o que se dejó de guardar en otra copia. {} si no sobra ninguna. */
+export function sinSobrantes(e) {
+  const van = new Set(controlesDe(e).filter((c) => c.guarda).map((c) => c.id)), sobran = new Set((e.fuentes ?? []).flatMap((f) => Object.keys(f.escritas ?? {})).filter((id) => !van.has(id)));
+  return [...sobran].reduce((x, id) => ({ ...x, ...sinEscritas({ ...e, ...x }, id) }), {});
+}
 
 const laTrae = (r, id) => Boolean(r.fuente.escritas?.[id]);
 /** El registro del que sale una respuesta abierta: el mismo o, si su fuente no trae la pregunta, el de otra fuente con el mismo código en la misma medición. Un repetido de su propia fuente no la presta. */

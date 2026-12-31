@@ -9,6 +9,7 @@ import { listaSegun } from "../../../dominio/medicion/listas.js";
 import { tienePuntos } from "../../../dominio/medicion/puntos.js";
 import { enTabla, enUnaPantalla, filasDeTabla, seRepiteEn } from "../../../dominio/medicion/xlsform.js";
 import { Boton, Campo } from "../../../ui/piezas.jsx";
+import { Historia, SolicitudesDe } from "../cambios.jsx";
 import { MasAjustes, NombreEnBase } from "./editor-comun.jsx";
 import { EditorVariable, Puntos, Respuestas, Tramos, Usos } from "./editores.jsx";
 import { Observaciones } from "./observa.jsx";
@@ -22,6 +23,7 @@ export function AjustesPregunta({ e, v, orden, acciones: a }) {
   if (!sePregunta(v)) return <EditorVariable e={e} v={v} orden={orden} acciones={a} />;
   const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), tipo = tipoDePregunta(v), formas = formasDe(v), entero = v.clase === "entero" && !esFecha(v), veces = (e.repeticiones ?? []).some((r) => r.veces === v.id), depende = listaSegun(e, v), saltos = posiblesSaltos(e, v.id), cuadro = enTabla(e, e.secciones?.find((s) => s.id === v.seccion));
   return <div className="editor"><h2>Pregunta</h2>
+    <SolicitudesDe e={e} clase="variables" id={v.id} orden={orden} />
     <Campo rotulo="Tipo de respuesta">{(p) => <select {...p} value={tipo} onChange={(x) => a.cambiarTipo(v.id, x.target.value)}>{TIPOS_DE_PREGUNTA.filter((t) => t.id !== "cuadro").map((t) => { const m = motivoDeTipo(e, v.id, t.id); return <option key={t.id} value={t.id} disabled={Boolean(m)}>{m ? `${t.nombre} (${m.replace(/^./, (y) => y.toLowerCase())})` : t.nombre}</option>; })}</select>}</Campo>
     {formas.length > 1 && !cuadro && <Campo rotulo="Presentación">{(p) => <select {...p} value={formaDe(v)} onChange={(x) => poner({ forma: x.target.value || undefined })}>{formas.map((f) => <option key={f.id} value={f.id} disabled={Boolean(f.motivo)}>{f.motivo ? `${f.nombre} (${f.motivo.replace(/^./, (y) => y.toLowerCase())})` : f.nombre}</option>)}</select>}</Campo>}
     {cuadro && <label className="casilla"><input type="checkbox" checked={Boolean(v.obligatoria)} onChange={(x) => poner({ obligatoria: x.target.checked || undefined })} /><span>Obligatoria</span></label>}
@@ -46,6 +48,7 @@ export function AjustesPregunta({ e, v, orden, acciones: a }) {
       {v.clase === "multiple" && <fieldset className="casillas"><legend>No se combinan con otras</legend>{v.opciones.map((o) => <label key={o.valor} className="casilla"><input type="checkbox" checked={Boolean(o.sola)} onChange={(x) => a.sola(v.id, o.valor, x.target.checked)} /><span>{o.rotulo || "Sin texto"}</span></label>)}</fieldset>}
       <NombreEnBase key={v.id} e={e} x={v} rotulo="Columna en la base" renombrar={(id) => a.renombrarVariable(v.id, id)} />
     </MasAjustes>
+    <Historia e={e} clase="variables" id={v.id} />
   </div>;
 }
 

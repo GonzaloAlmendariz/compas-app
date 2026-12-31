@@ -148,7 +148,16 @@ Reserva de los casos: el expediente sin códigos lleva un número por caso, asig
 
 Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca. Las hojas de todas las fuentes se descargan juntas en un .zip, y las respuestas de varias personas se cargan a la vez y se aplican una por una. Lo que ya se decidió no lo cambia una respuesta posterior.
 
-Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Inicio se une con "Unir otra copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto.
+Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Inicio se une con "Unir otra copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto: lo que la otra copia cambió en él entra como solicitud.
+
+Control de cambios y solicitudes (`dominio/medicion/cambios.js` y `modulos/medicion/cambios.jsx`):
+
+1. Cada cambio en las preguntas, los indicadores, las secciones, las reglas o los ajustes del estudio queda anotado con autor, fecha y hora, y cómo estaba antes. "Volver atrás" devuelve solo ese cambio y también queda anotado.
+2. Una solicitud se ve junto a la pregunta o el indicador que toca, con su efecto en las cifras, el formulario y la definición fijada. Las que no tocan a ninguno se ven en el detalle del estudio. Inicio avisa cuántas faltan decidir.
+3. Aceptar o rechazar requiere un nombre, y rechazar, un motivo. La decisión viaja en el archivo del estudio: en las demás copias se ofrece aplicar o retirar el cambio.
+4. Se compara dato por dato: si dos personas cambiaron cosas distintas del mismo indicador, entran las dos. Si cambiaron lo mismo, se avisa y no se aplica. Dos decisiones opuestas quedan "En desacuerdo" hasta que alguien decida otra vez.
+5. El nombre se escribe en cada equipo y no se comprueba, porque no hay cuentas. No sirve como firma. Quien tiene el archivo puede cambiar todo.
+6. No se anotan aparte las fuentes cargadas ni las decisiones nuevas de Revisión, que ya llevan su autor. Sí las que se cambian o se retiran.
 
 Guardado en el navegador (`datos/paquete.js`): las fuentes de 200 registros o más se comprimen y se escriben solo cuando cambian. Con 60 000 registros y siete variables, el estudio pasa de 8.7 MB a 0.3 MB. Si un trabajo guardado no se puede abrir, se conserva para descargarlo. Las evaluaciones con ficha siguen la misma regla: 5000 pasan de unos 4.5 MB a menos de la octava parte. La copia que se descarga va sin comprimir. La lista de Resultados muestra 100 filas y un botón para ver más.
 
