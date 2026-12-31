@@ -22,7 +22,7 @@ export const NOTA_COMPLETITUD = "El porcentaje es de los registros a los que cor
 export function tablaDeCompletitud(e, orden, ms) {
   const van = ms.length > 3 ? [ms[0], ...ms.slice(-2)] : ms, l = van.map((m) => completitud(e, orden, m.id)); if (!l.length || !l[0].length) return null;
   const parcial = l.some((q) => q.some((x) => x.traen && x.traen < x.registros)), celda = (x) => (x.aplica ? `${pctConDato(x)}\n${x.conDato} de ${x.aplica}${x.traen < x.registros ? " *" : ""}` : ausente(x));
-  return { filas: [["Pregunta", ...van.map((m) => m.nombre)], ...l[0].map((q, k) => [q.pregunta ? `${q.nombre}\n${q.pregunta}` : q.nombre, ...l.map((c) => celda(c[k]))])], nota: `${NOTA_COMPLETITUD}${parcial ? " Con un asterisco, alguna fuente de esa medición no trae la pregunta." : ""}` };
+  return { filas: [["Pregunta", ...van.map((m) => m.nombre)], ...l[0].map((q, k) => [q.pregunta && q.pregunta !== q.nombre ? `${q.nombre}\n${q.pregunta}` : q.nombre, ...l.map((c) => celda(c[k]))])], nota: `${NOTA_COMPLETITUD}${parcial ? " Con un asterisco, alguna fuente de esa medición no trae la pregunta." : ""}` };
 }
 /** Tabla de una medición con lo que falta en cada pregunta, primero las menos completas. null si no falta nada. */
 export function tablaDeFaltantes(e, orden, medicion) {

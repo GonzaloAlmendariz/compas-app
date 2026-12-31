@@ -23605,7 +23605,7 @@ ${m.base(v)}`;
     if (!l.length || !l[0].length) return null;
     const parcial = l.some((q) => q.some((x2) => x2.traen && x2.traen < x2.registros)), celda2 = (x2) => x2.aplica ? `${pctConDato(x2)}
 ${x2.conDato} de ${x2.aplica}${x2.traen < x2.registros ? " *" : ""}` : ausente(x2);
-    return { filas: [["Pregunta", ...van.map((m) => m.nombre)], ...l[0].map((q, k) => [q.pregunta ? `${q.nombre}
+    return { filas: [["Pregunta", ...van.map((m) => m.nombre)], ...l[0].map((q, k) => [q.pregunta && q.pregunta !== q.nombre ? `${q.nombre}
 ${q.pregunta}` : q.nombre, ...l.map((c) => celda2(c[k]))])], nota: `${NOTA_COMPLETITUD}${parcial ? " Con un asterisco, alguna fuente de esa medición no trae la pregunta." : ""}` };
   }
   function tablaDeFaltantes(e3, orden, medicion) {
@@ -24871,9 +24871,9 @@ Completa`;
     return x2 ? [h(TITULO_CAMBIO), tabla2([ANCHO - k * n3, ...Array(n3).fill(k)], detalladas(x2.filas), { cabeza: 1 }), p(r(x2.nota, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 })] : [];
   };
   function filasDeMismos(m, nombres) {
-    const { casos, cifras: cifras3 } = m.mismos, par2 = (x2) => x2.cifra === null ? "Sin dato" : `${m.pc(x2.cifra)}
+    const { casos, solos, cifras: [a, b] } = m.mismos, cifras3 = [a, b], iguales = casos && ["antes", "despues"].every((k) => a[k].cifra === b[k].cifra && m.base(a[k]) === m.base(b[k])), par2 = (x2) => x2.cifra === null ? "Sin dato" : `${m.pc(x2.cifra)}
 ${m.base(x2)}`;
-    return { casos: casos && [["Grupo", ...casos.casillas, "Total"], ...casos.filas.map((f) => [f.nombre, ...f.valores, f.total])], cifras: [["Registros", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio"], ...cifras3.map((f) => [f.nombre, par2(f.antes), par2(f.despues), f.cambio === null ? "Sin dato" : signo4(f.cambio)])] };
+    return { casos: casos && [["Grupo", ...casos.casillas, "Total"], ...casos.filas.map((f) => [f.nombre, ...f.valores, f.total])], notas: iguales ? [...solos, "La cifra es la misma con todos los registros."] : solos, cifras: iguales ? null : [["Registros", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio"], ...cifras3.map((f) => [f.nombre, par2(f.antes), par2(f.despues), f.cambio === null ? "Sin dato" : signo4(f.cambio)])] };
   }
   var signo22 = (x2) => `${x2 > 4e-3 ? "+" : x2 < -4e-3 ? "−" : ""}${Math.abs(x2).toFixed(2)}`;
   var GRUPOS = 5;
@@ -24906,8 +24906,8 @@ Promedio${f.unidad ? `, en ${f.unidad}` : ""}` : ""}`, ...f.celdas.map((c, i2) =
   var tituloDeMismos = (m) => `${m.varios[0].toUpperCase()}${m.varios.slice(1)} en ambas mediciones: ${m.mismos.n}`;
   function mismosDe(m, nombres) {
     if (!m.mismos) return [];
-    const { casos, cifras: cifras3 } = filasDeMismos(m, nombres), k = casos && Math.floor(7400 / (casos[0].length - 1));
-    return [h2(tituloDeMismos(m)), ...casos ? [tabla2([ANCHO - k * (casos[0].length - 1), ...Array(casos[0].length - 1).fill(k)], casos, { cabeza: 1 }), p("", { despues: 60 }), "<!--tabla:Cifras-->"] : [], tabla2([3938, 1900, 1900, 1900], cifras3, { cabeza: 1 }), ...m.mismos.solos.map((t, i2) => p(r(t, { s: 9.5, c: COLOR.tinta2 }), { antes: i2 ? 0 : 120 }))];
+    const { casos, cifras: cifras3, notas } = filasDeMismos(m, nombres), k = casos && Math.floor(7400 / (casos[0].length - 1));
+    return [h2(tituloDeMismos(m)), ...casos ? [tabla2([ANCHO - k * (casos[0].length - 1), ...Array(casos[0].length - 1).fill(k)], casos, { cabeza: 1 })] : [], ...casos && cifras3 ? [p("", { despues: 60 }), "<!--tabla:Cifras-->"] : [], ...cifras3 ? [tabla2([3938, 1900, 1900, 1900], cifras3, { cabeza: 1 })] : [], ...notas.map((t, i2) => p(r(t, { s: 9.5, c: COLOR.tinta2 }), { antes: i2 ? 0 : 120 }))];
   }
   function filasDeFuentes(M) {
     const K = ["registros", "conDato", "porRevisar", "sinDato", "repetidos"];
@@ -28861,17 +28861,23 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
     }
     if (M.varias) return;
     if (m.mismos) {
-      const { casos, cifras: cifras3 } = filasDeMismos(m, nombres), t = tituloDeMismos(m), l = nueva();
-      titulo(l, t);
-      l.tabla(64, 150, [AN - 128 - 690, 230, 230, 230], cifras3, 76);
-      const t1 = l.piezas.at(-1);
-      if (m.mismos.solos.length) l.texto(64, t1.y + t1.h + 28, AN - 128, 90, m.mismos.solos.map((x2) => [[x2, 18, COLOR.tinta2]]), { tras: 6 });
-      pie(l, 64, baseTexto);
+      const { casos, cifras: cifras3, notas } = filasDeMismos(m, nombres), t = tituloDeMismos(m), conNotas = (l) => {
+        const t1 = l.piezas.at(-1);
+        if (notas.length) l.texto(64, t1.y + t1.h + 28, AN - 128, 90, notas.map((x2) => [[x2, 18, COLOR.tinta2]]), { tras: 6 });
+      };
+      if (cifras3) {
+        const l = nueva();
+        titulo(l, t);
+        l.tabla(64, 150, [AN - 128 - 690, 230, 230, 230], cifras3, 76);
+        conNotas(l);
+        pie(l, 64, baseTexto);
+      }
       const [cab, ...filas2] = casos ?? [[]], k = cab.length > 6 ? 124 : 150;
       for (let i2 = 0; i2 < filas2.length; i2 += FILAS2) {
         const s = nueva();
-        titulo(s, `${t}${filas2.length > 1 ? ", por grupo" : ", cambio"}${filas2.length > FILAS2 ? `, ${i2 / FILAS2 + 1} de ${Math.ceil(filas2.length / FILAS2)}` : ""}`);
+        titulo(s, `${t}${filas2.length > 1 ? ", por grupo" : cifras3 ? ", cambio" : ""}${filas2.length > FILAS2 ? `, ${i2 / FILAS2 + 1} de ${Math.ceil(filas2.length / FILAS2)}` : ""}`);
         s.tabla(64, 150, [AN - 128 - k * (cab.length - 1), ...Array(cab.length - 1).fill(k)], [cab, ...filas2.slice(i2, i2 + FILAS2)], 68);
+        if (!cifras3 && i2 + FILAS2 >= filas2.length && filas2.length - i2 < FILAS2 - 1) conNotas(s);
         pie(s, 64, `Cada fila cuenta ${m.varios} con registro en las dos mediciones${inventados}`);
       }
     }
@@ -29479,8 +29485,8 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
       mismos && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h4", { children: tituloDeMismos(m) }),
         mismos.casos && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Tabla, { filas: mismos.casos }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Tabla, { filas: mismos.cifras }),
-        m.mismos.solos.map((t) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "nota", children: t }, t))
+        mismos.cifras && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Tabla, { filas: mismos.cifras }),
+        mismos.notas.map((t) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "nota", children: t }, t))
       ] })
     ] });
   }

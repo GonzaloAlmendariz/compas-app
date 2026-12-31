@@ -54,7 +54,7 @@ function Detalle({ m }) {
     {m.grupos && <><h4>Comparación entre grupos</h4><Tabla filas={[["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)]} />{textoGrupos(m) && <p className="nota">{textoGrupos(m)}</p>}</>}
     {m.porFuente.length > 0 && <><h4>Efecto de cada fuente en la cifra</h4><Tabla filas={filasPorFuente(m)} />{soloRepite(m) && <p className="nota">{NOTA_FUENTES}</p>}</>}
     {m.pasos && <><h4>Registros en cada paso de la cuenta</h4><Tabla filas={[["Paso", ...m.pasos.mediciones], ...m.pasos.filas]} /></>}
-    {mismos && <><h4>{tituloDeMismos(m)}</h4>{mismos.casos && <Tabla filas={mismos.casos} />}<Tabla filas={mismos.cifras} />{m.mismos.solos.map((t) => <p key={t} className="nota">{t}</p>)}</>}
+    {mismos && <><h4>{tituloDeMismos(m)}</h4>{mismos.casos && <Tabla filas={mismos.casos} />}{mismos.cifras && <Tabla filas={mismos.cifras} />}{mismos.notas.map((t) => <p key={t} className="nota">{t}</p>)}</>}
   </>;
 }
 function DelIndicador({ M, m, varias }) {

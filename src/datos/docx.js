@@ -160,10 +160,13 @@ export const TITULO_RANGOS = "Rango de cada cifra con los datos por completar", 
 const rangosDe = (M) => { const f = rangosPorCompletar(M), n = f && f[0].length - 1, k = f && Math.min(2100, Math.floor(6800 / n)); return f ? [h2(TITULO_RANGOS), tabla([ANCHO - k * n, ...Array(n).fill(k)], detalladas(f), { cabeza: 1 }), p(r(NOTA_RANGOS, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : []; };
 const cambioDe = (M, h = h1) => { const x = cambioPorGrupo(M), n = x && x.filas[0].length - 1, k = x && Math.min(2100, Math.floor(6800 / n)); return x ? [h(TITULO_CAMBIO), tabla([ANCHO - k * n, ...Array(n).fill(k)], detalladas(x.filas), { cabeza: 1 }), p(r(x.nota, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : []; };
 
-/** Tablas de los casos que están en ambas mediciones: cuántos cambiaron y la cifra solo con ellos. La primera fila es la cabecera. */
+/**
+ * Tablas de los casos que están en ambas mediciones: cuántos cambiaron y la cifra solo con ellos. La primera fila es la cabecera.
+ * Si la cifra es la misma con todos los registros, la segunda tabla repetiría dos filas iguales: va null y se dice en las notas.
+ */
 export function filasDeMismos(m, nombres) {
-  const { casos, cifras } = m.mismos, par = (x) => (x.cifra === null ? "Sin dato" : `${m.pc(x.cifra)}\n${m.base(x)}`);
-  return { casos: casos && [["Grupo", ...casos.casillas, "Total"], ...casos.filas.map((f) => [f.nombre, ...f.valores, f.total])], cifras: [["Registros", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio"], ...cifras.map((f) => [f.nombre, par(f.antes), par(f.despues), f.cambio === null ? "Sin dato" : signo(f.cambio)])] };
+  const { casos, solos, cifras: [a, b] } = m.mismos, cifras = [a, b], iguales = casos && ["antes", "despues"].every((k) => a[k].cifra === b[k].cifra && m.base(a[k]) === m.base(b[k])), par = (x) => (x.cifra === null ? "Sin dato" : `${m.pc(x.cifra)}\n${m.base(x)}`);
+  return { casos: casos && [["Grupo", ...casos.casillas, "Total"], ...casos.filas.map((f) => [f.nombre, ...f.valores, f.total])], notas: iguales ? [...solos, "La cifra es la misma con todos los registros."] : solos, cifras: iguales ? null : [["Registros", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio"], ...cifras.map((f) => [f.nombre, par(f.antes), par(f.despues), f.cambio === null ? "Sin dato" : signo(f.cambio)])] };
 }
 const signo2 = (x) => `${x > 0.004 ? "+" : x < -0.004 ? "\u2212" : ""}${Math.abs(x).toFixed(2)}`, GRUPOS = 5; // más grupos no caben en una hoja
 export const NOTA_INICIO = "La diferencia estandarizada divide la diferencia entre la desviación estándar de los grupos. Permite comparar características con unidades distintas y no es una prueba de significancia.";
@@ -190,8 +193,8 @@ export const NOTAS_CUALITATIVAS = "Notas cualitativas";
 export const tituloDeMismos = (m) => `${m.varios[0].toUpperCase()}${m.varios.slice(1)} en ambas mediciones: ${m.mismos.n}`;
 function mismosDe(m, nombres) {
   if (!m.mismos) return [];
-  const { casos, cifras } = filasDeMismos(m, nombres), k = casos && Math.floor(7400 / (casos[0].length - 1));
-  return [h2(tituloDeMismos(m)), ...(casos ? [tabla([ANCHO - k * (casos[0].length - 1), ...Array(casos[0].length - 1).fill(k)], casos, { cabeza: 1 }), p("", { despues: 60 }), "<!--tabla:Cifras-->"] : []), tabla([3938, 1900, 1900, 1900], cifras, { cabeza: 1 }), ...m.mismos.solos.map((t, i) => p(r(t, { s: 9.5, c: C.tinta2 }), { antes: i ? 0 : 120 }))];
+  const { casos, cifras, notas } = filasDeMismos(m, nombres), k = casos && Math.floor(7400 / (casos[0].length - 1));
+  return [h2(tituloDeMismos(m)), ...(casos ? [tabla([ANCHO - k * (casos[0].length - 1), ...Array(casos[0].length - 1).fill(k)], casos, { cabeza: 1 })] : []), ...(casos && cifras ? [p("", { despues: 60 }), "<!--tabla:Cifras-->"] : []), ...(cifras ? [tabla([3938, 1900, 1900, 1900], cifras, { cabeza: 1 })] : []), ...notas.map((t, i) => p(r(t, { s: 9.5, c: C.tinta2 }), { antes: i ? 0 : 120 }))];
 }
 
 /** Qué aportó cada fuente. En el estándar, por revisar, sin dato y repetidos suman los registros recibidos. La primera fila es la cabecera y, con varias fuentes, la última es el total. */

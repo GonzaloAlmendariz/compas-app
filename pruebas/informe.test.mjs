@@ -151,6 +151,11 @@ test("informe: mismos casos en ambas mediciones, sin sus códigos", () => {
   const w = bienArmado(escribirInforme(m, HOY))["word/document.xml"]; assert.match(w, /Escuelas en ambas mediciones: 4/);
   const l = laminasDe(m, HOY).flat().filter((f) => f.clase === "tabla"); assert.deepEqual(l.map((t) => t.filas.length), [3, 2]); bienArmado(escribirPresentacion(m, HOY)); // la cifra con ellos y con todos, y el total de casos
 });
+test("informe: si todos los casos están en ambas mediciones, la cifra no se repite", () => {
+  const m = de(chico(90, ["si", "si", "no", "no", "si"])), w = bienArmado(escribirInforme(m, HOY))["word/document.xml"];
+  assert.match(w, /La cifra es la misma con todos los registros\./); assert.doesNotMatch(w, /Todos los registros/);
+  assert.deepEqual(laminasDe(m, HOY).flat().filter((f) => f.clase === "tabla").map((x) => x.filas.length), [2]);
+});
 test("informe: un dato que alguien confirmó que falta se cuenta aparte", () => {
   const e = chico(); e.valores["respuesta|base|=quiza"] = { valor: null, autor: "Ana", fecha: HOY, motivo: "No respondió" }; const m = de(e), f = m.fuentes[0];
   assert.deepEqual([f.registros, f.conDato, f.porRevisar, f.sinDato, f.repetidos], [5, 4, 0, 1, 0]); assert.match(m.limitaciones[0], /^Línea base: 1 escuela sin dato\. Con ese dato, la cifra quedaría entre 40\.0/);
