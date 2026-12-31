@@ -22940,6 +22940,27 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return i2.tipo === "razon" ? [t, t] : [t];
   }
   var columnasDe2 = (i2) => i2.tipo === "razon" ? [i2.id, `${i2.id}_divisor`] : [i2.id];
+  function hojasDeAdentro(e2, orden, codigo2, T) {
+    const suyos = orden.registros.filter((r2) => !r2.apartado && r2.codigo).flatMap((r2) => [r2, ...new Set(Object.values(r2.aportes ?? {}))].flatMap((o2) => respuestasDeAdentro(e2, o2).map((t) => ({ r: r2, t }))));
+    return repeticionesDe(e2).flatMap((g) => {
+      const l = suyos.filter((x2) => x2.t.grupo === g);
+      if (!l.length) return [];
+      const preguntas = g.preguntas.filter((p2) => l.some((x2) => x2.t.preguntas.includes(p2))), de2 = (x2, f, p2) => f[x2.t.preguntas.indexOf(p2)];
+      return [{ grupo: g, nombre: `por_${g.id}`.slice(0, 31), preguntas, filas: [
+        ["caso", "medicion", nombreRepeticion(g), ...preguntas.map((p2) => p2.id), ...preguntas.map((p2) => `original_${p2.id}`)],
+        ...l.flatMap((x2) => x2.t.filas.map((f, k) => [codigo2(x2.r), nombreMedicion(x2.r.medicion), k + 1, ...preguntas.map((p2) => {
+          const y = de2(x2, f, p2);
+          return !y ? "" : p2.clase === "entero" && y.texto !== "" ? Number(y.texto) : y.texto;
+        }), ...preguntas.map((p2) => T(de2(x2, f, p2)?.crudo ?? ""))]))
+      ] }];
+    });
+  }
+  function resumenX(e2, v, h, k) {
+    const n = h.filas.length, col3 = (j) => `${h.nombre}!$${letra4(j)}$2:$${letra4(j)}$${n}`, de2 = (id) => col3(3 + h.preguntas.findIndex((p2) => p2.id === id)), suyo = `${col3(0)},$A${k + 2},${col3(1)},$B${k + 2}`;
+    if (v.resume.que === "suma") return `SUMIFS(${de2(v.resume.de)},${suyo})`;
+    const d = interior(h.grupo), partes3 = v.resume.si.map((c) => c.vals ? variableDe(d, c.v).opciones.filter((o2) => c.vals.includes(o2.valor)).map((o2) => `${de2(c.v)},${criterio(o2.rotulo)}`) : [`${de2(c.v)},"${c.op}${c.n}"`]);
+    return partes3.reduce((l, p2) => l.flatMap((x2) => p2.map((y) => `${x2},${y}`)), [suyo]).map((x2) => `COUNTIFS(${x2})`).join("+");
+  }
   function expediente(e2, orden, { sinCodigos = true, semilla: semilla2 = "" } = {}) {
     const id = identificacion(e2), ms = medicionesConDatos(e2), { varios } = e2, casos = claveDeCasos(e2, orden, semilla2), rev2 = revision(e2, orden), inds = completos(e2), vista = (i2) => conIndicador(e2, i2.id);
     const codigo2 = (r2) => sinCodigos ? casos.get(r2.codigo ?? `?${r2.id}`) : r2.codigo ?? "";
@@ -22976,6 +22997,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     ];
     const cab = ["caso", "medicion", ...hayGrupo ? ["grupo"] : [], ...usan.map((v) => v.id), ...inds.flatMap(columnasDe2), "fuente", "estado", ...preguntas.map((v) => `original_${v.id}`)], antes = hayGrupo ? 3 : 2;
     const L3 = (k) => letra4(k), colVar = (v) => antes + usan.findIndex((x2) => x2.id === v), colInd = (i2) => antes + usan.length + inds.slice(0, inds.indexOf(i2)).reduce((n2, x2) => n2 + columnasDe2(x2).length, 0);
+    const adentro = hojasDeAdentro(e2, orden, codigo2, T), conCuenta = (h) => h.filas.length * orden.registros.length < 2e7;
     const base = [cab, ...orden.registros.map((r2, k) => {
       const celda = (v) => `$${L3(colVar(v))}${k + 2}`;
       const dato = (v) => {
@@ -22988,7 +23010,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         nombreMedicion(r2.medicion),
         ...hayGrupo ? [r2.grupo ?? ""] : [],
         ...usan.map((v) => {
-          const x2 = dato(v);
+          const x2 = dato(v), h = v.resume && !r2.apartado && r2.codigo && typeof x2 === "number" && adentro.find((y) => y.grupo.id === v.resume.grupo);
+          if (h && conCuenta(h) && resumenDeFila(e2, v, origenDe(r2, v.id))?.valor === x2) return { f: resumenX(e2, v, h, k), v: x2 };
           if (v.clase !== "calculada") return x2 === NO_CORRESPONDE ? x2 : v.clase === "entero" ? x2 ?? "" : mostrar(v, x2, "; ");
           const [a2, b3] = esConteo(v) ? [] : [celda(v.a), celda(v.b)], op2 = { div: "/", por: "*", mas: "+", menos: "-" }[v.op], cuentan = esConteo(v) && v.cuentan.map((c) => condicionX(e2, c, celda));
           const abre = condicionesDe(e2, v).map((c) => condicionX(e2, c, celda)), f2 = cuentan ? `IF(OR(${cuentan.map((x3) => `${x3}=0.5`).join(",")}),"",${cuentan.join("+")})` : `IF(OR(${a2}=${texto3(NO_CORRESPONDE)},${b3}=${texto3(NO_CORRESPONDE)}),${texto3(NO_CORRESPONDE)},IF(OR(${a2}="",${b3}=""${v.op === "div" ? `,${b3}=0` : ""}),"",${a2}${op2}${b3}))`;
@@ -23021,6 +23044,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ["estado", "", Object.values(ESTADO_REGISTRO).join(", "), "Solo suma lo que está en el estándar"],
       ["original_", "", "Valor como llegó. Los datos personales retirados se señalan entre corchetes", "Verificación"]
     ];
+    for (const h of adentro) libro.push(["", "", "", ""], ...h.preguntas.map((p2) => [p2.id, enunciado(e2, p2), p2.opciones ? p2.opciones.map((o2) => o2.rotulo).join(", ") : reglaDe(p2), `Hoja ${h.nombre}, una fila por ${nombreRepeticion(h.grupo)}`]), ...usan.filter((v) => v.resume?.grupo === h.grupo.id).map((v) => [v.id, resumenEnTexto(e2, v), "", "Se calcula con esa hoja si la fuente trae a cada uno"]));
     if (vigentes(e2).length) libro.push(["", "", "", ""], ...vigentes(e2).map((r2) => [enRegla(r2).join(", "), "Regla de coherencia", reglaEnTexto(e2, r2), "Un registro que no la cumple queda por revisar"]));
     const decisiones = [
       ["Tipo", "Fuente", "Variable", "Como llegó", "En el estándar", "Registros", "Autor", "Fecha", "Motivo"],
@@ -23063,7 +23087,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         return efectos(w, orden, m.id).map((x2) => [nombreIndicador(i2), m.nombre, x2.tipo === "repetido" && sinCodigos ? `${codigo2(orden.grupos.get(x2.clave)[0])}, repetido` : T(x2.nombre), T(x2.fuente), T(x2.elegido), x2.registros, redondear(r2.cifra, 4), x2.minimo === null ? "" : redondear(x2.minimo, 4), x2.maximo === null ? "" : redondear(x2.maximo, 4)]);
       }))
     ];
-    const hojas = [{ nombre: "ficha", filas: ficha, anchos: [38, 90] }, { nombre: "calculo", filas: calculo2, anchos: [44, 18, 18, 18] }, { nombre: "base", filas: base }, { nombre: "libro", filas: libro, anchos: [24, 48, 60, 44] }, { nombre: "decisiones", filas: decisiones, anchos: [12, 30, 20, 24, 24, 12, 22, 14, 44] }, { nombre: "efecto", filas: efecto, anchos: [44, 16, 24, 30, 30, 12, 12, 32, 32] }];
+    const hojas = [{ nombre: "ficha", filas: ficha, anchos: [38, 90] }, { nombre: "calculo", filas: calculo2, anchos: [44, 18, 18, 18] }, { nombre: "base", filas: base }, ...adentro.map(({ nombre, filas }) => ({ nombre, filas })), { nombre: "libro", filas: libro, anchos: [24, 48, 60, 44] }, { nombre: "decisiones", filas: decisiones, anchos: [12, 30, 20, 24, 24, 12, 22, 14, 44] }, { nombre: "efecto", filas: efecto, anchos: [44, 16, 24, 30, 30, 12, 12, 32, 32] }];
     if (e2.padron.length) hojas.push({ nombre: "avance", anchos: [18, 14, 14, 14, 20], filas: [["Medición", "Previstos", "Recibidos", "Faltan", "Fuera del padrón"], ...ms.map((m) => {
       const a2 = avance(e2, orden, m.id);
       return [m.nombre, a2.previstos, a2.recibidos, a2.faltan.length, a2.fuera.length];
