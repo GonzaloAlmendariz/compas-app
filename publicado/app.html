@@ -19663,9 +19663,16 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       const otras = cifras.filter((y) => y !== null), mueve = Math.max(0, ...otras.map((y) => Math.abs(y - total.cifra)));
       out.push({ ...x2, minimo: otras.length ? Math.min(...otras) : null, maximo: otras.length ? Math.max(...otras) : null, mueve: mueve < 1e-9 ? 0 : mueve });
     };
+    const juntas2 = /* @__PURE__ */ new Map();
     for (const l of orden.lecturas.values()) {
       const v = l.variable;
       if (!l.decision || v.id === codigo2 || !toca(e3, pide2, v) || l.fuente.medicion !== m) continue;
+      const k = variableDe(e3, v.id) ? `${v.id}|${l.fuente.id}|${clave(l.crudo)}|${l.decision.valor}` : l.clave, x2 = juntas2.get(k);
+      if (x2) x2.registros = [.../* @__PURE__ */ new Set([...x2.registros, ...l.registros])];
+      else juntas2.set(k, { ...l });
+    }
+    for (const l of juntas2.values()) {
+      const v = l.variable;
       const claves2 = new Set(l.registros.map((r2) => r2.clave)), suyos = new Set(l.registros.map((r2) => r2.id));
       const otros = posibles(v).filter((x2) => x2 !== l.decision.valor);
       sumar(

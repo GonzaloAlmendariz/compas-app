@@ -5,6 +5,7 @@
 import { MEDICIONES, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { aporta, aportaRegistro, entra, limites, suma, valorDe } from "./evaluar.js";
 import { categoria, conRespuestaDeAdentro, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
+import { clave } from "../util.js";
 import { vigentes } from "./reglas.js";
 
 const pct = (a, b) => (b ? (a / b) * 100 : null), finito = (x) => (Number.isFinite(x) ? x : null);
@@ -114,9 +115,16 @@ export function efectos(e, orden, m) {
     const otras = cifras.filter((y) => y !== null), mueve = Math.max(0, ...otras.map((y) => Math.abs(y - total.cifra)));
     out.push({ ...x, minimo: otras.length ? Math.min(...otras) : null, maximo: otras.length ? Math.max(...otras) : null, mueve: mueve < 1e-9 ? 0 : mueve });
   };
+  // Lo que llegó igual en la misma fuente y se decidió igual es una sola decisión: diez respuestas en blanco que quedan sin dato
+  const juntas = new Map();
   for (const l of orden.lecturas.values()) {
     const v = l.variable;
     if (!l.decision || v.id === codigo || !toca(e, pide, v) || l.fuente.medicion !== m) continue;
+    const k = variableDe(e, v.id) ? `${v.id}|${l.fuente.id}|${clave(l.crudo)}|${l.decision.valor}` : l.clave, x = juntas.get(k);
+    if (x) x.registros = [...new Set([...x.registros, ...l.registros])]; else juntas.set(k, { ...l });
+  }
+  for (const l of juntas.values()) {
+    const v = l.variable;
     const claves = new Set(l.registros.map((r) => r.clave)), suyos = new Set(l.registros.map((r) => r.id));
     const otros = posibles(v).filter((x) => x !== l.decision.valor);
     sumar({ tipo: "valor", clave: l.clave, variable: nombreVariable(v), nombre: l.crudo ? `"${l.crudo}"` : "En blanco", fuente: l.fuente.nombre, elegido: l.decision.valor === null ? "Sin dato" : mostrar(v, l.decision.valor), registros: l.registros.length },
