@@ -8,6 +8,10 @@ import { usos, variableDe } from "./estandar.js";
 import { pesador } from "./pesos.js";
 import { conPuntos, puntosDe } from "./puntos.js";
 import { tabular } from "./tabulados.js";
+import { corto } from "../../textos/formatos.js";
+
+/** El rótulo de un tramo de enDatos(): un valor, un rango o un mes. */
+export const tramoEnTexto = (r) => (typeof r === "object" ? (r.menos ? `${corto(r.de)} a menos de ${corto(r.a)}` : r.de === r.a ? corto(r.de) : `${corto(r.de)} a ${corto(r.a)}`) : typeof r === "number" ? corto(r) : r || "Sin texto");
 
 /** Preguntas que están en el formulario por sí solas: ningún indicador, cruce ni condición las usa. Sin ningún indicador completo, todas. */
 export function preguntasSolas(e) { const u = usos(e, false), todas = !completos(e).length; return e.variables.filter((v) => v.clase !== "codigo" && (todas || (v.conserva && !u.get(v.id).length))); }

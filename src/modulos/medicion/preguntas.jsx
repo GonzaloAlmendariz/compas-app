@@ -1,16 +1,15 @@
 // Resultados de cada pregunta: cuántos registros dan cada respuesta, en el total o separados por un cruce. No necesitan un indicador.
 import { useMemo, useState } from "react";
 import { filtrosDe } from "../../dominio/medicion/tablero.js";
-import { porPregunta } from "../../dominio/medicion/por-pregunta.js";
+import { porPregunta, tramoEnTexto } from "../../dominio/medicion/por-pregunta.js";
 import { CONTINUO, usos } from "../../dominio/medicion/estandar.js";
 import { useSesion } from "../../estado/sesion.js";
-import { contar, corto, decimal } from "../../textos/formatos.js";
+import { contar, decimal } from "../../textos/formatos.js";
 import { Boton, Encabezado, Vacio } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { CrearIndicador } from "./constructor/crear-indicador.jsx";
 
 export const PREGUNTAS = "preguntas";
-export const tramoEnTexto = (r) => (typeof r === "object" ? (r.menos ? `${corto(r.de)} a menos de ${corto(r.a)}` : r.de === r.a ? corto(r.de) : `${corto(r.de)} a ${corto(r.a)}`) : typeof r === "number" ? corto(r) : r || "Sin texto");
 const cifra = (q, x) => (x === null ? "Sin dato" : typeof x === "string" ? x : q.clase === "numero" ? decimal(x) : `${decimal(x)} %`);
 
 /** Una pregunta con sus respuestas. crear: además ofrece calcular un indicador con ella. */
