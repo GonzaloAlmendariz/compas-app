@@ -19736,7 +19736,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   var relleno = (c) => `<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`;
   var NADA = "<a:noFill/>";
   var SIN = "<a:ln><a:noFill/></a:ln>";
-  var letra3 = (t, c, b = 0) => `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${t * 100}" b="${b}">${relleno(c)}<a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr>`;
+  var letra3 = (t, c, b = 0, junto = 0) => `<c:txPr><a:bodyPr${junto ? ' wrap="none"' : ""}/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${t * 100}" b="${b}">${relleno(c)}<a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr>`;
   var col = (c, n) => `datos!$${c}$2:$${c}$${n + 1}`;
   var nums = (ref, xs) => `<c:numRef><c:f>${ref}</c:f><c:numCache><c:formatCode>0.0</c:formatCode><c:ptCount val="${xs.length}"/>${xs.map((x2, i2) => x2 === null || x2 === "" ? "" : `<c:pt idx="${i2}"><c:v>${x2}</c:v></c:pt>`).join("")}</c:numCache></c:numRef>`;
   var textos = (ref, xs) => `<c:strRef><c:f>${ref}</c:f><c:strCache><c:ptCount val="${xs.length}"/>${xs.map((x2, i2) => `<c:pt idx="${i2}"><c:v>${esc2(x2)}</c:v></c:pt>`).join("")}</c:strCache></c:strRef>`;
@@ -19756,7 +19756,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const op2 = dist[0].partes, tonos2 = coloresDeRespuestas(op2), cats = dist.map((d) => d.nombre), n = cats.length;
     const series = op2.map((o2, i2) => {
       const xs = dist.map((d) => v1(d.partes[i2].pct));
-      return `<c:ser>${serie(i2, L(i2 + 1), o2.rotulo)}<c:spPr>${relleno(tonos2[i2])}<a:ln w="19050">${relleno("FFFFFF")}</a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x2, k) => x2 === "" || x2 < 6 ? `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>` : "").join("")}<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra3(t, claro(tonos2[i2]) ? COLOR.tinta : "FFFFFF")}<c:dLblPos val="ctr"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(i2 + 1), n), xs)}</c:val></c:ser>`;
+      return `<c:ser>${serie(i2, L(i2 + 1), o2.rotulo)}<c:spPr>${relleno(tonos2[i2])}<a:ln w="19050">${relleno("FFFFFF")}</a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x2, k) => x2 === "" || x2 < 6 ? `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>` : "").join("")}<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra3(t, claro(tonos2[i2]) ? COLOR.tinta : "FFFFFF", 0, 1)}<c:dLblPos val="ctr"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(i2 + 1), n), xs)}</c:val></c:ser>`;
     }).join("");
     return {
       clase: "respuestas",
@@ -19819,7 +19819,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       xml: area(`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${s}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${linea ? lineaMeta(1, n, cats, meta) : ""}${ejeC(1, 2, "b", t)}${ejeV(2, 1, "l", t - 1, eje)}`)
     };
   }
-  function graficoBarras(filas, primera, series, t = 9) {
+  function graficoBarras(filas, primera, series, t = 9, escala = CIEN) {
     const margen = Math.min(0.44, Math.max(0.1, 0.03 + Math.max(...filas.map((f) => f[0].length)) * 0.0115));
     const n = filas.length, k = series.length, cats = filas.map((f) => f[0]), caja = `<c:layout><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="${margen.toFixed(3)}"/><c:y val="0.02"/><c:w val="${(0.98 - margen).toFixed(3)}"/><c:h val="${k > 1 ? 0.96 - 0.5 / (n + 1) : 0.96}"/></c:manualLayout></c:layout>`;
     const s = series.map((nombre, j) => {
@@ -19830,10 +19830,19 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       clase: "barras",
       t,
       margen,
+      tope: escala.maximo * 1.12,
       filas: [[primera, ...series], ...filas.map((f) => [f[0], ...f.slice(1).map(v1)])],
-      xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/><c:varyColors val="0"/>${s}<c:gapWidth val="70"/><c:overlap val="${k > 1 ? -6 : 0}"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: 112 })}`, k > 1 ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra3(t, COLOR.tinta2)}</c:legend>` : "", caja)
+      xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/><c:varyColors val="0"/>${s}<c:gapWidth val="70"/><c:overlap val="${k > 1 ? -6 : 0}"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: escala.maximo * 1.12, min: Math.min(0, escala.minimo), unidad: escala.maximo / 2 })}`, k > 1 ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra3(t, COLOR.tinta2)}</c:legend>` : "", caja)
     };
   }
+  var enBarras = (c) => c.filas.length > 2 && c.filas.some((f) => f.nombre.length > 14);
+  var barrasDeCruce = (c, nombres, t, escala) => graficoBarras(c.filas.map((f) => [f.nombre, ...f.valores.map((v) => v.cifra)]), c.nombre, nombres, t, escala);
+  function graficoCruce(c, nombres, m) {
+    if (!enBarras(c)) return { g: graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), cm: 4, px: 151 };
+    const n = c.filas.length, dos = nombres.length > 1;
+    return { g: barrasDeCruce(c, nombres, 9, m.escala), cm: 1.2 + n * (dos ? 1 : 0.7), px: 45 + n * (dos ? 38 : 27) };
+  }
+  var graficoDeLamina = (c, nombres, m, largo) => largo ? barrasDeCruce(c, nombres, 12, m.escala) : graficoColumnas(c, nombres, m.meta, c.filas.length > 4 ? 12 : 14, m.escala);
   function graficoPregunta({ varias: varias2, distribucion: d }, t = 9) {
     if (!varias2) return { g: graficoRespuestas(d, t), cm: 1.5 + d.length * 0.85, px: 57 + d.length * 32, lamina: 180 + d.length * 120 };
     const ms = d.length > 1 ? [d[0], d.at(-1)] : d, n = d[0].partes.length, dos = ms.length > 1;
@@ -19908,15 +19917,16 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   var cifra = (rotulo2, valor, nota2, grande) => p(r(rotulo2, { c: COLOR.tinta2, s: 9.5 }), { antes: grande ? 0 : 330, despues: 0 }) + p(r(valor, { b: 1, c: grande ? COLOR.marca : COLOR.tinta, s: grande ? 36 : 19 }), { despues: 0 }) + p(r(nota2, { c: COLOR.tinta2, s: 9 }), { despues: 0 });
   var bloque = (t, x2) => p(r(t, { b: 1, s: 8.5 }), { despues: 30 }) + p(r(x2, { c: COLOR.tinta2, s: 8.5 }), { despues: 0 });
   function repartirCruces(cruces2) {
-    const cortos = cruces2.filter((c) => c.filas.length <= CORTO), filas = [];
+    const corto2 = (c) => c.filas.length <= CORTO && !enBarras(c), cortos = cruces2.filter(corto2), filas = [];
     for (let i2 = 0; i2 < cortos.length; i2 += 2) filas.push(cortos.slice(i2, i2 + 2));
-    for (const c of cruces2.filter((x2) => x2.filas.length > CORTO)) {
-      const k = Math.ceil(c.filas.length / LARGO), de = Math.ceil(c.filas.length / k);
-      for (let i2 = 0; i2 < k; i2++) filas.push([{ ...c, nombre: k > 1 ? `${c.nombre}, ${i2 + 1} de ${k}` : c.nombre, filas: c.filas.slice(i2 * de, (i2 + 1) * de) }]);
-    }
+    for (const c of cruces2.filter((x2) => !corto2(x2))) for (const x2 of enPartes(c, enBarras(c) ? 12 : LARGO)) filas.push([x2]);
     return filas;
   }
-  var porBase = (m, c) => `Base por ${c.nombre.toLowerCase()}${m.dos ? `, ${m.primera.nombre.toLowerCase()} y ${m.ultima.nombre.toLowerCase()}` : ""}: ${c.filas.map((f) => `${f.nombre}, ${f.valores.map((v) => v.conDato).join(" y ")}`).join("; ")}.`;
+  function enPartes(c, n) {
+    const k = Math.ceil(c.filas.length / n), de = Math.ceil(c.filas.length / k);
+    return Array.from({ length: k }, (_, i2) => ({ ...c, nombre: k > 1 ? `${c.nombre}, ${i2 + 1} de ${k}` : c.nombre, filas: c.filas.slice(i2 * de, (i2 + 1) * de) }));
+  }
+  var porBase = (m, c) => `Base por ${c.nombre.toLowerCase()}${m.dos ? `, ${m.primera.nombre.toLowerCase()} y ${m.ultima.nombre.toLowerCase()}` : ""}: ${c.filas.map((f) => `${f.nombre}, ${f.valores.map((v) => v.conDato).join(" y ")}`).join("; ")}.${enBarras(c) && m.meta !== null ? ` Meta: ${m.metaTexto}.` : ""}`;
   var NIVEL = { comparable: "Comparable: misma pregunta y mismas opciones en ambas mediciones.", reservas: "Comparable con reservas. Se explican en Limitaciones.", no: "No comparable. Se explica en Limitaciones." };
   function resumenDe(m) {
     const u = m.ultima, a = m.primera, base = (x2) => m.base(x2, x2.conDato === 1 ? m.uno : m.varios), nota2 = (x2) => m.clase === "promedio" && m.unidad ? `${m.unidad}, ${base(x2)}` : base(x2);
@@ -19947,7 +19957,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const de = (m) => {
       const nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], { cifras, pie } = resumenDe(m), meta = `Meta ${m.metaTexto}`, pieDatos = pie.map((x2) => bloque(...x2));
       const leyenda = p([...m.dos ? [muestra(COLOR.base), r(`${nombres[0]}    `, { c: COLOR.tinta2, s: 9 })] : [], muestra(COLOR.marca), r(nombres.at(-1), { c: COLOR.tinta2, s: 9 }), ...m.meta === null ? [] : [r(`    - - -  ${meta}`, { c: COLOR.tinta2, s: 9 })]].join(""), { antes: 240, despues: 0, junto: 1 });
-      const cruce = (c, ancho) => h2(c.nombre) + grafico(graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), 4, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + chico(porBase(m, c));
+      const cruce = (c, ancho) => h2(c.nombre) + grafico(graficoCruce(c, nombres, m).g, graficoCruce(c, nombres, m).cm, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + chico(porBase(m, c));
       return {
         nombres,
         leyenda,
@@ -20299,7 +20309,7 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.otra])], { cabeza: 1 })] : []
       if (m.dos) dato(48, a.nombre, m.pc(a.cifra), m.base(a));
       if (m.meta !== null) dato(m.dos ? 204 : 48, "Meta", m.metaTexto, m.estadoMeta);
     };
-    const leyenda = (l, y) => {
+    const leyenda = (l, y, largo) => {
       let x2 = AN - 56;
       const pon = (t, dibujo, w) => {
         x2 -= w;
@@ -20307,14 +20317,14 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.otra])], { cabeza: 1 })] : []
         dibujo(x2 - 20);
         x2 -= 44;
       };
-      if (m.meta !== null) pon(meta, (z) => l.trazo(z - 6, y + 10, 20, COLOR.tinta2, 1), meta.length * 8.4 + 6);
-      [...nombres].reverse().forEach((n, i2) => pon(n, (z) => l.caja(z + 2, y + 4, 12, 12, i2 ? COLOR.base : COLOR.marca), n.length * 8.4 + 6));
+      if (m.meta !== null) pon(meta, (z) => !largo && l.trazo(z - 6, y + 10, 20, COLOR.tinta2, 1), meta.length * 8.4 + 6);
+      if (!largo) [...nombres].reverse().forEach((n, i2) => pon(n, (z) => l.caja(z + 2, y + 4, 12, 12, i2 ? COLOR.base : COLOR.marca), n.length * 8.4 + 6));
     };
-    const conPanel = (nombre, alto, g, texto4, nota2) => {
+    const conPanel = (nombre, alto, g, texto4, nota2, largo) => {
       const l = nueva();
       panel(l);
       l.texto(440, 46, 380, 28, [[[nombre, 23, COLOR.tinta, 1]]], { ancla: "ctr" });
-      leyenda(l, 50);
+      leyenda(l, 50, largo);
       l.grafico(436, 96, 792, alto, g, texto4);
       if (nota2) l.texto(440, 96 + alto + 8, 784, 672 - 104 - alto, [[[nota2, 14, COLOR.tinta2]]]);
       pie(l, 440, baseTexto);
@@ -20327,14 +20337,15 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.otra])], { cabeza: 1 })] : []
       l.texto(440, 612, 784, 50, [[[`Base: ${m.mediciones.map((x2) => `${x2.nombre.toLowerCase()}, ${x2.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`, 14, COLOR.tinta2]]]);
       pie(l, 440, baseTexto);
     }
-    for (const c of m.cruces) for (let i2 = 0; i2 < c.filas.length; i2 += MAX) {
-      const filas = c.filas.slice(i2, i2 + MAX), parte2 = { ...c, filas }, k = Math.ceil(c.filas.length / MAX);
+    for (const c of m.cruces) for (const x2 of enPartes(c, enBarras(c) ? 8 : MAX)) {
+      const largo = enBarras(c);
       conPanel(
-        k > 1 ? `${c.nombre}, ${i2 / MAX + 1} de ${k}` : c.nombre,
+        x2.nombre,
         508,
-        graficoColumnas(parte2, nombres, m.meta, filas.length > 4 ? 12 : 14, m.escala),
-        `${c.nombre}. ${filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`,
-        `Base${m.dos ? ` en ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}` : ""}: ${filas.map((f) => `${f.nombre}, ${f.valores.map((v) => v.conDato).join(" y ")}`).join("; ")}.`
+        graficoDeLamina(x2, nombres, m, largo),
+        `${x2.nombre}. ${x2.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`,
+        `Base${m.dos ? ` en ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}` : ""}: ${x2.filas.map((f) => `${f.nombre}, ${f.valores.map((v) => v.conDato).join(" y ")}`).join("; ")}.`,
+        largo
       );
     }
     if (!m.cruces.length && m.mediciones.length < 3 && (M.varias || !m.preguntas.length)) {
@@ -22547,7 +22558,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ] }));
     }
     if (g.clase === "barras") {
-      const k2 = nombres.length, x02 = w * g.margen, alto = (h - (k2 > 1 ? t * 2 : 0)) / filas.length, a = alto * 0.66 / k2, largo = (v) => v / 112 * (w - x02), caben = Math.floor((x02 - 12) / (t * 0.52));
+      const k2 = nombres.length, x02 = w * g.margen, alto = (h - (k2 > 1 ? t * 2 : 0)) / filas.length, a = alto * 0.66 / k2, largo = (v) => v / g.tope * (w - x02), caben = Math.floor((x02 - 12) / (t * 0.52));
       return lienzo2(/* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
         filas.map(([n2, ...v], i2) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("g", { children: [
           enLineas(n2, caben).map((x2, q, l) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Rotulo, { x: x02 - 8, y: (i2 + 0.5) * alto + t * (0.35 + (q - (l.length - 1) / 2) * 1.15), textAnchor: "end", children: x2 }, q)),
@@ -22674,7 +22685,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ] }),
       filas.map((fila) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "hoja-word__cruces", children: fila.map((c) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h4", { children: c.nombre }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Grafico, { g: graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), w: fila.length > 1 ? 306 : 642, h: 151 }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Grafico, { g: graficoCruce(c, nombres, m).g, w: fila.length > 1 ? 306 : 642, h: graficoCruce(c, nombres, m).px }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("small", { children: porBase(m, c) })
       ] }, c.nombre)) }, fila[0].nombre)),
       aparte && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("small", { children: aparte }),
@@ -22767,7 +22778,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "impreso__cruces", children: repartirCruces(m.cruces).flatMap((f) => f.map((c) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: f.length > 1 ? "" : "ancha", children: [
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h4", { children: c.nombre }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Figura, { g: graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), w: f.length > 1 ? 306 : 642, h: 151, texto: c.filas.map((x2) => `${x2.nombre}: ${x2.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ") }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Figura, { g: graficoCruce(c, nombres, m).g, w: f.length > 1 ? 306 : 642, h: graficoCruce(c, nombres, m).px, texto: c.filas.map((x2) => `${x2.nombre}: ${x2.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ") }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "nota", children: porBase(m, c) })
       ] }, c.nombre))) }),
       /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "impreso__pie", children: pie.map(([n, v]) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { children: [

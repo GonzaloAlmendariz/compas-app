@@ -213,3 +213,10 @@ test("informe: una pregunta de varias opciones da a cada una su propia barra", (
   assert.deepEqual([q.varias, ...q.distribucion.map((d) => d.partes.map((x) => x.pct))], [true, [50, 50, 25], [80, 40, 20]]);
   const w = bienArmado(escribirInforme(m, HOY)); assert.match(w["word/document.xml"], /puede tener varias respuestas/); assert.match(w["word/charts/chart1.xml"], /grouping val="clustered"/); assert.ok(!/percentStacked/.test(w["word/charts/chart1.xml"])); bienArmado(escribirPresentacion(m, HOY));
 });
+test("informe: un cruce con nombres largos va en barras y no pierde categorías", () => {
+  const filas = Array.from({ length: 14 }, (_, i) => ({ nombre: `Comunidad campesina ${i + 1}`, valores: [{ cifra: 50, conDato: 4 }, { cifra: 75, conDato: 4 }] })), m = de(chico()); m.cruces = m.indicadores[0].cruces = [{ id: "z", nombre: "Comunidad", filas, sinCategoria: [0, 0] }];
+  assert.deepEqual(repartirCruces(m.cruces).map((f) => f[0].filas.length), [7, 7]);
+  const w = bienArmado(escribirInforme(m, HOY)), p = bienArmado(escribirPresentacion(m, HOY)), barras = (x) => Object.entries(x).filter(([k, v]) => /charts\/chart\d+\.xml$/.test(k) && /barDir val="bar"/.test(v) && /Comunidad campesina/.test(v)).map(([, v]) => v);
+  for (const l of [barras(w), barras(p)]) { assert.equal(l.length, 2); for (const f of filas) assert.ok(l.some((x) => x.includes(`>${f.nombre}<`)), f.nombre); }
+  assert.match(w["word/document.xml"], /Meta: 90\s% o más\./);
+});
