@@ -6,7 +6,7 @@
 //   En la misma hoja: cada fila es un integrante y los datos del registro se repiten. Se juntan las filas con el mismo código.
 import { identificacion, nombreVariable } from "../dominio/medicion/estandar.js";
 import { leer } from "../dominio/medicion/ordenar.js";
-import { claveTabla, enUso, interior, nombreRepeticion } from "../dominio/medicion/repeticiones.js";
+import { claveTabla, enBase, interior, nombreRepeticion } from "../dominio/medicion/repeticiones.js";
 import { clave, limpio } from "../dominio/util.js";
 import { emparejar } from "./fuentes.js";
 import { filaDeEncabezado, tablaDesde } from "./hojas.js";
@@ -31,7 +31,7 @@ export function columnasDeTabla(e, r, hoja, principal, columnaCodigo) {
 /** La hoja que parece traer cada repetición: { [repetición]: { iHoja, fila, une, columnas } }. Hace falta al menos una pregunta reconocida por su nombre. */
 export function proponerTablas(e, hojas, iHoja, principal, columnaCodigo) {
   const out = {};
-  for (const r of enUso(e)) {
+  for (const r of enBase(e)) {
     const l = hojas.flatMap((h, i) => { if (i === iHoja) return []; const fila = filaDeEncabezado(dentro(e, r), h.filas); return [{ iHoja: i, fila, ...columnasDeTabla(e, r, tablaDesde(h, fila), principal, columnaCodigo) }]; })
       .filter((t) => t.une !== undefined && t.porNombre && r.preguntas.every((p) => t.columnas[p.id] !== undefined)).sort((a, b) => b.porNombre - a.porNombre)[0];
     if (l) { const { porNombre, ...t } = l; out[r.id] = t; }
@@ -42,7 +42,7 @@ export function proponerTablas(e, hojas, iHoja, principal, columnaCodigo) {
 export function tablaPropia(e, hoja, columnaCodigo) {
   if (columnaCodigo === undefined) return {};
   const codigos = hoja.filas.slice(1).map((f) => codigoDe(e, f[columnaCodigo])).filter(Boolean); if (new Set(codigos).size === codigos.length) return {};
-  return Object.fromEntries(enUso(e).flatMap((r) => { const t = columnasDeTabla(e, r, hoja, hoja, columnaCodigo); return t.porNombre && r.preguntas.every((p) => t.columnas[p.id] !== undefined) ? [[r.id, { une: columnaCodigo, columnas: t.columnas }]] : []; }));
+  return Object.fromEntries(enBase(e).flatMap((r) => { const t = columnasDeTabla(e, r, hoja, hoja, columnaCodigo); return t.porNombre && r.preguntas.every((p) => t.columnas[p.id] !== undefined) ? [[r.id, { une: columnaCodigo, columnas: t.columnas }]] : []; }));
 }
 /** Una fila por código. Lo que no dicen igual todas sus filas queda junto, y al no estar en el estándar va a Revisión. */
 export function juntarPorCodigo(e, hoja, columnaCodigo) {

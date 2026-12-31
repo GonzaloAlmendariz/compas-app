@@ -9,7 +9,7 @@ import { consentimientoEn, sinConsentir } from "./consentimiento.js";
 import { desplegar, gruposDeNumero } from "./desplegar.js";
 import { CONTROLES, consentimientoDe, lugarDe, ubicar } from "../dominio/medicion/control.js";
 import { enCitas, entreCorchetes } from "../dominio/medicion/citas.js";
-import { leerIdioma, traducir } from "../dominio/medicion/idiomas.js";
+import { LENGUAS, leerIdioma, traducir } from "../dominio/medicion/idiomas.js";
 import { esFecha, esConteo, RESERVADOS, bastaUna, conSaltos, esNumero, enLista, nombreVariable, origenesDe, saltosDe, variablesDe } from "../dominio/medicion/estandar.js";
 import { avisoDeCodigos, AVISOS, avisoDe, formatoDe } from "../dominio/medicion/avisos.js";
 import { sinLista } from "../dominio/medicion/listas.js";
@@ -30,7 +30,7 @@ const tabla = (hoja) => {
   return filas.map((f) => Object.fromEntries(nombres.map((n, i) => [n, limpio(f[i])]))).filter((f) => Object.values(f).some(Boolean));
 };
 /** Texto en el idioma principal. Un archivo con varios idiomas repite la columna: "label::Español (es)". */
-const enPrincipal = (f, columna, idioma) => f[columna] || (idioma && f[`${columna}::${idioma}`]) || Object.entries(f).find(([k, v]) => v && k.startsWith(`${columna}::`))?.[1] || Object.entries(f).find(([k, v]) => v && k.startsWith(`${columna}:`))?.[1] || "";
+const enPrincipal = (f, columna, idioma) => f[columna] || (idioma && (f[`${columna}::${idioma}`] || f[`${columna}:${idioma}`])) || Object.entries(f).find(([k, v]) => v && k.startsWith(`${columna}::`))?.[1] || Object.entries(f).find(([k, v]) => v && k.startsWith(`${columna}:`))?.[1] || "";
 
 // ---------- Límites y restricciones ----------
 /** Mínimo y máximo de una restricción como ". >= 1 and . <= 20". */
@@ -156,9 +156,12 @@ export function leerXlsform(hojas) {
   if (!encuesta) throw new Error('El archivo no es un XLSForm: falta la hoja "survey"');
   const ajustes = tabla(de("settings"))[0] ?? {}, listas = {};
   // Con varios idiomas, el español es el principal si está. Los demás entran como traducciones si traen su código, como "Quechua (qu)"
-  const columnas = [...new Set([encuesta, de("choices")].flatMap((h) => (h?.filas[0] ?? []).map(limpio).filter((c) => /^label::?/i.test(c)).map((c) => c.replace(/^label::?/i, ""))))], enEspanol = columnas.find((c) => /\(es\)|^espa|^spanish/i.test(c));
-  const idioma = (enEspanol ?? ajustes.default_language ?? "").toLowerCase(), idiomas = columnas.filter((c) => c.toLowerCase() !== idioma).map((c) => ({ ...leerIdioma(c), columna: c.toLowerCase() })).filter((l) => l.codigo && l.codigo !== "es");
-  const conIdiomas = (x, f, campos) => Object.entries(campos).reduce((y, [campo, col]) => idiomas.reduce((z, l) => traducir(z, l.codigo, campo, f[`${col}::${l.columna}`] || f[`${col}:${l.columna}`], x[campo]), y), x);
+  const columnas = [...new Set([encuesta, de("choices")].flatMap((h) => (h?.filas[0] ?? []).map(limpio).filter((c) => /^label::?/i.test(c)).map((c) => c.replace(/^label::?/i, ""))))], enEspanol = columnas.find((c) => /\(es\)|^espa|^castellano|^spanish/i.test(c)), sinIdioma = [encuesta, de("choices")].some((h) => (h?.filas[0] ?? []).some((c) => /^label$/i.test(limpio(c))));
+  const porDefecto = columnas.find((c) => c.toLowerCase() === limpio(ajustes.default_language ?? "").toLowerCase()), idioma = (enEspanol ?? porDefecto ?? (sinIdioma ? "" : columnas[0]) ?? "").toLowerCase();
+  // Sin español, los textos quedan en su lugar y además como versión en su idioma: el español se escribe después
+  const ajeno = enEspanol ? null : leerIdioma(idioma || ajustes.default_language || ""), original = ajeno && ajeno.codigo !== "es" ? { codigo: ajeno.codigo, nombre: LENGUAS.find((l) => l.codigo === ajeno.codigo)?.nombre ?? leerIdioma(porDefecto ?? columnas[0] ?? ajustes.default_language).nombre } : null;
+  const idiomas = columnas.filter((c) => c.toLowerCase() !== idioma).map((c) => ({ ...leerIdioma(c), columna: c.toLowerCase() })).filter((l) => l.codigo && l.codigo !== "es" && l.codigo !== original?.codigo);
+  const conIdiomas = (x, f, campos) => Object.entries(campos).reduce((y, [campo, col]) => idiomas.reduce((z, l) => traducir(z, l.codigo, campo, f[`${col}::${l.columna}`] || f[`${col}:${l.columna}`], original ? null : x[campo]), original ? traducir(y, original.codigo, campo, x[campo], null) : y), x);
   for (const c of tabla(de("choices"))) { const l = c.list_name, valor = c.name || c.value; if (l && valor) (listas[l] ??= []).push(conIdiomas({ original: valor, fila: c, ...(/^(yes|si|sí|true|1)$/i.test(c.sin_dato ?? "") && { sinDato: true }), rotulo: enPrincipal(c, "label", idioma) || valor }, c, { rotulo: "label" })); }
   const reglas = [], secciones = [], repeticiones = [], sumables = new Map(), leidas = [], omitidas = [], usados = [], pila = [], porNombre = new Map(), hasta = () => ({ variables: leidas.map((x) => x.variable), secciones });
   let codigo = null, avisosLeidos = {};
@@ -361,7 +364,7 @@ export function leerXlsform(hojas) {
   const ubicados = ubicar(enOrden, secciones);
   // El orden de dos fechas con un cálculo entre ellas lo pone la app sola
   const sola = (r) => !r.mensaje && r.op === "<=" && leidas.some(({ variable: v }) => TIEMPOS[v.op] && v.a === r.a && v.b === r.b);
-  return { ...enCitas({ secciones, reglas: reglas.filter((r) => !sola(r)), repeticiones }, citar), indicadores: indicadores.map(sinCitas), preguntas: leidas.map(sinCitas), control: ubicados.map(sinCitas), codigo: deCodigo, omitidas, avisos: avisosLeidos, nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna, ...l }) => l) };
+  return { ...enCitas({ secciones, reglas: reglas.filter((r) => !sola(r)), repeticiones }, citar), indicadores: indicadores.map(sinCitas), preguntas: leidas.map(sinCitas), control: ubicados.map(sinCitas), codigo: deCodigo, omitidas, avisos: avisosLeidos, nombre: ajustes.form_title ?? "", original, idiomas: [...(original ? [original] : []), ...idiomas.map(({ columna, ...l }) => l)] };
 }
 
 /** Un indicador recién creado, sin nombre ni respuestas elegidas. Se retira cuando entran otros. */
@@ -369,17 +372,17 @@ export const sinDefinir = (i) => !i.nombre.trim() && ![...i.cond, ...i.base].som
 
 /** El estudio ya pregunta lo mismo por cada integrante, con las mismas respuestas. */
 const mismoGrupo = (e, leido, id) => { const [aqui, alla] = [e, leido].map((x) => x.repeticiones?.find((r) => r.id === id)); return Boolean(aqui && alla) && aqui.veces === alla.veces && alla.preguntas.every((p) => aqui.preguntas.some((q) => q.id === p.id && !distinta(q, p))); };
-/** Añade al estudio las preguntas elegidas, las que ellas necesitan y sus secciones. Una variable que ya está no cambia. */
-export function traerPreguntas(e, leido, elegidas, conCodigo = false, conControl = false, indicadores = []) {
+/** Añade al estudio las preguntas elegidas, las que ellas necesitan y sus secciones. Una variable que ya está no cambia. conserva: las que nada use quedan también en el formulario. */
+export function traerPreguntas(e, leido, elegidas, conCodigo = false, conControl = false, indicadores = [], conserva = false) {
   const hay = new Set(e.variables.map((v) => v.id)), todas = new Map(leido.preguntas.map((p) => [p.variable.id, p.variable])), mal = choques(e, leido).no, traidos = (leido.indicadores ?? []).filter((x) => indicadores.includes(x.indicador.id) && !variablesDe(x.indicador).some((id) => mal.has(id))).map((x) => x.indicador), pide = new Set([...elegidas, ...traidos.flatMap(variablesDe)].filter((id) => todas.has(id)));
   for (const id of pide) { const v = todas.get(id), s = leido.secciones.find((x) => x.id === v.seccion); for (const x of [...[...saltosDe(v), ...saltosDe(s)].map((c) => c.v), ...origenesDe(v), v.segun]) if (x && todas.has(x)) pide.add(x); }
   // Lo que se repite entra con la pregunta que dice cuántas veces, y con él sus resúmenes elegidos
   for (const id of pide) { const r = leido.repeticiones?.find((x) => x.id === todas.get(id).resume?.grupo); if (r) { pide.add(r.veces); for (const p of r.preguntas) if (p.nace) pide.add(p.nace.hasta); } }
-  const ocupados = new Set([...e.variables, ...e.indicadores, ...(e.control ?? []), ...(e.repeticiones ?? []).flatMap((r) => [r, ...r.preguntas])].map((x) => x.id)), repiten = (leido.repeticiones ?? []).filter((r) => r.preguntas.length && pide.has(r.veces) && ![r, ...r.preguntas].some((x) => ocupados.has(x.id)));
+  const ocupados = new Set([...e.variables, ...e.indicadores, ...(e.control ?? []), ...(e.repeticiones ?? []).flatMap((r) => [r, ...r.preguntas])].map((x) => x.id)), repiten = (leido.repeticiones ?? []).filter((r) => r.preguntas.length && pide.has(r.veces) && ![r, ...r.preguntas].some((x) => ocupados.has(x.id))).map((r) => (conserva ? { ...r, preguntas: r.preguntas.map((p) => ({ ...p, conserva: true })) } : r));
   const nuevas = leido.preguntas.map((p) => p.variable).filter((v) => pide.has(v.id) && !hay.has(v.id) && !mal.has(v.id) && (!v.resume || repiten.some((r) => r.id === v.resume.grupo) || mismoGrupo(e, leido, v.resume.grupo))), usadas = (e.secciones ?? []).map((s) => s.id), cual = {};
   const vale = (s) => { const v = e.variables.find((x) => x.id === s.v); return !v || (s.vals ? s.vals.every((y) => v.opciones?.some((o) => o.valor === y)) : !v.opciones) ? s : null; }, valen = (x) => { const l = saltosDe(x).map(vale); return conSaltos(x, bastaUna(x) && l.includes(null) ? [] : l.filter(Boolean)); }; // una variable del mismo nombre puede ser otra
   const secciones = leido.secciones.filter((s) => nuevas.some((v) => v.seccion === s.id)).map((s) => { cual[s.id] = idDesde(s.id, usadas); usadas.push(cual[s.id]); return { ...s, id: cual[s.id] }; }).map((s) => valen(s));
-  const variables = [...e.variables, ...nuevas.map((v) => ({ ...v, ...("si" in v && valen(v)), ...(v.seccion && { seccion: cual[v.seccion] }) })).map((v) => { const otra = v.segun && (e.variables.find((x) => x.id === v.segun) ?? todas.get(v.segun)); return v.segun && !(otra?.clase === "opciones" && v.opciones.every((o) => !o.de || otra.opciones.some((x) => x.valor === o.de))) ? sinLista(v) : v; })], c = conCodigo && leido.codigo;
+  const variables = [...e.variables, ...nuevas.map((v) => ({ ...v, ...(conserva && { conserva: true }), ...("si" in v && valen(v)), ...(v.seccion && { seccion: cual[v.seccion] }) })).map((v) => { const otra = v.segun && (e.variables.find((x) => x.id === v.segun) ?? todas.get(v.segun)); return v.segun && !(otra?.clase === "opciones" && v.opciones.every((o) => !o.de || otra.opciones.some((x) => x.valor === o.de))) ? sinLista(v) : v; })], c = conCodigo && leido.codigo;
   const numeros = new Set(variables.filter((v) => v.clase === "entero").map((v) => v.id)), estan = new Set(nuevas.map((v) => v.id)), reglas = [...(e.reglas ?? [])], idiomas = [...(e.idiomas ?? []), ...(nuevas.length ? leido.idiomas : []).filter((l) => !e.idiomas?.some((x) => x.codigo === l.codigo))];
   for (const r of leido.reglas) if (numeros.has(r.a) && numeros.has(r.b) && (estan.has(r.a) || estan.has(r.b))) reglas.push({ ...r, id: idDesde("regla 1", reglas.map((x) => x.id)) });
   const quedan = e.indicadores.filter((i) => !sinDefinir(i)), ids = [...variables, ...(traidos.length ? quedan : e.indicadores), ...repiten.flatMap((r) => [r, ...r.preguntas])].map((x) => x.id), llegan = traidos.map((i) => { const id = ids.includes(i.id) ? idDesde("i 1", ids) : i.id; ids.push(id); return { ...i, id }; });

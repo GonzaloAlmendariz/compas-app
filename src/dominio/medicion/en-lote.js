@@ -21,14 +21,19 @@ export function llevarVarias(e, ids, seccion) {
   }
   return { e: x, n, motivos: [...new Set(motivos)] };
 }
-/** Añade una respuesta, como "No sabe", a las que tienen opciones y no la traen. sinDato: cuenta como un dato que falta. @returns { e, n } */
+/** Añade una respuesta, como "No sabe", a las que tienen opciones y no la traen. sinDato: cuenta como un dato que falta. false: es una respuesta, aunque el estudio las cuente como sin dato. @returns { e, n } */
 export function conRespuesta(e, ids, texto, sinDato) {
   const rotulo = limpio(texto), k = clave(rotulo); let n = 0; if (!k) return { e, n };
   const variables = e.variables.map((v) => {
     if (!ids.includes(v.id) || !v.opciones || v.opciones.some((o) => clave(o.rotulo) === k)) return v; n++;
-    const o = { valor: idDesde(rotulo, v.opciones.map((y) => y.valor)), rotulo, ...(sinDato && { sinDato: true }), ...(sinDato && v.clase === "multiple" && { sola: true }) };
+    const o = { valor: idDesde(rotulo, v.opciones.map((y) => y.valor)), rotulo, ...(typeof sinDato === "boolean" && (sinDato || e.noSabe === "sinDato") && { sinDato }), ...(sinDato && v.clase === "multiple" && { sola: true }) };
     return { ...v, opciones: [...v.opciones, o] };
   });
+  return { e: { ...e, variables }, n };
+}
+/** Las conserva en el formulario aunque nada las use, o deja de hacerlo. @returns { e, n } */
+export function conservar(e, ids, si) {
+  let n = 0; const variables = e.variables.map(({ conserva, ...v }) => { const nuevo = ids.includes(v.id) ? si : Boolean(conserva); if (nuevo !== Boolean(conserva)) n++; return nuevo ? { ...v, conserva: true } : v; });
   return { e: { ...e, variables }, n };
 }
 /** Marca o quita el cruce de las que tienen una sola respuesta. @returns { e, n } */

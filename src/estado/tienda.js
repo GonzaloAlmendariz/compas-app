@@ -11,6 +11,7 @@ import REGISTROS_EJEMPLO from "../ejemplo/registros.json";
 import REGISTROS_2025 from "../ejemplo/registros-2025.json";
 import { ESTUDIO_EJEMPLO } from "../ejemplo/estudio.js";
 import { motivoFijada, tocadas } from "../dominio/medicion/fijados.js";
+import { alLlegar } from "../dominio/medicion/no-sabe.js";
 import { impiden, validarEstandar } from "../dominio/medicion/estandar.js";
 import { ordenar as llevarAlEstandar } from "../dominio/medicion/ordenar.js";
 import { hoyIso } from "../textos/formatos.js";
@@ -50,7 +51,7 @@ export function cambiar(f, texto, junto = null) {
 }
 /** Cambia el estudio de línea base. Un cambio en los datos de una medición fijada no se hace y se dice por qué. */
 export function cambiarEstudio(f, texto, junto) {
-  const e = estado.trabajo.estudio, estudio = { ...e, ...(typeof f === "function" ? f(e) : f) }, l = tocadas(e, estudio);
+  const e = estado.trabajo.estudio, estudio = alLlegar(e, { ...e, ...(typeof f === "function" ? f(e) : f) }), l = tocadas(e, estudio);
   return l.length ? avisar(motivoFijada(l)) : cambiar({ estudio }, texto, junto);
 }
 export const avisar = (texto) => poner({ aviso: { texto, id: Date.now() } });

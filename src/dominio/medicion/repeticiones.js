@@ -23,9 +23,12 @@ export const interior = (r) => ({ variables: r.preguntas, indicadores: [], fuent
 export const claveTabla = (r) => `rep:${r.id}`;
 export const resumenesDe = (e, id) => e.variables.filter((v) => v.resume?.grupo === id);
 /** Preguntas de adentro que usa algún resumen de la lista, con las que deciden si se hacen. */
-export const usadasEn = (r, resumenes) => { const u = new Set(resumenes.filter((v) => v.resume?.grupo === r.id).flatMap((v) => (v.resume.que === "suma" ? [v.resume.de] : v.resume.si.map((c) => c.v)))); for (const id of u) for (const c of saltosDe(variableDe(interior(r), id))) u.add(c.v); return r.preguntas.filter((p) => u.has(p.id)); };
-/** Repeticiones que entran al formulario, con las preguntas que usa algún resumen. Como en el resto del formulario, lo que nadie usa no se pregunta. */
-export const enUso = (e) => { if (!e.repeticiones?.length) return []; const dentro = enFormulario(e); return e.repeticiones.filter((r) => dentro.some((v) => v.resume?.grupo === r.id)).map((r) => ({ ...r, preguntas: usadasEn(r, dentro) })); };
+export const usadasEn = (r, resumenes, conservadas = false) => { const u = new Set([...resumenes.filter((v) => v.resume?.grupo === r.id).flatMap((v) => (v.resume.que === "suma" ? [v.resume.de] : v.resume.si.map((c) => c.v))), ...(conservadas ? r.preguntas.filter((p) => p.conserva).map((p) => p.id) : [])]); for (const id of u) for (const c of saltosDe(variableDe(interior(r), id))) u.add(c.v); return r.preguntas.filter((p) => u.has(p.id)); };
+/** Repeticiones que entran al formulario, con las preguntas que usa algún resumen. Como en el resto del formulario, lo que nadie usa no se pregunta, salvo lo que se conserva. */
+export const enUso = (e) => conPreguntas(e, true);
+/** Las que llegan a la base, resumidas. Lo que solo se conserva se pregunta en Kobo y queda en su archivo. */
+export const enBase = (e) => conPreguntas(e, false);
+const conPreguntas = (e, conservadas) => { if (!e.repeticiones?.length) return []; const dentro = enFormulario(e); return e.repeticiones.map((r) => ({ ...r, preguntas: usadasEn(r, dentro, conservadas) })).filter((r) => (r.preguntas.length && conservadas) || dentro.some((v) => v.resume?.grupo === r.id)); };
 
 /** Las preguntas del formulario y las que se repiten, en el orden en que se hacen. */
 export const preguntasYAdentro = (e) => { const g = enUso(e); return preguntasDe(e).flatMap((v) => [v, ...g.filter((r) => r.veces === v.id).flatMap((r) => r.preguntas)]); };
