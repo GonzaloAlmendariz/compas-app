@@ -17,7 +17,7 @@ function frenteAMeta(m, v) {
 
 /**
  * @param M objeto de informe() con los cruces incluidos @param id cruce
- * @returns null si nadie tiene ese cruce, o { cruce, mediciones, fichas: [{ nombre, filas, limites }] }.
+ * @returns null si nadie tiene ese cruce, o { cruce, mediciones, fichas: [{ nombre, filas, limites, rangos: tabla o null }] }.
  * fila = { indicador, m, valores: [de cada medición o null], total: valor de la última, cambio, diferencia: última menos el total, meta }
  */
 export function fichas(M, id) {
@@ -36,11 +36,14 @@ export function fichas(M, id) {
     });
     const vistos = filas.flatMap((x) => x.valores.map((v, k) => [x, v, extremos[k].nombre])).filter(([, v]) => v), n1 = (n) => `${n} ${n === 1 ? M.uno : M.varios}`;
     const pocos = vistos.filter(([, v]) => v.conDato < POCOS);
+    // Con más de dos cifras por completar, sus rangos van en una tabla y no en una oración por cifra
+    const abiertas = vistos.filter(([, v]) => v.pendientes), enTabla = abiertas.length > 2, celda = (x, v) => (!v ? "Sin dato" : !v.pendientes ? "Completa" : `${v.minimo === null || v.maximo === null ? "No se puede acotar" : `De ${x.m.pc(v.minimo)} a ${x.m.pc(v.maximo)}`}\n${v.pendientes} por revisar o sin dato`);
+    const rangos = enTabla ? [["Indicador", ...extremos.map((q) => q.nombre)], ...filas.filter((x) => x.valores.some((v) => v?.pendientes)).map((x) => [x.indicador, ...x.valores.map((v) => celda(x, v))])] : null;
     const limites = [
       ...(pocos.length ? [`${pocos.length === vistos.length ? "Todas las cifras salen" : pocos.length === 1 ? "1 cifra sale" : `${pocos.length} cifras salen`} de menos de ${POCOS} ${M.varios} con dato. Un solo caso las cambia mucho.`.replace(/^(1 cifra.*)las cambia/, "$1la cambia")] : []),
-      ...vistos.filter(([, v]) => v.pendientes).map(([x, v, q]) => `${q}, ${x.indicador}: ${n1(v.pendientes)} por revisar o sin dato. ${v.minimo === null || v.maximo === null ? "No se puede acotar la cifra" : `La cifra quedaría entre ${x.m.pc(v.minimo)} y ${x.m.pc(v.maximo)}`}.`),
+      ...(enTabla ? [] : abiertas).map(([x, v, q]) => `${q}, ${x.indicador}: ${n1(v.pendientes)} por revisar o sin dato. ${v.minimo === null || v.maximo === null ? "No se puede acotar la cifra" : `La cifra quedaría entre ${x.m.pc(v.minimo)} y ${x.m.pc(v.maximo)}`}.`),
     ];
-    return { nombre, filas, limites };
+    return { nombre, filas, limites, rangos };
   });
   return { cruce: hay[0][1].nombre, mediciones: extremos.map((x) => x.nombre), dos: extremos.length > 1, fichas: lista, estudio: M.estudio, autor: M.autor, ejemplo: M.ejemplo, aspecto: M.aspecto, uno: M.uno, varios: M.varios, muestreo: M.muestreo, tipo: `Resultados por ${hay[0][1].nombre.toLowerCase()}`, indicadores: M.indicadores };
 }

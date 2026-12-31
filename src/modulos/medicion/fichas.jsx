@@ -15,6 +15,7 @@ import { fecha, hoyIso } from "../../textos/formatos.js";
 import { Boton, Campo, Vacio } from "../../ui/piezas.jsx";
 import { bajar } from "../descargas.jsx";
 import { Aspecto } from "./aspecto.jsx";
+import { NOTA_RANGOS, TITULO_RANGOS } from "../../datos/docx.js";
 import { Marco, Indice, Figura, Lista, paginaDe, Tabla } from "./impreso.jsx";
 import { tonos } from "./vista-informe.jsx";
 
@@ -29,7 +30,8 @@ function Hoja({ F, hoy }) {
       {F.fichas.map((x) => { if (x.tablas) return <section className="pagina" key={x.nombre}><h3>{x.nombre}</h3>{x.tablas.map((t) => <TablaDe key={t.titulo} t={t} />)}</section>; const b = barrasDeFicha(x); return (
         <section className="pagina" key={x.nombre}><h3>{x.nombre}</h3><Tabla filas={filasDeFicha(F, x)} anchos={F.dos ? [25, 13, 13, 10, 13, 12, 14] : [34, 16, 16, 16, 18]} /><p className="nota">{NOTA_FICHA(F)}</p>
           {b && <><h4>Indicadores en porcentaje{fin}</h4><Figura g={graficoBarras(b.filas, "Indicador", b.series)} w={642} h={altoDeBarras(b) * 37.8} texto={textoDeBarras(b)} /></>}
-          {x.limites.length > 0 && <><h4>Límites de estas cifras</h4><Lista de={x.limites} /></>}</section>); })}
+          {x.limites.length > 0 && <><h4>Límites de estas cifras</h4><Lista de={x.limites} /></>}
+          {x.rangos && <><h4>{TITULO_RANGOS}</h4><Tabla filas={x.rangos} /><p className="nota">{NOTA_RANGOS}</p></>}</section>); })}
     </article>
   );
 }

@@ -29,10 +29,10 @@ function Hoja({ P, hoy }) {
       <header className="impreso__portada">{P.aspecto.logo && <img src={urlDeLogo(P.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{P.tipo}</p><h2>{P.estudio}</h2><p>{[P.autor, fecha(hoy), P.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
       <section><h3>Objetivos y alcance</h3><Texto t={P.textos.objetivos} id="objetivos" /></section>
       <section><h3>Indicadores</h3><Tabla filas={t.indicadores} />{P.fijada && <p className="nota">{definicionFijada(P)}</p>}</section>
+      {P.pendientes.length > 0 && <section><h3>Por definir</h3><Lista de={P.pendientes} /></section>}
       {P.evaluacion && <section><h3>Preguntas de evaluación</h3><Tabla lineas filas={P.evaluacion} /></section>}
       <section><h3>Fuentes</h3>{t.fuentes ? <Tabla filas={t.fuentes} /> : <p>No hay fuentes previstas.</p>}</section>
       <section><h3>Muestra y trabajo de campo</h3>{P.seleccion && <p>{P.seleccion}</p>}{P.padron && <p>{padronEnTexto(P)}</p>}{t.padron && <Tabla filas={t.padron} />}<Texto t={P.textos.campo} id="campo" /></section>
-      {P.pendientes.length > 0 && <section><h3>Por definir</h3><Lista de={P.pendientes} /></section>}
       <section className="pagina"><h3>Ficha de cada indicador</h3>{P.indicadores.map((i) => <div key={i.nombre} className="impreso__junto"><h4>{i.nombre}</h4><Tabla lineas filas={[null, ...i.ficha]} anchos={[26, 74]} /></div>)}</section>
       <section className="pagina"><h3>Variables</h3><Tabla filas={t.variables} anchos={[18, 28, 26, 28]} />{P.reglas.length > 0 && <><h4>Reglas de coherencia</h4><Lista de={P.reglas} /></>}</section>
     </article>
