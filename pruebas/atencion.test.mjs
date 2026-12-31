@@ -39,5 +39,5 @@ test("atención: la tabla dice por confirmar si los datos que faltan pueden camb
 test("inicio: abre primero, lleva a cada asunto y tiene el estudio", async () => {
   const a = await abrirApp({ hash: "" }); assert.equal(a.texto("h1"), "Inicio"); assert.match(a.texto("[aria-label='Por atender']"), /datos? por revisar/);
   await a.pulsar(/^Revisar:/); assert.equal(a.w.location.hash, "#decisiones"); await a.pulsar("Inicio"); await a.pulsar("Litros de agua por persona al día"); assert.equal(a.w.location.hash, "#indicador-cierre"); assert.match(a.texto(".cifra"), /litros/);
-  await a.pulsar("Inicio"); await a.pulsar("Crear estudio"); await a.pulsar("Inicio"); assert.match(a.texto("[aria-label='Por atender']"), /El estándar está incompleto/); assert.deepEqual(a.errores, []); a.w.close();
+  await a.pulsar("Inicio"); await a.pulsar(/^Cambiar de estudio/); await a.pulsar("Crear estudio"); await a.pulsar("Crear en blanco"); await a.pulsar("Inicio"); assert.match(a.texto("[aria-label='Por atender']"), /El estándar está incompleto/); assert.deepEqual(a.errores, []); a.w.close();
 });

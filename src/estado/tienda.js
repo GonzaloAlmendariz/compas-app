@@ -30,6 +30,8 @@ const estudioDeEjemplo = () => structuredClone(new URLSearchParams(globalThis.lo
 export const ENCARGO = encargoAbierto();
 if (ENCARGO) guardarComo(`compas.entrega.${ENCARGO.estudio.sello}.${ENCARGO.estudio.pedidos[0].id}.${ENCARGO.estandar}`);
 const guardado = abrirGuardado();
+/** Nada guardado en este navegador: la app abre en la portada, salvo que la dirección pida otra cosa. */
+export const PRIMERA_VEZ = !ENCARGO && !guardado && !/[?&]ejemplo=/.test(globalThis.location?.search ?? "");
 let estado = {
   trabajo: { estudio: ENCARGO?.estudio ?? estudioDeEjemplo(), ...(guardado ?? trabajoDeEjemplo()) },
   junto: null, pila: [], // hasta 25 cambios que se pueden deshacer

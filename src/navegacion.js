@@ -3,6 +3,7 @@
 export const CASOS = [{ id: "medicion", nombre: "Estudio con indicadores", inicio: "inicio" }, { id: "ficha", nombre: "Evaluación con ficha", inicio: "resultados" }];
 const MEDICION = [
   { id: "inicio", nombre: "Inicio", tarea: "El equipo ve qué falta atender, la cifra de cada indicador y el estudio abierto.", alias: ["pendientes", "estudio", "copia"] },
+  { id: "estudios", nombre: "Estudios", tarea: "Una persona comienza un estudio, abre otro o mira un ejemplo.", alias: ["nuevo estudio", "comenzar", "ejemplos", "abrir"] },
   { id: "tablero", nombre: "Tablero", tarea: "El equipo ve cómo va cada indicador hasta la última actualización.", alias: ["avance", "metas", "por mes", "evolución", "al día"] },
   { id: "estandar", nombre: "Indicadores", tarea: "El equipo define el indicador y sus variables, y obtiene el formulario de Kobo.", alias: ["estándar", "definición", "variables", "formulario", "catálogo"] },
   { id: "fuentes", nombre: "Fuentes", tarea: "El equipo carga cada archivo y empareja sus columnas con las variables.", alias: ["archivos", "cargar", "Kobo", "Excel"] },
@@ -54,7 +55,8 @@ export const ACCIONES = [
   { caso: "medicion", nombre: "Pedir información a los responsables", ir: ["fuentes"], alias: ["plantilla de Excel", "página de entrega", "fuentes previstas", "fecha límite"] },
   { caso: "medicion", nombre: "Descargar el XLSForm", ir: ["entregas"], alias: ["formulario de Kobo"] },
   { caso: "medicion", nombre: "Preparar informes", ir: ["entregas", "informes"], alias: ["Word", "PowerPoint", "PDF", "presentación", "resumen", "seguimiento"] },
-  { caso: "medicion", nombre: "Crear o abrir un estudio", ir: ["inicio"], alias: ["nuevo estudio", "guardar en un archivo", "unir otra copia"] },
+  { caso: "medicion", nombre: "Crear o abrir un estudio", ir: ["estudios"], alias: ["nuevo estudio", "comenzar", "abrir un archivo"] },
+  { caso: "medicion", nombre: "Guardar una copia del estudio", ir: ["inicio"], alias: ["guardar en un archivo", "unir otra copia", "contraseña"] },
   { caso: "ficha", nombre: "Cargar registros de Kobo", ir: ["archivo"], alias: ["subir archivo", "importar"] },
   { caso: "ficha", nombre: "Preparar el informe consolidado", ir: ["informes"], alias: ["Word", "PowerPoint", "PDF"] },
   { caso: "ficha", nombre: "Comparar a quienes evalúan", ir: ["ficha"], alias: ["concordancia", "acuerdo entre evaluadores", "prueba piloto", "kappa", "alfa"] },

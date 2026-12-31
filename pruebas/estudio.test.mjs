@@ -37,8 +37,8 @@ test("estudio: cambiar la cuenta muestra la cifra con la definición fijada", as
   sin(a); a.w.close();
 });
 test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", async () => {
-  const a = await abrirApp({ hash: "#inicio" });
-  await a.pulsar("Crear estudio"); assert.match(a.texto("h1"), /Indicadores/);
+  const a = await abrirApp({ hash: "#estudios-nuevo" });
+  await a.pulsar("Crear en blanco"); assert.match(a.texto("h1"), /Indicadores/);
   await a.escribir("Registro, en singular", "escuela"); await a.escribir("En plural", "escuelas");
   await a.pulsar("Indicador sin nombre"); await a.escribir("Indicador", "Escuelas con botiquín"); await a.pulsar(/sin definir/, a.d.querySelector(".detalle")); await a.escribir("Variable nueva", "Respuesta", a.d.querySelector(".globo")); await a.pulsar("Crear y unir"); // queda abierta la respuesta que suma
   a.d.querySelector(".globo input[type=checkbox]").click(); await a.espera(); await a.pulsar("Listo");
@@ -57,7 +57,7 @@ test("estudio: de cero, con ficha propia, dos archivos distintos y expediente", 
   sin(a); a.w.close();
 });
 test("estudio: un nombre de variable repetido se rechaza y no se guarda", async () => {
-  const a = await abrirApp({ hash: "#inicio" }); await a.pulsar("Crear estudio");
+  const a = await abrirApp({ hash: "#estudios-nuevo" }); await a.pulsar("Crear en blanco");
   await a.pulsar(/Primera condición/, a.d.querySelector(".mapa")); await a.escribir("Variable nueva", "Respuesta", a.d.querySelector(".globo")); await a.pulsar("Crear y unir"); await a.pulsar("Listo");
   a.d.querySelector(".nodo--variable:nth-child(2) .nodo__cuerpo").click(); await a.espera(); const r = a.d.querySelector(".detalle"), salir = async () => { a.campo("Columna en la base", r).dispatchEvent(new a.w.FocusEvent("focusout", { bubbles: true })); await a.espera(); };
   await a.escribir("Columna en la base", "codigo", r); await salir(); assert.match(r.textContent, /Ya hay una variable con ese nombre/); assert.equal(estudio(a).variables[1].id, "respuesta");
@@ -69,7 +69,7 @@ test("estudio: el trabajo guardado con el nombre anterior se abre y conserva su 
   const b = await abrirApp({ guardado: t }); sin(b); assert.equal(b.d.querySelectorAll("tbody .fila").length, 48); b.w.close();
 });
 test("estudio: un archivo ajeno no reemplaza el estudio", async () => {
-  const a = await abrirApp({ hash: "#inicio" }); await a.archivo("Archivo de un estudio", "x.json", csv('{"a":1}')); assert.match(a.texto("[role=alert]"), /no es un estudio de Compás/); a.w.close();
+  const a = await abrirApp({ hash: "#estudios" }); await a.archivo("Archivo de un estudio", "x.json", csv('{"a":1}')); assert.match(a.texto("[role=alert]"), /no es un estudio de Compás/); a.w.close();
 });
 test("estudio: lo escrito a medias y los filtros siguen al volver a la pantalla", async () => {
   const a = await abrirApp({ hash: "#estandar-padron" }); await a.escribir("Código y grupo", "H-050"); await a.pulsar("Registros"); await a.escribir("Buscar en la base", "H-001");

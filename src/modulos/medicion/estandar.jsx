@@ -6,6 +6,7 @@ import { leerArchivo } from "../../datos/kobo.js";
 import { leerPadron } from "../../datos/fuentes.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { CONTINUO, cambiosDesdeFijada, comoSeFijo, cuenta, enLista, esAuto, esFecha, fechaDelRegistro, fijar, identificacion, nombreIndicador, nombreVariable, variableDe } from "../../dominio/medicion/estandar.js";
+import { opcionesNoSabe } from "../../dominio/medicion/no-sabe.js";
 import { pasarMedicion } from "../../dominio/medicion/editar.js";
 import { leerCodigo } from "../../dominio/medicion/ordenar.js";
 import { idDesde } from "../../dominio/util.js";
@@ -67,8 +68,10 @@ function DelEstudio({ e, errores, elegir, ir }) {
     <Campo rotulo="Nombre"><input type="text" value={e.nombre} onChange={(x) => poner({ nombre: x.target.value })} /></Campo>
     <div className="linea linea--campos"><Campo rotulo="Registro, en singular"><input type="text" value={e.uno} onChange={(x) => poner({ uno: x.target.value })} /></Campo><Campo rotulo="En plural"><input type="text" value={e.varios} onChange={(x) => poner({ varios: x.target.value })} /></Campo></div>
     <Llegada e={e} />
-    <Campo rotulo="Peso de cada registro" nota={e.ponderar ? "Cada fuente indica su columna al cargarla. En una medición sin pesos, todos valen lo mismo." : undefined}><select value={e.ponderar ? "si" : ""} onChange={(x) => cambiarEstudio({ ponderar: x.target.value === "si" }, x.target.value ? "Las cifras usan los pesos de muestreo" : "Las cifras no usan los pesos de muestreo")}><option value="">Todos valen lo mismo</option><option value="si">Según los pesos de muestreo</option></select></Campo>
-    <NoSabeDelEstudio e={e} />
+    <details className="mas-opciones" open={Boolean(e.ponderar || opcionesNoSabe(e).length) || undefined}><summary>Pesos y respuesta "No sabe"</summary><div>
+      <Campo rotulo="Peso de cada registro" nota={e.ponderar ? "Cada fuente indica su columna al cargarla. En una medición sin pesos, todos valen lo mismo." : undefined}><select value={e.ponderar ? "si" : ""} onChange={(x) => cambiarEstudio({ ponderar: x.target.value === "si" }, x.target.value ? "Las cifras usan los pesos de muestreo" : "Las cifras no usan los pesos de muestreo")}><option value="">Todos valen lo mismo</option><option value="si">Según los pesos de muestreo</option></select></Campo>
+      <NoSabeDelEstudio e={e} />
+    </div></details>
     <section><h3>{errores.length ? "Por completar" : "Definición"}</h3>
       {errores.length > 0 ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : x.seccion || x.control || x.regla ? <button type="button" className="boton boton--enlace" onClick={() => ir("estandar", "formulario")}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul> : <Constancia e={e} />}</section>
     <Simulados e={e} elegir={elegir} ir={ir} />

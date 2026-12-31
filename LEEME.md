@@ -5,7 +5,7 @@ App para definir una medición, estandarizarla con un formulario de Kobo y calcu
 - **Estudio con indicadores**. Va de la definición de los indicadores al tablero y al expediente que se entrega. Los registros siguen llegando y se ven por semana, mes, trimestre o año, o van en mediciones separadas, como línea base y cierre.
 - **Evaluación con ficha**. Calcula un puntaje por persona con pesos, criterios críticos y datos por revisar. Se abre al pie del menú.
 
-Hay dos ejemplos: talleres con registro continuo, que abre al inicio, y agua segura con línea base y cierre (`?ejemplo=agua` o la lista de Inicio).
+Hay dos ejemplos: talleres con registro continuo (`?ejemplo=talleres`) y agua segura con línea base y cierre (`?ejemplo=agua`). Los dos están también en Estudios, que es donde abre la app si el navegador no tiene nada guardado.
 
 La app calcula y una persona decide: ningún texto afirma que alguien esté certificado. Todas las personas, regiones y criterios de ejemplo son inventados.
 
@@ -13,7 +13,8 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 
 | Pantalla | Tarea |
 | --- | --- |
-| Inicio | Los seis pasos del estudio, con el que sigue señalado (`dominio/medicion/camino.js`). Lo que falta atender, en orden: estándar incompleto, fuentes vencidas, datos por revisar, preguntas sin confirmar y archivos desactualizados. Cifra de cada indicador por medición y frente a su meta. Estudio abierto, su copia y los demás |
+| Estudios | Portada: comenzar un estudio desde un indicador o desde un archivo, seguir con otro de este navegador o abrir un ejemplo. La guía "Estudio nuevo" (`dominio/medicion/primer-indicador.js`, `modulos/medicion/guia.jsx`) pide qué se registra y el primer indicador, y permite probar el formulario y ver la cifra antes de crear nada |
+| Inicio | Los seis pasos del estudio, con el que sigue señalado (`dominio/medicion/camino.js`). Lo que falta atender, en orden: estándar incompleto, fuentes vencidas, datos por revisar, preguntas sin confirmar y archivos desactualizados. Cifra de cada indicador por medición y frente a su meta. Sin registros todavía, el formulario de Kobo, la carga y los demás indicadores. Copia del estudio en un archivo |
 | Indicadores | Mapa que une variables e indicadores. Cada indicador se define con una frase que se edita por partes y muestra su cifra. Se empieza en blanco o con un modelo, que traen sus preguntas. Las secciones se contraen. Con más de 16 elementos se contraen solas las que nada usa, y el mapa se busca y se limita a lo relacionado. Deja constancia de la definición antes de cargar datos |
 | Formulario | Preguntas y secciones, que se ordenan arrastrando o con botones, y las condiciones que las abren. Observaciones sobre las preguntas. "Elegir varias" cambia juntas la sección, una respuesta o el cruce, o las retira. Preguntas por cada integrante. Reglas de coherencia, datos de control e idiomas. Prueba de llenado con el efecto del registro en cada indicador. Lee un XLSForm que ya existe, un cuestionario en Word o su texto pegado. Descarga el XLSForm y el cuestionario en Word |
 | Padrón | Lista de casos previstos y su grupo. No aparece si el código es automático |
@@ -231,7 +232,7 @@ Panorama (`dominio/medicion/panorama.js`), dentro de Resultados: una fila por te
 
 Buscador (`dominio/buscar.js`, `modulos/buscador.jsx`): se abre con Ctrl K, ⌘ K o la lupa. Encuentra pantallas, acciones, indicadores, variables, fuentes, registros y personas, sin tildes y por otros nombres. Con una falta de escritura muestra lo más parecido, salvo en los códigos: un código parecido es otro caso. Una acción lleva a su pantalla y no se ejecuta sola.
 
-Varios estudios (`datos/estudios.js`): al crear o abrir otro estudio, el anterior queda en este navegador y se vuelve a abrir desde Inicio. Si no cabe, la app pide guardarlo antes en un archivo. Entregas también avisa qué cambió desde la última copia en un archivo.
+Varios estudios (`datos/estudios.js`): al crear o abrir otro estudio, el anterior queda en este navegador y se vuelve a abrir desde Estudios. Si no cabe, la app pide guardarlo antes en un archivo. Entregas también avisa qué cambió desde la última copia en un archivo.
 
 Archivo con contraseña (`datos/cifrado.js`): el estudio se comprime y se cifra en el equipo con AES-GCM de 256 bits. La clave sale de la contraseña con PBKDF2, SHA-256 y 600 000 vueltas, con sal y vector nuevos en cada archivo. La contraseña no se guarda ni se puede recuperar. Se pide al abrir el archivo y al unir una copia. La copia del trabajo de la evaluación con ficha también puede llevarla. Las entregas de los responsables y el expediente todavía salen sin cifrar.
 

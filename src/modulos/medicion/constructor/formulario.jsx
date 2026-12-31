@@ -112,7 +112,8 @@ function Reactivo({ e, v, abierta, usos: u, propios, acciones: a, arrastre }) {
 
 /** El registro de prueba, con la forma de uno ya llevado al estándar. */
 const registro = (e, r) => ({ codigo: "prueba", valores: Object.fromEntries(Object.entries(r).map(([id, x]) => { const v = variableDe(e, id); return [id, v ? aDato(v, x) : x]; })) });
-function Telefono({ e, preguntas, r, poner, elegida }) {
+/** El formulario como se verá en Kobo, para probar cómo se llena. */
+export function Telefono({ e, preguntas, r, poner, elegida }) {
   const lugar = enSuLugar(e), toca = (x) => !condicionesDe(e, x).length || corresponde(e, registro(e, r), x) === true, datos = (al, v) => <EnTelefono lista={lugar(al, v?.id).filter((c) => toca({ ...c, seccion: v?.seccion }))} r={r} responder={responder} />;
   const hacen = preguntas.filter((v) => v.clase !== "calculada" && !v.resume && !esAuto(v)), visibles = hacen.filter((v) => (!condicionesDe(e, v).length || corresponde(e, registro(e, r), v) === true)), responder = (id, x) => { const y = { ...r, [id]: x }; for (const v of e.variables) if (v.segun === id && y[v.id] !== undefined) y[v.id] = String(y[v.id]).split(" ").filter((z) => opcionesPara(e, v, y).some((o) => o.valor === z)).join(" ") || undefined; poner(y); }, orden = preguntas.map((v) => v.id);
   const si = consentimientoDe(e), sigue = !si || r[si.id] === "si", inicio = lugar("inicio"), antes = inicio.slice(0, si ? inicio.indexOf(si) + 1 : 0);
