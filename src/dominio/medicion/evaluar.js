@@ -72,7 +72,7 @@ export function papelEnTexto(e, r, i) {
   if (faltaEn(e, i)) return { clase: "pendiente", texto: "Indicador incompleto" };
   const p = papel(e, r, i);
   if (p !== "valor") return { suma: { clase: "si", texto: "Suma" }, no: { clase: "no", texto: "Está en la base y no suma" }, fuera: { clase: "no", texto: "Fuera de la base" }, revisar: { clase: "falta", texto: "Falta un dato" } }[p];
-  const [a, b] = [i.num, i.den].map((id) => id && cifraEnTexto(i, valorDe(e, r, id).x));
+  const [a, b] = [i.num, i.den].map((id) => id && cifraEnTexto({ tipo: "promedio" }, valorDe(e, r, id).x));
   return { clase: "si", texto: i.tipo === "razon" ? `Suma ${a} y ${b}` : `Aporta ${a}` };
 }
 export const completos = (e) => e.indicadores.filter((i) => !faltaEn(e, i));

@@ -7,6 +7,7 @@ import { colocar, colocarSeccion, moverSeccion, motivoMover, saltosDeSeccion } f
 import { admite, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../../dominio/medicion/reglas.js";
 import { consentimientoDe, controlesDe } from "../../../dominio/medicion/control.js";
+import { conResumenes, repeticionesDe, resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { enIdioma } from "../../../dominio/medicion/idiomas.js";
 import { corresponde, papelEnTexto } from "../../../dominio/medicion/evaluar.js";
 import { bloques, xlsform } from "../../../dominio/medicion/xlsform.js";
@@ -23,7 +24,8 @@ import { Control, EnTelefono } from "./control.jsx";
 import { EditorVariable } from "./editores.jsx";
 import { AbrirXlsform, PreguntasLeidas } from "./importar.jsx";
 import { Idiomas, VerEnIdioma } from "./idiomas.jsx";
-import { ICONO, NuevaVariable } from "./mapa.jsx";
+import { NuevaVariable, iconoDe } from "./mapa.jsx";
+import { Repeticion, RepetidasEnTelefono } from "./repetir.jsx";
 import { Reglas } from "./reglas.jsx";
 import { Condiciones, formula } from "./ranura.jsx";
 
@@ -33,7 +35,7 @@ export function Formulario({ e, errores, sel, acciones: a }) {
   const u = usos(e), dentro = e.variables.filter((v) => u.get(v.id).length), conSitio = e.variables.filter((v) => u.get(v.id).length || v.seccion), fuera = e.variables.filter((v) => !conSitio.includes(v)), vacias = (e.secciones ?? []).filter((s) => !conSitio.some((v) => v.seccion === s.id));
   const { donde, iniciar } = useArrastre((id, d, lado) => (id.startsWith("s:") ? colocarSeccion(e, id.slice(2), d, lado) : colocar(e, id, d, lado)), a.colocar), arrastre = { donde, iniciar }, [cerradas, cerrar] = useSesion("formulario.cerradas", [], true), plegado = { cerradas, cerrar };
   const lista = (vs) => vs.map((v) => <Pregunta key={v.id} arrastre={arrastre} e={e} v={v} abierta={sel?.id === v.id} usos={u.get(v.id)} acciones={a} />);
-  const [cara, ver] = useSesion("formulario.cara", "llenado", true), [r, poner] = useSesion("formulario.prueba", {}), [archivo, abrir] = useState(null), [idioma, enCual] = useSesion("formulario.verEn", ""), ei = enIdioma(e, idioma);
+  const [cara, ver] = useSesion("formulario.cara", "llenado", true), [crudas, poner] = useSesion("formulario.prueba", {}), r = conResumenes(e, crudas), [archivo, abrir] = useState(null), [idioma, enCual] = useSesion("formulario.verEn", ""), ei = enIdioma(e, idioma);
   const hojas = errores.length ? null : xlsform(e, hoyIso().replaceAll("-", ""));
   return <div className="constructor__formulario">
     <section aria-label="Preguntas"><header><h2>Preguntas</h2><div className="botones"><AbrirXlsform alLeer={abrir} /><Boton icono={Plus} onClick={a.nuevaSeccion}>Sección</Boton><NuevaVariable e={e} a={a} /></div></header>
@@ -65,25 +67,25 @@ function Seccion({ e, s, otras, acciones: a, arrastre, plegado, children }) {
 
 const Motivo = ({ texto }) => <p className="fila__motivo">{texto}</p>;
 function Pregunta({ e, v, abierta, usos: u, acciones: a, arrastre }) {
-  const I = ICONO[v.clase], apoyo = v.clase === "calculada" ? `Calculada: ${formula(e, v)}` : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi(e, v) : u.map((x) => x.nombre).join(", ");
+  const I = iconoDe(v), apoyo = v.clase === "calculada" ? `Calculada: ${formula(e, v)}` : v.resume ? resumenEnTexto(e, v) : !u.length ? "Sin uso: no entra al formulario" : v.si ? soloSi(e, v) : u.map((x) => x.nombre).join(", ");
   return <li className={cx("reactivo", !u.length && "reactivo--suelto", abierta && "reactivo--abierto", claseArrastre(arrastre?.donde, v.id))} data-fila={arrastre && v.id}>
     {arrastre?.donde?.destino === v.id && arrastre.donde.motivo && <Motivo texto={arrastre.donde.motivo} />}
-    <div className="reactivo__fila">{arrastre && <Asa alIniciar={arrastre.iniciar(v.id)} />}<button type="button" className="reactivo__texto" aria-expanded={abierta} onClick={() => a.elegir(abierta ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.clase === "calculada" ? nombreVariable(v) : v.pregunta || "Sin pregunta"}<small>{apoyo}</small></span></button>
+    <div className="reactivo__fila">{arrastre && <Asa alIniciar={arrastre.iniciar(v.id)} />}<button type="button" className="reactivo__texto" aria-expanded={abierta} onClick={() => a.elegir(abierta ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.clase === "calculada" || v.resume ? v.nombre || "Resumen sin nombre" : v.pregunta || "Sin pregunta"}<small>{apoyo}</small></span></button>
       {[-1, 1].map((p) => { const m = motivoMover(e, v.id, p), t = `${p < 0 ? "Subir" : "Bajar"} ${nombreVariable(v)}`; return <Boton key={p} tipo="icono" disabled={Boolean(m)} title={m || t} aria-label={t} onClick={() => a.mover(v.id, p)}>{p < 0 ? <ArrowUp size={16} aria-hidden /> : <ArrowDown size={16} aria-hidden />}</Boton>; })}</div>
-    {abierta && <EditorVariable e={e} v={v} acciones={a} />}</li>;
+    {abierta && <EditorVariable e={e} v={v} acciones={a} />}{repeticionesDe(e).filter((r) => r.veces === v.id).map((r) => <Repeticion key={r.id} e={e} r={r} acciones={a} />)}</li>;
 }
 
 /** El registro de prueba, con la forma de uno ya llevado al estándar. */
 const registro = (r) => ({ codigo: "prueba", valores: r });
 function Telefono({ e, preguntas, r, poner }) {
-  const visibles = preguntas.filter((v) => v.clase !== "calculada" && (!condicionesDe(e, v).length || corresponde(e, registro(r), v) === true)), responder = (id, x) => poner({ ...r, [id]: x }), orden = preguntas.map((v) => v.id);
+  const visibles = preguntas.filter((v) => v.clase !== "calculada" && !v.resume && (!condicionesDe(e, v).length || corresponde(e, registro(r), v) === true)), responder = (id, x) => poner({ ...r, [id]: x }), orden = preguntas.map((v) => v.id);
   const si = consentimientoDe(e), sigue = !si || r[si.id] === "si", inicio = controlesDe(e, "inicio"), antes = inicio.slice(0, si ? inicio.indexOf(si) + 1 : 0);
   const choca = (v) => vigentes(e).filter((x) => { const [a, b] = enRegla(x); return v.id === (orden.indexOf(a) > orden.indexOf(b) ? a : b) && coherente(e, registro(r), x) === false; }); // en Kobo, la restricción va en la segunda de las dos
-  return <div className="telefono" role="group" aria-label="Prueba de llenado"><h3>{e.nombre}</h3><EnTelefono lista={antes} r={r} responder={responder} />{!sigue && r[si.id] === "no" && <p className="apagado">El formulario termina aquí.</p>}{sigue && <><EnTelefono lista={inicio.filter((c) => !antes.includes(c))} r={r} responder={responder} />{bloques(e, visibles).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>{b.seccion && <h4>{nombreSeccion(b.seccion)}</h4>}{b.variables.map((v) => <fieldset key={v.id}><legend>{v.pregunta || "Sin pregunta"}</legend>{v.ayuda && <p className="apagado">{v.ayuda}</p>}
+  return <div className="telefono" role="group" aria-label="Prueba de llenado"><h3>{e.nombre}</h3><EnTelefono lista={antes} r={r} responder={responder} />{!sigue && r[si.id] === "no" && <p className="apagado">El formulario termina aquí.</p>}{sigue && <><EnTelefono lista={inicio.filter((c) => !antes.includes(c))} r={r} responder={responder} />{bloques(e, visibles).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>{b.seccion && <h4>{nombreSeccion(b.seccion)}</h4>}{b.variables.map((v) => <Fragment key={v.id}><fieldset><legend>{v.pregunta || "Sin pregunta"}</legend>{v.ayuda && <p className="apagado">{v.ayuda}</p>}
     {v.clase === "opciones" ? v.opciones.map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /><span>{o.rotulo || "Sin texto"}</span></label>)
       : v.clase === "multiple" ? <Varias v={v} valor={r[v.id]} alCambiar={(x) => responder(v.id, x)} />
       : v.clase === "entero" ? <><CampoNumero aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n)} unidad={v.unidad} />{typeof r[v.id] === "number" && !admite(v, r[v.id]) && <p className="falta">Escribe {reglaNumero(v)}.</p>}</>
-        : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}{choca(v).map((x) => <p key={x.id} className="falta">{mensajeDe(e, x)}</p>)}</fieldset>)}</Fragment>)}<EnTelefono lista={controlesDe(e, "final")} r={r} responder={responder} /></>}</div>;
+        : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}{choca(v).map((x) => <p key={x.id} className="falta">{mensajeDe(e, x)}</p>)}</fieldset><RepetidasEnTelefono e={e} v={v} r={r} responder={responder} /></Fragment>)}</Fragment>)}<EnTelefono lista={controlesDe(e, "final")} r={r} responder={responder} /></>}</div>;
 }
 /** Lo que haría este registro en cada indicador. */
 function Papeles({ e, r, limpiar }) {

@@ -6,6 +6,7 @@ import { useSesion } from "../../estado/sesion.js";
 import { armarFuente, emparejar, faltaParaCargar, hojaPrincipal, nombreDeArchivo, proponerFijos } from "../../datos/fuentes.js";
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
 import { leerArchivo } from "../../datos/kobo.js";
+import { esConsulta } from "../../datos/consulta.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
 import { MEDICIONES, nombreMedicion, nombreVariable, paraCargar, preguntasDe, preguntasDelIndicador, trae } from "../../dominio/medicion/estandar.js";
@@ -29,8 +30,9 @@ function conTabla(e, previa, iHoja, fila, sinTotales = true, corte = null) {
 }
 
 async function leerPrevia(e, f, reemplaza) {
-  const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = leerPlantilla(e, hojas), todas = e.fuentes.map((x) => x.medicion);
+  const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas) && leerPlantilla(e, hojas), todas = e.fuentes.map((x) => x.medicion);
   const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas.length ? "base" : todas.every((m) => m === todas[0]) ? todas[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza };
+  if (esConsulta(hojas)) throw new Error("Es una consulta con respuestas. Se carga en Revisión, en Consultas a las fuentes");
   if (plantilla) {
     if (plantilla.deOtro) throw new Error("La plantilla es de otro estudio");
     if (plantilla.vacia) throw new Error("La plantilla no tiene ninguna respuesta");

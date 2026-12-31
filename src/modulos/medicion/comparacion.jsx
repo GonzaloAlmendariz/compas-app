@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { cifraEnTexto, conIndicador, enLista, faltaEn, nombreIndicador } from "../../dominio/medicion/estandar.js";
+import { cifraEnTexto, esPct, conIndicador, enLista, faltaEn, nombreIndicador } from "../../dominio/medicion/estandar.js";
 import { parecido, perdidos, quienesSiguen } from "../../dominio/medicion/grupos.js";
 import { calcular, comparar, equivalencia, gruposDe } from "../../dominio/medicion/indicador.js";
 import { PASOS, seguidos } from "../../dominio/medicion/seguidos.js";
@@ -39,7 +39,7 @@ function Cambios({ e, orden, a, b, elegir }) {
           const w = conIndicador(e, x.id), i = w.indicador, falta = faltaEn(e, x), c = falta ? null : comparar(w, orden, a.id, b.id), actual = x.id === e.indicador.id;
           return <tr key={x.id} className={cx("fila", actual && "es-actual")} onClick={() => !falta && elegir(x.id)}><td><button type="button" className="fila__nombre" disabled={Boolean(falta)} title={falta || undefined} aria-pressed={actual}>{nombreIndicador(x)}</button>{(falta || c.nivel !== "comparable") && <small>{falta || NIVEL[c.nivel].nombre}</small>}</td>
             {[["antes", a], ["despues", b]].map(([k, m]) => <td key={k} className="num" data-r={m.nombre}>{c ? cifraEnTexto(i, c.total[k].cifra) : ""}</td>)}
-            <td className="num" data-r="Cambio">{!c ? "" : c.nivel === "no" ? <span className="apagado">No se calcula</span> : c.total.cambio ? <b>{signo(c.total.cambio.valor)}{i.tipo === "porcentaje" && " puntos"}</b> : "Sin dato"}</td></tr>;
+            <td className="num" data-r="Cambio">{!c ? "" : c.nivel === "no" ? <span className="apagado">No se calcula</span> : c.total.cambio ? <b>{signo(c.total.cambio.valor)}{esPct(i) && " puntos"}</b> : "Sin dato"}</td></tr>;
         })}
       </tbody></table>
     </section>
@@ -54,7 +54,7 @@ function Comparacion({ e, orden, a, b }) {
     <section className="bloque" aria-label="Comparación entre mediciones" data-ayuda="comparacion">
       <div className="bloque__titulo bloque__titulo--accion"><h2>{a.nombre} y {b.nombre.toLowerCase()}</h2><Resultado r={NIVEL[c.nivel]} /></div>
       {c.razones.length > 0 && <ul className="aviso aviso--medio aviso--lista">{c.razones.map((r) => <li key={r.texto}>{r.texto}.</li>)}</ul>}
-      <table className="tabla tabla--comparacion"><thead><tr><th scope="col">Grupo</th><th scope="col" className="num">{a.nombre}</th><th scope="col" className="num">{b.nombre}</th>{!no && <th scope="col" className="num">{es ? "Cambio, en puntos" : "Cambio"}</th>}</tr></thead>
+      <table className="tabla tabla--comparacion"><thead><tr><th scope="col">Grupo</th><th scope="col" className="num">{a.nombre}</th><th scope="col" className="num">{b.nombre}</th>{!no && <th scope="col" className="num">{esPct(e.indicador) ? "Cambio, en puntos" : "Cambio"}</th>}</tr></thead>
         <tbody>{filas.map((f) => <tr key={f.nombre}><td>{f.nombre}</td>{[[f.antes, a], [f.despues, b]].map(([x, m]) => <td key={m.id} className="num" data-r={m.nombre}><b>{pc(x.cifra)}</b><small>{es ? `${x.si} de ${x.conDato}` : contar(x.conDato, e.uno, e.varios)}</small></td>)}{!no && <td className="num" data-r="Cambio">{dif(f.cambio)}</td>}</tr>)}</tbody></table>
       {!no && c.entre && <p>El cambio de "{c.grupos[0].nombre}" y el de "{c.grupos[1].nombre}" difieren en <b>{signo(c.entre.valor)}{es && " puntos"}</b>{c.entre.minimo !== null && `, con un rango de ${signo(c.entre.minimo)} a ${signo(c.entre.maximo)} por los datos por revisar`}.</p>}
       <p className="apagado">{contar(c.enAmbas, e.uno, e.varios)} en ambas mediciones. El rango cubre los datos por revisar, no el error de muestreo. Compás no estima el efecto causal.</p>
@@ -74,7 +74,7 @@ function Seguidos({ e, orden, a, b, ir }) {
       {s.casillas.length > 0 && <table className="tabla tabla--casillas"><thead><tr><th scope="col">Grupo</th>{s.casillas.map((k) => <th key={k} scope="col" className="num">{PASOS[k]}</th>)}<th scope="col" className="num">Total</th></tr></thead>
         <tbody>{filas.map((f) => <tr key={f.nombre}><td>{f.nombre}</td>{s.casillas.map((k) => { const n = f.casos[k].length, id = `${f.nombre}|${k}`; return <td key={k} className="num" data-r={PASOS[k]}>{n ? <button type="button" className="boton boton--borde boton--compacto" aria-expanded={abierta === id} aria-label={`${f.nombre}, ${PASOS[k].toLowerCase()}: ${n}`} onClick={() => abrir(abierta === id ? "" : id)}>{n}</button> : <span className="apagado">0</span>}</td>; })}<td className="num" data-r="Total"><b>{f.total}</b></td></tr>)}</tbody></table>}
       {filas.map((f) => s.casillas.map((k) => abierta === `${f.nombre}|${k}` && f.casos[k].length > 0 && <div key={abierta} className="casos" role="region" aria-label="Casos elegidos"><p><b>{PASOS[k]}</b>, {f.nombre.toLowerCase()}</p><ul>{f.casos[k].slice(0, 60).map((c) => <li key={c}><Boton className="boton--compacto" onClick={() => ir("base", orden.registros.find((r) => r.codigo === c && r.medicion === b.id && !r.apartado).id)}>{c}</Boton></li>)}</ul>{f.casos[k].length > 60 && <p className="apagado">y {f.casos[k].length - 60} más</p>}</div>))}
-      <table className="tabla tabla--comparacion"><thead><tr><th scope="col">Registros que se cuentan</th><th scope="col" className="num">{a.nombre}</th><th scope="col" className="num">{b.nombre}</th><th scope="col" className="num">{e.indicador.tipo === "porcentaje" ? "Cambio, en puntos" : "Cambio"}</th></tr></thead><tbody>
+      <table className="tabla tabla--comparacion"><thead><tr><th scope="col">Registros que se cuentan</th><th scope="col" className="num">{a.nombre}</th><th scope="col" className="num">{b.nombre}</th><th scope="col" className="num">{esPct(e.indicador) ? "Cambio, en puntos" : "Cambio"}</th></tr></thead><tbody>
         {[[`En ambas mediciones, ${s.mismos.n}`, s.mismos.antes, s.mismos.despues], ["Todos", ...todos]].map(([n, x, y]) => <tr key={n}><td>{n}</td>{[[x, a], [y, b]].map(([z, m]) => <td key={m.id} className="num" data-r={m.nombre}><b>{pc(z.cifra)}</b><small>{z.conDato} con dato</small></td>)}<td className="num" data-r="Cambio"><b>{mueve(x, y)}</b></td></tr>)}</tbody></table>
       {!s.solo.antes.codigos.length && <p className="apagado">Todos los casos de {a.nombre.toLowerCase()} están también en {b.nombre.toLowerCase()}.</p>}
       {solos.map(([m, x]) => <p key={m.id} className="apagado">{contar(x.codigos.length, uno, varios)} solo en {m.nombre.toLowerCase()}: {x.codigos.length > 8 ? `${x.codigos.slice(0, 8).join(", ")} y ${x.codigos.length - 8} más` : enLista(x.codigos)}.{x.cifra !== null && ` Su cifra es ${pc(x.cifra)}.`}</p>)}

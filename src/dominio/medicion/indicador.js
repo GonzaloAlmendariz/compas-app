@@ -2,7 +2,7 @@
 //
 // porcentaje: cifra = suman / con dato. mínimo: si ningún registro por revisar sumara. máximo: si todos sumaran
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
-import { MEDICIONES, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { MEDICIONES, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, esPct, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { aporta, entra, limites, suma, valorDe } from "./evaluar.js";
 import { categoria, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 import { vigentes } from "./reglas.js";
@@ -46,7 +46,8 @@ function resumir(t, i) {
   }
   // Con un total negativo, el divisor menor da el extremo más lejano de cero
   const acota = !t.sinBase && t.b0 > 0;
-  return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: t.den ? finito(t.num / t.den) : null, minimo: acota ? finito(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? finito(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den] };
+  const k = esPct(i) ? 100 : 1, v = (x) => (finito(x) === null ? null : x * k);
+  return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: t.den ? v(t.num / t.den) : null, minimo: acota ? v(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? v(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den] };
 }
 const VACIO = { si: 0, conDato: 0, pendientes: 0, sinDato: 0, total: 0, cifra: null, minimo: null, maximo: null };
 /** Lo que falta en una cifra: "5 por revisar y 2 sin dato". Sin dato es lo que alguien ya decidió que no existe. */
@@ -91,7 +92,7 @@ export function avance(e, orden, m) {
 export function contraFijada(e, m) {
   const c = cambiosDesdeFijada(e), i = comoSeFijo(e);
   if (!i || !c.some((x) => x !== "pregunta")) return null;
-  const antes = { ...e, variables: e.fijada.variables, indicadores: e.fijada.indicadores, secciones: e.fijada.secciones ?? [], indicador: { ...i, uno: e.uno, varios: e.varios } };
+  const antes = { ...e, variables: e.fijada.variables, indicadores: e.fijada.indicadores, secciones: e.fijada.secciones ?? [], repeticiones: e.fijada.repeticiones ?? [], indicador: { ...i, uno: e.uno, varios: e.varios } };
   return calcular(antes, ordenar(antes), m);
 }
 
@@ -148,7 +149,7 @@ const posibles = (v) => (esNumero(v) ? [v.minimo, v.maximo] : [...v.opciones.map
  */
 export function alcance(e, orden, pendientes, repetidos) {
   const out = new Map(), codigo = identificacion(e).id;
-  const anotar = (clave, i, cifras, cifra) => { const mueve = Math.max(0, ...cifras.filter((x) => x !== null).map((x) => Math.abs(x - cifra))), parte = mueve / (i.tipo === "porcentaje" ? 100 : Math.abs(cifra) || 1); if (mueve > 0.049 && parte > (out.get(clave)?.parte ?? 0)) out.set(clave, { mueve, parte, indicador: i }); };
+  const anotar = (clave, i, cifras, cifra) => { const mueve = Math.max(0, ...cifras.filter((x) => x !== null).map((x) => Math.abs(x - cifra))), parte = mueve / (esPct(i) ? 100 : Math.abs(cifra) || 1); if (mueve > 0.049 && parte > (out.get(clave)?.parte ?? 0)) out.set(clave, { mueve, parte, indicador: i }); };
   for (const m of medicionesConDatos(e)) for (const i of e.indicadores.filter((x) => !faltaEn(e, x))) {
     const { total, con } = probador(e, orden, m.id, i), pide = necesarias(e, i); if (total.cifra === null) continue;
     for (const l of pendientes) {

@@ -1,6 +1,6 @@
 // Cambios al estándar desde el constructor: unir, retirar y ordenar variables. Funciones puras.
 import { clave, idDesde, limpio } from "../util.js";
-import { NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esNumero, origenesDe, nombreIndicador, nombreVariable, saltosDe, seccionDe, usos, variableDe } from "./estandar.js";
+import { NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esConteo, esNumero, dependeDe, nombreIndicador, nombreVariable, saltosDe, seccionDe, usos, variableDe } from "./estandar.js";
 import { enRegla } from "./reglas.js";
 
 let serie = 0;
@@ -30,8 +30,8 @@ export function conectar(e, i, id, lugar) {
 
 /** Retira una variable y todo lo que apuntaba a ella. */
 export function retirarVariable(e, id) {
-  const fuera = new Set([id, ...e.variables.filter((v) => !esConteo(v) && origenesDe(v).includes(id)).map((v) => v.id)]), x = enCondiciones(e, (c) => (fuera.has(c.v) ? null : c));
-  return { ...x, ...(e.reglas && { reglas: e.reglas.filter((r) => !enRegla(r).some((v) => fuera.has(v))) }), variables: x.variables.filter((v) => !fuera.has(v.id)), indicadores: x.indicadores.map((i) => ({ ...i, num: fuera.has(i.num) ? null : i.num, den: fuera.has(i.den) ? null : i.den })) };
+  const fuera = new Set([id, ...e.variables.filter((v) => !esConteo(v) && dependeDe(e, v).includes(id)).map((v) => v.id)]), x = enCondiciones(e, (c) => (fuera.has(c.v) ? null : c));
+  return { ...x, ...(e.repeticiones && { repeticiones: e.repeticiones.filter((r) => !fuera.has(r.veces)) }), ...(e.reglas && { reglas: e.reglas.filter((r) => !enRegla(r).some((v) => fuera.has(v))) }), variables: x.variables.filter((v) => !fuera.has(v.id)), indicadores: x.indicadores.map((i) => ({ ...i, num: fuera.has(i.num) ? null : i.num, den: fuera.has(i.den) ? null : i.den })) };
 }
 export function retirarOpcion(e, id, valorOpcion) {
   const x = enCondiciones(e, (c) => (c.v === id && c.vals ? { ...c, vals: c.vals.filter((y) => y !== valorOpcion) } : c));
@@ -70,7 +70,7 @@ const anteriores = (e, k) => e.variables.slice(0, k).filter((v) => v.clase !== "
 /** Dependencias que el orden no respeta: [la que depende, de quién]. */
 function rotas(e) {
   const lugar = new Map(e.variables.map((v, k) => [v.id, k]));
-  return e.variables.flatMap((v) => [...[...saltosDe(v), ...saltosDe(seccionDe(e, v))].map((c) => c.v), ...origenesDe(v)].filter((x) => x && lugar.get(x) >= lugar.get(v.id)).map((x) => [v.id, x]));
+  return e.variables.flatMap((v) => [...[...saltosDe(v), ...saltosDe(seccionDe(e, v))].map((c) => c.v), ...dependeDe(e, v)].filter((x) => x && lugar.get(x) >= lugar.get(v.id)).map((x) => [v.id, x]));
 }
 /** El orden nuevo, con cada sección junta, o el motivo que lo impide. */
 function probar(e, variables) {
@@ -133,6 +133,7 @@ export const indicadorNuevo = (e) => ({ id: columnaLibre([...e.indicadores, ...e
 export const columnaPara = (e, nombre) => { const usados = [...e.variables, ...e.indicadores].map((v) => v.id), id = idDesde(nombre, usados); return NOMBRE.test(id) && !RESERVADOS.test(id) ? id : idDesde(`v ${nombre}`, usados); };
 export function variableNueva(e, clase) {
   if (clase === "conteo") return { ...variableNueva(e, "texto"), clase: "calculada", op: "cuenta", cuentan: [] };
+  if (clase === "resumen") { const r = e.repeticiones[0]; return { ...variableNueva(e, "entero"), maximo: variableDe(e, r.veces).maximo, resume: { grupo: r.id, que: "cumplen", si: [] } }; }
   const n = e.variables.filter((v) => v.clase === "entero"), base = { id: idDesde("variable", [...e.variables, ...e.indicadores].map((v) => v.id)), nombre: "", clase, pregunta: "", ayuda: "" };
   return clase === "opciones" || clase === "multiple" ? { ...base, opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }] } : clase === "entero" ? { ...base, minimo: 0, maximo: 100, unidad: "", tramos: [0] } : clase === "texto" ? base : { ...base, a: n[0].id, op: "div", b: (n[1] ?? n[0]).id, unidad: "" };
 }
@@ -144,7 +145,7 @@ export function normalizarClase(e, id, clase) {
 /** Cambia el nombre de una variable y todo lo que la usa. */
 export function renombrar(e, antes, id) {
   const n = (x) => (x === antes ? id : x), x = enCondiciones(e, (c) => ({ ...c, v: n(c.v) }));
-  return { ...x, ...(x.reglas && { reglas: x.reglas.map((r) => (r.tipo === "comparar" ? { ...r, a: n(r.a), b: n(r.b) } : r)) }), variables: x.variables.map((v) => ({ ...v, id: n(v.id), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }) })), indicadores: x.indicadores.map((i) => ({ ...i, num: n(i.num), den: n(i.den) })) };
+  return { ...x, ...(x.repeticiones && { repeticiones: x.repeticiones.map((r) => ({ ...r, veces: n(r.veces) })) }), ...(x.reglas && { reglas: x.reglas.map((r) => (r.tipo === "comparar" ? { ...r, a: n(r.a), b: n(r.b) } : r)) }), variables: x.variables.map((v) => ({ ...v, id: n(v.id), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }) })), indicadores: x.indicadores.map((i) => ({ ...i, num: n(i.num), den: n(i.den) })) };
 }
 /** Cambia el nombre en Kobo de una opción y las condiciones que la piden. */
 export const renombrarOpcion = (e, variable, antes, valor) => enCondiciones(e, (c) => (c.v === variable && c.vals ? { ...c, vals: c.vals.map((y) => (y === antes ? valor : y)) } : c));

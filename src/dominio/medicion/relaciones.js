@@ -1,6 +1,6 @@
 // Qué se muestra del mapa cuando se busca algo o se pide ver solo lo relacionado con lo elegido. Función pura.
 import { clave } from "../util.js";
-import { necesarias, nombreIndicador, nombreVariable, origenesDe, saltosDe, seccionDe, variablesDe } from "./estandar.js";
+import { necesarias, nombreIndicador, nombreVariable, dependeDe, saltosDe, seccionDe, variablesDe } from "./estandar.js";
 
 /** Un indicador trae sus variables y las que hacen falta para conocerlas. Una variable trae los indicadores que la usan y las variables con que se relaciona. */
 function alrededor(e, variables, indicadores) {
@@ -9,7 +9,7 @@ function alrededor(e, variables, indicadores) {
   for (const id of variables) {
     for (const x of e.indicadores) if (variablesDe(x).includes(id)) i.add(x.id);
     for (const x of e.variables) {
-      const de = [...origenesDe(x), ...saltosDe(x).map((c) => c.v), ...saltosDe(seccionDe(e, x)).map((c) => c.v)];
+      const de = [...dependeDe(e, x), ...saltosDe(x).map((c) => c.v), ...saltosDe(seccionDe(e, x)).map((c) => c.v)];
       if (x.id === id) de.forEach((y) => v.add(y)); else if (de.includes(id)) v.add(x.id);
     }
   }

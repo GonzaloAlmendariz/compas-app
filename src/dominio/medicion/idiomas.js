@@ -6,6 +6,7 @@
 import { clave, limpio } from "../util.js";
 import { enFormulario, nombreVariable, seccionDe } from "./estandar.js";
 import { controlesDe } from "./control.js";
+import { enUso } from "./repeticiones.js";
 import { mensajeDe, vigentes } from "./reglas.js";
 
 export const PRINCIPAL = "Español (es)";
@@ -26,16 +27,21 @@ export function traducir(x, l, campo, texto, de) {
 export function textosDe(e) {
   const out = [], vistas = new Set(), en = (lista, id, f) => (y) => ({ ...y, [lista]: y[lista].map((z) => (z.id === id ? f(z) : z)) });
   const anadir = (id, lugar, texto, x, campo, donde) => limpio(texto) && out.push({ id, lugar, texto: limpio(texto), x, campo, poner: (y, l, t, de = limpio(texto)) => donde((z) => traducir(z, l, campo, t, de))(y) });
-  const deControl = (al) => { for (const c of controlesDe(e, al)) { for (const [campo, lugar] of [["pregunta", "Dato de control"], ["ayuda", "Ayuda de un dato de control"]]) anadir(`${c.id}/${campo}`, lugar, c[campo], c, campo, (f) => en("control", c.id, f));
+  const dentroDe = (r, id, f) => en("repeticiones", r.id, (z) => ({ ...z, preguntas: z.preguntas.map((w) => (w.id === id ? f(w) : w)) }));
+  const deRepeticion = (r) => { anadir(`${r.id}/uno`, "Lo que se repite", r.uno, r, "uno", (f) => en("repeticiones", r.id, f));
+    for (const p of r.preguntas) { for (const [campo, lugar] of [["pregunta", `Pregunta por cada ${limpio(r.uno)}`], ["ayuda", `Ayuda de "${nombreVariable(p)}"`]]) anadir(`${p.id}/${campo}`, lugar, p[campo], p, campo, (f) => dentroDe(r, p.id, f));
+      for (const o of p.opciones ?? []) anadir(`${p.id}/${o.valor}`, `Opción de "${nombreVariable(p)}"`, o.rotulo, o, "rotulo", (f) => dentroDe(r, p.id, (z) => ({ ...z, opciones: z.opciones.map((w) => (w.valor === o.valor ? f(w) : w)) }))); } };
+  const repite = enUso(e), deControl = (al) => { for (const c of controlesDe(e, al)) { for (const [campo, lugar] of [["pregunta", "Dato de control"], ["ayuda", "Ayuda de un dato de control"]]) anadir(`${c.id}/${campo}`, lugar, c[campo], c, campo, (f) => en("control", c.id, f));
     for (const o of c.opciones ?? []) anadir(`${c.id}/${o.valor}`, "Opción del consentimiento", o.rotulo, o, "rotulo", (f) => en("control", c.id, (z) => ({ ...z, opciones: z.opciones.map((w) => (w.valor === o.valor ? f(w) : w)) }))); } };
   deControl("inicio");
   for (const v of enFormulario(e)) {
     const s = seccionDe(e, v), n = nombreVariable(v);
     if (s && !vistas.has(s)) { vistas.add(s); anadir(`${s.id}/seccion`, "Sección", s.nombre, s, "nombre", (f) => en("secciones", s.id, f)); }
-    if (v.clase === "calculada") continue;
+    if (v.clase === "calculada" || v.resume) continue;
     anadir(`${v.id}/pregunta`, "Pregunta", v.pregunta, v, "pregunta", (f) => en("variables", v.id, f));
     anadir(`${v.id}/ayuda`, `Ayuda de "${n}"`, v.ayuda, v, "ayuda", (f) => en("variables", v.id, f));
     for (const o of v.opciones ?? []) anadir(`${v.id}/${o.valor}`, `Opción de "${n}"`, o.rotulo, o, "rotulo", (f) => en("variables", v.id, (z) => ({ ...z, opciones: z.opciones.map((w) => (w.valor === o.valor ? f(w) : w)) })));
+    repite.filter((r) => r.veces === v.id).forEach(deRepeticion);
   }
   deControl("final");
   for (const r of vigentes(e)) anadir(`${r.id}/mensaje`, "Mensaje de una regla", mensajeDe(e, r), r, "mensaje", (f) => en("reglas", r.id, f));
@@ -57,7 +63,7 @@ export function enIdioma(e, l) {
   if (!l || !idiomasDe(e).some((x) => x.codigo === l)) return e;
   const con = (x, ...campos) => ({ ...x, ...Object.fromEntries(campos.map((c) => [c, limpio(x.idiomas?.[l]?.[c]?.texto) || x[c]])) });
   const pregunta = (v) => ({ ...con(v, "pregunta", "ayuda"), ...(v.opciones && { opciones: v.opciones.map((o) => con(o, "rotulo")) }) });
-  return { ...e, variables: e.variables.map(pregunta), ...(e.control && { control: e.control.map(pregunta) }),
+  return { ...e, variables: e.variables.map(pregunta), ...(e.control && { control: e.control.map(pregunta) }), ...(e.repeticiones && { repeticiones: e.repeticiones.map((r) => ({ ...con(r, "uno"), preguntas: r.preguntas.map(pregunta) })) }),
     ...(e.secciones && { secciones: e.secciones.map((s) => con(s, "nombre")) }), ...(e.reglas && { reglas: e.reglas.map((r) => con(r, "mensaje")) }) };
 }
 
@@ -94,5 +100,5 @@ export function traerTextos(e, filas) {
 export function retirarIdioma(e, l) {
   const sin = (x) => { if (!x.idiomas) return x; const { idiomas: { [l]: _, ...otros }, ...y } = x; return Object.keys(otros).length ? { ...y, idiomas: otros } : y; };
   const pregunta = (v) => ({ ...sin(v), ...(v.opciones && { opciones: v.opciones.map(sin) }) });
-  return { ...e, idiomas: idiomasDe(e).filter((x) => x.codigo !== l), variables: e.variables.map(pregunta), ...(e.control && { control: e.control.map(pregunta) }), ...(e.secciones && { secciones: e.secciones.map(sin) }), ...(e.reglas && { reglas: e.reglas.map(sin) }) };
+  return { ...e, idiomas: idiomasDe(e).filter((x) => x.codigo !== l), variables: e.variables.map(pregunta), ...(e.control && { control: e.control.map(pregunta) }), ...(e.repeticiones && { repeticiones: e.repeticiones.map((r) => ({ ...sin(r), preguntas: r.preguntas.map(pregunta) })) }), ...(e.secciones && { secciones: e.secciones.map(sin) }), ...(e.reglas && { reglas: e.reglas.map(sin) }) };
 }

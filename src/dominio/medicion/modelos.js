@@ -8,7 +8,8 @@ const SN = ["Sí", "No"], opcion = (rotulos) => { const u = []; return rotulos.m
 const una = (id, nombre, pregunta, rotulos = SN, ayuda = "") => ({ id, clase: "opciones", nombre, pregunta, ayuda, opciones: opcion(rotulos) });
 const numero = (id, nombre, pregunta, minimo, maximo, unidad, ayuda = "") => ({ id, clase: "entero", nombre, pregunta, ayuda, minimo, maximo, unidad, tramos: [minimo] });
 const divide = (id, nombre, a, b, unidad) => ({ id, clase: "calculada", nombre, pregunta: "", ayuda: "", a, op: "div", b, unidad });
-const PRACTICAS = [["compost", "Compost", "¿Prepara compost o abono orgánico?"], ["rotacion", "Rotación de cultivos", "¿Rota sus cultivos de una campaña a otra?"], ["cobertura", "Cobertura del suelo", "¿Cubre el suelo con rastrojo o plantas?"], ["riego_eficiente", "Riego por goteo o aspersión", "¿Riega por goteo o por aspersión?"], ["registro_gastos", "Registro de gastos", "¿Anota los gastos de su producción?"]];
+const resumen = (id, nombre, si, maximo) => ({ ...numero(id, nombre, "", 0, maximo, "niños"), resume: { que: "cumplen", si } });
+const PRACTICAS = [["compost", "Compost", "¿Prepara compost o abono orgánico?"], ["rotacion", "Rotación de cultivos", "¿Rota sus cultivos de un año a otro?"], ["cobertura", "Cobertura del suelo", "¿Cubre el suelo con rastrojo o plantas?"], ["riego_eficiente", "Riego por goteo o aspersión", "¿Riega por goteo o por aspersión?"], ["registro_gastos", "Registro de gastos", "¿Anota los gastos de su producción?"]];
 
 /** nombre y detalle se muestran al elegir. hacer(registros en plural, con mayúscula) → { indicador: { nombre, tipo, ... }, variables }. Una condición es [variable, respuestas] o [variable, signo, número]. */
 export const MODELOS = [
@@ -24,23 +25,28 @@ export const MODELOS = [
   { id: "persona", nombre: "Una cantidad entre otra, en cada registro", detalle: "Hogares con 3 personas o más por dormitorio", hacer: (V) => ({ indicador: { nombre: `${V} con 3 personas o más por dormitorio`, tipo: "porcentaje", sentido: "baja", cond: [["personas_dormitorio", ">=", 3]] },
     variables: [numero("personas", "Personas en el hogar", "¿Cuántas personas viven en el hogar?", 1, 25, "personas"), numero("dormitorios", "Dormitorios", "¿Cuántos ambientes usan solo para dormir?", 1, 15, "dormitorios"), divide("personas_dormitorio", "Personas por dormitorio", "personas", "dormitorios", "personas")] }) },
   { id: "razon", nombre: "Un total entre otro total", detalle: "Rendimiento: kilos cosechados por hectárea", hacer: () => ({ indicador: { nombre: "Rendimiento por hectárea", tipo: "razon", num: "cosecha", den: "hectareas" },
-    variables: [numero("cosecha", "Cosecha", "¿Cuántos kilos cosechó en la última campaña?", 0, 200000, "kilos"), { ...numero("hectareas", "Superficie sembrada", "¿Cuántas hectáreas sembró en esa campaña?", 0, 500, "hectáreas"), decimales: true }] }) },
+    variables: [numero("cosecha", "Cosecha", "¿Cuántos kilos obtuvo en la última cosecha?", 0, 200000, "kilos"), { ...numero("hectareas", "Superficie sembrada", "¿Cuántas hectáreas sembró para esa cosecha?", 0, 500, "hectáreas"), decimales: true }] }) },
+  { id: "integrantes", nombre: "Porcentaje de personas", detalle: "Niños que asisten a la escuela, de todos los hogares", hacer: () => ({ indicador: { nombre: "Niños de 6 a 16 años que asisten a la escuela", tipo: "razon", pct: true, num: "ninos_asisten", den: "ninos_edad" },
+    variables: [numero("integrantes_hogar", "Integrantes del hogar", "¿Cuántas personas viven en el hogar?", 1, 25, "personas"), resumen("ninos_edad", "Niños de 6 a 16 años", [["edad", ">=", 6], ["edad", "<=", 16]], 25), resumen("ninos_asisten", "Niños que asisten", [["edad", ">=", 6], ["edad", "<=", 16], ["asiste", ["Sí"]]], 25)],
+    repeticion: { id: "integrantes", uno: "integrante", varios: "integrantes", veces: "integrantes_hogar", preguntas: [numero("edad", "Edad", "¿Qué edad tiene, en años cumplidos?", 0, 110, "años"), una("asiste", "Asiste a la escuela", "¿Asiste a la escuela este año?")] } }) },
 ];
 
 /** Añade un modelo. Si el estudio ya tiene una variable igual, se usa esa. { cambio: { variables, indicadores }, id, nuevas } */
 export function conModelo(e, modelo) {
-  const m = MODELOS.find((x) => x.id === modelo).hacer(e.varios.replace(/^./, (x) => x.toUpperCase()) || "Registros"), usados = [...e.variables, ...e.indicadores, ...(e.control ?? [])].map((x) => x.id), cual = {}, nuevas = [];
+  const m = MODELOS.find((x) => x.id === modelo).hacer(e.varios.replace(/^./, (x) => x.toUpperCase()) || "Registros"), usados = [...e.variables, ...e.indicadores, ...(e.control ?? []), ...(e.repeticiones ?? []).flatMap((r) => [r, ...r.preguntas])].map((x) => x.id), cual = {}, nuevas = [], p = m.repeticion, repite = p && { ...p, id: idDesde(p.id, usados), preguntas: p.preguntas.map(({ tramos: _, ...q }) => ({ ...q, id: idDesde(q.id, usados) })) };
+  if (repite) { usados.push(repite.id, ...repite.preguntas.map((q) => q.id)); p.preguntas.forEach((q, k) => { cual[q.id] = repite.preguntas[k]; }); }
   const rotulos = (v) => v.opciones?.map((o) => o.rotulo).join("|");
   for (const v of m.variables) {
     const ya = variableDe(e, v.id);
-    if (ya && ya.clase === v.clase && rotulos(ya) === rotulos(v) && ya.pregunta === v.pregunta && v.clase !== "calculada") { cual[v.id] = ya; continue; }
+    if (ya && ya.clase === v.clase && rotulos(ya) === rotulos(v) && ya.pregunta === v.pregunta && v.clase !== "calculada" && !v.resume) { cual[v.id] = ya; continue; }
     const id = usados.includes(v.id) ? idDesde(v.id, usados) : v.id; usados.push(id);
     cual[v.id] = { ...v, id, ...(v.clase === "calculada" && { a: cual[v.a].id, b: cual[v.b].id }) };
     if (v.si) { const { id: _, ...c } = condicion(cual, v.si); cual[v.id].si = c; }
+    if (v.resume) cual[v.id].resume = { grupo: repite.id, que: v.resume.que, si: v.resume.si.map((c) => condicion(cual, c)) };
     nuevas.push(cual[v.id]);
   }
   const i = m.indicador, id = columnaLibre(usados), de = (x) => (x ? cual[x].id : null);
-  return { id, nuevas: nuevas.length, cambio: { variables: [...e.variables, ...nuevas], indicadores: [...e.indicadores, { origen: "Equipo técnico", meta: null, une: "todas", ...i, id, cond: (i.cond ?? []).map((c) => condicion(cual, c)), base: (i.base ?? []).map((c) => condicion(cual, c)), num: de(i.num), den: de(i.den) }] } };
+  return { id, nuevas: nuevas.length, cambio: { ...(repite && { repeticiones: [...(e.repeticiones ?? []), { ...repite, veces: cual[p.veces].id }] }), variables: [...e.variables, ...nuevas], indicadores: [...e.indicadores, { origen: "Equipo técnico", meta: null, une: "todas", ...i, id, cond: (i.cond ?? []).map((c) => condicion(cual, c)), base: (i.base ?? []).map((c) => condicion(cual, c)), num: de(i.num), den: de(i.den) }] } };
 }
 function condicion(cual, [id, x, n]) {
   const v = cual[id], c = condicionNueva(v);

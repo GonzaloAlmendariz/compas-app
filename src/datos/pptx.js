@@ -93,7 +93,7 @@ function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
     l.caja(0, 0, 384, AL, C.marca); const largo = m.indicador.length;
     l.texto(48, 48, 292, 220, [[[m.indicador, largo > 90 ? 22 : largo > 50 ? 27 : 34, "FFFFFF", 1]]], { titulo: 1 });
     const n = redondear(u.cifra, 1).toFixed(1);
-    l.texto(48, 300, 292, 180, [[[u.nombre, 19, C.sobreMarca]], [[n, n.length > 5 ? 58 : 84, "FFFFFF", 1], ...(m.es ? [[" %", 42, "FFFFFF", 1]] : [])], ...(m.clase === "promedio" && m.unidad ? [[[m.unidad, 19, C.sobreMarca]]] : []), [[base(u), 19, C.sobreMarca]]]);
+    l.texto(48, 300, 292, 180, [[[u.nombre, 19, C.sobreMarca]], [[n, n.length > 5 ? 58 : 84, "FFFFFF", 1], ...(m.pct ? [[" %", 42, "FFFFFF", 1]] : [])], ...(m.clase === "promedio" && m.unidad ? [[[m.unidad, 19, C.sobreMarca]]] : []), [[base(u), 19, C.sobreMarca]]]);
     const dato = (x, t, v, n) => l.texto(x, 566, 144, 96, [[[t, 18, C.sobreMarca]], [[v, v.length > 8 ? 20 : 31, "FFFFFF", 1]], [[n, 17, C.sobreMarca]]]);
     if (m.dos) dato(48, a.nombre, m.pc(a.cifra), m.base(a));
     if (m.meta !== null) dato(m.dos ? 204 : 48, "Meta", m.metaTexto, m.estadoMeta);
@@ -113,7 +113,7 @@ function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
   }
   if (!m.cruces.length && m.mediciones.length < 3 && (M.varias || !m.preguntas.length)) { const l = nueva(); panel(l); l.texto(440, 96, 784, 420, [...m.oraciones, m.cuenta].map((x) => [[x, 26, C.tinta]]), { tras: 16 }); pie(l, 440, baseTexto); }
   if (M.varias) return;
-  if (m.grupos) { const l = nueva(); titulo(l, "Comparación entre grupos"); l.tabla(64, 150, [380, 210, 210, 172, 180], [["Grupo", ...nombres, m.es ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)], 68); if (textoGrupos(m)) l.texto(64, 150 + 68 * (m.grupos.filas.length + 1) + 28, AN - 128, 120, [[[textoGrupos(m), 18, C.tinta2]]]); pie(l, 64, baseTexto); }
+  if (m.grupos) { const l = nueva(); titulo(l, "Comparación entre grupos"); l.tabla(64, 150, [380, 210, 210, 172, 180], [["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)], 68); if (textoGrupos(m)) l.texto(64, 150 + 68 * (m.grupos.filas.length + 1) + 28, AN - 128, 120, [[[textoGrupos(m), 18, C.tinta2]]]); pie(l, 64, baseTexto); }
   for (const q of m.preguntas) { const { g, lamina } = graficoPregunta(q, 16), alto = Math.min(440, lamina), d = nueva(); titulo(d, q.pregunta); d.grafico(56, 140, AN - 112, alto, g, q.distribucion.map((x) => `${x.nombre}: ${x.partes.map((y) => `${y.rotulo}, ${pc(y.pct)}`).join("; ")}`).join(". ")); d.texto(64, 170 + alto, AN - 128, 60, [[[`Suman al indicador: ${q.distribucion[0].partes.filter((x) => x.suma).map((x) => x.rotulo).join(", ")}.`, 18, C.tinta2]]]); pie(d, 64, baseTexto); }
 }
 

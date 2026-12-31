@@ -63,6 +63,9 @@ export function revisarEstudio(x) {
   if (e.indicadores.some((i) => !Array.isArray(i.cond) || !Array.isArray(i.base) || [...i.cond, ...i.base].some((c) => !ids.has(c.v)) || [i.num, i.den].some((v) => v && !ids.has(v)))) throw new Error("El estudio tiene un indicador incompleto");
   if (e.reglas !== undefined && (!Array.isArray(e.reglas) || e.reglas.some((r) => !r?.id || !(r.tipo in { comparar: 1, implica: 1 }) || enRegla(r).some((v) => v && !ids.has(v))))) throw new Error("El estudio tiene una regla incompleta");
   if (e.control !== undefined && (!Array.isArray(e.control) || e.control.some((c) => !c?.id || !(c.clase in CONTROLES)))) throw new Error("El estudio tiene un dato de control incompleto");
+  const repeticiones = e.repeticiones ?? [], deGrupo = (v) => repeticiones.find((r) => r.id === v.resume.grupo)?.preguntas.map((p) => p.id);
+  if (!Array.isArray(repeticiones) || repeticiones.some((r) => !r?.id || !ids.has(r.veces) || !Array.isArray(r.preguntas) || r.preguntas.some((p) => !p?.id || (p.clase !== "entero" && !Array.isArray(p.opciones))))
+    || e.variables.some((v) => v.resume && (!deGrupo(v) || (v.resume.que === "suma" ? v.resume.de && !deGrupo(v).includes(v.resume.de) : !Array.isArray(v.resume.si) || v.resume.si.some((c) => !deGrupo(v).includes(c.v)))))) throw new Error("El estudio tiene un grupo repetido incompleto");
   if (e.idiomas !== undefined && (!Array.isArray(e.idiomas) || e.idiomas.some((l) => !l?.codigo || !l.nombre))) throw new Error("El estudio tiene un idioma incompleto");
   if (e.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !objeto(f.preguntas) || !objeto(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
   return e;

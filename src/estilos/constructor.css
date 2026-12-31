@@ -109,3 +109,10 @@
 .control h4 { margin: var(--e-3) 0 var(--e-2); font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); } .control__fila { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); } .control__cabeza { display: flex; align-items: center; gap: var(--e-1); } .control__cabeza b { flex: 1; font-weight: 600; } .control__cabeza > svg { color: var(--tinta-3); margin-right: 4px; }
 .mapa__barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-5); margin-bottom: var(--e-4); padding-left: var(--e-7); } .mapa__nada { padding-left: var(--e-7); color: var(--tinta-2); }
 @media (max-width: 760px) { .mapa__barra, .mapa__nada { padding-left: 14px; } }
+
+/* Preguntas que se repiten por cada integrante, parcela o compra */
+.repite { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); margin: 0 var(--e-3) var(--e-3); padding: var(--e-3); background: var(--superficie-2); border-radius: var(--r-2); }
+.repite > p { margin: 0; } .repite > ul { display: grid; gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+.repite__cabeza, .repite__fila { display: flex; align-items: flex-end; gap: var(--e-2); } :is(.repite__cabeza, .repite__fila) > .campo { flex: 1; min-width: 0; } :is(.repite__cabeza, .repite__fila) > svg { flex: none; margin-bottom: 10px; color: var(--tinta-3); }
+.repite__pregunta { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); padding: var(--e-3); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); } .repite__pregunta.reactivo--suelto { background: none; border-style: dashed; border-color: var(--linea-control); } .repite__pregunta p { margin: 0; }
+.telefono__repite { display: grid; gap: var(--e-3); padding: var(--e-3); background: var(--superficie-2); border-radius: var(--r-3); } .telefono__repite h5 { margin: 0; font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); }

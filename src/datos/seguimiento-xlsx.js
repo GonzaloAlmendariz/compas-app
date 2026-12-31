@@ -6,13 +6,13 @@ const L = (i) => String.fromCharCode(65 + i);
 
 /** @param M objeto de informe() @returns hojas para escribirXlsx */
 export function hojasDeSeguimiento(M) {
-  const ms = M.indicadores, cambio = ms.every((m) => m.es) ? "Cambio, en puntos" : "Cambio", mediciones = MEDICIONES.filter((x) => ms.some((m) => m.mediciones.some((y) => y.id === x.id))), dos = mediciones.length > 1;
+  const ms = M.indicadores, cambio = ms.every((m) => m.pct) ? "Cambio, en puntos" : "Cambio", mediciones = MEDICIONES.filter((x) => ms.some((m) => m.mediciones.some((y) => y.id === x.id))), dos = mediciones.length > 1;
   const cab = ["Indicador", "Unidad", "Cruce", "Categoría", ...mediciones.flatMap((x) => [x.nombre, `Base, ${x.nombre.toLowerCase()}`]), ...(dos ? [cambio] : []), "Meta", "Porcentaje de la meta", ...(dos ? ["Avance hacia la meta"] : []), "Por revisar", "Sin dato", "Cifra mínima", "Cifra máxima", ...(dos ? ["Comparación"] : []), "Motivo de la diferencia"];
   const META = cab.indexOf("Meta"), col = (id) => 4 + 2 * mediciones.findIndex((x) => x.id === id), filas = [cab.map((v) => ({ v, estilo: "cabeza" }))];
   /** valores: un resultado por medición del indicador, en su orden */
   const fila = (m, cruce, nombre, valores) => {
     const n = filas.length + 1, total = !cruce, num = total ? "decimalFuerte" : "decimal", txt = total ? "fuerte" : "texto", c = (i) => `${L(i)}${n}`;
-    const x = valores[0], u = valores.at(-1), A = col(m.primera.id), B = col(m.ultima.id), unidad = m.es ? `Porcentaje de ${m.varios}` : m.unidad, hay = m.dos && x.cifra !== null && u.cifra !== null && m.cambio !== null, conMeta = total && m.meta !== null && m.meta > 0 && u.cifra !== null;
+    const x = valores[0], u = valores.at(-1), A = col(m.primera.id), B = col(m.ultima.id), unidad = m.es ? `Porcentaje de ${m.varios}` : m.pct ? "Porcentaje" : m.unidad, hay = m.dos && x.cifra !== null && u.cifra !== null && m.cambio !== null, conMeta = total && m.meta !== null && m.meta > 0 && u.cifra !== null;
     filas.push([{ v: m.indicador, estilo: txt }, { v: unidad, estilo: txt }, { v: cruce || "Total", estilo: txt }, { v: nombre, estilo: txt },
       ...mediciones.flatMap((q) => { const k = m.mediciones.findIndex((y) => y.id === q.id), y = valores[k]; return [{ v: y?.cifra ?? null, estilo: total && q.id === m.ultima.id ? "marca" : num }, { v: y?.conDato ?? null, estilo: txt }]; }),
       ...(dos ? [hay ? { f: `${c(B)}-${c(A)}`, v: u.cifra - x.cifra, estilo: num } : { v: m.comparacion?.nivel === "no" ? "No comparable" : "", estilo: txt }] : []),

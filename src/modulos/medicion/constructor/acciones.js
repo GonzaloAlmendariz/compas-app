@@ -1,7 +1,8 @@
 // Lo que se puede hacer con el estándar desde el mapa, la frase y el formulario. Todo cambio se puede deshacer.
 import { useCallback, useState } from "react";
 import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
-import { bloqueada, cambiarOpcion, conSaltos, esConteo, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { cambiarInterior, nombrarPregunta, nombreRepeticion, preguntaNueva, repeticionDe, repeticionNueva, repeticionesDe, resumenesDe } from "../../../dominio/medicion/repeticiones.js";
+import { bloqueada, cambiarOpcion, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { conModelo } from "../../../dominio/medicion/modelos.js";
 import { idDesde } from "../../../dominio/util.js";
@@ -18,9 +19,23 @@ export function useAcciones(e, elegir) {
   return {
     abrir, yaAbierta, elegir, cambiar: cambiarEstudio,
     indicador: (id, c, junto = `${Object.keys(c)[0]}:${id}`) => enIndicador(id, (i) => ({ ...i, ...c }), "", junto),
+    tipoDeCuenta: (id, tipo) => enIndicador(id, (i) => conTipo(i, tipo), "", `tipo:${id}`),
+    abrirEn: ponerAbrir,
+    /** Preguntas por cada integrante, parcela o compra, según un número que ya se pregunta. */
+    repetir: (veces) => { const r = repeticionNueva(e, veces); cambiarEstudio((x) => ({ repeticiones: [...repeticionesDe(x), r] }), "Grupo repetido añadido"); elegir(null); ponerAbrir(`repite:${r.id}`); if (location.hash !== "#estandar-formulario") location.hash = "#estandar-formulario"; },
+    repeticion: (id, c, junto) => cambiarEstudio((x) => ({ repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, ...c } : r)) }), "", junto),
+    retirarRepeticion: (r) => { elegir(null); cambiarEstudio((x) => { const y = resumenesDe(x, r.id).reduce((z, v) => retirarVariable(z, v.id), x); return { ...y, repeticiones: y.repeticiones.filter((z) => z.id !== r.id) }; }, `Preguntas por cada ${nombreRepeticion(r)} retiradas`); },
+    nuevaRepetida: (id, clase) => { const p = preguntaNueva(e, clase); cambiarEstudio((x) => ({ repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: [...r.preguntas, p] } : r)) }), "Pregunta añadida"); ponerAbrir(`repetida:${p.id}`); },
+    repetida: (id, p, c) => cambiarEstudio((x) => ({ repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: r.preguntas.map((y) => (y.id === p ? { ...y, ...c } : y)) } : r)) }), "", `${Object.keys(c)[0]}:${id}:${p}`),
+    nombrarRepetida: (r, p) => { if (/^dato(_\d+)?$/.test(p) && r.preguntas.find((y) => y.id === p)?.nombre.trim()) cambiarEstudio((x) => nombrarPregunta(x, repeticionDe(x, r.id), p), "", `nombre:${r.id}:${p}`); },
+    retirarRepetida: (id, p) => cambiarEstudio((x) => cambiarInterior(x, id, (y) => retirarVariable(y, p.id)), `"${nombreVariable(p)}" retirada`),
+    opcionesRepetidas: (id, p, textos) => cambiarEstudio((x) => cambiarInterior(x, id, (y) => opcionesDesdeLista(y, p, textos)), "Opciones cambiadas"),
+    /** Una variable del registro que sale de lo repetido. Va después de la pregunta que dice cuántas veces, en su misma sección. */
+    nuevoResumen: (id) => { const r = repeticionDe(e, id), v = { ...variableNueva({ ...e, repeticiones: [r] }, "resumen"), seccion: variableDe(e, r.veces).seccion ?? null }; cambiarEstudio((x) => { const k = x.variables.findLastIndex((y) => y.id === r.veces || y.resume?.grupo === id); return { variables: x.variables.toSpliced(k + 1, 0, v) }; }, "Resumen añadido"); elegir({ tipo: "v", id: v.id }); ponerAbrir(`variable:${v.id}`); },
     condicion: (id, en, c) => enIndicador(id, (i) => ({ ...i, [en]: i[en].map((x) => (x.id === c.id ? c : x)) }), "", `c:${c.id}`),
     quitar: (id, en, c) => enIndicador(id, (i) => { const x = i[en].filter((y) => y.id !== c); return { ...i, [en]: x, ...(en === "cond" && i.une === "minimo" && { cuantas: Math.max(1, Math.min(i.cuantas, x.length)) }) }; }, "Condición retirada"),
-    variable: (id, c, junto) => enVariable(id, (v) => ({ ...v, ...c }), "", junto),
+    /** El tope de un número también es el de los resúmenes que cuentan hasta él. */
+    variable: (id, c, junto) => cambiarEstudio((x) => { const antes = variableDe(x, id).maximo, deEl = (v) => c.maximo !== undefined && v.resume?.que === "cumplen" && v.maximo === antes && vecesDe(x, v)?.id === id; return { variables: x.variables.map((v) => (v.id === id ? { ...v, ...c } : deEl(v) ? { ...v, maximo: c.maximo } : v)) }; }, "", junto),
     /** Une una variable a un indicador y abre su respuesta, que es lo que falta decidir. */
     conectar: (v, id, lugar, donde) => {
       const i = e.indicadores.find((x) => x.id === id), r = conectar(e, i, v, lugar);

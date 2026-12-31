@@ -13,5 +13,5 @@ test("modelos: cada uno queda sin errores y con su cuenta en palabras", () => {
 test("modelos: el mismo dos veces usa las variables que ya están; con otra pregunta, crea una propia", () => {
   const uno = { ...vacio(), ...conModelo(vacio(), "condicion").cambio }, r = conModelo(uno, "condicion"); assert.deepEqual([r.nuevas, r.cambio.variables.length, r.cambio.indicadores.length], [0, 2, 2]);
   const otra = { ...uno, variables: uno.variables.map((v) => (v.id === "satisfaccion" ? { ...v, pregunta: "¿Le gustó?" } : v)) }, x = conModelo(otra, "condicion"); assert.deepEqual([x.nuevas, x.cambio.indicadores[1].cond[0].v], [1, "satisfaccion_2"]);
-  let e = vacio(); for (const m of MODELOS) e = { ...e, ...conModelo(e, m.id).cambio }; assert.deepEqual(validarEstandar(e), []); assert.equal(new Set(e.indicadores.map((i) => i.id)).size, 7);
+  let e = vacio(); for (const m of MODELOS) e = { ...e, ...conModelo(e, m.id).cambio }; assert.deepEqual(validarEstandar(e), []); assert.equal(new Set(e.indicadores.map((i) => i.id)).size, MODELOS.length);
 });
