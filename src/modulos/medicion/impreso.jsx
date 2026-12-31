@@ -1,5 +1,6 @@
 // Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
 import { NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_INICIO, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
+import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "../../datos/panorama.js";
 import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta, notaPregunta } from "../../datos/ooxml.js";
 import { TEXTOS } from "../../dominio/medicion/informe.js";
@@ -9,9 +10,9 @@ import estilos from "./impreso.css";
 
 export const Texto = ({ t, id, nombre = TEXTOS.find((x) => x.id === id).nombre.toLowerCase() }) => (t ? t.split(/\n+/).map((x, i) => <p key={i}>{x}</p>) : <p><span className="pendiente">[Pendiente: {nombre}]</span></p>);
 /** filas: textos, la primera es la cabecera. Lo que va después de un salto de línea es detalle de la celda. */
-export function Tabla({ filas: [cab, ...filas], lineas, anchos }) {
+export function Tabla({ filas: [cab, ...filas], lineas, anchos, fondo }) {
   const celda = (t) => { const [a, ...b] = String(t).split("\n"); return <>{a}{b.map((x, i) => (lineas ? <div key={i}>{x}</div> : <span key={i}>{x}</span>))}</>; };
-  return <div className="impreso__tabla"><table style={anchos && { tableLayout: "fixed" }}>{anchos && <colgroup>{anchos.map((x, i) => <col key={i} style={{ width: `${x}%` }} />)}</colgroup>}{cab && <thead><tr>{cab.map((c, i) => <th key={i} scope="col">{celda(c)}</th>)}</tr></thead>}<tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => (k ? <td key={k}>{celda(c)}</td> : <th key={k} scope="row">{celda(c)}</th>))}</tr>)}</tbody></table></div>;
+  return <div className="impreso__tabla"><table style={anchos && { tableLayout: "fixed" }}>{anchos && <colgroup>{anchos.map((x, i) => <col key={i} style={{ width: `${x}%` }} />)}</colgroup>}{cab && <thead><tr>{cab.map((c, i) => <th key={i} scope="col">{celda(c)}</th>)}</tr></thead>}<tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => (k ? <td key={k} style={fondo && { background: fondo(i + 1, k) && tinte(fondo(i + 1, k)), paddingLeft: 8 }}>{celda(c)}</td> : <th key={k} scope="row">{celda(c)}</th>))}</tr>)}</tbody></table></div>;
 }
 export const Lista = ({ de }) => <ul>{de.map((x) => <li key={x}>{x}</li>)}</ul>;
 export const Figura = ({ texto, ...g }) => <figure role="img" aria-label={texto}><div aria-hidden="true"><Grafico {...g} /></div></figure>;
@@ -55,6 +56,7 @@ export function Impreso({ m, hoy }) {
         <h4>Fuentes</h4><Tabla filas={filasDeFuentes(m)} />{m.uniones && <p className="nota">{m.uniones}</p>}
         {m.porRecibir.length > 0 && <><h4>Fuentes por recibir</h4><Tabla filas={[["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])]} /></>}
         <h4>Muestra y trabajo de campo</h4><Texto t={t.campo} id="campo" /></section>
+      {m.panorama.map((P) => <section key={P.id} className="pagina"><h3>{tituloDePanorama(P)}</h3>{tablasDePanorama(P).map((x, i) => <Tabla key={i} filas={x.filas} fondo={x.fondo} />)}<p className="nota">{notaDePanorama(P)}</p></section>)}
       {m.inicio && <GruposAlInicio m={m} />}
       {L.map((x) => <DelIndicador key={x.id} m={x} varias={m.varias} />)}
       <section className="pagina"><h3>Limitaciones</h3>{m.varias && <p className="nota">Las que afectan a una sola cifra están en la parte de su indicador.</p>}<Lista de={m.varias ? m.generales : m.limitaciones} /><Texto t={t.limitaciones} id="limitaciones" /></section>

@@ -1,4 +1,5 @@
 // Informe de resultados en Word: una página por indicador, con la cifra, los gráficos, la cuenta y la base juntos.
+import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.js";
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
 import { loQueFalta } from "../dominio/medicion/indicador.js";
@@ -26,8 +27,9 @@ const JUNTAS = 8; // una tabla de hasta 8 filas no se parte entre dos páginas
 /** celdas: contenido ya armado o texto. lineas: raya entre filas. fondo: color de toda la tabla */
 export function tabla(anchos, filas, { lineas = 1, cabeza = 0, fondo, margen = 0, alto = 90 } = {}) {
   const unida = (x, k) => (filas.length <= JUNTAS && k < filas.length - 1 ? x.replaceAll(/<w:pPr>(?!<w:pStyle|<w:keepNext)/g, "<w:pPr><w:keepNext/>") : x);
+  const relleno = (k, i) => { const c = typeof fondo === "function" ? fondo(k, i) : fondo; return c ? `<w:shd w:val="clear" w:color="auto" w:fill="${c}"/>` : ""; };
   const raya = `<w:${"insideH"} w:val="single" w:sz="4" w:space="0" w:color="${C.linea}"/>`;
-  return `<w:tbl><w:tblPr><w:tblW w:w="${anchos.reduce((a, b) => a + b, 0)}" w:type="dxa"/>${lineas ? `<w:tblBorders>${raya}<w:insideV w:val="nil"/></w:tblBorders>`.replace("<w:insideH", `<w:bottom w:val="single" w:sz="4" w:space="0" w:color="${C.linea}"/><w:insideH`) : ""}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${alto}" w:type="dxa"/><w:left w:w="${margen}" w:type="dxa"/><w:bottom w:w="${alto}" w:type="dxa"/><w:right w:w="${margen || 140}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${anchos.map((a) => `<w:gridCol w:w="${a}"/>`).join("")}</w:tblGrid>${filas.map((f, k) => `<w:tr><w:trPr><w:cantSplit/>${cabeza && !k ? "<w:tblHeader/>" : ""}</w:trPr>${f.map((x, i) => `<w:tc><w:tcPr><w:tcW w:w="${anchos[i]}" w:type="dxa"/>${fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${fondo}"/>` : ""}</w:tcPr>${unida(String(x).startsWith("<w:p>") ? String(x) : p(r(x, cabeza && !k ? { c: C.tinta3, s: 9 } : { s: 9.5 }), { despues: 0 }), k)}</w:tc>`).join("")}</w:tr>`).join("")}</w:tbl>`;
+  return `<w:tbl><w:tblPr><w:tblW w:w="${anchos.reduce((a, b) => a + b, 0)}" w:type="dxa"/>${lineas ? `<w:tblBorders>${raya}<w:insideV w:val="nil"/></w:tblBorders>`.replace("<w:insideH", `<w:bottom w:val="single" w:sz="4" w:space="0" w:color="${C.linea}"/><w:insideH`) : ""}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${alto}" w:type="dxa"/><w:left w:w="${margen}" w:type="dxa"/><w:bottom w:w="${alto}" w:type="dxa"/><w:right w:w="${margen || 140}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${anchos.map((a) => `<w:gridCol w:w="${a}"/>`).join("")}</w:tblGrid>${filas.map((f, k) => `<w:tr><w:trPr><w:cantSplit/>${cabeza && !k ? "<w:tblHeader/>" : ""}</w:trPr>${f.map((x, i) => `<w:tc><w:tcPr><w:tcW w:w="${anchos[i]}" w:type="dxa"/>${relleno(k, i)}</w:tcPr>${unida(String(x).startsWith("<w:p>") ? String(x) : p(r(x, cabeza && !k ? { c: C.tinta3, s: 9 } : { s: 9.5 }), { despues: 0 }), k)}</w:tc>`).join("")}</w:tr>`).join("")}</w:tbl>`;
 }
 const cifra = (rotulo, valor, nota, grande) => p(r(rotulo, { c: C.tinta2, s: 9.5 }), { antes: grande ? 0 : 330, despues: 0 }) + p(r(valor, { b: 1, c: grande ? C.marca : C.tinta, s: grande ? 36 : 19 }), { despues: 0 }) + p(r(nota, { c: C.tinta2, s: 9 }), { despues: 0 });
 const bloque = (t, x) => p(r(t, { b: 1, s: 8.5 }), { despues: 30 }) + p(r(x, { c: C.tinta2, s: 8.5 }), { despues: 0 });
@@ -95,6 +97,10 @@ function seguimientoDe(M) {
   const [cab, ...filas] = filasDeSeguimiento(M), n = cab.length - 1, k = Math.floor(6000 / n), celda = (t, i) => { const [a, ...b] = t.split("\n"); return p(r(a, { b: i < cab.length - 1 - (cab.length > 3 ? 1 : 0), s: 9.5 }), { despues: 0 }) + b.map((x) => p(r(x, { c: C.tinta3, s: 8.5 }), { despues: 0 })).join(""); };
   return tabla([ANCHO - k * n, ...Array(n).fill(k)], [cab, ...filas.map((f) => f.map(celda))], { cabeza: 1 }) + (hayAvance(M) ? p(r(NOTA_AVANCE, { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "");
 }
+const panoramaDe = (M) => M.panorama.flatMap((P, i) => [(i ? h1 : nuevaPagina)(tituloDePanorama(P)), ...tablasDePanorama(P).flatMap((t, j) => {
+  const n = t.filas[0].length - 1, k = Math.floor((ANCHO - 2200) / n), celda = (x, q, c) => { const [a, ...b] = x.split("\n"); return p(r(a, { b: c === 0 || q === t.filas.length - 1, s: 9.5 }), { despues: 0 }) + b.map((y) => p(r(y, { c: C.tinta2, s: 8.5 }), { despues: 0 })).join(""); };
+  return [...(j ? [p("", { despues: 60 })] : []), tabla([ANCHO - k * n, ...Array(n).fill(k)], [t.filas[0], ...t.filas.slice(1).map((f, q) => f.map((x, c) => celda(x, q + 1, c)))], { cabeza: 1, margen: 90, fondo: (q, c) => t.fondo(q, c) })];
+}), p(r(notaDePanorama(P), { c: C.tinta2, s: 9 }), { antes: 120 })]);
 const filaDe = (d, i) => { const f = d.filasDeCruces[i]; return f.length > 1 ? tabla([ANCHO / 2, ANCHO / 2], [f.map((c) => d.cruce(c, 8.1))], { lineas: 0, alto: 0 }) + p(r("", { s: 2 }), { despues: 0 }) : d.cruce(f[0], 17); };
 export const nuevaPagina = (t) => `<w:p><w:pPr><w:pStyle w:val="Ttulo1"/><w:pageBreakBefore/><w:spacing w:before="0"/></w:pPr>${r(t)}</w:p>`;
 
@@ -166,6 +172,7 @@ export function escribirInforme(M, hoy) {
     h1("Objetivos y alcance"), equipo("objetivos"),
     h1("Metodología"), ...L.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
     h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), equipo("campo"),
+    ...panoramaDe(M),
     ...inicioDe(M),
     ...paginas,
     ...(M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: C.tinta2, s: 9.5 }))] : [h1("Limitaciones")]), ...(M.varias ? M.generales : M.limitaciones).map((x) => p(x, { lista: 1 })), equipo("limitaciones"),

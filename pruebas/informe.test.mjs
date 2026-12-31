@@ -7,6 +7,9 @@ globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
 import { colorLegible, contraste, temaDe } from "../src/datos/aspecto.js";
 import { crucesAparte, escribirInforme, escribirResumen, repartirCruces, textoGrupos, filasDeInicio } from "../src/datos/docx.js";
 import { escribirPresentacion, laminasDe, repartir } from "../src/datos/pptx.js";
+import { escribirLectura } from "../src/datos/lectura-html.js";
+import { tablasDePanorama } from "../src/datos/panorama.js";
+import { panorama } from "../src/dominio/medicion/informe-panorama.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
 import { partesDe, partesFuera, avanceMeta, cambiosDesdeInforme, faltanTextos, informe, personalesEnTextos, registrarInforme } from "../src/dominio/medicion/informe.js";
@@ -98,7 +101,7 @@ test("informe: en la app, descargar, escribir un texto y conservarlo al deshacer
   const a = await abrirApp({ hash: "#entregas-informes" }); assert.match(a.texto("main"), /Faltan 7 textos/);
   await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-.*\.docx$/); assert.match(a.texto(".vigencia"), /^Vigente/);
   await a.escribir("Conclusiones", "La cifra subió"); assert.match(a.texto(".vigencia"), /^Desactualizado.*cambiaron los textos del equipo/); assert.match(a.texto("main"), /Faltan 6 textos/);
-  await a.pulsar("Presentación"); assert.equal(a.d.querySelectorAll(".lamina").length, 18); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
+  await a.pulsar("Presentación"); assert.equal(a.d.querySelectorAll(".lamina").length, 21); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
   await a.pulsar("Archivos"); assert.match(a.texto("main"), /Expediente en Excel/); assert.equal(a.trabajo().estudio.informe.textos.conclusiones, "La cifra subió");
   assert.deepEqual(a.errores, []); a.w.close();
 });
@@ -192,7 +195,7 @@ test("informe: varios indicadores, cada uno con su unidad", () => {
   assert.deepEqual(m.indicadores[1].cruces.find((c) => c.nombre === "Región").filas.map((f) => f.nombre), ["Cumbre", "Ladera", "Laguna", "Meseta", "Quebrada", "Ribera"]); // en el orden del estándar
   const p = bienArmado(escribirInforme(m, HOY)), w = p["word/document.xml"]; assert.equal(Object.keys(p).filter((k) => /charts\/chart\d+\.xml$/.test(k)).length, 15); // 1, 2, 0 y 0 preguntas, más 3 cruces en cada uno
   for (const x of m.indicadores) assert.ok(w.includes(x.indicador)); assert.match(w, /Registros en cada paso de la cuenta/); bienArmado(escribirResumen(m, HOY));
-  assert.equal(laminasDe(m, HOY).length, 17); bienArmado(escribirPresentacion(m, HOY)); // portada, tabla, barras, 4 × 3 cruces y 2 de alcance
+  assert.equal(laminasDe(m, HOY).length, 20); bienArmado(escribirPresentacion(m, HOY)); // portada, tabla, barras, 3 panoramas, 4 × 3 cruces y 2 de alcance
   const [cab, ...filas] = hojasDeSeguimiento(m)[0].filas; assert.equal(filas.length, 45); assert.ok(cab.some((c) => c.v === "Cambio")); assert.equal(filas.find((f) => f[0].v === litros.indicador)[1].v, "litros"); // 12, 12, 9 y 12
 });
 test("informe: indicadores incluidos y comentario de cada uno", () => {
@@ -245,4 +248,17 @@ test("informe: las notas cualitativas van junto a su indicador, primero las que 
   assert.match(partes(escribirInforme(m, HOY))["word/document.xml"], /Notas cualitativas.*Está vacío.*Contradice la cifra.*Nunca tuvimos uno/s); assert.ok(partesDe(m, "word").some((p) => p.id === "notas"));
   // Sin las notas, la contradicción sigue entre los límites
   const sin = informe(e, ordenar(e), HOY, ["notas"]); assert.deepEqual(sin.indicadores[0].notas, []); assert.ok(sin.limitaciones.includes("Cierre: 1 nota cualitativa contradice la cifra.")); assert.doesNotMatch(partes(escribirInforme(sin, HOY))["word/document.xml"], />Notas cualitativas/);
+});
+test("informe: panorama de los indicadores por cruce, con las cifras de cada uno", () => {
+  // Cinco filas por zona. A: 1 de 5, B: 3 de 5, C: 5 de 5, D: 2 de 2. Los tercios entre 20 y 100: hasta 46.7, hasta 73.3 y más. D tiene pocos casos
+  const v = (si, n) => ({ si, conDato: n, cifra: (si / n) * 100 }), fila = (nombre, x) => ({ nombre, todos: [{ si: 0, conDato: 0, cifra: null }, x] }), ms = [{ id: "base", nombre: "Línea base" }, { id: "cierre", nombre: "Cierre", ...v(11, 17) }];
+  const uno = { indicador: "Uno", clase: "porcentaje", pc: (x) => `${r1(x)} %`, base: (x) => `${x.si} de ${x.conDato}`, mediciones: ms, porCruce: [{ id: "z", nombre: "Zona", filas: [fila("A", v(1, 5)), fila("B", v(3, 5)), fila("C", v(5, 5)), fila("D", v(2, 2))] }] };
+  const dos = { ...uno, indicador: "Dos", porCruce: [{ id: "z", nombre: "Zona", filas: [fila("A", v(1, 5)), fila("C", v(5, 5))] }] }, [P, ...mas] = panorama([uno, dos], ms[1]);
+  assert.equal(mas.length, 0); assert.deepEqual(P.filas.map((f) => [f.nombre, ...f.celdas.map((x) => x && x.nivel)]), [["A", 0, null], ["B", 1, null], ["C", 2, null], ["D", null, null]]); assert.equal(P.filas[1].celdas[1], null); assert.ok(P.pocos && P.niveles);
+  const [t] = tablasDePanorama(P); assert.deepEqual(t.filas[4], ["D", "100 % *\n2 de 2", "Sin dato"]); assert.deepEqual(t.filas[5], ["Total", "64.7 %\n11 de 17", "64.7 %\n11 de 17"]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((i) => Boolean(t.fondo(i, 1))), [false, true, true, false, false]); assert.deepEqual(tablasDePanorama(P, 2).map((x) => [x.filas.map((f) => f[0]).join(), x.parte]), [["Zona,A,B,Total", ", 1 de 2"], ["Zona,C,D,Total", ", 2 de 2"]]);
+  assert.equal(panorama([uno], ms[1]).length, 0); // con un solo indicador, su propia página basta
+  const e = structuredClone(ESTUDIO_EJEMPLO), m = de(e); for (const Q of m.panorama) for (const f of Q.filas) f.celdas.forEach((x, k) => { if (x) assert.equal(x.v.cifra, Q.indicadores[k].porCruce.find((c) => c.id === Q.id).filas.find((y) => y.nombre === f.nombre).todos.at(-1).cifra); });
+  assert.equal(m.panorama.length, 3); const sin = informe(e, ordenar(e), HOY, ["panorama"]), solo = informe(e, ordenar(e), HOY, ["cruces"]); assert.equal(sin.panorama.length, 0); assert.equal(sin.indicadores[0].cruces.length, 3); assert.equal(solo.panorama.length, 3); assert.equal(solo.indicadores[0].cruces.length, 0);
+  assert.match(escribirLectura(m, HOY), /Todos los indicadores, cierre/); assert.doesNotMatch(escribirLectura(sin, HOY), /Todos los indicadores/);
 });

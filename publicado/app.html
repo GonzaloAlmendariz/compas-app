@@ -20079,7 +20079,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   function escribirXlsx(hojas, tema = (x2) => x2) {
     const cab = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
     const ns = "http://schemas.openxmlformats.org";
-    const celda = (v, i2, n2, ajustar) => {
+    const celda2 = (v, i2, n2, ajustar) => {
       const k = v?.estilo ? ESTILOS.indexOf(v.estilo) : n2 ? ajustar ? 6 : 0 : 1, s = k ? ` s="${k}"` : "";
       if (v?.estilo && !v.f) {
         const x2 = v.v;
@@ -20100,7 +20100,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     hojas.forEach((h, k) => {
       const n2 = Math.max(1, ...h.filas.map((f) => f.length));
       const cols = Array.from({ length: n2 }, (_, i2) => `<col min="${i2 + 1}" max="${i2 + 1}" width="${h.anchos?.[i2] ?? 18}" customWidth="1"/>`).join("");
-      archivos[`xl/worksheets/sheet${k + 1}.xml`] = `${cab}<worksheet xmlns="${ns}/spreadsheetml/2006/main">${h.horizontal ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ""}<sheetViews><sheetView workbookViewId="0"><pane${h.columnas ? ` xSplit="${h.columnas}"` : ""} ySplit="1" topLeftCell="${letra2(h.columnas ?? 0)}2" activePane="${h.columnas ? "bottomRight" : "bottomLeft"}" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${h.filas.map((f, r2) => `<row r="${r2 + 1}">${f.map((v, i2) => celda(v, i2, r2, h.ajustar)).join("")}</row>`).join("")}</sheetData>${validaciones(h.validaciones)}${h.horizontal ? '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' : ""}</worksheet>`;
+      archivos[`xl/worksheets/sheet${k + 1}.xml`] = `${cab}<worksheet xmlns="${ns}/spreadsheetml/2006/main">${h.horizontal ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ""}<sheetViews><sheetView workbookViewId="0"><pane${h.columnas ? ` xSplit="${h.columnas}"` : ""} ySplit="1" topLeftCell="${letra2(h.columnas ?? 0)}2" activePane="${h.columnas ? "bottomRight" : "bottomLeft"}" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${h.filas.map((f, r2) => `<row r="${r2 + 1}">${f.map((v, i2) => celda2(v, i2, r2, h.ajustar)).join("")}</row>`).join("")}</sheetData>${validaciones(h.validaciones)}${h.horizontal ? '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' : ""}</worksheet>`;
     });
     return zipSync(Object.fromEntries(Object.entries(archivos).map(([k, v]) => [k, strToU8(k === "xl/styles.xml" ? tema(v) : v)])));
   }
@@ -23258,12 +23258,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const t = v.opciones.filter((o2) => c.vals.includes(o2.valor)).map((o2) => v.clase === "multiple" ? `ISNUMBER(FIND(${texto3(`; ${o2.rotulo};`)},"; "&${x2}&";"))` : `${x2}=${texto3(o2.rotulo)}`);
     return `${v.clase === "multiple" && c.todas ? "AND" : "OR"}(${t.join(",")})`;
   };
-  var condicionX = (e3, c, celda) => {
-    const x2 = celda(c.v), v = variableDe(e3, c.v);
+  var condicionX = (e3, c, celda2) => {
+    const x2 = celda2(c.v), v = variableDe(e3, c.v);
     return `IF(${x2}=${texto3(NO_CORRESPONDE)},0,IF(${x2}="",0.5,IF(${conOpciones(v) ? marca(v, c, x2) : `${x2}${c.op}${c.n}`},1,0)))`;
   };
-  function formulas(e3, i2, celda) {
-    const cond = (c) => condicionX(e3, c, celda);
+  function formulas(e3, i2, celda2) {
+    const cond = (c) => condicionX(e3, c, celda2);
     const base = i2.base.length ? `MIN(${i2.base.map(cond).join(",")})` : "1";
     if (i2.tipo === "porcentaje") {
       const c = i2.cond.map(cond), junta = `${i2.une === "alguna" ? "MAX" : "MIN"}(${c.join(",")})`, cuantas = (signo9) => c.map((x2) => `(${x2}${signo9})`).join("+");
@@ -23271,7 +23271,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       const papel2 = `IF(${si},${texto3(PAPEL.suma)},IF(${no},${texto3(PAPEL.no)},${texto3(PAPEL.revisar)}))`;
       return [!i2.base.length ? papel2 : `IF(${base}=0,${texto3(PAPEL.fuera)},IF(${base}=0.5,IF(${si},${texto3(PAPEL.dudaSi)},IF(${no},${texto3(PAPEL.dudaNo)},${texto3(PAPEL.revisar)})),${papel2}))`];
     }
-    const usa = [i2.num, ...i2.tipo === "razon" ? [i2.den] : []].map(celda), o2 = (t) => `OR(${usa.map((x2) => `${x2}=${texto3(t)}`).join(",")})`;
+    const usa = [i2.num, ...i2.tipo === "razon" ? [i2.den] : []].map(celda2), o2 = (t) => `OR(${usa.map((x2) => `${x2}=${texto3(t)}`).join(",")})`;
     return usa.map((x2) => `IF(${i2.base.length ? `OR(${base}=0,${o2(NO_CORRESPONDE)})` : o2(NO_CORRESPONDE)},${texto3(PAPEL.fuera)},IF(${i2.base.length ? `OR(${base}=0.5,${o2("")})` : o2("")},${texto3(PAPEL.revisar)},${x2}))`);
   }
   function valores(e3, i2, r2) {
@@ -23341,7 +23341,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const filas2 = sinCodigos ? orden.registros.map((r2) => [r2, codigo2(r2)]).sort(([a2, x2], [b3, y]) => ms.findIndex((m) => m.id === a2.medicion) - ms.findIndex((m) => m.id === b3.medicion) || (x2 < y ? -1 : x2 > y ? 1 : 0)).map(([r2]) => r2) : orden.registros;
     const adentro = hojasDeAdentro(e3, filas2, codigo2, T), conCuenta = (h) => h.filas.length * orden.registros.length < 2e7;
     const base = [cab, ...filas2.map((r2, k) => {
-      const celda = (v) => `$${L3(colVar(v))}${k + 2}`;
+      const celda2 = (v) => `$${L3(colVar(v))}${k + 2}`;
       const dato = (v) => {
         if (r2.apartado) return r2.valores[v.id] ?? null;
         const d = valorDe(e3, r2, v.id);
@@ -23355,8 +23355,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           const x2 = dato(v), h = v.resume && !r2.apartado && r2.codigo && typeof x2 === "number" && adentro.find((y) => y.grupo.id === v.resume.grupo);
           if (h && conCuenta(h) && resumenDeFila(e3, v, origenDe(r2, v.id))?.valor === x2) return { f: resumenX(e3, v, h, k), v: x2 };
           if (v.clase !== "calculada") return x2 === NO_CORRESPONDE ? x2 : v.clase === "entero" ? x2 ?? "" : mostrar(v, x2, "; ");
-          const [a2, b3] = esConteo(v) ? [] : [celda(v.a), celda(v.b)], op2 = { div: "/", por: "*", mas: "+", menos: "-" }[v.op], cuentan = esConteo(v) && v.cuentan.map((c) => condicionX(e3, c, celda));
-          const abre = condicionesDe(e3, v).map((c) => condicionX(e3, c, celda)), f2 = cuentan ? `IF(OR(${cuentan.map((x3) => `${x3}=0.5`).join(",")}),"",${cuentan.join("+")})` : `IF(OR(${a2}=${texto3(NO_CORRESPONDE)},${b3}=${texto3(NO_CORRESPONDE)}),${texto3(NO_CORRESPONDE)},IF(OR(${a2}="",${b3}=""${v.op === "div" ? `,${b3}=0` : ""}),"",${a2}${op2}${b3}))`;
+          const [a2, b3] = esConteo(v) ? [] : [celda2(v.a), celda2(v.b)], op2 = { div: "/", por: "*", mas: "+", menos: "-" }[v.op], cuentan = esConteo(v) && v.cuentan.map((c) => condicionX(e3, c, celda2));
+          const abre = condicionesDe(e3, v).map((c) => condicionX(e3, c, celda2)), f2 = cuentan ? `IF(OR(${cuentan.map((x3) => `${x3}=0.5`).join(",")}),"",${cuentan.join("+")})` : `IF(OR(${a2}=${texto3(NO_CORRESPONDE)},${b3}=${texto3(NO_CORRESPONDE)}),${texto3(NO_CORRESPONDE)},IF(OR(${a2}="",${b3}=""${v.op === "div" ? `,${b3}=0` : ""}),"",${a2}${op2}${b3}))`;
           return { f: abre.length ? `IF(MIN(${abre.join(",")})=0,${texto3(NO_CORRESPONDE)},IF(MIN(${abre.join(",")})<1,"",${f2}))` : f2, v: x2 ?? "" };
         }),
         ...inds.flatMap((i2) => {
@@ -23365,7 +23365,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           if (!aportaRegistro(e3, r2, i2)) return n3.map(() => "La fuente no lo trae");
           if (!r2.codigo) return n3.map(() => PAPEL.revisar);
           const v = valores(e3, i2, r2);
-          return formulas(e3, i2, celda).map((x2, j) => ({ f: x2, v: v[j] }));
+          return formulas(e3, i2, celda2).map((x2, j) => ({ f: x2, v: v[j] }));
         }),
         [r2, ...new Set(r2.apartado ? [] : Object.values(r2.aportes ?? {}))].map((x2) => T(x2.fuente.nombre)).join(" y "),
         ESTADO_REGISTRO[estadoRegistro(r2)],
@@ -24269,232 +24269,73 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   // src/modulos/medicion/informes.jsx
   var import_react22 = __toESM(require_react(), 1);
 
-  // src/dominio/medicion/informe.js
-  var TEXTOS = [
-    { id: "resumen", nombre: "Resumen ejecutivo" },
-    { id: "objetivos", nombre: "Objetivos y alcance" },
-    { id: "campo", nombre: "Muestra y trabajo de campo" },
-    { id: "comentario", nombre: "Comentario del resultado" },
-    { id: "limitaciones", nombre: "Limitaciones del trabajo de campo" },
-    { id: "conclusiones", nombre: "Conclusiones" },
-    { id: "recomendaciones", nombre: "Recomendaciones" }
-  ];
-  var USA = { word: TEXTOS.map((t) => t.id), impreso: TEXTOS.map((t) => t.id), resumen: ["resumen", "conclusiones", "recomendaciones"], presentacion: ["conclusiones", "recomendaciones"], seguimiento: ["comentario"], lectura: ["resumen", "comentario", "limitaciones", "conclusiones", "recomendaciones"] };
-  var textosDe2 = (e3) => Object.fromEntries(TEXTOS.map((t) => [t.id, String(e3.informe?.textos?.[t.id] ?? "").trim()]));
-  var faltanTextos = (e3, archivo) => {
-    const t = textosDe2(e3);
-    return TEXTOS.filter((x2) => USA[archivo].includes(x2.id) && (x2.id === "comentario" ? incluidos(e3).some((i2) => !comentarioDe(e3, i2.id)) : !t[x2.id]));
-  };
-  var PARTES = [
-    { id: "respuestas", nombre: "Respuestas a cada pregunta", hay: (M) => M.indicadores.some((m) => m.preguntas.length) },
-    { id: "cruces", nombre: "Resultados por cruce", hay: (M) => M.indicadores.some((m) => m.cruces.length) },
-    { id: "inicio", nombre: "Grupos al inicio y casos perdidos", hay: (M) => Boolean(M.inicio) },
-    { id: "pasos", nombre: "Registros en cada paso de la cuenta", hay: (M) => M.indicadores.some((m) => m.pasos) },
-    { id: "mismos", nombre: "Mismos casos en ambas mediciones", hay: (M) => M.indicadores.some((m) => m.mismos) },
-    { id: "notas", nombre: "Notas cualitativas", hay: (M) => M.indicadores.some((m) => m.notas.length) },
-    { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) },
-    { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 },
-    { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 }
-  ];
-  var CON_PARTES = { word: PARTES.map((p2) => p2.id), impreso: PARTES.map((p2) => p2.id), presentacion: ["respuestas", "cruces", "mismos", "grupos"], lectura: ["respuestas", "cruces", "notas"] };
-  var partesDe3 = (M, archivo) => PARTES.filter((p2) => (CON_PARTES[archivo] ?? []).includes(p2.id) && p2.hay(M) && (archivo !== "presentacion" || !M.varias || p2.id === "cruces"));
-  var partesFuera = (e3, archivo) => (e3.informe?.fuera ?? []).filter((id) => (CON_PARTES[archivo] ?? []).includes(id));
+  // src/dominio/medicion/informe-panorama.js
   var POCOS = 5;
-  var n1 = (n2, uno2, varios) => `${n2} ${n2 === 1 ? uno2 : varios}`;
-  function distribucion(e3, orden, m, p2) {
-    const i2 = e3.indicador, filas2 = deMedicion(orden, m).filter((r2) => !r2.apartado && aportaRegistro(e3, r2, i2) && entra(e3, r2, i2)).map((r2) => valorDe(e3, r2, p2.id)).filter((d) => d.estado === "dato"), cuentan = i2.cond.find((c) => c.v === p2.id)?.vals ?? [];
-    return p2.opciones.map((o2) => {
-      const n2 = filas2.filter((d) => p2.clase === "multiple" ? d.x.split(" ").includes(o2.valor) : d.x === o2.valor).length;
-      return { valor: o2.valor, rotulo: o2.rotulo, suma: cuentan.includes(o2.valor), n: n2, pct: filas2.length ? n2 / filas2.length * 100 : null };
-    });
+  function panorama(l, medicion) {
+    const cruces2 = [...new Map(l.flatMap((m) => m.porCruce.map((c) => [c.id, c.nombre])))];
+    return cruces2.map(([id, cruce]) => {
+      const van = l.map((m) => ({ m, k: m.mediciones.findIndex((x2) => x2.id === medicion.id), c: m.porCruce.find((c) => c.id === id) })).filter((x2) => x2.k >= 0 && x2.c);
+      const columnas = van.map(({ k, c }) => {
+        const celdas = new Map(c.filas.map((f) => [f.nombre, f.todos[k]]).filter(([, v]) => v.cifra !== null).map(([n2, v]) => [n2, { v, pocos: v.conDato < POCOS, nivel: null }]));
+        const entran = [...celdas.values()].filter((x2) => !x2.pocos), cifras = entran.map((x2) => x2.v.cifra), a = Math.min(...cifras), z = Math.max(...cifras);
+        if (entran.length > 2 && z > a) for (const x2 of entran) x2.nivel = Math.min(2, Math.floor((x2.v.cifra - a) / (z - a) * 3));
+        return celdas;
+      });
+      const nombres = van.reduce((n2, { c }) => {
+        let p2 = 0;
+        for (const { nombre } of c.filas) {
+          const i2 = n2.indexOf(nombre);
+          if (i2 >= 0) p2 = i2 + 1;
+          else n2.splice(p2++, 0, nombre);
+        }
+        return n2;
+      }, []);
+      const filas2 = nombres.map((nombre) => ({ nombre, celdas: columnas.map((c) => c.get(nombre) ?? null) })).filter((f) => f.celdas.some(Boolean)), todas3 = filas2.flatMap((f) => f.celdas).filter(Boolean);
+      return { id, cruce, medicion: medicion.nombre, indicadores: van.map(({ m }) => m), filas: filas2, pocos: todas3.some((x2) => x2.pocos), niveles: todas3.some((x2) => x2.nivel !== null) };
+    }).filter((x2) => x2.indicadores.length > 1 && x2.filas.length > 1);
   }
-  var avanceMeta = (primera, ultima, meta, baja = false) => primera === null || ultima === null || meta === null || meta === void 0 || (baja ? meta >= primera : meta <= primera) ? null : (ultima - primera) / (meta - primera) * 100;
-  var aporteDe = (orden, f) => {
-    const l = orden.registros.filter((r2) => r2.fuente.id === f.id), estado2 = (r2) => r2.unido && r2.apartado ? r2.abiertas?.size ? "revisar" : "estandar" : estadoRegistro(r2), c = (x2) => l.filter((r2) => estado2(r2) === x2).length;
-    return { registros: l.length, conDato: c("estandar"), porRevisar: c("revisar"), sinDato: c("sinDato"), repetidos: c("apartado") };
+
+  // src/datos/aspecto.js
+  var partes2 = (h) => [0, 2, 4].map((i2) => parseInt(h.slice(i2, i2 + 2), 16));
+  var aHex = (c) => c.map((x2) => Math.round(x2).toString(16).padStart(2, "0")).join("").toUpperCase();
+  var mezclar = (h, con, k) => {
+    const a = partes2(h), z = partes2(con);
+    return aHex(a.map((x2, i2) => x2 + (z[i2] - x2) * k));
   };
-  var incluidos = (e3) => {
-    const l = completos(e3), q = e3.informe?.incluye, r2 = q ? l.filter((i2) => q.includes(i2.id)) : l;
-    return r2.length ? r2 : l;
+  var luz = (h) => partes2(h).map((x2) => (x2 /= 255) <= 0.03928 ? x2 / 12.92 : ((x2 + 0.055) / 1.055) ** 2.4).reduce((s, x2, i2) => s + x2 * [0.2126, 0.7152, 0.0722][i2], 0);
+  var contraste = (a, z) => {
+    const [x2, y] = [luz(a), luz(z)].sort((p2, q) => q - p2);
+    return (x2 + 0.05) / (y + 0.05);
   };
-  var comentarioDe = (e3, id) => String(e3.informe?.comentarios?.[id] ?? (e3.indicadores[0]?.id === id ? e3.informe?.textos?.comentario : "") ?? "").trim();
-  function mismosCasos(e3, orden, a, b, pc4) {
-    const s = seguidos(e3, orden, a.id, b.id);
-    if (!s) return null;
-    const fila = (nombre, x2, y) => ({ nombre, antes: x2, despues: y, cambio: x2.cifra === null || y.cifra === null ? null : y.cifra - x2.cifra });
-    const solos = [[a, s.solo.antes], [b, s.solo.despues]].filter(([, x2]) => x2.codigos.length).map(([m, x2]) => `Solo en ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}: ${n1(x2.codigos.length, e3.uno, e3.varios)}${x2.cifra === null ? "" : `, con una cifra de ${pc4(x2.cifra)}`}.`);
-    return { n: s.mismos.n, casos: s.casillas.length ? { casillas: s.casillas.map((k) => PASOS[k]), filas: [...s.grupos, s.total].map((f) => ({ nombre: f.nombre, valores: s.casillas.map((k) => f.casos[k].length), total: f.total })) } : null, cifras: [fila("En ambas mediciones", s.mismos.antes, s.mismos.despues), fila("Todos los registros", a, b)], solos };
+  var esColor = (c) => /^#[0-9a-f]{6}$/i.test(c ?? "");
+  var MINIMO = 5.5;
+  function colorLegible(color) {
+    const h = color.slice(1).toUpperCase();
+    let c = h;
+    for (let k = 0.02; contraste(c, "FFFFFF") < MINIMO; k += 0.02) c = mezclar(h, "000000", k);
+    return c;
   }
-  var ANTES = ["contradice", "explica", "coincide"];
-  var citas = (e3, id, quitar2) => ANTES.flatMap((q) => MEDICIONES.flatMap((m) => notasDe(e3, id, m.id).filter((n2) => n2.relacion === q).map((n2) => ({ relacion: RELACION[q], texto: quitar2(n2.texto), origen: `${quitar2(n2.fuente)}, ${m.nombre.toLowerCase()}` }))));
-  function resultado(e3, orden, quitar2, fuera) {
-    const i2 = e3.indicador, { uno: uno2, varios } = e3, es = i2.tipo === "porcentaje", pct3 = esPct(i2), baja = i2.sentido === "baja", unidad = pct3 ? "" : unidadDe(e3, i2), pc4 = (x2) => cifraEnTexto(i2, x2), con = (x2) => x2 === null || !unidad || i2.tipo === "razon" ? pc4(x2) : `${pc4(x2)} ${unidad}`;
-    const ms = medicionesConDatos(e3).map((m) => ({ id: m.id, nombre: m.nombre, ...calcular2(e3, orden, m.id) })).filter((m) => m.conDato && m.cifra !== null);
-    if (!ms.length) return null;
-    const meta = i2.meta ?? null, a = ms[0], b = ms.at(-1), dos = ms.length > 1, nombre = nombreIndicador(i2), acota = (m) => m.minimo !== null && m.maximo !== null;
-    const comparacion = dos ? equivalencia(e3, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple2 = (x2) => llega(i2, x2);
-    const cambio2 = comparable ? b.cifra - a.cifra : null, logro = comparable ? avanceMeta(a.cifra, b.cifra, meta, baja) : null;
-    const vacia = { si: 0, conDato: 0, cifra: null };
-    const cruces2 = fuera.has("cruces") ? [] : crucesDe(e3).map((c) => {
-      const de3 = ms.map((m) => cruzar(e3, orden, m.id, c.id)), tablas = dos ? [de3[0], de3.at(-1)] : [de3[0]], v = variableDe(e3, c.id), todas3 = c.id === "grupo" ? gruposDe(e3) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o2) => o2.rotulo), hay = new Set(de3.flat().map((x2) => x2.nombre)), nombres = todas3.filter((x2) => hay.has(x2));
-      const filas2 = nombres.map((x2) => ({ nombre: x2, valores: tablas.map((t) => t.find((f2) => f2.nombre === x2) ?? vacia), todos: de3.map((t) => t.find((f2) => f2.nombre === x2) ?? vacia) })).filter((f2) => f2.valores.some((v2) => v2.cifra !== null));
-      return { ...c, filas: filas2, sinCategoria: tablas.map((t) => t.find((f2) => f2.nombre === null)?.conDato ?? 0) };
-    }).filter((c) => c.filas.length);
-    const que = es ? "la cifra es" : i2.tipo === "promedio" ? "el promedio es" : pct3 ? "la cifra es" : "la razón es", metaTexto = metaEnTexto(e3, i2) || "Sin meta";
-    const frase = (m) => `En ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}, ${que} ${con(m.cifra)}${es ? `: ${m.si} de ${n1(m.conDato, uno2, varios)} con dato` : `, entre ${n1(m.conDato, uno2, varios)} con dato`}.`;
-    const dif = cambio2 === null ? "" : redondear(Math.abs(cambio2), 1).toFixed(1), enUnidad = pct3 ? "puntos porcentuales " : i2.tipo === "promedio" && unidad ? `${unidad} ` : "";
-    const oraciones = [
-      ...dos ? [frase(a), frase(b)] : [frase(a)],
-      ...cambio2 === null ? [] : [Math.abs(cambio2) < 0.05 ? "La cifra no cambió entre ambas." : `Son ${dif} ${enUnidad}${cambio2 > 0 ? "más" : "menos"}.`],
-      ...dos && !comparable ? ["Las dos mediciones no son comparables, así que no se calcula el cambio."] : [],
-      ...meta === null ? [] : [`La meta es ${metaTexto}.`]
-    ];
-    const abierta = meta !== null && b.pendientes > 0 && (!acota(b) || cumple2(b.minimo) !== cumple2(b.maximo)), llega3 = meta !== null && cumple2(b.cifra);
-    const estadoMeta = meta === null ? "" : llega3 ? abierta ? "Alcanzada, por confirmar" : "Alcanzada" : logro === null ? "" : logro <= 0 ? "Sin avance" : `${redondear(logro, 0)} % de avance`;
-    const f = e3.fijada, cambios = cambiosDesdeFijada(e3), rango2 = (m) => acota(m) ? `quedaría entre ${pc4(m.minimo)} y ${pc4(m.maximo)}` : "no se puede acotar", c2 = comparable ? comparar3(e3, orden, a.id, b.id) : null;
-    const grupos = !fuera.has("grupos") && c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre } : null;
-    const decisiones = ms.flatMap((m) => efectos(e3, orden, m.id).map((x2) => ({ indicador: nombre, medicion: m.nombre, nombre: x2.tipo === "repetido" ? "Registro repetido" : quitar2(x2.nombre), fuente: quitar2(x2.fuente), elegido: quitar2(x2.elegido), registros: x2.registros, cifra: m.cifra, minimo: x2.minimo, maximo: x2.maximo, mueve: x2.mueve, otra: x2.minimo === null ? "Sin dato" : x2.minimo === x2.maximo ? pc4(x2.minimo) : `${pc4(x2.minimo)} a ${pc4(x2.maximo)}` }))).sort((x2, y) => y.mueve - x2.mueve);
-    const limites2 = [
-      ...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${loQueFalta(m).replace(/^(\d+)/, (n2) => n1(Number(n2), uno2, varios))}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango2(m)}.`),
-      ...abierta ? [`${b.nombre}: con los datos que faltan, la cifra podría quedar ${!llega3 ? `en la meta o por ${baja ? "debajo" : "encima"}` : `por ${baja ? "encima" : "debajo"} de la meta`}.`] : [],
-      ...(comparacion?.razones ?? []).map((r2) => quitar2(`${r2.texto}.`)),
-      ...ms.flatMap((m) => [...Map.groupBy(noAportan(e3, orden, m.id), (x2) => enLista(x2.faltan.map((v) => `"${nombreVariable(v)}"`)))].map(([faltan, l]) => `${m.nombre}: ${enLista(l.map((x2) => `"${quitar2(x2.fuente.nombre)}"${x2.registros < x2.de ? ` (${x2.registros} de ${x2.de} registros)` : ""}`))} no ${l.length > 1 ? "traen" : "trae"} ${faltan} y no ${l.length > 1 ? "entran" : "entra"} en esta cifra.`)),
-      ...cambios[0] === "indicador añadido" ? ["El indicador se añadió después de fijar la definición."] : cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => {
-        const c = contraFijada(e3, m.id);
-        return c && c.cifra !== null ? ` ${m.nombre}, con la definición fijada: ${pc4(c.cifra)}.` : "";
-      }).join("")}`] : [],
-      ...cruces2.flatMap((c) => (dos ? [a, b] : [a]).map((m, k) => [m, c.sinCategoria[k]]).filter(([, n2]) => n2).map(([m, n2]) => `${m.nombre}: ${n1(n2, uno2, varios)} sin dato de ${c.nombre.toLowerCase()}. ${n2 === 1 ? "Suma" : "Suman"} al total y no ${n2 === 1 ? "aparece" : "aparecen"} en ese cruce.`)),
-      ...ms.map((m) => [m, notasDe(e3, i2.id, m.id).filter((n2) => n2.relacion === "contradice").length]).filter(([, n2]) => n2).map(([m, n2]) => `${m.nombre}: ${n1(n2, "nota cualitativa contradice", "notas cualitativas contradicen")} la cifra.`),
-      ...ms.filter((m) => m.conDato > 0 && m.conDato < POCOS).map((m) => `${m.nombre}: la cifra sale de solo ${n1(m.conDato, uno2, varios)} con dato. Un solo caso la cambia mucho.`),
-      ...cruces2.some((c) => c.filas.some((x2) => x2.valores.some((v) => v.conDato && v.conDato < POCOS))) ? [`Hay categorías con menos de ${POCOS} ${varios} con dato. En ellas, un solo caso cambia mucho la cifra.`] : []
-    ];
-    const preguntas = es && !fuera.has("respuestas") ? [...new Set(i2.cond.map((c) => c.v))].map((v) => variableDe(e3, v)).filter(conOpciones).map((v) => ({ pregunta: v.pregunta, varias: v.clase === "multiple", distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e3, orden, m.id, v) })) })) : [];
-    const de2 = es && !fuera.has("pasos") && (i2.cond.length > 1 || i2.base.length) ? ms.map((m) => pasos(e3, orden, m.id)) : [], nombrePaso = (p2) => p2.id === "todos" ? "Con todas las preguntas del indicador" : p2.id === "base" ? "Cumplen la condición de la base" : p2.id === "dato" ? "Con dato" : p2.alMenos ? `Cumplen al menos ${p2.alMenos} de ${i2.cond.length}` : `${i2.une === "alguna" ? "Suman con" : "Cumplen"} ${nombreVariable(variableDe(e3, p2.condicion.v))}: ${respuesta(e3, p2.condicion)}`;
-    const lista2 = preguntasDelIndicador(e3).map((v) => enunciado(e3, v)), escala = escalaDe(e3, i2, [meta, ...ms.map((m) => m.cifra), ...cruces2.flatMap((c) => c.filas.flatMap((x2) => x2.todos.map((v) => v.cifra)))]);
-    return {
-      id: i2.id,
-      indicador: nombre,
-      clase: i2.tipo,
-      es,
-      pct: pct3,
-      unidad,
-      baja,
-      escala,
-      pc: pc4,
-      con,
-      metaTexto,
-      base: (v, n2 = "") => es ? `${v.si} de ${v.conDato}${n2 && ` ${n2}`}` : n1(v.conDato, uno2, varios),
-      notaCambio: pct3 ? "puntos porcentuales" : i2.tipo === "promedio" ? unidad : "",
-      uno: uno2,
-      varios,
-      cuenta: `${cuenta(e3)}.`,
-      meta,
-      mediciones: ms,
-      primera: a,
-      ultima: b,
-      dos,
-      cambio: cambio2,
-      avance: logro,
-      estadoMeta,
-      comparacion,
-      cruces: cruces2,
-      oraciones,
-      limites: limites2,
-      comentario: comentarioDe(e3, i2.id),
-      rangoTexto: (m) => acota(m) ? `entre ${pc4(m.minimo)} y ${pc4(m.maximo)}` : "sin poder acotar la cifra",
-      notas: fuera.has("notas") ? [] : citas(e3, i2.id, quitar2),
-      grupos,
-      mismos: comparable && !fuera.has("mismos") ? mismosCasos(e3, orden, a, b, pc4) : null,
-      decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length },
-      preguntas,
-      pregunta: preguntas[0]?.pregunta ?? "",
-      distribucion: preguntas[0]?.distribucion ?? [],
-      pasos: de2.length ? { mediciones: ms.map((m) => m.nombre), filas: de2[0].map((p2, k) => [nombrePaso(p2), ...de2.map((x2) => x2[k].n)]) } : null,
-      definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e3)}.`], [lista2.length > 1 ? "Preguntas" : "Pregunta", lista2.join("\n")], ["Meta", metaTexto], ["Definición", !f ? "No se fijó" : cambios[0] === "indicador añadido" ? "Se añadió después de fijar las demás" : `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}`]],
-      fijadaEl: f && cambios[0] !== "indicador añadido" ? f.fecha : ""
-    };
+  function temaDe(aspecto) {
+    if (!esColor(aspecto?.color)) return {};
+    const c = colorLegible(aspecto.color), b = (k2) => mezclar(c, "FFFFFF", k2);
+    let k = 0;
+    while (k < 0.4 && contraste(b(k + 0.02), "FFFFFF") >= 4.5) k += 0.02;
+    const medio = b(k);
+    let q = 0.5;
+    while (contraste(b(q), COLOR.tinta) < 4.5) q += 0.02;
+    return { [COLOR.marca]: c, [COLOR.fuerte]: mezclar(c, "000000", 0.38), [COLOR.marca2]: medio, [COLOR.marca3]: b(0.62), "7B84F0": b(q), D0D7FE: b(0.8), B4B6DF: b(0.6), [COLOR.fondoMarca]: b(0.88), [COLOR.sobreMarca]: b(0.92) };
   }
-  function juntas(l) {
-    const m = /* @__PURE__ */ new Map();
-    for (const x2 of l) for (const t of x2.limites) m.set(t, [...m.get(t) ?? [], x2.indicador]);
-    return [...m].map(([t, n2]) => n2.length === l.length ? t : `${enLista(n2)}. ${t}`);
+  function pintar(xml3, tema) {
+    const claves2 = Object.keys(tema);
+    return claves2.length ? xml3.replace(new RegExp(`="(FF)?(${claves2.join("|")})"`, "g"), (_, alfa = "", h) => `="${alfa}${tema[h]}"`) : xml3;
   }
-  function alInicio(e3, orden, [a, b], elegidos) {
-    const p2 = parecido(e3, orden, a.id), q = b ? perdidos(e3, orden, a.id, b.id) : null, van = new Set(elegidos.map(nombreIndicador)), faltan = q?.total.codigos.length > 0;
-    return p2 || faltan ? {
-      id: a.id,
-      medicion: a.nombre,
-      grupos: p2?.grupos ?? [],
-      filas: (p2?.filas ?? []).filter((x2) => x2.de !== "indicador" || van.has(x2.nombre)),
-      despues: b?.nombre ?? "",
-      perdidos: faltan ? [...q.grupos, q.total].map((f) => ({ nombre: f.nombre, antes: f.antes, siguen: f.siguen, perdidos: f.codigos.length, tasa: f.tasa })) : null
-    } : null;
+  function logoEn(aspecto, maxAncho, maxAlto) {
+    const l = aspecto?.logo;
+    if (!l?.datos || !(l.ancho > 0) || !(l.alto > 0)) return null;
+    const k = Math.min(maxAncho / l.ancho, maxAlto / l.alto);
+    return { bytes: Uint8Array.from(atob(l.datos), (x2) => x2.charCodeAt(0)), ancho: l.ancho * k, alto: l.alto * k };
   }
-  var pierde = (x2, uno2, varios) => {
-    const t = x2.perdidos.at(-1), g = x2.perdidos.slice(0, -1), pct3 = (v) => `${redondear(v, 1).toFixed(1)} %`;
-    return `${x2.despues}: no hay registro de ${t.perdidos} de ${t.antes} ${t.antes === 1 ? uno2 : varios} que ${t.antes === 1 ? "estaba" : "estaban"} en ${x2.id === "base" ? "la línea base" : "el seguimiento"} (${pct3(t.tasa)}).${g.length ? ` Por grupo: ${g.map((f) => `${f.nombre}, ${pct3(f.tasa)}`).join("; ")}.` : ""}`;
-  };
-  function unionesEnTexto(e3, orden) {
-    const n2 = orden.registros.filter((r2) => !r2.apartado && r2.aportes).length;
-    return n2 ? `${n1(n2, e3.uno, e3.varios)} ${n2 === 1 ? "reúne" : "reúnen"} preguntas de más de una fuente, unidas por su código.` : "";
-  }
-  function informe(e3, orden, hoy = "", sin2 = []) {
-    const fuera = new Set(sin2);
-    const quitar2 = retirador(e3, orden, /* @__PURE__ */ new Map()), elegidos = incluidos(e3);
-    const todos2 = elegidos.map((i2) => [i2, resultado(conIndicador(e3, i2.id), orden, quitar2, fuera)]), l = todos2.map(([, m]) => m).filter(Boolean);
-    if (!l.length) return null;
-    const { uno: uno2, varios, fijada: f } = e3, id = identificacion(e3), ms = MEDICIONES.filter((x2) => l.some((m) => m.mediciones.some((y) => y.id === x2.id))), nombres = ms.length > 1 ? [ms[0], ms.at(-1)] : ms;
-    const pedidos = estadoPedidos(e3, orden, hoy), porRecibir = pedidos.filter((q) => q.estado !== "recibida").map((q) => ({ nombre: quitar2(q.nombre), responsable: q.responsable || "Sin responsable", medicion: nombreMedicion(q.medicion), limite: q.limite, vencida: q.estado === "vencida", afecta: ms.some((m) => m.id === q.medicion) }));
-    const inicio = alInicio(e3, orden, nombres, elegidos);
-    const generales = [
-      ...!f ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} no se fijó antes de cargar los datos.`] : f.conDatos ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} se fijó con datos ya cargados.`] : [],
-      ...e3.padron.length ? ms.map((m) => [m, avance(e3, orden, m.id)]).filter(([, v]) => v.faltan.length).map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno2} previsto`, `${varios} del padrón`)}.`) : [],
-      ...inicio?.perdidos ? [pierde(inicio, uno2, varios)] : [],
-      ...porRecibir.filter((q) => q.afecta).map((q) => `${q.medicion}: falta recibir la fuente "${q.nombre}". Sus registros no están en ${l.length > 1 ? "las cifras" : "la cifra"}.`),
-      ...todos2.filter(([, m]) => !m).map(([i2]) => `"${nombreIndicador(i2)}" no tiene registros con dato y no aparece en el informe.`),
-      "Los rangos cubren los datos por revisar y sin dato, no el error de muestreo. El informe no estima el efecto causal."
-    ];
-    const efecto = { conEfecto: fuera.has("decisiones") ? [] : l.flatMap((m) => m.decisiones.conEfecto), total: l.reduce((n2, m) => n2 + m.decisiones.total, 0) };
-    return {
-      ...l[0],
-      indicadores: l,
-      varias: l.length > 1,
-      generales,
-      limitaciones: [...juntas(l), ...generales],
-      decisiones: efecto,
-      inicio: fuera.has("inicio") ? null : inicio,
-      estudio: e3.nombre,
-      autor: e3.revisor || "",
-      tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`,
-      ejemplo: Boolean(e3.ejemplo),
-      textos: textosDe2(e3),
-      aspecto: e3.informe?.aspecto ?? {},
-      fuentes: MEDICIONES.flatMap((q) => e3.fuentes.filter((x2) => x2.medicion === q.id)).map((x2) => ({ nombre: quitar2(x2.nombre), medicion: nombreMedicion(x2.medicion), responsable: pedidos.find((q) => q.fuente === x2.id)?.responsable ?? "", fijos: fijosEnTexto(e3, x2).map(quitar2), ...aporteDe(orden, x2), cargada: x2.cargada })),
-      porRecibir,
-      uniones: unionesEnTexto(e3, orden),
-      variables: fuera.has("variables") ? [] : enFormulario(e3).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e3, v), valores: v.opciones ? v.opciones.map((o2) => o2.rotulo).join(", ") : reglaDe(v), uso: usoDe(e3, v) }))
-    };
-  }
-  function personalesEnTextos(e3, orden) {
-    const buscar3 = buscador(e3, orden), t = textosDe2(e3);
-    const de2 = (x2) => [...new Set(buscar3(x2).map((h) => h.texto))];
-    return Object.fromEntries([...TEXTOS.filter((x2) => x2.id !== "comentario").map((x2) => [x2.id, de2(t[x2.id])]), ...incluidos(e3).map((i2) => [`comentario:${i2.id}`, de2(comentarioDe(e3, i2.id))])].filter(([, l]) => l.length));
-  }
-  var registrarInforme = (e3, archivo, fecha2) => ({ ...e3.informe, [archivo]: { ...registrarEntrega(e3, fecha2), textos: textosUsados(e3, archivo), aspecto: huella4(e3), previstas: previstas(e3), incluye: incluidos(e3).map((i2) => i2.id).join(), quitadas: partesFuera(e3, archivo).join() } });
-  var textosUsados = (e3, archivo) => {
-    const t = textosDe2(e3);
-    return USA[archivo].map((k) => k === "comentario" ? incluidos(e3).map((i2) => comentarioDe(e3, i2.id)).join("|") : t[k]);
-  };
-  var huella4 = (e3) => {
-    const a = e3.informe?.aspecto;
-    return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|");
-  };
-  var previstas = (e3) => JSON.stringify((e3.pedidos ?? []).map((p2) => [p2.nombre, p2.responsable, p2.medicion, p2.limite, p2.fuente]));
-  function cambiosDesdeInforme(e3, archivo) {
-    const x2 = e3.informe?.[archivo];
-    if (!x2) return [];
-    return [...cambiosDesdeEntrega({ ...e3, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e3, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella4(e3) ? [] : ["el color o el logo"], ...(x2.incluye ?? incluidos(e3).map((i2) => i2.id).join()) === incluidos(e3).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === partesFuera(e3, archivo).join() ? [] : ["las partes incluidas"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e3) ? [] : ["las fuentes previstas"]];
-  }
+  var urlDeLogo = (aspecto) => aspecto?.logo?.datos ? `data:image/png;base64,${aspecto.logo.datos}` : "";
 
   // src/datos/ooxml.js
   var CAB3 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -24640,47 +24481,262 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   }
   var notaPregunta = (q, varios) => `Porcentaje de ${varios} con dato.${q.varias ? " Cada registro puede tener varias respuestas." : ""}`;
 
-  // src/datos/aspecto.js
-  var partes2 = (h) => [0, 2, 4].map((i2) => parseInt(h.slice(i2, i2 + 2), 16));
-  var aHex = (c) => c.map((x2) => Math.round(x2).toString(16).padStart(2, "0")).join("").toUpperCase();
-  var mezclar = (h, con, k) => {
-    const a = partes2(h), z = partes2(con);
-    return aHex(a.map((x2, i2) => x2 + (z[i2] - x2) * k));
+  // src/datos/panorama.js
+  var EN_FILA = 5;
+  var TONOS = ["", COLOR.fondoMarca, "D0D7FE"];
+  var tituloDePanorama = (P2) => `Indicadores por ${P2.cruce.toLowerCase()}, ${P2.medicion.toLowerCase()}`;
+  var notaDePanorama = (P2) => [P2.niveles && "En cada indicador, un tono más oscuro es una cifra más alta.", P2.pocos && `Con un asterisco, categorías con menos de ${POCOS} casos con dato${P2.niveles ? ", que no llevan tono" : ""}.`, "La meta se fijó para el total. Las diferencias no llevan prueba de significancia."].filter(Boolean).join(" ");
+  function tablasDePanorama(P2, alto = Infinity) {
+    const n2 = Math.ceil(P2.indicadores.length / EN_FILA), de2 = Math.ceil(P2.indicadores.length / n2), q = Math.ceil(P2.filas.length / alto) || 1, por2 = Math.ceil(P2.filas.length / q), total = n2 * q;
+    return Array.from({ length: total }, (_, t) => {
+      const k = Math.floor(t / q), j = t % q, van = (l) => l.slice(k * de2, (k + 1) * de2), grupo = P2.filas.slice(j * por2, (j + 1) * por2), ms = van(P2.indicadores), id = P2.medicion;
+      return {
+        filas: [
+          [P2.cruce, ...ms.map((m) => m.indicador + (m.clase === "promedio" && m.unidad ? `
+${m.unidad}` : ""))],
+          ...grupo.map((f) => [f.nombre, ...van(f.celdas).map((x2, i2) => x2 ? `${ms[i2].pc(x2.v.cifra)}${x2.pocos ? " *" : ""}
+${ms[i2].base(x2.v)}` : "Sin dato")]),
+          ["Total", ...ms.map((m) => {
+            const v = m.mediciones.find((x2) => x2.nombre === id);
+            return `${m.pc(v.cifra)}
+${m.base(v)}`;
+          })]
+        ],
+        fondo: (i2, c) => TONOS[c && grupo[i2 - 1] && van(grupo[i2 - 1].celdas)[c - 1]?.nivel || 0],
+        parte: total > 1 ? `, ${t + 1} de ${total}` : ""
+      };
+    });
+  }
+
+  // src/dominio/medicion/informe.js
+  var TEXTOS = [
+    { id: "resumen", nombre: "Resumen ejecutivo" },
+    { id: "objetivos", nombre: "Objetivos y alcance" },
+    { id: "campo", nombre: "Muestra y trabajo de campo" },
+    { id: "comentario", nombre: "Comentario del resultado" },
+    { id: "limitaciones", nombre: "Limitaciones del trabajo de campo" },
+    { id: "conclusiones", nombre: "Conclusiones" },
+    { id: "recomendaciones", nombre: "Recomendaciones" }
+  ];
+  var USA = { word: TEXTOS.map((t) => t.id), impreso: TEXTOS.map((t) => t.id), resumen: ["resumen", "conclusiones", "recomendaciones"], presentacion: ["conclusiones", "recomendaciones"], seguimiento: ["comentario"], lectura: ["resumen", "comentario", "limitaciones", "conclusiones", "recomendaciones"] };
+  var textosDe2 = (e3) => Object.fromEntries(TEXTOS.map((t) => [t.id, String(e3.informe?.textos?.[t.id] ?? "").trim()]));
+  var faltanTextos = (e3, archivo) => {
+    const t = textosDe2(e3);
+    return TEXTOS.filter((x2) => USA[archivo].includes(x2.id) && (x2.id === "comentario" ? incluidos(e3).some((i2) => !comentarioDe(e3, i2.id)) : !t[x2.id]));
   };
-  var luz = (h) => partes2(h).map((x2) => (x2 /= 255) <= 0.03928 ? x2 / 12.92 : ((x2 + 0.055) / 1.055) ** 2.4).reduce((s, x2, i2) => s + x2 * [0.2126, 0.7152, 0.0722][i2], 0);
-  var contraste = (a, z) => {
-    const [x2, y] = [luz(a), luz(z)].sort((p2, q) => q - p2);
-    return (x2 + 0.05) / (y + 0.05);
+  var PARTES = [
+    { id: "panorama", nombre: "Todos los indicadores por cruce", hay: (M) => M.panorama.length > 0 },
+    { id: "respuestas", nombre: "Respuestas a cada pregunta", hay: (M) => M.indicadores.some((m) => m.preguntas.length) },
+    { id: "cruces", nombre: "Resultados por cruce", hay: (M) => M.indicadores.some((m) => m.cruces.length) },
+    { id: "inicio", nombre: "Grupos al inicio y casos perdidos", hay: (M) => Boolean(M.inicio) },
+    { id: "pasos", nombre: "Registros en cada paso de la cuenta", hay: (M) => M.indicadores.some((m) => m.pasos) },
+    { id: "mismos", nombre: "Mismos casos en ambas mediciones", hay: (M) => M.indicadores.some((m) => m.mismos) },
+    { id: "notas", nombre: "Notas cualitativas", hay: (M) => M.indicadores.some((m) => m.notas.length) },
+    { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) },
+    { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 },
+    { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 }
+  ];
+  var CON_PARTES = { word: PARTES.map((p2) => p2.id), impreso: PARTES.map((p2) => p2.id), presentacion: ["panorama", "respuestas", "cruces", "mismos", "grupos"], lectura: ["panorama", "respuestas", "cruces", "notas"] };
+  var partesDe3 = (M, archivo) => PARTES.filter((p2) => (CON_PARTES[archivo] ?? []).includes(p2.id) && p2.hay(M) && (archivo !== "presentacion" || !M.varias || ["cruces", "panorama"].includes(p2.id)));
+  var partesFuera = (e3, archivo) => (e3.informe?.fuera ?? []).filter((id) => (CON_PARTES[archivo] ?? []).includes(id));
+  var n1 = (n2, uno2, varios) => `${n2} ${n2 === 1 ? uno2 : varios}`;
+  function distribucion(e3, orden, m, p2) {
+    const i2 = e3.indicador, filas2 = deMedicion(orden, m).filter((r2) => !r2.apartado && aportaRegistro(e3, r2, i2) && entra(e3, r2, i2)).map((r2) => valorDe(e3, r2, p2.id)).filter((d) => d.estado === "dato"), cuentan = i2.cond.find((c) => c.v === p2.id)?.vals ?? [];
+    return p2.opciones.map((o2) => {
+      const n2 = filas2.filter((d) => p2.clase === "multiple" ? d.x.split(" ").includes(o2.valor) : d.x === o2.valor).length;
+      return { valor: o2.valor, rotulo: o2.rotulo, suma: cuentan.includes(o2.valor), n: n2, pct: filas2.length ? n2 / filas2.length * 100 : null };
+    });
+  }
+  var avanceMeta = (primera, ultima, meta, baja = false) => primera === null || ultima === null || meta === null || meta === void 0 || (baja ? meta >= primera : meta <= primera) ? null : (ultima - primera) / (meta - primera) * 100;
+  var aporteDe = (orden, f) => {
+    const l = orden.registros.filter((r2) => r2.fuente.id === f.id), estado2 = (r2) => r2.unido && r2.apartado ? r2.abiertas?.size ? "revisar" : "estandar" : estadoRegistro(r2), c = (x2) => l.filter((r2) => estado2(r2) === x2).length;
+    return { registros: l.length, conDato: c("estandar"), porRevisar: c("revisar"), sinDato: c("sinDato"), repetidos: c("apartado") };
   };
-  var esColor = (c) => /^#[0-9a-f]{6}$/i.test(c ?? "");
-  var MINIMO = 5.5;
-  function colorLegible(color) {
-    const h = color.slice(1).toUpperCase();
-    let c = h;
-    for (let k = 0.02; contraste(c, "FFFFFF") < MINIMO; k += 0.02) c = mezclar(h, "000000", k);
-    return c;
+  var incluidos = (e3) => {
+    const l = completos(e3), q = e3.informe?.incluye, r2 = q ? l.filter((i2) => q.includes(i2.id)) : l;
+    return r2.length ? r2 : l;
+  };
+  var comentarioDe = (e3, id) => String(e3.informe?.comentarios?.[id] ?? (e3.indicadores[0]?.id === id ? e3.informe?.textos?.comentario : "") ?? "").trim();
+  function mismosCasos(e3, orden, a, b, pc4) {
+    const s = seguidos(e3, orden, a.id, b.id);
+    if (!s) return null;
+    const fila = (nombre, x2, y) => ({ nombre, antes: x2, despues: y, cambio: x2.cifra === null || y.cifra === null ? null : y.cifra - x2.cifra });
+    const solos = [[a, s.solo.antes], [b, s.solo.despues]].filter(([, x2]) => x2.codigos.length).map(([m, x2]) => `Solo en ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}: ${n1(x2.codigos.length, e3.uno, e3.varios)}${x2.cifra === null ? "" : `, con una cifra de ${pc4(x2.cifra)}`}.`);
+    return { n: s.mismos.n, casos: s.casillas.length ? { casillas: s.casillas.map((k) => PASOS[k]), filas: [...s.grupos, s.total].map((f) => ({ nombre: f.nombre, valores: s.casillas.map((k) => f.casos[k].length), total: f.total })) } : null, cifras: [fila("En ambas mediciones", s.mismos.antes, s.mismos.despues), fila("Todos los registros", a, b)], solos };
   }
-  function temaDe(aspecto) {
-    if (!esColor(aspecto?.color)) return {};
-    const c = colorLegible(aspecto.color), b = (k2) => mezclar(c, "FFFFFF", k2);
-    let k = 0;
-    while (k < 0.4 && contraste(b(k + 0.02), "FFFFFF") >= 4.5) k += 0.02;
-    const medio = b(k);
-    let q = 0.5;
-    while (contraste(b(q), COLOR.tinta) < 4.5) q += 0.02;
-    return { [COLOR.marca]: c, [COLOR.fuerte]: mezclar(c, "000000", 0.38), [COLOR.marca2]: medio, [COLOR.marca3]: b(0.62), "7B84F0": b(q), D0D7FE: b(0.8), B4B6DF: b(0.6), [COLOR.fondoMarca]: b(0.88), [COLOR.sobreMarca]: b(0.92) };
+  var ANTES = ["contradice", "explica", "coincide"];
+  var citas = (e3, id, quitar2) => ANTES.flatMap((q) => MEDICIONES.flatMap((m) => notasDe(e3, id, m.id).filter((n2) => n2.relacion === q).map((n2) => ({ relacion: RELACION[q], texto: quitar2(n2.texto), origen: `${quitar2(n2.fuente)}, ${m.nombre.toLowerCase()}` }))));
+  function resultado(e3, orden, quitar2, fuera) {
+    const i2 = e3.indicador, { uno: uno2, varios } = e3, es = i2.tipo === "porcentaje", pct3 = esPct(i2), baja = i2.sentido === "baja", unidad = pct3 ? "" : unidadDe(e3, i2), pc4 = (x2) => cifraEnTexto(i2, x2), con = (x2) => x2 === null || !unidad || i2.tipo === "razon" ? pc4(x2) : `${pc4(x2)} ${unidad}`;
+    const ms = medicionesConDatos(e3).map((m) => ({ id: m.id, nombre: m.nombre, ...calcular2(e3, orden, m.id) })).filter((m) => m.conDato && m.cifra !== null);
+    if (!ms.length) return null;
+    const meta = i2.meta ?? null, a = ms[0], b = ms.at(-1), dos = ms.length > 1, nombre = nombreIndicador(i2), acota = (m) => m.minimo !== null && m.maximo !== null;
+    const comparacion = dos ? equivalencia(e3, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple2 = (x2) => llega(i2, x2);
+    const cambio2 = comparable ? b.cifra - a.cifra : null, logro = comparable ? avanceMeta(a.cifra, b.cifra, meta, baja) : null;
+    const vacia = { si: 0, conDato: 0, cifra: null };
+    const porCruce = crucesDe(e3).map((c) => {
+      const de3 = ms.map((m) => cruzar(e3, orden, m.id, c.id)), tablas = dos ? [de3[0], de3.at(-1)] : [de3[0]], v = variableDe(e3, c.id), todas3 = c.id === "grupo" ? gruposDe(e3) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o2) => o2.rotulo), hay = new Set(de3.flat().map((x2) => x2.nombre)), nombres = todas3.filter((x2) => hay.has(x2));
+      const filas2 = nombres.map((x2) => ({ nombre: x2, valores: tablas.map((t) => t.find((f2) => f2.nombre === x2) ?? vacia), todos: de3.map((t) => t.find((f2) => f2.nombre === x2) ?? vacia) })).filter((f2) => f2.valores.some((v2) => v2.cifra !== null));
+      return { ...c, filas: filas2, sinCategoria: tablas.map((t) => t.find((f2) => f2.nombre === null)?.conDato ?? 0) };
+    }).filter((c) => c.filas.length), cruces2 = fuera.has("cruces") ? [] : porCruce, vistos = fuera.has("panorama") ? cruces2 : porCruce;
+    const que = es ? "la cifra es" : i2.tipo === "promedio" ? "el promedio es" : pct3 ? "la cifra es" : "la razón es", metaTexto = metaEnTexto(e3, i2) || "Sin meta";
+    const frase = (m) => `En ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}, ${que} ${con(m.cifra)}${es ? `: ${m.si} de ${n1(m.conDato, uno2, varios)} con dato` : `, entre ${n1(m.conDato, uno2, varios)} con dato`}.`;
+    const dif = cambio2 === null ? "" : redondear(Math.abs(cambio2), 1).toFixed(1), enUnidad = pct3 ? "puntos porcentuales " : i2.tipo === "promedio" && unidad ? `${unidad} ` : "";
+    const oraciones = [
+      ...dos ? [frase(a), frase(b)] : [frase(a)],
+      ...cambio2 === null ? [] : [Math.abs(cambio2) < 0.05 ? "La cifra no cambió entre ambas." : `Son ${dif} ${enUnidad}${cambio2 > 0 ? "más" : "menos"}.`],
+      ...dos && !comparable ? ["Las dos mediciones no son comparables, así que no se calcula el cambio."] : [],
+      ...meta === null ? [] : [`La meta es ${metaTexto}.`]
+    ];
+    const abierta = meta !== null && b.pendientes > 0 && (!acota(b) || cumple2(b.minimo) !== cumple2(b.maximo)), llega3 = meta !== null && cumple2(b.cifra);
+    const estadoMeta = meta === null ? "" : llega3 ? abierta ? "Alcanzada, por confirmar" : "Alcanzada" : logro === null ? "" : logro <= 0 ? "Sin avance" : `${redondear(logro, 0)} % de avance`;
+    const f = e3.fijada, cambios = cambiosDesdeFijada(e3), rango2 = (m) => acota(m) ? `quedaría entre ${pc4(m.minimo)} y ${pc4(m.maximo)}` : "no se puede acotar", c2 = comparable ? comparar3(e3, orden, a.id, b.id) : null;
+    const grupos = !fuera.has("grupos") && c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre } : null;
+    const decisiones = ms.flatMap((m) => efectos(e3, orden, m.id).map((x2) => ({ indicador: nombre, medicion: m.nombre, nombre: x2.tipo === "repetido" ? "Registro repetido" : quitar2(x2.nombre), fuente: quitar2(x2.fuente), elegido: quitar2(x2.elegido), registros: x2.registros, cifra: m.cifra, minimo: x2.minimo, maximo: x2.maximo, mueve: x2.mueve, otra: x2.minimo === null ? "Sin dato" : x2.minimo === x2.maximo ? pc4(x2.minimo) : `${pc4(x2.minimo)} a ${pc4(x2.maximo)}` }))).sort((x2, y) => y.mueve - x2.mueve);
+    const limites2 = [
+      ...ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${loQueFalta(m).replace(/^(\d+)/, (n2) => n1(Number(n2), uno2, varios))}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra ${rango2(m)}.`),
+      ...abierta ? [`${b.nombre}: con los datos que faltan, la cifra podría quedar ${!llega3 ? `en la meta o por ${baja ? "debajo" : "encima"}` : `por ${baja ? "encima" : "debajo"} de la meta`}.`] : [],
+      ...(comparacion?.razones ?? []).map((r2) => quitar2(`${r2.texto}.`)),
+      ...ms.flatMap((m) => [...Map.groupBy(noAportan(e3, orden, m.id), (x2) => enLista(x2.faltan.map((v) => `"${nombreVariable(v)}"`)))].map(([faltan, l]) => `${m.nombre}: ${enLista(l.map((x2) => `"${quitar2(x2.fuente.nombre)}"${x2.registros < x2.de ? ` (${x2.registros} de ${x2.de} registros)` : ""}`))} no ${l.length > 1 ? "traen" : "trae"} ${faltan} y no ${l.length > 1 ? "entran" : "entra"} en esta cifra.`)),
+      ...cambios[0] === "indicador añadido" ? ["El indicador se añadió después de fijar la definición."] : cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => {
+        const c = contraFijada(e3, m.id);
+        return c && c.cifra !== null ? ` ${m.nombre}, con la definición fijada: ${pc4(c.cifra)}.` : "";
+      }).join("")}`] : [],
+      ...vistos.flatMap((c) => (dos ? [a, b] : [a]).map((m, k) => [m, c.sinCategoria[k]]).filter(([, n2]) => n2).map(([m, n2]) => `${m.nombre}: ${n1(n2, uno2, varios)} sin dato de ${c.nombre.toLowerCase()}. ${n2 === 1 ? "Suma" : "Suman"} al total y no ${n2 === 1 ? "aparece" : "aparecen"} en ese cruce.`)),
+      ...ms.map((m) => [m, notasDe(e3, i2.id, m.id).filter((n2) => n2.relacion === "contradice").length]).filter(([, n2]) => n2).map(([m, n2]) => `${m.nombre}: ${n1(n2, "nota cualitativa contradice", "notas cualitativas contradicen")} la cifra.`),
+      ...ms.filter((m) => m.conDato > 0 && m.conDato < POCOS).map((m) => `${m.nombre}: la cifra sale de solo ${n1(m.conDato, uno2, varios)} con dato. Un solo caso la cambia mucho.`),
+      ...vistos.some((c) => c.filas.some((x2) => x2.valores.some((v) => v.conDato && v.conDato < POCOS))) ? [`Hay categorías con menos de ${POCOS} ${varios} con dato. En ellas, un solo caso cambia mucho la cifra.`] : []
+    ];
+    const preguntas = es && !fuera.has("respuestas") ? [...new Set(i2.cond.map((c) => c.v))].map((v) => variableDe(e3, v)).filter(conOpciones).map((v) => ({ pregunta: v.pregunta, varias: v.clase === "multiple", distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e3, orden, m.id, v) })) })) : [];
+    const de2 = es && !fuera.has("pasos") && (i2.cond.length > 1 || i2.base.length) ? ms.map((m) => pasos(e3, orden, m.id)) : [], nombrePaso = (p2) => p2.id === "todos" ? "Con todas las preguntas del indicador" : p2.id === "base" ? "Cumplen la condición de la base" : p2.id === "dato" ? "Con dato" : p2.alMenos ? `Cumplen al menos ${p2.alMenos} de ${i2.cond.length}` : `${i2.une === "alguna" ? "Suman con" : "Cumplen"} ${nombreVariable(variableDe(e3, p2.condicion.v))}: ${respuesta(e3, p2.condicion)}`;
+    const lista2 = preguntasDelIndicador(e3).map((v) => enunciado(e3, v)), escala = escalaDe(e3, i2, [meta, ...ms.map((m) => m.cifra), ...cruces2.flatMap((c) => c.filas.flatMap((x2) => x2.todos.map((v) => v.cifra)))]);
+    return {
+      id: i2.id,
+      indicador: nombre,
+      clase: i2.tipo,
+      es,
+      pct: pct3,
+      unidad,
+      baja,
+      escala,
+      pc: pc4,
+      con,
+      metaTexto,
+      base: (v, n2 = "") => es ? `${v.si} de ${v.conDato}${n2 && ` ${n2}`}` : n1(v.conDato, uno2, varios),
+      notaCambio: pct3 ? "puntos porcentuales" : i2.tipo === "promedio" ? unidad : "",
+      uno: uno2,
+      varios,
+      cuenta: `${cuenta(e3)}.`,
+      meta,
+      mediciones: ms,
+      primera: a,
+      ultima: b,
+      dos,
+      cambio: cambio2,
+      avance: logro,
+      estadoMeta,
+      comparacion,
+      cruces: cruces2,
+      porCruce,
+      oraciones,
+      limites: limites2,
+      comentario: comentarioDe(e3, i2.id),
+      rangoTexto: (m) => acota(m) ? `entre ${pc4(m.minimo)} y ${pc4(m.maximo)}` : "sin poder acotar la cifra",
+      notas: fuera.has("notas") ? [] : citas(e3, i2.id, quitar2),
+      grupos,
+      mismos: comparable && !fuera.has("mismos") ? mismosCasos(e3, orden, a, b, pc4) : null,
+      decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length },
+      preguntas,
+      pregunta: preguntas[0]?.pregunta ?? "",
+      distribucion: preguntas[0]?.distribucion ?? [],
+      pasos: de2.length ? { mediciones: ms.map((m) => m.nombre), filas: de2[0].map((p2, k) => [nombrePaso(p2), ...de2.map((x2) => x2[k].n)]) } : null,
+      definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e3)}.`], [lista2.length > 1 ? "Preguntas" : "Pregunta", lista2.join("\n")], ["Meta", metaTexto], ["Definición", !f ? "No se fijó" : cambios[0] === "indicador añadido" ? "Se añadió después de fijar las demás" : `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}`]],
+      fijadaEl: f && cambios[0] !== "indicador añadido" ? f.fecha : ""
+    };
   }
-  function pintar(xml3, tema) {
-    const claves2 = Object.keys(tema);
-    return claves2.length ? xml3.replace(new RegExp(`="(FF)?(${claves2.join("|")})"`, "g"), (_, alfa = "", h) => `="${alfa}${tema[h]}"`) : xml3;
+  function juntas(l) {
+    const m = /* @__PURE__ */ new Map();
+    for (const x2 of l) for (const t of x2.limites) m.set(t, [...m.get(t) ?? [], x2.indicador]);
+    return [...m].map(([t, n2]) => n2.length === l.length ? t : `${enLista(n2)}. ${t}`);
   }
-  function logoEn(aspecto, maxAncho, maxAlto) {
-    const l = aspecto?.logo;
-    if (!l?.datos || !(l.ancho > 0) || !(l.alto > 0)) return null;
-    const k = Math.min(maxAncho / l.ancho, maxAlto / l.alto);
-    return { bytes: Uint8Array.from(atob(l.datos), (x2) => x2.charCodeAt(0)), ancho: l.ancho * k, alto: l.alto * k };
+  function alInicio(e3, orden, [a, b], elegidos) {
+    const p2 = parecido(e3, orden, a.id), q = b ? perdidos(e3, orden, a.id, b.id) : null, van = new Set(elegidos.map(nombreIndicador)), faltan = q?.total.codigos.length > 0;
+    return p2 || faltan ? {
+      id: a.id,
+      medicion: a.nombre,
+      grupos: p2?.grupos ?? [],
+      filas: (p2?.filas ?? []).filter((x2) => x2.de !== "indicador" || van.has(x2.nombre)),
+      despues: b?.nombre ?? "",
+      perdidos: faltan ? [...q.grupos, q.total].map((f) => ({ nombre: f.nombre, antes: f.antes, siguen: f.siguen, perdidos: f.codigos.length, tasa: f.tasa })) : null
+    } : null;
   }
-  var urlDeLogo = (aspecto) => aspecto?.logo?.datos ? `data:image/png;base64,${aspecto.logo.datos}` : "";
+  var pierde = (x2, uno2, varios) => {
+    const t = x2.perdidos.at(-1), g = x2.perdidos.slice(0, -1), pct3 = (v) => `${redondear(v, 1).toFixed(1)} %`;
+    return `${x2.despues}: no hay registro de ${t.perdidos} de ${t.antes} ${t.antes === 1 ? uno2 : varios} que ${t.antes === 1 ? "estaba" : "estaban"} en ${x2.id === "base" ? "la línea base" : "el seguimiento"} (${pct3(t.tasa)}).${g.length ? ` Por grupo: ${g.map((f) => `${f.nombre}, ${pct3(f.tasa)}`).join("; ")}.` : ""}`;
+  };
+  function unionesEnTexto(e3, orden) {
+    const n2 = orden.registros.filter((r2) => !r2.apartado && r2.aportes).length;
+    return n2 ? `${n1(n2, e3.uno, e3.varios)} ${n2 === 1 ? "reúne" : "reúnen"} preguntas de más de una fuente, unidas por su código.` : "";
+  }
+  function informe(e3, orden, hoy = "", sin2 = []) {
+    const fuera = new Set(sin2);
+    const quitar2 = retirador(e3, orden, /* @__PURE__ */ new Map()), elegidos = incluidos(e3);
+    if (elegidos.length < 2) fuera.add("panorama");
+    const todos2 = elegidos.map((i2) => [i2, resultado(conIndicador(e3, i2.id), orden, quitar2, fuera)]), l = todos2.map(([, m]) => m).filter(Boolean);
+    if (!l.length) return null;
+    const { uno: uno2, varios, fijada: f } = e3, id = identificacion(e3), ms = MEDICIONES.filter((x2) => l.some((m) => m.mediciones.some((y) => y.id === x2.id))), nombres = ms.length > 1 ? [ms[0], ms.at(-1)] : ms;
+    const pedidos = estadoPedidos(e3, orden, hoy), porRecibir = pedidos.filter((q) => q.estado !== "recibida").map((q) => ({ nombre: quitar2(q.nombre), responsable: q.responsable || "Sin responsable", medicion: nombreMedicion(q.medicion), limite: q.limite, vencida: q.estado === "vencida", afecta: ms.some((m) => m.id === q.medicion) }));
+    const inicio = alInicio(e3, orden, nombres, elegidos);
+    const generales = [
+      ...!f ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} no se fijó antes de cargar los datos.`] : f.conDatos ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} se fijó con datos ya cargados.`] : [],
+      ...e3.padron.length ? ms.map((m) => [m, avance(e3, orden, m.id)]).filter(([, v]) => v.faltan.length).map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno2} previsto`, `${varios} del padrón`)}.`) : [],
+      ...inicio?.perdidos ? [pierde(inicio, uno2, varios)] : [],
+      ...porRecibir.filter((q) => q.afecta).map((q) => `${q.medicion}: falta recibir la fuente "${q.nombre}". Sus registros no están en ${l.length > 1 ? "las cifras" : "la cifra"}.`),
+      ...todos2.filter(([, m]) => !m).map(([i2]) => `"${nombreIndicador(i2)}" no tiene registros con dato y no aparece en el informe.`),
+      "Los rangos cubren los datos por revisar y sin dato, no el error de muestreo. El informe no estima el efecto causal."
+    ];
+    const efecto = { conEfecto: fuera.has("decisiones") ? [] : l.flatMap((m) => m.decisiones.conEfecto), total: l.reduce((n2, m) => n2 + m.decisiones.total, 0) };
+    return {
+      ...l[0],
+      indicadores: l,
+      varias: l.length > 1,
+      generales,
+      limitaciones: [...juntas(l), ...generales],
+      decisiones: efecto,
+      panorama: fuera.has("panorama") ? [] : panorama(l, ms.at(-1)),
+      inicio: fuera.has("inicio") ? null : inicio,
+      estudio: e3.nombre,
+      autor: e3.revisor || "",
+      tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`,
+      ejemplo: Boolean(e3.ejemplo),
+      textos: textosDe2(e3),
+      aspecto: e3.informe?.aspecto ?? {},
+      fuentes: MEDICIONES.flatMap((q) => e3.fuentes.filter((x2) => x2.medicion === q.id)).map((x2) => ({ nombre: quitar2(x2.nombre), medicion: nombreMedicion(x2.medicion), responsable: pedidos.find((q) => q.fuente === x2.id)?.responsable ?? "", fijos: fijosEnTexto(e3, x2).map(quitar2), ...aporteDe(orden, x2), cargada: x2.cargada })),
+      porRecibir,
+      uniones: unionesEnTexto(e3, orden),
+      variables: fuera.has("variables") ? [] : enFormulario(e3).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e3, v), valores: v.opciones ? v.opciones.map((o2) => o2.rotulo).join(", ") : reglaDe(v), uso: usoDe(e3, v) }))
+    };
+  }
+  function personalesEnTextos(e3, orden) {
+    const buscar3 = buscador(e3, orden), t = textosDe2(e3);
+    const de2 = (x2) => [...new Set(buscar3(x2).map((h) => h.texto))];
+    return Object.fromEntries([...TEXTOS.filter((x2) => x2.id !== "comentario").map((x2) => [x2.id, de2(t[x2.id])]), ...incluidos(e3).map((i2) => [`comentario:${i2.id}`, de2(comentarioDe(e3, i2.id))])].filter(([, l]) => l.length));
+  }
+  var registrarInforme = (e3, archivo, fecha2) => ({ ...e3.informe, [archivo]: { ...registrarEntrega(e3, fecha2), textos: textosUsados(e3, archivo), aspecto: huella4(e3), previstas: previstas(e3), incluye: incluidos(e3).map((i2) => i2.id).join(), quitadas: partesFuera(e3, archivo).join() } });
+  var textosUsados = (e3, archivo) => {
+    const t = textosDe2(e3);
+    return USA[archivo].map((k) => k === "comentario" ? incluidos(e3).map((i2) => comentarioDe(e3, i2.id)).join("|") : t[k]);
+  };
+  var huella4 = (e3) => {
+    const a = e3.informe?.aspecto;
+    return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|");
+  };
+  var previstas = (e3) => JSON.stringify((e3.pedidos ?? []).map((p2) => [p2.nombre, p2.responsable, p2.medicion, p2.limite, p2.fuente]));
+  function cambiosDesdeInforme(e3, archivo) {
+    const x2 = e3.informe?.[archivo];
+    if (!x2) return [];
+    return [...cambiosDesdeEntrega({ ...e3, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e3, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella4(e3) ? [] : ["el color o el logo"], ...(x2.incluye ?? incluidos(e3).map((i2) => i2.id).join()) === incluidos(e3).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === partesFuera(e3, archivo).join() ? [] : ["las partes incluidas"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e3) ? [] : ["las fuentes previstas"]];
+  }
 
   // src/datos/docx.js
   var W = `${NS}/wordprocessingml/2006/main`;
@@ -24703,8 +24759,12 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var JUNTAS = 8;
   function tabla2(anchos2, filas2, { lineas = 1, cabeza: cabeza4 = 0, fondo, margen = 0, alto = 90 } = {}) {
     const unida = (x2, k) => filas2.length <= JUNTAS && k < filas2.length - 1 ? x2.replaceAll(/<w:pPr>(?!<w:pStyle|<w:keepNext)/g, "<w:pPr><w:keepNext/>") : x2;
+    const relleno2 = (k, i2) => {
+      const c = typeof fondo === "function" ? fondo(k, i2) : fondo;
+      return c ? `<w:shd w:val="clear" w:color="auto" w:fill="${c}"/>` : "";
+    };
     const raya = `<w:${"insideH"} w:val="single" w:sz="4" w:space="0" w:color="${COLOR.linea}"/>`;
-    return `<w:tbl><w:tblPr><w:tblW w:w="${anchos2.reduce((a, b) => a + b, 0)}" w:type="dxa"/>${lineas ? `<w:tblBorders>${raya}<w:insideV w:val="nil"/></w:tblBorders>`.replace("<w:insideH", `<w:bottom w:val="single" w:sz="4" w:space="0" w:color="${COLOR.linea}"/><w:insideH`) : ""}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${alto}" w:type="dxa"/><w:left w:w="${margen}" w:type="dxa"/><w:bottom w:w="${alto}" w:type="dxa"/><w:right w:w="${margen || 140}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${anchos2.map((a) => `<w:gridCol w:w="${a}"/>`).join("")}</w:tblGrid>${filas2.map((f, k) => `<w:tr><w:trPr><w:cantSplit/>${cabeza4 && !k ? "<w:tblHeader/>" : ""}</w:trPr>${f.map((x2, i2) => `<w:tc><w:tcPr><w:tcW w:w="${anchos2[i2]}" w:type="dxa"/>${fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${fondo}"/>` : ""}</w:tcPr>${unida(String(x2).startsWith("<w:p>") ? String(x2) : p(r(x2, cabeza4 && !k ? { c: COLOR.tinta3, s: 9 } : { s: 9.5 }), { despues: 0 }), k)}</w:tc>`).join("")}</w:tr>`).join("")}</w:tbl>`;
+    return `<w:tbl><w:tblPr><w:tblW w:w="${anchos2.reduce((a, b) => a + b, 0)}" w:type="dxa"/>${lineas ? `<w:tblBorders>${raya}<w:insideV w:val="nil"/></w:tblBorders>`.replace("<w:insideH", `<w:bottom w:val="single" w:sz="4" w:space="0" w:color="${COLOR.linea}"/><w:insideH`) : ""}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${alto}" w:type="dxa"/><w:left w:w="${margen}" w:type="dxa"/><w:bottom w:w="${alto}" w:type="dxa"/><w:right w:w="${margen || 140}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${anchos2.map((a) => `<w:gridCol w:w="${a}"/>`).join("")}</w:tblGrid>${filas2.map((f, k) => `<w:tr><w:trPr><w:cantSplit/>${cabeza4 && !k ? "<w:tblHeader/>" : ""}</w:trPr>${f.map((x2, i2) => `<w:tc><w:tcPr><w:tcW w:w="${anchos2[i2]}" w:type="dxa"/>${relleno2(k, i2)}</w:tcPr>${unida(String(x2).startsWith("<w:p>") ? String(x2) : p(r(x2, cabeza4 && !k ? { c: COLOR.tinta3, s: 9 } : { s: 9.5 }), { despues: 0 }), k)}</w:tc>`).join("")}</w:tr>`).join("")}</w:tbl>`;
   }
   var cifra = (rotulo2, valor2, nota2, grande) => p(r(rotulo2, { c: COLOR.tinta2, s: 9.5 }), { antes: grande ? 0 : 330, despues: 0 }) + p(r(valor2, { b: 1, c: grande ? COLOR.marca : COLOR.tinta, s: grande ? 36 : 19 }), { despues: 0 }) + p(r(nota2, { c: COLOR.tinta2, s: 9 }), { despues: 0 });
   var bloque = (t, x2) => p(r(t, { b: 1, s: 8.5 }), { despues: 30 }) + p(r(x2, { c: COLOR.tinta2, s: 8.5 }), { despues: 0 });
@@ -24779,12 +24839,19 @@ ${m.estadoMeta}` : "")])];
   var NOTA_AVANCE = "Avance hacia la meta: cambio logrado entre la primera y la última medición, dividido entre el cambio que pedía la meta.";
   var hayAvance = (M) => M.indicadores.some((m) => m.avance > 0 && m.avance < 100);
   function seguimientoDe(M) {
-    const [cab, ...filas2] = filasDeSeguimiento(M), n2 = cab.length - 1, k = Math.floor(6e3 / n2), celda = (t, i2) => {
+    const [cab, ...filas2] = filasDeSeguimiento(M), n2 = cab.length - 1, k = Math.floor(6e3 / n2), celda2 = (t, i2) => {
       const [a, ...b] = t.split("\n");
       return p(r(a, { b: i2 < cab.length - 1 - (cab.length > 3 ? 1 : 0), s: 9.5 }), { despues: 0 }) + b.map((x2) => p(r(x2, { c: COLOR.tinta3, s: 8.5 }), { despues: 0 })).join("");
     };
-    return tabla2([ANCHO - k * n2, ...Array(n2).fill(k)], [cab, ...filas2.map((f) => f.map(celda))], { cabeza: 1 }) + (hayAvance(M) ? p(r(NOTA_AVANCE, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 }) : "");
+    return tabla2([ANCHO - k * n2, ...Array(n2).fill(k)], [cab, ...filas2.map((f) => f.map(celda2))], { cabeza: 1 }) + (hayAvance(M) ? p(r(NOTA_AVANCE, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 }) : "");
   }
+  var panoramaDe = (M) => M.panorama.flatMap((P2, i2) => [(i2 ? h1 : nuevaPagina)(tituloDePanorama(P2)), ...tablasDePanorama(P2).flatMap((t, j) => {
+    const n2 = t.filas[0].length - 1, k = Math.floor((ANCHO - 2200) / n2), celda2 = (x2, q, c) => {
+      const [a, ...b] = x2.split("\n");
+      return p(r(a, { b: c === 0 || q === t.filas.length - 1, s: 9.5 }), { despues: 0 }) + b.map((y) => p(r(y, { c: COLOR.tinta2, s: 8.5 }), { despues: 0 })).join("");
+    };
+    return [...j ? [p("", { despues: 60 })] : [], tabla2([ANCHO - k * n2, ...Array(n2).fill(k)], [t.filas[0], ...t.filas.slice(1).map((f, q) => f.map((x2, c) => celda2(x2, q + 1, c)))], { cabeza: 1, margen: 90, fondo: (q, c) => t.fondo(q, c) })];
+  }), p(r(notaDePanorama(P2), { c: COLOR.tinta2, s: 9 }), { antes: 120 })]);
   var filaDe = (d, i2) => {
     const f = d.filasDeCruces[i2];
     return f.length > 1 ? tabla2([ANCHO / 2, ANCHO / 2], [f.map((c) => d.cruce(c, 8.1))], { lineas: 0, alto: 0 }) + p(r("", { s: 2 }), { despues: 0 }) : d.cruce(f[0], 17);
@@ -24879,6 +24946,7 @@ ${f.fijos.length ? `${f.fijos.join(". ")}
       fuentesDe2(M),
       h2("Muestra y trabajo de campo"),
       equipo("campo"),
+      ...panoramaDe(M),
       ...inicioDe(M),
       ...paginas,
       ...M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: COLOR.tinta2, s: 9.5 }))] : [h1("Limitaciones")],
@@ -24953,6 +25021,11 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.otra])], { cabeza: 1 })] : []
   var e2 = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var parrafos = (t) => t.split(/\n+/).filter((x2) => x2.trim()).map((x2) => `<p>${e2(x2.trim())}</p>`).join("");
   var lista = (l) => `<ul>${l.map((x2) => `<li>${e2(x2)}</li>`).join("")}</ul>`;
+  var celda = (x2) => {
+    const [a, ...b] = String(x2).split("\n");
+    return e2(a) + b.map((y) => `<small>${e2(y)}</small>`).join("");
+  };
+  var tablaDePanorama = (t, de2) => `<div class="tabla"><table class="panorama"><thead><tr>${t.filas[0].map((x2) => `<th>${celda(x2)}</th>`).join("")}</tr></thead><tbody>${t.filas.slice(1).map((f, i2) => `<tr>${f.map((x2, j) => j ? `<td${t.fondo(i2 + 1, j) ? ` style="background:${de2(t.fondo(i2 + 1, j))}"` : ""}>${celda(x2)}</td>` : `<th>${e2(x2)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   var parte = (titulo, dentro3, n2 = 3) => dentro3 ? `<section class="parte"><h${n2}>${e2(titulo)}</h${n2}>${dentro3}</section>` : "";
   function barra(m, v, tono) {
     const { minimo: a, maximo: z } = m.escala, en = (x3) => Math.max(0, Math.min(100, (x3 - a) / (z - a) * 100)), cero = en(0), x2 = en(v.cifra);
@@ -24984,14 +25057,14 @@ ${parte("Límites de esta cifra", m.limites.length ? lista(m.limites) : "")}
   var ESTILOS2 = `*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--tinta);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,sans-serif;font-variant-numeric:tabular-nums}
 main,.cabeza>div{max-width:1120px;margin:0 auto;padding:0 24px}.cabeza{background:var(--marca);color:#fff;padding:32px 0}.cabeza img{display:block;max-height:52px;max-width:220px;margin-bottom:16px;background:#fff;padding:6px;border-radius:6px}.cabeza p{margin:4px 0 0}h1{margin:0;font-size:28px;line-height:1.2;font-weight:600}
 h2{margin:0;font-size:22px;line-height:1.3;font-weight:600}h3{margin:0 0 12px;font-size:17px;font-weight:600}h4{margin:0 0 12px;font-size:15px;font-weight:600}h5{margin:0 0 4px;font-size:15px;font-weight:500}p{margin:0 0 8px;max-width:72ch}small,.nota,.apagado{color:var(--tinta-2);font-size:13px;font-weight:400}
-main{display:grid;gap:24px;padding-top:24px;padding-bottom:48px}.con-indice{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;align-items:start}.indicador,.bloque{background:#fff;border-radius:14px;padding:24px}.indicador{display:grid;gap:24px}.indicador+.indicador{margin-top:24px}.parte{border-top:1px solid var(--linea);padding-top:20px}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding-top:24px;padding-bottom:48px}.con-indice{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;align-items:start}.indicador,.bloque{background:#fff;border-radius:14px;padding:24px}.indicador{display:grid;gap:24px}.indicador+.indicador{margin-top:24px}.parte{border-top:1px solid var(--linea);padding-top:20px}
 nav{display:grid;gap:8px;position:sticky;top:16px}nav a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border:1px solid transparent;border-radius:10px;background:#fff;color:inherit;text-decoration:none}nav a:hover{border-color:var(--marca)}nav a[aria-current]{background:var(--marca-fondo);border-color:var(--marca)}nav small{grid-column:1/-1}nav strong{font-weight:600}
 .cifras{display:flex;flex-wrap:wrap;gap:20px 36px}.cifras>div{display:grid;align-content:start;max-width:240px}.cifras span{color:var(--tinta-2)}.cifras strong{font-size:22px;line-height:1.3;font-weight:600}.cifras .es-ultima strong{font-size:36px;line-height:1.15;color:var(--marca)}
 .fila{display:grid;grid-template-columns:110px minmax(60px,1fr) 76px 150px;gap:12px;align-items:center;min-height:28px}.fila strong{font-weight:600}.total .fila{grid-template-columns:110px minmax(0,1fr)}.pista{position:relative;height:14px;background:var(--pista);border-radius:3px}.pista>*{position:absolute}.pista>i{top:0;bottom:0;border-radius:3px}.primera{background:var(--claro)}.media{background:var(--medio)}.ultima{background:var(--marca)}.pista>.rango{top:5px;bottom:5px;background:none;border:solid var(--tinta);border-width:0 1.5px;border-radius:0}.pista>.rango::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px solid var(--tinta)}.pista>b{top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--tinta-2)}
 .pista>.rango{top:2px;bottom:2px;box-shadow:0 0 0 1px rgb(255 255 255/.75)}.categoria{padding:8px 0}.categoria+.categoria{border-top:1px solid var(--linea)}.leyenda{display:flex;flex-wrap:wrap;gap:4px 20px;list-style:none;margin:12px 0 0;padding:0;font-size:13px;color:var(--tinta-2)}.leyenda li{display:flex;align-items:center;gap:8px}.leyenda b{width:2px;height:14px;background:var(--tinta-2)}.leyenda .rango{position:relative;width:20px;height:9px;border:solid var(--tinta);border-width:0 1.5px}.leyenda .rango::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px solid var(--tinta)}
 .cruce+.cruce,.pregunta+.pregunta{margin-top:24px}.elegir{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}button{font:inherit;min-height:36px;padding:4px 14px;border:1px solid var(--linea-control);border-radius:10px;background:#fff;color:inherit;cursor:pointer}button[aria-pressed=true]{background:var(--marca);border-color:var(--marca);color:#fff}:focus-visible{outline:2px solid var(--marca);outline-offset:2px}[hidden]{display:none!important}
 .tabla{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;font-weight:400;padding:8px 12px 8px 0;border-bottom:1px solid var(--linea)}thead th{color:var(--tinta-2);font-size:13px}ul{margin:0;padding-left:20px}li+li{margin-top:4px}.leyenda li+li{margin:0}blockquote{margin:0}blockquote+blockquote{margin-top:16px}blockquote footer{color:var(--tinta-2);font-size:13px}
-summary{cursor:pointer;font-weight:500;min-height:28px}dl{margin:12px 0 0}dl div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid var(--linea)}dt{color:var(--tinta-2)}dd{margin:0}
+.panorama{min-width:560px;table-layout:fixed}.panorama :is(td,th+th){padding-left:10px}.panorama small{display:block}.panorama tr:last-child>*{font-weight:600}.tabla+.tabla,.tabla+.nota{margin-top:12px}summary{cursor:pointer;font-weight:500;min-height:28px}dl{margin:12px 0 0}dl div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid var(--linea)}dt{color:var(--tinta-2)}dd{margin:0}
 @media(max-width:760px){main,.cabeza>div{padding-left:16px;padding-right:16px}.con-indice{grid-template-columns:minmax(0,1fr)}nav{position:static}.indicador,.bloque{padding:16px}.fila{grid-template-columns:96px minmax(0,1fr) 68px;gap:2px 10px;padding:4px 0}.fila .pista{grid-area:2/1/3/3}.fila .apagado{grid-area:1/2/2/4;text-align:right}.fila strong{grid-area:2/3}.total .fila{grid-template-columns:96px minmax(0,1fr);gap:10px}.total .fila .pista{grid-area:auto}button{min-height:44px}summary{min-height:44px;line-height:44px}.cifras{gap:16px 28px}dl div{grid-template-columns:minmax(0,1fr);gap:0}}
 @media screen{.solo-impreso{display:none}}
 @media print{body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}[hidden]{display:block!important}nav,.elegir{display:none!important}.con-indice{display:block}.indicador,.bloque{padding:0 0 24px}.categoria,.cifras,blockquote,tr{break-inside:avoid}h2,h3,h4,h5{break-after:avoid}}`;
@@ -25016,8 +25089,9 @@ addEventListener("beforeprint",function(){[].forEach.call(document.querySelector
   function escribirLectura(M, hoy) {
     const T = M.textos, indicadores = M.indicadores.map((m, k) => deIndicador(m, k)).join("\n");
     const indice = `<nav aria-label="Indicadores">${M.indicadores.map((m, k) => `<a href="#i${k + 1}"><span>${e2(m.indicador)}</span><strong>${e2(m.pc(m.ultima.cifra))}</strong>${m.estadoMeta ? `<small>Meta: ${e2(m.metaTexto)}. ${e2(m.estadoMeta)}</small>` : ""}</a>`).join("")}</nav>`;
-    return pagina({ aspecto: M.aspecto, titulo: M.estudio, lineas: [M.tipo.replace(/^Informe de/, "Resultados de"), [M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")], cuerpo: () => `${bloque2("Resumen", T.resumen && parrafos(T.resumen))}
+    return pagina({ aspecto: M.aspecto, titulo: M.estudio, lineas: [M.tipo.replace(/^Informe de/, "Resultados de"), [M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")], cuerpo: (de2) => `${bloque2("Resumen", T.resumen && parrafos(T.resumen))}
 ${M.varias ? `<div class="con-indice">${indice}<div>${indicadores}</div></div>` : indicadores}
+${bloque2(M.panorama.length ? `Todos los indicadores, ${M.panorama[0].medicion.toLowerCase()}` : "", M.panorama.length && `<div class="cruces">${M.panorama.map((P2) => `<div class="cruce"><h4>${e2(P2.cruce)}</h4>${tablasDePanorama(P2).map((t) => tablaDePanorama(t, de2)).join("")}<p class="nota">${e2(notaDePanorama(P2))}</p></div>`).join("")}</div>`)}
 ${bloque2("Conclusiones", T.conclusiones && parrafos(T.conclusiones))}${bloque2("Recomendaciones", T.recomendaciones && parrafos(T.recomendaciones))}
 ${bloque2("Fuentes", `<div class="tabla"><table><thead><tr><th>Fuente</th><th>Medición</th><th>Registros</th><th>Por revisar</th></tr></thead><tbody>${M.fuentes.map((f) => `<tr><td>${e2(f.nombre)}</td><td>${e2(f.medicion)}</td><td>${f.registros}</td><td>${f.porRevisar}</td></tr>`).join("")}</tbody></table></div>${M.uniones ? `<p class="nota">${e2(M.uniones)}</p>` : ""}`)}
 ${bloque2("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones) : ""}${lista(M.generales)}`)}` });
@@ -25042,18 +25116,19 @@ ${bloque2("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones)
       /** parrafos: lista de listas de tramos [texto, tamaño, color, negrita] */
       texto: (x2, y, w, h, parrafos2, { titulo, ancla = "t", lado: lado2 = "l", tras = 0, vinetas } = {}) => piezas2.push({ clase: "texto", x: x2, y, w, h, parrafos: parrafos2, titulo, ancla, lado: lado2, tras, vinetas }),
       grafico: (x2, y, w, h, g, texto4) => piezas2.push({ clase: "grafico", x: x2, y, w, h, g, texto: texto4 }),
-      /** filas: textos, la primera es la cabecera. anchos en px */
-      tabla: (x2, y, anchos2, filas2, alto) => piezas2.push({ clase: "tabla", x: x2, y, w: anchos2.reduce((a, b) => a + b, 0), h: alto * filas2.length, anchos: anchos2, filas: filas2, alto }),
+      /** filas: textos, la primera es la cabecera. anchos en px. fondo(fila, columna): color de la celda o vacío */
+      tabla: (x2, y, anchos2, filas2, alto, { altoCabeza = alto, fondo } = {}) => piezas2.push({ clase: "tabla", x: x2, y, w: anchos2.reduce((a, b) => a + b, 0), h: alto * (filas2.length - 1) + altoCabeza, anchos: anchos2, filas: filas2, alto, altoCabeza, fondo }),
       logo: (x2, y, w, h) => piezas2.push({ clase: "logo", x: x2, y, w, h }),
       trazo: (x2, y, w, color, disc) => piezas2.push({ clase: "trazo", x: x2, y, w, h: 0, color, disc })
     };
   }
+  var negrita = (f, i2, j) => f.fondo ? !j || i2 === f.filas.length - 1 : j < f.anchos.length - 1;
   var marco = ({ x: x2, y, w, h }) => `<a:off x="${Math.round(x2 * U)}" y="${Math.round(y * U)}"/><a:ext cx="${Math.round(w * U)}" cy="${Math.round(h * U)}"/>`;
   var xml2 = {
     caja: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Fondo ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${limpia2(f.color)}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>`,
     texto: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${f.titulo ? "Título" : "Texto"} ${id}"/><p:cNvSpPr${f.titulo ? "" : ' txBox="1"'}/><p:nvPr>${f.titulo ? '<p:ph type="title"/>' : ""}</p:nvPr></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${f.ancla}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${f.parrafos.map((q) => `<a:p><a:pPr algn="${f.lado}"${f.vinetas ? ' marL="228600" indent="-228600"' : ""}><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="${f.tras * 75}"/></a:spcAft>${f.vinetas ? '<a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>' : "<a:buNone/>"}</a:pPr>${q.map((t) => run(...t)).join("")}</a:p>`).join("")}</p:txBody></p:sp>`,
     grafico: (f, id, n2) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Gráfico ${id}" descr="${esc2(f.texto)}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm>${marcoGrafico(`rIdG${n2}`)}</p:graphicFrame>`,
-    tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i2) => `<a:tr h="${Math.round(f.alto * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, i2 ? k ? 15 : 20 : 16, i2 && !k ? COLOR.tinta : COLOR.tinta3, i2 > 0 && !k && j < f.anchos.length - 1)}</a:p>`).join("")}</a:txBody><a:tcPr marL="0" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia2(COLOR.linea)}</a:lnB><a:noFill/></a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
+    tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i2) => `<a:tr h="${Math.round((i2 ? f.alto : f.altoCabeza) * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, i2 ? k ? 15 : 20 : 16, i2 && !k ? COLOR.tinta : f.fondo?.(i2, j) ? COLOR.tinta2 : COLOR.tinta3, i2 > 0 && !k && negrita(f, i2, j))}</a:p>`).join("")}</a:txBody><a:tcPr marL="${f.fondo && j ? 114300 : 0}" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia2(COLOR.linea)}</a:lnB>${f.fondo?.(i2, j) ? limpia2(f.fondo(i2, j)) : "<a:noFill/>"}</a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
     logo: (f, id) => `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Logo" descr="Logo de la organización"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>${imagen("rIdLogo", Math.round(f.w * U), Math.round(f.h * U), "p").replace('<a:off x="0" y="0"/>', `<a:off x="${Math.round(f.x * U)}" y="${Math.round(f.y * U)}"/>`)}</p:pic>`,
     trazo: (f, id) => `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="Línea ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="19050">${limpia2(f.color)}${f.disc ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr></p:cxnSp>`
   };
@@ -25130,6 +25205,13 @@ ${bloque2("Alcance y limitaciones", `${T.limitaciones ? parrafos(T.limitaciones)
         s.grafico(56, 130, AN - 112, Math.min(520, 80 + f.length * (b.series.length > 1 ? 110 : 80)), graficoBarras(f, "Indicador", b.series, 14), f.map((x2) => `${x2[0]}: ${x2.slice(1).map(pc2).join(" y ")}`).join("; "));
         pie(s, 64, `Las bases están en la lámina "Indicadores"${inventados}`);
       }
+    }
+    for (const P2 of M.panorama) for (const t of tablasDePanorama(P2, MAX)) {
+      const s = nueva(), n2 = t.filas[0].length - 1, k = Math.min(200, Math.floor(916 / n2)), lineas = Math.max(...t.filas[0].map((x2) => x2.split("\n").reduce((a, y) => a + Math.ceil(y.length * 9 / (k - 22)), 0)));
+      titulo(s, `${tituloDePanorama(P2)}${t.parte}`);
+      s.tabla(64, 124, [AN - 128 - k * n2, ...Array(n2).fill(k)], t.filas, 58, { altoCabeza: Math.max(40, lineas * 20 + 12), fondo: t.fondo });
+      s.texto(64, 632, AN - 128, 36, [[[notaDePanorama(P2), 14, COLOR.tinta2]]]);
+      pie(s, 64, `Bajo cada cifra, su base${inventados}`);
     }
     for (const m of L3) delIndicador(M, m, { nueva, pie, titulo, inventados });
     const nombres = M.dos ? [M.primera.nombre, M.ultima.nombre] : [];
@@ -25605,7 +25687,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
     if (f.clase === "logo") return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { style: lugar2(f), children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("img", { src: logo2, alt: "" }) });
     if (f.clase === "caja") return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { style: { ...lugar2(f), background: tinte(f.color) } });
     if (f.clase === "trazo") return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { style: { ...lugar2(f), borderTop: `${px(2)} ${f.disc ? "dashed" : "solid"} #${f.color}` } });
-    if (f.clase === "tabla") return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { style: lugar2(f), children: f.filas.map((q, i2) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "lamina__fila", style: { height: px(f.alto) }, children: q.map((t, j) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { style: { width: px(f.anchos[j]) }, children: String(t).split("\n").map((l, k) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { style: { fontSize: px(i2 ? k ? 15 : 20 : 16), color: tinte(i2 && !k ? COLOR.tinta : COLOR.tinta3), fontWeight: i2 && !k && j < q.length - 1 ? 700 : 400 }, children: l }, k)) }, j)) }, i2)) });
+    if (f.clase === "tabla") return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { style: lugar2(f), children: f.filas.map((q, i2) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "lamina__fila", style: { height: px(i2 ? f.alto : f.altoCabeza) }, children: q.map((t, j) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { style: { width: px(f.anchos[j]), ...f.fondo && { alignSelf: "stretch", display: "grid", alignContent: "center", paddingLeft: px(j ? 12 : 0), background: f.fondo(i2, j) && tinte(f.fondo(i2, j)) } }, children: String(t).split("\n").map((l, k) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { style: { fontSize: px(i2 ? k ? 15 : 20 : 16), color: tinte(i2 && !k ? COLOR.tinta : f.fondo?.(i2, j) ? COLOR.tinta2 : COLOR.tinta3), fontWeight: i2 && !k && negrita(f, i2, j) ? 700 : 400 }, children: l }, k)) }, j)) }, i2)) });
     if (f.clase === "grafico") return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { style: lugar2(f), children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Grafico, { g: f.g, w: f.w, h: f.h }) });
     return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { style: { ...lugar2(f), display: "flex", flexDirection: "column", justifyContent: { t: "start", ctr: "center", b: "end" }[f.ancla], textAlign: f.lado === "r" ? "right" : "left" }, children: f.parrafos.map((q, i2) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { style: { marginBottom: px(f.tras), ...f.vinetas && { display: "list-item", listStyle: "disc", marginLeft: px(24), fontSize: px(q[0][1]), color: tinte(q[0][2]) } }, children: q.map(([t, s, c, b], k) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { style: { fontSize: px(s), color: tinte(c), fontWeight: b ? 700 : 400 }, children: t }, k)) }, i2)) });
   }
@@ -25636,8 +25718,8 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
     nombre,
     "]"
   ] }) });
-  function Tabla({ filas: [cab, ...filas2], lineas, anchos: anchos2 }) {
-    const celda = (t) => {
+  function Tabla({ filas: [cab, ...filas2], lineas, anchos: anchos2, fondo }) {
+    const celda2 = (t) => {
       const [a, ...b] = String(t).split("\n");
       return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
         a,
@@ -25646,8 +25728,8 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
     };
     return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "impreso__tabla", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("table", { style: anchos2 && { tableLayout: "fixed" }, children: [
       anchos2 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("colgroup", { children: anchos2.map((x2, i2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("col", { style: { width: `${x2}%` } }, i2)) }),
-      cab && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("tr", { children: cab.map((c, i2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { scope: "col", children: celda(c) }, i2)) }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("tbody", { children: filas2.map((f, i2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("tr", { children: f.map((c, k) => k ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("td", { children: celda(c) }, k) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { scope: "row", children: celda(c) }, k)) }, i2)) })
+      cab && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("tr", { children: cab.map((c, i2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { scope: "col", children: celda2(c) }, i2)) }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("tbody", { children: filas2.map((f, i2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("tr", { children: f.map((c, k) => k ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("td", { style: fondo && { background: fondo(i2 + 1, k) && tinte(fondo(i2 + 1, k)), paddingLeft: 8 }, children: celda2(c) }, k) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { scope: "row", children: celda2(c) }, k)) }, i2)) })
     ] }) });
   }
   var Lista2 = ({ de: de2 }) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("ul", { children: de2.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("li", { children: x2 }, x2)) });
@@ -25776,6 +25858,11 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h4", { children: "Muestra y trabajo de campo" }),
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Texto, { t: t.campo, id: "campo" })
       ] }),
+      m.panorama.map((P2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("section", { className: "pagina", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h3", { children: tituloDePanorama(P2) }),
+        tablasDePanorama(P2).map((x2, i2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Tabla, { filas: x2.filas, fondo: x2.fondo }, i2)),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "nota", children: notaDePanorama(P2) })
+      ] }, P2.id)),
       m.inicio && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(GruposAlInicio, { m }),
       L3.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(DelIndicador, { m: x2, varias: m.varias }, x2.id)),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("section", { className: "pagina", children: [
@@ -25970,14 +26057,14 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
 ${m.base(v)}` : "Sin dato";
   var nombreDe2 = (m) => m.indicador + (m.clase === "promedio" && m.unidad ? `
 ${m.unidad}` : "");
-  var EN_FILA = 5;
+  var EN_FILA2 = 5;
   var filasDeFicha = (F, x2) => [
     ["Indicador", ...F.mediciones, ...F.dos ? ["Cambio"] : [], `Total${F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : ""}`, "Diferencia con el total", "Meta"],
     ...x2.filas.map((f) => [nombreDe2(f.m), ...f.valores.map((v) => par(f.m, v)), ...F.dos ? [f.cambio === null ? f.valores.every(Boolean) ? "No comparable" : "Sin dato" : signo5(f.cambio)] : [], par(f.m, f.total), f.diferencia === null ? "Sin dato" : signo5(f.diferencia), f.m.metaTexto + (f.meta ? `
 ${f.meta}` : "")])
   ];
   function comparativo(F) {
-    const n2 = Math.ceil(F.indicadores.length / EN_FILA), de2 = Math.ceil(F.indicadores.length / n2);
+    const n2 = Math.ceil(F.indicadores.length / EN_FILA2), de2 = Math.ceil(F.indicadores.length / n2);
     return Array.from({ length: n2 }, (_, k) => {
       const van = (l) => l.slice(k * de2, (k + 1) * de2);
       return [[F.cruce, ...van(F.indicadores).map(nombreDe2)], ...F.fichas.map((x2) => [x2.nombre, ...van(x2.filas).map((f) => par(f.m, f.valores.at(-1)))]), ["Total del estudio", ...van(F.fichas[0].filas).map((f) => par(f.m, f.total))]];
@@ -30404,9 +30491,9 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
   function mapa(e3, orden, id, m, par2 = null) {
     const columnas = e3.indicadores.map((i2) => {
       if (faltaEn(e3, i2)) return { indicador: i2, motivo: "Sin definir", celdas: /* @__PURE__ */ new Map(), total: null };
-      const w = conIndicador(e3, i2.id), celda = (c, antes, cambio2, no2) => ({ c, antes, valor: par2 ? cambio2?.valor ?? null : c.cifra, pocos: c.conDato < POCOS3 || par2 !== null && antes.conDato < POCOS3, tono: null, motivo: no2 ? "No comparable" : "Sin dato" });
-      if (!par2) return { indicador: i2, vista: w, celdas: new Map(cruzar(w, orden, m, id).map((c) => [c.nombre, celda(c)])), total: celda(calcular2(w, orden, m)) };
-      const x2 = comparar3(w, orden, par2, m, id), no = x2.nivel === "no", de2 = (f) => celda(f.despues, f.antes, no ? null : f.cambio, no);
+      const w = conIndicador(e3, i2.id), celda2 = (c, antes, cambio2, no2) => ({ c, antes, valor: par2 ? cambio2?.valor ?? null : c.cifra, pocos: c.conDato < POCOS3 || par2 !== null && antes.conDato < POCOS3, tono: null, motivo: no2 ? "No comparable" : "Sin dato" });
+      if (!par2) return { indicador: i2, vista: w, celdas: new Map(cruzar(w, orden, m, id).map((c) => [c.nombre, celda2(c)])), total: celda2(calcular2(w, orden, m)) };
+      const x2 = comparar3(w, orden, par2, m, id), no = x2.nivel === "no", de2 = (f) => celda2(f.despues, f.antes, no ? null : f.cambio, no);
       return { indicador: i2, vista: w, celdas: new Map(x2.grupos.map((f) => [f.nombre, de2(f)])), total: de2(x2.total) };
     });
     for (const k of columnas) {
@@ -31067,7 +31154,7 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
   var TONO4 = { critico: "7D8296", incompleto: COLOR.no };
   var POR_GRAFICO = 12;
   var d1 = (x2) => redondear(x2, 1).toFixed(1);
-  var negrita = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
+  var negrita2 = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
   var nota = (t) => p(r(t, { c: COLOR.tinta3, s: 8.5 }));
   var pct2 = (x2) => `${d1(x2)} %`;
   var tonos2 = (l) => l.map((x2) => ({ ...x2, partes: x2.partes.map((y) => ({ ...y, tono: TONO4[y.id] })) }));
@@ -31132,7 +31219,7 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
     const { graficos, grafico } = lienzo(), T = tablasDelConsolidado(m), X2 = m.cambio && piezasDelCambio(m.cambio), kx = X2 && Math.floor(7e3 / (X2.pasos[0].length - 1)), k = Math.floor(5600 / m.general.partes.length), chica = (t) => p(r(t, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 }), dibujo = (x2) => grafico(x2.g, x2.cm, x2.texto);
     const plan = piezasDelPlan(m), cuadro = (columna2, filas2) => {
       const f = T.cruce(columna2, filas2);
-      return tabla2([ANCHO - k * m.general.partes.length - 1650, ...m.general.partes.map(() => k), 700, 950], f.map((x2, i2) => i2 === f.length - 1 ? x2.map(negrita) : x2), { cabeza: 1 });
+      return tabla2([ANCHO - k * m.general.partes.length - 1650, ...m.general.partes.map(() => k), 700, 950], f.map((x2, i2) => i2 === f.length - 1 ? x2.map(negrita2) : x2), { cabeza: 1 });
     };
     const cruce = (titulo, columna2, filas2) => [titulo && h2(titulo), ...barrasDelConsolidado(filas2, columna2).map(dibujo), nota(NOTAS.cruce(filas2)), cuadro(columna2, filas2)];
     const cuerpo2 = [
@@ -31163,7 +31250,7 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
       ...m.desde ? [p(NOTAS.fechas(m))] : [],
       ...m.limitaciones.map((x2) => p(x2, { lista: 1 })),
       nuevaPagina("Anexo. Ficha de evaluación"),
-      tabla2([4238, 1300, 1300, 2800], T.ficha.map((f) => f[2] === "" ? f.map(negrita) : f), { cabeza: 1 }),
+      tabla2([4238, 1300, 1300, 2800], T.ficha.map((f) => f[2] === "" ? f.map(negrita2) : f), { cabeza: 1 }),
       chica(NOTAS.pesos),
       h2("Niveles"),
       tabla2([4238, 5400], T.niveles, { cabeza: 1 }),

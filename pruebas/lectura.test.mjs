@@ -30,7 +30,7 @@ test("página de resultados: sin códigos, sin direcciones externas y con los te
   for (const r of ordenar(e).registros) if (r.codigo) assert.equal(html.includes(r.codigo), false, r.codigo);
 });
 test("página de resultados: las partes que se quitan no aparecen y los límites se quedan", () => {
-  const d = abrir(pagina(E, ["cruces", "respuestas"]), false); assert.equal(d.querySelectorAll(".cruce, .pregunta").length, 0); assert.match(texto(d.querySelector("#i1")), /Límites de esta cifra/);
+  const d = abrir(pagina(E, ["cruces", "respuestas"]), false); assert.equal(d.querySelectorAll(".indicador .cruce, .pregunta").length, 0); assert.match(texto(d.querySelector("#i1")), /Límites de esta cifra/);
   const uno = structuredClone(E); uno.informe = { incluye: [E.indicadores[0].id] }; assert.equal(abrir(pagina(uno)).querySelector("nav"), null);
 });
 test("página de resultados en la app: vista previa, descarga y vigencia", async () => {
