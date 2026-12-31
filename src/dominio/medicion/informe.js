@@ -5,6 +5,7 @@ import { redondear } from "../util.js";
 import { cambiosDesdeFijada, cuenta, enLista, identificacion, nombreMedicion, nombreVariable, principal, reglaDe, usoDe } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { avance, calcular, contraFijada, crucesDe, cruzar, deMedicion, equivalencia, medicionesConDatos } from "./indicador.js";
+import { buscador, retirador } from "./personales.js";
 
 /** Partes que escribe el equipo. */
 export const TEXTOS = [
@@ -55,9 +56,10 @@ export function informe(e, orden) {
   const lado = meta === null || !b.pendientes || (b.minimo >= meta) === (b.maximo >= meta) ? null : b.cifra >= meta ? "por debajo de" : "en";
   const estadoMeta = meta === null ? "" : b.cifra >= meta ? (lado ? "Alcanzada, por confirmar" : "Alcanzada") : logro === null ? "" : logro <= 0 ? "Sin avance" : `${redondear(logro, 0)}\u00a0% de avance`;
 
+  const quitar = retirador(e, orden, new Map()); // los nombres de fuentes pueden traer un dato personal
   const p = principal(e), id = identificacion(e), f = e.fijada, cambios = cambiosDesdeFijada(e);
   const deterioro = ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${n1(m.pendientes, `${uno} por revisar`, `${varios} por revisar`)}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra quedaría entre ${pc(m.minimo)} y ${pc(m.maximo)}.`);
-  const limitaciones = [...deterioro, ...(lado ? [`${b.nombre}: con los datos por revisar, la cifra podría quedar ${lado} la meta${lado === "en" ? " o por encima" : ""}.`] : []), ...(comparacion?.razones ?? []).map((r) => `${r.texto}.`),
+  const limitaciones = [...deterioro, ...(lado ? [`${b.nombre}: con los datos por revisar, la cifra podría quedar ${lado} la meta${lado === "en" ? " o por encima" : ""}.`] : []), ...(comparacion?.razones ?? []).map((r) => quitar(`${r.texto}.`)),
     ...(!f ? ["La definición del indicador no se fijó antes de cargar los datos."] : f.conDatos ? ["La definición del indicador se fijó con datos ya cargados."] : []),
     ...(cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => { const c = contraFijada(e, m.id); return c && c.cifra !== null ? ` ${m.nombre}, con la definición fijada: ${pc(c.cifra)}.` : ""; }).join("")}`] : []),
     ...(e.padron.length ? ms.map((m) => [m, avance(e, orden, m.id)]).filter(([, v]) => v.faltan.length).map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno} previsto`, `${varios} del padrón`)}.`) : []),
@@ -71,9 +73,15 @@ export function informe(e, orden) {
     distribucion: (dos ? [a, b] : [a]).map((m) => ({ nombre: m.nombre, partes: distribucion(e, orden, m.id) })), cruces, oraciones, limitaciones, textos: textosDe(e),
     definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e)}.`], ["Pregunta", p.pregunta], ["Meta", meta === null ? "Sin meta" : `${meta}\u00a0%`], ["Definición", f ? `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"]],
     fijadaEl: f?.fecha ?? "",
-    fuentes: e.fuentes.map((x) => ({ nombre: x.nombre, medicion: nombreMedicion(x.medicion), registros: x.filas.length, cargada: x.cargada })),
+    fuentes: e.fuentes.map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), registros: x.filas.length, cargada: x.cargada })),
     variables: e.variables.map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.pregunta, valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(v) })),
   };
+}
+
+/** Posibles datos personales en los textos del equipo: { id del texto: [lo encontrado] }. Se avisan y no se cambian. */
+export function personalesEnTextos(e, orden) {
+  const buscar = buscador(e, orden), t = textosDe(e);
+  return Object.fromEntries(TEXTOS.map((x) => [x.id, [...new Set(buscar(t[x.id]).map((h) => h.texto))]]).filter(([, l]) => l.length));
 }
 
 /** Constancia de un archivo generado: con qué estudio y con qué textos se hizo. */

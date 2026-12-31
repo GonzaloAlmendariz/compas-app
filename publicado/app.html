@@ -526,6 +526,9 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   :is(.fila__nombre, .orden, .cifra .boton--enlace, .apilada__tramo)::after { content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100%, 44px); height: 44px; }
   .recorrido button { min-height: 44px; min-width: 44px; } summary { min-height: 44px; }
 }
+.personales { display: flex; flex-direction: column; gap: var(--e-2); } .personales h3 { font-size: var(--t-cuerpo); font-weight: 600; }
+.personales__fila { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .7fr) minmax(0, 1.6fr); gap: var(--e-1) var(--e-4); align-items: center; font-size: var(--t-apoyo); } .personales__fila b { overflow-wrap: anywhere; font-size: var(--t-cuerpo); }
+@media (max-width: 760px) { .personales__fila { grid-template-columns: minmax(0, 1fr) auto; } .personales__fila .apagado { grid-column: 1 / -1; } }
 
 /* Informes: la vista previa mide en unidades de su página, así conserva las proporciones a cualquier ancho */
 .informes textarea { min-height: 76px; }
@@ -19698,6 +19701,87 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   // src/modulos/medicion/entregas.jsx
   var import_react14 = __toESM(require_react(), 1);
 
+  // src/dominio/medicion/personales.js
+  var CLASES = { correo: "Correo", ubicacion: "Ubicación", telefono: "Teléfono", documento: "Número largo", codigo: "Código de caso", nombre: "Posible nombre" };
+  var RETIRADO = "[dato retirado]";
+  var esFecha = (t) => {
+    const m = /^(19|20)\d\d(\d\d)(\d\d)$/.exec(t);
+    return Boolean(m) && m[2] >= "01" && m[2] <= "12" && m[3] >= "01" && m[3] <= "31";
+  };
+  var PATRONES = [
+    ["correo", new RegExp('[^\\s@,;:<>()"]+@[^\\s@,;:<>()"]+\\.\\p{L}{2,}', "gu")],
+    ["ubicacion", /-?\d{1,3}\.\d{4,}\s*[,;\s]\s*-?\d{1,3}\.\d{4,}/g],
+    ["telefono", /(?<![\d.])(?:\+\d{1,3}[\s-]?\d(?:[\s-]?\d){6,11}|9\d\d([\s-]?)\d{3}\1\d{3})(?![\d.])/g],
+    ["documento", /(?<![\d.])\d{8,12}(?![\d.])/g]
+  ];
+  var NOMBRE2 = new RegExp("(?<![\\p{L}\\d])\\p{Lu}\\p{L}{2,}(?:\\s+(?:(?:de|del|la|las|los|y)\\s+){0,2}\\p{Lu}\\p{L}{2,})+", "gu");
+  var TRATO = new RegExp("(?<![\\p{L}\\d])(?:señora?|sra?\\.|don|doña|dra?\\.|ing\\.|lic\\.|prof\\.)\\s+(\\p{Lu}\\p{L}{2,})", "giu");
+  function buscador(e2, orden) {
+    const id = identificacion(e2), codigos = /* @__PURE__ */ new Set([...e2.padron.map((x2) => x2.codigo), ...orden.registros.map((r2) => r2.codigo).filter(Boolean)]);
+    const pre = limpio(id.prefijo), deCodigo = pre && id.cifras ? new RegExp(`(?<![\\p{L}\\d])${pre.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\-_.]*\\d+(?!\\d)`, "giu") : null;
+    const autores = [...Object.values(e2.valores), ...Object.values(e2.repetidos)].map((d) => d.autor);
+    const propias = new Set([e2.nombre, e2.indicador.nombre, ...MEDICIONES.map((m) => m.nombre), ...e2.padron.map((x2) => x2.grupo), ...autores, e2.revisor, ...e2.variables.flatMap((v) => [nombreVariable(v), v.pregunta, ...(v.opciones ?? []).map((o) => o.rotulo)])].flatMap((t) => clave(t).split(/[^\p{L}]+/u)).filter((x2) => x2.length > 2));
+    const memoria3 = /* @__PURE__ */ new Map();
+    return (crudo) => {
+      const t = limpio(crudo);
+      if (memoria3.has(t)) return memoria3.get(t);
+      const out = [], libre = (i2, n) => out.every((x2) => i2 + n <= x2.i || i2 >= x2.i + x2.texto.length);
+      const poner2 = (clase, texto2, i2) => {
+        if (libre(i2, texto2.length)) out.push({ clase, texto: texto2, i: i2 });
+      };
+      for (const [clase, p2] of PATRONES) for (const m of t.matchAll(p2)) if (clase !== "documento" || !esFecha(m[0])) poner2(clase, m[0], m.index);
+      if (deCodigo) for (const m of t.matchAll(deCodigo)) {
+        const c = leerCodigo(id, m[0]);
+        if (c && codigos.has(c)) poner2("codigo", m[0], m.index);
+      }
+      else if (id.cifras === 0 || id.cifras > 3) {
+        for (const m of t.matchAll(/[\p{L}\d][\p{L}\d\-_.]*[\p{L}\d]/gu)) if (/\d/.test(m[0]) && codigos.has(leerCodigo(id, m[0]))) poner2("codigo", m[0], m.index);
+      }
+      for (const m of t.matchAll(TRATO)) if (!propias.has(clave(m[1]))) poner2("nombre", m[0].slice(m[0].lastIndexOf(m[1])) + (new RegExp("^(?:\\s+\\p{Lu}\\p{L}{2,})+", "u").exec(t.slice(m.index + m[0].length))?.[0] ?? ""), m.index + m[0].lastIndexOf(m[1]));
+      for (const m of t.matchAll(NOMBRE2)) if (!m[0].split(/\s+/).some((x2) => new RegExp("^\\p{Lu}", "u").test(x2) && propias.has(clave(x2)))) poner2("nombre", m[0], m.index);
+      out.sort((a, b) => a.i - b.i);
+      memoria3.set(t, out);
+      return out;
+    };
+  }
+  function hallazgos(e2, orden, { sinCodigos = true } = {}) {
+    const buscar = buscador(e2, orden), id = identificacion(e2), out = /* @__PURE__ */ new Map(), quedan = new Set(e2.conservados ?? []);
+    const mirar = (t, lugar2) => {
+      for (const x2 of buscar(t)) {
+        if (x2.clase === "codigo" && !sinCodigos) continue;
+        const k = clave(x2.texto), y = out.get(k);
+        if (!y) out.set(k, { clase: x2.clase, texto: x2.texto, lugares: [lugar2], veces: 1, conservar: quedan.has(k) });
+        else {
+          y.veces++;
+          if (!y.lugares.includes(lugar2)) y.lugares.push(lugar2);
+        }
+      }
+    };
+    for (const f of e2.fuentes) mirar(f.nombre, "Nombre de la fuente");
+    for (const r2 of orden.registros) for (const v of e2.variables) if (v !== id && r2.crudo[v.id] !== void 0 && leer(v, r2.crudo[v.id]).falta) mirar(r2.crudo[v.id], `Valor original de ${nombreVariable(v).toLowerCase()}`);
+    for (const l of orden.lecturas.values()) if (l.decision && !(l.variable === id && sinCodigos)) mirar(l.decision.motivo, "Motivo de una decisión");
+    for (const [k, d] of Object.entries(e2.repetidos)) if (orden.grupos.has(k)) mirar(d.motivo, "Motivo de una decisión");
+    return [...out.values()];
+  }
+  function retirador(e2, orden, casos) {
+    const buscar = buscador(e2, orden), id = identificacion(e2), quedan = new Set(e2.conservados ?? []);
+    return (crudo) => {
+      const t = limpio(crudo), x2 = buscar(t).filter((h) => !quedan.has(clave(h.texto)) && (h.clase !== "codigo" || casos));
+      if (!x2.length) return String(crudo ?? "");
+      let s = "", i2 = 0;
+      for (const h of x2) {
+        s += t.slice(i2, h.i) + (h.clase === "codigo" ? casos.get(leerCodigo(id, h.texto)) ?? RETIRADO : RETIRADO);
+        i2 = h.i + h.texto.length;
+      }
+      return s + t.slice(i2);
+    };
+  }
+  var conservar = (e2, texto2, si) => ({ conservados: [...(e2.conservados ?? []).filter((x2) => x2 !== clave(texto2)), ...si ? [clave(texto2)] : []] });
+  function clasesEn(v, valores) {
+    const buscar = buscador({ nombre: "", revisor: "", indicador: {}, padron: [], valores: {}, repetidos: {}, variables: [{ uso: "identificacion", clase: "codigo", cifras: 1, id: "_", pregunta: "" }, v] }, { registros: [] });
+    return [...new Set(valores.filter((x2) => v.clase !== "codigo" && leer(v, x2).falta).flatMap((x2) => buscar(x2)).map((x2) => x2.clase))];
+  }
+
   // src/dominio/medicion/entregas.js
   var pc = (x2) => x2 === null ? "Sin dato" : `${redondear(x2, 1).toFixed(1)} %`;
   var letra2 = (i2) => {
@@ -19722,6 +19806,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   function expediente(e2, orden, { sinCodigos = true, semilla: semilla2 = "" } = {}) {
     const id = identificacion(e2), p2 = principal(e2), ms = medicionesConDatos(e2), { varios } = e2.indicador, casos = claveDeCasos(e2, orden, semilla2), rev2 = revision(e2, orden);
     const codigo2 = (r2) => sinCodigos ? casos.get(r2.codigo ?? `?${r2.id}`) : r2.codigo ?? "";
+    const T = retirador(e2, orden, sinCodigos ? casos : null);
     const f = e2.fijada, cambios = cambiosDesdeFijada(e2), usan = e2.variables.filter((v) => v !== id), hayGrupo = e2.padron.some((x2) => x2.grupo);
     const ficha = [
       ["Campo", "Contenido"],
@@ -19740,7 +19825,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         const r2 = calcular(e2, orden, m.id), c = contraFijada(e2, m.id);
         return [[m.nombre, `${pc(r2.cifra)}, ${r2.si} de ${r2.conDato} ${varios} con dato${r2.pendientes ? `. Con ${r2.pendientes} por revisar, entre ${pc(r2.minimo)} y ${pc(r2.maximo)}` : ""}`], ...c ? [[`${m.nombre}, con la definición fijada`, pc(c.cifra)]] : []];
       }),
-      ...e2.fuentes.map((x2) => [`Fuente, ${nombreMedicion(x2.medicion).toLowerCase()}`, `${x2.nombre}: ${x2.filas.length} registros, cargada el ${x2.cargada}`])
+      ...e2.fuentes.map((x2) => [`Fuente, ${nombreMedicion(x2.medicion).toLowerCase()}`, `${T(x2.nombre)}: ${x2.filas.length} registros, cargada el ${x2.cargada}`])
     ];
     const cab = ["caso", "medicion", ...hayGrupo ? ["grupo"] : [], ...usan.map((v) => v.id), "fuente", "estado", ...usan.map((v) => `original_${v.id}`)];
     const base = [cab, ...orden.registros.map((r2) => [
@@ -19751,9 +19836,9 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         const x2 = v === p2 ? r2.principal ?? (r2.apartado ? r2.valores[v.id] : null) : r2.distinto.includes(v.id) ? null : r2.valores[v.id];
         return v.clase === "entero" ? x2 ?? "" : mostrar(v, x2);
       }),
-      r2.fuente.nombre,
+      T(r2.fuente.nombre),
       ESTADO_REGISTRO[estadoRegistro(r2)],
-      ...usan.map((v) => String(r2.crudo[v.id] ?? ""))
+      ...usan.map((v) => T(r2.crudo[v.id]))
     ])];
     const libro = [
       ["Variable", "Pregunta", "Valores", "Uso"],
@@ -19763,15 +19848,15 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ...usan.map((v) => [v.id, v.pregunta, v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), usoDe(v)]),
       ["fuente", "", "", "Origen del registro"],
       ["estado", "", Object.values(ESTADO_REGISTRO).join(", "), "Solo suma lo que está en el estándar"],
-      ["original_", "", "Valor como llegó, sin cambios", "Verificación"]
+      ["original_", "", "Valor como llegó. Los datos personales retirados se señalan entre corchetes", "Verificación"]
     ];
     const decisiones = [
       ["Tipo", "Fuente", "Variable", "Como llegó", "En el estándar", "Registros", "Autor", "Fecha", "Motivo"],
       ...[...rev2.resueltas, ...rev2.pendientes].map((l) => {
         const oculto = sinCodigos && l.variable === id;
-        return ["Valor", l.fuente.nombre, l.variable.id, oculto ? "Código retirado" : l.crudo || "En blanco", l.decision ? l.decision.valor === null ? "Sin dato" : oculto ? "Código corregido" : mostrar(l.variable, l.decision.valor) : "Por revisar", l.registros.length, l.decision?.autor ?? "", l.decision?.fecha ?? "", oculto ? "" : l.decision?.motivo ?? ""];
+        return ["Valor", T(l.fuente.nombre), l.variable.id, oculto ? "Código retirado" : T(l.crudo) || "En blanco", l.decision ? l.decision.valor === null ? "Sin dato" : oculto ? "Código corregido" : mostrar(l.variable, l.decision.valor) : "Por revisar", l.registros.length, l.decision?.autor ?? "", l.decision?.fecha ?? "", oculto ? "" : T(l.decision?.motivo)];
       }),
-      ...[...rev2.elegidos, ...rev2.repetidos].map((x2) => ["Repetido", x2.registros.map((r2) => r2.fuente.nombre).join(", "), "caso", codigo2(x2.registros[0]), x2.decision ? `Se usa el de ${x2.registros.find((r2) => r2.id === x2.decision.registro).fuente.nombre}` : "Por revisar", x2.registros.length, x2.decision?.autor ?? "", x2.decision?.fecha ?? "", x2.decision?.motivo ?? ""])
+      ...[...rev2.elegidos, ...rev2.repetidos].map((x2) => ["Repetido", x2.registros.map((r2) => T(r2.fuente.nombre)).join(", "), "caso", codigo2(x2.registros[0]), x2.decision ? `Se usa el de ${T(x2.registros.find((r2) => r2.id === x2.decision.registro).fuente.nombre)}` : "Por revisar", x2.registros.length, x2.decision?.autor ?? "", x2.decision?.fecha ?? "", T(x2.decision?.motivo)])
     ];
     const n = base.length, col2 = (c) => {
       const l = letra2(typeof c === "number" ? c : cab.indexOf(c));
@@ -19792,7 +19877,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     ];
     const efecto = [
       ["Medición", "Decisión", "Fuente", "Valor elegido", "Registros", "Cifra", "Cifra con otra respuesta, mínima", "Cifra con otra respuesta, máxima"],
-      ...ms.flatMap((m, i2) => efectos(e2, orden, m.id).map((x2) => [m.nombre, x2.tipo === "repetido" && sinCodigos ? `${codigo2(orden.grupos.get(x2.clave)[0])}, repetido` : x2.nombre, x2.fuente, x2.elegido, x2.registros, redondear(rs[i2].cifra, 4), x2.minimo === null ? "" : redondear(x2.minimo, 4), x2.maximo === null ? "" : redondear(x2.maximo, 4)]))
+      ...ms.flatMap((m, i2) => efectos(e2, orden, m.id).map((x2) => [m.nombre, x2.tipo === "repetido" && sinCodigos ? `${codigo2(orden.grupos.get(x2.clave)[0])}, repetido` : T(x2.nombre), T(x2.fuente), T(x2.elegido), x2.registros, redondear(rs[i2].cifra, 4), x2.minimo === null ? "" : redondear(x2.minimo, 4), x2.maximo === null ? "" : redondear(x2.maximo, 4)]))
     ];
     const hojas = [{ nombre: "ficha", filas: ficha, anchos: [34, 90] }, { nombre: "calculo", filas: calculo2, anchos: [34, 18, 18, 18] }, { nombre: "base", filas: base }, { nombre: "libro", filas: libro, anchos: [24, 48, 60, 34] }, { nombre: "decisiones", filas: decisiones, anchos: [12, 30, 20, 24, 24, 12, 22, 14, 44] }, { nombre: "efecto", filas: efecto, anchos: [16, 24, 30, 30, 12, 12, 32, 32] }];
     if (e2.padron.length) hojas.push({ nombre: "avance", anchos: [18, 14, 14, 14, 20], filas: [["Medición", "Previstos", "Recibidos", "Faltan", "Fuera del padrón"], ...ms.map((m) => {
@@ -19801,13 +19886,13 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     })] });
     if (ms.length > 1) {
       const q = equivalencia(e2, ms[0].id, ms.at(-1).id);
-      hojas.push({ nombre: "comparacion", anchos: [40, 100], filas: [["Comparación", "Observación"], [`${ms[0].nombre} y ${ms.at(-1).nombre}`, { comparable: "Comparable", reservas: "Comparable con reservas", no: "No comparable" }[q.nivel]], ...q.razones.map((r2) => ["", r2.texto])] });
+      hojas.push({ nombre: "comparacion", anchos: [40, 100], filas: [["Comparación", "Observación"], [`${ms[0].nombre} y ${ms.at(-1).nombre}`, { comparable: "Comparable", reservas: "Comparable con reservas", no: "No comparable" }[q.nivel]], ...q.razones.map((r2) => ["", T(r2.texto)])] });
     }
     return hojas;
   }
   var partes = (e2) => {
-    const { nombre, indicador, variables, padron, fijada, fuentes, valores, repetidos } = e2;
-    return Object.fromEntries(Object.entries({ "el estándar": [nombre, indicador, variables, fijada], "el padrón": padron, "las fuentes": fuentes, "las decisiones": [valores, repetidos] }).map(([k, x2]) => [k, mezcla(JSON.stringify(x2))]));
+    const { nombre, indicador, variables, padron, fijada, fuentes, valores, repetidos, conservados } = e2;
+    return Object.fromEntries(Object.entries({ "el estándar": [nombre, indicador, variables, fijada], "el padrón": padron, "las fuentes": fuentes, "las decisiones": conservados?.length ? [valores, repetidos, conservados] : [valores, repetidos] }).map(([k, x2]) => [k, mezcla(JSON.stringify(x2))]));
   };
   var registrarEntrega = (e2, fecha2) => ({ fecha: fecha2, partes: partes(e2) });
   function cambiosDesdeEntrega(e2) {
@@ -20618,7 +20703,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   function Archivos({ estudio: e2, orden, rev: rev2, ir }) {
     const [conCodigos, poner2] = (0, import_react14.useState)(false), [confirmar, pedir] = (0, import_react14.useState)(null), [error, ponerError] = (0, import_react14.useState)(""), entrada = (0, import_react14.useRef)(null);
     const nombre = idDesde(e2.nombre), vacio = orden.registros.length ? "" : "Todavía no hay fuentes cargadas", pendientes = rev2.pendientes.length + rev2.repetidos.length;
-    const cambios = cambiosDesdeEntrega(e2);
+    const cambios = cambiosDesdeEntrega(e2), datos = (0, import_react14.useMemo)(() => hallazgos(e2, orden, { sinCodigos: !conCodigos }), [e2, orden, conCodigos]);
     const claves = () => [{ nombre: "clave", anchos: [16, 24], filas: [["caso", identificacion(e2).id], ...[...claveDeCasos(e2, orden, e2.semilla)].filter(([c]) => !c.startsWith("?")).map(([c, n]) => [n, c]).sort((a, b) => a[0] < b[0] ? -1 : 1)] }];
     const abrir = async (f) => {
       ponerError("");
@@ -20649,10 +20734,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           "Incluir el código de cada ",
           e2.indicador.uno
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("p", { className: "apagado", children: [
-          conCodigos ? "Quien tenga el padrón podrá saber de quién es cada respuesta." : "Cada caso lleva un número asignado al azar. La clave se descarga aparte.",
-          " Los demás datos y los motivos escritos en Revisión salen como están: conviene leerlos antes de entregar."
-        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "apagado", children: conCodigos ? "Quien tenga el padrón podrá saber de quién es cada respuesta." : "Cada caso lleva un número asignado al azar. La clave se descarga aparte." }),
+        !vacio && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Personales, { datos }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "botones", children: [
           /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Boton, { tipo: "principal", icono: Download, motivo: vacio, onClick: () => {
             bajar(`expediente-${nombre}-${hoyIso()}.xlsx`, escribirXlsx(expediente(e2, orden, { sinCodigos: !conCodigos, semilla: e2.semilla })));
@@ -20716,6 +20799,31 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         ".",
         !e2.ejemplo && " Guarda antes el estudio actual si lo necesitas."
       ] }) })
+    ] });
+  }
+  function Personales({ datos }) {
+    const [todos2, ver2] = (0, import_react14.useState)(false), quedan = datos.filter((x2) => x2.conservar).length, visibles = todos2 ? datos : datos.slice(0, 8);
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "personales", role: "region", "aria-label": "Datos personales", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h3", { children: "Datos personales" }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("p", { className: "apagado", children: [
+        datos.length ? `${contar(datos.length, "posible dato personal", "posibles datos personales")} en nombres de fuentes, valores originales y motivos. ${quedan ? `${contar(datos.length - quedan, "se retira", "se retiran")} y ${contar(quedan, "queda", "quedan")} en el archivo.` : "Lo marcado se retira del archivo y el estudio no cambia."}` : "No se encontraron correos, teléfonos, ubicaciones, números largos ni nombres en los textos que salen.",
+        " Un nombre suelto o en minúsculas puede pasar."
+      ] }),
+      datos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "lista", children: visibles.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { className: "lista__fila lista__fila--fija personales__fila", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "casilla", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("input", { type: "checkbox", checked: !x2.conservar, "aria-label": `Retirar ${x2.texto}`, onChange: (y) => {
+            const si = !y.target.checked;
+            cambiarEstudio((s) => conservar(s, x2.texto, si), si ? `"${x2.texto}" queda en el archivo` : `"${x2.texto}" se retira`);
+          } }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: x2.texto })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: CLASES[x2.clase] }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "apagado", children: [
+          x2.lugares.join(", "),
+          x2.veces > 1 && `, ${x2.veces} veces`
+        ] })
+      ] }, x2.texto)) }),
+      datos.length > 8 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Boton, { tipo: "enlace", onClick: () => ver2(!todos2), children: todos2 ? "Mostrar los primeros ocho" : `Mostrar los ${datos.length}` })
     ] });
   }
 
@@ -21203,6 +21311,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   }
   function Previa({ e: e2, previa, poner: poner2, cargar }) {
     const cab = previa.hoja.filas[0].map(limpio), ejemplos = (c) => [...new Set(previa.hoja.filas.slice(1, 60).map((f) => limpio(f[c])).filter(Boolean))].slice(0, 4).join(", ");
+    const personales = (v, c) => c === void 0 ? "" : clasesEn(v, previa.hoja.filas.slice(1, 201).map((f) => f[c])).map((x2) => CLASES[x2].toLowerCase()).join(", ");
     return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "previa", role: "region", "aria-label": "Vista previa de la fuente", children: [
       /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { children: previa.archivo }),
       /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { children: [
@@ -21239,7 +21348,13 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
                 por.por === "nombre" ? "el nombre" : "el contenido"
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { "data-r": "Valores", children: c === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "apagado", children: "Ninguno" }) : ejemplos(c) })
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("td", { "data-r": "Valores", children: [
+              c === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "apagado", children: "Ninguno" }) : ejemplos(c),
+              personales(v, c) && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("small", { className: "tono--medio", children: [
+                "Posible dato personal: ",
+                personales(v, c)
+              ] })
+            ] })
           ] }, v.id);
         }) })
       ] }),

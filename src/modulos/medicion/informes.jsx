@@ -4,7 +4,7 @@ import { escribirInforme, escribirResumen } from "../../datos/docx.js";
 import { escribirPresentacion } from "../../datos/pptx.js";
 import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
-import { cambiosDesdeInforme, faltanTextos, informe, registrarInforme, TEXTOS, USA } from "../../dominio/medicion/informe.js";
+import { cambiosDesdeInforme, faltanTextos, informe, personalesEnTextos, registrarInforme, TEXTOS, USA } from "../../dominio/medicion/informe.js";
 import { enLista } from "../../dominio/medicion/estandar.js";
 import { idDesde } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -32,6 +32,7 @@ const faltante = (archivo, faltan) => {
 export function Informes({ estudio: e, orden, rev, ir }) {
   const [archivo, elegir] = useState("word"), a = ARCHIVOS[archivo], hoy = hoyIso();
   const m = useMemo(() => (orden ? informe(e, orden) : null), [e, orden]);
+  const personales = useMemo(() => (orden ? personalesEnTextos(e, orden) : {}), [e, orden]);
   if (!m) return <Vacio titulo="Todavía no hay registros con dato para armar un informe."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>;
   const faltan = faltanTextos(e, archivo), hecho = e.informe?.[archivo], cambios = cambiosDesdeInforme(e, archivo), pendientes = rev.pendientes.length + rev.repetidos.length;
   const escribir = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, textos: { ...x.informe?.textos, [id]: texto } } }));
@@ -54,7 +55,7 @@ export function Informes({ estudio: e, orden, rev, ir }) {
         </section>
         <section className="bloque informes__textos">
           <div className="bloque__titulo"><h2>Textos del equipo</h2></div>
-          {TEXTOS.filter((t) => USA[archivo].includes(t.id)).map((t) => <Campo key={t.id} rotulo={archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre} nota={archivo === "seguimiento" ? "Es el comentario del resultado del informe." : undefined}><textarea rows={3} value={e.informe?.textos?.[t.id] ?? ""} onChange={(x) => escribir(t.id, x.target.value)} /></Campo>)}
+          {TEXTOS.filter((t) => USA[archivo].includes(t.id)).map((t) => <Campo key={t.id} rotulo={archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : archivo === "seguimiento" ? "Es el comentario del resultado del informe." : undefined}><textarea rows={3} value={e.informe?.textos?.[t.id] ?? ""} onChange={(x) => escribir(t.id, x.target.value)} /></Campo>)}
         </section>
       </div>
     </div>

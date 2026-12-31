@@ -38,7 +38,9 @@ Reglas del informe (`dominio/medicion/informe.js`):
 5. La tabla de seguimiento da dos cuentas distintas: el porcentaje de la meta (última cifra entre la meta) y el avance hacia la meta (regla 1).
 6. Las oraciones con cifras salen de una plantilla fija. El resto lo escribe el equipo. Un archivo recuerda con qué datos y textos se hizo, y pasa a "Desactualizado" si cambian.
 
-Límites de esta versión: un indicador por estudio, calculado como porcentaje de una pregunta de una sola opción. Sin saltos entre preguntas ni indicadores compuestos. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. El expediente retira los códigos, pero no detecta datos personales escritos en otra columna o en un motivo. Los tramos, opciones y nombres se fijan antes de cargar datos.
+Límites de esta versión: un indicador por estudio, calculado como porcentaje de una pregunta de una sola opción. Sin saltos entre preguntas ni indicadores compuestos. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. Los tramos, opciones y nombres se fijan antes de cargar datos.
+
+Datos personales: Entregas busca correos, teléfonos, ubicaciones, números de 8 a 12 cifras, códigos de caso y posibles nombres en los textos que salen (`dominio/medicion/personales.js`). Se retiran del archivo, salvo lo que la persona conserve. La búsqueda es por forma: un nombre suelto o en minúsculas puede pasar.
 
 Trabajo en curso: los filtros y lo escrito a medias se conservan al cambiar de pantalla (`estado/sesion.js`). Con la app abierta en dos pestañas, ambas muestran lo último que se guardó.
 
@@ -68,7 +70,7 @@ Requiere Node 22.
 ```bash
 npm ci               # instala las dependencias de package-lock.json
 npm run construir    # genera publicado/app.html
-npm run probar       # 108 pruebas; las de pantalla usan el archivo construido
+npm run probar       # las de pantalla usan el archivo construido
 npm run revisar      # pantallas en Chromium, en cinco tamaños. Necesita Playwright
 npm run ejemplo      # vuelve a generar los datos inventados, el XLSForm y las exportaciones
 npm run capturas     # imágenes aproximadas en /tmp/capturas. Necesita python3 con weasyprint y pillow, y pdftoppm
@@ -124,11 +126,11 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 
 ## Comprobado
 
-- 108 pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
+- Pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
 - Se alteró el cálculo a propósito en cuatro lugares y las pruebas lo detectaron.
 - Los dos XLSForm pasan pyxform y ODK Validate.
 - LibreOffice recalcula el expediente y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia.
-- `npm run revisar` no encuentra fallas en 23 vistas y 5 tamaños de Chromium.
+- `npm run revisar` no encuentra fallas en ninguna vista, en 5 tamaños de Chromium.
 - El Word y el PowerPoint cumplen el esquema de Office Open XML y se revisaron en imágenes con LibreOffice, que no dibuja la línea entre los puntos del gráfico del Word.
 - Las pantallas se revisaron en imágenes de 1440, 1024 y 360 px de ancho, y el reporte en hojas A4.
 - 3000 evaluaciones se calculan en cerca de 0.25 segundos.

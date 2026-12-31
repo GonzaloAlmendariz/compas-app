@@ -4,6 +4,7 @@ import { useSesion } from "../../estado/sesion.js";
 import { armarFuente, emparejar, faltaParaCargar, hojaPrincipal } from "../../datos/fuentes.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { MEDICIONES, nombreMedicion, nombreVariable, principal } from "../../dominio/medicion/estandar.js";
+import { CLASES, clasesEn } from "../../dominio/medicion/personales.js";
 import { limpio } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
@@ -66,6 +67,7 @@ export function Fuentes({ estudio: e, rev, ir }) {
 
 function Previa({ e, previa, poner, cargar }) {
   const cab = previa.hoja.filas[0].map(limpio), ejemplos = (c) => [...new Set(previa.hoja.filas.slice(1, 60).map((f) => limpio(f[c])).filter(Boolean))].slice(0, 4).join(", ");
+  const personales = (v, c) => (c === undefined ? "" : clasesEn(v, previa.hoja.filas.slice(1, 201).map((f) => f[c])).map((x) => CLASES[x].toLowerCase()).join(", "));
   return (
     <div className="previa" role="region" aria-label="Vista previa de la fuente">
       <h3>{previa.archivo}</h3><p>{contar(previa.hoja.filas.length - 1, "registro", "registros")} en la hoja "{previa.hoja.nombre}". Solo se guardan las columnas emparejadas.</p>
@@ -77,7 +79,7 @@ function Previa({ e, previa, poner, cargar }) {
       <table className="tabla tabla--apila"><thead><tr><th scope="col">Variable</th><th scope="col">Columna del archivo</th><th scope="col">Valores</th></tr></thead><tbody>
         {e.variables.map((v) => { const c = previa.columnas[v.id], por = previa.por[v.id]; return <tr key={v.id}><td><b>{nombreVariable(v)}</b></td>
           <td data-r="Columna"><select aria-label={`Columna de ${nombreVariable(v)}`} value={c ?? ""} onChange={(x) => poner({ ...previa, columnas: { ...previa.columnas, [v.id]: x.target.value === "" ? undefined : Number(x.target.value) } })}><option value="">Sin columna</option>{cab.map((n, j) => n && <option key={j} value={j}>{n}</option>)}</select>{por && por.columna === c && <small>Propuesta por {por.por === "nombre" ? "el nombre" : "el contenido"}</small>}</td>
-          <td data-r="Valores">{c === undefined ? <span className="apagado">Ninguno</span> : ejemplos(c)}</td></tr>; })}
+          <td data-r="Valores">{c === undefined ? <span className="apagado">Ninguno</span> : ejemplos(c)}{personales(v, c) && <small className="tono--medio">Posible dato personal: {personales(v, c)}</small>}</td></tr>; })}
       </tbody></table>
       <div className="botones"><Boton tipo="principal" motivo={faltaParaCargar(e, previa.columnas, previa.nombre, previa.medicion)} onClick={cargar}>{previa.medicion ? `Cargar en ${nombreMedicion(previa.medicion).toLowerCase()}` : "Cargar"}</Boton><Boton onClick={() => poner(null)}>Cancelar</Boton></div>
     </div>
