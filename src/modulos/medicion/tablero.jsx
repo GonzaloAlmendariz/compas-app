@@ -1,0 +1,85 @@
+import { RefreshCw } from "lucide-react";
+import { useMemo, useState } from "react";
+import { CONTINUO, cifraEnTexto, cuenta, escalaDe, hayMeta, metaEnTexto, nombreIndicador, nombreMedicion, seAcumula, unidadDe, esPct } from "../../dominio/medicion/estandar.js";
+import { fechaEnTexto } from "../../dominio/medicion/fechas.js";
+import { casosEnTexto, loQueFalta } from "../../dominio/medicion/indicador.js";
+import { porResolver } from "../../dominio/medicion/ordenar.js";
+import { PASOS, estadoDeMeta, filtrosDe, parteDeMeta, tablero } from "../../dominio/medicion/tablero.js";
+import { useSesion } from "../../estado/sesion.js";
+import { contar, decimal, fecha } from "../../textos/formatos.js";
+import { Boton, Encabezado, Resultado, Vacio, cx } from "../../ui/piezas.jsx";
+import { Rango, conUnidad } from "../../ui/rango.jsx";
+import { Segmentado } from "../../ui/segmentado.jsx";
+
+const META = { alcanzada: { tono: "bien", nombre: "Alcanzada" }, falta: { tono: "bajo", nombre: "No alcanzada" }, depende: { tono: "medio", nombre: "Por confirmar" } };
+/** Mientras siguen llegando registros, una meta que falta todavía se puede alcanzar. */
+export const POR_ALCANZAR = { tono: "incompleto", nombre: "Por alcanzar" };
+const DEL_PASO = { semana: "En la semana", mes: "En el mes", trimestre: "En el trimestre", anio: "En el año" };
+
+/** Todos los indicadores hasta la última actualización: su cifra, su meta si tiene y cómo cambió. */
+export function Tablero({ estudio: e, orden, rev, ir, elegirIndicador }) {
+  const [ver, separar] = useSesion("tablero.ver", "", true), [filtro, filtrar] = useSesion("tablero.filtro", null, true), [medicion, medir] = useSesion("tablero.medicion", "", true), [forma, mostrar] = useSesion("tablero.forma", "graficos", true);
+  const filtros = useMemo(() => filtrosDe(e), [e]), vigente = filtro && filtros.find((c) => c.id === filtro.id)?.categorias.includes(filtro.nombre) ? filtro : null, paso = PASOS.some((p) => p.id === ver) ? ver : "", cruce = filtros.some((c) => c.id === ver) ? ver : "";
+  const t = useMemo(() => tablero(e, orden, { paso, ver: cruce, filtro: vigente, medicion }), [e, orden, paso, cruce, vigente?.id, vigente?.nombre, medicion]);
+  const abrir = (i) => { elegirIndicador(i.id); ir("indicador", t.medicion); }, dudas = rev ? porResolver(rev) : 0;
+  if (!orden.registros.length) return <div className="vista"><Encabezado titulo="Tablero" /><Vacio titulo="Todavía no hay registros. Las cifras aparecen al cargar la primera fuente."><Boton tipo="principal" onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
+  return (
+    <div className="vista">
+      <Encabezado titulo="Tablero" recorrido="tablero"><Boton icono={RefreshCw} onClick={() => ir("fuentes")}>Actualizar datos</Boton></Encabezado>
+      <div className="tablero__barra" data-ayuda="filtros">
+        {t.mediciones.length > 1 && <label className="filtro"><span>Medición</span><select value={t.medicion} onChange={(x) => medir(x.target.value)}>{t.mediciones.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></label>}
+        <label className="filtro"><span>Ver por</span><select value={paso || cruce} onChange={(x) => separar(x.target.value)}><option value="">Automático</option>{t.fechas && <optgroup label="Tiempo">{PASOS.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</optgroup>}{filtros.length > 0 && <optgroup label="Grupo">{filtros.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</optgroup>}</select></label>
+        {filtros.length > 0 && <label className="filtro"><span>Mostrar</span><select value={vigente ? JSON.stringify([vigente.id, vigente.nombre]) : ""} onChange={(x) => { const [id, nombre] = x.target.value ? JSON.parse(x.target.value) : []; filtrar(id ? { id, nombre } : null); }}><option value="">Todos los registros</option>{filtros.map((c) => <optgroup key={c.id} label={c.nombre}>{c.categorias.map((n) => <option key={n} value={JSON.stringify([c.id, n])}>{n}</option>)}</optgroup>)}</select></label>}
+        <Segmentado rotulo="Forma de ver las cifras" opciones={[{ id: "graficos", nombre: "Gráficos" }, { id: "tabla", nombre: "Tabla" }]} valor={forma} alElegir={mostrar} />
+      </div>
+      <p className="tablero__corte" data-ayuda="corte">{contar(t.registros, e.uno || "registro", e.varios || "registros")}{t.fechas && `, del ${fechaEnTexto(t.fechas.desde)} al ${fechaEnTexto(t.fechas.hasta)}`}. Última actualización: {fecha(t.corte)}.{dudas > 0 && <> <Boton tipo="enlace" onClick={() => ir("decisiones")}>{contar(dudas, "dato por revisar", "datos por revisar")}</Boton></>}</p>
+      {!t.registros ? <Vacio titulo={`Ningún registro tiene "${vigente?.nombre}".`}><Boton onClick={() => filtrar(null)}>Quitar el filtro</Boton></Vacio>
+        : forma === "tabla" ? <Tabla e={e} t={t} abrir={abrir} />
+        : <ul className="tablero" data-ayuda="tarjetas">{t.tarjetas.map((x) => <Tarjeta key={x.indicador.id} e={e} x={x} filtrada={Boolean(vigente)} abrir={abrir} />)}</ul>}
+      {t.falta.length > 0 && <p className="apagado">{contar(t.falta.length, "indicador", "indicadores")} por completar. <Boton tipo="enlace" onClick={() => ir("estandar")}>Ver Indicadores</Boton></p>}
+    </div>
+  );
+}
+
+function Tarjeta({ e, x, filtrada, abrir }) {
+  const { indicador: i, total: c } = x, w = { ...e, indicador: i }, meta = hayMeta(i) && !filtrada, parte = meta && parteDeMeta(i, c.cifra), acota = c.pendientes > 0 && c.minimo !== null && c.maximo !== null && c.minimo !== c.maximo, cual = meta && estadoDeMeta(i, c), estado = cual === "falta" && e.continuo ? POR_ALCANZAR : META[cual], unidad = i.tipo === "razon" || esPct(i) || c.cifra === null ? "" : conUnidad(w, i, c.cifra).slice(cifraEnTexto(i, c.cifra).length);
+  const base = seAcumula(i) && !i.cond.length && i.tipo === "conteo" ? "" : casosEnTexto(e, i, c);
+  return (
+    <li className="tarjeta">
+      <h2><button type="button" onClick={() => abrir(i)} title={cuenta(w, i)}>{nombreIndicador(i)}</button></h2>
+      <p className="tarjeta__cifra"><b>{c.cifra === null ? "Sin dato" : cifraEnTexto(i, c.cifra)}{unidad && <small>{unidad}</small>}</b>{estado && <Resultado r={estado} />}</p>
+      <p className="tarjeta__base">{[base && `${base} ${base.includes(" de ") ? e.varios : "con dato"}`, acota ? `quedaría entre ${cifraEnTexto(i, c.minimo)} y ${cifraEnTexto(i, c.maximo)} con ${loQueFalta(c)}` : c.pendientes > 0 && loQueFalta(c)].filter(Boolean).join(", ")}</p>
+      <div className="tarjeta__meta">{meta ? <><Rango e={w} c={c} i={i} escala={seAcumula(i) ? { minimo: 0, maximo: Math.max(i.meta, c.maximo ?? 0, c.cifra ?? 0) } : escalaDe(w, i, [c.maximo, c.cifra, i.meta])} /><p>{typeof parte === "number" ? `${decimal(parte)} % de la meta: ${metaEnTexto(w, i)}` : `Meta: ${metaEnTexto(w, i)}`}</p></> : <p>{filtrada && hayMeta(i) ? "La meta es del total, no de una parte" : "Sin meta"}</p>}</div>
+      {x.forma === "periodos" ? <Columnas x={x} w={w} meta={meta ? i.meta : null} /> : x.serie.length > 0 && <Barras x={x} w={w} />}
+    </li>
+  );
+}
+
+/** Cuánto se ve en cada columna: con muchas, solo algunas llevan su nombre y su cifra. */
+const cada = (n) => Math.ceil(n / 7);
+function Columnas({ x, w, meta }) {
+  const { indicador: i, serie, paso, sinFecha } = x, acumula = seAcumula(i), alto = (y) => (acumula ? y.acumulada : y.propia).cifra ?? 0, [elegida, elegir] = useState(null), k = elegida !== null && elegida < serie.length ? elegida : serie.length - 1;
+  const escala = acumula ? { minimo: 0, maximo: Math.max(meta ?? 0, ...serie.map(alto)) || 1 } : escalaDe(w, i, [meta, ...serie.map(alto)]), en = (v) => `${Math.max(0, Math.min(100, (100 * v) / (escala.maximo || 1)))}%`, salto = cada(serie.length), va = (n) => (serie.length - 1 - n) % salto === 0, cifra = (v) => (v === null ? "sin registros" : conUnidad(w, i, v)), y = serie[k];
+  return (
+    <figure className="columnas">
+      <div className="columnas__plano" role="img" aria-label={serie.map((z) => `${z.nombre}: ${acumula ? `${cifra(z.propia.cifra)}, acumulado ${cifra(z.acumulada.cifra)}` : cifra(z.propia.cifra)}`).join(". ")} onPointerLeave={() => elegir(null)}>
+        {meta !== null && <i className="columnas__meta" style={{ bottom: en(meta) }}><span>Meta</span></i>}
+        {serie.map((z, n) => { const v = alto(z), nuevo = acumula ? Math.max(0, Math.min(v, z.propia.cifra ?? 0)) : v; return <div key={z.desde} className={cx("tramo", n === k && "es-actual")} onPointerEnter={() => elegir(n)} onPointerDown={() => elegir(n)}><div className="tramo__alto" style={{ height: en(v) }}>{nuevo > 0 && <i className="tramo__nuevo" style={{ height: `${v ? (100 * nuevo) / v : 0}%` }} />}{v - nuevo > 0 && <i className="tramo__antes" />}</div></div>; })}
+      </div>
+      <div className="columnas__eje" aria-hidden>{serie.map((z, n) => <span key={z.desde}>{va(n) ? z.corto : ""}</span>)}</div>
+      <figcaption><p><b>{y.nombre}</b>: {cifra(y.propia.cifra)}{acumula && y.acumulada.cifra !== null && `, ${cifraEnTexto(i, y.acumulada.cifra)} en total`}</p>
+        {acumula && <ul className="leyenda"><li><i className="muestra tramo__nuevo" />{DEL_PASO[paso]}</li><li><i className="muestra tramo__antes" />Antes</li></ul>}{sinFecha > 0 && <p>{contar(sinFecha, w.uno || "registro", w.varios || "registros")} sin fecha, solo en el total</p>}</figcaption>
+    </figure>
+  );
+}
+function Barras({ x, w }) {
+  const { indicador: i, serie } = x, escala = escalaDe(w, i, serie.map((y) => y.propia.cifra)), tope = esPct(i) ? 100 : Math.max(...serie.map((y) => y.propia.cifra ?? 0)) || escala.maximo;
+  return <ul className="barras">{serie.map((y) => <li key={y.nombre}><span>{y.nombre}</span><b>{conUnidad(w, i, y.propia.cifra)}</b><i><i style={{ width: `${Math.max(0, Math.min(100, (100 * (y.propia.cifra ?? 0)) / tope))}%` }} /></i></li>)}</ul>;
+}
+
+/** Las mismas cifras en una tabla: una fila por indicador y una columna por periodo, grupo o medición. */
+function Tabla({ e, t, abrir }) {
+  const forma = t.tarjetas.find((x) => x.serie.length)?.forma, columnas = [...new Map(t.tarjetas.filter((x) => x.forma === forma).flatMap((x) => x.serie.map((y) => [y.nombre, y]))).keys()];
+  return <section className="bloque" aria-label="Cifras del tablero" data-ayuda="tarjetas"><div className="tabla-caja tabla-caja--libre" tabIndex={0} role="region" aria-label="Tabla de cifras"><table className="tabla tabla--tablero"><thead><tr><th scope="col">Indicador</th>{columnas.map((n) => <th key={n} scope="col" className="num">{n}</th>)}<th scope="col" className="num">{t.medicion === CONTINUO ? "Total" : nombreMedicion(t.medicion)}</th><th scope="col" className="num">Meta</th></tr></thead>
+    <tbody>{t.tarjetas.map((x) => { const i = x.indicador, w = { ...e, indicador: i }; return <tr key={i.id}><th scope="row"><button type="button" className="fila__nombre" onClick={() => abrir(i)}>{nombreIndicador(i)}</button>{!esPct(i) && <small>{unidadDe(w, i)}</small>}</th>{columnas.map((n) => { const y = x.serie.find((z) => z.nombre === n); return <td key={n} className="num">{!y || y.propia.cifra === null ? <span className="apagado">Sin dato</span> : cifraEnTexto(i, y.propia.cifra)}</td>; })}<td className="num"><b>{cifraEnTexto(i, x.total.cifra)}</b></td><td className="num">{hayMeta(i) ? cifraEnTexto(i, i.meta) : <span className="apagado">Sin meta</span>}</td></tr>; })}</tbody></table></div></section>;
+}

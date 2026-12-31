@@ -2,7 +2,7 @@ import { opcionesPara } from "../../dominio/medicion/listas.js";
 import { juntas, laQuePide, partes, preguntaDe } from "../../dominio/medicion/especificar.js";
 import { FileImage, PencilLine, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { esAuto, esFecha, medicionesPara, primeraMedicion, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaConCodigos, enunciado, admite, reglaNumero } from "../../dominio/medicion/estandar.js";
+import { esAuto, esFecha, medicionesPara, primeraMedicion, fijosEnTexto, identificacion, nombreSeccion, nombreVariable, reglaConCodigos, enunciado, admite, reglaNumero, medicionAparte } from "../../dominio/medicion/estandar.js";
 import { comoTexto, incluyeOtro, juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../dominio/medicion/reglas.js";
 import { CampoEdad, correspondeAdentro } from "./constructor/repetir.jsx";
@@ -51,7 +51,7 @@ export function Transcripcion({ e, f, ir }) {
   const chocan = (v) => vigentes(e).filter((x) => { const [a, b] = enRegla(x), orden = tocan.map((y) => y.id); return v.id === (orden.indexOf(a) > orden.indexOf(b) ? a : b) && coherente(e, registro, x) === false; });
   return (
     <div className="vista">
-      <Encabezado titulo={f.nombre} detalle={`${[nombreMedicion(f.medicion), ...fijosEnTexto(e, f)].join(", ")}, ${contar(f.filas.length, "registro", "registros")}`}><Boton onClick={() => ir("fuentes")}>Volver a Fuentes</Boton></Encabezado>
+      <Encabezado titulo={f.nombre} detalle={`${[medicionAparte(f.medicion), ...fijosEnTexto(e, f), contar(f.filas.length, "registro", "registros")].filter(Boolean).join(", ")}`}><Boton onClick={() => ir("fuentes")}>Volver a Fuentes</Boton></Encabezado>
       <div className={cx("transcribir", docs.length > 0 && "transcribir--doble")}>
         {docs.length > 0 && <Documento d={docs[cual]} i={cual} n={docs.length} elegir={elegir} cerrar={() => { docs.forEach((d) => URL.revokeObjectURL(d.url)); ponerDocs([]); }} />}
         <form ref={form} className="bloque" aria-label="Registro" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>
@@ -68,7 +68,7 @@ export function Transcripcion({ e, f, ir }) {
       {f.filas.length > 0 && <section className="bloque" aria-label="Registros transcritos"><div className="bloque__titulo"><h2>Registros transcritos</h2></div>
         <table className="tabla tabla--apila"><thead><tr><th scope="col">Código</th><th scope="col">Documento</th><th scope="col">Transcribió</th><th scope="col"><span className="oculto">Acciones</span></th></tr></thead><tbody>
           {f.filas.map((x, i) => [x, i]).reverse().slice(0, 100).map(([x, i]) => { const m = f.transcripcion?.[i], c = limpio(x[id.id]) || `Registro ${i + 1}`; return <tr key={i} className={cx(i === fila && "es-actual")}><td><b>{c}</b></td><td data-r="Documento">{m?.documento || <span className="apagado">Sin indicar</span>}</td><td data-r="Transcribió">{m ? `${m.persona}, ${fecha(m.fecha)}` : ""}</td><td><div className="botones botones--fila"><Boton tipo="icono" aria-label={`Corregir la transcripción de ${c}`} title="Corregir la transcripción" onClick={() => editar(i)}><PencilLine size={16} aria-hidden /></Boton><Boton tipo="icono" aria-label={`Quitar ${c}`} title="Quitar el registro" onClick={() => quitar(i)}><Trash2 size={16} aria-hidden /></Boton></div></td></tr>; })}
-        </tbody></table>{f.filas.length > 100 && <p className="apagado">Se muestran los últimos 100. Todos están en Base.</p>}</section>}
+        </tbody></table>{f.filas.length > 100 && <p className="apagado">Se muestran los últimos 100. Todos están en Registros.</p>}</section>}
     </div>
   );
 }

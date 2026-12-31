@@ -5,7 +5,7 @@ import { laQuePide } from "../../../dominio/medicion/especificar.js";
 import { ChevronDown, Copy, Plus, Repeat2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { tienePuntos } from "../../../dominio/medicion/puntos.js";
-import { esAuto, esFecha, esTiempo, fechasDe, conFijo, enCondiciones, OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esConteo, esTotal, esNumero, esPct, porCondiciones, seAcumula, unidadDe, tipoDe, faltaEn, quedaria, nombreIndicador, nombreSeccion, nombreVariable, operandos, conPeso, pesoDe, soloPesos, sumables, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { CONTINUO, esAuto, esFecha, esTiempo, fechasDe, conFijo, enCondiciones, OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esConteo, esTotal, esNumero, esPct, porCondiciones, seAcumula, unidadDe, tipoDe, faltaEn, quedaria, nombreIndicador, nombreSeccion, nombreVariable, operandos, conPeso, pesoDe, soloPesos, sumables, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { conectar, posiblesSaltos, retirarOpcion } from "../../../dominio/medicion/editar.js";
 import { casosEnTexto, loQueFalta, calcular, crucesDe, cruzar, medicionesConDatos, pasos } from "../../../dominio/medicion/indicador.js";
 import { enDatos } from "../../../dominio/medicion/en-datos.js";
@@ -47,8 +47,8 @@ export function Cuanto({ e, i, orden, conBarra }) {
   if (falta) return <p className="falta">{falta}</p>;
   if (!orden || !m) return <p className="apagado">Sin datos cargados</p>;
   const w = conIndicador(e, i.id), c = calcular(w, orden, m.id);
-  if (c.cifra === null) return <p className="apagado">{c.total ? "Sin datos para la cuenta" : `${m.nombre}: ninguna fuente lo trae`}</p>;
-  return <div className="cuanto"><b>{conUnidad(w, i, c.cifra)}</b><span>{m.nombre}, {casosEnTexto(e, i, c)}</span>{conBarra && i.tipo === "porcentaje" && <Rango e={e} c={c} i={i} escala={escalaDe(e, i, [])} />}</div>;
+  if (c.cifra === null) return <p className="apagado">{c.total ? "Sin datos para la cuenta" : `${m.id === CONTINUO ? "N" : `${m.nombre}: n`}inguna fuente lo trae`}</p>;
+  return <div className="cuanto"><b>{conUnidad(w, i, c.cifra)}</b><span>{[m.id !== CONTINUO && m.nombre, casosEnTexto(e, i, c)].filter(Boolean).join(", ")}</span>{conBarra && i.tipo === "porcentaje" && <Rango e={e} c={c} i={i} escala={escalaDe(e, i, [])} />}</div>;
 }
 
 const textoDelPaso = (e, i, x) => ({ todos: `Total de ${e.varios}`, base: "Dentro del límite de la base", dato: "Con dato" })[x.id] ?? (x.alMenos ? `Al menos ${x.alMenos} de ${i.cond.length}` : null) ?? `${i.une === "alguna" && x.condicion !== i.cond[0] ? "O " : ""}${nombreVariable(variableDe(e, x.condicion.v))}: ${respuesta(e, x.condicion)}`;

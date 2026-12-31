@@ -1,10 +1,10 @@
-import { nombreMedicion } from "../../dominio/medicion/estandar.js";
+import { medicionAparte } from "../../dominio/medicion/estandar.js";
 import { unirCodigos } from "../../dominio/medicion/parecidos.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar } from "../../textos/formatos.js";
 import { Boton } from "../../ui/piezas.jsx";
 
-const donde = (l) => [...new Set(l.map((r) => `${r.fuente.nombre}, ${nombreMedicion(r.medicion).toLowerCase()}`))].join(". ");
+const donde = (l) => [...new Set(l.map((r) => [r.fuente.nombre, medicionAparte(r.medicion).toLowerCase()].filter(Boolean).join(", ")))].join(". ");
 /** Casos que parecen el mismo con el código escrito de otra forma. Mientras no se decida, cuentan como casos distintos. */
 export function Parecidos({ l, e, firma, conPersona, seguir }) {
   if (!l.length) return null;

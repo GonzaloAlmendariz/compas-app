@@ -1,5 +1,5 @@
 import { Lock, LockOpen } from "lucide-react";
-import { MEDICIONES, nombreMedicion } from "../../dominio/medicion/estandar.js";
+import { CONTINUO, MEDICIONES, nombreMedicion } from "../../dominio/medicion/estandar.js";
 import { abrir, faltaParaAbrir, faltaParaFijar, fijadaEn, fijar, historiaDe } from "../../dominio/medicion/fijados.js";
 import { useSesion } from "../../estado/sesion.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -11,7 +11,7 @@ const paso = (p) => `${p.accion === "fijar" ? "Fijados" : "Abiertos"} el ${fecha
 /** Los datos de cada medición, abiertos o fijados. */
 export function Fijados({ e, orden }) {
   const [form, poner] = useSesion("entregas.fijar", null), filas = MEDICIONES.map((m) => ({ m, n: orden.registros.filter((r) => r.fuente.medicion === m.id).length })).filter((x) => x.n || historiaDe(e, x.m.id).length);
-  if (!filas.length) return null;
+  if (!filas.some((x) => x.m.id !== CONTINUO)) return null; // un registro continuo no se cierra
   const abre = form && fijadaEn(e, form.m), falta = form && (abre ? faltaParaAbrir(form) : faltaParaFijar(form)), nombre = form && nombreMedicion(form.m).toLowerCase();
   const guardar = () => { const x = { ...form, fecha: hoyIso() }; cambiarEstudio((s) => ({ ...(abre ? abrir(s, form.m, x) : fijar(s, orden, form.m, x)), ...(s.revisor.trim() ? {} : { revisor: form.autor.trim() }) }), abre ? `Datos de ${nombre} abiertos` : `Datos de ${nombre} fijados`); poner(null); };
   return (

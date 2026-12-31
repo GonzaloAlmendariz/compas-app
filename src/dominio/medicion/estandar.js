@@ -73,6 +73,10 @@ export const periodoDe = (e, m) => (typeof e.periodos?.[m] === "string" ? limpio
 /** "Línea base: marzo de 2026. Cierre: noviembre de 2026.", o "". */
 export const periodosEnTexto = (e, ms) => ms.filter((m) => periodoDe(e, m.id)).map((m) => `${m.nombre}: ${periodoDe(e, m.id).replace(/\.$/, "")}.`).join(" ");
 export const nombreMedicion = (id) => MEDICIONES.find((m) => m.id === id)?.nombre ?? "";
+/** Para nombrarla junto a una fuente o un registro. En un registro continuo no hace falta: hay una sola. */
+export const medicionAparte = (id) => (id === CONTINUO ? "" : nombreMedicion(id));
+/** Dentro de una frase: "en línea base" o "en este estudio". */
+export const medicionEnFrase = (id) => (id === CONTINUO ? "este estudio" : nombreMedicion(id).toLowerCase());
 export const ORIGENES = ["Equipo técnico", "Financiador"];
 
 export const TIPOS = [

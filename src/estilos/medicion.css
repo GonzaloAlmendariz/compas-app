@@ -69,7 +69,7 @@ p > .boton--enlace { min-height: 24px; }
 .notas .botones { flex-flow: row nowrap; } .notas { display: grid; gap: var(--e-4); margin: 0; padding: 0; list-style: none; } .notas li { display: grid; gap: var(--e-1); padding-top: var(--e-3); border-top: 1px solid var(--linea); } .notas blockquote { margin: 0; max-width: 72ch; white-space: pre-line; } .notas small { font-size: var(--t-apoyo); color: var(--tinta-3); } .notas small.tono--medio { color: var(--medio); } .notas__pie { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); } .notas__nueva { display: grid; gap: var(--e-3); }
 @media (max-width: 960px) { .dos-columnas { grid-template-columns: minmax(0, 1fr); } .columna--fija { position: static; } }
 @media (max-width: 760px) {
-  .marca svg { height: 22px; } .cabecera { gap: var(--e-3); } .cabecera .caso { min-width: 0; flex: 0 1 auto; } .cabecera .caso select { width: 100%; min-width: 0; padding: 0 24px 0 var(--e-1); border-color: transparent; }
+  .marca svg { height: 22px; } .cabecera { gap: var(--e-3); }
   .guardado { flex: none; } .rejilla--pares { grid-template-columns: minmax(0, 1fr); }
   .encabezado { position: relative; } .encabezado__titulo { flex-wrap: wrap; align-content: center; min-height: var(--alto-control); gap: 0 var(--e-3); }
   .encabezado:has(.ayuda) .encabezado__titulo { padding-right: var(--e-9); } .ayuda { position: absolute; top: 0; right: calc(-1 * var(--e-2)); } .oferta { justify-content: space-between; } .oferta p { flex: 1 0 100%; }
@@ -86,15 +86,8 @@ p > .boton--enlace { min-height: 24px; }
   .tabla--comparacion tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e-1) var(--e-2); padding: var(--e-3) 0; border-bottom: 1px solid var(--linea); } .tabla--comparacion td:first-child { grid-column: 1 / -1; font-weight: 600; } .tabla--comparacion td.num { text-align: left; } .tabla--comparacion td[data-r]::before { content: attr(data-r); display: block; font-size: var(--t-nota); color: var(--tinta-3); }
 }
 
-/* Tableta: el menú pasa a una segunda fila */
-@media (min-width: 761px) and (max-width: 1000px) {
-  .cabecera { flex-wrap: wrap; height: auto; padding-top: var(--e-1); gap: 0 var(--e-4); }
-  .cabecera nav { order: 1; width: 100%; height: 48px; margin: 0 calc(-1 * var(--e-2)); }
-}
 /* Con el dedo, todo control responde en 44 px. Los que van dentro de un texto o una tabla amplían su zona sin cambiar de tamaño */
 @media (pointer: coarse) {
-  .cabecera .caso select { font-size: 16px; }
-  .cabecera nav a { min-width: 44px; }
   .segmentado button { min-width: var(--alto-toque); min-height: var(--alto-toque); }
   .boton--enlace { min-width: var(--alto-toque); }
   .solo-icono, .encabezado__acciones .boton--plano { min-width: var(--alto-toque); }
@@ -132,7 +125,6 @@ p > .boton--enlace { min-height: 24px; }
 .asuntos b { font-weight: 500; } .asuntos p { color: var(--tinta-2); font-size: var(--t-apoyo); max-width: 80ch; overflow-wrap: anywhere; }
 .tabla--inicio td { vertical-align: top; } .tabla--inicio :is(th, td):first-child { padding-left: 0; }
 @media (max-width: 760px) {
-  .cabecera nav:has(a[href="#inicio"]) a { padding: 0; letter-spacing: -.01em; }
   .asuntos li { align-items: start; grid-template-columns: auto minmax(0, 1fr); } .asuntos .boton { grid-column: 2; justify-self: start; }
   .tabla--inicio thead { display: none; } .tabla--inicio :is(tbody, td) { display: block; } .tabla--inicio tr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2) var(--e-3); padding: var(--e-3) 0; border-bottom: 1px solid var(--linea); } .tabla--inicio tr:last-child { border-bottom: 0; padding-bottom: 0; }
   .tabla--inicio td { padding: 0 !important; border: 0 !important; text-align: left !important; } .tabla--inicio td:first-child { grid-column: 1 / -1; } .tabla--inicio td[data-r]::before { content: attr(data-r); display: block; font-size: var(--t-nota); color: var(--tinta-3); }
@@ -166,7 +158,6 @@ p > .boton--enlace { min-height: 24px; }
 @media (max-width: 760px) { .fijados__fila { grid-template-columns: minmax(0, 1fr); } .fijados__fila > .boton { justify-self: start; } }
 .por-confirmar { display: grid; gap: var(--e-2); }
 .periodo { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .periodo input { width: 190px; }
-@media (max-width: 350px) { .cabecera nav a[href="#inicio"] { display: none; } }
 .parecidos { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .parecidos p + p { margin-top: var(--e-1); } .parecidos b { font-weight: 500; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .parecidos { grid-template-columns: minmax(0, 1fr); } }
 .archivos { margin-top: var(--e-4); } .archivos > li { align-items: center; } .archivos > li > span:not([class]) { color: var(--tinta-2); font-size: var(--t-apoyo); max-width: 72ch; } .archivos .boton { justify-self: start; }

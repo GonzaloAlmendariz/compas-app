@@ -4,7 +4,7 @@ import { comprimir } from "../../datos/comprimir.js";
 import { hojasDeConsulta, leerConsulta, porConsultar } from "../../datos/consulta.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
-import { nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { nombreVariable, medicionAparte } from "../../dominio/medicion/estandar.js";
 import { mostrar } from "../../dominio/medicion/ordenar.js";
 import { idDesde } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -34,7 +34,7 @@ export function Consultas({ e, orden, rev }) {
   return (
     <details className="bloque consultas" open={leida || errores.length ? true : undefined}><summary>Consultas a las fuentes <span className="apagado">{contar(fuentes.length, "fuente", "fuentes")} con datos por revisar</span></summary>
       <p className="apagado">Cada hoja lleva los datos por revisar de una fuente. Las respuestas vuelven como decisiones con el nombre de quien respondió. Los repetidos y las contradicciones se resuelven aquí.</p>
-      <ul className="lista">{fuentes.map(({ f, n, de }) => <li key={f.id} className="lista__fila lista__fila--fija"><b>{f.nombre}<span>{[nombreMedicion(f.medicion), de].filter(Boolean).join(", ")}</span></b><span className="apagado">{contar(n, "dato", "datos")}</span>
+      <ul className="lista">{fuentes.map(({ f, n, de }) => <li key={f.id} className="lista__fila lista__fila--fija"><b>{f.nombre}<span>{[medicionAparte(f.medicion), de].filter(Boolean).join(", ")}</span></b><span className="apagado">{contar(n, "dato", "datos")}</span>
         <Boton icono={Download} className="boton--compacto" aria-label={`Descargar la consulta de ${f.nombre}`} onClick={() => bajar(...archivo({ f, de }))}>Consulta</Boton></li>)}</ul>
       <div className="botones"><input ref={entrada} type="file" accept=".xlsx" multiple hidden aria-label="Respuestas de una consulta" onChange={(x) => { const l = [...x.target.files]; if (l.length) abrir(l); x.target.value = ""; }} /><Boton icono={FileUp} onClick={() => entrada.current.click()}>Cargar respuestas</Boton>{fuentes.length > 1 && <Boton icono={Download} onClick={() => bajar(`consultas-${hoyIso()}.zip`, comprimir(fuentes.map(archivo)), "application/zip")}>Descargar {fuentes.length} consultas</Boton>}</div>
       {errores.length > 0 && <div className="aviso aviso--critico-suave" role="alert"><div>{errores.map((x) => <p key={x}>{x}</p>)}</div></div>}

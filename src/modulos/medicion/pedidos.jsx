@@ -6,7 +6,7 @@ import { paginaDeEntrega, programaAbierto } from "../../datos/pagina-entrega.js"
 import { paraPagina } from "../../dominio/medicion/encargo.js";
 import { comprimir } from "../../datos/comprimir.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
-import { MEDICIONES, medicionesPara, primeraMedicion, enLista, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, medicionesPara, primeraMedicion, enLista, nombreIndicador, nombreMedicion, nombreVariable, medicionAparte } from "../../dominio/medicion/estandar.js";
 import { ESTADO_PEDIDO, agregarPedido, cambiarPedido, casosParaPlantilla, cargoEnTexto, faltaEnPedido, mensajeDe, partesDe, preguntasDelPedido, sinFuente, porRepetir, repetirPedidos } from "../../dominio/medicion/pedidos.js";
 import { completos } from "../../dominio/medicion/evaluar.js";
 import { idDesde } from "../../dominio/util.js";
@@ -66,7 +66,7 @@ export function Pedidos({ e, orden, pedidos }) {
       </form>}
       {pedidos.length > 0 && <>
         <table className="tabla tabla--apila tabla--pedidos"><thead><tr><th scope="col">Fuente</th><th scope="col">Responsable</th><th scope="col">Fecha límite</th><th scope="col">Estado</th><th scope="col"><span className="oculto">Acciones</span></th></tr></thead><tbody>
-          {pedidos.map((p) => <Fragment key={p.id}><tr><td><b>{p.nombre}</b><small>{[nombreMedicion(p.medicion), cargoEnTexto(e, p)].filter(Boolean).join(". ")}</small></td><td data-r="Responsable">{p.responsable || <Responsable p={p} />}</td><td data-r="Fecha límite">{fecha(p.limite) || <span className="apagado">Sin fecha</span>}</td>
+          {pedidos.map((p) => <Fragment key={p.id}><tr><td><b>{p.nombre}</b><small>{[medicionAparte(p.medicion), cargoEnTexto(e, p)].filter(Boolean).join(". ")}</small></td><td data-r="Responsable">{p.responsable || <Responsable p={p} />}</td><td data-r="Fecha límite">{fecha(p.limite) || <span className="apagado">Sin fecha</span>}</td>
             <td data-r="Estado"><Resultado r={{ tono: TONO[p.estado], nombre: ESTADO_PEDIDO[p.estado] }} />{p.estado === "recibida" && <small>{contar(p.registros, "registro", "registros")}{p.porRevisar > 0 && `, ${p.porRevisar} por revisar`}</small>}</td>
             <td><div className="botones botones--fila"><Boton icono={Download} className="boton--compacto" aria-label={`Descargar la ${que} de ${p.nombre}`} onClick={() => plantilla(p)}>{pagina ? "Página" : "Plantilla"}</Boton><Boton icono={Copy} className="boton--compacto" aria-label={`Copiar el mensaje de ${p.nombre}`} onClick={() => mensaje(p)}>Mensaje</Boton><Boton tipo="icono" aria-label={`Editar ${p.nombre}`} title="Editar" onClick={() => poner({ ...NUEVO, ...p })}><PencilLine size={16} aria-hidden /></Boton><Boton tipo="icono" aria-label={`Quitar ${p.nombre} de las previstas`} title="Quitar de las previstas" onClick={() => cambiarEstudio((s) => ({ pedidos: s.pedidos.filter((x) => x.id !== p.id) }), `"${p.nombre}" sale de las previstas`)}><Trash2 size={16} aria-hidden /></Boton></div></td></tr>
             {copiado?.id === p.id && <tr className="tabla__ancha"><td colSpan={5}><Campo rotulo={`Mensaje de ${p.nombre}`}><textarea readOnly rows={11} value={copiado.texto} onFocus={(x) => x.target.select()} /></Campo></td></tr>}</Fragment>)}

@@ -3,13 +3,13 @@ import { readFileSync } from "node:fs";
 import { JSDOM, VirtualConsole } from "jsdom";
 
 /** html: el contenido de otra página, como la de entrega. Sin él se abre la app construida. */
-export async function abrirApp({ hash = "#resultados", guardado = null, sinAlmacen = false, html = null } = {}) {
+export async function abrirApp({ hash = "#resultados", guardado = null, sinAlmacen = false, html = null, ejemplo = "agua" } = {}) {
   const errores = [], descargas = [];
   const consola = new VirtualConsole();
   consola.on("jsdomError", (e) => { if (!/Not implemented/.test(e.message)) errores.push(e.message + (e.detail?.stack ?? "")); });
   consola.on("error", (...a) => errores.push(a.join(" ")));
   const dom = new JSDOM(html ?? readFileSync(new URL("../publicado/app.html", import.meta.url), "utf8"), {
-    url: `https://ejemplo.test/app.html${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: consola,
+    url: `https://ejemplo.test/app.html${ejemplo ? `?ejemplo=${ejemplo}` : ""}${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: consola,
     beforeParse(w) {
       Object.assign(w, { TextDecoder, TextEncoder, structuredClone, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
       Object.defineProperty(w, "crypto", { value: globalThis.crypto }); // jsdom no trae las funciones de cifrado

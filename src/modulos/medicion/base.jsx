@@ -1,7 +1,7 @@
 import { PencilLine, Search } from "lucide-react";
 import { useDeferredValue, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { esFecha, condicionesDe, faltaEn, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, trae } from "../../dominio/medicion/estandar.js";
+import { esFecha, condicionesDe, faltaEn, nombreIndicador, nombreVariable, preguntasDe, trae, medicionAparte } from "../../dominio/medicion/estandar.js";
 import { aportaRegistro, origenDe, papelEnTexto, valorDe, traeRegistro } from "../../dominio/medicion/evaluar.js";
 import { mensajeDe } from "../../dominio/medicion/reglas.js";
 import { nombreRepeticion, resumenEnTexto } from "../../dominio/medicion/repeticiones.js";
@@ -28,7 +28,7 @@ export function Base({ estudio: e, orden, elemento, ir }) {
   const lista = (campo, rotulo, todos, ops) => <select aria-label={rotulo} value={filtro[campo]} onChange={(x) => cambiar({ [campo]: x.target.value })}><option value="">{todos}</option>{ops.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>;
   return (
     <div className={cx("vista vista--lista", abierto && "con-panel")}><div className="vista__principal">
-      <Encabezado titulo="Base" detalle={contar(filas.length, "registro", "registros")} />
+      <Encabezado titulo="Registros" detalle={contar(filas.length, "registro", "registros")} />
       <div className="barra">
         <label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en la base" placeholder="Código o valor" value={filtro.texto} onChange={(x) => cambiar({ texto: x.target.value })} /></label>
         {lista("medicion", "Medición", "Medición", medicionesConDatos(e).map((m) => [m.id, m.nombre]))}
@@ -40,7 +40,7 @@ export function Base({ estudio: e, orden, elemento, ir }) {
           : <div className="tabla-caja" tabIndex={0} role="region" aria-label="Registros"><table className="tabla tabla--apila tabla--base"><thead><tr>{cabeza("codigo", "Código")}{vars.map((v) => cabeza(v.id, nombreVariable(v)))}{cabeza("fuente", "Fuente")}{cabeza("estado", "Estado")}</tr></thead><tbody>
             {filas.slice(0, cuantas).map((r) => <tr key={r.id} className={cx("fila", r === abierto && "es-actual")} onClick={() => ir("base", r.id)}><td><button type="button" className="fila__nombre" aria-current={r === abierto || undefined}>{r.codigo ?? "Sin código"}</button>{r.grupo && <small>{r.grupo}</small>}</td>
               {vars.map((v) => { const noVa = condicionesDe(e, v).length > 0 && valorDe(e, r, v.id).estado === "no", decision = e.valores[origenDe(r, v.id).claves[v.id]], pide = r.valores[v.id] == null && traeRegistro(r, v.id) && !decision && !noVa && !r.apartado; return <td key={v.id} data-r={nombreVariable(v)} className={pide ? undefined : "es-secundario"}><Valor v={v} r={r} noVa={noVa} decision={decision} /></td>; })}
-              <td className="base__fuente">{fuentesDe(r).join(" y ")}<small>{nombreMedicion(r.medicion)}</small></td><td className="base__estado"><Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} /></td></tr>)}
+              <td className="base__fuente">{fuentesDe(r).join(" y ")}<small>{medicionAparte(r.medicion)}</small></td><td className="base__estado"><Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} /></td></tr>)}
           </tbody></table>{filas.length > cuantas && <div className="botones mas"><Boton onClick={() => ver(cuantas + TANDA)}>Mostrar {Math.min(TANDA, filas.length - cuantas)} más</Boton></div>}</div>}
     </div>{abierto && <Registro key={abierto.id} r={abierto} e={e} orden={orden} ir={ir} />}</div>
   );
@@ -60,13 +60,13 @@ function Valor({ v, r, decision, noVa }) {
 function Registro({ r, e, orden, ir }) {
   const otros = r.codigo ? orden.registros.filter((x) => x !== r && x.codigo === r.codigo) : [], preguntas = preguntasDe(e), p = preguntas.filter((v) => v.clase !== "codigo"), indicadores = r.apartado ? [] : e.indicadores.filter((i) => !faltaEn(e, i) && aportaRegistro(e, r, i));
   return (
-    <Panel id={r.id} titulo={r.codigo ?? "Sin código"} detalle={[nombreMedicion(r.medicion), r.grupo, fuentesDe(r).join(" y "), `registro ${r.fila + 1}`, documentoDe(r)].filter(Boolean).join(", ")} alCerrar={() => ir("base")}>
+    <Panel id={r.id} titulo={r.codigo ?? "Sin código"} detalle={[medicionAparte(r.medicion), r.grupo, fuentesDe(r).join(" y "), `registro ${r.fila + 1}`, documentoDe(r)].filter(Boolean).join(", ")} alCerrar={() => ir("base")}>
       <Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} />
       {r.contradice?.map((x) => <p key={x.clave} className={x.decision ? "apagado" : "falta"}>{mensajeDe(e, x.regla)}{x.decision && ` ${x.decision.autor} mantuvo las dos respuestas: ${x.decision.motivo}`}</p>)}
       <ul className="lista registro">{preguntas.map((v) => <Celda key={v.id} v={v} r={r} e={e} />)}</ul>
       {[r, ...new Set(Object.values(r.aportes ?? {}))].flatMap((x) => respuestasDeAdentro(e, x)).map((t, k) => <DeCadaUno key={k} t={t} />)}
       {indicadores.length > 0 && <section className="papeles papeles--registro"><h3>Efecto en los indicadores</h3><ul>{indicadores.map((i) => { const x = papelEnTexto(e, r, i); return <li key={i.id}><span>{nombreIndicador(i)}</span><b className={`papel papel--${x.clase}`}>{x.texto}</b></li>; })}</ul></section>}
-      {otros.length > 0 && <section><h3>Otros registros de {r.codigo}</h3><ul className="lista">{otros.map((x) => <li key={x.id} className="registro__otro"><button type="button" className="fila__nombre" onClick={() => ir("base", x.id)}>{nombreMedicion(x.medicion)}, {x.fuente.nombre}</button><small>{p.filter((v) => traeRegistro(x, v.id)).map((v) => `${nombreVariable(v)}: ${mostrar(v, x.valores[v.id]) || "sin dato"}`).join(". ")}</small></li>)}</ul></section>}
+      {otros.length > 0 && <section><h3>Otros registros de {r.codigo}</h3><ul className="lista">{otros.map((x) => <li key={x.id} className="registro__otro"><button type="button" className="fila__nombre" onClick={() => ir("base", x.id)}>{[medicionAparte(x.medicion), x.fuente.nombre].filter(Boolean).join(", ")}</button><small>{p.filter((v) => traeRegistro(x, v.id)).map((v) => `${nombreVariable(v)}: ${mostrar(v, x.valores[v.id]) || "sin dato"}`).join(". ")}</small></li>)}</ul></section>}
     </Panel>
   );
 }

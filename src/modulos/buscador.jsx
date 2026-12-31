@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import { buscar } from "../dominio/buscar.js";
-import { faltaEn, nombreIndicador, nombreMedicion, nombreVariable } from "../dominio/medicion/estandar.js";
+import { faltaEn, nombreIndicador, nombreVariable, medicionAparte } from "../dominio/medicion/estandar.js";
 import { ACCIONES, CASOS, DESTINOS } from "../navegacion.js";
 import { cx } from "../ui/piezas.jsx";
 
@@ -15,8 +15,8 @@ export function entradasDe({ caso, estudio: e, orden, calculo }) {
   return [...pantallas, ...acciones,
     ...e.indicadores.map((i) => ({ id: `i:${i.id}`, tipo: "Indicador", texto: nombreIndicador(i), detalle: "", indicador: i.id, ...(!orden || faltaEn(e, i) ? { ir: ["estandar"], elegido: { tipo: "i", id: i.id } } : { ir: ["indicador"] }) })),
     ...e.variables.map((v) => ({ id: `v:${v.id}`, tipo: "Variable", texto: nombreVariable(v), detalle: v.id, alias: [v.id, v.pregunta ?? ""], ir: ["estandar"], elegido: { tipo: "v", id: v.id } })),
-    ...e.fuentes.map((f) => ({ id: `f:${f.id}`, tipo: "Fuente", texto: f.nombre, detalle: nombreMedicion(f.medicion), alias: [f.responsable ?? ""], ir: ["fuentes"] })),
-    ...(orden?.registros ?? []).map((r) => ({ id: `r:${r.id}`, tipo: "Registro", texto: r.codigo || "Sin código", detalle: `${nombreMedicion(r.medicion)}, ${r.fuente.nombre}`, ir: ["base", r.id], exacta: true }))];
+    ...e.fuentes.map((f) => ({ id: `f:${f.id}`, tipo: "Fuente", texto: f.nombre, detalle: medicionAparte(f.medicion), alias: [f.responsable ?? ""], ir: ["fuentes"] })),
+    ...(orden?.registros ?? []).map((r) => ({ id: `r:${r.id}`, tipo: "Registro", texto: r.codigo || "Sin código", detalle: [medicionAparte(r.medicion), r.fuente.nombre].filter(Boolean).join(", "), ir: ["base", r.id], exacta: true }))];
 }
 
 export function Buscador({ entradas, alElegir, alCerrar }) {
