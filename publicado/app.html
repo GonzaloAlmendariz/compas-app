@@ -27232,7 +27232,7 @@ ${x2.base}`, x2.sin, x2.mueve])];
   var partir = (t, sangria = "    ", max2 = 110) => {
     const out = [];
     let l = "";
-    for (const p2 of t.split(" ")) {
+    for (const p2 of t.split(/ (?![*+/-] )/)) {
       if (l && (l + p2).length > max2) {
         out.push(l.trimEnd());
         l = sangria;

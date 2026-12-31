@@ -40,6 +40,9 @@ test("sintaxis de SPSS: líneas de menos de 256 caracteres y ninguna vacía dent
 test("sintaxis de SPSS: lo que calcula no reemplaza una pregunta con el mismo nombre", () => {
   const e = estudio(), t = (id) => { e.variables[4].id = id; e.variables[5].b = id; e.indicadores[3].den = id; return escribirSps(e, ordenar(e)); }; assert.match(t("if"), /COMPUTE calculo1 = /); assert.match(t("calculo1"), /COMPUTE calculo_1 = /);
 });
+test("sintaxis de SPSS: una línea partida no empieza con un signo de cuenta", () => {
+  for (let n = 1; n < 60; n++) { const e = estudio(); e.variables[4].id = `g${"x".repeat(n)}`; e.variables[5].b = e.variables[4].id; e.indicadores[3].den = e.variables[4].id; e.indicadores[0].base = [1, 2, 3].map((k) => ({ id: `b${k}`, v: e.variables[4].id, op: ">=", n: k })); assert.doesNotMatch(escribirSps(e, ordenar(e)), /\n +[*+/-] /); }
+});
 test("sintaxis: sin cifra en ninguna medición, el indicador no entra", () => { const e = estudio(); e.fuentes = []; assert.equal(calculoEn(e, ordenar(e), "r").indicadores.length, 0); });
 const hay = (p) => spawnSync(p, ["--version"]).status === 0;
 for (const [programa, archivo, escribir] of [["pspp", "indicadores.sps", escribirSps], ["Rscript", "indicadores.R", escribirR]]) test(`${programa}: al ejecutarla, la diferencia con Compás es cero`, { skip: !hay(programa) && `${programa} no está instalado` }, () => {
