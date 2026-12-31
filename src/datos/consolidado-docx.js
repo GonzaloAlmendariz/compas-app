@@ -68,7 +68,7 @@ export const NOTAS = {
 /** @param m objeto de consolidado() @param hoy fecha AAAA-MM-DD @returns Uint8Array */
 export function escribirConsolidado(m, hoy) {
   const { graficos, grafico } = lienzo(), T = tablasDelConsolidado(m), X = m.cambio && piezasDelCambio(m.cambio), kx = X && Math.floor(7000 / (X.pasos[0].length - 1)), k = Math.floor(5600 / m.general.partes.length), chica = (t) => p(r(t, { c: C.tinta2, s: 9.5 }), { antes: 120 }), dibujo = (x) => grafico(x.g, x.cm, x.texto);
-  const plan = piezasDelPlan(m), cuadro = (columna, filas) => { const f = T.cruce(columna, filas); return tabla([ANCHO - k * m.general.partes.length - 1650, ...m.general.partes.map(() => k), 700, 950], f.map((x, i) => (i === f.length - 1 ? x.map(negrita) : x)), { cabeza: 1 }); };
+  const plan = piezasDelPlan(m), cuadro = (columna, filas) => { const f = T.cruce(columna, filas), q = filas.some((x) => x.nombre.length > 30) ? Math.min(k, Math.floor(5250 / m.general.partes.length)) : k; return tabla([ANCHO - q * m.general.partes.length - 1650, ...m.general.partes.map(() => q), 700, 950], f.map((x, i) => (i === f.length - 1 ? x.map(negrita) : x)), { cabeza: 1 }); };
   const cruce = (titulo, columna, filas) => [titulo && h2(titulo), ...barrasDelConsolidado(filas, columna).map(dibujo), nota(NOTAS.cruce(filas)), cuadro(columna, filas)];
   const cuerpo = [
     logo(m, 7, 2.4, 0), p(r(m.tipo, { c: C.marca, b: 1, s: 12 }), { antes: m.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(m.estudio), { estilo: "Ttulo" }), p(r(`Ficha, versión ${m.version}${m.periodo ? `. Periodo: ${m.periodo}` : ""}${m.filtros ? `. ${m.filtros}` : ""}`, { c: C.tinta2, s: 14 }), { despues: 900 }), ...m.creditos.map((x) => p(r(x, { s: 11 }), { despues: 40 })), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(m.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
@@ -82,7 +82,7 @@ export function escribirConsolidado(m, hoy) {
     h1("Conclusiones"), textoDelEquipo(m.textos.conclusiones, "conclusiones"), h1("Recomendaciones"), textoDelEquipo(m.textos.recomendaciones, "recomendaciones"),
     h1("Alcance y limitaciones"), ...(m.desde ? [p(NOTAS.fechas(m))] : []), ...m.limitaciones.map((x) => p(x, { lista: 1 })),
     nuevaPagina("Anexo. Ficha de evaluación"), tabla([4238, 1300, 1300, 2800], T.ficha.map((f) => (f[2] === "" ? f.map(negrita) : f)), { cabeza: 1 }), chica(NOTAS.pesos), h2("Niveles"), tabla([4238, 5400], T.niveles, { cabeza: 1 }), chica(NOTAS.niveles), ...(m.prueba ? [h2("Prueba de la ficha"), p(m.prueba)] : []),
-    nuevaPagina("Anexo. Resultado por código"), tabla([1150, 1900, 1900, 1250, 1338, 2100], T.casos, { cabeza: 1, alto: 50 }),
+    nuevaPagina("Anexo. Resultado por código"), tabla(m.casos.some((x) => x.region.length > 30) ? [1000, 3000, 1500, 1200, 1238, 1700] : [1150, 1900, 1900, 1250, 1338, 2100], T.casos, { cabeza: 1, alto: 50 }),
   ].join("");
   return documento(m, cuerpo, graficos, true);
 }

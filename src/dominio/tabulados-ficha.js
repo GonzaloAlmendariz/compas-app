@@ -3,12 +3,12 @@
 import { conSolas, criteriosDe, nombresDe } from "./ficha.js";
 import { leerVarias } from "./medicion/ordenar.js";
 import { RESUMEN_NUMERO } from "./medicion/tabulados.js";
-import { numero } from "./util.js";
+import { numero, porNombre } from "./util.js";
 
 /** Mismo objeto que tabular(). null si no hay evaluaciones. nombre: el periodo, si hay */
 export function tabularFicha(lista, ficha, nombre = "Evaluaciones") {
   if (!lista.length) return null;
-  const n = nombresDe(ficha), por = (campo) => [...new Set(lista.map((p) => p[campo]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")).map((x) => ({ cruce: n[campo], nombre: x, de: lista.filter((p) => p[campo] === x) }));
+  const n = nombresDe(ficha), por = (campo) => [...new Set(lista.map((p) => p[campo]).filter(Boolean))].sort(porNombre).map((x) => ({ cruce: n[campo], nombre: x, de: lista.filter((p) => p[campo] === x) }));
   const columnas = [{ cruce: "", nombre: "Total", de: lista }, ...por("region"), ...por("tipo")], leidas = new Map(lista.map((p) => [p, new Map(p.evaluacion.partes.flatMap((x) => x.secciones.flatMap((s) => s.criterios.map((c) => [c.criterio.columna, c]))))]));
   const sinPreguntar = [], preguntas = [], poner = (id, texto, clase, unidad, opciones, leer) => {
     const leido = new Map(lista.map((p) => [p, leer(p)])), con = columnas.map((c) => c.de.map((p) => leido.get(p)).filter((d) => d.x !== undefined).map((d) => d.x)), base = con.map((l) => l.length), l = [...leido.values()];

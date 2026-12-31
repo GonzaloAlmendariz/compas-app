@@ -17000,6 +17000,8 @@ p > .boton--enlace { min-height: 24px; }
     for (let i2 = 2; usados2.includes(id); i2++) id = `${base}_${i2}`;
     return id;
   };
+  var COMPARADOR = new Intl.Collator("es", { numeric: true });
+  var porNombre = (a, b) => COMPARADOR.compare(a, b);
 
   // src/dominio/medicion/control.js
   var CONTROLES = {
@@ -19460,7 +19462,7 @@ p > .boton--enlace { min-height: 24px; }
       const r2 = p2.region || "Sin dato";
       m.set(r2, [...m.get(r2) ?? [], p2]);
     }
-    return [...m].map(([region, lista2]) => ({ region, ...resumir2(lista2, ficha) })).sort((a, b) => a.region.localeCompare(b.region, "es"));
+    return [...m].map(([region, lista2]) => ({ region, ...resumir2(lista2, ficha) })).sort((a, b) => porNombre(a.region, b.region));
   }
   function criteriosBajos(productores, cuantos2 = 5) {
     const m = /* @__PURE__ */ new Map();
@@ -19775,12 +19777,12 @@ p > .boton--enlace { min-height: 24px; }
       productores.push(productor);
     }
     ligar(productores, periodos);
-    const porNombre = /* @__PURE__ */ new Map();
+    const porNombre2 = /* @__PURE__ */ new Map();
     for (const p2 of productores) if (p2.nombre) {
       const k = `${clave(p2.nombre).split(" ").sort().join(" ")}|${clave(p2.region)}`;
-      porNombre.set(k, [...porNombre.get(k) ?? [], p2]);
+      porNombre2.set(k, [...porNombre2.get(k) ?? [], p2]);
     }
-    for (const grupo of porNombre.values()) if (new Set(grupo.map((p2) => p2.codigo || p2.uuid)).size > 1) {
+    for (const grupo of porNombre2.values()) if (new Set(grupo.map((p2) => p2.codigo || p2.uuid)).size > 1) {
       const par2 = grupo.map((p2) => p2.codigo || p2.uuid).sort().join("+");
       const x2 = { id: `homonimo:${par2}`, tipo: "homonimo", par: par2, productor: grupo[0].id, opciones: grupo.map(({ uuid, codigo: codigo2, nombre, region, fecha: fecha2, tipo }) => ({ uuid, codigo: codigo2, nombre, region, fecha: fecha2, tipo })), resuelto: decisiones.homonimos?.[par2] === "distintas" };
       problemas.push(x2);
@@ -21264,10 +21266,10 @@ p > .boton--enlace { min-height: 24px; }
       const l = filas2.map((f) => limpio(f[j])), cuenta2 = /* @__PURE__ */ new Map();
       for (const t of l) if (mixto(t)) cuenta2.set(forma(t), (cuenta2.get(forma(t)) ?? 0) + 1);
       const [k, veces] = [...cuenta2].sort((a, b) => b[1] - a[1])[0] ?? [], i2 = l.findIndex((t) => forma(t) === k), u = l.findLastIndex((t) => forma(t) === k), dentro3 = l.slice(i2, u + 1).filter(Boolean);
-      if (!(veces >= 3) || veces < dentro3.length * 0.8 || new Set(dentro3.map(clave)).size < dentro3.length * 0.8) continue;
-      const cola = filas2.slice(u + 1), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n3 / 2)) ? cola.filter(llenas) : [];
+      if (!veces || veces < dentro3.length * 0.8 || new Set(dentro3.map(clave)).size < dentro3.length * 0.8) continue;
+      const siguen = filas2.slice(u + 1), cola = siguen.slice(Math.max(0, siguen.findIndex((f) => !TOTAL.test(clave(f.find((x2) => limpio(x2))))))), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n3 / 2)) ? cola.filter(llenas) : [];
       const nadieLoRepite = () => filas2[0].every((x2, c) => !limpio(x2) || !/\d/.test(limpio(x2)) && filas2.slice(1).every((f) => clave(f[c]) !== clave(x2)));
-      const otra = i2 === 1 && (l[0] ? !/\d/.test(l[0]) && llenas(filas2[0]) > n3 / 2 : llenas(filas2[0]) > 0 && nadieLoRepite());
+      const otra = i2 === 1 && veces > 2 && (l[0] ? !/\d/.test(l[0]) && llenas(filas2[0]) > n3 / 2 : llenas(filas2[0]) > 0 && nadieLoRepite());
       return /* @__PURE__ */ new Set([...otra ? [filas2[0]] : [], ...pie]);
     }
     return /* @__PURE__ */ new Set();
@@ -22482,7 +22484,7 @@ p > .boton--enlace { min-height: 24px; }
 
   // src/dominio/base-ficha.js
   function baseDeFicha(lista2, ficha, periodos = []) {
-    const { poner: poner4, armar } = columnasDeBase(), n3 = nombresDe(ficha), regiones = [...new Set(lista2.map((p2) => p2.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")), tipos = [...new Set(lista2.map((p2) => p2.tipo).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")), res = resultadosPosibles(ficha);
+    const { poner: poner4, armar } = columnasDeBase(), n3 = nombresDe(ficha), regiones = [...new Set(lista2.map((p2) => p2.region).filter(Boolean))].sort(porNombre), tipos = [...new Set(lista2.map((p2) => p2.tipo).filter(Boolean))].sort(porNombre), res = resultadosPosibles(ficha);
     const leido2 = new Map(lista2.map((p2) => [p2, new Map(p2.evaluacion.partes.flatMap((x2) => x2.secciones.flatMap((s) => s.criterios.map((c) => [c.criterio.columna, c]))))])), escala = { medida: "escala", decimales: 2 };
     poner4("codigo", "Código", (p2) => p2.codigo ?? "", { tipo: "texto" });
     poner4("region", n3.region, (p2) => lugarEn(regiones, p2.region), { valores: numerados(regiones) });
@@ -26211,7 +26213,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
         return [{ iHoja: i2, fila, ...columnasDeTabla(e3, r2, tablaDesde(h, fila), principal, columnaCodigo) }];
       }).filter((t) => t.une !== void 0 && t.porNombre && r2.preguntas.every((p2) => t.columnas[p2.id] !== void 0)).sort((a, b) => b.porNombre - a.porNombre)[0];
       if (l) {
-        const { porNombre, ...t } = l;
+        const { porNombre: porNombre2, ...t } = l;
         out[r2.id] = t;
       }
     }
@@ -32477,13 +32479,13 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       const l = c.list_name || c["list name"], valor2 = c.name || c.value;
       if (l && valor2) (listas[l] ??= []).push(conIdiomas({ original: valor2, rotulo: enPrincipal(c, "label", idioma) || valor2 }, c, { rotulo: "label" }));
     }
-    const reglas = [], secciones = [], repeticiones = [], sumables = /* @__PURE__ */ new Map(), leidas = [], omitidas = [], usados2 = [], pila = [], porNombre = /* @__PURE__ */ new Map();
+    const reglas = [], secciones = [], repeticiones = [], sumables = /* @__PURE__ */ new Map(), leidas = [], omitidas = [], usados2 = [], pila = [], porNombre2 = /* @__PURE__ */ new Map();
     let codigo2 = null;
     const control2 = [], DE_CONTROL = { text: "texto", date: "fecha", geopoint: "ubicacion", image: "foto", note: "nota" };
     const omitir = (f, motivo) => omitidas.push({ nombre: enPrincipal(f, "label", idioma) || f.name || f.type, motivo });
     const condicion2 = (t, avisos, que) => {
       if (!t) return [];
-      const c = leerCondiciones(t, (n3) => porNombre.get(n3));
+      const c = leerCondiciones(t, (n3) => porNombre2.get(n3));
       if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`);
       return c ?? [];
     };
@@ -32511,7 +32513,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       const tipo = f.type.toLowerCase().replace(/\s+/g, " "), [clase, lista2] = [tipo.split(" ")[0], f.type.split(/\s+/)[1]];
       if (/^begin[ _](group|repeat)/.test(tipo)) {
         const avisos2 = [], repite = /repeat/.test(tipo), arriba = pila.at(-1), nombre = enPrincipal(f, "label", idioma) || f.name;
-        const veces = repite && !arriba?.repite && porNombre.get(new RegExp(`^${V}$`).exec((f.repeat_count ?? "").trim())?.[1]);
+        const veces = repite && !arriba?.repite && porNombre2.get(new RegExp(`^${V}$`).exec((f.repeat_count ?? "").trim())?.[1]);
         if (repite && veces?.clase === "entero" && !veces.decimales) {
           const uno2 = nombre.toLowerCase(), r2 = { ...conIdiomas({ id: nombrar(f.name || nombre, usados2), uno: uno2 }, f, { uno: "label" }), varios: "", veces: veces.id, preguntas: [] };
           usados2.push(r2.id);
@@ -32568,14 +32570,14 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       } else if (clase === "calculate") {
         const s = sumables.get(leerSuma(f.calculation ?? ""));
         if (s) {
-          const tope2 = porNombre.get(s.r.veces)?.maximo ?? leidas.find((x2) => x2.variable.id === s.r.veces)?.variable.maximo ?? 100, { idiomas: _2, ...sin3 } = comun2;
+          const tope2 = porNombre2.get(s.r.veces)?.maximo ?? leidas.find((x2) => x2.variable.id === s.r.veces)?.variable.maximo ?? 100, { idiomas: _2, ...sin3 } = comun2;
           v = { ...sin3, nombre: pregunta2 || f.name, pregunta: "", ayuda: "", clase: "entero", minimo: 0, maximo: s.de ? s.maximo * tope2 : tope2, unidad: "", tramos: [0], ...s.decimales && { decimales: true }, resume: { grupo: s.r.id, ...s.de ? { que: "suma", de: s.de } : { que: "cumplen", si: s.si } } };
           usados2.push(id);
-          porNombre.set(f.name, v);
+          porNombre2.set(f.name, v);
           leidas.push({ variable: v, avisos });
           continue;
         }
-        const c = leerCalculo(f.calculation ?? ""), a = c && porNombre.get(c.a), b = c && porNombre.get(c.b);
+        const c = leerCalculo(f.calculation ?? ""), a = c && porNombre2.get(c.a), b = c && porNombre2.get(c.b);
         if (a?.clase !== "entero" || b?.clase !== "entero") {
           omitir(f, "Cálculo que no es una operación entre dos preguntas numéricas");
           continue;
@@ -32597,14 +32599,14 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         continue;
       }
       if (f.constraint && v.clase !== "calculada") {
-        const r2 = leerRestriccion(f.constraint, v, (n3) => porNombre.get(n3));
+        const r2 = leerRestriccion(f.constraint, v, (n3) => porNombre2.get(n3));
         if (r2.resto.length) avisos.push(`No se pudo leer la restricción: ${r2.resto.join(" and ")}`);
         const suyo = r2.reglas.length === 1 && partir2(pelar(f.constraint), "and").length === 1;
         reglas.push(...r2.reglas.map((x2) => suyo ? conIdiomas({ tipo: "comparar", ...x2, mensaje: enPrincipal(f, "constraint_message", idioma) }, f, { mensaje: "constraint_message" }) : { tipo: "comparar", ...x2, mensaje: "" }));
       }
       if (v.clase !== "calculada") v = conSaltos(v, condicion2(f.relevant, avisos, "de la pregunta"));
       usados2.push(id);
-      porNombre.set(f.name, v);
+      porNombre2.set(f.name, v);
       if (id !== f.name.toLowerCase()) avisos.push(`En la base se llama "${id}"`);
       leidas.push({ variable: v, avisos });
     }
@@ -33745,9 +33747,9 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const l = gruposDeMarcas(e3, hoja2, arriba);
     if (!l.length) return hoja2;
     const junta = (g, f) => {
-      const porNombre = g.v.clase === "multiple" && g.v.opciones.some((o2) => /[;,|/]/.test(o2.rotulo));
-      const x2 = g.columnas.map((c) => [c, clave(limpio(f[c.j]))]), si = x2.filter(([c, t]) => t && c.marca(t)).map(([c]) => porNombre ? c.opcion.valor : c.opcion.rotulo), falta3 = x2.find(([, t]) => t && !NO3.has(t) && !VACIA3.test(t) && diceSinDato(t));
-      return [...si, ...falta3 ? [falta3[1].toUpperCase()] : []].join(porNombre ? " " : "; ");
+      const porNombre2 = g.v.clase === "multiple" && g.v.opciones.some((o2) => /[;,|/]/.test(o2.rotulo));
+      const x2 = g.columnas.map((c) => [c, clave(limpio(f[c.j]))]), si = x2.filter(([c, t]) => t && c.marca(t)).map(([c]) => porNombre2 ? c.opcion.valor : c.opcion.rotulo), falta3 = x2.find(([, t]) => t && !NO3.has(t) && !VACIA3.test(t) && diceSinDato(t));
+      return [...si, ...falta3 ? [falta3[1].toUpperCase()] : []].join(porNombre2 ? " " : "; ");
     };
     const n3 = hoja2.filas[0].length, [cab, ...filas2] = hoja2.filas;
     return { ...hoja2, filas: [[...cab, ...l.map((g) => g.nombre)], ...filas2.map((f) => [...Array.from({ length: n3 }, (_, j) => f[j] ?? ""), ...l.map((g) => junta(g, f))])], marcas: Object.fromEntries(l.map((g, k) => [g.v.id, { columna: n3 + k, de: g.columnas.map((c) => c.rotulo) }])) };
@@ -36243,8 +36245,8 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
   function escribirConsolidado(m, hoy) {
     const { graficos, grafico } = lienzo(), T2 = tablasDelConsolidado(m), X2 = m.cambio && piezasDelCambio(m.cambio), kx = X2 && Math.floor(7e3 / (X2.pasos[0].length - 1)), k = Math.floor(5600 / m.general.partes.length), chica = (t) => p(r(t, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 }), dibujo = (x2) => grafico(x2.g, x2.cm, x2.texto);
     const plan = piezasDelPlan(m), cuadro2 = (columna2, filas2) => {
-      const f = T2.cruce(columna2, filas2);
-      return tabla2([ANCHO - k * m.general.partes.length - 1650, ...m.general.partes.map(() => k), 700, 950], f.map((x2, i2) => i2 === f.length - 1 ? x2.map(negrita2) : x2), { cabeza: 1 });
+      const f = T2.cruce(columna2, filas2), q = filas2.some((x2) => x2.nombre.length > 30) ? Math.min(k, Math.floor(5250 / m.general.partes.length)) : k;
+      return tabla2([ANCHO - q * m.general.partes.length - 1650, ...m.general.partes.map(() => q), 700, 950], f.map((x2, i2) => i2 === f.length - 1 ? x2.map(negrita2) : x2), { cabeza: 1 });
     };
     const cruce = (titulo, columna2, filas2) => [titulo && h2(titulo), ...barrasDelConsolidado(filas2, columna2).map(dibujo), nota(NOTAS.cruce(filas2)), cuadro2(columna2, filas2)];
     const cuerpo2 = [
@@ -36285,7 +36287,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
       chica(NOTAS.niveles),
       ...m.prueba ? [h2("Prueba de la ficha"), p(m.prueba)] : [],
       nuevaPagina("Anexo. Resultado por código"),
-      tabla2([1150, 1900, 1900, 1250, 1338, 2100], T2.casos, { cabeza: 1, alto: 50 })
+      tabla2(m.casos.some((x2) => x2.region.length > 30) ? [1e3, 3e3, 1500, 1200, 1238, 1700] : [1150, 1900, 1900, 1250, 1338, 2100], T2.casos, { cabeza: 1, alto: 50 })
     ].join("");
     return documento2(m, cuerpo2, graficos, true);
   }
@@ -36406,7 +36408,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
       const k = p2[campo] || sin2;
       m.set(k, [...m.get(k) ?? [], p2]);
     }
-    return [...m].map(([k, l]) => parte2(k, l, ficha)).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    return [...m].map(([k, l]) => parte2(k, l, ficha)).sort((a, b) => porNombre(a.nombre, b.nombre));
   };
   function rangoDelPrimerNivel(lista2, ficha) {
     const alto = ficha.niveles[0].id, de2 = (p2, x2) => x2 !== null && nivelDe(ficha, x2).id === alto, abiertas = lista2.filter((p2) => p2.resultado === ESTADOS.INCOMPLETO);
@@ -36493,7 +36495,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
       prueba,
       ficha: { partes: ficha.partes.map((p2) => ({ nombre: p2.nombre, peso: p2.peso, secciones: ficha.secciones.filter((s) => s.parte === p2.id).map((s) => ({ nombre: s.nombre, peso: s.peso, criterios: s.criterios.length, tipos: s.tipos?.length ? s.tipos.map((t) => ficha.catalogos.tipo.find((x2) => x2.valor === t)?.rotulo ?? t).join(", ") : "Todos" })) })), niveles: ficha.niveles.map((x2, i2) => [x2.nombre, i2 ? `De ${x2.desde} a menos de ${ficha.niveles[i2 - 1].desde}` : `Desde ${x2.desde}`]) },
       // Sin código deciden el tipo, la fecha y el puntaje: el orden de los nombres o el de llegada ayudaría a reconocer a la persona
-      casos: [...lista2].sort((a, b) => (a.region || "").localeCompare(b.region || "", "es") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }) || a.tipo.localeCompare(b.tipo, "es") || a.fecha.localeCompare(b.fecha) || (a.evaluacion.puntaje ?? -1) - (b.evaluacion.puntaje ?? -1)).map((p2) => ({ codigo: p2.codigo || "Sin código", region: p2.region || "Sin dato", tipo: p2.tipo || "Sin dato", fecha: p2.fecha, puntaje: p2.evaluacion.puntaje, minimo: p2.evaluacion.minimo, maximo: p2.evaluacion.maximo, resultado: general.partes.find((x2) => x2.id === p2.resultado).rotulo }))
+      casos: [...lista2].sort((a, b) => porNombre(a.region || "", b.region || "") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }) || a.tipo.localeCompare(b.tipo, "es") || a.fecha.localeCompare(b.fecha) || (a.evaluacion.puntaje ?? -1) - (b.evaluacion.puntaje ?? -1)).map((p2) => ({ codigo: p2.codigo || "Sin código", region: p2.region || "Sin dato", tipo: p2.tipo || "Sin dato", fecha: p2.fecha, puntaje: p2.evaluacion.puntaje, minimo: p2.evaluacion.minimo, maximo: p2.evaluacion.maximo, resultado: general.partes.find((x2) => x2.id === p2.resultado).rotulo }))
     }, { textos: textos3, aspecto });
   }
 
@@ -36669,7 +36671,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
     const vista = JSON.stringify([filtros, orden]), [mas2, verMas] = (0, import_react62.useState)({ vista, filas: TANDA5 });
     const pedidas = mas2.vista === vista ? mas2.filas : TANDA5, cuantas = Math.max(pedidas, elemento ? lista2.findIndex((p2) => p2.id === elemento) + 1 : 0);
     const abierto = calculo2.productores.find((p2) => p2.id === elemento);
-    const nombres = nombresDe(ficha), regiones = [...new Set(calculo2.productores.map((p2) => p2.region || "Sin dato"))].sort((a, b) => a.localeCompare(b, "es"));
+    const nombres = nombresDe(ficha), regiones = [...new Set(calculo2.productores.map((p2) => p2.region || "Sin dato"))].sort(porNombre);
     const hayFiltros = Object.entries(filtros).some(([k, v]) => k !== "periodo" && v);
     const cabeza5 = (campo, texto5, cls) => /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(Orden, { campo, orden, alOrdenar: ordenar2, className: cls, children: texto5 });
     return /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)("div", { className: cx("vista vista--lista", abierto && "con-panel"), children: [
@@ -36804,7 +36806,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
   // src/dominio/tabulados-ficha.js
   function tabularFicha(lista2, ficha, nombre = "Evaluaciones") {
     if (!lista2.length) return null;
-    const n3 = nombresDe(ficha), por2 = (campo) => [...new Set(lista2.map((p2) => p2[campo]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")).map((x2) => ({ cruce: n3[campo], nombre: x2, de: lista2.filter((p2) => p2[campo] === x2) }));
+    const n3 = nombresDe(ficha), por2 = (campo) => [...new Set(lista2.map((p2) => p2[campo]).filter(Boolean))].sort(porNombre).map((x2) => ({ cruce: n3[campo], nombre: x2, de: lista2.filter((p2) => p2[campo] === x2) }));
     const columnas = [{ cruce: "", nombre: "Total", de: lista2 }, ...por2("region"), ...por2("tipo")], leidas = new Map(lista2.map((p2) => [p2, new Map(p2.evaluacion.partes.flatMap((x2) => x2.secciones.flatMap((s) => s.criterios.map((c) => [c.criterio.columna, c]))))]));
     const sinPreguntar = [], preguntas = [], poner4 = (id, texto5, clase, unidad, opciones2, leer3) => {
       const leido2 = new Map(lista2.map((p2) => [p2, leer3(p2)])), con = columnas.map((c) => c.de.map((p2) => leido2.get(p2)).filter((d) => d.x !== void 0).map((d) => d.x)), base = con.map((l2) => l2.length), l = [...leido2.values()];

@@ -7,7 +7,7 @@ import { criteriosBajos, puntajePorSeccion, resultadosPosibles, resumir } from "
 import { contactosEn } from "./medicion/personales.js";
 import { resumenDePlanes } from "./mejoras.js";
 import { cambioEntre } from "./periodos.js";
-import { clave, redondear } from "./util.js";
+import { clave, porNombre, redondear } from "./util.js";
 import { nombresDe } from "./ficha.js";
 
 const pc = (n, base) => `${n} de ${base} (${redondear((100 * n) / base, 1).toFixed(1)}\u00a0%)`;
@@ -20,7 +20,7 @@ const parte = (nombre, lista, ficha) => {
 };
 const por = (lista, ficha, campo, sin) => {
   const m = new Map(); for (const p of lista) { const k = p[campo] || sin; m.set(k, [...(m.get(k) ?? []), p]); }
-  return [...m].map(([k, l]) => parte(k, l, ficha)).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  return [...m].map(([k, l]) => parte(k, l, ficha)).sort((a, b) => porNombre(a.nombre, b.nombre));
 };
 
 /** Evaluaciones que estarían en el primer nivel según lo que resulte de los datos que faltan. Un criterio crítico incumplido no cambia. */
@@ -86,6 +86,6 @@ export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy =
       "Los resultados describen a quienes fueron evaluados. No representan a otros casos si no se eligieron con una muestra.", "El puntaje ordena la información. No equivale a una certificación ni la reemplaza."],
     prueba, ficha: { partes: ficha.partes.map((p) => ({ nombre: p.nombre, peso: p.peso, secciones: ficha.secciones.filter((s) => s.parte === p.id).map((s) => ({ nombre: s.nombre, peso: s.peso, criterios: s.criterios.length, tipos: s.tipos?.length ? s.tipos.map((t) => ficha.catalogos.tipo.find((x) => x.valor === t)?.rotulo ?? t).join(", ") : "Todos" })) })), niveles: ficha.niveles.map((x, i) => [x.nombre, i ? `De ${x.desde} a menos de ${ficha.niveles[i - 1].desde}` : `Desde ${x.desde}`]) },
     // Sin código deciden el tipo, la fecha y el puntaje: el orden de los nombres o el de llegada ayudaría a reconocer a la persona
-    casos: [...lista].sort((a, b) => (a.region || "").localeCompare(b.region || "", "es") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }) || a.tipo.localeCompare(b.tipo, "es") || a.fecha.localeCompare(b.fecha) || (a.evaluacion.puntaje ?? -1) - (b.evaluacion.puntaje ?? -1)).map((p) => ({ codigo: p.codigo || "Sin código", region: p.region || "Sin dato", tipo: p.tipo || "Sin dato", fecha: p.fecha, puntaje: p.evaluacion.puntaje, minimo: p.evaluacion.minimo, maximo: p.evaluacion.maximo, resultado: general.partes.find((x) => x.id === p.resultado).rotulo })),
+    casos: [...lista].sort((a, b) => porNombre(a.region || "", b.region || "") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }) || a.tipo.localeCompare(b.tipo, "es") || a.fecha.localeCompare(b.fecha) || (a.evaluacion.puntaje ?? -1) - (b.evaluacion.puntaje ?? -1)).map((p) => ({ codigo: p.codigo || "Sin código", region: p.region || "Sin dato", tipo: p.tipo || "Sin dato", fecha: p.fecha, puntaje: p.evaluacion.puntaje, minimo: p.evaluacion.minimo, maximo: p.evaluacion.maximo, resultado: general.partes.find((x) => x.id === p.resultado).rotulo })),
   }, { textos, aspecto });
 }

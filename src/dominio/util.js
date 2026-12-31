@@ -48,3 +48,7 @@ export const idDesde = (texto, usados = []) => {
   for (let i = 2; usados.includes(id); i++) id = `${base}_${i}`;
   return id;
 };
+
+const COMPARADOR = new Intl.Collator("es", { numeric: true });
+/** Orden de nombres como los lee una persona: "Zona 2" va antes que "Zona 10". */
+export const porNombre = (a, b) => COMPARADOR.compare(a, b);

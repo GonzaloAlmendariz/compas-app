@@ -1,6 +1,6 @@
 // Cifras del resumen por región. Cada una dice sobre cuántas evaluaciones se calculó.
 import { ESTADOS } from "./evaluar.js";
-import { redondear, suma } from "./util.js";
+import { porNombre, redondear, suma } from "./util.js";
 
 /** Resultados posibles, en el orden en que se muestran. */
 export const resultadosPosibles = (ficha) => [
@@ -25,7 +25,7 @@ export function resumir(productores, ficha) {
 export function porRegion(productores, ficha) {
   const m = new Map();
   for (const p of productores) { const r = p.region || "Sin dato"; m.set(r, [...(m.get(r) ?? []), p]); }
-  return [...m].map(([region, lista]) => ({ region, ...resumir(lista, ficha) })).sort((a, b) => a.region.localeCompare(b.region, "es"));
+  return [...m].map(([region, lista]) => ({ region, ...resumir(lista, ficha) })).sort((a, b) => porNombre(a.region, b.region));
 }
 
 /** Criterios con menor puntaje promedio entre quienes los respondieron. Los que solo alertan no cuentan. */

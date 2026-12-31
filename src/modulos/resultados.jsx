@@ -1,7 +1,7 @@
 import { FileText, Search, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { filtrar, ordenar, useEstado } from "../estado/tienda.js";
-import { clave } from "../dominio/util.js";
+import { clave, porNombre } from "../dominio/util.js";
 import { resultadosPosibles } from "../dominio/resumen.js";
 import { contar, decimal, fecha } from "../textos/formatos.js";
 import { Boton, Encabezado, Orden, Panel, Puntaje, Regla, Resultado, Vacio, IconoTono, cx } from "../ui/piezas.jsx";
@@ -40,7 +40,7 @@ export function Resultados({ calculo, elemento, ir }) {
   const vista = JSON.stringify([filtros, orden]), [mas, verMas] = useState({ vista, filas: TANDA });
   const pedidas = mas.vista === vista ? mas.filas : TANDA, cuantas = Math.max(pedidas, elemento ? lista.findIndex((p) => p.id === elemento) + 1 : 0);
   const abierto = calculo.productores.find((p) => p.id === elemento);
-  const nombres = nombresDe(ficha), regiones = [...new Set(calculo.productores.map((p) => p.region || "Sin dato"))].sort((a, b) => a.localeCompare(b, "es"));
+  const nombres = nombresDe(ficha), regiones = [...new Set(calculo.productores.map((p) => p.region || "Sin dato"))].sort(porNombre);
   const hayFiltros = Object.entries(filtros).some(([k, v]) => k !== "periodo" && v);
   const cabeza = (campo, texto, cls) => <Orden campo={campo} orden={orden} alOrdenar={ordenar} className={cls}>{texto}</Orden>;
 

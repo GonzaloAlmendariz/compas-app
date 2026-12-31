@@ -3,11 +3,11 @@
 import { conSolas, criteriosDe, nombresDe } from "./ficha.js";
 import { leerVarias } from "./medicion/ordenar.js";
 import { resultadosPosibles } from "./resumen.js";
-import { numero } from "./util.js";
+import { numero, porNombre } from "./util.js";
 import { columnasDeBase, lugarEn, numerados, SI_NO } from "./variables.js";
 
 export function baseDeFicha(lista, ficha, periodos = []) {
-  const { poner, armar } = columnasDeBase(), n = nombresDe(ficha), regiones = [...new Set(lista.map((p) => p.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")), tipos = [...new Set(lista.map((p) => p.tipo).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")), res = resultadosPosibles(ficha);
+  const { poner, armar } = columnasDeBase(), n = nombresDe(ficha), regiones = [...new Set(lista.map((p) => p.region).filter(Boolean))].sort(porNombre), tipos = [...new Set(lista.map((p) => p.tipo).filter(Boolean))].sort(porNombre), res = resultadosPosibles(ficha);
   const leido = new Map(lista.map((p) => [p, new Map(p.evaluacion.partes.flatMap((x) => x.secciones.flatMap((s) => s.criterios.map((c) => [c.criterio.columna, c]))))])), escala = { medida: "escala", decimales: 2 };
   poner("codigo", "Código", (p) => p.codigo ?? "", { tipo: "texto" });
   poner("region", n.region, (p) => lugarEn(regiones, p.region), { valores: numerados(regiones) }); poner("tipo", n.tipo, (p) => lugarEn(tipos, p.tipo), { valores: numerados(tipos) });

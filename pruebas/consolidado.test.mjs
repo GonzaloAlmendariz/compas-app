@@ -6,6 +6,7 @@ import { consolidado, personalesEnFicha, rangoDelPrimerNivel } from "../src/domi
 import { procesar } from "../src/dominio/registros.js";
 import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../src/datos/consolidado-pptx.js";
 import { escribirConsolidado } from "../src/datos/consolidado-docx.js";
+import { porNombre } from "../src/dominio/util.js";
 import { abrirApp } from "./navegador.mjs";
 
 const op = (id, extra = {}) => ({ id, columna: id, texto: `Criterio ${id}`, peso: 1, critico: false, clase: "opciones", opciones: [{ valor: "si", rotulo: "Sí", puntos: 100 }, { valor: "no", rotulo: "No", puntos: 0, ...(extra.critico && { falla: true }) }], ...extra });
@@ -74,4 +75,9 @@ test("puntaje por sección: solo las evaluaciones que la tienen completa", () =>
   assert.deepEqual(m.secciones.map((x) => [x.nombre, x.base, x.abiertas, x.promedio.toFixed(1)]), [["Uno", 6, 0, "83.3"], ["Dos", 4, 2, "75.0"]]);
   const t = strFromU8(unzipSync(escribirConsolidado(m, HOY))["word/document.xml"]); assert.match(t, /Puntaje por sección/); assert.match(t, /Base: Uno, 6; Dos, 4\./); assert.ok(JSON.stringify(laminasDelConsolidado(m, HOY)).includes("Puntaje por sección"));
   assert.ok(!strFromU8(unzipSync(escribirConsolidado(consolidado(FICHA, lista, { hoy: HOY }), HOY))["word/document.xml"]).includes("Puntaje por sección")); // con una sola sección sería la misma cifra
+});
+test("consolidado: las categorías con número van en su orden, no en el alfabético", () => {
+  assert.deepEqual(["Zona 10", "Zona 2", "Ángel", "zona 1", "Ñaña", "Nazca"].sort(porNombre), ["Ángel", "Nazca", "Ñaña", "zona 1", "Zona 2", "Zona 10"]);
+  const p = procesar(FICHA, { registros: ["Zona 10", "Zona 9", "Zona 1"].map((z, i) => fila(i, z, "si", "si", "si", "si")) }, HOY).productores;
+  assert.deepEqual(consolidado(FICHA, p, { hoy: HOY }).regiones.map((x) => x.nombre), ["Zona 1", "Zona 9", "Zona 10"]);
 });
