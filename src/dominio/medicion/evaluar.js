@@ -2,7 +2,7 @@
 //
 // Un valor tiene tres estados: hay dato, falta, o la pregunta no correspondía. Una condición sobre una pregunta que
 // no correspondía no se cumple. Una condición sobre un dato que falta queda sin resolver, no en falso.
-import { cifraEnTexto, conOpciones, condicionesDe, faltaEn, necesarias, variableDe } from "./estandar.js";
+import { cifraEnTexto, conOpciones, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
 
 const FALTA = { estado: "falta" }, NO = { estado: "no" };
 const operar = (op, a, b) => (op === "div" ? a / b : op === "por" ? a * b : op === "mas" ? a + b : a - b);
@@ -53,7 +53,7 @@ export function limites(e, r, id) {
 }
 
 /** Una fuente aporta a un indicador si trae todas sus preguntas. */
-export function aporta(e, f, i, pide = necesarias(e, i)) { return [...pide].every((id) => variableDe(e, id)?.clase === "calculada" || f.columnas[id]); }
+export function aporta(e, f, i, pide = necesarias(e, i)) { return [...pide].every((id) => variableDe(e, id)?.clase === "calculada" || trae(f, id)); }
 
 /** "suma" | "no" | "fuera" | "revisar" | "valor". Lo que hace un registro en un indicador. */
 export function papel(e, r, i) {

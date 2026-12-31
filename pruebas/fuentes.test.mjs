@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
-import { armarFuente, emparejar } from "../src/datos/fuentes.js";
+import { armarFuente, emparejar, proponerFijos } from "../src/datos/fuentes.js";
 import { filaDeEncabezado, hojasConDatos, tablaDesde } from "../src/datos/hojas.js";
 import { hojasDePlantilla, leerPlantilla } from "../src/datos/plantilla.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
 import { actualizarFuente } from "../src/dominio/medicion/actualizar.js";
+import { cruzar } from "../src/dominio/medicion/indicador.js";
 import { ordenar, revision } from "../src/dominio/medicion/ordenar.js";
 import { agregarPedido, casosParaPlantilla, estadoPedidos, faltaEnPedido, mensajeDe } from "../src/dominio/medicion/pedidos.js";
 import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
@@ -88,4 +89,29 @@ test("revisión: junta las filas con el mismo valor en una fuente y deja separar
   const p = revision(e, ordenar(e)).pendientes.filter((l) => l.fuente.id === "kobo"), n = (x) => x.map((l) => [l.crudo, l.claves.length]);
   assert.deepEqual(n(juntarIguales(p)), [["99", 2], ["", 2], ["", 1], ["", 1]]); // los códigos vacíos quedan aparte
   assert.deepEqual(n(juntarIguales(p, new Set(["h_integrantes|kobo|99"]))), [["99", 1], ["99", 1], ["", 2], ["", 1], ["", 1]]);
+});
+test("un valor igual en todo el archivo: se propone por el nombre, cuenta en los cruces y no se inventa como dato llegado", () => {
+  const e = nuevo(), hoja = { nombre: "Datos", filas: [["Código", "Tratamiento del agua", "Tamaño del hogar"], ["H-018", "Hierve", 4], ["H-019", "No trata", 3]] }, columnas = { h_codigo: 0, h_tratamiento: 1, h_integrantes: 2 };
+  assert.deepEqual(proponerFijos(e, ["Hogares quebrada 2026"], columnas), { h_region: "quebrada" });
+  assert.deepEqual(proponerFijos(e, ["Ribera y Ladera"], columnas), {}); // dos opciones: no se elige ninguna
+  assert.deepEqual(proponerFijos(e, ["Quebradas"], columnas), {});
+  assert.deepEqual(proponerFijos(e, ["Quebrada"], { ...columnas, h_region: 2 }), {}); // ya tiene columna
+  const f = armarFuente(e, { hoja, columnas, nombre: "Quebrada", archivo: "q.xlsx", medicion: "seguimiento", pregunta: "igual", cargada: "2026-12-31", fijos: { h_region: "quebrada" } });
+  e.fuentes.push(f); assert.deepEqual(f.filas[0], { h_codigo: "H-018", h_tratamiento: "Hierve", h_integrantes: 4 });
+  const o = ordenar(e), suyos = o.registros.filter((r) => r.fuente === f);
+  assert.deepEqual(suyos.map((r) => r.valores.h_region), ["quebrada", "quebrada"]); assert.equal(revision(e, o).pendientes.some((l) => l.fuente === f), false);
+  assert.deepEqual(cruzar(e, o, "seguimiento", "h_region").filter((x) => x.conDato).map((x) => [x.nombre, x.si, x.conDato]), [["Quebrada", 1, 2]]);
+  // Al actualizar con un archivo que sí trae la columna, manda la columna
+  const otra = armarFuente(e, { hoja: { nombre: "D", filas: [["Código", "Tratamiento del agua", "Región"], ["H-018", "Hierve", "Meseta"]] }, columnas: { h_codigo: 0, h_tratamiento: 1, h_region: 2 }, nombre: "Quebrada", archivo: "q.xlsx", medicion: "seguimiento", pregunta: "igual", cargada: "2026-12-31", fijos: { h_region: "quebrada" } });
+  assert.equal(otra.fijos, undefined); assert.equal(ordenar({ ...e, ...actualizarFuente(e, f, otra) }).registros.at(-1).valores.h_region, "meseta");
+});
+test("fuentes previstas por parte: una por región, con sus códigos y sin preguntar la región", () => {
+  const e = nuevo(), n = { nombre: "Hogares", responsable: "", medicion: "seguimiento", parte: { variable: "h_region", cada: true } };
+  assert.equal(faltaEnPedido(e, n), ""); Object.assign(e, agregarPedido(e, n));
+  assert.equal(e.pedidos.length, 9); assert.equal(e.pedidos[3].nombre, "Hogares, Cumbre"); assert.match(faltaEnPedido(e, n), /cada opción/);
+  const p = e.pedidos.find((x) => x.parte?.valor === "cumbre"), casos = casosParaPlantilla(e, ordenar(e), "seguimiento", p.parte);
+  assert.deepEqual(casos, ["H-004", "H-012", "H-013"]);
+  const hojas = leerXlsx(escribirXlsx(hojasDePlantilla(e, p, casos))); assert.equal(hojas[1].filas[0].includes("Región"), false);
+  hojas[1].filas[1][1] = "Hierve"; assert.deepEqual(leerPlantilla(e, hojas).fijos, { h_region: "cumbre" });
+  assert.match(mensajeDe(e, p, String), /^Hola:[^]*solo a Región: Cumbre/);
 });

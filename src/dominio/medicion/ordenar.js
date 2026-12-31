@@ -8,7 +8,7 @@
 // 5. Una persona puede corregir una celda aunque su valor esté en el estándar. La corrección vale solo para ese registro.
 // 6. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
 import { clave, limpio } from "../util.js";
-import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe } from "./estandar.js";
+import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { aporta, completos, corresponde, papel, valorDe } from "./evaluar.js";
 
 /** Código en su forma estándar, o null si no se puede leer. */
@@ -108,6 +108,8 @@ export function ordenar(e) {
     const r = { id: `${f.id}:${fila}`, fuente: f, fila, medicion: f.medicion, crudo, valores: {}, claves: {}, repetido: false, conflicto: false, apartado: false };
     for (const v of preguntas) {
       if (corregir(e, v, r, lecturas)) continue;
+      const fijo = f.fijos?.[v.id];
+      if (fijo !== undefined && !f.columnas[v.id]) { r.valores[v.id] = valido(v, fijo) ? fijo : null; continue; } // lo indicó quien cargó la fuente
       const c = crudo[v.id], m = `${v.id}|${typeof c}|${c}`;
       let l = memoria.get(m);
       if (!l) memoria.set(m, (l = leer(v, c)));
@@ -150,7 +152,7 @@ export const confirmado = (r, pide) => Boolean(r.codigo) && !r.distinto?.some((v
 export function resolverGrupo(e, g, elegido) {
   const id = identificacion(e), hay = g.some((r) => r.id === elegido);
   // Solo se comparan los registros cuya fuente trae la pregunta
-  const difiere = (v) => { const con = g.filter((r) => r.fuente.columnas[v.id]); return con.some((r) => r.valores[v.id] !== con[0].valores[v.id]); };
+  const difiere = (v) => { const con = g.filter((r) => trae(r.fuente, v.id)); return con.some((r) => r.valores[v.id] !== con[0].valores[v.id]); };
   g.forEach((r, i) => {
     r.repetido = g.length > 1;
     r.apartado = hay ? r.id !== elegido : i > 0;

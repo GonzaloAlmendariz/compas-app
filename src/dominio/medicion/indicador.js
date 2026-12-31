@@ -2,7 +2,7 @@
 //
 // porcentaje: cifra = suman / con dato. mínimo: si ningún registro por revisar sumara. máximo: si todos sumaran
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
-import { MEDICIONES, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe } from "./estandar.js";
+import { MEDICIONES, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { aporta, entra, limites, suma, valorDe } from "./evaluar.js";
 import { categoria, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 
@@ -57,7 +57,7 @@ export const calcular = (e, orden, m) => contar(e, deMedicion(orden, m));
 export const medicionesConDatos = (e) => MEDICIONES.filter((m) => e.fuentes.some((f) => f.medicion === m.id));
 
 /** Fuentes de una medición que no traen alguna pregunta del indicador, con lo que les falta. */
-export const noAportan = (e, m) => e.fuentes.filter((f) => f.medicion === m && !aporta(e, f, elegido(e))).map((f) => ({ fuente: f, faltan: preguntasDelIndicador(e).filter((v) => !f.columnas[v.id]) }));
+export const noAportan = (e, m) => e.fuentes.filter((f) => f.medicion === m && !aporta(e, f, elegido(e))).map((f) => ({ fuente: f, faltan: preguntasDelIndicador(e).filter((v) => !trae(f, v.id)) }));
 
 /** Cuántos registros quedan en cada paso de un porcentaje. */
 export function pasos(e, orden, m) {

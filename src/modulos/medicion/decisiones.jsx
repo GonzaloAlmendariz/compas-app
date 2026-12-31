@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, unidadDe } from "../../dominio/medicion/estandar.js";
+import { identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, unidadDe, trae } from "../../dominio/medicion/estandar.js";
 import { alcance } from "../../dominio/medicion/indicador.js";
 import { juntarIguales, mostrar, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -87,7 +87,7 @@ function Repetido({ r, e, elegir, alcance }) {
   return (
     <fieldset className="bloque repetido" data-pendiente data-ayuda="repetido" tabIndex={-1}><legend className="oculto">{r.codigo}, repetido</legend>
       <div className="bloque__titulo"><h3>{r.codigo}</h3><p>{contar(r.registros.length, "registro", "registros")} en {nombreMedicion(r.medicion).toLowerCase()} con respuestas distintas{alcance && `. ${alcance}`}</p></div>
-      <div className="opciones opciones--fila">{r.registros.map((x) => <label key={x.id} className="opcion"><input type="radio" name={r.clave} checked={cual === x.id} onChange={() => poner(x.id)} /><span><b>{x.fuente.nombre}</b>{preguntasDe(e).filter((v) => v.clase !== "codigo" && x.fuente.columnas[v.id]).map((v) => <span key={v.id}>{nombreVariable(v)}: {mostrar(v, x.valores[v.id]) || (x.crudo[v.id] ? `"${x.crudo[v.id]}", por revisar` : "sin dato")}</span>)}</span></label>)}</div>
+      <div className="opciones opciones--fila">{r.registros.map((x) => <label key={x.id} className="opcion"><input type="radio" name={r.clave} checked={cual === x.id} onChange={() => poner(x.id)} /><span><b>{x.fuente.nombre}</b>{preguntasDe(e).filter((v) => v.clase !== "codigo" && trae(x.fuente, v.id)).map((v) => <span key={v.id}>{nombreVariable(v)}: {mostrar(v, x.valores[v.id]) || (x.crudo[v.id] ? `"${x.crudo[v.id]}", por revisar` : "sin dato")}</span>)}</span></label>)}</div>
       <div className="repetido__pie"><Campo rotulo={`Motivo de la elección en ${r.codigo}`}><input type="text" value={motivo} onChange={(x) => escribir(x.target.value)} /></Campo>
         <div className="con-motivo"><Boton data-accion motivo={!cual ? "Falta elegir un registro" : !motivo.trim() ? "Falta el motivo" : ""} onClick={() => elegir(r, cual, motivo.trim())}>Usar este registro</Boton></div></div>
     </fieldset>
