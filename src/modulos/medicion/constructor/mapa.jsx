@@ -6,6 +6,7 @@ import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, dependeDe, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
+import { AbrirXlsform, PreguntasLeidas } from "./importar.jsx";
 import { MODELOS } from "../../../dominio/medicion/modelos.js";
 import { vistaDelMapa } from "../../../dominio/medicion/relaciones.js";
 import { useSesion } from "../../../estado/sesion.js";
@@ -143,5 +144,16 @@ export function Mapa({ e, orden, sel, acciones: a }) {
         {b.seccion && <li className="mapa__seccion"><span className="punta punta--relacion" data-punto={`r:s:${b.seccion.id}`} />{nombreSeccion(b.seccion)}{b.seccion.si && <small>con condición</small>}</li>}{b.variables.map(nodo)}</Fragment>)}</ul></div>
       <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><NuevoIndicador a={a} /></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul></div>
     </div>
+    {sinEmpezar(e) && <Inicio e={e} a={a} />}
   </section>;
+}
+
+/** Un estudio nuevo: solo el código y ningún indicador con contenido. */
+const sinEmpezar = (e) => e.variables.length === 1 && e.indicadores.every((i) => !i.nombre.trim() && !i.cond.length && !i.base.length && !i.num && !i.den);
+/** Formas de empezar cuando el mapa está vacío. Se retira con la primera variable. */
+function Inicio({ e, a }) {
+  const [archivo, abrir] = useState(null);
+  if (archivo) return <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={() => abrir(null)} />;
+  return <section className="inicio-mapa" aria-labelledby="inicio-mapa"><header><h2 id="inicio-mapa">Indicadores modelo</h2><AbrirXlsform alLeer={abrir} /></header>
+    <ul>{MODELOS.map((m) => <li key={m.id}><button type="button" onClick={() => a.modelo(m.id)}><b>{m.nombre}</b><small>{m.detalle}</small></button></li>)}</ul></section>;
 }

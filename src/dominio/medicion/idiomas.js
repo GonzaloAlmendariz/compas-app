@@ -7,6 +7,7 @@ import { clave, limpio } from "../util.js";
 import { enFormulario, nombreVariable, seccionDe } from "./estandar.js";
 import { controlesDe } from "./control.js";
 import { enUso } from "./repeticiones.js";
+import { AVISOS, avisosEnUso, formatoDe, partesPerdidas } from "./avisos.js";
 import { mensajeDe, vigentes } from "./reglas.js";
 
 export const PRINCIPAL = "Español (es)";
@@ -45,26 +46,30 @@ export function textosDe(e) {
   }
   deControl("final");
   for (const r of vigentes(e)) anadir(`${r.id}/mensaje`, "Mensaje de una regla", mensajeDe(e, r), r, "mensaje", (f) => en("reglas", r.id, f));
+  const preguntas = enFormulario(e);
+  for (const v of preguntas) anadir(`${v.id}/formato`, "Aviso del código", formatoDe({ ...v, formato: "" }), v, "formato", (f) => en("variables", v.id, f));
+  for (const k of avisosEnUso([...preguntas.filter((v) => !v.resume), ...repite.flatMap((r) => r.preguntas)])) anadir(`avisos/${k}`, "Aviso de una respuesta", AVISOS[k], e.avisos?.[k] ?? {}, "texto", (f) => (y) => ({ ...y, avisos: { ...y.avisos, [k]: f(y.avisos?.[k] ?? {}) } }));
   return out;
 }
-/** { texto, estado }: "falta", "revisar" si el español cambió después de traducirlo, o "listo". */
+/** { texto, estado }: "falta", "incompleta" si perdió una parte entre corchetes, "revisar" si el español cambió después de traducirlo, o "listo". */
 export function traduccion(t, l) {
   const x = t.x.idiomas?.[l]?.[t.campo];
-  return !x ? { texto: "", estado: "falta" } : { texto: x.texto, estado: x.de === t.texto ? "listo" : "revisar" };
+  return !x ? { texto: "", estado: "falta" } : { texto: x.texto, estado: partesPerdidas(t.texto, x.texto).length ? "incompleta" : x.de === t.texto ? "listo" : "revisar" };
 }
 /** Cuántos textos faltan y cuántos están por revisar en un idioma. */
 export function avance(e, l) {
   const ts = textosDe(e).map((t) => traduccion(t, l).estado);
-  return { total: ts.length, faltan: ts.filter((x) => x === "falta").length, revisar: ts.filter((x) => x === "revisar").length };
+  return { total: ts.length, faltan: ts.filter((x) => x === "falta" || x === "incompleta").length, revisar: ts.filter((x) => x === "revisar").length };
 }
 
 /** El estudio con sus textos en otro idioma, para mostrarlo o exportarlo. No sirve para guardarlo. */
 export function enIdioma(e, l) {
   if (!l || !idiomasDe(e).some((x) => x.codigo === l)) return e;
   const con = (x, ...campos) => ({ ...x, ...Object.fromEntries(campos.map((c) => [c, limpio(x.idiomas?.[l]?.[c]?.texto) || x[c]])) });
-  const pregunta = (v) => ({ ...con(v, "pregunta", "ayuda"), ...(v.opciones && { opciones: v.opciones.map((o) => con(o, "rotulo")) }) });
+  const pregunta = (v) => ({ ...con(v, "pregunta", "ayuda", ...(v.idiomas?.[l]?.formato ? ["formato"] : [])), ...(v.opciones && { opciones: v.opciones.map((o) => con(o, "rotulo")) }) });
   return { ...e, variables: e.variables.map(pregunta), ...(e.control && { control: e.control.map(pregunta) }), ...(e.repeticiones && { repeticiones: e.repeticiones.map((r) => ({ ...con(r, "uno"), preguntas: r.preguntas.map(pregunta) })) }),
-    ...(e.secciones && { secciones: e.secciones.map((s) => con(s, "nombre")) }), ...(e.reglas && { reglas: e.reglas.map((r) => con(r, "mensaje")) }) };
+    ...(e.secciones && { secciones: e.secciones.map((s) => con(s, "nombre")) }), ...(e.reglas && { reglas: e.reglas.map((r) => con(r, "mensaje")) }),
+    ...(e.avisos && { avisos: Object.fromEntries(Object.keys(e.avisos).map((k) => { const t = limpio(e.avisos[k].idiomas?.[l]?.texto?.texto); return [k, partesPerdidas(AVISOS[k], t).length ? {} : { texto: t }]; })) }) };
 }
 
 const COLUMNAS = ["label", "hint", "constraint_message"];
@@ -100,5 +105,5 @@ export function traerTextos(e, filas) {
 export function retirarIdioma(e, l) {
   const sin = (x) => { if (!x.idiomas) return x; const { idiomas: { [l]: _, ...otros }, ...y } = x; return Object.keys(otros).length ? { ...y, idiomas: otros } : y; };
   const pregunta = (v) => ({ ...sin(v), ...(v.opciones && { opciones: v.opciones.map(sin) }) });
-  return { ...e, idiomas: idiomasDe(e).filter((x) => x.codigo !== l), variables: e.variables.map(pregunta), ...(e.control && { control: e.control.map(pregunta) }), ...(e.repeticiones && { repeticiones: e.repeticiones.map((r) => ({ ...sin(r), preguntas: r.preguntas.map(pregunta) })) }), ...(e.secciones && { secciones: e.secciones.map(sin) }), ...(e.reglas && { reglas: e.reglas.map(sin) }) };
+  return { ...e, idiomas: idiomasDe(e).filter((x) => x.codigo !== l), variables: e.variables.map(pregunta), ...(e.control && { control: e.control.map(pregunta) }), ...(e.repeticiones && { repeticiones: e.repeticiones.map((r) => ({ ...sin(r), preguntas: r.preguntas.map(pregunta) })) }), ...(e.secciones && { secciones: e.secciones.map(sin) }), ...(e.reglas && { reglas: e.reglas.map(sin) }), ...(e.avisos && { avisos: Object.fromEntries(Object.entries(e.avisos).map(([k, x]) => [k, sin(x)])) }) };
 }

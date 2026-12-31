@@ -69,6 +69,7 @@ const TODAS = [
   "#ficha",
   "#archivo",
   "#entregas >> text=Crear desde una hoja",
+  "#entregas >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
   "#entregas >> text=Crear estudio",
   "#entregas >> text=Crear estudio >> .nodo .ranura",
   "#entregas",

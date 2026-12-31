@@ -1,9 +1,10 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { idDesde, limpio } from "../util.js";
-import { conOpciones, condicionesDe, esConteo, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, reglaDe, reglaNumero, seccionDe, variableDe } from "./estandar.js";
+import { conOpciones, condicionesDe, esConteo, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, seccionDe, variableDe } from "./estandar.js";
 import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
 import { enUso, interior } from "./repeticiones.js";
+import { avisoDe, formatoDe } from "./avisos.js";
 import { enRegla, mensajeDe, vigentes } from "./reglas.js";
 
 const S = (id) => `\${${id}}`;
@@ -63,7 +64,7 @@ function restricciones(e) {
 function filasRepetidas(e, r, usados, choices) {
   const d = interior(r), filas = [["begin_repeat", r.id, limpio(r.uno).replace(/^./, (x) => x.toUpperCase()), "", "", "", "", "", "", S(r.veces)]], suma = new Map();
   for (const p of r.preguntas) {
-    filas.push(conOpciones(p) ? [`select_one ${p.id}_op`, p.id, limpio(p.pregunta), limpio(p.ayuda), "yes", "", "", "", ""] : [p.decimales ? "decimal" : "integer", p.id, limpio(p.pregunta), limpio(p.ayuda), "yes", "", `. >= ${p.minimo} and . <= ${p.maximo}`, `Escribe ${reglaNumero(p)}.`, ""]);
+    filas.push(conOpciones(p) ? [`select_one ${p.id}_op`, p.id, limpio(p.pregunta), limpio(p.ayuda), "yes", "", "", "", ""] : [p.decimales ? "decimal" : "integer", p.id, limpio(p.pregunta), limpio(p.ayuda), "yes", "", `. >= ${p.minimo} and . <= ${p.maximo}`, avisoDe(e, p.decimales ? "decimal" : "entero", { mínimo: p.minimo, máximo: p.maximo }), ""]);
     for (const x of p.opciones ?? []) choices.push([`${p.id}_op`, x.valor, limpio(x.rotulo)]);
   }
   for (const v of enFormulario(e).filter((x) => x.resume?.grupo === r.id)) {
@@ -86,10 +87,10 @@ function enUnIdioma(e, version) {
     if (v.resume) { const { veces } = repite.find((r) => r.id === v.resume.grupo); survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(veces)} != '', sum(${S(sumas.get(v.id))}), '')`]); return; }
     if (conOpciones(v)) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
-      survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, ...limite(v, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? `${enLista(solas.map((x) => `"${limpio(x.rotulo)}"`))} no se combina con otras respuestas.` : ""), ""]);
+      survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, ...limite(v, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? avisoDe(e, "sola", { respuesta: enLista(solas.map((x) => `"${limpio(x.rotulo)}"`)) }) : ""), ""]);
       for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo)]);
-    } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, `. >= ${v.minimo} and . <= ${v.maximo}`, `Escribe ${reglaNumero(v)}.`), ""]);
-    else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", v.cifras ? `Formato: ${reglaDe(v)}.` : "", ""]);
+    } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, `. >= ${v.minimo} and . <= ${v.maximo}`, avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
+    else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", formatoDe(v), ""]);
     else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e, v.cuentan) : `if(${S(v.a)} != '' and ${S(v.b)} != ''${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
     for (const r of repite) if (r.veces === v.id) { const x = filasRepetidas(e, r, usados, choices); survey.push(...x.filas); for (const y of x.suma) sumas.set(...y); }
   };

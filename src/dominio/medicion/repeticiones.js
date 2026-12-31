@@ -40,6 +40,13 @@ export function resumir(e, v, filas) {
   const t = filas.map((f) => { const y = v.resume.si.map((c) => cumple(d, { valores: f }, c)); return y.includes(false) ? false : y.includes(null) ? null : true; });
   return t.includes(null) ? null : t.filter(Boolean).length;
 }
+/** Entre qué valores está un resumen que no se conoce: con las respuestas que sí llegaron y con cuántos faltan. */
+export function rangoDeResumen(e, v, filas, faltan = 0) {
+  const r = repeticionDe(e, v.resume.grupo), d = interior(r);
+  if (v.resume.que === "suma") { const p = variableDe(d, v.resume.de), n = filas.map((f) => f[p.id]).filter((x) => typeof x === "number"), sin = filas.length - n.length + faltan, t = n.reduce((a, b) => a + b, 0); return [t + sin * p.minimo, t + sin * p.maximo]; }
+  const t = filas.map((f) => { const y = v.resume.si.map((c) => cumple(d, { valores: f }, c)); return y.includes(false) ? false : y.includes(null) ? null : true; }), si = t.filter(Boolean).length;
+  return [si, si + t.filter((x) => x === null).length + faltan];
+}
 /** Respuestas de un registro de prueba con sus resúmenes. respuestas["rep:id"] = [{ pregunta: valor }] */
 export function conResumenes(e, respuestas) {
   const out = { ...respuestas }, vale = (r, f) => Object.fromEntries(r.preguntas.map((p) => [p.id, typeof f?.[p.id] === "number" && !admite(p, f[p.id]) ? undefined : f?.[p.id]])); // fuera de sus límites, falta el dato

@@ -5,7 +5,8 @@
 // 3. "S/D", "-" y otras formas de anotar que falta el dato no son una respuesta.
 // 4. Las formas de escribir una misma respuesta se juntan solo si difieren en mayúsculas, tildes o espacios. Lo demás se revisa después.
 import { clave, idDesde, limpio } from "../util.js";
-import { NOMBRE, RESERVADOS } from "./estandar.js";
+import { cruces, NOMBRE, nombreVariable, RESERVADOS } from "./estandar.js";
+import { condicionNueva } from "./editar.js";
 import { diceSinDato } from "./ordenar.js";
 import { clasesEn } from "./personales.js";
 
@@ -87,4 +88,14 @@ export function variablesDesde(cols) {
     const vistas = []; return { ...v, ...(c.clase === "opciones" && LUGAR.test(clave(c.nombre)) && c.opciones.length > 1 && { cruce: true }), opciones: c.opciones.map((rotulo) => { const valor = idDesde(rotulo, vistas); vistas.push(valor); return { valor, rotulo }; }) };
   });
   return { variables, columnas };
+}
+
+const SI = /^(si|yes)$/, NO = /^(no)$/, NO_PROMEDIA = /(^|[^a-z])(ano|anio|year|mes|dia|fecha|telefono|dni|ruc|ubigeo|codigo|latitud|longitud|altitud)([^a-z]|$)/, MAX_PROPUESTOS = 6;
+/** Indicadores que la hoja ya permite calcular: el porcentaje que responde "Sí" y el promedio de cada número. Primero los de "Sí" y "No", en el orden de sus columnas. */
+export function indicadoresDesde(variables, varios) {
+  const V = limpio(varios).replace(/^./, (x) => x.toUpperCase()) || "Registros", comun = { origen: "Equipo técnico", meta: null, une: "todas", cond: [], base: [], num: null, den: null }, fuera = new Set(cruces({ variables }).map((v) => v.id)), si = (v) => v.opciones.find((o) => SI.test(clave(o.rotulo)));
+  const deSi = variables.filter((v) => v.clase === "opciones" && !fuera.has(v.id) && si(v) && v.opciones.some((o) => NO.test(clave(o.rotulo)))).map((v) => ({ ...comun, tipo: "porcentaje", nombre: `${V} con "Sí" en ${nombreVariable(v)}`, cond: [{ ...condicionNueva(v), vals: [si(v).valor] }] }));
+  const deNumero = variables.filter((v) => v.clase === "entero" && !NO_PROMEDIA.test(clave(v.nombre)) && !NO_PROMEDIA.test(clave(v.pregunta))).map((v) => ({ ...comun, tipo: "promedio", nombre: `Promedio de ${nombreVariable(v)}`, num: v.id }));
+  const usados = variables.map((v) => v.id);
+  return [...deSi, ...deNumero].slice(0, MAX_PROPUESTOS).map((i) => { const id = idDesde("i 1", usados); usados.push(id); return { ...i, id }; });
 }

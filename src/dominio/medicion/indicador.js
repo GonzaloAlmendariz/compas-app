@@ -33,7 +33,9 @@ function acumular(e, registros, i) {
     if (x.estado === "no" || y.estado === "no") continue;
     t.total++;
     const [a0, a1] = limites(e, r, i.num), [b0, b1] = i.tipo === "razon" ? limites(e, r, i.den) : [1, 1];
-    t.a0 += a0; t.a1 += a1; t.b0 += b0; t.b1 += b1;
+    // En un porcentaje de un total, la parte no pasa del total: el mayor valor posible usa a la vez la parte más alta y el total que la contiene
+    const parte = i.tipo === "razon" && i.pct, alto = parte && x.estado === "falta" ? Math.max(a0, Math.min(a1, b1)) : a1, bajo = parte && y.estado === "falta" ? Math.min(b1, Math.max(b0, alto)) : b0;
+    t.a0 += a0; t.a1 += alto; t.b0 += bajo; t.b1 += b1;
     if (x.estado === "falta" || y.estado === "falta") { if (confirmado(r, pide)) t.sinDato++; continue; }
     t.n++; t.num += x.x; t.den += y.x;
   }
