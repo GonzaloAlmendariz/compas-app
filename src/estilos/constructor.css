@@ -143,3 +143,5 @@
 .formulario__barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-4); margin-bottom: var(--e-3); } .formulario__barra .buscar { flex: 1 1 220px; }
 /* Respuestas cargadas de una variable: rótulo, barra, registros y porcentaje */
 .en-datos table { width: 100%; margin: var(--e-2) 0; border-collapse: collapse; font-size: var(--t-apoyo); font-variant-numeric: tabular-nums; } .en-datos tbody th { padding: var(--e-1) var(--e-3) var(--e-1) 0; font-weight: 400; text-align: left; } .en-datos tbody th i { display: block; height: 4px; margin-top: 2px; border-radius: 2px; background: var(--marca-2); } .en-datos td { width: 1%; padding: var(--e-1) 0 var(--e-1) var(--e-3); text-align: right; white-space: nowrap; vertical-align: top; } .en-datos p { margin: 0 0 var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); }
+
+.comparador--antes select { order: -1; }

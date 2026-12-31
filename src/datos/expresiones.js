@@ -45,9 +45,8 @@ export function leerCondicion(expresion, de) {
     let m = NUMERO.exec(p);
     const v = m && de(m[1]);
     if (v?.clase === "entero" || v?.clase === "calculada") {
-      let op = m[2], n = Number(m[3]);
-      if (op === ">" || op === "<") { if (v.clase === "calculada" || v.decimales) return null; n = op === ">" ? Math.floor(n) + 1 : Math.ceil(n) - 1; op += "="; }
-      return { v: v.id, op, n };
+      const n = Number(m[3]), sube = m[2] === ">";
+      return /^[<>]$/.test(m[2]) && !Number.isInteger(n) && v.clase === "entero" && !v.decimales ? { v: v.id, op: `${m[2]}=`, n: sube ? Math.ceil(n) : Math.floor(n) } : { v: v.id, op: m[2], n }; // en un entero, más de 5.5 es 6 o más
     }
     m = ELEGIDA.exec(p) ?? null;
     const [nombre, valor, niega] = m ? [m[2], m[3], Boolean(m[1])] : (m = IGUAL.exec(p)) ? [m[1], m[3] ?? m[4], m[2] === "!="] : [];
@@ -103,6 +102,18 @@ export function sinAdornos(t) {
 export function partesDeSi(t) {
   const s = pelar(t), m = /^if\s*(\(.*\))$/is.exec(s); if (!m) return null;
   const dentro = pelar(m[1]), p = separar(dentro, ","); return dentro !== m[1] && p.length === 3 ? p : null;
+}
+export const NUM = /^-?\d+(?:\.\d+)?$/, UNA = new RegExp(`^${V}$`), DICE = new RegExp(`^${V}\\s*=\\s*['"]?([^'"]+?)['"]?$`), MARCA = new RegExp(`^selected\\s*\\(\\s*${V}\\s*,\\s*['"]([^'"]*)['"]\\s*\\)$`, "i");
+/** Puntos por respuesta: "if(${x} = 'a', 1, if(${x} = 'b', 2, 0))", o la suma de "if(selected(${x}, 'a'), 1, 0)". { n, puntos: Map(código → número), resto } o null. El resto son los puntos de lo que no se nombra. */
+export function leerPuntos(t) {
+  const y = pelar(t), marcas = separar(y, "+").map((x) => { const p = partesDeSi(x), m = p && MARCA.exec(pelar(p[0])); return m && NUM.test(pelar(p[1])) && pelar(p[2]) === "0" ? [m[1], m[2], Number(pelar(p[1]))] : null; });
+  if (marcas.every((m) => m && m[0] === marcas[0]?.[0])) return { n: marcas[0][0], puntos: new Map(marcas.map((m) => [m[1], m[2]])), resto: 0 };
+  const puntos = new Map(); let n = null, x = y;
+  for (;;) {
+    if (NUM.test(x) && n) return { n, puntos, resto: Number(x) };
+    const p = partesDeSi(x), m = p && DICE.exec(pelar(p[0])); if (!m || (n && m[1] !== n) || !NUM.test(pelar(p[1]))) return /^(''|"")$/.test(x) && n ? { n, puntos, resto: null } : null;
+    n = m[1]; puntos.set(m[2], Number(pelar(p[1]))); x = pelar(p[2]);
+  }
 }
 const constante = (t) => { const x = pelar(t).replace(/^(['"])(.*)\1$/, "$2").trim(); return x === "" ? "" : /^[01]$/.test(x) ? Number(x) : null; };
 const EN_BLANCO = new RegExp(`^${V}\\s*=\\s*(?:''|"")$`), todas = (t, palabra, forma) => partir(pelar(t), palabra).every((x) => forma.test(x));

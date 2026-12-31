@@ -1,6 +1,7 @@
 // Datos de control del formulario: identifican o verifican cada registro. Funciones puras.
 //
 // estudio.control = [{ id, clase, pregunta, ayuda, al: "inicio" | "final", obligatorio, opciones }]
+// enArchivo: cómo se llama, él o una de sus opciones, en el XLSForm del que vino. Los datos ya recogidos traen ese nombre.
 // Quedan en Kobo. No son variables: no entran en ninguna cuenta y no se cargan en la base.
 // "consentimiento" abre el resto del formulario. Un registro que responde "No" no se carga.
 import { clave, enIdiomas, idDesde, limpio } from "../util.js";
@@ -39,12 +40,12 @@ export function filasDeControl(e, usados) {
 
 const encabezado = (t) => clave(limpio(t).split("/").at(-1));
 /** Columnas de un archivo que son datos de control, por su nombre o su pregunta: Map(índice → control). */
-export const columnasDeControl = (e, cab) => new Map(cab.map((t, j) => [j, controlesDe(e).find((c) => limpio(t) && (encabezado(t) === clave(c.id) || enIdiomas(c, "pregunta").some((x) => clave(t) === clave(x))))]).filter(([, c]) => c));
+export const columnasDeControl = (e, cab) => new Map(cab.map((t, j) => [j, controlesDe(e).find((c) => limpio(t) && (encabezado(t) === clave(c.id) || (c.enArchivo && encabezado(t) === clave(c.enArchivo)) || enIdiomas(c, "pregunta").some((x) => clave(t) === clave(x))))]).filter(([, c]) => c));
 /** Filas de datos en que la persona no aceptó participar: Set de índices, sin contar el encabezado. */
 export function sinConsentimiento(e, filas) {
   const c = consentimientoDe(e), j = c && [...columnasDeControl(e, filas[0] ?? [])].find(([, x]) => x === c)?.[0], no = c?.opciones.find((o) => o.valor === "no");
   if (j === undefined || j === null) return new Set();
-  const dice = new Set([no.valor, no.rotulo, ...Object.values(no.idiomas ?? {}).map((x) => x.rotulo?.texto)].filter(Boolean).map(clave));
+  const dice = new Set([no.valor, no.enArchivo, no.rotulo, ...Object.values(no.idiomas ?? {}).map((x) => x.rotulo?.texto)].filter(Boolean).map(clave));
   return new Set(filas.slice(1).flatMap((f, k) => (dice.has(clave(f[j])) ? [k] : [])));
 }
 export const erroresDeControl = (e) => controlesDe(e).filter((c) => !limpio(c.pregunta)).map((c) => `Falta el texto de "${CONTROLES[c.clase].nombre}", en datos de control`);

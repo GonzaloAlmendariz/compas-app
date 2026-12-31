@@ -2,7 +2,7 @@
 import { Check, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { OPERACIONES, SIGNOS, bastaUna, conOpciones, conSaltos, esConteo, esTotal, esNumero, nombreVariable, respuesta, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { OPERACIONES, SIGNOS, esEstricto, bastaUna, conOpciones, conSaltos, esConteo, esTotal, esNumero, nombreVariable, respuesta, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { saltoNuevo } from "../../../dominio/medicion/editar.js";
 import { Boton, CampoNumero, cx } from "../../../ui/piezas.jsx";
 
@@ -66,7 +66,7 @@ export function Condiciones({ e, de, saltos, alCambiar, rotulo }) {
 export function RanuraRespuesta({ e, c, alCambiar, alQuitar, abierta, alCerrar, rotulo }) {
   const v = variableDe(e, c.v), marcar = (x, si) => alCambiar({ ...c, vals: v.opciones.map((o) => o.valor).filter((y) => (y === x ? si : c.vals.includes(y))) });
   return <Ranura rotulo={rotulo ?? nombreVariable(v)} texto={respuesta(e, c)} vacio="elegir respuesta" abierta={abierta} alCerrar={alCerrar}>{(cerrar) => <>
-    {esNumero(v) ? <div className="comparador"><CampoNumero aria-label="Valor" valor={c.n} alCambiar={(n) => alCambiar({ ...c, n })} onKeyDown={(x) => x.key === "Enter" && cerrar()} unidad={v.unidad} /><select aria-label="Comparación" value={c.op} onChange={(x) => alCambiar({ ...c, op: x.target.value })}>{Object.entries(SIGNOS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
+    {esNumero(v) ? <div className={cx("comparador", esEstricto(c.op) && "comparador--antes")}><CampoNumero aria-label="Valor" valor={c.n} alCambiar={(n) => alCambiar({ ...c, n })} onKeyDown={(x) => x.key === "Enter" && cerrar()} unidad={v.unidad} /><select aria-label="Comparación" value={c.op} onChange={(x) => alCambiar({ ...c, op: x.target.value })}>{Object.entries(SIGNOS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
       : <div className="menu">{v.opciones.filter((o) => !o.sinDato || c.vals.includes(o.valor)).map((o) => <label key={o.valor}><input type="checkbox" checked={c.vals.includes(o.valor)} onChange={(x) => marcar(o.valor, x.target.checked)} /><span>{o.rotulo || "Sin texto"}</span></label>)}</div>}
     {v.clase === "multiple" && c.vals.length > 1 && <div className="comparador"><select aria-label="Respuestas necesarias" value={c.todas ? "todas" : "una"} onChange={(x) => { const { todas, ...y } = c; alCambiar(x.target.value === "todas" ? { ...y, todas: true } : y); }}><option value="una">Basta una</option><option value="todas">Hacen falta todas</option></select></div>}
     <div className="globo__pie">{alQuitar && <Boton tipo="enlace" onClick={() => { cerrar(); alQuitar(); }}>Quitar condición</Boton>}<Boton className="boton--compacto" onClick={cerrar}>Listo</Boton></div>

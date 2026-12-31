@@ -35,7 +35,7 @@ const quizaNo = (e, r, id) => { const v = variableDe(e, id); return corresponde(
 /** Si la pregunta se debía hacer: true, false o null si falta el dato que lo decide. */
 export const corresponde = (e, r, v) => todas(condicionesDe(e, v).map((c) => cumple(e, r, c)));
 
-const comparar = (op, x, n) => (op === ">=" ? x >= n : op === "<=" ? x <= n : x === n);
+const comparar = (op, x, n) => ({ ">=": x >= n, "<=": x <= n, ">": x > n, "<": x < n, "=": x === n })[op];
 /** true, false o null si falta el dato. */
 export function cumple(e, r, c) {
   if (c.o) return alguna(c.o.map((x) => cumple(e, r, x)));

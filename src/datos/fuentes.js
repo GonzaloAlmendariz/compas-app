@@ -22,7 +22,7 @@ export function emparejar(e, hoja) {
   const cab = hoja.filas[0].map(limpio), k = cab.map((t) => clave(t).replace(/ \(columna [a-z]+\)$/, "")), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set([...columnasDeControl(e, cab).keys(), ...columnasQueEspecifican(e, cab).values()]), preguntas = paraCargar(e);
   const tomar = (v, columna, por) => { out[v.id] = { columna, por }; usadas.add(columna); };
   for (const v of preguntas) {
-    const nombres = [v.id, ...enIdiomas(v, "pregunta"), v.nombre].map(clave).filter(Boolean);
+    const nombres = [v.id, v.enArchivo ?? "", ...enIdiomas(v, "pregunta"), v.nombre].map(clave).filter(Boolean);
     const i = k.findIndex((x, j) => !usadas.has(j) && x && (nombres.includes(x) || (x.includes("/") && nombres.some((n) => x.endsWith(`/${n}`)))));
     if (i >= 0) tomar(v, i, "nombre");
   }

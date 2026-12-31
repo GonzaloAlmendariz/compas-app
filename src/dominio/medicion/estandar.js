@@ -4,12 +4,12 @@
 //   nombre, revisor, uno: "hogar", varios: "hogares",
 //   indicadores: [{ id, nombre, origen, meta, sentido, tipo: "porcentaje" | "promedio" | "razon", une: "todas" | "alguna" | "minimo", cuantas, cond, base, num, den }]
 //     une "minimo": se cumplen al menos "cuantas" de las condiciones
-//     cond y base: [{ id, v: variable, vals: [valor] } o { id, v: variable, op: ">=" | "<=" | "=", n }]
+//     cond y base: [{ id, v: variable, vals: [valor] } o { id, v: variable, op: ">=" | "<=" | "=" | ">" | "<", n }]
 //     vals en una pregunta de varias opciones: basta una, o con todas: true hacen falta todas. sentido: "baja" si la meta es llegar a esa cifra o menos
 //     pct: true en una razón: se expresa como porcentaje, por ejemplo personas que cumplen entre todas las personas
 //     num y den: variable que se promedia o se suma, y variable del divisor
 //   secciones: [{ id, nombre, si, pantalla, tabla }]                                     grupos de preguntas. si y ademas: igual que en una pregunta. pantalla: true si va en una sola pantalla. tabla: true si además va como tabla
-//   variables: [{ id, nombre, pregunta, ayuda, clase, cruce, si, seccion }]
+//   variables: [{ id, nombre, pregunta, ayuda, clase, cruce, si, seccion, enArchivo: su columna en el XLSForm del que vino, si es otra }]
 //     clase "codigo":    uso: "identificacion", prefijo, cifras. Hay una sola
 //     clase "opciones":  opciones: [{ valor, rotulo }]
 //     en las dos, segun: otra pregunta de una opción, y en cada opción de: su valor con el que aparece (listas.js)
@@ -67,7 +67,8 @@ export const tipoDe = (i) => (i.tipo === "razon" && i.pct ? "parte" : i.tipo);
 export const conTipo = ({ pct: _, ...i }, tipo) => (tipo === "parte" ? { ...i, tipo: "razon", pct: true } : { ...i, tipo });
 /** Si la cifra es un porcentaje. */
 export const esPct = (i) => i.tipo === "porcentaje" || tipoDe(i) === "parte";
-export const SIGNOS = { ">=": "o más", "<=": "o menos", "=": "exactamente" };
+export const SIGNOS = { ">=": "o más", "<=": "o menos", "=": "exactamente", ">": "más de", "<": "menos de" };
+export const esEstricto = (op) => op === ">" || op === "<"; // el signo se lee antes del número: "más de 3"
 /** Variables de las que sale una calculada. Ninguna si no lo es. */
 export const origenesDe = (v) => [...new Set(v.clase !== "calculada" ? [] : v.op === "cuenta" ? v.cuentan.map((c) => c.v) : v.op === "total" ? v.suman : [v.a, v.b].filter((x) => x !== null && typeof x !== "number"))];
 /** El segundo término de una operación es un número y no otra variable. null mientras se escribe. */
@@ -174,7 +175,7 @@ export function respuesta(e, c, comillas = false) {
   const v = variableDe(e, c.v);
   if (!v) return "";
   if (conOpciones(v)) { const r = v.opciones.filter((o) => c.vals?.includes(o.valor)).map((o) => o.rotulo || "Sin texto"), y = v.clase === "multiple" && c.todas ? "y" : "o"; return enLista(comillas ? r.map((x) => `"${x}"`) : r, y); }
-  return typeof c.n !== "number" ? "" : c.op === "=" ? `${c.n}` : `${c.n} ${SIGNOS[c.op]}`;
+  return typeof c.n !== "number" ? "" : c.op === "=" ? `${c.n}` : esEstricto(c.op) ? `${SIGNOS[c.op]} ${c.n}` : `${c.n} ${SIGNOS[c.op]}`;
 }
 /** Motivo por el que un indicador todavía no se puede calcular, o "". */
 export function faltaEn(e, i) {

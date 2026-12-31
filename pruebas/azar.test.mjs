@@ -7,10 +7,10 @@ import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { estudioVacio } from "../src/ejemplo/estudio.js";
 
 const azar = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const OPS = { ">=": (x, n) => x >= n, "<=": (x, n) => x <= n, "=": (x, n) => x === n };
+const OPS = { ">=": (x, n) => x >= n, "<=": (x, n) => x <= n, "=": (x, n) => x === n, ">": (x, n) => x > n, "<": (x, n) => x < n };
 
 function estudio(r) {
-  const n = (k) => Math.floor(r() * k), uno = (l) => l[n(l.length)], cond = (id) => (r() < 0.5 ? { id, v: "op", vals: uno([["a"], ["b"], ["a", "c"]]) } : { id, v: uno(["x", "y"]), op: uno([">=", "<=", "="]), n: 1 + n(9) });
+  const n = (k) => Math.floor(r() * k), uno = (l) => l[n(l.length)], cond = (id) => (r() < 0.5 ? { id, v: "op", vals: uno([["a"], ["b"], ["a", "c"]]) } : { id, v: uno(["x", "y"]), op: uno([">=", "<=", "=", ">", "<"]), n: 1 + n(9) });
   const variables = [{ id: "cod", clase: "codigo", uso: "identificacion", nombre: "Código", pregunta: "Código", prefijo: "C", cifras: 3 }, { id: "op", clase: "opciones", nombre: "Opción", pregunta: "Opción", cruce: true, opciones: ["a", "b", "c"].map((v) => ({ valor: v, rotulo: `Clase ${v}` })) },
     { id: "x", clase: "entero", nombre: "Equis", pregunta: "Equis", minimo: 0, maximo: 10, unidad: "", tramos: [0] }, { id: "y", clase: "entero", nombre: "Ye", pregunta: "Ye", minimo: 1, maximo: 10, unidad: "", tramos: [0] }];
   const tipo = uno(["porcentaje", "porcentaje", "promedio", "razon"]), c = Array.from({ length: 1 + n(3) }, (_, k) => cond(`c${k}`)), une = uno(["todas", "alguna", "minimo"]);

@@ -29,6 +29,6 @@ test("formularios ajenos: una repetición sin número pregunta antes cuántos so
     ["begin repeat", "miembro", "Persona", "", "", ""], ["integer", "edad", "Edad", "", "", ""], ["calculate", "menor", "Menor", "", "", "if(${edad} < 18, 1, 0)"], ["end repeat", "", "", "", "", ""], ["calculate", "son", "Personas", "", "", "count(${miembro})"], ["calculate", "menores", "Menores de edad", "", "", "sum(${menor})"],
     ["begin repeat", "fotos", "Fotos", "", "", ""], ["image", "foto", "Foto", "", "", ""], ["end repeat", "", "", "", "", ""]);
   assert.deepEqual(x.preguntas.map((p) => p.variable.id), ["trato_1", "trato_2", "lava", "son", "menores"]); assert.deepEqual(x.secciones.map((s) => [s.nombre, s.pantalla]), [["Trato recibido", true], ["Costumbres", true]]);
-  assert.match(x.aviso("son"), /no preguntaba cuántos son/); assert.deepEqual([x.repeticiones[0].veces, x.repeticiones[0].varios, x.de("menores").resume.si[0].n], ["son", "personas", 17]); assert.ok(!("propuesta" in x.de("son")));
+  assert.match(x.aviso("son"), /no preguntaba cuántos son/); assert.deepEqual([x.repeticiones[0].veces, x.repeticiones[0].varios, x.de("menores").resume.si[0].op, x.de("menores").resume.si[0].n], ["son", "personas", "<", 18]); assert.ok(!("propuesta" in x.de("son")));
   assert.deepEqual(x.omitidas.map((o) => o.nombre), ["Prioridades", "Foto"]);
 });

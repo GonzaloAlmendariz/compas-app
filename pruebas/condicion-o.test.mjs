@@ -37,7 +37,7 @@ test("condiciones con \"o\": van al formulario, a la ficha, al cuestionario y a 
 });
 test("condiciones con \"o\": dos tramos de un mismo número, y una sección dentro de otra", () => {
   const survey = (...f) => [{ nombre: "survey", filas: [["type", "name", "label", "relevant"], ["integer", "edad", "Edad", ""], ["integer", "peso", "Peso", "${edad} < 5 or ${edad} > 60"], ...f] }, { nombre: "choices", filas: [["list_name", "name", "label"]] }];
-  const v = leerXlsform(survey()).preguntas.find((p) => p.variable.id === "peso").variable; assert.deepEqual([v.si, v.ademas, bastaUna(v)], [{ v: "edad", op: "<=", n: 4 }, [{ v: "edad", op: ">=", n: 61 }], true]);
+  const v = leerXlsform(survey()).preguntas.find((p) => p.variable.id === "peso").variable; assert.deepEqual([v.si, v.ademas, bastaUna(v)], [{ v: "edad", op: "<", n: 5 }, [{ v: "edad", op: ">", n: 60 }], true]);
   const x = leerXlsform(survey(["begin_group", "g", "Grupo", "${edad} < 5 or ${edad} > 60"], ["begin_group", "h", "Dentro", "${peso} > 3"], ["integer", "talla", "Talla", ""], ["end_group", "", "", ""], ["end_group", "", "", ""]));
   assert.equal(bastaUna(x.secciones.find((s) => s.id === "h")), true); assert.match(JSON.stringify(x.preguntas.find((p) => p.variable.id === "talla").avisos), /No se pudo unir la condición/); // se avisa: no se mezclan "y" y "o"
 });

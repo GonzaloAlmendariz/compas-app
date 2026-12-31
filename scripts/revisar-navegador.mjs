@@ -32,6 +32,7 @@ const TODAS = [
   "#estandar >> .mapa__indicadores header button",
   "#estandar >> .mapa__indicadores header button >> text=Al menos un número",
   "#estandar >> .mapa__variables :text(\"Litros al día\") >> .en-datos summary", "#estandar >> .mapa__variables :text(\"Tratamiento del agua\") >> .en-datos summary",
+  "#estandar >> .nodo--indicador .ranura:has-text(\"3 o más\") >> select[aria-label=\"Comparación\"] => más de",
   "#estandar-formulario >> text=¿Cuántas personas >> text=Preguntar por cada uno >> .repite .ranura",
   "#estandar-formulario >> .reactivo__texto:has-text(\"Cuántas personas\") >> .reactivo textarea => ¿Cuántas personas viven con ${jefa}?",
   "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> text=Formulario >> .reactivo__texto:has-text(\"Cuántas personas viven\") >> .repite > .botones .ranura >> .globo :text(\"Varias opciones\") >> .repite__pregunta:last-child .casillas input",

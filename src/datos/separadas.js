@@ -13,7 +13,7 @@ const conColumnas = (hoja, nuevas, quitar = new Set()) => { // nuevas: Map(índi
 
 /** Junta las columnas de cada pregunta de varias opciones del estándar que el archivo no trae en una sola. El valor lleva los nombres en Kobo, separados por espacio. */
 export function juntarSeparadas(e, hoja) {
-  const cab = hoja.filas[0].map(clave), filas = hoja.filas.slice(1), nuevas = new Map(), nombresDe = (v) => [v.id, ...enIdiomas(v, "pregunta"), v.nombre].map(clave).filter(Boolean), es = (h, n) => h === n || h.endsWith(`/${n}`);
+  const cab = hoja.filas[0].map(clave), filas = hoja.filas.slice(1), nuevas = new Map(), nombresDe = (v) => [v.id, v.enArchivo ?? "", ...enIdiomas(v, "pregunta"), v.nombre].map(clave).filter(Boolean), es = (h, n) => h === n || h.endsWith(`/${n}`);
   const propias = new Set(e.variables.flatMap((v) => cab.flatMap((h, j) => (nombresDe(v).some((n) => es(h, n)) ? [j] : []))));
   for (const v of e.variables.filter((x) => x.clase === "multiple")) {
     if (cab.some((h) => nombresDe(v).some((n) => es(h, n)))) continue;

@@ -139,7 +139,7 @@ function armar({ preguntas, secciones, omitidas, titulo, cuadros = [] }) {
   const leerSi = (t, antes) => {
     const p = t.split(/\s+(?:y|o)\s+(?=la\s+respuesta\s+\d)/i), c = p.map((x) => {
       const q = de(/(?:respuesta|pregunta|preg\.?|\bp\.?)\s*(\d{1,3}(?:\.\d{1,2})?)/i.exec(x)?.[1] ?? /\ben\s+(?:la\s+)?(\d{1,3}(?:\.\d{1,2})?)\b/i.exec(x)?.[1]) ?? (/\d/.test(x) ? null : antes); if (!q) return null; const dice = x.replace(/(?:respuesta|pregunta|preg\.?|\bp\.?)\s*\d{1,3}(?:\.\d{1,2})?/i, " ");
-      if (q.v.clase === "entero") { const m = /(\d+(?:[.,]\d+)?)(\s+o\s+(m[aá]s|menos))?/i.exec(dice); return m && { v: q.v.id, op: !m[2] ? "=" : /menos/i.test(m[3]) ? "<=" : ">=", n: Number(m[1].replace(",", ".")) }; }
+      if (q.v.clase === "entero") { const e = /(m[aá]s|mayor|menos|menor)\s+(?:de|que|a)\s+(\d+(?:[.,]\d+)?)(?!\s+o\s)/i.exec(dice); if (e) return { v: q.v.id, op: /^m[ae]n/i.test(e[1]) ? "<" : ">", n: Number(e[2].replace(",", ".")) }; const m = /(\d+(?:[.,]\d+)?)(\s+o\s+(m[aá]s|menos))?/i.exec(dice); return m && { v: q.v.id, op: !m[2] ? "=" : /menos/i.test(m[3]) ? "<=" : ">=", n: Number(m[1].replace(",", ".")) }; }
       const entre = [...dice.matchAll(/"([^"]+)"|“([^”]+)”/g)].map((m) => clave(m[1] ?? m[2])), llano = ` ${clave(dice).replace(/[^a-z0-9ñ ]+/g, " ")} `, vals = q.v.opciones.filter((o) => (entre.length ? entre.includes(clave(o.rotulo)) : llano.replace(/^ (?:solo )?si /, " ").includes(` ${clave(o.rotulo).replace(/[^a-z0-9ñ ]+/g, " ")} `))).map((o) => o.valor); return vals.length ? { v: q.v.id, vals } : null; });
     return c.every(Boolean) ? { lista: c, alguna: p.length > 1 && /\s+o\s+la\s+respuesta/i.test(t) } : null;
   };

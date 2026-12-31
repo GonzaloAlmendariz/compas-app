@@ -29,19 +29,19 @@ test("leer XLSForm: preguntas, opciones, límites y secciones", () => {
   assert.ok(de("area_total").variable.decimales); assert.match(de("area_total").avisos[0], /No tenía límites/);
   assert.deepEqual(de("de_donde").variable.si, { v: "agua", vals: ["1"] }); assert.deepEqual(de("de_donde").variable.opciones[2], { valor: "nada", rotulo: "Ninguna", sola: true });
   assert.deepEqual(x.secciones.map((s) => [s.nombre, s.si]), [["Aulas", null], ["Baños", { v: "de_donde", vals: ["red", "pozo"] }]]);
-  const b = de("banos").variable; assert.deepEqual([b.si, b.ademas], [{ v: "aulas", op: ">=", n: 4 }, [{ v: "agua", vals: ["1"] }]]); // dos preguntas: deben cumplirse las dos
+  const b = de("banos").variable; assert.deepEqual([b.si, b.ademas], [{ v: "aulas", op: ">", n: 3 }, [{ v: "agua", vals: ["1"] }]]); // dos preguntas: deben cumplirse las dos
   assert.deepEqual([de("aulas_por_bano").variable.a, de("aulas_por_bano").variable.op], ["aulas", "div"]); assert.equal(x.codigo.id, "cod_escuela");
   assert.deepEqual(x.omitidas.map((o) => o.motivo), ['Falta su lista de opciones, "falta"', "Cálculo que no se puede leer como variable ni como indicador"]);
 });
 test("leer XLSForm: condiciones que se entienden y las que no", () => {
   const vs = [{ id: "a", clase: "opciones", opciones: [{ valor: "x" }, { valor: "y" }, { valor: "z" }] }, { id: "m", clase: "multiple", opciones: [{ valor: "p" }, { valor: "q" }] }, { id: "n", clase: "entero" }, { id: "d", clase: "entero", decimales: true }], c = (t) => leerCondicion(t, (id) => vs.find((v) => v.id === id));
   assert.deepEqual(c("${a} = 'z' or (${a}=\"x\")"), { v: "a", vals: ["x", "z"] }); assert.deepEqual(c("${a} != 'y'"), { v: "a", vals: ["x", "z"] }); assert.deepEqual(c("not(selected(${a}, 'x')) and ${a} != 'y'"), { v: "a", vals: ["z"] });
-  assert.deepEqual(c("(selected(${m}, 'p') and selected(${m}, 'q'))"), { v: "m", vals: ["p", "q"], todas: true }); assert.deepEqual(c("${n} > 3"), { v: "n", op: ">=", n: 4 }); assert.deepEqual(c("(${n} != '' and ${n} >= 2)"), { v: "n", op: ">=", n: 2 });
-  for (const t of ["${a}='x' or ${n} > 3", "${d} > 3", "${a}='x' and ${a}='y'", "not(selected(${m}, 'p'))", "${otra} = 'x'", "${n} > 3 and ${n} < 9", "${a} != 'x' or ${a} != 'y'", "count-selected(${m}) > 1", ""]) assert.equal(c(t), null, t);
+  assert.deepEqual(c("(selected(${m}, 'p') and selected(${m}, 'q'))"), { v: "m", vals: ["p", "q"], todas: true }); assert.deepEqual(c("${n} > 3"), { v: "n", op: ">", n: 3 }); assert.deepEqual(c("(${n} != '' and ${n} >= 2)"), { v: "n", op: ">=", n: 2 });
+  for (const t of ["${a}='x' or ${n} > 3", "${a}='x' and ${a}='y'", "not(selected(${m}, 'p'))", "${otra} = 'x'", "${n} > 3 and ${n} < 9", "${a} != 'x' or ${a} != 'y'", "count-selected(${m}) > 1", ""]) assert.equal(c(t), null, t);
 });
 test("leer XLSForm: varias condiciones a la vez, y secciones dentro de otras", () => {
   const vs = [{ id: "a", clase: "opciones", opciones: [{ valor: "x" }, { valor: "y" }, { valor: "z" }] }, { id: "n", clase: "entero" }], c = (t) => leerCondiciones(t, (id) => vs.find((v) => v.id === id));
-  assert.deepEqual(c("${n} > 3 and ${n} < 9"), [{ v: "n", op: ">=", n: 4 }, { v: "n", op: "<=", n: 8 }]); assert.deepEqual(c("${a} != 'x' and ${n} >= 1 and ${a} != 'y'"), [{ v: "a", vals: ["z"] }, { v: "n", op: ">=", n: 1 }]);
+  assert.deepEqual(c("${n} > 3 and ${n} < 9"), [{ v: "n", op: ">", n: 3 }, { v: "n", op: "<", n: 9 }]); assert.deepEqual(c("${a} != 'x' and ${n} >= 1 and ${a} != 'y'"), [{ v: "a", vals: ["z"] }, { v: "n", op: ">=", n: 1 }]);
   assert.equal(c("${n} > 3 and ${otra} = '1'"), null); assert.equal(c("${n} > 3 or ${a} = 'x'"), null); assert.equal(c("${n} > 3 and (${n} > 5 or ${a} = 'x')"), null);
   const survey = [["type", "name", "label", "relevant"], ["integer", "n", "N"], ["begin_group", "g", "Afuera", "${n} >= 1"], ["begin_group", "h", "Adentro", "${n} <= 5"], ["integer", "m", "M"], ["end_group"], ["end_group"]];
   assert.deepEqual(leerXlsform([{ nombre: "survey", filas: survey }]).secciones[1], { id: "h", nombre: "Adentro", si: { v: "n", op: ">=", n: 1 }, ademas: [{ v: "n", op: "<=", n: 5 }] });
@@ -74,11 +74,11 @@ test("leer XLSForm: con los modelos, integrantes y dos idiomas vuelve igual celd
 test("leer XLSForm: indicadores y conteos escritos de otras formas", () => {
   const con = (...c) => leerXlsform([{ nombre: "survey", filas: [["type", "name", "label", "calculation"], ["select_one sn", "agua", "Agua"], ["select_one sn", "luz", "Luz"], ["integer", "cuartos", "Cuartos"], ...c.map(([n, t]) => ["calculate", n, n.toUpperCase(), t])] }, { nombre: "choices", filas: [["list_name", "name", "label"], ["sn", "si", "Sí"], ["sn", "no", "No"]] }]);
   const uno = (t) => { const x = con(["k", t]).indicadores[0]; return x && [x.indicador.une, x.indicador.cuantas, x.indicador.cond.map(({ id, ...c }) => c), x.avisos]; }, A = { v: "agua", vals: ["si"] }, L = { v: "luz", vals: ["si"] }, C = { v: "cuartos", op: ">=", n: 3 };
-  assert.deepEqual(uno("if(${agua} = 'si', 1, 0)"), ["todas", undefined, [A], [AVISO_BLANCOS]]); assert.deepEqual(uno("if(${agua}='si' and ${cuartos} > 2, '1', '0')"), ["todas", undefined, [A, C], [AVISO_BLANCOS]]);
+  assert.deepEqual(uno("if(${agua} = 'si', 1, 0)"), ["todas", undefined, [A], [AVISO_BLANCOS]]); assert.deepEqual(uno("if(${agua}='si' and ${cuartos} > 2, '1', '0')"), ["todas", undefined, [A, { ...C, op: ">", n: 2 }], [AVISO_BLANCOS]]);
   assert.deepEqual(uno("if(${agua}='si' or ${luz}='si', 1, 0)"), ["alguna", undefined, [A, L], [AVISO_BLANCOS]]); assert.deepEqual(uno("if((if(${agua}='si',1,0) + if(${luz}='si',1,0)) > 1, 1, 0)"), ["minimo", 2, [A, L], [AVISO_BLANCOS]]);
   assert.deepEqual(uno("if(${agua} = '', '', if(${agua} = 'si', 1, 0))"), ["todas", undefined, [A], []]); assert.deepEqual(uno("if(${agua} != '' and ${luz} != '', if(${agua} = 'si' and ${luz} = 'si', 1, 0), '')"), ["todas", undefined, [A, L], []]);
   // Un caso aparte que no es la negación de lo que cuenta cambiaría la cifra: no entra
-  for (const t of ["if(${cuartos} < 2, 0, if(${agua} = 'si', 1, ''))", "if(${agua} = 'si', 100, 0)", "if(${agua} = 'si', 1, 1)", "if(${agua} = 'si', 0, 1)", "if(${cuartos} * 2 > 3, 1, 0)", "round(${cuartos}, 1)"]) assert.deepEqual([uno(t), con(["k", t]).omitidas.length], [undefined, 1], t);
+  for (const t of ["if(${cuartos} < 2, 0, if(${agua} = 'si', 1, ''))", "if(${agua} = 'si', 100, 0)", "if(${agua} = 'si', 1, 1)", "if(${agua} = 'si', 0, 1)", "if(int(${cuartos} div 2) > 3, 1, 0)", "round(${cuartos}, 1)"]) assert.deepEqual([uno(t), con(["k", t]).omitidas.length], [undefined, 1], t);
   const x = con(["servicios", "if(${agua}='si',1,0) + if(${luz}='si',1,0)"], ["dos", "if(${servicios} >= 2, 1, 0)"]); assert.equal(x.preguntas.at(-1).variable.op, "cuenta"); assert.deepEqual(x.indicadores[0].indicador.cond.map(({ id, ...c }) => c), [{ v: "servicios", op: ">=", n: 2 }]);
   assert.deepEqual(traerPreguntas(estudioVacio("x"), x, [], false, false, ["dos"]).estudio.variables.map((v) => v.id), ["codigo", "respuesta", "agua", "luz", "servicios"].filter((id) => id !== "respuesta" || estudioVacio("x").variables.some((v) => v.id === id))); // trae lo que necesita
 });

@@ -63,7 +63,7 @@ export function fichaDesdeHojas(hojas) {
   const claseDe = Object.fromEntries([...filasV.map((f) => [limpio(f.variable), buscar(CLASE, f.tipo)]), ...repeticiones.flatMap((r) => r.preguntas.map((p) => [p.id, p.clase]))]);
   const condicion = (v, texto) => {
     if (conOpciones({ clase: claseDe[v] })) { const vals = respuestas(v, texto); return { v, vals, ...(claseDe[v] === "multiple" && vals.length > 1 && /\s\+\s/.test(texto) && { todas: true }) }; }
-    const m = /^(>=|<=|=)?\s*(\d+(?:[.,]\d+)?)$/.exec(limpio(texto));
+    const m = /^(>=|<=|=|>|<)?\s*(\d+(?:[.,]\d+)?)$/.exec(limpio(texto));
     if (!m) throw new Error(`La condición sobre "${v}" necesita un signo y un número, como ">= 3"`);
     return { v, op: m[1] ?? "=", n: numero(m[2]) };
   };

@@ -17,7 +17,7 @@ test("evaluador: blancos, precedencia y funciones", () => {
 function estudioAlAzar(r) {
   const n = (a, b) => a + Math.floor(r() * (b - a + 1)), de = (l) => l[n(0, l.length - 1)], ops = (k) => Array.from({ length: k }, (_, i) => ({ valor: `o${i}`, rotulo: `Opción ${i}` }));
   const variables = [{ id: "codigo", clase: "codigo", uso: "identificacion", nombre: "", pregunta: "Código", ayuda: "", prefijo: "", cifras: 0 }], secciones = []; let serie = 0;
-  const condicion = (v) => { const id = `c${serie++}`; if (!v.opciones) return { id, v: v.id, op: de([">=", "<="]), n: n(0, 6) }; const vals = v.opciones.filter((x) => !x.sinDato).map((x) => x.valor).filter(() => r() < 0.5); return { id, v: v.id, vals: vals.length ? vals : ["o0"], ...(v.clase === "multiple" && r() < 0.5 && { todas: true }) }; };
+  const condicion = (v) => { const id = `c${serie++}`; if (!v.opciones) return { id, v: v.id, op: de([">=", "<=", ">", "<"]), n: n(0, 6) }; const vals = v.opciones.filter((x) => !x.sinDato).map((x) => x.valor).filter(() => r() < 0.5); return { id, v: v.id, vals: vals.length ? vals : ["o0"], ...(v.clase === "multiple" && r() < 0.5 && { todas: true }) }; };
   const sin = ({ id, ...c }) => c, abre = (x) => { const p = variables.filter((v) => v.clase !== "codigo"); if (!p.length || r() < 0.5) return x; const c = condicion(de(p)); if (r() < 0.3) { const d = condicion(de(p)); if (d.v !== c.v) return { ...x, si: sin(c), ademas: [sin(d)], ...(r() < 0.5 && { abren: "alguna" }) }; } return { ...x, si: sin(c) }; };
   for (let k = 0; k < 7; k++) {
     if (k === 3 && r() < 0.6) secciones.push(abre({ id: "s1", nombre: "Sección" }));

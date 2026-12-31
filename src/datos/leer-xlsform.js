@@ -3,14 +3,17 @@
 // 1. Entran las preguntas que se pueden calcular: una opción, varias opciones, números y cálculos entre dos números. También los indicadores que el formulario ya calcula con 1 y 0.
 // 2. Lo demás se informa con su motivo. Nada se descarta en silencio.
 // 3. De una condición o un límite se toma lo que Compás puede representar. Si no se entiende, la pregunta entra sin él y se avisa.
+import { enPasos } from "./pasos.js";
+import { consentimientoEn, sinConsentir } from "./consentimiento.js";
 import { desplegar, gruposDeNumero } from "./desplegar.js";
+import { consentimientoDe } from "../dominio/medicion/control.js";
 import { enCitas, entreCorchetes } from "../dominio/medicion/citas.js";
 import { leerIdioma, traducir } from "../dominio/medicion/idiomas.js";
 import { RESERVADOS, bastaUna, conSaltos, esNumero, enLista, nombreVariable, origenesDe, saltosDe } from "../dominio/medicion/estandar.js";
 import { AVISOS, avisoDe, formatoDe } from "../dominio/medicion/avisos.js";
 import { sinLista } from "../dominio/medicion/listas.js";
 import { clave, idDesde, limpio, plural } from "../dominio/util.js";
-import { V, leerCondicion, leerCondiciones, leerSaltos, leerConteo, leerIndicador, partesDeSi, partir, pelar, separar, sinAdornos } from "./expresiones.js";
+import { V, leerCondicion, leerCondiciones, leerSaltos, leerConteo, leerIndicador, partesDeSi, partir, pelar, separar, sinAdornos, NUM, UNA, leerPuntos } from "./expresiones.js";
 
 export { leerCondicion, leerCondiciones };
 
@@ -59,22 +62,12 @@ function leerCalculo(t) {
   return m && { a: m[1], op: OPERA[m[2]], b: m[3], avisos: [...(cero ? ["El archivo ponía cero si no se podía calcular. Aquí queda sin dato"] : []), ...(/\bround\s*\(/i.test(t) ? ["El archivo redondeaba el resultado. Aquí se usa completo"] : [])] };
 }
 
-const NUM = /^-?\d+(?:\.\d+)?$/, UNA = new RegExp(`^${V}$`), DICE = new RegExp(`^${V}\\s*=\\s*['"]?([^'"]+?)['"]?$`), MARCA = new RegExp(`^selected\\s*\\(\\s*${V}\\s*,\\s*['"]([^'"]*)['"]\\s*\\)$`, "i");
-/** Puntos por respuesta: "if(${x} = 'a', 1, if(${x} = 'b', 2, 0))", o la suma de "if(selected(${x}, 'a'), 1, 0)". { n, puntos: Map(código → número), resto } o null. El resto son los puntos de lo que no se nombra. */
-function leerPuntos(t) {
-  const y = pelar(t), marcas = separar(y, "+").map((x) => { const p = partesDeSi(x), m = p && MARCA.exec(pelar(p[0])); return m && NUM.test(pelar(p[1])) && pelar(p[2]) === "0" ? [m[1], m[2], Number(pelar(p[1]))] : null; });
-  if (marcas.every((m) => m && m[0] === marcas[0]?.[0])) return { n: marcas[0][0], puntos: new Map(marcas.map((m) => [m[1], m[2]])), resto: 0 };
-  const puntos = new Map(); let n = null, x = y;
-  for (;;) {
-    if (NUM.test(x) && n) return { n, puntos, resto: Number(x) };
-    const p = partesDeSi(x), m = p && DICE.exec(pelar(p[0])); if (!m || (n && m[1] !== n) || !NUM.test(pelar(p[1]))) return /^(''|"")$/.test(x) && n ? { n, puntos, resto: null } : null;
-    n = m[1]; puntos.set(m[2], Number(pelar(p[1]))); x = pelar(p[2]);
-  }
-}
+/** Cuántas respuestas cuenta un divisor como "(if(${x} != '', 1, 0) + if(${y} != '', 1, 0))". 0 si es otra cosa: "(${x} + ${y})" es una cantidad. */
+const cuentaRespuestas = (t) => { const l = separar(pelar(t), "+"); return l.length > 1 && l.every((x) => { const p = partesDeSi(x); return pelar(x) === "1" || p && [p[1], p[2]].map((y) => pelar(y).replace(/['"]/g, "")).sort().join() === "0,1"; }) ? l.length : 0; };
 /** La suma o el promedio de varios números o de los puntos de varias respuestas. Cada uno como "${x}", "coalesce(${x}, 0)", "if(${x} = '', 0, ${x})", "if(no correspondía, 0, ${x})" o sus puntos. */
 function leerTotal(t) {
   const si = partesDeSi(sinAdornos(t)), dentro = pelar(si && /^(''|"")$/.test(pelar(si[2])) ? si[1] : t), entre = /^(\(.*\))\s*div\s*(\d+|\(.*\))$/s.exec(dentro), puntos = new Map(); let blancos = false, salta = false;
-  const cuantos = entre && (NUM.test(entre[2]) ? Number(entre[2]) : separar(pelar(entre[2]), "+").length), cuerpo = entre && pelar(entre[1]) !== entre[1] ? pelar(entre[1]) : dentro; if (entre && cuerpo === dentro) return null;
+  const cuantos = entre && (NUM.test(entre[2]) ? Number(entre[2]) : cuentaRespuestas(entre[2])), cuerpo = entre && pelar(entre[1]) !== entre[1] ? pelar(entre[1]) : dentro; if (entre && cuerpo === dentro) return null;
   const directo = (y) => { const solo = UNA.exec(y); if (solo) return solo[1]; const p = leerPuntos(y); if (!p) return null; puntos.set(p.n, p); return p.n; };
   const suman = separar(cuerpo, "+").map((x) => {
     const y = sinAdornos(x), d = directo(y); if (d) return d;
@@ -174,9 +167,16 @@ export function leerXlsform(hojas) {
     if (p.clase === "entero") { const n = leerNoSabe(f.constraint ?? ""); if (n !== null && (n < p.minimo || n > p.maximo)) p.noSabe = n; avisoDeLimites(f, p); }
     if (abre.cond.length) Object.assign(p, conSaltos({}, abre.cond, abre.alguna)); usados.push(id); r.preguntas.push(p); sumables.set(f.name, { r, p, ...(p.clase === "entero" && { de: id, maximo: p.maximo, decimales: p.decimales }) }); return true;
   };
-  const filas = desplegar(deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? "") })), omitir)), enGrupos = gruposDeNumero(filas);
+  const filas = desplegar(enPasos(deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? "") })), omitir), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas);
+  // "¿Acepta participar?" no es un dato del estudio: abre el formulario, y quien no acepta no entra a la base
+  const consiente = consentimientoEn(filas, listas, (f) => enPrincipal(f, "label", idioma));
+  if (consiente) { const { fila: f, si, no } = consiente, id = nombrar(f.name, usados); usados.push(id);
+    const opcion = ({ original, fila, ...o }, valor) => ({ ...o, valor, ...(original !== valor && { enArchivo: original }) });
+    control.push({ original: f.name, ...conIdiomas({ id, pregunta: enPrincipal(f, "label", idioma), ayuda: enPrincipal(f, "hint", idioma) }, f, { pregunta: "label", ayuda: "hint" }), ...(id !== f.name.toLowerCase() && { enArchivo: f.name }), clase: "consentimiento", al: "inicio", obligatorio: true, opciones: [opcion(si, "si"), opcion(no, "no")], avisos: [] });
+    f.type = ""; for (const x of filas) if (x.relevant) x.relevant = sinConsentir(x.relevant, f.name, si.original, no.original); }
   const cuentan = new Map(filas.flatMap((f) => { const m = new RegExp(`^count\\s*\\(\\s*${V}\\s*\\)$`, "i").exec(sinAdornos(f.calculation ?? "")); return m ? [[m[1], f]] : []; })); // el cálculo que cuenta las veces de cada repetición
   for (const f of filas) {
+    if (f === consiente?.fila) continue;
     if (/^(yes|si|sí|true|1)$/i.test(f.disabled ?? "")) { if (f.name && !/^(begin|end)/i.test(f.type)) omitir(f, "Está desactivada en el archivo"); continue; }
     const tipo = f.type.toLowerCase().replace(/\s+/g, " "), [clase, lista] = [tipo.split(" ")[0], f.type.split(/\s+/)[1]];
     if (/^begin[ _](group|repeat)/.test(tipo)) {
@@ -254,7 +254,7 @@ export function leerXlsform(hojas) {
       const otras = f.niega ? [...new Set(c.cond.map((y) => y.v))].map((n) => leidas.find((x) => x.variable.id === n)?.variable).filter((o) => o && (saltosDe(o).length || (o.seccion && o.seccion !== v.seccion && saltosDe(secciones.find((s) => s.id === o.seccion)).length))) : [];
       if (otras.length) avisos.push(`El archivo también la abría si no se había hecho ${enLista(otras.map((o) => `"${o.pregunta || nombreVariable(o)}"`))}. Aquí no`); }
     usados.push(id); porNombre.set(f.name, v);
-    if (id !== f.name.toLowerCase()) avisos.push(`En la base se llama "${id}"`);
+    if (id !== f.name.toLowerCase()) { v.enArchivo = f.name; avisos.push(`En la base se llama "${id}"`); } // los datos ya recogidos traen el nombre del archivo
     leidas.push({ variable: v, avisos });
   }
   // Un grupo del que no se leyó ninguna pregunta no necesita que se pregunte cuántos son
@@ -271,7 +271,7 @@ export function leerXlsform(hojas) {
     const g = enGrupos.get(n), suyo = g && porNombre.get(g.de), p = suyo && leidas.find((x) => x.variable.id === suyo.id), cortes = g?.cortes.filter((c) => c > suyo?.minimo && c <= suyo?.maximo);
     if (p?.variable.clase === "entero" && !p.variable.decimales && !p.variable.resume && cortes.length) { p.variable.tramos = [p.variable.minimo, ...cortes]; p.avisos.push(`El archivo la agrupaba en "${enPrincipal(f, "label", idioma) || n}". Quedan esos tramos para usarla como cruce`); continue; }
     const x = leerIndicador(leido, { id: n, nombre: enPrincipal(f, "label", idioma) || n.replace(/_+/g, " ").trim().replace(/^./, (y) => y.toUpperCase()), calculo: f.calculation ?? "", base: calculos.get(`${n}_base`)?.calculation }, (y) => porNombre.get(y));
-    if (x) indicadores.push(x); else omitir(f, n.endsWith("_base") ? "Dice quién entra a un indicador que el formulario no calcula" : "Cálculo que no se puede leer como variable ni como indicador");
+    if (x) indicadores.push(x); else if (!f.juntado) omitir(f, n.endsWith("_base") ? "Dice quién entra a un indicador que el formulario no calcula" : "Cálculo que no se puede leer como variable ni como indicador");
   }
   // Un texto que cita otra respuesta la nombra como se llama aquí. Si esa no entra, va su texto entre corchetes
   const texto = new Map(tabla(encuesta).map((f) => [f.name, enPrincipal(f, "label", idioma) || f.name])), llega = new Map([...[...porNombre].map(([n, v]) => [n, v.id]), ...[...sumables].filter(([, x]) => x.p).map(([n, x]) => [n, x.p.id]), ...control.map((c) => [c.original, c.id]), ...indicadores.map((i) => [i.indicador.id, i.indicador.id]), ...(codigo ? [[codigo.original, codigo.id]] : [])]);
@@ -285,7 +285,7 @@ export const sinDefinir = (i) => !i.nombre.trim() && ![...i.cond, ...i.base].som
 
 /** Añade al estudio las preguntas elegidas, las que ellas necesitan y sus secciones. Una variable que ya está no cambia. */
 export function traerPreguntas(e, leido, elegidas, conCodigo = false, conControl = false, indicadores = []) {
-  const deAntes = new Set([...(e.control ?? []), ...e.variables, ...e.indicadores].map((x) => x.id)), control = [...(e.control ?? []), ...(conControl ? leido.control : []).filter((c) => !deAntes.has(c.id)).map(({ avisos, ...c }) => c)];
+  const deAntes = new Set([...(e.control ?? []), ...e.variables, ...e.indicadores].map((x) => x.id)), control = [...(e.control ?? []), ...(conControl ? leido.control : []).filter((c) => !deAntes.has(c.id) && !(c.clase === "consentimiento" && consentimientoDe(e))).map(({ avisos, ...c }) => c)];
   const hay = new Set(e.variables.map((v) => v.id)), todas = new Map(leido.preguntas.map((p) => [p.variable.id, p.variable])), traidos = (leido.indicadores ?? []).filter((x) => indicadores.includes(x.indicador.id)).map((x) => x.indicador), pide = new Set([...elegidas, ...traidos.flatMap((i) => [...i.cond, ...i.base].map((c) => c.v))].filter((id) => todas.has(id)));
   for (const id of pide) { const v = todas.get(id), s = leido.secciones.find((x) => x.id === v.seccion); for (const x of [...[...saltosDe(v), ...saltosDe(s)].map((c) => c.v), ...origenesDe(v), v.segun]) if (x && todas.has(x)) pide.add(x); }
   // Lo que se repite entra con la pregunta que dice cuántas veces, y con él sus resúmenes elegidos
@@ -299,5 +299,6 @@ export function traerPreguntas(e, leido, elegidas, conCodigo = false, conControl
   for (const r of leido.reglas) if (numeros.has(r.a) && numeros.has(r.b) && (estan.has(r.a) || estan.has(r.b))) reglas.push({ ...r, id: idDesde("regla 1", reglas.map((x) => x.id)) });
   const quedan = e.indicadores.filter((i) => !sinDefinir(i)), ids = [...variables, ...(traidos.length ? quedan : e.indicadores), ...repiten.flatMap((r) => [r, ...r.preguntas])].map((x) => x.id), llegan = traidos.map((i) => { const id = ids.includes(i.id) ? idDesde("i 1", ids) : i.id; ids.push(id); return { ...i, id }; });
   const avisos = Object.fromEntries(Object.entries({ ...(nuevas.length ? leido.avisos : {}), ...e.avisos }));
-  return { nuevas: nuevas.length, estudio: { ...e, ...(llegan.length && { indicadores: [...quedan, ...llegan] }), ...(Object.keys(avisos).length && { avisos }), ...(control.length && { control }), ...(repiten.length && { repeticiones: [...(e.repeticiones ?? []), ...repiten] }), ...(reglas.length && { reglas }), ...((idiomas.length || e.idiomas) && { idiomas }), secciones: [...(e.secciones ?? []), ...secciones], variables: c ? variables.map((v) => (v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda, ...(c.cifras && { prefijo: c.prefijo, cifras: c.cifras }), ...(c.idiomas && { idiomas: c.idiomas }) } : v)) : variables } };
+  return { nuevas: nuevas.length, estudio: { ...e, ...(llegan.length && { indicadores: [...quedan, ...llegan] }), ...(Object.keys(avisos).length && { avisos }), ...(control.length && { control }), ...(repiten.length && { repeticiones: [...(e.repeticiones ?? []), ...repiten] }), ...(reglas.length && { reglas }), ...((idiomas.length || e.idiomas) && { idiomas }), secciones: [...(e.secciones ?? []), ...secciones], variables: c ? variables.map((v) => (v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda, prefijo: c.prefijo ?? "", cifras: c.cifras ?? 0, // sin un formato que se entienda, vale cualquier código
+ ...(c.idiomas && { idiomas: c.idiomas }) } : v)) : variables } };
 }

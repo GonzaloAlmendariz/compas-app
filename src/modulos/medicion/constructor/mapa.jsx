@@ -98,7 +98,7 @@ const GRANDE = 16; // desde aquí hacen falta un buscador y ver solo una parte
 export function Mapa({ e, orden, sel, acciones: a }) {
   const [texto, buscar] = useSesion("mapa.texto", ""), [solo, verSolo] = useSesion("mapa.solo", false, true), grande = e.variables.length + e.indicadores.length > GRANDE;
   const vista = grande ? vistaDelMapa(e, texto, sel, solo) : null, visibles = vista ? [...vista.variables, "/", ...vista.indicadores].join() : "", ve = (v) => !vista || vista.variables.has(v.id);
-  const caja = useRef(null), lineas = useLineas(caja, e, visibles), [conectando, conectar] = useState(null), u = usos(e), entre = internas(e);
+  const caja = useRef(null), lineas = useLineas(caja, e, visibles), [marcada, conectar] = useState(null), conectando = e.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e), entre = internas(e);
   // Lo que se acaba de añadir puede quedar fuera de la ventana
   const ids = [...e.variables, ...e.indicadores].map((x) => x.id), vistos = useRef(new Set(ids));
   useEffect(() => { if (sel && !vistos.current.has(sel.id)) caja.current?.querySelector(".nodo--elegido")?.scrollIntoView?.({ block: "nearest" }); vistos.current = new Set(ids); }, [sel?.id, ids.length]);
