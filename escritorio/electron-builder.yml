@@ -1,10 +1,11 @@
 appId: pe.compas.app
-productName: Compás
+productName: Compas
 copyright: Compás
 electronLanguages: [es, es-419, es_419, en, en-US]
 directories: { output: salida, buildResources: iconos }
 files: [principal.cjs, almacen.cjs, precarga.cjs, app/**]
 asar: true
+afterPack: ./nombre-mac.cjs
 compression: normal
 publish: null
 detectUpdateChannel: false
@@ -18,8 +19,9 @@ fileAssociations:
 mac:
   target: [{ target: dir, arch: [arm64, x64] }]
   icon: iconos/mac.png
+  extendInfo: { CFBundleDisplayName: Compás, LSHasLocalizedDisplayName: true }
   category: public.app-category.productivity
-  identity: null # sin firma de Apple: la firma local la pone firmar-mac.sh
+  identity: null # sin firma de Apple. La firma local la pone firmar-mac.sh
 win:
   target: [{ target: nsis, arch: [x64] }]
   icon: iconos/windows.png
@@ -35,3 +37,4 @@ nsis:
   installerLanguages: [es_ES]
   language: "3082"
   shortcutName: Compás
+  uninstallDisplayName: Compás ${version}

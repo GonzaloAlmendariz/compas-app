@@ -6,6 +6,7 @@ const { abrirAlmacen, escribirEntero } = require("./almacen.cjs");
 const MAC = process.platform === "darwin", ORIGEN = "compas://app/", ESTUDIO = /\.(compas|json)$/i;
 if (process.env.COMPAS_DATOS && !app.isPackaged) app.setPath("userData", process.env.COMPAS_DATOS); // para las pruebas
 else app.setPath("userData", path.join(app.getPath("appData"), "Compas"));
+app.setName("Compás");
 protocol.registerSchemesAsPrivileged([{ scheme: "compas", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 // Nada sale del equipo, tampoco lo que Chromium busca por su cuenta, como diccionarios: ningún nombre de internet se resuelve

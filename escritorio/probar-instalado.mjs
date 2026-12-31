@@ -18,5 +18,5 @@ const hasta = async (que, f) => { for (let i = 0; i < 120; i++) { if (f()) retur
 let proceso; if (MAC) execFileSync("open", ["-a", programa, archivo]); else proceso = spawn(programa, [...(process.platform === "linux" ? ["--no-sandbox"] : []), archivo], { stdio: "ignore" });
 await hasta("abrir el archivo", () => leer("trabajo/compas.trabajo.json")?.estudio?.nombre === estudio.nombre);
 await hasta("recordar el archivo", () => leer("programa.json")?.recientes.some((r) => r.normalize("NFC").endsWith("Mi estudio ñ.compas")));
-if (MAC) execFileSync("osascript", ["-e", 'quit app "Compás"']); else proceso.kill();
+if (MAC) execFileSync("osascript", ["-e", 'quit app id "pe.compas.app"']); else proceso.kill();
 console.log("El programa empaquetado abrió el archivo y lo guardó en el equipo");
