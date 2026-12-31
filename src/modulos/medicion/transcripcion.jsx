@@ -4,7 +4,7 @@ import { MEDICIONES, identificacion, nombreMedicion, nombreSeccion, nombreVariab
 import { juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../dominio/medicion/reglas.js";
 import { enUso, nombreRepeticion, resumenEnTexto } from "../../dominio/medicion/repeticiones.js";
-import { conTablas, vecesEn, avisoDe, blancosDe, crearTranscripcion, guardarRegistro, porResponder, quitarRegistro, registroDe } from "../../dominio/medicion/transcripcion.js";
+import { conTablas, vecesEn, avisoDe, blancosDe, crearTranscripcion, guardarRegistro, porResponder, quitarRegistro, registroDe, tablasDe } from "../../dominio/medicion/transcripcion.js";
 import { bloques } from "../../dominio/medicion/xlsform.js";
 import { clave, limpio } from "../../dominio/util.js";
 import { useSesion } from "../../estado/sesion.js";
@@ -39,7 +39,7 @@ export function Transcripcion({ e, f, ir }) {
     cambiarEstudio((s) => guardarRegistro(s, s.fuentes.find((x) => x.id === f.id), { respuestas: t.respuestas, repetidas, enBlanco, documento: t.documento || docs[cual]?.nombre || "", persona, fecha: hoyIso(), fila }), `${limpio(r[id.id])} ${fila === null ? "registrado" : "corregido"}`);
     poner(VACIO); if (fila === null && cual < docs.length - 1) elegir(cual + 1); primero(); form.current?.scrollIntoView?.({ block: "nearest" });
   };
-  const editar = (i) => { poner({ respuestas: Object.fromEntries(Object.entries(f.filas[i]).filter(([, x]) => x !== "")), enBlanco: blancosDe(e, f, i), documento: f.transcripcion?.[i]?.documento ?? "", repetidas: f.transcripcion?.[i]?.repetidas ?? {}, fila: i }); primero(); };
+  const editar = (i) => { poner({ respuestas: Object.fromEntries(Object.entries(f.filas[i]).filter(([k, x]) => x !== "" && !k.startsWith("rep:"))), enBlanco: blancosDe(e, f, i), documento: f.transcripcion?.[i]?.documento ?? "", repetidas: tablasDe(e, f.filas[i]), fila: i }); primero(); };
   const quitar = (i) => { cambiarEstudio((s) => quitarRegistro(s, s.fuentes.find((x) => x.id === f.id), i), `${limpio(f.filas[i][id.id]) || "Registro"} retirado`); if (fila !== null) poner(VACIO); };
   const abrir = (l) => { const n = [...l].map((a) => ({ nombre: a.name, url: URL.createObjectURL(a), imagen: a.type.startsWith("image/") })); ponerDocs([...docs, ...n]); if (!docs.length) elegir(0); };
   const actuales = useRef(docs); actuales.current = docs;

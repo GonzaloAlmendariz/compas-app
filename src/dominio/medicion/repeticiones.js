@@ -16,6 +16,8 @@ export const repeticionDe = (e, id) => repeticionesDe(e).find((r) => r.id === id
 export const nombreRepeticion = (r) => limpio(r.uno) || "elemento";
 /** Las preguntas de adentro como si fueran un estudio: así sirven las mismas condiciones y la misma forma de editarlas. */
 export const interior = (r) => ({ variables: r.preguntas, indicadores: [], fuentes: [], fijada: null });
+/** Dónde guarda la fila de una fuente lo que contestó cada uno: fila["rep:id"] = [{ [pregunta]: lo que llegó }]. */
+export const claveTabla = (r) => `rep:${r.id}`;
 export const resumenesDe = (e, id) => e.variables.filter((v) => v.resume?.grupo === id);
 /** Preguntas de adentro que usa algún resumen de la lista. */
 export const usadasEn = (r, resumenes) => { const u = new Set(resumenes.filter((v) => v.resume?.grupo === r.id).flatMap((v) => (v.resume.que === "suma" ? [v.resume.de] : v.resume.si.map((c) => c.v)))); return r.preguntas.filter((p) => u.has(p.id)); };
@@ -52,8 +54,8 @@ export function preguntaNueva(e, clase, nombre = "") {
 /** El nombre en Kobo de una pregunta de adentro, la primera vez que se le pone nombre. */
 export function nombrarPregunta(e, r, id) {
   const p = r.preguntas.find((x) => x.id === id); if (!limpio(p.nombre) || !/^dato(_\d+)?$/.test(id)) return e;
-  const k = idDesde(p.nombre, usados(e)), nuevo = /^[a-z_]/.test(k) ? k : idDesde(`p ${p.nombre}`, usados(e)), n = (x) => (x === id ? nuevo : x);
-  return { ...e, repeticiones: repeticionesDe(e).map((x) => (x.id === r.id ? { ...x, preguntas: x.preguntas.map((y) => ({ ...y, id: n(y.id) })) } : x)),
+  const k = idDesde(p.nombre, usados(e)), nuevo = /^[a-z_]/.test(k) ? k : idDesde(`p ${p.nombre}`, usados(e)), n = (x) => (x === id ? nuevo : x), t = claveTabla(r), llave = (f) => (!f[t] ? f : { ...f, [t]: f[t].map((y) => Object.fromEntries(Object.entries(y).map(([q, x]) => [n(q), x]))) });
+  return { ...e, fuentes: e.fuentes.map((f) => (f.filas.some((x) => x[t]) ? { ...f, filas: f.filas.map(llave) } : f)), repeticiones: repeticionesDe(e).map((x) => (x.id === r.id ? { ...x, preguntas: x.preguntas.map((y) => ({ ...y, id: n(y.id) })) } : x)),
     variables: e.variables.map((v) => (v.resume?.grupo === r.id ? { ...v, resume: { ...v.resume, ...(v.resume.de && { de: n(v.resume.de) }), ...(v.resume.si && { si: v.resume.si.map((c) => ({ ...c, v: n(c.v) })) }) } } : v)) };
 }
 /** Aplica a las preguntas de adentro un cambio pensado para variables, y lleva a los resúmenes lo que cambie en sus condiciones. */

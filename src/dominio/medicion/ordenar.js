@@ -8,9 +8,11 @@
 // 5. Una persona puede corregir una celda aunque su valor esté en el estándar. La corrección vale solo para ese registro.
 // 6. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
 // 7. Si dos fuentes traen preguntas distintas del mismo caso, el registro que se usa toma de la otra las que la suya no trae.
+// 9. Un resumen se calcula con lo que contestó cada integrante, si la fuente lo trae. Si falta una respuesta que hace falta, vale el resumen que trajo el archivo.
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { clave, limpio } from "../util.js";
 import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { claveTabla, repeticionDe, resumir } from "./repeticiones.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
 import { aportaRegistro, completos, corresponde, papel, valorDe } from "./evaluar.js";
 
@@ -105,20 +107,27 @@ export function valorDecidido(v, texto) {
   return { error: v.clase === "entero" ? `Debe ser ${reglaNumero(v)}` : "El código no tiene el formato del estándar" };
 }
 
+/** El resumen de una fila que trae las respuestas de cada integrante. null si no se puede saber, también si no están todos. */
+export function resumenDeFila(e, v, fila, veces) {
+  const r = repeticionDe(e, v.resume.grupo), l = r && fila[claveTabla(r)];
+  return !l || l.length !== veces ? null : resumir(e, v, l.map((f) => Object.fromEntries(r.preguntas.map((p) => [p.id, leer(p, f[p.id] ?? "").valor]))));
+}
+
 /**
  * @returns { registros, grupos: Map(clave de grupo → registros), lecturas: Map(clave → lectura) }
  * registro = { id, fuente, fila, medicion, codigo, grupo, valores: { [variable]: valor | null }, crudo, repetido, conflicto, distinto: [variable], apartado, porRevisar: [indicador], claves }
  */
 export function ordenar(e) {
   const id = identificacion(e), preguntas = preguntasDe(e), padron = new Map(e.padron.map((x) => [x.codigo, x.grupo]));
-  const registros = [], lecturas = new Map(), memoria = new Map();
+  const registros = [], lecturas = new Map(), memoria = new Map(), enOrden = [...preguntas.filter((v) => !v.resume), ...preguntas.filter((v) => v.resume)]; // un resumen necesita saber cuántos son
   for (const f of e.fuentes) f.filas.forEach((crudo, fila) => {
     const r = { id: `${f.id}:${fila}`, fuente: f, fila, medicion: f.medicion, crudo, valores: {}, claves: {}, repetido: false, conflicto: false, apartado: false };
-    for (const v of preguntas) {
+    for (const v of enOrden) {
+      if (v.resume) { const x = resumenDeFila(e, v, crudo, r.valores[repeticionDe(e, v.resume.grupo)?.veces]); if (x !== null) r.crudo = { ...r.crudo, [v.id]: x }; }
       if (corregir(e, v, r, lecturas)) continue;
       const fijo = f.fijos?.[v.id];
       if (fijo !== undefined && !f.columnas[v.id]) { r.valores[v.id] = valido(v, fijo) ? fijo : null; continue; } // lo indicó quien cargó la fuente
-      const c = crudo[v.id], m = `${v.id}|${typeof c}|${c}`;
+      const c = r.crudo[v.id], m = `${v.id}|${typeof c}|${c}`;
       let l = memoria.get(m);
       if (!l) memoria.set(m, (l = leer(v, c)));
       if (!l.falta) { r.valores[v.id] = l.valor; continue; }

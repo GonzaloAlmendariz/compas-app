@@ -1,0 +1,44 @@
+// Una hoja con una fila por integrante: se une a sus registros y calcula los resúmenes.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { armarFuente, emparejar, faltaParaCargar } from "../src/datos/fuentes.js";
+import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repartirTabla, tablaPropia } from "../src/datos/integrantes.js";
+import { actualizarFuente } from "../src/dominio/medicion/actualizar.js";
+import { identificacion } from "../src/dominio/medicion/estandar.js";
+import { conModelo } from "../src/dominio/medicion/modelos.js";
+import { ordenar } from "../src/dominio/medicion/ordenar.js";
+import { enUso } from "../src/dominio/medicion/repeticiones.js";
+import { estudioInicial } from "../src/ejemplo/estudio.js";
+
+const vacio = { ...estudioInicial("x"), nombre: "Prueba", uno: "hogar", varios: "hogares", indicadores: [] }, e = { ...vacio, ...conModelo(vacio, "integrantes").cambio }, cod = identificacion(e).id, [r] = enUso(e);
+const elegir = (hoja) => Object.fromEntries(Object.entries(emparejar(e, hoja)).map(([v, x]) => [v, x.columna]));
+const valores = (y) => ordenar(y).registros.map((x) => [x.codigo, x.valores.integrantes_hogar, x.valores.ninos_edad, x.valores.ninos_asisten]);
+const cargar = (hoja, tablas, columnas) => armarFuente(e, { hoja, columnas, tablas, nombre: "Hogares", archivo: "x.xlsx", medicion: "base", pregunta: "igual" });
+
+test("integrantes: la segunda hoja de Kobo se une por su índice y calcula los resúmenes", () => {
+  const hogares = { nombre: "Encuesta", filas: [[cod, "integrantes_hogar", "_index"], ["1", 3, 1], ["2", 2, 2], ["3", 2, 3]] };
+  // Hogar 1: 8 que asiste, 12 que no, 40. Hogar 2: 7 que asiste y uno sin edad. Hogar 3: dijo dos personas y llegó una
+  const gente = { nombre: "integrantes", filas: [["integrantes/edad", "integrantes/asiste", "_index", "_parent_table_name", "_parent_index"], [8, "Sí", 1, "Encuesta", 1], [12, "no", 2, "Encuesta", 1], [40, "no", 3, "Encuesta", 1], [7, "sí", 4, "Encuesta", 2], ["", "no", 5, "Encuesta", 2], [9, "si", 6, "Encuesta", 3], [9, "si", 7, "Encuesta", 8]] };
+  const columnas = elegir(hogares), t = proponerTablas(e, [hogares, gente], 0, hogares, columnas[cod])[r.id];
+  assert.deepEqual(t, { iHoja: 1, fila: 0, une: 4, columnas: { edad: 0, asiste: 1 } });
+  const u = repartirTabla(e, r, { ...t, hija: gente }, hogares, columnas[cod]); assert.deepEqual([u.unidas, u.sueltas, u.dudas.length], [6, 1, 0]);
+  const y = { ...e, fuentes: [cargar(hogares, [u], columnas)] }; assert.deepEqual(valores(y), [["001", 3, 2, 1], ["002", 2, null, 1], ["003", 2, null, null]]);
+});
+test("integrantes: fuera de Kobo se une por el código, y si nadie dice cuántos son se cuentan las filas", () => {
+  const hogares = { nombre: "Hogares", filas: [[cod], ["1"], ["2"]] }, gente = { nombre: "Personas", filas: [["Hogar", "Edad", "Asiste a la escuela"], ["1", 8, "Sí"], ["1", 30, "No"], ["2", 10, "a veces"]] };
+  const columnas = elegir(hogares), t = proponerTablas(e, [hogares, gente], 0, hogares, columnas[cod])[r.id]; assert.equal(t.une, 0);
+  const u = repartirTabla(e, r, { ...t, hija: gente }, hogares, columnas[cod]); assert.deepEqual(u.dudas.map((d) => [d.pregunta.id, d.texto, d.n]), [["asiste", "a veces", 1]]);
+  assert.deepEqual(columnasDeTablas(e, [u], columnas), { integrantes_hogar: 'Filas de "Personas"', ninos_edad: 'Calculado con "Personas", Niños de 6 a 16 años', ninos_asisten: 'Calculado con "Personas", Niños que asisten' });
+  assert.deepEqual(valores({ ...e, fuentes: [cargar(hogares, [u], columnas)] }), [["001", 2, 1, 1], ["002", 1, 1, null]]);
+  assert.match(faltaEnTabla(r, { columnas: {} }), /^Falta la columna que une/); assert.match(faltaEnTabla(r, { une: 0, columnas: { edad: 1 } }), /Asiste/);
+  assert.match(faltaParaCargar(e, columnas, "x"), /^Falta la columna/);
+});
+test("integrantes: una sola hoja con una fila por integrante se junta por el código", () => {
+  const hoja = { nombre: "Lista", filas: [[cod, "Región", "Edad", "Asiste a la escuela"], ["1", "Norte", 8, "Sí"], ["1", "norte", 30, "No"], ["2", "Sur", 10, "Sí"], ["2", "Norte", 11, "No"]] }, columna = elegir(hoja)[cod], t = tablaPropia(e, hoja, columna)[r.id];
+  assert.deepEqual(t, { une: columna, columnas: { edad: 2, asiste: 3 } }); assert.deepEqual(tablaPropia(e, { ...hoja, filas: [hoja.filas[0], hoja.filas[1], hoja.filas[3]] }, columna), {}); // sin códigos repetidos cada fila es un registro
+  const junta = juntarPorCodigo(e, hoja, columna); assert.deepEqual(junta.filas.slice(1).map((f) => f.slice(0, 2)), [["1", "Norte"], ["2", "Sur / Norte"]]); // lo que se contradice queda a la vista
+  const u = repartirTabla(e, r, { ...t, hija: hoja }, junta, columna), f = cargar(junta, [u], { [cod]: columna }); assert.deepEqual(valores({ ...e, fuentes: [f] }), [["001", 2, 1, 1], ["002", 2, 2, 1]]);
+  // Al actualizar, un integrante que cambia cuenta como cambio del registro
+  const otra = { ...hoja, filas: hoja.filas.map((x, i) => (i === 1 ? ["1", "Norte", 8, "No"] : x)) }, j2 = juntarPorCodigo(e, otra, columna), nueva = cargar(j2, [repartirTabla(e, r, { ...t, hija: otra }, j2, columna)], { [cod]: columna });
+  const y = { ...e, fuentes: [f] }, a = actualizarFuente(y, f, nueva); assert.deepEqual([a.resumen.cambiadas, a.resumen.iguales], [1, 1]); assert.deepEqual(valores({ ...y, fuentes: a.fuentes })[0], ["001", 2, 1, 0]);
+});
