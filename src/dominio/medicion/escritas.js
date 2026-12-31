@@ -24,8 +24,14 @@ export function columnasEscritas(e, cab, ocupadas = new Set()) {
   return out;
 }
 
-/** Lo que escribió un registro. Si su fuente no trae la pregunta, lo de la fuente con que se completa. */
-export function escrito(r, id) { for (const o of [r, ...Object.values(r.aportes ?? {})]) { const t = limpio(o.crudo[celdaEscrita(id)]); if (t) return t; } return ""; }
+/** Quita del estudio las respuestas de una pregunta: al retirarla o al dejar de guardarlas no queda nada escrito. Devuelve el cambio. */
+export const sinEscritas = (e, id) => ({ fuentes: e.fuentes.map((f) => { if (!f.escritas?.[id]) return f; const { [id]: _, ...escritas } = f.escritas; return { ...f, escritas, filas: f.filas.map((x) => { const { [celdaEscrita(id)]: __, ...y } = x; return y; }) }; }) });
+
+const laTrae = (r, id) => Boolean(r.fuente.escritas?.[id]);
+/** El registro del que sale una respuesta abierta: el mismo o, si su fuente no trae la pregunta, el de otra fuente con el mismo código en la misma medición. Un repetido de su propia fuente no la presta. */
+const deDonde = (orden, r, id) => (laTrae(r, id) ? r : (r.codigo && (orden.grupos.get(`${r.medicion}|${r.codigo}`) ?? []).find((o) => o !== r && o.fuente !== r.fuente && laTrae(o, id))) || null);
+/** Lo que escribió un registro, o "". */
+export const escrito = (orden, r, id) => limpio(deDonde(orden, r, id)?.crudo[celdaEscrita(id)]);
 
 /**
  * @param opciones filtro: { id, nombre } un cruce y una de sus categorías
@@ -33,17 +39,17 @@ export function escrito(r, id) { for (const o of [r, ...Object.values(r.aportes 
  */
 export function respuestasEscritas(e, orden, m, { filtro = null } = {}) {
   const l = escritasDe(e); if (!l.length) return [];
-  const quitar = retirador(e, orden, null), vivos = orden.registros.filter((r) => r.medicion === m && !r.apartado && (!filtro || categoria(e, r, filtro.id) === filtro.nombre)), fuentes = e.fuentes.filter((f) => f.medicion === m && !f.transcripcion), laTrae = (f, c) => Boolean(f.escritas?.[c.id]);
+  const quitar = retirador(e, orden, null), vivos = orden.registros.filter((r) => r.medicion === m && !r.apartado && (!filtro || categoria(e, r, filtro.id) === filtro.nombre)), fuentes = e.fuentes.filter((f) => f.medicion === m && !f.transcripcion);
   return l.map((c) => {
-    const textos = vivos.map((r) => ({ id: r.id, codigo: r.codigo ?? "", crudo: escrito(r, c.id) })).filter((x) => x.crudo).map(({ crudo, ...x }) => ({ ...x, texto: quitar(crudo), cambia: quitar(crudo) !== crudo }));
-    return { c, pregunta: limpio(c.pregunta) || "Respuesta abierta", registros: vivos.filter((r) => [r, ...Object.values(r.aportes ?? {})].some((o) => laTrae(o.fuente, c))).length, con: textos.length, textos: textos.map(({ cambia, ...x }) => x), retirados: textos.filter((x) => x.cambia).length, faltan: fuentes.filter((f) => !laTrae(f, c)).map((f) => f.nombre) };
+    const textos = vivos.map((r) => ({ id: r.id, codigo: r.codigo ?? "", crudo: escrito(orden, r, c.id) })).filter((x) => x.crudo).map(({ crudo, ...x }) => ({ ...x, texto: quitar(crudo), cambia: quitar(crudo) !== crudo }));
+    return { c, pregunta: limpio(c.pregunta) || "Respuesta abierta", registros: vivos.filter((r) => deDonde(orden, r, c.id)).length, con: textos.length, textos: textos.map(({ cambia, ...x }) => x), retirados: textos.filter((x) => x.cambia).length, faltan: fuentes.filter((f) => !f.escritas?.[c.id]).map((f) => f.nombre) };
   });
 }
 /** Las que contienen todas las palabras buscadas, sin distinguir tildes ni mayúsculas. */
 export const buscarEscritas = (textos, que) => { const l = clave(que).split(" ").filter(Boolean); return l.length ? textos.filter((x) => { const t = clave(x.texto); return l.every((p) => t.includes(p)); }) : textos; };
 
 /** Hoja del expediente, o null. filas: registros en el orden de la hoja base. codigo: cómo se escribe su caso. T: retira los datos personales. */
-export function hojaDeEscritas(e, filas, codigo, medicion, T) {
-  const l = escritasDe(e).flatMap((c) => filas.filter((r) => !r.apartado).map((r) => [codigo(r), medicion(r), limpio(c.pregunta), T(escrito(r, c.id))])).filter((x) => x[3]);
+export function hojaDeEscritas(e, orden, filas, codigo, medicion, T) {
+  const l = escritasDe(e).flatMap((c) => filas.filter((r) => !r.apartado).map((r) => [codigo(r), medicion(r), limpio(c.pregunta), T(escrito(orden, r, c.id))])).filter((x) => x[3]);
   return l.length ? { nombre: "respuestas_abiertas", anchos: [14, 16, 50, 100], filas: [["caso", "medicion", "pregunta", "respuesta"], ...l] } : null;
 }

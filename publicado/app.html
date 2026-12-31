@@ -22202,7 +22202,7 @@ p > .boton--enlace { min-height: 24px; }
       }
     };
     for (const f of e3.fuentes) mirar(f.nombre, "Nombre de la fuente");
-    for (const c of escritasDe(e3)) for (const r2 of orden.registros) if (!r2.apartado) mirar(escrito(r2, c.id), `Respuesta abierta: ${limpio(c.pregunta)}`);
+    for (const c of escritasDe(e3)) for (const r2 of orden.registros) if (!r2.apartado) mirar(escrito(orden, r2, c.id), `Respuesta abierta: ${limpio(c.pregunta)}`);
     for (const r2 of orden.registros) for (const v of preguntasDe(e3)) if (v !== id && r2.crudo[v.id] !== void 0 && leer2(v, r2.crudo[v.id]).falta) mirar(r2.crudo[v.id], `Valor original de ${nombreVariable(v).toLowerCase()}`);
     for (const l of orden.lecturas.values()) if (l.decision && !(l.variable === id && sinCodigos)) mirar(l.decision.motivo, "Motivo de una decisión");
     for (const { orden: o3 } of ordenadas(e3)) for (const l of o3.lecturas.values()) {
@@ -22252,20 +22252,24 @@ p > .boton--enlace { min-height: 24px; }
     for (const [j, c] of columnasDeControl(e3, cab)) if (seGuarda(c) && !out.has(c.id) && !ocupadas.has(j)) out.set(c.id, j);
     return out;
   }
-  function escrito(r2, id) {
-    for (const o3 of [r2, ...Object.values(r2.aportes ?? {})]) {
-      const t = limpio(o3.crudo[celdaEscrita(id)]);
-      if (t) return t;
-    }
-    return "";
-  }
+  var sinEscritas = (e3, id) => ({ fuentes: e3.fuentes.map((f) => {
+    if (!f.escritas?.[id]) return f;
+    const { [id]: _, ...escritas } = f.escritas;
+    return { ...f, escritas, filas: f.filas.map((x2) => {
+      const { [celdaEscrita(id)]: __, ...y } = x2;
+      return y;
+    }) };
+  }) });
+  var laTrae = (r2, id) => Boolean(r2.fuente.escritas?.[id]);
+  var deDonde = (orden, r2, id) => laTrae(r2, id) ? r2 : r2.codigo && (orden.grupos.get(`${r2.medicion}|${r2.codigo}`) ?? []).find((o3) => o3 !== r2 && o3.fuente !== r2.fuente && laTrae(o3, id)) || null;
+  var escrito = (orden, r2, id) => limpio(deDonde(orden, r2, id)?.crudo[celdaEscrita(id)]);
   function respuestasEscritas(e3, orden, m, { filtro = null } = {}) {
     const l = escritasDe(e3);
     if (!l.length) return [];
-    const quitar2 = retirador(e3, orden, null), vivos = orden.registros.filter((r2) => r2.medicion === m && !r2.apartado && (!filtro || categoria(e3, r2, filtro.id) === filtro.nombre)), fuentes = e3.fuentes.filter((f) => f.medicion === m && !f.transcripcion), laTrae = (f, c) => Boolean(f.escritas?.[c.id]);
+    const quitar2 = retirador(e3, orden, null), vivos = orden.registros.filter((r2) => r2.medicion === m && !r2.apartado && (!filtro || categoria(e3, r2, filtro.id) === filtro.nombre)), fuentes = e3.fuentes.filter((f) => f.medicion === m && !f.transcripcion);
     return l.map((c) => {
-      const textos3 = vivos.map((r2) => ({ id: r2.id, codigo: r2.codigo ?? "", crudo: escrito(r2, c.id) })).filter((x2) => x2.crudo).map(({ crudo, ...x2 }) => ({ ...x2, texto: quitar2(crudo), cambia: quitar2(crudo) !== crudo }));
-      return { c, pregunta: limpio(c.pregunta) || "Respuesta abierta", registros: vivos.filter((r2) => [r2, ...Object.values(r2.aportes ?? {})].some((o3) => laTrae(o3.fuente, c))).length, con: textos3.length, textos: textos3.map(({ cambia, ...x2 }) => x2), retirados: textos3.filter((x2) => x2.cambia).length, faltan: fuentes.filter((f) => !laTrae(f, c)).map((f) => f.nombre) };
+      const textos3 = vivos.map((r2) => ({ id: r2.id, codigo: r2.codigo ?? "", crudo: escrito(orden, r2, c.id) })).filter((x2) => x2.crudo).map(({ crudo, ...x2 }) => ({ ...x2, texto: quitar2(crudo), cambia: quitar2(crudo) !== crudo }));
+      return { c, pregunta: limpio(c.pregunta) || "Respuesta abierta", registros: vivos.filter((r2) => deDonde(orden, r2, c.id)).length, con: textos3.length, textos: textos3.map(({ cambia, ...x2 }) => x2), retirados: textos3.filter((x2) => x2.cambia).length, faltan: fuentes.filter((f) => !f.escritas?.[c.id]).map((f) => f.nombre) };
     });
   }
   var buscarEscritas = (textos3, que) => {
@@ -22275,8 +22279,8 @@ p > .boton--enlace { min-height: 24px; }
       return l.every((p2) => t.includes(p2));
     }) : textos3;
   };
-  function hojaDeEscritas(e3, filas2, codigo2, medicion, T4) {
-    const l = escritasDe(e3).flatMap((c) => filas2.filter((r2) => !r2.apartado).map((r2) => [codigo2(r2), medicion(r2), limpio(c.pregunta), T4(escrito(r2, c.id))])).filter((x2) => x2[3]);
+  function hojaDeEscritas(e3, orden, filas2, codigo2, medicion, T4) {
+    const l = escritasDe(e3).flatMap((c) => filas2.filter((r2) => !r2.apartado).map((r2) => [codigo2(r2), medicion(r2), limpio(c.pregunta), T4(escrito(orden, r2, c.id))])).filter((x2) => x2[3]);
     return l.length ? { nombre: "respuestas_abiertas", anchos: [14, 16, 50, 100], filas: [["caso", "medicion", "pregunta", "respuesta"], ...l] } : null;
   }
 
@@ -26501,7 +26505,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
       const p2 = perdidos(e3, orden, a.id, b.id), deSu = (c) => codigo2(orden.registros.find((r2) => r2.codigo === c && r2.medicion === a.id && !r2.apartado));
       hojas2.push({ nombre: "perdidos", anchos: [24, 14, 14, 14, 20, 60], filas: [["Grupo", a.nombre, `Siguen en ${b.nombre.toLowerCase()}`, "Perdidos", "Porcentaje perdido", "Casos perdidos"], ...[...p2.grupos, p2.total].map((f2) => [T4(f2.nombre), f2.antes, f2.siguen, f2.codigos.length, num2(f2.tasa), f2.codigos.map(deSu).join(", ")])] });
     }
-    const escritas = hojaDeEscritas(e3, filas2, codigo2, (r2) => nombreMedicion(r2.medicion), T4);
+    const escritas = hojaDeEscritas(e3, orden, filas2, codigo2, (r2) => nombreMedicion(r2.medicion), T4);
     if (escritas) hojas2.push(escritas);
     const notas = hojaDeNotas(e3, T4);
     if (notas) hojas2.push(notas);
@@ -39349,7 +39353,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   }
   var MUESTRA = { texto: "Respuesta escrita", fecha: "día / mes / año", hora: "00:00", ubicacion: "La registra el teléfono", recorrido: "Se registra caminando", area: "Se registra caminando el contorno", foto: "Se toma con el teléfono", audio: "Se graba con el teléfono", video: "Se graba con el teléfono", archivo: "Se elige en el equipo", barras: "Se lee con la cámara", confirmacion: "Casilla de confirmación" };
   var deControl = (id, x2) => cambiarEstudio((y) => ({ control: y.control.map((z) => z.id === id ? { ...z, ...x2 } : z) }), "", `control:${id}:${Object.keys(x2)[0]}`);
-  var retirarControl = (c) => cambiarEstudio((x2) => ({ control: x2.control.filter((y) => y.id !== c.id) }), `${CONTROLES[c.clase].nombre}: retirado del formulario`);
+  var retirarControl = (c) => cambiarEstudio((x2) => ({ control: x2.control.filter((y) => y.id !== c.id), ...sinEscritas(x2, c.id) }), `${CONTROLES[c.clase].nombre}: retirado del formulario`);
   function TarjetaControl({ e: e3, c, n: num2, abierta: abierta3, compacta, elegir, acciones: a }) {
     const I = ICONO_DE_TIPO[c.clase], n4 = CONTROLES[c.clase].nombre, problema = erroresDeControl({ ...e3, control: [c] })[0], poner5 = (x2) => deControl(c.id, x2), con2 = (p2) => {
       const r2 = moverControl(e3, c.id, p2);
@@ -39411,7 +39415,10 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("p", { className: "apagado", children: c.clase === "nota" ? "Un texto que se lee. No pide respuesta." : c.clase === "texto" ? "Se lee con las palabras de cada persona. No entra en las cuentas." : "Su respuesta queda en Kobo: no se carga en la base ni entra en las cuentas." }),
       c.clase === "texto" && /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)(import_jsx_runtime61.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("label", { className: "casilla", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("input", { type: "checkbox", checked: seGuarda(c), onChange: (x2) => deControl(c.id, guardar2(c, x2.target.checked)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("input", { type: "checkbox", checked: seGuarda(c), onChange: (x2) => {
+            const si2 = x2.target.checked;
+            cambiarEstudio((y) => ({ control: y.control.map((z) => z.id === c.id ? { ...z, ...guardar2(z, si2) } : z), ...!si2 && sinEscritas(y, c.id) }), si2 ? "Las respuestas se leerán en Resultados" : "Las respuestas ya no se guardan");
+          } }),
           /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("span", { children: "Leer las respuestas en Resultados" })
         ] }),
         pideDatoPersonal(c) ? /* @__PURE__ */ (0, import_jsx_runtime61.jsx)("p", { className: "aviso aviso--medio", children: seGuarda(c) ? "Parece pedir un dato personal, y se guardará en el estudio." : "Parece pedir un dato personal. Sin marcar, la respuesta queda solo en Kobo." }) : seGuarda(c) && faltanEn(e3, c) > 0 && /* @__PURE__ */ (0, import_jsx_runtime61.jsxs)("p", { className: "apagado", children: [
@@ -45572,7 +45579,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         "."
       ] }),
       q.faltan.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(Boton, { tipo: "enlace", onClick: () => ir("fuentes"), children: "Actualizar en Fuentes" }),
-      q.textos.length > PRIMERAS && /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)("label", { className: "buscar", children: [
+      (q.textos.length > PRIMERAS || texto7) && /* @__PURE__ */ (0, import_jsx_runtime82.jsxs)("label", { className: "buscar", children: [
         /* @__PURE__ */ (0, import_jsx_runtime82.jsx)(Search, { size: 16, "aria-hidden": true }),
         /* @__PURE__ */ (0, import_jsx_runtime82.jsx)("input", { type: "search", "aria-label": `Buscar en ${q.pregunta}`, placeholder: "Buscar una palabra", value: texto7, onChange: (x2) => buscar3(x2.target.value) })
       ] }),

@@ -5,7 +5,7 @@ import { armarFuente } from "../src/datos/fuentes.js";
 import { ESTUDIO_SATISFACCION as S } from "../src/ejemplo/satisfaccion.js";
 import { actualizarFuente } from "../src/dominio/medicion/actualizar.js";
 import { expediente } from "../src/dominio/medicion/entregas.js";
-import { buscarEscritas, celdaEscrita, guardar, respuestasEscritas, seGuarda } from "../src/dominio/medicion/escritas.js";
+import { buscarEscritas, celdaEscrita, guardar, respuestasEscritas, seGuarda, sinEscritas } from "../src/dominio/medicion/escritas.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { hallazgos } from "../src/dominio/medicion/personales.js";
 import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
@@ -40,9 +40,17 @@ test("escritas: actualizar un archivo las renueva sin tocar códigos ni decision
   const f = cargar(S), e = { ...S, fuentes: [f], valores: { [`sede|${f.id}|=norte`]: { valor: "sede_norte" } } }, g = cargar(e, { hoja: { filas: hoja.filas.map((x, k) => (k === 1 ? [x[0], "Más mesas y sillas", x[2]] : x)) } }), r = actualizarFuente(e, f, g);
   assert.equal(r.fuentes[0].filas[0][celdaEscrita("mejora")], "Más mesas y sillas"); assert.deepEqual(r.fuentes[0].filas.map((x) => x.codigo), f.filas.map((x) => x.codigo)); assert.equal(r.resumen.nuevas, 0); assert.equal(r.resumen.retiradas, 0);
 });
+test("escritas: si otra fuente del mismo caso trae solo el texto, también se lee", () => {
+  const e = { ...S, variables: S.variables.map(({ auto, ...v }) => v) }, dos = (nombre, filas, columnas) => armarFuente(e, { hoja: { filas }, columnas, nombre, archivo: `${nombre}.xlsx`, medicion: M, pregunta: "igual", cargada: "2026-12-31" });
+  const x = { ...e, fuentes: [dos("a", [["codigo", "sede"], ["V1", "Sede Norte"], ["V2", "Sede Norte"]], { codigo: 0, sede: 1 }), dos("b", [["codigo", "mejora"], ["V1", "Más sillas"]], { codigo: 0 })] }, o = ordenar(x), [q] = respuestasEscritas(x, o, M);
+  assert.deepEqual(q.textos.map((t) => [t.codigo, t.texto]), [["V1", "Más sillas"]]); assert.equal(q.registros, 1); assert.equal(expediente(x, o).find((h) => h.nombre === "respuestas_abiertas").filas.length, 2);
+});
+test("escritas: al retirar la pregunta no queda nada escrito que otra pueda heredar", () => {
+  const r = sinEscritas(S, "mejora"); assert.doesNotMatch(JSON.stringify(r), /Quispe|mejora/); assert.equal(r.fuentes[0].filas.length, 47); assert.equal(r.fuentes[0].filas[1].sede, S.fuentes[0].filas[1].sede);
+});
 test("escritas: en la app se leen en Resultados y se deciden en la pregunta", async () => {
   const a = await abrirApp({ hash: "#indicador", ejemplo: "satisfaccion" }); assert.match(a.texto(".escritas"), /¿Qué se podría mejorar\?Respondieron 16 de 47 visitantes\. En 2 respuestas se retiró un dato personal/); assert.equal(a.d.querySelectorAll(".escrita__lista li").length, 6);
-  await a.pulsar("Ver las 16 respuestas"); assert.equal(a.d.querySelectorAll(".escrita__lista li").length, 16); await a.escribir(a.d.querySelector(".escrita input"), "domingos"); assert.equal(a.d.querySelectorAll(".escrita__lista li").length, 2);
+  await a.pulsar("Ver las 16 respuestas"); assert.equal(a.d.querySelectorAll(".escrita__lista li").length, 16); await a.escribir(a.d.querySelector(".escrita input"), "domingos"); assert.equal(a.d.querySelectorAll(".escrita__lista li").length, 2); await a.escribir(a.d.querySelector(".escrita input"), "tibio"); assert.match(a.texto(".escrita"), /Ninguna respuesta dice "tibio"/);
   a.w.location.hash = "#estandar-formulario"; await a.espera(60); await a.pulsar(/^¿Qué se podría mejorar/); const c = [...a.d.querySelectorAll(".detalle .casilla")].find((x) => /Leer las respuestas/.test(x.textContent)).querySelector("input"); assert.equal(c.checked, true); await a.pulsar(c);
-  a.w.location.hash = "#indicador"; await a.espera(60); assert.equal(a.d.querySelector(".escritas"), null); assert.deepEqual(a.errores, []); a.w.close();
+  a.w.location.hash = "#indicador"; await a.espera(60); assert.equal(a.d.querySelector(".escritas"), null); assert.doesNotMatch(JSON.stringify(a.trabajo().estudio.fuentes), /Quispe/); assert.deepEqual(a.errores, []); a.w.close();
 });
