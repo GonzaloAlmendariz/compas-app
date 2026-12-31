@@ -13,7 +13,7 @@ const MARCA = /^(?:\(\s*\)|\[\s*\]|[○◯◦●•·▪■□☐❑❏✓*\u201
 const TITULO = /^(?:(?:secci[oó]n|m[oó]dulo|bloque|parte|cap[ií]tulo|apartado|anexo)\s+\S+|[IVX]{1,4}\s*[.)\-:])/i, TITULO_SIN = /^(?:(?:secci[oó]n|m[oó]dulo|bloque|parte|cap[ií]tulo|apartado|anexo)\s+[\dIVXA-Z]{1,4}\s*[.):\-–]*\s*|[IVX]{1,4}\s*[.)\-:]+\s*)/i;
 const INDICA = /^\(?\s*(?:encuestador|entrevistador|lea\b|leer\b|marque|marca\b|marcar|seleccione|elija|respuesta\s+(?:única|unica|múltiple|multiple)|anote|registre|escriba|nota\s*:|instrucci|puede\s+(?:marcar|elegir)|una\s+sola)/i;
 const VARIAS = /respuesta\s+m[uú]ltiple|todas?\s+las\s+que|m[aá]s\s+de\s+una|varias\s+(?:respuestas|opciones)|marque\s+tod|seleccione\s+tod/i;
-const HUECO = /(?:\|?(?:_{2,}\|?)+|\|(?:\s*\|)+|\.{4,}|…{2,})/g, CASILLAS = /(?:\|_{2,}){1,12}\|/;
+const HUECO = /(?:(?:\|\s?_\s?)+\||\|?(?:_{2,}\|?)+|\|(?:\s*\|)+|\.{4,}|…{2,})/g, CASILLAS = /(?:\|\s?_+\s?){1,12}\|/;
 const DE_FECHA = /_\|?\s*[\/-]\s*\|?_+[_|\s]*[\/-]\s*\|?_|\bdd?\s*\/\s*mm?\s*\/\s*(?:aa|yy)/i; // un espacio para día, mes y año
 const SALTO = /\s*[(\[]?\s*(?:→|➔|⇒|►|[-–—=]+>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:a|en|con)?\s*(?:la\s+)?(?:pregunta|preg\.?|p\.?)?\s*(\d{1,3}(?:\.\d{1,2})?)\s*[)\]]?\s*\.?$/i;
 /** "pase a la sección III", "vaya al módulo 4" o "pase a la siguiente sección". */
@@ -59,7 +59,7 @@ export function lineasDeTexto(texto) {
 
 /** Respuestas en una misma línea: "( ) Sí ( ) No", "a) Sí b) No", "Sí ..... 1 No ..... 2" o "Sí / No". Lista vacía si no las hay. */
 function enLinea(t) {
-  const conCodigo = [...t.matchAll(/([^\d.…_][^.…_]*?)\s*(?:\.{2,}|…+|_{2,})\s*\(?\d{1,2}\)?(?=\s|$)/g)]; if (conCodigo.length > 1) return conCodigo.map((m) => limpio(m[1]));
+  const conCodigo = [...t.matchAll(/([^\d.…_][^.…_]*?)\s*(?:\.{2,}|…+|_{2,})\s*\(?(?:\d{1,2}|[A-Z])\)?(?=\s|$)/g)]; if (conCodigo.length > 1) return conCodigo.map((m) => limpio(m[1]));
   if ((t.match(MARCAS) ?? []).length > 1 && t.search(MARCAS) === 0) return t.split(MARCAS).map(limpio).filter(Boolean);
   const seguidos = conNumero(t); if (seguidos.length) return seguidos;
   if (/(?:\(\s*\)|\[\s*\]|[○□☐])$/.test(t)) { const p = t.split(/\(\s*\)|\[\s*\]|[○□☐]/).map(limpio).filter(Boolean); if (p.length > 1) return p; }
@@ -68,27 +68,30 @@ function enLinea(t) {
   const p = t.split(/\s*\/\s*/).map(limpio); return p.length > 1 && p.map((x) => limpio(x.replace(A_SECCION, "").replace(SALTO, "").replace(TERMINA, ""))).every((x) => x && palabras(x) <= 4 && !/[¿?]/.test(x)) && !/\d\s*\/\s*\d/.test(t) ? p : [];
 }
 const siNo = (t) => { const x = limpio(t); return /^s[ií]$/i.test(x) ? "Sí" : /^no$/i.test(x) ? "No" : x; };
+const COD_FINAL = /\s*(?:\.{2,}|…+|_{2,})\s*\(?(\d{1,3}|[A-Z])\)?$/, minusculas = (t) => (t === t.toUpperCase() && /\p{Lu}{3}/u.test(t) ? t.charAt(0) + t.slice(1).toLowerCase() : t);
 /** { rotulo, especifica, salta } de una respuesta. salta: número de la pregunta a la que se pasa, o "sección iii". */
 function opcionDe(t) {
-  const s = A_SECCION.exec(t), f = TERMINA.exec(t), m = (s && Object.assign(s, { 1: `sección ${(s[2] ?? "siguiente").toLowerCase()}` })) ?? SALTO.exec(t) ?? (f?.index ? Object.assign(f, { 1: "999" }) : null), sin = limpio((m ? t.slice(0, m.index) : t).replace(/\s*(?:[-–—=]+>|[→➔⇒►])\s*$/, "").replace(/\s*(?:\(\s*\)|\[\s*\]|[○□☐])$/, "").replace(/\s*(?:\.{2,}|…+|_{2,})\s*\(?\d{1,3}\)?$/, "")), otro = /^(otr[oa]s?(?:\s+\p{L}+)?)\s*(?:[(:,.]|_{2,}|¿|especif).*$/iu.exec(sin);
+  const s = A_SECCION.exec(t), f = TERMINA.exec(t), m = (s && Object.assign(s, { 1: `sección ${(s[2] ?? "siguiente").toLowerCase()}` })) ?? SALTO.exec(t) ?? (f?.index ? Object.assign(f, { 1: "999" }) : null), sin = limpio((m ? t.slice(0, m.index) : t).replace(/\s*(?:[-–—=]+>|[→➔⇒►])\s*$/, "").replace(/\s*(?:\(\s*\)|\[\s*\]|[○□☐])$/, "").replace(COD_FINAL, "")), otro = /^(otr[oa]s?(?:\s+\p{L}+)?)\s*(?:[(:,.]|_{2,}|¿|especif).*$/iu.exec(sin);
   const rotulo = siNo((otro ? otro[1] : sin).replace(HUECO, " ").replace(/\(no se combina\)/i, "").replace(/[\s:;,.]+$/, "")); return { rotulo, ...((otro || /^otr[oa]s?$/i.test(rotulo)) && { especifica: true }), ...(/\(no se combina\)/i.test(t) && { sola: true }), ...(m && { salta: m[1] }) };
 }
 const vacia = (cs) => cs.every((l) => !l.t.replace(HUECO, "").replace(/^[\s○◯□☐()[\]\d.]*$/, ""));
+const DE_CABECERA = /^(?:n[.°º]*|#|n[uú]m(?:ero)?\.?|preguntas?(?:\s+y\s+filtros?)?|respuestas?|categor[ií]as?(?:\s+(?:y\s+c[oó]digos?|de\s+respuesta))?|c[oó]digos?|alternativas?|opciones|pas[ea]r?(?:\s+a)?|saltos?|ir\s+a|filtros?|instrucciones|observaciones)\.?:?$/i;
+const SOLO_SALTO = /^(?:(?:si\s+)?"?(\d{1,2}|[a-z]|s[ií]|no)"?\s*[:.,)]?\s*)?((?:→|➔|⇒|►|[-–—=]+>|pas[ea]r?\b|ir\b|salt[ea]\b|fin\b).*)$/i;
 /** Una tabla con las respuestas en la primera fila y una pregunta por fila. { opciones, filas: [texto] } o null */
 function matriz(t) {
   const texto = (c) => limpio(c.map((l) => l.t).join(" ")), cab = t[0].map(texto), k = cab.findIndex((x, j) => j > 0 && x && t.slice(1).every((f) => !f[j] || vacia(f[j]))), ops = k > 0 ? cab.slice(k) : [];
   if (ops.length < 2 || !ops.every((x) => x && palabras(x) <= 6 && !/[¿?]/.test(x)) || !t.slice(1).every((f) => f.slice(k).every(vacia))) return null;
   const filas = t.slice(1).map((f) => f.slice(0, k).map(texto).filter(Boolean)).filter((f) => f.length).map((f) => (f.length > 1 && /^\(?\w{1,4}[.)]?$/.test(f[0]) ? `${f[0].replace(/[().]/g, "")}. ${f.slice(1).join(" ")}` : f.join(" ")));
-  return filas.length && filas.every((x) => palabras(x) > 1 || /[a-z]{4}/i.test(x)) ? { opciones: ops, filas } : null;
+  return filas.length && filas.every((x) => palabras(x) > 1 || /[a-z]{4}/i.test(x)) ? { opciones: ops, filas, tronco: cab.slice(0, k).filter((x) => /\?/.test(x) || palabras(x) > 3).join(" ") } : null;
 }
 
 /** @param lineas [{ t, titulo, lista } | { tabla: [[celda]] }], de lineasDeTexto o de leerDocx */
 export function leerCuestionario(lineas) {
   const conEstilo = lineas.some((l) => l.titulo || TITULO.test(limpio(l.t)));
-  const cuadros = [], preguntas = [], secciones = [], omitidas = []; let q = null, seccion = null, tras = false, estilo = "", titulo = "", porCada = "";
+  const cuadros = [], preguntas = [], secciones = [], omitidas = []; let enCelda = false, q = null, seccion = null, tras = false, estilo = "", titulo = "", porCada = "";
   const abrir = (t, n, mas = {}) => { q = { n, texto: t, opciones: [], ayudas: [], avisos: [], condiciones: [], varias: false, seccion, ...mas }; preguntas.push(q); return q; };
   const conTitulo = (t) => { const nombre = limpio(t.replace(TITULO_SIN, "").replace(/[\s:.]+$/, "")) || limpio(t); seccion = { id: idDesde(nombre, secciones.map((s) => s.id)), nombre: nombre === nombre.toUpperCase() ? nombre.charAt(0) + nombre.slice(1).toLowerCase() : nombre, si: null, condiciones: [], marca: (/^(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+([ivx]+|\d{1,2}|[a-z])(?!\p{L})/iu.exec(limpio(t)) ?? /^([ivx]+|\d{1,2}|[a-z])\s*[.:)-]/i.exec(limpio(t)))?.[1].toLowerCase() ?? null }; secciones.push(seccion); q = null; };
-  const anadir = (t, marca = "") => { const o = opcionDe(t); if (o.rotulo && !q.opciones.some((x) => clave(x.rotulo) === clave(o.rotulo))) q.opciones.push(o); if (q.opciones.length === 1) estilo = marca; };
+  const anadir = (t, marca = "", entero = "") => { const o = opcionDe(t), c = COD_FINAL.exec(t)?.[1] ?? /^\(?(\d{1,2}|[a-zA-Z])\s?[.)=]/.exec(entero)?.[1]; if (c) o.codigo = c.toUpperCase(); if (o.rotulo && !q.opciones.some((x) => clave(x.rotulo) === clave(o.rotulo))) q.opciones.push(o); if (q.opciones.length === 1) estilo = marca; };
   /** Separa del texto de la pregunta sus respuestas, su indicación, su salto y su espacio para escribir. */
   const preguntar = (t, n) => {
     const marca = /[?:]/.test(t) || (t.match(MARCAS) ?? []).length < 2 ? -1 : t.search(MARCAS); if (marca > 0) t = `${t.slice(0, marca)}: ${t.slice(marca).trim()}`; else { const k = /[?:]/.test(t) ? -1 : t.search(/\s1\s+\p{L}/u); if (k > 0 && conNumero(t.slice(k).trim()).length) t = `${t.slice(0, k)}: ${t.slice(k).trim()}`; } // "Sexo 1. Hombre 2. Mujer"
@@ -99,7 +102,7 @@ export function leerCuestionario(lineas) {
     if (/\)$/.test(x.texto) && VARIAS.test(x.texto)) { x.varias = true; x.texto = limpio(x.texto.replace(/\([^()]*\)$/, "")); }
   };
   const sinCodigos = (t) => { const c = (q.hueco || q.cifras || esNumero(q.texto)) && !q.opciones.length ? codigosEn(t) : null; if (!c) return t; const { queda, ...x } = c; q.sinDato = { ...q.sinDato, ...x }; return queda; };
-  const resto = (t0) => { if (CASILLAS.test(t0)) q.cifras = CASILLAS.exec(t0)[0].split("|").length - 2; const t = sinCodigos(t0); if (!t) return; if (DE_FECHA.test(t)) { q.fecha = q.hueco = true; return; } const c = CASILLAS.exec(t); if (c || (t.search(HUECO) >= 0 && palabras(limpio(t.replace(HUECO, " "))) <= 2)) { if (c) q.cifras = c[0].split("|").length - 2; q.hueco = true; const u = limpio(t.replace(HUECO, " ").replace(/\|/g, " ")); if (u && palabras(u) <= 2) q.unidad = u; return; } if (t.replace(HUECO, "").trim() === "") { q.hueco = true; return; } const s = SALTO.exec(t) ?? A_SECCION.exec(t); if (s && s.index < 3) { q.avisos.push(`Tenía un salto que no se leyó: ${t}`); return; } if (VARIAS.test(t)) q.varias = true; q.ayudas.push(t.replace(/^\((.*)\)$/, "$1")); };
+  const resto = (t0) => { if (CASILLAS.test(t0)) q.cifras = CASILLAS.exec(t0)[0].split("|").length - 2; const t = sinCodigos(t0); if (!t) return; if (DE_FECHA.test(t)) { q.fecha = q.hueco = true; return; } const c = CASILLAS.exec(t); if (c || (t.search(HUECO) >= 0 && palabras(limpio(t.replace(HUECO, " "))) <= 2)) { if (c) q.cifras = c[0].split("|").length - 2; q.hueco = true; const u = limpio(t.replace(HUECO, " ").replace(/\|/g, " ")); if (u && palabras(u) <= 2) q.unidad = u === u.toUpperCase() && /\p{L}{3}/u.test(u) ? u.toLowerCase() : u; return; } if (t.replace(HUECO, "").trim() === "") { q.hueco = true; return; } const s = SALTO.exec(t) ?? A_SECCION.exec(t); if (s && s.index < 3) { q.avisos.push(`Tenía un salto que no se leyó: ${t}`); return; } if (VARIAS.test(t)) q.varias = true; q.ayudas.push(t.replace(/^\((.*)\)$/, "$1")); };
   const leer = ({ t: crudo, titulo: esTitulo, lista }) => {
     let t = limpio(crudo); if (!t) { tras = true; return; } const antes = tras; tras = false;
     const varias = etiquetas(t); if (varias.length) { for (const x of varias) { q = null; leer({ t: x }); } return; }
@@ -112,7 +115,7 @@ export function leerCuestionario(lineas) {
     const limites = q && /^(?:\(\s*)?(?:valores?\s+)?de\s+(\d+(?:[.,]\d+)?)\s+a\s+(\d+(?:[.,]\d+)?)\s*\)?\.?$/i.exec(t); if (limites) { q.limites = limites.slice(1).map((x) => Number(x.replace(",", "."))); return; }
     if (q && !/[¿?]/.test(t) && /^\d/.test(t) && /(?:\(\s*\)|\[\s*\]|[○□☐])$/.test(t) && enLinea(t).length < 2 && !/^\d{1,2}\s?[.)]/.test(t)) { anadir(t.replace(/\s*(?:\(\s*\)|\[\s*\]|[○□☐])$/, ""), "marca"); return; }
     const n = /^\d+(?:[\s,]+\d+){2,}$/.test(t) || (q && /^\d+(?:(?:\s+(?:a|y)\s+|[-–])\d+(?!\s*[.)\d])|\s+(?:[oay]\s+m[aá]s|vez|veces|d[ií]as?|a[nñ]os?|mes(?:es)?|horas?|minutos?|personas?|hij[oa]s?|visitas?)(?!\p{L}))/iu.test(t)) ? null : NUMERO.exec(t), pregunta = /[¿?]/.test(t);
-    if (!pregunta && (esTitulo || TITULO.test(t) || (!n && !q?.sigue && /\p{Lu}{4}/u.test(t) && t === t.toUpperCase() && palabras(t) <= 10 && !MARCA.test(t)))) { if (!titulo && !preguntas.length && !TITULO.test(t) && !secciones.length && !esTitulo) { titulo = t; if (conEstilo) return; } conTitulo(t); return; }
+    if (!pregunta && (esTitulo || TITULO.test(t) || (!n && !q?.sigue && /\p{Lu}{4}/u.test(t) && t === t.toUpperCase() && palabras(t) <= 10 && !MARCA.test(t) && !COD_FINAL.test(t) && !ES_SIN_DATO.test(t) && !enCelda))) { if (!titulo && !preguntas.length && !TITULO.test(t) && !secciones.length && !esTitulo) { titulo = t; if (conEstilo) return; } conTitulo(t); return; }
     if (q && !pregunta && (INDICA.test(t) || /^\(.*\)$/.test(t)) && !(/^\(\s*\)/.test(t))) { resto(t); return; }
     if (n) {
       const texto = t.slice(n[0].length), k = Number(n[1]), forma = n[0].replace(n[1], "").trim(), cero = q?.desdeCero ? 0 : 1, sigue = q && (k === q.opciones.length + cero || (!q.opciones.length && !k) || (q.opciones.length > 1 && k > 7 && ES_SIN_DATO.test(texto))) && (!q.opciones.length || forma === estilo), otra = q?.n && (q.forma !== forma || /\./.test(q.n));
@@ -123,7 +126,7 @@ export function leerCuestionario(lineas) {
     if (pregunta && !(q && MARCA.test(t) && !/¿/.test(t))) { preguntar(t.replace(/^[a-z]\s?[.)]\s*|^[•·*-]\s+/i, ""), null); return; }
     if (q) {
       const varias = enLinea(t); if (varias.length > 1 && !q.opciones.length) { varias.forEach((o) => anadir(o, "linea")); return; }
-      if (MARCA.test(t) || lista) { anadir(t.replace(MARCA, ""), "marca"); return; }
+      if (MARCA.test(t) || lista) { anadir(t.replace(MARCA, ""), "marca", t); return; }
       if ((CASILLAS.test(t) && !/:/.test(t)) || t.replace(HUECO, "").trim() === "" || (!q.opciones.length && CUANTO.test(q.texto) && t.search(HUECO) === 0)) { resto(t); return; }
       if (!(antes && (q.opciones.length || q.hueco)) && palabras(t) <= 9 && !/[.:]$/.test(t)) { anadir(t, "suelta"); return; }
       if (!q.opciones.length && !antes) { resto(t); return; }
@@ -132,12 +135,20 @@ export function leerCuestionario(lineas) {
     const cada = /^por\s+cada\s+([\p{L} ]+?),?\s+una\s+fila/iu.exec(t); if (cada) { porCada = cada[1].toLowerCase(); return; }
     omitidas.push({ nombre: t.length > 90 ? `${t.slice(0, 88)}…` : t, motivo: "Texto que no es una pregunta" });
   };
+  /** Una celda con el salto de una respuesta: "2 → 105", o "→ 105" a la altura de la respuesta. */
+  const pasar = (t, k) => {
+    const [, c, pase] = SOLO_SALTO.exec(t), o = c ? q?.opciones.find((x) => x.codigo === c.toUpperCase() || clave(x.rotulo) === clave(c)) ?? (/^\d+$/.test(c) && !q?.opciones.some((x) => x.codigo) ? q?.opciones[Number(c) - 1] : null) : k > 0 ? q?.opciones[k] : null, s = o && opcionDe(`x ${pase}`).salta;
+    if (!s || o.salta) return q?.avisos.push(`Tenía un salto que no se leyó: ${t}`); o.salta = s; if (!c) q.avisos.push(`El salto "${t}" se leyó en la respuesta "${o.rotulo}", que está a su altura`);
+  };
   for (const l of lineas) {
     if (!l.tabla) { leer(l); continue; }
-    const m = matriz(l.tabla); if (m) { const s = q?.texto && !q.opciones.length && !q.hueco ? preguntas.pop() : null; if (s) q = null; for (const [j, f] of m.filas.entries()) { preguntar(f.replace(NUMERO, "").replace(MARCA, ""), NUMERO.exec(f)?.[1] ?? (j ? null : s?.n ?? null)); if (s) q.ayudas.unshift(s.texto); m.opciones.forEach((o) => anadir(o, "tabla")); } q = null; continue; }
+    const m = matriz(l.tabla); if (m) { const s = q?.texto && !q.opciones.length && !q.hueco ? preguntas.pop() : null; if (s) q = null; for (const [j, f] of m.filas.entries()) { preguntar(f.replace(NUMERO, "").replace(MARCA, ""), NUMERO.exec(f)?.[1] ?? (j ? null : s?.n ?? null)); if (m.tronco) q.ayudas.unshift(m.tronco); if (s) q.ayudas.unshift(s.texto); m.opciones.forEach((o) => anadir(o, "tabla")); } q = null; continue; }
     const celda = (c) => limpio(c.map((x) => x.t).join(" ")); if (l.tabla.length > 2 && l.tabla.slice(1).every((f) => f.every((c, j) => (!j && /^\d*[.)]?$/.test(celda(c))) || vacia(c))) && l.tabla[0].filter((c) => celda(c)).length > 1) { q = null; cuadros.push({ uno: porCada, antes: preguntas.length, cab: l.tabla[0].map((c) => c.filter((x) => limpio(x.t))).filter((c, j) => c.length && (j || !/^(?:n[.°º]*|#|c[oó]d(?:igo)?\.?|orden)$/i.test(celda(c)))) }); continue; }
-    for (const f of l.tabla) { let n = ""; tras = true; const celdas = f.map((c) => c.filter((x) => limpio(x.t))).filter((c) => c.length); if (celdas.length > 1 && /^\d{1,3}(\.\d{1,2})?[.)]?$/.test(limpio(celdas[0][0].t)) && celdas[0].length === 1) n = limpio(celdas.shift()[0].t).replace(/[.)]$/, "");
-      const todas = celdas.flat(), k = n ? todas.findIndex((x) => !/^\(?\s*solo\s+si/i.test(x.t)) : -1; if (k >= 0) { const [x] = todas.splice(k, 1); q = null; preguntar(limpio(x.t), n); tras = false; } for (const x of todas) leer(x); }
+    if (l.tabla[0].map(celda).filter(Boolean).every((x) => DE_CABECERA.test(x))) l.tabla.shift();
+    for (const f of l.tabla) { let n = "";
+      const pares = f.map(celda); if (pares.length % 2 === 0 && pares.every((x, k) => (k % 2 ? !x.replace(HUECO, "").trim() : /\p{L}{3}/u.test(x) && palabras(x) <= 10 && !/\?/.test(x) && x.search(HUECO) < 0))) { pares.forEach((x, k) => { if (k % 2 === 0) { q = null; preguntar(`${minusculas(x.replace(NUMERO, "").replace(/[\s:]+$/, ""))}: ____`, NUMERO.exec(x)?.[1] ?? null); } }); q = null; continue; } tras = true; const celdas = f.map((c) => c.filter((x) => limpio(x.t))).filter((c) => c.length); if (celdas.length > 1 && /^\d{1,3}(\.\d{1,2})?[.)]?$/.test(limpio(celdas[0][0].t)) && celdas[0].length === 1) n = limpio(celdas.shift()[0].t).replace(/[.)]$/, "");
+      const todas = celdas.flat(), k = n ? todas.findIndex((x) => !/^\(?\s*solo\s+si/i.test(x.t)) : -1; if (k >= 0) { const [x] = todas.splice(k, 1); q = null; preguntar(limpio(x.t), n); tras = false; }
+      const saltos = q && k >= 0 && celdas.length > 1 && celdas.at(-1).every((x) => SOLO_SALTO.test(limpio(x.t))) ? celdas.at(-1) : []; enCelda = k >= 0; for (const x of todas) if (!saltos.includes(x)) leer(x); enCelda = false; saltos.forEach((x) => pasar(limpio(x.t), f.at(-1).indexOf(x))); }
     tras = true;
   }
   return armar({ preguntas, secciones, omitidas, titulo, cuadros });
@@ -158,6 +169,7 @@ function armar({ preguntas, secciones, omitidas, titulo, cuadros = [] }) {
     const previa = /^si\s+(?:(?:la\s+respuesta|su\s+respuesta)\s+(?:es|fue)|respondi[oó]|contest[oó]|es)\s+([^,¿]+),?\s*(¿.+)$/iu.exec(q.texto); if (previa) { q.condiciones.push(`Si respondió ${previa[1].trim()}`); q.texto = previa[2].replace(/^¿(\p{Ll})/u, (x, l) => `¿${l.toUpperCase()}`); }
     const texto = limpio(q.texto), ayuda = limpio(q.ayudas.join(" ")), avisos = [...q.avisos], comun = () => ({ id: nombrar(texto, usados), nombre: "", pregunta: texto, ayuda, ...(q.seccion && { seccion: q.seccion.id }) });
     if (q.opciones.length > 1 && q.opciones.every((o) => /\D\s\d{1,2}$/.test(o.rotulo))) for (const o of q.opciones) o.rotulo = o.rotulo.replace(/\s\d{1,2}$/, ""); // el código quedó junto a la respuesta
+    if (q.opciones.every((o) => o.rotulo === o.rotulo.toUpperCase() || /^(?:Sí|No)$/.test(o.rotulo))) for (const o of q.opciones) if (!/^n\W?[sr]\W/i.test(o.rotulo)) o.rotulo = minusculas(o.rotulo);
     if (q.opciones.length === 1) { avisos.push(`Solo se reconoció una respuesta: ${q.opciones[0].rotulo}`); q.opciones = []; }
     if (!consiente && q.opciones.length === 2 && ["Sí", "No"].every((r) => q.opciones.some((o) => o.rotulo === r)) && out.length < 3 && PIDE.test(clave(texto))) { consiente = true; q.c = { id: nombrar(texto, usados), clase: "consentimiento", pregunta: texto, ayuda, obligatorio: true, opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }], avisos: [] }; continue; }
     if (q.opciones.length) {

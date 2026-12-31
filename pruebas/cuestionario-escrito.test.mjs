@@ -190,3 +190,14 @@ N°\tNombre\tFecha de nacimiento\tSexo 1=Hombre 2=Mujer${filas}`), [r] = x.repet
   const sin = leer(`1. ¿Cuántas personas viven en el hogar?\nN°\tFecha de nacimiento\tSexo 1=Hombre 2=Mujer${filas}`); assert.equal(sin.preguntas[0].variable.pregunta, "Fecha de la entrevista"); assert.equal(sin.repeticiones[0].preguntas[1].nace.hasta, sin.preguntas[0].variable.id);
   const con = leer(`1. ¿Cuántas personas viven en el hogar?\nN°\tFecha de nacimiento\tEdad${filas}`); assert.equal(con.preguntas.length, 1); assert.deepEqual(con.repeticiones[0].preguntas.map((p) => p.pregunta), ["Edad"]);
 });
+
+test("cuestionario en tabla de Word: número, pregunta, respuesta y \"pase a\", con todo en mayúsculas", () => {
+  const T = (...f) => ({ tabla: f.map((r) => r.map((c) => c.split("\n").map((t) => ({ t })))) }), x = leerCuestionario([{ t: "CUESTIONARIO DE VIVIENDA" }, T(["DEPARTAMENTO", ""], ["CENTRO POBLADO", "______"]), { t: "SECCIÓN 1. AGUA" },
+    T(["N°", "PREGUNTAS Y FILTROS", "CATEGORÍAS Y CÓDIGOS", "PASE A"], ["101", "¿De dónde viene el agua?", "RED PÚBLICA ........ 1\nPOZO ........ 2\nOTRO (ESPECIFIQUE) ____ 6", "1 → 103"], ["102", "¿Cuántos minutos demora?", "MINUTOS |_|_|_|\nNO SABE ...... 998", ""],
+      ["103", "¿Trata el agua?", "SÍ ........ 1\nNO ........ 2", "\n→ 105"], ["104", "¿Cómo la trata?\nMARQUE TODAS LAS QUE MENCIONE", "LA HIERVE ... A\nUSA CLORO ... B\nOTRO ... X", ""], ["105", "¿Faltó el agua?", "SÍ\nNO\nNO SABE", "→ 201"]),
+    { t: "SECCIÓN 2. HOGAR" }, T(["201", "¿Tiene en su hogar?", "SÍ", "NO"], ["a", "Radio", "1", "2"], ["b", "Televisor", "1", "2"])]);
+  assert.deepEqual(enPapel(x), ["¿De dónde viene el agua? Red pública/Pozo/Otro", "¿Cuántos minutos demora? 0-997 ns998", "¿Trata el agua? Sí/No", "¿Cómo la trata? La hierve/Usa cloro/Otro", "¿Faltó el agua? Sí/No/No sabe", "Radio Sí/No", "Televisor Sí/No"]);
+  assert.deepEqual(x.preguntas.map((p) => saltosDe(p.variable).map((c) => c.vals.join(" ")).join()), ["", "pozo otro", "", "si", "", "", ""]); assert.equal(x.preguntas[1].variable.unidad, "minutos"); assert.equal(x.preguntas[5].variable.ayuda, "¿Tiene en su hogar?");
+  assert.deepEqual(x.preguntas.map((p) => p.avisos.join()), ["", "No decía límites. Se propone de 0 a 997", 'El salto "→ 105" se leyó en la respuesta "No", que está a su altura', "", "Tenía un salto que no se leyó: → 201", "", ""]);
+  assert.deepEqual([x.control.map((c) => c.pregunta), x.secciones.map((s) => s.nombre), x.omitidas], [["Departamento", "Centro poblado"], ["Agua", "Hogar"], []]);
+});
