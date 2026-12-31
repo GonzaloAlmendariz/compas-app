@@ -1,4 +1,4 @@
-import { Download, FileUp, X } from "lucide-react";
+import { Download, FileUp, ImageDown, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { olvidarSesion, useSesion } from "../../estado/sesion.js";
 import { fichaDesdeHojas, hojasDeFicha } from "../../datos/ficha-xlsx.js";
@@ -18,6 +18,7 @@ import { Simulados } from "./constructor/simulacro.jsx";
 import { EditorIndicador, EditorVariable } from "./constructor/editores.jsx";
 import { Formulario } from "./constructor/formulario.jsx";
 import { Mapa } from "./constructor/mapa.jsx";
+import { imagenDelMapa } from "./constructor/imagen-mapa.js";
 
 const PESTANAS = [{ id: "mapa", nombre: "Indicadores" }, { id: "formulario", nombre: "Formulario" }, { id: "padron", nombre: "Padrón" }];
 
@@ -71,7 +72,8 @@ function DelEstudio({ e, errores, elegir, ir }) {
         <Boton icono={Download} onClick={() => bajar(`ficha-${idDesde(e.nombre)}.xlsx`, escribirXlsx(hojasDeFicha(e)))}>Descargar ficha</Boton>
         <Boton icono={FileUp} motivo={e.fuentes.length ? "Hay fuentes cargadas con el estándar actual" : ""} onClick={() => entrada.current.click()}>Cargar ficha</Boton>
       </div>{error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}</section>
-    <section><h3>Líneas del mapa</h3><dl className="lineas-mapa">{[["", "Suma al indicador o se calcula en él"], ["base", "Limita la base del indicador"], ["interna", "Una variable depende de otra"]].map(([c, t]) => <div key={t}><dt><svg viewBox="0 0 40 12" aria-hidden><path className={c} d="M2 6H38" /></svg></dt><dd>{t}</dd></div>)}</dl></section>
+    <section><h3>Líneas del mapa</h3><dl className="lineas-mapa">{[["", "Suma al indicador o se calcula en él"], ["base", "Limita la base del indicador"], ["interna", "Una variable depende de otra"]].map(([c, t]) => <div key={t}><dt><svg viewBox="0 0 40 12" aria-hidden><path className={c} d="M2 6H38" /></svg></dt><dd>{t}</dd></div>)}</dl>
+      {e.variables.length > 1 && <div className="botones"><Boton icono={ImageDown} onClick={async () => bajar(`mapa-${idDesde(e.nombre)}.png`, await imagenDelMapa(e), "image/png")}>Descargar imagen</Boton></div>}</section>
   </div>;
 }
 

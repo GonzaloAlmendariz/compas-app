@@ -3,11 +3,12 @@
 import { ElegirVariable } from "./elegir.jsx";
 import { CalendarDays, CalendarClock, Calculator, ChevronDown, ChevronRight, CircleDot, Hash, KeyRound, Plus, Search, Sigma, SquareCheck } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { esFecha, esTiempo, esNumero, fechasDe, conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, dependeDe, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { esFecha, esTiempo, esNumero, fechasDe, conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { TraerPreguntas, PreguntasLeidas } from "./importar.jsx";
 import { MODELOS } from "../../../dominio/medicion/modelos.js";
+import { camino, internas, uniones } from "../../../dominio/medicion/dibujo-mapa.js";
 import { seccionesContraidas, vistaDelMapa } from "../../../dominio/medicion/relaciones.js";
 import { contar } from "../../../textos/formatos.js";
 import { useSesion } from "../../../estado/sesion.js";
@@ -57,18 +58,6 @@ function useArrastre(alSoltar) {
   };
   return [linea, empezar];
 }
-
-/** Camino con esquinas de cuarto de circunferencia, como la letra del nombre. */
-function camino(x1, y1, x2, y2, xm) {
-  const dy = y2 - y1, r = Math.min(14, Math.abs(dy) / 2, Math.abs(xm - x1), Math.abs(x2 - xm));
-  if (Math.abs(dy) < 7) return `M${x1} ${y1}L${x2} ${y2}`; // un escalón tan bajo parecería un error
-  if (r < 1) return `M${x1} ${y1}H${xm}V${y2}H${x2}`;
-  const s = Math.sign(dy), h1 = Math.sign(xm - x1), h2 = Math.sign(x2 - xm);
-  return `M${x1} ${y1}H${xm - h1 * r}A${r} ${r} 0 0 ${h1 * s > 0 ? 1 : 0} ${xm} ${y1 + s * r}V${y2 - s * r}A${r} ${r} 0 0 ${h2 * s > 0 ? 0 : 1} ${xm + h2 * r} ${y2}H${x2}`;
-}
-/** Uniones entre variables e indicadores, y entre variables. */
-const uniones = (e) => e.indicadores.flatMap((i) => [...(i.tipo === "porcentaje" ? i.cond.map((k) => ({ de: k.v, a: k.id })) : [i.num && { de: i.num, a: `${i.id}:num` }, i.tipo === "razon" && i.den && { de: i.den, a: `${i.id}:den` }]), ...i.base.map((k) => ({ de: k.v, a: k.id, base: true }))].filter(Boolean).map((x) => ({ ...x, ind: i.id })));
-const internas = (e) => e.variables.flatMap((v) => (v.clase === "calculada" || v.resume ? dependeDe(e, v).map((x) => ({ de: x, a: v.id })) : [...new Set([...saltosDe(v).map((c) => c.v), ...(v.segun ? [v.segun] : [])])].map((x) => ({ de: x, a: v.id })))).concat((e.secciones ?? []).filter((s) => e.variables.some((v) => v.seccion === s.id)).flatMap((s) => [...new Set(saltosDe(s).map((c) => c.v))].map((x) => ({ de: x, a: `s:${s.id}` }))));
 
 function useLineas(caja, e, visibles) {
   const [lineas, trazar] = useState([]);
