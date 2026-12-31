@@ -29637,19 +29637,18 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var SI2 = /* @__PURE__ */ new Set(["1", "si", "x", "true", "verdadero", "✓", "✔"]);
   var NO3 = /* @__PURE__ */ new Set(["0", "no", "false", "falso"]);
   var VACIA2 = /^[-–—.]+$/;
-  var NINGUNA = "Ninguna marcada";
   function partirEncabezado(t) {
     const x2 = /^(.+)\/([^/]+)$/.exec(t) ?? /^(.+?)\s*[[(]([^\])]+)[\])]$/.exec(t) ?? /^(.+?)\s*(?::|\s[-–]\s|,)\s*(\S.*)$/.exec(t);
     return x2 ? [limpio(x2[1]), limpio(x2[2])] : ["", t];
   }
   function gruposDeMarcas(e3, hoja2, arriba = []) {
-    const cab = hoja2.filas[0].map(limpio), filas2 = hoja2.filas.slice(1), hay = new Set(cab.flatMap((t) => [clave(t), clave(t.split("/").at(-1))])), out = [], usadas = /* @__PURE__ */ new Set();
+    const cab = hoja2.filas[0].map(limpio), filas2 = hoja2.filas.slice(1), hay = new Set(cab.flatMap((t) => [clave(t), clave(t.split("/").at(-1))])), yaEsta = emparejar(e3, hoja2), out = [], usadas = /* @__PURE__ */ new Set();
     const titulo = (j) => {
       while (j >= 0 && !limpio(arriba[j])) j--;
       return j >= 0 ? limpio(arriba[j]) : "";
     };
     for (const v of paraCargar(e3).filter(conOpciones)) {
-      if ([v.id, v.nombre, v.pregunta].some((x3) => limpio(x3) && hay.has(clave(x3)))) continue;
+      if (yaEsta[v.id]?.por === "nombre") continue;
       const grupos = /* @__PURE__ */ new Map();
       cab.forEach((t, j) => {
         if (!t || usadas.has(j)) return;
@@ -29661,8 +29660,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         grupos.set(g, [...grupos.get(g) ?? [], { j, opcion: o2, rotulo: entera ? t : parte3, marca: (x3) => SI2.has(x3) || propia2.has(x3) }]);
       });
       const suyos = [...grupos].filter(([, l]) => l.length > 1 && l.length >= v.opciones.length / 2 && new Set(l.map((x3) => x3.opcion.valor)).size === l.length && l.some((c) => filas2.some((f) => c.marca(clave(limpio(f[c.j]))))));
-      const nombra = ([g]) => [v.id, v.nombre, v.pregunta].some((x3) => limpio(x3) && [clave(g), clave(g.split("/").at(-1))].includes(clave(x3)));
-      const x2 = suyos.find(nombra) ?? (suyos.length === 1 ? suyos[0] : null);
+      const nombra = ([g], v2) => [v2.id, v2.nombre, v2.pregunta].some((x3) => limpio(x3) && [clave(g), clave(g.split("/").at(-1))].includes(clave(x3)));
+      const x2 = suyos.find((g) => nombra(g, v)) ?? (suyos.length === 1 && !paraCargar(e3).some((o2) => o2 !== v && nombra(suyos[0], o2)) ? suyos[0] : null);
       if (!x2) continue;
       x2[1].forEach((c) => usadas.add(c.j));
       out.push({ v, nombre: x2[0] && !hay.has(clave(x2[0])) ? x2[0] : nombreVariable(v), columnas: x2[1] });
@@ -29673,8 +29672,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const l = gruposDeMarcas(e3, hoja2, arriba);
     if (!l.length) return hoja2;
     const junta = (g, f) => {
-      const x2 = g.columnas.map((c) => [c, clave(limpio(f[c.j]))]), si = x2.filter(([c, t]) => t && c.marca(t)).map(([c]) => c.opcion.rotulo), falta3 = x2.find(([, t]) => t && !NO3.has(t) && !VACIA2.test(t) && diceSinDato(t));
-      return [...si, ...falta3 ? [falta3[1].toUpperCase()] : []].join("; ") || (x2.some(([, t]) => NO3.has(t)) ? NINGUNA : "");
+      const porNombre = g.v.clase === "multiple" && g.v.opciones.some((o2) => /[;,|/]/.test(o2.rotulo));
+      const x2 = g.columnas.map((c) => [c, clave(limpio(f[c.j]))]), si = x2.filter(([c, t]) => t && c.marca(t)).map(([c]) => porNombre ? c.opcion.valor : c.opcion.rotulo), falta3 = x2.find(([, t]) => t && !NO3.has(t) && !VACIA2.test(t) && diceSinDato(t));
+      return [...si, ...falta3 ? [falta3[1].toUpperCase()] : []].join(porNombre ? " " : "; ");
     };
     const n3 = hoja2.filas[0].length, [cab, ...filas2] = hoja2.filas;
     return { ...hoja2, filas: [[...cab, ...l.map((g) => g.nombre)], ...filas2.map((f) => [...Array.from({ length: n3 }, (_, j) => f[j] ?? ""), ...l.map((g) => junta(g, f))])], marcas: Object.fromEntries(l.map((g, k) => [g.v.id, { columna: n3 + k, de: g.columnas.map((c) => c.rotulo) }])) };

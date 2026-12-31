@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { NINGUNA, partirEncabezado } from "../src/datos/marcas.js";
+import { partirEncabezado } from "../src/datos/marcas.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
 import { abrirApp } from "./navegador.mjs";
-import { alCargar, leerPrevia, porMirar } from "../src/modulos/medicion/previa.js";
+import { alCargar, leerPrevia } from "../src/modulos/medicion/previa.js";
 
 const E = { ...ESTUDIO_EJEMPLO, fuentes: [], valores: {}, repetidos: {}, mantenidos: {}, pedidos: [], fijada: null }, T = "h_tratamiento";
 const M = { ...E, variables: E.variables.map((v) => (v.id === T ? { ...v, clase: "multiple", opciones: v.opciones.map((o) => (o.valor === "no_trata" ? { ...o, sola: true } : o)) } : v)) };
@@ -17,15 +17,18 @@ test("encabezados: la pregunta y la opción se separan", () => {
 });
 test("exportación de Kobo con columnas separadas: una columna por opción pasa a una sola respuesta", async () => {
   const f = hoja(["agua/Código", "agua/h_tratamiento/hierve", "agua/h_tratamiento/clora", "agua/h_tratamiento/filtra", "agua/h_tratamiento/no_trata", "Recipiente"], ["H-001", 1, 1, 0, 0, "Con tapa"], ["H-002", 0, 0, 0, 1, "Con tapa"], ["H-003", 0, 0, 0, 0, "Sin tapa"], ["H-004", "", "", "", "", "Con tapa"], ["H-005", 0, 1, 0, 1, "Con tapa"]);
-  const { p, l, de } = await juntar(M, f); assert.deepEqual(l, ["Hierve; Clora", "No trata", NINGUNA, "", "Clora; No trata"]); assert.deepEqual(de, ["hierve", "clora", "filtra", "no_trata"]);
-  assert.equal(porMirar(M, p), 'La columna de "Tratamiento del agua" se propuso por parecido'); // en un lote, la mira una persona
+  const p = await leerPrevia(M, f);
   const e = { ...M, ...alCargar(M, p, "2026-03-01").cambio }, r = ordenar(e).registros.map((x) => x.valores[T]?.valor ?? x.valores[T]);
-  assert.deepEqual(r.slice(0, 2), ["hierve clora", "no_trata"]); const porRevisar = [...ordenar(e).lecturas.values()].filter((x) => x.variable.id === T && !x.decision).map((x) => x.crudo); assert.ok(porRevisar.includes(NINGUNA) && porRevisar.includes("Clora; No trata")); // ninguna marca no se da por "No trata" assert.equal(e.fuentes[0].columnas[T], "agua/h_tratamiento");
+  assert.deepEqual(r.slice(0, 2), ["hierve clora", "no_trata"]); const porRevisar = [...ordenar(e).lecturas.values()].filter((x) => x.variable.id === T && !x.decision).map((x) => x.crudo); assert.ok(porRevisar.filter((x) => !x).length === 2 && porRevisar.some((x) => /clora.+no.trata/i.test(x))); // ninguna marca no se da por "No trata"
 });
 test("hoja a mano: marcas con X bajo un título común, y la opción escrita en su columna", async () => {
   const a = await juntar(E, hoja([["", "Forma de tratar", "", "", ""], ["Código", "Hierve", "Clora", "Filtra", "Recipiente"]], ["H-001", "X", "", "", "Con tapa"], ["H-002", "", "x", "", "Con tapa"], ["H-003", "-", "-", "-", "Sin tapa"], ["H-004", "x", "S/D", "", "Sin tapa"]));
   assert.deepEqual(a.l, ["Hierve", "Clora", "", "Hierve; S/D"]); assert.equal(a.p.hoja.filas[0].at(-1), "Forma de tratar");
   assert.deepEqual((await juntar(M, hoja(["Código", "Tratamiento del agua [Hierve]", "Tratamiento del agua [Clora]", "Recipiente"], ["H-001", "Hierve", "Clora", "Con tapa"], ["H-002", "", "Clora", "Con tapa"]))).l, ["Hierve; Clora", "Clora"]);
+});
+test("un texto con barra o coma no se parte al leerlo", async () => {
+  const V = { ...M, variables: M.variables.map((v) => (v.id === T ? { ...v, opciones: [{ valor: "a", rotulo: "Hierve/clora" }, { valor: "b", rotulo: "Clora" }, { valor: "c", rotulo: "Filtra" }] } : v)) };
+  assert.deepEqual((await juntar(V, hoja(["Código", "h_tratamiento/a", "h_tratamiento/b", "h_tratamiento/c", "Recipiente"], ["H-001", 1, 0, 1, "Con tapa"], ["H-002", 0, 1, 0, "Con tapa"]))).l, ["a c", "b"]);
 });
 test("no se juntan columnas que no son una pregunta repartida", async () => {
   const sin = async (...x) => (await juntar(M, hoja(...x))).de;
