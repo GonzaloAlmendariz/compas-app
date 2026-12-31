@@ -5,6 +5,7 @@
 // 3. Lo que difiere no se decide solo: se conserva lo del estudio abierto salvo que la persona elija lo de la copia.
 // 4. Una decisión vale para los registros con los que se tomó. Si la copia trae otra versión de una fuente, sus decisiones sobre ella solo entran si se elige esa versión.
 import { traer, unirRetiros } from "./cambios.js";
+import { sinSobrantes } from "./escritas.js";
 import { unirFijados } from "./fijados.js";
 import { aparteDe, basesDe, llaveDe } from "./bases.js";
 import { unirInformadas } from "./informadas.js";
@@ -21,6 +22,7 @@ const deFuente = (k) => k.split("|")[1];
  */
 export function unirCopia(e, otra, elegidas = {}) {
   if (!e.semilla || e.semilla !== otra.semilla) return { error: "El archivo es de otro estudio" };
+  otra = { ...otra, ...sinSobrantes({ ...e, fuentes: otra.fuentes }) }; // las respuestas abiertas que este estudio ya no guarda no vuelven con la copia
   const diferencias = [], resumen = { fuentes: [], decisiones: 0, iguales: 0, casos: 0 }, elige = (id) => elegidas[id] === "otra";
   // Fuentes. renombra: id en la copia → id aquí, o null si no entra
   const todas = (x) => [...x.fuentes, ...basesDe(x).filter((b) => basesDe(e).some((y) => y.id === b.id)).flatMap((b) => b.fuentes)], mias = todas(e), fuentes = [...mias], renombra = new Map(), reemplazadas = new Set();
