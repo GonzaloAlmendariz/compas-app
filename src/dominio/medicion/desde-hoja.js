@@ -24,6 +24,12 @@ export function opcionesDe(valores) {
   for (const x of valores) { const k = clave(x), y = m.get(k) ?? new Map(); y.set(x, (y.get(x) ?? 0) + 1); m.set(k, y); }
   return [...m].map(([k, y]) => ({ k, n: [...y.values()].reduce((a, b) => a + b, 0), rotulo: [...y].sort((a, b) => tildes(b[0]) - tildes(a[0]) || b[1] - a[1])[0][0].replace(/^\p{Ll}/u, (l) => l.toUpperCase()) })).sort((a, b) => b.n - a.n || (a.k < b.k ? -1 : 1));
 }
+const MENOR = /^(de|del|la|las|los|el|y|e|en|a|al|por|para|con|o|u)$/;
+/** Si toda la lista está en mayúsculas, como en muchos reportes, pasa a escritura corriente. Siglas y respuestas cortas quedan igual. */
+export function sinMayusculas(l) {
+  const con = l.filter((t) => /\p{L}/u.test(t)); if (!con.length || con.some((t) => t !== t.toUpperCase()) || !con.some((t) => t.length > 5)) return l;
+  return l.map((t) => t.toLowerCase().split(" ").map((x, i) => (i && MENOR.test(x) ? x : x.replace(/^[^\p{L}]*\p{L}/u, (y) => y.toUpperCase()))).join(" "));
+}
 /** Un tope holgado: 1, 2 o 5 seguido de ceros. */
 const tope = (n) => { const p = 10 ** Math.floor(Math.log10(Math.max(1, n))); return [1, 2, 5, 10].map((x) => x * p).find((x) => x >= n); };
 function formaDeCodigo(valores) {
@@ -46,7 +52,7 @@ export function proponerColumnas(hoja, buscarPersonales = clasesEn) {
     if (distintas.length >= valores.length * 0.8 && valores.length > 1) posibles.push("codigo");
     const halladas = buscarPersonales({ clase: "opciones", opciones: [] }, valores.slice(0, 200)), muchas = distintas.length > 5, largo = valores.reduce((n, x) => n + x.length, 0) / valores.length > 28 || /observaci|comentario|(^|[^a-z])(notas?|detalle)([^a-z]|$)/.test(k);
     const personal = halladas.some((x) => x !== "nombre") || (muchas && (PERSONA.test(k) || (halladas.includes("nombre") && !LUGAR.test(k)))), deFila = valores.length > 1 && valores.every((x, i) => Number(x) === i + 1);
-    return { j, columna, nombre: nombreDe(columna), clase: posibles[0] === "codigo" ? null : posibles[0] ?? null, posibles, opciones: (varias ? partes : distintas).map((x) => x.rotulo), aviso: deFila ? "Número de fila" : personal ? "Posible dato personal" : largo || !posibles.length ? "Texto libre" : "", ejemplos: [...new Set(valores.slice(0, 50))].slice(0, 4), conDato: valores.length, descarta: personal || deFila || (largo && !varias), personal, unicos, deFila, k, forma: formaDeCodigo(valores), maximo: num >= 0.9 ? valores.reduce((n, x) => (NUM.test(x) ? Math.max(n, valorNum(x)) : n), 0) : null, decimales: num >= 0.9 && conDecimales(valores) };
+    return { j, columna, nombre: nombreDe(columna), clase: posibles[0] === "codigo" ? null : posibles[0] ?? null, posibles, opciones: sinMayusculas((varias ? partes : distintas).map((x) => x.rotulo)), aviso: deFila ? "Número de fila" : personal ? "Posible dato personal" : largo || !posibles.length ? "Texto libre" : "", ejemplos: [...new Set(valores.slice(0, 50))].slice(0, 4), conDato: valores.length, descarta: personal || deFila || (largo && !varias), personal, unicos, deFila, k, forma: formaDeCodigo(valores), maximo: num >= 0.9 ? valores.reduce((n, x) => (NUM.test(x) ? Math.max(n, valorNum(x)) : n), 0) : null, decimales: num >= 0.9 && conDecimales(valores) };
   });
   // El identificador: valores que casi no se repiten, y un nombre que lo diga o un código con letras
   const ids = out.filter((c) => c.posibles.includes("codigo") && !c.deFila && !(c.personal && PERSONA.test(c.k))).map((c) => ({ c, n: (ID.test(c.k) ? 2 : 0) + (c.forma.prefijo ? 2 : 0) + (c.unicos ? 1 : 0) - c.j / 100 })).sort((a, b) => b.n - a.n)[0];

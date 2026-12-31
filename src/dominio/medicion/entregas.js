@@ -1,5 +1,5 @@
 // Hojas del expediente que se entrega. La base puede ir sin el código de cada caso.
-import { redondear } from "../util.js";
+import { limpio, redondear } from "../util.js";
 import { cambiosDesdeFijada, cifraEnTexto, conOpciones, condicionesDe, esConteo, esPct, respuesta, conIndicador, cuenta, enFormulario, enunciado, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
 import { PASOS, seguidos } from "./seguidos.js";
 import { parecido, perdidos, quienesSiguen } from "./grupos.js";
@@ -17,6 +17,11 @@ const criterio = (t) => `"=${String(t).replace(/[~*?]/g, "~$&").replace(/"/g, '"
 /** Orden que no depende del código ni de la fila, a partir de una semilla propia del estudio. */
 const mezcla = (texto) => { let a = 0x811c9dc5; for (let i = 0; i < texto.length; i++) a = Math.imul(a ^ texto.charCodeAt(i), 0x01000193); a ^= a >>> 15; a = Math.imul(a, 0x2c1b3c6d); a ^= a >>> 12; return a >>> 0; };
 
+/** Marca del estudio para los archivos que van a otras personas. No lleva la semilla: con ella y los códigos se podría saber qué número recibió cada caso. */
+export const sello = (e) => (e.semilla ? `s${mezcla(`sello ${e.semilla}`).toString(36)}${mezcla(`${e.semilla} sello`).toString(36)}` : limpio(e.nombre));
+/** Si un archivo devuelto es de este estudio. Los que salieron antes llevaban la semilla. */
+export const esDelEstudio = (e, dice) => dice === sello(e) || dice === limpio(e.semilla || e.nombre);
+
 /** Número de caso para cada código. El mismo caso conserva su número en todas las mediciones. */
 export function claveDeCasos(e, orden, semilla) {
   const casos = [...new Set([...e.padron.map((x) => x.codigo), ...orden.registros.map((r) => r.codigo ?? `?${r.id}`)])].sort((a, b) => mezcla(semilla + a) - mezcla(semilla + b) || (a < b ? -1 : 1));
@@ -25,7 +30,7 @@ export function claveDeCasos(e, orden, semilla) {
 }
 
 // Lo que hace un registro en un porcentaje. Las fórmulas del libro cuentan estos textos
-const PAPEL = { suma: "Suma", no: "No suma", fuera: "Fuera de la base", revisar: "Por revisar", dudaSi: "Por revisar, sumaría", dudaNo: "Por revisar, no sumaría" }, NO_CORRESPONDE = "No corresponde";
+const PAPEL = { suma: "Suma", no: "No suma", fuera: "Fuera de la base", revisar: "Falta un dato", dudaSi: "Falta un dato, sumaría", dudaNo: "Falta un dato, no sumaría" }, NO_CORRESPONDE = "No corresponde";
 const texto = (t) => `"${String(t).replace(/"/g, '""')}"`;
 
 const marca = (v, c, x) => { const t = v.opciones.filter((o) => c.vals.includes(o.valor)).map((o) => (v.clase === "multiple" ? `ISNUMBER(FIND(${texto(`; ${o.rotulo};`)},"; "&${x}&";"))` : `${x}=${texto(o.rotulo)}`)); return `${v.clase === "multiple" && c.todas ? "AND" : "OR"}(${t.join(",")})`; };
@@ -77,7 +82,9 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   // Las fórmulas leen la hoja base: si allí cambia una respuesta, Excel vuelve a calcular cada columna y la cifra
   const cab = ["caso", "medicion", ...(hayGrupo ? ["grupo"] : []), ...usan.map((v) => v.id), ...inds.flatMap(columnasDe), "fuente", "estado", ...preguntas.map((v) => `original_${v.id}`)], antes = hayGrupo ? 3 : 2;
   const L = (k) => letra(k), colVar = (v) => antes + usan.findIndex((x) => x.id === v), colInd = (i) => antes + usan.length + inds.slice(0, inds.indexOf(i)).reduce((n, x) => n + columnasDe(x).length, 0); // por posición: un nombre de un estudio anterior puede repetirse
-  const base = [cab, ...orden.registros.map((r, k) => {
+  // Sin códigos, las filas van por número de caso: en el orden del archivo original, la posición diría cuál es cada una
+  const filas = sinCodigos ? orden.registros.map((r) => [r, codigo(r)]).sort(([a, x], [b, y]) => ms.findIndex((m) => m.id === a.medicion) - ms.findIndex((m) => m.id === b.medicion) || (x < y ? -1 : x > y ? 1 : 0)).map(([r]) => r) : orden.registros;
+  const base = [cab, ...filas.map((r, k) => {
     const celda = (v) => `$${L(colVar(v))}${k + 2}`;
     const dato = (v) => { if (r.apartado) return r.valores[v.id] ?? null; const d = valorDe(e, r, v.id); return d.estado === "no" ? NO_CORRESPONDE : d.estado === "dato" ? d.x : null; };
     return [codigo(r), nombreMedicion(r.medicion), ...(hayGrupo ? [r.grupo ?? ""] : []),

@@ -1,5 +1,6 @@
 // Consulta a quien entregó una fuente: una hoja con sus datos por revisar, que vuelve con la respuesta correcta y entra como decisiones firmadas.
 // Los repetidos y las contradicciones no van: se resuelven comparando registros, y no con una sola respuesta.
+import { esDelEstudio, sello } from "../dominio/medicion/entregas.js";
 import { clave, limpio } from "../dominio/util.js";
 import { nombreMedicion, nombreVariable, reglaDe, enunciado } from "../dominio/medicion/estandar.js";
 import { preguntasYAdentro } from "../dominio/medicion/repeticiones.js";
@@ -39,7 +40,7 @@ export function hojasDeConsulta(e, rev, fuente, responsable = "") {
     ] },
     { nombre: HOJA, ajustar: true, anchos: [6, 30, 34, 28, 30, 44], filas: [CAB.map(cabeza), ...lista.map((l, i) => [i + 1, casosDe(l), nombreVariable(l.variable), l.crudo || "En blanco", "", ""])], validaciones: conLista.map(valida) },
     { nombre: "Listas", oculta: true, filas: Array.from({ length: alto }, (_, i) => conLista.map((v) => opcion(v, i))) },
-    { nombre: MARCA, oculta: true, filas: [["clave", "valor"], ["consulta", fuente.id], ["estudio", e.semilla || e.nombre], ...lista.map((l, i) => [`fila ${i + 1}`, l.clave])] },
+    { nombre: MARCA, oculta: true, filas: [["clave", "valor"], ["consulta", fuente.id], ["estudio", sello(e)], ...lista.map((l, i) => [`fila ${i + 1}`, l.clave])] },
   ];
 }
 
@@ -55,7 +56,7 @@ export function leerConsulta(e, orden, hojas) {
   const hoja = (n) => hojas.find((h) => h.nombre === n)?.filas ?? [], claves = new Map(hoja(MARCA).map((f) => [limpio(f[0]), limpio(f[1])])), datos = hoja(HOJA);
   const lugar = Object.fromEntries(CAB.map((n) => [n, (datos[0] ?? []).findIndex((x) => limpio(x) === n)])), en = (f, n) => f[lugar[n]] ?? "";
   const out = {
-    deOtro: claves.get("estudio") !== limpio(e.semilla || e.nombre), fuente: e.fuentes.find((f) => f.id === claves.get("consulta")) ?? null,
+    deOtro: !esDelEstudio(e, claves.get("estudio")), fuente: e.fuentes.find((f) => f.id === claves.get("consulta")) ?? null,
     persona: limpio(hoja("Instrucciones").find((f) => limpio(f[0]) === "Persona que responde")?.[1]), respuestas: [], fallas: [], blancas: 0, pasadas: 0,
   };
   for (const f of datos.slice(1)) {

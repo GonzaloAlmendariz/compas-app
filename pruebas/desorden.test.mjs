@@ -7,7 +7,7 @@ import { strToU8, zipSync } from "fflate";
 import { emparejar, medicionDelTexto, yaCargados } from "../src/datos/fuentes.js";
 import { DE_BLOQUE, filaDeEncabezado, nombresDe, tablaDesde } from "../src/datos/hojas.js";
 import { leerArchivo } from "../src/datos/kobo.js";
-import { opcionesDe, proponerColumnas } from "../src/dominio/medicion/desde-hoja.js";
+import { opcionesDe, proponerColumnas, sinMayusculas, variablesDesde } from "../src/dominio/medicion/desde-hoja.js";
 import { diceSinDato, leer } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO as E } from "../src/ejemplo/estudio.js";
 
@@ -50,3 +50,8 @@ test("fuentes: la medición sale del nombre del archivo, y los casos ya cargados
   assert.deepEqual(yaCargados(E, hoja, col, "base"), { n: 3, total: 4 }); assert.equal(yaCargados(E, hoja, { h_codigo: 0 }, "base").n, 0); // sin preguntas en común, las fuentes se completan
 });
 test("propuesta de estándar: la respuesta conserva su tilde aunque la mayoría la omita", () => { assert.equal(opcionesDe(["Si", "Si", "SI", "Sí", "No"])[0].rotulo, "Sí"); });
+test("propuesta de estándar: una lista toda en mayúsculas pasa a escritura corriente, y un lugar se propone como cruce", () => {
+  assert.deepEqual(sinMayusculas(["SAN JUAN DE LA SIERRA", "ÑUÑO", "LOS OLIVOS"]), ["San Juan de la Sierra", "Ñuño", "Los Olivos"]); assert.deepEqual(sinMayusculas(["SÍ", "NO"]), ["SÍ", "NO"]); assert.deepEqual(sinMayusculas(["Los Olivos", "ONG"]), ["Los Olivos", "ONG"]);
+  const v = variablesDesde(proponerColumnas({ filas: [["Código", "Distrito", "¿Tiene agua?"], ["E-1", "NORTE ALTO", "Sí"], ["E-2", "SUR", "No"], ["E-3", "SUR", "No"], ["E-4", "NORTE ALTO", "Sí"]] })).variables;
+  assert.deepEqual(v.map((x) => [x.nombre, Boolean(x.cruce)]), [["Código", false], ["Distrito", true], ["Tiene agua", false]]); assert.equal(v[2].pregunta, "¿Tiene agua?");
+});
