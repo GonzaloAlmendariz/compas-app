@@ -25,7 +25,7 @@ export function enPasos(filas, listas, texto) {
   const nombres = new Set(filas.map((f) => f.name?.toLowerCase())), numeros = new Set(filas.filter((f) => /^(integer|decimal|range)$/i.test(f.type)).map((f) => f.name)), varias = new Map(filas.map((f) => [f, /^select_multiple\s+(\S+)/i.exec(f.type)]).filter(([, m]) => m && listas[m[1]]).map(([f, m]) => [f.name, { f, l: listas[m[1]] }]));
   const out = [], hechos = new Map(); let repite = 0;
   const nuevo = (base) => { let n = 1; while (nombres.has(`${base}_${n}`.toLowerCase())) n++; nombres.add(`${base}_${n}`.toLowerCase()); return `${base}_${n}`; };
-  const anadir = (calculation, f, rotulo) => { if (hechos.has(calculation)) return hechos.get(calculation); const name = nuevo(`${f.name}_paso`); out.push({ type: "calculate", name, label: rotulo, calculation }); hechos.set(calculation, name); numeros.add(name); return name; };
+  const anadir = (calculation, f, rotulo) => { if (hechos.has(calculation)) return hechos.get(calculation); const name = nuevo(`${f.name}_paso`); out.push({ type: "calculate", name, label: rotulo, calculation, esPaso: true }); hechos.set(calculation, name); numeros.add(name); return name; };
   const marcadas = (n) => varias.get(n)?.l.map((o) => `if(selected(\${${n}}, '${o.original}'), 1, 0)`).join(" + "), cuentaMarcadas = (t) => { const m = new RegExp(`^count-selected\\s*\\(\\s*${V}\\s*\\)$`, "i").exec(pelar(t)); return m && varias.get(m[1])?.l.length > 1 ? m[1] : null; };
   /** Una cuenta en una sola operación, con sus pasos ya añadidos. null si no se puede. */
   const reducir = (x, f, rotulo) => {
@@ -80,4 +80,16 @@ export function conCuentas(filas) {
     dentro.set(g, [...(dentro.get(g) ?? []), { type: "calculate", name: n, calculation: `if(${cond}, 1, 0)`, interna: true }]); cambia.set(f, `sum(\${${n}})`);
   }
   const abiertos = []; return !cambia.size ? filas : filas.flatMap((f) => { if (/^begin[ _]repeat/i.test(f.type)) abiertos.push(f.name); if (/^end[ _]repeat/i.test(f.type)) return [...(dentro.get(abiertos.pop()) ?? []), f]; return [cambia.has(f) ? { ...f, calculation: cambia.get(f) } : f]; });
+}
+
+/** Un cálculo puede estar antes que las preguntas que usa. Aquí va después de la última, sin salir del grupo con condición ni de la repetición en que está. */
+export function despuesDeLoQueUsan(filas) {
+  let out = filas;
+  for (let vez = 0; vez < 5; vez++) {
+    const lugar = new Map(), pila = [], fijo = () => pila.findLast((g) => g.fijo)?.k ?? -1; let cambio = false;
+    out.forEach((f, k) => { const t = f.type.toLowerCase(), abre = /^begin[ _](group|repeat)/.exec(t); if (abre) pila.push({ k, fijo: abre[1] === "repeat" || Boolean(f.relevant), repite: abre[1] === "repeat" }); else if (/^end[ _](group|repeat)/.test(t)) { const g = pila.pop(); if (g?.repite) for (const x of lugar.values()) if (x.k > g.k) Object.assign(x, { tras: k, en: fijo() }); } else if (f.name) lugar.set(f.name, { k, tras: k, en: fijo() }); });
+    const mueve = new Map(); for (const [k, f] of out.entries()) { const aqui = lugar.get(f.name); if (!/^calculate$/i.test(f.type) || !f.calculation || aqui?.k !== k || aqui.tras !== k) continue; const usa = [...`${f.calculation} ${f.relevant ?? ""}`.matchAll(/\$\{\s*([^}\s]+)\s*\}/g)].filter((m) => m[1] !== f.name).map((m) => lugar.get(m[1])).filter(Boolean), ultimo = usa.reduce((a, x) => (x.tras > a.tras ? x : a), { tras: -1 }); if (ultimo.tras > k && ultimo.en === aqui.en) { mueve.set(k, ultimo.tras); cambio = true; } }
+    if (!cambio) break; out = out.flatMap((f, k) => [...(mueve.has(k) ? [] : [f]), ...[...mueve].filter(([, a]) => a === k).map(([de]) => out[de])]);
+  }
+  return out;
 }

@@ -3,7 +3,7 @@
 // 1. Entran las preguntas que se pueden calcular: una opción, varias opciones, números y cálculos entre dos números. También los indicadores que el formulario ya calcula con 1 y 0.
 // 2. Lo demás se informa con su motivo. Nada se descarta en silencio.
 // 3. De una condición o un límite se toma lo que Compás puede representar. Si no se entiende, la pregunta entra sin él y se avisa.
-import { conCuentas, enPasos } from "./pasos.js";
+import { conCuentas, despuesDeLoQueUsan, enPasos } from "./pasos.js";
 import { choques, distinta } from "./de-estudio.js";
 import { consentimientoEn, sinConsentir } from "./consentimiento.js";
 import { desplegar, gruposDeNumero } from "./desplegar.js";
@@ -106,6 +106,8 @@ function ponerPuntos(partes, total, nombres) {
 }
 /** Un resumen de lo que se repite: "sum(${x})", solo o dentro de un "if" que espera a que se responda cuántas veces. El nombre de x, o null. */
 const leerSuma = (t) => { const s = pelar(t.trim()), dentro = SI_HAY.exec(s)?.[1].replace(/^.*?,\s*(?=sum\s*\()/is, "") ?? s; return new RegExp(`^sum\\s*\\(\\s*${V}\\s*\\)$`, "i").exec(dentro.trim())?.[1] ?? null; };
+/** Un cálculo que solo repite una respuesta: su texto, con jr:choice-name, o ella misma. El nombre de la pregunta, o null. */
+const repiteA = (t) => { const s = pelar(t), m = new RegExp(`^(?:${V}|coalesce\\s*\\(\\s*${V}\\s*,\\s*(?:0|''|"")\\s*\\)|jr:choice-name\\s*\\(\\s*${V}\\s*,\\s*(['"])\\s*${V}\\s*\\4\\s*\\))$`, "i").exec(s); return !m || (m[3] && m[3] !== m[5]) ? null : m[1] ?? m[2] ?? m[3]; };
 const RESPONDIO = new RegExp(`^(?:${V}\\s*!=\\s*(?:''|"")|string-length\\s*\\(\\s*${V}\\s*\\)\\s*(?:>\\s*0|!=\\s*0|>=\\s*1))$`, "i");
 const UNO_O_CERO = /^if\s*\((.*),\s*1\s*,\s*0\s*\)$/is;
 
@@ -196,6 +198,7 @@ export function leerXlsform(hojas) {
   /** Pregunta de adentro, o el cálculo que marca con 1 a quien cumple. true si se pudo leer. */
   const leerRepetida = (f, clase, lista, r) => {
     const deAdentro = (n) => { const p = sumables.get(n)?.p; return p && r.preguntas.includes(p) ? p : undefined; };
+    if (clase === "calculate" && deAdentro(repiteA(f.calculation ?? ""))) { sumables.set(f.name, sumables.get(repiteA(f.calculation))); return true; }
     if (clase === "calculate" && marcas.has(f.name)) return true; // la marca de quien no sabe, que Compás vuelve a escribir
     if (clase === "calculate" && tiempos.has(f)) { // la edad de cada uno, desde su fecha de nacimiento
       const t = tiempos.get(f), n = nacimientos.get(t.a), hasta = t.b === HOY ? fechaDeHoy(true) : porNombre.get(t.b); if (n?.r !== r || !esFecha(hasta)) return false;
@@ -214,7 +217,7 @@ export function leerXlsform(hojas) {
     if (p.clase === "entero") { Object.assign(p, codigosDe(f.constraint ?? "", p)); avisoDeLimites(f, p); }
     if (abre.cond.length) Object.assign(p, conSaltos({}, abre.cond, abre.alguna)); usados.push(id); r.preguntas.push(p); sumables.set(f.name, { r, p, ...(p.clase === "entero" && { de: id, maximo: p.maximo, decimales: p.decimales }) }); return true;
   };
-  const filas = desplegar(enPasos(conCuentas(deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? ""), ...(f.relevant && { relevant: sinSiempre(f.relevant) }), ...(f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) }) })), omitir, listas)), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas);
+  const filas = desplegar(enPasos(despuesDeLoQueUsan(conCuentas(deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? ""), ...(f.relevant && { relevant: sinSiempre(f.relevant) }), ...(f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) }) })), omitir, listas))), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas);
   // "¿Acepta participar?" no es un dato del estudio: abre el formulario, y quien no acepta no entra a la base
   const consiente = consentimientoEn(filas, listas, (f) => enPrincipal(f, "label", idioma));
   if (consiente) { const { fila: f, si, no } = consiente, id = nombrar(f.name, usados); usados.push(id);
@@ -286,6 +289,7 @@ export function leerXlsform(hojas) {
       const { propuestos, ...x } = limitesDeFecha(f.constraint); v = { ...comun, clase: "entero", fecha: true, ...x };
       if (propuestos.length) avisos.push(`No tenía ${propuestos.length > 1 ? "primera ni última fecha" : `${propuestos[0]} fecha`}. Se propone del ${fechaEnTexto(x.minimo)} al ${fechaEnTexto(x.maximo)}`);
     } else if (clase === "calculate" && cuentan.get(f)) continue;
+    else if (clase === "calculate" && porNombre.has(repiteA(f.calculation ?? ""))) { porNombre.set(f.name, porNombre.get(repiteA(f.calculation))); continue; }
     else if (clase === "calculate") {
       const lapso = tiempos.get(f);
       if (lapso) { // con la fecha del día, falta una pregunta que diga cuándo se hizo el registro
@@ -347,6 +351,9 @@ export function leerXlsform(hojas) {
   // Un texto que cita otra respuesta la nombra como se llama aquí. Si esa no entra, va su texto entre corchetes
   const texto = new Map(tabla(encuesta).map((f) => [f.name, enPrincipal(f, "label", idioma) || f.name])), llega = new Map([...[...porNombre].map(([n, v]) => [n, v.id]), ...[...sumables].filter(([, x]) => x.p).map(([n, x]) => [n, x.p.id]), ...control.map((c) => [c.original, c.id]), ...indicadores.map((i) => [i.indicador.id, i.indicador.id]), ...(codigo ? [[codigo.original, codigo.id]] : [])]);
   const citar = (n) => (llega.has(n) ? `\${${llega.get(n)}}` : entreCorchetes(texto.get(n) ?? n)), sinCitas = (x) => { const { avisos, original, ...y } = x, faltan = new Set(); const z = enCitas(y, (n) => { if (!llega.has(n)) faltan.add(citar(n)); return citar(n); }); return { ...z, ...(avisos && { avisos: [...avisos, ...[...faltan].map((t) => `Citaba una respuesta que no entra. En su lugar dice ${t}`)] }), ...(original && x === codigo && { original }) }; };
+  // El paso de una cuenta que no se pudo leer entera no sirve solo
+  const pasos = new Set(filas.filter((f) => f.esPaso).map((f) => porNombre.get(f.name)).filter(Boolean));
+  for (let k = leidas.length - 1; k >= 0; k--) { const v = leidas[k].variable; if (pasos.has(v) && !JSON.stringify([leidas.filter((x) => x.variable !== v), secciones, reglas, repeticiones, indicadores]).includes(`"${v.id}"`)) leidas.splice(k, 1); }
   const deCodigo = codigo && sinCitas(codigo); leerOrden();
   // Cada dato de control queda junto a la pregunta que tenía al lado
   const enFila = new Map(filas.map((f, k) => [f.name, k])); control.sort((a, b) => enFila.get(a.original) - enFila.get(b.original)); // el consentimiento se busca antes que lo demás

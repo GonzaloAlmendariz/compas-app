@@ -47,3 +47,16 @@ test("renombrar una columna lleva sus citas, y el cuestionario en Word dice el n
   assert.equal(luz.pregunta, "¿Tienen luz las ${n_hogar} personas?");
   const textos = JSON.stringify(cuestionario(e)); assert.ok(!textos.includes("${")); assert.match(textos, /Lo dijo \[Nombre de la jefa\]/);
 });
+test("al descargar: citar una pregunta de opciones muestra el texto de su respuesta, no su código, y al leerlo de nuevo la cita vuelve", () => {
+  const filas = [["type", "name", "label::Español (es)", "label::Quechua (qu)", "relevant", "repeat_count", "appearance"], ["select_one zona", "zona", "¿Dónde vive?", "¿Maypi?"], ["integer", "n", "¿Cuántos son en ${zona}?", "${zona} ¿Hayka?"],
+    ["begin_repeat", "gente", "Persona", "", "", "${n}"], ["select_one zona", "nace", "¿Dónde nació?"], ["select_one sn", "vuelve", "¿Vuelve a ${nace}?"], ["end_repeat"],
+    ["begin_group", "t", "Costumbres", "", "", "", "table-list"], ["select_one sn", "lava", "Lava"], ["select_one sn", "barre", "Barre"], ["end_group"], ["select_one sn", "igual", "Dijo ${lava}. ¿Sigue igual?"], ["calculate", "vuelven", "Vuelven"]];
+  filas[0].push("calculation"); filas.at(-1)[7] = "count(${gente}[${vuelve} = 'si' and ${nace} = 'z1'])";
+  const lee = (survey) => leerXlsform([survey, { nombre: "choices", filas: [["list_name", "name", "label::Español (es)", "label::Quechua (qu)"], ["zona", "z1", "Ribera", "Mayu"], ["zona", "z2", "Ladera", "Qata"], ["sn", "si", "Sí", "Arí"], ["sn", "no", "No", "Mana"]] }]);
+  const x = lee({ nombre: "survey", filas }), b = { ...estudioVacio(), variables: estudioVacio().variables.filter((v) => v.clase === "codigo"), indicadores: [] }, y = traerPreguntas(b, x, x.preguntas.map((p) => p.variable.id)).estudio, e = { ...y, variables: y.variables.map((v) => ({ ...v, cruce: v.uso !== "identificacion" })) };
+  const [survey] = xlsform(e, "1"), nombres = survey.filas.map((f) => f[1]), calcula = survey.filas[0].indexOf("calculation"), qu = survey.filas[0].findIndex((c) => /^label::Quechua/.test(c));
+  assert.equal(columna(e, "n", "label"), "¿Cuántos son en ${zona_texto}?"); assert.equal(survey.filas.find((f) => f[1] === "n")[qu], "${zona_texto} ¿Hayka?");
+  assert.equal(survey.filas[nombres.indexOf("zona") + 1][calcula], "jr:choice-name(${zona}, '${zona}')"); assert.equal(nombres[nombres.indexOf("nace") + 1], "nace_texto"); assert.equal(columna(e, "vuelve", "label"), "¿Vuelve a ${nace_texto}?");
+  assert.ok(nombres.indexOf("lava_texto") > nombres.indexOf("barre")); sinPerdidas(e);
+  const otra = leerXlsform(xlsform(e, "1")); assert.equal(otra.preguntas.find((p) => p.variable.id === "n").variable.pregunta, "¿Cuántos son en ${zona}?"); assert.equal(otra.repeticiones[0].preguntas[1].pregunta, "¿Vuelve a ${nace}?"); assert.deepEqual(otra.omitidas, []);
+});

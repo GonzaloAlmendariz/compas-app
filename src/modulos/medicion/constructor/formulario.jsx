@@ -37,6 +37,8 @@ import { Condiciones, formula } from "./ranura.jsx";
 
 const CARAS = [{ id: "llenado", nombre: "Prueba de llenado" }, { id: "idiomas", nombre: "Idiomas" }, { id: "archivo", nombre: "XLSForm" }];
 
+/** Una respuesta como se lee en el formulario: de una opción, su texto. */
+const decir = (e, id, x) => { const v = [...e.variables, ...(e.repeticiones ?? []).flatMap((r) => r.preguntas)].find((y) => y.id === id); return v?.clase === "opciones" ? v.opciones.find((o) => o.valor === x)?.rotulo ?? String(x) : String(x); };
 export function Formulario({ e, errores, sel, acciones: a }) {
   const u = usos(e), dentro = e.variables.filter((v) => u.get(v.id).length), conSitio = e.variables.filter((v) => u.get(v.id).length || v.seccion), fuera = e.variables.filter((v) => !conSitio.includes(v)), vacias = (e.secciones ?? []).filter((s) => !conSitio.some((v) => v.seccion === s.id));
   const { donde, iniciar } = useArrastre((id, d, lado) => (id.startsWith("s:") ? colocarSeccion(e, id.slice(2), d, lado) : colocar(e, id, d, lado)), a.colocar), arrastre = { donde, iniciar }, [cerradas, cerrar] = useSesion("formulario.cerradas", [], true), plegado = { cerradas, cerrar };
@@ -45,8 +47,8 @@ export function Formulario({ e, errores, sel, acciones: a }) {
   const preguntaAbierta = (seccion) => { const l = conLugar(e).filter((v) => (v.seccion ?? null) === (seccion ?? null)), de = l.at(-1); abrirControl(anadirControl("texto", seccion && de ? { al: "tras", de: de.id } : { al: "final" })); };
   const lista = (vs) => vs.map((v) => <Pregunta key={v.id} antes={deControl("antes", v)} tras={deControl("tras", v)} arrastre={arrastre} e={e} v={v} abierta={sel?.id === v.id} usos={u.get(v.id)} acciones={a} />);
   const [cara, ver] = useSesion("formulario.cara", "llenado", true), [crudas, poner] = useSesion("formulario.prueba", {}), r = conResumenes(e, crudas), [archivo, abrir] = useState(null), [idioma, enCual] = useSesion("formulario.verEn", ""), ei = enIdioma(e, idioma);
-  // Una cita muestra lo que ya se respondió, como en Kobo: de una opción, su nombre en la base
-  const et = conCitas(ei, (id) => (r[id] === undefined || r[id] === "" ? nombreCitado(ei, id) : String(r[id]))), sinLugar = citasSinLugar(e);
+  // Una cita muestra lo que ya se respondió, como en Kobo
+  const et = conCitas(ei, (id) => (r[id] === undefined || r[id] === "" ? nombreCitado(ei, id) : decir(ei, id, r[id]))), sinLugar = citasSinLugar(e);
   // La pregunta que se edita a la izquierda queda a la vista en la prueba de llenado
   const vista = useRef(null), abierta = sel?.tipo === "v" ? sel.id : control;
   useEffect(() => { const caja = vista.current, q = abierta && caja?.querySelector(`[data-llenado="${abierta}"]`); if (!q || getComputedStyle(caja).overflowY !== "auto") return; caja.scrollTop += q.getBoundingClientRect().top - caja.getBoundingClientRect().top - 48; }, [abierta, cara]);

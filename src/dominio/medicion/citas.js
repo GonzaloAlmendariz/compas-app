@@ -8,7 +8,7 @@ import { enUso } from "./repeticiones.js";
 const CITA = /\$\{\s*([^{}]+?)\s*\}/g, DONDE = ["variables", "secciones", "control", "repeticiones", "reglas", "indicadores"];
 /** Cambia cada cita de x, en todos sus textos, por lo que da f(nombre). Si no da nada, la cita queda igual. Lo que no cita no se copia. */
 export function enCitas(x, f) {
-  if (typeof x === "string") return x.includes("${") ? x.replace(CITA, (t, id) => f(id) ?? t) : x;
+  if (typeof x === "string") return x.includes("${") ? x.replace(CITA, (t, id) => f(id) || t) : x;
   if (!x || typeof x !== "object") return x;
   const l = Object.entries(x).map(([k, y]) => [k, enCitas(y, f)]); if (l.every(([k, y]) => y === x[k])) return x;
   return Array.isArray(x) ? l.map(([, y]) => y) : Object.fromEntries(l);

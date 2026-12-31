@@ -92,3 +92,9 @@ test("formularios ajenos: contar con una condición dentro de lo que se repite",
   assert.deepEqual(x.de("escolares").resume.si.map(({ v, op, n, vals }) => [v, op ?? vals, n]), [["edad", ">=", 6], ["edad", "<=", 16], ["estudia", ["1"], undefined]]);
   assert.deepEqual(x.omitidas.map((o) => o.nombre), ["Apodo", "Raro"]);
 });
+test("formularios ajenos: un cálculo escrito antes que sus preguntas, y un paso que se queda sin su cuenta", () => {
+  const x = leido(["type", "name", "label", "calculation", "relevant"], ["calculate", "parte", "Parte del ingreso", "${gasto} * 100 div ${ingreso}", ""], ["begin group", "g", "Economía", "", ""], ["integer", "gasto", "Gasto", "", ""], ["integer", "ingreso", "Ingreso", "", ""], ["end group", "", "", "", ""],
+    ["calculate", "raro", "Raro", "(${gasto} + ${ingreso}) * 2 - ${apodo}", ""], ["text", "apodo", "Apodo", "", ""], ["select_one yn", "a", "A", "", ""]);
+  const p = x.de("parte"), paso = x.de(p.a); assert.deepEqual([paso.a, paso.op, paso.b, p.op, p.b], ["gasto", "por", 100, "div", "ingreso"]);
+  assert.deepEqual(x.preguntas.map((q) => q.variable.id), ["gasto", "ingreso", "parte_paso_1", "parte", "a"]); assert.deepEqual(x.omitidas.map((o) => o.nombre), ["Raro"]);
+});

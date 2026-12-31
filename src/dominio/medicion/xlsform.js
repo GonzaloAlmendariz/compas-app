@@ -137,7 +137,22 @@ function filasRepetidas(e, r, usados, choices) {
 }
 
 /** Hojas survey, choices y settings, con una columna de texto por idioma si hay varios. start y end guardan la hora en que empieza y termina cada registro. */
-export const xlsform = (e, version) => hojasEnIdiomas(e, (x) => enUnIdioma(x, version));
+export const xlsform = (e, version) => conTextoCitado(hojasEnIdiomas(e, (x) => enUnIdioma(x, version)));
+
+/** En Kobo, citar una pregunta de opciones muestra el código de la respuesta. Aquí se cita un cálculo que trae su texto, en el idioma del formulario. */
+function conTextoCitado(hojas) {
+  const [survey, choices] = hojas, cab = survey.filas[0], textos = cab.flatMap((c, j) => (/^(label|hint|constraint_message)(::|$)/.test(c) ? [j] : [])), rotulos = choices.filas[0].flatMap((c, j) => (/^label/.test(c) ? [j] : []));
+  const unas = new Set(survey.filas.filter((f) => /^select_one /.test(f[0])).map((f) => f[1])), hay = new Set(survey.filas.map((f) => f[1])), citadas = new Map();
+  enCitas([survey.filas.map((f) => textos.map((j) => f[j])), choices.filas.map((f) => rotulos.map((j) => f[j]))], (id) => { if (!unas.has(id) || citadas.has(id)) return; let n = `${id}_texto`, k = 2; while (hay.has(n)) n = `${id}_texto_${k++}`; hay.add(n); citadas.set(id, n); });
+  if (!citadas.size) return hojas;
+  const cambia = (filas, columnas) => filas.map((f) => { const y = [...f]; for (const j of columnas) y[j] = enCitas(f[j], (id) => citadas.has(id) && `\${${citadas.get(id)}}`); return y; });
+  const calculo = cab.indexOf("calculation"), aspecto = cab.indexOf("appearance"), out = [], tras = []; let tabla = false;
+  for (const f of cambia(survey.filas, textos)) { // en una tabla solo van sus preguntas: el cálculo queda después
+    out.push(f); if (f[0] === "begin_group" && f[aspecto] === "table-list") tabla = true; else if (f[0] === "end_group") tabla = false;
+    if (citadas.has(f[1])) tras.push(cab.map((c, j) => (j === 0 ? "calculate" : j === 1 ? citadas.get(f[1]) : j === calculo ? `jr:choice-name(${S(f[1])}, '${S(f[1])}')` : ""))); if (!tabla) out.push(...tras.splice(0));
+  }
+  return [{ ...survey, filas: out }, { ...choices, filas: cambia(choices.filas, rotulos) }, ...hojas.slice(2)];
+}
 function enUnIdioma(e, version) {
   const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], ...["start", "end"].map((x) => [x, x, "", "", "", "", "", "", ""])], choices = [["list_name", "name", "label"]];
   const abre = (x) => { const c = condicionesDe({}, { si: x.si, ademas: x.ademas, abren: x.abren }).map((y) => cumpleX(e, y)); return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1"); }, usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);

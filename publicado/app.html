@@ -24063,7 +24063,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var CITA = /\$\{\s*([^{}]+?)\s*\}/g;
   var DONDE = ["variables", "secciones", "control", "repeticiones", "reglas", "indicadores"];
   function enCitas(x2, f) {
-    if (typeof x2 === "string") return x2.includes("${") ? x2.replace(CITA, (t, id) => f(id) ?? t) : x2;
+    if (typeof x2 === "string") return x2.includes("${") ? x2.replace(CITA, (t, id) => f(id) || t) : x2;
     if (!x2 || typeof x2 !== "object") return x2;
     const l = Object.entries(x2).map(([k, y]) => [k, enCitas(y, f)]);
     if (l.every(([k, y]) => y === x2[k])) return x2;
@@ -26058,7 +26058,34 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     }
     return { filas: [...filas2, ["end_repeat", "", "", "", "", "", "", "", ""]], suma: suma4, faltan };
   }
-  var xlsform = (e3, version) => hojasEnIdiomas(e3, (x2) => enUnIdioma(x2, version));
+  var xlsform = (e3, version) => conTextoCitado(hojasEnIdiomas(e3, (x2) => enUnIdioma(x2, version)));
+  function conTextoCitado(hojas2) {
+    const [survey, choices] = hojas2, cab = survey.filas[0], textos3 = cab.flatMap((c, j) => /^(label|hint|constraint_message)(::|$)/.test(c) ? [j] : []), rotulos = choices.filas[0].flatMap((c, j) => /^label/.test(c) ? [j] : []);
+    const unas = new Set(survey.filas.filter((f) => /^select_one /.test(f[0])).map((f) => f[1])), hay = new Set(survey.filas.map((f) => f[1])), citadas2 = /* @__PURE__ */ new Map();
+    enCitas([survey.filas.map((f) => textos3.map((j) => f[j])), choices.filas.map((f) => rotulos.map((j) => f[j]))], (id) => {
+      if (!unas.has(id) || citadas2.has(id)) return;
+      let n3 = `${id}_texto`, k = 2;
+      while (hay.has(n3)) n3 = `${id}_texto_${k++}`;
+      hay.add(n3);
+      citadas2.set(id, n3);
+    });
+    if (!citadas2.size) return hojas2;
+    const cambia = (filas2, columnas) => filas2.map((f) => {
+      const y = [...f];
+      for (const j of columnas) y[j] = enCitas(f[j], (id) => citadas2.has(id) && `\${${citadas2.get(id)}}`);
+      return y;
+    });
+    const calculo2 = cab.indexOf("calculation"), aspecto = cab.indexOf("appearance"), out = [], tras = [];
+    let tabla4 = false;
+    for (const f of cambia(survey.filas, textos3)) {
+      out.push(f);
+      if (f[0] === "begin_group" && f[aspecto] === "table-list") tabla4 = true;
+      else if (f[0] === "end_group") tabla4 = false;
+      if (citadas2.has(f[1])) tras.push(cab.map((c, j) => j === 0 ? "calculate" : j === 1 ? citadas2.get(f[1]) : j === calculo2 ? `jr:choice-name(${S(f[1])}, '${S(f[1])}')` : ""));
+      if (!tabla4) out.push(...tras.splice(0));
+    }
+    return [{ ...survey, filas: out }, { ...choices, filas: cambia(choices.filas, rotulos) }, ...hojas2.slice(2)];
+  }
   function enUnIdioma(e3, version) {
     const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], ...["start", "end"].map((x2) => [x2, x2, "", "", "", "", "", "", ""])], choices = [["list_name", "name", "label"]];
     const abre = (x2) => {
@@ -31900,7 +31927,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const anadir = (calculation, f, rotulo2) => {
       if (hechos2.has(calculation)) return hechos2.get(calculation);
       const name = nuevo(`${f.name}_paso`);
-      out.push({ type: "calculate", name, label: rotulo2, calculation });
+      out.push({ type: "calculate", name, label: rotulo2, calculation, esPaso: true });
       hechos2.set(calculation, name);
       numeros2.add(name);
       return name;
@@ -32028,6 +32055,36 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       if (/^end[ _]repeat/i.test(f.type)) return [...dentro4.get(abiertos.pop()) ?? [], f];
       return [cambia.has(f) ? { ...f, calculation: cambia.get(f) } : f];
     });
+  }
+  function despuesDeLoQueUsan(filas2) {
+    let out = filas2;
+    for (let vez = 0; vez < 5; vez++) {
+      const lugar3 = /* @__PURE__ */ new Map(), pila = [], fijo = () => pila.findLast((g) => g.fijo)?.k ?? -1;
+      let cambio3 = false;
+      out.forEach((f, k) => {
+        const t = f.type.toLowerCase(), abre = /^begin[ _](group|repeat)/.exec(t);
+        if (abre) pila.push({ k, fijo: abre[1] === "repeat" || Boolean(f.relevant), repite: abre[1] === "repeat" });
+        else if (/^end[ _](group|repeat)/.test(t)) {
+          const g = pila.pop();
+          if (g?.repite) {
+            for (const x2 of lugar3.values()) if (x2.k > g.k) Object.assign(x2, { tras: k, en: fijo() });
+          }
+        } else if (f.name) lugar3.set(f.name, { k, tras: k, en: fijo() });
+      });
+      const mueve = /* @__PURE__ */ new Map();
+      for (const [k, f] of out.entries()) {
+        const aqui = lugar3.get(f.name);
+        if (!/^calculate$/i.test(f.type) || !f.calculation || aqui?.k !== k || aqui.tras !== k) continue;
+        const usa = [...`${f.calculation} ${f.relevant ?? ""}`.matchAll(/\$\{\s*([^}\s]+)\s*\}/g)].filter((m) => m[1] !== f.name).map((m) => lugar3.get(m[1])).filter(Boolean), ultimo2 = usa.reduce((a, x2) => x2.tras > a.tras ? x2 : a, { tras: -1 });
+        if (ultimo2.tras > k && ultimo2.en === aqui.en) {
+          mueve.set(k, ultimo2.tras);
+          cambio3 = true;
+        }
+      }
+      if (!cambio3) break;
+      out = out.flatMap((f, k) => [...mueve.has(k) ? [] : [f], ...[...mueve].filter(([, a]) => a === k).map(([de2]) => out[de2])]);
+    }
+    return out;
   }
 
   // src/datos/desplegar.js
@@ -32277,6 +32334,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const s = pelar(t.trim()), dentro4 = SI_HAY.exec(s)?.[1].replace(/^.*?,\s*(?=sum\s*\()/is, "") ?? s;
     return new RegExp(`^sum\\s*\\(\\s*${V}\\s*\\)$`, "i").exec(dentro4.trim())?.[1] ?? null;
   };
+  var repiteA = (t) => {
+    const s = pelar(t), m = new RegExp(`^(?:${V}|coalesce\\s*\\(\\s*${V}\\s*,\\s*(?:0|''|"")\\s*\\)|jr:choice-name\\s*\\(\\s*${V}\\s*,\\s*(['"])\\s*${V}\\s*\\4\\s*\\))$`, "i").exec(s);
+    return !m || m[3] && m[3] !== m[5] ? null : m[1] ?? m[2] ?? m[3];
+  };
   var RESPONDIO = new RegExp(`^(?:${V}\\s*!=\\s*(?:''|"")|string-length\\s*\\(\\s*${V}\\s*\\)\\s*(?:>\\s*0|!=\\s*0|>=\\s*1))$`, "i");
   var UNO_O_CERO = /^if\s*\((.*),\s*1\s*,\s*0\s*\)$/is;
   function celdas({ f, cols }, items) {
@@ -32444,6 +32505,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         const p3 = sumables2.get(n3)?.p;
         return p3 && r2.preguntas.includes(p3) ? p3 : void 0;
       };
+      if (clase === "calculate" && deAdentro(repiteA(f.calculation ?? ""))) {
+        sumables2.set(f.name, sumables2.get(repiteA(f.calculation)));
+        return true;
+      }
       if (clase === "calculate" && marcas.has(f.name)) return true;
       if (clase === "calculate" && tiempos.has(f)) {
         const t = tiempos.get(f), n3 = nacimientos.get(t.a), hasta3 = t.b === HOY ? fechaDeHoy(true) : porNombre.get(t.b);
@@ -32490,7 +32555,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       sumables2.set(f.name, { r: r2, p: p2, ...p2.clase === "entero" && { de: id, maximo: p2.maximo, decimales: p2.decimales } });
       return true;
     };
-    const filas2 = desplegar(enPasos(conCuentas(deKobo(tabla3(encuesta).map((f) => ({ ...f, type: tipoDe2(f.type ?? ""), ...f.relevant && { relevant: sinSiempre(f.relevant) }, ...f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) } })), omitir, listas)), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas2);
+    const filas2 = desplegar(enPasos(despuesDeLoQueUsan(conCuentas(deKobo(tabla3(encuesta).map((f) => ({ ...f, type: tipoDe2(f.type ?? ""), ...f.relevant && { relevant: sinSiempre(f.relevant) }, ...f.constraint && /^(integer|decimal)/i.test((f.type ?? "").trim()) && { constraint: conLimites(f.constraint) } })), omitir, listas))), listas, (f) => enPrincipal(f, "label", idioma))), enGrupos = gruposDeNumero(filas2);
     const consiente = consentimientoEn(filas2, listas, (f) => enPrincipal(f, "label", idioma));
     if (consiente) {
       const { fila: f, si: si2, no: no2 } = consiente, id = nombrar2(f.name, usados2);
@@ -32641,7 +32706,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         v = { ...comun2, clase: "entero", fecha: true, ...x2 };
         if (propuestos.length) avisos.push(`No tenía ${propuestos.length > 1 ? "primera ni última fecha" : `${propuestos[0]} fecha`}. Se propone del ${fechaEnTexto(x2.minimo)} al ${fechaEnTexto(x2.maximo)}`);
       } else if (clase === "calculate" && cuentan2.get(f)) continue;
-      else if (clase === "calculate") {
+      else if (clase === "calculate" && porNombre.has(repiteA(f.calculation ?? ""))) {
+        porNombre.set(f.name, porNombre.get(repiteA(f.calculation)));
+        continue;
+      } else if (clase === "calculate") {
         const lapso = tiempos.get(f);
         if (lapso) {
           const [a2, b3] = [lapso.a, lapso.b].map((n3) => n3 === HOY ? fechaDeHoy() : porNombre.get(n3));
@@ -32778,6 +32846,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       });
       return { ...z, ...avisos && { avisos: [...avisos, ...[...faltan].map((t) => `Citaba una respuesta que no entra. En su lugar dice ${t}`)] }, ...original && x2 === codigo2 && { original } };
     };
+    const pasos2 = new Set(filas2.filter((f) => f.esPaso).map((f) => porNombre.get(f.name)).filter(Boolean));
+    for (let k = leidas.length - 1; k >= 0; k--) {
+      const v = leidas[k].variable;
+      if (pasos2.has(v) && !JSON.stringify([leidas.filter((x2) => x2.variable !== v), secciones, reglas, repeticiones, indicadores]).includes(`"${v.id}"`)) leidas.splice(k, 1);
+    }
     const deCodigo = codigo2 && sinCitas(codigo2);
     leerOrden();
     const enFila = new Map(filas2.map((f, k) => [f.name, k]));
@@ -34102,6 +34175,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   // src/modulos/medicion/constructor/formulario.jsx
   var import_jsx_runtime44 = __toESM(require_jsx_runtime(), 1);
   var CARAS = [{ id: "llenado", nombre: "Prueba de llenado" }, { id: "idiomas", nombre: "Idiomas" }, { id: "archivo", nombre: "XLSForm" }];
+  var decir = (e3, id, x2) => {
+    const v = [...e3.variables, ...(e3.repeticiones ?? []).flatMap((r2) => r2.preguntas)].find((y) => y.id === id);
+    return v?.clase === "opciones" ? v.opciones.find((o3) => o3.valor === x2)?.rotulo ?? String(x2) : String(x2);
+  };
   function Formulario({ e: e3, errores, sel, acciones: a }) {
     const u = usos(e3), dentro4 = e3.variables.filter((v) => u.get(v.id).length), conSitio = e3.variables.filter((v) => u.get(v.id).length || v.seccion), fuera = e3.variables.filter((v) => !conSitio.includes(v)), vacias = (e3.secciones ?? []).filter((s) => !conSitio.some((v) => v.seccion === s.id));
     const { donde: donde2, iniciar } = useArrastre((id, d, lado2) => id.startsWith("s:") ? colocarSeccion(e3, id.slice(2), d, lado2) : colocar(e3, id, d, lado2), a.colocar), arrastre = { donde: donde2, iniciar }, [cerradas, cerrar] = useSesion("formulario.cerradas", [], true), plegado = { cerradas, cerrar };
@@ -34113,7 +34190,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     };
     const lista2 = (vs) => vs.map((v) => /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Pregunta2, { antes: deControl("antes", v), tras: deControl("tras", v), arrastre, e: e3, v, abierta: sel?.id === v.id, usos: u.get(v.id), acciones: a }, v.id));
     const [cara, ver2] = useSesion("formulario.cara", "llenado", true), [crudas, poner4] = useSesion("formulario.prueba", {}), r2 = conResumenes(e3, crudas), [archivo, abrir2] = (0, import_react43.useState)(null), [idioma, enCual] = useSesion("formulario.verEn", ""), ei = enIdioma(e3, idioma);
-    const et2 = conCitas(ei, (id) => r2[id] === void 0 || r2[id] === "" ? nombreCitado(ei, id) : String(r2[id])), sinLugar2 = citasSinLugar(e3);
+    const et2 = conCitas(ei, (id) => r2[id] === void 0 || r2[id] === "" ? nombreCitado(ei, id) : decir(ei, id, r2[id])), sinLugar2 = citasSinLugar(e3);
     const vista = (0, import_react43.useRef)(null), abierta = sel?.tipo === "v" ? sel.id : control2;
     (0, import_react43.useEffect)(() => {
       const caja = vista.current, q = abierta && caja?.querySelector(`[data-llenado="${abierta}"]`);
