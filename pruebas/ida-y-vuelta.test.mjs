@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { juntarSeparadas, juntarSinEstandar } from "../src/datos/separadas.js";
+import { conMarcas } from "../src/datos/marcas.js";
 import { escribirXlsx } from "../src/datos/xlsx.js";
 import { campoDe, laQuePide } from "../src/dominio/medicion/especificar.js";
 import { textosDe } from "../src/dominio/medicion/idiomas.js";
@@ -93,4 +94,9 @@ test("columnas por opción sin estándar: una pregunta con sus textos, también 
   assert.deepEqual(f(["Código", "datos/Techo/Teja", "datos/Techo/Paja o ichu", "datos/Riego"], ["1", 1, 1, 1], ["2", 0, 1, 0]), [["Código", "datos/Techo", "datos/Riego"], ["1", "Teja; Paja o ichu", 1], ["2", "Paja o ichu", 0]]);
   assert.deepEqual(f(["Cultivo", "Cultivo/Maíz/papa", "Cultivo/Papa"], ["Papa", 0, 1], ["Maíz/papa", 1, 0]), [["Cultivo"], ["Papa"], ["Maíz/papa"]]);
   assert.deepEqual(f(["datos/personas", "datos/visitas"], [3, 1], [1, 0])[0], ["datos/personas", "datos/visitas"]);
+});
+test("columnas por opción: al juntar una pregunta, los títulos de arriba siguen con sus columnas", () => {
+  const op = (...l) => l.map((r) => ({ valor: r.toLowerCase(), rotulo: r })), p = (id, clase, opciones) => ({ id, clase, nombre: id, pregunta: id, ayuda: "", opciones }), v = estudioVacio("x"), e = { ...v, variables: [v.variables[0], p("Agua", "multiple", op("Red", "Pozo")), p("Limpia", "opciones", op("Hierve", "Clora")), p("Cocina", "opciones", op("Hierve", "Clora"))] };
+  const j = juntarSeparadas(e, { arriba: ["", "", "", "Limpia", "", "Cocina", ""], filas: [["codigo", "Agua/Red", "Agua/Pozo", "Hierve", "Clora", "Hierve", "Clora"], ["001", "1", "0", "x", "", "", "x"], ["002", "0", "1", "", "x", "x", ""]] });
+  assert.deepEqual(j.arriba, ["", "", "", "", "Limpia", "", "Cocina", ""]); const [cab, ...filas] = conMarcas(e, j, j.arriba).filas, k = ["Limpia", "Cocina"].map((t) => cab.indexOf(t)); assert.deepEqual(filas.map((f) => k.map((c) => f[c])), [["Hierve", "Clora"], ["Clora", "Hierve"]]);
 });

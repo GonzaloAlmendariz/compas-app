@@ -7,8 +7,9 @@ import { clave, enIdiomas, limpio } from "../dominio/util.js";
 
 const MARCA = /^(1|1\.0|true|verdadero|si|yes|x|✓|marcado)$/, SIN_MARCA = /^(|0|0\.0|false|falso|no)$/, UNE = ["/", ".", "_", ": ", " - ", ", "];
 const conColumnas = (hoja, nuevas, quitar = new Set()) => { // nuevas: Map(índice donde va → [encabezado, fila => valor])
-  const armar = (f, k) => f.flatMap((x, j) => { const n = nuevas.get(j); return [...(n ? [k ? n[1](f) : n[0]] : []), ...(quitar.has(j) ? [] : [x])]; }), ancho = hoja.filas[0].length;
-  return { ...hoja, filas: hoja.filas.map((f, k) => armar(Array.from({ length: ancho }, (_, j) => f[j] ?? ""), k)) };
+  const ancho = hoja.filas[0].length, armar = (fila, da) => { const f = Array.from({ length: ancho }, (_, j) => fila[j] ?? ""); return f.flatMap((x, j) => { const n = nuevas.get(j); return [...(n ? [da(n, f)] : []), ...(quitar.has(j) ? [] : [x])]; }); };
+  // La fila de títulos que va sobre el encabezado se mueve con sus columnas
+  return { ...hoja, ...(hoja.arriba && { arriba: armar(hoja.arriba, () => "") }), filas: hoja.filas.map((f, k) => armar(f, (n, x) => (k ? n[1](x) : n[0]))) };
 };
 
 /** Junta las columnas de cada pregunta de varias opciones del estándar que el archivo no trae en una sola. El valor lleva los nombres en Kobo, separados por espacio. */

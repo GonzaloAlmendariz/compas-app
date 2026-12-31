@@ -54,7 +54,7 @@ export const diceSinDato = (t) => SIN_DATO.test(clave(t));
 const PROPONE_SIN_DATO = { valor: null, motivo: "Es una forma de anotar que falta el dato" };
 
 /** La opción que dice eso: por su nombre, por su texto o por su texto en otro idioma del formulario, si es de una sola. */
-function opcionCon(v, t) {
+export function opcionCon(v, t) {
   const k = clave(t), otras = () => { const x = v.opciones.filter((o) => Object.values(o.idiomas ?? {}).some((y) => clave(y.rotulo?.texto) === k)); return x.length === 1 ? x[0] : undefined; };
   return v.opciones.find((o) => clave(o.valor) === k) ?? v.opciones.find((o) => clave(o.rotulo) === k) ?? (k ? otras() : undefined);
 }

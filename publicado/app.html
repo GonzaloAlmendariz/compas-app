@@ -597,7 +597,7 @@ p > .boton--enlace { min-height: 24px; }
 .asuntos b { font-weight: 500; } .asuntos p { color: var(--tinta-2); font-size: var(--t-apoyo); max-width: 80ch; overflow-wrap: anywhere; }
 .tabla--inicio td { vertical-align: top; } .tabla--inicio :is(th, td):first-child { padding-left: 0; }
 @media (max-width: 760px) {
-  .cabecera nav a[href="#inicio"] { display: none; }
+  .cabecera nav:has(a[href="#inicio"]) a { padding: 0; letter-spacing: -.01em; }
   .asuntos li { align-items: start; grid-template-columns: auto minmax(0, 1fr); } .asuntos .boton { grid-column: 2; justify-self: start; }
   .tabla--inicio thead { display: none; } .tabla--inicio :is(tbody, td) { display: block; } .tabla--inicio tr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2) var(--e-3); padding: var(--e-3) 0; border-bottom: 1px solid var(--linea); } .tabla--inicio tr:last-child { border-bottom: 0; padding-bottom: 0; }
   .tabla--inicio td { padding: 0 !important; border: 0 !important; text-align: left !important; } .tabla--inicio td:first-child { grid-column: 1 / -1; } .tabla--inicio td[data-r]::before { content: attr(data-r); display: block; font-size: var(--t-nota); color: var(--tinta-3); }
@@ -631,6 +631,7 @@ p > .boton--enlace { min-height: 24px; }
 @media (max-width: 760px) { .fijados__fila { grid-template-columns: minmax(0, 1fr); } .fijados__fila > .boton { justify-self: start; } }
 .por-confirmar { display: grid; gap: var(--e-2); }
 .periodo { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .periodo input { width: 190px; }
+@media (max-width: 350px) { .cabecera nav a[href="#inicio"] { display: none; } }
 
 /* Constructor: mapa de variables, frase del indicador y formulario */
 .vista--ancha { max-width: 1480px; }
@@ -23454,11 +23455,14 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var SIN_MARCA = /^(|0|0\.0|false|falso|no)$/;
   var UNE = ["/", ".", "_", ": ", " - ", ", "];
   var conColumnas = (hoja2, nuevas, quitar2 = /* @__PURE__ */ new Set()) => {
-    const armar3 = (f, k) => f.flatMap((x2, j) => {
-      const n3 = nuevas.get(j);
-      return [...n3 ? [k ? n3[1](f) : n3[0]] : [], ...quitar2.has(j) ? [] : [x2]];
-    }), ancho = hoja2.filas[0].length;
-    return { ...hoja2, filas: hoja2.filas.map((f, k) => armar3(Array.from({ length: ancho }, (_, j) => f[j] ?? ""), k)) };
+    const ancho = hoja2.filas[0].length, armar3 = (fila, da) => {
+      const f = Array.from({ length: ancho }, (_, j) => fila[j] ?? "");
+      return f.flatMap((x2, j) => {
+        const n3 = nuevas.get(j);
+        return [...n3 ? [da(n3, f)] : [], ...quitar2.has(j) ? [] : [x2]];
+      });
+    };
+    return { ...hoja2, ...hoja2.arriba && { arriba: armar3(hoja2.arriba, () => "") }, filas: hoja2.filas.map((f, k) => armar3(f, (n3, x2) => k ? n3[1](x2) : n3[0])) };
   };
   function juntarSeparadas(e3, hoja2) {
     const cab = hoja2.filas[0].map(clave), filas2 = hoja2.filas.slice(1), nuevas = /* @__PURE__ */ new Map(), nombresDe2 = (v) => [v.id, v.enArchivo ?? "", ...enIdiomas(v, "pregunta"), v.nombre].map(clave).filter(Boolean), es = (h, n3) => h === n3 || h.endsWith(`/${n3}`);
@@ -32504,6 +32508,53 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   // src/modulos/medicion/lote.jsx
   var import_react38 = __toESM(require_react(), 1);
 
+  // src/datos/marcas.js
+  var SI4 = /* @__PURE__ */ new Set(["1", "si", "x", "true", "verdadero", "✓", "✔"]);
+  var NO4 = /* @__PURE__ */ new Set(["0", "no", "false", "falso"]);
+  var VACIA2 = /^[-–—.]+$/;
+  function partirEncabezado(t) {
+    const x2 = /^(.+)\/([^/]+)$/.exec(t) ?? /^(.+?)\s*[[(]([^\])]+)[\])]$/.exec(t) ?? /^(.+?)\s*(?::|\s[-–]\s|,)\s*(\S.*)$/.exec(t);
+    return x2 ? [limpio(x2[1]), limpio(x2[2])] : ["", t];
+  }
+  function gruposDeMarcas(e3, hoja2, arriba = []) {
+    const cab = hoja2.filas[0].map(limpio), filas2 = hoja2.filas.slice(1), hay = new Set(cab.flatMap((t) => [clave(t), clave(t.split("/").at(-1))])), yaEsta = emparejar(e3, hoja2), out = [], usadas2 = /* @__PURE__ */ new Set();
+    const titulo = (j) => {
+      while (j >= 0 && !limpio(arriba[j])) j--;
+      return j >= 0 ? limpio(arriba[j]) : "";
+    };
+    for (const v of paraCargar(e3).filter(conOpciones)) {
+      if (yaEsta[v.id]?.por === "nombre") continue;
+      const grupos = /* @__PURE__ */ new Map();
+      cab.forEach((t, j) => {
+        if (!t || usadas2.has(j)) return;
+        const [grupo, parte3] = partirEncabezado(t), entera = opcionCon(v, t), o3 = entera ?? opcionCon(v, parte3);
+        if (!o3) return;
+        const l = filas2.map((f) => clave(limpio(f[j]))).filter(Boolean), propia2 = /* @__PURE__ */ new Set([clave(o3.rotulo), clave(o3.valor), clave(entera ? t : parte3)]);
+        if (!l.every((x3) => SI4.has(x3) || NO4.has(x3) || diceSinDato(x3) || propia2.has(x3))) return;
+        const g = entera ? titulo(j) : grupo;
+        grupos.set(g, [...grupos.get(g) ?? [], { j, opcion: o3, rotulo: entera ? t : parte3, marca: (x3) => SI4.has(x3) || propia2.has(x3) }]);
+      });
+      const suyos = [...grupos].filter(([, l]) => l.length > 1 && l.length >= v.opciones.length / 2 && new Set(l.map((x3) => x3.opcion.valor)).size === l.length && l.some((c) => filas2.some((f) => c.marca(clave(limpio(f[c.j]))))));
+      const nombra2 = ([g], v2) => [v2.id, v2.nombre, v2.pregunta].some((x3) => limpio(x3) && [clave(g), clave(g.split("/").at(-1))].includes(clave(x3)));
+      const x2 = suyos.find((g) => nombra2(g, v)) ?? (suyos.length === 1 && !paraCargar(e3).some((o3) => o3 !== v && nombra2(suyos[0], o3)) ? suyos[0] : null);
+      if (!x2) continue;
+      x2[1].forEach((c) => usadas2.add(c.j));
+      out.push({ v, nombre: x2[0] && !hay.has(clave(x2[0])) ? x2[0] : nombreVariable(v), columnas: x2[1] });
+    }
+    return out;
+  }
+  function conMarcas(e3, hoja2, arriba) {
+    const l = gruposDeMarcas(e3, hoja2, arriba);
+    if (!l.length) return hoja2;
+    const junta = (g, f) => {
+      const porNombre = g.v.clase === "multiple" && g.v.opciones.some((o3) => /[;,|/]/.test(o3.rotulo));
+      const x2 = g.columnas.map((c) => [c, clave(limpio(f[c.j]))]), si2 = x2.filter(([c, t]) => t && c.marca(t)).map(([c]) => porNombre ? c.opcion.valor : c.opcion.rotulo), falta3 = x2.find(([, t]) => t && !NO4.has(t) && !VACIA2.test(t) && diceSinDato(t));
+      return [...si2, ...falta3 ? [falta3[1].toUpperCase()] : []].join(porNombre ? " " : "; ");
+    };
+    const n3 = hoja2.filas[0].length, [cab, ...filas2] = hoja2.filas;
+    return { ...hoja2, filas: [[...cab, ...l.map((g) => g.nombre)], ...filas2.map((f) => [...Array.from({ length: n3 }, (_, j) => f[j] ?? ""), ...l.map((g) => junta(g, f))])], marcas: Object.fromEntries(l.map((g, k) => [g.v.id, { columna: n3 + k, de: g.columnas.map((c) => c.rotulo) }])) };
+  }
+
   // src/datos/plantilla.js
   var cabeza3 = (v) => ({ v, estilo: "cabeza" });
   var FILAS3 = 1e3;
@@ -32554,7 +32605,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
 
   // src/modulos/medicion/previa.js
   function conTabla(e3, previa, iHoja, fila, sinTotales = true, corte = null) {
-    const hoja2 = juntarSeparadas(e3, tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte, nombres: nombresDe(e3) })), pares = emparejar(e3, hoja2), antes = e3.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
+    const junta = juntarSeparadas(e3, { ...tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte, nombres: nombresDe(e3) }), arriba: previa.hojas[iHoja].filas[fila - 1] ?? [] }), hoja2 = conMarcas(e3, junta, junta.arriba), pares = { ...emparejar(e3, hoja2), ...Object.fromEntries(Object.entries(hoja2.marcas ?? {}).map(([v, m]) => [v, { columna: m.columna, por: "marcas" }])) }, antes = e3.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
     const columnas = Object.fromEntries(Object.entries(pares).map(([v, x2]) => [v, x2.columna]));
     if (antes) for (const v of paraCargar(e3)) {
       const j = hoja2.filas[0].indexOf(antes[v.id]);
@@ -33774,7 +33825,13 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
                 v.clase === "opciones" && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("optgroup", { label: "Igual en todo el archivo", children: v.opciones.map((o3) => /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("option", { value: `=${o3.valor}`, children: o3.rotulo }, o3.valor)) })
               ] }),
               fijo !== void 0 && previa.porArchivo[v.id] === fijo && /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("small", { children: "Propuesta por el nombre o el título del archivo" }),
-              por2 && por2.columna === c && /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("small", { children: [
+              por2?.por === "marcas" && por2.columna === c && /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("small", { children: [
+                "Se junta de ",
+                contar2(previa.hoja.marcas[v.id].de.length, "columna", "columnas"),
+                ": ",
+                previa.hoja.marcas[v.id].de.join(", ")
+              ] }),
+              por2 && por2.por !== "marcas" && por2.columna === c && /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("small", { children: [
                 "Propuesta por ",
                 { nombre: "el nombre", parecido: "un nombre parecido", contenido: "el contenido" }[por2.por]
               ] })
