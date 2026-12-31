@@ -51,8 +51,9 @@ test("consolidado: textos del equipo, color y logo", () => {
 test("consolidado: avisa si un texto nombra a una persona evaluada", () => {
   assert.deepEqual(personalesEnFicha({ resumen: "Se visitó a persona 3 y a P-4. Llamar al 987654321.", conclusiones: "Persona 33 no existe. Tampoco P-44." }, lista), { resumen: ["Persona 3", "P-4", "987654321"] });
 });
-test("consolidado en la app: los textos se guardan y no se pierden al deshacer otro cambio", async () => {
+test("consolidado en la app: vista previa con filtros, textos que se guardan y descargas", async () => {
   const a = await abrirApp(), leer = () => JSON.parse(a.w.localStorage.getItem("compas.trabajo")).informeFicha;
-  await a.pulsar("Descargar resultados"); await a.pulsar("Textos, color y logo del informe"); await a.escribir("Conclusiones", "Texto del equipo"); assert.equal(leer().textos.conclusiones, "Texto del equipo");
-  await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /^presentacion-consolidada-.*\.pptx$/); assert.deepEqual(a.errores, []);
+  await a.escribir("Región", "Ladera"); await a.pulsar("Descargar resultados"); await a.pulsar("Abrir Informes"); assert.match(a.texto(".columna"), /Incluye 8 evaluaciones de 48\. Región: Ladera\./); assert.match(a.texto(".impreso"), /Región: Ladera.*0 de 8/); await a.pulsar("Quitar filtros"); assert.match(a.texto(".impreso"), /19 de 48/);
+  await a.escribir("Conclusiones", "Texto del equipo"); assert.equal(leer().textos.conclusiones, "Texto del equipo"); assert.match(a.texto(".impreso"), /Texto del equipo/); assert.ok(!/Pendiente: conclusiones/.test(a.texto(".impreso")));
+  await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-consolidado-.*\.docx$/); await a.pulsar("Presentación"); assert.equal(a.d.querySelectorAll(".lamina").length, 8); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /^presentacion-consolidada-.*\.pptx$/); assert.deepEqual(a.errores, []);
 });

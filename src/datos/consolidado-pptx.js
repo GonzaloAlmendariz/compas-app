@@ -1,7 +1,6 @@
 // Presentación del informe consolidado de una evaluación con ficha. Sin nombres ni códigos: solo resultados de conjunto.
 import { redondear } from "../dominio/util.js";
-import { fecha } from "../textos/formatos.js";
-import { TONO } from "./consolidado-docx.js";
+import { NOTAS, TONO } from "./consolidado-docx.js";
 import { COLOR as C, graficoBarras, graficoRespuestas } from "./ooxml.js";
 import { AL, AN, archivoDe, mazo, repartir } from "./pptx.js";
 
@@ -31,8 +30,7 @@ export function laminasDelConsolidado(m, hoy) {
   for (const [f, sigue] of partido(m.criticos, CRITERIOS)) { const s = nueva(); titulo(s, `Criterios críticos incumplidos${sigue}`); s.tabla(64, 136, [AN - 128 - 400, 200, 200], [["Criterio", "Incumplen", "Respondieron"], ...f.map((x) => [x.texto, `${x.n}\n${d1((100 * x.n) / x.base)}\u00a0%`, x.base])], 72); pie(s, 64, base); }
   if (m.bajos.length) { const s = nueva(), h = Math.min(480, 40 + m.bajos.length * 64); titulo(s, "Criterios con menor puntaje"); s.grafico(56, 130, AN - 112, h, graficoBarras(m.bajos.map((x) => [x.criterio.texto, x.promedio]), "Criterio", ["Promedio"], 13), m.bajos.map((x) => `${x.criterio.texto}: ${d1(x.promedio)}`).join("; ")); s.texto(64, 140 + h, AN - 128, 40, [[[`Promedio de 0 a 100 puntos entre quienes respondieron. Base, en el mismo orden: ${m.bajos.map((x) => x.base).join(", ")}.`, 16, C.tinta2]]]); pie(s, 64, base); }
   for (const [id, nombre] of [["conclusiones", "Conclusiones"], ["recomendaciones", "Recomendaciones"]]) if (m.textos[id]) listas(nombre, repartir(m.textos[id]), 0);
-  const cuando = !m.desde ? [] : [`Las evaluaciones se hicieron ${m.desde === m.hasta ? `el ${fecha(m.desde)}` : `entre el ${fecha(m.desde)} y el ${fecha(m.hasta)}`}.`];
-  listas("Alcance y limitaciones", repartir([...cuando, ...m.limitaciones].join("\n")), 1);
+  listas("Alcance y limitaciones", repartir([NOTAS.fechas(m), ...m.limitaciones].filter(Boolean).join("\n")), 1);
   return laminas.map((x) => x.piezas);
 }
 export const escribirPresentacionConsolidada = (m, hoy) => archivoDe(laminasDelConsolidado(m, hoy), m);
