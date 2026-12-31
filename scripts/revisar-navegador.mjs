@@ -1,13 +1,116 @@
 // Revisión en un navegador real con Playwright: desborde, texto cortado, contraste, tamaños, recorridos y consola.
-// No se ejecutó al construir el prototipo. Antes: npm i -D playwright, npx playwright install chromium y npx serve publicado
-// node scripts/revisar-navegador.mjs http://localhost:3000 "/app.html#resultados" "/app.html#revision" "/app.html#ficha >> text=plaguicidas"
-// node revisar.mjs http://localhost:5173 / "/ordenes?orden=12" "/ordenes >> text=Nueva orden"
-// Lo que sigue a ">>" se pulsa antes de medir
-import { chromium } from "playwright"; // una app híbrida se revisa además con webkit, el motor de Safari
-const [base, ...rutas] = process.argv.slice(2);
+// npm run revisar                         revisa publicado/app.html en todas sus pantallas
+// npm run revisar -- "#ficha >> text=Partes"   revisa solo esas. Lo que sigue a ">>" se pulsa antes de medir
+// Necesita Playwright con Chromium, instalado en el proyecto o en el equipo (npm i -g playwright).
+import { availableParallelism } from "node:os";
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { paginaDeEntrega } from "../src/datos/pagina-entrega.js";
+import { paraPagina } from "../src/dominio/medicion/encargo.js";
+import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
+const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
+const TODAS = [
+  "",
+  "#inicio",
+  "#inicio >> .abre-buscador",
+  "#base >> .abre-buscador >> .buscador input => ver",
+  "#base >> .abre-buscador >> .buscador input => resutlados",
+  "#base >> .abre-buscador >> .buscador input => zzz",
+  "#indicador-cierre",
+  "#indicador-cierre >> .indicadores li:last-child button",
+  "#indicador-comparacion",
+  "#indicador-panorama",
+  "#indicador-panorama >> text=Cambio",
+  "#indicador-comparacion >> .tabla--elegir tbody tr:last-child button",
+  "#estandar",
+  "#estandar >> .nodo__titulo",
+  "#estandar >> [data-soltar='v:h_minutos'] .nodo__cuerpo",
+  "#estandar >> .nodo--indicador .toma .ranura",
+  "#estandar >> [data-soltar='v:h_recipiente'] .puerto",
+  "#estandar >> .mapa__indicadores header button",
+  "#estandar >> .mapa__indicadores header button >> text=Al menos un número",
+  "#estandar-formulario >> text=¿Cuántas personas >> text=Preguntar por cada uno >> .repite .ranura",
+  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> nav a:has-text(\"Fuentes\") >> button:has-text(\"Transcri\") >> text=Empezar >> input[aria-label=\"Tamaño del hogar\"] => 3",
+  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> nav a:has-text(\"Fuentes\") >> archivo codigo;Edad;Asiste a la escuela/H-801;8;Sí/H-801;9;a veces/H-801;40;No/H-802;10;Sí >> label:has-text(\"Medición de la fuente\") ~ select, label:has-text(\"Medición de la fuente\") select => base",
+  "#estandar-formulario",
+  "#estandar-formulario >> .seccion .reactivo__texto",
+  "#estandar-formulario >> text=Sección >> .seccion:last-child .ranura",
+  "#estandar-formulario >> text=Variable >> text=Varias opciones",
+  "#estandar-formulario >> .regla .ranura",
+  "#estandar >> [data-soltar='v:h_recipiente'] .nodo__cuerpo >> text=Editar como lista",
+  "#estandar-formulario >> text=Variable >> text=Conteo >> .reactivo--abierto .ranura",
+  "#estandar-formulario >> .control .ranura",
+  "#estandar-formulario >> .control .ranura >> text=Consentimiento",
+  "#estandar-formulario >> .seccion__plegar",
+  "#estandar-formulario >> text=XLSForm",
+  "#estandar-formulario >> text=Idiomas >> .idiomas__barra select => qu",
+  "#estandar-padron",
+  "#fuentes",
+  "#indicador-cierre >> text=Agregar nota",
+  "#fuentes >> text=Agregar fuente prevista",
+  "#fuentes >> text=Transcribir documentos",
+  "#fuentes >> text=Transcribir documentos >> text=Empezar",
+  "#decisiones >> .historial summary",
+  "#decisiones >> .consultas summary",
+  "#decisiones >> text=Revisar 5 propuestas",
+  "#entregas >> text=Descargar expediente",
+  "#base",
+  "#base-kobo:0",
+  "#base-kobo:0 >> text=Corregir",
+  "#entregas",
+  "#entregas-informes",
+  "#entregas-informes >> text=Resumen",
+  "#entregas-informes >> text=Fichas",
+  "#entregas-informes >> text=Avance",
+  "#entregas-informes >> text=Plan",
+  "#entregas-informes >> text=Presentación",
+  "#entregas-informes >> text=Seguimiento",
+  "#entregas-informes >> .segmentado >> text=Página",
+  "#entregas-informes >> text=Descargar informe",
+  "#resultados",
+  "#informes",
+  "#informes >> text=Presentación",
+  "#resultados >> text=Descargar resultados",
+  "#resultados >> tbody .fila__nombre",
+  "#resultados >> text=Fermín Queñua Capulí >> .historia summary",
+  "#resultados >> text=Fermín Queñua Capulí >> text=Añadir mejora",
+  "#revision",
+  "#regiones",
+  "#ficha",
+  "#archivo",
+  "#fuentes >> archivos código;tratamiento;litros;integrantes;región/H-801;Hervida;40;4;Ribera|código;tratamiento/H-802;No|a;b/1;2",
+  "#inicio >> text=Crear desde una hoja",
+  "#inicio >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
+  "#inicio >> text=Guardar con contraseña",
+  "#entregas >> [aria-label=\"Fijar los datos de línea base\"]",
+  "#entregas >> [aria-label=\"Fijar los datos de línea base\"] >> section[aria-label=\"Datos por medición\"] form input => Ana Prueba >> section[aria-label=\"Datos por medición\"] form button[type=submit] >> [aria-label=\"Abrir los datos de línea base\"]",
+  "#entregas >> [aria-label=\"Fijar los datos de línea base\"] >> section[aria-label=\"Datos por medición\"] form input => Ana Prueba >> section[aria-label=\"Datos por medición\"] form button[type=submit] >> nav a:has-text(\"Revisión\")",
+  "#inicio >> text=Crear estudio",
+  "#inicio >> text=Crear estudio >> .nodo .ranura",
+  "#entregas",
+  "#fuentes >> text=Página de entrega",
+  "#fuentes >> text=Página de entrega >> text=Cifrar el archivo",
+  "#fuentes >> text=Repetir en otra medición",
+  "#entregas >> text=Registrar cifras de hoy",
+  "entrega.html",
+  "entrega.html >> archivo Cód. hogar;Jefe de hogar;Región;Agua que toman;Recipiente;Miembros/H-001;Luz;Rivera;hervida;Con tapa;5/H-002;Leo;Ladera;cloro;con tpa;3 pers.",
+  "entrega.html >> archivo Cód. hogar;Jefe de hogar;Región;Agua que toman;Recipiente;Miembros/H-001;Luz;Rivera;hervida;Con tapa;5/H-002;Leo;Ladera;cloro;con tpa;3 pers. >> text=Usar este archivo",
+  "entrega.html >> archivo Cód. hogar;Jefe de hogar;Región;Agua que toman;Recipiente;Miembros/H-001;Luz;Rivera;hervida;Con tapa;5/H-002;Leo;Ladera;cloro;con tpa;3 pers. >> text=Usar este archivo >> nav a:has-text(\"Revisión\")",
+];
+const app = readFileSync(new URL("../publicado/app.html", import.meta.url), "utf8");
+const entre = (a, b, hasta = app.indexOf(b, app.indexOf(a))) => app.slice(app.indexOf(a) + a.length, hasta), js = entre('<script id="programa">', "", app.lastIndexOf("</script>")), css = entre('<style id="estilos">', "</style>");
+/** La página de entrega que recibiría el responsable de la última fuente prevista del ejemplo. */
+const entrega = paginaDeEntrega(paraPagina(ESTUDIO_EJEMPLO, null, ESTUDIO_EJEMPLO.pedidos.at(-1), false), { js, css });
+const servidor = createServer((q, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(q.url.startsWith("/entrega.html") ? entrega : app); }).listen(0, "127.0.0.1");
+await new Promise((ok) => servidor.once("listening", ok));
+const base = `http://127.0.0.1:${servidor.address().port}/`, rutas = process.argv.length > 2 ? process.argv.slice(2) : TODAS;
 const HIBRIDA = true; // false en una app solo para computadora
 const TAMANOS = [[1024, 600], [1440, 900], [1920, 1080], ...(HIBRIDA ? [[360, 780, "dedo"], [820, 1180, "dedo"]] : [])];
-const VETADAS = []; // variantes del glosario y términos del código que no van en pantalla
+// Dos pantallas a la vez por tamaño, si el equipo tiene al menos cuatro núcleos
+const CARRILES = availableParallelism() > 3 ? 2 : 1;
+const VETADAS = ["Cotejo", "campaña", "certificado", "certificada", "aprobado", "aprobada"]; // variantes del glosario y términos del código que no van en pantalla
 
 function medir() {
   const fallas = [];
@@ -35,6 +138,8 @@ function medir() {
   const dedo = matchMedia("(pointer: coarse)").matches;
   const sobra = document.documentElement.scrollWidth - document.documentElement.clientWidth, titulos = todos.filter((e) => e.tagName === "H1").length;
   if (sobra > 1) falla("Desborde horizontal", null, `${sobra} px`);
+  const m = document.querySelector("main"), corre = m ? m.scrollWidth - m.clientWidth : 0; // la página puede desplazarse dentro de main
+  if (corre > 1) falla("Desborde horizontal", null, `${corre} px dentro de main`);
   if (titulos !== 1 && raiz === document.body) falla("Un solo H1", null, `hay ${titulos}`);
   for (const e of document.querySelectorAll("dialog[open], [aria-modal=true], :popover-open")) {
     const r = e.getBoundingClientRect(), fuera = Math.round(Math.max(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight));
@@ -72,7 +177,7 @@ const asentar = (pagina) => pagina.waitForFunction(() => document.querySelector(
 
 async function revisarRecorrido(pagina) { // cada paso encuentra su elemento y el globo cabe sin taparlo
   const boton = pagina.locator("[data-recorrido]:visible").first(), pie = pagina.locator(".recorrido footer span"), fallas = [];
-  if (!(await boton.count()) || (await boton.evaluate((e) => e.closest("[inert]") || document.querySelector("dialog[open]")))) return fallas;
+  if (!(await boton.count()) || (await boton.evaluate((e) => e.closest("[inert]") || document.querySelector("dialog[open], .globo")))) return fallas; // con un globo abierto, el fondo no responde
   const previstos = Number(await boton.getAttribute("data-pasos"));
   await boton.click({ timeout: 1000 }).catch(() => fallas.push('El botón "?" no responde'));
   const vistos = Number((await pie.innerText({ timeout: 1000 }).catch(() => "0")).match(/\d+$/)[0]);
@@ -95,29 +200,51 @@ async function revisarRecorrido(pagina) { // cada paso encuentra su elemento y e
 const navegador = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] }); // la barra de desplazamiento ocupa espacio, como en Chrome para Windows
 const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => {
   const movil = tactil === "dedo", lineas = [];
-  const contexto = await navegador.newContext({ viewport: { width, height }, hasTouch: movil, isMobile: movil, reducedMotion: "reduce" });
-  for (const ruta of rutas) {
+  const cola = [...rutas.entries()], recorrer = async () => { for (let x; (x = cola.shift());) await revisarVista(...x); };
+  const revisarVista = async (orden, ruta) => {
+    // Cada vista empieza con el navegador vacío: lo que guarda una no cambia lo que encuentra la siguiente
+    const contexto = await navegador.newContext({ viewport: { width, height }, hasTouch: movil, isMobile: movil, reducedMotion: "reduce" });
     const pagina = await contexto.newPage(), errores = [];
     pagina.on("pageerror", (e) => errores.push(`Error en consola: ${e.message}`));
     pagina.on("console", (m) => m.type() === "error" && errores.push(`Error en consola: ${m.text()}`));
     const [direccion, ...pulsar] = ruta.split(" >> "), fallas = [];
     await pagina.goto(base + direccion);
-    await pagina.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {}); // sigue aunque una petición no responda
+    await pagina.waitForLoadState("load"); // la app es un solo archivo, sin peticiones que esperar
     await asentar(pagina);
     for (const p of pulsar) {
-      await pagina.locator(p).first().click({ timeout: 2000 }).catch(() => fallas.push(`No se pudo pulsar ${p}`));
+      if (p.startsWith("archivos ")) { await pagina.locator("input[type=file]").first().setInputFiles(p.slice(9).split("|").map((x, k) => ({ name: `lista ${k + 1} cierre.csv`, mimeType: "text/csv", buffer: Buffer.from(x.replaceAll("/", "\n")) }))); await asentar(pagina); continue; } // varios archivos, separados por "|"
+      if (p.startsWith("archivo ")) { await pagina.locator("input[type=file]").first().setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(p.slice(8).replaceAll("/", "\n")) }); await asentar(pagina); continue; } // un archivo de una hoja, con las filas separadas por "/"
+      if (p.startsWith("tecla ")) { await pagina.keyboard.press(p.slice(6)); await asentar(pagina); continue; }
+      const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista y en un campo escribe
+      await (opcion ? en.selectOption(opcion, { timeout: 2000 }).catch(() => en.fill(opcion, { timeout: 2000 })) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));
       await asentar(pagina);
     }
     fallas.push(...(await pagina.evaluate(medir)));
     const texto = await pagina.locator("body").innerText();
     fallas.push(...VETADAS.filter((v) => new RegExp(`(?<!\\p{L})${v}(?!\\p{L})`, "iu").test(texto)).map((v) => `Término vetado: "${v}"`));
     fallas.push(...(await revisarRecorrido(pagina)), ...errores);
-    lineas.push(...fallas.map((f) => `${width} ${ruta}  ${f}`));
-    await pagina.close();
-  }
-  return lineas;
+    lineas.push([orden, fallas.map((f) => `${width} ${ruta}  ${f}`)]);
+    await contexto.close();
+  };
+  await Promise.all(Array.from({ length: CARRILES }, recorrer));
+  return lineas.sort((a, b) => a[0] - b[0]).flatMap((x) => x[1]);
 }));
+/** La barra superior se compacta por tramos. Se prueba cada ancho, porque un tamaño de muestra no ve los límites entre tramos. */
+async function revisarBarra() {
+  const pagina = await navegador.newPage(), fallas = [];
+  for (const ruta of ["#inicio", "#resultados"]) {
+    await pagina.goto("about:blank"); await pagina.goto(base + ruta); await pagina.waitForSelector("h1");
+    for (let width = 330; width <= 1500; width += 10) {
+      await pagina.setViewportSize({ width, height: 700 });
+      const sobra = await pagina.evaluate(() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, ...[...document.querySelectorAll(".cabecera nav a > span")].map((e) => (e.getBoundingClientRect().height > 1.7 * parseFloat(getComputedStyle(e).fontSize) * 1.2 ? 99 : 0))));
+      if (sobra > 1) fallas.push(`${width} ${ruta}  Barra superior: ${sobra === 99 ? "un rótulo se parte en dos" : `sobran ${sobra} px`}`);
+    }
+  }
+  return fallas;
+}
+const barra = process.argv.length > 2 ? [] : await revisarBarra();
 await navegador.close();
-const lineas = salida.flat();
+servidor.close();
+const lineas = [...salida.flat(), ...barra];
 console.log(lineas.join("\n") || `Sin fallas en ${rutas.length} vistas y ${TAMANOS.length} tamaños`);
 process.exitCode = lineas.length ? 1 : 0;

@@ -16,19 +16,21 @@ export async function bajar(nombre, datos, tipo) {
 }
 export const bajarReportes = (lista, nombre) => bajar(nombre, documento(lista, leerEstado().trabajo.ficha, hoyIso()), "text/html");
 
-export function MenuDescargas({ lista, hayFiltros }) {
+export function MenuDescargas({ lista, hayFiltros, periodo, ir }) {
   const [abierto, abrir] = useState(false);
   const motivo = lista.length ? "" : "No hay evaluaciones en la lista";
   const cuantas = contar(lista.length, "evaluación", "evaluaciones");
   return (
     <>
-      <Boton icono={Download} onClick={() => abrir(true)}>Descargar</Boton>
+      <Boton icono={Download} onClick={() => abrir(true)}>Descargar resultados</Boton>
       {abierto && (
         <Dialogo titulo="Descargar resultados" alCerrar={() => abrir(false)} acciones={<Boton onClick={() => abrir(false)}>Cerrar</Boton>}>
-          <p>{hayFiltros ? `Se incluyen las ${cuantas} que quedan con los filtros puestos.` : `Se incluyen todas: ${cuantas}.`}</p>
+          <p>{periodo && `Periodo: ${periodo}. `}{hayFiltros ? `Se incluyen las ${cuantas} que quedan con los filtros puestos.` : `Se incluyen todas: ${cuantas}.`}</p>
           <div className="opciones-descarga">
             <div><h3>Tabla en Excel</h3><p>Una hoja con los resultados, otra con el cálculo por criterio y otra con los datos por revisar.</p>
-              <Boton motivo={motivo} onClick={() => bajar(`resultados-${hoyIso()}.xlsx`, escribirXlsx(hojasDeResultados(lista, leerEstado().trabajo.ficha)))}>Descargar tabla</Boton></div>
+              <Boton motivo={motivo} onClick={() => bajar(`resultados-${hoyIso()}.xlsx`, escribirXlsx(hojasDeResultados(lista, leerEstado().trabajo.ficha, leerEstado().trabajo.periodos)))}>Descargar tabla</Boton></div>
+            <div><h3>Informe y presentación</h3><p>Resultados de conjunto en Word, PDF o PowerPoint, con vista previa y los textos del equipo.</p>
+              <Boton motivo={motivo} onClick={() => ir("informes")}>Abrir Informes</Boton></div>
             <div><h3>Reportes para imprimir</h3><p>Un solo archivo con todos los reportes. Cada uno empieza en una hoja nueva. Se abre en el navegador y desde ahí se imprime o se guarda como PDF.</p>
               <Boton motivo={motivo} onClick={() => bajarReportes(lista, `reportes-${hoyIso()}.html`)}>Descargar reportes</Boton></div>
           </div>

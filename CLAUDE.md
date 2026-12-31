@@ -22,7 +22,7 @@ El punto de partida fue la evaluación de productores con una ficha. Gonzalo pid
 | `propuesta/index.html` | Propuesta definitiva de app, con dos archivos aparte para la sección Núcleo. Es la referencia principal: preguntas P1 a P10, casos, recorrido, pantallas, fluidez, identidad, horizontes y decisiones D1 a D11 |
 | `propuesta/nucleo.css`, `propuesta/nucleo.js` | Pieza de la sección Núcleo: un indicador desde la ficha hasta la entrega, con XLSForm y Excel descargables. Su cálculo no conoce la página y se prueba en `pruebas/nucleo-propuesta.test.mjs` |
 | `propuesta/letra.py`, `propuesta/paletas.py` | Generadores de la letra del nombre y de las paletas |
-| `src/`, `pruebas/`, `scripts/`, `publicado/`, `ejemplo/` | Prototipo que funciona. Todavía se llama "Cotejo" y solo evalúa con una ficha |
+| `src/`, `pruebas/`, `scripts/`, `publicado/`, `ejemplo/` | App que funciona, con dos casos: línea base y cierre (`src/dominio/medicion`, `src/modulos/medicion`) y evaluación con ficha |
 | `LEEME.md` | Reglas del cálculo, decisiones técnicas, lo que falta probar y los límites del prototipo |
 | `PROYECTO-CLAUDE.md` | Instrucciones y primer mensaje para el proyecto de Claude |
 | `letra-pluma/` | Letra manuscrita reservada para otra app. No se usa en Compás |
@@ -85,7 +85,7 @@ No presentes nada de esta lista como aprobado.
 - No uses código, diseño, nombre ni datos de otros proyectos.
 - No pongas nombres ni logos de instituciones reales en la app ni en la propuesta, salvo las herramientas que se citan como referencia.
 - No conectes cuentas de Kobo ni envíes nada a nadie sin preguntar. Antes de ofrecer la app a alguien, se consulta con Gonzalo.
-- Ningún archivo, commit, pull request ni comentario nombra a terceros, salvo las herramientas citadas como referencia.
+- El repositorio es público. Ningún archivo, commit, pull request ni comentario nombra a terceros, salvo las herramientas citadas como referencia. Los detalles están en la memoria del proyecto de Claude.
 
 ## Herramientas parecidas
 
@@ -113,12 +113,13 @@ Requiere Node 22 o posterior.
 ```bash
 npm ci
 npm run construir   # genera publicado/app.html
-npm run probar      # deben pasar 58 pruebas
+npm run probar      # deben pasar todas
+npm run revisar     # pantallas en Chromium, sin fallas
 ```
 
 - El cálculo está en `src/dominio/` y no conoce la interfaz. Todo cambio ahí lleva una prueba con una cuenta hecha a mano.
-- Los colores y las medidas salen de `src/estilos/tokens.css`. Todavía no tiene la paleta índigo.
-- `scripts/revisar-navegador.mjs` revisa la app en un navegador. En su primera ejecución encontró 173 fallas: 162 son controles de menos de 44 px con el dedo, 10 son avisos falsos de contraste y 1 es una pantalla sin título.
+- Los colores y las medidas salen de `src/estilos/tokens.css`.
+- `npm run revisar` revisa todas las pantallas en Chromium, en cinco tamaños. Una pantalla nueva se añade a su lista `TODAS`.
 - Falta probar en Safari, en Windows, en un teléfono real y con una exportación verdadera de Kobo.
 
 ## Por dónde empezar

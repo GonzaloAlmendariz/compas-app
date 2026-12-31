@@ -51,7 +51,7 @@ export function Revision({ calculo, elemento, ir }) {
                 {hechas.map((c) => <li key={c.uuid + c.columna} className="lista__fila lista__fila--fija"><b>{c.nombre || "Sin nombre"}<span>{fecha(c.fecha)}</span></b><span>{c.pregunta}: de "{c.antes || "vacío"}" a "{c.rotulo}". {c.motivo}</span>
                   <Boton tipo="enlace" onClick={() => cambiar((t) => ({ correcciones: t.correcciones.filter((k) => k !== c) }), "Corrección retirada")}>Retirar</Boton></li>)}
                 {confirmadas.map((p) => <li key={p.id} className="lista__fila lista__fila--fija"><b>{persona(p)?.nombre}<span>{persona(p)?.codigo}</span></b><span>{p.tipo === "homonimo" ? "Confirmado: son personas distintas" : `Registro elegido: ${fecha(p.opciones.find((o) => o.uuid === p.usado)?.fecha) || "sin fecha"}`}</span>
-                  <Boton tipo="enlace" onClick={() => cambiar((t) => { const d = structuredClone(t.decisiones); if (p.tipo === "homonimo") delete d.homonimos[p.par]; else delete d.repetidos[p.grupo]; return { decisiones: d }; }, "Decisión retirada")}>Retirar</Boton></li>)}
+                  <Boton tipo="enlace" onClick={() => cambiar((t) => { const d = structuredClone(t.decisiones); if (p.tipo === "homonimo") delete d.homonimos[p.par]; else delete d.repetidos[p.decidido]; return { decisiones: d }; }, "Decisión retirada")}>Retirar</Boton></li>)}
               </ul></details>
           )}
         </div>

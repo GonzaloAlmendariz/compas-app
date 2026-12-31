@@ -5,7 +5,7 @@ Textos para crear el proyecto en claude.ai/code. El detalle está en `CLAUDE.md`
 | Campo | Valor |
 | --- | --- |
 | Nombre | Compás |
-| Repositorio | `GonzaloAlmendariz/compas-app`, privado |
+| Repositorio | `GonzaloAlmendariz/compas-app`, público |
 | Instrucciones | El primer texto de abajo |
 | Primer mensaje | El segundo texto de abajo |
 
@@ -33,7 +33,7 @@ Producto
 
 Límites
 - Usa solo datos y personas inventados.
-- No conectes cuentas de Kobo, no contactes a nadie y no hagas público el repositorio sin preguntar.
+- No conectes cuentas de Kobo, no contactes a nadie y no cambies la visibilidad del repositorio sin preguntar.
 - Respeta la sección "Límites" de CLAUDE.md sobre material, código y nombres de terceros.
 
 Idioma

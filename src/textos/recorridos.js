@@ -1,15 +1,48 @@
-// Cada paso señala un elemento con data-ayuda.
+// Cada paso señala un elemento con data-ayuda. Los marcados como fijos deben estar siempre a la vista: la comprobación falla si falta uno.
 export const RECORRIDOS = {
   resultados: [
-    { en: "conteo", titulo: "Resultados", texto: "Cada cifra es también un filtro. Pulsa una para ver solo esas evaluaciones." },
-    { en: "lista", titulo: "Evaluaciones", texto: "La barra muestra el puntaje de 0 a 100 y las marcas, los mínimos de la ficha. Al pulsar una fila se abre su cálculo." },
+    { en: "conteo", fijo: true, titulo: "Resultados", texto: "Cada cifra es también un filtro. Pulsa una para ver solo esas evaluaciones." },
+    { en: "lista", fijo: true, titulo: "Evaluaciones", texto: "La barra muestra el puntaje de 0 a 100 y las marcas, los mínimos de la ficha. Al pulsar una fila se abre su cálculo." },
     { en: "calculo", titulo: "Cálculo del puntaje", texto: "Cada criterio muestra su respuesta, sus puntos y su peso. La suma de los aportes es el puntaje." },
     { en: "reporte", titulo: "Reporte", texto: "Abre el reporte de esta persona, listo para imprimir. Los reportes de toda la lista se descargan desde arriba." },
   ],
   ficha: [
-    { en: "partes", titulo: "Partes", texto: "El puntaje se divide en partes. Sus pesos deben sumar 100 %." },
-    { en: "secciones", titulo: "Secciones y criterios", texto: "Una sección puede valer para todos o solo para un tipo de producción. Al pulsar un criterio se editan sus puntos." },
-    { en: "niveles", titulo: "Resultados", texto: "Aquí se define desde qué puntaje se obtiene cada resultado." },
-    { en: "aplicar", titulo: "Cambios por aplicar", texto: "Los cambios no afectan los puntajes hasta que los aplicas. Antes se muestra cuántas evaluaciones cambian de resultado." },
+    { en: "partes", fijo: true, titulo: "Partes", texto: "El puntaje se divide en partes. Sus pesos deben sumar 100 %." },
+    { en: "secciones", fijo: true, titulo: "Secciones y criterios", texto: "Una sección puede valer para todos o solo para un tipo de producción. Al pulsar un criterio se editan sus puntos." },
+    { en: "niveles", fijo: true, titulo: "Resultados", texto: "Aquí se define desde qué puntaje se obtiene cada resultado." },
+    { en: "aplicar", fijo: true, titulo: "Cambios por aplicar", texto: "Los cambios no afectan los puntajes hasta que los aplicas. Antes se muestra cuántas evaluaciones cambian de resultado." },
+  ],
+  indicador: [
+    { en: "cifra", fijo: true, titulo: "Cifra y rango", texto: "El tramo lleno es el mínimo con lo ya revisado. El rayado depende de los datos por revisar, y se acorta al resolverlos." },
+    { en: "efecto", fijo: true, titulo: "Efecto de cada decisión", texto: "Muestra cuánto cambiaría la cifra si una decisión hubiera sido otra. Las de mayor efecto van primero, y conviene comprobarlas antes de entregar. Más abajo está lo mismo por fuente." },
+    { en: "cruce", titulo: "Resultados por cruce", texto: "La misma cuenta para cada grupo, con su base. Una base pequeña hace que la cifra cambie mucho con un solo caso." },
+  ],
+  comparacion: [
+    { en: "comparacion", fijo: true, titulo: "Comparación entre mediciones", texto: "Antes del cambio se revisa si las dos mediciones preguntaron lo mismo. Si no son comparables, el cambio no se calcula." },
+    { en: "mismos", titulo: "Mismos casos", texto: "Lo que cambió en cada caso que está en las dos mediciones, y cuánto cambia la cifra si solo se cuentan ellos." },
+    { en: "perdidos", titulo: "Casos perdidos", texto: "Los que no llegaron a la segunda medición. Si un grupo pierde más que el otro, la comparación entre ambos es más débil." },
+    { en: "parecido", titulo: "Grupos al inicio", texto: "Qué tan parecidos eran los grupos antes. Una diferencia grande al inicio también puede explicar la del final." },
+  ],
+  fuentes: [
+    { en: "cargar", fijo: true, titulo: "Archivos con datos", texto: "Entran varios a la vez, de Kobo, Excel o LibreOffice. Compás propone qué columna responde cada pregunta y no carga nada hasta que lo aceptas." },
+    { en: "previstas", fijo: true, titulo: "Fuentes previstas", texto: "La lista de quienes deben entregar datos. A cada uno se le envía una página o una plantilla con sus preguntas, y aquí se ve quién falta." },
+    { en: "fuente", titulo: "Fuente cargada", texto: "Al actualizarla con una versión nueva del archivo se muestran las diferencias y se conservan las decisiones." },
+    { en: "preguntas", titulo: "Columnas y preguntas", texto: "Indica si la pregunta de esta fuente equivale a la del estándar. De esa respuesta depende que dos mediciones se puedan comparar." },
+  ],
+  entrega: [
+    { en: "pide", fijo: true, titulo: "Datos que se piden", texto: "Las preguntas y sus respuestas posibles. Si todavía no tienes una hoja, la plantilla trae estas columnas." },
+    { en: "archivo", fijo: true, titulo: "Archivo", texto: "Elige tu hoja como la tienes. Las columnas se emparejan con las preguntas y puedes corregirlo antes de cargar." },
+    { en: "devolver", fijo: true, titulo: "Devolución", texto: "Descarga el archivo de entrega y envíalo a quien te pidió la información. Los datos por revisar que no conozcas pueden quedar pendientes." },
+  ],
+  estandar: [
+    { en: "variables", fijo: true, titulo: "Variables", texto: "Lo que se pregunta o se calcula en cada registro. Arrastra el punto de una variable hasta un indicador para unirlos." },
+    { en: "indicadores", fijo: true, titulo: "Indicadores", texto: "Cada tarjeta muestra qué respuestas pide y su cifra con los datos cargados. Al pulsar el título se abre su definición." },
+    { en: "detalle", fijo: true, titulo: "Detalle", texto: "Aquí se edita lo que elijas. Sin nada elegido, muestra el estudio, lo que falta completar y la constancia de la definición." },
+  ],
+  decisiones: [
+    { en: "persona", fijo: true, titulo: "Persona que revisa", texto: "Escribe el nombre una vez. Cada decisión lo guarda con su fecha y su motivo." },
+    { en: "repetido", titulo: "Registros repetidos", texto: "El mismo código aparece dos veces con respuestas distintas. Elige cuál se usa y por qué." },
+    { en: "lectura", titulo: "Dato fuera del estándar", texto: "A la izquierda está lo que llegó. Acepta la propuesta o elige otro valor. Se aplica a todos los registros iguales de esa fuente." },
+    { en: "resueltos", titulo: "Resueltos", texto: "El dato original se conserva. Una decisión se puede retirar aquí en cualquier momento." },
   ],
 };

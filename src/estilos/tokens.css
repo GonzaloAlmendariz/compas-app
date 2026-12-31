@@ -1,27 +1,26 @@
 /* Identidad y escalas. Todo color, tamaño y espacio de la app sale de aquí. */
 :root {
   color-scheme: light;
-  --marca: #12465a;  --marca-2: #4f8296;  --marca-fondo: #e4eef1;  --sobre-marca: #ffffff;
-  --letra: "Public Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --fondo: #f3f5f6;  --superficie: #ffffff;  --superficie-2: #e9edef;
-  --linea: #dce1e4;  --linea-control: #7f8a91;
-  --tinta: #18222a;  --tinta-2: #46535c;  --tinta-3: #5a6770;
+  --marca: #4347b0;  --marca-2: #5b61e7;  --marca-3: #adb9fe;  --marca-fuerte: #353991;  --marca-fondo: #e7ebfb;  --marca-linea: #bcc4ef;  --sobre-marca: #ffffff;
+  --letra: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;  --codigo: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fondo: #f2f2f6;  --superficie: #ffffff;  --superficie-2: #e7e9f1;
+  --linea: #dfe1eb;  --linea-control: #7d8296;
+  --tinta: #161926;  --tinta-2: #46495b;  --tinta-3: #5d6074;
   /* Estados: fondo, tinta y marca de gráfico. Siempre con icono y palabra */
-  --bien: #17593a;  --bien-fondo: #e2f2e9;  --bien-dato: #2f8a5b;
-  --medio: #6f4a04;  --medio-fondo: #fbf0d3;  --medio-dato: #d09a1e;
-  --bajo: #93380f;  --bajo-fondo: #fbe9e0;  --bajo-dato: #c9502a;
-  --critico: #ffffff;  --critico-fondo: #8f1c40;  --critico-dato: #93204f;
-  --incompleto: #46535c;  --incompleto-fondo: #e9edef;  --incompleto-dato: #a3adb4;
-  --marca-3: #7fa7b6;  --marca-fuerte: #0d3646;  --critico-fuerte: #741532;
-  --alerta-tinta: #6d1530;  --alerta-fondo: #fbe9ee;
+  --bien: #28603f;  --bien-fondo: #e2efe3;  --bien-dato: #3c8a5b;
+  --medio: #6f4906;  --medio-fondo: #f7eccb;  --medio-dato: #c7931a;
+  --bajo: #933a18;  --bajo-fondo: #f9e5da;  --bajo-dato: #c2562e;
+  --critico: #ffffff;  --critico-fondo: #161926;  --critico-dato: #161926;  --critico-fuerte: #2e3246;
+  --incompleto: #505366;  --incompleto-fondo: #e7e9f1;  --incompleto-dato: #a2a6b8;
+  --alerta-tinta: #933a18;  --alerta-fondo: #f9e5da;
   /* Barras con el conteo encima: tonos que dejan leer el número */
-  --barra-bien: #25744b;  --barra-medio: #d09a1e;  --barra-medio-tinta: #241800;  --barra-bajo: #bd4823;  --medio-icono: #a87708;
+  --barra-bien: #2f7049;  --barra-medio-tinta: #241800;  --barra-bajo: #b04a24;  --medio-icono: #96690a;
   --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px; --e-7: 32px; --e-8: 40px; --e-9: 48px;
-  --t-nota: 12px; --t-apoyo: 13px; --t-cuerpo: 15px; --t-seccion: 17px; --t-titulo: 22px; --t-cifra: 30px;
-  --r-1: 4px; --r-2: 8px; --r-3: 12px; --r-capsula: 999px;
+  --t-nota: 12px; --t-apoyo: 13px; --t-cuerpo: 15px; --t-seccion: 17px; --t-titulo: 22px; --t-cifra: 36px;
+  --r-1: 4px; --r-2: 10px; --r-3: 14px; --r-4: 16px; --r-capsula: 999px;
   --alto-compacto: 28px; --alto-control: 36px; --alto-toque: 44px; --alto-cabecera: 56px;
-  --sombra-flotante: 0 1px 3px rgb(15 30 40 / .08), 0 12px 32px rgb(15 30 40 / .16);
-  --m-pulsar: 120ms; --m-estado: 200ms; --m-panel: 300ms;
+  --sombra-flotante: 0 1px 2px rgb(45 47 126 / .06), 0 14px 30px rgb(45 47 126 / .16);
+  --m-pulsar: 120ms; --m-estado: 200ms; --m-panel: 280ms;
   --curva-entra: cubic-bezier(.23, 1, .32, 1);
 }
 @media (pointer: coarse) {

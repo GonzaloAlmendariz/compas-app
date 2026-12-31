@@ -1,12 +1,174 @@
-# Cotejo
+# Compás
 
-Prototipo de una app que evalúa productores a partir de registros de Kobo. "Cotejo" es un nombre provisional.
+App para definir una medición, estandarizarla con un formulario de Kobo y calcular sus resultados. Resuelve dos casos, que se eligen en la barra superior:
 
-Kobo recoge las respuestas. Cotejo lee el archivo exportado, calcula un puntaje según una ficha que se edita en pantalla, marca alertas y datos por revisar, y arma un reporte por persona. La app calcula y una persona decide: ningún texto afirma que alguien esté certificado.
+- **Línea base y cierre**, el caso principal. Va de la definición de los indicadores al expediente que se entrega.
+- **Evaluación con ficha**. Calcula un puntaje por persona con pesos, criterios críticos y datos por revisar.
 
-Construido el 30 de diciembre de 2026. Todas las personas, regiones y criterios son inventados.
+La app calcula y una persona decide: ningún texto afirma que alguien esté certificado. Todas las personas, regiones y criterios de ejemplo son inventados.
 
-## Qué hace
+## Línea base y cierre
+
+| Pantalla | Tarea |
+| --- | --- |
+| Inicio | Lo que falta atender, en orden: estándar incompleto, fuentes vencidas, datos por revisar, preguntas sin confirmar y archivos desactualizados. Cifra de cada indicador por medición y frente a su meta. Estudio abierto, su copia y los demás |
+| Estándar, Indicadores | Mapa que une variables e indicadores. Cada indicador se define con una frase que se edita por partes y muestra su cifra. Se empieza en blanco o con uno de ocho modelos, que traen sus preguntas. Con más de 16 elementos, el mapa se busca y se limita a lo relacionado. Deja constancia de la definición antes de cargar datos |
+| Estándar, Formulario | Preguntas y secciones, que se ordenan arrastrando o con botones, y las condiciones que las abren. Preguntas por cada integrante. Reglas de coherencia, datos de control e idiomas. Prueba de llenado con el efecto del registro en cada indicador. Lee un XLSForm que ya existe. Descarga el XLSForm y el cuestionario en Word |
+| Estándar, Padrón | Lista de casos previstos y su grupo |
+| Fuentes | Fuentes previstas, con responsable, fecha límite, plantilla de Excel y estado. Carga varios archivos seguidos, propone la hoja, la fila de encabezado y la columna de cada variable, y solo guarda las columnas emparejadas. Una fuente se actualiza con un archivo más reciente |
+| Revisión | Valores fuera del estándar y registros repetidos, por variable o por cuánto pueden mover la cifra. No dice hacia dónde, para que se decida por la evidencia. Las respuestas en blanco se marcan juntas como "sin dato". Cada decisión lleva autor, fecha y motivo, y se puede retirar |
+| Base | Cada registro con su valor en el estándar, el valor que llegó y su fuente. Al abrir uno se ven sus decisiones, el mismo caso en otras fuentes y "Corregir", que cambia un valor aunque ya esté en el estándar y vale solo para ese registro |
+| Resultados | Lista de indicadores y, del elegido, cifra, rango por datos por revisar, efecto de cada decisión, cruces y avance de la muestra. En la vista Comparación: cambio de cada indicador, por grupo y en los mismos casos, casos perdidos y parecido de los grupos al inicio |
+| Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm |
+| Entregas, Informes | Informe de resultados en Word o para imprimir como PDF, resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Reúnen los indicadores y las partes que el equipo elige, cada indicador con su unidad. Admiten el color y el logo de la organización. El plan de medición reúne la ficha de cada indicador, las variables, las fuentes previstas, la muestra y lo que falta definir, y se puede entregar antes de tener datos. El informe de avance da, para una medición, los registros recibidos por grupo, las fuentes con su responsable y fecha límite, y los datos por revisar, sin cifras de los indicadores. El informe en Word dice qué aportó cada fuente, quién responde por ella y cuáles faltan. También compara los grupos en la primera medición y cuenta los casos perdidos de cada uno. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado "Fichas" arma una hoja por categoría de un cruce, como una por región, con sus indicadores frente al total del estudio, en un documento o en un archivo por categoría |
+| Entregas, Informes, Página | Página de resultados en un archivo .html, para quien lee y no usa Compás. Se abre sin conexión en una computadora o un teléfono. Se elige el indicador y el cruce, y cada cifra lleva su base, su rango y sus límites. No lleva códigos ni registros, y no carga nada de internet |
+| Evaluación con ficha, Informes | Informe consolidado en Word o para imprimir como PDF, con vista previa: resultados por tipo y región, criterios incumplidos y con menor puntaje, rango según los datos que faltan y anexo por código, sin nombres. Presentación en PowerPoint con los resultados de conjunto, sin códigos. Las evaluaciones son las que quedan con los filtros de Resultados. Con periodos, compara a quienes fueron evaluados en los dos: resultado, puntaje y criterios que más cambian. Admite los textos, el color y el logo del equipo |
+
+Reglas del cálculo:
+
+1. Cifra: registros que suman entre registros con dato. Mínimo: los que suman entre todos. Máximo: los que suman más los que están por revisar, entre todos.
+2. Se resuelve solo lo que difiere en mayúsculas, tildes, espacios o escritura del código. Lo demás se propone con su motivo y espera una decisión.
+3. Una equivalencia vale para su fuente. "Si hay" se propone como "Sí". "No sabe", "no todos" o "sí, pero poca" no se proponen. En la fuente siguiente se propone. También se proponen una abreviatura ("Sta. Rosa"), las mismas palabras en otro orden o con otro género ("Carmen, El", "baja") y una letra distinta ("ierve"), si se parecen a una sola opción. No se propone un texto que nombra dos opciones, que niega o que cambia un número. Un código numérico no se propone, porque cada cuestionario usa los suyos. En una cantidad se proponen "120 litros", "unos 120", "ciento veinte", "2 mil", "1,200" y "ninguno". "2 horas" en una pregunta en minutos se propone como 120, y "3 días" en una de litros no se propone. No se propone un rango ni "2 y medio" o "3 o más". Revisión muestra todas las propuestas en una tabla antes de aceptarlas. Las que se distinguen en una letra o están escritas como aproximadas llegan sin marcar.
+4. Dos registros con el mismo código en una medición son un repetido. Si dicen lo mismo se usa el primero. Si difieren en un dato que usa el indicador, quedan por revisar hasta que alguien elija.
+5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación. Los datos que llegaron igual en una fuente y se decidieron igual cuentan como una sola decisión.
+6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción. También si los datos de una fuente se obtuvieron después de la medición, por recuerdo o con registros de la época: se indica en Fuentes, y el informe y la ficha del expediente lo dicen. La cifra no cambia. Lo que falta confirmar también se resuelve en Comparación, junto a la columna de cada fuente.
+7. El rango no incluye el error de muestreo y Compás no estima el efecto causal.
+8. Un indicador es un porcentaje, un promedio o una razón de totales. Una razón se puede expresar en porcentaje. Un porcentaje admite varias condiciones, unidas por "y", por "o" o por "al menos" un número de ellas, y cualquiera admite un límite de la base.
+9. Una pregunta que no correspondía hacer no se cumple y tampoco falta. En un promedio, ese registro queda fuera de la base.
+10. En un promedio o una razón, el dato que falta va del mínimo al máximo de su variable. En un porcentaje de un total, la parte no pasa del total. De un resumen por integrante se usa lo que ya se sabe: las respuestas que llegaron y cuántos son. Si uno de los dos no existe, el rango no se da.
+11. Una fuente entra en un indicador si trae todas sus preguntas. Resultados nombra las que no entran y lo que les falta.
+12. Un indicador a medio definir no detiene a los demás.
+13. Una variable que no usa ningún indicador, cruce ni condición queda fuera del formulario y de la base.
+14. Los mismos casos (`dominio/medicion/seguidos.js`): cada caso presente en la primera y la última medición cae en una sola casilla, como "Pasa a cumplir" o "Falta un dato". La cifra solo con esos casos se muestra junto a la de todos, para ver si la diferencia viene de que los casos no son los mismos. Los grupos (`dominio/medicion/grupos.js`) se comparan en la primera medición: cada opción de un cruce, cada número y cada indicador, con su base, la diferencia y la diferencia estandarizada (diferencia entre la raíz del promedio de las varianzas). También se cuentan los casos perdidos por grupo. Describe y no prueba significancia ni efecto causal.
+15. "Por revisar" espera a una persona. "Sin dato" es lo que alguien ya decidió que no existe. Los dos amplían el rango.
+
+Reglas del informe (`dominio/medicion/informe.js`):
+
+1. Avance hacia la meta: (última cifra - primera) / (meta - primera). No se calcula si las mediciones no son comparables o si la meta ya se cumplía en la primera.
+2. La meta figura como "Alcanzada, por confirmar" si los datos por revisar podrían dejar la cifra por debajo.
+3. Cada gráfico lleva la base de cada categoría. Con menos de 5 registros con dato, el informe lo advierte.
+4. Un cruce largo se parte en varios gráficos. Ninguna categoría se omite.
+5. La tabla de seguimiento da dos cuentas distintas: el porcentaje de la meta (última cifra entre la meta) y el avance hacia la meta (regla 1).
+6. Con dos grupos, el informe da la diferencia entre sus cambios y su rango. No afirma su causa.
+7. Entre dos mediciones comparables, el informe da el cambio de los casos que están en ambas, sin sus códigos, y la cifra solo con ellos.
+8. La versión para imprimir lleva el mismo contenido que el Word. El navegador la guarda como PDF.
+7. El anexo del Word muestra las 10 decisiones que más mueven la cifra y la que habría con otra respuesta.
+8. Las oraciones con cifras salen de una plantilla fija. El resto lo escribe el equipo. Un archivo recuerda con qué datos y textos se hizo, y pasa a "Desactualizado" si cambian.
+
+Reglas del formulario (`dominio/medicion/xlsform.js`):
+
+1. Cada pregunta existe porque la usa un indicador, un cruce o la identificación. La excepción son los datos de control.
+2. Los datos de control (`control.js`) son el consentimiento, la fecha, la ubicación, una foto, un texto o una nota. Quedan en Kobo: no se cargan en la base ni entran en las cuentas. Con "No" en el consentimiento el formulario termina, y al cargar la exportación ese registro no entra. Fuentes dice cuántos son.
+3. Una sección y una pregunta pueden tener varias condiciones, unidas por "y". Las secciones no se anidan. Una pregunta no se puede mover antes de otra de la que depende.
+4. Una regla de coherencia (`reglas.js`) compara dos números o liga dos respuestas. En Kobo es una restricción de la segunda pregunta. En los datos cargados, dos respuestas que se contradicen no cuentan hasta que se corrige una o se confirma que las dos son correctas.
+5. "Al menos 2 de 4" se resuelve aunque falte un dato, si ese dato no cambia la respuesta. Un conteo, en cambio, necesita todas sus respuestas.
+6. Lo que se pregunta por cada integrante, parcela o compra (`repeticiones.js`) sigue a un número que dice cuántas veces. Una variable lo resume para el registro: cuántos cumplen o cuánto suman. Kobo calcula ese resumen y lo entrega en la fila del registro. La base sigue teniendo una fila por registro, y otra fuente trae el resumen en una columna. Si la fuente trae una fila por integrante (`src/datos/integrantes.js`), Compás calcula el resumen: en la hoja aparte que exporta Kobo, unida por `_parent_index`, en otra hoja con el código, en una sola hoja que repite el código, o al transcribir. Esas respuestas quedan en la fuente y el resumen se vuelve a calcular si cambia la definición. Si llegan menos filas que las declaradas, el resumen queda por revisar. Una respuesta de un integrante que no está en el estándar se decide en Revisión, solo si cambia el resumen. Si el archivo no dice cuántos son, se cuentan sus filas. El expediente las lleva en una hoja aparte y la base cuenta en ella con fórmulas.
+7. El porcentaje de personas es el total de un resumen en el total de otro, sumando todos los registros. No es el promedio de los porcentajes de cada hogar.
+8. El español es el idioma principal (`idiomas.js`). Lo que no se tradujo sale en español. Si el español cambia, la traducción queda por revisar. Una hoja de Excel sirve para traducir fuera de la app.
+
+Lectura de un XLSForm (`datos/leer-xlsform.js`): entran las preguntas de opciones, los números, las operaciones entre dos números, las secciones, las condiciones y lo que se repite según un número. Los textos, fechas, ubicaciones, fotos y notas entran como datos de control. Lo que no se puede representar se nombra con su motivo.
+
+Límites de esta versión: la ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. Los tramos, opciones y nombres se fijan antes de cargar datos.
+
+Plantilla para responsables (`datos/plantilla.js`): sale del estándar, con listas de respuestas y los códigos del padrón. Quien la llena solo necesita Excel. Al volver, la app reconoce la fuente, su medición y sus columnas. Los avisos de la plantilla no impiden escribir otra cosa: eso llega a Revisión. Una fuente prevista puede abarcar solo una parte de los registros, como una región: su plantilla no la pregunta, trae los códigos que otra fuente ya ubicó ahí y al volver completa ese valor. También puede quedar a cargo de algunos indicadores: su plantilla trae solo el código y las preguntas que esos indicadores necesitan, y Fuentes avisa si ninguna fuente de la medición trae una pregunta. Se descargan juntas en un `.zip` con los mensajes.
+
+Transcripción (`dominio/medicion/transcripcion.js`): los documentos en papel o escaneados se registran en Fuentes con las preguntas del formulario y sus condiciones. Se guarda lo que dice el documento: lo que no encaja en el estándar pasa a Revisión, y lo que está en blanco se marca con la firma de quien transcribe. La imagen o el PDF se ven al lado mientras se transcribe y no se guardan en el estudio. Dos transcripciones de los mismos documentos se cargan como dos fuentes, y sus diferencias salen como registros repetidos.
+
+Fuentes que se completan (`ordenar.js`, `completar`): si dos fuentes de la misma medición traen preguntas distintas de los mismos casos, el registro que se usa toma de la otra las que la suya no trae, y Base dice de dónde sale cada dato. Una pregunta que ambas traen con respuestas distintas sigue en Revisión. Un caso que está en una sola no entra en los indicadores que necesitan las dos, y Resultados dice cuántos son. El orden de carga no cambia la cifra.
+
+La comparación entre mediciones se ve por grupo o por cualquier cruce. Cada registro cuenta en la categoría que tiene en su propia medición.
+
+Notas (`dominio/medicion/notas.js`): junto a cada indicador se registra lo que dijo un grupo focal, una entrevista o un documento. Cada nota lleva su fuente y dice si explica la cifra, coincide con ella o la contradice. No cambia el cálculo. Sale en la hoja "notas" del expediente, sin los datos personales encontrados.
+
+Hojas desordenadas (`datos/hojas.js`): se leen `.xlsx`, `.ods` y `.csv`. La tabla se busca bajo los títulos, se omiten totales y notas, varias hojas iguales se ofrecen unidas, y un reporte por bloques, con "REGIÓN RIBERA" en una fila sola y sus registros debajo, pasa ese título a una columna, que se llama "Región" si todos los títulos lo dicen. Con dos niveles de encabezado, dos columnas del mismo nombre se distinguen por el de arriba. Una columna se propone por su nombre, por un nombre parecido ("Litros por día" y "Litros al día") o por su contenido, y la persona la confirma. "S/D", "-" y otras formas de anotar que falta el dato se proponen como sin dato y no entran como respuesta al crear el estándar. "N/A" no, porque también dice que la pregunta no corresponde. La medición se propone por el nombre del archivo o su título. Si no la dicen y más de la mitad de los casos ya está cargada con las mismas preguntas, la elige la persona.
+
+Varios archivos a la vez (`modulos/medicion/previa.js` y `lote.jsx`): se leen en orden y se cargan juntos los que no dejan dudas, es decir, plantillas devueltas o columnas con el mismo nombre que en el estándar y con su medición. Los demás dicen por qué y se revisan uno por uno: actualiza una fuente que ya está, columna propuesta por parecido, varias mediciones, filas por integrante o posible dato personal.
+
+Reserva de los casos: el expediente sin códigos lleva un número por caso, asignado con la semilla del estudio, y sus filas van por ese número. En el orden del archivo original, la posición diría cuál es cada una. Las plantillas y consultas que se envían llevan una marca del estudio y no la semilla.
+
+Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca. Las hojas de todas las fuentes se descargan juntas en un .zip, y las respuestas de varias personas se cargan a la vez y se aplican una por una. Lo que ya se decidió no lo cambia una respuesta posterior.
+
+Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Inicio se une con "Unir otra copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto.
+
+Guardado en el navegador (`datos/paquete.js`): las fuentes de 200 registros o más se comprimen y se escriben solo cuando cambian. Con 60 000 registros y siete variables, el estudio pasa de 8.7 MB a 0.3 MB. Si un trabajo guardado no se puede abrir, se conserva para descargarlo.
+
+Valor igual en todo el archivo (`fuente.fijos`): cuando un archivo no trae una columna, como la región, quien lo carga indica la opción que vale para todas sus filas. Se propone si el nombre, la hoja o el título nombran una sola opción de un cruce. En el expediente figura como "Igual en todo el archivo", no como un dato que llegó.
+
+Plan de mejora (`dominio/mejoras.js`): en el detalle de cada persona se acuerda qué criterio mejorar, con acción, responsable y plazo. La app ordena los criterios, primero los críticos incumplidos y después los que más suman, y dice qué puntaje quedaría si se cumplen y lo demás sigue igual. Cuando la persona se evalúa de nuevo, el estado de cada mejora sale de su respuesta: cumplida, con avance, sin avance o sin dato. Antes de eso, depende del plazo. Va en el reporte de la persona, en Excel y, sin nombres, en el informe consolidado.
+
+Periodos en la evaluación con ficha (`dominio/periodos.js`): el equipo define cada periodo por su fecha de inicio, en Archivo, y termina cuando empieza el siguiente. Una persona tiene una evaluación por periodo, código y tipo. Dos envíos dentro del mismo periodo siguen siendo repetidos. Todos los periodos se calculan con la ficha vigente. El cambio del conjunto usa solo a quienes fueron evaluados en ambos, se informa con su base y no afirma qué lo causó. Si falta un dato, el cambio de una persona es un rango. Un registro sin fecha, o anterior al primer periodo, queda sin periodo y se avisa.
+
+Actualización de una fuente (`dominio/medicion/actualizar.js`): dos filas son la misma si son idénticas o tienen el mismo código. Se conserva la decisión cuyo valor original no cambió. Antes de aplicar se ve cuántos registros entran, cambian y salen.
+
+Datos personales: Entregas busca correos, teléfonos, ubicaciones, números de 8 a 12 cifras, códigos de caso y posibles nombres en los textos que salen (`dominio/medicion/personales.js`). Se retiran del archivo, salvo lo que la persona conserve. La búsqueda es por forma: un nombre suelto o en minúsculas puede pasar.
+
+Estándar desde una hoja (`dominio/medicion/desde-hoja.js`): un estudio nuevo puede partir de un archivo que ya existe. La app propone el identificador, la clase de cada columna, sus respuestas y sus rangos. No marca números de fila, texto libre ni posibles datos personales, y lo que no se marca no entra al estudio. También propone indicadores que la hoja ya permite calcular: el porcentaje que responde "Sí" en cada pregunta de "Sí" y "No", y el promedio de cada número, salvo años, fechas y códigos. El primero viene marcado y la persona elige. Al crear, se cargan los registros y aparece la cifra. Si ninguno se marca, queda un indicador por definir.
+
+Archivos difíciles (`datos/hojas.js`): se omiten títulos, totales y notas al pie. Una celda combinada hacia abajo vale para sus filas. Las hojas con los mismos encabezados, como una por distrito, se ofrecen unidas, con el nombre de cada hoja como columna. Un archivo con varias mediciones se carga por partes, y la app sigue con la que falta.
+
+Efecto de cada fuente (`efectoFuentes`, en Resultados y en la hoja "efecto_fuentes" del expediente): la cifra que daría cada fuente sola y la que quedaría sin ella. Se recalculan solo los casos que esa fuente toca, con las mismas reglas de repetidos y de fuentes que se completan. Una prueba al azar lo compara con el cálculo completo.
+
+Cifras informadas (`dominio/medicion/informadas.js`, en Entregas): registro de las cifras que ya se comunicaron en un documento. Si después cambian los datos, muestra cuánto se movió cada una y por qué: fuentes retiradas o actualizadas, fuentes nuevas con las decisiones sobre sus valores, las demás decisiones y la definición. Las causas se miden siempre en ese orden y suman la diferencia; con otro orden, cada una podría ser distinta. El registro guarda la definición de ese día y huellas de las fuentes y decisiones, sin respuestas ni códigos. Inicio avisa si cambió el último registro y el expediente los lleva en la hoja "informadas".
+
+Datos fijados (`dominio/medicion/fijados.js`, en Entregas): al fijar los datos de una medición, sus fuentes y decisiones no se pueden cambiar hasta que alguien los abre con su nombre y un motivo. Lo que estaba por revisar queda así y deja de aparecer en Revisión. `cambiarEstudio` rechaza el cambio, venga de la pantalla que venga. La definición no queda protegida: si un cambio en ella mueve una cifra fijada, Inicio lo avisa. La historia va en la hoja "fijados" del expediente. No es una firma ni impide editar el archivo por fuera.
+
+SPSS y Stata (`datos/estadisticos.js`): se leen `.sav`, `.zsav` y `.dta` desde Stata 8 (formatos 113 a 119), con las etiquetas de valores en lugar de los códigos, las fechas como texto y los datos perdidos en blanco. Un perdido con etiqueta, como "No sabe", la conserva. Se ofrecen dos encabezados, las etiquetas de las variables y sus nombres, y se propone el que coincide con el estándar. Se comprobó con archivos escritos por pandas y pyreadstat, no por SPSS ni Stata. Compás no escribe estos formatos.
+
+Pesos de muestreo: no se usan. Cada registro pesa lo mismo. Si un archivo trae una columna de factor de expansión con valores distintos, se avisa al cargarlo, y el informe y la ficha del expediente lo dicen.
+
+Preguntas repartidas (`datos/marcas.js`): si un archivo trae una columna por opción, con 1 y 0, "X" o el nombre de la opción, se juntan en una sola respuesta y la vista previa dice de qué columnas sale. Sin ninguna marca, la respuesta queda en blanco, porque no se sabe si no eligió ninguna o no respondió. Con dos grupos posibles, como "Antes" y "Ahora", no se junta ninguno.
+
+Hojas giradas: si los nombres de las variables están en una columna y cada registro ocupa la suya, se ofrece la hoja con filas y columnas intercambiadas. La original sigue en la lista de hojas.
+
+Hojas por módulo: si un libro trae una hoja por módulo, con preguntas distintas de los mismos casos, se ofrecen unidas por el código, con todos los casos. Si dos hojas traen el mismo dato y no coincide, quedan los dos y pasan a Revisión. No se unen si sus nombres dicen dos mediciones, si una repite códigos o si añade más de un quinto de casos, como un padrón.
+
+Valor escrito solo al inicio de cada grupo (`datos/rellenar.js`): si el lugar o la medición están una sola vez al inicio de cada grupo y el resto queda en blanco, se repiten en su grupo. Fuentes lo muestra en una casilla que se puede quitar. No se hace con una respuesta: ahí un blanco es un dato que falta.
+
+Si otra hoja del libro también trae el código y preguntas del estándar, y no se está cargando, Fuentes lo dice con su nombre.
+
+Tablas al costado: si una hoja trae dos o más tablas con los mismos encabezados, una junto a otra, se ofrece la hoja con las tablas una debajo de otra. El título de cada una queda como columna y, si dice la medición, separa las filas por medición. Un encabezado que se repite más abajo no cuenta como registro, y una fila de aclaraciones entre paréntesis bajo el encabezado se omite junto con los totales.
+
+Hoja sin encabezados: si la primera fila se escribe como las de abajo, es un registro. Se le ponen encima "Columna A", "Columna B", y la vista previa avisa que las columnas se propusieron por sus valores.
+
+Filas que no son registros: cuando los códigos tienen una forma común, como "H-001", se omiten el segundo encabezado en otro idioma y las firmas o la leyenda que siguen a una fila en blanco. Una fila con más de la mitad de sus celdas llenas o con un código nunca se omite por esta regla. La casilla para incluirlas está en la vista previa.
+
+Filas ocultas en Excel o LibreOffice, por un filtro o a mano: se cargan con las demás y la vista previa ofrece omitirlas. Si la hoja se armó uniendo varias, solo se avisa.
+
+Una columna por medición (`datos/por-medicion.js`): si una pregunta está dos veces, como "Tratamiento, línea base" y "Tratamiento, cierre", "LB" y "LF", "pre" y "post", con años o con la medición en la fila de arriba, se ofrece la hoja con una fila por caso y medición. Un caso sin ninguna respuesta en una medición no se cuenta en ella. Con años, la medición la elige la persona. También al crear un estudio desde una hoja.
+
+Una hoja por medición: "LB" y "LF", "Línea base 2024" y "Cierre 2026", o dos hojas cualesquiera con casi los mismos códigos, se cargan una a la vez y no se unen por el código. Si el nombre no dice la medición, la elige la persona.
+
+Varias mediciones en un archivo: se propone primero la que falta cargar. Si un código se repite una vez en cada "Año" o "Ronda", la vista previa lo dice y se carga una parte a la vez.
+
+Hojas con una fila por respuesta: si el código se repite, una columna trae la pregunta y otra la respuesta, se ofrece la hoja con una fila por registro. Se reconoce porque la columna de preguntas nombra variables del estándar. Un código escrito solo en la primera fila de su grupo vale para las siguientes. Dos respuestas distintas a la misma pregunta se conservan juntas y pasan a Revisión. Una columna que cambia dentro del registro, como la hora, no se ofrece. Si hay una columna con la medición, cada medición es un registro aparte.
+
+Fallas al dibujar (`modulos/resguardo.jsx`): si una pantalla falla, las demás siguen y se ofrece guardar una copia, deshacer el último cambio o ir a Inicio. Si falla toda la app, el estudio queda en la lista y se abre el de ejemplo. Nada se borra.
+
+Códigos parecidos (`medicion/parecidos.js`): si el código no tiene un formato fijo, como un nombre de escuela, Revisión muestra los que difieren solo en tildes, espacios, signos, ceros a la izquierda o una letra. Con otro número son otro caso. No se unen solos: una persona dice si son el mismo, y queda como corrección del código.
+
+Fecha de la medición: texto libre por medición, que se escribe en Fuentes. Sale junto a la cifra, en la comparación, en los informes y en la ficha del expediente. No cambia ningún cálculo.
+
+Seguimientos: un estudio puede tener línea base, hasta cuatro seguimientos y cierre. El segundo se ofrece cuando el primero ya tiene una fuente cargada o prevista, y así con los demás. En una columna, "Seguimiento 1" y "Seguimiento" son la misma medición.
+
+Fuentes para otra medición: "Repetir en otra medición", en Fuentes previstas, copia lo que se pidió en una medición a otra, con el mismo responsable, los mismos registros e indicadores a su cargo y otra fecha límite. Las que ya existen no se repiten.
+
+Entregas cifradas (`datos/cifrado.js`): si se activa, la página de entrega lleva una llave pública y el archivo que devuelve solo se abre con la privada, que está en el estudio (ECDH P-256 y AES-GCM). El responsable no escribe contraseñas ni puede volver a abrir su archivo. Quien tenga el archivo del estudio sin contraseña tiene también la llave. Si el estudio se pierde, las entregas cifradas no se recuperan. Activarlo no cambia las páginas ya enviadas. No van cifradas la página, las plantillas de Excel ni las consultas.
+
+Página de entrega (`dominio/medicion/encargo.js`, `datos/pagina-entrega.js`, `modulos/medicion/pagina-entrega.jsx`): un archivo .html que se envía al responsable de una fuente prevista en lugar de la plantilla de Excel. Es esta misma app con un estudio reducido dentro. La persona carga su hoja, empareja las columnas, corrige lo que no cumple el estándar y descarga un archivo de entrega. Ese archivo se carga en Fuentes con los demás y, si no contradice nada, varias entregas se unen de una vez. La página no lleva la semilla, el padrón, otras fuentes, otras personas, las metas ni cuánto mueve cada dato el resultado. La entrega solo lleva las columnas emparejadas. Si la persona tiene a su cargo una región y su hoja trae otras, la página lo avisa y permite retirar esos registros. Si su fuente ya llegó por otro medio, la entrega se trata como otra versión de esa fuente. Nada se envía por internet.
+
+Panorama (`dominio/medicion/panorama.js`), dentro de Resultados: una fila por territorio, grupo u otro cruce y una columna por indicador, con la cifra de cada medición o el cambio entre la primera y la última. Cada celda abre su indicador con ese cruce y dice la misma cifra. El tono del fondo solo compara categorías dentro de un indicador, cuando hay tres o más con al menos 5 casos con dato.
+
+Buscador (`dominio/buscar.js`, `modulos/buscador.jsx`): se abre con Ctrl K, ⌘ K o la lupa. Encuentra pantallas, acciones, indicadores, variables, fuentes, registros y personas, sin tildes y por otros nombres. Con una falta de escritura muestra lo más parecido, salvo en los códigos: un código parecido es otro caso. Una acción lleva a su pantalla y no se ejecuta sola.
+
+Varios estudios (`datos/estudios.js`): al crear o abrir otro estudio, el anterior queda en este navegador y se vuelve a abrir desde Inicio. Si no cabe, la app pide guardarlo antes en un archivo. Entregas también avisa qué cambió desde la última copia en un archivo.
+
+Archivo con contraseña (`datos/cifrado.js`): el estudio se comprime y se cifra en el equipo con AES-GCM de 256 bits. La clave sale de la contraseña con PBKDF2, SHA-256 y 600 000 vueltas, con sal y vector nuevos en cada archivo. La contraseña no se guarda ni se puede recuperar. Se pide al abrir el archivo y al unir una copia. Las entregas de los responsables y el expediente todavía salen sin cifrar.
+
+Trabajo en curso: los filtros y lo escrito a medias se conservan al cambiar de pantalla (`estado/sesion.js`). Con la app abierta en dos pestañas, ambas muestran lo último que se guardó.
+
+Ayuda: Resultados, Estándar, Fuentes, Revisión y la página de entrega tienen un recorrido (`textos/recorridos.js`). Se ofrece una sola vez, en Resultados y en la página de entrega.
+
+## Evaluación con ficha
 
 | Pantalla | Tarea |
 | --- | --- |
@@ -21,7 +183,7 @@ Construido el 30 de diciembre de 2026. Todas las personas, regiones y criterios 
 
 Abrir `publicado/app.html` con doble clic. Funciona sin internet y ya trae los datos de ejemplo.
 
-Para probar una segunda carga: Archivo, Elegir archivo de Kobo, `ejemplo/exportacion-ejemplo-actualizada.xlsx`. Debe anunciar 4 registros nuevos, 3 con datos distintos y 47 iguales.
+Para probar una segunda carga en la evaluación con ficha: Archivo, Elegir archivo de Kobo, `ejemplo/exportacion-ejemplo-actualizada.xlsx`. Debe anunciar 4 registros nuevos, 3 con datos distintos, 47 iguales y 41 que dejan de estar, porque el archivo no trae los de 2025.
 
 ## Desarrollo
 
@@ -30,7 +192,8 @@ Requiere Node 22.
 ```bash
 npm ci               # instala las dependencias de package-lock.json
 npm run construir    # genera publicado/app.html
-npm run probar       # 48 pruebas; las de pantalla usan el archivo construido
+npm run probar       # las de pantalla usan el archivo construido
+npm run revisar      # pantallas en Chromium, en cinco tamaños. Necesita Playwright
 npm run ejemplo      # vuelve a generar los datos inventados, el XLSForm y las exportaciones
 npm run capturas     # imágenes aproximadas en /tmp/capturas. Necesita python3 con weasyprint y pillow, y pdftoppm
 ```
@@ -41,10 +204,11 @@ Si se cambia algo en `src/`, hay que construir antes de probar. Trabajar en una 
 
 ```
 src/
-  dominio/       reglas sin interfaz: ficha.js (validación), evaluar.js (puntaje), registros.js (repetidos, correcciones), resumen.js
-  datos/         xlsx.js, csv.js, kobo.js (interpreta la exportación), xlsform.js, almacen.js, descargas.js, resultados-xlsx.js
+  dominio/medicion/  línea base: estandar.js (modelo y definición), editar.js (cambios), evaluar.js (condiciones en un registro), ordenar.js, indicador.js, xlsform.js y entregas.js
+  dominio/       reglas de la ficha, sin interfaz: ficha.js (validación), evaluar.js (puntaje), registros.js (repetidos, correcciones), resumen.js
+  datos/         fuentes.js (empareja columnas), ficha-xlsx.js, xlsx.js, csv.js, kobo.js (interpreta la exportación), xlsform.js, almacen.js, descargas.js, resultados-xlsx.js
   estado/        tienda.js: trabajo guardado, avisos y deshacer
-  modulos/       una pantalla por archivo. reporte/documento.js genera el reporte como HTML
+  modulos/       una pantalla por archivo; las de línea base, en medicion/. el mapa, la frase y el formulario, en medicion/constructor/. reporte/documento.js genera el reporte como HTML
   ui/            botones, campos, panel, regla de puntaje y recorrido de ayuda
   textos/        formatos, estados y pasos de ayuda
   estilos/       tokens.css tiene todos los colores y medidas
@@ -84,28 +248,33 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 
 ## Comprobado
 
-- 48 pruebas: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
+- Pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
 - Se alteró el cálculo a propósito en cuatro lugares y las pruebas lo detectaron.
-- El XLSForm pasa pyxform y ODK Validate.
+- Los XLSForm, también con varios idiomas, conteos, datos de control y preguntas por integrante, pasan pyxform y ODK Validate.
+- LibreOffice recalcula las fórmulas del expediente en cuatro estudios de prueba, también con conteos y porcentajes de un total, y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia. Además, en 30 estudios armados al azar se borraron los resultados guardados y las 82 cifras y rangos recalculados coinciden.
+- `pruebas/formas.test.mjs` escribe la misma información de formas distintas (columnas en otro orden, mayúsculas, por bloques, una hoja por región, girada, con marcas, con títulos y totales) y comprueba que la cifra sea la misma.
+- `pruebas/azar.test.mjs` arma 400 estudios con una semilla fija y compara la cifra con una cuenta aparte, escrita sin el código de la app. También comprueba que, al resolver lo pendiente, la cifra cae en el rango anunciado.
+- `npm run revisar` no encuentra fallas en ninguna vista, en 5 tamaños de Chromium.
+- El Word y el PowerPoint cumplen el esquema de Office Open XML y se revisaron en imágenes con LibreOffice, que no dibuja la línea entre los puntos del gráfico del Word.
 - Las pantallas se revisaron en imágenes de 1440, 1024 y 360 px de ancho, y el reporte en hojas A4.
 - 3000 evaluaciones se calculan en cerca de 0.25 segundos.
 
 ## Sin comprobar
 
-- **Un navegador real.** Las pantallas se ejecutaron en jsdom y se dibujaron con WeasyPrint, que es una aproximación. Faltan Chrome, Safari, Windows y un teléfono real, el arrastre de archivos, el foco del teclado, la impresión y las descargas.
+- **Safari, Windows y un teléfono real.** Las pantallas solo se revisaron en Chromium, con el tamaño de un teléfono simulado.
+- **Word y PowerPoint.** Los archivos no se abrieron en los programas de Microsoft.
 - **Una cuenta de Kobo.** La exportación es simulada. Falta subir el XLSForm, llenar registros y cargar la exportación verdadera.
 - **Una ficha real.** Las reglas del cálculo son supuestos razonables hasta contrastarlas con los términos de referencia y una ficha en uso.
 
 ## Pendiente, en orden de importancia
 
-1. Abrir la app en Chrome y en un teléfono, correr `scripts/revisar-navegador.mjs` y corregir lo que aparezca.
+1. Abrir la app en Safari, en Windows y en un teléfono, y corregir lo que aparezca.
 2. Subir `ejemplo/formulario-ejemplo.xlsx` a una cuenta de Kobo de prueba y cargar su exportación.
 3. Contrastar las reglas con una ficha real: qué hacer con "no aplica", con las respuestas vacías y con los repetidos.
 4. Guardar varias fichas y elegir una por región. Hoy hay una sola ficha activa, y las demás se abren desde su archivo.
-5. Historial de una persona entre años. Hoy dos evaluaciones del mismo código y tipo se tratan como repetidas.
-6. Preguntas de opción múltiple y grupos repetibles de Kobo. Hoy se omiten: la conversión de XLSForm avisa cuáles, y la carga avisa qué hojas no usa.
-7. Protección de datos si se usa con personas reales: clave para la copia descargada y borrado al terminar en equipos compartidos.
-8. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.
+5. Preguntas de opción múltiple y grupos repetibles de Kobo. En la evaluación con ficha se omiten: la conversión de XLSForm avisa cuáles, y la carga avisa qué hojas no usa.
+6. Protección de datos si se usa con personas reales: contraseña también en las entregas y en la copia de la evaluación con ficha, y borrado al terminar en equipos compartidos.
+7. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.
 
 Límite conocido: el navegador guarda unos 5 MB, cerca de 7000 registros con la ficha de ejemplo. Si no cabe, la app muestra "Sin guardar" y pide descargar una copia.
 
@@ -115,7 +284,6 @@ Límite conocido: el navegador guarda unos 5 MB, cerca de 7000 registros con la 
 2. ¿Quién usaría la app: el equipo técnico, las personas que evalúan o el comité que decide?
 3. ¿Una respuesta vacía debe impedir el puntaje, como ahora, o contar como cero?
 4. ¿Una persona con dos tipos de producción recibe dos resultados, como ahora, o uno solo?
-5. ¿Qué nombre definitivo tendría?
 
 ## Límites
 

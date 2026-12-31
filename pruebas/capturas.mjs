@@ -85,7 +85,7 @@ const VISTAS = {
   errores: ["#ficha", async (a) => { await a.escribir(a.d.querySelectorAll(".parte .numero input")[0], "30"); }],
   impacto: ["#ficha", async (a) => { await a.escribir(a.d.querySelectorAll(".nivel .numero input")[0], "85"); await a.pulsar("Ver cuáles"); }],
   archivo: ["#archivo"], previa: ["#archivo", async (a) => { await a.archivo("Archivo exportado de Kobo", "exportacion-ejemplo-actualizada.xlsx", (await import("node:fs")).readFileSync(new URL("../ejemplo/exportacion-ejemplo-actualizada.xlsx", import.meta.url))); }],
-  descargas: ["#resultados", async (a) => { await a.pulsar("Descargar"); }], reporte: [`#reporte-${uuid("PR-003")}`],
+  descargas: ["#resultados", async (a) => { await a.pulsar("Descargar resultados"); }], reporte: [`#reporte-${uuid("PR-003")}`],
 };
 for (const [n, [hash, accion]] of Object.entries(VISTAS)) {
   if (filtro && !filtro.split(",").includes(n)) continue; // para ir más rápido, varias llamadas a la vez con filtros distintos

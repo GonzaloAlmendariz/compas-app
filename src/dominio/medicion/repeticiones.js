@@ -1,0 +1,98 @@
+// Preguntas que se repiten por cada integrante, parcela o compra de un registro, y las variables que las resumen. Funciones puras.
+//
+// estudio.repeticiones = [{ id, uno: "integrante", varios: "integrantes", veces: variable numérica, preguntas: [{ id, clase: "opciones" | "entero", nombre, pregunta, ayuda, ... }] }]
+//   veces: la pregunta que dice cuántas veces se repite. Las preguntas de adentro se escriben como una variable y su id no se repite en el estudio
+// Una variable "entero" con resume lleva el resultado al registro, y con él se calculan los indicadores:
+//   resume: { grupo: repetición, que: "cumplen", si: [condición con id] }     cuántos cumplen todas las condiciones
+//   resume: { grupo: repetición, que: "suma", de: pregunta }                   total de una pregunta numérica
+//
+// Kobo calcula el resumen y lo entrega en la misma fila del registro. La base de Compás sigue teniendo una fila por registro.
+import { clave, idDesde, limpio } from "../util.js";
+import { admite, completa, conOpciones, enFormulario, enLista, nombreVariable, preguntasDe, respuesta, variableDe } from "./estandar.js";
+import { cumple } from "./evaluar.js";
+
+export const repeticionesDe = (e) => e.repeticiones ?? [];
+export const repeticionDe = (e, id) => repeticionesDe(e).find((r) => r.id === id) ?? null;
+export const nombreRepeticion = (r) => limpio(r.uno) || "elemento";
+/** Las preguntas de adentro como si fueran un estudio: así sirven las mismas condiciones y la misma forma de editarlas. */
+export const interior = (r) => ({ variables: r.preguntas, indicadores: [], fuentes: [], fijada: null });
+/** Dónde guarda la fila de una fuente lo que contestó cada uno: fila["rep:id"] = [{ [pregunta]: lo que llegó }]. */
+export const claveTabla = (r) => `rep:${r.id}`;
+export const resumenesDe = (e, id) => e.variables.filter((v) => v.resume?.grupo === id);
+/** Preguntas de adentro que usa algún resumen de la lista. */
+export const usadasEn = (r, resumenes) => { const u = new Set(resumenes.filter((v) => v.resume?.grupo === r.id).flatMap((v) => (v.resume.que === "suma" ? [v.resume.de] : v.resume.si.map((c) => c.v)))); return r.preguntas.filter((p) => u.has(p.id)); };
+/** Repeticiones que entran al formulario, con las preguntas que usa algún resumen. Como en el resto del formulario, lo que nadie usa no se pregunta. */
+export const enUso = (e) => { if (!e.repeticiones?.length) return []; const dentro = enFormulario(e); return e.repeticiones.filter((r) => dentro.some((v) => v.resume?.grupo === r.id)).map((r) => ({ ...r, preguntas: usadasEn(r, dentro) })); };
+
+/** Las preguntas del formulario y las que se repiten, en el orden en que se hacen. */
+export const preguntasYAdentro = (e) => { const g = enUso(e); return preguntasDe(e).flatMap((v) => [v, ...g.filter((r) => r.veces === v.id).flatMap((r) => r.preguntas)]); };
+/** "Cuántos integrantes con Edad de 5 o menos" o "Suma de Ingreso, por integrante". */
+export function resumenEnTexto(e, v) {
+  const r = repeticionDe(e, v.resume.grupo); if (!r) return "";
+  if (v.resume.que === "suma") return `Suma de ${variableDe(interior(r), v.resume.de) ? nombreVariable(variableDe(interior(r), v.resume.de)) : "?"}, por ${nombreRepeticion(r)}`;
+  const t = v.resume.si.map((c) => `${nombreVariable(variableDe(interior(r), c.v))} ${conOpciones(variableDe(interior(r), c.v)) ? respuesta(interior(r), c, true) || "?" : `de ${respuesta(interior(r), c) || "?"}`}`);
+  return `Número de ${limpio(r.varios) || "elementos"}${t.length ? ` con ${enLista(t)}` : ""}`;
+}
+/** Valor de un resumen con las respuestas de cada uno. null si falta alguna. */
+export function resumir(e, v, filas) {
+  const r = repeticionDe(e, v.resume.grupo), d = interior(r);
+  if (v.resume.que === "suma") { const x = filas.map((f) => f[v.resume.de]); return x.every((n) => typeof n === "number") ? x.reduce((a, b) => a + b, 0) : null; }
+  const t = filas.map((f) => { const y = v.resume.si.map((c) => cumple(d, { valores: f }, c)); return y.includes(false) ? false : y.includes(null) ? null : true; });
+  return t.includes(null) ? null : t.filter(Boolean).length;
+}
+/** Entre qué valores está un resumen que no se conoce: con las respuestas que sí llegaron y con cuántos faltan. */
+export function rangoDeResumen(e, v, filas, faltan = 0) {
+  const r = repeticionDe(e, v.resume.grupo), d = interior(r);
+  if (v.resume.que === "suma") { const p = variableDe(d, v.resume.de), n = filas.map((f) => f[p.id]).filter((x) => typeof x === "number"), sin = filas.length - n.length + faltan, t = n.reduce((a, b) => a + b, 0); return [t + sin * p.minimo, t + sin * p.maximo]; }
+  const t = filas.map((f) => { const y = v.resume.si.map((c) => cumple(d, { valores: f }, c)); return y.includes(false) ? false : y.includes(null) ? null : true; }), si = t.filter(Boolean).length;
+  return [si, si + t.filter((x) => x === null).length + faltan];
+}
+/** Respuestas de un registro de prueba con sus resúmenes. respuestas["rep:id"] = [{ pregunta: valor }] */
+export function conResumenes(e, respuestas) {
+  const out = { ...respuestas }, vale = (r, f) => Object.fromEntries(r.preguntas.map((p) => [p.id, typeof f?.[p.id] === "number" && !admite(p, f[p.id]) ? undefined : f?.[p.id]])); // fuera de sus límites, falta el dato
+  for (const v of e.variables) if (v.resume) { const r = repeticionDe(e, v.resume.grupo), n = respuestas[r?.veces], filas = respuestas[`rep:${r?.id}`] ?? []; delete out[v.id]; if (typeof n === "number") { const x = resumir(e, v, Array.from({ length: Math.min(n, 100) }, (_, k) => vale(r, filas[k]))); if (x !== null) out[v.id] = x; } }
+  return out;
+}
+
+const usados = (e) => [...e.variables, ...e.indicadores, ...(e.control ?? []), ...repeticionesDe(e), ...repeticionesDe(e).flatMap((r) => r.preguntas)].map((x) => x.id);
+export const repeticionNueva = (e, veces) => ({ id: idDesde("grupo repetido", usados(e)), uno: "", varios: "", veces, preguntas: [] });
+export function preguntaNueva(e, clase, nombre = "") {
+  const base = { id: idDesde(nombre || "dato", usados(e)), clase, nombre, pregunta: "", ayuda: "" };
+  return clase === "entero" ? { ...base, minimo: 0, maximo: 100, unidad: "" } : { ...base, opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }] };
+}
+/** El nombre en Kobo de una pregunta de adentro, la primera vez que se le pone nombre. */
+export function nombrarPregunta(e, r, id) {
+  const p = r.preguntas.find((x) => x.id === id); if (!limpio(p.nombre) || !/^dato(_\d+)?$/.test(id)) return e;
+  const k = idDesde(p.nombre, usados(e)), nuevo = /^[a-z_]/.test(k) ? k : idDesde(`p ${p.nombre}`, usados(e)), n = (x) => (x === id ? nuevo : x), t = claveTabla(r), llave = (f) => (!f[t] ? f : { ...f, [t]: f[t].map((y) => Object.fromEntries(Object.entries(y).map(([q, x]) => [n(q), x]))) });
+  return { ...e, fuentes: e.fuentes.map((f) => (f.filas.some((x) => x[t]) ? { ...f, filas: f.filas.map(llave) } : f)), repeticiones: repeticionesDe(e).map((x) => (x.id === r.id ? { ...x, preguntas: x.preguntas.map((y) => ({ ...y, id: n(y.id) })) } : x)),
+    variables: e.variables.map((v) => (v.resume?.grupo === r.id ? { ...v, resume: { ...v.resume, ...(v.resume.de && { de: n(v.resume.de) }), ...(v.resume.si && { si: v.resume.si.map((c) => ({ ...c, v: n(c.v) })) }) } } : v)) };
+}
+/** Aplica a las preguntas de adentro un cambio pensado para variables, y lleva a los resúmenes lo que cambie en sus condiciones. */
+export function cambiarInterior(e, id, f) {
+  const r = repeticionDe(e, id), suyos = resumenesDe(e, id), x = f({ ...interior(r), indicadores: suyos.map((v) => ({ id: v.id, cond: v.resume.si ?? [], base: [], num: v.resume.de ?? null, den: null })) });
+  const de = new Map(x.indicadores.map((i) => [i.id, i]));
+  return { ...e, repeticiones: repeticionesDe(e).map((y) => (y === r ? { ...r, preguntas: x.variables } : y)), variables: e.variables.map((v) => (!de.has(v.id) ? v : { ...v, resume: v.resume.que === "suma" ? { ...v.resume, de: de.get(v.id).num } : { ...v.resume, si: de.get(v.id).cond } })) };
+}
+
+/** Lo que falta en las repeticiones en uso y en sus resúmenes: [{ texto, variable, calculo }]. */
+export function erroresDeRepeticion(e, dentro) {
+  const out = [], er = (texto, variable, calculo = false) => out.push({ texto, variable, calculo });
+  for (const v of dentro.filter((x) => x.resume)) {
+    const r = repeticionDe(e, v.resume.grupo), n = `"${nombreVariable(v)}"`;
+    if (!r) { er(`${n} resume un grupo que ya no está`, v.id, true); continue; }
+    if (v.resume.que === "suma" ? variableDe(interior(r), v.resume.de)?.clase !== "entero" : v.resume.si.some((c) => !variableDe(interior(r), c.v))) er(`Falta la pregunta que resume ${n}`, v.id);
+    else if (v.resume.que === "cumplen" && !v.resume.si.length) er(`Falta una condición en ${n}`, v.id);
+    else if (v.resume.que === "cumplen" && v.resume.si.some((c) => !completa(c))) er(`Falta la respuesta de una condición de ${n}`, v.id);
+  }
+  for (const r of repeticionesDe(e).filter((x) => dentro.some((v) => v.resume?.grupo === x.id))) {
+    const en = `en lo que se pregunta por cada ${nombreRepeticion(r)}`, p = (t) => er(`${t}, ${en}`, r.veces);
+    if (!limpio(r.uno) || !limpio(r.varios)) er("Falta decir qué se repite, en singular y en plural", r.veces);
+    for (const q of usadasEn(r, dentro)) {
+      const n = `"${nombreVariable(q)}"`;
+      if (!limpio(q.pregunta)) p(`Falta la pregunta de ${n}`);
+      if (q.clase === "entero" && !(Number.isFinite(q.minimo) && Number.isFinite(q.maximo) && q.minimo < q.maximo)) p(`${n} necesita un mínimo menor que el máximo`);
+      if (q.clase === "opciones" && (q.opciones.length < 2 || q.opciones.some((o) => !limpio(o.rotulo)) || new Set(q.opciones.map((o) => clave(o.rotulo))).size !== q.opciones.length)) p(`${n} necesita dos opciones distintas o más`);
+    }
+  }
+  return out;
+}

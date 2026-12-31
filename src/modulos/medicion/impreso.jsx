@@ -1,0 +1,74 @@
+// Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
+import { NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_INICIO, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
+import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
+import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta, notaPregunta } from "../../datos/ooxml.js";
+import { TEXTOS } from "../../dominio/medicion/informe.js";
+import { fecha } from "../../textos/formatos.js";
+import { Grafico, tinte, tonos } from "./vista-informe.jsx";
+import estilos from "./impreso.css";
+
+export const Texto = ({ t, id, nombre = TEXTOS.find((x) => x.id === id).nombre.toLowerCase() }) => (t ? t.split(/\n+/).map((x, i) => <p key={i}>{x}</p>) : <p><span className="pendiente">[Pendiente: {nombre}]</span></p>);
+/** filas: textos, la primera es la cabecera. Lo que va después de un salto de línea es detalle de la celda. */
+export function Tabla({ filas: [cab, ...filas], lineas, anchos }) {
+  const celda = (t) => { const [a, ...b] = String(t).split("\n"); return <>{a}{b.map((x, i) => (lineas ? <div key={i}>{x}</div> : <span key={i}>{x}</span>))}</>; };
+  return <div className="impreso__tabla"><table style={anchos && { tableLayout: "fixed" }}>{anchos && <colgroup>{anchos.map((x, i) => <col key={i} style={{ width: `${x}%` }} />)}</colgroup>}{cab && <thead><tr>{cab.map((c, i) => <th key={i} scope="col">{celda(c)}</th>)}</tr></thead>}<tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => (k ? <td key={k}>{celda(c)}</td> : <th key={k} scope="row">{celda(c)}</th>))}</tr>)}</tbody></table></div>;
+}
+export const Lista = ({ de }) => <ul>{de.map((x) => <li key={x}>{x}</li>)}</ul>;
+export const Figura = ({ texto, ...g }) => <figure role="img" aria-label={texto}><div aria-hidden="true"><Grafico {...g} /></div></figure>;
+
+function DelIndicador({ m, varias }) {
+  const { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], mismos = m.mismos && filasDeMismos(m, nombres);
+  return (
+    <section className="pagina"><h3>{m.indicador}</h3>
+      <div className="impreso__cifras">{cifras.map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota || "\u00a0"}</span></p>)}</div>
+      {m.mediciones.length > 2 && <><h4>Evolución</h4><Figura g={graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala)} w={642} h={151} texto={m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")} /></>}
+      {m.preguntas.map((q) => <div key={q.pregunta}><h4>{q.pregunta}</h4><Figura g={graficoPregunta(q).g} w={642} h={graficoPregunta(q).px} texto={q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${x.n}`).join("; ")}`).join(". ")} /><p className="nota">{notaPregunta(q, m.varios)}</p></div>)}
+      {m.cruces.length > 0 && <p className="impreso__leyenda">{nombres.map((n, i) => <span key={n}><i style={{ background: tinte(i === nombres.length - 1 ? C.marca : C.base) }} />{n}</span>)}{m.meta !== null && <span><i className="discontinua" />Meta {m.metaTexto}</span>}</p>}
+      <div className="impreso__cruces">{repartirCruces(m.cruces).flatMap((f) => f.map((c) => <div key={c.nombre} className={f.length > 1 ? "" : "ancha"}><h4>{c.nombre}</h4><Figura g={graficoCruce(c, nombres, m).g} w={f.length > 1 ? 306 : 642} h={graficoCruce(c, nombres, m).px} texto={c.filas.map((x) => `${x.nombre}: ${x.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")} /><p className="nota">{porBase(m, c)}</p></div>))}</div>
+      <div className="impreso__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>
+      {m.pasos && <><h4>Registros en cada paso de la cuenta</h4><Tabla filas={[["Paso", ...m.pasos.mediciones], ...m.pasos.filas]} /></>}
+      {mismos && <><h4>{tituloDeMismos(m)}</h4>{mismos.casos && <Tabla filas={mismos.casos} />}<Tabla filas={mismos.cifras} />{m.mismos.solos.map((t) => <p key={t} className="nota">{t}</p>)}</>}
+      {m.grupos && <><h4>Comparación entre grupos</h4><Tabla filas={[["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)]} />{textoGrupos(m) && <p className="nota">{textoGrupos(m)}</p>}</>}
+      {varias && m.limites.length > 0 && <><h4>Límites de esta cifra</h4><Lista de={m.limites} /></>}
+      {m.notas.length > 0 && <><h4>{NOTAS_CUALITATIVAS}</h4>{m.notas.map((n, i) => <blockquote key={i} className="impreso__junto"><p>{n.texto}</p><footer>{n.origen}. {n.relacion}.</footer></blockquote>)}</>}
+      <h4>Comentario</h4><Texto t={m.comentario} id="comentario" />
+    </section>
+  );
+}
+
+function GruposAlInicio({ m }) {
+  const { grupos, perdidos } = filasDeInicio(m.inicio, m.uno, m.varios);
+  return <>{grupos && <section className="pagina"><h3>{tituloDeInicio(m.inicio)}</h3><Tabla filas={grupos} />{m.inicio.grupos.length === 2 && <p className="nota">{NOTA_INICIO}</p>}</section>}
+    {perdidos && <section><h3>{tituloDePerdidos(m.inicio, m.varios)}</h3><Tabla filas={perdidos} /></section>}</>;
+}
+
+/** m: objeto de informe() */
+export function Impreso({ m, hoy }) {
+  const t = m.textos, L = m.indicadores, propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
+  return (
+    <article className="impreso" style={{ ...tonos(m.aspecto), ...propia }}>
+      <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2>{L.map((x) => <p key={x.id}>{x.indicador}</p>)}<p>{[m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header>
+      <section><h3>Resumen ejecutivo</h3>{!m.varias && <p>{m.oraciones.join(" ")}</p>}<Tabla filas={filasDeSeguimiento(m)} />{hayAvance(m) && <p className="nota">{NOTA_AVANCE}</p>}<Texto t={t.resumen} id="resumen" /></section>
+      <section><h3>Objetivos y alcance</h3><Texto t={t.objetivos} id="objetivos" /></section>
+      <section><h3>Metodología</h3>
+        {L.map((x) => <div key={x.id}><h4>{m.varias ? x.indicador : "Indicador"}</h4><Tabla lineas filas={[null, ...(m.varias ? x.definicion.slice(1) : x.definicion).map(([k, v]) => [k, k === "Definición" && x.fijadaEl ? `${v}, el ${fecha(x.fijadaEl)}` : v])]} /></div>)}
+        <h4>Fuentes</h4>{m.fechas && <p>{m.fechas}</p>}<Tabla filas={filasDeFuentes(m)} />{m.uniones && <p className="nota">{m.uniones}</p>}
+        {m.porRecibir.length > 0 && <><h4>Fuentes por recibir</h4><Tabla filas={[["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])]} /></>}
+        <h4>Muestra y trabajo de campo</h4><Texto t={t.campo} id="campo" /></section>
+      {m.inicio && <GruposAlInicio m={m} />}
+      {L.map((x) => <DelIndicador key={x.id} m={x} varias={m.varias} />)}
+      <section className="pagina"><h3>Limitaciones</h3>{m.varias && <p className="nota">Las que afectan a una sola cifra están en la parte de su indicador.</p>}<Lista de={m.varias ? m.generales : m.limitaciones} /><Texto t={t.limitaciones} id="limitaciones" /></section>
+      <section><h3>Conclusiones</h3><Texto t={t.conclusiones} id="conclusiones" /></section><section><h3>Recomendaciones</h3><Texto t={t.recomendaciones} id="recomendaciones" /></section>
+      {m.variables.length > 0 && <section className="pagina"><h3>Anexo. Preguntas y valores</h3><p className="nota">La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.</p><Tabla anchos={[18, 27, 27, 28]} filas={[["Variable", "Pregunta", "Valores", "Uso"], ...m.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])]} /></section>}
+      {m.decisiones.conEfecto.length > 0 && <section><h3>Anexo. Decisiones con efecto en la cifra</h3><p>{textoDecisiones(m)}</p><Tabla filas={[[m.varias ? "Indicador" : "Medición", "Como llegó", "Se registró como", "Registros", "Cifra con otra respuesta"], ...masEfecto(m).map((x) => [m.varias ? `${x.indicador}\n${x.medicion}` : x.medicion, x.nombre + (x.fuente ? `\n${x.fuente}` : ""), x.elegido, x.registros, x.otra])]} /></section>}
+    </article>
+  );
+}
+
+const escapar = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+/** Archivo de una sola página con el informe que está en pantalla. React ya escapó su contenido. */
+export const paginaDe = (articulo, titulo) => `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapar(titulo)}</title>
+<style>${estilos}
+body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:clamp(20px,6vw,56px)}@media print{body{background:none;padding:0}.impreso{padding:0}}</style></head>
+<body>${articulo.outerHTML}</body></html>`;

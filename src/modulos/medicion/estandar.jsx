@@ -1,0 +1,105 @@
+import { Download, FileUp, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { olvidarSesion, useSesion } from "../../estado/sesion.js";
+import { fichaDesdeHojas, hojasDeFicha } from "../../datos/ficha-xlsx.js";
+import { leerArchivo } from "../../datos/kobo.js";
+import { leerPadron } from "../../datos/fuentes.js";
+import { escribirXlsx } from "../../datos/xlsx.js";
+import { cambiosDesdeFijada, comoSeFijo, cuenta, enLista, fijar, identificacion, nombreIndicador, variableDe } from "../../dominio/medicion/estandar.js";
+import { leerCodigo } from "../../dominio/medicion/ordenar.js";
+import { idDesde } from "../../dominio/util.js";
+import { cambiarEstudio } from "../../estado/tienda.js";
+import { contar, fecha, hoyIso } from "../../textos/formatos.js";
+import { Boton, Campo, Encabezado, cx } from "../../ui/piezas.jsx";
+import { Segmentado } from "../../ui/segmentado.jsx";
+import { bajar } from "../descargas.jsx";
+import { useAcciones } from "./constructor/acciones.js";
+import { EditorIndicador, EditorVariable } from "./constructor/editores.jsx";
+import { Formulario } from "./constructor/formulario.jsx";
+import { Mapa } from "./constructor/mapa.jsx";
+
+const PESTANAS = [{ id: "mapa", nombre: "Indicadores" }, { id: "formulario", nombre: "Formulario" }, { id: "padron", nombre: "Padrón" }];
+
+export function Estandar({ estudio: e, orden, errores, elemento, ir }) {
+  const pestana = PESTANAS.some((p) => p.id === elemento) ? elemento : "mapa", [sel, elegir] = useSesion("estandar.elegido", null), a = useAcciones(e, elegir);
+  const vigente = sel && (sel.tipo === "i" ? e.indicadores.some((i) => i.id === sel.id) : variableDe(e, sel.id)) ? sel : null; // al deshacer puede dejar de existir
+  return (
+    <div className={cx("vista", pestana !== "padron" && "vista--ancha")}>
+      <Encabezado titulo="Estándar" detalle={e.nombre} recorrido={pestana === "mapa" ? "estandar" : undefined}><Segmentado rotulo="Parte del estándar" opciones={PESTANAS} valor={pestana} alElegir={(p) => ir("estandar", p === "mapa" ? "" : p)} /></Encabezado>
+      {pestana === "mapa" ? <PestanaIndicadores ir={ir} e={e} orden={orden} errores={errores} sel={vigente} acciones={a} /> : pestana === "formulario" ? <Formulario e={e} errores={errores} sel={vigente} acciones={a} /> : <PestanaPadron e={e} errores={errores.filter((x) => x.calculo)} />}
+    </div>
+  );
+}
+
+function PestanaIndicadores({ e, ir, orden, errores, sel, acciones: a }) {
+  const i = sel?.tipo === "i" && e.indicadores.find((x) => x.id === sel.id), v = sel?.tipo === "v" && variableDe(e, sel.id), panel = useRef(null);
+  useEffect(() => {
+    if (!sel) return;
+    const f = (k) => { if (k.key === "Escape" && !k.defaultPrevented && !document.querySelector(".globo, dialog[open]")) a.elegir(null); };
+    addEventListener("keydown", f); return () => removeEventListener("keydown", f);
+  });
+  useEffect(() => { panel.current?.scrollTo?.(0, 0); }, [sel?.id]);
+  return <div className="constructor">
+    <Mapa e={e} orden={orden} sel={sel} acciones={a} />
+    <aside ref={panel} className={cx("detalle", sel && "detalle--abierto")} aria-label={i ? `Indicador: ${nombreIndicador(i)}` : v ? "Variable" : "Estudio"} data-ayuda="detalle">
+      {sel && <button type="button" className="boton boton--icono detalle__cerrar" aria-label="Cerrar el detalle" title="Cerrar el detalle" onClick={() => a.elegir(null)}><X size={18} aria-hidden /></button>}
+      {i ? <EditorIndicador key={i.id} e={e} i={i} orden={orden} acciones={a} /> : v ? <EditorVariable key={v.id} e={e} v={v} acciones={a} /> : <DelEstudio e={e} errores={errores} elegir={a.elegir} ir={ir} />}
+    </aside>
+  </div>;
+}
+
+/** Sin nada elegido, el panel muestra el estudio: cómo se llama cada registro, lo que falta y la constancia. */
+function DelEstudio({ e, errores, elegir, ir }) {
+  const entrada = useRef(null), [error, ponerError] = useState("");
+  const abrir = async (f) => {
+    ponerError("");
+    try { const x = fichaDesdeHojas(leerArchivo(f.name, new Uint8Array(await f.arrayBuffer()))); olvidarSesion(); cambiarEstudio((a) => ({ ...x, nombre: x.nombre || a.nombre, ejemplo: false, fijada: null }), "Ficha cargada"); }
+    catch (x) { ponerError(`${f.name}: ${x.message}.`); }
+  };
+  const poner = (c) => cambiarEstudio(c, "", `estudio:${Object.keys(c)[0]}`), lugar = (x) => (x.indicador ? { tipo: "i", id: x.indicador } : x.variable && { tipo: "v", id: x.variable });
+  return <div className="editor">
+    <h2>Estudio</h2>
+    <Campo rotulo="Nombre"><input type="text" value={e.nombre} onChange={(x) => poner({ nombre: x.target.value })} /></Campo>
+    <div className="linea linea--campos"><Campo rotulo="Registro, en singular"><input type="text" value={e.uno} onChange={(x) => poner({ uno: x.target.value })} /></Campo><Campo rotulo="En plural"><input type="text" value={e.varios} onChange={(x) => poner({ varios: x.target.value })} /></Campo></div>
+    <section><h3>{errores.length ? "Por completar" : "Definición"}</h3>
+      {errores.length > 0 ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : x.seccion || x.control || x.regla ? <button type="button" className="boton boton--enlace" onClick={() => ir("estandar", "formulario")}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul> : <Constancia e={e} />}</section>
+    <section><h3>Ficha en Excel</h3><p className="apagado">Plantilla para cargar indicadores que ya definió el financiador.</p>
+      <div className="botones">
+        <input ref={entrada} type="file" accept=".xlsx" hidden aria-label="Ficha en Excel" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} />
+        <Boton icono={Download} onClick={() => bajar(`ficha-${idDesde(e.nombre)}.xlsx`, escribirXlsx(hojasDeFicha(e)))}>Descargar ficha</Boton>
+        <Boton icono={FileUp} motivo={e.fuentes.length ? "Hay fuentes cargadas con el estándar actual" : ""} onClick={() => entrada.current.click()}>Cargar ficha</Boton>
+      </div>{error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}</section>
+    <section><h3>Líneas del mapa</h3><dl className="lineas-mapa">{[["", "Suma al indicador o se calcula en él"], ["base", "Limita la base del indicador"], ["interna", "Una variable depende de otra"]].map(([c, t]) => <div key={t}><dt><svg viewBox="0 0 40 12" aria-hidden><path className={c} d="M2 6H38" /></svg></dt><dd>{t}</dd></div>)}</dl></section>
+  </div>;
+}
+
+function Constancia({ e }) {
+  const f = e.fijada, sinNombre = !e.revisor.trim(), cambios = f ? e.indicadores.map((i) => ({ i, que: cambiosDesdeFijada(e, i), antes: comoSeFijo(e, i) })).filter((x) => x.que.length) : [], retirados = f ? f.indicadores.filter((x) => !e.indicadores.some((i) => i.id === x.id)) : [];
+  const accion = <>
+    <Campo rotulo="Persona responsable"><input type="text" value={e.revisor} onChange={(x) => cambiarEstudio({ revisor: x.target.value }, "", "estudio:revisor")} /></Campo>
+    <div className="botones"><Boton tipo={f ? "borde" : "principal"} motivo={sinNombre ? "Falta la persona responsable" : ""} onClick={() => cambiarEstudio((x) => fijar(x, x.revisor.trim(), hoyIso()), "Definición fijada")}>{f ? "Fijar la definición actual" : "Fijar definición"}</Boton></div>
+  </>;
+  if (!f) return <><p>La definición no está fijada.{e.fuentes.length > 0 && " Ya hay datos cargados y la constancia lo dirá."}</p>{accion}</>;
+  return <>
+    <dl className="datos"><div><dt>Fijada</dt><dd>{fecha(f.fecha)}</dd></div><div><dt>Responsable</dt><dd>{f.autor}</dd></div><div><dt>Momento</dt><dd>{f.conDatos ? "Con datos cargados" : "Antes de cargar datos"}</dd></div></dl>
+    {cambios.length + retirados.length > 0 && <><div className="aviso aviso--medio aviso--lista"><p>Después de fijarla cambió:</p><ul>{cambios.map(({ i, que, antes }) => <li key={i.id}>{nombreIndicador(i)}: {antes ? enLista(que) : "se añadió"}.{que.includes("cuenta") && ` Antes: ${cuenta({ ...e, variables: f.variables }, antes)}.`}</li>)}{retirados.map((i) => <li key={i.id}>{nombreIndicador(i)}: se retiró.</li>)}</ul></div>{accion}</>}
+  </>;
+}
+
+function PestanaPadron({ e, errores }) {
+  const [texto, poner] = useSesion("padron.texto", ""), id = identificacion(e), listo = !errores.length;
+  const leido = texto.trim() && listo ? leerPadron(texto, (c) => leerCodigo(id, c)) : null;
+  const grupos = [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))];
+  return (
+    <section className="bloque">
+      <div className="bloque__titulo"><h2>Padrón</h2><p>Lista de {e.varios || "registros"} previstos. Con ella se sabe quién falta y a qué grupo pertenece cada caso.</p></div>
+      {e.padron.length > 0 && <dl className="datos"><div><dt>Previstos</dt><dd>{e.padron.length}</dd></div>{grupos.map((g) => <div key={g}><dt>{g}</dt><dd>{e.padron.filter((x) => x.grupo === g).length}</dd></div>)}</dl>}
+      <Campo rotulo="Código y grupo, pegados desde una hoja" nota="Una fila por caso. El grupo es opcional."><textarea rows={6} className="codigo" value={texto} onChange={(x) => poner(x.target.value)} placeholder={"H-001\tCon intervención\nH-002\tDe comparación"} /></Campo>
+      {leido?.malos.length > 0 && <div className="aviso aviso--medio"><div><p>{contar(leido.malos.length, "código no tiene", "códigos no tienen")} el formato del estándar y no entrará: {leido.malos.slice(0, 8).join(", ")}{leido.malos.length > 8 && " y otros"}.</p></div></div>}
+      <div className="botones">
+        <Boton tipo="principal" motivo={!listo ? "El estándar tiene errores" : !leido?.filas.length ? "Falta pegar la lista" : ""} onClick={() => { cambiarEstudio({ padron: leido.filas }, `Padrón con ${contar(leido.filas.length, "caso", "casos")}`); poner(""); }}>{leido?.filas.length ? `Guardar ${contar(leido.filas.length, "caso", "casos")}` : "Guardar padrón"}</Boton>
+        {e.padron.length > 0 && <Boton onClick={() => cambiarEstudio({ padron: [] }, "Padrón retirado")}>Retirar padrón</Boton>}
+      </div>
+    </section>
+  );
+}

@@ -10,8 +10,8 @@ export function iniciarRecorrido(pasos = []) {
   d.innerHTML = `<div class="recorrido__foco"></div>
     <section class="recorrido__globo">
       <div aria-live="polite"><h2 id="recorrido-titulo"></h2><p></p></div>
-      <footer><span></span><button type="button" data-ir="-1">Anterior</button><button type="button" data-ir="1"></button></footer>
-      <button type="button" class="recorrido__cerrar" aria-label="Cerrar la ayuda">×</button>
+      <footer><span></span><button type="button" class="boton" data-ir="-1">Anterior</button><button type="button" class="boton boton--principal" data-ir="1"></button></footer>
+      <button type="button" class="boton boton--icono recorrido__cerrar" aria-label="Cerrar la ayuda">×</button>
     </section>`;
   const $ = (s) => d.querySelector(s);
   const [foco, globo, atras, sigue] = [$(".recorrido__foco"), $(".recorrido__globo"), $('[data-ir="-1"]'), $('[data-ir="1"]')];

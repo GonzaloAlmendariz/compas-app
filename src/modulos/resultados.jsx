@@ -6,6 +6,9 @@ import { resultadosPosibles } from "../dominio/resumen.js";
 import { contar, decimal, fecha } from "../textos/formatos.js";
 import { Boton, Encabezado, Orden, Panel, Puntaje, Regla, Resultado, Vacio, IconoTono, cx } from "../ui/piezas.jsx";
 import { Calculo } from "./calculo.jsx";
+import { Mejoras } from "./mejoras.jsx";
+import { FiltroPeriodo, Historial, usePeriodo } from "./periodo.jsx";
+import { enPeriodo } from "../dominio/periodos.js";
 import { MenuDescargas } from "./descargas.jsx";
 
 const POR = {
@@ -13,14 +16,15 @@ const POR = {
   puntaje: (p) => p.evaluacion.puntaje ?? p.evaluacion.minimo ?? -1,
 };
 
+/** filtros.periodo: el que se muestra, ya resuelto por usePeriodo */
 export function filtrarLista(productores, filtros, sinResultado) {
   const t = clave(filtros.texto);
-  return productores.filter((p) => (!t || clave(`${p.nombre} ${p.codigo}`).includes(t)) && (!filtros.region || (p.region || "Sin región") === filtros.region) && (!filtros.tipo || p.tipo === filtros.tipo)
+  return productores.filter((p) => enPeriodo(p, filtros.periodo) && (!t || clave(`${p.nombre} ${p.codigo}`).includes(t)) && (!filtros.region || (p.region || "Sin región") === filtros.region) && (!filtros.tipo || p.tipo === filtros.tipo)
     && (sinResultado || !filtros.resultado || p.resultado === filtros.resultado));
 }
 
 export function Resultados({ calculo, elemento, ir }) {
-  const { trabajo: { ficha }, filtros, orden } = useEstado();
+  const { trabajo: { ficha }, orden } = useEstado(), { filtros, visto, nombre: periodo } = usePeriodo(calculo);
   const posibles = resultadosPosibles(ficha);
   const nombreDe = Object.fromEntries(posibles.map((r) => [r.id, r]));
   const base = useMemo(() => filtrarLista(calculo.productores, filtros, true), [calculo, filtros]);
@@ -31,13 +35,13 @@ export function Resultados({ calculo, elemento, ir }) {
   }, [base, filtros.resultado, orden]);
   const abierto = calculo.productores.find((p) => p.id === elemento);
   const regiones = [...new Set(calculo.productores.map((p) => p.region || "Sin región"))].sort((a, b) => a.localeCompare(b, "es"));
-  const hayFiltros = Object.values(filtros).some(Boolean);
+  const hayFiltros = Object.entries(filtros).some(([k, v]) => k !== "periodo" && v);
   const cabeza = (campo, texto, cls) => <Orden campo={campo} orden={orden} alOrdenar={ordenar} className={cls}>{texto}</Orden>;
 
   return (
     <div className={cx("vista vista--lista", abierto && "con-panel")}>
       <div className="vista__principal">
-        <Encabezado titulo="Resultados" recorrido="resultados"><MenuDescargas lista={lista} hayFiltros={hayFiltros} /></Encabezado>
+        <Encabezado titulo="Resultados" recorrido="resultados"><MenuDescargas lista={lista} hayFiltros={hayFiltros} periodo={visto && periodo} ir={ir} /></Encabezado>
         <div className="conteo" data-ayuda="conteo" role="group" aria-label="Filtrar por resultado">
           <button type="button" className="conteo__dato" aria-pressed={!filtros.resultado} onClick={() => filtrar({ resultado: "" })}><b>{base.length}</b><span>{base.length === 1 ? "Evaluación" : "Evaluaciones"}</span></button>
           {posibles.map((r) => (
@@ -48,8 +52,9 @@ export function Resultados({ calculo, elemento, ir }) {
         </div>
         <div className="barra">
           <label className="buscar"><Search size={16} aria-hidden /><input id="buscar-productor" type="search" placeholder="Buscar por nombre o código" aria-label="Buscar por nombre o código" value={filtros.texto} onChange={(e) => filtrar({ texto: e.target.value })} /></label>
-          <select id="filtro-region" aria-label="Región" value={filtros.region} onChange={(e) => filtrar({ region: e.target.value })}><option value="">Todas las regiones</option>{regiones.map((r) => <option key={r}>{r}</option>)}</select>
-          <select id="filtro-tipo" aria-label="Tipo de producción" value={filtros.tipo} onChange={(e) => filtrar({ tipo: e.target.value })}><option value="">Todos los tipos</option>{ficha.catalogos.tipo.map((r) => <option key={r.valor}>{r.rotulo}</option>)}</select>
+          <FiltroPeriodo calculo={calculo} id="filtro-periodo" />
+          <select id="filtro-region" aria-label="Región" value={filtros.region} onChange={(e) => filtrar({ region: e.target.value })}><option value="">Región</option>{regiones.map((r) => <option key={r}>{r}</option>)}</select>
+          <select id="filtro-tipo" aria-label="Tipo de producción" value={filtros.tipo} onChange={(e) => filtrar({ tipo: e.target.value })}><option value="">Tipo</option>{ficha.catalogos.tipo.map((r) => <option key={r.valor}>{r.rotulo}</option>)}</select>
         </div>
         <div className="tabla-caja" data-ayuda="lista">
           {lista.length ? (
@@ -64,20 +69,20 @@ export function Resultados({ calculo, elemento, ir }) {
                 </tr>
               ))}</tbody>
             </table>
-          ) : <Vacio titulo={calculo.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados."}>{hayFiltros ? <Boton onClick={() => filtrar({ texto: "", region: "", tipo: "", resultado: "" })}>Quitar filtros</Boton> : <Boton onClick={() => ir("archivo")}>Cargar un archivo de Kobo</Boton>}</Vacio>}
+          ) : <Vacio titulo={calculo.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados."}>{hayFiltros ? <Boton onClick={() => filtrar({ texto: "", region: "", tipo: "", resultado: "", periodo: "" })}>Quitar filtros</Boton> : <Boton onClick={() => ir("archivo")}>Cargar un archivo de Kobo</Boton>}</Vacio>}
         </div>
       </div>
       {abierto && (
         <Panel id={abierto.id} titulo={abierto.nombre || "Sin nombre"} detalle={[abierto.codigo || "Sin código", abierto.region, abierto.tipo, fecha(abierto.fecha)].filter(Boolean).join(", ")} alCerrar={() => ir("resultados")}
           pie={<div data-ayuda="reporte"><Boton tipo="principal" icono={FileText} onClick={() => ir("reporte", abierto.id)}>Ver reporte</Boton></div>}>
-          <Ficha productor={abierto} ficha={ficha} resultado={nombreDe[abierto.resultado]} ir={ir} />
+          <Ficha productor={abierto} calculo={calculo} ficha={ficha} resultado={nombreDe[abierto.resultado]} ir={ir} />
         </Panel>
       )}
     </div>
   );
 }
 
-function Ficha({ productor: p, ficha, resultado, ir }) {
+function Ficha({ productor: p, calculo, ficha, resultado, ir }) {
   const e = p.evaluacion;
   return (
     <>
@@ -94,6 +99,8 @@ function Ficha({ productor: p, ficha, resultado, ir }) {
           <p>{e.pendientes.length > 0 ? `${contar(e.pendientes.length, "respuesta falta o no es válida", "respuestas faltan o no son válidas")}. El puntaje final depende de ${e.pendientes.length === 1 ? "ella" : "ellas"}.` : contar(p.problemas.length, "dato por revisar", "datos por revisar") + "."}</p>
           <Boton tipo="enlace" onClick={() => ir("revision", p.id)}>Revisar</Boton></div></div>
       )}
+      <Historial productor={p} calculo={calculo} ficha={ficha} ir={ir} />
+      <Mejoras key={p.id} productor={p} calculo={calculo} ficha={ficha} />
       <div data-ayuda="calculo"><Calculo productor={p} /></div>
     </>
   );

@@ -1,0 +1,85 @@
+// Evalúa las condiciones de un indicador en un registro ya llevado al estándar. Funciones puras.
+//
+// Un valor tiene tres estados: hay dato, falta, o la pregunta no correspondía. Una condición sobre una pregunta que
+// no correspondía no se cumple. Una condición sobre un dato que falta queda sin resolver, no en falso.
+import { cifraEnTexto, esConteo, conOpciones, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
+
+const FALTA = { estado: "falta" }, NO = { estado: "no" };
+const operar = (op, a, b) => (op === "div" ? a / b : op === "por" ? a * b : op === "mas" ? a + b : a - b);
+
+/** { estado: "dato", x } | { estado: "falta" } | { estado: "no" } */
+export function valorDe(e, r, id) {
+  const v = variableDe(e, id);
+  if (!v) return FALTA;
+  const abre = corresponde(e, r, v);
+  if (abre !== true) return abre === false ? NO : FALTA;
+  if (esConteo(v)) { const t = v.cuentan.map((c) => cumple(e, r, c)); return t.includes(null) ? FALTA : { estado: "dato", x: t.filter(Boolean).length }; }
+  if (v.clase === "calculada") {
+    const a = valorDe(e, r, v.a), b = valorDe(e, r, v.b);
+    if (a.estado === "no" || b.estado === "no") return NO;
+    if (a.estado === "falta" || b.estado === "falta" || (v.op === "div" && b.x === 0)) return FALTA;
+    return { estado: "dato", x: operar(v.op, a.x, b.x) };
+  }
+  if (r.codigo === null || r.distinto?.includes(id)) return FALTA; // sin código, o con un repetido por resolver, no se sabe qué dato vale
+  const x = r.valores[id];
+  return x === "" || x === null || x === undefined ? FALTA : { estado: "dato", x };
+}
+
+/** Si la pregunta se debía hacer: true, false o null si falta el dato que lo decide. */
+export const corresponde = (e, r, v) => todas(condicionesDe(e, v).map((c) => cumple(e, r, c)));
+
+const comparar = (op, x, n) => (op === ">=" ? x >= n : op === "<=" ? x <= n : x === n);
+/** true, false o null si falta el dato. */
+export function cumple(e, r, c) {
+  const d = valorDe(e, r, c.v);
+  if (d.estado !== "dato") return d.estado === "no" ? false : null;
+  const v = variableDe(e, c.v);
+  if (v.clase === "multiple") { const x = d.x.split(" "); return c.todas ? c.vals.every((y) => x.includes(y)) : c.vals.some((y) => x.includes(y)); }
+  return conOpciones(v) ? c.vals.includes(d.x) : comparar(c.op, d.x, c.n);
+}
+function todas(a) { return a.includes(false) ? false : a.includes(null) ? null : true; }
+const alguna = (a) => (a.includes(true) ? true : a.includes(null) ? null : false);
+/** Al menos n. Queda sin resolver mientras lo que falta pueda cambiar la respuesta. */
+const alMenos = (a, n) => { const si = a.filter((x) => x === true).length; return si >= n ? true : si + a.filter((x) => x === null).length < n ? false : null; };
+export const entra = (e, r, i) => todas(i.base.map((c) => cumple(e, r, c)));
+export const suma = (e, r, i) => { const a = i.cond.map((c) => cumple(e, r, c)); return i.une === "minimo" ? alMenos(a, i.cuantas) : i.une === "alguna" ? alguna(a) : todas(a); };
+
+/** Entre qué valores puede estar un dato. Lo que falta va del mínimo al máximo de su variable. */
+export function limites(e, r, id) {
+  const v = variableDe(e, id), d = valorDe(e, r, id);
+  if (d.estado === "dato") return [d.x, d.x];
+  if (v.resume) { const x = origenDe(r, id).entre?.[id]; if (x) return x; const g = e.repeticiones?.find((y) => y.id === v.resume.grupo), son = g && v.resume.que === "cumplen" ? limites(e, r, g.veces)[1] : Infinity; return [v.minimo ?? 0, Math.min(son, v.maximo ?? Infinity)]; } // no pueden cumplir más de los que son
+  if (v.clase !== "calculada") return [v.minimo ?? -Infinity, v.maximo ?? Infinity];
+  if (esConteo(v)) { const t = v.cuentan.map((c) => cumple(e, r, c)), si = t.filter(Boolean).length; return [si, si + t.filter((x) => x === null).length]; }
+  const a = limites(e, r, v.a), b = limites(e, r, v.b);
+  if (v.op === "div" && b[0] <= 0) return [-Infinity, Infinity];
+  const t = a.flatMap((x) => b.map((y) => operar(v.op, x, y)));
+  return [Math.min(...t), Math.max(...t)];
+}
+
+/** Una fuente aporta a un indicador si trae todas sus preguntas. */
+export function aporta(e, f, i, pide = necesarias(e, i)) { return [...pide].every((id) => variableDe(e, id)?.clase === "calculada" || trae(f, id)); }
+
+/** De qué registro sale un dato: el mismo, o el de otra fuente que trae esa pregunta del mismo caso. */
+export const origenDe = (r, id) => r.aportes?.[id] ?? r;
+export const traeRegistro = (r, id) => trae(r.fuente, id) || Boolean(r.aportes?.[id]);
+/** Un registro aporta a un indicador si entre su fuente y las que lo completan traen todas las preguntas. */
+export function aportaRegistro(e, r, i, pide = necesarias(e, i)) { return [...pide].every((id) => variableDe(e, id)?.clase === "calculada" || traeRegistro(r, id)); }
+
+/** "suma" | "no" | "fuera" | "revisar" | "valor". Lo que hace un registro en un indicador. */
+export function papel(e, r, i) {
+  const b = entra(e, r, i);
+  if (b === false) return "fuera";
+  if (i.tipo === "porcentaje") { const s = suma(e, r, i); return b === null || s === null ? "revisar" : s ? "suma" : "no"; }
+  const x = [i.num, ...(i.tipo === "razon" ? [i.den] : [])].map((id) => valorDe(e, r, id).estado);
+  return x.includes("no") ? "fuera" : b === null || x.includes("falta") ? "revisar" : "valor";
+}
+/** Lo mismo en palabras: { clase: "si" | "no" | "falta" | "pendiente", texto }. */
+export function papelEnTexto(e, r, i) {
+  if (faltaEn(e, i)) return { clase: "pendiente", texto: "Indicador incompleto" };
+  const p = papel(e, r, i);
+  if (p !== "valor") return { suma: { clase: "si", texto: "Suma" }, no: { clase: "no", texto: "Está en la base y no suma" }, fuera: { clase: "no", texto: "Fuera de la base" }, revisar: { clase: "falta", texto: "Falta un dato" } }[p];
+  const [a, b] = [i.num, i.den].map((id) => id && cifraEnTexto({ tipo: "promedio" }, valorDe(e, r, id).x));
+  return { clase: "si", texto: i.tipo === "razon" ? `Suma ${a} y ${b}` : `Aporta ${a}` };
+}
+export const completos = (e) => e.indicadores.filter((i) => !faltaEn(e, i));

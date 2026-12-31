@@ -1,16 +1,47 @@
 // Destinos de la app. Alimenta el menú, los títulos y las pruebas.
-export const DESTINOS = [
-  { id: "resultados", nombre: "Resultados", tarea: "El equipo revisa el puntaje de cada persona y de dónde sale.", recorrido: "resultados" },
-  { id: "revision", nombre: "Por revisar", tarea: "El equipo corrige o confirma los datos que afectan el cálculo." },
-  { id: "regiones", nombre: "Regiones", tarea: "El equipo compara regiones y ve los criterios con menor puntaje." },
-  { id: "ficha", nombre: "Ficha", tarea: "El equipo define criterios, pesos y mínimos.", recorrido: "ficha" },
-  { id: "archivo", nombre: "Archivo", tarea: "El equipo carga registros de Kobo y guarda copias." },
+// Cada caso tiene sus propios destinos. El primero es donde abre.
+export const CASOS = [{ id: "medicion", nombre: "Línea base y cierre", inicio: "inicio" }, { id: "ficha", nombre: "Evaluación con ficha", inicio: "resultados" }];
+const MEDICION = [
+  { id: "inicio", nombre: "Inicio", tarea: "El equipo ve qué falta atender, la cifra de cada indicador y el estudio abierto.", alias: ["pendientes", "estudio", "copia"] },
+  { id: "estandar", nombre: "Estándar", tarea: "El equipo define el indicador y sus variables, y obtiene el formulario de Kobo.", alias: ["definición", "variables", "indicadores", "formulario", "catálogo"] },
+  { id: "fuentes", nombre: "Fuentes", tarea: "El equipo carga cada archivo y empareja sus columnas con las variables.", alias: ["archivos", "cargar", "Kobo", "Excel"] },
+  { id: "decisiones", nombre: "Revisión", tarea: "Una persona decide cada dato que no cumple el estándar.", alias: ["por revisar", "inconsistencias", "duplicados", "limpieza"] },
+  { id: "base", nombre: "Base", tarea: "El equipo consulta cada registro con su origen.", alias: ["registros", "datos", "casos"] },
+  { id: "indicador", nombre: "Resultados", tarea: "El equipo lee la cifra, su rango y lo que depende de cada decisión.", alias: ["cifras", "comparación", "avance"] },
+  { id: "entregas", nombre: "Entregas", tarea: "El equipo descarga lo que sale del estudio.", alias: ["descargas", "expediente", "informes"] },
+];
+const FICHA = [
+  { id: "resultados", nombre: "Resultados", tarea: "El equipo revisa el puntaje de cada persona y de dónde sale.", recorrido: "resultados", alias: ["puntajes", "productores"] },
+  { id: "revision", nombre: "Por revisar", tarea: "El equipo corrige o confirma los datos que afectan el cálculo.", alias: ["inconsistencias", "duplicados"] },
+  { id: "regiones", nombre: "Regiones", tarea: "El equipo compara regiones y ve los criterios con menor puntaje.", alias: ["territorio"] },
+  { id: "informes", nombre: "Informes", tarea: "El equipo escribe los textos y descarga el informe consolidado o la presentación.", alias: ["consolidado", "presentación"] },
+  { id: "ficha", nombre: "Ficha", tarea: "El equipo define criterios, pesos y mínimos.", recorrido: "ficha", alias: ["criterios", "pesos"] },
+  { id: "archivo", nombre: "Archivo", tarea: "El equipo carga registros de Kobo y guarda copias.", alias: ["cargar", "copia"] },
+];
+export const DESTINOS = [...MEDICION.map((d) => ({ ...d, caso: "medicion" })), ...FICHA.map((d) => ({ ...d, caso: "ficha" }))];
+/** Lo que se hace dentro de una pantalla. El buscador lleva hasta ahí y la acción la confirma la persona. */
+export const ACCIONES = [
+  { caso: "medicion", nombre: "Cargar una fuente", ir: ["fuentes"], alias: ["subir archivo", "importar"] },
+  { caso: "medicion", nombre: "Definir un indicador", ir: ["estandar"], alias: ["nuevo indicador", "agregar variable", "fijar definición"] },
+  { caso: "medicion", nombre: "Ordenar el formulario", ir: ["estandar", "formulario"], alias: ["preguntas", "secciones", "traducir", "idiomas"] },
+  { caso: "medicion", nombre: "Cargar el padrón", ir: ["estandar", "padron"], alias: ["lista de casos", "grupos", "tratamiento y comparación"] },
+  { caso: "medicion", nombre: "Comparar mediciones", ir: ["indicador", "comparacion"], alias: ["línea base y cierre", "cambio", "casos perdidos"] },
+  { caso: "medicion", nombre: "Comparar territorios o grupos", ir: ["indicador", "panorama"], alias: ["panorama", "por región", "por grupo", "mapa de calor"] },
+  { caso: "medicion", nombre: "Descargar el expediente", ir: ["entregas"], alias: ["Excel", "libro de códigos"] },
+  { caso: "medicion", nombre: "Fijar los datos de una medición", ir: ["entregas"], alias: ["cerrar medición", "bloquear datos", "congelar línea base"] },
+  { caso: "medicion", nombre: "Registrar las cifras informadas", ir: ["entregas"], alias: ["cifras ya comunicadas", "por qué cambió una cifra"] },
+  { caso: "medicion", nombre: "Pedir información a los responsables", ir: ["fuentes"], alias: ["plantilla de Excel", "página de entrega", "fuentes previstas", "fecha límite"] },
+  { caso: "medicion", nombre: "Descargar el XLSForm", ir: ["entregas"], alias: ["formulario de Kobo"] },
+  { caso: "medicion", nombre: "Preparar informes", ir: ["entregas", "informes"], alias: ["Word", "PowerPoint", "PDF", "presentación", "resumen", "seguimiento"] },
+  { caso: "medicion", nombre: "Crear o abrir un estudio", ir: ["inicio"], alias: ["nuevo estudio", "guardar en un archivo", "unir otra copia"] },
+  { caso: "ficha", nombre: "Cargar registros de Kobo", ir: ["archivo"], alias: ["subir archivo", "importar"] },
+  { caso: "ficha", nombre: "Preparar el informe consolidado", ir: ["informes"], alias: ["Word", "PowerPoint", "PDF"] },
 ];
 
 /** "#resultados-abc" pasa a { vista: "resultados", elemento: "abc" } */
 export function leerDireccion(hash) {
   const [, vista = "", elemento = ""] = /^#?([a-z]+)(?:-(.+))?$/.exec(hash ?? "") ?? [];
   if (vista === "reporte" && elemento) return { vista, elemento };
-  return DESTINOS.some((d) => d.id === vista) ? { vista, elemento } : { vista: "resultados", elemento: "" };
+  return DESTINOS.some((d) => d.id === vista) ? { vista, elemento } : { vista: CASOS[0].inicio, elemento: "" };
 }
 export const direccion = (vista, elemento) => `#${vista}${elemento ? `-${elemento}` : ""}`;

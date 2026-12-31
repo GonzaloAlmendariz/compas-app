@@ -1,0 +1,126 @@
+// Propone a qué variable corresponde cada columna de un archivo y arma la fuente. Primero por nombre, después por contenido.
+import { diceSinDato, leer, leerCodigo } from "../dominio/medicion/ordenar.js";
+import { identificacion, nombreVariable, paraCargar, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
+import { columnasDeControl, sinConsentimiento } from "../dominio/medicion/control.js";
+import { aporta, completos } from "../dominio/medicion/evaluar.js";
+import { dentro, palabras } from "./hojas.js";
+import { clave, idDesde, limpio } from "../dominio/util.js";
+import { columnasDeTablas, deTablas } from "./integrantes.js";
+
+/** La hoja con más celdas útiles. Kobo pone los grupos repetibles en hojas aparte. */
+export function hojaPrincipal(hojas) {
+  const h = hojas.map((x) => ({ nombre: x.nombre, filas: x.filas.filter((f) => f.some((v) => limpio(v))) })).filter((x) => x.filas.length > 1).sort((a, b) => b.filas.length - a.filas.length)[0];
+  if (!h) throw new Error(hojas.some((x) => x.filas.length) ? "El archivo tiene encabezados y ningún registro" : "El archivo está vacío");
+  return h;
+}
+
+const NUMERO_DE_FILA = /^(n|nº|n°|no|nro|num|numero|item|fila|orden|#)\.?$/;
+
+/** @returns { [variable]: { columna: índice, por: "nombre" | "parecido" | "contenido" } } */
+export function emparejar(e, hoja) {
+  const cab = hoja.filas[0].map(limpio), k = cab.map(clave), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set(columnasDeControl(e, cab).keys()), preguntas = paraCargar(e);
+  const tomar = (v, columna, por) => { out[v.id] = { columna, por }; usadas.add(columna); };
+  for (const v of preguntas) {
+    const nombres = [clave(v.id), clave(v.pregunta), clave(v.nombre)].filter(Boolean);
+    const i = k.findIndex((x, j) => !usadas.has(j) && x && (nombres.includes(x) || (x.includes("/") && nombres.includes(x.split("/").at(-1)))));
+    if (i >= 0) tomar(v, i, "nombre");
+  }
+  const parte = (v, j) => { const d = filas.map((f) => limpio(f[j])).filter((x) => x && !diceSinDato(x)); return d.length ? d.filter((x) => { const l = leer(v, x); return !l.falta || l.propuesta; }).length / d.length : 0; };
+  const libre = (minimo, v, extra = () => true) => cab.map((_, j) => j).filter((j) => !usadas.has(j) && cab[j] && !cab[j].startsWith("_") && parte(v, j) >= minimo && extra(j));
+  // Las opciones se reconocen mejor que los números, así que van antes. Con dos columnas posibles no se elige ninguna
+  const ORDEN = ["opciones", "multiple", "codigo", "entero"], orden = [...preguntas].sort((a, b) => ORDEN.indexOf(a.clase) - ORDEN.indexOf(b.clase));
+  // "Litros por día" y "Litros" se parecen a "Litros al día". Se propone si es la única que se parece y sus datos se pueden leer
+  const suyas = preguntas.filter((v) => !out[v.id] && v.clase !== "codigo").map((v) => [v, palabras(v.nombre)]), hay = k.map((x) => palabras(x.split("/").at(-1)));
+  const cerca = suyas.map(([v, w]) => [v, hay.map((_, j) => j).filter((j) => !usadas.has(j) && dentro(hay[j], w))]).filter(([, l]) => l.length === 1);
+  for (const [v, [j]] of cerca) if (cerca.filter(([, [x]]) => x === j).length === 1 && (parte(v, j) >= 0.4 || palabras(v.nombre).every((x) => hay[j].includes(x)))) tomar(v, j, "parecido");
+  const columna = (j) => filas.map((f) => limpio(f[j])).filter(Boolean);
+  // Un código confundido con el número de fila mezclaría casos distintos: hace falta un indicio en el encabezado o en el prefijo
+  const deCodigo = (v) => {
+    const uno = clave(e.uno), pre = clave(v.prefijo);
+    const c = libre(0.8, v, (j) => new Set(columna(j)).size > columna(j).length * 0.9).map((j) => ({ j, n: (/(^|[^a-z])(id|cod|codigo|clave)([^a-z]|$)/.test(k[j]) ? 1 : 0) + (uno && k[j].includes(uno) ? 1 : 0) + (pre && columna(j).some((x) => clave(x).startsWith(pre)) ? 2 : 0) })).sort((a, b) => b.n - a.n);
+    if (c[0]?.n) return c[0].n !== c[1]?.n ? c[0].j : null;
+    // "Cód. hogar" con códigos de otra forma, como 1001: se propone por el nombre y cada código va a Revisión
+    const dichas = uno ? cab.map((_, j) => j).filter((j) => !usadas.has(j) && /(^|[^a-z])(id|cod|codigo|clave)([^a-z]|$)/.test(k[j]) && k[j].includes(uno)) : [];
+    return dichas.length === 1 ? dichas[0] : null;
+  };
+  for (const v of orden) {
+    if (out[v.id]) continue;
+    if (v.clase === "codigo") { const j = deCodigo(v); if (j !== null) tomar(v, j, parte(v, j) >= 0.8 ? "contenido" : "parecido"); continue; }
+    const c = libre(v.opciones ? 0.4 : 0.8, v, (j) => v.clase !== "entero" || !NUMERO_DE_FILA.test(k[j]));
+    if (c.length === 1) tomar(v, c[0], "contenido");
+  }
+  return out;
+}
+
+/** "cierre_escuelas-v2.xlsx" → "Cierre escuelas v2". */
+export const nombreDeArchivo = (a) => { const t = limpio(a.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")); return t.charAt(0).toUpperCase() + t.slice(1); };
+
+const DICE = { base: /\b(linea (de )?base|basal|baseline|lb)\b/, seguimiento: /\b(seguimiento|intermedi[ao]|midline)\b/, cierre: /\b(cierre|linea (de )?salida|endline|lf)\b/ };
+const ORDINALES = ["segundo|2do", "tercer|3er", "cuarto|4to"];
+/** El estudio abarca todas sus mediciones, así que su nombre no lleva la del primer archivo. */
+export const nombreDeEstudio = (a) => { const t = limpio(nombreDeArchivo(a).replace(/(^|\s)(l[ií]nea\s?(de\s)?base|cierre|seguimiento(\s\d)?)(?=\s|$)/giu, " ")); return t.length > 2 ? t.charAt(0).toUpperCase() + t.slice(1) : nombreDeArchivo(a); };
+/** La medición que nombran el archivo o su título. "" si ninguna o más de una. "Base" sola no cuenta: también se llama así a cualquier hoja de datos. */
+export function medicionDelTexto(...textos) {
+  const t = clave(textos.join(" | ").replace(/[_\-.]+/g, " ")), l = Object.keys(DICE).filter((m) => DICE[m].test(t));
+  if (l.length !== 1) return "";
+  const orden = l[0] === "seguimiento" ? ORDINALES.findIndex((x, i) => new RegExp(`\\bseguimiento (n[°ro]* ?)?${i + 2}\\b|\\b(${x}) seguimiento\\b`).test(t)) + 2 : 1;
+  return orden > 1 ? `seguimiento${orden}` : l[0];
+}
+/** Cuántos casos del archivo ya están en una medición con las mismas preguntas: { n, total }. Suele indicar que el archivo es de otra medición. */
+export function yaCargados(e, hoja, columnas, medicion) {
+  const id = identificacion(e), j = columnas[id?.id], piden = new Set(e.indicadores.flatMap((i) => preguntasDelIndicador(e, i).map((v) => v.id)));
+  if (!id || j === undefined || j === null || j === "") return { n: 0, total: 0 };
+  const hay = new Set(e.fuentes.filter((f) => f.medicion === medicion && Object.keys(columnas).some((v) => piden.has(v) && f.columnas?.[v] !== undefined)).flatMap((f) => f.filas.map((x) => leerCodigo(id, x[id.id])).filter(Boolean)));
+  const l = [...new Set(hoja.filas.slice(1).map((f) => leerCodigo(id, f[j])).filter(Boolean))]; return { n: l.filter((x) => hay.has(x)).length, total: l.length };
+}
+
+/** Un archivo por región suele decir la región en su nombre o en su título, y no en una columna. Se propone si nombra una sola opción de una variable de cruce. */
+export function proponerFijos(e, textos, columnas) {
+  const usadas = new Set(e.indicadores.flatMap((i) => preguntasDelIndicador(e, i).map((v) => v.id))), t = ` ${textos.map((x) => clave(limpio(x).replace(/[^\p{L}\p{N}]+/gu, " "))).join(" | ")} `;
+  return Object.fromEntries(paraCargar(e).filter((v) => v.clase === "opciones" && !usadas.has(v.id) && columnas[v.id] === undefined).map((v) => [v.id, v.opciones.filter((o) => limpio(o.rotulo).length > 3 && t.includes(` ${clave(o.rotulo)} `))]).filter(([, l]) => l.length === 1).map(([id, [o]]) => [id, o.valor]));
+}
+
+const DE_PESOS = /\b(fact(or|ores)?( de)? (expansion|ponderacion|muestral)|fexp|facpob|factor ?07|ponderador(es)?|ponderacion|pesos? (muestral(es)?|de (muestreo|la muestra|expansion|diseno))|sampling weights?|sample weights?|survey weights?|pweights?|wgt|hhweight)\b|^factor$/;
+/** Encabezado de una columna con pesos de muestreo, o "". Si todos pesan igual no cambian ningún porcentaje, así que no cuenta. */
+export function columnaDePesos(hoja) {
+  const j = (hoja.filas[0] ?? []).findIndex((h, k) => { if (!DE_PESOS.test(clave(limpio(h).replace(/[_.\-]+/g, " ")))) return false; const l = hoja.filas.slice(1).map((f) => limpio(f[k])).filter(Boolean); return new Set(l).size > 1 && l.filter((x) => /^\d+([.,]\d+)*$/.test(x)).length >= l.length * 0.8; });
+  return j < 0 ? "" : limpio(hoja.filas[0][j]);
+}
+
+/** Quien no aceptó participar no entra. Guarda solo las columnas emparejadas. El resto del archivo, con otros datos personales, no entra al estudio. */
+export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte, fijos = {}, tablas = [] }) {
+  const fijas = Object.entries(fijos).filter(([v, x]) => x !== undefined && columnas[v] === undefined);
+  const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== ""), sin = sinConsentimiento(e, hoja.filas), pesos = columnaDePesos(hoja), extra = columnasDeTablas(e, tablas, columnas);
+  return {
+    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), ...(pesos && { pesos }), preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta])), sinOpciones,
+    columnas: { ...Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])), ...extra },
+    filas: hoja.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares.map(([v, c]) => [v, typeof f[c] === "number" ? f[c] : limpio(f[c])])), ...deTablas(tablas, extra, k) })).filter((_, k) => !sin.has(k)).filter((f) => Object.values(f).some((x) => x !== "")),
+  };
+}
+
+/** Motivo que impide cargar, o "". */
+export function faltaParaCargar(e, columnas, nombre, medicion = "base", fijos = {}) {
+  const id = identificacion(e), listos = completos(e), hay = (v) => fijos[v.id] !== undefined || columnas[v.id] !== undefined && columnas[v.id] !== null && columnas[v.id] !== "";
+  if (!limpio(nombre)) return "Falta el nombre de la fuente";
+  if (!medicion) return "Falta elegir la medición";
+  if (e.fuentes.some((f) => clave(f.nombre) === clave(nombre))) return "Ya hay una fuente con ese nombre";
+  if (!hay(id)) return "Falta la columna del código";
+  const puestas = Object.fromEntries(e.variables.filter(hay).map((v) => [v.id, true])), sirve = (i) => aporta(e, { columnas: puestas }, i);
+  if (!listos.some(sirve)) return listos.length === 1 ? `Falta la columna de ${preguntasDelIndicador(e, listos[0]).filter((v) => !hay(v)).map((v) => `"${nombreVariable(v)}"`).join(", ")}` : "Ningún indicador tiene todas sus columnas";
+  const c = Object.values(columnas).filter((x) => x !== undefined && x !== null && x !== "");
+  return new Set(c).size !== c.length ? "Dos variables usan la misma columna" : "";
+}
+
+/** Lista de casos previstos pegada desde una hoja: código y, si hay, grupo. */
+export function leerPadron(texto, leerCodigo) {
+  const filas = [], malos = [], vistos = new Set();
+  for (const linea of texto.split(/\r?\n/)) {
+    if (!limpio(linea)) continue;
+    const [c, ...g] = linea.split(/\t|;|,/).map(limpio), codigo = leerCodigo(c);
+    if (!codigo) { if (filas.length || malos.length || /\d/.test(c)) malos.push(c); continue; } // la primera línea puede ser un encabezado
+    if (vistos.has(codigo)) continue;
+    vistos.add(codigo);
+    filas.push({ codigo, grupo: g.find(Boolean) ?? "" });
+  }
+  return { filas, malos };
+}

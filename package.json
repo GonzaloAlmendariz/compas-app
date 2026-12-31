@@ -1,17 +1,17 @@
 {
-  "name": "cotejo",
+  "name": "compas",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Prototipo para evaluar productores a partir de registros de Kobo",
+  "description": "App para definir una medición, estandarizarla con formularios y calcular sus resultados",
   "scripts": {
     "ejemplo": "node scripts/generar-ejemplo.mjs",
     "construir": "node scripts/construir.mjs",
     "probar": "node --test pruebas/*.test.mjs",
+    "revisar": "node scripts/revisar-navegador.mjs",
     "capturas": "node pruebas/capturas.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/public-sans": "^6.0.2",
     "fflate": "^0.8.4",
     "lucide-react": "^1.97.0",
     "react": "^19.3.1",
