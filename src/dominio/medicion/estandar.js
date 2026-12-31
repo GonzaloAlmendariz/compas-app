@@ -113,7 +113,7 @@ export const sumables = (e, id) => e.variables.filter((x) => (esNumero(x) || con
 export const circular = (e) => e.variables.find((v) => sale(e, v.id, v.id));
 export const esNumero = (v) => v?.clase === "entero" || v?.clase === "calculada";
 export const rotuloDe = (v, valor) => v.opciones?.find((o) => o.valor === valor)?.rotulo ?? "";
-export const nombreVariable = (v) => limpio(v.nombre) || limpio(v.pregunta) || v.id;
+export const nombreVariable = (v) => (limpio(v.nombre) || limpio(v.pregunta) || v.id)?.replace(/\$\{\s*([^{}]+?)\s*\}/g, "[$1]");
 export const nombreIndicador = (i) => limpio(i.nombre) || "Indicador sin nombre";
 
 /** Vista del estudio con un indicador elegido, o el primero. Lleva también cómo se llama cada registro. */

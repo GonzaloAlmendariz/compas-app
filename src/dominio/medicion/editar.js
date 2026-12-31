@@ -1,4 +1,5 @@
 // Cambios al estándar desde el constructor: unir, retirar y ordenar variables. Funciones puras.
+import { conCitas } from "./citas.js";
 import { enListas, proponerLugares, sinLista } from "./listas.js";
 import { partes } from "./especificar.js";
 import { clave, idDesde, limpio } from "../util.js";
@@ -147,7 +148,7 @@ export function normalizarClase(e, id, clase) {
 }
 /** Cambia el nombre de una variable y todo lo que la usa. */
 export function renombrar(e, antes, id) {
-  const n = (x) => (x === antes ? id : x), x = enCondiciones(e, (c) => ({ ...c, v: n(c.v) }));
+  const n = (x) => (x === antes ? id : x), x = enCondiciones(conCitas(e, (y) => (y === antes ? `\${${id}}` : undefined)), (c) => ({ ...c, v: n(c.v) }));
   return { ...x, ...(x.repeticiones && { repeticiones: x.repeticiones.map((r) => ({ ...r, veces: n(r.veces) })) }), ...(x.reglas && { reglas: x.reglas.map((r) => (r.tipo === "comparar" ? { ...r, a: n(r.a), b: n(r.b) } : r)) }), variables: x.variables.map((v) => ({ ...v, id: n(v.id), ...(v.segun && { segun: n(v.segun) }), ...(v.clase === "calculada" && { a: n(v.a), b: n(v.b) }), ...(esTotal(v) && { suman: v.suman.map(n) }) })), indicadores: x.indicadores.map((i) => ({ ...i, num: n(i.num), den: n(i.den) })) };
 }
 /** Cambia el nombre en Kobo de una opción y las condiciones que la piden. */

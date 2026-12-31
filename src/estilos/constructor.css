@@ -97,7 +97,7 @@
 .editor__pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e-2) var(--e-4); }
 .reglas { display: grid; gap: var(--e-2); margin-top: var(--e-6); } .reglas > .linea { justify-content: space-between; } .reglas ul { display: grid; gap: var(--e-2); }
 .regla { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e-2) var(--e-3); align-items: start; padding: var(--e-3) var(--e-4) var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); } .regla > :is(.campo, .falta) { grid-column: 1 / -1; } .regla small { display: block; }
-.llenado__idioma { margin: 0 0 var(--e-3); }
+.llenado__idioma { margin: 0 0 var(--e-3); } .llenado__citas p { color: var(--medio); margin: 0 0 var(--e-2); font-size: var(--t-apoyo); }
 .idiomas { display: grid; gap: var(--e-4); } .idiomas__barra, .idiomas__otro { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-2) var(--e-3); } .idiomas__otro input.codigo { width: 88px; }
 .idiomas .linea { align-items: center; } .idiomas .linea p { flex: 1; margin: 0; }
 .idiomas__textos > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e-2) var(--e-4); align-items: start; padding: var(--e-3) 0; border-top: 1px solid var(--linea); } .idiomas__textos label small { display: block; font-size: var(--t-nota); color: var(--tinta-3); } .idiomas__textos textarea { width: 100%; } .idiomas__textos .falta { margin: var(--e-1) 0 0; }
@@ -141,3 +141,5 @@
 .sin-uso__lista fieldset { display: flex; flex-wrap: wrap; gap: 0 var(--e-4); padding: var(--e-1) var(--e-3); border: 0; border-radius: var(--r-2); background: var(--fondo); } .sin-uso__lista legend { float: left; width: 100%; padding: var(--e-1) 0; font-size: var(--t-nota); color: var(--tinta-3); }
 @media (max-width: 760px) { .sin-uso__lista li { grid-template-columns: auto auto 1fr; } .sin-uso__lista li > div { grid-column: 1 / -1; } }
 .formulario__barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-4); margin-bottom: var(--e-3); } .formulario__barra .buscar { flex: 1 1 220px; }
+/* Respuestas cargadas de una variable: rótulo, barra, registros y porcentaje */
+.en-datos table { width: 100%; margin: var(--e-2) 0; border-collapse: collapse; font-size: var(--t-apoyo); font-variant-numeric: tabular-nums; } .en-datos tbody th { padding: var(--e-1) var(--e-3) var(--e-1) 0; font-weight: 400; text-align: left; } .en-datos tbody th i { display: block; height: 4px; margin-top: 2px; border-radius: 2px; background: var(--marca-2); } .en-datos td { width: 1%; padding: var(--e-1) 0 var(--e-1) var(--e-3); text-align: right; white-space: nowrap; vertical-align: top; } .en-datos p { margin: 0 0 var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); }

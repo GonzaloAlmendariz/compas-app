@@ -109,7 +109,7 @@ const EN_BLANCO = new RegExp(`^${V}\\s*=\\s*(?:''|"")$`), todas = (t, palabra, f
 /** Suma de "if(condición, 1, 0)" como lista de condiciones. null si hay otra cosa. */
 function sumandos(t, de, desde = 2) {
   const p = separar(pelar(t), "+"); if (p.length < desde) return null;
-  const l = p.map((x) => { const y = partesDeSi(x); return y && constante(y[1]) === 1 && constante(y[2]) === 0 ? leerCondicion(y[0], de) : null; });
+  const l = p.map((x) => { const y = partesDeSi(x); return y ? (constante(y[1]) === 1 && constante(y[2]) === 0 ? leerCondicion(y[0], de) : null) : leerCondicion(sinAdornos(x), de); }); // también number(condición)
   return l.every(Boolean) ? l : null;
 }
 /** Condiciones que se cumplen todas, alguna o al menos cierto número. */

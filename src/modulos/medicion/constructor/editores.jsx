@@ -7,7 +7,10 @@ import { tienePuntos } from "../../../dominio/medicion/puntos.js";
 import { conFijo, enCondiciones, OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esConteo, esTotal, esNumero, esPct, tipoDe, faltaEn, nombreIndicador, nombreSeccion, nombreVariable, operandos, sumables, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { conectar, posiblesSaltos, retirarOpcion } from "../../../dominio/medicion/editar.js";
 import { loQueFalta, calcular, crucesDe, cruzar, medicionesConDatos, pasos } from "../../../dominio/medicion/indicador.js";
-import { contar } from "../../../textos/formatos.js";
+import { enDatos } from "../../../dominio/medicion/en-datos.js";
+import { useSesion } from "../../../estado/sesion.js";
+import { contar, corto, decimal } from "../../../textos/formatos.js";
+import { Segmentado } from "../../../ui/segmentado.jsx";
 import { Boton, Campo, CampoNumero } from "../../../ui/piezas.jsx";
 import { Rango, conUnidad } from "../../../ui/rango.jsx";
 import { ElegirVariable } from "./elegir.jsx";
@@ -108,12 +111,25 @@ function Tramos({ v, poner }) {
   return <Campo rotulo="Inicio de cada tramo siguiente" nota={`El primero empieza en ${v.minimo ?? "el mínimo"}. Por ejemplo: 4, 6`}><input type="text" inputMode="numeric" value={texto} onChange={(x) => { escribir(x.target.value); poner({ tramos: [v.minimo, ...x.target.value.split(/[,;\s]+/).filter(Boolean).map((t) => (/^\d+$/.test(t) ? Number(t) : null))] }); }} /></Campo>;
 }
 
+/** Lo que respondió cada registro ya cargado. Con dos mediciones, se elige cuál. */
+function Respuestas({ e, v, orden }) {
+  const con = orden ? medicionesConDatos(e).map((m) => ({ m, d: enDatos(e, orden, m.id, v) })).filter((x) => x.d.con + x.d.falta + x.d.no) : [], [cual, elegir] = useSesion("variable.medicion", ""); if (!con.length) return null;
+  const { d } = con.find((x) => x.m.id === cual) ?? con[0], n = corto, rotulo = (r) => (typeof r === "object" ? (r.menos ? `${n(r.de)} a menos de ${n(r.a)}` : r.de === r.a ? n(r.de) : `${n(r.de)} a ${n(r.a)}`) : typeof r === "number" ? n(r) : r || "Sin texto"), mas = Math.max(...d.filas.map((x) => x.pct ?? 0), 1);
+  const fuera = [d.falta && `${d.falta} sin dato o por revisar`, d.no && `a ${d.no} no les correspondía`].filter(Boolean).join(" y ");
+  return <details className="escala-puntos en-datos"><summary><span>Respuestas cargadas</span><small>{contar(d.con, "con dato", "con dato")}</small><ChevronDown size={16} aria-hidden /></summary>
+    {con.length > 1 && <Segmentado rotulo="Medición de las respuestas" opciones={con.map((x) => ({ id: x.m.id, nombre: x.m.nombre }))} valor={(con.find((x) => x.m.id === cual) ?? con[0]).m.id} alElegir={elegir} />}
+    {d.con > 0 ? <table><thead className="oculto"><tr><th scope="col">Respuesta</th><th scope="col">Registros</th><th scope="col">Porcentaje</th></tr></thead><tbody>{d.filas.map((x) => <tr key={rotulo(x.rotulo)}><th scope="row">{rotulo(x.rotulo)}<i aria-hidden style={{ width: `${(x.pct / mas) * 100}%` }} /></th><td>{x.n}</td><td>{decimal(x.pct)} %</td></tr>)}</tbody></table> : <p className="apagado">Ningún registro tiene dato.</p>}
+    {d.numero && <p>Mediana {n(d.numero.mediana)} y promedio {n(d.numero.promedio)}. De {n(d.numero.minimo)} a {n(d.numero.maximo)}.</p>}
+    {v.clase === "multiple" && <p>Cada registro puede dar varias, por eso suman más de 100 %.</p>}{fuera && <p>{fuera.replace(/^./, (x) => x.toUpperCase())}.</p>}</details>;
+}
+
 const CLASES = { codigo: "Identificación", opciones: "Una opción", multiple: "Varias opciones", entero: "Número", calculada: "Calculada" };
-export function EditorVariable({ e, v, acciones: a }) {
+export function EditorVariable({ e, v, orden, acciones: a }) {
   const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e).get(v.id), saltos = posiblesSaltos(e, v.id), numericas = operandos(e, v.id), nombre = nombreVariable(v);
   return <div className="editor">
     {conOpciones(v) ? <Campo rotulo="Respuesta" nota={bloqueada(e, v.id) ? "No cambia: hay datos o una definición fijada" : ""}>{(p) => <select {...p} value={v.clase} disabled={bloqueada(e, v.id)} title={bloqueada(e, v.id) ? "Hay datos o una definición fijada" : undefined} onChange={(x) => a.clase(v.id, x.target.value)}>{["opciones", "multiple"].map((c) => <option key={c} value={c}>{CLASES[c]}</option>)}</select>}</Campo> : <p className="apagado">{esConteo(v) ? "Conteo" : esTotal(v) ? (v.media ? "Promedio" : "Total") : v.resume ? "Resumen" : CLASES[v.clase]}</p>}
     <Campo rotulo="Nombre de la variable"><input type="text" autoFocus={a.abrir === `variable:${v.id}`} onFocus={a.yaAbierta} value={v.nombre} placeholder={v.pregunta} onChange={(x) => poner({ nombre: x.target.value })} onBlur={() => a.nombrarColumna(v)} /></Campo>
+    {v.clase !== "codigo" && <Respuestas e={e} v={v} orden={orden} />}
     {esConteo(v) ? <Conteo e={e} v={v} saltos={saltos} acciones={a} /> : esTotal(v) ? <Total e={e} v={v} acciones={a} /> : v.clase === "calculada" ? <p className="frase">Se calcula como {["a", "op", "b"].map((k) => (k === "op" ? <Ranura key={k} rotulo="Operación" texto={OPERACIONES[v.op]}>{(cerrar) => <Menu rotulo="Operación" valor={v.op} opciones={[["div", "dividido entre"], ["por", "por"], ["mas", "más"], ["menos", "menos"]].map(([id, detalle]) => ({ id, nombre: OPERACIONES[id], detalle }))} alElegir={(op) => { poner({ op }); cerrar(); }} />}</Ranura>
       : <span key={k}> {k === "b" && conFijo(v) ? <Ranura rotulo="Número fijo" texto={typeof v.b === "number" ? String(v.b) : ""} vacio="escribir número">{(cerrar) => <><div className="comparador"><CampoNumero aria-label="Número fijo" valor={v.b} alCambiar={(n) => poner({ b: n ?? null })} onKeyDown={(x) => x.key === "Enter" && cerrar()} /></div><div className="globo__pie"><Boton tipo="enlace" onClick={() => { poner({ b: v.a }); cerrar(); }}>Usar una variable</Boton><Boton className="boton--compacto" onClick={cerrar}>Listo</Boton></div></>}</Ranura>
         : <Ranura rotulo="Variable numérica" texto={variableDe(e, v[k]) ? nombreVariable(variableDe(e, v[k])) : ""}>{(cerrar) => <><Menu rotulo="Variable numérica" valor={v[k]} opciones={numericas.map((x) => ({ id: x.id, nombre: nombreVariable(x) }))} alElegir={(id) => { poner({ [k]: id }); cerrar(); }} />{k === "b" && <div className="globo__pie"><Boton tipo="enlace" onClick={() => { poner({ b: null }); cerrar(); }}>Usar un número fijo</Boton></div>}</>}</Ranura>} </span>))}</p>

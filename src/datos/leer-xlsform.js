@@ -3,8 +3,10 @@
 // 1. Entran las preguntas que se pueden calcular: una opción, varias opciones, números y cálculos entre dos números. También los indicadores que el formulario ya calcula con 1 y 0.
 // 2. Lo demás se informa con su motivo. Nada se descarta en silencio.
 // 3. De una condición o un límite se toma lo que Compás puede representar. Si no se entiende, la pregunta entra sin él y se avisa.
+import { desplegar, gruposDeNumero } from "./desplegar.js";
+import { enCitas, entreCorchetes } from "../dominio/medicion/citas.js";
 import { leerIdioma, traducir } from "../dominio/medicion/idiomas.js";
-import { RESERVADOS, bastaUna, conSaltos, esNumero, enLista, origenesDe, saltosDe } from "../dominio/medicion/estandar.js";
+import { RESERVADOS, bastaUna, conSaltos, esNumero, enLista, nombreVariable, origenesDe, saltosDe } from "../dominio/medicion/estandar.js";
 import { AVISOS, avisoDe, formatoDe } from "../dominio/medicion/avisos.js";
 import { sinLista } from "../dominio/medicion/listas.js";
 import { clave, idDesde, limpio, plural } from "../dominio/util.js";
@@ -172,7 +174,7 @@ export function leerXlsform(hojas) {
     if (p.clase === "entero") { const n = leerNoSabe(f.constraint ?? ""); if (n !== null && (n < p.minimo || n > p.maximo)) p.noSabe = n; avisoDeLimites(f, p); }
     if (abre.cond.length) Object.assign(p, conSaltos({}, abre.cond, abre.alguna)); usados.push(id); r.preguntas.push(p); sumables.set(f.name, { r, p, ...(p.clase === "entero" && { de: id, maximo: p.maximo, decimales: p.decimales }) }); return true;
   };
-  const filas = deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? "") })), omitir);
+  const filas = desplegar(deKobo(tabla(encuesta).map((f) => ({ ...f, type: tipoDe(f.type ?? "") })), omitir)), enGrupos = gruposDeNumero(filas);
   const cuentan = new Map(filas.flatMap((f) => { const m = new RegExp(`^count\\s*\\(\\s*${V}\\s*\\)$`, "i").exec(sinAdornos(f.calculation ?? "")); return m ? [[m[1], f]] : []; })); // el cálculo que cuenta las veces de cada repetición
   for (const f of filas) {
     if (/^(yes|si|sí|true|1)$/i.test(f.disabled ?? "")) { if (f.name && !/^(begin|end)/i.test(f.type)) omitir(f, "Está desactivada en el archivo"); continue; }
@@ -237,7 +239,7 @@ export function leerXlsform(hojas) {
       // "Otro, ¿cuál?": un texto que se abre con una sola respuesta que dice "otro"
       const c = clase === "text" && f.relevant && leerCondicion(f.relevant, (n) => porNombre.get(n)), suya = c?.vals?.length === 1 && leidas.find((x) => x.variable.id === c.v)?.variable, o = suya && !suya.opciones.some((x) => x.especifica) && suya.opciones.find((x) => x.valor === c.vals[0] && /(^|[^a-z])(otr[oa]s?|other)([^a-z]|$)|especif|specify/.test(clave(`${x.rotulo} ${x.original} ${pregunta}`)));
       if (o) { Object.assign(o, { especifica: true }, f.name !== `${suya.id}_otro` && { campo: f.name }); usados.push(id); leerAviso(f, "especifica", (l) => ({ respuesta: o.idiomas?.[l]?.rotulo?.texto || o.rotulo }), "label"); continue; }
-      if (DE_CONTROL[clase] && pregunta) { usados.push(id); control.push({ ...conIdiomas({ id, pregunta, ayuda }, f, { pregunta: "label", ayuda: "hint" }), clase: DE_CONTROL[clase], al: leidas.length ? "final" : "inicio", obligatorio: /^(yes|true)/i.test(f.required ?? ""), avisos: f.relevant ? ["Tenía una condición y aquí se pide siempre"] : [] }); continue; }
+      if (DE_CONTROL[clase] && pregunta) { usados.push(id); control.push({ original: f.name, ...conIdiomas({ id, pregunta, ayuda }, f, { pregunta: "label", ayuda: "hint" }), clase: DE_CONTROL[clase], al: leidas.length ? "final" : "inicio", obligatorio: /^(yes|true)/i.test(f.required ?? ""), avisos: f.relevant ? ["Tenía una condición y aquí se pide siempre"] : [] }); continue; }
       omitir(f, MOTIVO[clase] ?? `Tipo "${clase}"`); continue;
     }
     if (v.clase === "entero" && f.constraint) { const n = leerNoSabe(f.constraint); if (n !== null && (n < v.minimo || n > v.maximo)) v.noSabe = n; const mas = leerNoSabes(f.constraint).slice(1); if (mas.length) avisos.push(`También admitía ${enLista(mas)}. Aquí hay un solo código de "no sabe" y ${mas.length === 1 ? "ese valor queda" : "esos valores quedan"} por revisar`); }
@@ -248,7 +250,9 @@ export function leerXlsform(hojas) {
     }
     if (v.clase === "entero") avisoDeLimites(f, v);
     if (v.opciones?.some((o) => o.sola)) leerAviso(f, "sola", (l) => ({ respuesta: enLista(v.opciones.filter((o) => o.sola).map((o) => `"${o.idiomas?.[l]?.rotulo?.texto || o.rotulo}"`)) }));
-    if (v.clase !== "calculada") { const c = condicion(f.relevant, avisos, "de la pregunta"); v = conSaltos(v, c.cond, c.alguna); }
+    if (v.clase !== "calculada") { const c = condicion(f.relevant, avisos, "de la pregunta"); v = conSaltos(v, c.cond, c.alguna);
+      const otras = f.niega ? [...new Set(c.cond.map((y) => y.v))].map((n) => leidas.find((x) => x.variable.id === n)?.variable).filter((o) => o && (saltosDe(o).length || (o.seccion && o.seccion !== v.seccion && saltosDe(secciones.find((s) => s.id === o.seccion)).length))) : [];
+      if (otras.length) avisos.push(`El archivo también la abría si no se había hecho ${enLista(otras.map((o) => `"${o.pregunta || nombreVariable(o)}"`))}. Aquí no`); }
     usados.push(id); porNombre.set(f.name, v);
     if (id !== f.name.toLowerCase()) avisos.push(`En la base se llama "${id}"`);
     leidas.push({ variable: v, avisos });
@@ -263,10 +267,17 @@ export function leerXlsform(hojas) {
   const indicadores = [], leido = { variables: leidas.map((x) => x.variable), secciones }, conBase = (n) => n.endsWith("_base") && calculos.has(n.slice(0, -5));
   for (const [n, f] of calculos) {
     if (conBase(n)) continue;
-    const x = leerIndicador(leido, { id: n, nombre: enPrincipal(f, "label", idioma) || n, calculo: f.calculation ?? "", base: calculos.get(`${n}_base`)?.calculation }, (y) => porNombre.get(y));
+    // "Menor, adulto, mayor" según la edad: quedan los tramos en el número, por si se usa como cruce
+    const g = enGrupos.get(n), suyo = g && porNombre.get(g.de), p = suyo && leidas.find((x) => x.variable.id === suyo.id), cortes = g?.cortes.filter((c) => c > suyo?.minimo && c <= suyo?.maximo);
+    if (p?.variable.clase === "entero" && !p.variable.decimales && !p.variable.resume && cortes.length) { p.variable.tramos = [p.variable.minimo, ...cortes]; p.avisos.push(`El archivo la agrupaba en "${enPrincipal(f, "label", idioma) || n}". Quedan esos tramos para usarla como cruce`); continue; }
+    const x = leerIndicador(leido, { id: n, nombre: enPrincipal(f, "label", idioma) || n.replace(/_+/g, " ").trim().replace(/^./, (y) => y.toUpperCase()), calculo: f.calculation ?? "", base: calculos.get(`${n}_base`)?.calculation }, (y) => porNombre.get(y));
     if (x) indicadores.push(x); else omitir(f, n.endsWith("_base") ? "Dice quién entra a un indicador que el formulario no calcula" : "Cálculo que no se puede leer como variable ni como indicador");
   }
-  return { indicadores, avisos: avisosLeidos, nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna, ...l }) => l), secciones, reglas, repeticiones, preguntas: leidas, control, codigo, omitidas };
+  // Un texto que cita otra respuesta la nombra como se llama aquí. Si esa no entra, va su texto entre corchetes
+  const texto = new Map(tabla(encuesta).map((f) => [f.name, enPrincipal(f, "label", idioma) || f.name])), llega = new Map([...[...porNombre].map(([n, v]) => [n, v.id]), ...[...sumables].filter(([, x]) => x.p).map(([n, x]) => [n, x.p.id]), ...control.map((c) => [c.original, c.id]), ...indicadores.map((i) => [i.indicador.id, i.indicador.id]), ...(codigo ? [[codigo.original, codigo.id]] : [])]);
+  const citar = (n) => (llega.has(n) ? `\${${llega.get(n)}}` : entreCorchetes(texto.get(n) ?? n)), sinCitas = (x) => { const { avisos, original, ...y } = x, faltan = new Set(); const z = enCitas(y, (n) => { if (!llega.has(n)) faltan.add(citar(n)); return citar(n); }); return { ...z, ...(avisos && { avisos: [...avisos, ...[...faltan].map((t) => `Citaba una respuesta que no entra. En su lugar dice ${t}`)] }), ...(original && x === codigo && { original }) }; };
+  const deCodigo = codigo && sinCitas(codigo);
+  return { ...enCitas({ secciones, reglas, repeticiones }, citar), indicadores: indicadores.map(sinCitas), preguntas: leidas.map(sinCitas), control: control.map(sinCitas), codigo: deCodigo, omitidas, avisos: avisosLeidos, nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna, ...l }) => l) };
 }
 
 /** Un indicador recién creado, sin nombre ni respuestas elegidas. Se retira cuando entran otros. */

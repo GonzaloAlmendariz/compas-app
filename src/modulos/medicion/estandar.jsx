@@ -43,7 +43,7 @@ function PestanaIndicadores({ e, ir, orden, errores, sel, acciones: a }) {
     <Mapa e={e} orden={orden} sel={sel} acciones={a} />
     <aside ref={panel} className={cx("detalle", sel && "detalle--abierto")} aria-label={i ? `Indicador: ${nombreIndicador(i)}` : v ? "Variable" : "Estudio"} data-ayuda="detalle">
       {sel && <button type="button" className="boton boton--icono detalle__cerrar" aria-label="Cerrar el detalle" title="Cerrar el detalle" onClick={() => a.elegir(null)}><X size={18} aria-hidden /></button>}
-      {i ? <EditorIndicador key={i.id} e={e} i={i} orden={orden} acciones={a} /> : v ? <EditorVariable key={v.id} e={e} v={v} acciones={a} /> : <DelEstudio e={e} errores={errores} elegir={a.elegir} ir={ir} />}
+      {i ? <EditorIndicador key={i.id} e={e} i={i} orden={orden} acciones={a} /> : v ? <EditorVariable key={v.id} e={e} v={v} orden={orden} acciones={a} /> : <DelEstudio e={e} errores={errores} elegir={a.elegir} ir={ir} />}
     </aside>
   </div>;
 }

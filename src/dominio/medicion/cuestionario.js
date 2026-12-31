@@ -3,11 +3,13 @@ import { limpio } from "../util.js";
 import { bastaUna, codigosSinDato, conOpciones, enFormulario, enLista, nombreSeccion, nombreVariable, respuesta, saltosDe, variableDe } from "./estandar.js";
 import { enRegla, reglaEnTexto, vigentes } from "./reglas.js";
 import { enUso, interior } from "./repeticiones.js";
+import { conCitas, nombreCitado } from "./citas.js";
 import { controlesDe } from "./control.js";
 import { bloques, enTabla } from "./xlsform.js";
 
 /** { titulo, bloques: [{ seccion, cuando, preguntas: [{ n, texto, ayuda, cuando, clase, opciones, sola, cifras, decimales, unidad, regla, prefijo }] }], comprobaciones: [texto], inicio y final: datos de control }. Las calculadas no se preguntan. */
-export function cuestionario(e) {
+export function cuestionario(estudio) {
+  const e = conCitas(estudio, (id) => nombreCitado(estudio, id));
   const preguntas = enFormulario(e).filter((v) => v.clase !== "calculada" && !v.resume), repite = enUso(e), partes = bloques(e, preguntas), numero = new Map(partes.flatMap((b) => b.variables).map((v, k) => [v.id, k + 1]));
   // En papel se remite al número de la pregunta. Una condición sobre un cálculo nombra la variable
   const cuando = (x) => { const c = saltosDe(x).filter((y) => respuesta(e, y)).map((y) => `${numero.has(y.v) ? `la respuesta ${numero.get(y.v)}` : `"${limpio(variableDe(e, y.v).nombre)}"`} es ${respuesta(e, y, conOpciones(variableDe(e, y.v)))}`); return c.length ? `Solo si ${enLista(c, bastaUna(x) ? "o" : "y")}` : ""; };
