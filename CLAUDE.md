@@ -19,7 +19,7 @@ El punto de partida fue la evaluación de productores con una ficha. Gonzalo pid
 
 | Ruta | Contenido |
 | --- | --- |
-| `propuesta/index.html` | Propuesta definitiva de app, con dos archivos aparte para la sección Núcleo. Es la referencia principal: preguntas P1 a P10, casos, recorrido, pantallas, fluidez, identidad, horizontes y decisiones D1 a D11 |
+| `propuesta/index.html` | Propuesta definitiva de app, con dos archivos aparte para la sección Núcleo. Es la referencia principal: preguntas P1 a P10, casos, recorrido, pantallas, fluidez, identidad, horizontes y decisiones D1 a D12 |
 | `propuesta/nucleo.css`, `propuesta/nucleo.js` | Pieza de la sección Núcleo: un indicador desde la ficha hasta la entrega, con XLSForm y Excel descargables. Su cálculo no conoce la página y se prueba en `pruebas/nucleo-propuesta.test.mjs` |
 | `propuesta/letra.py`, `propuesta/paletas.py` | Generadores de la letra del nombre y de las paletas |
 | `src/`, `pruebas/`, `scripts/`, `publicado/`, `ejemplo/` | App que funciona, con dos casos: línea base y cierre (`src/dominio/medicion`, `src/modulos/medicion`) y evaluación con ficha |
@@ -33,6 +33,7 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 
 - El nombre es "Compás".
 - El propósito es el de P1: no solo medir, también definir la medición y estandarizarla mediante la construcción de formularios. Compás parte del indicador y el formulario de Kobo ordena la información (D1). Evaluar con ficha es un caso, no el propósito.
+- El primer usuario es quien arma el sistema de medición, por ejemplo en una consultoría (P3 y D12, 31 dic 2026). Con Compás prepara el formulario, el cálculo y los reportes, y entrega archivos que funcionan sin Compás. Para eso faltan el Excel con fórmulas en la evaluación con ficha y varias fichas en un mismo estudio. Que cada organización use Compás todos los días, con servidor y cuentas, queda para más adelante.
 - La letra del nombre se construye con circunferencias exactas, en grosor "Media", con la "á" en el color de marca.
 - El logo es la "á" con tilde.
 - La paleta es "Índigo y gris azulado", con marca `#4347B0`.
@@ -49,7 +50,6 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 
 No presentes nada de esta lista como aprobado.
 
-- El primer usuario: quien hace la consultoría o dirige el seguimiento y debe entregar una línea base en uno a tres meses (P3).
 - Dos aportes más, sugeridos por la investigación: la reconstrucción de la línea base y el expediente verificable.
 - El precio (P9), sin evidencia todavía.
 - El recorrido: Estándar, Fuentes, Revisión, Base, Resultados y Entregas, con Inicio y Panorama (D4).
