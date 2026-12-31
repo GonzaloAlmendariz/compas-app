@@ -29,3 +29,8 @@ test("no se unen dos mediciones, otros casos, un padrón más grande, una fila p
 test("las dos hojas de un archivo de SPSS son la misma tabla y no se unen", async () => {
   const p = await leerPrevia(E, new File([readFileSync(new URL("./archivos/encuesta.sav", import.meta.url))], "encuesta.sav")); assert.ok(p.hojas.every((h) => !h.nombre.includes("unidas")), p.hojas.map((h) => h.nombre).join());
 });
+test("si otra hoja también trae datos y no se carga, se dice", async () => {
+  const libro = (...l) => leerPrevia(E, new File([escribirXlsx(l.map(([nombre, filas]) => ({ nombre, filas })))], "ribera.xlsx"));
+  const p = await libro(["Línea base", V], ["Cierre", A], ["Notas", [["Fecha", "Nota"], ["2 mar", "x"]]]); assert.equal(p.hojas[p.iHoja].nombre, "Línea base"); assert.deepEqual(p.aparte, ["Cierre"]);
+  assert.deepEqual((await libro(["Vivienda", V], ["Agua", A])).aparte, []); assert.deepEqual((await libro(["Ribera", V], ["Cumbre", V])).aparte, []);
+});

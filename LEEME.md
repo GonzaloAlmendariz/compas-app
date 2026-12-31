@@ -124,6 +124,8 @@ Hojas por módulo: si un libro trae una hoja por módulo, con preguntas distinta
 
 Valor escrito solo al inicio de cada grupo (`datos/rellenar.js`): si el lugar o la medición están una sola vez al inicio de cada grupo y el resto queda en blanco, se repiten en su grupo. Fuentes lo muestra en una casilla que se puede quitar. No se hace con una respuesta: ahí un blanco es un dato que falta.
 
+Si otra hoja del libro también trae el código y preguntas del estándar, y no se está cargando, Fuentes lo dice con su nombre.
+
 Tablas al costado: si una hoja trae dos o más tablas con los mismos encabezados, una junto a otra, se ofrece la hoja con las tablas una debajo de otra. El título de cada una queda como columna y, si dice la medición, separa las filas por medición. Un encabezado que se repite más abajo no cuenta como registro, y una fila de aclaraciones entre paréntesis bajo el encabezado se omite junto con los totales.
 
 Hojas con una fila por respuesta: si el código se repite, una columna trae la pregunta y otra la respuesta, se ofrece la hoja con una fila por registro. Se reconoce porque la columna de preguntas nombra variables del estándar. Un código escrito solo en la primera fila de su grupo vale para las siguientes. Dos respuestas distintas a la misma pregunta se conservan juntas y pasan a Revisión. Una columna que cambia dentro del registro, como la hora, no se ofrece. Si hay una columna con la medición, cada medición es un registro aparte.

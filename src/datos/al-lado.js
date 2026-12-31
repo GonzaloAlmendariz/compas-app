@@ -13,6 +13,6 @@ export function conTablasAlLado(e, hojas) {
     if (uno.length < 2 || uno.filter(nombra).length < 2 || inicios.some((_, n) => JSON.stringify(tramo(n)) !== JSON.stringify(uno))) return [];
     const titulos = inicios.map((a) => { for (let f = i - 1; f >= 0; f--) { const t = h.filas[f].slice(a, a + uno.length).map(limpio).find(Boolean); if (t) return t; } return ""; }), con = new Set(titulos.map(clave)).size > 1 && titulos.every(Boolean);
     const filas = inicios.flatMap((a, n) => h.filas.slice(i + 1).map((f) => Array.from({ length: uno.length }, (_, j) => f[a + j] ?? "")).filter((f) => f.some((x) => limpio(x))).map((f) => (con ? [...f, titulos[n]] : f)));
-    return [{ nombre: `${h.nombre}${AL_LADO}`, filas: [...h.filas.slice(0, i).filter((f) => f.filter((x) => limpio(x)).length === 1), [...Array.from({ length: uno.length }, (_, j) => h.filas[i][k0 + j] ?? ""), ...(con ? [DE_TABLA] : [])], ...filas] }];
+    return [{ nombre: `${h.nombre}${AL_LADO}`, de: h.de ?? [h.nombre], filas: [...h.filas.slice(0, i).filter((f) => f.filter((x) => limpio(x)).length === 1), [...Array.from({ length: uno.length }, (_, j) => h.filas[i][k0 + j] ?? ""), ...(con ? [DE_TABLA] : [])], ...filas] }];
   }), ...hojas];
 }

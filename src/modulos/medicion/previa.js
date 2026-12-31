@@ -6,7 +6,7 @@ import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repart
 import { leerArchivo } from "../../datos/kobo.js";
 import { conTablasAlLado } from "../../datos/al-lado.js";
 import { conHojasLargas } from "../../datos/largas.js";
-import { conHojasPorModulo } from "../../datos/por-modulo.js";
+import { conHojasPorModulo, hojasAparte } from "../../datos/por-modulo.js";
 import { conMarcas } from "../../datos/marcas.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { porRellenar, rellenar } from "../../datos/rellenar.js";
@@ -26,7 +26,7 @@ export function conTabla(e, previa, iHoja, fila, sinTotales = true, corte = null
   const codigo = columnas[identificacion(e).id], propias = previa.fijosDe ? {} : tablaPropia(e, hoja, codigo), unir = { ...(!previa.fijosDe && proponerTablas(e, previa.hojas, iHoja, hoja, codigo)), ...Object.fromEntries(Object.entries(propias).map(([k, t]) => [k, { iHoja, fila, ...t }])) };
   const deCadaUno = new Set(Object.values(propias).flatMap((t) => Object.values(t.columnas))); for (const v of Object.keys(columnas)) if (deCadaUno.has(columnas[v])) delete columnas[v];
   const texto = previa.hojas[iHoja], previos = e.fuentes.find((f) => f.id === previa.reemplaza)?.fijos, fijos = previa.fijosDe ?? previos ?? proponerFijos(e, [nombreDeArchivo(previa.archivo), texto.nombre, ...texto.filas.slice(0, fila).flat()], columnas);
-  return { ...previa, iHoja, fila, sinTotales, corte, hoja, rellenas: vacias.map((x) => x.columna), por: antes ? {} : pares, columnas, unir, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
+  return { ...previa, iHoja, fila, sinTotales, corte, hoja, rellenas: vacias.map((x) => x.columna), aparte: previa.fijosDe ? [] : hojasAparte(e, previa.hojas, iHoja, Object.values(unir).map((t) => t.iHoja)), por: antes ? {} : pares, columnas, unir, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
 }
 
 /** Lo que se va a cargar: la hoja con una fila por registro, las tablas repartidas y las variables que salen de ellas. */
@@ -43,7 +43,7 @@ export const dePedido = (q) => ({ pedido: q.id, nombre: q.nombre, medicion: q.me
 export const conParteDe = (q, p) => (q?.parte && p.columnas[q.parte.variable] === undefined ? { ...p, fijos: { ...p.fijos, [q.parte.variable]: q.parte.valor } } : p);
 
 /** Hojas iguales van una debajo de otra. Si traen preguntas distintas de los mismos casos, se unen por el código. Las dos hojas de un archivo de SPSS o Stata son la misma tabla. */
-const unir = (e, hojas, archivo) => { const l = conHojasUnidas(e, hojas); return l.length > hojas.length || /\.(z?sav|dta)$/i.test(archivo) ? l : conHojasPorModulo(e, hojas); };
+const unir = (e, hojas, archivo) => { const l = conHojasUnidas(e, hojas); if (/\.(z?sav|dta)$/i.test(archivo)) return hojas.map((h, i) => (i ? { ...h, de: [hojas[0].nombre] } : h)); return l.length > hojas.length ? l : conHojasPorModulo(e, hojas); };
 
 export async function leerPrevia(e, f, reemplaza) {
   const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas) && leerPlantilla(e, hojas), todas = e.fuentes.map((x) => x.medicion);
@@ -85,6 +85,7 @@ export function porMirar(e, previa) {
   if (previa.corte) return `Tiene varias mediciones en "${previa.corte.columna}"`;
   const dudosas = paraCargar(e).filter((v) => previa.columnas[v.id] !== undefined && previa.por[v.id] && previa.por[v.id].por !== "nombre"); if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;
   if (Object.values(previa.porArchivo ?? {}).some((x) => x !== undefined)) return "Un valor igual para todo el archivo";
+  if (previa.aparte?.length) return `También hay datos en la hoja "${previa.aparte[0]}"`;
   if (previa.rellenas?.length) return `"${previa.rellenas[0]}" está solo en la primera fila de cada grupo`;
   if (Object.keys(previa.unir ?? {}).length) return "Trae una fila por integrante";
   const personal = paraCargar(e).find((v) => { const c = previa.columnas[v.id]; return c !== undefined && clasesEn(v, l.hoja.filas.slice(1, 201).map((f) => f[c])).length; });
