@@ -6,7 +6,7 @@ import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hoj
 import { leerArchivo } from "../../datos/kobo.js";
 import { juntarSinEstandar } from "../../datos/separadas.js";
 import { CLASE_COLUMNA, conListas, faltaEnColumnas, indicadoresDesde, listasDesde, proponerColumnas, variablesDesde } from "../../dominio/medicion/desde-hoja.js";
-import { MEDICIONES } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, medicionesPara } from "../../dominio/medicion/estandar.js";
 import { limpio } from "../../dominio/util.js";
 import { estudioVacio } from "../../ejemplo/estudio.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -73,7 +73,7 @@ function Columnas({ p, poner, crear }) {
       <div className="rejilla rejilla--justa">
         <Campo rotulo="Registro, en singular"><input type="text" placeholder="hogar" value={p.uno} onChange={(x) => poner({ ...p, uno: x.target.value })} /></Campo>
         <Campo rotulo="En plural"><input type="text" placeholder="hogares" value={p.varios} onChange={(x) => poner({ ...p, varios: x.target.value })} /></Campo>
-        <Campo rotulo="Medición"><select value={p.medicion} onChange={(x) => poner({ ...p, medicion: x.target.value })}>{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
+        <Campo rotulo="Medición"><select value={p.medicion} onChange={(x) => poner({ ...p, medicion: x.target.value })}>{medicionesPara({}, p.medicion).map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
       </div>
       <div className="rejilla rejilla--justa rejilla--ancha">
         {p.hojas.length > 1 && <Campo rotulo="Hoja"><select value={p.iHoja} onChange={(x) => { const i = Number(x.target.value); poner(conHoja(p, i, filaDeEncabezado({ variables: [] }, p.hojas[i].filas))); }}>{p.hojas.map((h, i) => <option key={h.nombre} value={i}>{h.nombre}</option>)}</select></Campo>}

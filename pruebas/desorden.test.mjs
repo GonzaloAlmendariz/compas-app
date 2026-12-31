@@ -44,7 +44,7 @@ test("lectura: lo que se anota cuando falta el dato se propone como sin dato, y 
   const c = proponerColumnas({ filas: [["Código", "Agua"], ["E-1", "Sí"], ["E-2", "S/D"], ["E-3", "No"], ["E-4", "-"], ["E-5", "No"], ["E-6", "Sí"]] }); assert.deepEqual(c[1].opciones.toSorted(), ["No", "Sí"]);
 });
 test("fuentes: la medición sale del nombre del archivo, y los casos ya cargados se avisan", () => {
-  assert.deepEqual(["escuelas_cierre.xlsx", "Línea de base 2026.csv", "base de hogares.xlsx", "línea base y cierre.xlsx", "Seguimiento-2.ods"].map((x) => medicionDelTexto(x)), ["cierre", "base", "", "", "seguimiento"]);
+  assert.deepEqual(["escuelas_cierre.xlsx", "Línea de base 2026.csv", "base de hogares.xlsx", "línea base y cierre.xlsx", "Seguimiento-2.ods"].map((x) => medicionDelTexto(x)), ["cierre", "base", "", "", "seguimiento2"]);
   assert.equal(medicionDelTexto("hoja.xlsx", "", "ENCUESTA DE LÍNEA BASE"), "base");
   const f = E.fuentes.find((x) => x.medicion === "base"), hoja = { filas: [["Código", "Tratamiento"], ...f.filas.slice(0, 3).map((x) => [x.h_codigo, "No"]), ["H-999", "No"]] }, col = { h_codigo: 0, h_tratamiento: 1 };
   assert.deepEqual(yaCargados(E, hoja, col, "base"), { n: 3, total: 4 }); assert.equal(yaCargados(E, hoja, { h_codigo: 0 }, "base").n, 0); // sin preguntas en común, las fuentes se completan

@@ -36,7 +36,17 @@ import { erroresDeControl } from "./control.js";
 import { erroresDeRepeticion, resumenEnTexto } from "./repeticiones.js";
 import { clave, idDesde, limpio, redondear } from "../util.js";
 
-export const MEDICIONES = [{ id: "base", nombre: "Línea base" }, { id: "seguimiento", nombre: "Seguimiento" }, { id: "cierre", nombre: "Cierre" }];
+// En orden de tiempo. Hasta cuatro seguimientos: cada uno se ofrece cuando el anterior ya se usa
+export const MEDICIONES = [{ id: "base", nombre: "Línea base" }, { id: "seguimiento", nombre: "Seguimiento" }, ...[2, 3, 4].map((n) => ({ id: `seguimiento${n}`, nombre: `Seguimiento ${n}` })), { id: "cierre", nombre: "Cierre" }];
+/** Las mediciones que se pueden elegir en este estudio. ya: la elegida en ese momento, que se ofrece siempre. */
+export function medicionesPara(e, ya) {
+  const usa = (id) => id === ya || [...(e.fuentes ?? []), ...(e.pedidos ?? [])].some((x) => x.medicion === id);
+  return MEDICIONES.filter((m, i) => !/\d$/.test(m.id) || usa(m.id) || usa(MEDICIONES[i - 1].id));
+}
+/** La medición que nombra un valor escrito, o undefined. "Seguimiento 1" es el primero. */
+export const medicionDe = (valor) => { const t = clave(valor).replace(/^(seguimiento) ?1$/, "$1"); return MEDICIONES.find((m) => clave(m.nombre) === t || m.id === t)?.id; };
+/** La medición dentro de una oración: "la línea base", "el seguimiento 2". */
+export const enOracion = (id) => `${id === "base" ? "la" : "el"} ${nombreMedicion(id).toLowerCase()}`;
 export const nombreMedicion = (id) => MEDICIONES.find((m) => m.id === id)?.nombre ?? "";
 export const ORIGENES = ["Equipo técnico", "Financiador"];
 
