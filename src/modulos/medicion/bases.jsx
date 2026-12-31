@@ -49,7 +49,7 @@ function cargarEn(e, { base, fuente }, previa) {
   const b = basesDe(e).find((x) => x.id === base), sub = comoEstudio(e, b), cab = previa.hoja.filas[0].map((x) => clave(x)), modelo = fuente ? b.fuentes.find((f) => f.id === fuente) : b.fuentes[0] ?? { columnas: b.columnas ?? {} };
   const columnas = Object.fromEntries(Object.entries(modelo.columnas).map(([v, c]) => [v, cab.indexOf(clave(c))]).filter(([, j]) => j >= 0)), llave = llaveDe(b);
   if (columnas[llave] === undefined) throw new Error(modelo.columnas[llave] ? `No tiene la columna "${modelo.columnas[llave]}", que lleva el código` : "No se sabe qué columna lleva el código. Quita la base y vuelve a relacionarla");
-  const faltan = Object.entries(modelo.columnas).filter(([v]) => columnas[v] === undefined).map(([, c]) => `"${c}"`); if (fuente && faltan.length) throw new Error(`Ya no tiene ${faltan.join(", ")}`);
+  const faltan = Object.entries(modelo.columnas).filter(([v]) => columnas[v] === undefined).map(([, c]) => `"${c}"`); if ((fuente || !b.fuentes.length) && faltan.length) throw new Error(`${fuente ? "Ya no" : "No"} tiene ${faltan.join(", ")}`); // la primera carga debe traer todo: de sus columnas salen las siguientes
   const f = leerDeBase(e, b, armarFuente, { hoja: previa.hoja, columnas, nombre: fuente ? modelo.nombre : nombreDeArchivo(previa.archivo), archivo: previa.archivo, cargada: hoyIso() });
   if (!fuente) return cambiarEstudio({ bases: ponerFuente(e, b, f).bases }, `${contar(f.filas.length, b.uno, b.varios)} de ${previa.archivo}`);
   const { fuentes, valores, repetidos, resumen: r } = actualizarFuente(sub, modelo, f);

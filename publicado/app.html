@@ -44806,7 +44806,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const columnas = Object.fromEntries(Object.entries(modelo.columnas).map(([v, c]) => [v, cab.indexOf(clave(c))]).filter(([, j]) => j >= 0)), llave3 = llaveDe(b);
     if (columnas[llave3] === void 0) throw new Error(modelo.columnas[llave3] ? `No tiene la columna "${modelo.columnas[llave3]}", que lleva el código` : "No se sabe qué columna lleva el código. Quita la base y vuelve a relacionarla");
     const faltan = Object.entries(modelo.columnas).filter(([v]) => columnas[v] === void 0).map(([, c]) => `"${c}"`);
-    if (fuente2 && faltan.length) throw new Error(`Ya no tiene ${faltan.join(", ")}`);
+    if ((fuente2 || !b.fuentes.length) && faltan.length) throw new Error(`${fuente2 ? "Ya no" : "No"} tiene ${faltan.join(", ")}`);
     const f = leerDeBase(e3, b, armarFuente, { hoja: previa.hoja, columnas, nombre: fuente2 ? modelo.nombre : nombreDeArchivo(previa.archivo), archivo: previa.archivo, cargada: hoyIso() });
     if (!fuente2) return cambiarEstudio({ bases: ponerFuente(e3, b, f).bases }, `${contar2(f.filas.length, b.uno, b.varios)} de ${previa.archivo}`);
     const { fuentes, valores: valores2, repetidos, resumen: r2 } = actualizarFuente(sub, modelo, f);

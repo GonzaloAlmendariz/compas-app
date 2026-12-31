@@ -52,5 +52,11 @@ test("un código sin encontrar: la primera decisión ya lleva su autor; cambiarl
 });
 test("pantalla: la base que volvió sin archivo lo pide", async () => {
   const e = hacer(LIBRE, sinBase(LIBRE, B), firma("c1")), v = { ...e, ...volverAtras(e, "c1", firma("c2")) }, a = await abrirApp({ hash: "#bases", guardado: guardado(v) });
-  assert.match(a.texto("main"), /Falta su archivo/); assert.ok(a.boton("Cargar archivo")); assert.deepEqual(a.errores, []);
+  assert.match(a.texto("main"), /Falta su archivo/); assert.ok(a.boton("Cargar archivo"));
+  const f = B.fuentes[0], subir = async (sin) => { // sin una columna, esa pregunta no tendría de dónde leerse en los archivos siguientes
+    const cols = Object.entries(f.columnas).filter(([, c]) => c !== sin), csv = [cols.map(([, c]) => c), ...f.filas.map((r) => cols.map(([v]) => r[v] ?? ""))].map((x) => x.join(",")).join("\n"), c = a.d.querySelector('input[aria-label="Archivo de la otra base"]');
+    await a.pulsar(a.boton("Cargar archivo")); Object.defineProperty(c, "files", { value: [{ name: "personas.csv", text: async () => csv, arrayBuffer: async () => new TextEncoder().encode(csv).buffer }], configurable: true }); c.dispatchEvent(new a.w.Event("change", { bubbles: true })); await a.espera(300);
+  };
+  await subir("EDAD"); assert.match(a.texto("main"), /No tiene "EDAD"/); assert.match(a.texto("main"), /Falta su archivo/);
+  await subir(); assert.match(a.texto("main"), /32 personas/); assert.doesNotMatch(a.texto("main"), /Falta su archivo/); assert.deepEqual(a.errores, []);
 });
