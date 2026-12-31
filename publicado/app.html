@@ -19771,6 +19771,10 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   var n = (k, uno2, varios) => `${k} ${k === 1 ? uno2 : varios}`;
   var huellas = (campo, o2) => Object.fromEntries(Object.entries(o2 ?? {}).map(([k, d]) => [huella(k), huella(loDecidido(campo, d))]));
   var informadasDe = (e3) => e3.informadas ?? [];
+  var ultimaInformada = (e3, indicador2, medicion) => {
+    const x2 = informadasDe(e3).findLast((y) => y.cifras.some((c) => c.indicador === indicador2 && c.medicion === medicion));
+    return x2 ? { documento: x2.documento, fecha: x2.fecha, ...x2.cifras.find((c) => c.indicador === indicador2 && c.medicion === medicion) } : null;
+  };
   var faltaEnInforme = (x2) => !limpio(x2.documento) ? "Falta el documento o destinatario" : !limpio(x2.autor) ? "Falta la persona que registra" : "";
   function registrarCifras(e3, orden, { documento: documento3, autor, fecha: fecha2 }) {
     const cifras = medicionesConDatos(e3).flatMap((m) => e3.indicadores.filter((i2) => !faltaEn(e3, i2)).map((i2) => {
@@ -31033,6 +31037,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
       /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Vacio, { titulo: "Todavía no hay registros para calcular.", children: /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Boton, { onClick: () => ir("fuentes"), children: "Cargar una fuente" }) })
     ] });
     const c = calcular(e3, orden, m), i2 = e3.indicador, { uno: uno2, varios } = e3, pc4 = (x2) => cifraEnTexto(i2, x2), es = i2.tipo === "porcentaje", acota = c.minimo !== null && c.maximo !== null, sin2 = noAportan(e3, orden, m), cs = crucesDe(e3), cual = cs.find((x2) => x2.id === cruce) ?? cs[0];
+    const antes = ultimaInformada(e3, i2.id, m);
     const porCruce = cual ? cruzar(e3, orden, m, cual.id) : [], escala = escalaDe(e3, i2, [c.maximo, c.cifra, i2.meta, ...ef.flatMap((x2) => [x2.maximo]), ...porCruce.flatMap((x2) => [x2.maximo, x2.cifra])]);
     return /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: "vista", children: [
       /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Encabezado, { titulo: "Resultados", detalle: e3.nombre, recorrido: "indicador", ofrecer: true, children: partes3.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Segmentado, { rotulo: "Resultados", opciones: partes3, valor: m, alElegir: (x2) => ir("indicador", x2) }) }),
@@ -31080,6 +31085,16 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
           metaEnTexto(e3, i2),
           ". ",
           fraseMeta(i2, c)
+        ] }),
+        antes && c.cifra !== null && pc4(antes.cifra) !== pc4(c.cifra) && /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("p", { children: [
+          "Se informó ",
+          pc4(antes.cifra),
+          ' en "',
+          antes.documento,
+          '", ',
+          fecha(antes.fecha),
+          ". ",
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Boton, { tipo: "enlace", onClick: () => ir("entregas"), children: "Ver causas del cambio" })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("p", { className: "apagado", children: [
           cuenta(e3),

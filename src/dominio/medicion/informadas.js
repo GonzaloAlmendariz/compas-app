@@ -17,6 +17,8 @@ const DECISIONES = ["valores", "repetidos", "mantenidos"], loDecidido = (campo, 
 const huellas = (campo, o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, d]) => [huella(k), huella(loDecidido(campo, d))]));
 
 export const informadasDe = (e) => e.informadas ?? [];
+/** La última vez que se informó esa cifra, con su documento y su fecha, o null. */
+export const ultimaInformada = (e, indicador, medicion) => { const x = informadasDe(e).findLast((y) => y.cifras.some((c) => c.indicador === indicador && c.medicion === medicion)); return x ? { documento: x.documento, fecha: x.fecha, ...x.cifras.find((c) => c.indicador === indicador && c.medicion === medicion) } : null; };
 export const faltaEnInforme = (x) => (!limpio(x.documento) ? "Falta el documento o destinatario" : !limpio(x.autor) ? "Falta la persona que registra" : "");
 
 /** Registra todas las cifras del estudio como están ahora. */
