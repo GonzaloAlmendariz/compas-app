@@ -30,6 +30,8 @@ export function faltaEnPedido(e, p) {
 }
 /** Variables que pueden repartir los registros entre varias personas. */
 export const partesDe = (e) => e.variables.filter((v) => v.clase === "opciones" && v.cruce);
+/** Registros de una fuente que no son los que esa persona tiene a su cargo. Los que falta revisar no cuentan. */
+export const fueraDeParte = (orden, p, f) => (p?.parte ? orden.registros.filter((r) => r.fuente.id === f.id && ![null, undefined, "", p.parte.valor].includes(r.valores[p.parte.variable])) : []);
 export const parteEnTexto = (e, p) => { const v = p.parte && e.variables.find((x) => x.id === p.parte.variable); return v ? `${nombreVariable(v)}: ${v.opciones.find((o) => o.valor === p.parte.valor)?.rotulo ?? p.parte.valor}` : ""; };
 const pedido = (e, l, p) => ({ id: idDesde(`${p.nombre} ${p.medicion}`, l.map((x) => x.id)), nombre: limpio(p.nombre), responsable: limpio(p.responsable), medicion: p.medicion, limite: p.limite || "", parte: p.parte ?? null, indicadores: p.indicadores?.length ? p.indicadores : null, fuente: null });
 /** Indicadores que siguen en el estudio. null si la fuente trae todas las preguntas. */

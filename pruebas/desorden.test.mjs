@@ -55,3 +55,7 @@ test("propuesta de estándar: una lista toda en mayúsculas pasa a escritura cor
   const v = variablesDesde(proponerColumnas({ filas: [["Código", "Distrito", "¿Tiene agua?"], ["E-1", "NORTE ALTO", "Sí"], ["E-2", "SUR", "No"], ["E-3", "SUR", "No"], ["E-4", "NORTE ALTO", "Sí"]] })).variables;
   assert.deepEqual(v.map((x) => [x.nombre, Boolean(x.cruce)]), [["Código", false], ["Distrito", true], ["Tiene agua", false]]); assert.equal(v[2].pregunta, "¿Tiene agua?");
 });
+test("columnas: \"Cód. hogar\" con códigos de otra forma se propone por el nombre, y \"N°\" no", () => {
+  const de = (c) => emparejar(E, { filas: [[c, "x"], ["1001", "a"], ["1002", "b"]] }).h_codigo;
+  assert.deepEqual(de("Cód. hogar"), { columna: 0, por: "parecido" }); assert.equal(de("N°"), undefined);
+});

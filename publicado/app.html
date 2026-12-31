@@ -21471,6 +21471,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return pedidosDe(e3).some((x2) => x2.id !== p2.id && limpio(x2.nombre).toLowerCase() === limpio(p2.nombre).toLowerCase() && x2.medicion === p2.medicion) ? "Ya hay una fuente prevista con ese nombre en esa medición" : "";
   }
   var partesDe = (e3) => e3.variables.filter((v) => v.clase === "opciones" && v.cruce);
+  var fueraDeParte = (orden, p2, f) => p2?.parte ? orden.registros.filter((r2) => r2.fuente.id === f.id && ![null, void 0, "", p2.parte.valor].includes(r2.valores[p2.parte.variable])) : [];
   var parteEnTexto = (e3, p2) => {
     const v = p2.parte && e3.variables.find((x2) => x2.id === p2.parte.variable);
     return v ? `${nombreVariable(v)}: ${v.opciones.find((o2) => o2.valor === p2.parte.valor)?.rotulo ?? p2.parte.valor}` : "";
@@ -22304,13 +22305,15 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const deCodigo = (v) => {
       const uno2 = clave(e3.uno), pre = clave(v.prefijo);
       const c = libre(0.8, v, (j) => new Set(columna2(j)).size > columna2(j).length * 0.9).map((j) => ({ j, n: (/(^|[^a-z])(id|cod|codigo|clave)([^a-z]|$)/.test(k[j]) ? 1 : 0) + (uno2 && k[j].includes(uno2) ? 1 : 0) + (pre && columna2(j).some((x2) => clave(x2).startsWith(pre)) ? 2 : 0) })).sort((a, b) => b.n - a.n);
-      return c[0]?.n && c[0].n !== c[1]?.n ? c[0].j : null;
+      if (c[0]?.n) return c[0].n !== c[1]?.n ? c[0].j : null;
+      const dichas = uno2 ? cab.map((_, j) => j).filter((j) => !usadas.has(j) && /(^|[^a-z])(id|cod|codigo|clave)([^a-z]|$)/.test(k[j]) && k[j].includes(uno2)) : [];
+      return dichas.length === 1 ? dichas[0] : null;
     };
     for (const v of orden) {
       if (out[v.id]) continue;
       if (v.clase === "codigo") {
         const j = deCodigo(v);
-        if (j !== null) tomar(v, j, "contenido");
+        if (j !== null) tomar(v, j, parte3(v, j) >= 0.8 ? "contenido" : "parecido");
         continue;
       }
       const c = libre(v.opciones ? 0.4 : 0.8, v, (j) => v.clase !== "entero" || !NUMERO_DE_FILA.test(k[j]));
@@ -23575,7 +23578,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       return { [campo]: c };
     }, "Decisión retirada");
     const juntas2 = (0, import_react16.useMemo)(() => juntarIguales(rev2.pendientes, new Set(separadas)), [rev2, separadas]), porVariable = preguntasYAdentro(e3).map((v) => [v, juntas2.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
-    const [orden2, ordenarPor] = useSesion("decisiones.orden", "variable", true), porEfecto = !externo && orden2 === "efecto" && juntas2.length > 1, conPesos = porEfecto || rev2.pendientes.length < 4e3;
+    const [orden2, ordenarPor] = useSesion("decisiones.orden", "variable", true), porEfecto = !externo && orden2 === "efecto" && juntas2.length > 1, conPesos = porEfecto || juntas2.length * e3.indicadores.length < 5e3;
     const pesos = (0, import_react16.useMemo)(() => conPesos && !externo ? alcance(e3, orden, juntas2, rev2.repetidos) : /* @__PURE__ */ new Map(), [orden, separadas, conPesos]), peso = (x2) => pesos.get(x2.clave)?.parte ?? 0;
     const blancos = rev2.pendientes.filter((l) => !l.crudo && l.falta === "vacio" && l.variable.id !== identificacion(e3).id);
     const sinResponder = () => {
@@ -25663,9 +25666,9 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
       const [, base, fin] = nombre.match(/^(.*?)(\.[^.]+)?$/);
       let n2 = nombre;
       for (let i2 = 2; n2 in out; i2++) n2 = `${base}-${i2}${fin ?? ""}`;
-      out[n2] = typeof datos === "string" ? strToU8(datos) : datos;
+      out[n2] = [typeof datos === "string" ? strToU8(datos) : datos, { level: /\.(xlsx|docx|pptx|zip)$/i.test(nombre) ? 0 : 6 }];
     }
-    return zipSync(out, { level: 0 });
+    return zipSync(out);
   }
 
   // src/dominio/medicion/fichas.js
@@ -29072,6 +29075,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     indicadores.forEach(nombra);
     for (const id of van) {
       const v = e3.variables.find((x2) => x2.id === id);
+      if (!v) continue;
       nombra(v);
       const s = (e3.secciones ?? []).find((x2) => x2.id === v.seccion);
       if (s) nombra(s);
@@ -29106,12 +29110,30 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     return { estudio, casos: conCasos ? casosParaPlantilla(e3, orden, p2.medicion, p2.parte) : [], estandar: huella5(estudio.variables) };
   };
   var entregaDe = (e3, estandar) => ({ tipo: TIPO_ENTREGA, formato: 1, estudio: sello(e3), pedido: e3.pedidos[0].id, estandar, fuentes: e3.fuentes, valores: e3.valores, repetidos: e3.repetidos, mantenidos: e3.mantenidos ?? {} });
+  var conFuente = (x2, id) => {
+    const antes = x2.fuentes[0].id, valor2 = (k) => {
+      const l = k.split("|");
+      return [l[0], l[1] === antes ? id : l[1], ...l.slice(2)].join("|");
+    }, registro2 = (r2) => r2.startsWith(`${antes}:`) ? id + r2.slice(antes.length) : r2;
+    const claves2 = (o2, f) => Object.fromEntries(Object.entries(o2).map(([k, d]) => [f(k), d]));
+    return {
+      ...x2,
+      fuentes: [{ ...x2.fuentes[0], id }],
+      valores: claves2(x2.valores, valor2),
+      repetidos: Object.fromEntries(Object.entries(x2.repetidos).map(([k, d]) => [k, { ...d, registro: registro2(String(d.registro)) }])),
+      mantenidos: claves2(x2.mantenidos ?? {}, (k) => {
+        const l = k.split("|");
+        return [l[0], registro2(l[1] ?? ""), ...l.slice(2)].join("|");
+      })
+    };
+  };
   function leerEntrega(e3, x2) {
     const objeto = (y) => y && typeof y === "object" && !Array.isArray(y);
     if (!objeto(x2) || x2.tipo !== TIPO_ENTREGA) return { error: "No es una entrega de Compás" };
     if (!esDelEstudio(e3, x2.estudio)) return { error: "La entrega es de otro estudio" };
     if (x2.formato !== 1 || !Array.isArray(x2.fuentes) || !x2.fuentes.length || !objeto(x2.valores) || !objeto(x2.repetidos)) return { error: "La entrega está incompleta" };
     const p2 = (e3.pedidos ?? []).find((y) => y.id === x2.pedido), { indicador: _i, ...entero2 } = e3;
+    if (e3.fuentes.some((f) => f.id === p2?.fuente) && x2.fuentes.length === 1) x2 = conFuente(x2, p2.fuente);
     return {
       pedido: p2 ?? null,
       cambio: Boolean(p2) && paraPagina(e3, null, p2, false).estandar !== x2.estandar,
@@ -29785,6 +29807,12 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
                 f.transcripcion ? /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Boton, { icono: Keyboard, className: "boton--compacto", "aria-label": `Transcribir en ${f.nombre}`, onClick: () => ir("fuentes", f.id), children: "Transcribir" }) : /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Boton, { icono: RefreshCw, className: "boton--compacto", "aria-label": `Actualizar ${f.nombre}`, onClick: () => elegir(f.id), children: "Actualizar" }),
                 /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Boton, { tipo: "icono", "aria-label": `Retirar ${f.nombre}`, title: "Retirar la fuente", onClick: () => quitar2(f), children: /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Trash, { size: 16, "aria-hidden": true }) })
               ] })
+            ] }),
+            fueraDeParte(orden, de2, f).length > 0 && /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("p", { className: "aviso aviso--medio", children: [
+              contar(fueraDeParte(orden, de2, f).length, "registro no es", "registros no son"),
+              " de ",
+              parteEnTexto(e3, de2),
+              ", que es lo que esta fuente tiene a su cargo."
             ] }),
             unionesDe(orden, f).map((x2) => /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)("p", { className: "apagado", children: [
               contar(x2.n, "registro se completa", "registros se completan"),
@@ -32187,7 +32215,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
           "Sin guardar"
         ] }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("main", { children: parte3 === "revision" ? /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Decisiones, { externo: true, estudio: e3, orden, rev: rev2, ir: () => ir("archivo") }) : /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Entrega, { e: e3, n: n2, encargo, revisar: () => ir("revision") }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("main", { children: parte3 === "revision" ? /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Decisiones, { externo: true, estudio: e3, orden, rev: rev2, ir: () => ir("archivo") }) : /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Entrega, { e: e3, orden, n: n2, encargo, revisar: () => ir("revision") }) }),
       aviso && /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("div", { className: "emergente", role: "status", children: [
         /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("p", { children: aviso.texto }),
         aviso.deshacer && /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("button", { type: "button", className: "boton boton--emergente", onClick: deshacer, children: [
@@ -32198,7 +32226,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       ] }, aviso.id)
     ] });
   }
-  function Entrega({ e: e3, n: n2, encargo, revisar }) {
+  function Entrega({ e: e3, orden, n: n2, encargo, revisar }) {
     const p2 = e3.pedidos[0], f = e3.fuentes[0], [previa, poner4] = (0, import_react52.useState)(null), [error, ponerError] = (0, import_react52.useState)(""), entrada = (0, import_react52.useRef)(null), { reemplazo, actualizar } = useReemplazo(e3, previa, () => poner4(null));
     const suya = (x2) => MEDICIONES.find((m) => m.id === p2.medicion && x2.toLowerCase().trim() === m.nombre.toLowerCase());
     const abrir = async (a) => {
@@ -32219,6 +32247,10 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       cambiarEstudio({ fuentes: [{ ...g, id: p2.id }], pedidos: [{ ...p2, fuente: p2.id }], bajada: void 0 }, `${contar(g.filas.length, "registro leído", "registros leídos")}`);
       poner4(null);
     };
+    const fuera = f ? fueraDeParte(orden, p2, f) : [], quitarFuera = () => {
+      const filas2 = new Set(fuera.map((r2) => r2.fila)), { fuentes, valores: valores2, repetidos } = actualizarFuente(e3, f, { ...f, filas: f.filas.filter((_, i2) => !filas2.has(i2)) });
+      cambiarEstudio({ fuentes, valores: valores2, repetidos }, `${contar(fuera.length, "registro retirado", "registros retirados")} de la entrega`);
+    };
     const version = (0, import_react52.useMemo)(() => huella5(entregaDe(e3, "")), [e3.fuentes, e3.valores, e3.repetidos, e3.mantenidos]), vigente = e3.bajada?.version === version;
     const bajarla = async () => {
       if (await bajar(`entrega-${idDesde(p2.nombre)}-${p2.medicion}.json`, JSON.stringify(entregaDe(e3, encargo.estandar)), "application/json") === "listo") cambiarEstudio({ bajada: { fecha: hoyIso(), version } });
@@ -32238,6 +32270,19 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
           ", ",
           contar(f.filas.length, "registro", "registros")
         ] }),
+        !previa && fuera.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("p", { children: [
+            contar(fuera.length, "registro no es", "registros no son"),
+            " de ",
+            parteEnTexto(e3, p2),
+            ", que es lo que se te pide."
+          ] }),
+          fuera.length < f.filas.length && /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)(Boton, { tipo: "enlace", onClick: quitarFuera, children: [
+            "Retirar ",
+            fuera.length === 1 ? "ese registro" : `esos ${fuera.length} registros`,
+            " de la entrega"
+          ] })
+        ] }) }),
         !previa && /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("div", { className: "soltar", onDragOver: (x2) => x2.preventDefault(), onDrop: (x2) => {
           x2.preventDefault();
           if (x2.dataTransfer.files[0]) abrir(x2.dataTransfer.files[0]);

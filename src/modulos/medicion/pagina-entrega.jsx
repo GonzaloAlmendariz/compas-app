@@ -2,11 +2,12 @@ import { Check, CircleAlert, Download, FileCheck2, FileUp, TriangleAlert, Undo2,
 import { useEffect, useMemo, useRef, useState } from "react";
 import { hojasDePlantilla } from "../../datos/plantilla.js";
 import { corteDeMedicion } from "../../datos/hojas.js";
+import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { entregaDe, huella } from "../../dominio/medicion/encargo.js";
 import { MEDICIONES, enLista, enunciado, nombreMedicion, nombreVariable, reglaDe } from "../../dominio/medicion/estandar.js";
 import { porResolver, revision } from "../../dominio/medicion/ordenar.js";
-import { parteEnTexto, preguntasDelPedido } from "../../dominio/medicion/pedidos.js";
+import { fueraDeParte, parteEnTexto, preguntasDelPedido } from "../../dominio/medicion/pedidos.js";
 import { idDesde } from "../../dominio/util.js";
 import { useSesion } from "../../estado/sesion.js";
 import { cambiarEstudio, cerrarAviso, deshacer, ordenDe, useEstado } from "../../estado/tienda.js";
@@ -30,13 +31,13 @@ export function PaginaDeEntrega({ encargo }) {
         <nav aria-label="Principal">{PARTES.map((p) => <a key={p.id} href={`#${p.id}`} aria-current={parte === p.id ? "page" : undefined} onClick={(x) => { x.preventDefault(); ir(p.id); document.querySelector("main")?.scrollTo?.(0, 0); }}><p.icono size={18} aria-hidden /><span>{p.nombre}</span>{p.id === "revision" && n > 0 && <b className="contador" aria-label={`${n} pendientes`}>{n}</b>}</a>)}</nav>
         <p className="guardado guardado--solo" role="status">{guardado === "si" ? <><Check size={16} aria-hidden /><span>Guardado</span></> : <span className="guardado--no"><CircleAlert size={14} aria-hidden />Sin guardar</span>}</p>
       </header>
-      <main>{parte === "revision" ? <Decisiones externo estudio={e} orden={orden} rev={rev} ir={() => ir("archivo")} /> : <Entrega e={e} n={n} encargo={encargo} revisar={() => ir("revision")} />}</main>
+      <main>{parte === "revision" ? <Decisiones externo estudio={e} orden={orden} rev={rev} ir={() => ir("archivo")} /> : <Entrega e={e} orden={orden} n={n} encargo={encargo} revisar={() => ir("revision")} />}</main>
       {aviso && <div className="emergente" role="status" key={aviso.id}><p>{aviso.texto}</p>{aviso.deshacer && <button type="button" className="boton boton--emergente" onClick={deshacer}><Undo2 size={16} aria-hidden />Deshacer</button>}<button type="button" className="boton boton--emergente" aria-label="Cerrar el aviso" onClick={cerrarAviso}><X size={16} aria-hidden /></button></div>}
     </div>
   );
 }
 
-function Entrega({ e, n, encargo, revisar }) {
+function Entrega({ e, orden, n, encargo, revisar }) {
   const p = e.pedidos[0], f = e.fuentes[0], [previa, poner] = useState(null), [error, ponerError] = useState(""), entrada = useRef(null), { reemplazo, actualizar } = useReemplazo(e, previa, () => poner(null));
   const suya = (x) => MEDICIONES.find((m) => m.id === p.medicion && x.toLowerCase().trim() === m.nombre.toLowerCase());
   const abrir = async (a) => {
@@ -50,6 +51,10 @@ function Entrega({ e, n, encargo, revisar }) {
   };
   // La fuente toma el identificador del encargo: así la siguiente entrega se reconoce como otra versión de la misma
   const cargar = () => { const { f: g } = alCargar(e, previa, hoyIso()); cambiarEstudio({ fuentes: [{ ...g, id: p.id }], pedidos: [{ ...p, fuente: p.id }], bajada: undefined }, `${contar(g.filas.length, "registro leído", "registros leídos")}`); poner(null); };
+  const fuera = f ? fueraDeParte(orden, p, f) : [], quitarFuera = () => {
+    const filas = new Set(fuera.map((r) => r.fila)), { fuentes, valores, repetidos } = actualizarFuente(e, f, { ...f, filas: f.filas.filter((_, i) => !filas.has(i)) });
+    cambiarEstudio({ fuentes, valores, repetidos }, `${contar(fuera.length, "registro retirado", "registros retirados")} de la entrega`);
+  };
   const version = useMemo(() => huella(entregaDe(e, "")), [e.fuentes, e.valores, e.repetidos, e.mantenidos]), vigente = e.bajada?.version === version;
   const bajarla = async () => { if ((await bajar(`entrega-${idDesde(p.nombre)}-${p.medicion}.json`, JSON.stringify(entregaDe(e, encargo.estandar)), "application/json")) === "listo") cambiarEstudio({ bajada: { fecha: hoyIso(), version } }); };
   return (
@@ -58,6 +63,7 @@ function Entrega({ e, n, encargo, revisar }) {
       <section className="bloque" aria-label="Archivo">
         <div className="bloque__titulo"><h2>Archivo</h2><p>{[p.responsable && `Responsable: ${p.responsable}`, parteEnTexto(e, p), p.limite && `Fecha límite: ${fecha(p.limite)}`].filter(Boolean).join(". ")}{(p.responsable || p.parte || p.limite) && "."}</p></div>
         {f && !previa && <p><b>{f.archivo}</b>, {contar(f.filas.length, "registro", "registros")}</p>}
+        {!previa && fuera.length > 0 && <div className="aviso aviso--medio"><div><p>{contar(fuera.length, "registro no es", "registros no son")} de {parteEnTexto(e, p)}, que es lo que se te pide.</p>{fuera.length < f.filas.length && <Boton tipo="enlace" onClick={quitarFuera}>Retirar {fuera.length === 1 ? "ese registro" : `esos ${fuera.length} registros`} de la entrega</Boton>}</div></div>}
         {!previa && <div className="soltar" onDragOver={(x) => x.preventDefault()} onDrop={(x) => { x.preventDefault(); if (x.dataTransfer.files[0]) abrir(x.dataTransfer.files[0]); }}>
           <input ref={entrada} type="file" accept=".xlsx,.csv,.ods" hidden aria-label="Archivo con los datos" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} />
           <Boton tipo={f ? "borde" : "principal"} icono={FileUp} onClick={() => entrada.current.click()}>{f ? "Cargar otra versión" : "Elegir archivo"}</Boton>

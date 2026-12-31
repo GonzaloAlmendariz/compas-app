@@ -6,7 +6,7 @@ export function comprimir(archivos) {
   for (const [nombre, datos] of archivos) {
     const [, base, fin] = nombre.match(/^(.*?)(\.[^.]+)?$/); let n = nombre;
     for (let i = 2; n in out; i++) n = `${base}-${i}${fin ?? ""}`;
-    out[n] = typeof datos === "string" ? strToU8(datos) : datos;
+    out[n] = [typeof datos === "string" ? strToU8(datos) : datos, { level: /\.(xlsx|docx|pptx|zip)$/i.test(nombre) ? 0 : 6 }]; // los de Office ya van comprimidos
   }
-  return zipSync(out, { level: 0 }); // los .xlsx ya van comprimidos
+  return zipSync(out);
 }
