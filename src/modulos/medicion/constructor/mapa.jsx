@@ -11,7 +11,7 @@ import { Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
 export const ICONO = { codigo: KeyRound, opciones: CircleDot, multiple: SquareCheck, entero: Hash, calculada: Calculator };
 export function NuevaVariable({ e, a, seccion, texto = "Variable", clase = "boton boton--borde", existentes = [] }) {
   const sinNumeros = e.variables.some((v) => v.clase === "entero") ? "" : "Necesita una pregunta numérica";
-  const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número entero" }, { id: "calculada", nombre: "Calculada", detalle: "Sale de dos preguntas numéricas", motivo: sinNumeros }];
+  const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "calculada", nombre: "Calculada", detalle: "Sale de dos preguntas numéricas", motivo: sinNumeros }];
   return <Ranura rotulo="Nueva variable" vacio={<><Plus size={16} aria-hidden />{texto}</>} clase={clase}>{(cerrar) => <>
     <Menu rotulo="Tipo de variable" opciones={clases} alElegir={(c) => { cerrar(); a.nuevaVariable(c, seccion); }} />
     {existentes.length > 0 && <><p className="globo__grupo">Traer una pregunta</p><Menu rotulo="Pregunta del formulario" opciones={existentes.map((v) => ({ id: v.id, nombre: nombreVariable(v) }))} alElegir={(id) => { cerrar(); a.llevar(id, seccion); }} /></>}</>}</Ranura>;

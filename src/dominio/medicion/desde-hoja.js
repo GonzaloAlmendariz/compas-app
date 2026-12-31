@@ -11,7 +11,7 @@ export const CLASE_COLUMNA = { codigo: "Identificación", opciones: "Opciones", 
 const MAX_OPCIONES = 15, ID = /(^|[^a-z])(id|cod|codigo|code|clave|folio|n[°º]?|nro|numero)([^a-z]|$)/, PERSONA = /(^|[^a-z])(nombres?|apellidos?|dni|documento|telefono|celular|correo|email|direccion|firma|gps|latitud|longitud)([^a-z]|$)/;
 const LUGAR = /(region|provincia|distrito|comunidad|localidad|centro poblado|zona|sede|barrio|ciudad|municipio)/;
 const TECNICA = /^(_.*|start|end|today|deviceid|phonenumber|username|simserial|subscriberid|meta\/.*|formhub\/.*|__version__)$/i;
-const entero = (t) => /^\d+(?:[.,]0+)?$/.test(t);
+const NUM = /^\d+(?:[.,]\d+)?$/, valorNum = (t) => Number(t.replace(",", ".")), conDecimales = (l) => l.some((t) => NUM.test(t) && !Number.isInteger(valorNum(t)));
 
 const nombreDe = (cab) => { const t = limpio(cab.split("/").at(-1)), x = /\s/.test(t) ? t : t.replace(/_+/g, " ").trim(); return x === x.toLowerCase() || (x === x.toUpperCase() && x.length > 4) ? x.charAt(0).toUpperCase() + x.slice(1).toLowerCase() : x; };
 /** Respuestas distintas, con la escritura más usada de cada una. */
@@ -33,7 +33,7 @@ function formaDeCodigo(valores) {
 export function proponerColumnas(hoja, buscarPersonales = clasesEn) {
   const [cab, ...filas] = hoja.filas, cols = cab.map((c, j) => ({ j, columna: limpio(c), valores: filas.map((f) => limpio(f[j])).filter(Boolean) })).filter((c) => c.columna && c.valores.length && !TECNICA.test(c.columna));
   const out = cols.map(({ j, columna, valores }) => {
-    const distintas = opcionesDe(valores), k = clave(columna), unicos = distintas.length === valores.length, num = valores.filter(entero).length / valores.length;
+    const distintas = opcionesDe(valores), k = clave(columna), unicos = distintas.length === valores.length, num = valores.filter((x) => NUM.test(x)).length / valores.length;
     const partes = valores.some((x) => x.includes(";")) ? opcionesDe(valores.flatMap((x) => x.split(";").map(limpio).filter(Boolean))) : [], varias = partes.length > 1 && partes.length <= MAX_OPCIONES && partes.length < distintas.length + 2;
     const pocas = distintas.length > 1 && distintas.length <= MAX_OPCIONES && (distintas.length <= Math.max(3, valores.length / 2)), posibles = [];
     if (varias) posibles.push("multiple");
@@ -42,7 +42,7 @@ export function proponerColumnas(hoja, buscarPersonales = clasesEn) {
     if (distintas.length >= valores.length * 0.8 && valores.length > 1) posibles.push("codigo");
     const halladas = buscarPersonales({ clase: "opciones", opciones: [] }, valores.slice(0, 200)), muchas = distintas.length > 5, largo = valores.reduce((n, x) => n + x.length, 0) / valores.length > 28 || /observaci|comentario|(^|[^a-z])(notas?|detalle)([^a-z]|$)/.test(k);
     const personal = halladas.some((x) => x !== "nombre") || (muchas && (PERSONA.test(k) || (halladas.includes("nombre") && !LUGAR.test(k)))), deFila = valores.length > 1 && valores.every((x, i) => Number(x) === i + 1);
-    return { j, columna, nombre: nombreDe(columna), clase: posibles[0] === "codigo" ? null : posibles[0] ?? null, posibles, opciones: (varias ? partes : distintas).map((x) => x.rotulo), aviso: deFila ? "Número de fila" : personal ? "Posible dato personal" : largo || !posibles.length ? "Texto libre" : "", ejemplos: [...new Set(valores.slice(0, 50))].slice(0, 4), conDato: valores.length, descarta: personal || deFila || (largo && !varias), personal, unicos, deFila, k, forma: formaDeCodigo(valores), maximo: num >= 0.9 ? Math.max(...valores.filter(entero).map((x) => parseInt(x, 10))) : null };
+    return { j, columna, nombre: nombreDe(columna), clase: posibles[0] === "codigo" ? null : posibles[0] ?? null, posibles, opciones: (varias ? partes : distintas).map((x) => x.rotulo), aviso: deFila ? "Número de fila" : personal ? "Posible dato personal" : largo || !posibles.length ? "Texto libre" : "", ejemplos: [...new Set(valores.slice(0, 50))].slice(0, 4), conDato: valores.length, descarta: personal || deFila || (largo && !varias), personal, unicos, deFila, k, forma: formaDeCodigo(valores), maximo: num >= 0.9 ? valores.reduce((n, x) => (NUM.test(x) ? Math.max(n, valorNum(x)) : n), 0) : null, decimales: num >= 0.9 && conDecimales(valores) };
   });
   // El identificador: valores que casi no se repiten, y un nombre que lo diga o un código con letras
   const ids = out.filter((c) => c.posibles.includes("codigo") && !c.deFila && !(c.personal && PERSONA.test(c.k))).map((c) => ({ c, n: (ID.test(c.k) ? 2 : 0) + (c.forma.prefijo ? 2 : 0) + (c.unicos ? 1 : 0) - c.j / 100 })).sort((a, b) => b.n - a.n)[0];
@@ -66,7 +66,7 @@ export function variablesDesde(cols) {
     usados.push(id); columnas[id] = c.j;
     const v = { id, clase: c.clase, nombre: limpio(c.nombre), pregunta: limpio(c.columna.split("/").at(-1)), ayuda: "" };
     if (c.clase === "codigo") return { ...v, uso: "identificacion", ...c.forma };
-    if (c.clase === "entero") return { ...v, minimo: 0, maximo: tope(c.maximo ?? 100), unidad: "", tramos: [0] };
+    if (c.clase === "entero") return { ...v, ...(c.decimales && { decimales: true }), minimo: 0, maximo: tope(c.maximo ?? 100), unidad: "", tramos: [0] };
     const vistas = []; return { ...v, opciones: c.opciones.map((rotulo) => { const valor = idDesde(rotulo, vistas); vistas.push(valor); return { valor, rotulo }; }) };
   });
   return { variables, columnas };

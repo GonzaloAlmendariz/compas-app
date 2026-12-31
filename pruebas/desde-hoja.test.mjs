@@ -21,6 +21,9 @@ test("desde una hoja: las variables cumplen las reglas del estándar", () => {
   const e = { uno: "escuela", varios: "escuelas", variables, fuentes: [], padron: [], secciones: [], fijada: null, indicadores: [{ id: "i", nombre: "Agua", origen: "", meta: null, tipo: "porcentaje", une: "todas", cond: [{ id: "c", v: "tiene_agua", vals: ["si"] }], base: [], num: null, den: null }] };
   assert.deepEqual(validarEstandar(e), []); assert.deepEqual(impiden(e), []);
 });
+test("desde una hoja: un número con decimales lo admite y su tope es holgado", () => {
+  const { variables } = variablesDesde(proponerColumnas({ filas: [["Código", "Hectáreas"], ["A1", 1.5], ["A2", 0.25], ["A3", "12,4"], ["A4", 3]] })); assert.deepEqual([variables[1].decimales, variables[1].minimo, variables[1].maximo], [true, 0, 20]);
+});
 test("desde una hoja: junta solo las escrituras que difieren en mayúsculas, tildes o espacios", () => { assert.deepEqual(opcionesDe(["Hierve", "HIERVE", "Hierve", "hervida"]).map((x) => [x.rotulo, x.n]), [["Hierve", 3], ["Hervida", 1]]); });
 test("desde una hoja: del archivo a la primera cifra", async () => {
   const a = await abrirApp({ hash: "#entregas" }); await a.pulsar("Crear desde una hoja"); assert.match(a.texto("main"), /Estándar desde una hoja/);

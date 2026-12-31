@@ -8,7 +8,7 @@
 // 5. Una persona puede corregir una celda aunque su valor esté en el estándar. La corrección vale solo para ese registro.
 // 6. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
 import { clave, limpio } from "../util.js";
-import { conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, rotuloDe, tramosDe, variableDe } from "./estandar.js";
+import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe } from "./estandar.js";
 import { aporta, completos, corresponde, papel, valorDe } from "./evaluar.js";
 
 /** Código en su forma estándar, o null si no se puede leer. */
@@ -43,9 +43,10 @@ export function leer(v, crudo) {
   if (!t) return { falta: "vacio" };
   if (v.clase === "codigo") { const valor = leerCodigo(v, t); return valor ? { valor } : { falta: "noReconocido" }; }
   if (v.clase === "entero") {
-    const m = /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/.exec(t);
-    if (!m) return { falta: "noReconocido" };
-    const n = Number(m[1]);
+    // Con decimales, "1.500" escrito como texto puede ser mil quinientos o uno y medio: lo decide una persona
+    const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\s*[^\d.,\s][^\d]*)?$/ : /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/).exec(t);
+    if (!m || (v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1]))) return { falta: "noReconocido" };
+    const n = Number(m[1].replace(",", "."));
     if (n < v.minimo || n > v.maximo) return { falta: "fueraDeRango" };
     return m[2] ? { falta: "noReconocido", propuesta: { valor: n, motivo: "Número al inicio del texto" } } : { valor: n };
   }
@@ -93,7 +94,7 @@ export function valorDecidido(v, texto) {
   if (v.clase === "multiple") { const a = limpio(texto).split(" ").filter(Boolean); return !a.length ? { error: "Falta elegir una opción" } : valido(v, juntarVarias(v, a)) ? { valor: juntarVarias(v, a) } : { error: "Una de las opciones elegidas no se combina con otras" }; }
   const r = leer(v, texto);
   if (r.valor !== undefined) return { valor: r.valor };
-  return { error: v.clase === "entero" ? `Debe ser un número entero de ${v.minimo} a ${v.maximo}` : "El código no tiene el formato del estándar" };
+  return { error: v.clase === "entero" ? `Debe ser ${reglaNumero(v)}` : "El código no tiene el formato del estándar" };
 }
 
 /**
@@ -140,7 +141,7 @@ export function ordenar(e) {
   return { registros, grupos, lecturas };
 }
 function quitar(lecturas, r, id) { const x = lecturas.get(r.claves[id]); if (!x || x.falta === "corregido") return; x.registros = x.registros.filter((y) => y !== r); if (!x.registros.length) lecturas.delete(x.clave); }
-const valido = (v, valor) => (valor === null ? false : v.clase === "opciones" ? v.opciones.some((o) => o.valor === valor) : v.clase === "multiple" ? sePuede(v, String(valor).split(" ")) && juntarVarias(v, String(valor).split(" ")) === valor : v.clase === "entero" ? Number.isInteger(valor) && valor >= v.minimo && valor <= v.maximo : Boolean(leerCodigo(v, valor)));
+const valido = (v, valor) => (valor === null ? false : v.clase === "opciones" ? v.opciones.some((o) => o.valor === valor) : v.clase === "multiple" ? sePuede(v, String(valor).split(" ")) && juntarVarias(v, String(valor).split(" ")) === valor : v.clase === "entero" ? admite(v, valor) : Boolean(leerCodigo(v, valor)));
 
 /** Alguien ya decidió que el dato no existe: falta, pero nadie tiene que revisarlo. */
 export const confirmado = (r, pide) => Boolean(r.codigo) && !r.distinto?.some((v) => pide.has(v)) && ![...(r.abiertas ?? [])].some((v) => pide.has(v));
@@ -197,5 +198,5 @@ export const ESTADO_REGISTRO = { estandar: "En el estándar", revisar: "Por revi
 export function categoria(e, r, id) {
   if (id === "grupo") return r.grupo;
   const v = variableDe(e, id), d = valorDe(e, { ...r, codigo: r.codigo ?? "" }, id), { x } = d;
-  return d.estado !== "dato" ? null : v.clase === "entero" ? tramosDe(v).find((t) => x >= t.desde && x <= t.hasta)?.rotulo ?? null : rotuloDe(v, x);
+  return d.estado !== "dato" ? null : v.clase === "entero" ? tramosDe(v).findLast((t) => x >= t.desde && x <= v.maximo)?.rotulo ?? null : rotuloDe(v, x);
 }
