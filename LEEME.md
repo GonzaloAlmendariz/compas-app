@@ -5,7 +5,7 @@ App para definir una medición, estandarizarla con un formulario de Kobo y calcu
 - **Estudio con indicadores**. Va de la definición de los indicadores al tablero y al expediente que se entrega. Los registros siguen llegando y se ven por semana, mes, trimestre o año, o van en mediciones separadas, como línea base y cierre.
 - **Evaluación con ficha**. Calcula un puntaje por persona con pesos, criterios críticos y datos por revisar. Se abre al pie del menú.
 
-Hay dos ejemplos: talleres con registro continuo, que abre al inicio, y agua segura con línea base y cierre (`?ejemplo=agua` o la lista de Inicio).
+Hay tres ejemplos: talleres con registro continuo, que abre al inicio, asistencias relacionadas con una lista de personas (`?ejemplo=asistencias`) y agua segura con línea base y cierre (`?ejemplo=agua`). También están en la lista de Inicio.
 
 La app calcula y una persona decide: ningún texto afirma que alguien esté certificado. Todas las personas, regiones y criterios de ejemplo son inventados.
 
@@ -18,6 +18,7 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 | Formulario | Preguntas y secciones, que se ordenan arrastrando o con botones, y las condiciones que las abren. Observaciones sobre las preguntas. "Elegir varias" cambia juntas la sección, una respuesta o el cruce, o las retira. Preguntas por cada integrante. Reglas de coherencia, datos de control e idiomas. Prueba de llenado con el efecto del registro en cada indicador. Lee un XLSForm que ya existe, un cuestionario en Word o su texto pegado. Descarga el XLSForm y el cuestionario en Word |
 | Padrón | Lista de casos previstos y su grupo. No aparece si el código es automático |
 | Fuentes | Fuentes previstas, con responsable, fecha límite, plantilla de Excel y estado. Carga varios archivos seguidos, propone la hoja, la fila de encabezado y la columna de cada variable, y solo guarda las columnas emparejadas. Una fuente se actualiza con un archivo más reciente |
+| Bases | Relaciona los registros con otra base de preguntas distintas, como asistencias con personas, por un código o una respuesta que las dos comparten. Propone la columna, muestra cuántos se encuentran antes de aceptar y permite actualizar el archivo o añadir otro |
 | Revisión | Valores fuera del estándar y registros repetidos, por variable o por cuánto pueden mover la cifra. No dice hacia dónde, para que se decida por la evidencia. Las respuestas en blanco se marcan juntas como "sin dato". Cada decisión lleva autor, fecha y motivo, y se puede retirar |
 | Registros | Cada registro con su valor en el estándar, el valor que llegó y su fuente. Al abrir uno se ven sus decisiones, el mismo caso en otras fuentes y "Corregir", que cambia un valor aunque ya esté en el estándar y vale solo para ese registro |
 | Tablero | Todos los indicadores hasta la última carga: cifra, meta si tiene y evolución por periodo, por medición o por grupo, en gráficos o en tabla. Se puede mostrar una parte de los registros. "Actualizar datos" lleva a Fuentes |
@@ -46,6 +47,9 @@ Reglas del cálculo:
 15. La semana empieza el lunes. Si no se elige un periodo, sale del tiempo que cubren los registros.
 16. Con el código automático, un registro toma el identificador de Kobo o, si no hay, el nombre de la fuente y un número. Esos códigos se conservan al actualizar la fuente. Sin un código propio no se detectan repetidos entre fuentes.
 17. La fecha del registro es una pregunta del formulario aunque ningún indicador la use, porque ordena los periodos.
+18. Una base relacionada añade sus preguntas a cada registro y no añade registros (`dominio/medicion/bases.js`). Cada registro corresponde a un caso de la otra base, y un caso puede tener muchos registros. A un registro cuyo código no aparece le falta el dato: no vale cero y va al rango. Compás propone el código parecido y una persona decide. Lo que llegó no se modifica.
+19. Un conteo puede contar cada caso una sola vez, como personas y no asistencias. Un código que no está en su base no se cuenta hasta que alguien lo revise, porque puede ser otra persona o una ya contada, mal escrita. Mientras tanto sube el máximo.
+20. Las preguntas de otra base no van al formulario de Kobo. Un indicador que las usa tampoco se calcula dentro del formulario.
 13. Una variable que no usa ningún indicador, cruce ni condición queda fuera del formulario y de la base.
 14. Los mismos casos (`dominio/medicion/seguidos.js`): cada caso presente en la primera y la última medición cae en una sola casilla, como "Pasa a cumplir" o "Falta un dato". La cifra solo con esos casos se muestra junto a la de todos, para ver si la diferencia viene de que los casos no son los mismos. Los grupos (`dominio/medicion/grupos.js`) se comparan en la primera medición: cada opción de un cruce, cada número y cada indicador, con su base, la diferencia y la diferencia estandarizada (diferencia entre la raíz del promedio de las varianzas). También se cuentan los casos perdidos por grupo. Describe y no prueba significancia ni efecto causal.
 15. "Por revisar" espera a una persona. "Sin dato" es lo que alguien ya decidió que no existe. Los dos amplían el rango.
@@ -317,7 +321,7 @@ publicado/       app.html, un solo archivo
 | Las correcciones no tocan el registro | El reporte muestra el valor anterior, el nuevo y el motivo, y se pueden retirar |
 | Solo se guardan las columnas que usa la ficha | Se conserva el mínimo de datos personales. A cambio, si se añade un criterio hay que volver a cargar el archivo |
 | Repetidos con otro código: se avisa y no se unen | Dos personas pueden llamarse igual |
-| Tema claro y dos composiciones, computadora y teléfono | Configurar y cargar es trabajo de computadora. Consultar un resultado se hace también en el teléfono |
+| Compás es para computadora, Mac y PC | Lo decidió Gonzalo el 31 dic 2026. La composición de teléfono que ya existía se conserva, sin más trabajo ni revisión |
 
 El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten de las piezas generales del criterio de Gonzalo para apps web.
 
@@ -329,7 +333,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 - LibreOffice recalcula las fórmulas del expediente en cuatro estudios de prueba, también con conteos y porcentajes de un total, y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia. Además, en 30 estudios armados al azar se borraron los resultados guardados y las 82 cifras y rangos recalculados coinciden.
 - `pruebas/formas.test.mjs` escribe la misma información de formas distintas (columnas en otro orden, mayúsculas, por bloques, una hoja por región, girada, con marcas, con títulos y totales) y comprueba que la cifra sea la misma.
 - `pruebas/azar.test.mjs` arma 400 estudios con una semilla fija y compara la cifra con una cuenta aparte, escrita sin el código de la app. También comprueba que, al resolver lo pendiente, la cifra cae en el rango anunciado.
-- `npm run revisar` no encuentra fallas en ninguna vista, en 5 tamaños de Chromium.
+- `npm run revisar` no encuentra fallas en ninguna vista, en 3 tamaños de computadora en Chromium.
 - Diecinueve pantallas en WebKitGTK 2.52, que usa el mismo motor que Safari, a 1280 y 390 px: sin errores ni desbordes. Ahí también se descargan todos los informes, se carga un Excel y se añade una imagen. Falta Safari en un equipo de Apple.
 - 40 archivos de los ejemplos y 215 de 24 estudios armados al azar (Word, PowerPoint y Excel) pasan sin errores el validador de Microsoft (Open XML SDK, reglas de Microsoft 365). No reemplaza abrirlos en Office.
 - El Word y el PowerPoint cumplen el esquema de Office Open XML y se revisaron en imágenes con LibreOffice, que no dibuja la línea entre los puntos del gráfico del Word.
@@ -338,14 +342,14 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 
 ## Sin comprobar
 
-- **Safari en un equipo de Apple, Windows y un teléfono real.** Las pantallas se revisaron en Chromium y diecinueve de ellas en WebKitGTK, con el tamaño de un teléfono simulado.
+- **Safari en un equipo de Apple y Windows.** Las pantallas se revisaron en Chromium y diecinueve de ellas en WebKitGTK, con el tamaño de un teléfono simulado.
 - **Word y PowerPoint.** Los archivos no se abrieron en los programas de Microsoft.
 - **Una cuenta de Kobo.** La exportación es simulada. Falta subir el XLSForm, llenar registros y cargar la exportación verdadera.
 - **Una ficha real.** Las reglas del cálculo son supuestos razonables hasta contrastarlas con los términos de referencia y una ficha en uso.
 
 ## Pendiente, en orden de importancia
 
-1. Abrir la app en Safari, en Windows y en un teléfono, y corregir lo que aparezca.
+1. Abrir la app en Safari y en Windows, y corregir lo que aparezca.
 2. Subir `ejemplo/formulario-ejemplo.xlsx` a una cuenta de Kobo de prueba y cargar su exportación.
 3. Contrastar las reglas con una ficha real: qué hacer con "no aplica", con las respuestas vacías y con los repetidos.
 4. Una ficha distinta por región dentro de la misma evaluación. Hoy cada evaluación tiene una sola ficha. En el mismo navegador puede haber varias evaluaciones, cada una con la suya (`datos/evaluaciones.js`, en Archivo).
