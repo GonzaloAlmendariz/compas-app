@@ -105,6 +105,9 @@ test("medición: comparación entre mediciones y grupos", () => {
   assert.deepEqual(cifras(c.grupos[1].antes).slice(0, 3), [6, 8, 1]); assert.deepEqual(cifras(c.grupos[1].despues).slice(0, 3), [7, 9, 1]);
   assert.equal(r1(c.entre.valor), 29); // (88.9 - 57.1) - (77.8 - 75)
   assert.equal(c.nivel, "comparable"); assert.equal(c.enAmbas, 17);
+  // Por otro cruce: cada registro cuenta en la categoría de su medición, y las categorías suman el total
+  const r = comparar(e, ordenar(e), "base", "cierre", "h_region"); assert.deepEqual(r.total, c.total);
+  for (const k of ["antes", "despues"]) assert.equal(r.grupos.reduce((s, g) => s + g[k].si, 0), c.total[k].si); assert.ok(r.grupos.length > 1);
   e.fuentes[1].sinOpciones = { h_tratamiento: ["filtra"] }; assert.equal(comparar(e, ordenar(e), "base", "cierre").nivel, "reservas");
   e.fuentes[2].preguntas.h_tratamiento = "distinta"; assert.equal(comparar(e, ordenar(e), "base", "cierre").nivel, "no");
 });

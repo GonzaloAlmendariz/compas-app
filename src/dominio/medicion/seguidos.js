@@ -1,7 +1,7 @@
 // Los mismos casos en dos mediciones: qué cambió en cada uno y cuánto de la diferencia viene de que los casos no son los mismos. Funciones puras.
 import { contar, deMedicion, gruposDe } from "./indicador.js";
 import { elegido, faltaEn } from "./estandar.js";
-import { aporta, papel, valorDe } from "./evaluar.js";
+import { aportaRegistro, papel, valorDe } from "./evaluar.js";
 
 export const PASOS = { ambas: "Cumple en ambas", pasa: "Pasa a cumplir", deja: "Deja de cumplir", ninguna: "No cumple en ninguna", sube: "Aumenta", igual: "Sin cambio", baja: "Disminuye", falta: "Falta un dato", fuera: "Fuera de la base en alguna" };
 const CASILLAS = { porcentaje: ["ambas", "pasa", "deja", "ninguna", "falta", "fuera"], promedio: ["sube", "igual", "baja", "falta", "fuera"] };
@@ -23,7 +23,7 @@ function paso(e, x, y, i) {
 export function seguidos(e, orden, a, b) {
   const i = elegido(e);
   if (!i || faltaEn(e, i)) return null;
-  const de = (m) => new Map(deMedicion(orden, m).filter((r) => !r.apartado && r.codigo && aporta(e, r.fuente, i)).map((r) => [r.codigo, r]));
+  const de = (m) => new Map(deMedicion(orden, m).filter((r) => !r.apartado && r.codigo && aportaRegistro(e, r, i)).map((r) => [r.codigo, r]));
   const x = de(a), y = de(b), casos = [...x.keys()].filter((c) => y.has(c)).sort();
   if (!casos.length) return null;
   const casillas = CASILLAS[i.tipo] ?? [], cada = casillas.length ? casos.map((c) => ({ codigo: c, grupo: y.get(c).grupo, paso: paso(e, x.get(c), y.get(c), i) })) : [];

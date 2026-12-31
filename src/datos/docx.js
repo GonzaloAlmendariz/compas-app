@@ -149,7 +149,7 @@ export function filasDeFuentes(M) {
 }
 const fuentesDe = (m) => {
   const filas = filasDeFuentes(m), fuerte = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
-  return tabla([3138, 1300, 1040, 1040, 1040, 1040, 1040], filas.map((f, i) => (m.fuentes.length > 1 && i === filas.length - 1 ? f.map(fuerte) : f)), { cabeza: 1 })
+  return tabla([3138, 1300, 1040, 1040, 1040, 1040, 1040], filas.map((f, i) => (m.fuentes.length > 1 && i === filas.length - 1 ? f.map(fuerte) : f)), { cabeza: 1 }) + (m.uniones ? p(r(m.uniones, { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "")
     + (m.porRecibir.length ? h2("Fuentes por recibir") + tabla([3738, 1900, 2000, 2000], [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])], { cabeza: 1 }) : "");
 };
 
