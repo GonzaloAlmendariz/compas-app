@@ -61,12 +61,13 @@ export function fichaDesdeXlsform(bytes, base) {
       ids.push(s.id);
       secciones.push(s);
     }
-    const c = { id: p.name, columna: p.name, texto: rotulo(p), peso: 1, critico: false };
+    const pista = p.hint || Object.entries(p).find(([k, v]) => k.startsWith("hint") && v)?.[1] || "", u = numerica ? /^(.*?)\s*(?<![^.\s])En ((?!el |la |los |las |un |una )\S+(?: \S+)?)\.?$/.exec(pista) : null, ayuda = limpio(u ? u[1] : pista); // "En metros", al final, es la unidad
+    const c = { id: p.name, columna: p.name, texto: rotulo(p), ...(ayuda && { ayuda }), peso: 1, critico: false };
     if (unaOpcion) s.criterios.push({ ...c, clase: "opciones", opciones: proponerPuntos(listas[p.lista]) });
     else {
       const lim = [...(p.constraint ?? "").matchAll(/\.\s*(>=|<=)\s*(\d+(?:\.\d+)?)/g)];
       const minimo = Number(lim.find((m) => m[1] === ">=")?.[2] ?? 0), maximo = Number(lim.find((m) => m[1] === "<=")?.[2] ?? 100);
-      s.criterios.push({ ...c, clase: "numero", minimo, maximo, unidad: "", tramos: [{ desde: minimo, puntos: 0 }, { desde: (minimo + maximo) / 2, puntos: 100 }] });
+      s.criterios.push({ ...c, clase: "numero", minimo, maximo, unidad: u?.[2] ?? "", tramos: [{ desde: minimo, puntos: 0 }, { desde: (minimo + maximo) / 2, puntos: 100 }] });
     }
   }
   if (!secciones.length) throw new Error("El formulario no tiene preguntas de una opción ni numéricas para evaluar");

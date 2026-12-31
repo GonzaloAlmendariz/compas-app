@@ -184,6 +184,7 @@ function EditorCriterio({ ficha, s, c, errores, cerrar }) {
       <div className="formulario">
         {errores.length > 0 && <ul className="errores-ficha">{errores.map((e) => <li key={e.texto}>{e.texto}</li>)}</ul>}
         <Campo rotulo="Pregunta"><textarea rows={2} value={c.texto} onChange={(e) => ed((x) => { x.texto = e.target.value; })} /></Campo>
+        <Campo rotulo="Ayuda para quien evalúa" nota="Va en el formulario de Kobo, en la ficha para llenar a mano y en el manual."><textarea rows={2} value={c.ayuda ?? ""} onChange={(e) => ed((x) => { if (e.target.value) x.ayuda = e.target.value; else delete x.ayuda; })} /></Campo>
         <Campo rotulo="Columna en el archivo de Kobo"><input type="text" spellCheck="false" value={c.columna} onChange={(e) => ed((x) => { x.columna = e.target.value.trim(); })} /></Campo>
         <div className="dos"><Campo rotulo="Peso frente a los demás criterios" nota="Con 0, el criterio solo alerta."><CampoNumero valor={c.peso} alCambiar={(n) => ed((x) => { x.peso = n; })} /></Campo>
           <Campo rotulo="Respuesta"><select value={c.clase} onChange={(e) => ed((x) => {

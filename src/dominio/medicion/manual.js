@@ -23,7 +23,8 @@ export function comoSeRegistra(q, padron = 0) {
   return "";
 }
 
-/** @returns null si ningún indicador está completo */
+/** Lo que comparten el manual de un estudio y el de una ficha: { estudio, tipo, apartados: [{ titulo, texto o lista }], control, secciones, comprobaciones, sinAyuda }.
+    @returns null si ningún indicador está completo */
 export function manualDeAplicacion(e) {
   if (!completos(e).length) return null;
   const c = cuestionario(e), orden = bloques(e, enFormulario(e).filter((v) => v.clase !== "calculada" && !v.resume)).flatMap((b) => b.variables), id = identificacion(e), n = e.padron.length, grupos = new Set(e.padron.map((x) => limpio(x.grupo)).filter(Boolean)).size;
@@ -31,9 +32,7 @@ export function manualDeAplicacion(e) {
   const secciones = c.bloques.filter((b) => b.preguntas.length).map((b) => ({ nombre: b.seccion || (b.preguntas.every((q) => q.clase === "codigo") ? "Identificación" : ""), cuando: b.cuando, preguntas: b.preguntas.map((q) => { const v = orden[q.n - 1]; return { n: q.n, texto: q.texto, cuando: q.cuando, ayuda: q.ayuda, registro: [comoSeRegistra(q, n), ...deRepetidas(q)].filter(Boolean).join(" "), uso: v === id ? "Identificación" : usoDe(e, v) }; }) }));
   const t = e.informe?.textos ?? {}, preguntas = secciones.flatMap((s) => s.preguntas), hayCondicion = secciones.some((s) => s.cuando || s.preguntas.some((q) => q.cuando));
   return {
-    estudio: e.nombre, autor: e.revisor || "", tipo: "Manual de aplicación", ejemplo: Boolean(e.ejemplo), aspecto: e.informe?.aspecto ?? {}, textos: Object.fromEntries(TEXTOS_MANUAL.map((x) => [x.id, limpioLargo(t[x.id])])),
-    identificacion: [`Cada ${e.uno} se identifica con su código: ${formatoCodigo(id)}.`, ...(n ? [`La lista de casos previstos tiene ${n} ${n === 1 ? e.uno : e.varios}${grupos > 1 ? ` en ${grupos} grupos` : ""}. Un código que no está en ella queda por revisar.`] : []), "Un código mal escrito separa los datos de un mismo caso. Compruébalo antes de terminar."],
-    generales: [...GENERALES, ...(hayCondicion ? ["Algunas preguntas solo se hacen según una respuesta anterior. En el teléfono aparecen solas. En papel, sigue la indicación de cada una."] : [])],
+    estudio: e.nombre, autor: e.revisor || "", tipo: "Manual de aplicación", ejemplo: Boolean(e.ejemplo), aspecto: e.informe?.aspecto ?? {}, apartados: [{ titulo: TEXTOS_MANUAL[0].nombre, texto: limpioLargo(t.consentimiento) }, { titulo: "Identificación del caso", lista: [`Cada ${e.uno} se identifica con su código: ${formatoCodigo(id)}.`, ...(n ? [`La lista de casos previstos tiene ${n} ${n === 1 ? e.uno : e.varios}${grupos > 1 ? ` en ${grupos} grupos` : ""}. Un código que no está en ella queda por revisar.`] : []), "Un código mal escrito separa los datos de un mismo caso. Compruébalo antes de terminar."] }, { titulo: "Indicaciones generales", lista: [...GENERALES, ...(hayCondicion ? ["Algunas preguntas solo se hacen según una respuesta anterior. En el teléfono aparecen solas. En papel, sigue la indicación de cada una."] : [])] }, { titulo: TEXTOS_MANUAL[1].nombre, texto: limpioLargo(t.campo) }],
     control: [...c.inicio.map((x) => [x, "Al inicio"]), ...c.final.map((x) => [x, "Al final"])].map(([x, momento]) => ({ texto: x.texto, momento, ayuda: x.ayuda })), secciones, comprobaciones: c.comprobaciones,
     sinAyuda: preguntas.filter((q) => !q.ayuda && q.uso !== "Identificación").map((q) => q.n),
   };

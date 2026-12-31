@@ -77,6 +77,7 @@ const TODAS = [
   "#informes",
   "#informes >> text=Presentación",
   "#informes >> .segmentado >> text=Página",
+  "#informes >> .segmentado >> text=Manual",
   "#resultados >> text=Descargar resultados",
   "#resultados >> tbody .fila__nombre",
   "#resultados >> text=Fermín Queñua Capulí >> .historia summary",

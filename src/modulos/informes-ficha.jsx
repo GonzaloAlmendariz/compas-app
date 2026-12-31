@@ -20,6 +20,7 @@ import { Boton, Campo, Encabezado, Vacio } from "../ui/piezas.jsx";
 import { Segmentado } from "../ui/segmentado.jsx";
 import { bajar } from "./descargas.jsx";
 import { Aspecto } from "./medicion/aspecto.jsx";
+import { ManualDeFicha } from "./medicion/manual.jsx";
 import { Figura, Lista, paginaDe, Tabla, Texto } from "./medicion/impreso.jsx";
 import { Laminas, tonos } from "./medicion/vista-informe.jsx";
 import { FiltroPeriodo, usePeriodo } from "./periodo.jsx";
@@ -66,7 +67,7 @@ const Hoja = memo(function Hoja({ m, hoy }) {
 
 const poner = (campo, x) => cambiar((t) => ({ informeFicha: { ...t.informeFicha, [campo]: { ...t.informeFicha?.[campo], ...x } } }));
 export function InformesFicha({ calculo, ir }) {
-  const { trabajo: { ficha, archivo, informeFicha } } = useEstado(), { periodos, visto, nombre: nombrePeriodo, filtros } = usePeriodo(calculo), [cual, elegir] = useSesion("informes.ficha", "word"), a = ARCHIVOS[cual], hoy = hoyIso(), hoja = useRef(null), { textos = {}, aspecto = {} } = informeFicha ?? {};
+  const { trabajo: { ficha, archivo, informeFicha } } = useEstado(), { periodos, visto, nombre: nombrePeriodo, filtros } = usePeriodo(calculo), [cual, elegir] = useSesion("informes.ficha", "word"), a = ARCHIVOS[cual] ?? ARCHIVOS.word, hoy = hoyIso(), hoja = useRef(null), { textos = {}, aspecto = {} } = informeFicha ?? {};
   const lista = useMemo(() => filtrarLista(calculo.productores, filtros), [calculo, visto, filtros.region, filtros.tipo, filtros.resultado, filtros.texto]), puestos = filtrosEnTexto(filtros, ficha), quitarFiltros = () => filtrar({ texto: "", region: "", tipo: "", resultado: "", periodo: "" });
   // El periodo anterior con evaluaciones. Con un filtro por resultado o por nombre no se compara: elegiría a quienes comparar por su resultado de hoy
   const antes = useMemo(() => { const i = periodos.findIndex((p) => p.id === visto), q = i > 0 && !filtros.resultado && !filtros.texto ? periodos.slice(0, i).findLast((p) => calculo.productores.some((x) => x.periodo === p.id)) : null; return q ? { nombre: q.nombre, lista: filtrarLista(calculo.productores, { ...filtros, periodo: q.id }) } : null; }, [calculo, periodos, visto, filtros.region, filtros.tipo, filtros.resultado, filtros.texto]);
@@ -77,11 +78,12 @@ export function InformesFicha({ calculo, ir }) {
   const personales = useMemo(() => personalesEnFicha(escritos ?? {}, calculo.productores), [escritos, calculo]);
   const enElPeriodo = calculo.productores.filter((p) => enPeriodo(p, visto)).length;
   const faltan = TEXTOS_FICHA.filter((t) => a.textos.includes(t.id) && !textos[t.id]?.trim()).map((t) => t.nombre.toLowerCase());
-  if (!m) return <div className="vista"><Encabezado titulo="Informes" /><Vacio titulo={calculo.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados."}>{calculo.productores.length ? <Boton onClick={quitarFiltros}>Quitar filtros</Boton> : <Boton onClick={() => ir("archivo")}>Cargar registros</Boton>}</Vacio></div>;
+  const cabeza = <><Encabezado titulo="Informes" /><Segmentado rotulo="Informe" opciones={[...Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre })), { id: "manual", nombre: "Manual" }]} valor={cual} alElegir={elegir} /></>;
+  if (cual === "manual") return <div className="vista">{cabeza}<ManualDeFicha ficha={ficha} informe={informeFicha} poner={poner} ir={ir} /></div>;
+  if (!m) return <div className="vista">{cabeza}<Vacio titulo={calculo.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados."}>{calculo.productores.length ? <Boton onClick={quitarFiltros}>Quitar filtros</Boton> : <Boton onClick={() => ir("archivo")}>Cargar registros</Boton>}</Vacio></div>;
   return (
     <div className="vista">
-      <Encabezado titulo="Informes" />
-      <Segmentado rotulo="Informe" opciones={Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre }))} valor={cual} alElegir={elegir} />
+      {cabeza}
       <div className="dos-columnas informes">
         <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
           {cual === "word" ? <div className="impreso-marco" ref={hoja}><Hoja m={previa} hoy={hoy} /></div> : cual === "lectura" ? <iframe className="informes__pagina" title="Página de resultados" sandbox="allow-scripts" srcDoc={escribirLecturaFicha(previa, hoy)} /> : <Laminas m={previa} hoy={hoy} de={laminasDelConsolidado} />}</section>

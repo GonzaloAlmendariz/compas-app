@@ -10,8 +10,19 @@ const grado = (na) => [
   { valor: "no", rotulo: "No", puntos: 0 },
   ...(na ? [NA] : []),
 ];
-const op = (columna, texto, peso, opciones, critico = false) => ({ id: columna, columna, texto, peso, critico, clase: "opciones", opciones });
-const num = (columna, texto, peso, minimo, maximo, unidad, tramos) => ({ id: columna, columna, texto, peso, critico: false, clase: "numero", minimo, maximo, unidad, tramos: tramos.map(([desde, puntos]) => ({ desde, puntos })) });
+const op = (columna, texto, peso, opciones, critico = false) => ({ id: columna, columna, texto, ...(AYUDAS[columna] && { ayuda: AYUDAS[columna] }), peso, critico, clase: "opciones", opciones });
+const num = (columna, texto, peso, minimo, maximo, unidad, tramos) => ({ id: columna, columna, texto, ...(AYUDAS[columna] && { ayuda: AYUDAS[columna] }), peso, critico: false, clase: "numero", minimo, maximo, unidad, tramos: tramos.map(([desde, puntos]) => ({ desde, puntos })) });
+
+/** Cómo se comprueba cada criterio. Los demás quedan sin ayuda, y el manual lo dice. */
+const AYUDAS = {
+  g_cuaderno: "Pide ver el cuaderno y revisa las fechas del último mes.",
+  g_croquis: "El croquis debe mostrar las áreas que se ven en la visita.",
+  g_reuniones: "Compara con la lista de asistencia.",
+  g_acuerdo: "Pide ver el documento firmado.",
+  g_acceso: 'Registra "No" si quedó algún área sin visitar.',
+  a_abono: "Pregunta qué usó en la última siembra y pide ver el lugar donde lo guarda.",
+  a_franja: "Mide desde el borde del cultivo hasta el lindero más cercano.",
+};
 
 export const FICHA_EJEMPLO = {
   nombre: "Ficha de ejemplo",

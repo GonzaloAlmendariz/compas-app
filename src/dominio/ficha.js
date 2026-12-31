@@ -6,7 +6,7 @@
 //   catalogos: { region: [{ valor, rotulo }], tipo: [{ valor, rotulo }] }
 //   partes:    [{ id, nombre, peso }]                               los pesos suman 100
 //   secciones: [{ id, parte, nombre, peso, tipos: [], criterios }]  suman 100 en cada parte y tipo; tipos vacío = todos
-//   criterio:  { id, columna, texto, peso, critico, clase: "opciones", opciones: [{ valor, rotulo, puntos, noAplica, falla }] }
+//   criterio:  { id, columna, texto, ayuda, peso, critico, clase: "opciones", opciones: [{ valor, rotulo, puntos, noAplica, falla }] }
 //              { id, columna, texto, peso, critico, clase: "numero", minimo, maximo, unidad, tramos: [{ desde, puntos, falla }] }
 //   niveles:   [{ id, nombre, desde }]                              de mayor a menor; el último empieza en 0
 // }
@@ -122,3 +122,7 @@ export function validarFicha(ficha) {
 export const pareceFicha = (x) =>
   Boolean(x && typeof x === "object" && Array.isArray(x.partes) && Array.isArray(x.secciones) && Array.isArray(x.niveles) && x.campos && x.catalogos
     && x.secciones.every((s) => s && Array.isArray(s.criterios)));
+
+const CONTINUA = /^(m|m²|m2|km|cm|ha|kg|g|t|l|lt|litros|metros|kilos|hectareas|%|horas|soles)$/;
+/** Si un criterio con número admite decimales: por su unidad o por sus límites. */
+export const conDecimales = (c) => CONTINUA.test(clave(c.unidad)) || [c.minimo, c.maximo, ...c.tramos.map((t) => t.desde)].some((n) => !Number.isInteger(n));
