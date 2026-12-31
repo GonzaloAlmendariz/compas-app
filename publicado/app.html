@@ -1267,26 +1267,26 @@ p > .boton--enlace { min-height: 24px; }
       };
       var assign = Object.assign;
       var emptyObject = {};
-      function Component(props, context, updater) {
+      function Component2(props, context, updater) {
         this.props = props;
         this.context = context;
         this.refs = emptyObject;
         this.updater = updater || ReactNoopUpdateQueue;
       }
-      Component.prototype.isReactComponent = {};
-      Component.prototype.setState = function(partialState, callback) {
+      Component2.prototype.isReactComponent = {};
+      Component2.prototype.setState = function(partialState, callback) {
         if ("object" !== typeof partialState && "function" !== typeof partialState && null != partialState)
           throw Error(
             "takes an object of state variables to update or a function which returns an object of state variables."
           );
         this.updater.enqueueSetState(this, partialState, callback, "setState");
       };
-      Component.prototype.forceUpdate = function(callback) {
+      Component2.prototype.forceUpdate = function(callback) {
         this.updater.enqueueForceUpdate(this, callback, "forceUpdate");
       };
       function ComponentDummy() {
       }
-      ComponentDummy.prototype = Component.prototype;
+      ComponentDummy.prototype = Component2.prototype;
       function PureComponent(props, context, updater) {
         this.props = props;
         this.context = context;
@@ -1295,7 +1295,7 @@ p > .boton--enlace { min-height: 24px; }
       }
       var pureComponentPrototype = PureComponent.prototype = new ComponentDummy();
       pureComponentPrototype.constructor = PureComponent;
-      assign(pureComponentPrototype, Component.prototype);
+      assign(pureComponentPrototype, Component2.prototype);
       pureComponentPrototype.isPureReactComponent = true;
       var isArrayImpl = Array.isArray;
       function noop() {
@@ -1520,7 +1520,7 @@ p > .boton--enlace { min-height: 24px; }
       };
       exports.Activity = REACT_ACTIVITY_TYPE;
       exports.Children = Children;
-      exports.Component = Component;
+      exports.Component = Component2;
       exports.Fragment = REACT_FRAGMENT_TYPE;
       exports.Profiler = REACT_PROFILER_TYPE;
       exports.PureComponent = PureComponent;
@@ -3889,9 +3889,9 @@ p > .boton--enlace { min-height: 24px; }
       function createFiberImplClass(tag, pendingProps, key, mode) {
         return new FiberNode(tag, pendingProps, key, mode);
       }
-      function shouldConstruct(Component) {
-        Component = Component.prototype;
-        return !(!Component || !Component.isReactComponent);
+      function shouldConstruct(Component2) {
+        Component2 = Component2.prototype;
+        return !(!Component2 || !Component2.isReactComponent);
       }
       function createWorkInProgress(current, pendingProps) {
         var workInProgress2 = current.alternate;
@@ -5321,7 +5321,7 @@ p > .boton--enlace { min-height: 24px; }
           if (!objectIs(nextDeps[i2], prevDeps[i2])) return false;
         return true;
       }
-      function renderWithHooks(current, workInProgress2, Component, props, secondArg, nextRenderLanes) {
+      function renderWithHooks(current, workInProgress2, Component2, props, secondArg, nextRenderLanes) {
         renderLanes = nextRenderLanes;
         currentlyRenderingFiber = workInProgress2;
         workInProgress2.memoizedState = null;
@@ -5329,11 +5329,11 @@ p > .boton--enlace { min-height: 24px; }
         workInProgress2.lanes = 0;
         ReactSharedInternals.H = null === current || null === current.memoizedState ? HooksDispatcherOnMount : HooksDispatcherOnUpdate;
         shouldDoubleInvokeUserFnsInHooksDEV = false;
-        nextRenderLanes = Component(props, secondArg);
+        nextRenderLanes = Component2(props, secondArg);
         shouldDoubleInvokeUserFnsInHooksDEV = false;
         didScheduleRenderPhaseUpdateDuringThisPass && (nextRenderLanes = renderWithHooksAgain(
           workInProgress2,
-          Component,
+          Component2,
           props,
           secondArg
         ));
@@ -5351,7 +5351,7 @@ p > .boton--enlace { min-height: 24px; }
         if (didRenderTooFewHooks) throw Error(formatProdErrorMessage(300));
         null === current || didReceiveUpdate || (current = current.dependencies, null !== current && checkIfContextChanged(current) && (didReceiveUpdate = true));
       }
-      function renderWithHooksAgain(workInProgress2, Component, props, secondArg) {
+      function renderWithHooksAgain(workInProgress2, Component2, props, secondArg) {
         currentlyRenderingFiber = workInProgress2;
         var numberOfReRenders = 0;
         do {
@@ -5369,7 +5369,7 @@ p > .boton--enlace { min-height: 24px; }
             null != children.memoCache && (children.memoCache.index = 0);
           }
           ReactSharedInternals.H = HooksDispatcherOnRerender;
-          children = Component(props, secondArg);
+          children = Component2(props, secondArg);
         } while (didScheduleRenderPhaseUpdateDuringThisPass);
         return children;
       }
@@ -6568,17 +6568,17 @@ p > .boton--enlace { min-height: 24px; }
         "function" === typeof instance.UNSAFE_componentWillReceiveProps && instance.UNSAFE_componentWillReceiveProps(newProps, nextContext);
         instance.state !== workInProgress2 && classComponentUpdater.enqueueReplaceState(instance, instance.state, null);
       }
-      function resolveClassComponentProps(Component, baseProps) {
+      function resolveClassComponentProps(Component2, baseProps) {
         var newProps = baseProps;
         if ("ref" in baseProps) {
           newProps = {};
           for (var propName in baseProps)
             "ref" !== propName && (newProps[propName] = baseProps[propName]);
         }
-        if (Component = Component.defaultProps) {
+        if (Component2 = Component2.defaultProps) {
           newProps === baseProps && (newProps = assign({}, newProps));
-          for (var propName$77 in Component)
-            void 0 === newProps[propName$77] && (newProps[propName$77] = Component[propName$77]);
+          for (var propName$77 in Component2)
+            void 0 === newProps[propName$77] && (newProps[propName$77] = Component2[propName$77]);
         }
         return newProps;
       }
@@ -6729,8 +6729,8 @@ p > .boton--enlace { min-height: 24px; }
           renderLanes2
         );
       }
-      function updateForwardRef(current, workInProgress2, Component, nextProps, renderLanes2) {
-        Component = Component.render;
+      function updateForwardRef(current, workInProgress2, Component2, nextProps, renderLanes2) {
+        Component2 = Component2.render;
         var ref = workInProgress2.ref;
         if ("ref" in nextProps) {
           var propsWithoutRef = {};
@@ -6741,7 +6741,7 @@ p > .boton--enlace { min-height: 24px; }
         nextProps = renderWithHooks(
           current,
           workInProgress2,
-          Component,
+          Component2,
           propsWithoutRef,
           ref,
           renderLanes2
@@ -6754,10 +6754,10 @@ p > .boton--enlace { min-height: 24px; }
         reconcileChildren(current, workInProgress2, nextProps, renderLanes2);
         return workInProgress2.child;
       }
-      function updateMemoComponent(current, workInProgress2, Component, nextProps, renderLanes2) {
+      function updateMemoComponent(current, workInProgress2, Component2, nextProps, renderLanes2) {
         if (null === current) {
-          var type = Component.type;
-          if ("function" === typeof type && !shouldConstruct(type) && void 0 === type.defaultProps && null === Component.compare)
+          var type = Component2.type;
+          if ("function" === typeof type && !shouldConstruct(type) && void 0 === type.defaultProps && null === Component2.compare)
             return workInProgress2.tag = 15, workInProgress2.type = type, updateSimpleMemoComponent(
               current,
               workInProgress2,
@@ -6766,7 +6766,7 @@ p > .boton--enlace { min-height: 24px; }
               renderLanes2
             );
           current = createFiberFromTypeAndProps(
-            Component.type,
+            Component2.type,
             null,
             nextProps,
             workInProgress2,
@@ -6780,9 +6780,9 @@ p > .boton--enlace { min-height: 24px; }
         type = current.child;
         if (!checkScheduledUpdateOrContext(current, renderLanes2)) {
           var prevProps = type.memoizedProps;
-          Component = Component.compare;
-          Component = null !== Component ? Component : shallowEqual;
-          if (Component(prevProps, nextProps) && current.ref === workInProgress2.ref)
+          Component2 = Component2.compare;
+          Component2 = null !== Component2 ? Component2 : shallowEqual;
+          if (Component2(prevProps, nextProps) && current.ref === workInProgress2.ref)
             return bailoutOnAlreadyFinishedWork(current, workInProgress2, renderLanes2);
         }
         workInProgress2.flags |= 1;
@@ -6791,7 +6791,7 @@ p > .boton--enlace { min-height: 24px; }
         current.return = workInProgress2;
         return workInProgress2.child = current;
       }
-      function updateSimpleMemoComponent(current, workInProgress2, Component, nextProps, renderLanes2) {
+      function updateSimpleMemoComponent(current, workInProgress2, Component2, nextProps, renderLanes2) {
         if (null !== current) {
           var prevProps = current.memoizedProps;
           if (shallowEqual(prevProps, nextProps) && current.ref === workInProgress2.ref)
@@ -6803,7 +6803,7 @@ p > .boton--enlace { min-height: 24px; }
         return updateFunctionComponent(
           current,
           workInProgress2,
-          Component,
+          Component2,
           nextProps,
           renderLanes2
         );
@@ -6965,12 +6965,12 @@ p > .boton--enlace { min-height: 24px; }
             workInProgress2.flags |= 4194816;
         }
       }
-      function updateFunctionComponent(current, workInProgress2, Component, nextProps, renderLanes2) {
+      function updateFunctionComponent(current, workInProgress2, Component2, nextProps, renderLanes2) {
         prepareToReadContext(workInProgress2);
-        Component = renderWithHooks(
+        Component2 = renderWithHooks(
           current,
           workInProgress2,
-          Component,
+          Component2,
           nextProps,
           void 0,
           renderLanes2
@@ -6980,33 +6980,33 @@ p > .boton--enlace { min-height: 24px; }
           return bailoutHooks(current, workInProgress2, renderLanes2), bailoutOnAlreadyFinishedWork(current, workInProgress2, renderLanes2);
         isHydrating && nextProps && pushMaterializedTreeId(workInProgress2);
         workInProgress2.flags |= 1;
-        reconcileChildren(current, workInProgress2, Component, renderLanes2);
+        reconcileChildren(current, workInProgress2, Component2, renderLanes2);
         return workInProgress2.child;
       }
-      function replayFunctionComponent(current, workInProgress2, nextProps, Component, secondArg, renderLanes2) {
+      function replayFunctionComponent(current, workInProgress2, nextProps, Component2, secondArg, renderLanes2) {
         prepareToReadContext(workInProgress2);
         workInProgress2.updateQueue = null;
         nextProps = renderWithHooksAgain(
           workInProgress2,
-          Component,
+          Component2,
           nextProps,
           secondArg
         );
         finishRenderingHooks(current);
-        Component = checkDidRenderIdHook();
+        Component2 = checkDidRenderIdHook();
         if (null !== current && !didReceiveUpdate)
           return bailoutHooks(current, workInProgress2, renderLanes2), bailoutOnAlreadyFinishedWork(current, workInProgress2, renderLanes2);
-        isHydrating && Component && pushMaterializedTreeId(workInProgress2);
+        isHydrating && Component2 && pushMaterializedTreeId(workInProgress2);
         workInProgress2.flags |= 1;
         reconcileChildren(current, workInProgress2, nextProps, renderLanes2);
         return workInProgress2.child;
       }
-      function updateClassComponent(current, workInProgress2, Component, nextProps, renderLanes2) {
+      function updateClassComponent(current, workInProgress2, Component2, nextProps, renderLanes2) {
         prepareToReadContext(workInProgress2);
         if (null === workInProgress2.stateNode) {
-          var context = emptyContextObject, contextType = Component.contextType;
+          var context = emptyContextObject, contextType = Component2.contextType;
           "object" === typeof contextType && null !== contextType && (context = readContext(contextType));
-          context = new Component(nextProps, context);
+          context = new Component2(nextProps, context);
           workInProgress2.memoizedState = null !== context.state && void 0 !== context.state ? context.state : null;
           context.updater = classComponentUpdater;
           workInProgress2.stateNode = context;
@@ -7016,27 +7016,27 @@ p > .boton--enlace { min-height: 24px; }
           context.state = workInProgress2.memoizedState;
           context.refs = {};
           initializeUpdateQueue(workInProgress2);
-          contextType = Component.contextType;
+          contextType = Component2.contextType;
           context.context = "object" === typeof contextType && null !== contextType ? readContext(contextType) : emptyContextObject;
           context.state = workInProgress2.memoizedState;
-          contextType = Component.getDerivedStateFromProps;
+          contextType = Component2.getDerivedStateFromProps;
           "function" === typeof contextType && (applyDerivedStateFromProps(
             workInProgress2,
-            Component,
+            Component2,
             contextType,
             nextProps
           ), context.state = workInProgress2.memoizedState);
-          "function" === typeof Component.getDerivedStateFromProps || "function" === typeof context.getSnapshotBeforeUpdate || "function" !== typeof context.UNSAFE_componentWillMount && "function" !== typeof context.componentWillMount || (contextType = context.state, "function" === typeof context.componentWillMount && context.componentWillMount(), "function" === typeof context.UNSAFE_componentWillMount && context.UNSAFE_componentWillMount(), contextType !== context.state && classComponentUpdater.enqueueReplaceState(context, context.state, null), processUpdateQueue(workInProgress2, nextProps, context, renderLanes2), suspendIfUpdateReadFromEntangledAsyncAction(), context.state = workInProgress2.memoizedState);
+          "function" === typeof Component2.getDerivedStateFromProps || "function" === typeof context.getSnapshotBeforeUpdate || "function" !== typeof context.UNSAFE_componentWillMount && "function" !== typeof context.componentWillMount || (contextType = context.state, "function" === typeof context.componentWillMount && context.componentWillMount(), "function" === typeof context.UNSAFE_componentWillMount && context.UNSAFE_componentWillMount(), contextType !== context.state && classComponentUpdater.enqueueReplaceState(context, context.state, null), processUpdateQueue(workInProgress2, nextProps, context, renderLanes2), suspendIfUpdateReadFromEntangledAsyncAction(), context.state = workInProgress2.memoizedState);
           "function" === typeof context.componentDidMount && (workInProgress2.flags |= 4194308);
           nextProps = true;
         } else if (null === current) {
           context = workInProgress2.stateNode;
-          var unresolvedOldProps = workInProgress2.memoizedProps, oldProps = resolveClassComponentProps(Component, unresolvedOldProps);
+          var unresolvedOldProps = workInProgress2.memoizedProps, oldProps = resolveClassComponentProps(Component2, unresolvedOldProps);
           context.props = oldProps;
-          var oldContext = context.context, contextType$jscomp$0 = Component.contextType;
+          var oldContext = context.context, contextType$jscomp$0 = Component2.contextType;
           contextType = emptyContextObject;
           "object" === typeof contextType$jscomp$0 && null !== contextType$jscomp$0 && (contextType = readContext(contextType$jscomp$0));
-          var getDerivedStateFromProps = Component.getDerivedStateFromProps;
+          var getDerivedStateFromProps = Component2.getDerivedStateFromProps;
           contextType$jscomp$0 = "function" === typeof getDerivedStateFromProps || "function" === typeof context.getSnapshotBeforeUpdate;
           unresolvedOldProps = workInProgress2.pendingProps !== unresolvedOldProps;
           contextType$jscomp$0 || "function" !== typeof context.UNSAFE_componentWillReceiveProps && "function" !== typeof context.componentWillReceiveProps || (unresolvedOldProps || oldContext !== contextType) && callComponentWillReceiveProps(
@@ -7053,12 +7053,12 @@ p > .boton--enlace { min-height: 24px; }
           oldContext = workInProgress2.memoizedState;
           unresolvedOldProps || oldState !== oldContext || hasForceUpdate ? ("function" === typeof getDerivedStateFromProps && (applyDerivedStateFromProps(
             workInProgress2,
-            Component,
+            Component2,
             getDerivedStateFromProps,
             nextProps
           ), oldContext = workInProgress2.memoizedState), (oldProps = hasForceUpdate || checkShouldComponentUpdate(
             workInProgress2,
-            Component,
+            Component2,
             oldProps,
             nextProps,
             oldState,
@@ -7069,14 +7069,14 @@ p > .boton--enlace { min-height: 24px; }
           context = workInProgress2.stateNode;
           cloneUpdateQueue(current, workInProgress2);
           contextType = workInProgress2.memoizedProps;
-          contextType$jscomp$0 = resolveClassComponentProps(Component, contextType);
+          contextType$jscomp$0 = resolveClassComponentProps(Component2, contextType);
           context.props = contextType$jscomp$0;
           getDerivedStateFromProps = workInProgress2.pendingProps;
           oldState = context.context;
-          oldContext = Component.contextType;
+          oldContext = Component2.contextType;
           oldProps = emptyContextObject;
           "object" === typeof oldContext && null !== oldContext && (oldProps = readContext(oldContext));
-          unresolvedOldProps = Component.getDerivedStateFromProps;
+          unresolvedOldProps = Component2.getDerivedStateFromProps;
           (oldContext = "function" === typeof unresolvedOldProps || "function" === typeof context.getSnapshotBeforeUpdate) || "function" !== typeof context.UNSAFE_componentWillReceiveProps && "function" !== typeof context.componentWillReceiveProps || (contextType !== getDerivedStateFromProps || oldState !== oldProps) && callComponentWillReceiveProps(
             workInProgress2,
             context,
@@ -7091,12 +7091,12 @@ p > .boton--enlace { min-height: 24px; }
           var newState = workInProgress2.memoizedState;
           contextType !== getDerivedStateFromProps || oldState !== newState || hasForceUpdate || null !== current && null !== current.dependencies && checkIfContextChanged(current.dependencies) ? ("function" === typeof unresolvedOldProps && (applyDerivedStateFromProps(
             workInProgress2,
-            Component,
+            Component2,
             unresolvedOldProps,
             nextProps
           ), newState = workInProgress2.memoizedState), (contextType$jscomp$0 = hasForceUpdate || checkShouldComponentUpdate(
             workInProgress2,
-            Component,
+            Component2,
             contextType$jscomp$0,
             nextProps,
             oldState,
@@ -7111,7 +7111,7 @@ p > .boton--enlace { min-height: 24px; }
         context = nextProps;
         markRef(current, workInProgress2);
         nextProps = 0 !== (workInProgress2.flags & 128);
-        context || nextProps ? (context = workInProgress2.stateNode, Component = nextProps && "function" !== typeof Component.getDerivedStateFromError ? null : context.render(), workInProgress2.flags |= 1, null !== current && nextProps ? (workInProgress2.child = reconcileChildFibers(
+        context || nextProps ? (context = workInProgress2.stateNode, Component2 = nextProps && "function" !== typeof Component2.getDerivedStateFromError ? null : context.render(), workInProgress2.flags |= 1, null !== current && nextProps ? (workInProgress2.child = reconcileChildFibers(
           workInProgress2,
           current.child,
           null,
@@ -7119,9 +7119,9 @@ p > .boton--enlace { min-height: 24px; }
         ), workInProgress2.child = reconcileChildFibers(
           workInProgress2,
           null,
-          Component,
+          Component2,
           renderLanes2
-        )) : reconcileChildren(current, workInProgress2, Component, renderLanes2), workInProgress2.memoizedState = context.state, current = workInProgress2.child) : current = bailoutOnAlreadyFinishedWork(
+        )) : reconcileChildren(current, workInProgress2, Component2, renderLanes2), workInProgress2.memoizedState = context.state, current = workInProgress2.child) : current = bailoutOnAlreadyFinishedWork(
           current,
           workInProgress2,
           renderLanes2
@@ -15715,7 +15715,7 @@ p > .boton--enlace { min-height: 24px; }
   // node_modules/lucide-react/dist/esm/createLucideIcon.mjs
   function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
     const iconData = typeof iconDataOrName === "string" ? toLucideIconData(iconDataOrName, iconNode, aliases) : iconDataOrName;
-    const Component = (0, import_react3.forwardRef)(
+    const Component2 = (0, import_react3.forwardRef)(
       ({ className, ...props }, ref) => (0, import_react3.createElement)(Icon, {
         ref,
         icon: iconData,
@@ -15724,9 +15724,9 @@ p > .boton--enlace { min-height: 24px; }
       })
     );
     if (iconData.name) {
-      Component.displayName = toPascalCase(iconData.name);
+      Component2.displayName = toPascalCase(iconData.name);
     }
-    return Component;
+    return Component2;
   }
 
   // node_modules/lucide-react/dist/esm/icons/archive.mjs
@@ -16797,7 +16797,7 @@ p > .boton--enlace { min-height: 24px; }
   var ZoomOut = createLucideIcon(__iconData67);
 
   // src/App.jsx
-  var import_react53 = __toESM(require_react(), 1);
+  var import_react54 = __toESM(require_react(), 1);
 
   // src/navegacion.js
   var CASOS = [{ id: "medicion", nombre: "Línea base y cierre", inicio: "inicio" }, { id: "ficha", nombre: "Evaluación con ficha", inicio: "resultados" }];
@@ -22302,12 +22302,20 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       else if (mapa2.has(i2) && !vars.some((v) => cambio3(i2, v))) repetidos[k] = { ...d, registro: `${f.id}:${mapa2.get(i2)}` };
       else perdidas.push(k);
     }
+    const mantenidos = {};
+    for (const [k, d] of Object.entries(e3.mantenidos ?? {})) {
+      const [regla2, r2, ...x2] = k.split("|"), corte = r2.lastIndexOf(":"), i2 = Number(r2.slice(corte + 1));
+      if (r2.slice(0, corte) !== f.id) mantenidos[k] = d;
+      else if (mapa2.has(i2)) mantenidos[[regla2, `${f.id}:${mapa2.get(i2)}`, ...x2].join("|")] = d;
+      else perdidas.push(k);
+    }
     const propias = (o2) => Object.keys(o2).filter((k) => k.split("|")[1] === f.id).length;
     return {
-      fuentes: e3.fuentes.map((x2) => x2 === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, pesos: nueva.pesos, filas: nueva.filas } : x2),
+      fuentes: e3.fuentes.map((x2) => x2 === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, pesos: nueva.pesos, sinConsentimiento: nueva.sinConsentimiento, filas: nueva.filas } : x2),
       valores: valores2,
       repetidos,
-      resumen: { nuevas: nuevas.length, cambiadas: cambiadas.length, iguales: mapa2.size - cambiadas.length, retiradas: retiradas.length, conservadas: propias(valores2) + Object.values(repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length, perdidas: perdidas.length, codigosRetirados: retiradas.map((i2) => codigo2(f.filas[i2])).filter(Boolean) }
+      mantenidos,
+      resumen: { nuevas: nuevas.length, cambiadas: cambiadas.length, iguales: mapa2.size - cambiadas.length, retiradas: retiradas.length, conservadas: propias(valores2) + Object.values(repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length + Object.keys(mantenidos).filter((k) => k.split("|")[1].startsWith(`${f.id}:`)).length, perdidas: perdidas.length, codigosRetirados: retiradas.map((i2) => codigo2(f.filas[i2])).filter(Boolean) }
     };
   }
 
@@ -22450,8 +22458,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return { ...r2, fuentes: r2.fuentes.map((x2) => x2.id === f.id ? { ...x2, transcripcion: sin2(f.transcripcion ?? []) } : x2) };
   }
   function cambiar2(e3, f, nueva) {
-    const { fuentes, valores: valores2, repetidos } = actualizarFuente(e3, f, nueva);
-    return { fuentes, valores: valores2, repetidos };
+    const { fuentes, valores: valores2, repetidos, mantenidos } = actualizarFuente(e3, f, nueva);
+    return { fuentes, valores: valores2, repetidos, mantenidos };
   }
   var blancosDe = (e3, f, fila) => preguntasDe(e3).filter((v) => e3.valores[`${v.id}|${f.id}|#${fila}`]?.motivo === EN_BLANCO).map((v) => v.id);
   var documentoDe = (r2) => {
@@ -30787,7 +30795,8 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
     const quitar2 = (f) => cambiarEstudio((x2) => ({
       fuentes: x2.fuentes.filter((y) => y.id !== f.id),
       valores: Object.fromEntries(Object.entries(x2.valores).filter(([k]) => k.split("|")[1] !== f.id)),
-      repetidos: Object.fromEntries(Object.entries(x2.repetidos).filter(([, d]) => !d.registro.startsWith(`${f.id}:`)))
+      repetidos: Object.fromEntries(Object.entries(x2.repetidos).filter(([, d]) => !d.registro.startsWith(`${f.id}:`))),
+      mantenidos: Object.fromEntries(Object.entries(x2.mantenidos ?? {}).filter(([k]) => !k.split("|")[1].startsWith(`${f.id}:`)))
     }), `Fuente retirada: ${f.nombre}${decididas(f) ? `, con ${contar2(decididas(f), "decisión", "decisiones")}` : ""}`);
     const poneF = (id, c, texto4) => cambiarEstudio((x2) => ({ fuentes: x2.fuentes.map((f) => f.id === id ? { ...f, ...c } : f) }), texto4);
     const pend = (f) => porResolver(rev2, f);
@@ -30900,7 +30909,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
       return { f, ...actualizarFuente(e3, f, armarFuente(e3, { ...conIntegrantes(e3, previa), nombre: f.nombre, cargada: hoyIso() })) };
     }, [e3, previa]);
     const actualizar = () => {
-      const { fuentes, valores: valores2, repetidos, f } = reemplazo, cambio3 = { fuentes, valores: valores2, repetidos };
+      const { fuentes, valores: valores2, repetidos, mantenidos, f } = reemplazo, cambio3 = { fuentes, valores: valores2, repetidos, mantenidos };
       cambiarEstudio(cambio3, `"${f.nombre}" actualizada con ${previa.archivo}`);
       terminar();
     };
@@ -31510,7 +31519,13 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
             ] }) }),
             f.celdas.map((x2, j) => {
               const { indicador: i2, vista: w, motivo } = M.columnas[j];
-              return /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("td", { className: "num", "data-r": nombreIndicador(i2), style: x2?.tono == null ? void 0 : { "--tono": `${Math.round(x2.tono * 100)}%` }, "data-tono": x2?.tono == null ? void 0 : "", children: motivo ? /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { className: "apagado", children: motivo }) : /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("button", { type: "button", className: "mapa__celda", "aria-label": `${nombreIndicador(i2)}, ${f.nombre ?? `sin ${cual.nombre.toLowerCase()}`}`, onClick: () => abrir2(i2.id, cual.id, cambio3 ? "comparacion" : m.id), children: [
+              return /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("td", { className: "num", "data-r": nombreIndicador(i2), style: x2?.tono == null ? void 0 : { "--tono": `${Math.round(x2.tono * 100)}%` }, "data-tono": x2?.tono == null ? void 0 : "", children: motivo ? /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("span", { className: "apagado", children: motivo }) : /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("button", { type: "button", className: "mapa__celda", onClick: () => abrir2(i2.id, cual.id, cambio3 ? "comparacion" : m.id), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("span", { className: "oculto", children: [
+                  nombreIndicador(i2),
+                  ", ",
+                  f.nombre ?? `sin ${cual.nombre.toLowerCase()}`,
+                  ": "
+                ] }),
                 texto4(x2, w),
                 /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("small", { children: [
                   base(x2, w),
@@ -33005,16 +33020,62 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
     ] });
   }
 
-  // src/modulos/revision.jsx
+  // src/modulos/resguardo.jsx
   var import_react52 = __toESM(require_react(), 1);
   var import_jsx_runtime56 = __toESM(require_jsx_runtime(), 1);
+  var Resguardo = class extends import_react52.Component {
+    state = { error: null, lleno: false };
+    static getDerivedStateFromError(error) {
+      return { error };
+    }
+    componentDidUpdate(antes) {
+      if (this.state.error && (antes.clave !== this.props.clave || antes.datos !== this.props.datos)) this.setState({ error: null });
+    }
+    render() {
+      const { error } = this.state;
+      if (!error) return this.props.children;
+      const { pila, trabajo } = leerEstado(), e3 = trabajo.estudio, otra = () => this.setState({ error: null }), copia = () => bajar(`estudio-${idDesde(e3.nombre ?? "")}-${hoyIso()}.json`, JSON.stringify({ tipo: TIPO_ESTUDIO, formato: 1, estudio: e3 }), "application/json");
+      const apartar = () => {
+        if (e3.ejemplo || conservarEstudio(e3, e3.semilla, (/* @__PURE__ */ new Date()).toISOString())) {
+          olvidarSesion();
+          cambiar({ estudio: structuredClone(ESTUDIO_EJEMPLO) }, "Estudio de ejemplo abierto");
+          location.hash = "#inicio";
+          otra();
+        } else this.setState({ lleno: true });
+      };
+      return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "vista", role: "alert", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("h1", { children: "No se pudo mostrar esta pantalla" }),
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("p", { children: "El trabajo sigue guardado en este navegador. Antes de continuar, guarda una copia en un archivo." }),
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "botones", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Boton, { icono: Download, tipo: "principal", onClick: copia, children: "Guardar una copia" }),
+          pila.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Boton, { icono: Undo2, onClick: () => {
+            deshacer();
+            otra();
+          }, children: "Deshacer el último cambio" }),
+          !ENCARGO && !this.props.raiz && /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Boton, { icono: House, onClick: () => {
+            location.hash = "#inicio";
+          }, children: "Ir a Inicio" }),
+          !ENCARGO && this.props.raiz && /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Boton, { icono: FolderOpen, onClick: apartar, children: "Abrir el estudio de ejemplo" })
+        ] }),
+        !ENCARGO && this.props.raiz && /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("p", { className: "apagado", children: this.state.lleno ? "No hay espacio en el navegador para conservar el estudio actual, así que no se abrió otro." : "El estudio actual queda en la lista de estudios de Inicio." }),
+        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("details", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("summary", { children: "Detalle técnico" }),
+          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("p", { className: "apagado", children: String(error?.message ?? error) })
+        ] })
+      ] });
+    }
+  };
+
+  // src/modulos/revision.jsx
+  var import_react53 = __toESM(require_react(), 1);
+  var import_jsx_runtime57 = __toESM(require_jsx_runtime(), 1);
   var ordenados = (abiertos) => [...abiertos].sort((a, b) => PROBLEMA[grupoDe(a)].orden - PROBLEMA[grupoDe(b)].orden);
   function Revision({ calculo: calculo2, elemento, ir }) {
     const { trabajo } = useEstado();
     const lista2 = ordenados(calculo2.abiertos);
     const de2 = (e3) => e3 && lista2.find((p2) => p2.productor === e3 || p2.opciones?.some((o2) => o2.uuid === e3))?.id || null;
-    const [actual, elegir] = (0, import_react52.useState)(() => de2(elemento));
-    (0, import_react52.useEffect)(() => {
+    const [actual, elegir] = (0, import_react53.useState)(() => de2(elemento));
+    (0, import_react53.useEffect)(() => {
       if (elemento) elegir(de2(elemento));
     }, [elemento]);
     const i2 = lista2.findIndex((p2) => p2.id === actual);
@@ -33032,40 +33093,40 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
     const grupos = Object.keys(PROBLEMA).map((g) => [g, lista2.filter((p2) => grupoDe(p2) === g)]).filter(([, l]) => l.length);
     const hechas = trabajo.correcciones;
     const confirmadas = calculo2.problemas.filter((p2) => p2.resuelto);
-    return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: cx("vista vista--lista", abierto && "con-panel"), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "vista__principal", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Encabezado, { titulo: "Por revisar" }),
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { className: "desplaza", children: [
-          !lista2.length && /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Vacio, { titulo: calculo2.productores.length ? "No queda ningún dato por revisar." : "Todavía no hay registros cargados." }),
-          grupos.map(([g, l]) => /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("section", { className: "grupo", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("h2", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("div", { className: cx("vista vista--lista", abierto && "con-panel"), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("div", { className: "vista__principal", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Encabezado, { titulo: "Por revisar" }),
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("div", { className: "desplaza", children: [
+          !lista2.length && /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Vacio, { titulo: calculo2.productores.length ? "No queda ningún dato por revisar." : "Todavía no hay registros cargados." }),
+          grupos.map(([g, l]) => /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("section", { className: "grupo", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("h2", { children: [
               PROBLEMA[g].titulo,
               " ",
-              /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "apagado", children: l.length })
+              /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { className: "apagado", children: l.length })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("ul", { className: "lista", children: l.map((p2) => {
+            /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("ul", { className: "lista", children: l.map((p2) => {
               const x2 = persona(p2);
-              return /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("button", { type: "button", className: cx("lista__fila", p2.id === actual && "es-actual"), "aria-current": p2.id === actual || void 0, onClick: () => elegir(p2.id), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("b", { children: [
+              return /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("button", { type: "button", className: cx("lista__fila", p2.id === actual && "es-actual"), "aria-current": p2.id === actual || void 0, onClick: () => elegir(p2.id), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("b", { children: [
                   x2?.nombre || "Sin nombre",
-                  /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { children: x2?.codigo || "Sin código" })
+                  /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { children: x2?.codigo || "Sin código" })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { children: textoProblema(p2) })
+                /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { children: textoProblema(p2) })
               ] }) }, p2.id);
             }) })
           ] }, g)),
-          hechas.length + confirmadas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("details", { className: "grupo historial", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("summary", { children: [
+          hechas.length + confirmadas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("details", { className: "grupo historial", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("summary", { children: [
               "Resueltos ",
-              /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { className: "apagado", children: hechas.length + confirmadas.length })
+              /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { className: "apagado", children: hechas.length + confirmadas.length })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("ul", { className: "lista", children: [
-              hechas.map((c) => /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("li", { className: "lista__fila lista__fila--fija", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("b", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("ul", { className: "lista", children: [
+              hechas.map((c) => /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("li", { className: "lista__fila lista__fila--fija", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("b", { children: [
                   c.nombre || "Sin nombre",
-                  /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { children: fecha(c.fecha) })
+                  /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { children: fecha(c.fecha) })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("span", { children: [
                   c.pregunta,
                   ': de "',
                   c.antes || "vacío",
@@ -33074,15 +33135,15 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
                   '". ',
                   c.motivo
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Boton, { tipo: "enlace", onClick: () => cambiar((t) => ({ correcciones: t.correcciones.filter((k) => k !== c) }), "Corrección retirada"), children: "Retirar" })
+                /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Boton, { tipo: "enlace", onClick: () => cambiar((t) => ({ correcciones: t.correcciones.filter((k) => k !== c) }), "Corrección retirada"), children: "Retirar" })
               ] }, c.uuid + c.columna)),
-              confirmadas.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("li", { className: "lista__fila lista__fila--fija", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("b", { children: [
+              confirmadas.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("li", { className: "lista__fila lista__fila--fija", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("b", { children: [
                   persona(p2)?.nombre,
-                  /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { children: persona(p2)?.codigo })
+                  /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { children: persona(p2)?.codigo })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { children: p2.tipo === "homonimo" ? "Confirmado: son personas distintas" : `Registro elegido: ${fecha(p2.opciones.find((o2) => o2.uuid === p2.usado)?.fecha) || "sin fecha"}` }),
-                /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Boton, { tipo: "enlace", onClick: () => cambiar((t) => {
+                /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { children: p2.tipo === "homonimo" ? "Confirmado: son personas distintas" : `Registro elegido: ${fecha(p2.opciones.find((o2) => o2.uuid === p2.usado)?.fecha) || "sin fecha"}` }),
+                /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Boton, { tipo: "enlace", onClick: () => cambiar((t) => {
                   const d = structuredClone(t.decisiones);
                   if (p2.tipo === "homonimo") delete d.homonimos[p2.par];
                   else delete d.repetidos[p2.decidido];
@@ -33093,16 +33154,16 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
           ] })
         ] })
       ] }),
-      abierto && /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Panel, { id: abierto.id, titulo: persona(abierto)?.nombre || "Sin nombre", detalle: `${i2 + 1} de ${lista2.length}`, alCerrar: cerrar, children: abierto.tipo === "repetido" ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Repetido2, { p: abierto, resolver, ficha: trabajo.ficha }) : abierto.tipo === "homonimo" ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Homonimo, { p: abierto, resolver, ficha: trabajo.ficha }) : abierto.tipo === "sinBase" ? /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("p", { children: [
+      abierto && /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Panel, { id: abierto.id, titulo: persona(abierto)?.nombre || "Sin nombre", detalle: `${i2 + 1} de ${lista2.length}`, alCerrar: cerrar, children: abierto.tipo === "repetido" ? /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Repetido2, { p: abierto, resolver, ficha: trabajo.ficha }) : abierto.tipo === "homonimo" ? /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Homonimo, { p: abierto, resolver, ficha: trabajo.ficha }) : abierto.tipo === "sinBase" ? /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("p", { children: [
         abierto.texto,
         ". Revisa las respuestas en Kobo o los criterios de la ficha."
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Correccion, { p: abierto, persona: persona(abierto), resolver, ficha: trabajo.ficha }) }, abierto.id)
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Correccion, { p: abierto, persona: persona(abierto), resolver, ficha: trabajo.ficha }) }, abierto.id)
     ] });
   }
   function Correccion({ p: p2, persona, resolver, ficha }) {
-    const [valor2, poner4] = (0, import_react52.useState)("");
-    const [motivo, ponerMotivo] = (0, import_react52.useState)("");
-    const [tocado, tocar] = (0, import_react52.useState)(false);
+    const [valor2, poner4] = (0, import_react53.useState)("");
+    const [motivo, ponerMotivo] = (0, import_react53.useState)("");
+    const [tocado, tocar] = (0, import_react53.useState)(false);
     const error = tocado ? rechazo(ficha, p2, valor2, hoyIso()) : "";
     const c = p2.criterio;
     const catalogo = p2.campo === "tipo" || p2.campo === "region" ? ficha.catalogos[p2.campo] : null;
@@ -33114,17 +33175,17 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       const nueva = { uuid: persona.uuid, columna: p2.columna, antes: limpio(persona.valores[p2.columna]), valor: valor2, rotulo: opciones2?.find((o2) => o2.valor === valor2)?.rotulo ?? String(valor2), motivo: limpio(motivo), fecha: hoyIso(), nombre: persona.nombre || (p2.campo === "nombre" ? String(valor2) : ""), pregunta: c?.texto ?? p2.texto };
       resolver((t) => ({ correcciones: [...t.correcciones.filter((k) => !(k.uuid === nueva.uuid && k.columna === nueva.columna)), nueva] }), "Dato corregido");
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("form", { className: "formulario", onSubmit: enviar, noValidate: true, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("p", { className: "pregunta", children: c?.texto ?? p2.texto }),
-      p2.seccion && /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("p", { className: "apagado", children: p2.seccion.nombre }),
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("dl", { className: "datos", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("dt", { children: "Valor en Kobo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("dd", { children: limpio(persona.valores[p2.columna]) || "Vacío" })
+    return /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("form", { className: "formulario", onSubmit: enviar, noValidate: true, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("p", { className: "pregunta", children: c?.texto ?? p2.texto }),
+      p2.seccion && /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("p", { className: "apagado", children: p2.seccion.nombre }),
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("dl", { className: "datos", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("dt", { children: "Valor en Kobo" }),
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("dd", { children: limpio(persona.valores[p2.columna]) || "Vacío" })
         ] }),
-        c?.clase === "numero" && /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("dt", { children: "Rango permitido" }),
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("dd", { children: [
+        c?.clase === "numero" && /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("dt", { children: "Rango permitido" }),
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("dd", { children: [
             c.minimo,
             " a ",
             c.maximo,
@@ -33133,86 +33194,86 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Campo, { rotulo: "Valor corregido", error, children: (a) => opciones2 ? /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("select", { ...a, value: valor2, onChange: (e3) => poner4(e3.target.value), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("option", { value: "", children: "Elegir" }),
-        opciones2.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("option", { value: o2.valor, children: o2.rotulo }, o2.valor))
-      ] }) : c?.clase === "numero" ? /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(CampoNumero, { ...a, valor: null, unidad: c.unidad, alCambiar: (n3) => poner4(n3 ?? ""), onBlur: () => valor2 !== "" && tocar(true) }) : /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("input", { ...a, type: p2.campo === "fecha" ? "date" : "text", value: valor2, onChange: (e3) => poner4(e3.target.value) }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Campo, { rotulo: "Motivo", error: tocado && !limpio(motivo) ? "Falta el motivo" : "", nota: "Aparece en el reporte junto al valor anterior.", children: (a) => /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("input", { ...a, type: "text", value: motivo, onChange: (e3) => ponerMotivo(e3.target.value) }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Boton, { tipo: "principal", type: "submit", icono: Check, children: "Guardar corrección" }),
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("p", { className: "apagado", children: "El archivo de Kobo no cambia. Si el dato se corrige allá, basta con cargar la exportación nueva." })
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Campo, { rotulo: "Valor corregido", error, children: (a) => opciones2 ? /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("select", { ...a, value: valor2, onChange: (e3) => poner4(e3.target.value), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("option", { value: "", children: "Elegir" }),
+        opciones2.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("option", { value: o2.valor, children: o2.rotulo }, o2.valor))
+      ] }) : c?.clase === "numero" ? /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(CampoNumero, { ...a, valor: null, unidad: c.unidad, alCambiar: (n3) => poner4(n3 ?? ""), onBlur: () => valor2 !== "" && tocar(true) }) : /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("input", { ...a, type: p2.campo === "fecha" ? "date" : "text", value: valor2, onChange: (e3) => poner4(e3.target.value) }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Campo, { rotulo: "Motivo", error: tocado && !limpio(motivo) ? "Falta el motivo" : "", nota: "Aparece en el reporte junto al valor anterior.", children: (a) => /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("input", { ...a, type: "text", value: motivo, onChange: (e3) => ponerMotivo(e3.target.value) }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Boton, { tipo: "principal", type: "submit", icono: Check, children: "Guardar corrección" }),
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("p", { className: "apagado", children: "El archivo de Kobo no cambia. Si el dato se corrige allá, basta con cargar la exportación nueva." })
     ] });
   }
   function Repetido2({ p: p2, resolver, ficha }) {
-    const [elegido3, elegir] = (0, import_react52.useState)(p2.usado);
+    const [elegido3, elegir] = (0, import_react53.useState)(p2.usado);
     const difieren = Object.keys(p2.opciones[0].valores).filter((c) => new Set(p2.opciones.map((o2) => limpio(o2.valores[c]))).size > 1);
     const criterios = ficha.secciones.flatMap((s) => s.criterios);
     const titulo = (c) => criterios.find((x2) => x2.columna === c)?.texto ?? { [ficha.campos.fecha]: "Fecha", [ficha.campos.evaluador]: "Persona que evaluó", [ficha.campos.nombre]: "Nombre", [ficha.campos.region]: "Región" }[c] ?? c;
     const ver2 = (c, v) => (c === ficha.campos.fecha ? fecha(v) || v : criterios.find((x2) => x2.columna === c)?.opciones?.find((o2) => o2.valor === v)?.rotulo ?? v) || "Vacío";
-    return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("form", { className: "formulario", onSubmit: (e3) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("form", { className: "formulario", onSubmit: (e3) => {
       e3.preventDefault();
       resolver((t) => ({ decisiones: { ...t.decisiones, repetidos: { ...t.decisiones.repetidos, [p2.grupo]: elegido3 } } }), "Registro elegido");
     }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("p", { className: "pregunta", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("p", { className: "pregunta", children: [
         "Hay ",
         p2.opciones.length,
         " registros con el código ",
         p2.opciones[0].codigo
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("p", { className: "apagado", children: "Solo uno entra en los resultados. Se propone el de fecha más reciente." }),
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("fieldset", { className: "opciones", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("legend", { children: "Registro que se usa" }),
-        p2.opciones.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("label", { className: "opcion", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("input", { type: "radio", name: "registro", checked: elegido3 === o2.uuid, onChange: () => elegir(o2.uuid) }),
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("b", { children: fecha(o2.fecha) || "Sin fecha" }),
-            /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("p", { className: "apagado", children: "Solo uno entra en los resultados. Se propone el de fecha más reciente." }),
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("fieldset", { className: "opciones", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("legend", { children: "Registro que se usa" }),
+        p2.opciones.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("label", { className: "opcion", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("input", { type: "radio", name: "registro", checked: elegido3 === o2.uuid, onChange: () => elegir(o2.uuid) }),
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("span", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("b", { children: fecha(o2.fecha) || "Sin fecha" }),
+            /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("span", { children: [
               o2.evaluador,
               o2.uuid === p2.propuesto && ", el más reciente"
             ] })
           ] })
         ] }, o2.uuid))
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("div", { className: "tabla-caja tabla-caja--libre", children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("table", { className: "tabla tabla--comparar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("caption", { children: "Datos que difieren" }),
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("th", { children: "Dato" }),
-          p2.opciones.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("th", { children: fecha(o2.fecha) }, o2.uuid))
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("div", { className: "tabla-caja tabla-caja--libre", children: /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("table", { className: "tabla tabla--comparar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("caption", { children: "Datos que difieren" }),
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("th", { children: "Dato" }),
+          p2.opciones.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("th", { children: fecha(o2.fecha) }, o2.uuid))
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("tbody", { children: difieren.map((c) => /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("td", { children: titulo(c) }),
-          p2.opciones.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("td", { children: ver2(c, limpio(o2.valores[c])) }, o2.uuid))
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("tbody", { children: difieren.map((c) => /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("td", { children: titulo(c) }),
+          p2.opciones.map((o2) => /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("td", { children: ver2(c, limpio(o2.valores[c])) }, o2.uuid))
         ] }, c)) })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Boton, { tipo: "principal", type: "submit", icono: Check, children: "Usar este registro" })
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Boton, { tipo: "principal", type: "submit", icono: Check, children: "Usar este registro" })
     ] });
   }
   function Homonimo({ p: p2, resolver, ficha }) {
-    const [codigo2, elegir] = (0, import_react52.useState)("");
-    return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("form", { className: "formulario", onSubmit: (e3) => {
+    const [codigo2, elegir] = (0, import_react53.useState)("");
+    return /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("form", { className: "formulario", onSubmit: (e3) => {
       e3.preventDefault();
       if (codigo2 === "distintas") return resolver((t) => ({ decisiones: { ...t.decisiones, homonimos: { ...t.decisiones.homonimos, [p2.par]: "distintas" } } }), "Confirmado como personas distintas");
       const fecha2 = hoyIso();
       const nuevas = p2.opciones.filter((o2) => o2.codigo !== codigo2).map((o2) => ({ uuid: o2.uuid, columna: ficha.campos.codigo, antes: o2.codigo, valor: codigo2, rotulo: codigo2, motivo: "Es la misma persona con dos códigos", fecha: fecha2, nombre: o2.nombre, pregunta: "Código del productor" }));
       resolver((t) => ({ correcciones: [...t.correcciones.filter((k) => !nuevas.some((n3) => n3.uuid === k.uuid && n3.columna === k.columna)), ...nuevas] }), "Códigos unidos");
     }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("p", { className: "pregunta", children: "El mismo nombre y región con códigos distintos" }),
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("fieldset", { className: "opciones", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("legend", { children: "Decisión" }),
-        /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("label", { className: "opcion", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("input", { type: "radio", name: "d", checked: codigo2 === "distintas", onChange: () => elegir("distintas") }),
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("b", { children: "Son personas distintas" }),
-            /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("span", { children: "Cada una conserva su código" })
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("p", { className: "pregunta", children: "El mismo nombre y región con códigos distintos" }),
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("fieldset", { className: "opciones", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("legend", { children: "Decisión" }),
+        /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("label", { className: "opcion", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("input", { type: "radio", name: "d", checked: codigo2 === "distintas", onChange: () => elegir("distintas") }),
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("span", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("b", { children: "Son personas distintas" }),
+            /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("span", { children: "Cada una conserva su código" })
           ] })
         ] }),
-        [...new Map(p2.opciones.filter((o2) => o2.codigo).map((o2) => [o2.codigo, o2])).values()].map((o2) => /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("label", { className: "opcion", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsx)("input", { type: "radio", name: "d", checked: codigo2 === o2.codigo, onChange: () => elegir(o2.codigo) }),
-          /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("b", { children: [
+        [...new Map(p2.opciones.filter((o2) => o2.codigo).map((o2) => [o2.codigo, o2])).values()].map((o2) => /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("label", { className: "opcion", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("input", { type: "radio", name: "d", checked: codigo2 === o2.codigo, onChange: () => elegir(o2.codigo) }),
+          /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("span", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("b", { children: [
               "Es la misma persona, con el código ",
               o2.codigo
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)("span", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("span", { children: [
               "Evaluación del ",
               fecha(o2.fecha) || "día sin fecha",
               ", ",
@@ -33221,23 +33282,23 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
           ] })
         ] }, o2.codigo))
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime56.jsx)(Boton, { tipo: "principal", type: "submit", icono: Check, motivo: codigo2 ? "" : "Falta elegir una opción", children: "Guardar decisión" })
+      /* @__PURE__ */ (0, import_jsx_runtime57.jsx)(Boton, { tipo: "principal", type: "submit", icono: Check, motivo: codigo2 ? "" : "Falta elegir una opción", children: "Guardar decisión" })
     ] });
   }
 
   // src/ui/nombre.jsx
-  var import_jsx_runtime57 = __toESM(require_jsx_runtime(), 1);
-  var Nombre = () => /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("svg", { viewBox: "0 6 196.6 60", role: "img", "aria-label": "Compás", children: /* @__PURE__ */ (0, import_jsx_runtime57.jsxs)("g", { fill: "none", strokeWidth: "3.8", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("path", { transform: "translate(3.7 0)", stroke: "currentColor", d: "M30.73 19.27A18 18 0 1 0 30.73 44.73" }),
-    /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("path", { transform: "translate(40.5 0)", stroke: "currentColor", d: "M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("path", { transform: "translate(72.6 0)", stroke: "currentColor", d: "M0 24.1V51.9M0 35A9 9 0 0 1 18 35V51.9M18 35A9 9 0 0 1 36 35V51.9" }),
-    /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("path", { transform: "translate(117.4 0)", stroke: "currentColor", d: "M0 24.1V63.9M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("path", { transform: "translate(148.8 0)", stroke: "var(--marca)", d: "M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM24 24.1V51.9M9.82 20.36L16.18 14" }),
-    /* @__PURE__ */ (0, import_jsx_runtime57.jsx)("path", { transform: "translate(180.9 0)", stroke: "currentColor", d: "M10.24 27.76A6 6 0 1 0 6 38A6 6 0 1 1 1.76 48.24" })
+  var import_jsx_runtime58 = __toESM(require_jsx_runtime(), 1);
+  var Nombre = () => /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("svg", { viewBox: "0 6 196.6 60", role: "img", "aria-label": "Compás", children: /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("g", { fill: "none", strokeWidth: "3.8", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("path", { transform: "translate(3.7 0)", stroke: "currentColor", d: "M30.73 19.27A18 18 0 1 0 30.73 44.73" }),
+    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("path", { transform: "translate(40.5 0)", stroke: "currentColor", d: "M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("path", { transform: "translate(72.6 0)", stroke: "currentColor", d: "M0 24.1V51.9M0 35A9 9 0 0 1 18 35V51.9M18 35A9 9 0 0 1 36 35V51.9" }),
+    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("path", { transform: "translate(117.4 0)", stroke: "currentColor", d: "M0 24.1V63.9M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("path", { transform: "translate(148.8 0)", stroke: "var(--marca)", d: "M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM24 24.1V51.9M9.82 20.36L16.18 14" }),
+    /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("path", { transform: "translate(180.9 0)", stroke: "currentColor", d: "M10.24 27.76A6 6 0 1 0 6 38A6 6 0 1 1 1.76 48.24" })
   ] }) });
 
   // src/App.jsx
-  var import_jsx_runtime58 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime59 = __toESM(require_jsx_runtime(), 1);
   var ICONOS2 = { inicio: House, estandar: Ruler, fuentes: FileStack, decisiones: TriangleExclamationPoint, base: Database, indicador: ChartNoAxesColumn, entregas: PackageCheck, resultados: ListChecks, revision: TriangleExclamationPoint, regiones: MapPinned, informes: PackageCheck, ficha: ClipboardList, archivo: Archive };
   var VISTAS = { inicio: Inicio2, estandar: Estandar, fuentes: Fuentes, decisiones: Decisiones, base: Base, indicador: Indicador, entregas: Entregas, resultados: Resultados, revision: Revision, regiones: Regiones, informes: InformesFicha, ficha: Ficha, archivo: Archivo, reporte: Reporte };
   var ANGOSTO = matchMedia("(max-width: 760px)");
@@ -33245,8 +33306,8 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
   var SIN_CALCULO = /* @__PURE__ */ new Set(["inicio", "ficha", "archivo", "estandar"]);
   function App() {
     const { trabajo, guardado: guardado2, aviso } = useEstado();
-    const [lugar3, poner4] = (0, import_react53.useState)(() => leerDireccion(location.hash));
-    (0, import_react53.useEffect)(() => {
+    const [lugar3, poner4] = (0, import_react54.useState)(() => leerDireccion(location.hash));
+    (0, import_react54.useEffect)(() => {
       const f = () => poner4(leerDireccion(location.hash));
       addEventListener("hashchange", f);
       return () => removeEventListener("hashchange", f);
@@ -33258,17 +33319,17 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
     const actual = lugar3.vista === "reporte" ? "resultados" : lugar3.vista;
     const destino = DESTINOS.find((d) => d.id === actual), { caso } = destino;
     const medicion = caso === "medicion";
-    const calculo2 = (0, import_react53.useMemo)(() => medicion ? null : calculo(trabajo), [trabajo, medicion]);
+    const calculo2 = (0, import_react54.useMemo)(() => medicion ? null : calculo(trabajo), [trabajo, medicion]);
     const { orden, errores, todos: todos2 } = medicion ? ordenDe(trabajo.estudio) : { orden: null, errores: calculo2.errores };
     const [cual, elegirIndicador] = useSesion("indicador", "", true);
-    const estudio = (0, import_react53.useMemo)(() => {
+    const estudio = (0, import_react54.useMemo)(() => {
       const e3 = trabajo.estudio, listo = (i2) => !faltaEn(e3, i2);
       return conIndicador(e3, (e3.indicadores.find((i2) => i2.id === cual && listo(i2)) ?? e3.indicadores.find(listo))?.id);
     }, [trabajo.estudio, cual]);
-    const rev2 = (0, import_react53.useMemo)(() => orden ? abiertosDe(trabajo.estudio, revision(trabajo.estudio, orden)) : null, [orden, trabajo.estudio.fijados]);
+    const rev2 = (0, import_react54.useMemo)(() => orden ? abiertosDe(trabajo.estudio, revision(trabajo.estudio, orden)) : null, [orden, trabajo.estudio.fijados]);
     const pendientes = medicion ? rev2 ? porResolver(rev2) : 0 : calculo2.abiertos.length;
-    const [buscando, abrirBuscador] = (0, import_react53.useState)(false), [vez, otraVez] = (0, import_react53.useState)(0);
-    const entradas = (0, import_react53.useMemo)(() => buscando ? entradasDe({ caso, estudio, orden, calculo: calculo2 }) : [], [buscando, caso, estudio, orden, calculo2]);
+    const [buscando, abrirBuscador] = (0, import_react54.useState)(false), [vez, otraVez] = (0, import_react54.useState)(0);
+    const entradas = (0, import_react54.useMemo)(() => buscando ? entradasDe({ caso, estudio, orden, calculo: calculo2 }) : [], [buscando, caso, estudio, orden, calculo2]);
     const hallado = (x2) => {
       abrirBuscador(false);
       if (x2.indicador) elegirIndicador(x2.indicador);
@@ -33276,7 +33337,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       ir(...x2.ir);
       otraVez((n3) => n3 + 1);
     };
-    (0, import_react53.useEffect)(() => {
+    (0, import_react54.useEffect)(() => {
       const f = (e3) => {
         if ((e3.ctrlKey || e3.metaKey) && !e3.shiftKey && !e3.altKey && e3.key.toLowerCase() === "k") {
           e3.preventDefault();
@@ -33286,12 +33347,12 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       addEventListener("keydown", f);
       return () => removeEventListener("keydown", f);
     }, []);
-    (0, import_react53.useEffect)(() => {
+    (0, import_react54.useEffect)(() => {
       if (!aviso || aviso.deshacer) return;
       const t = setTimeout(cerrarAviso, 6e3);
       return () => clearTimeout(t);
     }, [aviso]);
-    (0, import_react53.useEffect)(() => {
+    (0, import_react54.useEffect)(() => {
       const f = (e3) => {
         if ((e3.ctrlKey || e3.metaKey) && !e3.shiftKey && e3.key.toLowerCase() === "z" && !e3.target.closest?.("input, textarea, select, dialog")) {
           e3.preventDefault();
@@ -33301,8 +33362,8 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       addEventListener("keydown", f);
       return () => removeEventListener("keydown", f);
     }, []);
-    const alturas = (0, import_react53.useRef)({}), tapado = Boolean(lugar3.elemento) && !SIN_CALCULO.has(lugar3.vista) && ANGOSTO.matches;
-    (0, import_react53.useLayoutEffect)(() => {
+    const alturas = (0, import_react54.useRef)({}), tapado = Boolean(lugar3.elemento) && !SIN_CALCULO.has(lugar3.vista) && ANGOSTO.matches;
+    (0, import_react54.useLayoutEffect)(() => {
       const m = document.querySelector("main");
       m?.scrollTo?.(0, tapado ? 0 : alturas.current[lugar3.vista] ?? 0);
       if (tapado) return;
@@ -33315,110 +33376,110 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
     const Vista = VISTAS[lugar3.vista];
     const conErrores = errores.length > 0 && !SIN_CALCULO.has(lugar3.vista), corregir2 = medicion ? "estandar" : "ficha";
     const ejemplo = medicion ? trabajo.estudio.ejemplo : trabajo.archivo?.ejemplo;
-    return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "app", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("header", { className: "cabecera", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("a", { className: "marca", href: direccion(CASOS[0].inicio), "aria-label": "Compás", onClick: (e3) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "app", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("header", { className: "cabecera", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("a", { className: "marca", href: direccion(CASOS[0].inicio), "aria-label": "Compás", onClick: (e3) => {
           e3.preventDefault();
           ir(CASOS.find((c) => c.id === caso).inicio);
-        }, children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Nombre, {}) }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("label", { className: "caso", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "oculto", children: "Caso" }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("select", { value: caso, onChange: (e3) => ir(CASOS.find((c) => c.id === e3.target.value).inicio), children: CASOS.map((c) => /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("option", { value: c.id, children: c.nombre }, c.id)) })
+        }, children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Nombre, {}) }),
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("label", { className: "caso", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "oculto", children: "Caso" }),
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("select", { value: caso, onChange: (e3) => ir(CASOS.find((c) => c.id === e3.target.value).inicio), children: CASOS.map((c) => /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("option", { value: c.id, children: c.nombre }, c.id)) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("nav", { "aria-label": "Principal", children: DESTINOS.filter((d) => d.caso === caso).map((d) => {
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("nav", { "aria-label": "Principal", children: DESTINOS.filter((d) => d.caso === caso).map((d) => {
           const I = ICONOS2[d.id];
           const n3 = d.id === "revision" || d.id === "decisiones" ? pendientes : 0;
-          return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("a", { href: direccion(d.id), "aria-current": actual === d.id ? "page" : void 0, onClick: (e3) => {
+          return /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("a", { href: direccion(d.id), "aria-current": actual === d.id ? "page" : void 0, onClick: (e3) => {
             e3.preventDefault();
             ir(d.id);
           }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(I, { size: 18, "aria-hidden": true }),
-            /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { children: d.nombre }),
-            n3 > 0 && /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("b", { className: "contador", "aria-label": `${n3} pendientes`, children: n3 })
+            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(I, { size: 18, "aria-hidden": true }),
+            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { children: d.nombre }),
+            n3 > 0 && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("b", { className: "contador", "aria-label": `${n3} pendientes`, children: n3 })
           ] }, d.id);
         }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("button", { type: "button", className: "abre-buscador", "aria-label": "Buscar", title: `Buscar (${MAC ? "⌘" : "Ctrl"} K)`, onClick: () => abrirBuscador(true), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Search, { size: 18, "aria-hidden": true }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("kbd", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("button", { type: "button", className: "abre-buscador", "aria-label": "Buscar", title: `Buscar (${MAC ? "⌘" : "Ctrl"} K)`, onClick: () => abrirBuscador(true), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Search, { size: 18, "aria-hidden": true }),
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("kbd", { children: [
             MAC ? "⌘" : "Ctrl",
             " K"
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("p", { className: "guardado", role: "status", children: guardado2 === "si" ? /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)(import_jsx_runtime58.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Check, { size: 16, "aria-hidden": true }),
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { children: "Guardado" })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("span", { className: "guardado--no", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(CircleExclamationPoint, { size: 14, "aria-hidden": true }),
-          "Sin guardar: descarga una copia"
-        ] }) })
-      ] }),
-      ejemplo && lugar3.vista !== "reporte" && /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("p", { className: "ejemplo", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("span", { children: [
-          "Datos de ejemplo",
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("span", { className: "solo-ancho", children: ", todos inventados" })
-        ] }),
-        lugar3.vista !== "archivo" && lugar3.vista !== "inicio" && /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Boton, { tipo: "enlace", onClick: () => ir(medicion ? "inicio" : "archivo"), children: medicion ? "Crear o abrir un estudio" : "Cargar un archivo" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("main", { children: conErrores && lugar3.vista === "fuentes" && !trabajo.estudio.fuentes.length ? /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(DesdeArchivo, { e: trabajo.estudio, ir }) : conErrores ? /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "vista", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Encabezado, { titulo: destino.nombre }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Vacio, { titulo: medicion ? `El estándar está incompleto. ${errores[0].texto}.` : `La ficha tiene errores y no se puede calcular. ${errores[0].texto}.`, children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Boton, { onClick: () => ir(corregir2), children: medicion ? "Completar el estándar" : "Corregir la ficha" }) })
-      ] }) : medicion ? /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Vista, { estudio, orden, errores: todos2, rev: rev2, elegirIndicador, elemento: lugar3.elemento, ir }, vez) : /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Vista, { calculo: calculo2, elemento: lugar3.elemento, ir }) }),
-      buscando && /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Buscador, { entradas, alElegir: hallado, alCerrar: () => abrirBuscador(false) }),
-      aviso && /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "emergente", role: "status", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("p", { children: aviso.texto }),
-        aviso.deshacer && /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("button", { type: "button", className: "boton boton--emergente", onClick: deshacer, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Undo2, { size: 16, "aria-hidden": true }),
-          "Deshacer"
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("button", { type: "button", className: "boton boton--emergente boton--icono", "aria-label": "Cerrar el aviso", onClick: cerrarAviso, children: /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(X, { size: 16, "aria-hidden": true }) })
-      ] }, aviso.id)
-    ] });
-  }
-
-  // src/modulos/medicion/pagina-entrega.jsx
-  var import_react54 = __toESM(require_react(), 1);
-  var import_jsx_runtime59 = __toESM(require_jsx_runtime(), 1);
-  var PARTES3 = [{ id: "archivo", nombre: "Entrega", icono: FileUp }, { id: "revision", nombre: "Revisión", icono: TriangleExclamationPoint }];
-  function PaginaDeEntrega({ encargo }) {
-    const { trabajo, guardado: guardado2, aviso } = useEstado(), e3 = trabajo.estudio, { orden } = ordenDe(e3), rev2 = (0, import_react54.useMemo)(() => revision(e3, orden), [orden]), n3 = porResolver(rev2), [parte3, ir] = useSesion("entrega.parte", "archivo", true);
-    (0, import_react54.useEffect)(() => {
-      if (!aviso || aviso.deshacer) return;
-      const t = setTimeout(cerrarAviso, 6e3);
-      return () => clearTimeout(t);
-    }, [aviso]);
-    return /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "app app--entrega", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("header", { className: "cabecera", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "marca", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Nombre, {}) }),
-        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("nav", { "aria-label": "Principal", children: PARTES3.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("a", { href: `#${p2.id}`, "aria-current": parte3 === p2.id ? "page" : void 0, onClick: (x2) => {
-          x2.preventDefault();
-          ir(p2.id);
-          document.querySelector("main")?.scrollTo?.(0, 0);
-        }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(p2.icono, { size: 18, "aria-hidden": true }),
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { children: p2.nombre }),
-          p2.id === "revision" && n3 > 0 && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("b", { className: "contador", "aria-label": `${n3} pendientes`, children: n3 })
-        ] }, p2.id)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { className: "guardado guardado--solo", role: "status", children: guardado2 === "si" ? /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(import_jsx_runtime59.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { className: "guardado", role: "status", children: guardado2 === "si" ? /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(import_jsx_runtime59.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Check, { size: 16, "aria-hidden": true }),
           /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { children: "Guardado" })
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("span", { className: "guardado--no", children: [
           /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(CircleExclamationPoint, { size: 14, "aria-hidden": true }),
-          "Sin guardar"
+          "Sin guardar: descarga una copia"
         ] }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("main", { children: parte3 === "revision" ? /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Decisiones, { externo: true, estudio: e3, orden, rev: rev2, ir: () => ir("archivo") }) : /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Entrega, { e: e3, orden, n: n3, encargo, revisar: () => ir("revision") }) }),
+      ejemplo && lugar3.vista !== "reporte" && /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("p", { className: "ejemplo", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("span", { children: [
+          "Datos de ejemplo",
+          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("span", { className: "solo-ancho", children: ", todos inventados" })
+        ] }),
+        lugar3.vista !== "archivo" && lugar3.vista !== "inicio" && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Boton, { tipo: "enlace", onClick: () => ir(medicion ? "inicio" : "archivo"), children: medicion ? "Crear o abrir un estudio" : "Cargar un archivo" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("main", { children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Resguardo, { clave: `${lugar3.vista}-${lugar3.elemento}`, datos: trabajo, children: conErrores && lugar3.vista === "fuentes" && !trabajo.estudio.fuentes.length ? /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(DesdeArchivo, { e: trabajo.estudio, ir }) : conErrores ? /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "vista", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Encabezado, { titulo: destino.nombre }),
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Vacio, { titulo: medicion ? `El estándar está incompleto. ${errores[0].texto}.` : `La ficha tiene errores y no se puede calcular. ${errores[0].texto}.`, children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Boton, { onClick: () => ir(corregir2), children: medicion ? "Completar el estándar" : "Corregir la ficha" }) })
+      ] }) : medicion ? /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Vista, { estudio, orden, errores: todos2, rev: rev2, elegirIndicador, elemento: lugar3.elemento, ir }, vez) : /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Vista, { calculo: calculo2, elemento: lugar3.elemento, ir }) }, medicion ? "medicion" : "ficha") }),
+      buscando && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Buscador, { entradas, alElegir: hallado, alCerrar: () => abrirBuscador(false) }),
       aviso && /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "emergente", role: "status", children: [
         /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { children: aviso.texto }),
         aviso.deshacer && /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("button", { type: "button", className: "boton boton--emergente", onClick: deshacer, children: [
           /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Undo2, { size: 16, "aria-hidden": true }),
           "Deshacer"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("button", { type: "button", className: "boton boton--emergente", "aria-label": "Cerrar el aviso", onClick: cerrarAviso, children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(X, { size: 16, "aria-hidden": true }) })
+        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("button", { type: "button", className: "boton boton--emergente boton--icono", "aria-label": "Cerrar el aviso", onClick: cerrarAviso, children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(X, { size: 16, "aria-hidden": true }) })
+      ] }, aviso.id)
+    ] });
+  }
+
+  // src/modulos/medicion/pagina-entrega.jsx
+  var import_react55 = __toESM(require_react(), 1);
+  var import_jsx_runtime60 = __toESM(require_jsx_runtime(), 1);
+  var PARTES3 = [{ id: "archivo", nombre: "Entrega", icono: FileUp }, { id: "revision", nombre: "Revisión", icono: TriangleExclamationPoint }];
+  function PaginaDeEntrega({ encargo }) {
+    const { trabajo, guardado: guardado2, aviso } = useEstado(), e3 = trabajo.estudio, { orden } = ordenDe(e3), rev2 = (0, import_react55.useMemo)(() => revision(e3, orden), [orden]), n3 = porResolver(rev2), [parte3, ir] = useSesion("entrega.parte", "archivo", true);
+    (0, import_react55.useEffect)(() => {
+      if (!aviso || aviso.deshacer) return;
+      const t = setTimeout(cerrarAviso, 6e3);
+      return () => clearTimeout(t);
+    }, [aviso]);
+    return /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "app app--entrega", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("header", { className: "cabecera", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("span", { className: "marca", children: /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Nombre, {}) }),
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("nav", { "aria-label": "Principal", children: PARTES3.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("a", { href: `#${p2.id}`, "aria-current": parte3 === p2.id ? "page" : void 0, onClick: (x2) => {
+          x2.preventDefault();
+          ir(p2.id);
+          document.querySelector("main")?.scrollTo?.(0, 0);
+        }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(p2.icono, { size: 18, "aria-hidden": true }),
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("span", { children: p2.nombre }),
+          p2.id === "revision" && n3 > 0 && /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("b", { className: "contador", "aria-label": `${n3} pendientes`, children: n3 })
+        ] }, p2.id)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("p", { className: "guardado guardado--solo", role: "status", children: guardado2 === "si" ? /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)(import_jsx_runtime60.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Check, { size: 16, "aria-hidden": true }),
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("span", { children: "Guardado" })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("span", { className: "guardado--no", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(CircleExclamationPoint, { size: 14, "aria-hidden": true }),
+          "Sin guardar"
+        ] }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("main", { children: parte3 === "revision" ? /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Decisiones, { externo: true, estudio: e3, orden, rev: rev2, ir: () => ir("archivo") }) : /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Entrega, { e: e3, orden, n: n3, encargo, revisar: () => ir("revision") }) }),
+      aviso && /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "emergente", role: "status", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("p", { children: aviso.texto }),
+        aviso.deshacer && /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("button", { type: "button", className: "boton boton--emergente", onClick: deshacer, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Undo2, { size: 16, "aria-hidden": true }),
+          "Deshacer"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("button", { type: "button", className: "boton boton--emergente", "aria-label": "Cerrar el aviso", onClick: cerrarAviso, children: /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(X, { size: 16, "aria-hidden": true }) })
       ] }, aviso.id)
     ] });
   }
   function Entrega({ e: e3, orden, n: n3, encargo, revisar }) {
-    const p2 = e3.pedidos[0], f = e3.fuentes[0], [previa, poner4] = (0, import_react54.useState)(null), [error, ponerError] = (0, import_react54.useState)(""), entrada = (0, import_react54.useRef)(null), { reemplazo, actualizar } = useReemplazo(e3, previa, () => poner4(null));
+    const p2 = e3.pedidos[0], f = e3.fuentes[0], [previa, poner4] = (0, import_react55.useState)(null), [error, ponerError] = (0, import_react55.useState)(""), entrada = (0, import_react55.useRef)(null), { reemplazo, actualizar } = useReemplazo(e3, previa, () => poner4(null));
     const suya = (x2) => medicionDe(x2) === p2.medicion;
     const abrir2 = async (a) => {
       ponerError("");
@@ -33439,103 +33500,103 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       poner4(null);
     };
     const fuera = f ? fueraDeParte(orden, p2, f) : [], quitarFuera = () => {
-      const filas2 = new Set(fuera.map((r2) => r2.fila)), { fuentes, valores: valores2, repetidos } = actualizarFuente(e3, f, { ...f, filas: f.filas.filter((_, i2) => !filas2.has(i2)) });
-      cambiarEstudio({ fuentes, valores: valores2, repetidos }, `${contar2(fuera.length, "registro retirado", "registros retirados")} de la entrega`);
+      const filas2 = new Set(fuera.map((r2) => r2.fila)), { fuentes, valores: valores2, repetidos, mantenidos } = actualizarFuente(e3, f, { ...f, filas: f.filas.filter((_, i2) => !filas2.has(i2)) });
+      cambiarEstudio({ fuentes, valores: valores2, repetidos, mantenidos }, `${contar2(fuera.length, "registro retirado", "registros retirados")} de la entrega`);
     };
-    const version = (0, import_react54.useMemo)(() => huella6(entregaDe(e3, "")), [e3.fuentes, e3.valores, e3.repetidos, e3.mantenidos]), vigente = e3.bajada?.version === version;
+    const version = (0, import_react55.useMemo)(() => huella6(entregaDe(e3, "")), [e3.fuentes, e3.valores, e3.repetidos, e3.mantenidos]), vigente = e3.bajada?.version === version;
     const cifra2 = encargo.llave && sePuedeCifrar();
     const bajarla = async () => {
       const x2 = entregaDe(e3, encargo.estandar);
       if (await bajar(`entrega-${idDesde(p2.nombre)}-${p2.medicion}.json`, JSON.stringify(cifra2 ? await cifrarPara(encargo.llave, x2) : x2), "application/json") === "listo") cambiarEstudio({ bajada: { fecha: hoyIso(), version } });
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Encabezado, { titulo: p2.nombre, detalle: [e3.nombre, nombreMedicion(p2.medicion).toLowerCase()].join(", "), recorrido: "entrega", ofrecer: true }),
-      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "bloque", "aria-label": "Archivo", "data-ayuda": "archivo", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "bloque__titulo", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("h2", { children: "Archivo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("p", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "vista", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Encabezado, { titulo: p2.nombre, detalle: [e3.nombre, nombreMedicion(p2.medicion).toLowerCase()].join(", "), recorrido: "entrega", ofrecer: true }),
+      /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("section", { className: "bloque", "aria-label": "Archivo", "data-ayuda": "archivo", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "bloque__titulo", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("h2", { children: "Archivo" }),
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("p", { children: [
             [p2.responsable && `Responsable: ${p2.responsable}`, parteEnTexto(e3, p2), p2.limite && `Fecha límite: ${fecha(p2.limite)}`].filter(Boolean).join(". "),
             (p2.responsable || p2.parte || p2.limite) && "."
           ] })
         ] }),
-        f && !previa && /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("p", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("b", { children: f.archivo }),
+        f && !previa && /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("p", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("b", { children: f.archivo }),
           ", ",
           contar2(f.filas.length, "registro", "registros")
         ] }),
-        !previa && fuera.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("p", { children: [
+        !previa && fuera.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("p", { children: [
             contar2(fuera.length, "registro no es", "registros no son"),
             " de ",
             parteEnTexto(e3, p2),
             ", que es lo que se te pide."
           ] }),
-          fuera.length < f.filas.length && /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)(Boton, { tipo: "enlace", onClick: quitarFuera, children: [
+          fuera.length < f.filas.length && /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)(Boton, { tipo: "enlace", onClick: quitarFuera, children: [
             "Retirar ",
             fuera.length === 1 ? "ese registro" : `esos ${fuera.length} registros`,
             " de la entrega"
           ] })
         ] }) }),
-        !previa && /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "soltar", onDragOver: (x2) => x2.preventDefault(), onDrop: (x2) => {
+        !previa && /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "soltar", onDragOver: (x2) => x2.preventDefault(), onDrop: (x2) => {
           x2.preventDefault();
           if (x2.dataTransfer.files[0]) abrir2(x2.dataTransfer.files[0]);
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods,.sav,.zsav,.dta", hidden: true, "aria-label": "Archivo con los datos", onChange: (x2) => {
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.csv,.ods,.sav,.zsav,.dta", hidden: true, "aria-label": "Archivo con los datos", onChange: (x2) => {
             if (x2.target.files[0]) abrir2(x2.target.files[0]);
             x2.target.value = "";
           } }),
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Boton, { tipo: f ? "borde" : "principal", icono: FileUp, onClick: () => entrada.current.click(), children: f ? "Cargar otra versión" : "Elegir archivo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { children: "Tu hoja de Excel, LibreOffice, CSV, SPSS o Stata, con sus propios encabezados. El archivo se lee en este equipo y no se envía a ningún servidor." })
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Boton, { tipo: f ? "borde" : "principal", icono: FileUp, onClick: () => entrada.current.click(), children: f ? "Cargar otra versión" : "Elegir archivo" }),
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("p", { children: "Tu hoja de Excel, LibreOffice, CSV, SPSS o Stata, con sus propios encabezados. El archivo se lee en este equipo y no se envía a ningún servidor." })
         ] }),
-        error && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
-        previa && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Previa, { externo: true, e: e3, previa, poner: poner4, cargar, reemplazo, actualizar, pedidos: [], cancelar: () => poner4(null) })
+        error && /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
+        previa && /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Previa, { externo: true, e: e3, previa, poner: poner4, cargar, reemplazo, actualizar, pedidos: [], cancelar: () => poner4(null) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "bloque", "aria-label": "Devolución", "data-ayuda": "devolver", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "bloque__titulo", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("h2", { children: "Devolución" }),
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("p", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("section", { className: "bloque", "aria-label": "Devolución", "data-ayuda": "devolver", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "bloque__titulo", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("h2", { children: "Devolución" }),
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("p", { children: [
             "El archivo de entrega lleva solo las columnas emparejadas y tus correcciones. Las demás columnas de tu hoja no se incluyen.",
             cifra2 ? " El archivo va cifrado y solo se abre en el estudio de quien te lo pidió." : encargo.llave ? " Este navegador no puede cifrarlo: envíalo por un medio seguro." : ""
           ] })
         ] }),
-        n3 > 0 && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("p", { children: [
+        n3 > 0 && /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("p", { children: [
             n3 === 1 ? "Queda 1 dato" : `Quedan ${n3} datos`,
             " por revisar. Si no conoces la respuesta, puedes entregar así."
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Boton, { tipo: "enlace", onClick: revisar, children: "Revisar" })
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Boton, { tipo: "enlace", onClick: revisar, children: "Revisar" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Boton, { tipo: "principal", icono: Download, motivo: f ? "" : "Falta cargar el archivo", onClick: bajarla, children: "Descargar entrega" }) }),
-        e3.bajada && f && /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "vigencia", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Resultado, { r: vigente ? { tono: "bien", nombre: "Entrega descargada" } : { tono: "medio", nombre: "Entrega desactualizada" } }),
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("p", { children: vigente ? "Envía ese archivo a quien te pidió la información." : "Hiciste cambios después de descargarla. Descárgala otra vez." })
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Boton, { tipo: "principal", icono: Download, motivo: f ? "" : "Falta cargar el archivo", onClick: bajarla, children: "Descargar entrega" }) }),
+        e3.bajada && f && /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "vigencia", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Resultado, { r: vigente ? { tono: "bien", nombre: "Entrega descargada" } : { tono: "medio", nombre: "Entrega desactualizada" } }),
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("p", { children: vigente ? "Envía ese archivo a quien te pidió la información." : "Hiciste cambios después de descargarla. Descárgala otra vez." })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("section", { className: "bloque", "aria-label": "Datos que se piden", "data-ayuda": "pide", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("h2", { children: "Datos que se piden" }),
-            /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("p", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("section", { className: "bloque", "aria-label": "Datos que se piden", "data-ayuda": "pide", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("h2", { children: "Datos que se piden" }),
+            /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("p", { children: [
               "Una fila por ",
               e3.uno || "registro",
               "."
             ] })
           ] }),
-          !f && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)(Boton, { icono: FileCheckCorner, onClick: () => bajar(`plantilla-${idDesde(p2.nombre)}-${p2.medicion}.xlsx`, escribirXlsx(hojasDePlantilla(e3, p2, encargo.casos))), children: "Descargar plantilla de Excel" })
+          !f && /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(Boton, { icono: FileCheckCorner, onClick: () => bajar(`plantilla-${idDesde(p2.nombre)}-${p2.medicion}.xlsx`, escribirXlsx(hojasDePlantilla(e3, p2, encargo.casos))), children: "Descargar plantilla de Excel" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("table", { className: "tabla tabla--apila", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("th", { scope: "col", children: "Dato" }),
-            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("th", { scope: "col", children: "Pregunta" }),
-            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("th", { scope: "col", children: "Respuesta" })
+        /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("table", { className: "tabla tabla--apila", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("th", { scope: "col", children: "Dato" }),
+            /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("th", { scope: "col", children: "Pregunta" }),
+            /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("th", { scope: "col", children: "Respuesta" })
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("tbody", { children: preguntasDelPedido(e3, p2).map((v) => /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("b", { children: nombreVariable(v) }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime59.jsxs)("td", { "data-r": "Pregunta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("tbody", { children: preguntasDelPedido(e3, p2).map((v) => /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("b", { children: nombreVariable(v) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime60.jsxs)("td", { "data-r": "Pregunta", children: [
               enunciado(e3, v),
-              v.ayuda && /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("small", { children: v.ayuda })
+              v.ayuda && /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("small", { children: v.ayuda })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime59.jsx)("td", { "data-r": "Respuesta", children: v.opciones ? enLista(v.opciones.map((o2) => o2.rotulo)).replace(/ y ([^,]*)$/, " o $1") : reglaDe(v) })
+            /* @__PURE__ */ (0, import_jsx_runtime60.jsx)("td", { "data-r": "Respuesta", children: v.opciones ? enLista(v.opciones.map((o2) => o2.rotulo)).replace(/ y ([^,]*)$/, " o $1") : reglaDe(v) })
           ] }, v.id)) })
         ] })
       ] })
@@ -33543,8 +33604,8 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
   }
 
   // src/main.jsx
-  var import_jsx_runtime60 = __toESM(require_jsx_runtime(), 1);
-  (0, import_client.createRoot)(document.getElementById("raiz")).render(ENCARGO ? /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(PaginaDeEntrega, { encargo: ENCARGO }) : /* @__PURE__ */ (0, import_jsx_runtime60.jsx)(App, {}));
+  var import_jsx_runtime61 = __toESM(require_jsx_runtime(), 1);
+  (0, import_client.createRoot)(document.getElementById("raiz")).render(/* @__PURE__ */ (0, import_jsx_runtime61.jsx)(Resguardo, { raiz: true, children: ENCARGO ? /* @__PURE__ */ (0, import_jsx_runtime61.jsx)(PaginaDeEntrega, { encargo: ENCARGO }) : /* @__PURE__ */ (0, import_jsx_runtime61.jsx)(App, {}) }));
 })();
 
 </script>

@@ -120,6 +120,8 @@ Preguntas repartidas (`datos/marcas.js`): si un archivo trae una columna por opc
 
 Hojas giradas: si los nombres de las variables están en una columna y cada registro ocupa la suya, se ofrece la hoja con filas y columnas intercambiadas. La original sigue en la lista de hojas.
 
+Fallas al dibujar (`modulos/resguardo.jsx`): si una pantalla falla, las demás siguen y se ofrece guardar una copia, deshacer el último cambio o ir a Inicio. Si falla toda la app, el estudio queda en la lista y se abre el de ejemplo. Nada se borra.
+
 Fecha de la medición: texto libre por medición, que se escribe en Fuentes. Sale junto a la cifra, en la comparación, en los informes y en la ficha del expediente. No cambia ningún cálculo.
 
 Seguimientos: un estudio puede tener línea base, hasta cuatro seguimientos y cierre. El segundo se ofrece cuando el primero ya tiene una fuente cargada o prevista, y así con los demás. En una columna, "Seguimiento 1" y "Seguimiento" son la misma medición.
