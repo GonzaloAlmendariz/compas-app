@@ -96,3 +96,9 @@ test("el cuestionario impreso numera las preguntas y remite a ese número", () =
   assert.deepEqual(c.comprobaciones, ['"Minutos" debe ser mayor o igual que "Parcelas" (preguntas 4 y 2).']);
   const x = strFromU8(unzipSync(escribirCuestionario(c, { hoy: "2026-12-31" }))["word/document.xml"]); for (const t of ["¿Cómo riegan?", "Marca todas las que correspondan.", "|__|__|", "De 1 a 60"]) assert.ok(x.includes(t), t);
 });
+test("propuesta: una respuesta que empieza con sí o no se propone, salvo que matice", async () => {
+  const { proponerOpcion: p } = await import("../src/dominio/medicion/ordenar.js"), v = { clase: "opciones", opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }, { valor: "ns", rotulo: "No sabe" }] };
+  for (const [t, x] of [["Si hay", "si"], ["No hay", "no"], ["sí, tiene", "si"], ["NO TIENE", "no"], ["S", "si"], ["n", "no"], ["Si.", "si"]]) assert.equal(p(v, t)?.valor, x, t);
+  for (const t of ["a veces", "no siempre", "no todos", "Si, pero poca", "no responde", "sí y no", "si?", "Sin jabón", "nose", "no recuerda", "no aplica"]) assert.ok(!["si", "no"].includes(p(v, t)?.valor), t);
+  assert.equal(p({ ...v, opciones: v.opciones.map((o) => ({ ...o, rotulo: `${o.rotulo} hay` })) }, "No tiene"), null);
+});

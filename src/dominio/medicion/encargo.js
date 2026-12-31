@@ -29,7 +29,7 @@ export function encargoDe(e, p) {
   };
 }
 /** Lo que va dentro de la página de entrega. casos: los códigos que todavía faltan, si se decide enviarlos. */
-export const paraPagina = (e, orden, p, conCasos) => { const estudio = encargoDe(e, p); return { estudio, casos: conCasos ? casosParaPlantilla(e, orden, p.medicion, p.parte) : [], estandar: huella(estudio.variables) }; };
+export const paraPagina = (e, orden, p, conCasos) => { const estudio = encargoDe(e, p); const l = e.cifrar && e.llaves?.at(-1); return { estudio, ...(l && { llave: { id: l.id, publica: l.publica } }), casos: conCasos ? casosParaPlantilla(e, orden, p.medicion, p.parte) : [], estandar: huella(estudio.variables) }; };
 
 /** El archivo que devuelve el responsable. La fuente lleva el nombre de su encargo, para que la siguiente entrega se reconozca como otra versión. */
 export const entregaDe = (e, estandar) => ({ tipo: TIPO_ENTREGA, formato: 1, estudio: sello(e), pedido: e.pedidos[0].id, estandar, fuentes: e.fuentes, valores: e.valores, repetidos: e.repetidos, mantenidos: e.mantenidos ?? {} });

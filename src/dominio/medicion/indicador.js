@@ -196,8 +196,8 @@ export function alcance(e, orden, pendientes, repetidos) {
   return out;
 }
 
-/** Fuentes de una medición que entran en el indicador elegido y se reconstruyeron después. */
-export const reconstruidas = (e, m) => { const i = elegido(e), l = i ? preguntasDelIndicador(e, i) : []; return e.fuentes.filter((f) => f.medicion === m && i && f.origen && reconstruida(f) && participa(e, f, i, l)); };
+/** Fuentes de una medición que entran en el indicador elegido y se reconstruyeron después o traen pesos de muestreo. */
+export const conReservas = (e, m) => { const i = elegido(e), l = i ? preguntasDelIndicador(e, i) : []; return e.fuentes.filter((f) => f.medicion === m && i && (reconstruida(f) || f.pesos) && participa(e, f, i, l)); };
 
 /** Una fuente entra en un indicador si trae todas sus preguntas, o algunas y las demás están en otras fuentes de la misma medición. */
 const participa = (e, f, i, preguntas) => aporta(e, f, i) || (preguntas.some((v) => trae(f, v.id)) && preguntas.every((v) => e.fuentes.some((x) => x.medicion === f.medicion && trae(x, v.id))));

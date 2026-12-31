@@ -31,12 +31,16 @@ export function leerCodigo(v, crudo) {
 
 const consonantes = (t) => clave(t).replace(/[^a-zñ]/g, "").replace(/[aeiou]/g, "");
 /** Propuesta para un valor que no está en el catálogo. { valor, motivo } o null */
+// "Si hay" dice que sí. "No sabe", "no todos" o "sí, pero poca" dicen otra cosa y no se proponen
+const MATIZ = /\b(sab\w*|respon\w*|aplica|correspon\w*|recuerd\w*|opin\w*|contest\w*|preciso|seguro|vez|veces|pero|poc[oa]s?|siempre|parcial\w*|todavia|aun|mas|menos|tod[oa]s?|solo|alg\w+|casi|tanto|es|si|no)\b|\?/;
 export function proponerOpcion(v, crudo) {
   const k = clave(crudo).replace(/[.\s]+$/, "");
   if (!/[a-z]/.test(k)) return null; // un código sin su cuestionario no se puede adivinar
   const unica = (f) => { const x = v.opciones.filter(f); return x.length === 1 ? x[0].valor : null; };
   const inicio = k.length >= 3 ? unica((o) => clave(o.rotulo).startsWith(k)) : null;
   if (inicio) return { valor: inicio, motivo: "Coincide con el inicio de una sola opción" };
+  const dice = k.match(/^(si|no)\b[\s,.:;]*(.*)$/), corta = dice && !MATIZ.test(dice[2]) ? unica((o) => clave(o.rotulo) === dice[1]) : /^[sn]$/.test(k) ? unica((o) => clave(o.rotulo) === (k === "s" ? "si" : "no")) : null;
+  if (corta) return { valor: corta, motivo: dice ? `Empieza con "${rotuloDe(v, corta)}"` : `Es la inicial de "${rotuloDe(v, corta)}"` };
   const c = consonantes(k);
   const raiz = c.length >= 3 ? unica((o) => { const x = consonantes(o.rotulo); return x.length >= 3 && (x.startsWith(c) || c.startsWith(x)); }) : null;
   return raiz ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : null;

@@ -1,5 +1,6 @@
 import { Check, CircleAlert, Download, FileCheck2, FileUp, TriangleAlert, Undo2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { cifrarPara, sePuedeCifrar } from "../../datos/cifrado.js";
 import { hojasDePlantilla } from "../../datos/plantilla.js";
 import { corteDeMedicion } from "../../datos/hojas.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
@@ -56,7 +57,8 @@ function Entrega({ e, orden, n, encargo, revisar }) {
     cambiarEstudio({ fuentes, valores, repetidos }, `${contar(fuera.length, "registro retirado", "registros retirados")} de la entrega`);
   };
   const version = useMemo(() => huella(entregaDe(e, "")), [e.fuentes, e.valores, e.repetidos, e.mantenidos]), vigente = e.bajada?.version === version;
-  const bajarla = async () => { if ((await bajar(`entrega-${idDesde(p.nombre)}-${p.medicion}.json`, JSON.stringify(entregaDe(e, encargo.estandar)), "application/json")) === "listo") cambiarEstudio({ bajada: { fecha: hoyIso(), version } }); };
+  const cifra = encargo.llave && sePuedeCifrar(); // sin esa función del navegador se entrega sin cifrar y se dice
+  const bajarla = async () => { const x = entregaDe(e, encargo.estandar); if ((await bajar(`entrega-${idDesde(p.nombre)}-${p.medicion}.json`, JSON.stringify(cifra ? await cifrarPara(encargo.llave, x) : x), "application/json")) === "listo") cambiarEstudio({ bajada: { fecha: hoyIso(), version } }); };
   return (
     <div className="vista">
       <Encabezado titulo={p.nombre} detalle={[e.nombre, nombreMedicion(p.medicion).toLowerCase()].join(", ")} recorrido="entrega" ofrecer />
@@ -72,7 +74,7 @@ function Entrega({ e, orden, n, encargo, revisar }) {
         {previa && <Previa externo e={e} previa={previa} poner={poner} cargar={cargar} reemplazo={reemplazo} actualizar={actualizar} pedidos={[]} cancelar={() => poner(null)} />}
       </section>
       <section className="bloque" aria-label="Devolución" data-ayuda="devolver">
-        <div className="bloque__titulo"><h2>Devolución</h2><p>El archivo de entrega lleva solo las columnas emparejadas y tus correcciones. Las demás columnas de tu hoja no se incluyen.</p></div>
+        <div className="bloque__titulo"><h2>Devolución</h2><p>El archivo de entrega lleva solo las columnas emparejadas y tus correcciones. Las demás columnas de tu hoja no se incluyen.{cifra ? " El archivo va cifrado y solo se abre en el estudio de quien te lo pidió." : encargo.llave ? " Este navegador no puede cifrarlo: envíalo por un medio seguro." : ""}</p></div>
         {n > 0 && <div className="aviso aviso--medio"><div><p>{n === 1 ? "Queda 1 dato" : `Quedan ${n} datos`} por revisar. Si no conoces la respuesta, puedes entregar así.</p><Boton tipo="enlace" onClick={revisar}>Revisar</Boton></div></div>}
         <div className="botones"><Boton tipo="principal" icono={Download} motivo={f ? "" : "Falta cargar el archivo"} onClick={bajarla}>Descargar entrega</Boton></div>
         {e.bajada && f && <div className="vigencia"><Resultado r={vigente ? { tono: "bien", nombre: "Entrega descargada" } : { tono: "medio", nombre: "Entrega desactualizada" }} /><p>{vigente ? "Envía ese archivo a quien te pidió la información." : "Hiciste cambios después de descargarla. Descárgala otra vez."}</p></div>}

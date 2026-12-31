@@ -73,3 +73,11 @@ test("pantalla: al declarar la selección, la vista previa lleva los intervalos"
   opcion("Al azar, por conglomerados o estratos").click(); await a.espera(150); assert.match(a.texto(".informes"), /Sin este dato no se calculan/); await a.escribir("Efecto de diseño", "1.5"); await a.espera(150);
   assert.match(a.texto(".impreso"), /Error de muestreo/); assert.match(a.texto(".impreso"), /efecto de diseño de 1\.5/); assert.deepEqual(a.errores, []); a.w.close();
 });
+
+test("con pesos de muestreo sin usar no hay intervalos, y las limitaciones dicen la causa", () => {
+  const e = con({ tipo: "azar" }), x = { ...e, fuentes: e.fuentes.map((f, i) => (i ? f : { ...f, pesos: "fexp" })) };
+  const sin = informe(x, ordenar(x), "2026-12-31"), hay = informe(e, ordenar(e), "2026-12-31");
+  assert.ok(hay.muestreo); assert.equal(sin.muestreo, null);
+  assert.ok(sin.limitaciones.some((t) => /una fuente trae pesos de muestreo que la cifra no usa/.test(t)));
+  assert.equal(sin.cifra, hay.cifra); // la cifra no cambia
+});

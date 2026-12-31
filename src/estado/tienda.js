@@ -59,8 +59,9 @@ export function deshacer() {
   const antes = estado.pila.at(-1);
   if (!antes) return;
   // La constancia del expediente no se deshace: el archivo ya se descargó
+  // La llave de las entregas tampoco: puede haber páginas enviadas que la usan
   // Los textos del informe tampoco: se escriben sin dejar un paso para deshacer, y se perderían con otro cambio
-  const { entrega, informe, copia, semilla } = estado.trabajo.estudio, propios = { ...(entrega && { entrega }), ...(informe && { informe }), ...(copia && { copia }) };
+  const { entrega, informe, copia, llaves, semilla } = estado.trabajo.estudio, propios = { ...(llaves && { llaves }), ...(entrega && { entrega }), ...(informe && { informe }), ...(copia && { copia }) };
   const deFicha = antes.archivo === estado.trabajo.archivo ? { informeFicha: estado.trabajo.informeFicha } : {};
   const trabajo = antes.estudio.semilla === semilla ? { ...antes, estudio: { ...antes.estudio, ...propios }, ...deFicha } : { ...antes, ...deFicha };
   poner({ trabajo, junto: null, pila: estado.pila.slice(0, -1), guardado: guardar(trabajo) ? "si" : "no", aviso: { texto: "Cambio deshecho", id: Date.now() } });

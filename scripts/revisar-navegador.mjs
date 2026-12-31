@@ -104,6 +104,7 @@ const TODAS = [
   "#inicio >> text=Crear estudio >> .nodo .ranura",
   "#entregas",
   "#fuentes >> text=Página de entrega",
+  "#fuentes >> text=Página de entrega >> text=Cifrar el archivo",
   "#fuentes >> text=Repetir en otra medición",
   "#entregas >> text=Registrar cifras de hoy",
   "entrega.html",

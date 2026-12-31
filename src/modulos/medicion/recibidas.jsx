@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { revisarEstudio } from "../../datos/almacen.js";
+import { TIPO_ENTREGA_CIFRADA, descifrarCon } from "../../datos/cifrado.js";
 import { leerEntrega, unirEntregas } from "../../dominio/medicion/encargo.js";
 import { enLista } from "../../dominio/medicion/estandar.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -10,8 +11,10 @@ import { Union } from "./union.jsx";
 /** Lee los archivos de entrega que devolvieron los responsables. Cada uno queda con su contenido o con su error. */
 export async function leerEntregas(e, archivos) {
   return Promise.all(archivos.map(async (a) => {
-    try { const x = leerEntrega(e, JSON.parse(await a.text())); if (x.error) return { archivo: a.name, error: x.error }; return { archivo: a.name, ...x, otra: revisarEstudio(x.otra) }; }
-    catch (x) { return { archivo: a.name, error: x instanceof SyntaxError ? "No es una entrega de Compás" : "La entrega está incompleta" }; }
+    let c;
+    try { c = JSON.parse(await a.text()); if (c?.tipo === TIPO_ENTREGA_CIFRADA) c = await descifrarCon(e.llaves ?? [], c); } catch (x) { return { archivo: a.name, error: x instanceof SyntaxError ? "No es una entrega de Compás" : x.message }; }
+    try { const x = leerEntrega(e, c); if (x.error) return { archivo: a.name, error: x.error }; return { archivo: a.name, ...x, otra: revisarEstudio(x.otra) }; }
+    catch { return { archivo: a.name, error: "La entrega está incompleta" }; }
   }));
 }
 const nombreDe = (x) => x.otra.fuentes[0].nombre, cuantos = (x) => x.otra.fuentes[0].filas.length;
