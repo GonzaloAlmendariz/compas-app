@@ -18787,14 +18787,14 @@ p > .boton--enlace { min-height: 24px; }
   }
   var fltn = function(d, p2, t, o3) {
     for (var k in d) {
-      var val = d[k], n3 = p2 + k, op2 = o3;
-      if (Array.isArray(val))
-        op2 = mrg(o3, val[1]), val = val[0];
-      if (ArrayBuffer.isView(val))
-        t[n3] = [val, op2];
+      var val2 = d[k], n3 = p2 + k, op2 = o3;
+      if (Array.isArray(val2))
+        op2 = mrg(o3, val2[1]), val2 = val2[0];
+      if (ArrayBuffer.isView(val2))
+        t[n3] = [val2, op2];
       else {
         t[n3 += "/"] = [new u8(0), op2];
-        fltn(val, n3, t, o3);
+        fltn(val2, n3, t, o3);
       }
     }
   };
@@ -26408,7 +26408,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var nums = (ref, xs) => `<c:numRef><c:f>${ref}</c:f><c:numCache><c:formatCode>0.0</c:formatCode><c:ptCount val="${xs.length}"/>${xs.map((x2, i2) => x2 === null || x2 === "" ? "" : `<c:pt idx="${i2}"><c:v>${x2}</c:v></c:pt>`).join("")}</c:numCache></c:numRef>`;
   var textos = (ref, xs) => `<c:strRef><c:f>${ref}</c:f><c:strCache><c:ptCount val="${xs.length}"/>${xs.map((x2, i2) => `<c:pt idx="${i2}"><c:v>${esc2(x2)}</c:v></c:pt>`).join("")}</c:strCache></c:strRef>`;
   var serie2 = (i2, c, nombre) => `<c:idx val="${i2}"/><c:order val="${i2}"/><c:tx>${textos(`datos!$${c}$1`, [nombre])}</c:tx>`;
-  var ver = (val, cat = 0) => `<c:showLegendKey val="0"/><c:showVal val="${val}"/><c:showCatName val="${cat}"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/>`;
+  var ver = (val2, cat = 0) => `<c:showLegendKey val="0"/><c:showVal val="${val2}"/><c:showCatName val="${cat}"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/>`;
   var ejeV = (id, otro, pos, t, { quitar: quitar2 = 0, rejilla = 1, max: max2 = 100, min = 0, unidad = 25, invertir = 0, tras = "between" } = {}) => `<c:valAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/><c:max val="${max2}"/><c:min val="${min}"/></c:scaling><c:delete val="${quitar2}"/><c:axPos val="${pos}"/>${rejilla ? `<c:majorGridlines><c:spPr><a:ln w="9525">${relleno(COLOR.linea)}</a:ln></c:spPr></c:majorGridlines>` : ""}<c:numFmt formatCode="0.##" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${quitar2 ? "none" : "nextTo"}"/><c:spPr>${SIN}</c:spPr>${letra5(t, COLOR.tinta3)}<c:crossAx val="${otro}"/><c:crosses val="${invertir === 2 ? "max" : "autoZero"}"/><c:crossBetween val="${tras}"/><c:majorUnit val="${unidad}"/></c:valAx>`;
   var ejeC = (id, otro, pos, t, invertir = 0) => `<c:catAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr>${SIN}</c:spPr>${letra5(t, COLOR.tinta)}<c:crossAx val="${otro}"/><c:crosses val="autoZero"/><c:auto val="0"/><c:lblAlgn val="ctr"/><c:lblOffset val="60"/><c:noMultiLvlLbl val="0"/></c:catAx>`;
   var area = (dentro4, leyenda2 = "", caja = "") => `${CAB2}<c:chartSpace xmlns:c="${NS}/drawingml/2006/chart" xmlns:a="${NS}/drawingml/2006/main" xmlns:r="${REL}"><c:date1904 val="0"/><c:roundedCorners val="0"/><c:chart><c:autoTitleDeleted val="1"/><c:plotArea>${caja || "<c:layout/>"}${dentro4}<c:spPr>${NADA}</c:spPr></c:plotArea>${leyenda2}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr>${NADA}${SIN}</c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr><a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr><c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>`;
@@ -30821,8 +30821,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var TITULO_SIN = /^(?:(?:secci[oó]n|m[oó]dulo|bloque|parte|cap[ií]tulo|apartado|anexo)\s+[\dIVXA-Z]{1,4}\s*[.):\-–]*\s*|[IVX]{1,4}\s*[.)\-:]+\s*)/i;
   var INDICA = /^\(?\s*(?:encuestador|entrevistador|lea\b|leer\b|marque|marca\b|marcar|seleccione|elija|respuesta\s+(?:única|unica|múltiple|multiple)|anote|registre|escriba|nota\s*:|instrucci|puede\s+(?:marcar|elegir)|una\s+sola)/i;
   var VARIAS = /respuesta\s+m[uú]ltiple|todas?\s+las\s+que|m[aá]s\s+de\s+una|varias\s+(?:respuestas|opciones)|marque\s+tod|seleccione\s+tod/i;
-  var HUECO = /(?:\|?(?:_{2,}\|?)+|\|(?:\s*\|)+|\.{4,}|…{2,})/g;
-  var CASILLAS2 = /(?:\|_{2,}){1,12}\|/;
+  var HUECO = /(?:(?:\|\s?_\s?)+\||\|?(?:_{2,}\|?)+|\|(?:\s*\|)+|\.{4,}|…{2,})/g;
+  var CASILLAS2 = /(?:\|\s?_+\s?){1,12}\|/;
   var DE_FECHA = /_\|?\s*[\/-]\s*\|?_+[_|\s]*[\/-]\s*\|?_|\bdd?\s*\/\s*mm?\s*\/\s*(?:aa|yy)/i;
   var SALTO = /\s*[(\[]?\s*(?:→|➔|⇒|►|[-–—=]+>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:a|en|con)?\s*(?:la\s+)?(?:pregunta|preg\.?|p\.?)?\s*(\d{1,3}(?:\.\d{1,2})?)\s*[)\]]?\s*\.?$/i;
   var A_SECCION = /\s*[(\[]?\s*(?:→|➔|⇒|►|[-–—=]+>|\bpase|\bpasar|\bpasa|\bir\b|\bsalte|\bsaltar|\bvaya|\bcontin[uú]e)\s*(?:al?|en|con)?\s*(?:la\s+|el\s+)?(?:(siguiente\s+(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+siguiente)|(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\s+([ivx]+|\d{1,2}|[a-z])(?:\s*[.:]\s*[^()\[\]]*)?)\s*[)\]]?\s*\.?$/i;
@@ -30892,7 +30892,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     return out;
   }
   function enLinea(t) {
-    const conCodigo = [...t.matchAll(/([^\d.…_][^.…_]*?)\s*(?:\.{2,}|…+|_{2,})\s*\(?\d{1,2}\)?(?=\s|$)/g)];
+    const conCodigo = [...t.matchAll(/([^\d.…_][^.…_]*?)\s*(?:\.{2,}|…+|_{2,})\s*\(?(?:\d{1,2}|[A-Z])\)?(?=\s|$)/g)];
     if (conCodigo.length > 1) return conCodigo.map((m) => limpio(m[1]));
     if ((t.match(MARCAS) ?? []).length > 1 && t.search(MARCAS) === 0) return t.split(MARCAS).map(limpio).filter(Boolean);
     const seguidos2 = conNumero(t);
@@ -30910,35 +30910,40 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const x2 = limpio(t);
     return /^s[ií]$/i.test(x2) ? "Sí" : /^no$/i.test(x2) ? "No" : x2;
   };
+  var COD_FINAL = /\s*(?:\.{2,}|…+|_{2,})\s*\(?(\d{1,3}|[A-Z])\)?$/;
+  var minusculas = (t) => t === t.toUpperCase() && new RegExp("\\p{Lu}{3}", "u").test(t) ? t.charAt(0) + t.slice(1).toLowerCase() : t;
   function opcionDe(t) {
-    const s = A_SECCION.exec(t), f = TERMINA.exec(t), m = (s && Object.assign(s, { 1: `sección ${(s[2] ?? "siguiente").toLowerCase()}` })) ?? SALTO.exec(t) ?? (f?.index ? Object.assign(f, { 1: "999" }) : null), sin2 = limpio((m ? t.slice(0, m.index) : t).replace(/\s*(?:[-–—=]+>|[→➔⇒►])\s*$/, "").replace(/\s*(?:\(\s*\)|\[\s*\]|[○□☐])$/, "").replace(/\s*(?:\.{2,}|…+|_{2,})\s*\(?\d{1,3}\)?$/, "")), otro = new RegExp("^(otr[oa]s?(?:\\s+\\p{L}+)?)\\s*(?:[(:,.]|_{2,}|¿|especif).*$", "iu").exec(sin2);
+    const s = A_SECCION.exec(t), f = TERMINA.exec(t), m = (s && Object.assign(s, { 1: `sección ${(s[2] ?? "siguiente").toLowerCase()}` })) ?? SALTO.exec(t) ?? (f?.index ? Object.assign(f, { 1: "999" }) : null), sin2 = limpio((m ? t.slice(0, m.index) : t).replace(/\s*(?:[-–—=]+>|[→➔⇒►])\s*$/, "").replace(/\s*(?:\(\s*\)|\[\s*\]|[○□☐])$/, "").replace(COD_FINAL, "")), otro = new RegExp("^(otr[oa]s?(?:\\s+\\p{L}+)?)\\s*(?:[(:,.]|_{2,}|¿|especif).*$", "iu").exec(sin2);
     const rotulo2 = siNo2((otro ? otro[1] : sin2).replace(HUECO, " ").replace(/\(no se combina\)/i, "").replace(/[\s:;,.]+$/, ""));
     return { rotulo: rotulo2, ...(otro || /^otr[oa]s?$/i.test(rotulo2)) && { especifica: true }, .../\(no se combina\)/i.test(t) && { sola: true }, ...m && { salta: m[1] } };
   }
   var vacia = (cs) => cs.every((l) => !l.t.replace(HUECO, "").replace(/^[\s○◯□☐()[\]\d.]*$/, ""));
+  var DE_CABECERA = /^(?:n[.°º]*|#|n[uú]m(?:ero)?\.?|preguntas?(?:\s+y\s+filtros?)?|respuestas?|categor[ií]as?(?:\s+(?:y\s+c[oó]digos?|de\s+respuesta))?|c[oó]digos?|alternativas?|opciones|pas[ea]r?(?:\s+a)?|saltos?|ir\s+a|filtros?|instrucciones|observaciones)\.?:?$/i;
+  var SOLO_SALTO = /^(?:(?:si\s+)?"?(\d{1,2}|[a-z]|s[ií]|no)"?\s*[:.,)]?\s*)?((?:→|➔|⇒|►|[-–—=]+>|pas[ea]r?\b|ir\b|salt[ea]\b|fin\b).*)$/i;
   function matriz(t) {
     const texto5 = (c) => limpio(c.map((l) => l.t).join(" ")), cab = t[0].map(texto5), k = cab.findIndex((x2, j) => j > 0 && x2 && t.slice(1).every((f) => !f[j] || vacia(f[j]))), ops = k > 0 ? cab.slice(k) : [];
     if (ops.length < 2 || !ops.every((x2) => x2 && palabras4(x2) <= 6 && !/[¿?]/.test(x2)) || !t.slice(1).every((f) => f.slice(k).every(vacia))) return null;
     const filas2 = t.slice(1).map((f) => f.slice(0, k).map(texto5).filter(Boolean)).filter((f) => f.length).map((f) => f.length > 1 && /^\(?\w{1,4}[.)]?$/.test(f[0]) ? `${f[0].replace(/[().]/g, "")}. ${f.slice(1).join(" ")}` : f.join(" "));
-    return filas2.length && filas2.every((x2) => palabras4(x2) > 1 || /[a-z]{4}/i.test(x2)) ? { opciones: ops, filas: filas2 } : null;
+    return filas2.length && filas2.every((x2) => palabras4(x2) > 1 || /[a-z]{4}/i.test(x2)) ? { opciones: ops, filas: filas2, tronco: cab.slice(0, k).filter((x2) => /\?/.test(x2) || palabras4(x2) > 3).join(" ") } : null;
   }
   function leerCuestionario(lineas) {
     const conEstilo = lineas.some((l) => l.titulo || TITULO.test(limpio(l.t)));
     const cuadros = [], preguntas = [], secciones = [], omitidas = [];
-    let q = null, seccion = null, tras = false, estilo = "", titulo = "", porCada = "";
+    let enCelda = false, q = null, seccion = null, tras = false, estilo = "", titulo = "", porCada = "";
     const abrir2 = (t, n3, mas2 = {}) => {
       q = { n: n3, texto: t, opciones: [], ayudas: [], avisos: [], condiciones: [], varias: false, seccion, ...mas2 };
       preguntas.push(q);
       return q;
     };
-    const conTitulo = (t) => {
-      const nombre = limpio(t.replace(TITULO_SIN, "").replace(/[\s:.]+$/, "")) || limpio(t);
-      seccion = { id: idDesde(nombre, secciones.map((s) => s.id)), nombre: nombre === nombre.toUpperCase() ? nombre.charAt(0) + nombre.slice(1).toLowerCase() : nombre, si: null, condiciones: [], marca: (new RegExp("^(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\\s+([ivx]+|\\d{1,2}|[a-z])(?!\\p{L})", "iu").exec(limpio(t)) ?? /^([ivx]+|\d{1,2}|[a-z])\s*[.:)-]/i.exec(limpio(t)))?.[1].toLowerCase() ?? null };
+    const conTitulo = (t, auto) => {
+      const nombre = limpio((auto ? t.replace(/^[ivx\d]+\.\s/i, "") : t).replace(TITULO_SIN, "").replace(/[\s:.]+$/, "")) || limpio(t);
+      seccion = { id: idDesde(nombre, secciones.map((s) => s.id)), nombre: nombre === nombre.toUpperCase() ? nombre.charAt(0) + nombre.slice(1).toLowerCase() : nombre, si: null, condiciones: [], marca: (new RegExp("^(?:secci[oó]n|m[oó]dulo|parte|bloque|cap[ií]tulo)\\s+([ivx]+|\\d{1,2}|[a-z])(?!\\p{L})", "iu").exec(limpio(t)) ?? /^([ivx]+|\d{1,2}|[a-z])\s*[.:)-]/i.exec(limpio(t)))?.[1].toLowerCase() ?? auto?.toLowerCase() ?? null };
       secciones.push(seccion);
       q = null;
     };
-    const anadir = (t, marca2 = "") => {
-      const o3 = opcionDe(t);
+    const anadir = (t, marca2 = "", entero3 = "") => {
+      const o3 = opcionDe(t), c = COD_FINAL.exec(t)?.[1] ?? /^\(?(\d{1,2}|[a-zA-Z])\s?[.)=]/.exec(entero3)?.[1];
+      if (c) o3.codigo = c.toUpperCase();
       if (o3.rotulo && !q.opciones.some((x2) => clave(x2.rotulo) === clave(o3.rotulo))) q.opciones.push(o3);
       if (q.opciones.length === 1) estilo = marca2;
     };
@@ -30994,7 +30999,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         if (c) q.cifras = c[0].split("|").length - 2;
         q.hueco = true;
         const u = limpio(t.replace(HUECO, " ").replace(/\|/g, " "));
-        if (u && palabras4(u) <= 2) q.unidad = u;
+        if (u && palabras4(u) <= 2) q.unidad = u === u.toUpperCase() && new RegExp("\\p{L}{3}", "u").test(u) ? u.toLowerCase() : u;
         return;
       }
       if (t.replace(HUECO, "").trim() === "") {
@@ -31009,7 +31014,29 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       if (VARIAS.test(t)) q.varias = true;
       q.ayudas.push(t.replace(/^\((.*)\)$/, "$1"));
     };
-    const leer3 = ({ t: crudo, titulo: esTitulo, lista: lista2 }) => {
+    const dePreguntas = /* @__PURE__ */ new Set();
+    const leer3 = ({ t: crudo, titulo: esTitulo, lista: lista2, numero: numero3, grupo }) => {
+      if (numero3 && limpio(crudo)) {
+        const t2 = limpio(crudo), n4 = /^(?:p(?:regunta)?\.?\s*)?(\d{1,3}(?:\.\d{1,2})?)[.)\-:°]*$/i.exec(numero3)?.[1], titula = !/[¿?]/.test(t2) && (esTitulo || TITULO.test(t2) || TITULO.test(`${numero3} ${t2}`) || !q?.sigue && t2 === t2.toUpperCase() && new RegExp("\\p{Lu}{4}", "u").test(t2) && !dePreguntas.has(grupo) && !(q && q.opciones.length) && !(q && /[?:]$/.test(q.texto)));
+        if (titula) {
+          tras = false;
+          conTitulo(/^[ivx\d]+[.)]?$/i.test(numero3) ? `${numero3.replace(/[.)]$/, "")}. ${t2}` : t2, /^[a-z\d]+/i.exec(numero3)?.[0]);
+          return;
+        }
+        if (n4 && (/¿/.test(t2) || dePreguntas.has(grupo) || !q || /\?/.test(t2) && grupo !== q.lista)) {
+          dePreguntas.add(grupo);
+          tras = false;
+          preguntar(t2, n4);
+          q.forma = "";
+          return;
+        }
+        if (q && !/¿/.test(t2)) {
+          tras = false;
+          q.lista = grupo;
+          anadir(t2, "marca", `${numero3.replace(/[.)]$/, "")}. `);
+          return;
+        }
+      }
       let t = limpio(crudo);
       if (!t) {
         tras = true;
@@ -31068,7 +31095,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         return;
       }
       const n3 = /^\d+(?:[\s,]+\d+){2,}$/.test(t) || q && new RegExp("^\\d+(?:(?:\\s+(?:a|y)\\s+|[-–])\\d+(?!\\s*[.)\\d])|\\s+(?:[oay]\\s+m[aá]s|vez|veces|d[ií]as?|a[nñ]os?|mes(?:es)?|horas?|minutos?|personas?|hij[oa]s?|visitas?)(?!\\p{L}))", "iu").test(t) ? null : NUMERO3.exec(t), pregunta2 = /[¿?]/.test(t);
-      if (!pregunta2 && (esTitulo || TITULO.test(t) || !n3 && !q?.sigue && new RegExp("\\p{Lu}{4}", "u").test(t) && t === t.toUpperCase() && palabras4(t) <= 10 && !MARCA4.test(t))) {
+      if (!pregunta2 && (esTitulo || TITULO.test(t) || !n3 && !q?.sigue && new RegExp("\\p{Lu}{4}", "u").test(t) && t === t.toUpperCase() && palabras4(t) <= 10 && !MARCA4.test(t) && !COD_FINAL.test(t) && !ES_SIN_DATO.test(t) && !enCelda)) {
         if (!titulo && !preguntas.length && !TITULO.test(t) && !secciones.length && !esTitulo) {
           titulo = t;
           if (conEstilo) return;
@@ -31107,10 +31134,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           return;
         }
         if (MARCA4.test(t) || lista2) {
-          anadir(t.replace(MARCA4, ""), "marca");
+          anadir(t.replace(MARCA4, ""), "marca", t);
           return;
         }
-        if (CASILLAS2.test(t) && !/:/.test(t) || t.replace(HUECO, "").trim() === "" || !q.opciones.length && CUANTO.test(q.texto) && t.search(HUECO) === 0) {
+        if (CASILLAS2.test(t) && !/:/.test(t) || t.replace(HUECO, "").trim() === "" || !q.opciones.length && esNumero2(q.texto) && t.search(HUECO) === 0) {
           resto(t);
           return;
         }
@@ -31137,6 +31164,12 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       }
       omitidas.push({ nombre: t.length > 90 ? `${t.slice(0, 88)}…` : t, motivo: "Texto que no es una pregunta" });
     };
+    const pasar = (t, k) => {
+      const [, c, pase] = SOLO_SALTO.exec(t), o3 = c ? q?.opciones.find((x2) => x2.codigo === c.toUpperCase() || clave(x2.rotulo) === clave(c)) ?? (/^\d+$/.test(c) && !q?.opciones.some((x2) => x2.codigo) ? q?.opciones[Number(c) - 1] : null) : k > 0 ? q?.opciones[k] : null, s = o3 && opcionDe(`x ${pase}`).salta;
+      if (!s || o3.salta) return q?.avisos.push(`Tenía un salto que no se leyó: ${t}`);
+      o3.salta = s;
+      if (!c) q.avisos.push(`El salto "${t}" se leyó en la respuesta "${o3.rotulo}", que está a su altura`);
+    };
     for (const l of lineas) {
       if (!l.tabla) {
         leer3(l);
@@ -31148,6 +31181,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         if (s) q = null;
         for (const [j, f] of m.filas.entries()) {
           preguntar(f.replace(NUMERO3, "").replace(MARCA4, ""), NUMERO3.exec(f)?.[1] ?? (j ? null : s?.n ?? null));
+          if (m.tronco) q.ayudas.unshift(m.tronco);
           if (s) q.ayudas.unshift(s.texto);
           m.opciones.forEach((o3) => anadir(o3, "tabla"));
         }
@@ -31160,8 +31194,20 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         cuadros.push({ uno: porCada, antes: preguntas.length, cab: l.tabla[0].map((c) => c.filter((x2) => limpio(x2.t))).filter((c, j) => c.length && (j || !/^(?:n[.°º]*|#|c[oó]d(?:igo)?\.?|orden)$/i.test(celda(c)))) });
         continue;
       }
+      if (l.tabla[0].map(celda).filter(Boolean).every((x2) => DE_CABECERA.test(x2))) l.tabla.shift();
       for (const f of l.tabla) {
         let n3 = "";
+        const pares = f.map(celda);
+        if (pares.length % 2 === 0 && pares.every((x2, k2) => k2 % 2 ? !x2.replace(HUECO, "").trim() : new RegExp("\\p{L}{3}", "u").test(x2) && palabras4(x2) <= 10 && !/\?/.test(x2) && x2.search(HUECO) < 0)) {
+          pares.forEach((x2, k2) => {
+            if (k2 % 2 === 0) {
+              q = null;
+              preguntar(`${minusculas(x2.replace(NUMERO3, "").replace(/[\s:]+$/, ""))}: ____`, NUMERO3.exec(x2)?.[1] ?? null);
+            }
+          });
+          q = null;
+          continue;
+        }
         tras = true;
         const celdas = f.map((c) => c.filter((x2) => limpio(x2.t))).filter((c) => c.length);
         if (celdas.length > 1 && /^\d{1,3}(\.\d{1,2})?[.)]?$/.test(limpio(celdas[0][0].t)) && celdas[0].length === 1) n3 = limpio(celdas.shift()[0].t).replace(/[.)]$/, "");
@@ -31172,7 +31218,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           preguntar(limpio(x2.t), n3);
           tras = false;
         }
-        for (const x2 of todas4) leer3(x2);
+        const saltos = q && k >= 0 && celdas.length > 1 && celdas.at(-1).every((x2) => SOLO_SALTO.test(limpio(x2.t))) ? celdas.at(-1) : [];
+        enCelda = k >= 0;
+        for (const x2 of todas4) if (!saltos.includes(x2)) leer3(x2);
+        enCelda = false;
+        saltos.forEach((x2) => pasar(limpio(x2.t), f.at(-1).indexOf(x2)));
       }
       tras = true;
     }
@@ -31206,6 +31256,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       }
       const texto5 = limpio(q.texto), ayuda = limpio(q.ayudas.join(" ")), avisos = [...q.avisos], comun2 = () => ({ id: nombrar(texto5, usados2), nombre: "", pregunta: texto5, ayuda, ...q.seccion && { seccion: q.seccion.id } });
       if (q.opciones.length > 1 && q.opciones.every((o3) => /\D\s\d{1,2}$/.test(o3.rotulo))) for (const o3 of q.opciones) o3.rotulo = o3.rotulo.replace(/\s\d{1,2}$/, "");
+      if (q.opciones.every((o3) => o3.rotulo === o3.rotulo.toUpperCase() || /^(?:Sí|No)$/.test(o3.rotulo))) {
+        for (const o3 of q.opciones) if (!/^n\W?[sr]\W/i.test(o3.rotulo)) o3.rotulo = minusculas(o3.rotulo);
+      }
       if (q.opciones.length === 1) {
         avisos.push(`Solo se reconoció una respuesta: ${q.opciones[0].rotulo}`);
         q.opciones = [];
@@ -31242,8 +31295,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     conV.forEach((q) => {
       const k = todas4.indexOf(q);
       const van = (o3) => /^sección /.test(o3.salta), a = (o3) => / siguiente$/.test(o3.salta) ? secciones.indexOf(q.seccion) + 1 : secciones.findIndex((s) => s.marca === o3.salta.slice(8));
-      const saltan = q.opciones.filter((o3) => o3.salta && !(van(o3) && a(o3) < 0)), hasta = (o3) => van(o3) ? todas4.findIndex((x2) => secciones.indexOf(x2.seccion) >= a(o3)) : todas4.findIndex((x2) => x2.n && Number(x2.n) >= Number(o3.salta));
+      const sin2 = (o3) => !van(o3) && o3.salta !== "999" && !todas4.some((x2) => x2.n && Number(x2.n) >= Number(o3.salta)), saltan = q.opciones.filter((o3) => o3.salta && !(van(o3) && a(o3) < 0) && !sin2(o3)), hasta = (o3) => van(o3) ? todas4.findIndex((x2) => secciones.indexOf(x2.seccion) >= a(o3)) : todas4.findIndex((x2) => x2.n && Number(x2.n) >= Number(o3.salta));
       for (const o3 of q.opciones) if (o3.salta && van(o3) && a(o3) < 0) avisar2(q, `Tenía un salto que no se leyó: "${o3.rotulo}" pasa a la ${o3.salta.replace(/ (\w+)$/, (_, m) => ` ${m.toUpperCase()}`)}, que no está`);
+      for (const o3 of q.opciones) if (o3.salta && sin2(o3)) avisar2(q, `Tenía un salto que no se leyó: "${o3.rotulo}" pasa a la pregunta ${o3.salta}, que no está`);
       if (!saltan.length) return;
       if (q.v.clase !== "opciones") return avisar2(q, "Tenía saltos que no se pueden leer, porque admite varias respuestas");
       todas4.slice(k + 1).forEach((x2, j) => {
@@ -31314,10 +31368,42 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   }
 
   // src/datos/leer-docx.js
+  var NS2 = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
   var W2 = "*";
   var hijos2 = (n3, nombre) => [...n3.childNodes].filter((x2) => x2.localName === nombre);
   var dentro3 = (n3, nombre) => [...n3.getElementsByTagNameNS(W2, nombre)];
   var texto4 = (p2) => dentro3(p2, "r").filter((r2) => !dentro3(r2, "delText").length).map((r2) => [...r2.childNodes].map((x2) => x2.localName === "t" ? x2.textContent : x2.localName === "tab" ? " " : x2.localName === "br" || x2.localName === "cr" ? "\n" : x2.localName === "sym" ? "☐" : "").join("")).join("");
+  var val = (n3, nombre) => n3 && dentro3(n3, nombre)[0]?.getAttributeNS(NS2, "val");
+  var ROMANOS = [[10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];
+  var COMO = { decimal: String, decimalZero: (n3) => String(n3).padStart(2, "0"), lowerLetter: (n3) => String.fromCharCode(97 + (n3 - 1) % 26), upperLetter: (n3) => String.fromCharCode(65 + (n3 - 1) % 26), lowerRoman: (n3) => {
+    let t = "";
+    for (const [v, r2] of ROMANOS) while (n3 >= v) {
+      t += r2;
+      n3 -= v;
+    }
+    return t;
+  }, upperRoman: (n3) => COMO.lowerRoman(n3).toUpperCase() };
+  function numerador(xml3, estilos) {
+    const abstractos = new Map(dentro3(xml3, "abstractNum").map((a) => [a.getAttributeNS(NS2, "abstractNumId"), new Map(hijos2(a, "lvl").map((l) => [Number(l.getAttributeNS(NS2, "ilvl")), { como: val(l, "numFmt") ?? "decimal", texto: val(l, "lvlText") ?? "", desde: Number(val(l, "start") ?? 1) }]))]));
+    const listas = new Map(hijos2(xml3.documentElement, "num").map((n3) => [n3.getAttributeNS(NS2, "numId"), { de: val(n3, "abstractNumId"), otros: new Map(hijos2(n3, "lvlOverride").map((o3) => [Number(o3.getAttributeNS(NS2, "ilvl")), val(o3, "startOverride")]).filter(([, x2]) => x2 !== void 0)) }])), cuentas = /* @__PURE__ */ new Map(), usadas2 = /* @__PURE__ */ new Set();
+    return (p2, estilo) => {
+      const pone = dentro3(p2, "numPr")[0] ?? estilos.get(estilo), id = val(pone, "numId"), n3 = listas.get(id), niveles = n3 && abstractos.get(n3.de), k = Number(val(pone, "ilvl") ?? 0), nivel = niveles?.get(k);
+      if (!nivel) return null;
+      const c = cuentas.get(n3.de) ?? [];
+      cuentas.set(n3.de, c);
+      if (!usadas2.has(id)) {
+        usadas2.add(id);
+        for (const [j, x2] of n3.otros) c[j] = Number(x2) - 1;
+      }
+      c[k] = (c[k] ?? nivel.desde - 1) + 1;
+      c.length = k + 1;
+      if (!COMO[nivel.como]) return null;
+      return { numero: nivel.texto.replace(/%(\d)/g, (_, j) => {
+        const y = niveles.get(j - 1);
+        return (COMO[y?.como] ?? String)(c[j - 1] ?? y?.desde ?? 1);
+      }).trim(), grupo: `${n3.de}/${k}` };
+    };
+  }
   function leerDocx(bytes) {
     let zip;
     try {
@@ -31327,14 +31413,16 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     }
     if (!zip["word/document.xml"]) throw new Error("El archivo no es un documento de Word .docx válido");
     const xml3 = (n3) => new DOMParser().parseFromString(strFromU8(zip[n3]), "application/xml"), cuerpo2 = dentro3(xml3("word/document.xml"), "body")[0];
-    const titulos = new Set(zip["word/styles.xml"] ? dentro3(xml3("word/styles.xml"), "style").filter((s) => dentro3(s, "outlineLvl").length || /^(heading|t[ií]tulo) \d/i.test(dentro3(s, "name")[0]?.getAttributeNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val") ?? "")).map((s) => s.getAttributeNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "styleId")) : []);
-    const bloque2 = (n3) => [...n3.childNodes].flatMap((x2) => {
+    const titulos = new Set(zip["word/styles.xml"] ? dentro3(xml3("word/styles.xml"), "style").filter((s) => dentro3(s, "outlineLvl").length || /^(heading|t[ií]tulo) \d/i.test(dentro3(s, "name")[0]?.getAttributeNS(NS2, "val") ?? "")).map((s) => s.getAttributeNS(NS2, "styleId")) : []);
+    const enEstilo = new Map(zip["word/styles.xml"] ? dentro3(xml3("word/styles.xml"), "style").filter((s) => dentro3(s, "numPr").length).map((s) => [s.getAttributeNS(NS2, "styleId"), dentro3(s, "numPr")[0]]) : []), numerar = zip["word/numbering.xml"] ? numerador(xml3("word/numbering.xml"), enEstilo) : () => null;
+    const bloque2 = (n3, enTabla3 = false) => [...n3.childNodes].flatMap((x2) => {
       if (x2.localName === "p") {
-        const e3 = dentro3(x2, "pStyle")[0]?.getAttributeNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val"), lista2 = dentro3(x2, "numPr").length > 0;
-        return texto4(x2).split("\n").map((t) => ({ t, ...titulos.has(e3) && t.trim() && { titulo: true }, ...lista2 && { lista: true } }));
+        const e3 = dentro3(x2, "pStyle")[0]?.getAttributeNS(NS2, "val"), lista2 = dentro3(x2, "numPr").length > 0, dice = texto4(x2), num2 = dice.trim() || enTabla3 ? numerar(x2, e3) : null;
+        if (num2 && !dice.trim()) return [{ t: num2.numero }];
+        return dice.split("\n").map((t, k) => ({ t, ...!k && num2, ...titulos.has(e3) && t.trim() && { titulo: true }, ...lista2 && { lista: true } }));
       }
-      if (x2.localName === "tbl") return [{ tabla: hijos2(x2, "tr").map((f) => hijos2(f, "tc").map((c) => bloque2(c).flatMap((y) => y.tabla ? y.tabla.flat(2) : [y]))) }];
-      return x2.localName === "sdt" ? hijos2(x2, "sdtContent").flatMap(bloque2) : x2.localName === "ins" ? bloque2(x2) : [];
+      if (x2.localName === "tbl") return [{ tabla: hijos2(x2, "tr").map((f) => hijos2(f, "tc").map((c) => bloque2(c, true).flatMap((y) => y.tabla ? y.tabla.flat(2) : [y]))) }];
+      return x2.localName === "sdt" ? hijos2(x2, "sdtContent").flatMap((y) => bloque2(y, enTabla3)) : x2.localName === "ins" ? bloque2(x2, enTabla3) : [];
     });
     return bloque2(cuerpo2);
   }

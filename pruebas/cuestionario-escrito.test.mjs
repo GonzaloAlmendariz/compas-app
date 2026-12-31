@@ -1,6 +1,7 @@
 // Un cuestionario escrito como texto o en Word, leído como preguntas. Los cuestionarios son inventados.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { strToU8, zipSync } from "fflate";
 import { JSDOM } from "jsdom";
 import { escribirCuestionario } from "../src/datos/cuestionario-docx.js";
 import { leerCuestionario, lineasDeTexto } from "../src/datos/leer-cuestionario.js";
@@ -200,4 +201,23 @@ test("cuestionario en tabla de Word: número, pregunta, respuesta y \"pase a\", 
   assert.deepEqual(x.preguntas.map((p) => saltosDe(p.variable).map((c) => c.vals.join(" ")).join()), ["", "pozo otro", "", "si", "", "", ""]); assert.equal(x.preguntas[1].variable.unidad, "minutos"); assert.equal(x.preguntas[5].variable.ayuda, "¿Tiene en su hogar?");
   assert.deepEqual(x.preguntas.map((p) => p.avisos.join()), ["", "No decía límites. Se propone de 0 a 997", 'El salto "→ 105" se leyó en la respuesta "No", que está a su altura', "", "Tenía un salto que no se leyó: → 201", "", ""]);
   assert.deepEqual([x.control.map((c) => c.pregunta), x.secciones.map((s) => s.nombre), x.omitidas], [["Departamento", "Centro poblado"], ["Agua", "Hogar"], []]);
+});
+
+/** Un .docx con numeración automática: el número no está escrito, lo cuenta Word. listas: { id: [tipo, texto, de qué lista parte] } */
+function conNumeracion(parrafos, listas) {
+  const w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', bases = [...new Set(Object.values(listas).map((l) => l.slice(0, 2).join("|")))];
+  const p = ([t, l]) => `<w:p>${l ? `<w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="${l}"/></w:numPr></w:pPr>` : ""}<w:r><w:t>${t}</w:t></w:r></w:p>`, cuerpo = parrafos.map((x) => (Array.isArray(x[0]) ? `<w:tbl><w:tr>${x.map((c) => `<w:tc>${p(c)}</w:tc>`).join("")}</w:tr></w:tbl>` : p(x))).join("");
+  const numeracion = `${bases.map((b, k) => `<w:abstractNum w:abstractNumId="${k}"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="${b.split("|")[0]}"/><w:lvlText w:val="${b.split("|")[1]}"/></w:lvl></w:abstractNum>`).join("")}${Object.entries(listas).map(([id, l]) => `<w:num w:numId="${id}"><w:abstractNumId w:val="${bases.indexOf(l.slice(0, 2).join("|"))}"/>${l[2] ? '<w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride>' : ""}</w:num>`).join("")}`;
+  return zipSync({ "word/document.xml": strToU8(`<w:document ${w}><w:body>${cuerpo}</w:body></w:document>`), "word/numbering.xml": strToU8(`<w:numbering ${w}>${numeracion}</w:numbering>`) });
+}
+test("salto a una pregunta que no está: se avisa y no esconde las demás", () => {
+  const x = leer("¿Tiene riego?\n( ) Sí\n( ) No, pase a la 25\n¿Cuántas hectáreas riega?"); assert.deepEqual(x.preguntas[0].avisos, ['Tenía un salto que no se leyó: "No" pasa a la pregunta 25, que no está']); assert.equal(saltosDe(x.preguntas[1].variable).length, 0);
+});
+test("cuestionario en Word con numeración automática: los saltos llegan a su pregunta", () => {
+  const lineas = leerDocx(conNumeracion([["ENCUESTA DE RIEGO"], ["DATOS GENERALES", 1], ["Sexo", 2], ["Hombre", 3], ["Mujer", 3], ["¿Tiene riego?", 2], ["Sí", 4], ["No (pase a la 5)", 4], ["¿Cuántas hectáreas riega?", 2], ["Tipo de riego", 2], ["Goteo", 5], ["Aspersión", 5],
+    ["¿Participa en la junta?", 2], ["Sí", 6], ["No, pase a la sección III", 6], ["ORGANIZACIÓN", 1], ["Cargo que ocupa", 2], ["Presidencia", 7], ["Ninguno", 7], ["PRODUCCIÓN", 1], [["", 2], ["¿Cada cuántos meses vende?"], ["______ meses"]]],
+  { 1: ["upperRoman", "%1."], 2: ["decimal", "%1."], 3: ["lowerLetter", "%1)", true], 4: ["decimal", "%1)", true], 5: ["decimal", "%1)", true], 6: ["bullet", "•"], 7: ["lowerLetter", "%1)", true] })), x = leerCuestionario(lineas);
+  assert.deepEqual(lineas.slice(0, -1).map((l) => l.numero ?? ""), ["", "I.", "1.", "a)", "b)", "2.", "1)", "2)", "3.", "4.", "1)", "2)", "5.", "", "", "II.", "6.", "a)", "b)", "III."]); assert.equal(lineas.at(-1).tabla[0][0][0].t, "7.");
+  assert.deepEqual(enPapel(x), ["Sexo Hombre/Mujer", "¿Tiene riego? Sí/No", "¿Cuántas hectáreas riega? 0-9999", "Tipo de riego Goteo/Aspersión", "¿Participa en la junta? Sí/No", "Cargo que ocupa Presidencia/Ninguno", "¿Cada cuántos meses vende? 0-9999"]);
+  assert.deepEqual(x.preguntas.map((p) => saltosDe(p.variable).map((c) => `${c.v} ${c.vals}`).join()), ["", "", "riego si", "riego si", "", "participa_junta si", ""]); assert.deepEqual(x.secciones.map((s) => s.nombre), ["Datos generales", "Organización", "Producción"]);
 });
