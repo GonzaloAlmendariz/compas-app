@@ -7,6 +7,7 @@ const TROZO = /([\uE000\uE002])([^\uE000-\uE002]*)\uE001?|([^\uE000-\uE002]*)\uE
 export const sinMarcas = (t) => String(t).replace(/[\uE000-\uE002]/g, "");
 const MESES = { ene: "Jan", feb: "Feb", mar: "Mar", abr: "Apr", may: "May", jun: "Jun", jul: "Jul", ago: "Aug", set: "Sep", oct: "Oct", nov: "Nov", dic: "Dec" };
 const NUMERO = "[+\\u2212-]?\\d[\\d,.]*(?: ?%)?", FECHA = `\\d{1,2} (?:${Object.keys(MESES).join("|")}) \\d{4}`, escapar = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const UN_MES = Object.keys(MESES).join("|"), PERIODO = new RegExp(`^(semana del )?(?:(\\d{1,2}) )?(${UN_MES})(?: a (${UN_MES}))?(?: (\\d{4}))?$`, "i"); // "jul", "jul a set 2026" o "semana del 6 jul 2026"
 const bajo = (t) => t.toLowerCase(), conInicial = (t, como) => (/^\p{Lu}/u.test(como) ? t.charAt(0).toUpperCase() + t.slice(1) : /^[A-Z][A-Z]/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 
 const FIJOS = new Map(), PATRONES = [], ORACION = /(?<=[.?!\]]) /;
@@ -47,6 +48,7 @@ export function traductor(propios = new Map()) {
     const f = FIJOS.get(bajo(t)); if (f !== undefined) return conInicial(f, t);
     if (/^[A-Z\d-]{1,8}$/.test(t)) return t; // el prefijo de un código
     const dia = new RegExp(`^${FECHA}$`).test(t) && t.split(" "); if (dia) return `${dia[0]} ${MESES[dia[1]]} ${dia[2]}`;
+    const periodo = PERIODO.exec(t); if (periodo) { const [, semana, dia, a, z, anio] = periodo; return `${semana ? (semana[0] === "S" ? "Week of " : "week of ") : ""}${dia ? `${dia} ` : ""}${MESES[bajo(a)]}${z ? ` to ${MESES[bajo(z)]}` : ""}${anio ? ` ${anio}` : ""}`; }
     const minusculas = bajo(t);
     for (const p of PATRONES) {
       if (!puede(p, minusculas)) continue;

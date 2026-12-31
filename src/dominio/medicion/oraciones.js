@@ -10,7 +10,7 @@ const fuera = (n, m) => (n ? ` ${n === 1 ? "No entra 1 categoría" : `No entran 
 const puede = (v) => [v.minimo ?? (v.pendientes ? -Infinity : v.cifra), v.maximo ?? (v.pendientes ? Infinity : v.cifra)];
 
 /** Categorías con la cifra más alta y la más baja en la última medición. "" si no hay dos que comparar. */
-export function extremos(m, c, inicio = `En ${enOracion(m.ultima.id)}, por ${c.nombre.toLowerCase()}, `) {
+export function extremos(m, c, inicio = m.solo ? `Por ${c.nombre.toLowerCase()}, ` : `En ${enOracion(m.ultima.id)}, por ${c.nombre.toLowerCase()}, `) {
   const k = m.mediciones.length - 1, todas = c.filas.map((f) => ({ nombre: f.nombre, v: f.todos[k] })).filter((x) => x.v && x.v.cifra !== null), l = todas.filter((x) => x.v.conDato >= POCOS), cifra = (x) => m.pc(x.v.cifra);
   if (l.length < 2) return "";
   const alto = Math.max(...l.map((x) => r1(x.v.cifra))), bajo = Math.min(...l.map((x) => r1(x.v.cifra)));
@@ -30,7 +30,7 @@ export function mayorCambio(m, c) {
 /** Cuánto falta para la meta o en cuánto se supera, en la última medición. */
 export function distancia(m) {
   if (m.meta === null || m.ultima.cifra === null) return "";
-  const d = r1(m.ultima.cifra - m.meta), u = m.pct ? " puntos porcentuales" : m.unidad ? ` ${m.unidad}` : "", n = `${Math.abs(d).toFixed(1)}${u}`, cumple = m.baja ? d <= 0 : d >= 0, inicio = `En ${enOracion(m.ultima.id)}, la cifra `;
+  const d = r1(m.ultima.cifra - m.meta), u = m.pct ? " puntos porcentuales" : m.unidad ? ` ${m.unidad}` : "", n = `${m.acumula ? m.pc(Math.abs(d)) : Math.abs(d).toFixed(1)}${u}`, cumple = m.baja ? d <= 0 : d >= 0, inicio = m.solo ? "La cifra " : `En ${enOracion(m.ultima.id)}, la cifra `;
   return `${inicio}${!d ? "es igual a la meta" : cumple ? (m.baja ? `está ${n} por debajo de la meta de ${m.metaTexto}` : `supera en ${n} la meta de ${m.metaTexto}`) : `está a ${n} de la meta de ${m.metaTexto}`}.${/por confirmar/i.test(m.estadoMeta ?? "") ? " Con los datos que faltan, esto podría cambiar." : ""}`;
 }
 /** Las del informe consolidado de una evaluación con ficha. Una evaluación incompleta todavía puede llegar al primer resultado. */

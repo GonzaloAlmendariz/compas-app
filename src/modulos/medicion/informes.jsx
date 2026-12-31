@@ -26,7 +26,7 @@ import { useSesion, dejarEnSesion } from "../../estado/sesion.js";
 import { ultimaInformada } from "../../dominio/medicion/informadas.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { fecha, hoyIso } from "../../textos/formatos.js";
-import { Agrupados, Boton, Resultado, Vacio, Plegable } from "../../ui/piezas.jsx";
+import { Agrupados, Boton, Campo, Resultado, Vacio, Plegable } from "../../ui/piezas.jsx";
 import { Segmentado, SegmentadoEnGrupos } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
 import { enVisor } from "../../datos/descargas.js";
@@ -42,6 +42,7 @@ import { Referencias } from "./referencias.jsx";
 import { Evaluacion } from "./evaluacion.jsx";
 import { preguntasDeEvaluacion } from "../../dominio/medicion/evaluacion.js";
 import { Muestra } from "./muestra.jsx";
+import { pasoElegido, pasosPosibles } from "../../dominio/medicion/informe-periodos.js";
 import { Marco, Impreso, paginaDe } from "./impreso.jsx";
 import { Tabulados } from "./tabulados.jsx";
 import { Laminas, PaginaDeResumen, PaginaDelIndicador, Seguimiento } from "./vista-informe.jsx";
@@ -137,6 +138,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
         </Agrupados>
         <Agrupados ayuda="formato" titulo="Formato">
           {posibles.length > 1 && <Plegable titulo="Indicadores incluidos" estado={`${van.length} de ${posibles.length}`}><fieldset className="casillas" aria-label="Indicadores incluidos">{posibles.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={van.includes(i.id)} disabled={van.length === 1 && van[0] === i.id} title={van.length === 1 && van[0] === i.id ? "El informe necesita al menos un indicador" : undefined} onChange={(x) => incluir(i.id, x.target.checked)} />{nombreIndicador(i)}</label>)}</fieldset></Plegable>}
+          {pasosPosibles(completo.alcance).length > 1 && <Plegable titulo="Periodo de la evolución" estado={pasosPosibles(completo.alcance).find((p) => p.id === pasoElegido(e, completo.alcance))?.nombre ?? "Automático"}><Campo rotulo="Periodo"><select value={pasoElegido(e, completo.alcance)} onChange={({ target: { value: p } }) => cambiarEstudio((x) => { const { periodo: _, ...resto } = x.informe ?? {}; return { informe: { ...resto, ...(p && { periodo: p }) } }; })}><option value="">Automático</option>{pasosPosibles(completo.alcance).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></Campo></Plegable>}
           {partes.length > 0 && <Plegable titulo="Partes incluidas" estado={`${partes.filter((p) => !fuera.includes(p.id)).length} de ${partes.length}`}><fieldset className="casillas" aria-label="Partes incluidas">{archivo === "word" && <label className="casilla"><input type="checkbox" checked={Boolean(e.informe?.numerar)} onChange={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, numerar: x.target.checked } }))} />Numerar tablas y gráficos</label>}{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}{archivo === "presentacion" && enTablas(m) && <p className="apagado">Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador.</p>}{archivo === "presentacion" && !enTablas(m) && m.indicadores[0].cruces.some((c) => soloEnTabla(m, c)) && <p className="apagado">Un cruce con más de 12 categorías va solo en la tabla que reúne los indicadores. El informe en Word lo muestra completo.</p>}</fieldset></Plegable>}
           {archivo !== "seguimiento" && <Portada portada={e.informe?.portada} revisor={e.revisor} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, portada: { ...y.informe?.portada, ...x } } }))} />}
           <Aspecto aspecto={e.informe?.aspecto ?? {}} conLogo={archivo !== "seguimiento"} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, aspecto: { ...y.informe?.aspecto, ...x } } }))} />
