@@ -69,3 +69,5 @@
 .llenado__ocultas { margin-top: var(--e-3); font-size: var(--t-apoyo); color: var(--tinta-2); } .llenado__ocultas summary { font-size: var(--t-apoyo); font-weight: 500; min-height: var(--alto-compacto); cursor: pointer; } .llenado__ocultas ul { display: grid; gap: var(--e-2); margin: var(--e-1) 0 0; padding: 0; list-style: none; } .llenado__ocultas li { display: grid; justify-items: start; } .llenado__fin .falta { margin: 0; }
 .telefono fieldset:has(> .telefono__editar) > legend { padding-right: 32px; } .telefono__editar { position: absolute; top: -3px; right: 0; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r-1); background: none; color: var(--tinta-3); cursor: pointer; } .telefono__editar:hover { background: var(--superficie-2); color: var(--marca-fuerte); }
 @media (max-width: 1280px) { .vista--armar > .llenado--partes { grid-template-columns: 180px minmax(0, 1fr) 220px; gap: var(--e-4); } }
+
+@media (max-width: 1100px) { .vista--armar .encabezado__acciones > .boton--borde > svg { display: none; } } /* holgura para letras más anchas, como la de Windows */

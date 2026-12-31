@@ -50,3 +50,8 @@ test("lienzo de condiciones: teclas para contraer y expandir, y búsqueda", asyn
   await a.escribir("Buscar en las condiciones", "seguro"); assert.equal(a.texto(".marco-l__barra [role=status]"), "1 de 2"); assert.equal(a.d.querySelectorAll(".ficha-l:not(.es-tenue)").length, 2);
   assert.match(z(), /%$/); assert.deepEqual(a.errores, []); a.w.close();
 });
+test("lienzo de condiciones: Enter en la búsqueda muestra lo que está en una sección contraída", async () => {
+  const a = await abrirApp({ hash: "#estandar-formulario", guardado, ejemplo: "" }); await a.pulsar("Condiciones"); a.d.querySelector(".superficie").dispatchEvent(new a.w.KeyboardEvent("keydown", { key: "c", bubbles: true })); await a.espera(); assert.equal(a.d.querySelector("[data-soltar='v:zona']"), null);
+  await a.escribir("Buscar en las condiciones", "zona"); a.d.querySelector("[aria-label='Buscar en las condiciones']").dispatchEvent(new a.w.KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await a.espera(60);
+  assert.ok(a.d.querySelector("[data-soltar='v:zona']")); assert.equal(a.d.querySelector(".panel-l"), null, "no elige nada"); assert.deepEqual(a.errores, []); a.w.close();
+});

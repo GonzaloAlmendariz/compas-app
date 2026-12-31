@@ -917,6 +917,8 @@ p > .boton--enlace { min-height: 24px; }
 .telefono fieldset:has(> .telefono__editar) > legend { padding-right: 32px; } .telefono__editar { position: absolute; top: -3px; right: 0; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r-1); background: none; color: var(--tinta-3); cursor: pointer; } .telefono__editar:hover { background: var(--superficie-2); color: var(--marca-fuerte); }
 @media (max-width: 1280px) { .vista--armar > .llenado--partes { grid-template-columns: 180px minmax(0, 1fr) 220px; gap: var(--e-4); } }
 
+@media (max-width: 1100px) { .vista--armar .encabezado__acciones > .boton--borde > svg { display: none; } } /* holgura para letras más anchas, como la de Windows */
+
 /* Informes: la vista previa mide en unidades de su página, así conserva las proporciones a cualquier ancho */
 .informes textarea { min-height: 76px; }
 .previa__marco { container-type: inline-size; border: 1px solid var(--linea); border-radius: var(--r-1); overflow: hidden; background: var(--superficie); }
@@ -44663,12 +44665,14 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       elegirFlecha(id);
     };
     const grupoDe2 = (n4) => g.grupos.find((x2) => x2.id === n4 || x2.nodos.includes(n4)), cajaDe = (n4) => t.nodos.get(n4) ?? t.cajas.get(n4);
-    const irA2 = (n4) => {
+    const mostrar4 = (n4) => {
       const s = grupoDe2(n4);
       if (s && cerradas2.includes(s.id) && n4 !== s.id) cerrar(cerradas2.filter((y) => y !== s.id));
       if (solo && !v.grupos.some((x2) => x2.id === n4 || x2.nodos.includes(n4))) verSolo(false);
-      elegir(n4);
       setTimeout(() => destino.current?.(n4), 30);
+    }, irA2 = (n4) => {
+      elegir(n4);
+      mostrar4(n4);
     };
     const destino = (0, import_react69.useRef)(null);
     destino.current = (n4) => {
@@ -44749,7 +44753,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)("button", { type: "button", className: "ficha-l__cuerpo", "aria-pressed": elegido3 === id, title: n4.texto || void 0, onPointerDown: puede3 ? empezar(id) : void 0, onClick: () => elegir(elegido3 === id ? null : id), onDoubleClick: () => abrirEnArmar(aSel(id)), children: [
           /* @__PURE__ */ (0, import_jsx_runtime75.jsx)(I, { size: 16, "aria-hidden": true }),
           /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)("span", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)("b", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime75.jsxs)("b", { title: n4.nombre, children: [
               n4.n ? `${n4.n}. ` : "",
               n4.nombre
             ] }),
@@ -44794,7 +44798,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           const n4 = x2.shiftKey ? turno + hallados.length - 1 : turno + (vigia.current === texto8 ? 1 : 0);
           vigia.current = texto8;
           seguir(n4);
-          destino.current(hallados[n4 % hallados.length]);
+          mostrar4(hallados[n4 % hallados.length]);
         } })
       ] }),
       k && /* @__PURE__ */ (0, import_jsx_runtime75.jsx)("span", { className: "apagado", role: "status", children: hallados.length ? `${turno % hallados.length + 1} de ${hallados.length}` : "Ninguna coincide" }),
