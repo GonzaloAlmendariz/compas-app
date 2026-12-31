@@ -30,6 +30,18 @@ jobs:
       - name: Abrir el programa en Mac
         if: runner.os == 'macOS'
         run: node probar-instalado.mjs "$PWD/salida/mac-arm64/Compas.app"
+      - name: Abrir en Mac el programa firmado como se hace en Linux
+        if: runner.os == 'macOS'
+        run: |
+          rm -rf "$HOME/Library/Application Support/Compas"
+          curl -sSfL "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-macos-universal.tar.gz" | tar xz
+          app=salida/mac-arm64/Compas.app
+          ./apple-codesign-*/rcodesign sign "$app" >/dev/null 2>&1
+          codesign --verify --deep --strict --verbose=2 "$app"
+          (cd salida/mac-arm64 && zip -qry -6 ../prueba.zip Compas.app) && mkdir desdezip && ditto -xk salida/prueba.zip desdezip
+          codesign --verify --deep --strict desdezip/Compas.app
+          mdls -name kMDItemDisplayName desdezip/Compas.app
+          node probar-instalado.mjs "$PWD/desdezip/Compas.app"
       - name: Lo que dice el programa si no abre
         if: failure() && runner.os == 'macOS'
         run: |
