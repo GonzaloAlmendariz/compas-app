@@ -3,6 +3,7 @@ name: Escritorio
 on:
   pull_request:
     paths: ["escritorio/**", "publicado/app.html", ".github/workflows/escritorio.yml"]
+concurrency: { group: "escritorio-${{ github.ref }}", cancel-in-progress: true }
 permissions:
   contents: read
 jobs:
