@@ -20377,6 +20377,17 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       { en: "perdidos", titulo: "Casos perdidos", texto: "Los que no llegaron a la segunda medición. Si un grupo pierde más que el otro, la comparación entre ambos es más débil." },
       { en: "parecido", titulo: "Grupos al inicio", texto: "Qué tan parecidos eran los grupos antes. Una diferencia grande al inicio también puede explicar la del final." }
     ],
+    fuentes: [
+      { en: "cargar", fijo: true, titulo: "Archivos con datos", texto: "Entran varios a la vez, de Kobo, Excel o LibreOffice. Compás propone qué columna responde cada pregunta y no carga nada hasta que lo aceptas." },
+      { en: "previstas", fijo: true, titulo: "Fuentes previstas", texto: "La lista de quienes deben entregar datos. A cada uno se le envía una página o una plantilla con sus preguntas, y aquí se ve quién falta." },
+      { en: "fuente", titulo: "Fuente cargada", texto: "Al actualizarla con una versión nueva del archivo se muestran las diferencias y se conservan las decisiones." },
+      { en: "preguntas", titulo: "Columnas y preguntas", texto: "Indica si la pregunta de esta fuente equivale a la del estándar. De esa respuesta depende que dos mediciones se puedan comparar." }
+    ],
+    entrega: [
+      { en: "pide", fijo: true, titulo: "Datos que se piden", texto: "Las preguntas y sus respuestas posibles. Si todavía no tienes una hoja, la plantilla trae estas columnas." },
+      { en: "archivo", fijo: true, titulo: "Archivo", texto: "Elige tu hoja como la tienes. Las columnas se emparejan con las preguntas y puedes corregirlo antes de cargar." },
+      { en: "devolver", fijo: true, titulo: "Devolución", texto: "Descarga el archivo de entrega y envíalo a quien te pidió la información. Los datos por revisar que no conozcas pueden quedar pendientes." }
+    ],
     estandar: [
       { en: "variables", fijo: true, titulo: "Variables", texto: "Lo que se pregunta o se calcula en cada registro. Arrastra el punto de una variable hasta un indicador para unirlos." },
       { en: "indicadores", fijo: true, titulo: "Indicadores", texto: "Cada tarjeta muestra qué respuestas pide y su cifra con los datos cargados. Al pulsar el título se abre su definición." },
@@ -29601,7 +29612,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
         copiar({ id: p2.id, texto: t });
       }
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("section", { className: "bloque", "aria-label": "Fuentes previstas", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("section", { className: "bloque", "aria-label": "Fuentes previstas", "data-ayuda": "previstas", children: [
       /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
         /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("h2", { children: "Fuentes previstas" }),
@@ -30040,8 +30051,8 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
     };
     const pedidos = (0, import_react41.useMemo)(() => estadoPedidos(e3, orden, hoyIso()), [e3, orden]);
     return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Encabezado, { titulo: "Fuentes", detalle: `${contar2(e3.fuentes.length, "fuente", "fuentes")}${pedidos.some((x2) => x2.estado !== "recibida") ? `, ${pedidos.filter((x2) => x2.estado !== "recibida").length} por recibir` : ""}` }),
-      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { className: "bloque", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(Encabezado, { titulo: "Fuentes", detalle: `${contar2(e3.fuentes.length, "fuente", "fuentes")}${pedidos.some((x2) => x2.estado !== "recibida") ? `, ${pedidos.filter((x2) => x2.estado !== "recibida").length} por recibir` : ""}`, recorrido: "fuentes" }),
+      /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("section", { className: "bloque", "data-ayuda": "cargar", children: [
         /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: cx("soltar", encima && "es-encima"), onDragOver: (x2) => {
           x2.preventDefault();
           ponerEncima(true);
@@ -30071,7 +30082,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
         /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h2", { children: m.nombre }),
         l.map((f) => {
           const n3 = pend(f), de2 = pedidos.find((x2) => x2.fuente === f.id);
-          return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("article", { className: "bloque bloque--fuente", "aria-label": f.nombre, children: [
+          return /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("article", { className: "bloque bloque--fuente", "data-ayuda": "fuente", "aria-label": f.nombre, children: [
             /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
               /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("h3", { children: f.nombre }),
@@ -30102,7 +30113,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
               x2.nombre,
               '" por su código.'
             ] }, x2.nombre)),
-            /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("details", { className: "fuente__detalle", open: sinConfirmar(f) || void 0, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("details", { className: "fuente__detalle", "data-ayuda": "preguntas", open: sinConfirmar(f) || void 0, children: [
               /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("summary", { children: [
                 "Columnas y preguntas ",
                 /* @__PURE__ */ (0, import_jsx_runtime42.jsx)("span", { children: estadoPreguntas(f) })
@@ -32596,8 +32607,8 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       if (await bajar(`entrega-${idDesde(p2.nombre)}-${p2.medicion}.json`, JSON.stringify(entregaDe(e3, encargo.estandar)), "application/json") === "listo") cambiarEstudio({ bajada: { fecha: hoyIso(), version } });
     };
     return /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Encabezado, { titulo: p2.nombre, detalle: [e3.nombre, nombreMedicion(p2.medicion).toLowerCase()].join(", ") }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "bloque", "aria-label": "Archivo", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Encabezado, { titulo: p2.nombre, detalle: [e3.nombre, nombreMedicion(p2.medicion).toLowerCase()].join(", "), recorrido: "entrega", ofrecer: true }),
+      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "bloque", "aria-label": "Archivo", "data-ayuda": "archivo", children: [
         /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "bloque__titulo", children: [
           /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("h2", { children: "Archivo" }),
           /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("p", { children: [
@@ -32637,7 +32648,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
         error && /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
         previa && /* @__PURE__ */ (0, import_jsx_runtime58.jsx)(Previa, { externo: true, e: e3, previa, poner: poner4, cargar, reemplazo, actualizar, pedidos: [], cancelar: () => poner4(null) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "bloque", "aria-label": "Devolución", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "bloque", "aria-label": "Devolución", "data-ayuda": "devolver", children: [
         /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "bloque__titulo", children: [
           /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("h2", { children: "Devolución" }),
           /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("p", { children: "El archivo de entrega lleva solo las columnas emparejadas y tus correcciones. Las demás columnas de tu hoja no se incluyen." })
@@ -32655,7 +32666,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
           /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("p", { children: vigente ? "Envía ese archivo a quien te pidió la información." : "Hiciste cambios después de descargarla. Descárgala otra vez." })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "bloque", "aria-label": "Datos que se piden", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("section", { className: "bloque", "aria-label": "Datos que se piden", "data-ayuda": "pide", children: [
         /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { className: "bloque__titulo bloque__titulo--accion", children: [
           /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("h2", { children: "Datos que se piden" }),

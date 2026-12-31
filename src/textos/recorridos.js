@@ -23,6 +23,17 @@ export const RECORRIDOS = {
     { en: "perdidos", titulo: "Casos perdidos", texto: "Los que no llegaron a la segunda medición. Si un grupo pierde más que el otro, la comparación entre ambos es más débil." },
     { en: "parecido", titulo: "Grupos al inicio", texto: "Qué tan parecidos eran los grupos antes. Una diferencia grande al inicio también puede explicar la del final." },
   ],
+  fuentes: [
+    { en: "cargar", fijo: true, titulo: "Archivos con datos", texto: "Entran varios a la vez, de Kobo, Excel o LibreOffice. Compás propone qué columna responde cada pregunta y no carga nada hasta que lo aceptas." },
+    { en: "previstas", fijo: true, titulo: "Fuentes previstas", texto: "La lista de quienes deben entregar datos. A cada uno se le envía una página o una plantilla con sus preguntas, y aquí se ve quién falta." },
+    { en: "fuente", titulo: "Fuente cargada", texto: "Al actualizarla con una versión nueva del archivo se muestran las diferencias y se conservan las decisiones." },
+    { en: "preguntas", titulo: "Columnas y preguntas", texto: "Indica si la pregunta de esta fuente equivale a la del estándar. De esa respuesta depende que dos mediciones se puedan comparar." },
+  ],
+  entrega: [
+    { en: "pide", fijo: true, titulo: "Datos que se piden", texto: "Las preguntas y sus respuestas posibles. Si todavía no tienes una hoja, la plantilla trae estas columnas." },
+    { en: "archivo", fijo: true, titulo: "Archivo", texto: "Elige tu hoja como la tienes. Las columnas se emparejan con las preguntas y puedes corregirlo antes de cargar." },
+    { en: "devolver", fijo: true, titulo: "Devolución", texto: "Descarga el archivo de entrega y envíalo a quien te pidió la información. Los datos por revisar que no conozcas pueden quedar pendientes." },
+  ],
   estandar: [
     { en: "variables", fijo: true, titulo: "Variables", texto: "Lo que se pregunta o se calcula en cada registro. Arrastra el punto de una variable hasta un indicador para unirlos." },
     { en: "indicadores", fijo: true, titulo: "Indicadores", texto: "Cada tarjeta muestra qué respuestas pide y su cifra con los datos cargados. Al pulsar el título se abre su definición." },

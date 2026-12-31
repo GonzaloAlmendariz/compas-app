@@ -30,7 +30,7 @@ Reglas del cálculo:
 2. Se resuelve solo lo que difiere en mayúsculas, tildes, espacios o escritura del código. Lo demás se propone con su motivo y espera una decisión.
 3. Una equivalencia vale para su fuente. En la fuente siguiente se propone. Un código numérico no se propone, porque cada cuestionario usa los suyos.
 4. Dos registros con el mismo código en una medición son un repetido. Si dicen lo mismo se usa el primero. Si difieren en un dato que usa el indicador, quedan por revisar hasta que alguien elija.
-5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación.
+5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación. Los datos que llegaron igual en una fuente y se decidieron igual cuentan como una sola decisión.
 6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción.
 7. El rango no incluye el error de muestreo y Compás no estima el efecto causal.
 8. Un indicador es un porcentaje, un promedio o una razón de totales. Una razón se puede expresar en porcentaje. Un porcentaje admite varias condiciones, unidas por "y", por "o" o por "al menos" un número de ellas, y cualquiera admite un límite de la base.
@@ -122,7 +122,7 @@ Varios estudios (`datos/estudios.js`): al crear o abrir otro estudio, el anterio
 
 Trabajo en curso: los filtros y lo escrito a medias se conservan al cambiar de pantalla (`estado/sesion.js`). Con la app abierta en dos pestañas, ambas muestran lo último que se guardó.
 
-Ayuda: Resultados, Estándar y Revisión tienen un recorrido (`textos/recorridos.js`). Se ofrece una sola vez, en Resultados.
+Ayuda: Resultados, Estándar, Fuentes, Revisión y la página de entrega tienen un recorrido (`textos/recorridos.js`). Se ofrece una sola vez, en Resultados y en la página de entrega.
 
 ## Evaluación con ficha
 
