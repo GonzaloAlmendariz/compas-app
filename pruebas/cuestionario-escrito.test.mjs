@@ -41,7 +41,7 @@ test("cuestionario en texto: secciones, clases, respuestas y saltos", () => {
   const x = leer(HOGARES);
   assert.equal(x.nombre, "Encuesta a hogares"); assert.deepEqual(x.secciones.map((s) => s.nombre), ["Datos del hogar", "Agua"]); assert.equal(x.codigo.pregunta, "Código del hogar");
   assert.deepEqual(x.preguntas.map((p) => p.variable.clase), ["entero", "opciones", "opciones", "entero", "multiple", "opciones", "entero"]);
-  const personas = x.preguntas[0].variable; assert.deepEqual([personas.pregunta, personas.minimo, personas.maximo, personas.unidad], ["¿Cuántas personas viven en el hogar?", 0, 99, "personas"]); assert.match(x.preguntas[0].avisos[0], /No decía límites/); // dos casillas: 99
+  const personas = x.preguntas[0].variable; assert.deepEqual([personas.pregunta, personas.minimo, personas.maximo, personas.unidad], ["¿Cuántas personas viven en el hogar?", 0, 50, "personas"]); assert.match(x.preguntas[0].avisos[0], /No decía límites/);
   assert.deepEqual(de(x, "viene_agua_beben").opciones.map((o) => [o.valor, o.rotulo, Boolean(o.especifica)]), [["red_publica", "Red pública", false], ["pozo", "Pozo", false], ["otro", "Otro", true]]);
   assert.deepEqual(de(x, "minutos_toma_traer").si, { v: "viene_agua_beben", vals: ["pozo", "otro"] }); assert.equal(de(x, "tratar_agua").si ?? null, null); // la 6 se salta, la 7 no
   assert.deepEqual(rotulos(de(x, "satisfecho_servicio")), ["Sí", "No"]); assert.deepEqual(x.control.map((c) => [c.clase, c.pregunta]), [["texto", "Nombre de la persona"]]); assert.equal(x.omitidas.length, 1);
@@ -81,6 +81,14 @@ Alquilada 2
 ☐ Ninguno`);
   assert.deepEqual(x.preguntas.map((p) => (p.variable.opciones ? rotulos(p.variable).join("/") : p.variable.unidad)), ["Hombre/Mujer", "Propia/Alquilada", "1/2/3/4/5", "S/", "Sí/No", "Sí/No", "Junta de riego/Otra", "Agua/Ninguno"]);
   assert.deepEqual(x.preguntas[6].variable.si, { v: "pertenece_organizacion", vals: ["si"] }); assert.equal(x.preguntas[6].variable.pregunta, "¿A cuál?"); assert.deepEqual(x.preguntas[7].variable.si, { v: "pertenece_organizacion", vals: ["si"] }); assert.ok(x.preguntas[7].variable.opciones[1].sola);
+});
+
+test("cuestionario en texto: un cuadro por integrante son preguntas que se repiten", () => {
+  const texto = (antes) => `${antes}\nN°\tNombre\tSexo 1=Hombre 2=Mujer\tEdad\t¿Estudia? 1. Sí 2. No\n1\t\t\t\t\n2\t\t\t\t\n3\t\t\t\t\n2. ¿Tiene luz? Sí / No`, x = leer(texto("1. ¿Cuántas personas viven en el hogar?")), [r] = x.repeticiones;
+  assert.deepEqual([r.uno, r.varios, r.veces, x.preguntas[0].variable.maximo], ["integrante", "integrantes", "personas_viven_hogar", 50]); assert.deepEqual(r.preguntas.map((p) => [p.pregunta, p.clase, p.opciones?.map((o) => o.rotulo).join("/") ?? p.maximo]), [["Sexo", "opciones", "Hombre/Mujer"], ["Edad", "entero", 110], ["¿Estudia?", "opciones", "Sí/No"]]);
+  assert.deepEqual(x.omitidas.map((o) => o.nombre), ["Nombre"]); assert.equal(x.preguntas.length, 2); // la 2 sigue siendo una pregunta
+  const e = traerPreguntas(vacio(), x, x.preguntas.map((p) => p.variable.id), false, true, []).estudio; assert.equal(e.repeticiones[0].preguntas.length, 3);
+  const sin = leer(texto("1. Nombre de la comunidad:")); assert.equal(sin.repeticiones.length, 0); assert.match(sin.omitidas[0].motivo, /cuántas filas/);
 });
 
 test("cuestionario en Word: el que escribe la app vuelve con las mismas preguntas", () => {

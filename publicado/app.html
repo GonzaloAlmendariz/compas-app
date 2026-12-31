@@ -28683,7 +28683,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   // src/datos/leer-cuestionario.js
   var NUMERO2 = /^(?:p(?:regunta)?\s*\.?\s*(?:n[.°º]*\s*)?)?(\d{1,3}(?:\.\d{1,2})?)\s*(?:[.)\-:–°]+\s*|\s+)(?=\S)/i;
   var MARCA3 = /^(?:\(\s*\)|\[\s*\]|[○◯◦●•·▪■□☐❑❏✓*\u2013\u2014-](?=\s)|[a-zñ]\s?[.)]|\(?\d{1,2}\s?[.)])\s*/i;
-  var MARCAS = /(?:^|\s)(?:\(\s*\)|\[\s*\]|[○◯◦●•▪■□☐❑❏]|[a-hA-H][.)]|\(?\d{1,2}[.)])\s+(?=\S)/g;
+  var MARCAS = new RegExp("(?:^|\\s)(?:\\(\\s*\\)|\\[\\s*\\]|[○◯◦●•▪■□☐❑❏]|[a-hA-H][.)]|\\(?\\d{1,2}[.)])\\s+(?=\\S)|(?:^|\\s)\\d{1,2}\\s?=\\s?(?=\\p{L})", "gu");
   var TITULO = /^(?:(?:secci[oó]n|m[oó]dulo|bloque|parte|cap[ií]tulo|apartado|anexo)\s+\S+|[IVX]{1,4}\s*[.)\-:])/i;
   var TITULO_SIN = /^(?:(?:secci[oó]n|m[oó]dulo|bloque|parte|cap[ií]tulo|apartado|anexo)\s+[\dIVXA-Z]{1,4}\s*[.):\-–]*\s*|[IVX]{1,4}\s*[.)\-:]+\s*)/i;
   var INDICA = /^\(?\s*(?:encuestador|entrevistador|lea\b|leer\b|marque|marca\b|marcar|seleccione|elija|respuesta\s+(?:única|unica|múltiple|multiple)|anote|registre|escriba|nota\s*:|instrucci|puede\s+(?:marcar|elegir)|una\s+sola)/i;
@@ -28694,7 +28694,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var TERMINA = /\s*[(\[]?\s*(?:(?:→|➔|⇒|->|=>|\bpase|\bir)\s*(?:al?)?\s*)?(?:fin(?:al)?(?:\s+de\s+la\s+(?:encuesta|entrevista))?|termin(?:e|a|ar)(?:\s+la\s+(?:encuesta|entrevista))?|agradezca\s+y\s+termine)\s*[)\]]?\s*\.?$/i;
   var CUANTO = new RegExp("^¿?\\s*(?:(?:a|en|hace|por|desde\\s+hace|con)\\s+)?cu[aá]nt[oa]s?\\s+(\\p{L}+)?", "iu");
   var DE_NUMERO = /\bedad\b|\bn[uú]mero\s+de\b|\bcantidad\s+de\b|\bmonto\b|\ba[nñ]os\s+cumplidos\b|\bsuperficie\b|\bcu[aá]nt[oa]s?\b/i;
-  var PLAZOS = [[/d[ií]as.*semana/i, 7], [/d[ií]as.*\bmes\b/i, 31], [/meses.*a[nñ]o/i, 12], [/horas.*(?:d[ií]a|diari)/i, 24]];
+  var PLAZOS = [[/cu[aá]nt[oa]s\s+(?:personas|miembros|integrantes|hij[oa]s|ni[nñ][oa]s)\s.*(?:viven|hogar|tiene|familia)/i, 50], [/d[ií]as.*semana/i, 7], [/d[ií]as.*\bmes\b/i, 31], [/meses.*a[nñ]o/i, 12], [/horas.*(?:d[ií]a|diari)/i, 24]];
   var VACIAS2 = new Set("a al algun alguna alguno ante con cual cuales cuando cuanta cuantas cuanto cuantos de del desde donde el ella ellos en era es esta este fue ha han hay la las le les lo los me mi mas nos o para pero por porque que quien se ser si sin sobre son su sus tan te tiene tienen u un una usted ustedes y ya como hace hacen esos esa ese".split(" "));
   var nombrar = (t, usados2) => {
     const p2 = clave(t).replace(/[^a-z0-9 ]+/g, " ").split(" ").filter((x2) => x2 && !VACIAS2.has(x2)), base = (p2.length ? p2 : ["pregunta"]).slice(0, 3).join("_"), id = idDesde(/^[a-z]/.test(base) && !RESERVADOS.test(base) ? base : `p_${base}`, usados2);
@@ -28752,8 +28752,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   }
   function leerCuestionario(lineas) {
     const conEstilo = lineas.some((l) => l.titulo || TITULO.test(limpio(l.t)));
-    const preguntas = [], secciones = [], omitidas = [];
-    let q = null, seccion = null, tras = false, estilo = "", titulo = "";
+    const cuadros = [], preguntas = [], secciones = [], omitidas = [];
+    let q = null, seccion = null, tras = false, estilo = "", titulo = "", porCada = "";
     const abrir2 = (t, n3, mas2 = {}) => {
       q = { n: n3, texto: t, opciones: [], ayudas: [], avisos: [], condiciones: [], varias: false, seccion, ...mas2 };
       preguntas.push(q);
@@ -28771,6 +28771,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       if (q.opciones.length === 1) estilo = marca2;
     };
     const preguntar = (t, n3) => {
+      const marca2 = /[?:]/.test(t) || (t.match(MARCAS) ?? []).length < 2 ? -1 : t.search(MARCAS);
+      if (marca2 > 0) t = `${t.slice(0, marca2)}: ${t.slice(marca2).trim()}`;
       const dos = !/\?/.test(t) ? t.indexOf(":") : -1, enDos = dos > 0 && enLinea(limpio(t.slice(dos + 1))).length > 1, fin = enDos ? dos : t.lastIndexOf("?"), cola = fin > 0 ? limpio(t.slice(fin + 1)) : "", x2 = abrir2(enDos ? limpio(t.slice(0, dos)) : fin > 0 && cola ? limpio(t.slice(0, fin + 1)) : t, n3);
       if (cola) {
         const ops = enLinea(cola);
@@ -28896,6 +28898,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         else if (!conEstilo) conTitulo(t);
         return;
       }
+      const cada = /^por\s+cada\s+([\p{L} ]+?),?\s+una\s+fila/iu.exec(t);
+      if (cada) {
+        porCada = cada[1].toLowerCase();
+        return;
+      }
       omitidas.push({ nombre: t.length > 90 ? `${t.slice(0, 88)}…` : t, motivo: "Texto que no es una pregunta" });
     };
     for (const l of lineas) {
@@ -28918,7 +28925,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       const celda = (c) => limpio(c.map((x2) => x2.t).join(" "));
       if (l.tabla.length > 2 && l.tabla.slice(1).every((f) => f.every((c, j) => !j && /^\d*[.)]?$/.test(celda(c)) || vacia(c))) && l.tabla[0].filter((c) => celda(c)).length > 1) {
         q = null;
-        omitidas.push({ nombre: enLista(l.tabla[0].map(celda).filter((x2) => x2 && !/^n[.°º]*$/i.test(x2)).map((x2) => x2.length > 50 ? `${x2.slice(0, 48)}…` : x2)), motivo: "Cuadro que se llena por fila. Se arma como preguntas que se repiten" });
+        cuadros.push({ uno: porCada, antes: preguntas.length, cab: l.tabla[0].map((c) => c.filter((x2) => limpio(x2.t))).filter((c, j) => c.length && (j || !/^(?:n[.°º]*|#|c[oó]d(?:igo)?\.?|orden)$/i.test(celda(c)))) });
         continue;
       }
       for (const f of l.tabla) {
@@ -28937,9 +28944,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       }
       tras = true;
     }
-    return armar({ preguntas, secciones, omitidas, titulo });
+    return armar({ preguntas, secciones, omitidas, titulo, cuadros });
   }
-  function armar({ preguntas, secciones, omitidas, titulo }) {
+  function armar({ preguntas, secciones, omitidas, titulo, cuadros = [] }) {
     const usados2 = [], out = [], control2 = [];
     let codigo2 = null;
     for (const q of preguntas) {
@@ -29020,8 +29027,25 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       p2.variable = poner4(q.v, q.condiciones, abren.get(q), (t) => p2.avisos.push(t), conV.slice(0, conV.indexOf(q)).findLast((x2) => x2.v.clase !== "entero" && !x2.condiciones.length));
     }
     const propias = secciones.filter((s) => out.some((p2) => p2.variable.seccion === s.id)).map(({ condiciones, ...s }) => poner4(s, condiciones, [], (t) => omitidas.push({ nombre: s.nombre, motivo: t })));
+    const repeticiones = cuadros.flatMap((c) => {
+      const cuantos2 = preguntas.slice(0, c.antes).findLast((q) => q.v?.clase === "entero" && /^¿?\s*cu[aá]nt[oa]s\s/i.test(q.texto)), x2 = leerCuestionario(c.cab.map((l, k) => [{ t: `${k + 1}. ${l[0].t}` }, ...l.slice(1)]).flat()), columnas = enLista(c.cab.map((l) => limpio(l[0].t)));
+      const suyas2 = x2.preguntas.filter((p2) => p2.variable.clase !== "multiple"), fuera = [...x2.control.map((y) => y.pregunta), ...x2.preguntas.filter((p2) => p2.variable.clase === "multiple").map((p2) => p2.variable.pregunta)];
+      if (!cuantos2 || !suyas2.length) {
+        omitidas.push({ nombre: `Cuadro con ${columnas}`, motivo: cuantos2 ? "Ninguna columna es un número ni tiene respuestas para elegir" : "Falta antes una pregunta que diga cuántas filas se llenan" });
+        return [];
+      }
+      const plurales = cuantos2.v.unidad || "integrantes", varios = c.uno ? plural(c.uno) : /^(?:personas|miembros)$/.test(plurales) ? "integrantes" : plurales, uno2 = c.uno || varios.replace(/([rldnj])es$/, "$1").replace(/s$/, ""), id = idDesde(`cada ${uno2}`, usados2), cual = {};
+      usados2.push(id);
+      for (const t of fuera) omitidas.push({ nombre: t, motivo: `Por cada ${uno2} solo se leen números y preguntas de una opción` });
+      for (const p2 of suyas2) for (const a of p2.avisos) if (/condici[oó]n|salto/.test(a)) omitidas.push({ nombre: p2.variable.pregunta, motivo: a });
+      for (const p2 of suyas2) {
+        cual[p2.variable.id] = idDesde(p2.variable.id, usados2);
+        usados2.push(cual[p2.variable.id]);
+      }
+      return [{ id, uno: uno2, varios, veces: cuantos2.v.id, preguntas: suyas2.map(({ variable: { tramos: _, seccion: __, ...v } }) => ({ ...conSaltos(v, saltosDe(v).map((y) => ({ ...y, v: cual[y.v] })), v.abren === "alguna"), id: cual[v.id] })) }];
+    });
     const sola = secciones[0] && !preguntas.some((q) => q.seccion === secciones[0]) ? secciones[0].nombre : "", nombre = titulo || sola;
-    return { indicadores: [], avisos: {}, nombre: nombre === nombre.toUpperCase() ? nombre.charAt(0) + nombre.slice(1).toLowerCase() : nombre, idiomas: [], secciones: propias, reglas: [], repeticiones: [], preguntas: out, control: control2, codigo: codigo2, omitidas };
+    return { indicadores: [], avisos: {}, nombre: nombre === nombre.toUpperCase() ? nombre.charAt(0) + nombre.slice(1).toLowerCase() : nombre, idiomas: [], secciones: propias, reglas: [], repeticiones, preguntas: out, control: control2, codigo: codigo2, omitidas };
   }
 
   // src/datos/leer-docx.js
@@ -29840,6 +29864,13 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         leido2.preguntas.length - nuevas.length === 1 ? "" : "n",
         "."
       ] }),
+      (r2.estudio.repeticiones ?? []).filter((g) => !e3.repeticiones?.some((y) => y.id === g.id)).map((g) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: "apagado", children: [
+        "Por cada ",
+        g.uno,
+        " se pregunta ",
+        enLista(g.preguntas.map((p2) => `"${p2.pregunta}"`)),
+        ". Entra al formulario cuando un resumen la usa."
+      ] }, g.id)),
       deControl.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(import_jsx_runtime33.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("label", { className: "casilla", children: [
           /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "checkbox", checked: conControl, onChange: (x2) => traerControl(x2.target.checked) }),
