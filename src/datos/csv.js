@@ -1,6 +1,7 @@
 // Lectura de CSV. Kobo separa con punto y coma; también se aceptan coma y tabulación.
 export function leerCsv(bytes) {
-  let t = new TextDecoder("utf-8").decode(bytes);
+  const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : ""; // "Texto Unicode" de Excel
+  let t = new TextDecoder(utf16 || "utf-8").decode(bytes);
   if (t.includes(String.fromCharCode(0xfffd))) t = new TextDecoder("windows-1252").decode(bytes); // guardado desde Excel en Windows
   t = t.replace(/^\ufeff/, "");
   const primera = t.slice(0, t.search(/\r?\n|$/)).replace(/"[^"]*"/g, "");

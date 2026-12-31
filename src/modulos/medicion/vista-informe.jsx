@@ -10,6 +10,8 @@ import { fecha } from "../../textos/formatos.js";
 // Cada tono es una variable: así la vista previa toma el color de la organización igual que el archivo
 const tinte = (h) => `var(--t-${h}, #${h})`, tonos = (aspecto) => { const t = temaDe(aspecto), v = Object.fromEntries(Object.entries(t).map(([k, c]) => [`--t-${k}`, `#${c}`])); return t[C.marca] ? { ...v, "--marca": `#${t[C.marca]}` } : v; };
 const uno = (x) => Number(x).toFixed(1), LETRA = "Arial, Helvetica, sans-serif", claro = (c) => ![C.fuerte, C.marca2, "7D8296"].includes(c);
+/** Parte un rótulo largo en líneas de n letras como máximo. */
+const enLineas = (t, n) => t.split(" ").reduce((l, x) => { const u = l.at(-1); return u && `${u} ${x}`.length <= n ? [...l.slice(0, -1), `${u} ${x}`] : [...l, x]; }, []);
 const Rotulo = ({ children, b, c = C.tinta, ...p }) => <text textAnchor="middle" fontWeight={b ? 700 : 400} fill={tinte(c)} {...p}>{children}</text>;
 
 /** g: gráfico de ooxml.js. w y h en la unidad de la página. k convierte puntos de letra a esa unidad */
@@ -24,7 +26,7 @@ function Grafico({ g, w, h, k = 4 / 3 }) {
   }
   if (g.clase === "barras") {
     const k = nombres.length, x0 = w * 0.44, alto = (h - (k > 1 ? t * 2 : 0)) / filas.length, a = (alto * 0.66) / k, largo = (v) => (v / 112) * (w - x0), caben = Math.floor((x0 - 12) / (t * 0.52));
-    return lienzo(<>{filas.map(([n, ...v], i) => <g key={i}><Rotulo x={x0 - 8} y={(i + 0.5) * alto + t * 0.35} textAnchor="end">{n.length > caben ? `${n.slice(0, caben - 1)}…` : n}</Rotulo>{v.map((p, j) => { const y = i * alto + alto * 0.17 + j * a; return typeof p === "number" && <g key={j}><rect x={x0} y={y} width={largo(p)} height={a - 1} fill={tinte(j === k - 1 ? C.marca : C.base)} /><Rotulo x={x0 + largo(p) + 5} y={y + a / 2 + t * 0.35} textAnchor="start" b={j === k - 1}>{uno(p)}</Rotulo></g>; })}</g>)}
+    return lienzo(<>{filas.map(([n, ...v], i) => <g key={i}>{enLineas(n, caben).map((x, q, l) => <Rotulo key={q} x={x0 - 8} y={(i + 0.5) * alto + t * (0.35 + (q - (l.length - 1) / 2) * 1.15)} textAnchor="end">{x}</Rotulo>)}{v.map((p, j) => { const y = i * alto + alto * 0.17 + j * a; return typeof p === "number" && <g key={j}><rect x={x0} y={y} width={largo(p)} height={a - 1} fill={tinte(j === k - 1 ? C.marca : C.base)} /><Rotulo x={x0 + largo(p) + 5} y={y + a / 2 + t * 0.35} textAnchor="start" b={j === k - 1}>{uno(p)}</Rotulo></g>; })}</g>)}
       {k > 1 && nombres.map((n, j) => <g key={n}><rect x={x0 + j * t * 8} y={h - t * 1.1} width={t * 0.7} height={t * 0.7} fill={tinte(j === k - 1 ? C.marca : C.base)} /><Rotulo x={x0 + j * t * 8 + t} y={h - t * 0.45} textAnchor="start" c={C.tinta2}>{n}</Rotulo></g>)}</>);
   }
   const { minimo, maximo } = g.escala, f100 = (maximo - minimo) / 100;

@@ -10,6 +10,7 @@ import { Ficha } from "./modulos/ficha.jsx";
 import { Base } from "./modulos/medicion/base.jsx";
 import { Decisiones } from "./modulos/medicion/decisiones.jsx";
 import { Entregas } from "./modulos/medicion/entregas.jsx";
+import { Estudios } from "./modulos/medicion/estudios.jsx";
 import { Estandar } from "./modulos/medicion/estandar.jsx";
 import { Fuentes } from "./modulos/medicion/fuentes.jsx";
 import { Indicador } from "./modulos/medicion/indicador.jsx";
@@ -65,7 +66,7 @@ export function App() {
       </header>
       {ejemplo && lugar.vista !== "reporte" && <p className="ejemplo"><span>Datos de ejemplo<span className="solo-ancho">, todos inventados</span></span>{lugar.vista !== "archivo" && lugar.vista !== "entregas" && <Boton tipo="enlace" onClick={() => ir(medicion ? "entregas" : "archivo")}>{medicion ? "Crear o abrir un estudio" : "Cargar un archivo"}</Boton>}</p>}
       <main>
-        {conErrores ? <div className="vista"><Encabezado titulo={destino.nombre} /><Vacio titulo={`${medicion ? "El estándar" : "La ficha"} tiene errores y no se puede calcular. ${errores[0].texto}.`}><Boton onClick={() => ir(corregir)}>{medicion ? "Corregir el estándar" : "Corregir la ficha"}</Boton></Vacio></div>
+        {conErrores ? <div className="vista"><Encabezado titulo={destino.nombre} /><Vacio titulo={`${medicion ? "El estándar" : "La ficha"} tiene errores y no se puede calcular. ${errores[0].texto}.`}><Boton onClick={() => ir(corregir)}>{medicion ? "Corregir el estándar" : "Corregir la ficha"}</Boton></Vacio>{lugar.vista === "entregas" && <Estudios e={trabajo.estudio} ir={ir} />}</div>
           : medicion ? <Vista estudio={estudio} orden={orden} errores={todos} rev={rev} elegirIndicador={elegirIndicador} elemento={lugar.elemento} ir={ir} /> : <Vista calculo={calculo} elemento={lugar.elemento} ir={ir} />}
       </main>
       {aviso && <div className="emergente" role="status" key={aviso.id}><p>{aviso.texto}</p>{aviso.deshacer && <button type="button" className="boton boton--emergente" onClick={deshacer}><Undo2 size={16} aria-hidden />Deshacer</button>}<button type="button" className="boton boton--emergente boton--icono" aria-label="Cerrar el aviso" onClick={cerrarAviso}><X size={16} aria-hidden /></button></div>}

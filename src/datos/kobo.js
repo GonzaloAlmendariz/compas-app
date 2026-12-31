@@ -5,6 +5,7 @@ import { leerCsv } from "./csv.js";
 import { leerXlsx } from "./xlsx.js";
 
 export const leerArchivo = (nombre, bytes) => {
+  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw new Error(/\.xls$/i.test(nombre) ? "El formato .xls antiguo no se puede leer. Ábrelo en Excel y guárdalo como .xlsx" : "El archivo tiene contraseña o es un Excel antiguo. Ábrelo en Excel y guárdalo como .xlsx, sin contraseña");
   if (/\.xls$/i.test(nombre)) throw new Error("El formato .xls antiguo no se puede leer. Descárgalo de Kobo como XLS (.xlsx) o CSV");
   if (/\.xlsx$/i.test(nombre) || (bytes[0] === 0x50 && bytes[1] === 0x4b)) return leerXlsx(bytes);
   if (/\.(csv|txt|tsv)$/i.test(nombre)) return leerCsv(bytes);
