@@ -4,7 +4,7 @@ import { fecha } from "../textos/formatos.js";
 import { ANCHO, documento, h1, h2, lienzo, nuevaPagina, p, pendiente, r, salto, tabla, bloqueDeCifras } from "./docx.js";
 import { COLOR as C, graficoBarras, graficoRespuestas } from "./ooxml.js";
 
-const TONO = { critico: "7D8296", incompleto: C.no }; // el gris oscuro distingue el criterio crítico
+export const TONO = { critico: "7D8296", incompleto: C.no }; // el gris oscuro distingue el criterio crítico
 const POR_GRAFICO = 12, d1 = (x) => redondear(x, 1).toFixed(1), negrita = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
 const nota = (t) => p(r(t, { c: C.tinta3, s: 8.5 }));
 

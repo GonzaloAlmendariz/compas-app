@@ -5,7 +5,8 @@ import { barrasDe, filasDeGrupos, filasDeSeguimiento, textoGrupos } from "./docx
 import { logoEn, temaDe } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, esc, graficoBarras, graficoColumnas, graficoEvolucion, graficoPregunta, imagen, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
-const P = `${NS}/presentationml/2006/main`, U = 9525, AN = 1280, AL = 720; // medidas en px de una lámina de 1280 × 720
+export const AN = 1280, AL = 720;
+const P = `${NS}/presentationml/2006/main`, U = 9525; // medidas en px de una lámina de 1280 × 720
 const pc = (x) => (x === null ? "Sin dato" : `${redondear(x, 1).toFixed(1)}\u00a0%`), signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${redondear(Math.abs(x), 1).toFixed(1)}`;
 const FILAS = 6; // indicadores por lámina
 const MAX = 6; // categorías por lámina: con más, la siguiente continúa la lista
@@ -47,17 +48,25 @@ export function repartir(texto, porLinea = 100, lineas = 19) {
   return out;
 }
 
-/** @param M objeto de informe() @param hoy fecha AAAA-MM-DD @returns láminas con sus piezas */
-export function laminasDe(M, hoy) {
+/** Láminas de una presentación, en orden, y las piezas que se repiten. M: { estudio, tipo, autor, ejemplo, aspecto } */
+export function mazo(M, hoy) {
   const laminas = [], nueva = () => { const l = lamina(); laminas.push(l); return l; }, inventados = M.ejemplo ? ". Datos inventados" : "";
   const pie = (l, x, t) => { l.texto(x, 676, AN - 56 - 60 - x, 20, [[[t, 14, C.tinta3]]]); l.texto(AN - 116, 676, 60, 20, [[[String(laminas.length), 14, C.tinta3]]], { lado: "r" }); };
   const titulo = (l, t) => l.texto(64, 48, AN - 128, 56, [[[t, t.length > 60 ? 26 : 34, C.tinta, 1]]], { titulo: 1, ancla: "ctr" });
 
-  const t = nueva(), L = M.indicadores; t.caja(0, 0, AN, AL, C.marca);
+  /** lineas: textos bajo el tipo de informe */
+  const portada = (lineas) => { const t = nueva(); t.caja(0, 0, AN, AL, C.marca);
   const l = logoEn(M.aspecto, 250, 84); if (l) { t.caja(96, 64, l.ancho + 40, l.alto + 32, "FFFFFF"); t.logo(116, 80, l.ancho, l.alto); } // sobre blanco: el logo puede tener cualquier color
   t.texto(96, 200, 1088, 170, [[[M.estudio, M.estudio.length > 60 ? 42 : 60, "FFFFFF", 1]]], { titulo: 1, ancla: "b" });
-  t.texto(96, 396, 1088, 200, [[[M.tipo, 26, "FFFFFF"]], ...(L.length > 4 ? [[[`${L.length} indicadores`, 22, C.sobreMarca]]] : L.map((m) => [[m.indicador, 22, C.sobreMarca]]))], { tras: 8 }); t.texto(96, 620, 1088, 28, [[[[M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), 18, C.sobreMarca]]]);
+  t.texto(96, 396, 1088, 200, [[[M.tipo, 26, "FFFFFF"]], ...lineas.map((x) => [[x, 22, C.sobreMarca]])], { tras: 8 }); t.texto(96, 620, 1088, 28, [[[[M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), 18, C.sobreMarca]]]); };
+  const listas = (nombre, grupos, vinetas) => grupos.forEach((g, i) => { const l = nueva(); titulo(l, grupos.length > 1 ? `${nombre}, ${i + 1} de ${grupos.length}` : nombre); l.texto(64, 136, AN - 128, 520, g.map((x) => [[x, 22, C.tinta]]), { tras: 12, vinetas }); pie(l, 64, M.estudio); });
+  return { laminas, nueva, pie, titulo, inventados, portada, listas };
+}
 
+/** @param M objeto de informe() @param hoy fecha AAAA-MM-DD @returns láminas con sus piezas */
+export function laminasDe(M, hoy) {
+  const { laminas, nueva, pie, titulo, inventados, portada, listas } = mazo(M, hoy), L = M.indicadores;
+  portada(L.length > 4 ? [`${L.length} indicadores`] : L.map((m) => m.indicador));
   if (M.varias) {
     const [cab, ...filas] = filasDeSeguimiento(M), dos = cab.length > 3, n = cab.length - (dos ? 3 : 2), k = n > 2 ? 128 : 160;
     for (let i = 0; i < L.length; i += FILAS) {
@@ -69,7 +78,6 @@ export function laminasDe(M, hoy) {
   }
   for (const m of L) delIndicador(M, m, { nueva, pie, titulo, inventados });
 
-  const listas = (nombre, grupos, vinetas) => grupos.forEach((g, i) => { const l = nueva(); titulo(l, grupos.length > 1 ? `${nombre}, ${i + 1} de ${grupos.length}` : nombre); l.texto(64, 136, AN - 128, 520, g.map((x) => [[x, 22, C.tinta]]), { tras: 12, vinetas }); pie(l, 64, M.estudio); });
   const nombres = M.dos ? [M.primera.nombre, M.ultima.nombre] : [];
   listas("Alcance de los datos", repartir([...(M.varias ? [] : [M.cuenta, ...(M.cambio === null ? [] : [`Cambio entre ${nombres[0].toLowerCase()} y ${nombres[1].toLowerCase()}: ${signo(M.cambio)}${M.notaCambio && ` ${M.notaCambio}`}.`])]), ...M.limitaciones].join("\n")), 1);
   for (const [id, nombre] of [["conclusiones", "Conclusiones"], ["recomendaciones", "Recomendaciones"]]) if (M.textos[id]) listas(nombre, repartir(M.textos[id]), 0);
@@ -109,9 +117,9 @@ function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
   for (const q of m.preguntas) { const { g, lamina } = graficoPregunta(q, 16), alto = Math.min(440, lamina), d = nueva(); titulo(d, q.pregunta); d.grafico(56, 140, AN - 112, alto, g, q.distribucion.map((x) => `${x.nombre}: ${x.partes.map((y) => `${y.rotulo}, ${pc(y.pct)}`).join("; ")}`).join(". ")); d.texto(64, 170 + alto, AN - 128, 60, [[[`Suman al indicador: ${q.distribucion[0].partes.filter((x) => x.suma).map((x) => x.rotulo).join(", ")}.`, 18, C.tinta2]]]); pie(d, 64, baseTexto); }
 }
 
-/** @returns Uint8Array */
-export function escribirPresentacion(m, hoy) {
-  const laminas = laminasDe(m, hoy);
+export const escribirPresentacion = (m, hoy) => archivoDe(laminasDe(m, hoy), m);
+/** @param laminas lista de piezas por lámina @returns Uint8Array */
+export function archivoDe(laminas, m) {
   const ns = `xmlns:a="${NS}/drawingml/2006/main" xmlns:r="${REL}" xmlns:p="${P}"`, grupo = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
   const ph = `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Título"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="${64 * U}" y="${48 * U}"/><a:ext cx="${1152 * U}" cy="${56 * U}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="es-PE"/><a:t>Título</a:t></a:r></a:p></p:txBody></p:sp>`;
   const nivel = Array.from({ length: 9 }, (_, i) => `<a:lvl${i + 1}pPr><a:defRPr sz="1800">${limpia(C.tinta)}<a:latin typeface="${LETRA}"/></a:defRPr></a:lvl${i + 1}pPr>`).join("");

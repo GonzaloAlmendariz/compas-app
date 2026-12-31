@@ -20,7 +20,7 @@ La app calcula y una persona decide: ningún texto afirma que alguien esté cert
 | Resultados | Lista de indicadores y, del elegido, cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, cambio de los mismos casos y avance de la muestra |
 | Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
 | Entregas, Informes | Informe de resultados y resumen en Word, presentación en PowerPoint y tabla de seguimiento en Excel, con vista previa y gráficos editables. Reúnen los indicadores que el equipo elige, cada uno con su unidad. Admiten el color y el logo de la organización. El informe en Word dice qué aportó cada fuente, quién responde por ella y cuáles faltan. Las cifras, los rangos y las limitaciones salen del cálculo. La interpretación la escribe el equipo y lo que falta queda señalado |
-| Evaluación con ficha, Descargar resultados | Informe consolidado en Word: resultados por tipo y región, criterios incumplidos y con menor puntaje, rango según los datos que faltan y anexo por código, sin nombres |
+| Evaluación con ficha, Descargar resultados | Informe consolidado en Word: resultados por tipo y región, criterios incumplidos y con menor puntaje, rango según los datos que faltan y anexo por código, sin nombres. Presentación en PowerPoint con los resultados de conjunto, sin códigos |
 
 Reglas del cálculo:
 

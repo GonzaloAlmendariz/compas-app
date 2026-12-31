@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
 import { consolidado, rangoDelPrimerNivel } from "../src/dominio/consolidado.js";
 import { procesar } from "../src/dominio/registros.js";
+import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../src/datos/consolidado-pptx.js";
 import { escribirConsolidado } from "../src/datos/consolidado-docx.js";
 
 const op = (id, extra = {}) => ({ id, columna: id, texto: `Criterio ${id}`, peso: 1, critico: false, clase: "opciones", opciones: [{ valor: "si", rotulo: "Sí", puntos: 100 }, { valor: "no", rotulo: "No", puntos: 0, ...(extra.critico && { falla: true }) }], ...extra });
@@ -26,6 +27,12 @@ test("consolidado: resultados, mediana, rango y críticos", () => {
   assert.equal(consolidado(FICHA, []), null);
 });
 
+test("consolidado en PowerPoint: resultados de conjunto, sin nombres ni códigos", () => {
+  const m = consolidado(FICHA, lista, { hoy: HOY, filtros: "Búsqueda por nombre o código" }), zip = unzipSync(escribirPresentacionConsolidada(m, HOY)), todo = Object.entries(zip).filter(([k]) => /slides\/slide\d/.test(k)).map(([, v]) => strFromU8(v)).join("");
+  assert.ok(!/Persona|P-\d/.test(todo)); for (const t of ["33.3", "2 de 6", "Resultados por región", "Criterios críticos incumplidos", "Criterio z", "Norte, 2; Sur, 4"]) assert.ok(todo.includes(t), t);
+  assert.ok(!todo.includes("Resultados por tipo")); // hay un solo tipo
+  const l = laminasDelConsolidado(m, HOY); assert.equal(Object.keys(zip).filter((k) => /slides\/slide\d/.test(k)).length, l.length); for (const f of l.flat()) assert.ok(f.x >= 0 && f.y >= 0 && f.x + f.w <= 1280 && f.y + f.h <= 720, JSON.stringify([f.clase, f.x, f.y, f.w, f.h]));
+});
 test("consolidado en Word: sin nombres de personas, con gráficos y todas las evaluaciones", () => {
   const zip = unzipSync(escribirConsolidado(consolidado(FICHA, lista, { hoy: HOY, filtros: "Región: Sur" }), HOY)), doc = strFromU8(zip["word/document.xml"]);
   assert.ok(!doc.includes("Persona")); for (let i = 1; i < 7; i++) assert.ok(doc.includes(`P-${i}<`), i);
