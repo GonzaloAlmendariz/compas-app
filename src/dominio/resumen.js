@@ -24,7 +24,7 @@ export function resumir(productores, ficha) {
 
 export function porRegion(productores, ficha) {
   const m = new Map();
-  for (const p of productores) { const r = p.region || "Sin región"; m.set(r, [...(m.get(r) ?? []), p]); }
+  for (const p of productores) { const r = p.region || "Sin dato"; m.set(r, [...(m.get(r) ?? []), p]); }
   return [...m].map(([region, lista]) => ({ region, ...resumir(lista, ficha) })).sort((a, b) => a.region.localeCompare(b.region, "es"));
 }
 

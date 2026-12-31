@@ -8,6 +8,7 @@ import { PROBLEMA, grupoDe } from "../textos/estados.js";
 import { contar, fecha, hoyIso } from "../textos/formatos.js";
 import { textoProblema } from "../textos/problemas.js";
 import { Boton, Campo, CampoNumero, Encabezado, Panel, Vacio, cx } from "../ui/piezas.jsx";
+import { nombresDe, enFrase } from "../dominio/ficha.js";
 
 const ordenados = (abiertos) => [...abiertos].sort((a, b) => PROBLEMA[grupoDe(a)].orden - PROBLEMA[grupoDe(b)].orden);
 
@@ -43,7 +44,7 @@ export function Revision({ calculo, elemento, ir }) {
           {!lista.length && !repetidas.length && !vacios.length && <Vacio titulo={calculo.productores.length ? "No queda ningún dato por revisar." : "Todavía no hay registros cargados."} />}
           {repetidas.length > 0 && <section className="grupo">
             <h2>Respuestas escritas de otra forma <span className="apagado">{repetidas.length}</span></h2>
-            <ul className="lista">{repetidas.map((x) => <Escritura key={x.id} x={x} alSoltar={() => soltar([...sueltas, x.id])} />)}</ul>
+            <ul className="lista">{repetidas.map((x) => <Escritura key={x.id} x={x} ficha={trabajo.ficha} alSoltar={() => soltar([...sueltas, x.id])} />)}</ul>
           </section>}
           {vacios.length > 0 && <section className="grupo">
             <h2>Criterios sin ninguna respuesta <span className="apagado">{vacios.length}</span></h2>
@@ -65,7 +66,7 @@ export function Revision({ calculo, elemento, ir }) {
                   <Boton tipo="enlace" onClick={() => cambiar((t) => { const { [x.id]: _, ...escrituras } = t.decisiones.escrituras; return { decisiones: { ...t.decisiones, escrituras } }; }, "Equivalencia retirada")}>Retirar</Boton></li>)}
                 {hechas.map((c) => <li key={c.uuid + c.columna} className="lista__fila lista__fila--fija"><b>{c.nombre || "Sin nombre"}<span>{fecha(c.fecha)}</span></b><span>{c.pregunta}: de "{c.antes || "vacío"}" a "{c.rotulo}". {c.motivo}</span>
                   <Boton tipo="enlace" onClick={() => cambiar((t) => ({ correcciones: t.correcciones.filter((k) => k !== c) }), "Corrección retirada")}>Retirar</Boton></li>)}
-                {confirmadas.map((p) => <li key={p.id} className="lista__fila lista__fila--fija"><b>{persona(p)?.nombre}<span>{persona(p)?.codigo}</span></b><span>{p.tipo === "homonimo" ? "Confirmado: son personas distintas" : `Registro elegido: ${fecha(p.opciones.find((o) => o.uuid === p.usado)?.fecha) || "sin fecha"}`}</span>
+                {confirmadas.map((p) => <li key={p.id} className="lista__fila lista__fila--fija"><b>{persona(p)?.nombre}<span>{persona(p)?.codigo}</span></b><span>{p.tipo === "homonimo" ? "Confirmado: son casos distintos" : `Registro elegido: ${fecha(p.opciones.find((o) => o.uuid === p.usado)?.fecha) || "sin fecha"}`}</span>
                   <Boton tipo="enlace" onClick={() => cambiar((t) => { const d = structuredClone(t.decisiones); if (p.tipo === "homonimo") delete d.homonimos[p.par]; else delete d.repetidos[p.decidido]; return { decisiones: d }; }, "Decisión retirada")}>Retirar</Boton></li>)}
               </ul></details>
           )}
@@ -84,11 +85,11 @@ export function Revision({ calculo, elemento, ir }) {
 }
 
 /** Una misma escritura repetida en varias respuestas: se elige una opción de la ficha para todas. */
-function Escritura({ x, alSoltar }) {
+function Escritura({ x, ficha, alSoltar }) {
   const [rotulo, elegir] = useState(x.propuesta), o = x.opciones.find((y) => y.rotulo === rotulo), parcial = o && o.criterios < x.criterios;
   const usar = () => cambiar((t) => ({ decisiones: { ...t.decisiones, escrituras: { ...t.decisiones.escrituras, [x.id]: { texto: x.texto, rotulo, fecha: hoyIso() } } } }), `"${x.texto}" se lee como "${rotulo}"`);
   return (
-    <li className="lista__fila lista__fila--fija escritura"><b>"{x.texto}"<span>{x.ambito === "tipo" ? `Tipo de producción, ${contar(x.n, "registro", "registros")}` : `${contar(x.n, "respuesta", "respuestas")} en ${contar(x.criterios, "criterio", "criterios")}`}</span></b>
+    <li className="lista__fila lista__fila--fija escritura"><b>"{x.texto}"<span>{x.ambito === "tipo" ? `${nombresDe(ficha).tipo}, ${contar(x.n, "registro", "registros")}` : `${contar(x.n, "respuesta", "respuestas")} en ${contar(x.criterios, "criterio", "criterios")}`}</span></b>
       <Campo rotulo="Opción de la ficha" nota={parcial ? `${contar(x.criterios - o.criterios, "criterio no tiene", "criterios no tienen")} esta opción y ${x.criterios - o.criterios === 1 ? "sigue" : "siguen"} por revisar.` : x.propuesta && rotulo === x.propuesta ? "Se propone porque se escribe parecido." : null}><select value={rotulo} onChange={(e) => elegir(e.target.value)}><option value="">Elegir</option>{x.opciones.map((y) => <option key={y.rotulo} value={y.rotulo}>{y.rotulo}</option>)}</select></Campo>
       <div className="botones"><Boton tipo="principal" motivo={rotulo ? "" : "Falta elegir una opción"} onClick={usar}>Usar en todas</Boton><Boton tipo="enlace" onClick={alSoltar}>Revisar una por una</Boton></div></li>
   );
@@ -130,7 +131,7 @@ function Repetido({ p, resolver, ficha }) {
   // Solo se muestran las columnas que difieren
   const difieren = Object.keys(p.opciones[0].valores).filter((c) => new Set(p.opciones.map((o) => limpio(o.valores[c]))).size > 1);
   const criterios = ficha.secciones.flatMap((s) => s.criterios);
-  const titulo = (c) => criterios.find((x) => x.columna === c)?.texto ?? { [ficha.campos.fecha]: "Fecha", [ficha.campos.evaluador]: "Persona que evaluó", [ficha.campos.nombre]: "Nombre", [ficha.campos.region]: "Región" }[c] ?? c;
+  const titulo = (c) => criterios.find((x) => x.columna === c)?.texto ?? { [ficha.campos.fecha]: "Fecha", [ficha.campos.evaluador]: "Persona que evaluó", [ficha.campos.nombre]: "Nombre", [ficha.campos.region]: nombresDe(ficha).region }[c] ?? c;
   const ver = (c, v) => (c === ficha.campos.fecha ? fecha(v) || v : criterios.find((x) => x.columna === c)?.opciones?.find((o) => o.valor === v)?.rotulo ?? v) || "Vacío";
   return (
     <form className="formulario" onSubmit={(e) => { e.preventDefault(); resolver((t) => ({ decisiones: { ...t.decisiones, repetidos: { ...t.decisiones.repetidos, [p.grupo]: elegido } } }), "Registro elegido"); }}>
@@ -151,15 +152,15 @@ function Homonimo({ p, resolver, ficha }) {
   return (
     <form className="formulario" onSubmit={(e) => {
       e.preventDefault();
-      if (codigo === "distintas") return resolver((t) => ({ decisiones: { ...t.decisiones, homonimos: { ...t.decisiones.homonimos, [p.par]: "distintas" } } }), "Confirmado como personas distintas");
+      if (codigo === "distintas") return resolver((t) => ({ decisiones: { ...t.decisiones, homonimos: { ...t.decisiones.homonimos, [p.par]: "distintas" } } }), "Confirmado como casos distintos");
       const fecha = hoyIso();
-      const nuevas = p.opciones.filter((o) => o.codigo !== codigo).map((o) => ({ uuid: o.uuid, columna: ficha.campos.codigo, antes: o.codigo, valor: codigo, rotulo: codigo, motivo: "Es la misma persona con dos códigos", fecha, nombre: o.nombre, pregunta: "Código del productor" }));
+      const nuevas = p.opciones.filter((o) => o.codigo !== codigo).map((o) => ({ uuid: o.uuid, columna: ficha.campos.codigo, antes: o.codigo, valor: codigo, rotulo: codigo, motivo: "Es el mismo caso con dos códigos", fecha, nombre: o.nombre, pregunta: "Código" }));
       resolver((t) => ({ correcciones: [...t.correcciones.filter((k) => !nuevas.some((n) => n.uuid === k.uuid && n.columna === k.columna)), ...nuevas] }), "Códigos unidos");
     }}>
-      <p className="pregunta">El mismo nombre y región con códigos distintos</p>
+      <p className="pregunta">El mismo nombre y {enFrase(nombresDe(ficha).region)} con códigos distintos</p>
       <fieldset className="opciones"><legend>Decisión</legend>
-        <label className="opcion"><input type="radio" name="d" checked={codigo === "distintas"} onChange={() => elegir("distintas")} /><span><b>Son personas distintas</b><span>Cada una conserva su código</span></span></label>
-        {[...new Map(p.opciones.filter((o) => o.codigo).map((o) => [o.codigo, o])).values()].map((o) => <label key={o.codigo} className="opcion"><input type="radio" name="d" checked={codigo === o.codigo} onChange={() => elegir(o.codigo)} /><span><b>Es la misma persona, con el código {o.codigo}</b><span>Evaluación del {fecha(o.fecha) || "día sin fecha"}, {o.tipo.toLowerCase()}</span></span></label>)}
+        <label className="opcion"><input type="radio" name="d" checked={codigo === "distintas"} onChange={() => elegir("distintas")} /><span><b>Son casos distintos</b><span>Cada uno conserva su código</span></span></label>
+        {[...new Map(p.opciones.filter((o) => o.codigo).map((o) => [o.codigo, o])).values()].map((o) => <label key={o.codigo} className="opcion"><input type="radio" name="d" checked={codigo === o.codigo} onChange={() => elegir(o.codigo)} /><span><b>Es el mismo caso, con el código {o.codigo}</b><span>Evaluación del {fecha(o.fecha) || "día sin fecha"}, {o.tipo.toLowerCase()}</span></span></label>)}
       </fieldset>
       <Boton tipo="principal" type="submit" icono={Check} motivo={codigo ? "" : "Falta elegir una opción"}>Guardar decisión</Boton>
     </form>

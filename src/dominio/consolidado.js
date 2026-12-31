@@ -5,6 +5,7 @@ import { contactosEn } from "./medicion/personales.js";
 import { resumenDePlanes } from "./mejoras.js";
 import { cambioEntre } from "./periodos.js";
 import { clave, redondear } from "./util.js";
+import { nombresDe } from "./ficha.js";
 
 const pc = (n, base) => `${n} de ${base} (${redondear((100 * n) / base, 1).toFixed(1)}\u00a0%)`;
 const n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -55,7 +56,7 @@ export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy =
   const cambio = antes ? cambioEntre(ficha, antes.lista, lista, [antes.nombre, periodo]) : null;
   const sinPuntaje = n - general.conPuntaje;
   return {
-    estudio: ficha.nombre, tipo: "Informe consolidado de evaluación", version: ficha.version, ejemplo: Boolean(ejemplo || ficha.ejemplo), filtros, periodo, cambio, planes: resumenDePlanes(lista), previas: cambio && resumenDePlanes(lista.map((p) => p.anterior).filter((p) => p && antes.lista.includes(p))), aspecto, textos: Object.fromEntries(TEXTOS_FICHA.map((t) => [t.id, (textos[t.id] ?? "").trim()])), general, regiones: por(lista, ficha, "region", "Sin región"), tipos: por(lista, ficha, "tipo", "Sin tipo"),
+    estudio: ficha.nombre, tipo: "Informe consolidado de evaluación", version: ficha.version, ejemplo: Boolean(ejemplo || ficha.ejemplo), filtros, periodo, cambio, planes: resumenDePlanes(lista), previas: cambio && resumenDePlanes(lista.map((p) => p.anterior).filter((p) => p && antes.lista.includes(p))), aspecto, textos: Object.fromEntries(TEXTOS_FICHA.map((t) => [t.id, (textos[t.id] ?? "").trim()])), nombres: nombresDe(ficha), general, regiones: por(lista, ficha, "region", "Sin dato"), tipos: por(lista, ficha, "tipo", "Sin dato"),
     criticos, bajos: criteriosBajos(lista, 8), rango: { minimo, maximo }, desde: fechas[0] ?? "", hasta: fechas.at(-1) ?? "", porRevisar, corregidos,
     oraciones: [`Hay ${n1(n, "evaluación", "evaluaciones")}. ${pc(alto.n, n)} ${alto.n === 1 ? "tiene" : "tienen"} el resultado "${alto.rotulo}".`,
       ...(general.mediana === null ? [] : [`La mediana del puntaje es ${general.mediana.toFixed(1)} de 100, entre ${n1(general.conPuntaje, "evaluación", "evaluaciones")} con puntaje completo.`]),
@@ -71,9 +72,9 @@ export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy =
       ...(corregidos ? [`${n1(corregidos, "evaluación tiene", "evaluaciones tienen")} respuestas corregidas en la app. El registro original se conserva.`] : []),
       ...(escritas ? [`${n1(escritas, "respuesta estaba escrita", "respuestas estaban escritas")} de otra forma y se ${escritas === 1 ? "leyó" : "leyeron"} con la opción de la ficha que eligió el equipo.`] : []),
       ...(filtros ? [`El informe incluye solo una parte de las evaluaciones: ${filtros}.`] : []),
-      "Los resultados describen a quienes fueron evaluados. No representan a otras personas si no se eligieron con una muestra.", "El puntaje ordena la información. No equivale a una certificación ni la reemplaza."],
+      "Los resultados describen a quienes fueron evaluados. No representan a otros casos si no se eligieron con una muestra.", "El puntaje ordena la información. No equivale a una certificación ni la reemplaza."],
     ficha: { partes: ficha.partes.map((p) => ({ nombre: p.nombre, peso: p.peso, secciones: ficha.secciones.filter((s) => s.parte === p.id).map((s) => ({ nombre: s.nombre, peso: s.peso, criterios: s.criterios.length, tipos: s.tipos?.length ? s.tipos.map((t) => ficha.catalogos.tipo.find((x) => x.valor === t)?.rotulo ?? t).join(", ") : "Todos" })) })), niveles: ficha.niveles.map((x, i) => [x.nombre, i ? `De ${x.desde} a menos de ${ficha.niveles[i - 1].desde}` : `Desde ${x.desde}`]) },
     // Sin código deciden el tipo, la fecha y el puntaje: el orden de los nombres o el de llegada ayudaría a reconocer a la persona
-    casos: [...lista].sort((a, b) => (a.region || "").localeCompare(b.region || "", "es") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }) || a.tipo.localeCompare(b.tipo, "es") || a.fecha.localeCompare(b.fecha) || (a.evaluacion.puntaje ?? -1) - (b.evaluacion.puntaje ?? -1)).map((p) => ({ codigo: p.codigo || "Sin código", region: p.region || "Sin región", tipo: p.tipo || "Sin tipo", fecha: p.fecha, puntaje: p.evaluacion.puntaje, minimo: p.evaluacion.minimo, maximo: p.evaluacion.maximo, resultado: general.partes.find((x) => x.id === p.resultado).rotulo })),
+    casos: [...lista].sort((a, b) => (a.region || "").localeCompare(b.region || "", "es") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }) || a.tipo.localeCompare(b.tipo, "es") || a.fecha.localeCompare(b.fecha) || (a.evaluacion.puntaje ?? -1) - (b.evaluacion.puntaje ?? -1)).map((p) => ({ codigo: p.codigo || "Sin código", region: p.region || "Sin dato", tipo: p.tipo || "Sin dato", fecha: p.fecha, puntaje: p.evaluacion.puntaje, minimo: p.evaluacion.minimo, maximo: p.evaluacion.maximo, resultado: general.partes.find((x) => x.id === p.resultado).rotulo })),
   };
 }

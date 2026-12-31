@@ -1,6 +1,6 @@
 // Presentación del informe consolidado de una evaluación con ficha. Sin nombres ni códigos: solo resultados de conjunto.
 import { redondear } from "../dominio/util.js";
-import { NOTAS, piezasDelCambio, TONO } from "./consolidado-docx.js";
+import { NOTAS, piezasDelCambio, TONO, porTipo, porRegion, columnaTipo } from "./consolidado-docx.js";
 import { COLOR as C, graficoBarras, graficoRespuestas } from "./ooxml.js";
 import { AL, AN, archivoDe, mazo, repartir } from "./pptx.js";
 
@@ -19,7 +19,7 @@ export function laminasDelConsolidado(m, hoy) {
   l.grafico(436, 96, 792, Math.min(500, 60 + g.partes.length * 90), graficoBarras(g.partes.map((x) => [x.rotulo, x.pct]), "Resultado", ["Porcentaje"], 14), g.partes.map((x) => `${x.rotulo}: ${x.n}`).join("; "));
   l.texto(440, 610, 784, 50, [[[`Evaluaciones: ${g.partes.map((x) => `${x.rotulo.toLowerCase()}, ${x.n}`).join("; ")}.`, 14, C.tinta2]]]); pie(l, 440, base);
 
-  for (const [nombre, columna, filas] of [["Resultados por tipo de producción", "Tipo", m.tipos], ["Resultados por región", "Región", m.regiones]]) {
+  for (const [nombre, columna, filas] of [[porTipo(m), columnaTipo(m), m.tipos], [porRegion(m), m.nombres.region, m.regiones]]) {
     if (filas.length < 2) continue;
     for (const [f, sigue] of partido(filas, POR_LAMINA)) {
       const s = nueva(), h = Math.min(460, 90 + f.length * 60); titulo(s, nombre + sigue);

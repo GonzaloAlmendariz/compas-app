@@ -6,6 +6,7 @@ import { RESPUESTA } from "../../textos/estados.js";
 import { corto, decimal, fecha } from "../../textos/formatos.js";
 import { textoProblema } from "../../textos/problemas.js";
 import estilos from "./reporte.css";
+import { nombresDe } from "../../dominio/ficha.js";
 
 const e = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -39,7 +40,7 @@ export function cuerpo(p, ficha, hoy) {
   const resultado = resultadosPosibles(ficha).find((r) => r.id === p.resultado).nombre;
   const criterios = ev.partes.flatMap((x) => x.secciones.flatMap((s) => s.criterios.map((c) => ({ ...c, seccion: s.seccion }))));
   const mejoras = criterios.filter((x) => x.estado === "ok" && x.criterio.peso > 0 && x.puntos < 100 && !x.falla).sort((a, b) => b.peso - b.aporte - (a.peso - a.aporte)).slice(0, 5);
-  const datos = [["Código", p.codigo || "Sin código"], ["Región", p.region], ["Tipo de producción", p.tipo], ["Fecha de evaluación", fecha(p.fecha) || "Sin fecha"], ["Evaluó", p.evaluador]];
+  const datos = [["Código", p.codigo || "Sin código"], [nombresDe(ficha).region, p.region], [nombresDe(ficha).tipo, p.tipo], ["Fecha de evaluación", fecha(p.fecha) || "Sin fecha"], ["Evaluó", p.evaluador]];
   const puntaje = ev.minimo === null ? "Sin puntaje" : ev.puntaje === null ? `${decimal(ev.minimo)} a ${decimal(ev.maximo)}` : decimal(ev.puntaje);
   const niveles = ficha.niveles.map((n, i) => `${e(n.nombre)}: ${i ? `de ${corto(n.desde)} a menos de ${corto(ficha.niveles[i - 1].desde)}` : `desde ${corto(n.desde)}`}`).join(". ");
   return `<article class="reporte">

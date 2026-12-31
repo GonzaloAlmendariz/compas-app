@@ -3,12 +3,16 @@ import { redondear } from "../dominio/util.js";
 import { fecha } from "../textos/formatos.js";
 import { ANCHO, documento, h1, h2, lienzo, logo, nuevaPagina, p, r, salto, tabla, bloqueDeCifras, textoDelEquipo } from "./docx.js";
 import { COLOR as C, graficoBarras, graficoRespuestas } from "./ooxml.js";
+import { enFrase } from "../dominio/ficha.js";
 
 export const TONO = { critico: "7D8296", incompleto: C.no }; // el gris oscuro distingue el criterio crítico
 const POR_GRAFICO = 12, d1 = (x) => redondear(x, 1).toFixed(1), negrita = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
 const nota = (t) => p(r(t, { c: C.tinta3, s: 8.5 }));
 
 const pct = (x) => `${d1(x)}\u00a0%`, tonos = (l) => l.map((x) => ({ ...x, partes: x.partes.map((y) => ({ ...y, tono: TONO[y.id] })) }));
+export const porTipo = (m) => `Resultados por ${enFrase(m.nombres.tipo)}`, porRegion = (m) => `Resultados por ${enFrase(m.nombres.region)}`;
+/** "Tipo de producción" ocupa mucho en la cabecera de una columna. */
+export const columnaTipo = (m) => (/^tipo /i.test(m.nombres.tipo) ? "Tipo" : m.nombres.tipo);
 /** Cifras de la primera página: [rótulo, valor, nota]. */
 export function cifrasDelConsolidado(m) {
   const g = m.general, [alto] = g.partes, de = (x) => `${x.n} de ${g.total}`, critico = g.partes.find((x) => x.id === "critico"), incompleto = g.partes.find((x) => x.id === "incompleto");
@@ -20,15 +24,15 @@ export function tablasDelConsolidado(m) {
   return {
     cruce: (columna, filas) => [[columna, ...g.partes.map((x) => x.rotulo), "Total", "Mediana"], ...filas.map((f) => fila(f)), fila(g, "Total")],
     criticos: m.criticos.length ? [["Criterio", "Incumplen", "Respondieron"], ...m.criticos.map((x) => [x.texto, `${x.n} (${pct((100 * x.n) / x.base)})`, x.base])] : null,
-    ficha: [["Parte y sección", "Peso", "Criterios", "Tipo de producción"], ...m.ficha.partes.flatMap((x) => [[x.nombre, `${x.peso}\u00a0%`, "", ""], ...x.secciones.map((s) => [s.nombre, `${s.peso}\u00a0%`, s.criterios, s.tipos])])], niveles: [["Nivel", "Puntaje"], ...m.ficha.niveles],
-    casos: [["Código", "Región", "Tipo", "Fecha", "Puntaje", "Resultado"], ...m.casos.map((x) => [x.codigo, x.region, x.tipo, fecha(x.fecha) || "Sin fecha", x.puntaje !== null ? d1(x.puntaje) : x.minimo === null ? "Sin puntaje" : `${d1(x.minimo)} a ${d1(x.maximo)}`, x.resultado])],
+    ficha: [["Parte y sección", "Peso", "Criterios", m.nombres.tipo], ...m.ficha.partes.flatMap((x) => [[x.nombre, `${x.peso}\u00a0%`, "", ""], ...x.secciones.map((s) => [s.nombre, `${s.peso}\u00a0%`, s.criterios, s.tipos])])], niveles: [["Nivel", "Puntaje"], ...m.ficha.niveles],
+    casos: [["Código", m.nombres.region, columnaTipo(m), "Fecha", "Puntaje", "Resultado"], ...m.casos.map((x) => [x.codigo, x.region, x.tipo, fecha(x.fecha) || "Sin fecha", x.puntaje !== null ? d1(x.puntaje) : x.minimo === null ? "Sin puntaje" : `${d1(x.minimo)} a ${d1(x.maximo)}`, x.resultado])],
   };
 }
 /** Textos y tabla del plan de mejora de un conjunto, sin nombres. null si no hay mejoras. */
 export function piezasDelPlan(m) {
   const n = (x, uno, varios) => `${x} ${x === 1 ? uno : varios}`, estados = (q) => q.estados.map((x) => `${x.nombre.toLowerCase()}, ${x.n}`).join("; ");
   if (!m.planes && !m.previas) return null;
-  return { textos: [...(m.planes ? [`${n(m.planes.total, "mejora acordada", "mejoras acordadas")} con ${n(m.planes.personas, "persona", "personas")}: ${estados(m.planes)}.`] : []),
+  return { textos: [...(m.planes ? [`${n(m.planes.total, "mejora acordada", "mejoras acordadas")} en ${n(m.planes.personas, "caso", "casos")}: ${estados(m.planes)}.`] : []),
     ...(m.previas ? [`De ${n(m.previas.total, "mejora acordada", "mejoras acordadas")} en ${m.cambio.nombres[0]} con quienes se evaluaron de nuevo: ${estados(m.previas)}. El estado sale de la respuesta a cada criterio en ${m.cambio.nombres[1]}.`] : [])],
     tabla: m.planes ? [["Criterio", "Mejoras"], ...m.planes.criterios.map((x) => [x.texto, x.n])] : null };
 }
@@ -53,7 +57,7 @@ export const barrasDeCriterios = (m) => ({ g: graficoBarras(m.bajos.map((x) => [
 export const NOTAS = {
   cruce: (filas) => `Porcentaje de evaluaciones. Base: ${filas.map((f) => `${f.nombre}, ${f.total}`).join("; ")}.`,
   bajos: (m) => `Promedio de 0 a 100 puntos entre quienes respondieron. Base, en el mismo orden: ${m.bajos.map((x) => x.base).join(", ")}.`,
-  pesos: "El peso de cada sección es dentro de su parte y de su tipo de producción. Lo que no aplica sale del cálculo y su peso se reparte.",
+  pesos: "El peso de cada sección es dentro de su parte y de su tipo. Lo que no aplica sale del cálculo y su peso se reparte.",
   niveles: "Un criterio crítico incumplido define el resultado, sin importar el puntaje.", sinCriticos: "Ninguna evaluación incumple un criterio crítico.",
   fechas: (m) => (!m.desde ? "" : `Las evaluaciones se hicieron ${m.desde === m.hasta ? `el ${fecha(m.desde)}` : `entre el ${fecha(m.desde)} y el ${fecha(m.hasta)}`}.`),
 };
@@ -66,7 +70,7 @@ export function escribirConsolidado(m, hoy) {
   const cuerpo = [
     logo(m, 7, 2.4, 0), p(r(m.tipo, { c: C.marca, b: 1, s: 12 }), { antes: m.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(m.estudio), { estilo: "Ttulo" }), p(r(`Ficha, versión ${m.version}${m.periodo ? `. Periodo: ${m.periodo}` : ""}${m.filtros ? `. ${m.filtros}` : ""}`, { c: C.tinta2, s: 14 }), { despues: 900 }), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(m.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
     h1("Resumen ejecutivo"), bloqueDeCifras(cifrasDelConsolidado(m)), p(m.oraciones.join(" "), { antes: 200 }), textoDelEquipo(m.textos.resumen, "resumen ejecutivo"),
-    ...(m.tipos.length > 1 ? cruce("Resultados por tipo de producción", "Tipo", m.tipos) : []), nuevaPagina("Resultados por región"), ...cruce("", "Región", m.regiones),
+    ...(m.tipos.length > 1 ? cruce(porTipo(m), columnaTipo(m), m.tipos) : []), nuevaPagina(porRegion(m)), ...cruce("", m.nombres.region, m.regiones),
     h1("Criterios críticos incumplidos"), T.criticos ? tabla([ANCHO - 3000, 1500, 1500], T.criticos, { cabeza: 1 }) : p(NOTAS.sinCriticos),
     ...(m.bajos.length ? [h1("Criterios con menor puntaje"), dibujo(barrasDeCriterios(m)), nota(NOTAS.bajos(m))] : []),
     ...(X ? [nuevaPagina(X.titulo), p(X.base), ...barrasDelConsolidado(X.partes, "Periodo").map(dibujo), nota(`Porcentaje de evaluaciones. Base en cada periodo: ${m.cambio.n}.`), p(X.puntaje), h2("Paso de un resultado a otro"), tabla([ANCHO - kx * (X.pasos[0].length - 1), ...X.pasos[0].slice(1).map(() => kx)], X.pasos, { cabeza: 1 }), chica(X.notaPasos), ...(X.criterios ? [h2("Criterios que más cambian"), tabla([ANCHO - 4000, 1000, 1000, 1000, 1000], X.criterios, { cabeza: 1 }), chica(X.notaCriterios)] : [])] : []),

@@ -2,7 +2,7 @@
 import { Download, Printer } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { colorLegible, urlDeLogo } from "../datos/aspecto.js";
-import { barrasDeCriterios, barrasDelConsolidado, cifrasDelConsolidado, escribirConsolidado, NOTAS, piezasDelCambio, piezasDelPlan, tablasDelConsolidado } from "../datos/consolidado-docx.js";
+import { barrasDeCriterios, barrasDelConsolidado, cifrasDelConsolidado, escribirConsolidado, NOTAS, piezasDelCambio, piezasDelPlan, tablasDelConsolidado, porTipo, porRegion, columnaTipo } from "../datos/consolidado-docx.js";
 import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../datos/consolidado-pptx.js";
 import { escribirLecturaFicha } from "../datos/lectura-ficha-html.js";
 import { enVisor } from "../datos/descargas.js";
@@ -21,15 +21,16 @@ import { Figura, Lista, paginaDe, Tabla, Texto } from "./medicion/impreso.jsx";
 import { Laminas, tonos } from "./medicion/vista-informe.jsx";
 import { FiltroPeriodo, usePeriodo } from "./periodo.jsx";
 import { filtrarLista } from "./resultados.jsx";
+import { nombresDe } from "../dominio/ficha.js";
 
 const OOXML = "application/vnd.openxmlformats-officedocument.";
 const ARCHIVOS = {
-  word: { nombre: "Informe", titulo: "Informe consolidado", detalle: "Resultados por tipo y región, criterios incumplidos y con menor puntaje, y un anexo por código, sin nombres. En Word los gráficos se editan.", vista: "Informe completo", boton: "Descargar informe", archivo: "informe-consolidado", ext: "docx", tipo: `${OOXML}wordprocessingml.document`, escribir: escribirConsolidado, textos: ["resumen", "conclusiones", "recomendaciones"] },
+  word: { nombre: "Informe", titulo: "Informe consolidado", detalle: "Resultados por tipo y lugar, criterios incumplidos y con menor puntaje, y un anexo por código, sin nombres. En Word los gráficos se editan.", vista: "Informe completo", boton: "Descargar informe", archivo: "informe-consolidado", ext: "docx", tipo: `${OOXML}wordprocessingml.document`, escribir: escribirConsolidado, textos: ["resumen", "conclusiones", "recomendaciones"] },
   presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los resultados de conjunto en láminas, sin códigos ni nombres. Los gráficos se editan en PowerPoint.", vista: "Todas las láminas", boton: "Descargar presentación", archivo: "presentacion-consolidada", ext: "pptx", tipo: `${OOXML}presentationml.presentation`, escribir: escribirPresentacionConsolidada, textos: ["conclusiones", "recomendaciones"] },
   lectura: { nombre: "Página", titulo: "Página de resultados", detalle: "Un archivo que se abre en cualquier navegador, también sin conexión. Lleva cifras de conjunto, sin códigos ni nombres.", vista: "Página completa", boton: "Descargar página", archivo: "resultados-evaluacion", ext: "html", tipo: "text/html", escribir: escribirLecturaFicha, textos: ["resumen", "conclusiones", "recomendaciones"] },
 };
 /** Los filtros puestos, en palabras. El texto buscado no se copia: puede ser un nombre. */
-export const filtrosEnTexto = ({ region, tipo, resultado, texto } = {}, ficha) => [region && `Región: ${region}`, tipo && `Tipo: ${tipo}`, resultado && `Resultado: ${resultadosPosibles(ficha).find((r) => r.id === resultado)?.nombre ?? resultado}`, texto && "Búsqueda por nombre o código"].filter(Boolean).join(". ");
+export const filtrosEnTexto = ({ region, tipo, resultado, texto } = {}, ficha) => [region && `${nombresDe(ficha).region}: ${region}`, tipo && `${nombresDe(ficha).tipo}: ${tipo}`, resultado && `Resultado: ${resultadosPosibles(ficha).find((r) => r.id === resultado)?.nombre ?? resultado}`, texto && "Búsqueda por nombre o código"].filter(Boolean).join(". ");
 
 function Cruce({ T, columna, filas }) {
   return <>{barrasDelConsolidado(filas, columna).map((b, i) => <Figura key={i} g={b.g} w={642} h={b.px} texto={b.texto} />)}<p className="nota">{NOTAS.cruce(filas)}</p><Tabla filas={T.cruce(columna, filas)} /></>;
@@ -41,8 +42,8 @@ function Hoja({ m, hoy }) {
     <article className="impreso" style={{ ...tonos(m.aspecto), ...propia }}>
       <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2><p>Ficha, versión {m.version}{m.periodo && `. Periodo: ${m.periodo}`}{m.filtros && `. ${m.filtros}`}</p><p>{fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p></header>
       <section><h3>Resumen ejecutivo</h3><div className="impreso__cifras">{[primera, ...resto].map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota}</span></p>)}</div><p>{m.oraciones.join(" ")}</p><Texto t={m.textos.resumen} nombre="resumen ejecutivo" /></section>
-      {m.tipos.length > 1 && <section><h3>Resultados por tipo de producción</h3><Cruce T={T} columna="Tipo" filas={m.tipos} /></section>}
-      <section className="pagina"><h3>Resultados por región</h3><Cruce T={T} columna="Región" filas={m.regiones} /></section>
+      {m.tipos.length > 1 && <section><h3>{porTipo(m)}</h3><Cruce T={T} columna={columnaTipo(m)} filas={m.tipos} /></section>}
+      <section className="pagina"><h3>{porRegion(m)}</h3><Cruce T={T} columna={m.nombres.region} filas={m.regiones} /></section>
       <section><h3>Criterios críticos incumplidos</h3>{T.criticos ? <Tabla filas={T.criticos} /> : <p>{NOTAS.sinCriticos}</p>}</section>
       {b && <section><h3>Criterios con menor puntaje</h3><Figura g={b.g} w={642} h={b.px} texto={b.texto} /><p className="nota">{NOTAS.bajos(m)}</p></section>}
       {X && <section className="pagina"><h3>{X.titulo}</h3><p>{X.base}</p>{barrasDelConsolidado(X.partes, "Periodo").map((y, i) => <Figura key={i} g={y.g} w={642} h={y.px} texto={y.texto} />)}<p className="nota">Porcentaje de evaluaciones. Base en cada periodo: {m.cambio.n}.</p><p>{X.puntaje}</p>

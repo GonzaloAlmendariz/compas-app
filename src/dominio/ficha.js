@@ -13,13 +13,20 @@
 import { clave, limpio, redondear, suma } from "./util.js";
 
 export const CAMPOS = [
-  { id: "codigo", nombre: "Código del productor", obligatorio: true },
+  { id: "codigo", nombre: "Código", obligatorio: true },
   { id: "nombre", nombre: "Nombre", obligatorio: true },
   { id: "region", nombre: "Región", obligatorio: true },
-  { id: "tipo", nombre: "Tipo de producción", obligatorio: true },
+  { id: "tipo", nombre: "Tipo", obligatorio: true },
   { id: "fecha", nombre: "Fecha de la evaluación", obligatorio: true },
   { id: "evaluador", nombre: "Persona que evaluó", obligatorio: false },
 ];
+
+/** Cómo llama la ficha al lugar y al tipo de cada evaluado: "Distrito", "Tipo de escuela". */
+export const nombresDe = (ficha) => ({ region: limpio(ficha.nombres?.region) || "Región", tipo: limpio(ficha.nombres?.tipo) || "Tipo" });
+/** Un nombre dentro de una frase: "Región" pasa a "región" y una sigla queda igual. */
+export const enFrase = (t) => (/^\p{Lu}\p{Lu}/u.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+/** Los datos de identificación con los nombres de la ficha. */
+export const camposDe = (ficha) => CAMPOS.map((c) => ({ ...c, nombre: nombresDe(ficha)[c.id] ?? c.nombre }));
 
 export const aplicaA = (seccion, tipo) => !seccion.tipos?.length || seccion.tipos.includes(tipo);
 
@@ -41,7 +48,7 @@ export function validarFicha(ficha) {
   const e = (texto, lugar = {}) => errores.push({ texto, ...lugar });
   const pesoMalo = (p) => typeof p !== "number" || !Number.isFinite(p) || p < 0;
 
-  for (const c of CAMPOS)
+  for (const c of camposDe(ficha))
     if (c.obligatorio && !limpio(ficha.campos?.[c.id])) e(`Falta indicar la columna de "${c.nombre}"`, { campo: c.id });
 
   if (!ficha.partes?.length) e("La ficha no tiene partes");
@@ -50,7 +57,7 @@ export function validarFicha(ficha) {
   if (ficha.partes?.length && !cien(total)) e(`Las partes suman ${redondear(total, 2)} %. ${falta(total)} puntos`, { partes: true });
 
   const tipos = ficha.catalogos?.tipo?.map((t) => t.valor) ?? [];
-  if (!tipos.length) e("Falta la lista de tipos de producción", { catalogo: "tipo" });
+  if (!tipos.length) e(`Falta la lista de "${nombresDe(ficha).tipo}"`, { catalogo: "tipo" });
   for (const p of ficha.partes ?? []) {
     const suyas = ficha.secciones.filter((s) => s.parte === p.id);
     const vistos = new Set(); // si todos los tipos suman lo mismo, el error se dice una sola vez

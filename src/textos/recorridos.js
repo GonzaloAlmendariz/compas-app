@@ -8,7 +8,7 @@ export const RECORRIDOS = {
   ],
   ficha: [
     { en: "partes", fijo: true, titulo: "Partes", texto: "El puntaje se divide en partes. Sus pesos deben sumar 100 %." },
-    { en: "secciones", fijo: true, titulo: "Secciones y criterios", texto: "Una sección puede valer para todos o solo para un tipo de producción. Al pulsar un criterio se editan sus puntos." },
+    { en: "secciones", fijo: true, titulo: "Secciones y criterios", texto: "Una sección puede valer para todos o solo para un tipo. Al pulsar un criterio se editan sus puntos." },
     { en: "niveles", fijo: true, titulo: "Resultados", texto: "Aquí se define desde qué puntaje se obtiene cada resultado." },
     { en: "aplicar", fijo: true, titulo: "Cambios por aplicar", texto: "Los cambios no afectan los puntajes hasta que los aplicas. Antes se muestra cuántas evaluaciones cambian de resultado." },
   ],

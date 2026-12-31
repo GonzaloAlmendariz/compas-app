@@ -5,7 +5,7 @@ import { fichaDesdeTabla, formularioDeFicha, hojasDeLaFicha } from "../datos/fic
 import { leerArchivo } from "../datos/kobo.js";
 import { fichaDesdeXlsform } from "../datos/xlsform.js";
 import { escribirXlsx } from "../datos/xlsx.js";
-import { CAMPOS, aplicaA, pareceFicha, validarFicha } from "../dominio/ficha.js";
+import { camposDe, nombresDe, aplicaA, pareceFicha, validarFicha } from "../dominio/ficha.js";
 import { columnasQueFaltan, procesar } from "../dominio/registros.js";
 import { impacto } from "../dominio/resumen.js";
 import { idDesde, redondear, suma } from "../dominio/util.js";
@@ -69,7 +69,7 @@ export function Ficha() {
 
           <section className="grupo" data-ayuda="secciones">
             <div className="grupo__cabeza"><h2>Secciones y criterios</h2>
-              {ficha.catalogos.tipo.length > 1 && <div className="segmentado" role="group" aria-label="Tipo de producción">{[{ valor: "", rotulo: "Todos" }, ...ficha.catalogos.tipo].map((t) => <button key={t.valor} type="button" aria-pressed={tipo === t.valor} onClick={() => ponerTipo(t.valor)}>{t.rotulo}</button>)}</div>}</div>
+              {ficha.catalogos.tipo.length > 1 && <div className="segmentado" role="group" aria-label={nombresDe(ficha).tipo}>{[{ valor: "", rotulo: "Todos" }, ...ficha.catalogos.tipo].map((t) => <button key={t.valor} type="button" aria-pressed={tipo === t.valor} onClick={() => ponerTipo(t.valor)}>{t.rotulo}</button>)}</div>}</div>
             {ficha.partes.map((p) => {
               const suyas = ficha.secciones.filter((x) => x.parte === p.id && (!tipo || aplicaA(x, tipo)));
               return (
@@ -106,9 +106,10 @@ export function Ficha() {
           </section>
 
           <details className="grupo"><summary>Columnas de identificación y listas</summary>
-            <div className="rejilla">{CAMPOS.map((k) => <Campo key={k.id} rotulo={k.nombre} nota={k.obligatorio ? null : "Opcional"}><input type="text" spellCheck="false" value={ficha.campos[k.id] ?? ""} onChange={(e) => editar((f) => { f.campos[k.id] = e.target.value.trim(); })} /></Campo>)}</div>
-            <Lista titulo="Tipos de producción" lista={ficha.catalogos.tipo} alCambiar={(g) => editar((f) => g(f.catalogos.tipo))} />
-            <Lista titulo="Regiones" lista={ficha.catalogos.region} alCambiar={(g) => editar((f) => g(f.catalogos.region))} />
+            <div className="rejilla">{[["region", "Nombre del lugar", "Por ejemplo, Distrito"], ["tipo", "Nombre del tipo", "Por ejemplo, Tipo de escuela"]].map(([k, n, nota]) => <Campo key={k} rotulo={n} nota={nota}><input type="text" value={ficha.nombres?.[k] ?? nombresDe(ficha)[k]} onChange={(e) => editar((f) => { f.nombres = { ...f.nombres, [k]: e.target.value }; })} /></Campo>)}</div>
+            <div className="rejilla">{camposDe(ficha).map((k) => <Campo key={k.id} rotulo={k.nombre} nota={k.obligatorio ? null : "Opcional"}><input type="text" spellCheck="false" value={ficha.campos[k.id] ?? ""} onChange={(e) => editar((f) => { f.campos[k.id] = e.target.value.trim(); })} /></Campo>)}</div>
+            <Lista titulo={nombresDe(ficha).tipo} lista={ficha.catalogos.tipo} alCambiar={(g) => editar((f) => g(f.catalogos.tipo))} />
+            <Lista titulo={nombresDe(ficha).region} lista={ficha.catalogos.region} alCambiar={(g) => editar((f) => g(f.catalogos.region))} />
           </details>
         </div>
         <Aplicar trabajo={trabajo} errores={errores} irA={(e) => e.seccion && elegir({ seccion: e.seccion, criterio: e.criterio })} />
@@ -153,7 +154,7 @@ function EditorSeccion({ ficha, s, cerrar }) {
         <Campo rotulo="Nombre"><input type="text" value={s.nombre} onChange={(e) => ed((x) => { x.nombre = e.target.value; })} /></Campo>
         <Campo rotulo="Peso dentro de la parte"><CampoNumero valor={s.peso} unidad="%" alCambiar={(n) => ed((x) => { x.peso = n; })} /></Campo>
         <Campo rotulo="Parte"><select value={s.parte} onChange={(e) => ed((x) => { x.parte = e.target.value; })}>{ficha.partes.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></Campo>
-        <fieldset className="opciones"><legend>Tipos de producción a los que se aplica</legend>{ficha.catalogos.tipo.map((t) => (
+        <fieldset className="opciones"><legend>{nombresDe(ficha).tipo}: valores a los que se aplica</legend>{ficha.catalogos.tipo.map((t) => (
           <label key={t.valor} className="casilla"><input type="checkbox" checked={aplicaA(s, t.valor)} onChange={(e) => ed((x) => {
             const todos = ficha.catalogos.tipo.map((k) => k.valor), hoy = new Set(x.tipos.length ? x.tipos : todos);
             if (e.target.checked) hoy.add(t.valor); else hoy.delete(t.valor);

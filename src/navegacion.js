@@ -11,7 +11,7 @@ const MEDICION = [
   { id: "entregas", nombre: "Entregas", tarea: "El equipo descarga lo que sale del estudio.", alias: ["descargas", "expediente", "informes"] },
 ];
 const FICHA = [
-  { id: "resultados", nombre: "Resultados", tarea: "El equipo revisa el puntaje de cada persona y de dónde sale.", recorrido: "resultados", alias: ["puntajes", "productores"] },
+  { id: "resultados", nombre: "Resultados", tarea: "El equipo revisa el puntaje de cada caso y de dónde sale.", recorrido: "resultados", alias: ["puntajes", "productores"] },
   { id: "revision", nombre: "Por revisar", tarea: "El equipo corrige o confirma los datos que afectan el cálculo.", alias: ["inconsistencias", "duplicados"] },
   { id: "regiones", nombre: "Regiones", tarea: "El equipo compara regiones y ve los criterios con menor puntaje.", alias: ["territorio"] },
   { id: "informes", nombre: "Informes", tarea: "El equipo escribe los textos y descarga el informe consolidado o la presentación.", alias: ["consolidado", "presentación"] },

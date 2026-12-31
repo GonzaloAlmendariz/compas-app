@@ -147,7 +147,7 @@ test("otros errores de la ficha", () => {
     [(f) => { f.secciones[2].criterios[1].tramos[0].desde = 1; }, /primer tramo/],
     [(f) => { f.secciones[0].criterios[0].opciones[1].valor = "SI"; }, /dos opciones con el mismo valor/],
     [(f) => { f.niveles[1].desde = 80; }, /de mayor a menor/], [(f) => { f.niveles[2].desde = 5; }, /empezar en 0/],
-    [(f) => { f.campos.codigo = ""; }, /Código del productor/], [(f) => { f.secciones[0].criterios = []; }, /no tiene criterios/],
+    [(f) => { f.campos.codigo = ""; }, /"Código"/], [(f) => { f.secciones[0].criterios = []; }, /no tiene criterios/],
   ];
   for (const [g, r] of casos) { const f = ficha(); g(f); assert.ok(validarFicha(f).some((e) => r.test(e.texto)), String(r)); }
 });

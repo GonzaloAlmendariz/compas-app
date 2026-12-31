@@ -5,7 +5,7 @@
 // periodos   = [{ id, nombre, desde }]: con ellos, cada persona tiene una evaluación por periodo. Ver periodos.js
 // decisiones = { repetidos: { [codigo|tipo]: uuid elegido }, homonimos: { [clave del par]: "distintas" }, escrituras: ver escrituras.js }
 import { evaluar, leerRespuesta, resultadoDe } from "./evaluar.js";
-import { criteriosDe } from "./ficha.js";
+import { criteriosDe, nombresDe, enFrase } from "./ficha.js";
 import { lectorDeEscrituras } from "./escrituras.js";
 import { ligar, periodoDe } from "./periodos.js";
 import { clave, fechaIso, limpio } from "./util.js";
@@ -45,6 +45,7 @@ export function procesar(ficha, { registros, correcciones = [], decisiones = {},
   const problemas = [];
   const leer = lectorDeEscrituras(ficha, decisiones.escrituras), unicos = [], porUuid = new Set();
   let copias = 0;
+  const nombres = nombresDe(ficha);
   for (const r of registros) {
     if (porUuid.has(r.uuid)) { copias++; continue; } // el mismo envío dos veces: no hay nada que elegir
     porUuid.add(r.uuid);
@@ -71,10 +72,10 @@ export function procesar(ficha, { registros, correcciones = [], decisiones = {},
     const problema = (p) => { const x = { id: `${p.tipo}:${grupoId}:${p.columna ?? ""}`, productor: usado.uuid, ...p }; problemas.push(x); if (!x.resuelto) productor.problemas.push(x); };
 
     if (grupo.length > 1) problema({ tipo: "repetido", grupo: grupoId, opciones: grupo, propuesto: grupo[0].uuid, usado: usado.uuid, decidido: elegido?.[0], resuelto: Boolean(elegido) });
-    for (const [campo, nombre] of [["codigo", "código"], ["nombre", "nombre"], ["region", "región"]])
-      if (!usado[campo]) problema({ tipo: "identificacion", campo, columna: ficha.campos[campo], texto: `Falta el ${nombre}`.replace("el región", "la región"), estado: "vacio" });
+    for (const [campo, nombre] of [["codigo", "código"], ["nombre", "nombre"], ["region", nombres.region]])
+      if (!usado[campo]) problema({ tipo: "identificacion", campo, columna: ficha.campos[campo], texto: campo === "region" ? `Sin dato: ${nombre}` : `Falta el ${nombre}`, estado: "vacio" });
     if (evaluacion.sinBase === "tipo")
-      problema({ tipo: "identificacion", campo: "tipo", columna: ficha.campos.tipo, crudo: usado.tipo, texto: usado.tipo ? `Tipo de producción no reconocido: ${usado.tipo}` : "Falta el tipo de producción", estado: usado.tipo ? "noReconocido" : "vacio", impide: true });
+      problema({ tipo: "identificacion", campo: "tipo", columna: ficha.campos.tipo, crudo: usado.tipo, texto: usado.tipo ? `${nombres.tipo} no reconocido: ${usado.tipo}` : `Falta el ${enFrase(nombres.tipo)}`, estado: usado.tipo ? "noReconocido" : "vacio", impide: true });
     else if (evaluacion.sinBase) problema({ tipo: "sinBase", texto: `Ningún criterio de "${evaluacion.sinBase}" aplica`, impide: true });
     if (!usado.fecha) problema({ tipo: "identificacion", campo: "fecha", columna: ficha.campos.fecha, texto: usado.fechaCruda ? `Fecha no reconocida: ${usado.fechaCruda}` : "Falta la fecha", estado: usado.fechaCruda ? "noReconocido" : "vacio" });
     else if (usado.fecha > hoy) problema({ tipo: "identificacion", campo: "fecha", columna: ficha.campos.fecha, texto: "La fecha es posterior a hoy", estado: "fueraDeRango" });

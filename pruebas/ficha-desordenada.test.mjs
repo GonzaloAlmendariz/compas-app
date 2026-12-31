@@ -18,7 +18,7 @@ const leer = (o) => interpretar(FICHA, [{ nombre: "Hoja1", filas: FILAS }], o), 
 
 test("hoja con otros encabezados: se propone lo que tiene una sola lectura y el resto lo elige una persona", () => {
   const r = leer(); assert.equal(r.registros.length, 3); assert.equal(r.totales, 1);
-  assert.deepEqual(r.columnas.map((c) => [c.encabezado, c.por]), [["Cód.", "parecido"], ["Nombres y apellidos", "parecido"], ["Región", "nombre"], ["Tipo", "parecido"], ["Fecha de visita", "parecido"], ["Cuaderno de registro", "parecido"], ["Croquis", "parecido"], ["", null], ["Poda cada año", "parecido"]]); // "Riego" no es "Riega"
+  assert.deepEqual(r.columnas.map((c) => [c.encabezado, c.por]), [["Cód.", "parecido"], ["Nombres y apellidos", "parecido"], ["Región", "nombre"], ["Tipo", "nombre"], ["Fecha de visita", "parecido"], ["Cuaderno de registro", "parecido"], ["Croquis", "parecido"], ["", null], ["Poda cada año", "parecido"]]); // "Riego" no es "Riega"
   assert.deepEqual(r.faltan, ["g_riego"]);
   const e = leer({ elegidas: { g_riego: "Riego", g_croquis: "" } }); assert.deepEqual(e.faltan, ["g_croquis"]); assert.equal(e.registros[0].valores.g_riego, "Siempre"); assert.equal(e.registros[0].valores.g_croquis, undefined);
   assert.equal(columna(leer({ guardadas: { g_riego: ["RIEGO"] } }), "g_riego").por, "guardada");

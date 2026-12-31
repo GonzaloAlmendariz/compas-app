@@ -10,6 +10,8 @@ import { Mejoras } from "./mejoras.jsx";
 import { FiltroPeriodo, Historial, usePeriodo } from "./periodo.jsx";
 import { enPeriodo } from "../dominio/periodos.js";
 import { MenuDescargas } from "./descargas.jsx";
+import { nombresDe } from "../dominio/ficha.js";
+import { columnaTipo } from "../datos/consolidado-docx.js";
 
 const POR = {
   nombre: (p) => p.nombre, region: (p) => p.region, tipo: (p) => p.tipo, fecha: (p) => p.fecha,
@@ -19,7 +21,7 @@ const POR = {
 /** filtros.periodo: el que se muestra, ya resuelto por usePeriodo */
 export function filtrarLista(productores, filtros, sinResultado) {
   const t = clave(filtros.texto);
-  return productores.filter((p) => enPeriodo(p, filtros.periodo) && (!t || clave(`${p.nombre} ${p.codigo}`).includes(t)) && (!filtros.region || (p.region || "Sin región") === filtros.region) && (!filtros.tipo || p.tipo === filtros.tipo)
+  return productores.filter((p) => enPeriodo(p, filtros.periodo) && (!t || clave(`${p.nombre} ${p.codigo}`).includes(t)) && (!filtros.region || (p.region || "Sin dato") === filtros.region) && (!filtros.tipo || p.tipo === filtros.tipo)
     && (sinResultado || !filtros.resultado || p.resultado === filtros.resultado));
 }
 
@@ -34,7 +36,7 @@ export function Resultados({ calculo, elemento, ir }) {
       .sort((a, b) => { const [x, y] = [f(a), f(b)]; return orden.sentido * (typeof x === "number" ? x - y : String(x).localeCompare(String(y), "es")) || a.nombre.localeCompare(b.nombre, "es"); });
   }, [base, filtros.resultado, orden]);
   const abierto = calculo.productores.find((p) => p.id === elemento);
-  const regiones = [...new Set(calculo.productores.map((p) => p.region || "Sin región"))].sort((a, b) => a.localeCompare(b, "es"));
+  const nombres = nombresDe(ficha), regiones = [...new Set(calculo.productores.map((p) => p.region || "Sin dato"))].sort((a, b) => a.localeCompare(b, "es"));
   const hayFiltros = Object.entries(filtros).some(([k, v]) => k !== "periodo" && v);
   const cabeza = (campo, texto, cls) => <Orden campo={campo} orden={orden} alOrdenar={ordenar} className={cls}>{texto}</Orden>;
 
@@ -53,13 +55,13 @@ export function Resultados({ calculo, elemento, ir }) {
         <div className="barra">
           <label className="buscar"><Search size={16} aria-hidden /><input id="buscar-productor" type="search" placeholder="Buscar por nombre o código" aria-label="Buscar por nombre o código" value={filtros.texto} onChange={(e) => filtrar({ texto: e.target.value })} /></label>
           <FiltroPeriodo calculo={calculo} id="filtro-periodo" />
-          <select id="filtro-region" aria-label="Región" value={filtros.region} onChange={(e) => filtrar({ region: e.target.value })}><option value="">Región</option>{regiones.map((r) => <option key={r}>{r}</option>)}</select>
-          <select id="filtro-tipo" aria-label="Tipo de producción" value={filtros.tipo} onChange={(e) => filtrar({ tipo: e.target.value })}><option value="">Tipo</option>{ficha.catalogos.tipo.map((r) => <option key={r.valor}>{r.rotulo}</option>)}</select>
+          <select id="filtro-region" aria-label={nombres.region} value={filtros.region} onChange={(e) => filtrar({ region: e.target.value })}><option value="">{nombres.region}</option>{regiones.map((r) => <option key={r}>{r}</option>)}</select>
+          <select id="filtro-tipo" aria-label={nombres.tipo} value={filtros.tipo} onChange={(e) => filtrar({ tipo: e.target.value })}><option value="">{columnaTipo({ nombres })}</option>{ficha.catalogos.tipo.map((r) => <option key={r.valor}>{r.rotulo}</option>)}</select>
         </div>
         <div className="tabla-caja" data-ayuda="lista">
           {lista.length ? (
             <table className="tabla tabla--resultados">
-              <thead><tr>{cabeza("nombre", "Productor")}{cabeza("region", "Región", "col-2")}{cabeza("tipo", "Tipo", "col-2")}{cabeza("fecha", "Evaluación", "col-3")}{cabeza("puntaje", "Puntaje", "col-puntaje")}<th>Resultado</th></tr></thead>
+              <thead><tr>{cabeza("nombre", "Nombre")}{cabeza("region", nombres.region, "col-2")}{cabeza("tipo", columnaTipo({ nombres }), "col-2")}{cabeza("fecha", "Evaluación", "col-3")}{cabeza("puntaje", "Puntaje", "col-puntaje")}<th>Resultado</th></tr></thead>
               <tbody>{lista.map((p) => (
                 <tr key={p.id} className={cx("fila", p.id === elemento && "es-actual")} onClick={() => ir("resultados", p.id)}>
                   <td><button type="button" className="fila__nombre" aria-current={p.id === elemento || undefined}>{p.nombre || "Sin nombre"}</button><span className="fila__apoyo">{p.codigo || "Sin código"}<span className="solo-telefono">, {p.region}, {p.tipo.toLowerCase()}</span></span></td>

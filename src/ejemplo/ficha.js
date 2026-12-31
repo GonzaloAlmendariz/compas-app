@@ -17,6 +17,7 @@ export const FICHA_EJEMPLO = {
   nombre: "Ficha de ejemplo",
   version: 1,
   ejemplo: true,
+  nombres: { region: "Región", tipo: "Tipo de producción" },
   campos: { codigo: "codigo_productor", nombre: "nombre_productor", region: "region", tipo: "tipo_produccion", fecha: "fecha_evaluacion", evaluador: "evaluador" },
   catalogos: {
     region: ["Cumbre", "Laguna", "Ladera", "Meseta", "Quebrada", "Ribera"].map((r) => ({ valor: r.toLowerCase(), rotulo: r })),

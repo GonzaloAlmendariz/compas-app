@@ -1,5 +1,5 @@
 // La ficha en hojas de Excel: el formulario para Kobo (XLSForm) que resulta de ella, y la ficha como tabla, que se edita fuera y se vuelve a abrir.
-import { CAMPOS } from "../dominio/ficha.js";
+import { CAMPOS, nombresDe } from "../dominio/ficha.js";
 import { clave, idDesde, limpio, numero, suma } from "../dominio/util.js";
 import { hojasConDatos, tablaDesde } from "./hojas.js";
 import { proponerPuntos, repartir } from "./xlsform.js";
@@ -9,15 +9,15 @@ const CONTINUA = /^(m|m²|m2|km|cm|ha|kg|g|t|l|lt|litros|metros|kilos|hectareas|
 
 /** Hojas survey, choices y settings. Cada pregunta sale de un dato de la ficha o de un criterio. */
 export function formularioDeFicha(ficha, hoy) {
-  const K = Object.fromEntries(CAMPOS.map((c) => [c.id, nombreXls(ficha.campos[c.id] || c.id)])), { tipo: tipos, region } = ficha.catalogos, tipo = `\${${K.tipo}}`, listas = new Map(), choices = [];
+  const K = Object.fromEntries(CAMPOS.map((c) => [c.id, nombreXls(ficha.campos[c.id] || c.id)])), N = nombresDe(ficha), { tipo: tipos, region } = ficha.catalogos, tipo = `\${${K.tipo}}`, listas = new Map(), choices = [];
   const lista = (nombre, opciones) => { // las preguntas con las mismas opciones comparten la lista
     const k = JSON.stringify(opciones.map((o) => [o.valor, o.rotulo])); if (listas.has(k)) return listas.get(k);
     const id = idDesde(nombre, [...listas.values()]); listas.set(k, id); for (const o of opciones) choices.push([id, valorXls(o.valor), o.rotulo]); return id;
   };
   const fila = (type, name, label = "", x = {}) => [type, name, label, x.ayuda ?? "", x.opcional || /^(begin|end|start|calc)/.test(type) ? "" : "yes", x.si ?? "", x.limite ?? "", x.aviso ?? "", x.cuenta ?? ""];
   const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], fila("start", "start"), fila("end", "end"), fila("begin_group", idDesde("identificacion", ficha.secciones.map((s) => s.id)), "Identificación"),
-    fila("text", K.codigo, "Código del productor"), fila("text", K.nombre, "Nombre"), region?.length ? fila(`select_one ${lista("region", region)}`, K.region, "Región") : fila("text", K.region, "Región"),
-    tipos.length > 1 ? fila(`select_one ${lista("tipo", tipos)}`, K.tipo, "Tipo de producción") : fila("calculate", K.tipo, "", { cuenta: `'${valorXls(tipos[0].valor)}'` }),
+    fila("text", K.codigo, "Código"), fila("text", K.nombre, "Nombre"), region?.length ? fila(`select_one ${lista("region", region)}`, K.region, N.region) : fila("text", K.region, N.region),
+    tipos.length > 1 ? fila(`select_one ${lista("tipo", tipos)}`, K.tipo, N.tipo) : fila("calculate", K.tipo, "", { cuenta: `'${valorXls(tipos[0].valor)}'` }),
     fila("date", K.fecha, "Fecha de la evaluación", { limite: ". <= today()", aviso: "La fecha no puede ser posterior a hoy" }), ...(ficha.campos.evaluador ? [fila("text", K.evaluador, "Persona que evaluó", { opcional: true })] : []), fila("end_group", "")];
   for (const p of ficha.partes) for (const s of ficha.secciones.filter((x) => x.parte === p.id)) {
     survey.push(fila("begin_group", nombreXls(s.id), s.nombre, { si: tipos.length > 1 && s.tipos.length ? s.tipos.map((t) => `${tipo} = '${valorXls(t)}'`).join(" or ") : "" }));
@@ -33,7 +33,7 @@ export function formularioDeFicha(ficha, hoy) {
 const FALLA = ", incumple", NO_APLICA = "no aplica";
 const respuestas = (c) => (c.clase === "numero" ? [`De ${c.minimo} a ${c.maximo} ${c.unidad ?? ""}`.trim(), ...c.tramos.map((t) => `Desde ${t.desde} = ${t.puntos}${t.falla ? FALLA : ""}`)]
   : c.opciones.map((o) => `${o.rotulo}${o.valor === idDesde(o.rotulo) ? "" : ` [${o.valor}]`} = ${o.noAplica ? NO_APLICA : `${o.puntos}${o.falla ? FALLA : ""}`}`)).join("\n");
-const CAB = ["Parte", "Peso de la parte", "Sección", "Peso de la sección", "Tipos de producción", "Criterio", "Peso", "Crítico", "Respuestas y puntos", "Columna"];
+const CAB = ["Parte", "Peso de la parte", "Sección", "Peso de la sección", "Tipos", "Criterio", "Peso", "Crítico", "Respuestas y puntos", "Columna"];
 
 /** La ficha como libro de Excel: una fila por criterio, los resultados, las listas y las columnas de identificación. */
 export function hojasDeLaFicha(ficha) {
@@ -41,8 +41,8 @@ export function hojasDeLaFicha(ficha) {
   return [
     { nombre: "Criterios", anchos: [22, 10, 28, 10, 22, 56, 8, 8, 34, 18], filas: [CAB, ...ficha.partes.flatMap((p) => ficha.secciones.filter((s) => s.parte === p.id).flatMap((s) => s.criterios.map((c) => [p.nombre, p.peso, s.nombre, s.peso, s.tipos.map(de).join(", "), c.texto, c.peso, c.critico ? "Sí" : "", respuestas(c), c.columna])))] },
     { nombre: "Resultados", anchos: [30, 10], filas: [["Resultado", "Desde"], ...ficha.niveles.map((n) => [n.nombre, n.desde])] },
-    { nombre: "Listas", anchos: [22, 28, 22], filas: [["Lista", "Nombre", "Valor"], ...ficha.catalogos.tipo.map((t) => ["Tipo de producción", t.rotulo, t.valor]), ...ficha.catalogos.region.map((t) => ["Región", t.rotulo, t.valor])] },
-    { nombre: "Datos", anchos: [30, 40], filas: [["Dato", "Valor"], ["Nombre de la ficha", ficha.nombre], ...CAMPOS.map((c) => [`Columna de ${c.nombre}`, ficha.campos[c.id] ?? ""])] },
+    { nombre: "Listas", anchos: [22, 28, 22], filas: [["Lista", "Nombre", "Valor"], ...ficha.catalogos.tipo.map((t) => ["Tipo", t.rotulo, t.valor]), ...ficha.catalogos.region.map((t) => ["Lugar", t.rotulo, t.valor])] },
+    { nombre: "Datos", anchos: [30, 40], filas: [["Dato", "Valor"], ["Nombre de la ficha", ficha.nombre], ["Nombre del lugar", nombresDe(ficha).region], ["Nombre del tipo", nombresDe(ficha).tipo], ...CAMPOS.map((c) => [`Columna de ${c.nombre}`, ficha.campos[c.id] ?? ""])] },
   ];
 }
 
@@ -51,8 +51,12 @@ const SI = /^(si|x|1|critico|obligatorio|verdadero|true)$/;
 
 /** Lee "Sí = 100, No = 0" o "De 0 a 50 m; Desde 0 = 0; Desde 2 = 50". Sin puntos, los propone. */
 export function leerRespuestas(texto) {
-  const partes = String(texto ?? "").split(/[\n;|]|,(?=[^,=\n;|]*[=(])| \/ |\/(?=\D)/).map(limpio).filter(Boolean), rango = partes.map((t) => /^de (-?[\d.,]+) a (-?[\d.,]+)\s*(.*)$/i.exec(t)).find(Boolean);
-  const leer = (t) => { const falla = /\bincumple\b/i.test(t.split(/[=(]/).slice(1).join(" ")), x = /^(.*?)\s*(?:=|:|\()\s*(no aplica|-?\d+(?:[.,]\d+)?)/i.exec(t), nombre = limpio(x ? x[1] : t), v = /^(.*?)\s*\[([^\]]+)\]$/.exec(nombre); return { rotulo: v ? v[1] : nombre, valor: v?.[2], puntos: x && !/no aplica/i.test(x[2]) ? numero(x[2]) : null, noAplica: Boolean(x && /no aplica/i.test(x[2])), falla }; };
+  const todo = String(texto ?? ""), partes = todo.split(/\n/.test(todo.trim()) ? /\n/ : /[;|]|,(?=[^,=;|]*[=(])| \/ |\/(?=\D)/).map(limpio).filter(Boolean); // con una respuesta por línea, los demás signos son parte del texto
+  const rango = partes.map((t) => /^de (-?[\d.,]+) a (-?[\d.,]+)\s*([^=]*)$/i.exec(t)).find(Boolean), PUNTOS = "(no aplica|-?\\d+(?:[.,]\\d+)?)(?![\\p{L}\\d])(.*)$";
+  const leer = (t) => {
+    const x = new RegExp(`^(.*)=\\s*${PUNTOS}`, "iu").exec(t) ?? new RegExp(`^(.*?)(?::|\\()\\s*${PUNTOS}`, "iu").exec(t), nombre = limpio(x ? x[1] : t), v = /^(.+?)\s*\[([^\]]+)\]$/.exec(nombre), no = Boolean(x && /no aplica/i.test(x[2]));
+    return { rotulo: v ? v[1] : nombre, valor: v?.[2], puntos: x && !no ? numero(x[2]) : null, noAplica: no, falla: Boolean(x && /incumple/i.test(x[3])) };
+  };
   if (rango) {
     const tramos = partes.map((t) => [/^desde (-?[\d.,]+)/i.exec(t), leer(t)]).filter(([d]) => d).map(([d, x]) => ({ desde: numero(d[1]), puntos: x.puntos ?? 0, ...(x.falla && { falla: true }) })).sort((a, b) => a.desde - b.desde), minimo = numero(rango[1]), maximo = numero(rango[2]);
     return { clase: "numero", minimo, maximo, unidad: rango[3], tramos: tramos.length ? tramos : [{ desde: minimo, puntos: 0 }, { desde: (minimo + maximo) / 2, puntos: 100 }], propuesto: !tramos.length };
@@ -79,7 +83,7 @@ export function fichaDesdeTabla(hojas, base, nombreArchivo = "") {
   if (!en) return null;
   const filas = tablaDesde(en.h, en.i).filas, T = titulos(en.h.filas[en.i]), v = (f, k) => (T[k] === undefined ? "" : f[T[k]] ?? ""), avisos = [], hoja = (r) => hojas.find((h) => r.test(clave(h.nombre)))?.filas.slice(1).filter((f) => limpio(f[0]) || limpio(f[1])) ?? [];
   const listas = hoja(/^listas?$/), lista = (r) => listas.filter((f) => r.test(clave(f[0]))).map((f) => ({ valor: limpio(f[2]) || idDesde(f[1]), rotulo: limpio(f[1]) })), datos = hoja(/^datos$/), dato = (r) => limpio(datos.find((f) => r.test(clave(f[0])))?.[1]);
-  const tipo = lista(/^tipo/), region = lista(/^region/), partes = [], secciones = [], usadas = [];
+  const tipo = lista(/^tipo/), region = lista(/^(region|lugar)/), partes = [], secciones = [], usadas = [];
   // Lo que se llama igual que en la ficha en uso conserva su identificador, si nadie más lo tiene
   const dados = new Set(), mismo = (que, nombre) => { const l = base?.[que]?.filter((x) => clave(x.nombre) === clave(nombre) && !dados.has(`${que} ${x.id}`)) ?? []; if (l.length !== 1) return undefined; dados.add(`${que} ${l[0].id}`); return l[0].id; };
   let P = "", S = "";
@@ -100,6 +104,6 @@ export function fichaDesdeTabla(hojas, base, nombreArchivo = "") {
   // Cada tipo de producción usa sus secciones y las comunes: el peso sin escribir se reparte entre las del mismo tipo
   for (const p of partes) for (const k of new Set(secciones.filter((s) => s.parte === p.id).map((s) => s.tipos.join()))) { const g = secciones.filter((s) => s.parte === p.id && s.tipos.join() === k); pesos(g.map((s) => s.crudo)).forEach((n, i) => { g[i].peso = n; }); }
   const niveles = hoja(/^(resultados|niveles)$/).map((f) => ({ id: mismo("niveles", f[0]) ?? idDesde(f[0]), nombre: limpio(f[0]), desde: numero(f[1]) ?? 0 })).sort((a, b) => b.desde - a.desde);
-  return { avisos, ficha: { nombre: dato(/^nombre/) || nombreArchivo || "Ficha nueva", version: 1, campos: Object.fromEntries(CAMPOS.map((c) => [c.id, dato(new RegExp(`^columna de ${clave(c.nombre)}$`)) || (datos.length && !c.obligatorio ? "" : c.id === "codigo" ? "codigo" : idDesde(c.nombre))])), catalogos: { region, tipo: tipo.length ? tipo : [{ valor: "unico", rotulo: "Único" }] },
+  return { avisos, ficha: { nombre: dato(/^nombre de la ficha/) || nombreArchivo || "Ficha nueva", version: 1, nombres: { region: dato(/^nombre del lugar/) || "Región", tipo: dato(/^nombre del tipo/) || "Tipo" }, campos: Object.fromEntries(CAMPOS.map((c) => [c.id, dato(new RegExp(`^columna de ${clave(c.nombre)}$`)) || (datos.length && !c.obligatorio ? "" : c.id === "codigo" ? "codigo" : ({ region: "region", tipo: "tipo", fecha: "fecha", evaluador: "evaluador" })[c.id] ?? idDesde(c.nombre))])), catalogos: { region, tipo: tipo.length ? tipo : [{ valor: "unico", rotulo: "Único" }] },
     partes: partes.map(({ crudo, ...p }) => p), secciones: secciones.map(({ crudo, ...s }) => s), niveles: niveles.length > 1 ? niveles : [{ id: "alcanza", nombre: "Alcanza el mínimo", desde: 70 }, { id: "no_alcanza", nombre: "No alcanza el mínimo", desde: 0 }] } };
 }

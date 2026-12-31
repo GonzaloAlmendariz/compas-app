@@ -82,7 +82,7 @@ export function Archivo({ calculo, ir }) {
             <p>{contar(previa.registros.length, "registro", "registros")} en la hoja "{previa.hoja}".{previa.otrasHojas.length > 0 && ` No se usan las otras hojas: ${previa.otrasHojas.join(", ")}.`}{previa.totales > 0 && ` Se ${previa.totales === 1 ? "omite 1 fila" : `omiten ${previa.totales} filas`} de totales o notas.`}</p>
             {trabajo.registros.length > 0 && !a?.ejemplo && <fieldset className="opciones opciones--fila"><legend>Registros ya cargados</legend>
               <label className="opcion"><input type="radio" name="modo" checked={modo === "reemplazar"} onChange={() => elegirModo("reemplazar")} /><span><b>Reemplazar</b><span>Para una exportación nueva del mismo formulario</span></span></label>
-              <label className="opcion"><input type="radio" name="modo" checked={modo === "sumar"} onChange={() => elegirModo("sumar")} /><span><b>Sumar</b><span>Para el archivo de otra región o de otro periodo</span></span></label></fieldset>}
+              <label className="opcion"><input type="radio" name="modo" checked={modo === "sumar"} onChange={() => elegirModo("sumar")} /><span><b>Sumar</b><span>Para el archivo de otro lugar o de otro periodo</span></span></label></fieldset>}
             <ul className="cambios-registros"><li><b>{cambios.nuevos}</b> nuevos</li><li><b>{cambios.cambian}</b> con datos distintos</li><li><b>{cambios.iguales}</b> iguales</li><li><b>{modo === "sumar" ? 0 : cambios.salen}</b> dejan de estar</li></ul>
             {trabajo.correcciones.length > 0 && <p>Las correcciones hechas en la app se mantienen en los registros que siguen en el archivo.</p>}
             <Columnas previa={previa} alElegir={elegirColumna} />

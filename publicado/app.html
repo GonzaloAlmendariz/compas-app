@@ -16749,7 +16749,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     { id: "entregas", nombre: "Entregas", tarea: "El equipo descarga lo que sale del estudio.", alias: ["descargas", "expediente", "informes"] }
   ];
   var FICHA = [
-    { id: "resultados", nombre: "Resultados", tarea: "El equipo revisa el puntaje de cada persona y de dónde sale.", recorrido: "resultados", alias: ["puntajes", "productores"] },
+    { id: "resultados", nombre: "Resultados", tarea: "El equipo revisa el puntaje de cada caso y de dónde sale.", recorrido: "resultados", alias: ["puntajes", "productores"] },
     { id: "revision", nombre: "Por revisar", tarea: "El equipo corrige o confirma los datos que afectan el cálculo.", alias: ["inconsistencias", "duplicados"] },
     { id: "regiones", nombre: "Regiones", tarea: "El equipo compara regiones y ve los criterios con menor puntaje.", alias: ["territorio"] },
     { id: "informes", nombre: "Informes", tarea: "El equipo escribe los textos y descarga el informe consolidado o la presentación.", alias: ["consolidado", "presentación"] },
@@ -18546,13 +18546,16 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 
   // src/dominio/ficha.js
   var CAMPOS = [
-    { id: "codigo", nombre: "Código del productor", obligatorio: true },
+    { id: "codigo", nombre: "Código", obligatorio: true },
     { id: "nombre", nombre: "Nombre", obligatorio: true },
     { id: "region", nombre: "Región", obligatorio: true },
-    { id: "tipo", nombre: "Tipo de producción", obligatorio: true },
+    { id: "tipo", nombre: "Tipo", obligatorio: true },
     { id: "fecha", nombre: "Fecha de la evaluación", obligatorio: true },
     { id: "evaluador", nombre: "Persona que evaluó", obligatorio: false }
   ];
+  var nombresDe = (ficha) => ({ region: limpio(ficha.nombres?.region) || "Región", tipo: limpio(ficha.nombres?.tipo) || "Tipo" });
+  var enFrase = (t) => new RegExp("^\\p{Lu}\\p{Lu}", "u").test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1);
+  var camposDe = (ficha) => CAMPOS.map((c) => ({ ...c, nombre: nombresDe(ficha)[c.id] ?? c.nombre }));
   var aplicaA = (seccion, tipo) => !seccion.tipos?.length || seccion.tipos.includes(tipo);
   var criteriosDe = (ficha) => ficha.secciones.flatMap((s) => s.criterios.map((c) => ({ ...c, seccion: s })));
   var cien = (total) => Math.abs(total - 100) < 5e-3;
@@ -18564,14 +18567,14 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const errores = [];
     const e3 = (texto4, lugar3 = {}) => errores.push({ texto: texto4, ...lugar3 });
     const pesoMalo = (p2) => typeof p2 !== "number" || !Number.isFinite(p2) || p2 < 0;
-    for (const c of CAMPOS)
+    for (const c of camposDe(ficha))
       if (c.obligatorio && !limpio(ficha.campos?.[c.id])) e3(`Falta indicar la columna de "${c.nombre}"`, { campo: c.id });
     if (!ficha.partes?.length) e3("La ficha no tiene partes");
     for (const p2 of ficha.partes ?? []) if (pesoMalo(p2.peso)) e3(`El peso de "${p2.nombre}" no es un número válido`, { parte: p2.id });
     const total = suma(ficha.partes ?? [], (p2) => Number(p2.peso) || 0);
     if (ficha.partes?.length && !cien(total)) e3(`Las partes suman ${redondear(total, 2)} %. ${falta(total)} puntos`, { partes: true });
     const tipos = ficha.catalogos?.tipo?.map((t) => t.valor) ?? [];
-    if (!tipos.length) e3("Falta la lista de tipos de producción", { catalogo: "tipo" });
+    if (!tipos.length) e3(`Falta la lista de "${nombresDe(ficha).tipo}"`, { catalogo: "tipo" });
     for (const p2 of ficha.partes ?? []) {
       const suyas2 = ficha.secciones.filter((s) => s.parte === p2.id);
       const vistos = /* @__PURE__ */ new Set();
@@ -18712,7 +18715,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   function porRegion(productores, ficha) {
     const m = /* @__PURE__ */ new Map();
     for (const p2 of productores) {
-      const r2 = p2.region || "Sin región";
+      const r2 = p2.region || "Sin dato";
       m.set(r2, [...m.get(r2) ?? [], p2]);
     }
     return [...m].map(([region, lista2]) => ({ region, ...resumir2(lista2, ficha) })).sort((a, b) => a.region.localeCompare(b.region, "es"));
@@ -18973,6 +18976,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const problemas = [];
     const leer3 = lectorDeEscrituras(ficha, decisiones.escrituras), unicos = [], porUuid = /* @__PURE__ */ new Set();
     let copias = 0;
+    const nombres = nombresDe(ficha);
     for (const r2 of registros) {
       if (porUuid.has(r2.uuid)) {
         copias++;
@@ -19002,10 +19006,10 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
         if (!x2.resuelto) productor.problemas.push(x2);
       };
       if (grupo.length > 1) problema({ tipo: "repetido", grupo: grupoId, opciones: grupo, propuesto: grupo[0].uuid, usado: usado.uuid, decidido: elegido3?.[0], resuelto: Boolean(elegido3) });
-      for (const [campo, nombre] of [["codigo", "código"], ["nombre", "nombre"], ["region", "región"]])
-        if (!usado[campo]) problema({ tipo: "identificacion", campo, columna: ficha.campos[campo], texto: `Falta el ${nombre}`.replace("el región", "la región"), estado: "vacio" });
+      for (const [campo, nombre] of [["codigo", "código"], ["nombre", "nombre"], ["region", nombres.region]])
+        if (!usado[campo]) problema({ tipo: "identificacion", campo, columna: ficha.campos[campo], texto: campo === "region" ? `Sin dato: ${nombre}` : `Falta el ${nombre}`, estado: "vacio" });
       if (evaluacion.sinBase === "tipo")
-        problema({ tipo: "identificacion", campo: "tipo", columna: ficha.campos.tipo, crudo: usado.tipo, texto: usado.tipo ? `Tipo de producción no reconocido: ${usado.tipo}` : "Falta el tipo de producción", estado: usado.tipo ? "noReconocido" : "vacio", impide: true });
+        problema({ tipo: "identificacion", campo: "tipo", columna: ficha.campos.tipo, crudo: usado.tipo, texto: usado.tipo ? `${nombres.tipo} no reconocido: ${usado.tipo}` : `Falta el ${enFrase(nombres.tipo)}`, estado: usado.tipo ? "noReconocido" : "vacio", impide: true });
       else if (evaluacion.sinBase) problema({ tipo: "sinBase", texto: `Ningún criterio de "${evaluacion.sinBase}" aplica`, impide: true });
       if (!usado.fecha) problema({ tipo: "identificacion", campo: "fecha", columna: ficha.campos.fecha, texto: usado.fechaCruda ? `Fecha no reconocida: ${usado.fechaCruda}` : "Falta la fecha", estado: usado.fechaCruda ? "noReconocido" : "vacio" });
       else if (usado.fecha > hoy) problema({ tipo: "identificacion", campo: "fecha", columna: ficha.campos.fecha, texto: "La fecha es posterior a hoy", estado: "fueraDeRango" });
@@ -19086,6 +19090,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     nombre: "Ficha de ejemplo",
     version: 1,
     ejemplo: true,
+    nombres: { region: "Región", tipo: "Tipo de producción" },
     campos: { codigo: "codigo_productor", nombre: "nombre_productor", region: "region", tipo: "tipo_produccion", fecha: "fecha_evaluacion", evaluador: "evaluador" },
     catalogos: {
       region: ["Cumbre", "Laguna", "Ladera", "Meseta", "Quebrada", "Ribera"].map((r2) => ({ valor: r2.toLowerCase(), rotulo: r2 })),
@@ -19821,7 +19826,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   };
   var llenas = (f) => f.filter((x2) => limpio(x2)).length;
   var TOTAL = /^(sub)?total(es)?\b|^(suma|promedio)( total| general)?:?$/;
-  var nombresDe = (e3) => e3.variables.map((v) => clave(v.nombre)).filter(Boolean);
+  var nombresDe2 = (e3) => e3.variables.map((v) => clave(v.nombre)).filter(Boolean);
   var MENORES = /* @__PURE__ */ new Set(["del", "los", "las", "por", "para", "con", "que", "una", "uno"]);
   var palabras = (t) => clave(t).split(/[^\p{L}\d]+/u).filter((x2) => x2.length > 2 && !MENORES.has(x2)).map((x2) => x2.replace(/(?<=[^aeiou])es$|s$/, ""));
   var dentro = (a, b) => a.some((x2) => x2.length > 3) && a.every((x2) => b.includes(x2));
@@ -19912,7 +19917,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   function conHojasUnidas(e3, hojas) {
     const grupos = /* @__PURE__ */ new Map();
     for (const h of hojas) {
-      const i2 = filaDeEncabezado(e3, h.filas), t = tablaDesde(h, i2, { nombres: nombresDe(e3) }), nombres = t.filas[0].filter(Boolean), k = nombres.map(clave).sort().join("|");
+      const i2 = filaDeEncabezado(e3, h.filas), t = tablaDesde(h, i2, { nombres: nombresDe2(e3) }), nombres = t.filas[0].filter(Boolean), k = nombres.map(clave).sort().join("|");
       if (nombres.length > 1 && t.filas.length > 1) grupos.set(k, [...grupos.get(k) ?? [], { h, t }]);
     }
     const unidas = [...grupos.values()].filter((g) => g.length > 1).map((g) => {
@@ -20110,16 +20115,16 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     }
     return `fila-${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
   };
-  var comoEstandar = (ficha) => ({ variables: [...CAMPOS.filter((c) => ficha.campos[c.id]).map((c) => ({ id: ficha.campos[c.id], nombre: c.nombre })), ...criteriosDe(ficha).map((c) => ({ id: c.columna, nombre: c.texto }))] });
+  var comoEstandar = (ficha) => ({ variables: [...camposDe(ficha).filter((c) => ficha.campos[c.id]).map((c) => ({ id: ficha.campos[c.id], nombre: c.nombre })), ...criteriosDe(ficha).map((c) => ({ id: c.columna, nombre: c.texto }))] });
   var DE_CAMPO = { codigo: /(^|[^a-z])(cod|codigo|dni|id)([^a-z]|$)/, nombre: /nombre/, region: /region/, tipo: /tipo/, fecha: /fecha/, evaluador: /evaluador|evaluo|inspector|encuestador/ };
   function tablaDe(ficha, hojas) {
     const e3 = comoEstandar(ficha), con = hojasConDatos(hojas);
     if (!con.length) return { hoja: hojas.find((h) => h.filas.length), usadas: hojas.slice(0, 1) };
     const todas3 = conHojasUnidas(e3, con), hoja2 = todas3[hojaDelEstandar(e3, todas3)];
-    return { hoja: con.includes(hoja2) ? tablaDesde(hoja2, filaDeEncabezado(e3, hoja2.filas), { nombres: nombresDe(e3) }) : hoja2, usadas: con.includes(hoja2) ? [hoja2] : hoja2.de };
+    return { hoja: con.includes(hoja2) ? tablaDesde(hoja2, filaDeEncabezado(e3, hoja2.filas), { nombres: nombresDe2(e3) }) : hoja2, usadas: con.includes(hoja2) ? [hoja2] : hoja2.de };
   }
   function columnasDe(ficha, encabezados, { elegidas = {}, guardadas = {} }) {
-    const l = [...CAMPOS.filter((c) => ficha.campos[c.id]).map((c) => ({ columna: ficha.campos[c.id], nombre: c.nombre, campo: c.id, rotulos: [c.nombre, idDesde(ficha.campos[c.id])] })), ...criteriosDe(ficha).map((c) => ({ columna: c.columna, nombre: c.texto, rotulos: [c.texto, idDesde(c.columna)] }))].map((x2) => ({ ...x2, i: -1, por: null }));
+    const l = [...camposDe(ficha).filter((c) => ficha.campos[c.id]).map((c) => ({ columna: ficha.campos[c.id], nombre: c.nombre, campo: c.id, rotulos: [c.nombre, idDesde(ficha.campos[c.id])] })), ...criteriosDe(ficha).map((c) => ({ columna: c.columna, nombre: c.texto, rotulos: [c.texto, idDesde(c.columna)] }))].map((x2) => ({ ...x2, i: -1, por: null }));
     const usadas = /* @__PURE__ */ new Set(), tomar = (x2, i2, por2) => {
       if (i2 < 0 || usadas.has(i2)) return;
       Object.assign(x2, { i: i2, por: por2 });
@@ -20190,7 +20195,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     ],
     ficha: [
       { en: "partes", fijo: true, titulo: "Partes", texto: "El puntaje se divide en partes. Sus pesos deben sumar 100 %." },
-      { en: "secciones", fijo: true, titulo: "Secciones y criterios", texto: "Una sección puede valer para todos o solo para un tipo de producción. Al pulsar un criterio se editan sus puntos." },
+      { en: "secciones", fijo: true, titulo: "Secciones y criterios", texto: "Una sección puede valer para todos o solo para un tipo. Al pulsar un criterio se editan sus puntos." },
       { en: "niveles", fijo: true, titulo: "Resultados", texto: "Aquí se define desde qué puntaje se obtiene cada resultado." },
       { en: "aplicar", fijo: true, titulo: "Cambios por aplicar", texto: "Los cambios no afectan los puntajes hasta que los aplicas. Antes se muestra cuántas evaluaciones cambian de resultado." }
     ],
@@ -20560,7 +20565,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "bloque", id: "periodos", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "bloque__titulo", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { children: "Periodos" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "Con periodos, una persona tiene una evaluación en cada uno y se ve su cambio. Sin ellos, dos evaluaciones del mismo código y tipo son registros repetidos." })
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "Con periodos, cada caso tiene una evaluación en cada uno y se ve su cambio. Sin ellos, dos evaluaciones del mismo código y tipo son registros repetidos." })
       ] }),
       l.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("ul", { className: "periodos", children: l.map((p2, i2) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("li", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { rotulo: "Nombre", error: borrador ? errores[i2] : "", children: (a) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { ...a, type: "text", value: p2.nombre, onChange: (x2) => editar2(i2, { nombre: x2.target.value }) }) }),
@@ -20629,7 +20634,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const partes3 = ficha.partes.map((p2) => p2.nombre);
     return [
       { nombre: "Resultados", anchos: [12, 30, 14, 16, 14, 14, 12, 12, 12, 28, 60, 16, 16], filas: [
-        ["Código", "Nombre", "Región", "Tipo", "Fecha", "Evaluó", "Puntaje", "Mínimo posible", "Máximo posible", "Resultado", "Criterios críticos incumplidos", "Datos por revisar", ...partes3.map((p2) => `Aporte: ${p2}`), ...hay ? ["Periodo", "Puntaje anterior", "Cambio del puntaje"] : []],
+        ["Código", "Nombre", nombresDe(ficha).region, nombresDe(ficha).tipo, "Fecha", "Evaluó", "Puntaje", "Mínimo posible", "Máximo posible", "Resultado", "Criterios críticos incumplidos", "Datos por revisar", ...partes3.map((p2) => `Aporte: ${p2}`), ...hay ? ["Periodo", "Puntaje anterior", "Cambio del puntaje"] : []],
         ...lista2.map((p2) => {
           const e3 = p2.evaluacion;
           return [p2.codigo, p2.nombre, p2.region, p2.tipo, p2.fecha, p2.evaluador, e3.puntaje, e3.minimo, e3.maximo, nombre[p2.resultado], e3.alertas.map((a) => `${a.criterio.texto} ${a.respuesta}`).join(" | "), p2.problemas.length, ...ficha.partes.map((_, i2) => e3.partes[i2] ? redondear(e3.partes[i2].aporte, 2) : null), ...hay ? [periodo(p2), p2.anterior?.evaluacion.puntaje ?? null, p2.anterior ? cambioDe(p2.anterior, p2).puntaje : null] : []];
@@ -20653,7 +20658,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ] },
       { nombre: "Por revisar", anchos: [12, 30, 70], filas: [["Código", "Nombre", "Dato por revisar"], ...lista2.flatMap((p2) => p2.problemas.map((x2) => [p2.codigo, p2.nombre, textoProblema(x2)]))] },
       ...lista2.some((p2) => p2.plan?.length) ? [{ nombre: "Plan de mejora", anchos: [12, 30, 14, 52, 20, 52, 24, 14, 14, 16, ...hay ? [14] : []], filas: [
-        ["Código", "Nombre", "Región", "Criterio", "Respuesta", "Acción", "Responsable", "Plazo", "Estado", "Puntos que suma", ...hay ? ["Periodo"] : []],
+        ["Código", "Nombre", nombresDe(ficha).region, "Criterio", "Respuesta", "Acción", "Responsable", "Plazo", "Estado", "Puntos que suma", ...hay ? ["Periodo"] : []],
         ...lista2.flatMap((p2) => (p2.plan ?? []).map((m) => [p2.codigo, p2.nombre, p2.region, m.texto, m.respuesta, m.accion, m.responsable, m.plazo, ESTADO_MEJORA[m.estado], m.suma, ...hay ? [periodo(p2)] : []]))
       ] }] : []
     ];
@@ -20688,7 +20693,7 @@ ${c.criterios.length ? `<table class="r-tabla"><thead><tr><th>Criterio</th><th>A
     const resultado2 = resultadosPosibles(ficha).find((r2) => r2.id === p2.resultado).nombre;
     const criterios = ev.partes.flatMap((x2) => x2.secciones.flatMap((s) => s.criterios.map((c) => ({ ...c, seccion: s.seccion }))));
     const mejoras = criterios.filter((x2) => x2.estado === "ok" && x2.criterio.peso > 0 && x2.puntos < 100 && !x2.falla).sort((a, b) => b.peso - b.aporte - (a.peso - a.aporte)).slice(0, 5);
-    const datos = [["Código", p2.codigo || "Sin código"], ["Región", p2.region], ["Tipo de producción", p2.tipo], ["Fecha de evaluación", fecha(p2.fecha) || "Sin fecha"], ["Evaluó", p2.evaluador]];
+    const datos = [["Código", p2.codigo || "Sin código"], [nombresDe(ficha).region, p2.region], [nombresDe(ficha).tipo, p2.tipo], ["Fecha de evaluación", fecha(p2.fecha) || "Sin fecha"], ["Evaluó", p2.evaluador]];
     const puntaje2 = ev.minimo === null ? "Sin puntaje" : ev.puntaje === null ? `${decimal(ev.minimo)} a ${decimal(ev.maximo)}` : decimal(ev.puntaje);
     const niveles = ficha.niveles.map((n2, i2) => `${e(n2.nombre)}: ${i2 ? `de ${corto(n2.desde)} a menos de ${corto(ficha.niveles[i2 - 1].desde)}` : `desde ${corto(n2.desde)}`}`).join(". ");
     return `<article class="reporte">
@@ -20881,7 +20886,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { type: "radio", name: "modo", checked: modo === "sumar", onChange: () => elegirModo("sumar") }),
               /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: "Sumar" }),
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Para el archivo de otra región o de otro periodo" })
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: "Para el archivo de otro lugar o de otro periodo" })
               ] })
             ] })
           ] }),
@@ -21010,7 +21015,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const propias = (l) => [...l.filter((x2) => x2.caso === caso), ...l.filter((x2) => x2.caso !== caso)], ajena = (x2) => x2.caso === caso ? "" : casoDe(x2.caso);
     const pantallas = propias(DESTINOS).map((d) => ({ id: `p:${d.id}`, tipo: "Pantalla", texto: d.nombre, detalle: ajena(d), alias: d.alias, ir: [d.id], inicial: d.caso === caso }));
     const acciones = propias(ACCIONES).map((a, k) => ({ id: `a:${k}`, tipo: "Acción", texto: a.nombre, detalle: ajena(a), alias: a.alias, ir: a.ir, inicial: a.caso === caso }));
-    if (caso === "ficha") return [...pantallas, ...acciones, ...(calculo2?.productores ?? []).map((p2) => ({ id: `r:${p2.id}`, tipo: "Persona", texto: p2.nombre || "Sin nombre", detalle: p2.codigo || "", alias: p2.codigo ? [p2.codigo] : [], ir: ["resultados", p2.id], exacta: true }))];
+    if (caso === "ficha") return [...pantallas, ...acciones, ...(calculo2?.productores ?? []).map((p2) => ({ id: `r:${p2.id}`, tipo: "Caso", texto: p2.nombre || "Sin nombre", detalle: p2.codigo || "", alias: p2.codigo ? [p2.codigo] : [], ir: ["resultados", p2.id], exacta: true }))];
     return [
       ...pantallas,
       ...acciones,
@@ -21166,7 +21171,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var valorXls = (t) => /^\S+$/.test(limpio(t)) ? limpio(t) : idDesde(t);
   var CONTINUA = /^(m|m²|m2|km|cm|ha|kg|g|t|l|lt|litros|metros|kilos|hectareas|%|horas|soles)$/;
   function formularioDeFicha(ficha, hoy) {
-    const K = Object.fromEntries(CAMPOS.map((c) => [c.id, nombreXls(ficha.campos[c.id] || c.id)])), { tipo: tipos, region } = ficha.catalogos, tipo = `\${${K.tipo}}`, listas = /* @__PURE__ */ new Map(), choices = [];
+    const K = Object.fromEntries(CAMPOS.map((c) => [c.id, nombreXls(ficha.campos[c.id] || c.id)])), N = nombresDe(ficha), { tipo: tipos, region } = ficha.catalogos, tipo = `\${${K.tipo}}`, listas = /* @__PURE__ */ new Map(), choices = [];
     const lista2 = (nombre, opciones2) => {
       const k = JSON.stringify(opciones2.map((o2) => [o2.valor, o2.rotulo]));
       if (listas.has(k)) return listas.get(k);
@@ -21181,10 +21186,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       fila("start", "start"),
       fila("end", "end"),
       fila("begin_group", idDesde("identificacion", ficha.secciones.map((s) => s.id)), "Identificación"),
-      fila("text", K.codigo, "Código del productor"),
+      fila("text", K.codigo, "Código"),
       fila("text", K.nombre, "Nombre"),
-      region?.length ? fila(`select_one ${lista2("region", region)}`, K.region, "Región") : fila("text", K.region, "Región"),
-      tipos.length > 1 ? fila(`select_one ${lista2("tipo", tipos)}`, K.tipo, "Tipo de producción") : fila("calculate", K.tipo, "", { cuenta: `'${valorXls(tipos[0].valor)}'` }),
+      region?.length ? fila(`select_one ${lista2("region", region)}`, K.region, N.region) : fila("text", K.region, N.region),
+      tipos.length > 1 ? fila(`select_one ${lista2("tipo", tipos)}`, K.tipo, N.tipo) : fila("calculate", K.tipo, "", { cuenta: `'${valorXls(tipos[0].valor)}'` }),
       fila("date", K.fecha, "Fecha de la evaluación", { limite: ". <= today()", aviso: "La fecha no puede ser posterior a hoy" }),
       ...ficha.campos.evaluador ? [fila("text", K.evaluador, "Persona que evaluó", { opcional: true })] : [],
       fila("end_group", "")
@@ -21203,23 +21208,24 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var FALLA = ", incumple";
   var NO_APLICA2 = "no aplica";
   var respuestas2 = (c) => (c.clase === "numero" ? [`De ${c.minimo} a ${c.maximo} ${c.unidad ?? ""}`.trim(), ...c.tramos.map((t) => `Desde ${t.desde} = ${t.puntos}${t.falla ? FALLA : ""}`)] : c.opciones.map((o2) => `${o2.rotulo}${o2.valor === idDesde(o2.rotulo) ? "" : ` [${o2.valor}]`} = ${o2.noAplica ? NO_APLICA2 : `${o2.puntos}${o2.falla ? FALLA : ""}`}`)).join("\n");
-  var CAB = ["Parte", "Peso de la parte", "Sección", "Peso de la sección", "Tipos de producción", "Criterio", "Peso", "Crítico", "Respuestas y puntos", "Columna"];
+  var CAB = ["Parte", "Peso de la parte", "Sección", "Peso de la sección", "Tipos", "Criterio", "Peso", "Crítico", "Respuestas y puntos", "Columna"];
   function hojasDeLaFicha(ficha) {
     const de2 = (t) => ficha.catalogos.tipo.find((x2) => x2.valor === t)?.rotulo ?? t;
     return [
       { nombre: "Criterios", anchos: [22, 10, 28, 10, 22, 56, 8, 8, 34, 18], filas: [CAB, ...ficha.partes.flatMap((p2) => ficha.secciones.filter((s) => s.parte === p2.id).flatMap((s) => s.criterios.map((c) => [p2.nombre, p2.peso, s.nombre, s.peso, s.tipos.map(de2).join(", "), c.texto, c.peso, c.critico ? "Sí" : "", respuestas2(c), c.columna])))] },
       { nombre: "Resultados", anchos: [30, 10], filas: [["Resultado", "Desde"], ...ficha.niveles.map((n2) => [n2.nombre, n2.desde])] },
-      { nombre: "Listas", anchos: [22, 28, 22], filas: [["Lista", "Nombre", "Valor"], ...ficha.catalogos.tipo.map((t) => ["Tipo de producción", t.rotulo, t.valor]), ...ficha.catalogos.region.map((t) => ["Región", t.rotulo, t.valor])] },
-      { nombre: "Datos", anchos: [30, 40], filas: [["Dato", "Valor"], ["Nombre de la ficha", ficha.nombre], ...CAMPOS.map((c) => [`Columna de ${c.nombre}`, ficha.campos[c.id] ?? ""])] }
+      { nombre: "Listas", anchos: [22, 28, 22], filas: [["Lista", "Nombre", "Valor"], ...ficha.catalogos.tipo.map((t) => ["Tipo", t.rotulo, t.valor]), ...ficha.catalogos.region.map((t) => ["Lugar", t.rotulo, t.valor])] },
+      { nombre: "Datos", anchos: [30, 40], filas: [["Dato", "Valor"], ["Nombre de la ficha", ficha.nombre], ["Nombre del lugar", nombresDe(ficha).region], ["Nombre del tipo", nombresDe(ficha).tipo], ...CAMPOS.map((c) => [`Columna de ${c.nombre}`, ficha.campos[c.id] ?? ""])] }
     ];
   }
   var TITULOS = { parte: /^(parte|bloque|area|ambito)$/, pesoParte: /^(peso|%|ponderacion).*(parte|bloque|area|ambito)/, seccion: /^(seccion|dimension|componente|aspecto|tema|principio)$/, pesoSeccion: /^(peso|%|ponderacion).*(seccion|dimension|componente|aspecto|tema|principio)/, tipos: /^tipos?( de.*)?$/, criterio: /^(criterio|pregunta|requisito|item|indicador)s?$/, peso: /^(peso|ponderacion)( del criterio| de la pregunta)?$/, critico: /^(critico|obligatorio|eliminatorio)$/, respuestas: /^(respuestas?|opciones|escala|calificacion|puntaje|puntos)\b/, columna: /^columna/ };
   var SI = /^(si|x|1|critico|obligatorio|verdadero|true)$/;
   function leerRespuestas(texto4) {
-    const partes3 = String(texto4 ?? "").split(/[\n;|]|,(?=[^,=\n;|]*[=(])| \/ |\/(?=\D)/).map(limpio).filter(Boolean), rango2 = partes3.map((t) => /^de (-?[\d.,]+) a (-?[\d.,]+)\s*(.*)$/i.exec(t)).find(Boolean);
+    const todo = String(texto4 ?? ""), partes3 = todo.split(/\n/.test(todo.trim()) ? /\n/ : /[;|]|,(?=[^,=;|]*[=(])| \/ |\/(?=\D)/).map(limpio).filter(Boolean);
+    const rango2 = partes3.map((t) => /^de (-?[\d.,]+) a (-?[\d.,]+)\s*([^=]*)$/i.exec(t)).find(Boolean), PUNTOS = "(no aplica|-?\\d+(?:[.,]\\d+)?)(?![\\p{L}\\d])(.*)$";
     const leer3 = (t) => {
-      const falla = /\bincumple\b/i.test(t.split(/[=(]/).slice(1).join(" ")), x2 = /^(.*?)\s*(?:=|:|\()\s*(no aplica|-?\d+(?:[.,]\d+)?)/i.exec(t), nombre = limpio(x2 ? x2[1] : t), v = /^(.*?)\s*\[([^\]]+)\]$/.exec(nombre);
-      return { rotulo: v ? v[1] : nombre, valor: v?.[2], puntos: x2 && !/no aplica/i.test(x2[2]) ? numero(x2[2]) : null, noAplica: Boolean(x2 && /no aplica/i.test(x2[2])), falla };
+      const x2 = new RegExp(`^(.*)=\\s*${PUNTOS}`, "iu").exec(t) ?? new RegExp(`^(.*?)(?::|\\()\\s*${PUNTOS}`, "iu").exec(t), nombre = limpio(x2 ? x2[1] : t), v = /^(.+?)\s*\[([^\]]+)\]$/.exec(nombre), no = Boolean(x2 && /no aplica/i.test(x2[2]));
+      return { rotulo: v ? v[1] : nombre, valor: v?.[2], puntos: x2 && !no ? numero(x2[2]) : null, noAplica: no, falla: Boolean(x2 && /incumple/i.test(x2[3])) };
     };
     if (rango2) {
       const tramos = partes3.map((t) => [/^desde (-?[\d.,]+)/i.exec(t), leer3(t)]).filter(([d]) => d).map(([d, x2]) => ({ desde: numero(d[1]), puntos: x2.puntos ?? 0, ...x2.falla && { falla: true } })).sort((a, b) => a.desde - b.desde), minimo = numero(rango2[1]), maximo = numero(rango2[2]);
@@ -21260,7 +21266,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     if (!en) return null;
     const filas2 = tablaDesde(en.h, en.i).filas, T = titulos(en.h.filas[en.i]), v = (f, k) => T[k] === void 0 ? "" : f[T[k]] ?? "", avisos = [], hoja2 = (r2) => hojas.find((h) => r2.test(clave(h.nombre)))?.filas.slice(1).filter((f) => limpio(f[0]) || limpio(f[1])) ?? [];
     const listas = hoja2(/^listas?$/), lista2 = (r2) => listas.filter((f) => r2.test(clave(f[0]))).map((f) => ({ valor: limpio(f[2]) || idDesde(f[1]), rotulo: limpio(f[1]) })), datos = hoja2(/^datos$/), dato = (r2) => limpio(datos.find((f) => r2.test(clave(f[0])))?.[1]);
-    const tipo = lista2(/^tipo/), region = lista2(/^region/), partes3 = [], secciones = [], usadas = [];
+    const tipo = lista2(/^tipo/), region = lista2(/^(region|lugar)/), partes3 = [], secciones = [], usadas = [];
     const dados = /* @__PURE__ */ new Set(), mismo = (que, nombre) => {
       const l = base?.[que]?.filter((x2) => clave(x2.nombre) === clave(nombre) && !dados.has(`${que} ${x2.id}`)) ?? [];
       if (l.length !== 1) return void 0;
@@ -21306,9 +21312,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     }
     const niveles = hoja2(/^(resultados|niveles)$/).map((f) => ({ id: mismo("niveles", f[0]) ?? idDesde(f[0]), nombre: limpio(f[0]), desde: numero(f[1]) ?? 0 })).sort((a, b) => b.desde - a.desde);
     return { avisos, ficha: {
-      nombre: dato(/^nombre/) || nombreArchivo || "Ficha nueva",
+      nombre: dato(/^nombre de la ficha/) || nombreArchivo || "Ficha nueva",
       version: 1,
-      campos: Object.fromEntries(CAMPOS.map((c) => [c.id, dato(new RegExp(`^columna de ${clave(c.nombre)}$`)) || (datos.length && !c.obligatorio ? "" : c.id === "codigo" ? "codigo" : idDesde(c.nombre))])),
+      nombres: { region: dato(/^nombre del lugar/) || "Región", tipo: dato(/^nombre del tipo/) || "Tipo" },
+      campos: Object.fromEntries(CAMPOS.map((c) => [c.id, dato(new RegExp(`^columna de ${clave(c.nombre)}$`)) || (datos.length && !c.obligatorio ? "" : c.id === "codigo" ? "codigo" : { region: "region", tipo: "tipo", fecha: "fecha", evaluador: "evaluador" }[c.id] ?? idDesde(c.nombre))])),
       catalogos: { region, tipo: tipo.length ? tipo : [{ valor: "unico", rotulo: "Único" }] },
       partes: partes3.map(({ crudo, ...p2 }) => p2),
       secciones: secciones.map(({ crudo, ...s }) => s),
@@ -21393,7 +21400,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "grupo", "data-ayuda": "secciones", children: [
             /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "grupo__cabeza", children: [
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { children: "Secciones y criterios" }),
-              ficha.catalogos.tipo.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "segmentado", role: "group", "aria-label": "Tipo de producción", children: [{ valor: "", rotulo: "Todos" }, ...ficha.catalogos.tipo].map((t) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", "aria-pressed": tipo === t.valor, onClick: () => ponerTipo(t.valor), children: t.rotulo }, t.valor)) })
+              ficha.catalogos.tipo.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "segmentado", role: "group", "aria-label": nombresDe(ficha).tipo, children: [{ valor: "", rotulo: "Todos" }, ...ficha.catalogos.tipo].map((t) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", "aria-pressed": tipo === t.valor, onClick: () => ponerTipo(t.valor), children: t.rotulo }, t.valor)) })
             ] }),
             ficha.partes.map((p2) => {
               const suyas2 = ficha.secciones.filter((x2) => x2.parte === p2.id && (!tipo || aplicaA(x2, tipo)));
@@ -21459,11 +21466,14 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("details", { className: "grupo", children: [
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("summary", { children: "Columnas de identificación y listas" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "rejilla", children: CAMPOS.map((k) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Campo, { rotulo: k.nombre, nota: k.obligatorio ? null : "Opcional", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "text", spellCheck: "false", value: ficha.campos[k.id] ?? "", onChange: (e3) => editar((f) => {
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "rejilla", children: [["region", "Nombre del lugar", "Por ejemplo, Distrito"], ["tipo", "Nombre del tipo", "Por ejemplo, Tipo de escuela"]].map(([k, n2, nota2]) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Campo, { rotulo: n2, nota: nota2, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "text", value: ficha.nombres?.[k] ?? nombresDe(ficha)[k], onChange: (e3) => editar((f) => {
+              f.nombres = { ...f.nombres, [k]: e3.target.value };
+            }) }) }, k)) }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "rejilla", children: camposDe(ficha).map((k) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Campo, { rotulo: k.nombre, nota: k.obligatorio ? null : "Opcional", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "text", spellCheck: "false", value: ficha.campos[k.id] ?? "", onChange: (e3) => editar((f) => {
               f.campos[k.id] = e3.target.value.trim();
             }) }) }, k.id)) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Lista, { titulo: "Tipos de producción", lista: ficha.catalogos.tipo, alCambiar: (g) => editar((f) => g(f.catalogos.tipo)) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Lista, { titulo: "Regiones", lista: ficha.catalogos.region, alCambiar: (g) => editar((f) => g(f.catalogos.region)) })
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Lista, { titulo: nombresDe(ficha).tipo, lista: ficha.catalogos.tipo, alCambiar: (g) => editar((f) => g(f.catalogos.tipo)) }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Lista, { titulo: nombresDe(ficha).region, lista: ficha.catalogos.region, alCambiar: (g) => editar((f) => g(f.catalogos.region)) })
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aplicar, { trabajo, errores, irA: (e3) => e3.seccion && elegir({ seccion: e3.seccion, criterio: e3.criterio }) })
@@ -21529,7 +21539,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
             x2.parte = e3.target.value;
           }), children: ficha.partes.map((p2) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: p2.id, children: p2.nombre }, p2.id)) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("fieldset", { className: "opciones", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("legend", { children: "Tipos de producción a los que se aplica" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("legend", { children: [
+              nombresDe(ficha).tipo,
+              ": valores a los que se aplica"
+            ] }),
             ficha.catalogos.tipo.map((t) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "casilla", children: [
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "checkbox", checked: aplicaA(s, t.valor), onChange: (e3) => ed((x2) => {
                 const todos2 = ficha.catalogos.tipo.map((k) => k.valor), hoy = new Set(x2.tipos.length ? x2.tipos : todos2);
@@ -29031,7 +29044,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
 
   // src/modulos/medicion/previa.js
   function conTabla(e3, previa, iHoja, fila, sinTotales = true, corte = null) {
-    const hoja2 = tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte, nombres: nombresDe(e3) }), pares = emparejar(e3, hoja2), antes = e3.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
+    const hoja2 = tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte, nombres: nombresDe2(e3) }), pares = emparejar(e3, hoja2), antes = e3.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
     const columnas = Object.fromEntries(Object.entries(pares).map(([v, x2]) => [v, x2.columna]));
     if (antes) for (const v of paraCargar(e3)) {
       const j = hoja2.filas[0].indexOf(antes[v.id]);
@@ -30927,6 +30940,9 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
   var nota = (t) => p(r(t, { c: COLOR.tinta3, s: 8.5 }));
   var pct2 = (x2) => `${d1(x2)} %`;
   var tonos2 = (l) => l.map((x2) => ({ ...x2, partes: x2.partes.map((y) => ({ ...y, tono: TONO4[y.id] })) }));
+  var porTipo = (m) => `Resultados por ${enFrase(m.nombres.tipo)}`;
+  var porRegion2 = (m) => `Resultados por ${enFrase(m.nombres.region)}`;
+  var columnaTipo = (m) => /^tipo /i.test(m.nombres.tipo) ? "Tipo" : m.nombres.tipo;
   function cifrasDelConsolidado(m) {
     const g = m.general, [alto] = g.partes, de2 = (x2) => `${x2.n} de ${g.total}`, critico = g.partes.find((x2) => x2.id === "critico"), incompleto = g.partes.find((x2) => x2.id === "incompleto");
     return [[alto.rotulo, pct2(alto.pct), de2(alto)], ["Mediana del puntaje", g.mediana === null ? "Sin puntaje" : d1(g.mediana), `${g.conPuntaje} con puntaje`], ["Criterio crítico", pct2(critico.pct), `${de2(critico)}, incumplido`], ["Incompletas", pct2(incompleto.pct), de2(incompleto)]];
@@ -30936,9 +30952,9 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
     return {
       cruce: (columna2, filas2) => [[columna2, ...g.partes.map((x2) => x2.rotulo), "Total", "Mediana"], ...filas2.map((f) => fila(f)), fila(g, "Total")],
       criticos: m.criticos.length ? [["Criterio", "Incumplen", "Respondieron"], ...m.criticos.map((x2) => [x2.texto, `${x2.n} (${pct2(100 * x2.n / x2.base)})`, x2.base])] : null,
-      ficha: [["Parte y sección", "Peso", "Criterios", "Tipo de producción"], ...m.ficha.partes.flatMap((x2) => [[x2.nombre, `${x2.peso} %`, "", ""], ...x2.secciones.map((s) => [s.nombre, `${s.peso} %`, s.criterios, s.tipos])])],
+      ficha: [["Parte y sección", "Peso", "Criterios", m.nombres.tipo], ...m.ficha.partes.flatMap((x2) => [[x2.nombre, `${x2.peso} %`, "", ""], ...x2.secciones.map((s) => [s.nombre, `${s.peso} %`, s.criterios, s.tipos])])],
       niveles: [["Nivel", "Puntaje"], ...m.ficha.niveles],
-      casos: [["Código", "Región", "Tipo", "Fecha", "Puntaje", "Resultado"], ...m.casos.map((x2) => [x2.codigo, x2.region, x2.tipo, fecha(x2.fecha) || "Sin fecha", x2.puntaje !== null ? d1(x2.puntaje) : x2.minimo === null ? "Sin puntaje" : `${d1(x2.minimo)} a ${d1(x2.maximo)}`, x2.resultado])]
+      casos: [["Código", m.nombres.region, columnaTipo(m), "Fecha", "Puntaje", "Resultado"], ...m.casos.map((x2) => [x2.codigo, x2.region, x2.tipo, fecha(x2.fecha) || "Sin fecha", x2.puntaje !== null ? d1(x2.puntaje) : x2.minimo === null ? "Sin puntaje" : `${d1(x2.minimo)} a ${d1(x2.maximo)}`, x2.resultado])]
     };
   }
   function piezasDelPlan(m) {
@@ -30946,7 +30962,7 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
     if (!m.planes && !m.previas) return null;
     return {
       textos: [
-        ...m.planes ? [`${n2(m.planes.total, "mejora acordada", "mejoras acordadas")} con ${n2(m.planes.personas, "persona", "personas")}: ${estados(m.planes)}.`] : [],
+        ...m.planes ? [`${n2(m.planes.total, "mejora acordada", "mejoras acordadas")} en ${n2(m.planes.personas, "caso", "casos")}: ${estados(m.planes)}.`] : [],
         ...m.previas ? [`De ${n2(m.previas.total, "mejora acordada", "mejoras acordadas")} en ${m.cambio.nombres[0]} con quienes se evaluaron de nuevo: ${estados(m.previas)}. El estado sale de la respuesta a cada criterio en ${m.cambio.nombres[1]}.`] : []
       ],
       tabla: m.planes ? [["Criterio", "Mejoras"], ...m.planes.criterios.map((x2) => [x2.texto, x2.n])] : null
@@ -30976,7 +30992,7 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
   var NOTAS = {
     cruce: (filas2) => `Porcentaje de evaluaciones. Base: ${filas2.map((f) => `${f.nombre}, ${f.total}`).join("; ")}.`,
     bajos: (m) => `Promedio de 0 a 100 puntos entre quienes respondieron. Base, en el mismo orden: ${m.bajos.map((x2) => x2.base).join(", ")}.`,
-    pesos: "El peso de cada sección es dentro de su parte y de su tipo de producción. Lo que no aplica sale del cálculo y su peso se reparte.",
+    pesos: "El peso de cada sección es dentro de su parte y de su tipo. Lo que no aplica sale del cálculo y su peso se reparte.",
     niveles: "Un criterio crítico incumplido define el resultado, sin importar el puntaje.",
     sinCriticos: "Ninguna evaluación incumple un criterio crítico.",
     fechas: (m) => !m.desde ? "" : `Las evaluaciones se hicieron ${m.desde === m.hasta ? `el ${fecha(m.desde)}` : `entre el ${fecha(m.desde)} y el ${fecha(m.hasta)}`}.`
@@ -31000,9 +31016,9 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
       bloqueDeCifras(cifrasDelConsolidado(m)),
       p(m.oraciones.join(" "), { antes: 200 }),
       textoDelEquipo(m.textos.resumen, "resumen ejecutivo"),
-      ...m.tipos.length > 1 ? cruce("Resultados por tipo de producción", "Tipo", m.tipos) : [],
-      nuevaPagina("Resultados por región"),
-      ...cruce("", "Región", m.regiones),
+      ...m.tipos.length > 1 ? cruce(porTipo(m), columnaTipo(m), m.tipos) : [],
+      nuevaPagina(porRegion2(m)),
+      ...cruce("", m.nombres.region, m.regiones),
       h1("Criterios críticos incumplidos"),
       T.criticos ? tabla2([ANCHO - 3e3, 1500, 1500], T.criticos, { cabeza: 1 }) : p(NOTAS.sinCriticos),
       ...m.bajos.length ? [h1("Criterios con menor puntaje"), dibujo(barrasDeCriterios(m)), nota(NOTAS.bajos(m))] : [],
@@ -31047,7 +31063,7 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
     l.grafico(436, 96, 792, Math.min(500, 60 + g.partes.length * 90), graficoBarras(g.partes.map((x2) => [x2.rotulo, x2.pct]), "Resultado", ["Porcentaje"], 14), g.partes.map((x2) => `${x2.rotulo}: ${x2.n}`).join("; "));
     l.texto(440, 610, 784, 50, [[[`Evaluaciones: ${g.partes.map((x2) => `${x2.rotulo.toLowerCase()}, ${x2.n}`).join("; ")}.`, 14, COLOR.tinta2]]]);
     pie(l, 440, base);
-    for (const [nombre, columna2, filas2] of [["Resultados por tipo de producción", "Tipo", m.tipos], ["Resultados por región", "Región", m.regiones]]) {
+    for (const [nombre, columna2, filas2] of [[porTipo(m), columnaTipo(m), m.tipos], [porRegion2(m), m.nombres.region, m.regiones]]) {
       if (filas2.length < 2) continue;
       for (const [f, sigue] of partido(filas2, POR_LAMINA)) {
         const s = nueva(), h = Math.min(460, 90 + f.length * 60);
@@ -31107,7 +31123,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
     return pagina({ aspecto: m.aspecto, titulo: m.estudio, estilos: ESTILOS3, lineas: ["Resultados de la evaluación", [m.periodo && `Periodo: ${m.periodo}`, m.filtros, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")], cuerpo: (de2) => {
       const cruce = (nombre, filas2) => filas2.length ? `<div class="cruce"><h4>${nombre}</h4>${apiladas(filas2, nombre, de2)}<details><summary>Tabla con cantidades y mediana</summary>${tabla4(T.cruce(nombre, filas2))}</details></div>` : "";
       return `${bloque2("Resumen", `<div class="cifras">${[alto, ...resto].map(([n2, v, nota2], i2) => `<div${i2 ? "" : ' class="es-ultima"'}><span>${e2(n2)}</span><strong>${e2(v)}</strong><small>${e2(nota2)}</small></div>`).join("")}</div>${m.textos.resumen ? `<div class="texto">${parrafos(m.textos.resumen)}</div>` : ""}`)}
-${bloque2("Resultados", `<div class="cruces">${cruce("Región", m.regiones)}${m.tipos.length > 1 ? cruce("Tipo de producción", m.tipos) : ""}</div>`)}
+${bloque2("Resultados", `<div class="cruces">${cruce(m.nombres.region, m.regiones)}${m.tipos.length > 1 ? cruce(m.nombres.tipo, m.tipos) : ""}</div>`)}
 ${X2 ? bloque2(X2.titulo, `<p>${e2(X2.base)}</p>${apiladas(X2.partes.map((x2) => ({ ...x2, total: m.cambio.n })), "Periodo", de2)}<p>${e2(X2.puntaje)}</p><details><summary>Paso de un resultado a otro</summary>${tabla4(X2.pasos)}<p class="nota">${e2(X2.notaPasos)}</p></details>${X2.criterios ? `<h4>Criterios que más cambian</h4>${tabla4(X2.criterios)}<p class="nota">${e2(X2.notaCriterios)}</p>` : ""}`) : ""}
 ${bloque2("Criterios con menor puntaje", m.bajos.length ? `${m.bajos.map((x2) => `<div class="criterio"><span>${e2(x2.criterio.texto)}</span><span class="pista" aria-hidden="true"><i class="ultima" style="left:0;width:${x2.promedio}%"></i></span><strong>${d13(x2.promedio)}</strong><span class="apagado">${n14(x2.base, "respuesta", "respuestas")}</span></div>`).join("")}<p class="nota">Promedio de 0 a 100 puntos entre quienes respondieron.</p>` : "")}
 ${bloque2("Criterios críticos incumplidos", T.criticos ? tabla4(T.criticos) : `<p>${NOTAS.sinCriticos}</p>`)}
@@ -31174,9 +31190,10 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
       previas: cambio2 && resumenDePlanes(lista2.map((p2) => p2.anterior).filter((p2) => p2 && antes.lista.includes(p2))),
       aspecto,
       textos: Object.fromEntries(TEXTOS_FICHA.map((t) => [t.id, (textos3[t.id] ?? "").trim()])),
+      nombres: nombresDe(ficha),
       general,
-      regiones: por(lista2, ficha, "region", "Sin región"),
-      tipos: por(lista2, ficha, "tipo", "Sin tipo"),
+      regiones: por(lista2, ficha, "region", "Sin dato"),
+      tipos: por(lista2, ficha, "tipo", "Sin dato"),
       criticos,
       bajos: criteriosBajos(lista2, 8),
       rango: { minimo, maximo },
@@ -31200,12 +31217,12 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
         ...corregidos ? [`${n15(corregidos, "evaluación tiene", "evaluaciones tienen")} respuestas corregidas en la app. El registro original se conserva.`] : [],
         ...escritas ? [`${n15(escritas, "respuesta estaba escrita", "respuestas estaban escritas")} de otra forma y se ${escritas === 1 ? "leyó" : "leyeron"} con la opción de la ficha que eligió el equipo.`] : [],
         ...filtros ? [`El informe incluye solo una parte de las evaluaciones: ${filtros}.`] : [],
-        "Los resultados describen a quienes fueron evaluados. No representan a otras personas si no se eligieron con una muestra.",
+        "Los resultados describen a quienes fueron evaluados. No representan a otros casos si no se eligieron con una muestra.",
         "El puntaje ordena la información. No equivale a una certificación ni la reemplaza."
       ],
       ficha: { partes: ficha.partes.map((p2) => ({ nombre: p2.nombre, peso: p2.peso, secciones: ficha.secciones.filter((s) => s.parte === p2.id).map((s) => ({ nombre: s.nombre, peso: s.peso, criterios: s.criterios.length, tipos: s.tipos?.length ? s.tipos.map((t) => ficha.catalogos.tipo.find((x2) => x2.valor === t)?.rotulo ?? t).join(", ") : "Todos" })) })), niveles: ficha.niveles.map((x2, i2) => [x2.nombre, i2 ? `De ${x2.desde} a menos de ${ficha.niveles[i2 - 1].desde}` : `Desde ${x2.desde}`]) },
       // Sin código deciden el tipo, la fecha y el puntaje: el orden de los nombres o el de llegada ayudaría a reconocer a la persona
-      casos: [...lista2].sort((a, b) => (a.region || "").localeCompare(b.region || "", "es") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }) || a.tipo.localeCompare(b.tipo, "es") || a.fecha.localeCompare(b.fecha) || (a.evaluacion.puntaje ?? -1) - (b.evaluacion.puntaje ?? -1)).map((p2) => ({ codigo: p2.codigo || "Sin código", region: p2.region || "Sin región", tipo: p2.tipo || "Sin tipo", fecha: p2.fecha, puntaje: p2.evaluacion.puntaje, minimo: p2.evaluacion.minimo, maximo: p2.evaluacion.maximo, resultado: general.partes.find((x2) => x2.id === p2.resultado).rotulo }))
+      casos: [...lista2].sort((a, b) => (a.region || "").localeCompare(b.region || "", "es") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }) || a.tipo.localeCompare(b.tipo, "es") || a.fecha.localeCompare(b.fecha) || (a.evaluacion.puntaje ?? -1) - (b.evaluacion.puntaje ?? -1)).map((p2) => ({ codigo: p2.codigo || "Sin código", region: p2.region || "Sin dato", tipo: p2.tipo || "Sin dato", fecha: p2.fecha, puntaje: p2.evaluacion.puntaje, minimo: p2.evaluacion.minimo, maximo: p2.evaluacion.maximo, resultado: general.partes.find((x2) => x2.id === p2.resultado).rotulo }))
     };
   }
 
@@ -31363,7 +31380,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
   };
   function filtrarLista(productores, filtros, sinResultado) {
     const t = clave(filtros.texto);
-    return productores.filter((p2) => enPeriodo(p2, filtros.periodo) && (!t || clave(`${p2.nombre} ${p2.codigo}`).includes(t)) && (!filtros.region || (p2.region || "Sin región") === filtros.region) && (!filtros.tipo || p2.tipo === filtros.tipo) && (sinResultado || !filtros.resultado || p2.resultado === filtros.resultado));
+    return productores.filter((p2) => enPeriodo(p2, filtros.periodo) && (!t || clave(`${p2.nombre} ${p2.codigo}`).includes(t)) && (!filtros.region || (p2.region || "Sin dato") === filtros.region) && (!filtros.tipo || p2.tipo === filtros.tipo) && (sinResultado || !filtros.resultado || p2.resultado === filtros.resultado));
   }
   function Resultados({ calculo: calculo2, elemento, ir }) {
     const { trabajo: { ficha }, orden } = useEstado(), { filtros, visto, nombre: periodo } = usePeriodo(calculo2);
@@ -31378,7 +31395,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
       });
     }, [base, filtros.resultado, orden]);
     const abierto = calculo2.productores.find((p2) => p2.id === elemento);
-    const regiones = [...new Set(calculo2.productores.map((p2) => p2.region || "Sin región"))].sort((a, b) => a.localeCompare(b, "es"));
+    const nombres = nombresDe(ficha), regiones = [...new Set(calculo2.productores.map((p2) => p2.region || "Sin dato"))].sort((a, b) => a.localeCompare(b, "es"));
     const hayFiltros = Object.entries(filtros).some(([k, v]) => k !== "periodo" && v);
     const cabeza4 = (campo, texto4, cls) => /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(Orden, { campo, orden, alOrdenar: ordenar2, className: cls, children: texto4 });
     return /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("div", { className: cx("vista vista--lista", abierto && "con-panel"), children: [
@@ -31403,20 +31420,20 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
             /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("input", { id: "buscar-productor", type: "search", placeholder: "Buscar por nombre o código", "aria-label": "Buscar por nombre o código", value: filtros.texto, onChange: (e3) => filtrar({ texto: e3.target.value }) })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime48.jsx)(FiltroPeriodo, { calculo: calculo2, id: "filtro-periodo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("select", { id: "filtro-region", "aria-label": "Región", value: filtros.region, onChange: (e3) => filtrar({ region: e3.target.value }), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("option", { value: "", children: "Región" }),
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("select", { id: "filtro-region", "aria-label": nombres.region, value: filtros.region, onChange: (e3) => filtrar({ region: e3.target.value }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("option", { value: "", children: nombres.region }),
             regiones.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("option", { children: r2 }, r2))
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("select", { id: "filtro-tipo", "aria-label": "Tipo de producción", value: filtros.tipo, onChange: (e3) => filtrar({ tipo: e3.target.value }), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("option", { value: "", children: "Tipo" }),
+          /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("select", { id: "filtro-tipo", "aria-label": nombres.tipo, value: filtros.tipo, onChange: (e3) => filtrar({ tipo: e3.target.value }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("option", { value: "", children: columnaTipo({ nombres }) }),
             ficha.catalogos.tipo.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("option", { children: r2.rotulo }, r2.valor))
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("div", { className: "tabla-caja", "data-ayuda": "lista", children: lista2.length ? /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("table", { className: "tabla tabla--resultados", children: [
           /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("tr", { children: [
-            cabeza4("nombre", "Productor"),
-            cabeza4("region", "Región", "col-2"),
-            cabeza4("tipo", "Tipo", "col-2"),
+            cabeza4("nombre", "Nombre"),
+            cabeza4("region", nombres.region, "col-2"),
+            cabeza4("tipo", columnaTipo({ nombres }), "col-2"),
             cabeza4("fecha", "Evaluación", "col-3"),
             cabeza4("puntaje", "Puntaje", "col-puntaje"),
             /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("th", { children: "Resultado" })
@@ -31507,11 +31524,11 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
   var import_jsx_runtime49 = __toESM(require_jsx_runtime(), 1);
   var OOXML = "application/vnd.openxmlformats-officedocument.";
   var ARCHIVOS2 = {
-    word: { nombre: "Informe", titulo: "Informe consolidado", detalle: "Resultados por tipo y región, criterios incumplidos y con menor puntaje, y un anexo por código, sin nombres. En Word los gráficos se editan.", vista: "Informe completo", boton: "Descargar informe", archivo: "informe-consolidado", ext: "docx", tipo: `${OOXML}wordprocessingml.document`, escribir: escribirConsolidado, textos: ["resumen", "conclusiones", "recomendaciones"] },
+    word: { nombre: "Informe", titulo: "Informe consolidado", detalle: "Resultados por tipo y lugar, criterios incumplidos y con menor puntaje, y un anexo por código, sin nombres. En Word los gráficos se editan.", vista: "Informe completo", boton: "Descargar informe", archivo: "informe-consolidado", ext: "docx", tipo: `${OOXML}wordprocessingml.document`, escribir: escribirConsolidado, textos: ["resumen", "conclusiones", "recomendaciones"] },
     presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los resultados de conjunto en láminas, sin códigos ni nombres. Los gráficos se editan en PowerPoint.", vista: "Todas las láminas", boton: "Descargar presentación", archivo: "presentacion-consolidada", ext: "pptx", tipo: `${OOXML}presentationml.presentation`, escribir: escribirPresentacionConsolidada, textos: ["conclusiones", "recomendaciones"] },
     lectura: { nombre: "Página", titulo: "Página de resultados", detalle: "Un archivo que se abre en cualquier navegador, también sin conexión. Lleva cifras de conjunto, sin códigos ni nombres.", vista: "Página completa", boton: "Descargar página", archivo: "resultados-evaluacion", ext: "html", tipo: "text/html", escribir: escribirLecturaFicha, textos: ["resumen", "conclusiones", "recomendaciones"] }
   };
-  var filtrosEnTexto = ({ region, tipo, resultado: resultado2, texto: texto4 } = {}, ficha) => [region && `Región: ${region}`, tipo && `Tipo: ${tipo}`, resultado2 && `Resultado: ${resultadosPosibles(ficha).find((r2) => r2.id === resultado2)?.nombre ?? resultado2}`, texto4 && "Búsqueda por nombre o código"].filter(Boolean).join(". ");
+  var filtrosEnTexto = ({ region, tipo, resultado: resultado2, texto: texto4 } = {}, ficha) => [region && `${nombresDe(ficha).region}: ${region}`, tipo && `${nombresDe(ficha).tipo}: ${tipo}`, resultado2 && `Resultado: ${resultadosPosibles(ficha).find((r2) => r2.id === resultado2)?.nombre ?? resultado2}`, texto4 && "Búsqueda por nombre o código"].filter(Boolean).join(". ");
   function Cruce({ T, columna: columna2, filas: filas2 }) {
     return /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)(import_jsx_runtime49.Fragment, { children: [
       barrasDelConsolidado(filas2, columna2).map((b, i2) => /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(Figura, { g: b.g, w: 642, h: b.px, texto: b.texto }, i2)),
@@ -31548,12 +31565,12 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
         /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(Texto, { t: m.textos.resumen, nombre: "resumen ejecutivo" })
       ] }),
       m.tipos.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("h3", { children: "Resultados por tipo de producción" }),
-        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(Cruce, { T, columna: "Tipo", filas: m.tipos })
+        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("h3", { children: porTipo(m) }),
+        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(Cruce, { T, columna: columnaTipo(m), filas: m.tipos })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)("section", { className: "pagina", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("h3", { children: "Resultados por región" }),
-        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(Cruce, { T, columna: "Región", filas: m.regiones })
+        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("h3", { children: porRegion2(m) }),
+        /* @__PURE__ */ (0, import_jsx_runtime49.jsx)(Cruce, { T, columna: m.nombres.region, filas: m.regiones })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime49.jsxs)("section", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime49.jsx)("h3", { children: "Criterios críticos incumplidos" }),
@@ -31677,7 +31694,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
     const { trabajo: { ficha } } = useEstado(), { filtros } = usePeriodo(calculo2);
     const lista2 = (0, import_react47.useMemo)(() => calculo2.productores.filter((p2) => enPeriodo(p2, filtros.periodo) && (!filtros.tipo || p2.tipo === filtros.tipo)), [calculo2, filtros.tipo, filtros.periodo]);
     const posibles2 = resultadosPosibles(ficha);
-    const total = resumir2(lista2, ficha), regiones = porRegion(lista2, ficha), bajos = criteriosBajos(lista2);
+    const nombres = nombresDe(ficha), total = resumir2(lista2, ficha), regiones = porRegion(lista2, ficha), bajos = criteriosBajos(lista2);
     const abrir = (region, resultado2 = "") => {
       filtrar({ region, resultado: resultado2, texto: "" });
       ir("resultados");
@@ -31687,15 +31704,15 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
       /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(Encabezado, { titulo: "Regiones" }),
       /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("div", { className: "barra", children: [
         /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(FiltroPeriodo, { calculo: calculo2, id: "regiones-periodo" }),
-        /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("select", { id: "regiones-tipo", "aria-label": "Tipo de producción", value: filtros.tipo, onChange: (e3) => filtrar({ tipo: e3.target.value }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("option", { value: "", children: "Tipo" }),
+        /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("select", { id: "regiones-tipo", "aria-label": nombres.tipo, value: filtros.tipo, onChange: (e3) => filtrar({ tipo: e3.target.value }), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("option", { value: "", children: columnaTipo({ nombres }) }),
           ficha.catalogos.tipo.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("option", { children: r2.rotulo }, r2.valor))
         ] })
       ] }),
       !lista2.length ? /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(Vacio, { titulo: calculo2.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados.", children: calculo2.productores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(Boton, { onClick: () => filtrar({ tipo: "", periodo: "" }), children: "Quitar filtros" }) }) : /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)(import_jsx_runtime50.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("section", { className: "bloque", children: [
           /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("div", { className: "bloque__titulo", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("h2", { children: "Resultados por región" }),
+            /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("h2", { children: porRegion2({ nombres }) }),
             /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("p", { children: [
               "Base: ",
               contar(total.total, "evaluación", "evaluaciones"),
@@ -31711,7 +31728,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
           ] }, r2.id)) }),
           /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("table", { className: "tabla tabla--regiones", children: [
             /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("tr", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("th", { children: "Región" }),
+              /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("th", { children: nombres.region }),
               /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("th", { children: "Evaluaciones por resultado" }),
               /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("th", { className: "num", children: "Total" }),
               /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("th", { className: "num", children: "Mediana del puntaje" })
@@ -31818,7 +31835,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
               "Respuestas escritas de otra forma ",
               /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("span", { className: "apagado", children: repetidas.length })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("ul", { className: "lista", children: repetidas.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(Escritura, { x: x2, alSoltar: () => soltar([...sueltas, x2.id]) }, x2.id)) })
+            /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("ul", { className: "lista", children: repetidas.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(Escritura, { x: x2, ficha: trabajo.ficha, alSoltar: () => soltar([...sueltas, x2.id]) }, x2.id)) })
           ] }),
           vacios.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("section", { className: "grupo", children: [
             /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("h2", { children: [
@@ -31896,7 +31913,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
                   persona(p2)?.nombre,
                   /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("span", { children: persona(p2)?.codigo })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("span", { children: p2.tipo === "homonimo" ? "Confirmado: son personas distintas" : `Registro elegido: ${fecha(p2.opciones.find((o2) => o2.uuid === p2.usado)?.fecha) || "sin fecha"}` }),
+                /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("span", { children: p2.tipo === "homonimo" ? "Confirmado: son casos distintos" : `Registro elegido: ${fecha(p2.opciones.find((o2) => o2.uuid === p2.usado)?.fecha) || "sin fecha"}` }),
                 /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(Boton, { tipo: "enlace", onClick: () => cambiar((t) => {
                   const d = structuredClone(t.decisiones);
                   if (p2.tipo === "homonimo") delete d.homonimos[p2.par];
@@ -31914,7 +31931,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(Correccion, { p: abierto, persona: persona(abierto), resolver, ficha: trabajo.ficha }) }, abierto.id)
     ] });
   }
-  function Escritura({ x: x2, alSoltar }) {
+  function Escritura({ x: x2, ficha, alSoltar }) {
     const [rotulo2, elegir] = (0, import_react48.useState)(x2.propuesta), o2 = x2.opciones.find((y) => y.rotulo === rotulo2), parcial = o2 && o2.criterios < x2.criterios;
     const usar = () => cambiar((t) => ({ decisiones: { ...t.decisiones, escrituras: { ...t.decisiones.escrituras, [x2.id]: { texto: x2.texto, rotulo: rotulo2, fecha: hoyIso() } } } }), `"${x2.texto}" se lee como "${rotulo2}"`);
     return /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("li", { className: "lista__fila lista__fila--fija escritura", children: [
@@ -31922,7 +31939,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
         '"',
         x2.texto,
         '"',
-        /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("span", { children: x2.ambito === "tipo" ? `Tipo de producción, ${contar(x2.n, "registro", "registros")}` : `${contar(x2.n, "respuesta", "respuestas")} en ${contar(x2.criterios, "criterio", "criterios")}` })
+        /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("span", { children: x2.ambito === "tipo" ? `${nombresDe(ficha).tipo}, ${contar(x2.n, "registro", "registros")}` : `${contar(x2.n, "respuesta", "respuestas")} en ${contar(x2.criterios, "criterio", "criterios")}` })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(Campo, { rotulo: "Opción de la ficha", nota: parcial ? `${contar(x2.criterios - o2.criterios, "criterio no tiene", "criterios no tienen")} esta opción y ${x2.criterios - o2.criterios === 1 ? "sigue" : "siguen"} por revisar.` : x2.propuesta && rotulo2 === x2.propuesta ? "Se propone porque se escribe parecido." : null, children: /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("select", { value: rotulo2, onChange: (e3) => elegir(e3.target.value), children: [
         /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("option", { value: "", children: "Elegir" }),
@@ -31981,7 +31998,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
     const [elegido3, elegir] = (0, import_react48.useState)(p2.usado);
     const difieren = Object.keys(p2.opciones[0].valores).filter((c) => new Set(p2.opciones.map((o2) => limpio(o2.valores[c]))).size > 1);
     const criterios = ficha.secciones.flatMap((s) => s.criterios);
-    const titulo = (c) => criterios.find((x2) => x2.columna === c)?.texto ?? { [ficha.campos.fecha]: "Fecha", [ficha.campos.evaluador]: "Persona que evaluó", [ficha.campos.nombre]: "Nombre", [ficha.campos.region]: "Región" }[c] ?? c;
+    const titulo = (c) => criterios.find((x2) => x2.columna === c)?.texto ?? { [ficha.campos.fecha]: "Fecha", [ficha.campos.evaluador]: "Persona que evaluó", [ficha.campos.nombre]: "Nombre", [ficha.campos.region]: nombresDe(ficha).region }[c] ?? c;
     const ver2 = (c, v) => (c === ficha.campos.fecha ? fecha(v) || v : criterios.find((x2) => x2.columna === c)?.opciones?.find((o2) => o2.valor === v)?.rotulo ?? v) || "Vacío";
     return /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("form", { className: "formulario", onSubmit: (e3) => {
       e3.preventDefault();
@@ -32025,26 +32042,30 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
     const [codigo2, elegir] = (0, import_react48.useState)("");
     return /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("form", { className: "formulario", onSubmit: (e3) => {
       e3.preventDefault();
-      if (codigo2 === "distintas") return resolver((t) => ({ decisiones: { ...t.decisiones, homonimos: { ...t.decisiones.homonimos, [p2.par]: "distintas" } } }), "Confirmado como personas distintas");
+      if (codigo2 === "distintas") return resolver((t) => ({ decisiones: { ...t.decisiones, homonimos: { ...t.decisiones.homonimos, [p2.par]: "distintas" } } }), "Confirmado como casos distintos");
       const fecha2 = hoyIso();
-      const nuevas = p2.opciones.filter((o2) => o2.codigo !== codigo2).map((o2) => ({ uuid: o2.uuid, columna: ficha.campos.codigo, antes: o2.codigo, valor: codigo2, rotulo: codigo2, motivo: "Es la misma persona con dos códigos", fecha: fecha2, nombre: o2.nombre, pregunta: "Código del productor" }));
+      const nuevas = p2.opciones.filter((o2) => o2.codigo !== codigo2).map((o2) => ({ uuid: o2.uuid, columna: ficha.campos.codigo, antes: o2.codigo, valor: codigo2, rotulo: codigo2, motivo: "Es el mismo caso con dos códigos", fecha: fecha2, nombre: o2.nombre, pregunta: "Código" }));
       resolver((t) => ({ correcciones: [...t.correcciones.filter((k) => !nuevas.some((n2) => n2.uuid === k.uuid && n2.columna === k.columna)), ...nuevas] }), "Códigos unidos");
     }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("p", { className: "pregunta", children: "El mismo nombre y región con códigos distintos" }),
+      /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("p", { className: "pregunta", children: [
+        "El mismo nombre y ",
+        enFrase(nombresDe(ficha).region),
+        " con códigos distintos"
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("fieldset", { className: "opciones", children: [
         /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("legend", { children: "Decisión" }),
         /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("label", { className: "opcion", children: [
           /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("input", { type: "radio", name: "d", checked: codigo2 === "distintas", onChange: () => elegir("distintas") }),
           /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("span", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("b", { children: "Son personas distintas" }),
-            /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("span", { children: "Cada una conserva su código" })
+            /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("b", { children: "Son casos distintos" }),
+            /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("span", { children: "Cada uno conserva su código" })
           ] })
         ] }),
         [...new Map(p2.opciones.filter((o2) => o2.codigo).map((o2) => [o2.codigo, o2])).values()].map((o2) => /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("label", { className: "opcion", children: [
           /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("input", { type: "radio", name: "d", checked: codigo2 === o2.codigo, onChange: () => elegir(o2.codigo) }),
           /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("span", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("b", { children: [
-              "Es la misma persona, con el código ",
+              "Es el mismo caso, con el código ",
               o2.codigo
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("span", { children: [
