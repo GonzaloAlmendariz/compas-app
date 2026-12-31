@@ -9,7 +9,7 @@ import { crucesAparte, escribirInforme, escribirResumen, repartirCruces, textoGr
 import { escribirPresentacion, laminasDe, repartir } from "../src/datos/pptx.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
-import { partesFuera, avanceMeta, cambiosDesdeInforme, faltanTextos, informe, personalesEnTextos, registrarInforme } from "../src/dominio/medicion/informe.js";
+import { partesDe, partesFuera, avanceMeta, cambiosDesdeInforme, faltanTextos, informe, personalesEnTextos, registrarInforme } from "../src/dominio/medicion/informe.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 import { abrirApp } from "./navegador.mjs";
@@ -238,4 +238,11 @@ test("informe: grupos al inicio y casos perdidos", async () => {
   const limite = m.limitaciones.find((y) => /no hay registro/.test(y)); assert.equal(limite.replace(/\u00a0/g, " "), "Cierre: no hay registro de 3 de 5 escuelas que estaban en la línea base (60.0 %). Por grupo: Con, 50.0 %; Sin, 66.7 %.");
   assert.match(bienArmado(escribirInforme(m, HOY))["word/document.xml"], /Escuelas de línea base sin cierre/); const sin = informe(e, ordenar(e), HOY, ["inicio"]); assert.equal(sin.inicio, null); assert.ok(sin.limitaciones.includes(limite)); // el límite no se quita
   e.padron = []; e.fuentes[1].filas = e.fuentes[0].filas; assert.equal(de(e).inicio, null);
+});
+test("informe: las notas cualitativas van junto a su indicador, primero las que contradicen la cifra, y sin datos personales", () => {
+  const e = chico(), i = e.indicadores[0].id; e.notas = [{ id: "n1", indicador: i, medicion: "base", relacion: "explica", texto: "Nunca tuvimos uno.", fuente: "Entrevista a una directora" }, { id: "n2", indicador: i, medicion: "cierre", relacion: "contradice", texto: "Está vacío desde mayo, llame al 987654321.", fuente: "Grupo focal de docentes" }, { id: "n3", indicador: "otro", medicion: "base", relacion: "explica", texto: "Ajena", fuente: "X" }];
+  const m = de(e); assert.deepEqual(m.indicadores[0].notas, [{ relacion: "Contradice la cifra", texto: "Está vacío desde mayo, llame al [dato retirado].", origen: "Grupo focal de docentes, cierre" }, { relacion: "Explica la cifra", texto: "Nunca tuvimos uno.", origen: "Entrevista a una directora, línea base" }]);
+  assert.match(partes(escribirInforme(m, HOY))["word/document.xml"], /Notas cualitativas.*Está vacío.*Contradice la cifra.*Nunca tuvimos uno/s); assert.ok(partesDe(m, "word").some((p) => p.id === "notas"));
+  // Sin las notas, la contradicción sigue entre los límites
+  const sin = informe(e, ordenar(e), HOY, ["notas"]); assert.deepEqual(sin.indicadores[0].notas, []); assert.ok(sin.limitaciones.includes("Cierre: 1 nota cualitativa contradice la cifra.")); assert.doesNotMatch(partes(escribirInforme(sin, HOY))["word/document.xml"], />Notas cualitativas/);
 });

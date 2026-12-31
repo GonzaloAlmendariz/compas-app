@@ -1,0 +1,41 @@
+// Fichas por categoría en Word: una hoja por cada una. La vista previa y la impresión usan estas mismas tablas.
+import { barrasDeFicha } from "../dominio/medicion/fichas.js";
+import { idDesde, redondear } from "../dominio/util.js";
+import { fecha } from "../textos/formatos.js";
+import { ANCHO, documento, h1, h2, lienzo, logo, nuevaPagina, p, r, tabla } from "./docx.js";
+import { COLOR as C, graficoBarras } from "./ooxml.js";
+
+const signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${redondear(Math.abs(x), 1).toFixed(1)}`;
+const par = (m, v) => (v ? `${m.pc(v.cifra)}\n${m.base(v)}` : "Sin dato"), nombreDe = (m) => m.indicador + (m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : "");
+const EN_FILA = 5; // indicadores que caben como columnas
+
+/** Tabla de una ficha. La primera fila es la cabecera. */
+export const filasDeFicha = (F, x) => [["Indicador", ...F.mediciones, ...(F.dos ? ["Cambio"] : []), `Total${F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : ""}`, "Diferencia con el total", "Meta"],
+  ...x.filas.map((f) => [nombreDe(f.m), ...f.valores.map((v) => par(f.m, v)), ...(F.dos ? [f.cambio === null ? (f.valores.every(Boolean) ? "No comparable" : "Sin dato") : signo(f.cambio)] : []), par(f.m, f.total), f.diferencia === null ? "Sin dato" : signo(f.diferencia), f.m.metaTexto + (f.meta ? `\n${f.meta}` : "")])];
+/** Una fila por categoría y una columna por indicador, en la última medición. Con más de cinco indicadores salen varias tablas. */
+export function comparativo(F) {
+  const n = Math.ceil(F.indicadores.length / EN_FILA), de = Math.ceil(F.indicadores.length / n);
+  return Array.from({ length: n }, (_, k) => { const van = (l) => l.slice(k * de, (k + 1) * de); return [[F.cruce, ...van(F.indicadores).map(nombreDe)], ...F.fichas.map((x) => [x.nombre, ...van(x.filas).map((f) => par(f.m, f.valores.at(-1)))]), ["Total del estudio", ...van(F.fichas[0].filas).map((f) => par(f.m, f.total))]]; });
+}
+export const NOTA_FICHA = (F) => `La diferencia es la cifra de la ficha menos la del total del estudio${F.dos ? `, en ${F.mediciones.at(-1).toLowerCase()}` : ""}. En porcentajes va en puntos porcentuales. La meta se fijó para el total.`;
+export const altoDeBarras = (b) => 1.2 + b.filas.length * 1.4;
+export const textoDeBarras = (b) => b.filas.map(([n, t, x]) => `${n}: ${x}\u00a0%, total ${t}\u00a0%`).join("; ");
+const anchos = (n, primera, ultima = 0) => { const q = ultima ? n - 1 : n, k = Math.floor((ANCHO - primera - ultima) / q); return [ANCHO - k * q - ultima, ...Array(q).fill(k), ...(ultima ? [ultima] : [])]; };
+
+function hoja(F, x, grafico, titulo) {
+  const filas = filasDeFicha(F, x), b = barrasDeFicha(x);
+  return [titulo, tabla(anchos(filas[0].length - 1, 2650, 1400), filas, { cabeza: 1 }), p(r(NOTA_FICHA(F), { c: C.tinta2, s: 9 }), { antes: 120 }),
+    ...(b ? [h2(`Indicadores en porcentaje${F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : ""}`), grafico(graficoBarras(b.filas, "Indicador", b.series), altoDeBarras(b), textoDeBarras(b))] : []),
+    ...(x.limites.length ? [h2("Límites de estas cifras"), ...x.limites.map((t) => p(t, { lista: 1 }))] : [])].join("");
+}
+const cabeza = (F, hoy, titulo) => [logo(F, 4.5, 1.3, 160), p(r(F.tipo, { c: C.marca, b: 1, s: 12 }), { despues: 60 }), p(r(titulo), { estilo: "Ttulo" }), p(r([titulo === F.estudio ? "" : F.estudio, F.autor, fecha(hoy), F.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), { c: C.tinta2, s: 11 }), { despues: 240 })];
+
+/** Todas las categorías: una tabla que las compara y una hoja para cada una. @param F objeto de fichas() @returns Uint8Array */
+export function escribirFichas(F, hoy) {
+  const { graficos, grafico } = lienzo();
+  const cuerpo = [...cabeza(F, hoy, F.estudio), h1(`Cifras por ${F.cruce.toLowerCase()}${F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : ""}`), ...comparativo(F).flatMap((t, i) => [...(i ? [p("", { despues: 60 })] : []), tabla(anchos(t[0].length - 1, 2200), t, { cabeza: 1 })]),
+    ...F.fichas.map((x) => hoja(F, x, grafico, nuevaPagina(x.nombre)))].join("");
+  return documento(F, cuerpo, graficos, false);
+}
+/** Un archivo por categoría, para entregar a cada una solo sus cifras y las del total. @returns [[nombre, Uint8Array]] */
+export const fichasSueltas = (F, hoy) => F.fichas.map((x) => { const { graficos, grafico } = lienzo(); return [`${idDesde(x.nombre)}.docx`, documento({ ...F, tipo: `${F.tipo}: ${x.nombre}` }, [...cabeza(F, hoy, x.nombre), hoja(F, x, grafico, "")].join(""), graficos, false)]; });

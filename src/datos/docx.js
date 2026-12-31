@@ -135,6 +135,7 @@ function inicioDe(M) {
   return [...(grupos ? [nuevaPagina(tituloDeInicio(M.inicio)), tabla([ANCHO - k * (grupos[0].length - 1), ...Array(grupos[0].length - 1).fill(k)], grupos, { cabeza: 1 }), ...(M.inicio.grupos.length === 2 ? [p(r(NOTA_INICIO, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : [])] : []),
     ...(perdidos ? [h1(tituloDePerdidos(M.inicio, M.varios)), tabla([3638, 1500, 1500, 1500, 1500], perdidos, { cabeza: 1 })] : [])];
 }
+export const NOTAS_CUALITATIVAS = "Notas cualitativas";
 export const tituloDeMismos = (m) => `${m.varios[0].toUpperCase()}${m.varios.slice(1)} en ambas mediciones: ${m.mismos.n}`;
 function mismosDe(m, nombres) {
   if (!m.mismos) return [];
@@ -149,7 +150,7 @@ export function filasDeFuentes(M) {
 }
 const fuentesDe = (m) => {
   const filas = filasDeFuentes(m), fuerte = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
-  return tabla([3138, 1300, 1040, 1040, 1040, 1040, 1040], filas.map((f, i) => (m.fuentes.length > 1 && i === filas.length - 1 ? f.map(fuerte) : f)), { cabeza: 1 })
+  return tabla([3138, 1300, 1040, 1040, 1040, 1040, 1040], filas.map((f, i) => (m.fuentes.length > 1 && i === filas.length - 1 ? f.map(fuerte) : f)), { cabeza: 1 }) + (m.uniones ? p(r(m.uniones, { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "")
     + (m.porRecibir.length ? h2("Fuentes por recibir") + tabla([3738, 1900, 2000, 2000], [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])], { cabeza: 1 }) : "");
 };
 
@@ -157,7 +158,7 @@ const fuentesDe = (m) => {
 export function escribirInforme(M, hoy) {
   const d = piezas(M), { equipo } = d, L = M.indicadores;
   const definicion = (m) => tabla([2200, ANCHO - 2200], m.definicion.map(([k, v]) => [p(r(k, { b: 1, s: 9.5 }), { despues: 0 }), k === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v]));
-  const paginas = L.map((m) => { const x = d.de(m); return [nuevaPagina(m.indicador), x.cabecera(), x.evolucion(), x.respuestas(), ...(m.cruces.length ? [x.leyenda] : []), ...x.filasDeCruces.map((_, i) => filaDe(x, i)), x.pie(), x.pasos(), ...mismosDe(m, x.nombres), ...gruposDe(m, x.nombres), ...(M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : []), h2("Comentario"), x.comentario()].join(""); });
+  const paginas = L.map((m) => { const x = d.de(m); return [nuevaPagina(m.indicador), x.cabecera(), x.evolucion(), x.respuestas(), ...(m.cruces.length ? [x.leyenda] : []), ...x.filasDeCruces.map((_, i) => filaDe(x, i)), x.pie(), x.pasos(), ...mismosDe(m, x.nombres), ...gruposDe(m, x.nombres), ...(M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : []), ...(m.notas.length ? [h2(NOTAS_CUALITATIVAS), ...m.notas.flatMap((n) => [p(r(n.texto), { despues: 20, junto: 1 }), p(r(`${n.origen}. ${n.relacion}.`, { c: C.tinta2, s: 9.5 }))])] : []), h2("Comentario"), x.comentario()].join(""); });
   const cuerpo = [
     logo(M, 7, 2.4, 0), p(r(M.tipo, { c: C.marca, b: 1, s: 12 }), { antes: M.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(M.estudio), { estilo: "Ttulo" }), ...L.slice(0, 8).map((m, i, l) => p(r(m.indicador, { c: C.tinta2, s: M.varias ? 12 : 14 }), { despues: i === l.length - 1 ? 900 : 60 })),
     ...(M.autor ? [p(r(M.autor, { s: 11 }), { despues: 40 })] : []), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(M.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
@@ -184,7 +185,7 @@ export function crucesAparte(m) {
   return faltan.length ? `Los resultados completos por ${faltan.length > 1 ? `${faltan.slice(0, -1).join(", ")} y ${faltan.at(-1)}` : faltan[0]} están en el informe.` : "";
 }
 /** Barras de los indicadores en porcentaje, en su primera y su última medición. */
-export const barrasDe = (M) => { const l = M.indicadores.filter((m) => m.es), x = l.filter((m) => m.dos), n = x.length === l.length && l.every((m) => m.primera.id === l[0].primera.id && m.ultima.id === l[0].ultima.id) ? [l[0]?.primera.nombre, l[0]?.ultima.nombre] : ["Última medición"]; return l.length > 1 ? { filas: l.map((m) => [m.indicador, ...(n.length > 1 ? [m.primera.cifra] : []), m.ultima.cifra]), series: n } : null; };
+export const barrasDe = (M) => { const l = M.indicadores.filter((m) => m.pct && m.mediciones.every((x) => x.cifra <= 100)), x = l.filter((m) => m.dos), n = x.length === l.length && l.every((m) => m.primera.id === l[0].primera.id && m.ultima.id === l[0].ultima.id) ? [l[0]?.primera.nombre, l[0]?.ultima.nombre] : ["Última medición"]; return l.length > 1 ? { filas: l.map((m) => [m.indicador, ...(n.length > 1 ? [m.primera.cifra] : []), m.ultima.cifra]), series: n } : null; };
 /** Resumen breve: las cifras en una página y, en la siguiente, método, límites y textos del equipo. */
 export function escribirResumen(M, hoy) {
   const d = piezas(M), registros = M.fuentes.reduce((n, f) => n + f.registros, 0), n1 = (n, x, y) => `${n} ${n === 1 ? x : y}`, uno = M.indicadores[0], x = d.de(uno), otros = M.varias ? "" : crucesAparte(uno), barras = barrasDe(M);

@@ -1,5 +1,5 @@
 // Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
-import { NOTA_AVANCE, NOTA_INICIO, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
+import { NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_INICIO, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
 import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta, notaPregunta } from "../../datos/ooxml.js";
 import { TEXTOS } from "../../dominio/medicion/informe.js";
@@ -30,6 +30,7 @@ function DelIndicador({ m, varias }) {
       {mismos && <><h4>{tituloDeMismos(m)}</h4>{mismos.casos && <Tabla filas={mismos.casos} />}<Tabla filas={mismos.cifras} />{m.mismos.solos.map((t) => <p key={t} className="nota">{t}</p>)}</>}
       {m.grupos && <><h4>Comparación entre grupos</h4><Tabla filas={[["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)]} />{textoGrupos(m) && <p className="nota">{textoGrupos(m)}</p>}</>}
       {varias && m.limites.length > 0 && <><h4>Límites de esta cifra</h4><Lista de={m.limites} /></>}
+      {m.notas.length > 0 && <><h4>{NOTAS_CUALITATIVAS}</h4>{m.notas.map((n, i) => <blockquote key={i} className="impreso__junto"><p>{n.texto}</p><footer>{n.origen}. {n.relacion}.</footer></blockquote>)}</>}
       <h4>Comentario</h4><Texto t={m.comentario} id="comentario" />
     </section>
   );
@@ -51,7 +52,7 @@ export function Impreso({ m, hoy }) {
       <section><h3>Objetivos y alcance</h3><Texto t={t.objetivos} id="objetivos" /></section>
       <section><h3>Metodología</h3>
         {L.map((x) => <div key={x.id}><h4>{m.varias ? x.indicador : "Indicador"}</h4><Tabla lineas filas={[null, ...(m.varias ? x.definicion.slice(1) : x.definicion).map(([k, v]) => [k, k === "Definición" && x.fijadaEl ? `${v}, el ${fecha(x.fijadaEl)}` : v])]} /></div>)}
-        <h4>Fuentes</h4><Tabla filas={filasDeFuentes(m)} />
+        <h4>Fuentes</h4><Tabla filas={filasDeFuentes(m)} />{m.uniones && <p className="nota">{m.uniones}</p>}
         {m.porRecibir.length > 0 && <><h4>Fuentes por recibir</h4><Tabla filas={[["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])]} /></>}
         <h4>Muestra y trabajo de campo</h4><Texto t={t.campo} id="campo" /></section>
       {m.inicio && <GruposAlInicio m={m} />}

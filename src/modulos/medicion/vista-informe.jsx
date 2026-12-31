@@ -27,9 +27,9 @@ export function Grafico({ g, w, h, k = 4 / 3 }) {
       {claves.map(({ n, x, renglon: q }, j) => { const y = h - (renglon - q) * t * 1.5; return <g key={n}><rect x={x} y={y - t * 1.1} width={t * 0.7} height={t * 0.7} fill={tinte(g.tonos[j])} /><Rotulo x={x + t} y={y - t * 0.45} textAnchor="start" c={C.tinta2}>{n}</Rotulo></g>; })}</>);
   }
   if (g.clase === "barras") {
-    const k = nombres.length, x0 = w * g.margen, alto = (h - (k > 1 ? t * 2 : 0)) / filas.length, a = (alto * 0.66) / k, largo = (v) => (v / g.tope) * (w - x0), caben = Math.floor((x0 - 12) / (t * 0.52));
+    const k = nombres.length, x0 = w * g.margen, alto = (h - (k > 1 ? t * 2 : 0)) / filas.length, a = (alto * 0.66) / k, largo = (v) => (v / g.tope) * (w - x0), caben = Math.floor((x0 - 12) / (t * 0.52)), claveX = (j) => nombres.slice(0, j).reduce((s, n) => s + n.length * t * 0.56 + t * 2, x0);
     return lienzo(<>{filas.map(([n, ...v], i) => <g key={i}>{enLineas(n, caben).map((x, q, l) => <Rotulo key={q} x={x0 - 8} y={(i + 0.5) * alto + t * (0.35 + (q - (l.length - 1) / 2) * 1.15)} textAnchor="end">{x}</Rotulo>)}{v.map((p, j) => { const y = i * alto + alto * 0.17 + j * a; return typeof p === "number" && <g key={j}><rect x={x0} y={y} width={largo(p)} height={a - 1} fill={tinte(j === k - 1 ? C.marca : C.base)} /><Rotulo x={x0 + largo(p) + 5} y={y + a / 2 + t * 0.35} textAnchor="start" b={j === k - 1}>{uno(p)}</Rotulo></g>; })}</g>)}
-      {k > 1 && nombres.map((n, j) => <g key={n}><rect x={x0 + j * t * 8} y={h - t * 1.1} width={t * 0.7} height={t * 0.7} fill={tinte(j === k - 1 ? C.marca : C.base)} /><Rotulo x={x0 + j * t * 8 + t} y={h - t * 0.45} textAnchor="start" c={C.tinta2}>{n}</Rotulo></g>)}</>);
+      {k > 1 && nombres.map((n, j) => <g key={n}><rect x={claveX(j)} y={h - t * 1.1} width={t * 0.7} height={t * 0.7} fill={tinte(j === k - 1 ? C.marca : C.base)} /><Rotulo x={claveX(j) + t} y={h - t * 0.45} textAnchor="start" c={C.tinta2}>{n}</Rotulo></g>)}</>);
   }
   const { minimo, maximo } = g.escala, f100 = (maximo - minimo) / 100;
   const series = g.meta === null ? nombres : nombres.slice(0, -1), n = series.length, x0 = t * 2.4, piso = h - t * 2, y = (v) => piso - ((v - minimo) / (maximo - minimo)) * (piso - t * 1.8), paso = (w - x0) / filas.length, centro = (i) => x0 + paso * (i + 0.5);
