@@ -5,7 +5,7 @@ import { JSDOM } from "jsdom";
 import { momentoEn } from "../src/datos/momentos.js";
 import { escribirXlsx } from "../src/datos/xlsx.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
-import { alCargar, conParte, leerPrevia, porMirar } from "../src/modulos/medicion/previa.js";
+import { alCargar, conIntegrantes, conParte, leerPrevia, porMirar } from "../src/modulos/medicion/previa.js";
 import { E, azar, tabla } from "./formas.test.mjs";
 import { abrirApp } from "./navegador.mjs";
 globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
@@ -55,4 +55,16 @@ test("un estudio nuevo parte de una hoja con una columna por medición, y el cie
   assert.deepEqual(con([{ nombre: "x", filas: T }])[0].filas, [["Código", "Zona", "Ingreso", "Medición"], ["A1", "Norte", 100, "Línea base"], ["A2", "Sur", 90, "Línea base"], ["A1", "Norte", 120, "Cierre"], ["A2", "Sur", 95, "Cierre"]]);
   const f = xlsx([["Código", "Región", "Tratamiento LB", "Tratamiento LF"], ["H-001", "Ribera", "Hierve", "Clora"], ["H-002", "Cumbre", "Clora", "Clora"]]), p = await leerPrevia(E, f), e = cargar(E, p);
   assert.equal(p.medicion, "base"); const q = await leerPrevia(e, f); assert.equal(q.medicion, "cierre"); assert.deepEqual(q.hechas, ["Línea base"]); // no vuelve a ofrecer la que ya está
+});
+test("al actualizar se cargan las filas de la misma medición, aunque el archivo la nombre de otra forma", async () => {
+  const C = ["Código", "Región", "Tratamiento del agua"], F = [["H-001", "Ribera", "Hierve"], ["H-002", "Cumbre", "Clora"]], junta = (a, b, col = "Momento") => xlsx([[...C, col], ...F.map((f) => [...f, a]), ...F.map((f) => [...f, b])]);
+  for (const primero of [junta("Línea base", "Cierre", "Medición"), xlsx([C, ...F])]) {
+    const e = cargar(E, { ...(await leerPrevia(E, primero)), medicion: "base" }), id = e.fuentes[0].id;
+    for (const [a, b, col] of [["LB", "LF"], ["Final", "Inicial", "Medición"], ["Línea base", "Cierre", "Medición"]]) { const p = await leerPrevia(e, junta(a, b, col), id); assert.equal(p.hoja.filas.length, 3); assert.equal(p.corte.valor, [a, b].find((v) => ["LB", "Inicial", "Línea base"].includes(v))); }
+  }
+  const e = cargar(E, await leerPrevia(E, junta("Línea base", "Cierre", "Medición"))), sin = conIntegrantes(e, await leerPrevia(e, junta("Cierre", "Seguimiento", "Medición"), e.fuentes[0].id)); assert.equal(sin.falta, 'Ninguna fila tiene "Línea base" en "Medición"');
+});
+test("un archivo con dos mediciones para una fuente prevista de cierre propone las filas del cierre", async () => {
+  const e = { ...E, pedidos: [{ id: "q1", nombre: "Oficina zonal", responsable: "Rosa Inga", medicion: "cierre", fuente: "" }] }, f = xlsx([["Código", "Región", "Tratamiento LB", "Tratamiento LF"], ["H-001", "Ribera", "Hierve", "Clora"], ["H-002", "Cumbre", "Clora", "Clora"]]);
+  const p = await leerPrevia(e, new File([await f.arrayBuffer()], "oficina zonal.xlsx")); assert.deepEqual([p.pedido, p.medicion, p.corte.valor], ["q1", "cierre", "Cierre"]);
 });
