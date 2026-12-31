@@ -8,6 +8,7 @@ import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { PARTES, partesDe, partesFuera, cambiosDesdeInforme, faltanTextos, incluidos, informe, personalesEnTextos, registrarInforme, TEXTOS, USA } from "../../dominio/medicion/informe.js";
 import { enLista, nombreIndicador } from "../../dominio/medicion/estandar.js";
+import { crucesDe, medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { completos } from "../../dominio/medicion/evaluar.js";
 import { idDesde } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -18,6 +19,7 @@ import { bajar } from "../descargas.jsx";
 import { enVisor } from "../../datos/descargas.js";
 import { medicionDelAvance } from "../../dominio/medicion/avance.js";
 import { Avance } from "./avance.jsx";
+import { Fichas } from "./fichas.jsx";
 import { Plan } from "./plan.jsx";
 import { Aspecto } from "./aspecto.jsx";
 import { Impreso, paginaDe } from "./impreso.jsx";
@@ -37,11 +39,11 @@ const faltante = (archivo, faltan) => {
   return `Sin texto de ${lista}. La presentación omite ${n === 1 ? "esa lámina" : "esas láminas"}.`;
 };
 
-const OPCIONES = [...Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre })), { id: "avance", nombre: "Avance" }, { id: "plan", nombre: "Plan" }];
+const OPCIONES = [...Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre })), { id: "fichas", nombre: "Fichas" }, { id: "avance", nombre: "Avance" }, { id: "plan", nombre: "Plan" }];
 /** El plan solo necesita un indicador completo, y el de avance, una fuente prevista o recibida. Los demás se arman con las cifras. */
 export function Informes(p) {
-  const [archivo, elegir] = useState("word"), { estudio: e, orden } = p, hay = { avance: orden && medicionDelAvance(e), plan: completos(e).length > 0 }, aparte = archivo === "avance" || archivo === "plan";
-  return <>{(hay.avance || hay.plan) && <Segmentado rotulo="Informe" opciones={OPCIONES.filter((o) => hay[o.id] !== false && hay[o.id] !== null)} valor={archivo} alElegir={elegir} />}{archivo === "avance" && hay.avance ? <Avance estudio={e} orden={orden} /> : archivo === "plan" && hay.plan ? <Plan estudio={e} orden={orden} /> : <DeResultados {...p} archivo={aparte ? "word" : archivo} />}</>;
+  const [archivo, elegir] = useState("word"), { estudio: e, orden } = p, hay = { fichas: Boolean(orden) && crucesDe(e).length > 0 && medicionesConDatos(e).length > 0, avance: orden && medicionDelAvance(e), plan: completos(e).length > 0 }, aparte = !ARCHIVOS[archivo];
+  return <>{(hay.fichas || hay.avance || hay.plan) && <Segmentado rotulo="Informe" opciones={OPCIONES.filter((o) => hay[o.id] !== false && hay[o.id] !== null)} valor={archivo} alElegir={elegir} />}{archivo === "fichas" && hay.fichas ? <Fichas estudio={e} orden={orden} /> : archivo === "avance" && hay.avance ? <Avance estudio={e} orden={orden} /> : archivo === "plan" && hay.plan ? <Plan estudio={e} orden={orden} /> : <DeResultados {...p} archivo={aparte ? "word" : archivo} />}</>;
 }
 
 /** Informes que se arman con los resultados. La cifra y sus límites salen del cálculo; la interpretación la escribe el equipo. */

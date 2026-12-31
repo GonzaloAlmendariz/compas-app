@@ -6,6 +6,7 @@ import { COMPARACION, Comparaciones, vistasDe } from "./comparacion.jsx";
 import { Rango, conUnidad } from "../../ui/rango.jsx";
 import { contar, decimal } from "../../textos/formatos.js";
 import { Boton, DePersona, Encabezado, Vacio } from "../../ui/piezas.jsx";
+import { Notas } from "./notas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 
 /** Si la cifra llega a la meta, y si eso puede cambiar con lo que falta revisar. */
@@ -50,6 +51,7 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
         {fijada ? <div className="aviso aviso--medio"><div><p>La definición cambió después de fijarse. Con la definición fijada, la cifra sería {pc(fijada.cifra)}.</p></div></div>
           : !e.fijada && <div className="aviso aviso--medio"><div><p>La definición no está fijada.</p><Boton tipo="enlace" onClick={() => ir("estandar")}>Fijarla en Estándar</Boton></div></div>}
       </section>
+      <Notas e={e} m={m} />
       <section className="bloque" aria-label="Efecto de cada decisión" data-ayuda="efecto">
         <div className="bloque__titulo"><h2>Efecto de cada decisión</h2><p>Cifra que resultaría si esa decisión hubiera sido otra. La línea vertical es la cifra actual, {pc(c.cifra)}.</p></div>
         {!ef.length ? <p className="apagado">Ninguna decisión tomada afecta esta medición.</p> : <Efectos ef={ef} c={c} e={e} escala={escala} />}

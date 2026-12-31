@@ -26,7 +26,7 @@ export function columnasDeTabla(e, r, hoja, principal, columnaCodigo) {
     une = lugar(hoja, clave(principal.filas[0][columnaCodigo]));
     if (une < 0) { const hay = new Set(principal.filas.slice(1).map((f) => codigoDe(e, f[columnaCodigo]))), filas = hoja.filas.slice(1, 201); une = hoja.filas[0].findIndex((_, j) => { const d = filas.map((f) => f[j]).filter((x) => limpio(x)); return d.length > 0 && d.filter((x) => hay.has(codigoDe(e, x))).length / d.length >= 0.8; }); }
   }
-  return { une: une < 0 ? undefined : une, columnas, porNombre: r.preguntas.filter((p) => pares[p.id]?.por === "nombre").length };
+  return { une: une < 0 ? undefined : une, columnas, porNombre: r.preguntas.filter((p) => pares[p.id] && pares[p.id].por !== "contenido").length };
 }
 /** La hoja que parece traer cada repetición: { [repetición]: { iHoja, fila, une, columnas } }. Hace falta al menos una pregunta reconocida por su nombre. */
 export function proponerTablas(e, hojas, iHoja, principal, columnaCodigo) {

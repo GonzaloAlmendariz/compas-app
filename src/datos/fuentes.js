@@ -3,6 +3,7 @@ import { leer } from "../dominio/medicion/ordenar.js";
 import { identificacion, nombreVariable, paraCargar, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
 import { columnasDeControl, sinConsentimiento } from "../dominio/medicion/control.js";
 import { aporta, completos } from "../dominio/medicion/evaluar.js";
+import { dentro, palabras } from "./hojas.js";
 import { clave, idDesde, limpio } from "../dominio/util.js";
 import { columnasDeTablas, deTablas } from "./integrantes.js";
 
@@ -15,7 +16,7 @@ export function hojaPrincipal(hojas) {
 
 const NUMERO_DE_FILA = /^(n|nº|n°|no|nro|num|numero|item|fila|orden|#)\.?$/;
 
-/** @returns { [variable]: { columna: índice, por: "nombre" | "contenido" } } */
+/** @returns { [variable]: { columna: índice, por: "nombre" | "parecido" | "contenido" } } */
 export function emparejar(e, hoja) {
   const cab = hoja.filas[0].map(limpio), k = cab.map(clave), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set(columnasDeControl(e, cab).keys()), preguntas = paraCargar(e);
   const tomar = (v, columna, por) => { out[v.id] = { columna, por }; usadas.add(columna); };
@@ -28,6 +29,10 @@ export function emparejar(e, hoja) {
   const libre = (minimo, v, extra = () => true) => cab.map((_, j) => j).filter((j) => !usadas.has(j) && cab[j] && !cab[j].startsWith("_") && parte(v, j) >= minimo && extra(j));
   // Las opciones se reconocen mejor que los números, así que van antes. Con dos columnas posibles no se elige ninguna
   const ORDEN = ["opciones", "multiple", "codigo", "entero"], orden = [...preguntas].sort((a, b) => ORDEN.indexOf(a.clase) - ORDEN.indexOf(b.clase));
+  // "Litros por día" y "Litros" se parecen a "Litros al día". Se propone si es la única que se parece y sus datos se pueden leer
+  const suyas = preguntas.filter((v) => !out[v.id] && v.clase !== "codigo").map((v) => [v, palabras(v.nombre)]), hay = k.map((x) => palabras(x.split("/").at(-1)));
+  const cerca = suyas.map(([v, w]) => [v, hay.map((_, j) => j).filter((j) => !usadas.has(j) && dentro(hay[j], w))]).filter(([, l]) => l.length === 1);
+  for (const [v, [j]] of cerca) if (cerca.filter(([, [x]]) => x === j).length === 1 && (parte(v, j) >= 0.4 || palabras(v.nombre).every((x) => hay[j].includes(x)))) tomar(v, j, "parecido");
   const columna = (j) => filas.map((f) => limpio(f[j])).filter(Boolean);
   // Un código confundido con el número de fila mezclaría casos distintos: hace falta un indicio en el encabezado o en el prefijo
   const deCodigo = (v) => {
