@@ -17473,10 +17473,10 @@ p > .boton--enlace { min-height: 24px; }
     return [...pide2].every((id) => variableDe(e3, id)?.clase === "calculada" || traeRegistro(r2, id)) || sinPareja(e3, r2, i2, pide2);
   }
   function sinPareja(e3, r2, i2, pide2 = necesarias(e3, i2)) {
-    if (!r2.comparte) return false;
+    if (!r2.reunidas) return false;
     const l = [...pide2].filter((id) => variableDe(e3, id)?.clase !== "calculada"), falta3 = l.filter((id) => !traeRegistro(r2, id));
     if (!falta3.length || falta3.length === l.length) return false;
-    const otras = e3.fuentes.filter((f) => r2.comparte.has(f.id) && l.some((id) => trae(r2.fuente, id) && !trae(f, id)));
+    const suyas2 = r2.reunidas.filter((x2) => e3.fuentes.some((f) => f.id === x2.fuente.id)), otras = e3.fuentes.filter((f) => suyas2.some((x2) => x2.comparte.has(f.id) && l.some((id) => trae(x2.fuente, id) && !trae(f, id))));
     return falta3.every((id) => otras.some((f) => trae(f, id))) && [...necesarias(e3, { tipo: "porcentaje", cond: [], base: i2.base })].every((id) => !falta3.includes(id));
   }
   function papel(e3, r2, i2) {
@@ -20094,7 +20094,10 @@ p > .boton--enlace { min-height: 24px; }
     for (const g of grupos.values()) if (g.length > 1) {
       for (const r2 of g) for (const o3 of g) if (o3.fuente !== r2.fuente) de2.set(r2.fuente, (de2.get(r2.fuente) ?? /* @__PURE__ */ new Set()).add(o3.fuente.id));
     }
-    if (de2.size) for (const g of grupos.values()) for (const r2 of g) r2.comparte = de2.get(r2.fuente);
+    if (de2.size) for (const g of grupos.values()) {
+      const l = [...new Set(g.map((r2) => r2.fuente))].filter((f) => de2.has(f)).map((fuente2) => ({ fuente: fuente2, comparte: de2.get(fuente2) }));
+      if (l.length) for (const r2 of g) r2.reunidas = l;
+    }
   }
   function unionesDe(orden, f) {
     const n3 = /* @__PURE__ */ new Map();
@@ -20920,7 +20923,7 @@ p > .boton--enlace { min-height: 24px; }
     for (const r2 of registros) {
       if (r2.apartado) continue;
       if (!sirve.has(r2.fuente)) sirve.set(r2.fuente, aporta(e3, r2.fuente, i2, pide2));
-      if (!sirve.get(r2.fuente) && !((r2.aportes || r2.comparte) && aportaRegistro(e3, r2, i2, pide2))) continue;
+      if (!sirve.get(r2.fuente) && !((r2.aportes || r2.reunidas) && aportaRegistro(e3, r2, i2, pide2))) continue;
       const b = entra(e3, r2, i2);
       if (b === false) continue;
       w = peso(r2);
@@ -21079,7 +21082,7 @@ p > .boton--enlace { min-height: 24px; }
     if (!i2 || faltaEn(e3, i2)) return [];
     const reglas = vigentes(e3), fuentes = e3.fuentes.filter((f) => f.medicion === m), toca2 = new Map(fuentes.map((f) => [f.id, /* @__PURE__ */ new Set()])), registros = deMedicion(orden, m), todo = acumular(e3, registros, i2), cifra3 = resumir3(todo, i2).cifra;
     for (const r2 of registros) toca2.get(r2.fuente.id)?.add(r2.clave);
-    const relacion = registros.some((r2) => r2.comparte), quedan = (g, va, de2) => {
+    const relacion = registros.some((r2) => r2.reunidas), quedan = (g, va, de2) => {
       const l = g.filter(va).map((r2) => ({ ...r2, valores: { ...r2.valores } }));
       if (l.length) resolverGrupo(e3, l, e3.repetidos[g[0].clave]?.registro, reglas, void 0, l.length < g.length);
       return acumular(de2, l, i2);

@@ -44,7 +44,7 @@ function acumular(e, registros, i) {
   for (const r of registros) {
     if (r.apartado) continue;
     if (!sirve.has(r.fuente)) sirve.set(r.fuente, aporta(e, r.fuente, i, pide));
-    if (!sirve.get(r.fuente) && !((r.aportes || r.comparte) && aportaRegistro(e, r, i, pide))) continue;
+    if (!sirve.get(r.fuente) && !((r.aportes || r.reunidas) && aportaRegistro(e, r, i, pide))) continue;
     const b = entra(e, r, i);
     if (b === false) continue;
     w = peso(r); if (w !== null && w !== 1) pesada++;
@@ -196,7 +196,7 @@ export function efectoFuentes(e, orden, m) {
   const i = elegido(e); if (!i || faltaEn(e, i)) return [];
   const reglas = vigentes(e), fuentes = e.fuentes.filter((f) => f.medicion === m), toca = new Map(fuentes.map((f) => [f.id, new Set()])), registros = deMedicion(orden, m), todo = acumular(e, registros, i), cifra = resumir(todo, i).cifra;
   for (const r of registros) toca.get(r.fuente.id)?.add(r.clave);
-  const relacion = registros.some((r) => r.comparte), quedan = (g, va, de) => { const l = g.filter(va).map((r) => ({ ...r, valores: { ...r.valores } })); if (l.length) resolverGrupo(e, l, e.repetidos[g[0].clave]?.registro, reglas, undefined, l.length < g.length); return acumular(de, l, i); };
+  const relacion = registros.some((r) => r.reunidas), quedan = (g, va, de) => { const l = g.filter(va).map((r) => ({ ...r, valores: { ...r.valores } })); if (l.length) resolverGrupo(e, l, e.repetidos[g[0].clave]?.registro, reglas, undefined, l.length < g.length); return acumular(de, l, i); };
   const out = fuentes.map((f) => {
     let sin = todo, propia = { ...CERO };
     const otras = { ...e, fuentes: e.fuentes.filter((x) => x !== f) }, sola = { ...e, fuentes: [f] };

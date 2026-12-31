@@ -96,10 +96,10 @@ export function aportaRegistro(e, r, i, pide = necesarias(e, i)) { return [...pi
  * Una fuente que solo repite casos de otra que ya lo trae todo no se complementa con ella: preguntó menos.
  */
 export function sinPareja(e, r, i, pide = necesarias(e, i)) {
-  if (!r.comparte) return false;
+  if (!r.reunidas) return false;
   const l = [...pide].filter((id) => variableDe(e, id)?.clase !== "calculada"), falta = l.filter((id) => !traeRegistro(r, id));
   if (!falta.length || falta.length === l.length) return false;
-  const otras = e.fuentes.filter((f) => r.comparte.has(f.id) && l.some((id) => trae(r.fuente, id) && !trae(f, id)));
+  const suyas = r.reunidas.filter((x) => e.fuentes.some((f) => f.id === x.fuente.id)), otras = e.fuentes.filter((f) => suyas.some((x) => x.comparte.has(f.id) && l.some((id) => trae(x.fuente, id) && !trae(f, id))));
   return falta.every((id) => otras.some((f) => trae(f, id))) && [...necesarias(e, { tipo: "porcentaje", cond: [], base: i.base })].every((id) => !falta.includes(id));
 }
 

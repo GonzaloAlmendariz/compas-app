@@ -47,6 +47,12 @@ test("relación: dos fuentes sin casos en común no se complementan, y la que pr
   // Una tercera fuente completa no borra lo que falta entre las otras dos: P-050 y P-051 se suman a las cuentas de antes
   assert.deepEqual(cifra(estudio([CURSO(), EXCEL(), fuente("Promotor", ["cod", "termino", "entrega"], [[n(50), "Sí", "Sí"], [n(51), "Sí", "No"]])])), [5, 8, 2, 2, 62.5, 50, 70]);
 });
+test("relación: con tres fuentes, el orden de carga no cambia el rango", () => {
+  // Hace falta terminar el curso (base), entregar y vivir en el mercado Norte. P-001 está en A y B, y le falta el mercado, que C trae. P-002 cumple: la cifra va de 1 de 2 a 2 de 2
+  const A = () => fuente("A", ["cod", "termino"], [[n(1), "Sí"]]), B = () => fuente("B", ["cod", "entrega"], [[n(1), "Sí"], [n(2), "Sí"]]), C = () => fuente("C", ["cod", "termino", "mercado"], [[n(2), "Sí", "Norte"]]), D = () => fuente("D", ["cod", "termino", "entrega"], [[n(1), "Sí", "Sí"]]);
+  const con = (l) => { const e = estudio(l); e.indicadores[0].cond.push({ id: "m", v: "mercado", vals: ["norte"] }); return cifra(conIndicador(e, "i1")); }, ordenes = (l) => (l.length < 2 ? [l] : l.flatMap((x, k) => ordenes(l.toSpliced(k, 1)).map((y) => [x, ...y])));
+  for (const l of [...ordenes([A, B, C]), ...ordenes([D, B, C]), ...ordenes([A, B, C, D])]) assert.deepEqual(con(l.map((f) => f())), [1, 1, 1, 1, 100, 50, 100], l.map((f) => f.name).join());
+});
 test("relación: Panorama, informe, fichas, Excel y sintaxis llevan el mismo rango", () => {
   const e = estudio(), o = ordenar(e), I = informe(e, o, "2026-12-31"), m = I.indicadores[0], t = m.limites.join(" ");
   assert.match(t, /2 vendedores de "Curso" no figuran en otra fuente con "Entrega separado"\. Cuentan como sin dato\./); assert.match(t, /entre 50\.0\s%\sy\s75\.0\s%/); assert.match(t, /"Recojo" \(2 de 8 registros\) no trae "Terminó el curso"/);

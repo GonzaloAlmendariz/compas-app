@@ -273,11 +273,11 @@ function completar(r, g, preguntas) {
   }
 }
 
-/** comparte: ids de las fuentes con las que la del registro tiene al menos un caso en común. */
+/** reunidas: las fuentes en las que está el caso, cada una con los ids de aquellas con las que tiene al menos un caso en común. Valen todas y no solo la del registro que se usa, para que el orden de carga no cambie nada. */
 function relacionar(grupos) {
   const de = new Map();
   for (const g of grupos.values()) if (g.length > 1) for (const r of g) for (const o of g) if (o.fuente !== r.fuente) de.set(r.fuente, (de.get(r.fuente) ?? new Set()).add(o.fuente.id));
-  if (de.size) for (const g of grupos.values()) for (const r of g) r.comparte = de.get(r.fuente);
+  if (de.size) for (const g of grupos.values()) { const l = [...new Set(g.map((r) => r.fuente))].filter((f) => de.has(f)).map((fuente) => ({ fuente, comparte: de.get(fuente) })); if (l.length) for (const r of g) r.reunidas = l; }
 }
 
 /** Con qué fuentes se completan los registros de una, y en cuántos casos. [{ nombre, n }] */
