@@ -70,7 +70,7 @@ function Lista({ estudio: e, orden, rev, ir }) {
 
   return (
     <div className="vista">
-      <Encabezado titulo="Fuentes" detalle={`${contar(e.fuentes.length, "fuente", "fuentes")}${pedidos.length ? `, ${contar(pedidos.filter((x) => x.estado !== "recibida").length, "por recibir", "por recibir")}` : ""}`} />
+      <Encabezado titulo="Fuentes" detalle={`${contar(e.fuentes.length, "fuente", "fuentes")}${pedidos.some((x) => x.estado !== "recibida") ? `, ${pedidos.filter((x) => x.estado !== "recibida").length} por recibir` : ""}`} />
       <section className="bloque">
         <div className={cx("soltar", encima && "es-encima")} onDragOver={(x) => { x.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(x) => { x.preventDefault(); ponerEncima(false); abrir([...x.dataTransfer.files]); }}>
           <input ref={entrada} type="file" accept=".xlsx,.csv,.ods" multiple hidden aria-label="Archivo de una fuente" onChange={(x) => { const id = actual.current, l = [...x.target.files]; actual.current = undefined; abrir(l, id); x.target.value = ""; }} />

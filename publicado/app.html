@@ -28962,6 +28962,15 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var import_jsx_runtime38 = __toESM(require_jsx_runtime(), 1);
   var TONO2 = { recibida: "bien", pendiente: "incompleto", vencida: "medio" };
   var NUEVO = { nombre: "", responsable: "", medicion: "base", limite: "", parte: null, indicadores: null };
+  function Responsable({ p: p2 }) {
+    const [texto4, poner4] = (0, import_react37.useState)(p2.responsable), guardar2 = () => {
+      const t = texto4.trim();
+      if (t !== p2.responsable) cambiarEstudio((s) => cambiarPedido(s, p2.id, { responsable: t }), t ? `Responsable de "${p2.nombre}": ${t}` : `"${p2.nombre}" queda sin responsable`);
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("input", { type: "text", "aria-label": `Responsable de ${p2.nombre}`, placeholder: "Sin responsable", value: texto4, onChange: (x2) => poner4(x2.target.value), onBlur: guardar2, onKeyDown: (x2) => {
+      if (x2.key === "Enter") x2.target.blur();
+    } });
+  }
   function Pedidos({ e: e3, orden, pedidos }) {
     const [nuevo, poner4] = useSesion("fuentes.pedido", null), [conCasos, marcar] = (0, import_react37.useState)(true), [copiado, copiar] = (0, import_react37.useState)(null);
     const falta2 = nuevo ? faltaEnPedido(e3, nuevo) : "", recibidas = pedidos.filter((p2) => p2.estado === "recibida").length;
@@ -29056,7 +29065,7 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
                 /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("b", { children: p2.nombre }),
                 /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("small", { children: [nombreMedicion(p2.medicion), cargoEnTexto(e3, p2)].filter(Boolean).join(". ") })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("td", { "data-r": "Responsable", children: p2.responsable || /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("span", { className: "apagado", children: "Sin responsable" }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("td", { "data-r": "Responsable", children: /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Responsable, { p: p2 }, p2.responsable) }),
               /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("td", { "data-r": "Fecha límite", children: fecha(p2.limite) || /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("span", { className: "apagado", children: "Sin fecha" }) }),
               /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("td", { "data-r": "Estado", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Resultado, { r: { tono: TONO2[p2.estado], nombre: ESTADO_PEDIDO[p2.estado] } }),
@@ -29403,7 +29412,7 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
     };
     const pedidos = (0, import_react39.useMemo)(() => estadoPedidos(e3, orden, hoyIso()), [e3, orden]);
     return /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Encabezado, { titulo: "Fuentes", detalle: `${contar(e3.fuentes.length, "fuente", "fuentes")}${pedidos.length ? `, ${contar(pedidos.filter((x2) => x2.estado !== "recibida").length, "por recibir", "por recibir")}` : ""}` }),
+      /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Encabezado, { titulo: "Fuentes", detalle: `${contar(e3.fuentes.length, "fuente", "fuentes")}${pedidos.some((x2) => x2.estado !== "recibida") ? `, ${pedidos.filter((x2) => x2.estado !== "recibida").length} por recibir` : ""}` }),
       /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("section", { className: "bloque", children: [
         /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)("div", { className: cx("soltar", encima && "es-encima"), onDragOver: (x2) => {
           x2.preventDefault();
