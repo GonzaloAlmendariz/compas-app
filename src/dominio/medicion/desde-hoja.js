@@ -11,7 +11,7 @@ import { diceSinDato } from "./ordenar.js";
 import { clasesEn } from "./personales.js";
 
 export const CLASE_COLUMNA = { codigo: "Identificación", opciones: "Opciones", multiple: "Varias opciones", entero: "Número" };
-const MAX_OPCIONES = 15, ID = /(^|[^a-z])(id|cod|codigo|code|clave|folio|n[°º]?|nro|numero)([^a-z]|$)/, PERSONA = /(^|[^a-z])(nombres?|apellidos?|dni|documento|telefono|celular|correo|email|direccion|firma|gps|latitud|longitud)([^a-z]|$)/;
+const MAX_OPCIONES = 15, MAX_LUGARES = 80, ID = /(^|[^a-z])(id|cod|codigo|code|clave|folio|n[°º]?|nro|numero)([^a-z]|$)/, PERSONA = /(^|[^a-z])(nombres?|apellidos?|dni|documento|telefono|celular|correo|email|direccion|firma|gps|latitud|longitud)([^a-z]|$)/;
 // Un lugar se propone como cruce: casi siempre se pide la cifra por región o distrito
 const LUGAR = /(region|provincia|distrito|comunidad|localidad|centro poblado|zona|sede|barrio|ciudad|municipio)/;
 const TECNICA = /^(_.*|start|end|today|deviceid|phonenumber|username|simserial|subscriberid|meta\/.*|formhub\/.*|__version__)$/i;
@@ -52,7 +52,7 @@ export function proponerColumnas(hoja, buscarPersonales = clasesEn) {
   const out = cols.map(({ j, columna, valores }) => {
     const distintas = opcionesDe(valores), k = clave(columna), unicos = distintas.length === valores.length, num = valores.filter((x) => NUM.test(x)).length / valores.length;
     const partes = valores.some((x) => x.includes(";")) ? opcionesDe(valores.flatMap((x) => x.split(";").map(limpio).filter(Boolean))) : [], varias = partes.length > 1 && partes.length <= MAX_OPCIONES && partes.length < distintas.length + 2;
-    const pocas = distintas.length > 1 && distintas.length <= MAX_OPCIONES && (distintas.length <= Math.max(3, valores.length / 2)), posibles = [];
+    const pocas = distintas.length > 1 && distintas.length <= (LUGAR.test(k) ? MAX_LUGARES : MAX_OPCIONES) && (distintas.length <= Math.max(3, valores.length / 2)), posibles = [];
     if (varias) posibles.push("multiple");
     if (num >= 0.9 || (num >= 0.5 && valores.every((x) => NUM.test(x) || CON_UNIDAD.test(x)))) posibles.push("entero");
     const cantidades = posibles.includes("entero") ? valores.map((x) => (NUM.test(x) || CON_UNIDAD.test(x) ? /^[\d.,]*\d/.exec(x)[0] : "")).filter(Boolean) : [];
@@ -85,10 +85,26 @@ export function variablesDesde(cols) {
     const v = { id, clase: c.clase, nombre: limpio(c.nombre), pregunta: c.pregunta, ayuda: "" };
     if (c.clase === "codigo") return { ...v, uso: "identificacion", ...c.forma };
     if (c.clase === "entero") return { ...v, ...(c.decimales && { decimales: true }), minimo: 0, maximo: tope(c.maximo ?? 100), unidad: "", tramos: [0] };
-    const vistas = []; return { ...v, ...(c.clase === "opciones" && LUGAR.test(clave(c.nombre)) && c.opciones.length > 1 && { cruce: true }), opciones: c.opciones.map((rotulo) => { const valor = idDesde(rotulo, vistas); vistas.push(valor); return { valor, rotulo }; }) };
+    const vistas = []; return { ...v, ...(c.clase === "opciones" && LUGAR.test(clave(c.nombre)) && c.opciones.length > 1 && c.opciones.length <= MAX_OPCIONES && { cruce: true }), opciones: c.opciones.map((rotulo) => { const valor = idDesde(rotulo, vistas); vistas.push(valor); return { valor, rotulo }; }) };
   });
   return { variables, columnas };
 }
+
+/** Lugares que dependen de otro según las filas, como el distrito de su provincia: [{ id, segun, de: { opción: a cuál corresponde }, fuera: registros que no coinciden }].
+ *  Se elige el nivel más cercano. No se propone si casi todos los lugares aparecen una sola vez, porque entonces cualquier columna parecería mandar. */
+export function listasDesde(variables, columnas, filas) {
+  const lugares = variables.filter((v) => v.clase === "opciones" && LUGAR.test(clave(v.nombre)) && v.opciones.length > 1), valor = (v, f) => { const k = clave(f[columnas[v.id]]); return v.opciones.find((o) => clave(o.rotulo) === k)?.valor; };
+  return lugares.flatMap((v, k) => {
+    const candidatos = lugares.slice(0, k).filter((p) => p.opciones.length < v.opciones.length).map((p) => {
+      const cuenta = new Map(); let n = 0;
+      for (const f of filas) { const a = valor(p, f), b = valor(v, f); if (!a || !b) continue; n++; const m = cuenta.get(b) ?? new Map(); m.set(a, (m.get(a) ?? 0) + 1); cuenta.set(b, m); }
+      const orden = [...cuenta].map(([o, m]) => [o, [...m].sort((x, y) => y[1] - x[1])]), fuera = n - orden.reduce((s, [, l]) => s + l[0][1], 0);
+      return { id: v.id, segun: p.id, de: Object.fromEntries(orden.map(([o, l]) => [o, l[0][0]])), fuera, niveles: p.opciones.length, sirve: cuenta.size === v.opciones.length && n >= cuenta.size * 1.5 && fuera <= n * 0.1 && orden.every(([, l]) => l[0][1] > (l[1]?.[1] ?? 0)) };
+    }).filter((x) => x.sirve).sort((x, y) => y.niveles - x.niveles);
+    return candidatos.slice(0, 1).map(({ niveles: _, sirve: __, ...x }) => x);
+  });
+}
+export const conListas = (variables, listas) => variables.map((v) => { const l = listas.find((x) => x.id === v.id); return l ? { ...v, segun: l.segun, opciones: v.opciones.map((o) => ({ ...o, de: l.de[o.valor] })) } : v; });
 
 const SI = /^(si|yes)$/, NO = /^(no)$/, NO_PROMEDIA = /(^|[^a-z])(ano|anio|year|mes|dia|fecha|telefono|dni|ruc|ubigeo|codigo|latitud|longitud|altitud)([^a-z]|$)/, MAX_PROPUESTOS = 6;
 /** Indicadores que la hoja ya permite calcular: el porcentaje que responde "Sí" y el promedio de cada número. Primero los de "Sí" y "No", en el orden de sus columnas. */

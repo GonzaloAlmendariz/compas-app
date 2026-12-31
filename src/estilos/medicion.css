@@ -10,7 +10,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .opciones-editor__fila { display: flex; align-items: center; gap: var(--e-2); max-width: 460px; }
 .opciones-editor > .boton { align-self: flex-start; }
 .casilla--sola { min-width: var(--alto-compacto); justify-content: center; }
-.casillas { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-5); font-size: var(--t-cuerpo); } .casillas legend { float: left; width: 100%; } .casillas > p { flex: 1 0 100%; margin: 0; }
+.casillas { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-5); font-size: var(--t-cuerpo); } .casillas legend { float: left; width: 100%; } .casilla small { display: block; color: var(--tinta-2); font-size: var(--t-apoyo); } .casillas > p { flex: 1 0 100%; margin: 0; }
 .tabla small, .firma { display: block; font-size: var(--t-apoyo); color: var(--tinta-3); font-weight: 400; }
 .tabla--codigo { font-family: var(--codigo); font-size: var(--t-apoyo); } .tabla--codigo td { white-space: nowrap; }
 .de-persona { font-style: normal; font-weight: 500; } .de-persona svg { margin-right: 3px; vertical-align: -1px; color: var(--tinta-3); }

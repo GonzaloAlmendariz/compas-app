@@ -66,7 +66,7 @@ function camino(x1, y1, x2, y2, xm) {
 }
 /** Uniones entre variables e indicadores, y entre variables. */
 const uniones = (e) => e.indicadores.flatMap((i) => [...(i.tipo === "porcentaje" ? i.cond.map((k) => ({ de: k.v, a: k.id })) : [i.num && { de: i.num, a: `${i.id}:num` }, i.tipo === "razon" && i.den && { de: i.den, a: `${i.id}:den` }]), ...i.base.map((k) => ({ de: k.v, a: k.id, base: true }))].filter(Boolean).map((x) => ({ ...x, ind: i.id })));
-const internas = (e) => e.variables.flatMap((v) => (v.clase === "calculada" || v.resume ? dependeDe(e, v).map((x) => ({ de: x, a: v.id })) : [...new Set(saltosDe(v).map((c) => c.v))].map((x) => ({ de: x, a: v.id })))).concat((e.secciones ?? []).filter((s) => e.variables.some((v) => v.seccion === s.id)).flatMap((s) => [...new Set(saltosDe(s).map((c) => c.v))].map((x) => ({ de: x, a: `s:${s.id}` }))));
+const internas = (e) => e.variables.flatMap((v) => (v.clase === "calculada" || v.resume ? dependeDe(e, v).map((x) => ({ de: x, a: v.id })) : [...new Set([...saltosDe(v).map((c) => c.v), ...(v.segun ? [v.segun] : [])])].map((x) => ({ de: x, a: v.id })))).concat((e.secciones ?? []).filter((s) => e.variables.some((v) => v.seccion === s.id)).flatMap((s) => [...new Set(saltosDe(s).map((c) => c.v))].map((x) => ({ de: x, a: `s:${s.id}` }))));
 
 function useLineas(caja, e, visibles) {
   const [lineas, trazar] = useState([]);

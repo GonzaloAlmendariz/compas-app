@@ -1,7 +1,7 @@
 // Un estándar propuesto desde una hoja que ya existe.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { faltaEnColumnas, indicadoresDesde, opcionesDe, proponerColumnas, variablesDesde } from "../src/dominio/medicion/desde-hoja.js";
+import { conListas, faltaEnColumnas, indicadoresDesde, listasDesde, opcionesDe, proponerColumnas, variablesDesde } from "../src/dominio/medicion/desde-hoja.js";
 import { calcular } from "../src/dominio/medicion/indicador.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { impiden, validarEstandar } from "../src/dominio/medicion/estandar.js";
@@ -49,4 +49,17 @@ test("desde una hoja: cantidades con unidad, tramos en orden y nombres que no gr
   const h = de(["1", "2", "2.5", "3", "10", "14 h"]); assert.deepEqual([h.clase, h.maximo, h.decimales], ["entero", 14, true]); assert.notEqual(de(["1A", "2B", "1A", "2B", "3", "3"]).clase, "entero"); // un grado no es una cantidad
   assert.deepEqual(de(["De 10 a 20", "De 5 a 9", "De 10 a 20", "De 21 a más", "De 10 a 20", "De 5 a 9"]).opciones, ["De 5 a 9", "De 10 a 20", "De 21 a más"]);
   assert.deepEqual(de(["ALTO VERDE", "Alto Verde", "ALTO VERDE", "Bajo", "Bajo", "Bajo"]).opciones, ["Alto Verde", "Bajo"]);
+});
+
+const lugares = (filas) => { const h = { filas: [["Código", "Región", "Provincia", "Distrito", "Tiene agua"], ...filas.map((f, i) => [`E-${i + 1}`, ...f, i % 2 ? "Sí" : "No"])] }, { variables, columnas } = variablesDesde(proponerColumnas(h)); return { variables, listas: listasDesde(variables, columnas, h.filas.slice(1)) }; };
+test("desde una hoja: un lugar depende del nivel más cercano que lo contiene, y lo que no coincide se cuenta", () => {
+  const base = [["Norte", "Alta", "Loma"], ["Norte", "Alta", "Risco"], ["Norte", "Baja", "Playa"], ["Sur", "Central", "Cerro"], ["Sur", "Central", "Puente"]], dos = [...base, ...base, ...base];
+  const { variables, listas } = lugares(dos);
+  assert.deepEqual(listas.map((l) => [l.id, l.segun, l.fuera]), [["provincia", "region", 0], ["distrito", "provincia", 0]]);
+  assert.deepEqual(listas[1].de, { loma: "alta", risco: "alta", playa: "baja", cerro: "central", puente: "central" });
+  assert.equal(conListas(variables, listas).find((v) => v.id === "distrito").opciones.find((o) => o.valor === "playa").de, "baja");
+  // Una fila de 16 pone Loma en la provincia Baja: 1 no coincide, dentro del 10 %
+  assert.deepEqual(lugares([...dos, ["Norte", "Baja", "Loma"]]).listas.map((l) => [l.id, l.segun, l.fuera]), [["provincia", "region", 0], ["distrito", "provincia", 1]]);
+  // Con cinco filas, cada distrito aparece una sola vez y no hay de dónde saber que depende
+  assert.deepEqual(lugares(base).listas.map((l) => l.id), ["provincia"]);
 });
