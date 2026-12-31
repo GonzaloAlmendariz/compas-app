@@ -14,6 +14,8 @@ import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 import { abrirApp } from "./navegador.mjs";
 
+/** El ejemplo con un solo indicador en los informes. */
+const solo = () => ({ ...structuredClone(ESTUDIO_EJEMPLO), informe: { incluye: ["i_trata"], textos: {} } });
 const HOY = "2026-12-30", r1 = (x) => Math.round(x * 10) / 10, de = (e) => informe(e, ordenar(e));
 const fuente = (medicion, respuestas) => ({ id: medicion, nombre: `Lista ${medicion}`, tipo: "carga", medicion, cargada: "2026-05-04", preguntas: { respuesta: "igual" }, sinOpciones: {}, columnas: { codigo: "codigo", respuesta: "respuesta" }, filas: respuestas.map((x, i) => ({ codigo: `${i + 1}`.padStart(3, "0"), respuesta: x })) });
 /** Cinco escuelas en cada medición. Línea base: 2 de 4, con una por revisar. Cierre: 4 de 5. */
@@ -65,14 +67,14 @@ test("informe: ninguna categoría se pierde al partir un cruce", () => {
   const c = (n) => ({ nombre: `C${n}`, filas: Array.from({ length: n }, (_, i) => ({ nombre: `${n}-${i}`, valores: [{ si: 1, conDato: 2, cifra: 50 }] })) }), cruces = [c(2), c(23), c(4), c(3)];
   const filas = repartirCruces(cruces); assert.deepEqual(filas.map((f) => f.map((x) => x.filas.length)), [[2, 4], [3], [8], [8], [7]]);
   assert.equal(new Set(filas.flat().flatMap((x) => x.filas.map((y) => y.nombre))).size, 32);
-  const m = { ...de(chico(90, null)), cruces }, vistas = laminasDe(m, HOY).flat().filter((f) => f.g?.clase === "columnas"); // 1 + 4 + 1 + 1, de 6 como máximo
+  const x = de(chico(90, null)), m = { ...x, indicadores: [{ ...x.indicadores[0], cruces }] }, vistas = laminasDe(m, HOY).flat().filter((f) => f.g?.clase === "columnas"); // 1 + 4 + 1 + 1, de 6 como máximo
   assert.equal(vistas.length, 7); assert.equal(vistas.reduce((n, f) => n + f.g.filas.length - 1, 0), 32);
 });
 test("informe: un texto largo del equipo pasa a otra lámina completo", () => {
   const t = Array.from({ length: 900 }, (_, i) => `palabra${i}`).join(" "), l = repartir(`${t}\nfin`); assert.ok(l.length > 1); assert.equal(l.flat().join(" "), `${t} fin`);
 });
 test("informe: Word completo, con los gráficos y sus datos", async () => {
-  const e = structuredClone(ESTUDIO_EJEMPLO); e.informe = { textos: { conclusiones: 'Subió <"mucho"> & bien\nSegunda idea' } };
+  const e = solo(); e.informe = { ...e.informe, textos: { conclusiones: 'Subió <"mucho"> & bien\nSegunda idea' } };
   const zip = escribirInforme(de(e), HOY), p = bienArmado(zip), d = p["word/document.xml"];
   for (const t of ["Resumen ejecutivo", "Metodología", "Limitaciones", "Subió &lt;&quot;mucho&quot;&gt; &amp; bien", "Segunda idea", "[Pendiente: recomendaciones]", "Datos inventados"]) assert.ok(d.includes(t), t);
   assert.ok(!d.includes("[Pendiente: conclusiones]")); assert.ok(!/H-0\d\d/.test(d)); // sin códigos de los casos
@@ -80,8 +82,8 @@ test("informe: Word completo, con los gráficos y sus datos", async () => {
   const hojas = await leerXlsx(unzipSync(zip)["word/embeddings/datos2.xlsx"]); assert.match(JSON.stringify(hojas), /Con intervención.*75.*88\.9/);
 });
 test("informe: PowerPoint, con una lámina por cruce y sin láminas vacías", () => {
-  const e = structuredClone(ESTUDIO_EJEMPLO), n = (x) => Object.keys(bienArmado(escribirPresentacion(de(x), HOY))).filter((k) => /slides\/slide\d+\.xml$/.test(k)).length;
-  assert.equal(n(e), 7); e.informe = { textos: { conclusiones: "Una", recomendaciones: "Dos" } }; assert.equal(n(e), 9);
+  const e = solo(), n = (x) => Object.keys(bienArmado(escribirPresentacion(de(x), HOY))).filter((k) => /slides\/slide\d+\.xml$/.test(k)).length;
+  assert.equal(n(e), 7); e.informe = { ...e.informe, textos: { conclusiones: "Una", recomendaciones: "Dos" } }; assert.equal(n(e), 9);
 });
 test("informe: desactualizado por los datos o por los textos que usa", () => {
   const e = chico(), con = (t) => ({ ...e.informe, textos: { ...e.informe?.textos, ...t } });
@@ -95,23 +97,23 @@ test("informe: en la app, descargar, escribir un texto y conservarlo al deshacer
   const a = await abrirApp({ hash: "#entregas-informes" }); assert.match(a.texto("main"), /Faltan 7 textos/);
   await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-.*\.docx$/); assert.match(a.texto(".vigencia"), /^Vigente/);
   await a.escribir("Conclusiones", "La cifra subió"); assert.match(a.texto(".vigencia"), /^Desactualizado.*cambiaron los textos del equipo/); assert.match(a.texto("main"), /Faltan 6 textos/);
-  await a.pulsar("Presentación"); assert.equal(a.d.querySelectorAll(".lamina").length, 8); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
+  await a.pulsar("Presentación"); assert.equal(a.d.querySelectorAll(".lamina").length, 18); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /\.pptx$/);
   await a.pulsar("Archivos"); assert.match(a.texto("main"), /Expediente en Excel/); assert.equal(a.trabajo().estudio.informe.textos.conclusiones, "La cifra subió");
   assert.deepEqual(a.errores, []); a.w.close();
 });
 test("informe: resumen, con todas sus limitaciones y los cruces que deja fuera", () => {
-  const m = de(structuredClone(ESTUDIO_EJEMPLO)), d = bienArmado(escribirResumen(m, HOY))["word/document.xml"];
+  const m = de(solo()), d = bienArmado(escribirResumen(m, HOY))["word/document.xml"];
   for (const x of m.limitaciones) assert.ok(d.includes(x.replaceAll('"', "&quot;")), x);
   assert.match(d, /Los resultados completos por región están en el informe\./); assert.match(d, /4 fuentes con 37 registros/); // 6, 6, 6 y 19
   assert.equal(crucesAparte(de(chico())), "");
 });
 test("informe: tabla de seguimiento con sus dos cuentas de avance", async () => {
   // 80 entre 90 es 88.9 % de la meta. El avance es 30 de 40 puntos, 75 %
-  const m = de({ ...chico(), informe: { textos: { comentario: "Faltó una zona" } } }), hojas = hojasDeSeguimiento([m]), [cab, total, ...resto] = hojas[0].filas, v = (n) => total[cab.findIndex((c) => c.v === n)];
+  const m = de({ ...chico(), informe: { textos: { comentario: "Faltó una zona" } } }), hojas = hojasDeSeguimiento(m), [cab, total, ...resto] = hojas[0].filas, v = (n) => total[cab.findIndex((c) => c.v === n)];
   assert.deepEqual([v("Línea base").v, v("Cierre").v, v("Cambio, en puntos").v, r1(v("Porcentaje de la meta").v), v("Avance hacia la meta").v, v("Motivo de la diferencia").v], [50, 80, 30, 88.9, 75, "Faltó una zona"]);
   assert.equal(v("Cambio, en puntos").f, "G2-E2"); assert.equal(v("Porcentaje de la meta").f, "G2/J2*100"); assert.equal(v("Avance hacia la meta").f, "(G2-E2)/(J2-E2)*100"); assert.equal(resto.length, 0);
-  assert.equal(cab.length, total.length); assert.equal(hojasDeSeguimiento([de(structuredClone(ESTUDIO_EJEMPLO))])[0].filas.length, 13); // título, total, 2 grupos, 6 regiones y 3 tramos
-  const una = hojasDeSeguimiento([de(chico(90, null))])[0].filas; assert.equal(una[0].length, una[1].length); assert.equal(una[1][una[0].findIndex((c) => c.v === "Porcentaje de la meta")].f, "E2/G2*100");
+  assert.equal(cab.length, total.length); assert.equal(hojasDeSeguimiento(de(solo()))[0].filas.length, 13); // título, total, 2 grupos, 6 regiones y 3 tramos
+  const una = hojasDeSeguimiento(de(chico(90, null)))[0].filas; assert.equal(una[0].length, una[1].length); assert.equal(una[1][una[0].findIndex((c) => c.v === "Porcentaje de la meta")].f, "E2/G2*100");
   const leido = await leerXlsx(escribirXlsx(hojas)); assert.equal(leido[0].filas[1][6], 80);
 });
 test("informe: datos personales, retirados de las fuentes y avisados en los textos", () => {
@@ -123,7 +125,7 @@ test("informe: tres mediciones, con su evolución", () => {
   const e = chico(); e.fuentes.push(fuente("seguimiento", ["si", "si", "si", "no", "no"])); const m = de(e); // 2 de 4, 3 de 5 y 4 de 5
   assert.deepEqual(m.mediciones.map((x) => [x.id, x.cifra]), [["base", 50], ["seguimiento", 60], ["cierre", 80]]); assert.deepEqual(m.fuentes.map((x) => x.medicion), ["Línea base", "Seguimiento", "Cierre"]);
   const p = bienArmado(escribirInforme(m, HOY)); assert.match(p["word/document.xml"], /Evolución/); assert.match(p["word/charts/chart1.xml"], /<c:v>50<\/c:v>.*<c:v>60<\/c:v>.*<c:v>80<\/c:v>/); bienArmado(escribirPresentacion(m, HOY));
-  const [cab, total] = hojasDeSeguimiento([m])[0].filas, en = (n) => total[cab.findIndex((c) => c.v === n)]; assert.deepEqual([en("Seguimiento").v, en("Cambio, en puntos").f, en("Avance hacia la meta").f], [60, "I2-E2", "(I2-E2)/(L2-E2)*100"]);
+  const [cab, total] = hojasDeSeguimiento(m)[0].filas, en = (n) => total[cab.findIndex((c) => c.v === n)]; assert.deepEqual([en("Seguimiento").v, en("Cambio, en puntos").f, en("Avance hacia la meta").f], [60, "I2-E2", "(I2-E2)/(L2-E2)*100"]);
 });
 test("informe: comparación entre grupos y decisiones con efecto", () => {
   // A: 2 de 3 y 3 de 3, sube 33.3. B: 0 de 1 y 1 de 2, sube 50; con el dato por revisar, de 0 a 50. Entre ambos -16.7, de -16.7 a 33.3
@@ -158,4 +160,29 @@ test("informe: aporte de cada fuente y fuentes por recibir", () => {
   for (const t of ["Fuentes por recibir", "Vencida", "Elsa Yupanqui", "Rosa Inga. Carga: 4 may 2026"]) assert.ok(doc.includes(t), t);
   e.informe = { word: registrarInforme(e, "word", HOY).word };
   assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.pedidos[1].responsable = "Ana Soto"; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["las fuentes previstas"]);
+});
+
+test("informe: varios indicadores, cada uno con su unidad", () => {
+  const m = de(structuredClone(ESTUDIO_EJEMPLO)), litros = m.indicadores[3];
+  assert.deepEqual(m.indicadores.map((x) => [x.clase, r1(x.primera.cifra), r1(x.ultima.cifra)]), [["porcentaje", 70, 83.3], ["porcentaje", 66.7, 68.4], ["porcentaje", 50, 87.5], ["promedio", 12, 12.6]]);
+  assert.match(litros.oraciones.join(" "), /el promedio es 12\.0 litros, entre 6 hogares con dato\..*Son 0\.6 litros más\.$/); assert.ok(!/%|puntos/.test(litros.oraciones.join("") + litros.limites.join("")));
+  assert.deepEqual(m.indicadores[1].pasos.filas.map((f) => f.slice(1)), [[6, 19], [6, 19], [4, 15], [4, 13]]); assert.deepEqual(litros.escala, { minimo: 0, maximo: 20, unidad: "litros" });
+  assert.ok(m.indicadores[1].limites.some((x) => /"Hoja de la oficina zonal" y "Encuesta de otra oficina" no traen "Recipiente"/.test(x)));
+  assert.equal(m.limitaciones.filter((x) => /menos de 5 hogares/.test(x)).length, 1); // es de los cuatro y se dice una vez
+  assert.deepEqual(m.indicadores[1].cruces.find((c) => c.nombre === "Región").filas.map((f) => f.nombre), ["Cumbre", "Ladera", "Laguna", "Meseta", "Quebrada", "Ribera"]); // en el orden del estándar
+  const p = bienArmado(escribirInforme(m, HOY)), w = p["word/document.xml"]; assert.equal(Object.keys(p).filter((k) => /charts\/chart\d+\.xml$/.test(k)).length, 15); // 1, 2, 0 y 0 preguntas, más 3 cruces en cada uno
+  for (const x of m.indicadores) assert.ok(w.includes(x.indicador)); assert.match(w, /Registros en cada paso de la cuenta/); bienArmado(escribirResumen(m, HOY));
+  assert.equal(laminasDe(m, HOY).length, 17); bienArmado(escribirPresentacion(m, HOY)); // portada, tabla, barras, 4 × 3 cruces y 2 de alcance
+  const [cab, ...filas] = hojasDeSeguimiento(m)[0].filas; assert.equal(filas.length, 45); assert.ok(cab.some((c) => c.v === "Cambio")); assert.equal(filas.find((f) => f[0].v === litros.indicador)[1].v, "litros"); // 12, 12, 9 y 12
+});
+test("informe: indicadores incluidos y comentario de cada uno", () => {
+  const e = structuredClone(ESTUDIO_EJEMPLO); e.informe = { textos: { comentario: "Del primero" } }; assert.deepEqual(de(e).indicadores.map((x) => x.comentario), ["Del primero", "", "", ""]); assert.ok(faltanTextos(e, "seguimiento").length);
+  e.informe = { ...e.informe, ...registrarInforme(e, "word", HOY), comentarios: { i_litros: "Más agua, llamar al 987654321" }, incluye: ["i_litros"] }; assert.deepEqual(de(e).indicadores.map((x) => [x.id, x.comentario]), [["i_litros", "Más agua, llamar al 987654321"]]); assert.equal(faltanTextos(e, "seguimiento").length, 0);
+  assert.deepEqual(cambiosDesdeInforme(e, "word"), ["los textos del equipo", "los indicadores incluidos"]); assert.deepEqual(personalesEnTextos(e, ordenar(e)), { "comentario:i_litros": ["987654321"] });
+  bienArmado(escribirInforme(de(e), HOY)); bienArmado(escribirPresentacion(de(e), HOY)); bienArmado(escribirResumen(de(e), HOY));
+});
+test("informe: meta que se alcanza al bajar", () => {
+  assert.equal(avanceMeta(50, 40, 30, true), 50); assert.equal(avanceMeta(50, 60, 30, true), -50); assert.equal(avanceMeta(20, 10, 30, true), null);
+  const e = chico(70); e.indicadores[0].sentido = "baja"; // de 50 % a 80 %: con una meta de 70 % o menos, ya se cumplía y dejó de cumplirse
+  const m = de(e); assert.deepEqual([m.metaTexto, m.avance, m.estadoMeta], ["70\u00a0% o menos", null, ""]); e.indicadores[0].meta = 30; assert.equal(de(e).estadoMeta, "Sin avance");
 });
