@@ -1,7 +1,7 @@
 // Vista previa de los informes. Usa las mismas cifras, piezas y gráficos que los archivos. Los colores son los del archivo, no los de la app.
 import { useMemo } from "react";
 import { barrasDe, crucesAparte, filasDeSeguimiento, notaDeOmitidas, piezaDeBarras, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
-import { temaDe, urlDeLogo } from "../../datos/aspecto.js";
+import { familiaDe, letraDe, LETRAS, temaDe, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta } from "../../datos/ooxml.js";
 import { letraDeTabla, negrita, laminasDe } from "../../datos/pptx.js";
 import { filasDeReferencias, NOTA_REFERENCIA } from "../../dominio/medicion/referencias.js";
@@ -10,8 +10,8 @@ import { fecha } from "../../textos/formatos.js";
 
 // Cada tono es una variable: así la vista previa toma el color de la organización igual que el archivo
 export const tinte = (h) => `var(--t-${h}, #${h})`;
-export const tonos = (aspecto) => { const t = temaDe(aspecto), v = Object.fromEntries(Object.entries(t).map(([k, c]) => [`--t-${k}`, `#${c}`])); return t[C.marca] ? { ...v, "--marca": `#${t[C.marca]}` } : v; };
-const uno = (x) => Number(x).toFixed(1), LETRA = "Arial, Helvetica, sans-serif", claro = (c) => ![C.fuerte, C.marca2, "7D8296"].includes(c);
+export const tonos = (aspecto) => { const t = temaDe(aspecto), v = Object.fromEntries(Object.entries(t).map(([k, c]) => [`--t-${k}`, `#${c}`])); if (letraDe(aspecto) !== LETRAS[0]) v["--i-letra"] = familiaDe(aspecto); return t[C.marca] ? { ...v, "--marca": `#${t[C.marca]}` } : v; };
+const uno = (x) => Number(x).toFixed(1), LETRA = "var(--i-letra, Arial, Helvetica, sans-serif)", claro = (c) => ![C.fuerte, C.marca2, "7D8296"].includes(c);
 /** Parte un rótulo largo en líneas de n letras como máximo. */
 const enLineas = (t, n) => t.split(" ").reduce((l, x) => { const u = l.at(-1); return u && `${u} ${x}`.length <= n ? [...l.slice(0, -1), `${u} ${x}`] : [...l, x]; }, []);
 const Rotulo = ({ children, b, c = C.tinta, ...p }) => <text textAnchor="middle" fontWeight={b ? 700 : 400} fill={tinte(c)} {...p}>{children}</text>;
@@ -19,7 +19,7 @@ const Rotulo = ({ children, b, c = C.tinta, ...p }) => <text textAnchor="middle"
 /** g: gráfico de ooxml.js. w y h en la unidad de la página. k convierte puntos de letra a esa unidad */
 export function Grafico({ g, w, h, k = 4 / 3 }) {
   const [[, ...nombres], ...filas] = g.filas, t = g.t * k;
-  const lienzo = (dentro) => <svg viewBox={`0 0 ${w} ${h}`} fontFamily={LETRA} fontSize={t}>{dentro}</svg>;
+  const lienzo = (dentro) => <svg viewBox={`0 0 ${w} ${h}`} style={{ fontFamily: LETRA }} fontSize={t}>{dentro}</svg>;
   if (g.clase === "respuestas") {
     const x0 = Math.max(...filas.map((f) => String(f[0]).length)) * t * 0.55 + 8, ancho = w - x0;
     let lx = x0, renglon = 0; // la leyenda pasa a otro renglón si no cabe

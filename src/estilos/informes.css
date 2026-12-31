@@ -2,8 +2,8 @@
 .informes textarea { min-height: 76px; }
 .previa__marco { container-type: inline-size; border: 1px solid var(--linea); border-radius: var(--r-1); overflow: hidden; background: var(--superficie); }
 .previa__marco svg { display: block; width: 100%; height: auto; }
-.previa__marco :is(h3, h4, p) { margin: 0; font-family: Arial, Helvetica, sans-serif; line-height: 1.25; }
-.hoja-word { --u: calc(100cqw / 794); padding: calc(var(--u) * 76); color: var(--tinta); font-family: Arial, Helvetica, sans-serif; }
+.previa__marco :is(h3, h4, p) { margin: 0; font-family: var(--i-letra, Arial, Helvetica, sans-serif); line-height: 1.25; }
+.hoja-word { --u: calc(100cqw / 794); padding: calc(var(--u) * 76); color: var(--tinta); font-family: var(--i-letra, Arial, Helvetica, sans-serif); }
 .hoja-word h3 { font-size: calc(var(--u) * 25); font-weight: 700; margin-bottom: calc(var(--u) * 10); }
 .hoja-word h4 { font-size: calc(var(--u) * 15.3); font-weight: 700; margin: calc(var(--u) * 18) 0 calc(var(--u) * 8); }
 .hoja-word__cifras { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: calc(var(--u) * 12); align-items: start; } .hoja-word__cifras p:not(:first-child) { padding-top: calc(var(--u) * 20); }

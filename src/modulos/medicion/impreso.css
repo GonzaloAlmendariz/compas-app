@@ -1,6 +1,6 @@
 /* Informe para imprimir. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */
 @page { size: A4; margin: 16mm 17mm 18mm; }
-.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }
+.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 var(--i-letra, Arial, Helvetica, sans-serif); font-variant-numeric: tabular-nums; }
 .impreso * { box-sizing: border-box; } .impreso :is(h2, h3, h4, p, ul, table) { margin: 0; font-family: inherit; }
 .impreso__portada { padding-bottom: 28px; border-bottom: 1px solid #dfe1eb; } .impreso__portada img { display: block; max-width: 260px; max-height: 90px; margin-bottom: 24px; }
 .impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }

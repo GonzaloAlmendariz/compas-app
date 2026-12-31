@@ -7,7 +7,7 @@ import { enOracion } from "../dominio/medicion/estandar.js";
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
 import { barrasDe, cifrasDePregunta, criterioDe, enPartes, tituloDePregunta, filasDeGrupos, filasDeMismos, filasDeSeguimiento, notaDeOmitidas, textoGrupos, tituloDeMismos } from "./docx.js";
-import { logoEn, temaDe } from "./aspecto.js";
+import { logoEn, temaCompleto } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, graficoBarras, graficoDeLamina, graficoEvolucion, graficoPregunta, imagen, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
 export const AN = 1280, AL = 720;
@@ -206,5 +206,5 @@ export function archivoDe(laminas, m) {
   });
   if (m.aspecto.logo) partes["ppt/media/logo.png"] = logoEn(m.aspecto, 1, 1).bytes;
   ponerGraficos("ppt", graficos, partes, tipos);
-  return paquete(partes, tipos, temaDe(m.aspecto));
+  return paquete(partes, tipos, temaCompleto(m.aspecto));
 }

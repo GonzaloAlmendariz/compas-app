@@ -12,13 +12,13 @@ function notaDe(figura) { let n = figura.nextElementSibling; while (n?.tagName =
 /** Lo que lleva cada imagen: { nombre, titulo, de, leyenda: [[color, texto, si es la línea de la meta]], nota, svg }. de: el indicador o la parte a la que pertenece. */
 export function figurasDe(raiz) {
   return [...raiz.querySelectorAll("figure svg")].map((svg, i) => {
-    const figura = svg.closest("figure"), seccion = figura.closest("section"), parte = texto(seccion?.querySelector("h3")), titulo = tituloDe(figura, seccion) || parte;
+    const figura = svg.closest("figure"), seccion = figura.closest("section"), h3 = texto(seccion?.querySelector("h3")), parte = h3 === "Resumen ejecutivo" ? texto(raiz.querySelector(".impreso__portada h2")) : h3, titulo = tituloDe(figura, seccion) || parte;
     const leyenda = figura.closest(".impreso__cruces") ? [...(seccion.querySelector(".impreso__leyenda")?.children ?? [])].map((x) => [x.querySelector("i")?.style.background ?? "", texto(x), Boolean(x.querySelector(".discontinua"))]) : [];
     return { nombre: `${String(i + 1).padStart(2, "0")}-${[titulo, parte === titulo ? "" : parte].filter(Boolean).map((t) => idDesde(t)).join("-")}.png`, titulo, de: parte === titulo ? "" : parte, leyenda, nota: notaDe(figura), svg };
   });
 }
 
-const NS = "http://www.w3.org/2000/svg", LETRA = "Arial, Helvetica, sans-serif", MARGEN = 20;
+const NS = "http://www.w3.org/2000/svg", MARGEN = 20;
 /** Copia con los colores ya resueltos: fuera de la página no existen las variables de estilo. */
 function resuelta(svg) {
   const copia = svg.cloneNode(true), a = [svg, ...svg.querySelectorAll("*")], b = [copia, ...copia.querySelectorAll("*")];
@@ -32,6 +32,7 @@ function enLineas(ctx, t, letra, ancho) {
 }
 
 async function pintar({ titulo, de, leyenda, nota, svg }, escala) {
+  const LETRA = getComputedStyle(svg).fontFamily || "Arial, Helvetica, sans-serif";
   const [, , w, h] = svg.getAttribute("viewBox").split(/\s+/).map(Number), ancho = w + 2 * MARGEN, lienzo = document.createElement("canvas"), ctx = lienzo.getContext("2d");
   const lineas = [...enLineas(ctx, titulo, `700 15px ${LETRA}`, w).map((t) => [t, `700 15px ${LETRA}`, "#161926", 20]), ...(de ? enLineas(ctx, de, `12px ${LETRA}`, w).map((t) => [t, `12px ${LETRA}`, "#46495b", 17]) : [])];
   const pie = nota ? enLineas(ctx, nota, `11px ${LETRA}`, w).map((t) => [t, `11px ${LETRA}`, "#46495b", 15]) : [], alto = (l) => l.reduce((t, x) => t + x[3], 0);
@@ -46,7 +47,7 @@ async function pintar({ titulo, de, leyenda, nota, svg }, escala) {
     if (c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(MARGEN + a + 6, y + 6, 5, 0, 7); ctx.fill(); } else { ctx.strokeStyle = "#161926"; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(MARGEN + a, y + 6); ctx.lineTo(MARGEN + a + 14, y + 6); ctx.stroke(); ctx.setLineDash([]); }
     ctx.fillStyle = "#161926"; ctx.fillText(t, MARGEN + a + 18, y);
   } y += 20; }
-  const copia = resuelta(svg); copia.setAttribute("xmlns", NS); copia.setAttribute("width", w * escala); copia.setAttribute("height", h * escala);
+  const copia = resuelta(svg); copia.setAttribute("xmlns", NS); copia.style.removeProperty("font-family"); copia.setAttribute("font-family", LETRA); copia.setAttribute("width", w * escala); copia.setAttribute("height", h * escala);
   const imagen = new Image(); imagen.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copia))}`; await imagen.decode();
   ctx.drawImage(imagen, MARGEN, arriba, w, h); y = arriba + h + 10; escribir(pie);
   const blob = await new Promise((si) => lienzo.toBlob(si, "image/png")); return new Uint8Array(await blob.arrayBuffer());

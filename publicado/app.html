@@ -775,8 +775,8 @@ p > .boton--enlace { min-height: 24px; }
 .informes textarea { min-height: 76px; }
 .previa__marco { container-type: inline-size; border: 1px solid var(--linea); border-radius: var(--r-1); overflow: hidden; background: var(--superficie); }
 .previa__marco svg { display: block; width: 100%; height: auto; }
-.previa__marco :is(h3, h4, p) { margin: 0; font-family: Arial, Helvetica, sans-serif; line-height: 1.25; }
-.hoja-word { --u: calc(100cqw / 794); padding: calc(var(--u) * 76); color: var(--tinta); font-family: Arial, Helvetica, sans-serif; }
+.previa__marco :is(h3, h4, p) { margin: 0; font-family: var(--i-letra, Arial, Helvetica, sans-serif); line-height: 1.25; }
+.hoja-word { --u: calc(100cqw / 794); padding: calc(var(--u) * 76); color: var(--tinta); font-family: var(--i-letra, Arial, Helvetica, sans-serif); }
 .hoja-word h3 { font-size: calc(var(--u) * 25); font-weight: 700; margin-bottom: calc(var(--u) * 10); }
 .hoja-word h4 { font-size: calc(var(--u) * 15.3); font-weight: 700; margin: calc(var(--u) * 18) 0 calc(var(--u) * 8); }
 .hoja-word__cifras { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: calc(var(--u) * 12); align-items: start; } .hoja-word__cifras p:not(:first-child) { padding-top: calc(var(--u) * 20); }
@@ -900,7 +900,7 @@ p > .boton--enlace { min-height: 24px; }
 @media print { .reporte { max-width: none; padding: 0; break-after: page; } .reporte:last-child { break-after: auto; } .reporte * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 /* Informe para imprimir. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */
 @page { size: A4; margin: 16mm 17mm 18mm; }
-.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }
+.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 var(--i-letra, Arial, Helvetica, sans-serif); font-variant-numeric: tabular-nums; }
 .impreso * { box-sizing: border-box; } .impreso :is(h2, h3, h4, p, ul, table) { margin: 0; font-family: inherit; }
 .impreso__portada { padding-bottom: 28px; border-bottom: 1px solid #dfe1eb; } .impreso__portada img { display: block; max-width: 260px; max-height: 90px; margin-bottom: 24px; }
 .impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }
@@ -22418,6 +22418,13 @@ p > .boton--enlace { min-height: 24px; }
     while (contraste2(b(q), COLOR.tinta) < 4.5) q += 0.02;
     return { [COLOR.marca]: c, [COLOR.fuerte]: mezclar(c, "000000", 0.38), [COLOR.marca2]: medio, [COLOR.marca3]: b(0.62), "7B84F0": b(q), D0D7FE: b(0.8), B4B6DF: b(0.6), [COLOR.fondoMarca]: b(0.88), [COLOR.sobreMarca]: b(0.92) };
   }
+  var LETRAS2 = ["Arial", "Calibri", "Cambria", "Georgia", "Times New Roman"];
+  var letraDe = (aspecto) => LETRAS2.includes(aspecto?.letra) ? aspecto.letra : LETRAS2[0];
+  var familiaDe = (aspecto) => {
+    const l = letraDe(aspecto);
+    return `"${l}", ${{ Calibri: "Carlito, Arial, sans-serif", Arial: "Helvetica, sans-serif", Cambria: "Caladea, Georgia, serif" }[l] ?? "serif"}`;
+  };
+  var temaCompleto = (aspecto) => ({ ...temaDe(aspecto), ...letraDe(aspecto) !== LETRAS2[0] && { [LETRAS2[0]]: letraDe(aspecto) } });
   function pintar(xml3, tema) {
     const claves2 = Object.keys(tema);
     return claves2.length ? xml3.replace(new RegExp(`="(FF)?(${claves2.join("|")})"`, "g"), (_, alfa2 = "", h) => `="${alfa2}${tema[h]}"`) : xml3;
@@ -24456,14 +24463,14 @@ ${x2.dirigida}`)])].filter(([, l]) => l.length));
   var fechasDe = (e3) => periodosEnTexto(e3, MEDICIONES);
   var huella4 = (e3) => {
     const a = e3.informe?.aspecto;
-    return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|");
+    return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|") + (a?.letra ? `|${a.letra}` : "");
   };
   var fijados = (e3) => JSON.stringify(e3.fijados ?? {});
   var previstas = (e3) => JSON.stringify((e3.pedidos ?? []).map((p2) => [p2.nombre, p2.responsable, p2.medicion, p2.limite, p2.fuente]));
   function cambiosDesdeInforme(e3, archivo) {
     const x2 = e3.informe?.[archivo];
     if (!x2) return [];
-    return [...cambiosDesdeEntrega({ ...e3, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e3, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella4(e3) ? [] : ["el color o el logo"], ...archivo === "seguimiento" || (x2.fechas ?? "") === fechasDe(e3) ? [] : ["las fechas de las mediciones"], ...(x2.incluye ?? incluidos(e3).map((i2) => i2.id).join()) === incluidos(e3).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === quitadas(e3, archivo) ? [] : ["las partes incluidas"], ...(x2.muestra ?? JSON.stringify(muestraDe({}))) === JSON.stringify(muestraDe(e3)) ? [] : ["la selección de los casos"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e3) ? [] : ["las fuentes previstas"], ...!["word", "impreso"].includes(archivo) || (x2.fijados ?? "{}") === fijados(e3) ? [] : ["los datos fijados"]];
+    return [...cambiosDesdeEntrega({ ...e3, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e3, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella4(e3) ? [] : ["el color, el logo o la letra"], ...archivo === "seguimiento" || (x2.fechas ?? "") === fechasDe(e3) ? [] : ["las fechas de las mediciones"], ...(x2.incluye ?? incluidos(e3).map((i2) => i2.id).join()) === incluidos(e3).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === quitadas(e3, archivo) ? [] : ["las partes incluidas"], ...(x2.muestra ?? JSON.stringify(muestraDe({}))) === JSON.stringify(muestraDe(e3)) ? [] : ["la selección de los casos"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e3) ? [] : ["las fuentes previstas"], ...!["word", "impreso"].includes(archivo) || (x2.fijados ?? "{}") === fijados(e3) ? [] : ["los datos fijados"]];
   }
 
   // src/datos/docx.js
@@ -24837,7 +24844,7 @@ ${x2.base}`, x2.sin, x2.mueve])];
     partes3["word/_rels/document.xml.rels"] = relaciones([["rId1", "styles", "styles.xml"], ["rId2", "numbering", "numbering.xml"], ["rId3", "footer", "footer1.xml"], ...m.aspecto.logo ? [["rIdLogo", "image", "media/logo.png"]] : [], ...graficos.map((_, i2) => [`rIdG${i2 + 1}`, "chart", `charts/chart${i2 + 1}.xml`])]);
     if (m.aspecto.logo) partes3["word/media/logo.png"] = logoEn(m.aspecto, 1, 1).bytes;
     ponerGraficos("word", graficos, partes3, tipos);
-    return paquete(partes3, tipos, temaDe(m.aspecto));
+    return paquete(partes3, tipos, temaCompleto(m.aspecto));
   }
 
   // src/datos/cuestionario-docx.js
@@ -27792,13 +27799,12 @@ ${x2.base}`, x2.sin, x2.mueve])];
   }
   function figurasDe(raiz) {
     return [...raiz.querySelectorAll("figure svg")].map((svg, i2) => {
-      const figura = svg.closest("figure"), seccion = figura.closest("section"), parte3 = texto4(seccion?.querySelector("h3")), titulo = tituloDe(figura, seccion) || parte3;
+      const figura = svg.closest("figure"), seccion = figura.closest("section"), h3 = texto4(seccion?.querySelector("h3")), parte3 = h3 === "Resumen ejecutivo" ? texto4(raiz.querySelector(".impreso__portada h2")) : h3, titulo = tituloDe(figura, seccion) || parte3;
       const leyenda2 = figura.closest(".impreso__cruces") ? [...seccion.querySelector(".impreso__leyenda")?.children ?? []].map((x2) => [x2.querySelector("i")?.style.background ?? "", texto4(x2), Boolean(x2.querySelector(".discontinua"))]) : [];
       return { nombre: `${String(i2 + 1).padStart(2, "0")}-${[titulo, parte3 === titulo ? "" : parte3].filter(Boolean).map((t) => idDesde(t)).join("-")}.png`, titulo, de: parte3 === titulo ? "" : parte3, leyenda: leyenda2, nota: notaDe(figura), svg };
     });
   }
   var NS2 = "http://www.w3.org/2000/svg";
-  var LETRA2 = "Arial, Helvetica, sans-serif";
   var MARGEN = 20;
   function resuelta(svg) {
     const copia = svg.cloneNode(true), a = [svg, ...svg.querySelectorAll("*")], b = [copia, ...copia.querySelectorAll("*")];
@@ -27822,9 +27828,10 @@ ${x2.base}`, x2.sin, x2.mueve])];
     return out;
   }
   async function pintar2({ titulo, de: de2, leyenda: leyenda2, nota: nota2, svg }, escala) {
+    const LETRA3 = getComputedStyle(svg).fontFamily || "Arial, Helvetica, sans-serif";
     const [, , w, h] = svg.getAttribute("viewBox").split(/\s+/).map(Number), ancho = w + 2 * MARGEN, lienzo2 = document.createElement("canvas"), ctx = lienzo2.getContext("2d");
-    const lineas = [...enLineas(ctx, titulo, `700 15px ${LETRA2}`, w).map((t) => [t, `700 15px ${LETRA2}`, "#161926", 20]), ...de2 ? enLineas(ctx, de2, `12px ${LETRA2}`, w).map((t) => [t, `12px ${LETRA2}`, "#46495b", 17]) : []];
-    const pie = nota2 ? enLineas(ctx, nota2, `11px ${LETRA2}`, w).map((t) => [t, `11px ${LETRA2}`, "#46495b", 15]) : [], alto = (l) => l.reduce((t, x3) => t + x3[3], 0);
+    const lineas = [...enLineas(ctx, titulo, `700 15px ${LETRA3}`, w).map((t) => [t, `700 15px ${LETRA3}`, "#161926", 20]), ...de2 ? enLineas(ctx, de2, `12px ${LETRA3}`, w).map((t) => [t, `12px ${LETRA3}`, "#46495b", 17]) : []];
+    const pie = nota2 ? enLineas(ctx, nota2, `11px ${LETRA3}`, w).map((t) => [t, `11px ${LETRA3}`, "#46495b", 15]) : [], alto = (l) => l.reduce((t, x3) => t + x3[3], 0);
     const color = (c) => {
       const x3 = document.createElement("i");
       x3.style.color = c;
@@ -27835,7 +27842,7 @@ ${x2.base}`, x2.sin, x2.mueve])];
     };
     const filas2 = [[]];
     let x2 = 0;
-    ctx.font = `12px ${LETRA2}`;
+    ctx.font = `12px ${LETRA3}`;
     for (const [c, t, meta] of leyenda2) {
       const n3 = ctx.measureText(t).width + 34;
       if (x2 + n3 > w && filas2.at(-1).length) {
@@ -27863,7 +27870,7 @@ ${x2.base}`, x2.sin, x2.mueve])];
     };
     escribir(lineas);
     y += 4;
-    ctx.font = `12px ${LETRA2}`;
+    ctx.font = `12px ${LETRA3}`;
     if (leyenda2.length) for (const f of filas2) {
       for (const [a, c, t] of f) {
         if (c) {
@@ -27887,6 +27894,8 @@ ${x2.base}`, x2.sin, x2.mueve])];
     }
     const copia = resuelta(svg);
     copia.setAttribute("xmlns", NS2);
+    copia.style.removeProperty("font-family");
+    copia.setAttribute("font-family", LETRA3);
     copia.setAttribute("width", w * escala);
     copia.setAttribute("height", h * escala);
     const imagen2 = new Image();
@@ -28296,7 +28305,7 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
     });
     if (m.aspecto.logo) partes3["ppt/media/logo.png"] = logoEn(m.aspecto, 1, 1).bytes;
     ponerGraficos("ppt", graficos, partes3, tipos);
-    return paquete(partes3, tipos, temaDe(m.aspecto));
+    return paquete(partes3, tipos, temaCompleto(m.aspecto));
   }
 
   // src/datos/seguimiento-xlsx.js
@@ -28488,10 +28497,11 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
   var tinte = (h) => `var(--t-${h}, #${h})`;
   var tonos = (aspecto) => {
     const t = temaDe(aspecto), v = Object.fromEntries(Object.entries(t).map(([k, c]) => [`--t-${k}`, `#${c}`]));
+    if (letraDe(aspecto) !== LETRAS2[0]) v["--i-letra"] = familiaDe(aspecto);
     return t[COLOR.marca] ? { ...v, "--marca": `#${t[COLOR.marca]}` } : v;
   };
   var uno = (x2) => Number(x2).toFixed(1);
-  var LETRA3 = "Arial, Helvetica, sans-serif";
+  var LETRA2 = "var(--i-letra, Arial, Helvetica, sans-serif)";
   var claro2 = (c) => ![COLOR.fuerte, COLOR.marca2, "7D8296"].includes(c);
   var enLineas2 = (t, n3) => t.split(" ").reduce((l, x2) => {
     const u = l.at(-1);
@@ -28500,7 +28510,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
   var Rotulo = ({ children, b, c = COLOR.tinta, ...p2 }) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("text", { textAnchor: "middle", fontWeight: b ? 700 : 400, fill: tinte(c), ...p2, children });
   function Grafico({ g, w, h, k = 4 / 3 }) {
     const [[, ...nombres], ...filas2] = g.filas, t = g.t * k;
-    const lienzo2 = (dentro3) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("svg", { viewBox: `0 0 ${w} ${h}`, fontFamily: LETRA3, fontSize: t, children: dentro3 });
+    const lienzo2 = (dentro3) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("svg", { viewBox: `0 0 ${w} ${h}`, style: { fontFamily: LETRA2 }, fontSize: t, children: dentro3 });
     if (g.clase === "respuestas") {
       const x02 = Math.max(...filas2.map((f) => String(f[0]).length)) * t * 0.55 + 8, ancho = w - x02;
       let lx = x02, renglon = 0;
@@ -28727,7 +28737,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
   }
 
   // src/modulos/medicion/impreso.css
-  var impreso_default = '/* Informe para imprimir. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */\n@page { size: A4; margin: 16mm 17mm 18mm; }\n.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }\n.impreso * { box-sizing: border-box; } .impreso :is(h2, h3, h4, p, ul, table) { margin: 0; font-family: inherit; }\n.impreso__portada { padding-bottom: 28px; border-bottom: 1px solid #dfe1eb; } .impreso__portada img { display: block; max-width: 260px; max-height: 90px; margin-bottom: 24px; }\n.impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }\n.impreso__portada .impreso__tipo { color: var(--i-marca, #4347b0); }\n.impreso h3 { margin: 36px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; break-after: avoid; } .impreso h4 { margin: 20px 0 8px; font-size: 15px; line-height: 1.3; font-weight: 700; break-after: avoid; }\n.impreso section > p + p { margin-top: 8px; } .impreso section > .impreso__cifras + p { margin-top: 16px; } .impreso section > p + ul { margin-top: 8px; } .impreso ul { padding-left: 20px; list-style: disc; } .impreso :is(ul, .impreso__tabla, .nota) + p, .impreso .nota + ul { margin-top: 10px; } .impreso li + li { margin-top: 6px; }\n.impreso .nota { font-size: 12px; color: #5d6074; } .impreso .pendiente { display: inline-block; padding: 0 4px; background: #f7eccb; color: #46495b; }\n.impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: break-word; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }\n.impreso__tabla + .impreso__tabla { margin-top: 14px; } .impreso__cruces > div, .impreso__cifras, .impreso__junto { break-inside: avoid; }\n.impreso svg { display: block; width: 100%; height: auto; } .impreso figure { margin: 0; break-inside: avoid; }\n.impreso__cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; } .impreso__cifras p { display: flex; flex-direction: column; font-size: 13px; color: #46495b; } .impreso__cifras b { font-size: 25px; line-height: 1.2; color: #161926; } .impreso__cifras p:first-child b { font-size: 48px; line-height: 1.1; color: var(--i-marca, #4347b0); }\n.impreso__indice { margin-top: 24px; padding-bottom: 24px; border-bottom: 1px solid #dfe1eb; break-inside: avoid; } .impreso__indice[hidden] { display: none; } .impreso__indice p { margin-bottom: 8px; font-weight: 700; }\n.impreso__indice ol { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 30px; } .impreso__indice li { break-inside: avoid; } .impreso__indice a { display: block; padding: 4px 0; color: #46495b; font-size: 13px; line-height: 1.35; text-decoration: none; } .impreso__indice a:hover { color: var(--i-marca, #4347b0); text-decoration: underline; }\n.impreso h3 { scroll-margin-top: 80px; } .impreso h3:focus { outline: none; }\n.impreso__cifras--solas { margin-top: 28px; }\n.impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }\n.impreso__cruces { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; } .impreso__cruces > .ancha { grid-column: 1 / -1; }\n.impreso__pie { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; padding: 12px 14px; background: #f2f2f6; font-size: 12px; color: #46495b; break-inside: avoid; } .impreso__pie p { flex: 1 1 180px; } .impreso__pie b { display: block; color: #161926; }\n.impreso blockquote { margin: 0 0 12px; } .impreso blockquote footer { font-size: 12px; color: #5d6074; }\n@container (max-width: 520px) { .impreso h2 { font-size: 26px; } .impreso__indice ol { columns: 1; } .impreso__cruces { grid-template-columns: minmax(0, 1fr); } .impreso__tabla { overflow-x: auto; } .impreso__tabla:not(.impreso__tabla--angosta) table, .impreso figure > div { min-width: 520px; } .impreso figure { overflow-x: auto; } }\n@media print { .impreso { max-width: none; } .impreso .pagina { break-before: page; } .impreso .pagina > h3:first-child { margin-top: 0; } .impreso * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }\n.impreso__manual table { table-layout: fixed; } .impreso__manual td :is(b, em) { display: block; } .impreso__manual td p { margin: 2px 0 0; } .impreso__manual td em { color: var(--i-tinta2, inherit); }\n@media screen { @container (max-width: 520px) { .impreso::before { content: "En esta pantalla, las tablas y los gráficos anchos se desplazan hacia los lados."; display: block; margin-bottom: 20px; font-size: 12px; color: #5b5b6b; } } }\n@media screen and (pointer: coarse) { .impreso .impreso__indice a { padding: 13px 0; } }\n\n/* Numeración opcional. En el Word cada número lleva además su título */\n.impreso--numerado { counter-reset: tabla grafico; } .impreso--numerado :is(.impreso__tabla:has(thead), figure)::before { display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 700; color: var(--i-tinta2, #555); }\n.impreso--numerado .impreso__tabla:has(thead)::before { counter-increment: tabla; content: "Tabla " counter(tabla); } .impreso--numerado figure::before { counter-increment: grafico; content: "Gráfico " counter(grafico); }\n';
+  var impreso_default = '/* Informe para imprimir. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */\n@page { size: A4; margin: 16mm 17mm 18mm; }\n.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 var(--i-letra, Arial, Helvetica, sans-serif); font-variant-numeric: tabular-nums; }\n.impreso * { box-sizing: border-box; } .impreso :is(h2, h3, h4, p, ul, table) { margin: 0; font-family: inherit; }\n.impreso__portada { padding-bottom: 28px; border-bottom: 1px solid #dfe1eb; } .impreso__portada img { display: block; max-width: 260px; max-height: 90px; margin-bottom: 24px; }\n.impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }\n.impreso__portada .impreso__tipo { color: var(--i-marca, #4347b0); }\n.impreso h3 { margin: 36px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; break-after: avoid; } .impreso h4 { margin: 20px 0 8px; font-size: 15px; line-height: 1.3; font-weight: 700; break-after: avoid; }\n.impreso section > p + p { margin-top: 8px; } .impreso section > .impreso__cifras + p { margin-top: 16px; } .impreso section > p + ul { margin-top: 8px; } .impreso ul { padding-left: 20px; list-style: disc; } .impreso :is(ul, .impreso__tabla, .nota) + p, .impreso .nota + ul { margin-top: 10px; } .impreso li + li { margin-top: 6px; }\n.impreso .nota { font-size: 12px; color: #5d6074; } .impreso .pendiente { display: inline-block; padding: 0 4px; background: #f7eccb; color: #46495b; }\n.impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: break-word; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }\n.impreso__tabla + .impreso__tabla { margin-top: 14px; } .impreso__cruces > div, .impreso__cifras, .impreso__junto { break-inside: avoid; }\n.impreso svg { display: block; width: 100%; height: auto; } .impreso figure { margin: 0; break-inside: avoid; }\n.impreso__cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; } .impreso__cifras p { display: flex; flex-direction: column; font-size: 13px; color: #46495b; } .impreso__cifras b { font-size: 25px; line-height: 1.2; color: #161926; } .impreso__cifras p:first-child b { font-size: 48px; line-height: 1.1; color: var(--i-marca, #4347b0); }\n.impreso__indice { margin-top: 24px; padding-bottom: 24px; border-bottom: 1px solid #dfe1eb; break-inside: avoid; } .impreso__indice[hidden] { display: none; } .impreso__indice p { margin-bottom: 8px; font-weight: 700; }\n.impreso__indice ol { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 30px; } .impreso__indice li { break-inside: avoid; } .impreso__indice a { display: block; padding: 4px 0; color: #46495b; font-size: 13px; line-height: 1.35; text-decoration: none; } .impreso__indice a:hover { color: var(--i-marca, #4347b0); text-decoration: underline; }\n.impreso h3 { scroll-margin-top: 80px; } .impreso h3:focus { outline: none; }\n.impreso__cifras--solas { margin-top: 28px; }\n.impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }\n.impreso__cruces { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; } .impreso__cruces > .ancha { grid-column: 1 / -1; }\n.impreso__pie { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; padding: 12px 14px; background: #f2f2f6; font-size: 12px; color: #46495b; break-inside: avoid; } .impreso__pie p { flex: 1 1 180px; } .impreso__pie b { display: block; color: #161926; }\n.impreso blockquote { margin: 0 0 12px; } .impreso blockquote footer { font-size: 12px; color: #5d6074; }\n@container (max-width: 520px) { .impreso h2 { font-size: 26px; } .impreso__indice ol { columns: 1; } .impreso__cruces { grid-template-columns: minmax(0, 1fr); } .impreso__tabla { overflow-x: auto; } .impreso__tabla:not(.impreso__tabla--angosta) table, .impreso figure > div { min-width: 520px; } .impreso figure { overflow-x: auto; } }\n@media print { .impreso { max-width: none; } .impreso .pagina { break-before: page; } .impreso .pagina > h3:first-child { margin-top: 0; } .impreso * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }\n.impreso__manual table { table-layout: fixed; } .impreso__manual td :is(b, em) { display: block; } .impreso__manual td p { margin: 2px 0 0; } .impreso__manual td em { color: var(--i-tinta2, inherit); }\n@media screen { @container (max-width: 520px) { .impreso::before { content: "En esta pantalla, las tablas y los gráficos anchos se desplazan hacia los lados."; display: block; margin-bottom: 20px; font-size: 12px; color: #5b5b6b; } } }\n@media screen and (pointer: coarse) { .impreso .impreso__indice a { padding: 13px 0; } }\n\n/* Numeración opcional. En el Word cada número lleva además su título */\n.impreso--numerado { counter-reset: tabla grafico; } .impreso--numerado :is(.impreso__tabla:has(thead), figure)::before { display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 700; color: var(--i-tinta2, #555); }\n.impreso--numerado .impreso__tabla:has(thead)::before { counter-increment: tabla; content: "Tabla " counter(tabla); } .impreso--numerado figure::before { counter-increment: grafico; content: "Gráfico " counter(grafico); }\n';
 
   // src/modulos/medicion/impreso.jsx
   var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
@@ -29346,7 +29356,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
     } catch {
     }
   }
-  var conFormato = (i2) => Boolean(i2?.aspecto?.color || i2?.aspecto?.logo || i2?.fuera?.length);
+  var conFormato = (i2) => Boolean(i2?.aspecto?.color || i2?.aspecto?.logo || i2?.aspecto?.letra || i2?.fuera?.length);
   function formatosUsados({ estudio, informeFicha }, propio, almacen) {
     const l = [...estudio ? [[estudio.nombre, estudio.informe]] : [], ["Evaluación con ficha", informeFicha]];
     try {
@@ -29357,7 +29367,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
       }
     } catch {
     }
-    const de2 = (i2) => ({ aspecto: { ...i2?.aspecto?.color && { color: i2.aspecto.color }, ...i2?.aspecto?.logo && { logo: i2.aspecto.logo } }, fuera: i2?.fuera ?? [] }), vistos = /* @__PURE__ */ new Set([JSON.stringify(de2(propio))]);
+    const de2 = (i2) => ({ aspecto: { ...i2?.aspecto?.color && { color: i2.aspecto.color }, ...i2?.aspecto?.logo && { logo: i2.aspecto.logo }, ...i2?.aspecto?.letra && { letra: i2.aspecto.letra } }, fuera: i2?.fuera ?? [] }), vistos = /* @__PURE__ */ new Set([JSON.stringify(de2(propio))]);
     return l.filter(([, i2]) => conFormato(i2)).map(([nombre, i2]) => ({ nombre, ...de2(i2) })).filter(({ nombre: _, ...x2 }) => {
       const k = JSON.stringify(x2);
       return !vistos.has(k) && vistos.add(k);
@@ -29386,7 +29396,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
     const { trabajo } = useEstado(), propio = deFicha ? trabajo.informeFicha : trabajo.estudio.informe, l = (0, import_react27.useMemo)(() => formatosUsados(trabajo, propio), [trabajo.estudio, trabajo.informeFicha, deFicha]);
     const [previo2, recordar2] = (0, import_react27.useState)(null), actual = { aspecto: propio?.aspecto, fuera: propio?.fuera }, poner4 = ({ aspecto, fuera: fuera2 }) => deFicha ? cambiar((t) => ({ informeFicha: { ...t.informeFicha, aspecto } })) : cambiarEstudio((x2) => ({ informe: { ...x2.informe, aspecto, fuera: fuera2 } }));
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
-      l.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Campo, { rotulo: "Usar el formato de otro informe", nota: deFicha ? "Copia el color y el logo." : "Copia el color, el logo y las partes incluidas. Los textos no cambian.", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("select", { value: "", onChange: (x2) => {
+      l.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Campo, { rotulo: "Usar el formato de otro informe", nota: deFicha ? "Copia el color, el logo y la letra." : "Copia el color, el logo, la letra y las partes incluidas. Los textos no cambian.", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("select", { value: "", onChange: (x2) => {
         recordar2(previo2 ?? actual);
         poner4(l[x2.target.value]);
       }, children: [
@@ -29409,9 +29419,10 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
         ponerError(`${f.name}: no se pudo leer como imagen.`);
       }
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Plegable, { clase: "informes__aspecto", titulo: conLogo ? "Color y logo" : "Color", estado: propio || conLogo && aspecto.logo ? "De la organización" : "De Compás", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Plegable, { clase: "informes__aspecto", titulo: conLogo ? "Color, logo y letra" : "Color", estado: propio || conLogo && (aspecto.logo || letraDe(aspecto) !== LETRAS2[0]) ? "De la organización" : "De Compás", children: [
       deFicha && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "apagado", children: "También van en el reporte de cada persona." }),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Campo, { rotulo: "Color principal", nota: ajustado ? "Se usa un tono más oscuro, para que se lea el texto blanco." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { type: "color", value: propio ? aspecto.color : `#${COLOR.marca.toLowerCase()}`, onChange: (x2) => cambiar3({ color: x2.target.value }) }) }),
+      conLogo && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Campo, { rotulo: "Letra", nota: deFicha ? "En los archivos de Word y PowerPoint." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("select", { value: letraDe(aspecto), onChange: (x2) => cambiar3({ letra: x2.target.value === LETRAS2[0] ? void 0 : x2.target.value }), children: LETRAS2.map((l) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("option", { children: l }, l)) }) }),
       conLogo && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "logo-informe", children: [
         aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("img", { src: urlDeLogo(aspecto), alt: "Logo de la organización" }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { ref: entrada, type: "file", accept: "image/*", hidden: true, "aria-label": "Archivo del logo", onChange: (x2) => {

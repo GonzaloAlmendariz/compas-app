@@ -7,7 +7,7 @@ import { redondear } from "../dominio/util.js";
 import { loQueFalta } from "../dominio/medicion/indicador.js";
 import { enLista, MEDICIONES } from "../dominio/medicion/estandar.js";
 import { TEXTOS, intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
-import { logoEn, temaDe } from "./aspecto.js";
+import { logoEn, temaCompleto } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
 const W = `${NS}/wordprocessingml/2006/main`;
@@ -291,5 +291,5 @@ export function documento(m, cuerpo, graficos, portada) {
   partes["word/_rels/document.xml.rels"] = relaciones([["rId1", "styles", "styles.xml"], ["rId2", "numbering", "numbering.xml"], ["rId3", "footer", "footer1.xml"], ...(m.aspecto.logo ? [["rIdLogo", "image", "media/logo.png"]] : []), ...graficos.map((_, i) => [`rIdG${i + 1}`, "chart", `charts/chart${i + 1}.xml`])]);
   if (m.aspecto.logo) partes["word/media/logo.png"] = logoEn(m.aspecto, 1, 1).bytes;
   ponerGraficos("word", graficos, partes, tipos);
-  return paquete(partes, tipos, temaDe(m.aspecto));
+  return paquete(partes, tipos, temaCompleto(m.aspecto));
 }

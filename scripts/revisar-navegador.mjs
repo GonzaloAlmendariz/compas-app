@@ -69,7 +69,7 @@ const TODAS = [
   "#entregas-informes >> .plegable summary:has-text('Preguntas de evaluación') >> text=Añadir pregunta",
   "#entregas-informes >> .plegable summary:has-text('Valores de referencia') >> text=Añadir valor",
   "#entregas-informes >> .plegable summary:has-text('Tabla de recomendaciones') >> text=Añadir recomendación",
-  "#entregas-informes >> text=Partes incluidas >> text=Indicadores incluidos >> text=Todos los informes >> .plegable summary:has-text('Color y logo')",
+  "#entregas-informes >> text=Partes incluidas >> text=Indicadores incluidos >> text=Todos los informes >> .plegable summary:has-text('Color, logo y letra')",
   "#entregas-informes >> text=Fichas",
   "#entregas-informes >> text=Avance",
   "#entregas-informes >> text=Plan >> .matriz summary",

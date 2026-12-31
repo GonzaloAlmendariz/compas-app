@@ -135,6 +135,8 @@ SPSS y Stata (`datos/estadisticos.js`): se leen `.sav`, `.zsav` y `.dta` desde S
 
 Base para SPSS (`dominio/medicion/base-estadistica.js`, `datos/sav.js`): Entregas descarga un `.sav` con una fila por registro contado, sin los repetidos apartados. Las respuestas van como números con su etiqueta, una pregunta de varias respuestas ocupa una variable por opción, y cada indicador tiene su variable, con la que el promedio en SPSS da la misma cifra que Compás. Lo que falta, está por revisar o no corresponde queda vacío, sin distinguirlo: el expediente en Excel sí lo distingue. Un texto se corta a 255 bytes. Se comprobó leyéndolo con pyreadstat (ReadStat), no con SPSS ni Stata. La evaluación con ficha tiene la suya (`dominio/base-ficha.js`), con la respuesta y los puntos de cada criterio y sin nombres.
 
+Letra (`datos/aspecto.js`): Arial, Calibri, Cambria, Georgia o Times New Roman en el Word, la presentación y sus gráficos. Son las que ya traen Word y PowerPoint. La página de resultados usa la letra del equipo que la abre.
+
 Portada (`dominio/medicion/portada.js`): versión preliminar o final, entregable, quién lo elaboró y para quién. Todo es opcional. Una versión preliminar se indica también al pie de cada página del Word y de cada lámina. Los informes de la ficha tienen la suya.
 
 Datos por pregunta (`dominio/medicion/completitud.js`): cuántos registros tienen dato en cada pregunta, entre aquellos a los que correspondía, sin los repetidos. Va en un anexo del informe, que se puede quitar, y en el informe de avance, que separa lo que está por revisar de lo que ya se dio por perdido. La app no dice qué porcentaje es suficiente.
