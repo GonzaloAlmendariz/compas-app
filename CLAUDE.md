@@ -4,7 +4,7 @@ Escrito el 30 dic 2026. Reemplaza a `PROMPT.md` y a `PROPUESTA.md`, que quedan c
 
 ## Qué es Compás
 
-Compás ayuda a las instituciones a organizar cómo registran su información, para que lo que llega de muchas personas y en distintos formatos se relacione y dé resultados claros y al día. Es una app para definir una medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Sirve para seguir una meta, conocer el perfil de un grupo, hacer una encuesta de satisfacción, una línea base o una evaluación con ficha.
+Compás ayuda a las instituciones a organizar cómo registran su información, para que lo que llega de muchas personas y en distintos formatos se relacione y dé resultados claros y al día. Es una app para definir una medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Sirve para seguir una meta, conocer el perfil de un grupo, hacer una encuesta de satisfacción, una línea base o una evaluación con ficha. Son ejemplos: cada persona define sus variables y sus cálculos, y la meta es opcional.
 
 1. Se definen los indicadores: qué se quiere saber, con qué regla y, si corresponde, hasta qué meta.
 2. De esa definición sale el formulario de Kobo, con sus validaciones y cálculos.
@@ -39,6 +39,7 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 
 - El nombre es "Compás".
 - El propósito es ayudar a las instituciones a organizar cómo registran su información (D1, 31 dic 2026). La frase del inicio de este archivo es la vigente. El centro es sistematizar la entrada de información. Seguir indicadores hacia una meta, mes a mes, es un uso entre varios, junto con la demografía de un grupo o una encuesta de satisfacción (D8). La línea base queda como un uso más.
+- Los usos que se nombran son ejemplos, no modos ni presets, "porque el usuario define sus cálculos y sus variables" (31 dic 2026). Ninguna pantalla debe limitar a esos usos ni exigir una meta.
 - El problema de origen es sobre todo una misma plantilla mal llenada por muchas personas. Los formatos distintos son el segundo problema.
 - "Al día" puede ser hasta la última actualización, con un botón, mientras todo sea local.
 - Compás parte del indicador, y Kobo es la forma común de registrar. Evaluar con ficha es un caso, no el propósito.
@@ -65,7 +66,6 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 No presentes nada de esta lista como aprobado.
 
 - Dos aportes más, sugeridos por la investigación: la reconstrucción de la línea base y el expediente verificable.
-- Los cuatro tipos de resultado que se eligen al empezar: avance hacia una meta, perfil de un grupo, encuesta de opinión y calificación con ficha.
 - El precio (P9), sin evidencia todavía.
 - El recorrido: Estándar, Fuentes, Revisión, Base, Resultados y Entregas, con Inicio y Panorama (D4).
 - El efecto del propósito nuevo en una decisión aprobada, que sigue vigente hasta que Gonzalo la cambie:
