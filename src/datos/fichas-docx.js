@@ -3,6 +3,7 @@ import { barrasDeFicha } from "../dominio/medicion/fichas.js";
 import { intervaloEnTexto } from "../dominio/medicion/informe.js";
 import { idDesde, redondear } from "../dominio/util.js";
 import { fecha } from "../textos/formatos.js";
+import { POCOS } from "../dominio/medicion/informe-panorama.js";
 import { ANCHO, documento, h1, h2, lienzo, logo, nuevaPagina, p, r, tabla } from "./docx.js";
 import { COLOR as C, graficoBarras } from "./ooxml.js";
 
@@ -14,10 +15,12 @@ const EN_FILA = 5; // indicadores que caben como columnas
 /** Tabla de una ficha. La primera fila es la cabecera. */
 export const filasDeFicha = (F, x) => [["Indicador", ...F.mediciones, ...(F.dos ? ["Cambio"] : []), `Total${F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : ""}`, "Diferencia con el total", "Meta"],
   ...x.filas.map((f) => [nombreDe(f.m), ...f.valores.map((v) => conError(f.m, v)), ...(F.dos ? [f.cambio === null ? (f.valores.every(Boolean) ? "No comparable" : "Sin dato") : signo(f.cambio)] : []), conError(f.m, f.total), f.diferencia === null ? "Sin dato" : signo(f.diferencia), f.m.metaTexto + (f.meta ? `\n${f.meta}` : "")])];
+const pocos = (v) => Boolean(v) && v.conDato < POCOS;
+export const notaComparativo = (F) => (F.fichas.some((x) => x.filas.some((f) => pocos(f.valores.at(-1)))) ? `Con un asterisco, cifras con menos de ${POCOS} casos con dato.` : "");
 /** Una fila por categoría y una columna por indicador, en la última medición. Con más de cinco indicadores salen varias tablas. */
 export function comparativo(F) {
   const n = Math.ceil(F.indicadores.length / EN_FILA), de = Math.ceil(F.indicadores.length / n);
-  return Array.from({ length: n }, (_, k) => { const van = (l) => l.slice(k * de, (k + 1) * de); return [[F.cruce, ...van(F.indicadores).map(nombreDe)], ...F.fichas.map((x) => [x.nombre, ...van(x.filas).map((f) => par(f.m, f.valores.at(-1)))]), ["Total del estudio", ...van(F.fichas[0].filas).map((f) => par(f.m, f.total))]]; });
+  return Array.from({ length: n }, (_, k) => { const van = (l) => l.slice(k * de, (k + 1) * de); return [[F.cruce, ...van(F.indicadores).map(nombreDe)], ...F.fichas.map((x) => [x.nombre, ...van(x.filas).map((f) => { const v = f.valores.at(-1); return pocos(v) ? par(f.m, v).replace("\n", " *\n") : par(f.m, v); })]), ["Total del estudio", ...van(F.fichas[0].filas).map((f) => par(f.m, f.total))]]; });
 }
 export const NOTA_FICHA = (F) => `La diferencia es la cifra de la ficha menos la del total del estudio${F.dos ? `, en la medición de ${F.mediciones.at(-1).toLowerCase()}` : ""}. En porcentajes va en puntos porcentuales. La meta se fijó para el total.${F.muestreo ? ` La tercera línea de cada cifra es su intervalo. ${F.muestreo.cifras}` : ""}`;
 export const altoDeBarras = (b) => 1.2 + b.filas.length * 1.4;
@@ -35,7 +38,7 @@ const cabeza = (F, hoy, titulo) => [logo(F, 4.5, 1.3, 160), p(r(F.tipo, { c: C.m
 /** Todas las categorías: una tabla que las compara y una hoja para cada una. @param F objeto de fichas() @returns Uint8Array */
 export function escribirFichas(F, hoy) {
   const { graficos, grafico } = lienzo();
-  const cuerpo = [...cabeza(F, hoy, F.estudio), h1(`Cifras por ${F.cruce.toLowerCase()}${F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : ""}`), ...comparativo(F).flatMap((t, i) => [...(i ? [p("", { despues: 60 })] : []), tabla(anchos(t[0].length - 1, 2200), t, { cabeza: 1 })]),
+  const cuerpo = [...cabeza(F, hoy, F.estudio), h1(`Cifras por ${F.cruce.toLowerCase()}${F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : ""}`), ...comparativo(F).flatMap((t, i) => [...(i ? [p("", { despues: 60 })] : []), tabla(anchos(t[0].length - 1, 2200), t, { cabeza: 1 })]), ...(notaComparativo(F) ? [p(r(notaComparativo(F), { c: C.tinta2, s: 9 }), { antes: 120 })] : []),
     ...F.fichas.map((x) => hoja(F, x, grafico, nuevaPagina(x.nombre)))].join("");
   return documento(F, cuerpo, graficos, false);
 }

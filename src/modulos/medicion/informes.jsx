@@ -9,7 +9,7 @@ import { escribirPresentacion } from "../../datos/pptx.js";
 import { pintar, temaDe } from "../../datos/aspecto.js";
 import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
-import { CON_CITAS, citasDe, conTextos, mismasCifras, enTablas, PARTES, partesDe, partesFuera, cambiosDesdeInforme, faltanTextos, incluidos, informe, personalesEnTextos, registrarInforme, TEXTOS, USA } from "../../dominio/medicion/informe.js";
+import { CON_CITAS, citasDe, conTextos, mismasCifras, enTablas, soloEnTabla, PARTES, partesDe, partesFuera, cambiosDesdeInforme, faltanTextos, incluidos, informe, personalesEnTextos, registrarInforme, TEXTOS, USA } from "../../dominio/medicion/informe.js";
 import { buscador } from "../../dominio/medicion/personales.js";
 import { enLista, nombreIndicador } from "../../dominio/medicion/estandar.js";
 import { crucesDe, medicionesConDatos } from "../../dominio/medicion/indicador.js";
@@ -107,7 +107,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
           <ul className="informes__estado">{ids.map((id) => { const x = e.informe?.[id], cambios = x ? cambiosDesdeInforme(e, id) : []; return <li key={id}><span>{ARCHIVOS[id].nombre}</span>{x ? <Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /> : <span className="apagado">Sin descargar</span>}</li>; })}</ul>
           <Boton icono={FolderDown} onClick={todos}>Descargar los {ids.length} en un .zip</Boton></section>
         {posibles.length > 1 && <section className="bloque"><fieldset className="casillas"><legend>Indicadores incluidos</legend>{posibles.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={van.includes(i.id)} disabled={van.length === 1 && van[0] === i.id} title={van.length === 1 && van[0] === i.id ? "El informe necesita al menos un indicador" : undefined} onChange={(x) => incluir(i.id, x.target.checked)} />{nombreIndicador(i)}</label>)}</fieldset></section>}
-        {partes.length > 0 && <section className="bloque"><fieldset className="casillas"><legend>Partes incluidas</legend>{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}{archivo === "presentacion" && enTablas(m) && <p className="apagado">Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador.</p>}</fieldset></section>}
+        {partes.length > 0 && <section className="bloque"><fieldset className="casillas"><legend>Partes incluidas</legend>{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}{archivo === "presentacion" && enTablas(m) && <p className="apagado">Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador.</p>}{archivo === "presentacion" && !enTablas(m) && m.indicadores[0].cruces.some((c) => soloEnTabla(m, c)) && <p className="apagado">Un cruce con más de 12 categorías va solo en la tabla que reúne los indicadores. El informe en Word lo muestra completo.</p>}</fieldset></section>}
         {["word", "seguimiento"].includes(archivo) && <Muestra estudio={e} />}
         <section className="bloque informes__textos">
           <div className="bloque__titulo"><h2>Textos del equipo</h2></div>

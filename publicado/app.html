@@ -23053,7 +23053,7 @@ ${m.base(v)}`;
     return { grupos: grupos.map((nombre, k) => ({ nombre, n: de2[k].length })), filas: rasgos(e3).map(({ valor: valor2, ...x2 }) => {
       const celdas = de2.map((l) => resumen(l.map(valor2).filter((y) => y !== null), x2.pct)), [a, b] = celdas, hay = celdas.length === 2 && a.n && b.n, raiz = hay && a.varianza !== null && b.varianza !== null ? Math.sqrt((a.varianza + b.varianza) / 2) : 0;
       return { ...x2, celdas, diferencia: hay ? a.cifra - b.cifra : null, estandarizada: raiz ? (a.cifra - b.cifra) / (x2.pct ? 100 : 1) / raiz : null };
-    }).filter((x2) => x2.celdas.some((c) => c.n)) };
+    }).filter((x2) => x2.celdas.some((c) => x2.categoria ? c.cifra : c.n)) };
   }
   function perdidos(e3, orden, a, b) {
     const x2 = validos(orden, a), y = new Set(validos(orden, b).map((r2) => r2.codigo)), fila = (nombre, l) => {
@@ -23725,6 +23725,7 @@ ${m.base(v)}`;
   var CON_PARTES = { word: PARTES.map((p2) => p2.id), impreso: PARTES.map((p2) => p2.id), presentacion: ["panorama", "respuestas", "cruces", "mismos", "grupos"], lectura: ["panorama", "respuestas", "cruces", "notas"] };
   var MUCHOS = 4;
   var enTablas = (M) => M.indicadores.length > MUCHOS && M.panorama.length > 0;
+  var soloEnTabla = (M, c) => enTablas(M) || c.filas.length > 12 && M.panorama.some((p2) => p2.cruce === c.nombre);
   var partesDe3 = (M, archivo, fuera2 = []) => PARTES.filter((p2) => (CON_PARTES[archivo] ?? []).includes(p2.id) && p2.hay(M) && (archivo !== "presentacion" || !M.varias || p2.id === "panorama" || p2.id === "cruces" && (!enTablas(M) || fuera2.includes("panorama"))));
   var partesFuera = (e3, archivo) => (e3.informe?.fuera ?? []).filter((id) => (CON_PARTES[archivo] ?? []).includes(id));
   var n1 = (n3, uno2, varios) => `${n3} ${n3 === 1 ? uno2 : varios}`;
@@ -27376,7 +27377,7 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
       l.texto(440, 612, 784, 50, [[[`Base: ${m.mediciones.map((x2) => `${x2.nombre.toLowerCase()}, ${x2.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`, 14, COLOR.tinta2]]]);
       pie(l, 440, baseTexto);
     }
-    const cruces2 = enTablas(M) ? [] : m.cruces;
+    const cruces2 = m.cruces.filter((c) => !soloEnTabla(M, c));
     for (const c of cruces2) for (const x2 of enPartes(c, enBarras(c) ? 8 : MAX)) {
       const largo = enBarras(c);
       conPanel(
@@ -28191,9 +28192,9 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
         return { indicador: m.indicador, m, valores: valores2, total, cambio: valores2.length > 1 && m.cambio !== null && valores2[0] && u ? u.cifra - valores2[0].cifra : null, diferencia: u && total ? u.cifra - total.cifra : null, meta: u ? frenteAMeta(m, u) : "" };
       });
       const vistos = filas2.flatMap((x2) => x2.valores.map((v, k) => [x2, v, extremos2[k].nombre])).filter(([, v]) => v), n16 = (n3) => `${n3} ${n3 === 1 ? M.uno : M.varios}`;
-      const pocos = vistos.filter(([, v]) => v.conDato < POCOS3);
+      const pocos2 = vistos.filter(([, v]) => v.conDato < POCOS3);
       const limites2 = [
-        ...pocos.length ? [`${pocos.length === vistos.length ? "Todas las cifras salen" : pocos.length === 1 ? "1 cifra sale" : `${pocos.length} cifras salen`} de menos de ${POCOS3} ${M.varios} con dato. Un solo caso las cambia mucho.`.replace(/^(1 cifra.*)las cambia/, "$1la cambia")] : [],
+        ...pocos2.length ? [`${pocos2.length === vistos.length ? "Todas las cifras salen" : pocos2.length === 1 ? "1 cifra sale" : `${pocos2.length} cifras salen`} de menos de ${POCOS3} ${M.varios} con dato. Un solo caso las cambia mucho.`.replace(/^(1 cifra.*)las cambia/, "$1la cambia")] : [],
         ...vistos.filter(([, v]) => v.pendientes).map(([x2, v, q]) => `${q}, ${x2.indicador}: ${n16(v.pendientes)} por revisar o sin dato. ${v.minimo === null || v.maximo === null ? "No se puede acotar la cifra" : `La cifra quedaría entre ${x2.m.pc(v.minimo)} y ${x2.m.pc(v.maximo)}`}.`)
       ];
       return { nombre, filas: filas2, limites: limites2 };
@@ -28219,11 +28220,16 @@ ${m.unidad}` : "");
     ...x2.filas.map((f) => [nombreDe2(f.m), ...f.valores.map((v) => conError(f.m, v)), ...F.dos ? [f.cambio === null ? f.valores.every(Boolean) ? "No comparable" : "Sin dato" : signo6(f.cambio)] : [], conError(f.m, f.total), f.diferencia === null ? "Sin dato" : signo6(f.diferencia), f.m.metaTexto + (f.meta ? `
 ${f.meta}` : "")])
   ];
+  var pocos = (v) => Boolean(v) && v.conDato < POCOS;
+  var notaComparativo = (F) => F.fichas.some((x2) => x2.filas.some((f) => pocos(f.valores.at(-1)))) ? `Con un asterisco, cifras con menos de ${POCOS} casos con dato.` : "";
   function comparativo(F) {
     const n3 = Math.ceil(F.indicadores.length / EN_FILA2), de2 = Math.ceil(F.indicadores.length / n3);
     return Array.from({ length: n3 }, (_, k) => {
       const van = (l) => l.slice(k * de2, (k + 1) * de2);
-      return [[F.cruce, ...van(F.indicadores).map(nombreDe2)], ...F.fichas.map((x2) => [x2.nombre, ...van(x2.filas).map((f) => par(f.m, f.valores.at(-1)))]), ["Total del estudio", ...van(F.fichas[0].filas).map((f) => par(f.m, f.total))]];
+      return [[F.cruce, ...van(F.indicadores).map(nombreDe2)], ...F.fichas.map((x2) => [x2.nombre, ...van(x2.filas).map((f) => {
+        const v = f.valores.at(-1);
+        return pocos(v) ? par(f.m, v).replace("\n", " *\n") : par(f.m, v);
+      })]), ["Total del estudio", ...van(F.fichas[0].filas).map((f) => par(f.m, f.total))]];
     });
   }
   var NOTA_FICHA = (F) => `La diferencia es la cifra de la ficha menos la del total del estudio${F.dos ? `, en la medición de ${F.mediciones.at(-1).toLowerCase()}` : ""}. En porcentajes va en puntos porcentuales. La meta se fijó para el total.${F.muestreo ? ` La tercera línea de cada cifra es su intervalo. ${F.muestreo.cifras}` : ""}`;
@@ -28250,6 +28256,7 @@ ${f.meta}` : "")])
       ...cabeza2(F, hoy, F.estudio),
       h1(`Cifras por ${F.cruce.toLowerCase()}${F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : ""}`),
       ...comparativo(F).flatMap((t, i2) => [...i2 ? [p("", { despues: 60 })] : [], tabla2(anchos(t[0].length - 1, 2200), t, { cabeza: 1 })]),
+      ...notaComparativo(F) ? [p(r(notaComparativo(F), { c: COLOR.tinta2, s: 9 }), { antes: 120 })] : [],
       ...F.fichas.map((x2) => hoja(F, x2, grafico, nuevaPagina(x2.nombre)))
     ].join("");
     return documento2(F, cuerpo2, graficos, false);
@@ -28401,7 +28408,8 @@ ${f.meta}` : "")])
           F.cruce.toLowerCase(),
           fin
         ] }),
-        comparativo(F).map((t, i2) => /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Tabla, { filas: t }, i2))
+        comparativo(F).map((t, i2) => /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Tabla, { filas: t }, i2)),
+        notaComparativo(F) && /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("p", { className: "nota", children: notaComparativo(F) })
       ] }),
       F.fichas.map((x2) => {
         const b = barrasDeFicha(x2);
@@ -29109,7 +29117,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
             /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("input", { type: "checkbox", checked: !fuera2.includes(p2.id), onChange: (x2) => poner4(p2.id, x2.target.checked) }),
             p2.nombre
           ] }, p2.id)),
-          archivo === "presentacion" && enTablas(m) && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "apagado", children: "Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador." })
+          archivo === "presentacion" && enTablas(m) && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "apagado", children: "Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador." }),
+          archivo === "presentacion" && !enTablas(m) && m.indicadores[0].cruces.some((c) => soloEnTabla(m, c)) && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "apagado", children: "Un cruce con más de 12 categorías va solo en la tabla que reúne los indicadores. El informe en Word lo muestra completo." })
         ] }) }),
         ["word", "seguimiento"].includes(archivo) && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Muestra, { estudio: e3 }),
         /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("section", { className: "bloque informes__textos", children: [
@@ -33232,7 +33241,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
     const alOrdenar = (campo) => ordenar4(por2?.campo !== campo ? { campo, sentido: -1 } : por2.sentido < 0 ? { campo, sentido: 1 } : null);
     const texto5 = (x2, w) => x2?.valor == null ? /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { className: "apagado", children: x2?.motivo ?? "Sin dato" }) : /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("b", { children: cambio3 ? `${signo7(x2.valor)}${esPct(w.indicador) ? " puntos" : ""}` : conUnidad(w, w.indicador, x2.valor) });
     const base = (x2, w) => !x2?.c || x2.valor == null ? "" : cambio3 ? `${cifraEnTexto(w.indicador, x2.antes.cifra)} a ${cifraEnTexto(w.indicador, x2.c.cifra)}` : w.indicador.tipo === "porcentaje" ? `${x2.c.si} de ${x2.c.conDato}` : contar2(x2.c.conDato, e3.uno, e3.varios);
-    const pocos = M.filas.some((f) => f.celdas.some((x2) => x2?.valor != null && x2.pocos)), tonos3 = M.filas.some((f) => f.celdas.some((x2) => x2?.tono != null));
+    const pocos2 = M.filas.some((f) => f.celdas.some((x2) => x2?.valor != null && x2.pocos)), tonos3 = M.filas.some((f) => f.celdas.some((x2) => x2?.tono != null));
     return /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("div", { className: "vista", children: [
       /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(Encabezado, { titulo: "Resultados", detalle: e3.nombre, children: /* @__PURE__ */ (0, import_jsx_runtime53.jsx)(Segmentado, { rotulo: "Resultados", opciones: partes3, valor: PANORAMA, alElegir: (x2) => ir("indicador", x2) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("section", { className: "bloque", "aria-label": "Panorama", children: [
@@ -33287,7 +33296,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
           /* @__PURE__ */ (0, import_jsx_runtime53.jsx)("span", { children: cambio3 ? "Mayor" : "Más alta" })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime53.jsxs)("p", { className: "apagado", children: [
-          pocos ? `"Pocos casos": menos de ${POCOS4} con dato. No entran en la escala. ` : "",
+          pocos2 ? `"Pocos casos": menos de ${POCOS4} con dato. No entran en la escala. ` : "",
           "La meta es del total. Las diferencias entre categorías no llevan prueba de significancia."
         ] })
       ] })

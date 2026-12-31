@@ -43,6 +43,8 @@ const CON_PARTES = { word: PARTES.map((p) => p.id), impreso: PARTES.map((p) => p
 const MUCHOS = 4;
 /** Con más de cuatro indicadores, la presentación da los cruces en las tablas del panorama. Una lámina por cruce e indicador serían decenas. */
 export const enTablas = (M) => M.indicadores.length > MUCHOS && M.panorama.length > 0;
+/** Un cruce con más de 12 categorías llenaría varias láminas por indicador. Si ya tiene su tabla con todos los indicadores, la presentación usa solo esa. */
+export const soloEnTabla = (M, c) => enTablas(M) || (c.filas.length > 12 && M.panorama.some((p) => p.cruce === c.nombre));
 /** Partes que el equipo puede quitar de un archivo. M: el informe completo. Con varios indicadores, la presentación lleva los cruces y el panorama. */
 export const partesDe = (M, archivo, fuera = []) => PARTES.filter((p) => (CON_PARTES[archivo] ?? []).includes(p.id) && p.hay(M) && (archivo !== "presentacion" || !M.varias || p.id === "panorama" || (p.id === "cruces" && (!enTablas(M) || fuera.includes("panorama")))));
 export const partesFuera = (e, archivo) => (e.informe?.fuera ?? []).filter((id) => (CON_PARTES[archivo] ?? []).includes(id));

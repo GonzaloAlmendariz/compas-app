@@ -54,7 +54,7 @@ Reglas del informe (`dominio/medicion/informe.js`):
 8. La versión para imprimir lleva el mismo contenido que el Word. El navegador la guarda como PDF.
 7. El anexo del Word muestra las 10 decisiones que más mueven la cifra y la que habría con otra respuesta.
 8. Las oraciones con cifras salen de una plantilla fija. El resto lo escribe el equipo. Un archivo recuerda con qué datos y textos se hizo, y pasa a "Desactualizado" si cambian.
-9. Con dos o más indicadores, una tabla por cruce los reúne en la última medición (`dominio/medicion/informe-panorama.js`), con las mismas cifras de cada página. El tono separa en tres partes la distancia entre la categoría más baja y la más alta de cada indicador. No lo llevan las categorías con menos de 5 casos ni los indicadores con menos de tres categorías comparables. Con más de cuatro indicadores, la presentación usa estas tablas en lugar de una lámina por cruce e indicador.
+9. Con dos o más indicadores, una tabla por cruce los reúne en la última medición (`dominio/medicion/informe-panorama.js`), con las mismas cifras de cada página. El tono separa en tres partes la distancia entre la categoría más baja y la más alta de cada indicador. No lo llevan las categorías con menos de 5 casos ni los indicadores con menos de tres categorías comparables. Con más de cuatro indicadores, o en un cruce con más de 12 categorías, la presentación usa estas tablas en lugar de una lámina por cruce e indicador.
 
 Reglas del formulario (`dominio/medicion/xlsform.js`):
 

@@ -12,7 +12,7 @@ import { tablasDePanorama } from "../src/datos/panorama.js";
 import { panorama } from "../src/dominio/medicion/informe-panorama.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
-import { conTextos, mismasCifras, partesDe, partesFuera, avanceMeta, cambiosDesdeInforme, faltanTextos, informe, personalesEnTextos, registrarInforme } from "../src/dominio/medicion/informe.js";
+import { conTextos, mismasCifras, partesDe, partesFuera, avanceMeta, cambiosDesdeInforme, faltanTextos, informe, personalesEnTextos, registrarInforme, soloEnTabla } from "../src/dominio/medicion/informe.js";
 import { conIndicador as verIndicador } from "../src/dominio/medicion/estandar.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
@@ -309,4 +309,9 @@ test("índice del Word: un enlace por título, cada uno con su destino y sin nú
   const enlaces = [...x.matchAll(/<w:hyperlink w:anchor="([^"]+)".*?<\/w:hyperlink>/g)], titulos = [...x.matchAll(/<w:p><w:pPr><w:pStyle w:val="Ttulo1"\/>.*?<\/w:p>/g)].map(([t]) => [t.match(/w:name="([^"]+)"/)[1], t.replace(/<[^>]+>/g, "")]);
   assert.ok(titulos.length > 5); assert.deepEqual(enlaces.map((m) => [m[1], m[0].replace(/<[^>]+>/g, "")]), titulos); assert.equal(titulos[0][1], "Resumen ejecutivo"); assert.equal(new Set(titulos.map(([id]) => id)).size, titulos.length);
   assert.equal(x.match(/fldCharType="begin"/g).length, x.match(/fldCharType="end"/g).length); assert.doesNotMatch(x, /<!--/); assert.match(x, /TOC \\o "1-1" \\h/);
+});
+
+test("presentación: un cruce con más de 12 categorías va solo en su tabla", () => {
+  const f = (n) => ({ nombre: "Zona", filas: Array(n).fill(0) }), M = { indicadores: [1, 2], panorama: [{ cruce: "Zona" }] };
+  assert.deepEqual([soloEnTabla(M, f(12)), soloEnTabla(M, f(13)), soloEnTabla({ ...M, panorama: [] }, f(13)), soloEnTabla({ ...M, indicadores: [1, 2, 3, 4, 5] }, f(3))], [false, true, false, true]);
 });
