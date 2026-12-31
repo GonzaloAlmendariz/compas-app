@@ -63,22 +63,24 @@ function leerCalculo(t) {
   return m && { a: m[1], op: OPERA[m[2]], b: m[3], avisos: [...(cero ? ["El archivo ponía cero si no se podía calcular. Aquí queda sin dato"] : []), ...(/\bround\s*\(/i.test(t) ? ["El archivo redondeaba el resultado. Aquí se usa completo"] : [])] };
 }
 
-/** Cuántas respuestas cuenta un divisor como "(if(${x} != '', 1, 0) + if(${y} != '', 1, 0))". 0 si es otra cosa: "(${x} + ${y})" es una cantidad. */
-const cuentaRespuestas = (t) => { const l = separar(pelar(t), "+"); return l.length > 1 && l.every((x) => { const p = partesDeSi(x); return pelar(x) === "1" || p && [p[1], p[2]].map((y) => pelar(y).replace(/['"]/g, "")).sort().join() === "0,1"; }) ? l.length : 0; };
+/** "0.4 * ${x}" o "${x} * 0.4": [lo que pesa, el peso]. Sin un número delante o detrás, pesa 1. */
+const conPeso = (t) => { const p = separar(pelar(t), "*"), k = p.length === 2 ? p.findIndex((x) => NUM.test(x) && Number(x) > 0) : -1; return k < 0 ? [t, 1] : [p[1 - k], Number(p[k])]; };
+/** Cuánto pesan las respuestas que cuenta un divisor como "(if(${x} != '', 1, 0) + if(${y} != '', 1, 0))". null si es otra cosa: "(${x} + ${y})" es una cantidad. */
+const cuentaRespuestas = (t) => { const l = separar(pelar(t), "+"); const w = l.map((x) => { const p = partesDeSi(x), n = p ? [p[1], p[2]].map((y) => pelar(y).replace(/['"]/g, "")) : [pelar(x), "0"]; return n.every((y) => NUM.test(y)) && n.map(Number).includes(0) ? Math.max(...n.map(Number)) : null; }); return l.length > 1 && w.every((x) => x > 0) ? w.reduce((s, x) => s + x, 0) : null; };
 /** La suma o el promedio de varios números o de los puntos de varias respuestas. Cada uno como "${x}", "coalesce(${x}, 0)", "if(${x} = '', 0, ${x})", "if(no correspondía, 0, ${x})" o sus puntos. */
 function leerTotal(t) {
-  const si = partesDeSi(sinAdornos(t)), dentro = pelar(si && /^(''|"")$/.test(pelar(si[2])) ? si[1] : t), entre = /^(\(.*\))\s*div\s*(\d+|\(.*\))$/s.exec(dentro), puntos = new Map(); let blancos = false, salta = false;
+  const si = partesDeSi(sinAdornos(t)), dentro = pelar(si && /^(''|"")$/.test(pelar(si[2])) ? si[1] : t), entre = /^(\(.*\))\s*div\s*(\d+(?:\.\d+)?|\(.*\))$/s.exec(dentro), puntos = new Map(), pesos = new Map(); let blancos = false, salta = false;
   const cuantos = entre && (NUM.test(entre[2]) ? Number(entre[2]) : cuentaRespuestas(entre[2])), cuerpo = entre && pelar(entre[1]) !== entre[1] ? pelar(entre[1]) : dentro; if (entre && cuerpo === dentro) return null;
-  const directo = (y) => { const solo = UNA.exec(y); if (solo) return solo[1]; const p = leerPuntos(y); if (!p) return null; puntos.set(p.n, p); return p.n; };
-  const suman = separar(cuerpo, "+").map((x) => {
-    const y = sinAdornos(x), d = directo(y); if (d) return d;
-    const c = new RegExp(`^coalesce\\(\\s*${V}\\s*,\\s*'?0'?\\s*\\)$`, "i").exec(y); if (c) { blancos = true; return c[1]; }
+  const directo = (t) => { const [y0, w] = conPeso(t), y = sinAdornos(y0), solo = UNA.exec(y), p = !solo && leerPuntos(y), n = solo ? solo[1] : p ? p.n : null; if (n && p) puntos.set(n, p); if (n && w !== 1) pesos.set(n, w); return n; };
+  const suman = separar(cuerpo, "+").map((x0) => {
+    const d0 = directo(x0); if (d0) return d0; const [x, w] = conPeso(x0), y = sinAdornos(x), pesa = (n) => { if (n && w !== 1) pesos.set(n, w); return n; };
+    const c = new RegExp(`^coalesce\\(\\s*${V}\\s*,\\s*'?0'?\\s*\\)$`, "i").exec(y); if (c) { blancos = true; return pesa(c[1]); }
     const p = partesDeSi(y); if (!p) return null; const [cero, otro] = [p[1], p[2]].map(pelar), n = directo(cero === "0" ? otro : otro === "0" ? cero : ""); if (!n) return null;
     if (new RegExp(`^${V}\\s*!?=\\s*(''|"")$`).test(pelar(p[0]))) blancos = true; else if (cero === "0" && si) salta = true; else return null;
-    return n;
+    return pesa(n);
   });
-  if (suman.includes(null) || suman.length < 2 || new Set(suman).size < suman.length || (entre && cuantos !== suman.length)) return null;
-  return { suman, puntos, media: Boolean(entre), sola: suman.length < 3 && !salta && !blancos && !entre, avisos: blancos ? ["El archivo contaba una respuesta en blanco como cero. Aquí, si falta una, no hay total"] : [] };
+  if (suman.includes(null) || suman.length < 2 || new Set(suman).size < suman.length || (entre && !(Math.abs(cuantos - suman.reduce((s, n) => s + (pesos.get(n) ?? 1), 0)) < 1e-6))) return null;
+  return { suman, puntos, pesos, media: Boolean(entre), sola: !pesos.size && suman.length < 3 && !salta && !blancos && !entre, avisos: blancos ? ["El archivo contaba una respuesta en blanco como cero. Aquí, si falta una, no hay total"] : [] };
 }
 /** Pone a cada opción los puntos que le da el archivo, o su código si se sumaba el código. false si no se puede o si otro cálculo le dio otros. */
 function ponerPuntos(partes, total, nombres) {
@@ -236,7 +238,7 @@ export function leerXlsform(hojas) {
       const { idiomas: _, ...sin } = comun, conteo = leerConteo(f.calculation ?? "", (n) => porNombre.get(n));
       if (conteo) { v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "cuenta", cuentan: conteo.cuentan, unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...conteo.avisos] }); continue; }
       const total = leerTotal(f.calculation ?? ""), partes = total?.suman.map((n) => porNombre.get(n));
-      if (total && !(total.sola && partes.every(esNumero)) && ponerPuntos(partes, total, total.suman)) { v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "total", suman: partes.map((x) => x.id), ...(total.media && { media: true }), unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...total.avisos] }); continue; }
+      if (total && !(total.sola && partes.every(esNumero)) && ponerPuntos(partes, total, total.suman)) { v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", op: "total", suman: partes.map((x) => x.id), ...(total.media && { media: true }), ...(total.pesos.size && { pesos: Object.fromEntries(partes.flatMap((x, k) => (total.pesos.has(total.suman[k]) ? [[x.id, total.pesos.get(total.suman[k])]] : []))) }), unidad: "" }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [...avisos, ...total.avisos] }); continue; }
       const c = leerCalculo(f.calculation ?? ""), a = c && porNombre.get(c.a), fijo = typeof c?.b === "number", b = c && !fijo && porNombre.get(c.b);
       if (!esNumero(a) || !(fijo ? c.b || c.op !== "div" : esNumero(b))) { calculos.set(f.name, f); continue; }
       avisos.push(...c.avisos); v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: fijo ? c.b : b.id, unidad: "" };

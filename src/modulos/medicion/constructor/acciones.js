@@ -6,7 +6,7 @@ import { clave } from "../../../dominio/util.js";
 import { useCallback, useState } from "react";
 import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
 import { cambiarInterior, nombrarPregunta, nombreRepeticion, preguntaNueva, repeticionDe, repeticionNueva, repeticionesDe, resumenesDe } from "../../../dominio/medicion/repeticiones.js";
-import { bloqueada, cambiarOpcion, conOpciones, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, sumables, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { bloqueada, cambiarOpcion, conOpciones, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, soloPesos, sumables, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { conModelo } from "../../../dominio/medicion/modelos.js";
 import { idDesde } from "../../../dominio/util.js";
@@ -69,7 +69,7 @@ export function useAcciones(e, elegir) {
       const o = variableDe(e, origen), d = variableDe(e, destino), comun = (l) => { const u = new Set(l.map((x) => variableDe(e, x).unidad ?? (conOpciones(variableDe(e, x)) ? "puntos" : ""))); return u.size === 1 ? [...u][0] : ""; }; // la unidad es la de los números, si todos tienen la misma
       if (!sumables(e, destino).includes(o)) return avisar(`"${nombreVariable(o)}" se calcula a partir de "${nombreVariable(d)}".`);
       const lista = (l) => (enLugar ? l.map((x) => (x === enLugar ? origen : x)) : [...l, origen]);
-      if (!d.suman.includes(origen)) cambiarEstudio((x) => ({ variables: x.variables.map((v) => (v.id === origen ? proponerPuntos(v) : v.id !== destino ? v : { ...v, suman: lista(v.suman), unidad: (v.unidad ?? "") === comun(v.suman) ? comun(lista(v.suman)) : v.unidad })) }), `"${nombreVariable(o)}" añadida a ${d.nombre ? `"${d.nombre}"` : d.media ? "el promedio" : "la suma"}`);
+      if (!d.suman.includes(origen)) cambiarEstudio((x) => ({ variables: x.variables.map((v) => (v.id === origen ? proponerPuntos(v) : v.id !== destino ? v : { ...v, suman: lista(v.suman), pesos: soloPesos(v, lista(v.suman)), unidad: (v.unidad ?? "") === comun(v.suman) ? comun(lista(v.suman)) : v.unidad })) }), `"${nombreVariable(o)}" añadida a ${d.nombre ? `"${d.nombre}"` : d.media ? "el promedio" : "la suma"}`);
       elegir({ tipo: "v", id: destino });
     },
     /** Soltar una variable sobre otra: la segunda se pregunta según la primera. */

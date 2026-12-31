@@ -16,7 +16,7 @@
 //     en las dos, especifica: true en la opción que pide escribir cuál (especificar.js)
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe
-//     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. b puede ser un número fijo, como 7. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de un número o de una pregunta con puntos], media: true si es el promedio. Un cálculo puede usar otro
+//     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. b puede ser un número fijo, como 7. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de un número o de una pregunta con puntos], media: true si es el promedio, pesos: { [id]: número mayor que cero, si no es 1 }. Un cálculo puede usar otro
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
@@ -75,6 +75,13 @@ export const origenesDe = (v) => [...new Set(v.clase !== "calculada" ? [] : v.op
 export const conFijo = (v) => v?.clase === "calculada" && !v.cuentan && !v.suman && (v.b === null || typeof v.b === "number");
 export const esConteo = (v) => v?.clase === "calculada" && v.op === "cuenta";
 /** Suma de varios números. El que no correspondía suma cero, y si falta uno no hay total. */
+/** Cuánto pesa una parte de un total. Sin decirlo, 1. */
+export const pesoDe = (v, id) => (v.pesos?.[id] === undefined ? 1 : v.pesos[id]);
+/** "0.4 × Piso", o "Piso" si pesa 1. */
+export const conPeso = (e, v, id) => `${pesoDe(v, id) > 0 && pesoDe(v, id) !== 1 ? `${pesoDe(v, id)} × ` : ""}${nombreVariable(variableDe(e, id))}`;
+/** Los pesos de las partes que quedan, sin los que valen 1. */
+export const soloPesos = (v, suman, pesos = v.pesos) => { const l = Object.entries(pesos ?? {}).filter(([id, w]) => suman.includes(id) && w !== 1 && w !== undefined); return l.length ? Object.fromEntries(l) : undefined; };
+export const conPesos = (v) => esTotal(v) && v.suman.some((id) => v.pesos?.[id] !== undefined && v.pesos[id] !== 1);
 export const esTotal = (v) => v?.clase === "calculada" && v.op === "total";
 export const OPERACIONES = { div: "÷", por: "×", mas: "+", menos: "−" };
 
@@ -244,6 +251,7 @@ export function validarEstandar(e) {
     if (v.clase !== "calculada" && !v.resume && !limpio(v.pregunta)) er(`Falta la pregunta de ${n}`, { variable: v.id });
     if (conFijo(v) && (v.b === null || (v.op === "div" && v.b === 0))) er(v.b === 0 ? `${n} no se puede dividir entre cero` : `Falta un número en ${n}`, calc);
     if (esTotal(v) && v.suman.length < 2 && variableDe(e, v.suman[0])?.clase !== "multiple") er(`${n} necesita dos números o más que sumar`, calc);
+    if (esTotal(v) && v.suman.some((x) => !(pesoDe(v, x) > 0))) er(`En ${n}, cada peso debe ser un número mayor que cero`, calc);
     if (esTotal(v)) for (const o of v.suman.map((x) => variableDe(e, x)).filter((x) => conOpciones(x) && !conPuntos(x))) er(`En "${nombreVariable(o)}", una respuesta no tiene puntos y "${nombreVariable(v)}" los suma`, { variable: o.id });
     if (esConteo(v) && !v.cuentan.length) er(`Falta una condición en ${n}`, calc);
     if (esConteo(v) && v.cuentan.some((c) => !completa(c))) er(`Falta la respuesta de una condición de ${n}`, calc);
@@ -312,6 +320,7 @@ const definicionDe = (i) => JSON.stringify([tipoDe(i), ...(i.tipo === "porcentaj
 /** El indicador como se fijó, o null si se añadió después. */
 export const comoSeFijo = (e, i = elegido(e)) => e.fijada?.indicadores.find((x) => x.id === i.id) ?? null;
 const sinIdiomas = (v) => v.opciones?.map(({ idiomas: _, ...o }) => o); // traducir no cambia la definición
+const pesosDe = (v) => (conPesos(v) ? v.suman.map((x) => pesoDe(v, x)) : null);
 /** Qué cambió en un indicador desde que se fijó. Lista vacía si nada. */
 export function cambiosDesdeFijada(e, i = elegido(e)) {
   const f = e.fijada, antes = comoSeFijo(e, i), out = [];
@@ -321,7 +330,7 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
   const pares = e.variables.filter((v) => necesarias(e, i).has(v.id)).map((v) => [f.variables.find((x) => x.id === v.id), v]).filter(([a]) => a);
   if (pares.some(([a, v]) => limpio(a.pregunta) !== limpio(v.pregunta))) out.push("pregunta");
   if (pares.some(([a, v]) => JSON.stringify([sinIdiomas(a), a.minimo, a.maximo, a.decimales, a.noSabe]) !== JSON.stringify([sinIdiomas(v), v.minimo, v.maximo, v.decimales, v.noSabe]))) out.push("opciones");
-  if (pares.some(([a, v]) => JSON.stringify([condicionesDe(f, a), a.a, a.op, a.b, a.cuentan, a.suman, a.media, resumenDe(f, a)]) !== JSON.stringify([condicionesDe(e, v), v.a, v.op, v.b, v.cuentan, v.suman, v.media, resumenDe(e, v)]))) out.push("condiciones");
+  if (pares.some(([a, v]) => JSON.stringify([condicionesDe(f, a), a.a, a.op, a.b, a.cuentan, a.suman, a.media, pesosDe(a), resumenDe(f, a)]) !== JSON.stringify([condicionesDe(e, v), v.a, v.op, v.b, v.cuentan, v.suman, v.media, pesosDe(v), resumenDe(e, v)]))) out.push("condiciones");
   return out;
 }
 

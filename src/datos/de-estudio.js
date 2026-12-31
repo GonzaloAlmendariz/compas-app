@@ -28,7 +28,7 @@ export function deEstudio(e) {
 /** Qué dice distinto una variable del mismo nombre de columna, o null. Cambian la cifra el tipo, las respuestas, la unidad y el cálculo. */
 export function distinta(aqui, alla) {
   if (esNumero(aqui) !== esNumero(alla) || (!esNumero(aqui) && aqui.clase !== alla.clase)) return "otro tipo de respuesta";
-  const cuenta = (v) => JSON.stringify([v.clase === "calculada" ? [v.op, v.a, v.b, v.suman, Boolean(v.media), v.cuentan?.map(({ id, ...c }) => c)] : null, v.resume ? [v.resume.grupo, v.resume.que, v.resume.de] : null]);
+  const cuenta = (v) => JSON.stringify([v.clase === "calculada" ? [v.op, v.a, v.b, v.suman?.map((x) => [x, v.pesos?.[x] ?? 1]), Boolean(v.media), v.cuentan?.map(({ id, ...c }) => c)] : null, v.resume ? [v.resume.grupo, v.resume.que, v.resume.de] : null]);
   if (esNumero(aqui)) return cuenta(aqui) !== cuenta(alla) ? "otro cálculo" : clave(aqui.unidad ?? "") !== clave(alla.unidad ?? "") ? "otra unidad" : null;
   const l = (v) => (v.opciones ?? []).map((o) => o.valor).sort().join(); return l(aqui) === l(alla) ? null : "otras respuestas";
 }

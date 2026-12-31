@@ -1,7 +1,7 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { enCitas, nombreCitado, sinCitasRotas } from "./citas.js";
 import { idDesde, limpio } from "../util.js";
-import { conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, seccionDe, variableDe } from "./estandar.js";
+import { conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, pesoDe, seccionDe, variableDe } from "./estandar.js";
 import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
 import { enUso, interior, usadasEn } from "./repeticiones.js";
@@ -55,10 +55,11 @@ function puntosX(e, id) {
   return l.every((x) => String(x.puntos) === x.valor) ? S(id) : l.reduceRight((resto, x) => `if(${S(id)} = '${x.valor}', ${x.puntos}, ${resto})`, "''");
 }
 /** La suma o el promedio de varios números. El que no correspondía suma cero. */
-function totalX(e, { suman, media }) {
+function totalX(e, v) {
+  const { suman, media } = v, w = suman.map((x) => pesoDe(v, x)), pesan = (x, k) => (w[k] === 1 ? puntosX(e, x) : `${w[k]} * ${puntosX(e, x)}`), suma = w.reduce((s, x) => s + x, 0), todo = Number(suma.toFixed(9)) === suma ? suma : `(${w.join(" + ")})`; // la misma cuenta que hace la base, sin redondear
   const no = suman.map((x) => noCorresponde(e, x)), hay = suman.map((x, k) => (no[k].length ? `((${tieneX(e, x)}) or ${o(no[k])})` : tieneX(e, x)));
-  const sumandos = suman.map((x, k) => (no[k].length ? `if(${o(no[k])}, 0, ${puntosX(e, x)})` : puntosX(e, x))).join(" + "), cuantos = `(${no.map((x) => (x.length ? `if(${o(x)}, 0, 1)` : "1")).join(" + ")})`;
-  return `if(${[...hay, ...(no.every((x) => x.length) ? [`not(${no.map(o).join(" and ")})`] : [])].join(" and ")}, ${media ? `(${sumandos}) div ${no.some((x) => x.length) ? cuantos : suman.length}` : sumandos}, '')`;
+  const sumandos = suman.map((x, k) => (no[k].length ? `if(${o(no[k])}, 0, ${pesan(x, k)})` : pesan(x, k))).join(" + "), cuantos = `(${no.map((x, k) => (x.length ? `if(${o(x)}, 0, ${w[k]})` : String(w[k]))).join(" + ")})`;
+  return `if(${[...hay, ...(no.every((x) => x.length) ? [`not(${no.map(o).join(" and ")})`] : [])].join(" and ")}, ${media ? `(${sumandos}) div ${no.some((x) => x.length) ? cuantos : todo}` : sumandos}, '')`;
 }
 /** 1 si cumple, 0 si no, vacío si falta el dato. */
 function juntaX(e, conds, une, cuantas) {

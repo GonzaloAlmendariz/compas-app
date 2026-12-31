@@ -12,6 +12,8 @@ function cuentaDe(t) {
   const x = suma(1); return i === l.length ? x : null;
 }
 const usan = (x) => (x.v ? [x.v] : x.op ? [...usan(x.a), ...usan(x.b)] : []), veces = (x) => (x.op ? 1 + veces(x.a) + veces(x.b) : 0);
+/** Suma con pesos, como "0.4 * ${a} + 0.6 * ${b}", o su promedio: entra como un total. */
+const ponderada = (x) => { if (x?.op === "div" && x.b.n > 0) { const w = ponderada(x.a); return w && Math.abs(w - x.b.n) < 1e-6 ? w : 0; } const t = (y) => (y.op === "+" ? [...t(y.a), ...t(y.b)] : [y]), l = x?.op === "+" ? t(x).map((y) => (y.v ? [y.v, 1] : y.op === "*" && (y.a.v ?? y.b.v) && (y.a.n ?? y.b.n) > 0 ? [y.a.v ?? y.b.v, y.a.n ?? y.b.n] : null)) : []; return l.length > 1 && l.every(Boolean) && new Set(l.map(([v]) => v)).size === l.length ? l.reduce((s, [, w]) => s + w, 0) : 0; };
 const escrito = (x) => (x.v ? `\${${x.v}}` : String(x.n));
 const DIVIDE = /(!=|>=|<=|=|>|<)/;
 /** Parte "cuenta > 3" en sus dos lados, fuera de paréntesis. */
@@ -43,8 +45,8 @@ export function enPasos(filas, listas, texto) {
   // Los puntos de cada respuesta, o un 1 y 0, en su propio cálculo: van a la suma que los junta
   const sueltos = new Map(filas.filter((f) => /^calculate$/i.test(f.type) && f.calculation).map((f) => [f.name, sinAdornos(f.calculation)]).filter(([, t]) => { const p = partesDeSi(t); return leerPuntos(t) || (p && /^['"]?1['"]?$/.test(pelar(p[1])) && /^['"]?0['"]?$/.test(pelar(p[2]))); })), juntados = new Set();
   const juntar = (t) => {
-    const s = pelar(t), entre = /^(\(.*\))(\s*div\s*\d+)$/s.exec(s), cuerpo = entre ? pelar(entre[1]) : s, l = separar(cuerpo, "+"), n = l.map((x) => new RegExp(`^${V}$`).exec(sinAdornos(x))?.[1]); if (l.length < 2 || !n.every(Boolean) || !n.some((x) => sueltos.has(x))) return t;
-    n.filter((x) => sueltos.has(x)).forEach((x) => juntados.add(x)); const y = n.map((x) => sueltos.get(x) ?? `\${${x}}`).join(" + "); return entre ? `(${y})${entre[2]}` : y;
+    const s = pelar(t), entre = /^(\(.*\))(\s*div\s*\d+(?:\.\d+)?)$/s.exec(s), cuerpo = entre ? pelar(entre[1]) : s, l = separar(cuerpo, "+"), pares = l.map((x) => { const p = separar(pelar(x), "*"), k = p.length === 2 ? p.findIndex((y) => /^\d+(\.\d+)?$/.test(y)) : -1; return k < 0 ? [x, ""] : [p[1 - k], `${p[k]} * `]; }), n = pares.map(([x]) => new RegExp(`^${V}$`).exec(sinAdornos(x))?.[1]); if (l.length < 2 || !n.every(Boolean) || !n.some((x) => sueltos.has(x))) return t;
+    n.filter((x) => sueltos.has(x)).forEach((x) => juntados.add(x)); const y = n.map((x, k) => `${pares[k][1]}${sueltos.get(x) ?? `\${${x}}`}`).join(" + "); return entre ? `(${y})${entre[2]}` : y;
   };
   for (const f of filas) {
     if (/^begin[ _]repeat/i.test(f.type)) repite++; if (/^end[ _]repeat/i.test(f.type)) repite--;
@@ -55,7 +57,7 @@ export function enPasos(filas, listas, texto) {
       const m = cuentaMarcadas(f.calculation), redondo = /^round\s*(\(.*\))$/is.exec(pelar(f.calculation)), args = redondo && separar(pelar(redondo[1]), ","), espera = !redondo && partesDeSi(f.calculation), si = espera && /^(''|"")$/.test(pelar(espera[2])), cuerpo = args?.length === 2 ? args[0] : si ? espera[1] : f.calculation, x = cuentaDe(cuerpo);
       if (m) { y.calculation = marcadas(m); numeros.add(f.name); }
       else if (sirve(x)) { const suma = /^[^*]*$/.test(cuerpo) && !/\bdiv\b|-/.test(cuerpo) && usan(x).length === veces(x) + 1; // una suma sola entra como total
-        if (veces(x) > 1 && !suma && puede(x)) { const paso = (z) => reducir(z, f, `${rotulo}, paso`), a = paso(x.a), b = paso(x.b), t = a.n !== undefined ? `${escrito(b)} ${x.op} ${escrito(a)}` : `${escrito(a)} ${x.op} ${escrito(b)}`; y.calculation = args?.length === 2 ? `round(${t}, ${args[1]})` : si ? `if(${espera[0]}, ${t}, '')` : t; }
+        if (veces(x) > 1 && !suma && !ponderada(x) && puede(x)) { const paso = (z) => reducir(z, f, `${rotulo}, paso`), a = paso(x.a), b = paso(x.b), t = a.n !== undefined ? `${escrito(b)} ${x.op} ${escrito(a)}` : `${escrito(a)} ${x.op} ${escrito(b)}`; y.calculation = args?.length === 2 ? `round(${t}, ${args[1]})` : si ? `if(${espera[0]}, ${t}, '')` : t; }
         numeros.add(f.name); }
       else y.calculation = enSi(f.calculation, f, `Cuenta para "${rotulo}"`);
     }

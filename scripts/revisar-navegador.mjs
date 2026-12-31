@@ -66,6 +66,7 @@ const TODAS = [
   "#estandar >> .mapa__variables button:has-text(\"Minutos de hervor\") >> .frase .ranura--mas >> .menu button:has-text(\"Según Región\") >> .ranura--union >> .menu button:has-text(\"al menos una\") >> .ranura--union",
   "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Recipiente\") >> .escala-puntos summary",
   "#estandar >> .mapa__indicadores header button >> .menu button:has-text(\"Escala de varias\") >> text=Formulario >> .telefono__tabla input",
+  "#estandar >> .mapa__variables header button >> .menu button:has-text(\"Total\") >> .definicion__mas .ranura >> .menu button:has-text(\"Recipiente\") >> .definicion__mas .ranura >> .menu button:has-text(\"Tratamiento del agua\") >> .escala-puntos summary",
   "#estandar-padron",
   "#fuentes",
   "#indicador-cierre >> text=Agregar nota",
