@@ -261,6 +261,16 @@ Informes en inglés (`dominio/medicion/idiomas-informe.js`, `textos/traductor.js
 
 Ayuda: Resultados, Estándar, Fuentes, Revisión y la página de entrega tienen un recorrido (`textos/recorridos.js`). Se ofrece una sola vez, en Resultados y en la página de entrega.
 
+### Uso como programa de escritorio
+
+- Cada pantalla ocupa todo el ancho de la ventana y su barra de título queda fija. Inicio y Entregas usan dos columnas desde 1360 px. Resultados pone la lista de indicadores a la izquierda y el elegido a la derecha desde 1000 px. Todo está en `src/estilos/escritorio.css`.
+- El pie muestra si el trabajo está guardado, los registros y la última actualización. A los diez segundos, el aviso con "Deshacer" deja de tapar el contenido y pasa al pie.
+- Ctrl (⌘ en Mac) con un número del 1 al 9 abre una pantalla. En un navegador esa combinación cambia de pestaña, así que ahí se usa Alt (⌥). El número de cada pantalla está en `navegacion.js`. F1 muestra la lista de atajos.
+- Las flechas recorren una lista que lleve `data-flechas`, con el selector de sus elementos. Con un registro abierto pasan al anterior o al siguiente.
+- El clic derecho repite acciones que ya están a la vista (`conMenu`, en `src/ui/contextual.jsx`). Dentro de un campo o con texto elegido queda el menú del sistema.
+- Un archivo se puede soltar en cualquier lugar de la ventana. Un estudio se abre, y lo demás va a Fuentes con su vista previa, o a la pantalla abierta si lee archivos (`useSoltados`, en `src/ui/soltados.jsx`).
+- El programa instalado define `globalThis.compasEscritorio` y `globalThis.compasAbrirArchivo`. Sin ellos la app funciona igual en un navegador.
+
 ## Evaluación con ficha
 
 | Pantalla | Tarea |
