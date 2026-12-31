@@ -5,6 +5,7 @@ import { gruposDe } from "./indicador.js";
 import { incluidos, textosDe } from "./informe.js";
 import { cargoEnTexto, pedidosDe } from "./pedidos.js";
 import { retirador } from "./personales.js";
+import { enUso } from "./repeticiones.js";
 import { reglaEnTexto, vigentes } from "./reglas.js";
 
 const n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -28,7 +29,7 @@ export function planDeMedicion(e, orden = null) {
   return {
     estudio: e.nombre, autor: e.revisor || "", tipo: "Plan de medición", ejemplo: Boolean(e.ejemplo), aspecto: e.informe?.aspecto ?? {}, uno: e.uno, varios: e.varios, textos: { objetivos: t.objetivos, campo: t.campo }, indicadores, fuentes,
     padron: e.padron.length ? { n: e.padron.length, grupos: grupos.map((g) => ({ nombre: g, n: e.padron.filter((x) => x.grupo === g).length })) } : null,
-    variables: enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e, v), valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
+    variables: enFormulario(e).flatMap((v) => [{ v }, ...enUso(e).filter((r) => r.veces === v.id).flatMap((r) => r.preguntas.map((p) => ({ v: p, r })))]).map(({ v, r }) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: r ? `Por cada ${r.uno}: ${v.pregunta}` : v.resume ? enunciado(e, v) : v.pregunta || "Se calcula", valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: r ? `Resumen por ${r.uno}` : usoDe(e, v) })),
     reglas: vigentes(e).map((r) => `${reglaEnTexto(e, r)}.`), fijada: f ? { fecha: f.fecha, autor: f.autor, conDatos: f.conDatos } : null,
     pendientes: [...(f ? [] : ["La definición todavía no está fijada."]), ...(incompletos.length ? [`${enLista(incompletos)} ${incompletos.length === 1 ? "está incompleto y no aparece" : "están incompletos y no aparecen"} en el plan.`] : []), ...(sinMeta ? [`${n1(sinMeta, "indicador no tiene", "indicadores no tienen")} meta.`] : []),
       ...(!fuentes.length ? ["No hay fuentes previstas."] : []), ...(sinResponsable ? [`${n1(sinResponsable, "fuente prevista no tiene", "fuentes previstas no tienen")} responsable.`] : []), ...(sinFecha ? [`${n1(sinFecha, "fuente prevista no tiene", "fuentes previstas no tienen")} fecha límite.`] : []), ...(e.padron.length ? [] : ["No hay un padrón, así que no se podrá medir el avance."])],

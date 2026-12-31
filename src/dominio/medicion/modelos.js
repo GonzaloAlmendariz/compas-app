@@ -1,6 +1,6 @@
 // Indicadores modelo: una forma de cálculo de uso común, con sus variables y sus preguntas ya escritas. Se añaden al estudio y se editan como cualquier otro.
 // Los textos son propios. No reproducen la definición de ninguna institución: quien los usa ajusta la pregunta y la meta a su estudio.
-import { idDesde } from "../util.js";
+import { clave, idDesde } from "../util.js";
 import { variableDe } from "./estandar.js";
 import { columnaLibre, condicionNueva } from "./editar.js";
 
@@ -37,11 +37,12 @@ export function conModelo(e, modelo) {
   if (repite) { usados.push(repite.id, ...repite.preguntas.map((q) => q.id)); p.preguntas.forEach((q, k) => { cual[q.id] = repite.preguntas[k]; }); }
   const rotulos = (v) => v.opciones?.map((o) => o.rotulo).join("|");
   for (const v of m.variables) {
-    const ya = variableDe(e, v.id);
-    if (ya && ya.clase === v.clase && rotulos(ya) === rotulos(v) && ya.pregunta === v.pregunta && v.clase !== "calculada" && !v.resume) { cual[v.id] = ya; continue; }
+    const ya = variableDe(e, v.id) ?? (v.pregunta && e.variables.find((x) => x.clase === v.clase && clave(x.pregunta) === clave(v.pregunta))); // la misma pregunta con otro nombre tampoco se repite
+    if (ya && ya.clase === v.clase && rotulos(ya) === rotulos(v) && clave(ya.pregunta) === clave(v.pregunta) && v.clase !== "calculada" && !v.resume) { cual[v.id] = ya; continue; }
     const id = usados.includes(v.id) ? idDesde(v.id, usados) : v.id; usados.push(id);
     cual[v.id] = { ...v, id, ...(v.clase === "calculada" && { a: cual[v.a].id, b: cual[v.b].id }) };
     if (v.si) { const { id: _, ...c } = condicion(cual, v.si); cual[v.id].si = c; }
+    if (v.resume) cual[v.id].maximo = cual[p.veces].maximo;
     if (v.resume) cual[v.id].resume = { grupo: repite.id, que: v.resume.que, si: v.resume.si.map((c) => condicion(cual, c)) };
     nuevas.push(cual[v.id]);
   }

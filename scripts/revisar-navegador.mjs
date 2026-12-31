@@ -21,6 +21,7 @@ const TODAS = [
   "#estandar >> .mapa__indicadores header button",
   "#estandar >> .mapa__indicadores header button >> text=Al menos un número",
   "#estandar-formulario >> text=¿Cuántas personas >> text=Preguntar por cada uno >> .repite .ranura",
+  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> nav a:has-text(\"Fuentes\") >> button:has-text(\"Transcri\") >> text=Empezar >> input[aria-label=\"Tamaño del hogar\"] => 3",
   "#estandar-formulario",
   "#estandar-formulario >> .seccion .reactivo__texto",
   "#estandar-formulario >> text=Sección >> .seccion:last-child .ranura",
@@ -172,8 +173,9 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
     await pagina.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {}); // sigue aunque una petición no responda
     await asentar(pagina);
     for (const p of pulsar) {
-      const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista
-      await (opcion ? en.selectOption(opcion, { timeout: 2000 }) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));
+      if (p.startsWith("tecla ")) { await pagina.keyboard.press(p.slice(6)); await asentar(pagina); continue; }
+      const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista y en un campo escribe
+      await (opcion ? en.selectOption(opcion, { timeout: 2000 }).catch(() => en.fill(opcion, { timeout: 2000 })) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));
       await asentar(pagina);
     }
     fallas.push(...(await pagina.evaluate(medir)));
