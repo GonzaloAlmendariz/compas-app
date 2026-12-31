@@ -29,10 +29,10 @@ export function conHojasPorModulo(e, hojas) {
     p.lugar.forEach((n, k) => { if (n < 0 || !limpio(f[k])) return; const l = casos.get(c).datos[n]; if (!l.some((y) => clave(y) === clave(f[k]))) l.push(f[k]); });
   }
   const una = (l) => (l.length > 1 ? l.map(limpio).join("; ") : l[0] ?? ""), nombres = partes.map((p) => p.h.nombre);
-  return [{ nombre: `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}${POR_MODULO}`, de: nombres, filas: [[partes[0].rotulo, ...columnas], ...[...casos.values()].map((x) => [x.codigo, ...x.datos.map(una)])] }, ...hojas];
+  return [{ nombre: `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}${POR_MODULO}`, deHojas: nombres, filas: [[partes[0].rotulo, ...columnas], ...[...casos.values()].map((x) => [x.codigo, ...x.datos.map(una)])] }, ...hojas];
 }
 /** Las hojas del libro que también traen el código y preguntas del estándar, y no se están cargando. */
 export function hojasAparte(e, hojas, i, usadas = []) {
-  const nombra = nombraUna(e), esId = esDelCodigo(e), suyas = new Set([...(hojas[i].de ?? []), hojas[i].nombre, ...usadas.map((k) => hojas[k]?.nombre)]);
-  return hojas.filter((h) => !h.de && !suyas.has(h.nombre)).filter((h) => { const cab = (h.filas[filaDeEncabezado(e, h.filas)] ?? []).filter((x) => limpio(x)), j = cab.findIndex(esId); return j >= 0 && cab.some((x, k) => k !== j && nombra(x)); }).map((h) => h.nombre);
+  const nombra = nombraUna(e), esId = esDelCodigo(e), suyas = new Set([...(hojas[i].deHojas ?? []), hojas[i].nombre, ...usadas.map((k) => hojas[k]?.nombre)]);
+  return hojas.filter((h) => !h.deHojas && !suyas.has(h.nombre)).filter((h) => { const cab = (h.filas[filaDeEncabezado(e, h.filas)] ?? []).filter((x) => limpio(x)), j = cab.findIndex(esId); return j >= 0 && cab.some((x, k) => k !== j && nombra(x)); }).map((h) => h.nombre);
 }

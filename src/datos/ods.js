@@ -21,7 +21,7 @@ export function leerOds(bytes) {
   const doc = new DOMParser().parseFromString(strFromU8(zip["content.xml"]), "application/xml"), ocultas = new Set([...doc.getElementsByTagNameNS("*", "table-properties")].filter((x) => de(x, "display") === "false").map((x) => de(x.parentNode, "name")));
   const libro = doc.getElementsByTagNameNS("*", "spreadsheet")[0]; if (!libro) throw new Error(MALO);
   return hijos(libro, "table").map((h) => {
-    const filas = [], bajan = []; // bajan: celdas combinadas hacia abajo. Su valor vale para todas las filas que abarcan
+    const filas = [], escondidas = [], bajan = []; // bajan: celdas combinadas hacia abajo. Su valor vale para todas las filas que abarcan
     for (const f of filasDe(h)) {
       const fila = [];
       for (const c of hijos(f, "table-cell", "covered-table-cell")) {
@@ -32,10 +32,10 @@ export function leerOds(bytes) {
       }
       while (fila.length && fila.at(-1) === "") fila.pop();
       const veces = Number(de(f, "number-rows-repeated") ?? 1);
-      for (let k = 0; k < (fila.length ? veces : Math.min(veces, 1)); k++) filas.push([...fila]);
+      for (let k = 0; k < (fila.length ? veces : Math.min(veces, 1)); k++) { if (fila.length && ["collapse", "filter"].includes(de(f, "visibility"))) escondidas.push(filas.length); filas.push([...fila]); }
     }
     for (const { i, j, alto, x } of bajan) for (let k = i + 1; k < Math.min(i + alto, filas.length); k++) { while (filas[k].length <= j) filas[k].push(""); filas[k][j] = x; }
     while (filas.length && !filas.at(-1).length) filas.pop();
-    return { nombre: de(h, "name"), filas, ...(ocultas.has(de(h, "style-name")) && { oculta: true }) };
+    return { nombre: de(h, "name"), filas, ...(escondidas.length && { escondidas }), ...(ocultas.has(de(h, "style-name")) && { oculta: true }) };
   });
 }

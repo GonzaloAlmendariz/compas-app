@@ -653,6 +653,7 @@ p > .boton--enlace { min-height: 24px; }
 @media (max-width: 760px) { .parecidos { grid-template-columns: minmax(0, 1fr); } }
 .archivos { margin-top: var(--e-4); } .archivos > li { align-items: center; } .archivos > li > span:not([class]) { color: var(--tinta-2); font-size: var(--t-apoyo); max-width: 72ch; } .archivos .boton { justify-self: start; }
 .propuestas:focus { outline: none; } .propuestas td .casilla { align-items: flex-start; } .propuestas td small { display: block; color: var(--tinta-3); } .propuestas td b { overflow-wrap: anywhere; } .propuestas .tabla { width: 100%; } .propuestas > .botones { margin-top: var(--e-4); }
+@media (max-width: 760px) { .propuestas .tabla--apila tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--e-3); } .propuestas .tabla--apila td:nth-child(n + 3) { grid-column: 1 / -1; } .propuestas .tabla--apila td:nth-child(n + 3)::before { display: none; } .propuestas .tabla--apila td:nth-child(n + 3) { font-size: var(--t-apoyo); color: var(--tinta-2); } }
 
 /* Constructor: mapa de variables, frase del indicador y formulario */
 .vista--ancha { max-width: 1480px; }
@@ -20832,8 +20833,16 @@ p > .boton--enlace { min-height: 24px; }
     let t = new TextDecoder(utf16 || "utf-8").decode(bytes);
     if (t.includes(String.fromCharCode(65533))) t = new TextDecoder("windows-1252").decode(bytes);
     t = t.replace(/^\ufeff/, "");
-    const primera = t.slice(0, t.search(/\r?\n|$/)).replace(/"[^"]*"/g, "");
-    const sep = [";", ",", "	"].map((s) => [s, primera.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
+    const lineas = t.slice(0, 2e4).replace(/"[^"]*"/g, "").split(/\r\n|\n|\r/).filter((x2) => x2.trim()).slice(0, 30);
+    const reparto = (s) => {
+      const c = /* @__PURE__ */ new Map();
+      for (const l of lineas) {
+        const n3 = l.split(s).length;
+        if (n3 > 1) c.set(n3, (c.get(n3) ?? 0) + 1);
+      }
+      return [...c].sort((x2, y) => y[1] - x2[1] || y[0] - x2[0])[0] ?? [1, 0];
+    };
+    const sep = [";", ",", "	"].map((s) => [s, ...reparto(s)]).sort((x2, y) => y[2] - x2[2] || y[1] - x2[1])[0][0];
     const filas2 = [];
     let fila = [], campo = "", dentro3 = false;
     for (let i2 = 0; i2 < t.length; i2++) {
@@ -20860,7 +20869,8 @@ p > .boton--enlace { min-height: 24px; }
       fila.push(campo);
       filas2.push(fila);
     }
-    return [{ nombre: "Datos", filas: filas2.filter((f) => f.some((x2) => x2 !== "")) }];
+    const llena = (f) => f.some((x2) => x2 !== ""), primera = filas2.findIndex(llena);
+    return [{ nombre: "Datos", filas: primera < 0 ? [] : filas2.slice(primera, filas2.findLastIndex(llena) + 1) }];
   }
 
   // src/datos/estadisticos.js
@@ -21207,6 +21217,18 @@ p > .boton--enlace { min-height: 24px; }
     const i2 = primeras.findIndex((f) => llenas(f) >= Math.max(1, ancho * 0.7) && f.filter((x2) => typeof x2 === "string" && limpio(x2)).length >= llenas(f) * 0.6);
     return i2 < 0 ? Math.max(0, primeras.findIndex((f) => llenas(f))) : i2;
   }
+  var forma = (t) => limpio(t).replace(new RegExp("\\p{L}", "gu"), "A").replace(/\d+/g, "9");
+  function conCabecera(e3, h) {
+    const i2 = filaDeEncabezado(e3, h.filas), f = h.filas[i2] ?? [], abajo = h.filas.slice(i2 + 1, i2 + 200).filter((x2) => llenas(x2) > 1);
+    if (abajo.length < 2 || llenas(f) < 2 || queNombran(e3)(f)) return h;
+    const igual2 = (x2, j) => {
+      const l = abajo.map((y) => limpio(y[j])).filter(Boolean), t = limpio(x2);
+      return l.length > 0 && (/\d/.test(t) ? l.filter((y) => forma(y) === forma(t)).length >= l.length * 0.8 : l.some((y) => clave(y) === clave(t)));
+    };
+    const con = f.map((x2, j) => [x2, j]).filter(([x2]) => limpio(x2)), n3 = con.filter(([x2, j]) => igual2(x2, j)).length;
+    if (!igual2(...con[0]) || n3 < con.length * 0.6) return h;
+    return { ...h, sinCabecera: true, ...h.escondidas && { escondidas: h.escondidas.map((x2) => x2 >= i2 ? x2 + 1 : x2) }, filas: [...h.filas.slice(0, i2), Array.from({ length: Math.max(f.length, ...abajo.map((x2) => x2.length)) }, (_, j) => `Columna ${letra(j)}`), ...h.filas.slice(i2)] };
+  }
   var DE_BLOQUE = "Título de cada bloque";
   var LUGAR = /^(region|provincia|distrito|comunidad|localidad|zona|sede|barrio|sector|cuenca|municipio|red|ugel|institucion|escuela|grupo)$/;
   function deQueTrata(titulos) {
@@ -21217,8 +21239,9 @@ p > .boton--enlace { min-height: 24px; }
     const p2 = titulos.map(partir3), k = p2[0] && clave(p2[0][0]);
     return p2.length > 1 && p2.every((x2) => x2 && clave(x2[0]) === k) ? { nombre: p2[0][0].charAt(0).toUpperCase() + p2[0][0].slice(1).toLowerCase(), valor: (t) => partir3(t)[1] } : null;
   }
+  var sinConteo = (t) => limpio(t).replace(/\s*\((n\s*=\s*)?\d+[^)\d]*\)$/i, "");
   function porBloques(cuerpo2, quita) {
-    const solo = (f) => llenas(f) === 1 ? f.findIndex((x2) => limpio(x2)) : -1, j = cuerpo2.length ? solo(cuerpo2[0]) : -1, titulo = (f) => solo(f) === j && typeof f[j] === "string" && !/\d/.test(f[j]) && limpio(f[j]).length > 2 && !TOTAL.test(clave(f[j]));
+    const solo = (f) => llenas(f) === 1 ? f.findIndex((x2) => limpio(x2)) : -1, j = cuerpo2.length ? solo(cuerpo2[0]) : -1, titulo = (f) => solo(f) === j && typeof f[j] === "string" && !/\d/.test(sinConteo(f[j])) && limpio(f[j]).length > 2 && !TOTAL.test(clave(f[j]));
     if (j < 0 || j > 1 || !titulo(cuerpo2[0])) return null;
     const datos = cuerpo2.filter((f) => llenas(f) > 1 && !TOTAL.test(clave(f.find((x2) => limpio(x2))))), con = datos.filter((f) => limpio(f[j]));
     if (datos.length < 2 || con.filter((f) => /\d/.test(limpio(f[j]))).length < con.length / 2) return null;
@@ -21226,18 +21249,32 @@ p > .boton--enlace { min-height: 24px; }
       const k = clave(t), q = quita.find((x2) => k.startsWith(`${x2} `) || k.startsWith(`${x2}:`));
       return limpio(q ? limpio(t).slice(q.length).replace(/^\s*[:\-]\s*/, "") : t);
     };
-    const abre = (f, i2) => titulo(f) && cuerpo2[i2 + 1] && !TOTAL.test(clave(cuerpo2[i2 + 1].find((x2) => limpio(x2)))), titulos = cuerpo2.filter(abre).map((f) => f[j]), tema = deQueTrata(titulos);
+    const abre = (f, i2) => titulo(f) && cuerpo2[i2 + 1] && !TOTAL.test(clave(cuerpo2[i2 + 1].find((x2) => limpio(x2)))), titulos = cuerpo2.filter(abre).map((f) => sinConteo(f[j])), tema = deQueTrata(titulos);
     let actual = "";
     const filas2 = [];
     cuerpo2.forEach((f, i2) => {
-      if (abre(f, i2)) actual = tema ? tema.valor(f[j]) : nombre(f[j]);
+      if (abre(f, i2)) actual = tema ? tema.valor(sinConteo(f[j])) : nombre(sinConteo(f[j]));
       else filas2.push([f, actual]);
     });
     return { filas: filas2, bloques: titulos.length, columna: tema?.nombre ?? DE_BLOQUE };
   }
+  function ajenas(filas2) {
+    const con = filas2.filter((f) => llenas(f)), n3 = Math.max(0, ...con.slice(0, 200).map((f) => f.length)), mixto = (t) => new RegExp("\\p{L}", "u").test(t) && /\d/.test(t);
+    for (let j = 0; j < n3; j++) {
+      const l = filas2.map((f) => limpio(f[j])), cuenta2 = /* @__PURE__ */ new Map();
+      for (const t of l) if (mixto(t)) cuenta2.set(forma(t), (cuenta2.get(forma(t)) ?? 0) + 1);
+      const [k, veces] = [...cuenta2].sort((a, b) => b[1] - a[1])[0] ?? [], i2 = l.findIndex((t) => forma(t) === k), u = l.findLastIndex((t) => forma(t) === k), dentro3 = l.slice(i2, u + 1).filter(Boolean);
+      if (!(veces >= 3) || veces < dentro3.length * 0.8 || new Set(dentro3.map(clave)).size < dentro3.length * 0.8) continue;
+      const cola = filas2.slice(u + 1), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n3 / 2)) ? cola.filter(llenas) : [];
+      const nadieLoRepite = () => filas2[0].every((x2, c) => !limpio(x2) || !/\d/.test(limpio(x2)) && filas2.slice(1).every((f) => clave(f[c]) !== clave(x2)));
+      const otra = i2 === 1 && (l[0] ? !/\d/.test(l[0]) && llenas(filas2[0]) > n3 / 2 : llenas(filas2[0]) > 0 && nadieLoRepite());
+      return /* @__PURE__ */ new Set([...otra ? [filas2[0]] : [], ...pie]);
+    }
+    return /* @__PURE__ */ new Set();
+  }
   function tablaDesde(hoja2, fila, { sinTotales = true, corte = null, nombres = [] } = {}) {
     const rotulos = (hoja2.filas[fila] ?? []).map(clave), otroEncabezado = (f) => llenas(f) > 1 && f.every((x2, j) => !limpio(x2) || clave(x2) === rotulos[j]);
-    const entero2 = hoja2.filas.slice(fila + 1).filter((f) => f.some((x2) => limpio(x2)) && !otroEncabezado(f)), bloques2 = porBloques(entero2, nombres), m = bloques2 ? Math.max(hoja2.filas[fila]?.length ?? 0, ...bloques2.filas.map(([f]) => f.length)) : 0;
+    const entero2 = hoja2.filas.slice(fila + 1).filter((f) => f.some((x2) => limpio(x2)) && !otroEncabezado(f)), sobran = ajenas(hoja2.filas.slice(fila + 1)), bloques2 = porBloques(entero2, nombres), m = bloques2 ? Math.max(hoja2.filas[fila]?.length ?? 0, ...bloques2.filas.map(([f]) => f.length)) : 0;
     const cuerpo2 = bloques2 ? bloques2.filas.map(([f, t]) => llenas(f) > 1 ? [...Array.from({ length: m }, (_, j) => f[j] ?? ""), t] : f) : entero2, n3 = Math.max(hoja2.filas[fila]?.length ?? 0, ...cuerpo2.slice(0, 500).map((f) => f.length));
     const conDatos = (j) => cuerpo2.some((f) => limpio(f[j]));
     const propio = (j) => limpio(hoja2.filas[fila]?.[j]), arriba = hoja2.filas[fila - 1] ?? [], repetidos = new Set((hoja2.filas[fila] ?? []).map(limpio).filter((x2, j, l) => x2 && l.indexOf(x2) !== j));
@@ -21255,7 +21292,7 @@ p > .boton--enlace { min-height: 24px; }
       return t && veces > 1 ? `${t} (columna ${letra(j)})` : t;
     });
     const aclara = (f) => f === cuerpo2[0] && llenas(f) > 1 && f.every((x2) => !limpio(x2) || /^\(.*\)$/.test(limpio(x2)));
-    const esTotal = (f) => aclara(f) || TOTAL.test(clave(f.find((x2) => limpio(x2)))) || n3 > 2 && llenas(f) === 1 && /\S+ \S+ \S+/.test(limpio(f.find((x2) => limpio(x2)))), totales = cuerpo2.filter(esTotal).length;
+    const esTotal = (f) => aclara(f) || sobran.has(f) || TOTAL.test(clave(f.find((x2) => limpio(x2)))) || n3 > 2 && llenas(f) === 1 && /\S+ \S+ \S+/.test(limpio(f.find((x2) => limpio(x2)))), totales = cuerpo2.filter(esTotal).length;
     const filas2 = sinTotales && totales ? cuerpo2.filter((f) => !esTotal(f)) : cuerpo2, k = corte ? cab.indexOf(corte.columna) : -1;
     return { nombre: hoja2.nombre, filas: [cab, ...k < 0 ? filas2 : filas2.filter((f) => clave(f[k]) === clave(corte.valor))], totales, ...bloques2 && { bloques: bloques2.bloques }, partes: partesDe(cab, filas2) };
   }
@@ -21276,6 +21313,11 @@ p > .boton--enlace { min-height: 24px; }
     const nombre = medicionDe, p2 = partes3.find((x2) => x2.valores.every(nombre));
     return p2 ? { columna: p2.columna, valor: [...p2.valores].sort((a, b) => mediciones.findIndex((m) => m.id === nombre(a)) - mediciones.findIndex((m) => m.id === nombre(b)))[0] } : null;
   }
+  var filasOcultas = (h, fila, hojas) => h.deHojas ? hojas.filter((x2) => h.deHojas.includes(x2.nombre)).reduce((s, x2) => s + (x2.escondidas?.length ?? 0), 0) : (h.escondidas ?? []).filter((i2) => i2 > fila).length;
+  var sinOcultas = (h) => {
+    const x2 = new Set(h.escondidas);
+    return { ...h, filas: h.filas.map((f, i2) => x2.has(i2) ? [] : f) };
+  };
   var hojasConDatos = (hojas) => {
     const l = hojas.filter((h) => h.filas.filter((f) => f.some((x2) => limpio(x2))).length > 1), v = l.filter((h) => !h.oculta);
     return v.length ? v : l;
@@ -21289,7 +21331,7 @@ p > .boton--enlace { min-height: 24px; }
     }
     const unidas = [...grupos.values()].filter((g) => g.length > 1).map((g) => {
       const cab = g[0].t.filas[0].filter(Boolean);
-      return { nombre: g.length === 2 ? `${g[0].h.nombre} y ${g[1].h.nombre}, unidas` : `${g.length} hojas unidas`, de: g.map((x2) => x2.h.nombre), filas: [[...cab, DE_HOJA], ...g.flatMap(({ h, t }) => {
+      return { nombre: g.length === 2 ? `${g[0].h.nombre} y ${g[1].h.nombre}, unidas` : `${g.length} hojas unidas`, deHojas: g.map((x2) => x2.h.nombre), filas: [[...cab, DE_HOJA], ...g.flatMap(({ h, t }) => {
         const lugar3 = cab.map((c) => t.filas[0].findIndex((x2) => clave(x2) === clave(c)));
         return t.filas.slice(1).map((f) => [...lugar3.map((j) => f[j] ?? ""), h.nombre]);
       })] };
@@ -21304,7 +21346,7 @@ p > .boton--enlace { min-height: 24px; }
       if (h.filas.length > 300 || ancho < 2 || filas2.slice(0, 20).some((f) => hallados(f) > 1)) return [];
       const j = [0, 1, 2].map((k) => ({ k, n: hallados(filas2.map((f) => f[k] ?? "")) })).sort((a, b) => b.n - a.n || a.k - b.k)[0];
       if (j.n < 2) return [];
-      return [{ nombre: `${h.nombre}${GIRADA}`, de: h.de ?? [h.nombre], filas: Array.from({ length: ancho - j.k }, (_, c) => filas2.map((f) => f[c + j.k] ?? "")).filter((f, c) => !c || f.some((x2) => limpio(x2))) }];
+      return [{ nombre: `${h.nombre}${GIRADA}`, deHojas: h.deHojas ?? [h.nombre], filas: Array.from({ length: ancho - j.k }, (_, c) => filas2.map((f) => f[c + j.k] ?? "")).filter((f, c) => !c || f.some((x2) => limpio(x2))) }];
     });
     return [...giradas, ...hojas];
   }
@@ -21341,7 +21383,7 @@ p > .boton--enlace { min-height: 24px; }
     const libro = doc.getElementsByTagNameNS("*", "spreadsheet")[0];
     if (!libro) throw new Error(MALO);
     return hijos(libro, "table").map((h) => {
-      const filas2 = [], bajan = [];
+      const filas2 = [], escondidas = [], bajan = [];
       for (const f of filasDe(h)) {
         const fila = [];
         for (const c of hijos(f, "table-cell", "covered-table-cell")) {
@@ -21352,14 +21394,17 @@ p > .boton--enlace { min-height: 24px; }
         }
         while (fila.length && fila.at(-1) === "") fila.pop();
         const veces = Number(de(f, "number-rows-repeated") ?? 1);
-        for (let k = 0; k < (fila.length ? veces : Math.min(veces, 1)); k++) filas2.push([...fila]);
+        for (let k = 0; k < (fila.length ? veces : Math.min(veces, 1)); k++) {
+          if (fila.length && ["collapse", "filter"].includes(de(f, "visibility"))) escondidas.push(filas2.length);
+          filas2.push([...fila]);
+        }
       }
       for (const { i: i2, j, alto, x: x2 } of bajan) for (let k = i2 + 1; k < Math.min(i2 + alto, filas2.length); k++) {
         while (filas2[k].length <= j) filas2[k].push("");
         filas2[k][j] = x2;
       }
       while (filas2.length && !filas2.at(-1).length) filas2.pop();
-      return { nombre: de(h, "name"), filas: filas2, ...ocultas.has(de(h, "style-name")) && { oculta: true } };
+      return { nombre: de(h, "name"), filas: filas2, ...escondidas.length && { escondidas }, ...ocultas.has(de(h, "style-name")) && { oculta: true } };
     });
   }
 
@@ -21407,7 +21452,7 @@ p > .boton--enlace { min-height: 24px; }
     return todos(libro, "sheet").map((h) => {
       const id = h.getAttribute("r:id") ?? h.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
       const hoja2 = zip[rutas[id]];
-      const filas2 = [];
+      const filas2 = [], escondidas = [];
       if (hoja2) for (const f of todos(xml(hoja2), "row")) {
         const fila = [];
         let siguiente = 0;
@@ -21419,6 +21464,7 @@ p > .boton--enlace { min-height: 24px; }
         }
         const n3 = Number(f.getAttribute("r"));
         while (n3 && filas2.length < n3 - 1 && n3 < 1e5) filas2.push([]);
+        if (["1", "true"].includes(f.getAttribute("hidden")) && fila.some((x2) => x2 !== void 0 && x2 !== "")) escondidas.push(filas2.length);
         filas2.push(Array.from(fila, (x2) => x2 ?? ""));
       }
       if (hoja2) for (const m of todos(xml(hoja2), "mergeCell")) {
@@ -21428,7 +21474,7 @@ p > .boton--enlace { min-height: 24px; }
           filas2[i2][j] = v;
         }
       }
-      return { nombre: h.getAttribute("name"), filas: filas2, ...["hidden", "veryHidden"].includes(h.getAttribute("state")) && { oculta: true } };
+      return { nombre: h.getAttribute("name"), filas: filas2, ...escondidas.length && { escondidas }, ...["hidden", "veryHidden"].includes(h.getAttribute("state")) && { oculta: true } };
     });
   }
   var esc = (s) => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -27199,11 +27245,11 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
           ] })
         ] }, x2.clave)) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "botones con-motivo", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(Boton, { tipo: "principal", icono: Check, motivo: van.length ? "" : "Falta marcar una propuesta", onClick: () => aceptar(van), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "botones", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "con-motivo", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(Boton, { tipo: "principal", icono: Check, motivo: van.length ? "" : "Falta marcar una propuesta", onClick: () => aceptar(van), children: [
           "Aceptar ",
           contar2(van.length, "propuesta", "propuestas")
-        ] }),
+        ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Boton, { onClick: cerrar, children: "Cerrar" })
       ] })
     ] });
@@ -33525,7 +33571,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         return "";
       }), con = new Set(titulos.map(clave)).size > 1 && titulos.every(Boolean);
       const filas2 = inicios.flatMap((a, n3) => h.filas.slice(i2 + 1).map((f) => Array.from({ length: uno2.length }, (_, j) => f[a + j] ?? "")).filter((f) => f.some((x2) => limpio(x2))).map((f) => con ? [...f, titulos[n3]] : f));
-      return [{ nombre: `${h.nombre}${AL_LADO}`, de: h.de ?? [h.nombre], filas: [...h.filas.slice(0, i2).filter((f) => f.filter((x2) => limpio(x2)).length === 1), [...Array.from({ length: uno2.length }, (_, j) => h.filas[i2][k0 + j] ?? ""), ...con ? [DE_TABLA] : []], ...filas2] }];
+      return [{ nombre: `${h.nombre}${AL_LADO}`, deHojas: h.deHojas ?? [h.nombre], filas: [...h.filas.slice(0, i2).filter((f) => f.filter((x2) => limpio(x2)).length === 1), [...Array.from({ length: uno2.length }, (_, j) => h.filas[i2][k0 + j] ?? ""), ...con ? [DE_TABLA] : []], ...filas2] }];
     }), ...hojas];
   }
 
@@ -33588,7 +33634,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const largas = [], otras = [];
     for (const h of hojas) {
       const x2 = formaLarga(e3, h.filas);
-      if (x2) largas.push({ nombre: `${h.nombre}${LARGA}`, de: h.de ?? [h.nombre], filas: desdeLarga(h.filas, x2) }, h);
+      if (x2) largas.push({ nombre: `${h.nombre}${LARGA}`, deHojas: h.deHojas ?? [h.nombre], filas: desdeLarga(h.filas, x2) }, h);
       else otras.push(h);
     }
     return [...largas, ...otras.length ? demas2(otras) : []];
@@ -33635,11 +33681,11 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       });
     }
     const una2 = (l) => l.length > 1 ? l.map(limpio).join("; ") : l[0] ?? "", nombres = partes3.map((p2) => p2.h.nombre);
-    return [{ nombre: `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}${POR_MODULO}`, de: nombres, filas: [[partes3[0].rotulo, ...columnas], ...[...casos.values()].map((x2) => [x2.codigo, ...x2.datos.map(una2)])] }, ...hojas];
+    return [{ nombre: `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}${POR_MODULO}`, deHojas: nombres, filas: [[partes3[0].rotulo, ...columnas], ...[...casos.values()].map((x2) => [x2.codigo, ...x2.datos.map(una2)])] }, ...hojas];
   }
   function hojasAparte(e3, hojas, i2, usadas = []) {
-    const nombra = nombraUna(e3), esId = esDelCodigo(e3), suyas2 = /* @__PURE__ */ new Set([...hojas[i2].de ?? [], hojas[i2].nombre, ...usadas.map((k) => hojas[k]?.nombre)]);
-    return hojas.filter((h) => !h.de && !suyas2.has(h.nombre)).filter((h) => {
+    const nombra = nombraUna(e3), esId = esDelCodigo(e3), suyas2 = /* @__PURE__ */ new Set([...hojas[i2].deHojas ?? [], hojas[i2].nombre, ...usadas.map((k) => hojas[k]?.nombre)]);
+    return hojas.filter((h) => !h.deHojas && !suyas2.has(h.nombre)).filter((h) => {
       const cab = (h.filas[filaDeEncabezado(e3, h.filas)] ?? []).filter((x2) => limpio(x2)), j = cab.findIndex(esId);
       return j >= 0 && cab.some((x2, k) => k !== j && nombra(x2));
     }).map((h) => h.nombre);
@@ -33766,7 +33812,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
 
   // src/modulos/medicion/previa.js
   function conTabla(e3, previa, iHoja, fila, sinTotales = true, corte = null) {
-    const vacias = previa.fijosDe ? [] : porRellenar(e3, previa.hojas[iHoja], fila), entera = previa.sinRellenar ? previa.hojas[iHoja] : rellenar(previa.hojas[iHoja], fila, vacias);
+    const vacias = previa.fijosDe ? [] : porRellenar(e3, previa.hojas[iHoja], fila), rellena = previa.sinRellenar ? previa.hojas[iHoja] : rellenar(previa.hojas[iHoja], fila, vacias), entera = previa.sinOcultas && iHoja === previa.iHoja ? sinOcultas(rellena) : rellena;
     const hoja2 = conMarcas(e3, tablaDesde(entera, fila, { sinTotales, corte, nombres: nombresDe2(e3) }), previa.hojas[iHoja].filas[fila - 1]), pares2 = { ...emparejar(e3, hoja2), ...Object.fromEntries(Object.entries(hoja2.marcas ?? {}).map(([v, m]) => [v, { columna: m.columna, por: "marcas" }])) }, antes = e3.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
     const columnas = Object.fromEntries(Object.entries(pares2).map(([v, x2]) => [v, x2.columna]));
     if (antes) for (const v of paraCargar(e3)) {
@@ -33777,7 +33823,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const deCadaUno = new Set(Object.values(propias).flatMap((t) => Object.values(t.columnas)));
     for (const v of Object.keys(columnas)) if (deCadaUno.has(columnas[v])) delete columnas[v];
     const texto5 = previa.hojas[iHoja], previos = e3.fuentes.find((f) => f.id === previa.reemplaza)?.fijos, fijos = previa.fijosDe ?? previos ?? proponerFijos(e3, [nombreDeArchivo(previa.archivo), texto5.nombre, ...texto5.filas.slice(0, fila).flat()], columnas);
-    return { ...previa, iHoja, fila, sinTotales, corte, hoja: hoja2, rellenas: vacias.map((x2) => x2.columna), aparte: previa.fijosDe ? [] : hojasAparte(e3, previa.hojas, iHoja, Object.values(unir3).map((t) => t.iHoja)), por: antes ? {} : pares2, columnas, unir: unir3, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
+    return { ...previa, iHoja, fila, sinTotales, corte, hoja: hoja2, sinOcultas: iHoja === previa.iHoja && previa.sinOcultas, ocultas: filasOcultas(previa.hojas[iHoja], fila, previa.hojas), rellenas: vacias.map((x2) => x2.columna), aparte: previa.fijosDe ? [] : hojasAparte(e3, previa.hojas, iHoja, Object.values(unir3).map((t) => t.iHoja)), por: antes ? {} : pares2, columnas, unir: unir3, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
   }
   function conIntegrantes(e3, previa) {
     const codigo2 = previa.columnas[identificacion(e3).id], elegidas = enUso(e3).filter((r2) => previa.unir[r2.id]), falta3 = elegidas.map((r2) => faltaEnTabla(r2, previa.unir[r2.id])).find(Boolean) ?? "", listas = elegidas.filter((r2) => !faltaEnTabla(r2, previa.unir[r2.id]));
@@ -33793,7 +33839,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var conParteDe = (q, p2) => q?.parte && p2.columnas[q.parte.variable] === void 0 ? { ...p2, fijos: { ...p2.fijos, [q.parte.variable]: q.parte.valor } } : p2;
   var unir2 = (e3, hojas, archivo) => {
     const l = conHojasUnidas(e3, hojas);
-    if (/\.(z?sav|dta)$/i.test(archivo)) return hojas.map((h, i2) => i2 ? { ...h, de: [hojas[0].nombre] } : h);
+    if (/\.(z?sav|dta)$/i.test(archivo)) return hojas.map((h, i2) => i2 ? { ...h, deHojas: [hojas[0].nombre] } : h);
     return l.length > hojas.length ? l : conHojasPorModulo(e3, hojas);
   };
   async function leerPrevia2(e3, f, reemplaza) {
@@ -33809,7 +33855,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const q = reemplaza ? null : pedidoDelArchivo(e3, f.name);
     if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
     hojaPrincipal(hojas);
-    const utiles = conHojasLargas(e3, conTablasAlLado(e3, unir2(e3, hojasConDatos(hojas), f.name)), (l) => conHojasGiradas(e3, l)), i2 = hojaDelEstandar(e3, utiles), fila = filaDeEncabezado(e3, utiles[i2].filas), p2 = conParteDe(q, conTabla(e3, { ...base, hojas: utiles }, i2, fila));
+    const utiles = conHojasLargas(e3, conTablasAlLado(e3, unir2(e3, hojasConDatos(hojas), f.name)), (l) => conHojasGiradas(e3, l)).map((h) => h.deHojas ? h : conCabecera(e3, h)), i2 = hojaDelEstandar(e3, utiles), fila = filaDeEncabezado(e3, utiles[i2].filas), p2 = conParteDe(q, conTabla(e3, { ...base, hojas: utiles }, i2, fila));
     const antes = e3.fuentes.find((x2) => x2.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p2.hoja.partes, MEDICIONES);
     if (corte) return conParte(e3, p2, corte);
     if (reemplaza || q) return p2;
@@ -33831,9 +33877,11 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const pesos2 = columnaDePesos(l.hoja);
     if (pesos2) return `Trae pesos de muestreo en "${pesos2}"`;
     if (previa.corte) return `Tiene varias mediciones en "${previa.corte.columna}"`;
+    if (previa.hojas[previa.iHoja].sinCabecera) return "La hoja no trae encabezados";
     const dudosas = paraCargar(e3).filter((v) => previa.columnas[v.id] !== void 0 && previa.por[v.id] && previa.por[v.id].por !== "nombre");
     if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar2(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;
     if (Object.values(previa.porArchivo ?? {}).some((x2) => x2 !== void 0)) return "Un valor igual para todo el archivo";
+    if (previa.ocultas) return `${contar2(previa.ocultas, "fila está oculta", "filas están ocultas")} en el archivo`;
     if (previa.aparte?.length) return `También hay datos en la hoja "${previa.aparte[0]}"`;
     if (previa.rellenas?.length) return `"${previa.rellenas[0]}" está solo en la primera fila de cada grupo`;
     if (Object.keys(previa.unir ?? {}).length) return "Trae una fila por integrante";
@@ -34958,9 +35006,11 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
           ] }, v)) }, p2.columna))
         ] }) })
       ] }),
+      hoja2.sinCabecera && /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("p", { className: "aviso aviso--medio", children: "La hoja no trae encabezados. Las columnas se propusieron por sus valores: comprueba cada una." }),
       previa.aparte?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("p", { className: "aviso aviso--medio", children: [
         previa.aparte.length === 1 ? `La hoja "${previa.aparte[0]}" también trae` : `Las hojas ${previa.aparte.map((x2) => `"${x2}"`).join(", ")} también traen`,
-        " datos del estándar. Se cargan aparte: elige el archivo otra vez y cambia la hoja."
+        " ",
+        externo ? "datos que se piden. Solo se entrega la hoja elegida." : "datos del estándar. Se cargan aparte: elige el archivo otra vez y cambia la hoja."
       ] }),
       previa.rellenas?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("label", { className: "casilla", children: [
         /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("input", { type: "checkbox", checked: !previa.sinRellenar, onChange: (x2) => poner4(conTabla(e3, { ...previa, sinRellenar: !x2.target.checked }, previa.iHoja, previa.fila, previa.sinTotales, previa.corte)) }),
@@ -34968,6 +35018,15 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         previa.rellenas.map((x2) => `"${x2}"`).join(" y "),
         " en las filas en blanco de su grupo"
       ] }),
+      previa.ocultas > 0 && (hoja2.deHojas ? /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("p", { className: "aviso aviso--medio", children: [
+        contar2(previa.ocultas, "fila está oculta en el archivo y también se carga", "filas están ocultas en el archivo y también se cargan"),
+        "."
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("label", { className: "casilla", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("input", { type: "checkbox", checked: Boolean(previa.sinOcultas), onChange: (x2) => poner4(conTabla(e3, { ...previa, sinOcultas: x2.target.checked }, previa.iHoja, previa.fila, previa.sinTotales, previa.corte)) }),
+        "Omitir ",
+        contar2(previa.ocultas, "fila oculta", "filas ocultas"),
+        " en el archivo, por un filtro o a mano"
+      ] })),
       previa.hoja.totales > 0 && /* @__PURE__ */ (0, import_jsx_runtime58.jsxs)("label", { className: "casilla", children: [
         /* @__PURE__ */ (0, import_jsx_runtime58.jsx)("input", { type: "checkbox", checked: previa.sinTotales, onChange: (x2) => ajustar(previa.iHoja, previa.fila, x2.target.checked) }),
         "Omitir ",
