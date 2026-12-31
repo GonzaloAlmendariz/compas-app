@@ -65,6 +65,8 @@ export function Fuentes({ estudio: e, orden, rev, ir }) {
   const poneF = (id, c, texto) => cambiarEstudio((x) => ({ fuentes: x.fuentes.map((f) => (f.id === id ? { ...f, ...c } : f)) }), texto);
   const pend = (f) => rev.pendientes.filter((l) => l.fuente.id === f.id).length + rev.repetidos.filter((r) => r.registros.some((x) => x.fuente.id === f.id)).length;
   const usadas = new Set(e.indicadores.flatMap((i) => preguntasDelIndicador(e, i).map((v) => v.id))), deIndicadores = (f) => e.variables.filter((v) => usadas.has(v.id) && f.columnas[v.id]);
+  const cuantas = (f, x) => deIndicadores(f).filter((v) => (f.preguntas[v.id] ?? "sin_confirmar") === x).length, sinConfirmar = (f) => cuantas(f, "sin_confirmar") > 0;
+  const estadoPreguntas = (f) => { const n = deIndicadores(f).length, d = cuantas(f, "distinta"), s = cuantas(f, "sin_confirmar"); return !n ? "No trae preguntas de los indicadores" : s ? `${contar(s, "pregunta", "preguntas")} por confirmar` : d ? `${contar(d, "pregunta no equivalente", "preguntas no equivalentes")}` : n === 1 ? "La pregunta es equivalente" : `Las ${n} preguntas son equivalentes`; };
   const pedidos = useMemo(() => estadoPedidos(e, orden, hoyIso()), [e, orden]);
 
   return (
@@ -87,11 +89,12 @@ export function Fuentes({ estudio: e, orden, rev, ir }) {
             <article key={f.id} className="bloque bloque--fuente" aria-label={f.nombre}>
               <div className="bloque__titulo bloque__titulo--accion"><div><h3>{f.nombre}</h3><p>{de && `${de.responsable}, `}{f.archivo}, {contar(f.filas.length, "registro", "registros")}, {fecha(f.cargada)}</p></div>
                 <div className="botones">{n > 0 ? <Boton tipo="enlace" onClick={() => ir("decisiones")}>{contar(n, "dato por revisar", "datos por revisar")}</Boton> : <span className="apagado">Sin datos por revisar</span>}<Boton icono={RefreshCw} className="boton--compacto" aria-label={`Actualizar ${f.nombre}`} onClick={() => elegir(f.id)}>Actualizar</Boton><Boton tipo="icono" aria-label={`Retirar ${f.nombre}`} title="Retirar la fuente" onClick={() => quitar(f)}><Trash2 size={16} aria-hidden /></Boton></div></div>
+              <details className="fuente__detalle" open={sinConfirmar(f) || undefined}><summary>Columnas y preguntas <span>{estadoPreguntas(f)}</span></summary>
               <dl className="pares">{preguntasDe(e).map((v) => <div key={v.id}><dt>{nombreVariable(v)}</dt><dd>{f.columnas[v.id] ? <code>{f.columnas[v.id]}</code> : <span className="apagado">Sin columna</span>}</dd></div>)}</dl>
               <div className="rejilla rejilla--justa">
                 <Campo rotulo="Medición"><select value={f.medicion} onChange={(x) => poneF(f.id, { medicion: x.target.value }, `"${f.nombre}" pasa a ${nombreMedicion(x.target.value).toLowerCase()}`)}>{MEDICIONES.map((y) => <option key={y.id} value={y.id}>{y.nombre}</option>)}</select></Campo>
               </div>
-              <Equivalencia f={f} preguntas={deIndicadores(f)} poner={(c, texto) => poneF(f.id, c, texto)} />
+              <Equivalencia f={f} preguntas={deIndicadores(f)} poner={(c, texto) => poneF(f.id, c, texto)} /></details>
             </article>); })}
         </section>))}
     </div>
