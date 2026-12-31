@@ -34,7 +34,7 @@ function identificar(ficha, registro, correcciones) {
   };
 }
 
-const masReciente = (a, b) => b.fecha.localeCompare(a.fecha) || String(b.enviado).localeCompare(String(a.enviado));
+const masReciente = (a, b) => b.fecha.localeCompare(a.fecha) || String(b.enviado).localeCompare(String(a.enviado)) || String(a.uuid).localeCompare(String(b.uuid)); // el orden de los archivos no decide
 
 /**
  * Lista final de evaluaciones, una por código, tipo de producción y periodo, y problemas encontrados.
@@ -96,7 +96,7 @@ export function procesar(ficha, { registros, correcciones = [], decisiones = {},
     problemas.push(x);
     if (!x.resuelto) for (const p of grupo) p.problemas.push(x);
   }
-  productores.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  productores.sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }) || a.fecha.localeCompare(b.fecha) || String(a.uuid).localeCompare(String(b.uuid)));
   return { productores, problemas, abiertos: problemas.filter((p) => !p.resuelto), copias };
 }
 

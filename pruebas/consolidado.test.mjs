@@ -57,3 +57,14 @@ test("consolidado en la app: vista previa con filtros, textos que se guardan y d
   await a.escribir("Conclusiones", "Texto del equipo"); assert.equal(leer().textos.conclusiones, "Texto del equipo"); assert.match(a.texto(".impreso"), /Texto del equipo/); assert.ok(!/Pendiente: conclusiones/.test(a.texto(".impreso")));
   await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-consolidado-.*\.docx$/); await a.pulsar("Presentación"); assert.equal(a.d.querySelectorAll(".lamina").length, 10); await a.pulsar("Descargar presentación"); assert.match(a.descargas.at(-1).nombre, /^presentacion-consolidada-.*\.pptx$/); assert.deepEqual(a.errores, []);
 });
+
+test("consolidado: el mismo resultado aunque los registros lleguen en otro orden", async () => {
+  const { readFileSync } = await import("node:fs"), { FICHA_EJEMPLO: F } = await import("../src/ejemplo/ficha.js"), leer = (f) => JSON.parse(readFileSync(new URL(`../src/ejemplo/${f}`, import.meta.url)));
+  const periodos = [{ id: "a", nombre: "2025", desde: "2025-01-01" }, { id: "b", nombre: "2026", desde: "2026-01-01" }];
+  // A doce registros se les borra el código, para que haya varios sin código en una misma región
+  const base = [...leer("registros-2025.json"), ...leer("registros.json")].map((r, i) => (i % 7 ? r : { ...r, valores: { ...r.valores, [F.campos.codigo]: "" } }));
+  const de = (registros) => { const { productores: p } = procesar(F, { registros, periodos }, HOY); return consolidado(F, p.filter((x) => x.periodo === "b"), { hoy: HOY, periodo: "2026", antes: { nombre: "2025", lista: p.filter((x) => x.periodo === "a") } }); };
+  const m = de(base), sin = m.casos.filter((x) => x.codigo === "Sin código"); assert.ok(sin.length > 5);
+  for (const otro of [[...base].reverse(), [...base].sort((a, b) => a.uuid.localeCompare(b.uuid)), [...base.slice(40), ...base.slice(0, 40)]]) assert.deepEqual(de(otro), m);
+  const clave = (x) => `${x.region}|${x.tipo}|${x.fecha}`; assert.deepEqual(sin.map(clave), sin.map(clave).sort((a, b) => a.localeCompare(b, "es"))); // sin código: región, tipo y fecha
+});

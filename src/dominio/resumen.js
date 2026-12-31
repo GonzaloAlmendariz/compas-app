@@ -38,7 +38,7 @@ export function criteriosBajos(productores, cuantos = 5) {
     m.set(x.criterio.id, a);
   }
   return [...m.values()].map((a) => ({ ...a, base: a.puntos.length, promedio: redondear(suma(a.puntos) / a.puntos.length) }))
-    .sort((a, b) => a.promedio - b.promedio || b.base - a.base).slice(0, cuantos);
+    .sort((a, b) => a.promedio - b.promedio || b.base - a.base || a.criterio.texto.localeCompare(b.criterio.texto, "es")).slice(0, cuantos);
 }
 
 /** Qué pasaría con los resultados al cambiar la ficha. */

@@ -41,7 +41,7 @@ export function criticosIncumplidos(lista) {
     if (!x.criterio.critico || x.estado !== "ok") continue;
     const a = m.get(x.criterio.id) ?? { texto: x.criterio.texto, n: 0, base: 0 }; a.base++; if (x.falla) a.n++; m.set(x.criterio.id, a);
   }
-  return [...m.values()].filter((a) => a.n).sort((a, b) => b.n - a.n);
+  return [...m.values()].filter((a) => a.n).sort((a, b) => b.n - a.n || a.texto.localeCompare(b.texto, "es"));
 }
 
 /**
@@ -72,6 +72,7 @@ export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy =
       ...(filtros ? [`El informe incluye solo una parte de las evaluaciones: ${filtros}.`] : []),
       "Los resultados describen a quienes fueron evaluados. No representan a otras personas si no se eligieron con una muestra.", "El puntaje ordena la información. No equivale a una certificación ni la reemplaza."],
     ficha: { partes: ficha.partes.map((p) => ({ nombre: p.nombre, peso: p.peso, secciones: ficha.secciones.filter((s) => s.parte === p.id).map((s) => ({ nombre: s.nombre, peso: s.peso, criterios: s.criterios.length, tipos: s.tipos?.length ? s.tipos.map((t) => ficha.catalogos.tipo.find((x) => x.valor === t)?.rotulo ?? t).join(", ") : "Todos" })) })), niveles: ficha.niveles.map((x, i) => [x.nombre, i ? `De ${x.desde} a menos de ${ficha.niveles[i - 1].desde}` : `Desde ${x.desde}`]) },
-    casos: [...lista].sort((a, b) => (a.region || "").localeCompare(b.region || "", "es") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true })).map((p) => ({ codigo: p.codigo || "Sin código", region: p.region || "Sin región", tipo: p.tipo || "Sin tipo", fecha: p.fecha, puntaje: p.evaluacion.puntaje, minimo: p.evaluacion.minimo, maximo: p.evaluacion.maximo, resultado: general.partes.find((x) => x.id === p.resultado).rotulo })),
+    // Sin código deciden el tipo, la fecha y el puntaje: el orden de los nombres o el de llegada ayudaría a reconocer a la persona
+    casos: [...lista].sort((a, b) => (a.region || "").localeCompare(b.region || "", "es") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }) || a.tipo.localeCompare(b.tipo, "es") || a.fecha.localeCompare(b.fecha) || (a.evaluacion.puntaje ?? -1) - (b.evaluacion.puntaje ?? -1)).map((p) => ({ codigo: p.codigo || "Sin código", region: p.region || "Sin región", tipo: p.tipo || "Sin tipo", fecha: p.fecha, puntaje: p.evaluacion.puntaje, minimo: p.evaluacion.minimo, maximo: p.evaluacion.maximo, resultado: general.partes.find((x) => x.id === p.resultado).rotulo })),
   };
 }

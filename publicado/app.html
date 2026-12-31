@@ -18636,7 +18636,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       a.puntos.push(x2.puntos);
       m.set(x2.criterio.id, a);
     }
-    return [...m.values()].map((a) => ({ ...a, base: a.puntos.length, promedio: redondear(suma(a.puntos) / a.puntos.length) })).sort((a, b) => a.promedio - b.promedio || b.base - a.base).slice(0, cuantos);
+    return [...m.values()].map((a) => ({ ...a, base: a.puntos.length, promedio: redondear(suma(a.puntos) / a.puntos.length) })).sort((a, b) => a.promedio - b.promedio || b.base - a.base || a.criterio.texto.localeCompare(b.criterio.texto, "es")).slice(0, cuantos);
   }
   function impacto(antes, despues, fichaAntes, fichaDespues) {
     const nombre = (f, id) => resultadosPosibles(f).find((r2) => r2.id === id)?.nombre ?? id;
@@ -18719,7 +18719,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
         m.set(id, f);
       }
     }
-    const criterios = [...m.values()].map((f) => ({ texto: f.texto, base: f.base, antes: redondear(f.antes / f.base), despues: redondear(f.despues / f.base), cambio: redondear((f.despues - f.antes) / f.base) })).filter((f) => Math.abs(f.cambio) >= 0.05).sort((x2, y) => y.cambio - x2.cambio);
+    const criterios = [...m.values()].map((f) => ({ texto: f.texto, base: f.base, antes: redondear(f.antes / f.base), despues: redondear(f.despues / f.base), cambio: redondear((f.despues - f.antes) / f.base) })).filter((f) => Math.abs(f.cambio) >= 0.05).sort((x2, y) => y.cambio - x2.cambio || x2.texto.localeCompare(y.texto, "es"));
     return {
       nombres,
       n: pares.length,
@@ -18807,7 +18807,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       evaluador: limpio(v("evaluador"))
     };
   }
-  var masReciente = (a, b) => b.fecha.localeCompare(a.fecha) || String(b.enviado).localeCompare(String(a.enviado));
+  var masReciente = (a, b) => b.fecha.localeCompare(a.fecha) || String(b.enviado).localeCompare(String(a.enviado)) || String(a.uuid).localeCompare(String(b.uuid));
   function procesar(ficha, { registros, correcciones = [], decisiones = {}, periodos = [] }, hoy) {
     const problemas = [];
     const unicos = [], porUuid = /* @__PURE__ */ new Set();
@@ -18864,7 +18864,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       problemas.push(x2);
       if (!x2.resuelto) for (const p2 of grupo) p2.problemas.push(x2);
     }
-    productores.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    productores.sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }) || a.fecha.localeCompare(b.fecha) || String(a.uuid).localeCompare(String(b.uuid)));
     return { productores, problemas, abiertos: problemas.filter((p2) => !p2.resuelto), copias };
   }
   function rechazo(ficha, problema, valor2, hoy) {
@@ -30567,7 +30567,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
       if (x2.falla) a.n++;
       m.set(x2.criterio.id, a);
     }
-    return [...m.values()].filter((a) => a.n).sort((a, b) => b.n - a.n);
+    return [...m.values()].filter((a) => a.n).sort((a, b) => b.n - a.n || a.texto.localeCompare(b.texto, "es"));
   }
   function consolidado(ficha, lista2, { filtros = "", ejemplo = false, hoy = "9999", textos: textos3 = {}, aspecto = {}, periodo = "", antes = null, sinPeriodo = 0 } = {}) {
     if (!lista2.length) return null;
@@ -30616,7 +30616,8 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
         "El puntaje ordena la información. No equivale a una certificación ni la reemplaza."
       ],
       ficha: { partes: ficha.partes.map((p2) => ({ nombre: p2.nombre, peso: p2.peso, secciones: ficha.secciones.filter((s) => s.parte === p2.id).map((s) => ({ nombre: s.nombre, peso: s.peso, criterios: s.criterios.length, tipos: s.tipos?.length ? s.tipos.map((t) => ficha.catalogos.tipo.find((x2) => x2.valor === t)?.rotulo ?? t).join(", ") : "Todos" })) })), niveles: ficha.niveles.map((x2, i2) => [x2.nombre, i2 ? `De ${x2.desde} a menos de ${ficha.niveles[i2 - 1].desde}` : `Desde ${x2.desde}`]) },
-      casos: [...lista2].sort((a, b) => (a.region || "").localeCompare(b.region || "", "es") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true })).map((p2) => ({ codigo: p2.codigo || "Sin código", region: p2.region || "Sin región", tipo: p2.tipo || "Sin tipo", fecha: p2.fecha, puntaje: p2.evaluacion.puntaje, minimo: p2.evaluacion.minimo, maximo: p2.evaluacion.maximo, resultado: general.partes.find((x2) => x2.id === p2.resultado).rotulo }))
+      // Sin código deciden el tipo, la fecha y el puntaje: el orden de los nombres o el de llegada ayudaría a reconocer a la persona
+      casos: [...lista2].sort((a, b) => (a.region || "").localeCompare(b.region || "", "es") || String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }) || a.tipo.localeCompare(b.tipo, "es") || a.fecha.localeCompare(b.fecha) || (a.evaluacion.puntaje ?? -1) - (b.evaluacion.puntaje ?? -1)).map((p2) => ({ codigo: p2.codigo || "Sin código", region: p2.region || "Sin región", tipo: p2.tipo || "Sin tipo", fecha: p2.fecha, puntaje: p2.evaluacion.puntaje, minimo: p2.evaluacion.minimo, maximo: p2.evaluacion.maximo, resultado: general.partes.find((x2) => x2.id === p2.resultado).rotulo }))
     };
   }
 
