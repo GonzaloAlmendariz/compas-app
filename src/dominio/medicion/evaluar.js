@@ -3,7 +3,8 @@
 // Un valor tiene tres estados: hay dato, falta, o la pregunta no correspondía. Una condición sobre una pregunta que
 // no correspondía no se cumple. Una condición sobre un dato que falta queda sin resolver, no en falso.
 import { limitesPuntos, puntosDe } from "./puntos.js";
-import { cifraEnTexto, origenesDe, esConteo, esTotal, conOpciones, pesoDe, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
+import { tiempo } from "./fechas.js";
+import { cifraEnTexto, esTiempo, origenesDe, esConteo, esTotal, conOpciones, pesoDe, condicionesDe, faltaEn, necesarias, variableDe, trae } from "./estandar.js";
 
 const FALTA = { estado: "falta" }, NO = { estado: "no" };
 const operar = (op, a, b) => (op === "div" ? a / b : op === "por" ? a * b : op === "mas" ? a + b : a - b);
@@ -21,6 +22,7 @@ export function valorDe(e, r, id) {
     const a = valorDe(e, r, v.a), b = valorDe(e, r, v.b);
     if (a.estado === "no" || b.estado === "no") return NO;
     if (a.estado === "falta" || b.estado === "falta" || (v.op === "div" && b.x === 0)) return FALTA;
+    if (esTiempo(v)) { const x = tiempo(v.op, a.x, b.x); return x === null ? FALTA : { estado: "dato", x }; }
     return { estado: "dato", x: operar(v.op, a.x, b.x) };
   }
   if (r.codigo === null || r.distinto?.includes(id)) return FALTA; // sin código, o con un repetido por resolver, no se sabe qué dato vale
@@ -74,6 +76,7 @@ export function limites(e, r, id) {
     return [extremo(0, (y, m) => y < m), extremo(1, (y, m) => y > m)];
   }
   const a = limites(e, r, v.a), b = limites(e, r, v.b);
+  if (esTiempo(v)) return [tiempo(v.op, a[1], b[0]) ?? 0, tiempo(v.op, a[0], b[1]) ?? 0];
   if (v.op === "div" && b[0] <= 0) return [-Infinity, Infinity];
   const t = a.flatMap((x) => b.map((y) => operar(v.op, x, y)));
   return t.some(Number.isNaN) ? [-Infinity, Infinity] : [Math.min(...t), Math.max(...t)];

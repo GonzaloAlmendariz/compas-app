@@ -15,8 +15,8 @@
 //     en las dos, segun: otra pregunta de una opción, y en cada opción de: su valor con el que aparece (listas.js)
 //     en las dos, especifica: true en la opción que pide escribir cuál (especificar.js)
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
-//     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe
-//     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. b puede ser un número fijo, como 7. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de un número o de una pregunta con puntos], media: true si es el promedio, pesos: { [id]: número mayor que cero, si no es 1 }. Un cálculo puede usar otro
+//     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe. fecha: true si es una fecha, que se guarda como un número de días (fechas.js)
+//     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. b puede ser un número fijo, como 7. Con op: "dias" | "meses" | "anos", el tiempo de la fecha a a la fecha b. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de un número o de una pregunta con puntos], media: true si es el promedio, pesos: { [id]: número mayor que cero, si no es 1 }. Un cálculo puede usar otro
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
@@ -37,6 +37,7 @@ import { listaSegun, sinLugar } from "./listas.js";
 import { erroresDeControl } from "./control.js";
 import { erroresDeRepeticion, resumenEnTexto } from "./repeticiones.js";
 import { clave, idDesde, limpio, redondear } from "../util.js";
+import { TIEMPOS, fechaEnTexto } from "./fechas.js";
 
 // En orden de tiempo. Hasta cuatro seguimientos: cada uno se ofrece cuando el anterior ya se usa
 export const MEDICIONES = [{ id: "base", nombre: "Línea base" }, { id: "seguimiento", nombre: "Seguimiento" }, ...[2, 3, 4].map((n) => ({ id: `seguimiento${n}`, nombre: `Seguimiento ${n}` })), { id: "cierre", nombre: "Cierre" }];
@@ -73,8 +74,13 @@ export const SIGNOS = { ">=": "o más", "<=": "o menos", "=": "exactamente", ">"
 export const esEstricto = (op) => op === ">" || op === "<"; // el signo se lee antes del número: "más de 3"
 /** Variables de las que sale una calculada. Ninguna si no lo es. */
 export const origenesDe = (v) => [...new Set(v.clase !== "calculada" ? [] : v.op === "cuenta" ? v.cuentan.map((c) => c.v) : v.op === "total" ? v.suman : [v.a, v.b].filter((x) => x !== null && typeof x !== "number"))];
+export const esFecha = (v) => v?.clase === "entero" && Boolean(v.fecha);
+/** Tiempo entre dos fechas. */
+export const esTiempo = (v) => v?.clase === "calculada" && Object.hasOwn(TIEMPOS, v.op);
+/** Fechas que puede usar un cálculo de tiempo. */
+export const fechasDe = (e) => e.variables.filter(esFecha);
 /** El segundo término de una operación es un número y no otra variable. null mientras se escribe. */
-export const conFijo = (v) => v?.clase === "calculada" && !v.cuentan && !v.suman && (v.b === null || typeof v.b === "number");
+export const conFijo = (v) => v?.clase === "calculada" && !v.cuentan && !v.suman && !esTiempo(v) && (v.b === null || typeof v.b === "number");
 export const esConteo = (v) => v?.clase === "calculada" && v.op === "cuenta";
 /** Suma de varios números. El que no correspondía suma cero, y si falta uno no hay total. */
 /** Cuánto pesa una parte de un total. Sin decirlo, 1. */
@@ -121,7 +127,7 @@ export const operandos = (e, id) => e.variables.filter((x) => esNumero(x) && x.i
 export const sumables = (e, id) => e.variables.filter((x) => (esNumero(x) || conOpciones(x)) && x.id !== id && !sale(e, x.id, id));
 /** Una variable que sale de sí misma, o undefined. */
 export const circular = (e) => e.variables.find((v) => sale(e, v.id, v.id));
-export const esNumero = (v) => v?.clase === "entero" || v?.clase === "calculada";
+export const esNumero = (v) => (v?.clase === "entero" && !v.fecha) || v?.clase === "calculada";
 export const rotuloDe = (v, valor) => v.opciones?.find((o) => o.valor === valor)?.rotulo ?? "";
 export const nombreVariable = (v) => (limpio(v.nombre) || limpio(v.pregunta) || v.id)?.replace(/\$\{\s*([^{}]+?)\s*\}/g, "[$1]");
 export const nombreIndicador = (i) => limpio(i.nombre) || "Indicador sin nombre";
@@ -227,7 +233,7 @@ export const RESERVADOS = /^(start|end|caso|medicion|grupo|fuente|estado|origina
 const entero = (n) => Number.isInteger(n) && n >= 0;
 /** Si un número cabe en una pregunta numérica. */
 export const admite = (v, n) => (Number.isFinite(n) && n === v.noSabe) || Number.isFinite(n) && (v.decimales || Number.isInteger(n)) && n >= v.minimo && n <= v.maximo;
-export const reglaNumero = (v) => `${v.decimales ? "un número" : "un número entero"} de ${v.minimo} a ${v.maximo}${conNoSabe(v) ? ` o ${v.noSabe} si no se sabe` : ""}`;
+export const reglaNumero = (v) => esFecha(v) ? `una fecha del ${fechaEnTexto(v.minimo)} al ${fechaEnTexto(v.maximo)}` : `${v.decimales ? "un número" : "un número entero"} de ${v.minimo} a ${v.maximo}${conNoSabe(v) ? ` o ${v.noSabe} si no se sabe` : ""}`;
 const conNoSabe = (v) => v?.noSabe !== undefined && v.noSabe !== null;
 /** "No sabe" y "No responde", si el estándar dice que cuentan como sin dato: nombres de opciones, o el código de una pregunta numérica. */
 export const codigosSinDato = (v) => (conOpciones(v) ? v.opciones.filter((o) => o.sinDato).map((o) => o.valor) : conNoSabe(v) ? [v.noSabe] : []);
@@ -252,6 +258,8 @@ export function validarEstandar(e) {
     if (!u.get(v.id).length) continue; // sin uso no entra al formulario
     if (v.clase !== "calculada" && !v.resume && !limpio(v.pregunta)) er(`Falta la pregunta de ${n}`, { variable: v.id });
     if (conFijo(v) && (v.b === null || (v.op === "div" && v.b === 0))) er(v.b === 0 ? `${n} no se puede dividir entre cero` : `Falta un número en ${n}`, calc);
+    if (esTiempo(v) && ![v.a, v.b].every((x) => esFecha(variableDe(e, x)))) er(`Falta una fecha en ${n}`, calc);
+    else if (esTiempo(v) && v.a === v.b) er(`${n} usa dos veces la misma fecha`, calc);
     if (esTotal(v) && v.suman.length < 2 && variableDe(e, v.suman[0])?.clase !== "multiple") er(`${n} necesita dos números o más que sumar`, calc);
     if (esTotal(v) && v.suman.some((x) => !(pesoDe(v, x) > 0))) er(`En ${n}, cada peso debe ser un número mayor que cero`, calc);
     if (esTotal(v)) for (const o of v.suman.map((x) => variableDe(e, x)).filter((x) => conOpciones(x) && !conPuntos(x))) er(`En "${nombreVariable(o)}", una respuesta no tiene puntos y "${nombreVariable(v)}" los suma`, { variable: o.id });
@@ -266,6 +274,7 @@ export function validarEstandar(e) {
       const r = v.opciones.map((o) => clave(o.rotulo)).filter(Boolean);
       if (new Set(r).size !== r.length) er(`${n} tiene dos opciones iguales`, calc);
       if (new Set(v.opciones.map((o) => o.valor)).size !== v.opciones.length) er(`${n} tiene dos opciones con el mismo nombre en Kobo`, calc);
+    } else if (esFecha(v)) { if (!entero(v.minimo) || !entero(v.maximo) || v.minimo >= v.maximo) er(`${n} necesita una primera fecha anterior a la última`, calc);
     } else if (v.clase === "entero") {
       const sirve = v.decimales ? (x) => Number.isFinite(x) && x >= 0 : entero;
       if (!sirve(v.minimo) || !sirve(v.maximo) || v.minimo >= v.maximo) er(`${n} necesita un mínimo menor que el máximo${v.decimales ? "" : ", en números enteros"}`, calc);
@@ -339,7 +348,7 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
 /** La pregunta de una variable o, si no se pregunta, de dónde sale. */
 export const enunciado = (e, v) => (v.clase === "calculada" ? `Calculada: ${nombreVariable(v)}` : v.resume ? `Resumen: ${resumenEnTexto(e, v)}` : v.pregunta);
 export const patronCodigo = (v) => `^${v.prefijo ? `${v.prefijo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-` : ""}[0-9]{${v.cifras}}$`;
-export const reglaDe = (v) => (v.clase === "opciones" ? `Una opción de ${v.opciones.length}` : v.clase === "multiple" ? `Una o varias opciones de ${v.opciones.length}` : v.clase === "entero" ? `${v.decimales ? "Número" : "Entero"} de ${v.minimo} a ${v.maximo}`
+export const reglaDe = (v) => (v.clase === "opciones" ? `Una opción de ${v.opciones.length}` : v.clase === "multiple" ? `Una o varias opciones de ${v.opciones.length}` : esFecha(v) ? `Fecha del ${fechaEnTexto(v.minimo)} al ${fechaEnTexto(v.maximo)}` : v.clase === "entero" ? `${v.decimales ? "Número" : "Entero"} de ${v.minimo} a ${v.maximo}`
   : v.clase === "calculada" ? "Calculada" : v.cifras ? `${v.prefijo ? `${v.prefijo}, guion y ` : ""}${v.cifras} ${v.cifras === 1 ? "cifra" : "cifras"}` : "Texto sin formato fijo");
 /** Escala de un gráfico: de 0 a 100 en un porcentaje, o de 0 a un número redondo que cubre los valores. */
 export function escalaDe(e, i, valores) {

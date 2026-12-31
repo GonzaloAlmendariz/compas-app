@@ -1,9 +1,9 @@
 // Mapa de relaciones: las variables a la izquierda, los indicadores a la derecha y las líneas que los unen.
 // Se une arrastrando el punto de una variable, o pulsándolo y eligiendo el indicador.
 import { ElegirVariable } from "./elegir.jsx";
-import { Calculator, ChevronDown, ChevronRight, CircleDot, Hash, KeyRound, Plus, Search, Sigma, SquareCheck } from "lucide-react";
+import { CalendarDays, CalendarClock, Calculator, ChevronDown, ChevronRight, CircleDot, Hash, KeyRound, Plus, Search, Sigma, SquareCheck } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, dependeDe, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { esFecha, esTiempo, esNumero, fechasDe, conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, dependeDe, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { TraerPreguntas, PreguntasLeidas } from "./importar.jsx";
@@ -17,10 +17,10 @@ import { VariablesSinUso } from "./usar.jsx";
 import { Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
 
 const ICONO = { codigo: KeyRound, opciones: CircleDot, multiple: SquareCheck, entero: Hash, calculada: Calculator };
-export const iconoDe = (v) => (v.resume ? Sigma : ICONO[v.clase]);
+export const iconoDe = (v) => (esFecha(v) ? CalendarDays : esTiempo(v) ? CalendarClock : v.resume ? Sigma : ICONO[v.clase]);
 export function NuevaVariable({ e, a, seccion, texto = "Variable", clase = "boton boton--borde", existentes = [] }) {
-  const sinNumeros = e.variables.some((v) => v.clase === "entero") ? "" : "Necesita una pregunta numérica";
-  const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "calculada", nombre: "Calculada", detalle: "Operación entre dos números", motivo: sinNumeros }, { id: "total", nombre: "Total", detalle: "Suma o promedio de números o puntos", motivo: sinNumeros }, { id: "conteo", nombre: "Conteo", detalle: "Cuántas condiciones se cumplen", motivo: e.variables.length > 1 ? "" : "Necesita una pregunta" }];
+  const sinNumeros = e.variables.some(esNumero) ? "" : "Necesita una pregunta numérica";
+  const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "fecha", nombre: "Fecha" }, { id: "calculada", nombre: "Calculada", detalle: "Operación entre dos números", motivo: sinNumeros }, { id: "total", nombre: "Total", detalle: "Suma o promedio de números o puntos", motivo: sinNumeros }, { id: "tiempo", nombre: "Tiempo", detalle: "Días, meses o años entre dos fechas", motivo: fechasDe(e).length > 1 ? "" : "Necesita dos preguntas de fecha" }, { id: "conteo", nombre: "Conteo", detalle: "Cuántas condiciones se cumplen", motivo: e.variables.length > 1 ? "" : "Necesita una pregunta" }];
   return <Ranura rotulo="Nueva variable" vacio={<><Plus size={16} aria-hidden />{texto}</>} clase={clase}>{(cerrar) => <>
     <Menu rotulo="Tipo de variable" opciones={clases} alElegir={(c) => { cerrar(); a.nuevaVariable(c, seccion); }} />
     {existentes.length > 0 && <><p className="globo__grupo">Traer una pregunta</p><Menu e={e} rotulo="Pregunta del formulario" opciones={existentes.map((v) => ({ id: v.id, nombre: nombreVariable(v) }))} alElegir={(id) => { cerrar(); a.llevar(id, seccion); }} /></>}</>}</Ranura>;
@@ -105,7 +105,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   // Lo que se acaba de añadir puede quedar fuera de la ventana
   const ids = [...e.variables, ...e.indicadores].map((x) => x.id), vistos = useRef(new Set(ids));
   useEffect(() => { if (sel && !vistos.current.has(sel.id)) caja.current?.querySelector(".nodo--elegido")?.scrollIntoView?.({ block: "nearest" }); vistos.current = new Set(ids); }, [sel?.id, ids.length]);
-  const soltar = (id, destino) => { conectar(null); const [t, d, lugar] = destino.split(":"); if (t === "i") a.conectar(id, d, lugar || undefined, "mapa"); else if (d !== id) (esTotal(variableDe(e, d)) ? a.sumar : esConteo(variableDe(e, d)) ? a.contar : a.saltar)(d, id); };
+  const soltar = (id, destino) => { conectar(null); const [t, d, lugar] = destino.split(":"); if (t === "i") a.conectar(id, d, lugar || undefined, "mapa"); else if (d !== id) (esFecha(variableDe(e, d)) && esFecha(variableDe(e, id)) ? a.tiempoEntre : esTotal(variableDe(e, d)) ? a.sumar : esConteo(variableDe(e, d)) ? a.contar : a.saltar)(d, id); };
   const [arrastre, empezar] = useArrastre(soltar), activo = conectando ?? arrastre?.id, elegido = sel?.tipo === "i" ? e.indicadores.find((i) => i.id === sel.id) : null;
 
   // Con algo elegido, lo que no se relaciona se atenúa
@@ -115,7 +115,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const vecina = (v) => v.id === sel.id || entre.some((l) => (l.de === sel.id && l.a === v.id) || (l.a === sel.id && l.de === v.id));
   const usa = (i) => { const vs = variablesDe(i); return vs.includes(sel.id) || entre.some((l) => l.de === sel.id && vs.includes(l.a)); };
   const o = arrastre && caja.current?.getBoundingClientRect(), p = arrastre && caja.current?.querySelector(`[data-punto="v:${arrastre.id}"]`)?.getBoundingClientRect();
-  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? "Identificación" : v.resume ? resumenEnTexto(e, v) : sinUso ? "Sin uso" : [conOpciones(v) ? `${v.opciones.length} opciones` : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
+  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? "Identificación" : v.resume ? resumenEnTexto(e, v) : sinUso ? "Sin uso" : [conOpciones(v) ? `${v.opciones.length} opciones` : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
 
   const nodo = (v) => {
     const I = iconoDe(v), sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && (v.clase !== "calculada" || esConteo(v) || esTotal(v));

@@ -1,12 +1,12 @@
 // Da uso a varias variables a la vez: un indicador por variable, o un cruce. Funciones puras.
 import { clave, limpio } from "../util.js";
 import { columnaPara, condicionNueva, indicadorNuevo } from "./editar.js";
-import { bastaUna, nombreVariable, saltosDe, usos, variableDe } from "./estandar.js";
+import { esFecha, bastaUna, nombreVariable, saltosDe, usos, variableDe } from "./estandar.js";
 import { nombreRepeticion, repeticionesDe, resumenesDe, usadasEn } from "./repeticiones.js";
 
 const SI = /^(si|yes)$/, SEPARA = /(region|provincia|distrito|comunidad|localidad|centro poblado|zona|sede|(^|[^a-z])(sexo|genero|area)([^a-z]|$))/;
 /** Variables que ningún indicador, cruce ni condición usa, y que se pueden contar. */
-export function sinUso(e) { const u = usos(e); return e.variables.filter((v) => ["opciones", "multiple", "entero", "calculada"].includes(v.clase) && !v.cruce && !u.get(v.id).length); }
+export function sinUso(e) { const u = usos(e); return e.variables.filter((v) => ["opciones", "multiple", "entero", "calculada"].includes(v.clase) && !v.cruce && !esFecha(v) && !u.get(v.id).length); }
 
 /** Lo mismo con lo que se pregunta por cada integrante: [{ grupo, preguntas }]. Queda fuera lo que se abre con una condición u otra, porque su total no sale de un solo conteo. */
 export const adentroSinUso = (e) => repeticionesDe(e).map((r) => ({ grupo: r, preguntas: r.preguntas.filter((p) => !usadasEn(r, resumenesDe(e, r.id)).includes(p) && !bastaUna(p)) })).filter((x) => x.preguntas.length);

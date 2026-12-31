@@ -7,6 +7,7 @@ const CAJA = "\u2610", REDONDA = "\u25CB", casillas = (n) => `|${"__|".repeat(Ma
 function respuestaDe(q) {
   if (q.opciones) return q.opciones.map((o) => p(r(`${q.clase === "multiple" ? CAJA : REDONDA}  `, { s: 12 }) + r(o.rotulo, { s: 10 }) + (o.especifica ? r(":  ______________________________", { c: C.tinta2, s: 10 }) : "") + (o.sola ? r("  (no se combina)", { c: C.tinta2, s: 9 }) : ""), { despues: 20 })).join("");
   if (q.clase === "codigo") return p(r(q.cifras ? `${q.prefijo ? `${q.prefijo} - ` : ""}${casillas(q.cifras)}` : "______________________", { s: 12 }), { despues: 0 });
+  if (q.fecha) return p(r("|__|__| / |__|__| / |__|__|__|__|", { s: 12 }) + r("  día, mes y año", { s: 10 }), { despues: 20 }) + chico(q.regla);
   return p(r(`${casillas(q.cifras)}${q.decimales ? " , |__|" : ""}`, { s: 12 }) + r(q.unidad ? `  ${q.unidad}` : "", { s: 10 }), { despues: 20 }) + chico(q.regla);
 }
 const pregunta = (q) => [p(r(`${q.n}`, { b: 1, c: C.marca, s: 11 }), { despues: 0 }), (q.cuando ? chico(`${q.cuando}.`, { i: 1 }) : "") + p(r(q.texto, { b: 1, s: 10.5 }), { despues: q.ayuda || q.clase === "multiple" ? 20 : 0 }) + (q.clase === "multiple" ? chico("Marca todas las que correspondan.") : "") + (q.ayuda ? chico(q.ayuda) : ""), respuestaDe(q)];

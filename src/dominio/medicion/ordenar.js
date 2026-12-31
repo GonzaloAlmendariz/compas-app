@@ -11,7 +11,8 @@
 // 9. Un resumen se calcula con lo que contestó cada integrante, si la fuente lo trae. Lo que no está en el estándar se decide sobre esa respuesta. Si falta una que hace falta, vale el resumen que trajo el archivo.
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { clave, enIdiomas, limpio } from "../util.js";
-import { aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, saltosDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { esFecha, aDato, admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, saltosDe, tramosDe, variableDe, trae } from "./estandar.js";
+import { deSerie, fechaEnTexto, leerFecha } from "./fechas.js";
 import { claveTabla, interior, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
 import { laQuePide, partes } from "./especificar.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
@@ -65,6 +66,7 @@ function leerTal(v, crudo) {
   if (v.clase === "codigo") { const valor = leerCodigo(v, t); return valor ? { valor } : { falta: "noReconocido" }; }
   if (v.clase === "entero") {
     if (diceSinDato(t)) return { falta: "noReconocido", propuesta: PROPONE_SIN_DATO };
+    if (v.fecha) { const f = leerFecha(crudo), n = f?.n ?? f?.propone, fuera = n < v.minimo || n > v.maximo; return !f ? { falta: "noReconocido" } : fuera ? { falta: "fueraDeRango" } : f.propone === undefined ? { valor: n } : { falta: "noReconocido", propuesta: { valor: n, motivo: f.motivo } }; }
     // Con decimales, "1.500" escrito como texto puede ser mil quinientos o uno y medio: lo decide una persona
     const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\s*[^\d.,\s][^\d]*)?$/ : /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/).exec(t);
     if (!m || (v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1]))) return { falta: "noReconocido" };
@@ -123,6 +125,8 @@ function corregir(e, v, r, lecturas) {
   return true;
 }
 
+/** El valor como se escribe en un campo. */
+export const comoTexto = (v, valor) => (esFecha(v) ? deSerie(valor) : String(valor));
 /** Comprueba lo que escribió una persona. Devuelve { valor } o { error }. */
 export function valorDecidido(v, texto) {
   if (v.clase === "opciones") return v.opciones.some((o) => o.valor === texto) ? { valor: texto } : { error: "Falta elegir una opción" };
@@ -307,7 +311,7 @@ export function juntarIguales(lecturas, separadas = new Set()) {
 }
 
 /** Valor listo para leer: el rótulo de una opción, los de varias, o el número. */
-export const mostrar = (v, valor, union = ", ") => (valor === null || valor === undefined ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x) => rotuloDe(v, x)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : String(valor));
+export const mostrar = (v, valor, union = ", ") => (valor === null || valor === undefined ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x) => rotuloDe(v, x)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : esFecha(v) ? fechaEnTexto(valor) : String(valor));
 export const estadoRegistro = (r) => (r.apartado ? (r.unido ? "unido" : "apartado") : !r.codigo || r.porRevisar.length || r.contradice?.some((x) => !x.decision) ? "revisar" : r.sinDato.length ? "sinDato" : "estandar");
 /** Orden de los registros por una columna. Un dato que falta va al final en los dos sentidos. campo: id de variable, "codigo", "fuente" o "estado" */
 export function ordenarRegistros(registros, vars, { campo, sentido }) {

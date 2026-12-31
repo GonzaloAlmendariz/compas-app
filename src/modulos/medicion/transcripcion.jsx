@@ -2,8 +2,8 @@ import { opcionesPara } from "../../dominio/medicion/listas.js";
 import { juntas, laQuePide, partes, preguntaDe } from "../../dominio/medicion/especificar.js";
 import { FileImage, PencilLine, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { medicionesPara, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaDe, enunciado, admite, reglaNumero } from "../../dominio/medicion/estandar.js";
-import { incluyeOtro, juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
+import { esFecha, medicionesPara, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaDe, enunciado, admite, reglaNumero } from "../../dominio/medicion/estandar.js";
+import { comoTexto, incluyeOtro, juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../dominio/medicion/reglas.js";
 import { correspondeAdentro } from "./constructor/repetir.jsx";
 import { enUso, nombreRepeticion, resumenEnTexto } from "../../dominio/medicion/repeticiones.js";
@@ -87,6 +87,7 @@ function Pregunta({ e, v, ver, x: todo, resumen, calculada, vacia, esCodigo, res
   const marcar = <Boton tipo="enlace" aria-pressed={vacia} aria-label={`${n}: en blanco en el documento`} onClick={() => { abrir(false); blanco(v, !vacia); }}>{vacia ? "En blanco en el documento. Retirar" : "En blanco"}</Boton>;
   const campo = v.clase === "opciones" && !otra ? <select aria-label={n} value={x ?? ""} disabled={vacia} title={vacia ? "Marcada en blanco" : undefined} onChange={(y) => (y.target.value === OTRA ? abrir(true) : responder(v, y.target.value))}><option value="">Elegir</option>{v.opciones.filter((o) => ver.includes(o) || o.rotulo === x).map((o) => <option key={o.valor} value={o.rotulo}>{o.rotulo}</option>)}<option value={OTRA}>Otra respuesta</option></select>
     : v.clase === "multiple" ? <Varias v={v} valor={leer(v, x ?? "").valor ?? ""} alCambiar={(y) => responder(v, cual && incluyeOtro(v, y) ? juntas(juntarVarias(v, y.split(" ")), cual.texto) : juntarVarias(v, y.split(" ")))} />
+      : esFecha(v) && (limpio(x) === "" || leer(v, x).valor !== undefined) ? <input type="date" aria-label={n} disabled={vacia} title={vacia ? "Marcada en blanco" : undefined} value={limpio(x) === "" ? "" : comoTexto(v, leer(v, x).valor)} onChange={(y) => responder(v, y.target.value)} />
       : <input type="text" aria-label={n} autoFocus={libre} inputMode={v.clase === "entero" ? "decimal" : undefined} autoComplete="off" disabled={vacia} title={vacia ? "Marcada en blanco" : undefined} value={x ?? ""} onChange={(y) => responder(v, y.target.value)} />;
   if (calculada) return <div className="transcribir__fila" role="group" aria-label={n}><div><b>{n}</b><small>{resumen}</small></div><div><b>{limpio(x) || "Falta una respuesta en la tabla"}</b></div><div /></div>;
   return (

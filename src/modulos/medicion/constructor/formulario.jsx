@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FileText, Plus
 import { escribirCuestionario } from "../../../datos/cuestionario-docx.js";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { colocar, colocarSeccion, moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
-import { aDato, admite, bastaUna, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
+import { esFecha, aDato, admite, bastaUna, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
 import { citasSinLugar, conCitas, enCitas, nombreCitado } from "../../../dominio/medicion/citas.js";
 import { campoDe, laQuePide, preguntaDe } from "../../../dominio/medicion/especificar.js";
 import { opcionesPara } from "../../../dominio/medicion/listas.js";
@@ -18,7 +18,7 @@ import { cuestionario } from "../../../dominio/medicion/cuestionario.js";
 import { clave, idDesde } from "../../../dominio/util.js";
 import { useSesion } from "../../../estado/sesion.js";
 import { contar, hoyIso } from "../../../textos/formatos.js";
-import { Boton, Campo, CampoNumero, cx } from "../../../ui/piezas.jsx";
+import { CampoFecha, Boton, Campo, CampoNumero, cx } from "../../../ui/piezas.jsx";
 import { Segmentado } from "../../../ui/segmentado.jsx";
 import { Varias } from "../../../ui/varias.jsx";
 import { bajar } from "../../descargas.jsx";
@@ -101,6 +101,7 @@ function Telefono({ e, preguntas, r, poner, elegida }) {
     {v.opciones && !opcionesPara(e, v, r).length ? <p className="apagado">Aparecen al responder "{nombreVariable(variableDe(e, v.segun))}".</p> : v.clase === "opciones" && v.opciones.length > LISTA_LARGA ? <select aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value || undefined)}><option value="">Elegir</option>{opcionesPara(e, v, r).map((o) => <option key={o.valor} value={o.valor}>{o.rotulo || "Sin texto"}</option>)}</select>
       : v.clase === "opciones" ? opcionesPara(e, v, r).map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /><span>{o.rotulo || "Sin texto"}</span></label>)
       : v.clase === "multiple" ? <Varias v={v} ver={opcionesPara(e, v, r)} valor={r[v.id]} alCambiar={(x) => responder(v.id, x)} />
+      : esFecha(v) ? <><CampoFecha aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n ?? undefined)} />{typeof r[v.id] === "number" && !admite(v, r[v.id]) && <p className="falta">Elige {reglaNumero(v)}.</p>}</>
       : v.clase === "entero" ? <><CampoNumero aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n)} unidad={v.unidad} />{typeof r[v.id] === "number" && !admite(v, r[v.id]) && <p className="falta">Escribe {reglaNumero(v)}.</p>}</>
         : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}{laQuePide(v) && String(r[v.id] ?? "").split(" ").includes(laQuePide(v).valor) && <label className="telefono__cual"><span>{preguntaDe(e, laQuePide(v))}</span><input type="text" value={r[campoDe(e, v)] ?? ""} onChange={(x) => responder(campoDe(e, v), x.target.value)} /></label>}{choca(v).map((x) => <p key={x.id} className="falta">{mensajeDe(e, x)}</p>)}</fieldset><RepetidasEnTelefono e={e} v={v} r={r} responder={responder} /></Fragment>)}</Fragment>)}<EnTelefono lista={controlesDe(e, "final")} r={r} responder={responder} /></>}</div>;
 }

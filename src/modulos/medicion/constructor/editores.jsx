@@ -4,20 +4,21 @@ import { laQuePide } from "../../../dominio/medicion/especificar.js";
 import { ChevronDown, Copy, Plus, Repeat2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { tienePuntos } from "../../../dominio/medicion/puntos.js";
-import { conFijo, enCondiciones, OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esConteo, esTotal, esNumero, esPct, tipoDe, faltaEn, nombreIndicador, nombreSeccion, nombreVariable, operandos, conPeso, pesoDe, soloPesos, sumables, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { esFecha, esTiempo, fechasDe, conFijo, enCondiciones, OPERACIONES, ORIGENES, TIPOS, bloqueada, cifraEnTexto, conIndicador, conOpciones, errorDeNombre, escalaDe, esConteo, esTotal, esNumero, esPct, tipoDe, faltaEn, nombreIndicador, nombreSeccion, nombreVariable, operandos, conPeso, pesoDe, soloPesos, sumables, respuesta, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { conectar, posiblesSaltos, retirarOpcion } from "../../../dominio/medicion/editar.js";
 import { loQueFalta, calcular, crucesDe, cruzar, medicionesConDatos, pasos } from "../../../dominio/medicion/indicador.js";
 import { enDatos } from "../../../dominio/medicion/en-datos.js";
 import { useSesion } from "../../../estado/sesion.js";
 import { contar, corto, decimal } from "../../../textos/formatos.js";
 import { Segmentado } from "../../../ui/segmentado.jsx";
-import { Boton, Campo, CampoNumero } from "../../../ui/piezas.jsx";
+import { CampoFecha, Boton, Campo, CampoNumero } from "../../../ui/piezas.jsx";
 import { Rango, conUnidad } from "../../../ui/rango.jsx";
 import { ElegirVariable } from "./elegir.jsx";
 import { CodigoNoSabe, SinDato } from "./sin-dato.jsx";
 import { ListaDeOpciones } from "./opciones.jsx";
 import { Resumen } from "./repetir.jsx";
 import { Condiciones, Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
+import { TIEMPOS, TIEMPO_EN_TEXTO, fechaEnTexto } from "../../../dominio/medicion/fechas.js";
 
 /** La definición de un indicador como una oración que se edita por partes. */
 export function Frase({ i, e, acciones: a }) {
@@ -91,6 +92,13 @@ function Puntos({ v, titulo, acciones: a }) {
     <ul>{l.map((o) => <li key={o.valor}><label><span>{o.rotulo || "Sin texto"}</span><CampoNumero aria-label={`Puntos de ${o.rotulo || "la opción sin texto"} en ${nombreVariable(v)}`} valor={o.puntos} alCambiar={(n) => a.puntos(v.id, o.valor, n)} /></label></li>)}</ul></details>;
 }
 
+/** El tiempo de una fecha a otra. Al cambiar de días a años, la unidad cambia si era la propuesta. */
+function Tiempo({ e, v, poner }) {
+  const fechas = fechasDe(e), cual = (k, rotulo) => <Ranura rotulo={rotulo} texto={variableDe(e, v[k]) ? nombreVariable(variableDe(e, v[k])) : ""} vacio="elegir fecha">{(cerrar) => <Menu e={e} rotulo={rotulo} valor={v[k]} opciones={fechas.map((x) => ({ id: x.id, nombre: nombreVariable(x) }))} alElegir={(id) => { const otra = k === "a" ? "b" : "a"; poner(v[otra] === id ? { [k]: id, [otra]: v[k] } : { [k]: id }); cerrar(); }} />}</Ranura>;
+  return <div className="definicion"><p className="frase">Se calcula en <Ranura rotulo="Unidad de tiempo" texto={TIEMPO_EN_TEXTO[v.op]}>{(cerrar) => <Menu rotulo="Unidad de tiempo" valor={v.op} opciones={Object.entries(TIEMPO_EN_TEXTO).map(([id, nombre]) => ({ id, nombre }))} alElegir={(op) => { poner({ op, ...((v.unidad ?? "") === TIEMPOS[v.op] && { unidad: TIEMPOS[op] }) }); cerrar(); }} />}</Ranura> de {cual("a", "Primera fecha")} a {cual("b", "Segunda fecha")}</p>
+    <p className="apagado">Si la primera fecha es posterior a la segunda, el formulario no deja seguir.</p></div>;
+}
+
 /** Cuánto pesa cada parte de un total o de un promedio. */
 function Pesos({ e, v, acciones: a }) {
   const l = v.suman.map((id) => pesoDe(v, id)), bien = l.every((w) => w > 0);
@@ -127,18 +135,19 @@ function Respuestas({ e, v, orden }) {
   return <details className="escala-puntos en-datos"><summary><span>Respuestas cargadas</span><small>{contar(d.con, "con dato", "con dato")}</small><ChevronDown size={16} aria-hidden /></summary>
     {con.length > 1 && <Segmentado rotulo="Medición de las respuestas" opciones={con.map((x) => ({ id: x.m.id, nombre: x.m.nombre }))} valor={(con.find((x) => x.m.id === cual) ?? con[0]).m.id} alElegir={elegir} />}
     {d.con > 0 ? <table><thead className="oculto"><tr><th scope="col">Respuesta</th><th scope="col">Registros</th><th scope="col">Porcentaje</th></tr></thead><tbody>{d.filas.map((x) => <tr key={rotulo(x.rotulo)}><th scope="row">{rotulo(x.rotulo)}<i aria-hidden style={{ width: `${(x.pct / mas) * 100}%` }} /></th><td>{x.n}</td><td>{decimal(x.pct)} %</td></tr>)}</tbody></table> : <p className="apagado">Ningún registro tiene dato.</p>}
+    {d.fechas && <p>Del {fechaEnTexto(d.fechas.minimo)} al {fechaEnTexto(d.fechas.maximo)}.</p>}
     {d.numero && <p>Mediana {n(d.numero.mediana)} y promedio {n(d.numero.promedio)}. De {n(d.numero.minimo)} a {n(d.numero.maximo)}.</p>}
     {v.clase === "multiple" && <p>Cada registro puede dar varias, por eso suman más de 100 %.</p>}{fuera && <p>{fuera.replace(/^./, (x) => x.toUpperCase())}.</p>}</details>;
 }
 
 const CLASES = { codigo: "Identificación", opciones: "Una opción", multiple: "Varias opciones", entero: "Número", calculada: "Calculada" };
 export function EditorVariable({ e, v, orden, acciones: a }) {
-  const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e).get(v.id), saltos = posiblesSaltos(e, v.id), numericas = operandos(e, v.id), nombre = nombreVariable(v);
+  const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e).get(v.id), saltos = posiblesSaltos(e, v.id), numericas = operandos(e, v.id), nombre = nombreVariable(v), entero = v.clase === "entero" && !esFecha(v);
   return <div className="editor">
-    {conOpciones(v) ? <Campo rotulo="Respuesta" nota={bloqueada(e, v.id) ? "No cambia: hay datos o una definición fijada" : ""}>{(p) => <select {...p} value={v.clase} disabled={bloqueada(e, v.id)} title={bloqueada(e, v.id) ? "Hay datos o una definición fijada" : undefined} onChange={(x) => a.clase(v.id, x.target.value)}>{["opciones", "multiple"].map((c) => <option key={c} value={c}>{CLASES[c]}</option>)}</select>}</Campo> : <p className="apagado">{esConteo(v) ? "Conteo" : esTotal(v) ? (v.media ? "Promedio" : "Total") : v.resume ? "Resumen" : CLASES[v.clase]}</p>}
+    {conOpciones(v) ? <Campo rotulo="Respuesta" nota={bloqueada(e, v.id) ? "No cambia: hay datos o una definición fijada" : ""}>{(p) => <select {...p} value={v.clase} disabled={bloqueada(e, v.id)} title={bloqueada(e, v.id) ? "Hay datos o una definición fijada" : undefined} onChange={(x) => a.clase(v.id, x.target.value)}>{["opciones", "multiple"].map((c) => <option key={c} value={c}>{CLASES[c]}</option>)}</select>}</Campo> : <p className="apagado">{esConteo(v) ? "Conteo" : esTotal(v) ? (v.media ? "Promedio" : "Total") : v.resume ? "Resumen" : esFecha(v) ? "Fecha" : esTiempo(v) ? "Tiempo entre dos fechas" : CLASES[v.clase]}</p>}
     <Campo rotulo="Nombre de la variable"><input type="text" autoFocus={a.abrir === `variable:${v.id}`} onFocus={a.yaAbierta} value={v.nombre} placeholder={v.pregunta} onChange={(x) => poner({ nombre: x.target.value })} onBlur={() => a.nombrarColumna(v)} /></Campo>
     {v.clase !== "codigo" && <Respuestas e={e} v={v} orden={orden} />}
-    {esConteo(v) ? <Conteo e={e} v={v} saltos={saltos} acciones={a} /> : esTotal(v) ? <Total e={e} v={v} acciones={a} /> : v.clase === "calculada" ? <p className="frase">Se calcula como {["a", "op", "b"].map((k) => (k === "op" ? <Ranura key={k} rotulo="Operación" texto={OPERACIONES[v.op]}>{(cerrar) => <Menu rotulo="Operación" valor={v.op} opciones={[["div", "dividido entre"], ["por", "por"], ["mas", "más"], ["menos", "menos"]].map(([id, detalle]) => ({ id, nombre: OPERACIONES[id], detalle }))} alElegir={(op) => { poner({ op }); cerrar(); }} />}</Ranura>
+    {esConteo(v) ? <Conteo e={e} v={v} saltos={saltos} acciones={a} /> : esTotal(v) ? <Total e={e} v={v} acciones={a} /> : esTiempo(v) ? <Tiempo e={e} v={v} poner={poner} /> : v.clase === "calculada" ? <p className="frase">Se calcula como {["a", "op", "b"].map((k) => (k === "op" ? <Ranura key={k} rotulo="Operación" texto={OPERACIONES[v.op]}>{(cerrar) => <Menu rotulo="Operación" valor={v.op} opciones={[["div", "dividido entre"], ["por", "por"], ["mas", "más"], ["menos", "menos"]].map(([id, detalle]) => ({ id, nombre: OPERACIONES[id], detalle }))} alElegir={(op) => { poner({ op }); cerrar(); }} />}</Ranura>
       : <span key={k}> {k === "b" && conFijo(v) ? <Ranura rotulo="Número fijo" texto={typeof v.b === "number" ? String(v.b) : ""} vacio="escribir número">{(cerrar) => <><div className="comparador"><CampoNumero aria-label="Número fijo" valor={v.b} alCambiar={(n) => poner({ b: n ?? null })} onKeyDown={(x) => x.key === "Enter" && cerrar()} /></div><div className="globo__pie"><Boton tipo="enlace" onClick={() => { poner({ b: v.a }); cerrar(); }}>Usar una variable</Boton><Boton className="boton--compacto" onClick={cerrar}>Listo</Boton></div></>}</Ranura>
         : <Ranura rotulo="Variable numérica" texto={variableDe(e, v[k]) ? nombreVariable(variableDe(e, v[k])) : ""}>{(cerrar) => <><Menu e={e} rotulo="Variable numérica" valor={v[k]} opciones={numericas.map((x) => ({ id: x.id, nombre: nombreVariable(x) }))} alElegir={(id) => { poner({ [k]: id }); cerrar(); }} />{k === "b" && <div className="globo__pie"><Boton tipo="enlace" onClick={() => { poner({ b: null }); cerrar(); }}>Usar un número fijo</Boton></div>}</>}</Ranura>} </span>))}</p>
       : v.resume ? <Resumen e={e} v={v} acciones={a} /> : <><Campo rotulo="Pregunta"><textarea rows={2} value={v.pregunta} onChange={(x) => poner({ pregunta: x.target.value.replace(/\n/g, " ") })} /></Campo>
@@ -152,20 +161,21 @@ export function EditorVariable({ e, v, orden, acciones: a }) {
     {tienePuntos(v) && <Puntos v={v} titulo="Puntos de cada respuesta" acciones={a} />}
     {e.variables.includes(v) && <SinDato v={v} usada={(x) => enCondiciones(e, v.id, x)} alMarcar={(x, si) => a.sinDato(v.id, x, si)} />}
     {conOpciones(v) && e.variables.includes(v) && <Campo rotulo="Opción que pide especificar"><select value={laQuePide(v)?.valor ?? ""} onChange={(x) => a.especifica(v.id, x.target.value)}><option value="">Ninguna</option>{v.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo || "Sin texto"}</option>)}</select></Campo>}
-    {v.clase === "entero" && <div className="linea linea--campos"><Campo rotulo="Mínimo"><CampoNumero valor={v.minimo} alCambiar={(minimo) => poner({ minimo, tramos: [minimo, ...(v.tramos ?? []).slice(1)] })} /></Campo><Campo rotulo="Máximo"><CampoNumero valor={v.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo></div>}
-    {v.clase === "entero" && <label className="casilla"><input type="checkbox" checked={Boolean(v.decimales)} onChange={(x) => poner({ decimales: x.target.checked || undefined })} /><span>Admite decimales</span></label>}
-    {v.clase === "entero" && !v.resume && e.variables.includes(v) && !e.repeticiones?.some((r) => r.veces === v.id) && <CodigoNoSabe v={v} alCambiar={(noSabe) => poner({ noSabe })} />}
-    {esNumero(v) && <Campo rotulo="Unidad"><input type="text" value={v.unidad ?? ""} onChange={(x) => poner({ unidad: x.target.value })} /></Campo>}
+    {esFecha(v) && <div className="linea linea--campos"><Campo rotulo="Primera fecha"><CampoFecha valor={v.minimo} alCambiar={(minimo) => poner({ minimo })} /></Campo><Campo rotulo="Última fecha"><CampoFecha valor={v.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo></div>}
+    {entero && <div className="linea linea--campos"><Campo rotulo="Mínimo"><CampoNumero valor={v.minimo} alCambiar={(minimo) => poner({ minimo, tramos: [minimo, ...(v.tramos ?? []).slice(1)] })} /></Campo><Campo rotulo="Máximo"><CampoNumero valor={v.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo></div>}
+    {entero && <label className="casilla"><input type="checkbox" checked={Boolean(v.decimales)} onChange={(x) => poner({ decimales: x.target.checked || undefined })} /><span>Admite decimales</span></label>}
+    {entero && !v.resume && e.variables.includes(v) && !e.repeticiones?.some((r) => r.veces === v.id) && <CodigoNoSabe v={v} alCambiar={(noSabe) => poner({ noSabe })} />}
+    {esNumero(v) && !esTiempo(v) && <Campo rotulo="Unidad"><input type="text" value={v.unidad ?? ""} onChange={(x) => poner({ unidad: x.target.value })} /></Campo>}
     {v.clase === "codigo" && <div className="linea linea--campos"><Campo rotulo="Prefijo"><input type="text" value={v.prefijo} onChange={(x) => poner({ prefijo: x.target.value.toUpperCase().replace(/[^A-Z]/g, "") })} /></Campo><Campo rotulo="Cifras" nota="0 si no hay formato fijo"><CampoNumero valor={v.cifras} alCambiar={(cifras) => poner({ cifras })} /></Campo></div>}
     {v.clase !== "codigo" && (e.secciones?.length > 0) && <Campo rotulo="Sección"><select value={v.seccion ?? ""} onChange={(x) => a.llevar(v.id, x.target.value || null)}><option value="">Sin sección</option>{e.secciones.map((s) => <option key={s.id} value={s.id}>{nombreSeccion(s)}</option>)}</select></Campo>}
     {(conOpciones(v) || v.clase === "entero") && <>
-      {v.clase === "entero" && !v.resume && !v.decimales && !e.repeticiones?.some((r) => r.veces === v.id) && <p><Boton tipo="enlace" icono={Repeat2} onClick={() => a.repetir(v.id)}>Preguntar por cada uno</Boton></p>}
+      {entero && !v.resume && !v.decimales && !e.repeticiones?.some((r) => r.veces === v.id) && <p><Boton tipo="enlace" icono={Repeat2} onClick={() => a.repetir(v.id)}>Preguntar por cada uno</Boton></p>}
       {!v.resume && <p className="frase">Se pregunta <Condiciones e={e} de={v} saltos={saltos} rotulo="Condición de la pregunta" alCambiar={({ si, ademas, abren }) => a.variable(v.id, { si, ademas, abren }, `si:${v.id}`)} /></p>}
-      {v.clase !== "multiple" && <label className="casilla"><input type="checkbox" checked={Boolean(v.cruce)} onChange={(x) => poner({ cruce: x.target.checked })} /><span>Usar como cruce de resultados</span></label>}
+      {v.clase !== "multiple" && !esFecha(v) && <label className="casilla"><input type="checkbox" checked={Boolean(v.cruce)} onChange={(x) => poner({ cruce: x.target.checked })} /><span>Usar como cruce de resultados</span></label>}
       {v.cruce && v.clase === "entero" && <Tramos key={v.id} v={v} poner={poner} />}</>}
     <NombreEnBase key={v.id} e={e} x={v} rotulo="Columna en la base" renombrar={(id) => a.renombrarVariable(v.id, id)} />
     <section><h3>Usos</h3>{u.length ? <ul className="usos">{u.map((x, k) => <li key={k}>{x.tipo === "indicador" ? <button type="button" className="frase__variable" title="Abrir el indicador" onClick={() => a.elegir({ tipo: "i", id: x.id })}>{x.nombre}</button> : x.nombre}{x.tipo === "indicador" && ["cond", "base"].flatMap((en) => e.indicadores.find((i) => i.id === x.id)[en].filter((c) => c.v === v.id).map((c) => <span key={c.id} className="usos__respuesta">{en === "base" ? "Limita la base: " : "Suma con: "}<RanuraRespuesta e={e} c={c} rotulo={`Respuesta en ${x.nombre}`} alCambiar={(y) => a.condicion(x.id, en, y)} /></span>))}</li>)}</ul> : <p className="falta">Sin uso. No entra al formulario.</p>}
-      {v.clase !== "codigo" && e.indicadores.length > 0 && <p><Ranura rotulo="Unir a un indicador" vacio="Unir a un indicador" clase="ranura--mas">{(cerrar) => <Menu rotulo="Unir a un indicador" opciones={e.indicadores.map((i) => ({ id: i.id, nombre: nombreIndicador(i), motivo: variablesDe(i).includes(v.id) ? "Ya la usa" : conectar(e, i, v.id).motivo ?? "" }))} alElegir={(id) => { cerrar(); a.conectar(v.id, id, undefined, "variable"); }} />}</Ranura></p>}</section>
+      {v.clase !== "codigo" && !esFecha(v) && e.indicadores.length > 0 && <p><Ranura rotulo="Unir a un indicador" vacio="Unir a un indicador" clase="ranura--mas">{(cerrar) => <Menu rotulo="Unir a un indicador" opciones={e.indicadores.map((i) => ({ id: i.id, nombre: nombreIndicador(i), motivo: variablesDe(i).includes(v.id) ? "Ya la usa" : conectar(e, i, v.id).motivo ?? "" }))} alElegir={(id) => { cerrar(); a.conectar(v.id, id, undefined, "variable"); }} />}</Ranura></p>}</section>
     {v.clase !== "codigo" && <div className="editor__pie"><Boton tipo="enlace" icono={Copy} onClick={() => a.duplicarVariable(v.id)}>Duplicar</Boton><Boton tipo="enlace" icono={Trash2} onClick={() => a.retirarVariable(v)}>Retirar variable</Boton></div>}
   </div>;
 }

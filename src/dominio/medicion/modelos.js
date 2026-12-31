@@ -2,12 +2,14 @@
 // Los textos son propios. No reproducen la definición de ninguna institución: quien los usa ajusta la pregunta y la meta a su estudio.
 import { clave, idDesde } from "../util.js";
 import { proponerPuntos } from "./puntos.js";
+import { TIEMPOS, aSerie } from "./fechas.js";
 import { conFijo, conSaltos, esTotal, variableDe } from "./estandar.js";
 import { columnaLibre, condicionNueva, seccionNueva } from "./editar.js";
 
 const SN = ["Sí", "No"], opcion = (rotulos) => { const u = []; return rotulos.map((rotulo) => { const valor = idDesde(rotulo, u); u.push(valor); return { valor, rotulo, ...(rotulo.startsWith("Otr") && { especifica: true }) }; }); };
 const una = (id, nombre, pregunta, rotulos = SN, ayuda = "") => ({ id, clase: "opciones", nombre, pregunta, ayuda, opciones: opcion(rotulos) });
 const numero = (id, nombre, pregunta, minimo, maximo, unidad, ayuda = "") => ({ id, clase: "entero", nombre, pregunta, ayuda, minimo, maximo, unidad, tramos: [minimo] });
+const fecha = (id, nombre, pregunta, ayuda = "") => { const a = new Date().getFullYear(); return { id, clase: "entero", fecha: true, nombre, pregunta, ayuda, minimo: aSerie(`${a - 5}-01-01`), maximo: aSerie(`${a}-12-31`) }; }; // los últimos cinco años y el actual
 const divide = (id, nombre, a, b, unidad) => ({ id, clase: "calculada", nombre, pregunta: "", ayuda: "", a, op: "div", b, unidad });
 const resumen = (id, nombre, si, maximo) => ({ ...numero(id, nombre, "", 0, maximo, "niños"), resume: { que: "cumplen", si } });
 const PRACTICAS = [["compost", "Compost", "¿Prepara compost o abono orgánico?"], ["rotacion", "Rotación de cultivos", "¿Rota sus cultivos de un año a otro?"], ["cobertura", "Cobertura del suelo", "¿Cubre el suelo con rastrojo o plantas?"], ["riego_eficiente", "Riego por goteo o aspersión", "¿Riega por goteo o por aspersión?"], ["registro_gastos", "Registro de gastos", "¿Anota los gastos de su producción?"]];
@@ -30,6 +32,8 @@ export const MODELOS = [
     variables: [una("trabaja", "Trabajo", "¿Trabajó la semana pasada, al menos una hora, a cambio de un ingreso?"), { ...numero("ingreso", "Ingreso mensual", "¿Cuánto ganó el mes pasado por su trabajo?", 0, 50000, "soles", "Suma todos sus trabajos."), si: ["trabaja", ["Sí"]] }] }) },
   { id: "persona", nombre: "Una cantidad entre otra, en cada registro", detalle: "Hogares con 3 personas o más por dormitorio", hacer: (V) => ({ indicador: { nombre: `${V} con 3 personas o más por dormitorio`, tipo: "porcentaje", sentido: "baja", cond: [["personas_dormitorio", ">=", 3]] },
     variables: [numero("personas", "Personas en el hogar", "¿Cuántas personas viven en el hogar?", 1, 25, "personas"), numero("dormitorios", "Dormitorios", "¿Cuántos ambientes usan solo para dormir?", 1, 15, "dormitorios"), divide("personas_dormitorio", "Personas por dormitorio", "personas", "dormitorios", "personas")] }) },
+  { id: "plazo", nombre: "Plazo entre dos fechas", detalle: "Solicitudes atendidas en 7 días o menos", hacer: (V) => ({ indicador: { nombre: `${V} con atención en 7 días o menos`, tipo: "porcentaje", cond: [["dias_atencion", "<=", 7]] },
+    variables: [fecha("fecha_solicitud", "Fecha de solicitud", "¿Qué día presentó la solicitud?"), fecha("fecha_atencion", "Fecha de atención", "¿Qué día recibió la atención?"), { id: "dias_atencion", clase: "calculada", nombre: "Días hasta la atención", pregunta: "", ayuda: "", op: "dias", a: "fecha_solicitud", b: "fecha_atencion", unidad: TIEMPOS.dias }] }) },
   { id: "gasto", nombre: "Varias cantidades sumadas", detalle: "Gasto mensual por persona del hogar", hacer: () => ({ indicador: { nombre: "Gasto mensual por persona", tipo: "promedio", num: "gasto_persona" },
     variables: [numero("personas", "Personas en el hogar", "¿Cuántas personas viven en el hogar?", 1, 25, "personas"), ...GASTOS.map(([id, n, p]) => numero(id, n, p, 0, 20000, "soles", "Escribe 0 si no gastó.")), total("gasto_total", "Gasto mensual del hogar", GASTOS.map(([id]) => id), "soles"), divide("gasto_persona", "Gasto por persona", "gasto_total", "personas", "soles")] }) },
   { id: "escala", nombre: "Escala de varias preguntas", detalle: "Confianza en una organización, de 1 a 4 puntos", hacer: () => ({ indicador: { nombre: "Confianza en la organización", tipo: "promedio", num: "confianza" },
@@ -51,7 +55,7 @@ export function conModelo(e, modelo) {
   const rotulos = (v) => v.opciones?.map((o) => o.rotulo).join("|");
   for (const v of m.variables) {
     const ya = variableDe(e, v.id) ?? (v.pregunta && e.variables.find((x) => x.clase === v.clase && clave(x.pregunta) === clave(v.pregunta))); // la misma pregunta con otro nombre tampoco se repite
-    if (ya && ya.clase === v.clase && rotulos(ya) === rotulos(v) && clave(ya.pregunta) === clave(v.pregunta) && v.clase !== "calculada" && !v.resume) { cual[v.id] = ya; continue; }
+    if (ya && ya.clase === v.clase && Boolean(ya.fecha) === Boolean(v.fecha) && rotulos(ya) === rotulos(v) && clave(ya.pregunta) === clave(v.pregunta) && v.clase !== "calculada" && !v.resume) { cual[v.id] = ya; continue; }
     const id = usados.includes(v.id) ? idDesde(v.id, usados) : v.id; usados.push(id);
     cual[v.id] = { ...v, id, ...(v.clase === "calculada" && (esTotal(v) ? { suman: v.suman.map((x) => cual[x].id), ...(v.pesos && { pesos: Object.fromEntries(Object.entries(v.pesos).map(([x, w]) => [cual[x].id, w])) }) } : { a: cual[v.a].id, b: conFijo(v) ? v.b : cual[v.b].id })) };
     if (v.si) { const { id: _, ...c } = condicion(cual, v.si); cual[v.id].si = c; }

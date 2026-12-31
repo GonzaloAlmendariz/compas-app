@@ -1,7 +1,8 @@
 // Lo que dicen los datos cargados de una variable: cuántos registros dan cada respuesta. Función pura.
-import { conOpciones, trae } from "./estandar.js";
+import { esFecha, conOpciones, trae } from "./estandar.js";
 import { valorDe } from "./evaluar.js";
 import { deMedicion } from "./indicador.js";
+import { aSerie, deSerie, fechaEnTexto } from "./fechas.js";
 
 const DISTINTOS = 10, TRAMOS = 7;
 /** En qué tramo de ancho d cae y. Lo sumado evita que 0.3 / 0.1 dé 2.9999. */
@@ -20,6 +21,10 @@ export function enDatos(e, orden, m, v) {
   const fila = (rotulo, n, valor) => ({ rotulo, n, pct: con ? (n / con) * 100 : null, valor }), base = { con, falta: l.filter((d) => d.estado === "falta").length, no: l.filter((d) => d.estado === "no").length, filas: [], numero: null };
   if (conOpciones(v)) return { ...base, filas: v.opciones.map((o) => fila(o.rotulo, x.filter((y) => (v.clase === "multiple" ? y.split(" ").includes(o.valor) : y === o.valor)).length, o.valor)) };
   if (!con || typeof x[0] !== "number") return base;
+  if (esFecha(v)) { // por año, o por mes si todas son del mismo año
+    const f = x.toSorted((a, b) => a - b), iso = f.map(deSerie), n = iso[0].slice(0, 4) === iso.at(-1).slice(0, 4) ? 7 : 4, t = [...new Set(iso.map((y) => y.slice(0, n)))];
+    return { ...base, fechas: { minimo: f[0], maximo: f.at(-1) }, filas: t.map((y) => fila(n === 4 ? y : fechaEnTexto(aSerie(`${y}-01`)).replace(/^\d+ /, ""), iso.filter((z) => z.startsWith(y)).length, y)) };
+  }
   const s = x.toSorted((a, b) => a - b), distintos = [...new Set(s)], numero = { minimo: s[0], maximo: s.at(-1), mediana: cuantil(s, 0.5), promedio: s.reduce((a, b) => a + b, 0) / con };
   if (distintos.length <= DISTINTOS) return { ...base, numero, filas: distintos.map((n) => fila(n, s.filter((y) => y === n).length, n)) };
   const d = paso(s[0], s.at(-1)), enteros = d >= 1 && s.every(Number.isInteger), k0 = casilla(s[0], d), k1 = casilla(s.at(-1), d), en = (k) => Number((k * d).toFixed(6));

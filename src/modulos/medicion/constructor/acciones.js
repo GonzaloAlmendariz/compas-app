@@ -6,7 +6,7 @@ import { clave } from "../../../dominio/util.js";
 import { useCallback, useState } from "react";
 import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
 import { cambiarInterior, nombrarPregunta, nombreRepeticion, preguntaNueva, repeticionDe, repeticionNueva, repeticionesDe, resumenesDe } from "../../../dominio/medicion/repeticiones.js";
-import { bloqueada, cambiarOpcion, conOpciones, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, soloPesos, sumables, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { esFecha, esTiempo, bloqueada, cambiarOpcion, conOpciones, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, soloPesos, sumables, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { conModelo } from "../../../dominio/medicion/modelos.js";
 import { idDesde } from "../../../dominio/util.js";
@@ -64,6 +64,11 @@ export function useAcciones(e, elegir) {
       if (!ya) enVariable(destino, (v) => ({ ...v, cuentan: [...v.cuentan, c] }), `"${nombreVariable(o)}" añadida a "${nombreVariable(d)}"`);
       elegir({ tipo: "v", id: destino }); ponerAbrir(`conteo:${(ya ?? c).id}`);
     },
+    /** El tiempo entre dos fechas, de la que va antes en el formulario a la que va después. */
+    tiempoEntre: (una, otra) => {
+      const [a, b] = e.variables.filter((x) => x.id === una || x.id === otra).map((x) => x.id), ya = e.variables.find((x) => esTiempo(x) && x.a === a && x.b === b); if (ya) return elegir({ tipo: "v", id: ya.id });
+      const v = { ...variableNueva(e, "tiempo"), a, b }; cambiarEstudio((x) => ({ variables: [...x.variables, v] }), "Tiempo entre las dos fechas añadido"); elegir({ tipo: "v", id: v.id }); ponerAbrir(`variable:${v.id}`);
+    },
     /** Añade un número a un total. */
     sumar: (destino, origen, enLugar) => {
       const o = variableDe(e, origen), d = variableDe(e, destino), comun = (l) => { const u = new Set(l.map((x) => variableDe(e, x).unidad ?? (conOpciones(variableDe(e, x)) ? "puntos" : ""))); return u.size === 1 ? [...u][0] : ""; }; // la unidad es la de los números, si todos tienen la misma
@@ -75,7 +80,7 @@ export function useAcciones(e, elegir) {
     /** Soltar una variable sobre otra: la segunda se pregunta según la primera. */
     saltar: (destino, origen) => {
       const o = variableDe(e, origen), d = variableDe(e, destino);
-      if (!posiblesSaltos(e, destino).includes(o)) return avisar(`"${nombreVariable(o)}" va después en el formulario y no puede abrir una pregunta anterior.`);
+      if (!posiblesSaltos(e, destino).includes(o)) return avisar(esFecha(o) ? `"${nombreVariable(o)}" es una fecha. Se une a otra fecha para calcular el tiempo entre las dos.` : `"${nombreVariable(o)}" va después en el formulario y no puede abrir una pregunta anterior.`);
       enVariable(destino, (v) => (saltosDe(v).some((c) => c.v === origen) ? v : conSaltos(v, [...saltosDe(v), saltoNuevo(o)])), `"${nombreVariable(d)}" depende de "${nombreVariable(o)}". Falta elegir la respuesta`);
       elegir({ tipo: "v", id: destino });
     },

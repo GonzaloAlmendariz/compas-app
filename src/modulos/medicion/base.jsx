@@ -1,7 +1,7 @@
 import { PencilLine, Search } from "lucide-react";
 import { useDeferredValue, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { condicionesDe, faltaEn, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, trae } from "../../dominio/medicion/estandar.js";
+import { esFecha, condicionesDe, faltaEn, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, trae } from "../../dominio/medicion/estandar.js";
 import { aportaRegistro, origenDe, papelEnTexto, valorDe, traeRegistro } from "../../dominio/medicion/evaluar.js";
 import { mensajeDe } from "../../dominio/medicion/reglas.js";
 import { nombreRepeticion, resumenEnTexto } from "../../dominio/medicion/repeticiones.js";
@@ -95,7 +95,7 @@ function Celda({ v, r, e }) {
         <small>{o.calculadas?.has(v.id) ? `${resumenEnTexto(e, v)}${o !== r ? "," : ""}` : crudo ? `Llegó como "${crudo}"` : o.fuente.columnas[v.id] ? "Llegó en blanco" : trae(o.fuente, v.id) ? "Igual en toda la fuente" : ""}{o !== r && <> en "{o.fuente.nombre}", registro {o.fila + 1}</>}</small>{d && <small>{d.autor}, {fecha(d.fecha)}: {d.motivo}</small>}</div>
         {!abierta && <div className="botones">{corregida && <Boton tipo="enlace" onClick={retirar} aria-label={`Retirar la corrección de ${nombreVariable(v)}`}>Retirar</Boton>}<button type="button" ref={boton} className="boton boton--borde boton--compacto" aria-label={`Corregir ${nombreVariable(v)}`} onClick={() => { poner(""); escribir(""); abrir(true); }}><PencilLine size={16} aria-hidden />Corregir</button></div>}</div>
       {abierta && <form className="registro__correccion" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>
-        {v.clase === "multiple" ? <Varias v={v} rotulo="Valor correcto" valor={valor} sinDato="sin-dato" error={error} alCambiar={(x) => { poner(x); ponerError(""); }} /> : <Campo rotulo="Valor correcto" error={error}>{(a) => v.opciones ? <select {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }}><option value="">Elegir</option>{v.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value="sin-dato">Sin dato</option></select> : <input type="text" {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} />}</Campo>}
+        {v.clase === "multiple" ? <Varias v={v} rotulo="Valor correcto" valor={valor} sinDato="sin-dato" error={error} alCambiar={(x) => { poner(x); ponerError(""); }} /> : <Campo rotulo="Valor correcto" error={error}>{(a) => v.opciones ? <select {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }}><option value="">Elegir</option>{v.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value="sin-dato">Sin dato</option></select> : <input type={esFecha(v) ? "date" : "text"} {...a} autoFocus value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} />}</Campo>}
         <Campo rotulo="Motivo"><input type="text" value={motivo} onChange={(x) => escribir(x.target.value)} /></Campo>
         <Campo rotulo="Persona que corrige"><input type="text" value={e.revisor} onChange={(x) => cambiarEstudio({ revisor: x.target.value })} /></Campo>
         <div className="botones"><Boton type="submit" tipo="principal" motivo={falta}>Guardar corrección</Boton><Boton onClick={cerrar}>Cancelar</Boton></div>

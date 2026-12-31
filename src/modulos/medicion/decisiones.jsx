@@ -3,12 +3,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { Consultas } from "./consultas.jsx";
 import { Contradicciones, Mantenidas } from "./coherencia.jsx";
-import { esPct, identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, unidadDe, trae } from "../../dominio/medicion/estandar.js";
+import { esFecha, esPct, identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, unidadDe, trae } from "../../dominio/medicion/estandar.js";
 import { fijadas, motivoFijada } from "../../dominio/medicion/fijados.js";
 import { alcance } from "../../dominio/medicion/indicador.js";
 import { preguntasYAdentro } from "../../dominio/medicion/repeticiones.js";
 import { respuestaNueva, textoNuevo } from "../../dominio/medicion/editar.js";
-import { incluyeOtro, juntarIguales, mostrar, porResolver, valorDecidido } from "../../dominio/medicion/ordenar.js";
+import { comoTexto, incluyeOtro, juntarIguales, mostrar, porResolver, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, decimal, fecha, hoyIso } from "../../textos/formatos.js";
 import { Segmentado } from "../../ui/segmentado.jsx";
@@ -79,8 +79,8 @@ export const Firma = ({ d, children }) => <span>{children}<small className="firm
 
 function Lectura({ l, decidir, añadir, uno, separar, alcance, conVariable }) {
   const v = l.variable, p = l.propuesta, opciones = v.clase === "opciones";
-  const [valor, poner] = useSesion(`lectura.${l.clave}`, p ? p.valor === null ? SIN_DATO : String(p.valor) : ""), [motivo, escribir] = useSesion(`motivo.${l.clave}`, ""), [error, ponerError] = useState("");
-  const igual = p && valor === (p.valor === null ? SIN_DATO : String(p.valor)), nombre = l.crudo ? `"${l.crudo}"` : "espacio en blanco";
+  const [valor, poner] = useSesion(`lectura.${l.clave}`, p ? p.valor === null ? SIN_DATO : comoTexto(v, p.valor) : ""), [motivo, escribir] = useSesion(`motivo.${l.clave}`, ""), [error, ponerError] = useState("");
+  const igual = p && valor === (p.valor === null ? SIN_DATO : comoTexto(v, p.valor)), nombre = l.crudo ? `"${l.crudo}"` : "espacio en blanco";
   const falta = !valor ? "Falta el valor" : !igual && !motivo.trim() ? "Falta el motivo" : "";
   const nueva = opciones && l.falta === "noReconocido" && uno.variables.includes(v) ? textoNuevo(v, l.crudo, incluyeOtro) : "", suma = uno.indicadores.some((i) => [...i.cond, ...i.base].some((c) => c.v === v.id));
   const guardar = () => { if (valor === NUEVA) return añadir(l, nueva, motivo.trim()); if (valor === SIN_DATO) return decidir(l, null, igual ? p.motivo : motivo.trim()); const r = valorDecidido(v, valor); if (r.error) return ponerError(r.error); decidir(l, r.valor, igual ? p.motivo : motivo.trim()); };
@@ -88,7 +88,7 @@ function Lectura({ l, decidir, añadir, uno, separar, alcance, conVariable }) {
   return (
     <li className="lectura" data-pendiente data-ayuda="lectura" tabIndex={-1}>
       <div className="lectura__dato">{conVariable && <span>{nombreVariable(v)}</span>}<b>{l.crudo || "En blanco"}</b><span>{FALTA[l.falta]}</span><span>{donde}</span>{alcance && <span>{alcance}</span>}{separar && <Boton tipo="enlace" onClick={separar} aria-label={`Decidir ${nombre} por separado`}>Decidir por separado</Boton>}</div>
-      {v.clase === "multiple" ? <Varias v={v} rotulo={igual ? "En el estándar, propuesto" : "En el estándar"} valor={valor} sinDato={SIN_DATO} error={error} alCambiar={(x) => { poner(x); ponerError(""); }} /> : <Campo rotulo="En el estándar" error={error} nota={igual ? `Propuesta: ${p.motivo.charAt(0).toLowerCase()}${p.motivo.slice(1)}` : valor === NUEVA ? `Entra también al formulario${suma ? ". No cumple ninguna condición hasta marcarla en Estándar" : ""}` : ""}>{(a) => opciones || v.clase === "entero" && valor === SIN_DATO ? <select {...a} value={valor} onChange={(x) => { const n = x.target.value; poner(n); ponerError(""); if (n === NUEVA ? !motivo.trim() : motivo === ES_NUEVA) escribir(n === NUEVA ? ES_NUEVA : ""); }}><option value="">Elegir</option>{v.opciones?.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value={SIN_DATO}>Sin dato</option>{nueva && <option value={NUEVA}>Añadir "{nueva}" a la lista</option>}</select> : v.clase === "entero" ? <span className="con-salida"><input type="text" inputMode="decimal" {...a} value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} /><Boton tipo="enlace" onClick={() => poner(SIN_DATO)}>Sin dato</Boton></span> : <input type="text" {...a} value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} />}</Campo>}
+      {v.clase === "multiple" ? <Varias v={v} rotulo={igual ? "En el estándar, propuesto" : "En el estándar"} valor={valor} sinDato={SIN_DATO} error={error} alCambiar={(x) => { poner(x); ponerError(""); }} /> : <Campo rotulo="En el estándar" error={error} nota={igual ? `Propuesta: ${p.motivo.charAt(0).toLowerCase()}${p.motivo.slice(1)}` : valor === NUEVA ? `Entra también al formulario${suma ? ". No cumple ninguna condición hasta marcarla en Estándar" : ""}` : ""}>{(a) => opciones || v.clase === "entero" && valor === SIN_DATO ? <select {...a} value={valor} onChange={(x) => { const n = x.target.value; poner(n); ponerError(""); if (n === NUEVA ? !motivo.trim() : motivo === ES_NUEVA) escribir(n === NUEVA ? ES_NUEVA : ""); }}><option value="">Elegir</option>{v.opciones?.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value={SIN_DATO}>Sin dato</option>{nueva && <option value={NUEVA}>Añadir "{nueva}" a la lista</option>}</select> : v.clase === "entero" ? <span className="con-salida"><input type={esFecha(v) ? "date" : "text"} inputMode="decimal" {...a} value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} /><Boton tipo="enlace" onClick={() => poner(SIN_DATO)}>Sin dato</Boton></span> : <input type="text" {...a} value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} />}</Campo>}
       {!igual ? <Campo rotulo="Motivo"><input type="text" value={motivo} onChange={(x) => escribir(x.target.value)} onKeyDown={(x) => { if (x.key === "Enter" && !falta) guardar(); }} /></Campo> : <span className="lectura__espacio" />}
       <div className="lectura__accion con-motivo"><Boton data-accion motivo={falta} onClick={guardar} aria-label={`${igual ? "Aceptar" : "Guardar"} ${nombre}`}>{igual ? "Aceptar" : "Guardar"}</Boton></div>
     </li>

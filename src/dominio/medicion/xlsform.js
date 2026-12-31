@@ -1,7 +1,8 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { enCitas, nombreCitado, sinCitasRotas } from "./citas.js";
 import { idDesde, limpio } from "../util.js";
-import { conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, pesoDe, seccionDe, variableDe } from "./estandar.js";
+import { esFecha, esTiempo, conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, pesoDe, seccionDe, variableDe } from "./estandar.js";
+import { deSerie, fechaEnTexto } from "./fechas.js";
 import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
 import { enUso, interior, usadasEn } from "./repeticiones.js";
@@ -33,7 +34,8 @@ const varias = (de, vals, todas) => { const t = vals.map((x) => `selected(${de},
 const eligio = (de, vals) => o(vals.map((x) => `${de} = '${x}'`));
 /** El "no sabe" que cuenta como sin dato, en x: ["${edad} = 99"]. */
 const noSabeX = (v, x) => codigosSinDato(v).map((y) => (v.clase === "multiple" ? `selected(${x}, '${y}')` : v.clase === "opciones" ? `${x} = '${y}'` : `${x} = ${y}`));
-const limitesX = (v) => (codigosSinDato(v).length ? `((. >= ${v.minimo} and . <= ${v.maximo}) or . = ${v.noSabe})` : `. >= ${v.minimo} and . <= ${v.maximo}`);
+const diaX = (n) => `date('${deSerie(n)}')`;
+const limitesX = (v) => (esFecha(v) ? `. >= ${diaX(v.minimo)} and . <= ${diaX(v.maximo)}` : codigosSinDato(v).length ? `((. >= ${v.minimo} and . <= ${v.maximo}) or . = ${v.noSabe})` : `. >= ${v.minimo} and . <= ${v.maximo}`);
 /** Hay un dato que cuenta. */
 const tieneX = (e, id) => [`${S(id)} != ''`, ...codigosSinDato(variableDe(e, id)).map((y) => (variableDe(e, id).clase === "multiple" ? `not(selected(${S(id)}, '${y}'))` : `${S(id)} != ${variableDe(e, id).opciones ? `'${y}'` : y}`))].join(" and ");
 const cumpleX = (e, c, x = S(c.v)) => (c.o ? o(c.o.map((y) => cumpleX(e, y))) : variableDe(e, c.v).clase === "multiple" ? varias(x, c.vals, c.todas) : conOpciones(variableDe(e, c.v)) ? eligio(x, c.vals) : x === "." ? `. ${c.op} ${c.n}` : `(${tieneX(e, c.v)} and ${x} ${c.op} ${c.n})`);
@@ -68,8 +70,14 @@ function juntaX(e, conds, une, cuantas) {
   return une === "alguna" ? `if(${si.join(" or ")}, 1, if(${no.join(" and ")}, 0, ''))` : `if(${no.join(" or ")}, 0, if(${si.join(" and ")}, 1, ''))`;
 }
 
+/** El tiempo entre dos fechas: días, o meses y años cumplidos. Vacío si falta una o si están al revés. */
+function tiempoX(e, v) {
+  const p = (id, f) => `number(format-date(${S(id)}, '%${f}'))`, resta = (f) => `${p(v.b, f)} - ${p(v.a, f)}`, antes = (x, y) => `if(${x} < ${y}, 1, 0)`;
+  const n = { dias: `round(decimal-date-time(${S(v.b)}) - decimal-date-time(${S(v.a)}), 0)`, meses: `(${resta("Y")}) * 12 + ${resta("m")} - ${antes(p(v.b, "d"), p(v.a, "d"))}`, anos: `${resta("Y")} - ${antes(`${p(v.b, "m")} * 100 + ${p(v.b, "d")}`, `${p(v.a, "m")} * 100 + ${p(v.a, "d")}`)}` }[v.op];
+  return `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)} and ${S(v.a)} <= ${S(v.b)}, ${n}, '')`;
+}
 /** La expresión de una variable calculada. */
-export const calculoX = (e, v) => esConteo(v) ? conteoX(e, v.cuentan) : esTotal(v) ? totalX(e, v) : conFijo(v) ? `if(${tieneX(e, v.a)}, ${S(v.a)} ${OP[v.op]} ${v.b}, '')` : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`;
+export const calculoX = (e, v) => esConteo(v) ? conteoX(e, v.cuentan) : esTotal(v) ? totalX(e, v) : esTiempo(v) ? tiempoX(e, v) : conFijo(v) ? `if(${tieneX(e, v.a)}, ${S(v.a)} ${OP[v.op]} ${v.b}, '')` : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`;
 /** Filas "calculate" de un indicador: su valor en cada registro y, si no usa todos los registros, si entra a la cuenta. */
 export function calculosDe(e, i) {
   if (faltaEn(e, i)) return [];
@@ -144,7 +152,7 @@ function enUnIdioma(e, version) {
       const otra = listaSegun(e, v); if (otra) filtros.set(survey.length - 1, `${v.opciones.some((x) => !x.de) ? `${DEPENDE} = '' or ` : ""}${DEPENDE} = ${S(otra.id)}`);
       if (listaDe(v) === `${v.id}_op`) for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo), ...(otra ? [x.de ?? ""] : [])]);
       const pide = laQuePide(v); if (pide) survey.push(["text", campoDe(e, v), preguntaDe(e, pide), "", "", cumpleX(e, { v: v.id, vals: [pide.valor] }), "", "", ""]);
-    } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, limitesX(v), avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
+    } else if (v.clase === "entero") survey.push([esFecha(v) ? "date" : v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, limitesX(v), esFecha(v) ? avisoDe(e, "fecha", { mínimo: fechaEnTexto(v.minimo), máximo: fechaEnTexto(v.maximo) }) : avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", formatoDe(v), ""]);
     else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", calculoX(e, v)]);
     for (const r of repite) if (r.veces === v.id) { const x = filasRepetidas(e, r, usados, choices); survey.push(...x.filas); for (const y of x.suma) sumas.set(...y); for (const y of x.faltan) sinSuma.set(...y); }
