@@ -48785,7 +48785,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
   var enFicha = () => DESTINOS.find((d) => d.id === leerDireccion(location.hash).vista)?.caso === "ficha" || leerDireccion(location.hash).vista === "reporte";
   function conservarAbierto(nuevaSemilla) {
     const { estudio: e3 } = leerEstado().trabajo;
-    if (e3.ejemplo) return;
+    if (e3.ejemplo && !ESCRITORIO.enlace(e3.semilla)) return;
     if (!conservarEstudio(e3, nuevaSemilla === e3.semilla ? `${e3.semilla}-${Date.now()}` : e3.semilla, (/* @__PURE__ */ new Date()).toISOString())) throw new Error("no hay espacio en el equipo para conservar el estudio actual");
   }
   function poner5(estudio, texto8, a = "inicio") {

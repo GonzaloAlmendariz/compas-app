@@ -34,7 +34,8 @@ const uno = join(casa, "Huertos.compas"), otro = join(casa, "Con contraseña.com
 try {
   let c = await abrir();
   await paso("crear un estudio y guardarlo en un archivo", async () => {
-    await c.menu("Archivo", "Nuevo estudio"); await nombrar(c.p, "Huertos");
+    await c.menu("Archivo", "Nuevo estudio"); const crear = c.p.locator("dialog[open]").getByRole("button", { name: "Crear estudio" }); if (await crear.count()) await crear.click(); // la portada pide antes sus datos
+    await nombrar(c.p, "Huertos");
     await c.responder([guardarEn(uno)]); await c.menu("Archivo", "Guardar");
     assert.equal(leer(uno).estudio.nombre, "Huertos"); assert.match(await c.titulo(), /^Huertos/); await c.foto("guardado");
   });

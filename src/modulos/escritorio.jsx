@@ -24,7 +24,7 @@ const enFicha = () => DESTINOS.find((d) => d.id === leerDireccion(location.hash)
 
 /** Conserva el estudio abierto antes de poner otro. @throws si no se pudo */
 function conservarAbierto(nuevaSemilla) {
-  const { estudio: e } = leerEstado().trabajo; if (e.ejemplo) return;
+  const { estudio: e } = leerEstado().trabajo; if (e.ejemplo && !ESCRITORIO.enlace(e.semilla)) return; // un ejemplo guardado en un archivo ya es trabajo de la persona
   if (!conservarEstudio(e, nuevaSemilla === e.semilla ? `${e.semilla}-${Date.now()}` : e.semilla, new Date().toISOString())) throw new Error("no hay espacio en el equipo para conservar el estudio actual");
 }
 function poner(estudio, texto, a = "inicio") { conservarAbierto(estudio.semilla); olvidarSesion(); cambiar({ estudio }, texto); irA(a); }
