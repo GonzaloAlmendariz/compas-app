@@ -4,7 +4,7 @@ import { cambiosDesdeFijada, cifraEnTexto, conOpciones, condicionesDe, enLista, 
 import { PASOS, seguidos } from "./seguidos.js";
 import { parecido, perdidos, quienesSiguen } from "./grupos.js";
 import { aportaRegistro, origenDe, completos, entra, papel, suma, valorDe } from "./evaluar.js";
-import { avance, calcular, contraFijada, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan } from "./indicador.js";
+import { avance, calcular, contraFijada, efectoFuentes, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan } from "./indicador.js";
 import { hojaDeInformadas } from "./informadas.js";
 import { hojaDeNotas } from "./notas.js";
 import { retirador } from "./personales.js";
@@ -160,7 +160,9 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   const efecto = [["Indicador", "Medición", "Decisión", "Fuente", "Valor elegido", "Registros", "Cifra", "Cifra con otra respuesta, mínima", "Cifra con otra respuesta, máxima"],
     ...inds.flatMap((i) => ms.flatMap((m) => { const w = vista(i), r = calcular(w, orden, m.id); return efectos(w, orden, m.id).map((x) => [nombreIndicador(i), m.nombre, x.tipo === "repetido" && sinCodigos ? `${codigo(orden.grupos.get(x.clave)[0])}, repetido` : T(x.nombre), T(x.fuente), T(x.elegido), x.registros, redondear(r.cifra, 4), x.minimo === null ? "" : redondear(x.minimo, 4), x.maximo === null ? "" : redondear(x.maximo, 4)]); }))];
 
+  const deFuentes = inds.flatMap((i) => ms.flatMap((m) => efectoFuentes(vista(i), orden, m.id).map((x) => [nombreIndicador(i), m.nombre, T(x.fuente.nombre), x.propia.conDato, x.propia.cifra === null ? "" : redondear(x.propia.cifra, 4), x.sin.cifra === null ? "" : redondear(x.sin.cifra, 4), x.mueve === null ? "" : redondear(x.mueve, 4)])));
   const hojas = [{ nombre: "ficha", filas: ficha, anchos: [38, 90] }, { nombre: "calculo", filas: calculo, anchos: [44, 18, 18, 18] }, { nombre: "base", filas: base }, ...adentro.map(({ nombre, filas }) => ({ nombre, filas })), { nombre: "libro", filas: libro, anchos: [24, 48, 60, 44] }, { nombre: "decisiones", filas: decisiones, anchos: [12, 30, 20, 24, 24, 12, 22, 14, 44] }, { nombre: "efecto", filas: efecto, anchos: [44, 16, 24, 30, 30, 12, 12, 32, 32] }];
+  if (deFuentes.length) hojas.push({ nombre: "efecto_fuentes", anchos: [44, 16, 34, 16, 20, 22, 26], filas: [["Indicador", "Medición", "Fuente", `${varios} con dato`, "Cifra de la fuente sola", "Cifra sin la fuente", "Cuánto mueve la cifra"], ...deFuentes] });
   if (e.padron.length) hojas.push({ nombre: "avance", anchos: [18, 14, 14, 14, 20], filas: [["Medición", "Previstos", "Recibidos", "Faltan", "Fuera del padrón"], ...ms.map((m) => { const a = avance(e, orden, m.id); return [m.nombre, a.previstos, a.recibidos, a.faltan.length, a.fuera.length]; })] });
   if (ms.length > 1) hojas.push({ nombre: "comparacion", anchos: [44, 30, 100], filas: [["Indicador", `${ms[0].nombre} y ${ms.at(-1).nombre.toLowerCase()}`, "Observación"], ...inds.flatMap((i) => { const q = equivalencia(vista(i), ms[0].id, ms.at(-1).id); return [[nombreIndicador(i), { comparable: "Comparable", reservas: "Comparable con reservas", no: "No comparable" }[q.nivel]], ...q.razones.map((r) => ["", "", T(r.texto)])]; })] });
   // Los mismos casos: cuántos cambian y la cifra que darían solo ellos

@@ -13,10 +13,10 @@ export function useSesion(clave, inicial, recarga = false) {
     if (recarga) try { deposito().setItem(PREFIJO + clave, JSON.stringify(nuevo)); } catch { /* sin espacio: queda en memoria */ }
   }];
 }
-/** Al abrir otro estudio, lo que quedó a medias del anterior ya no corresponde. */
 /** Lo que otra pantalla va a leer al abrirse. */
 export const dejarEnSesion = (clave, valor) => memoria.set(clave, valor);
 
+/** Al abrir otro estudio, lo que quedó a medias del anterior ya no corresponde. */
 export function olvidarSesion() {
   memoria.clear();
   try { const d = deposito(); for (const k of Object.keys(d)) if (k.startsWith(PREFIJO)) d.removeItem(k); } catch { /* sin acceso */ }

@@ -251,12 +251,12 @@ export function unionesDe(orden, f) {
   return [...n].map(([x, k]) => ({ nombre: x.nombre, n: k }));
 }
 
-/** Marca cuál registro se usa entre los que comparten código. Sin decisión, lo que difiere queda por revisar. */
-export function resolverGrupo(e, g, elegido, reglas = vigentes(e), preguntas = preguntasDe(e)) {
+/** Marca cuál registro se usa entre los que comparten código. solo: antes había otros en el grupo, y el que queda suelta lo que ellos le daban. Sin decisión, lo que difiere queda por revisar. */
+export function resolverGrupo(e, g, elegido, reglas = vigentes(e), preguntas = preguntasDe(e), solo = false) {
   const id = identificacion(e), hay = g.some((r) => r.id === elegido);
   // Solo se comparan los registros cuya fuente trae la pregunta
   const difiere = (v) => { const con = g.filter((r) => trae(r.fuente, v.id)); return con.some((r) => r.valores[v.id] !== con[0].valores[v.id]); };
-  if (g.length > 1) for (const r of g) { r.unido = false; completar(r, null, preguntas); }
+  if (g.length > 1 || solo) for (const r of g) { r.unido = false; completar(r, null, preguntas); }
   g.forEach((r, i) => {
     r.repetido = g.length > 1;
     r.apartado = hay ? r.id !== elegido : i > 0;
