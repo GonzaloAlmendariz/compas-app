@@ -48,7 +48,7 @@ export function Formulario({ e, errores, sel, acciones: a }) {
   useEffect(() => { const s = abierta && e.variables.find((v) => v.id === abierta)?.seccion; if (s && cerradas.includes(s)) cerrar(cerradas.filter((x) => x !== s)); }, [abierta]); // la pregunta elegida no queda dentro de una sección contraída
   const hojas = errores.length ? null : xlsform(e, hoyIso().replaceAll("-", ""));
   return <div className="constructor__formulario">
-    <section aria-label="Preguntas"><header><h2>Preguntas</h2><div className="botones"><TraerPreguntas alLeer={abrir} /><Boton icono={Plus} onClick={a.nuevaSeccion}>Sección</Boton><NuevaVariable e={e} a={a} /></div></header>
+    <section aria-label="Preguntas"><header><h2>Preguntas</h2><div className="botones"><TraerPreguntas e={e} alLeer={abrir} /><Boton icono={Plus} onClick={a.nuevaSeccion}>Sección</Boton><NuevaVariable e={e} a={a} /></div></header>
       {archivo && <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={() => abrir(null)} />}
       {e.variables.length > 16 && <div className="formulario__barra"><label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en las preguntas" placeholder="Buscar pregunta u opción" value={texto} onChange={(x) => buscar(x.target.value)} /></label>
         {!k && (e.secciones?.length ?? 0) > 1 && <Boton tipo="enlace" onClick={() => cerrar(todasCerradas ? [] : e.secciones.map((s) => s.id))}>{todasCerradas ? "Expandir secciones" : "Contraer secciones"}</Boton>}{k && <span className="apagado" role="status">{halladas.length ? contar(halladas.length, "pregunta", "preguntas") : "Ninguna coincide"}</span>}</div>}

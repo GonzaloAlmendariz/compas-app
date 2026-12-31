@@ -4,12 +4,13 @@
 // 2. Lo demás se informa con su motivo. Nada se descarta en silencio.
 // 3. De una condición o un límite se toma lo que Compás puede representar. Si no se entiende, la pregunta entra sin él y se avisa.
 import { enPasos } from "./pasos.js";
+import { choques, distinta } from "./de-estudio.js";
 import { consentimientoEn, sinConsentir } from "./consentimiento.js";
 import { desplegar, gruposDeNumero } from "./desplegar.js";
 import { consentimientoDe } from "../dominio/medicion/control.js";
 import { enCitas, entreCorchetes } from "../dominio/medicion/citas.js";
 import { leerIdioma, traducir } from "../dominio/medicion/idiomas.js";
-import { RESERVADOS, bastaUna, conSaltos, esNumero, enLista, nombreVariable, origenesDe, saltosDe } from "../dominio/medicion/estandar.js";
+import { RESERVADOS, bastaUna, conSaltos, esNumero, enLista, nombreVariable, origenesDe, saltosDe, variablesDe } from "../dominio/medicion/estandar.js";
 import { AVISOS, avisoDe, formatoDe } from "../dominio/medicion/avisos.js";
 import { sinLista } from "../dominio/medicion/listas.js";
 import { clave, idDesde, limpio, plural } from "../dominio/util.js";
@@ -290,15 +291,17 @@ export function leerXlsform(hojas) {
 /** Un indicador recién creado, sin nombre ni respuestas elegidas. Se retira cuando entran otros. */
 export const sinDefinir = (i) => !i.nombre.trim() && ![...i.cond, ...i.base].some((c) => c.vals?.length || c.n != null) && !i.num && !i.den;
 
+/** El estudio ya pregunta lo mismo por cada integrante, con las mismas respuestas. */
+const mismoGrupo = (e, leido, id) => { const [aqui, alla] = [e, leido].map((x) => x.repeticiones?.find((r) => r.id === id)); return Boolean(aqui && alla) && aqui.veces === alla.veces && alla.preguntas.every((p) => aqui.preguntas.some((q) => q.id === p.id && !distinta(q, p))); };
 /** Añade al estudio las preguntas elegidas, las que ellas necesitan y sus secciones. Una variable que ya está no cambia. */
 export function traerPreguntas(e, leido, elegidas, conCodigo = false, conControl = false, indicadores = []) {
   const deAntes = new Set([...(e.control ?? []), ...e.variables, ...e.indicadores].map((x) => x.id)), control = [...(e.control ?? []), ...(conControl ? leido.control : []).filter((c) => !deAntes.has(c.id) && !(c.clase === "consentimiento" && consentimientoDe(e))).map(({ avisos, ...c }) => c)];
-  const hay = new Set(e.variables.map((v) => v.id)), todas = new Map(leido.preguntas.map((p) => [p.variable.id, p.variable])), traidos = (leido.indicadores ?? []).filter((x) => indicadores.includes(x.indicador.id)).map((x) => x.indicador), pide = new Set([...elegidas, ...traidos.flatMap((i) => [...i.cond, ...i.base].map((c) => c.v))].filter((id) => todas.has(id)));
+  const hay = new Set(e.variables.map((v) => v.id)), todas = new Map(leido.preguntas.map((p) => [p.variable.id, p.variable])), mal = choques(e, leido).no, traidos = (leido.indicadores ?? []).filter((x) => indicadores.includes(x.indicador.id) && !variablesDe(x.indicador).some((id) => mal.has(id))).map((x) => x.indicador), pide = new Set([...elegidas, ...traidos.flatMap(variablesDe)].filter((id) => todas.has(id)));
   for (const id of pide) { const v = todas.get(id), s = leido.secciones.find((x) => x.id === v.seccion); for (const x of [...[...saltosDe(v), ...saltosDe(s)].map((c) => c.v), ...origenesDe(v), v.segun]) if (x && todas.has(x)) pide.add(x); }
   // Lo que se repite entra con la pregunta que dice cuántas veces, y con él sus resúmenes elegidos
   for (const id of pide) { const r = leido.repeticiones?.find((x) => x.id === todas.get(id).resume?.grupo); if (r) pide.add(r.veces); }
   const ocupados = new Set([...e.variables, ...e.indicadores, ...(e.control ?? []), ...(e.repeticiones ?? []).flatMap((r) => [r, ...r.preguntas])].map((x) => x.id)), repiten = (leido.repeticiones ?? []).filter((r) => r.preguntas.length && pide.has(r.veces) && ![r, ...r.preguntas].some((x) => ocupados.has(x.id)));
-  const nuevas = leido.preguntas.map((p) => p.variable).filter((v) => pide.has(v.id) && !hay.has(v.id) && (!v.resume || repiten.some((r) => r.id === v.resume.grupo))), usadas = (e.secciones ?? []).map((s) => s.id), cual = {};
+  const nuevas = leido.preguntas.map((p) => p.variable).filter((v) => pide.has(v.id) && !hay.has(v.id) && !mal.has(v.id) && (!v.resume || repiten.some((r) => r.id === v.resume.grupo) || mismoGrupo(e, leido, v.resume.grupo))), usadas = (e.secciones ?? []).map((s) => s.id), cual = {};
   const vale = (s) => { const v = e.variables.find((x) => x.id === s.v); return !v || (s.vals ? s.vals.every((y) => v.opciones?.some((o) => o.valor === y)) : !v.opciones) ? s : null; }, valen = (x) => { const l = saltosDe(x).map(vale); return conSaltos(x, bastaUna(x) && l.includes(null) ? [] : l.filter(Boolean)); }; // una variable del mismo nombre puede ser otra
   const secciones = leido.secciones.filter((s) => nuevas.some((v) => v.seccion === s.id)).map((s) => { cual[s.id] = idDesde(s.id, usadas); usadas.push(cual[s.id]); return { ...s, id: cual[s.id] }; }).map((s) => valen(s));
   const variables = [...e.variables, ...nuevas.map((v) => ({ ...v, ...("si" in v && valen(v)), ...(v.seccion && { seccion: cual[v.seccion] }) })).map((v) => { const otra = v.segun && (e.variables.find((x) => x.id === v.segun) ?? todas.get(v.segun)); return v.segun && !(otra?.clase === "opciones" && v.opciones.every((o) => !o.de || otra.opciones.some((x) => x.valor === o.de))) ? sinLista(v) : v; })], c = conCodigo && leido.codigo;

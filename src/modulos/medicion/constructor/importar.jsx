@@ -1,26 +1,39 @@
-// Preguntas de un XLSForm que ya existe: qué entra, con qué reparos, y qué no se puede calcular.
+// Preguntas de un XLSForm, de un cuestionario o de otro estudio: qué entra, con qué reparos, y qué no se puede calcular.
 import { enCitas, nombreCitado } from "../../../dominio/medicion/citas.js";
 import { FileUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { leerArchivo } from "../../../datos/kobo.js";
+import { choques, deEstudio } from "../../../datos/de-estudio.js";
+import { revisarEstudio } from "../../../datos/almacen.js";
+import { TIPO_CIFRADO, TIPO_ESTUDIO } from "../../../datos/cifrado.js";
+import { listarEstudios, traerEstudio } from "../../../datos/estudios.js";
 import { leerCuestionario, lineasDeTexto } from "../../../datos/leer-cuestionario.js";
 import { leerDocx } from "../../../datos/leer-docx.js";
 import { leerXlsform, traerPreguntas } from "../../../datos/leer-xlsform.js";
-import { bastaUna, bloqueada, conIndicador, cuenta, enLista, identificacion, nombreSeccion, nombreVariable, reglaDe, respuesta, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { bastaUna, bloqueada, conIndicador, cuenta, enLista, identificacion, nombreSeccion, nombreVariable, reglaDe, respuesta, saltosDe, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { clave } from "../../../dominio/util.js";
 import { cambiarEstudio } from "../../../estado/tienda.js";
-import { contar } from "../../../textos/formatos.js";
+import { contar, fecha } from "../../../textos/formatos.js";
 import { Boton, Dialogo } from "../../../ui/piezas.jsx";
 
-/** Diálogo para traer preguntas de un XLSForm, de un Word o de un texto pegado. alLeer recibe lo leído. */
-export function TraerPreguntas({ alLeer }) {
+/** El estándar de un estudio guardado en un archivo. */
+function deArchivo(texto) {
+  let x; try { x = JSON.parse(texto); } catch { throw new Error("no es un estudio de Compás"); }
+  if (x?.tipo === TIPO_CIFRADO) throw new Error("tiene contraseña. Ábrelo en Inicio y después vuelve a este estudio: quedará en la lista");
+  if (x?.tipo !== TIPO_ESTUDIO) throw new Error("no es un estudio de Compás");
+  return revisarEstudio(x.estudio);
+}
+/** Diálogo para traer preguntas de un XLSForm, de un Word, de otro estudio o de un texto pegado. alLeer recibe lo leído. */
+export function TraerPreguntas({ e, alLeer }) {
   const entrada = useRef(null), [abierto, abrirlo] = useState(false), [texto, escribir] = useState("");
   const leido = (x) => { abrirlo(false); escribir(""); alLeer(x); };
-  const abrir = async (f) => { try { const b = new Uint8Array(await f.arrayBuffer()); if (/\.docx?$/i.test(f.name)) leido({ archivo: f.name, leido: conAlgo(leerCuestionario(leerDocx(b))) }); else leido({ archivo: f.name, leido: leerXlsform(leerArchivo(f.name, b)) }); } catch (x) { leido({ archivo: f.name, error: `${f.name}: ${x.message}.` }); } };
+  const otros = abierto ? listarEstudios().filter((x) => x.id !== e.semilla) : [], deOtro = (o) => leido({ archivo: o.nombre || "Sin nombre", leido: deEstudio(o), estudio: true });
+  const abrir = async (f) => { try { if (/\.json$/i.test(f.name)) return deOtro(deArchivo(await f.text())); const b = new Uint8Array(await f.arrayBuffer()); if (/\.docx?$/i.test(f.name)) leido({ archivo: f.name, leido: conAlgo(leerCuestionario(leerDocx(b))) }); else leido({ archivo: f.name, leido: leerXlsform(leerArchivo(f.name, b)) }); } catch (x) { leido({ archivo: f.name, error: `${f.name}: ${x.message}.` }); } };
   const hay = texto.trim() ? leerCuestionario(lineasDeTexto(texto)) : null, n = hay ? hay.preguntas.length + hay.control.length + (hay.codigo ? 1 : 0) : 0;
-  return <><input ref={entrada} type="file" accept=".xlsx,.docx" hidden aria-label="XLSForm existente" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} /><Boton icono={FileUp} onClick={() => abrirlo(true)}>Traer preguntas</Boton>
+  return <><input ref={entrada} type="file" accept=".xlsx,.docx,.json" hidden aria-label="XLSForm existente" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} /><Boton icono={FileUp} onClick={() => abrirlo(true)}>Traer preguntas</Boton>
     {abierto && <Dialogo titulo="Traer preguntas" alCerrar={() => abrirlo(false)} acciones={<><Boton onClick={() => abrirlo(false)}>Cancelar</Boton><Boton tipo="principal" motivo={!hay ? "Falta pegar el cuestionario" : !n ? "No se reconoce ninguna pregunta" : ""} onClick={() => leido({ archivo: "pegado", leido: hay })}>{n ? `Revisar ${contar(n, "pregunta", "preguntas")}` : "Revisar preguntas"}</Boton></>}>
-      <div className="traer"><Boton icono={FileUp} onClick={() => entrada.current.click()}>Abrir archivo</Boton><span className="apagado">XLSForm (.xlsx) o cuestionario en Word (.docx)</span></div>
+      <div className="traer"><Boton icono={FileUp} onClick={() => entrada.current.click()}>Abrir archivo</Boton><span className="apagado">XLSForm (.xlsx), cuestionario en Word (.docx) o estudio de Compás (.json)</span></div>
+      {otros.length > 0 && <div className="traer__estudios"><h3>Otros estudios en este navegador</h3><ul>{otros.map((x) => <li key={x.id}><b>{x.nombre || "Sin nombre"}</b><span className="apagado">{fecha(x.fecha)}</span><Boton className="boton--compacto" aria-label={`Traer de ${x.nombre || "Sin nombre"}`} onClick={() => { try { deOtro(traerEstudio(x.id)); } catch { leido({ archivo: x.nombre, error: `"${x.nombre}" no se puede leer.` }); } }}>Usar su estándar</Boton></li>)}</ul></div>}
       <label className="campo"><span>Cuestionario en texto</span><textarea rows={11} value={texto} onChange={(x) => escribir(x.target.value)} placeholder={EJEMPLO} /></label></Dialogo>}</>;
 }
 const EJEMPLO = "1. ¿Tiene huerto?\n   a) Sí\n   b) No (pase a la 3)\n2. ¿Cuántos kilos cosechó? ____ kilos";
@@ -30,9 +43,11 @@ const conAlgo = (l) => { if (!l.preguntas.length && !l.control.length && !l.codi
 
 /** Las respuestas se leen aquí mismo, para comprobar lo que se reconoció. */
 const conRespuestas = (v) => (v.opciones ? `${v.clase === "multiple" ? "Varias opciones" : "Una opción"}: ${v.opciones.slice(0, 8).map((o) => o.rotulo).join(", ")}${v.opciones.length > 8 ? ` y ${v.opciones.length - 8} más` : ""}` : reglaDe(v));
-export function PreguntasLeidas({ e, archivo, leido, error, cerrar }) {
-  const ya = new Set(e.variables.map((v) => v.id)), nuevas = leido?.preguntas.filter((p) => !ya.has(p.variable.id)) ?? [], [elegidas, elegir] = useState(() => nuevas.map((p) => p.variable.id)), id = identificacion(e);
-  const libre = leido?.codigo && !bloqueada(e, id.id) && !e.variables.some((v) => v !== id && v.id === leido.codigo.id), [codigo, usarCodigo] = useState(Boolean(libre)), [conControl, traerControl] = useState(true), yaHay = new Set([...(e.control ?? []), ...e.variables, ...e.indicadores].map((x) => x.id)), deControl = leido?.control.filter((c) => !yaHay.has(c.id)) ?? [], conCondicion = conControl ? deControl.filter((c) => c.avisos.some((x) => x.startsWith("Tenía"))).length : 0, caja = useRef(null), hechos = new Set(e.indicadores.map((i) => clave(i.nombre))), porTraer = leido?.indicadores.filter((x) => !hechos.has(clave(x.indicador.nombre))) ?? [], [suyos, elegirSuyos] = useState(() => porTraer.map((x) => x.indicador.id));
+export function PreguntasLeidas({ e, archivo, leido, error, estudio, cerrar }) {
+  const { iguales, no } = leido ? choques(e, leido) : { iguales: new Map(), no: new Set() };
+  const quietas = leido?.preguntas.filter((p) => e.variables.some((v) => v.id === p.variable.id) && !iguales.has(p.variable.id)).length ?? 0;
+  const ya = new Set(e.variables.map((v) => v.id)), nuevas = leido?.preguntas.filter((p) => !ya.has(p.variable.id) && !no.has(p.variable.id)) ?? [], [elegidas, elegir] = useState(() => nuevas.map((p) => p.variable.id)), id = identificacion(e);
+  const libre = leido?.codigo && !bloqueada(e, id.id) && !e.variables.some((v) => v !== id && v.id === leido.codigo.id), [codigo, usarCodigo] = useState(Boolean(libre)), [conControl, traerControl] = useState(true), yaHay = new Set([...(e.control ?? []), ...e.variables, ...e.indicadores].map((x) => x.id)), deControl = leido?.control.filter((c) => !yaHay.has(c.id)) ?? [], conCondicion = conControl ? deControl.filter((c) => c.avisos.some((x) => x.startsWith("Tenía"))).length : 0, caja = useRef(null), hechos = new Set(e.indicadores.map((i) => clave(i.nombre))), porTraer = leido?.indicadores.filter((x) => !hechos.has(clave(x.indicador.nombre)) && !variablesDe(x.indicador).some((v) => no.has(v))) ?? [], [suyos, elegirSuyos] = useState(() => porTraer.map((x) => x.indicador.id));
   useEffect(() => { caja.current?.focus({ preventScroll: true }); }, [archivo]);
   if (error) return <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p><Boton tipo="enlace" onClick={cerrar}>Cerrar</Boton></div></div>;
   const r = traerPreguntas(e, leido, elegidas, codigo && libre, conControl, suyos), deMas = r.nuevas - elegidas.length, deRegla = (r.estudio.reglas?.length ?? 0) - (e.reglas?.length ?? 0), seccion = (v) => { const s = leido.secciones.find((x) => x.id === v.seccion); return s ? nombreSeccion(s) : ""; };
@@ -41,12 +56,13 @@ export function PreguntasLeidas({ e, archivo, leido, error, cerrar }) {
   const guardar = () => { cambiarEstudio(() => ({ ...Object.fromEntries(PARTES.filter((k) => r.estudio[k]).map((k) => [k, r.estudio[k]])), ...(leido.nombre && e.nombre === SIN_NOMBRE && { nombre: leido.nombre }) }), entran ? `${r.nuevas + suyos.length === 1 ? "Se añadió" : "Se añadieron"} ${entran}` : "Formulario leído"); cerrar(); document.querySelector("main")?.scrollTo?.(0, 0); // lo añadido se ve desde el inicio
   };
   const cuentaDe = (i) => cuenta(conIndicador({ ...e, variables: [...leido.preguntas.map((p) => p.variable), ...e.variables], secciones: leido.secciones, indicadores: [i] }, i.id));
-  return <section className="bloque leidas" ref={caja} tabIndex={-1} aria-label={`Formulario ${archivo}`}>
-    <div className="bloque__titulo"><h2>{archivo === "pegado" ? "Cuestionario pegado" : `Formulario ${archivo}`}</h2><p>Las que no usa un indicador quedan sin uso hasta unirlas a uno o marcarlas como cruce.</p></div>
+  return <section className="bloque leidas" ref={caja} tabIndex={-1} aria-label={`${estudio ? "Estudio" : "Formulario"} ${archivo}`}>
+    <div className="bloque__titulo"><h2>{archivo === "pegado" ? "Cuestionario pegado" : estudio ? `Estándar de "${archivo}"` : `Formulario ${archivo}`}</h2><p>Las que no usa un indicador quedan sin uso hasta unirlas a uno o marcarlas como cruce.</p></div>
     {libre && <label className="casilla"><input type="checkbox" checked={codigo} onChange={(x) => usarCodigo(x.target.checked)} /><span>Usar "{leido.codigo.pregunta || leido.codigo.original}" como código del registro</span></label>}
-    {porTraer.length > 0 && <><h3>Indicadores que calcula</h3><ul className="leidas__lista leidas__indicadores">{porTraer.map(({ indicador: i, avisos }) => <li key={i.id}><label className="casilla"><input type="checkbox" checked={suyos.includes(i.id)} onChange={(x) => elegirSuyos(x.target.checked ? [...suyos, i.id] : suyos.filter((y) => y !== i.id))} /><span>{i.nombre}<small>{cuentaDe(i)}</small>{avisos.map((a) => <small key={a} className="tono--medio">{a}.</small>)}</span></label></li>)}</ul><h3>Preguntas</h3></>}
+    {porTraer.length > 0 && <><h3>{estudio ? "Indicadores" : "Indicadores que calcula"}</h3><ul className="leidas__lista leidas__indicadores">{porTraer.map(({ indicador: i, avisos }) => <li key={i.id}><label className="casilla"><input type="checkbox" checked={suyos.includes(i.id)} onChange={(x) => elegirSuyos(x.target.checked ? [...suyos, i.id] : suyos.filter((y) => y !== i.id))} /><span>{i.nombre}<small>{cuentaDe(i)}</small>{avisos.map((a) => <small key={a} className="tono--medio">{a}.</small>)}</span></label></li>)}</ul><h3>Preguntas</h3></>}
     {nuevas.length > 0 ? <ul className="leidas__lista">{nuevas.map(({ variable: v, avisos }) => <li key={v.id}><label className="casilla"><input type="checkbox" checked={elegidas.includes(v.id)} onChange={(x) => elegir(x.target.checked ? [...elegidas, v.id] : elegidas.filter((y) => y !== v.id))} /><span>{ver(v.pregunta) || nombreVariable(v)}<small>{[conRespuestas(v), seccion(v) && `Sección ${seccion(v)}`].filter(Boolean).join(". ")}</small>{saltosDe(v).length > 0 && <small>Solo si {saltosDe(v).map((c) => `"${nombreVariable(variableDe(suyo, c.v))}" es ${respuesta(suyo, c)}`).join(bastaUna(v) ? " o " : " y ")}</small>}{avisos.map((a) => <small key={a} className="tono--medio">{a}.</small>)}</span></label></li>)}</ul> : <p>Todas sus preguntas ya están en el estándar.</p>}
-    {nuevas.length > 0 && nuevas.length < leido.preguntas.length && <p className="apagado">{contar(leido.preguntas.length - nuevas.length, "pregunta ya está", "preguntas ya están")} en el estándar y no cambia{leido.preguntas.length - nuevas.length === 1 ? "" : "n"}.</p>}
+    {nuevas.length > 0 && quietas > 0 && <p className="apagado">{contar(quietas, "pregunta ya está", "preguntas ya están")} en el estándar y no cambia{quietas === 1 ? "" : "n"}.</p>}
+    {iguales.size > 0 && <div className="leidas__choques"><p className="tono--medio">{contar(iguales.size, "variable ya está aquí con el mismo nombre de columna y dice otra cosa", "variables ya están aquí con el mismo nombre de columna y dicen otra cosa")}. No {iguales.size === 1 ? "cambia" : "cambian"}, y lo que depende de {iguales.size === 1 ? "ella" : "ellas"} no se trae.</p><ul className="leidas__fuera">{[...iguales].map(([v, que]) => <li key={v}><span>{nombreVariable(variableDe(e, v))}</span><span className="apagado">{que.charAt(0).toUpperCase() + que.slice(1)}</span></li>)}</ul></div>}
     {(r.estudio.repeticiones ?? []).filter((g) => !e.repeticiones?.some((y) => y.id === g.id)).map((g) => <p key={g.id} className="apagado">Por cada {g.uno} se pregunta {enLista(g.preguntas.map((p) => `"${ver(p.pregunta)}"`))}. Cada una entra al formulario cuando un indicador la usa.</p>)}
     {deControl.length > 0 && <><label className="casilla"><input type="checkbox" checked={conControl} onChange={(x) => traerControl(x.target.checked)} /><span>Traer {contar(deControl.length, "dato de control", "datos de control")}<small>No se calculan: {enLista(deControl.map((c) => ver(c.pregunta)))}</small></span></label>{conControl && conCondicion > 0 && <p className="tono--medio">{contar(conCondicion, "tenía una condición y se pedirá siempre", "tenían una condición y se pedirán siempre")}.</p>}{conControl && deControl.flatMap((c) => c.avisos.filter((x) => x.startsWith("Citaba")).map((x) => <p key={`${c.id} ${x}`} className="tono--medio">"{ver(c.pregunta)}": {x.charAt(0).toLowerCase() + x.slice(1)}.</p>))}</>}
     {leido.omitidas.length > 0 && <details><summary>No entran <span className="apagado">{leido.omitidas.length}</span></summary><ul className="leidas__fuera">{leido.omitidas.map((o, k) => <li key={k}><span>{o.nombre}</span><span className="apagado">{o.motivo}</span></li>)}</ul></details>}

@@ -168,6 +168,6 @@ const sinEmpezar = (e) => e.variables.length === 1 && e.indicadores.every((i) =>
 function Inicio({ e, a }) {
   const [archivo, abrir] = useState(null);
   if (archivo) return <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={() => abrir(null)} />;
-  return <section className="inicio-mapa" aria-labelledby="inicio-mapa"><header><h2 id="inicio-mapa">Indicadores modelo</h2><TraerPreguntas alLeer={abrir} /></header>
+  return <section className="inicio-mapa" aria-labelledby="inicio-mapa"><header><h2 id="inicio-mapa">Indicadores modelo</h2><TraerPreguntas e={e} alLeer={abrir} /></header>
     <ul>{MODELOS.map((m) => <li key={m.id}><button type="button" onClick={() => a.modelo(m.id)}><b>{m.nombre}</b><small>{m.detalle}</small></button></li>)}</ul></section>;
 }

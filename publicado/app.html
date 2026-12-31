@@ -727,6 +727,7 @@ p > .boton--enlace { min-height: 24px; }
 @media (min-width: 761px) { .repetido__pie--valor { grid-template-columns: 200px minmax(0, 1fr) 200px; } }
 .nueva { display: grid; gap: var(--e-2); padding: var(--e-2); } .nueva--debajo { margin-top: var(--e-2); padding-top: var(--e-3); border-top: 1px solid var(--linea); } .nueva .boton { justify-self: start; }
 .frase__variable { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--linea-control); text-underline-offset: 4px; } .frase__variable:hover { color: var(--marca); text-decoration-color: currentColor; }
+.traer__estudios { margin-bottom: var(--e-4); } .traer__estudios h3 { margin-bottom: var(--e-2); font-size: var(--t-cuerpo); } .traer__estudios ul { list-style: none; max-height: 220px; overflow: auto; border-block: 1px solid var(--linea); } .traer__estudios li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--e-2) var(--e-4); padding: var(--e-2) 2px; } .traer__estudios li + li { border-top: 1px solid var(--linea); } .traer__estudios b { font-weight: 500; overflow-wrap: anywhere; } .traer__estudios .boton { white-space: nowrap; }
 .traer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); margin-bottom: var(--e-4); }
 .lista-opciones { display: grid; gap: var(--e-3); padding: var(--e-1) var(--e-2); } .lista-opciones textarea { resize: vertical; }
 .editor__pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e-2) var(--e-4); }
@@ -756,9 +757,9 @@ p > .boton--enlace { min-height: 24px; }
 .repite__pregunta { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); padding: var(--e-3); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); } .repite__pregunta.reactivo--suelto { background: none; border-style: dashed; border-color: var(--linea-control); } .repite__pregunta p { margin: 0; }
 .telefono__repite { display: grid; gap: var(--e-3); padding: var(--e-3); background: var(--superficie-2); border-radius: var(--r-3); } .telefono__repite h5 { margin: 0; font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); }
 .inicio-mapa { margin-top: var(--e-7); } .inicio-mapa header { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); margin-bottom: var(--e-3); }
-.inicio-mapa ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--e-3); margin: 0; padding: 0; list-style: none; }
-.inicio-mapa li button { width: 100%; height: 100%; min-height: 72px; padding: var(--e-3) var(--e-4); border: 1px solid var(--linea); border-radius: var(--r-3); background: var(--superficie); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color var(--m-estado); } .inicio-mapa li button:hover { border-color: var(--marca); }
-.inicio-mapa b { display: block; font-weight: 600; } .inicio-mapa small { display: block; margin-top: var(--e-1); color: var(--tinta-2); font-size: var(--t-apoyo); }
+.inicio-mapa > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--e-3); margin: 0; padding: 0; list-style: none; }
+.inicio-mapa > ul button { width: 100%; height: 100%; min-height: 72px; padding: var(--e-3) var(--e-4); border: 1px solid var(--linea); border-radius: var(--r-3); background: var(--superficie); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color var(--m-estado); } .inicio-mapa li button:hover { border-color: var(--marca); }
+.inicio-mapa > ul b { display: block; font-weight: 600; } .inicio-mapa > ul small { display: block; margin-top: var(--e-1); color: var(--tinta-2); font-size: var(--t-apoyo); }
 .telefono__cual { display: grid; gap: var(--e-1); margin-top: var(--e-1); } .telefono__cual span { font-size: var(--t-apoyo); color: var(--tinta-2); }
 .opciones-editor__de { flex: 1 0 100%; min-width: 0; margin-bottom: var(--e-2); }
 
@@ -29185,6 +29186,124 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   // src/modulos/medicion/constructor/importar.jsx
   var import_react32 = __toESM(require_react(), 1);
 
+  // src/datos/de-estudio.js
+  function deEstudio(e3) {
+    const con = (v) => {
+      const { enArchivo, ...x2 } = structuredClone(v);
+      return x2;
+    }, id = identificacion(e3), listos = e3.indicadores.filter((i2) => !faltaEn(e3, i2));
+    return {
+      nombre: "",
+      idiomas: structuredClone(e3.idiomas ?? []),
+      avisos: structuredClone(e3.avisos ?? {}),
+      secciones: structuredClone(e3.secciones ?? []),
+      reglas: structuredClone(e3.reglas ?? []),
+      repeticiones: structuredClone(e3.repeticiones ?? []),
+      preguntas: e3.variables.filter((v) => v !== id).map((v) => ({ variable: con(v), avisos: [] })),
+      indicadores: listos.map((i2) => ({ indicador: { ...structuredClone(i2), meta: null }, avisos: i2.meta == null ? [] : ["Su meta no se trae"] })),
+      control: controlesDe(e3).map((c) => ({ ...con(c), avisos: [] })),
+      codigo: { ...con(id), original: id.id },
+      omitidas: e3.indicadores.filter((i2) => !listos.includes(i2)).map((i2) => ({ nombre: nombreIndicador(i2), motivo: "Le falta una parte de su definición" }))
+    };
+  }
+  function distinta(aqui, alla) {
+    if (esNumero(aqui) !== esNumero(alla) || !esNumero(aqui) && aqui.clase !== alla.clase) return "otro tipo de respuesta";
+    const cuenta3 = (v) => JSON.stringify([v.clase === "calculada" ? [v.op, v.a, v.b, v.suman, Boolean(v.media), v.cuentan?.map(({ id, ...c }) => c)] : null, v.resume ? [v.resume.grupo, v.resume.que, v.resume.de] : null]);
+    if (esNumero(aqui)) return cuenta3(aqui) !== cuenta3(alla) ? "otro cálculo" : clave(aqui.unidad ?? "") !== clave(alla.unidad ?? "") ? "otra unidad" : null;
+    const l = (v) => (v.opciones ?? []).map((o3) => o3.valor).sort().join();
+    return l(aqui) === l(alla) ? null : "otras respuestas";
+  }
+  function choques(e3, leido2) {
+    const iguales = /* @__PURE__ */ new Map(), leidas = leido2.preguntas.map((p2) => p2.variable), aqui = new Map(e3.variables.map((v) => [v.id, v]));
+    for (const v of leidas) {
+      const que = aqui.has(v.id) && distinta(aqui.get(v.id), v);
+      if (que) iguales.set(v.id, que);
+    }
+    const no2 = new Set(iguales.keys());
+    for (let antes = -1; antes !== no2.size; ) {
+      antes = no2.size;
+      for (const v of leidas) if (!aqui.has(v.id) && origenesDe(v).some((x2) => no2.has(x2))) no2.add(v.id);
+    }
+    return { iguales, no: no2 };
+  }
+
+  // src/datos/cifrado.js
+  var TIPO_ESTUDIO = "compas-estudio";
+  var TIPO_CIFRADO = "compas-estudio-cifrado";
+  var MINIMO2 = 8;
+  var VUELTAS = 6e5;
+  var TOPE3 = 5e6;
+  var aTexto2 = (b) => {
+    let s = "";
+    for (let i2 = 0; i2 < b.length; i2 += 32768) s += String.fromCharCode(...b.subarray(i2, i2 + 32768));
+    return btoa(s);
+  };
+  var aBytes2 = (t) => Uint8Array.from(atob(t), (x2) => x2.charCodeAt(0));
+  var sePuedeCifrar = () => Boolean(globalThis.crypto?.subtle);
+  async function llave(clave2, sal, vueltas) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(clave2.normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: sal, iterations: vueltas }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function cifrar(objeto, clave2) {
+    const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const datos = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await llave(clave2, sal, VUELTAS), gzipSync(new TextEncoder().encode(JSON.stringify(objeto))));
+    return { tipo: TIPO_CIFRADO, formato: 1, vueltas: VUELTAS, sal: aTexto2(sal), iv: aTexto2(iv), datos: aTexto2(new Uint8Array(datos)) };
+  }
+  async function descifrar(x2, clave2) {
+    if (!sePuedeCifrar()) throw new Error("este navegador no puede abrir archivos con contraseña desde esta página");
+    let sal, iv, datos;
+    try {
+      [sal, iv, datos] = [x2.sal, x2.iv, x2.datos].map(aBytes2);
+    } catch {
+      throw new Error("el archivo está dañado");
+    }
+    if (!Number.isInteger(x2.vueltas) || x2.vueltas < 1 || x2.vueltas > TOPE3 || !sal.length || !iv.length) throw new Error("el archivo está dañado");
+    const k = await llave(clave2, sal, x2.vueltas);
+    try {
+      datos = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, k, datos);
+    } catch {
+      throw Object.assign(new Error("la contraseña no corresponde a este archivo, o el archivo cambió"), { clave: true });
+    }
+    return JSON.parse(new TextDecoder().decode(gunzipSync(new Uint8Array(datos))));
+  }
+
+  // src/datos/estudios.js
+  var PREFIJO2 = "compas.estudio.";
+  var deposito2 = (a) => a ?? globalThis.localStorage;
+  var claves = (a) => Array.from({ length: a.length }, (_, i2) => a.key(i2)).filter((k) => k?.startsWith(PREFIJO2));
+  function listarEstudios(almacen) {
+    try {
+      const a = deposito2(almacen);
+      return claves(a).flatMap((k) => {
+        try {
+          const x2 = JSON.parse(a.getItem(k));
+          return [{ id: k.slice(PREFIJO2.length), nombre: x2.estudio.nombre, fecha: x2.fecha, fuentes: x2.estudio.fuentes.length }];
+        } catch {
+          return [];
+        }
+      }).sort((x2, y) => x2.fecha < y.fecha ? 1 : -1);
+    } catch {
+      return [];
+    }
+  }
+  function conservarEstudio(estudio, id, fecha2, almacen) {
+    try {
+      deposito2(almacen).setItem(PREFIJO2 + id, JSON.stringify({ fecha: fecha2, estudio: empacar(estudio) }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function traerEstudio(id, almacen) {
+    return revisarEstudio(JSON.parse(deposito2(almacen).getItem(PREFIJO2 + id) ?? "null")?.estudio);
+  }
+  function quitarEstudio(id, almacen) {
+    try {
+      deposito2(almacen).removeItem(PREFIJO2 + id);
+    } catch {
+    }
+  }
+
   // src/datos/leer-cuestionario.js
   var NUMERO2 = /^(?:p(?:regunta)?\s*\.?\s*(?:n[.°º]*\s*)?)?(\d{1,3}(?:\.\d{1,2})?)\s*(?:[.)\-:–°]+\s*|\s+)(?=\S)/i;
   var MARCA3 = /^(?:\(\s*\)|\[\s*\]|[○◯◦●•·▪■□☐❑❏✓*\u2013\u2014-](?=\s)|[a-zñ]\s?[.)]|\(?\d{1,2}\s?[.)])\s*/i;
@@ -30584,9 +30703,13 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     return { ...enCitas({ secciones, reglas, repeticiones }, citar), indicadores: indicadores.map(sinCitas), preguntas: leidas.map(sinCitas), control: control2.map(sinCitas), codigo: deCodigo, omitidas, avisos: avisosLeidos, nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna: columna2, ...l }) => l) };
   }
   var sinDefinir = (i2) => !i2.nombre.trim() && ![...i2.cond, ...i2.base].some((c) => c.vals?.length || c.n != null) && !i2.num && !i2.den;
+  var mismoGrupo = (e3, leido2, id) => {
+    const [aqui, alla] = [e3, leido2].map((x2) => x2.repeticiones?.find((r2) => r2.id === id));
+    return Boolean(aqui && alla) && aqui.veces === alla.veces && alla.preguntas.every((p2) => aqui.preguntas.some((q) => q.id === p2.id && !distinta(q, p2)));
+  };
   function traerPreguntas(e3, leido2, elegidas, conCodigo = false, conControl = false, indicadores = []) {
     const deAntes = new Set([...e3.control ?? [], ...e3.variables, ...e3.indicadores].map((x2) => x2.id)), control2 = [...e3.control ?? [], ...(conControl ? leido2.control : []).filter((c2) => !deAntes.has(c2.id) && !(c2.clase === "consentimiento" && consentimientoDe(e3))).map(({ avisos: avisos2, ...c2 }) => c2)];
-    const hay = new Set(e3.variables.map((v) => v.id)), todas4 = new Map(leido2.preguntas.map((p2) => [p2.variable.id, p2.variable])), traidos = (leido2.indicadores ?? []).filter((x2) => indicadores.includes(x2.indicador.id)).map((x2) => x2.indicador), pide2 = new Set([...elegidas, ...traidos.flatMap((i2) => [...i2.cond, ...i2.base].map((c2) => c2.v))].filter((id) => todas4.has(id)));
+    const hay = new Set(e3.variables.map((v) => v.id)), todas4 = new Map(leido2.preguntas.map((p2) => [p2.variable.id, p2.variable])), mal = choques(e3, leido2).no, traidos = (leido2.indicadores ?? []).filter((x2) => indicadores.includes(x2.indicador.id) && !variablesDe(x2.indicador).some((id) => mal.has(id))).map((x2) => x2.indicador), pide2 = new Set([...elegidas, ...traidos.flatMap(variablesDe)].filter((id) => todas4.has(id)));
     for (const id of pide2) {
       const v = todas4.get(id), s = leido2.secciones.find((x2) => x2.id === v.seccion);
       for (const x2 of [...[...saltosDe(v), ...saltosDe(s)].map((c2) => c2.v), ...origenesDe(v), v.segun]) if (x2 && todas4.has(x2)) pide2.add(x2);
@@ -30596,7 +30719,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       if (r2) pide2.add(r2.veces);
     }
     const ocupados = new Set([...e3.variables, ...e3.indicadores, ...e3.control ?? [], ...(e3.repeticiones ?? []).flatMap((r2) => [r2, ...r2.preguntas])].map((x2) => x2.id)), repiten = (leido2.repeticiones ?? []).filter((r2) => r2.preguntas.length && pide2.has(r2.veces) && ![r2, ...r2.preguntas].some((x2) => ocupados.has(x2.id)));
-    const nuevas = leido2.preguntas.map((p2) => p2.variable).filter((v) => pide2.has(v.id) && !hay.has(v.id) && (!v.resume || repiten.some((r2) => r2.id === v.resume.grupo))), usadas = (e3.secciones ?? []).map((s) => s.id), cual = {};
+    const nuevas = leido2.preguntas.map((p2) => p2.variable).filter((v) => pide2.has(v.id) && !hay.has(v.id) && !mal.has(v.id) && (!v.resume || repiten.some((r2) => r2.id === v.resume.grupo) || mismoGrupo(e3, leido2, v.resume.grupo))), usadas = (e3.secciones ?? []).map((s) => s.id), cual = {};
     const vale = (s) => {
       const v = e3.variables.find((x2) => x2.id === s.v);
       return !v || (s.vals ? s.vals.every((y) => v.opciones?.some((o3) => o3.valor === y)) : !v.opciones) ? s : null;
@@ -30635,15 +30758,28 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
 
   // src/modulos/medicion/constructor/importar.jsx
   var import_jsx_runtime33 = __toESM(require_jsx_runtime(), 1);
-  function TraerPreguntas({ alLeer }) {
+  function deArchivo(texto5) {
+    let x2;
+    try {
+      x2 = JSON.parse(texto5);
+    } catch {
+      throw new Error("no es un estudio de Compás");
+    }
+    if (x2?.tipo === TIPO_CIFRADO) throw new Error("tiene contraseña. Ábrelo en Inicio y después vuelve a este estudio: quedará en la lista");
+    if (x2?.tipo !== TIPO_ESTUDIO) throw new Error("no es un estudio de Compás");
+    return revisarEstudio(x2.estudio);
+  }
+  function TraerPreguntas({ e: e3, alLeer }) {
     const entrada = (0, import_react32.useRef)(null), [abierto, abrirlo] = (0, import_react32.useState)(false), [texto5, escribir2] = (0, import_react32.useState)("");
     const leido2 = (x2) => {
       abrirlo(false);
       escribir2("");
       alLeer(x2);
     };
+    const otros = abierto ? listarEstudios().filter((x2) => x2.id !== e3.semilla) : [], deOtro = (o3) => leido2({ archivo: o3.nombre || "Sin nombre", leido: deEstudio(o3), estudio: true });
     const abrir2 = async (f) => {
       try {
+        if (/\.json$/i.test(f.name)) return deOtro(deArchivo(await f.text()));
         const b = new Uint8Array(await f.arrayBuffer());
         if (/\.docx?$/i.test(f.name)) leido2({ archivo: f.name, leido: conAlgo(leerCuestionario(leerDocx(b))) });
         else leido2({ archivo: f.name, leido: leerXlsform(leerArchivo(f.name, b)) });
@@ -30653,7 +30789,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     };
     const hay = texto5.trim() ? leerCuestionario(lineasDeTexto(texto5)) : null, n3 = hay ? hay.preguntas.length + hay.control.length + (hay.codigo ? 1 : 0) : 0;
     return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(import_jsx_runtime33.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.docx", hidden: true, "aria-label": "XLSForm existente", onChange: (x2) => {
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { ref: entrada, type: "file", accept: ".xlsx,.docx,.json", hidden: true, "aria-label": "XLSForm existente", onChange: (x2) => {
         if (x2.target.files[0]) abrir2(x2.target.files[0]);
         x2.target.value = "";
       } }),
@@ -30664,7 +30800,21 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       ] }), children: [
         /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "traer", children: [
           /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Boton, { icono: FileUp, onClick: () => entrada.current.click(), children: "Abrir archivo" }),
-          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { className: "apagado", children: "XLSForm (.xlsx) o cuestionario en Word (.docx)" })
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { className: "apagado", children: "XLSForm (.xlsx), cuestionario en Word (.docx) o estudio de Compás (.json)" })
+        ] }),
+        otros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "traer__estudios", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h3", { children: "Otros estudios en este navegador" }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("ul", { children: otros.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("li", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("b", { children: x2.nombre || "Sin nombre" }),
+            /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { className: "apagado", children: fecha(x2.fecha) }),
+            /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Boton, { className: "boton--compacto", "aria-label": `Traer de ${x2.nombre || "Sin nombre"}`, onClick: () => {
+              try {
+                deOtro(traerEstudio(x2.id));
+              } catch {
+                leido2({ archivo: x2.nombre, error: `"${x2.nombre}" no se puede leer.` });
+              }
+            }, children: "Usar su estándar" })
+          ] }, x2.id)) })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("label", { className: "campo", children: [
           /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { children: "Cuestionario en texto" }),
@@ -30680,9 +30830,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     return l;
   };
   var conRespuestas = (v) => v.opciones ? `${v.clase === "multiple" ? "Varias opciones" : "Una opción"}: ${v.opciones.slice(0, 8).map((o3) => o3.rotulo).join(", ")}${v.opciones.length > 8 ? ` y ${v.opciones.length - 8} más` : ""}` : reglaDe(v);
-  function PreguntasLeidas({ e: e3, archivo, leido: leido2, error, cerrar }) {
-    const ya = new Set(e3.variables.map((v) => v.id)), nuevas = leido2?.preguntas.filter((p2) => !ya.has(p2.variable.id)) ?? [], [elegidas, elegir] = (0, import_react32.useState)(() => nuevas.map((p2) => p2.variable.id)), id = identificacion(e3);
-    const libre = leido2?.codigo && !bloqueada(e3, id.id) && !e3.variables.some((v) => v !== id && v.id === leido2.codigo.id), [codigo2, usarCodigo] = (0, import_react32.useState)(Boolean(libre)), [conControl, traerControl] = (0, import_react32.useState)(true), yaHay = new Set([...e3.control ?? [], ...e3.variables, ...e3.indicadores].map((x2) => x2.id)), deControl = leido2?.control.filter((c) => !yaHay.has(c.id)) ?? [], conCondicion = conControl ? deControl.filter((c) => c.avisos.some((x2) => x2.startsWith("Tenía"))).length : 0, caja = (0, import_react32.useRef)(null), hechos2 = new Set(e3.indicadores.map((i2) => clave(i2.nombre))), porTraer = leido2?.indicadores.filter((x2) => !hechos2.has(clave(x2.indicador.nombre))) ?? [], [suyos, elegirSuyos] = (0, import_react32.useState)(() => porTraer.map((x2) => x2.indicador.id));
+  function PreguntasLeidas({ e: e3, archivo, leido: leido2, error, estudio, cerrar }) {
+    const { iguales, no: no2 } = leido2 ? choques(e3, leido2) : { iguales: /* @__PURE__ */ new Map(), no: /* @__PURE__ */ new Set() };
+    const quietas = leido2?.preguntas.filter((p2) => e3.variables.some((v) => v.id === p2.variable.id) && !iguales.has(p2.variable.id)).length ?? 0;
+    const ya = new Set(e3.variables.map((v) => v.id)), nuevas = leido2?.preguntas.filter((p2) => !ya.has(p2.variable.id) && !no2.has(p2.variable.id)) ?? [], [elegidas, elegir] = (0, import_react32.useState)(() => nuevas.map((p2) => p2.variable.id)), id = identificacion(e3);
+    const libre = leido2?.codigo && !bloqueada(e3, id.id) && !e3.variables.some((v) => v !== id && v.id === leido2.codigo.id), [codigo2, usarCodigo] = (0, import_react32.useState)(Boolean(libre)), [conControl, traerControl] = (0, import_react32.useState)(true), yaHay = new Set([...e3.control ?? [], ...e3.variables, ...e3.indicadores].map((x2) => x2.id)), deControl = leido2?.control.filter((c) => !yaHay.has(c.id)) ?? [], conCondicion = conControl ? deControl.filter((c) => c.avisos.some((x2) => x2.startsWith("Tenía"))).length : 0, caja = (0, import_react32.useRef)(null), hechos2 = new Set(e3.indicadores.map((i2) => clave(i2.nombre))), porTraer = leido2?.indicadores.filter((x2) => !hechos2.has(clave(x2.indicador.nombre)) && !variablesDe(x2.indicador).some((v) => no2.has(v))) ?? [], [suyos, elegirSuyos] = (0, import_react32.useState)(() => porTraer.map((x2) => x2.indicador.id));
     (0, import_react32.useEffect)(() => {
       caja.current?.focus({ preventScroll: true });
     }, [archivo]);
@@ -30702,9 +30854,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       document.querySelector("main")?.scrollTo?.(0, 0);
     };
     const cuentaDe2 = (i2) => cuenta(conIndicador({ ...e3, variables: [...leido2.preguntas.map((p2) => p2.variable), ...e3.variables], secciones: leido2.secciones, indicadores: [i2] }, i2.id));
-    return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { className: "bloque leidas", ref: caja, tabIndex: -1, "aria-label": `Formulario ${archivo}`, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { className: "bloque leidas", ref: caja, tabIndex: -1, "aria-label": `${estudio ? "Estudio" : "Formulario"} ${archivo}`, children: [
       /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "bloque__titulo", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h2", { children: archivo === "pegado" ? "Cuestionario pegado" : `Formulario ${archivo}` }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h2", { children: archivo === "pegado" ? "Cuestionario pegado" : estudio ? `Estándar de "${archivo}"` : `Formulario ${archivo}` }),
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { children: "Las que no usa un indicador quedan sin uso hasta unirlas a uno o marcarlas como cruce." })
       ] }),
       libre && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("label", { className: "casilla", children: [
@@ -30716,7 +30868,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         ] })
       ] }),
       porTraer.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(import_jsx_runtime33.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h3", { children: "Indicadores que calcula" }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h3", { children: estudio ? "Indicadores" : "Indicadores que calcula" }),
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("ul", { className: "leidas__lista leidas__indicadores", children: porTraer.map(({ indicador: i2, avisos }) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("label", { className: "casilla", children: [
           /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "checkbox", checked: suyos.includes(i2.id), onChange: (x2) => elegirSuyos(x2.target.checked ? [...suyos, i2.id] : suyos.filter((y) => y !== i2.id)) }),
           /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("span", { children: [
@@ -30745,11 +30897,25 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           ] }, a))
         ] })
       ] }) }, v.id)) }) : /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { children: "Todas sus preguntas ya están en el estándar." }),
-      nuevas.length > 0 && nuevas.length < leido2.preguntas.length && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: "apagado", children: [
-        contar2(leido2.preguntas.length - nuevas.length, "pregunta ya está", "preguntas ya están"),
+      nuevas.length > 0 && quietas > 0 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: "apagado", children: [
+        contar2(quietas, "pregunta ya está", "preguntas ya están"),
         " en el estándar y no cambia",
-        leido2.preguntas.length - nuevas.length === 1 ? "" : "n",
+        quietas === 1 ? "" : "n",
         "."
+      ] }),
+      iguales.size > 0 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "leidas__choques", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: "tono--medio", children: [
+          contar2(iguales.size, "variable ya está aquí con el mismo nombre de columna y dice otra cosa", "variables ya están aquí con el mismo nombre de columna y dicen otra cosa"),
+          ". No ",
+          iguales.size === 1 ? "cambia" : "cambian",
+          ", y lo que depende de ",
+          iguales.size === 1 ? "ella" : "ellas",
+          " no se trae."
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("ul", { className: "leidas__fuera", children: [...iguales].map(([v, que]) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("li", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { children: nombreVariable(variableDe(e3, v)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { className: "apagado", children: que.charAt(0).toUpperCase() + que.slice(1) })
+        ] }, v)) })
       ] }),
       (r2.estudio.repeticiones ?? []).filter((g) => !e3.repeticiones?.some((y) => y.id === g.id)).map((g) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("p", { className: "apagado", children: [
         "Por cada ",
@@ -31361,7 +31527,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     return /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("section", { className: "inicio-mapa", "aria-labelledby": "inicio-mapa", children: [
       /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("header", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("h2", { id: "inicio-mapa", children: "Indicadores modelo" }),
-        /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(TraerPreguntas, { alLeer: abrir2 })
+        /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(TraerPreguntas, { e: e3, alLeer: abrir2 })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("ul", { children: MODELOS.map((m) => /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("button", { type: "button", onClick: () => a.modelo(m.id), children: [
         /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("b", { children: m.nombre }),
@@ -31460,7 +31626,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("header", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime38.jsx)("h2", { children: "Preguntas" }),
           /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("div", { className: "botones", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(TraerPreguntas, { alLeer: abrir2 }),
+            /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(TraerPreguntas, { e: e3, alLeer: abrir2 }),
             /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Boton, { icono: Plus, onClick: a.nuevaSeccion, children: "Sección" }),
             /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(NuevaVariable, { e: e3, a })
           ] })
@@ -33218,85 +33384,6 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
 
   // src/modulos/medicion/estudios.jsx
   var import_react44 = __toESM(require_react(), 1);
-
-  // src/datos/cifrado.js
-  var TIPO_ESTUDIO = "compas-estudio";
-  var TIPO_CIFRADO = "compas-estudio-cifrado";
-  var MINIMO2 = 8;
-  var VUELTAS = 6e5;
-  var TOPE3 = 5e6;
-  var aTexto2 = (b) => {
-    let s = "";
-    for (let i2 = 0; i2 < b.length; i2 += 32768) s += String.fromCharCode(...b.subarray(i2, i2 + 32768));
-    return btoa(s);
-  };
-  var aBytes2 = (t) => Uint8Array.from(atob(t), (x2) => x2.charCodeAt(0));
-  var sePuedeCifrar = () => Boolean(globalThis.crypto?.subtle);
-  async function llave(clave2, sal, vueltas) {
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(clave2.normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
-    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: sal, iterations: vueltas }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-  }
-  async function cifrar(objeto, clave2) {
-    const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-    const datos = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await llave(clave2, sal, VUELTAS), gzipSync(new TextEncoder().encode(JSON.stringify(objeto))));
-    return { tipo: TIPO_CIFRADO, formato: 1, vueltas: VUELTAS, sal: aTexto2(sal), iv: aTexto2(iv), datos: aTexto2(new Uint8Array(datos)) };
-  }
-  async function descifrar(x2, clave2) {
-    if (!sePuedeCifrar()) throw new Error("este navegador no puede abrir archivos con contraseña desde esta página");
-    let sal, iv, datos;
-    try {
-      [sal, iv, datos] = [x2.sal, x2.iv, x2.datos].map(aBytes2);
-    } catch {
-      throw new Error("el archivo está dañado");
-    }
-    if (!Number.isInteger(x2.vueltas) || x2.vueltas < 1 || x2.vueltas > TOPE3 || !sal.length || !iv.length) throw new Error("el archivo está dañado");
-    const k = await llave(clave2, sal, x2.vueltas);
-    try {
-      datos = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, k, datos);
-    } catch {
-      throw Object.assign(new Error("la contraseña no corresponde a este archivo, o el archivo cambió"), { clave: true });
-    }
-    return JSON.parse(new TextDecoder().decode(gunzipSync(new Uint8Array(datos))));
-  }
-
-  // src/datos/estudios.js
-  var PREFIJO2 = "compas.estudio.";
-  var deposito2 = (a) => a ?? globalThis.localStorage;
-  var claves = (a) => Array.from({ length: a.length }, (_, i2) => a.key(i2)).filter((k) => k?.startsWith(PREFIJO2));
-  function listarEstudios(almacen) {
-    try {
-      const a = deposito2(almacen);
-      return claves(a).flatMap((k) => {
-        try {
-          const x2 = JSON.parse(a.getItem(k));
-          return [{ id: k.slice(PREFIJO2.length), nombre: x2.estudio.nombre, fecha: x2.fecha, fuentes: x2.estudio.fuentes.length }];
-        } catch {
-          return [];
-        }
-      }).sort((x2, y) => x2.fecha < y.fecha ? 1 : -1);
-    } catch {
-      return [];
-    }
-  }
-  function conservarEstudio(estudio, id, fecha2, almacen) {
-    try {
-      deposito2(almacen).setItem(PREFIJO2 + id, JSON.stringify({ fecha: fecha2, estudio: empacar(estudio) }));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  function traerEstudio(id, almacen) {
-    return revisarEstudio(JSON.parse(deposito2(almacen).getItem(PREFIJO2 + id) ?? "null")?.estudio);
-  }
-  function quitarEstudio(id, almacen) {
-    try {
-      deposito2(almacen).removeItem(PREFIJO2 + id);
-    } catch {
-    }
-  }
-
-  // src/modulos/medicion/estudios.jsx
   var import_jsx_runtime46 = __toESM(require_jsx_runtime(), 1);
   var semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n3) => n3.toString(36)).join("");
   function Estudios({ e: vista, ir }) {
