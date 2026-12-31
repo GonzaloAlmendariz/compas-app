@@ -256,7 +256,7 @@ input:read-only { background: var(--superficie-2); border-color: var(--superfici
 }
 @media (max-width: 1400px) { .abre-buscador kbd { display: none; } }
 @media (max-width: 760px) { .abre-buscador { min-width: var(--alto-toque); } .buscador { margin-top: var(--e-4); } .buscador[open] { max-height: calc(100dvh - 32px); } }
-@media (min-width: 1001px) and (max-width: 1120px) { .guardado:not(:has(.guardado--no)) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (min-width: 761px) and (max-width: 1120px) { .guardado:not(:has(.guardado--no)) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* Ventana angosta de computadora o tableta: iconos con su nombre debajo */
 @media (max-width: 1240px) and (min-width: 761px) {
   .app { grid-template-columns: 88px minmax(0, 1fr); }
@@ -927,7 +927,8 @@ p > .boton--enlace { min-height: 24px; }
 .columnas, .barras { margin: var(--e-4) 0 0; padding-top: var(--e-4); border-top: 1px solid var(--linea); }
 .tarjeta > :is(.columnas, .barras) { border-top: 0; padding-top: 0; margin-top: var(--e-5); }
 .columnas__plano { position: relative; z-index: 1; display: flex; align-items: flex-end; height: 120px; border-bottom: 1px solid var(--linea-control); }
-.tramo { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; } .tramo__alto { width: min(64%, 28px); min-height: 0; display: flex; flex-direction: column; gap: 2px; border-radius: var(--r-1) var(--r-1) 0 0; overflow: hidden; }
+.tramo { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; justify-content: center; } .tramo__alto { position: absolute; width: min(64%, 28px); min-height: 0; display: flex; flex-direction: column; gap: 2px; border-radius: var(--r-1) var(--r-1) 0 0; overflow: hidden; }
+.tramo__alto.es-negativo { border-radius: 0 0 var(--r-1) var(--r-1); } .columnas__plano.con-negativos { border-bottom-color: transparent; } .columnas__cero { position: absolute; z-index: 1; inset-inline: 0; border-top: 1px solid var(--linea-control); }
 .tramo__nuevo { flex: none; background: var(--marca); } .tramo__antes { flex: 1; min-height: 0; background: var(--marca-3); } .tramo__alto .tramo__nuevo:last-child { flex: 1; }
 .tramo.es-actual { background: linear-gradient(var(--fondo), var(--fondo)); } .columnas__plano:hover .tramo:not(.es-actual) .tramo__alto { opacity: .7; }
 .columnas__meta { position: absolute; z-index: 1; inset-inline: 0; height: 0; border-top: 1.5px dashed var(--tinta-3); pointer-events: none; } .columnas:has(.columnas__meta) :is(.columnas__plano, .columnas__eje) { margin-right: 38px; } .columnas__meta span { position: absolute; left: calc(100% + 6px); top: -8px; font-style: normal; font-size: var(--t-nota); line-height: 1.2; color: var(--tinta-2); }
@@ -28377,6 +28378,11 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
   }
   var seccionNueva = (e3) => ({ id: idDesde("seccion 1", (e3.secciones ?? []).map((s) => s.id)), nombre: "", si: null });
   var retirarSeccion = (e3, id) => ({ secciones: e3.secciones.filter((s) => s.id !== id), variables: e3.variables.map((v) => v.seccion === id ? { ...v, seccion: null } : v) });
+  var pasarMedicion = (e3, de2, a) => ({
+    fuentes: e3.fuentes.map((x2) => x2.medicion === de2 ? { ...x2, medicion: a } : x2),
+    ...e3.pedidos && { pedidos: e3.pedidos.map((x2) => x2.medicion === de2 ? { ...x2, medicion: a } : x2) },
+    repetidos: Object.fromEntries(Object.entries(e3.repetidos).map(([k, d]) => [k.startsWith(`${de2}|`) ? `${a}${k.slice(de2.length)}` : k, d]))
+  });
   var columnaLibre = (usados2) => {
     let n4 = 1;
     while (usados2.includes(`i_${n4}`)) n4++;
@@ -29629,7 +29635,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
   function escribirR(e3, orden, opciones3) {
     const S2 = calculoEn(e3, orden, "r", opciones3), nota2 = (t) => partir(`# ${llano(t)}`, "# "), texto7 = (t) => JSON.stringify(llano(t));
     const bloques2 = S2.indicadores.map((i2) => {
-      const razon = i2.tipo === "razon", condiciones = i2.tipo === "porcentaje" || i2.tipo === "conteo", uno2 = i2.tipo === "conteo" ? 1 : 100, total2 = ["conteo", "suma"].includes(i2.tipo), con2 = (x2) => partir(`with(b, ${x2})`, "    ");
+      const razon = i2.tipo === "razon", condiciones = i2.tipo === "porcentaje" || i2.tipo === "conteo", uno2 = i2.tipo === "conteo" ? 1 : 100, total2 = ["conteo", "suma"].includes(i2.tipo), con2 = (x2) => x2 === "TRUE" ? "rep(TRUE, nrow(b))" : partir(`with(b, ${x2})`, "    ");
       return [
         "",
         nota2(`Indicador: ${i2.nombre}`),
@@ -40803,8 +40809,8 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     ] });
   }
   function Llegada({ e: e3 }) {
-    const fechas = e3.variables.filter(esFecha), f = fechaDelRegistro(e3), ms = [...new Set([...e3.fuentes, ...e3.pedidos ?? []].map((x2) => x2.medicion))], pasar = (de2, a) => ({ fuentes: e3.fuentes.map((x2) => x2.medicion === de2 ? { ...x2, medicion: a } : x2), ...e3.pedidos && { pedidos: e3.pedidos.map((x2) => x2.medicion === de2 ? { ...x2, medicion: a } : x2) } });
-    const cambiar3 = (si2) => cambiarEstudio({ continuo: si2 || void 0, ...si2 ? ms.length === 1 && pasar(ms[0], CONTINUO) : pasar(CONTINUO, "base") }, si2 ? "Los registros van todos juntos" : "Los registros van por medición");
+    const fechas = e3.variables.filter(esFecha), f = fechaDelRegistro(e3), ms = [...new Set([...e3.fuentes, ...e3.pedidos ?? []].map((x2) => x2.medicion))];
+    const cambiar3 = (si2) => cambiarEstudio({ continuo: si2 || void 0, ...si2 ? ms.length === 1 && pasarMedicion(e3, ms[0], CONTINUO) : pasarMedicion(e3, CONTINUO, "base") }, si2 ? "Los registros van todos juntos" : "Los registros van por medición");
     return /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)(import_jsx_runtime62.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime62.jsx)(Campo, { rotulo: "Registros", nota: e3.continuo ? void 0 : "Línea base, seguimiento y cierre. Para comparar un antes y un después.", children: /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)("select", { value: e3.continuo ? "si" : "", onChange: (x2) => cambiar3(x2.target.value === "si"), children: [
         /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("option", { value: "si", children: "Siguen llegando, todos juntos" }),
@@ -42778,14 +42784,15 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
   var cada = (n4) => Math.ceil(n4 / 7);
   function Columnas3({ x: x2, w, meta }) {
     const { indicador: i2, serie: serie4, paso: paso4, sinFecha } = x2, acumula = seAcumula(i2), alto = (y2) => (acumula ? y2.acumulada : y2.propia).cifra ?? 0, [elegida, elegir] = (0, import_react67.useState)(null), k = elegida !== null && elegida < serie4.length ? elegida : serie4.length - 1;
-    const escala = acumula ? { minimo: 0, maximo: Math.max(meta ?? 0, ...serie4.map(alto)) || 1 } : escalaDe(w, i2, [meta, ...serie4.map(alto)]), en2 = (v) => `${Math.max(0, Math.min(100, 100 * v / (escala.maximo || 1)))}%`, salto2 = cada(serie4.length), va = (n4) => (serie4.length - 1 - n4) % salto2 === 0, cifra3 = (v) => v === null ? "sin registros" : conUnidad2(w, i2, v), y = serie4[k];
+    const escala = acumula ? { minimo: Math.min(0, ...serie4.map(alto)), maximo: Math.max(meta ?? 0, ...serie4.map(alto)) || (serie4.some((y2) => alto(y2) < 0) ? 0 : 1) } : escalaDe(w, i2, [meta, ...serie4.map(alto)]), largo = escala.maximo - escala.minimo || 1, en2 = (v) => `${Math.max(0, Math.min(100, 100 * (v - escala.minimo) / largo))}%`, tamano = (v) => `${Math.min(100, 100 * Math.abs(v) / largo)}%`, salto2 = cada(serie4.length), va = (n4) => (serie4.length - 1 - n4) % salto2 === 0, cifra3 = (v) => v === null ? "sin registros" : conUnidad2(w, i2, v), y = serie4[k];
     return /* @__PURE__ */ (0, import_jsx_runtime70.jsxs)("figure", { className: "columnas", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime70.jsxs)("div", { className: "columnas__plano", role: "img", "aria-label": serie4.map((z) => `${z.nombre}: ${acumula ? `${cifra3(z.propia.cifra)}, acumulado ${cifra3(z.acumulada.cifra)}` : cifra3(z.propia.cifra)}`).join(". "), onPointerLeave: () => elegir(null), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime70.jsxs)("div", { className: cx("columnas__plano", escala.minimo < 0 && "con-negativos"), role: "img", "aria-label": serie4.map((z) => `${z.nombre}: ${acumula ? `${cifra3(z.propia.cifra)}, acumulado ${cifra3(z.acumulada.cifra)}` : cifra3(z.propia.cifra)}`).join(". "), onPointerLeave: () => elegir(null), children: [
         meta !== null && /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("i", { className: "columnas__meta", style: { bottom: en2(meta) }, children: /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("span", { children: "Meta" }) }),
+        escala.minimo < 0 && /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("i", { className: "columnas__cero", style: { bottom: en2(0) } }),
         serie4.map((z, n4) => {
-          const v = alto(z), nuevo2 = acumula ? Math.max(0, Math.min(v, z.propia.cifra ?? 0)) : v;
-          return /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("div", { className: cx("tramo", n4 === k && "es-actual"), onPointerEnter: () => elegir(n4), onPointerDown: () => elegir(n4), children: /* @__PURE__ */ (0, import_jsx_runtime70.jsxs)("div", { className: "tramo__alto", style: { height: en2(v) }, children: [
-            nuevo2 > 0 && /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("i", { className: "tramo__nuevo", style: { height: `${v ? 100 * nuevo2 / v : 0}%` } }),
+          const v = alto(z), nuevo2 = v < 0 ? v : acumula ? Math.max(0, Math.min(v, z.propia.cifra ?? 0)) : v;
+          return /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("div", { className: cx("tramo", n4 === k && "es-actual"), onPointerEnter: () => elegir(n4), onPointerDown: () => elegir(n4), children: /* @__PURE__ */ (0, import_jsx_runtime70.jsxs)("div", { className: cx("tramo__alto", v < 0 && "es-negativo"), style: { height: tamano(v), bottom: en2(Math.min(0, v)) }, children: [
+            nuevo2 !== 0 && /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("i", { className: "tramo__nuevo", style: { height: `${v ? 100 * nuevo2 / v : 0}%` } }),
             v - nuevo2 > 0 && /* @__PURE__ */ (0, import_jsx_runtime70.jsx)("i", { className: "tramo__antes" })
           ] }) }, z.desde);
         })
@@ -45126,7 +45133,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
           ir(CASOS.find((c) => c.id === caso).inicio);
         }, children: /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(Nombre, {}) }),
         /* @__PURE__ */ (0, import_jsx_runtime84.jsxs)("div", { className: "cabecera__estudio", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime84.jsx)("b", { children: medicion ? trabajo.estudio.nombre : "Evaluación con ficha" }),
+          /* @__PURE__ */ (0, import_jsx_runtime84.jsx)("b", { title: medicion ? trabajo.estudio.nombre : void 0, children: medicion ? trabajo.estudio.nombre : "Evaluación con ficha" }),
           ejemplo && /* @__PURE__ */ (0, import_jsx_runtime84.jsx)("span", { className: "ejemplo", children: "Datos de ejemplo" })
         ] }),
         ejemplo && !angosto && lugar3.vista !== "archivo" && lugar3.vista !== "inicio" && lugar3.vista !== "reporte" && /* @__PURE__ */ (0, import_jsx_runtime84.jsx)(Boton, { tipo: "enlace", onClick: () => ir(medicion ? "inicio" : "archivo"), children: medicion ? "Crear o abrir un estudio" : "Cargar un archivo" }),
