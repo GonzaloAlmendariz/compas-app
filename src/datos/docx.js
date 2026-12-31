@@ -5,7 +5,7 @@ import { loQueFalta } from "../dominio/medicion/indicador.js";
 import { MEDICIONES } from "../dominio/medicion/estandar.js";
 import { TEXTOS } from "../dominio/medicion/informe.js";
 import { logoEn, temaDe } from "./aspecto.js";
-import { CAB, COLOR as C, LETRA, NS, REL, esc, imagen, graficoBarras, graficoEvolucion, graficoPuntos, graficoRespuestas, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
+import { CAB, COLOR as C, LETRA, NS, REL, esc, imagen, graficoBarras, graficoEvolucion, graficoPregunta, graficoPuntos, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
 const W = `${NS}/wordprocessingml/2006/main`;
 export const ANCHO = 9638; // 17 cm en veinteavos de punto
@@ -43,7 +43,7 @@ const NIVEL = { comparable: "Comparable: misma pregunta y mismas opciones en amb
 export function resumenDe(m) {
   const u = m.ultima, a = m.primera, base = (x) => m.base(x, x.conDato === 1 ? m.uno : m.varios), nota = (x) => (m.clase === "promedio" && m.unidad ? `${m.unidad}, ${base(x)}` : base(x));
   const pend = m.mediciones.filter((x) => x.pendientes).map((x) => `${x.nombre}: ${loQueFalta(x)}, ${m.rangoTexto(x)}.`).join(" ") || "Ninguno.";
-  return { cifras: [[u.nombre, m.pc(u.cifra), nota(u)], ...(m.dos ? [[a.nombre, m.pc(a.cifra), base(a)]] : []), ...(m.cambio === null ? [] : [["Cambio", signo(m.cambio), m.notaCambio]]), ...(m.meta === null ? [] : [["Meta", m.metaTexto, m.estadoMeta]])],
+  return { cifras: [[u.nombre, m.pc(u.cifra), nota(u)], ...(m.dos ? [[a.nombre, m.pc(a.cifra), base(a)]] : []), ...(m.cambio === null ? [] : [["Cambio", signo(m.cambio), m.notaCambio]]), ...(m.meta === null ? [] : [[m.baja ? "Meta, como máximo" : "Meta, al menos", m.metaTexto.replace(/ o (más|menos)$/, ""), m.estadoMeta]])],
     pie: [["Cuenta", m.cuenta], ["Registros sin resolver", pend], ...(m.comparacion ? [["Comparación", NIVEL[m.comparacion.nivel]]] : [])] };
 }
 
@@ -70,7 +70,7 @@ function piezas(M) {
     const cruce = (c, ancho) => h2(c.nombre) + grafico(graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), 4, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + chico(porBase(m, c));
     return { nombres, leyenda, filasDeCruces: repartirCruces(m.cruces), cruce, cabecera: () => bloqueDeCifras(cifras), comentario: () => texto(m.comentario, "comentario del resultado"),
       evolucion: () => (m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala), 4, m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")) + chico(`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`)),
-      respuestas: () => m.preguntas.map((q) => h2(q.pregunta) + grafico(graficoRespuestas(q.distribucion), 1.5 + q.distribucion.length * 0.85, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + chico(`Porcentaje de ${m.varios} con dato.`)).join(""),
+      respuestas: () => m.preguntas.map((q) => h2(q.pregunta) + grafico(graficoPregunta(q).g, graficoPregunta(q).cm, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + chico(notaPregunta(q, m.varios))).join(""),
       pasos: () => (m.pasos ? h2("Registros en cada paso de la cuenta") + tabla([ANCHO - 1500 * m.pasos.mediciones.length, ...m.pasos.mediciones.map(() => 1500)], [["Paso", ...m.pasos.mediciones], ...m.pasos.filas], { cabeza: 1 }) : ""),
       pie: () => tabla(Array(pieDatos.length).fill(Math.floor(ANCHO / pieDatos.length)), [pieDatos], { lineas: 0, fondo: C.suave, margen: 160, alto: 140 }) };
   };

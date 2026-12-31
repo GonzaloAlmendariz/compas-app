@@ -3,7 +3,7 @@
 // avance hacia la meta = (última - primera) / (meta - primera). Con mediciones no comparables no hay cambio ni avance.
 import { redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
-import { MEDICIONES, cambiosDesdeFijada, cifraEnTexto, conIndicador, cuenta, enFormulario, enLista, escalaDe, identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe } from "./estandar.js";
+import { MEDICIONES, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { aporta, completos, entra, valorDe } from "./evaluar.js";
 import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan, pasos } from "./indicador.js";
@@ -26,10 +26,10 @@ export const faltanTextos = (e, archivo) => { const t = textosDe(e); return TEXT
 const POCOS = 5; // base mínima de una categoría sin advertencia
 const n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
-/** Porcentaje que da cada respuesta a una pregunta, entre los registros con dato en ella. */
+/** Porcentaje que da cada respuesta a una pregunta, entre los registros con dato en ella. Con varias opciones suman más de 100. */
 export function distribucion(e, orden, m, p) {
   const i = e.indicador, filas = deMedicion(orden, m).filter((r) => !r.apartado && aporta(e, r.fuente, i) && entra(e, r, i)).map((r) => valorDe(e, r, p.id)).filter((d) => d.estado === "dato"), cuentan = i.cond.find((c) => c.v === p.id)?.vals ?? [];
-  return p.opciones.map((o) => { const n = filas.filter((d) => d.x === o.valor).length; return { valor: o.valor, rotulo: o.rotulo, suma: cuentan.includes(o.valor), n, pct: filas.length ? (n / filas.length) * 100 : null }; });
+  return p.opciones.map((o) => { const n = filas.filter((d) => (p.clase === "multiple" ? d.x.split(" ").includes(o.valor) : d.x === o.valor)).length; return { valor: o.valor, rotulo: o.rotulo, suma: cuentan.includes(o.valor), n, pct: filas.length ? (n / filas.length) * 100 : null }; });
 }
 
 /** Avance hacia la meta, en porcentaje. null si falta un dato o la meta ya estaba cumplida en la primera medición. baja: la meta es reducir la cifra. */
@@ -61,7 +61,7 @@ function resultado(e, orden, quitar) {
   const ms = medicionesConDatos(e).map((m) => ({ id: m.id, nombre: m.nombre, ...calcular(e, orden, m.id) })).filter((m) => m.conDato && m.cifra !== null);
   if (!ms.length) return null;
   const meta = i.meta ?? null, a = ms[0], b = ms.at(-1), dos = ms.length > 1, nombre = nombreIndicador(i), acota = (m) => m.minimo !== null && m.maximo !== null;
-  const comparacion = dos ? equivalencia(e, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple = (x) => (baja ? x <= meta : x >= meta);
+  const comparacion = dos ? equivalencia(e, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple = (x) => alcanza(i, x);
   const cambio = comparable ? b.cifra - a.cifra : null, logro = comparable ? avanceMeta(a.cifra, b.cifra, meta, baja) : null;
   const vacia = { si: 0, conDato: 0, cifra: null };
   const cruces = crucesDe(e).map((c) => {
@@ -70,7 +70,7 @@ function resultado(e, orden, quitar) {
     return { ...c, filas, sinCategoria: tablas.map((t) => t.find((f) => f.nombre === null)?.conDato ?? 0) };
   }).filter((c) => c.filas.length);
 
-  const que = es ? "la cifra es" : i.tipo === "promedio" ? "el promedio es" : "la razón es", metaTexto = meta === null ? "Sin meta" : `${es ? `${meta}\u00a0%` : `${meta}${i.tipo === "promedio" && unidad ? ` ${unidad}` : ""}`}${baja ? " o menos" : ""}`;
+  const que = es ? "la cifra es" : i.tipo === "promedio" ? "el promedio es" : "la razón es", metaTexto = metaEnTexto(e, i) || "Sin meta";
   const frase = (m) => `En ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}, ${que} ${con(m.cifra)}${es ? `: ${m.si} de ${n1(m.conDato, uno, varios)} con dato` : `, entre ${n1(m.conDato, uno, varios)} con dato`}.`;
   const dif = cambio === null ? "" : redondear(Math.abs(cambio), 1).toFixed(1), enUnidad = es ? "puntos porcentuales " : i.tipo === "promedio" && unidad ? `${unidad} ` : "";
   const oraciones = [...(dos ? [frase(a), frase(b)] : [frase(a)]),
@@ -95,7 +95,7 @@ function resultado(e, orden, quitar) {
     ...(cruces.some((c) => c.filas.some((x) => x.valores.some((v) => v.conDato && v.conDato < POCOS))) ? [`Hay categorías con menos de ${POCOS} ${varios} con dato. En ellas, un solo caso cambia mucho la cifra.`] : [])];
 
   // Una pregunta con opciones de la que depende la suma se muestra completa. Un número se resume en la cifra
-  const preguntas = es ? [...new Set(i.cond.map((c) => c.v))].map((v) => variableDe(e, v)).filter((v) => v.clase === "opciones").map((v) => ({ pregunta: v.pregunta, distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e, orden, m.id, v) })) })) : [];
+  const preguntas = es ? [...new Set(i.cond.map((c) => c.v))].map((v) => variableDe(e, v)).filter(conOpciones).map((v) => ({ pregunta: v.pregunta, varias: v.clase === "multiple", distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e, orden, m.id, v) })) })) : [];
   const de = es && (i.cond.length > 1 || i.base.length) ? ms.map((m) => pasos(e, orden, m.id)) : [], nombrePaso = (p) => (p.id === "todos" ? "Con todas las preguntas del indicador" : p.id === "base" ? "Cumplen la condición de la base" : p.id === "dato" ? "Con dato" : `${i.une === "alguna" ? "Suman con" : "Cumplen"} ${nombreVariable(variableDe(e, p.condicion.v))}: ${respuesta(e, p.condicion)}`);
   const lista = preguntasDelIndicador(e).map((v) => v.pregunta), escala = escalaDe(e, i, [meta, ...ms.map((m) => m.cifra), ...cruces.flatMap((c) => c.filas.flatMap((x) => x.todos.map((v) => v.cifra)))]);
   return {

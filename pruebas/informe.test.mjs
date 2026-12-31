@@ -36,7 +36,7 @@ function bienArmado(zip) {
 test("informe: cifra, cambio, avance y rango de un estudio pequeño", () => {
   const m = de(chico()); // 50 % y 80 %: 30 puntos de los 40 que pedía la meta de 90, un 75 %. Con la escuela por revisar, entre 2/5 y 3/5
   assert.deepEqual([m.primera.cifra, m.ultima.cifra, r1(m.cambio), r1(m.avance), m.primera.minimo, m.primera.maximo], [50, 80, 30, 75, 40, 60]);
-  assert.match(m.estadoMeta, /^75\s% de avance$/); assert.match(m.oraciones.join(" "), /50\.0\s%: 2 de 4 escuelas con dato\..*80\.0\s%: 4 de 5 escuelas con dato\. Son 30\.0 puntos porcentuales más\. La meta es 90\s%\.$/);
+  assert.match(m.estadoMeta, /^75\s% de avance$/); assert.match(m.oraciones.join(" "), /50\.0\s%: 2 de 4 escuelas con dato\..*80\.0\s%: 4 de 5 escuelas con dato\. Son 30\.0 puntos porcentuales más\. La meta es 90\s% o más\.$/);
   assert.match(m.limitaciones[0], /^Línea base: 1 escuela por revisar\. Con ese dato, la cifra quedaría entre 40\.0\s% y 60\.0\s%\.$/);
   assert.deepEqual(m.distribucion.map((d) => d.partes.map((p) => [p.rotulo, p.n, p.pct])), [[["Sí", 2, 50], ["No", 2, 50]], [["Sí", 4, 80], ["No", 1, 20]]]);
 });
@@ -203,4 +203,13 @@ test("informe: meta que se alcanza al bajar", () => {
   assert.equal(avanceMeta(50, 40, 30, true), 50); assert.equal(avanceMeta(50, 60, 30, true), -50); assert.equal(avanceMeta(20, 10, 30, true), null);
   const e = chico(70); e.indicadores[0].sentido = "baja"; // de 50 % a 80 %: con una meta de 70 % o menos, ya se cumplía y dejó de cumplirse
   const m = de(e); assert.deepEqual([m.metaTexto, m.avance, m.estadoMeta], ["70\u00a0% o menos", null, ""]); e.indicadores[0].meta = 30; assert.equal(de(e).estadoMeta, "Sin avance");
+});
+test("informe: una pregunta de varias opciones da a cada una su propia barra", () => {
+  // Línea base: agua en A; en A y B; en B; en ninguna. A 2 de 4, B 2 de 4. Cierre: A y B; A y B; A; ninguna; A. A 4 de 5, B 2 de 5
+  const e = chico(); Object.assign(e.variables[1], { clase: "multiple", cruce: false, opciones: [{ valor: "si", rotulo: "Botiquín" }, { valor: "no", rotulo: "Extintor" }, { valor: "nada", rotulo: "Ninguno", sola: true }] });
+  const pon = (f, l) => { f.filas = l.map((x, i) => ({ codigo: `00${i + 1}`, respuesta: x })); f.columnas = { codigo: "codigo", respuesta: "respuesta" }; };
+  pon(e.fuentes[0], ["Botiquín", "Botiquín; Extintor", "Extintor", "Ninguno"]); pon(e.fuentes[1], ["Botiquín; Extintor", "Botiquín; Extintor", "Botiquín", "Ninguno", "Botiquín"]);
+  const m = de(e), q = m.preguntas[0]; assert.deepEqual([m.primera.cifra, m.ultima.cifra], [50, 80]);
+  assert.deepEqual([q.varias, ...q.distribucion.map((d) => d.partes.map((x) => x.pct))], [true, [50, 50, 25], [80, 40, 20]]);
+  const w = bienArmado(escribirInforme(m, HOY)); assert.match(w["word/document.xml"], /puede tener varias respuestas/); assert.match(w["word/charts/chart1.xml"], /grouping val="clustered"/); assert.ok(!/percentStacked/.test(w["word/charts/chart1.xml"])); bienArmado(escribirPresentacion(m, HOY));
 });

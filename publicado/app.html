@@ -19536,7 +19536,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   function distribucion(e2, orden, m, p2) {
     const i2 = e2.indicador, filas = deMedicion(orden, m).filter((r2) => !r2.apartado && aporta(e2, r2.fuente, i2) && entra(e2, r2, i2)).map((r2) => valorDe(e2, r2, p2.id)).filter((d) => d.estado === "dato"), cuentan = i2.cond.find((c) => c.v === p2.id)?.vals ?? [];
     return p2.opciones.map((o2) => {
-      const n = filas.filter((d) => d.x === o2.valor).length;
+      const n = filas.filter((d) => p2.clase === "multiple" ? d.x.split(" ").includes(o2.valor) : d.x === o2.valor).length;
       return { valor: o2.valor, rotulo: o2.rotulo, suma: cuentan.includes(o2.valor), n, pct: filas.length ? n / filas.length * 100 : null };
     });
   }
@@ -19562,7 +19562,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const ms = medicionesConDatos(e2).map((m) => ({ id: m.id, nombre: m.nombre, ...calcular(e2, orden, m.id) })).filter((m) => m.conDato && m.cifra !== null);
     if (!ms.length) return null;
     const meta = i2.meta ?? null, a = ms[0], b = ms.at(-1), dos = ms.length > 1, nombre = nombreIndicador(i2), acota = (m) => m.minimo !== null && m.maximo !== null;
-    const comparacion = dos ? equivalencia(e2, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple2 = (x2) => baja ? x2 <= meta : x2 >= meta;
+    const comparacion = dos ? equivalencia(e2, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple2 = (x2) => llega(i2, x2);
     const cambio2 = comparable ? b.cifra - a.cifra : null, logro = comparable ? avanceMeta(a.cifra, b.cifra, meta, baja) : null;
     const vacia = { si: 0, conDato: 0, cifra: null };
     const cruces2 = crucesDe(e2).map((c) => {
@@ -19570,7 +19570,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       const filas = nombres.map((x2) => ({ nombre: x2, valores: tablas.map((t) => t.find((f2) => f2.nombre === x2) ?? vacia), todos: de2.map((t) => t.find((f2) => f2.nombre === x2) ?? vacia) })).filter((f2) => f2.valores.some((v2) => v2.cifra !== null));
       return { ...c, filas, sinCategoria: tablas.map((t) => t.find((f2) => f2.nombre === null)?.conDato ?? 0) };
     }).filter((c) => c.filas.length);
-    const que = es ? "la cifra es" : i2.tipo === "promedio" ? "el promedio es" : "la razón es", metaTexto = meta === null ? "Sin meta" : `${es ? `${meta} %` : `${meta}${i2.tipo === "promedio" && unidad ? ` ${unidad}` : ""}`}${baja ? " o menos" : ""}`;
+    const que = es ? "la cifra es" : i2.tipo === "promedio" ? "el promedio es" : "la razón es", metaTexto = metaEnTexto(e2, i2) || "Sin meta";
     const frase = (m) => `En ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}, ${que} ${con(m.cifra)}${es ? `: ${m.si} de ${n1(m.conDato, uno2, varios)} con dato` : `, entre ${n1(m.conDato, uno2, varios)} con dato`}.`;
     const dif = cambio2 === null ? "" : redondear(Math.abs(cambio2), 1).toFixed(1), enUnidad = es ? "puntos porcentuales " : i2.tipo === "promedio" && unidad ? `${unidad} ` : "";
     const oraciones = [
@@ -19596,7 +19596,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       ...cruces2.flatMap((c) => (dos ? [a, b] : [a]).map((m, k) => [m, c.sinCategoria[k]]).filter(([, n]) => n).map(([m, n]) => `${m.nombre}: ${n1(n, uno2, varios)} sin dato de ${c.nombre.toLowerCase()}. ${n === 1 ? "Suma" : "Suman"} al total y no ${n === 1 ? "aparece" : "aparecen"} en ese cruce.`)),
       ...cruces2.some((c) => c.filas.some((x2) => x2.valores.some((v) => v.conDato && v.conDato < POCOS))) ? [`Hay categorías con menos de ${POCOS} ${varios} con dato. En ellas, un solo caso cambia mucho la cifra.`] : []
     ];
-    const preguntas = es ? [...new Set(i2.cond.map((c) => c.v))].map((v) => variableDe(e2, v)).filter((v) => v.clase === "opciones").map((v) => ({ pregunta: v.pregunta, distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e2, orden, m.id, v) })) })) : [];
+    const preguntas = es ? [...new Set(i2.cond.map((c) => c.v))].map((v) => variableDe(e2, v)).filter(conOpciones).map((v) => ({ pregunta: v.pregunta, varias: v.clase === "multiple", distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e2, orden, m.id, v) })) })) : [];
     const de = es && (i2.cond.length > 1 || i2.base.length) ? ms.map((m) => pasos(e2, orden, m.id)) : [], nombrePaso = (p2) => p2.id === "todos" ? "Con todas las preguntas del indicador" : p2.id === "base" ? "Cumplen la condición de la base" : p2.id === "dato" ? "Con dato" : `${i2.une === "alguna" ? "Suman con" : "Cumplen"} ${nombreVariable(variableDe(e2, p2.condicion.v))}: ${respuesta(e2, p2.condicion)}`;
     const lista = preguntasDelIndicador(e2).map((v) => v.pregunta), escala = escalaDe(e2, i2, [meta, ...ms.map((m) => m.cifra), ...cruces2.flatMap((c) => c.filas.flatMap((x2) => x2.todos.map((v) => v.cifra)))]);
     return {
@@ -19812,7 +19812,8 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     };
   }
   function graficoBarras(filas, primera, series, t = 9) {
-    const n = filas.length, k = series.length, cats = filas.map((f) => f[0]), caja = `<c:layout><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="0.44"/><c:y val="0.02"/><c:w val="0.54"/><c:h val="${k > 1 ? 0.96 - 0.5 / (n + 1) : 0.96}"/></c:manualLayout></c:layout>`;
+    const margen = Math.min(0.44, Math.max(0.1, 0.03 + Math.max(...filas.map((f) => f[0].length)) * 0.0115));
+    const n = filas.length, k = series.length, cats = filas.map((f) => f[0]), caja = `<c:layout><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="${margen.toFixed(3)}"/><c:y val="0.02"/><c:w val="${(0.98 - margen).toFixed(3)}"/><c:h val="${k > 1 ? 0.96 - 0.5 / (n + 1) : 0.96}"/></c:manualLayout></c:layout>`;
     const s = series.map((nombre, j) => {
       const fin = j === k - 1, xs = filas.map((f) => v1(f[j + 1]));
       return `<c:ser>${serie(j, L(j + 1), nombre)}<c:spPr>${relleno(fin ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls><c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra3(t, COLOR.tinta, fin ? 1 : 0)}<c:dLblPos val="outEnd"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(j + 1), n), xs)}</c:val></c:ser>`;
@@ -19820,10 +19821,17 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     return {
       clase: "barras",
       t,
+      margen,
       filas: [[primera, ...series], ...filas.map((f) => [f[0], ...f.slice(1).map(v1)])],
       xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/><c:varyColors val="0"/>${s}<c:gapWidth val="70"/><c:overlap val="${k > 1 ? -6 : 0}"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: 112 })}`, k > 1 ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra3(t, COLOR.tinta2)}</c:legend>` : "", caja)
     };
   }
+  function graficoPregunta({ varias: varias2, distribucion: d }, t = 9) {
+    if (!varias2) return { g: graficoRespuestas(d, t), cm: 1.5 + d.length * 0.85, px: 57 + d.length * 32, lamina: 180 + d.length * 120 };
+    const ms = d.length > 1 ? [d[0], d.at(-1)] : d, n = d[0].partes.length, dos = ms.length > 1;
+    return { g: graficoBarras(d[0].partes.map((x2, i2) => [x2.rotulo, ...ms.map((m) => m.partes[i2].pct)]), "Respuesta", ms.map((m) => m.nombre), t), cm: 1.2 + n * (dos ? 1.2 : 0.8), px: 45 + n * (dos ? 45 : 30), lamina: 80 + n * (dos ? 100 : 70) };
+  }
+  var notaPregunta = (q, varios) => `Porcentaje de ${varios} con dato.${q.varias ? " Cada registro puede tener varias respuestas." : ""}`;
 
   // src/datos/aspecto.js
   var partes2 = (h) => [0, 2, 4].map((i2) => parseInt(h.slice(i2, i2 + 2), 16));
@@ -19906,7 +19914,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const u = m.ultima, a = m.primera, base = (x2) => m.base(x2, x2.conDato === 1 ? m.uno : m.varios), nota2 = (x2) => m.clase === "promedio" && m.unidad ? `${m.unidad}, ${base(x2)}` : base(x2);
     const pend = m.mediciones.filter((x2) => x2.pendientes).map((x2) => `${x2.nombre}: ${loQueFalta(x2)}, ${m.rangoTexto(x2)}.`).join(" ") || "Ninguno.";
     return {
-      cifras: [[u.nombre, m.pc(u.cifra), nota2(u)], ...m.dos ? [[a.nombre, m.pc(a.cifra), base(a)]] : [], ...m.cambio === null ? [] : [["Cambio", signo(m.cambio), m.notaCambio]], ...m.meta === null ? [] : [["Meta", m.metaTexto, m.estadoMeta]]],
+      cifras: [[u.nombre, m.pc(u.cifra), nota2(u)], ...m.dos ? [[a.nombre, m.pc(a.cifra), base(a)]] : [], ...m.cambio === null ? [] : [["Cambio", signo(m.cambio), m.notaCambio]], ...m.meta === null ? [] : [[m.baja ? "Meta, como máximo" : "Meta, al menos", m.metaTexto.replace(/ o (más|menos)$/, ""), m.estadoMeta]]],
       pie: [["Cuenta", m.cuenta], ["Registros sin resolver", pend], ...m.comparacion ? [["Comparación", NIVEL[m.comparacion.nivel]]] : []]
     };
   }
@@ -19940,7 +19948,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
         cabecera: () => bloqueDeCifras(cifras),
         comentario: () => texto4(m.comentario, "comentario del resultado"),
         evolucion: () => m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala), 4, m.mediciones.map((x2) => `${x2.nombre}: ${m.pc(x2.cifra)}`).join("; ")) + chico(`Base: ${m.mediciones.map((x2) => `${x2.nombre.toLowerCase()}, ${x2.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`),
-        respuestas: () => m.preguntas.map((q) => h2(q.pregunta) + grafico(graficoRespuestas(q.distribucion), 1.5 + q.distribucion.length * 0.85, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x2) => `${x2.rotulo}, ${pc(x2.pct)}`).join("; ")}`).join(". ")) + chico(`Porcentaje de ${m.varios} con dato.`)).join(""),
+        respuestas: () => m.preguntas.map((q) => h2(q.pregunta) + grafico(graficoPregunta(q).g, graficoPregunta(q).cm, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x2) => `${x2.rotulo}, ${pc(x2.pct)}`).join("; ")}`).join(". ")) + chico(notaPregunta(q, m.varios))).join(""),
         pasos: () => m.pasos ? h2("Registros en cada paso de la cuenta") + tabla([ANCHO - 1500 * m.pasos.mediciones.length, ...m.pasos.mediciones.map(() => 1500)], [["Paso", ...m.pasos.mediciones], ...m.pasos.filas], { cabeza: 1 }) : "",
         pie: () => tabla(Array(pieDatos.length).fill(Math.floor(ANCHO / pieDatos.length)), [pieDatos], { lineas: 0, fondo: COLOR.suave, margen: 160, alto: 140 })
       };
@@ -21768,7 +21776,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     logo: (f, id) => `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Logo" descr="Logo de la organización"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>${imagen("rIdLogo", Math.round(f.w * U), Math.round(f.h * U), "p").replace('<a:off x="0" y="0"/>', `<a:off x="${Math.round(f.x * U)}" y="${Math.round(f.y * U)}"/>`)}</p:pic>`,
     trazo: (f, id) => `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="Línea ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="19050">${limpia(f.color)}${f.disc ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr></p:cxnSp>`
   };
-  function repartir2(texto4, porLinea = 96, lineas = 18) {
+  function repartir2(texto4, porLinea = 100, lineas = 19) {
     const out = [[]];
     let van = 0;
     for (const p2 of texto4.split(/\n+/).map((x2) => x2.trim()).filter(Boolean)) {
@@ -21781,8 +21789,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         resto = resto.slice(c).trim();
       }
       for (const t of [...trozos, resto]) {
-        const n = Math.ceil(t.length / porLinea) + 0.6;
-        if (van + n > lineas + 0.6 && out.at(-1).length) {
+        const n = Math.ceil(t.length / porLinea) + 0.47;
+        if (van + n > lineas + 0.47 && out.at(-1).length) {
           out.push([]);
           van = 0;
         }
@@ -21907,9 +21915,9 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       pie(l, 64, baseTexto);
     }
     for (const q of m.preguntas) {
-      const alto = Math.min(440, 180 + q.distribucion.length * 120), d = nueva();
+      const { g, lamina: lamina2 } = graficoPregunta(q, 16), alto = Math.min(440, lamina2), d = nueva();
       titulo(d, q.pregunta);
-      d.grafico(56, 140, AN - 112, alto, graficoRespuestas(q.distribucion, 16), q.distribucion.map((x2) => `${x2.nombre}: ${x2.partes.map((y) => `${y.rotulo}, ${pc3(y.pct)}`).join("; ")}`).join(". "));
+      d.grafico(56, 140, AN - 112, alto, g, q.distribucion.map((x2) => `${x2.nombre}: ${x2.partes.map((y) => `${y.rotulo}, ${pc3(y.pct)}`).join("; ")}`).join(". "));
       d.texto(64, 170 + alto, AN - 128, 60, [[[`Suman al indicador: ${q.distribucion[0].partes.filter((x2) => x2.suma).map((x2) => x2.rotulo).join(", ")}.`, 18, COLOR.tinta2]]]);
       pie(d, 64, baseTexto);
     }
@@ -22096,7 +22104,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ] }));
     }
     if (g.clase === "barras") {
-      const k2 = nombres.length, x02 = w * 0.44, alto = (h - (k2 > 1 ? t * 2 : 0)) / filas.length, a = alto * 0.66 / k2, largo = (v) => v / 112 * (w - x02), caben = Math.floor((x02 - 12) / (t * 0.52));
+      const k2 = nombres.length, x02 = w * g.margen, alto = (h - (k2 > 1 ? t * 2 : 0)) / filas.length, a = alto * 0.66 / k2, largo = (v) => v / 112 * (w - x02), caben = Math.floor((x02 - 12) / (t * 0.52));
       return lienzo2(/* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
         filas.map(([n2, ...v], i2) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("g", { children: [
           enLineas(n2, caben).map((x2, q, l) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Rotulo, { x: x02 - 8, y: (i2 + 0.5) * alto + t * (0.35 + (q - (l.length - 1) / 2) * 1.15), textAnchor: "end", children: x2 }, q)),
@@ -22208,7 +22216,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ] }),
       m.preguntas.map((q) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h4", { children: q.pregunta }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Grafico, { g: graficoRespuestas(q.distribucion), w: 642, h: 57 + q.distribucion.length * 32 })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Grafico, { g: graficoPregunta(q).g, w: 642, h: graficoPregunta(q).px })
       ] }, q.pregunta)),
       m.cruces.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { className: "hoja-word__leyenda", children: [
         nombres.map((n, i2) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { children: [
@@ -22300,12 +22308,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       ] }),
       m.preguntas.map((q) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h4", { children: q.pregunta }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Figura, { g: graficoRespuestas(q.distribucion), w: 642, h: 57 + q.distribucion.length * 32, texto: q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x2) => `${x2.rotulo}, ${x2.n}`).join("; ")}`).join(". ") }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "nota", children: [
-          "Porcentaje de ",
-          m.varios,
-          " con dato."
-        ] })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Figura, { g: graficoPregunta(q).g, w: 642, h: graficoPregunta(q).px, texto: q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x2) => `${x2.rotulo}, ${x2.n}`).join("; ")}`).join(". ") }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "nota", children: notaPregunta(q, m.varios) })
       ] }, q.pregunta)),
       m.cruces.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "impreso__leyenda", children: [
         nombres.map((n, i2) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { children: [

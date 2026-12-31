@@ -3,7 +3,7 @@ import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
 import { barrasDe, filasDeGrupos, filasDeSeguimiento, textoGrupos } from "./docx.js";
 import { logoEn, temaDe } from "./aspecto.js";
-import { CAB, COLOR as C, LETRA, NS, REL, esc, graficoBarras, graficoColumnas, graficoEvolucion, graficoRespuestas, imagen, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
+import { CAB, COLOR as C, LETRA, NS, REL, esc, graficoBarras, graficoColumnas, graficoEvolucion, graficoPregunta, imagen, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
 const P = `${NS}/presentationml/2006/main`, U = 9525, AN = 1280, AL = 720; // medidas en px de una lámina de 1280 × 720
 const pc = (x) => (x === null ? "Sin dato" : `${redondear(x, 1).toFixed(1)}\u00a0%`), signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${redondear(Math.abs(x), 1).toFixed(1)}`;
@@ -37,12 +37,12 @@ const xml = {
 };
 
 /** Parte un texto del equipo en láminas, sin perder ninguna línea. Mide el alto con el ancho de la letra. */
-export function repartir(texto, porLinea = 96, lineas = 18) {
+export function repartir(texto, porLinea = 100, lineas = 19) {
   const out = [[]]; let van = 0;
   for (const p of texto.split(/\n+/).map((x) => x.trim()).filter(Boolean)) {
     const trozos = []; let resto = p;
     while (resto.length > porLinea * lineas) { const k = resto.lastIndexOf(" ", porLinea * lineas); const c = k > 0 ? k : porLinea * lineas; trozos.push(resto.slice(0, c)); resto = resto.slice(c).trim(); }
-    for (const t of [...trozos, resto]) { const n = Math.ceil(t.length / porLinea) + 0.6; if (van + n > lineas + 0.6 && out.at(-1).length) { out.push([]); van = 0; } out.at(-1).push(t); van += n; }
+    for (const t of [...trozos, resto]) { const n = Math.ceil(t.length / porLinea) + 0.47; if (van + n > lineas + 0.47 && out.at(-1).length) { out.push([]); van = 0; } out.at(-1).push(t); van += n; }
   }
   return out;
 }
@@ -106,7 +106,7 @@ function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
   if (!m.cruces.length && m.mediciones.length < 3 && (M.varias || !m.preguntas.length)) { const l = nueva(); panel(l); l.texto(440, 96, 784, 420, [...m.oraciones, m.cuenta].map((x) => [[x, 26, C.tinta]]), { tras: 16 }); pie(l, 440, baseTexto); }
   if (M.varias) return;
   if (m.grupos) { const l = nueva(); titulo(l, "Comparación entre grupos"); l.tabla(64, 150, [380, 210, 210, 172, 180], [["Grupo", ...nombres, m.es ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)], 68); if (textoGrupos(m)) l.texto(64, 150 + 68 * (m.grupos.filas.length + 1) + 28, AN - 128, 120, [[[textoGrupos(m), 18, C.tinta2]]]); pie(l, 64, baseTexto); }
-  for (const q of m.preguntas) { const alto = Math.min(440, 180 + q.distribucion.length * 120), d = nueva(); titulo(d, q.pregunta); d.grafico(56, 140, AN - 112, alto, graficoRespuestas(q.distribucion, 16), q.distribucion.map((x) => `${x.nombre}: ${x.partes.map((y) => `${y.rotulo}, ${pc(y.pct)}`).join("; ")}`).join(". ")); d.texto(64, 170 + alto, AN - 128, 60, [[[`Suman al indicador: ${q.distribucion[0].partes.filter((x) => x.suma).map((x) => x.rotulo).join(", ")}.`, 18, C.tinta2]]]); pie(d, 64, baseTexto); }
+  for (const q of m.preguntas) { const { g, lamina } = graficoPregunta(q, 16), alto = Math.min(440, lamina), d = nueva(); titulo(d, q.pregunta); d.grafico(56, 140, AN - 112, alto, g, q.distribucion.map((x) => `${x.nombre}: ${x.partes.map((y) => `${y.rotulo}, ${pc(y.pct)}`).join("; ")}`).join(". ")); d.texto(64, 170 + alto, AN - 128, 60, [[[`Suman al indicador: ${q.distribucion[0].partes.filter((x) => x.suma).map((x) => x.rotulo).join(", ")}.`, 18, C.tinta2]]]); pie(d, 64, baseTexto); }
 }
 
 /** @returns Uint8Array */

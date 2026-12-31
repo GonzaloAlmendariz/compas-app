@@ -1,7 +1,7 @@
 // Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
 import { NOTA_AVANCE, filasDeFuentes, filasDeGrupos, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos, tituloDeMismos } from "../../datos/docx.js";
 import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
-import { COLOR as C, graficoEvolucion, graficoPuntos, graficoRespuestas } from "../../datos/ooxml.js";
+import { COLOR as C, graficoEvolucion, graficoPregunta, graficoPuntos, notaPregunta } from "../../datos/ooxml.js";
 import { TEXTOS } from "../../dominio/medicion/informe.js";
 import { fecha } from "../../textos/formatos.js";
 import { Grafico, tinte, tonos } from "./vista-informe.jsx";
@@ -22,7 +22,7 @@ function DelIndicador({ m, varias }) {
     <section className="pagina"><h3>{m.indicador}</h3>
       <div className="impreso__cifras">{cifras.map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota || "\u00a0"}</span></p>)}</div>
       {m.mediciones.length > 2 && <><h4>Evolución</h4><Figura g={graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala)} w={642} h={151} texto={m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")} /></>}
-      {m.preguntas.map((q) => <div key={q.pregunta}><h4>{q.pregunta}</h4><Figura g={graficoRespuestas(q.distribucion)} w={642} h={57 + q.distribucion.length * 32} texto={q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${x.n}`).join("; ")}`).join(". ")} /><p className="nota">Porcentaje de {m.varios} con dato.</p></div>)}
+      {m.preguntas.map((q) => <div key={q.pregunta}><h4>{q.pregunta}</h4><Figura g={graficoPregunta(q).g} w={642} h={graficoPregunta(q).px} texto={q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${x.n}`).join("; ")}`).join(". ")} /><p className="nota">{notaPregunta(q, m.varios)}</p></div>)}
       {m.cruces.length > 0 && <p className="impreso__leyenda">{nombres.map((n, i) => <span key={n}><i style={{ background: tinte(i === nombres.length - 1 ? C.marca : C.base) }} />{n}</span>)}{m.meta !== null && <span><i className="discontinua" />Meta {m.metaTexto}</span>}</p>}
       <div className="impreso__cruces">{repartirCruces(m.cruces).flatMap((f) => f.map((c) => <div key={c.nombre} className={f.length > 1 ? "" : "ancha"}><h4>{c.nombre}</h4><Figura g={graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala)} w={f.length > 1 ? 306 : 642} h={151} texto={c.filas.map((x) => `${x.nombre}: ${x.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")} /><p className="nota">{porBase(m, c)}</p></div>))}</div>
       <div className="impreso__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>
