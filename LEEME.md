@@ -1,12 +1,40 @@
-# Cotejo
+# Compás
 
-Prototipo de una app que evalúa productores a partir de registros de Kobo. "Cotejo" es un nombre provisional.
+App para definir una medición, estandarizarla con un formulario de Kobo y calcular sus resultados. Resuelve dos casos, que se eligen en la barra superior:
 
-Kobo recoge las respuestas. Cotejo lee el archivo exportado, calcula un puntaje según una ficha que se edita en pantalla, marca alertas y datos por revisar, y arma un reporte por persona. La app calcula y una persona decide: ningún texto afirma que alguien esté certificado.
+- **Línea base y cierre**, el caso principal. Va de la ficha de un indicador al expediente que se entrega.
+- **Evaluación con ficha**. Calcula un puntaje por persona con pesos, criterios críticos y datos por revisar.
 
-Construido el 30 de diciembre de 2026. Todas las personas, regiones y criterios son inventados.
+La app calcula y una persona decide: ningún texto afirma que alguien esté certificado. Todas las personas, regiones y criterios de ejemplo son inventados.
 
-## Qué hace
+## Línea base y cierre
+
+| Pantalla | Tarea |
+| --- | --- |
+| Estándar | Ficha del indicador, variables, opciones que suman, cruces, formulario de Kobo y padrón. Deja constancia de la definición antes de cargar datos |
+| Fuentes | Carga Excel o CSV y propone qué columna corresponde a cada variable. Solo guarda las columnas emparejadas |
+| Revisión | Valores fuera del estándar y registros repetidos. Cada decisión lleva autor, fecha y motivo, y se puede retirar |
+| Base | Cada registro con su valor en el estándar, el valor que llegó y su fuente |
+| Resultados | Cifra, rango por datos por revisar, efecto de cada decisión, cruces, comparación entre mediciones y grupos, y avance de la muestra |
+| Entregas | Aviso de expediente desactualizado. Expediente en Excel con fórmulas y sin códigos de los casos, XLSForm y archivo del estudio |
+
+Reglas del cálculo:
+
+1. Cifra: registros que suman entre registros con dato. Mínimo: los que suman entre todos. Máximo: los que suman más los que están por revisar, entre todos.
+2. Se resuelve solo lo que difiere en mayúsculas, tildes, espacios o escritura del código. Lo demás se propone con su motivo y espera una decisión.
+3. Una equivalencia vale para su fuente. En la fuente siguiente se propone. Un código numérico no se propone, porque cada cuestionario usa los suyos.
+4. Dos registros con el mismo código en una medición son un repetido. Si dicen lo mismo se usa el primero. Si difieren en el indicador, quedan por revisar hasta que alguien elija.
+5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación.
+6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción.
+7. El rango no incluye el error de muestreo y Compás no estima el efecto causal.
+
+Límites de esta versión: un indicador por estudio, calculado como porcentaje de una pregunta de una sola opción. Sin saltos entre preguntas ni indicadores compuestos. La ficha del financiador se carga con la plantilla de Excel de la app, no en cualquier formato. Un código sin formato fijo se compara por su texto. El expediente retira los códigos, pero no detecta datos personales escritos en otra columna o en un motivo. Los tramos, opciones y nombres se fijan antes de cargar datos.
+
+Trabajo en curso: los filtros y lo escrito a medias se conservan al cambiar de pantalla (`estado/sesion.js`). Con la app abierta en dos pestañas, ambas muestran lo último que se guardó.
+
+Ayuda: Resultados, Estándar y Revisión tienen un recorrido (`textos/recorridos.js`). Se ofrece una sola vez, en Resultados.
+
+## Evaluación con ficha
 
 | Pantalla | Tarea |
 | --- | --- |
@@ -21,7 +49,7 @@ Construido el 30 de diciembre de 2026. Todas las personas, regiones y criterios 
 
 Abrir `publicado/app.html` con doble clic. Funciona sin internet y ya trae los datos de ejemplo.
 
-Para probar una segunda carga: Archivo, Elegir archivo de Kobo, `ejemplo/exportacion-ejemplo-actualizada.xlsx`. Debe anunciar 4 registros nuevos, 3 con datos distintos y 47 iguales.
+Para probar una segunda carga en la evaluación con ficha: Archivo, Elegir archivo de Kobo, `ejemplo/exportacion-ejemplo-actualizada.xlsx`. Debe anunciar 4 registros nuevos, 3 con datos distintos y 47 iguales.
 
 ## Desarrollo
 
@@ -30,7 +58,8 @@ Requiere Node 22.
 ```bash
 npm ci               # instala las dependencias de package-lock.json
 npm run construir    # genera publicado/app.html
-npm run probar       # 48 pruebas; las de pantalla usan el archivo construido
+npm run probar       # 95 pruebas; las de pantalla usan el archivo construido
+npm run revisar      # pantallas en Chromium, en cinco tamaños. Necesita Playwright
 npm run ejemplo      # vuelve a generar los datos inventados, el XLSForm y las exportaciones
 npm run capturas     # imágenes aproximadas en /tmp/capturas. Necesita python3 con weasyprint y pillow, y pdftoppm
 ```
@@ -41,10 +70,11 @@ Si se cambia algo en `src/`, hay que construir antes de probar. Trabajar en una 
 
 ```
 src/
-  dominio/       reglas sin interfaz: ficha.js (validación), evaluar.js (puntaje), registros.js (repetidos, correcciones), resumen.js
-  datos/         xlsx.js, csv.js, kobo.js (interpreta la exportación), xlsform.js, almacen.js, descargas.js, resultados-xlsx.js
+  dominio/medicion/  línea base: estandar.js, ordenar.js, indicador.js y entregas.js
+  dominio/       reglas de la ficha, sin interfaz: ficha.js (validación), evaluar.js (puntaje), registros.js (repetidos, correcciones), resumen.js
+  datos/         fuentes.js (empareja columnas), ficha-xlsx.js, xlsx.js, csv.js, kobo.js (interpreta la exportación), xlsform.js, almacen.js, descargas.js, resultados-xlsx.js
   estado/        tienda.js: trabajo guardado, avisos y deshacer
-  modulos/       una pantalla por archivo. reporte/documento.js genera el reporte como HTML
+  modulos/       una pantalla por archivo; las de línea base, en medicion/. reporte/documento.js genera el reporte como HTML
   ui/            botones, campos, panel, regla de puntaje y recorrido de ayuda
   textos/        formatos, estados y pasos de ayuda
   estilos/       tokens.css tiene todos los colores y medidas
@@ -84,21 +114,23 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 
 ## Comprobado
 
-- 48 pruebas: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
+- 95 pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
 - Se alteró el cálculo a propósito en cuatro lugares y las pruebas lo detectaron.
-- El XLSForm pasa pyxform y ODK Validate.
+- Los dos XLSForm pasan pyxform y ODK Validate.
+- LibreOffice recalcula el expediente y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia.
+- `npm run revisar` no encuentra fallas en 18 vistas y 5 tamaños de Chromium.
 - Las pantallas se revisaron en imágenes de 1440, 1024 y 360 px de ancho, y el reporte en hojas A4.
 - 3000 evaluaciones se calculan en cerca de 0.25 segundos.
 
 ## Sin comprobar
 
-- **Un navegador real.** Las pantallas se ejecutaron en jsdom y se dibujaron con WeasyPrint, que es una aproximación. Faltan Chrome, Safari, Windows y un teléfono real, el arrastre de archivos, el foco del teclado, la impresión y las descargas.
+- **Safari, Windows y un teléfono real.** Las pantallas solo se revisaron en Chromium, con el tamaño de un teléfono simulado.
 - **Una cuenta de Kobo.** La exportación es simulada. Falta subir el XLSForm, llenar registros y cargar la exportación verdadera.
 - **Una ficha real.** Las reglas del cálculo son supuestos razonables hasta contrastarlas con los términos de referencia y una ficha en uso.
 
 ## Pendiente, en orden de importancia
 
-1. Abrir la app en Chrome y en un teléfono, correr `scripts/revisar-navegador.mjs` y corregir lo que aparezca.
+1. Abrir la app en Safari, en Windows y en un teléfono, y corregir lo que aparezca.
 2. Subir `ejemplo/formulario-ejemplo.xlsx` a una cuenta de Kobo de prueba y cargar su exportación.
 3. Contrastar las reglas con una ficha real: qué hacer con "no aplica", con las respuestas vacías y con los repetidos.
 4. Guardar varias fichas y elegir una por región. Hoy hay una sola ficha activa, y las demás se abren desde su archivo.
@@ -115,7 +147,6 @@ Límite conocido: el navegador guarda unos 5 MB, cerca de 7000 registros con la 
 2. ¿Quién usaría la app: el equipo técnico, las personas que evalúan o el comité que decide?
 3. ¿Una respuesta vacía debe impedir el puntaje, como ahora, o contar como cero?
 4. ¿Una persona con dos tipos de producción recibe dos resultados, como ahora, o uno solo?
-5. ¿Qué nombre definitivo tendría?
 
 ## Límites
 

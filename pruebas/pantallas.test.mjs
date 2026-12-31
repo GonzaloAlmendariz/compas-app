@@ -120,7 +120,7 @@ test("cargar una exportación: vista previa, carga y archivo que no sirve", asyn
 test("el trabajo se recupera al volver a abrir, y sin almacén se avisa", async () => {
   const a = await abrirApp({ hash: `#revision-${uuid("PR-012")}` });
   await a.escribir("Valor corregido", "5"); await a.escribir("Motivo", "Cero de más"); await a.pulsar("Guardar corrección");
-  const b = await abrirApp({ guardado: a.w.localStorage.getItem("cotejo.trabajo") });
+  const b = await abrirApp({ guardado: a.w.localStorage.getItem("compas.trabajo") });
   assert.equal(b.trabajo().correcciones.length, 1); sin(b);
   const c = await abrirApp({ sinAlmacen: true, hash: "#ficha" });
   await c.escribir(c.d.querySelectorAll(".nivel .numero input")[0], "80");
@@ -144,7 +144,7 @@ test("reporte: contiene el cálculo, no afirma certificación y escapa lo que vi
 
 test("descargar la tabla y los reportes de la lista filtrada", async () => {
   const a = await abrirApp();
-  await a.pulsar(/5Incompleto/); await a.pulsar("Descargar"); assert.match(a.texto("dialog"), /las 5 evaluaciones que quedan/);
+  await a.pulsar(/5Incompleto/); await a.pulsar("Descargar resultados"); assert.match(a.texto("dialog"), /las 5 evaluaciones que quedan/);
   await a.pulsar("Descargar reportes"); await a.pulsar("Descargar tabla");
   assert.deepEqual(a.descargas.map((d) => d.nombre.replace(/\d{4}-\d\d-\d\d/, "F")), ["reportes-F.html", "resultados-F.xlsx"]);
   sin(a); a.w.close();

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { JSDOM, VirtualConsole } from "jsdom";
 
-export async function abrirApp({ hash = "", guardado = null, sinAlmacen = false } = {}) {
+export async function abrirApp({ hash = "#resultados", guardado = null, sinAlmacen = false } = {}) {
   const errores = [], descargas = [];
   const consola = new VirtualConsole();
   consola.on("jsdomError", (e) => { if (!/Not implemented/.test(e.message)) errores.push(e.message + (e.detail?.stack ?? "")); });
@@ -19,7 +19,7 @@ export async function abrirApp({ hash = "", guardado = null, sinAlmacen = false 
       const pulsar = w.HTMLElement.prototype.click;
       w.HTMLAnchorElement.prototype.click = function () { if (this.download) descargas.at(-1).nombre = this.download; else pulsar.call(this); };
       if (sinAlmacen) Object.defineProperty(w, "localStorage", { get() { throw new Error("sin acceso"); } });
-      else if (guardado) w.localStorage.setItem("cotejo.trabajo", guardado);
+      else if (guardado) w.localStorage.setItem("compas.trabajo", guardado);
     },
   });
   const w = dom.window, d = w.document;
@@ -57,7 +57,7 @@ export async function abrirApp({ hash = "", guardado = null, sinAlmacen = false 
       for (let i = 0; i < 50 && !d.querySelector(".previa, [role=alert], .emergente"); i++) await espera(20);
       await espera();
     },
-    trabajo: () => JSON.parse(w.localStorage.getItem("cotejo.trabajo")),
+    trabajo: () => JSON.parse(w.localStorage.getItem("compas.trabajo")),
   };
   return app;
 }

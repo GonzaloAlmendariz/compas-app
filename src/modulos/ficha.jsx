@@ -46,7 +46,7 @@ export function Ficha() {
         <Encabezado titulo="Ficha" recorrido="ficha">
           <input ref={archivo} type="file" accept=".json,.xlsx" hidden aria-label="Archivo de ficha" onChange={(e) => { if (e.target.files[0]) abrir(e.target.files[0]); e.target.value = ""; }} />
           <Boton icono={FolderOpen} onClick={() => archivo.current.click()}>Abrir ficha o XLSForm</Boton>
-          <Boton icono={Download} onClick={() => bajar(`ficha-${idDesde(ficha.nombre).replace(/_/g, "-")}.json`, JSON.stringify(ficha, null, 2), "application/json")}>Descargar</Boton>
+          <Boton icono={Download} onClick={() => bajar(`ficha-${idDesde(ficha.nombre).replace(/_/g, "-")}.json`, JSON.stringify(ficha, null, 2), "application/json")}>Descargar ficha</Boton>
         </Encabezado>
         <div className="desplaza">
           <div className="ficha__nombre"><Campo rotulo="Nombre de la ficha"><input type="text" value={ficha.nombre} onChange={(e) => editar((f) => { f.nombre = e.target.value; })} /></Campo><p className="apagado">Versión {trabajo.ficha.version}{ficha.ejemplo && ". Los criterios, pesos y mínimos son inventados"}</p></div>

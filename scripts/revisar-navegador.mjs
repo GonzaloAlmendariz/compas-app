@@ -1,13 +1,19 @@
 // Revisión en un navegador real con Playwright: desborde, texto cortado, contraste, tamaños, recorridos y consola.
-// No se ejecutó al construir el prototipo. Antes: npm i -D playwright, npx playwright install chromium y npx serve publicado
-// node scripts/revisar-navegador.mjs http://localhost:3000 "/app.html#resultados" "/app.html#revision" "/app.html#ficha >> text=plaguicidas"
-// node revisar.mjs http://localhost:5173 / "/ordenes?orden=12" "/ordenes >> text=Nueva orden"
-// Lo que sigue a ">>" se pulsa antes de medir
-import { chromium } from "playwright"; // una app híbrida se revisa además con webkit, el motor de Safari
-const [base, ...rutas] = process.argv.slice(2);
+// npm run revisar                         revisa publicado/app.html en todas sus pantallas
+// npm run revisar -- "#ficha >> text=Partes"   revisa solo esas. Lo que sigue a ">>" se pulsa antes de medir
+// Necesita Playwright con Chromium, instalado en el proyecto o en el equipo (npm i -g playwright).
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
+const TODAS = ["", "#indicador-cierre", "#estandar", "#estandar-formulario >> text=XLSForm", "#estandar-padron", "#fuentes", "#decisiones >> summary", "#decisiones >> text=Aceptar 5 propuestas", "#entregas >> text=Descargar expediente", "#base", "#entregas", "#entregas >> text=Crear estudio", "#resultados", "#resultados >> tbody .fila__nombre", "#revision", "#regiones", "#ficha", "#archivo"];
+const servidor = createServer((_, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(readFileSync(new URL("../publicado/app.html", import.meta.url))); }).listen(0, "127.0.0.1");
+await new Promise((ok) => servidor.once("listening", ok));
+const base = `http://127.0.0.1:${servidor.address().port}/`, rutas = process.argv.length > 2 ? process.argv.slice(2) : TODAS;
 const HIBRIDA = true; // false en una app solo para computadora
 const TAMANOS = [[1024, 600], [1440, 900], [1920, 1080], ...(HIBRIDA ? [[360, 780, "dedo"], [820, 1180, "dedo"]] : [])];
-const VETADAS = []; // variantes del glosario y términos del código que no van en pantalla
+const VETADAS = ["Cotejo", "campaña", "certificado", "certificada", "aprobado", "aprobada"]; // variantes del glosario y términos del código que no van en pantalla
 
 function medir() {
   const fallas = [];
@@ -118,6 +124,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
   return lineas;
 }));
 await navegador.close();
+servidor.close();
 const lineas = salida.flat();
 console.log(lineas.join("\n") || `Sin fallas en ${rutas.length} vistas y ${TAMANOS.length} tamaños`);
 process.exitCode = lineas.length ? 1 : 0;
