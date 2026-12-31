@@ -145,3 +145,17 @@ test("informe: color y logo de la organización", () => {
   assert.match(partes(escribirInforme(de(e), HOY))["word/document.xml"], /Tono 4347B0/); // los textos no se tocan
   e.informe = registrarInforme(e, "word", HOY); assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.informe = { ...e.informe, aspecto: { color: "#112233" } }; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["el color o el logo"]);
 });
+
+test("informe: aporte de cada fuente y fuentes por recibir", () => {
+  const e = chico(); // línea base: 5 registros, 4 con dato y 1 por revisar. Cierre: 6 registros, uno repetido
+  e.fuentes[1].filas.push({ codigo: "005", respuesta: "no" });
+  e.pedidos = [{ id: "a", nombre: "Lista base", responsable: "Rosa Inga", medicion: "base", limite: "", fuente: "base" }, { id: "b", nombre: "Lista de otra zona", responsable: "Elsa Yupanqui", medicion: "cierre", limite: "2026-12-01", fuente: null }, { id: "c", nombre: "Avance", responsable: "Tomás Aliaga", medicion: "seguimiento", limite: "2027-02-01", fuente: null }];
+  const m = informe(e, ordenar(e), HOY);
+  assert.deepEqual(m.fuentes.map((f) => [f.responsable, f.registros, f.conDato, f.porRevisar, f.repetidos]), [["Rosa Inga", 5, 4, 1, 0], ["", 6, 5, 0, 1]]);
+  assert.deepEqual(m.porRecibir.map((q) => [q.nombre, q.vencida, q.afecta]), [["Lista de otra zona", true, true], ["Avance", false, false]]);
+  assert.equal(m.limitaciones.filter((x) => /falta recibir/.test(x)).length, 1); // solo la que cambia una cifra del informe
+  const doc = partes(escribirInforme(m, HOY))["word/document.xml"];
+  for (const t of ["Fuentes por recibir", "Vencida", "Elsa Yupanqui", "Rosa Inga. Carga: 4 may 2026"]) assert.ok(doc.includes(t), t);
+  e.informe = { word: registrarInforme(e, "word", HOY).word };
+  assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.pedidos[1].responsable = "Ana Soto"; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["las fuentes previstas"]);
+});

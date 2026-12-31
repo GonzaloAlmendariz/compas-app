@@ -33,7 +33,7 @@ const faltante = (archivo, faltan) => {
 /** Informes que se arman con los resultados. La cifra y sus límites salen del cálculo; la interpretación la escribe el equipo. */
 export function Informes({ estudio: e, orden, rev, ir }) {
   const [archivo, elegir] = useState("word"), a = ARCHIVOS[archivo], hoy = hoyIso();
-  const m = useMemo(() => (orden ? informe(e, orden) : null), [e, orden]);
+  const m = useMemo(() => (orden ? informe(e, orden, hoyIso()) : null), [e, orden]);
   const personales = useMemo(() => (orden ? personalesEnTextos(e, orden) : {}), [e, orden]);
   if (!m) return <Vacio titulo="Todavía no hay registros con dato para armar un informe."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>;
   const faltan = faltanTextos(e, archivo), hecho = e.informe?.[archivo], cambios = cambiosDesdeInforme(e, archivo), pendientes = rev.pendientes.length + rev.repetidos.length;

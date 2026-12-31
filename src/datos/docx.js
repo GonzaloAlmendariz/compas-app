@@ -73,6 +73,13 @@ export function textoGrupos(m) {
 }
 const gruposDe = (m, nombres) => (m.grupos ? [h2("Comparación entre grupos"), tabla([2838, 1700, 1700, 1500, 1900], [["Grupo", ...nombres, "Cambio, en puntos", "Rango del cambio"], ...filasDeGrupos(m)], { cabeza: 1 }), ...(textoGrupos(m) ? [p(r(textoGrupos(m), { s: 9.5, c: C.tinta2 }), { antes: 120 })] : [])] : []);
 
+/** Qué aportó cada fuente y cuáles faltan. Con dato, por revisar y repetidos suman los registros recibidos. */
+const fuentesDe = (m) => {
+  const total = (k) => m.fuentes.reduce((n, f) => n + f[k], 0), num = (f) => [f.registros, f.conDato, f.porRevisar, f.repetidos], fuerte = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
+  return tabla([3738, 1500, 1100, 1100, 1100, 1100], [["Fuente", "Medición", "Registros", "Con dato", "Por revisar", "Repetidos"], ...m.fuentes.map((f) => [`${f.nombre}\n${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medicion, ...num(f)]), ...(m.fuentes.length > 1 ? [["Total", "", ...["registros", "conDato", "porRevisar", "repetidos"].map(total)].map(fuerte)] : [])], { cabeza: 1 })
+    + (m.porRecibir.length ? h2("Fuentes por recibir") + tabla([3738, 1900, 2000, 2000], [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])], { cabeza: 1 }) : "");
+};
+
 /** @param m objeto de informe() @param hoy fecha AAAA-MM-DD @returns Uint8Array */
 export function escribirInforme(m, hoy) {
   const d = piezas(m), { nombres, equipo } = d;
@@ -86,7 +93,7 @@ export function escribirInforme(m, hoy) {
     h1("Resumen ejecutivo"), p(m.oraciones.join(" ")), equipo("resumen"),
     h1("Objetivos y alcance"), equipo("objetivos"),
     h1("Metodología"), h2("Indicador"), tabla([2200, ANCHO - 2200], m.definicion.map(([k, v]) => [p(r(k, { b: 1, s: 9.5 }), { despues: 0 }), k === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v])),
-    h2("Fuentes"), tabla([4238, 1800, 1800, 1800], [["Fuente", "Medición", "Registros", "Carga"], ...m.fuentes.map((f) => [f.nombre, f.medicion, f.registros, fecha(f.cargada)])], { cabeza: 1 }), h2("Muestra y trabajo de campo"), equipo("campo"),
+    h2("Fuentes"), fuentesDe(m), h2("Muestra y trabajo de campo"), equipo("campo"),
     h1("Seguimiento del indicador"), seguimiento,
     nuevaPagina(m.indicador), d.cabecera(),
     d.evolucion(), h2(m.pregunta), d.respuestas(),

@@ -19970,6 +19970,42 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   // src/modulos/medicion/informes.jsx
   var import_react14 = __toESM(require_react(), 1);
 
+  // src/dominio/medicion/pedidos.js
+  var ESTADO_PEDIDO = { recibida: "Recibida", pendiente: "Pendiente", vencida: "Vencida" };
+  var pedidosDe = (e2) => e2.pedidos ?? [];
+  var preguntasDe = (e2) => e2.variables.filter((v) => v.clase !== "calculada");
+  function estadoPedidos(e2, orden, hoy) {
+    const rev2 = orden ? revision(e2, orden) : null;
+    return pedidosDe(e2).map((p2) => {
+      const f = e2.fuentes.find((x2) => x2.id === p2.fuente);
+      if (!f) return { ...p2, fuente: null, estado: p2.limite && p2.limite < hoy ? "vencida" : "pendiente", registros: 0, porRevisar: 0 };
+      return { ...p2, estado: "recibida", registros: f.filas.length, porRevisar: rev2 ? rev2.pendientes.filter((l) => l.fuente.id === f.id).length + rev2.repetidos.filter((r2) => r2.registros.some((x2) => x2.fuente.id === f.id)).length : 0 };
+    });
+  }
+  function faltaEnPedido(e2, p2) {
+    if (!limpio(p2.nombre)) return "Falta el nombre de la fuente";
+    if (!limpio(p2.responsable)) return "Falta el responsable";
+    return pedidosDe(e2).some((x2) => x2.id !== p2.id && limpio(x2.nombre).toLowerCase() === limpio(p2.nombre).toLowerCase() && x2.medicion === p2.medicion) ? "Ya hay una fuente prevista con ese nombre en esa medición" : "";
+  }
+  var agregarPedido = (e2, p2) => ({ pedidos: [...pedidosDe(e2), { id: idDesde(`${p2.nombre} ${p2.medicion}`, pedidosDe(e2).map((x2) => x2.id)), nombre: limpio(p2.nombre), responsable: limpio(p2.responsable), medicion: p2.medicion, limite: p2.limite || "", fuente: null }] });
+  function mensajeDe(e2, p2, fecha2) {
+    return [
+      `Hola, ${p2.responsable}:`,
+      "",
+      `Te envío la plantilla de Excel para registrar "${p2.nombre}" (${nombreMedicion(p2.medicion).toLowerCase()}) en el estudio "${e2.nombre}".`,
+      "",
+      '1. Lee la hoja "Instrucciones".',
+      `2. Completa una fila por ${e2.indicador.uno || "registro"} en la hoja "Registros". Las respuestas se eligen de una lista.`,
+      `3. Guarda el archivo como .xlsx y devuélvemelo${p2.limite ? ` hasta el ${fecha2(p2.limite)}` : ""}.`,
+      "",
+      "Deja en blanco lo que no se sepa y no agregues nombres, teléfonos ni documentos de identidad."
+    ].join("\n");
+  }
+  function casosParaPlantilla(e2, orden, medicion) {
+    const id = identificacion(e2), hay = new Set((orden?.registros ?? []).filter((r2) => r2.medicion === medicion).map((r2) => r2.valores[id.id]).filter(Boolean));
+    return e2.padron.map((x2) => x2.codigo).filter((c) => !hay.has(c));
+  }
+
   // src/dominio/medicion/informe.js
   var TEXTOS = [
     { id: "resumen", nombre: "Resumen ejecutivo" },
@@ -19998,7 +20034,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     });
   }
   var avanceMeta = (primera, ultima, meta) => primera === null || ultima === null || meta === null || meta === void 0 || meta <= primera ? null : (ultima - primera) / (meta - primera) * 100;
-  function informe(e2, orden) {
+  var aporteDe = (orden, f) => {
+    const l = orden.registros.filter((r2) => r2.fuente.id === f.id), c = (x2) => l.filter((r2) => estadoRegistro(r2) === x2).length;
+    return { registros: l.length, conDato: c("estandar"), porRevisar: c("revisar"), repetidos: c("apartado") };
+  };
+  function informe(e2, orden, hoy = "") {
     const ms = medicionesConDatos(e2).map((m) => ({ id: m.id, nombre: m.nombre, ...calcular(e2, orden, m.id) })).filter((m) => m.conDato);
     if (!ms.length) return null;
     const { uno: uno2, varios, nombre } = e2.indicador, meta = e2.indicador.meta ?? null, a = ms[0], b = ms.at(-1), dos = ms.length > 1;
@@ -20024,6 +20064,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const deterioro = ms.filter((m) => m.pendientes).map((m) => `${m.nombre}: ${n1(m.pendientes, `${uno2} por revisar`, `${varios} por revisar`)}. Con ${m.pendientes === 1 ? "ese dato" : "esos datos"}, la cifra quedaría entre ${pc2(m.minimo)} y ${pc2(m.maximo)}.`);
     const c2 = comparable ? comparar2(e2, orden, a.id, b.id) : null, grupos = c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre } : null;
     const decisiones = ms.flatMap((m) => efectos(e2, orden, m.id).map((x2) => ({ medicion: m.nombre, nombre: x2.tipo === "repetido" ? "Registro repetido" : quitar(x2.nombre), fuente: quitar(x2.fuente), elegido: quitar(x2.elegido), registros: x2.registros, cifra: m.cifra, minimo: x2.minimo, maximo: x2.maximo, mueve: x2.mueve }))).sort((x2, y) => y.mueve - x2.mueve);
+    const pedidos = estadoPedidos(e2, orden, hoy), porRecibir = pedidos.filter((q) => q.estado !== "recibida").map((q) => ({ nombre: quitar(q.nombre), responsable: q.responsable, medicion: nombreMedicion(q.medicion), limite: q.limite, vencida: q.estado === "vencida", afecta: ms.some((m) => m.id === q.medicion) }));
     const limitaciones = [
       ...deterioro,
       ...lado2 ? [`${b.nombre}: con los datos por revisar, la cifra podría quedar ${lado2} la meta${lado2 === "en" ? " o por encima" : ""}.`] : [],
@@ -20034,6 +20075,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         return c && c.cifra !== null ? ` ${m.nombre}, con la definición fijada: ${pc2(c.cifra)}.` : "";
       }).join("")}`] : [],
       ...e2.padron.length ? ms.map((m) => [m, avance(e2, orden, m.id)]).filter(([, v]) => v.faltan.length).map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno2} previsto`, `${varios} del padrón`)}.`) : [],
+      ...porRecibir.filter((q) => q.afecta).map((q) => `${q.medicion}: falta recibir la fuente "${q.nombre}". Sus registros no están en la cifra.`),
       ...cruces2.flatMap((c) => (dos ? [a, b] : [a]).map((m, i2) => [m, c.sinCategoria[i2]]).filter(([, n]) => n).map(([m, n]) => `${m.nombre}: ${n1(n, uno2, varios)} sin dato de ${c.nombre.toLowerCase()}. ${n === 1 ? "Suma" : "Suman"} al total y no ${n === 1 ? "aparece" : "aparecen"} en ese cruce.`)),
       ...cruces2.some((c) => c.filas.some((x2) => x2.valores.some((v) => v.conDato && v.conDato < POCOS))) ? [`Hay categorías con menos de ${POCOS} ${varios} con dato. En ellas, un solo caso cambia mucho la cifra.`] : [],
       "Los rangos cubren los datos por revisar, no el error de muestreo. El informe no estima el efecto causal."
@@ -20067,7 +20109,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       aspecto: e2.informe?.aspecto ?? {},
       definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e2)}.`], ["Pregunta", p2.pregunta], ["Meta", meta === null ? "Sin meta" : `${meta} %`], ["Definición", f ? `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"]],
       fijadaEl: f?.fecha ?? "",
-      fuentes: MEDICIONES.flatMap((q) => e2.fuentes.filter((x2) => x2.medicion === q.id)).map((x2) => ({ nombre: quitar(x2.nombre), medicion: nombreMedicion(x2.medicion), registros: x2.filas.length, cargada: x2.cargada })),
+      fuentes: MEDICIONES.flatMap((q) => e2.fuentes.filter((x2) => x2.medicion === q.id)).map((x2) => ({ nombre: quitar(x2.nombre), medicion: nombreMedicion(x2.medicion), responsable: pedidos.find((q) => q.fuente === x2.id)?.responsable ?? "", ...aporteDe(orden, x2), cargada: x2.cargada })),
+      porRecibir,
       variables: e2.variables.map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.pregunta, valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(v) }))
     };
   }
@@ -20075,7 +20118,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const buscar = buscador(e2, orden), t = textosDe(e2);
     return Object.fromEntries(TEXTOS.map((x2) => [x2.id, [...new Set(buscar(t[x2.id]).map((h) => h.texto))]]).filter(([, l]) => l.length));
   }
-  var registrarInforme = (e2, archivo, fecha2) => ({ ...e2.informe, [archivo]: { ...registrarEntrega(e2, fecha2), textos: textosUsados(e2, archivo), aspecto: huella2(e2) } });
+  var registrarInforme = (e2, archivo, fecha2) => ({ ...e2.informe, [archivo]: { ...registrarEntrega(e2, fecha2), textos: textosUsados(e2, archivo), aspecto: huella2(e2), previstas: previstas(e2) } });
   var textosUsados = (e2, archivo) => {
     const t = textosDe(e2);
     return USA[archivo].map((k) => t[k]);
@@ -20084,10 +20127,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const a = e2.informe?.aspecto;
     return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|");
   };
+  var previstas = (e2) => JSON.stringify((e2.pedidos ?? []).map((p2) => [p2.nombre, p2.responsable, p2.medicion, p2.limite, p2.fuente]));
   function cambiosDesdeInforme(e2, archivo) {
     const x2 = e2.informe?.[archivo];
     if (!x2) return [];
-    return [...cambiosDesdeEntrega({ ...e2, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e2, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella2(e2) ? [] : ["el color o el logo"]];
+    return [...cambiosDesdeEntrega({ ...e2, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e2, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella2(e2) ? [] : ["el color o el logo"], ...archivo !== "word" || (x2.previstas ?? "[]") === previstas(e2) ? [] : ["las fuentes previstas"]];
   }
 
   // src/datos/ooxml.js
@@ -20319,6 +20363,11 @@ ${x2.si} de ${x2.conDato}`, rango = (c) => Math.abs(c.maximo - c.minimo) < 0.05 
     return entre2 ? `El cambio de "${x2.nombre}" menos el de "${y.nombre}" es de ${signo(entre2.valor)} puntos porcentuales. Con los datos por revisar, estaría entre ${signo(entre2.minimo)} y ${signo(entre2.maximo)}. Esta diferencia describe los datos y no demuestra qué la causó.` : "";
   }
   var gruposDe2 = (m, nombres) => m.grupos ? [h2("Comparación entre grupos"), tabla2([2838, 1700, 1700, 1500, 1900], [["Grupo", ...nombres, "Cambio, en puntos", "Rango del cambio"], ...filasDeGrupos(m)], { cabeza: 1 }), ...textoGrupos(m) ? [p(r(textoGrupos(m), { s: 9.5, c: COLOR.tinta2 }), { antes: 120 })] : []] : [];
+  var fuentesDe = (m) => {
+    const total = (k) => m.fuentes.reduce((n, f) => n + f[k], 0), num2 = (f) => [f.registros, f.conDato, f.porRevisar, f.repetidos], fuerte = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
+    return tabla2([3738, 1500, 1100, 1100, 1100, 1100], [["Fuente", "Medición", "Registros", "Con dato", "Por revisar", "Repetidos"], ...m.fuentes.map((f) => [`${f.nombre}
+${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medicion, ...num2(f)]), ...m.fuentes.length > 1 ? [["Total", "", ...["registros", "conDato", "porRevisar", "repetidos"].map(total)].map(fuerte)] : []], { cabeza: 1 }) + (m.porRecibir.length ? h2("Fuentes por recibir") + tabla2([3738, 1900, 2e3, 2e3], [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])], { cabeza: 1 }) : "");
+  };
   function escribirInforme(m, hoy) {
     const d = piezas(m), { nombres, equipo } = d;
     const ms = m.mediciones, k = Math.floor(6e3 / (ms.length + (m.dos ? 2 : 1)));
@@ -20341,7 +20390,7 @@ ${x2.si} de ${x2.conDato}`, rango = (c) => Math.abs(c.maximo - c.minimo) < 0.05 
       h2("Indicador"),
       tabla2([2200, ANCHO - 2200], m.definicion.map(([k2, v]) => [p(r(k2, { b: 1, s: 9.5 }), { despues: 0 }), k2 === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v])),
       h2("Fuentes"),
-      tabla2([4238, 1800, 1800, 1800], [["Fuente", "Medición", "Registros", "Carga"], ...m.fuentes.map((f) => [f.nombre, f.medicion, f.registros, fecha(f.cargada)])], { cabeza: 1 }),
+      fuentesDe(m),
       h2("Muestra y trabajo de campo"),
       equipo("campo"),
       h1("Seguimiento del indicador"),
@@ -20882,7 +20931,7 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc3(x2.
   };
   function Informes({ estudio: e2, orden, rev: rev2, ir }) {
     const [archivo, elegir] = (0, import_react14.useState)("word"), a = ARCHIVOS[archivo], hoy = hoyIso();
-    const m = (0, import_react14.useMemo)(() => orden ? informe(e2, orden) : null, [e2, orden]);
+    const m = (0, import_react14.useMemo)(() => orden ? informe(e2, orden, hoyIso()) : null, [e2, orden]);
     const personales = (0, import_react14.useMemo)(() => orden ? personalesEnTextos(e2, orden) : {}, [e2, orden]);
     if (!m) return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Vacio, { titulo: "Todavía no hay registros con dato para armar un informe.", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Boton, { onClick: () => ir("fuentes"), children: "Cargar una fuente" }) });
     const faltan = faltanTextos(e2, archivo), hecho = e2.informe?.[archivo], cambios = cambiosDesdeInforme(e2, archivo), pendientes = rev2.pendientes.length + rev2.repetidos.length;
@@ -21504,42 +21553,6 @@ ${x2.fuente}` : ""), x2.elegido, x2.registros, x2.minimo === x2.maximo ? pc3(x2.
     return { nombre: hoja.nombre, filas: [cab, ...sinTotales && totales ? cuerpo2.filter((f) => !esTotal(f)) : cuerpo2], totales };
   }
   var hojasConDatos = (hojas) => hojas.filter((h) => h.filas.filter((f) => f.some((x2) => limpio(x2))).length > 1);
-
-  // src/dominio/medicion/pedidos.js
-  var ESTADO_PEDIDO = { recibida: "Recibida", pendiente: "Pendiente", vencida: "Vencida" };
-  var pedidosDe = (e2) => e2.pedidos ?? [];
-  var preguntasDe = (e2) => e2.variables.filter((v) => v.clase !== "calculada");
-  function estadoPedidos(e2, orden, hoy) {
-    const rev2 = orden ? revision(e2, orden) : null;
-    return pedidosDe(e2).map((p2) => {
-      const f = e2.fuentes.find((x2) => x2.id === p2.fuente);
-      if (!f) return { ...p2, fuente: null, estado: p2.limite && p2.limite < hoy ? "vencida" : "pendiente", registros: 0, porRevisar: 0 };
-      return { ...p2, estado: "recibida", registros: f.filas.length, porRevisar: rev2 ? rev2.pendientes.filter((l) => l.fuente.id === f.id).length + rev2.repetidos.filter((r2) => r2.registros.some((x2) => x2.fuente.id === f.id)).length : 0 };
-    });
-  }
-  function faltaEnPedido(e2, p2) {
-    if (!limpio(p2.nombre)) return "Falta el nombre de la fuente";
-    if (!limpio(p2.responsable)) return "Falta el responsable";
-    return pedidosDe(e2).some((x2) => x2.id !== p2.id && limpio(x2.nombre).toLowerCase() === limpio(p2.nombre).toLowerCase() && x2.medicion === p2.medicion) ? "Ya hay una fuente prevista con ese nombre en esa medición" : "";
-  }
-  var agregarPedido = (e2, p2) => ({ pedidos: [...pedidosDe(e2), { id: idDesde(`${p2.nombre} ${p2.medicion}`, pedidosDe(e2).map((x2) => x2.id)), nombre: limpio(p2.nombre), responsable: limpio(p2.responsable), medicion: p2.medicion, limite: p2.limite || "", fuente: null }] });
-  function mensajeDe(e2, p2, fecha2) {
-    return [
-      `Hola, ${p2.responsable}:`,
-      "",
-      `Te envío la plantilla de Excel para registrar "${p2.nombre}" (${nombreMedicion(p2.medicion).toLowerCase()}) en el estudio "${e2.nombre}".`,
-      "",
-      '1. Lee la hoja "Instrucciones".',
-      `2. Completa una fila por ${e2.indicador.uno || "registro"} en la hoja "Registros". Las respuestas se eligen de una lista.`,
-      `3. Guarda el archivo como .xlsx y devuélvemelo${p2.limite ? ` hasta el ${fecha2(p2.limite)}` : ""}.`,
-      "",
-      "Deja en blanco lo que no se sepa y no agregues nombres, teléfonos ni documentos de identidad."
-    ].join("\n");
-  }
-  function casosParaPlantilla(e2, orden, medicion) {
-    const id = identificacion(e2), hay = new Set((orden?.registros ?? []).filter((r2) => r2.medicion === medicion).map((r2) => r2.valores[id.id]).filter(Boolean));
-    return e2.padron.map((x2) => x2.codigo).filter((c) => !hay.has(c));
-  }
 
   // src/datos/plantilla.js
   var cabeza = (v) => ({ v, estilo: "cabeza" });
