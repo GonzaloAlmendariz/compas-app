@@ -190,7 +190,8 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 - Pruebas. En línea base: cifra, rango, propuestas, repetidos, efecto de cada decisión contra el recálculo completo, comparación, expediente y un estudio creado desde cero. En la ficha: cuentas hechas a mano, pesos que no suman 100, criterio crítico incumplido o vacío, "no aplica" en un criterio, una sección y una parte, extremos de rangos y tramos, repetidos, correcciones, 3000 casos al azar, archivos dañados y el recorrido de cada pantalla.
 - Se alteró el cálculo a propósito en cuatro lugares y las pruebas lo detectaron.
 - Los XLSForm, también con varios idiomas, conteos, datos de control y preguntas por integrante, pasan pyxform y ODK Validate.
-- LibreOffice recalcula las fórmulas del expediente en cuatro estudios de prueba, también con conteos y porcentajes de un total, y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia.
+- LibreOffice recalcula las fórmulas del expediente en cuatro estudios de prueba, también con conteos y porcentajes de un total, y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia. Además, en 30 estudios armados al azar se borraron los resultados guardados y las 82 cifras y rangos recalculados coinciden.
+- `pruebas/azar.test.mjs` arma 400 estudios con una semilla fija y compara la cifra con una cuenta aparte, escrita sin el código de la app. También comprueba que, al resolver lo pendiente, la cifra cae en el rango anunciado.
 - `npm run revisar` no encuentra fallas en ninguna vista, en 5 tamaños de Chromium.
 - El Word y el PowerPoint cumplen el esquema de Office Open XML y se revisaron en imágenes con LibreOffice, que no dibuja la línea entre los puntos del gráfico del Word.
 - Las pantallas se revisaron en imágenes de 1440, 1024 y 360 px de ancho, y el reporte en hojas A4.
