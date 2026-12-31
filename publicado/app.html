@@ -21259,23 +21259,24 @@ p > .boton--enlace { min-height: 24px; }
     });
     return { filas: filas2, bloques: titulos.length, columna: tema?.nombre ?? DE_BLOQUE };
   }
-  function ajenas(filas2) {
+  var esEnvio = (cab) => cab.some((t) => ["_uuid", "_submission_time"].includes(limpio(t)));
+  function ajenas(filas2, envios) {
     const con = filas2.filter((f) => llenas(f)), n3 = Math.max(0, ...con.slice(0, 200).map((f) => f.length)), mixto = (t) => new RegExp("\\p{L}", "u").test(t) && /\d/.test(t);
     for (let j = 0; j < n3; j++) {
       const l = filas2.map((f) => limpio(f[j])), cuenta2 = /* @__PURE__ */ new Map();
       for (const t of l) if (mixto(t)) cuenta2.set(forma(t), (cuenta2.get(forma(t)) ?? 0) + 1);
       const [k, veces] = [...cuenta2].sort((a, b) => b[1] - a[1])[0] ?? [], i2 = l.findIndex((t) => forma(t) === k), u = l.findLastIndex((t) => forma(t) === k), dentro3 = l.slice(i2, u + 1).filter(Boolean);
-      if (!veces || veces < dentro3.length * 0.8 || new Set(dentro3.map(clave)).size < dentro3.length * 0.8) continue;
+      if (!veces || veces < dentro3.length * 0.8 || new Set(dentro3.map(clave)).size < dentro3.length * 0.8 || dentro3.length < (u - i2 + 1) * 0.6) continue;
       const siguen = filas2.slice(u + 1), cola = siguen.slice(Math.max(0, siguen.findIndex((f) => !TOTAL.test(clave(f.find((x2) => limpio(x2))))))), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n3 / 2)) ? cola.filter(llenas) : [];
       const nadieLoRepite = () => filas2[0].every((x2, c) => !limpio(x2) || !/\d/.test(limpio(x2)) && filas2.slice(1).every((f) => clave(f[c]) !== clave(x2)));
-      const otra = i2 === 1 && veces > 2 && (l[0] ? !/\d/.test(l[0]) && llenas(filas2[0]) > n3 / 2 : llenas(filas2[0]) > 0 && nadieLoRepite());
+      const otra = !envios && i2 === 1 && (l[0] ? veces > 2 && !/\d/.test(l[0]) && llenas(filas2[0]) > n3 / 2 : veces > 5 && nadieLoRepite());
       return /* @__PURE__ */ new Set([...otra ? [filas2[0]] : [], ...pie]);
     }
     return /* @__PURE__ */ new Set();
   }
   function tablaDesde(hoja2, fila, { sinTotales = true, corte = null, nombres = [] } = {}) {
     const rotulos = (hoja2.filas[fila] ?? []).map(clave), otroEncabezado = (f) => llenas(f) > 1 && f.every((x2, j) => !limpio(x2) || clave(x2) === rotulos[j]);
-    const entero2 = hoja2.filas.slice(fila + 1).filter((f) => f.some((x2) => limpio(x2)) && !otroEncabezado(f)), sobran = ajenas(hoja2.filas.slice(fila + 1)), bloques2 = porBloques(entero2, nombres), m = bloques2 ? Math.max(hoja2.filas[fila]?.length ?? 0, ...bloques2.filas.map(([f]) => f.length)) : 0;
+    const entero2 = hoja2.filas.slice(fila + 1).filter((f) => f.some((x2) => limpio(x2)) && !otroEncabezado(f)), sobran = ajenas(hoja2.filas.slice(fila + 1), esEnvio(hoja2.filas[fila] ?? [])), bloques2 = porBloques(entero2, nombres), m = bloques2 ? Math.max(hoja2.filas[fila]?.length ?? 0, ...bloques2.filas.map(([f]) => f.length)) : 0;
     const cuerpo2 = bloques2 ? bloques2.filas.map(([f, t]) => llenas(f) > 1 ? [...Array.from({ length: m }, (_, j) => f[j] ?? ""), t] : f) : entero2, n3 = Math.max(hoja2.filas[fila]?.length ?? 0, ...cuerpo2.slice(0, 500).map((f) => f.length));
     const conDatos = (j) => cuerpo2.some((f) => limpio(f[j]));
     const propio = (j) => limpio(hoja2.filas[fila]?.[j]), arriba = hoja2.filas[fila - 1] ?? [], repetidos = new Set((hoja2.filas[fila] ?? []).map(limpio).filter((x2, j, l) => x2 && l.indexOf(x2) !== j));
@@ -26514,7 +26515,11 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
   // src/datos/por-medicion.js
   var POR_MEDICION = ", con una fila por medición";
   var MOMENTO = "Medición";
-  function leer3({ nombra, esId }, filas2) {
+  var deUnaVariable = (e3) => {
+    const s = new Set(e3.variables.flatMap((v) => [v.id, v.nombre, v.pregunta]).map(clave).filter(Boolean)), con = (x2) => s.has(clave(x2));
+    return (x2) => con(x2) && Boolean(momentoEn(x2));
+  };
+  function leer3({ nombra, esId, propia: propia2 }, filas2) {
     for (let i2 = 0; i2 < Math.min(12, filas2.length); i2++) {
       const f = filas2[i2], arriba = filas2[i2 - 1] ?? [], id = f.findIndex((x2) => limpio(x2) && esId(x2));
       if (id < 0) continue;
@@ -26527,7 +26532,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
         return actual;
       });
       const columnas = f.map((x2, j) => {
-        if (!limpio(x2) || j === id) return null;
+        if (!limpio(x2) || j === id || propia2(x2)) return null;
         const propio = momentoEn(x2);
         return encima[j] ? { j, momento: encima[j], resto: limpio(x2) } : propio?.resto && nombra(propio.resto) ? { j, ...propio } : null;
       }).filter(Boolean);
@@ -26537,7 +26542,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     }
     return null;
   }
-  function conColumnasPorMedicion(e3, hojas, reconoce = { nombra: nombraUna(e3), esId: esDelCodigo(e3) }) {
+  function conColumnasPorMedicion(e3, hojas, reconoce = { nombra: nombraUna(e3), esId: esDelCodigo(e3), propia: deUnaVariable(e3) }) {
     return [...hojas.flatMap((h) => {
       const x2 = leer3(reconoce, h.filas);
       if (!x2) return [];
@@ -26549,7 +26554,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       return [{ nombre: `${h.nombre}${POR_MEDICION}`, deHojas: h.deHojas ?? [h.nombre], filas: [...h.filas.slice(0, i2).filter((f) => f.filter((y) => limpio(y)).length === 1 && !momentoEn(f.find((y) => limpio(y)))), [...comunes.map((j) => h.filas[i2][j]), ...restos.map(([, t]) => t), MOMENTO], ...filas2] }];
     }), ...hojas];
   }
-  var conColumnasPorMedicionSinEstandar = (hojas) => conColumnasPorMedicion(null, hojas, { nombra: (x2) => limpio(x2).length > 2, esId: (x2) => /^(codigo|cod|id|folio|n[°º]|numero)\b/.test(clave(x2)) });
+  var conColumnasPorMedicionSinEstandar = (hojas) => conColumnasPorMedicion(null, hojas, { nombra: (x2) => limpio(x2).length > 2, propia: (x2) => /^\d+$/.test(momentoEn(x2)?.momento ?? ""), esId: (x2) => /^(codigo|cod|id|folio|n[°º]|numero)\b/.test(clave(x2)) });
 
   // src/dominio/medicion/editar.js
   var serie2 = 0;
@@ -33900,7 +33905,6 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   }
 
   // src/datos/rellenar.js
-  var esEnvio = (cab) => ["_uuid", "_submission_time"].some((c) => cab.some((t) => limpio(t) === c));
   var esRegistro = (f) => f.filter((x2) => limpio(x2)).length > 1 && !TOTAL.test(clave(f.find((x2) => limpio(x2))));
   function porRellenar(e3, hoja2, fila) {
     const cab = hoja2.filas[fila] ?? [], cuerpo2 = hoja2.filas.slice(fila + 1).filter(esRegistro), cruces2 = e3.variables.filter((v) => v.cruce);
