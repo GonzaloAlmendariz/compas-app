@@ -26,7 +26,7 @@ export function FaltaIngles({ estudio: e, archivo, ir }) {
   return <div className="aviso aviso--medio"><div>
     {partes.length > 0 && <p>Sin traducir: {enLista(partes)}. En el archivo salen en español.{f.informe > 0 && " Los del informe se escriben en \"Textos en inglés\"."}</p>}
     {f.revisar > 0 && <p>{f.revisar === 1 ? "1 traducción es" : `${f.revisar} traducciones son`} de un texto que después cambió en español.</p>}
-    {(f.formulario > 0 || delFormulario(e).some((t) => traduccion(t, "en").estado === "revisar")) && <Boton tipo="enlace" onClick={() => { dejarEnSesion("formulario.cara", "idiomas"); dejarEnSesion("formulario.idioma", "en"); ir("estandar", "formulario"); }}>Traducir preguntas y respuestas en Formulario</Boton>}
+    {(f.formulario > 0 || delFormulario(e).some((t) => traduccion(t, "en").estado === "revisar")) && <Boton tipo="enlace" onClick={() => { dejarEnSesion("formulario.modo", "idiomas"); dejarEnSesion("formulario.idioma", "en"); ir("estandar", "formulario"); }}>Traducir preguntas y respuestas en Formulario</Boton>}
   </div></div>;
 }
 

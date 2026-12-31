@@ -46,7 +46,7 @@ test("simulados: lo que se pregunta por cada integrante también se llena, y la 
   for (let s = 1; s < 60; s++) { const x = registroSimulado(e, s); assert.equal(conResumenes(e, x).menores, x.menores); } // la fecha da la misma edad
 });
 test("pantalla: la prueba de llenado se llena al azar y muestra un caso que suma", async () => {
-  const a = await abrirApp({ hash: "#estandar-formulario" }), papeles = () => a.texto(".papeles");
+  const a = await abrirApp({ hash: "#estandar-formulario" }), papeles = () => a.texto(".papeles"); await a.pulsar("Probar");
   assert.match(papeles(), /Falta un dato/); await a.pulsar("Llenar al azar"); assert.doesNotMatch(papeles(), /Falta un dato/);
   await a.pulsar("Vaciar respuestas"); await a.pulsar(/^Ver caso que suma en Hogares que hierven/); assert.match(papeles(), /3 minutos o másSuma/); assert.deepEqual(a.errores, []);
 });

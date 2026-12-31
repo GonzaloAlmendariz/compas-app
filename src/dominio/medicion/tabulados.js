@@ -2,7 +2,7 @@
 //
 // Entran todas las variables del estándar que usa el estudio, no solo las de un indicador. Cuentan los registros no apartados.
 // El porcentaje es sobre los registros con dato en esa pregunta. Si las cifras usan pesos de muestreo, los porcentajes, el promedio y la mediana también. Los casos y la base se cuentan sin peso. Un dato que falta se cuenta aparte y no vale cero.
-import { enFormulario, enunciado, esPct, identificacion, nombreIndicador, unidadDe, nombreMedicion, nombreVariable, periodoDe } from "./estandar.js";
+import { enRegistro, enunciado, esPct, identificacion, nombreIndicador, unidadDe, nombreMedicion, nombreVariable, periodoDe } from "./estandar.js";
 import { completos, valorDe } from "./evaluar.js";
 import { categoriasDe, contar, crucesDe, deMedicion } from "./indicador.js";
 import { categoria } from "./ordenar.js";
@@ -33,7 +33,7 @@ export function tabular(e, orden, m, par = null) {
   const todos = deMedicion(orden, m).filter((r) => !r.apartado); if (!todos.length) return null;
   const columnas = [{ cruce: "", nombre: "Total", de: todos }, ...crucesDe(e).flatMap((c) => { const de = new Map(categoriasDe(e, c.id).map((n) => [n, []])); for (const r of todos) de.get(categoria(e, r, c.id))?.push(r); return [...de].map(([nombre, l]) => ({ cruce: c.nombre, nombre, de: l })); }), ...(par ? categoriasDe(e, par.de[0].id).flatMap((x) => categoriasDe(e, par.de[1].id).map((y) => ({ cruce: par.nombre, nombre: `${x}, ${y}`, de: todos.filter((r) => categoria(e, r, par.de[0].id) === x && categoria(e, r, par.de[1].id) === y) }))) : [])].filter((c) => c.de.length);
   const peso = pesador(e), pesada = ponderada(e, m), id = identificacion(e), preguntas = [], sinPreguntar = [];
-  for (const v of enFormulario(e)) {
+  for (const v of enRegistro(e)) {
     if (v === id || !(v.opciones || ["entero", "calculada"].includes(v.clase))) continue;
     const leido = new Map(todos.map((r) => [r, valorDe(e, r, v.id)])), con = columnas.map((c) => c.de.map((r) => leido.get(r)).filter((d) => d.estado === "dato").map((d) => d.x)), base = con.map((l) => l.length), pesan = pesada && columnas.map((c) => c.de.map((r) => [leido.get(r), peso(r)]).filter(([d, w]) => d.estado === "dato" && w !== null).map(([d, w]) => [d.x, w])), parte = (k, da) => { const l = pesan[k], t = l.reduce((s, x) => s + x[1], 0); return t ? (l.reduce((s, x) => s + (da(x[0]) ? x[1] : 0), 0) / t) * 100 : null; };
     if (!base[0]) { sinPreguntar.push(nombreVariable(v)); continue; }

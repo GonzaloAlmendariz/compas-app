@@ -4,7 +4,8 @@
 // 2. Un código de caso escrito en un texto se cambia por el número de la entrega, para que se entienda sin revelar el código.
 // 3. La búsqueda es por forma. Un nombre suelto o en minúsculas puede pasar, y la pantalla lo dice.
 import { clave, limpio } from "../util.js";
-import { MEDICIONES, identificacion, nombreVariable, preguntasDe } from "./estandar.js";
+import { basesDe, ordenadas } from "./bases.js";
+import { MEDICIONES, esEnlace, identificacion, nombreVariable, preguntasDe, variableDe } from "./estandar.js";
 import { leer, leerCodigo } from "./ordenar.js";
 
 export const CLASES = { correo: "Correo", ubicacion: "Ubicación", telefono: "Teléfono", documento: "Número largo", codigo: "Código de caso", nombre: "Posible nombre" };
@@ -26,7 +27,9 @@ export const contactosEn = (texto) => PATRONES.flatMap(([clase, p]) => [...limpi
 /** Prepara la búsqueda para un estudio. @returns (texto) → [{ clase, texto, i }] en orden y sin cruces */
 export function buscador(e, orden) {
   const id = identificacion(e), codigos = new Set([...e.padron.map((x) => x.codigo), ...orden.registros.map((r) => r.codigo).filter(Boolean)]);
-  const pre = limpio(id.prefijo), deCodigo = pre && id.cifras ? new RegExp(`(?<![\\p{L}\\d])${pre.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\-_.]*\\d+(?!\\d)`, "giu") : null;
+  // Un código de otra base, como el de una persona, también identifica
+  const claves = [[id, codigos], ...basesDe(e).map((b) => [variableDe(e, b.liga), b]).filter(([v]) => esEnlace(v)).map(([v, b]) => [v, new Set([...orden.registros.map((r) => r.valores[v.id]), ...(ordenadas(e).find((x) => x.base.id === b.id)?.orden.registros ?? []).map((r) => r.codigo)].filter(Boolean))])];
+  const buscan = claves.map(([v, l]) => { const pre = limpio(v.prefijo); return { v, l, deCodigo: pre && v.cifras ? new RegExp(`(?<![\\p{L}\\d])${pre.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\-_.]*\\d+(?!\\d)`, "giu") : null }; });
   // Palabras del propio estudio: una región "Valle Alto" no es una persona
   const autores = [...Object.values(e.valores), ...Object.values(e.repetidos), ...Object.values(e.mantenidos ?? {})].map((d) => d.autor);
   const propias = new Set([e.nombre, "Kobo", ...e.indicadores.map((i) => i.nombre), e.uno, e.varios, ...MEDICIONES.map((m) => m.nombre), ...e.padron.map((x) => x.grupo), ...autores, e.revisor, ...e.variables.flatMap((v) => [nombreVariable(v), v.pregunta, ...(v.opciones ?? []).map((o) => o.rotulo)])].flatMap((t) => clave(t).split(/[^\p{L}]+/u)).filter((x) => x.length > 2));
@@ -37,7 +40,7 @@ export function buscador(e, orden) {
     const out = [], libre = (i, n) => out.every((x) => i + n <= x.i || i >= x.i + x.texto.length);
     const poner = (clase, texto, i) => { if (libre(i, texto.length)) out.push({ clase, texto, i }); };
     for (const [clase, p] of PATRONES) for (const m of t.matchAll(p)) if (clase !== "documento" || !esFecha(m[0])) poner(clase, m[0], m.index);
-    if (deCodigo) for (const m of t.matchAll(deCodigo)) { const c = leerCodigo(id, m[0]); if (c && codigos.has(c)) poner("codigo", m[0], m.index); }
+    for (const { v: id, l: codigos, deCodigo } of buscan) if (deCodigo) for (const m of t.matchAll(deCodigo)) { const c = leerCodigo(id, m[0]); if (c && codigos.has(c)) poner("codigo", m[0], m.index); }
     else if (id.cifras === 0 || id.cifras > 3) for (const m of t.matchAll(/[\p{L}\d][\p{L}\d\-_.]*[\p{L}\d]/gu)) if (/\d/.test(m[0]) && codigos.has(leerCodigo(id, m[0]))) poner("codigo", m[0], m.index);
     for (const m of t.matchAll(TRATO)) if (!propias.has(clave(m[1]))) poner("nombre", m[0].slice(m[0].lastIndexOf(m[1])) + (/^(?:\s+\p{Lu}\p{L}{2,})+/u.exec(t.slice(m.index + m[0].length))?.[0] ?? ""), m.index + m[0].lastIndexOf(m[1]));
     for (const m of t.matchAll(NOMBRE)) if (!m[0].split(/\s+/).some((x) => /^\p{Lu}/u.test(x) && propias.has(clave(x)))) poner("nombre", m[0], m.index);
@@ -59,6 +62,9 @@ export function hallazgos(e, orden, { sinCodigos = true } = {}) {
   for (const f of e.fuentes) mirar(f.nombre, "Nombre de la fuente");
   for (const r of orden.registros) for (const v of preguntasDe(e)) if (v !== id && r.crudo[v.id] !== undefined && leer(v, r.crudo[v.id]).falta) mirar(r.crudo[v.id], `Valor original de ${nombreVariable(v).toLowerCase()}`);
   for (const l of orden.lecturas.values()) if (l.decision && !(l.variable === id && sinCodigos)) mirar(l.decision.motivo, "Motivo de una decisión");
+  for (const { orden: o } of ordenadas(e)) for (const l of o.lecturas.values()) { if (l.falta === "noReconocido" && l.variable.clase !== "codigo") mirar(l.crudo, `Valor original de ${nombreVariable(l.variable).toLowerCase()}`); if (l.decision) mirar(l.decision.motivo, "Motivo de una decisión"); }
+  for (const d of Object.values(e.sueltos ?? {})) mirar(d.motivo, "Motivo de una decisión");
+  for (const b of basesDe(e)) for (const f of b.fuentes) mirar(f.nombre, "Nombre de la fuente");
   for (const [k, d] of Object.entries(e.repetidos)) if (orden.grupos.has(k)) mirar(d.motivo, "Motivo de una decisión");
   for (const r of orden.registros) for (const x of r.contradice ?? []) if (x.decision) mirar(x.decision.motivo, "Motivo de una decisión");
   for (const x of e.informadas ?? []) mirar(x.documento, "Cifras informadas");

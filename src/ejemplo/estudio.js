@@ -56,8 +56,8 @@ const EJEMPLO = {
 const alInformar = { ...EJEMPLO, fuentes: EJEMPLO.fuentes.filter((f) => f.medicion === "base" && f.id !== "encuesta"), valores: {} };
 export const ESTUDIO_EJEMPLO = { ...EJEMPLO, ...registrarCifras(alInformar, ordenar(alInformar), { documento: "Reporte preliminar", autor: "Equipo técnico", fecha: "2026-03-18" }) };
 
-/** Como empieza un estudio nuevo: con su código y un indicador por definir. */
-export const estudioInicial = (semilla) => { const e = estudioVacio(semilla); return { ...e, variables: e.variables.slice(0, 1), indicadores: [{ ...e.indicadores[0], cond: [] }] }; };
+/** Como empieza un estudio nuevo: con su código, sin preguntas ni indicadores. */
+export const estudioInicial = (semilla) => { const e = estudioVacio(semilla); return { ...e, variables: e.variables.slice(0, 1), indicadores: [] }; };
 export const estudioVacio = (semilla) => ({
   nombre: "Estudio nuevo", revisor: "", semilla, ejemplo: false,
   uno: "hogar", varios: "hogares",

@@ -1,7 +1,8 @@
 // Vista previa de los informes. Usa las mismas cifras, piezas y gráficos que los archivos. Los colores son los del archivo, no los de la app.
 import { createContext, useContext, useMemo } from "react";
 import { notaDeRedondeo } from "../../dominio/medicion/notas-de-informe.js";
-import { barrasDe, crucesAparte, filasDeSeguimiento, notaDeOmitidas, piezasDeBarras, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
+import { CON_GRAFICO, barrasDe, crucesAparte, filasDeSeguimiento, notaDeOmitidas, piezasDeBarras, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
+import { baseDePregunta, filasDePreguntas, graficoSeparado, graficosDePregunta, notaSeparada, tablasSeparadas, tituloSeparado } from "../../datos/preguntas-informe.js";
 import { esColor, familiaDe, letraDe, LETRAS, nombreEnPortada, temaDe, textoDelLogo, urlDeImagen, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, clavesDePeriodos, enGrafico, basesDePeriodos, graficoCruce, graficoPeriodos, graficoPregunta, seRotula, tituloDePeriodos } from "../../datos/ooxml.js";
 import { letraDeTabla, negrita, laminasDe } from "../../datos/pptx.js";
@@ -72,13 +73,21 @@ function Referencias({ M }) {
   const [cab, ...filas] = filasDeReferencias(M.referencias ?? []); if (!filas.length) return null;
   return <><h4>Valores de referencia</h4><table className="hoja-word__tabla"><thead><tr>{cab.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => { const [x, ...y] = c.split("\n"); return <td key={k}>{x}{y.map((z) => <span key={z}>{z}</span>)}</td>; })}</tr>)}</tbody></table><p className="hoja-word__texto">{NOTA_REFERENCIA}</p></>;
 }
+/** Una pregunta sin indicador, con las piezas de quien la muestra. tabla(filas, clave), figura: componente del gráfico, nota: clase de los textos de apoyo */
+export function DePregunta({ M, q, tabla, figura: F = Grafico, nota = "nota", breve }) {
+  const g = graficosDePregunta(q).map((x, i) => <F key={i} g={x.g} w={642} h={x.px} {...(F !== Grafico && { texto: x.texto })} />);
+  return <div className="de-pregunta"><div className="de-pregunta__inicio"><h4>{q.pregunta}</h4>{q.oraciones.length > 0 && <p className={breve ? "hoja-word__texto" : undefined}>{q.oraciones.join(" ")}</p>}{g[0]}</div>
+    {g.slice(1)}<p className={nota}>{[baseDePregunta(q, M.varios), ...q.notas].join(" ")}</p>
+    {!breve && q.grupos.map((g) => { const x = g.dist && graficoSeparado(g); return <div key={g.cruce}><p className="de-pregunta__cruce"><b>{tituloSeparado(g)}</b></p>{x ? <><F g={x.g} w={642} h={x.px} {...(F !== Grafico && { texto: x.texto })} /><p className={nota}>{notaSeparada(g)}</p></> : <>{tablasSeparadas(g).map((f, i) => tabla(f, i))}{g.nota && <p className={nota}>{g.nota}</p>}</>}</div>; })}
+    {!breve && q.comentario && q.comentario.split(/\n+/).map((t, i) => <p key={i}>{t}</p>)}</div>;
+}
 export function PaginaDeResumen({ m: M, hoy }) {
-  const b = barrasDe(M), [cab, ...filas] = filasDeSeguimiento(M);
+  const sin = !M.indicadores.length, b = barrasDe(M), [cab, ...filas] = sin ? filasDePreguntas(M) : filasDeSeguimiento(M);
   return (
-    <div className="previa__marco" style={tonos(M.aspecto)}><div className="hoja-word" role="img" aria-label={M.indicadores.map((m) => `${m.indicador}. ${m.oraciones.join(" ")}`).join(" ")}><div aria-hidden="true">
-      <Membrete aspecto={M.aspecto} /><p className="hoja-word__tipo">{M.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{M.ejemplo && ". Datos inventados"}</p><h2>{M.estudio}</h2>
-      <table className="hoja-word__tabla"><thead><tr>{cab.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => { const [x, ...y] = String(c).split("\n"); return <td key={k}>{k < cab.length - 1 ? <b>{x}</b> : x}{y.map((z) => <span key={z}>{z}</span>)}</td>; })}</tr>)}</tbody></table>{notaDeOmitidas(M) && <p className="hoja-word__texto">{notaDeOmitidas(M)}</p>}{notaDeRedondeo(M) && <p className="hoja-word__texto">{notaDeRedondeo(M)}</p>}
-      {b && <><h4>Indicadores en porcentaje</h4>{piezasDeBarras(b).map((x, i) => <Grafico key={i} g={x.g} w={642} h={x.px} />)}<p className="hoja-word__texto">{b.nota}</p></>}<Referencias M={M} />
+    <div className="previa__marco" style={tonos(M.aspecto)}><div className="hoja-word" role="img" aria-label={sin ? M.solas.map((q) => `${q.pregunta} ${q.oraciones.join(" ")}`).join(" ") : M.indicadores.map((m) => `${m.indicador}. ${m.oraciones.join(" ")}`).join(" ")}><div aria-hidden="true">
+      <Membrete aspecto={M.aspecto} /><p className="hoja-word__tipo">{M.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{M.ejemplo && ". Datos inventados"}</p><h2>{M.estudio}</h2>{sin && M.oraciones.length > 0 && <p className="hoja-word__texto">{M.oraciones.join(" ")}</p>}
+      <table className="hoja-word__tabla"><thead><tr>{cab.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => { const [x, ...y] = String(c).split("\n"); return <td key={k}>{(sin ? !k : k < cab.length - 1) ? <b>{x}</b> : x}{y.map((z) => <span key={z}>{z}</span>)}</td>; })}</tr>)}</tbody></table>{notaDeOmitidas(M) && <p className="hoja-word__texto">{notaDeOmitidas(M)}</p>}{notaDeRedondeo(M) && <p className="hoja-word__texto">{notaDeRedondeo(M)}</p>}
+      {b && <><h4>Indicadores en porcentaje</h4>{piezasDeBarras(b).map((x, i) => <Grafico key={i} g={x.g} w={642} h={x.px} />)}<p className="hoja-word__texto">{b.nota}</p></>}<Referencias M={M} />{sin && M.solas.length <= CON_GRAFICO && M.solas.map((q) => <DePregunta key={q.id} M={M} q={q} nota="hoja-word__texto" breve />)}
     </div></div></div>
   );
 }

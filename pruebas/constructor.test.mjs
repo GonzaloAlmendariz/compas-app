@@ -104,7 +104,7 @@ test("constructor: en la app, unir una variable, elegir su respuesta y deshacer"
   sin(a); a.w.close();
 });
 test("constructor: la prueba de llenado muestra qué haría el registro", async () => {
-  const a = await abrirApp({ hash: "#estandar-formulario" }), marcar = async (t) => { [...a.d.querySelectorAll(".telefono label")].find((l) => l.textContent === t).querySelector("input").click(); await a.espera(); };
+  const a = await abrirApp({ hash: "#estandar-formulario" }); await a.pulsar("Probar"); const marcar = async (t) => { [...a.d.querySelectorAll(".telefono label")].find((l) => l.textContent === t).querySelector("input").click(); await a.espera(); };
   assert.ok(!/minutos/i.test(a.texto(".telefono"))); await marcar("Hierve"); assert.match(a.texto(".telefono"), /minutos/i); assert.match(a.texto(".papeles"), /que bebenSuma.*con tapaFalta un dato/);
   await marcar("No trata"); assert.match(a.texto(".papeles"), /que bebenEstá en la base y no suma.*con tapaEstá en la base y no suma.*o másFuera de la base/); sin(a); a.w.close();
 });

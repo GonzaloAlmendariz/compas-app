@@ -15,7 +15,7 @@ export const RECORRIDOS = {
   tablero: [
     { en: "corte", fijo: true, titulo: "Última actualización", texto: "Las cifras llegan hasta los últimos archivos cargados. Actualizar datos lleva a Fuentes, donde se carga la versión nueva." },
     { en: "filtros", fijo: true, titulo: "Cómo se ven", texto: "Separa las cifras por mes, por semana o por grupo, y muestra solo una parte de los registros." },
-    { en: "tarjetas", fijo: true, titulo: "Indicadores", texto: "Cada tarjeta muestra la cifra, la meta si tiene y cómo cambió. Al pulsarla se abre de dónde sale." },
+    { en: "tarjetas", fijo: true, titulo: "Resultados", texto: "Cada tarjeta muestra la cifra de un indicador, con su meta si tiene, o las respuestas de una pregunta." },
   ],
   indicador: [
     { en: "cifra", fijo: true, titulo: "Cifra y rango", texto: "El tramo lleno es el mínimo con lo ya revisado. El rayado depende de los datos por revisar, y se acorta al resolverlos." },
@@ -48,8 +48,8 @@ export const RECORRIDOS = {
     { en: "devolver", fijo: true, titulo: "Devolución", texto: "Descarga el archivo de entrega y envíalo a quien te pidió la información. Los datos por revisar que no conozcas pueden quedar pendientes." },
   ],
   estandar: [
-    { en: "variables", fijo: true, titulo: "Variables", texto: "Lo que se pregunta o se calcula en cada registro. Arrastra el punto de una variable hasta un indicador para unirlos." },
-    { en: "indicadores", fijo: true, titulo: "Indicadores", texto: "Cada tarjeta muestra qué respuestas pide y su cifra con los datos cargados. Al pulsar el título se abre su definición." },
+    { en: "variables", fijo: true, titulo: "Preguntas", texto: "Lo que se pregunta o se calcula en cada registro. Cada línea muestra qué indicador usa una pregunta. También se unen arrastrando su punto." },
+    { en: "indicadores", fijo: true, titulo: "Indicadores", texto: "El botón Indicador abre una ventana donde eliges una pregunta y qué se calcula. Cada tarjeta muestra las respuestas que cuentan y su cifra. Al pulsar el título se abre su definición." },
     { en: "detalle", fijo: true, titulo: "Detalle", texto: "Aquí se edita lo que elijas. Sin nada elegido, muestra el estudio, lo que falta completar y la constancia de la definición." },
   ],
   decisiones: [

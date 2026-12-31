@@ -21,7 +21,7 @@ const SI = /^(si|yes)$/;
 /** Las variables que caben en el lugar principal de un indicador según su tipo. */
 export const caben = (e, i) => e.variables.filter((v) => v.clase !== "codigo" && !esFecha(v) && (porCondiciones(i) || esNumero(v)));
 /** Indicadores con nombre a los que todavía no se unió ninguna variable. */
-export const sinVariables = (e) => e.indicadores.filter((i) => i.nombre.trim() && !i.cond.length && !i.base.length && !i.num && !i.den && caben(e, i).length);
+export const sinVariables = (e) => e.indicadores.filter((i) => i.nombre.trim() && i.tipo !== "conteo" && !i.cond.length && !i.base.length && !i.num && !i.den && caben(e, i).length);
 /** Respuestas que parten marcadas: solo "Sí". Cuáles cuentan lo decide la persona. null si la variable no tiene respuestas. */
 export const respuestasDe = (v) => (v?.opciones ? v.opciones.filter((o) => SI.test(clave(o.rotulo))).map((o) => o.valor) : null);
 /** @returns [{ i, v, vals }] v: id de la más parecida, o "" si ninguna se parece */

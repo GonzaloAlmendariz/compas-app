@@ -20,6 +20,7 @@ import { deSerie, fechaEnTexto, leerFecha, ordenDeFechas, tiempo } from "./fecha
 import { claveTabla, interior, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
 import { laQuePide, partes } from "./especificar.js";
 import { contradicciones, enRegla, vigentes } from "./reglas.js";
+import { ordenadas, porRelacionar, relacionar, uniones } from "./bases.js";
 import { aportaRegistro, completos, corresponde, papel, valorDe } from "./evaluar.js";
 
 /** Código en su forma estándar, o null si no se puede leer. */
@@ -233,7 +234,7 @@ export function ordenar(e) {
   });
   const reglas = vigentes(e), grupos = new Map(), listos = completos(e), pide = new Map();
   for (const r of registros) { const k = r.codigo ? `${r.medicion}|${r.codigo}` : `${r.medicion}|?${r.id}`; r.clave = k; if (grupos.has(k)) grupos.get(k).push(r); else grupos.set(k, [r]); }
-  relacionar(grupos);
+  reunir(grupos);
   const conCondicion = preguntas.filter((v) => condicionesDe(e, v).length);
   for (const [k, g] of grupos) {
     if (conCondicion.length) for (const r of g) {
@@ -246,6 +247,7 @@ export function ordenar(e) {
   }
   for (const l of lecturas.values()) if (!l.decision) for (const r of l.registros) (r.abiertas ??= new Set()).add(l.variable.id);
   for (const r of registros) if (r.aportes) { const abre = Object.entries(r.aportes).filter(([v, o]) => o.abiertas?.has(v)).map(([v]) => v); if (abre.length) r.abiertas = new Set([...(r.abiertas ?? []), ...abre]); }
+  if (e.bases?.length) for (const r of registros) if (!r.apartado) { const x = porRelacionar(e, r); if (x.length) r.abiertas = new Set([...(r.abiertas ?? []), ...x]); }
   for (const i of listos) pide.set(i.id, necesarias(e, i));
   for (const r of registros) {
     const faltan = r.apartado ? [] : listos.filter((i) => aportaRegistro(e, r, i, pide.get(i.id)) && papel(e, r, i) === "revisar");
@@ -274,7 +276,7 @@ function completar(r, g, preguntas) {
 }
 
 /** reunidas: las fuentes en las que está el caso, cada una con los ids de aquellas con las que tiene al menos un caso en común. Valen todas y no solo la del registro que se usa, para que el orden de carga no cambie nada. */
-function relacionar(grupos) {
+function reunir(grupos) {
   const de = new Map();
   for (const g of grupos.values()) if (g.length > 1) for (const r of g) for (const o of g) if (o.fuente !== r.fuente) de.set(r.fuente, (de.get(r.fuente) ?? new Set()).add(o.fuente.id));
   if (de.size) for (const g of grupos.values()) { const l = [...new Set(g.map((r) => r.fuente))].filter((f) => de.has(f)).map((fuente) => ({ fuente, comparte: de.get(fuente) })); if (l.length) for (const r of g) r.reunidas = l; }
@@ -307,6 +309,7 @@ export function resolverGrupo(e, g, elegido, reglas = vigentes(e), preguntas = p
     r.pesoDistinto = pesoDistinto && !hay && !i && Boolean(e.ponderar);
     r.conflicto = r.distinto.length > 0 || r.pesoDistinto;
     if (g.length > 1 && !r.apartado) { completar(r, g, preguntas); for (const o of Object.values(r.aportes ?? {})) o.unido = true; }
+    if (e.bases?.length) relacionar(e, r);
     r.contradice = r.apartado || !reglas.length ? [] : contradicciones(e, r, reglas);
     r.distinto = [...new Set([...r.distinto, ...r.contradice.filter((x) => !x.decision).flatMap((x) => enRegla(x.regla))])];
   });
@@ -325,14 +328,15 @@ function proponerDesdeOtras(lecturas, deOtro = []) {
 }
 
 /** Cuántos datos esperan a una persona, en todo el estudio o en una fuente. */
-export const porResolver = (rev, f) => (!f ? rev.pendientes.length + rev.repetidos.length + rev.contradicciones.length : rev.pendientes.filter((l) => l.fuente.id === f.id).length + rev.repetidos.filter((r) => r.registros.some((x) => x.fuente.id === f.id)).length + rev.contradicciones.filter((x) => x.registro.fuente.id === f.id).length);
+export const porResolver = (rev, f) => (!f ? rev.pendientes.length + rev.repetidos.length + rev.contradicciones.length + (rev.sueltos?.length ?? 0) : rev.pendientes.filter((l) => l.fuente.id === f.id).length + rev.repetidos.filter((r) => r.registros.some((x) => x.fuente.id === f.id)).length + rev.contradicciones.filter((x) => x.registro.fuente.id === f.id).length + (rev.sueltos ?? []).filter((x) => x.registros.some((r) => r.fuente.id === f.id)).length);
 /** Lo que espera a una persona y lo que ya decidió. */
 export function revision(e, orden) {
-  const lecturas = [...orden.lecturas.values()];
-  const repetidos = [...orden.grupos].filter(([, g]) => g.length > 1 && (g.some((r) => r.conflicto) || g.some((r) => r.id === e.repetidos[g[0].clave]?.registro)))
+  const aparte = ordenadas(e).map((x) => x.orden), lecturas = [orden, ...aparte].flatMap((o) => [...o.lecturas.values()]); // lo que hay que decidir en una base relacionada se revisa junto con lo demás
+  const repetidos = [orden, ...aparte].flatMap((o) => [...o.grupos]).filter(([, g]) => g.length > 1 && (g.some((r) => r.conflicto) || g.some((r) => r.id === e.repetidos[g[0].clave]?.registro)))
     .map(([k, g]) => ({ clave: k, codigo: g[0].codigo, medicion: g[0].medicion, registros: g, decision: g.some((r) => r.id === e.repetidos[k]?.registro) ? e.repetidos[k] : null }));
+  const unidas = uniones(e, orden);
   const contra = orden.registros.flatMap((r) => (r.contradice ?? []).map((x) => ({ ...x, registro: r })));
-  return { contradicciones: contra.filter((x) => !x.decision), mantenidas: contra.filter((x) => x.decision), pendientes: lecturas.filter((l) => !l.decision), resueltas: lecturas.filter((l) => l.decision), repetidos: repetidos.filter((x) => !x.decision), elegidos: repetidos.filter((x) => x.decision) };
+  return { contradicciones: contra.filter((x) => !x.decision), mantenidas: contra.filter((x) => x.decision), pendientes: lecturas.filter((l) => !l.decision), resueltas: lecturas.filter((l) => l.decision), repetidos: repetidos.filter((x) => !x.decision), elegidos: repetidos.filter((x) => x.decision), sueltos: unidas.flatMap((u) => u.sueltos.filter((x) => !x.decision)), revisados: unidas.flatMap((u) => u.sueltos.filter((x) => x.decision)) };
 }
 
 /** Junta las filas con el mismo valor en la misma fuente, para decidirlas de una vez: un 99 que se repite o los espacios en blanco. Los códigos no: cada uno es otro caso. */

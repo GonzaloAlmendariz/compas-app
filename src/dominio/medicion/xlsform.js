@@ -1,7 +1,7 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { enCitas, nombreCitado, sinCitasRotas } from "./citas.js";
 import { idDesde, limpio } from "../util.js";
-import { esAuto, porCondiciones, esFecha, esTiempo, conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, identificacion, nombreIndicador, nombreVariable, patronCodigo, pesoDe, seccionDe, variableDe } from "./estandar.js";
+import { deOtraBase, necesarias, esAuto, porCondiciones, esFecha, esTiempo, conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, enLista, faltaEn, identificacion, nombreIndicador, nombreVariable, patronCodigo, pesoDe, seccionDe, variableDe } from "./estandar.js";
 import { TIEMPOS, deSerie, fechaEnTexto } from "./fechas.js";
 import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
@@ -10,6 +10,7 @@ import { avisoDe, avisoDeCodigos, formatoDe } from "./avisos.js";
 import { listaSegun } from "./listas.js";
 import { campoDe, laQuePide, preguntaDe } from "./especificar.js";
 import { enRegla, mensajeDe, vigentes } from "./reglas.js";
+import { formaX } from "./formas.js";
 
 /** Columna de choices que dice con qué respuesta de la otra pregunta aparece cada opción. */
 const DEPENDE = "depende_de";
@@ -81,7 +82,7 @@ function lapsoX(op, a, b) {
 export const calculoX = (e, v) => esConteo(v) ? conteoX(e, v.cuentan) : esTotal(v) ? totalX(e, v) : esTiempo(v) ? tiempoX(e, v) : conFijo(v) ? `if(${tieneX(e, v.a)}, ${S(v.a)} ${OP[v.op]} ${v.b}, '')` : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`;
 /** Filas "calculate" de un indicador: su valor en cada registro y, si no usa todos los registros, si entra a la cuenta. */
 export function calculosDe(e, i) {
-  if (faltaEn(e, i)) return [];
+  if (faltaEn(e, i) || [...necesarias(e, i)].some((id) => deOtraBase(e, variableDe(e, id)))) return []; // el formulario no conoce lo que está en otra base
   const filas = [];
   if (i.base.length) filas.push({ nombre: `${i.id}_base`, rotulo: `${nombreIndicador(i)}: entra a la cuenta`, expresion: juntaX(e, i.base, "todas") });
   if (porCondiciones(i) && i.cond.length) filas.push({ nombre: i.id, rotulo: nombreIndicador(i), expresion: juntaX(e, i.cond, i.une, i.cuantas) });
@@ -161,18 +162,19 @@ function enUnIdioma(e, version) {
   const reglas = restricciones(e), limite = (v, propia, mensaje) => { const r = reglas.get(v.id) ?? []; return [[propia, ...r.map((x) => x.expresion)].filter(Boolean).join(" and "), [mensaje, ...r.map((x) => x.mensaje)].filter(Boolean).join(" ")]; };
   const deTabla = new Map((e.secciones ?? []).filter((s) => enTabla(e, s)).flatMap((s) => { const l = filasDeTabla(e, s); return l.map((v) => [v.id, l[0].id]); })), listaDe = (v) => `${deTabla.get(v.id) ?? v.id}_op`; // en una tabla, todas usan la misma lista
   const aspecto = new Map(); // fila de survey → cómo se muestra
+  const parametros = new Map(); // fila de survey → límites de una barra
   const filtros = new Map(); // fila de survey → qué opciones de su lista se muestran
   const pregunta = (v) => {
-    const rel = abre(v), comun = [v.id, limpio(v.pregunta), ayudaDe(e, v)];
+    const rel = abre(v), comun = [v.id, limpio(v.pregunta), ayudaDe(e, v)], debe = v.obligatoria ? "yes" : "", { tipo, apariencia, parametros: limites } = formaX(v);
     if (v.resume) { const { veces } = repite.find((r) => r.id === v.resume.grupo); survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(veces)} != ''${sinSuma.has(v.id) ? ` and sum(${S(sinSuma.get(v.id))}) = 0` : ""}, sum(${S(sumas.get(v.id))}), '')`]); return; }
     if (conOpciones(v)) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
-      survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${listaDe(v)}`, ...comun, "", rel, ...limite(v, solas.map(solaX).join(" and "), solas.length ? avisoSola(e, solas) : ""), ""]);
-      if (v.opciones.length > LISTA_LARGA) aspecto.set(survey.length - 1, "minimal autocomplete");
+      survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${listaDe(v)}`, ...comun, debe, rel, ...limite(v, solas.map(solaX).join(" and "), solas.length ? avisoSola(e, solas) : ""), ""]);
+      if (apariencia && !deTabla.has(v.id)) aspecto.set(survey.length - 1, apariencia); else if (v.opciones.length > LISTA_LARGA) aspecto.set(survey.length - 1, "minimal autocomplete");
       const otra = listaSegun(e, v); if (otra) filtros.set(survey.length - 1, `${v.opciones.some((x) => !x.de) ? `${DEPENDE} = '' or ` : ""}${DEPENDE} = ${S(otra.id)}`);
       if (listaDe(v) === `${v.id}_op`) for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo), ...(otra ? [x.de ?? ""] : [])]);
       const pide = laQuePide(v); if (pide) survey.push(["text", campoDe(e, v), preguntaDe(e, pide), "", "", cumpleX(e, { v: v.id, vals: [pide.valor] }), "", "", ""]);
-    } else if (v.clase === "entero") survey.push([esFecha(v) ? "date" : v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, limitesX(v), esFecha(v) ? avisoDe(e, "fecha", { mínimo: fechaEnTexto(v.minimo), máximo: fechaEnTexto(v.maximo) }) : avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
+    } else if (v.clase === "entero") { survey.push([tipo ?? (esFecha(v) ? "date" : v.decimales ? "decimal" : "integer"), ...comun, debe, rel, ...limite(v, limitesX(v), esFecha(v) ? avisoDe(e, "fecha", { mínimo: fechaEnTexto(v.minimo), máximo: fechaEnTexto(v.maximo) }) : avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]); if (apariencia) aspecto.set(survey.length - 1, apariencia); if (limites) parametros.set(survey.length - 1, limites); }
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", formatoDe(v), ""]);
     else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", calculoX(e, v)]);
     for (const r of repite) if (r.veces === v.id) { const x = filasRepetidas(e, r, usados, choices); survey.push(...x.filas); for (const y of x.suma) sumas.set(...y); for (const y of x.faltan) sinSuma.set(...y); }
@@ -193,13 +195,14 @@ function enUnIdioma(e, version) {
   const conLista = [...e.variables, ...repite.flatMap((r) => r.preguntas)].filter((v) => v.opciones);
   if (conLista.some((v) => codigosSinDato(v).length)) { const j = choices[0].length, si = new Set(conLista.flatMap((v) => codigosSinDato(v).map((y) => `${v.id}_op ${y}`))); choices.forEach((f, k) => { f[j] = k ? (si.has(`${f[0]} ${f[1]}`) ? "yes" : "") : "sin_dato"; }); } // Kobo no la usa: queda para leer el formulario de nuevo
   if (aspecto.size) { const j = survey[0].length; survey.forEach((f, k) => { f[j] = k ? aspecto.get(k) ?? "" : "appearance"; }); }
+  if (parametros.size) { const j = survey[0].length; survey.forEach((f, k) => { f[j] = k ? parametros.get(k) ?? "" : "parameters"; }); }
   const estan = new Set(survey.slice(1).map((f) => f[1]).filter(Boolean)), citar = (id) => (estan.has(id) ? `\${${id}}` : nombreCitado(e, id)); // Kobo rechaza una cita a algo que no está
   for (const f of survey) for (const j of [2, 3, 7]) f[j] = sinCitasRotas(enCitas(f[j], citar));
   for (const f of choices) f[2] = sinCitasRotas(enCitas(f[2], citar));
   const porPantallas = [...aspecto.values()].some((x) => /-list$/.test(x)); // en la versión web hace falta decirlo para que cada sección sea una pantalla
   const auto = esAuto(identificacion(e)); // instance_name: en la lista de envíos se ve el código del registro y no el nombre del formulario
   return [
-    { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...(repite.length ? [16] : []), ...(filtros.size ? [36] : []), ...(aspecto.size ? [22] : [])] },
+    { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70, ...(repite.length ? [16] : []), ...(filtros.size ? [36] : []), ...(aspecto.size ? [22] : []), ...(parametros.size ? [24] : [])] },
     { nombre: "choices", filas: choices, anchos: [24, 20, 28, ...(filtros.size ? [20] : [])] },
     { nombre: "settings", filas: [["form_title", "form_id", "version", ...(auto ? [] : ["instance_name"]), ...(porPantallas ? ["style"] : [])], [limpio(e.nombre).replaceAll("${", "$ {"), idDesde(e.nombre), version, ...(auto ? [] : [`\${${identificacion(e).id}}`]), ...(porPantallas ? ["pages"] : [])]], anchos: [40, 32, 16, ...(auto ? [] : [20]), ...(porPantallas ? [12] : [])] },
   ];
