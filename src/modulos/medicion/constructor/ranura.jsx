@@ -2,7 +2,7 @@
 import { Check, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { OPERACIONES, SIGNOS, conSaltos, esConteo, esTotal, esNumero, nombreVariable, respuesta, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { OPERACIONES, SIGNOS, bastaUna, conSaltos, esConteo, esTotal, esNumero, nombreVariable, respuesta, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { saltoNuevo } from "../../../dominio/medicion/editar.js";
 import { Boton, CampoNumero, cx } from "../../../ui/piezas.jsx";
 
@@ -54,12 +54,12 @@ export function Menu({ rotulo, opciones, valor, alElegir }) {
     <span>{o.nombre}{(o.motivo || o.detalle) && <small>{o.motivo || o.detalle}</small>}</span>{o.id === valor && <Check size={16} aria-hidden />}</button>)}</div>;
 }
 
-/** "siempre", o las condiciones que abren una pregunta o una sección. Con varias, deben cumplirse todas. */
+/** "siempre", o las condiciones que abren una pregunta o una sección. Con varias, deben cumplirse todas o basta con una. */
 export function Condiciones({ e, de, saltos, alCambiar, rotulo }) {
-  const lista = saltosDe(de), poner = (k, c) => alCambiar(conSaltos(de, c ? lista.toSpliced(k, 1, c) : lista.toSpliced(k, 1)));
+  const lista = saltosDe(de), une = bastaUna(de) ? "alguna" : "todas", poner = (k, c) => alCambiar(conSaltos(de, c ? lista.toSpliced(k, 1, c) : lista.toSpliced(k, 1)));
   const elegir = (k, c, texto, clase) => <Ranura rotulo={k ? `${rotulo}, ${k + 1}` : rotulo} texto={c ? `si ${nombreVariable(variableDe(e, c.v))}` : texto} vacio="Añadir condición" clase={clase}>{(cerrar) => <Menu rotulo={rotulo} valor={c?.v ?? ""} opciones={[...(c || !k ? [{ id: "", nombre: lista.length > 1 ? "Quitar esta condición" : "Siempre" }] : []), ...saltos.map((x) => ({ id: x.id, nombre: `Según ${nombreVariable(x)}`, detalle: x.nombre ? x.pregunta : "" }))]} alElegir={(id) => { if (id !== (c?.v ?? "")) poner(k, id ? saltoNuevo(variableDe(e, id)) : null); cerrar(); }} />}</Ranura>;
   if (!lista.length) return elegir(0, null, "siempre");
-  return <>{lista.map((c, k) => <span key={k}>{k > 0 && " y "}{elegir(k, c)} es <RanuraRespuesta e={e} c={c} rotulo={`Respuesta de ${nombreVariable(variableDe(e, c.v))}`} alCambiar={(x) => poner(k, x)} /></span>)} {lista.every((c) => respuesta(e, c)) && elegir(lista.length, null, "", "ranura--mas")}</>;
+  return <>{lista.map((c, k) => <span key={k}>{k > 1 ? (une === "alguna" ? " o " : " y ") : k === 1 && <> <Ranura rotulo={`${rotulo}, unión`} texto={une === "alguna" ? "o" : "y"} clase="ranura--union">{(cerrar) => <Menu rotulo="Unión de condiciones" valor={une} opciones={[{ id: "todas", nombre: "y", detalle: "Se cumplen todas" }, { id: "alguna", nombre: "o", detalle: "Se cumple al menos una" }]} alElegir={(x) => { alCambiar(conSaltos(de, lista, x === "alguna")); cerrar(); }} />}</Ranura> </>}{elegir(k, c)} es <RanuraRespuesta e={e} c={c} rotulo={`Respuesta de ${nombreVariable(variableDe(e, c.v))}`} alCambiar={(x) => poner(k, x)} /></span>)} {lista.every((c) => respuesta(e, c)) && elegir(lista.length, null, "", "ranura--mas")}</>;
 }
 
 /** Respuesta que pide una condición: opciones marcadas, o una comparación con un número. */

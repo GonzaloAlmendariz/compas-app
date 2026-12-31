@@ -17,7 +17,7 @@
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe
 //     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de variable numérica]
-//     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse
+//     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
 //   control:   datos que identifican o verifican el registro y no se calculan. Están descritos en control.js
@@ -64,14 +64,18 @@ export const cruces = (e) => e.variables.filter((v) => v.cruce);
 export const conOpciones = (v) => v?.clase === "opciones" || v?.clase === "multiple";
 export const seccionDe = (e, v) => (v.seccion && e.secciones?.find((s) => s.id === v.seccion)) || null;
 export const nombreSeccion = (s) => limpio(s.nombre) || "Sección sin nombre";
-export const completa = (c) => Boolean(c?.vals ? c.vals.length : typeof c?.n === "number");
+export const completa = (c) => Boolean(c?.o ? c.o.every(completa) : c?.vals ? c.vals.length : typeof c?.n === "number");
 /** Condiciones propias de una pregunta o una sección. */
 export const saltosDe = (x) => [x?.si, ...(x?.ademas ?? [])].filter(Boolean);
-export const conSaltos = (x, lista) => { const { ademas, ...y } = x; return { ...y, si: lista[0] ?? null, ...(lista.length > 1 && { ademas: lista.slice(1) }) }; };
+export const conSaltos = (x, lista, basta = bastaUna(x)) => { const { ademas, abren, ...y } = x; return { ...y, si: lista[0] ?? null, ...(lista.length > 1 && { ademas: lista.slice(1), ...(basta && { abren: "alguna" }) }) }; };
+/** Si basta con que se cumpla una de sus condiciones. */
+export const bastaUna = (x) => x?.abren === "alguna" && saltosDe(x).length > 1;
+/** Las mismas, como condiciones que deben cumplirse todas. Las unidas con "o" van juntas en una sola: { o: [condiciones] }. */
+const exigidas = (x) => (bastaUna(x) ? [{ o: saltosDe(x) }] : saltosDe(x));
 /** La pregunta numérica que dice cuántas veces se repite lo que resume una variable, o null. */
 export const vecesDe = (e, v) => (v.resume && variableDe(e, e.repeticiones?.find((r) => r.id === v.resume.grupo)?.veces)) || null;
 /** Todas las condiciones de una pregunta: las de su sección, las propias y, si resume lo que se repite, las de la pregunta que dice cuántas veces. */
-const todosLosSaltos = (e, v) => [...saltosDe(seccionDe(e, v)), ...saltosDe(v), ...(vecesDe(e, v) ? todosLosSaltos(e, vecesDe(e, v)) : [])];
+const todosLosSaltos = (e, v) => [...exigidas(seccionDe(e, v)), ...exigidas(v), ...(vecesDe(e, v) ? todosLosSaltos(e, vecesDe(e, v)) : [])];
 /** Condiciones que deben cumplirse para hacer una pregunta. Sin respuesta elegida, una condición todavía no rige. */
 export const condicionesDe = (e, v) => todosLosSaltos(e, v).filter(completa);
 /** Variables de las que depende otra para estar en el formulario: las de su cálculo o la que dice cuántas veces se repite. */
@@ -98,7 +102,7 @@ export const variablesDe = (i) => [...new Set([...(i.tipo === "porcentaje" ? i.c
 /** Las que nombra y las que hacen falta para conocerlas: partes de un cálculo y condiciones de una pregunta. */
 export function necesarias(e, i) {
   const out = new Set(variablesDe(i));
-  for (const id of out) { const v = variableDe(e, id); for (const x of !v ? [] : [...origenesDe(v), ...todosLosSaltos(e, v).map((c) => c.v)]) out.add(x); }
+  for (const id of out) { const v = variableDe(e, id); for (const x of !v ? [] : [...origenesDe(v), ...todosLosSaltos(e, v).flatMap((c) => (c.o ?? [c]).map((x) => x.v))]) out.add(x); }
   return out;
 }
 /** Preguntas de las que depende el indicador, sin las calculadas. */
@@ -269,7 +273,7 @@ export function cambiarOpcion(v, valor, rotulo, libre) {
 
 /** Deja constancia de la definición vigente. */
 export const fijar = (e, autor, fecha) => ({ ...e, fijada: { fecha, autor, conDatos: e.fuentes.length > 0, indicadores: structuredClone(e.indicadores), variables: structuredClone(e.variables), secciones: structuredClone(e.secciones ?? []), ...(e.repeticiones && { repeticiones: structuredClone(e.repeticiones) }) } });
-const resumenDe = (e, v) => v.resume && [v.resume, e.repeticiones?.find((r) => r.id === v.resume.grupo)?.preguntas.map((p) => [p.id, limpio(p.pregunta), sinIdiomas(p), p.minimo, p.maximo, p.noSabe, ...(saltosDe(p).length ? [saltosDe(p)] : [])])];
+const resumenDe = (e, v) => v.resume && [v.resume, e.repeticiones?.find((r) => r.id === v.resume.grupo)?.preguntas.map((p) => [p.id, limpio(p.pregunta), sinIdiomas(p), p.minimo, p.maximo, p.noSabe, ...(saltosDe(p).length ? [saltosDe(p)] : []), ...(bastaUna(p) ? ["alguna"] : [])])];
 const definicionDe = (i) => JSON.stringify([tipoDe(i), ...(i.tipo === "porcentaje" ? [i.une, ...(i.une === "minimo" ? [i.cuantas] : []), i.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i.num, i.den]), i.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
 /** El indicador como se fijó, o null si se añadió después. */
 export const comoSeFijo = (e, i = elegido(e)) => e.fijada?.indicadores.find((x) => x.id === i.id) ?? null;

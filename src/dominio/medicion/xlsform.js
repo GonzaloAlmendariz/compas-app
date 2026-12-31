@@ -28,14 +28,14 @@ const noSabeX = (v, x) => codigosSinDato(v).map((y) => (v.clase === "multiple" ?
 const limitesX = (v) => (codigosSinDato(v).length ? `((. >= ${v.minimo} and . <= ${v.maximo}) or . = ${v.noSabe})` : `. >= ${v.minimo} and . <= ${v.maximo}`);
 /** Hay un dato que cuenta. */
 const tieneX = (e, id) => [`${S(id)} != ''`, ...codigosSinDato(variableDe(e, id)).map((y) => (variableDe(e, id).clase === "multiple" ? `not(selected(${S(id)}, '${y}'))` : `${S(id)} != ${variableDe(e, id).opciones ? `'${y}'` : y}`))].join(" and ");
-const cumpleX = (e, c, x = S(c.v)) => (variableDe(e, c.v).clase === "multiple" ? varias(x, c.vals, c.todas) : conOpciones(variableDe(e, c.v)) ? eligio(x, c.vals) : x === "." ? `. ${c.op} ${c.n}` : `(${tieneX(e, c.v)} and ${x} ${c.op} ${c.n})`);
+const cumpleX = (e, c, x = S(c.v)) => (c.o ? o(c.o.map((y) => cumpleX(e, y))) : variableDe(e, c.v).clase === "multiple" ? varias(x, c.vals, c.todas) : conOpciones(variableDe(e, c.v)) ? eligio(x, c.vals) : x === "." ? `. ${c.op} ${c.n}` : `(${tieneX(e, c.v)} and ${x} ${c.op} ${c.n})`);
 /** Casos en que la pregunta no correspondía, como expresiones. Lista vacía si siempre se hace. */
 function noCorresponde(e, id) {
   const v = variableDe(e, id), partes = condicionesDe(e, v).flatMap((c) => noCumple(e, c));
   if (esTotal(v)) { const t = v.suman.map((x) => noCorresponde(e, x)); return [...new Set([...partes, ...(t.every((x) => x.length) ? [`(${t.map(o).join(" and ")})`] : [])])]; } // solo si ninguno correspondía
   return [...new Set(v.clase === "calculada" && !esConteo(v) ? [...partes, ...noCorresponde(e, v.a), ...noCorresponde(e, v.b)] : partes)];
 }
-function noCumple(e, c) { return [`(${tieneX(e, c.v)} and not(${cumpleX(e, c)}))`, ...noCorresponde(e, c.v)]; }
+function noCumple(e, c) { return c.o ? [`(${c.o.map((x) => noCumpleX(e, x)).join(" and ")})`] : [`(${tieneX(e, c.v)} and not(${cumpleX(e, c)}))`, ...noCorresponde(e, c.v)]; }
 const noCumpleX = (e, c) => o(noCumple(e, c));
 const cuantosX = (a) => `(${a.map((x) => `if(${x}, 1, 0)`).join(" + ")})`;
 /** Cuántas condiciones se cumplen, o vacío si falta el dato de alguna. */
@@ -106,7 +106,7 @@ function filasRepetidas(e, r, usados, choices) {
 export const xlsform = (e, version) => hojasEnIdiomas(e, (x) => enUnIdioma(x, version));
 function enUnIdioma(e, version) {
   const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], ...["start", "end"].map((x) => [x, x, "", "", "", "", "", "", ""])], choices = [["list_name", "name", "label"]];
-  const abre = (x) => { const c = condicionesDe({}, { si: x.si, ademas: x.ademas }).map((y) => cumpleX(e, y)); return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1"); }, usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);
+  const abre = (x) => { const c = condicionesDe({}, { si: x.si, ademas: x.ademas, abren: x.abren }).map((y) => cumpleX(e, y)); return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1"); }, usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);
   usados.push(...e.variables.filter(laQuePide).map((v) => campoDe(e, v)));
   const repite = enUso(e), sumas = new Map(), sinSuma = new Map(); usados.push(...repite.flatMap((r) => [r.id, ...r.preguntas.map((p) => p.id)]));
   const reglas = restricciones(e), limite = (v, propia, mensaje) => { const r = reglas.get(v.id) ?? []; return [[propia, ...r.map((x) => x.expresion)].filter(Boolean).join(" and "), [mensaje, ...r.map((x) => x.mensaje)].filter(Boolean).join(" ")]; };

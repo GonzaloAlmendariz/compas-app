@@ -76,6 +76,12 @@ export function leerCondiciones(expresion, de) {
   return out.every(Boolean) ? out : null;
 }
 
+/** Lo que abre una pregunta: { cond, alguna }, con alguna en true si basta con una. null si no se entiende. */
+export function leerSaltos(t, de) {
+  const c = leerCondiciones(t, de); if (c) return { cond: c, alguna: false };
+  const o = partir(pelar(t), "or").map((x) => leerCondicion(x, de)); return o.length > 1 && o.every(Boolean) ? { cond: o, alguna: true } : null;
+}
+
 // ---------- Indicadores y conteos ----------
 /** Parte por un signo de un carácter, fuera de paréntesis y de comillas. */
 export function separar(t, signo) {
@@ -110,7 +116,7 @@ function juntas(t, de) {
   const c = leerCondiciones(t, de); if (c) return { une: "todas", cond: c };
   const m = /^(.*\))\s*>\s*(=?)\s*(\d+)$/s.exec(pelar(t)), s = m && sumandos(m[1], de, 1);
   if (s) return { une: "minimo", cuantas: Number(m[3]) + (m[2] ? 0 : 1), cond: s };
-  const o = partir(pelar(t), "or").map((x) => leerCondicion(x, de)); return o.length > 1 && o.every(Boolean) ? { une: "alguna", cond: o } : null;
+  const o = leerSaltos(t, de); return o?.alguna ? { une: "alguna", cond: o.cond } : null;
 }
 /** Un cálculo que da 1 o 0 en cada registro. "blancos" dice qué hace con lo que falta: "aparte" lo deja vacío, "cero" lo cuenta como que no cumple, "exacto" depende de cada condición y hay que compararlo. */
 function leerUnoOCero(t, de) {

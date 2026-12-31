@@ -35,7 +35,7 @@ const PAPEL = { suma: "Suma", no: "No suma", fuera: "Fuera de la base", revisar:
 const texto = (t) => `"${String(t).replace(/"/g, '""')}"`;
 
 const marca = (v, c, x) => { const t = v.opciones.filter((o) => c.vals.includes(o.valor)).map((o) => (v.clase === "multiple" ? `ISNUMBER(FIND(${texto(`; ${o.rotulo};`)},"; "&${x}&";"))` : `${x}=${texto(o.rotulo)}`)); return `${v.clase === "multiple" && c.todas ? "AND" : "OR"}(${t.join(",")})`; };
-const condicionX = (e, c, celda) => { const x = celda(c.v), v = variableDe(e, c.v); return `IF(${x}=${texto(NO_CORRESPONDE)},0,IF(${x}="",0.5,IF(${conOpciones(v) ? marca(v, c, x) : `${x}${c.op}${c.n}`},1,0)))`; };
+const condicionX = (e, c, celda) => { if (c.o) return `MAX(${c.o.map((y) => condicionX(e, y, celda)).join(",")})`; const x = celda(c.v), v = variableDe(e, c.v); return `IF(${x}=${texto(NO_CORRESPONDE)},0,IF(${x}="",0.5,IF(${conOpciones(v) ? marca(v, c, x) : `${x}${c.op}${c.n}`},1,0)))`; };
 /** Fórmulas de una fila de la base. celda(variable) da la dirección. Una condición vale 1, 0 o 0.5 si falta el dato: "y" es el mínimo y "o", el máximo. */
 function formulas(e, i, celda) {
   const cond = (c) => condicionX(e, c, celda);

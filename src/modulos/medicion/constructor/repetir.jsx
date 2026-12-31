@@ -36,7 +36,7 @@ function Pregunta({ e, r, p, usada, acciones: a }) {
         <label className="casilla"><input type="checkbox" checked={Boolean(p.decimales)} onChange={(x) => poner({ decimales: x.target.checked || undefined })} /><span>Admite decimales</span></label>
         <CodigoNoSabe v={p} alCambiar={(noSabe) => poner({ noSabe })} /></>}
     <SinDato v={p} usada={(x) => [...resumenesDe(e, r.id).flatMap((s) => s.resume.si ?? []), ...r.preguntas.flatMap(saltosDe)].some((c) => c.v === p.id && c.vals?.includes(x))} alMarcar={(x, si) => poner({ opciones: p.opciones.map(({ sinDato: _, ...o }) => ({ ...o, ...((o.valor === x ? si : _) && { sinDato: true }) })) })} />
-    {r.preguntas.indexOf(p) > 0 && <p className="frase">Se pregunta <Condiciones e={interior(r)} de={p} saltos={r.preguntas.slice(0, r.preguntas.indexOf(p))} rotulo="Condición de la pregunta" alCambiar={({ si, ademas }) => poner({ si, ademas })} /></p>}
+    {r.preguntas.indexOf(p) > 0 && <p className="frase">Se pregunta <Condiciones e={interior(r)} de={p} saltos={r.preguntas.slice(0, r.preguntas.indexOf(p))} rotulo="Condición de la pregunta" alCambiar={({ si, ademas, abren }) => poner({ si, ademas, abren })} /></p>}
     {!usada && <p className="apagado">Ningún resumen en uso la necesita: no entra al formulario.</p>}</li>;
 }
 

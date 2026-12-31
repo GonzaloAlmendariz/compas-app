@@ -16985,6 +16985,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   var corresponde = (e3, r2, v) => todas(condicionesDe(e3, v).map((c) => cumple(e3, r2, c)));
   var comparar = (op2, x2, n2) => op2 === ">=" ? x2 >= n2 : op2 === "<=" ? x2 <= n2 : x2 === n2;
   function cumple(e3, r2, c) {
+    if (c.o) return alguna(c.o.map((x3) => cumple(e3, r2, x3)));
     const d = valorDe(e3, r2, c.v), v = variableDe(e3, c.v);
     if (d.estado === "no") return false;
     if (d.estado === "dato") return compara(v, c, d.x);
@@ -17200,14 +17201,16 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   var conOpciones = (v) => v?.clase === "opciones" || v?.clase === "multiple";
   var seccionDe = (e3, v) => v.seccion && e3.secciones?.find((s) => s.id === v.seccion) || null;
   var nombreSeccion = (s) => limpio(s.nombre) || "Sección sin nombre";
-  var completa = (c) => Boolean(c?.vals ? c.vals.length : typeof c?.n === "number");
+  var completa = (c) => Boolean(c?.o ? c.o.every(completa) : c?.vals ? c.vals.length : typeof c?.n === "number");
   var saltosDe = (x2) => [x2?.si, ...x2?.ademas ?? []].filter(Boolean);
-  var conSaltos = (x2, lista2) => {
-    const { ademas, ...y } = x2;
-    return { ...y, si: lista2[0] ?? null, ...lista2.length > 1 && { ademas: lista2.slice(1) } };
+  var conSaltos = (x2, lista2, basta = bastaUna(x2)) => {
+    const { ademas, abren, ...y } = x2;
+    return { ...y, si: lista2[0] ?? null, ...lista2.length > 1 && { ademas: lista2.slice(1), ...basta && { abren: "alguna" } } };
   };
+  var bastaUna = (x2) => x2?.abren === "alguna" && saltosDe(x2).length > 1;
+  var exigidas = (x2) => bastaUna(x2) ? [{ o: saltosDe(x2) }] : saltosDe(x2);
   var vecesDe = (e3, v) => v.resume && variableDe(e3, e3.repeticiones?.find((r2) => r2.id === v.resume.grupo)?.veces) || null;
-  var todosLosSaltos = (e3, v) => [...saltosDe(seccionDe(e3, v)), ...saltosDe(v), ...vecesDe(e3, v) ? todosLosSaltos(e3, vecesDe(e3, v)) : []];
+  var todosLosSaltos = (e3, v) => [...exigidas(seccionDe(e3, v)), ...exigidas(v), ...vecesDe(e3, v) ? todosLosSaltos(e3, vecesDe(e3, v)) : []];
   var condicionesDe = (e3, v) => todosLosSaltos(e3, v).filter(completa);
   var dependeDe = (e3, v) => vecesDe(e3, v) ? [vecesDe(e3, v).id] : origenesDe(v);
   var esNumero = (v) => v?.clase === "entero" || v?.clase === "calculada";
@@ -17233,7 +17236,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const out = new Set(variablesDe(i2));
     for (const id of out) {
       const v = variableDe(e3, id);
-      for (const x2 of !v ? [] : [...origenesDe(v), ...todosLosSaltos(e3, v).map((c) => c.v)]) out.add(x2);
+      for (const x2 of !v ? [] : [...origenesDe(v), ...todosLosSaltos(e3, v).flatMap((c) => (c.o ?? [c]).map((x3) => x3.v))]) out.add(x2);
     }
     return out;
   }
@@ -17408,7 +17411,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     return { valor: nuevo, variable: { ...v, opciones: v.opciones.map((o2) => o2.valor === valor2 ? { ...o2, valor: nuevo, rotulo: rotulo2 } : o2) } };
   }
   var fijar = (e3, autor, fecha2) => ({ ...e3, fijada: { fecha: fecha2, autor, conDatos: e3.fuentes.length > 0, indicadores: structuredClone(e3.indicadores), variables: structuredClone(e3.variables), secciones: structuredClone(e3.secciones ?? []), ...e3.repeticiones && { repeticiones: structuredClone(e3.repeticiones) } } });
-  var resumenDe = (e3, v) => v.resume && [v.resume, e3.repeticiones?.find((r2) => r2.id === v.resume.grupo)?.preguntas.map((p2) => [p2.id, limpio(p2.pregunta), sinIdiomas(p2), p2.minimo, p2.maximo, p2.noSabe, ...saltosDe(p2).length ? [saltosDe(p2)] : []])];
+  var resumenDe = (e3, v) => v.resume && [v.resume, e3.repeticiones?.find((r2) => r2.id === v.resume.grupo)?.preguntas.map((p2) => [p2.id, limpio(p2.pregunta), sinIdiomas(p2), p2.minimo, p2.maximo, p2.noSabe, ...saltosDe(p2).length ? [saltosDe(p2)] : [], ...bastaUna(p2) ? ["alguna"] : []])];
   var definicionDe = (i2) => JSON.stringify([tipoDe(i2), ...i2.tipo === "porcentaje" ? [i2.une, ...i2.une === "minimo" ? [i2.cuantas] : [], i2.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i2.num, i2.den], i2.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
   var comoSeFijo = (e3, i2 = elegido(e3)) => e3.fijada?.indicadores.find((x2) => x2.id === i2.id) ?? null;
   var sinIdiomas = (v) => v.opciones?.map(({ idiomas: _, ...o2 }) => o2);
@@ -23291,6 +23294,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return `${v.clase === "multiple" && c.todas ? "AND" : "OR"}(${t.join(",")})`;
   };
   var condicionX = (e3, c, celda) => {
+    if (c.o) return `MAX(${c.o.map((y) => condicionX(e3, y, celda)).join(",")})`;
     const x2 = celda(c.v), v = variableDe(e3, c.v);
     return `IF(${x2}=${texto3(NO_CORRESPONDE)},0,IF(${x2}="",0.5,IF(${conOpciones(v) ? marca(v, c, x2) : `${x2}${c.op}${c.n}`},1,0)))`;
   };
@@ -24197,7 +24201,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var noSabeX = (v, x2) => codigosSinDato(v).map((y) => v.clase === "multiple" ? `selected(${x2}, '${y}')` : v.clase === "opciones" ? `${x2} = '${y}'` : `${x2} = ${y}`);
   var limitesX = (v) => codigosSinDato(v).length ? `((. >= ${v.minimo} and . <= ${v.maximo}) or . = ${v.noSabe})` : `. >= ${v.minimo} and . <= ${v.maximo}`;
   var tieneX = (e3, id) => [`${S(id)} != ''`, ...codigosSinDato(variableDe(e3, id)).map((y) => variableDe(e3, id).clase === "multiple" ? `not(selected(${S(id)}, '${y}'))` : `${S(id)} != ${variableDe(e3, id).opciones ? `'${y}'` : y}`)].join(" and ");
-  var cumpleX = (e3, c, x2 = S(c.v)) => variableDe(e3, c.v).clase === "multiple" ? varias(x2, c.vals, c.todas) : conOpciones(variableDe(e3, c.v)) ? eligio(x2, c.vals) : x2 === "." ? `. ${c.op} ${c.n}` : `(${tieneX(e3, c.v)} and ${x2} ${c.op} ${c.n})`;
+  var cumpleX = (e3, c, x2 = S(c.v)) => c.o ? o(c.o.map((y) => cumpleX(e3, y))) : variableDe(e3, c.v).clase === "multiple" ? varias(x2, c.vals, c.todas) : conOpciones(variableDe(e3, c.v)) ? eligio(x2, c.vals) : x2 === "." ? `. ${c.op} ${c.n}` : `(${tieneX(e3, c.v)} and ${x2} ${c.op} ${c.n})`;
   function noCorresponde(e3, id) {
     const v = variableDe(e3, id), partes4 = condicionesDe(e3, v).flatMap((c) => noCumple(e3, c));
     if (esTotal(v)) {
@@ -24207,7 +24211,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return [...new Set(v.clase === "calculada" && !esConteo(v) ? [...partes4, ...noCorresponde(e3, v.a), ...noCorresponde(e3, v.b)] : partes4)];
   }
   function noCumple(e3, c) {
-    return [`(${tieneX(e3, c.v)} and not(${cumpleX(e3, c)}))`, ...noCorresponde(e3, c.v)];
+    return c.o ? [`(${c.o.map((x2) => noCumpleX(e3, x2)).join(" and ")})`] : [`(${tieneX(e3, c.v)} and not(${cumpleX(e3, c)}))`, ...noCorresponde(e3, c.v)];
   }
   var noCumpleX = (e3, c) => o(noCumple(e3, c));
   var cuantosX = (a) => `(${a.map((x2) => `if(${x2}, 1, 0)`).join(" + ")})`;
@@ -24280,7 +24284,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   function enUnIdioma(e3, version) {
     const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], ...["start", "end"].map((x2) => [x2, x2, "", "", "", "", "", "", ""])], choices = [["list_name", "name", "label"]];
     const abre = (x2) => {
-      const c = condicionesDe({}, { si: x2.si, ademas: x2.ademas }).map((y) => cumpleX(e3, y));
+      const c = condicionesDe({}, { si: x2.si, ademas: x2.ademas, abren: x2.abren }).map((y) => cumpleX(e3, y));
       return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1");
     }, usados2 = [...e3.variables, ...e3.indicadores].flatMap((x2) => [x2.id, `${x2.id}_base`]);
     usados2.push(...e3.variables.filter(laQuePide).map((v) => campoDe(e3, v)));
@@ -26660,15 +26664,15 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         ...e3.indicadores.map((i2) => [i2.id, i2.nombre, TIPOS.find((t) => t.id === tipoDe(i2)).nombre, i2.une === "minimo" ? `Al menos ${i2.cuantas}` : UNION[i2.une], i2.num ?? "", i2.den ?? "", i2.origen, i2.meta ?? "", SENTIDO[i2.sentido ?? "sube"]])
       ] },
       { nombre: "condiciones", anchos: [18, 22, 24, 50], filas: [["Columna", "Uso", "Variable", "Respuestas"], ...e3.indicadores.flatMap((i2) => ["cond", "base"].flatMap((k) => i2[k].map((c) => [i2.id, LUGAR3[k], c.v, pide(e3, c)]))), ...e3.variables.filter(esConteo).flatMap((v) => v.cuentan.map((c) => [v.id, CONTEO, c.v, pide(e3, c)])), ...e3.variables.filter((v) => v.resume?.que === "cumplen").flatMap((v) => v.resume.si.map((c) => [v.id, RESUMEN, c.v, pide(interior(repeticionDe(e3, v.resume.grupo)), c)]))] },
-      { nombre: "variables", anchos: [22, 14, 10, 26, 50, 50, 10, 10, 14, 18, 10, 10, 24, 30, 36, 18, 12, 20], filas: [
-        ["Variable", "Tipo", "Cruce", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Unidad", "Tramos desde", "Prefijo", "Cifras", "Se pregunta según", "Con respuesta", "Cálculo", "Sección", "Decimales", "Código si no sabe"],
-        ...e3.variables.map((v) => [v.id, esConteo(v) ? CONTEO : esTotal(v) ? CLASE.total : v.resume ? RESUMEN : CLASE[v.clase], v.cruce ? "Sí" : "", v.nombre ?? "", v.pregunta, v.ayuda, v.minimo ?? "", v.maximo ?? "", v.unidad ?? "", v.tramos?.join(", ") ?? "", v.prefijo ?? "", v.cifras ?? "", ...segunDe(e3, v), esTotal(v) ? v.suman.join(" + ") : v.clase === "calculada" && !esConteo(v) ? `${v.a} ${SIGNO[v.op]} ${v.b}` : v.resume ? v.resume.que === "suma" ? `Suma de ${v.resume.de ?? ""}` : `Cuántos de ${v.resume.grupo}` : "", v.seccion ?? "", v.decimales ? "Sí" : "", v.noSabe ?? ""])
+      { nombre: "variables", anchos: [22, 14, 10, 26, 50, 50, 10, 10, 14, 18, 10, 10, 24, 30, 36, 18, 12, 20, 20], filas: [
+        ["Variable", "Tipo", "Cruce", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Unidad", "Tramos desde", "Prefijo", "Cifras", "Se pregunta según", "Con respuesta", "Cálculo", "Sección", "Decimales", "Código si no sabe", "Basta una condición"],
+        ...e3.variables.map((v) => [v.id, esConteo(v) ? CONTEO : esTotal(v) ? CLASE.total : v.resume ? RESUMEN : CLASE[v.clase], v.cruce ? "Sí" : "", v.nombre ?? "", v.pregunta, v.ayuda, v.minimo ?? "", v.maximo ?? "", v.unidad ?? "", v.tramos?.join(", ") ?? "", v.prefijo ?? "", v.cifras ?? "", ...segunDe(e3, v), esTotal(v) ? v.suman.join(" + ") : v.clase === "calculada" && !esConteo(v) ? `${v.a} ${SIGNO[v.op]} ${v.b}` : v.resume ? v.resume.que === "suma" ? `Suma de ${v.resume.de ?? ""}` : `Cuántos de ${v.resume.grupo}` : "", v.seccion ?? "", v.decimales ? "Sí" : "", v.noSabe ?? "", bastaUna(v) ? "Sí" : ""])
       ] },
       { nombre: "opciones", anchos: [22, 34, 24, 22, 18, 20, 20, 24], filas: [["Variable", "Opción", "Nombre en Kobo", "No se combina", "Pide especificar", "Según", "Aparece con", "Cuenta como sin dato"], ...[...e3.variables, ...repeticionesDe(e3).flatMap((r2) => r2.preguntas)].flatMap((v) => (v.opciones ?? []).map((o2) => [v.id, o2.rotulo, o2.valor, o2.sola ? "Sí" : "", o2.especifica ? "Sí" : "", v.segun ?? "", o2.de ?? "", o2.sinDato ? "Sí" : ""]))] },
-      { nombre: "secciones", anchos: [18, 44, 24, 30, 20], filas: [["Sección", "Nombre", "Se pregunta según", "Con respuesta", "En una pantalla"], ...(e3.secciones ?? []).map((s) => [s.id, s.nombre, ...segunDe(e3, s), s.pantalla ? "Sí" : ""])] },
-      ...repeticionesDe(e3).length ? [{ nombre: "repetidas", anchos: [22, 18, 18, 24, 22, 14, 26, 50, 50, 10, 10, 14, 12, 20, 24, 30], filas: [
-        ["Grupo", "En singular", "En plural", "Se repite según", "Variable", "Tipo", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Unidad", "Decimales", "Código si no sabe", "Se pregunta según", "Con respuesta"],
-        ...repeticionesDe(e3).flatMap((r2) => r2.preguntas.map((p2) => [r2.id, r2.uno, r2.varios, r2.veces, p2.id, CLASE[p2.clase], p2.nombre, p2.pregunta, p2.ayuda, p2.minimo ?? "", p2.maximo ?? "", p2.unidad ?? "", p2.decimales ? "Sí" : "", p2.noSabe ?? "", ...segunDe(interior(r2), p2)]))
+      { nombre: "secciones", anchos: [18, 44, 24, 30, 20, 20], filas: [["Sección", "Nombre", "Se pregunta según", "Con respuesta", "En una pantalla", "Basta una condición"], ...(e3.secciones ?? []).map((s) => [s.id, s.nombre, ...segunDe(e3, s), s.pantalla ? "Sí" : "", bastaUna(s) ? "Sí" : ""])] },
+      ...repeticionesDe(e3).length ? [{ nombre: "repetidas", anchos: [22, 18, 18, 24, 22, 14, 26, 50, 50, 10, 10, 14, 12, 20, 24, 30, 20], filas: [
+        ["Grupo", "En singular", "En plural", "Se repite según", "Variable", "Tipo", "Nombre", "Pregunta", "Ayuda", "Mínimo", "Máximo", "Unidad", "Decimales", "Código si no sabe", "Se pregunta según", "Con respuesta", "Basta una condición"],
+        ...repeticionesDe(e3).flatMap((r2) => r2.preguntas.map((p2) => [r2.id, r2.uno, r2.varios, r2.veces, p2.id, CLASE[p2.clase], p2.nombre, p2.pregunta, p2.ayuda, p2.minimo ?? "", p2.maximo ?? "", p2.unidad ?? "", p2.decimales ? "Sí" : "", p2.noSabe ?? "", ...segunDe(interior(r2), p2), bastaUna(p2) ? "Sí" : ""]))
       ] }] : [],
       { nombre: "coherencia", anchos: [24, 20, 24, 24, 24, 60], filas: [["Variable", "Respuesta", "Debe ser", "Otra variable", "Otra respuesta", "Mensaje"], ...reglasDe(e3).filter((r2) => !faltaEnRegla(e3, r2)).map((r2) => r2.tipo === "comparar" ? [r2.a, "", COMPARA[r2.op], r2.b, "", r2.mensaje] : [r2.si.v, pide(e3, r2.si), "", r2.debe.v, pide(e3, r2.debe), r2.mensaje])] },
       { nombre: "control", anchos: [20, 18, 12, 60, 50, 12], filas: [["Dato", "Tipo", "Lugar", "Pregunta", "Ayuda", "Obligatorio"], ...controlesDe(e3).map((c) => [c.id, CONTROLES[c.clase].nombre, c.al === "final" ? "Final" : "Inicio", c.pregunta, c.ayuda, c.obligatorio ? "Sí" : ""])] },
@@ -26724,6 +26728,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       if (!m) throw new Error(`La condición sobre "${v}" necesita un signo y un número, como ">= 3"`);
       return { v, op: m[1] ?? "=", n: numero(m[2]) };
     };
+    const basta = (f) => Boolean(afirma(f["basta una condicion"]));
     const varias2 = (segun, texto4, donde) => {
       const r2 = limpio(texto4).split(/\s*\|\s*/);
       return segun.split(/\s*\|\s*/).filter(Boolean).map((v, k) => condicion2(existe(v, donde), r2[k] ?? ""));
@@ -26733,11 +26738,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       if (!segun) continue;
       const r2 = repeticiones.find((x2) => x2.id === limpio(f.grupo)), k = r2.preguntas.findIndex((p2) => p2.id === limpio(f.variable)), l = segun.split(/\s*\|\s*/).filter(Boolean), t = limpio(f["con respuesta"]).split(/\s*\|\s*/);
       for (const v of l) if (!r2.preguntas.slice(0, k).some((p2) => p2.id === v)) throw new Error(`En la hoja "repetidas", "${r2.preguntas[k].id}" depende de "${v}", que no está antes en su grupo`);
-      r2.preguntas[k] = conSaltos(r2.preguntas[k], l.map((v, j) => condicion2(v, t[j] ?? "")));
+      r2.preguntas[k] = conSaltos(r2.preguntas[k], l.map((v, j) => condicion2(v, t[j] ?? "")), basta(f));
     }
     const hojaS = de2("secciones"), secciones = (hojaS ? filas2(hojaS) : []).map((s) => {
       const id = limpio(s.seccion), segun = limpio(s["se pregunta segun"]);
-      return conSaltos({ id, nombre: limpio(s.nombre), ...afirma(s["en una pantalla"]) && { pantalla: true } }, varias2(segun, s["con respuesta"], `La condición de la sección "${id}"`));
+      return conSaltos({ id, nombre: limpio(s.nombre), ...afirma(s["en una pantalla"]) && { pantalla: true } }, varias2(segun, s["con respuesta"], `La condición de la sección "${id}"`), basta(s));
     });
     const enSeccion = (s, id) => {
       if (!secciones.some((x2) => x2.id === s)) throw new Error(`La variable "${id}" nombra la sección "${s}", que no está en la hoja "secciones"`);
@@ -26746,7 +26751,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const variables = filasV.map((f) => {
       const id = limpio(f.variable), clase = buscar2(CLASE, f.tipo), segun = limpio(f["se pregunta segun"]);
       if (!clase) throw new Error(`La variable "${id}" tiene un tipo que no se reconoce. Puede ser ${Object.values(CLASE).join(", ")}`);
-      const comun = { id, ...clase === "codigo" && { uso: "identificacion" }, clase, nombre: limpio(f.nombre), pregunta: limpio(f.pregunta), ayuda: limpio(f.ayuda), ...afirma(f.cruce) && { cruce: true }, ...segun && conSaltos({}, varias2(segun, f["con respuesta"], `La condición de "${id}"`)), ...limpio(f.seccion) && { seccion: enSeccion(limpio(f.seccion), id) } };
+      const comun = { id, ...clase === "codigo" && { uso: "identificacion" }, clase, nombre: limpio(f.nombre), pregunta: limpio(f.pregunta), ayuda: limpio(f.ayuda), ...afirma(f.cruce) && { cruce: true }, ...segun && conSaltos({}, varias2(segun, f["con respuesta"], `La condición de "${id}"`), basta(f)), ...limpio(f.seccion) && { seccion: enSeccion(limpio(f.seccion), id) } };
       if (clase === "codigo") return { ...comun, prefijo: limpio(f.prefijo).toUpperCase(), cifras: numero(f.cifras) ?? 0 };
       if (conOpciones({ clase })) return { ...comun, ...listas[id] && { segun: existe(listas[id], 'La hoja "opciones"') }, opciones: opciones2[id] ?? [] };
       const res = clase === "resumen" && /^(suma|cuantos) de (\S+)$/.exec(clave(f.calculo)), grupo = res && repeticiones.find((r2) => res[1] === "suma" ? r2.preguntas.some((p2) => p2.id === res[2]) : r2.id === res[2]);
@@ -27211,7 +27216,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     ] }, o2.id)) });
   }
   function Condiciones({ e: e3, de: de2, saltos, alCambiar, rotulo: rotulo2 }) {
-    const lista2 = saltosDe(de2), poner4 = (k, c) => alCambiar(conSaltos(de2, c ? lista2.toSpliced(k, 1, c) : lista2.toSpliced(k, 1)));
+    const lista2 = saltosDe(de2), une = bastaUna(de2) ? "alguna" : "todas", poner4 = (k, c) => alCambiar(conSaltos(de2, c ? lista2.toSpliced(k, 1, c) : lista2.toSpliced(k, 1)));
     const elegir = (k, c, texto4, clase) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Ranura, { rotulo: k ? `${rotulo2}, ${k + 1}` : rotulo2, texto: c ? `si ${nombreVariable(variableDe(e3, c.v))}` : texto4, vacio: "Añadir condición", clase, children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Menu, { rotulo: rotulo2, valor: c?.v ?? "", opciones: [...c || !k ? [{ id: "", nombre: lista2.length > 1 ? "Quitar esta condición" : "Siempre" }] : [], ...saltos.map((x2) => ({ id: x2.id, nombre: `Según ${nombreVariable(x2)}`, detalle: x2.nombre ? x2.pregunta : "" }))], alElegir: (id) => {
       if (id !== (c?.v ?? "")) poner4(k, id ? saltoNuevo(variableDe(e3, id)) : null);
       cerrar();
@@ -27219,7 +27224,14 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     if (!lista2.length) return elegir(0, null, "siempre");
     return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
       lista2.map((c, k) => /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { children: [
-        k > 0 && " y ",
+        k > 1 ? une === "alguna" ? " o " : " y " : k === 1 && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
+          " ",
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Ranura, { rotulo: `${rotulo2}, unión`, texto: une === "alguna" ? "o" : "y", clase: "ranura--union", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Menu, { rotulo: "Unión de condiciones", valor: une, opciones: [{ id: "todas", nombre: "y", detalle: "Se cumplen todas" }, { id: "alguna", nombre: "o", detalle: "Se cumple al menos una" }], alElegir: (x2) => {
+            alCambiar(conSaltos(de2, lista2, x2 === "alguna"));
+            cerrar();
+          } }) }),
+          " "
+        ] }),
         elegir(k, c),
         " es ",
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(RanuraRespuesta, { e: e3, c, rotulo: `Respuesta de ${nombreVariable(variableDe(e3, c.v))}`, alCambiar: (x2) => poner4(k, x2) })
@@ -27395,7 +27407,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(SinDato, { v: p2, usada: (x2) => [...resumenesDe(e3, r2.id).flatMap((s) => s.resume.si ?? []), ...r2.preguntas.flatMap(saltosDe)].some((c) => c.v === p2.id && c.vals?.includes(x2)), alMarcar: (x2, si) => poner4({ opciones: p2.opciones.map(({ sinDato: _, ...o2 }) => ({ ...o2, ...(o2.valor === x2 ? si : _) && { sinDato: true } })) }) }),
       r2.preguntas.indexOf(p2) > 0 && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "frase", children: [
         "Se pregunta ",
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Condiciones, { e: interior(r2), de: p2, saltos: r2.preguntas.slice(0, r2.preguntas.indexOf(p2)), rotulo: "Condición de la pregunta", alCambiar: ({ si, ademas }) => poner4({ si, ademas }) })
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Condiciones, { e: interior(r2), de: p2, saltos: r2.preguntas.slice(0, r2.preguntas.indexOf(p2)), rotulo: "Condición de la pregunta", alCambiar: ({ si, ademas, abren }) => poner4({ si, ademas, abren }) })
       ] }),
       !usada && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "apagado", children: "Ningún resumen en uso la necesita: no entra al formulario." })
     ] });
@@ -27743,7 +27755,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         v.clase === "entero" && !v.resume && !v.decimales && !e3.repeticiones?.some((r2) => r2.veces === v.id) && /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("p", { children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Boton, { tipo: "enlace", icono: Repeat2, onClick: () => a.repetir(v.id), children: "Preguntar por cada uno" }) }),
         !v.resume && /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("p", { className: "frase", children: [
           "Se pregunta ",
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Condiciones, { e: e3, de: v, saltos, rotulo: "Condición de la pregunta", alCambiar: ({ si, ademas }) => a.variable(v.id, { si, ademas }, `si:${v.id}`) })
+          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Condiciones, { e: e3, de: v, saltos, rotulo: "Condición de la pregunta", alCambiar: ({ si, ademas, abren }) => a.variable(v.id, { si, ademas, abren }, `si:${v.id}`) })
         ] }),
         v.clase !== "multiple" && /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("label", { className: "casilla", children: [
           /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("input", { type: "checkbox", checked: Boolean(v.cruce), onChange: (x2) => poner4({ cruce: x2.target.checked }) }),
@@ -27829,9 +27841,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const preguntas = enFormulario(e3).filter((v) => v.clase !== "calculada" && !v.resume), repite = enUso(e3), partes4 = bloques(e3, preguntas), numero3 = new Map(partes4.flatMap((b) => b.variables).map((v, k) => [v.id, k + 1]));
     const cuando = (x2) => {
       const c = saltosDe(x2).filter((y) => respuesta(e3, y)).map((y) => `${numero3.has(y.v) ? `la respuesta ${numero3.get(y.v)}` : `"${limpio(variableDe(e3, y.v).nombre)}"`} es ${respuesta(e3, y, conOpciones(variableDe(e3, y.v)))}`);
-      return c.length ? `Solo si ${enLista(c)}` : "";
+      return c.length ? `Solo si ${enLista(c, bastaUna(x2) ? "o" : "y")}` : "";
     };
-    const repetidas = (v) => repite.filter((r2) => r2.veces === v.id).map((r2) => ({ uno: limpio(r2.uno), columnas: r2.preguntas.map((p2) => ({ texto: limpio(p2.pregunta), opciones: p2.opciones?.map((o2) => limpio(o2.rotulo)), ...saltosDe(p2).length && { cuando: `Solo si ${enLista(saltosDe(p2).map((c) => `"${nombreVariable(variableDe(interior(r2), c.v))}" es ${respuesta(interior(r2), c)}`))}` }, cifras: p2.opciones ? 0 : String(Math.trunc(Math.max(p2.maximo, p2.noSabe ?? 0))).length, ...p2.clase === "entero" && codigosSinDato(p2).length && { nota: `${p2.noSabe} si no se sabe` } })) }));
+    const repetidas = (v) => repite.filter((r2) => r2.veces === v.id).map((r2) => ({ uno: limpio(r2.uno), columnas: r2.preguntas.map((p2) => ({ texto: limpio(p2.pregunta), opciones: p2.opciones?.map((o2) => limpio(o2.rotulo)), ...saltosDe(p2).length && { cuando: `Solo si ${enLista(saltosDe(p2).map((c) => `"${nombreVariable(variableDe(interior(r2), c.v))}" es ${respuesta(interior(r2), c)}`), bastaUna(p2) ? "o" : "y")}` }, cifras: p2.opciones ? 0 : String(Math.trunc(Math.max(p2.maximo, p2.noSabe ?? 0))).length, ...p2.clase === "entero" && codigosSinDato(p2).length && { nota: `${p2.noSabe} si no se sabe` } })) }));
     return {
       titulo: limpio(e3.nombre),
       bloques: partes4.map((b) => ({ seccion: b.seccion ? nombreSeccion(b.seccion) : "", cuando: b.seccion ? cuando(b.seccion) : "", preguntas: b.variables.map((v) => ({
@@ -28071,6 +28083,12 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const out = [...grupos.values()].map((g) => leerCondicion(g.map((x2) => `(${x2})`).join(" and "), de2));
     return out.every(Boolean) ? out : null;
   }
+  function leerSaltos(t, de2) {
+    const c = leerCondiciones(t, de2);
+    if (c) return { cond: c, alguna: false };
+    const o2 = partir(pelar(t), "or").map((x2) => leerCondicion(x2, de2));
+    return o2.length > 1 && o2.every(Boolean) ? { cond: o2, alguna: true } : null;
+  }
   function separar(t, signo9) {
     const out = [];
     let n2 = 0, comilla = "", desde = 0;
@@ -28122,8 +28140,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     if (c) return { une: "todas", cond: c };
     const m = /^(.*\))\s*>\s*(=?)\s*(\d+)$/s.exec(pelar(t)), s = m && sumandos(m[1], de2, 1);
     if (s) return { une: "minimo", cuantas: Number(m[3]) + (m[2] ? 0 : 1), cond: s };
-    const o2 = partir(pelar(t), "or").map((x2) => leerCondicion(x2, de2));
-    return o2.length > 1 && o2.every(Boolean) ? { une: "alguna", cond: o2 } : null;
+    const o2 = leerSaltos(t, de2);
+    return o2?.alguna ? { une: "alguna", cond: o2.cond } : null;
   }
   function leerUnoOCero(t, de2) {
     const p2 = partesDeSi(t);
@@ -28328,11 +28346,16 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       const m = RESPONDIO.exec(pelar(t)), v = m && de3(m[1] ?? m[2]);
       return !v ? null : v.opciones ? [{ v: v.id, vals: v.opciones.filter((o2) => !o2.sinDato).map((o2) => o2.valor) }] : v.clase === "entero" ? [{ v: v.id, op: ">=", n: v.minimo }] : null;
     };
+    const abiertas = (t, de3 = (n2) => porNombre.get(n2)) => {
+      const c = respondio(t, de3);
+      return c ? { cond: c, alguna: false } : leerSaltos(t, de3);
+    };
     const condicion2 = (t, avisos, que) => {
-      if (!t) return [];
-      const c = respondio(t) ?? leerCondiciones(t, (n2) => porNombre.get(n2));
+      const NADA2 = { cond: [], alguna: false };
+      if (!t) return NADA2;
+      const c = abiertas(t);
       if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`);
-      return c ?? [];
+      return c ?? NADA2;
     };
     const marcas = new Set(tabla3(encuesta).flatMap((f) => [...(f.calculation ?? "").matchAll(new RegExp(`sum\\(\\s*${V}\\s*\\)\\s*=\\s*0`, "g"))].map((m) => m[1])));
     const leerRepetida = (f, clase, lista2, r2) => {
@@ -28352,7 +28375,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         sumables.set(f.name, { r: r2, si: si.map((x2, k) => ({ id: `l${sumables.size}_${k}`, ...x2 })) });
         return true;
       }
-      const abre = f.relevant ? respondio(f.relevant, deAdentro) ?? leerCondiciones(f.relevant, deAdentro) : [];
+      const abre = f.relevant ? abiertas(f.relevant, deAdentro) : { cond: [] };
       if (!abre || !["select_one", "integer", "decimal"].includes(clase)) return false;
       const id = nombrar(f.name, usados2), comun = conIdiomas({ id, nombre: "", pregunta: enPrincipal(f, "label", idioma), ayuda: enPrincipal(f, "hint", idioma) }, f, { pregunta: "label", ayuda: "hint" });
       if (clase === "select_one" && !(listas[lista2]?.length > 1)) return false;
@@ -28362,7 +28385,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         if (n2 !== null && (n2 < p2.minimo || n2 > p2.maximo)) p2.noSabe = n2;
         avisoDeLimites(f, p2);
       }
-      if (abre.length) Object.assign(p2, conSaltos({}, abre));
+      if (abre.cond.length) Object.assign(p2, conSaltos({}, abre.cond, abre.alguna));
       usados2.push(id);
       r2.preguntas.push(p2);
       sumables.set(f.name, { r: r2, p: p2, ...p2.clase === "entero" && { de: id, maximo: p2.maximo, decimales: p2.decimales } });
@@ -28407,8 +28430,13 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           pila.push({ repite: true, nombre });
           continue;
         }
-        const propias = condicion2(f.relevant, avisos2, "de su sección");
-        const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, .../\b(field|table)-list\b/.test(f.appearance ?? "") && { pantalla: true } }, f, { nombre: "label" }), [...saltosDe(arriba?.seccion), ...propias]);
+        let propias = condicion2(f.relevant, avisos2, "de su sección");
+        const deArriba = saltosDe(arriba?.seccion);
+        if (deArriba.length && propias.cond.length && (propias.alguna || bastaUna(arriba.seccion))) {
+          avisos2.push(`No se pudo unir la condición de su sección con la de "${arriba.seccion.nombre}": ${f.relevant}`);
+          propias = { cond: [] };
+        }
+        const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, .../\b(field|table)-list\b/.test(f.appearance ?? "") && { pantalla: true } }, f, { nombre: "label" }), [...deArriba, ...propias.cond], propias.alguna || bastaUna(arriba?.seccion));
         secciones.push(seccion);
         pila.push({ seccion, avisos: avisos2 });
         continue;
@@ -28528,7 +28556,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       }
       if (v.clase === "entero") avisoDeLimites(f, v);
       if (v.opciones?.some((o2) => o2.sola)) leerAviso(f, "sola", (l) => ({ respuesta: enLista(v.opciones.filter((o2) => o2.sola).map((o2) => `"${o2.idiomas?.[l]?.rotulo?.texto || o2.rotulo}"`)) }));
-      if (v.clase !== "calculada") v = conSaltos(v, condicion2(f.relevant, avisos, "de la pregunta"));
+      if (v.clase !== "calculada") {
+        const c = condicion2(f.relevant, avisos, "de la pregunta");
+        v = conSaltos(v, c.cond, c.alguna);
+      }
       usados2.push(id);
       porNombre.set(f.name, v);
       if (id !== f.name.toLowerCase()) avisos.push(`En la base se llama "${id}"`);
@@ -28572,7 +28603,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const vale = (s) => {
       const v = e3.variables.find((x2) => x2.id === s.v);
       return !v || (s.vals ? s.vals.every((y) => v.opciones?.some((o2) => o2.valor === y)) : !v.opciones) ? s : null;
-    }, valen = (x2) => conSaltos(x2, saltosDe(x2).map(vale).filter(Boolean));
+    }, valen = (x2) => {
+      const l = saltosDe(x2).map(vale);
+      return conSaltos(x2, bastaUna(x2) && l.includes(null) ? [] : l.filter(Boolean));
+    };
     const secciones = leido2.secciones.filter((s) => nuevas.some((v) => v.seccion === s.id)).map((s) => {
       cual[s.id] = idDesde(s.id, usadas);
       usadas.push(cual[s.id]);
@@ -29263,7 +29297,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       ] })
     ] });
   }
-  var soloSi = (e3, v) => `Solo si ${enLista(saltosDe(v).map((c) => `${nombreVariable(variableDe(e3, c.v))} es ${respuesta(e3, c) || "(falta la respuesta)"}`))}`;
+  var soloSi = (e3, v) => `Solo si ${enLista(saltosDe(v).map((c) => `${nombreVariable(variableDe(e3, c.v))} es ${respuesta(e3, c) || "(falta la respuesta)"}`), bastaUna(v) ? "o" : "y")}`;
   function Seccion({ e: e3, s, otras, acciones: a, arrastre, plegado, children }) {
     const n2 = nombreSeccion(s), { cerradas, cerrar } = plegado, cerrada = cerradas.includes(s.id), preguntas = e3.variables.filter((v) => v.seccion === s.id).length;
     return /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("li", { className: cx("seccion", claseArrastre(arrastre.donde, `s:${s.id}`)), "data-fila": `s:${s.id}`, children: [
@@ -29283,7 +29317,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       cerrada ? /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("p", { className: "apagado", children: contar(preguntas, "pregunta", "preguntas") }) : /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(import_jsx_runtime35.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("p", { className: "frase", children: [
           "Se abre ",
-          /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(Condiciones, { e: e3, de: s, saltos: saltosDeSeccion(e3, s.id), rotulo: `Condición de la sección ${n2}`, alCambiar: ({ si, ademas }) => a.seccion(s.id, { si, ademas }) })
+          /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(Condiciones, { e: e3, de: s, saltos: saltosDeSeccion(e3, s.id), rotulo: `Condición de la sección ${n2}`, alCambiar: ({ si, ademas, abren }) => a.seccion(s.id, { si, ademas, abren }) })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("label", { className: "casilla", children: [
           /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("input", { type: "checkbox", checked: enUnaPantalla(e3, s), disabled: seRepiteEn(e3, s), title: seRepiteEn(e3, s) ? "La sección tiene preguntas que se repiten" : void 0, onChange: (x2) => a.seccion(s.id, { pantalla: x2.target.checked || void 0 }) }),

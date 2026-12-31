@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FileText, Plus
 import { escribirCuestionario } from "../../../datos/cuestionario-docx.js";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { colocar, colocarSeccion, moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
-import { aDato, admite, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
+import { aDato, admite, bastaUna, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
 import { campoDe, laQuePide, preguntaDe } from "../../../dominio/medicion/especificar.js";
 import { opcionesPara } from "../../../dominio/medicion/listas.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../../dominio/medicion/reglas.js";
@@ -58,14 +58,14 @@ export function Formulario({ e, errores, sel, acciones: a }) {
   </div>;
 }
 
-const soloSi = (e, v) => `Solo si ${enLista(saltosDe(v).map((c) => `${nombreVariable(variableDe(e, c.v))} es ${respuesta(e, c) || "(falta la respuesta)"}`))}`;
+const soloSi = (e, v) => `Solo si ${enLista(saltosDe(v).map((c) => `${nombreVariable(variableDe(e, c.v))} es ${respuesta(e, c) || "(falta la respuesta)"}`), bastaUna(v) ? "o" : "y")}`;
 /** Grupo de preguntas con su nombre y la condición que lo abre. */
 function Seccion({ e, s, otras, acciones: a, arrastre, plegado, children }) {
   const n = nombreSeccion(s), { cerradas, cerrar } = plegado, cerrada = cerradas.includes(s.id), preguntas = e.variables.filter((v) => v.seccion === s.id).length;
   return <li className={cx("seccion", claseArrastre(arrastre.donde, `s:${s.id}`))} data-fila={`s:${s.id}`}>{arrastre.donde?.destino === `s:${s.id}` && arrastre.donde.motivo && <Motivo texto={arrastre.donde.motivo} />}<div className="seccion__cabeza"><Asa alIniciar={arrastre.iniciar(`s:${s.id}`)} /><Boton tipo="icono" className="seccion__plegar" aria-expanded={!cerrada} aria-label={`${cerrada ? "Expandir" : "Contraer"} la sección ${n}`} title={cerrada ? "Expandir" : "Contraer"} onClick={() => cerrar(cerrada ? cerradas.filter((x) => x !== s.id) : [...cerradas, s.id])}>{cerrada ? <ChevronRight size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}</Boton><Campo rotulo="Sección"><input type="text" value={s.nombre} autoFocus={a.abrir === `seccion:${s.id}`} onFocus={a.yaAbierta} placeholder="Nombre de la sección" onChange={(x) => a.seccion(s.id, { nombre: x.target.value })} /></Campo>
     <div className="seccion__botones">{[-1, 1].map((p) => { const m = moverSeccion(e, s.id, p).motivo, t = `${p < 0 ? "Subir" : "Bajar"} la sección ${n}`; return <Boton key={p} tipo="icono" disabled={Boolean(m)} title={m || t} aria-label={t} onClick={() => a.moverSeccion(s.id, p)}>{p < 0 ? <ArrowUp size={16} aria-hidden /> : <ArrowDown size={16} aria-hidden />}</Boton>; })}
       <Boton tipo="icono" title="Quitar la sección y conservar sus preguntas" aria-label={`Quitar la sección ${n}`} onClick={() => a.retirarSeccion(s)}><Trash2 size={16} aria-hidden /></Boton></div></div>
-    {cerrada ? <p className="apagado">{contar(preguntas, "pregunta", "preguntas")}</p> : <><p className="frase">Se abre <Condiciones e={e} de={s} saltos={saltosDeSeccion(e, s.id)} rotulo={`Condición de la sección ${n}`} alCambiar={({ si, ademas }) => a.seccion(s.id, { si, ademas })} /></p>
+    {cerrada ? <p className="apagado">{contar(preguntas, "pregunta", "preguntas")}</p> : <><p className="frase">Se abre <Condiciones e={e} de={s} saltos={saltosDeSeccion(e, s.id)} rotulo={`Condición de la sección ${n}`} alCambiar={({ si, ademas, abren }) => a.seccion(s.id, { si, ademas, abren })} /></p>
     <label className="casilla"><input type="checkbox" checked={enUnaPantalla(e, s)} disabled={seRepiteEn(e, s)} title={seRepiteEn(e, s) ? "La sección tiene preguntas que se repiten" : undefined} onChange={(x) => a.seccion(s.id, { pantalla: x.target.checked || undefined })} /><span>Todas sus preguntas en una pantalla{seRepiteEn(e, s) && <small>No se puede: tiene preguntas que se repiten</small>}</span></label>
     {children}
     <NuevaVariable e={e} a={a} seccion={s.id} texto="Pregunta" clase="boton boton--borde boton--compacto" existentes={otras} /></>}</li>;

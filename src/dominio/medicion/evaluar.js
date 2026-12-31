@@ -32,6 +32,7 @@ export const corresponde = (e, r, v) => todas(condicionesDe(e, v).map((c) => cum
 const comparar = (op, x, n) => (op === ">=" ? x >= n : op === "<=" ? x <= n : x === n);
 /** true, false o null si falta el dato. */
 export function cumple(e, r, c) {
+  if (c.o) return alguna(c.o.map((x) => cumple(e, r, x)));
   const d = valorDe(e, r, c.v), v = variableDe(e, c.v);
   if (d.estado === "no") return false;
   if (d.estado === "dato") return compara(v, c, d.x);
