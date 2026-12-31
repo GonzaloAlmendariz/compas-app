@@ -160,7 +160,7 @@ export const tituloDeMismos = (m) => `${m.varios[0].toUpperCase()}${m.varios.sli
 function mismosDe(m, nombres) {
   if (!m.mismos) return [];
   const { casos, cifras } = filasDeMismos(m, nombres), k = casos && Math.floor(7400 / (casos[0].length - 1));
-  return [h2(tituloDeMismos(m)), ...(casos ? [tabla([ANCHO - k * (casos[0].length - 1), ...Array(casos[0].length - 1).fill(k)], casos, { cabeza: 1 }), p("", { despues: 60 })] : []), tabla([3938, 1900, 1900, 1900], cifras, { cabeza: 1 }), ...m.mismos.solos.map((t, i) => p(r(t, { s: 9.5, c: C.tinta2 }), { antes: i ? 0 : 120 }))];
+  return [h2(tituloDeMismos(m)), ...(casos ? [tabla([ANCHO - k * (casos[0].length - 1), ...Array(casos[0].length - 1).fill(k)], casos, { cabeza: 1 }), p("", { despues: 60 }), "<!--tabla:Cifras-->"] : []), tabla([3938, 1900, 1900, 1900], cifras, { cabeza: 1 }), ...m.mismos.solos.map((t, i) => p(r(t, { s: 9.5, c: C.tinta2 }), { antes: i ? 0 : 120 }))];
 }
 
 /** Qué aportó cada fuente. En el estándar, por revisar, sin dato y repetidos suman los registros recibidos. La primera fila es la cabecera y, con varias fuentes, la última es el total. */
@@ -187,6 +187,10 @@ export function filasDeMuestreo(M) {
 }
 const muestreoDe = (M) => { const f = filasDeMuestreo(M), n = f[0].length - 1, k = Math.floor(Math.min(2400 * n, 6400) / n); return tabla([ANCHO - k * n, ...Array(n).fill(k)], f, { cabeza: 1 }) + p(r(M.muestreo.nota, { c: C.tinta2, s: 9.5 }), { antes: 120 }); };
 
+/** Gráfico con todos los indicadores en porcentaje, en el informe y en el resumen. */
+export const piezaDeBarras = (b) => ({ g: graficoBarras(b.filas, "Indicador", b.series), cm: 1.2 + b.filas.length * (b.series.length > 1 ? 1.5 : 0.9), px: 45 + b.filas.length * (b.series.length > 1 ? 57 : 34), texto: b.filas.map((f) => `${f[0]}: ${f.slice(1).map(pc).join(" y ")}`).join("; ") });
+const barrasEn = (d, b) => { if (!b) return []; const x = piezaDeBarras(b); return [h2("Indicadores en porcentaje"), d.grafico(x.g, x.cm, x.texto), d.chico(b.nota)]; };
+
 /** @param M objeto de informe() @param hoy fecha AAAA-MM-DD @returns Uint8Array */
 export function escribirInforme(M, hoy) {
   const d = piezas(M), { equipo } = d, L = M.indicadores;
@@ -195,7 +199,7 @@ export function escribirInforme(M, hoy) {
   const cuerpo = [
     logo(M, 7, 2.4, 0), p(r(M.tipo, { c: C.marca, b: 1, s: 12 }), { antes: M.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(M.estudio), { estilo: "Ttulo" }), ...L.slice(0, 8).map((m, i, l) => p(r(m.indicador, { c: C.tinta2, s: M.varias ? 12 : 14 }), { despues: i === l.length - 1 ? 900 : 60 })),
     ...M.creditos.map((x) => p(r(x, { s: 11 }), { despues: 40 })), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(M.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
-    INDICE, nuevaPagina("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), seguimientoDe(M), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"), ...referenciasDe(M),
+    INDICE, nuevaPagina("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), seguimientoDe(M), ...barrasEn(d, barrasDe(M)), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"), ...referenciasDe(M),
     h1("Objetivos y alcance"), equipo("objetivos"),
     h1("Metodología"), h2("Ficha técnica"), definicion({ ...M, definicion: M.tecnica }), ...L.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
     h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), ...(M.seleccion ? [p(M.seleccion)] : []), equipo("campo"), ...(M.muestreo ? [h2("Error de muestreo"), muestreoDe(M)] : []),
@@ -227,12 +231,12 @@ export function crucesAparte(m) {
   return faltan.length ? `Los resultados completos por ${faltan.length > 1 ? `${faltan.slice(0, -1).join(", ")} y ${faltan.at(-1)}` : faltan[0]} están en el informe.` : "";
 }
 /** Barras de los indicadores en porcentaje, en su primera y su última medición. */
-export const barrasDe = (M) => { const l = M.indicadores.filter((m) => m.pct && m.mediciones.every((x) => x.cifra <= 100)), x = l.filter((m) => m.dos), n = x.length === l.length && l.every((m) => m.primera.id === l[0].primera.id && m.ultima.id === l[0].ultima.id) ? [l[0]?.primera.nombre, l[0]?.ultima.nombre] : ["Última medición"]; return l.length > 1 ? { filas: l.map((m) => [m.indicador, ...(n.length > 1 ? [m.primera.cifra] : []), m.ultima.cifra]), series: n } : null; };
+export const barrasDe = (M) => { const l = M.indicadores.filter((m) => m.pct && m.mediciones.every((x) => x.cifra <= 100)), x = l.filter((m) => m.dos), n = x.length === l.length && l.every((m) => m.primera.id === l[0].primera.id && m.ultima.id === l[0].ultima.id) ? [l[0]?.primera.nombre, l[0]?.ultima.nombre] : ["Última medición"]; return l.length > 1 ? { filas: l.map((m) => [m.indicador, ...(n.length > 1 ? [m.primera.cifra] : []), m.ultima.cifra]), series: n, nota: `Porcentaje de ${M.varios} con dato. Base, en el mismo orden: ${n.map((x, k) => `${n.length > 1 ? `${x.toLowerCase()}, ` : ""}${l.map((m) => (n.length > 1 && !k ? m.primera : m.ultima).conDato).join(", ")}`).join("; ")}.` } : null; };
 /** Resumen breve: las cifras en una página y, en la siguiente, método, límites y textos del equipo. */
 export function escribirResumen(M, hoy) {
   const d = piezas(M), registros = M.fuentes.reduce((n, f) => n + f.registros, 0), n1 = (n, x, y) => `${n} ${n === 1 ? x : y}`, uno = M.indicadores[0], x = d.de(uno), otros = M.varias ? "" : crucesAparte(uno), barras = barrasDe(M);
   const fuentes = `Se usaron ${n1(M.fuentes.length, "fuente", "fuentes")} con ${n1(registros, "registro", "registros")}: ${M.fuentes.map((f) => `${f.nombre} (${f.medicion.toLowerCase()}, ${f.registros})`).join(", ")}.${M.fechas ? ` ${M.fechas}` : ""}`, preguntas = uno.definicion[2];
-  const cifras = M.varias ? [seguimientoDe(M), ...(barras ? [h2("Indicadores en porcentaje"), d.grafico(graficoBarras(barras.filas, "Indicador", barras.series), 1.2 + barras.filas.length * (barras.series.length > 1 ? 1.5 : 0.9), barras.filas.map((f) => `${f[0]}: ${f.slice(1).map(pc).join(" y ")}`).join("; "))] : [])]
+  const cifras = M.varias ? [seguimientoDe(M), ...barrasEn(d, barras)]
     : [p(r(M.oraciones.join(" "))), h2(M.indicador), x.cabecera(), x.respuestas(), ...(uno.cruces.length ? [x.leyenda, filaDe(x, 0)] : []), ...(otros ? [d.chico(otros)] : []), x.pie()];
   cifras.push(...referenciasDe(M));
   const cuerpo = [logo(M, 4.5, 1.3, 160), p(r(`${M.tipo.replace("Informe", "Resumen")}. ${fecha(hoy)}${M.ejemplo ? ". Datos inventados" : ""}`, { c: C.marca, b: 1, s: 10 }), { despues: 60 }), p(r(M.estudio), { estilo: "Ttulo" }), ...cifras,
@@ -252,9 +256,9 @@ export const INDICE = "<!--indice-->";
  */
 export function numerar(cuerpo, indicadores) {
   const listas = { Tabla: [], "Gráfico": [] }, nombres = new Set(indicadores.map(esc)), vistos = new Map(), plano = (x) => x.replace(/<[^>]+>/g, ""); let uno = "", dos = "", n = 0;
-  const listo = cuerpo.replace(/<w:p><w:pPr><w:pStyle w:val="Ttulo([12])"\/>.*?<\/w:p>|<w:p><w:pPr><w:keepNext\/><w:spacing w:after="60"\/><\/w:pPr><w:r><w:drawing>|<w:tbl><w:tblPr>(?:(?!<w:tr>).)*<w:tr><w:trPr><w:cantSplit\/><w:tblHeader\/>/g, (x, nivel) => {
+  const listo = cuerpo.replace(/<w:p><w:pPr><w:pStyle w:val="Ttulo([12])"\/>.*?<\/w:p>|<w:p><w:pPr><w:keepNext\/><w:spacing w:after="60"\/><\/w:pPr><w:r><w:drawing>|(?:<!--tabla:([^>]*)-->)?<w:tbl><w:tblPr>(?:(?!<w:tr>).)*<w:tr><w:trPr><w:cantSplit\/><w:tblHeader\/>/g, (x, nivel, propio) => {
     if (nivel) { if (nivel === "1") { uno = plano(x).replace(/^Anexo\. /, ""); dos = ""; } else dos = plano(x).replace(/^\d+\. /, ""); return x; }
-    const clase = x.startsWith("<w:tbl>") ? "Tabla" : "Gráfico", base = !dos ? uno : nombres.has(uno) ? `${uno}. ${dos}` : dos, k = (vistos.get(clase + base) ?? 0) + 1; vistos.set(clase + base, k);
+    const clase = x.startsWith("<w:p>") ? "Gráfico" : "Tabla", base = (!dos ? uno : nombres.has(uno) ? `${uno}. ${dos}` : dos) + (propio ? `. ${propio}` : ""), k = (vistos.get(clase + base) ?? 0) + 1; vistos.set(clase + base, k);
     const titulo = k > 1 ? `${base} (${k})` : base, id = `_TocN${String(++n).padStart(5, "0")}`; listas[clase].push([id, titulo]);
     const t = (y) => `<w:r><w:t xml:space="preserve">${y}</w:t></w:r>`;
     return `<w:p><w:pPr><w:pStyle w:val="Descripcin"/></w:pPr><w:bookmarkStart w:id="${9000 + n}" w:name="${id}"/>${t(`${clase} `)}<w:fldSimple w:instr=" SEQ ${clase} \\* ARABIC ">${t(listas[clase].length)}</w:fldSimple>${t(`. ${titulo}`)}<w:bookmarkEnd w:id="${9000 + n}"/></w:p>${x}`;
@@ -273,12 +277,12 @@ function conIndice(cuerpo, listas) {
   return marcado.replace(INDICE, () => p(r("Índice", { b: 1, s: 19 }), { despues: 240 }) + titulos.map(([id, t], i) => `<w:p><w:pPr><w:pStyle w:val="TDC1"/></w:pPr>${i ? "" : abre}<w:hyperlink w:anchor="${id}" w:history="1">${t}</w:hyperlink>${i === titulos.length - 1 ? campo("end") : ""}</w:p>`).join("") + (listas ? indiceDe("Tabla", listas.Tabla) + indiceDe("Gráfico", listas["Gráfico"]) : ""));
 }
 export function documento(m, cuerpo, graficos, portada) {
-  const N = m.numerar && portada ? numerar(cuerpo, m.indicadores.map((x) => x.indicador)) : null;
+  const N = m.numerar && portada ? numerar(cuerpo, m.indicadores.map((x) => x.indicador)) : null, limpio = (t) => t.replace(/<!--tabla:[^>]*-->/g, "");
   const estilo = (id, nombre, { s, b, c, antes, despues, nivel, base = "Normal" }) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nombre}"/><w:basedOn w:val="${base}"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="${antes}" w:after="${despues}" w:line="252" w:lineRule="auto"/>${nivel === undefined ? "" : `<w:outlineLvl w:val="${nivel}"/>`}</w:pPr><w:rPr>${b ? "<w:b/>" : ""}<w:color w:val="${c}"/><w:sz w:val="${s * 2}"/><w:szCs w:val="${s * 2}"/></w:rPr></w:style>`;
   const ns = `xmlns:w="${W}" xmlns:r="${REL}" xmlns:wp="${NS}/drawingml/2006/wordprocessingDrawing" xmlns:a="${NS}/drawingml/2006/main"`;
   const partes = {
     "_rels/.rels": relaciones([["rId1", "officeDocument", "word/document.xml"], ["rId2", `${NS}/package/2006/relationships/metadata/core-properties`, "docProps/core.xml"]]), "docProps/core.xml": propiedades(`${m.estudio}. ${m.tipo}`),
-    "word/document.xml": `${CAB}<w:document ${ns}><w:body>${conIndice(N ? N.cuerpo : cuerpo, N?.listas)}<w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>${portada ? "<w:titlePg/>" : ""}</w:sectPr></w:body></w:document>`,
+    "word/document.xml": `${CAB}<w:document ${ns}><w:body>${conIndice(limpio(N ? N.cuerpo : cuerpo), N?.listas)}<w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>${portada ? "<w:titlePg/>" : ""}</w:sectPr></w:body></w:document>`,
     "word/footer1.xml": `${CAB}<w:ftr ${ns}><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="${ANCHO}"/></w:tabs><w:spacing w:after="0"/></w:pPr>${r(`${m.estudio}${m.preliminar ? ". Versión preliminar" : ""}${m.ejemplo ? ". Datos inventados" : ""}`, { c: C.tinta3, s: 8.5 })}<w:r><w:tab/></w:r><w:r><w:rPr><w:color w:val="${C.tinta3}"/><w:sz w:val="17"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:color w:val="${C.tinta3}"/><w:sz w:val="17"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:color w:val="${C.tinta3}"/><w:sz w:val="17"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:color w:val="${C.tinta3}"/><w:sz w:val="17"/></w:rPr><w:t>2</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`,
     "word/styles.xml": `${CAB}<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${LETRA}" w:hAnsi="${LETRA}" w:eastAsia="${LETRA}" w:cs="${LETRA}"/><w:color w:val="${C.tinta}"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="es-PE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="140" w:line="288" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="Tablanormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/></w:tblPr></w:style>${estilo("Ttulo", "Title", { s: 30, b: 1, c: C.tinta, antes: 0, despues: 160 })}${estilo("Ttulo1", "heading 1", { s: 19, b: 1, c: C.tinta, antes: 440, despues: 160, nivel: 0 })}<w:style w:type="paragraph" w:styleId="Tabladeilustraciones"><w:name w:val="table of figures"/><w:basedOn w:val="Normal"/><w:uiPriority w:val="99"/><w:pPr><w:spacing w:before="0" w:after="20" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="18"/></w:rPr></w:style>${estilo("Descripcin", "caption", { s: 9.5, b: 1, c: C.tinta2, antes: 60, despues: 80 })}${estilo("Ttulo2", "heading 2", { s: 11.5, b: 1, c: C.tinta, antes: 260, despues: 100, nivel: 1 })}<w:style w:type="paragraph" w:styleId="TDC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr><w:tabs><w:tab w:val="right" w:pos="${ANCHO}"/></w:tabs><w:spacing w:after="110"/><w:ind w:right="700"/></w:pPr></w:style></w:styles>`,
     "word/numbering.xml": `${CAB}<w:numbering xmlns:w="${W}"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="\u2022"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="340" w:hanging="260"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`,

@@ -195,7 +195,7 @@ test("informe: varios indicadores, cada uno con su unidad", () => {
   assert.ok(m.indicadores[1].limites.some((x) => /"Hoja de la oficina zonal" \(5 de 6 registros\) y "Encuesta de otra oficina" no traen "Recipiente"/.test(x)));
   assert.equal(m.limitaciones.filter((x) => /menos de 5 hogares/.test(x)).length, 1); // es de los cuatro y se dice una vez
   assert.deepEqual(m.indicadores[1].cruces.find((c) => c.nombre === "Región").filas.map((f) => f.nombre), ["Cumbre", "Ladera", "Laguna", "Meseta", "Quebrada", "Ribera"]); // en el orden del estándar
-  const p = bienArmado(escribirInforme(m, HOY)), w = p["word/document.xml"]; assert.equal(Object.keys(p).filter((k) => /charts\/chart\d+\.xml$/.test(k)).length, 15); // 1, 2, 0 y 0 preguntas, más 3 cruces en cada uno
+  const p = bienArmado(escribirInforme(m, HOY)), w = p["word/document.xml"]; assert.equal(Object.keys(p).filter((k) => /charts\/chart\d+\.xml$/.test(k)).length, 16); // el de todos los porcentajes, 1, 2, 0 y 0 preguntas, más 3 cruces en cada uno
   for (const x of m.indicadores) assert.ok(w.includes(x.indicador)); assert.match(w, /Registros en cada paso de la cuenta/); bienArmado(escribirResumen(m, HOY));
   assert.equal(laminasDe(m, HOY).length, 20); bienArmado(escribirPresentacion(m, HOY)); // portada, tabla, barras, 3 panoramas, 4 × 3 cruces y 2 de alcance
   const [cab, ...filas] = hojasDeSeguimiento(m)[0].filas; assert.equal(filas.length, 45); assert.ok(cab.some((c) => c.v === "Cambio")); assert.equal(filas.find((f) => f[0].v === litros.indicador)[1].v, "litros"); // 12, 12, 9 y 12
