@@ -629,6 +629,7 @@ p > .boton--enlace { min-height: 24px; }
 .fijados__fila :is(p, li, summary) { font-size: var(--t-apoyo); color: var(--tinta-3); } .fijados__fila p { margin-top: var(--e-1); }
 .fijados__fila > .boton { justify-self: end; }
 @media (max-width: 760px) { .fijados__fila { grid-template-columns: minmax(0, 1fr); } .fijados__fila > .boton { justify-self: start; } }
+.por-confirmar { display: grid; gap: var(--e-2); }
 
 /* Constructor: mapa de variables, frase del indicador y formulario */
 .vista--ancha { max-width: 1480px; }
@@ -19883,7 +19884,7 @@ p > .boton--enlace { min-height: 24px; }
       const no = con("distinta"), duda = con("sin_confirmar");
       if (reconstruida(f)) razones.push({ nivel: "reservas", texto: reconstruida(f) });
       if (no.length) razones.push({ nivel: "no", texto: `"${f.nombre}" usó ${una2 ? "una pregunta que no es equivalente" : `una pregunta que no es equivalente en ${nombres(no)}`}` });
-      if (duda.length) razones.push({ nivel: "reservas", texto: `Falta confirmar si ${una2 ? `la pregunta de "${f.nombre}" es equivalente` : `"${f.nombre}" preguntó lo mismo en ${nombres(duda)}`}` });
+      if (duda.length) razones.push({ nivel: "reservas", dudas: duda.map((v) => ({ fuente: f, variable: v })), texto: `Falta confirmar si ${una2 ? `la pregunta de "${f.nombre}" es equivalente` : `"${f.nombre}" preguntó lo mismo en ${nombres(duda)}`}` });
       for (const v of preguntas) {
         const faltan = (f.sinOpciones[v.id] ?? []).filter((o2) => v.opciones?.some((x2) => x2.valor === o2));
         if (faltan.length) razones.push({ nivel: "reservas", texto: `"${f.nombre}" no ofrecía la opción ${faltan.map((o2) => `"${rotuloDe(v, o2)}"`).join(", ")}${una2 ? "" : ` en "${nombreVariable(v)}"`}. No se sabe qué respondieron esas personas y el rango no lo incluye` });
@@ -31515,6 +31516,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
   var NIVEL2 = { comparable: { tono: "bien", nombre: "Comparable" }, reservas: { tono: "medio", nombre: "Comparable con reservas" }, no: { tono: "bajo", nombre: "No comparable" } };
   function Comparacion({ e: e3, orden, a, b }) {
     const pc4 = (x2) => cifraEnTexto(e3.indicador, x2), es = esPct(e3.indicador), [cruce, elegir] = useSesion("comparacion.cruce", "", true), cs = crucesDe(e3), cual = cs.find((x2) => x2.id === cruce) ?? cs[0], c = comparar3(e3, orden, a.id, b.id, cual?.id), no = c.nivel === "no", filas2 = [...c.grupos, c.total];
+    const dudas = c.razones.flatMap((r2) => r2.dudas ?? []), otras = c.razones.filter((r2) => !r2.dudas);
     const dif = (x2) => x2 ? /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)(import_jsx_runtime47.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("b", { children: signo8(x2.valor) }),
       x2.minimo !== null && x2.maximo - x2.minimo > 0.049 && /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("small", { children: [
@@ -31532,10 +31534,29 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Resultado, { r: NIVEL2[c.nivel] })
       ] }),
-      c.razones.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("ul", { className: "aviso aviso--medio aviso--lista", children: c.razones.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("li", { children: [
+      otras.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("ul", { className: "aviso aviso--medio aviso--lista", children: otras.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("li", { children: [
         r2.texto,
         "."
       ] }, r2.texto)) }),
+      dudas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("div", { className: "por-confirmar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("h3", { children: "Preguntas por confirmar" }),
+        /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("p", { className: "apagado", children: "La comparación vale si cada fuente preguntó lo mismo que el estándar." }),
+        /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("table", { className: "tabla tabla--apila", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("th", { scope: "col", children: "Pregunta del estándar" }),
+            /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("th", { scope: "col", children: "Columna de la fuente" }),
+            /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("th", { scope: "col", className: "num", children: "Equivalencia" })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("tbody", { children: dudas.map(({ fuente: f, variable: v }) => /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("td", { children: enunciado(e3, v) }),
+            /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("td", { "data-r": "Columna de la fuente", children: [
+              f.columnas[v.id] ?? "Igual en todo el archivo",
+              /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("small", { children: f.nombre })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("td", { "data-r": "Equivalencia", children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("div", { className: "botones botones--fila", children: [["igual", "Equivalente"], ["distinta", "No equivalente"]].map(([x2, t]) => /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Boton, { className: "boton--compacto", "aria-label": `${t}: ${nombreVariable(v)} en ${f.nombre}`, onClick: () => cambiarEstudio((s) => ({ fuentes: s.fuentes.map((y) => y.id === f.id ? { ...y, preguntas: { ...y.preguntas, [v.id]: x2 } } : y) }), `"${nombreVariable(v)}" en "${f.nombre}": ${t.toLowerCase()}`), children: t }, x2)) }) })
+          ] }, `${f.id}|${v.id}`)) })
+        ] })
+      ] }),
       cs.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("div", { className: "barra", children: /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(Segmentado, { rotulo: "Cruce de la comparación", opciones: cs, valor: cual.id, alElegir: elegir }) }),
       /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("table", { className: "tabla tabla--comparacion", children: [
         /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime47.jsxs)("tr", { children: [
