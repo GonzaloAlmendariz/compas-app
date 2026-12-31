@@ -95,6 +95,7 @@ const enlazar = (semilla, ruta, protegido) => { anotar({ enlaces: { ...ajustes.e
 
 ipcMain.on("almacen", (x, que, k, v) => { x.returnValue = { leer: () => almacen.leer(k), claves: () => almacen.claves(), escribir: () => almacen.escribir(k, v), quitar: () => { try { almacen.quitar(k); } catch { /* sigue en su lugar */ } return ""; } }[que](); });
 ipcMain.on("enlace", (x, semilla) => { x.returnValue = enlaceDe(semilla); });
+ipcMain.on("fecha", (x, ruta) => { x.returnValue = fechaDe(ruta); });
 ipcMain.on("listo", () => { preparada = true; if (porAbrir) { const r = porAbrir; porAbrir = null; abrir(r); } });
 ipcMain.on("estado", (_, x) => {
   const antes = JSON.stringify(actual.destinos); actual = x;

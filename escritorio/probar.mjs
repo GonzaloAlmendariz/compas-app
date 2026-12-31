@@ -68,6 +68,15 @@ try {
     await c.cerrar(); c = await abrir(otro); // también al abrirlo con doble clic
     await c.p.locator("dialog input[type=password]").fill("una clave larga"); await c.p.getByRole("button", { name: "Abrir archivo" }).click(); await c.p.waitForSelector("dialog", { state: "detached" }); assert.match(await c.titulo(), /^Huertos protegidos/);
   });
+  await paso("el botón de la app abre el archivo con su contraseña y su lugar", async () => {
+    const x = join(casa, "Otra copia.compas"), y = leer(otro); writeFileSync(x, JSON.stringify(y));
+    await c.p.evaluate(() => { location.hash = "#estudios"; }); await c.p.locator('input[aria-label="Archivo de un estudio"]').setInputFiles(x); await c.p.locator("dialog input[type=password]").fill("una clave larga"); await c.p.getByRole("button", { name: "Abrir archivo" }).click(); await c.p.waitForSelector("dialog", { state: "detached" });
+    await nombrar(c.p, "Desde el botón"); await c.responder([]); await c.menu("Archivo", "Guardar"); await c.p.waitForTimeout(1500); assert.equal(leer(x).tipo, "compas-estudio-cifrado"); assert.notEqual(leer(x).datos, y.datos);
+  });
+  await paso("en la evaluación con ficha, la contraseña protege todo el trabajo", async () => {
+    const x = join(casa, "ficha.json"); await c.p.evaluate(() => { location.hash = "#ficha"; }); await c.p.waitForTimeout(300); await c.responder([guardarEn(x)]); await c.menu("Archivo", "Guardar con contraseña..."); const k = c.p.locator("dialog input[type=password]"); await k.nth(0).fill("otra clave larga"); await k.nth(1).fill("otra clave larga"); await c.p.getByRole("button", { name: "Guardar archivo" }).click(); await c.p.waitForSelector("dialog", { state: "detached" });
+    const { descifrar } = await import("../src/datos/cifrado.js"), t = await descifrar(leer(x), "otra clave larga"); assert.ok(t.ficha && t.registros.length); await c.p.evaluate(() => { location.hash = "#inicio"; });
+  });
   await paso("un estudio guardado antes desde el navegador se abre", async () => {
     const x = leer(join(casa, "Mi versión.compas")); x.estudio.nombre = "Del navegador"; x.estudio.semilla = "otrasemilla"; writeFileSync(viejo, JSON.stringify(x));
     await c.responder([elegir(viejo)]); await c.menu("Archivo", "Abrir..."); assert.match(await c.titulo(), /^Del navegador/);

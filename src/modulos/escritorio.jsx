@@ -1,6 +1,6 @@
 import { FolderOpen, SquareArrowOutUpRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { revisarCopia, revisarEstudio } from "../datos/almacen.js";
+import { FORMATO, revisarCopia, revisarEstudio } from "../datos/almacen.js";
 import { TIPO_CIFRADO, TIPO_ESTUDIO, cifrar, descifrar } from "../datos/cifrado.js";
 import { alGuardarArchivo } from "../datos/descargas.js";
 import { conservarEstudio, listarEstudios, traerEstudio } from "../datos/estudios.js";
@@ -51,11 +51,13 @@ export function Escritorio() {
     if (!e.ejemplo) cambiarEstudio((x) => ({ copia: registrarCopia(x, hoyIso()) }));
     avisar(`Guardado en "${r.enlace.nombre}"`); return true;
   };
-  const conClave = (como) => new Promise((si) => pedir({ nuevo: true, titulo: "Guardar con contraseña", cerrar: () => { pedir(null); si(false); }, aceptar: async (clave) => { const bien = await escribir(como, clave); pedir(null); si(bien); } }));
+  const conClave = (como, elEstudio) => new Promise((si) => pedir({ nuevo: true, titulo: "Guardar con contraseña", cerrar: () => { pedir(null); si(false); }, aceptar: async (clave) => { const bien = caso && !elEstudio ? await guardarFicha(clave) : await escribir(como, clave); pedir(null); si(bien); } }));
+  // En la evaluación con ficha se guarda todo el trabajo, como en Archivo
+  const guardarFicha = async (clave) => { const t = { formato: FORMATO, ...leerEstado().trabajo }; return (await bajar(`copia-compas-${hoyIso()}${clave ? "-con-contrasena" : ""}.json`, JSON.stringify(clave ? await cifrar(t, clave) : t), "application/json")) === "listo"; };
   const guardar = async (como, elEstudio) => {
-    if (caso && !elEstudio) return (await bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify({ formato: 1, ...leerEstado().trabajo }), "application/json")) === "listo";
-    const s = leerEstado().trabajo.estudio.semilla, protegido = ESCRITORIO.enlace(s)?.protegido; // un archivo con contraseña la conserva
-    return protegido && !claves.current.has(s) ? conClave(como) : escribir(como, protegido ? claves.current.get(s) : null);
+    if (caso && !elEstudio) return guardarFicha();
+    const s = leerEstado().trabajo.estudio.semilla, protegido = ESCRITORIO.enlace(s)?.protegido || claves.current.has(s); // un archivo con contraseña la conserva
+    return protegido && !claves.current.has(s) ? conClave(como, true) : escribir(como, protegido ? claves.current.get(s) : null);
   };
 
   const abrir = async (archivo) => {
@@ -99,7 +101,7 @@ export function Escritorio() {
   useEffect(() => {
     // Con una ventana abierta dentro de la app, el menú no cambia lo que hay debajo
     const quitar = ESCRITORIO.alOrdenar(async ({ que, id, ...x }) => { const tapada = document.querySelector("dialog[open]") && que !== "deshacer"; let bien = false; if (tapada) avisar("Cierra primero la ventana abierta"); else try { bien = await ordenes.current[que]?.(x); } catch (y) { avisar(`${y.message}.`); } if (id) ESCRITORIO.terminado(id, Boolean(bien)); });
-    globalThis.compasAbrirArchivo = async (f) => ordenes.current.abrir({ archivo: { nombre: f.name, texto: await f.text() } });
+    globalThis.compasAbrirArchivo = async (f) => ordenes.current.abrir({ archivo: { nombre: f.name, texto: await f.text(), ...ESCRITORIO.lugarDe(f) } });
     alGuardarArchivo((x) => setTimeout(() => { cerrarAviso(); entregar(x); })); // reemplaza al aviso de descarga, que no tiene acciones
     ESCRITORIO.listo(); return quitar;
   }, []);

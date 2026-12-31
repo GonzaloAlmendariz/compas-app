@@ -46050,6 +46050,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
       juntar3({ archivo: nombre2, otra });
     } };
     const abrir2 = async (f, para) => {
+      if (para === "abrir" && globalThis.compasAbrirArchivo) return globalThis.compasAbrirArchivo(f);
       ponerError("");
       juntar3(null);
       try {
@@ -48820,18 +48821,22 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
       avisar(`Guardado en "${r2.enlace.nombre}"`);
       return true;
     };
-    const conClave = (como) => new Promise((si2) => pedir({ nuevo: true, titulo: "Guardar con contraseña", cerrar: () => {
+    const conClave = (como, elEstudio) => new Promise((si2) => pedir({ nuevo: true, titulo: "Guardar con contraseña", cerrar: () => {
       pedir(null);
       si2(false);
     }, aceptar: async (clave2) => {
-      const bien = await escribir3(como, clave2);
+      const bien = caso && !elEstudio ? await guardarFicha(clave2) : await escribir3(como, clave2);
       pedir(null);
       si2(bien);
     } }));
+    const guardarFicha = async (clave2) => {
+      const t = { formato: FORMATO, ...leerEstado().trabajo };
+      return await bajar(`copia-compas-${hoyIso()}${clave2 ? "-con-contrasena" : ""}.json`, JSON.stringify(clave2 ? await cifrar(t, clave2) : t), "application/json") === "listo";
+    };
     const guardar2 = async (como, elEstudio) => {
-      if (caso && !elEstudio) return await bajar(`copia-compas-${hoyIso()}.json`, JSON.stringify({ formato: 1, ...leerEstado().trabajo }), "application/json") === "listo";
-      const s = leerEstado().trabajo.estudio.semilla, protegido = ESCRITORIO.enlace(s)?.protegido;
-      return protegido && !claves2.current.has(s) ? conClave(como) : escribir3(como, protegido ? claves2.current.get(s) : null);
+      if (caso && !elEstudio) return guardarFicha();
+      const s = leerEstado().trabajo.estudio.semilla, protegido = ESCRITORIO.enlace(s)?.protegido || claves2.current.has(s);
+      return protegido && !claves2.current.has(s) ? conClave(como, true) : escribir3(como, protegido ? claves2.current.get(s) : null);
     };
     const abrir2 = async (archivo) => {
       const falla = (x2) => avisar(`${archivo.nombre}: ${x2.message}.`);
@@ -48912,7 +48917,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
         }
         if (id) ESCRITORIO.terminado(id, Boolean(bien));
       });
-      globalThis.compasAbrirArchivo = async (f) => ordenes.current.abrir({ archivo: { nombre: f.name, texto: await f.text() } });
+      globalThis.compasAbrirArchivo = async (f) => ordenes.current.abrir({ archivo: { nombre: f.name, texto: await f.text(), ...ESCRITORIO.lugarDe(f) } });
       alGuardarArchivo((x2) => setTimeout(() => {
         cerrarAviso();
         entregar(x2);
