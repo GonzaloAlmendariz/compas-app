@@ -42,7 +42,7 @@ export function fichas(M, id) {
     ];
     return { nombre, filas, limites };
   });
-  return { cruce: hay[0][1].nombre, mediciones: extremos.map((x) => x.nombre), dos: extremos.length > 1, fichas: lista, estudio: M.estudio, autor: M.autor, ejemplo: M.ejemplo, aspecto: M.aspecto, uno: M.uno, varios: M.varios, tipo: `Resultados por ${hay[0][1].nombre.toLowerCase()}`, indicadores: M.indicadores };
+  return { cruce: hay[0][1].nombre, mediciones: extremos.map((x) => x.nombre), dos: extremos.length > 1, fichas: lista, estudio: M.estudio, autor: M.autor, ejemplo: M.ejemplo, aspecto: M.aspecto, uno: M.uno, varios: M.varios, muestreo: M.muestreo, tipo: `Resultados por ${hay[0][1].nombre.toLowerCase()}`, indicadores: M.indicadores };
 }
 /** Barras de una ficha: los indicadores en porcentaje, con el total y la categoría en la última medición. null si ninguno tiene dato. */
 export function barrasDeFicha(x) {

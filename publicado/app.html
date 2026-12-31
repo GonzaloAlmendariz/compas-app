@@ -23725,8 +23725,8 @@ ${m.base(v)}`;
     const muestra = muestraDe(e3), recibidos2 = /* @__PURE__ */ new Map(), casosDe2 = (id) => {
       if (!recibidos2.has(id)) recibidos2.set(id, deMedicion(orden, id).filter((r2) => !r2.apartado).length);
       return recibidos2.get(id);
-    }, conError = (id, v) => ({ ...v, intervalo: intervalo(i2, v, muestra, casosDe2(id)) });
-    const ms = medicionesConDatos(e3).map((m) => ({ id: m.id, nombre: m.nombre, ...conError(m.id, calcular(e3, orden, m.id)) })).filter((m) => m.conDato && m.cifra !== null);
+    }, conError2 = (id, v) => ({ ...v, intervalo: intervalo(i2, v, muestra, casosDe2(id)) });
+    const ms = medicionesConDatos(e3).map((m) => ({ id: m.id, nombre: m.nombre, ...conError2(m.id, calcular(e3, orden, m.id)) })).filter((m) => m.conDato && m.cifra !== null);
     if (!ms.length) return null;
     const meta = i2.meta ?? null, a = ms[0], b = ms.at(-1), dos = ms.length > 1, nombre = nombreIndicador(i2), acota = (m) => m.minimo !== null && m.maximo !== null;
     const comparacion = dos ? equivalencia(e3, a.id, b.id) : null, comparable = dos && comparacion.nivel !== "no", cumple2 = (x2) => llega(i2, x2);
@@ -23734,7 +23734,7 @@ ${m.base(v)}`;
     const intervaloCambio = comparable && a.intervalo && b.intervalo ? intervaloDelCambio(i2, a, b, muestra, seguidos(e3, orden, a.id, b.id)?.parejas) : null;
     const vacia = { si: 0, conDato: 0, cifra: null };
     const porCruce = crucesDe(e3).map((c) => {
-      const de3 = ms.map((m) => cruzar(e3, orden, m.id, c.id).map((v2) => conError(m.id, v2))), tablas = dos ? [de3[0], de3.at(-1)] : [de3[0]], v = variableDe(e3, c.id), todas3 = c.id === "grupo" ? gruposDe(e3) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o2) => o2.rotulo), hay = new Set(de3.flat().map((x2) => x2.nombre)), nombres = todas3.filter((x2) => hay.has(x2));
+      const de3 = ms.map((m) => cruzar(e3, orden, m.id, c.id).map((v2) => conError2(m.id, v2))), tablas = dos ? [de3[0], de3.at(-1)] : [de3[0]], v = variableDe(e3, c.id), todas3 = c.id === "grupo" ? gruposDe(e3) : v.clase === "entero" ? tramosDe(v).map((t) => t.rotulo) : v.opciones.map((o2) => o2.rotulo), hay = new Set(de3.flat().map((x2) => x2.nombre)), nombres = todas3.filter((x2) => hay.has(x2));
       const filas2 = nombres.map((x2) => ({ nombre: x2, valores: tablas.map((t) => t.find((f2) => f2.nombre === x2) ?? vacia), todos: de3.map((t) => t.find((f2) => f2.nombre === x2) ?? vacia) })).filter((f2) => f2.valores.some((v2) => v2.cifra !== null));
       return { ...c, filas: filas2, sinCategoria: tablas.map((t) => t.find((f2) => f2.nombre === null)?.conDato ?? 0) };
     }).filter((c) => c.filas.length), cruces2 = fuera2.has("cruces") ? [] : porCruce, vistos = fuera2.has("panorama") ? cruces2 : porCruce;
@@ -23900,7 +23900,7 @@ ${m.base(v)}`;
       informadas: fuera2.has("informadas") ? [] : antes,
       panorama: fuera2.has("panorama") ? [] : panorama(l, ms.at(-1)),
       inicio: fuera2.has("inicio") ? null : inicio,
-      muestreo: hayError ? { nota: `${notaDeMuestra(muestra, varios, sinError)}${l.some((m) => m.cambio !== null) ? ` ${NOTA_CAMBIO}` : ""}` } : null,
+      muestreo: hayError ? { cifras: notaDeMuestra(muestra, varios, sinError), nota: `${notaDeMuestra(muestra, varios, sinError)}${l.some((m) => m.cambio !== null) ? ` ${NOTA_CAMBIO}` : ""}` } : null,
       seleccion: seleccionEnTexto(muestra, varios),
       estudio: e3.nombre,
       autor: e3.revisor || "",
@@ -24520,7 +24520,7 @@ ${x2.base}`, x2.sin, x2.mueve])];
     const archivo = (0, import_react15.useRef)(null), nombre = idDesde(ficha.nombre).replace(/_/g, "-");
     const s = sel && seccionDe2(ficha, sel.seccion);
     const c = s && sel.criterio && s.criterios.find((x2) => x2.id === sel.criterio);
-    const conError = (lugar3) => errores.some((e3) => Object.entries(lugar3).every(([k, v]) => e3[k] === v));
+    const conError2 = (lugar3) => errores.some((e3) => Object.entries(lugar3).every(([k, v]) => e3[k] === v));
     const abrir2 = async (f) => {
       try {
         const bytes = new Uint8Array(await f.arrayBuffer());
@@ -24595,7 +24595,7 @@ ${x2.base}`, x2.sin, x2.mueve])];
                   p2.nombre,
                   /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Sumas, { ficha, parte: p2, tipo })
                 ] }),
-                suyas2.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("article", { className: cx("seccion-ficha", conError({ seccion: x2.id }) && "con-error"), children: [
+                suyas2.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("article", { className: cx("seccion-ficha", conError2({ seccion: x2.id }) && "con-error"), children: [
                   /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("header", { children: [
                     /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "seccion__nombre", onClick: () => elegir({ seccion: x2.id }), children: x2.nombre || "Sección sin nombre" }),
                     x2.tipos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "etiqueta", children: [
@@ -24606,7 +24606,7 @@ ${x2.base}`, x2.sin, x2.mueve])];
                       seccionDe2(f, x2.id).peso = n3;
                     }) })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("ul", { children: x2.criterios.map((k) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("button", { type: "button", className: cx("criterio", sel?.criterio === k.id && sel.seccion === x2.id && "es-actual", conError({ criterio: k.id, seccion: x2.id }) && "con-error"), onClick: () => elegir({ seccion: x2.id, criterio: k.id }), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("ul", { children: x2.criterios.map((k) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("button", { type: "button", className: cx("criterio", sel?.criterio === k.id && sel.seccion === x2.id && "es-actual", conError2({ criterio: k.id, seccion: x2.id }) && "con-error"), onClick: () => elegir({ seccion: x2.id, criterio: k.id }), children: [
                     /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { children: [
                       k.texto || "Criterio sin texto",
                       k.critico && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "etiqueta etiqueta--critico", children: "Crítico" })
@@ -28140,7 +28140,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
       ];
       return { nombre, filas: filas2, limites: limites2 };
     });
-    return { cruce: hay[0][1].nombre, mediciones: extremos2.map((x2) => x2.nombre), dos: extremos2.length > 1, fichas: lista2, estudio: M.estudio, autor: M.autor, ejemplo: M.ejemplo, aspecto: M.aspecto, uno: M.uno, varios: M.varios, tipo: `Resultados por ${hay[0][1].nombre.toLowerCase()}`, indicadores: M.indicadores };
+    return { cruce: hay[0][1].nombre, mediciones: extremos2.map((x2) => x2.nombre), dos: extremos2.length > 1, fichas: lista2, estudio: M.estudio, autor: M.autor, ejemplo: M.ejemplo, aspecto: M.aspecto, uno: M.uno, varios: M.varios, muestreo: M.muestreo, tipo: `Resultados por ${hay[0][1].nombre.toLowerCase()}`, indicadores: M.indicadores };
   }
   function barrasDeFicha(x2) {
     const filas2 = x2.filas.filter((f) => f.m.pct && f.valores.at(-1) && f.total && f.total.cifra <= 100 && f.valores.at(-1).cifra <= 100).map((f) => [f.indicador, redondear(f.total.cifra, 1), redondear(f.valores.at(-1).cifra, 1)]);
@@ -28149,6 +28149,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
 
   // src/datos/fichas-docx.js
   var signo6 = (x2) => `${x2 > 0.049 ? "+" : x2 < -0.049 ? "−" : ""}${redondear(Math.abs(x2), 1).toFixed(1)}`;
+  var conError = (m, v) => par(m, v) + (v?.intervalo ? `
+${intervaloEnTexto(m, v).replaceAll(" %", "")}` : "");
   var par = (m, v) => v ? `${m.pc(v.cifra)}
 ${m.base(v)}` : "Sin dato";
   var nombreDe2 = (m) => m.indicador + (m.clase === "promedio" && m.unidad ? `
@@ -28156,7 +28158,7 @@ ${m.unidad}` : "");
   var EN_FILA2 = 5;
   var filasDeFicha = (F, x2) => [
     ["Indicador", ...F.mediciones, ...F.dos ? ["Cambio"] : [], `Total${F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : ""}`, "Diferencia con el total", "Meta"],
-    ...x2.filas.map((f) => [nombreDe2(f.m), ...f.valores.map((v) => par(f.m, v)), ...F.dos ? [f.cambio === null ? f.valores.every(Boolean) ? "No comparable" : "Sin dato" : signo6(f.cambio)] : [], par(f.m, f.total), f.diferencia === null ? "Sin dato" : signo6(f.diferencia), f.m.metaTexto + (f.meta ? `
+    ...x2.filas.map((f) => [nombreDe2(f.m), ...f.valores.map((v) => conError(f.m, v)), ...F.dos ? [f.cambio === null ? f.valores.every(Boolean) ? "No comparable" : "Sin dato" : signo6(f.cambio)] : [], conError(f.m, f.total), f.diferencia === null ? "Sin dato" : signo6(f.diferencia), f.m.metaTexto + (f.meta ? `
 ${f.meta}` : "")])
   ];
   function comparativo(F) {
@@ -28166,7 +28168,7 @@ ${f.meta}` : "")])
       return [[F.cruce, ...van(F.indicadores).map(nombreDe2)], ...F.fichas.map((x2) => [x2.nombre, ...van(x2.filas).map((f) => par(f.m, f.valores.at(-1)))]), ["Total del estudio", ...van(F.fichas[0].filas).map((f) => par(f.m, f.total))]];
     });
   }
-  var NOTA_FICHA = (F) => `La diferencia es la cifra de la ficha menos la del total del estudio${F.dos ? `, en ${F.mediciones.at(-1).toLowerCase()}` : ""}. En porcentajes va en puntos porcentuales. La meta se fijó para el total.`;
+  var NOTA_FICHA = (F) => `La diferencia es la cifra de la ficha menos la del total del estudio${F.dos ? `, en la medición de ${F.mediciones.at(-1).toLowerCase()}` : ""}. En porcentajes va en puntos porcentuales. La meta se fijó para el total.${F.muestreo ? ` La tercera línea de cada cifra es su intervalo. ${F.muestreo.cifras}` : ""}`;
   var altoDeBarras = (b) => 1.2 + b.filas.length * 1.4;
   var textoDeBarras = (b) => b.filas.map(([n3, t, x2]) => `${n3}: ${x2} %, total ${t} %`).join("; ");
   var anchos = (n3, primera, ultima = 0) => {

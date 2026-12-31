@@ -1,23 +1,25 @@
 // Fichas por categoría en Word: una hoja por cada una. La vista previa y la impresión usan estas mismas tablas.
 import { barrasDeFicha } from "../dominio/medicion/fichas.js";
+import { intervaloEnTexto } from "../dominio/medicion/informe.js";
 import { idDesde, redondear } from "../dominio/util.js";
 import { fecha } from "../textos/formatos.js";
 import { ANCHO, documento, h1, h2, lienzo, logo, nuevaPagina, p, r, tabla } from "./docx.js";
 import { COLOR as C, graficoBarras } from "./ooxml.js";
 
 const signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${redondear(Math.abs(x), 1).toFixed(1)}`;
+const conError = (m, v) => par(m, v) + (v?.intervalo ? `\n${intervaloEnTexto(m, v).replaceAll("\u00a0%", "")}` : "");
 const par = (m, v) => (v ? `${m.pc(v.cifra)}\n${m.base(v)}` : "Sin dato"), nombreDe = (m) => m.indicador + (m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : "");
 const EN_FILA = 5; // indicadores que caben como columnas
 
 /** Tabla de una ficha. La primera fila es la cabecera. */
 export const filasDeFicha = (F, x) => [["Indicador", ...F.mediciones, ...(F.dos ? ["Cambio"] : []), `Total${F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : ""}`, "Diferencia con el total", "Meta"],
-  ...x.filas.map((f) => [nombreDe(f.m), ...f.valores.map((v) => par(f.m, v)), ...(F.dos ? [f.cambio === null ? (f.valores.every(Boolean) ? "No comparable" : "Sin dato") : signo(f.cambio)] : []), par(f.m, f.total), f.diferencia === null ? "Sin dato" : signo(f.diferencia), f.m.metaTexto + (f.meta ? `\n${f.meta}` : "")])];
+  ...x.filas.map((f) => [nombreDe(f.m), ...f.valores.map((v) => conError(f.m, v)), ...(F.dos ? [f.cambio === null ? (f.valores.every(Boolean) ? "No comparable" : "Sin dato") : signo(f.cambio)] : []), conError(f.m, f.total), f.diferencia === null ? "Sin dato" : signo(f.diferencia), f.m.metaTexto + (f.meta ? `\n${f.meta}` : "")])];
 /** Una fila por categoría y una columna por indicador, en la última medición. Con más de cinco indicadores salen varias tablas. */
 export function comparativo(F) {
   const n = Math.ceil(F.indicadores.length / EN_FILA), de = Math.ceil(F.indicadores.length / n);
   return Array.from({ length: n }, (_, k) => { const van = (l) => l.slice(k * de, (k + 1) * de); return [[F.cruce, ...van(F.indicadores).map(nombreDe)], ...F.fichas.map((x) => [x.nombre, ...van(x.filas).map((f) => par(f.m, f.valores.at(-1)))]), ["Total del estudio", ...van(F.fichas[0].filas).map((f) => par(f.m, f.total))]]; });
 }
-export const NOTA_FICHA = (F) => `La diferencia es la cifra de la ficha menos la del total del estudio${F.dos ? `, en ${F.mediciones.at(-1).toLowerCase()}` : ""}. En porcentajes va en puntos porcentuales. La meta se fijó para el total.`;
+export const NOTA_FICHA = (F) => `La diferencia es la cifra de la ficha menos la del total del estudio${F.dos ? `, en la medición de ${F.mediciones.at(-1).toLowerCase()}` : ""}. En porcentajes va en puntos porcentuales. La meta se fijó para el total.${F.muestreo ? ` La tercera línea de cada cifra es su intervalo. ${F.muestreo.cifras}` : ""}`;
 export const altoDeBarras = (b) => 1.2 + b.filas.length * 1.4;
 export const textoDeBarras = (b) => b.filas.map(([n, t, x]) => `${n}: ${x}\u00a0%, total ${t}\u00a0%`).join("; ");
 const anchos = (n, primera, ultima = 0) => { const q = ultima ? n - 1 : n, k = Math.floor((ANCHO - primera - ultima) / q); return [ANCHO - k * q - ultima, ...Array(q).fill(k), ...(ultima ? [ultima] : [])]; };

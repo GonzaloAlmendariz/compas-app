@@ -47,3 +47,9 @@ test("fichas: la tabla que compara reparte los indicadores y los archivos suelto
 test("fichas en la app: se elige el cruce y se descarga", async () => {
   const a = await abrirApp({ hash: "#entregas-informes" }); await a.pulsar("Fichas"); assert.match(a.texto(".impreso"), /Resultados por región.*Cumbre.*Ribera/); assert.match(a.texto(".informes"), /Descargar 6 archivos/);
 });
+test("fichas con selección al azar: cada cifra lleva su intervalo", () => {
+  const e = escuelas(), F = fichas(M({ ...e, informe: { muestra: { tipo: "azar" } } }), "grupo"), fila = filasDeFicha(F, F.fichas[0])[1];
+  // Zona A en la línea base: 1 de 5. Wilson: centro (0.2 + 3.8415/10) / 1.7683 = 0.3303, margen 0.2941
+  assert.equal(fila[1], "20.0\u00a0%\n1 de 5\n3.6 a 62.4"); assert.match(strFromU8(unzipSync(escribirFichas(F, "2026-12-30"))["word/document.xml"]), /La tercera línea de cada cifra es su intervalo/);
+  const G = fichas(M(e), "grupo"); assert.equal(filasDeFicha(G, G.fichas[0])[1][1], "20.0\u00a0%\n1 de 5");
+});
