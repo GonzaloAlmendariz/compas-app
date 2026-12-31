@@ -32,6 +32,17 @@ test("razón de totales: 955 litros entre 80 personas", () => {
   assert.deepEqual(r.totales, [955, 80]);
   cerca(r.cifra, 11.9375); cerca(r.minimo, 960 / 83); cerca(r.maximo, 1255 / 83);
 });
+test("rango de una razón con total negativo: -6 entre 1 a 60 minutos", () => {
+  const e = { ...E, variables: E.variables.map((v) => (v.id === "h_litros_persona" ? { ...v, a: "h_integrantes", op: "menos", b: "h_litros" } : v)) };
+  const i = { ...ind("i_litros"), tipo: "razon", num: "h_litros_persona", den: "h_minutos" };
+  const r = calcular(e, i, [{ h_integrantes: 4, h_litros: 10, h_tratamiento: "hierve", h_minutos: "" }]);
+  cerca(r.minimo, -6); cerca(r.maximo, -0.1);
+});
+test("sin mínimo o máximo no hay rango ni descarga", () => {
+  const e = { ...E, variables: E.variables.map((v) => (v.id === "h_litros" ? { ...v, minimo: null } : v)) };
+  assert.equal(calcular(e, ind("i_litros")).minimo, null);
+  assert.ok(errores(e).some((x) => /"Litros al día" necesita un mínimo/.test(x)));
+});
 test("una pregunta que no correspondía no es un dato que falta", () => {
   const [, clora, , , , , , , , sinDato] = E.registros;
   assert.equal(valor(E, clora, "h_minutos").estado, "no");

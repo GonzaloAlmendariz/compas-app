@@ -70,7 +70,7 @@ export const suma = (e, r, i) => (i.une === "alguna" ? alguna : todas)(i.cond.ma
 function limites(e, r, id) {
   const v = variable(e, id), d = valor(e, r, id);
   if (d.estado === "dato") return [d.x, d.x];
-  if (v.clase !== "calculada") return [v.minimo, v.maximo];
+  if (v.clase !== "calculada") return [v.minimo ?? -Infinity, v.maximo ?? Infinity];
   const a = limites(e, r, v.a), b = limites(e, r, v.b);
   if (v.op === "div" && b[0] <= 0) return [-Infinity, Infinity];
   const t = a.flatMap((x) => b.map((y) => operar(v.op, x, y)));
@@ -86,6 +86,12 @@ export function falta(e, i) {
   return c ? `Falta la respuesta de "${variable(e, c.v).nombre}"` : "";
 }
 
+/** Extremos de total entre total. Con un total negativo, el divisor menor da el extremo más lejano de cero. */
+function acotar(rangos) {
+  const [a, b, c, d] = rangos.reduce((s, x) => s.map((y, k) => y + x[k]), [0, 0, 0, 0]), finito = (x) => (Number.isFinite(x) ? x : null);
+  return c > 0 ? { minimo: finito(a / (a < 0 ? c : d)), maximo: finito(b / (b < 0 ? d : c)) } : { minimo: null, maximo: null };
+}
+
 /**
  * Resultado de un indicador.
  * cifra: con los registros que tienen dato. minimo y maximo: donde quedaría según lo que falta. null si no se puede acotar.
@@ -94,7 +100,7 @@ export function calcular(e, i, registros = e.registros) {
   const motivo = falta(e, i);
   if (motivo) return { motivo };
   let si = 0, no = 0, sinDato = 0, dudaSi = 0, dudaNo = 0, dudaNada = 0; // duda: no se sabe si entra a la base
-  const nums = [], pares = [], minimos = [], maximos = [];
+  const nums = [], pares = [], rangos = [];
   let baseDudosa = false;
   for (const r of registros) {
     const b = entra(e, r, i);
@@ -108,7 +114,7 @@ export function calcular(e, i, registros = e.registros) {
     const a = valor(e, r, i.num), d = i.tipo === "razon" ? valor(e, r, i.den) : null;
     if (a.estado === "no" || d?.estado === "no") continue;
     const la = limites(e, r, i.num), ld = d ? limites(e, r, i.den) : [1, 1];
-    minimos.push([la[0], ld[1]]); maximos.push([la[1], ld[0]]);
+    rangos.push([...la, ...ld]);
     if (a.estado === "falta" || d?.estado === "falta") { sinDato++; continue; }
     pares.push([a.x, d ? d.x : 1]);
     nums.push(a.x);
@@ -119,7 +125,7 @@ export function calcular(e, i, registros = e.registros) {
       minimo: p(si, con + sinDato + dudaNo + dudaNada), maximo: p(si + sinDato + dudaSi + dudaNada, con + sinDato + dudaSi + dudaNada) };
   }
   const razon = (l) => { const t = l.reduce((s, x) => [s[0] + x[0], s[1] + x[1]], [0, 0]), x = t[1] ? t[0] / t[1] : null; return Number.isFinite(x) ? x : null; };
-  return { conDato: nums.length, sinDato, cifra: razon(pares), minimo: baseDudosa ? null : razon(minimos), maximo: baseDudosa ? null : razon(maximos), totales: pares.reduce((s, x) => [s[0] + x[0], s[1] + x[1]], [0, 0]) };
+  return { conDato: nums.length, sinDato, cifra: razon(pares), ...(baseDudosa ? { minimo: null, maximo: null } : acotar(rangos)), totales: pares.reduce((s, x) => [s[0] + x[0], s[1] + x[1]], [0, 0]) };
 }
 
 /** Cuántos registros quedan en cada paso de un porcentaje. */
@@ -261,7 +267,7 @@ export function errores(e) {
   for (const v of e.variables.filter((x) => u.get(x.id).length)) {
     if (v.clase !== "calculada" && !limpio(v.pregunta)) out.push(`Falta la pregunta de "${v.nombre}"`);
     if (v.clase === "opciones" && (v.opciones.length < 2 || v.opciones.some((x) => !limpio(x.rotulo)))) out.push(`"${v.nombre}" necesita dos opciones con texto`);
-    if (v.clase === "entero" && !(v.minimo < v.maximo)) out.push(`"${v.nombre}" necesita un mínimo menor que el máximo`);
+    if (v.clase === "entero" && !(Number.isInteger(v.minimo) && Number.isInteger(v.maximo) && v.minimo < v.maximo)) out.push(`"${v.nombre}" necesita un mínimo menor que el máximo`);
     if (v.si && !v.si.vals.length) out.push(`Falta la respuesta que abre "${v.nombre}"`);
   }
   for (const i of e.indicadores) { const m = falta(e, i); if (m) out.push(`${i.nombre || "Indicador sin nombre"}. ${m}`); }
