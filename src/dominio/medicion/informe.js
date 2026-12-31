@@ -2,7 +2,7 @@
 //
 // avance hacia la meta = (última - primera) / (meta - primera). Con mediciones no comparables no hay cambio ni avance.
 import { parecido, perdidos } from "./grupos.js";
-import { redondear } from "../util.js";
+import { limpio, redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
 import { MEDICIONES, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
@@ -28,6 +28,7 @@ export const faltanTextos = (e, archivo) => { const t = textosDe(e); return TEXT
 export const PARTES = [
   { id: "respuestas", nombre: "Respuestas a cada pregunta", hay: (M) => M.indicadores.some((m) => m.preguntas.length) }, { id: "cruces", nombre: "Resultados por cruce", hay: (M) => M.indicadores.some((m) => m.cruces.length) },
   { id: "inicio", nombre: "Grupos al inicio y casos perdidos", hay: (M) => Boolean(M.inicio) }, { id: "pasos", nombre: "Registros en cada paso de la cuenta", hay: (M) => M.indicadores.some((m) => m.pasos) }, { id: "mismos", nombre: "Mismos casos en ambas mediciones", hay: (M) => M.indicadores.some((m) => m.mismos) },
+  { id: "notas", nombre: "Notas cualitativas", hay: (M) => M.indicadores.some((m) => m.notas.length) },
   { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) }, { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 }, { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 },
 ];
 const CON_PARTES = { word: PARTES.map((p) => p.id), impreso: PARTES.map((p) => p.id), presentacion: ["respuestas", "cruces", "mismos", "grupos"] };
@@ -66,6 +67,9 @@ function mismosCasos(e, orden, a, b, pc) {
   const solos = [[a, s.solo.antes], [b, s.solo.despues]].filter(([, x]) => x.codigos.length).map(([m, x]) => `Solo en ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}: ${n1(x.codigos.length, e.uno, e.varios)}${x.cifra === null ? "" : `, con una cifra de ${pc(x.cifra)}`}.`);
   return { n: s.mismos.n, casos: s.casillas.length ? { casillas: s.casillas.map((k) => PASOS[k]), filas: [...s.grupos, s.total].map((f) => ({ nombre: f.nombre, valores: s.casillas.map((k) => f.casos[k].length), total: f.total })) } : null, cifras: [fila("En ambas mediciones", s.mismos.antes, s.mismos.despues), fila("Todos los registros", a, b)], solos };
 }
+
+/** Citas y observaciones que explican un indicador, por medición. Son de quien las dijo o escribió: no entran en la cuenta. */
+const notasDe = (e, id, quitar) => MEDICIONES.flatMap((q) => (e.notas ?? []).filter((n) => n.indicador === id && n.medicion === q.id && limpio(n.texto)).map((n) => ({ texto: quitar(limpio(n.texto)), origen: [quitar(limpio(n.fuente)), q.nombre].filter(Boolean).join(", ") })));
 
 /** Resultado de un indicador, listo para mostrar. null si ninguna medición tiene un registro con dato */
 function resultado(e, orden, quitar, fuera) {
@@ -114,7 +118,7 @@ function resultado(e, orden, quitar, fuera) {
   return {
     id: i.id, indicador: nombre, clase: i.tipo, es, pct, unidad, baja, escala, pc, con, metaTexto, base: (v, n = "") => (es ? `${v.si} de ${v.conDato}${n && ` ${n}`}` : n1(v.conDato, uno, varios)), notaCambio: pct ? "puntos porcentuales" : i.tipo === "promedio" ? unidad : "", uno, varios,
     cuenta: `${cuenta(e)}.`, meta, mediciones: ms, primera: a, ultima: b, dos, cambio, avance: logro, estadoMeta, comparacion, cruces, oraciones, limites, comentario: comentarioDe(e, i.id), rangoTexto: (m) => (acota(m) ? `entre ${pc(m.minimo)} y ${pc(m.maximo)}` : "sin poder acotar la cifra"),
-    grupos, mismos: comparable && !fuera.has("mismos") ? mismosCasos(e, orden, a, b, pc) : null, decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length }, preguntas, pregunta: preguntas[0]?.pregunta ?? "", distribucion: preguntas[0]?.distribucion ?? [],
+    notas: fuera.has("notas") ? [] : notasDe(e, i.id, quitar), grupos, mismos: comparable && !fuera.has("mismos") ? mismosCasos(e, orden, a, b, pc) : null, decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length }, preguntas, pregunta: preguntas[0]?.pregunta ?? "", distribucion: preguntas[0]?.distribucion ?? [],
     pasos: de.length ? { mediciones: ms.map((m) => m.nombre), filas: de[0].map((p, k) => [nombrePaso(p), ...de.map((x) => x[k].n)]) } : null,
     definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e)}.`], [lista.length > 1 ? "Preguntas" : "Pregunta", lista.join("\n")], ["Meta", metaTexto], ["Definición", !f ? "No se fijó" : cambios[0] === "indicador añadido" ? "Se añadió después de fijar las demás" : `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}`]],
     fijadaEl: f && cambios[0] !== "indicador añadido" ? f.fecha : "",
@@ -174,7 +178,8 @@ export function personalesEnTextos(e, orden) {
 }
 
 /** Constancia de un archivo generado: con qué estudio y con qué textos se hizo. */
-export const registrarInforme = (e, archivo, fecha) => ({ ...e.informe, [archivo]: { ...registrarEntrega(e, fecha), textos: textosUsados(e, archivo), aspecto: huella(e), previstas: previstas(e), incluye: incluidos(e).map((i) => i.id).join(), quitadas: partesFuera(e, archivo).join() } });
+export const registrarInforme = (e, archivo, fecha) => ({ ...e.informe, [archivo]: { ...registrarEntrega(e, fecha), textos: textosUsados(e, archivo), aspecto: huella(e), previstas: previstas(e), incluye: incluidos(e).map((i) => i.id).join(), quitadas: partesFuera(e, archivo).join(), notas: notasUsadas(e, archivo) } });
+const notasUsadas = (e, archivo) => (archivo === "word" || archivo === "impreso" ? JSON.stringify((e.notas ?? []).map((n) => [n.indicador, n.medicion, n.texto, n.fuente])) : "[]");
 const textosUsados = (e, archivo) => { const t = textosDe(e); return USA[archivo].map((k) => (k === "comentario" ? incluidos(e).map((i) => comentarioDe(e, i.id)).join("|") : t[k])); };
 const huella = (e) => { const a = e.informe?.aspecto; return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|"); };
 const previstas = (e) => JSON.stringify((e.pedidos ?? []).map((p) => [p.nombre, p.responsable, p.medicion, p.limite, p.fuente]));
@@ -182,5 +187,5 @@ const previstas = (e) => JSON.stringify((e.pedidos ?? []).map((p) => [p.nombre, 
 export function cambiosDesdeInforme(e, archivo) {
   const x = e.informe?.[archivo];
   if (!x) return [];
-  return [...cambiosDesdeEntrega({ ...e, entrega: x }), ...(JSON.stringify(x.textos) === JSON.stringify(textosUsados(e, archivo)) ? [] : ["los textos del equipo"]), ...((x.aspecto ?? "|0|") === huella(e) ? [] : ["el color o el logo"]), ...((x.incluye ?? incluidos(e).map((i) => i.id).join()) === incluidos(e).map((i) => i.id).join() ? [] : ["los indicadores incluidos"]), ...((x.quitadas ?? "") === partesFuera(e, archivo).join() ? [] : ["las partes incluidas"]), ...(!["word", "impreso"].includes(archivo) || (x.previstas ?? "[]") === previstas(e) ? [] : ["las fuentes previstas"])];
+  return [...cambiosDesdeEntrega({ ...e, entrega: x }), ...(JSON.stringify(x.textos) === JSON.stringify(textosUsados(e, archivo)) ? [] : ["los textos del equipo"]), ...((x.aspecto ?? "|0|") === huella(e) ? [] : ["el color o el logo"]), ...((x.incluye ?? incluidos(e).map((i) => i.id).join()) === incluidos(e).map((i) => i.id).join() ? [] : ["los indicadores incluidos"]), ...((x.notas ?? "[]") === notasUsadas(e, archivo) ? [] : ["las notas cualitativas"]), ...((x.quitadas ?? "") === partesFuera(e, archivo).join() ? [] : ["las partes incluidas"]), ...(!["word", "impreso"].includes(archivo) || (x.previstas ?? "[]") === previstas(e) ? [] : ["las fuentes previstas"])];
 }

@@ -1,5 +1,5 @@
 // Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
-import { NOTA_AVANCE, NOTA_INICIO, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
+import { NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_INICIO, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMismos, filasDeSeguimiento, hayAvance, masEfecto, porBase, repartirCruces, resumenDe, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
 import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta, notaPregunta } from "../../datos/ooxml.js";
 import { TEXTOS } from "../../dominio/medicion/informe.js";
@@ -30,6 +30,7 @@ function DelIndicador({ m, varias }) {
       {mismos && <><h4>{tituloDeMismos(m)}</h4>{mismos.casos && <Tabla filas={mismos.casos} />}<Tabla filas={mismos.cifras} />{m.mismos.solos.map((t) => <p key={t} className="nota">{t}</p>)}</>}
       {m.grupos && <><h4>Comparación entre grupos</h4><Tabla filas={[["Grupo", ...nombres, m.pct ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)]} />{textoGrupos(m) && <p className="nota">{textoGrupos(m)}</p>}</>}
       {varias && m.limites.length > 0 && <><h4>Límites de esta cifra</h4><Lista de={m.limites} /></>}
+      {m.notas.length > 0 && <><h4>{NOTAS_CUALITATIVAS}</h4>{m.notas.map((n, i) => <blockquote key={i} className="impreso__junto"><p>"{n.texto}"</p><footer>{n.origen}</footer></blockquote>)}</>}
       <h4>Comentario</h4><Texto t={m.comentario} id="comentario" />
     </section>
   );

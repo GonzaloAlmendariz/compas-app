@@ -816,6 +816,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }
 .impreso__cruces { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; } .impreso__cruces > .ancha { grid-column: 1 / -1; }
 .impreso__pie { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; padding: 12px 14px; background: #f2f2f6; font-size: 12px; color: #46495b; break-inside: avoid; } .impreso__pie p { flex: 1 1 180px; } .impreso__pie b { display: block; color: #161926; }
+.impreso blockquote { margin: 0 0 12px; } .impreso blockquote footer { font-size: 12px; color: #5d6074; }
 @container (max-width: 520px) { .impreso h2 { font-size: 26px; } .impreso__cruces { grid-template-columns: 1fr; } .impreso__tabla { overflow-x: auto; } .impreso__tabla table { min-width: 520px; } }
 @media print { .impreso { max-width: none; } .impreso .pagina { break-before: page; } .impreso .pagina > h3:first-child { margin-top: 0; } .impreso * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 
@@ -23126,6 +23127,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     { id: "inicio", nombre: "Grupos al inicio y casos perdidos", hay: (M) => Boolean(M.inicio) },
     { id: "pasos", nombre: "Registros en cada paso de la cuenta", hay: (M) => M.indicadores.some((m) => m.pasos) },
     { id: "mismos", nombre: "Mismos casos en ambas mediciones", hay: (M) => M.indicadores.some((m) => m.mismos) },
+    { id: "notas", nombre: "Notas cualitativas", hay: (M) => M.indicadores.some((m) => m.notas.length) },
     { id: "grupos", nombre: "Comparación entre grupos", hay: (M) => M.indicadores.some((m) => m.grupos) },
     { id: "variables", nombre: "Anexo de preguntas y valores", hay: (M) => M.variables.length > 0 },
     { id: "decisiones", nombre: "Anexo de decisiones con efecto en la cifra", hay: (M) => M.decisiones.conEfecto.length > 0 }
@@ -23159,6 +23161,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const solos = [[a, s.solo.antes], [b, s.solo.despues]].filter(([, x2]) => x2.codigos.length).map(([m, x2]) => `Solo en ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}: ${n1(x2.codigos.length, e2.uno, e2.varios)}${x2.cifra === null ? "" : `, con una cifra de ${pc4(x2.cifra)}`}.`);
     return { n: s.mismos.n, casos: s.casillas.length ? { casillas: s.casillas.map((k) => PASOS[k]), filas: [...s.grupos, s.total].map((f) => ({ nombre: f.nombre, valores: s.casillas.map((k) => f.casos[k].length), total: f.total })) } : null, cifras: [fila("En ambas mediciones", s.mismos.antes, s.mismos.despues), fila("Todos los registros", a, b)], solos };
   }
+  var notasDe = (e2, id, quitar2) => MEDICIONES.flatMap((q) => (e2.notas ?? []).filter((n) => n.indicador === id && n.medicion === q.id && limpio(n.texto)).map((n) => ({ texto: quitar2(limpio(n.texto)), origen: [quitar2(limpio(n.fuente)), q.nombre].filter(Boolean).join(", ") })));
   function resultado(e2, orden, quitar2, fuera) {
     const i2 = e2.indicador, { uno: uno2, varios } = e2, es = i2.tipo === "porcentaje", pct3 = esPct(i2), baja = i2.sentido === "baja", unidad = pct3 ? "" : unidadDe(e2, i2), pc4 = (x2) => cifraEnTexto(i2, x2), con = (x2) => x2 === null || !unidad || i2.tipo === "razon" ? pc4(x2) : `${pc4(x2)} ${unidad}`;
     const ms = medicionesConDatos(e2).map((m) => ({ id: m.id, nombre: m.nombre, ...calcular(e2, orden, m.id) })).filter((m) => m.conDato && m.cifra !== null);
@@ -23233,6 +23236,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       limites: limites2,
       comentario: comentarioDe(e2, i2.id),
       rangoTexto: (m) => acota(m) ? `entre ${pc4(m.minimo)} y ${pc4(m.maximo)}` : "sin poder acotar la cifra",
+      notas: fuera.has("notas") ? [] : notasDe(e2, i2.id, quitar2),
       grupos,
       mismos: comparable && !fuera.has("mismos") ? mismosCasos(e2, orden, a, b, pc4) : null,
       decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length },
@@ -23310,7 +23314,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const de = (x2) => [...new Set(buscar2(x2).map((h) => h.texto))];
     return Object.fromEntries([...TEXTOS.filter((x2) => x2.id !== "comentario").map((x2) => [x2.id, de(t[x2.id])]), ...incluidos(e2).map((i2) => [`comentario:${i2.id}`, de(comentarioDe(e2, i2.id))])].filter(([, l]) => l.length));
   }
-  var registrarInforme = (e2, archivo, fecha2) => ({ ...e2.informe, [archivo]: { ...registrarEntrega(e2, fecha2), textos: textosUsados(e2, archivo), aspecto: huella2(e2), previstas: previstas(e2), incluye: incluidos(e2).map((i2) => i2.id).join(), quitadas: partesFuera(e2, archivo).join() } });
+  var registrarInforme = (e2, archivo, fecha2) => ({ ...e2.informe, [archivo]: { ...registrarEntrega(e2, fecha2), textos: textosUsados(e2, archivo), aspecto: huella2(e2), previstas: previstas(e2), incluye: incluidos(e2).map((i2) => i2.id).join(), quitadas: partesFuera(e2, archivo).join(), notas: notasUsadas(e2, archivo) } });
+  var notasUsadas = (e2, archivo) => archivo === "word" || archivo === "impreso" ? JSON.stringify((e2.notas ?? []).map((n) => [n.indicador, n.medicion, n.texto, n.fuente])) : "[]";
   var textosUsados = (e2, archivo) => {
     const t = textosDe2(e2);
     return USA[archivo].map((k) => k === "comentario" ? incluidos(e2).map((i2) => comentarioDe(e2, i2.id)).join("|") : t[k]);
@@ -23323,7 +23328,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   function cambiosDesdeInforme(e2, archivo) {
     const x2 = e2.informe?.[archivo];
     if (!x2) return [];
-    return [...cambiosDesdeEntrega({ ...e2, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e2, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella2(e2) ? [] : ["el color o el logo"], ...(x2.incluye ?? incluidos(e2).map((i2) => i2.id).join()) === incluidos(e2).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === partesFuera(e2, archivo).join() ? [] : ["las partes incluidas"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e2) ? [] : ["las fuentes previstas"]];
+    return [...cambiosDesdeEntrega({ ...e2, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e2, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella2(e2) ? [] : ["el color o el logo"], ...(x2.incluye ?? incluidos(e2).map((i2) => i2.id).join()) === incluidos(e2).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.notas ?? "[]") === notasUsadas(e2, archivo) ? [] : ["las notas cualitativas"], ...(x2.quitadas ?? "") === partesFuera(e2, archivo).join() ? [] : ["las partes incluidas"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e2) ? [] : ["las fuentes previstas"]];
   }
 
   // src/datos/ooxml.js
@@ -23663,6 +23668,7 @@ Promedio${f.unidad ? `, en ${f.unidad}` : ""}` : ""}`, ...f.celdas.map((c, i2) =
       ...perdidos2 ? [h1(tituloDePerdidos(M.inicio, M.varios)), tabla2([3638, 1500, 1500, 1500, 1500], perdidos2, { cabeza: 1 })] : []
     ];
   }
+  var NOTAS_CUALITATIVAS = "Notas cualitativas";
   var tituloDeMismos = (m) => `${m.varios[0].toUpperCase()}${m.varios.slice(1)} en ambas mediciones: ${m.mismos.n}`;
   function mismosDe(m, nombres) {
     if (!m.mismos) return [];
@@ -23684,7 +23690,7 @@ ${f.fijos.length ? `${f.fijos.join(". ")}
     const definicion2 = (m) => tabla2([2200, ANCHO - 2200], m.definicion.map(([k, v]) => [p(r(k, { b: 1, s: 9.5 }), { despues: 0 }), k === "Definición" && m.fijadaEl ? `${v}, el ${fecha(m.fijadaEl)}` : v]));
     const paginas = L3.map((m) => {
       const x2 = d.de(m);
-      return [nuevaPagina(m.indicador), x2.cabecera(), x2.evolucion(), x2.respuestas(), ...m.cruces.length ? [x2.leyenda] : [], ...x2.filasDeCruces.map((_, i2) => filaDe(x2, i2)), x2.pie(), x2.pasos(), ...mismosDe(m, x2.nombres), ...gruposDe2(m, x2.nombres), ...M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : [], h2("Comentario"), x2.comentario()].join("");
+      return [nuevaPagina(m.indicador), x2.cabecera(), x2.evolucion(), x2.respuestas(), ...m.cruces.length ? [x2.leyenda] : [], ...x2.filasDeCruces.map((_, i2) => filaDe(x2, i2)), x2.pie(), x2.pasos(), ...mismosDe(m, x2.nombres), ...gruposDe2(m, x2.nombres), ...M.varias && m.limites.length ? [h2("Límites de esta cifra"), ...m.limites.map((t) => p(t, { lista: 1 }))] : [], ...m.notas.length ? [h2(NOTAS_CUALITATIVAS), ...m.notas.flatMap((n) => [p(r(`"${n.texto}"`), { despues: 20, junto: 1 }), p(r(n.origen, { c: COLOR.tinta2, s: 9.5 }))])] : [], h2("Comentario"), x2.comentario()].join("");
     });
     const cuerpo2 = [
       logo(M, 7, 2.4, 0),
@@ -24382,7 +24388,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
   }
 
   // src/modulos/medicion/impreso.css
-  var impreso_default = "/* Informe para imprimir. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */\n@page { size: A4; margin: 16mm 17mm 18mm; }\n.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }\n.impreso * { box-sizing: border-box; } .impreso :is(h2, h3, h4, p, ul, table) { margin: 0; font-family: inherit; }\n.impreso__portada { padding-bottom: 28px; border-bottom: 1px solid #dfe1eb; } .impreso__portada img { display: block; max-width: 260px; max-height: 90px; margin-bottom: 24px; }\n.impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }\n.impreso__portada .impreso__tipo { color: var(--i-marca, #4347b0); }\n.impreso h3 { margin: 36px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; break-after: avoid; } .impreso h4 { margin: 20px 0 8px; font-size: 15px; line-height: 1.3; font-weight: 700; break-after: avoid; }\n.impreso section > p + p { margin-top: 8px; } .impreso section > .impreso__cifras + p { margin-top: 16px; } .impreso section > p + ul { margin-top: 8px; } .impreso ul { padding-left: 20px; list-style: disc; } .impreso :is(ul, .impreso__tabla, .nota) + p, .impreso .nota + ul { margin-top: 10px; } .impreso li + li { margin-top: 6px; }\n.impreso .nota { font-size: 12px; color: #5d6074; } .impreso .pendiente { display: inline-block; padding: 0 4px; background: #f7eccb; color: #46495b; }\n.impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: break-word; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }\n.impreso__tabla + .impreso__tabla { margin-top: 14px; } .impreso__cruces > div, .impreso__cifras, .impreso__junto { break-inside: avoid; }\n.impreso svg { display: block; width: 100%; height: auto; } .impreso figure { margin: 0; break-inside: avoid; }\n.impreso__cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; } .impreso__cifras p { display: flex; flex-direction: column; font-size: 13px; color: #46495b; } .impreso__cifras b { font-size: 25px; line-height: 1.2; color: #161926; } .impreso__cifras p:first-child b { font-size: 48px; line-height: 1.1; color: var(--i-marca, #4347b0); }\n.impreso__cifras--solas { margin-top: 28px; }\n.impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }\n.impreso__cruces { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; } .impreso__cruces > .ancha { grid-column: 1 / -1; }\n.impreso__pie { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; padding: 12px 14px; background: #f2f2f6; font-size: 12px; color: #46495b; break-inside: avoid; } .impreso__pie p { flex: 1 1 180px; } .impreso__pie b { display: block; color: #161926; }\n@container (max-width: 520px) { .impreso h2 { font-size: 26px; } .impreso__cruces { grid-template-columns: 1fr; } .impreso__tabla { overflow-x: auto; } .impreso__tabla table { min-width: 520px; } }\n@media print { .impreso { max-width: none; } .impreso .pagina { break-before: page; } .impreso .pagina > h3:first-child { margin-top: 0; } .impreso * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }\n";
+  var impreso_default = "/* Informe para imprimir. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */\n@page { size: A4; margin: 16mm 17mm 18mm; }\n.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }\n.impreso * { box-sizing: border-box; } .impreso :is(h2, h3, h4, p, ul, table) { margin: 0; font-family: inherit; }\n.impreso__portada { padding-bottom: 28px; border-bottom: 1px solid #dfe1eb; } .impreso__portada img { display: block; max-width: 260px; max-height: 90px; margin-bottom: 24px; }\n.impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }\n.impreso__portada .impreso__tipo { color: var(--i-marca, #4347b0); }\n.impreso h3 { margin: 36px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; break-after: avoid; } .impreso h4 { margin: 20px 0 8px; font-size: 15px; line-height: 1.3; font-weight: 700; break-after: avoid; }\n.impreso section > p + p { margin-top: 8px; } .impreso section > .impreso__cifras + p { margin-top: 16px; } .impreso section > p + ul { margin-top: 8px; } .impreso ul { padding-left: 20px; list-style: disc; } .impreso :is(ul, .impreso__tabla, .nota) + p, .impreso .nota + ul { margin-top: 10px; } .impreso li + li { margin-top: 6px; }\n.impreso .nota { font-size: 12px; color: #5d6074; } .impreso .pendiente { display: inline-block; padding: 0 4px; background: #f7eccb; color: #46495b; }\n.impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: break-word; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }\n.impreso__tabla + .impreso__tabla { margin-top: 14px; } .impreso__cruces > div, .impreso__cifras, .impreso__junto { break-inside: avoid; }\n.impreso svg { display: block; width: 100%; height: auto; } .impreso figure { margin: 0; break-inside: avoid; }\n.impreso__cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; } .impreso__cifras p { display: flex; flex-direction: column; font-size: 13px; color: #46495b; } .impreso__cifras b { font-size: 25px; line-height: 1.2; color: #161926; } .impreso__cifras p:first-child b { font-size: 48px; line-height: 1.1; color: var(--i-marca, #4347b0); }\n.impreso__cifras--solas { margin-top: 28px; }\n.impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }\n.impreso__cruces { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; } .impreso__cruces > .ancha { grid-column: 1 / -1; }\n.impreso__pie { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; padding: 12px 14px; background: #f2f2f6; font-size: 12px; color: #46495b; break-inside: avoid; } .impreso__pie p { flex: 1 1 180px; } .impreso__pie b { display: block; color: #161926; }\n.impreso blockquote { margin: 0 0 12px; } .impreso blockquote footer { font-size: 12px; color: #5d6074; }\n@container (max-width: 520px) { .impreso h2 { font-size: 26px; } .impreso__cruces { grid-template-columns: 1fr; } .impreso__tabla { overflow-x: auto; } .impreso__tabla table { min-width: 520px; } }\n@media print { .impreso { max-width: none; } .impreso .pagina { break-before: page; } .impreso .pagina > h3:first-child { margin-top: 0; } .impreso * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }\n";
 
   // src/modulos/medicion/impreso.jsx
   var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
@@ -24463,6 +24469,17 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
       varias2 && m.limites.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h4", { children: "Límites de esta cifra" }),
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Lista2, { de: m.limites })
+      ] }),
+      m.notas.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h4", { children: NOTAS_CUALITATIVAS }),
+        m.notas.map((n, i2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("blockquote", { className: "impreso__junto", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("p", { children: [
+            '"',
+            n.texto,
+            '"'
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("footer", { children: n.origen })
+        ] }, i2))
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h4", { children: "Comentario" }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Texto, { t: m.comentario, id: "comentario" })
