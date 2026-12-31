@@ -227,6 +227,8 @@ Archivo con contraseña (`datos/cifrado.js`): el estudio se comprime y se cifra 
 
 Trabajo en curso: los filtros y lo escrito a medias se conservan al cambiar de pantalla (`estado/sesion.js`). Con la app abierta en dos pestañas, ambas muestran lo último que se guardó.
 
+Informes en inglés (`dominio/medicion/idiomas-informe.js`, `textos/traductor.js`, `datos/en-ingles.js`): en Entregas, Informes, se elige español o inglés para el informe, el resumen, la presentación, la página de resultados y la tabla de seguimiento. Las preguntas y respuestas salen de la versión en inglés del formulario, que llega con el XLSForm o se escribe en Estándar, Formulario, Idiomas. Los nombres de los indicadores y los textos del equipo se escriben en "Textos en inglés". Las frases propias del informe están en `textos/ingles.js`. La app no traduce lo que escribe el equipo: lo que falta sale en español y se avisa cuánto es. Si el español cambia después, la traducción queda por revisar. El cálculo es el mismo: se hace sobre el estudio en español, con cada texto entre marcas invisibles, y al final se cambian solo los textos. Una frase nueva en un informe necesita su par en `textos/ingles.js`, y `pruebas/ingles.test.mjs` falla si no lo tiene. Las fichas, los tabulados, el avance, el plan y el manual salen solo en español.
+
 Ayuda: Resultados, Estándar, Fuentes, Revisión y la página de entrega tienen un recorrido (`textos/recorridos.js`). Se ofrece una sola vez, en Resultados y en la página de entrega.
 
 ## Evaluación con ficha
