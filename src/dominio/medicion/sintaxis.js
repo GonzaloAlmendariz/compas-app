@@ -5,6 +5,7 @@
 import { aportaRegistro, completos } from "./evaluar.js";
 import { baseEstadistica } from "./base-estadistica.js";
 import { calcular } from "./indicador.js";
+import { ponderada } from "./pesos.js";
 import { condicionesDe, conIndicador, cuenta, esConteo, esPct, MEDICIONES, necesarias, nombreIndicador, variableDe } from "./estandar.js";
 
 const LENGUAS = {
@@ -41,8 +42,8 @@ function traductor(e, B, L) {
  */
 export function calculoEn(e, orden, lengua, opciones) {
   const base = baseEstadistica(e, orden, opciones), L = LENGUAS[lengua], T = traductor(e, base, L), vivos = orden.registros.filter((r) => !r.apartado), ms = MEDICIONES.filter((m) => vivos.some((r) => r.medicion === m.id)), fuentes = [...new Set(vivos.map((r) => r.fuente))];
-  const todos = completos(e), van = todos.filter((i) => [...i.cond, ...i.base].every((c) => (c.o ?? [c]).every((x) => seEscribe(e, x.v))) && (i.tipo === "porcentaje" || [i.num, ...(i.tipo === "razon" ? [i.den] : [])].every((x) => seEscribe(e, x))));
-  return { base, omitidos: todos.filter((i) => !van.includes(i)).map(nombreIndicador), medicion: "medicion", ejemplo: Boolean(e.ejemplo), estudio: e.nombre, indicadores: van.map((i) => {
+  const pesada = ms.some((m) => ponderada(e, m.id)), todos = completos(e), van = todos.filter((i) => !(pesada && i.mediana) && [...i.cond, ...i.base].every((c) => (c.o ?? [c]).every((x) => seEscribe(e, x.v))) && (i.tipo === "porcentaje" || [i.num, ...(i.tipo === "razon" ? [i.den] : [])].every((x) => seEscribe(e, x))));
+  return { base, omitidos: todos.filter((i) => !van.includes(i)).map(nombreIndicador), medicion: "medicion", pesada, ejemplo: Boolean(e.ejemplo), estudio: e.nombre, indicadores: van.map((i) => {
     const pide = necesarias(e, i), columna = base.variables.find((c) => c.indicador === i.id).nombre, w = conIndicador(e, i.id);
     // Una fuente que no trae todas las preguntas no entra en el indicador. Si solo aporta en algunos casos, unidos con otra fuente, se toman los que la base marca
     const van = fuentes.map((f, k) => { const l = vivos.filter((r) => r.fuente === f), n = l.filter((r) => aportaRegistro(e, r, i, pide)).length; return { k: k + 1, n, todas: n === l.length }; }), enteras = van.filter((x) => x.todas).map((x) => x.k), partes = van.filter((x) => x.n && !x.todas).map((x) => x.k);

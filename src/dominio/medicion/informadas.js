@@ -12,7 +12,7 @@ import { ordenar } from "./ordenar.js";
 
 const huella = (x) => { let a = 0x811c9dc5; const t = JSON.stringify(x) ?? ""; for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 0x01000193); return (a >>> 0).toString(36); };
 const deFuente = new WeakMap(), huellaFuente = (f) => { if (!deFuente.has(f)) deFuente.set(f, huella([f.medicion, f.columnas, f.fijos ?? null, f.filas])); return deFuente.get(f); };
-const definicion = (e) => ({ variables: e.variables, indicadores: e.indicadores, reglas: e.reglas ?? [], secciones: e.secciones ?? [], repeticiones: e.repeticiones ?? [] });
+const definicion = (e) => ({ variables: e.variables, indicadores: e.indicadores, reglas: e.reglas ?? [], secciones: e.secciones ?? [], repeticiones: e.repeticiones ?? [], ...(e.ponderar && { ponderar: true }) });
 const DECISIONES = ["valores", "repetidos", "mantenidos"], loDecidido = (campo, d) => (campo === "valores" ? d.valor : campo === "repetidos" ? d.registro : 1), n = (k, uno, varios) => `${k} ${k === 1 ? uno : varios}`;
 const huellas = (campo, o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, d]) => [huella(k), huella(loDecidido(campo, d))]));
 
@@ -52,7 +52,7 @@ export function contraste(e, orden, x) {
   const d = novedades(e, x), igual = !d.nuevas.length && !d.actualizadas.length && !d.retiradas && !d.decididas && !d.quitadas && !d.definicion;
   if (igual) return { filas: x.cifras.map((c) => ({ ...c, hoy: c.cifra, cambio: 0, causas: [] })), cambiaron: 0 };
   const etapas = [], ids = new Set(d.nuevas.map((f) => f.id)), poner = (texto, y) => { let o; etapas.push({ texto, e: y, get orden() { return (o ??= y === e ? orden : ordenar(y)); } }); };
-  const vieja = d.definicion ? { ...e, ...x.estado.definicion } : e, de = (l, m) => l.filter((f) => f.medicion === m), nombres = (l) => enLista(l.map((f) => `"${f.nombre}"`));
+  const vieja = d.definicion ? { ...e, ponderar: undefined, ...x.estado.definicion } : e, de = (l, m) => l.filter((f) => f.medicion === m), nombres = (l) => enLista(l.map((f) => `"${f.nombre}"`));
   const decisiones = Object.fromEntries(DECISIONES.map((c) => [c, d.decididas || Object.keys(d.propias).length ? d.siguen[c] : e[c] ?? {}]));
   if (d.actualizadas.length || d.retiradas || d.quitadas) poner((m) => [de(d.actualizadas, m).length && `${de(d.actualizadas, m).length === 1 ? "Fuente actualizada" : "Fuentes actualizadas"}: ${nombres(de(d.actualizadas, m))}`, d.retiradas && n(d.retiradas, "fuente retirada", "fuentes retiradas"), d.quitadas && n(d.quitadas, "decisión retirada", "decisiones retiradas")].filter(Boolean).join(". "), { ...vieja, fuentes: e.fuentes.filter((f) => !ids.has(f.id)), ...decisiones });
   if (d.nuevas.length) poner((m) => `${de(d.nuevas, m).length === 1 ? "Fuente nueva" : "Fuentes nuevas"}: ${nombres(de(d.nuevas, m))}`, { ...vieja, ...decisiones, valores: { ...decisiones.valores, ...d.propias } });

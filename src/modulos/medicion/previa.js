@@ -1,6 +1,6 @@
 // Lee un archivo y propone qué hoja, qué columnas y qué medición. No guarda nada.
 import { esConsulta } from "../../datos/consulta.js";
-import { armarFuente, columnaDePesos, emparejar, faltaParaCargar, hojaPrincipal, medicionDelTexto, nombreDeArchivo, proponerFijos, yaCargados } from "../../datos/fuentes.js";
+import { armarFuente, pesosElegidos, emparejar, faltaParaCargar, hojaPrincipal, medicionDelTexto, nombreDeArchivo, proponerFijos, yaCargados } from "../../datos/fuentes.js";
 import { conCabecera, conHojasGiradas, conHojasUnidas, corteDeMedicion, filaDeEncabezado, filasOcultas, hojaDelEstandar, hojasConDatos, nombresDe, sinOcultas, tablaDesde } from "../../datos/hojas.js";
 import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repartirTabla, tablaPropia } from "../../datos/integrantes.js";
 import { leerArchivo } from "../../datos/kobo.js";
@@ -55,7 +55,7 @@ function corteAlActualizar(e, p, f) {
 }
 export async function leerPrevia(e, f, reemplaza) {
   const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas) && leerPlantilla(e, hojas), todas = e.fuentes.map((x) => x.medicion);
-  const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas.length ? "base" : todas.every((m) => m === todas[0]) ? todas[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza };
+  const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas.length ? "base" : todas.every((m) => m === todas[0]) ? todas[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza, pesos: e.fuentes.find((x) => x.id === reemplaza)?.pesos }; // al actualizar vale la columna de pesos que ya se eligió
   if (esConsulta(hojas)) throw new Error("Es una consulta con respuestas. Se carga en Revisión, en Consultas a las fuentes");
   if (plantilla) {
     if (plantilla.deOtro) throw new Error("La plantilla es de otro estudio");
@@ -96,7 +96,7 @@ export function alCargar(e, previa, cargada) {
 export function porMirar(e, previa) {
   if (previa.reemplaza) return `Actualiza "${e.fuentes.find((f) => f.id === previa.reemplaza)?.nombre}"`;
   const l = conIntegrantes(e, previa), falta = l.falta || faltaParaCargar(e, l.puestas, previa.nombre, previa.medicion, previa.fijos); if (falta) return falta;
-  const pesos = columnaDePesos(l.hoja); if (pesos) return `Trae pesos de muestreo en "${pesos}"`;
+  const pesos = pesosElegidos(l.hoja, previa.pesos); if (pesos) return `Trae pesos de muestreo en "${pesos}"`;
   if (previa.corte) return `Tiene varias mediciones en "${previa.corte.columna}"`;
   if (previa.hojas[previa.iHoja].sinCabecera) return "La hoja no trae encabezados";
   const dudosas = paraCargar(e).filter((v) => previa.columnas[v.id] !== undefined && previa.por[v.id] && previa.por[v.id].por !== "nombre"); if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;

@@ -6,6 +6,7 @@ import { esConteo, enFormulario, enunciado, identificacion, MEDICIONES, nombreIn
 import { claveDeCasos } from "./entregas.js";
 import { aportaRegistro, completos, papel, valorDe } from "./evaluar.js";
 import { gruposDe } from "./indicador.js";
+import { pesador, ponderada } from "./pesos.js";
 import { retirador } from "./personales.js";
 import { columnasDeBase, lugarEn as lugar, numerados as lista, SI_NO } from "../variables.js";
 
@@ -28,6 +29,7 @@ export function baseEstadistica(e, orden, { sinCodigos = true } = {}) {
     if (i.tipo === "porcentaje") poner(i.id, `Indicador: ${nombre}`, (r) => ({ suma: 1, no: 0 })[que(r)] ?? null, { valores: [[0, "No cumple"], [1, "Cumple"]], indicador: i.id });
     else { poner(i.id, `Indicador: ${nombre}${i.tipo === "razon" ? ", parte de arriba de la división" : unidad ? `, en ${unidad}` : ""}`, entra(i.num), { medida: "escala", decimales: 2, indicador: i.id }); if (i.tipo === "razon") poner(`${i.id}_divisor`, `Indicador: ${nombre}, divisor`, entra(i.den), { medida: "escala", decimales: 2 }); }
   }
+  const peso = pesador(e); if (ms.some((m) => ponderada(e, m.id))) poner("peso_muestral", "Peso de muestreo que usa la cifra", peso, { medida: "escala", decimales: 4 });
   poner("fuente", "Fuente del registro", (r) => lugar(fuentes, r.fuente), { valores: lista(fuentes.map((f) => T(f.nombre))) });
   // Sin códigos, las filas van por número de caso: en el orden del archivo original, la posición diría cuál es cada una
   const orden_ = new Map(ms.map((m, k) => [m.id, k])), filas = [...vivos].sort((a, b) => orden_.get(a.medicion) - orden_.get(b.medicion) || (caso(a) < caso(b) ? -1 : caso(a) > caso(b) ? 1 : 0));

@@ -16,6 +16,7 @@ import { cambiosDesdeInforme, faltaTraducir, paraInforme, registrarInforme, text
 import { informe } from "../src/dominio/medicion/informe.js";
 import { MODELOS, conModelo } from "../src/dominio/medicion/modelos.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
+import { PESO } from "../src/dominio/medicion/pesos.js";
 import { azarDe, registroSimulado } from "../src/dominio/medicion/simulacro.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 import { ABRE, CIERRA, LISTO, sinMarcas, traductor } from "../src/textos/traductor.js";
@@ -44,6 +45,13 @@ test("inglés: con los textos señalados, el informe calcula lo mismo, y no qued
     const { estudio, traducir } = paraInforme(e), M = de(estudio); assert.ok(isDeepStrictEqual(JSON.parse(sinMarcas(JSON.stringify(M))), JSON.parse(JSON.stringify(de(e)))), nombre);
     const x = archivos(M, traducir); assert.deepEqual([...traducir.pendientes.fijos], [], nombre); for (const [k, y] of Object.entries(x)) assert.doesNotMatch(crudo(y), /[\uE000-\uF8FF]/, `${nombre}, ${k}`);
   }
+});
+
+/** El mismo estudio con pesos de muestreo. pesos: { [medición]: (fila, orden de la fuente) => peso, "" si falta, o undefined si esa fuente no los trae } */
+const pesado = (e, pesos, mas) => ({ ...e, ponderar: true, ...mas, fuentes: e.fuentes.map((f, k) => (pesos[f.medicion]?.(0, k) === undefined ? f : { ...f, pesos: "fexp", filas: f.filas.map((x, i) => ({ ...x, [PESO]: pesos[f.medicion](i, k) })) })) });
+test("inglés: los textos de los pesos de muestreo también tienen su par", () => {
+  const w = (i) => 1 + (i % 4) / 2, todos = deModelos(MODELOS.map((m) => m.id), 77), casos = [["todas", { base: w, cierre: w }], ["una sola medición", { cierre: w }], ["una fila sin peso", { base: (i) => (i === 0 ? "" : w(i)), cierre: (i) => (i === 1 ? "" : w(i)) }], ["varias sin peso", { cierre: (i) => (i < 3 ? "" : w(i)) }], ["una fuente sin pesos", { base: (i, k) => (k ? w(i) : undefined), cierre: w }], ["escalas distintas", { base: (i, k) => w(i) * (k ? 1 : 100), cierre: w }], ["sin guardar", { base: () => "", cierre: w }], ["sin usar", { base: w, cierre: w }, { ponderar: undefined }]];
+  for (const e of [completo(), todos]) for (const [nombre, pesos, mas] of casos) { const { estudio, traducir } = paraInforme(pesado(e, pesos, mas)); archivos(de(estudio), traducir); assert.deepEqual([...traducir.pendientes.fijos], [], nombre); }
 });
 
 const TR = { [T1]: "Households treating their water", "¿Qué hacen con el agua antes de beberla?": "What do you do with the water?", Hierve: "Boil", "Tratamiento del agua": "Water treatment", "Agua en seis regiones": "Water in six regions", "Marzo de 2027": "March 2027", "Entregar recipientes.": "Provide containers.",

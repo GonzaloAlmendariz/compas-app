@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { asuntos, cifrasPorMedicion } from "../../dominio/medicion/atencion.js";
 import { cifraEnTexto, hayMeta, metaEnTexto, nombreIndicador } from "../../dominio/medicion/estandar.js";
-import { loQueFalta } from "../../dominio/medicion/indicador.js";
-import { contar, hoyIso } from "../../textos/formatos.js";
+import { casosEnTexto, loQueFalta } from "../../dominio/medicion/indicador.js";
+import { hoyIso } from "../../textos/formatos.js";
 import { Boton, Encabezado, IconoTono, Resultado } from "../../ui/piezas.jsx";
 import { conUnidad } from "../../ui/rango.jsx";
 import { Estudios } from "./estudios.jsx";
@@ -26,7 +26,7 @@ export function Inicio({ estudio: e, orden, rev, errores, ir, elegirIndicador })
         <table className="tabla tabla--inicio"><thead><tr><th scope="col">Indicador</th>{p.mediciones.map((m) => <th key={m.id} scope="col" className="num">{m.nombre}</th>)}<th scope="col">Meta</th></tr></thead>
           <tbody>{p.filas.map(({ indicador: i, falta, vista, valores, meta }) => <tr key={i.id}>
             <td>{falta ? <>{nombreIndicador(i)}<small>{falta}</small></> : <button type="button" className="fila__nombre" onClick={() => abrir(i)}>{nombreIndicador(i)}</button>}</td>
-            {valores.map((c, k) => <td key={p.mediciones[k].id} className="num" data-r={p.mediciones[k].nombre}>{!c ? <span className="apagado">Sin datos</span> : <><b>{conUnidad(vista, vista.indicador, c.cifra)}</b><small>{i.tipo === "porcentaje" ? `${c.si} de ${c.conDato}` : contar(c.conDato, e.uno, e.varios)}{!c.pendientes ? "" : c.minimo !== null && c.maximo !== null ? `, entre ${cifraEnTexto(vista.indicador, c.minimo)} y ${cifraEnTexto(vista.indicador, c.maximo)}` : `, con ${loQueFalta(c)}`}</small></>}</td>)}
+            {valores.map((c, k) => <td key={p.mediciones[k].id} className="num" data-r={p.mediciones[k].nombre}>{!c ? <span className="apagado">Sin datos</span> : <><b>{conUnidad(vista, vista.indicador, c.cifra)}</b><small>{casosEnTexto(e, i, c)}{!c.pendientes ? "" : c.minimo !== null && c.maximo !== null ? `, entre ${cifraEnTexto(vista.indicador, c.minimo)} y ${cifraEnTexto(vista.indicador, c.maximo)}` : `, con ${loQueFalta(c)}`}</small></>}</td>)}
             <td data-r="Meta">{meta ? <><Resultado r={{ tono: META[meta], nombre: meta }} /><small>{metaEnTexto(vista, vista.indicador)}</small></> : <span className="apagado">{!falta && hayMeta(i) ? metaEnTexto(e, i) : "Sin meta"}</span>}</td></tr>)}</tbody></table>
       </section>}
       <Estudios e={e} ir={ir} />

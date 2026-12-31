@@ -27,11 +27,12 @@
 //   fijada:    null | { fecha, autor, conDatos, indicadores, variables }     copia de la definición
 //   padron:    [{ codigo, grupo }]                                            casos previstos
 //   fuentes:   [{ id, nombre, archivo, cargada, medicion, preguntas: { [variable]: "igual" | "distinta" | "sin_confirmar" }, sinOpciones: { [variable]: [valor] },
-//                 pesos?: encabezado de una columna con pesos de muestreo, que Compás no usa,
+//                 pesos?: encabezado de la columna con pesos de muestreo. El de cada fila va en "#peso" (pesos.js),
 //                 origen?: "recuerdo" | "registros", si los datos se obtuvieron después de la medición,
 //                 columnas: { [variable]: encabezado }, filas: [{ [variable]: valor como llegó }] }]
 //   distintos?: [clave]   códigos parecidos que una persona revisó y son casos distintos (parecidos.js)
 //   periodos?: { [medición]: texto }                                          cuándo se hizo cada medición, como lo escribe el equipo
+//   ponderar?: true si las cifras usan los pesos de muestreo de las fuentes (pesos.js). fijada lo guarda
 //   valores:   { [clave de lectura]: { valor, autor, fecha, motivo } }   valor null: queda sin dato, por decisión
 //   repetidos: { [medición|código]: { registro, autor, fecha, motivo } }
 // }
@@ -59,7 +60,6 @@ export const enOracion = (id) => `${id === "base" ? "la" : "el"} ${nombreMedicio
 export const OBTENCION = [["", "En la medición"], ["recuerdo", "Después, por recuerdo"], ["registros", "Después, con registros de la época"]];
 const TARDIO = { recuerdo: (f) => `Los datos de "${f.nombre}" se obtuvieron después, por lo que las personas recordaban. No se puede medir cuánto cambia eso la cifra`, registros: (f) => `Los datos de "${f.nombre}" se obtuvieron después, de registros de la época. No se puede medir cuánto cambia eso la cifra` };
 /** Advertencia de una fuente reconstruida, o "". */
-export const avisoDePesos = (f) => (f.pesos ? `"${f.nombre}" trae pesos de muestreo en la columna "${f.pesos}" y esta cifra no los usa: cada registro pesa lo mismo. Si la muestra no es proporcional, puede no representar a la población` : "");
 export const reconstruida = (f) => TARDIO[f.origen]?.(f) ?? "";
 export const periodoDe = (e, m) => (typeof e.periodos?.[m] === "string" ? limpio(e.periodos[m]) : "");
 /** "Línea base: marzo de 2026. Cierre: noviembre de 2026.", o "". */
@@ -252,7 +252,7 @@ export const tramosDe = (v) => {
 export const NOMBRE = /^[a-z_][a-z0-9_]*$/;
 /** Motivo que impide llamar así a una variable, o "". */
 export const errorDeNombre = (e, v, id) => (!NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : RESERVADOS.test(id) ? "Ese nombre lo usa una columna de la base que se entrega" : [...e.variables, ...e.indicadores, ...(e.control ?? []), ...(e.repeticiones ?? []).flatMap((r) => [r, ...r.preguntas])].some((x) => x !== v && x.id === id) ? "Ya hay una variable con ese nombre" : "");
-export const RESERVADOS = /^(start|end|caso|medicion|grupo|fuente|estado|original_.*)$/; // columnas propias de la base que se entrega
+export const RESERVADOS = /^(start|end|caso|medicion|grupo|fuente|estado|peso_muestral|original_.*)$/; // columnas propias de la base que se entrega
 const entero = (n) => Number.isInteger(n) && n >= 0;
 /** Si un número cabe en una pregunta numérica. */
 export const admite = (v, n) => (Number.isFinite(n) && codigosSinDato(v).includes(n)) || Number.isFinite(n) && (v.decimales || Number.isInteger(n)) && n >= v.minimo && n <= v.maximo;
@@ -351,7 +351,7 @@ export function cambiarOpcion(v, valor, rotulo, libre) {
 }
 
 /** Deja constancia de la definición vigente. */
-export const fijar = (e, autor, fecha) => ({ ...e, fijada: { fecha, autor, conDatos: e.fuentes.length > 0, indicadores: structuredClone(e.indicadores), variables: structuredClone(e.variables), secciones: structuredClone(e.secciones ?? []), ...(e.repeticiones && { repeticiones: structuredClone(e.repeticiones) }) } });
+export const fijar = (e, autor, fecha) => ({ ...e, fijada: { fecha, autor, conDatos: e.fuentes.length > 0, indicadores: structuredClone(e.indicadores), variables: structuredClone(e.variables), secciones: structuredClone(e.secciones ?? []), ...(e.ponderar && { ponderar: true }), ...(e.repeticiones && { repeticiones: structuredClone(e.repeticiones) }) } });
 const resumenDe = (e, v) => v.resume && [v.resume, e.repeticiones?.find((r) => r.id === v.resume.grupo)?.preguntas.map((p) => [p.id, limpio(p.pregunta), sinIdiomas(p), p.minimo, p.maximo, p.noSabe, p.noResponde, ...(p.nace ? [p.nace] : []), ...(saltosDe(p).length ? [saltosDe(p)] : []), ...(bastaUna(p) ? ["alguna"] : [])])];
 const definicionDe = (i) => JSON.stringify([tipoDe(i), ...(i.tipo === "porcentaje" ? [i.une, ...(i.une === "minimo" ? [i.cuantas] : []), i.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i.num, i.den]), i.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
 /** El indicador como se fijó, o null si se añadió después. */
@@ -364,6 +364,7 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
   if (!f) return out;
   if (!antes) return ["indicador añadido"];
   if (definicionDe(antes) !== definicionDe(i)) out.push("cuenta");
+  if (Boolean(f.ponderar) !== Boolean(e.ponderar)) out.push("pesos de muestreo");
   const pares = e.variables.filter((v) => necesarias(e, i).has(v.id)).map((v) => [f.variables.find((x) => x.id === v.id), v]).filter(([a]) => a);
   if (pares.some(([a, v]) => limpio(a.pregunta) !== limpio(v.pregunta))) out.push("pregunta");
   if (pares.some(([a, v]) => JSON.stringify([sinIdiomas(a), a.minimo, a.maximo, a.decimales, a.noSabe, a.noResponde]) !== JSON.stringify([sinIdiomas(v), v.minimo, v.maximo, v.decimales, v.noSabe, v.noResponde]))) out.push("opciones");

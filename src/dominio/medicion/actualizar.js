@@ -6,13 +6,14 @@
 import { clave, limpio } from "../util.js";
 import { identificacion } from "./estandar.js";
 import { leer } from "./ordenar.js";
+import { PESO } from "./pesos.js";
 import { claveTabla, repeticionDe, repeticionesDe } from "./repeticiones.js";
 
 const dentroDe = (fila, v, k) => Object.values(fila).some((x) => Array.isArray(x) && x.some((y) => clave(y[v]) === k)); // lo que contestó un integrante
 const texto = (x) => (Array.isArray(x) ? JSON.stringify(x) : limpio(x));
 export function actualizarFuente(e, f, nueva) {
   const id = identificacion(e), codigo = (fila) => { const l = leer(id, fila[id.id]); return l.falta ? clave(fila[id.id]) : l.valor; };
-  const vars = [...new Set([...Object.keys(f.columnas), ...Object.keys(nueva.columnas), ...repeticionesDe(e).map(claveTabla)])], tablaDe = (v) => { const r = repeticionDe(e, e.variables.find((x) => x.id === v)?.resume?.grupo); return r && claveTabla(r); }, huella = (x) => JSON.stringify(vars.map((v) => texto(x[v])));
+  const vars = [...new Set([...Object.keys(f.columnas), ...Object.keys(nueva.columnas), ...repeticionesDe(e).map(claveTabla), PESO])], tablaDe = (v) => { const r = repeticionDe(e, e.variables.find((x) => x.id === v)?.resume?.grupo); return r && claveTabla(r); }, huella = (x) => JSON.stringify(vars.map((v) => texto(x[v])));
   const mapa = new Map(), usadas = new Set();
   const unir = (clavede) => {
     const libres = new Map();

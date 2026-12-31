@@ -17,7 +17,7 @@ const segunDe = (e, x) => [saltosDe(x).map((c) => c.v).join(" | "), saltosDe(x).
 
 export function hojasDeFicha(e) {
   return [
-    { nombre: "estudio", anchos: [30, 70], filas: [["Campo", "Contenido"], ["Estudio", e.nombre], ["Registro, en singular", e.uno], ["Registro, en plural", e.varios], ["\"No sabe\" cuenta como", e.noSabe ? NO_SABE[e.noSabe] : ""]] },
+    { nombre: "estudio", anchos: [30, 70], filas: [["Campo", "Contenido"], ["Estudio", e.nombre], ["Registro, en singular", e.uno], ["Registro, en plural", e.varios], ["Usa pesos de muestreo", e.ponderar ? "Sí" : "No"], ["\"No sabe\" cuenta como", e.noSabe ? NO_SABE[e.noSabe] : ""]] },
     { nombre: "indicadores", anchos: [18, 54, 20, 16, 24, 24, 22, 10, 20, 60], filas: [["Columna", "Indicador", "Tipo", "Condiciones", "Variable", "Divisor", "Origen", "Meta", "Sentido de la meta", "Datos de la matriz"],
       ...e.indicadores.map((i) => [i.id, i.nombre, TIPOS.find((t) => t.id === tipoDe(i)).nombre, i.une === "minimo" ? `Al menos ${i.cuantas}` : UNION[i.une], i.num ?? "", i.den ?? "", i.origen, i.meta ?? "", SENTIDO[i.sentido ?? "sube"], i.definicion ?? ""])] },
     { nombre: "condiciones", anchos: [18, 22, 24, 50], filas: [["Columna", "Uso", "Variable", "Respuestas"], ...e.indicadores.flatMap((i) => ["cond", "base"].flatMap((k) => i[k].map((c) => [i.id, LUGAR[k], c.v, pide(e, c)]))), ...e.variables.filter(esConteo).flatMap((v) => v.cuentan.map((c) => [v.id, CONTEO, c.v, pide(e, c)])), ...e.variables.filter((v) => v.resume?.que === "cumplen").flatMap((v) => v.resume.si.map((c) => [v.id, RESUMEN, c.v, pide(interior(repeticionDe(e, v.resume.grupo)), c)]))] },
@@ -132,6 +132,6 @@ export function fichaDesdeHojas(hojas) {
     const c = controlNuevo({ control: l, variables, indicadores }, clase);
     return [...l, { ...c, id: limpio(f.dato) || c.id, pregunta: limpio(f.pregunta), ayuda: limpio(f.ayuda), ...lugarEn(f.lugar), obligatorio: afirma(f.obligatorio), ...(limpio(f["se pregunta segun"]) && conSaltos({}, varias(limpio(f["se pregunta segun"]), f["con respuesta"], `La condición de "${limpio(f.pregunta)}"`), basta(f))) }];
   }, []);
-  const hojaT = de("traducciones"), estudio = { nombre: campo.estudio ?? "", uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", secciones, variables, indicadores, reglas, ...(noSabe && { noSabe }), ...(control.length && { control }), ...(repeticiones.length && { repeticiones }) };
+  const hojaT = de("traducciones"), estudio = { nombre: campo.estudio ?? "", uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", secciones, variables, indicadores, reglas, ...(afirma(campo["usa pesos de muestreo"]) && { ponderar: true }), ...(noSabe && { noSabe }), ...(control.length && { control }), ...(repeticiones.length && { repeticiones }) };
   return hojaT ? traerTextos(estudio, hojaT).estudio : estudio;
 }
