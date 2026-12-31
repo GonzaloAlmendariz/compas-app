@@ -1,0 +1,142 @@
+import { AlertOctagon, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, CircleDashed, CircleHelp, CircleSlash2, TriangleAlert, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { RECORRIDOS } from "../textos/recorridos.js";
+import { corto, decimal } from "../textos/formatos.js";
+import { iniciarRecorrido } from "./ayuda.js";
+
+export const cx = (...c) => c.filter(Boolean).join(" ");
+
+export function Boton({ tipo = "borde", icono: Icono, children, className, motivo, ...p }) {
+  const id = useId();
+  return (
+    <>
+      <button type="button" className={cx("boton", `boton--${tipo}`, className)} aria-describedby={motivo ? id : undefined} {...p} disabled={p.disabled || Boolean(motivo)}>
+        {Icono && <Icono size={16} aria-hidden />}{children}
+      </button>
+      {motivo && <span className="motivo" id={id}>{motivo}</span>}
+    </>
+  );
+}
+
+export function Encabezado({ titulo, detalle, recorrido, children }) {
+  useEffect(() => { document.title = `${titulo} | Cotejo`; }, [titulo]);
+  return (
+    <header className="encabezado">
+      <div className="encabezado__titulo"><h1>{titulo}</h1>{detalle && <p>{detalle}</p>}</div>
+      <div className="encabezado__acciones">
+        {children}
+        {recorrido && (
+          <button type="button" className="boton boton--plano" data-recorrido={recorrido} aria-label="Ver cómo funciona" onClick={() => iniciarRecorrido(RECORRIDOS[recorrido])}>
+            <CircleHelp size={18} aria-hidden /><span className="solo-ancho">Ver cómo funciona</span>
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}
+
+const ICONOS = { bien: CheckCircle2, medio: TriangleAlert, bajo: CircleSlash2, critico: AlertOctagon, incompleto: CircleDashed };
+export function Resultado({ r }) {
+  const I = ICONOS[r.tono];
+  return <span className={cx("estado", `estado--${r.tono}`)}><I size={14} aria-hidden />{r.nombre}</span>;
+}
+export const IconoTono = ({ tono, size = 16 }) => { const I = ICONOS[tono]; return <I size={size} className={`tono--${tono}`} aria-hidden />; };
+
+/** Rasgo propio de la app: una regla de 0 a 100 con el aporte de cada sección y las marcas de los mínimos. */
+export function Regla({ evaluacion, niveles, grande }) {
+  const segmentos = evaluacion.partes.flatMap((p, i) => p.secciones.filter((s) => s.aporte > 0).map((s) => ({ id: s.seccion.id, ancho: s.aporte, parte: i, titulo: `${s.seccion.nombre}: ${decimal(s.aporte)} de ${decimal(s.peso)}` })));
+  const abierto = evaluacion.partes.reduce((n, p) => n + p.pendiente, 0);
+  const marcas = niveles.filter((n) => n.desde > 0);
+  const texto = evaluacion.minimo === null ? "Sin puntaje" : evaluacion.puntaje === null ? `Entre ${decimal(evaluacion.minimo)} y ${decimal(evaluacion.maximo)}` : `${decimal(evaluacion.puntaje)} de 100`;
+  return (
+    <div className={cx("regla", grande && "regla--grande")} role="img" aria-label={`${texto}. Mínimos: ${marcas.map((m) => `${m.nombre}, ${corto(m.desde)}`).join("; ")}`}>
+      <div className="regla__pista">
+        {segmentos.map((s) => <i key={s.id} className={`regla__tramo parte-${Math.min(s.parte, 2)}`} style={{ width: `${s.ancho}%` }} title={grande ? s.titulo : undefined} />)}
+        {abierto > 0 && <i className="regla__abierto" style={{ width: `${abierto}%` }} title={grande ? `Sin responder: ${decimal(abierto)}` : undefined} />}
+      </div>
+      {marcas.map((m) => <b key={m.id} className="regla__marca" style={{ left: `${m.desde}%` }}>{grande && <span>{corto(m.desde)}</span>}</b>)}
+      {grande && <div className="regla__fin" aria-hidden><span>0</span><span>100</span></div>}
+    </div>
+  );
+}
+
+export function Puntaje({ evaluacion: e }) {
+  if (e.minimo === null) return <span className="apagado">Sin puntaje</span>;
+  return e.puntaje === null ? <span className="cifra-rango">{decimal(e.minimo)} a {decimal(e.maximo)}</span> : <span className="cifra-tabla">{decimal(e.puntaje)}</span>;
+}
+
+/** Panel de detalle: columna propia en computadora y pantalla completa con "Atrás" en el teléfono. */
+export function Panel({ titulo, detalle, alCerrar, children, pie, ...p }) {
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, [p.id]);
+  useEffect(() => {
+    const f = (e) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) alCerrar(); };
+    addEventListener("keydown", f);
+    return () => removeEventListener("keydown", f);
+  });
+  return (
+    <aside className="panel" aria-label={titulo}>
+      <header className="panel__cabeza">
+        <button type="button" className="boton boton--plano panel__atras" onClick={alCerrar}><ArrowLeft size={18} aria-hidden />Atrás</button>
+        <div ref={ref} tabIndex={-1}><h2>{titulo}</h2>{detalle && <p>{detalle}</p>}</div>
+        <button type="button" className="boton boton--icono panel__cerrar" aria-label="Cerrar el detalle" title="Cerrar el detalle" onClick={alCerrar}><X size={18} aria-hidden /></button>
+      </header>
+      <div className="panel__cuerpo">{children}</div>
+      {pie && <footer className="panel__pie">{pie}</footer>}
+    </aside>
+  );
+}
+
+export function Campo({ rotulo, error, nota, children, className }) {
+  const id = useId();
+  return (
+    <label className={cx("campo", error && "campo--error", className)}>
+      <span className="campo__rotulo">{rotulo}</span>
+      {typeof children === "function" ? children({ "aria-describedby": error || nota ? id : undefined, "aria-invalid": Boolean(error) || undefined }) : children}
+      {(error || nota) && <span className="campo__nota" id={id}>{error || nota}</span>}
+    </label>
+  );
+}
+
+/** Número que acepta coma y punto. Informa el valor al escribir; lo que no es número llega como null. */
+export function CampoNumero({ valor, alCambiar, unidad, ...p }) {
+  const [texto, poner] = useState(valor === null || valor === undefined ? "" : String(valor));
+  const visto = useRef(valor);
+  useEffect(() => { if (valor !== visto.current) { visto.current = valor; poner(valor === null || valor === undefined ? "" : String(valor)); } }, [valor]);
+  return (
+    <span className="numero">
+      <input type="text" inputMode="decimal" autoComplete="off" value={texto} {...p} onChange={(e) => {
+        poner(e.target.value);
+        const t = e.target.value.trim().replace(",", ".");
+        const n = /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+        visto.current = n;
+        alCambiar(n);
+      }} />
+      {unidad && <span>{unidad}</span>}
+    </span>
+  );
+}
+
+export function Vacio({ titulo, children }) { return <div className="vacio"><p>{titulo}</p>{children}</div>; }
+
+export function Orden({ campo, orden, alOrdenar, children, ...p }) {
+  const activo = orden.campo === campo;
+  return (
+    <th {...p} aria-sort={activo ? (orden.sentido > 0 ? "ascending" : "descending") : undefined}>
+      <button type="button" className="orden" onClick={() => alOrdenar(campo)}>{children}{activo && (orden.sentido > 0 ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />)}</button>
+    </th>
+  );
+}
+
+export function Dialogo({ titulo, children, alCerrar, acciones }) {
+  const ref = useRef(null);
+  const id = useId();
+  useEffect(() => { const d = ref.current; d.showModal(); return () => d.close(); }, []);
+  return (
+    <dialog ref={ref} className="dialogo" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); alCerrar(); }}>
+      <h2 id={id}>{titulo}</h2>
+      <div className="dialogo__cuerpo">{children}</div>
+      <footer>{acciones}</footer>
+    </dialog>
+  );
+}

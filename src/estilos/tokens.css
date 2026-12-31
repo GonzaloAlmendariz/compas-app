@@ -1,0 +1,32 @@
+/* Identidad y escalas. Todo color, tamaño y espacio de la app sale de aquí. */
+:root {
+  color-scheme: light;
+  --marca: #12465a;  --marca-2: #4f8296;  --marca-fondo: #e4eef1;  --sobre-marca: #ffffff;
+  --letra: "Public Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fondo: #f3f5f6;  --superficie: #ffffff;  --superficie-2: #e9edef;
+  --linea: #dce1e4;  --linea-control: #7f8a91;
+  --tinta: #18222a;  --tinta-2: #46535c;  --tinta-3: #5a6770;
+  /* Estados: fondo, tinta y marca de gráfico. Siempre con icono y palabra */
+  --bien: #17593a;  --bien-fondo: #e2f2e9;  --bien-dato: #2f8a5b;
+  --medio: #6f4a04;  --medio-fondo: #fbf0d3;  --medio-dato: #d09a1e;
+  --bajo: #93380f;  --bajo-fondo: #fbe9e0;  --bajo-dato: #c9502a;
+  --critico: #ffffff;  --critico-fondo: #8f1c40;  --critico-dato: #93204f;
+  --incompleto: #46535c;  --incompleto-fondo: #e9edef;  --incompleto-dato: #a3adb4;
+  --marca-3: #7fa7b6;  --marca-fuerte: #0d3646;  --critico-fuerte: #741532;
+  --alerta-tinta: #6d1530;  --alerta-fondo: #fbe9ee;
+  /* Barras con el conteo encima: tonos que dejan leer el número */
+  --barra-bien: #25744b;  --barra-medio: #d09a1e;  --barra-medio-tinta: #241800;  --barra-bajo: #bd4823;  --medio-icono: #a87708;
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px; --e-7: 32px; --e-8: 40px; --e-9: 48px;
+  --t-nota: 12px; --t-apoyo: 13px; --t-cuerpo: 15px; --t-seccion: 17px; --t-titulo: 22px; --t-cifra: 30px;
+  --r-1: 4px; --r-2: 8px; --r-3: 12px; --r-capsula: 999px;
+  --alto-compacto: 28px; --alto-control: 36px; --alto-toque: 44px; --alto-cabecera: 56px;
+  --sombra-flotante: 0 1px 3px rgb(15 30 40 / .08), 0 12px 32px rgb(15 30 40 / .16);
+  --m-pulsar: 120ms; --m-estado: 200ms; --m-panel: 300ms;
+  --curva-entra: cubic-bezier(.23, 1, .32, 1);
+}
+@media (pointer: coarse) {
+  :root { --alto-compacto: var(--alto-toque); --alto-control: var(--alto-toque); }
+  :root :is(input, select, textarea) { font-size: max(16px, 1em); }
+}
+@media (prefers-reduced-motion: reduce) { :root { --m-pulsar: 1ms; --m-estado: 1ms; --m-panel: 1ms; } }
+:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }

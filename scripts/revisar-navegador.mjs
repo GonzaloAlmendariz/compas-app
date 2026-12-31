@@ -1,0 +1,123 @@
+// Revisión en un navegador real con Playwright: desborde, texto cortado, contraste, tamaños, recorridos y consola.
+// No se ejecutó al construir el prototipo. Antes: npm i -D playwright, npx playwright install chromium y npx serve publicado
+// node scripts/revisar-navegador.mjs http://localhost:3000 "/app.html#resultados" "/app.html#revision" "/app.html#ficha >> text=plaguicidas"
+// node revisar.mjs http://localhost:5173 / "/ordenes?orden=12" "/ordenes >> text=Nueva orden"
+// Lo que sigue a ">>" se pulsa antes de medir
+import { chromium } from "playwright"; // una app híbrida se revisa además con webkit, el motor de Safari
+const [base, ...rutas] = process.argv.slice(2);
+const HIBRIDA = true; // false en una app solo para computadora
+const TAMANOS = [[1024, 600], [1440, 900], [1920, 1080], ...(HIBRIDA ? [[360, 780, "dedo"], [820, 1180, "dedo"]] : [])];
+const VETADAS = []; // variantes del glosario y términos del código que no van en pantalla
+
+function medir() {
+  const fallas = [];
+  const falla = (regla, el, extra = "") => fallas.push(`${regla}: ${el ? `<${el.localName}> "${String(el.textContent.trim() || el.ariaLabel || el.className).replace(/\s+/g, " ").slice(0, 40)}"` : ""} ${extra}`.trim());
+  const raiz = document.querySelector("dialog[open], [aria-modal=true]") ?? document.body;
+  const todos = [...raiz.querySelectorAll("*")].filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getClientRects().length);
+  const lienzo = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  const rgb = (c) => { // cualquier formato de color de CSS
+    lienzo.clearRect(0, 0, 1, 1); lienzo.fillStyle = c; lienzo.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = lienzo.getImageData(0, 0, 1, 1).data;
+    return { c: [r, g, b], a: a / 255 };
+  };
+  const luz = (c) => c.map((x) => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const fondo = (e) => {
+    const capas = [];
+    for (; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (s.backgroundImage !== "none") return null;
+      const f = rgb(s.backgroundColor);
+      if (f.a) capas.push(f);
+      if (f.a === 1) break;
+    }
+    return capas.reverse().reduce((b, f) => b.map((x, i) => f.c[i] * f.a + x * (1 - f.a)), [255, 255, 255]);
+  };
+  const dedo = matchMedia("(pointer: coarse)").matches;
+  const sobra = document.documentElement.scrollWidth - document.documentElement.clientWidth, titulos = todos.filter((e) => e.tagName === "H1").length;
+  if (sobra > 1) falla("Desborde horizontal", null, `${sobra} px`);
+  if (titulos !== 1 && raiz === document.body) falla("Un solo H1", null, `hay ${titulos}`);
+  for (const e of document.querySelectorAll("dialog[open], [aria-modal=true], :popover-open")) {
+    const r = e.getBoundingClientRect(), fuera = Math.round(Math.max(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight));
+    if (r.height && fuera > 1) falla("Sale de la ventana", e, `${fuera} px`);
+  }
+  for (const e of todos) {
+    const s = getComputedStyle(e), r = e.getBoundingClientRect();
+    const oculto = r.width < 2 || r.height < 2 || /inset\((50|100)%/.test(s.clipPath); // solo para lectores de pantalla
+    const texto = !oculto && !e.closest("[aria-hidden=true], math") && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+    const control = e.matches("button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=switch], [role=tab]");
+    if (!oculto && !control && !e.title && ["hidden", "clip"].includes(s.overflowX) && e.scrollWidth > e.clientWidth + 1) falla(texto ? "Texto cortado" : "Contenido recortado", e, `${e.scrollWidth - e.clientWidth} px`);
+    if (texto) {
+      if (parseFloat(s.fontSize) < 12) falla("Texto menor de 12 px", e, s.fontSize);
+      const f = fondo(e), t = rgb(s.color);
+      if (f && !e.closest(":disabled")) {
+        const [x, y] = [luz(t.c.map((v, i) => v * t.a + f[i] * (1 - t.a))), luz(f)].sort((a, b) => b - a), k = (x + 0.05) / (y + 0.05);
+        if (k < (parseFloat(s.fontSize) >= 24 ? 3 : 4.5)) falla("Contraste bajo", e, k.toFixed(1));
+      }
+    }
+    if (!control || oculto) continue;
+    const nombre = [e.textContent, e.ariaLabel, e.getAttribute("aria-labelledby"), e.title].some((x) => x?.trim()) || e.labels?.length || e.querySelector("img[alt]:not([alt=''])");
+    if (!nombre) falla("Control sin nombre", e, e.outerHTML.slice(0, 60));
+    if (e.matches(":disabled") && !e.title && !e.getAttribute("aria-describedby")) falla("Deshabilitado sin motivo", e);
+    const caja = (e.matches("input") && e.closest("label")?.getBoundingClientRect()) || r, area = getComputedStyle(e, "::after"); // su rótulo o un ::after amplían la zona que responde
+    const [w, h] = ["width", "height"].map((d) => Math.round(Math.max(r[d], caja[d], area.position === "absolute" ? parseFloat(area[d]) || 0 : 0)));
+    if (s.display !== "inline" && Math.min(w, h) < (dedo ? 44 : 24)) falla("Control pequeño", e, `${w}x${h}`);
+    if (dedo && e.matches("select, textarea, input") && !/checkbox|radio|range|color|button|submit/.test(e.type) && parseFloat(s.fontSize) < 16) falla("Campo con letra menor de 16 px", e, s.fontSize);
+  }
+  return [...new Set(fallas)];
+}
+
+// Espera 3 segundos como máximo
+const asentar = (pagina) => pagina.waitForFunction(() => document.querySelector("h1") && !document.querySelector("[aria-busy=true]")
+  && !document.getAnimations().some((a) => a.playState === "running" && a.effect?.getComputedTiming().endTime < Infinity), null, { timeout: 3000 }).catch(() => {});
+
+async function revisarRecorrido(pagina) { // cada paso encuentra su elemento y el globo cabe sin taparlo
+  const boton = pagina.locator("[data-recorrido]:visible").first(), pie = pagina.locator(".recorrido footer span"), fallas = [];
+  if (!(await boton.count()) || (await boton.evaluate((e) => e.closest("[inert]") || document.querySelector("dialog[open]")))) return fallas;
+  const previstos = Number(await boton.getAttribute("data-pasos"));
+  await boton.click({ timeout: 1000 }).catch(() => fallas.push('El botón "?" no responde'));
+  const vistos = Number((await pie.innerText({ timeout: 1000 }).catch(() => "0")).match(/\d+$/)[0]);
+  if (vistos < previstos) fallas.push(`Recorrido incompleto: ${vistos} de ${previstos} pasos`);
+  await asentar(pagina);
+  if (vistos) fallas.push(...(await pagina.evaluate(medir)));
+  for (let i = 1; i <= vistos; i++) {
+    await asentar(pagina);
+    const [fuera, tapa] = await pagina.evaluate(() => {
+      const [g, f] = [".recorrido__globo", ".recorrido__foco"].map((s) => document.querySelector(s).getBoundingClientRect());
+      const cruce = Math.max(0, Math.min(g.right, f.right) - Math.max(g.left, f.left)) * Math.max(0, Math.min(g.bottom, f.bottom) - Math.max(g.top, f.top));
+      return [g.left < 0 || g.top < 0 || g.right > innerWidth || g.bottom > innerHeight, cruce > f.width * f.height / 2];
+    });
+    if (fuera || tapa) fallas.push(`Recorrido, paso ${i}: el texto ${fuera ? "sale de la ventana" : "tapa lo que señala"}`);
+    await pagina.locator('.recorrido [data-ir="1"]').click();
+  }
+  return fallas;
+}
+
+const navegador = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] }); // la barra de desplazamiento ocupa espacio, como en Chrome para Windows
+const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => {
+  const movil = tactil === "dedo", lineas = [];
+  const contexto = await navegador.newContext({ viewport: { width, height }, hasTouch: movil, isMobile: movil, reducedMotion: "reduce" });
+  for (const ruta of rutas) {
+    const pagina = await contexto.newPage(), errores = [];
+    pagina.on("pageerror", (e) => errores.push(`Error en consola: ${e.message}`));
+    pagina.on("console", (m) => m.type() === "error" && errores.push(`Error en consola: ${m.text()}`));
+    const [direccion, ...pulsar] = ruta.split(" >> "), fallas = [];
+    await pagina.goto(base + direccion);
+    await pagina.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {}); // sigue aunque una petición no responda
+    await asentar(pagina);
+    for (const p of pulsar) {
+      await pagina.locator(p).first().click({ timeout: 2000 }).catch(() => fallas.push(`No se pudo pulsar ${p}`));
+      await asentar(pagina);
+    }
+    fallas.push(...(await pagina.evaluate(medir)));
+    const texto = await pagina.locator("body").innerText();
+    fallas.push(...VETADAS.filter((v) => new RegExp(`(?<!\\p{L})${v}(?!\\p{L})`, "iu").test(texto)).map((v) => `Término vetado: "${v}"`));
+    fallas.push(...(await revisarRecorrido(pagina)), ...errores);
+    lineas.push(...fallas.map((f) => `${width} ${ruta}  ${f}`));
+    await pagina.close();
+  }
+  return lineas;
+}));
+await navegador.close();
+const lineas = salida.flat();
+console.log(lineas.join("\n") || `Sin fallas en ${rutas.length} vistas y ${TAMANOS.length} tamaños`);
+process.exitCode = lineas.length ? 1 : 0;

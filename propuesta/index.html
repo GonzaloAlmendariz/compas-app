@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Compás, propuesta de app</title>
+<meta name="claude:search" content="Propuesta de producto para Compás, una app para construir indicadores, líneas base y evaluaciones con información que llega desordenada: el indicador define las variables, las variables arman el formulario de Kobo y todo termina en una sola base. Incluye seis casos con un ejemplo interactivo y una comparación con herramientas parecidas. Responde las preguntas centrales, muestra el recorrido, maquetas del editor del estándar, una pantalla de revisión que funciona, reglas de fluidez, e identidad visual en índigo y gris azulado, con la letra á con tilde como logo. Documento de visión, propuesta de diseño y hoja de ruta.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* Plan: base común de las apps del autor (letra del sistema, retícula de 4, sombra fría teñida del primario).
+   Marca: índigo sobre grises azulados teñidos con el mismo tono. Una columna de 1120 px con maquetas anchas en su propia caja. */
+:root {
+  color-scheme: light;
+  --marca: #4347B0;
+  --papel: #F2F2F6; --hoja: #FFFFFF; --hoja-2: #F7F7FB; --hundido: #E7E9F1;
+  --linea: #DFE1EB; --linea-fuerte: #C5C8D8; --linea-control: #7D8296;
+  --tinta: #161926; --tinta-2: #46495B; --tinta-3: #63667A;
+  --lapiz: #4347B0; --lapiz-fondo: #E7EBFB; --lapiz-linea: #BCC4EF; --sobre-lapiz: #FFFFFF; --senal: #5B61E7; --lapiz-inverso: #ADB9FE;
+  --bien: #28603F; --bien-fondo: #E2EFE3; --bien-dato: #3C8A5B;
+  --medio: #7C5208; --medio-fondo: #F7ECCB; --medio-dato: #C7931A;
+  --bajo: #9C3F1C; --bajo-fondo: #F9E5DA; --bajo-dato: #C2562E;
+  --incompleto: #505366; --incompleto-fondo: #E7E9F1; --incompleto-dato: #A2A6B8;
+  --titular: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --texto: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --codigo: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sombra: 0 1px 2px rgb(45 47 126 / .05), 0 14px 30px rgb(45 47 126 / .10);
+  --entra: cubic-bezier(.23, 1, .32, 1); --asienta: cubic-bezier(.22, .8, .26, 1); --sale: cubic-bezier(.4, 0, 1, 1);
+  --k: 1;
+  --r-lamina: 16px; --r-tarjeta: 14px; --r-celda: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --papel: #11131A; --hoja: #191B24; --hoja-2: #1F212D; --hundido: #0D0E12;
+    --linea: #2A2D3C; --linea-fuerte: #43475B; --linea-control: #767B91;
+    --tinta: #ECEEF4; --tinta-2: #B4B7C8; --tinta-3: #8D92A6;
+    --lapiz: #A6B2FC; --lapiz-fondo: #20233C; --lapiz-linea: #3B427A; --sobre-lapiz: #121435; --senal: #8B99FC; --lapiz-inverso: #4347B0;
+    --bien: #8FCBA2; --bien-fondo: #17271D; --bien-dato: #5FAE7C;
+    --medio: #E2B95C; --medio-fondo: #2A2311; --medio-dato: #D3A236;
+    --bajo: #EB9573; --bajo-fondo: #2E1C15; --bajo-dato: #D9714A;
+    --incompleto: #B4B7C8; --incompleto-fondo: #22242F; --incompleto-dato: #676B7E;
+    --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --papel: #11131A; --hoja: #191B24; --hoja-2: #1F212D; --hundido: #0D0E12;
+  --linea: #2A2D3C; --linea-fuerte: #43475B; --linea-control: #767B91;
+  --tinta: #ECEEF4; --tinta-2: #B4B7C8; --tinta-3: #8D92A6;
+  --lapiz: #A6B2FC; --lapiz-fondo: #20233C; --lapiz-linea: #3B427A; --sobre-lapiz: #121435; --senal: #8B99FC; --lapiz-inverso: #4347B0;
+  --bien: #8FCBA2; --bien-fondo: #17271D; --bien-dato: #5FAE7C;
+  --medio: #E2B95C; --medio-fondo: #2A2311; --medio-dato: #D3A236;
+  --bajo: #EB9573; --bajo-fondo: #2E1C15; --bajo-dato: #D9714A;
+  --incompleto: #B4B7C8; --incompleto-fondo: #22242F; --incompleto-dato: #676B7E;
+  --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body { margin: 0; background: var(--papel); color: var(--tinta); font: 400 16px/1.6 var(--texto); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p, ul, ol, figure, table { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+a { color: var(--lapiz); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--lapiz); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--codigo); font-size: .92em; }
+svg.ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.pag { max-width: 1168px; margin: 0 auto; padding: 0 24px 96px; }
+.indice { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--papel) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--linea); }
+.indice__caja { max-width: 1168px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 20px; height: 52px; overflow-x: auto; white-space: nowrap; }
+.indice a { color: var(--tinta-2); text-decoration: none; font-size: 14px; }
+.indice a:hover { color: var(--tinta); }
+.indice .marca { display: flex; align-items: center; gap: 8px; color: var(--tinta); font: 800 17px/1 var(--titular); letter-spacing: -.02em; margin-right: 8px; }
+
+section { padding-top: 88px; }
+.cab { display: grid; gap: 12px; margin-bottom: 32px; max-width: 760px; }
+.cab h2 { font: 750 32px/1.15 var(--titular); letter-spacing: -.025em; }
+.cab p { color: var(--tinta-2); font-size: 17px; }
+h3.sub { font: 600 20px/1.3 var(--texto); margin: 48px 0 8px; }
+p.nota { color: var(--tinta-2); max-width: 720px; margin-bottom: 20px; }
+.pie { color: var(--tinta-3); font-size: 13px; margin-top: 12px; max-width: 760px; }
+
+/* Portada */
+.portada { padding-top: 56px; }
+.portada__meta { color: var(--tinta-3); font-size: 14px; }
+.portada h1 { font: 800 clamp(48px, 8vw, 84px)/1 var(--titular); letter-spacing: -.035em; margin: 8px 0 20px; display: flex; align-items: center; gap: .18em; }
+.portada h1 svg { width: .78em; height: .78em; flex: none; }
+.portada__tesis { font-size: 20px; line-height: 1.5; max-width: 760px; color: var(--tinta-2); }
+.entrada { margin-top: 40px; background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-lamina); padding: 28px 28px 20px; }
+.entrada { --d: clamp(5px, 1.05vw, 11px); }
+.entrada__pauta { position: relative; height: 104px; display: grid; grid-template-columns: repeat(6, 1fr); }
+.entrada__pauta::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--d) / 2 - .75px); height: 1.5px; background: var(--linea-fuerte); }
+.compas { position: relative; display: flex; align-items: flex-end; justify-content: space-evenly; padding: 0 5%; }
+.compas::before { content: ""; position: absolute; left: 0; bottom: 0; width: 1.5px; height: 14px; background: var(--linea-fuerte); }
+.m { position: relative; z-index: 1; width: var(--d); height: var(--d); border-radius: 50%; background: var(--tinta); transition: transform 900ms var(--asienta), background-color 300ms; }
+.m.persona { background: var(--lapiz); }
+.m.fuera { background: var(--hoja); box-shadow: inset 0 0 0 2px var(--tinta-3); transform: translateY(var(--fy)); }
+.entrada.suelta .m { transform: translate(var(--dx), var(--dy)); }
+.entrada__regiones { display: grid; grid-template-columns: repeat(6, 1fr); margin-top: 8px; color: var(--tinta-3); font-size: 13px; }
+.entrada__regiones span { padding-left: 8px; }
+.entrada__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--linea); font-size: 14px; color: var(--tinta-2); }
+.leyenda { display: flex; align-items: center; gap: 8px; }
+.leyenda i { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--tinta); }
+.leyenda i.persona { background: var(--lapiz); }
+.leyenda i.fuera { background: none; box-shadow: inset 0 0 0 2px var(--tinta-3); transform: translateY(-5px); }
+.boton { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 10px; border: 0; cursor: pointer; font-size: 14px; font-weight: 500; background: color-mix(in srgb, var(--lapiz) 12%, transparent); color: var(--lapiz); transition: background-color 120ms, transform 160ms var(--entra); }
+.boton:active { transform: scale(.97); transition-duration: 0s; }
+@media (hover: hover) and (pointer: fine) { .boton:hover { background: color-mix(in srgb, var(--lapiz) 20%, transparent); } }
+.boton:disabled { background: var(--hundido); color: var(--tinta-3); cursor: default; }
+.boton--principal { background: var(--lapiz); color: var(--sobre-lapiz); }
+@media (hover: hover) and (pointer: fine) { .boton--principal:hover, .boton[aria-pressed="true"]:hover { background: color-mix(in srgb, var(--lapiz) 88%, var(--tinta)); } }
+.entrada__pie .boton { margin-left: auto; }
+.partida { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 20px; }
+.partida div { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 16px 18px; }
+.partida b { display: block; font: 750 27px/1.15 var(--titular); letter-spacing: -.02em; margin-bottom: 6px; }
+.partida span { color: var(--tinta-2); font-size: 14px; line-height: 1.4; display: block; }
+.comentar { margin-top: 20px; padding: 14px 18px; border-radius: var(--r-tarjeta); background: var(--lapiz-fondo); color: var(--tinta); font-size: 15px; display: flex; gap: 12px; align-items: flex-start; }
+.comentar svg { color: var(--lapiz); margin-top: 3px; }
+
+/* Preguntas */
+.pregs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 16px; }
+.preg { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 24px 26px; display: grid; gap: 12px; align-content: start; }
+.preg--ancha { grid-column: 1 / -1; }
+.cod { display: inline-flex; align-items: center; justify-content: center; width: max-content; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--lapiz-fondo); color: var(--lapiz); font: 500 12.5px/1 var(--codigo); }
+.preg h3 { font: 650 21px/1.2 var(--titular); letter-spacing: -.015em; }
+.preg p, .preg li { font-size: 15.5px; }
+.preg p.pie { font-size: 13px; margin-top: 0; }
+.preg ol { display: grid; gap: 8px; counter-reset: c; }
+.preg ol li { counter-increment: c; display: grid; grid-template-columns: 22px 1fr; }
+.preg ol li::before { content: counter(c); font: 500 13px/1.9 var(--codigo); color: var(--tinta-3); }
+.otra { border-top: 1px dashed var(--linea-fuerte); padding-top: 12px; display: grid; gap: 2px; }
+.otra b { font-size: 12.5px; font-weight: 500; color: var(--tinta-3); }
+.otra span { font-size: 14.5px; color: var(--tinta-2); }
+table.simple { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+table.simple th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--tinta-3); padding: 0 12px 8px 0; border-bottom: 1px solid var(--linea-fuerte); }
+table.simple td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--linea); vertical-align: top; }
+table.simple tr:last-child td { border-bottom: 0; }
+table.simple td:first-child { font-weight: 600; white-space: nowrap; }
+.tabla-caja { overflow-x: auto; }
+
+/* Casos */
+.med { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-lamina); overflow: hidden; }
+.med__casos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 8px; background: var(--hoja-2); border-bottom: 1px solid var(--linea); }
+.med__casos button { min-height: 52px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--r-celda); background: none; text-align: left; font-size: 14px; font-weight: 500; line-height: 1.25; color: var(--tinta-2); cursor: pointer; transition: background-color 120ms; }
+@media (hover: hover) and (pointer: fine) { .med__casos button:hover { background: var(--hoja); border-color: var(--linea); } }
+.med__casos button[aria-pressed="true"] { background: color-mix(in srgb, var(--lapiz) 12%, transparent); border-color: var(--lapiz-linea); color: var(--tinta); font-weight: 600; }
+.med__cuerpo { padding: 24px 26px 26px; display: grid; gap: 24px; }
+.med__sit { font-size: 16px; color: var(--tinta-2); max-width: 760px; min-height: 3em; }
+.med__dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; }
+.med__caja { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--r-celda); padding: 16px 18px; display: grid; gap: 12px; align-content: start; }
+.med h3 { font: 600 15px/1.3 var(--texto); }
+.med__ind { font: 650 20px/1.25 var(--titular); letter-spacing: -.01em; }
+.med__caja dl { margin: 0; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px 12px; font-size: 14px; }
+.med__caja dt { color: var(--tinta-3); } .med__caja dd { margin: 0; }
+.med__pregs { display: grid; gap: 0; }
+.med__pregs li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--linea); }
+.med__pregs li:first-child { border-top: 0; padding-top: 0; }
+.med__pregs .sello { grid-row: 1 / span 2; margin-top: 1px; }
+.med__pregs b { font-weight: 600; font-size: 14.5px; }
+.med__pregs span.regla-c { font-size: 13px; color: var(--tinta-2); }
+.med__pregs code { font: 12px/1.4 var(--codigo); color: var(--tinta-3); margin-right: 8px; }
+.med__tit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.vista { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--hundido); }
+.vista button { min-height: 30px; padding: 0 14px; border: 0; border-radius: 7px; background: none; font-size: 13.5px; font-weight: 500; color: var(--tinta-2); cursor: pointer; }
+.vista button[aria-pressed="true"] { background: var(--hoja); color: var(--tinta); box-shadow: 0 1px 2px color-mix(in srgb, var(--tinta) 16%, transparent); }
+.med__tabla { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14.5px; margin-top: 10px; }
+.med__tabla th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--tinta-3); padding: 0 12px 8px 0; border-bottom: 1px solid var(--linea-fuerte); }
+.med__tabla td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--linea); vertical-align: top; overflow-wrap: anywhere; }
+.med__tabla td b { font-weight: 600; display: block; }
+.med__tabla td small { display: block; font-size: 12.5px; line-height: 1.4; min-height: 1.4em; color: var(--tinta-3); }
+.med__tabla td .cr { display: block; font-family: var(--codigo); font-size: 13.5px; line-height: 1.55; }
+.med__tabla td .pr svg { width: 14px; height: 14px; }
+.med__tabla td .pr { display: flex; align-items: center; gap: 5px; color: var(--medio); font-weight: 600; }
+.med__tabla .v { animation: med-entra 200ms var(--entra) both; }
+@keyframes med-entra { from { opacity: 0; transform: translateY(3px); } }
+.med__res { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 22px; align-items: center; background: var(--lapiz-fondo); border-radius: var(--r-celda); padding: 16px 20px; min-height: 96px; }
+.med__res strong { font: 750 38px/1.1 var(--titular); letter-spacing: -.025em; }
+.med__res p { font-size: 15px; }
+.med__res p + p { color: var(--tinta-2); font-size: 14px; }
+.vias { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.via { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 18px 20px; display: grid; gap: 8px; align-content: start; }
+.via b { font-weight: 600; font-size: 16px; }
+.via p { font-size: 14.5px; color: var(--tinta-2); }
+table.parecidas td { min-width: 170px; } table.parecidas td small { display: block; font-weight: 400; font-size: 12.5px; color: var(--tinta-3); white-space: normal; }
+@media (max-width: 900px) { .med__casos { grid-template-columns: repeat(3, minmax(0, 1fr)); } .med__dos { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .med__casos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .med__cuerpo { padding: 20px 16px; }
+  .med__tabla, .med__tabla tbody, .med__tabla tr, .med__tabla td { display: block; }
+  .med__tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .med__tabla tr { padding: 10px 0; border-bottom: 1px solid var(--linea); }
+  .med__tabla td { display: grid; grid-template-columns: 104px minmax(0, 1fr); padding: 4px 0; border: 0; }
+  .med__tabla td::before { content: attr(data-r); font-size: 12.5px; color: var(--tinta-3); padding-top: 2px; }
+  .med__res { grid-template-columns: 1fr; }
+  .vista { width: 100%; } .vista button { flex: 1; min-height: 44px; }
+  .med__caja dl { grid-template-columns: 1fr; gap: 2px; } .med__caja dd { margin-bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .med__tabla .v { animation: none; } }
+
+/* Recorrido */
+.recorrido { display: grid; grid-template-columns: repeat(6, minmax(168px, 1fr)); gap: 0; border-top: 2px solid var(--tinta); }
+.recorrido-caja { overflow-x: auto; padding-bottom: 4px; }
+.paso { border-left: 2px solid var(--tinta); padding: 18px 16px 4px 14px; display: grid; gap: 8px; align-content: start; }
+.paso:last-child { border-right: 2px solid var(--tinta); }
+.paso .n { font: 500 13px/1 var(--codigo); color: var(--tinta-3); }
+.paso h3 { font: 600 18px/1.2 var(--texto); }
+.paso p { font-size: 14px; color: var(--tinta-2); line-height: 1.45; }
+.paso .hoy { font-size: 13px; color: var(--tinta-3); line-height: 1.4; }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; width: max-content; white-space: nowrap; }
+.chip svg { width: 13px; height: 13px; }
+.chip--bien { background: var(--bien-fondo); color: var(--bien); }
+.chip--medio { background: var(--medio-fondo); color: var(--medio); }
+.chip--bajo { background: var(--bajo-fondo); color: var(--bajo); }
+.chip--critico { background: var(--tinta); color: var(--papel); }
+.chip--incompleto { background: var(--incompleto-fondo); color: var(--incompleto); }
+.chip--lapiz { background: var(--lapiz-fondo); color: var(--lapiz); }
+.transversal { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.transversal div { border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 16px 18px; background: var(--hoja); display: grid; gap: 6px; }
+.transversal h3 { font: 600 16px/1.2 var(--texto); }
+.transversal p { font-size: 14px; color: var(--tinta-2); }
+
+/* Maquetas */
+.maq-caja { overflow-x: auto; border-radius: var(--r-lamina); box-shadow: var(--sombra); border: 1px solid var(--linea-fuerte); background: var(--papel); }
+.maq { min-width: 1060px; font-size: 13px; line-height: 1.4; color: var(--tinta); }
+.maq h4 { font: 600 13px/1.3 var(--texto); }
+.maq .ant { color: var(--tinta-2); font-size: 12px; }
+.maq__cab { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--linea); background: var(--hoja); }
+.maq__cab .tit { font: 600 17px/1.2 var(--texto); }
+.maq__cab .esp { flex: 1; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--hundido); }
+.seg span { padding: 4px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 500; color: var(--tinta-2); }
+.seg span.es { background: var(--hoja); color: var(--tinta); box-shadow: 0 1px 2px color-mix(in srgb, var(--tinta) 16%, transparent); }
+.mb { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 500; background: color-mix(in srgb, var(--lapiz) 12%, transparent); color: var(--lapiz); white-space: nowrap; }
+.mb--p { background: var(--lapiz); color: var(--sobre-lapiz); }
+.mb--t { background: none; padding: 0 6px; }
+.mb svg { width: 15px; height: 15px; }
+.editor { display: grid; grid-template-columns: 88px 430px 1fr; grid-template-rows: auto 1fr auto; }
+.editor > .riel { grid-column: 1; grid-row: 1 / span 3; }
+.editor > .maq__cab { grid-column: 2 / 4; grid-row: 1; }
+.editor > .estructura { grid-column: 2; grid-row: 2; }
+.editor > .ficha { grid-column: 3; grid-row: 2; padding-bottom: 18px; }
+.editor > .barra-pie { grid-column: 2 / 4; grid-row: 3; }
+.riel { background: var(--hoja-2); border-right: 1px solid var(--linea); padding: 14px 0; display: grid; gap: 2px; align-content: start; justify-items: center; position: relative; }
+.riel::before { content: ""; position: absolute; left: 10px; top: 70px; bottom: 16px; width: 1.5px; background: var(--linea-fuerte); }
+.riel .iso { width: 34px; height: 34px; margin-bottom: 14px; }
+.riel a { position: relative; display: grid; justify-items: center; gap: 3px; width: 100%; padding: 8px 0 8px 8px; font-size: 11.5px; color: var(--tinta-2); text-decoration: none; }
+.riel a::before { content: ""; position: absolute; left: 6px; top: 50%; width: 9px; height: 1.5px; background: var(--linea-fuerte); }
+.riel a.hecho::before { background: var(--tinta); height: 2px; }
+.riel a.es { color: var(--tinta); font-weight: 600; }
+.riel a.es::before { background: var(--lapiz); height: 3px; width: 13px; left: 4px; border-radius: 2px; }
+.riel a b { position: absolute; top: 3px; right: 12px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--tinta); color: var(--papel); font-size: 10.5px; line-height: 17px; text-align: center; }
+.estructura { border-right: 1px solid var(--linea); background: var(--hoja); }
+.pesos { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-bottom: 1px solid var(--linea); }
+.pesos svg { width: 64px; height: 64px; flex: none; }
+.pesos dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 3px 14px; flex: 1; }
+.pesos dt { color: var(--tinta-2); } .pesos dd { margin: 0; text-align: right; font-weight: 600; }
+.pesos .suma { grid-column: 1 / -1; color: var(--bien); font-size: 12px; font-weight: 500; padding-top: 2px; }
+.filas { font-size: 13px; }
+.filas .cabz, .filas .sec, .filas .cri { display: grid; grid-template-columns: 22px minmax(0, 1fr) 18px 24px 24px 24px 58px; align-items: center; gap: 6px; padding: 0 14px; }
+.filas .cabz { height: 30px; font-size: 11.5px; color: var(--tinta-3); border-bottom: 1px solid var(--linea); }
+.filas > div > span:nth-child(n+3) { display: grid; justify-items: center; }
+.filas > div > span:last-child { justify-items: end; }
+.filas .cabz svg, .filas .sen svg { width: 15px; height: 15px; }
+.filas .cabz .punto { width: 7px; height: 7px; background: var(--tinta-3); }
+.filas .sen { color: var(--tinta-2); }
+.filas .sec { height: 36px; font-weight: 600; background: color-mix(in srgb, var(--tinta) 4%, transparent); }
+.filas .sec em { font-style: normal; font-weight: 400; color: var(--tinta-3); font-size: 12px; margin-left: 6px; }
+.filas .cri { min-height: 44px; padding-top: 5px; padding-bottom: 5px; border: 1px solid transparent; border-radius: 8px; margin: 2px 4px; padding-left: 9px; padding-right: 9px; }
+.filas .cri.es { background: color-mix(in srgb, var(--lapiz) 12%, transparent); border-color: var(--lapiz-linea); }
+.filas .cri small { display: block; color: var(--tinta-3); font-family: var(--codigo); font-size: 11px; }
+.sello { width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; background: var(--tinta); color: var(--papel); font: 500 11px/1 var(--codigo); }
+.sello svg { width: 13px; height: 13px; stroke-width: 2; }
+.sello--o { background: none; border: 1.5px solid var(--tinta); color: var(--tinta); border-radius: 50%; }
+.punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--tinta); }
+.aviso-m { color: var(--medio); display: inline-flex; }
+.aviso-m svg { width: 15px; height: 15px; }
+.ficha { padding: 18px 22px 0; display: grid; gap: 16px; align-content: start; background: var(--papel); }
+.ficha__tit { display: flex; align-items: flex-start; gap: 12px; }
+.ficha__tit h3 { font: 600 16px/1.3 var(--texto); }
+.ficha__dos { display: grid; grid-template-columns: 1fr 212px; gap: 16px; }
+.bloque { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-celda); padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
+.frase { font-size: 14px; line-height: 1.5; }
+.expr { font-family: var(--codigo); font-size: 12px; background: var(--hoja-2); border-radius: 6px; padding: 7px 10px; color: var(--tinta-2); }
+.tramos, .prueba { width: 100%; border-collapse: collapse; }
+.tramos td, .prueba td { padding: 6px 0; border-top: 1px solid var(--linea); }
+.tramos td:last-child, .prueba td:last-child { text-align: right; }
+.campo-m { display: inline-block; min-width: 46px; padding: 3px 8px; border: 1px solid var(--linea-control); border-radius: 6px; background: var(--hoja); text-align: right; }
+.telefono { border: 1.5px solid var(--linea-fuerte); border-radius: 20px; padding: 16px 12px 14px; background: var(--hoja); display: grid; gap: 8px; }
+.telefono p { font-size: 13px; font-weight: 500; }
+.telefono .c { border: 1.5px solid var(--bajo-dato); border-radius: 8px; padding: 7px 10px; font-size: 14px; }
+.telefono small { color: var(--bajo); font-size: 12px; }
+.barra-pie { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--linea); background: var(--hoja); }
+.barra-pie p { flex: 1; }
+.barra-pie .lz { color: var(--lapiz); font-weight: 500; }
+.ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 24px; }
+.ideas li { display: grid; gap: 4px; align-content: start; padding: 16px 18px; background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); }
+.ideas b { font-weight: 600; font-size: 15px; }
+.ideas span { color: var(--tinta-2); font-size: 14.5px; }
+
+/* Simulador */
+.sim { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-lamina); padding: 24px 26px; display: grid; gap: 20px; }
+.sim__control { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 18px; align-items: center; }
+.sim__control label { font-weight: 600; font-size: 15px; }
+.sim__control output { font: 500 15px/1 var(--codigo); min-width: 190px; text-align: right; }
+.sim input[type=range] { width: 100%; accent-color: var(--lapiz); height: 28px; }
+.sim__pauta { position: relative; height: 150px; margin: 0 6px; border-bottom: 2px solid var(--tinta); }
+.sim__pauta .tope { position: absolute; bottom: 0; width: 0; height: 132px; border-left: 1.5px dashed var(--tinta-3); }
+.sim__pauta .tope span { position: absolute; bottom: 100%; left: 0; translate: -50% -2px; font-size: 12px; color: var(--tinta-2); white-space: nowrap; }
+.sim__pauta .tk { position: absolute; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--tinta); transition: left 500ms var(--asienta), bottom 500ms var(--asienta), background-color 200ms; }
+.tk.r-alcanza { background: var(--bien-dato); } .tk.r-mejoras { background: var(--medio-dato); } .tk.r-no { background: var(--bajo-dato); }
+.tk.r-critico { background: var(--tinta); border-radius: 1.5px; rotate: 45deg; }
+.tk.cambia { outline: 2px solid var(--lapiz); outline-offset: 1.5px; }
+.sim__eje { display: flex; justify-content: space-between; margin: -12px 6px 0; font-size: 12px; color: var(--tinta-3); }
+.sim__res { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.sim__res div { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--r-celda); padding: 10px 14px; display: grid; gap: 4px; }
+.sim__res b { font: 750 22px/1.15 var(--titular); letter-spacing: -.02em; }
+.sim__res small { color: var(--tinta-3); font-size: 12.5px; }
+.sim__frase { font-size: 16px; font-weight: 500; }
+.sim__lista { display: grid; gap: 4px; font-size: 14px; color: var(--tinta-2); min-height: 112px; align-content: start; padding: 12px 14px; border-radius: var(--r-celda); background: var(--papel); }
+.sim__lista:empty::before { content: "Aquí aparecen las evaluaciones que cambian de resultado."; color: var(--tinta-3); }
+.sim__lista li { color: var(--lapiz); }
+.sim__lista li span { color: var(--tinta-2); }
+
+/* Maquetas de dos columnas */
+.dos { display: grid; grid-template-columns: 390px 1fr; }
+.cola { border-right: 1px solid var(--linea); background: var(--hoja); }
+.cola__av { padding: 14px 18px; border-bottom: 1px solid var(--linea); display: grid; gap: 10px; }
+.minipauta { display: flex; align-items: flex-end; gap: 7px; height: 30px; border-bottom: 1.5px solid var(--tinta); padding: 0 6px; }
+.minipauta i { width: 3px; height: 20px; border-radius: 2px; background: var(--tinta); transform-origin: 50% 100%; }
+.minipauta i.p { background: var(--lapiz); }
+.minipauta i.f { transform: translateY(-6px) rotate(-24deg); margin: 0 3px; }
+.cola .grupo { padding: 10px 18px 4px; font-weight: 600; display: flex; gap: 8px; }
+.cola .grupo span { color: var(--tinta-3); font-weight: 400; }
+.cola .it { padding: 9px 18px; border-top: 1px solid var(--linea); display: grid; gap: 1px; }
+.cola .it.es { background: var(--lapiz-fondo); }
+.cola .it b { font-weight: 600; }
+.cola .it span { color: var(--tinta-2); }
+.cola .it.hecho b, .cola .it.hecho span { color: var(--tinta-3); }
+.cola .it.hecho em { font-style: normal; color: var(--lapiz); font-size: 12px; }
+.caso { padding: 20px 24px; display: grid; gap: 14px; align-content: start; }
+.caso__tit { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.caso__tit h3 { font: 600 17px/1.2 var(--texto); }
+.par { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.dato { display: grid; gap: 2px; }
+.dato small { color: var(--tinta-3); font-size: 12px; }
+.dato b { font: 750 21px/1.15 var(--titular); letter-spacing: -.02em; }
+.lz { color: var(--lapiz); }
+.tachado { text-decoration: line-through; color: var(--tinta-3); }
+.acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.motivo { border: 1px solid var(--linea-control); border-radius: 8px; padding: 8px 10px; background: var(--hoja); color: var(--lapiz); }
+.pauta-g { position: relative; height: 14px; border-radius: 4px; background: var(--hundido); margin: 22px 0 18px; }
+.pauta-g .t { position: absolute; top: 0; bottom: 0; background: var(--tinta); border-right: 2px solid var(--hoja); }
+.pauta-g .t.g { background: var(--tinta-3); }
+.pauta-g .tp { position: absolute; top: -6px; height: 26px; width: 1.5px; background: var(--tinta); }
+.pauta-g .tp span { position: absolute; bottom: 100%; left: 50%; translate: -50% -1px; font-size: 11.5px; font-weight: 500; }
+.recibo { width: 100%; border-collapse: collapse; }
+.recibo td { padding: 6px 0; border-top: 1px solid var(--linea); }
+.recibo td:nth-child(n+2) { text-align: right; white-space: nowrap; padding-left: 14px; }
+.recibo tr.p td { font-weight: 600; border-top: 1.5px solid var(--tinta); }
+.recibo tr.s td { font-weight: 600; }
+.recibo small { color: var(--tinta-3); display: block; }
+.explica { border: 1px solid var(--lapiz-linea); border-radius: var(--r-celda); padding: 14px 16px; display: grid; gap: 8px; background: var(--hoja); }
+.explica header { display: flex; justify-content: space-between; align-items: baseline; }
+.explica header span { color: var(--tinta-3); font-size: 12px; }
+
+/* Identidad */
+.idea { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.idea > div { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 22px 24px; display: grid; gap: 10px; align-content: start; }
+.idea h3 { font: 650 18px/1.2 var(--titular); letter-spacing: -.015em; }
+.idea p { font-size: 15.5px; color: var(--tinta-2); }
+.logos { display: grid; grid-template-columns: minmax(280px, 1.25fr) minmax(280px, 1fr); gap: 16px; }
+@media (max-width: 760px) { .logos { grid-template-columns: 1fr; } .par, .ficha__dos { grid-template-columns: 1fr; } }
+.lamina { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 24px; display: grid; gap: 16px; align-content: start; }
+.lamina h3 { font: 600 15px/1.3 var(--texto); }
+.lamina p { font-size: 14.5px; color: var(--tinta-2); }
+.lamina--tinta { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+.lamina--tinta p { color: color-mix(in srgb, var(--papel) 72%, var(--tinta)); }
+.construccion { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.construccion svg.grande { width: 168px; height: 168px; flex: none; }
+.construccion ul { display: grid; gap: 8px; font-size: 14.5px; color: var(--tinta-2); flex: 1; min-width: 220px; }
+.construccion li b { color: var(--tinta); font-weight: 600; }
+.firma { display: flex; align-items: center; gap: 14px; font: 750 43px/1.15 var(--titular); letter-spacing: -.02em; letter-spacing: -.015em; }
+.firma svg { width: 56px; height: 56px; }
+.tamanos { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--linea); }
+.tamanos figure { display: grid; gap: 6px; justify-items: center; font-size: 12px; color: var(--tinta-3); }
+.alternas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+.alterna { border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 16px; display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; background: var(--hoja); }
+.alterna svg { width: 56px; height: 56px; }
+.alterna b { font-weight: 600; font-size: 15px; display: block; }
+.alterna span { font-size: 13.5px; color: var(--tinta-2); }
+.formas { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.forma { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 18px; display: grid; gap: 8px; }
+.forma .dib { height: 64px; display: flex; align-items: flex-end; gap: 9px; border-bottom: 1px solid var(--linea); padding-bottom: 12px; margin-bottom: 4px; }
+.forma b { font-weight: 600; }
+.forma > span { font-size: 14px; color: var(--tinta-2); }
+.colores { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.color { border: 1px solid var(--linea); border-radius: var(--r-tarjeta); overflow: hidden; background: var(--hoja); }
+.color i { display: block; height: 62px; border-bottom: 1px solid var(--linea); }
+.color div { padding: 10px 12px; display: grid; gap: 1px; }
+.color b { font-weight: 600; font-size: 14px; }
+.color span { font-size: 12.5px; color: var(--tinta-2); line-height: 1.35; }
+.acento { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 18px; font-size: 14.5px; color: var(--tinta-2); }
+.acento button { height: 34px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid var(--linea-control); background: var(--hoja); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.acento button i { width: 14px; height: 14px; border-radius: 50%; }
+.acento button[aria-pressed="true"] { border-color: var(--lapiz); box-shadow: 0 0 0 1px var(--lapiz); font-weight: 500; }
+.letras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.letra { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 20px 22px; display: grid; gap: 10px; align-content: start; }
+.letra small { color: var(--tinta-3); font-size: 12.5px; }
+.letra .m1 { font: 750 46px/1.15 var(--titular); letter-spacing: -.02em; }
+.letra .m2 { font: 650 20px/1.2 var(--titular); letter-spacing: -.015em; }
+.letra .m3 { font: 600 22px/1.25 var(--texto); }
+.letra .m4 { font: 400 15px/1.55 var(--texto); color: var(--tinta-2); }
+.letra .m5 { font: 400 15px/1.7 var(--codigo); }
+.piezas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.pieza { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 18px 20px; display: grid; gap: 12px; align-content: start; font-size: 14px; }
+.pieza h4 { font: 600 14px/1.3 var(--texto); }
+.pieza .fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pieza p { color: var(--tinta-2); font-size: 13.5px; }
+.pieza p.lz { color: var(--lapiz); }
+.vetos { display: flex; flex-wrap: wrap; gap: 8px; }
+.vetos li { border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 4px 12px; font-size: 13.5px; color: var(--tinta-2); }
+
+/* Expediente y horizontes */
+.exp { display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: 32px; align-items: start; }
+@media (max-width: 820px) { .exp { grid-template-columns: 1fr; } }
+.capas { display: grid; gap: 6px; }
+.capa { border: 1px solid var(--linea-fuerte); border-radius: var(--r-celda); padding: 11px 16px; background: var(--hoja); display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; }
+.capa span { color: var(--tinta-3); font-size: 13px; text-align: right; }
+.capa.persona { border-color: var(--lapiz-linea); color: var(--lapiz); }
+.capa.persona span { color: var(--lapiz); }
+.capas .rot { font-size: 12.5px; color: var(--tinta-3); margin: 6px 0 0; }
+.lista { display: grid; gap: 14px; }
+.lista li { display: grid; gap: 2px; }
+.lista b { font-weight: 600; }
+.lista span { color: var(--tinta-2); font-size: 15px; }
+.hor { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+.h { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 20px 22px; display: grid; gap: 10px; align-content: start; }
+.h .n { font: 500 13px/1 var(--codigo); color: var(--tinta-3); }
+.h h3 { font: 650 19px/1.15 var(--titular); letter-spacing: -.015em; }
+.h ul { display: grid; gap: 5px; font-size: 14.5px; color: var(--tinta-2); }
+.h ul li { padding-left: 12px; position: relative; }
+.h ul li::before { content: ""; position: absolute; left: 0; top: .45em; width: 2px; height: .75em; background: var(--tinta); border-radius: 1px; }
+.h .res { border-top: 1px dashed var(--linea-fuerte); padding-top: 10px; font-size: 14px; }
+.h .res b { display: block; font-size: 12.5px; font-weight: 500; color: var(--tinta-3); }
+.decs { display: grid; gap: 10px; }
+.dec { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 16px 20px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+.dec > b { font-weight: 600; font-size: 16px; }
+.dec > p { grid-column: 2 / -1; color: var(--tinta-2); font-size: 15px; }
+@media (max-width: 560px) { .dec { grid-template-columns: auto minmax(0, 1fr); } .dec > .chip { grid-column: 2; grid-row: 2; } .dec > p { grid-column: 1 / -1; } }
+.terrs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.terr { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 18px; display: grid; gap: 14px; grid-template-rows: auto auto 1fr auto; }
+.terr, .paleta { transition: border-color 160ms; }
+@media (hover: hover) and (pointer: fine) { .terr:not(.es):hover, .paleta:not(.es):hover { border-color: var(--linea-fuerte); } }
+.terr.es { border-color: var(--lapiz); box-shadow: 0 0 0 1px var(--lapiz); }
+.terr header { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: center; }
+.terr__iso { width: 84px; height: 84px; }
+.terr h3 { font: 700 18px/1.2 var(--texto); letter-spacing: -.015em; }
+.terr header p { font-size: 13.5px; color: var(--tinta-2); line-height: 1.4; margin-top: 2px; }
+.terr__fila { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r-celda); background: var(--papel); border: 1px solid var(--linea); }
+.terr dl { margin: 0; display: grid; gap: 8px; align-content: start; font-size: 13.5px; }
+.terr dt { font-weight: 600; font-size: 12px; color: var(--tinta-3); }
+.terr dd { margin: 0; color: var(--tinta-2); }
+.terr .boton { justify-self: start; }
+.boton[aria-pressed="true"] { background: var(--lapiz); color: var(--sobre-lapiz); }
+.a-marca { color: var(--lapiz); }
+svg.tilde { width: 11px; height: 12px; color: var(--lapiz); vertical-align: 2px; }
+.nombre { width: auto; flex: none; translate: 0 6.7%; overflow: visible; }
+.plano { display: block; width: 100%; height: auto; color: var(--tinta); }
+.lamina--construccion { padding: 20px 24px; overflow: hidden; }
+.indice .marca .nombre { height: 27px; }
+.portada h1 svg.nombre { width: auto; height: 1.15em; }
+.firma svg.nombre { width: auto; height: 66px; }
+/* Contenedores: muestra de los cinco niveles */
+.niveles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.nivel { display: grid; gap: 8px; align-content: start; grid-template-rows: 124px auto 1fr; }
+.nivel__escena { display: grid; place-items: center; padding: 14px; border-radius: var(--r-tarjeta); background: var(--hundido); font-size: 13px; line-height: 1.35; }
+.nivel h4 { font: 600 15px/1.3 var(--texto); margin-top: 4px; }
+.nivel p { font-size: 13.5px; line-height: 1.45; color: var(--tinta-2); }
+.nv { width: 100%; display: grid; gap: 2px; }
+.nv small { color: var(--tinta-3); font-size: 12px; }
+.nv b { font-weight: 600; }
+.nv--lamina { background: var(--hoja); border: 1px solid var(--linea-fuerte); border-radius: var(--r-lamina); overflow: hidden; gap: 0; }
+.nv--lamina > b { padding: 9px 12px; border-bottom: 1px solid var(--linea); }
+.nv--lamina > span { padding: 10px 12px 14px; color: var(--tinta-2); background: var(--papel); }
+.nv--tarjeta { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 12px 14px; }
+.nv--celda { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 10px; gap: 8px; }
+.nv--celda > span { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--r-celda); background: var(--papel); }
+.nv--tintada { background: var(--lapiz-fondo); border-radius: var(--r-tarjeta); padding: 12px 14px; }
+.nv--tintada b { color: var(--lapiz); }
+.nv--tinta { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: auto; padding: 7px 7px 7px 12px; border-radius: 12px; background: var(--tinta); color: var(--papel); box-shadow: var(--sombra); }
+.nv--tinta span { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 8px; background: color-mix(in srgb, var(--papel) 16%, transparent); font-weight: 600; }
+/* Piezas de muestra */
+.campo { display: grid; gap: 4px; flex: 1; min-width: 120px; font-size: 12.5px; color: var(--tinta-2); }
+.campo i { display: flex; align-items: center; height: 36px; padding: 0 10px; border: 1px solid var(--linea-control); border-radius: 10px; background: var(--hoja); font-style: normal; font-size: 14px; color: var(--tinta); white-space: nowrap; }
+.campo.foco i { border-color: var(--lapiz); box-shadow: 0 0 0 1px var(--lapiz), 0 0 0 4px color-mix(in srgb, var(--lapiz) 18%, transparent); }
+.pieza kbd { color: var(--tinta-2); }
+/* Paletas: cada una redefine los colores en la página o dentro de su tarjeta */
+:root[data-paleta="violeta"], .paleta[data-paleta="violeta"] { --marca: #74389A; --papel: #F3F2F6; --hoja: #FFFFFF; --hoja-2: #F8F7FB; --hundido: #EAE8F0; --linea: #E3E0EA; --linea-fuerte: #CBC6D6; --linea-control: #857F93; --tinta: #1B1724; --tinta-2: #4D4759; --tinta-3: #6A6477; --lapiz: #74389A; --lapiz-fondo: #F0E8F7; --lapiz-linea: #D2BDE4; --sobre-lapiz: #FFFFFF; --senal: #8E4FD0; --lapiz-inverso: #CFAEF0; --incompleto: #575164; --incompleto-fondo: #EAE8F0; --incompleto-dato: #A9A4B6; --sombra: 0 1px 2px rgb(78 34 112 / .05), 0 14px 30px rgb(78 34 112 / .10); }
+@media (prefers-color-scheme: dark) { :root[data-paleta="violeta"]:not([data-theme="light"]), :root:not([data-theme="light"]) .paleta[data-paleta="violeta"] { --marca: #74389A; --papel: #141219; --hoja: #1C1A23; --hoja-2: #23202C; --hundido: #0E0D12; --linea: #2F2B3A; --linea-fuerte: #4A4559; --linea-control: #7E788E; --tinta: #EFEDF3; --tinta-2: #BAB5C6; --tinta-3: #958FA3; --lapiz: #C9A7EC; --lapiz-fondo: #2A2038; --lapiz-linea: #523A70; --sobre-lapiz: #1E1030; --senal: #B48AF0; --lapiz-inverso: #74389A; --incompleto: #BAB5C6; --incompleto-fondo: #25232E; --incompleto-dato: #6E697C; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); } }
+:root[data-theme="dark"][data-paleta="violeta"], :root[data-theme="dark"] .paleta[data-paleta="violeta"] { --marca: #74389A; --papel: #141219; --hoja: #1C1A23; --hoja-2: #23202C; --hundido: #0E0D12; --linea: #2F2B3A; --linea-fuerte: #4A4559; --linea-control: #7E788E; --tinta: #EFEDF3; --tinta-2: #BAB5C6; --tinta-3: #958FA3; --lapiz: #C9A7EC; --lapiz-fondo: #2A2038; --lapiz-linea: #523A70; --sobre-lapiz: #1E1030; --senal: #B48AF0; --lapiz-inverso: #74389A; --incompleto: #BAB5C6; --incompleto-fondo: #25232E; --incompleto-dato: #6E697C; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); }
+:root[data-paleta="indigo"], .paleta[data-paleta="indigo"] { --marca: #4347B0; --papel: #F2F2F6; --hoja: #FFFFFF; --hoja-2: #F7F7FB; --hundido: #E7E9F1; --linea: #DFE1EB; --linea-fuerte: #C5C8D8; --linea-control: #7D8296; --tinta: #161926; --tinta-2: #46495B; --tinta-3: #63667A; --lapiz: #4347B0; --lapiz-fondo: #E7EBFB; --lapiz-linea: #BCC4EF; --sobre-lapiz: #FFFFFF; --senal: #5B61E7; --lapiz-inverso: #ADB9FE; --incompleto: #505366; --incompleto-fondo: #E7E9F1; --incompleto-dato: #A2A6B8; --sombra: 0 1px 2px rgb(45 47 126 / .05), 0 14px 30px rgb(45 47 126 / .10); }
+@media (prefers-color-scheme: dark) { :root[data-paleta="indigo"]:not([data-theme="light"]), :root:not([data-theme="light"]) .paleta[data-paleta="indigo"] { --marca: #4347B0; --papel: #11131A; --hoja: #191B24; --hoja-2: #1F212D; --hundido: #0D0E12; --linea: #2A2D3C; --linea-fuerte: #43475B; --linea-control: #767B91; --tinta: #ECEEF4; --tinta-2: #B4B7C8; --tinta-3: #8D92A6; --lapiz: #A6B2FC; --lapiz-fondo: #20233C; --lapiz-linea: #3B427A; --sobre-lapiz: #121435; --senal: #8B99FC; --lapiz-inverso: #4347B0; --incompleto: #B4B7C8; --incompleto-fondo: #22242F; --incompleto-dato: #676B7E; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); } }
+:root[data-theme="dark"][data-paleta="indigo"], :root[data-theme="dark"] .paleta[data-paleta="indigo"] { --marca: #4347B0; --papel: #11131A; --hoja: #191B24; --hoja-2: #1F212D; --hundido: #0D0E12; --linea: #2A2D3C; --linea-fuerte: #43475B; --linea-control: #767B91; --tinta: #ECEEF4; --tinta-2: #B4B7C8; --tinta-3: #8D92A6; --lapiz: #A6B2FC; --lapiz-fondo: #20233C; --lapiz-linea: #3B427A; --sobre-lapiz: #121435; --senal: #8B99FC; --lapiz-inverso: #4347B0; --incompleto: #B4B7C8; --incompleto-fondo: #22242F; --incompleto-dato: #676B7E; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); }
+:root[data-paleta="marino"], .paleta[data-paleta="marino"] { --marca: #1D4E89; --papel: #F0F3F6; --hoja: #FFFFFF; --hoja-2: #F5F8FB; --hundido: #E5EAF1; --linea: #DCE3EB; --linea-fuerte: #BFCAD8; --linea-control: #778495; --tinta: #111A25; --tinta-2: #404C5B; --tinta-3: #5C6979; --lapiz: #1D4E89; --lapiz-fondo: #E5ECF6; --lapiz-linea: #B5C9E2; --sobre-lapiz: #FFFFFF; --senal: #3876C3; --lapiz-inverso: #A1C1EB; --incompleto: #495666; --incompleto-fondo: #E5EAF1; --incompleto-dato: #9DA8B8; --sombra: 0 1px 2px rgb(0 58 120 / .05), 0 14px 30px rgb(0 58 120 / .10); }
+@media (prefers-color-scheme: dark) { :root[data-paleta="marino"]:not([data-theme="light"]), :root:not([data-theme="light"]) .paleta[data-paleta="marino"] { --marca: #1D4E89; --papel: #0F141A; --hoja: #161C24; --hoja-2: #1B232D; --hundido: #0B0E12; --linea: #252F3B; --linea-fuerte: #3C4A5B; --linea-control: #6F7D90; --tinta: #EBEFF4; --tinta-2: #AEB9C8; --tinta-3: #8794A5; --lapiz: #99BBE6; --lapiz-fondo: #1B2635; --lapiz-linea: #2F496A; --sobre-lapiz: #0A192C; --senal: #75A5E4; --lapiz-inverso: #1D4E89; --incompleto: #AEB9C8; --incompleto-fondo: #1E252F; --incompleto-dato: #616E7E; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); } }
+:root[data-theme="dark"][data-paleta="marino"], :root[data-theme="dark"] .paleta[data-paleta="marino"] { --marca: #1D4E89; --papel: #0F141A; --hoja: #161C24; --hoja-2: #1B232D; --hundido: #0B0E12; --linea: #252F3B; --linea-fuerte: #3C4A5B; --linea-control: #6F7D90; --tinta: #EBEFF4; --tinta-2: #AEB9C8; --tinta-3: #8794A5; --lapiz: #99BBE6; --lapiz-fondo: #1B2635; --lapiz-linea: #2F496A; --sobre-lapiz: #0A192C; --senal: #75A5E4; --lapiz-inverso: #1D4E89; --incompleto: #AEB9C8; --incompleto-fondo: #1E252F; --incompleto-dato: #616E7E; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); }
+:root[data-paleta="pizarra"], .paleta[data-paleta="pizarra"] { --marca: #46607A; --papel: #F0F3F6; --hoja: #FFFFFF; --hoja-2: #F5F8FB; --hundido: #E4EAF1; --linea: #DBE3EB; --linea-fuerte: #BECBD8; --linea-control: #758595; --tinta: #101B25; --tinta-2: #3E4C5B; --tinta-3: #5A6979; --lapiz: #46607A; --lapiz-fondo: #E8ECF0; --lapiz-linea: #BEC8D3; --sobre-lapiz: #FFFFFF; --senal: #58799A; --lapiz-inverso: #AFC1D3; --incompleto: #475666; --incompleto-fondo: #E4EAF1; --incompleto-dato: #9BA9B7; --sombra: 0 1px 2px rgb(0 62 109 / .05), 0 14px 30px rgb(0 62 109 / .10); }
+@media (prefers-color-scheme: dark) { :root[data-paleta="pizarra"]:not([data-theme="light"]), :root:not([data-theme="light"]) .paleta[data-paleta="pizarra"] { --marca: #46607A; --papel: #0E141A; --hoja: #151C24; --hoja-2: #1A232D; --hundido: #0A0E12; --linea: #232F3B; --linea-fuerte: #3B4A5A; --linea-control: #6D7E90; --tinta: #EAEFF4; --tinta-2: #ADBAC8; --tinta-3: #8595A5; --lapiz: #A8BBCE; --lapiz-fondo: #20262D; --lapiz-linea: #3B4958; --sobre-lapiz: #111922; --senal: #8BA6C1; --lapiz-inverso: #46607A; --incompleto: #ADBAC8; --incompleto-fondo: #1D262E; --incompleto-dato: #5F6E7D; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); } }
+:root[data-theme="dark"][data-paleta="pizarra"], :root[data-theme="dark"] .paleta[data-paleta="pizarra"] { --marca: #46607A; --papel: #0E141A; --hoja: #151C24; --hoja-2: #1A232D; --hundido: #0A0E12; --linea: #232F3B; --linea-fuerte: #3B4A5A; --linea-control: #6D7E90; --tinta: #EAEFF4; --tinta-2: #ADBAC8; --tinta-3: #8595A5; --lapiz: #A8BBCE; --lapiz-fondo: #20262D; --lapiz-linea: #3B4958; --sobre-lapiz: #111922; --senal: #8BA6C1; --lapiz-inverso: #46607A; --incompleto: #ADBAC8; --incompleto-fondo: #1D262E; --incompleto-dato: #5F6E7D; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); }
+:root[data-paleta="petroleo"], .paleta[data-paleta="petroleo"] { --marca: #0E6470; --papel: #EFF4F5; --hoja: #FFFFFF; --hoja-2: #F4F9FA; --hundido: #E2ECED; --linea: #D8E5E7; --linea-fuerte: #B9CDD1; --linea-control: #6E888D; --tinta: #0A1D20; --tinta-2: #374F54; --tinta-3: #546D71; --lapiz: #0E6470; --lapiz-fondo: #E4EEEF; --lapiz-linea: #B3CCD1; --sobre-lapiz: #FFFFFF; --senal: #168493; --lapiz-inverso: #9CC7CF; --incompleto: #405A5E; --incompleto-fondo: #E2ECED; --incompleto-dato: #95ACB0; --sombra: 0 1px 2px rgb(1 68 77 / .05), 0 14px 30px rgb(1 68 77 / .10); }
+@media (prefers-color-scheme: dark) { :root[data-paleta="petroleo"]:not([data-theme="light"]), :root:not([data-theme="light"]) .paleta[data-paleta="petroleo"] { --marca: #0E6470; --papel: #0C1517; --hoja: #121E20; --hoja-2: #152528; --hundido: #090F10; --linea: #1D3235; --linea-fuerte: #334E53; --linea-control: #658287; --tinta: #E8F0F1; --tinta-2: #A7BDC1; --tinta-3: #7E989D; --lapiz: #94C1CA; --lapiz-fondo: #19292C; --lapiz-linea: #294E55; --sobre-lapiz: #051C20; --senal: #6AAFBB; --lapiz-inverso: #0E6470; --incompleto: #A7BDC1; --incompleto-fondo: #19282A; --incompleto-dato: #597176; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); } }
+:root[data-theme="dark"][data-paleta="petroleo"], :root[data-theme="dark"] .paleta[data-paleta="petroleo"] { --marca: #0E6470; --papel: #0C1517; --hoja: #121E20; --hoja-2: #152528; --hundido: #090F10; --linea: #1D3235; --linea-fuerte: #334E53; --linea-control: #658287; --tinta: #E8F0F1; --tinta-2: #A7BDC1; --tinta-3: #7E989D; --lapiz: #94C1CA; --lapiz-fondo: #19292C; --lapiz-linea: #294E55; --sobre-lapiz: #051C20; --senal: #6AAFBB; --lapiz-inverso: #0E6470; --incompleto: #A7BDC1; --incompleto-fondo: #19282A; --incompleto-dato: #597176; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); }
+:root[data-paleta="bosque"], .paleta[data-paleta="bosque"] { --marca: #1F6F54; --papel: #F0F4F2; --hoja: #FFFFFF; --hoja-2: #F5F9F7; --hundido: #E3ECE8; --linea: #DAE5E0; --linea-fuerte: #BCCEC6; --linea-control: #72897F; --tinta: #0D1D17; --tinta-2: #3B5047; --tinta-3: #576E64; --lapiz: #1F6F54; --lapiz-fondo: #E5EEEA; --lapiz-linea: #B4CEC2; --sobre-lapiz: #FFFFFF; --senal: #1F8967; --lapiz-inverso: #9ECAB7; --incompleto: #445A51; --incompleto-fondo: #E3ECE8; --incompleto-dato: #99ADA3; --sombra: 0 1px 2px rgb(1 72 51 / .05), 0 14px 30px rgb(1 72 51 / .10); }
+@media (prefers-color-scheme: dark) { :root[data-paleta="bosque"]:not([data-theme="light"]), :root:not([data-theme="light"]) .paleta[data-paleta="bosque"] { --marca: #1F6F54; --papel: #0D1512; --hoja: #141E1A; --hoja-2: #172620; --hundido: #0A0F0D; --linea: #20322B; --linea-fuerte: #374F44; --linea-control: #698377; --tinta: #E9F0ED; --tinta-2: #AABDB5; --tinta-3: #82998F; --lapiz: #96C4B0; --lapiz-fondo: #1A2A23; --lapiz-linea: #2B5142; --sobre-lapiz: #061E15; --senal: #6DB497; --lapiz-inverso: #1F6F54; --incompleto: #AABDB5; --incompleto-fondo: #1B2822; --incompleto-dato: #5C7268; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); } }
+:root[data-theme="dark"][data-paleta="bosque"], :root[data-theme="dark"] .paleta[data-paleta="bosque"] { --marca: #1F6F54; --papel: #0D1512; --hoja: #141E1A; --hoja-2: #172620; --hundido: #0A0F0D; --linea: #20322B; --linea-fuerte: #374F44; --linea-control: #698377; --tinta: #E9F0ED; --tinta-2: #AABDB5; --tinta-3: #82998F; --lapiz: #96C4B0; --lapiz-fondo: #1A2A23; --lapiz-linea: #2B5142; --sobre-lapiz: #061E15; --senal: #6DB497; --lapiz-inverso: #1F6F54; --incompleto: #AABDB5; --incompleto-fondo: #1B2822; --incompleto-dato: #5C7268; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); }
+:root[data-paleta="vino"], .paleta[data-paleta="vino"] { --marca: #8C2F45; --papel: #F6F1F2; --hoja: #FFFFFF; --hoja-2: #FBF6F7; --hundido: #F1E7E8; --linea: #EBDEE0; --linea-fuerte: #D7C3C6; --linea-control: #947C7F; --tinta: #241517; --tinta-2: #5A4447; --tinta-3: #786164; --lapiz: #8C2F45; --lapiz-fondo: #F7E7E9; --lapiz-linea: #E3BBC0; --sobre-lapiz: #FFFFFF; --senal: #BD4661; --lapiz-inverso: #ECAAB3; --incompleto: #654E51; --incompleto-fondo: #F1E7E8; --incompleto-dato: #B7A1A3; --sombra: 0 1px 2px rgb(112 13 45 / .05), 0 14px 30px rgb(112 13 45 / .10); }
+@media (prefers-color-scheme: dark) { :root[data-paleta="vino"]:not([data-theme="light"]), :root:not([data-theme="light"]) .paleta[data-paleta="vino"] { --marca: #8C2F45; --papel: #191112; --hoja: #23181A; --hoja-2: #2C1E20; --hundido: #120C0D; --linea: #3A282B; --linea-fuerte: #594144; --linea-control: #8F7477; --tinta: #F4ECED; --tinta-2: #C7B2B5; --tinta-3: #A48C8F; --lapiz: #E7A3AD; --lapiz-fondo: #351E22; --lapiz-linea: #69363F; --sobre-lapiz: #2B0D14; --senal: #E28192; --lapiz-inverso: #8C2F45; --incompleto: #C7B2B5; --incompleto-fondo: #2E2123; --incompleto-dato: #7D6668; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); } }
+:root[data-theme="dark"][data-paleta="vino"], :root[data-theme="dark"] .paleta[data-paleta="vino"] { --marca: #8C2F45; --papel: #191112; --hoja: #23181A; --hoja-2: #2C1E20; --hundido: #120C0D; --linea: #3A282B; --linea-fuerte: #594144; --linea-control: #8F7477; --tinta: #F4ECED; --tinta-2: #C7B2B5; --tinta-3: #A48C8F; --lapiz: #E7A3AD; --lapiz-fondo: #351E22; --lapiz-linea: #69363F; --sobre-lapiz: #2B0D14; --senal: #E28192; --lapiz-inverso: #8C2F45; --incompleto: #C7B2B5; --incompleto-fondo: #2E2123; --incompleto-dato: #7D6668; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); }
+:root[data-paleta="cobre"], .paleta[data-paleta="cobre"] { --marca: #A4552B; --papel: #F6F2F0; --hoja: #FFFFFF; --hoja-2: #FBF7F5; --hundido: #F0E7E3; --linea: #EADFDA; --linea-fuerte: #D6C5BD; --linea-control: #937E73; --tinta: #24160F; --tinta-2: #59463D; --tinta-3: #776359; --lapiz: #A4552B; --lapiz-fondo: #F6E9E3; --lapiz-linea: #E0BFAF; --sobre-lapiz: #FFFFFF; --senal: #B7551A; --lapiz-inverso: #E7B197; --incompleto: #645046; --incompleto-fondo: #F0E7E3; --incompleto-dato: #B6A39A; --sombra: 0 1px 2px rgb(100 39 0 / .05), 0 14px 30px rgb(100 39 0 / .10); }
+@media (prefers-color-scheme: dark) { :root[data-paleta="cobre"]:not([data-theme="light"]), :root:not([data-theme="light"]) .paleta[data-paleta="cobre"] { --marca: #A4552B; --papel: #19110E; --hoja: #231915; --hoja-2: #2C1F19; --hundido: #120D0A; --linea: #3A2A22; --linea-fuerte: #584339; --linea-control: #8E766B; --tinta: #F3EDEA; --tinta-2: #C6B4AB; --tinta-3: #A38E83; --lapiz: #E2AA8F; --lapiz-fondo: #342017; --lapiz-linea: #663B26; --sobre-lapiz: #291105; --senal: #DC8C65; --lapiz-inverso: #A4552B; --incompleto: #C6B4AB; --incompleto-fondo: #2D221C; --incompleto-dato: #7C675E; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); } }
+:root[data-theme="dark"][data-paleta="cobre"], :root[data-theme="dark"] .paleta[data-paleta="cobre"] { --marca: #A4552B; --papel: #19110E; --hoja: #231915; --hoja-2: #2C1F19; --hundido: #120D0A; --linea: #3A2A22; --linea-fuerte: #584339; --linea-control: #8E766B; --tinta: #F3EDEA; --tinta-2: #C6B4AB; --tinta-3: #A38E83; --lapiz: #E2AA8F; --lapiz-fondo: #342017; --lapiz-linea: #663B26; --sobre-lapiz: #291105; --senal: #DC8C65; --lapiz-inverso: #A4552B; --incompleto: #C6B4AB; --incompleto-fondo: #2D221C; --incompleto-dato: #7C675E; --sombra: 0 1px 3px rgb(0 0 0 / .4), 0 14px 36px rgb(0 0 0 / .5); }
+.paletas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+.paleta { background: var(--hoja); color: var(--tinta); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 14px; display: grid; gap: 10px; grid-template-rows: auto auto auto 1fr auto; }
+.paleta.es { border-color: var(--lapiz); box-shadow: 0 0 0 1px var(--lapiz); }
+.paleta__muestra { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--r-celda); padding: 14px; display: grid; gap: 12px; }
+.paleta__nombre { display: flex; align-items: center; gap: 8px; }
+.paleta__nombre .nombre { height: 30px; }
+.paleta__dato { font-size: 13px; color: var(--tinta); }
+.paleta__tiras { display: flex; height: 22px; border-radius: 6px; overflow: hidden; border: 1px solid var(--linea); }
+.paleta__tiras i { flex: 1; }
+.paleta h3 { font: 650 16px/1.25 var(--texto); }
+.paleta > p { font-size: 13.5px; line-height: 1.45; color: var(--tinta-2); }
+.paleta > p b { color: var(--tinta); font-weight: 600; }
+.paleta .boton { justify-self: start; }
+/* Fluidez: revisión en funcionamiento */
+.rev { position: relative; background: var(--hoja); border: 1px solid var(--linea-fuerte); border-radius: var(--r-lamina); box-shadow: var(--sombra); overflow: hidden; font-size: 14px; line-height: 1.4; }
+.rev__cab { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 12px 18px; border-bottom: 1px solid var(--linea); }
+.rev__cab .tit { font: 650 16px/1.2 var(--texto); }
+.rev__cuenta { color: var(--tinta-2); }
+.rev__cuenta b { display: inline-block; color: var(--tinta); font-weight: 650; }
+.rev__puntos { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 28px; padding: 0 5px; }
+.rev__puntos::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4.25px; height: 1.5px; background: var(--linea-fuerte); }
+.rev__puntos i { position: relative; z-index: 1; width: 10px; height: 10px; border-radius: 50%; background: var(--hoja); box-shadow: inset 0 0 0 2px var(--tinta-3); transform: translateY(var(--fy)); transition: transform calc(600ms * var(--k)) var(--asienta), background-color calc(200ms * var(--k)), box-shadow calc(200ms * var(--k)); }
+.rev__puntos i.ok { transform: none; background: var(--lapiz); box-shadow: inset 0 0 0 2px var(--lapiz); }
+.segm { position: relative; display: inline-flex; padding: 3px; border-radius: 10px; background: var(--hundido); }
+.segm button { position: relative; z-index: 1; height: 28px; padding: 0 12px; border: 0; background: none; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--tinta-2); cursor: pointer; }
+.segm button[aria-pressed="true"] { color: var(--tinta); }
+.segm__pildora { position: absolute; top: 3px; left: 0; height: 28px; border-radius: 7px; background: var(--hoja); box-shadow: 0 1px 2px color-mix(in srgb, var(--tinta) 16%, transparent); }
+.segm[data-lista] .segm__pildora { transition: transform calc(200ms * var(--k)) var(--entra), width calc(200ms * var(--k)) var(--entra); }
+.interr { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 0; border: 0; background: none; cursor: pointer; font-size: 13px; color: var(--tinta-2); }
+.interr i { position: relative; width: 44px; height: 24px; border-radius: 999px; background: var(--linea-control); transition: background-color 160ms; }
+.interr i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px color-mix(in srgb, var(--tinta) 30%, transparent); transition: transform 200ms var(--entra); }
+.interr[aria-checked="true"] i, .interr.es i { background: var(--marca); }
+.interr[aria-checked="true"] i::after, .interr.es i::after { transform: translateX(20px); }
+.rev__cuerpo { position: relative; display: grid; grid-template-columns: minmax(250px, 350px) minmax(0, 1fr); min-height: 384px; }
+.rev__lista { border-right: 1px solid var(--linea); padding: 6px; display: grid; gap: 2px; align-content: start; background: var(--hoja-2); }
+.rev__fila { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; text-align: left; padding: 7px 10px; border: 1px solid transparent; border-radius: 10px; background: none; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .rev__fila:hover { background: var(--hoja); border-color: var(--linea); } }
+.rev__fila:active { background: color-mix(in srgb, var(--tinta) 7%, transparent); }
+.rev__fila[aria-current="true"] { background: color-mix(in srgb, var(--lapiz) 12%, transparent); border-color: var(--lapiz-linea); }
+.rev__fila b { display: block; font-weight: 600; }
+.rev__fila em { display: block; font-style: normal; color: var(--tinta-2); font-size: 13px; }
+.rev__marca { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--linea-control); display: grid; place-items: center; }
+.rev__marca svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; stroke-dashoffset: 22; }
+.rev__fila.hecha .rev__marca { background: var(--marca); box-shadow: none; transition: background-color calc(120ms * var(--k)); }
+.rev__fila.hecha .rev__marca svg { stroke-dashoffset: 0; transition: stroke-dashoffset calc(200ms * var(--k)) var(--entra); }
+.rev__nada { padding: 12px 10px; color: var(--tinta-3); font-size: 13px; }
+.rev__caso { padding: 18px 22px 68px; }
+.rev__caso-cuerpo { display: grid; gap: 14px; align-content: start; }
+.rev__caso h3 { font: 650 17px/1.25 var(--texto); }
+.rev__par { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.rev__par small { display: block; color: var(--tinta-3); font-size: 12px; margin-bottom: 2px; }
+.rev__par b { display: block; font: 650 18px/1.25 var(--texto); overflow-wrap: anywhere; }
+.rev__par span { color: var(--tinta-2); font-size: 13px; }
+kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 5px; font: 500 11px/1 var(--codigo); background: color-mix(in srgb, currentColor 14%, transparent); }
+.rev__aviso { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 28px); padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--tinta); color: var(--papel); font-size: 13.5px; box-shadow: var(--sombra); transition: transform calc(280ms * var(--k)) var(--entra), opacity calc(280ms * var(--k)) var(--entra); }
+.rev__aviso[hidden] { display: flex; visibility: hidden; pointer-events: none; opacity: 0; transform: translateY(12px); transition: transform calc(180ms * var(--k)) var(--sale), opacity calc(180ms * var(--k)) var(--sale), visibility 0s calc(180ms * var(--k)); }
+.rev__aviso button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--papel) 16%, transparent); color: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.rev__aviso button[hidden] { display: none; }
+.rev__aviso button svg { width: 14px; height: 14px; }
+.rev__pie { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 18px; border-top: 1px solid var(--linea); background: var(--hoja-2); color: var(--tinta-3); font-size: 12.5px; }
+.rev__vacio { display: grid; gap: 10px; justify-items: start; padding: 24px 0; }
+.rev__vacio p { color: var(--tinta-2); }
+@media (max-width: 760px) { .rev__cuerpo { grid-template-columns: 1fr; } .rev__lista { border-right: 0; border-bottom: 1px solid var(--linea); } .rev__par { grid-template-columns: 1fr; } }
+.reglas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.regla { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); padding: 16px 18px; display: grid; gap: 6px; align-content: start; }
+.regla b { font-weight: 650; font-size: 15px; }
+.regla > span { color: var(--tinta-2); font-size: 14px; }
+.regla small { color: var(--tinta-3); font-size: 12.5px; }
+.regla .mono { color: var(--tinta); }
+@media (prefers-reduced-motion: reduce) { .m, .sim__pauta .tk, .rev__puntos i, .segm__pildora, .rev__aviso, .rev__marca svg { transition: none !important; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="a-recta" viewBox="0 0 64 64"><path transform="translate(17.9 -4.4) scale(1.16)" fill="none" stroke="currentColor" stroke-width="5.2" stroke-linecap="butt" stroke-linejoin="round" d="M 4.6 31.6 C 6.2 28.8 9.2 27.1 12.4 27.1 C 17.4 27.1 20.4 30.2 20.4 35 V 52 M 20.4 39.6 H 12.2 C 6.6 39.6 3 41.6 3 45.2 C 3 48.2 5.6 49.9 9.6 49.9 C 14.6 49.9 20.4 47.2 20.4 42.4 M 9.6 20.4 L 16.4 11.4"/></symbol>
+  <symbol id="iso-recta" viewBox="0 0 64 64"><rect width="64" height="64" rx="15.4" fill="var(--iso-fondo, var(--marca))"/><use href="#a-recta" transform="translate(-4.2 -4.6) scale(1.15)" style="color: var(--iso-trazo, #fff)"/></symbol>
+  <symbol id="nombre-ligera" viewBox="0 6 189.4 60"><g fill="none" stroke-width="2.6"><path transform="translate(3.1 0)" stroke="currentColor" d="M30.73 19.27A18 18 0 1 0 30.73 44.73"/><path transform="translate(38.7 0)" stroke="currentColor" d="M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/><path transform="translate(69.6 0)" stroke="currentColor" d="M0 24.7V51.3M0 35A9 9 0 0 1 18 35V51.3M18 35A9 9 0 0 1 36 35V51.3"/><path transform="translate(113.2 0)" stroke="currentColor" d="M0 24.7V63.3M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/><path transform="translate(143.4 0)" stroke="var(--nombre-a, var(--lapiz))" d="M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM24 24.7V51.3M9.82 20.36L16.18 14"/><path transform="translate(174.3 0)" stroke="currentColor" d="M10.24 27.76A6 6 0 1 0 6 38A6 6 0 1 1 1.76 48.24"/></g></symbol>
+  <symbol id="a-ligera" viewBox="0 0 64 64"><path transform="translate(32 32) scale(1.28) translate(-12 -32.6)" fill="none" stroke="currentColor" stroke-width="2.6" d="M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM24 24.7V51.3M9.82 20.36L16.18 14"/></symbol>
+  <symbol id="iso-ligera" viewBox="0 0 64 64"><rect width="64" height="64" rx="15.4" fill="var(--iso-fondo, var(--marca))"/><use href="#a-ligera" transform="translate(32 32) scale(.84) translate(-32 -32)" style="color: var(--iso-trazo, #fff)"/></symbol>
+  <symbol id="nombre-media" viewBox="0 6 196.6 60"><g fill="none" stroke-width="3.8"><path transform="translate(3.7 0)" stroke="currentColor" d="M30.73 19.27A18 18 0 1 0 30.73 44.73"/><path transform="translate(40.5 0)" stroke="currentColor" d="M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/><path transform="translate(72.6 0)" stroke="currentColor" d="M0 24.1V51.9M0 35A9 9 0 0 1 18 35V51.9M18 35A9 9 0 0 1 36 35V51.9"/><path transform="translate(117.4 0)" stroke="currentColor" d="M0 24.1V63.9M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/><path transform="translate(148.8 0)" stroke="var(--nombre-a, var(--lapiz))" d="M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM24 24.1V51.9M9.82 20.36L16.18 14"/><path transform="translate(180.9 0)" stroke="currentColor" d="M10.24 27.76A6 6 0 1 0 6 38A6 6 0 1 1 1.76 48.24"/></g></symbol>
+  <symbol id="a-media" viewBox="0 0 64 64"><path transform="translate(32 32) scale(1.28) translate(-12 -32.6)" fill="none" stroke="currentColor" stroke-width="3.8" d="M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM24 24.1V51.9M9.82 20.36L16.18 14"/></symbol>
+  <symbol id="iso-media" viewBox="0 0 64 64"><rect width="64" height="64" rx="15.4" fill="var(--iso-fondo, var(--marca))"/><use href="#a-media" transform="translate(32 32) scale(.84) translate(-32 -32)" style="color: var(--iso-trazo, #fff)"/></symbol>
+  <symbol id="construccion" viewBox="-6 4 208.6 64"><g fill="none" stroke="var(--lapiz)" stroke-width=".35" stroke-dasharray="1.2 1.2"><path d="M-6 14H202.6"/><path d="M-6 26H202.6"/><path d="M-6 50H202.6"/><path d="M-6 62H202.6"/></g><g fill="none" stroke="var(--lapiz)" stroke-width=".45"><circle cx="21.7" cy="32" r="18"/><circle cx="52.5" cy="38" r="12"/><circle cx="81.6" cy="35" r="9"/><circle cx="99.6" cy="35" r="9"/><circle cx="129.4" cy="38" r="12"/><circle cx="160.8" cy="38" r="12"/><circle cx="186.9" cy="32" r="6"/><circle cx="186.9" cy="44" r="6"/></g><g fill="none" stroke="currentColor" stroke-width="3.8"><path transform="translate(3.7 0)" d="M30.73 19.27A18 18 0 1 0 30.73 44.73"/><path transform="translate(40.5 0)" d="M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/><path transform="translate(72.6 0)" d="M0 24.1V51.9M0 35A9 9 0 0 1 18 35V51.9M18 35A9 9 0 0 1 36 35V51.9"/><path transform="translate(117.4 0)" d="M0 24.1V63.9M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/><path transform="translate(148.8 0)" d="M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM24 24.1V51.9M9.82 20.36L16.18 14"/><path transform="translate(180.9 0)" d="M10.24 27.76A6 6 0 1 0 6 38A6 6 0 1 1 1.76 48.24"/></g><g fill="none" stroke="var(--papel)" stroke-width=".3"><circle cx="21.7" cy="32" r="18"/><circle cx="52.5" cy="38" r="12"/><circle cx="81.6" cy="35" r="9"/><circle cx="99.6" cy="35" r="9"/><circle cx="129.4" cy="38" r="12"/><circle cx="160.8" cy="38" r="12"/><circle cx="186.9" cy="32" r="6"/><circle cx="186.9" cy="44" r="6"/></g><g fill="var(--lapiz)" text-anchor="middle" style="font: 600 3.4px system-ui, sans-serif"><circle cx="21.7" cy="32" r=".9"/><circle cx="52.5" cy="38" r=".9"/><circle cx="81.6" cy="35" r=".9"/><circle cx="99.6" cy="35" r=".9"/><circle cx="129.4" cy="38" r=".9"/><circle cx="160.8" cy="38" r=".9"/><circle cx="186.9" cy="32" r=".9"/><circle cx="186.9" cy="44" r=".9"/><text x="21.7" y="37.2">18</text><text x="52.5" y="43.2">12</text><text x="81.6" y="40.2">9</text></g></symbol>
+  <symbol id="nombre-fuerte" viewBox="0 6 205 60"><g fill="none" stroke-width="5.2"><path transform="translate(4.4 0)" stroke="currentColor" d="M30.73 19.27A18 18 0 1 0 30.73 44.73"/><path transform="translate(42.6 0)" stroke="currentColor" d="M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/><path transform="translate(76.1 0)" stroke="currentColor" d="M0 23.4V52.6M0 35A9 9 0 0 1 18 35V52.6M18 35A9 9 0 0 1 36 35V52.6"/><path transform="translate(122.3 0)" stroke="currentColor" d="M0 23.4V64.6M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z"/><path transform="translate(155.1 0)" stroke="var(--nombre-a, var(--lapiz))" d="M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM24 23.4V52.6M9.82 20.36L16.18 14"/><path transform="translate(188.6 0)" stroke="currentColor" d="M10.24 27.76A6 6 0 1 0 6 38A6 6 0 1 1 1.76 48.24"/></g></symbol>
+  <symbol id="a-fuerte" viewBox="0 0 64 64"><path transform="translate(32 32) scale(1.28) translate(-12 -32.6)" fill="none" stroke="currentColor" stroke-width="5.2" d="M0 38a12 12 0 1 0 24 0a12 12 0 1 0 -24 0ZM24 23.4V52.6M9.82 20.36L16.18 14"/></symbol>
+  <symbol id="iso-fuerte" viewBox="0 0 64 64"><rect width="64" height="64" rx="15.4" fill="var(--iso-fondo, var(--marca))"/><use href="#a-fuerte" transform="translate(32 32) scale(.84) translate(-32 -32)" style="color: var(--iso-trazo, #fff)"/></symbol>
+  <symbol id="a-pluma" viewBox="0 0 64 64"><path d="M19.1 33.3L19.4 32.7L24.1 30.2L23.9 30.7ZM19.4 32.7L19.7 32.2L24.5 29.6L24.1 30.2ZM19.7 32.2L20.1 31.6L24.9 29.1L24.5 29.6ZM20.1 31.6L20.5 31.2L25.3 28.6L24.9 29.1ZM20.5 31.2L21.0 30.7L25.8 28.2L25.3 28.6ZM21.0 30.7L21.6 30.3L26.3 27.7L25.8 28.2ZM21.6 30.3L22.2 29.8L26.9 27.3L26.3 27.7ZM22.2 29.8L22.8 29.5L27.6 26.9L26.9 27.3ZM27.6 26.9L28.2 26.6L23.5 29.1L22.8 29.5ZM28.2 26.6L28.9 26.3L24.2 28.8L23.5 29.1ZM28.9 26.3L29.7 26.0L24.9 28.5L24.2 28.8ZM29.7 26.0L30.4 25.8L25.7 28.3L24.9 28.5ZM30.4 25.8L31.2 25.6L26.4 28.1L25.7 28.3ZM31.2 25.6L32.0 25.4L27.2 27.9L26.4 28.1ZM32.0 25.4L32.7 25.3L28.0 27.8L27.2 27.9ZM32.7 25.3L33.5 25.2L28.8 27.7L28.0 27.8ZM33.5 25.2L34.3 25.2L29.6 27.7L28.8 27.7ZM34.3 25.2L35.1 25.2L30.3 27.7L29.6 27.7ZM35.1 25.2L35.9 25.2L31.1 27.8L30.3 27.7ZM35.9 25.2L36.6 25.3L31.9 27.9L31.1 27.8ZM36.6 25.3L37.4 25.5L32.6 28.0L31.9 27.9ZM37.4 25.5L38.1 25.7L33.3 28.2L32.6 28.0ZM38.1 25.7L38.7 26.0L34.0 28.5L33.3 28.2ZM38.7 26.0L39.4 26.3L34.6 28.8L34.0 28.5ZM39.4 26.3L40.0 26.7L35.2 29.2L34.6 28.8ZM40.0 26.7L40.5 27.1L35.8 29.6L35.2 29.2ZM40.5 27.1L41.1 27.6L36.3 30.1L35.8 29.6ZM41.1 27.6L41.5 28.1L36.7 30.7L36.3 30.1ZM41.5 28.1L41.9 28.7L37.1 31.3L36.7 30.7ZM41.9 28.7L42.2 29.4L37.5 31.9L37.1 31.3ZM42.2 29.4L42.5 30.1L37.8 32.7L37.5 31.9ZM42.5 30.1L42.7 30.9L38.0 33.5L37.8 32.7ZM42.7 30.9L42.8 31.8L38.1 34.3L38.0 33.5ZM42.8 31.8L42.9 32.7L38.1 35.3L38.1 34.3ZM42.9 32.7L42.9 45.2L38.1 47.8L38.1 35.3ZM42.9 45.2L42.9 46.0L38.1 48.5L38.1 47.8ZM42.9 46.0L43.0 46.7L38.2 49.2L38.1 48.5ZM43.0 46.7L43.1 47.3L38.4 49.9L38.2 49.2ZM43.1 47.3L43.3 47.9L38.5 50.4L38.4 49.9ZM43.3 47.9L43.5 48.4L38.8 50.9L38.5 50.4ZM43.5 48.4L43.8 48.8L39.1 51.3L38.8 50.9ZM43.8 48.8L44.2 49.2L39.4 51.7L39.1 51.3ZM44.2 49.2L44.5 49.5L39.8 52.0L39.4 51.7ZM44.5 49.5L45.0 49.7L40.2 52.2L39.8 52.0ZM45.0 49.7L45.5 49.8L40.7 52.4L40.2 52.2ZM45.5 49.8L46.0 49.9L41.3 52.5L40.7 52.4ZM46.0 49.9L46.6 49.9L41.9 52.5L41.3 52.5ZM46.6 49.9L47.3 49.9L42.5 52.4L41.9 52.5ZM47.3 49.9L48.0 49.7L43.2 52.3L42.5 52.4ZM38.1 39.9L37.1 39.7L41.9 37.2L42.9 37.3ZM37.1 39.7L36.1 39.6L40.9 37.1L41.9 37.2ZM36.1 39.6L35.1 39.6L39.8 37.0L40.9 37.1ZM35.1 39.6L34.0 39.5L38.8 37.0L39.8 37.0ZM34.0 39.5L33.0 39.5L37.8 36.9L38.8 37.0ZM33.0 39.5L31.9 39.5L36.7 36.9L37.8 36.9ZM31.9 39.5L30.9 39.5L35.7 37.0L36.7 36.9ZM30.9 39.5L29.9 39.5L34.6 37.0L35.7 37.0ZM29.9 39.5L28.8 39.6L33.6 37.1L34.6 37.0ZM28.8 39.6L27.8 39.7L32.6 37.2L33.6 37.1ZM27.8 39.7L26.9 39.9L31.6 37.4L32.6 37.2ZM26.9 39.9L25.9 40.1L30.7 37.5L31.6 37.4ZM25.9 40.1L25.0 40.3L29.7 37.8L30.7 37.5ZM25.0 40.3L24.1 40.5L28.9 38.0L29.7 37.8ZM24.1 40.5L23.3 40.8L28.0 38.3L28.9 38.0ZM23.3 40.8L22.5 41.2L27.2 38.6L28.0 38.3ZM22.5 41.2L21.7 41.5L26.5 39.0L27.2 38.6ZM26.5 39.0L25.8 39.4L21.0 42.0L21.7 41.5ZM25.8 39.4L25.2 39.9L20.4 42.4L21.0 42.0ZM25.2 39.9L24.6 40.4L19.9 42.9L20.4 42.4ZM24.6 40.4L24.1 40.9L19.4 43.4L19.9 42.9ZM24.1 40.9L23.7 41.5L19.0 44.0L19.4 43.4ZM23.7 41.5L23.4 42.1L18.6 44.7L19.0 44.0ZM23.4 42.1L23.2 42.8L18.4 45.4L18.6 44.7ZM23.2 42.8L23.0 43.6L18.3 46.1L18.4 45.4ZM23.0 43.6L23.0 44.3L18.2 46.9L18.3 46.1ZM23.0 44.3L23.0 45.2L18.3 47.7L18.2 46.9ZM23.0 45.2L23.2 46.0L18.5 48.5L18.3 47.7ZM23.2 46.0L23.5 46.7L18.7 49.3L18.5 48.5ZM23.5 46.7L23.9 47.4L19.1 49.9L18.7 49.3ZM23.9 47.4L24.4 48.0L19.6 50.5L19.1 49.9ZM24.4 48.0L24.9 48.5L20.2 51.0L19.6 50.5ZM24.9 48.5L25.6 48.9L20.8 51.5L20.2 51.0ZM25.6 48.9L26.3 49.3L21.5 51.8L20.8 51.5ZM26.3 49.3L27.1 49.6L22.3 52.1L21.5 51.8ZM27.1 49.6L27.9 49.8L23.1 52.4L22.3 52.1ZM27.9 49.8L28.8 50.0L24.0 52.5L23.1 52.4ZM28.8 50.0L29.7 50.1L25.0 52.6L24.0 52.5ZM29.7 50.1L30.7 50.1L25.9 52.6L25.0 52.6ZM30.7 50.1L31.7 50.1L26.9 52.6L25.9 52.6ZM31.7 50.1L32.7 49.9L27.9 52.5L26.9 52.6ZM32.7 49.9L33.7 49.7L28.9 52.3L27.9 52.5ZM33.7 49.7L34.7 49.5L29.9 52.0L28.9 52.3ZM34.7 49.5L35.7 49.1L31.0 51.7L29.9 52.0ZM35.7 49.1L36.7 48.7L32.0 51.2L31.0 51.7ZM36.7 48.7L37.7 48.2L33.0 50.7L32.0 51.2ZM33.0 50.7L33.9 50.2L38.7 47.7L37.7 48.2ZM33.9 50.2L34.9 49.6L39.6 47.0L38.7 47.7ZM34.9 49.6L35.8 48.8L40.5 46.3L39.6 47.0ZM35.8 48.8L36.6 48.1L41.4 45.5L40.5 46.3ZM36.6 48.1L37.4 47.2L42.2 44.7L41.4 45.5ZM37.4 47.2L38.1 46.3L42.9 43.7L42.2 44.7ZM29.8 20.9L37.6 10.7L42.4 8.1L34.6 18.3Z" fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></symbol>
+  <symbol id="iso-pluma" viewBox="0 0 64 64"><rect width="64" height="64" rx="15.4" fill="var(--iso-fondo, var(--marca))"/><use href="#a-pluma" transform="translate(-4.2 -4.6) scale(1.15)" style="color: var(--iso-trazo, #fff)"/></symbol>
+  <symbol id="iso-paso" viewBox="0 0 64 64"><rect width="64" height="64" rx="15.4" fill="var(--marca)"/><g fill="#fff"><circle cx="11" cy="17" r="4.6"/><circle cx="21.5" cy="45" r="4.6"/><circle cx="32" cy="32" r="4.6"/><circle cx="42.5" cy="32" r="4.6"/><circle cx="53" cy="32" r="4.6"/></g></symbol>
+  <symbol id="iso-cauce" viewBox="0 0 64 64"><rect width="64" height="64" rx="15.4" fill="var(--marca)"/><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M10 47C23 47 22 20 36 20H54"/><path d="M10 17C21 17 24 32 36 32H54"/><path d="M10 31C20 31 25 44 36 44H54"/></g></symbol>
+  <symbol id="iso-trazo" viewBox="0 0 64 64"><rect width="64" height="64" rx="15.4" fill="var(--marca)"/><path d="M44.9 20.4A17.5 17.5 0 1 0 44.9 43.6" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/><circle cx="32" cy="32" r="4.4" fill="#fff"/></symbol>
+  <symbol id="i-tilde" viewBox="0 0 10 10"><path d="M1.6 8.4L8.4 1.6" fill="none" stroke="currentColor" stroke-width="3"/></symbol>
+  <symbol id="i-base" viewBox="0 0 24 24"><path d="M4 6h16v12H4zM4 10h16M4 14h16M10 6v12"/></symbol>
+  <symbol id="i-regla" viewBox="0 0 24 24"><path d="M4 15L15 4l5 5L9 20zM8 14l1.6 1.6M11 11l1.6 1.6M14 8l1.6 1.6"/></symbol>
+  <symbol id="i-cat" viewBox="0 0 24 24"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></symbol>
+  <symbol id="i-deshacer" viewBox="0 0 24 24"><path d="M8 8L4 12l4 4M4 12h10.5a4.5 4.5 0 0 1 0 9H12"/></symbol>
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></symbol>
+  <symbol id="i-ficha" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 3h6v4H9zM8.5 12h7M8.5 16h4.5"/></symbol>
+  <symbol id="i-registros" viewBox="0 0 24 24"><path d="M4 14v5h16v-5M12 4v10M8 10l4 4 4-4"/></symbol>
+  <symbol id="i-revision" viewBox="0 0 24 24"><path d="M4 19h16M9 19v-8M13 19v-8M17 19v-8M4.5 13l2.5-6"/></symbol>
+  <symbol id="i-evaluaciones" viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7"/></symbol>
+  <symbol id="i-decision" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-reportes" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></symbol>
+  <symbol id="i-panorama" viewBox="0 0 24 24"><path d="M4 20V5M4 20h16M8 16v-4M12 16V8M16 16v-6"/></symbol>
+  <symbol id="i-bien" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-medio" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.5M12 17.2v.3"/></symbol>
+  <symbol id="i-bajo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 18L18 6"/></symbol>
+  <symbol id="i-parte" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 6.5v11M6.5 12h11"/></symbol>
+  <symbol id="i-inc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 3.2"/></symbol>
+  <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5l3.5 3.5"/></symbol>
+  <symbol id="i-nota" viewBox="0 0 24 24"><path d="M5 5h14v10H10l-5 4z"/></symbol>
+</svg>
+
+<nav class="indice" aria-label="Secciones">
+  <div class="indice__caja">
+    <a class="marca" href="#inicio"><svg width="24" height="24"><use class="iso-vivo" href="#iso-media"/></svg><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use class="nombre-vivo" href="#nombre-media"/></svg></a>
+    <a href="#preguntas">Preguntas centrales</a>
+    <a href="#casos">Casos</a>
+    <a href="#recorrido">Recorrido</a>
+    <a href="#pantallas">Pantallas</a>
+    <a href="#fluidez">Fluidez</a>
+    <a href="#identidad">Identidad</a>
+    <a href="#expediente">Datos</a>
+    <a href="#horizontes">Horizontes</a>
+    <a href="#decisiones">Decisiones</a>
+  </div>
+</nav>
+
+<div class="pag">
+
+<header class="portada" id="inicio">
+  <p class="portada__meta">Propuesta de app. Tercer borrador para comentarios, 30 dic 2026</p>
+  <h1><svg><use class="iso-vivo" href="#iso-media"/></svg><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use class="nombre-vivo" href="#nombre-media"/></svg></h1>
+  <p class="portada__tesis">Compás sirve para medir con información que llega desordenada. Se define qué se quiere conocer, como un indicador, una línea base o una evaluación, y de esa definición sale el formulario de Kobo que ordena la información. Con todo en un mismo estándar se calculan los indicadores, se comparan en el tiempo y se sabe de dónde viene cada cifra. Esta propuesta lo lleva de prototipo a app completa: propósito, casos, recorrido, pantallas, fluidez, identidad visual y orden de construcción.</p>
+
+  <div class="entrada suelta" id="entrada">
+    <div class="entrada__pauta" id="entrada-pauta" role="img" aria-label="48 puntos repartidos en seis regiones. 44 están sobre la línea y 4 quedan fuera de ella."></div>
+    <div class="entrada__regiones" aria-hidden="true"><span>Cumbre</span><span>Ladera</span><span>Laguna</span><span>Meseta</span><span>Quebrada</span><span>Ribera</span></div>
+    <div class="entrada__pie">
+      <span class="leyenda"><i></i>Registro que cumple el estándar</span>
+      <span class="leyenda"><i class="persona"></i>Corregido o confirmado por una persona</span>
+      <span class="leyenda"><i class="fuera"></i>Por revisar</span>
+      <button class="boton" type="button" id="entrada-repetir">Repetir</button>
+    </div>
+  </div>
+  <p class="pie">48 registros de ejemplo en seis regiones inventadas. Cada punto es un registro, y al cumplir el estándar se asienta en la línea. La misma figura será el indicador de avance de la revisión.</p>
+
+  <div class="partida">
+    <div><b class="num">48</b><span>pruebas del cálculo y de las pantallas pasan en el prototipo</span></div>
+    <div><b class="num">0.25 s</b><span>tarda en calcular 3000 evaluaciones, según el registro del prototipo</span></div>
+    <div><b class="num">5</b><span>pantallas y un reporte por persona ya funcionan en Chrome</span></div>
+    <div><b class="num">0</b><span>servidores. Los datos se quedan en el equipo de quien los trabaja</span></div>
+  </div>
+  <div class="comentar"><svg class="ico"><use href="#i-nota"/></svg><p>Este borrador cambia tres cosas: Compás pasa de evaluar productores a cualquier estudio que mida algo, se añade la sección Casos con un ejemplo que funciona, y la pregunta P10 compara Compás con las herramientas que ya existen. Cada pregunta y cada decisión llevan un código, como P4 o D2, para comentar sobre el artefacto o en el chat.</p></div>
+</header>
+
+<section id="preguntas">
+  <div class="cab">
+    <h2>Preguntas centrales</h2>
+    <p>Diez preguntas definen el producto. Cada una trae una respuesta propuesta y lo que cambiaría con otra respuesta.</p>
+  </div>
+  <div class="pregs">
+    <article class="preg">
+      <span class="cod">P1</span>
+      <h3>¿Qué es Compás?</h3>
+      <p>Una app para medir con información que llega desordenada. Se empieza por lo que se quiere conocer y por las variables que hacen falta. Con esa definición Compás arma el formulario de Kobo, y el formulario hace que todos registren lo mismo y de la misma forma. Lo que ya existe en hojas de cálculo, listas o documentos entra por las mismas variables. El resultado es una base con la que se calculan los indicadores y se comparan en el tiempo.</p>
+      <div class="otra"><b>Con otra respuesta</b><span>Si solo debe servir para evaluar con ficha, los indicadores y la transcripción de documentos salen del alcance.</span></div>
+    </article>
+    <article class="preg">
+      <span class="cod">P2</span>
+      <h3>¿Qué problema resuelve?</h3>
+      <p>Al construir un indicador o una línea base, buena parte de la información ya existe, pero repartida entre oficinas, archivos y años. Cada fuente usa sus nombres, sus unidades y sus categorías. Ordenarla a mano toma tiempo, no deja constancia de lo que se decidió y hay que repetirlo en la siguiente medición. Compás fija el estándar una vez y lo aplica a todo lo que llega.</p>
+      <div class="otra"><b>Por confirmar</b><span>El caso de evaluación con ficha sale de una necesidad documentada. Los otros cinco casos son supuestos a partir de tu comentario, y falta contrastarlos con un estudio real.</span></div>
+    </article>
+    <article class="preg preg--ancha">
+      <span class="cod">P3</span>
+      <h3>¿Quiénes la usan?</h3>
+      <div class="tabla-caja"><table class="simple">
+        <thead><tr><th>Persona</th><th>Tarea</th><th>Dispositivo</th></tr></thead>
+        <tbody>
+          <tr><td>Equipo técnico</td><td>Define los indicadores y el estándar, reúne las fuentes, revisa y entrega. No necesita saber programar</td><td>Computadora</td></tr>
+          <tr><td>Quien registra</td><td>Responde el formulario de Kobo, en una visita o al transcribir un documento. No usa Compás</td><td>Teléfono en campo, con o sin señal. Computadora al transcribir</td></tr>
+          <tr><td>Quien aporta información</td><td>Entrega sus hojas, listas o documentos como los tiene</td><td>Cualquiera</td></tr>
+          <tr><td>Quien decide</td><td>Lee cada indicador con su cuenta. En una evaluación, el comité registra su decisión por caso</td><td>Computadora o tableta</td></tr>
+          <tr><td>Quien recibe la entrega</td><td>Usa la base, el libro de códigos y el reporte</td><td>Computadora</td></tr>
+        </tbody>
+      </table></div>
+      <div class="otra"><b>Con otra respuesta</b><span>Si quien registra en campo también debe consultar resultados, la composición para teléfono pasa al primer horizonte.</span></div>
+    </article>
+    <article class="preg preg--ancha">
+      <span class="cod">P4</span>
+      <h3>¿Qué la distingue?</h3>
+      <ol>
+        <li><span><b>Se parte del indicador.</b> Cada pregunta del formulario existe porque un indicador, un cruce o la identificación del caso la usa. Una pregunta sin uso se señala antes de salir a campo.</span></li>
+        <li><span><b>Un formulario para levantar y para transcribir.</b> La visita a un hogar y el acta de hace tres años se registran con las mismas preguntas y las mismas opciones.</span></li>
+        <li><span><b>Un estándar con variantes.</b> Cada territorio o tipo de caso ajusta su parte sin rehacer la base común, y los resultados siguen siendo comparables.</span></li>
+        <li><span><b>Una corrección repetida se vuelve regla.</b> Si "sta. rosa" se corrigió una vez, la próxima carga llega con la propuesta hecha.</span></li>
+        <li><span><b>El dato original no se toca.</b> Una corrección es una capa con autor, fecha y motivo, y se puede retirar.</span></li>
+        <li><span><b>La cuenta va a la vista.</b> Cada cifra se abre como un recibo y cada dato muestra de qué fuente viene.</span></li>
+        <li><span><b>La app propone y una persona decide.</b> Ningún texto afirma que alguien está certificado o aprobado.</span></li>
+        <li><span><b>Un dato que falta no vale cero.</b> Queda como incompleto y muestra entre qué valores quedaría el resultado.</span></li>
+        <li><span><b>Los datos se quedan en el equipo.</b> La app funciona sin servidor y sin cuentas.</span></li>
+      </ol>
+      <div class="otra"><b>Por comentar</b><span>De la quinta a la novena ya rigen el prototipo. Las cuatro primeras nacen del nuevo propósito. Indica si falta alguna o si alguna no debería ser una regla.</span></div>
+    </article>
+    <article class="preg">
+      <span class="cod">P5</span>
+      <h3>¿Cuál es su objeto central?</h3>
+      <p>El estándar. Reúne los indicadores con su definición, las variables que las alimentan, los catálogos, las reglas y, si hay evaluación, la ficha con sus pesos. Tiene una base común y variantes por territorio o tipo de caso. De él salen el formulario de Kobo, la revisión, la base y el cálculo. Por eso la pantalla más elaborada de Compás será el editor del estándar.</p>
+      <div class="otra"><b>Con otra respuesta</b><span>Si el estándar lo fija otra institución y casi no cambia, el editor puede ser más simple y el mayor esfuerzo pasa a Revisión.</span></div>
+    </article>
+    <article class="preg">
+      <span class="cod">P6</span>
+      <h3>¿Dónde empieza y dónde termina?</h3>
+      <p>Empieza al definir qué se quiere medir y termina al entregar la base y los indicadores calculados. No recoge datos, porque eso lo hace Kobo. No decide si un indicador es el adecuado ni certifica a nadie, porque eso les corresponde a las personas. Para otros análisis entrega la base en Excel.</p>
+      <div class="otra"><b>Con otra respuesta</b><span>Si también debe recoger datos, hace falta un formulario propio para teléfono, que es otro producto.</span></div>
+    </article>
+    <article class="preg">
+      <span class="cod">P7</span>
+      <h3>¿Dónde están los datos y cómo trabajan varias personas?</h3>
+      <p>En un expediente por estudio: un archivo con el estándar y sus versiones, las mediciones, las fuentes, las correcciones y las decisiones. La línea base y las mediciones siguientes quedan juntas y se comparan con el mismo estándar. Se abre y se guarda como un documento. Dos personas pueden trabajar en copias separadas y unirlas después, porque cada corrección y cada decisión es una capa con autor y fecha.</p>
+      <div class="otra"><b>Con otra respuesta</b><span>Si varias personas deben trabajar a la vez sobre los mismos casos, hace falta un servidor con cuentas. Cambian la arquitectura, el costo y el cuidado de los datos personales.</span></div>
+    </article>
+    <article class="preg">
+      <span class="cod">P8</span>
+      <h3>¿Para qué usos sirve?</h3>
+      <p>Para todo estudio que mida algo con información de varias fuentes. La sección Casos desarrolla seis: línea base, indicador compuesto, evaluación con ficha, seguimiento de actividades, padrón y revisión de documentos. El prototipo ya resuelve la evaluación con una ficha. El vocabulario es un dato: "hogar", "escuela" o "productor" son nombres que define el estándar.</p>
+      <div class="otra"><b>Con otra respuesta</b><span>Cada caso necesita un estudio real para diseñarse con fundamento. Sin él queda como horizonte.</span></div>
+    </article>
+    <article class="preg preg--ancha">
+      <span class="cod">P9</span>
+      <h3>¿Para quién se construye?</h3>
+      <p>Para que un equipo técnico la use solo, sin depender de quien la construyó, y para que otro equipo adopte un estándar ya hecho. Como no necesita servidor, se entrega como app instalable o como un archivo, y los datos quedan en sus equipos. Esa forma sirve igual si tú prestas el servicio o si la organización lo hace por su cuenta.</p>
+      <div class="otra"><b>Con otra respuesta</b><span>Un servicio en línea con suscripción parte de un servidor desde el primer día y cambia las respuestas P7 y P4.</span></div>
+    </article>
+    <article class="preg preg--ancha">
+      <span class="cod">P10</span>
+      <h3>¿Existe algo parecido?</h3>
+      <p>Existen herramientas para cada tramo del trabajo. En esta búsqueda no apareció una que vaya desde el indicador hasta la cifra y que además ordene la información que ya existe. La más cercana en la primera mitad es Survey Designer, y en la segunda, ActivityInfo.</p>
+      <div class="tabla-caja"><table class="simple parecidas">
+        <thead><tr><th>Herramienta</th><th>Qué resuelve</th><th>Diferencia con Compás</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://vamresources.manuals.wfp.org/docs/survey-designer">Survey Designer</a><small>Programa Mundial de Alimentos</small></td><td>Arma cuestionarios con los indicadores de su catálogo y los exporta como XLSForm o los envía a Kobo. Trae un guion de análisis por indicador y textos en español.</td><td>Parte de su propio catálogo. Su página no menciona definir indicadores propios ni ordenar datos existentes.</td></tr>
+          <tr><td><a href="https://unhcr-americas.github.io/surveyDesigner/articles/surveyDesigner.html">surveyDesigner</a><small>ACNUR, paquete de R</small></td><td>Genera cuestionarios XLSForm desde un banco de preguntas con indicadores básicos, estándar y opcionales.</td><td>Sigue un libro de códigos predefinido y se instala con R. No menciona datos existentes.</td></tr>
+          <tr><td><a href="https://www.activityinfo.org/blog/posts/2020-11-09-a-complete-guide-to-data-importing-in-ActivityInfo.html">ActivityInfo</a><small>Desde 545 € al año</small></td><td>Base de datos en línea con formularios propios. Importa hojas de cálculo y permite emparejar columnas con otro nombre.</td><td>Un valor que no coincide con las opciones se corrige antes, en la hoja. Recoge con su propia app y no menciona generar formularios para Kobo.</td></tr>
+          <tr><td><a href="https://www.toladata.com/docs/knowledge-base/data-collection-and-management/importing-data-from-kobo-toolbox/">TolaData</a><small>Plataforma de seguimiento</small></td><td>Sigue indicadores con línea base y metas, y actualiza sus resultados con datos de Kobo.</td><td>La línea base se carga como una cifra. Supone que los datos ya están ordenados al llegar al indicador.</td></tr>
+          <tr><td><a href="https://openrefine.org/docs/manual/running">OpenRefine</a><small>Programa de escritorio</small></td><td>Limpia hojas desordenadas, agrupa valores parecidos y permite repetir operaciones en otro archivo. Funciona sin conexión.</td><td>No parte de un indicador ni arma formularios. La corrección de una sola celda no se puede reutilizar.</td></tr>
+          <tr><td><a href="https://support.kobotoolbox.org/question_library.html">Biblioteca de Kobo</a><small>Incluida en Kobo</small></td><td>Guarda preguntas, bloques y plantillas para usarlos en varios formularios.</td><td>Reutiliza preguntas, sin indicador, cálculo ni revisión de otras fuentes.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="otra"><b>Consecuencia</b><span>Compás no necesita competir con una plataforma de seguimiento. Su lugar es el tramo entre definir el indicador y tener la base lista, y puede entregar esa base a la plataforma que una organización ya use. La decisión D10 propone una prueba antes de construir.</span></div>
+      <p class="pie">Búsqueda del 30 dic 2026 en páginas oficiales, sin usar las herramientas. De TolaData se leyeron extractos del buscador. "No menciona" significa que no consta en las páginas leídas, no que la función no exista.</p>
+    </article>
+  </div>
+</section>
+
+<section id="casos">
+  <div class="cab">
+    <h2>Casos</h2>
+    <p>Seis estudios distintos con el mismo problema: la información existe o se puede levantar, pero cada fuente la escribe a su modo. En todos, el indicador define el formulario y el formulario define cómo queda el dato.</p>
+  </div>
+
+  <div class="med" id="med">
+    <div class="med__casos" role="group" aria-label="Casos"></div>
+    <div class="med__cuerpo">
+      <p class="med__sit"></p>
+      <div class="med__dos">
+        <div class="med__caja"><h3>Ficha del indicador</h3><p class="med__ind"></p><dl></dl></div>
+        <div class="med__caja"><h3>Formulario de Kobo</h3><ul class="med__pregs"></ul></div>
+      </div>
+      <div>
+        <div class="med__tit">
+          <h3>Información recibida</h3>
+          <div class="vista" role="group" aria-label="Forma de ver los registros"><button type="button" data-v="llego" aria-pressed="false">Como llegó</button><button type="button" data-v="estandar" aria-pressed="true">En el estándar</button></div>
+        </div>
+        <table class="med__tabla"><thead></thead><tbody></tbody></table>
+      </div>
+      <div class="med__res" aria-live="polite"></div>
+    </div>
+  </div>
+  <p class="pie">Datos inventados, con seis registros por caso. La cifra se calcula en la página a partir de la tabla. El segundo caso combina tres condiciones y el tercero usa una ficha reducida de tres criterios.</p>
+
+  <h3 class="sub">Entradas de información</h3>
+  <p class="nota">Las tres terminan en las mismas variables. Cada registro recuerda por cuál entró y de qué fuente viene.</p>
+  <div class="vias">
+    <div class="via"><b>Levantamiento</b><p>Alguien responde el formulario de Kobo en una visita, una entrevista o una llamada. El dato llega ordenado, con sus opciones y sus límites.</p></div>
+    <div class="via"><b>Transcripción</b><p>Alguien lee un acta, un cuaderno o un informe y lo pasa al mismo formulario desde la computadora. Una foto o el archivo queda como sustento.</p></div>
+    <div class="via"><b>Carga de archivos</b><p>Una hoja de cálculo entra directamente en Compás. Se empareja cada columna con su variable y cada valor con el catálogo.</p></div>
+  </div>
+
+  <h3 class="sub">Partes comunes</h3>
+  <p class="nota">Lo que no cambia de un caso a otro es lo que Compás tiene que construir. Lo demás son datos del estándar.</p>
+  <ul class="ideas">
+    <li><b>Ficha del indicador</b><span>Nombre, cuenta, unidad, a quiénes se refiere, cruces y meta. De ella sale la lista de variables necesarias.</span></li>
+    <li><b>Unidad de registro</b><span>Un hogar, una escuela, un taller o un acta. Define qué es una fila de la base y cuándo dos filas son la misma.</span></li>
+    <li><b>Variable con un solo nombre</b><span>El mismo nombre en el formulario, la base, el cálculo y el libro de códigos.</span></li>
+    <li><b>Catálogo con equivalencias</b><span>"Hervida", "hierve" y el código 1 de una encuesta anterior son la misma opción. La equivalencia se guarda y sirve para la fuente siguiente.</span></li>
+    <li><b>Medición</b><span>Línea base, seguimiento o cierre. Si el estándar cambia entre dos mediciones, Compás dice qué indicadores dejan de ser comparables.</span></li>
+    <li><b>Dato por revisar</b><span>Un valor que no se puede interpretar queda aparte. La cifra muestra entre qué valores estaría según cómo se resuelva.</span></li>
+  </ul>
+</section>
+
+<section id="recorrido">
+  <div class="cab">
+    <h2>Recorrido de un estudio</h2>
+    <p>Seis momentos, en el orden en que ocurren. Los cuatro primeros llevan los datos al estándar y los dos últimos son lo que se hace con la base ordenada. Cada uno es un módulo con una sola tarea.</p>
+  </div>
+  <div class="recorrido-caja"><div class="recorrido">
+    <div class="paso"><span class="n">1</span><h3>Estándar</h3><p>Aquí el equipo define qué se mide y con qué variables. De ahí sale el formulario de Kobo.</p><span class="chip chip--medio"><svg class="ico"><use href="#i-parte"/></svg>Existe en parte</span><p class="hoy">Hoy hay una ficha con pesos. Se añaden los indicadores, las variantes y el formulario.</p></div>
+    <div class="paso"><span class="n">2</span><h3>Fuentes</h3><p>Aquí se reúne lo levantado, lo transcrito y los archivos cargados, y se empareja cada columna con su variable.</p><span class="chip chip--bien"><svg class="ico"><use href="#i-bien"/></svg>Existe</span><p class="hoy">Se añaden varias fuentes por medición y el emparejamiento con propuesta.</p></div>
+    <div class="paso"><span class="n">3</span><h3>Revisión</h3><p>Aquí una persona acepta, corrige o deja cada dato que no cumple el estándar.</p><span class="chip chip--bien"><svg class="ico"><use href="#i-bien"/></svg>Existe</span><p class="hoy">Se añaden la cola con avance, la propuesta con motivo y las correcciones que se guardan como regla.</p></div>
+    <div class="paso"><span class="n">4</span><h3>Base</h3><p>Aquí se consulta la base ordenada, con el origen y los cambios de cada dato.</p><span class="chip chip--lapiz"><svg class="ico"><use href="#i-mas"/></svg>Nuevo</span><p class="hoy">Convierte en pantalla la regla de que el dato original no se toca.</p></div>
+    <div class="paso"><span class="n">5</span><h3>Resultados</h3><p>Aquí se lee cada indicador con su cuenta. En una evaluación, el comité registra su decisión.</p><span class="chip chip--medio"><svg class="ico"><use href="#i-parte"/></svg>Existe en parte</span><p class="hoy">Hoy muestra puntajes. Se añaden los indicadores, la explicación por pasos y la sección Decisión.</p></div>
+    <div class="paso"><span class="n">6</span><h3>Entregas</h3><p>Aquí se emite lo que sale del estudio: base, libro de códigos, reportes y actas.</p><span class="chip chip--medio"><svg class="ico"><use href="#i-parte"/></svg>Existe en parte</span><p class="hoy">Hoy hay un reporte por persona. Se añaden la base exportada y la emisión por lotes.</p></div>
+  </div></div>
+  <div class="transversal">
+    <div><h3>Inicio</h3><p>Aquí se ve qué pide atención en el estudio y por dónde seguir. Va antes de los seis momentos.</p></div>
+    <div><h3>Panorama</h3><p>Aquí se comparan los resultados por territorio, grupo y medición, y cuánto cambió cada indicador desde la línea base.</p></div>
+    <div><h3>Buscador</h3><p>Con Ctrl K o ⌘ K se llega a una persona, una variable, una pantalla o una acción.</p></div>
+  </div>
+</section>
+
+<section id="pantallas">
+  <div class="cab">
+    <h2>Pantallas</h2>
+    <p>Cuatro maquetas con datos inventados, todas del caso de evaluación con ficha. La primera es el objeto central. La segunda funciona: mueve el control y verás el efecto. La pantalla Revisión está en la sección Fluidez, también en funcionamiento.</p>
+  </div>
+
+  <h3 class="sub">Editor del estándar</h3>
+  <p class="nota">Dos columnas en un solo marco: la estructura a la izquierda y la variable elegida a la derecha. El estándar y el formulario de Kobo son dos vistas del mismo instrumento, por lo que un cambio en uno se refleja en el otro.</p>
+  <div class="maq-caja"><div class="maq editor">
+    <div class="riel">
+      <svg class="iso"><use class="iso-vivo" href="#iso-media"/></svg>
+      <a><svg class="ico"><use href="#i-inicio"/></svg>Inicio</a>
+      <a class="es"><svg class="ico"><use href="#i-ficha"/></svg>Estándar</a>
+      <a class="hecho"><svg class="ico"><use href="#i-registros"/></svg>Fuentes</a>
+      <a><svg class="ico"><use href="#i-revision"/></svg>Revisión<b>12</b></a>
+      <a><svg class="ico"><use href="#i-base"/></svg>Base</a>
+      <a><svg class="ico"><use href="#i-evaluaciones"/></svg>Resultados</a>
+      <a><svg class="ico"><use href="#i-reportes"/></svg>Entregas</a>
+      <a><svg class="ico"><use href="#i-panorama"/></svg>Panorama</a>
+    </div>
+    <div class="maq__cab">
+      <div><div class="ant">Medición 2026</div><div class="tit">Estándar</div></div>
+      <span class="chip chip--lapiz"><svg class="ico"><use href="#i-lapiz"/></svg>Versión 2, en borrador</span>
+      <span class="chip chip--medio"><svg class="ico"><use href="#i-medio"/></svg>1 aviso</span>
+      <span class="esp"></span>
+      <span class="seg"><span>Indicadores</span><span class="es">Estructura</span><span>Reglas</span><span>Catálogos</span><span>Formulario</span></span>
+      <span class="mb">Exportar XLSForm</span>
+    </div>
+    <div class="estructura">
+      <div class="pesos">
+        <svg viewBox="0 0 64 64" role="img" aria-label="Arco de pesos cerrado: 20 y 80">
+          <circle cx="32" cy="32" r="25" fill="none" stroke="var(--hundido)" stroke-width="7"/>
+          <circle cx="32" cy="32" r="25" fill="none" stroke="var(--tinta-3)" stroke-width="7" stroke-dasharray="29.4 127.7" transform="rotate(-90 32 32)"/>
+          <circle cx="32" cy="32" r="25" fill="none" stroke="var(--tinta)" stroke-width="7" stroke-dasharray="123.7 33.4" stroke-dashoffset="-31.4" transform="rotate(-90 32 32)"/>
+          <text x="32" y="37" text-anchor="middle" font-family="var(--titular)" font-size="15" font-weight="750" fill="var(--tinta)">100</text>
+        </svg>
+        <dl>
+          <dt>Ficha: evaluación general</dt><dd class="num">20 %</dd>
+          <dt>Ficha: evaluación específica</dt><dd class="num">80 %</dd>
+          <dd class="suma">El arco cierra: los pesos suman 100 %</dd>
+        </dl>
+      </div>
+      <div class="filas">
+        <div class="cabz"><span></span><span>Variable</span><span></span><span title="Regla"><svg class="ico"><use href="#i-regla"/></svg></span><span title="Catálogo"><svg class="ico"><use href="#i-cat"/></svg></span><span title="Criterio crítico"><i class="punto"></i></span><span>Peso</span></div>
+        <div class="sec"><span></span><span>Identificación</span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="cri"><span class="sello">T</span><span>Código de la persona<small>id_codigo</small></span><span></span><span class="sen"><svg class="ico"><use href="#i-regla"/></svg></span><span></span><span></span><span></span></div>
+        <div class="cri"><span class="sello"><svg class="ico"><use href="#i-cat"/></svg></span><span>Distrito<small>id_distrito</small></span><span class="aviso-m" title="3 valores sin catalogar"><svg class="ico"><use href="#i-medio"/></svg></span><span></span><span class="sen"><svg class="ico"><use href="#i-cat"/></svg></span><span></span><span></span></div>
+        <div class="sec"><span></span><span>Registros y participación</span><span></span><span></span><span></span><span></span><span class="num">12.00 %</span></div>
+        <div class="cri"><span class="sello sello--o"></span><span>¿Lleva al día el cuaderno de registro?<small>g_cuaderno</small></span><span></span><span></span><span class="sen"><svg class="ico"><use href="#i-cat"/></svg></span><span></span><span class="num">6.00 %</span></div>
+        <div class="cri es"><span class="sello">#</span><span>¿A cuántas de las 6 reuniones del año asistió?<small>g_reuniones</small></span><span></span><span class="sen"><svg class="ico"><use href="#i-regla"/></svg></span><span></span><span></span><span class="num">3.00 %</span></div>
+        <div class="sec"><span></span><span>Compromiso y visita</span><span></span><span></span><span></span><span></span><span class="num">8.00 %</span></div>
+        <div class="cri"><span class="sello sello--o"></span><span>¿Permitió visitar todas las áreas?<small>g_acceso</small></span><span></span><span></span><span class="sen"><svg class="ico"><use href="#i-cat"/></svg></span><span><i class="punto" title="Criterio crítico"></i></span><span class="num">4.00 %</span></div>
+        <div class="sec"><span></span><span>Suelo y agua <em>solo agrícola</em></span><span></span><span></span><span></span><span></span><span class="num">32.00 %</span></div>
+        <div class="cri"><span class="sello">#</span><span>¿Cuántos metros separan su parcela de la del vecino?<small>a_franja</small></span><span class="aviso-m" title="3 registros fuera de rango"><svg class="ico"><use href="#i-medio"/></svg></span><span class="sen"><svg class="ico"><use href="#i-regla"/></svg></span><span></span><span></span><span class="num">12.80 %</span></div>
+      </div>
+    </div>
+    <div class="ficha">
+      <div class="ficha__tit">
+        <span class="sello">#</span>
+        <div style="flex:1"><div class="ant">Número, en "Registros y participación"</div><h3>¿A cuántas de las 6 reuniones del año asistió?</h3></div>
+        <span class="mono" style="color:var(--tinta-3)">g_reuniones</span>
+      </div>
+      <div class="ficha__dos">
+        <div class="bloque">
+          <h4>Regla</h4>
+          <p class="frase">Admite un número entero de 0 a 6, y un valor fuera de ese rango pasa a Revisión. En la ficha vale 3.00 % del total: de 0 a 1 reuniones, 0 puntos. De 2 a 3, 50 puntos. De 4 a 6, 100 puntos.</p>
+          <div><div class="ant" style="margin-bottom:4px">Restricción en el formulario de Kobo</div><div class="expr">. &gt;= 0 and . &lt;= 6</div></div>
+          <table class="tramos"><tbody>
+            <tr><td>Desde <span class="campo-m num">0</span> reuniones</td><td><span class="campo-m num">0</span> puntos</td></tr>
+            <tr><td>Desde <span class="campo-m num">2</span> reuniones</td><td><span class="campo-m num">50</span> puntos</td></tr>
+            <tr><td>Desde <span class="campo-m num">4</span> reuniones</td><td><span class="campo-m num">100</span> puntos</td></tr>
+          </tbody></table>
+          <span class="mb mb--t" style="justify-self:start">Añadir tramo</span>
+        </div>
+        <div style="display:grid;gap:12px;align-content:start">
+          <div class="bloque">
+            <h4>Prueba de valores</h4>
+            <table class="prueba num"><tbody>
+              <tr><td>1</td><td>0 puntos</td></tr>
+              <tr><td>2</td><td>50 puntos</td></tr>
+              <tr><td>4</td><td>100 puntos</td></tr>
+              <tr><td>6</td><td>100 puntos</td></tr>
+              <tr><td>7</td><td style="color:var(--bajo)">Pasa a Revisión</td></tr>
+            </tbody></table>
+          </div>
+          <div class="telefono">
+            <div class="ant">Vista en el teléfono</div>
+            <p>¿A cuántas de las 6 reuniones del año asistió?</p>
+            <div class="c num">7</div>
+            <small>Escribe un número de 0 a 6.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="barra-pie">
+      <p><span class="lz">2 cambios sin aplicar.</span> 3 evaluaciones cambiarían de resultado.</p>
+      <span class="mb">Ver el efecto</span><span class="mb mb--p">Aplicar cambios</span>
+    </div>
+  </div></div>
+
+  <ul class="ideas">
+    <li><b>Cinco niveles y ninguno más</b><span>App, módulo, sección, pestaña y panel. Cada nivel tiene una sola pieza, un solo lugar y su propia dirección.</span></li>
+    <li><b>Dos columnas en un marco</b><span>La estructura ocupa cerca del 44 % y la ficha el resto, separadas por una línea. Cada columna se desplaza por su cuenta y bajo 900 px pasan a una sola.</span></li>
+    <li><b>Señales en un riel fijo</b><span>Regla, catálogo y criterio crítico ocupan siempre la misma columna de 24 px, con un solo glifo cada una. La lista se lee de un vistazo.</span></li>
+    <li><b>Lista sin sangría</b><span>Los sellos de tipo alinean en una sola columna. La sección se distingue por su banda y su peso.</span></li>
+    <li><b>Selección sin franja lateral</b><span>La fila elegida lleva un tinte del 12 % y un borde fino. El asa y el botón de insertar aparecen al pasar el cursor o al enfocar.</span></li>
+    <li><b>Lo básico en la ficha</b><span>La ficha resume cada regla en una frase. Para construirla se pasa a Reglas o a Catálogos, que abren con la variable ya elegida.</span></li>
+    <li><b>Regla, prueba y vista en el teléfono</b><span>La frase va arriba y la expresión de Kobo debajo. La app propone los valores de borde y muestra qué responde a cada uno.</span></li>
+    <li><b>Un solo conteo de avisos</b><span>La insignia, la lista, la fila y la ficha muestran el mismo número. Cada aviso lleva a su variable y, cuando se puede, trae su arreglo.</span></li>
+  </ul>
+  <p class="pie">Compás usa sellos de un solo color en lugar de un color por tipo.</p>
+
+  <h3 class="sub">Efecto de un cambio de pesos</h3>
+  <p class="nota">Antes de aplicar un cambio se ve a quién afecta. Cada punto es una evaluación, colocada según su puntaje. El contorno índigo señala las que cambian de resultado.</p>
+  <div class="sim" id="sim">
+    <div class="sim__control">
+      <label for="peso-general">Peso de Evaluación general</label>
+      <input type="range" id="peso-general" min="0" max="100" step="5" value="20">
+      <output id="sim-pesos" for="peso-general">General 20 %, específica 80 %</output>
+    </div>
+    <div>
+      <div class="sim__pauta" id="sim-pauta" role="img" aria-label="Evaluaciones colocadas según su puntaje de 0 a 100">
+        <div class="tope" style="left:60%"><span>Mínimo para Requiere mejoras, 60</span></div>
+        <div class="tope" style="left:75%"><span>Mínimo, 75</span></div>
+      </div>
+    </div>
+    <div class="sim__eje num"><span>0</span><span>100</span></div>
+    <div class="sim__res" id="sim-res"></div>
+    <p class="sim__frase" id="sim-frase" aria-live="polite"></p>
+    <ul class="sim__lista" id="sim-lista"></ul>
+    <div><button class="boton" type="button" id="sim-restablecer">Volver a 20 %</button></div>
+  </div>
+  <p class="pie">Datos inventados para esta maqueta: 48 evaluaciones con un puntaje general y uno específico. Las 5 incompletas no tienen puntaje y no se dibujan. El rombo es una evaluación con un criterio crítico incumplido, y su resultado no depende del puntaje.</p>
+
+  <h3 class="sub">Evaluación y su cuenta</h3>
+  <p class="nota">El puntaje se abre como un recibo. Para quien lo ve por primera vez, "Explicar el cálculo" recorre la misma cuenta por pasos, con los números del caso.</p>
+  <div class="maq-caja"><div class="maq">
+    <div class="maq__cab">
+      <div><div class="ant">Resultados</div><div class="tit">Abel Muña Capulí</div></div>
+      <span class="mono" style="color:var(--tinta-3)">PR-036</span><span class="ant">Ribera, transformación, 16 oct 2026</span>
+      <span class="esp"></span>
+      <span class="mb">Explicar el cálculo</span><span class="mb mb--p">Ver reporte</span>
+    </div>
+    <div class="dos" style="grid-template-columns: 1fr 380px">
+      <div class="caso">
+        <div style="display:flex;align-items:flex-end;gap:14px">
+          <div class="dato"><b class="num" style="font-size:56px;line-height:.95;letter-spacing:-.03em">70.0</b></div>
+          <span class="ant" style="padding-bottom:6px">de 100</span>
+          <span class="chip chip--medio" style="margin-bottom:6px"><svg class="ico"><use href="#i-medio"/></svg>Requiere mejoras</span>
+          <span class="ant" style="padding-bottom:6px;margin-left:auto">A 5.0 puntos del mínimo</span>
+        </div>
+        <div class="pauta-g" role="img" aria-label="Puntaje 70 de 100, con mínimos en 60 y 75">
+          <div class="t g" style="left:0;width:14%"></div><div class="t" style="left:14%;width:32%"></div><div class="t" style="left:46%;width:24%"></div>
+          <div class="tp" style="left:60%"><span class="num">60</span></div><div class="tp" style="left:75%"><span class="num">75</span></div>
+        </div>
+        <table class="recibo num">
+          <tbody>
+            <tr class="p"><td>Evaluación general</td><td></td><td>14.00 de 20</td></tr>
+            <tr class="s"><td>Registros y participación</td><td></td><td>6.00 de 12.00</td></tr>
+            <tr><td>¿Lleva al día el cuaderno de registro?<small>No</small></td><td>0 × 6.00 %</td><td>0.00</td></tr>
+            <tr><td>¿Tiene un croquis actualizado de sus áreas?<small>Sí</small></td><td>100 × 3.00 %</td><td>3.00</td></tr>
+            <tr><td>¿A cuántas de las 6 reuniones del año asistió?<small>4 reuniones</small></td><td>100 × 3.00 %</td><td>3.00</td></tr>
+            <tr class="s"><td>Compromiso y visita</td><td></td><td>8.00 de 8.00</td></tr>
+            <tr class="p"><td>Evaluación específica</td><td></td><td>56.00 de 80</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="caso" style="border-left:1px solid var(--linea);background:var(--hoja)">
+        <div class="explica">
+          <header><h4>Explicación del cálculo</h4><span>Paso 2 de 4</span></header>
+          <p class="frase">Evaluación general vale 20 de los 100 puntos. Abel obtuvo 70 de cada 100 en esa parte, y por eso suma 14.00.</p>
+          <div class="acciones"><span class="mb">Anterior</span><span class="mb mb--p">Siguiente</span></div>
+        </div>
+        <h4>Criterios con más puntos por ganar</h4>
+        <table class="recibo num"><tbody>
+          <tr><td>¿Limpia los equipos antes de cada uso?<small>No</small></td><td>12.0</td></tr>
+          <tr><td>¿Conoce el origen de cada insumo?<small>En parte</small></td><td>8.0</td></tr>
+          <tr><td>¿Lleva al día el cuaderno de registro?<small>No</small></td><td>6.0</td></tr>
+        </tbody></table>
+        <p class="ant">Con los tres cumplidos, el puntaje sería 96.0.</p>
+      </div>
+    </div>
+  </div></div>
+
+  <h3 class="sub">Decisión</h3>
+  <p class="nota">La sesión del comité, caso por caso. Primero van los casos que más necesitan criterio humano. La app muestra su cálculo y la persona registra la decisión con su motivo.</p>
+  <div class="maq-caja"><div class="maq">
+    <div class="maq__cab">
+      <div><div class="ant">Medición 2026</div><div class="tit">Decisión</div></div>
+      <span class="chip chip--lapiz">Sesión abierta</span>
+      <span class="esp"></span>
+      <span class="ant num">31 de 48 casos decididos</span>
+      <span class="mb">Generar acta</span>
+    </div>
+    <div class="dos">
+      <div class="cola">
+        <div class="grupo">Criterio crítico incumplido <span>5</span></div>
+        <div class="it hecho"><b>Delia Lúcumo Quinual</b><span>23.9, usó plaguicidas sintéticos</span><em>Decidido, 30 dic</em></div>
+        <div class="it"><b>Aurelio Colle Muña</b><span>40.7 a 43.7, no permitió visitar todas las áreas</span></div>
+        <div class="grupo">A menos de 2 puntos de un mínimo <span>4</span></div>
+        <div class="it es"><b>Marta Arrayán Colle</b><span>74.0, a 1.0 del mínimo de 75</span></div>
+        <div class="it"><b>Norma Aliso Queñua</b><span>60.8, a 0.8 sobre el mínimo de 60</span></div>
+        <div class="grupo">Incompletas <span>5</span></div>
+        <div class="it"><b>Irma Capulí Queñua</b><span>55.8 a 68.6, falta 1 respuesta</span></div>
+        <div class="grupo">Sin observaciones <span>34</span></div>
+        <div class="it"><b>Confirmar las 34 en un paso</b><span>Cada una conserva su cálculo y se puede abrir antes</span></div>
+      </div>
+      <div class="caso">
+        <div class="caso__tit"><h3>Marta Arrayán Colle</h3><span class="mono" style="color:var(--tinta-3)">PR-012</span><span class="ant">Ladera, agrícola</span></div>
+        <div class="bloque">
+          <h4>Cálculo de la app</h4>
+          <div class="par">
+            <div class="dato"><small>Puntaje</small><b class="num">74.0</b><span class="chip chip--medio"><svg class="ico"><use href="#i-medio"/></svg>Requiere mejoras</span></div>
+            <div class="dato"><small>Para tener en cuenta</small><span>Está a 1.0 del mínimo de 75.</span><span class="lz">1 dato corregido en Revisión: <span class="tachado num">500</span> 50 m</span></div>
+          </div>
+        </div>
+        <div class="bloque" style="border-color:var(--lapiz-linea)">
+          <h4 class="lz">Decisión del comité</h4>
+          <p class="frase lz">Se registra el resultado calculado, Requiere mejoras, con una visita de seguimiento antes de la próxima medición.</p>
+          <div><div class="ant" style="margin-bottom:4px">Motivo</div><div class="motivo">El dato corregido no cambia el resultado. Se acuerda revisar la franja con el vecino en la visita.</div></div>
+        </div>
+        <div class="acciones">
+          <span class="mb mb--p">Registrar la decisión</span><span class="mb">Registrar otro resultado</span><span class="mb">Postergar</span>
+        </div>
+        <p class="ant">Los nombres de las decisiones los define la ficha. Ninguno afirma que una persona está certificada o aprobada.</p>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section id="fluidez">
+  <div class="cab">
+    <h2>Fluidez</h2>
+    <p>La fluidez de las apps que sirven de referencia depende menos de las animaciones que del orden en que ocurren las cosas: el cambio se ve primero, se guarda después y lo demás se reacomoda a su alrededor. Compás adopta esas reglas desde su primera pantalla.</p>
+  </div>
+
+  <h3 class="sub">Revisión en funcionamiento</h3>
+  <p class="nota">Esta pieza funciona. Acepta un caso y observa la lista, el contador, los puntos de avance y el aviso con "Deshacer". Con el teclado nada espera a una animación. "Cámara lenta" alarga cada movimiento cinco veces.</p>
+  <div class="rev" id="rev" tabindex="0" role="group" aria-label="Demostración de la pantalla Revisión">
+    <div class="rev__cab">
+      <span class="tit">Revisión</span>
+      <span class="rev__puntos" aria-hidden="true"></span>
+      <span class="rev__cuenta num"><b>0</b> de 8 resueltos</span>
+      <span style="flex:1"></span>
+      <span class="segm" role="group" aria-label="Tipo de caso">
+        <span class="segm__pildora"></span>
+        <button type="button" data-f="todos" aria-pressed="true">Todos</button>
+        <button type="button" data-f="catalogo" aria-pressed="false">Catálogo</button>
+        <button type="button" data-f="formato" aria-pressed="false">Formato</button>
+        <button type="button" data-f="otros" aria-pressed="false">Otros</button>
+      </span>
+      <button type="button" class="interr" role="switch" aria-checked="false" id="rev-lenta"><i></i>Cámara lenta</button>
+    </div>
+    <div class="rev__cuerpo">
+      <div class="rev__lista" aria-label="Casos por revisar"></div>
+      <div class="rev__caso"><div class="rev__caso-cuerpo" aria-live="polite"></div></div>
+      <div class="rev__aviso" role="status" hidden><span></span><button type="button" data-ac="deshacer"><svg class="ico"><use href="#i-deshacer"/></svg>Deshacer <kbd>Z</kbd></button></div>
+    </div>
+    <div class="rev__pie"><span><kbd>↑</kbd> <kbd>↓</kbd> recorre</span><span><kbd>A</kbd> acepta la propuesta</span><span><kbd>D</kbd> deja el dato como está</span><span><kbd>Z</kbd> deshace</span></div>
+  </div>
+  <p class="pie">Ocho casos inventados. Las teclas actúan cuando el foco está dentro de la pieza. En la app, cada corrección aceptada se guardará como capa con autor, fecha y motivo.</p>
+
+  <h3 class="sub">Reglas de respuesta y movimiento</h3>
+  <div class="reglas">
+    <div class="regla"><b>El cambio se ve antes de guardarse</b><span>La memoria cambia al instante y el archivo se escribe 400 ms después. Lo pendiente se guarda al ocultar o cerrar la ventana.</span></div>
+    <div class="regla"><b>Las pantallas se recalculan después de pintar</b><span>Primero se escribe y se cierra el panel. Los totales y las listas se rehacen en el cuadro siguiente.</span></div>
+    <div class="regla"><b>Todo lo que se toca contesta</b><span>Presión en 120 ms: el botón baja a <span class="mono">0.97</span> y la tarjeta a <span class="mono">0.985</span>. La fila solo cambia de tono, porque encogerla mueve el texto que se está leyendo.</span><small>De ambas</small></div>
+    <div class="regla"><b>Solo posición y opacidad</b><span>Duraciones de 120, 160, 220 y 280 ms, con tope en 420. Curva de llegada <span class="mono">.23, 1, .32, 1</span>. Sin rebote.</span><small>De ambas y de la base común de tus apps</small></div>
+    <div class="regla"><b>Lo que entra animado sale animado</b><span>La salida dura menos, entre 180 y 200 ms, con la curva <span class="mono">.4, 0, 1, 1</span>. El estado cambia sin esperarla.</span><small>De ambas</small></div>
+    <div class="regla"><b>La lista se reacomoda</b><span>Se mide, se cambia y se anima la diferencia en 380 ms con <span class="mono">.22, .8, .26, 1</span>. Al quitar una fila, las de abajo suben en lugar de saltar.</span></div>
+    <div class="regla"><b>Una sola píldora de selección</b><span>El segmentado y el menú tienen un indicador medido que viaja de una opción a otra. La primera vez se coloca sin animar.</span><small>De ambas</small></div>
+    <div class="regla"><b>El armazón no se vuelve a montar</b><span>Al cambiar de módulo solo entra el contenido, con 6 a 12 px y 200 ms. La dirección sigue el orden del menú.</span></div>
+    <div class="regla"><b>Completar encadena</b><span>Visto, salida y foco en el mismo botón del caso siguiente. Una acción de teclado no espera animaciones.</span></div>
+    <div class="regla"><b>Deshacer siempre a mano</b><span>El aviso con "Deshacer" no caduca mientras sea el último cambio. Ctrl Z o ⌘ Z recorren los últimos 25.</span></div>
+    <div class="regla"><b>Esperas que no parpadean</b><span>El esqueleto aparece solo si la carga pasa de 120 ms. El módulo se precarga al pasar el cursor por el menú. Las listas largas pintan 20 filas y luego tandas de 70.</span></div>
+    <div class="regla"><b>Volver al mismo punto</b><span>Cada entrada del historial recuerda desplazamiento, filtros y elemento abierto. "Atrás" cierra primero el panel.</span></div>
+  </div>
+
+  <h3 class="sub">Medición</h3>
+  <p class="nota">La fluidez se comprueba con una prueba que falla si alguna tarea del navegador pasa de 150 ms al cambiar de pantalla. Se mide el cuadro más lento además del promedio. Solo se anima lo que cambió la persona en esa pantalla: una carga, otro periodo o un filtro puesto con el teclado no mueven nada.</p>
+</section>
+
+<section id="identidad">
+  <div class="cab">
+    <h2>Identidad visual</h2>
+    <p>Segundo borrador. La paleta es índigo con gris azulado, toma como logo la "á" con tilde y construye el nombre completo con circunferencias exactas, sobre cuatro radios en proporción. La letra de la interfaz, las superficies y las medidas siguen la base común de tus apps.</p>
+  </div>
+  <div class="idea">
+    <div><h3>Paleta</h3><p>Índigo sobre gris azulado, que elegiste el 30 dic 2026 en lugar del violeta. Los grises llevan el tono del índigo, de modo que fondo, líneas y texto pertenecen a una misma familia. La regla de color se mantiene: el índigo es de las acciones y de lo que hizo una persona.</p></div>
+    <div><h3>Cambia</h3><p>Salen la letra con remates, el fondo de papel cálido y el logo de barras. Entran la letra del sistema, las superficies frías y un logo de dos tintas.</p></div>
+    <div><h3>Base común</h3><p>Retícula de 4 px. Radios de 10, 14 y 16. Sombra fría teñida de índigo, solo en lo que flota. Controles de 28 a 36 px. Movimiento de 120 a 280 ms, sin rebote.</p></div>
+  </div>
+
+  <h3 class="sub">Logo</h3>
+  <div class="logos">
+    <div class="lamina">
+      <h3>La "á" de Compás</h3>
+      <div class="construccion">
+        <svg class="grande a-marca" viewBox="0 0 64 64" role="img" aria-label="Letra a con tilde, en índigo"><use class="a-viva" href="#a-media"/></svg>
+        <ul>
+          <li><b>Una circunferencia y su tangente.</b> El ojo de la "á" es un círculo exacto y el asta lo toca en un solo punto.</li>
+          <li><b>La tilde a 45 grados.</b> Es el ángulo de los cortes de la C y de la s, y sube hasta la altura de la C.</li>
+          <li><b>Dos tintas.</b> Índigo y blanco. El color vivo queda para los datos de la app.</li>
+        </ul>
+      </div>
+      <div class="tamanos">
+        <figure><svg width="64" height="64"><use class="iso-vivo" href="#iso-media"/></svg>64</figure>
+        <figure><svg width="40" height="40"><use class="iso-vivo" href="#iso-media"/></svg>40</figure>
+        <figure><svg width="24" height="24"><use class="iso-vivo" href="#iso-media"/></svg>24</figure>
+        <figure><svg width="16" height="16"><use class="iso-vivo" href="#iso-media"/></svg>16</figure>
+        <figure><svg width="64" height="64" style="--iso-fondo: var(--tinta); --iso-trazo: var(--papel)"><use class="iso-vivo" href="#iso-media"/></svg>Sobre tinta</figure>
+        <figure><svg width="64" height="64" class="a-marca" viewBox="0 0 64 64"><use class="a-viva" href="#a-media"/></svg>Sin contenedor</figure>
+      </div>
+    </div>
+    <div style="display:grid;gap:16px;align-content:start">
+      <div class="lamina lamina--tinta">
+        <div class="firma"><svg><use class="iso-vivo" href="#iso-media"/></svg><svg class="nombre" style="--nombre-a: var(--lapiz-inverso)" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use class="nombre-vivo" href="#nombre-media"/></svg></div>
+        <p>El nombre completo sale de la misma construcción que la "á", que va en índigo dentro de la palabra.</p>
+      </div>
+      <div class="lamina">
+        <div class="firma"><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use class="nombre-vivo" href="#nombre-media"/></svg></div>
+        <p>El nombre puede ir solo, porque ya contiene la "á". El contenedor se reserva para el icono de la app.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="sub">Construcción</h3>
+  <div class="lamina lamina--construccion"><svg class="plano" viewBox="0 0 208.6 64" role="img" aria-label="El nombre Compás con las circunferencias, los centros y las cuatro líneas que lo construyen"><use href="#construccion"/></svg></div>
+  <div class="idea">
+    <div><h3>Cuatro radios</h3><p>6, 9, 12 y 18, en proporción 2:3:4:6. Son las razones de la octava, la quinta y la cuarta en música. La s usa el 6, la m el 9, la o, la p y la á el 12, y la C el 18.</p></div>
+    <div><h3>Simetrías</h3><p>La C se refleja en su eje horizontal y la m en el vertical. La s queda igual al girarla media vuelta. La p es la a girada media vuelta, con el asta alargada.</p></div>
+    <div><h3>Alturas</h3><p>La C sube sobre las minúsculas lo mismo que baja la p: 12, el radio base. Todo se mide sobre el eje del trazo, que en la lámina es la línea clara.</p></div>
+  </div>
+
+  <h3 class="sub">Grosor del trazo</h3>
+  <p class="nota">La construcción es una sola y cambia el grosor del trazo. Elegiste "Media" el 30 dic 2026. Los otros dos quedan como referencia, y "Aplicar a la página" los muestra en el icono y el nombre de toda la propuesta.</p>
+  <div class="terrs">
+    <article class="terr" data-terr="ligera">
+      <header><svg class="terr__iso a-marca" viewBox="0 0 64 64"><use href="#a-ligera"/></svg><div><h3>Ligera</h3><p>Trazo de 2.6 sobre un círculo base de radio 12.</p></div></header>
+      <div class="terr__fila"><svg class="nombre" style="height:46px;color:var(--tinta)" viewBox="0 0 189.4 60" role="img" aria-label="Compás"><use href="#nombre-ligera"/></svg><svg width="28" height="28"><use href="#iso-ligera"/></svg><svg width="16" height="16"><use href="#iso-ligera"/></svg></div>
+      <dl><dt>A favor</dt><dd>Es la más fina, y en ella se ve mejor la circunferencia.</dd><dt>Riesgo</dt><dd>A 16 px el trazo del icono queda cerca de 1 px y pierde presencia.</dd></dl>
+      <button type="button" class="boton" data-terr-ver="ligera" data-nombre="Ligera" aria-pressed="false">Aplicar a la página</button>
+    </article>
+    <article class="terr es" data-terr="media">
+      <header><svg class="terr__iso a-marca" viewBox="0 0 64 64"><use href="#a-media"/></svg><div><h3>Media</h3><p>Trazo de 3.8 sobre el mismo círculo.</p></div></header>
+      <div class="terr__fila"><svg class="nombre" style="height:46px;color:var(--tinta)" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use href="#nombre-media"/></svg><svg width="28" height="28"><use href="#iso-media"/></svg><svg width="16" height="16"><use href="#iso-media"/></svg></div>
+      <dl><dt>A favor</dt><dd>Mantiene la forma del círculo y se sostiene en la barra superior y en el icono de 24 px.</dd><dt>Riesgo</dt><dd>A 16 px el ojo de la "á" empieza a cerrarse.</dd></dl>
+      <button type="button" class="boton" data-terr-ver="media" data-nombre="Media" aria-pressed="true">Aplicado a la página</button>
+    </article>
+    <article class="terr" data-terr="fuerte">
+      <header><svg class="terr__iso a-marca" viewBox="0 0 64 64"><use href="#a-fuerte"/></svg><div><h3>Fuerte</h3><p>Trazo de 5.2 sobre el mismo círculo.</p></div></header>
+      <div class="terr__fila"><svg class="nombre" style="height:46px;color:var(--tinta)" viewBox="0 0 205 60" role="img" aria-label="Compás"><use href="#nombre-fuerte"/></svg><svg width="28" height="28"><use href="#iso-fuerte"/></svg><svg width="16" height="16"><use href="#iso-fuerte"/></svg></div>
+      <dl><dt>A favor</dt><dd>Es la que mejor se sostiene en el icono de 16 px.</dd><dt>Riesgo</dt><dd>La tilde queda corta frente a su grosor y el conjunto pierde finura.</dd></dl>
+      <button type="button" class="boton" data-terr-ver="fuerte" data-nombre="Fuerte" aria-pressed="false">Aplicar a la página</button>
+    </article>
+  </div>
+  <p class="pie">Queda por decidir si el icono lleva el trazo de "Fuerte" por debajo de 24 px.</p>
+
+  <h3 class="sub">La tilde dentro de la app</h3>
+  <div class="piezas">
+    <div class="pieza"><h4>Marca de persona</h4><p style="color:var(--tinta);font-size:15px">Distrito: <span class="tachado">sta. rosa de la ladera</span> <span class="lz">Santa Rosa de la Ladera</span> <svg class="tilde"><use href="#i-tilde"/></svg></p><p>La tilde del logo, en índigo, señala un dato que una persona corrigió o confirmó. Va junto al valor nuevo, con el anterior tachado.</p></div>
+    <div class="pieza"><h4>Avance</h4><div class="rev__puntos" style="justify-self:start" aria-hidden="true"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i style="--fy:-11px"></i><i style="--fy:-6px"></i><i style="--fy:-13px"></i></div><p>Un punto se asienta en la línea cuando su registro cumple el estándar. Es el único movimiento propio de la app y dura 600 ms.</p></div>
+    <div class="pieza"><h4>Nombre</h4><div style="color:var(--tinta)"><svg class="nombre" style="height:40px" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use class="nombre-vivo" href="#nombre-media"/></svg></div><p>El nombre se escribe siempre con esta letra, en la barra, la portada y los documentos. El resto de la interfaz usa la letra del sistema.</p></div>
+  </div>
+
+  <h3 class="sub">Figuras descartadas</h3>
+  <div class="alternas">
+    <div class="alterna"><svg><use href="#iso-recta"/></svg><div><b>Trazo uniforme</b><span>Tres letras de un solo grosor sobre un esqueleto dibujado a ojo. Las descartaste el 30 dic 2026 y pediste trabajar con simetrías, armonías y circunferencias exactas.</span></div></div>
+    <div class="alterna"><svg><use href="#iso-pluma"/></svg><div><b>Pluma</b><span>La "á" y el nombre escritos con pluma de punta ancha. Su aire medieval no acompaña la idea de modernidad de Compás. Queda apartada para otra app.</span></div></div>
+    <div class="alterna"><svg><use href="#iso-paso"/></svg><div><b>Paso</b><span>Puntos sueltos que se asientan en una línea. Queda dentro de la app como indicador de avance.</span></div></div>
+    <div class="alterna"><svg><use href="#iso-cauce"/></svg><div><b>Cauce</b><span>Tres fuentes cruzadas que salen en paralelo. Se parece al icono de mezclar.</span></div></div>
+    <div class="alterna"><svg><use href="#iso-trazo"/></svg><div><b>Trazo</b><span>La inicial trazada con compás. Una C con punto la usan otras marcas.</span></div></div>
+  </div>
+
+  <h3 class="sub">Paleta</h3>
+  <p class="nota">Elegiste "Índigo y gris azulado" el 30 dic 2026 y ya es la paleta de toda la propuesta. Las otras siete quedan como referencia, y "Aplicar a la página" permite compararlas. Cada una parte de un color de marca y trae sus grises teñidos, sus fondos suaves y su tema oscuro. Los colores de resultado (verde, ocre, ladrillo y piedra) son los mismos en todas.</p>
+  <div class="paletas">
+    <article class="paleta" data-paleta="violeta">
+      <div class="paleta__muestra">
+        <div class="paleta__nombre"><svg width="28" height="28"><use href="#iso-media"/></svg><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use href="#nombre-media"/></svg></div>
+        <div class="fila"><span class="mb mb--p">Aceptar</span><span class="mb">Dejar como está</span></div>
+        <p class="paleta__dato">Distrito: <span class="tachado">sta. rosa</span> <span class="lz">Santa Rosa</span></p>
+        <div class="paleta__tiras" aria-hidden="true"><i style="background:var(--hoja)"></i><i style="background:var(--papel)"></i><i style="background:var(--hundido)"></i><i style="background:var(--linea-fuerte)"></i><i style="background:var(--tinta-3)"></i><i style="background:var(--tinta)"></i><i style="background:var(--marca)"></i><i style="background:var(--senal)"></i><i style="background:var(--lapiz-fondo)"></i></div>
+      </div>
+      <h3>Violeta y gris</h3>
+      <p>La anterior. Se aparta del azul habitual en las herramientas de datos.</p>
+      <p><b>A considerar.</b> Ningún color de resultado se le acerca.</p>
+      <button type="button" class="boton" data-paleta-ver="violeta" aria-pressed="false">Aplicar a la página</button>
+    </article>
+    <article class="paleta es" data-paleta="indigo">
+      <div class="paleta__muestra">
+        <div class="paleta__nombre"><svg width="28" height="28"><use href="#iso-media"/></svg><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use href="#nombre-media"/></svg></div>
+        <div class="fila"><span class="mb mb--p">Aceptar</span><span class="mb">Dejar como está</span></div>
+        <p class="paleta__dato">Distrito: <span class="tachado">sta. rosa</span> <span class="lz">Santa Rosa</span></p>
+        <div class="paleta__tiras" aria-hidden="true"><i style="background:var(--hoja)"></i><i style="background:var(--papel)"></i><i style="background:var(--hundido)"></i><i style="background:var(--linea-fuerte)"></i><i style="background:var(--tinta-3)"></i><i style="background:var(--tinta)"></i><i style="background:var(--marca)"></i><i style="background:var(--senal)"></i><i style="background:var(--lapiz-fondo)"></i></div>
+      </div>
+      <h3>Índigo y gris azulado</h3>
+      <p>La elegida. Entre el azul y el violeta, conserva parte del carácter anterior con un tono más corporativo.</p>
+      <p><b>A considerar.</b> Ningún color de resultado se le acerca.</p>
+      <button type="button" class="boton" data-paleta-ver="indigo" aria-pressed="true">Aplicada a la página</button>
+    </article>
+    <article class="paleta" data-paleta="marino">
+      <div class="paleta__muestra">
+        <div class="paleta__nombre"><svg width="28" height="28"><use href="#iso-media"/></svg><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use href="#nombre-media"/></svg></div>
+        <div class="fila"><span class="mb mb--p">Aceptar</span><span class="mb">Dejar como está</span></div>
+        <p class="paleta__dato">Distrito: <span class="tachado">sta. rosa</span> <span class="lz">Santa Rosa</span></p>
+        <div class="paleta__tiras" aria-hidden="true"><i style="background:var(--hoja)"></i><i style="background:var(--papel)"></i><i style="background:var(--hundido)"></i><i style="background:var(--linea-fuerte)"></i><i style="background:var(--tinta-3)"></i><i style="background:var(--tinta)"></i><i style="background:var(--marca)"></i><i style="background:var(--senal)"></i><i style="background:var(--lapiz-fondo)"></i></div>
+      </div>
+      <h3>Marino y acero</h3>
+      <p>La más institucional. Es el color habitual del sector.</p>
+      <p><b>A considerar.</b> Da confianza, pero distingue menos a Compás de otras herramientas.</p>
+      <button type="button" class="boton" data-paleta-ver="marino" aria-pressed="false">Aplicar a la página</button>
+    </article>
+    <article class="paleta" data-paleta="pizarra">
+      <div class="paleta__muestra">
+        <div class="paleta__nombre"><svg width="28" height="28"><use href="#iso-media"/></svg><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use href="#nombre-media"/></svg></div>
+        <div class="fila"><span class="mb mb--p">Aceptar</span><span class="mb">Dejar como está</span></div>
+        <p class="paleta__dato">Distrito: <span class="tachado">sta. rosa</span> <span class="lz">Santa Rosa</span></p>
+        <div class="paleta__tiras" aria-hidden="true"><i style="background:var(--hoja)"></i><i style="background:var(--papel)"></i><i style="background:var(--hundido)"></i><i style="background:var(--linea-fuerte)"></i><i style="background:var(--tinta-3)"></i><i style="background:var(--tinta)"></i><i style="background:var(--marca)"></i><i style="background:var(--senal)"></i><i style="background:var(--lapiz-fondo)"></i></div>
+      </div>
+      <h3>Pizarra y niebla</h3>
+      <p>Azul grisáceo de poca saturación. La más sobria: el color casi no se nota y manda el dato.</p>
+      <p><b>A considerar.</b> Lo que hizo una persona se distingue menos de lo que calculó la app.</p>
+      <button type="button" class="boton" data-paleta-ver="pizarra" aria-pressed="false">Aplicar a la página</button>
+    </article>
+    <article class="paleta" data-paleta="petroleo">
+      <div class="paleta__muestra">
+        <div class="paleta__nombre"><svg width="28" height="28"><use href="#iso-media"/></svg><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use href="#nombre-media"/></svg></div>
+        <div class="fila"><span class="mb mb--p">Aceptar</span><span class="mb">Dejar como está</span></div>
+        <p class="paleta__dato">Distrito: <span class="tachado">sta. rosa</span> <span class="lz">Santa Rosa</span></p>
+        <div class="paleta__tiras" aria-hidden="true"><i style="background:var(--hoja)"></i><i style="background:var(--papel)"></i><i style="background:var(--hundido)"></i><i style="background:var(--linea-fuerte)"></i><i style="background:var(--tinta-3)"></i><i style="background:var(--tinta)"></i><i style="background:var(--marca)"></i><i style="background:var(--senal)"></i><i style="background:var(--lapiz-fondo)"></i></div>
+      </div>
+      <h3>Petróleo y gris frío</h3>
+      <p>Verde azulado profundo. Sereno y poco visto en herramientas de datos.</p>
+      <p><b>A considerar.</b> Queda cerca del verde de "Alcanza el mínimo".</p>
+      <button type="button" class="boton" data-paleta-ver="petroleo" aria-pressed="false">Aplicar a la página</button>
+    </article>
+    <article class="paleta" data-paleta="bosque">
+      <div class="paleta__muestra">
+        <div class="paleta__nombre"><svg width="28" height="28"><use href="#iso-media"/></svg><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use href="#nombre-media"/></svg></div>
+        <div class="fila"><span class="mb mb--p">Aceptar</span><span class="mb">Dejar como está</span></div>
+        <p class="paleta__dato">Distrito: <span class="tachado">sta. rosa</span> <span class="lz">Santa Rosa</span></p>
+        <div class="paleta__tiras" aria-hidden="true"><i style="background:var(--hoja)"></i><i style="background:var(--papel)"></i><i style="background:var(--hundido)"></i><i style="background:var(--linea-fuerte)"></i><i style="background:var(--tinta-3)"></i><i style="background:var(--tinta)"></i><i style="background:var(--marca)"></i><i style="background:var(--senal)"></i><i style="background:var(--lapiz-fondo)"></i></div>
+      </div>
+      <h3>Bosque y gris verdoso</h3>
+      <p>Verde oscuro, cercano al campo y a lo agrícola.</p>
+      <p><b>A considerar.</b> Coincide con el verde de "Alcanza el mínimo": una acción y un resultado tendrían el mismo color.</p>
+      <button type="button" class="boton" data-paleta-ver="bosque" aria-pressed="false">Aplicar a la página</button>
+    </article>
+    <article class="paleta" data-paleta="vino">
+      <div class="paleta__muestra">
+        <div class="paleta__nombre"><svg width="28" height="28"><use href="#iso-media"/></svg><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use href="#nombre-media"/></svg></div>
+        <div class="fila"><span class="mb mb--p">Aceptar</span><span class="mb">Dejar como está</span></div>
+        <p class="paleta__dato">Distrito: <span class="tachado">sta. rosa</span> <span class="lz">Santa Rosa</span></p>
+        <div class="paleta__tiras" aria-hidden="true"><i style="background:var(--hoja)"></i><i style="background:var(--papel)"></i><i style="background:var(--hundido)"></i><i style="background:var(--linea-fuerte)"></i><i style="background:var(--tinta-3)"></i><i style="background:var(--tinta)"></i><i style="background:var(--marca)"></i><i style="background:var(--senal)"></i><i style="background:var(--lapiz-fondo)"></i></div>
+      </div>
+      <h3>Vino y gris cálido</h3>
+      <p>Rojo profundo y cálido. La de más carácter.</p>
+      <p><b>A considerar.</b> Queda cerca del ladrillo de "No alcanza el mínimo", y un botón rojo puede leerse como alerta.</p>
+      <button type="button" class="boton" data-paleta-ver="vino" aria-pressed="false">Aplicar a la página</button>
+    </article>
+    <article class="paleta" data-paleta="cobre">
+      <div class="paleta__muestra">
+        <div class="paleta__nombre"><svg width="28" height="28"><use href="#iso-media"/></svg><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use href="#nombre-media"/></svg></div>
+        <div class="fila"><span class="mb mb--p">Aceptar</span><span class="mb">Dejar como está</span></div>
+        <p class="paleta__dato">Distrito: <span class="tachado">sta. rosa</span> <span class="lz">Santa Rosa</span></p>
+        <div class="paleta__tiras" aria-hidden="true"><i style="background:var(--hoja)"></i><i style="background:var(--papel)"></i><i style="background:var(--hundido)"></i><i style="background:var(--linea-fuerte)"></i><i style="background:var(--tinta-3)"></i><i style="background:var(--tinta)"></i><i style="background:var(--marca)"></i><i style="background:var(--senal)"></i><i style="background:var(--lapiz-fondo)"></i></div>
+      </div>
+      <h3>Cobre y lino</h3>
+      <p>Naranja tostado sobre grises cálidos. La más cálida.</p>
+      <p><b>A considerar.</b> Coincide con el ocre y el ladrillo de los resultados, y es la de contraste más justo.</p>
+      <button type="button" class="boton" data-paleta-ver="cobre" aria-pressed="false">Aplicar a la página</button>
+    </article>
+  </div>
+  <p class="pie">En las ocho, el texto en color de marca supera el contraste de 4.5 a 1 sobre sus fondos, en claro y en oscuro.</p>
+
+  <h3 class="sub">Color</h3>
+  <div class="colores">
+    <div class="color"><i style="background:var(--papel)"></i><div><b>Lienzo</b><span>Fondo de página. Gris teñido con el color de marca</span></div></div>
+    <div class="color"><i style="background:var(--hoja)"></i><div><b>Hoja</b><span>Tarjetas y paneles</span></div></div>
+    <div class="color"><i style="background:var(--tinta)"></i><div><b>Tinta</b><span>Texto y lo que calcula la app</span></div></div>
+    <div class="color"><i style="background:var(--marca)"></i><div><b>Color de marca</b><span>Logo, acción principal, selección, foco y lo que hizo una persona</span></div></div>
+    <div class="color"><i style="background:var(--senal)"></i><div><b>Señal</b><span>Serie activa en un gráfico</span></div></div>
+    <div class="color"><i style="background:var(--bien-dato)"></i><div><b>Verde</b><span>Alcanza el mínimo, cumple</span></div></div>
+    <div class="color"><i style="background:var(--medio-dato)"></i><div><b>Ocre</b><span>Requiere mejoras, por revisar</span></div></div>
+    <div class="color"><i style="background:var(--bajo-dato)"></i><div><b>Ladrillo</b><span>No alcanza el mínimo, error</span></div></div>
+    <div class="color"><i style="background:var(--incompleto-dato)"></i><div><b>Piedra</b><span>Incompleto, sin dato</span></div></div>
+  </div>
+  <p class="pie">El resultado con criterio crítico incumplido no lleva un color propio: es tinta sólida, el valor más fuerte de la pantalla. Esta página sigue el tema claro u oscuro de tu equipo.</p>
+
+  <h3 class="sub">Letra</h3>
+  <div class="letras">
+    <div class="letra"><small>Letra del nombre, dibujada para Compás. Solo el nombre y el icono</small><div style="color:var(--tinta)"><svg class="nombre" style="height:66px" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use class="nombre-vivo" href="#nombre-media"/></svg></div><div class="m4">Construida con circunferencias de cuatro radios y rectas tangentes. Hoy existen seis letras: C, o, m, p, á y s.</div></div>
+    <div class="letra"><small>Letra del sistema, peso 800. Cifras grandes</small><div class="m1 num">70.0</div><div class="m2">Registros por revisar</div></div>
+    <div class="letra"><small>Letra del sistema, pesos 400, 500 y 650. Toda la interfaz</small><div class="m3">Base ordenada</div><div class="m4">Cada dato muestra su fuente y sus cambios. Cuerpo de 15 px para trabajar, con cifras tabulares.</div></div>
+    <div class="letra"><small>Monoespaciada del sistema. Códigos y expresiones</small><div class="m5">PR-036<br>id_distrito<br>. &gt;= 0 and . &lt;= 6</div></div>
+  </div>
+
+  <h3 class="sub">Contenedores</h3>
+  <p class="nota">Cinco contenedores cubren toda la app. Se distinguen por su fondo y su borde, con tres radios: 16, 14 y 10. La sombra queda para lo que flota sobre la pantalla.</p>
+  <div class="niveles">
+    <div class="nivel"><div class="nivel__escena"><div class="nv nv--lamina"><b>Revisión</b><span>0 de 8 resueltos</span></div></div><h4>Lámina</h4><p>Marco de una pantalla o de una pieza completa. Radio de 16 y borde más marcado que el de una tarjeta.</p></div>
+    <div class="nivel"><div class="nivel__escena"><div class="nv nv--tarjeta"><small>Distrito</small><b>Santa Rosa de la Ladera</b></div></div><h4>Tarjeta</h4><p>Un tema con su título. Fondo de hoja, borde fino y radio de 14.</p></div>
+    <div class="nivel"><div class="nivel__escena"><div class="nv nv--celda"><b>Regla</b><span><small>Restricción</small><span class="mono">. &gt;= 0 and . &lt;= 6</span></span></div></div><h4>Celda</h4><p>Un dato o una muestra dentro de una tarjeta. Fondo de lienzo y radio de 10.</p></div>
+    <div class="nivel"><div class="nivel__escena"><div class="nv nv--tintada"><b>Decisión del comité</b><small>Registrada el 30 dic</small></div></div><h4>Tintada</h4><p>Lo que hizo una persona o lo que espera su respuesta. Fondo índigo suave, sin borde.</p></div>
+    <div class="nivel"><div class="nivel__escena"><div class="nv--tinta">Propuesta aceptada<span>Deshacer</span></div></div><h4>Sobre tinta</h4><p>Avisos que flotan sobre la pantalla. Fondo de tinta, texto claro y la única sombra.</p></div>
+  </div>
+
+  <h3 class="sub">Piezas</h3>
+  <div class="piezas">
+    <div class="pieza"><h4>Acciones</h4><div class="fila"><span class="mb mb--p">Aceptar propuesta</span><span class="mb">Dejar como está</span><span class="mb mb--t">Añadir regla</span></div><p>Un botón principal por región. El secundario lleva fondo suave y el contorno queda para los campos.</p></div>
+    <div class="pieza"><h4>Resultados</h4><div class="fila"><span class="chip chip--bien"><svg class="ico"><use href="#i-bien"/></svg>Alcanza el mínimo</span><span class="chip chip--medio"><svg class="ico"><use href="#i-medio"/></svg>Requiere mejoras</span><span class="chip chip--bajo"><svg class="ico"><use href="#i-bajo"/></svg>No alcanza el mínimo</span><span class="chip chip--critico"><i class="punto" style="width:7px;height:7px;background:currentColor"></i>Criterio crítico incumplido</span><span class="chip chip--incompleto"><svg class="ico"><use href="#i-inc"/></svg>Incompleto</span></div><p>Color, icono y palabra, siempre los tres. Vale también para los estados de un módulo o de una decisión.</p></div>
+    <div class="pieza"><h4>Selección</h4><div class="fila"><span class="seg"><span class="es">Estructura</span><span>Reglas</span><span>Catálogos</span></span></div><p>Una píldora medida viaja de una opción a otra sobre un fondo hundido. La fila elegida lleva un tinte del 12 % y un borde fino.</p></div>
+    <div class="pieza"><h4>Campos</h4><div class="fila"><span class="campo">Motivo<i>Dato confirmado</i></span><span class="campo foco">Reuniones<i class="num">4</i></span></div><p>El rótulo queda siempre a la vista. El borde alcanza un contraste de 3 a 1 y el foco es un contorno índigo.</p></div>
+    <div class="pieza"><h4>Ajuste y atajos</h4><div class="fila"><span class="interr es"><i></i>Cámara lenta</span><span><kbd>A</kbd> acepta</span><span><kbd>Z</kbd> deshace</span></div><p>El interruptor aplica el ajuste al instante. Cada atajo repite una acción que también está a la vista.</p></div>
+    <div class="pieza"><h4>Código y marca de persona</h4><div class="fila"><span class="cod">P4</span><span class="chip chip--lapiz"><svg class="ico"><use href="#i-bien"/></svg>Decidida</span><span><span class="tachado">sta. rosa</span> <span class="lz">Santa Rosa</span> <svg class="tilde"><use href="#i-tilde"/></svg></span></div><p>El índigo señala lo que hizo una persona: el código que comenta, la decisión que tomó y el dato que corrigió.</p></div>
+  </div>
+
+  <h3 class="sub">Exclusiones</h3>
+  <ul class="vetos"><li>Degradados y brillos</li><li>Franjas de color al costado de un bloque</li><li>Sombras de adorno</li><li>Ilustraciones y fotos</li><li>Emojis</li><li>Palabras completas en mayúsculas</li><li>Fuentes descargadas</li><li>Letra caligráfica o de aire medieval</li><li>Rebote en el movimiento</li><li>Índigo en un dato que nadie tocó</li><li>Sangría en las listas de estructura</li></ul>
+</section>
+
+<section id="expediente">
+  <div class="cab">
+    <h2>Datos y arquitectura</h2>
+    <p>Un estudio es un expediente: un archivo que se abre, se guarda y se comparte como un documento. El dato original queda siempre debajo de lo que hacen las personas.</p>
+  </div>
+  <div class="exp">
+    <div class="capas" aria-label="Capas del expediente">
+      <div class="capa persona">Entregas emitidas<span>recuerdan con qué datos se hicieron</span></div>
+      <div class="capa persona">Decisiones<span>autor, fecha y motivo</span></div>
+      <div class="capa persona">Correcciones y reglas de corrección<span>autor, fecha y motivo</span></div>
+      <div class="capa">Fuentes<span>una capa por carga, sin cambios</span></div>
+      <div class="capa">Estándar<span>versiones con fecha de vigencia</span></div>
+      <p class="rot">Las capas en índigo son de personas y se pueden retirar una por una. Las demás no se modifican.</p>
+    </div>
+    <ul class="lista">
+      <li><b>Reglas que se reutilizan</b><span>Una corrección que se repite se guarda como regla del estándar. En la carga siguiente, la app la propone sola y dice de qué caso salió.</span></li>
+      <li><b>Sin servidor</b><span>La app guarda el expediente en el equipo y, donde el navegador lo permite, también en el archivo elegido. Si no puede guardar, lo dice y ofrece una copia.</span></li>
+      <li><b>Unión de expedientes</b><span>Dos personas trabajan en copias y la app une sus capas. Si ambas tocaron el mismo dato, muestra las dos versiones y pide elegir.</span></li>
+      <li><b>Resultados vigentes</b><span>Un reporte emitido pasa a "Desactualizado" si cambian sus datos, dice la causa y ofrece rehacerlo.</span></li>
+      <li><b>Datos personales</b><span>El expediente guarda solo las columnas que usa el estándar, admite una clave y se puede borrar del equipo al terminar.</span></li>
+      <li><b>Base técnica</b><span>React 19 con Vite, TypeScript estricto en el cálculo y los datos, pruebas en cada cambio y revisión automática en Chrome y WebKit. La app se entrega como archivo único, instalable y, más adelante, de escritorio.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section id="horizontes">
+  <div class="cab">
+    <h2>Horizontes</h2>
+    <p>Cuatro entregas, cada una utilizable por sí sola. No llevan fechas porque dependen de tus respuestas.</p>
+  </div>
+  <div class="hor">
+    <div class="h"><span class="n">1</span><h3>Cimientos</h3><ul><li>Nombre, identidad y armazón nuevos</li><li>Expediente en lugar de guardado en el navegador</li><li>Reglas de fluidez en las piezas base</li><li>Repositorio, pruebas en cada cambio y revisión automática</li></ul><div class="res"><b>Resultado</b>El prototipo de hoy, al nivel de tus demás apps.</div></div>
+    <div class="h"><span class="n">2</span><h3>Estándar</h3><ul><li>Ficha de cada indicador, con su cuenta y las variables que usa</li><li>Editor con estructura, reglas, catálogos y formulario</li><li>Reglas como frases y prueba de valores</li><li>Ida y vuelta con XLSForm</li><li>Variantes sobre una base común</li><li>Versiones y efecto de cada cambio</li></ul><div class="res"><b>Resultado</b>De un indicador sale un formulario listo para Kobo, sin abrir una hoja de cálculo.</div></div>
+    <div class="h"><span class="n">3</span><h3>Revisión y base</h3><ul><li>Fuentes de tres tipos: levantamiento, transcripción y carga de archivos</li><li>Revisión con cola, propuestas y reglas reutilizables</li><li>Base ordenada con el origen de cada dato</li><li>Entrega de base y libro de códigos</li></ul><div class="res"><b>Resultado</b>La información desordenada de un estudio termina en una sola base, con constancia de cada cambio.</div></div>
+    <div class="h"><span class="n">4</span><h3>Resultados y mediciones</h3><ul><li>Sección Decisión y acta</li><li>Reportes por lotes y plan de mejora</li><li>Varias mediciones, comparadas con la línea base</li><li>Lectura directa desde Kobo, con tu autorización</li></ul><div class="res"><b>Resultado</b>Una medición se cierra dentro de Compás y la siguiente parte de sus reglas.</div></div>
+  </div>
+</section>
+
+<section id="decisiones">
+  <div class="cab">
+    <h2>Decisiones</h2>
+    <p>Diez puntos. Ocho siguen abiertos, uno está decidido en parte y uno está decidido. El primero ordena todos los demás.</p>
+  </div>
+  <div class="decs">
+    <div class="dec"><span class="cod">D1</span><b>Propósito y alcance</b><span class="chip chip--incompleto"><svg class="ico"><use href="#i-inc"/></svg>Abierta</span><p>Recomiendo que Compás parta del indicador, también en una línea base o una evaluación, y que el formulario de Kobo sea la pieza que ordena la información. La alternativa es quedarse en la evaluación con ficha, como el prototipo.</p></div>
+    <div class="dec"><span class="cod">D2</span><b>Lugar de los datos</b><span class="chip chip--incompleto"><svg class="ico"><use href="#i-inc"/></svg>Abierta</span><p>Recomiendo el expediente sin servidor. Un servidor solo hace falta si varias personas deben trabajar a la vez sobre los mismos casos.</p></div>
+    <div class="dec"><span class="cod">D3</span><b>Letra del nombre</b><span class="chip chip--lapiz"><svg class="ico"><use href="#i-parte"/></svg>Decidida en parte</span><p>El nombre se construye con circunferencias exactas de cuatro radios en proporción 2:3:4:6. Elegiste el grosor "Media" y la "á" en el color de marca dentro del nombre. Queda por decidir si el icono lleva un trazo más grueso por debajo de 24 px.</p></div>
+    <div class="dec"><span class="cod">D4</span><b>Nombres del recorrido</b><span class="chip chip--incompleto"><svg class="ico"><use href="#i-inc"/></svg>Abierta</span><p>Propongo Estándar, Fuentes, Revisión, Base, Resultados y Entregas. Son los términos que verá el equipo todos los días.</p></div>
+    <div class="dec"><span class="cod">D5</span><b>Vocabulario</b><span class="chip chip--incompleto"><svg class="ico"><use href="#i-inc"/></svg>Abierta</span><p>Recomiendo que el estándar defina los nombres propios del tema, como "hogar" o "productor", y que el programa use siempre "estudio", "medición", "indicador" y "registro".</p></div>
+    <div class="dec"><span class="cod">D6</span><b>Referencias</b><span class="chip chip--incompleto"><svg class="ico"><use href="#i-inc"/></svg>Abierta</span><p>Las reglas de fluidez se tomaron de otras apps web ya en uso.</p></div>
+    <div class="dec"><span class="cod">D7</span><b>Reglas del cálculo</b><span class="chip chip--incompleto"><svg class="ico"><use href="#i-inc"/></svg>Abierta</span><p>Falta fijar qué comparten todas las fichas y qué puede cambiar cada una, porque de eso depende que los resultados se comparen. Siguen abiertas las dudas del prototipo: si una respuesta vacía impide el puntaje y si una persona con dos tipos de producción recibe dos resultados. Conviene contrastarlas con una ficha real.</p></div>
+    <div class="dec"><span class="cod">D8</span><b>Segundo caso</b><span class="chip chip--incompleto"><svg class="ico"><use href="#i-inc"/></svg>Abierta</span><p>Recomiendo la línea base. Usa las tres entradas de información y obliga a que dos mediciones se puedan comparar, así que pone a prueba todo el estándar. Hace falta un estudio real con sus archivos, aunque sea pequeño.</p></div>
+    <div class="dec"><span class="cod">D9</span><b>Paleta</b><span class="chip chip--lapiz"><svg class="ico"><use href="#i-bien"/></svg>Decidida</span><p>Elegiste "Índigo y gris azulado" entre ocho paletas, y ya está aplicada a toda la propuesta. Las otras siete quedan en la sección de identidad como referencia.</p></div>
+    <div class="dec"><span class="cod">D10</span><b>Prueba con lo que existe</b><span class="chip chip--incompleto"><svg class="ico"><use href="#i-inc"/></svg>Abierta</span><p>Antes del segundo horizonte recomiendo resolver un caso real con Kobo y OpenRefine. Lo que resulte lento o quede sin constancia es lo que Compás debe construir. Si nada resulta lento, no hace falta construirlo.</p></div>
+  </div>
+  <p class="pie">Sin comprobar: ninguna maqueta está construida, salvo los casos, la revisión y el efecto de pesos, que funcionan con datos inventados dentro de esta página. La descripción del trabajo actual de un equipo es un supuesto.  Del prototipo se comprobaron hoy sus 48 pruebas y sus pantallas en Chrome.</p>
+</section>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function azar(semilla) { return function () { semilla |= 0; semilla = semilla + 0x6D2B79F5 | 0; var t = Math.imul(semilla ^ semilla >>> 15, 1 | semilla); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  /* Portada: 48 puntos en seis regiones. 4 quedan fuera de la línea y 6 van en el color de marca */
+  var caja = document.getElementById("entrada"), pauta = document.getElementById("entrada-pauta");
+  var FUERA = [5, 19, 30, 44], PERSONA = [2, 11, 17, 26, 35, 41], r = azar(7);
+  for (var c = 0; c < 6; c++) {
+    var compas = document.createElement("div"); compas.className = "compas";
+    for (var k = 0; k < 8; k++) {
+      var i = c * 8 + k, m = document.createElement("i");
+      m.className = "m" + (FUERA.indexOf(i) >= 0 ? " fuera" : "") + (PERSONA.indexOf(i) >= 0 ? " persona" : "");
+      m.style.setProperty("--dx", Math.round((r() - .5) * 110) + "px");
+      m.style.setProperty("--dy", Math.round(-6 - r() * 84) + "px");
+      m.style.setProperty("--fy", Math.round(-22 - r() * 34) + "px");
+      m.style.transitionDelay = (i * 18) + "ms";
+      compas.appendChild(m);
+    }
+    pauta.appendChild(compas);
+  }
+  function ordenar() { caja.classList.remove("suelta"); }
+  if (quieto) ordenar(); else setTimeout(ordenar, 700);
+  document.getElementById("entrada-repetir").addEventListener("click", function () {
+    caja.classList.add("suelta");
+    setTimeout(ordenar, quieto ? 0 : 900);
+  });
+
+  /* Territorio de identidad aplicado a la página */
+  var usos = document.querySelectorAll("use.iso-vivo"), verTerr = document.querySelectorAll("[data-terr-ver]");
+  verTerr.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = b.getAttribute("data-terr-ver");
+      usos.forEach(function (u) { u.setAttribute("href", "#iso-" + t); });
+      document.querySelectorAll("use.a-viva").forEach(function (u) { u.setAttribute("href", "#a-" + t); });
+      var caja = document.getElementById("nombre-" + t).getAttribute("viewBox").split(" ");
+      document.querySelectorAll("use.nombre-vivo").forEach(function (u) { u.setAttribute("href", "#nombre-" + t); u.parentNode.setAttribute("viewBox", "0 0 " + caja[2] + " 60"); });
+      verTerr.forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); x.textContent = x === b ? "Aplicado a la página" : "Aplicar a la página"; });
+      document.querySelectorAll(".terr").forEach(function (a) { a.classList.toggle("es", a.getAttribute("data-terr") === t); });
+      document.querySelectorAll("[data-terr-nombre]").forEach(function (e) { e.textContent = b.getAttribute("data-nombre"); });
+    });
+  });
+
+  /* Simulador: total = general × peso + específica × (100 − peso) */
+  var NOMBRES = ["Abel", "Aurelio", "Delia", "Efraín", "Elvira", "Fermín", "Gladys", "Irma", "Isidro", "Julio", "Lidia", "Marta", "Mirtha", "Norma", "Percy", "Rufino", "Saúl", "Teresa", "Tomás", "Yolanda"];
+  var APELLIDOS = ["Muña", "Capulí", "Colle", "Aliso", "Lúcumo", "Quinual", "Tara", "Huarango", "Retama", "Sauco", "Queñua", "Arrayán", "Molle", "Cantuta", "Totora", "Chachacoma"];
+  var RES = [
+    { id: "alcanza", nombre: "Alcanza el mínimo", rango: 3 }, { id: "mejoras", nombre: "Requiere mejoras", rango: 2 },
+    { id: "no", nombre: "No alcanza el mínimo", rango: 1 }, { id: "critico", nombre: "Criterio crítico incumplido", rango: 0 }
+  ];
+  var g = azar(2026), normal = function (media, desv) { return media + desv * (g() + g() + g() + g() - 2) * 1.2; };
+  var limite = function (x) { return Math.max(4, Math.min(100, Math.round(x))); };
+  var casos = [];
+  for (var n = 0; n < 48; n++) {
+    if (n % 10 === 7) { g(); g(); g(); g(); g(); g(); g(); g(); continue; } // 5 incompletas, fuera de la pauta
+    casos.push({ nombre: NOMBRES[n % 20] + " " + APELLIDOS[(n * 7 + 3) % 16], general: limite(normal(66, 24)), especifica: limite(normal(72, 15)), critico: n % 10 === 3 });
+  }
+  var total = function (c, peso) { return Math.round((c.general * peso + c.especifica * (100 - peso)) / 10) / 10; };
+  var resultado = function (c, t) { return c.critico ? "critico" : t >= 75 ? "alcanza" : t >= 60 ? "mejoras" : "no"; };
+  var base = casos.map(function (c) { var t = total(c, 20); return { t: t, r: resultado(c, t) }; });
+  var simPauta = document.getElementById("sim-pauta"), control = document.getElementById("peso-general");
+  var marcas = casos.map(function () { var e = document.createElement("i"); e.className = "tk"; simPauta.appendChild(e); return e; });
+  var decimal = function (x) { return x.toFixed(1); };
+  var nombreDe = function (id) { return RES.filter(function (x) { return x.id === id; })[0]; };
+
+  function dibujar() {
+    var peso = Number(control.value), pila = {}, cuenta = {}, cambios = [], suben = 0, bajan = 0;
+    document.getElementById("sim-pesos").textContent = "General " + peso + " %, específica " + (100 - peso) + " %";
+    casos.forEach(function (c, i) {
+      var t = total(c, peso), res = resultado(c, t), col = Math.round(t), nivel = pila[col] = (pila[col] || 0) + 1;
+      cuenta[res] = (cuenta[res] || 0) + 1;
+      var cambia = res !== base[i].r;
+      if (cambia) { cambios.push({ c: c, t: t, res: res, antes: base[i] }); if (nombreDe(res).rango > nombreDe(base[i].r).rango) suben++; else bajan++; }
+      marcas[i].className = "tk r-" + res + (cambia ? " cambia" : "");
+      marcas[i].style.left = t + "%";
+      marcas[i].style.bottom = ((nivel - 1) * 12 + 4) + "px";
+    });
+    document.getElementById("sim-res").innerHTML = RES.map(function (x) {
+      var ahora = cuenta[x.id] || 0, antes = base.filter(function (b) { return b.r === x.id; }).length;
+      return "<div><b class=\"num\">" + ahora + "</b><span>" + x.nombre + "</span><small>" + (ahora === antes ? "Igual que hoy" : "Hoy son " + antes) + "</small></div>";
+    }).join("");
+    var frase = peso === 20 ? "Pesos de la ficha vigente. Mueve el control para probar otro reparto."
+      : !cambios.length ? "Con " + peso + " % para Evaluación general, ninguna evaluación cambia de resultado."
+      : "Con " + peso + " % para Evaluación general, " + (cambios.length === 1 ? "1 evaluación cambia" : cambios.length + " evaluaciones cambian") + " de resultado: " + (suben === 1 ? "1 sube" : suben + " suben") + " y " + (bajan === 1 ? "1 baja" : bajan + " bajan") + ".";
+    document.getElementById("sim-frase").textContent = frase;
+    var lista = cambios.slice(0, 4).map(function (x) {
+      return "<li>" + x.c.nombre + " <span>pasa de " + decimal(x.antes.t) + " a " + decimal(x.t) + ", de \"" + nombreDe(x.antes.r).nombre + "\" a \"" + nombreDe(x.res).nombre + "\"</span></li>";
+    });
+    if (cambios.length > 4) lista.push("<li><span>y " + (cambios.length - 4) + " más</span></li>");
+    document.getElementById("sim-lista").innerHTML = lista.join("");
+  }
+  control.addEventListener("input", dibujar);
+  document.getElementById("sim-restablecer").addEventListener("click", function () { control.value = 20; dibujar(); });
+  dibujar();
+  /* Paletas: aplicar una a toda la página */
+  var verPal = document.querySelectorAll("[data-paleta-ver]");
+  verPal.forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.documentElement.setAttribute("data-paleta", b.getAttribute("data-paleta-ver"));
+      verPal.forEach(function (o) {
+        var es = o === b;
+        o.setAttribute("aria-pressed", String(es));
+        o.textContent = es ? "Aplicada a la página" : "Aplicar a la página";
+        o.closest(".paleta").classList.toggle("es", es);
+      });
+    });
+  });
+
+  /* Revisión en funcionamiento: medir, cambiar y animar la diferencia */
+  (function () {
+    var raiz = document.getElementById("rev"); if (!raiz) return;
+    var lista = raiz.querySelector(".rev__lista"), caso = raiz.querySelector(".rev__caso-cuerpo"), aviso = raiz.querySelector(".rev__aviso"),
+      puntos = raiz.querySelector(".rev__puntos"), cuenta = raiz.querySelector(".rev__cuenta b"), segm = raiz.querySelector(".segm"), pildora = raiz.querySelector(".segm__pildora"), lenta = document.getElementById("rev-lenta");
+    var ASIENTA = "cubic-bezier(.22,.8,.26,1)", ENTRA = "cubic-bezier(.23,1,.32,1)", SALE = "cubic-bezier(.4,0,1,1)", k = 1;
+    var ms = function (n) { return quieto ? 1 : n * k; };
+    var CASOS = [
+      { id: "c1", quien: "Marta Arrayán Colle", cod: "PR-012", tipo: "catalogo", etiqueta: "Catálogo", variable: "Distrito", reg: "sta. rosa de la ladera", prop: "Santa Rosa de la Ladera", motivo: "Coincide con un distrito del catálogo si se quita la abreviatura.", nota: "Otros 6 registros traen el mismo texto. Al aceptar, la equivalencia se guarda como regla del catálogo y se aplica a los 7.", hecho: "Distrito corregido en 7 registros" },
+      { id: "c2", quien: "Aurelio Colle Muña", cod: "PR-027", tipo: "formato", etiqueta: "Formato", variable: "Fecha de la visita", reg: "13/11/26", prop: "13 nov 2026", motivo: "El 13 no puede ser un mes, así que el orden es día, mes y año.", nota: "El estándar guarda la fecha como 2026-11-13 y la muestra con el mes en letras.", hecho: "Fecha de la visita corregida" },
+      { id: "c3", quien: "Delia Quinual Colle", cod: "PR-031", tipo: "otros", etiqueta: "Fuera de rango", variable: "Metros a la parcela vecina", reg: "500", prop: "50", motivo: "El estándar admite de 0 a 50. El valor tiene un cero de más y coincide con el máximo.", nota: "Sin resolver, su evaluación queda incompleta, entre 61.2 y 74.0 puntos.", hecho: "Metros a la parcela vecina corregidos a 50" },
+      { id: "c4", quien: "Irma Capulí Queñua", cod: "PR-044", tipo: "formato", etiqueta: "Formato", variable: "Área cultivada", reg: "2,5 ha", prop: "2.5", motivo: "La unidad vino escrita dentro del valor. El estándar guarda el número en hectáreas.", nota: "Otros 3 registros traen la unidad dentro del valor. Al aceptar se corrigen los 4.", hecho: "Área cultivada corregida en 4 registros" },
+      { id: "c5", quien: "Rufino Molle Tara", cod: "pr 052", tipo: "formato", etiqueta: "Formato", variable: "Código de la persona", reg: "pr 052", prop: "PR-052", motivo: "El estándar pide dos letras mayúsculas, un guion y tres cifras.", nota: "Con el código corregido, este registro se une al de su visita de octubre.", hecho: "Código corregido a PR-052" },
+      { id: "c6", quien: "Gladys Capulí Queñua", cod: "PR-018", tipo: "otros", etiqueta: "Repetido", variable: "Registro repetido", reg: "2 registros del 9 nov", prop: "Conservar el de las 16:42", motivo: "Tienen el mismo código y tipo. El más reciente trae 3 respuestas más.", nota: "El otro registro no se borra. Queda apartado y se puede recuperar.", hecho: "Registro anterior apartado" },
+      { id: "c7", quien: "Yolanda Retama Sauco", cod: "PR-009", tipo: "catalogo", etiqueta: "Catálogo", variable: "Tipo de producción", reg: "Agricola", prop: "Agrícola", motivo: "Solo difiere en la tilde de una opción del catálogo.", nota: "Otros 11 registros traen el mismo texto. Al aceptar se corrigen los 12.", hecho: "Tipo de producción corregido en 12 registros" },
+      { id: "c8", quien: "Isidro Arrayán Huarango", cod: "PR-040", tipo: "otros", etiqueta: "Sin respuesta", variable: "Abonos de origen natural", reg: "Sin respuesta", prop: "Confirmar sin respuesta", motivo: "No hay otro registro de esta persona del que tomar el dato.", nota: "Un dato que falta no vale cero. La evaluación queda incompleta hasta que alguien lo complete.", hecho: "Confirmado sin respuesta" }
+    ];
+    var FY = [-12, -7, -15, -5, -10, -14, -6, -9];
+    var hechos = {}, sel = CASOS[0].id, filtro = "todos", pila = [], ocupado = false, reloj = 0, nodos = {};
+    var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+    var deId = function (id) { return CASOS.filter(function (c) { return c.id === id; })[0]; };
+    var pendientes = function () { return CASOS.filter(function (c) { return !hechos[c.id] && (filtro === "todos" || c.tipo === filtro); }); };
+    CASOS.forEach(function (c, i) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "rev__fila"; b.setAttribute("data-id", c.id);
+      b.innerHTML = "<i class=\"rev__marca\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></i><span><b>" + esc(c.quien) + "</b><em>" + esc(c.etiqueta + ": " + c.variable.toLowerCase()) + "</em></span>";
+      nodos[c.id] = b;
+      var p = document.createElement("i"); p.style.setProperty("--fy", FY[i] + "px"); puntos.appendChild(p);
+    });
+
+    function medir() { var m = {}; lista.querySelectorAll(".rev__fila").forEach(function (e) { m[e.getAttribute("data-id")] = e.getBoundingClientRect(); }); return m; }
+    function pintarLista(anima) {
+      var antes = anima && !quieto ? medir() : null, p = pendientes();
+      lista.textContent = "";
+      p.forEach(function (c) { var n = nodos[c.id]; n.classList.remove("hecha"); n.getAnimations().forEach(function (a) { a.cancel(); }); n.setAttribute("aria-current", String(c.id === sel)); lista.appendChild(n); });
+      if (!p.length) { var v = document.createElement("p"); v.className = "rev__nada"; v.textContent = "Ningún caso pendiente."; lista.appendChild(v); }
+      if (!antes) return;
+      p.forEach(function (c) {
+        var n = nodos[c.id], a = antes[c.id], d = n.getBoundingClientRect();
+        if (!a) n.animate([{ opacity: 0, transform: "translateY(-8px) scale(.985)" }, { opacity: 1, transform: "none" }], { duration: ms(380), easing: ASIENTA });
+        else if (Math.abs(a.top - d.top) > .5) n.animate([{ transform: "translateY(" + (a.top - d.top) + "px)" }, { transform: "none" }], { duration: ms(380), easing: ASIENTA });
+      });
+    }
+    function pintarCaso(anima) {
+      var c = deId(sel), quedan = CASOS.filter(function (x) { return !hechos[x.id]; }).length;
+      if (c) caso.innerHTML = "<div><h3>" + esc(c.quien) + "</h3><span class=\"mono\" style=\"color:var(--tinta-3)\">" + esc(c.cod) + "</span> <span class=\"chip chip--incompleto\">" + esc(c.etiqueta) + "</span></div>"
+        + "<div class=\"bloque\"><div class=\"ant\">" + esc(c.variable) + "</div><div class=\"rev__par\"><div><small>Registrado en la fuente</small><b>" + esc(c.reg) + "</b></div><div><small>Propuesta</small><b class=\"lz\">" + esc(c.prop) + "</b><span>" + esc(c.motivo) + "</span></div></div></div>"
+        + "<p class=\"ant\">" + esc(c.nota) + "</p>"
+        + "<div class=\"acciones\"><button type=\"button\" class=\"boton boton--principal\" data-ac=\"aceptar\">Aceptar propuesta <kbd>A</kbd></button><button type=\"button\" class=\"boton\" data-ac=\"dejar\">Dejar como está <kbd>D</kbd></button></div>";
+      else if (quedan) caso.innerHTML = "<div class=\"rev__vacio\"><h3>Ningún caso pendiente de este tipo</h3><button type=\"button\" class=\"boton\" data-ac=\"todos\">" + (quedan === 1 ? "Ver el caso que queda" : "Ver los " + quedan + " que quedan") + "</button></div>";
+      else caso.innerHTML = "<div class=\"rev__vacio\"><h3>No queda ningún caso por revisar</h3><p>Los 8 registros cumplen el estándar o quedaron confirmados por una persona.</p><button type=\"button\" class=\"boton\" data-ac=\"reiniciar\">Reiniciar la demostración</button></div>";
+      if (anima && !quieto) caso.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: ms(220), easing: ENTRA });
+    }
+    function pintarAvance() {
+      var n = Object.keys(hechos).length, antes = Number(cuenta.textContent);
+      puntos.querySelectorAll("i").forEach(function (e, i) { e.classList.toggle("ok", !!hechos[CASOS[i].id]); });
+      if (antes === n) return;
+      cuenta.textContent = n;
+      if (!quieto) cuenta.animate([{ transform: "translateY(" + (n > antes ? 70 : -70) + "%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: ms(340), easing: ENTRA });
+    }
+    function avisar(texto, conDeshacer) {
+      clearTimeout(reloj);
+      aviso.querySelector("span").textContent = texto;
+      aviso.querySelector("button").hidden = !conDeshacer;
+      aviso.hidden = false;
+      if (!conDeshacer) reloj = setTimeout(function () { aviso.hidden = true; }, 2600);
+    }
+    function elegir(id, anima) {
+      if (!id || id === sel) return;
+      sel = id;
+      lista.querySelectorAll(".rev__fila").forEach(function (e) { e.setAttribute("aria-current", String(e.getAttribute("data-id") === sel)); });
+      pintarCaso(anima);
+    }
+    function vecino(id) { var p = pendientes(), i = p.map(function (x) { return x.id; }).indexOf(id); return (p[i + 1] || p[i - 1] || {}).id || null; }
+    function resolver(como, teclado) {
+      var c = deId(sel); if (!c || ocupado) return;
+      var fila = nodos[c.id], sig = vecino(c.id), tenia = caso.contains(document.activeElement);
+      var aplicar = function () {
+        ocupado = false; hechos[c.id] = como; pila.push(c.id); sel = sig;
+        pintarLista(true); pintarCaso(!teclado); pintarAvance();
+        avisar(como === "aceptado" ? c.hecho : "Se dejó como está: " + c.variable.toLowerCase(), true);
+        if (tenia) { var b = caso.querySelector("[data-ac=" + (como === "aceptado" ? "aceptar" : "dejar") + "]") || caso.querySelector("button"); if (b) b.focus({ preventScroll: true }); else raiz.focus({ preventScroll: true }); }
+      };
+      if (teclado || quieto) return aplicar();
+      ocupado = true; fila.classList.add("hecha");
+      setTimeout(function () {
+        fila.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(16px)" }], { duration: ms(200), easing: SALE, fill: "forwards" }).finished.then(aplicar, aplicar);
+      }, ms(220));
+    }
+    function deshacer() {
+      var id = pila.pop(); if (!id || ocupado) return;
+      delete hechos[id];
+      if (filtro !== "todos" && deId(id).tipo !== filtro) ponerFiltro("todos", true);
+      sel = id; pintarLista(true); pintarCaso(true); pintarAvance();
+      avisar("Cambio deshecho: " + deId(id).variable.toLowerCase(), false);
+    }
+    function colocarPildora(sinAnimar) {
+      var b = segm.querySelector("[aria-pressed=true]");
+      if (sinAnimar) segm.removeAttribute("data-lista");
+      pildora.style.width = b.offsetWidth + "px"; pildora.style.transform = "translateX(" + b.offsetLeft + "px)";
+      if (sinAnimar) { void pildora.offsetWidth; segm.setAttribute("data-lista", ""); }
+    }
+    function ponerFiltro(f, callado) {
+      filtro = f;
+      segm.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-f") === f)); });
+      colocarPildora(false);
+      var p = pendientes();
+      if (!p.some(function (x) { return x.id === sel; })) sel = p[0] ? p[0].id : null;
+      if (!callado) { pintarLista(true); pintarCaso(true); }
+    }
+    lista.addEventListener("click", function (e) { var f = e.target.closest(".rev__fila"); if (f) elegir(f.getAttribute("data-id"), true); });
+    segm.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && b.getAttribute("data-f") !== filtro) ponerFiltro(b.getAttribute("data-f")); });
+    aviso.addEventListener("click", function (e) { if (e.target.closest("button")) deshacer(); });
+    caso.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-ac]"); if (!b) return;
+      var ac = b.getAttribute("data-ac");
+      if (ac === "aceptar") resolver("aceptado"); else if (ac === "dejar") resolver("dejado"); else if (ac === "todos") ponerFiltro("todos");
+      else if (ac === "reiniciar") { hechos = {}; pila = []; filtro = "todos"; sel = CASOS[0].id; aviso.hidden = true; ponerFiltro("todos", true); pintarLista(true); pintarCaso(true); pintarAvance(); }
+      if (ac === "todos" || ac === "reiniciar") { var foco = caso.querySelector("[data-ac=aceptar]"); (foco || raiz).focus({ preventScroll: true }); }
+    });
+    lenta.addEventListener("click", function () { k = k === 1 ? 5 : 1; lenta.setAttribute("aria-checked", String(k === 5)); raiz.style.setProperty("--k", k); });
+    raiz.addEventListener("keydown", function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var t = e.key.length === 1 ? e.key.toLowerCase() : e.key, p = pendientes(), i = p.map(function (x) { return x.id; }).indexOf(sel);
+      if (t === "ArrowDown" || t === "j") { e.preventDefault(); elegir((p[Math.min(p.length - 1, i + 1)] || {}).id, false); }
+      else if (t === "ArrowUp" || t === "k") { e.preventDefault(); elegir((p[Math.max(0, i - 1)] || {}).id, false); }
+      else if (t === "a") resolver("aceptado", true);
+      else if (t === "d") resolver("dejado", true);
+      else if (t === "z") deshacer();
+    });
+    addEventListener("resize", function () { colocarPildora(true); });
+    pintarLista(false); pintarCaso(false); colocarPildora(true);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { colocarPildora(true); });
+  })();
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  var L = "Levantamiento", T = "Transcripción", C = "Carga de archivo";
+  var MES = { 10: "oct", 11: "nov" };
+  function f(m, d) { return { t: d + " " + MES[m] + " 2026", n: m * 100 + d }; }
+  // fila: [fuente, entrada, como llegó, nombre en la fuente, en el estándar (null si está por revisar)]
+  var CASOS = [
+    { nombre: "Línea base", sit: "Un proyecto necesita saber cómo tratan el agua los hogares antes de empezar. Parte de la información está en encuestas y listas de años anteriores.",
+      ind: "Hogares que tratan el agua que beben", dl: [["Cuenta", "Hogares que hierven, cloran o filtran, entre los hogares con dato"], ["Registro", "Un hogar"], ["Cruces", "Región y tamaño del hogar"], ["Medición", "Línea base, y la misma cuenta al cierre"]],
+      v: [["Región", "o", "h_region", "¿En qué región está el hogar?", "Una opción de 6"], ["Tratamiento", "o", "h_tratamiento", "¿Qué hacen con el agua antes de beberla?", "Hierve, clora, filtra o no trata"], ["Integrantes", "#", "h_integrantes", "¿Cuántas personas viven en el hogar?", "Entero de 1 a 20"]],
+      filas: [["Visita al hogar", L, ["Ribera", "Hierve", "5"], null, ["Ribera", "Hierve", "5"]],
+        ["Hoja de la oficina zonal", C, ["ribera", "hervida", "5 pers."], ["ZONA", "agua_trat", "miembros"], ["Ribera", "Hierve", "5"]],
+        ["Hoja de la oficina zonal", C, ["Lad.", "cloro", "4"], ["ZONA", "agua_trat", "miembros"], ["Ladera", "Clora", "4"]],
+        ["Cuaderno del promotor", T, ["Laguna", "ninguno", "seis"], null, ["Laguna", "No trata", "6"]],
+        ["Encuesta anterior", C, ["MESETA", "2", "3"], ["REG", "P14", "P03"], ["Meseta", "Clora", "3"]],
+        ["Lista de beneficiarios", C, ["Cumbre", "a veces", "7"], ["Sector", "Agua", "N°"], ["Cumbre", null, "7"]]],
+      si: function (e) { return e[1] !== "No trata"; }, uno: "hogar", varios: "hogares" },
+    { nombre: "Indicador compuesto", sit: "El indicador combina tres condiciones que registran áreas distintas. Cada área entrega su propio reporte, con sus unidades y sus abreviaturas.",
+      ind: "Escuelas con condiciones básicas", dl: [["Cuenta", "Escuelas con agua, con electricidad y con 30 estudiantes o menos por baño, entre las escuelas con dato"], ["Registro", "Una escuela"], ["Cruces", "Región y nivel"], ["Medición", "Cada año"]],
+      v: [["Agua", "o", "e_agua", "¿La escuela tiene agua por red?", "Sí o no"], ["Electricidad", "o", "e_luz", "¿Tiene electricidad?", "Sí o no"], ["Estudiantes por baño", "#", "e_estud_bano", "¿Cuántos estudiantes hay por cada baño?", "Entero de 1 a 200"]],
+      filas: [["Visita a la escuela", L, ["Sí", "Sí", "24"], null, ["Sí", "Sí", "24"]],
+        ["Hoja del área de obras", C, ["X", "si", "1/28"], ["Red agua", "Luz", "Ratio SSHH"], ["Sí", "Sí", "28"]],
+        ["Informe de supervisión", T, ["cuenta con red", "panel solar", "35 por baño"], null, ["Sí", "Sí", "35"]],
+        ["Hoja del área de obras", C, ["X", "no", "1/20"], ["Red agua", "Luz", "Ratio SSHH"], ["Sí", "No", "20"]],
+        ["Registro escolar", C, ["1", "0", "18"], ["AGUA_RED", "ELEC", "EST_BANO"], ["Sí", "No", "18"]],
+        ["Informe de supervisión", T, ["sí", "sí", "varios"], null, ["Sí", "Sí", null]]],
+      si: function (e) { return e[0] === "Sí" && e[1] === "Sí" && +e[2] <= 30; }, uno: "escuela", varios: "escuelas" },
+    { nombre: "Evaluación con ficha", sit: "Varios equipos evalúan productores con una ficha de criterios y pesos. Es el caso que el prototipo ya resuelve cuando todos usan la misma ficha.",
+      ind: "Productores que alcanzan los 75 puntos", dl: [["Cuenta", "Cuaderno 40 puntos, reuniones 30 y franja 30. Alcanza quien suma 75 o más"], ["Registro", "Un productor"], ["Cruces", "Región y tipo de producción"], ["Medición", "Cada periodo de evaluación"]],
+      v: [["Cuaderno al día", "o", "g_cuaderno", "¿Lleva al día el cuaderno de registro?", "Sí o no"], ["Reuniones", "#", "g_reuniones", "¿A cuántas de las 6 reuniones asistió?", "Entero de 0 a 6. Desde 2, la mitad. Desde 4, todo"], ["Franja, en metros", "#", "a_franja", "¿Cuántos metros separan su parcela de la vecina?", "De 0 a 100. Desde 10, la mitad. Desde 30, todo"]],
+      filas: [["Visita al predio", L, ["Sí", "5", "30"], null, ["Sí", "5", "30"]],
+        ["Hoja del equipo de Ladera", C, ["al día", "3 de 6", "50 mts"], ["Cuaderno", "Asist.", "Franja"], ["Sí", "3", "50"]],
+        ["Ficha en papel", T, ["no", "4", "0.04 km"], null, ["No", "4", "40"]],
+        ["Hoja del equipo de Ribera", C, ["SI", "dos", "12 m"], ["CUAD", "REUN", "DIST"], ["Sí", "2", "12"]],
+        ["Visita al predio", L, ["Sí", "6", "35"], null, ["Sí", "6", "35"]],
+        ["Hoja del equipo de Ladera", C, ["al día", "4 de 6", "500"], ["Cuaderno", "Asist.", "Franja"], ["Sí", "4", null]]],
+      si: function (e) { return (e[0] === "Sí" ? 40 : 0) + (+e[1] >= 4 ? 30 : +e[1] >= 2 ? 15 : 0) + (+e[2] >= 30 ? 30 : +e[2] >= 10 ? 15 : 0) >= 75; }, uno: "productor", varios: "productores" },
+    { nombre: "Seguimiento de actividades", sit: "Cada oficina informa sus talleres como puede: una hoja, un acta escaneada o un correo. La meta se revisa cada mes y la cuenta se vuelve a hacer desde el inicio.",
+      ind: "Asistencias a talleres", dl: [["Cuenta", "Suma de asistentes de cada taller, frente a la meta"], ["Registro", "Un taller"], ["Cruces", "Tema, oficina y mes"], ["Meta", "150 asistencias en octubre"]],
+      v: [["Fecha", "F", "t_fecha", "¿Qué día fue el taller?", "Una fecha de octubre"], ["Tema", "o", "t_tema", "¿Cuál fue el tema?", "Riego, abonos o suelo"], ["Asistentes", "#", "t_asistentes", "¿Cuántas personas asistieron?", "Entero de 1 a 80"]],
+      filas: [["Registro del taller", L, ["12 oct 2026", "Riego", "18"], null, [f(10, 12).t, "Riego", "18"]],
+        ["Hoja de la oficina norte", C, ["14/10/26", "riego tecnif.", "22 personas"], ["Fecha", "Taller", "Asist."], [f(10, 14).t, "Riego", "22"]],
+        ["Acta escaneada", T, ["quince de octubre", "Abonos", "veinte"], null, [f(10, 15).t, "Abonos", "20"]],
+        ["Hoja de la oficina sur", C, ["2026-10-16", "ABONO", "15"], ["FEC", "TEMA", "TOTAL"], [f(10, 16).t, "Abonos", "15"]],
+        ["Correo del coordinador", T, ["20 oct", "suelos", "25"], null, [f(10, 20).t, "Suelo", "25"]],
+        ["Correo del coordinador", T, ["la semana pasada", "riego", "unos 30"], null, [null, "Riego", null]]],
+      suma: 2, meta: 150, uno: "taller", varios: "talleres" },
+    { nombre: "Padrón", sit: "Hay tres listas de las mismas personas y ninguna está completa. Antes de contar hay que saber quién se repite.",
+      ind: "Personas distintas en el padrón", dl: [["Cuenta", "Códigos distintos, sin contar repeticiones"], ["Registro", "Una persona"], ["Cruces", "Región"], ["Medición", "Se actualiza con cada lista nueva"]],
+      v: [["Código", "T", "p_codigo", "¿Cuál es el código de la persona?", "PR, guion y tres cifras"], ["Nombre", "T", "p_nombre", "¿Cuál es su nombre completo?", "Nombre y dos apellidos"], ["Región", "o", "p_region", "¿En qué región vive?", "Una opción de 6"]],
+      filas: [["Visita", L, ["PR-012", "Marta Arrayán Colle", "Ladera"], null, ["PR-012", "Marta Arrayán Colle", "Ladera"]],
+        ["Lista de la oficina zonal", C, ["pr12", "ARRAYAN COLLE, MARTA", "ladera"], ["COD", "APELLIDOS Y NOMBRE", "ZONA"], ["PR-012", "Marta Arrayán Colle", "Ladera"]],
+        ["Lista de la asociación", C, ["PR 36", "Muña Capulí Abel", "Rib."], ["Código", "Socio", "Sector"], ["PR-036", "Abel Muña Capulí", "Ribera"]],
+        ["Lista de la oficina zonal", C, ["36", "MUÑA CAPULI, ABEL", "ribera"], ["COD", "APELLIDOS Y NOMBRE", "ZONA"], ["PR-036", "Abel Muña Capulí", "Ribera"]],
+        ["Visita", L, ["PR-041", "Norma Aliso Queñua", "Cumbre"], null, ["PR-041", "Norma Aliso Queñua", "Cumbre"]],
+        ["Cuaderno de asistencia", T, ["sin código", "M. Arrayán", "Ladera"], null, [null, null, "Ladera"]]],
+      unicos: 0, uno: "registro", varios: "registros" },
+    { nombre: "Revisión de documentos", sit: "La información solo está escrita en actas e informes. El formulario de Kobo se usa como guía de lectura, con un registro por acuerdo.",
+      ind: "Acuerdos cumplidos en su plazo", dl: [["Cuenta", "Acuerdos con cierre hasta su fecha de plazo, entre los acuerdos con dato"], ["Registro", "Un acuerdo"], ["Cruces", "Comité y tipo de sustento"], ["Medición", "Cada trimestre"]],
+      v: [["Plazo", "F", "d_plazo", "¿Qué plazo fija el acta?", "Una fecha"], ["Cierre", "F", "d_cierre", "¿Cuándo se cumplió?", "Una fecha"], ["Sustento", "o", "d_sustento", "¿Con qué se sustenta?", "Acta, informe o foto"]],
+      filas: [["Acta 1", T, ["15 de octubre", "10 de octubre", "acta firmada"], null, [f(10, 15), f(10, 10), "Acta"]],
+        ["Matriz de acuerdos", C, ["31/10/26", "28/10/26", "foto"], ["F. límite", "F. real", "Evidencia"], [f(10, 31), f(10, 28), "Foto"]],
+        ["Informe trimestral", T, ["30 de octubre", "12 de noviembre", "este informe"], null, [f(10, 30), f(11, 12), "Informe"]],
+        ["Matriz de acuerdos", C, ["15/11/26", "14/11/26", "FOTOS"], ["F. límite", "F. real", "Evidencia"], [f(11, 15), f(11, 14), "Foto"]],
+        ["Acta 3", T, ["20.11.2026", "20.11.2026", "acta"], null, [f(11, 20), f(11, 20), "Acta"]],
+        ["Acta 3", T, ["a la brevedad", "ya se hizo", "no indica"], null, [null, null, null]]],
+      si: function (e) { return e[1].n <= e[0].n; }, uno: "acuerdo", varios: "acuerdos" }
+  ];
+  var raiz = document.getElementById("med"), q = function (s) { return raiz.querySelector(s); };
+  var casos = q(".med__casos"), vista = "estandar", actual = 0;
+  function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  function txt(x) { return x && x.t ? x.t : x; }
+  function num(x) { return x.toFixed(1) + " %"; }
+  function n(c, k) { return k + " " + (k === 1 ? c.uno : c.varios); }
+  CASOS.forEach(function (c, i) { var b = document.createElement("button"); b.type = "button"; b.textContent = c.nombre; b.setAttribute("data-i", i); casos.appendChild(b); });
+
+  function resultado(c) {
+    var bien = c.filas.filter(function (r) { return r[4].indexOf(null) < 0; }), pend = c.filas.length - bien.length;
+    if (vista === "llego") return "<strong>Sin cifra</strong><div><p>Así no se puede calcular.</p><p>Los valores usan nombres, unidades y categorías distintas en cada fuente.</p></div>";
+    if (c.suma != null) {
+      var s = bien.reduce(function (a, r) { return a + Number(r[4][c.suma]); }, 0);
+      return "<strong class=\"num\">" + s + "</strong><div><p>asistencias, " + num(s / c.meta * 100) + " de la meta de " + c.meta + ". Base: " + n(c, bien.length) + ".</p><p>" + n(c, pend) + " por revisar no se suma hasta tener fecha y asistentes.</p></div>";
+    }
+    if (c.unicos != null) {
+      var u = new Set(bien.map(function (r) { return r[4][c.unicos]; })).size;
+      return "<strong class=\"num\">" + u + "</strong><div><p>personas distintas en " + n(c, bien.length) + " con código.</p><p>" + n(c, pend) + " por revisar puede ser una persona repetida o una nueva: el total quedaría en " + u + " o " + (u + pend) + ".</p></div>";
+    }
+    var si = bien.filter(function (r) { return c.si(r[4]); }).length, tot = c.filas.length;
+    return "<strong class=\"num\">" + num(si / bien.length * 100) + "</strong><div><p>" + si + " de " + n(c, bien.length) + " con dato.</p><p>" + n(c, pend) + " por revisar. Según cómo se resuelva, la cifra quedaría en " + num(si / tot * 100) + " o " + num((si + pend) / tot * 100) + ".</p></div>";
+  }
+  function pintarTabla() {
+    var c = CASOS[actual];
+    q("thead").innerHTML = "<tr><th scope=\"col\">Fuente</th>" + c.v.map(function (v) { return "<th scope=\"col\">" + v[0] + "</th>"; }).join("") + "</tr>";
+    q("tbody").innerHTML = c.filas.map(function (r) {
+      return "<tr><td data-r=\"Fuente\"><div><b>" + r[0] + "</b><small>" + r[1] + "</small></div></td>" + r[2].map(function (crudo, k) {
+        var std = r[4][k], t = txt(std), dentro;
+        if (vista === "llego") dentro = "<span class=\"cr\">" + esc(crudo) + "</span><small>" + (r[3] ? "Columna \"" + esc(r[3][k]) + "\"" : r[1] === L ? "Pregunta de Kobo" : "Texto del documento") + "</small>";
+        else if (std == null) dentro = "<span class=\"pr\"><svg class=\"ico\"><use href=\"#i-inc\"/></svg>Por revisar</span><small>Llegó como \"" + esc(crudo) + "\"</small>";
+        else dentro = "<span class=\"num\">" + esc(t) + "</span><small>" + (t === crudo ? "" : "Llegó como \"" + esc(crudo) + "\"") + "</small>";
+        return "<td data-r=\"" + c.v[k][0] + "\"><div class=\"v\">" + dentro + "</div></td>";
+      }).join("") + "</tr>";
+    }).join("");
+    q(".med__res").innerHTML = resultado(c);
+    raiz.querySelectorAll(".vista button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === vista)); });
+  }
+  function pintar() {
+    var c = CASOS[actual];
+    casos.querySelectorAll("button").forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === actual)); });
+    q(".med__sit").textContent = c.sit; q(".med__ind").textContent = c.ind;
+    q("dl").innerHTML = c.dl.map(function (d) { return "<dt>" + d[0] + "</dt><dd>" + d[1] + "</dd>"; }).join("");
+    q(".med__pregs").innerHTML = c.v.map(function (v) {
+      return "<li>" + (v[1] === "o" ? "<span class=\"sello sello--o\" aria-hidden=\"true\"></span>" : "<span class=\"sello\" aria-hidden=\"true\">" + v[1] + "</span>") + "<b>" + v[3] + "</b><span class=\"regla-c\"><code>" + v[2] + "</code>" + v[4] + "</span></li>";
+    }).join("");
+    pintarTabla();
+  }
+  casos.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && +b.getAttribute("data-i") !== actual) { actual = +b.getAttribute("data-i"); pintar(); } });
+  q(".vista").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && b.getAttribute("data-v") !== vista) { vista = b.getAttribute("data-v"); pintarTabla(); } });
+  pintar();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

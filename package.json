@@ -1,0 +1,24 @@
+{
+  "name": "cotejo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prototipo para evaluar productores a partir de registros de Kobo",
+  "scripts": {
+    "ejemplo": "node scripts/generar-ejemplo.mjs",
+    "construir": "node scripts/construir.mjs",
+    "probar": "node --test pruebas/*.test.mjs",
+    "capturas": "node pruebas/capturas.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/public-sans": "^6.0.2",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.97.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0"
+  }
+}
