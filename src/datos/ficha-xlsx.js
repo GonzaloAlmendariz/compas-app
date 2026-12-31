@@ -1,6 +1,7 @@
 // El estándar como libro de Excel: indicadores, condiciones, variables y opciones. Se descarga, se llena con lo que fijó el financiador y se vuelve a cargar.
 import { ORIGENES, TIPOS, conOpciones, conSaltos, saltosDe, variableDe } from "../dominio/medicion/estandar.js";
 import { COMPARA, faltaEnRegla, reglasDe } from "../dominio/medicion/reglas.js";
+import { hojaDeTextos, idiomasDe, traerTextos } from "../dominio/medicion/idiomas.js";
 import { clave, idDesde, limpio, numero } from "../dominio/util.js";
 
 const CLASE = { codigo: "Código", opciones: "Opciones", multiple: "Varias opciones", entero: "Número", calculada: "Calculada" }, SIGNO = { div: "÷", por: "×", mas: "+", menos: "−" };
@@ -21,6 +22,7 @@ export function hojasDeFicha(e) {
     { nombre: "opciones", anchos: [22, 34, 24, 22], filas: [["Variable", "Opción", "Nombre en Kobo", "No se combina"], ...e.variables.flatMap((v) => (v.opciones ?? []).map((o) => [v.id, o.rotulo, o.valor, o.sola ? "Sí" : ""]))] },
     { nombre: "secciones", anchos: [18, 44, 24, 30], filas: [["Sección", "Nombre", "Se pregunta según", "Con respuesta"], ...(e.secciones ?? []).map((s) => [s.id, s.nombre, ...segunDe(e, s)])] },
     { nombre: "coherencia", anchos: [24, 20, 24, 24, 24, 60], filas: [["Variable", "Respuesta", "Debe ser", "Otra variable", "Otra respuesta", "Mensaje"], ...reglasDe(e).filter((r) => !faltaEnRegla(e, r)).map((r) => (r.tipo === "comparar" ? [r.a, "", COMPARA[r.op], r.b, "", r.mensaje] : [r.si.v, pide(e, r.si), "", r.debe.v, pide(e, r.debe), r.mensaje]))] },
+    ...(idiomasDe(e).length ? [hojaDeTextos(e)] : []),
   ];
 }
 
@@ -80,5 +82,6 @@ export function fichaDesdeHojas(hojas) {
     if (!op && !limpio(f.respuesta)) throw new Error(`${D} necesita una comparación (${Object.values(COMPARA).join(", ")}) o una respuesta en la fila de "${a}"`);
     return op ? { ...comun, tipo: "comparar", a, op, b } : { ...comun, tipo: "implica", si: condicion(a, f.respuesta), debe: condicion(b, f["otra respuesta"]) };
   });
-  return { nombre: campo.estudio ?? "", uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", secciones, variables, indicadores, reglas };
+  const hojaT = de("traducciones"), estudio = { nombre: campo.estudio ?? "", uno: campo["registro, en singular"] ?? "", varios: campo["registro, en plural"] ?? "", secciones, variables, indicadores, reglas };
+  return hojaT ? traerTextos(estudio, hojaT).estudio : estudio;
 }

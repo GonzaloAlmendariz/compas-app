@@ -15,6 +15,7 @@
 //     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
+//   idiomas:   textos del formulario en otros idiomas. Están descritos en idiomas.js
 //   fijada:    null | { fecha, autor, conDatos, indicadores, variables }     copia de la definición
 //   padron:    [{ codigo, grupo }]                                            casos previstos
 //   fuentes:   [{ id, nombre, archivo, cargada, medicion, preguntas: { [variable]: "igual" | "distinta" | "sin_confirmar" }, sinOpciones: { [variable]: [valor] },
@@ -216,6 +217,7 @@ export const fijar = (e, autor, fecha) => ({ ...e, fijada: { fecha, autor, conDa
 const definicionDe = (i) => JSON.stringify([i.tipo, ...(i.tipo === "porcentaje" ? [i.une, i.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i.num, i.den]), i.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
 /** El indicador como se fijó, o null si se añadió después. */
 export const comoSeFijo = (e, i = elegido(e)) => e.fijada?.indicadores.find((x) => x.id === i.id) ?? null;
+const sinIdiomas = (v) => v.opciones?.map(({ idiomas: _, ...o }) => o); // traducir no cambia la definición
 /** Qué cambió en un indicador desde que se fijó. Lista vacía si nada. */
 export function cambiosDesdeFijada(e, i = elegido(e)) {
   const f = e.fijada, antes = comoSeFijo(e, i), out = [];
@@ -224,7 +226,7 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
   if (definicionDe(antes) !== definicionDe(i)) out.push("cuenta");
   const pares = e.variables.filter((v) => necesarias(e, i).has(v.id)).map((v) => [f.variables.find((x) => x.id === v.id), v]).filter(([a]) => a);
   if (pares.some(([a, v]) => limpio(a.pregunta) !== limpio(v.pregunta))) out.push("pregunta");
-  if (pares.some(([a, v]) => JSON.stringify([a.opciones, a.minimo, a.maximo, a.decimales]) !== JSON.stringify([v.opciones, v.minimo, v.maximo, v.decimales]))) out.push("opciones");
+  if (pares.some(([a, v]) => JSON.stringify([sinIdiomas(a), a.minimo, a.maximo, a.decimales]) !== JSON.stringify([sinIdiomas(v), v.minimo, v.maximo, v.decimales]))) out.push("opciones");
   if (pares.some(([a, v]) => JSON.stringify([condicionesDe(f, a), a.a, a.op, a.b]) !== JSON.stringify([condicionesDe(e, v), v.a, v.op, v.b]))) out.push("condiciones");
   return out;
 }

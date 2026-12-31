@@ -23,6 +23,7 @@ const TODAS = [
   "#estandar-formulario >> .regla .ranura",
   "#estandar >> [data-soltar='v:h_recipiente'] .nodo__cuerpo >> text=Editar como lista",
   "#estandar-formulario >> text=XLSForm",
+  "#estandar-formulario >> text=Idiomas >> .idiomas__barra select => qu",
   "#estandar-padron",
   "#fuentes",
   "#fuentes >> text=Agregar fuente prevista",
@@ -154,7 +155,8 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
     await pagina.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {}); // sigue aunque una petición no responda
     await asentar(pagina);
     for (const p of pulsar) {
-      await pagina.locator(p).first().click({ timeout: 2000 }).catch(() => fallas.push(`No se pudo pulsar ${p}`));
+      const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista
+      await (opcion ? en.selectOption(opcion, { timeout: 2000 }) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));
       await asentar(pagina);
     }
     fallas.push(...(await pagina.evaluate(medir)));

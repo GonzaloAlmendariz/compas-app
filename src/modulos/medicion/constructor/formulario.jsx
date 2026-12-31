@@ -6,6 +6,7 @@ import { escribirXlsx } from "../../../datos/xlsx.js";
 import { moverSeccion, motivoMover, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
 import { admite, condicionesDe, enLista, nombreIndicador, nombreSeccion, nombreVariable, reglaNumero, respuesta, saltosDe, usos, variableDe } from "../../../dominio/medicion/estandar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../../dominio/medicion/reglas.js";
+import { enIdioma } from "../../../dominio/medicion/idiomas.js";
 import { corresponde, papelEnTexto } from "../../../dominio/medicion/evaluar.js";
 import { bloques, xlsform } from "../../../dominio/medicion/xlsform.js";
 import { cuestionario } from "../../../dominio/medicion/cuestionario.js";
@@ -18,16 +19,17 @@ import { Varias } from "../../../ui/varias.jsx";
 import { bajar } from "../../descargas.jsx";
 import { EditorVariable } from "./editores.jsx";
 import { AbrirXlsform, PreguntasLeidas } from "./importar.jsx";
+import { Idiomas, VerEnIdioma } from "./idiomas.jsx";
 import { ICONO, NuevaVariable } from "./mapa.jsx";
 import { Reglas } from "./reglas.jsx";
 import { Condiciones, formula } from "./ranura.jsx";
 
-const CARAS = [{ id: "llenado", nombre: "Prueba de llenado" }, { id: "archivo", nombre: "XLSForm" }];
+const CARAS = [{ id: "llenado", nombre: "Prueba de llenado" }, { id: "idiomas", nombre: "Idiomas" }, { id: "archivo", nombre: "XLSForm" }];
 
 export function Formulario({ e, errores, sel, acciones: a }) {
   const u = usos(e), dentro = e.variables.filter((v) => u.get(v.id).length), conSitio = e.variables.filter((v) => u.get(v.id).length || v.seccion), fuera = e.variables.filter((v) => !conSitio.includes(v)), vacias = (e.secciones ?? []).filter((s) => !conSitio.some((v) => v.seccion === s.id));
   const lista = (vs) => vs.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={u.get(v.id)} acciones={a} />);
-  const [cara, ver] = useSesion("formulario.cara", "llenado", true), [r, poner] = useSesion("formulario.prueba", {}), [archivo, abrir] = useState(null);
+  const [cara, ver] = useSesion("formulario.cara", "llenado", true), [r, poner] = useSesion("formulario.prueba", {}), [archivo, abrir] = useState(null), [idioma, enCual] = useSesion("formulario.verEn", ""), ei = enIdioma(e, idioma);
   const hojas = errores.length ? null : xlsform(e, hoyIso().replaceAll("-", ""));
   return <div className="constructor__formulario">
     <section aria-label="Preguntas"><header><h2>Preguntas</h2><div className="botones"><AbrirXlsform alLeer={abrir} /><Boton icono={Plus} onClick={a.nuevaSeccion}>Sección</Boton><NuevaVariable e={e} a={a} /></div></header>
@@ -36,8 +38,9 @@ export function Formulario({ e, errores, sel, acciones: a }) {
         {vacias.map((s) => <Seccion key={s.id} e={e} s={s} acciones={a} otras={dentro.filter((v) => v.clase !== "codigo")}><p className="apagado">Sin preguntas. No entra al formulario.</p></Seccion>)}</ol>
       {fuera.length > 0 && <><h3>Fuera del formulario</h3><p className="apagado">Ningún indicador ni cruce las usa. Únelas a un indicador o márcalas como cruce.</p><ol>{fuera.map((v) => <Pregunta key={v.id} e={e} v={v} abierta={sel?.id === v.id} usos={[]} acciones={a} />)}</ol></>}
       <Reglas e={e} dentro={dentro} acciones={a} /></section>
-    <section aria-label="Formulario de Kobo"><header><Segmentado rotulo="Vista del formulario" opciones={CARAS} valor={cara} alElegir={ver} /><div className="botones"><Boton icono={FileText} disabled={!hojas} title={hojas ? undefined : `${errores[0].texto}.`} onClick={() => bajar(`cuestionario-${idDesde(e.nombre)}.docx`, escribirCuestionario(cuestionario(e), { hoy: hoyIso(), aspecto: e.informe?.aspecto, ejemplo: e.ejemplo }), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}>Cuestionario en Word</Boton><Boton tipo="principal" icono={Download} motivo={errores[0] && `${errores[0].texto}.`} onClick={() => bajar(`formulario-${idDesde(e.nombre)}.xlsx`, escribirXlsx(hojas))}>Descargar XLSForm</Boton></div></header>
-      {cara === "llenado" ? <div className="llenado"><Telefono e={e} preguntas={dentro} r={r} poner={poner} /><Papeles e={e} r={r} limpiar={() => poner({})} /></div>
+    <section aria-label="Formulario de Kobo"><header><Segmentado rotulo="Vista del formulario" opciones={CARAS} valor={cara} alElegir={ver} /><div className="botones"><Boton icono={FileText} disabled={!hojas} title={hojas ? undefined : `${errores[0].texto}.`} onClick={() => bajar(`cuestionario-${idDesde(e.nombre)}.docx`, escribirCuestionario(cuestionario(cara === "llenado" ? ei : e), { hoy: hoyIso(), aspecto: e.informe?.aspecto, ejemplo: e.ejemplo }), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}>Cuestionario en Word</Boton><Boton tipo="principal" icono={Download} motivo={errores[0] && `${errores[0].texto}.`} onClick={() => bajar(`formulario-${idDesde(e.nombre)}.xlsx`, escribirXlsx(hojas))}>Descargar XLSForm</Boton></div></header>
+      {cara === "llenado" ? <div className="llenado"><div>{ei !== e || e.idiomas?.length ? <p className="llenado__idioma"><VerEnIdioma e={e} valor={ei === e ? "" : idioma} alElegir={enCual} rotulo="Idioma de la prueba de llenado" /></p> : null}<Telefono e={ei} preguntas={dentro.map((v) => variableDe(ei, v.id))} r={r} poner={poner} /></div><Papeles e={e} r={r} limpiar={() => poner({})} /></div>
+        : cara === "idiomas" ? <Idiomas e={e} />
         : !hojas ? <ul className="errores">{errores.map((x) => <li key={x.texto}>{x.texto}.</li>)}</ul>
           : hojas.map((h) => <div key={h.nombre} className="tabla-caja tabla-caja--libre hoja-xls" tabIndex={0} role="region" aria-label={`Hoja ${h.nombre}`}><h3><code>{h.nombre}</code></h3><table className="tabla tabla--codigo"><thead><tr>{h.filas[0].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{h.filas.slice(1).map((f, k) => <tr key={k}>{f.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>)}
     </section>

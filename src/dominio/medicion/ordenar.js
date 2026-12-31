@@ -39,6 +39,11 @@ export function proponerOpcion(v, crudo) {
   return raiz ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : null;
 }
 
+/** La opción que dice eso: por su nombre, por su texto o por su texto en otro idioma del formulario, si es de una sola. */
+function opcionCon(v, t) {
+  const k = clave(t), otras = () => { const x = v.opciones.filter((o) => Object.values(o.idiomas ?? {}).some((y) => clave(y.rotulo?.texto) === k)); return x.length === 1 ? x[0] : undefined; };
+  return v.opciones.find((o) => clave(o.valor) === k) ?? v.opciones.find((o) => clave(o.rotulo) === k) ?? (k ? otras() : undefined);
+}
 /** Interpreta un valor sin decisiones. { valor } si se reconoce, o { falta: "vacio" | "noReconocido" | "fueraDeRango", propuesta } */
 export function leer(v, crudo) {
   const t = limpio(crudo);
@@ -53,7 +58,7 @@ export function leer(v, crudo) {
     return m[2] ? { falta: "noReconocido", propuesta: { valor: n, motivo: "Número al inicio del texto" } } : { valor: n };
   }
   if (v.clase === "multiple") return leerVarias(v, t);
-  const k = clave(t), o = v.opciones.find((x) => clave(x.valor) === k) ?? v.opciones.find((x) => clave(x.rotulo) === k);
+  const o = opcionCon(v, t);
   if (o) return { valor: o.valor };
   const propuesta = proponerOpcion(v, t);
   return { falta: "noReconocido", ...(propuesta && { propuesta }) };
@@ -65,7 +70,7 @@ const sePuede = (v, elegidas) => elegidas.length > 0 && (elegidas.length === 1 |
 /** Varias respuestas en una celda: nombres separados por espacio, como las guarda Kobo, o textos separados por coma, punto y coma, barra o "y". */
 function leerVarias(v, t) {
   const listo = (a) => (sePuede(v, a) ? { valor: juntarVarias(v, a) } : { falta: "noReconocido" });
-  const una = (x) => { const k = clave(x); return (v.opciones.find((o) => clave(o.valor) === k) ?? v.opciones.find((o) => clave(o.rotulo) === k))?.valor; };
+  const una = (x) => opcionCon(v, x)?.valor;
   const todas = (a) => (a.length && a.every(Boolean) ? a : null), partes = t.split(/[;,|/]+/).map(limpio).filter(Boolean);
   const exacto = todas([una(t)]) ?? todas(partes.map(una)) ?? todas(t.split(" ").map(una));
   if (exacto) return listo(exacto);

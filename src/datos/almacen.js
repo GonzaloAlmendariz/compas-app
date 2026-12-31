@@ -53,6 +53,7 @@ export function revisarEstudio(x) {
   if (!Array.isArray(secciones) || secciones.some((s) => !s?.id || saltosDe(s).some((c) => !ids.has(c.v)))) throw new Error("El estudio tiene una sección incompleta");
   if (e.indicadores.some((i) => !Array.isArray(i.cond) || !Array.isArray(i.base) || [...i.cond, ...i.base].some((c) => !ids.has(c.v)) || [i.num, i.den].some((v) => v && !ids.has(v)))) throw new Error("El estudio tiene un indicador incompleto");
   if (e.reglas !== undefined && (!Array.isArray(e.reglas) || e.reglas.some((r) => !r?.id || !(r.tipo in { comparar: 1, implica: 1 }) || enRegla(r).some((v) => v && !ids.has(v))))) throw new Error("El estudio tiene una regla incompleta");
+  if (e.idiomas !== undefined && (!Array.isArray(e.idiomas) || e.idiomas.some((l) => !l?.codigo || !l.nombre))) throw new Error("El estudio tiene un idioma incompleto");
   if (e.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !objeto(f.preguntas) || !objeto(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
   return e;
 }

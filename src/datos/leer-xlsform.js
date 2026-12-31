@@ -3,6 +3,7 @@
 // 1. Entran las preguntas que se pueden calcular: una opción, varias opciones, números y cálculos entre dos números.
 // 2. Lo demás se informa con su motivo. Nada se descarta en silencio.
 // 3. De una condición o un límite se toma lo que Compás puede representar. Si no se entiende, la pregunta entra sin él y se avisa.
+import { leerIdioma, traducir } from "../dominio/medicion/idiomas.js";
 import { RESERVADOS, conSaltos, saltosDe } from "../dominio/medicion/estandar.js";
 import { clave, idDesde, limpio } from "../dominio/util.js";
 
@@ -10,8 +11,8 @@ const tabla = (hoja) => {
   const [cab = [], ...filas] = hoja?.filas ?? [], nombres = cab.map((c) => limpio(c).toLowerCase());
   return filas.map((f) => Object.fromEntries(nombres.map((n, i) => [n, limpio(f[i])]))).filter((f) => Object.values(f).some(Boolean));
 };
-/** Texto en el idioma del formulario. Un archivo con varios idiomas repite la columna: "label::Español (es)". */
-const enIdioma = (f, columna, idioma) => f[columna] || (idioma && f[`${columna}::${idioma}`]) || Object.entries(f).find(([k, v]) => v && k.startsWith(`${columna}::`))?.[1] || Object.entries(f).find(([k, v]) => v && k.startsWith(`${columna}:`))?.[1] || "";
+/** Texto en el idioma principal. Un archivo con varios idiomas repite la columna: "label::Español (es)". */
+const enPrincipal = (f, columna, idioma) => f[columna] || (idioma && f[`${columna}::${idioma}`]) || Object.entries(f).find(([k, v]) => v && k.startsWith(`${columna}::`))?.[1] || Object.entries(f).find(([k, v]) => v && k.startsWith(`${columna}:`))?.[1] || "";
 
 // ---------- Expresiones ----------
 /** Quita los paréntesis que envuelven toda la expresión. */
@@ -111,37 +112,41 @@ const DE_CODIGO = /(^|_)(cod|codigo|code|id|folio)(_|$)/, POR_DEFECTO = { minimo
 
 /**
  * @param hojas las del archivo, como las da leerXlsx
- * @returns {{ nombre, secciones, reglas: [{ tipo, a, op, b, mensaje }], preguntas: [{ variable, avisos: [texto] }], codigo: { id, pregunta, ayuda } | null, omitidas: [{ nombre, motivo }] }}
+ * @returns {{ nombre, idiomas: [{ codigo, nombre }], secciones, reglas: [{ tipo, a, op, b, mensaje }], preguntas: [{ variable, avisos: [texto] }], codigo: { id, pregunta, ayuda } | null, omitidas: [{ nombre, motivo }] }}
  */
 export function leerXlsform(hojas) {
   const de = (n) => hojas.find((h) => clave(h.nombre) === n), encuesta = de("survey");
   if (!encuesta) throw new Error('El archivo no es un XLSForm: falta la hoja "survey"');
-  const ajustes = tabla(de("settings"))[0] ?? {}, idioma = (ajustes.default_language ?? "").toLowerCase(), listas = {};
-  for (const c of tabla(de("choices"))) { const l = c.list_name || c["list name"], valor = c.name || c.value; if (l && valor) (listas[l] ??= []).push({ original: valor, rotulo: enIdioma(c, "label", idioma) || valor }); }
+  const ajustes = tabla(de("settings"))[0] ?? {}, listas = {};
+  // Con varios idiomas, el español es el principal si está. Los demás entran como traducciones si traen su código, como "Quechua (qu)"
+  const columnas = [...new Set([encuesta, de("choices")].flatMap((h) => (h?.filas[0] ?? []).map(limpio).filter((c) => /^label::?/i.test(c)).map((c) => c.replace(/^label::?/i, ""))))], enEspanol = columnas.find((c) => /\(es\)|^espa|^spanish/i.test(c));
+  const idioma = (enEspanol ?? ajustes.default_language ?? "").toLowerCase(), idiomas = columnas.filter((c) => c.toLowerCase() !== idioma).map((c) => ({ ...leerIdioma(c), columna: c.toLowerCase() })).filter((l) => l.codigo && l.codigo !== "es");
+  const conIdiomas = (x, f, campos) => Object.entries(campos).reduce((y, [campo, col]) => idiomas.reduce((z, l) => traducir(z, l.codigo, campo, f[`${col}::${l.columna}`] || f[`${col}:${l.columna}`], x[campo]), y), x);
+  for (const c of tabla(de("choices"))) { const l = c.list_name || c["list name"], valor = c.name || c.value; if (l && valor) (listas[l] ??= []).push(conIdiomas({ original: valor, rotulo: enPrincipal(c, "label", idioma) || valor }, c, { rotulo: "label" })); }
   const reglas = [], secciones = [], leidas = [], omitidas = [], usados = [], pila = [], porNombre = new Map();
   let codigo = null;
-  const omitir = (f, motivo) => omitidas.push({ nombre: enIdioma(f, "label", idioma) || f.name || f.type, motivo });
+  const omitir = (f, motivo) => omitidas.push({ nombre: enPrincipal(f, "label", idioma) || f.name || f.type, motivo });
   const condicion = (t, avisos, que) => { if (!t) return []; const c = leerCondiciones(t, (n) => porNombre.get(n)); if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`); return c ?? []; };
   for (const f of tabla(encuesta)) {
     const tipo = f.type.toLowerCase().replace(/\s+/g, " "), [clase, lista] = [tipo.split(" ")[0], f.type.split(/\s+/)[1]];
     if (/^begin[ _](group|repeat)/.test(tipo)) {
-      const avisos = [], repite = /repeat/.test(tipo), arriba = pila.at(-1), nombre = enIdioma(f, "label", idioma) || f.name;
+      const avisos = [], repite = /repeat/.test(tipo), arriba = pila.at(-1), nombre = enPrincipal(f, "label", idioma) || f.name;
       if (repite || arriba?.repite) { pila.push({ repite: true, nombre }); continue; }
       const propias = condicion(f.relevant, avisos, "de su sección"); // una sección dentro de otra se abre con las condiciones de las dos
-      const seccion = conSaltos({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre: arriba?.seccion && !nombre ? arriba.seccion.nombre : nombre }, [...saltosDe(arriba?.seccion), ...propias]);
+      const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre }, f, { nombre: "label" }), [...saltosDe(arriba?.seccion), ...propias]);
       secciones.push(seccion); pila.push({ seccion, avisos }); continue;
     }
     if (/^end[ _](group|repeat)/.test(tipo)) { pila.pop(); continue; }
     if (!f.name || DEL_EQUIPO.has(clase)) continue;
     const grupo = pila.at(-1);
     if (grupo?.repite) { omitir(f, `Está en un grupo que se repite, "${grupo.nombre}"`); continue; }
-    const id = nombrar(f.name, usados), pregunta = enIdioma(f, "label", idioma), ayuda = enIdioma(f, "hint", idioma), avisos = [...(grupo?.avisos ?? [])], comun = { id, nombre: "", pregunta, ayuda, ...(grupo?.seccion && { seccion: grupo.seccion.id }) };
+    const id = nombrar(f.name, usados), pregunta = enPrincipal(f, "label", idioma), ayuda = enPrincipal(f, "hint", idioma), avisos = [...(grupo?.avisos ?? [])], comun = conIdiomas({ id, nombre: "", pregunta, ayuda, ...(grupo?.seccion && { seccion: grupo.seccion.id }) }, f, { pregunta: "label", ayuda: "hint" });
     let v = null;
     if (clase === "select_one" || clase === "select_multiple") {
       const l = listas[lista];
       if (!(l?.length > 1)) { omitir(f, l ? "Su lista tiene una sola opción" : `Falta su lista de opciones, "${lista ?? ""}"`); continue; }
       const nombres = [], solas = new Set([...(f.constraint ?? "").matchAll(/not\s*\(\s*selected\s*\(\s*\.\s*,\s*['"]([^'"]+)['"]\s*\)\s*and\s*count-selected\s*\(\s*\.\s*\)\s*>\s*1\s*\)/gi)].map((m) => m[1]));
-      const opciones = l.map((o) => { const valor = /\s/.test(o.original) ? idDesde(o.original, nombres) : o.original; nombres.push(valor); return { valor, rotulo: o.rotulo, original: o.original, ...(solas.has(o.original) && { sola: true }) }; });
+      const opciones = l.map((o) => { const valor = /\s/.test(o.original) ? idDesde(o.original, nombres) : o.original; nombres.push(valor); return { ...o, valor, ...(solas.has(o.original) && { sola: true }) }; });
       if (new Set(opciones.map((o) => clave(o.rotulo))).size !== opciones.length) { omitir(f, "Su lista repite el texto de una opción"); continue; }
       if (f.choice_filter) avisos.push("Su lista depende de otra respuesta. Aquí se muestran todas las opciones");
       if (/\sor_other$/.test(tipo)) opciones.push({ valor: "other", original: "other", rotulo: "Otro" });
@@ -153,14 +158,16 @@ export function leerXlsform(hojas) {
     } else if (clase === "calculate") {
       const c = leerCalculo(f.calculation ?? ""), a = c && porNombre.get(c.a), b = c && porNombre.get(c.b);
       if (a?.clase !== "entero" || b?.clase !== "entero") { omitir(f, "Cálculo que no es una operación entre dos preguntas numéricas"); continue; }
-      v = { ...comun, nombre: pregunta || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: b.id, unidad: "" };
+      const { idiomas: _, ...sin } = comun;
+      v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: b.id, unidad: "" };
     } else {
       if (!codigo && !grupo?.repite && (clase === "text" || clase === "barcode") && DE_CODIGO.test(clave(f.name))) { codigo = { id, pregunta, ayuda, original: f.name }; usados.push(id); continue; }
       omitir(f, MOTIVO[clase] ?? `Tipo "${clase}"`); continue;
     }
     if (f.constraint && v.clase !== "calculada") {
       const r = leerRestriccion(f.constraint, v, (n) => porNombre.get(n)); if (r.resto.length) avisos.push(`No se pudo leer la restricción: ${r.resto.join(" and ")}`);
-      reglas.push(...r.reglas.map((x) => ({ tipo: "comparar", ...x, mensaje: r.reglas.length === 1 && partir(pelar(f.constraint), "and").length === 1 ? enIdioma(f, "constraint_message", idioma) : "" })));
+      const suyo = r.reglas.length === 1 && partir(pelar(f.constraint), "and").length === 1; // el mensaje es de la regla si la restricción no pide nada más
+      reglas.push(...r.reglas.map((x) => (suyo ? conIdiomas({ tipo: "comparar", ...x, mensaje: enPrincipal(f, "constraint_message", idioma) }, f, { mensaje: "constraint_message" }) : { tipo: "comparar", ...x, mensaje: "" })));
     }
     if (v.clase !== "calculada") v = conSaltos(v, condicion(f.relevant, avisos, "de la pregunta"));
     usados.push(id); porNombre.set(f.name, v);
@@ -169,7 +176,7 @@ export function leerXlsform(hojas) {
   }
   if (!leidas.length) throw new Error("El formulario no tiene preguntas de opciones ni numéricas");
   for (const { variable: v } of leidas) if (v.opciones) v.opciones = v.opciones.map(({ original, ...o }) => o);
-  return { nombre: ajustes.form_title ?? "", secciones, reglas, preguntas: leidas, codigo, omitidas };
+  return { nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna, ...l }) => l), secciones, reglas, preguntas: leidas, codigo, omitidas };
 }
 
 /** Añade al estudio las preguntas elegidas, las que ellas necesitan y sus secciones. Una variable que ya está no cambia. */
@@ -180,7 +187,7 @@ export function traerPreguntas(e, leido, elegidas, conCodigo = false) {
   const vale = (s) => { const v = e.variables.find((x) => x.id === s.v); return !v || (s.vals ? s.vals.every((y) => v.opciones?.some((o) => o.valor === y)) : !v.opciones) ? s : null; }, valen = (x) => conSaltos(x, saltosDe(x).map(vale).filter(Boolean)); // una variable del mismo nombre puede ser otra
   const secciones = leido.secciones.filter((s) => nuevas.some((v) => v.seccion === s.id)).map((s) => { cual[s.id] = idDesde(s.id, usadas); usadas.push(cual[s.id]); return { ...s, id: cual[s.id] }; }).map((s) => valen(s));
   const variables = [...e.variables, ...nuevas.map((v) => ({ ...v, ...("si" in v && valen(v)), ...(v.seccion && { seccion: cual[v.seccion] }) }))], c = conCodigo && leido.codigo;
-  const numeros = new Set(variables.filter((v) => v.clase === "entero").map((v) => v.id)), estan = new Set(nuevas.map((v) => v.id)), reglas = [...(e.reglas ?? [])];
+  const numeros = new Set(variables.filter((v) => v.clase === "entero").map((v) => v.id)), estan = new Set(nuevas.map((v) => v.id)), reglas = [...(e.reglas ?? [])], idiomas = [...(e.idiomas ?? []), ...(nuevas.length ? leido.idiomas : []).filter((l) => !e.idiomas?.some((x) => x.codigo === l.codigo))];
   for (const r of leido.reglas) if (numeros.has(r.a) && numeros.has(r.b) && (estan.has(r.a) || estan.has(r.b))) reglas.push({ ...r, id: idDesde("regla 1", reglas.map((x) => x.id)) });
-  return { nuevas: nuevas.length, estudio: { ...e, ...(reglas.length && { reglas }), secciones: [...(e.secciones ?? []), ...secciones], variables: c ? variables.map((v) => (v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda } : v)) : variables } };
+  return { nuevas: nuevas.length, estudio: { ...e, ...(reglas.length && { reglas }), ...((idiomas.length || e.idiomas) && { idiomas }), secciones: [...(e.secciones ?? []), ...secciones], variables: c ? variables.map((v) => (v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda } : v)) : variables } };
 }

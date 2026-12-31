@@ -93,3 +93,8 @@
 .editor__pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e-2) var(--e-4); }
 .reglas { display: grid; gap: var(--e-2); margin-top: var(--e-6); } .reglas > .linea { justify-content: space-between; } .reglas ul { display: grid; gap: var(--e-2); }
 .regla { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e-2) var(--e-3); align-items: start; padding: var(--e-3) var(--e-4) var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-2); } .regla > :is(.campo, .falta) { grid-column: 1 / -1; }
+.llenado__idioma { margin: 0 0 var(--e-3); }
+.idiomas { display: grid; gap: var(--e-4); } .idiomas__barra, .idiomas__otro { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-2) var(--e-3); } .idiomas__otro input.codigo { width: 88px; }
+.idiomas .linea { align-items: center; } .idiomas .linea p { flex: 1; margin: 0; }
+.idiomas__textos > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e-2) var(--e-4); align-items: start; padding: var(--e-3) 0; border-top: 1px solid var(--linea); } .idiomas__textos label small { display: block; font-size: var(--t-nota); color: var(--tinta-3); } .idiomas__textos textarea { width: 100%; } .idiomas__textos .falta { margin: var(--e-1) 0 0; }
+@media (max-width: 760px) { .idiomas__textos > li { grid-template-columns: minmax(0, 1fr); } }
