@@ -4,8 +4,11 @@ import { useMemo, useRef } from "react";
 import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
 import { enVisor } from "../../datos/descargas.js";
 import { definicionFijada, escribirPlan, padronEnTexto, tablasDelPlan } from "../../datos/plan-docx.js";
-import { enLista } from "../../dominio/medicion/estandar.js";
-import { personalesEnTextos } from "../../dominio/medicion/informe.js";
+import { pintar, temaDe } from "../../datos/aspecto.js";
+import { escribirXlsx } from "../../datos/xlsx.js";
+import { enLista, nombreIndicador } from "../../dominio/medicion/estandar.js";
+import { hojasDeMatriz, matriz, matrizDe, momentos, resultadosEscritos } from "../../dominio/medicion/matriz.js";
+import { incluidos, personalesEnTextos } from "../../dominio/medicion/informe.js";
 import { planDeMedicion, TEXTOS_PLAN } from "../../dominio/medicion/plan.js";
 import { idDesde } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -45,6 +48,14 @@ export function Plan({ estudio: e, orden }) {
           <div className="botones"><Boton tipo="principal" icono={Download} onClick={() => bajar(`${nombre}.docx`, escribirPlan(P, hoy), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}>Descargar plan</Boton>
             {!enVisor() && <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={() => bajar(`${nombre}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${P.estudio}. ${P.tipo}`), "text/html")}>Descargar página para imprimir</Boton></div>
         </section>
+        <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Matriz de indicadores</h2><p>La cuenta, la línea base, la meta, las fuentes y los responsables salen del estudio. Lo que escribas aquí va también en el plan.</p></div>
+          <div className="botones"><Boton icono={Download} onClick={() => bajar(`matriz-${idDesde(e.nombre)}-${hoy}.xlsx`, escribirXlsx(hojasDeMatriz(P, matriz(e, P, orden)), (x) => pintar(x, temaDe(P.aspecto))))}>Descargar matriz en Excel</Boton></div>
+          <datalist id="resultados-escritos">{resultadosEscritos(e).map((x) => <option key={x} value={x} />)}</datalist>
+          {incluidos(e).map((i) => { const m = matrizDe(e, i.id), n = nombreIndicador(i), escrito = (c) => e.informe?.matriz?.[i.id]?.[c] ?? "", poner = (c) => (x) => informe("matriz", { [i.id]: { ...e.informe?.matriz?.[i.id], [c]: x.target.value } }); return (
+            <details key={i.id} className="matriz"><summary>{n}<span className="apagado">{m.resultado || "Sin objetivo o resultado"}</span></summary><div role="group" aria-label={n}>
+              <Campo rotulo="Objetivo o resultado"><input type="text" list="resultados-escritos" value={escrito("resultado")} onChange={poner("resultado")} /></Campo>
+              <Campo rotulo="Frecuencia"><input type="text" placeholder={momentos(e)} value={escrito("frecuencia")} onChange={poner("frecuencia")} /></Campo>
+              <Campo rotulo="Supuestos y riesgos"><textarea rows={2} value={escrito("supuestos")} onChange={poner("supuestos")} /></Campo></div></details>); })}</section>
         <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Textos del equipo</h2><p>Son los mismos del informe de resultados.</p></div>
           {TEXTOS_PLAN.map((t) => <Campo key={t.id} rotulo={t.nombre} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : undefined}><textarea rows={4} value={e.informe?.textos?.[t.id] ?? ""} onChange={(x) => informe("textos", { [t.id]: x.target.value })} /></Campo>)}</section>
         <Aspecto aspecto={P.aspecto} conLogo alCambiar={(x) => informe("aspecto", x)} />

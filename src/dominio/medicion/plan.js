@@ -3,6 +3,7 @@ import { esPct, cambiosDesdeFijada, conIndicador, cruces, cuenta, enFormulario, 
 import { completos } from "./evaluar.js";
 import { gruposDe } from "./indicador.js";
 import { incluidos, textosDe } from "./informe.js";
+import { matrizDe, porResultado } from "./matriz.js";
 import { cargoEnTexto, pedidosDe } from "./pedidos.js";
 import { retirador } from "./personales.js";
 import { enUso } from "./repeticiones.js";
@@ -15,11 +16,11 @@ export const TEXTOS_PLAN = [{ id: "objetivos", nombre: "Objetivos y alcance" }, 
 export function planDeMedicion(e, orden = null) {
   if (!completos(e).length) return null;
   const quitar = orden ? retirador(e, orden, new Map()) : (x) => x; // el nombre de una fuente puede traer un dato personal
-  const van = incluidos(e), grupos = gruposDe(e), porCruce = [...(grupos.length > 1 ? ["Grupo"] : []), ...cruces(e).map(nombreVariable)], f = e.fijada, id = identificacion(e), pedidos = pedidosDe(e), t = textosDe(e);
+  const van = porResultado(incluidos(e), (i) => matrizDe(e, i.id).resultado), grupos = gruposDe(e), porCruce = [...(grupos.length > 1 ? ["Grupo"] : []), ...cruces(e).map(nombreVariable)], f = e.fijada, id = identificacion(e), pedidos = pedidosDe(e), t = textosDe(e);
   const indicadores = van.map((i) => {
-    const w = conIndicador(e, i.id), preguntas = preguntasDelIndicador(e, i).map((v) => enunciado(e, v) || nombreVariable(v)), cambios = cambiosDesdeFijada(w), unidad = i.tipo === "porcentaje" ? `Porcentaje de ${e.varios}` : esPct(i) ? "Porcentaje de un total" : !unidadDe(e, i) ? "Sin unidad" : i.tipo === "promedio" ? `Promedio, en ${unidadDe(e, i)}` : unidadDe(e, i);
-    return { nombre: nombreIndicador(i), unidad, meta: metaEnTexto(e, i) || "Sin meta", preguntas,
-      ficha: [["Cuenta", `${cuenta(e, i)}.`], ["Unidad", unidad], ["Meta", metaEnTexto(e, i) || "Sin meta"], [preguntas.length > 1 ? "Preguntas" : "Pregunta", preguntas.join("\n")], ["Resultados por", porCruce.join(", ") || "Sin cruces"], ["Origen de la definición", i.origen || "Sin indicar"],
+    const mz = matrizDe(e, i.id), w = conIndicador(e, i.id), preguntas = preguntasDelIndicador(e, i).map((v) => enunciado(e, v) || nombreVariable(v)), cambios = cambiosDesdeFijada(w), unidad = i.tipo === "porcentaje" ? `Porcentaje de ${e.varios}` : esPct(i) ? "Porcentaje de un total" : !unidadDe(e, i) ? "Sin unidad" : i.tipo === "promedio" ? `Promedio, en ${unidadDe(e, i)}` : unidadDe(e, i);
+    return { id: i.id, resultado: mz.resultado, nombre: nombreIndicador(i), unidad, meta: metaEnTexto(e, i) || "Sin meta", preguntas,
+      ficha: [...(mz.resultado ? [["Objetivo o resultado", mz.resultado]] : []), ["Cuenta", `${cuenta(e, i)}.`], ["Unidad", unidad], ["Meta", metaEnTexto(e, i) || "Sin meta"], [preguntas.length > 1 ? "Preguntas" : "Pregunta", preguntas.join("\n")], ["Resultados por", porCruce.join(", ") || "Sin cruces"], ["Origen de la definición", i.origen || "Sin indicar"], ...(mz.frecuencia ? [["Frecuencia", mz.frecuencia]] : []), ...(mz.supuestos ? [["Supuestos y riesgos", mz.supuestos]] : []),
         ...(cambios.length ? [["Cambios desde que se fijó", cambios.join(", ")]] : [])] };
   });
   // Primero lo previsto y después lo que ya llegó sin estar previsto

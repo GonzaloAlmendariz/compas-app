@@ -34,3 +34,4 @@
 .impreso-marco { padding: clamp(16px, 4cqw, 48px); border: 1px solid var(--linea); border-radius: var(--r-1); }
 @media print { .informes, .informes__previa { display: block; padding: 0; border: 0; background: none; } .impreso-marco { padding: 0; border: 0; } .vista > .segmentado, .informes > .columna, .informes__previa > .bloque__titulo { display: none; } }
 .informes__pagina { display: block; width: 100%; height: min(78dvh, 900px); border: 1px solid var(--linea); border-radius: var(--r-2); background: var(--fondo); }
+.matriz { border-top: 1px solid var(--linea); padding-top: var(--e-3); } .matriz summary { cursor: pointer; font-weight: 500; } .matriz summary .apagado { display: block; font-weight: 400; font-size: var(--t-apoyo); } .matriz > div { display: grid; gap: var(--e-3); padding: var(--e-3) 0; }
