@@ -1,8 +1,7 @@
 // Plantilla de Excel para quien entrega información y no usa Compás. Sale del estándar y vuelve sin emparejar columnas.
 import { limpio } from "../dominio/util.js";
 import { identificacion, nombreMedicion, nombreVariable, reglaDe, reglaNumero } from "../dominio/medicion/estandar.js";
-import { preguntasDe } from "../dominio/medicion/estandar.js";
-import { parteEnTexto } from "../dominio/medicion/pedidos.js";
+import { parteEnTexto, preguntasDelPedido } from "../dominio/medicion/pedidos.js";
 
 const cabeza = (v) => ({ v, estilo: "cabeza" });
 const FILAS = 1000, MARCA = "compas", letra = (i) => String.fromCharCode(65 + (i % 26));
@@ -10,7 +9,7 @@ const col = (i) => (i < 26 ? letra(i) : letra(Math.floor(i / 26) - 1) + letra(i)
 
 /** @param casos códigos que ya van escritos */
 export function hojasDePlantilla(e, pedido, casos = []) {
-  const vars = preguntasDe(e).filter((v) => v.id !== pedido.parte?.variable), id = identificacion(e), conLista = vars.filter((v) => v.clase === "opciones"), fin = Math.max(FILAS, casos.length + 200) + 1;
+  const vars = preguntasDelPedido(e, pedido), id = identificacion(e), conLista = vars.filter((v) => v.clase === "opciones"), fin = Math.max(FILAS, casos.length + 200) + 1;
   const listas = Array.from({ length: Math.max(0, ...conLista.map((v) => v.opciones.length)) + 1 }, (_, i) => conLista.map((v) => (i ? v.opciones[i - 1]?.rotulo ?? "" : nombreVariable(v))));
   const valida = (v, i) => {
     const comun = { rango: `${col(i)}2:${col(i)}${fin}`, titulo: nombreVariable(v), ayuda: [v.pregunta, v.ayuda].map(limpio).filter(Boolean).join(" ") };

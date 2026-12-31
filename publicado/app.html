@@ -452,7 +452,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .opciones-editor__fila { display: flex; align-items: center; gap: var(--e-2); max-width: 460px; }
 .opciones-editor > .boton { align-self: flex-start; }
 .casilla--sola { min-width: var(--alto-compacto); justify-content: center; }
-.casillas { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-5); font-size: var(--t-cuerpo); } .casillas legend { float: left; width: 100%; }
+.casillas { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-5); font-size: var(--t-cuerpo); } .casillas legend { float: left; width: 100%; } .casillas > p { flex: 1 0 100%; margin: 0; }
 .tabla small, .firma { display: block; font-size: var(--t-apoyo); color: var(--tinta-3); font-weight: 400; }
 .tabla--codigo { font-family: var(--codigo); font-size: var(--t-apoyo); } .tabla--codigo td { white-space: nowrap; }
 .de-persona { font-style: normal; font-weight: 500; } .de-persona svg { margin-right: 3px; vertical-align: -1px; color: var(--tinta-3); }
@@ -22623,6 +22623,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   function faltaEnPedido(e2, p2) {
     if (!limpio(p2.nombre)) return "Falta el nombre de la fuente";
     if (p2.parte && !partesDe2(e2).some((v) => v.id === p2.parte.variable)) return "Falta elegir los registros a su cargo";
+    if (p2.indicadores?.length === 0) return "Falta elegir un indicador";
     if (!p2.parte?.cada && !limpio(p2.responsable)) return "Falta el responsable";
     if (p2.parte?.cada && !agregarPedido(e2, p2).pedidos.slice(pedidosDe(e2).length).length) return "Ya hay una fuente prevista por cada opción";
     return pedidosDe(e2).some((x2) => x2.id !== p2.id && limpio(x2.nombre).toLowerCase() === limpio(p2.nombre).toLowerCase() && x2.medicion === p2.medicion) ? "Ya hay una fuente prevista con ese nombre en esa medición" : "";
@@ -22632,7 +22633,22 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const v = p2.parte && e2.variables.find((x2) => x2.id === p2.parte.variable);
     return v ? `${nombreVariable(v)}: ${v.opciones.find((o2) => o2.valor === p2.parte.valor)?.rotulo ?? p2.parte.valor}` : "";
   };
-  var pedido = (e2, l, p2) => ({ id: idDesde(`${p2.nombre} ${p2.medicion}`, l.map((x2) => x2.id)), nombre: limpio(p2.nombre), responsable: limpio(p2.responsable), medicion: p2.medicion, limite: p2.limite || "", parte: p2.parte ?? null, fuente: null });
+  var pedido = (e2, l, p2) => ({ id: idDesde(`${p2.nombre} ${p2.medicion}`, l.map((x2) => x2.id)), nombre: limpio(p2.nombre), responsable: limpio(p2.responsable), medicion: p2.medicion, limite: p2.limite || "", parte: p2.parte ?? null, indicadores: p2.indicadores?.length ? p2.indicadores : null, fuente: null });
+  var indicadoresDe = (e2, p2) => {
+    const l = e2.indicadores.filter((i2) => p2.indicadores?.includes(i2.id));
+    return l.length && l.length < e2.indicadores.length ? l : null;
+  };
+  function preguntasDelPedido(e2, p2) {
+    const l = indicadoresDe(e2, p2), van = l && /* @__PURE__ */ new Set([identificacion(e2), ...l.flatMap((i2) => preguntasDelIndicador(e2, i2))]);
+    return preguntasDe(e2).filter((v) => v.id !== p2.parte?.variable && (!van || van.has(v)));
+  }
+  var cargoEnTexto = (e2, p2) => [parteEnTexto(e2, p2), indicadoresDe(e2, p2) && `Solo ${enLista(indicadoresDe(e2, p2).map((i2) => `"${nombreIndicador(i2)}"`))}`].filter(Boolean).join(". ");
+  function sinFuente(e2) {
+    return MEDICIONES.map((m) => {
+      const l = pedidosDe(e2).filter((p2) => p2.medicion === m.id), otras = e2.fuentes.filter((f) => f.medicion === m.id);
+      return { medicion: m, preguntas: l.some((p2) => indicadoresDe(e2, p2)) ? preguntasDe(e2).filter((v) => !l.some((p2) => p2.parte?.variable === v.id || preguntasDelPedido(e2, p2).includes(v)) && !otras.some((f) => f.columnas[v.id] || f.fijos?.[v.id] !== void 0)) : [] };
+    }).filter((x2) => x2.preguntas.length);
+  }
   function agregarPedido(e2, p2) {
     const v = p2.parte?.cada && e2.variables.find((x2) => x2.id === p2.parte.variable), varios = v ? v.opciones.map((o2) => ({ ...p2, nombre: `${limpio(p2.nombre)}, ${o2.rotulo}`, parte: { variable: v.id, valor: o2.valor } })).filter((x2) => !faltaEnPedido(e2, { ...x2, responsable: "-" })) : [p2];
     return { pedidos: varios.reduce((l, x2) => [...l, pedido(e2, l, x2)], pedidosDe(e2)) };
@@ -22642,7 +22658,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return [
       p2.responsable ? `Hola, ${p2.responsable}:` : "Hola:",
       "",
-      `Te envío la plantilla de Excel para registrar "${p2.nombre}" (${nombreMedicion(p2.medicion).toLowerCase()}) en el estudio "${e2.nombre}".${p2.parte ? ` Corresponde solo a ${parteEnTexto(e2, p2)}.` : ""}`,
+      `Te envío la plantilla de Excel para registrar "${p2.nombre}" (${nombreMedicion(p2.medicion).toLowerCase()}) en el estudio "${e2.nombre}".${p2.parte ? ` Corresponde solo a ${parteEnTexto(e2, p2)}.` : ""}${indicadoresDe(e2, p2) ? ` Trae solo las preguntas de ${enLista(indicadoresDe(e2, p2).map((i2) => `"${nombreIndicador(i2)}"`))}.` : ""}`,
       "",
       '1. Lee la hoja "Instrucciones".',
       `2. Completa una fila por ${e2.uno || "registro"} en la hoja "Registros". Las respuestas se eligen de una lista.`,
@@ -24257,7 +24273,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       };
     });
     const fuentes = MEDICIONES.flatMap((m) => [
-      ...pedidos.filter((p2) => p2.medicion === m.id).map((p2) => ({ nombre: quitar2(p2.nombre), parte: parteEnTexto(e2, p2), medicion: m.nombre, responsable: p2.responsable || "Sin responsable", limite: p2.limite || "" })),
+      ...pedidos.filter((p2) => p2.medicion === m.id).map((p2) => ({ nombre: quitar2(p2.nombre), parte: cargoEnTexto(e2, p2), medicion: m.nombre, responsable: p2.responsable || "Sin responsable", limite: p2.limite || "" })),
       ...e2.fuentes.filter((x2) => x2.medicion === m.id && !pedidos.some((p2) => p2.fuente === x2.id)).map((x2) => ({ nombre: quitar2(x2.nombre), parte: "", medicion: m.nombre, responsable: "Sin responsable", limite: "", cargada: x2.cargada }))
     ]);
     const incompletos = e2.indicadores.filter((i2) => faltaEn(e2, i2)).map((i2) => `"${nombreIndicador(i2)}"`), sinMeta = van.filter((i2) => !hayMeta(i2)).length, sinResponsable = pedidos.filter((p2) => !p2.responsable).length, sinFecha = pedidos.filter((p2) => !p2.limite).length;
@@ -26639,7 +26655,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var letra6 = (i2) => String.fromCharCode(65 + i2 % 26);
   var col2 = (i2) => i2 < 26 ? letra6(i2) : letra6(Math.floor(i2 / 26) - 1) + letra6(i2);
   function hojasDePlantilla(e2, pedido2, casos = []) {
-    const vars = preguntasDe(e2).filter((v) => v.id !== pedido2.parte?.variable), id = identificacion(e2), conLista = vars.filter((v) => v.clase === "opciones"), fin = Math.max(FILAS2, casos.length + 200) + 1;
+    const vars = preguntasDelPedido(e2, pedido2), id = identificacion(e2), conLista = vars.filter((v) => v.clase === "opciones"), fin = Math.max(FILAS2, casos.length + 200) + 1;
     const listas = Array.from({ length: Math.max(0, ...conLista.map((v) => v.opciones.length)) + 1 }, (_, i2) => conLista.map((v) => i2 ? v.opciones[i2 - 1]?.rotulo ?? "" : nombreVariable(v)));
     const valida = (v, i2) => {
       const comun = { rango: `${col2(i2)}2:${col2(i2)}${fin}`, titulo: nombreVariable(v), ayuda: [v.pregunta, v.ayuda].map(limpio).filter(Boolean).join(" ") };
@@ -26697,17 +26713,17 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   // src/modulos/medicion/pedidos.jsx
   var import_jsx_runtime32 = __toESM(require_jsx_runtime(), 1);
   var TONO2 = { recibida: "bien", pendiente: "incompleto", vencida: "medio" };
-  var NUEVO = { nombre: "", responsable: "", medicion: "base", limite: "", parte: null };
+  var NUEVO = { nombre: "", responsable: "", medicion: "base", limite: "", parte: null, indicadores: null };
   function Pedidos({ e: e2, orden, pedidos }) {
     const [nuevo, poner4] = useSesion("fuentes.pedido", null), [conCasos, marcar] = (0, import_react33.useState)(true), [copiado, copiar] = (0, import_react33.useState)(null);
     const falta2 = nuevo ? faltaEnPedido(e2, nuevo) : "", recibidas = pedidos.filter((p2) => p2.estado === "recibida").length;
-    const editando = nuevo?.id && pedidos.find((p2) => p2.id === nuevo.id), faltan = pedidos.filter((p2) => p2.estado !== "recibida"), partes3 = partesDe2(e2);
+    const editando = nuevo?.id && pedidos.find((p2) => p2.id === nuevo.id), faltan = pedidos.filter((p2) => p2.estado !== "recibida"), partes3 = partesDe2(e2), listos = completos(e2);
     const archivo = (p2) => [`plantilla-${idDesde(p2.nombre)}-${p2.medicion}.xlsx`, escribirXlsx(hojasDePlantilla(e2, p2, conCasos ? casosParaPlantilla(e2, orden, p2.medicion, p2.parte) : []))], plantilla = (p2) => bajar(...archivo(p2));
     const todas3 = () => bajar("plantillas-pendientes.zip", comprimir([...faltan.map(archivo), ["mensajes.txt", faltan.map((p2) => `${p2.nombre}
 
 ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip");
     const guardar2 = () => {
-      const { id, nombre, responsable, medicion, limite, parte: parte2 } = nuevo, limpio2 = { nombre: nombre.trim(), responsable: responsable.trim(), medicion, limite, parte: parte2 };
+      const { id, nombre, responsable, medicion, limite, parte: parte2, indicadores } = nuevo, limpio2 = { nombre: nombre.trim(), responsable: responsable.trim(), medicion, limite, parte: parte2, indicadores: indicadores?.length ? indicadores : null };
       cambiarEstudio((s) => id ? cambiarPedido(s, id, limpio2) : agregarPedido(s, nuevo), id ? `"${limpio2.nombre}" actualizada` : parte2?.cada ? `Fuentes previstas de "${limpio2.nombre}" agregadas` : `Fuente prevista: ${limpio2.nombre}`);
       poner4(null);
     };
@@ -26761,6 +26777,17 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
           /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Campo, { rotulo: "Medición", children: /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("select", { value: nuevo.medicion, onChange: (x2) => poner4({ ...nuevo, medicion: x2.target.value }), children: MEDICIONES.map((m) => /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("option", { value: m.id, children: m.nombre }, m.id)) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Campo, { rotulo: "Fecha límite", children: /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("input", { type: "date", value: nuevo.limite, onChange: (x2) => poner4({ ...nuevo, limite: x2.target.value }) }) })
         ] }),
+        listos.length > 1 && !editando?.fuente && /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("fieldset", { className: "casillas", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("legend", { children: "Indicadores a su cargo" }),
+          listos.map((i2) => /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("label", { className: "casilla", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("input", { type: "checkbox", checked: !nuevo.indicadores || nuevo.indicadores.includes(i2.id), onChange: (x2) => {
+              const l = listos.map((y) => y.id).filter((y) => y === i2.id ? x2.target.checked : !nuevo.indicadores || nuevo.indicadores.includes(y));
+              poner4({ ...nuevo, indicadores: l.length === e2.indicadores.length ? null : l });
+            } }),
+            nombreIndicador(i2)
+          ] }, i2.id)),
+          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: "apagado", children: nuevo.indicadores?.length === 0 ? "Falta elegir un indicador." : `Preguntas de la plantilla: ${preguntasDelPedido(e2, { ...nuevo, parte: nuevo.parte?.cada ? { variable: nuevo.parte.variable } : nuevo.parte }).map(nombreVariable).join(", ")}.` })
+        ] }),
         /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { className: "botones", children: [
           /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Boton, { type: "submit", tipo: "principal", motivo: falta2, children: nuevo.id ? "Guardar" : "Agregar" }),
           /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Boton, { onClick: () => poner4(null), children: "Cancelar" })
@@ -26779,7 +26806,7 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
             /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("tr", { children: [
               /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("td", { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("b", { children: p2.nombre }),
-                /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("small", { children: [nombreMedicion(p2.medicion), parteEnTexto(e2, p2)].filter(Boolean).join(". ") })
+                /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("small", { children: [nombreMedicion(p2.medicion), cargoEnTexto(e2, p2)].filter(Boolean).join(". ") })
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { "data-r": "Responsable", children: p2.responsable || /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("span", { className: "apagado", children: "Sin responsable" }) }),
               /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { "data-r": "Fecha límite", children: fecha(p2.limite) || /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("span", { className: "apagado", children: "Sin fecha" }) }),
@@ -26800,6 +26827,13 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
             copiado?.id === p2.id && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("tr", { className: "tabla__ancha", children: /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("td", { colSpan: 5, children: /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Campo, { rotulo: `Mensaje de ${p2.nombre}`, children: /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("textarea", { readOnly: true, rows: 11, value: copiado.texto, onFocus: (x2) => x2.target.select() }) }) }) })
           ] }, p2.id)) })
         ] }),
+        sinFuente(e2).map((x2) => /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("p", { className: "falta", children: [
+          "Ninguna fuente de ",
+          x2.medicion.nombre.toLowerCase(),
+          " trae ",
+          enLista(x2.preguntas.map((v) => `"${nombreVariable(v)}"`)),
+          "."
+        ] }, x2.medicion.id)),
         e2.padron.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("label", { className: "casilla", children: [
           /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("input", { type: "checkbox", checked: conCasos, onChange: (x2) => marcar(x2.target.checked) }),
           "Escribir en la plantilla los códigos del padrón que faltan en esa medición"
