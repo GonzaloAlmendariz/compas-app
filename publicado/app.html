@@ -857,7 +857,7 @@ p > .boton--enlace { min-height: 24px; }
 .seguimiento tr.seguimiento__total > :is(th, td) { font-weight: 600; background: var(--marca-fondo); }
 .lamina__fila { display: flex; align-items: center; border-bottom: 1px solid var(--linea); }
 .informes input[type=color] { width: 88px; padding: var(--e-1); cursor: pointer; } .informes__foto { display: block; max-width: 100%; max-height: 180px; border-radius: var(--r-1); } .logo-informe img { display: block; max-width: 180px; max-height: 72px; padding: var(--e-2); border: 1px solid var(--linea); border-radius: var(--r-1); background: var(--superficie); } .logo-informe:not(:has(img)) { display: none; }
-.hoja-word__logo { display: block; max-width: calc(var(--u) * 170); max-height: calc(var(--u) * 49); margin-bottom: calc(var(--u) * 12); } .lamina img { display: block; width: 100%; height: 100%; }
+.hoja-word > div > img { display: block; max-width: calc(var(--u) * 170); max-height: calc(var(--u) * 49); margin-bottom: calc(var(--u) * 12); } .lamina img { display: block; width: 100%; height: 100%; }
 @media (max-width: 960px) { .informes__aspecto { order: 3; } }
 .hoja-word__tabla { width: 100%; border-collapse: collapse; font-size: calc(var(--u) * 12.6); line-height: 1.35; } .hoja-word__tabla :is(th, td) { padding: calc(var(--u) * 8) calc(var(--u) * 10) calc(var(--u) * 8) 0; border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; } .hoja-word__tabla th { font-weight: 400; color: var(--tinta-3); }
 .hoja-word__tabla b { display: block; } .hoja-word__tabla span { display: block; font-size: calc(var(--u) * 11.4); color: var(--tinta-3); }
@@ -876,6 +876,9 @@ p > .boton--enlace { min-height: 24px; }
 .agrupados > .plegable, .agrupados > .plegable:not([open]) { padding: var(--e-3) 0; border: 0; border-top: 1px solid var(--linea); border-radius: 0; background: none; } .agrupados > .plegable > summary h2 { font-size: var(--t-cuerpo); }
 .agrupados > .plegable { order: 0; }
 .en-ingles { display: contents; } .informes .bloque > .segmentado { justify-self: start; align-self: start; width: fit-content; }
+.hoja-word .membrete__franja { width: calc(var(--u) * 70); height: calc(var(--u) * 5); margin-bottom: calc(var(--u) * 12); } .hoja-word .membrete__nombre { font-weight: 700; }
+.paleta { display: grid; gap: var(--e-4); } .paleta__color { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e-2); align-items: center; }
+.colores-logo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); margin: 0; padding: 0; list-style: none; } .colores-logo li:not(.colores-logo__usar) { width: 28px; height: 28px; border: 1px solid var(--linea-control); border-radius: var(--r-1); }
 
 /* archivo: ayuda.css */
 .recorrido { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; }
@@ -989,6 +992,7 @@ p > .boton--enlace { min-height: 24px; }
 
 /* Numeración opcional. En el Word cada número lleva además su título */
 .impreso--numerado [data-n]::before { content: attr(data-n); display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 700; color: var(--i-tinta2, #555); } .impreso--numerado figcaption[data-n]::before { content: attr(data-n) ". "; display: inline; font-size: inherit; color: inherit; }
+.membrete__franja { width: 64px; height: 6px; margin-bottom: 20px; } .impreso__portada .membrete__nombre { margin: 0 0 20px; font-size: 17px; font-weight: 700; color: #161926; }
 
 </style>
 </head>
@@ -16774,8 +16778,29 @@ p > .boton--enlace { min-height: 24px; }
   __iconData58.node;
   var PackageCheck = createLucideIcon(__iconData58);
 
-  // node_modules/lucide-react/dist/esm/icons/pencil-line.mjs
+  // node_modules/lucide-react/dist/esm/icons/palette.mjs
   var __iconData59 = {
+    name: "palette",
+    size: 24,
+    node: [
+      [
+        "path",
+        {
+          d: "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z",
+          key: "e79jfc"
+        }
+      ],
+      ["circle", { cx: "13.5", cy: "6.5", r: ".5", fill: "currentColor", key: "1okk4w" }],
+      ["circle", { cx: "17.5", cy: "10.5", r: ".5", fill: "currentColor", key: "f64h9f" }],
+      ["circle", { cx: "6.5", cy: "12.5", r: ".5", fill: "currentColor", key: "qy21gx" }],
+      ["circle", { cx: "8.5", cy: "7.5", r: ".5", fill: "currentColor", key: "fotxhn" }]
+    ]
+  };
+  __iconData59.node;
+  var Palette = createLucideIcon(__iconData59);
+
+  // node_modules/lucide-react/dist/esm/icons/pencil-line.mjs
+  var __iconData60 = {
     name: "pencil-line",
     size: 24,
     node: [
@@ -16790,11 +16815,11 @@ p > .boton--enlace { min-height: 24px; }
       ]
     ]
   };
-  __iconData59.node;
-  var PencilLine = createLucideIcon(__iconData59);
+  __iconData60.node;
+  var PencilLine = createLucideIcon(__iconData60);
 
   // node_modules/lucide-react/dist/esm/icons/pencil.mjs
-  var __iconData60 = {
+  var __iconData61 = {
     name: "pencil",
     size: 24,
     node: [
@@ -16808,11 +16833,11 @@ p > .boton--enlace { min-height: 24px; }
       ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
     ]
   };
-  __iconData60.node;
-  var Pencil = createLucideIcon(__iconData60);
+  __iconData61.node;
+  var Pencil = createLucideIcon(__iconData61);
 
   // node_modules/lucide-react/dist/esm/icons/pin.mjs
-  var __iconData61 = {
+  var __iconData62 = {
     name: "pin",
     size: 24,
     node: [
@@ -16826,11 +16851,11 @@ p > .boton--enlace { min-height: 24px; }
       ]
     ]
   };
-  __iconData61.node;
-  var Pin = createLucideIcon(__iconData61);
+  __iconData62.node;
+  var Pin = createLucideIcon(__iconData62);
 
   // node_modules/lucide-react/dist/esm/icons/plus.mjs
-  var __iconData62 = {
+  var __iconData63 = {
     name: "plus",
     size: 24,
     node: [
@@ -16838,11 +16863,11 @@ p > .boton--enlace { min-height: 24px; }
       ["path", { d: "M12 5v14", key: "s699le" }]
     ]
   };
-  __iconData62.node;
-  var Plus = createLucideIcon(__iconData62);
+  __iconData63.node;
+  var Plus = createLucideIcon(__iconData63);
 
   // node_modules/lucide-react/dist/esm/icons/printer.mjs
-  var __iconData63 = {
+  var __iconData64 = {
     name: "printer",
     size: 24,
     node: [
@@ -16857,11 +16882,11 @@ p > .boton--enlace { min-height: 24px; }
       ["rect", { x: "6", y: "14", width: "12", height: "8", rx: "1", key: "1ue0tg" }]
     ]
   };
-  __iconData63.node;
-  var Printer = createLucideIcon(__iconData63);
+  __iconData64.node;
+  var Printer = createLucideIcon(__iconData64);
 
   // node_modules/lucide-react/dist/esm/icons/refresh-cw.mjs
-  var __iconData64 = {
+  var __iconData65 = {
     name: "refresh-cw",
     size: 24,
     node: [
@@ -16871,11 +16896,11 @@ p > .boton--enlace { min-height: 24px; }
       ["path", { d: "M8 16H3v5", key: "1cv678" }]
     ]
   };
-  __iconData64.node;
-  var RefreshCw = createLucideIcon(__iconData64);
+  __iconData65.node;
+  var RefreshCw = createLucideIcon(__iconData65);
 
   // node_modules/lucide-react/dist/esm/icons/repeat-2.mjs
-  var __iconData65 = {
+  var __iconData66 = {
     name: "repeat-2",
     size: 24,
     node: [
@@ -16885,11 +16910,11 @@ p > .boton--enlace { min-height: 24px; }
       ["path", { d: "M11 6h6a2 2 0 0 1 2 2v10", key: "2f72bc" }]
     ]
   };
-  __iconData65.node;
-  var Repeat2 = createLucideIcon(__iconData65);
+  __iconData66.node;
+  var Repeat2 = createLucideIcon(__iconData66);
 
   // node_modules/lucide-react/dist/esm/icons/route.mjs
-  var __iconData66 = {
+  var __iconData67 = {
     name: "route",
     size: 24,
     node: [
@@ -16898,11 +16923,11 @@ p > .boton--enlace { min-height: 24px; }
       ["circle", { cx: "6", cy: "5", r: "3", key: "151irh" }]
     ]
   };
-  __iconData66.node;
-  var Route = createLucideIcon(__iconData66);
+  __iconData67.node;
+  var Route = createLucideIcon(__iconData67);
 
   // node_modules/lucide-react/dist/esm/icons/ruler.mjs
-  var __iconData67 = {
+  var __iconData68 = {
     name: "ruler",
     size: 24,
     node: [
@@ -16919,11 +16944,11 @@ p > .boton--enlace { min-height: 24px; }
       ["path", { d: "m17.5 15.5 2-2", key: "wo5hmg" }]
     ]
   };
-  __iconData67.node;
-  var Ruler = createLucideIcon(__iconData67);
+  __iconData68.node;
+  var Ruler = createLucideIcon(__iconData68);
 
   // node_modules/lucide-react/dist/esm/icons/scan-barcode.mjs
-  var __iconData68 = {
+  var __iconData69 = {
     name: "scan-barcode",
     size: 24,
     node: [
@@ -16936,11 +16961,11 @@ p > .boton--enlace { min-height: 24px; }
       ["path", { d: "M17 7v10", key: "578dap" }]
     ]
   };
-  __iconData68.node;
-  var ScanBarcode = createLucideIcon(__iconData68);
+  __iconData69.node;
+  var ScanBarcode = createLucideIcon(__iconData69);
 
   // node_modules/lucide-react/dist/esm/icons/search.mjs
-  var __iconData69 = {
+  var __iconData70 = {
     name: "search",
     size: 24,
     node: [
@@ -16948,11 +16973,11 @@ p > .boton--enlace { min-height: 24px; }
       ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
     ]
   };
-  __iconData69.node;
-  var Search = createLucideIcon(__iconData69);
+  __iconData70.node;
+  var Search = createLucideIcon(__iconData70);
 
   // node_modules/lucide-react/dist/esm/icons/sigma.mjs
-  var __iconData70 = {
+  var __iconData71 = {
     name: "sigma",
     size: 24,
     node: [
@@ -16965,11 +16990,11 @@ p > .boton--enlace { min-height: 24px; }
       ]
     ]
   };
-  __iconData70.node;
-  var Sigma = createLucideIcon(__iconData70);
+  __iconData71.node;
+  var Sigma = createLucideIcon(__iconData71);
 
   // node_modules/lucide-react/dist/esm/icons/square-check-big.mjs
-  var __iconData71 = {
+  var __iconData72 = {
     name: "square-check-big",
     size: 24,
     node: [
@@ -16981,11 +17006,11 @@ p > .boton--enlace { min-height: 24px; }
     ],
     aliases: ["check-square"]
   };
-  __iconData71.node;
-  var SquareCheckBig = createLucideIcon(__iconData71);
+  __iconData72.node;
+  var SquareCheckBig = createLucideIcon(__iconData72);
 
   // node_modules/lucide-react/dist/esm/icons/square-check.mjs
-  var __iconData72 = {
+  var __iconData73 = {
     name: "square-check",
     size: 24,
     node: [
@@ -16994,11 +17019,11 @@ p > .boton--enlace { min-height: 24px; }
     ],
     aliases: ["check-square-2"]
   };
-  __iconData72.node;
-  var SquareCheck = createLucideIcon(__iconData72);
+  __iconData73.node;
+  var SquareCheck = createLucideIcon(__iconData73);
 
   // node_modules/lucide-react/dist/esm/icons/square-dashed.mjs
-  var __iconData73 = {
+  var __iconData74 = {
     name: "square-dashed",
     size: 24,
     node: [
@@ -17017,11 +17042,11 @@ p > .boton--enlace { min-height: 24px; }
     ],
     aliases: ["box-select"]
   };
-  __iconData73.node;
-  var SquareDashed = createLucideIcon(__iconData73);
+  __iconData74.node;
+  var SquareDashed = createLucideIcon(__iconData74);
 
   // node_modules/lucide-react/dist/esm/icons/trash.mjs
-  var __iconData74 = {
+  var __iconData75 = {
     name: "trash",
     size: 24,
     node: [
@@ -17033,11 +17058,11 @@ p > .boton--enlace { min-height: 24px; }
     ],
     aliases: ["trash-2"]
   };
-  __iconData74.node;
-  var Trash = createLucideIcon(__iconData74);
+  __iconData75.node;
+  var Trash = createLucideIcon(__iconData75);
 
   // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-  var __iconData75 = {
+  var __iconData76 = {
     name: "triangle-exclamation-point",
     size: 24,
     node: [
@@ -17053,11 +17078,11 @@ p > .boton--enlace { min-height: 24px; }
     ],
     aliases: ["alert-triangle", "triangle-alert"]
   };
-  __iconData75.node;
-  var TriangleExclamationPoint = createLucideIcon(__iconData75);
+  __iconData76.node;
+  var TriangleExclamationPoint = createLucideIcon(__iconData76);
 
   // node_modules/lucide-react/dist/esm/icons/type.mjs
-  var __iconData76 = {
+  var __iconData77 = {
     name: "type",
     size: 24,
     node: [
@@ -17066,11 +17091,11 @@ p > .boton--enlace { min-height: 24px; }
       ["path", { d: "M9 20h6", key: "s66wpe" }]
     ]
   };
-  __iconData76.node;
-  var Type = createLucideIcon(__iconData76);
+  __iconData77.node;
+  var Type = createLucideIcon(__iconData77);
 
   // node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-  var __iconData77 = {
+  var __iconData78 = {
     name: "undo-2",
     size: 24,
     node: [
@@ -17078,11 +17103,11 @@ p > .boton--enlace { min-height: 24px; }
       ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
     ]
   };
-  __iconData77.node;
-  var Undo2 = createLucideIcon(__iconData77);
+  __iconData78.node;
+  var Undo2 = createLucideIcon(__iconData78);
 
   // node_modules/lucide-react/dist/esm/icons/user-round.mjs
-  var __iconData78 = {
+  var __iconData79 = {
     name: "user-round",
     size: 24,
     node: [
@@ -17091,11 +17116,11 @@ p > .boton--enlace { min-height: 24px; }
     ],
     aliases: ["user-2"]
   };
-  __iconData78.node;
-  var UserRound = createLucideIcon(__iconData78);
+  __iconData79.node;
+  var UserRound = createLucideIcon(__iconData79);
 
   // node_modules/lucide-react/dist/esm/icons/video.mjs
-  var __iconData79 = {
+  var __iconData80 = {
     name: "video",
     size: 24,
     node: [
@@ -17109,11 +17134,11 @@ p > .boton--enlace { min-height: 24px; }
       ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
     ]
   };
-  __iconData79.node;
-  var Video = createLucideIcon(__iconData79);
+  __iconData80.node;
+  var Video = createLucideIcon(__iconData80);
 
   // node_modules/lucide-react/dist/esm/icons/x.mjs
-  var __iconData80 = {
+  var __iconData81 = {
     name: "x",
     size: 24,
     node: [
@@ -17121,11 +17146,11 @@ p > .boton--enlace { min-height: 24px; }
       ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
     ]
   };
-  __iconData80.node;
-  var X = createLucideIcon(__iconData80);
+  __iconData81.node;
+  var X = createLucideIcon(__iconData81);
 
   // node_modules/lucide-react/dist/esm/icons/zoom-in.mjs
-  var __iconData81 = {
+  var __iconData82 = {
     name: "zoom-in",
     size: 24,
     node: [
@@ -17135,11 +17160,11 @@ p > .boton--enlace { min-height: 24px; }
       ["line", { x1: "8", x2: "14", y1: "11", y2: "11", key: "durymu" }]
     ]
   };
-  __iconData81.node;
-  var ZoomIn = createLucideIcon(__iconData81);
+  __iconData82.node;
+  var ZoomIn = createLucideIcon(__iconData82);
 
   // node_modules/lucide-react/dist/esm/icons/zoom-out.mjs
-  var __iconData82 = {
+  var __iconData83 = {
     name: "zoom-out",
     size: 24,
     node: [
@@ -17148,8 +17173,8 @@ p > .boton--enlace { min-height: 24px; }
       ["line", { x1: "8", x2: "14", y1: "11", y2: "11", key: "durymu" }]
     ]
   };
-  __iconData82.node;
-  var ZoomOut = createLucideIcon(__iconData82);
+  __iconData83.node;
+  var ZoomOut = createLucideIcon(__iconData83);
 
   // src/App.jsx
   var import_react76 = __toESM(require_react(), 1);
@@ -23452,21 +23477,34 @@ p > .boton--enlace { min-height: 24px; }
     for (let k = 0.02; contraste2(c, "FFFFFF") < MINIMO2; k += 0.02) c = mezclar(h, "000000", k);
     return c;
   }
+  var CONTRA_BLANCO = 3;
+  var ENTRE_BARRAS = 1.8;
+  function secundarioLegible(color, principal) {
+    const h = color.slice(1).toUpperCase(), tope2 = contraste2(principal, "FFFFFF") / ENTRE_BARRAS;
+    let c = h;
+    for (let k = 5e-3; contraste2(c, "FFFFFF") < CONTRA_BLANCO; k += 5e-3) c = mezclar(h, "000000", k);
+    const visible = c;
+    for (let k = 5e-3; contraste2(c, "FFFFFF") > tope2; k += 5e-3) c = mezclar(visible, "FFFFFF", k);
+    return c;
+  }
+  var PALETA = [["color", "Color principal", "Portada, paneles y última medición"], ["color2", "Color secundario", "Medición anterior en los gráficos"], ["color3", "Color de acento", "Franja de la portada y de los títulos"]];
   function temaDe(aspecto) {
-    if (!esColor(aspecto?.color)) return {};
+    const otros = { ...esColor(aspecto?.color2) && { [COLOR.base]: secundarioLegible(aspecto.color2, esColor(aspecto.color) ? colorLegible(aspecto.color) : COLOR.marca) }, ...esColor(aspecto?.color3) && { [COLOR.acento]: aspecto.color3.slice(1).toUpperCase() } };
+    if (!esColor(aspecto?.color)) return otros;
     const c = colorLegible(aspecto.color), b = (k2) => mezclar(c, "FFFFFF", k2);
     let k = 0;
     while (k < 0.4 && contraste2(b(k + 0.02), "FFFFFF") >= 4.5) k += 0.02;
     const medio = b(k);
     let q = 0.5;
     while (contraste2(b(q), COLOR.tinta) < 4.5) q += 0.02;
-    return { [COLOR.marca]: c, [COLOR.fuerte]: mezclar(c, "000000", 0.38), [COLOR.marca2]: medio, [COLOR.marca3]: b(0.62), "7B84F0": b(q), D0D7FE: b(0.8), B4B6DF: b(0.6), [COLOR.fondoMarca]: b(0.88), [COLOR.sobreMarca]: b(0.92) };
+    return { [COLOR.marca]: c, [COLOR.fuerte]: mezclar(c, "000000", 0.38), [COLOR.marca2]: medio, [COLOR.marca3]: b(0.62), "7B84F0": b(q), D0D7FE: b(0.8), B4B6DF: b(0.6), [COLOR.fondoMarca]: b(0.88), [COLOR.sobreMarca]: b(0.92), ...otros };
   }
   var LETRAS2 = ["Arial", "Calibri", "Cambria", "Georgia", "Times New Roman"];
-  var letraDe = (aspecto) => LETRAS2.includes(aspecto?.letra) ? aspecto.letra : LETRAS2[0];
+  var esLetra = (t) => /^[\p{L}\d][\p{L}\d -]{0,39}$/u.test(t ?? "");
+  var letraDe = (aspecto) => esLetra(aspecto?.letra) ? aspecto.letra.trim() : LETRAS2[0];
   var familiaDe = (aspecto) => {
     const l = letraDe(aspecto);
-    return `"${l}", ${{ Calibri: "Carlito, Arial, sans-serif", Arial: "Helvetica, sans-serif", Cambria: "Caladea, Georgia, serif" }[l] ?? "serif"}`;
+    return `"${l}", ${{ Calibri: "Carlito, Arial, sans-serif", Arial: "Helvetica, sans-serif", Cambria: "Caladea, Georgia, serif", Georgia: "serif", "Times New Roman": "serif" }[l] ?? "Arial, sans-serif"}`;
   };
   var temaCompleto = (aspecto) => ({ ...temaDe(aspecto), ...letraDe(aspecto) !== LETRAS2[0] && { [LETRAS2[0]]: letraDe(aspecto) } });
   function pintar(xml3, tema) {
@@ -23482,13 +23520,72 @@ p > .boton--enlace { min-height: 24px; }
   var urlDeImagen = (x2) => `data:image/jpeg;base64,${x2.datos}`;
   var bytesDeImagen = (x2) => Uint8Array.from(atob(x2.datos), (y) => y.charCodeAt(0));
   var urlDeLogo = (aspecto) => aspecto?.logo?.datos ? `data:image/png;base64,${aspecto.logo.datos}` : "";
+  var saturacion = ([r2, g, b]) => {
+    const x2 = Math.max(r2, g, b);
+    return x2 ? (x2 - Math.min(r2, g, b)) / x2 : 0;
+  };
+  var distancia = (a, b) => Math.hypot(...a.map((x2, i2) => x2 - b[i2]));
+  function coloresDeImagen(rgba) {
+    const m = /* @__PURE__ */ new Map();
+    let total2 = 0;
+    for (let i2 = 0; i2 < rgba.length; i2 += 4) {
+      if (rgba[i2 + 3] < 200) continue;
+      const c = [rgba[i2], rgba[i2 + 1], rgba[i2 + 2]];
+      if (Math.min(...c) > 235) continue;
+      total2++;
+      const k = c.map((x2) => x2 >> 4).join(), y = m.get(k) ?? { n: 0, s: [0, 0, 0] };
+      y.n++;
+      c.forEach((x2, j) => {
+        y.s[j] += x2;
+      });
+      m.set(k, y);
+    }
+    const grupos = [];
+    for (const { n: n3, s } of [...m.values()].sort((a, b) => b.n - a.n)) {
+      const c = s.map((x2) => x2 / n3), g = grupos.find((x2) => distancia(x2.c, c) < 70);
+      if (g) g.n += n3;
+      else grupos.push({ c, n: n3 });
+    }
+    return grupos.filter((g) => g.n >= total2 * 0.02).sort((a, b) => b.n - a.n).slice(0, 4).map((g) => `#${aHex(g.c).toLowerCase()}`);
+  }
+  function paletaDesde(colores) {
+    const lee = (c) => contraste2(c.slice(1), "FFFFFF") >= 4, vivo = (c) => saturacion(partes3(c.slice(1))) > 0.25, color = colores.find((c) => lee(c) && vivo(c)) ?? colores.find(lee) ?? colores[0], resto = colores.filter((c) => c !== color), color3 = [...resto].sort((a, b) => saturacion(partes3(b.slice(1))) - saturacion(partes3(a.slice(1))))[0], color2 = resto.find((c) => c !== color3);
+    return { color, color2, color3 };
+  }
+  var CLAVES = ["nombre", "color", "color2", "color3", "letra", "logo"];
+  var identidadDe = (aspecto) => Object.fromEntries(CLAVES.filter((k) => aspecto?.[k]).map((k) => [k, aspecto[k]]));
+  var tieneIdentidad = (aspecto) => Object.keys(identidadDe(aspecto)).length > 0;
+  var escribirIdentidad = (aspecto) => JSON.stringify({ formato: "identidad-compas", version: 1, ...identidadDe(aspecto) }, null, 1);
+  var esPng = (datos) => {
+    if (!/^iVBOR[A-Za-z0-9+/=]*$/.test(datos ?? "")) return false;
+    try {
+      const t = atob(datos);
+      return t.startsWith("PNG\r\n\n") && t.slice(-8, -4) === "IEND";
+    } catch {
+      return false;
+    }
+  };
+  function leerIdentidad(texto7) {
+    let x2;
+    try {
+      x2 = JSON.parse(texto7);
+    } catch {
+      x2 = null;
+    }
+    if (x2?.formato !== "identidad-compas") throw new Error("No es un archivo de identidad guardado desde Compás");
+    const l = x2.logo, bien = l && esPng(l.datos) && l.ancho > 0 && l.alto > 0;
+    if (l && !bien) throw new Error("El logo de este archivo está dañado");
+    return identidadDe({ nombre: typeof x2.nombre === "string" ? x2.nombre.slice(0, 120) : "", ...Object.fromEntries(PALETA.map(([k]) => [k, esColor(x2[k]) ? x2[k] : ""])), letra: esLetra(x2.letra) ? x2.letra : "", logo: bien && { datos: l.datos, ancho: l.ancho, alto: l.alto, ...Array.isArray(l.colores) && { colores: l.colores.filter(esColor) } } });
+  }
+  var nombreEnPortada = (aspecto) => aspecto?.logo?.datos ? "" : (aspecto?.nombre ?? "").trim();
+  var textoDelLogo = (aspecto) => aspecto?.nombre?.trim() ? `Logo de ${aspecto.nombre.trim()}` : "Logo de la organización";
 
   // src/datos/ooxml.js
   var CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   var NS = "http://schemas.openxmlformats.org";
   var REL = `${NS}/officeDocument/2006/relationships`;
   var esc2 = (s) => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  var COLOR = { marca: "4347B0", marca2: "5B61E7", marca3: "ADB9FE", fuerte: "353991", fondoMarca: "E7EBFB", sobreMarca: "DFE3FB", base: "8A90A8", no: "D3D6E2", tinta: "161926", tinta2: "46495B", tinta3: "5D6074", linea: "DFE1EB", suave: "F2F2F6" };
+  var COLOR = { marca: "4347B0", marca2: "5B61E7", marca3: "ADB9FE", fuerte: "353991", fondoMarca: "E7EBFB", sobreMarca: "DFE3FB", base: "8A90A8", no: "D3D6E2", acento: "4347B1", tinta: "161926", tinta2: "46495B", tinta3: "5D6074", linea: "DFE1EB", suave: "F2F2F6" };
   var LETRA = "Arial";
   function paquete(partes5, tipos, tema = {}) {
     const cont = `${CAB}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>${Object.keys(partes5).some((k) => k.endsWith(".jpeg")) ? '<Default Extension="jpeg" ContentType="image/jpeg"/>' : ""}<Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>${Object.entries(tipos).map(([k, v]) => `<Override PartName="${k}" ContentType="application/vnd.openxmlformats-${v}+xml"/>`).join("")}</Types>`;
@@ -23669,7 +23766,7 @@ ${c.criterios.length ? `<table class="r-tabla"><thead><tr><th>Criterio</th><th>A
     const puntaje2 = ev.minimo === null ? "Sin puntaje" : ev.puntaje === null ? `${decimal(ev.minimo)} a ${decimal(ev.maximo)}` : decimal(ev.puntaje);
     const niveles = ficha.niveles.map((n3, i2) => `${e(n3.nombre)}: ${i2 ? `de ${corto(n3.desde)} a menos de ${corto(ficha.niveles[i2 - 1].desde)}` : `desde ${corto(n3.desde)}`}`).join(". ");
     return `<article class="reporte"${tonosDe(aspecto)}>
-${urlDeLogo(aspecto) ? `<img class="r-logo" src="${e(urlDeLogo(aspecto))}" alt="Logo de la organización">` : ""}<header class="r-cabeza"><div><p class="r-tipo">Reporte de evaluación</p><h2>${e(p2.nombre || "Sin nombre")}</h2></div><p class="r-ficha">${e(ficha.nombre)}, versión ${e(ficha.version)}${ficha.ejemplo ? "<br>Criterios de ejemplo" : ""}</p></header>
+${urlDeLogo(aspecto) ? `<img class="r-logo" src="${e(urlDeLogo(aspecto))}" alt="${e(textoDelLogo(aspecto))}">` : nombreEnPortada(aspecto) ? `<p class="r-tipo">${e(nombreEnPortada(aspecto))}</p>` : ""}<header class="r-cabeza"><div><p class="r-tipo">Reporte de evaluación</p><h2>${e(p2.nombre || "Sin nombre")}</h2></div><p class="r-ficha">${e(ficha.nombre)}, versión ${e(ficha.version)}${ficha.ejemplo ? "<br>Criterios de ejemplo" : ""}</p></header>
 <dl class="r-datos">${datos.map(([k, v]) => `<div><dt>${k}</dt><dd>${e(v)}</dd></div>`).join("")}</dl>
 <section class="r-resultado"><div><p class="r-cifra">${puntaje2}${ev.minimo === null ? "" : "<small> de 100</small>"}</p><p class="r-nombre r-${e(p2.resultado === "critico" ? "critico" : p2.resultado === "incompleto" ? "incompleto" : "nivel")}">${e(resultado2)}</p></div>${ev.partes.length ? regla(ev, ficha.niveles) : ""}<p class="r-nota">${niveles}.</p></section>
 ${ev.alertas.length ? `<section class="r-aviso"><h3>Criterios críticos incumplidos</h3><ul>${ev.alertas.map((a) => `<li>${e(a.criterio.texto)} <b>${e(a.respuesta)}</b></li>`).join("")}</ul><p>Un criterio crítico incumplido define el resultado, sin importar el puntaje.</p></section>` : ""}
@@ -23969,7 +24066,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var import_react13 = __toESM(require_react(), 1);
 
   // src/dominio/buscar.js
-  function distancia(a, b, max2) {
+  function distancia2(a, b, max2) {
     if (Math.abs(a.length - b.length) > max2) return max2 + 1;
     let antes = null, fila = Array.from({ length: b.length + 1 }, (_, j) => j);
     for (let i2 = 1; i2 <= a.length; i2++) {
@@ -24003,7 +24100,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       const w = [x2.texto, ...x2.alias ?? []].flatMap((s) => palabras2(clave(s)));
       return { x: x2, i: i2, d: largas.reduce((s, p2) => {
         const max2 = p2.length > 6 ? 2 : 1;
-        return s + Math.min(...w.map((q) => distancia(p2, q.length > p2.length + max2 ? q.slice(0, p2.length) : q, max2)), max2 + 1) - (max2 + 1);
+        return s + Math.min(...w.map((q) => distancia2(p2, q.length > p2.length + max2 ? q.slice(0, p2.length) : q, max2)), max2 + 1) - (max2 + 1);
       }, 0) };
     });
     return { filas: cerca.filter((y) => y.d < 0).sort((a, b) => a.d - b.d || a.i - b.i).slice(0, 5).map((y) => y.x), cercanas: true };
@@ -25168,7 +25265,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     const partes5 = [...alto > 0 ? [`el mayor aumento es ${de2(alto)}`] : [], ...bajo2 < 0 ? [`el mayor descenso es ${de2(bajo2)}`] : []], abierto = l.some((x2) => x2.a.pendientes || x2.v.pendientes);
     return `Entre ${enOracion(m.primera.id)} y ${enOracion(m.ultima.id)}, por ${c.nombre.toLowerCase()}, ${partes5.join(" y ") || `las ${l.length} categorías comparadas no cambian`}.${abierto ? " Los datos que faltan podrían cambiar esta comparación." : ""}${fuera(todas4.length - l.length, m)}`;
   }
-  function distancia2(m) {
+  function distancia3(m) {
     if (m.meta === null || m.ultima.cifra === null) return "";
     const d = r1(m.ultima.cifra - m.meta), u = m.pct ? " puntos porcentuales" : m.unidad ? ` ${m.unidad}` : "", n3 = `${Math.abs(d).toFixed(1)}${u}`, cumple2 = m.baja ? d <= 0 : d >= 0, inicio = `En ${enOracion(m.ultima.id)}, la cifra `;
     return `${inicio}${!d ? "es igual a la meta" : cumple2 ? m.baja ? `está ${n3} por debajo de la meta de ${m.metaTexto}` : `supera en ${n3} la meta de ${m.metaTexto}` : `está a ${n3} de la meta de ${m.metaTexto}`}.${/por confirmar/i.test(m.estadoMeta ?? "") ? " Con los datos que faltan, esto podría cambiar." : ""}`;
@@ -25191,7 +25288,7 @@ ${pctConDato(x2)}`, x2.porRevisar, x2.sinDato])] : null;
     ].filter(([, , valor2]) => valor2).map(([id, corto2, valor2]) => ({ grupo: "Oraciones", corto: corto2, nombre: `Evaluaciones: ${id}`, valor: valor2, oracion: true }));
   };
   var oracionesDe = (m) => [
-    ["distancia a la meta", "Distancia a la meta", distancia2(m)],
+    ["distancia a la meta", "Distancia a la meta", distancia3(m)],
     ...m.cruces.flatMap((c) => {
       const n3 = c.nombre.toLowerCase();
       return [[`más alta y más baja por ${n3}`, `Más alta y más baja por ${n3}`, extremos(m, c)], [`mayor cambio por ${n3}`, `Mayor cambio por ${n3}`, mayorCambio(m, c)]];
@@ -25627,14 +25724,14 @@ ${x2.fuente}`)])].filter(([, l]) => l.length));
   var fechasDe2 = (e3) => periodosEnTexto(e3, MEDICIONES);
   var huella4 = (e3) => {
     const a = e3.informe?.aspecto;
-    return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|") + (a?.letra ? `|${a.letra}` : "");
+    return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|") + (a?.letra ? `|${a.letra}` : "") + (a?.color2 || a?.color3 || a?.nombre ? `|${[a.color2, a.color3, a.nombre].join("|")}` : "");
   };
   var fijados = (e3) => JSON.stringify(e3.fijados ?? {});
   var previstas = (e3) => JSON.stringify((e3.pedidos ?? []).map((p2) => [p2.nombre, p2.responsable, p2.medicion, p2.limite, p2.fuente]));
   function cambiosDesdeInforme(e3, archivo) {
     const x2 = e3.informe?.[archivo];
     if (!x2) return [];
-    return [...cambiosDesdeEntrega({ ...e3, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e3, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella4(e3) ? [] : ["el color, el logo o la letra"], ...archivo === "seguimiento" || (x2.fechas ?? "") === fechasDe2(e3) ? [] : ["las fechas de las mediciones"], ...(x2.incluye ?? incluidos(e3).map((i2) => i2.id).join()) === incluidos(e3).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === quitadas(e3, archivo) ? [] : ["las partes incluidas"], ...(x2.muestra ?? JSON.stringify(muestraDe({}))) === JSON.stringify(muestraDe(e3)) ? [] : ["la selección de los casos"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e3) ? [] : ["las fuentes previstas"], ...!["word", "impreso"].includes(archivo) || (x2.fijados ?? "{}") === fijados(e3) ? [] : ["los datos fijados"]];
+    return [...cambiosDesdeEntrega({ ...e3, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e3, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella4(e3) ? [] : ["la identidad de la institución"], ...archivo === "seguimiento" || (x2.fechas ?? "") === fechasDe2(e3) ? [] : ["las fechas de las mediciones"], ...(x2.incluye ?? incluidos(e3).map((i2) => i2.id).join()) === incluidos(e3).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === quitadas(e3, archivo) ? [] : ["las partes incluidas"], ...(x2.muestra ?? JSON.stringify(muestraDe({}))) === JSON.stringify(muestraDe(e3)) ? [] : ["la selección de los casos"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e3) ? [] : ["las fuentes previstas"], ...!["word", "impreso"].includes(archivo) || (x2.fijados ?? "{}") === fijados(e3) ? [] : ["los datos fijados"]];
   }
 
   // src/datos/docx.js
@@ -25648,9 +25745,11 @@ ${x2.fuente}`)])].filter(([, l]) => l.length));
   var p = (dentro4, { estilo, antes, despues, junto: junto5, lista: lista2, lado: lado2 } = {}) => `<w:p><w:pPr>${estilo ? `<w:pStyle w:val="${estilo}"/>` : ""}${junto5 ? "<w:keepNext/>" : ""}${lista2 ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : ""}${antes !== void 0 || despues !== void 0 ? `<w:spacing${antes !== void 0 ? ` w:before="${antes}"` : ""}${despues !== void 0 ? ` w:after="${despues}"` : ""}/>` : ""}${lado2 ? `<w:jc w:val="${lado2}"/>` : ""}</w:pPr>${typeof dentro4 === "string" && dentro4.startsWith("<w:") ? dentro4 : r(dentro4)}</w:p>`;
   var h1 = (t) => p(r(t), { estilo: "Ttulo1" });
   var h2 = (t) => p(r(t), { estilo: "Ttulo2" });
+  var franja = (m) => esColor(m.aspecto.color3) ? `<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="36" w:space="1" w:color="${COLOR.acento}"/></w:pBdr><w:spacing w:before="0" w:after="120" w:line="240" w:lineRule="auto"/><w:ind w:right="${ANCHO - 1400}"/></w:pPr></w:p>` : "";
   var logo = (m, ancho, alto, despues) => {
     const l = logoEn(m.aspecto, ancho, alto);
-    return l ? foto("rIdLogo", 900, "Logo", "Logo de la organización", l.ancho, l.alto, `<w:spacing w:after="${despues}"/>`) : "";
+    const nombre = nombreEnPortada(m.aspecto);
+    return franja(m) + (l ? foto("rIdLogo", 900, "Logo", textoDelLogo(m.aspecto), l.ancho, l.alto, `<w:spacing w:after="${despues}"/>`) : nombre ? p(r(nombre, { b: 1, s: 13 }), { despues }) : "");
   };
   function foto(rid, id, nombre, texto7, ancho, alto, formato) {
     const cx2 = Math.round(ancho * 36e4), cy = Math.round(alto * 36e4);
@@ -26071,17 +26170,23 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
   function documento2(m, cuerpo2, graficos, portada) {
     const fotos = (m.imagenes ?? []).map((x2, i2) => [`rIdF${i2 + 1}`, i2 + 1, x2]).filter(([rid]) => cuerpo2.includes(`"${rid}"`)), N2 = m.numerar && portada ? numerar(cuerpo2, m.indicadores.map((x2) => x2.indicador)) : null, limpio3 = (t) => t.replace(/<!--(?:tabla|imagen):.*?-->/g, "");
     const estilo = (id, nombre, { s, b, c, antes, despues, nivel, base = "Normal" }) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nombre}"/><w:basedOn w:val="${base}"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="${antes}" w:after="${despues}" w:line="252" w:lineRule="auto"/>${nivel === void 0 ? "" : `<w:outlineLvl w:val="${nivel}"/>`}</w:pPr><w:rPr>${b ? "<w:b/>" : ""}<w:color w:val="${c}"/><w:sz w:val="${s * 2}"/><w:szCs w:val="${s * 2}"/></w:rPr></w:style>`;
+    const chico2 = portada && logoEn(m.aspecto, 3.2, 0.8), cabecera = portada && (chico2 ? foto("rIdLogo", 901, "Logo", textoDelLogo(m.aspecto), chico2.ancho, chico2.alto, '<w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="right"/>') : nombreEnPortada(m.aspecto) && p(r(nombreEnPortada(m.aspecto), { c: COLOR.tinta3, s: 8.5 }), { despues: 0, lado: "right" }));
     const ns = `xmlns:w="${W}" xmlns:r="${REL}" xmlns:wp="${NS}/drawingml/2006/wordprocessingDrawing" xmlns:a="${NS}/drawingml/2006/main"`;
     const partes5 = {
       "_rels/.rels": relaciones([["rId1", "officeDocument", "word/document.xml"], ["rId2", `${NS}/package/2006/relationships/metadata/core-properties`, "docProps/core.xml"]]),
       "docProps/core.xml": propiedades(`${m.estudio}. ${m.tipo}`),
-      "word/document.xml": `${CAB}<w:document ${ns}><w:body>${conIndice(limpio3(N2 ? N2.cuerpo : cuerpo2), N2?.listas)}<w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>${portada ? "<w:titlePg/>" : ""}</w:sectPr></w:body></w:document>`,
+      "word/document.xml": `${CAB}<w:document ${ns}><w:body>${conIndice(limpio3(N2 ? N2.cuerpo : cuerpo2), N2?.listas)}<w:sectPr>${cabecera ? '<w:headerReference w:type="default" r:id="rIdC"/>' : ""}<w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>${portada ? "<w:titlePg/>" : ""}</w:sectPr></w:body></w:document>`,
       "word/footer1.xml": `${CAB}<w:ftr ${ns}><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="${ANCHO}"/></w:tabs><w:spacing w:after="0"/></w:pPr>${r(`${m.estudio}${m.preliminar ? ". Versión preliminar" : ""}${m.ejemplo ? ". Datos inventados" : ""}`, { c: COLOR.tinta3, s: 8.5 })}<w:r><w:tab/></w:r><w:r><w:rPr><w:color w:val="${COLOR.tinta3}"/><w:sz w:val="17"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:color w:val="${COLOR.tinta3}"/><w:sz w:val="17"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:color w:val="${COLOR.tinta3}"/><w:sz w:val="17"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:color w:val="${COLOR.tinta3}"/><w:sz w:val="17"/></w:rPr><w:t>2</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`,
       "word/styles.xml": `${CAB}<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${LETRA}" w:hAnsi="${LETRA}" w:eastAsia="${LETRA}" w:cs="${LETRA}"/><w:color w:val="${COLOR.tinta}"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="es-PE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="140" w:line="288" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="Tablanormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/></w:tblPr></w:style>${estilo("Ttulo", "Title", { s: 30, b: 1, c: COLOR.tinta, antes: 0, despues: 160 })}${estilo("Ttulo1", "heading 1", { s: 19, b: 1, c: COLOR.tinta, antes: 440, despues: 160, nivel: 0 })}<w:style w:type="paragraph" w:styleId="Tabladeilustraciones"><w:name w:val="table of figures"/><w:basedOn w:val="Normal"/><w:uiPriority w:val="99"/><w:pPr><w:spacing w:before="0" w:after="20" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="18"/></w:rPr></w:style>${estilo("Descripcin", "caption", { s: 9.5, b: 1, c: COLOR.tinta2, antes: 60, despues: 80 })}${estilo("Ttulo2", "heading 2", { s: 11.5, b: 1, c: COLOR.tinta, antes: 260, despues: 100, nivel: 1 })}<w:style w:type="paragraph" w:styleId="TDC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr><w:tabs><w:tab w:val="right" w:pos="${ANCHO}"/></w:tabs><w:spacing w:after="110"/><w:ind w:right="700"/></w:pPr></w:style></w:styles>`,
       "word/numbering.xml": `${CAB}<w:numbering xmlns:w="${W}"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="340" w:hanging="260"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`
     };
     const tipos = { "/word/document.xml": "officedocument.wordprocessingml.document.main", "/word/styles.xml": "officedocument.wordprocessingml.styles", "/word/numbering.xml": "officedocument.wordprocessingml.numbering", "/word/footer1.xml": "officedocument.wordprocessingml.footer", "/docProps/core.xml": "package.core-properties" };
-    partes5["word/_rels/document.xml.rels"] = relaciones([["rId1", "styles", "styles.xml"], ["rId2", "numbering", "numbering.xml"], ["rId3", "footer", "footer1.xml"], ...m.aspecto.logo ? [["rIdLogo", "image", "media/logo.png"]] : [], ...fotos.map(([rid, n3]) => [rid, "image", `media/imagen${n3}.jpeg`]), ...graficos.map((_, i2) => [`rIdG${i2 + 1}`, "chart", `charts/chart${i2 + 1}.xml`])]);
+    partes5["word/_rels/document.xml.rels"] = relaciones([["rId1", "styles", "styles.xml"], ["rId2", "numbering", "numbering.xml"], ["rId3", "footer", "footer1.xml"], ...cabecera ? [["rIdC", "header", "header1.xml"]] : [], ...m.aspecto.logo ? [["rIdLogo", "image", "media/logo.png"]] : [], ...fotos.map(([rid, n3]) => [rid, "image", `media/imagen${n3}.jpeg`]), ...graficos.map((_, i2) => [`rIdG${i2 + 1}`, "chart", `charts/chart${i2 + 1}.xml`])]);
+    if (cabecera) {
+      partes5["word/header1.xml"] = `${CAB}<w:hdr ${ns}>${cabecera}</w:hdr>`;
+      tipos["/word/header1.xml"] = "officedocument.wordprocessingml.header";
+      if (chico2) partes5["word/_rels/header1.xml.rels"] = relaciones([["rIdLogo", "image", "media/logo.png"]]);
+    }
     for (const [, n3, x2] of fotos) partes5[`word/media/imagen${n3}.jpeg`] = bytesDeImagen(x2);
     if (m.aspecto.logo) partes5["word/media/logo.png"] = logoEn(m.aspecto, 1, 1).bytes;
     ponerGraficos("word", graficos, partes5, tipos);
@@ -29744,6 +29849,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     ["el cierre", "endline"],
     ["Última medición", "Latest round"],
     ["Medición", "Round"],
+    ["Logo de {}", "{1} logo"],
     ["Indicador", "Indicator"],
     ["Indicadores", "Indicators"],
     ["{} indicadores", "{1} indicators"],
@@ -30643,6 +30749,8 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
         textos: Object.fromEntries(Object.entries(inf.textos ?? {}).map(([k, t]) => [k, k === "comentario" ? largo(`comentario:${e3.indicadores[0]?.id}`, t) : largo(`texto:${k}`, t)])),
         ...inf.comentarios && { comentarios: Object.fromEntries(Object.entries(inf.comentarios).map(([k, t]) => [k, largo(`comentario:${k}`, t)])) },
         ...inf.portada && { portada: con2(inf.portada, "entregable", "elaborado", "encargo") },
+        ...inf.aspecto?.nombre && { aspecto: { ...inf.aspecto, nombre: marcar(inf.aspecto.nombre, LISTO) } },
+        // el nombre de una institución no se traduce
         ...lista2("recomendaciones", (r2) => ({ ...con2(r2, "dirigida", "plazo"), texto: largo(`recomendacion:${r2.id}:texto`, limpio(r2.texto)) })),
         ...lista2("evaluacion", (q) => ({ ...con2(q, "texto"), respuesta: largo(`evaluacion:${q.id}:respuesta`, q.respuesta) })),
         ...lista2("referencias", (r2) => con2(r2, "fuente")),
@@ -30688,7 +30796,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
         const l = altos(crece);
         piezas2.push({ clase: "tabla", x: x2, y, w: suma4(anchos2), h: suma4(l), anchos: anchos2, filas: filas2, altos: l, fondo, fuerte, crece, ...llana && { llana } });
       },
-      logo: (x2, y, w, h) => piezas2.push({ clase: "logo", x: x2, y, w, h }),
+      logo: (x2, y, w, h, descripcion) => piezas2.push({ clase: "logo", x: x2, y, w, h, descripcion }),
       /** n: número de la imagen en el informe */
       foto: (x2, y, w, h, imagen2, n3) => piezas2.push({ clase: "foto", x: x2, y, w, h, imagen: imagen2, n: n3 }),
       trazo: (x2, y, w, color, disc) => piezas2.push({ clase: "trazo", x: x2, y, w, h: 0, color, disc })
@@ -30710,7 +30818,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     texto: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${f.titulo ? "Título" : "Texto"} ${id}"/><p:cNvSpPr${f.titulo ? "" : ' txBox="1"'}/><p:nvPr>${f.titulo ? '<p:ph type="title"/>' : ""}</p:nvPr></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${f.ancla}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${f.parrafos.map((q) => `<a:p><a:pPr algn="${f.lado}"${f.vinetas ? ' marL="228600" indent="-228600"' : ""}><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="${f.tras * 75}"/></a:spcAft>${f.vinetas ? '<a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>' : "<a:buNone/>"}</a:pPr>${q.map((t) => run(...t)).join("")}</a:p>`).join("")}</p:txBody></p:sp>`,
     grafico: (f, id, n3) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Gráfico ${id}" descr="${esc2(f.texto)}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm>${marcoGrafico(`rIdG${n3}`)}</p:graphicFrame>`,
     tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}" descr="${esc2(`Tabla de ${f.filas.length - 1} ${f.filas.length === 2 ? "fila" : "filas"}. Columnas: ${f.filas[0].map((x2) => String(x2).replace(/\s+/g, " ").trim()).filter(Boolean).join(", ")}.`)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i2) => `<a:tr h="${Math.round(f.altos[i2] * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, letraDeTabla(f, i2, k), i2 && !k ? COLOR.tinta : f.fondo?.(i2, j) ? COLOR.tinta2 : COLOR.tinta3, i2 > 0 && !k && negrita(f, i2, j))}</a:p>`).join("")}</a:txBody><a:tcPr marL="${f.fondo && j ? 114300 : 0}" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia2(COLOR.linea)}</a:lnB>${f.fondo?.(i2, j) ? limpia2(f.fondo(i2, j)) : "<a:noFill/>"}</a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
-    logo: (f, id) => cuadro(f, id, "Logo", "Logo de la organización", "rIdLogo"),
+    logo: (f, id) => cuadro(f, id, "Logo", f.descripcion ?? "Logo de la organización", "rIdLogo"),
     foto: (f, id) => cuadro(f, id, `Imagen ${f.n}`, f.imagen.titulo || `Imagen ${f.n}`, `rIdF${f.n}`),
     trazo: (f, id) => `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="Línea ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="19050">${limpia2(f.color)}${f.disc ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr></p:cxnSp>`
   };
@@ -30748,15 +30856,22 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
       l.texto(x2, 676, AN - 56 - 60 - x2, 20, [[[t, 14, COLOR.tinta3]]]);
       l.texto(AN - 116, 676, 60, 20, [[[String(laminas.length), 14, COLOR.tinta3]]], { lado: "r" });
     };
-    const titulo = (l, t) => l.texto(64, 48, AN - 128, 56, [[[t, t.length > 60 ? 26 : 34, COLOR.tinta, 1]]], { titulo: 1, ancla: "ctr" });
+    const conAcento = esColor(M.aspecto?.color3), chico2 = logoEn(M.aspecto, 150, 44), ancho = AN - 128 - (chico2 ? chico2.ancho + 32 : 0);
+    const titulo = (l, t) => {
+      if (conAcento) l.caja(64, 34, 48, 6, COLOR.acento);
+      l.texto(64, 48, ancho, 56, [[[t, t.length > ancho / 19.2 ? 26 : 34, COLOR.tinta, 1]]], { titulo: 1, ancla: "ctr" });
+      if (chico2) l.logo(AN - 64 - chico2.ancho, 76 - chico2.alto / 2, chico2.ancho, chico2.alto, textoDelLogo(M.aspecto));
+    };
     const portada = (lineas) => {
       const t = nueva();
       t.caja(0, 0, AN, AL, COLOR.marca);
       const l = logoEn(M.aspecto, 250, 84);
       if (l) {
         t.caja(96, 64, l.ancho + 40, l.alto + 32, "FFFFFF");
-        t.logo(116, 80, l.ancho, l.alto);
+        t.logo(116, 80, l.ancho, l.alto, textoDelLogo(M.aspecto));
       }
+      if (nombreEnPortada(M.aspecto)) t.texto(96, 72, 1088, 40, [[[nombreEnPortada(M.aspecto), 26, "FFFFFF", 1]]]);
+      if (conAcento) t.caja(0, AL - 16, AN, 16, COLOR.acento);
       t.texto(96, 200, 1088, 170, [[[M.estudio, M.estudio.length > 60 ? 42 : 60, "FFFFFF", 1]]], { titulo: 1, ancla: "b" });
       t.texto(96, 396, 1088, 200, [[[M.tipo, 26, "FFFFFF"]], ...lineas.map((x2) => [[x2, 22, COLOR.sobreMarca]])], { tras: 8 });
       const dia = [fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), van = M.creditos?.length > 1 ? [M.autor, dia] : [[M.autor, dia].filter(Boolean).join(". ")];
@@ -30862,6 +30977,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     const baseTexto = `Base: ${m.dos ? `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios} en ${enOracion(a.id)} y ${u.conDato} en ${enOracion(u.id)}` : `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios}`}${inventados}`;
     const panel = (l) => {
       l.caja(0, 0, 384, AL, COLOR.marca);
+      if (esColor(M.aspecto.color3)) l.caja(0, AL - 16, 384, 16, COLOR.acento);
       const largo = m.indicador.length;
       l.texto(48, 48, 292, 220, [[[m.indicador, largo > 90 ? 22 : largo > 50 ? 27 : 34, "FFFFFF", 1]]], { titulo: 1 });
       l.notas(...notasDe2(m));
@@ -31078,6 +31194,10 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
   var uno = (x2) => Number(x2).toFixed(1);
   var LETRA2 = "var(--i-letra, Arial, Helvetica, sans-serif)";
   var claro2 = (c) => ![COLOR.fuerte, COLOR.marca2, "7D8296"].includes(c);
+  var Membrete = ({ aspecto: a = {} }) => /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
+    esColor(a.color3) && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "membrete__franja", style: { background: tinte(COLOR.acento) } }),
+    a.logo ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("img", { src: urlDeLogo(a), alt: textoDelLogo(a) }) : nombreEnPortada(a) && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "membrete__nombre", children: nombreEnPortada(a) })
+  ] });
   var EnIdioma = (0, import_react24.createContext)((t) => t);
   var enLineas = (t, n3) => t.split(" ").reduce((l, x2) => {
     const u = l.at(-1);
@@ -31206,7 +31326,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
   function PaginaDeResumen({ m: M, hoy }) {
     const b = barrasDe(M), [cab, ...filas2] = filasDeSeguimiento(M);
     return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "previa__marco", style: tonos(M.aspecto), children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "hoja-word", role: "img", "aria-label": M.indicadores.map((m) => `${m.indicador}. ${m.oraciones.join(" ")}`).join(" "), children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { "aria-hidden": "true", children: [
-      M.aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("img", { className: "hoja-word__logo", src: urlDeLogo(M.aspecto), alt: "" }),
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Membrete, { aspecto: M.aspecto }),
       /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("p", { className: "hoja-word__tipo", children: [
         M.tipo.replace("Informe", "Resumen"),
         ". ",
@@ -31238,7 +31358,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de2.Cuenta, de2.Pregunta
     const filas2 = repartirCruces(m.cruces).slice(0, breve ? 1 : void 0), aparte = breve && crucesAparte(m), { cifras: cifras4, pie } = resumenDe2(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre];
     return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "previa__marco", style: tonos(M.aspecto), children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "hoja-word", role: "img", "aria-label": `${m.indicador}. ${m.oraciones.join(" ")}`, children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { "aria-hidden": "true", children: [
       breve ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
-        M.aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("img", { className: "hoja-word__logo", src: urlDeLogo(M.aspecto), alt: "" }),
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Membrete, { aspecto: M.aspecto }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("p", { className: "hoja-word__tipo", children: [
           M.tipo.replace("Informe", "Resumen"),
           ". ",
@@ -31680,11 +31800,11 @@ addEventListener("beforeprint",function(){[].forEach.call(document.querySelector
   };
   function pagina({ aspecto, titulo, lineas, cuerpo: cuerpo2, estilos = "" }) {
     const t = temaDe(aspecto), de2 = (h) => `#${t[h] ?? h}`, logo2 = urlDeLogo(aspecto);
-    const colores = { marca: de2(COLOR.marca), medio: de2(COLOR.marca2), claro: de2(COLOR.marca3), "marca-fondo": de2(COLOR.fondoMarca), fondo: "#f2f2f6", pista: "#eceef4", linea: "#dfe1eb", "linea-control": "#7d8296", tinta: "#161926", "tinta-2": "#46495b" };
+    const colores = { marca: de2(COLOR.marca), medio: de2(COLOR.marca2), claro: de2(t[COLOR.base] || t[COLOR.marca] ? COLOR.base : COLOR.marca3), "marca-fondo": de2(COLOR.fondoMarca), fondo: "#f2f2f6", pista: "#eceef4", linea: "#dfe1eb", "linea-control": "#7d8296", tinta: "#161926", "tinta-2": "#46495b" };
     return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"><title>${e2(`${titulo}. Resultados`)}</title>
-<style>:root{${Object.entries(colores).map(([k, v]) => `--${k}:${v}`).join(";")}}${ESTILOS2}${estilos}</style></head>
-<body><header class="cabeza"><div>${logo2 ? `<img src="${logo2}" alt="Logo de la organización">` : ""}<h1>${e2(titulo)}</h1>${lineas.filter(Boolean).map((x2) => `<p>${e2(x2)}</p>`).join("")}</div></header>
+<style>:root{${Object.entries(colores).map(([k, v]) => `--${k}:${v}`).join(";")}}${ESTILOS2}${estilos}${esColor(aspecto?.color3) ? `.cabeza{border-bottom:6px solid ${de2(COLOR.acento)}}` : ""}</style></head>
+<body><header class="cabeza"><div>${logo2 ? `<img src="${logo2}" alt="${e2(textoDelLogo(aspecto))}">` : nombreEnPortada(aspecto) ? `<p><strong>${e2(nombreEnPortada(aspecto))}</strong></p>` : ""}<h1>${e2(titulo)}</h1>${lineas.filter(Boolean).map((x2) => `<p>${e2(x2)}</p>`).join("")}</div></header>
 <main>${conNombres(cuerpo2(de2))}</main>
 <script>${GUION}<\/script></body></html>`;
   }
@@ -31811,7 +31931,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
   var import_react28 = __toESM(require_react(), 1);
 
   // src/modulos/medicion/impreso.css
-  var impreso_default = '/* Informe para imprimir. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */\n@page { size: A4; margin: 16mm 17mm 18mm; }\n.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 var(--i-letra, Arial, Helvetica, sans-serif); font-variant-numeric: tabular-nums; }\n.impreso * { box-sizing: border-box; } .impreso :is(h2, h3, h4, p, ul, table) { margin: 0; font-family: inherit; }\n.impreso__portada { padding-bottom: 28px; border-bottom: 1px solid #dfe1eb; } .impreso__portada img { display: block; max-width: 260px; max-height: 90px; margin-bottom: 24px; }\n.impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }\n.impreso__portada .impreso__tipo { color: var(--i-marca, #4347b0); }\n.impreso h3 { margin: 36px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; break-after: avoid; } .impreso h4 { margin: 20px 0 8px; font-size: 15px; line-height: 1.3; font-weight: 700; break-after: avoid; }\n.impreso section > p + p { margin-top: 8px; } .impreso section > .impreso__cifras + p { margin-top: 16px; } .impreso section > p + ul { margin-top: 8px; } .impreso ul { padding-left: 20px; list-style: disc; } .impreso :is(ul, .impreso__tabla, .nota) + p, .impreso .nota + ul { margin-top: 10px; } .impreso li + li { margin-top: 6px; }\n.impreso .nota { font-size: 12px; color: #5d6074; } .impreso .pendiente { display: inline-block; padding: 0 4px; background: #f7eccb; color: #46495b; }\n.impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: break-word; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }\n.impreso__cifras-juntas td { white-space: nowrap; } .impreso__tabla + .impreso__tabla { margin-top: 14px; } .impreso__cruces > div, .impreso__cifras, .impreso__junto { break-inside: avoid; }\n.impreso svg { display: block; width: 100%; height: auto; } .impreso figure { margin: 0; break-inside: avoid; }\n.impreso__cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; } .impreso__cifras p { display: flex; flex-direction: column; font-size: 13px; color: #46495b; } .impreso__cifras b { font-size: 25px; line-height: 1.2; color: #161926; } .impreso__cifras p:first-child b { font-size: 48px; line-height: 1.1; color: var(--i-marca, #4347b0); }\n.impreso__indice { margin-top: 24px; padding-bottom: 24px; border-bottom: 1px solid #dfe1eb; } .impreso__indice[hidden] { display: none; } .impreso__indice p { margin-bottom: 8px; font-weight: 700; break-after: avoid; }\n.impreso__indice ol { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 30px; } .impreso__indice li { break-inside: avoid; } .impreso__indice a { display: block; padding: 4px 0; color: #46495b; font-size: 13px; line-height: 1.35; text-decoration: none; } .impreso__indice a:hover { color: var(--i-marca, #4347b0); text-decoration: underline; }\n.impreso h3 { scroll-margin-top: 80px; } .impreso h3:focus { outline: none; }\n.impreso__cifras--solas { margin-top: 28px; }\n.impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }\n.impreso__cruces { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; } .impreso__cruces > .ancha { grid-column: 1 / -1; }\n.impreso__pie { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; padding: 12px 14px; background: #f2f2f6; font-size: 12px; color: #46495b; break-inside: avoid; } .impreso__pie p { flex: 1 1 180px; } .impreso__pie b { display: block; color: #161926; }\n.impreso blockquote { margin: 0 0 12px; } .impreso blockquote footer { font-size: 12px; color: #5d6074; }\n@container (max-width: 520px) { .impreso h2 { font-size: 26px; } .impreso__indice ol { columns: 1; } .impreso__cruces { grid-template-columns: minmax(0, 1fr); } .impreso__tabla { overflow-x: auto; } .impreso__tabla:not(.impreso__tabla--angosta) table, .impreso figure > div { min-width: 520px; } .impreso figure { overflow-x: auto; } }\n@media print { .impreso { max-width: none; } .impreso .pagina { break-before: page; } .impreso .pagina > h3:first-child { margin-top: 0; } .impreso * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }\n.impreso__manual table { table-layout: fixed; } .impreso__manual td :is(b, em) { display: block; } .impreso__manual td p { margin: 2px 0 0; } .impreso__manual td em { color: var(--i-tinta2, inherit); }\n@media screen { @container (max-width: 520px) { .impreso::before { content: "En esta pantalla, las tablas y los gráficos anchos se desplazan hacia los lados."; display: block; margin-bottom: 20px; font-size: 12px; color: #5b5b6b; } } }\n@media screen and (pointer: coarse) { .impreso .impreso__indice a { padding: 13px 0; } }\n.impreso .impreso__imagen { margin-top: 20px; } .impreso__imagen img { display: block; max-width: 100%; max-height: 460px; margin: 6px 0; } .impreso__imagen figcaption { font-size: 13px; font-weight: 700; break-after: avoid; }\n\n/* Numeración opcional. En el Word cada número lleva además su título */\n.impreso--numerado [data-n]::before { content: attr(data-n); display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 700; color: var(--i-tinta2, #555); } .impreso--numerado figcaption[data-n]::before { content: attr(data-n) ". "; display: inline; font-size: inherit; color: inherit; }\n';
+  var impreso_default = '/* Informe para imprimir. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */\n@page { size: A4; margin: 16mm 17mm 18mm; }\n.impreso { box-sizing: border-box; max-width: 780px; container-type: inline-size; background: #fff; color: #161926; font: 14px/1.5 var(--i-letra, Arial, Helvetica, sans-serif); font-variant-numeric: tabular-nums; }\n.impreso * { box-sizing: border-box; } .impreso :is(h2, h3, h4, p, ul, table) { margin: 0; font-family: inherit; }\n.impreso__portada { padding-bottom: 28px; border-bottom: 1px solid #dfe1eb; } .impreso__portada img { display: block; max-width: 260px; max-height: 90px; margin-bottom: 24px; }\n.impreso__tipo { font-weight: 700; color: var(--i-marca, #4347b0); } .impreso h2 { margin: 4px 0 8px; font-size: 34px; line-height: 1.15; font-weight: 700; } .impreso__portada p { color: #46495b; }\n.impreso__portada .impreso__tipo { color: var(--i-marca, #4347b0); }\n.impreso h3 { margin: 36px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; break-after: avoid; } .impreso h4 { margin: 20px 0 8px; font-size: 15px; line-height: 1.3; font-weight: 700; break-after: avoid; }\n.impreso section > p + p { margin-top: 8px; } .impreso section > .impreso__cifras + p { margin-top: 16px; } .impreso section > p + ul { margin-top: 8px; } .impreso ul { padding-left: 20px; list-style: disc; } .impreso :is(ul, .impreso__tabla, .nota) + p, .impreso .nota + ul { margin-top: 10px; } .impreso li + li { margin-top: 6px; }\n.impreso .nota { font-size: 12px; color: #5d6074; } .impreso .pendiente { display: inline-block; padding: 0 4px; background: #f7eccb; color: #46495b; }\n.impreso table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; } .impreso :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid #dfe1eb; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: break-word; } .impreso thead th { font-size: 12px; color: #5d6074; } .impreso tbody th { font-weight: 700; } .impreso :is(td, th) span { display: block; font-size: 12px; font-weight: 400; color: #5d6074; } .impreso tr { break-inside: avoid; }\n.impreso__cifras-juntas td { white-space: nowrap; } .impreso__tabla + .impreso__tabla { margin-top: 14px; } .impreso__cruces > div, .impreso__cifras, .impreso__junto { break-inside: avoid; }\n.impreso svg { display: block; width: 100%; height: auto; } .impreso figure { margin: 0; break-inside: avoid; }\n.impreso__cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; } .impreso__cifras p { display: flex; flex-direction: column; font-size: 13px; color: #46495b; } .impreso__cifras b { font-size: 25px; line-height: 1.2; color: #161926; } .impreso__cifras p:first-child b { font-size: 48px; line-height: 1.1; color: var(--i-marca, #4347b0); }\n.impreso__indice { margin-top: 24px; padding-bottom: 24px; border-bottom: 1px solid #dfe1eb; } .impreso__indice[hidden] { display: none; } .impreso__indice p { margin-bottom: 8px; font-weight: 700; break-after: avoid; }\n.impreso__indice ol { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 30px; } .impreso__indice li { break-inside: avoid; } .impreso__indice a { display: block; padding: 4px 0; color: #46495b; font-size: 13px; line-height: 1.35; text-decoration: none; } .impreso__indice a:hover { color: var(--i-marca, #4347b0); text-decoration: underline; }\n.impreso h3 { scroll-margin-top: 80px; } .impreso h3:focus { outline: none; }\n.impreso__cifras--solas { margin-top: 28px; }\n.impreso__leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px !important; font-size: 12px; color: #46495b; } .impreso__leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; } .impreso__leyenda .discontinua { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #46495b; vertical-align: middle; }\n.impreso__cruces { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; } .impreso__cruces > .ancha { grid-column: 1 / -1; }\n.impreso__pie { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; padding: 12px 14px; background: #f2f2f6; font-size: 12px; color: #46495b; break-inside: avoid; } .impreso__pie p { flex: 1 1 180px; } .impreso__pie b { display: block; color: #161926; }\n.impreso blockquote { margin: 0 0 12px; } .impreso blockquote footer { font-size: 12px; color: #5d6074; }\n@container (max-width: 520px) { .impreso h2 { font-size: 26px; } .impreso__indice ol { columns: 1; } .impreso__cruces { grid-template-columns: minmax(0, 1fr); } .impreso__tabla { overflow-x: auto; } .impreso__tabla:not(.impreso__tabla--angosta) table, .impreso figure > div { min-width: 520px; } .impreso figure { overflow-x: auto; } }\n@media print { .impreso { max-width: none; } .impreso .pagina { break-before: page; } .impreso .pagina > h3:first-child { margin-top: 0; } .impreso * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }\n.impreso__manual table { table-layout: fixed; } .impreso__manual td :is(b, em) { display: block; } .impreso__manual td p { margin: 2px 0 0; } .impreso__manual td em { color: var(--i-tinta2, inherit); }\n@media screen { @container (max-width: 520px) { .impreso::before { content: "En esta pantalla, las tablas y los gráficos anchos se desplazan hacia los lados."; display: block; margin-bottom: 20px; font-size: 12px; color: #5b5b6b; } } }\n@media screen and (pointer: coarse) { .impreso .impreso__indice a { padding: 13px 0; } }\n.impreso .impreso__imagen { margin-top: 20px; } .impreso__imagen img { display: block; max-width: 100%; max-height: 460px; margin: 6px 0; } .impreso__imagen figcaption { font-size: 13px; font-weight: 700; break-after: avoid; }\n\n/* Numeración opcional. En el Word cada número lleva además su título */\n.impreso--numerado [data-n]::before { content: attr(data-n); display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 700; color: var(--i-tinta2, #555); } .impreso--numerado figcaption[data-n]::before { content: attr(data-n) ". "; display: inline; font-size: inherit; color: inherit; }\n.membrete__franja { width: 64px; height: 6px; margin-bottom: 20px; } .impreso__portada .membrete__nombre { margin: 0 0 20px; font-size: 17px; font-weight: 700; color: #161926; }\n';
 
   // src/modulos/medicion/impreso.jsx
   var import_jsx_runtime28 = __toESM(require_jsx_runtime(), 1);
@@ -32001,7 +32121,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
     const t = m.textos, porGrupo = cambioPorGrupo(m), recs = tablaDeRecomendaciones(m.recomendaciones), L3 = m.indicadores, porcentajes = barrasDe(m), barras = porcentajes && piezasDeBarras(porcentajes), definiciones = filasDeDefinicion(m), propia2 = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {};
     return /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("article", { className: `impreso${m.numerar ? " impreso--numerado" : ""}`, style: { ...tonos(m.aspecto), ...propia2 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("header", { className: "impreso__portada", children: [
-        m.aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("img", { src: urlDeLogo(m.aspecto), alt: "Logo de la organización" }),
+        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Membrete, { aspecto: m.aspecto }),
         /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("p", { className: "impreso__tipo", children: m.tipo }),
         /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("h2", { children: m.estudio }),
         enPortada(m).map((x2) => /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("p", { children: x2 }, x2)),
@@ -32531,7 +32651,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
     } catch {
     }
   }
-  var conFormato = (i2) => Boolean(i2?.aspecto?.color || i2?.aspecto?.logo || i2?.aspecto?.letra || i2?.fuera?.length);
+  var conFormato = (i2) => tieneIdentidad(i2?.aspecto) || Boolean(i2?.fuera?.length);
   function formatosUsados({ estudio, informeFicha }, propio, almacen) {
     const l = [...estudio ? [[estudio.nombre, estudio.informe]] : [], ["Evaluación con ficha", informeFicha]];
     try {
@@ -32542,7 +32662,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
       }
     } catch {
     }
-    const de2 = (i2) => ({ aspecto: { ...i2?.aspecto?.color && { color: i2.aspecto.color }, ...i2?.aspecto?.logo && { logo: i2.aspecto.logo }, ...i2?.aspecto?.letra && { letra: i2.aspecto.letra } }, fuera: i2?.fuera ?? [] }), vistos = /* @__PURE__ */ new Set([JSON.stringify(de2(propio))]);
+    const de2 = (i2) => ({ aspecto: identidadDe(i2?.aspecto), fuera: i2?.fuera ?? [] }), vistos = /* @__PURE__ */ new Set([JSON.stringify(de2(propio))]);
     return l.filter(([, i2]) => conFormato(i2)).map(([nombre, i2]) => ({ nombre, ...de2(i2) })).filter(({ nombre: _, ...x2 }) => {
       const k = JSON.stringify(x2);
       return !vistos.has(k) && vistos.add(k);
@@ -32561,8 +32681,9 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
       const w = img.naturalWidth || MAXIMO, h = img.naturalHeight || MAXIMO, k = Math.min(1, MAXIMO / Math.max(w, h)), c = document.createElement("canvas");
       c.width = Math.max(1, Math.round(w * k));
       c.height = Math.max(1, Math.round(h * k));
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      return { datos: c.toDataURL("image/png").split(",")[1], ancho: c.width, alto: c.height };
+      const x2 = c.getContext("2d");
+      x2.drawImage(img, 0, 0, c.width, c.height);
+      return { datos: c.toDataURL("image/png").split(",")[1], ancho: c.width, alto: c.height, colores: coloresDeImagen(x2.getImageData(0, 0, c.width, c.height).data) };
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -32571,7 +32692,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
     const { trabajo } = useEstado(), propio = deFicha ? trabajo.informeFicha : trabajo.estudio.informe, l = (0, import_react30.useMemo)(() => formatosUsados(trabajo, propio), [trabajo.estudio, trabajo.informeFicha, deFicha]);
     const [previo2, recordar2] = (0, import_react30.useState)(null), actual = { aspecto: propio?.aspecto, fuera: propio?.fuera }, poner5 = ({ aspecto, fuera: fuera2 }) => deFicha ? cambiar((t) => ({ informeFicha: { ...t.informeFicha, aspecto } })) : cambiarEstudio((x2) => ({ informe: { ...x2.informe, aspecto, fuera: fuera2 } }));
     return /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment, { children: [
-      l.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Campo, { rotulo: "Usar el formato de otro informe", nota: deFicha ? "Copia el color, el logo y la letra." : "Copia el color, el logo, la letra y las partes incluidas. Los textos no cambian.", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("select", { value: "", onChange: (x2) => {
+      l.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Campo, { rotulo: "Usar el formato de otro informe", nota: deFicha ? "Copia la identidad." : "Copia la identidad y las partes incluidas. Los textos no cambian.", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("select", { value: "", onChange: (x2) => {
         recordar2(previo2 ?? actual);
         poner5(l[x2.target.value]);
       }, children: [
@@ -32584,8 +32705,25 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
       }, children: "Volver al formato anterior" }) })
     ] });
   }
-  function Aspecto({ aspecto, conLogo, alCambiar: cambiar3, deFicha = false }) {
-    const entrada = (0, import_react30.useRef)(null), [error, ponerError] = (0, import_react30.useState)(""), propio = esColor(aspecto.color), ajustado = propio && `#${colorLegible(aspecto.color)}`.toLowerCase() !== aspecto.color.toLowerCase();
+  var SEGURO = /^#?[0-9a-f]{6}$/i;
+  function ColorDeMarca({ rotulo: rotulo2, uso, valor: valor2, inicial, ajuste, alCambiar }) {
+    const [escrito2, escribir3] = (0, import_react30.useState)(null), visto = escrito2 ?? valor2 ?? "", mal = escrito2 !== null && escrito2.trim() !== "" && !SEGURO.test(escrito2.trim());
+    const poner5 = (t) => {
+      const x2 = t.trim();
+      escribir3(SEGURO.test(x2) || !x2 ? null : t);
+      if (SEGURO.test(x2)) alCambiar(`#${x2.replace("#", "").toLowerCase()}`);
+      else if (!x2) alCambiar(void 0);
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Campo, { rotulo: rotulo2, error: mal ? "Un código de color tiene seis cifras o letras de la A a la F, como #0A7D4F." : void 0, nota: [uso, ajuste].filter(Boolean).join(". "), children: /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("span", { className: "paleta__color", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("input", { type: "color", "aria-label": `Muestra de ${rotulo2.toLowerCase()}`, value: valor2 ?? inicial, onChange: (x2) => {
+        escribir3(null);
+        alCambiar(x2.target.value);
+      } }),
+      /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("input", { type: "text", "aria-label": `Código de ${rotulo2.toLowerCase()}`, value: visto, placeholder: valor2 ? "" : "Sin elegir", spellCheck: false, onChange: (x2) => poner5(x2.target.value) })
+    ] }) });
+  }
+  function Aspecto({ aspecto: a, conLogo, alCambiar: cambiar3, deFicha = false }) {
+    const entrada = (0, import_react30.useRef)(null), guardada = (0, import_react30.useRef)(null), [error, ponerError] = (0, import_react30.useState)(""), [otraLetra, pedirLetra] = (0, import_react30.useState)(!LETRAS2.includes(letraDe(a))), principal = esColor(a.color) ? colorLegible(a.color) : COLOR.marca;
     const elegir = async (f) => {
       ponerError("");
       try {
@@ -32594,23 +32732,60 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
         ponerError(`${f.name}: no se pudo leer como imagen.`);
       }
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(Plegable, { clase: "informes__aspecto", titulo: conLogo ? "Color, logo y letra" : "Color", estado: propio || conLogo && (aspecto.logo || letraDe(aspecto) !== LETRAS2[0]) ? "De la organización" : "De Compás", children: [
-      deFicha && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "apagado", children: "También van en el reporte de cada persona." }),
-      /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Campo, { rotulo: "Color principal", nota: ajustado ? "Se usa un tono más oscuro, para que se lea el texto blanco." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("input", { type: "color", value: propio ? aspecto.color : `#${COLOR.marca.toLowerCase()}`, onChange: (x2) => cambiar3({ color: x2.target.value }) }) }),
-      conLogo && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Campo, { rotulo: "Letra", nota: deFicha ? "En los archivos de Word y PowerPoint." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("select", { value: letraDe(aspecto), onChange: (x2) => cambiar3({ letra: x2.target.value === LETRAS2[0] ? void 0 : x2.target.value }), children: LETRAS2.map((l) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("option", { children: l }, l)) }) }),
+    const abrir2 = async (f) => {
+      ponerError("");
+      try {
+        const x2 = leerIdentidad(await f.text());
+        cambiar3({ ...Object.fromEntries(Object.keys(a).map((k) => [k, void 0])), ...x2 });
+        pedirLetra(!LETRAS2.includes(letraDe(x2)));
+      } catch (x2) {
+        ponerError(`${f.name}: ${x2.message.toLowerCase()}.`);
+      }
+    };
+    const cambia = (de2, h) => esColor(de2) && `#${h}`.toLowerCase() !== de2.toLowerCase();
+    const ajustes = { color: cambia(a.color, principal) && "Se usa un tono más oscuro, para que se lea el texto blanco", color2: esColor(a.color2) && cambia(a.color2, secundarioLegible(a.color2, principal)) && "Se ajusta el tono, para que se vea sobre blanco y no se confunda con el principal" };
+    const del = a.logo?.colores ?? [], propia2 = tieneIdentidad(conLogo ? a : { color: a.color, color2: a.color2 });
+    return /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(Plegable, { clase: "informes__aspecto", titulo: conLogo ? "Identidad de la institución" : "Colores", estado: propia2 ? "Propia" : "De Compás", children: [
+      deFicha && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "apagado", children: "También va en el reporte de cada persona." }),
+      conLogo && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Campo, { rotulo: "Nombre de la institución", nota: a.logo ? "Con logo, el nombre no se repite en la portada." : "Va en la portada.", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("input", { type: "text", value: a.nombre ?? "", onChange: (x2) => cambiar3({ nombre: x2.target.value || void 0 }) }) }),
       conLogo && /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("div", { className: "logo-informe", children: [
-        aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("img", { src: urlDeLogo(aspecto), alt: "Logo de la organización" }),
+        a.logo && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("img", { src: urlDeLogo(a), alt: textoDelLogo(a) }),
         /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("input", { ref: entrada, type: "file", accept: "image/*", hidden: true, "aria-label": "Archivo del logo", onChange: (x2) => {
           if (x2.target.files[0]) elegir(x2.target.files[0]);
           x2.target.value = "";
         } })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("div", { className: "botones", children: [
-        conLogo && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { icono: ImagePlus, onClick: () => entrada.current.click(), children: aspecto.logo ? "Cambiar logo" : "Elegir logo" }),
-        conLogo && aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { onClick: () => cambiar3({ logo: void 0 }), children: "Quitar logo" }),
-        propio && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { onClick: () => cambiar3({ color: void 0 }), children: "Usar color de Compás" })
+      conLogo && /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("div", { className: "botones", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { icono: ImagePlus, onClick: () => entrada.current.click(), children: a.logo ? "Cambiar logo" : "Elegir logo" }),
+        a.logo && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { onClick: () => cambiar3({ logo: void 0 }), children: "Quitar logo" })
       ] }),
+      conLogo && del.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "campo__rotulo", children: "Colores del logo" }),
+        /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("ul", { className: "colores-logo", children: [
+          del.map((c) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("li", { style: { background: c }, title: c, "aria-label": c }, c)),
+          /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("li", { className: "colores-logo__usar", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { icono: Palette, onClick: () => cambiar3(paletaDesde(del)), children: "Usar en la paleta" }) })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { className: "paleta", children: PALETA.filter(([id]) => conLogo || id !== "color3").map(([id, rotulo2, uso]) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(ColorDeMarca, { rotulo: rotulo2, uso, valor: esColor(a[id]) ? a[id] : void 0, inicial: { color: `#${COLOR.marca.toLowerCase()}`, color2: `#${COLOR.base.toLowerCase()}`, color3: "#ffffff" }[id], ajuste: ajustes[id], alCambiar: (x2) => cambiar3({ [id]: x2 }) }, id)) }),
+      PALETA.some(([id]) => esColor(a[id])) && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { onClick: () => cambiar3({ color: void 0, color2: void 0, color3: void 0 }), children: "Usar colores de Compás" }) }),
+      conLogo && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Campo, { rotulo: "Letra", nota: deFicha ? "En los archivos de Word y PowerPoint." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("select", { value: otraLetra ? "" : letraDe(a), onChange: (x2) => {
+        const l = x2.target.value;
+        pedirLetra(!l);
+        cambiar3({ letra: !l || l === LETRAS2[0] ? void 0 : l });
+      }, children: [
+        LETRAS2.map((l) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("option", { children: l }, l)),
+        /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("option", { value: "", children: "Otra" })
+      ] }) }),
+      conLogo && otraLetra && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Campo, { rotulo: "Nombre de la letra", error: a.letra && !esLetra(a.letra) ? "Usa solo letras, números, espacios y guiones." : void 0, nota: "Quien no la tenga instalada verá una parecida.", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("input", { type: "text", value: a.letra ?? "", onChange: (x2) => cambiar3({ letra: x2.target.value || void 0 }) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(OtroFormato, { deFicha }),
+      conLogo && /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("div", { className: "botones", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { icono: FolderOpen, onClick: () => guardada.current.click(), children: "Abrir identidad" }),
+        propia2 && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { icono: Download, onClick: () => bajar(`identidad-${idDesde(a.nombre || "institucion")}.json`, escribirIdentidad(a), "application/json"), children: "Guardar identidad" }),
+        /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("input", { ref: guardada, type: "file", accept: ".json", hidden: true, "aria-label": "Archivo de identidad", onChange: (x2) => {
+          if (x2.target.files[0]) abrir2(x2.target.files[0]);
+          x2.target.value = "";
+        } })
+      ] }),
       error && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error })
     ] });
   }
@@ -32626,7 +32801,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
     const propia2 = F.aspecto.color ? { "--i-marca": `#${colorLegible(F.aspecto.color)}` } : {}, fin = F.dos ? `, ${F.mediciones.at(-1).toLowerCase()}` : "";
     return /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("article", { className: "impreso", style: { ...tonos(F.aspecto), ...propia2 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("header", { className: "impreso__portada", children: [
-        F.aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("img", { src: urlDeLogo(F.aspecto), alt: "Logo de la organización" }),
+        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Membrete, { aspecto: F.aspecto }),
         /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("p", { className: "impreso__tipo", children: F.tipo }),
         /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("h2", { children: F.estudio }),
         /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("p", { children: [F.autor, fecha(hoy), F.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ") })
@@ -32838,7 +33013,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
     const propia2 = P2.aspecto.color ? { "--i-marca": `#${colorLegible(P2.aspecto.color)}` } : {};
     return /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("article", { className: "impreso", style: { ...tonos(P2.aspecto), ...propia2 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("header", { className: "impreso__portada", children: [
-        P2.aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("img", { src: urlDeLogo(P2.aspecto), alt: "Logo de la organización" }),
+        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Membrete, { aspecto: P2.aspecto }),
         /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: "impreso__tipo", children: P2.tipo }),
         /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("h2", { children: P2.estudio }),
         /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { children: [P2.autor, fecha(hoy), P2.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ") })
@@ -33173,7 +33348,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     const t = tablasDelPlan(P2), propia2 = P2.aspecto.color ? { "--i-marca": `#${colorLegible(P2.aspecto.color)}` } : {};
     return /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("article", { className: "impreso", style: { ...tonos(P2.aspecto), ...propia2 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("header", { className: "impreso__portada", children: [
-        P2.aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("img", { src: urlDeLogo(P2.aspecto), alt: "Logo de la organización" }),
+        /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(Membrete, { aspecto: P2.aspecto }),
         /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("p", { className: "impreso__tipo", children: P2.tipo }),
         /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("h2", { children: P2.estudio }),
         /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("p", { children: [P2.autor, fecha(hoy), P2.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ") })
@@ -43276,7 +43451,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
     const X2 = m.cambio && piezasDelCambio(m.cambio), plan = piezasDelPlan(m), T2 = tablasDelConsolidado(m), propia2 = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {}, b = m.bajos.length ? barrasDeCriterios(m) : null, [primera, ...resto] = cifrasDelConsolidado(m);
     return /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("article", { className: "impreso", style: { ...tonos(m.aspecto), ...propia2 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("header", { className: "impreso__portada", children: [
-        m.aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("img", { src: urlDeLogo(m.aspecto), alt: "Logo de la organización" }),
+        /* @__PURE__ */ (0, import_jsx_runtime76.jsx)(Membrete, { aspecto: m.aspecto }),
         /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("p", { className: "impreso__tipo", children: m.tipo }),
         /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("h2", { children: m.estudio }),
         /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("p", { children: [

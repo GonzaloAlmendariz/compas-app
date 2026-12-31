@@ -7,7 +7,7 @@ import { escribirXlsx } from "./xlsx.js";
 export const CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = "http://schemas.openxmlformats.org", REL = `${NS}/officeDocument/2006/relationships`;
 export const esc = (s) => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // Mismos valores que tokens.css. Los archivos no pueden leer variables de CSS
-export const COLOR = { marca: "4347B0", marca2: "5B61E7", marca3: "ADB9FE", fuerte: "353991", fondoMarca: "E7EBFB", sobreMarca: "DFE3FB", base: "8A90A8", no: "D3D6E2", tinta: "161926", tinta2: "46495B", tinta3: "5D6074", linea: "DFE1EB", suave: "F2F2F6" };
+export const COLOR = { marca: "4347B0", marca2: "5B61E7", marca3: "ADB9FE", fuerte: "353991", fondoMarca: "E7EBFB", sobreMarca: "DFE3FB", base: "8A90A8", no: "D3D6E2", acento: "4347B1", tinta: "161926", tinta2: "46495B", tinta3: "5D6074", linea: "DFE1EB", suave: "F2F2F6" };
 export const LETRA = "Arial"; // está en Windows y en Mac: el archivo se ve igual en ambos
 
 /** @param partes { ruta: texto o bytes } @param tipos { "/ruta": tipo de contenido } */

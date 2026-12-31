@@ -9,7 +9,7 @@ import { redondear } from "../dominio/util.js";
 import { NOTA_RANGOS, TITULO_CAMBIO, TITULO_RANGOS, cambioPorGrupo, rangosPorCompletar, barrasDe, cifrasDePregunta, criterioDe, enPartes, tituloDePregunta, filasDeGrupos, filasDeMismos, filasDeSeguimiento, notaDeOmitidas, textoGrupos, tituloDeMismos } from "./docx.js";
 import { notaDeRedondeo } from "../dominio/medicion/notas-de-informe.js";
 import { fuenteDeImagen, tituloDeImagen } from "../dominio/medicion/imagenes.js";
-import { bytesDeImagen, logoEn, temaCompleto } from "./aspecto.js";
+import { bytesDeImagen, esColor, logoEn, nombreEnPortada, temaCompleto, textoDelLogo } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, graficoBarras, graficoDeLamina, graficoEvolucion, graficoPregunta, imagen, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
 export const AN = 1280, AL = 720;
@@ -38,7 +38,7 @@ function lamina() {
       let crece = Math.max(1, Math.min(1.25, (tope - altoCabeza) / (alto * n))); while (crece > 0.6 && suma(altos(crece)) > tope) crece = Math.max(0.6, crece - 0.05);
       const l = altos(crece); piezas.push({ clase: "tabla", x, y, w: suma(anchos), h: suma(l), anchos, filas, altos: l, fondo, fuerte, crece, ...(llana && { llana }) });
     },
-    logo: (x, y, w, h) => piezas.push({ clase: "logo", x, y, w, h }),
+    logo: (x, y, w, h, descripcion) => piezas.push({ clase: "logo", x, y, w, h, descripcion }),
     /** n: número de la imagen en el informe */
     foto: (x, y, w, h, imagen, n) => piezas.push({ clase: "foto", x, y, w, h, imagen, n }),
     trazo: (x, y, w, color, disc) => piezas.push({ clase: "trazo", x, y, w, h: 0, color, disc }),
@@ -60,7 +60,7 @@ const xml = {
   texto: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${f.titulo ? "Título" : "Texto"} ${id}"/><p:cNvSpPr${f.titulo ? "" : ' txBox="1"'}/><p:nvPr>${f.titulo ? '<p:ph type="title"/>' : ""}</p:nvPr></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${f.ancla}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${f.parrafos.map((q) => `<a:p><a:pPr algn="${f.lado}"${f.vinetas ? ' marL="228600" indent="-228600"' : ""}><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="${f.tras * 75}"/></a:spcAft>${f.vinetas ? '<a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>' : "<a:buNone/>"}</a:pPr>${q.map((t) => run(...t)).join("")}</a:p>`).join("")}</p:txBody></p:sp>`,
   grafico: (f, id, n) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Gráfico ${id}" descr="${esc(f.texto)}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm>${marcoGrafico(`rIdG${n}`)}</p:graphicFrame>`,
   tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}" descr="${esc(`Tabla de ${f.filas.length - 1} ${f.filas.length === 2 ? "fila" : "filas"}. Columnas: ${f.filas[0].map((x) => String(x).replace(/\s+/g, " ").trim()).filter(Boolean).join(", ")}.`)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i) => `<a:tr h="${Math.round(f.altos[i] * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, letraDeTabla(f, i, k), i && !k ? C.tinta : f.fondo?.(i, j) ? C.tinta2 : C.tinta3, i > 0 && !k && negrita(f, i, j))}</a:p>`).join("")}</a:txBody><a:tcPr marL="${f.fondo && j ? 114300 : 0}" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia(C.linea)}</a:lnB>${f.fondo?.(i, j) ? limpia(f.fondo(i, j)) : "<a:noFill/>"}</a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
-  logo: (f, id) => cuadro(f, id, "Logo", "Logo de la organización", "rIdLogo"),
+  logo: (f, id) => cuadro(f, id, "Logo", f.descripcion ?? "Logo de la organización", "rIdLogo"),
   foto: (f, id) => cuadro(f, id, `Imagen ${f.n}`, f.imagen.titulo || `Imagen ${f.n}`, `rIdF${f.n}`),
   trazo: (f, id) => `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="Línea ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="19050">${limpia(f.color)}${f.disc ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr></p:cxnSp>`,
 };
@@ -80,11 +80,14 @@ export function repartir(texto, porLinea = 100, lineas = 19) {
 export function mazo(M, hoy) {
   const laminas = [], nueva = () => { const l = lamina(); laminas.push(l); return l; }, inventados = `${M.preliminar ? ". Versión preliminar" : ""}${M.ejemplo ? ". Datos inventados" : ""}`;
   const pie = (l, x, t) => { l.texto(x, 676, AN - 56 - 60 - x, 20, [[[t, 14, C.tinta3]]]); l.texto(AN - 116, 676, 60, 20, [[[String(laminas.length), 14, C.tinta3]]], { lado: "r" }); };
-  const titulo = (l, t) => l.texto(64, 48, AN - 128, 56, [[[t, t.length > 60 ? 26 : 34, C.tinta, 1]]], { titulo: 1, ancla: "ctr" });
+  const conAcento = esColor(M.aspecto?.color3), chico = logoEn(M.aspecto, 150, 44), ancho = AN - 128 - (chico ? chico.ancho + 32 : 0);
+  /** Título de una lámina blanca, con la franja y el logo de la institución si los hay */
+  const titulo = (l, t) => { if (conAcento) l.caja(64, 34, 48, 6, C.acento); l.texto(64, 48, ancho, 56, [[[t, t.length > ancho / 19.2 ? 26 : 34, C.tinta, 1]]], { titulo: 1, ancla: "ctr" }); if (chico) l.logo(AN - 64 - chico.ancho, 76 - chico.alto / 2, chico.ancho, chico.alto, textoDelLogo(M.aspecto)); };
 
   /** lineas: textos bajo el tipo de informe */
   const portada = (lineas) => { const t = nueva(); t.caja(0, 0, AN, AL, C.marca);
-  const l = logoEn(M.aspecto, 250, 84); if (l) { t.caja(96, 64, l.ancho + 40, l.alto + 32, "FFFFFF"); t.logo(116, 80, l.ancho, l.alto); } // sobre blanco: el logo puede tener cualquier color
+  const l = logoEn(M.aspecto, 250, 84); if (l) { t.caja(96, 64, l.ancho + 40, l.alto + 32, "FFFFFF"); t.logo(116, 80, l.ancho, l.alto, textoDelLogo(M.aspecto)); } // sobre blanco: el logo puede tener cualquier color
+  if (nombreEnPortada(M.aspecto)) t.texto(96, 72, 1088, 40, [[[nombreEnPortada(M.aspecto), 26, "FFFFFF", 1]]]); if (conAcento) t.caja(0, AL - 16, AN, 16, C.acento);
   t.texto(96, 200, 1088, 170, [[[M.estudio, M.estudio.length > 60 ? 42 : 60, "FFFFFF", 1]]], { titulo: 1, ancla: "b" });
   t.texto(96, 396, 1088, 200, [[[M.tipo, 26, "FFFFFF"]], ...lineas.map((x) => [[x, 22, C.sobreMarca]])], { tras: 8 }); const dia = [fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), van = M.creditos?.length > 1 ? [M.autor, dia] : [[M.autor, dia].filter(Boolean).join(". ")]; t.texto(96, van.length > 1 ? 612 : 620, 1088, van.length > 1 ? 80 : 28, van.map((x) => [[x, 18, C.sobreMarca]])); };
   const listas = (nombre, grupos, vinetas) => grupos.forEach((g, i) => { const l = nueva(), pocas = grupos.length === 1 && repartir(g.join("\n"), 76, 11).length === 1; titulo(l, grupos.length > 1 ? `${nombre}, ${i + 1} de ${grupos.length}` : nombre); l.texto(64, 136, AN - 128, 520, g.map((x) => [[x, pocas ? 28 : 22, C.tinta]]), { tras: pocas ? 20 : 12, vinetas }); pie(l, 64, M.estudio); });
@@ -151,7 +154,7 @@ function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
   const u = m.ultima, a = m.primera, nombres = m.dos ? [a.nombre, u.nombre] : [a.nombre], base = (v) => m.base(v, v.conDato === 1 ? m.uno : m.varios), meta = `Meta ${m.metaTexto}`;
   const baseTexto = `Base: ${m.dos ? `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios} en ${enOracion(a.id)} y ${u.conDato} en ${enOracion(u.id)}` : `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios}`}${inventados}`;
   const panel = (l) => {
-    l.caja(0, 0, 384, AL, C.marca); const largo = m.indicador.length;
+    l.caja(0, 0, 384, AL, C.marca); if (esColor(M.aspecto.color3)) l.caja(0, AL - 16, 384, 16, C.acento); const largo = m.indicador.length;
     l.texto(48, 48, 292, 220, [[[m.indicador, largo > 90 ? 22 : largo > 50 ? 27 : 34, "FFFFFF", 1]]], { titulo: 1 });
     l.notas(...notasDe(m)); const n = redondear(u.cifra, 1).toFixed(1);
     l.texto(48, 300, 292, 180, [[[u.nombre, 19, C.sobreMarca]], [[n, n.length > 5 ? 58 : 84, "FFFFFF", 1], ...(m.pct ? [[" %", 42, "FFFFFF", 1]] : [])], ...(m.clase === "promedio" && m.unidad ? [[[m.unidad, 19, C.sobreMarca]]] : []), [[base(u), 19, C.sobreMarca]]]);

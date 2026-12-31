@@ -6,7 +6,7 @@ import { cifrasDe } from "../dominio/citas.js";
 import { CampoConCifras } from "../ui/campo-cifras.jsx";
 import { memo, useDeferredValue, useMemo, useRef } from "react";
 import { comprimir } from "../datos/comprimir.js";
-import { colorLegible, urlDeLogo } from "../datos/aspecto.js";
+import { colorLegible } from "../datos/aspecto.js";
 import { barrasDeCriterios, barrasDeSecciones, barrasDelConsolidado, cifrasDelConsolidado, escribirConsolidado, NOTAS, piezasDelCambio, piezasDelPlan, tablasDelConsolidado, porTipo, porRegion, columnaTipo } from "../datos/consolidado-docx.js";
 import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../datos/consolidado-pptx.js";
 import { escribirLecturaFicha } from "../datos/lectura-ficha-html.js";
@@ -25,7 +25,7 @@ import { bajar } from "./descargas.jsx";
 import { Aspecto } from "./medicion/aspecto.jsx";
 import { ManualDeFicha } from "./medicion/manual.jsx";
 import { Marco, Indice, Figura, Lista, paginaDe, Tabla, Texto } from "./medicion/impreso.jsx";
-import { Laminas, tonos } from "./medicion/vista-informe.jsx";
+import { Laminas, tonos, Membrete } from "./medicion/vista-informe.jsx";
 import { FiltroPeriodo, usePeriodo } from "./periodo.jsx";
 import { filtrarLista } from "./resultados.jsx";
 import { nombresDe } from "../dominio/ficha.js";
@@ -51,7 +51,7 @@ const Hoja = memo(function Hoja({ m, hoy }) {
   const X = m.cambio && piezasDelCambio(m.cambio), plan = piezasDelPlan(m), T = tablasDelConsolidado(m), propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {}, b = m.bajos.length ? barrasDeCriterios(m) : null, [primera, ...resto] = cifrasDelConsolidado(m);
   return (
     <article className="impreso" style={{ ...tonos(m.aspecto), ...propia }}>
-      <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2><p>Ficha, versión {m.version}{m.periodo && `. Periodo: ${m.periodo}`}{m.filtros && `. ${m.filtros}`}</p>{m.creditos.map((x) => <p key={x}>{x}</p>)}<p>{fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p></header><Indice />
+      <header className="impreso__portada"><Membrete aspecto={m.aspecto} /><p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2><p>Ficha, versión {m.version}{m.periodo && `. Periodo: ${m.periodo}`}{m.filtros && `. ${m.filtros}`}</p>{m.creditos.map((x) => <p key={x}>{x}</p>)}<p>{fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p></header><Indice />
       <section><h3>Resumen ejecutivo</h3><div className="impreso__cifras">{[primera, ...resto].map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota}</span></p>)}</div><p>{m.oraciones.join(" ")}</p><Texto t={m.textos.resumen} nombre="resumen ejecutivo" /></section>
       {m.tipos.length > 1 && <section><h3>{porTipo(m)}</h3><Cruce T={T} columna={columnaTipo(m)} filas={m.tipos} /></section>}
       <section className="pagina"><h3>{porRegion(m)}</h3><Cruce T={T} columna={m.nombres.region} filas={m.regiones} /></section>
