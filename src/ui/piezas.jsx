@@ -59,7 +59,7 @@ export function Regla({ evaluacion, niveles, grande }) {
   const marcas = niveles.filter((n) => n.desde > 0);
   const texto = evaluacion.minimo === null ? "Sin puntaje" : evaluacion.puntaje === null ? `Entre ${decimal(evaluacion.minimo)} y ${decimal(evaluacion.maximo)}` : `${decimal(evaluacion.puntaje)} de 100`;
   return (
-    <div className={cx("regla", grande && "regla--grande")} role="img" aria-label={`${texto}. Mínimos: ${marcas.map((m) => `${m.nombre}, ${corto(m.desde)}`).join("; ")}`}>
+    <div className={cx("regla-puntaje", grande && "regla--grande")} role="img" aria-label={`${texto}. Mínimos: ${marcas.map((m) => `${m.nombre}, ${corto(m.desde)}`).join("; ")}`}>
       <div className="regla__pista">
         {segmentos.map((s) => <i key={s.id} className={`regla__tramo parte-${Math.min(s.parte, 2)}`} style={{ width: `${s.ancho}%` }} title={grande ? s.titulo : undefined} />)}
         {abierto > 0 && <i className="regla__abierto" style={{ width: `${abierto}%` }} title={grande ? `Sin responder: ${decimal(abierto)}` : undefined} />}

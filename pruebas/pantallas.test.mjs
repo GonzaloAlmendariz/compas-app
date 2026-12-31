@@ -109,7 +109,7 @@ test("cargar una exportación: vista previa, carga y archivo que no sirve", asyn
   await a.archivo("Archivo exportado de Kobo", "otro.csv", Buffer.from("x;y\n1;2"));
   assert.match(a.texto("[role=alert]"), /Ninguna columna.*no cambiaron/);
   await a.archivo("Archivo exportado de Kobo", "nueva.xlsx", leer("exportacion-ejemplo-actualizada.xlsx"));
-  assert.match(a.texto(".cambios"), /4 nuevos3 con datos distintos47 iguales41 dejan de estar/);
+  assert.match(a.texto(".cambios-registros"), /4 nuevos3 con datos distintos47 iguales41 dejan de estar/);
   assert.equal(a.trabajo()?.registros?.length ?? 91, 91); // todavía no se cargó
   await a.pulsar(/^Cargar 54/);
   assert.equal(a.trabajo().registros.length, 54); assert.match(a.texto(".conteo"), /^52/);

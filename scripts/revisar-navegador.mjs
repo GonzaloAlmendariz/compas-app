@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
 const TODAS = [
   "",
+  "#inicio",
   "#indicador-cierre",
   "#indicador-cierre >> .indicadores li:last-child button",
   "#indicador-comparacion",
@@ -64,18 +65,19 @@ const TODAS = [
   "#resultados >> text=Descargar resultados",
   "#resultados >> tbody .fila__nombre",
   "#resultados >> text=Fermín Queñua Capulí >> .historia summary",
+  "#resultados >> text=Fermín Queñua Capulí >> text=Añadir mejora",
   "#revision",
   "#regiones",
   "#ficha",
   "#archivo",
   "#fuentes >> archivos código;tratamiento;litros;integrantes;región/H-801;Hervida;40;4;Ribera|código;tratamiento/H-802;No|a;b/1;2",
-  "#entregas >> text=Crear estudio >> .inicio-mapa li:nth-child(2) button >> tecla Escape >> nav a:has-text(\"Fuentes\") >> button:has-text(\"Transcri\") >> text=Empezar >> .transcribir__fila select => Otra fuente",
-  "#entregas >> text=Crear estudio >> .inicio-mapa li:nth-child(2) button >> tecla Escape >> text=Formulario >> .telefono label:has-text(\"Otra fuente\")",
+  "#inicio >> text=Crear estudio >> .inicio-mapa li:nth-child(2) button >> tecla Escape >> nav a:has-text(\"Fuentes\") >> button:has-text(\"Transcri\") >> text=Empezar >> .transcribir__fila select => Otra fuente",
+  "#inicio >> text=Crear estudio >> .inicio-mapa li:nth-child(2) button >> tecla Escape >> text=Formulario >> .telefono label:has-text(\"Otra fuente\")",
   "#estandar >> text=Formulario >> .reactivo__texto:has-text(\"cuántos litros\") >> .reactivo__texto:has-text(\"Dónde guardan\") >> label:has-text(\"Lista según\") select => h_region >> text=Editar como lista",
-  "#entregas >> text=Crear desde una hoja",
-  "#entregas >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
-  "#entregas >> text=Crear estudio",
-  "#entregas >> text=Crear estudio >> .nodo .ranura",
+  "#inicio >> text=Crear desde una hoja",
+  "#inicio >> text=Crear desde una hoja >> archivo Código;Tiene agua;Alumnos/E-1;Sí;20/E-2;No;31/E-3;Sí;42 >> .previa input[placeholder=escuelas], .previa input[placeholder=hogares] => escuelas",
+  "#inicio >> text=Crear estudio",
+  "#inicio >> text=Crear estudio >> .nodo .ranura",
   "#entregas",
 ];
 const servidor = createServer((_, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(readFileSync(new URL("../publicado/app.html", import.meta.url))); }).listen(0, "127.0.0.1");
@@ -111,6 +113,8 @@ function medir() {
   const dedo = matchMedia("(pointer: coarse)").matches;
   const sobra = document.documentElement.scrollWidth - document.documentElement.clientWidth, titulos = todos.filter((e) => e.tagName === "H1").length;
   if (sobra > 1) falla("Desborde horizontal", null, `${sobra} px`);
+  const m = document.querySelector("main"), corre = m ? m.scrollWidth - m.clientWidth : 0; // la página puede desplazarse dentro de main
+  if (corre > 1) falla("Desborde horizontal", null, `${corre} px dentro de main`);
   if (titulos !== 1 && raiz === document.body) falla("Un solo H1", null, `hay ${titulos}`);
   for (const e of document.querySelectorAll("dialog[open], [aria-modal=true], :popover-open")) {
     const r = e.getBoundingClientRect(), fuera = Math.round(Math.max(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight));
