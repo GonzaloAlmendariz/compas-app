@@ -1,6 +1,6 @@
 // Propone a qué variable corresponde cada columna de un archivo y arma la fuente. Primero por nombre, después por contenido.
 import { leer } from "../dominio/medicion/ordenar.js";
-import { identificacion, nombreVariable, preguntasDe, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
+import { identificacion, nombreVariable, paraCargar, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
 import { aporta, completos } from "../dominio/medicion/evaluar.js";
 import { clave, idDesde, limpio } from "../dominio/util.js";
 
@@ -15,7 +15,7 @@ const NUMERO_DE_FILA = /^(n|nº|n°|no|nro|num|numero|item|fila|orden|#)\.?$/;
 
 /** @returns { [variable]: { columna: índice, por: "nombre" | "contenido" } } */
 export function emparejar(e, hoja) {
-  const cab = hoja.filas[0].map(limpio), k = cab.map(clave), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set(), preguntas = preguntasDe(e);
+  const cab = hoja.filas[0].map(limpio), k = cab.map(clave), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set(), preguntas = paraCargar(e);
   const tomar = (v, columna, por) => { out[v.id] = { columna, por }; usadas.add(columna); };
   for (const v of preguntas) {
     const nombres = [clave(v.id), clave(v.pregunta), clave(v.nombre)].filter(Boolean);
@@ -41,6 +41,9 @@ export function emparejar(e, hoja) {
   }
   return out;
 }
+
+/** "cierre_escuelas-v2.xlsx" → "Cierre escuelas v2". */
+export const nombreDeArchivo = (a) => { const t = limpio(a.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 /** Guarda solo las columnas emparejadas. El resto del archivo, con otros datos personales, no entra al estudio. */
 export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte }) {

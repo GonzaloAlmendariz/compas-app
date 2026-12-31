@@ -28,6 +28,6 @@ test("desde una hoja: junta solo las escrituras que difieren en mayúsculas, til
 test("desde una hoja: del archivo a la primera cifra", async () => {
   const a = await abrirApp({ hash: "#entregas" }); await a.pulsar("Crear desde una hoja"); assert.match(a.texto("main"), /Estándar desde una hoja/);
   await a.archivo("Hoja para el estándar", "escuelas.csv", new TextEncoder().encode(HOJA.filas.map((f) => f.map((x) => `"${x}"`).join(",")).join("\n")));
-  await a.pulsar("Crear 6 variables y cargar 8 registros"); const e = a.trabajo().estudio; assert.equal(e.fuentes[0].filas.length, 8); assert.equal(e.variables.length, 6); assert.ok(!JSON.stringify(e).includes("Quispe"));
+  await a.escribir("Registro, en singular", "escuela"); await a.escribir("En plural", "escuelas"); await a.pulsar("Crear 6 variables y cargar 8 registros"); const e = a.trabajo().estudio; assert.equal(e.fuentes[0].filas.length, 8); assert.equal(e.variables.length, 6); assert.ok(!JSON.stringify(e).includes("Quispe"));
   assert.match(a.texto("h1"), /Estándar/); a.w.close();
 });

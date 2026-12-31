@@ -61,6 +61,8 @@ export const enLista = (a, y = "y") => { if (a.length < 2) return a.join(""); co
 
 // ---------- Relaciones ----------
 /** Variables que un indicador nombra. */
+/** Todas las que se preguntan: primero las que usa el formulario, después las que nadie usa todavía. Una fuente guarda ambas, así un cruce nuevo no obliga a cargarla otra vez. */
+export const paraCargar = (e) => { const p = preguntasDe(e); return [...p, ...e.variables.filter((v) => v.clase !== "calculada" && !p.includes(v))]; };
 export const variablesDe = (i) => [...new Set([...(i.tipo === "porcentaje" ? i.cond.map((c) => c.v) : [i.num, i.tipo === "razon" ? i.den : null]), ...i.base.map((c) => c.v)].filter(Boolean))];
 /** Las que nombra y las que hacen falta para conocerlas: partes de un cálculo y condiciones de una pregunta. */
 export function necesarias(e, i) {
@@ -121,7 +123,7 @@ export function cuenta(e, i = elegido(e)) {
   if (!i || faltaEn(e, i)) return "";
   const cond = (c) => `${definicion(e, c.v)} ${conOpciones(variableDe(e, c.v)) ? respuesta(e, c, true) : `de ${respuesta(e, c)}`}`;
   const que = i.tipo === "porcentaje" ? `Porcentaje de ${e.varios} con ${enLista(i.cond.map(cond), i.une === "alguna" ? "o" : "y")}` : i.tipo === "promedio" ? `Promedio de ${definicion(e, i.num)}` : `Total de ${definicion(e, i.num)} entre el total de ${definicion(e, i.den)}`;
-  return `${que}, entre los ${e.varios} ${i.base.length ? `con ${enLista(i.base.map(cond))} y ` : ""}con dato`;
+  return `${que}, entre el total de ${e.varios} ${i.base.length ? `con ${enLista(i.base.map(cond))} y ` : ""}con dato`;
 }
 /** Unidad de la cifra: "%" o la de su variable. */
 export const unidadDe = (e, i = elegido(e)) => (i.tipo === "porcentaje" ? "%" : i.tipo === "promedio" ? limpio(variableDe(e, i.num)?.unidad) : `${definicion(e, i.num)} ÷ ${definicion(e, i.den)}`);
