@@ -8,17 +8,10 @@
 // estudio.distintos = [clave]   pares que una persona revisó y son casos distintos
 import { clave } from "../util.js";
 import { MEDICIONES, identificacion } from "./estandar.js";
+import { difierenEnUna } from "./opciones-parecidas.js";
 import { claveCorreccion } from "./ordenar.js";
 
 const junto = (c) => clave(c).replace(/[^\p{L}\d]+/gu, " ").replace(/\d+/g, (n) => n.replace(/^0+(?=\d)/, "")).replace(/ /g, ""), numeros = (c) => (junto(c).match(/\d+/g) ?? []).join(" ");
-/** Se pasa de uno a otro cambiando, quitando o poniendo una letra, o con dos letras vecinas al revés. */
-export function difierenEnUna(a, b) {
-  if (a === b || Math.abs(a.length - b.length) > 1) return false;
-  let i = 0; while (i < a.length && a[i] === b[i]) i++;
-  let j = 0; while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
-  const x = a.slice(i, a.length - j), y = b.slice(i, b.length - j);
-  return (x.length <= 1 && y.length <= 1) || (x.length === 2 && y.length === 2 && x[0] === y[1] && x[1] === y[0]);
-}
 export const claveDeParecidos = (codigos) => [...codigos].sort().join(" = ");
 const LARGO = 7, TOPE = 1500; // con más casos, comparar letra por letra tardaría
 

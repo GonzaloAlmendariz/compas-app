@@ -11,6 +11,7 @@
 // 9. Un resumen se calcula con lo que contestó cada integrante, si la fuente lo trae. Lo que no está en el estándar se decide sobre esa respuesta. Si falta una que hace falta, vale el resumen que trajo el archivo.
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { proponerCantidad } from "./cantidades.js";
+import { nombraVarias, opcionParecida } from "./opciones-parecidas.js";
 import { clave, limpio } from "../util.js";
 import { admite, conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, reglaNumero, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
 import { claveTabla, repeticionDe, repeticionesDe, rangoDeResumen, resumir, usadasEn } from "./repeticiones.js";
@@ -42,9 +43,10 @@ export function proponerOpcion(v, crudo) {
   if (inicio) return { valor: inicio, motivo: "Coincide con el inicio de una sola opción" };
   const dice = k.match(/^(si|no)\b[\s,.:;]*(.*)$/), corta = dice && !MATIZ.test(dice[2]) ? unica((o) => clave(o.rotulo) === dice[1]) : /^[sn]$/.test(k) ? unica((o) => clave(o.rotulo) === (k === "s" ? "si" : "no")) : null;
   if (corta) return { valor: corta, motivo: dice ? `Empieza con "${rotuloDe(v, corta)}"` : `Es la inicial de "${rotuloDe(v, corta)}"` };
-  const c = consonantes(k);
-  const raiz = c.length >= 3 ? unica((o) => { const x = consonantes(o.rotulo); return x.length >= 3 && (x.startsWith(c) || c.startsWith(x)); }) : null;
-  return raiz ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : null;
+  if (nombraVarias(v, k)) return null;
+  const c = consonantes(k), matiza = (o) => (k.match(new RegExp(MATIZ, "g")) ?? []).some((x) => !clave(o.rotulo).split(/\s+/).includes(x)); // "Hierve a veces" no es "Hierve"
+  const raiz = c.length >= 3 ? unica((o) => { const x = consonantes(o.rotulo); return x.length >= 3 && (x.startsWith(c) || c.startsWith(x)) && !matiza(o); }) : null;
+  return raiz ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : opcionParecida(v, crudo);
 }
 
 const SIN_DATO = /^([-–—.*?]+|s\.?\s*[/-]?\s*d\.?|s\/i|n\.?\s*[/-]?\s*d\.?|sin (dato|datos|informacion|registro)|no (registra|registrado|disponible)|null|nan)$/;
