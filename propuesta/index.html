@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Compás, propuesta de app</title>
-<meta name="claude:search" content="Propuesta de producto para Compás, una app para construir indicadores, líneas base y evaluaciones con información que llega desordenada: el indicador define las variables, las variables arman el formulario de Kobo y todo termina en una sola base. Incluye seis casos con un ejemplo interactivo y una comparación con herramientas parecidas. Responde las preguntas centrales, muestra el recorrido, maquetas del editor del estándar, una pantalla de revisión que funciona, reglas de fluidez, e identidad visual en índigo y gris azulado, con la letra á con tilde como logo. Documento de visión, propuesta de diseño y hoja de ruta.">
+<meta name="claude:search" content="Propuesta de producto para Compás, una app para construir indicadores, líneas base y evaluaciones con información que llega desordenada: el indicador define las variables, las variables arman el formulario de Kobo y todo termina en una sola base. Incluye tres casos con un ejemplo interactivo y una comparación con herramientas parecidas. Responde las preguntas centrales, muestra el recorrido, maquetas del editor del estándar, una pantalla de revisión que funciona, reglas de fluidez, e identidad visual en índigo y gris azulado, con la letra á con tilde como logo. Documento de visión, propuesta de diseño y hoja de ruta.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 /* Plan: base común de las apps del autor (letra del sistema, retícula de 4, sombra fría teñida del primario).
@@ -144,7 +144,7 @@ table.simple td:first-child { font-weight: 600; white-space: nowrap; }
 
 /* Casos */
 .med { background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--r-lamina); overflow: hidden; }
-.med__casos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 8px; background: var(--hoja-2); border-bottom: 1px solid var(--linea); }
+.med__casos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 8px; background: var(--hoja-2); border-bottom: 1px solid var(--linea); }
 .med__casos button { min-height: 52px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--r-celda); background: none; text-align: left; font-size: 14px; font-weight: 500; line-height: 1.25; color: var(--tinta-2); cursor: pointer; transition: background-color 120ms; }
 @media (hover: hover) and (pointer: fine) { .med__casos button:hover { background: var(--hoja); border-color: var(--linea); } }
 .med__casos button[aria-pressed="true"] { background: color-mix(in srgb, var(--lapiz) 12%, transparent); border-color: var(--lapiz-linea); color: var(--tinta); font-weight: 600; }
@@ -186,9 +186,8 @@ table.simple td:first-child { font-weight: 600; white-space: nowrap; }
 .via b { font-weight: 600; font-size: 16px; }
 .via p { font-size: 14.5px; color: var(--tinta-2); }
 table.parecidas td { min-width: 170px; } table.parecidas td small { display: block; font-weight: 400; font-size: 12.5px; color: var(--tinta-3); white-space: normal; }
-@media (max-width: 900px) { .med__casos { grid-template-columns: repeat(3, minmax(0, 1fr)); } .med__dos { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .med__dos { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
-  .med__casos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .med__cuerpo { padding: 20px 16px; }
   .med__tabla, .med__tabla tbody, .med__tabla tr, .med__tabla td { display: block; }
   .med__tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -669,7 +668,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 <header class="portada" id="inicio">
   <p class="portada__meta">Propuesta definitiva de app, 30 dic 2026</p>
   <h1><svg><use class="iso-vivo" href="#iso-media"/></svg><svg class="nombre" viewBox="0 0 196.6 60" role="img" aria-label="Compás"><use class="nombre-vivo" href="#nombre-media"/></svg></h1>
-  <p class="portada__tesis">Compás sirve para definir una medición, estandarizarla con formularios y calcular sus resultados. Se define qué se quiere conocer, como un indicador, una línea base o una evaluación, y qué variables hacen falta. Con esa definición se construye el formulario de Kobo, que fija las preguntas, las opciones y los límites de cada dato. La información que ya existe, aunque llegue desordenada, entra por las mismas variables. Con todo en un mismo estándar se calculan los indicadores, se comparan en el tiempo y se sabe de dónde viene cada cifra. Está pensado para la investigación y la evaluación de impacto: cada cifra conserva su definición, las decisiones que la formaron y cuánto cambiaría con otras.</p>
+  <p class="portada__tesis">Compás sirve para definir una medición, estandarizarla con formularios y obtener resultados que se puedan repetir, comparar y verificar. Se define qué se quiere conocer, como un indicador, una línea base o una evaluación, y qué variables hacen falta. Con esa definición se construye el formulario de Kobo, que fija las preguntas, las opciones y los límites de cada dato. La información que ya existe, aunque llegue desordenada, entra por las mismas variables. Con todo en un mismo estándar se calculan los indicadores, se comparan en el tiempo y se sabe de dónde viene cada cifra. Está pensado para la investigación y la evaluación de impacto: cada cifra conserva su definición, las decisiones que la formaron y cuánto cambiaría con otras.</p>
 
   <div class="entrada suelta" id="entrada">
     <div class="entrada__pauta" id="entrada-pauta" role="img" aria-label="48 puntos repartidos en seis regiones. 44 están sobre la línea y 4 quedan fuera de ella."></div>
@@ -689,7 +688,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
     <div><b class="num">5</b><span>pantallas y un reporte por persona ya funcionan en Chrome</span></div>
     <div><b class="num">0</b><span>servidores. Los datos se quedan en el equipo de quien los trabaja</span></div>
   </div>
-  <div class="comentar"><svg class="ico"><use href="#i-nota"/></svg><p>Esta versión integra la <a href="https://claude.ai/artifact/SDzEpHy6jGmgJTupJg7dZ3">investigación de mercado</a>. La sección <a href="#nucleo">Núcleo</a> muestra con un indicador el aporte propio de Compás: medir cuánto depende un resultado de las decisiones con que se ordenaron los datos, y comparar solo lo comparable. La línea base es el caso principal y abre paso a la evaluación de impacto. Quedan cinco decisiones abiertas, con su recomendación, en la sección Decisiones.</p></div>
+  <div class="comentar"><svg class="ico"><use href="#i-nota"/></svg><p>Esta versión integra la <a href="https://claude.ai/artifact/SDzEpHy6jGmgJTupJg7dZ3">investigación de mercado</a> y la revisión del caso de evaluación con ficha. Propone un propósito común para todos los usos, reduce los casos de seis a tres y ordena las <a href="#funciones">funciones por versión</a>. La sección <a href="#nucleo">Núcleo</a> muestra con un indicador el aporte propio de Compás: medir cuánto depende un resultado de las decisiones con que se ordenaron los datos, y comparar solo lo comparable. Quedan cinco decisiones abiertas, con su recomendación, en la sección Decisiones.</p></div>
 </header>
 
 <section id="preguntas">
@@ -701,7 +700,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
     <article class="preg">
       <span class="cod">P1</span>
       <h3>¿Qué es Compás?</h3>
-      <p>Una app para definir una medición, estandarizarla con formularios y calcular sus resultados. Definirla es decidir qué se quiere conocer, con qué cuenta y con qué variables. Estandarizarla es construir con esas variables el formulario de Kobo, que hace que todos registren lo mismo y de la misma forma. Lo que ya existe en hojas de cálculo, listas o documentos entra por las mismas variables. El resultado es una base con la que se calculan los indicadores y se comparan en el tiempo.</p>
+      <p>Una app para definir una medición, estandarizarla con formularios y obtener resultados que se puedan repetir, comparar y verificar. Definirla es decidir qué se quiere conocer, con qué cuenta y con qué variables. Estandarizarla es construir con esas variables el formulario de Kobo, que hace que todos registren lo mismo y de la misma forma. Lo que ya existe en hojas de cálculo, listas o documentos entra por las mismas variables. El resultado es una base con la que se calculan los indicadores y se comparan en el tiempo.</p>
       <div class="otra"><b>Con otra respuesta</b><span>Si solo debe servir para evaluar con ficha, los indicadores y la transcripción de documentos salen del alcance.</span></div>
     </article>
     <article class="preg">
@@ -752,7 +751,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
     <article class="preg">
       <span class="cod">P6</span>
       <h3>¿Dónde empieza y dónde termina?</h3>
-      <p>Empieza al definir qué se quiere medir, o al cargar un indicador que ya fijó el financiador. Termina al entregar la ficha de cada indicador, la base ordenada, el libro de códigos y las cifras calculadas. No recoge datos, porque eso lo hace Kobo. No decide si un indicador es el adecuado ni certifica a nadie, porque eso les corresponde a las personas. Tampoco arma tableros: la base sale en Excel, lista para Power BI u otro programa.</p>
+      <p>Empieza al definir qué se quiere medir, o al cargar un indicador que ya fijó el financiador. Termina al entregar la ficha de cada indicador, la base ordenada, el libro de códigos y las cifras calculadas. No recoge datos, porque eso lo hace Kobo. No decide si un indicador es el adecuado ni certifica a nadie, porque eso les corresponde a las personas. Una función nueva entra si ayuda a definir, estandarizar, calcular o verificar una medición. Lo que queda fuera figura en <a href="#funciones">Funciones por versión</a>.</p>
       <div class="otra"><b>Con otra respuesta</b><span>Si también debe recoger datos, hace falta un formulario propio para teléfono, que es otro producto.</span></div>
     </article>
     <article class="preg">
@@ -764,8 +763,9 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
     <article class="preg">
       <span class="cod">P8</span>
       <h3>¿Para qué usos sirve?</h3>
-      <p>El caso principal es la línea base y el segundo, la evaluación con ficha, que el prototipo ya resuelve. La sección Casos muestra otros cuatro: indicador compuesto, seguimiento de actividades, padrón y revisión de documentos. Usan las mismas partes, y no guían la construcción. La evaluación de impacto no es un caso aparte: es una línea base que se repite al cierre con un grupo de comparación, y se muestra en Núcleo. Estandarizar hace falta cuando una cifra se debe comparar, sumar o verificar. Por eso también encajan la investigación que publica sus datos, los programas con varios países o socios y la evaluación periódica con ficha. El vocabulario es un dato: "hogar", "escuela" o "productor" son nombres que define el estándar.</p>
-      <div class="otra"><b>Con otra respuesta</b><span>La investigación revisó contratos de línea base, así que la demanda en evaluación de impacto es un supuesto. No encontró demanda del indicador compuesto ni de la revisión de documentos. Si tienes un estudio real de alguno, sube de prioridad.</span></div>
+      <p>Para toda medición cuyo resultado se deba comparar, sumar o verificar. Se proponen tres casos, que se distinguen por lo que se obtiene al final. La línea base y el cierre dan el valor de un grupo en uno o más momentos. La evaluación de impacto da los valores de dos grupos en las mismas mediciones, listos para estimar el efecto en otro programa. La evaluación con ficha da un resultado por persona, organización o lugar, y el prototipo ya la resuelve en gran parte. Los tres siguen el mismo camino: definición, formulario, registros ordenados, cálculo y sustento.</p>
+      <p>Los otros cuatro casos del borrador anterior pasan a ser partes. El indicador compuesto es un tipo de cálculo, el seguimiento de actividades es una medición más, el padrón es la lista que identifica cada registro y la revisión de documentos es una forma de ingresar datos. El vocabulario es un dato: "hogar", "escuela" o "productor" son nombres que define el estándar.</p>
+      <div class="otra"><b>Con otra respuesta</b><span>La investigación revisó contratos de línea base, así que la demanda en evaluación de impacto es un supuesto. Si tienes un estudio real de seguimiento, padrón o revisión de documentos, puede volver a ser un caso.</span></div>
     </article>
     <article class="preg preg--ancha">
       <span class="cod">P9</span>
@@ -781,6 +781,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
         <thead><tr><th>Herramienta</th><th>Qué resuelve</th><th>Diferencia con Compás</th></tr></thead>
         <tbody>
           <tr><td><a href="https://dimewiki.worldbank.org/iefieldkit">iefieldkit</a><small>Banco Mundial, paquete de Stata</small></td><td>Para evaluaciones de impacto. Revisa formularios antes de salir a campo, resuelve duplicados, y armoniza y une bases con un libro de códigos en Excel.</td><td>Requiere Stata. Su página no menciona partir del indicador ni medir el efecto de cada decisión.</td></tr>
+          <tr><td><a href="https://data.poverty-action.org/data-quality/datasure/">DataSure</a><small>IPA, gratuito y de código abierto</small></td><td>Vigila la calidad de una encuesta mientras se recoge: avance, duplicados, datos que faltan, valores extremos y desempeño de quien encuesta. Funciona en el equipo, sin servidor.</td><td>Su página no menciona armar formularios desde un indicador ni unir fuentes. Compás no replica ese control diario.</td></tr>
           <tr><td><a href="https://cran.r-project.org/web/packages/Rmonize/refman/Rmonize.html">Rmonize</a><small>Paquete de R</small></td><td>Armonización de datos de estudios ya hechos.</td><td>Requiere R. Solo se leyó su descripción en el buscador.</td></tr>
           <tr><td><a href="https://myoptibot.com/en/optigemba/">Opti'</a><small>9 o 99 € al mes</small></td><td>Construye el cuestionario desde los indicadores del proyecto, avisa si alguno queda sin pregunta y lo envía a Kobo. Importa Kobo, ODK, SurveyCTO y hojas de cálculo.</td><td>Coincide en partir del indicador. No menciona unir varias bases, reutilizar equivalencias ni informar el rango por datos que faltan. Funciona en línea.</td></tr>
           <tr><td><a href="https://kpi9.com/">Kpi9</a><small>Contacto en Perú, precio no publicado</small></td><td>Seguimiento de proyectos e indicadores. Tiene además un generador guiado de XLSForm que comprueba la estructura.</td><td>La página del generador no menciona que las preguntas salgan de la ficha de un indicador.</td></tr>
@@ -802,7 +803,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 <section id="casos">
   <div class="cab">
     <h2>Casos</h2>
-    <p>La línea base es el caso principal y la evaluación con ficha, el segundo. Los otros cuatro muestran que las mismas partes sirven para más estudios. En los seis, la información existe o se puede levantar, pero cada fuente la escribe a su modo. El indicador define el formulario y el formulario define cómo queda el dato.</p>
+    <p>Tres usos con el mismo camino y un resultado distinto al final. En todos, la información existe o se puede levantar, pero cada fuente la escribe a su modo. El indicador define el formulario y el formulario define cómo queda el dato.</p>
   </div>
 
   <div class="med" id="med">
@@ -823,7 +824,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
       <div class="med__res" aria-live="polite"></div>
     </div>
   </div>
-  <p class="pie">Datos inventados, con seis registros por caso. La cifra se calcula en la página a partir de la tabla. El segundo caso combina tres condiciones y el tercero usa una ficha reducida de tres criterios.</p>
+  <p class="pie">Datos inventados, con seis registros en dos casos y nueve en la evaluación de impacto. La cifra se calcula en la página a partir de la tabla. El tercer caso usa una ficha reducida de tres criterios. Con bases tan pequeñas, los resultados solo muestran el funcionamiento.</p>
 
   <h3 class="sub">Entradas de información</h3>
   <p class="nota">Las tres terminan en las mismas variables. Cada registro recuerda por cuál entró y de qué fuente viene.</p>
@@ -837,6 +838,9 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
   <p class="nota">Lo que no cambia de un caso a otro es lo que Compás tiene que construir. Lo demás son datos del estándar.</p>
   <ul class="ideas">
     <li><b>Ficha del indicador</b><span>Nombre, cuenta, unidad, a quiénes se refiere, cruces y meta. De ella sale la lista de variables necesarias.</span></li>
+    <li><b>Cálculo</b><span>Un porcentaje, una suma, un indicador compuesto de varias condiciones o el puntaje de una ficha. La cuenta queda escrita en la ficha del indicador.</span></li>
+    <li><b>Grupo</b><span>Con intervención y de comparación, sexo, edad o territorio. Cada resultado se puede separar por grupo, con su base.</span></li>
+    <li><b>Padrón</b><span>La lista de casos previstos, con un código por persona, hogar u organización. Con ella se sabe quién se repite y quién falta.</span></li>
     <li><b>Unidad de registro</b><span>Un hogar, una escuela, un taller o un acta. Define qué es una fila de la base y cuándo dos filas son la misma.</span></li>
     <li><b>Variable con un solo nombre</b><span>El mismo nombre en el formulario, la base, el cálculo y el libro de códigos.</span></li>
     <li><b>Catálogo con equivalencias</b><span>"Hervida", "hierve" y el código 1 de una encuesta anterior son la misma opción. La equivalencia se guarda y sirve para la fuente siguiente.</span></li>
@@ -1442,10 +1446,31 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
   </div>
   <div class="hor">
     <div class="h"><span class="n">1</span><h3>Cimientos</h3><ul><li>Nombre, identidad y armazón nuevos</li><li>Expediente en lugar de guardado en el navegador</li><li>Reglas de fluidez en las piezas base</li><li>Repositorio, pruebas en cada cambio y revisión automática</li></ul><div class="res"><b>Resultado</b>El prototipo de hoy, al nivel de tus demás apps.</div></div>
-    <div class="h"><span class="n">2</span><h3>Línea base completa</h3><ul><li>Prueba previa con las herramientas que ya existen (D10)</li><li>Un indicador con su ficha, propia o del financiador</li><li>Formulario XLSForm que sale de la ficha</li><li>Dos fuentes de formato distinto en una sola base</li><li>Cifra con su cuenta, su rango y el efecto de cada decisión</li><li>Entrega de ficha, base y libro de códigos</li></ul><div class="res"><b>Resultado</b>Una línea base pequeña se resuelve de principio a fin, como en la sección Núcleo y con archivos reales.</div></div>
+    <div class="h"><span class="n">2</span><h3>Línea base completa</h3><ul><li>Prueba previa con las herramientas que ya existen (D10)</li><li>Un indicador con su ficha, propia o del financiador</li><li>Formulario XLSForm que sale de la ficha</li><li>Dos fuentes de formato distinto en una sola base</li><li>Avance de la muestra y resultados por grupo</li><li>Línea base y cierre, con grupo de comparación</li><li>Cifra con su cuenta, su rango y el efecto de cada decisión</li><li>Entrega de ficha, base, libro de códigos y Excel con fórmulas</li></ul><div class="res"><b>Resultado</b>Una línea base pequeña se resuelve de principio a fin, como en la sección Núcleo y con archivos reales.</div></div>
     <div class="h"><span class="n">3</span><h3>Estándar y revisión</h3><ul><li>Varios indicadores que comparten variables</li><li>Editor con reglas, catálogos y prueba de valores</li><li>Lectura de un XLSForm existente</li><li>Variantes sobre una base común</li><li>Transcripción de documentos</li><li>Revisión con cola, propuestas y reglas reutilizables</li></ul><div class="res"><b>Resultado</b>Un estudio con varios indicadores y territorios se ordena sin abrir una hoja de cálculo, con constancia de cada cambio.</div></div>
-    <div class="h"><span class="n">4</span><h3>Resultados y mediciones</h3><ul><li>Sección Decisión y acta</li><li>Reportes por lotes y plan de mejora</li><li>Línea base y cierre, con grupo de comparación</li><li>Lectura directa desde Kobo, con tu autorización</li></ul><div class="res"><b>Resultado</b>Una medición se cierra dentro de Compás y la siguiente parte de sus reglas.</div></div>
+    <div class="h"><span class="n">4</span><h3>Resultados y mediciones</h3><ul><li>Sección Decisión y acta</li><li>Reportes por lotes y plan de mejora</li><li>Historial de cada persona entre periodos, en la evaluación con ficha</li><li>Manual y plan de seguimiento que salen del estándar</li><li>Lectura directa desde Kobo, con tu autorización</li></ul><div class="res"><b>Resultado</b>Una medición se cierra dentro de Compás y la siguiente parte de sus reglas.</div></div>
   </div>
+
+  <h3 class="sub" id="funciones">Funciones por versión</h3>
+  <p class="nota">Salen de la investigación y del caso de evaluación con ficha. La prioridad es una recomendación.</p>
+  <div class="tabla-caja"><table class="simple funciones">
+    <thead><tr><th>Función</th><th>Versión</th><th>Estado</th></tr></thead>
+    <tbody>
+        <tr><td>Resultados separados por grupo</td><td>Primera</td><td>Funciona en Núcleo</td></tr>
+        <tr><td>Avance de la muestra: previstos, recibidos y faltantes</td><td>Primera</td><td>Funciona en Núcleo</td></tr>
+        <tr><td>Formulario de Kobo con límites y textos de ayuda</td><td>Primera</td><td>Funciona en Núcleo. Faltan los saltos entre preguntas</td></tr>
+        <tr><td>Excel con las fórmulas del cálculo</td><td>Primera</td><td>Funciona en Núcleo</td></tr>
+        <tr><td>Carga de la ficha del financiador</td><td>Primera</td><td>Pendiente</td></tr>
+        <tr><td>Datos personales señalados y retirados de la entrega</td><td>Primera</td><td>Pendiente</td></tr>
+        <tr><td>Varias fichas activas en un mismo estudio</td><td>Después</td><td>Pendiente</td></tr>
+        <tr><td>Plan de seguimiento por indicador, con fecha, responsable y fuente</td><td>Después</td><td>Pendiente</td></tr>
+        <tr><td>Nota cualitativa junto al indicador, con su fuente</td><td>Después</td><td>Pendiente</td></tr>
+        <tr><td>Historial de una misma persona entre periodos</td><td>Después</td><td>Pendiente</td></tr>
+        <tr><td>Manual que sale del estándar</td><td>Después</td><td>Pendiente</td></tr>
+        <tr><td>Una pantalla de lectura, además de la base lista para Power BI</td><td>Después</td><td>Pendiente</td></tr>
+    </tbody>
+  </table></div>
+  <p class="nota" style="margin-top: 20px"><b>Fuera de Compás.</b> Recolección de datos propia, tamaño de muestra, estimación del efecto causal, codificación de entrevistas, informe redactado con inteligencia artificial y control diario del trabajo de campo. Son tareas de especialistas o ya las resuelven otras herramientas.</p>
 </section>
 
 <section id="decisiones">
@@ -1454,7 +1479,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
     <p>Once puntos. Tres están decididos, tres lo están en parte y cinco siguen abiertos. Mientras no cambien, se trabaja con la recomendación de cada uno.</p>
   </div>
   <div class="decs">
-    <div class="dec"><span class="cod">D1</span><b>Propósito y alcance</b><span class="chip chip--lapiz"><svg class="ico"><use href="#i-bien"/></svg>Decidida</span><p>Compás sirve para definir la medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Parte del indicador, también en una línea base o una evaluación. Lo confirmaste y precisaste el 30 dic 2026. La línea base es el caso principal (D8). Los demás casos y el recorrido siguen como propuesta.</p></div>
+    <div class="dec"><span class="cod">D1</span><b>Propósito y alcance</b><span class="chip chip--lapiz"><svg class="ico"><use href="#i-bien"/></svg>Decidida</span><p>Compás sirve para definir la medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Parte del indicador, también en una línea base o una evaluación. Lo confirmaste y precisaste el 30 dic 2026. La línea base es el caso principal (D8). El recorrido, los tres casos y la frase "repetir, comparar y verificar" siguen como propuesta.</p></div>
     <div class="dec"><span class="cod">D2</span><b>Lugar de los datos</b><span class="chip chip--incompleto"><svg class="ico"><use href="#i-inc"/></svg>Abierta</span><p>Recomiendo el expediente sin servidor. Un servidor solo hace falta si varias personas deben trabajar a la vez sobre los mismos casos.</p></div>
     <div class="dec"><span class="cod">D3</span><b>Letra del nombre</b><span class="chip chip--lapiz"><svg class="ico"><use href="#i-parte"/></svg>Decidida en parte</span><p>El nombre se construye con circunferencias exactas de cuatro radios en proporción 2:3:4:6. Elegiste el grosor "Media" y la "á" en el color de marca dentro del nombre. Queda por decidir si el icono lleva un trazo más grueso por debajo de 24 px.</p></div>
     <div class="dec"><span class="cod">D4</span><b>Nombres del recorrido</b><span class="chip chip--incompleto"><svg class="ico"><use href="#i-inc"/></svg>Abierta</span><p>Propongo Estándar, Fuentes, Revisión, Base, Resultados y Entregas. Son los términos que verá el equipo todos los días.</p></div>
@@ -1764,11 +1789,10 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 (function () {
   "use strict";
   var L = "Levantamiento", T = "Transcripción", C = "Carga de archivo";
-  var MES = { 10: "oct", 11: "nov" };
-  function f(m, d) { return { t: d + " " + MES[m] + " 2026", n: m * 100 + d }; }
+  var G = "Con intervención", K = "De comparación", LB = "Línea base", CI = "Cierre";
   // fila: [fuente, entrada, como llegó, nombre en la fuente, en el estándar (null si está por revisar)]
   var CASOS = [
-    { nombre: "Línea base", sit: "Un proyecto necesita saber cómo tratan el agua los hogares antes de empezar. Parte de la información está en encuestas y listas de años anteriores.",
+    { nombre: "Línea base y cierre", sit: "Un proyecto necesita saber cómo tratan el agua los hogares antes de empezar. Parte de la información está en encuestas y listas de años anteriores.",
       ind: "Hogares que tratan el agua que beben", dl: [["Cuenta", "Hogares que hierven, cloran o filtran, entre los hogares con dato"], ["Registro", "Un hogar"], ["Cruces", "Región y tamaño del hogar"], ["Medición", "Línea base, y la misma cuenta al cierre"]],
       v: [["Región", "o", "h_region", "¿En qué región está el hogar?", "Una opción de 6"], ["Tratamiento", "o", "h_tratamiento", "¿Qué hacen con el agua antes de beberla?", "Hierve, clora, filtra o no trata"], ["Integrantes", "#", "h_integrantes", "¿Cuántas personas viven en el hogar?", "Entero de 1 a 20"]],
       filas: [["Visita al hogar", L, ["Ribera", "Hierve", "5"], null, ["Ribera", "Hierve", "5"]],
@@ -1778,16 +1802,19 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
         ["Encuesta anterior", C, ["MESETA", "2", "3"], ["REG", "P14", "P03"], ["Meseta", "Clora", "3"]],
         ["Lista de beneficiarios", C, ["Cumbre", "a veces", "7"], ["Sector", "Agua", "N°"], ["Cumbre", null, "7"]]],
       si: function (e) { return e[1] !== "No trata"; }, uno: "hogar", varios: "hogares" },
-    { nombre: "Indicador compuesto", sit: "El indicador combina tres condiciones que registran áreas distintas. Cada área entrega su propio reporte, con sus unidades y sus abreviaturas.",
-      ind: "Escuelas con condiciones básicas", dl: [["Cuenta", "Escuelas con agua, con electricidad y con 30 estudiantes o menos por baño, entre las escuelas con dato"], ["Registro", "Una escuela"], ["Cruces", "Región y nivel"], ["Medición", "Cada año"]],
-      v: [["Agua", "o", "e_agua", "¿La escuela tiene agua por red?", "Sí o no"], ["Electricidad", "o", "e_luz", "¿Tiene electricidad?", "Sí o no"], ["Estudiantes por baño", "#", "e_estud_bano", "¿Cuántos estudiantes hay por cada baño?", "Entero de 1 a 200"]],
-      filas: [["Visita a la escuela", L, ["Sí", "Sí", "24"], null, ["Sí", "Sí", "24"]],
-        ["Hoja del área de obras", C, ["X", "si", "1/28"], ["Red agua", "Luz", "Ratio SSHH"], ["Sí", "Sí", "28"]],
-        ["Informe de supervisión", T, ["cuenta con red", "panel solar", "35 por baño"], null, ["Sí", "Sí", "35"]],
-        ["Hoja del área de obras", C, ["X", "no", "1/20"], ["Red agua", "Luz", "Ratio SSHH"], ["Sí", "No", "20"]],
-        ["Registro escolar", C, ["1", "0", "18"], ["AGUA_RED", "ELEC", "EST_BANO"], ["Sí", "No", "18"]],
-        ["Informe de supervisión", T, ["sí", "sí", "varios"], null, ["Sí", "Sí", null]]],
-      si: function (e) { return e[0] === "Sí" && e[1] === "Sí" && +e[2] <= 30; }, uno: "escuela", varios: "escuelas" },
+    { nombre: "Evaluación de impacto", sit: "Un programa de lectura quiere comparar a sus estudiantes con otros que no participan, antes y después. Cada equipo registró a su grupo por separado.",
+      ind: "Estudiantes que comprenden un texto corto", dl: [["Cuenta", "Estudiantes que responden bien la prueba, entre los estudiantes con dato"], ["Registro", "Un estudiante en una medición"], ["Grupos", "Con intervención y de comparación"], ["Medición", "Línea base y cierre, con la misma prueba"]],
+      v: [["Grupo", "o", "n_grupo", "¿A qué grupo pertenece?", "Con intervención o de comparación"], ["Medición", "o", "n_medicion", "¿A qué medición corresponde?", "Línea base o cierre"], ["Comprende", "o", "n_comprende", "¿Respondió bien la prueba?", "Sí o no"]],
+      filas: [["Prueba en el aula", L, ["Con intervención", "Línea base", "Sí"], null, [G, LB, "Sí"]],
+        ["Prueba en el aula", L, ["Con intervención", "Línea base", "No"], null, [G, LB, "No"]],
+        ["Prueba en el aula", L, ["Con intervención", "Cierre", "Sí"], null, [G, CI, "Sí"]],
+        ["Cuaderno del tutor", T, ["del programa", "final", "aprobó"], null, [G, CI, "Sí"]],
+        ["Hoja del otro equipo", C, ["control", "inicio", "1"], ["GRUPO", "MOMENTO", "LEE"], [K, LB, "Sí"]],
+        ["Hoja del otro equipo", C, ["control", "inicio", "0"], ["GRUPO", "MOMENTO", "LEE"], [K, LB, "No"]],
+        ["Hoja del otro equipo", C, ["ctrl", "fin", "1"], ["GRUPO", "MOMENTO", "LEE"], [K, CI, "Sí"]],
+        ["Hoja del otro equipo", C, ["ctrl", "fin", "0"], ["GRUPO", "MOMENTO", "LEE"], [K, CI, "No"]],
+        ["Hoja del otro equipo", C, ["ctrl", "fin", "regular"], ["GRUPO", "MOMENTO", "LEE"], [K, CI, null]]],
+      grupos: true, uno: "registro", varios: "registros" },
     { nombre: "Evaluación con ficha", sit: "Varios equipos evalúan productores con una ficha de criterios y pesos. Es el caso que el prototipo ya resuelve cuando todos usan la misma ficha.",
       ind: "Productores que alcanzan los 75 puntos", dl: [["Cuenta", "Cuaderno 40 puntos, reuniones 30 y franja 30. Alcanza quien suma 75 o más"], ["Registro", "Un productor"], ["Cruces", "Región y tipo de producción"], ["Medición", "Cada periodo de evaluación"]],
       v: [["Cuaderno al día", "o", "g_cuaderno", "¿Lleva al día el cuaderno de registro?", "Sí o no"], ["Reuniones", "#", "g_reuniones", "¿A cuántas de las 6 reuniones asistió?", "Entero de 0 a 6. Desde 2, la mitad. Desde 4, todo"], ["Franja, en metros", "#", "a_franja", "¿Cuántos metros separan su parcela de la vecina?", "De 0 a 100. Desde 10, la mitad. Desde 30, todo"]],
@@ -1797,42 +1824,11 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
         ["Hoja del equipo de Ribera", C, ["SI", "dos", "12 m"], ["CUAD", "REUN", "DIST"], ["Sí", "2", "12"]],
         ["Visita al predio", L, ["Sí", "6", "35"], null, ["Sí", "6", "35"]],
         ["Hoja del equipo de Ladera", C, ["al día", "4 de 6", "500"], ["Cuaderno", "Asist.", "Franja"], ["Sí", "4", null]]],
-      si: function (e) { return (e[0] === "Sí" ? 40 : 0) + (+e[1] >= 4 ? 30 : +e[1] >= 2 ? 15 : 0) + (+e[2] >= 30 ? 30 : +e[2] >= 10 ? 15 : 0) >= 75; }, uno: "productor", varios: "productores" },
-    { nombre: "Seguimiento de actividades", sit: "Cada oficina informa sus talleres como puede: una hoja, un acta escaneada o un correo. La meta se revisa cada mes y la cuenta se vuelve a hacer desde el inicio.",
-      ind: "Asistencias a talleres", dl: [["Cuenta", "Suma de asistentes de cada taller, frente a la meta"], ["Registro", "Un taller"], ["Cruces", "Tema, oficina y mes"], ["Meta", "150 asistencias en octubre"]],
-      v: [["Fecha", "F", "t_fecha", "¿Qué día fue el taller?", "Una fecha de octubre"], ["Tema", "o", "t_tema", "¿Cuál fue el tema?", "Riego, abonos o suelo"], ["Asistentes", "#", "t_asistentes", "¿Cuántas personas asistieron?", "Entero de 1 a 80"]],
-      filas: [["Registro del taller", L, ["12 oct 2026", "Riego", "18"], null, [f(10, 12).t, "Riego", "18"]],
-        ["Hoja de la oficina norte", C, ["14/10/26", "riego tecnif.", "22 personas"], ["Fecha", "Taller", "Asist."], [f(10, 14).t, "Riego", "22"]],
-        ["Acta escaneada", T, ["quince de octubre", "Abonos", "veinte"], null, [f(10, 15).t, "Abonos", "20"]],
-        ["Hoja de la oficina sur", C, ["2026-10-16", "ABONO", "15"], ["FEC", "TEMA", "TOTAL"], [f(10, 16).t, "Abonos", "15"]],
-        ["Correo del coordinador", T, ["20 oct", "suelos", "25"], null, [f(10, 20).t, "Suelo", "25"]],
-        ["Correo del coordinador", T, ["la semana pasada", "riego", "unos 30"], null, [null, "Riego", null]]],
-      suma: 2, meta: 150, uno: "taller", varios: "talleres" },
-    { nombre: "Padrón", sit: "Hay tres listas de las mismas personas y ninguna está completa. Antes de contar hay que saber quién se repite.",
-      ind: "Personas distintas en el padrón", dl: [["Cuenta", "Códigos distintos, sin contar repeticiones"], ["Registro", "Una persona"], ["Cruces", "Región"], ["Medición", "Se actualiza con cada lista nueva"]],
-      v: [["Código", "T", "p_codigo", "¿Cuál es el código de la persona?", "PR, guion y tres cifras"], ["Nombre", "T", "p_nombre", "¿Cuál es su nombre completo?", "Nombre y dos apellidos"], ["Región", "o", "p_region", "¿En qué región vive?", "Una opción de 6"]],
-      filas: [["Visita", L, ["PR-012", "Marta Arrayán Colle", "Ladera"], null, ["PR-012", "Marta Arrayán Colle", "Ladera"]],
-        ["Lista de la oficina zonal", C, ["pr12", "ARRAYAN COLLE, MARTA", "ladera"], ["COD", "APELLIDOS Y NOMBRE", "ZONA"], ["PR-012", "Marta Arrayán Colle", "Ladera"]],
-        ["Lista de la asociación", C, ["PR 36", "Muña Capulí Abel", "Rib."], ["Código", "Socio", "Sector"], ["PR-036", "Abel Muña Capulí", "Ribera"]],
-        ["Lista de la oficina zonal", C, ["36", "MUÑA CAPULI, ABEL", "ribera"], ["COD", "APELLIDOS Y NOMBRE", "ZONA"], ["PR-036", "Abel Muña Capulí", "Ribera"]],
-        ["Visita", L, ["PR-041", "Norma Aliso Queñua", "Cumbre"], null, ["PR-041", "Norma Aliso Queñua", "Cumbre"]],
-        ["Cuaderno de asistencia", T, ["sin código", "M. Arrayán", "Ladera"], null, [null, null, "Ladera"]]],
-      unicos: 0, uno: "registro", varios: "registros" },
-    { nombre: "Revisión de documentos", sit: "La información solo está escrita en actas e informes. El formulario de Kobo se usa como guía de lectura, con un registro por acuerdo.",
-      ind: "Acuerdos cumplidos en su plazo", dl: [["Cuenta", "Acuerdos con cierre hasta su fecha de plazo, entre los acuerdos con dato"], ["Registro", "Un acuerdo"], ["Cruces", "Comité y tipo de sustento"], ["Medición", "Cada trimestre"]],
-      v: [["Plazo", "F", "d_plazo", "¿Qué plazo fija el acta?", "Una fecha"], ["Cierre", "F", "d_cierre", "¿Cuándo se cumplió?", "Una fecha"], ["Sustento", "o", "d_sustento", "¿Con qué se sustenta?", "Acta, informe o foto"]],
-      filas: [["Acta 1", T, ["15 de octubre", "10 de octubre", "acta firmada"], null, [f(10, 15), f(10, 10), "Acta"]],
-        ["Matriz de acuerdos", C, ["31/10/26", "28/10/26", "foto"], ["F. límite", "F. real", "Evidencia"], [f(10, 31), f(10, 28), "Foto"]],
-        ["Informe trimestral", T, ["30 de octubre", "12 de noviembre", "este informe"], null, [f(10, 30), f(11, 12), "Informe"]],
-        ["Matriz de acuerdos", C, ["15/11/26", "14/11/26", "FOTOS"], ["F. límite", "F. real", "Evidencia"], [f(11, 15), f(11, 14), "Foto"]],
-        ["Acta 3", T, ["20.11.2026", "20.11.2026", "acta"], null, [f(11, 20), f(11, 20), "Acta"]],
-        ["Acta 3", T, ["a la brevedad", "ya se hizo", "no indica"], null, [null, null, null]]],
-      si: function (e) { return e[1].n <= e[0].n; }, uno: "acuerdo", varios: "acuerdos" }
+      si: function (e) { return (e[0] === "Sí" ? 40 : 0) + (+e[1] >= 4 ? 30 : +e[1] >= 2 ? 15 : 0) + (+e[2] >= 30 ? 30 : +e[2] >= 10 ? 15 : 0) >= 75; }, uno: "productor", varios: "productores" }
   ];
   var raiz = document.getElementById("med"), q = function (s) { return raiz.querySelector(s); };
   var casos = q(".med__casos"), vista = "estandar", actual = 0;
   function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
-  function txt(x) { return x && x.t ? x.t : x; }
   function num(x) { return x.toFixed(1) + " %"; }
   function n(c, k) { return k + " " + (k === 1 ? c.uno : c.varios); }
   CASOS.forEach(function (c, i) { var b = document.createElement("button"); b.type = "button"; b.textContent = c.nombre; b.setAttribute("data-i", i); casos.appendChild(b); });
@@ -1840,13 +1836,14 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
   function resultado(c) {
     var bien = c.filas.filter(function (r) { return r[4].indexOf(null) < 0; }), pend = c.filas.length - bien.length;
     if (vista === "llego") return "<strong>Sin cifra</strong><div><p>Así no se puede calcular.</p><p>Los valores usan nombres, unidades y categorías distintas en cada fuente.</p></div>";
-    if (c.suma != null) {
-      var s = bien.reduce(function (a, r) { return a + Number(r[4][c.suma]); }, 0);
-      return "<strong class=\"num\">" + s + "</strong><div><p>asistencias, " + num(s / c.meta * 100) + " de la meta de " + c.meta + ". Base: " + n(c, bien.length) + ".</p><p>" + n(c, pend) + " por revisar no se suma hasta tener fecha y asistentes.</p></div>";
-    }
-    if (c.unicos != null) {
-      var u = new Set(bien.map(function (r) { return r[4][c.unicos]; })).size;
-      return "<strong class=\"num\">" + u + "</strong><div><p>personas distintas en " + n(c, bien.length) + " con código.</p><p>" + n(c, pend) + " por revisar puede ser una persona repetida o una nueva: el total quedaría en " + u + " o " + (u + pend) + ".</p></div>";
+    if (c.grupos) {
+      // Valor de cada grupo en cada medición, con sus extremos si se resuelve lo pendiente
+      var v = function (g, m) {
+        var t = c.filas.filter(function (r) { return r[4][0] === g && r[4][1] === m; }), d = t.filter(function (r) { return r[4][2] != null; }), s = d.filter(function (r) { return r[4][2] === "Sí"; }).length;
+        return { x: s / d.length * 100, a: s / t.length * 100, b: (s + t.length - d.length) / t.length * 100, t: s + " de " + d.length };
+      };
+      var g0 = v(G, LB), g1 = v(G, CI), k0 = v(K, LB), k1 = v(K, CI), sg = function (y) { return (y > 0 ? "+" : "") + y.toFixed(1); };
+      return "<strong class=\"num\">" + sg(g1.x - g0.x - (k1.x - k0.x)) + "</strong><div><p>puntos de diferencia entre los cambios. Con intervención: " + g0.t + " y " + g1.t + ". De comparación: " + k0.t + " y " + k1.t + ".</p><p>" + n(c, pend) + " por revisar. Según cómo se resuelva, quedaría en " + sg(g1.a - g0.b - (k1.b - k0.a)) + " o " + sg(g1.b - g0.a - (k1.a - k0.b)) + ". Compás no afirma que la diferencia se deba al programa.</p></div>";
     }
     var si = bien.filter(function (r) { return c.si(r[4]); }).length, tot = c.filas.length;
     return "<strong class=\"num\">" + num(si / bien.length * 100) + "</strong><div><p>" + si + " de " + n(c, bien.length) + " con dato.</p><p>" + n(c, pend) + " por revisar. Según cómo se resuelva, la cifra quedaría en " + num(si / tot * 100) + " o " + num((si + pend) / tot * 100) + ".</p></div>";
@@ -1856,7 +1853,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
     q("thead").innerHTML = "<tr><th scope=\"col\">Fuente</th>" + c.v.map(function (v) { return "<th scope=\"col\">" + v[0] + "</th>"; }).join("") + "</tr>";
     q("tbody").innerHTML = c.filas.map(function (r) {
       return "<tr><td data-r=\"Fuente\"><div><b>" + r[0] + "</b><small>" + r[1] + "</small></div></td>" + r[2].map(function (crudo, k) {
-        var std = r[4][k], t = txt(std), dentro;
+        var std = r[4][k], t = std, dentro;
         if (vista === "llego") dentro = "<span class=\"cr\">" + esc(crudo) + "</span><small>" + (r[3] ? "Columna \"" + esc(r[3][k]) + "\"" : r[1] === L ? "Pregunta de Kobo" : "Texto del documento") + "</small>";
         else if (std == null) dentro = "<span class=\"pr\"><svg class=\"ico\"><use href=\"#i-inc\"/></svg>Por revisar</span><small>Llegó como \"" + esc(crudo) + "\"</small>";
         else dentro = "<span class=\"num\">" + esc(t) + "</span><small>" + (t === crudo ? "" : "Llegó como \"" + esc(crudo) + "\"") + "</small>";

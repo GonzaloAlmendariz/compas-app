@@ -71,3 +71,8 @@ test("núcleo: cambiar la definición conserva la cifra de la fijada", () => {
   const e = aceptar(N.inicial()); assert.equal(N.contraFijada(e), null);
   e.cuentan = ["Hierve", "Clora"]; assert.equal(r1(N.contraFijada(e).cifra), 66.7);
 });
+test("núcleo: avance de la muestra", () => {
+  const e = N.inicial(); // 17 códigos distintos de 20
+  assert.deepEqual(N.avance(e), { previstos: 20, recibidos: 17, faltan: ["H-018", "H-019", "H-020"] });
+  e.fuentes.push("lista"); assert.equal(N.avance(e).recibidos, 20);
+});

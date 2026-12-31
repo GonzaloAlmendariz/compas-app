@@ -34,6 +34,13 @@
 .nuc td.d, .nuc th.d { text-align: right; padding: 9px 0 9px 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .nuc__rev { display: inline-flex; align-items: center; gap: 5px; color: var(--medio); font-weight: 600; white-space: nowrap; }
 .nuc__rev svg { width: 14px; height: 14px; }
+.nuc__muestra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.nuc__muestra b { font-weight: 600; }
+.nuc__muestra progress { appearance: none; width: 160px; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--hundido); }
+.nuc__muestra progress::-webkit-progress-bar { background: var(--hundido); }
+.nuc__muestra progress::-webkit-progress-value { background: var(--lapiz); }
+.nuc__muestra progress::-moz-progress-bar { background: var(--lapiz); }
+.nuc td code { overflow-wrap: anywhere; }
 .nuc__fuentes { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px 32px; align-items: start; }
 .nuc__dec { display: grid; border: 1px solid var(--linea); border-radius: var(--r-celda); }
 .nuc__dec li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 176px); gap: 4px 14px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--linea); }
@@ -74,3 +81,4 @@
 }
 @media (pointer: coarse) { .nuc .boton, .nuc input[type="text"], .nuc select, .nuc .vista button { min-height: 44px; } .nuc input[type="text"], .nuc select { font-size: 16px; } .nuc__op { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .nuc * { transition: none !important; } }
+table.funciones td:first-child { white-space: normal; min-width: 150px; }

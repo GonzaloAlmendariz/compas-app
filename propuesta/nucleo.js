@@ -30,6 +30,13 @@
     "trata|encuesta:4": ["No trata", "Código 4 en el cuestionario de esa encuesta"], "trata|encuesta:9": ["", "Su cuestionario no define el código 9"]
   };
 
+  // Muestra prevista: veinte hogares, de H-001 a H-020
+  var PREVISTOS = []; for (var q = 1; q <= 20; q++) PREVISTOS.push("H-" + ("00" + q).slice(-3));
+  function avance(e) {
+    var hay = {}; registros(e).forEach(function (r) { hay[r.cod] = 1; });
+    var faltan = PREVISTOS.filter(function (c) { return !hay[c]; });
+    return { previstos: PREVISTOS.length, recibidos: PREVISTOS.length - faltan.length, faltan: faltan };
+  }
   function inicial() { return { nombre: "Hogares que tratan el agua que beben", origen: "Equipo técnico", cuentan: ["Hierve", "Clora", "Filtra"], cruces: ["region", "tamano"], fuentes: ["kobo", "zonal", "encuesta"], eq: {}, rep: {}, cierreIgual: true }; }
   function llano(t) { return String(t).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
   function deCatalogo(cat, t) { return cat.filter(function (o) { return llano(o) === llano(t); })[0] || null; }
@@ -137,10 +144,10 @@
   function cuenta(e) { return "Hogares que " + lista(e.cuentan.map(function (o) { return VERBO[o]; }), "o") + ", entre los hogares con dato"; }
   function variables(e) {
     var v = [
-      { n: "h_codigo", tipo: "text", sello: "T", p: "¿Cuál es el código del hogar?", uso: "Identificación", regla: "H, guion y tres cifras", con: "regex(., '^H-[0-9]{3}$')", msj: "Escribe H, un guion y tres cifras.", ob: true },
-      { n: "h_tratamiento", tipo: "select_one tratamiento", sello: "o", p: "¿Qué hacen con el agua antes de beberla?", uso: "Indicador", regla: "Una opción de " + TRATA.length }];
-    if (e.cruces.indexOf("region") >= 0) v.push({ n: "h_region", tipo: "select_one region", sello: "o", p: "¿En qué región está el hogar?", uso: "Cruce por región", regla: "Una opción de " + REGIONES.length });
-    if (e.cruces.indexOf("tamano") >= 0) v.push({ n: "h_integrantes", tipo: "integer", sello: "#", p: "¿Cuántas personas viven en el hogar?", uso: "Cruce por tamaño del hogar", regla: "Entero de 1 a 20", con: ". >= 1 and . <= 20", msj: "Escribe un número de 1 a 20." });
+      { n: "h_codigo", tipo: "text", sello: "T", p: "¿Cuál es el código del hogar?", uso: "Identificación", regla: "H, guion y tres cifras", con: "regex(., '^H-[0-9]{3}$')", msj: "Escribe H, un guion y tres cifras.", ob: true, ayuda: "Está en la lista de hogares previstos." },
+      { n: "h_tratamiento", tipo: "select_one tratamiento", sello: "o", p: "¿Qué hacen con el agua antes de beberla?", uso: "Indicador", regla: "Una opción de " + TRATA.length, ayuda: "Marca lo que hacen casi siempre. Si usan dos formas, elige la principal." }];
+    if (e.cruces.indexOf("region") >= 0) v.push({ n: "h_region", tipo: "select_one region", sello: "o", p: "¿En qué región está el hogar?", uso: "Cruce por región", regla: "Una opción de " + REGIONES.length, ayuda: "Donde está la vivienda, no donde trabajan." });
+    if (e.cruces.indexOf("tamano") >= 0) v.push({ n: "h_integrantes", tipo: "integer", sello: "#", p: "¿Cuántas personas viven en el hogar?", uso: "Cruce por tamaño del hogar", regla: "Entero de 1 a 20", con: ". >= 1 and . <= 20", msj: "Escribe un número de 1 a 20.", ayuda: "Cuenta a quienes duermen ahí la mayor parte de la semana." });
     return v;
   }
   function nombreOpcion(o) { return llano(o).replace(/[^a-z0-9]+/g, "_"); }
@@ -148,7 +155,7 @@
     var v = variables(e), ch = [["list_name", "name", "label"]];
     TRATA.forEach(function (o) { ch.push(["tratamiento", nombreOpcion(o), o]); });
     if (e.cruces.indexOf("region") >= 0) REGIONES.forEach(function (o) { ch.push(["region", nombreOpcion(o), o]); });
-    return { survey: [["type", "name", "label", "required", "constraint", "constraint_message"]].concat(v.map(function (x) { return [x.tipo, x.n, x.p, x.ob ? "yes" : "", x.con || "", x.msj || ""]; })),
+    return { survey: [["type", "name", "label", "hint", "required", "constraint", "constraint_message"]].concat(v.map(function (x) { return [x.tipo, x.n, x.p, x.ayuda, x.ob ? "yes" : "", x.con || "", x.msj || ""]; })),
       choices: ch, settings: [["form_title", "form_id", "version"], [e.nombre.trim() || "Indicador sin nombre", "compas_linea_base", "1"]] };
   }
   function pc(x) { return x == null ? "Sin dato" : x.toFixed(1) + " %"; }
@@ -168,10 +175,16 @@
       decisiones(e, f).forEach(function (d) { eq.push([f.nombre, d.crudo, d.valor || "Por revisar", d.valor && d.valor !== d.prop ? "Decisión distinta de la propuesta" : d.motivo]); });
       repetidos(e, f).forEach(function (x) { var q = x.regs.filter(function (y) { return y.fuente.id === x.valor; })[0]; eq.push([f.nombre, x.cod + ", repetido", q ? "Se conserva: " + q.fuente.nombre : "Por revisar", "Mismo código en dos fuentes"]); });
     });
-    var calculo = [["Paso", "Resultado"]].concat(r ? [["Hogares que suman", r.si], ["Hogares con dato", r.conDato], ["Hogares por revisar", r.pend], ["Cifra", pc(r.cifra)], ["Cifra mínima", pc(r.min)], ["Cifra máxima", pc(r.max)]] : [["Cifra", "Sin definir"]])
-      .concat(efectos(e).map(function (x) { return ["Si \"" + x.nombre + "\" no fuera \"" + x.valor + "\"", x.min == null ? "No cambia" : pc(x.min) + (x.max - x.min > .05 ? " a " + pc(x.max) : "")]; }));
+    // Las fórmulas leen la hoja base: si allí cambia un valor, la cifra se vuelve a calcular en Excel
+    var col = function (n) { return "base!$" + String.fromCharCode(65 + cab.indexOf(n)) + "$2:$" + String.fromCharCode(65 + cab.indexOf(n)) + "$" + (filas.length + 1); };
+    var fx = function (f, v) { return { f: f, v: v }; }, est = col("estado");
+    var calculo = [["Paso", "Resultado"]].concat(r ? [
+      ["Hogares que suman", fx(e.cuentan.map(function (o) { return "COUNTIFS(" + col("h_tratamiento") + ",\"" + o + "\"," + est + ",\"En el estándar\")"; }).join("+"), r.si)],
+      ["Hogares con dato", fx("COUNTIF(" + est + ",\"En el estándar\")", r.conDato)], ["Hogares por revisar", fx("COUNTIF(" + est + ",\"Por revisar\")", r.pend)],
+      ["Cifra, en porcentaje", fx("IF(B3=0,\"\",B2/B3*100)", r.cifra)], ["Cifra mínima", fx("B2/(B3+B4)*100", r.min)], ["Cifra máxima", fx("(B2+B4)/(B3+B4)*100", r.max)]] : [["Cifra", "Sin definir"]]);
+    var efecto = [["Decisión", "Valor elegido", "Cifra con otra respuesta"]].concat(efectos(e).map(function (x) { return [x.nombre, x.valor, x.min == null ? "No cambia" : pc(x.min) + (x.max - x.min > .05 ? " a " + pc(x.max) : "")]; }));
     var form = xlsform(e);
-    return { calculo: calculo, formulario: form.survey, opciones: form.choices, ficha: ficha, base: [cab].concat(filas), libro: libro, equivalencias: eq };
+    return { calculo: calculo, efecto: efecto, formulario: form.survey, opciones: form.choices, ficha: ficha, base: [cab].concat(filas), libro: libro, equivalencias: eq };
   }
 
   /* Libro de Excel mínimo: hojas con texto y números, sin compresión */
@@ -187,6 +200,7 @@
       arch.push(["xl/worksheets/sheet" + (i + 1) + ".xml", cab + '<worksheet xmlns="' + ns + 'spreadsheetml/2006/main"><cols>' + h[1][0].map(function (_, c) { return '<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="26" customWidth="1"/>'; }).join("") + "</cols><sheetData>" + h[1].map(function (f, r) {
         return '<row r="' + (r + 1) + '">' + f.map(function (v, c) {
           if (v === "" || v == null) return "";
+          if (v.f) return '<c r="' + col(c) + (r + 1) + '"><f>' + x(v.f) + "</f>" + (v.v == null ? "" : "<v>" + v.v + "</v>") + "</c>";
           return typeof v === "number" ? '<c r="' + col(c) + (r + 1) + '"><v>' + v + "</v></c>" : '<c r="' + col(c) + (r + 1) + '" t="inlineStr"><is><t xml:space="preserve">' + x(v) + "</t></is></c>";
         }).join("") + "</row>";
       }).join("") + "</sheetData></worksheet>"]);
@@ -207,7 +221,7 @@
     return out;
   }
 
-  var api = { inicial: inicial, calcular: calcular, cruzar: cruzar, decisiones: decisiones, repetidos: repetidos, registros: registros, entregas: entregas, xlsform: xlsform, libroXlsx: libroXlsx, variables: variables, efectos: efectos, comparar: comparar, contraFijada: contraFijada, FUENTES: FUENTES };
+  var api = { inicial: inicial, calcular: calcular, cruzar: cruzar, decisiones: decisiones, repetidos: repetidos, registros: registros, entregas: entregas, xlsform: xlsform, libroXlsx: libroXlsx, variables: variables, avance: avance, efectos: efectos, comparar: comparar, contraFijada: contraFijada, FUENTES: FUENTES };
   if (typeof document === "undefined") { raizGlobal.CompasNucleo = api; return; }
 
   /* ---------- Página ---------- */
@@ -227,6 +241,10 @@
       + filas.slice(1).map(function (f) { return "<tr>" + f.map(function (c, i) { return "<td data-r=\"" + esc(filas[0][i]) + "\"" + (num && i >= num ? " class=\"d\"" : "") + "><span>" + c + "</span></td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
   }
   function pts(x) { return (x > .049 ? "+" : x < -.049 ? "\u2212" : "") + Math.abs(x).toFixed(1); }
+  function muestra() {
+    var a = avance(e);
+    return "<div class=\"nuc__muestra\"><b>Avance de la muestra</b><progress max=\"" + a.previstos + "\" value=\"" + a.recibidos + "\" aria-label=\"Hogares recibidos\"></progress><span>" + a.recibidos + " de " + hog(a.previstos) + " previstos. " + (a.faltan.length ? (a.faltan.length === 1 ? "Falta " : "Faltan ") + lista(a.faltan, "y") + "." : "No falta ninguno.") + "</span></div>";
+  }
   function descarga(ac, t) { return guardar ? boton(ac, t, "boton--principal") : ""; }
 
   var DIBUJO = {
@@ -246,7 +264,7 @@
       var x = xlsform(e), fuera = [["region", "h_region"], ["tamano", "h_integrantes"]].filter(function (c) { return e.cruces.indexOf(c[0]) < 0; }).map(function (c) { return "<code>" + c[1] + "</code>"; });
       var cod = function (f) { return f.map(function (c) { return c ? "<code>" + esc(c) + "</code>" : ""; }); };
       return "<div class=\"nuc__tit\"><h3>Formulario de Kobo</h3>" + segm("vistaF", [["preguntas", "Preguntas"], ["archivo", "XLSForm"]], vistaF, "Vista del formulario") + "</div>"
-        + (vistaF === "preguntas" ? tabla([["Pregunta", "Regla", "Uso"]].concat(variables(e).map(function (v) { return ["<b>" + v.p + "</b><small><code>" + v.n + "</code></small>", v.regla, v.uso]; })), "nuc__apila")
+        + (vistaF === "preguntas" ? tabla([["Pregunta", "Regla", "Uso"]].concat(variables(e).map(function (v) { return ["<b>" + v.p + "</b><small>" + v.ayuda + "</small><small><code>" + v.n + "</code></small>", v.regla, v.uso]; })), "nuc__apila")
           : "<h4>survey</h4>" + tabla([x.survey[0]].concat(x.survey.slice(1).map(cod))) + "<h4>choices</h4>" + tabla([x.choices[0]].concat(x.choices.slice(1).map(cod))))
         + (fuera.length ? "<p class=\"nuc__ant\">Fuera del formulario por no tener uso: " + lista(fuera, "y") + ".</p>" : "")
         + "<div class=\"acciones\">" + descarga("bajar-form", "Descargar XLSForm") + "</div>";
@@ -263,7 +281,7 @@
         return "<li><div><b>" + r.cod + ", repetido</b><small>Está en dos fuentes" + (r.regs[1].trata && r.regs[1].trata !== r.regs[0].trata ? " y no coincide: " + r.regs[0].trata + " y " + r.regs[1].trata : "") + ". Propuesta: conservar Kobo, que es el levantamiento del estudio</small></div><select data-rep=\"" + r.cod + "\" aria-label=\"Registro que se conserva para " + r.cod + "\">" + op(r.valor, r.regs.map(function (x) { return [x.fuente.id, x.fuente.id === "kobo" ? "Conservar Kobo" : "Conservar la hoja"]; })) + "</select></li>";
       }));
       return "<div class=\"nuc__tit\">" + segm("fuente", activas(e).map(function (x) { var n = sinDecidir(e, x); return [x.id, x.nombre + (n ? "<em aria-label=\"" + n + " por decidir\">" + n + "</em>" : "")]; }), fuente, "Fuentes")
-        + (e.fuentes.indexOf("lista") < 0 ? boton("otra", "Cargar otra fuente") : "") + "</div>"
+        + (e.fuentes.indexOf("lista") < 0 ? boton("otra", "Cargar otra fuente") : "") + "</div>" + muestra()
         + "<div class=\"nuc__fuentes\"><div><div class=\"nuc__tit nuc__tit--fila\"><h4>Registros en el estándar</h4></div>" + tabla([["Hogar", "Región", "Tratamiento", "Integrantes"]].concat(regs.map(function (r) {
           return [celda(r.cod, r.crudo[0]) + (r.apartado && e.rep[r.cod] ? "<small>Apartado</small>" : ""), celda(r.region, r.crudo[1]), celda(r.trata, r.crudo[2]), celda(r.n, r.crudo[3])]; })), "nuc__apila")
         + "<p class=\"pie\">Columnas emparejadas: " + f.columnas.map(function (c, i) { return "\"" + c + "\" con " + ["hogar", "región", "tratamiento", "integrantes"][i]; }).join(", ") + ".</p></div>"
@@ -276,7 +294,7 @@
       var ops = [["region", "Región"], ["tamano", "Tamaño del hogar"]].filter(function (o) { return e.cruces.indexOf(o[0]) >= 0; });
       return "<div class=\"nuc__dos\"><div><h3>" + esc(e.nombre) + "</h3><div class=\"nuc__cifra\"><strong class=\"num\">" + pc(r.cifra) + "</strong><p>" + r.si + " de " + hog(r.conDato) + " con dato</p></div>"
         + "<div class=\"nuc__rango\" role=\"img\" aria-label=\"Cifra " + pc(r.cifra) + ", entre " + pc(r.min) + " y " + pc(r.max) + "\"><i style=\"left:" + r.min + "%;width:" + (r.max - r.min) + "%\"></i><b style=\"left:" + r.cifra + "%\"></b><span style=\"left:0\">0 %</span><span style=\"right:0\">100 %</span></div>"
-        + "<p>" + (r.pend ? hog(r.pend) + " por revisar. Según cómo se " + (r.pend === 1 ? "resuelva" : "resuelvan") + ", la cifra quedaría entre " + pc(r.min) + " y " + pc(r.max) + "." : "Ningún hogar por revisar.") + "</p>"
+        + "<p>" + (r.pend ? hog(r.pend) + " por revisar. Según cómo se " + (r.pend === 1 ? "resuelva" : "resuelvan") + ", la cifra quedaría entre " + pc(r.min) + " y " + pc(r.max) + "." : "Ningún hogar por revisar.") + (avance(e).faltan.length ? " " + avance(e).faltan.length + " hogares previstos no tienen registro y no entran en ese rango." : "") + "</p>"
         + "<p class=\"nuc__frase\">" + cuenta(e) + ": " + r.si + " ÷ " + r.conDato + " × 100 = " + pc(r.cifra) + "</p></div><div><div class=\"nuc__tit\"><h3>Cruce</h3>" + (ops.length > 1 ? segm("cruce", ops, cruce, "Cruce") : "") + "</div>"
         + (cruce ? tabla([[cruce === "region" ? "Región" : "Integrantes", "Suman", "Con dato", "Por revisar", "Cifra"]].concat(cruzar(e, cruce).map(function (x) { return [x.nombre, x.c.si, x.c.conDato, x.c.pend, pc(x.c.cifra)]; })), "nuc__cruce", 1) + "<p class=\"pie\" style=\"margin:0\">Con bases tan pequeñas, los porcentajes por grupo solo muestran el funcionamiento.</p>" : "<p class=\"nuc__ant\">La ficha no tiene cruces.</p>") + "</div></div>"
         + (function () {
@@ -298,7 +316,7 @@
     entregas: function () {
       var t = entregas(e), n = { ficha: "Ficha del indicador", base: "Base", libro: "Libro de códigos", equivalencias: "Equivalencias", calculo: "Cálculo" };
       return "<div class=\"nuc__tit\">" + segm("hoja", Object.keys(n).map(function (k) { return [k, n[k]]; }), hoja, "Entregas") + descarga("bajar-entrega", "Descargar Excel") + "</div>"
-        + tabla([t[hoja][0].map(esc)].concat(t[hoja].slice(1).map(function (f) { return f.map(function (c) { return c === "Por revisar" ? REV : esc(c); }); })), hoja === "base" ? "" : "nuc__apila") + "<p class=\"pie\" style=\"margin:0\">El Excel incluye también el formulario y sus opciones.</p>";
+        + tabla([t[hoja][0].map(esc)].concat(t[hoja].slice(1).map(function (f) { return f.map(function (c) { return c === "Por revisar" ? REV : c && c.f ? (c.v == null ? "Sin dato" : (Math.round(c.v * 10) / 10)) + "<small><code>" + esc(c.f.replace(/\$/g, "")) + "</code></small>" : esc(c); }); })), hoja === "base" ? "" : "nuc__apila") + "<p class=\"pie\" style=\"margin:0\">El Excel incluye también el formulario, sus opciones y el efecto de cada decisión. Las fórmulas del cálculo leen la hoja \"base\".</p>";
     }
   };
   function pintarPie() {
@@ -326,7 +344,7 @@
     else if (ac === "otra") cambiar("Fuente cargada", function () { e.fuentes.push("lista"); fuente = "lista"; });
     else if (ac === "aceptar") { var f = FUENTES.filter(function (x) { return x.id === fuente; })[0]; cambiar("Propuestas aceptadas", function () { decisiones(e, f).forEach(function (d) { if (!d.valor && d.prop) e.eq[d.k] = d.prop; }); repetidos(e, f).forEach(function (r) { if (!r.valor) e.rep[r.cod] = "kobo"; }); }); }
     else if (ac === "bajar-form") { var x = xlsform(e); guardar("xlsform-linea-base.xlsx", libroXlsx([["survey", x.survey], ["choices", x.choices], ["settings", x.settings]])); }
-    else if (ac === "bajar-entrega") { var t = entregas(e); guardar("entrega-linea-base.xlsx", libroXlsx([["ficha", t.ficha], ["base", t.base], ["libro_de_codigos", t.libro], ["equivalencias", t.equivalencias], ["formulario", t.formulario], ["opciones", t.opciones], ["calculo", t.calculo]])); }
+    else if (ac === "bajar-entrega") { var t = entregas(e); guardar("entrega-linea-base.xlsx", libroXlsx([["ficha", t.ficha], ["base", t.base], ["libro_de_codigos", t.libro], ["equivalencias", t.equivalencias], ["formulario", t.formulario], ["opciones", t.opciones], ["calculo", t.calculo], ["efecto_decisiones", t.efecto]])); }
   });
   raiz.addEventListener("change", function (ev) {
     var c = ev.target, poner = function (a, v, si) { var i = a.indexOf(v); if (si && i < 0) a.push(v); if (!si && i >= 0) a.splice(i, 1); };

@@ -44,7 +44,9 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 
 No presentes nada de esta lista como aprobado.
 
-- Los seis casos: línea base, indicador compuesto, evaluación con ficha, seguimiento de actividades, padrón y revisión de documentos. La evaluación con ficha sale de una necesidad documentada y la línea base tiene respaldo en la investigación. De los otros cuatro, el indicador compuesto y la revisión de documentos no mostraron demanda.
+- El propósito común: definir una medición y obtener resultados que se puedan repetir, comparar y verificar. Una función entra si ayuda a definir, estandarizar, calcular o verificar una medición.
+- Los tres casos: línea base y cierre, evaluación de impacto y evaluación con ficha. El indicador compuesto, el seguimiento de actividades, el padrón y la revisión de documentos pasan a ser partes.
+- Las funciones por versión y lo que queda fuera, en la sección Horizontes. Fuera: recolección propia, tamaño de muestra, efecto causal, codificación de entrevistas, informe con inteligencia artificial y control diario de campo.
 - El primer usuario: quien hace la consultoría o dirige el seguimiento y debe entregar una línea base en uno a tres meses (P3).
 - El aporte propio (D11): el efecto de cada decisión en la cifra, la definición fijada antes de los datos y la comparación comprobada entre mediciones y grupos. La investigación suma la reconstrucción de la línea base y el expediente verificable. Compás no estima el efecto causal. Que sea nuevo y útil es una hipótesis.
 - El precio (P9), sin evidencia todavía.
@@ -91,12 +93,13 @@ Se buscaron el 30 dic 2026 en sus páginas oficiales, sin usarlas. El detalle y 
 - ActivityInfo y TolaData guardan datos y siguen indicadores en línea.
 - OpenRefine limpia hojas desordenadas en el equipo.
 
-Después se añadieron cinco:
+Después se añadieron seis:
 
 - Opti' (myoptibot.com) también parte del indicador. Arma el cuestionario desde los indicadores, lo envía a Kobo y guarda correcciones reversibles.
 - Kpi9 (kpi9.com) sigue indicadores, tiene contacto en Perú y un generador guiado de XLSForm.
 - ImpactMEL liga campos a indicadores y se conecta con Kobo.
 - iefieldkit (Stata, Banco Mundial) revisa formularios, resuelve duplicados y armoniza y une bases para evaluaciones de impacto.
+- DataSure (IPA), gratuito y local, controla la calidad de una encuesta mientras se recoge.
 - Rmonize (R) armoniza datos de estudios ya hechos.
 
 Hay herramientas que parten del indicador y otras que unen bases. En lo revisado no consta una que haga las dos cosas y mida cuánto cambia un resultado con cada decisión de orden. No afirmes que es la primera ni que ninguna va del indicador a la cifra.
@@ -108,7 +111,7 @@ Requiere Node 22 o posterior.
 ```bash
 npm ci
 npm run construir   # genera publicado/app.html
-npm run probar      # deben pasar 57 pruebas
+npm run probar      # deben pasar 58 pruebas
 ```
 
 - El cálculo está en `src/dominio/` y no conoce la interfaz. Todo cambio ahí lleva una prueba con una cuenta hecha a mano.
