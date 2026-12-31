@@ -1,0 +1,76 @@
+/* Núcleo: un indicador de la ficha a la entrega. Usa los tokens de index.html */
+.nuc { background: var(--hoja); border: 1px solid var(--linea-fuerte); border-radius: var(--r-lamina); box-shadow: var(--sombra); overflow: hidden; font-size: 14.5px; line-height: 1.45; }
+.nuc h3 { font: 650 19px/1.25 var(--titular); letter-spacing: -.01em; }
+.nuc h4 { font: 600 14.5px/1.3 var(--texto); }
+.nuc__pasos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 8px; background: var(--hoja-2); border-bottom: 1px solid var(--linea); }
+.nuc__pasos button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid transparent; border-radius: var(--r-celda); background: none; text-align: left; font-weight: 500; color: var(--tinta-2); cursor: pointer; transition: background-color 120ms; }
+.nuc__pasos button small { font: 500 12px/1 var(--codigo); color: var(--tinta-3); }
+.nuc__pasos button em { margin-left: auto; font: 600 12px/20px var(--texto); min-width: 20px; padding: 0 6px; border-radius: 999px; text-align: center; background: var(--medio-fondo); color: var(--medio); }
+.nuc__pasos button[aria-pressed="true"] { background: color-mix(in srgb, var(--lapiz) 12%, transparent); border-color: var(--lapiz-linea); color: var(--tinta); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .nuc__pasos button:not([aria-pressed="true"]):hover { background: var(--hundido); } }
+.nuc__tit h3 { min-width: 0; }
+.nuc__cuerpo { padding: 24px 26px; min-height: 500px; display: grid; gap: 20px; align-content: start; }
+.nuc__dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 32px; align-items: start; }
+.nuc__dos > div { display: grid; gap: 16px; align-content: start; }
+.nuc__tit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.nuc__tit--fila { min-height: 36px; margin-bottom: 8px; }
+.nuc__ant { color: var(--tinta-2); font-size: 14px; max-width: 760px; }
+.nuc__campo { display: grid; gap: 6px; }
+.nuc__campo > span, .nuc fieldset legend { font-size: 13px; color: var(--tinta-2); padding: 0; }
+.nuc input[type="text"], .nuc select { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--linea-control); border-radius: 10px; background: var(--hoja); color: var(--tinta); font: 500 14px/1.2 var(--texto); }
+.nuc fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.nuc fieldset legend { margin-bottom: 4px; }
+.nuc__op { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
+.nuc__op input { width: 18px; height: 18px; margin: 0; accent-color: var(--marca); }
+.nuc__frase { padding: 14px 16px; border-radius: var(--r-celda); background: var(--papel); border: 1px solid var(--linea); font-size: 15.5px; }
+.nuc__aviso { color: var(--bajo); font-size: 13.5px; }
+.nuc__caja { overflow-x: auto; }
+.nuc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.nuc th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--tinta-3); padding: 0 14px 8px 0; border-bottom: 1px solid var(--linea-fuerte); white-space: nowrap; }
+.nuc td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--linea); vertical-align: top; }
+.nuc tr:last-child td { border-bottom: 0; }
+.nuc td small { display: block; font-size: 12.5px; color: var(--tinta-3); }
+.nuc td code { font: 13px/1.5 var(--codigo); }
+.nuc td.d, .nuc th.d { text-align: right; padding: 9px 0 9px 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nuc__rev { display: inline-flex; align-items: center; gap: 5px; color: var(--medio); font-weight: 600; white-space: nowrap; }
+.nuc__rev svg { width: 14px; height: 14px; }
+.nuc__fuentes { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px 32px; align-items: start; }
+.nuc__dec { display: grid; border: 1px solid var(--linea); border-radius: var(--r-celda); }
+.nuc__dec li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 176px); gap: 4px 14px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--linea); }
+.nuc__dec li:first-child { border-top: 0; }
+.nuc__dec b { font: 600 14px/1.4 var(--codigo); display: block; }
+.nuc__dec small { font-size: 12.5px; line-height: 1.35; color: var(--tinta-2); display: block; }
+.nuc .vista { flex-wrap: wrap; }
+.nuc .vista em { font-style: normal; color: var(--medio); font-weight: 600; margin-left: 6px; }
+.nuc__cifra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 20px; }
+.nuc__cifra strong { font: 750 60px/1 var(--titular); letter-spacing: -.03em; }
+.nuc__rango { position: relative; height: 62px; margin: 8px 4px 0; }
+.nuc__rango::before { content: ""; position: absolute; left: 0; right: 0; top: 16px; height: 2px; background: var(--linea-fuerte); }
+.nuc__rango i { position: absolute; top: 11px; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--lapiz) 30%, var(--hoja)); transition: left 280ms var(--entra), width 280ms var(--entra); }
+.nuc__rango b { position: absolute; top: 9px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--lapiz); box-shadow: 0 0 0 3px var(--hoja); transition: left 280ms var(--entra); }
+.nuc__rango span { position: absolute; top: 34px; font-size: 12.5px; color: var(--tinta-3); }
+.nuc__pie { display: flex; align-items: center; gap: 8px 18px; min-height: 68px; padding: 12px 26px; border-top: 1px solid var(--linea); background: var(--lapiz-fondo); }
+.nuc__pie strong { font: 750 26px/1.1 var(--titular); letter-spacing: -.02em; white-space: nowrap; }
+.nuc__pie p { font-size: 14px; flex: 1; }
+.nuc__pie .boton { background: var(--hoja); }
+.nuc__pie .boton:disabled { background: none; }
+@media (max-width: 860px) { .nuc__dos, .nuc__fuentes { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .nuc__cuerpo { padding: 20px 16px; }
+  .nuc__pasos { gap: 0; padding: 6px 4px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nuc__pasos button { display: grid; justify-items: center; gap: 4px; padding: 6px 2px; min-height: 48px; font-size: 13px; position: relative; }
+  .nuc__pasos button em { position: absolute; top: 2px; right: 2px; margin: 0; }
+  .nuc__pie { flex-wrap: wrap; padding: 12px 16px; }
+  .nuc__pie p { flex: 1 1 60%; font-size: 13.5px; }
+  .nuc__dec li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .nuc .nuc__cruce :is(td, th).d { padding-left: 8px; font-size: 13px; }
+  .nuc .nuc__cruce th { white-space: normal; vertical-align: bottom; }
+  .nuc__apila thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .nuc__apila, .nuc__apila tbody, .nuc__apila tr { display: block; }
+  .nuc__apila tr { padding: 8px 0; border-bottom: 1px solid var(--linea); }
+  .nuc__apila td { display: grid; grid-template-columns: 104px minmax(0, 1fr); padding: 3px 0; border: 0; text-align: left !important; }
+  .nuc__apila td::before { content: attr(data-r); font-size: 12.5px; color: var(--tinta-3); grid-row: 1 / span 3; }
+  .nuc__apila td > * { grid-column: 2; }
+}
+@media (pointer: coarse) { .nuc .boton, .nuc input[type="text"], .nuc select, .nuc .vista button { min-height: 44px; } .nuc input[type="text"], .nuc select { font-size: 16px; } .nuc__op { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .nuc * { transition: none !important; } }
