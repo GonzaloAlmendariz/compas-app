@@ -21,6 +21,7 @@ import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 import { ABRE, CIERRA, LISTO, sinMarcas, traductor } from "../src/textos/traductor.js";
 import { abrirApp } from "./navegador.mjs";
 
+const bytesDe = (a, b) => new Promise((r) => { const l = new a.w.FileReader(); l.onload = () => r(l.result); l.readAsArrayBuffer(b); });
 const HOY = "2026-12-30", de = (e) => informe(e, ordenar(e), HOY), T1 = "Hogares que tratan el agua que beben";
 /** El ejemplo con todo lo que puede llevar un informe. */
 const completo = () => ({ ...structuredClone(ESTUDIO_EJEMPLO), periodos: { base: "Marzo de 2025", cierre: "Octubre de 2026" }, notas: [{ id: "n1", indicador: "i_trata", medicion: "cierre", texto: "Falta leña en invierno.", fuente: "Grupo focal" }], informe: {
@@ -84,4 +85,12 @@ test("inglés, pantalla: se elige el idioma, se escribe una traducción, se ve a
   await a.pulsar("Descargar informe"); assert.match(a.descargas.at(-1).nombre, /^informe-.*-en\.docx$/); await a.pulsar("Descargar los 5 en un .zip"); assert.match(a.texto(".vigencia"), /Vigente/);
   await a.pulsar("Seguimiento"); assert.match(a.texto(".informes__previa"), /Baseline/); await a.pulsar("Español"); assert.match(a.texto(".informes__previa"), /Línea base/); assert.match(a.texto(".vigencia"), /Desactualizado.*cambió el idioma/);
   await a.pulsar("Inglés"); await a.pulsar("Traducir preguntas y respuestas en Formulario"); assert.match(a.texto("main"), /Añadir idioma/); assert.deepEqual(a.errores, []);
+});
+test("inglés: un texto del equipo conserva los decimales, las direcciones y todos sus signos", () => {
+  for (const t of ["La cifra fue 83.3%.", "Visite example.org.", "¿Subió? Sí... casi 12.5 puntos.\nVer v1.2", ".5 es la mitad!", "a.b?c d."]) { const e = { ...structuredClone(ESTUDIO_EJEMPLO), informe: { idioma: "en", textos: { conclusiones: t } } }; assert.equal(sinMarcas(paraInforme(e).estudio.informe.textos.conclusiones), t); }
+});
+test("inglés, pantalla: al traducir una nota cualitativa, la vista previa y la descarga la llevan", async () => {
+  const trabajo = { formato: 1, ficha: { secciones: [] }, registros: [], correcciones: [], decisiones: {}, estudio: { ...completo(), notas: [{ ...completo().notas[0], relacion: "explica" }], informe: { idioma: "en" } } }, a = await abrirApp({ hash: "#entregas-informes", guardado: JSON.stringify(trabajo) }); assert.match(a.texto(".impreso"), /Falta leña/);
+  await a.escribir("Nota cualitativa", "Firewood is scarce."); await a.espera(300); assert.match(a.texto(".impreso"), /Firewood is scarce/); assert.doesNotMatch(a.texto(".impreso"), /Falta leña/);
+  await a.pulsar("Descargar informe"); assert.match(strFromU8(unzipSync(new Uint8Array(await bytesDe(a, a.descargas.at(-1))))["word/document.xml"]), /Firewood is scarce/); a.w.close();
 });
