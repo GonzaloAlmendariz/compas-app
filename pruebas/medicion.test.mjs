@@ -10,7 +10,7 @@ import { cambiarOpcion, cambiosDesdeFijada, cuenta, enLista, fijar, validarEstan
 import { xlsform } from "../src/dominio/medicion/xlsform.js";
 import { cambiosDesdeEntrega, claveDeCasos, expediente, registrarEntrega } from "../src/dominio/medicion/entregas.js";
 import { avance, calcular, comparar, contraFijada, cruzar, efectos } from "../src/dominio/medicion/indicador.js";
-import { claveLectura, leer, leerCodigo, ordenar, revision, valorDecidido } from "../src/dominio/medicion/ordenar.js";
+import { claveLectura, leer, leerCodigo, ordenar, ordenarRegistros, revision, valorDecidido } from "../src/dominio/medicion/ordenar.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 
 const nuevo = () => structuredClone(ESTUDIO_EJEMPLO), r1 = (x) => Math.round(x * 10) / 10, de = (e, id) => e.variables.find((v) => v.id === id);
@@ -189,4 +189,12 @@ test("alcance: ordena los datos por revisar por cuánto pueden mover la cifra, s
   const o = ordenar(e), r = revision(e, o), a = alcance(e, o, r.pendientes, r.repetidos), de = (c) => a.get(r.pendientes.find((l) => l.crudo === c && l.variable.id === "h_tratamiento").clave);
   // Línea base, 7 de 10 con dato. Si "hervida" fuera "No trata", H-007 no cumple y H-003 deja de contradecirse: 7 de 12
   assert.ok(Math.abs(de("hervida").mueve - (70 - 700 / 12)) < 1e-9); assert.equal(de("hervida").indicador.id, "i_trata"); assert.deepEqual(Object.keys(de("cloro")).sort(), ["indicador", "mueve", "parte"]);
+});
+
+test("orden de la base: por opción del catálogo o por número, y lo que falta siempre al final", () => {
+  const vars = [{ id: "c", clase: "codigo" }, { id: "t", clase: "opciones", opciones: [{ valor: "z" }, { valor: "a" }] }, { id: "n", clase: "entero" }];
+  const r = [["H-10", "a", 9], ["H-2", null, 10], ["H-1", "z", null]].map(([codigo, t, n]) => ({ codigo, valores: { c: codigo, t, n } })), ver = (campo, sentido) => ordenarRegistros(r, vars, { campo, sentido }).map((x) => x.codigo).join();
+  assert.equal(ver("codigo", 1), "H-10,H-2,H-1".split(",").reverse().join());
+  assert.equal(ver("t", 1), "H-1,H-10,H-2");
+  assert.equal(ver("n", -1), "H-2,H-10,H-1");
 });

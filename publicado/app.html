@@ -502,7 +502,9 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   .repetido__pie { grid-template-columns: minmax(0, 1fr); }
   .tabla--apila thead { display: none; } .tabla--apila :is(tbody, tr, td) { display: block; } .tabla--apila tr { padding: var(--e-3) var(--e-4); border-bottom: 1px solid var(--linea); } .bloque .tabla--apila tr { padding: var(--e-3) 0; }
   .tabla--apila td { padding: 2px 0 !important; border: 0 !important; } .tabla--apila td[data-r]::before { content: attr(data-r); display: block; font-size: var(--t-nota); color: var(--tinta-3); }
-  .tabla--base tr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-1) var(--e-3); } .tabla--base td:first-child { grid-column: 1 / -1; }
+  .tabla--base tr { display: grid; grid-template-columns: 1fr auto; gap: var(--e-1) var(--e-3); } .tabla--base td { grid-column: 1 / -1; } .tabla--base td.es-secundario { display: none; }
+  .tabla--base td:first-child { grid-area: 1 / 1; } .tabla--base .base__estado { grid-area: 1 / 2; } .tabla--base .base__fuente { grid-row: 2; font-size: var(--t-apoyo); color: var(--tinta-2); } .base__fuente small { display: inline; margin-left: var(--e-2); }
+  .rango--grande .rango__fin { margin-top: var(--e-5); }
   .tabla--rango thead, .tabla--comparacion thead { display: none; } .tabla--rango :is(tbody, td), .tabla--comparacion :is(tbody, td) { display: block; }
   .tabla--rango tr { display: grid; grid-template-columns: 1fr auto; gap: var(--e-1) var(--e-3); padding: var(--e-3) 0; border-bottom: 1px solid var(--linea); } .tabla--rango td, .tabla--comparacion td { padding: 0 !important; border: 0 !important; width: auto !important; }
   .tabla--rango td.ancho { grid-area: 2 / 1 / 3 / 3; padding: var(--e-1) 0 !important; } .tabla--rango td.num:nth-child(3) { grid-area: 1 / 2; } .tabla--rango td[data-r] { text-align: left; font-size: var(--t-apoyo); color: var(--tinta-3); } .tabla--rango td[data-r]::before { content: attr(data-r) " "; }
@@ -17403,6 +17405,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   }
   var mostrar = (v, valor, union = ", ") => valor === null || valor === void 0 ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x2) => rotuloDe2(v, x2)).join(union) : v.clase === "opciones" ? rotuloDe2(v, valor) : String(valor);
   var estadoRegistro = (r2) => r2.apartado ? "apartado" : !r2.codigo || r2.porRevisar.length ? "revisar" : r2.sinDato.length ? "sinDato" : "estandar";
+  function ordenarRegistros(registros, vars, { campo, sentido }) {
+    const v = vars.find((x2) => x2.id === campo), grado2 = Object.keys(ESTADO_REGISTRO);
+    const de = (r2) => campo === "fuente" ? r2.fuente.nombre : campo === "estado" ? grado2.indexOf(estadoRegistro(r2)) : v?.opciones && v.clase !== "multiple" ? r2.valores[v.id] == null ? null : v.opciones.findIndex((o2) => o2.valor === r2.valores[v.id]) : v ? r2.valores[v.id] ?? null : r2.codigo ?? null;
+    return registros.map((r2) => [de(r2), r2]).sort(([a], [b]) => a === null || b === null ? (a === null) - (b === null) : sentido * (typeof a === "number" ? a - b : String(a).localeCompare(String(b), "es", { numeric: true }))).map(([, r2]) => r2);
+  }
   var ESTADO_REGISTRO = { estandar: "En el estándar", revisar: "Por revisar", sinDato: "Sin dato", apartado: "Repetido, no suma" };
   function categoria(e2, r2, id) {
     if (id === "grupo") return r2.grupo;
@@ -21187,9 +21194,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var TANDA = 70;
   function Base({ estudio: e2, orden, elemento, ir }) {
     const abierto = orden.registros.find((r2) => r2.id === elemento);
-    const [filtro, poner3] = useSesion("base.filtros", { texto: "", medicion: "", fuente: "", estado: "" }, true), [cuantas, ver2] = (0, import_react10.useState)(TANDA);
+    const [filtro, poner3] = useSesion("base.filtros", { texto: "", medicion: "", fuente: "", estado: "" }, true), [porColumna, ordenarPor] = useSesion("base.orden", null, true), [cuantas, ver2] = (0, import_react10.useState)(TANDA);
     const texto4 = clave((0, import_react10.useDeferredValue)(filtro.texto)), vars = preguntasDe(e2).filter((v) => v.clase !== "codigo");
-    const filas = orden.registros.filter((r2) => (!filtro.medicion || r2.medicion === filtro.medicion) && (!filtro.fuente || r2.fuente.id === filtro.fuente) && (!filtro.estado || estadoRegistro(r2) === filtro.estado) && (!texto4 || clave([r2.codigo, ...Object.values(r2.crudo), ...vars.map((v) => mostrar(v, r2.valores[v.id]))].join(" ")).includes(texto4)));
+    const elegidas = orden.registros.filter((r2) => (!filtro.medicion || r2.medicion === filtro.medicion) && (!filtro.fuente || r2.fuente.id === filtro.fuente) && (!filtro.estado || estadoRegistro(r2) === filtro.estado) && (!texto4 || clave([r2.codigo, ...Object.values(r2.crudo), ...vars.map((v) => mostrar(v, r2.valores[v.id]))].join(" ")).includes(texto4)));
+    const filas = porColumna ? ordenarRegistros(elegidas, preguntasDe(e2), porColumna) : elegidas;
+    const cabeza2 = (campo, texto5) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Orden, { scope: "col", campo, orden: porColumna ?? {}, alOrdenar: () => ordenarPor(porColumna?.campo !== campo ? { campo, sentido: 1 } : porColumna.sentido > 0 ? { campo, sentido: -1 } : null), children: texto5 }, campo);
     const cambiar2 = (c) => {
       poner3({ ...filtro, ...c });
       ver2(TANDA);
@@ -21213,22 +21222,25 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         !orden.registros.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Vacio, { titulo: "Todavía no hay registros.", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Boton, { onClick: () => ir("fuentes"), children: "Cargar una fuente" }) }) : !filas.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Vacio, { titulo: "Ningún registro cumple los filtros.", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Boton, { onClick: () => cambiar2({ texto: "", medicion: "", fuente: "", estado: "" }), children: "Quitar filtros" }) }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tabla-caja", tabIndex: 0, role: "region", "aria-label": "Registros", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { className: "tabla tabla--apila tabla--base", children: [
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { scope: "col", children: "Código" }),
-              vars.map((v) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { scope: "col", children: nombreVariable(v) }, v.id)),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { scope: "col", children: "Fuente" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { scope: "col", children: "Estado" })
+              cabeza2("codigo", "Código"),
+              vars.map((v) => cabeza2(v.id, nombreVariable(v))),
+              cabeza2("fuente", "Fuente"),
+              cabeza2("estado", "Estado")
             ] }) }),
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tbody", { children: filas.slice(0, cuantas).map((r2) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { className: cx("fila", r2 === abierto && "es-actual"), onClick: () => ir("base", r2.id), children: [
               /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("td", { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "fila__nombre", "aria-current": r2 === abierto || void 0, children: r2.codigo ?? "Sin código" }),
                 r2.grupo && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: r2.grupo })
               ] }),
-              vars.map((v) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { "data-r": nombreVariable(v), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Valor, { v, r: r2, noVa: condicionesDe(e2, v).length > 0 && valorDe(e2, r2, v.id).estado === "no", decision: e2.valores[r2.claves[v.id]] }) }, v.id)),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("td", { "data-r": "Fuente", children: [
+              vars.map((v) => {
+                const noVa = condicionesDe(e2, v).length > 0 && valorDe(e2, r2, v.id).estado === "no", decision = e2.valores[r2.claves[v.id]], pide2 = r2.valores[v.id] == null && r2.fuente.columnas[v.id] && !decision && !noVa && !r2.apartado;
+                return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { "data-r": nombreVariable(v), className: pide2 ? void 0 : "es-secundario", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Valor, { v, r: r2, noVa, decision }) }, v.id);
+              }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("td", { className: "base__fuente", children: [
                 r2.fuente.nombre,
                 /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: nombreMedicion(r2.medicion) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { "data-r": "Estado", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Resultado, { r: { tono: TONO2[estadoRegistro(r2)], nombre: ESTADO_REGISTRO[estadoRegistro(r2)] } }) })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "base__estado", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Resultado, { r: { tono: TONO2[estadoRegistro(r2)], nombre: ESTADO_REGISTRO[estadoRegistro(r2)] } }) })
             ] }, r2.id)) })
           ] }),
           filas.length > cuantas && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "botones mas", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Boton, { onClick: () => ver2(cuantas + TANDA), children: [
