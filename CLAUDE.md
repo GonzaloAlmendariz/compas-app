@@ -31,7 +31,7 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 ## Decidido por Gonzalo
 
 - El nombre es "Compás".
-- La app sirve para gestionar y estandarizar datos. Evaluar con ficha es un caso, no el propósito.
+- El propósito es el de P1: Compás parte del indicador y el formulario de Kobo ordena la información (D1). Evaluar con ficha es un caso, no el propósito.
 - La letra del nombre se construye con circunferencias exactas, en grosor "Media", con la "á" en el color de marca.
 - El logo es la "á" con tilde.
 - La paleta es "Índigo y gris azulado", con marca `#4347B0`.
@@ -41,7 +41,6 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 
 No presentes nada de esta lista como aprobado.
 
-- El propósito en su redacción actual (P1 y D1), escrito a partir de su último comentario.
 - Los seis casos: línea base, indicador compuesto, evaluación con ficha, seguimiento de actividades, padrón y revisión de documentos. Solo el tercero sale de una necesidad documentada.
 - El recorrido: Estándar, Fuentes, Revisión, Base, Resultados y Entregas, con Inicio y Panorama (D4).
 - El archivo por estudio, sin servidor (D2).
@@ -108,8 +107,8 @@ npm run probar      # deben pasar 48 pruebas
 
 1. Lee este archivo y `LEEME.md`, y abre `propuesta/index.html` y `publicado/app.html` en un navegador.
 2. Corre las pruebas.
-3. Pregunta a Gonzalo dos cosas: si el propósito de P1 es el que tiene en mente, y si hay un estudio real, aunque sea pequeño, para usarlo como caso de prueba.
-4. Mientras responde, avanza con el primer horizonte, que no depende de esas respuestas: el nombre y la identidad en el prototipo, el tamaño de los controles en teléfono y las comprobaciones automáticas en cada cambio.
+3. Pregunta a Gonzalo si hay un estudio real, aunque sea pequeño, para usarlo como caso de prueba.
+4. Mientras responde, avanza con el primer horizonte, que no depende de esa respuesta: el nombre y la identidad en el prototipo, el tamaño de los controles en teléfono y las comprobaciones automáticas en cada cambio.
 5. Antes de construir el editor del estándar, resuelve el caso real con Kobo y OpenRefine (D10). Lo que resulte lento o quede sin constancia es lo que Compás debe construir.
 
 Para el editor, el orden recomendado es: ficha del indicador, variables que necesita, formulario XLSForm que resulta y cálculo sobre los registros. Una primera versión con un solo indicador, de punta a punta, vale más que el editor completo sin cálculo.

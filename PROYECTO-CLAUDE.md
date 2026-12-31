@@ -49,12 +49,12 @@ Lee CLAUDE.md, LEEME.md y propuesta/index.html. Corre las pruebas y dime si pasa
 
 Después propón los hilos para el primer horizonte, sin abrirlos todavía. Creo que son tres. El primero lleva el nombre y la identidad de Compás al prototipo, que todavía se llama Cotejo. El segundo amplía a 44 px los controles que se usan con el dedo. El tercero hace que las pruebas corran en cada cambio. Dime en qué orden conviene hacerlos para que no se crucen.
 
-Hazme también las dos preguntas que CLAUDE.md deja pendientes: si el propósito de P1 es el que tengo en mente y si hay un estudio real para usarlo como caso de prueba.
+Pregúntame también si hay un estudio real para usarlo como caso de prueba, que CLAUDE.md deja pendiente.
 ```
 
 ## Tareas posteriores
 
-Dependen de las dos respuestas anteriores.
+Las dos primeras avanzan mejor con un estudio real.
 
 1. Resolver un caso real con Kobo y OpenRefine, y anotar qué resulta lento o queda sin constancia (D10).
 2. Construir un indicador de punta a punta: ficha, variables, XLSForm y cálculo sobre los registros.
