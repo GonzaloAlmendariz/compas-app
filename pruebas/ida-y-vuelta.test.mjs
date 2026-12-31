@@ -70,9 +70,10 @@ function exportar(e, survey, llenos, { textos, grupos, varias }) {
 const FORMAS = [false, true].flatMap((textos) => [false, true].flatMap((grupos) => ["juntas", "aparte", "ambas"].map((varias) => ({ textos, grupos, varias }))));
 test("ida y vuelta: lo respondido vuelve igual desde cada forma de exportar de Kobo, en 60 estudios al azar", async () => {
   const fallas = [];
-  for (let s = 1; s <= Number(process.env.CASOS ?? 60); s++) {
+  for (let s = Number(process.env.DESDE ?? 1); s <= Number(process.env.CASOS ?? 60); s++) {
     const r = azar(s * 104729), e = estudio(r), survey = preguntas(e), forma = FORMAS[s % FORMAS.length], llenos = Array.from({ length: s % 5 ? 14 : 1 + s % 4 }, (_, k) => llenar(e, survey, r, k));
     const bytes = escribirXlsx([{ nombre: "Azar", filas: exportar(e, survey, llenos, forma) }]), previa = await leerPrevia(e, { name: "Azar.xlsx", arrayBuffer: async () => Uint8Array.from(bytes).buffer }), con = { ...e, ...alCargar(e, { ...previa, medicion: "base" }, "2026-05-02").cambio }, o = ordenar(con);
+    if (s % 200 === 0) await new Promise((q) => setTimeout(q)); // deja liberar la memoria
     for (const x of llenos) {
       const y = o.registros.find((z) => z.codigo === x.codigo); if (!y) { fallas.push([s, forma, "sin registro", x.codigo]); continue; }
       for (const v of e.variables.slice(1)) {

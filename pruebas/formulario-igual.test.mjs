@@ -50,7 +50,7 @@ function llenar(e, survey, r) {
   return x;
 }
 test("formulario: cada indicador da en el campo lo mismo que en la base, en 150 estudios al azar", () => {
-  for (let s = 1; s <= 150; s++) {
+  for (let s = 1; s <= Number(process.env.CASOS ?? 150); s++) {
     const r = azar(s * 7919), e = estudioAlAzar(r), survey = xlsform(e, "1")[0].filas, vs = e.variables.filter((v) => v.clase !== "calculada" && survey.some((f) => f[1] === v.id));
     const llenos = Array.from({ length: 12 }, (_, k) => ({ ...llenar(e, survey, r), codigo: `C${k + 1}` })), columnas = Object.fromEntries(vs.map((v, j) => [v.id, j])), hoja = { nombre: "Datos", filas: [vs.map((v) => v.id), ...llenos.map((x) => vs.map((v) => x[v.id] ?? ""))] };
     const con = { ...e, fuentes: [{ ...armarFuente(e, { hoja, columnas, nombre: "Kobo", archivo: "kobo.xlsx", medicion: "base", pregunta: "igual" }), id: "f1" }] }, o = ordenar(con);
@@ -61,7 +61,7 @@ test("formulario: cada indicador da en el campo lo mismo que en la base, en 150 
   }
 });
 test("formulario: leído de nuevo da los mismos cálculos, en 150 estudios al azar", () => {
-  for (let s = 1; s <= 150; s++) {
+  for (let s = 1; s <= Number(process.env.CASOS ?? 150); s++) {
     const e = estudioAlAzar(azar(s * 7919)), h = xlsform(e, "1"), x = leerXlsform(h), t = traerPreguntas({ ...estudioVacio("azar"), nombre: "Azar", variables: e.variables.slice(0, 1) }, x, [], false, false, x.indicadores.map((i) => i.indicador.id)).estudio;
     const calculos = (y) => xlsform(y, "1")[0].filas.filter((f) => f[0] === "calculate").map((f) => [f[1], f[8]]); assert.deepEqual([x.omitidas, calculos(t)], [[], calculos(e)], `semilla ${s}`);
   }

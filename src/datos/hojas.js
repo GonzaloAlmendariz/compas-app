@@ -66,16 +66,18 @@ function porBloques(cuerpo, quita) {
   return { filas, bloques: titulos.length, columna: tema?.nombre ?? DE_BLOQUE };
 }
 
+/** Una exportación de Kobo: cada fila es un envío completo. */
+export const esEnvio = (cab) => cab.some((t) => ["_uuid", "_submission_time"].includes(limpio(t)));
 /** Filas que no son registros porque su código no tiene la forma de los demás, "H-001": un segundo encabezado con los nombres en otro idioma, y las firmas o la leyenda que siguen a una fila en blanco. */
-function ajenas(filas) {
+function ajenas(filas, envios) {
   const con = filas.filter((f) => llenas(f)), n = Math.max(0, ...con.slice(0, 200).map((f) => f.length)), mixto = (t) => /\p{L}/u.test(t) && /\d/.test(t);
   for (let j = 0; j < n; j++) {
     const l = filas.map((f) => limpio(f[j])), cuenta = new Map(); for (const t of l) if (mixto(t)) cuenta.set(forma(t), (cuenta.get(forma(t)) ?? 0) + 1);
     const [k, veces] = [...cuenta].sort((a, b) => b[1] - a[1])[0] ?? [], i = l.findIndex((t) => forma(t) === k), u = l.findLastIndex((t) => forma(t) === k), dentro = l.slice(i, u + 1).filter(Boolean);
-    if (!veces || veces < dentro.length * 0.8 || new Set(dentro.map(clave)).size < dentro.length * 0.8) continue;
+    if (!veces || veces < dentro.length * 0.8 || new Set(dentro.map(clave)).size < dentro.length * 0.8 || dentro.length < (u - i + 1) * 0.6) continue; // un código está en casi todas las filas; una respuesta como "op1", no siempre
     const siguen = filas.slice(u + 1), cola = siguen.slice(Math.max(0, siguen.findIndex((f) => !TOTAL.test(clave(f.find((x) => limpio(x))))))), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n / 2)) ? cola.filter(llenas) : [];
     const nadieLoRepite = () => filas[0].every((x, c) => !limpio(x) || (!/\d/.test(limpio(x)) && filas.slice(1).every((f) => clave(f[c]) !== clave(x)))); // la segunda línea de un encabezado
-    const otra = i === 1 && veces > 2 && (l[0] ? !/\d/.test(l[0]) && llenas(filas[0]) > n / 2 : llenas(filas[0]) > 0 && nadieLoRepite());
+    const otra = !envios && i === 1 && veces > 2 && (l[0] ? !/\d/.test(l[0]) && llenas(filas[0]) > n / 2 : llenas(filas[0]) > 0 && nadieLoRepite());
     return new Set([...(otra ? [filas[0]] : []), ...pie]);
   }
   return new Set();
@@ -84,7 +86,7 @@ function ajenas(filas) {
 export function tablaDesde(hoja, fila, { sinTotales = true, corte = null, nombres = [] } = {}) {
   // Un encabezado que se repite más abajo, como al imprimir o al pegar otra tabla debajo, no es un registro
   const rotulos = (hoja.filas[fila] ?? []).map(clave), otroEncabezado = (f) => llenas(f) > 1 && f.every((x, j) => !limpio(x) || clave(x) === rotulos[j]);
-  const entero = hoja.filas.slice(fila + 1).filter((f) => f.some((x) => limpio(x)) && !otroEncabezado(f)), sobran = ajenas(hoja.filas.slice(fila + 1)), bloques = porBloques(entero, nombres), m = bloques ? Math.max(hoja.filas[fila]?.length ?? 0, ...bloques.filas.map(([f]) => f.length)) : 0;
+  const entero = hoja.filas.slice(fila + 1).filter((f) => f.some((x) => limpio(x)) && !otroEncabezado(f)), sobran = ajenas(hoja.filas.slice(fila + 1), esEnvio(hoja.filas[fila] ?? [])), bloques = porBloques(entero, nombres), m = bloques ? Math.max(hoja.filas[fila]?.length ?? 0, ...bloques.filas.map(([f]) => f.length)) : 0;
   const cuerpo = bloques ? bloques.filas.map(([f, t]) => (llenas(f) > 1 ? [...Array.from({ length: m }, (_, j) => f[j] ?? ""), t] : f)) : entero, n = Math.max(hoja.filas[fila]?.length ?? 0, ...cuerpo.slice(0, 500).map((f) => f.length));
   const conDatos = (j) => cuerpo.some((f) => limpio(f[j]));
   const propio = (j) => limpio(hoja.filas[fila]?.[j]), arriba = hoja.filas[fila - 1] ?? [], repetidos = new Set((hoja.filas[fila] ?? []).map(limpio).filter((x, j, l) => x && l.indexOf(x) !== j));

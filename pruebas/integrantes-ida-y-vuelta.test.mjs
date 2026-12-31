@@ -55,7 +55,7 @@ test("integrantes: el resumen del formulario es el de la base, desde dos hojas d
   }
 });
 test("integrantes: el formulario y la ficha leídos de nuevo dan los mismos cálculos, en 60 estudios al azar", () => {
-  for (let s = 1; s <= 60; s++) {
+  for (let s = 1; s <= Number(process.env.CASOS ?? 60); s++) {
     const e = estudio(azar(s * 7907)), h = xlsform(e, "1"), x = leerXlsform(h), t = traerPreguntas({ ...estudioVacio("azar"), nombre: "Azar", variables: e.variables.slice(0, 1) }, x, ["r_1", "r_2", "r_3"]).estudio, de = (y) => y.preguntas.map((p) => [p.id, p.clase, p.ayuda, p.noSabe, p.minimo, p.maximo, p.nace, saltosDe(p).map(({ v, vals, op, n }) => [v, vals, op, n]), p.opciones?.map((o) => [o.valor, Boolean(o.sinDato), Boolean(o.sola)])]);
     assert.deepEqual(x.omitidas, [], `semilla ${s}`); const usadas = new Set(h[0].filas.map((f) => f[1])), r = e.repeticiones[0];
     assert.deepEqual(de(t.repeticiones[0]), de({ preguntas: r.preguntas.filter((p) => usadas.has(p.id)) }), `semilla ${s}`);
