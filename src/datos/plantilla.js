@@ -1,6 +1,6 @@
 // Plantilla de Excel para quien entrega información y no usa Compás. Sale del estándar y vuelve sin emparejar columnas.
 import { limpio } from "../dominio/util.js";
-import { identificacion, nombreMedicion, nombreVariable, reglaDe } from "../dominio/medicion/estandar.js";
+import { identificacion, nombreMedicion, nombreVariable, reglaDe, reglaNumero } from "../dominio/medicion/estandar.js";
 import { preguntasDe } from "../dominio/medicion/estandar.js";
 
 const cabeza = (v) => ({ v, estilo: "cabeza" });
@@ -14,7 +14,7 @@ export function hojasDePlantilla(e, pedido, casos = []) {
   const valida = (v, i) => {
     const comun = { rango: `${col(i)}2:${col(i)}${fin}`, titulo: nombreVariable(v), ayuda: [v.pregunta, v.ayuda].map(limpio).filter(Boolean).join(" ") };
     if (v.clase === "opciones") { const c = col(conLista.indexOf(v)); return { ...comun, tipo: "list", uno: `Listas!$${c}$2:$${c}$${v.opciones.length + 1}`, error: "Elige una respuesta de la lista." }; }
-    if (v.clase === "entero") return { ...comun, tipo: "whole", uno: v.minimo, dos: v.maximo, error: `Debe ser un número entero de ${v.minimo} a ${v.maximo}.` };
+    if (v.clase === "entero") return { ...comun, tipo: v.decimales ? "decimal" : "whole", uno: v.minimo, dos: v.maximo, error: `Debe ser ${reglaNumero(v)}.` };
     return v.clase === "multiple" ? { ...comun, ayuda: `${comun.ayuda} Si son varias, sepáralas con punto y coma.`.trim() } : comun;
   };
   const uno = e.uno || "registro";

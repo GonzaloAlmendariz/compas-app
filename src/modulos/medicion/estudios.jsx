@@ -1,4 +1,4 @@
-import { Download, FilePlus2, FolderOpen, Trash2 } from "lucide-react";
+import { Download, FilePlus2, FileUp, FolderOpen, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { revisarEstudio } from "../../datos/almacen.js";
 import { conservarEstudio, listarEstudios, quitarEstudio, traerEstudio } from "../../datos/estudios.js";
@@ -39,6 +39,7 @@ export function Estudios({ e: vista, ir }) {
         <input ref={entrada} type="file" accept=".json" hidden aria-label="Archivo de un estudio" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} />
         <Boton icono={FolderOpen} onClick={() => entrada.current.click()}>Abrir un archivo</Boton>
         <Boton icono={FilePlus2} onClick={() => pasarA({ estudio: estudioVacio(semilla()), texto: "Estudio creado", ir: "estandar" })}>Crear estudio</Boton>
+        <Boton icono={FileUp} onClick={() => pasarA({ estudio: estudioVacio(semilla()), texto: "Estudio creado", ir: "fuentes" })}>Crear desde una hoja</Boton>
         {!e.ejemplo && <Boton onClick={() => pasarA({ estudio: structuredClone(ESTUDIO_EJEMPLO), texto: "Ejemplo abierto" })}>Abrir el ejemplo</Boton>}
       </div>
       {!e.ejemplo && <div className="vigencia"><Resultado r={!e.copia || copia.length ? { tono: "medio", nombre: e.copia ? "Copia desactualizada" : "Sin copia" } : { tono: "bien", nombre: "Copia al día" }} /><p>{e.copia ? `Última copia en un archivo: ${fecha(e.copia.fecha)}.${copia.length ? ` Después ${copia.length > 1 || /^l[ao]s/.test(copia[0]) ? "cambiaron" : "cambió"} ${enLista(copia)}.` : ""}` : "Si se borran los datos del navegador, el estudio se pierde."}</p></div>}

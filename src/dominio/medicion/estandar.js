@@ -11,7 +11,7 @@
 //     clase "codigo":    uso: "identificacion", prefijo, cifras. Hay una sola
 //     clase "opciones":  opciones: [{ valor, rotulo }]
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
-//     clase "entero":    minimo, maximo, unidad, tramos: [desde]
+//     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales
 //     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple
 //   fijada:    null | { fecha, autor, conDatos, indicadores, variables }     copia de la definición
@@ -137,14 +137,17 @@ export const llega = (i, x) => (!hayMeta(i) || x === null || x === undefined ? n
 /** Texto de un tramo de una variable numérica. */
 export const tramosDe = (v) => {
   const t = v.tramos?.length ? v.tramos : [v.minimo];
-  return t.map((desde, i) => { const hasta = i + 1 < t.length ? t[i + 1] - 1 : v.maximo; return { desde, hasta, rotulo: desde === hasta ? String(desde) : `De ${desde} a ${hasta}` }; });
+  return t.map((desde, i) => { const fin = i + 1 < t.length, hasta = fin ? t[i + 1] - 1 : v.maximo; if (v.decimales) return { desde, rotulo: fin ? `De ${desde} a menos de ${t[i + 1]}` : `De ${desde} a ${v.maximo}` }; return { desde, hasta, rotulo: desde === hasta ? String(desde) : `De ${desde} a ${hasta}` }; });
 };
 
-const NOMBRE = /^[a-z_][a-z0-9_]*$/;
+export const NOMBRE = /^[a-z_][a-z0-9_]*$/;
 /** Motivo que impide llamar así a una variable, o "". */
 export const errorDeNombre = (e, v, id) => (!NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : RESERVADOS.test(id) ? "Ese nombre lo usa una columna de la base que se entrega" : [...e.variables, ...e.indicadores].some((x) => x !== v && x.id === id) ? "Ya hay una variable con ese nombre" : "");
-const RESERVADOS = /^(caso|medicion|grupo|fuente|estado|original_.*)$/; // columnas propias de la base que se entrega
+export const RESERVADOS = /^(caso|medicion|grupo|fuente|estado|original_.*)$/; // columnas propias de la base que se entrega
 const entero = (n) => Number.isInteger(n) && n >= 0;
+/** Si un número cabe en una pregunta numérica. */
+export const admite = (v, n) => Number.isFinite(n) && (v.decimales || Number.isInteger(n)) && n >= v.minimo && n <= v.maximo;
+export const reglaNumero = (v) => `${v.decimales ? "un número" : "un número entero"} de ${v.minimo} a ${v.maximo}`;
 
 /** Errores del estándar. { texto, variable?, indicador?, calculo }. calculo: también impide calcular; los demás solo impiden descargar el formulario. */
 export function validarEstandar(e) {
@@ -167,8 +170,9 @@ export function validarEstandar(e) {
       if (new Set(r).size !== r.length) er(`${n} tiene dos opciones iguales`, calc);
       if (new Set(v.opciones.map((o) => o.valor)).size !== v.opciones.length) er(`${n} tiene dos opciones con el mismo nombre en Kobo`, calc);
     } else if (v.clase === "entero") {
-      if (!entero(v.minimo) || !entero(v.maximo) || v.minimo >= v.maximo) er(`${n} necesita un mínimo menor que el máximo, en números enteros`, calc);
-      else if (v.cruce && (!v.tramos?.length || v.tramos[0] !== v.minimo || v.tramos.some((t, k) => !entero(t) || t > v.maximo || (k && t <= v.tramos[k - 1])))) er(`Los tramos de ${n} deben empezar en ${v.minimo}, ir de menor a mayor y no pasar de ${v.maximo}`, calc);
+      const sirve = v.decimales ? (x) => Number.isFinite(x) && x >= 0 : entero;
+      if (!sirve(v.minimo) || !sirve(v.maximo) || v.minimo >= v.maximo) er(`${n} necesita un mínimo menor que el máximo${v.decimales ? "" : ", en números enteros"}`, calc);
+      else if (v.cruce && (!v.tramos?.length || v.tramos[0] !== v.minimo || v.tramos.some((t, k) => !sirve(t) || t > v.maximo || (k && t <= v.tramos[k - 1])))) er(`Los tramos de ${n} deben empezar en ${v.minimo}, ir de menor a mayor y no pasar de ${v.maximo}`, calc);
     } else if (v.clase === "codigo" && (!entero(v.cifras) || v.cifras > 12)) er(`${n} admite de 0 a 12 cifras`, calc);
   }
   for (const s of e.secciones ?? []) {
@@ -192,8 +196,8 @@ const siempre = (e, i) => i.cond[i.une === "alguna" ? "some" : "every"]((c) => {
 /** Lo que impide calcular. Un indicador a medio definir no detiene a los demás. */
 export const impiden = (e, errores = validarEstandar(e)) => { const graves = errores.filter((x) => x.calculo); return graves.length || e.indicadores.some((i) => !faltaEn(e, i)) ? graves : errores; };
 
-/** El nombre de una opción en Kobo sigue a su texto mientras no haya datos ni definición fijada que dependan de él. */
-export const enUso = (e) => e.fuentes.length > 0 || Boolean(e.fijada);
+/** El nombre de una opción en Kobo sigue a su texto mientras no haya datos ni definición fijada que dependan de él. Lo mismo vale para el nombre y el tipo de una variable. */
+export const bloqueada = (e, id) => e.fuentes.some((f) => f.columnas[id]) || Boolean(e.fijada && [...e.fijada.variables, ...e.fijada.indicadores].some((x) => x.id === id));
 export function cambiarOpcion(v, valor, rotulo, libre) {
   const nuevo = libre ? idDesde(rotulo, v.opciones.filter((o) => o.valor !== valor).map((o) => o.valor)) : valor;
   return { valor: nuevo, variable: { ...v, opciones: v.opciones.map((o) => (o.valor === valor ? { ...o, valor: nuevo, rotulo } : o)) } };
@@ -212,13 +216,13 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
   if (definicionDe(antes) !== definicionDe(i)) out.push("cuenta");
   const pares = e.variables.filter((v) => necesarias(e, i).has(v.id)).map((v) => [f.variables.find((x) => x.id === v.id), v]).filter(([a]) => a);
   if (pares.some(([a, v]) => limpio(a.pregunta) !== limpio(v.pregunta))) out.push("pregunta");
-  if (pares.some(([a, v]) => JSON.stringify([a.opciones, a.minimo, a.maximo]) !== JSON.stringify([v.opciones, v.minimo, v.maximo]))) out.push("opciones");
+  if (pares.some(([a, v]) => JSON.stringify([a.opciones, a.minimo, a.maximo, a.decimales]) !== JSON.stringify([v.opciones, v.minimo, v.maximo, v.decimales]))) out.push("opciones");
   if (pares.some(([a, v]) => JSON.stringify([condicionesDe(f, a), a.a, a.op, a.b]) !== JSON.stringify([condicionesDe(e, v), v.a, v.op, v.b]))) out.push("condiciones");
   return out;
 }
 
 export const patronCodigo = (v) => `^${v.prefijo ? `${v.prefijo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-` : ""}[0-9]{${v.cifras}}$`;
-export const reglaDe = (v) => (v.clase === "opciones" ? `Una opción de ${v.opciones.length}` : v.clase === "multiple" ? `Una o varias opciones de ${v.opciones.length}` : v.clase === "entero" ? `Entero de ${v.minimo} a ${v.maximo}`
+export const reglaDe = (v) => (v.clase === "opciones" ? `Una opción de ${v.opciones.length}` : v.clase === "multiple" ? `Una o varias opciones de ${v.opciones.length}` : v.clase === "entero" ? `${v.decimales ? "Número" : "Entero"} de ${v.minimo} a ${v.maximo}`
   : v.clase === "calculada" ? "Calculada" : v.cifras ? `${v.prefijo ? `${v.prefijo}, guion y ` : ""}${v.cifras} ${v.cifras === 1 ? "cifra" : "cifras"}` : "Texto sin formato fijo");
 /** Escala de un gráfico: de 0 a 100 en un porcentaje, o de 0 a un número redondo que cubre los valores. */
 export function escalaDe(e, i, valores) {

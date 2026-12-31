@@ -1,0 +1,73 @@
+// Propone un estándar a partir de una hoja que ya existe: qué columna identifica, cuáles son opciones y cuáles números. Funciones puras.
+//
+// 1. Todo es una propuesta. La persona elige qué columnas entran, su clase y su nombre.
+// 2. Una columna que parece tener datos personales o texto libre no se marca.
+// 3. Las formas de escribir una misma respuesta se juntan solo si difieren en mayúsculas, tildes o espacios. Lo demás se revisa después.
+import { clave, idDesde, limpio } from "../util.js";
+import { NOMBRE, RESERVADOS } from "./estandar.js";
+import { clasesEn } from "./personales.js";
+
+export const CLASE_COLUMNA = { codigo: "Identificación", opciones: "Opciones", multiple: "Varias opciones", entero: "Número" };
+const MAX_OPCIONES = 15, ID = /(^|[^a-z])(id|cod|codigo|code|clave|folio|n[°º]?|nro|numero)([^a-z]|$)/, PERSONA = /(^|[^a-z])(nombres?|apellidos?|dni|documento|telefono|celular|correo|email|direccion|firma|gps|latitud|longitud)([^a-z]|$)/;
+const LUGAR = /(region|provincia|distrito|comunidad|localidad|centro poblado|zona|sede|barrio|ciudad|municipio)/;
+const TECNICA = /^(_.*|start|end|today|deviceid|phonenumber|username|simserial|subscriberid|meta\/.*|formhub\/.*|__version__)$/i;
+const NUM = /^\d+(?:[.,]\d+)?$/, valorNum = (t) => Number(t.replace(",", ".")), conDecimales = (l) => l.some((t) => NUM.test(t) && !Number.isInteger(valorNum(t)));
+
+const nombreDe = (cab) => { const t = limpio(cab.split("/").at(-1)), x = /\s/.test(t) ? t : t.replace(/_+/g, " ").trim(); return x === x.toLowerCase() || (x === x.toUpperCase() && x.length > 4) ? x.charAt(0).toUpperCase() + x.slice(1).toLowerCase() : x; };
+/** Respuestas distintas, con la escritura más usada de cada una. */
+export function opcionesDe(valores) {
+  const m = new Map();
+  for (const x of valores) { const k = clave(x), y = m.get(k) ?? new Map(); y.set(x, (y.get(x) ?? 0) + 1); m.set(k, y); }
+  return [...m].map(([k, y]) => ({ k, n: [...y.values()].reduce((a, b) => a + b, 0), rotulo: [...y].sort((a, b) => b[1] - a[1])[0][0].replace(/^\p{Ll}/u, (l) => l.toUpperCase()) })).sort((a, b) => b.n - a.n || (a.k < b.k ? -1 : 1));
+}
+/** Un tope holgado: 1, 2 o 5 seguido de ceros. */
+const tope = (n) => { const p = 10 ** Math.floor(Math.log10(Math.max(1, n))); return [1, 2, 5, 10].map((x) => x * p).find((x) => x >= n); };
+function formaDeCodigo(valores) {
+  const m = valores.map((x) => /^([A-Za-zÑñ]*)[\s\-_.]*(\d+)$/.exec(x)), pre = new Set(m.map((x) => x?.[1].toUpperCase()));
+  if (m.some((x) => !x) || pre.size !== 1) return { prefijo: "", cifras: 0 };
+  const cifras = Math.max(...m.map((x) => x[2].replace(/^0+(?=\d)/, "").length), ...m.map((x) => (/^0/.test(x[2]) ? x[2].length : 0)));
+  return cifras > 12 ? { prefijo: "", cifras: 0 } : { prefijo: [...pre][0], cifras };
+}
+
+/** @returns [{ j, columna, nombre, clase, posibles, opciones, usar, aviso, ejemplos, conDato }]. clase null: texto libre, que ningún indicador puede contar. */
+export function proponerColumnas(hoja, buscarPersonales = clasesEn) {
+  const [cab, ...filas] = hoja.filas, cols = cab.map((c, j) => ({ j, columna: limpio(c), valores: filas.map((f) => limpio(f[j])).filter(Boolean) })).filter((c) => c.columna && c.valores.length && !TECNICA.test(c.columna));
+  const out = cols.map(({ j, columna, valores }) => {
+    const distintas = opcionesDe(valores), k = clave(columna), unicos = distintas.length === valores.length, num = valores.filter((x) => NUM.test(x)).length / valores.length;
+    const partes = valores.some((x) => x.includes(";")) ? opcionesDe(valores.flatMap((x) => x.split(";").map(limpio).filter(Boolean))) : [], varias = partes.length > 1 && partes.length <= MAX_OPCIONES && partes.length < distintas.length + 2;
+    const pocas = distintas.length > 1 && distintas.length <= MAX_OPCIONES && (distintas.length <= Math.max(3, valores.length / 2)), posibles = [];
+    if (varias) posibles.push("multiple");
+    if (num >= 0.9) posibles.push("entero");
+    if (pocas) posibles.push("opciones");
+    if (distintas.length >= valores.length * 0.8 && valores.length > 1) posibles.push("codigo");
+    const halladas = buscarPersonales({ clase: "opciones", opciones: [] }, valores.slice(0, 200)), muchas = distintas.length > 5, largo = valores.reduce((n, x) => n + x.length, 0) / valores.length > 28 || /observaci|comentario|(^|[^a-z])(notas?|detalle)([^a-z]|$)/.test(k);
+    const personal = halladas.some((x) => x !== "nombre") || (muchas && (PERSONA.test(k) || (halladas.includes("nombre") && !LUGAR.test(k)))), deFila = valores.length > 1 && valores.every((x, i) => Number(x) === i + 1);
+    return { j, columna, nombre: nombreDe(columna), clase: posibles[0] === "codigo" ? null : posibles[0] ?? null, posibles, opciones: (varias ? partes : distintas).map((x) => x.rotulo), aviso: deFila ? "Número de fila" : personal ? "Posible dato personal" : largo || !posibles.length ? "Texto libre" : "", ejemplos: [...new Set(valores.slice(0, 50))].slice(0, 4), conDato: valores.length, descarta: personal || deFila || (largo && !varias), personal, unicos, deFila, k, forma: formaDeCodigo(valores), maximo: num >= 0.9 ? valores.reduce((n, x) => (NUM.test(x) ? Math.max(n, valorNum(x)) : n), 0) : null, decimales: num >= 0.9 && conDecimales(valores) };
+  });
+  // El identificador: valores que casi no se repiten, y un nombre que lo diga o un código con letras
+  const ids = out.filter((c) => c.posibles.includes("codigo") && !c.deFila && !(c.personal && PERSONA.test(c.k))).map((c) => ({ c, n: (ID.test(c.k) ? 2 : 0) + (c.forma.prefijo ? 2 : 0) + (c.unicos ? 1 : 0) - c.j / 100 })).sort((a, b) => b.n - a.n)[0];
+  if (ids) ids.c.clase = "codigo";
+  return out.map(({ k, personal, unicos, deFila, descarta, ...c }) => ({ ...c, aviso: c.clase === "codigo" ? "" : c.aviso, usar: Boolean(c.clase) && (c.clase === "codigo" || !descarta) }));
+}
+
+export function faltaEnColumnas(cols) {
+  const usan = cols.filter((c) => c.usar), ids = usan.filter((c) => c.clase === "codigo");
+  if (!ids.length) return "Falta elegir la columna que identifica cada registro";
+  if (ids.length > 1) return "Solo una columna puede identificar el registro";
+  if (usan.some((c) => !limpio(c.nombre))) return "Una variable no tiene nombre";
+  return usan.length < 2 ? "Falta elegir al menos una variable más" : "";
+}
+
+/** Variables del estándar y, para la fuente, qué columna del archivo corresponde a cada una. */
+export function variablesDesde(cols) {
+  const usados = [], columnas = {};
+  const variables = [...cols.filter((c) => c.usar)].sort((a, b) => (b.clase === "codigo") - (a.clase === "codigo")).map((c) => {
+    let id = idDesde(c.nombre, usados); if (!NOMBRE.test(id) || RESERVADOS.test(id)) id = idDesde(`v ${c.nombre}`, usados);
+    usados.push(id); columnas[id] = c.j;
+    const v = { id, clase: c.clase, nombre: limpio(c.nombre), pregunta: limpio(c.columna.split("/").at(-1)), ayuda: "" };
+    if (c.clase === "codigo") return { ...v, uso: "identificacion", ...c.forma };
+    if (c.clase === "entero") return { ...v, ...(c.decimales && { decimales: true }), minimo: 0, maximo: tope(c.maximo ?? 100), unidad: "", tramos: [0] };
+    const vistas = []; return { ...v, opciones: c.opciones.map((rotulo) => { const valor = idDesde(rotulo, vistas); vistas.push(valor); return { valor, rotulo }; }) };
+  });
+  return { variables, columnas };
+}
