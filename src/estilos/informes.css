@@ -26,3 +26,6 @@
 .seguimiento tr > :first-child { position: sticky; left: 0; background: var(--superficie); text-align: left; } .seguimiento tbody th { font-size: inherit; font-weight: 500; color: var(--tinta); border-bottom: 1px solid var(--linea); } .seguimiento tbody tr:last-child th { border-bottom: 0; } .seguimiento tbody th span { display: block; font-size: var(--t-nota); font-weight: 400; color: var(--tinta-2); }
 .seguimiento tr.seguimiento__total > :is(th, td) { font-weight: 600; background: var(--marca-fondo); }
 .lamina__fila { display: flex; align-items: center; border-bottom: 1px solid var(--linea); }
+.informes input[type=color] { width: 88px; padding: var(--e-1); cursor: pointer; } .logo-informe img { display: block; max-width: 180px; max-height: 72px; padding: var(--e-2); border: 1px solid var(--linea); border-radius: var(--r-1); background: var(--superficie); } .logo-informe:not(:has(img)) { display: none; }
+.hoja-word__logo { display: block; max-width: calc(var(--u) * 170); max-height: calc(var(--u) * 49); margin-bottom: calc(var(--u) * 12); } .lamina img { display: block; width: 100%; height: 100%; }
+@media (max-width: 960px) { .informes__aspecto { order: 3; } }
