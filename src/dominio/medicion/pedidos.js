@@ -3,7 +3,7 @@
 // estudio.pedidos = [{ id, nombre, responsable, medicion, limite: "AAAA-MM-DD" | "", parte: { variable, valor } | null, indicadores: [id] | null, fuente: id de la fuente recibida | null }]
 // indicadores: los que dependen de esa persona. Su plantilla solo trae el código y las preguntas de esos indicadores. null: todas las preguntas.
 // parte: los registros a cargo de esa persona, por ejemplo los de una región. Su plantilla no la pregunta y al volver ya la trae.
-import { idDesde, limpio } from "../util.js";
+import { clave, idDesde, limpio } from "../util.js";
 import { MEDICIONES, enLista, identificacion, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, preguntasDelIndicador } from "./estandar.js";
 import { porResolver, revision } from "./ordenar.js";
 
@@ -54,6 +54,14 @@ export function agregarPedido(e, p) {
   return { pedidos: varios.reduce((l, x) => [...l, pedido(e, l, x)], pedidosDe(e)) };
 }
 export const cambiarPedido = (e, id, c) => ({ pedidos: pedidosDe(e).map((p) => (p.id === id ? { ...p, ...c } : p)) });
+
+const VACIAS = new Set(["de", "del", "la", "el", "los", "las", "y", "en", "por", "para", "hoja", "base", "datos", "archivo", "registro", "registros", "final", "version", "copia"]), palabras = (t) => new Set(clave(t).split(/[^\p{L}\d]+/u).filter((x) => x.length > 2 && !VACIAS.has(x)));
+/** La fuente que todavía no llegó y cuyo nombre está completo en el del archivo. null si ninguna o si hay más de una. */
+export function pedidoDelArchivo(e, archivo) {
+  const hay = palabras(archivo), l = pedidosDe(e).filter((p) => !e.fuentes.some((f) => f.id === p.fuente)).filter((p) => { const w = [...palabras(p.nombre)]; return w.length && w.every((x) => hay.has(x)); });
+  const cierta = l.filter((p) => clave(archivo).includes(clave(nombreMedicion(p.medicion)))), r = l.length > 1 ? cierta : l;
+  return r.length === 1 ? r[0] : null;
+}
 
 /** Texto para enviar la plantilla. La persona lo copia y lo manda por su medio habitual. */
 export function mensajeDe(e, p, fecha) {

@@ -18369,10 +18369,10 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const tipos = ficha.catalogos?.tipo?.map((t) => t.valor) ?? [];
     if (!tipos.length) e2("Falta la lista de tipos de producción", { catalogo: "tipo" });
     for (const p2 of ficha.partes ?? []) {
-      const suyas = ficha.secciones.filter((s) => s.parte === p2.id);
+      const suyas2 = ficha.secciones.filter((s) => s.parte === p2.id);
       const vistos = /* @__PURE__ */ new Set();
       for (const t of tipos) {
-        const usa = suyas.filter((s) => aplicaA(s, t));
+        const usa = suyas2.filter((s) => aplicaA(s, t));
         const rotulo2 = ficha.catalogos.tipo.find((x2) => x2.valor === t).rotulo;
         const firma3 = usa.map((s) => s.id).join();
         if (vistos.has(firma3)) continue;
@@ -18492,20 +18492,20 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   var normalizarCodigo = (v) => limpio(v).toUpperCase().replace(/\s/g, "");
   var rotuloDe2 = (lista, valor) => lista?.find((x2) => clave(x2.valor) === clave(valor) || clave(x2.rotulo) === clave(valor))?.rotulo ?? limpio(valor);
   function corregido(registro2, correcciones) {
-    const suyas = correcciones.filter((c) => c.uuid === registro2.uuid);
-    if (!suyas.length) return { valores: registro2.valores, correcciones: [] };
+    const suyas2 = correcciones.filter((c) => c.uuid === registro2.uuid);
+    if (!suyas2.length) return { valores: registro2.valores, correcciones: [] };
     const valores2 = { ...registro2.valores };
-    for (const c of suyas) valores2[c.columna] = c.valor;
-    return { valores: valores2, correcciones: suyas };
+    for (const c of suyas2) valores2[c.columna] = c.valor;
+    return { valores: valores2, correcciones: suyas2 };
   }
   function identificar(ficha, registro2, correcciones) {
-    const { valores: valores2, correcciones: suyas } = corregido(registro2, correcciones);
+    const { valores: valores2, correcciones: suyas2 } = corregido(registro2, correcciones);
     const v = (campo) => valores2[ficha.campos[campo]];
     return {
       uuid: registro2.uuid,
       enviado: registro2.enviado ?? "",
       valores: valores2,
-      correcciones: suyas,
+      correcciones: suyas2,
       codigo: normalizarCodigo(v("codigo")),
       nombre: limpio(v("nombre")),
       region: rotuloDe2(ficha.catalogos.region, v("region")),
@@ -20249,13 +20249,13 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "segmentado", role: "group", "aria-label": "Tipo de producción", children: [{ valor: "", rotulo: "Todos" }, ...ficha.catalogos.tipo].map((t) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", "aria-pressed": tipo === t.valor, onClick: () => ponerTipo(t.valor), children: t.rotulo }, t.valor)) })
             ] }),
             ficha.partes.map((p2) => {
-              const suyas = ficha.secciones.filter((x2) => x2.parte === p2.id && (!tipo || aplicaA(x2, tipo)));
+              const suyas2 = ficha.secciones.filter((x2) => x2.parte === p2.id && (!tipo || aplicaA(x2, tipo)));
               return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "parte-secciones", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h3", { children: [
                   p2.nombre,
                   /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Sumas, { ficha, parte: p2, tipo })
                 ] }),
-                suyas.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("article", { className: cx("seccion", conError({ seccion: x2.id }) && "con-error"), children: [
+                suyas2.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("article", { className: cx("seccion", conError({ seccion: x2.id }) && "con-error"), children: [
                   /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("header", { children: [
                     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "seccion__nombre", onClick: () => elegir({ seccion: x2.id }), children: x2.nombre || "Sección sin nombre" }),
                     x2.tipos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "etiqueta", children: [
@@ -20651,20 +20651,95 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     };
   }
 
+  // src/dominio/medicion/pedidos.js
+  var ESTADO_PEDIDO = { recibida: "Recibida", pendiente: "Pendiente", vencida: "Vencida" };
+  var pedidosDe = (e2) => e2.pedidos ?? [];
+  function estadoPedidos(e2, orden, hoy) {
+    const rev2 = orden ? revision(e2, orden) : null;
+    return pedidosDe(e2).map((p2) => {
+      const f = e2.fuentes.find((x2) => x2.id === p2.fuente);
+      if (!f) return { ...p2, fuente: null, estado: p2.limite && p2.limite < hoy ? "vencida" : "pendiente", registros: 0, porRevisar: 0 };
+      return { ...p2, estado: "recibida", registros: f.filas.length, porRevisar: rev2 ? porResolver(rev2, f) : 0 };
+    });
+  }
+  function faltaEnPedido(e2, p2) {
+    if (!limpio(p2.nombre)) return "Falta el nombre de la fuente";
+    if (p2.parte && !partesDe(e2).some((v) => v.id === p2.parte.variable)) return "Falta elegir los registros a su cargo";
+    if (p2.indicadores?.length === 0) return "Falta elegir un indicador";
+    if (!p2.parte?.cada && !limpio(p2.responsable)) return "Falta el responsable";
+    if (p2.parte?.cada && !agregarPedido(e2, p2).pedidos.slice(pedidosDe(e2).length).length) return "Ya hay una fuente prevista por cada opción";
+    return pedidosDe(e2).some((x2) => x2.id !== p2.id && limpio(x2.nombre).toLowerCase() === limpio(p2.nombre).toLowerCase() && x2.medicion === p2.medicion) ? "Ya hay una fuente prevista con ese nombre en esa medición" : "";
+  }
+  var partesDe = (e2) => e2.variables.filter((v) => v.clase === "opciones" && v.cruce);
+  var parteEnTexto = (e2, p2) => {
+    const v = p2.parte && e2.variables.find((x2) => x2.id === p2.parte.variable);
+    return v ? `${nombreVariable(v)}: ${v.opciones.find((o2) => o2.valor === p2.parte.valor)?.rotulo ?? p2.parte.valor}` : "";
+  };
+  var pedido = (e2, l, p2) => ({ id: idDesde(`${p2.nombre} ${p2.medicion}`, l.map((x2) => x2.id)), nombre: limpio(p2.nombre), responsable: limpio(p2.responsable), medicion: p2.medicion, limite: p2.limite || "", parte: p2.parte ?? null, indicadores: p2.indicadores?.length ? p2.indicadores : null, fuente: null });
+  var indicadoresDe = (e2, p2) => {
+    const l = e2.indicadores.filter((i2) => p2.indicadores?.includes(i2.id));
+    return l.length && l.length < e2.indicadores.length ? l : null;
+  };
+  function preguntasDelPedido(e2, p2) {
+    const l = indicadoresDe(e2, p2), van = l && /* @__PURE__ */ new Set([identificacion(e2), ...l.flatMap((i2) => preguntasDelIndicador(e2, i2))]);
+    return preguntasDe(e2).filter((v) => v.id !== p2.parte?.variable && (!van || van.has(v)));
+  }
+  var cargoEnTexto = (e2, p2) => [parteEnTexto(e2, p2), indicadoresDe(e2, p2) && `Solo ${enLista(indicadoresDe(e2, p2).map((i2) => `"${nombreIndicador(i2)}"`))}`].filter(Boolean).join(". ");
+  function sinFuente(e2) {
+    return MEDICIONES.map((m) => {
+      const l = pedidosDe(e2).filter((p2) => p2.medicion === m.id), otras = e2.fuentes.filter((f) => f.medicion === m.id);
+      return { medicion: m, preguntas: l.some((p2) => indicadoresDe(e2, p2)) ? preguntasDe(e2).filter((v) => !l.some((p2) => p2.parte?.variable === v.id || preguntasDelPedido(e2, p2).includes(v)) && !otras.some((f) => f.columnas[v.id] || f.fijos?.[v.id] !== void 0)) : [] };
+    }).filter((x2) => x2.preguntas.length);
+  }
+  function agregarPedido(e2, p2) {
+    const v = p2.parte?.cada && e2.variables.find((x2) => x2.id === p2.parte.variable), varios = v ? v.opciones.map((o2) => ({ ...p2, nombre: `${limpio(p2.nombre)}, ${o2.rotulo}`, parte: { variable: v.id, valor: o2.valor } })).filter((x2) => !faltaEnPedido(e2, { ...x2, responsable: "-" })) : [p2];
+    return { pedidos: varios.reduce((l, x2) => [...l, pedido(e2, l, x2)], pedidosDe(e2)) };
+  }
+  var cambiarPedido = (e2, id, c) => ({ pedidos: pedidosDe(e2).map((p2) => p2.id === id ? { ...p2, ...c } : p2) });
+  var VACIAS = /* @__PURE__ */ new Set(["de", "del", "la", "el", "los", "las", "y", "en", "por", "para", "hoja", "base", "datos", "archivo", "registro", "registros", "final", "version", "copia"]);
+  var palabras = (t) => new Set(clave(t).split(/[^\p{L}\d]+/u).filter((x2) => x2.length > 2 && !VACIAS.has(x2)));
+  function pedidoDelArchivo(e2, archivo) {
+    const hay = palabras(archivo), l = pedidosDe(e2).filter((p2) => !e2.fuentes.some((f) => f.id === p2.fuente)).filter((p2) => {
+      const w = [...palabras(p2.nombre)];
+      return w.length && w.every((x2) => hay.has(x2));
+    });
+    const cierta = l.filter((p2) => clave(archivo).includes(clave(nombreMedicion(p2.medicion)))), r2 = l.length > 1 ? cierta : l;
+    return r2.length === 1 ? r2[0] : null;
+  }
+  function mensajeDe2(e2, p2, fecha2) {
+    return [
+      p2.responsable ? `Hola, ${p2.responsable}:` : "Hola:",
+      "",
+      `Te envío la plantilla de Excel para registrar "${p2.nombre}" (${nombreMedicion(p2.medicion).toLowerCase()}) en el estudio "${e2.nombre}".${p2.parte ? ` Corresponde solo a ${parteEnTexto(e2, p2)}.` : ""}${indicadoresDe(e2, p2) ? ` Trae solo las preguntas de ${enLista(indicadoresDe(e2, p2).map((i2) => `"${nombreIndicador(i2)}"`))}.` : ""}`,
+      "",
+      '1. Lee la hoja "Instrucciones".',
+      `2. Completa una fila por ${e2.uno || "registro"} en la hoja "Registros". Las respuestas se eligen de una lista.`,
+      `3. Guarda el archivo como .xlsx y devuélvemelo${p2.limite ? ` hasta el ${fecha2(p2.limite)}` : ""}.`,
+      "",
+      "Deja en blanco lo que no se sepa y no agregues nombres, teléfonos ni documentos de identidad."
+    ].join("\n");
+  }
+  function casosParaPlantilla(e2, orden, medicion, parte2 = null) {
+    const id = identificacion(e2), hay = new Set((orden?.registros ?? []).filter((r2) => r2.medicion === medicion).map((r2) => r2.valores[id.id]).filter(Boolean));
+    const suyos = parte2 && new Set((orden?.registros ?? []).filter((r2) => !r2.apartado && r2.valores[parte2.variable] === parte2.valor).map((r2) => r2.valores[id.id]));
+    return e2.padron.map((x2) => x2.codigo).filter((c) => !hay.has(c) && (!suyos || suyos.has(c)));
+  }
+
   // src/dominio/medicion/transcripcion.js
   var EN_BLANCO = "En blanco en el documento";
-  var columnasDe = (e2) => Object.fromEntries(preguntasDe(e2).map((v) => [v.id, nombreVariable(v)]));
-  function crearTranscripcion(e2, { nombre, medicion, fecha: fecha2 }) {
-    const columnas = columnasDe(e2);
-    return { id: idDesde(nombre, e2.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo: "Transcripción", cargada: fecha2, medicion, preguntas: Object.fromEntries(Object.keys(columnas).map((v) => [v, "igual"])), sinOpciones: {}, columnas, filas: [], transcripcion: [] };
+  var suyas = (e2, f) => preguntasDe(e2).filter((v) => f?.fijos?.[v.id] === void 0 && (!f?.solo || f.solo.includes(v.id)));
+  var columnasDe = (e2, f) => Object.fromEntries(suyas(e2, f).map((v) => [v.id, nombreVariable(v)]));
+  function crearTranscripcion(e2, { nombre, medicion, fecha: fecha2, pedido: pedido2 = null }) {
+    const parte2 = pedido2?.parte, limites2 = { ...parte2 && { fijos: { [parte2.variable]: parte2.valor } }, ...pedido2 && indicadoresDe(e2, pedido2) && { solo: preguntasDelPedido(e2, pedido2).map((v) => v.id) } }, columnas = columnasDe(e2, limites2);
+    return { id: idDesde(nombre, e2.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo: "Transcripción", cargada: fecha2, medicion, preguntas: Object.fromEntries(Object.keys(columnas).map((v) => [v, "igual"])), sinOpciones: {}, columnas, filas: [], transcripcion: [], ...limites2 };
   }
-  function registroDe(e2, respuestas) {
-    const valores2 = Object.fromEntries(preguntasDe(e2).map((v) => [v.id, leer2(v, respuestas[v.id] ?? "").valor ?? null]));
+  function registroDe(e2, respuestas, f = null) {
+    const valores2 = Object.fromEntries(preguntasDe(e2).map((v) => [v.id, f?.fijos?.[v.id] ?? leer2(v, respuestas[v.id] ?? "").valor ?? null]));
     return { codigo: valores2[identificacion(e2).id] ?? "-", valores: valores2 };
   }
-  function porResponder(e2, respuestas) {
-    const r2 = registroDe(e2, respuestas);
-    return preguntasDe(e2).filter((v) => !condicionesDe(e2, v).length || corresponde(e2, r2, v) === true);
+  function porResponder(e2, respuestas, f = null) {
+    const r2 = registroDe(e2, respuestas, f);
+    return suyas(e2, f).filter((v) => !condicionesDe(e2, v).length || corresponde(e2, r2, v) === true);
   }
   function avisoDe(v, x2) {
     if (limpio(x2) === "") return "";
@@ -20672,8 +20747,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return !l.falta ? "" : l.falta === "fueraDeRango" ? "Fuera de rango. Irá a Revisión" : "No está en el estándar. Irá a Revisión";
   }
   function guardarRegistro(e2, f, { respuestas, enBlanco = [], documento: documento3 = "", persona, fecha: fecha2, fila = null }) {
-    const tocan = porResponder(e2, respuestas), nueva = Object.fromEntries(preguntasDe(e2).map((v) => [v.id, tocan.includes(v) ? typeof respuestas[v.id] === "number" ? respuestas[v.id] : limpio(respuestas[v.id]) : ""]));
-    const i2 = fila ?? f.filas.length, poner4 = (l, x2) => fila === null ? [...l, x2] : l.map((y, k) => k === fila ? x2 : y), columnas = { ...f.columnas, ...columnasDe(e2) };
+    const tocan = porResponder(e2, respuestas, f), nueva = Object.fromEntries(suyas(e2, f).map((v) => [v.id, tocan.includes(v) ? typeof respuestas[v.id] === "number" ? respuestas[v.id] : limpio(respuestas[v.id]) : ""]));
+    const i2 = fila ?? f.filas.length, poner4 = (l, x2) => fila === null ? [...l, x2] : l.map((y, k) => k === fila ? x2 : y), columnas = { ...f.columnas, ...columnasDe(e2, f) };
     const datos = { ...f, columnas, filas: poner4(f.filas, nueva), cargada: fecha2 };
     const base = fila === null ? { fuentes: e2.fuentes.map((x2) => x2.id === f.id ? datos : x2), valores: e2.valores, repetidos: e2.repetidos } : cambiar2(e2, f, datos);
     const preguntas = Object.fromEntries(Object.keys(columnas).map((v) => [v, f.preguntas[v] ?? "igual"])), transcripcion = poner4(f.transcripcion ?? [], { documento: limpio(documento3), persona: limpio(persona), fecha: fecha2 });
@@ -21248,9 +21323,9 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     });
     const esTotal = (f) => TOTAL.test(clave(f.find((x2) => limpio(x2)))) || n > 2 && llenas(f) === 1 && /\S+ \S+ \S+/.test(limpio(f.find((x2) => limpio(x2)))), totales = cuerpo2.filter(esTotal).length;
     const filas = sinTotales && totales ? cuerpo2.filter((f) => !esTotal(f)) : cuerpo2, k = corte ? cab.indexOf(corte.columna) : -1;
-    return { nombre: hoja.nombre, filas: [cab, ...k < 0 ? filas : filas.filter((f) => clave(f[k]) === clave(corte.valor))], totales, partes: partesDe(cab, filas) };
+    return { nombre: hoja.nombre, filas: [cab, ...k < 0 ? filas : filas.filter((f) => clave(f[k]) === clave(corte.valor))], totales, partes: partesDe2(cab, filas) };
   }
-  function partesDe(cab, filas) {
+  function partesDe2(cab, filas) {
     if (filas.length < 4) return [];
     return cab.flatMap((columna2, j) => {
       if (!columna2 || columna2.startsWith("_")) return [];
@@ -23053,70 +23128,6 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
 
   // src/modulos/medicion/informes.jsx
   var import_react21 = __toESM(require_react(), 1);
-
-  // src/dominio/medicion/pedidos.js
-  var ESTADO_PEDIDO = { recibida: "Recibida", pendiente: "Pendiente", vencida: "Vencida" };
-  var pedidosDe = (e2) => e2.pedidos ?? [];
-  function estadoPedidos(e2, orden, hoy) {
-    const rev2 = orden ? revision(e2, orden) : null;
-    return pedidosDe(e2).map((p2) => {
-      const f = e2.fuentes.find((x2) => x2.id === p2.fuente);
-      if (!f) return { ...p2, fuente: null, estado: p2.limite && p2.limite < hoy ? "vencida" : "pendiente", registros: 0, porRevisar: 0 };
-      return { ...p2, estado: "recibida", registros: f.filas.length, porRevisar: rev2 ? porResolver(rev2, f) : 0 };
-    });
-  }
-  function faltaEnPedido(e2, p2) {
-    if (!limpio(p2.nombre)) return "Falta el nombre de la fuente";
-    if (p2.parte && !partesDe2(e2).some((v) => v.id === p2.parte.variable)) return "Falta elegir los registros a su cargo";
-    if (p2.indicadores?.length === 0) return "Falta elegir un indicador";
-    if (!p2.parte?.cada && !limpio(p2.responsable)) return "Falta el responsable";
-    if (p2.parte?.cada && !agregarPedido(e2, p2).pedidos.slice(pedidosDe(e2).length).length) return "Ya hay una fuente prevista por cada opción";
-    return pedidosDe(e2).some((x2) => x2.id !== p2.id && limpio(x2.nombre).toLowerCase() === limpio(p2.nombre).toLowerCase() && x2.medicion === p2.medicion) ? "Ya hay una fuente prevista con ese nombre en esa medición" : "";
-  }
-  var partesDe2 = (e2) => e2.variables.filter((v) => v.clase === "opciones" && v.cruce);
-  var parteEnTexto = (e2, p2) => {
-    const v = p2.parte && e2.variables.find((x2) => x2.id === p2.parte.variable);
-    return v ? `${nombreVariable(v)}: ${v.opciones.find((o2) => o2.valor === p2.parte.valor)?.rotulo ?? p2.parte.valor}` : "";
-  };
-  var pedido = (e2, l, p2) => ({ id: idDesde(`${p2.nombre} ${p2.medicion}`, l.map((x2) => x2.id)), nombre: limpio(p2.nombre), responsable: limpio(p2.responsable), medicion: p2.medicion, limite: p2.limite || "", parte: p2.parte ?? null, indicadores: p2.indicadores?.length ? p2.indicadores : null, fuente: null });
-  var indicadoresDe = (e2, p2) => {
-    const l = e2.indicadores.filter((i2) => p2.indicadores?.includes(i2.id));
-    return l.length && l.length < e2.indicadores.length ? l : null;
-  };
-  function preguntasDelPedido(e2, p2) {
-    const l = indicadoresDe(e2, p2), van = l && /* @__PURE__ */ new Set([identificacion(e2), ...l.flatMap((i2) => preguntasDelIndicador(e2, i2))]);
-    return preguntasDe(e2).filter((v) => v.id !== p2.parte?.variable && (!van || van.has(v)));
-  }
-  var cargoEnTexto = (e2, p2) => [parteEnTexto(e2, p2), indicadoresDe(e2, p2) && `Solo ${enLista(indicadoresDe(e2, p2).map((i2) => `"${nombreIndicador(i2)}"`))}`].filter(Boolean).join(". ");
-  function sinFuente(e2) {
-    return MEDICIONES.map((m) => {
-      const l = pedidosDe(e2).filter((p2) => p2.medicion === m.id), otras = e2.fuentes.filter((f) => f.medicion === m.id);
-      return { medicion: m, preguntas: l.some((p2) => indicadoresDe(e2, p2)) ? preguntasDe(e2).filter((v) => !l.some((p2) => p2.parte?.variable === v.id || preguntasDelPedido(e2, p2).includes(v)) && !otras.some((f) => f.columnas[v.id] || f.fijos?.[v.id] !== void 0)) : [] };
-    }).filter((x2) => x2.preguntas.length);
-  }
-  function agregarPedido(e2, p2) {
-    const v = p2.parte?.cada && e2.variables.find((x2) => x2.id === p2.parte.variable), varios = v ? v.opciones.map((o2) => ({ ...p2, nombre: `${limpio(p2.nombre)}, ${o2.rotulo}`, parte: { variable: v.id, valor: o2.valor } })).filter((x2) => !faltaEnPedido(e2, { ...x2, responsable: "-" })) : [p2];
-    return { pedidos: varios.reduce((l, x2) => [...l, pedido(e2, l, x2)], pedidosDe(e2)) };
-  }
-  var cambiarPedido = (e2, id, c) => ({ pedidos: pedidosDe(e2).map((p2) => p2.id === id ? { ...p2, ...c } : p2) });
-  function mensajeDe2(e2, p2, fecha2) {
-    return [
-      p2.responsable ? `Hola, ${p2.responsable}:` : "Hola:",
-      "",
-      `Te envío la plantilla de Excel para registrar "${p2.nombre}" (${nombreMedicion(p2.medicion).toLowerCase()}) en el estudio "${e2.nombre}".${p2.parte ? ` Corresponde solo a ${parteEnTexto(e2, p2)}.` : ""}${indicadoresDe(e2, p2) ? ` Trae solo las preguntas de ${enLista(indicadoresDe(e2, p2).map((i2) => `"${nombreIndicador(i2)}"`))}.` : ""}`,
-      "",
-      '1. Lee la hoja "Instrucciones".',
-      `2. Completa una fila por ${e2.uno || "registro"} en la hoja "Registros". Las respuestas se eligen de una lista.`,
-      `3. Guarda el archivo como .xlsx y devuélvemelo${p2.limite ? ` hasta el ${fecha2(p2.limite)}` : ""}.`,
-      "",
-      "Deja en blanco lo que no se sepa y no agregues nombres, teléfonos ni documentos de identidad."
-    ].join("\n");
-  }
-  function casosParaPlantilla(e2, orden, medicion, parte2 = null) {
-    const id = identificacion(e2), hay = new Set((orden?.registros ?? []).filter((r2) => r2.medicion === medicion).map((r2) => r2.valores[id.id]).filter(Boolean));
-    const suyos = parte2 && new Set((orden?.registros ?? []).filter((r2) => !r2.apartado && r2.valores[parte2.variable] === parte2.valor).map((r2) => r2.valores[id.id]));
-    return e2.padron.map((x2) => x2.codigo).filter((c) => !hay.has(c) && (!suyos || suyos.has(c)));
-  }
 
   // src/dominio/medicion/informe.js
   var TEXTOS = [
@@ -27771,7 +27782,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   function Pedidos({ e: e2, orden, pedidos }) {
     const [nuevo, poner4] = useSesion("fuentes.pedido", null), [conCasos, marcar] = (0, import_react34.useState)(true), [copiado, copiar] = (0, import_react34.useState)(null);
     const falta2 = nuevo ? faltaEnPedido(e2, nuevo) : "", recibidas = pedidos.filter((p2) => p2.estado === "recibida").length;
-    const editando = nuevo?.id && pedidos.find((p2) => p2.id === nuevo.id), faltan = pedidos.filter((p2) => p2.estado !== "recibida"), partes3 = partesDe2(e2), listos = completos(e2);
+    const editando = nuevo?.id && pedidos.find((p2) => p2.id === nuevo.id), faltan = pedidos.filter((p2) => p2.estado !== "recibida"), partes3 = partesDe(e2), listos = completos(e2);
     const archivo = (p2) => [`plantilla-${idDesde(p2.nombre)}-${p2.medicion}.xlsx`, escribirXlsx(hojasDePlantilla(e2, p2, conCasos ? casosParaPlantilla(e2, orden, p2.medicion, p2.parte) : []))], plantilla = (p2) => bajar(...archivo(p2));
     const todas3 = () => bajar("plantillas-pendientes.zip", comprimir([...faltan.map(archivo), ["mensajes.txt", faltan.map((p2) => `${p2.nombre}
 
@@ -27901,14 +27912,15 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
   var import_jsx_runtime36 = __toESM(require_jsx_runtime(), 1);
   var VACIO3 = { respuestas: {}, enBlanco: [], documento: "", fila: null };
   var OTRA2 = "=otra";
-  function NuevaTranscripcion({ e: e2, ir, cerrar }) {
+  function NuevaTranscripcion({ e: e2, libres, ir, cerrar }) {
     const [n, poner4] = (0, import_react35.useState)(() => {
       const hay = e2.fuentes.filter((f) => f.transcripcion).length;
-      return { nombre: `Documentos transcritos${hay ? ` ${hay + 1}` : ""}`, medicion: "base" };
+      return { nombre: `Documentos transcritos${hay ? ` ${hay + 1}` : ""}`, medicion: "base", pedido: "" };
     }), falta2 = !limpio(n.nombre) ? "Falta el nombre" : e2.fuentes.some((f) => clave(f.nombre) === clave(n.nombre)) ? "Ya hay una fuente con ese nombre" : "";
+    const prevista = libres.find((q) => q.id === n.pedido);
     const crear = () => {
-      const f = crearTranscripcion(e2, { ...n, fecha: hoyIso() });
-      cambiarEstudio((s) => ({ fuentes: [...s.fuentes, f] }), `"${f.nombre}" lista para transcribir`);
+      const f = crearTranscripcion(e2, { ...n, pedido: prevista, fecha: hoyIso() });
+      cambiarEstudio((s) => ({ fuentes: [...s.fuentes, f], ...prevista && { pedidos: s.pedidos.map((p2) => p2.id === prevista.id ? { ...p2, fuente: f.id } : p2) } }), `"${f.nombre}" lista para transcribir`);
       cerrar();
       ir("fuentes", f.id);
     };
@@ -27919,6 +27931,16 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
       /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("h3", { children: "Transcripción de documentos" }),
       /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("p", { children: "Cada documento se registra con las preguntas del formulario. Lo que no encaje en el estándar pasa a Revisión." }),
       /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { className: "rejilla rejilla--justa", children: [
+        libres.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Campo, { rotulo: "Fuente prevista", children: /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("select", { value: n.pedido, onChange: (x2) => {
+          const q = libres.find((y) => y.id === x2.target.value);
+          poner4({ ...n, pedido: x2.target.value, ...q && { nombre: q.nombre, medicion: q.medicion } });
+        }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("option", { value: "", children: "Ninguna" }),
+          libres.map((q) => /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("option", { value: q.id, children: [
+            q.nombre,
+            q.responsable && `, ${q.responsable}`
+          ] }, q.id))
+        ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Campo, { rotulo: "Nombre de la transcripción", children: /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("input", { type: "text", autoFocus: true, value: n.nombre, onChange: (x2) => poner4({ ...n, nombre: x2.target.value }) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Campo, { rotulo: "Medición de los documentos", children: /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("select", { value: n.medicion, onChange: (x2) => poner4({ ...n, medicion: x2.target.value }), children: MEDICIONES.map((m) => /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("option", { value: m.id, children: m.nombre }, m.id)) }) })
       ] }),
@@ -27930,7 +27952,7 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
   }
   function Transcripcion({ e: e2, f, ir }) {
     const [t, poner4] = useSesion(`transcripcion.${f.id}`, VACIO3, true), [persona, firmar] = useSesion("transcripcion.persona", e2.revisor, true), [docs, ponerDocs] = (0, import_react35.useState)([]), [cual, elegir] = (0, import_react35.useState)(0), form = (0, import_react35.useRef)(null), entrada = (0, import_react35.useRef)(null);
-    const { respuestas: r2, enBlanco, fila } = t, id = identificacion(e2), tocan = porResponder(e2, r2), sin2 = tocan.filter((v) => limpio(r2[v.id]) === "" && !enBlanco.includes(v.id) && v !== id), registro2 = registroDe(e2, r2), codigo2 = leer2(id, r2[id.id] ?? "").valor;
+    const { respuestas: r2, enBlanco, fila } = t, id = identificacion(e2), tocan = porResponder(e2, r2, f), sin2 = tocan.filter((v) => limpio(r2[v.id]) === "" && !enBlanco.includes(v.id) && v !== id), registro2 = registroDe(e2, r2, f), codigo2 = leer2(id, r2[id.id] ?? "").valor;
     const repetida2 = codigo2 ? f.filas.findIndex((x2, i2) => i2 !== fila && leer2(id, x2[id.id]).valor === codigo2) : -1, falta2 = !persona.trim() ? "Falta la persona que transcribe" : limpio(r2[id.id]) === "" ? "Falta el código" : "";
     const responder = (v, x2) => poner4({ ...t, respuestas: { ...r2, [v.id]: x2 }, enBlanco: enBlanco.filter((y) => y !== v.id) }), primero = () => setTimeout(() => form.current?.querySelector(".transcribir__fila :is(input, select)")?.focus(), 0);
     const blanco = (v, si) => poner4({ ...t, respuestas: { ...r2, [v.id]: "" }, enBlanco: si ? [...enBlanco, v.id] : enBlanco.filter((y) => y !== v.id) });
@@ -27962,7 +27984,7 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
       return v.id === (orden.indexOf(a) > orden.indexOf(b) ? a : b) && coherente(e2, registro2, x2) === false;
     });
     return /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Encabezado, { titulo: f.nombre, detalle: `${nombreMedicion(f.medicion)}, ${contar(f.filas.length, "registro", "registros")}`, children: /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Boton, { onClick: () => ir("fuentes"), children: "Volver a Fuentes" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Encabezado, { titulo: f.nombre, detalle: `${[nombreMedicion(f.medicion), ...fijosEnTexto(e2, f)].join(", ")}, ${contar(f.filas.length, "registro", "registros")}`, children: /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Boton, { onClick: () => ir("fuentes"), children: "Volver a Fuentes" }) }),
       /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { className: cx("transcribir", docs.length > 0 && "transcribir--doble"), children: [
         docs.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Documento, { d: docs[cual], i: cual, n: docs.length, elegir, cerrar: () => {
           docs.forEach((d) => URL.revokeObjectURL(d.url));
@@ -28100,6 +28122,8 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
     const texto4 = previa.hojas[iHoja], previos = e2.fuentes.find((f) => f.id === previa.reemplaza)?.fijos, fijos = previa.fijosDe ?? previos ?? proponerFijos(e2, [nombreDeArchivo(previa.archivo), texto4.nombre, ...texto4.filas.slice(0, fila).flat()], columnas);
     return { ...previa, iHoja, fila, sinTotales, corte, hoja, por: antes ? {} : pares, columnas, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
   }
+  var dePedido = (q) => ({ pedido: q.id, nombre: q.nombre, medicion: q.medicion });
+  var conParteDe = (q, p2) => q?.parte && p2.columnas[q.parte.variable] === void 0 ? { ...p2, fijos: { ...p2.fijos, [q.parte.variable]: q.parte.valor } } : p2;
   async function leerPrevia2(e2, f, reemplaza) {
     const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas) && leerPlantilla(e2, hojas), todas3 = e2.fuentes.map((x2) => x2.medicion);
     const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas3.length ? "base" : todas3.every((m) => m === todas3[0]) ? todas3[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza };
@@ -28110,8 +28134,10 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
       const p3 = plantilla.pedido, recibida = p3 && e2.fuentes.some((x2) => x2.id === p3.fuente) ? p3.fuente : void 0;
       return conTabla(e2, { ...base, ...p3 && { nombre: p3.nombre, medicion: p3.medicion, pedido: p3.id }, pregunta: "igual", hojas: [plantilla.hoja], fijosDe: plantilla.fijos, reemplaza: reemplaza ?? recibida }, 0, 0);
     }
+    const q = reemplaza ? null : pedidoDelArchivo(e2, f.name);
+    if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
     hojaPrincipal(hojas);
-    const utiles = conHojasUnidas(e2, hojasConDatos(hojas)), i2 = hojaDelEstandar(e2, utiles), fila = filaDeEncabezado(e2, utiles[i2].filas), p2 = conTabla(e2, { ...base, hojas: utiles }, i2, fila);
+    const utiles = conHojasUnidas(e2, hojasConDatos(hojas)), i2 = hojaDelEstandar(e2, utiles), fila = filaDeEncabezado(e2, utiles[i2].filas), p2 = conParteDe(q, conTabla(e2, { ...base, hojas: utiles }, i2, fila));
     const antes = e2.fuentes.find((x2) => x2.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p2.hoja.partes, MEDICIONES);
     return corte ? conParte(e2, p2, corte) : p2;
   }
@@ -28200,7 +28226,7 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
           /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Boton, { icono: Keyboard, onClick: () => transcribir(true), children: "Transcribir documentos" }),
           /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("p", { children: "Plantillas devueltas, exportaciones de Kobo, Excel (.xlsx) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor." })
         ] }),
-        nueva && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(NuevaTranscripcion, { e: e2, ir, cerrar: () => transcribir(false) }),
+        nueva && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(NuevaTranscripcion, { e: e2, libres: pedidos.filter((x2) => x2.estado !== "recibida"), ir, cerrar: () => transcribir(false) }),
         error && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("div", { className: "aviso aviso--critico-suave", role: "alert", children: /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("p", { children: error }),
           cola.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Boton, { tipo: "enlace", onClick: () => abrir(cola), children: "Seguir con el siguiente archivo" })
@@ -28297,9 +28323,9 @@ ${mensajeDe2(e2, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
         !reemplazo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`
       ] }),
       !reemplazo && /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("div", { className: "rejilla rejilla--justa", children: [
-        libres.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Campo, { rotulo: "Fuente prevista", children: /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("select", { value: previa.pedido, onChange: (x2) => {
+        libres.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Campo, { rotulo: "Fuente prevista", nota: previa.propuesto && previa.propuesto === previa.pedido ? "Propuesta por el nombre del archivo" : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("select", { value: previa.pedido, onChange: (x2) => {
           const q = libres.find((y) => y.id === x2.target.value);
-          poner4({ ...previa, pedido: x2.target.value, ...q && { nombre: q.nombre, medicion: q.medicion, ...q.parte && previa.columnas[q.parte.variable] === void 0 && { fijos: { ...previa.fijos, [q.parte.variable]: q.parte.valor } } } });
+          poner4(conParteDe(q, { ...previa, propuesto: "", pedido: "", ...q && dePedido(q) }));
         }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("option", { value: "", children: "Ninguna" }),
           libres.map((q) => /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("option", { value: q.id, children: [

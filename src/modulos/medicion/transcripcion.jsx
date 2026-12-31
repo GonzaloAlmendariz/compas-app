@@ -1,6 +1,6 @@
 import { FileImage, PencilLine, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { MEDICIONES, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaDe, enunciado } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaDe, enunciado } from "../../dominio/medicion/estandar.js";
 import { juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../dominio/medicion/reglas.js";
 import { avisoDe, blancosDe, crearTranscripcion, guardarRegistro, porResponder, quitarRegistro, registroDe } from "../../dominio/medicion/transcripcion.js";
@@ -15,13 +15,14 @@ import { Varias } from "../../ui/varias.jsx";
 const VACIO = { respuestas: {}, enBlanco: [], documento: "", fila: null }, OTRA = "=otra";
 
 /** Nombre y medición de la nueva transcripción. */
-export function NuevaTranscripcion({ e, ir, cerrar }) {
-  const [n, poner] = useState(() => { const hay = e.fuentes.filter((f) => f.transcripcion).length; return { nombre: `Documentos transcritos${hay ? ` ${hay + 1}` : ""}`, medicion: "base" }; }), falta = !limpio(n.nombre) ? "Falta el nombre" : e.fuentes.some((f) => clave(f.nombre) === clave(n.nombre)) ? "Ya hay una fuente con ese nombre" : "";
-  const crear = () => { const f = crearTranscripcion(e, { ...n, fecha: hoyIso() }); cambiarEstudio((s) => ({ fuentes: [...s.fuentes, f] }), `"${f.nombre}" lista para transcribir`); cerrar(); ir("fuentes", f.id); };
+export function NuevaTranscripcion({ e, libres, ir, cerrar }) {
+  const [n, poner] = useState(() => { const hay = e.fuentes.filter((f) => f.transcripcion).length; return { nombre: `Documentos transcritos${hay ? ` ${hay + 1}` : ""}`, medicion: "base", pedido: "" }; }), falta = !limpio(n.nombre) ? "Falta el nombre" : e.fuentes.some((f) => clave(f.nombre) === clave(n.nombre)) ? "Ya hay una fuente con ese nombre" : "";
+  const prevista = libres.find((q) => q.id === n.pedido);
+  const crear = () => { const f = crearTranscripcion(e, { ...n, pedido: prevista, fecha: hoyIso() }); cambiarEstudio((s) => ({ fuentes: [...s.fuentes, f], ...(prevista && { pedidos: s.pedidos.map((p) => (p.id === prevista.id ? { ...p, fuente: f.id } : p)) }) }), `"${f.nombre}" lista para transcribir`); cerrar(); ir("fuentes", f.id); };
   return (
     <form className="previa" aria-label="Nueva transcripción" onSubmit={(x) => { x.preventDefault(); if (!falta) crear(); }}>
       <h3>Transcripción de documentos</h3><p>Cada documento se registra con las preguntas del formulario. Lo que no encaje en el estándar pasa a Revisión.</p>
-      <div className="rejilla rejilla--justa"><Campo rotulo="Nombre de la transcripción"><input type="text" autoFocus value={n.nombre} onChange={(x) => poner({ ...n, nombre: x.target.value })} /></Campo>
+      <div className="rejilla rejilla--justa">{libres.length > 0 && <Campo rotulo="Fuente prevista"><select value={n.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner({ ...n, pedido: x.target.value, ...(q && { nombre: q.nombre, medicion: q.medicion }) }); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}{q.responsable && `, ${q.responsable}`}</option>)}</select></Campo>}<Campo rotulo="Nombre de la transcripción"><input type="text" autoFocus value={n.nombre} onChange={(x) => poner({ ...n, nombre: x.target.value })} /></Campo>
         <Campo rotulo="Medición de los documentos"><select value={n.medicion} onChange={(x) => poner({ ...n, medicion: x.target.value })}>{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo></div>
       <div className="botones"><Boton type="submit" tipo="principal" motivo={falta}>Empezar</Boton><Boton onClick={cerrar}>Cancelar</Boton></div>
     </form>
@@ -30,7 +31,7 @@ export function NuevaTranscripcion({ e, ir, cerrar }) {
 
 export function Transcripcion({ e, f, ir }) {
   const [t, poner] = useSesion(`transcripcion.${f.id}`, VACIO, true), [persona, firmar] = useSesion("transcripcion.persona", e.revisor, true), [docs, ponerDocs] = useState([]), [cual, elegir] = useState(0), form = useRef(null), entrada = useRef(null);
-  const { respuestas: r, enBlanco, fila } = t, id = identificacion(e), tocan = porResponder(e, r), sin = tocan.filter((v) => limpio(r[v.id]) === "" && !enBlanco.includes(v.id) && v !== id), registro = registroDe(e, r), codigo = leer(id, r[id.id] ?? "").valor;
+  const { respuestas: r, enBlanco, fila } = t, id = identificacion(e), tocan = porResponder(e, r, f), sin = tocan.filter((v) => limpio(r[v.id]) === "" && !enBlanco.includes(v.id) && v !== id), registro = registroDe(e, r, f), codigo = leer(id, r[id.id] ?? "").valor;
   const repetida = codigo ? f.filas.findIndex((x, i) => i !== fila && leer(id, x[id.id]).valor === codigo) : -1, falta = !persona.trim() ? "Falta la persona que transcribe" : limpio(r[id.id]) === "" ? "Falta el código" : "";
   const responder = (v, x) => poner({ ...t, respuestas: { ...r, [v.id]: x }, enBlanco: enBlanco.filter((y) => y !== v.id) }), primero = () => setTimeout(() => form.current?.querySelector(".transcribir__fila :is(input, select)")?.focus(), 0);
   const blanco = (v, si) => poner({ ...t, respuestas: { ...r, [v.id]: "" }, enBlanco: si ? [...enBlanco, v.id] : enBlanco.filter((y) => y !== v.id) });
@@ -46,7 +47,7 @@ export function Transcripcion({ e, f, ir }) {
   const chocan = (v) => vigentes(e).filter((x) => { const [a, b] = enRegla(x), orden = tocan.map((y) => y.id); return v.id === (orden.indexOf(a) > orden.indexOf(b) ? a : b) && coherente(e, registro, x) === false; });
   return (
     <div className="vista">
-      <Encabezado titulo={f.nombre} detalle={`${nombreMedicion(f.medicion)}, ${contar(f.filas.length, "registro", "registros")}`}><Boton onClick={() => ir("fuentes")}>Volver a Fuentes</Boton></Encabezado>
+      <Encabezado titulo={f.nombre} detalle={`${[nombreMedicion(f.medicion), ...fijosEnTexto(e, f)].join(", ")}, ${contar(f.filas.length, "registro", "registros")}`}><Boton onClick={() => ir("fuentes")}>Volver a Fuentes</Boton></Encabezado>
       <div className={cx("transcribir", docs.length > 0 && "transcribir--doble")}>
         {docs.length > 0 && <Documento d={docs[cual]} i={cual} n={docs.length} elegir={elegir} cerrar={() => { docs.forEach((d) => URL.revokeObjectURL(d.url)); ponerDocs([]); }} />}
         <form ref={form} className="bloque" aria-label="Registro" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>

@@ -10,7 +10,7 @@ import { esConsulta } from "../../datos/consulta.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
 import { MEDICIONES, nombreMedicion, nombreVariable, paraCargar, preguntasDe, preguntasDelIndicador, trae } from "../../dominio/medicion/estandar.js";
-import { estadoPedidos } from "../../dominio/medicion/pedidos.js";
+import { estadoPedidos, pedidoDelArchivo } from "../../dominio/medicion/pedidos.js";
 import { CLASES, clasesEn } from "../../dominio/medicion/personales.js";
 import { clave, limpio } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -30,6 +30,10 @@ function conTabla(e, previa, iHoja, fila, sinTotales = true, corte = null) {
   return { ...previa, iHoja, fila, sinTotales, corte, hoja, por: antes ? {} : pares, columnas, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
 }
 
+const dePedido = (q) => ({ pedido: q.id, nombre: q.nombre, medicion: q.medicion });
+/** Si el responsable tiene a su cargo una región y el archivo no la trae, el valor vale para todo el archivo. */
+const conParteDe = (q, p) => (q?.parte && p.columnas[q.parte.variable] === undefined ? { ...p, fijos: { ...p.fijos, [q.parte.variable]: q.parte.valor } } : p);
+
 async function leerPrevia(e, f, reemplaza) {
   const hojas = leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())), plantilla = !esConsulta(hojas) && leerPlantilla(e, hojas), todas = e.fuentes.map((x) => x.medicion);
   const base = { archivo: f.name, nombre: nombreDeArchivo(f.name), medicion: !todas.length ? "base" : todas.every((m) => m === todas[0]) ? todas[0] : "", pregunta: "sin_confirmar", pedido: "", reemplaza };
@@ -40,8 +44,9 @@ async function leerPrevia(e, f, reemplaza) {
     const p = plantilla.pedido, recibida = p && e.fuentes.some((x) => x.id === p.fuente) ? p.fuente : undefined;
     return conTabla(e, { ...base, ...(p && { nombre: p.nombre, medicion: p.medicion, pedido: p.id }), pregunta: "igual", hojas: [plantilla.hoja], fijosDe: plantilla.fijos, reemplaza: reemplaza ?? recibida }, 0, 0);
   }
+  const q = reemplaza ? null : pedidoDelArchivo(e, f.name); if (q) Object.assign(base, { ...dePedido(q), propuesto: q.id });
   hojaPrincipal(hojas); // rechaza un archivo vacío
-  const utiles = conHojasUnidas(e, hojasConDatos(hojas)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conTabla(e, { ...base, hojas: utiles }, i, fila);
+  const utiles = conHojasUnidas(e, hojasConDatos(hojas)), i = hojaDelEstandar(e, utiles), fila = filaDeEncabezado(e, utiles[i].filas), p = conParteDe(q, conTabla(e, { ...base, hojas: utiles }, i, fila));
   const antes = e.fuentes.find((x) => x.id === reemplaza)?.corte, corte = reemplaza ? antes : corteDeMedicion(p.hoja.partes, MEDICIONES);
   return corte ? conParte(e, p, corte) : p;
 }
@@ -100,7 +105,7 @@ function Lista({ estudio: e, orden, rev, ir }) {
           <Boton tipo={previa ? "borde" : "principal"} icono={FileUp} onClick={() => elegir()}>Elegir archivos</Boton><Boton icono={Keyboard} onClick={() => transcribir(true)}>Transcribir documentos</Boton>
           <p>Plantillas devueltas, exportaciones de Kobo, Excel (.xlsx) o CSV. Los archivos se leen en este equipo y no se envían a ningún servidor.</p>
         </div>
-        {nueva && <NuevaTranscripcion e={e} ir={ir} cerrar={() => transcribir(false)} />}
+        {nueva && <NuevaTranscripcion e={e} libres={pedidos.filter((x) => x.estado !== "recibida")} ir={ir} cerrar={() => transcribir(false)} />}
         {error && <div className="aviso aviso--critico-suave" role="alert"><div><p>{error}</p>{cola.length > 0 && <Boton tipo="enlace" onClick={() => abrir(cola)}>Seguir con el siguiente archivo</Boton>}</div></div>}
         {previa && <Previa e={e} previa={previa} poner={poner} cargar={cargar} reemplazo={reemplazo} actualizar={actualizar} pedidos={pedidos} cola={cola.length} cancelar={() => siguiente({})} />}
       </section>
@@ -153,7 +158,7 @@ function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedidos, cola
     <div className="previa" ref={caja} tabIndex={-1} role="region" aria-label="Vista previa de la fuente">
       <h3>{reemplazo ? `Actualizar "${reemplazo.f.nombre}"` : previa.archivo}</h3><p>{reemplazo && `${previa.archivo}, `}{contar(previa.hoja.filas.length - 1, "registro", "registros")}.{sinAceptar > 0 && ` ${contar(sinAceptar, "persona no aceptó participar y su registro", "personas no aceptaron participar y sus registros")} no ${sinAceptar === 1 ? "entra" : "entran"}.`} Solo se guardan las columnas emparejadas.{cola > 0 && ` ${cola === 1 ? "Queda 1 archivo" : `Quedan ${cola} archivos`} después de este.`}{!reemplazo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`}</p>
       {!reemplazo && <div className="rejilla rejilla--justa">
-        {libres.length > 0 && <Campo rotulo="Fuente prevista"><select value={previa.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner({ ...previa, pedido: x.target.value, ...(q && { nombre: q.nombre, medicion: q.medicion, ...(q.parte && previa.columnas[q.parte.variable] === undefined && { fijos: { ...previa.fijos, [q.parte.variable]: q.parte.valor } }) }) }); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}{q.responsable && `, ${q.responsable}`}</option>)}</select></Campo>}
+        {libres.length > 0 && <Campo rotulo="Fuente prevista" nota={previa.propuesto && previa.propuesto === previa.pedido ? "Propuesta por el nombre del archivo" : undefined}><select value={previa.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner(conParteDe(q, { ...previa, propuesto: "", pedido: "", ...(q && dePedido(q)) })); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}{q.responsable && `, ${q.responsable}`}</option>)}</select></Campo>}
         <Campo rotulo="Nombre de la fuente"><input type="text" value={previa.nombre} onChange={(x) => poner({ ...previa, nombre: x.target.value })} /></Campo>
         <Campo rotulo="Medición de la fuente"><select value={previa.medicion} onChange={(x) => poner({ ...previa, medicion: x.target.value })}>{!previa.medicion && <option value="">Elegir</option>}{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
         <Campo rotulo="Preguntas de los indicadores"><select value={previa.pregunta} onChange={(x) => poner({ ...previa, pregunta: x.target.value })}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>

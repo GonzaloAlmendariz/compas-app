@@ -25,3 +25,9 @@ test("transcripción: avisa lo que irá a Revisión", () => {
   const v = (id) => ESTUDIO_EJEMPLO.variables.find((x) => x.id === id);
   assert.equal(avisoDe(v("h_integrantes"), ""), ""); assert.equal(avisoDe(v("h_integrantes"), "5"), ""); assert.match(avisoDe(v("h_integrantes"), "99"), /Fuera de rango/); assert.match(avisoDe(v("h_tratamiento"), "ceniza"), /No está en el estándar/);
 });
+test("transcripción: con una fuente prevista solo pregunta lo que le toca", () => {
+  let e = structuredClone(ESTUDIO_EJEMPLO); const pedido = { id: "p", nombre: "Medidores", medicion: "seguimiento", parte: { variable: "h_region", valor: "ribera" }, indicadores: ["i_litros"] }, f = crearTranscripcion(e, { nombre: "Medidores", medicion: "seguimiento", fecha: "2026-12-31", pedido });
+  assert.deepEqual(porResponder(e, {}, f).map((v) => v.id), ["h_codigo", "h_integrantes", "h_litros"]); e.fuentes.push(f);
+  e = { ...e, ...guardarRegistro(e, f, { respuestas: { h_codigo: "H-001", h_integrantes: "4", h_litros: "40" }, persona: "Ana Prueba", fecha: "2026-12-31" }) };
+  const r = ordenar(e).registros.at(-1); assert.deepEqual([r.valores.h_region, r.valores.h_litros], ["ribera", 40]); assert.equal(revision(e, ordenar(e)).pendientes.filter((l) => l.fuente.id === f.id).length, 0);
+});
