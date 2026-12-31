@@ -1165,7 +1165,7 @@ p > .boton--enlace { min-height: 24px; }
 @media screen and (min-width: 1700px) { .app .lista-respuestas { grid-template-columns: repeat(3, minmax(0, 1fr)); } .app .lista-respuestas > :last-child:nth-child(odd) { grid-column: auto; } }
 @media screen and (min-width: 1700px) { .app .tablero { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); } .app .tablero > .tarjeta { grid-column: auto !important; } /* aquí no hay una última fila que repartir */ }
 @media screen and (min-width: 761px) { .app:has(.emergente) .vista:not(.vista--lista, .vista--ficha, .vista--reporte) { padding-bottom: 88px; } .app:has(.emergente) .vista--lista { padding-bottom: 0; } .app .emergente { bottom: 44px; } }
-@media screen and (min-width: 761px) and (max-width: 1220px) { .vista--armar .ayuda .solo-ancho { display: none; } .vista--armar .ayuda .boton { padding-inline: var(--e-2); } }
+@media screen and (min-width: 761px) and (max-width: 1220px) { .vista--armar .ayuda .solo-ancho { display: none; } .vista--armar .ayuda .boton { padding-inline: var(--e-2); } .vista--armar .encabezado__acciones > .boton svg { display: none; } } /* la letra de cada sistema mide distinto: los botones ya llevan su palabra */
 @media print { .pie, .contextual, .soltar-aqui { display: none; } }
 /* Reporte individual. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */
 @page { size: A4; margin: 14mm 15mm; }

@@ -385,6 +385,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
     const [direccion, ...pulsar] = ruta.split(" >> "), fallas = [];
     await pagina.goto(base + desde(direccion));
     await pagina.waitForLoadState("load"); // la app es un solo archivo, sin peticiones que esperar
+    if (process.env.LETRA) await pagina.addStyleTag({ content: `:root { --letra: "${process.env.LETRA}" !important; }` }); // LETRA="DejaVu Sans" mide con una letra ancha: la de cada sistema es distinta
     await asentar(pagina);
     for (const p of pulsar) {
       if (p.startsWith("elegir ")) { const [rotulo, valor] = p.slice(7).split("="); await pagina.locator("label, .campo").filter({ hasText: rotulo }).locator("select").first().selectOption(valor, { timeout: 2000 }).catch(() => fallas.push(`No se pudo elegir ${rotulo}`)); await asentar(pagina); continue; }

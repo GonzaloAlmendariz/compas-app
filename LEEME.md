@@ -349,6 +349,7 @@ publicado/       app.html, un solo archivo
 - Un registro con un dato que espera a una persona figura "Por revisar", lo use o no un indicador.
 - `useSesion` recuerda filtros, vistas y textos sin guardar también al recargar. Con `false` como tercer argumento no lo hace: es para archivos leídos, que pesan mucho.
 - Un filtro con una sola posibilidad no se muestra.
+- La letra de cada sistema mide distinto. `LETRA="DejaVu Sans" npm run revisar` repite la revisión con una más ancha.
 - En `src/estilos/`, los colores y los tamaños de letra salen de `tokens.css`.
 
 ## Reglas del cálculo
