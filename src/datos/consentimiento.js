@@ -2,7 +2,7 @@
 import { V, partir, pelar } from "./expresiones.js";
 import { clave } from "../dominio/util.js";
 
-const PIDE = /consent|(^|[^a-z])(acept[ao]|desea|quiere|autoriza|dispuest[oa]|acuerdo)([^a-z]|$).*particip|particip.*(^|[^a-z])(acept|autoriz|entrevista|encuesta|estudio)/, SI = /^(si|yes|acept[ao]|de acuerdo|autorizo)([^a-z]|$)/, NO = /^(no|rechaz[ao])([^a-z]|$)/;
+export const PIDE = /consent|(^|[^a-z])(acept[ao]|desea|quiere|autoriza|dispuest[oa]|acuerdo)([^a-z]|$).*particip|particip.*(^|[^a-z])(acept|autoriz|entrevista|encuesta|estudio)/, SI = /^(si|yes|acept[ao]|de acuerdo|autorizo)([^a-z]|$)/, NO = /^(no|rechaz[ao])([^a-z]|$)/;
 const nombra = (t, n) => new RegExp(V.replace("([^}\\s]+)", n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).test(t ?? "");
 /** { fila, si, no } o null. Es la primera de dos respuestas, sí y no, que lo pide y de la que depende algo. */
 export function consentimientoEn(filas, listas, texto) {

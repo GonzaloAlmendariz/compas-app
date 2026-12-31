@@ -2,7 +2,7 @@ import { opcionesPara } from "../../dominio/medicion/listas.js";
 import { juntas, laQuePide, partes, preguntaDe } from "../../dominio/medicion/especificar.js";
 import { FileImage, PencilLine, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { esFecha, medicionesPara, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaDe, enunciado, admite, reglaNumero } from "../../dominio/medicion/estandar.js";
+import { esFecha, medicionesPara, fijosEnTexto, identificacion, nombreMedicion, nombreSeccion, nombreVariable, reglaConCodigos, enunciado, admite, reglaNumero } from "../../dominio/medicion/estandar.js";
 import { comoTexto, incluyeOtro, juntarVarias, leer } from "../../dominio/medicion/ordenar.js";
 import { coherente, enRegla, mensajeDe, vigentes } from "../../dominio/medicion/reglas.js";
 import { CampoEdad, correspondeAdentro } from "./constructor/repetir.jsx";
@@ -93,7 +93,7 @@ function Pregunta({ e, v, ver, x: todo, resumen, calculada, vacia, esCodigo, res
   if (calculada) return <div className="transcribir__fila" role="group" aria-label={n}><div><b>{n}</b><small>{resumen}</small></div><div><b>{limpio(x) || "Falta una respuesta en la tabla"}</b></div><div /></div>;
   return (
     <div className="transcribir__fila" role="group" aria-label={n}>
-      <div><b>{v.pregunta || n}</b>{resumen && <small>{resumen}</small>}{!v.opciones && <small>{reglaDe(v)}{v.unidad && ` ${v.unidad}`}</small>}</div>
+      <div><b>{v.pregunta || n}</b>{resumen && <small>{resumen}</small>}{!v.opciones && <small>{reglaConCodigos(v)}{v.unidad && ` ${v.unidad}`}</small>}</div>
       <div>{campo}{pide && !otra && <Campo rotulo={preguntaDe(e, laQuePide(v))}><input type="text" autoComplete="off" value={cual?.texto ?? ""} onChange={(y) => responder(v, juntas(x, y.target.value))} /></Campo>}{otra && <Boton tipo="enlace" onClick={() => { abrir(false); responder(v, ""); }}>Elegir de la lista</Boton>}{avisos.map((a) => <small key={a} className="tono--medio">{a}</small>)}</div>
       <div>{!esCodigo && (vacia || limpio(x) === "") && marcar}</div>
     </div>

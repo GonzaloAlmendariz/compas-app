@@ -10,7 +10,7 @@ import { listarEstudios, traerEstudio } from "../../../datos/estudios.js";
 import { leerCuestionario, lineasDeTexto } from "../../../datos/leer-cuestionario.js";
 import { leerDocx } from "../../../datos/leer-docx.js";
 import { leerXlsform, traerPreguntas } from "../../../datos/leer-xlsform.js";
-import { bastaUna, bloqueada, conIndicador, cuenta, enLista, identificacion, nombreSeccion, nombreVariable, reglaDe, respuesta, saltosDe, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { bastaUna, bloqueada, conIndicador, cuenta, enLista, identificacion, nombreSeccion, nombreVariable, reglaConCodigos, respuesta, saltosDe, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { clave } from "../../../dominio/util.js";
 import { cambiarEstudio } from "../../../estado/tienda.js";
 import { contar, fecha } from "../../../textos/formatos.js";
@@ -42,7 +42,7 @@ const SIN_NOMBRE = "Estudio nuevo";
 const conAlgo = (l) => { if (!l.preguntas.length && !l.control.length && !l.codigo) throw new Error("no se reconoce ninguna pregunta. Copia su texto y pégalo"); return l; };
 
 /** Las respuestas se leen aquí mismo, para comprobar lo que se reconoció. */
-const conRespuestas = (v) => (v.opciones ? `${v.clase === "multiple" ? "Varias opciones" : "Una opción"}: ${v.opciones.slice(0, 8).map((o) => o.rotulo).join(", ")}${v.opciones.length > 8 ? ` y ${v.opciones.length - 8} más` : ""}` : reglaDe(v));
+const conRespuestas = (v) => (v.opciones ? `${v.clase === "multiple" ? "Varias opciones" : "Una opción"}: ${v.opciones.slice(0, 8).map((o) => o.rotulo).join(", ")}${v.opciones.length > 8 ? ` y ${v.opciones.length - 8} más` : ""}` : reglaConCodigos(v));
 export function PreguntasLeidas({ e, archivo, leido, error, estudio, cerrar }) {
   const { iguales, no } = leido ? choques(e, leido) : { iguales: new Map(), no: new Set() };
   const quietas = leido?.preguntas.filter((p) => e.variables.some((v) => v.id === p.variable.id) && !iguales.has(p.variable.id)).length ?? 0;

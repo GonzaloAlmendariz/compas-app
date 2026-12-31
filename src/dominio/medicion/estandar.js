@@ -361,6 +361,8 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
 /** La pregunta de una variable o, si no se pregunta, de dónde sale. */
 export const enunciado = (e, v) => (v.clase === "calculada" ? `Calculada: ${nombreVariable(v)}` : v.resume ? `Resumen: ${resumenEnTexto(e, v)}` : v.pregunta);
 export const patronCodigo = (v) => `^${v.prefijo ? `${v.prefijo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-` : ""}[0-9]{${v.cifras}}$`;
+/** Lo que admite, con los códigos que valen cuando no hay respuesta. Para quien llena o transcribe. */
+export const reglaConCodigos = (v) => `${reglaDe(v)}${v.clase === "entero" && codigosSinDato(v).length ? `, o ${codigosEnTexto(v)}` : ""}`;
 export const reglaDe = (v) => (v.clase === "opciones" ? `Una opción de ${v.opciones.length}` : v.clase === "multiple" ? `Una o varias opciones de ${v.opciones.length}` : esFecha(v) ? `Fecha del ${fechaEnTexto(v.minimo)} al ${fechaEnTexto(v.maximo)}` : v.clase === "entero" ? `${v.decimales ? "Número" : "Entero"} de ${v.minimo} a ${v.maximo}`
   : v.clase === "calculada" ? "Calculada" : v.cifras ? `${v.prefijo ? `${v.prefijo}, guion y ` : ""}${v.cifras} ${v.cifras === 1 ? "cifra" : "cifras"}` : "Texto sin formato fijo");
 /** Escala de un gráfico: de 0 a 100 en un porcentaje, o de 0 a un número redondo que cubre los valores. */

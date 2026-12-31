@@ -134,3 +134,59 @@ Del 1 ene 2024 al 31/12/2026
   assert.deepEqual(x.control.map((c) => [c.pregunta, c.clase]), [["¿Qué día nació el niño?", "fecha"], ["¿Cuándo llegó?", "fecha"], ["Fecha de llegada", "fecha"]]);
   assert.deepEqual(x.preguntas.map((p) => [p.variable.fecha, p.variable.minimo]), [[true, 45292], [undefined, 0]]);
 });
+
+const enPapel = (x) => x.preguntas.map(({ variable: v }) => `${v.pregunta} ${v.opciones ? rotulos(v).join("/") : `${v.minimo}-${v.maximo}${v.noSabe === undefined ? "" : ` ns${v.noSabe}`}${v.noResponde === undefined ? "" : ` nr${v.noResponde}`}`}`);
+test("cuestionario en papel: el número de cada respuesta puede ir antes, después o empezar en cero", () => {
+  const x = leer(`1.1 Sexo   1 Hombre   2 Mujer
+1.2 ¿Sabe leer?   Sí 1   No 2 → 1.4
+1.3 ¿Qué nivel aprobó?
+0. Sin nivel
+1. Primaria
+2. Secundaria en una institución de la comunidad o en otra a la que se llega caminando cada día
+99. No sabe
+1.4 ¿De dónde trae el agua?
+1 Red pública dentro de la vivienda, compartida con otros hogares ---> Pase a 1.6
+2 Pozo
+96 Otro (especifique) ______
+1.5 ¿Cuántas veces al día?
+1 a 2 veces ( )
+3 o más veces ( )
+1.6 ¿Está de acuerdo?
+En desacuerdo 1
+De acuerdo 2
+NS/NR 9`);
+  assert.deepEqual(enPapel(x), ["Sexo Hombre/Mujer", "¿Sabe leer? Sí/No", "¿Qué nivel aprobó? Sin nivel/Primaria/Secundaria en una institución de la comunidad o en otra a la que se llega caminando cada día/No sabe",
+    "¿De dónde trae el agua? Red pública dentro de la vivienda, compartida con otros hogares/Pozo/Otro", "¿Cuántas veces al día? 1 a 2 veces/3 o más veces", "¿Está de acuerdo? En desacuerdo/De acuerdo/NS/NR"]);
+  assert.deepEqual([x.preguntas[2].variable.si, x.preguntas[4].variable.si.vals], [{ v: "sabe_leer", vals: ["si"] }, ["pozo", "otro"]]); assert.deepEqual([x.control, x.omitidas], [[], []]);
+});
+
+test("cuestionario en papel: los códigos de \"No sabe\" y \"No responde\" de un número", () => {
+  const x = leer(`1. ¿Qué edad tiene? |__|__| años (98 = No sabe, 99 = No responde)
+2. ¿Cuántas hectáreas tiene? ______ ha
+Anote 999 si no sabe
+3. ¿Cuánto recibió por la venta? S/. ________
+No sabe .... 99999
+No responde .... 88888
+4. ¿Cuántos hijos tiene? |__|__| (99 No sabe)
+5. ¿Cuántos días a la semana?
+De 0 a 7, o 99 si no se sabe o 98 si no responde
+6. ¿Cuántas gallinas tiene?
+De 0 a 200, o 99 si no sabe
+7. ¿Qué porcentaje vendió? ____ %`);
+  assert.deepEqual(enPapel(x), ["¿Qué edad tiene? 0-97 ns98 nr99", "¿Cuántas hectáreas tiene? 0-998 ns999", "¿Cuánto recibió por la venta? 0-88887 ns99999 nr88888", "¿Cuántos hijos tiene? 0-50 ns99", "¿Cuántos días a la semana? 0-7 ns99 nr98", "¿Cuántas gallinas tiene? 0-200", "¿Qué porcentaje vendió? 0-100"]);
+  assert.match(x.preguntas[5].avisos[0], /El código 99 también puede ser una respuesta/); assert.deepEqual([x.preguntas[0].variable.unidad, x.preguntas[0].variable.ayuda, x.preguntas[1].variable.unidad], ["años", "", "ha"]);
+});
+
+test("cuestionario en papel: etiquetas en una misma línea, consentimiento y fecha de nacimiento por integrante", () => {
+  const filas = "\n1\t\t\t\n2\t\t\t\n3\t\t\t", x = leer(`Código: |__|__|
+Fecha de visita: ___/___/____   Distrito: ______
+Buenos días. ¿Acepta participar en la entrevista?  Sí 1  No 2 (Fin de la encuesta)
+1. ¿Cuántas personas viven en el hogar? |__|__|
+N°\tNombre\tFecha de nacimiento\tSexo 1=Hombre 2=Mujer${filas}`), [r] = x.repeticiones, fecha = x.preguntas[0].variable;
+  assert.equal(x.codigo.pregunta, "Código"); assert.deepEqual(x.control.map((c) => `${c.clase} ${c.pregunta} ${c.al}`), ["texto Distrito tras", "consentimiento Buenos días. ¿Acepta participar en la entrevista? inicio"]);
+  assert.deepEqual([fecha.pregunta, fecha.fecha], ["Fecha de visita", true]); assert.deepEqual(r.preguntas.map((p) => [p.pregunta, p.nace ?? null]), [["Sexo", null], ["Fecha de nacimiento", { op: "anos", hasta: fecha.id }]]);
+  const e = traerPreguntas(vacio(), x, x.preguntas.map((p) => p.variable.id), false, true, x.control.map((c) => c.id)).estudio; assert.deepEqual(validarEstandar({ ...e, indicadores: [] }).filter((y) => !/indicador/i.test(y.texto)), []);
+  // Sin fecha de la entrevista se añade una. Si ya hay una columna con la edad, la fecha de nacimiento no hace falta
+  const sin = leer(`1. ¿Cuántas personas viven en el hogar?\nN°\tFecha de nacimiento\tSexo 1=Hombre 2=Mujer${filas}`); assert.equal(sin.preguntas[0].variable.pregunta, "Fecha de la entrevista"); assert.equal(sin.repeticiones[0].preguntas[1].nace.hasta, sin.preguntas[0].variable.id);
+  const con = leer(`1. ¿Cuántas personas viven en el hogar?\nN°\tFecha de nacimiento\tEdad${filas}`); assert.equal(con.preguntas.length, 1); assert.deepEqual(con.repeticiones[0].preguntas.map((p) => p.pregunta), ["Edad"]);
+});

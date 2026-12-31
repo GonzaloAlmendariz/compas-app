@@ -6,7 +6,7 @@ import { corteDeMedicion } from "../../datos/hojas.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { entregaDe, huella } from "../../dominio/medicion/encargo.js";
-import { MEDICIONES, medicionDe, enLista, enunciado, nombreMedicion, nombreVariable, reglaDe } from "../../dominio/medicion/estandar.js";
+import { MEDICIONES, medicionDe, enLista, enunciado, nombreMedicion, nombreVariable, reglaConCodigos } from "../../dominio/medicion/estandar.js";
 import { porResolver, revision } from "../../dominio/medicion/ordenar.js";
 import { fueraDeParte, parteEnTexto, preguntasDelPedido } from "../../dominio/medicion/pedidos.js";
 import { idDesde } from "../../dominio/util.js";
@@ -82,7 +82,7 @@ function Entrega({ e, orden, n, encargo, revisar }) {
       <section className="bloque" aria-label="Datos que se piden" data-ayuda="pide">
         <div className="bloque__titulo bloque__titulo--accion"><div><h2>Datos que se piden</h2><p>Una fila por {e.uno || "registro"}.</p></div>{!f && <Boton icono={FileCheck2} onClick={() => bajar(`plantilla-${idDesde(p.nombre)}-${p.medicion}.xlsx`, escribirXlsx(hojasDePlantilla(e, p, encargo.casos)))}>Descargar plantilla de Excel</Boton>}</div>
         <table className="tabla tabla--apila"><thead><tr><th scope="col">Dato</th><th scope="col">Pregunta</th><th scope="col">Respuesta</th></tr></thead><tbody>
-          {preguntasDelPedido(e, p).map((v) => <tr key={v.id}><td><b>{nombreVariable(v)}</b></td><td data-r="Pregunta">{enunciado(e, v)}{v.ayuda && <small>{v.ayuda}</small>}</td><td data-r="Respuesta">{v.opciones ? enLista(v.opciones.map((o) => o.rotulo)).replace(/ y ([^,]*)$/, " o $1") : reglaDe(v)}</td></tr>)}</tbody></table>
+          {preguntasDelPedido(e, p).map((v) => <tr key={v.id}><td><b>{nombreVariable(v)}</b></td><td data-r="Pregunta">{enunciado(e, v)}{v.ayuda && <small>{v.ayuda}</small>}</td><td data-r="Respuesta">{v.opciones ? enLista(v.opciones.map((o) => o.rotulo)).replace(/ y ([^,]*)$/, " o $1") : reglaConCodigos(v)}</td></tr>)}</tbody></table>
       </section>
     </div>
   );
