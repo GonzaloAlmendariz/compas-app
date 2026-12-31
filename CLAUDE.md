@@ -6,7 +6,7 @@ Escrito el 30 dic 2026. Reemplaza a `PROMPT.md` y a `PROPUESTA.md`, que quedan c
 
 Compás ayuda a las instituciones a organizar cómo registran su información, para que lo que llega de muchas personas y en distintos formatos se relacione y dé resultados claros y al día. Es una app para definir una medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Sirve para seguir una meta, conocer el perfil de un grupo, hacer una encuesta de satisfacción, una línea base o una evaluación con ficha. Son ejemplos: cada persona define sus variables y sus cálculos, y la meta es opcional.
 
-1. Se definen los indicadores: qué se quiere saber, con qué regla y, si corresponde, hasta qué meta.
+1. Se definen las preguntas, que son las variables. Los indicadores se calculan con ellas y se definen en ese momento o al final, con una meta si corresponde. No son obligatorios.
 2. De esa definición sale el formulario de Kobo, con sus validaciones y cálculos.
 3. Las personas registran en Kobo, todas de la misma forma.
 4. Se relacionan las otras bases que ya existen o siguen llegando en Excel. Los documentos se transcriben con el formulario.
@@ -14,6 +14,8 @@ Compás ayuda a las instituciones a organizar cómo registran su información, p
 6. Se entregan reportes, presentaciones y Excel.
 
 Gonzalo precisó el 31 dic 2026 que el formulario va antes de mostrar el avance. Una institución que ya tiene archivos define al menos un indicador, pasa a relacionar sus bases y ver el avance (pasos 4 y 5), y después arma su formulario. Es una segunda entrada, no el camino principal.
+
+Gonzalo precisó el 31 dic 2026 que "los indicadores son después de las variables": quien hace una encuesta de satisfacción sencilla escribe sus preguntas y al final calcula un indicador. También que el usuario puede no saber qué es Kobo, así que la app lo explica donde aparece.
 
 Kobo es el mecanismo que Compás propone para estandarizar el registro. El formulario nace del indicador y lleva dentro sus validaciones y sus cálculos. Lo pidió Gonzalo el 31 dic 2026. El propósito completo está en la sección Propósito de `propuesta/index.html`.
 
@@ -94,7 +96,7 @@ No presentes nada de esta lista como aprobado.
 
 ## Reglas del producto
 
-1. Cada pregunta del formulario existe porque la usa un indicador, un cruce o la identificación del registro. Hay tres excepciones: la fecha que ubica cada registro en su periodo, los datos de control y las preguntas de un formulario traído de Kobo, que se conservan marcadas como sin uso hasta que la persona decida cuáles quitar.
+1. Cada pregunta del formulario existe porque la usa un indicador, un cruce o la identificación del registro. Hay cuatro excepciones: las preguntas que la persona escribe antes de definir sus indicadores, que se conservan y muestran cómo se reparten sus respuestas, la fecha que ubica cada registro en su periodo, los datos de control y las preguntas de un formulario traído de Kobo, que se conservan marcadas como sin uso hasta que la persona decida cuáles quitar.
 2. El dato original no se modifica. Una corrección es una capa con autor, fecha y motivo, y se puede retirar.
 3. Un dato que falta no vale cero. Se informa entre qué valores quedaría la cifra.
 4. Cada cifra muestra su cuenta y su base.

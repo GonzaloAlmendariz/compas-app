@@ -1,4 +1,4 @@
-import { Combine, Download, FileUp, FolderOpen, LockKeyhole, Target, Trash2 } from "lucide-react";
+import { Combine, Download, FileUp, FolderOpen, ListChecks, LockKeyhole, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { olvidarSinAbrir, revisarEstudio, sinAbrir } from "../../datos/almacen.js";
 import { TIPO_CIFRADO, TIPO_ESTUDIO as TIPO, cifrar, descifrar, sePuedeCifrar } from "../../datos/cifrado.js";
@@ -92,7 +92,7 @@ export function CopiaDelEstudio({ e: vista, ir }) {
   );
 }
 
-const TRAMOS = { indicador: ["Indicador", "Formulario", "Registros", "Cifra"], archivo: ["Archivo", "Variables", "Indicador", "Cifra"] };
+const TRAMOS = { preguntas: ["Preguntas", "Formulario", "Respuestas", "Resultados"], archivo: ["Archivo", "Variables", "Indicadores", "Resultados"] };
 const Tramos = ({ de }) => <ol className="tramos">{TRAMOS[de].map((t) => <li key={t}>{t}</li>)}</ol>;
 
 /** La portada: comenzar un estudio, seguir con otro o ver un ejemplo. primera: todavía no hay nada guardado en este navegador. */
@@ -109,12 +109,12 @@ export function Estudios({ estudio, ir, elemento, primera }) {
   };
   return (
     <div className="portada">
-      <header className="portada__titulo"><h1>{primera ? "Comenzar un estudio" : "Estudios"}</h1>{primera && <p>Compás convierte lo que quieres saber en un formulario de Kobo, reúne los registros que llegan de muchas personas y muestra cada cifra con su origen.</p>}</header>
+      <header className="portada__titulo"><h1>{primera ? "Comenzar un estudio" : "Estudios"}</h1>{primera && <p>Escribe tus preguntas y Compás prepara el formulario. Cuando lleguen las respuestas, calcula los resultados y muestra de dónde sale cada cifra.</p>}</header>
       {(visibles.length > 0 || !e.ejemplo) && <section aria-labelledby="portada-guardados"><h2 id="portada-guardados">En este navegador</h2><ul className="lista">
         {!e.ejemplo && <li className="lista__fila lista__fila--fija"><b>{e.nombre || "Sin nombre"}</b><span className="apagado">Abierto, {e.fuentes.length ? contar(e.fuentes.length, "fuente", "fuentes") : "sin registros"}</span><div className="botones botones--fila"><Boton className="boton--compacto" onClick={() => ir("inicio")}>Continuar</Boton></div></li>}
         {visibles.map((y) => <li key={y.id} className="lista__fila lista__fila--fija"><b>{y.nombre || "Sin nombre"}</b><span className="apagado">{contar(y.fuentes, "fuente", "fuentes")}, {fecha(y.fecha)}</span><div className="botones botones--fila"><Boton className="boton--compacto" aria-label={`Abrir ${y.nombre}`} onClick={() => traer(y)}>Abrir</Boton><Boton tipo="icono" aria-label={`Borrar ${y.nombre}`} title="Borrar de este navegador" onClick={() => pedir({ borrar: y })}><Trash2 size={16} aria-hidden /></Boton></div></li>)}</ul></section>}
       <div className="entradas">
-        <section className="entrada entrada--primera" aria-labelledby="entrada-indicador"><Target size={24} aria-hidden /><h2 id="entrada-indicador">Desde un indicador</h2><p>Defines qué quieres saber y obtienes el formulario para que todas las personas registren igual.</p><Tramos de="indicador" />
+        <section className="entrada entrada--primera" aria-labelledby="entrada-preguntas"><ListChecks size={24} aria-hidden /><h2 id="entrada-preguntas">Desde preguntas</h2><p>Para una encuesta o un registro nuevo. Todas las personas llenan el mismo formulario, desde un celular o una computadora.</p><Tramos de="preguntas" />
           <Boton tipo="principal" onClick={() => ir("estudios", "nuevo")}>Crear estudio</Boton></section>
         <section className={cx("entrada", encima && "es-encima")} aria-labelledby="entrada-archivo" aria-busy={leyendo} onDragOver={(y) => { y.preventDefault(); ponerEncima(true); }} onDragLeave={() => ponerEncima(false)} onDrop={(y) => { y.preventDefault(); ponerEncima(false); desdeArchivo(y.dataTransfer.files[0]); }}><FileUp size={24} aria-hidden /><h2 id="entrada-archivo">Desde un archivo</h2><p>Compás lee las columnas de un Excel, CSV, SPSS o Stata que ya tienes y propone las variables.</p><Tramos de="archivo" />
           <ElegirArchivo rotulo="Hoja para el estándar" acepta=".xlsx,.csv,.ods,.sav,.zsav,.dta" alElegir={desdeArchivo} disabled={leyendo}>{leyendo ? "Leyendo el archivo" : "Elegir archivo"}</ElegirArchivo></section>

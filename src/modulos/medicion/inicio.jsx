@@ -27,7 +27,7 @@ export function Inicio({ estudio: e, orden, rev, errores, ir, elegirIndicador })
         {l.length ? <ul className="asuntos">{l.map((x) => <li key={x.id}><IconoTono tono={TONO[x.nivel]} /><div><b>{x.texto}</b>{x.detalle && <p>{x.detalle}</p>}</div>{x.accion && <Boton onClick={() => ir(...x.ir)} aria-label={`${x.accion}: ${x.texto}`}>{x.accion}</Boton>}</li>)}</ul>
           : <p className="apagado">No queda nada por atender.</p>}
       </section>}
-      {p.mediciones.length > 0 && <section className="bloque" aria-label="Indicadores">
+      {p.mediciones.length > 0 && e.indicadores.length > 0 && <section className="bloque" aria-label="Indicadores">
         <div className="bloque__titulo bloque__titulo--accion"><h2>Indicadores</h2><Boton onClick={() => ir("tablero")}>Ver tablero</Boton></div>
         <table className="tabla tabla--inicio"><thead><tr><th scope="col">Indicador</th>{p.mediciones.map((m) => <th key={m.id} scope="col" className="num">{m.id === CONTINUO ? "Cifra" : m.nombre}</th>)}<th scope="col">Meta</th></tr></thead>
           <tbody>{p.filas.map(({ indicador: i, falta, vista, valores, meta }) => <tr key={i.id}>
@@ -35,6 +35,7 @@ export function Inicio({ estudio: e, orden, rev, errores, ir, elegirIndicador })
             {valores.map((c, k) => <td key={p.mediciones[k].id} className="num" data-r={p.mediciones[k].id === CONTINUO ? "Cifra" : p.mediciones[k].nombre}>{!c ? <span className="apagado">Sin datos</span> : <><b>{conUnidad(vista, vista.indicador, c.cifra)}</b><small>{i.tipo === "conteo" && !i.cond.length ? "" : casosEnTexto(e, i, c)}{!c.pendientes ? "" : c.minimo !== null && c.maximo !== null ? `, quedaría entre ${cifraEnTexto(vista.indicador, c.minimo)} y ${cifraEnTexto(vista.indicador, c.maximo)} con ${loQueFalta(c)}` : `, con ${loQueFalta(c)}`}</small></>}</td>)}
             <td data-r="Meta">{meta ? <><Resultado r={e.continuo && meta === "No alcanzada" ? POR_ALCANZAR : { tono: META[meta], nombre: meta }} /><small>{metaEnTexto(vista, vista.indicador)}</small></> : <span className="apagado">{!falta && hayMeta(i) ? metaEnTexto(e, i) : "Sin meta"}</span>}</td></tr>)}</tbody></table>
       </section>}
+      {orden && e.fuentes.length > 0 && !e.indicadores.length && <section className="bloque" aria-label="Indicadores"><div className="bloque__titulo"><h2>Indicadores</h2><p>Ninguno todavía. Con las respuestas cargadas se puede calcular, por ejemplo, un porcentaje o un promedio.</p></div><div className="botones"><Boton tipo="principal" onClick={() => ir("estandar")}>Definir indicador</Boton><Boton onClick={() => ir("tablero")}>Ver respuestas</Boton></div></section>}
       <CopiaDelEstudio e={e} ir={ir} />
     </div>
   );

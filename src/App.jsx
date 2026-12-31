@@ -21,6 +21,7 @@ import { Inicio } from "./modulos/medicion/inicio.jsx";
 import { Indicador } from "./modulos/medicion/indicador.jsx";
 import { InformesFicha } from "./modulos/informes-ficha.jsx";
 import { Tablero } from "./modulos/medicion/tablero.jsx";
+import { Respuestas } from "./modulos/medicion/reparto.jsx";
 import { Regiones } from "./modulos/regiones.jsx";
 import { Reporte } from "./modulos/reporte/reporte.jsx";
 import { Resguardo } from "./modulos/resguardo.jsx";
@@ -97,6 +98,7 @@ export function App() {
         <Resguardo clave={`${lugar.vista}-${lugar.elemento}`} datos={trabajo} key={medicion ? "medicion" : "ficha"}>{conErrores && lugar.vista === "fuentes" && !trabajo.estudio.fuentes.length ? <DesdeArchivo e={trabajo.estudio} ir={ir} />
           : conErrores && medicion && trabajo.estudio.indicadores.every((i) => faltaEn(trabajo.estudio, i)) ? <div className="vista"><Encabezado titulo={destino.nombre} /><Vacio titulo={`${destino.nombre}: se llena cuando hay un indicador definido y registros cargados.`}><Boton tipo="principal" onClick={() => ir("estandar")}>Definir un indicador</Boton></Vacio></div>
           : conErrores ? <div className="vista"><Encabezado titulo={destino.nombre} /><Vacio titulo={medicion ? `El estándar está incompleto. ${errores[0].texto}.` : `La ficha tiene errores y no se puede calcular. ${errores[0].texto}.`}><Boton onClick={() => ir(corregir)}>{medicion ? "Completar el estándar" : "Corregir la ficha"}</Boton></Vacio></div>
+          : medicion && !trabajo.estudio.indicadores.length && ["tablero", "indicador"].includes(lugar.vista) ? <Respuestas estudio={estudio} orden={orden} titulo={destino.nombre} ir={ir} />
           : medicion ? <Vista key={vez} estudio={estudio} orden={orden} errores={todos} rev={rev} elegirIndicador={elegirIndicador} elemento={lugar.elemento} ir={ir} /> : <Vista calculo={calculo} elemento={lugar.elemento} ir={ir} />}</Resguardo>
       </main>
       {angosto && <Inferior {...menu} />}

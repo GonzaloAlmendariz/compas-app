@@ -1,7 +1,7 @@
 // Propone a qué variable corresponde cada columna de un archivo y arma la fuente. Primero por nombre, después por contenido.
 import { lectorDePesos, PESO } from "../dominio/medicion/pesos.js";
 import { diceSinDato, incluyeOtro, leer, leerCodigo } from "../dominio/medicion/ordenar.js";
-import { esAuto, identificacion, primeraMedicion, nombreVariable, paraCargar, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
+import { esAuto, identificacion, primeraMedicion, nombreVariable, paraCargar, preguntasDe, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
 import { columnasDeControl, sinConsentimiento } from "../dominio/medicion/control.js";
 import { columnasQueEspecifican, juntas } from "../dominio/medicion/especificar.js";
 import { aporta, completos } from "../dominio/medicion/evaluar.js";
@@ -122,7 +122,8 @@ export function faltaParaCargar(e, columnas, nombre, medicion = primeraMedicion(
   if (e.fuentes.some((f) => clave(f.nombre) === clave(nombre))) return "Ya hay una fuente con ese nombre";
   if (!hay(id) && !esAuto(id)) return "Falta la columna del código";
   const puestas = Object.fromEntries(e.variables.filter(hay).map((v) => [v.id, true])), sirve = (i) => aporta(e, { columnas: puestas }, i);
-  if (!listos.some(sirve)) return listos.length === 1 ? `Falta la columna de ${preguntasDelIndicador(e, listos[0]).filter((v) => !hay(v)).map((v) => `"${nombreVariable(v)}"`).join(", ")}` : "Ningún indicador tiene todas sus columnas";
+  if (!listos.length && !e.indicadores.length) { if (!preguntasDe(e).some((v) => v !== id && !v.fecha && hay(v))) return "Falta la columna de una pregunta"; } // las respuestas se pueden cargar antes de definir qué se calcula
+  else if (!listos.some(sirve)) return listos.length === 1 ? `Falta la columna de ${preguntasDelIndicador(e, listos[0]).filter((v) => !hay(v)).map((v) => `"${nombreVariable(v)}"`).join(", ")}` : "Ningún indicador tiene todas sus columnas";
   const c = Object.values(columnas).filter((x) => x !== undefined && x !== null && x !== "");
   return new Set(c).size !== c.length ? "Dos variables usan la misma columna" : "";
 }
