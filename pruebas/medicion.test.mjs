@@ -6,7 +6,8 @@ globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
 import { armarFuente, emparejar, faltaParaCargar, leerPadron } from "../src/datos/fuentes.js";
 import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
-import { cambiarOpcion, cambiosDesdeFijada, cuenta, enLista, fijar, validarEstandar, xlsform } from "../src/dominio/medicion/estandar.js";
+import { cambiarOpcion, cambiosDesdeFijada, cuenta, enLista, fijar, validarEstandar } from "../src/dominio/medicion/estandar.js";
+import { xlsform } from "../src/dominio/medicion/xlsform.js";
 import { cambiosDesdeEntrega, claveDeCasos, expediente, registrarEntrega } from "../src/dominio/medicion/entregas.js";
 import { avance, calcular, comparar, contraFijada, cruzar, efectos } from "../src/dominio/medicion/indicador.js";
 import { claveLectura, leer, leerCodigo, ordenar, revision, valorDecidido } from "../src/dominio/medicion/ordenar.js";
@@ -15,6 +16,7 @@ import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
 const nuevo = () => structuredClone(ESTUDIO_EJEMPLO), r1 = (x) => Math.round(x * 10) / 10, de = (e, id) => e.variables.find((v) => v.id === id);
 const f = { autor: "Ana Prueba", fecha: "2026-12-30", motivo: "Prueba" };
 const cifras = (c) => [c.si, c.conDato, c.pendientes, r1(c.cifra), r1(c.minimo), r1(c.maximo)];
+const cuentan = (e, vals) => { e.indicadores[0].cond[0].vals = vals; }, sinId = (i) => ({ ...i, cond: i.cond.map(({ id, ...c }) => c), base: i.base.map(({ id, ...c }) => c) });
 /** Acepta todas las propuestas y elige el registro de Kobo en el repetido. */
 function aceptar(e) {
   for (const l of revision(e, ordenar(e)).pendientes) if (l.propuesta) e.valores[l.clave] = { valor: l.propuesta.valor, ...f };
@@ -103,22 +105,22 @@ test("medición: comparación entre mediciones y grupos", () => {
   assert.deepEqual(cifras(c.grupos[1].antes).slice(0, 3), [6, 8, 1]); assert.deepEqual(cifras(c.grupos[1].despues).slice(0, 3), [7, 9, 1]);
   assert.equal(r1(c.entre.valor), 29); // (88.9 - 57.1) - (77.8 - 75)
   assert.equal(c.nivel, "comparable"); assert.equal(c.enAmbas, 17);
-  e.fuentes[1].sinOpciones = ["filtra"]; assert.equal(comparar(e, ordenar(e), "base", "cierre").nivel, "reservas");
-  e.fuentes[2].pregunta = "distinta"; assert.equal(comparar(e, ordenar(e), "base", "cierre").nivel, "no");
+  e.fuentes[1].sinOpciones = { h_tratamiento: ["filtra"] }; assert.equal(comparar(e, ordenar(e), "base", "cierre").nivel, "reservas");
+  e.fuentes[2].preguntas.h_tratamiento = "distinta"; assert.equal(comparar(e, ordenar(e), "base", "cierre").nivel, "no");
 });
 test("medición: definición fijada", () => {
   const e = aceptar(nuevo()); assert.deepEqual(cambiosDesdeFijada(e), []); assert.equal(contraFijada(e, "base"), null);
-  e.indicador.cuentan = ["hierve", "clora"]; assert.deepEqual(cambiosDesdeFijada(e), ["cuenta"]); assert.equal(r1(contraFijada(e, "base").cifra), 71.4);
+  cuentan(e, ["hierve", "clora"]); assert.deepEqual(cambiosDesdeFijada(e), ["cuenta"]); assert.equal(r1(contraFijada(e, "base").cifra), 71.4);
   assert.equal(fijar(e, "Ana", "2026-12-30").fijada.conDatos, true);
 });
 test("medición: la definición fijada se calcula con sus propias opciones", () => {
-  const e = nuevo(), t = de(e, "h_tratamiento"); t.opciones = t.opciones.filter((o) => o.valor !== "filtra"); e.indicador.cuentan = ["hierve", "clora"];
+  const e = nuevo(), t = de(e, "h_tratamiento"); t.opciones = t.opciones.filter((o) => o.valor !== "filtra"); cuentan(e, ["hierve", "clora"]);
   assert.deepEqual(cifras(calcular(e, ordenar(e), "base")).slice(0, 2), [6, 9]); assert.deepEqual(cifras(contraFijada(e, "base")).slice(0, 2), [7, 10]);
   const n = nuevo(), u = de(n, "h_tratamiento"); u.opciones = u.opciones.filter((o) => o.valor !== "no_trata"); // retirar la que no suma llevaría la cifra a 100 %
   assert.deepEqual(cifras(contraFijada(n, "base")).slice(0, 2), [7, 10]);
 });
 test("medición: dos variables con el mismo nombre dan un error y no una falla", () => {
-  const e = nuevo(); for (const v of e.variables) if (v.uso === "indicador") v.id = "h_codigo"; e.indicador.variable = "h_codigo";
+  const e = nuevo(); for (const v of e.variables) if (v.id === "h_tratamiento") v.id = "h_codigo";
   assert.ok(validarEstandar(e).some((x) => /dos variables/.test(x.texto)));
 });
 test("medición: avance de la muestra", () => {
@@ -126,13 +128,13 @@ test("medición: avance de la muestra", () => {
 });
 test("medición: formulario de Kobo", () => {
   const [s, c, a] = xlsform(nuevo(), "20261230");
-  assert.deepEqual(s.filas.map((f2) => f2[0]), ["type", "text", "select_one h_tratamiento_op", "select_one h_region_op", "integer"]);
-  assert.equal(s.filas[1][5], "regex(., '^H-[0-9]{3}$')"); assert.equal(s.filas[4][5], ". >= 1 and . <= 20"); assert.equal(c.filas.length, 11); assert.equal(a.filas[1][0], "Hogares que tratan el agua que beben");
+  assert.deepEqual(s.filas.map((f2) => f2[0]), ["type", "text", "select_one h_tratamiento_op", "select_one h_region_op", "integer", "integer", "select_one h_recipiente_op", "integer", ...Array(5).fill("calculate")]); // Litros por persona, tres porcentajes y la base del hervor
+  assert.equal(s.filas[1][6], "regex(., '^H-[0-9]{3}$')"); assert.equal(s.filas[4][6], ". >= 1 and . <= 20"); assert.equal(c.filas.length, 13); assert.equal(a.filas[1][0], "Agua en seis regiones"); assert.equal(s.filas[5][5], "${h_tratamiento} = 'hierve'");
   const e = nuevo(); e.variables = e.variables.filter((v) => v.id !== "h_region"); assert.ok(!JSON.stringify(xlsform(e, "1")).includes("h_region"));
 });
 test("medición: errores del estándar", () => {
   assert.deepEqual(validarEstandar(nuevo()), []); assert.ok(validarEstandar(estudioVacio("x")).length >= 3);
-  const e = nuevo(); e.indicador.cuentan = ["hierve", "clora", "filtra", "no_trata"]; assert.match(validarEstandar(e)[0].texto, /100 %/);
+  const e = nuevo(); cuentan(e, ["hierve", "clora", "filtra", "no_trata"]); assert.match(validarEstandar(e)[0].texto, /100 %/);
   const t = nuevo(); de(t, "h_integrantes").tramos = [1, 6, 4]; assert.equal(validarEstandar(t).length, 1);
   const o = cambiarOpcion(de(nuevo(), "h_tratamiento"), "filtra", "Usa filtro", true); assert.equal(o.valor, "usa_filtro"); assert.equal(cambiarOpcion(de(nuevo(), "h_tratamiento"), "filtra", "Usa filtro", false).valor, "filtra");
   assert.equal(enLista(['"Sí"', '"Otro"'], "o"), '"Sí" u "Otro"'); assert.match(cuenta(nuevo()), /"Hierve", "Clora" o "Filtra"/);
@@ -141,7 +143,7 @@ test("medición: emparejar columnas por nombre y por contenido", () => {
   const e = nuevo(), hoja = { nombre: "x", filas: [["ID", "Nombre", "REG", "Agua", "P03", "P14"], ["012", "Rosa", "CUMBRE", "hervida", "4", "1"], ["013", "Luis", "LADERA", "cloro", "5", "4"], ["014", "Eva", "QUEBRADA", "hierve", "3", "2"]] };
   const m = emparejar(e, hoja); assert.deepEqual([m.h_codigo.columna, m.h_region.columna, m.h_tratamiento.columna, m.h_integrantes], [0, 2, 3, undefined]); // dos columnas de números: no se elige
   const k = emparejar(e, { nombre: "k", filas: [["_id", "datos/h_codigo", "h_tratamiento", "h_region", "h_integrantes"], [1, "H-001", "hierve", "ribera", 3]] }); assert.equal(k.h_codigo.columna, 1); assert.equal(k.h_codigo.por, "nombre");
-  const columnas = { h_codigo: 0, h_tratamiento: 3, h_region: 2 }; assert.equal(faltaParaCargar(e, columnas, "Nueva"), ""); assert.match(faltaParaCargar(e, { h_codigo: 0 }, "Nueva"), /respuesta/);
+  const columnas = { h_codigo: 0, h_tratamiento: 3, h_region: 2 }; assert.equal(faltaParaCargar(e, columnas, "Nueva"), ""); assert.match(faltaParaCargar(e, { h_codigo: 0 }, "Nueva"), /Ningún indicador tiene todas sus columnas/);
   const x = armarFuente(e, { hoja, columnas, nombre: "Nueva", archivo: "a.xlsx", medicion: "base", pregunta: "igual", cargada: "2026-12-30" }); assert.ok(!JSON.stringify(x).includes("Rosa")); assert.equal(x.filas.length, 3);
 });
 test("medición: el número de fila no se toma como código", () => {
@@ -158,25 +160,25 @@ test("medición: padrón pegado", () => {
   const c = de(nuevo(), "h_codigo"), p = leerPadron("Código\tGrupo\nh1\tCon\nH-002\tSin\nh1\tCon\nxx9\t", (x) => leerCodigo(c, x)); assert.deepEqual(p, { filas: [{ codigo: "H-001", grupo: "Con" }, { codigo: "H-002", grupo: "Sin" }], malos: ["xx9"] });
 });
 test("medición: la ficha en Excel va y vuelve igual", () => {
-  const e = nuevo(), x = fichaDesdeHojas(leerXlsx(escribirXlsx(hojasDeFicha(e)))); assert.deepEqual(x.variables, e.variables); assert.deepEqual(x.indicador, e.indicador);
+  const e = nuevo(), x = fichaDesdeHojas(leerXlsx(escribirXlsx(hojasDeFicha(e)))); assert.deepEqual(x.variables, e.variables); assert.deepEqual(x.indicadores.map(sinId), e.indicadores.map(sinId)); assert.deepEqual([x.uno, x.varios], [e.uno, e.varios]);
   assert.throws(() => fichaDesdeHojas([{ nombre: "Hoja1", filas: [] }]), /plantilla/);
 });
 test("medición: el expediente no lleva códigos y su cuenta es la de la app", () => {
   const e = aceptar(nuevo()), o = ordenar(e), hojas = expediente(e, o, { semilla: "s" }), todo = JSON.stringify(hojas), h = (n) => hojas.find((x) => x.nombre === n).filas;
   assert.ok(!/H-\d{3}/.test(todo)); assert.ok(!/"h\d+"/.test(todo));
-  assert.deepEqual(h("calculo").slice(1, 4).map((x) => x[1].v), [10, 14, 3]); assert.deepEqual(h("calculo").slice(1, 4).map((x) => x[2].v), [15, 18, 1]);
+  assert.deepEqual(h("calculo").slice(3, 6).map((x) => x[1].v), [10, 14, 3]); assert.deepEqual(h("calculo").slice(3, 6).map((x) => x[2].v), [15, 18, 1]);
   const casos = h("base").filter((x) => x[0] === claveDeCasos(e, o, "s").get("H-001")); assert.equal(casos.length, 2); // el mismo caso en las dos mediciones
   assert.match(JSON.stringify(expediente(e, o, { sinCodigos: false })), /H-001/);
 });
 test("medición: el expediente avisa qué cambió desde que se descargó", () => {
   const e = nuevo(); assert.deepEqual(cambiosDesdeEntrega(e), []); e.entrega = registrarEntrega(e, "2026-12-31"); e.revisor = "Otra"; assert.deepEqual(cambiosDesdeEntrega(e), []);
-  e.fuentes[0].medicion = "cierre"; assert.deepEqual(cambiosDesdeEntrega(e), ["las fuentes"]); e.indicador.meta = 90; assert.deepEqual(cambiosDesdeEntrega(e), ["el estándar", "las fuentes"]);
+  e.fuentes[0].medicion = "cierre"; assert.deepEqual(cambiosDesdeEntrega(e), ["las fuentes"]); e.indicadores[0].meta = 90; assert.deepEqual(cambiosDesdeEntrega(e), ["el estándar", "las fuentes"]);
 });
 test("medición: una variable no toma el nombre de una columna de la base", () => {
-  const v = estudioVacio("x"); v.variables[1].id = "medicion"; assert.ok(validarEstandar(v).some((x) => /medicion/.test(x.texto)));
-  // Un estudio que ya tenía datos conserva su nombre, y la fórmula lee la columna de la respuesta: caso, medicion, grupo y respuesta es la D
+  const v = estudioVacio("x"); v.variables[1].id = "medicion"; v.indicadores[0].cond[0].v = "medicion"; assert.ok(validarEstandar(v).some((x) => /medicion/.test(x.texto)));
+  // Un estudio que ya tenía datos conserva su nombre, y la fórmula lee la columna de la respuesta: caso, medicion, grupo y respuesta es la D. El papel de cada caso está en la K
   const e = JSON.parse(JSON.stringify(nuevo()).replaceAll("h_tratamiento", "estado")), h = expediente(e, ordenar(e), { semilla: "s" }).find((x) => x.nombre === "calculo").filas;
-  assert.match(h[1][1].f, /COUNTIFS\(base!\$D\$2/); assert.match(h[2][1].f, /base!\$H\$2/);
+  assert.match(h[3][1].f, /base!\$K\$2/); assert.match(expediente(e, ordenar(e), { semilla: "s" }).find((x) => x.nombre === "base").filas[1][10].f, /\$D2="Hierve"/);
 });
 test("medición: dos opciones con el mismo nombre en Kobo no se aceptan", () => {
   const e = nuevo(), o = de(e, "h_tratamiento").opciones; o[3].valor = "hierve"; assert.ok(validarEstandar(e).some((x) => /mismo nombre en Kobo/.test(x.texto)));

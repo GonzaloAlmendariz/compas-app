@@ -1,6 +1,7 @@
 // Propone a qué variable corresponde cada columna de un archivo y arma la fuente. Primero por nombre, después por contenido.
 import { leer } from "../dominio/medicion/ordenar.js";
-import { principal } from "../dominio/medicion/estandar.js";
+import { identificacion, nombreVariable, preguntasDe, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
+import { aporta, completos } from "../dominio/medicion/evaluar.js";
 import { clave, idDesde, limpio } from "../dominio/util.js";
 
 /** La hoja con más celdas útiles. Kobo pone los grupos repetibles en hojas aparte. */
@@ -14,9 +15,9 @@ const NUMERO_DE_FILA = /^(n|nº|n°|no|nro|num|numero|item|fila|orden|#)\.?$/;
 
 /** @returns { [variable]: { columna: índice, por: "nombre" | "contenido" } } */
 export function emparejar(e, hoja) {
-  const cab = hoja.filas[0].map(limpio), k = cab.map(clave), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set();
+  const cab = hoja.filas[0].map(limpio), k = cab.map(clave), filas = hoja.filas.slice(1, 201), out = {}, usadas = new Set(), preguntas = preguntasDe(e);
   const tomar = (v, columna, por) => { out[v.id] = { columna, por }; usadas.add(columna); };
-  for (const v of e.variables) {
+  for (const v of preguntas) {
     const nombres = [clave(v.id), clave(v.pregunta), clave(v.nombre)].filter(Boolean);
     const i = k.findIndex((x, j) => !usadas.has(j) && x && (nombres.includes(x) || (x.includes("/") && nombres.includes(x.split("/").at(-1)))));
     if (i >= 0) tomar(v, i, "nombre");
@@ -24,11 +25,11 @@ export function emparejar(e, hoja) {
   const parte = (v, j) => { const d = filas.map((f) => limpio(f[j])).filter(Boolean); return d.length ? d.filter((x) => { const l = leer(v, x); return !l.falta || l.propuesta; }).length / d.length : 0; };
   const libre = (minimo, v, extra = () => true) => cab.map((_, j) => j).filter((j) => !usadas.has(j) && cab[j] && !cab[j].startsWith("_") && parte(v, j) >= minimo && extra(j));
   // Las opciones se reconocen mejor que los números, así que van antes. Con dos columnas posibles no se elige ninguna
-  const orden = [...e.variables].sort((a, b) => ["opciones", "codigo", "entero"].indexOf(a.clase) - ["opciones", "codigo", "entero"].indexOf(b.clase));
+  const orden = [...preguntas].sort((a, b) => ["opciones", "codigo", "entero"].indexOf(a.clase) - ["opciones", "codigo", "entero"].indexOf(b.clase));
   const columna = (j) => filas.map((f) => limpio(f[j])).filter(Boolean);
   // Un código confundido con el número de fila mezclaría casos distintos: hace falta un indicio en el encabezado o en el prefijo
   const deCodigo = (v) => {
-    const uno = clave(e.indicador.uno), pre = clave(v.prefijo);
+    const uno = clave(e.uno), pre = clave(v.prefijo);
     const c = libre(0.8, v, (j) => new Set(columna(j)).size > columna(j).length * 0.9).map((j) => ({ j, n: (/(^|[^a-z])(id|cod|codigo|clave)([^a-z]|$)/.test(k[j]) ? 1 : 0) + (uno && k[j].includes(uno) ? 1 : 0) + (pre && columna(j).some((x) => clave(x).startsWith(pre)) ? 2 : 0) })).sort((a, b) => b.n - a.n);
     return c[0]?.n && c[0].n !== c[1]?.n ? c[0].j : null;
   };
@@ -42,10 +43,10 @@ export function emparejar(e, hoja) {
 }
 
 /** Guarda solo las columnas emparejadas. El resto del archivo, con otros datos personales, no entra al estudio. */
-export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = [], cargada }) {
+export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada }) {
   const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== "");
   return {
-    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, pregunta, sinOpciones,
+    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, preguntas: Object.fromEntries(pares.map(([v]) => [v, pregunta])), sinOpciones,
     columnas: Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])),
     filas: hoja.filas.slice(1).map((f) => Object.fromEntries(pares.map(([v, c]) => [v, typeof f[c] === "number" ? f[c] : limpio(f[c])]))).filter((f) => Object.values(f).some((x) => x !== "")),
   };
@@ -53,12 +54,13 @@ export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, preg
 
 /** Motivo que impide cargar, o "". */
 export function faltaParaCargar(e, columnas, nombre, medicion = "base") {
-  const id = e.variables.find((v) => v.uso === "identificacion"), p = principal(e), hay = (v) => columnas[v.id] !== undefined && columnas[v.id] !== null && columnas[v.id] !== "";
+  const id = identificacion(e), listos = completos(e), hay = (v) => columnas[v.id] !== undefined && columnas[v.id] !== null && columnas[v.id] !== "";
   if (!limpio(nombre)) return "Falta el nombre de la fuente";
   if (!medicion) return "Falta elegir la medición";
   if (e.fuentes.some((f) => clave(f.nombre) === clave(nombre))) return "Ya hay una fuente con ese nombre";
   if (!hay(id)) return "Falta la columna del código";
-  if (!hay(p)) return "Falta la columna de la respuesta del indicador";
+  const puestas = Object.fromEntries(e.variables.filter(hay).map((v) => [v.id, true])), sirve = (i) => aporta(e, { columnas: puestas }, i);
+  if (!listos.some(sirve)) return listos.length === 1 ? `Falta la columna de ${preguntasDelIndicador(e, listos[0]).filter((v) => !hay(v)).map((v) => `"${nombreVariable(v)}"`).join(", ")}` : "Ningún indicador tiene todas sus columnas";
   const c = Object.values(columnas).filter((x) => x !== undefined && x !== null && x !== "");
   return new Set(c).size !== c.length ? "Dos variables usan la misma columna" : "";
 }

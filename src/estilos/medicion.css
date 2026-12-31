@@ -5,7 +5,6 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .columna--fija { position: sticky; top: var(--e-6); }
 .bloque__titulo--accion { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-4); flex-wrap: wrap; }
 .rejilla--justa { margin: 0; align-items: start; }
-.frase { font-size: var(--t-seccion); line-height: 1.4; }
 .opciones-editor { display: flex; flex-direction: column; gap: var(--e-2); }
 .opciones-editor legend, .casillas legend { font-size: var(--t-apoyo); font-weight: 500; color: var(--tinta-2); padding: 0 0 var(--e-2); }
 .opciones-editor__fila { display: flex; align-items: center; gap: var(--e-2); max-width: 460px; }

@@ -1,7 +1,8 @@
 import { PencilLine, Search } from "lucide-react";
 import { useDeferredValue, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { faltaEn, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe } from "../../dominio/medicion/estandar.js";
+import { aporta, papelEnTexto, valorDe } from "../../dominio/medicion/evaluar.js";
 import { ESTADO_REGISTRO, claveCorreccion, estadoRegistro, mostrar, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { medicionesConDatos } from "../../dominio/medicion/indicador.js";
 import { clave, limpio } from "../../dominio/util.js";
@@ -14,7 +15,7 @@ const TONO = { estandar: "bien", revisar: "medio", apartado: "incompleto" }, TAN
 export function Base({ estudio: e, orden, elemento, ir }) {
   const abierto = orden.registros.find((r) => r.id === elemento);
   const [filtro, poner] = useSesion("base.filtros", { texto: "", medicion: "", fuente: "", estado: "" }, true), [cuantas, ver] = useState(TANDA);
-  const texto = clave(useDeferredValue(filtro.texto)), vars = e.variables.filter((v) => v.uso !== "identificacion");
+  const texto = clave(useDeferredValue(filtro.texto)), vars = preguntasDe(e).filter((v) => v.clase !== "codigo");
   const filas = orden.registros.filter((r) => (!filtro.medicion || r.medicion === filtro.medicion) && (!filtro.fuente || r.fuente.id === filtro.fuente) && (!filtro.estado || estadoRegistro(r) === filtro.estado)
     && (!texto || clave([r.codigo, ...Object.values(r.crudo), ...vars.map((v) => mostrar(v, r.valores[v.id]))].join(" ")).includes(texto)));
   const cambiar = (c) => { poner({ ...filtro, ...c }); ver(TANDA); };
@@ -32,26 +33,28 @@ export function Base({ estudio: e, orden, elemento, ir }) {
         : !filas.length ? <Vacio titulo="Ningún registro cumple los filtros."><Boton onClick={() => cambiar({ texto: "", medicion: "", fuente: "", estado: "" })}>Quitar filtros</Boton></Vacio>
           : <div className="tabla-caja" tabIndex={0} role="region" aria-label="Registros"><table className="tabla tabla--apila tabla--base"><thead><tr><th scope="col">Código</th>{vars.map((v) => <th key={v.id} scope="col">{nombreVariable(v)}</th>)}<th scope="col">Fuente</th><th scope="col">Estado</th></tr></thead><tbody>
             {filas.slice(0, cuantas).map((r) => <tr key={r.id} className={cx("fila", r === abierto && "es-actual")} onClick={() => ir("base", r.id)}><td><button type="button" className="fila__nombre" aria-current={r === abierto || undefined}>{r.codigo ?? "Sin código"}</button>{r.grupo && <small>{r.grupo}</small>}</td>
-              {vars.map((v) => <td key={v.id} data-r={nombreVariable(v)}><Valor v={v} r={r} decision={e.valores[r.claves[v.id]]} /></td>)}
+              {vars.map((v) => <td key={v.id} data-r={nombreVariable(v)}><Valor v={v} r={r} noVa={Boolean(v.si) && valorDe(e, r, v.id).estado === "no"} decision={e.valores[r.claves[v.id]]} /></td>)}
               <td data-r="Fuente">{r.fuente.nombre}<small>{nombreMedicion(r.medicion)}</small></td><td data-r="Estado"><Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} /></td></tr>)}
           </tbody></table>{filas.length > cuantas && <div className="botones mas"><Boton onClick={() => ver(cuantas + TANDA)}>Mostrar {Math.min(TANDA, filas.length - cuantas)} más</Boton></div>}</div>}
     </div>{abierto && <Registro key={abierto.id} r={abierto} e={e} orden={orden} ir={ir} />}</div>
   );
 }
 
-function Valor({ v, r, decision }) {
+function Valor({ v, r, decision, noVa }) {
   const crudo = limpio(r.crudo[v.id]), final = mostrar(v, r.valores[v.id]);
+  if (noVa) return <><span className="apagado">No corresponde</span>{crudo && <small>Llegó como "{crudo}"</small>}</>;
   if (!final) return <><span className="apagado">{decision ? "Sin dato" : r.fuente.columnas[v.id] ? "Por revisar" : "No lo trae la fuente"}</span>{crudo && <small>Llegó como "{crudo}"</small>}</>;
   return <>{decision ? <DePersona title={`${decision.autor}: ${decision.motivo}`}>{final}</DePersona> : final}{clave(crudo) !== clave(final) && clave(crudo) !== clave(r.valores[v.id]) && <small>Llegó como "{crudo}"</small>}</>;
 }
 
 /** Un registro completo: lo que llegó, lo que quedó en el estándar, quién lo decidió y el mismo caso en otras fuentes. */
 function Registro({ r, e, orden, ir }) {
-  const otros = r.codigo ? orden.registros.filter((x) => x !== r && x.codigo === r.codigo) : [], p = e.variables.filter((v) => v.uso !== "identificacion" && v.clase !== "calculada");
+  const otros = r.codigo ? orden.registros.filter((x) => x !== r && x.codigo === r.codigo) : [], preguntas = preguntasDe(e), p = preguntas.filter((v) => v.clase !== "codigo"), indicadores = r.apartado ? [] : e.indicadores.filter((i) => !faltaEn(e, i) && aporta(e, r.fuente, i));
   return (
     <Panel id={r.id} titulo={r.codigo ?? "Sin código"} detalle={[nombreMedicion(r.medicion), r.grupo, r.fuente.nombre, `registro ${r.fila + 1}`].filter(Boolean).join(", ")} alCerrar={() => ir("base")}>
       <Resultado r={{ tono: TONO[estadoRegistro(r)], nombre: ESTADO_REGISTRO[estadoRegistro(r)] }} />
-      <ul className="lista registro">{e.variables.filter((v) => v.clase !== "calculada").map((v) => <Celda key={v.id} v={v} r={r} e={e} />)}</ul>
+      <ul className="lista registro">{preguntas.map((v) => <Celda key={v.id} v={v} r={r} e={e} />)}</ul>
+      {indicadores.length > 0 && <section className="papeles papeles--registro"><h3>Efecto en los indicadores</h3><ul>{indicadores.map((i) => { const x = papelEnTexto(e, r, i); return <li key={i.id}><span>{nombreIndicador(i)}</span><b className={`papel papel--${x.clase}`}>{x.texto}</b></li>; })}</ul></section>}
       {otros.length > 0 && <section><h3>Otros registros de {r.codigo}</h3><ul className="lista">{otros.map((x) => <li key={x.id} className="registro__otro"><button type="button" className="fila__nombre" onClick={() => ir("base", x.id)}>{nombreMedicion(x.medicion)}, {x.fuente.nombre}</button><small>{p.map((v) => `${nombreVariable(v)}: ${mostrar(v, x.valores[v.id]) || "sin dato"}`).join(". ")}</small></li>)}</ul></section>}
     </Panel>
   );
@@ -59,7 +62,7 @@ function Registro({ r, e, orden, ir }) {
 
 function Celda({ v, r, e }) {
   const [abierta, abrir] = useState(false), [valor, poner] = useState(""), [motivo, escribir] = useState(""), [error, ponerError] = useState(""), boton = useRef(null);
-  const crudo = limpio(r.crudo[v.id]), final = mostrar(v, r.valores[v.id]), clave2 = claveCorreccion(v, r.fuente.id, r.fila), d = e.valores[r.claves[v.id]], corregida = Boolean(e.valores[clave2]);
+  const crudo = limpio(r.crudo[v.id]), final = mostrar(v, r.valores[v.id]), clave2 = claveCorreccion(v, r.fuente.id, r.fila), d = e.valores[r.claves[v.id]], corregida = Boolean(e.valores[clave2]), noVa = v.si && valorDe(e, r, v.id).estado === "no";
   const cerrar = () => { abrir(false); ponerError(""); setTimeout(() => boton.current?.focus(), 0); };
   const falta = !valor ? "Falta el valor" : !motivo.trim() ? "Falta el motivo" : !e.revisor.trim() ? "Falta la persona que corrige" : "";
   const guardar = () => {
@@ -70,7 +73,7 @@ function Celda({ v, r, e }) {
   const retirar = () => cambiarEstudio((s) => { const c = { ...s.valores }; delete c[clave2]; return { valores: c }; }, "Corrección retirada");
   return (
     <li className="registro__celda">
-      <div className="registro__dato"><div><small>{nombreVariable(v)}</small><b>{final ? (d ? <DePersona>{final}</DePersona> : final) : <span className="apagado">{d ? "Sin dato" : r.fuente.columnas[v.id] ? "Por revisar" : "No lo trae la fuente"}</span>}</b>
+      <div className="registro__dato"><div><small>{nombreVariable(v)}</small><b>{noVa ? <span className="apagado">No corresponde</span> : final ? (d ? <DePersona>{final}</DePersona> : final) : <span className="apagado">{d ? "Sin dato" : r.fuente.columnas[v.id] ? "Por revisar" : "No lo trae la fuente"}</span>}</b>
         <small>{crudo ? `Llegó como "${crudo}"` : r.fuente.columnas[v.id] ? "Llegó en blanco" : ""}</small>{d && <small>{d.autor}, {fecha(d.fecha)}: {d.motivo}</small>}</div>
         {!abierta && <div className="botones">{corregida && <Boton tipo="enlace" onClick={retirar} aria-label={`Retirar la corrección de ${nombreVariable(v)}`}>Retirar</Boton>}<button type="button" ref={boton} className="boton boton--borde boton--compacto" aria-label={`Corregir ${nombreVariable(v)}`} onClick={() => { poner(""); escribir(""); abrir(true); }}><PencilLine size={16} aria-hidden />Corregir</button></div>}</div>
       {abierta && <form className="registro__correccion" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>
