@@ -98,12 +98,12 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
   };
   return (
     <div className="dos-columnas informes">
-      <section className="bloque informes__previa">
+      <section className="bloque informes__previa" data-ayuda="previa">
         <div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
         {archivo === "word" ? <Marco hoja={hoja}><Impreso m={m} hoy={hoy} /></Marco> : archivo === "presentacion" ? <Laminas m={m} hoy={hoy} /> : archivo === "lectura" ? <iframe className="informes__pagina" title="Página de resultados" sandbox="allow-scripts" srcDoc={escribirLectura(m, hoy)} /> : archivo === "seguimiento" ? <Seguimiento m={m} /> : archivo === "resumen" && m.varias ? <PaginaDeResumen m={m} hoy={hoy} /> : <PaginaDelIndicador M={m} m={visto} hoy={hoy} breve={archivo === "resumen"} />}
       </section>
       <div className="columna">
-        <section className="bloque">
+        <section className="bloque" data-ayuda="descarga">
           <div className="bloque__titulo"><h2>{a.titulo}</h2><p>{a.detalle}</p></div>
           {pendientes > 0 && <div className="aviso aviso--medio"><div><p>{pendientes === 1 ? "Queda 1 dato" : `Quedan ${pendientes} datos`} por revisar. El archivo muestra el rango de la cifra.</p><Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></div></div>}
           {faltan.length > 0 && <p className="apagado">{faltante(archivo, faltan)}</p>}
@@ -112,17 +112,17 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
           {hechos.map(({ id, rotulo, fecha: dia, cambios }) => <div key={id} className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>{rotulo}: {fecha(dia)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("l") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>)}
           {hechos.length > 0 && !yaInformadas(e, m) && <div><Boton tipo="enlace" onClick={() => { dejarEnSesion("entregas.informada", { documento: m.tipo, autor: e.revisor }); ir("entregas"); }}>Registrar sus cifras como informadas</Boton></div>}
         </section>
-        <Plegable abierto clase="informes__textos" titulo="Textos del equipo" estado={faltan.length ? `${faltan.length === 1 ? "Falta" : "Faltan"} ${faltan.length}` : "Completos"}>
+        <Plegable abierto ayuda="textos" clase="informes__textos" titulo="Textos del equipo" estado={faltan.length ? `${faltan.length === 1 ? "Falta" : "Faltan"} ${faltan.length}` : "Completos"}>
           {TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x) => { const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave = `comentario:${x.id}`; return <CampoConCifras key={clave} citas={citas} cifras={todas} rotulo={m.varias ? `${nombre}: ${x.indicador}` : nombre} nota={personales[clave] ? `Posible dato personal: ${enLista(personales[clave])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : ""} valor={crudo(x.id)} alCambiar={(y) => comentar(x.id, y)} />; }) : [<CampoConCifras key={t.id} rotulo={t.nombre} citas={CON_CITAS.has(t.id) ? citas : undefined} cifras={todas} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : ""} valor={e.informe?.textos?.[t.id] ?? ""} alCambiar={(x) => escribir(t.id, x)} />])}
         </Plegable>
-        <Agrupados titulo="Contenido" clase="informes__textos">
+        <Agrupados ayuda="contenido" titulo="Contenido" clase="informes__textos">
           {archivo !== "seguimiento" && <Recomendaciones estudio={e} personales={personales} />}
           {["word", "presentacion", "lectura"].includes(archivo) && <Evaluacion estudio={e} conRespuesta citas={citas} cifras={todas} personales={personales} />}
           {archivo !== "seguimiento" && <Referencias estudio={e} personales={personales} />}
           {["word", "presentacion"].includes(archivo) && <Imagenes estudio={e} personales={personales} />}
           {["word", "seguimiento"].includes(archivo) && <Muestra estudio={e} />}
         </Agrupados>
-        <Agrupados titulo="Formato">
+        <Agrupados ayuda="formato" titulo="Formato">
           {posibles.length > 1 && <Plegable titulo="Indicadores incluidos" estado={`${van.length} de ${posibles.length}`}><fieldset className="casillas" aria-label="Indicadores incluidos">{posibles.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={van.includes(i.id)} disabled={van.length === 1 && van[0] === i.id} title={van.length === 1 && van[0] === i.id ? "El informe necesita al menos un indicador" : undefined} onChange={(x) => incluir(i.id, x.target.checked)} />{nombreIndicador(i)}</label>)}</fieldset></Plegable>}
           {partes.length > 0 && <Plegable titulo="Partes incluidas" estado={`${partes.filter((p) => !fuera.includes(p.id)).length} de ${partes.length}`}><fieldset className="casillas" aria-label="Partes incluidas">{archivo === "word" && <label className="casilla"><input type="checkbox" checked={Boolean(e.informe?.numerar)} onChange={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, numerar: x.target.checked } }))} />Numerar tablas y gráficos</label>}{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}{archivo === "presentacion" && enTablas(m) && <p className="apagado">Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador.</p>}{archivo === "presentacion" && !enTablas(m) && m.indicadores[0].cruces.some((c) => soloEnTabla(m, c)) && <p className="apagado">Un cruce con más de 12 categorías va solo en la tabla que reúne los indicadores. El informe en Word lo muestra completo.</p>}</fieldset></Plegable>}
           {archivo !== "seguimiento" && <Portada portada={e.informe?.portada} revisor={e.revisor} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, portada: { ...y.informe?.portada, ...x } } }))} />}

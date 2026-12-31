@@ -27,7 +27,7 @@ export function Entregas({ elemento, ...p }) {
   const parte = elemento === "informes" ? elemento : "archivos", e = p.estudio;
   return (
     <div className="vista">
-      <Encabezado titulo="Entregas" detalle={e.nombre}><Segmentado rotulo="Parte de las entregas" opciones={PARTES} valor={parte} alElegir={(x) => p.ir("entregas", x === "archivos" ? "" : x)} /></Encabezado>
+      <Encabezado titulo="Entregas" detalle={e.nombre} recorrido={parte === "informes" && completos(e).length ? "informes" : undefined}><Segmentado rotulo="Parte de las entregas" opciones={PARTES} valor={parte} alElegir={(x) => p.ir("entregas", x === "archivos" ? "" : x)} /></Encabezado>
       {parte === "informes" ? <Informes {...p} /> : <Archivos {...p} />}
     </div>
   );

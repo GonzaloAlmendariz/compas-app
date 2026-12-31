@@ -820,6 +820,7 @@ p > .boton--enlace { min-height: 24px; }
 .plegable:not([open]) { padding-bottom: var(--e-5); } @media (max-width: 760px) { .plegable:not([open]) { padding-bottom: var(--e-4); } }
 .agrupados { gap: 0; padding-top: var(--e-4); padding-bottom: var(--e-2); } .agrupados__titulo { padding-bottom: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-3); }
 .agrupados > .plegable, .agrupados > .plegable:not([open]) { padding: var(--e-3) 0; border: 0; border-top: 1px solid var(--linea); border-radius: 0; background: none; } .agrupados > .plegable > summary h2 { font-size: var(--t-cuerpo); }
+.agrupados > .plegable { order: 0; }
 
 /* archivo: ayuda.css */
 .recorrido { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; }
@@ -21559,6 +21560,14 @@ p > .boton--enlace { min-height: 24px; }
       { en: "efecto", fijo: true, titulo: "Efecto de cada decisión", texto: "Muestra cuánto cambiaría la cifra si una decisión hubiera sido otra. Las de mayor efecto van primero, y conviene comprobarlas antes de entregar. Más abajo está lo mismo por fuente." },
       { en: "cruce", titulo: "Resultados por cruce", texto: "La misma cuenta para cada grupo, con su base. Una base pequeña hace que la cifra cambie mucho con un solo caso." }
     ],
+    informes: [
+      { en: "etapas", fijo: true, titulo: "Informes por etapa", texto: "El plan y el manual se arman antes de recoger datos, y el avance, mientras llegan. Los demás usan los resultados." },
+      { en: "previa", titulo: "Vista previa", texto: "Las cifras, los gráficos y sus límites salen del cálculo. Lo marcado como pendiente lo escribe el equipo." },
+      { en: "textos", titulo: "Textos del equipo", texto: 'La interpretación de los resultados. Una cifra insertada con "Insertar cifra u oración" se actualiza sola si cambian los datos.' },
+      { en: "contenido", titulo: "Contenido", texto: "Partes opcionales: recomendaciones, preguntas de evaluación, valores de referencia, mapas y fotos. La selección de los casos decide si el informe lleva intervalos de confianza." },
+      { en: "formato", titulo: "Formato", texto: "Los indicadores y las partes que van, la portada, y el color y el logo de la organización. Los límites de cada cifra no se pueden quitar." },
+      { en: "descarga", titulo: "Descarga", texto: "Compás recuerda con qué datos se hizo cada archivo y avisa cuando queda desactualizado." }
+    ],
     comparacion: [
       { en: "comparacion", fijo: true, titulo: "Comparación entre mediciones", texto: "Antes del cambio se revisa si las dos mediciones preguntaron lo mismo. Si no son comparables, el cambio no se calcula." },
       { en: "mismos", titulo: "Mismos casos", texto: "Lo que cambió en cada caso que está en las dos mediciones, y cuánto cambia la cifra si solo se cuentan ellos." },
@@ -21840,12 +21849,12 @@ p > .boton--enlace { min-height: 24px; }
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("footer", { children: acciones })
     ] });
   }
-  var Agrupados = ({ titulo, clase = "", children }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: `bloque agrupados ${clase}`, "aria-label": titulo, children: [
+  var Agrupados = ({ titulo, clase = "", ayuda, children }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: `bloque agrupados ${clase}`, "data-ayuda": ayuda, "aria-label": titulo, children: [
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "agrupados__titulo", children: titulo }),
     children
   ] });
-  function Plegable({ titulo, estado: estado2, abierto = false, clase = "", children }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("details", { className: `bloque plegable ${clase}`, open: abierto || void 0, children: [
+  function Plegable({ titulo, estado: estado2, abierto = false, clase = "", ayuda, children }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("details", { className: `bloque plegable ${clase}`, "data-ayuda": ayuda, open: abierto || void 0, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("summary", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: titulo }),
         estado2 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: estado2 })
@@ -26927,7 +26936,7 @@ ${x2.base}`, x2.sin, x2.mueve])];
       const c = caja.current, b = c.querySelector("[aria-pressed=true]");
       if (b && c.scrollWidth > c.clientWidth) c.scrollLeft = b.getBoundingClientRect().left - c.getBoundingClientRect().left + c.scrollLeft - (c.clientWidth - b.offsetWidth) / 2;
     }, [valor2]);
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "grupos", ref: caja, role: "group", "aria-label": rotulo2, children: grupos.filter((g) => g.opciones.length).map((g, i2) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { role: "group", "aria-labelledby": `${id}-${i2}`, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "grupos", "data-ayuda": "etapas", ref: caja, role: "group", "aria-label": rotulo2, children: grupos.filter((g) => g.opciones.length).map((g, i2) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { role: "group", "aria-labelledby": `${id}-${i2}`, children: [
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { id: `${id}-${i2}`, children: g.nombre }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Segmentado, { opciones: g.opciones, valor: valor2, alElegir })
     ] }, g.nombre)) });
@@ -30636,7 +30645,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       cambiarEstudio((x2) => ({ informe: ids2.reduce((y, id) => ({ ...y, informe: registrarInforme(y, id, hoy) }), x2).informe }));
     };
     return /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("div", { className: "dos-columnas informes", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("section", { className: "bloque informes__previa", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("section", { className: "bloque informes__previa", "data-ayuda": "previa", children: [
         /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("div", { className: "bloque__titulo", children: [
           /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("h2", { children: "Vista previa" }),
           /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("p", { children: a.vista })
@@ -30644,7 +30653,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         archivo === "word" ? /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Marco, { hoja: hoja2, children: /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Impreso, { m, hoy }) }) : archivo === "presentacion" ? /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Laminas, { m, hoy }) : archivo === "lectura" ? /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("iframe", { className: "informes__pagina", title: "Página de resultados", sandbox: "allow-scripts", srcDoc: escribirLectura(m, hoy) }) : archivo === "seguimiento" ? /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Seguimiento, { m }) : archivo === "resumen" && m.varias ? /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(PaginaDeResumen, { m, hoy }) : /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(PaginaDelIndicador, { M: m, m: visto, hoy, breve: archivo === "resumen" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("div", { className: "columna", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("section", { className: "bloque", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("section", { className: "bloque", "data-ayuda": "descarga", children: [
           /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("div", { className: "bloque__titulo", children: [
             /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("h2", { children: a.titulo }),
             /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("p", { children: a.detalle })
@@ -30683,18 +30692,18 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
             ir("entregas");
           }, children: "Registrar sus cifras como informadas" }) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Plegable, { abierto: true, clase: "informes__textos", titulo: "Textos del equipo", estado: faltan.length ? `${faltan.length === 1 ? "Falta" : "Faltan"} ${faltan.length}` : "Completos", children: TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x2) => {
+        /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Plegable, { abierto: true, ayuda: "textos", clase: "informes__textos", titulo: "Textos del equipo", estado: faltan.length ? `${faltan.length === 1 ? "Falta" : "Faltan"} ${faltan.length}` : "Completos", children: TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x2) => {
           const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave2 = `comentario:${x2.id}`;
           return /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(CampoConCifras, { citas: citas2, cifras: todas3, rotulo: m.varias ? `${nombre}: ${x2.indicador}` : nombre, nota: personales[clave2] ? `Posible dato personal: ${enLista(personales[clave2])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : "", valor: crudo(x2.id), alCambiar: (y) => comentar(x2.id, y) }, clave2);
         }) : [/* @__PURE__ */ (0, import_jsx_runtime37.jsx)(CampoConCifras, { rotulo: t.nombre, citas: CON_CITAS.has(t.id) ? citas2 : void 0, cifras: todas3, nota: personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : "", valor: e3.informe?.textos?.[t.id] ?? "", alCambiar: (x2) => escribir(t.id, x2) }, t.id)]) }),
-        /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(Agrupados, { titulo: "Contenido", clase: "informes__textos", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(Agrupados, { ayuda: "contenido", titulo: "Contenido", clase: "informes__textos", children: [
           archivo !== "seguimiento" && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Recomendaciones, { estudio: e3, personales }),
           ["word", "presentacion", "lectura"].includes(archivo) && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Evaluacion, { estudio: e3, conRespuesta: true, citas: citas2, cifras: todas3, personales }),
           archivo !== "seguimiento" && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Referencias2, { estudio: e3, personales }),
           ["word", "presentacion"].includes(archivo) && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Imagenes, { estudio: e3, personales }),
           ["word", "seguimiento"].includes(archivo) && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Muestra, { estudio: e3 })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(Agrupados, { titulo: "Formato", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(Agrupados, { ayuda: "formato", titulo: "Formato", children: [
           posibles2.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Plegable, { titulo: "Indicadores incluidos", estado: `${van.length} de ${posibles2.length}`, children: /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("fieldset", { className: "casillas", "aria-label": "Indicadores incluidos", children: posibles2.map((i2) => /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)("label", { className: "casilla", children: [
             /* @__PURE__ */ (0, import_jsx_runtime37.jsx)("input", { type: "checkbox", checked: van.includes(i2.id), disabled: van.length === 1 && van[0] === i2.id, title: van.length === 1 && van[0] === i2.id ? "El informe necesita al menos un indicador" : void 0, onChange: (x2) => incluir(i2.id, x2.target.checked) }),
             nombreIndicador(i2)
@@ -30738,7 +30747,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   function Entregas({ elemento, ...p2 }) {
     const parte3 = elemento === "informes" ? elemento : "archivos", e3 = p2.estudio;
     return /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("div", { className: "vista", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Encabezado, { titulo: "Entregas", detalle: e3.nombre, children: /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Segmentado, { rotulo: "Parte de las entregas", opciones: PARTES2, valor: parte3, alElegir: (x2) => p2.ir("entregas", x2 === "archivos" ? "" : x2) }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Encabezado, { titulo: "Entregas", detalle: e3.nombre, recorrido: parte3 === "informes" && completos(e3).length ? "informes" : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Segmentado, { rotulo: "Parte de las entregas", opciones: PARTES2, valor: parte3, alElegir: (x2) => p2.ir("entregas", x2 === "archivos" ? "" : x2) }) }),
       parte3 === "informes" ? /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Informes, { ...p2 }) : /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(Archivos, { ...p2 })
     ] });
   }
