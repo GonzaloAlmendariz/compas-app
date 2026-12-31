@@ -1,4 +1,5 @@
 // Contenido del plan de medición: qué se va a medir, con qué preguntas y de dónde sale. Se puede entregar antes de tener datos. Funciones puras.
+import { creditos } from "./portada.js";
 import { esPct, cambiosDesdeFijada, conIndicador, cruces, cuenta, enFormulario, enLista, faltaEn, hayMeta, identificacion, MEDICIONES, metaEnTexto, nombreIndicador, nombreVariable, preguntasDelIndicador, reglaDe, unidadDe, usoDe, enunciado } from "./estandar.js";
 import { completos } from "./evaluar.js";
 import { matrizDeEvaluacion } from "./evaluacion.js";
@@ -31,7 +32,7 @@ export function planDeMedicion(e, orden = null) {
   const incompletos = e.indicadores.filter((i) => faltaEn(e, i)).map((i) => `"${nombreIndicador(i)}"`), sinMeta = van.filter((i) => !hayMeta(i)).length, sinResponsable = pedidos.filter((p) => !p.responsable).length, sinFecha = pedidos.filter((p) => !p.limite).length;
   const evaluacion = matrizDeEvaluacion(e, (id) => preguntasDelIndicador(e, e.indicadores.find((i) => i.id === id)).map((v) => enunciado(e, v) || nombreVariable(v))), sinIndicador = evaluacion ? evaluacion.slice(1).filter((f) => f.includes("Sin indicadores")).length : 0;
   return {
-    evaluacion, estudio: e.nombre, autor: e.revisor || "", tipo: "Plan de medición", ejemplo: Boolean(e.ejemplo), aspecto: e.informe?.aspecto ?? {}, uno: e.uno, varios: e.varios, textos: { objetivos: t.objetivos, campo: t.campo }, indicadores, fuentes,
+    evaluacion, estudio: e.nombre, autor: creditos(e).join(". "), tipo: "Plan de medición", ejemplo: Boolean(e.ejemplo), aspecto: e.informe?.aspecto ?? {}, uno: e.uno, varios: e.varios, textos: { objetivos: t.objetivos, campo: t.campo }, indicadores, fuentes,
     seleccion: seleccionEnTexto(muestraDe(e), e.varios), padron: e.padron.length ? { n: e.padron.length, grupos: grupos.map((g) => ({ nombre: g, n: e.padron.filter((x) => x.grupo === g).length })) } : null,
     variables: enFormulario(e).flatMap((v) => [{ v }, ...enUso(e).filter((r) => r.veces === v.id).flatMap((r) => r.preguntas.map((p) => ({ v: p, r })))]).map(({ v, r }) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: r ? `Por cada ${r.uno}: ${v.pregunta}` : v.resume ? enunciado(e, v) : v.pregunta || "Se calcula", valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: r ? `Resumen por ${r.uno}` : usoDe(e, v) })),
     reglas: vigentes(e).map((r) => `${reglaEnTexto(e, r)}.`), fijada: f ? { fecha: f.fecha, autor: f.autor, conDatos: f.conDatos } : null,

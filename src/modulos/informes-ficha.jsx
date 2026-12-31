@@ -1,4 +1,5 @@
 // Informe consolidado y presentación de la evaluación con ficha: vista previa, textos del equipo y descarga.
+import { Portada } from "./medicion/portada.jsx";
 import { ChartColumn, Download, FolderDown, Printer } from "lucide-react";
 import { imagenesDe } from "../ui/imagenes.js";
 import { cifrasDe } from "../dominio/citas.js";
@@ -50,7 +51,7 @@ const Hoja = memo(function Hoja({ m, hoy }) {
   const X = m.cambio && piezasDelCambio(m.cambio), plan = piezasDelPlan(m), T = tablasDelConsolidado(m), propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {}, b = m.bajos.length ? barrasDeCriterios(m) : null, [primera, ...resto] = cifrasDelConsolidado(m);
   return (
     <article className="impreso" style={{ ...tonos(m.aspecto), ...propia }}>
-      <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2><p>Ficha, versión {m.version}{m.periodo && `. Periodo: ${m.periodo}`}{m.filtros && `. ${m.filtros}`}</p><p>{fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p></header><Indice />
+      <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2><p>Ficha, versión {m.version}{m.periodo && `. Periodo: ${m.periodo}`}{m.filtros && `. ${m.filtros}`}</p>{m.creditos.map((x) => <p key={x}>{x}</p>)}<p>{fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p></header><Indice />
       <section><h3>Resumen ejecutivo</h3><div className="impreso__cifras">{[primera, ...resto].map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota}</span></p>)}</div><p>{m.oraciones.join(" ")}</p><Texto t={m.textos.resumen} nombre="resumen ejecutivo" /></section>
       {m.tipos.length > 1 && <section><h3>{porTipo(m)}</h3><Cruce T={T} columna={columnaTipo(m)} filas={m.tipos} /></section>}
       <section className="pagina"><h3>{porRegion(m)}</h3><Cruce T={T} columna={m.nombres.region} filas={m.regiones} /></section>
@@ -108,6 +109,7 @@ export function InformesFicha({ calculo, ir }) {
           </section>
           <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Textos del equipo</h2></div>
             {TEXTOS_FICHA.filter((t) => a.textos.includes(t.id)).map((t) => <CampoConCifras key={t.id} rotulo={t.nombre} filas={4} citas={citas} cifras={todas} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : ""} valor={textos[t.id] ?? ""} alCambiar={(x) => poner("textos", { [t.id]: x })} />)}</section>
+          <Portada portada={informeFicha?.portada} alCambiar={(x) => poner("portada", x)} />
           <Aspecto deFicha aspecto={aspecto} conLogo alCambiar={(x) => poner("aspecto", x)} />
         </div>
       </div>

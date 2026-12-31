@@ -71,7 +71,7 @@ export function repartir(texto, porLinea = 100, lineas = 19) {
 
 /** Láminas de una presentación, en orden, y las piezas que se repiten. M: { estudio, tipo, autor, ejemplo, aspecto } */
 export function mazo(M, hoy) {
-  const laminas = [], nueva = () => { const l = lamina(); laminas.push(l); return l; }, inventados = M.ejemplo ? ". Datos inventados" : "";
+  const laminas = [], nueva = () => { const l = lamina(); laminas.push(l); return l; }, inventados = `${M.preliminar ? ". Versión preliminar" : ""}${M.ejemplo ? ". Datos inventados" : ""}`;
   const pie = (l, x, t) => { l.texto(x, 676, AN - 56 - 60 - x, 20, [[[t, 14, C.tinta3]]]); l.texto(AN - 116, 676, 60, 20, [[[String(laminas.length), 14, C.tinta3]]], { lado: "r" }); };
   const titulo = (l, t) => l.texto(64, 48, AN - 128, 56, [[[t, t.length > 60 ? 26 : 34, C.tinta, 1]]], { titulo: 1, ancla: "ctr" });
 
@@ -79,7 +79,7 @@ export function mazo(M, hoy) {
   const portada = (lineas) => { const t = nueva(); t.caja(0, 0, AN, AL, C.marca);
   const l = logoEn(M.aspecto, 250, 84); if (l) { t.caja(96, 64, l.ancho + 40, l.alto + 32, "FFFFFF"); t.logo(116, 80, l.ancho, l.alto); } // sobre blanco: el logo puede tener cualquier color
   t.texto(96, 200, 1088, 170, [[[M.estudio, M.estudio.length > 60 ? 42 : 60, "FFFFFF", 1]]], { titulo: 1, ancla: "b" });
-  t.texto(96, 396, 1088, 200, [[[M.tipo, 26, "FFFFFF"]], ...lineas.map((x) => [[x, 22, C.sobreMarca]])], { tras: 8 }); t.texto(96, 620, 1088, 28, [[[[M.autor, fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), 18, C.sobreMarca]]]); };
+  t.texto(96, 396, 1088, 200, [[[M.tipo, 26, "FFFFFF"]], ...lineas.map((x) => [[x, 22, C.sobreMarca]])], { tras: 8 }); const dia = [fecha(hoy), M.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". "), van = M.creditos?.length > 1 ? [M.autor, dia] : [[M.autor, dia].filter(Boolean).join(". ")]; t.texto(96, van.length > 1 ? 612 : 620, 1088, van.length > 1 ? 80 : 28, van.map((x) => [[x, 18, C.sobreMarca]])); };
   const listas = (nombre, grupos, vinetas) => grupos.forEach((g, i) => { const l = nueva(), pocas = grupos.length === 1 && repartir(g.join("\n"), 76, 11).length === 1; titulo(l, grupos.length > 1 ? `${nombre}, ${i + 1} de ${grupos.length}` : nombre); l.texto(64, 136, AN - 128, 520, g.map((x) => [[x, pocas ? 28 : 22, C.tinta]]), { tras: pocas ? 20 : 12, vinetas }); pie(l, 64, M.estudio); });
   return { laminas, nueva, pie, titulo, inventados, portada, listas };
 }

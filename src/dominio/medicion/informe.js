@@ -1,6 +1,7 @@
 // Contenido del informe de resultados y de la presentación. Funciones puras: los archivos y la vista previa leen este mismo objeto.
 //
 // avance hacia la meta = (última - primera) / (meta - primera). Con mediciones no comparables no hay cambio ni avance.
+import { conPortada, portadaDe } from "./portada.js";
 import { tablaDeCompletitud } from "./completitud.js";
 import { parecido, perdidos } from "./grupos.js";
 import { citador } from "../citas.js";
@@ -228,7 +229,7 @@ export function informe(e, orden, hoy = "", sin = []) {
     evaluacion: fuera.has("evaluacion") ? null : [], referencias: fuera.has("referencias") ? null : [],
     ...l[0], indicadores: l, varias: l.length > 1, generales, limitaciones: [...juntas(l), ...generales], decisiones: efecto, informadas: fuera.has("informadas") ? [] : antes, panorama: fuera.has("panorama") ? [] : panorama(l, ms.at(-1)), inicio: fuera.has("inicio") ? null : inicio,
     muestreo: hayError ? { cifras: notaDeMuestra(muestra, varios, sinError), nota: `${notaDeMuestra(muestra, varios, sinError)}${l.some((m) => m.cambio !== null) ? ` ${NOTA_CAMBIO}` : ""}` } : null,
-    seleccion: seleccionEnTexto(muestra, varios), estudio: e.nombre, autor: e.revisor || "", tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`, ejemplo: Boolean(e.ejemplo),
+    seleccion: seleccionEnTexto(muestra, varios), estudio: e.nombre, tipoBase: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`, ejemplo: Boolean(e.ejemplo),
     tecnica: fichaTecnica(e, orden, ms, muestra, quitar), fechas: quitar(periodosEnTexto(e, MEDICIONES.filter((q) => e.fuentes.some((x) => x.medicion === q.id)))),
     fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), responsable: pedidos.find((q) => q.fuente === x.id)?.responsable ?? "", fijos: fijosEnTexto(e, x).map(quitar), ...aporteDe(orden, x), cargada: x.cargada })), porRecibir, uniones: unionesEnTexto(e, orden), fijados: ms.filter((m) => historiaDe(e, m.id).length).map((m) => ({ medicion: m.nombre, pasos: historiaDe(e, m.id).map((x) => ({ ...x, motivo: quitar(x.motivo ?? "") })) })),
     completitud: fuera.has("completitud") ? null : unaVez(orden, basadoEn(e), "completitud", () => tablaDeCompletitud(e, orden, ms)),
@@ -240,7 +241,7 @@ export function informe(e, orden, hoy = "", sin = []) {
 export function conTextos(M, e) {
   const citar = citador(citasDe(M)), t = textosDe(e), comentario = (id) => citar(comentarioDe(e, id));
   const evaluacion = M.evaluacion && preguntasDeEvaluacion(e).map((q) => { const van = M.indicadores.filter((m) => q.indicadores.includes(m.id)).map((m) => m.id); return { ...q, van, nota: notaDePregunta(q, van), respuesta: citar(q.respuesta) }; });
-  return { ...M, numerar: Boolean(e.informe?.numerar), evaluacion, referencias: M.referencias && conReferencias(M, e), recomendaciones: conSustento(M, e, citar), textos: Object.fromEntries(Object.entries(t).map(([id, x]) => [id, CON_CITAS.has(id) ? citar(x) : x])), aspecto: e.informe?.aspecto ?? {}, comentario: comentario(M.id), indicadores: M.indicadores.map((m) => ({ ...m, comentario: comentario(m.id) })) };
+  return { ...M, ...conPortada(e, M.tipoBase), numerar: Boolean(e.informe?.numerar), evaluacion, referencias: M.referencias && conReferencias(M, e), recomendaciones: conSustento(M, e, citar), textos: Object.fromEntries(Object.entries(t).map(([id, x]) => [id, CON_CITAS.has(id) ? citar(x) : x])), aspecto: e.informe?.aspecto ?? {}, comentario: comentario(M.id), indicadores: M.indicadores.map((m) => ({ ...m, comentario: comentario(m.id) })) };
 }
 /** Textos que pueden llevar cifras. Los objetivos y el trabajo de campo también van en el plan, que no tiene resultados. */
 export const CON_CITAS = new Set(["resumen", "comentario", "limitaciones", "conclusiones", "recomendaciones"]);
@@ -263,7 +264,7 @@ export function personalesEnTextos(e, orden, buscar = buscador(e, orden)) {
 
 /** Constancia de un archivo generado: con qué estudio y con qué textos se hizo. */
 export const registrarInforme = (e, archivo, fecha) => ({ ...e.informe, [archivo]: { ...registrarEntrega(e, fecha), textos: textosUsados(e, archivo), aspecto: huella(e), previstas: previstas(e), fechas: fechasDe(e), fijados: fijados(e), muestra: JSON.stringify(muestraDe(e)), incluye: incluidos(e).map((i) => i.id).join(), quitadas: quitadas(e, archivo) } });
-const textosUsados = (e, archivo) => { const t = textosDe(e); return USA[archivo].map((k) => (k === "comentario" ? incluidos(e).map((i) => comentarioDe(e, i.id)).join("|") : t[k])).concat(preguntasDelInforme(e, archivo).map((q) => JSON.stringify([q.texto, q.criterio, q.indicadores, q.respuesta]))).concat(archivo === "resumen" || ((CON_PARTES[archivo] ?? []).includes("referencias") && !partesFuera(e, archivo).includes("referencias")) ? referenciasDe(e).map((x) => JSON.stringify(x)) : []).concat(archivo === "seguimiento" ? [] : recomendacionesDe(e).map((x) => JSON.stringify(x))); };
+const textosUsados = (e, archivo) => { const t = textosDe(e); return USA[archivo].map((k) => (k === "comentario" ? incluidos(e).map((i) => comentarioDe(e, i.id)).join("|") : t[k])).concat(preguntasDelInforme(e, archivo).map((q) => JSON.stringify([q.texto, q.criterio, q.indicadores, q.respuesta]))).concat(archivo === "resumen" || ((CON_PARTES[archivo] ?? []).includes("referencias") && !partesFuera(e, archivo).includes("referencias")) ? referenciasDe(e).map((x) => JSON.stringify(x)) : []).concat(archivo === "seguimiento" ? [] : recomendacionesDe(e).map((x) => JSON.stringify(x))).concat(archivo === "seguimiento" || !e.informe?.portada ? [] : [JSON.stringify(portadaDe(e))]); };
 const quitadas = (e, archivo) => partesFuera(e, archivo).join() + (e.informe?.numerar && ["word", "impreso"].includes(archivo) ? "|numerar" : "");
 const fechasDe = (e) => periodosEnTexto(e, MEDICIONES);
 const huella = (e) => { const a = e.informe?.aspecto; return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|"); };

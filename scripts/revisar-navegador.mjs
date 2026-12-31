@@ -78,6 +78,7 @@ const TODAS = [
   "#entregas-informes >> text=Seguimiento",
   "#entregas-informes >> text=Tabulados",
   "#entregas-informes >> .segmentado >> text=Página",
+  "#entregas-informes >> .plegable summary:has-text('Portada')",
   "#entregas-informes >> text=Descargar informe",
   "#resultados",
   "#informes",

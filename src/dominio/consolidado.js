@@ -1,4 +1,5 @@
 // Contenido del informe consolidado de una evaluación con ficha. Función pura. Cada cifra dice sobre cuántas evaluaciones se calculó.
+import { conPortada } from "./medicion/portada.js";
 import { oracionesDeFicha } from "./medicion/oraciones.js";
 import { citador } from "./citas.js";
 import { ESTADOS, nivelDe } from "./evaluar.js";
@@ -34,7 +35,7 @@ export const TEXTOS_FICHA = [{ id: "resumen", nombre: "Resumen ejecutivo" }, { i
 /** Los textos del equipo, sin espacios al borde y con todos sus campos. */
 export const textosDeFicha = (textos = {}) => Object.fromEntries(TEXTOS_FICHA.map((t) => [t.id, (textos[t.id] ?? "").trim()]));
 /** El mismo informe con los textos, el color y el logo de ahora, y las cifras citadas en ellos. */
-export const conTextosDeFicha = (m, { textos, aspecto } = {}) => { const citar = citador(citasDeFicha(m)); return { ...m, textos: Object.fromEntries(Object.entries(textosDeFicha(textos)).map(([id, t]) => [id, citar(t)])), aspecto: aspecto ?? {} }; };
+export const conTextosDeFicha = (m, { textos, aspecto, portada } = {}) => { const citar = citador(citasDeFicha(m)); return { ...m, ...conPortada({ informe: { portada } }, "Informe consolidado de evaluación"), textos: Object.fromEntries(Object.entries(textosDeFicha(textos)).map(([id, t]) => [id, citar(t)])), aspecto: aspecto ?? {} }; };
 /** Cifras que se pueden poner en un texto: el total, cada resultado y la mediana. */
 export const citasDeFicha = ({ general: g, ...m }) => [{ grupo: "Evaluaciones", corto: "Total", nombre: "Total de evaluaciones", valor: String(g.total) }, ...(g.mediana === null ? [] : [{ grupo: "Evaluaciones", corto: "Mediana del puntaje", nombre: "Mediana del puntaje", valor: g.mediana.toFixed(1) }]),
   ...g.partes.flatMap((x) => [{ grupo: x.rotulo, corto: "Porcentaje", nombre: x.rotulo, valor: `${x.pct.toFixed(1)}\u00a0%` }, { grupo: x.rotulo, corto: "Evaluaciones", nombre: `${x.rotulo}: evaluaciones`, valor: `${x.n} de ${g.total}` }]), ...oracionesDeFicha({ general: g, ...m })];
@@ -65,7 +66,7 @@ export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy =
   const cambio = antes ? cambioEntre(ficha, antes.lista, lista, [antes.nombre, periodo]) : null;
   const sinPuntaje = n - general.conPuntaje;
   return conTextosDeFicha({
-    estudio: ficha.nombre, tipo: "Informe consolidado de evaluación", version: ficha.version, ejemplo: Boolean(ejemplo || ficha.ejemplo), filtros, periodo, cambio, planes: resumenDePlanes(lista), previas: cambio && resumenDePlanes(lista.map((p) => p.anterior).filter((p) => p && antes.lista.includes(p))), nombres: nombresDe(ficha), general, regiones: por(lista, ficha, "region", "Sin dato"), tipos: por(lista, ficha, "tipo", "Sin dato"),
+    estudio: ficha.nombre, version: ficha.version, ejemplo: Boolean(ejemplo || ficha.ejemplo), filtros, periodo, cambio, planes: resumenDePlanes(lista), previas: cambio && resumenDePlanes(lista.map((p) => p.anterior).filter((p) => p && antes.lista.includes(p))), nombres: nombresDe(ficha), general, regiones: por(lista, ficha, "region", "Sin dato"), tipos: por(lista, ficha, "tipo", "Sin dato"),
     criticos, bajos: criteriosBajos(lista, 8), secciones: puntajePorSeccion(lista, ficha), rango: { minimo, maximo }, desde: fechas[0] ?? "", hasta: fechas.at(-1) ?? "", porRevisar, corregidos,
     oraciones: [`Hay ${n1(n, "evaluación", "evaluaciones")}. ${pc(alto.n, n)} ${alto.n === 1 ? "tiene" : "tienen"} el resultado "${alto.rotulo}".`,
       ...(general.mediana === null ? [] : [`La mediana del puntaje es ${general.mediana.toFixed(1)} de 100, entre ${n1(general.conPuntaje, "evaluación", "evaluaciones")} con puntaje completo.`]),
