@@ -3,7 +3,7 @@
 import { ElegirVariable } from "./elegir.jsx";
 import { Calculator, CircleDot, Hash, KeyRound, Plus, SquareCheck } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
-import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, origenesDe, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { Boton, cx } from "../../../ui/piezas.jsx";
 import { Cuanto } from "./editores.jsx";
@@ -12,7 +12,7 @@ import { Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
 export const ICONO = { codigo: KeyRound, opciones: CircleDot, multiple: SquareCheck, entero: Hash, calculada: Calculator };
 export function NuevaVariable({ e, a, seccion, texto = "Variable", clase = "boton boton--borde", existentes = [] }) {
   const sinNumeros = e.variables.some((v) => v.clase === "entero") ? "" : "Necesita una pregunta numérica";
-  const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "calculada", nombre: "Calculada", detalle: "Sale de dos preguntas numéricas", motivo: sinNumeros }];
+  const clases = [{ id: "opciones", nombre: "Una opción" }, { id: "multiple", nombre: "Varias opciones" }, { id: "entero", nombre: "Número" }, { id: "calculada", nombre: "Calculada", detalle: "Sale de dos preguntas numéricas", motivo: sinNumeros }, { id: "conteo", nombre: "Conteo", detalle: "Cuántas condiciones se cumplen", motivo: e.variables.length > 1 ? "" : "Necesita una pregunta" }];
   return <Ranura rotulo="Nueva variable" vacio={<><Plus size={16} aria-hidden />{texto}</>} clase={clase}>{(cerrar) => <>
     <Menu rotulo="Tipo de variable" opciones={clases} alElegir={(c) => { cerrar(); a.nuevaVariable(c, seccion); }} />
     {existentes.length > 0 && <><p className="globo__grupo">Traer una pregunta</p><Menu rotulo="Pregunta del formulario" opciones={existentes.map((v) => ({ id: v.id, nombre: nombreVariable(v) }))} alElegir={(id) => { cerrar(); a.llevar(id, seccion); }} /></>}</>}</Ranura>;
@@ -50,7 +50,7 @@ function camino(x1, y1, x2, y2, xm) {
 }
 /** Uniones entre variables e indicadores, y entre variables. */
 const uniones = (e) => e.indicadores.flatMap((i) => [...(i.tipo === "porcentaje" ? i.cond.map((k) => ({ de: k.v, a: k.id })) : [i.num && { de: i.num, a: `${i.id}:num` }, i.tipo === "razon" && i.den && { de: i.den, a: `${i.id}:den` }]), ...i.base.map((k) => ({ de: k.v, a: k.id, base: true }))].filter(Boolean).map((x) => ({ ...x, ind: i.id })));
-const internas = (e) => e.variables.flatMap((v) => (v.clase === "calculada" ? [...new Set([v.a, v.b])].map((x) => ({ de: x, a: v.id })) : [...new Set(saltosDe(v).map((c) => c.v))].map((x) => ({ de: x, a: v.id })))).concat((e.secciones ?? []).filter((s) => e.variables.some((v) => v.seccion === s.id)).flatMap((s) => [...new Set(saltosDe(s).map((c) => c.v))].map((x) => ({ de: x, a: `s:${s.id}` }))));
+const internas = (e) => e.variables.flatMap((v) => (v.clase === "calculada" ? origenesDe(v).map((x) => ({ de: x, a: v.id })) : [...new Set(saltosDe(v).map((c) => c.v))].map((x) => ({ de: x, a: v.id })))).concat((e.secciones ?? []).filter((s) => e.variables.some((v) => v.seccion === s.id)).flatMap((s) => [...new Set(saltosDe(s).map((c) => c.v))].map((x) => ({ de: x, a: `s:${s.id}` }))));
 
 function useLineas(caja, e) {
   const [lineas, trazar] = useState([]);
@@ -79,7 +79,7 @@ function useLineas(caja, e) {
 
 export function Mapa({ e, orden, sel, acciones: a }) {
   const caja = useRef(null), lineas = useLineas(caja, e), [conectando, conectar] = useState(null), u = usos(e), entre = internas(e);
-  const soltar = (id, destino) => { conectar(null); const [t, d, lugar] = destino.split(":"); if (t === "i") a.conectar(id, d, lugar || undefined, "mapa"); else if (d !== id) a.saltar(d, id); };
+  const soltar = (id, destino) => { conectar(null); const [t, d, lugar] = destino.split(":"); if (t === "i") a.conectar(id, d, lugar || undefined, "mapa"); else if (d !== id) (esConteo(variableDe(e, d)) ? a.contar : a.saltar)(d, id); };
   const [arrastre, empezar] = useArrastre(soltar), activo = conectando ?? arrastre?.id, elegido = sel?.tipo === "i" ? e.indicadores.find((i) => i.id === sel.id) : null;
 
   // Con algo elegido, lo que no se relaciona se atenúa
@@ -92,7 +92,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? "Identificación" : sinUso ? "Sin uso" : [conOpciones(v) ? `${v.opciones.length} opciones` : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
 
   const nodo = (v) => {
-    const I = ICONO[v.clase], sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && v.clase !== "calculada";
+    const I = ICONO[v.clase], sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && (v.clase !== "calculada" || esConteo(v));
     return <li key={v.id} className={cx("nodo nodo--variable", sinUso && "nodo--suelto", sel && !(elegido ? foco.has(v.id) : vecina(v)) && "nodo--tenue", este && "nodo--elegido", arrastre?.sobre === `v:${v.id}` && arrastre.id !== v.id && "nodo--destino")} data-soltar={admite ? `v:${v.id}` : undefined}>
       <span className="punta punta--relacion" data-punto={`r:${v.id}`} />
       <button type="button" className="nodo__cuerpo" aria-pressed={este} onPointerDown={v.clase === "codigo" ? undefined : empezar(v.id)} onClick={() => a.elegir(este ? null : { tipo: "v", id: v.id })}><I size={16} aria-hidden /><span>{v.nombre || v.pregunta || "Variable sin nombre"}<small>{detalle(v, sinUso)}</small></span></button>
@@ -107,7 +107,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
       {conectando && <button type="button" className="nodo__recibir" aria-label={`Unir ${texto} a ${nombreIndicador(i)}`} onClick={() => soltar(conectando, `i:${i.id}`)} />}
       <button type="button" className="nodo__titulo" aria-pressed={este} onClick={() => a.elegir(este ? null : { tipo: "i", id: i.id })}>{nombreIndicador(i)}</button>
       {i.tipo === "porcentaje" && !i.cond.length && <div className="toma"><span>{e.varios.charAt(0).toUpperCase() + e.varios.slice(1)} donde</span><ElegirVariable e={e} i={i} lugar="cond" rotulo="Primera condición" vacio="elegir variable" donde="mapa" acciones={a} /></div>}
-      {i.tipo === "porcentaje" ? i.cond.map((c, k) => <div key={c.id}>{k > 0 && <span className="union">{i.une === "todas" ? "y" : "o"}</span>}{toma(i, c, "cond")}</div>) : <>{numerica(i, "num", i.tipo === "promedio" ? "Promedio de" : "Total de")}{i.tipo === "razon" && numerica(i, "den", "entre el total de")}</>}
+      {i.tipo === "porcentaje" ? i.cond.map((c, k) => <div key={c.id}>{k > 0 && i.une !== "minimo" && <span className="union">{i.une === "todas" ? "y" : "o"}</span>}{k === 0 && i.une === "minimo" && <p className="toma toma--minimo">Al menos {i.cuantas} de {i.cond.length}</p>}{toma(i, c, "cond")}</div>) : <>{numerica(i, "num", i.tipo === "promedio" ? "Promedio de" : "Total de")}{i.tipo === "razon" && numerica(i, "den", "entre el total de")}</>}
       {i.base.map((c) => toma(i, c, "base"))}
       {activo && <span className="nodo__base" data-soltar={`i:${i.id}:base`}>{conectando ? <button type="button" onClick={() => soltar(conectando, `i:${i.id}:base`)}>Usar como límite de la base</button> : "Soltar aquí como límite de la base"}</span>}
       <Cuanto e={e} i={i} orden={orden} conBarra />

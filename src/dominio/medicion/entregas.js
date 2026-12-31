@@ -1,6 +1,6 @@
 // Hojas del expediente que se entrega. La base puede ir sin el código de cada caso.
 import { redondear } from "../util.js";
-import { cambiosDesdeFijada, cifraEnTexto, conOpciones, condicionesDe, conIndicador, cuenta, enFormulario, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
+import { cambiosDesdeFijada, cifraEnTexto, conOpciones, condicionesDe, esConteo, respuesta, conIndicador, cuenta, enFormulario, identificacion, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, reglaDe, unidadDe, usoDe, variableDe, trae, fijosEnTexto } from "./estandar.js";
 import { PASOS, seguidos } from "./seguidos.js";
 import { aporta, completos, entra, papel, suma, valorDe } from "./evaluar.js";
 import { avance, calcular, contraFijada, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan } from "./indicador.js";
@@ -33,9 +33,10 @@ function formulas(e, i, celda) {
   const cond = (c) => condicionX(e, c, celda);
   const base = i.base.length ? `MIN(${i.base.map(cond).join(",")})` : "1";
   if (i.tipo === "porcentaje") {
-    const s = `${i.une === "alguna" ? "MAX" : "MIN"}(${i.cond.map(cond).join(",")})`;
-    const papel = `IF(${s}=1,${texto(PAPEL.suma)},IF(${s}=0,${texto(PAPEL.no)},${texto(PAPEL.revisar)}))`;
-    return [!i.base.length ? papel : `IF(${base}=0,${texto(PAPEL.fuera)},IF(${base}=0.5,IF(${s}=1,${texto(PAPEL.dudaSi)},IF(${s}=0,${texto(PAPEL.dudaNo)},${texto(PAPEL.revisar)})),${papel}))`];
+    const c = i.cond.map(cond), junta = `${i.une === "alguna" ? "MAX" : "MIN"}(${c.join(",")})`, cuantas = (signo) => c.map((x) => `(${x}${signo})`).join("+");
+    const [si, no] = i.une === "minimo" ? [`${cuantas("=1")}>=${i.cuantas}`, `${cuantas(">0")}<${i.cuantas}`] : [`${junta}=1`, `${junta}=0`];
+    const papel = `IF(${si},${texto(PAPEL.suma)},IF(${no},${texto(PAPEL.no)},${texto(PAPEL.revisar)}))`;
+    return [!i.base.length ? papel : `IF(${base}=0,${texto(PAPEL.fuera)},IF(${base}=0.5,IF(${si},${texto(PAPEL.dudaSi)},IF(${no},${texto(PAPEL.dudaNo)},${texto(PAPEL.revisar)})),${papel}))`];
   }
   const usa = [i.num, ...(i.tipo === "razon" ? [i.den] : [])].map(celda), o = (t) => `OR(${usa.map((x) => `${x}=${texto(t)}`).join(",")})`;
   return usa.map((x) => `IF(${i.base.length ? `OR(${base}=0,${o(NO_CORRESPONDE)})` : o(NO_CORRESPONDE)},${texto(PAPEL.fuera)},IF(${i.base.length ? `OR(${base}=0.5,${o("")})` : o("")},${texto(PAPEL.revisar)},${x}))`);
@@ -79,8 +80,8 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
     const dato = (v) => { if (r.apartado) return r.valores[v.id] ?? null; const d = valorDe(e, r, v.id); return d.estado === "no" ? NO_CORRESPONDE : d.estado === "dato" ? d.x : null; };
     return [codigo(r), nombreMedicion(r.medicion), ...(hayGrupo ? [r.grupo ?? ""] : []),
       ...usan.map((v) => { const x = dato(v); if (v.clase !== "calculada") return x === NO_CORRESPONDE ? x : v.clase === "entero" ? x ?? "" : mostrar(v, x, "; ");
-        const [a, b] = [celda(v.a), celda(v.b)], op = { div: "/", por: "*", mas: "+", menos: "-" }[v.op];
-        const abre = condicionesDe(e, v).map((c) => condicionX(e, c, celda)), f = `IF(OR(${a}=${texto(NO_CORRESPONDE)},${b}=${texto(NO_CORRESPONDE)}),${texto(NO_CORRESPONDE)},IF(OR(${a}="",${b}=""${v.op === "div" ? `,${b}=0` : ""}),"",${a}${op}${b}))`;
+        const [a, b] = esConteo(v) ? [] : [celda(v.a), celda(v.b)], op = { div: "/", por: "*", mas: "+", menos: "-" }[v.op], cuentan = esConteo(v) && v.cuentan.map((c) => condicionX(e, c, celda));
+        const abre = condicionesDe(e, v).map((c) => condicionX(e, c, celda)), f = cuentan ? `IF(OR(${cuentan.map((x) => `${x}=0.5`).join(",")}),"",${cuentan.join("+")})` : `IF(OR(${a}=${texto(NO_CORRESPONDE)},${b}=${texto(NO_CORRESPONDE)}),${texto(NO_CORRESPONDE)},IF(OR(${a}="",${b}=""${v.op === "div" ? `,${b}=0` : ""}),"",${a}${op}${b}))`;
         return { f: abre.length ? `IF(MIN(${abre.join(",")})=0,${texto(NO_CORRESPONDE)},IF(MIN(${abre.join(",")})<1,"",${f}))` : f, v: x ?? "" }; }),
       ...inds.flatMap((i) => { const n = columnasDe(i); if (r.apartado) return n.map(() => "Repetido"); if (!aporta(e, r.fuente, i)) return n.map(() => "La fuente no lo trae"); if (!r.codigo) return n.map(() => PAPEL.revisar);
         const v = valores(e, i, r); return formulas(e, i, celda).map((x, j) => ({ f: x, v: v[j] })); }),
@@ -88,7 +89,7 @@ export function expediente(e, orden, { sinCodigos = true, semilla = "" } = {}) {
   })];
 
   const libro = [["Variable", "Pregunta", "Valores", "Uso"], ["caso", sinCodigos ? "Número asignado para la entrega" : id.pregunta, sinCodigos ? "C, guion y número" : reglaDe(id), "Identificación"], ["medicion", "", "Línea base, Seguimiento, Cierre", "Comparación"], ...(hayGrupo ? [["grupo", "Asignado en el padrón", [...new Set(e.padron.map((x) => x.grupo).filter(Boolean))].join(", "), "Comparación"]] : []),
-    ...usan.map((v) => [v.id, v.clase === "calculada" ? `Calculada: ${nombreVariable(v)}` : v.pregunta, `${v.opciones ? `${v.clase === "multiple" ? "Una o varias, separadas por punto y coma: " : ""}${v.opciones.map((o) => o.rotulo).join(", ")}` : v.clase === "calculada" ? `${nombreVariable(variableDe(e, v.a))} ${{ div: "entre", por: "por", mas: "más", menos: "menos" }[v.op]} ${nombreVariable(variableDe(e, v.b))}` : reglaDe(v)}${condicionesDe(e, v).length ? `. ${NO_CORRESPONDE} si no se debía preguntar` : ""}`, usoDe(e, v)]),
+    ...usan.map((v) => [v.id, v.clase === "calculada" ? `Calculada: ${nombreVariable(v)}` : v.pregunta, `${v.opciones ? `${v.clase === "multiple" ? "Una o varias, separadas por punto y coma: " : ""}${v.opciones.map((o) => o.rotulo).join(", ")}` : esConteo(v) ? `Cuántas se cumplen: ${v.cuentan.map((c) => `${nombreVariable(variableDe(e, c.v))}, ${respuesta(e, c)}`).join("; ")}` : v.clase === "calculada" ? `${nombreVariable(variableDe(e, v.a))} ${{ div: "entre", por: "por", mas: "más", menos: "menos" }[v.op]} ${nombreVariable(variableDe(e, v.b))}` : reglaDe(v)}${condicionesDe(e, v).length ? `. ${NO_CORRESPONDE} si no se debía preguntar` : ""}`, usoDe(e, v)]),
     ...inds.flatMap((i) => columnasDe(i).map((c, k) => [c, nombreIndicador(i), i.tipo === "porcentaje" ? Object.values(PAPEL).join(", ") : `${k ? "Valor del divisor" : "Valor que entra a la cuenta"}, ${PAPEL.fuera} o ${PAPEL.revisar}`, "Resultado del registro en el indicador"])),
     ["fuente", "", "", "Origen del registro"], ["estado", "", Object.values(ESTADO_REGISTRO).join(", "), "Solo suma lo que está en el estándar"], ["original_", "", "Valor como llegó. Los datos personales retirados se señalan entre corchetes", "Verificación"]];
 

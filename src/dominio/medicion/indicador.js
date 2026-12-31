@@ -68,7 +68,8 @@ export function pasos(e, orden, m) {
   const enBase = filas.filter((r) => entra(e, r, i) === true), conDato = enBase.filter((r) => suma(e, r, i) !== null);
   if (i.base.length) out.push({ id: "base", n: enBase.length });
   out.push({ id: "dato", n: conDato.length });
-  i.cond.forEach((c, k) => out.push({ id: c.id, condicion: c, n: conDato.filter((r) => suma(e, r, { ...i, cond: i.cond.slice(0, k + 1) }) === true).length }));
+  if (i.une === "minimo") for (let k = 1; k <= i.cuantas; k++) out.push({ id: `min${k}`, alMenos: k, n: conDato.filter((r) => suma(e, r, { ...i, cuantas: k }) === true).length });
+  else i.cond.forEach((c, k) => out.push({ id: c.id, condicion: c, n: conDato.filter((r) => suma(e, r, { ...i, cond: i.cond.slice(0, k + 1) }) === true).length }));
   return out;
 }
 

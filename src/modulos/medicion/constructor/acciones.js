@@ -1,7 +1,7 @@
 // Lo que se puede hacer con el estándar desde el mapa, la frase y el formulario. Todo cambio se puede deshacer.
 import { useCallback, useState } from "react";
-import { colocar, colocarSeccion, columnaPara, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
-import { bloqueada, cambiarOpcion, conSaltos, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
+import { bloqueada, cambiarOpcion, conSaltos, esConteo, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { idDesde } from "../../../dominio/util.js";
 import { avisar, cambiarEstudio } from "../../../estado/tienda.js";
@@ -18,7 +18,7 @@ export function useAcciones(e, elegir) {
     abrir, yaAbierta, elegir, cambiar: cambiarEstudio,
     indicador: (id, c, junto = `${Object.keys(c)[0]}:${id}`) => enIndicador(id, (i) => ({ ...i, ...c }), "", junto),
     condicion: (id, en, c) => enIndicador(id, (i) => ({ ...i, [en]: i[en].map((x) => (x.id === c.id ? c : x)) }), "", `c:${c.id}`),
-    quitar: (id, en, c) => enIndicador(id, (i) => ({ ...i, [en]: i[en].filter((x) => x.id !== c) }), "Condición retirada"),
+    quitar: (id, en, c) => enIndicador(id, (i) => { const x = i[en].filter((y) => y.id !== c); return { ...i, [en]: x, ...(en === "cond" && i.une === "minimo" && { cuantas: Math.max(1, Math.min(i.cuantas, x.length)) }) }; }, "Condición retirada"),
     variable: (id, c, junto) => enVariable(id, (v) => ({ ...v, ...c }), "", junto),
     /** Une una variable a un indicador y abre su respuesta, que es lo que falta decidir. */
     conectar: (v, id, lugar, donde) => {
@@ -36,6 +36,14 @@ export function useAcciones(e, elegir) {
     },
     /** La columna toma el nombre de la variable la primera vez que se escribe. */
     nombrarColumna: (v) => { if (!v.nombre.trim() || !/^variable(_\d+)?$/.test(v.id) || bloqueada(e, v.id)) return; const id = columnaPara(e, v.nombre); cambiarEstudio((x) => renombrar(x, v.id, id), "", `nombre:${v.id}`); elegir({ tipo: "v", id }); },
+    /** Añade a un conteo una condición sobre otra variable y abre su respuesta. */
+    contar: (destino, origen) => {
+      const o = variableDe(e, origen), c = condicionNueva(o), d = variableDe(e, destino), ya = d.cuentan.find((x) => x.v === origen);
+      if (esConteo(o)) return avisar("Un conteo no puede contar otro conteo.");
+      if (!posiblesSaltos(e, destino).includes(o)) return avisar(`"${nombreVariable(o)}" va después de "${nombreVariable(d)}" en el formulario.`);
+      if (!ya) enVariable(destino, (v) => ({ ...v, cuentan: [...v.cuentan, c] }), `"${nombreVariable(o)}" añadida a "${nombreVariable(d)}"`);
+      elegir({ tipo: "v", id: destino }); ponerAbrir(`conteo:${(ya ?? c).id}`);
+    },
     /** Soltar una variable sobre otra: la segunda se pregunta según la primera. */
     saltar: (destino, origen) => {
       const o = variableDe(e, origen), d = variableDe(e, destino);

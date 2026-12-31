@@ -105,3 +105,4 @@
 @media (pointer: coarse) { .asa { display: none; } .asa + .reactivo__texto { padding-left: 14px; } }
 .usos .frase__variable { min-height: 24px; }
 @media (pointer: coarse) { .frase .frase__variable { position: relative; } .frase .frase__variable::after { content: ""; position: absolute; left: 0; top: 50%; width: 100%; min-width: 44px; height: 44px; transform: translateY(-50%); } .usos .frase__variable { min-height: 44px; } }
+.toma--minimo { margin: 0; font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); }
