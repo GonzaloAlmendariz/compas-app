@@ -88,6 +88,7 @@ const TODAS = [
   "#estandar >> text=Formulario >> text=Todas sus preguntas en una pantalla >> .segmentado >> text=XLSForm",
   "#estandar >> text=Formulario >> .reactivo__texto:has-text(\"Dónde guardan\") >> text=Añadir opción >> input[aria-label^=\"Opción 3 de\"] => No sabe >> .casillas input",
   "#estandar >> text=Formulario >> .reactivo__texto:has-text(\"Cuántos minutos\") >> .campo:has-text(\"Código si no se sabe\") input => 15",
+  "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> text=Formulario >> .reactivo__texto:has-text(\"Cuántas personas viven\") >> .repite__pregunta .campo:has-text(\"Código si no se sabe\") input => 999",
   "#inicio >> text=Crear estudio",
   "#inicio >> text=Crear estudio >> .nodo .ranura",
   "#entregas",

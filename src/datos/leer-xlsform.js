@@ -93,15 +93,17 @@ export function leerXlsform(hojas) {
   const control = [], DE_CONTROL = { text: "texto", date: "fecha", geopoint: "ubicacion", image: "foto", note: "nota" }; // no se calculan, y siguen en el formulario
   const omitir = (f, motivo) => omitidas.push({ nombre: enPrincipal(f, "label", idioma) || f.name || f.type, motivo });
   const condicion = (t, avisos, que) => { if (!t) return []; const c = leerCondiciones(t, (n) => porNombre.get(n)); if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`); return c ?? []; };
+  const marcas = new Set(tabla(encuesta).flatMap((f) => [...(f.calculation ?? "").matchAll(new RegExp(`sum\\(\\s*${V}\\s*\\)\\s*=\\s*0`, "g"))].map((m) => m[1])));
   /** Pregunta de adentro, o el cálculo que marca con 1 a quien cumple. true si se pudo leer. */
   const leerRepetida = (f, clase, lista, r) => {
     const deAdentro = (n) => { const p = sumables.get(n)?.p; return p && r.preguntas.includes(p) ? p : undefined; };
+    if (clase === "calculate" && marcas.has(f.name)) return true; // la marca de quien no sabe, que Compás vuelve a escribir
     if (clase === "calculate") { const c = UNO_O_CERO.exec((f.calculation ?? "").trim()), si = c && leerCondiciones(c[1], deAdentro); if (!si) return false; sumables.set(f.name, { r, si: si.map((x, k) => ({ id: `l${sumables.size}_${k}`, ...x })) }); return true; }
     if (f.relevant || !["select_one", "integer", "decimal"].includes(clase)) return false;
     const id = nombrar(f.name, usados), comun = conIdiomas({ id, nombre: "", pregunta: enPrincipal(f, "label", idioma), ayuda: enPrincipal(f, "hint", idioma) }, f, { pregunta: "label", ayuda: "hint" });
     if (clase === "select_one" && !(listas[lista]?.length > 1)) return false;
     const p = clase === "select_one" ? { ...comun, clase: "opciones", opciones: listas[lista].map((o) => ({ ...o, valor: /\s/.test(o.original) ? idDesde(o.original, []) : o.original })) } : { ...comun, clase: "entero", ...(clase === "decimal" && { decimales: true }), ...POR_DEFECTO, ...leerLimites(f.constraint ?? "", clase === "decimal"), unidad: "" };
-    if (p.clase === "entero") avisoDeLimites(f, p);
+    if (p.clase === "entero") { const n = leerNoSabe(f.constraint ?? ""); if (n !== null && (n < p.minimo || n > p.maximo)) p.noSabe = n; avisoDeLimites(f, p); }
     usados.push(id); r.preguntas.push(p); sumables.set(f.name, { r, p, ...(p.clase === "entero" && { de: id, maximo: p.maximo, decimales: p.decimales }) }); return true;
   };
   for (const f of tabla(encuesta)) {
@@ -172,7 +174,7 @@ export function leerXlsform(hojas) {
     if (id !== f.name.toLowerCase()) avisos.push(`En la base se llama "${id}"`);
     leidas.push({ variable: v, avisos });
   }
-  sinNota(leidas.map((x) => x.variable).filter((v) => v.noSabe !== undefined));
+  sinNota([...leidas.map((x) => x.variable), ...repeticiones.flatMap((r) => r.preguntas)].filter((v) => v.noSabe !== undefined));
   if (!leidas.length) throw new Error("El formulario no tiene preguntas de opciones ni numéricas");
   for (const r of repeticiones) { r.varios = r.uno; for (const p of r.preguntas) if (p.opciones) p.opciones = p.opciones.map(({ original, fila, ...o }) => o); }
   for (const { variable: v } of leidas) if (v.opciones) v.opciones = v.opciones.map(({ original, fila, ...o }) => o);

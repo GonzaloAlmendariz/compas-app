@@ -65,7 +65,7 @@ function hojasDeAdentro(e, registros, codigo, T) {
     const l = suyos.filter((x) => x.t.grupo === g); if (!l.length) return [];
     const preguntas = g.preguntas.filter((p) => l.some((x) => x.t.preguntas.includes(p))), de = (x, f, p) => f[x.t.preguntas.indexOf(p)];
     return [{ grupo: g, nombre: `por_${g.id}`.slice(0, 31), preguntas, filas: [["caso", "medicion", nombreRepeticion(g), ...preguntas.map((p) => p.id), ...preguntas.map((p) => `original_${p.id}`)],
-      ...l.flatMap((x) => x.t.filas.map((f, k) => [codigo(x.r), nombreMedicion(x.r.medicion), k + 1, ...preguntas.map((p) => { const y = de(x, f, p); return !y ? "" : p.clase === "entero" && y.texto !== "" ? Number(y.texto) : y.texto; }), ...preguntas.map((p) => T(de(x, f, p)?.crudo ?? ""))]))] }];
+      ...l.flatMap((x) => x.t.filas.map((f, k) => [codigo(x.r), nombreMedicion(x.r.medicion), k + 1, ...preguntas.map((p) => { const y = de(x, f, p); return !y ? "" : p.clase === "entero" && y.texto !== "" && Number.isFinite(Number(y.texto)) ? Number(y.texto) : y.texto; }), ...preguntas.map((p) => T(de(x, f, p)?.crudo ?? ""))]))] }];
   });
 }
 /** El resumen de un registro, contado o sumado en la hoja de sus integrantes. Con varias opciones por condición, una cuenta por combinación. */

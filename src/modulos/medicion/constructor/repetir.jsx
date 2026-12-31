@@ -5,6 +5,7 @@ import { enUso, interior, nombreRepeticion, repeticionDe, resumenesDe, usadasEn 
 import { condicionNueva } from "../../../dominio/medicion/editar.js";
 import { Boton, Campo, CampoNumero, cx } from "../../../ui/piezas.jsx";
 import { ListaDeOpciones } from "./opciones.jsx";
+import { CodigoNoSabe, SinDato } from "./sin-dato.jsx";
 import { Menu, Ranura, RanuraRespuesta } from "./ranura.jsx";
 
 const TIPOS = [{ id: "opciones", nombre: "Una opción" }, { id: "entero", nombre: "Número" }];
@@ -31,7 +32,9 @@ function Pregunta({ e, r, p, usada, acciones: a }) {
     <Campo rotulo="Pregunta"><textarea rows={2} value={p.pregunta} onChange={(x) => poner({ pregunta: x.target.value.replace(/\n/g, " ") })} /></Campo>
     {conOpciones(p) ? <p className="repite__opciones">{p.opciones.map((o) => o.rotulo).join(", ")} <ListaDeOpciones e={e} v={p} alGuardar={(t) => a.opcionesRepetidas(r.id, p.id, t)} /></p>
       : <><div className="linea linea--campos"><Campo rotulo="Mínimo"><CampoNumero valor={p.minimo} alCambiar={(minimo) => poner({ minimo })} /></Campo><Campo rotulo="Máximo"><CampoNumero valor={p.maximo} alCambiar={(maximo) => poner({ maximo })} /></Campo></div>
-        <label className="casilla"><input type="checkbox" checked={Boolean(p.decimales)} onChange={(x) => poner({ decimales: x.target.checked || undefined })} /><span>Admite decimales</span></label></>}
+        <label className="casilla"><input type="checkbox" checked={Boolean(p.decimales)} onChange={(x) => poner({ decimales: x.target.checked || undefined })} /><span>Admite decimales</span></label>
+        <CodigoNoSabe v={p} alCambiar={(noSabe) => poner({ noSabe })} /></>}
+    <SinDato v={p} usada={(x) => resumenesDe(e, r.id).some((s) => s.resume.si?.some((c) => c.v === p.id && c.vals?.includes(x)))} alMarcar={(x, si) => poner({ opciones: p.opciones.map(({ sinDato: _, ...o }) => ({ ...o, ...((o.valor === x ? si : _) && { sinDato: true }) })) })} />
     {!usada && <p className="apagado">Ningún resumen en uso la necesita: no entra al formulario.</p>}</li>;
 }
 

@@ -132,18 +132,18 @@ export function valorDecidido(v, texto) {
 export const claveRepetida = (p, fuente, fila, k, crudo) => (conOpciones(p) ? `${p.id}|${fuente}|=${clave(crudo)}` : `${p.id}|${fuente}|#${fila}.${k}`);
 /**
  * El resumen de una fila que trae las respuestas de cada integrante, con las decisiones tomadas. null si la fila no las trae.
- * @returns { valor: número, o null si no se puede saber, dudas: [{ clave, pregunta, crudo, falta, propuesta, decision }] }
+ * @returns { valor: número, o null si no se puede saber, sinDato: true si solo faltan respuestas "No sabe" o que alguien ya marcó sin dato, dudas: [{ clave, pregunta, crudo, falta, propuesta, decision }] }
  */
 export function resumenDeFila(e, v, r, decisiones = e.valores) {
-  const g = repeticionDe(e, v.resume.grupo), l = g && r.crudo[claveTabla(g)]; if (!l) return null;
+  const g = repeticionDe(e, v.resume.grupo), l = g && (r.crudo[claveTabla(g)] ?? (r.valores[g.veces] === 0 && trae(r.fuente, v.id) && !limpio(r.crudo[v.id]) ? [] : null)); if (!l) return null; // sin nadie, el resumen es cero
   const dudas = [], suyas = usadasEn(g, [v]), filas = l.map((f, k) => Object.fromEntries(suyas.map((p) => {
     const x = leer(p, f[p.id] ?? ""); if (!x.falta || x.falta === "vacio") return [p.id, x.valor];
     const c = claveRepetida(p, r.fuente.id, r.fila, k, f[p.id]), d = Object.hasOwn(decisiones, c) && (decisiones[c].valor === null || valido(p, decisiones[c].valor)) ? decisiones[c] : null;
     dudas.push({ clave: c, pregunta: p, crudo: limpio(f[p.id]), falta: x.falta, propuesta: x.propuesta ?? null, decision: d });
-    return [p.id, d?.valor ?? undefined];
+    return [p.id, d ? aDato(p, d.valor) : undefined];
   })));
   const son = r.valores[g.veces], valor = l.length === son ? resumir(e, v, filas) : null;
-  return { valor, dudas: l.length === son ? dudas : [], entre: valor === null && son >= l.length ? rangoDeResumen(e, v, filas, son - l.length) : null };
+  return { valor, sinDato: valor === null && l.length === son && filas.every((f) => suyas.every((p) => f[p.id] !== undefined)), dudas: l.length === son ? dudas : [], entre: valor === null && son >= l.length ? rangoDeResumen(e, v, filas, son - l.length) : null };
 }
 /** Lo que contestó cada integrante de un registro, para leerlo: [{ grupo, preguntas, filas: [[{ texto, crudo, estado: "estandar" | "decidido" | "revisar" | "vacio" }]] }]. */
 export const respuestasDeAdentro = (e, r) => repeticionesDe(e).filter((g) => r.crudo[claveTabla(g)]?.length).map((g) => {
@@ -176,6 +176,7 @@ export function ordenar(e) {
         const abiertas = suma.valor === null ? suma.dudas.filter((x) => !x.decision) : [];
         for (const x of [...suma.dudas.filter((y) => y.decision), ...abiertas]) { const y = lecturas.get(x.clave); if (!y) lecturas.set(x.clave, { clave: x.clave, variable: x.pregunta, fuente: f, crudo: x.crudo, falta: x.falta, propuesta: x.propuesta, decision: x.decision, registros: [r] }); else if (!y.registros.includes(r)) y.registros.push(r); }
         if (suma.valor !== null) r.crudo = { ...r.crudo, [v.id]: suma.valor };
+        else if (suma.sinDato) { r.valores[v.id] = null; continue; } // nadie tiene que revisarlo
         else if (abiertas.length) { r.valores[v.id] = null; (r.abiertas ??= new Set()).add(v.id); continue; } // se resuelve la respuesta de adentro, no el resumen
       }
       const fijo = f.fijos?.[v.id];

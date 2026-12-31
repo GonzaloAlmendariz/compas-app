@@ -8,7 +8,7 @@
 //
 // Kobo calcula el resumen y lo entrega en la misma fila del registro. La base de Compás sigue teniendo una fila por registro.
 import { clave, idDesde, limpio } from "../util.js";
-import { admite, completa, conOpciones, enFormulario, enLista, nombreVariable, preguntasDe, respuesta, variableDe } from "./estandar.js";
+import { aDato, admite, codigosSinDato, completa, conOpciones, enFormulario, enLista, nombreVariable, preguntasDe, respuesta, variableDe } from "./estandar.js";
 import { cumple } from "./evaluar.js";
 
 export const repeticionesDe = (e) => e.repeticiones ?? [];
@@ -49,7 +49,7 @@ export function rangoDeResumen(e, v, filas, faltan = 0) {
 }
 /** Respuestas de un registro de prueba con sus resúmenes. respuestas["rep:id"] = [{ pregunta: valor }] */
 export function conResumenes(e, respuestas) {
-  const out = { ...respuestas }, vale = (r, f) => Object.fromEntries(r.preguntas.map((p) => [p.id, typeof f?.[p.id] === "number" && !admite(p, f[p.id]) ? undefined : f?.[p.id]])); // fuera de sus límites, falta el dato
+  const out = { ...respuestas }, vale = (r, f) => Object.fromEntries(r.preguntas.map((p) => [p.id, typeof f?.[p.id] === "number" && !admite(p, f[p.id]) ? undefined : aDato(p, f?.[p.id])])); // fuera de sus límites, falta el dato
   for (const v of e.variables) if (v.resume) { const r = repeticionDe(e, v.resume.grupo), n = respuestas[r?.veces], filas = respuestas[`rep:${r?.id}`] ?? []; delete out[v.id]; if (typeof n === "number") { const x = resumir(e, v, Array.from({ length: Math.min(n, 100) }, (_, k) => vale(r, filas[k]))); if (x !== null) out[v.id] = x; } }
   return out;
 }
@@ -83,6 +83,7 @@ export function erroresDeRepeticion(e, dentro) {
     if (v.resume.que === "suma" ? variableDe(interior(r), v.resume.de)?.clase !== "entero" : v.resume.si.some((c) => !variableDe(interior(r), c.v))) er(`Falta la pregunta que resume ${n}`, v.id);
     else if (v.resume.que === "cumplen" && !v.resume.si.length) er(`Falta una condición en ${n}`, v.id);
     else if (v.resume.que === "cumplen" && v.resume.si.some((c) => !completa(c))) er(`Falta la respuesta de una condición de ${n}`, v.id);
+    else if (v.resume.que === "cumplen" && v.resume.si.some((c) => c.vals?.some((x) => codigosSinDato(variableDe(interior(r), c.v)).includes(x)))) er(`Una condición de ${n} usa una respuesta que cuenta como sin dato`, v.id);
   }
   for (const r of repeticionesDe(e).filter((x) => dentro.some((v) => v.resume?.grupo === x.id))) {
     const en = `en lo que se pregunta por cada ${nombreRepeticion(r)}`, p = (t) => er(`${t}, ${en}`, r.veces);
@@ -91,6 +92,8 @@ export function erroresDeRepeticion(e, dentro) {
       const n = `"${nombreVariable(q)}"`;
       if (!limpio(q.pregunta)) p(`Falta la pregunta de ${n}`);
       if (q.clase === "entero" && !(Number.isFinite(q.minimo) && Number.isFinite(q.maximo) && q.minimo < q.maximo)) p(`${n} necesita un mínimo menor que el máximo`);
+      if (q.clase === "entero" && codigosSinDato(q).length && !(q.noSabe < q.minimo || q.noSabe > q.maximo)) p(`En ${n}, el código de "no sabe" debe quedar fuera de ${q.minimo} a ${q.maximo}`);
+      if (q.clase === "opciones" && codigosSinDato(q).length && q.opciones.length - codigosSinDato(q).length < 2) p(`${n} necesita dos opciones que no cuenten como sin dato`);
       if (q.clase === "opciones" && (q.opciones.length < 2 || q.opciones.some((o) => !limpio(o.rotulo)) || new Set(q.opciones.map((o) => clave(o.rotulo))).size !== q.opciones.length)) p(`${n} necesita dos opciones distintas o más`);
     }
   }

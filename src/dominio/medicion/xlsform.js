@@ -25,6 +25,7 @@ const varias = (de, vals, todas) => { const t = vals.map((x) => `selected(${de},
 const eligio = (de, vals) => o(vals.map((x) => `${de} = '${x}'`));
 /** El "no sabe" que cuenta como sin dato, en x: ["${edad} = 99"]. */
 const noSabeX = (v, x) => codigosSinDato(v).map((y) => (v.clase === "multiple" ? `selected(${x}, '${y}')` : v.clase === "opciones" ? `${x} = '${y}'` : `${x} = ${y}`));
+const limitesX = (v) => (codigosSinDato(v).length ? `((. >= ${v.minimo} and . <= ${v.maximo}) or . = ${v.noSabe})` : `. >= ${v.minimo} and . <= ${v.maximo}`);
 /** Hay un dato que cuenta. */
 const tieneX = (e, id) => [`${S(id)} != ''`, ...codigosSinDato(variableDe(e, id)).map((y) => (variableDe(e, id).clase === "multiple" ? `not(selected(${S(id)}, '${y}'))` : `${S(id)} != ${variableDe(e, id).opciones ? `'${y}'` : y}`))].join(" and ");
 const cumpleX = (e, c, x = S(c.v)) => (variableDe(e, c.v).clase === "multiple" ? varias(x, c.vals, c.todas) : conOpciones(variableDe(e, c.v)) ? eligio(x, c.vals) : x === "." ? `. ${c.op} ${c.n}` : `(${tieneX(e, c.v)} and ${x} ${c.op} ${c.n})`);
@@ -78,17 +79,20 @@ function restricciones(e) {
 
 /** Filas de lo que se repite, justo después de la pregunta que dice cuántas veces. Cada una deja listo lo que suman los resúmenes. */
 function filasRepetidas(e, r, usados, choices) {
-  const d = interior(r), filas = [["begin_repeat", r.id, limpio(r.uno).replace(/^./, (x) => x.toUpperCase()), "", "", "", "", "", "", S(r.veces)]], suma = new Map();
+  const d = interior(r), faltan = new Map(), filas = [["begin_repeat", r.id, limpio(r.uno).replace(/^./, (x) => x.toUpperCase()), "", "", "", "", "", "", S(r.veces)]], suma = new Map();
   for (const p of r.preguntas) {
-    filas.push(conOpciones(p) ? [`select_one ${p.id}_op`, p.id, limpio(p.pregunta), limpio(p.ayuda), "yes", "", "", "", ""] : [p.decimales ? "decimal" : "integer", p.id, limpio(p.pregunta), limpio(p.ayuda), "yes", "", `. >= ${p.minimo} and . <= ${p.maximo}`, avisoDe(e, p.decimales ? "decimal" : "entero", { mínimo: p.minimo, máximo: p.maximo }), ""]);
+    filas.push(conOpciones(p) ? [`select_one ${p.id}_op`, p.id, limpio(p.pregunta), ayudaDe(e, p), "yes", "", "", "", ""] : [p.decimales ? "decimal" : "integer", p.id, limpio(p.pregunta), ayudaDe(e, p), "yes", "", limitesX(p), avisoDe(e, p.decimales ? "decimal" : "entero", { mínimo: p.minimo, máximo: p.maximo }), ""]);
     for (const x of p.opciones ?? []) choices.push([`${p.id}_op`, x.valor, limpio(x.rotulo)]);
   }
   for (const v of enFormulario(e).filter((x) => x.resume?.grupo === r.id)) {
+    // Con un "no sabe" que cuenta como sin dato, marca a quien puede cumplir o no: el resumen queda en blanco, como en la base
+    const conds = v.resume.que === "suma" ? [{ v: v.resume.de }] : v.resume.si, ns = conds.map((c) => noSabeX(variableDe(d, c.v), S(c.v)));
+    if (ns.some((x) => x.length)) { const n = idDesde(`${v.id} sin`, usados); usados.push(n); faltan.set(v.id, n); const puede = v.resume.que === "suma" ? [] : conds.map((c, k) => o([...ns[k], cumpleX(d, c)])); filas.push(["calculate", n, `${nombreVariable(v)}, sin dato`, "", "", "", "", "", `if(${[...puede, o([...new Set(ns.flat())])].join(" and ")}, 1, 0)`]); }
     if (v.resume.que === "suma") { suma.set(v.id, v.resume.de); continue; }
     const n = idDesde(`${v.id} uno`, usados); usados.push(n); suma.set(v.id, n);
     filas.push(["calculate", n, nombreVariable(v), "", "", "", "", "", `if(${v.resume.si.map((c) => cumpleX(d, c)).join(" and ")}, 1, 0)`]);
   }
-  return { filas: [...filas, ["end_repeat", "", "", "", "", "", "", "", ""]], suma };
+  return { filas: [...filas, ["end_repeat", "", "", "", "", "", "", "", ""]], suma, faltan };
 }
 
 /** Hojas survey, choices y settings, con una columna de texto por idioma si hay varios. start y end guardan la hora en que empieza y termina cada registro. */
@@ -97,13 +101,13 @@ function enUnIdioma(e, version) {
   const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], ...["start", "end"].map((x) => [x, x, "", "", "", "", "", "", ""])], choices = [["list_name", "name", "label"]];
   const abre = (x) => { const c = condicionesDe({}, { si: x.si, ademas: x.ademas }).map((y) => cumpleX(e, y)); return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1"); }, usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);
   usados.push(...e.variables.filter(laQuePide).map((v) => campoDe(e, v)));
-  const repite = enUso(e), sumas = new Map(); usados.push(...repite.flatMap((r) => [r.id, ...r.preguntas.map((p) => p.id)]));
+  const repite = enUso(e), sumas = new Map(), sinSuma = new Map(); usados.push(...repite.flatMap((r) => [r.id, ...r.preguntas.map((p) => p.id)]));
   const reglas = restricciones(e), limite = (v, propia, mensaje) => { const r = reglas.get(v.id) ?? []; return [[propia, ...r.map((x) => x.expresion)].filter(Boolean).join(" and "), [mensaje, ...r.map((x) => x.mensaje)].filter(Boolean).join(" ")]; };
   const aspecto = new Map(); // fila de survey → cómo se muestra
   const filtros = new Map(); // fila de survey → qué opciones de su lista se muestran
   const pregunta = (v) => {
     const rel = abre(v), comun = [v.id, limpio(v.pregunta), ayudaDe(e, v)];
-    if (v.resume) { const { veces } = repite.find((r) => r.id === v.resume.grupo); survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(veces)} != '', sum(${S(sumas.get(v.id))}), '')`]); return; }
+    if (v.resume) { const { veces } = repite.find((r) => r.id === v.resume.grupo); survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", `if(${S(veces)} != ''${sinSuma.has(v.id) ? ` and sum(${S(sinSuma.get(v.id))}) = 0` : ""}, sum(${S(sumas.get(v.id))}), '')`]); return; }
     if (conOpciones(v)) {
       const solas = v.clase === "multiple" ? v.opciones.filter((x) => x.sola) : [];
       survey.push([`select_${v.clase === "multiple" ? "multiple" : "one"} ${v.id}_op`, ...comun, "", rel, ...limite(v, solas.map((x) => `not(selected(., '${x.valor}') and count-selected(.) > 1)`).join(" and "), solas.length ? avisoDe(e, "sola", { respuesta: enLista(solas.map((x) => `"${limpio(x.rotulo)}"`)) }) : ""), ""]);
@@ -111,10 +115,10 @@ function enUnIdioma(e, version) {
       const otra = listaSegun(e, v); if (otra) filtros.set(survey.length - 1, `${v.opciones.some((x) => !x.de) ? `${DEPENDE} = '' or ` : ""}${DEPENDE} = ${S(otra.id)}`);
       for (const x of v.opciones) choices.push([`${v.id}_op`, x.valor, limpio(x.rotulo), ...(otra ? [x.de ?? ""] : [])]);
       const pide = laQuePide(v); if (pide) survey.push(["text", campoDe(e, v), preguntaDe(e, pide), "", "", cumpleX(e, { v: v.id, vals: [pide.valor] }), "", "", ""]);
-    } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, codigosSinDato(v).length ? `((. >= ${v.minimo} and . <= ${v.maximo}) or . = ${v.noSabe})` : `. >= ${v.minimo} and . <= ${v.maximo}`, avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
+    } else if (v.clase === "entero") survey.push([v.decimales ? "decimal" : "integer", ...comun, "", rel, ...limite(v, limitesX(v), avisoDe(e, v.decimales ? "decimal" : "entero", { mínimo: v.minimo, máximo: v.maximo })), ""]);
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", formatoDe(v), ""]);
     else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e, v.cuentan) : `if(${tieneX(e, v.a)} and ${tieneX(e, v.b)}${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
-    for (const r of repite) if (r.veces === v.id) { const x = filasRepetidas(e, r, usados, choices); survey.push(...x.filas); for (const y of x.suma) sumas.set(...y); }
+    for (const r of repite) if (r.veces === v.id) { const x = filasRepetidas(e, r, usados, choices); survey.push(...x.filas); for (const y of x.suma) sumas.set(...y); for (const y of x.faltan) sinSuma.set(...y); }
   };
   const control = filasDeControl(e, usados); survey.push(...control.antes); choices.push(...control.opciones);
   for (const { seccion: s, variables } of bloques(e)) {
@@ -127,7 +131,8 @@ function enUnIdioma(e, version) {
   survey.push(...control.cierre);
   if (repite.length) survey.forEach((f, k) => { f[9] ??= k ? "" : "repeat_count"; });
   if (filtros.size) { const j = survey[0].length; survey.forEach((f, k) => { f[j] = k ? filtros.get(k) ?? "" : "choice_filter"; }); choices.forEach((f, k) => { f[3] ??= k ? "" : DEPENDE; }); }
-  if (e.variables.some((v) => v.opciones && codigosSinDato(v).length)) { const j = choices[0].length, si = new Set(e.variables.filter((v) => v.opciones).flatMap((v) => codigosSinDato(v).map((y) => `${v.id}_op ${y}`))); choices.forEach((f, k) => { f[j] = k ? (si.has(`${f[0]} ${f[1]}`) ? "yes" : "") : "sin_dato"; }); } // Kobo no la usa: queda para leer el formulario de nuevo
+  const conLista = [...e.variables, ...repite.flatMap((r) => r.preguntas)].filter((v) => v.opciones);
+  if (conLista.some((v) => codigosSinDato(v).length)) { const j = choices[0].length, si = new Set(conLista.flatMap((v) => codigosSinDato(v).map((y) => `${v.id}_op ${y}`))); choices.forEach((f, k) => { f[j] = k ? (si.has(`${f[0]} ${f[1]}`) ? "yes" : "") : "sin_dato"; }); } // Kobo no la usa: queda para leer el formulario de nuevo
   if (aspecto.size) { const j = survey[0].length; survey.forEach((f, k) => { f[j] = k ? aspecto.get(k) ?? "" : "appearance"; }); }
   const porPantallas = [...aspecto.values()].includes("field-list"); // en la versión web hace falta decirlo para que cada sección sea una pantalla
   return [
