@@ -18,7 +18,7 @@ const FIJO = "button, a, input, select, textarea, label, summary, [data-fijo]", 
  */
 const PIE = 48; // alto de los controles de acercar
 export const Lienzo = forwardRef(function Lienzo({ rotulo, caja, cajas = [], memoria, margen = 32, tapado = 0, encima, alFondo, alTeclear, clase, ayuda, children }, ref) {
-  const raiz = useRef(null), [guardada, guardar] = useSesion(`${memoria}.camara`, null, true), [ventana, medir] = useState(null), [camara, poner] = useState(guardada), [mueve, mover] = useState(false), vivo = useRef({}), [agarra, agarrar] = useState(false);
+  const raiz = useRef(null), [guardada, guardar] = useSesion(`${memoria}.camara`, null), [ventana, medir] = useState(null), [camara, poner] = useState(guardada), [mueve, mover] = useState(false), vivo = useRef({}), [agarra, agarrar] = useState(false);
   const c = camara ?? { x: 32, y: 32, z: 1 }; vivo.current = { ...vivo.current, camara: c, ventana, caja, tapado, tocada: vivo.current.tocada ?? Boolean(guardada) };
   const cambiar = useCallback((f, lento) => {
     const v = vivo.current; if (!v.ventana) return; v.tocada = true; const n = sujetar(f(v.camara, v.ventana), v.ventana, v.caja); v.camara = n;

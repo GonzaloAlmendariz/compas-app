@@ -38,7 +38,7 @@ import { AjustesControl, Tarjeta, TarjetaControl } from "./tarjeta.jsx";
 const MODOS = [{ id: "armar", nombre: "Armar" }, { id: "condiciones", nombre: "Condiciones" }, { id: "probar", nombre: "Probar" }, { id: "idiomas", nombre: "Idiomas" }, { id: "archivo", nombre: "XLSForm" }], WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 export function Formulario({ e, orden, errores, sel, acciones: a, partes }) {
-  const [modo, ver] = useSesion("formulario.modo", "armar", true), [archivo, leer] = useState(null), [idioma] = useSesion("formulario.verEn", "");
+  const [modo, ver] = useSesion("formulario.modo", "armar"), [archivo, leer] = useState(null), [idioma] = useSesion("formulario.verEn", "");
   // Al dejar una pregunta, o la pantalla, su columna toma el nombre de su texto
   const dejar = useRef(null); dejar.current = a.alDejar;
   useEffect(() => { const id = sel?.tipo === "v" ? sel.id : undefined; dejar.current(id); }, [sel?.id]);
@@ -47,7 +47,7 @@ export function Formulario({ e, orden, errores, sel, acciones: a, partes }) {
   const [cara, verCara] = useSesion("formulario.hojas", "hojas"), hojas = useMemo(() => (errores.length || (modo !== "archivo" && !e.descargas?.length) ? null : hojasDeHoy()), [e, errores.length, modo === "archivo"]), irDesdeCambios = (x) => { ver("armar"); a.elegir(lugarDe(e, x)); };
   const bajarW = () => bajar(`cuestionario-${idDesde(e.nombre)}.docx`, escribirCuestionario(cuestionario(modo === "probar" ? enIdioma(e, idioma) : e), { hoy: hoyIso(), aspecto: e.informe?.aspecto, ejemplo: e.ejemplo }), WORD);
   return <>
-    <Encabezado titulo="Preguntas">{partes}<Segmentado rotulo="Vista del formulario" opciones={MODOS} valor={modo} alElegir={ver} /><TraerPreguntas e={e} alLeer={(x) => { ver("armar"); a.elegir(null); leer(x); }} /><Boton icono={FileText} disabled={Boolean(falta)} title={falta || undefined} onClick={bajarW}><span>Cuestionario<span className="sobra"> en Word</span></span></Boton><Boton tipo="principal" icono={Download} disabled={Boolean(falta)} title={falta || "Archivo que se sube a Kobo"} onClick={bajarX}>Descargar<span className="sobra"> XLSForm</span></Boton></Encabezado>
+    <Encabezado titulo="Preguntas" recorrido={modo === "armar" ? "formulario" : undefined}>{partes}<Segmentado ayuda="modos" rotulo="Vista del formulario" opciones={MODOS} valor={modo} alElegir={ver} /><TraerPreguntas e={e} alLeer={(x) => { ver("armar"); a.elegir(null); leer(x); }} /><Boton icono={FileText} disabled={Boolean(falta)} title={falta || undefined} onClick={bajarW}><span>Cuestionario<span className="sobra"> en Word</span></span></Boton><Boton tipo="principal" icono={Download} disabled={Boolean(falta)} title={falta || "Archivo que se sube a Kobo"} onClick={bajarX}>Descargar<span className="sobra"> XLSForm</span></Boton></Encabezado>
     {modo === "condiciones" ? <MapaLogica e={e} sel={sel} acciones={a} abrirEnArmar={(x) => { a.elegir(x); ver("armar"); }} /> : modo === "probar" ? <Prueba e={e} sel={sel} editar={(x) => { a.elegir(x); ver("armar"); }} /> : modo === "idiomas" ? <Idiomas e={e} /> : modo === "archivo" ? <Archivo e={e} errores={errores} hojas={hojas} cara={cara} verCara={verCara} abrir={irDesdeCambios} /> : <Armar e={e} orden={orden} errores={errores} sel={sel} acciones={a} archivo={archivo} cerrarArchivo={() => leer(null)} hojas={hojas} verCambios={() => { verCara("cambios"); ver("archivo"); }} />}
   </>;
 }
@@ -66,7 +66,7 @@ function Archivo({ e, errores, hojas, cara, verCara, abrir }) {
 
 function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo, hojas, verCambios }) {
   const mias = e.variables.filter((v) => !deOtraBase(e, v)), ajenas = e.variables.filter((v) => v.base), u = usos(e), preguntas = mias.filter((v) => !(v.clase === "codigo" && esAuto(v))), conSitio = preguntas.filter((v) => u.get(v.id).length || v.seccion), fuera = preguntas.filter((v) => !conSitio.includes(v)), { filas, n } = enOrden(e, conSitio), vacio = !filas.some((f) => f.c || f.s || (f.v && f.v.clase !== "codigo" && f.v.id !== e.fecha)); // la fecha viene puesta en todo estudio nuevo
-  const [lote, enLote] = useState(null), [compacta, compactar] = useSesion("formulario.compacta", false, true), [cerradas, cerrar] = useSesion("formulario.cerradas", [], true), [texto, buscar] = useSesion("formulario.buscar", ""), larga = e.variables.length > 16, k = larga ? clave(texto) : "", todas = (e.secciones ?? []).every((x) => cerradas.includes(x.id));
+  const [lote, enLote] = useState(null), [compacta, compactar] = useSesion("formulario.compacta", false), [cerradas, cerrar] = useSesion("formulario.cerradas", []), [texto, buscar] = useSesion("formulario.buscar", ""), larga = e.variables.length > 16, k = larga ? clave(texto) : "", todas = (e.secciones ?? []).every((x) => cerradas.includes(x.id));
   const v = sel?.tipo === "v" && variableDe(e, sel.id), s = sel?.tipo === "s" && e.secciones?.find((x) => x.id === sel.id), c = sel?.tipo === "c" && e.control?.find((x) => x.id === sel.id), panel = useRef(null), lienzo = useRef(null);
   const tabla = (x) => { const y = x?.seccion && e.secciones?.find((z) => z.id === x.seccion); return y && enTabla(e, y) ? y : null; };
   /** Añade lo elegido en la paleta. Sin lugar, después de lo que está abierto. */
@@ -99,7 +99,7 @@ function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo, ho
   const halladas = k ? mias.filter((x) => v === x || clave(`${x.pregunta} ${x.nombre} ${x.id} ${(x.opciones ?? []).map((o) => o.rotulo).join(" ")}`).includes(k)) : [];
   return <div className="armar">
     <Lateral e={e} elegir={(id) => anadir(id)} iniciar={iniciar} indice={indice} arrastre={delIndice} mover={(id, paso) => (id.startsWith("s:") ? a.moverSeccion(id.slice(2), paso) : a.mover(id, paso))} />
-    <section className="planilla" aria-label="Formulario" ref={lienzo} onPointerDown={(x) => { if (x.target.matches(".planilla, .planilla__lista, .planilla__cabeza")) a.elegir(null); }}>
+    <section className="planilla" data-ayuda="planilla" aria-label="Formulario" ref={lienzo} onPointerDown={(x) => { if (x.target.matches(".planilla, .planilla__lista, .planilla__cabeza")) a.elegir(null); }}>
       <div className="planilla__cabeza"><input type="text" className="planilla__nombre" aria-label="Nombre del formulario" placeholder="Nombre del formulario" value={e.nombre} onChange={(x) => cambiarEstudio({ nombre: x.target.value }, "", "estudio:nombre")} />
         <div className="planilla__barra">{!vacio && <span className="apagado">{contar(n.size, "pregunta", "preguntas")}</span>}{larga && <label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en las preguntas" placeholder="Buscar" value={texto} onChange={(x) => buscar(x.target.value)} /></label>}{k && <span className="apagado" role="status">{halladas.length ? contar(halladas.length, "coincide", "coinciden") : "Ninguna coincide"}</span>}
           {larga && !k && !lote && (e.secciones?.length ?? 0) > 1 && <Boton className="boton--compacto" onClick={() => cerrar(todas ? [] : e.secciones.map((x) => x.id))} title={todas ? "Expandir secciones" : "Contraer secciones"}>{todas ? "Expandir" : "Contraer"}</Boton>}
@@ -111,7 +111,7 @@ function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo, ho
         {fuera.length > 0 && <section className="planilla__fuera"><h3>Fuera del formulario</h3><p className="apagado">No las usa ningún indicador ni cruce. Para preguntarlas, ábrelas y marca "Incluir en el formulario".</p><ol className="planilla__lista">{fuera.map((x) => tarjeta(x, true))}</ol></section>}
         {ajenas.length > 0 && <p className="formulario__ajenas"><Link2 size={16} aria-hidden /><span>{(e.bases ?? []).map((b) => `De ${b.nombre}: ${enLista(ajenas.filter((x) => x.base === b.id).map(nombreVariable))}`).join(". ")}. No se preguntan aquí.</span></p>}</>}
     </section>
-    <aside ref={panel} className={cx("detalle", sel && "detalle--abierto")} aria-label={v ? "Ajustes de la pregunta" : s ? "Ajustes de la sección" : c ? "Ajustes del dato" : "Ajustes del formulario"}>
+    <aside ref={panel} data-ayuda="ajustes" className={cx("detalle", sel && "detalle--abierto")} aria-label={v ? "Ajustes de la pregunta" : s ? "Ajustes de la sección" : c ? "Ajustes del dato" : "Ajustes del formulario"}>
       {sel && <button type="button" className="boton boton--icono detalle__cerrar" aria-label="Cerrar los ajustes" title="Cerrar los ajustes" onClick={() => a.elegir(null)}><X size={18} aria-hidden /></button>}
       {v ? <AjustesPregunta key={v.id} e={e} v={v} orden={orden} acciones={a} /> : s ? <AjustesSeccion key={s.id} e={e} s={s} acciones={a} /> : c ? <AjustesControl key={c.id} e={e} c={c} /> : <DelFormulario hojas={hojas} verCambios={verCambios} e={e} orden={orden} errores={errores} elegir={irA} quitar={() => { a.elegir(null); enLote("sueltas"); }} acciones={a} />}
     </aside>

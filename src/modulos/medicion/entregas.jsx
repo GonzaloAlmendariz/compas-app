@@ -5,7 +5,8 @@ import { escribirSav } from "../../datos/sav.js";
 import { comprimir } from "../../datos/comprimir.js";
 import { escribirR, escribirSps, NOMBRE_BASE } from "../../datos/sintaxis.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
-import { enLista, identificacion, preguntasDe, validarEstandar } from "../../dominio/medicion/estandar.js";
+import { cuantasPreguntas } from "../../dominio/medicion/control.js";
+import { enLista, identificacion, validarEstandar } from "../../dominio/medicion/estandar.js";
 import { completos } from "../../dominio/medicion/evaluar.js";
 import { xlsform } from "../../dominio/medicion/xlsform.js";
 import { baseEstadistica } from "../../dominio/medicion/base-estadistica.js";
@@ -27,7 +28,7 @@ export function Entregas({ elemento, ...p }) {
   const parte = elemento === "informes" ? elemento : "archivos", e = p.estudio;
   return (
     <div className={cx("vista", parte === "archivos" && "vista--dos")}>
-      <Encabezado titulo="Entregas" detalle={e.nombre} recorrido={parte === "informes" && completos(e).length ? "informes" : undefined}><Segmentado rotulo="Parte de las entregas" opciones={PARTES} valor={parte} alElegir={(x) => p.ir("entregas", x === "archivos" ? "" : x)} /></Encabezado>
+      <Encabezado titulo="Entregas" recorrido={parte === "informes" && completos(e).length ? "informes" : undefined}><Segmentado rotulo="Parte de las entregas" opciones={PARTES} valor={parte} alElegir={(x) => p.ir("entregas", x === "archivos" ? "" : x)} /></Encabezado>
       {parte === "informes" ? <Informes {...p} /> : <Archivos {...p} />}
     </div>
   );
@@ -51,7 +52,7 @@ function Archivos({ estudio: e, orden, rev, ir }) {
           <li className="lista__fila"><b>Expediente en Excel</b><span>Ficha, base, libro de códigos, decisiones, efecto de cada una y cálculo con fórmulas. Si se cambia un valor en la hoja "base", Excel vuelve a calcular la cifra.</span><Boton tipo="principal" icono={Download} motivo={vacio} onClick={() => { bajar(`expediente-${nombre}-${hoyIso()}.xlsx`, escribirXlsx(expediente(e, orden, { sinCodigos: !conCodigos, semilla: e.semilla }))); cambiarEstudio((x) => ({ entrega: registrarEntrega(x, hoyIso()) })); }}>Descargar expediente</Boton></li>
           {!vacio && <>
             <li className="lista__fila"><b>Base para SPSS</b><span>También se abre en Stata y R. Números con sus etiquetas y el resultado de cada {e.uno} en los indicadores, sin los repetidos apartados.</span><Boton icono={Download} onClick={() => bajar(`base-${nombre}-${hoyIso()}.sav`, escribirSav(baseEstadistica(e, orden, { sinCodigos: !conCodigos }), { titulo: e.nombre }), "application/x-spss-sav")}>Descargar base para SPSS</Boton></li>
-            <li className="lista__fila"><b>Sintaxis para SPSS y R</b><span>La base y dos archivos que calculan cada indicador desde las respuestas y lo comparan con la cifra de Compás.</span><Boton icono={Download} motivo={completos(e).length ? "" : "Falta completar un indicador"} onClick={sintaxis}>Descargar sintaxis</Boton></li>
+            <li className="lista__fila"><b>Sintaxis para SPSS y R</b><span>La base y dos archivos que calculan cada indicador desde las respuestas y lo comparan con la cifra de Compás.</span><Boton icono={Download} motivo={completos(e).length ? "" : e.indicadores.length ? "Falta completar un indicador" : "Falta definir un indicador"} onClick={sintaxis}>Descargar sintaxis</Boton></li>
             <li className="lista__fila"><b>Clave de casos</b><span>El código que corresponde a cada número asignado al azar. Se guarda aparte de la base.</span><Boton icono={Download} onClick={() => bajar(`clave-de-casos-${nombre}.xlsx`, escribirXlsx(claves()))}>Descargar clave de casos</Boton></li>
           </>}
         </ul>
@@ -60,7 +61,7 @@ function Archivos({ estudio: e, orden, rev, ir }) {
       <div className="vista__columna"><Fijados e={e} orden={orden} />
       <Informadas e={e} orden={orden} vacio={vacio} />
       <section className="bloque">
-        <div className="bloque__titulo"><h2>Formulario de Kobo</h2><p>XLSForm con {contar(preguntasDe(e).length, "pregunta", "preguntas")}, listo para importar en Kobo.</p></div>
+        <div className="bloque__titulo"><h2>Formulario de Kobo</h2><p>XLSForm con {contar(cuantasPreguntas(e), "pregunta", "preguntas")}, listo para importar en Kobo.</p></div>
         <div className="botones"><Boton icono={Download} motivo={validarEstandar(e)[0]?.texto} onClick={() => bajar(`formulario-${nombre}.xlsx`, escribirXlsx(xlsform(e, hoyIso().replaceAll("-", ""))))}>Descargar XLSForm</Boton></div>
       </section></div>
     </>

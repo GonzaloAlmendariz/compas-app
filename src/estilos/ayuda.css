@@ -1,7 +1,7 @@
 /* archivo: ayuda.css */
 .recorrido { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; }
 .recorrido::backdrop { background: none; }
-.recorrido__foco { position: fixed; border-radius: var(--r-4); box-shadow: 0 0 0 200vmax rgb(15 23 42 / .5); transition: all var(--m-panel) var(--curva-entra); }
+.recorrido__foco { position: fixed; border-radius: var(--r-4); box-shadow: 0 0 0 200vmax var(--velo); transition: all var(--m-panel) var(--curva-entra); }
 .recorrido__globo { position: fixed; box-sizing: border-box; width: min(380px, calc(100vw - 32px)); padding: var(--e-5); background: var(--superficie); color: var(--tinta); border-radius: var(--r-4); box-shadow: var(--sombra-flotante); transition: all var(--m-panel) var(--curva-entra); }
 .recorrido__cerrar { position: absolute; top: var(--e-2); right: var(--e-2); }
 :is(.recorrido, .explicacion__pie) :is(h2, h3) { margin: 0 var(--e-7) var(--e-2) 0; font-size: var(--t-seccion); font-weight: 600; }

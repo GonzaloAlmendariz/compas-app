@@ -19,7 +19,7 @@ export function Inicio({ estudio: e, orden, rev, errores, ir, elegirIndicador })
   const abrir = (i) => { elegirIndicador(i.id); ir("indicador", p.mediciones.at(-1)?.id); };
   return (
     <div className="vista vista--dos">
-      <Encabezado titulo="Inicio" detalle={e.nombre} />
+      <Encabezado titulo="Inicio" />
       <ol className="camino" aria-label="Pasos del estudio">{camino(e, { orden, rev, errores }).map((x, k) => <li key={x.id} className={`es-${x.estado}`}><button type="button" aria-current={x.estado === "sigue" ? "step" : undefined} onClick={() => ir(...x.ir)}><i>{x.estado === "hecho" ? <Check size={14} aria-label="Hecho" /> : k + 1}</i><b>{x.nombre}</b><small>{x.detalle}</small></button></li>)}</ol>
       {empieza && <Siguientes e={e} ir={ir} />}
       <div className="vista__columna">{(l.length > 0 || !empieza) && <section className="bloque" aria-label="Por atender">

@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Check, Download, FileSpreadsheet, FolderOpen, Plus, Printer, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { useSesion } from "../estado/sesion.js";
 import { avisar, calculo as calcular, cambiar, useEstado } from "../estado/tienda.js";
 import { fichasParaLlenar, fichaDesdeTabla, formularioDeFicha, hojasDeLaFicha } from "../datos/ficha-hojas.js";
 import { comprimir } from "../datos/comprimir.js";
@@ -23,7 +24,7 @@ const seccionDe = (f, id) => f.secciones.find((s) => s.id === id);
 export function Ficha() {
   const { trabajo } = useEstado();
   const ficha = trabajo.borrador ?? trabajo.ficha;
-  const [tipo, ponerTipo] = useState("");
+  const [tipo, ponerTipo] = useSesion("ficha.tipo", "");
   const [sel, elegir] = useState(null); // { seccion, criterio? }
   const errores = useMemo(() => validarFicha(ficha), [ficha]);
   const archivo = useRef(null), nombre = idDesde(ficha.nombre).replace(/_/g, "-");
@@ -230,9 +231,9 @@ function Aplicar({ trabajo, errores, irA }) {
     return { ...impacto(actual, nuevo, ficha, borrador), faltan: trabajo.registros.length ? columnasQueFaltan(borrador, columnas) : [] };
   }, [borrador, errores, trabajo]);
   return (
-    <div className="aplicar" data-ayuda="aplicar">
+    <div className={cx("aplicar", !borrador && "oculto")} data-ayuda={borrador ? "aplicar" : undefined}>
       <div className="aplicar__texto" role="status">
-        {!borrador ? <p>Sin cambios por aplicar</p>
+        {!borrador ? null
           : errores.length ? <><p><b>{contar(errores.length, "error impide", "errores impiden")} aplicar los cambios</b></p><ul>{errores.slice(0, 3).map((e, i) => <li key={i}>{e.seccion ? <button type="button" className="boton boton--enlace" onClick={() => irA(e)}>{e.texto}</button> : e.texto}</li>)}{errores.length > 3 && <li>y {errores.length - 3} más</li>}</ul></>
             : <><p><b>{efecto.cambios.length ? `${contar(efecto.cambios.length, "evaluación cambia", "evaluaciones cambian")} de resultado` : "Ninguna evaluación cambia de resultado"}</b>, de {efecto.total}. {efecto.puntaje ? `${contar(efecto.puntaje, "cambia", "cambian")} de puntaje.` : ""} {efecto.cambios.length > 0 && <button type="button" className="boton boton--enlace" aria-expanded={ver} onClick={() => abrir(!ver)}>{ver ? "Ocultar" : "Ver cuáles"}</button>}</p>
               {efecto.faltan.length > 0 && <p>Los registros cargados no tienen {efecto.faltan.length === 1 ? "la columna" : "las columnas"} {efecto.faltan.slice(0, 4).join(", ")}{efecto.faltan.length > 4 && ` y ${efecto.faltan.length - 4} más`}. Después de aplicar, vuelve a cargar el archivo de Kobo.</p>}

@@ -33,7 +33,7 @@
 
 /* Resultado de un indicador */
 .cuanto { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--e-1) var(--e-2); } .cuanto > b { font-size: var(--t-titulo); font-weight: 600; line-height: 1.1; } .cuanto > span { font-size: var(--t-apoyo); color: var(--tinta-2); } .cuanto .rango { flex: 1 0 100%; margin: 6px 0; }
-.editor .cuanto > b { font-size: 28px; }
+.editor .cuanto > b { font-size: var(--t-dato); }
 .pasos { display: grid; gap: var(--e-2); } .pasos li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px var(--e-3); font-size: var(--t-apoyo); } .pasos i { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--linea-control); } .pasos .pasos--suma i { background: var(--marca); } .pasos b { font-weight: 600; } .pasos small { margin-left: 6px; font-weight: 400; font-size: var(--t-nota); color: var(--tinta-3); }
 
 /* Mapa */
@@ -47,7 +47,7 @@
 .puerto { position: absolute; right: -9px; top: calc(50% - 9px); width: 18px; height: 18px; padding: 0; border: 3px solid var(--superficie); border-radius: 50%; background: var(--marca); box-shadow: 0 0 0 1px var(--marca); cursor: grab; touch-action: none; transition: transform var(--m-pulsar); } .puerto::after { content: ""; position: absolute; left: -16px; top: -16px; width: 44px; height: 44px; } .puerto:hover, .puerto--activo { transform: scale(1.3); }
 .nodo--indicador { cursor: pointer; display: grid; gap: 6px; padding: 10px var(--e-4) var(--e-3) 18px; } .nodo__titulo { min-height: var(--alto-compacto); padding: var(--e-1) 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; line-height: 1.3; text-align: left; cursor: pointer; }
 .toma { position: relative; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px var(--e-2); min-height: 28px; font-size: var(--t-apoyo); } .toma .punta { left: -24px; top: 9px; } .toma > span:not(.punta) { color: var(--tinta-2); } .toma b { font-weight: 600; } .union { font-weight: 600; }
-.nodo__base { position: relative; z-index: 2; padding: var(--e-2); border: 1px dashed var(--marca-3); border-radius: var(--r-1); font-size: var(--t-apoyo); color: var(--marca-fuerte); text-align: center; } .nodo__base button { min-height: var(--alto-compacto); border: 0; background: none; font: inherit; font-weight: 500; color: inherit; cursor: pointer; } .nodo__recibir { position: absolute; inset: 0; z-index: 1; width: 100%; border: 0; border-radius: inherit; background: none; cursor: pointer; } .nodo__recibir:hover { background: rgb(67 71 176 / .08); }
+.nodo__base { position: relative; z-index: 2; padding: var(--e-2); border: 1px dashed var(--marca-3); border-radius: var(--r-1); font-size: var(--t-apoyo); color: var(--marca-fuerte); text-align: center; } .nodo__base button { min-height: var(--alto-compacto); border: 0; background: none; font: inherit; font-weight: 500; color: inherit; cursor: pointer; } .nodo__recibir { position: absolute; inset: 0; z-index: 1; width: 100%; border: 0; border-radius: inherit; background: none; cursor: pointer; } .nodo__recibir:hover { background: var(--marca-velo); }
 .guia { position: sticky; top: var(--e-2); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); margin-bottom: var(--e-2); padding: 6px 14px; border-radius: var(--r-2); background: var(--marca-fuerte); color: var(--sobre-marca); font-size: var(--t-apoyo); }
 
 /* Formulario y prueba de llenado */
@@ -87,8 +87,8 @@
 @media (max-width: 960px) { .constructor { grid-template-columns: minmax(0, 1fr); } .detalle { position: static; max-height: none; } .detalle--abierto { position: fixed; inset: auto var(--e-4) var(--e-4) auto; z-index: 15; width: 344px; max-height: calc(100dvh - 260px); box-shadow: var(--sombra-flotante); } .indicadores button { grid-template-columns: minmax(0, 1fr) auto; } .indicadores strong { grid-area: 1 / 2; } .indicadores small { grid-column: 1 / -1; } .indicadores__barra { grid-column: 1 / -1; } }
 @media (max-width: 760px) {
   .constructor__formulario { grid-template-columns: minmax(0, 1fr); }
-  .detalle--abierto { inset: auto 0 0; width: auto; max-height: 78dvh; border-radius: 18px 18px 0 0; padding-bottom: calc(var(--e-5) + env(safe-area-inset-bottom)); }
-  .velo { position: fixed; inset: 0; z-index: 30; background: rgb(22 25 38 / .4); } .globo--hoja { inset: auto 0 0; width: 100%; max-width: none; max-height: 80dvh; border-radius: 18px 18px 0 0; padding: var(--e-3) var(--e-3) calc(var(--e-6) + env(safe-area-inset-bottom)); }
+  .detalle--abierto { inset: auto 0 0; width: auto; max-height: 78dvh; border-radius: var(--r-4) var(--r-4) 0 0; padding-bottom: calc(var(--e-5) + env(safe-area-inset-bottom)); }
+  .velo { position: fixed; inset: 0; z-index: 30; background: var(--velo); } .globo--hoja { inset: auto 0 0; width: 100%; max-width: none; max-height: 80dvh; border-radius: var(--r-4) var(--r-4) 0 0; padding: var(--e-3) var(--e-3) calc(var(--e-6) + env(safe-area-inset-bottom)); }
   .mapa { grid-template-columns: minmax(0, 7fr) minmax(0, 10fr); column-gap: 34px; padding-left: 14px; } .mapa header h2 { width: 100%; font-size: var(--t-cuerpo); } .nodo__cuerpo { padding: 6px 14px 6px 10px; font-size: var(--t-apoyo); } .nodo__cuerpo > svg { display: none; } .nodo--indicador { padding: var(--e-2) 10px 10px 14px; } .toma .punta { left: -20px; } .nodo__titulo { font-size: var(--t-apoyo); } .cuanto > b { font-size: var(--t-seccion); }
   .toma .ranura { padding-block: 8px; } :is(.editor, .regla, .seccion) .frase { line-height: 2.7; } :is(.editor, .regla, .seccion) .frase .ranura { padding-block: 9px; } .equivalencia__fila { grid-template-columns: minmax(0, 1fr); }
 }

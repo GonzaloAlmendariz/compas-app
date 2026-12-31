@@ -39,11 +39,11 @@ export function ListaDeRespuestas({ e, orden, r, preguntas = r.preguntas }) {
 
 /** En Resultados: todas las preguntas de una medición. */
 export function PorPregunta({ e, orden, ms, partes, ir }) {
-  const [cual, elegir] = useSesion("preguntas.medicion", "", true), [por, separar] = useSesion("preguntas.por", "", true), [filtro, filtrar] = useSesion("preguntas.filtro", null, true), filtros = useMemo(() => filtrosDe(e), [e]);
+  const [cual, elegir] = useSesion("preguntas.medicion", ""), [por, separar] = useSesion("preguntas.por", ""), [filtro, filtrar] = useSesion("preguntas.filtro", null), filtros = useMemo(() => filtrosDe(e), [e]);
   const m = ms.find((x) => x.id === cual)?.id ?? ms.at(-1).id, vigente = filtro && filtros.find((c) => c.id === filtro.id)?.categorias.includes(filtro.nombre) ? filtro : null, cruce = filtros.some((c) => c.id === por) ? por : "";
   const r = useMemo(() => porPregunta(e, orden, m, { filtro: vigente, por: cruce }), [e, orden, m, vigente?.id, vigente?.nombre, cruce]);
   return <div className="vista">
-    <Encabezado titulo="Resultados" detalle={e.nombre}>{partes.length > 1 && <Segmentado rotulo="Resultados" opciones={partes} valor={PREGUNTAS} alElegir={(x) => ir("indicador", x)} />}</Encabezado>
+    <Encabezado titulo="Resultados">{partes.length > 1 && <Segmentado rotulo="Resultados" opciones={partes} valor={PREGUNTAS} alElegir={(x) => ir("indicador", x)} />}</Encabezado>
     {(ms.length > 1 || filtros.length > 0) && <div className="tablero__barra">
       {ms.length > 1 && <label className="filtro"><span>Medición</span><select value={m} onChange={(x) => elegir(x.target.value)}>{ms.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>}
       {filtros.length > 0 && <><label className="filtro"><span>Separar por</span><select value={cruce} onChange={(x) => separar(x.target.value)}><option value="">Nada, solo el total</option>{filtros.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label><Filtro filtros={filtros} valor={vigente} alElegir={filtrar} /></>}

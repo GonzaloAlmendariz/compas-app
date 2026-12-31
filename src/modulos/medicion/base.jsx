@@ -22,14 +22,15 @@ const TONO = { unido: "bien", estandar: "bien", revisar: "medio", sinDato: "inco
 
 export function Base({ estudio: e, orden, elemento, ir }) {
   const abierto = orden.registros.find((r) => r.id === elemento);
-  const [filtro, poner] = useSesion("base.filtros", { texto: "", medicion: "", fuente: "", estado: "" }, true), [porColumna, ordenarPor] = useSesion("base.orden", null, true), [cuantas, ver] = useState(TANDA);
+  const [filtro, poner] = useSesion("base.filtros", { texto: "", medicion: "", fuente: "", estado: "" }), [porColumna, ordenarPor] = useSesion("base.orden", null), [cuantas, ver] = useState(TANDA);
   const texto = clave(useDeferredValue(filtro.texto)), vars = enRegistro(e).filter((v) => v.clase !== "calculada" && (v.clase !== "codigo" || v.enlaza)), columnas = vars.filter((v) => !v.base).concat(vars.filter((v) => v.base));
   const elegidas = orden.registros.filter((r) => (!filtro.medicion || r.medicion === filtro.medicion) && (!filtro.fuente || r.fuente.id === filtro.fuente) && (!filtro.estado || estadoRegistro(r) === filtro.estado)
     && (!texto || clave([r.codigo, ...Object.values(r.crudo), ...vars.map((v) => mostrar(v, r.valores[v.id]))].join(" ")).includes(texto)));
   const filas = porColumna ? ordenarRegistros(elegidas, enRegistro(e), porColumna) : elegidas;
   const cabeza = (campo, texto) => <Orden key={campo} scope="col" campo={campo} orden={porColumna ?? {}} alOrdenar={() => ordenarPor(porColumna?.campo !== campo ? { campo, sentido: 1 } : porColumna.sentido > 0 ? { campo, sentido: -1 } : null)}>{texto}</Orden>;
   const cambiar = (c) => { poner({ ...filtro, ...c }); ver(TANDA); };
-  const lista = (campo, rotulo, todos, ops) => <select aria-label={rotulo} value={filtro[campo]} onChange={(x) => cambiar({ [campo]: x.target.value })}><option value="">{todos}</option>{ops.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>;
+  // Un filtro con una sola posibilidad no separa nada. Se muestra si está puesto, para poder quitarlo
+  const lista = (campo, rotulo, todos, ops) => (ops.length > 1 || filtro[campo]) && <select aria-label={rotulo} value={filtro[campo]} onChange={(x) => cambiar({ [campo]: x.target.value })}><option value="">{todos}</option>{ops.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>;
   // Con un registro abierto, las flechas pasan al anterior o al siguiente sin volver a la tabla
   const tabla = useRef(null), k = abierto ? filas.indexOf(abierto) : -1, pasar = (n) => { const r = filas[k + n]; if (!r) return; if (k + n >= cuantas) ver(cuantas + TANDA); ir("base", r.id); };
   useEffect(() => {
@@ -46,7 +47,7 @@ export function Base({ estudio: e, orden, elemento, ir }) {
         <label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en la base" placeholder="Código o valor" value={filtro.texto} onChange={(x) => cambiar({ texto: x.target.value })} /></label>
         {lista("medicion", "Medición", "Medición", medicionesConDatos(e).map((m) => [m.id, m.nombre]))}
         {lista("fuente", "Fuente", "Fuente", e.fuentes.map((f) => [f.id, f.nombre]))}
-        {lista("estado", "Estado", "Estado", Object.entries(ESTADO_REGISTRO))}
+        {lista("estado", "Estado", "Estado", Object.entries(ESTADO_REGISTRO).filter(([x]) => x === filtro.estado || orden.registros.some((r) => estadoRegistro(r) === x)))}
       </div>
       {!orden.registros.length ? <Vacio titulo="Todavía no hay registros."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio>
         : !filas.length ? <Vacio titulo="Ningún registro cumple los filtros."><Boton onClick={() => cambiar({ texto: "", medicion: "", fuente: "", estado: "" })}>Quitar filtros</Boton></Vacio>
@@ -65,11 +66,14 @@ const fuentesDe = (r) => [...new Set([r, ...Object.values(r.aportes ?? {})].map(
 /** Lo que otra base dice del registro. Se corrige en esa base, no aquí. */
 const DeBase = ({ v, r }) => { const p = r.relacion?.[v.base], t = mostrar(v, r.valores[v.id]), crudo = p && limpio(p.crudo?.[v.id]); return t ? <>{t}</> : <><span className="apagado">{!p ? "Sin encontrar" : p.abiertas?.has(v.id) ? "Por revisar" : "Sin dato"}</span>{crudo && <small>Llegó como "{crudo}"</small>}</>; };
 
+/** Varias respuestas separadas con otro signo son las mismas respuestas. */
+const mismas = (v, a, b) => clave(a) === clave(b) || (v.clase === "multiple" && clave(a.replace(/[;|]/g, ",")).replace(/\s*,\s*/g, ",") === clave(b).replace(/\s*,\s*/g, ","));
+
 function Valor({ v, r, decision, noVa }) {
   const crudo = limpio(origenDe(r, v.id).crudo[v.id]), final = mostrar(v, r.valores[v.id]);
   if (noVa) return <><span className="apagado">No corresponde</span>{crudo && <small>Llegó como "{crudo}"</small>}</>;
   if (!final) return <><span className="apagado">{decision ? "Sin dato" : traeRegistro(r, v.id) ? "Por revisar" : "No lo trae la fuente"}</span>{crudo && <small>Llegó como "{crudo}"</small>}</>;
-  return <>{decision ? <DePersona title={`${decision.autor}: ${decision.motivo}`}>{final}</DePersona> : final}{!(esFecha(v) && FECHA_ISO.test(crudo)) && clave(crudo) !== clave(final) && clave(crudo) !== clave(r.valores[v.id]) && <small>Llegó como "{crudo}"</small>}</>;
+  return <>{decision ? <DePersona title={`${decision.autor}: ${decision.motivo}`}>{final}</DePersona> : final}{!(esFecha(v) && FECHA_ISO.test(crudo)) && !mismas(v, crudo, final) && clave(crudo) !== clave(r.valores[v.id]) && <small>Llegó como "{crudo}"</small>}</>;
 }
 
 /** Un registro completo: lo que llegó, lo que quedó en el estándar, quién lo decidió y el mismo caso en otras fuentes. */
