@@ -28328,12 +28328,20 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
 
   // src/datos/avance-docx.js
   var cifrasDeAvance = (A) => [A.casos ? ["Avance", `${redondear(A.casos.pct, 1).toFixed(1)} %`, `${A.casos.recibidos} de ${A.casos.previstos} ${A.varios}`] : ["Registros recibidos", String(A.registros), A.registros === 1 ? A.uno : A.varios], ["Fuentes", `${A.recibidas} de ${A.fuentes.length}`, "recibidas"], ["Por revisar", String(A.porRevisar), A.porRevisar === 1 ? "registro" : "registros"]];
+  function porCompletar(A) {
+    const decidir = new Map(A.revisar.map((x2) => [x2.variable, x2])), filas2 = (A.faltantes?.slice(1) ?? []).map(([q, ...x2]) => {
+      const n3 = decidir.get(q)?.respuestas ?? 0;
+      decidir.delete(q);
+      return [q, ...x2, n3];
+    });
+    for (const x2 of decidir.values()) filas2.push([x2.variable, x2.registros, "", x2.registros, 0, x2.respuestas]);
+    return filas2.length ? [["Pregunta", "Registros", "Con dato", "Por revisar", "Sin dato", "Respuestas por decidir"], ...filas2] : null;
+  }
   var tablasDeAvance = (A) => ({
     grupos: A.partes.length > 1 ? [["Grupo", "Previstos", "Recibidos", "Por recibir"], ...[...A.partes, { nombre: "Total", previstos: A.casos.previstos, recibidos: A.casos.recibidos }].map((x2) => [x2.nombre, x2.previstos, x2.recibidos, x2.previstos - x2.recibidos])] : null,
     fuentes: [["Fuente", "Estado", "Fecha límite", "Registros", "Por revisar", "Repetidos"], ...A.fuentes.map((f) => [[f.nombre, f.parte, f.responsable].filter(Boolean).join("\n"), `${f.estado}${f.cargada ? `
 ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.cargada ? [f.registros, f.porRevisar, f.repetidos] : ["", "", ""]])],
-    revisar: A.revisar.length ? [["Variable", "Respuestas distintas", "Registros"], ...A.revisar.map((x2) => [x2.variable, x2.respuestas, x2.registros])] : null,
-    faltantes: A.faltantes,
+    faltantes: porCompletar(A),
     codigos: A.conCodigos && A.partes.some((x2) => x2.faltan.length) ? [[A.partes.length > 1 ? "Grupo" : "Padrón", "Códigos"], ...A.partes.filter((x2) => x2.faltan.length).map((x2) => [x2.nombre, x2.faltan.join(", ")])] : null
   });
   function graficoDeAvance(A) {
@@ -28352,8 +28360,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
       ...g ? [h1("Registros recibidos"), grafico(g.g, g.cm, g.texto), chico2(`Porcentaje de ${A.varios} del padrón.`), ...t.grupos ? [tabla2([ANCHO - 5100, 1700, 1700, 1700], t.grupos, { cabeza: 1 })] : []] : [],
       h1("Fuentes"),
       tabla2([3238, 1600, 1500, 1100, 1100, 1100], t.fuentes, { cabeza: 1 }),
-      ...t.revisar ? [h1("Datos por revisar"), tabla2([ANCHO - 4e3, 2200, 1800], t.revisar, { cabeza: 1 })] : [],
-      ...t.faltantes ? [h1("Datos que faltan por pregunta"), p(r(NOTA_COMPLETITUD), { junto: 1 }), tabla2([ANCHO - 5200, 1300, 1300, 1300, 1300], t.faltantes, { cabeza: 1 })] : [],
+      ...t.faltantes ? [h1("Datos por completar"), p(r(NOTA_COMPLETITUD), { junto: 1 }), tabla2([ANCHO - 6300, 1200, 1200, 1200, 1200, 1500], t.faltantes, { cabeza: 1 })] : [],
       h1("Situación y próximos pasos"),
       A.texto ? A.texto.split(/\n+/).map((x2) => p(r(x2))).join("") : pendiente(PENDIENTE_AVANCE),
       h1("Alcance"),
@@ -28927,12 +28934,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("h3", { children: "Fuentes" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Tabla, { filas: t.fuentes })
       ] }),
-      t.revisar && /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("h3", { children: "Datos por revisar" }),
-        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Tabla, { filas: t.revisar })
-      ] }),
       t.faltantes && /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("section", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("h3", { children: "Datos que faltan por pregunta" }),
+        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("h3", { children: "Datos por completar" }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { children: NOTA_COMPLETITUD }),
         /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Tabla, { filas: t.faltantes })
       ] }),
@@ -29121,7 +29124,7 @@ ${f.meta}` : "")])
     return [...grupos.values()];
   }
   var hayResponsables = (e3) => pedidosDe(e3).some((p2) => limpio(p2.responsable) && e3.fuentes.some((f) => f.id === p2.fuente));
-  function porCompletar(e3, orden, ids2) {
+  function porCompletar2(e3, orden, ids2) {
     const l = orden.registros.filter((r2) => ids2.has(r2.fuente.id) && !r2.apartado);
     return preguntasDe(e3).map((v) => {
       const x2 = l.filter((r2) => trae(r2.fuente, v.id)).map((r2) => valorDe(e3, r2, v.id).estado).filter((s) => s !== "no");
@@ -29174,7 +29177,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
       return [quitar2(f.nombre), nombreMedicion(f.medicion), a.registros, a.conDato, a.porRevisar, a.sinDato, a.repetidos].map(String);
     };
     const lista2 = grupos.map((g) => {
-      const ids2 = new Set(g.fuentes.map((f) => f.id)), c = cifras(e3, orden, M, ids2), falta3 = porCompletar(e3, orden, ids2), eq = equivalencias(e3, orden, ids2, quitar2);
+      const ids2 = new Set(g.fuentes.map((f) => f.id)), c = cifras(e3, orden, M, ids2), falta3 = porCompletar2(e3, orden, ids2), eq = equivalencias(e3, orden, ids2, quitar2);
       return { nombre: g.nombre, tablas: [
         { titulo: "Información entregada", anchos: [28, 14, 12, 12, 12, 10, 12], filas: [["Fuente", ...CAB4], ...g.fuentes.map(fila)] },
         ...c.filas.length > 1 ? [c] : [],

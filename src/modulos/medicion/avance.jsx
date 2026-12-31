@@ -25,8 +25,7 @@ function Hoja({ A, hoy }) {
       <section className="impreso__cifras impreso__cifras--solas">{cifrasDeAvance(A).map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota}</span></p>)}</section>
       {g && <section><h3>Registros recibidos</h3><Figura g={g.g} w={642} h={g.px} texto={g.texto} /><p className="nota">Porcentaje de {A.varios} del padrón.</p>{t.grupos && <Tabla filas={t.grupos} />}</section>}
       <section><h3>Fuentes</h3><Tabla filas={t.fuentes} /></section>
-      {t.revisar && <section><h3>Datos por revisar</h3><Tabla filas={t.revisar} /></section>}
-      {t.faltantes && <section><h3>Datos que faltan por pregunta</h3><p>{NOTA_COMPLETITUD}</p><Tabla filas={t.faltantes} /></section>}
+      {t.faltantes && <section><h3>Datos por completar</h3><p>{NOTA_COMPLETITUD}</p><Tabla filas={t.faltantes} /></section>}
       <section><h3>Situación y próximos pasos</h3><Texto t={A.texto} nombre={PENDIENTE_AVANCE} /></section>
       <section><h3>Alcance</h3><Lista de={A.notas} /></section>
       {t.codigos && <section><h3>Anexo. Códigos por recibir</h3><Tabla filas={t.codigos} /></section>}

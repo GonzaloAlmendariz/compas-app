@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
-import { escribirAvance } from "../src/datos/avance-docx.js";
+import { escribirAvance, tablasDeAvance } from "../src/datos/avance-docx.js";
 import { escribirInforme } from "../src/datos/docx.js";
 import { informeDeAvance } from "../src/dominio/medicion/avance.js";
 import { completitud, tablaDeCompletitud, tablaDeFaltantes } from "../src/dominio/medicion/completitud.js";
@@ -25,6 +25,7 @@ test("datos por pregunta: solo cuentan los registros a los que correspondía y l
   assert.deepEqual(sin(min), [4, 3, 1, 2, 0]); // el 03 no debía responder, del 04 no se sabe y la fuente b no la trae
   const t = tablaDeCompletitud(e, o, [BASE, CIERRE]); assert.deepEqual(t.filas.slice(1), [["Agua\n¿Trata el agua?", "80.0\u00a0%\n4 de 5", "No se preguntó"], ["Minutos\n¿Cuántos minutos?", "33.3\u00a0%\n1 de 3 *", "No se preguntó"]]); assert.match(t.nota, /asterisco/);
   assert.deepEqual(tablaDeFaltantes(e, o, "base").slice(1), [["Minutos", 3, "1\n33.3\u00a0%", 2, 0], ["Agua", 5, "4\n80.0\u00a0%", 1, 0]]);
+  assert.deepEqual(tablasDeAvance(informeDeAvance(e, o, "base", "2026-12-31")).faltantes.slice(1).map((f) => [f[0], f.at(-1)]), [["Minutos", 1], ["Agua", 1]]); // el blanco de Minutos y "tal vez"
 });
 test("datos por pregunta: lo que se decidió dejar sin dato ya no está por revisar", () => {
   const e = estudio(), l = ordenar(e).lecturas ?? [], clave = [...(l.values?.() ?? l)].find((x) => x.variable.id === "agua" && !x.decision).clave; e.valores = { ...e.valores, [clave]: { valor: null, autor: "R", fecha: "2026-05-05", motivo: "No se pudo consultar" } };
@@ -32,6 +33,6 @@ test("datos por pregunta: lo que se decidió dejar sin dato ya no está por revi
 });
 test("datos por pregunta: van en el Word y en el avance, y el equipo puede quitar el anexo", () => {
   const e = structuredClone(ESTUDIO_EJEMPLO), o = ordenar(e), doc = (b) => strFromU8(unzipSync(b)["word/document.xml"]), M = informe(e, o, "2026-12-31"); assert.match(doc(escribirInforme(M, "2026-12-31")), /Anexo\. Datos por pregunta/);
-  assert.match(doc(escribirAvance(informeDeAvance(e, o, "cierre", "2026-12-31"), "2026-12-31")), /Datos que faltan por pregunta/);
+  assert.match(doc(escribirAvance(informeDeAvance(e, o, "cierre", "2026-12-31"), "2026-12-31")), /Datos por completar/);
   assert.equal(informe(e, o, "2026-12-31", ["completitud"]).completitud, null);
 });
