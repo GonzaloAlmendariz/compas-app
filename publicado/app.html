@@ -773,6 +773,7 @@ p > .boton--enlace { min-height: 24px; }
 .sin-uso__lista fieldset { display: flex; flex-wrap: wrap; gap: 0 var(--e-4); padding: var(--e-1) var(--e-3); border: 0; border-radius: var(--r-2); background: var(--fondo); } .sin-uso__lista legend { float: left; width: 100%; padding: var(--e-1) 0; font-size: var(--t-nota); color: var(--tinta-3); }
 @media (max-width: 760px) { .sin-uso__lista li { grid-template-columns: auto auto 1fr; } .sin-uso__lista li > div { grid-column: 1 / -1; } }
 .formulario__barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-4); margin-bottom: var(--e-3); } .formulario__barra .buscar { flex: 1 1 220px; }
+.sin-uso__lista fieldset .casilla { min-width: 48px; }
 
 /* Informes: la vista previa mide en unidades de su página, así conserva las proporciones a cualquier ancho */
 .informes textarea { min-height: 76px; }
@@ -29869,7 +29870,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         g.uno,
         " se pregunta ",
         enLista(g.preguntas.map((p2) => `"${p2.pregunta}"`)),
-        ". Entra al formulario cuando un resumen la usa."
+        ". Cada una entra al formulario cuando un indicador la usa."
       ] }, g.id)),
       deControl.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(import_jsx_runtime33.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("label", { className: "casilla", children: [
@@ -30054,10 +30055,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const u = usos(e3);
     return e3.variables.filter((v) => ["opciones", "multiple", "entero", "calculada"].includes(v.clase) && !v.cruce && !u.get(v.id).length);
   }
+  var adentroSinUso = (e3) => repeticionesDe(e3).map((r2) => ({ grupo: r2, preguntas: r2.preguntas.filter((p2) => !usadasEn(r2, resumenesDe(e3, r2.id)).includes(p2) && !bastaUna(p2)) })).filter((x2) => x2.preguntas.length);
   var propuestaDe = (v) => ({ id: v.id, indicador: false, cruce: v.clase === "opciones" && SEPARA.test(clave(nombreVariable(v))), vals: v.opciones ? v.opciones.filter((o3) => SI2.test(clave(o3.rotulo))).map((o3) => o3.valor) : null });
   function faltaEnUso(e3, usan) {
     const x2 = usan.find((y) => y.indicador && y.vals && !y.vals.length);
-    return x2 ? `Falta elegir qué respuestas cuentan en "${nombreVariable(e3.variables.find((v) => v.id === x2.id))}"` : usan.some((y) => y.indicador || y.cruce) ? "" : "Falta marcar una variable";
+    return x2 ? `Falta elegir qué respuestas cuentan en "${nombreVariable(e3.variables.find((v) => v.id === x2.id) ?? repeticionesDe(e3).flatMap((r2) => r2.preguntas).find((p2) => p2.id === x2.id))}"` : usan.some((y) => y.indicador || y.cruce) ? "" : "Falta marcar una variable";
   }
   var minuscula = (t) => t.replace(new RegExp("^\\p{Lu}(?=\\p{Ll})", "u"), (l) => l.toLowerCase());
   function cantidadDe(t) {
@@ -30074,31 +30076,47 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       const i2 = indicadorNuevo({ ...e3, indicadores }), nombre = nombreVariable(v), cuentan2 = x2.vals && o2(v.opciones.filter((y) => x2.vals.includes(y.valor)).map((y) => y.rotulo));
       indicadores.push(x2.vals ? { ...i2, nombre: /\?/.test(nombre) ? `${V2} que responden ${cuentan2} a "${nombre}"` : `${V2} con ${cuentan2} en ${minuscula(nombre)}`, cond: [{ ...condicionNueva(v), vals: x2.vals }] } : { ...i2, tipo: "promedio", nombre: `Promedio de ${cantidadDe(nombre)}`, num: v.id, cond: [] });
     }
+    for (const r2 of repeticionesDe(e3)) for (const p2 of r2.preguntas) {
+      const x2 = de2.get(p2.id);
+      if (!x2?.indicador) continue;
+      const veces = variableDe(e3, r2.veces), G = (limpio(r2.varios) || "elementos").replace(/^./, (y) => y.toUpperCase()), nombre = nombreVariable(p2), junto2 = (cs) => cs.map(({ id: _, ...c }, k) => ({ ...c, id: `r${k + 1}` }));
+      const resumen3 = (titulo2, resume, maximo) => {
+        const v = { id: columnaPara({ ...e3, variables: [...variables, ...repeticionesDe(e3), ...repeticionesDe(e3).flatMap((y) => y.preguntas)], indicadores }, titulo2), clase: "entero", nombre: titulo2, pregunta: "", ayuda: "", minimo: 0, maximo, unidad: "", tramos: [0], ...veces.seccion && { seccion: veces.seccion }, resume: { grupo: r2.id, ...resume } };
+        variables.splice(variables.findLastIndex((y) => y.id === r2.veces || y.resume?.grupo === r2.id) + 1, 0, v);
+        return v.id;
+      };
+      const den = saltosDe(p2).length ? resumen3(`${G} a quienes corresponde ${/\?/.test(nombre) ? `"${nombre}"` : minuscula(nombre)}`, { que: "cumplen", si: junto2(saltosDe(p2)) }, veces.maximo) : r2.veces, cuentan2 = x2.vals && o2(p2.opciones.filter((y) => x2.vals.includes(y.valor)).map((y) => y.rotulo));
+      const titulo = !x2.vals ? `Suma de ${cantidadDe(nombre)}, por ${nombreRepeticion(r2)}` : /\?/.test(nombre) ? `${G} que responden ${cuentan2} a "${nombre}"` : `${G} con ${cuentan2} en ${minuscula(nombre)}`;
+      const num2 = x2.vals ? resumen3(titulo, { que: "cumplen", si: junto2([...saltosDe(p2), { ...condicionNueva(p2), vals: x2.vals }]) }, veces.maximo) : resumen3(titulo, { que: "suma", de: p2.id }, p2.maximo * veces.maximo);
+      indicadores.push({ ...indicadorNuevo({ ...e3, variables, indicadores }), tipo: "razon", ...x2.vals && { pct: true }, nombre: x2.vals ? titulo : `Promedio de ${cantidadDe(nombre)}, por ${nombreRepeticion(r2)}`, cond: [], num: num2, den });
+    }
     return { variables, indicadores: indicadores.length ? indicadores : e3.indicadores };
   }
 
   // src/modulos/medicion/constructor/usar.jsx
   var import_jsx_runtime35 = __toESM(require_jsx_runtime(), 1);
   function VariablesSinUso({ e: e3 }) {
-    const [abierto, abrir2] = (0, import_react34.useState)(false), n3 = sinUso(e3).length;
-    if (n3 < 3 && !abierto) return null;
+    const [abierto, abrir2] = (0, import_react34.useState)(false), adentro = adentroSinUso(e3), n3 = sinUso(e3).length + adentro.reduce((s, x2) => s + x2.preguntas.length, 0);
+    if (n3 < 3 && !adentro.length && !abierto) return null;
     return /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("div", { className: "sin-uso", children: [
       /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("p", { children: [
         contar2(n3, "variable", "variables"),
-        " sin uso. No entran al formulario."
+        " sin uso. ",
+        n3 === 1 ? "No entra" : "No entran",
+        " al formulario."
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(Boton, { icono: ListChecks, onClick: () => abrir2(true), children: "Elegir indicadores y cruces" }),
       abierto && /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(Elegir, { e: e3, cerrar: () => abrir2(false) })
     ] });
   }
   function Elegir({ e: e3, cerrar }) {
-    const libres = sinUso(e3), [usan, poner4] = (0, import_react34.useState)(() => libres.map(propuestaDe)), de2 = (id) => usan.find((x2) => x2.id === id), cambiar3 = (id, c2) => poner4(usan.map((x2) => x2.id === id ? { ...x2, ...c2 } : x2));
+    const libres = sinUso(e3), adentro = adentroSinUso(e3), [usan, poner4] = (0, import_react34.useState)(() => [...libres.map(propuestaDe), ...adentro.flatMap((x2) => x2.preguntas.map((p2) => ({ ...propuestaDe(p2), cruce: false })))]), de2 = (id) => usan.find((x2) => x2.id === id), cambiar3 = (id, c2) => poner4(usan.map((x2) => x2.id === id ? { ...x2, ...c2 } : x2));
     const i2 = usan.filter((x2) => x2.indicador).length, c = usan.filter((x2) => x2.cruce).length, que = [i2 && contar2(i2, "indicador", "indicadores"), c && contar2(c, "cruce", "cruces")].filter(Boolean).join(" y ");
     const guardar2 = () => {
       cambiarEstudio((x2) => conUso(x2, usan), `${i2 + c === 1 ? "Se añadió" : "Se añadieron"} ${que}`);
       cerrar();
     };
-    const fila = (v) => {
+    const fila = (v, uno2 = "") => {
       const x2 = de2(v.id), nombre = nombreVariable(v);
       return /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("li", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("div", { children: [
@@ -30109,7 +30127,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("input", { type: "checkbox", checked: x2.indicador, "aria-label": `Indicador con ${nombre}`, onChange: (y) => cambiar3(v.id, { indicador: y.target.checked, cruce: false }) }),
           /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { children: "Indicador" })
         ] }),
-        v.clase === "opciones" ? /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("label", { className: "casilla", children: [
+        v.clase === "opciones" && !uno2 ? /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("label", { className: "casilla", children: [
           /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("input", { type: "checkbox", checked: x2.cruce, "aria-label": `Cruce por ${nombre}`, onChange: (y) => cambiar3(v.id, { cruce: y.target.checked, indicador: false }) }),
           /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { children: "Cruce" })
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", {}),
@@ -30119,7 +30137,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
             /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("input", { type: "checkbox", checked: x2.vals.includes(o3.valor), onChange: (y) => cambiar3(v.id, { vals: v.opciones.map((z) => z.valor).filter((z) => z === o3.valor ? y.target.checked : x2.vals.includes(z)) }) }),
             /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("span", { children: o3.rotulo || "Sin texto" })
           ] }, o3.valor))
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("p", { children: "Se calcula el promedio." }))
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("p", { children: [
+          "Se calcula el promedio",
+          uno2 && ` por ${uno2}`,
+          "."
+        ] }))
       ] }, v.id);
     };
     return /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(Dialogo, { titulo: "Indicadores y cruces", alCerrar: cerrar, acciones: /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)(import_jsx_runtime35.Fragment, { children: [
@@ -30127,7 +30149,13 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(Boton, { tipo: "principal", motivo: faltaEnUso(e3, usan), onClick: guardar2, children: que ? `Añadir ${que}` : "Añadir" })
     ] }), children: [
       /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("p", { children: "Un cruce separa los resultados, por ejemplo por región. Cada indicador se puede ajustar después en el mapa." }),
-      /* @__PURE__ */ (0, import_jsx_runtime35.jsx)("ul", { className: "sin-uso__lista", tabIndex: 0, "aria-label": "Variables sin uso", children: bloques(e3, libres).map((b) => b.seccion ? [/* @__PURE__ */ (0, import_jsx_runtime35.jsx)("li", { className: "sin-uso__seccion", children: nombreSeccion(b.seccion) }, b.seccion.id), ...b.variables.map(fila)] : b.variables.map(fila)) })
+      /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("ul", { className: "sin-uso__lista", tabIndex: 0, "aria-label": "Variables sin uso", children: [
+        bloques(e3, libres).map((b) => b.seccion ? [/* @__PURE__ */ (0, import_jsx_runtime35.jsx)("li", { className: "sin-uso__seccion", children: nombreSeccion(b.seccion) }, b.seccion.id), ...b.variables.map((v) => fila(v))] : b.variables.map((v) => fila(v))),
+        adentro.map(({ grupo, preguntas }) => [/* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("li", { className: "sin-uso__seccion", children: [
+          "Por cada ",
+          nombreRepeticion(grupo)
+        ] }, grupo.id), ...preguntas.map((p2) => fila(p2, nombreRepeticion(grupo)))])
+      ] })
     ] });
   }
 
