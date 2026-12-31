@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { armarFuente, medicionDelTexto, nombreDeArchivo, nombreDeEstudio } from "../../datos/fuentes.js";
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
+import { POR_MEDICION, conColumnasPorMedicionSinEstandar } from "../../datos/por-medicion.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { CLASE_COLUMNA, faltaEnColumnas, indicadoresDesde, proponerColumnas, variablesDesde } from "../../dominio/medicion/desde-hoja.js";
 import { MEDICIONES, medicionesPara } from "../../dominio/medicion/estandar.js";
@@ -17,9 +18,9 @@ function conHoja(p, iHoja, fila, corte = null) {
   return { ...p, iHoja, fila, corte, hoja, cols: proponerColumnas(hoja) };
 }
 async function leerPrevia(e, f) {
-  const hojas = conHojasUnidas(e, hojasConDatos(leerArchivo(f.name, new Uint8Array(await f.arrayBuffer()))));
+  const hojas = conColumnasPorMedicionSinEstandar(conHojasUnidas(e, hojasConDatos(leerArchivo(f.name, new Uint8Array(await f.arrayBuffer())))));
   if (!hojas.length) throw new Error("El archivo no tiene registros");
-  const i = hojaDelEstandar({ ...e, variables: [] }, hojas), fila = filaDeEncabezado(e, hojas[i].filas), p = conHoja({ archivo: f.name, hojas, medicion: medicionDelTexto(f.name, ...hojas[i].filas.slice(0, fila).flat()) || "base", uno: "", varios: "" }, i, fila), corte = corteDeMedicion(p.hoja.partes, MEDICIONES);
+  const i = hojas[0]?.nombre.endsWith(POR_MEDICION) ? 0 : hojaDelEstandar({ ...e, variables: [] }, hojas), fila = filaDeEncabezado(e, hojas[i].filas), p = conHoja({ archivo: f.name, hojas, medicion: medicionDelTexto(f.name, ...hojas[i].filas.slice(0, fila).flat()) || "base", uno: "", varios: "" }, i, fila), corte = corteDeMedicion(p.hoja.partes, MEDICIONES);
   return corte ? conHoja(p, i, p.fila, corte) : p;
 }
 

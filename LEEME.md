@@ -171,6 +171,10 @@ Filas que no son registros: cuando los códigos tienen una forma común, como "H
 
 Filas ocultas en Excel o LibreOffice, por un filtro o a mano: se cargan con las demás y la vista previa ofrece omitirlas. Si la hoja se armó uniendo varias, solo se avisa.
 
+Una columna por medición (`datos/por-medicion.js`): si una pregunta está dos veces, como "Tratamiento, línea base" y "Tratamiento, cierre", "LB" y "LF", "pre" y "post", con años o con la medición en la fila de arriba, se ofrece la hoja con una fila por caso y medición. Un caso sin ninguna respuesta en una medición no se cuenta en ella. Con años, la medición la elige la persona. También al crear un estudio desde una hoja.
+
+Varias mediciones en un archivo: se propone primero la que falta cargar. Si un código se repite una vez en cada "Año" o "Ronda", la vista previa lo dice y se carga una parte a la vez.
+
 Hojas con una fila por respuesta: si el código se repite, una columna trae la pregunta y otra la respuesta, se ofrece la hoja con una fila por registro. Se reconoce porque la columna de preguntas nombra variables del estándar. Un código escrito solo en la primera fila de su grupo vale para las siguientes. Dos respuestas distintas a la misma pregunta se conservan juntas y pasan a Revisión. Una columna que cambia dentro del registro, como la hora, no se ofrece. Si hay una columna con la medición, cada medición es un registro aparte.
 
 Fallas al dibujar (`modulos/resguardo.jsx`): si una pantalla falla, las demás siguen y se ofrece guardar una copia, deshacer el último cambio o ir a Inicio. Si falla toda la app, el estudio queda en la lista y se abre el de ejemplo. Nada se borra.

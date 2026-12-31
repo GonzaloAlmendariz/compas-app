@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
+import { unzipSync } from "fflate";
 globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
 import { hojasDeTabulados } from "../src/datos/tabulados-xlsx.js";
 import { escribirXlsx, leerXlsx } from "../src/datos/xlsx.js";
@@ -82,4 +83,9 @@ test("tabulados de una ficha: sin \"No aplica\" en la base, por región y tipo",
   assert.deepEqual(q("v").filas.map((y) => y.casos[0]), [3, 2]); assert.deepEqual([q("n").base[0], q("n").noCorresponde, q("n").filas[0].valores[0]], [2, 2, 3]); assert.equal(q("puntaje").sinDato, 1); assert.equal(tabularFicha([], F), null);
   assert.doesNotMatch(JSON.stringify(hojasDeTabulados([T], { deFicha: true, estudio: "x", varios: "evaluaciones" })), /Persona|P-\d/);
   const a = await abrirApp({ hash: "#informes" }); await a.pulsar("Tabulados"); assert.match(a.texto(".informes__previa"), /Puntaje, de 0 a 100/); await a.pulsar("Descargar tabulados"); assert.match(a.descargas.at(-1).nombre, /^tabulados-evaluacion-/); assert.deepEqual(a.errores, []); a.w.close();
+});
+test("hojas para imprimir: la primera fila se repite en cada página, y solo en las horizontales", () => {
+  const f = [[{ v: "a" }], [{ v: "1" }]], libro = (hojas) => new TextDecoder().decode(unzipSync(escribirXlsx(hojas))["xl/workbook.xml"]);
+  const t = libro([{ nombre: "survey", filas: f }, { nombre: "D'Onofrio & hijos", horizontal: true, filas: f }]);
+  assert.equal(t.match(/<definedName /g).length, 1); assert.ok(t.includes(`localSheetId="1">'D''Onofrio &amp; hijos'!$1:$1</definedName>`)); assert.doesNotMatch(libro([{ nombre: "survey", filas: f }]), /definedNames/);
 });

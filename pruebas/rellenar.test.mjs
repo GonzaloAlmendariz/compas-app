@@ -19,6 +19,8 @@ test("no se repite una respuesta, una región que falta de vez en cuando ni una 
   assert.equal(n(["Ribera", "H-001", "Hierve", "Con tapa"], ["Ribera", "H-002", "", "Sin tapa"], ["", "H-003", "", "Sin tapa"], ["Cumbre", "H-004", "Clora", "x"]), 0);
   assert.equal(n(["Ribera", "H-001", "Hierve", "x"], ["Ribera", "H-002", "", "y"], ["Cumbre", "H-003", "Clora", "z"], ["Cumbre", "H-004", "", "w"]), 0);
   assert.equal(n(["", "H-001", "Hierve", "x"], ["Ribera", "H-002", "", "y"], ["Cumbre", "H-003", "Clora", "z"], ["", "H-004", "", "w"]), 0); assert.equal(n(), 0);
+  const de = (extra) => porRellenar(E, { filas: [[...T[0], extra], ["Ribera", "H-001", "Hierve", "x", "a1"], ["", "H-002", "", "y", "a2"], ["Cumbre", "H-003", "Clora", "z", "a3"], ["", "H-004", "", "w", "a4"]] }, 0).length;
+  assert.equal(de("Nota"), 1); assert.equal(de("_uuid"), 0); // en un envío de Kobo, un blanco es una pregunta sin responder
 });
 test("en Fuentes se ve la casilla y se puede quitar", async () => {
   const a = await abrirApp({ hash: "#fuentes" }), entrada = a.document?.querySelector('input[type="file"]') ?? a.w.document.querySelector('input[type="file"]');
