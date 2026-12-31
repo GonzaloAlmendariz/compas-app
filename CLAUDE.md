@@ -4,7 +4,7 @@ Escrito el 30 dic 2026. Reemplaza a `PROMPT.md` y a `PROPUESTA.md`, que quedan c
 
 ## Qué es Compás
 
-Una app para construir indicadores, líneas base y evaluaciones con información que llega desordenada.
+Una app para definir una medición, estandarizarla mediante la construcción de formularios y calcular sus resultados. Sirve para indicadores, líneas base y evaluaciones, también con información que llega desordenada.
 
 1. Se define el indicador y las variables que necesita.
 2. De esa definición sale el formulario de Kobo. El formulario hace que todos registren lo mismo y de la misma forma.
@@ -19,32 +19,41 @@ El punto de partida fue la evaluación de productores con una ficha. Gonzalo pid
 
 | Ruta | Contenido |
 | --- | --- |
-| `propuesta/index.html` | Propuesta de app completa, en un solo archivo. Es la referencia principal: preguntas P1 a P10, casos, recorrido, pantallas, fluidez, identidad, horizontes y decisiones D1 a D10 |
+| `propuesta/index.html` | Propuesta definitiva de app, con dos archivos aparte para la sección Núcleo. Es la referencia principal: preguntas P1 a P10, casos, recorrido, pantallas, fluidez, identidad, horizontes y decisiones D1 a D11 |
+| `propuesta/nucleo.css`, `propuesta/nucleo.js` | Pieza de la sección Núcleo: un indicador desde la ficha hasta la entrega, con XLSForm y Excel descargables. Su cálculo no conoce la página y se prueba en `pruebas/nucleo-propuesta.test.mjs` |
 | `propuesta/letra.py`, `propuesta/paletas.py` | Generadores de la letra del nombre y de las paletas |
 | `src/`, `pruebas/`, `scripts/`, `publicado/`, `ejemplo/` | Prototipo que funciona. Todavía se llama "Cotejo" y solo evalúa con una ficha |
 | `LEEME.md` | Reglas del cálculo, decisiones técnicas, lo que falta probar y los límites del prototipo |
 | `PROYECTO-CLAUDE.md` | Instrucciones y primer mensaje para el proyecto de Claude |
 | `letra-pluma/` | Letra manuscrita reservada para otra app. No se usa en Compás |
 
-La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/artifact/3DvgEjKFMYWhULb3MLEb7J. Se actualiza desde `propuesta/index.html`, si el entorno tiene acceso a sus artefactos. Antes de hacerlo se lee la versión en línea, porque ahí puede haber comentarios suyos.
+La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/artifact/3DvgEjKFMYWhULb3MLEb7J. Se actualiza desde `propuesta/index.html`, `nucleo.css` y `nucleo.js`, si el entorno tiene acceso a sus artefactos. Antes de hacerlo se lee la versión en línea, porque ahí puede haber comentarios suyos.
 
 ## Decidido por Gonzalo
 
 - El nombre es "Compás".
-- El propósito es el de P1: Compás parte del indicador y el formulario de Kobo ordena la información (D1). Evaluar con ficha es un caso, no el propósito.
+- El propósito es el de P1: no solo medir, también definir la medición y estandarizarla mediante la construcción de formularios. Compás parte del indicador y el formulario de Kobo ordena la información (D1). Evaluar con ficha es un caso, no el propósito.
 - La letra del nombre se construye con circunferencias exactas, en grosor "Media", con la "á" en el color de marca.
 - El logo es la "á" con tilde.
 - La paleta es "Índigo y gris azulado", con marca `#4347B0`.
 - La identidad debe verse moderna. Descartó la letra manuscrita y las figuras que parecen un polígono encima de otro.
+- La investigación de mercado se integra a la propuesta definitiva (30 dic 2026). De ahí sale la línea base como caso principal (D8). Informe: https://claude.ai/artifact/SDzEpHy6jGmgJTupJg7dZ3
+- Compás no copia a Opti' ni a otra herramienta. Debe aportar algo innovador y útil para la investigación y la evaluación de impacto. Lo que existe sirve de referencia para no repetirlo.
+- Aprobó la propuesta y pidió empezar a implementarla (30 dic 2026). Las decisiones todavía abiertas se trabajan con su recomendación.
+- El propósito común: definir una medición y obtener resultados que se puedan repetir, comparar y verificar. Una función entra si ayuda a definir, estandarizar, calcular o verificar una medición.
+- Los tres casos: línea base y cierre, evaluación de impacto y evaluación con ficha. El indicador compuesto, el seguimiento de actividades, el padrón y la revisión de documentos pasan a ser partes.
+- Las funciones por versión y lo que queda fuera, en la sección Horizontes. Fuera: recolección propia, tamaño de muestra, efecto causal, codificación de entrevistas, informe con inteligencia artificial y control diario de campo.
+- El aporte propio (D11) son tres funciones: el efecto de cada decisión en la cifra, la definición fijada antes de los datos y la comparación comprobada entre mediciones y grupos. Compás no estima el efecto causal. Que sean nuevas y útiles sigue siendo una hipótesis por contrastar.
 
 ## Propuesto y sin confirmar
 
 No presentes nada de esta lista como aprobado.
 
-- Los seis casos: línea base, indicador compuesto, evaluación con ficha, seguimiento de actividades, padrón y revisión de documentos. Solo el tercero sale de una necesidad documentada.
+- El primer usuario: quien hace la consultoría o dirige el seguimiento y debe entregar una línea base en uno a tres meses (P3).
+- Dos aportes más, sugeridos por la investigación: la reconstrucción de la línea base y el expediente verificable.
+- El precio (P9), sin evidencia todavía.
 - El recorrido: Estándar, Fuentes, Revisión, Base, Resultados y Entregas, con Inicio y Panorama (D4).
 - El archivo por estudio, sin servidor (D2).
-- La línea base como segundo caso (D8).
 - Los contenedores y las piezas de la sección Identidad. Los pidió, pero no ha dicho si le convencen.
 - El trazo más grueso del icono por debajo de 24 px (D3).
 
@@ -86,7 +95,16 @@ Se buscaron el 30 dic 2026 en sus páginas oficiales, sin usarlas. El detalle y 
 - ActivityInfo y TolaData guardan datos y siguen indicadores en línea.
 - OpenRefine limpia hojas desordenadas en el equipo.
 
-En esa búsqueda no apareció una que vaya del indicador a la cifra y que además ordene la información existente. Compás ocupa ese tramo y puede entregar su base a cualquiera de ellas.
+Después se añadieron seis:
+
+- Opti' (myoptibot.com) también parte del indicador. Arma el cuestionario desde los indicadores, lo envía a Kobo y guarda correcciones reversibles.
+- Kpi9 (kpi9.com) sigue indicadores, tiene contacto en Perú y un generador guiado de XLSForm.
+- ImpactMEL liga campos a indicadores y se conecta con Kobo.
+- iefieldkit (Stata, Banco Mundial) revisa formularios, resuelve duplicados y armoniza y une bases para evaluaciones de impacto.
+- DataSure (IPA), gratuito y local, controla la calidad de una encuesta mientras se recoge.
+- Rmonize (R) armoniza datos de estudios ya hechos.
+
+Hay herramientas que parten del indicador y otras que unen bases. En lo revisado no consta una que haga las dos cosas y mida cuánto cambia un resultado con cada decisión de orden. No afirmes que es la primera ni que ninguna va del indicador a la cifra.
 
 ## Desarrollo
 
@@ -95,7 +113,7 @@ Requiere Node 22 o posterior.
 ```bash
 npm ci
 npm run construir   # genera publicado/app.html
-npm run probar      # deben pasar 48 pruebas
+npm run probar      # deben pasar 58 pruebas
 ```
 
 - El cálculo está en `src/dominio/` y no conoce la interfaz. Todo cambio ahí lleva una prueba con una cuenta hecha a mano.
@@ -109,9 +127,9 @@ npm run probar      # deben pasar 48 pruebas
 2. Corre las pruebas.
 3. Pregunta a Gonzalo si hay un estudio real, aunque sea pequeño, para usarlo como caso de prueba.
 4. Mientras responde, avanza con el primer horizonte, que no depende de esa respuesta: el nombre y la identidad en el prototipo, el tamaño de los controles en teléfono y las comprobaciones automáticas en cada cambio.
-5. Antes de construir el editor del estándar, resuelve el caso real con Kobo y OpenRefine (D10). Lo que resulte lento o quede sin constancia es lo que Compás debe construir.
+5. Antes de construir el editor del estándar, resuelve el caso real con Kobo y OpenRefine, con las demás herramientas como referencia (D10). Lo que resulte lento o quede sin constancia es lo que Compás debe construir.
 
-Para el editor, el orden recomendado es: ficha del indicador, variables que necesita, formulario XLSForm que resulta y cálculo sobre los registros. Una primera versión con un solo indicador, de punta a punta, vale más que el editor completo sin cálculo.
+Para el editor, el orden recomendado es: ficha del indicador, variables que necesita, formulario XLSForm que resulta y cálculo sobre los registros. La sección Núcleo de la propuesta muestra ese orden. Una primera versión con un solo indicador, dos fuentes de formato distinto y entrega de ficha, base y libro de códigos vale más que el editor completo sin cálculo.
 
 ## Forma de trabajo con Gonzalo
 

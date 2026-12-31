@@ -45,7 +45,7 @@ Idioma
 ## Primer mensaje
 
 ```text
-Lee CLAUDE.md, LEEME.md y propuesta/index.html. Corre las pruebas y dime si pasan las 48.
+Lee CLAUDE.md, LEEME.md y propuesta/index.html. Corre las pruebas y dime si pasan las 58.
 
 Después propón los hilos para el primer horizonte, sin abrirlos todavía. Creo que son tres. El primero lleva el nombre y la identidad de Compás al prototipo, que todavía se llama Cotejo. El segundo amplía a 44 px los controles que se usan con el dedo. El tercero hace que las pruebas corran en cada cambio. Dime en qué orden conviene hacerlos para que no se crucen.
 
