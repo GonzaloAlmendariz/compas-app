@@ -8,6 +8,7 @@ import { armarFuente, columnaDePesos, faltaParaCargar, medicionDelTexto, yaCarga
 import { columnasDeTabla } from "../../datos/integrantes.js";
 import { enUso, nombreRepeticion } from "../../dominio/medicion/repeticiones.js";
 import { filaDeEncabezado, tablaDesde } from "../../datos/hojas.js";
+import { medicionDeHoja } from "../../datos/momentos.js";
 import { actualizarFuente } from "../../dominio/medicion/actualizar.js";
 import { OBTENCION, identificacion, MEDICIONES, medicionesPara, nombreMedicion, nombreVariable, paraCargar, preguntasDe, preguntasDelIndicador, trae } from "../../dominio/medicion/estandar.js";
 import { estadoPedidos, fueraDeParte, parteEnTexto } from "../../dominio/medicion/pedidos.js";
@@ -138,7 +139,7 @@ export function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedido
   useEffect(() => { caja.current.focus({ preventScroll: true }); caja.current.scrollIntoView?.({ block: "start" }); }, [previa.archivo, previa.reemplaza]);
   const sinAceptar = sinConsentimiento(e, lista.hoja.filas).size, hoja = previa.hojas[previa.iHoja], libres = pedidos.filter((x) => x.estado !== "recibida"), deOtra = !hoja.filas[previa.fila]?.some((x) => limpio(x));
   const fija = reemplazo?.f.medicion ?? previa.medicion, fijada = fija && fijadaEn(e, fija) ? `Los datos de ${nombreMedicion(fija).toLowerCase()} están fijados` : "";
-  const ajustar = (h, f, t) => poner(conTabla(e, previa, h, f, t, h === previa.iHoja && f === previa.fila ? previa.corte : null)), falta = fijada || (reemplazo ? lista.falta || faltaParaCargar({ ...e, fuentes: [] }, lista.puestas, reemplazo.f.nombre, reemplazo.f.medicion, previa.fijos) : lista.falta || faltaParaCargar(e, lista.puestas, previa.nombre, previa.medicion, previa.fijos));
+  const ajustar = (h, f, t, m) => poner(conTabla(e, m ? { ...previa, medicion: m } : previa, h, f, t, h === previa.iHoja && f === previa.fila ? previa.corte : null)), falta = fijada || (reemplazo ? lista.falta || faltaParaCargar({ ...e, fuentes: [] }, lista.puestas, reemplazo.f.nombre, reemplazo.f.medicion, previa.fijos) : lista.falta || faltaParaCargar(e, lista.puestas, previa.nombre, previa.medicion, previa.fijos));
   const pesos = useMemo(() => (externo ? "" : columnaDePesos(lista.hoja)), [lista.hoja]);
   const emparejadas = new Set(Object.values(previa.columnas)), partes = previa.hoja.partes.filter((p) => p.columna === previa.corte?.columna || !emparejadas.has(lista.hoja.filas[0].indexOf(p.columna)));
   const enFormulario = new Set(preguntasDe(e).map((v) => v.id)), quedan = previa.corte ? (previa.hoja.partes.find((p) => p.columna === previa.corte.columna)?.valores ?? []).filter((v) => v !== previa.corte.valor && !previa.hechas?.includes(v)) : [];
@@ -155,7 +156,7 @@ export function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedido
         <Campo rotulo="Preguntas de los indicadores"><select value={previa.pregunta} onChange={(x) => poner({ ...previa, pregunta: x.target.value })}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
       </div>}
       <div className="rejilla rejilla--justa rejilla--ancha">
-        {previa.hojas.length > 1 && <Campo rotulo="Hoja"><select value={previa.iHoja} onChange={(x) => { const i = Number(x.target.value); ajustar(i, filaDeEncabezado(e, previa.hojas[i].filas), previa.sinTotales); }}>{previa.hojas.map((h, i) => <option key={h.nombre} value={i}>{h.nombre}, {contar(h.filas.length, "fila", "filas")}</option>)}</select></Campo>}
+        {previa.hojas.length > 1 && <Campo rotulo="Hoja"><select value={previa.iHoja} onChange={(x) => { const i = Number(x.target.value); ajustar(i, filaDeEncabezado(e, previa.hojas[i].filas), previa.sinTotales, reemplazo || previa.pedido ? "" : medicionDeHoja(previa.hojas[i])); }}>{previa.hojas.map((h, i) => <option key={h.nombre} value={i}>{h.nombre}, {contar(h.filas.length, "fila", "filas")}</option>)}</select></Campo>}
         <Campo rotulo="Fila con los encabezados" error={deOtra ? "Esa fila está vacía" : ""}><select value={previa.fila} onChange={(x) => ajustar(previa.iHoja, Number(x.target.value), previa.sinTotales)}>{hoja.filas.slice(0, Math.max(20, previa.fila + 1)).map((f, i) => <option key={i} value={i}>{nombreFila(f, i)}</option>)}</select></Campo>
         {partes.length > 0 && <Campo rotulo="Filas que se cargan"><select value={previa.corte ? JSON.stringify([previa.corte.columna, previa.corte.valor]) : ""} onChange={(x) => { const [columna, valor] = x.target.value ? JSON.parse(x.target.value) : []; poner(conParte(e, previa, columna ? { columna, valor } : null)); }}><option value="">Todas</option>{partes.map((p) => <optgroup key={p.columna} label={p.columna}>{p.valores.map((v) => <option key={v} value={JSON.stringify([p.columna, v])}>{p.columna}: {v}</option>)}</optgroup>)}</select></Campo>}
       </div>

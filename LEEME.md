@@ -160,6 +160,8 @@ Filas ocultas en Excel o LibreOffice, por un filtro o a mano: se cargan con las 
 
 Una columna por medición (`datos/por-medicion.js`): si una pregunta está dos veces, como "Tratamiento, línea base" y "Tratamiento, cierre", "LB" y "LF", "pre" y "post", con años o con la medición en la fila de arriba, se ofrece la hoja con una fila por caso y medición. Un caso sin ninguna respuesta en una medición no se cuenta en ella. Con años, la medición la elige la persona. También al crear un estudio desde una hoja.
 
+Una hoja por medición: "LB" y "LF", "Línea base 2024" y "Cierre 2026", o dos hojas cualesquiera con casi los mismos códigos, se cargan una a la vez y no se unen por el código. Si el nombre no dice la medición, la elige la persona.
+
 Varias mediciones en un archivo: se propone primero la que falta cargar. Si un código se repite una vez en cada "Año" o "Ronda", la vista previa lo dice y se carga una parte a la vez.
 
 Hojas con una fila por respuesta: si el código se repite, una columna trae la pregunta y otra la respuesta, se ofrece la hoja con una fila por registro. Se reconoce porque la columna de preguntas nombra variables del estándar. Un código escrito solo en la primera fila de su grupo vale para las siguientes. Dos respuestas distintas a la misma pregunta se conservan juntas y pasan a Revisión. Una columna que cambia dentro del registro, como la hora, no se ofrece. Si hay una columna con la medición, cada medición es un registro aparte.

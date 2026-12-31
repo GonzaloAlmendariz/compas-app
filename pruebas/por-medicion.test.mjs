@@ -71,3 +71,12 @@ test("un archivo con dos mediciones para una fuente prevista de cierre propone l
   const e = { ...E, pedidos: [{ id: "q1", nombre: "Oficina zonal", responsable: "Rosa Inga", medicion: "cierre", fuente: "" }] }, f = xlsx([["Código", "Región", "Tratamiento LB", "Tratamiento LF"], ["H-001", "Ribera", "Hierve", "Clora"], ["H-002", "Cumbre", "Clora", "Clora"]]);
   const p = await leerPrevia(e, new File([await f.arrayBuffer()], "oficina zonal.xlsx")); assert.deepEqual([p.pedido, p.medicion, p.corte.valor], ["q1", "cierre", "Cierre"]);
 });
+test("una hoja por medición: se carga una a la vez, también si se llaman LB y LF, por año o de otra forma", async () => {
+  const C = ["Código", "Región", "Tratamiento del agua"], F = [["H-001", "Ribera", "Hierve"], ["H-002", "Cumbre", "Clora"], ["H-003", "Cumbre", "Clora"]], libro = (a, b, suyas = F, mas = []) => new File([escribirXlsx([{ nombre: a, filas: [C, ...F] }, { nombre: b, filas: [[...C, ...mas], ...suyas.map((f) => [...f, ...mas.map(() => 20)])] }])], "datos.xlsx");
+  const ver = async (...x) => { const p = await leerPrevia(E, libro(...x)); return [p.corte?.valor ?? null, p.medicion, p.hoja.filas.length - 1]; };
+  assert.deepEqual(await ver("LF", "LB"), ["LB", "base", 3]); assert.deepEqual(await ver("Línea base 2024", "Cierre 2026"), ["Línea base 2024", "base", 3]);
+  assert.deepEqual(await ver("2024", "2026"), ["2024", "", 3]); assert.deepEqual(await ver("Entrada", "Hoja2"), ["Entrada", "", 3]);
+  assert.deepEqual(await ver("Norte", "Sur", [["H-004", "Ribera", "Hierve"], ["H-005", "Cumbre", "Clora"], ["H-001", "Cumbre", "Clora"]]), [null, "base", 6]); // dos lugares con un caso repetido
+  const p = await leerPrevia(E, libro("LB", "LF", F, ["Litros al día"])); assert.deepEqual([p.hojas[p.iHoja].nombre, p.medicion, p.aparte], ["LF", "cierre", ["LB"]]); // con preguntas distintas no se unen por el código
+  for (const [a, m] of [["hogares_LB.csv", "base"], ["hogares LF 2026.csv", "cierre"], ["base final.csv", "base"]]) assert.equal((await leerPrevia({ ...E, fuentes: [] }, new File([[C, ...F].map((f) => f.join(";")).join("\n")], a))).medicion, m);
+});
