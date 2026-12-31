@@ -85,7 +85,7 @@ No presentes nada de esta lista como aprobado.
 - No uses código, diseño, nombre ni datos de otros proyectos.
 - No pongas nombres ni logos de instituciones reales en la app ni en la propuesta, salvo las herramientas que se citan como referencia.
 - No conectes cuentas de Kobo ni envíes nada a nadie sin preguntar. Antes de ofrecer la app a alguien, se consulta con Gonzalo.
-- Ningún archivo, commit, pull request ni comentario nombra a terceros, salvo las herramientas citadas como referencia.
+- El repositorio es público. Ningún archivo, commit, pull request ni comentario nombra a terceros, salvo las herramientas citadas como referencia. Los detalles están en la memoria del proyecto de Claude.
 
 ## Herramientas parecidas
 
