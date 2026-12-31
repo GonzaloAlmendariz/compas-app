@@ -321,6 +321,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
       if (/^archivo2? /.test(p)) { await pagina.locator("input[type=file]").nth(p[7] === "2" ? 1 : 0).setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(p.replace(/^\S+ /, "").replaceAll("/", "\n")) }); await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await asentar(pagina); continue; } // los colores de un botón que cambia de tipo tardan un cuadro. Un archivo de una hoja, con las filas separadas por "/"
       if (p.startsWith("tecla ")) { await pagina.keyboard.press(p.slice(6)); await asentar(pagina); continue; }
       const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista y en un campo escribe
+      if (p.startsWith("nav a") && !(await en.count())) { await pagina.locator(".inferior button").click({ timeout: 2000 }).catch(() => {}); await asentar(pagina); } // en el teléfono, lo que no es diario está en "Más"
       await (opcion ? en.selectOption(opcion, { timeout: 2000 }).catch(() => en.fill(opcion, { timeout: 2000 })) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));
       await asentar(pagina);
     }
@@ -341,7 +342,7 @@ async function revisarBarra() {
     await pagina.goto("about:blank"); await pagina.goto(base + desde(ruta)); await pagina.waitForSelector("h1");
     for (let width = 330; width <= 1500; width += 10) {
       await pagina.setViewportSize({ width, height: 700 });
-      const sobra = await pagina.evaluate(() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, ...[...document.querySelectorAll(".cabecera > *, .lateral a > span, .inferior span")].map((e) => (e.getBoundingClientRect().height > 1.7 * parseFloat(getComputedStyle(e).fontSize) * 1.2 ? 99 : 0))));
+      const sobra = await pagina.evaluate(() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, ...[...document.querySelectorAll(".cabecera :is(b, span), .lateral a > span, .inferior span")].map((e) => (e.getBoundingClientRect().height > 1.7 * parseFloat(getComputedStyle(e).fontSize) * 1.2 ? 99 : 0))));
       if (sobra > 1) fallas.push(`${width} ${ruta}  Barra superior: ${sobra === 99 ? "un rótulo se parte en dos" : `sobran ${sobra} px`}`);
     }
   }

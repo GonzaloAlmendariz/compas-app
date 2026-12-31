@@ -30,7 +30,7 @@ const MENU = {
     { nombre: "Mostrar", destinos: [en("tablero", { diario: true }), en("indicador"), en("entregas")] },
   ],
   ficha: [
-    { nombre: "", destinos: [en("resultados", { diario: true }), en("revision", { diario: true, pendientes: true, corto: "Revisar" }), en("regiones", { diario: true }), en("informes", { diario: true })] },
+    { nombre: "", destinos: [en("resultados", { diario: true }), en("revision", { diario: true, pendientes: true }), en("regiones", { diario: true }), en("informes", { diario: true })] },
     { nombre: "Definir", destinos: [en("ficha"), en("archivo")] },
   ],
 };
