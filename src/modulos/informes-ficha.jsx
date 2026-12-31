@@ -1,13 +1,13 @@
 // Informe consolidado y presentación de la evaluación con ficha: vista previa, textos del equipo y descarga.
 import { Download, FolderDown, Printer } from "lucide-react";
-import { useMemo, useRef } from "react";
+import { memo, useDeferredValue, useMemo, useRef } from "react";
 import { comprimir } from "../datos/comprimir.js";
 import { colorLegible, urlDeLogo } from "../datos/aspecto.js";
 import { barrasDeCriterios, barrasDelConsolidado, cifrasDelConsolidado, escribirConsolidado, NOTAS, piezasDelCambio, piezasDelPlan, tablasDelConsolidado, porTipo, porRegion, columnaTipo } from "../datos/consolidado-docx.js";
 import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../datos/consolidado-pptx.js";
 import { escribirLecturaFicha } from "../datos/lectura-ficha-html.js";
 import { enVisor } from "../datos/descargas.js";
-import { consolidado, personalesEnFicha, TEXTOS_FICHA } from "../dominio/consolidado.js";
+import { consolidado, textosDeFicha, personalesEnFicha, TEXTOS_FICHA } from "../dominio/consolidado.js";
 import { enPeriodo } from "../dominio/periodos.js";
 import { enLista } from "../dominio/medicion/estandar.js";
 import { resultadosPosibles } from "../dominio/resumen.js";
@@ -36,8 +36,10 @@ export const filtrosEnTexto = ({ region, tipo, resultado, texto } = {}, ficha) =
 function Cruce({ T, columna, filas }) {
   return <>{barrasDelConsolidado(filas, columna).map((b, i) => <Figura key={i} g={b.g} w={642} h={b.px} texto={b.texto} />)}<p className="nota">{NOTAS.cruce(filas)}</p><Tabla filas={T.cruce(columna, filas)} /></>;
 }
+/** El anexo tiene una fila por evaluación: solo se dibuja otra vez si cambian los casos. */
+const Casos = memo(({ filas }) => <Tabla filas={filas} />, (a, b) => a.de === b.de);
 /** m: objeto de consolidado() */
-function Hoja({ m, hoy }) {
+const Hoja = memo(function Hoja({ m, hoy }) {
   const X = m.cambio && piezasDelCambio(m.cambio), plan = piezasDelPlan(m), T = tablasDelConsolidado(m), propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {}, b = m.bajos.length ? barrasDeCriterios(m) : null, [primera, ...resto] = cifrasDelConsolidado(m);
   return (
     <article className="impreso" style={{ ...tonos(m.aspecto), ...propia }}>
@@ -55,10 +57,10 @@ function Hoja({ m, hoy }) {
       <section><h3>Recomendaciones</h3><Texto t={m.textos.recomendaciones} nombre="recomendaciones" /></section>
       <section><h3>Alcance y limitaciones</h3>{m.desde && <p>{NOTAS.fechas(m)}</p>}<Lista de={m.limitaciones} /></section>
       <section className="pagina"><h3>Anexo. Ficha de evaluación</h3><Tabla filas={T.ficha} /><p className="nota">{NOTAS.pesos}</p><h4>Niveles</h4><Tabla filas={T.niveles} /><p className="nota">{NOTAS.niveles}</p></section>
-      <section className="pagina"><h3>Anexo. Resultado por código</h3><Tabla filas={T.casos} /></section>
+      <section className="pagina"><h3>Anexo. Resultado por código</h3><Casos filas={T.casos} de={m.casos} /></section>
     </article>
   );
-}
+});
 
 const poner = (campo, x) => cambiar((t) => ({ informeFicha: { ...t.informeFicha, [campo]: { ...t.informeFicha?.[campo], ...x } } }));
 export function InformesFicha({ calculo, ir }) {
@@ -66,8 +68,10 @@ export function InformesFicha({ calculo, ir }) {
   const lista = useMemo(() => filtrarLista(calculo.productores, filtros), [calculo, visto, filtros.region, filtros.tipo, filtros.resultado, filtros.texto]), puestos = filtrosEnTexto(filtros, ficha), quitarFiltros = () => filtrar({ texto: "", region: "", tipo: "", resultado: "", periodo: "" });
   // El periodo anterior con evaluaciones. Con un filtro por resultado o por nombre no se compara: elegiría a quienes comparar por su resultado de hoy
   const antes = useMemo(() => { const i = periodos.findIndex((p) => p.id === visto), q = i > 0 && !filtros.resultado && !filtros.texto ? periodos.slice(0, i).findLast((p) => calculo.productores.some((x) => x.periodo === p.id)) : null; return q ? { nombre: q.nombre, lista: filtrarLista(calculo.productores, { ...filtros, periodo: q.id }) } : null; }, [calculo, periodos, visto, filtros.region, filtros.tipo, filtros.resultado, filtros.texto]);
-  const m = useMemo(() => consolidado(ficha, lista, { filtros: puestos, ejemplo: archivo?.ejemplo, hoy, periodo: nombrePeriodo, antes, sinPeriodo: periodos.length && visto ? calculo.productores.filter((p) => !p.periodo).length : 0, ...informeFicha }), [ficha, lista, puestos, archivo, hoy, antes, nombrePeriodo, informeFicha]);
-  const personales = useMemo(() => personalesEnFicha(textos, calculo.productores), [informeFicha, calculo]);
+  // Escribir un texto no repite el cálculo, y la vista previa lo alcanza cuando puede. Las cifras nunca van con retraso
+  const cifras = useMemo(() => consolidado(ficha, lista, { filtros: puestos, ejemplo: archivo?.ejemplo, hoy, periodo: nombrePeriodo, antes, sinPeriodo: periodos.length && visto ? calculo.productores.filter((p) => !p.periodo).length : 0 }), [ficha, lista, puestos, archivo, hoy, antes, nombrePeriodo]);
+  const m = useMemo(() => cifras && { ...cifras, textos: textosDeFicha(informeFicha?.textos), aspecto: informeFicha?.aspecto ?? {} }, [cifras, informeFicha]), retraso = useDeferredValue(m), previa = retraso?.casos === m?.casos ? retraso : m, escritos = useDeferredValue(informeFicha?.textos);
+  const personales = useMemo(() => personalesEnFicha(escritos ?? {}, calculo.productores), [escritos, calculo]);
   const enElPeriodo = calculo.productores.filter((p) => enPeriodo(p, visto)).length;
   const faltan = TEXTOS_FICHA.filter((t) => a.textos.includes(t.id) && !textos[t.id]?.trim()).map((t) => t.nombre.toLowerCase());
   if (!m) return <div className="vista"><Encabezado titulo="Informes" /><Vacio titulo={calculo.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados."}>{calculo.productores.length ? <Boton onClick={quitarFiltros}>Quitar filtros</Boton> : <Boton onClick={() => ir("archivo")}>Cargar registros</Boton>}</Vacio></div>;
@@ -77,7 +81,7 @@ export function InformesFicha({ calculo, ir }) {
       <Segmentado rotulo="Informe" opciones={Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre }))} valor={cual} alElegir={elegir} />
       <div className="dos-columnas informes">
         <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
-          {cual === "word" ? <div className="impreso-marco" ref={hoja}><Hoja m={m} hoy={hoy} /></div> : cual === "lectura" ? <iframe className="informes__pagina" title="Página de resultados" sandbox="allow-scripts" srcDoc={escribirLecturaFicha(m, hoy)} /> : <Laminas m={m} hoy={hoy} de={laminasDelConsolidado} />}</section>
+          {cual === "word" ? <div className="impreso-marco" ref={hoja}><Hoja m={previa} hoy={hoy} /></div> : cual === "lectura" ? <iframe className="informes__pagina" title="Página de resultados" sandbox="allow-scripts" srcDoc={escribirLecturaFicha(previa, hoy)} /> : <Laminas m={previa} hoy={hoy} de={laminasDelConsolidado} />}</section>
         <div className="columna">
           <section className="bloque">
             <div className="bloque__titulo"><h2>{a.titulo}</h2><p>{a.detalle}</p></div>

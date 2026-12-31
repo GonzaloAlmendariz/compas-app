@@ -5,8 +5,9 @@ import { avance, calcular, contraFijada, crucesDe, cruzar, efectos, loQueFalta, 
 import { COMPARACION, Comparaciones, vistasDe } from "./comparacion.jsx";
 import { PANORAMA, Panorama } from "./panorama.jsx";
 import { Rango, conUnidad } from "../../ui/rango.jsx";
-import { contar, decimal } from "../../textos/formatos.js";
+import { contar, decimal, fecha } from "../../textos/formatos.js";
 import { Boton, DePersona, Encabezado, Vacio } from "../../ui/piezas.jsx";
+import { ultimaInformada } from "../../dominio/medicion/informadas.js";
 import { Notas } from "./notas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 
@@ -36,6 +37,7 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
   if (elemento === COMPARACION && partes.some((x) => x.id === COMPARACION)) return <Comparaciones e={e} orden={orden} ms={ms} partes={partes} ir={ir} elegir={elegirIndicador} />;
   if (!m) return <div className="vista"><Encabezado titulo="Resultados" detalle={e.nombre} /><Vacio titulo="Todavía no hay registros para calcular."><Boton onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
   const c = calcular(e, orden, m), i = e.indicador, { uno, varios } = e, pc = (x) => cifraEnTexto(i, x), es = i.tipo === "porcentaje", acota = c.minimo !== null && c.maximo !== null, sin = noAportan(e, orden, m), cs = crucesDe(e), cual = cs.find((x) => x.id === cruce) ?? cs[0];
+  const antes = ultimaInformada(e, i.id, m);
   const porCruce = cual ? cruzar(e, orden, m, cual.id) : [], escala = escalaDe(e, i, [c.maximo, c.cifra, i.meta, ...ef.flatMap((x) => [x.maximo]), ...porCruce.flatMap((x) => [x.maximo, x.cifra])]);
   return (
     <div className="vista">
@@ -48,6 +50,7 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
         <Rango e={e} c={c} i={i} escala={escala} grande />
         {c.pendientes > 0 && acota && <ul className="leyenda"><li><i className="muestra rango__firme" />Mínimo con lo ya revisado</li><li><i className="muestra rango__abierto" />Depende de los datos {c.sinDato === c.pendientes ? "que faltan" : c.sinDato ? "por revisar o que faltan" : "por revisar"}</li></ul>}
         {hayMeta(i) && c.cifra !== null && <p>Meta: {metaEnTexto(e, i)}. {fraseMeta(i, c)}</p>}
+        {antes && c.cifra !== null && pc(antes.cifra) !== pc(c.cifra) && <p>Se informó {pc(antes.cifra)} en "{antes.documento}", {fecha(antes.fecha)}. <Boton tipo="enlace" onClick={() => ir("entregas")}>Ver causas del cambio</Boton></p>}
         <p className="apagado">{cuenta(e)}.{!es && c.cifra !== null && ` ${decimal(c.totales[0])} entre ${i.tipo === "razon" ? decimal(c.totales[1]) : contar(c.conDato, uno, varios)}.`}</p>
         {c.total > 0 && sin.length > 0 && <p className="apagado">No entran en esta cifra: {enLista(sin.map((x) => `"${x.fuente.nombre}", que no trae ${enLista(x.faltan.map((v) => nombreVariable(v).toLowerCase()))}${x.registros < x.de ? `, en ${x.registros} de ${x.de} registros` : ""}`))}.</p>}
         {fijada ? <div className="aviso aviso--medio"><div><p>La definición cambió después de fijarse. Con la definición fijada, la cifra sería {pc(fijada.cifra)}.</p></div></div>

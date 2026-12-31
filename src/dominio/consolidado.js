@@ -29,6 +29,8 @@ export function rangoDelPrimerNivel(lista, ficha) {
 
 /** Textos que escribe el equipo en el informe consolidado. */
 export const TEXTOS_FICHA = [{ id: "resumen", nombre: "Resumen ejecutivo" }, { id: "conclusiones", nombre: "Conclusiones" }, { id: "recomendaciones", nombre: "Recomendaciones" }];
+/** Los textos del equipo, sin espacios al borde y con todos sus campos. */
+export const textosDeFicha = (textos = {}) => Object.fromEntries(TEXTOS_FICHA.map((t) => [t.id, (textos[t.id] ?? "").trim()]));
 /** Nombres y códigos de las personas evaluadas, y datos de contacto, escritos en esos textos: { id: [lo encontrado] }. Se avisan y no se cambian. */
 export function personalesEnFicha(textos, lista) {
   const enTexto = (t) => { const c = ` ${clave(t).replace(/[^\p{L}\d-]+/gu, " ")} `; return [...lista.flatMap((p) => [p.nombre, p.codigo]).filter((x) => clave(x).length > 2 && c.includes(` ${clave(x).replace(/[^\p{L}\d-]+/gu, " ")} `)), ...contactosEn(t)]; };
@@ -56,7 +58,7 @@ export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy =
   const cambio = antes ? cambioEntre(ficha, antes.lista, lista, [antes.nombre, periodo]) : null;
   const sinPuntaje = n - general.conPuntaje;
   return {
-    estudio: ficha.nombre, tipo: "Informe consolidado de evaluación", version: ficha.version, ejemplo: Boolean(ejemplo || ficha.ejemplo), filtros, periodo, cambio, planes: resumenDePlanes(lista), previas: cambio && resumenDePlanes(lista.map((p) => p.anterior).filter((p) => p && antes.lista.includes(p))), aspecto, textos: Object.fromEntries(TEXTOS_FICHA.map((t) => [t.id, (textos[t.id] ?? "").trim()])), nombres: nombresDe(ficha), general, regiones: por(lista, ficha, "region", "Sin dato"), tipos: por(lista, ficha, "tipo", "Sin dato"),
+    estudio: ficha.nombre, tipo: "Informe consolidado de evaluación", version: ficha.version, ejemplo: Boolean(ejemplo || ficha.ejemplo), filtros, periodo, cambio, planes: resumenDePlanes(lista), previas: cambio && resumenDePlanes(lista.map((p) => p.anterior).filter((p) => p && antes.lista.includes(p))), aspecto, textos: textosDeFicha(textos), nombres: nombresDe(ficha), general, regiones: por(lista, ficha, "region", "Sin dato"), tipos: por(lista, ficha, "tipo", "Sin dato"),
     criticos, bajos: criteriosBajos(lista, 8), rango: { minimo, maximo }, desde: fechas[0] ?? "", hasta: fechas.at(-1) ?? "", porRevisar, corregidos,
     oraciones: [`Hay ${n1(n, "evaluación", "evaluaciones")}. ${pc(alto.n, n)} ${alto.n === 1 ? "tiene" : "tienen"} el resultado "${alto.rotulo}".`,
       ...(general.mediana === null ? [] : [`La mediana del puntaje es ${general.mediana.toFixed(1)} de 100, entre ${n1(general.conPuntaje, "evaluación", "evaluaciones")} con puntaje completo.`]),

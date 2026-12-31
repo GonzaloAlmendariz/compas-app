@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { paginaDeEntrega } from "../src/datos/pagina-entrega.js";
 import { revisarEstudio } from "../src/datos/almacen.js";
 import { sello } from "../src/dominio/medicion/entregas.js";
 import { encargoDe, leerEntrega, paraPagina, unirEntregas } from "../src/dominio/medicion/encargo.js";
@@ -10,6 +12,8 @@ import { abrirApp } from "./navegador.mjs";
 
 const csv = (t) => new TextEncoder().encode(t), NUEVO = { nombre: "Puestos", responsable: "Ana Prueba", medicion: "cierre", limite: "2027-01-15", parte: { variable: "h_region", valor: "ribera" }, indicadores: ["i_segura"], fuente: null };
 const con = (...l) => l.reduce((e, p) => ({ ...e, ...agregarPedido(e, p) }), { ...structuredClone(ESTUDIO_EJEMPLO), semilla: "secreta-1", ejemplo: false }), leer = (b, w) => new Promise((ok) => { const l = new w.FileReader(); l.onload = () => ok(l.result); l.readAsText(b); });
+
+const programa = () => { const app = readFileSync(new URL("../publicado/app.html", import.meta.url), "utf8"), a = '<script id="programa">', c = '<style id="estilos">'; return { js: app.slice(app.indexOf(a) + a.length, app.lastIndexOf("</script>")), css: app.slice(app.indexOf(c) + c.length, app.indexOf("</style>", app.indexOf(c))) }; };
 
 test("encargo: solo lleva lo que esa persona necesita", () => {
   const e = con(NUEVO), p = e.pedidos.at(-1), x = encargoDe(e, p), t = JSON.stringify(paraPagina(e, null, p, false));
@@ -48,4 +52,19 @@ test("entrega: de la página al estudio, con las correcciones firmadas y sin las
 test("entregas: las que difieren de lo ya cargado quedan para elegir", () => {
   const e = con(NUEVO), p = e.pedidos.at(-1), f = { ...structuredClone(e.fuentes[0]), id: p.id, medicion: "cierre", nombre: "Puestos" }, x = (g) => leerEntrega(e, { tipo: "compas-entrega", formato: 1, estudio: sello(e), pedido: p.id, estandar: paraPagina(e, null, p).estandar, fuentes: [g], valores: {}, repetidos: {} });
   const r = unirEntregas(e, [x(f), x({ ...f, filas: f.filas.slice(1) })]); assert.deepEqual([r.unidas, r.quedan], [[0], [1]]); assert.equal(r.cambio.pedidos.at(-1).fuente, p.id);
+});
+test("entrega: si la fuente ya llegó por otro medio, es otra versión de esa fuente y no una segunda", () => {
+  const e = con(NUEVO), p = e.pedidos.at(-1), f = { ...structuredClone(e.fuentes[0]), id: "por_plantilla", medicion: "cierre", nombre: "Puestos" }, con2 = { ...e, fuentes: [...e.fuentes, f], pedidos: e.pedidos.map((x) => (x.id === p.id ? { ...x, fuente: f.id } : x)) };
+  const x = leerEntrega(con2, { tipo: "compas-entrega", formato: 1, estudio: sello(e), pedido: p.id, estandar: paraPagina(e, null, p).estandar, fuentes: [{ ...f, id: p.id, filas: f.filas.slice(1) }],
+    valores: { [`h_tratamiento|${p.id}|=hervida`]: { valor: "hierve" }, [`h_tratamiento|${p.id}|#2`]: { valor: null } }, repetidos: { "cierre|H-001": { registro: `${p.id}:3` } }, mantenidos: { [`regla_1|${p.id}:4`]: {} } });
+  assert.deepEqual(Object.keys(x.otra.valores), ["h_tratamiento|por_plantilla|=hervida", "h_tratamiento|por_plantilla|#2"]); assert.equal(x.otra.repetidos["cierre|H-001"].registro, "por_plantilla:3"); assert.deepEqual(Object.keys(x.otra.mantenidos), ["regla_1|por_plantilla:4"]);
+  assert.deepEqual(unirEntregas(con2, [x]).quedan, [0]);
+});
+test("entrega: los registros que no están a cargo de esa persona se avisan y se pueden retirar", async () => {
+  const e = con(NUEVO), html = paginaDeEntrega(paraPagina(e, null, e.pedidos.at(-1), false), programa()), b = await abrirApp({ html, hash: "" });
+  // A cargo de Ribera. Una fila es de Ladera, una de Meseta y una no se entiende todavía: solo las dos primeras cuentan
+  await b.archivo("Archivo con los datos", "mi hoja.csv", csv("Código;Región;Tratamiento del agua;Recipiente\nH-901;Ribera;hervida;Con tapa\nH-902;Ladera;Clora;Con tapa\nH-903;Meseta;Clora;Con tapa\nH-904;Rivera;hervida;Con tapa\n"));
+  await b.pulsar("Usar este archivo"); assert.match(b.texto("[aria-label=Archivo]"), /4 registros.*2 registros no son de Región: Ribera/);
+  await b.pulsar("Retirar esos 2 registros de la entrega"); assert.match(b.texto("[aria-label=Archivo]"), /2 registros/); assert.ok(!/no son de/.test(b.texto("[aria-label=Archivo]")));
+  await b.pulsar("Deshacer"); assert.match(b.texto("[aria-label=Archivo]"), /4 registros/); assert.deepEqual(b.errores, []); b.w.close();
 });

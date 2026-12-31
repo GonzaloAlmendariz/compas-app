@@ -33,6 +33,8 @@ test("guardado: los registros van comprimidos en el navegador y vuelven iguales"
   e.fuentes[0].filas = Array.from({ length: 5000 }, (_, i) => ({ h_codigo: `H-${i}`, h_tratamiento: "Hierve", h_region: "Ribera", h_integrantes: i % 9 }));
   const plano = JSON.stringify(e).length; guardar({ ...base, estudio: e }, a); assert.ok(a.getItem("compas.trabajo").length * 8 < plano); assert.deepEqual(abrirGuardado(a).estudio, e);
   conservarEstudio(e, "g", "2026-12-31", a); assert.deepEqual(traerEstudio("g", a), e);
+  const r = Array.from({ length: 5000 }, (_, i) => ({ uuid: `u-${i}`, enviado: "2026-10-01", ...(i % 50 ? {} : { manual: true }), valores: { codigo: `P-${i}`, region: "cumbre", metros: i % 7, vacia: "" } })), t = { ...base, registros: r };
+  guardar(t, a); assert.ok(a.getItem("compas.trabajo").length * 8 < JSON.stringify(t).length); assert.deepEqual(abrirGuardado(a).registros, r); guardar({ ...t, registros: r.slice(0, 3) }, a); assert.deepEqual(abrirGuardado(a).registros, r.slice(0, 3));
   a.setItem("compas.trabajo", "{roto"); assert.equal(abrirGuardado(a), null); assert.equal(sinAbrir(a), "{roto");
 });
 test("formato de informe: se copia de otro estudio, sin tocar los textos, y se puede volver al anterior", async () => {

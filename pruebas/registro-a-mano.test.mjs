@@ -1,5 +1,6 @@
 // Una evaluación llenada en papel y registrada en la app.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { hojasDeResultados } from "../src/datos/resultados-xlsx.js";
 import { consolidado } from "../src/dominio/consolidado.js";
@@ -32,4 +33,12 @@ test("registro a mano en la app: reemplaza el ejemplo, se corrige, se retira y s
   await a.escribir("Código", "X-2"); await a.escribir("Tipo de producción", "pecuaria"); await a.pulsar("Guardar y seguir"); assert.equal(a.trabajo().registros.length, 2);
   await a.pulsar("Corregir X-1"); await a.escribir("Nombre", "Otro Nombre"); await a.pulsar("Guardar corrección"); assert.deepEqual(a.trabajo().registros.map((r) => r.valores.nombre_productor), ["Otro Nombre", ""]);
   await a.pulsar("Corregir X-2"); await a.pulsar("Quitar X-2"); assert.equal(a.d.querySelector("form[aria-label=Evaluación]"), null); assert.equal(a.trabajo().registros.length, 1); await a.pulsar("Deshacer"); assert.equal(a.trabajo().registros.length, 2); assert.deepEqual(a.errores, []); a.w.close();
+});
+test("250 evaluaciones: se guardan comprimidas, se abren iguales y la lista va por tandas", async () => {
+  const a = await abrirApp({ hash: "#archivo" }), uno = JSON.parse(readFileSync(new URL("../src/ejemplo/registros.json", import.meta.url), "utf8"))[0], filas = Array.from({ length: 250 }, (_, i) => ({ ...uno.valores, codigo_productor: `Z-${1000 + i}`, nombre_productor: `Persona ${1000 + i}` })), K = Object.keys(filas[0]);
+  await a.archivo("Archivo exportado de Kobo", "g.csv", new TextEncoder().encode([["_uuid", ...K].join(","), ...filas.map((v, i) => [`u${i}`, ...K.map((k) => v[k])].join(","))].join("\n"))); await a.pulsar(a.d.querySelector(".previa .boton--principal"));
+  const guardado = a.w.localStorage.getItem("compas.trabajo"), t = JSON.parse(guardado); assert.equal(typeof t.paquete, "string"); assert.equal("registros" in t, false);
+  const b = await abrirApp({ guardado }), n = () => b.d.querySelectorAll(".tabla--resultados tbody tr").length; assert.equal(b.texto(".conteo__dato b"), "250"); assert.equal(n(), 100);
+  await b.pulsar("Mostrar 100 más"); assert.equal(n(), 200); await b.pulsar("Mostrar 50 más"); assert.equal(n(), 250); await b.escribir("Buscar por nombre o código", "Z-11"); assert.equal(n(), 100); assert.deepEqual(b.errores, []);
+  const c = await abrirApp({ guardado, hash: "#resultados-u220" }); assert.equal(c.d.querySelectorAll(".es-actual").length, 1);
 });

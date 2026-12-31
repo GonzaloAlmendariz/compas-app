@@ -1,7 +1,7 @@
 import { saltosDe } from "../dominio/medicion/estandar.js";
 import { CONTROLES } from "../dominio/medicion/control.js";
 import { enRegla } from "../dominio/medicion/reglas.js";
-import { desempacar, empacar } from "./paquete.js";
+import { desempacar, desempacarRegistros, empacar, empacarRegistros } from "./paquete.js";
 // Guardado en este navegador. Una sola clave con todo el trabajo y su número de formato.
 let CLAVE = "compas.trabajo"; const ANTERIOR = "cotejo.trabajo", ILEGIBLE = "compas.sin-abrir"; // el trabajo guardado con el nombre anterior también se abre
 export const FORMATO = 1;
@@ -30,11 +30,12 @@ export function alCambiarEnOtraPestana(f) {
 
 /** Devuelve true solo si la escritura terminó. */
 export function guardar(trabajo, almacen) {
-  try { (almacen ?? globalThis.localStorage).setItem(CLAVE, JSON.stringify({ formato: FORMATO, ...trabajo, ...(trabajo.estudio && { estudio: empacar(trabajo.estudio) }) })); return true; } catch { return false; }
+  try { (almacen ?? globalThis.localStorage).setItem(CLAVE, JSON.stringify({ formato: FORMATO, ...empacarRegistros(trabajo), ...(trabajo.estudio && { estudio: empacar(trabajo.estudio) }) })); return true; } catch { return false; }
 }
 
 /** Comprueba un trabajo guardado o una copia descargada. Aquí irían las conversiones entre formatos. */
-export function revisarCopia(x) {
+export function revisarCopia(guardado) {
+  const x = desempacarRegistros(guardado);
   if (!x || typeof x !== "object" || x.formato !== FORMATO) throw new Error("El archivo no es una copia de esta app o es de otra versión");
   if (!x.ficha || !Array.isArray(x.registros) || !Array.isArray(x.correcciones) || !x.decisiones) throw new Error("La copia está incompleta");
   if (x.mejoras !== undefined && (!Array.isArray(x.mejoras) || x.mejoras.some((m) => !m?.id || !m.persona || !m.criterio))) throw new Error("La copia tiene un plan de mejora incompleto");
