@@ -17,7 +17,7 @@ test("estudio: cada pantalla abre con un título y la cifra de Resultados", asyn
 });
 test("estudio: aceptar propuestas con autor, elegir un repetido, deshacer y retirar", async () => {
   const a = await abrirApp({ hash: "#decisiones" });
-  await a.pulsar("Aceptar 5 propuestas"); assert.equal(a.d.querySelector(".emergente"), null); // sin nombre no se guarda, y el foco va al campo que falta
+  await a.pulsar("Revisar 5 propuestas"); assert.match(a.texto(".propuestas"), /hervida.*Tratamiento del agua.*Hierve/); await a.pulsar("Aceptar 5 propuestas"); assert.equal(a.d.querySelector(".emergente"), null); // sin nombre no se guarda, y el foco va al campo que falta
   assert.equal(a.d.activeElement, a.campo("Persona que revisa")); assert.match(a.texto(".campo--error"), /Escribe quién revisa/);
   await a.escribir("Persona que revisa", "Ana Prueba"); await a.pulsar("Aceptar 5 propuestas");
   assert.deepEqual([estudio(a).valores["h_tratamiento|zonal|=hervida"].valor, estudio(a).valores["h_tratamiento|zonal|=hervida"].autor], ["hierve", "Ana Prueba"]);

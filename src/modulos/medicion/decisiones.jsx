@@ -1,4 +1,3 @@
-import { Check } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
 import { Consultas } from "./consultas.jsx";
@@ -13,6 +12,7 @@ import { contar, decimal, fecha, hoyIso } from "../../textos/formatos.js";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { codigosParecidos } from "../../dominio/medicion/parecidos.js";
 import { Parecidos } from "./parecidos.jsx";
+import { Propuestas } from "./propuestas.jsx";
 import { Varias } from "../../ui/varias.jsx";
 import { Boton, Campo, DePersona, Encabezado, Vacio } from "../../ui/piezas.jsx";
 
@@ -24,7 +24,7 @@ const textoAlcance = (e, x) => (x ? `Efecto en ${e.indicadores.length > 1 ? `"${
 export function Decisiones({ estudio: e, orden, rev, ir, externo }) {
   const [cuantas, ver] = useState(TANDA), [separadas, separar] = useSesion("decisiones.separadas", []);
   const persona = e.revisor.trim(), firma = (motivo) => ({ autor: persona, fecha: hoyIso(), motivo });
-  const conPropuesta = rev.pendientes.filter((l) => l.propuesta), parecidos = useMemo(() => (externo ? [] : codigosParecidos(e, orden)), [orden, e.distintos]), total = porResolver(rev) + parecidos.length, hechas = rev.resueltas.length + rev.elegidos.length + rev.mantenidas.length;
+  const [abiertas, abrir] = useSesion("decisiones.abiertas", false), parecidos = useMemo(() => (externo ? [] : codigosParecidos(e, orden)), [orden, e.distintos]), total = porResolver(rev) + parecidos.length, hechas = rev.resueltas.length + rev.elegidos.length + rev.mantenidas.length;
   // Sin nombre no hay constancia: el botón lleva al campo que falta
   const nombre = useRef(null), [falta, marcar] = useState(false);
   const conPersona = (f) => (...a) => { if (persona) return f(...a); marcar(true); nombre.current?.focus(); };
@@ -37,10 +37,10 @@ export function Decisiones({ estudio: e, orden, rev, ir, externo }) {
     (x?.querySelector("[data-accion]:not(:disabled)") ?? x)?.focus();
   }, [total]);
   const decidir = (l, valor, motivo) => { seguir(); cambiarEstudio((x) => ({ valores: { ...x.valores, ...Object.fromEntries(l.claves.map((k) => [k, { valor, ...firma(motivo) }])) } }), `${l.crudo ? `"${l.crudo}"` : "En blanco"} queda como ${valor === null ? "sin dato" : `"${mostrar(l.variable, valor)}"`}${l.claves.length > 1 ? ` en ${contar(l.registros.length, e.uno, e.varios)}` : ""}`); };
-  const aceptar = () => { puesto.current = 0; cambiarEstudio((x) => ({ valores: { ...x.valores, ...Object.fromEntries(conPropuesta.map((l) => [l.clave, { valor: l.propuesta.valor, ...firma(l.propuesta.motivo) }])) } }), `${contar(conPropuesta.length, "propuesta aceptada", "propuestas aceptadas")}`); };
+  const aceptar = (l) => { puesto.current = 0; if (l.length === conPropuesta.length) abrir(false); cambiarEstudio((x) => ({ valores: { ...x.valores, ...Object.fromEntries(l.flatMap((y) => y.claves.map((k) => [k, { valor: y.propuesta.valor, ...firma(y.propuesta.motivo) }]))) } }), `${contar(l.length, "propuesta aceptada", "propuestas aceptadas")}`); };
   const elegir = (r, registro, motivo) => { seguir(); cambiarEstudio((x) => ({ repetidos: { ...x.repetidos, [r.clave]: { registro, ...firma(motivo) } } }), `Registro elegido para ${r.codigo}`); };
   const retirar = (campo, clave) => cambiarEstudio((x) => { const c = { ...x[campo] }; delete c[clave]; return { [campo]: c }; }, "Decisión retirada");
-  const juntas = useMemo(() => juntarIguales(rev.pendientes, new Set(separadas)), [rev, separadas]), porVariable = preguntasYAdentro(e).map((v) => [v, juntas.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
+  const juntas = useMemo(() => juntarIguales(rev.pendientes, new Set(separadas)), [rev, separadas]), conPropuesta = juntas.filter((l) => l.propuesta), porVariable = preguntasYAdentro(e).map((v) => [v, juntas.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
   const [orden2, ordenarPor] = useSesion("decisiones.orden", "variable", true), porEfecto = !externo && orden2 === "efecto" && juntas.length > 1, conPesos = porEfecto || juntas.length * e.indicadores.length < 5000; // con más, cada decisión tardaría: se calcula solo si se pide ese orden
   const pesos = useMemo(() => (conPesos && !externo ? alcance(e, orden, juntas, rev.repetidos) : new Map()), [orden, separadas, conPesos]), peso = (x) => pesos.get(x.clave)?.parte ?? 0;
   const blancos = rev.pendientes.filter((l) => !l.crudo && l.falta === "vacio" && l.variable.id !== identificacion(e).id);
@@ -54,8 +54,9 @@ export function Decisiones({ estudio: e, orden, rev, ir, externo }) {
       {total > 0 && <section className="bloque barra-revision" data-ayuda="persona">
         <Campo rotulo="Persona que revisa" error={falta && !persona ? FALTA_PERSONA : ""} nota={persona ? "" : "Queda en cada decisión"}>{(a) => <input type="text" {...a} ref={nombre} value={e.revisor} onChange={(x) => cambiarEstudio({ revisor: x.target.value })} />}</Campo>
         <div className="botones">{blancos.length > 1 && <Boton onClick={conPersona(sinResponder)}>Marcar {blancos.length} en blanco como sin dato</Boton>}
-          {conPropuesta.length > 0 && <Boton tipo="principal" icono={Check} onClick={conPersona(aceptar)}>Aceptar {contar(conPropuesta.length, "propuesta", "propuestas")}</Boton>}</div>
+          {conPropuesta.length > 0 && !abiertas && <Boton tipo="principal" onClick={() => abrir(true)}>Revisar {contar(conPropuesta.length, "propuesta", "propuestas")}</Boton>}</div>
       </section>}
+      {abiertas && conPropuesta.length > 0 && <Propuestas l={conPropuesta} e={e} aceptar={conPersona(aceptar)} cerrar={() => abrir(false)} />}
       {!total && <Vacio titulo={orden.registros.length ? "No queda ningún dato por revisar." : "Todavía no hay fuentes cargadas."}><Boton onClick={() => ir(orden.registros.length ? "indicador" : "fuentes")}>{externo ? "Volver a la entrega" : orden.registros.length ? "Ver resultados" : "Cargar una fuente"}</Boton></Vacio>}
       {fijadas(e).length > 0 && <p className="apagado">{motivoFijada(fijadas(e))}.</p>}
       {!externo && rev.pendientes.length > 0 && <Consultas e={e} orden={orden} rev={rev} />}
