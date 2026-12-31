@@ -1,6 +1,8 @@
-import { ImagePlus } from "lucide-react";
-import { useRef, useState } from "react";
+import { ImagePlus, Undo2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { colorLegible, esColor, urlDeLogo } from "../../datos/aspecto.js";
+import { formatosUsados } from "../../datos/estudios.js";
+import { cambiar as trocar, cambiarEstudio, useEstado } from "../../estado/tienda.js";
 import { COLOR } from "../../datos/ooxml.js";
 import { Boton, Campo } from "../../ui/piezas.jsx";
 
@@ -16,8 +18,17 @@ async function leerLogo(archivo) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+/** Copia el color, el logo y las partes incluidas de otro informe ya hecho en este navegador. */
+function OtroFormato({ deFicha }) {
+  const { trabajo } = useEstado(), propio = deFicha ? trabajo.informeFicha : trabajo.estudio.informe, l = useMemo(() => formatosUsados(trabajo, propio), [trabajo.estudio, trabajo.informeFicha, deFicha]);
+  // "Deshacer" conserva los informes, para no perder textos: aquí se guarda el formato que había
+  const [previo, recordar] = useState(null), actual = { aspecto: propio?.aspecto, fuera: propio?.fuera }, poner = ({ aspecto, fuera }) => (deFicha ? trocar((t) => ({ informeFicha: { ...t.informeFicha, aspecto } })) : cambiarEstudio((x) => ({ informe: { ...x.informe, aspecto, fuera } })));
+  return <>{l.length > 0 && <Campo rotulo="Usar el formato de otro informe" nota={deFicha ? "Copia el color y el logo." : "Copia el color, el logo y las partes incluidas. Los textos no cambian."}><select value="" onChange={(x) => { recordar(previo ?? actual); poner(l[x.target.value]); }}><option value="" disabled>Elegir</option>{l.map((f, i) => <option key={i} value={i}>{f.nombre}</option>)}</select></Campo>}
+    {previo && <div className="botones"><Boton icono={Undo2} onClick={() => { poner(previo); recordar(null); }}>Volver al formato anterior</Boton></div>}</>;
+}
+
 /** Color y logo que llevan los informes. alCambiar recibe solo lo que cambia. */
-export function Aspecto({ aspecto, conLogo, alCambiar: cambiar }) {
+export function Aspecto({ aspecto, conLogo, alCambiar: cambiar, deFicha = false }) {
   const entrada = useRef(null), [error, ponerError] = useState(""), propio = esColor(aspecto.color), ajustado = propio && `#${colorLegible(aspecto.color)}`.toLowerCase() !== aspecto.color.toLowerCase();
   const elegir = async (f) => { ponerError(""); try { cambiar({ logo: await leerLogo(f) }); } catch { ponerError(`${f.name}: no se pudo leer como imagen.`); } };
   return (
@@ -31,6 +42,7 @@ export function Aspecto({ aspecto, conLogo, alCambiar: cambiar }) {
       <div className="botones">{conLogo && <Boton icono={ImagePlus} onClick={() => entrada.current.click()}>{aspecto.logo ? "Cambiar logo" : "Elegir logo"}</Boton>}
         {conLogo && aspecto.logo && <Boton onClick={() => cambiar({ logo: undefined })}>Quitar logo</Boton>}
         {propio && <Boton onClick={() => cambiar({ color: undefined })}>Usar color de Compás</Boton>}</div>
+      <OtroFormato deFicha={deFicha} />
       {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
     </section>
   );

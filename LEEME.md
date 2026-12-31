@@ -103,6 +103,8 @@ Ficha para llenar a mano (`cuestionarioDeFicha`, en `datos/ficha-hojas.js`): un 
 
 Varios informes a la vez: Entregas, Informes descarga los cinco archivos en un .zip y dice cuáles quedaron desactualizados. En la evaluación con ficha se descargan los tres.
 
+Formato de los informes: el color, el logo y las partes incluidas se pueden copiar de otro estudio conservado en el navegador o de la evaluación con ficha. Los textos no se copian. "Volver al formato anterior" lo retira.
+
 Hojas que no vienen de Kobo en la evaluación con ficha (`datos/kobo.js`): la tabla se busca bajo los títulos, sin totales, y las hojas con los mismos encabezados se unen. Una columna con otro nombre se propone si es la única que se parece a un dato y no se parece a otro. Las demás las elige una persona, y lo elegido se recuerda para la carga siguiente. Una respuesta escrita de otra forma, como "Cumple" donde la ficha dice "Sí" (`dominio/escrituras.js`), se decide una vez para todas las iguales. El registro no cambia, la decisión se retira en Por revisar, y el informe dice cuántas respuestas se leyeron así. Un criterio sin esa opción sigue por revisar.
 
 Periodos en la evaluación con ficha (`dominio/periodos.js`): el equipo define cada periodo por su fecha de inicio, en Archivo, y termina cuando empieza el siguiente. Una persona tiene una evaluación por periodo, código y tipo. Dos envíos dentro del mismo periodo siguen siendo repetidos. Todos los periodos se calculan con la ficha vigente. El cambio del conjunto usa solo a quienes fueron evaluados en ambos, se informa con su base y no afirma qué lo causó. Si falta un dato, el cambio de una persona es un rango. Un registro sin fecha, o anterior al primer periodo, queda sin periodo y se avisa.

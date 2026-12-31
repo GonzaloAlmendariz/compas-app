@@ -91,7 +91,7 @@ export function InformesFicha({ calculo, ir }) {
           </section>
           <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Textos del equipo</h2></div>
             {TEXTOS_FICHA.filter((t) => a.textos.includes(t.id)).map((t) => <Campo key={t.id} rotulo={t.nombre} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : undefined}><textarea rows={4} value={textos[t.id] ?? ""} onChange={(x) => poner("textos", { [t.id]: x.target.value })} /></Campo>)}</section>
-          <Aspecto aspecto={aspecto} conLogo alCambiar={(x) => poner("aspecto", x)} />
+          <Aspecto deFicha aspecto={aspecto} conLogo alCambiar={(x) => poner("aspecto", x)} />
         </div>
       </div>
     </div>

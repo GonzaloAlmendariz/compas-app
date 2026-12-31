@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { leerCsv } from "../src/datos/csv.js";
-import { conservarEstudio, listarEstudios, quitarEstudio, traerEstudio } from "../src/datos/estudios.js";
+import { conservarEstudio, formatosUsados, listarEstudios, quitarEstudio, traerEstudio } from "../src/datos/estudios.js";
 import { leerArchivo } from "../src/datos/kobo.js";
 import { cambiosDesdeCopia, registrarCopia } from "../src/dominio/medicion/entregas.js";
 import { ESTUDIO_EJEMPLO, estudioVacio } from "../src/ejemplo/estudio.js";
+import { abrirApp } from "./navegador.mjs";
 
 const almacen = (tope = 1e9) => { const m = new Map(); return { get length() { return m.size; }, key: (i) => [...m.keys()][i], getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { if (v.length > tope) throw new Error("lleno"); m.set(k, v); }, removeItem: (k) => m.delete(k) }; };
 test("estudios: se conservan, se listan por fecha, se abren y se borran", () => {
@@ -33,4 +34,12 @@ test("guardado: los registros van comprimidos en el navegador y vuelven iguales"
   const plano = JSON.stringify(e).length; guardar({ ...base, estudio: e }, a); assert.ok(a.getItem("compas.trabajo").length * 8 < plano); assert.deepEqual(abrirGuardado(a).estudio, e);
   conservarEstudio(e, "g", "2026-12-31", a); assert.deepEqual(traerEstudio("g", a), e);
   a.setItem("compas.trabajo", "{roto"); assert.equal(abrirGuardado(a), null); assert.equal(sinAbrir(a), "{roto");
+});
+test("formato de informe: se copia de otro estudio, sin tocar los textos, y se puede volver al anterior", async () => {
+  const a = almacen(), con = (nombre, informe) => ({ ...structuredClone(ESTUDIO_EJEMPLO), nombre, informe });
+  conservarEstudio(con("Verde", { aspecto: { color: "#0f766e" }, fuera: ["pasos"], textos: { resumen: "Ajeno" } }), "v", "2026-01-02", a); conservarEstudio(con("Igual", { aspecto: { color: "#0f766e" }, fuera: ["pasos"] }), "i", "2026-01-01", a); conservarEstudio(con("Sin formato", { textos: { resumen: "x" } }), "s", "2026-01-03", a);
+  const abierto = con("Abierto", { aspecto: { color: "#aa0000" } }); assert.deepEqual(formatosUsados({ estudio: abierto }, abierto.informe, a), [{ nombre: "Verde", aspecto: { color: "#0f766e" }, fuera: ["pasos"] }]); assert.deepEqual(formatosUsados({ estudio: abierto }, undefined, a).map((x) => x.nombre), ["Abierto", "Verde"]);
+  const w = await abrirApp({ hash: "#entregas-informes" }), elegir = () => [...w.d.querySelectorAll("label, .campo")].find((x) => /Usar el formato/.test(x.textContent)); assert.equal(elegir(), undefined);
+  w.w.localStorage.setItem("compas.estudio.v", a.getItem("compas.estudio.v")); await w.pulsar("Presentación"); await w.escribir("Conclusiones", "Propia"); await w.escribir("Usar el formato de otro informe", "0"); assert.equal(w.d.querySelector("input[type=color]").value, "#0f766e");
+  await w.pulsar("Volver al formato anterior"); assert.equal(w.campo("Conclusiones").value, "Propia"); assert.equal(w.d.querySelector("input[type=color]").value, "#4347b0"); assert.deepEqual(w.errores, []); w.w.close();
 });

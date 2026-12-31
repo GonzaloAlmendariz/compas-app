@@ -2,6 +2,7 @@
 // npm run revisar                         revisa publicado/app.html en todas sus pantallas
 // npm run revisar -- "#ficha >> text=Partes"   revisa solo esas. Lo que sigue a ">>" se pulsa antes de medir
 // Necesita Playwright con Chromium, instalado en el proyecto o en el equipo (npm i -g playwright).
+import { availableParallelism } from "node:os";
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -92,6 +93,8 @@ await new Promise((ok) => servidor.once("listening", ok));
 const base = `http://127.0.0.1:${servidor.address().port}/`, rutas = process.argv.length > 2 ? process.argv.slice(2) : TODAS;
 const HIBRIDA = true; // false en una app solo para computadora
 const TAMANOS = [[1024, 600], [1440, 900], [1920, 1080], ...(HIBRIDA ? [[360, 780, "dedo"], [820, 1180, "dedo"]] : [])];
+// Dos pantallas a la vez por tamaño, si el equipo tiene al menos cuatro núcleos
+const CARRILES = availableParallelism() > 3 ? 2 : 1;
 const VETADAS = ["Cotejo", "campaña", "certificado", "certificada", "aprobado", "aprobada"]; // variantes del glosario y términos del código que no van en pantalla
 
 function medir() {
@@ -182,14 +185,16 @@ async function revisarRecorrido(pagina) { // cada paso encuentra su elemento y e
 const navegador = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] }); // la barra de desplazamiento ocupa espacio, como en Chrome para Windows
 const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => {
   const movil = tactil === "dedo", lineas = [];
-  const contexto = await navegador.newContext({ viewport: { width, height }, hasTouch: movil, isMobile: movil, reducedMotion: "reduce" });
-  for (const ruta of rutas) {
+  const cola = [...rutas.entries()], recorrer = async () => { for (let x; (x = cola.shift());) await revisarVista(...x); };
+  const revisarVista = async (orden, ruta) => {
+    // Cada vista empieza con el navegador vacío: lo que guarda una no cambia lo que encuentra la siguiente
+    const contexto = await navegador.newContext({ viewport: { width, height }, hasTouch: movil, isMobile: movil, reducedMotion: "reduce" });
     const pagina = await contexto.newPage(), errores = [];
     pagina.on("pageerror", (e) => errores.push(`Error en consola: ${e.message}`));
     pagina.on("console", (m) => m.type() === "error" && errores.push(`Error en consola: ${m.text()}`));
     const [direccion, ...pulsar] = ruta.split(" >> "), fallas = [];
     await pagina.goto(base + direccion);
-    await pagina.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {}); // sigue aunque una petición no responda
+    await pagina.waitForLoadState("load"); // la app es un solo archivo, sin peticiones que esperar
     await asentar(pagina);
     for (const p of pulsar) {
       if (p.startsWith("archivos ")) { await pagina.locator("input[type=file]").first().setInputFiles(p.slice(9).split("|").map((x, k) => ({ name: `lista ${k + 1} cierre.csv`, mimeType: "text/csv", buffer: Buffer.from(x.replaceAll("/", "\n")) }))); await asentar(pagina); continue; } // varios archivos, separados por "|"
@@ -203,13 +208,28 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
     const texto = await pagina.locator("body").innerText();
     fallas.push(...VETADAS.filter((v) => new RegExp(`(?<!\\p{L})${v}(?!\\p{L})`, "iu").test(texto)).map((v) => `Término vetado: "${v}"`));
     fallas.push(...(await revisarRecorrido(pagina)), ...errores);
-    lineas.push(...fallas.map((f) => `${width} ${ruta}  ${f}`));
-    await pagina.close();
-  }
-  return lineas;
+    lineas.push([orden, fallas.map((f) => `${width} ${ruta}  ${f}`)]);
+    await contexto.close();
+  };
+  await Promise.all(Array.from({ length: CARRILES }, recorrer));
+  return lineas.sort((a, b) => a[0] - b[0]).flatMap((x) => x[1]);
 }));
+/** La barra superior se compacta por tramos. Se prueba cada ancho, porque un tamaño de muestra no ve los límites entre tramos. */
+async function revisarBarra() {
+  const pagina = await navegador.newPage(), fallas = [];
+  for (const ruta of ["#inicio", "#resultados"]) {
+    await pagina.goto("about:blank"); await pagina.goto(base + ruta); await pagina.waitForSelector("h1");
+    for (let width = 330; width <= 1500; width += 10) {
+      await pagina.setViewportSize({ width, height: 700 });
+      const sobra = await pagina.evaluate(() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, ...[...document.querySelectorAll(".cabecera nav a > span")].map((e) => (e.getBoundingClientRect().height > 1.7 * parseFloat(getComputedStyle(e).fontSize) * 1.2 ? 99 : 0))));
+      if (sobra > 1) fallas.push(`${width} ${ruta}  Barra superior: ${sobra === 99 ? "un rótulo se parte en dos" : `sobran ${sobra} px`}`);
+    }
+  }
+  return fallas;
+}
+const barra = process.argv.length > 2 ? [] : await revisarBarra();
 await navegador.close();
 servidor.close();
-const lineas = salida.flat();
+const lineas = [...salida.flat(), ...barra];
 console.log(lineas.join("\n") || `Sin fallas en ${rutas.length} vistas y ${TAMANOS.length} tamaños`);
 process.exitCode = lineas.length ? 1 : 0;

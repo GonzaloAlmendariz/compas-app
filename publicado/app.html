@@ -64,13 +64,13 @@ b { font-weight: 600; }
 .caso { flex: none; }
 .cabecera .caso select { width: auto; font-size: var(--t-cuerpo); font-weight: 500; }
 .cabecera nav { display: flex; gap: var(--e-1); height: 100%; }
-.cabecera nav a { position: relative; display: flex; align-items: center; gap: var(--e-2); padding: 0 var(--e-3); color: var(--tinta-2); text-decoration: none; font-weight: 500; }
+.cabecera nav a { white-space: nowrap; position: relative; display: flex; align-items: center; gap: var(--e-2); padding: 0 var(--e-3); color: var(--tinta-2); text-decoration: none; font-weight: 500; }
 .cabecera nav a:hover { color: var(--tinta); background: var(--fondo); }
 .cabecera nav a[aria-current] { color: var(--marca); }
 .cabecera nav a[aria-current]::before { content: ""; position: absolute; inset: auto var(--e-3) 0; height: 2px; background: var(--marca); }
 .contador { min-width: 20px; padding: 1px 6px; border-radius: var(--r-capsula); background: var(--medio-fondo); color: var(--medio); font-size: var(--t-nota); text-align: center; }
 .abre-buscador { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); margin-left: auto; min-width: var(--alto-control); min-height: var(--alto-control); padding: 0 var(--e-2); border: 0; border-radius: var(--r-2); background: none; color: var(--tinta-2); }
-.abre-buscador:hover { background: var(--fondo); color: var(--tinta); } .abre-buscador kbd { font: inherit; font-size: var(--t-nota); color: var(--tinta-3); }
+.abre-buscador:hover { background: var(--fondo); color: var(--tinta); } .abre-buscador kbd { white-space: nowrap; font: inherit; font-size: var(--t-nota); color: var(--tinta-3); }
 .guardado { display: inline-flex; align-items: center; gap: var(--e-1); font-size: var(--t-apoyo); color: var(--tinta-3); }
 .guardado--no { display: inline-flex; align-items: center; gap: var(--e-1); color: var(--bajo); font-weight: 600; }
 .ejemplo { grid-row: 2; display: flex; align-items: center; gap: var(--e-3); min-height: 36px; padding: var(--e-1) var(--e-6); background: var(--marca-fondo); color: var(--marca); font-size: var(--t-apoyo); }
@@ -247,9 +247,9 @@ input:read-only { background: var(--superficie-2); border-color: var(--superfici
   .app, main, .vista { display: block; height: auto; overflow: visible; padding: 0; margin: 0; max-width: none; }
   body { background: none; }
 }
-@media (max-width: 1240px) { .abre-buscador kbd { display: none; } }
+@media (max-width: 1400px) { .abre-buscador kbd { display: none; } }
 @media (max-width: 760px) { .abre-buscador { min-width: var(--alto-toque); } .buscador { margin-top: var(--e-4); } .buscador[open] { max-height: calc(100dvh - 32px); } }
-@media (min-width: 1001px) and (max-width: 1120px) { .guardado:not(:has(.guardado--no)) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .cabecera .caso select { max-width: 168px; } }
+@media (min-width: 1001px) and (max-width: 1120px) { .guardado:not(:has(.guardado--no)) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 
 /* Regla: el rasgo propio. Aporte de cada sección de 0 a 100 y marcas de los mínimos */
 .regla-puntaje { position: relative; }
@@ -411,7 +411,7 @@ summary { cursor: pointer; font-weight: 600; font-size: var(--t-seccion); min-he
 @media print { .hoja .reporte { border: 0; border-radius: 0; } }
 
 @media (max-width: 1180px) { .tabla--resultados .col-3 { display: none; } .cabecera nav a { padding: 0 var(--e-2); } .cabecera { gap: var(--e-3); } }
-@media (min-width: 761px) and (max-width: 1240px) { .cabecera nav a > svg { display: none; } }
+@media (min-width: 761px) and (max-width: 1340px) { .cabecera nav a > svg { display: none; } }
 /* Ventana baja o con el detalle abierto: el conteo ocupa una sola fila para dejar sitio a la lista */
 @media (max-width: 1180px) { .con-panel .conteo { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; } .con-panel .conteo__dato { flex: 0 0 auto; min-width: 0; } .con-panel .conteo__dato span { white-space: nowrap; } .con-panel .solo-ancho { display: none; } }
 @media (max-height: 700px) { .conteo__dato span { white-space: nowrap; } .conteo__dato { flex: 0 0 auto; flex-direction: row; align-items: baseline; gap: var(--e-2); min-width: 0; padding: var(--e-1) var(--e-3); } .conteo__dato b { font-size: var(--t-cuerpo); } .vista__principal { gap: var(--e-3); padding-top: var(--e-3); } }
@@ -25815,7 +25815,7 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
     };
     return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "impreso__tabla", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("table", { style: anchos2 && { tableLayout: "fixed" }, children: [
       anchos2 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("colgroup", { children: anchos2.map((x2, i2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("col", { style: { width: `${x2}%` } }, i2)) }),
-      cab && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("tr", { children: cab.map((c, i2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { scope: "col", children: celda2(c) }, i2)) }) }),
+      cab && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("tr", { children: cab.map((c, i2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { scope: "col", style: fondo && i2 ? { paddingLeft: 8 } : void 0, children: celda2(c) }, i2)) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("tbody", { children: filas2.map((f, i2) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("tr", { children: f.map((c, k) => k ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("td", { style: fondo && { background: fondo(i2 + 1, k) && tinte(fondo(i2 + 1, k)), paddingLeft: 8 }, children: celda2(c) }, k) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("th", { scope: "row", children: celda2(c) }, k)) }, i2)) })
     ] }) });
   }
@@ -26180,6 +26180,62 @@ ${f.meta}` : "")])
 
   // src/modulos/medicion/aspecto.jsx
   var import_react19 = __toESM(require_react(), 1);
+
+  // src/datos/estudios.js
+  var PREFIJO2 = "compas.estudio.";
+  var deposito2 = (a) => a ?? globalThis.localStorage;
+  var claves = (a) => Array.from({ length: a.length }, (_, i2) => a.key(i2)).filter((k) => k?.startsWith(PREFIJO2));
+  function listarEstudios(almacen) {
+    try {
+      const a = deposito2(almacen);
+      return claves(a).flatMap((k) => {
+        try {
+          const x2 = JSON.parse(a.getItem(k));
+          return [{ id: k.slice(PREFIJO2.length), nombre: x2.estudio.nombre, fecha: x2.fecha, fuentes: x2.estudio.fuentes.length }];
+        } catch {
+          return [];
+        }
+      }).sort((x2, y) => x2.fecha < y.fecha ? 1 : -1);
+    } catch {
+      return [];
+    }
+  }
+  function conservarEstudio(estudio, id, fecha2, almacen) {
+    try {
+      deposito2(almacen).setItem(PREFIJO2 + id, JSON.stringify({ fecha: fecha2, estudio: empacar(estudio) }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function traerEstudio(id, almacen) {
+    return revisarEstudio(JSON.parse(deposito2(almacen).getItem(PREFIJO2 + id) ?? "null")?.estudio);
+  }
+  function quitarEstudio(id, almacen) {
+    try {
+      deposito2(almacen).removeItem(PREFIJO2 + id);
+    } catch {
+    }
+  }
+  var conFormato = (i2) => Boolean(i2?.aspecto?.color || i2?.aspecto?.logo || i2?.fuera?.length);
+  function formatosUsados({ estudio, informeFicha }, propio, almacen) {
+    const l = [...estudio ? [[estudio.nombre, estudio.informe]] : [], ["Evaluación con ficha", informeFicha]];
+    try {
+      const a = deposito2(almacen);
+      for (const x2 of listarEstudios(a)) {
+        const { estudio: y } = JSON.parse(a.getItem(PREFIJO2 + x2.id));
+        l.push([y.nombre, y.informe]);
+      }
+    } catch {
+    }
+    const de2 = (i2) => ({ aspecto: { ...i2?.aspecto?.color && { color: i2.aspecto.color }, ...i2?.aspecto?.logo && { logo: i2.aspecto.logo } }, fuera: i2?.fuera ?? [] }), vistos = /* @__PURE__ */ new Set([JSON.stringify(de2(propio))]);
+    return l.filter(([, i2]) => conFormato(i2)).map(([nombre, i2]) => ({ nombre, ...de2(i2) })).filter(({ nombre: _, ...x2 }) => {
+      const k = JSON.stringify(x2);
+      return !vistos.has(k) && vistos.add(k);
+    });
+  }
+
+  // src/modulos/medicion/aspecto.jsx
   var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
   var MAXIMO = 600;
   async function leerLogo(archivo) {
@@ -26197,7 +26253,24 @@ ${f.meta}` : "")])
       URL.revokeObjectURL(url);
     }
   }
-  function Aspecto({ aspecto, conLogo, alCambiar: cambiar3 }) {
+  function OtroFormato({ deFicha }) {
+    const { trabajo } = useEstado(), propio = deFicha ? trabajo.informeFicha : trabajo.estudio.informe, l = (0, import_react19.useMemo)(() => formatosUsados(trabajo, propio), [trabajo.estudio, trabajo.informeFicha, deFicha]);
+    const [previo2, recordar2] = (0, import_react19.useState)(null), actual = { aspecto: propio?.aspecto, fuera: propio?.fuera }, poner4 = ({ aspecto, fuera }) => deFicha ? cambiar((t) => ({ informeFicha: { ...t.informeFicha, aspecto } })) : cambiarEstudio((x2) => ({ informe: { ...x2.informe, aspecto, fuera } }));
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+      l.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Campo, { rotulo: "Usar el formato de otro informe", nota: deFicha ? "Copia el color y el logo." : "Copia el color, el logo y las partes incluidas. Los textos no cambian.", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("select", { value: "", onChange: (x2) => {
+        recordar2(previo2 ?? actual);
+        poner4(l[x2.target.value]);
+      }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("option", { value: "", disabled: true, children: "Elegir" }),
+        l.map((f, i2) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("option", { value: i2, children: f.nombre }, i2))
+      ] }) }),
+      previo2 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Boton, { icono: Undo2, onClick: () => {
+        poner4(previo2);
+        recordar2(null);
+      }, children: "Volver al formato anterior" }) })
+    ] });
+  }
+  function Aspecto({ aspecto, conLogo, alCambiar: cambiar3, deFicha = false }) {
     const entrada = (0, import_react19.useRef)(null), [error, ponerError] = (0, import_react19.useState)(""), propio = esColor(aspecto.color), ajustado = propio && `#${colorLegible(aspecto.color)}`.toLowerCase() !== aspecto.color.toLowerCase();
     const elegir = async (f) => {
       ponerError("");
@@ -26222,6 +26295,7 @@ ${f.meta}` : "")])
         conLogo && aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Boton, { onClick: () => cambiar3({ logo: void 0 }), children: "Quitar logo" }),
         propio && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Boton, { onClick: () => cambiar3({ color: void 0 }), children: "Usar color de Compás" })
       ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(OtroFormato, { deFicha }),
       error && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error })
     ] });
   }
@@ -30107,43 +30181,6 @@ ${mensajeDe2(e3, p2, fecha)}`).join("\n\n----------\n\n")]]), "application/zip")
   // src/modulos/medicion/estudios.jsx
   var import_react40 = __toESM(require_react(), 1);
 
-  // src/datos/estudios.js
-  var PREFIJO2 = "compas.estudio.";
-  var deposito2 = (a) => a ?? globalThis.localStorage;
-  var claves = (a) => Array.from({ length: a.length }, (_, i2) => a.key(i2)).filter((k) => k?.startsWith(PREFIJO2));
-  function listarEstudios(almacen) {
-    try {
-      const a = deposito2(almacen);
-      return claves(a).flatMap((k) => {
-        try {
-          const x2 = JSON.parse(a.getItem(k));
-          return [{ id: k.slice(PREFIJO2.length), nombre: x2.estudio.nombre, fecha: x2.fecha, fuentes: x2.estudio.fuentes.length }];
-        } catch {
-          return [];
-        }
-      }).sort((x2, y) => x2.fecha < y.fecha ? 1 : -1);
-    } catch {
-      return [];
-    }
-  }
-  function conservarEstudio(estudio, id, fecha2, almacen) {
-    try {
-      deposito2(almacen).setItem(PREFIJO2 + id, JSON.stringify({ fecha: fecha2, estudio: empacar(estudio) }));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  function traerEstudio(id, almacen) {
-    return revisarEstudio(JSON.parse(deposito2(almacen).getItem(PREFIJO2 + id) ?? "null")?.estudio);
-  }
-  function quitarEstudio(id, almacen) {
-    try {
-      deposito2(almacen).removeItem(PREFIJO2 + id);
-    } catch {
-    }
-  }
-
   // src/dominio/medicion/unir.js
   var huellaFuente = (f) => JSON.stringify([f.medicion, f.fijos ?? {}, Object.keys(f.columnas).sort(), f.filas]);
   var misma = (a, b) => limpio(a.valor) === limpio(b.valor) && a.valor === null === (b.valor === null);
@@ -31950,7 +31987,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
             /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("h2", { children: "Textos del equipo" }) }),
             TEXTOS_FICHA.filter((t) => a.textos.includes(t.id)).map((t) => /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(Campo, { rotulo: t.nombre, nota: personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("textarea", { rows: 4, value: textos3[t.id] ?? "", onChange: (x2) => poner3("textos", { [t.id]: x2.target.value }) }) }, t.id))
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(Aspecto, { aspecto, conLogo: true, alCambiar: (x2) => poner3("aspecto", x2) })
+          /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(Aspecto, { deFicha: true, aspecto, conLogo: true, alCambiar: (x2) => poner3("aspecto", x2) })
         ] })
       ] })
     ] });
