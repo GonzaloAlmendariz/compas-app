@@ -94,7 +94,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const vista = grande ? vistaDelMapa(e, texto, sel, solo) : null, visibles = vista ? [...vista.variables, "/", ...vista.indicadores].join() : "", ve = (v) => !vista || vista.variables.has(v.id);
   const [plegadas, plegar] = useSesion("mapa.secciones", {}, true), cerradas = vista ? new Set() : seccionesContraidas(e, plegadas, grande, sel), todas = (e.secciones ?? []).filter((s) => e.variables.some((v) => v.seccion === s.id)).map((s) => s.id);
   const contraer = (ids, si) => { if (si && sel?.tipo === "v" && ids.includes(variableDe(e, sel.id)?.seccion)) a.elegir(null); plegar({ ...plegadas, ...Object.fromEntries(ids.map((id) => [id, si])) }); };
-  const caja = useRef(null), lineas = useLineas(caja, e, `${visibles}|${[...cerradas]}`), [marcada, conectar] = useState(null), conectando = e.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e), entre = internas(e);
+  const caja = useRef(null), lineas = useLineas(caja, e, `${visibles}|${[...cerradas]}`), [marcada, conectar] = useState(null), conectando = e.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e, false), entre = internas(e);
   // Lo que se acaba de añadir puede quedar fuera de la ventana
   const ids = [...e.variables, ...e.indicadores].map((x) => x.id), vistos = useRef(new Set(ids));
   useEffect(() => { if (sel && !vistos.current.has(sel.id)) caja.current?.querySelector(".nodo--elegido")?.scrollIntoView?.({ block: "nearest" }); vistos.current = new Set(ids); }, [sel?.id, ids.length]);
@@ -108,7 +108,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   const vecina = (v) => v.id === sel.id || entre.some((l) => (l.de === sel.id && l.a === v.id) || (l.a === sel.id && l.de === v.id));
   const usa = (i) => { const vs = variablesDe(i); return vs.includes(sel.id) || entre.some((l) => l.de === sel.id && vs.includes(l.a)); };
   const o = arrastre && caja.current?.getBoundingClientRect(), p = arrastre && caja.current?.querySelector(`[data-punto="v:${arrastre.id}"]`)?.getBoundingClientRect();
-  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? "Identificación" : v.resume ? resumenEnTexto(e, v) : sinUso ? "Sin uso" : [conOpciones(v) ? `${v.opciones.length} opciones` : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
+  const detalle = (v, sinUso) => (v.clase === "calculada" ? formula(e, v) : v.clase === "codigo" ? "Identificación" : v.resume ? resumenEnTexto(e, v) : sinUso ? (v.conserva ? "Sin uso, se conserva" : "Sin uso") : [conOpciones(v) ? `${v.opciones.length} opciones` : esFecha(v) ? "Fecha" : `${v.minimo ?? "?"} a ${v.maximo ?? "?"}`, v.cruce && "cruce", v.si && "con condición"].filter(Boolean).join(", "));
 
   const nodo = (v) => {
     const I = iconoDe(v), sinUso = !u.get(v.id).length, este = sel?.tipo === "v" && sel.id === v.id, admite = v.clase !== "codigo" && (v.clase !== "calculada" || esConteo(v) || esTotal(v));

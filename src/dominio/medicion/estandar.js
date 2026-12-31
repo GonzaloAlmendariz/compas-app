@@ -17,11 +17,13 @@
 //     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde], decimales: true si admite decimales, noSabe: 99 si ese número dice que no se sabe, y noResponde: 98 si otro dice que no responde. fecha: true si es una fecha, que se guarda como un número de días (fechas.js)
 //     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. b puede ser un número fijo, como 7. Con op: "dias" | "semanas" | "meses" | "anos", el tiempo de la fecha a a la fecha b. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen. O bien op: "total", suman: [id de un número o de una pregunta con puntos], media: true si es el promedio, pesos: { [id]: número mayor que cero, si no es 1 }. Un cálculo puede usar otro
+//     conserva: true si va en el formulario aunque nada la use, como en un formulario traído de Kobo
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
 //   control:   datos que identifican o verifican el registro y no se calculan. Están descritos en control.js
 //   idiomas:   textos del formulario en otros idiomas. Están descritos en idiomas.js
+//   noSabe?:   "sinDato" | "respuesta"     cómo cuentan las opciones que dicen "No sabe" (no-sabe.js)
 //   fijada:    null | { fecha, autor, conDatos, indicadores, variables }     copia de la definición
 //   padron:    [{ codigo, grupo }]                                            casos previstos
 //   fuentes:   [{ id, nombre, archivo, cargada, medicion, preguntas: { [variable]: "igual" | "distinta" | "sin_confirmar" }, sinOpciones: { [variable]: [valor] },
@@ -165,13 +167,16 @@ export const preguntasDelIndicador = (e, i = elegido(e)) => { const n = necesari
 
 /** Las edades por fecha de nacimiento que usa un resumen: necesitan la fecha hasta la que se cuentan. */
 const edadesDe = (e, v) => { const r = v.resume && e.repeticiones?.find((x) => x.id === v.resume.grupo); return r?.preguntas.some((p) => p.nace) ? usadasEn(r, [v]).filter((p) => p.nace) : []; };
-/** Para qué sirve cada variable: Map(id → [{ tipo, id, nombre }]). Lo que no sirve para nada queda fuera del formulario. */
-export function usos(e) {
+/** Para qué sirve cada variable: Map(id → [{ tipo, id, nombre }]). Lo que no sirve para nada queda fuera del formulario, salvo lo que se conserva. conservadas: false deja solo los usos de un indicador, un cruce o una condición. */
+export function usos(e, conservadas = true) {
   const u = new Map(e.variables.map((v) => [v.id, []])), poner = (id, x) => u.get(id)?.push(x);
   for (const v of e.variables) {
     if (v.clase === "codigo") poner(v.id, { tipo: "identificacion", nombre: "Identificación" });
     if (v.cruce) poner(v.id, { tipo: "cruce", nombre: "Cruce de resultados" });
+    if (conservadas && v.conserva && v.clase !== "codigo") poner(v.id, CONSERVADA);
   }
+  // Lo que se conserva por cada integrante necesita saber cuántos son y hasta qué fecha se cuenta su edad
+  if (conservadas) for (const r of e.repeticiones ?? []) { const l = usadasEn(r, [], true); if (l.length) for (const x of new Set([r.veces, ...l.map((p) => p.nace?.hasta)])) poner(x, { tipo: "repite", nombre: `Preguntas por cada ${limpio(r.uno) || "integrante"}` }); }
   for (const i of e.indicadores) for (const id of variablesDe(i)) poner(id, { tipo: "indicador", id: i.id, nombre: nombreIndicador(i) });
   for (const c of e.control ?? []) for (const x of new Set(saltosDe(c).map((y) => y.v))) poner(x, { tipo: "salto", control: c.id, nombre: `Condición de "${limpio(c.pregunta) || "un dato de control"}"` });
   const hechas = new Set(), secciones = new Set();
@@ -188,9 +193,13 @@ export function usos(e) {
       for (const x of dependeDe(e, v)) poner(x, { tipo: "calculo", id: v.id, nombre: `Cálculo de "${nombreVariable(v)}"` });
     }
   }
+  for (const [id, l] of u) if (l.length > 1) u.set(id, l.filter((x) => x !== CONSERVADA));
   return u;
 }
+const CONSERVADA = { tipo: "conservada", nombre: "Sin uso, se conserva" };
 export const usoDe = (e, v) => usos(e).get(v.id).map((x) => x.nombre).join(", ") || "Sin uso";
+/** Las que ningún indicador, cruce ni condición necesita, se conserven o no. */
+export const sinUsar = (e) => { const u = usos(e, false); return e.variables.filter((v) => !u.get(v.id).length); };
 /** Variables que entran al formulario y a la base. */
 export const enFormulario = (e) => { const u = usos(e); return e.variables.filter((v) => u.get(v.id).length); };
 /** De esas, las que se preguntan o se leen de un archivo. */
@@ -254,9 +263,9 @@ const conNoSabe = (v) => v?.noSabe !== undefined && v.noSabe !== null;
 /** "No sabe" y "No responde", si el estándar dice que cuentan como sin dato: nombres de opciones, o el código de una pregunta numérica. */
 export const codigosSinDato = (v) => (conOpciones(v) ? v.opciones.filter((o) => o.sinDato).map((o) => o.valor) : v?.clase === "entero" ? [v.noSabe, v.noResponde].filter((n) => n !== undefined && n !== null) : []);
 /** Textos con que un cuestionario dice que no hay respuesta. Solo se ofrece contarlos como sin dato: a veces son la respuesta que interesa. */
-export const diceNoSabe = (t) => /^(no (sabe|responde|opina|precisa|recuerda|contesta|quiere|desea)|ns|nr|ns[ /-]*n[rc]|prefiere no|se niega|sin (respuesta|dato|informacion)|rechaza)([^a-z]|$)/.test(clave(t));
-/** Si alguna condición del estudio usa esa opción. */
-export const enCondiciones = (e, id, valor) => [...e.indicadores.flatMap((i) => [...i.cond, ...i.base]), ...e.variables.flatMap((v) => [...saltosDe(v), ...(esConteo(v) ? v.cuentan : [])]), ...(e.secciones ?? []).flatMap(saltosDe), ...(e.control ?? []).flatMap(saltosDe)].some((c) => c.v === id && c.vals?.includes(valor));
+export const diceNoSabe = (t) => /^(no (sabe|responde|opina|precisa|recuerda|contesta|quiere|desea)|ns|nr|ns[ /-]*n[rc]|prefiere no|se niega|do ?n.?t know|does ?n.?t know|do not know|refuse[sd]?|no (answer|response)|prefers? not|dk|sin (respuesta|dato|informacion)|rechaza)([^a-z]|$)/.test(clave(t));
+/** Si alguna condición o regla de coherencia del estudio usa esa opción. */
+export const enCondiciones = (e, id, valor) => [...e.indicadores.flatMap((i) => [...i.cond, ...i.base]), ...e.variables.flatMap((v) => [...saltosDe(v), ...(esConteo(v) ? v.cuentan : [])]), ...(e.secciones ?? []).flatMap(saltosDe), ...(e.control ?? []).flatMap(saltosDe), ...(e.reglas ?? []).flatMap((r) => [r.si, r.debe])].some((c) => c?.v === id && c.vals?.includes(valor));
 /** El valor como entra a las cuentas: null si es uno de esos códigos. */
 export const aDato = (v, valor) => { const c = valor === null || valor === undefined ? [] : codigosSinDato(v); return !c.length ? valor : (v.clase === "multiple" ? String(valor).split(" ").some((x) => c.includes(x)) : c.includes(valor)) ? null : valor; };
 

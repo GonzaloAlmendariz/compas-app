@@ -33,7 +33,7 @@ const enMayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
  * @returns { ancho, alto, piezas: [{ tipo: "caja", x, y, w, h, clase } | { tipo: "texto", x, y, t, tam, peso, tono } | { tipo: "linea", d, clase }] }
  */
 export function dibujoDelMapa(e, medir) {
-  const ANCHO = 1240, X = 72, W = 420, XI = 680, WI = 520, u = usos(e), cajas = [], textos = [], lineas = [], sale = new Map(), entra = new Map();
+  const ANCHO = 1240, X = 72, W = 420, XI = 680, WI = 520, u = usos(e, false), cajas = [], textos = [], lineas = [], sale = new Map(), entra = new Map();
   const escribir = (x, y, ls, tam, peso, tono) => { const alto = Math.round(tam * 1.4); ls.forEach((t, k) => textos.push({ tipo: "texto", x, y: y + alto * k + Math.round(tam * 1.05), t, tam, peso, tono })); return y + alto * ls.length; };
   let y = escribir(40, 36, renglones(e.nombre || "Estudio sin nombre", ANCHO - 80, 22, 600, medir), 22, 600, "tinta") + 24; const titulos = y;
   escribir(X, titulos, ["Variables"], 15, 600, "tinta"); escribir(XI, titulos, ["Indicadores"], 15, 600, "tinta"); y += 34; let yi = y;

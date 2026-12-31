@@ -43,6 +43,9 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 - El propósito común: definir una medición y obtener resultados que se puedan repetir, comparar y verificar. Una función entra si ayuda a definir, estandarizar, calcular o verificar una medición.
 - Los tres casos: línea base y cierre, evaluación de impacto y evaluación con ficha. El indicador compuesto, el seguimiento de actividades, el padrón y la revisión de documentos pasan a ser partes.
 - Las funciones por versión y lo que queda fuera, en la sección Horizontes. Fuera: recolección propia, tamaño de muestra, efecto causal, codificación de entrevistas, informe con inteligencia artificial y control diario de campo.
+- Lo que depende de cada estudio se elige en el estudio, con una interfaz generalista (31 dic 2026). Por ejemplo, si "No sabe" cuenta como respuesta o como dato que falta.
+- El formulario lleva datos de control aunque ningún indicador los use, y un formulario traído de Kobo conserva todas sus preguntas (31 dic 2026).
+- Los informes pueden ir en inglés. Los textos salen de la versión en inglés del XLSForm o se escriben en el constructor (31 dic 2026).
 - El aporte propio (D11) son tres funciones: el efecto de cada decisión en la cifra, la definición fijada antes de los datos y la comparación comprobada entre mediciones y grupos. Compás no estima el efecto causal. Que sean nuevas y útiles sigue siendo una hipótesis por contrastar.
 
 ## Propuesto y sin confirmar
@@ -71,7 +74,7 @@ No presentes nada de esta lista como aprobado.
 
 ## Reglas del producto
 
-1. Cada pregunta del formulario existe porque la usa un indicador, un cruce o la identificación del registro.
+1. Cada pregunta del formulario existe porque la usa un indicador, un cruce o la identificación del registro. Hay dos excepciones: los datos de control y las preguntas de un formulario traído de Kobo, que se conservan marcadas como sin uso hasta que la persona decida cuáles quitar.
 2. El dato original no se modifica. Una corrección es una capa con autor, fecha y motivo, y se puede retirar.
 3. Un dato que falta no vale cero. Se informa entre qué valores quedaría la cifra.
 4. Cada cifra muestra su cuenta y su base.
