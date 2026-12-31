@@ -46,6 +46,8 @@ const TODAS = [
   "#entregas-informes >> text=Seguimiento",
   "#entregas-informes >> text=Descargar informe",
   "#resultados",
+  "#informes",
+  "#informes >> text=Presentación",
   "#resultados >> text=Descargar resultados",
   "#resultados >> tbody .fila__nombre",
   "#revision",

@@ -20,10 +20,11 @@ export function Grafico({ g, w, h, k = 4 / 3 }) {
   const [[, ...nombres], ...filas] = g.filas, t = g.t * k;
   const lienzo = (dentro) => <svg viewBox={`0 0 ${w} ${h}`} fontFamily={LETRA} fontSize={t}>{dentro}</svg>;
   if (g.clase === "respuestas") {
-    const x0 = Math.max(...filas.map((f) => String(f[0]).length)) * t * 0.55 + 8, alto = (h - t * 2.4) / filas.length, ancho = w - x0;
-    let lx = x0;
+    const x0 = Math.max(...filas.map((f) => String(f[0]).length)) * t * 0.55 + 8, ancho = w - x0;
+    let lx = x0, renglon = 0; // la leyenda pasa a otro renglón si no cabe
+    const claves = nombres.map((n) => { const a = n.length * t * 0.56 + t; if (lx > x0 && lx + a > w) { lx = x0; renglon++; } const c = { n, x: lx, renglon }; lx += a + t; return c; }), alto = (h - t * (2.4 + renglon * 1.5)) / filas.length;
     return lienzo(<>{filas.map(([n, ...v], i) => { let x = x0; const y = i * alto + alto * 0.13; return <g key={n}><Rotulo x={x0 - 8} y={y + alto * 0.37 + t * 0.35} textAnchor="end">{n}</Rotulo>{v.map((p, j) => { const a = (p / 100) * ancho, xi = x; x += a; return <g key={j}><rect x={xi} y={y} width={Math.max(0, a - 2)} height={alto * 0.74} fill={tinte(g.tonos[j])} />{p >= 6 && <Rotulo x={xi + a / 2} y={y + alto * 0.37 + t * 0.35} c={claro(g.tonos[j]) ? C.tinta : "FFFFFF"}>{uno(p)}</Rotulo>}</g>; })}</g>; })}
-      {nombres.map((n, j) => { const x = lx; lx += n.length * t * 0.56 + t * 2; return <g key={n}><rect x={x} y={h - t * 1.1} width={t * 0.7} height={t * 0.7} fill={tinte(g.tonos[j])} /><Rotulo x={x + t} y={h - t * 0.45} textAnchor="start" c={C.tinta2}>{n}</Rotulo></g>; })}</>);
+      {claves.map(({ n, x, renglon: q }, j) => { const y = h - (renglon - q) * t * 1.5; return <g key={n}><rect x={x} y={y - t * 1.1} width={t * 0.7} height={t * 0.7} fill={tinte(g.tonos[j])} /><Rotulo x={x + t} y={y - t * 0.45} textAnchor="start" c={C.tinta2}>{n}</Rotulo></g>; })}</>);
   }
   if (g.clase === "barras") {
     const k = nombres.length, x0 = w * g.margen, alto = (h - (k > 1 ? t * 2 : 0)) / filas.length, a = (alto * 0.66) / k, largo = (v) => (v / g.tope) * (w - x0), caben = Math.floor((x0 - 12) / (t * 0.52));
@@ -89,8 +90,8 @@ function Pieza({ f, logo }) {
   return <div style={{ ...lugar(f), display: "flex", flexDirection: "column", justifyContent: { t: "start", ctr: "center", b: "end" }[f.ancla], textAlign: f.lado === "r" ? "right" : "left" }}>{f.parrafos.map((q, i) => <p key={i} style={{ marginBottom: px(f.tras), ...(f.vinetas && { display: "list-item", listStyle: "disc", marginLeft: px(24), fontSize: px(q[0][1]), color: tinte(q[0][2]) }) }}>{q.map(([t, s, c, b], k) => <span key={k} style={{ fontSize: px(s), color: tinte(c), fontWeight: b ? 700 : 400 }}>{t}</span>)}</p>)}</div>;
 }
 /** Todas las láminas de la presentación, a escala. */
-export function Laminas({ m, hoy }) {
-  const laminas = useMemo(() => laminasDe(m, hoy), [m, hoy]);
+export function Laminas({ m, hoy, de = laminasDe }) {
+  const laminas = useMemo(() => de(m, hoy), [m, hoy, de]);
   return <ol className="laminas" style={tonos(m.aspecto)}>{laminas.map((piezas, i) => <li key={i}><div className="previa__marco"><div className="lamina" role="img" aria-label={`Lámina ${i + 1}: ${piezas.filter((f) => f.clase === "texto").slice(0, 2).map((f) => f.parrafos[0].map((t) => t[0]).join("")).join(". ")}`}><div aria-hidden="true">{piezas.map((f, k) => <Pieza key={k} f={f} logo={urlDeLogo(m.aspecto)} />)}</div></div></div></li>)}</ol>;
 }
 

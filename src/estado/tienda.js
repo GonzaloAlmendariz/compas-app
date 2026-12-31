@@ -12,7 +12,7 @@ import { hoyIso } from "../textos/formatos.js";
 
 export const trabajoDeEjemplo = () => ({
   ficha: structuredClone(FICHA_EJEMPLO), borrador: null, registros: structuredClone(REGISTROS_EJEMPLO), correcciones: [],
-  decisiones: { repetidos: {}, homonimos: {} }, archivo: { nombre: "exportacion-ejemplo.xlsx", cargado: hoyIso(), ejemplo: true },
+  decisiones: { repetidos: {}, homonimos: {} }, archivo: { nombre: "exportacion-ejemplo.xlsx", cargado: hoyIso(), ejemplo: true }, informeFicha: undefined,
 });
 
 const estudioDeEjemplo = () => structuredClone(ESTUDIO_EJEMPLO);
@@ -48,7 +48,8 @@ export function deshacer() {
   // La constancia del expediente no se deshace: el archivo ya se descargó
   // Los textos del informe tampoco: se escriben sin dejar un paso para deshacer, y se perderían con otro cambio
   const { entrega, informe, copia, semilla } = estado.trabajo.estudio, propios = { ...(entrega && { entrega }), ...(informe && { informe }), ...(copia && { copia }) };
-  const trabajo = antes.estudio.semilla === semilla ? { ...antes, estudio: { ...antes.estudio, ...propios } } : antes;
+  const deFicha = antes.archivo === estado.trabajo.archivo ? { informeFicha: estado.trabajo.informeFicha } : {};
+  const trabajo = antes.estudio.semilla === semilla ? { ...antes, estudio: { ...antes.estudio, ...propios }, ...deFicha } : { ...antes, ...deFicha };
   poner({ trabajo, junto: null, pila: estado.pila.slice(0, -1), guardado: guardar(trabajo) ? "si" : "no", aviso: { texto: "Cambio deshecho", id: Date.now() } });
 }
 export const filtrar = (f) => poner({ filtros: { ...estado.filtros, ...f } });

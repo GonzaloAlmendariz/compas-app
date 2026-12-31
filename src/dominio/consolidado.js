@@ -1,7 +1,8 @@
 // Contenido del informe consolidado de una evaluación con ficha. Función pura. Cada cifra dice sobre cuántas evaluaciones se calculó.
 import { ESTADOS, nivelDe } from "./evaluar.js";
 import { criteriosBajos, resultadosPosibles, resumir } from "./resumen.js";
-import { redondear } from "./util.js";
+import { contactosEn } from "./medicion/personales.js";
+import { clave, redondear } from "./util.js";
 
 const pc = (n, base) => `${n} de ${base} (${redondear((100 * n) / base, 1).toFixed(1)}\u00a0%)`;
 const n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -23,6 +24,14 @@ export function rangoDelPrimerNivel(lista, ficha) {
   return { minimo: fijas + abiertas.filter((p) => de(p, p.evaluacion.minimo)).length, maximo: fijas + abiertas.filter((p) => p.evaluacion.maximo === null || de(p, p.evaluacion.maximo)).length };
 }
 
+/** Textos que escribe el equipo en el informe consolidado. */
+export const TEXTOS_FICHA = [{ id: "resumen", nombre: "Resumen ejecutivo" }, { id: "conclusiones", nombre: "Conclusiones" }, { id: "recomendaciones", nombre: "Recomendaciones" }];
+/** Nombres y códigos de las personas evaluadas, y datos de contacto, escritos en esos textos: { id: [lo encontrado] }. Se avisan y no se cambian. */
+export function personalesEnFicha(textos, lista) {
+  const enTexto = (t) => { const c = ` ${clave(t).replace(/[^\p{L}\d-]+/gu, " ")} `; return [...lista.flatMap((p) => [p.nombre, p.codigo]).filter((x) => clave(x).length > 2 && c.includes(` ${clave(x).replace(/[^\p{L}\d-]+/gu, " ")} `)), ...contactosEn(t)]; };
+  return Object.fromEntries(TEXTOS_FICHA.map(({ id }) => [id, textos[id]?.trim() ? [...new Set(enTexto(textos[id]))] : []]).filter(([, l]) => l.length));
+}
+
 /** Criterios críticos incumplidos, con cuántas evaluaciones y sobre cuántas que lo respondieron. */
 export function criticosIncumplidos(lista) {
   const m = new Map();
@@ -37,13 +46,13 @@ export function criticosIncumplidos(lista) {
  * @param lista evaluaciones de procesar() @param datos { filtros: descripción de los filtros puestos o "", ejemplo, hoy: fecha AAAA-MM-DD }
  * @returns el contenido, o null si no hay evaluaciones
  */
-export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy = "9999" } = {}) {
+export function consolidado(ficha, lista, { filtros = "", ejemplo = false, hoy = "9999", textos = {}, aspecto = {} } = {}) {
   if (!lista.length) return null;
   const general = parte("Total", lista, ficha), n = lista.length, [alto] = general.partes, { minimo, maximo } = rangoDelPrimerNivel(lista, ficha), cuenta = Object.fromEntries(general.partes.map((x) => [x.id, x.n]));
   const criticos = criticosIncumplidos(lista), corregidos = lista.filter((p) => p.correcciones.length).length, porRevisar = lista.filter((p) => p.problemas.length).length, fechas = lista.map((p) => p.fecha).filter((x) => x && x <= hoy).sort(), futuras = lista.filter((p) => p.fecha > hoy).length;
   const sinPuntaje = n - general.conPuntaje;
   return {
-    estudio: ficha.nombre, tipo: "Informe consolidado de evaluación", version: ficha.version, ejemplo: Boolean(ejemplo || ficha.ejemplo), filtros, aspecto: {}, general, regiones: por(lista, ficha, "region", "Sin región"), tipos: por(lista, ficha, "tipo", "Sin tipo"),
+    estudio: ficha.nombre, tipo: "Informe consolidado de evaluación", version: ficha.version, ejemplo: Boolean(ejemplo || ficha.ejemplo), filtros, aspecto, textos: Object.fromEntries(TEXTOS_FICHA.map((t) => [t.id, (textos[t.id] ?? "").trim()])), general, regiones: por(lista, ficha, "region", "Sin región"), tipos: por(lista, ficha, "tipo", "Sin tipo"),
     criticos, bajos: criteriosBajos(lista, 8), rango: { minimo, maximo }, desde: fechas[0] ?? "", hasta: fechas.at(-1) ?? "", porRevisar, corregidos,
     oraciones: [`Hay ${n1(n, "evaluación", "evaluaciones")}. ${pc(alto.n, n)} ${alto.n === 1 ? "tiene" : "tienen"} el resultado "${alto.rotulo}".`,
       ...(general.mediana === null ? [] : [`La mediana del puntaje es ${general.mediana.toFixed(1)} de 100, entre ${n1(general.conPuntaje, "evaluación", "evaluaciones")} con puntaje completo.`]),

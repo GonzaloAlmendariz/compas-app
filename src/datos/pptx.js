@@ -1,7 +1,7 @@
 // Presentación en PowerPoint: láminas de 16:9 con la cifra en un panel de color y un gráfico grande.
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
-import { barrasDe, enPartes, filasDeGrupos, filasDeSeguimiento, textoGrupos } from "./docx.js";
+import { barrasDe, enPartes, filasDeGrupos, filasDeMismos, filasDeSeguimiento, textoGrupos, tituloDeMismos } from "./docx.js";
 import { logoEn, temaDe } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, enBarras, esc, graficoBarras, graficoDeLamina, graficoEvolucion, graficoPregunta, imagen, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
@@ -113,6 +113,12 @@ function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
   }
   if (!m.cruces.length && m.mediciones.length < 3 && (M.varias || !m.preguntas.length)) { const l = nueva(); panel(l); l.texto(440, 96, 784, 420, [...m.oraciones, m.cuenta].map((x) => [[x, 26, C.tinta]]), { tras: 16 }); pie(l, 440, baseTexto); }
   if (M.varias) return;
+  if (m.mismos) {
+    const { casos, cifras } = filasDeMismos(m, nombres), t = tituloDeMismos(m), l = nueva(); titulo(l, t);
+    l.tabla(64, 150, [AN - 128 - 690, 230, 230, 230], cifras, 76); if (m.mismos.solos.length) l.texto(64, 150 + 76 * cifras.length + 28, AN - 128, 90, m.mismos.solos.map((x) => [[x, 18, C.tinta2]]), { tras: 6 }); pie(l, 64, baseTexto);
+    const [cab, ...filas] = casos ?? [[]], k = cab.length > 6 ? 124 : 150;
+    for (let i = 0; i < filas.length; i += FILAS) { const s = nueva(); titulo(s, `${t}${filas.length > 1 ? ", por grupo" : ", cambio"}${filas.length > FILAS ? `, ${i / FILAS + 1} de ${Math.ceil(filas.length / FILAS)}` : ""}`); s.tabla(64, 150, [AN - 128 - k * (cab.length - 1), ...Array(cab.length - 1).fill(k)], [cab, ...filas.slice(i, i + FILAS)], 68); pie(s, 64, `Cada fila cuenta ${m.varios} con registro en las dos mediciones${inventados}`); }
+  }
   if (m.grupos) { const l = nueva(); titulo(l, "Comparación entre grupos"); l.tabla(64, 150, [380, 210, 210, 172, 180], [["Grupo", ...nombres, m.es ? "Cambio, en puntos" : "Cambio", "Rango del cambio"], ...filasDeGrupos(m)], 68); if (textoGrupos(m)) l.texto(64, 150 + 68 * (m.grupos.filas.length + 1) + 28, AN - 128, 120, [[[textoGrupos(m), 18, C.tinta2]]]); pie(l, 64, baseTexto); }
   for (const q of m.preguntas) { const { g, lamina } = graficoPregunta(q, 16), alto = Math.min(440, lamina), d = nueva(); titulo(d, q.pregunta); d.grafico(56, 140, AN - 112, alto, g, q.distribucion.map((x) => `${x.nombre}: ${x.partes.map((y) => `${y.rotulo}, ${pc(y.pct)}`).join("; ")}`).join(". ")); d.texto(64, 170 + alto, AN - 128, 60, [[[`Suman al indicador: ${q.distribucion[0].partes.filter((x) => x.suma).map((x) => x.rotulo).join(", ")}.`, 18, C.tinta2]]]); pie(d, 64, baseTexto); }
 }

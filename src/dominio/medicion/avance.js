@@ -1,9 +1,9 @@
 // Contenido del informe de avance de una medición: qué se recibió, qué falta y quién responde por ello. No da cifras de los indicadores. Funciones puras.
-import { MEDICIONES, nombreMedicion, nombreVariable } from "./estandar.js";
+import { fijosEnTexto, MEDICIONES, nombreMedicion, nombreVariable } from "./estandar.js";
 import { avance, deMedicion, gruposDe } from "./indicador.js";
 import { aporteDe } from "./informe.js";
 import { revision } from "./ordenar.js";
-import { ESTADO_PEDIDO, estadoPedidos } from "./pedidos.js";
+import { ESTADO_PEDIDO, estadoPedidos, parteEnTexto } from "./pedidos.js";
 import { retirador } from "./personales.js";
 
 /** Mediciones con alguna fuente, recibida o prevista. */
@@ -19,7 +19,9 @@ const n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 export function informeDeAvance(e, orden, medicion, hoy) {
   if (!medicionesEnCurso(e).some((m) => m.id === medicion)) return null;
   const quitar = retirador(e, orden, new Map()), pedidos = estadoPedidos(e, orden, hoy).filter((p) => p.medicion === medicion), rev = revision(e, orden), v = e.padron.length ? avance(e, orden, medicion) : null;
-  const fila = (f, p) => ({ nombre: quitar(p?.nombre ?? f.nombre), responsable: p?.responsable ?? "", limite: p?.limite ?? "", estado: p ? ESTADO_PEDIDO[p.estado] : ESTADO_PEDIDO.recibida, vencida: p?.estado === "vencida", ...(f ? { cargada: f.cargada, ...aporteDe(orden, f) } : { cargada: "", registros: 0, conDato: 0, porRevisar: 0, sinDato: 0, repetidos: 0 }) });
+  /** La región o el grupo que cubre, si el nombre no lo dice ya. */
+  const cubre = (f, p) => { const t = (p && parteEnTexto(e, p)) || (f && [fijosEnTexto(e, f)].flat().join(". ")) || ""; return (p?.nombre ?? f.nombre).includes(t.slice(t.indexOf(": ") + 2)) ? "" : quitar(t); };
+  const fila = (f, p) => ({ nombre: quitar(p?.nombre ?? f.nombre), parte: cubre(f, p), responsable: p ? p.responsable || "Sin responsable" : "", limite: p?.limite ?? "", estado: p ? ESTADO_PEDIDO[p.estado] : ESTADO_PEDIDO.recibida, vencida: p?.estado === "vencida", ...(f ? { cargada: f.cargada, ...aporteDe(orden, f) } : { cargada: "", registros: 0, conDato: 0, porRevisar: 0, sinDato: 0, repetidos: 0 }) });
   const fuentes = [...e.fuentes.filter((f) => f.medicion === medicion).map((f) => fila(f, pedidos.find((p) => p.fuente === f.id))), ...pedidos.filter((p) => !p.fuente).map((p) => fila(null, p))], recibidas = fuentes.filter((f) => f.cargada).length, suma = (k) => fuentes.reduce((n, f) => n + f[k], 0);
   // Un dato por revisar es una respuesta sin interpretar. La misma respuesta puede estar en varios registros
   const porVariable = new Map(); for (const l of rev.pendientes.filter((x) => x.fuente.medicion === medicion)) { const k = nombreVariable(l.variable), a = porVariable.get(k) ?? { variable: k, respuestas: 0, registros: new Set() }; a.respuestas++; for (const r of l.registros) a.registros.add(r.id); porVariable.set(k, a); }

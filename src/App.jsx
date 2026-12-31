@@ -15,6 +15,7 @@ import { Estudios } from "./modulos/medicion/estudios.jsx";
 import { Estandar } from "./modulos/medicion/estandar.jsx";
 import { Fuentes } from "./modulos/medicion/fuentes.jsx";
 import { Indicador } from "./modulos/medicion/indicador.jsx";
+import { InformesFicha } from "./modulos/informes-ficha.jsx";
 import { Regiones } from "./modulos/regiones.jsx";
 import { Reporte } from "./modulos/reporte/reporte.jsx";
 import { Resultados } from "./modulos/resultados.jsx";
@@ -22,8 +23,8 @@ import { Revision } from "./modulos/revision.jsx";
 import { Nombre } from "./ui/nombre.jsx";
 import { Boton, Vacio, Encabezado } from "./ui/piezas.jsx";
 
-const ICONOS = { estandar: Ruler, fuentes: FileStack, decisiones: TriangleAlert, base: Database, indicador: ChartNoAxesColumn, entregas: PackageCheck, resultados: ListChecks, revision: TriangleAlert, regiones: MapPinned, ficha: ClipboardList, archivo: Archive };
-const VISTAS = { estandar: Estandar, fuentes: Fuentes, decisiones: Decisiones, base: Base, indicador: Indicador, entregas: Entregas, resultados: Resultados, revision: Revision, regiones: Regiones, ficha: Ficha, archivo: Archivo, reporte: Reporte };
+const ICONOS = { estandar: Ruler, fuentes: FileStack, decisiones: TriangleAlert, base: Database, indicador: ChartNoAxesColumn, entregas: PackageCheck, resultados: ListChecks, revision: TriangleAlert, regiones: MapPinned, informes: PackageCheck, ficha: ClipboardList, archivo: Archive };
+const VISTAS = { estandar: Estandar, fuentes: Fuentes, decisiones: Decisiones, base: Base, indicador: Indicador, entregas: Entregas, resultados: Resultados, revision: Revision, regiones: Regiones, informes: InformesFicha, ficha: Ficha, archivo: Archivo, reporte: Reporte };
 const SIN_CALCULO = new Set(["ficha", "archivo", "estandar"]);
 
 export function App() {

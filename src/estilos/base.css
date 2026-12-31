@@ -160,7 +160,7 @@ input:read-only { background: var(--superficie-2); border-color: var(--superfici
   .app { grid-template-rows: auto auto minmax(0, 1fr) auto; }
   .cabecera { height: 48px; padding: 0 var(--e-4); }
   .cabecera nav { position: fixed; z-index: 10; inset: auto 0 0; height: calc(60px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--superficie); border-top: 1px solid var(--linea); gap: 0; }
-  .cabecera nav a { flex: 1 1 auto; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; font-size: var(--t-nota); }
+  .cabecera nav a { flex: 1 1 auto; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; font-size: var(--t-nota); white-space: nowrap; }
   .cabecera nav a[aria-current]::before { inset: 0 var(--e-4) auto; }
   .contador { position: absolute; top: 4px; left: calc(50% + 6px); padding: 0 5px; min-width: 18px; }
   .guardado:not(:has(.guardado--no)) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

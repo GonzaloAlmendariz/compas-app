@@ -59,3 +59,6 @@ function cambiar(e, f, nueva) { const { fuentes, valores, repetidos } = actualiz
 
 /** Las preguntas que una fila tenía marcadas en blanco. */
 export const blancosDe = (e, f, fila) => preguntasDe(e).filter((v) => e.valores[`${v.id}|${f.id}|#${fila}`]?.motivo === EN_BLANCO).map((v) => v.id);
+
+/** De qué documento salió un registro, en palabras. Vacío si no se transcribió. */
+export const documentoDe = (r) => { const m = r.fuente.transcripcion?.[r.fila]; return !m ? "" : m.documento ? `transcrito de ${m.documento} por ${m.persona}` : `transcrito por ${m.persona}`; };

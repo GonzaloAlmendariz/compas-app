@@ -24,6 +24,11 @@ test("avance: recibidos por grupo, fuentes vencidas y datos por revisar", () => 
   assert.deepEqual(A.revisar, [{ variable: "Respuesta", respuestas: 1, registros: 1 }]);
   for (const x of [/^1 fuente pasó su fecha límite/, /^1 código recibido no está en el padrón/, /^1 código está repetido con respuestas distintas/, /no da cifras de los indicadores/]) assert.ok(A.notas.some((n) => x.test(n)), x);
 });
+test("avance: región que cubre cada fuente y fuentes sin responsable", () => {
+  const e = estudio(); e.variables.push({ id: "zona", nombre: "Zona", pregunta: "¿Zona?", clase: "opciones", cruce: true, opciones: [{ valor: "n", rotulo: "Norte" }, { valor: "s", rotulo: "Sur" }] });
+  e.fuentes[0].fijos = { zona: "n" }; e.pedidos[1] = { ...e.pedidos[1], responsable: "", nombre: "Segunda lista", parte: { variable: "zona", valor: "s" } }; e.pedidos.push({ id: "p4", nombre: "Tercera, Sur", responsable: "Ana Soto", medicion: "base", limite: "", parte: { variable: "zona", valor: "s" }, fuente: null });
+  assert.deepEqual(informeDeAvance(e, ordenar(e), "base", HOY).fuentes.map((f) => [f.nombre, f.parte, f.responsable]), [["Lista norte", "Zona: Norte", "Rosa Inga"], ["Segunda lista", "Zona: Sur", "Sin responsable"], ["Tercera, Sur", "", "Ana Soto"]]);
+});
 test("avance: medición por defecto, elegida y sin padrón", () => {
   const e = estudio(); assert.deepEqual(medicionesEnCurso(e).map((m) => m.id), ["base", "cierre"]); assert.equal(medicionDelAvance(e), "base"); e.informe = { avance: { medicion: "cierre" } }; assert.equal(medicionDelAvance(e), "cierre");
   const c = informeDeAvance(e, ordenar(e), "cierre", HOY); assert.deepEqual([c.registros, c.recibidas, c.fuentes[0].estado], [0, 0, "Pendiente"]);

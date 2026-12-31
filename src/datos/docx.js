@@ -15,7 +15,7 @@ export const r = (t, { b, c, s, i } = {}) => `<w:r><w:rPr>${b ? "<w:b/>" : ""}${
 export const p = (dentro, { estilo, antes, despues, junto, lista, lado } = {}) => `<w:p><w:pPr>${estilo ? `<w:pStyle w:val="${estilo}"/>` : ""}${junto ? "<w:keepNext/>" : ""}${lista ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : ""}${antes !== undefined || despues !== undefined ? `<w:spacing${antes !== undefined ? ` w:before="${antes}"` : ""}${despues !== undefined ? ` w:after="${despues}"` : ""}/>` : ""}${lado ? `<w:jc w:val="${lado}"/>` : ""}</w:pPr>${typeof dentro === "string" && dentro.startsWith("<w:") ? dentro : r(dentro)}</w:p>`;
 export const h1 = (t) => p(r(t), { estilo: "Ttulo1" }), h2 = (t) => p(r(t), { estilo: "Ttulo2" });
 /** Logo de la organización, o nada. Medidas en centímetros */
-const logo = (m, ancho, alto, despues) => {
+export const logo = (m, ancho, alto, despues) => {
   const l = logoEn(m.aspecto, ancho, alto); if (!l) return "";
   const cx = Math.round(l.ancho * 360000), cy = Math.round(l.alto * 360000);
   return `<w:p><w:pPr><w:spacing w:after="${despues}"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="900" name="Logo" descr="Logo de la organización"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="${NS}/drawingml/2006/picture"><pic:pic xmlns:pic="${NS}/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="900" name="Logo"/><pic:cNvPicPr/></pic:nvPicPr>${imagen("rIdLogo", cx, cy, "pic")}</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
@@ -60,20 +60,22 @@ export function lienzo() {
 }
 /** Lugar de un texto que escribe el equipo. */
 export const pendiente = (nombre) => `<w:p><w:r><w:rPr><w:color w:val="${C.tinta2}"/><w:shd w:val="clear" w:color="auto" w:fill="F7ECCB"/></w:rPr><w:t>[Pendiente: ${esc(nombre)}]</w:t></w:r></w:p>`;
+/** El texto del equipo en párrafos, o la señal de que falta. */
+export const textoDelEquipo = (t, nombre) => (t ? t.split(/\n+/).map((x) => p(r(x))).join("") : pendiente(nombre));
 /** Cifra principal y las que la acompañan, en una fila. */
 export const bloqueDeCifras = (cifras) => { const resto = cifras.length - 1; return tabla([ANCHO - resto * 2150, ...Array(resto).fill(2150)], [cifras.map((x, i) => cifra(...x, !i))], { lineas: 0, alto: 0 }); };
 
 /** Piezas comunes de los documentos. Los gráficos de todos los indicadores se apuntan en la misma lista. */
 function piezas(M) {
   const { graficos, grafico } = lienzo();
-  const texto = (t, nombre) => (t ? t.split(/\n+/).map((x) => p(r(x))).join("") : pendiente(nombre)), equipo = (id) => texto(M.textos[id], TEXTOS.find((x) => x.id === id).nombre.toLowerCase());
+  const equipo = (id) => textoDelEquipo(M.textos[id], TEXTOS.find((x) => x.id === id).nombre.toLowerCase());
   const muestra = (c) => r("\u25CF ", { c, s: 9 }), chico = (t) => p(r(t, { c: C.tinta3, s: 8.5 }));
   /** Las piezas de un indicador. */
   const de = (m) => {
     const nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], { cifras, pie } = resumenDe(m), meta = `Meta ${m.metaTexto}`, pieDatos = pie.map((x) => bloque(...x));
     const leyenda = p([...(m.dos ? [muestra(C.base), r(`${nombres[0]}    `, { c: C.tinta2, s: 9 })] : []), muestra(C.marca), r(nombres.at(-1), { c: C.tinta2, s: 9 }), ...(m.meta === null ? [] : [r(`    - - -  ${meta}`, { c: C.tinta2, s: 9 })])].join(""), { antes: 240, despues: 0, junto: 1 });
     const cruce = (c, ancho) => h2(c.nombre) + grafico(graficoCruce(c, nombres, m).g, graficoCruce(c, nombres, m).cm, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + chico(porBase(m, c));
-    return { nombres, leyenda, filasDeCruces: repartirCruces(m.cruces), cruce, cabecera: () => bloqueDeCifras(cifras), comentario: () => texto(m.comentario, "comentario del resultado"),
+    return { nombres, leyenda, filasDeCruces: repartirCruces(m.cruces), cruce, cabecera: () => bloqueDeCifras(cifras), comentario: () => textoDelEquipo(m.comentario, "comentario del resultado"),
       evolucion: () => (m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala), 4, m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")) + chico(`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`)),
       respuestas: () => m.preguntas.map((q) => h2(q.pregunta) + grafico(graficoPregunta(q).g, graficoPregunta(q).cm, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + chico(notaPregunta(q, m.varios))).join(""),
       pasos: () => (m.pasos ? h2("Registros en cada paso de la cuenta") + tabla([ANCHO - 1500 * m.pasos.mediciones.length, ...m.pasos.mediciones.map(() => 1500)], [["Paso", ...m.pasos.mediciones], ...m.pasos.filas], { cabeza: 1 }) : ""),
@@ -112,6 +114,25 @@ export function filasDeMismos(m, nombres) {
   const { casos, cifras } = m.mismos, par = (x) => (x.cifra === null ? "Sin dato" : `${m.pc(x.cifra)}\n${m.base(x)}`);
   return { casos: casos && [["Grupo", ...casos.casillas, "Total"], ...casos.filas.map((f) => [f.nombre, ...f.valores, f.total])], cifras: [["Registros", ...nombres, m.es ? "Cambio, en puntos" : "Cambio"], ...cifras.map((f) => [f.nombre, par(f.antes), par(f.despues), f.cambio === null ? "Sin dato" : signo(f.cambio)])] };
 }
+const signo2 = (x) => `${x > 0.004 ? "+" : x < -0.004 ? "\u2212" : ""}${Math.abs(x).toFixed(2)}`, GRUPOS = 5; // más grupos no caben en una hoja
+export const NOTA_INICIO = "La diferencia estandarizada divide la diferencia entre la desviación estándar de los grupos. Permite comparar características con unidades distintas y no es una prueba de significancia.";
+/** Tablas de los grupos en la primera medición y de los casos perdidos. La primera fila es la cabecera. */
+export function filasDeInicio(x, uno, varios) {
+  const dos = x.grupos.length === 2, cifra = (f, c, g) => (c.cifra === null ? "Sin dato" : `${redondear(c.cifra, 1).toFixed(1)}${f.pct ? "\u00a0%" : ""}${c.n === g.n ? "" : `\n${c.n} con dato`}`);
+  return {
+    grupos: x.grupos.length && x.grupos.length <= GRUPOS ? [["Característica", ...x.grupos.map((g) => `${g.nombre}\n${g.n} ${g.n === 1 ? uno : varios}`), ...(dos ? ["Diferencia", "Diferencia estandarizada"] : [])],
+      ...x.filas.map((f) => [`${f.nombre}${f.categoria ? `: ${f.categoria}` : ""}${!f.pct ? `\nPromedio${f.unidad ? `, en ${f.unidad}` : ""}` : ""}`, ...f.celdas.map((c, i) => cifra(f, c, x.grupos[i])), ...(dos ? [f.diferencia === null ? "Sin dato" : signo(f.diferencia), f.estandarizada === null ? "No se calcula" : signo2(f.estandarizada)] : [])])] : null,
+    perdidos: x.perdidos && [["Grupo", x.medicion, `Siguen en ${x.despues.toLowerCase()}`, "Perdidos", "Porcentaje perdido"], ...x.perdidos.map((f) => [f.nombre, f.antes, f.siguen, f.perdidos, `${redondear(f.tasa, 1).toFixed(1)}\u00a0%`])],
+  };
+}
+export const tituloDeInicio = (x) => `Grupos en ${x.medicion.toLowerCase()}`;
+export const tituloDePerdidos = (x, varios) => `${varios[0].toUpperCase()}${varios.slice(1)} de ${x.medicion.toLowerCase()} sin ${x.despues.toLowerCase()}`;
+function inicioDe(M) {
+  if (!M.inicio) return [];
+  const { grupos, perdidos } = filasDeInicio(M.inicio, M.uno, M.varios), k = grupos && Math.floor(6200 / (grupos[0].length - 1));
+  return [...(grupos ? [nuevaPagina(tituloDeInicio(M.inicio)), tabla([ANCHO - k * (grupos[0].length - 1), ...Array(grupos[0].length - 1).fill(k)], grupos, { cabeza: 1 }), ...(M.inicio.grupos.length === 2 ? [p(r(NOTA_INICIO, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : [])] : []),
+    ...(perdidos ? [h1(tituloDePerdidos(M.inicio, M.varios)), tabla([3638, 1500, 1500, 1500, 1500], perdidos, { cabeza: 1 })] : [])];
+}
 export const tituloDeMismos = (m) => `${m.varios[0].toUpperCase()}${m.varios.slice(1)} en ambas mediciones: ${m.mismos.n}`;
 function mismosDe(m, nombres) {
   if (!m.mismos) return [];
@@ -122,7 +143,7 @@ function mismosDe(m, nombres) {
 /** Qué aportó cada fuente. En el estándar, por revisar, sin dato y repetidos suman los registros recibidos. La primera fila es la cabecera y, con varias fuentes, la última es el total. */
 export function filasDeFuentes(M) {
   const K = ["registros", "conDato", "porRevisar", "sinDato", "repetidos"];
-  return [["Fuente", "Medición", "Registros", "En el estándar", "Por revisar", "Sin dato", "Repetidos"], ...M.fuentes.map((f) => [`${f.nombre}\n${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medicion, ...K.map((k) => f[k])]), ...(M.fuentes.length > 1 ? [["Total", "", ...K.map((k) => M.fuentes.reduce((n, f) => n + f[k], 0))]] : [])];
+  return [["Fuente", "Medición", "Registros", "En el estándar", "Por revisar", "Sin dato", "Repetidos"], ...M.fuentes.map((f) => [`${f.nombre}\n${f.fijos.length ? `${f.fijos.join(". ")}\n` : ""}${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medicion, ...K.map((k) => f[k])]), ...(M.fuentes.length > 1 ? [["Total", "", ...K.map((k) => M.fuentes.reduce((n, f) => n + f[k], 0))]] : [])];
 }
 const fuentesDe = (m) => {
   const filas = filasDeFuentes(m), fuerte = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
@@ -142,6 +163,7 @@ export function escribirInforme(M, hoy) {
     h1("Objetivos y alcance"), equipo("objetivos"),
     h1("Metodología"), ...L.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
     h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), equipo("campo"),
+    ...inicioDe(M),
     ...paginas,
     ...(M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: C.tinta2, s: 9.5 }))] : [h1("Limitaciones")]), ...(M.varias ? M.generales : M.limitaciones).map((x) => p(x, { lista: 1 })), equipo("limitaciones"),
     h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), equipo("recomendaciones"),

@@ -1,0 +1,84 @@
+// Informe consolidado y presentación de la evaluación con ficha: vista previa, textos del equipo y descarga.
+import { Download, Printer } from "lucide-react";
+import { useMemo, useRef } from "react";
+import { colorLegible, urlDeLogo } from "../datos/aspecto.js";
+import { barrasDeCriterios, barrasDelConsolidado, cifrasDelConsolidado, escribirConsolidado, NOTAS, tablasDelConsolidado } from "../datos/consolidado-docx.js";
+import { escribirPresentacionConsolidada, laminasDelConsolidado } from "../datos/consolidado-pptx.js";
+import { enVisor } from "../datos/descargas.js";
+import { consolidado, personalesEnFicha, TEXTOS_FICHA } from "../dominio/consolidado.js";
+import { enLista } from "../dominio/medicion/estandar.js";
+import { resultadosPosibles } from "../dominio/resumen.js";
+import { useSesion } from "../estado/sesion.js";
+import { cambiar, filtrar, useEstado } from "../estado/tienda.js";
+import { contar, fecha, hoyIso } from "../textos/formatos.js";
+import { Boton, Campo, Encabezado, Vacio } from "../ui/piezas.jsx";
+import { Segmentado } from "../ui/segmentado.jsx";
+import { bajar } from "./descargas.jsx";
+import { Aspecto } from "./medicion/aspecto.jsx";
+import { Figura, Lista, paginaDe, Tabla, Texto } from "./medicion/impreso.jsx";
+import { Laminas, tonos } from "./medicion/vista-informe.jsx";
+import { filtrarLista } from "./resultados.jsx";
+
+const OOXML = "application/vnd.openxmlformats-officedocument.";
+const ARCHIVOS = {
+  word: { nombre: "Informe", titulo: "Informe consolidado", detalle: "Resultados por tipo y región, criterios incumplidos y con menor puntaje, y un anexo por código, sin nombres. En Word los gráficos se editan.", vista: "Informe completo", boton: "Descargar informe", archivo: "informe-consolidado", ext: "docx", tipo: `${OOXML}wordprocessingml.document`, escribir: escribirConsolidado, textos: ["resumen", "conclusiones", "recomendaciones"] },
+  presentacion: { nombre: "Presentación", titulo: "Presentación en PowerPoint", detalle: "Los resultados de conjunto en láminas, sin códigos ni nombres. Los gráficos se editan en PowerPoint.", vista: "Todas las láminas", boton: "Descargar presentación", archivo: "presentacion-consolidada", ext: "pptx", tipo: `${OOXML}presentationml.presentation`, escribir: escribirPresentacionConsolidada, textos: ["conclusiones", "recomendaciones"] },
+};
+/** Los filtros puestos, en palabras. El texto buscado no se copia: puede ser un nombre. */
+export const filtrosEnTexto = ({ region, tipo, resultado, texto } = {}, ficha) => [region && `Región: ${region}`, tipo && `Tipo: ${tipo}`, resultado && `Resultado: ${resultadosPosibles(ficha).find((r) => r.id === resultado)?.nombre ?? resultado}`, texto && "Búsqueda por nombre o código"].filter(Boolean).join(". ");
+
+function Cruce({ T, columna, filas }) {
+  return <>{barrasDelConsolidado(filas, columna).map((b, i) => <Figura key={i} g={b.g} w={642} h={b.px} texto={b.texto} />)}<p className="nota">{NOTAS.cruce(filas)}</p><Tabla filas={T.cruce(columna, filas)} /></>;
+}
+/** m: objeto de consolidado() */
+function Hoja({ m, hoy }) {
+  const T = tablasDelConsolidado(m), propia = m.aspecto.color ? { "--i-marca": `#${colorLegible(m.aspecto.color)}` } : {}, b = m.bajos.length ? barrasDeCriterios(m) : null, [primera, ...resto] = cifrasDelConsolidado(m);
+  return (
+    <article className="impreso" style={{ ...tonos(m.aspecto), ...propia }}>
+      <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2><p>Ficha, versión {m.version}{m.filtros && `. ${m.filtros}`}</p><p>{fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p></header>
+      <section><h3>Resumen ejecutivo</h3><div className="impreso__cifras">{[primera, ...resto].map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota}</span></p>)}</div><p>{m.oraciones.join(" ")}</p><Texto t={m.textos.resumen} nombre="resumen ejecutivo" /></section>
+      {m.tipos.length > 1 && <section><h3>Resultados por tipo de producción</h3><Cruce T={T} columna="Tipo" filas={m.tipos} /></section>}
+      <section className="pagina"><h3>Resultados por región</h3><Cruce T={T} columna="Región" filas={m.regiones} /></section>
+      <section><h3>Criterios críticos incumplidos</h3>{T.criticos ? <Tabla filas={T.criticos} /> : <p>{NOTAS.sinCriticos}</p>}</section>
+      {b && <section><h3>Criterios con menor puntaje</h3><Figura g={b.g} w={642} h={b.px} texto={b.texto} /><p className="nota">{NOTAS.bajos(m)}</p></section>}
+      <section><h3>Conclusiones</h3><Texto t={m.textos.conclusiones} nombre="conclusiones" /></section>
+      <section><h3>Recomendaciones</h3><Texto t={m.textos.recomendaciones} nombre="recomendaciones" /></section>
+      <section><h3>Alcance y limitaciones</h3>{m.desde && <p>{NOTAS.fechas(m)}</p>}<Lista de={m.limitaciones} /></section>
+      <section className="pagina"><h3>Anexo. Ficha de evaluación</h3><Tabla filas={T.ficha} /><p className="nota">{NOTAS.pesos}</p><h4>Niveles</h4><Tabla filas={T.niveles} /><p className="nota">{NOTAS.niveles}</p></section>
+      <section className="pagina"><h3>Anexo. Resultado por código</h3><Tabla filas={T.casos} /></section>
+    </article>
+  );
+}
+
+const poner = (campo, x) => cambiar((t) => ({ informeFicha: { ...t.informeFicha, [campo]: { ...t.informeFicha?.[campo], ...x } } }));
+export function InformesFicha({ calculo, ir }) {
+  const { trabajo: { ficha, archivo, informeFicha }, filtros } = useEstado(), [cual, elegir] = useSesion("informes.ficha", "word"), a = ARCHIVOS[cual], hoy = hoyIso(), hoja = useRef(null), { textos = {}, aspecto = {} } = informeFicha ?? {};
+  const lista = useMemo(() => filtrarLista(calculo.productores, filtros), [calculo, filtros]), puestos = filtrosEnTexto(filtros, ficha), quitarFiltros = () => filtrar({ texto: "", region: "", tipo: "", resultado: "" });
+  const m = useMemo(() => consolidado(ficha, lista, { filtros: puestos, ejemplo: archivo?.ejemplo, hoy, ...informeFicha }), [ficha, lista, puestos, archivo, hoy, informeFicha]);
+  const personales = useMemo(() => personalesEnFicha(textos, calculo.productores), [informeFicha, calculo]);
+  const faltan = TEXTOS_FICHA.filter((t) => a.textos.includes(t.id) && !textos[t.id]?.trim()).map((t) => t.nombre.toLowerCase());
+  if (!m) return <div className="vista"><Encabezado titulo="Informes" /><Vacio titulo={calculo.productores.length ? "Ninguna evaluación cumple los filtros." : "Todavía no hay registros cargados."}>{calculo.productores.length ? <Boton onClick={quitarFiltros}>Quitar filtros</Boton> : <Boton onClick={() => ir("archivo")}>Cargar registros</Boton>}</Vacio></div>;
+  return (
+    <div className="vista">
+      <Encabezado titulo="Informes" />
+      <Segmentado rotulo="Informe" opciones={Object.entries(ARCHIVOS).map(([id, x]) => ({ id, nombre: x.nombre }))} valor={cual} alElegir={elegir} />
+      <div className="dos-columnas informes">
+        <section className="bloque informes__previa"><div className="bloque__titulo"><h2>Vista previa</h2><p>{a.vista}</p></div>
+          {cual === "word" ? <div className="impreso-marco" ref={hoja}><Hoja m={m} hoy={hoy} /></div> : <Laminas m={m} hoy={hoy} de={laminasDelConsolidado} />}</section>
+        <div className="columna">
+          <section className="bloque">
+            <div className="bloque__titulo"><h2>{a.titulo}</h2><p>{a.detalle}</p></div>
+            <p>{puestos ? `Incluye ${contar(lista.length, "evaluación", "evaluaciones")} de ${calculo.productores.length}. ${puestos}.` : `Incluye todas: ${contar(lista.length, "evaluación", "evaluaciones")}.`}</p>
+            {puestos && <Boton tipo="enlace" onClick={quitarFiltros}>Quitar filtros</Boton>}
+            {faltan.length > 0 && <p className="apagado">{cual === "word" ? `Sin texto de ${enLista(faltan)}. En el archivo queda señalado como pendiente.` : `Sin texto de ${enLista(faltan)}. La presentación omite ${faltan.length === 1 ? "esa lámina" : "esas láminas"}.`}</p>}
+            <div className="botones"><Boton tipo="principal" icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.${a.ext}`, a.escribir(m, hoy), a.tipo)}>{a.boton}</Boton>
+              {cual === "word" && <>{!enVisor() && <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html")}>Descargar página para imprimir</Boton></>}</div>
+          </section>
+          <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Textos del equipo</h2></div>
+            {TEXTOS_FICHA.filter((t) => a.textos.includes(t.id)).map((t) => <Campo key={t.id} rotulo={t.nombre} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : undefined}><textarea rows={4} value={textos[t.id] ?? ""} onChange={(x) => poner("textos", { [t.id]: x.target.value })} /></Campo>)}</section>
+          <Aspecto aspecto={aspecto} conLogo alCambiar={(x) => poner("aspecto", x)} />
+        </div>
+      </div>
+    </div>
+  );
+}
