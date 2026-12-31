@@ -118,8 +118,30 @@ export function rechazo(ficha, problema, valor, hoy) {
   return "";
 }
 
+/** Criterios que se preguntan para un tipo, por sección. Sin tipo, solo los de todos. */
+export const seccionesPara = (ficha, tipo) => ficha.partes.flatMap((p) => ficha.secciones.filter((s) => s.parte === p.id && s.criterios.length && (!s.tipos.length || s.tipos.includes(tipo))));
+
+/**
+ * Lo que falta o no sirve en una evaluación que se registra a mano. Una respuesta vacía no impide guardar: queda por revisar.
+ * @param datos { [columna]: valor } @returns { falta: motivo que impide guardar o "", avisos: { [columna]: texto }, sin: criterios sin respuesta, repetida }
+ */
+export function revisarAMano(ficha, datos, registros, hoy, periodos = []) {
+  const cuando = (x) => periodoDe(periodos, x)?.id ?? null;
+  const v = (c) => limpio(datos[ficha.campos[c]]), codigo = normalizarCodigo(v("codigo")), f = fechaIso(v("fecha")), tipo = rotuloDe(ficha.catalogos.tipo, v("tipo")), criterios = seccionesPara(ficha, ficha.catalogos.tipo.find((t) => t.rotulo === tipo)?.valor).flatMap((s) => s.criterios), avisos = {};
+  if (v("fecha") && (!f || f > hoy)) avisos[ficha.campos.fecha] = f ? "La fecha es posterior a hoy" : "La fecha no es válida";
+  for (const c of criterios) if (limpio(datos[c.columna])) { const x = rechazo(ficha, { criterio: c }, datos[c.columna], hoy); if (x) avisos[c.columna] = x; }
+  return { falta: !codigo ? "Falta el código" : !tipo ? `Falta el ${enFrase(nombresDe(ficha).tipo)}` : "", avisos, sin: criterios.filter((c) => !limpio(datos[c.columna])),
+    repetida: Boolean(codigo) && registros.some((x) => normalizarCodigo(x.valores[ficha.campos.codigo]) === codigo && rotuloDe(ficha.catalogos.tipo, x.valores[ficha.campos.tipo]) === tipo && cuando(fechaIso(x.valores[ficha.campos.fecha])) === cuando(f)) };
+}
+/** El registro, con todas las columnas de la ficha. Las respuestas de otro tipo no se guardan. manual: no viene de un archivo, y cargar otro no lo quita. */
+export function registroAMano(ficha, datos, uuid, enviado) {
+  const tipo = ficha.catalogos.tipo.find((t) => t.rotulo === rotuloDe(ficha.catalogos.tipo, datos[ficha.campos.tipo]))?.valor, van = new Set([...Object.values(ficha.campos), ...seccionesPara(ficha, tipo).flatMap((s) => s.criterios.map((c) => c.columna))]);
+  return { uuid, enviado, manual: true, valores: Object.fromEntries([...Object.values(ficha.campos).filter(Boolean), ...criteriosDe(ficha).map((c) => c.columna)].map((c) => [c, van.has(c) ? limpio(datos[c]) : ""])) };
+}
+
 /** Diferencias entre lo cargado y un archivo nuevo, por identificador de envío. */
-export function comparar(actuales, nuevos) {
+export function comparar(todos, nuevos) {
+  const actuales = todos.filter((r) => !r.manual);
   const antes = new Map(actuales.map((r) => [r.uuid, r]));
   const igual = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => limpio(a[k]) === limpio(b[k]));
   const c = { nuevos: 0, cambian: 0, iguales: 0, salen: 0 };

@@ -11,6 +11,7 @@ import ACTUALIZADA from "../../ejemplo/exportacion-ejemplo-actualizada.xlsx";
 import { contar, fecha, hoyIso } from "../textos/formatos.js";
 import { Boton, Campo, Dialogo, Encabezado, cx } from "../ui/piezas.jsx";
 import { Periodos } from "./periodo.jsx";
+import { RegistroAMano } from "./registro-a-mano.jsx";
 import { bajar } from "./descargas.jsx";
 
 /** Los encabezados que no se llaman como en la ficha se recuerdan y se proponen en la carga siguiente. */
@@ -51,9 +52,9 @@ export function Archivo({ calculo, ir }) {
     } catch (e) { ponerError(`${f.name}: ${e.message}. ${trabajo.registros.length ? "Los registros cargados no cambiaron." : ""}`); }
   };
   const elegirColumna = (columna, encabezado) => { const elegidas = { ...previa.elegidas, [columna]: encabezado }; poner({ ...previa, elegidas, ...interpretar(trabajo.ficha, previa.hojas, { elegidas, guardadas: trabajo.columnas }) }); };
-  const aplicar = () => {
+  const manuales = a?.ejemplo ? [] : trabajo.registros.filter((r) => r.manual), aplicar = () => {
     const sumar = modo === "sumar" && !a?.ejemplo;
-    const registros = sumar ? unir(trabajo.registros, previa.registros) : previa.registros;
+    const registros = unir(sumar ? trabajo.registros : manuales, previa.registros);
     const hay = new Set(registros.map((r) => r.uuid));
     cambiar((t) => ({ registros, correcciones: t.correcciones.filter((c) => hay.has(c.uuid)), archivo: { nombre: sumar && t.archivo ? `${t.archivo.nombre} + ${previa.nombre}` : previa.nombre, cargado: hoyIso(), ejemplo: false }, columnas: recordar(t.columnas, previa.columnas), ...(t.archivo?.ejemplo && { periodos: [] }) }), `${contar(registros.length, "registro cargado", "registros cargados")}`);
     poner(null);
@@ -84,6 +85,7 @@ export function Archivo({ calculo, ir }) {
               <label className="opcion"><input type="radio" name="modo" checked={modo === "reemplazar"} onChange={() => elegirModo("reemplazar")} /><span><b>Reemplazar</b><span>Para una exportación nueva del mismo formulario</span></span></label>
               <label className="opcion"><input type="radio" name="modo" checked={modo === "sumar"} onChange={() => elegirModo("sumar")} /><span><b>Sumar</b><span>Para el archivo de otro lugar o de otro periodo</span></span></label></fieldset>}
             <ul className="cambios-registros"><li><b>{cambios.nuevos}</b> nuevos</li><li><b>{cambios.cambian}</b> con datos distintos</li><li><b>{cambios.iguales}</b> iguales</li><li><b>{modo === "sumar" ? 0 : cambios.salen}</b> dejan de estar</li></ul>
+            {manuales.length > 0 && <p>{manuales.length === 1 ? "La evaluación registrada a mano se mantiene" : `Las ${manuales.length} evaluaciones registradas a mano se mantienen`}.</p>}
             {trabajo.correcciones.length > 0 && <p>Las correcciones hechas en la app se mantienen en los registros que siguen en el archivo.</p>}
             <Columnas previa={previa} alElegir={elegirColumna} />
             {previa.sinIdentificador && <div className="aviso aviso--medio"><div><p>El archivo no trae la columna _uuid ni _id. Si un registro cambia en Kobo, la app lo tomará como uno nuevo.</p></div></div>}
@@ -91,6 +93,7 @@ export function Archivo({ calculo, ir }) {
           </div>
         )}
       </section>
+      <RegistroAMano />
       {trabajo.registros.length > 0 && <Periodos calculo={calculo} />}
       <section className="bloque">
         <div className="bloque__titulo"><h2>Copia del trabajo</h2><p>Incluye la ficha, los registros, los periodos, los planes de mejora, las correcciones y las decisiones, y también el estudio de línea base. El trabajo se guarda solo en este navegador, así que la copia sirve para pasarlo a otro equipo.</p></div>

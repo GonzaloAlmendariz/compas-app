@@ -17,7 +17,8 @@ const FALTA = { vacio: "Sin respuesta", noReconocido: "No está en el estándar"
 const SIN_DATO = "sin-dato", FALTA_PERSONA = "Escribe quién revisa para guardar decisiones", ORDENES = [{ id: "variable", nombre: "Variable" }, { id: "efecto", nombre: "Efecto" }], EN_BLANCO = "La fuente no trae respuesta";
 const textoAlcance = (e, x) => (x ? `Efecto en ${e.indicadores.length > 1 ? `"${nombreIndicador(x.indicador)}"` : "la cifra"}: hasta ${`${decimal(x.mueve)} ${esPct(x.indicador) ? "puntos" : x.indicador.tipo === "promedio" ? unidadDe(e, x.indicador) : ""}`.trim()}` : "");
 
-export function Decisiones({ estudio: e, orden, rev, ir }) {
+/** externo: la usa el responsable de una fuente en su página de entrega. No ve cuánto mueve cada dato el resultado. */
+export function Decisiones({ estudio: e, orden, rev, ir, externo }) {
   const [cuantas, ver] = useState(TANDA), [separadas, separar] = useSesion("decisiones.separadas", []);
   const persona = e.revisor.trim(), firma = (motivo) => ({ autor: persona, fecha: hoyIso(), motivo });
   const conPropuesta = rev.pendientes.filter((l) => l.propuesta), total = porResolver(rev), hechas = rev.resueltas.length + rev.elegidos.length + rev.mantenidas.length;
@@ -37,8 +38,8 @@ export function Decisiones({ estudio: e, orden, rev, ir }) {
   const elegir = (r, registro, motivo) => { seguir(); cambiarEstudio((x) => ({ repetidos: { ...x.repetidos, [r.clave]: { registro, ...firma(motivo) } } }), `Registro elegido para ${r.codigo}`); };
   const retirar = (campo, clave) => cambiarEstudio((x) => { const c = { ...x[campo] }; delete c[clave]; return { [campo]: c }; }, "Decisión retirada");
   const juntas = useMemo(() => juntarIguales(rev.pendientes, new Set(separadas)), [rev, separadas]), porVariable = preguntasYAdentro(e).map((v) => [v, juntas.filter((l) => l.variable.id === v.id)]).filter(([, l]) => l.length);
-  const [orden2, ordenarPor] = useSesion("decisiones.orden", "variable", true), porEfecto = orden2 === "efecto" && juntas.length > 1, conPesos = porEfecto || rev.pendientes.length < 4000; // con miles de pendientes se calcula solo si se pide ese orden
-  const pesos = useMemo(() => (conPesos ? alcance(e, orden, juntas, rev.repetidos) : new Map()), [orden, separadas, conPesos]), peso = (x) => pesos.get(x.clave)?.parte ?? 0;
+  const [orden2, ordenarPor] = useSesion("decisiones.orden", "variable", true), porEfecto = !externo && orden2 === "efecto" && juntas.length > 1, conPesos = porEfecto || rev.pendientes.length < 4000; // con miles de pendientes se calcula solo si se pide ese orden
+  const pesos = useMemo(() => (conPesos && !externo ? alcance(e, orden, juntas, rev.repetidos) : new Map()), [orden, separadas, conPesos]), peso = (x) => pesos.get(x.clave)?.parte ?? 0;
   const blancos = rev.pendientes.filter((l) => !l.crudo && l.falta === "vacio" && l.variable.id !== identificacion(e).id);
   const sinResponder = () => { puesto.current = 0; cambiarEstudio((x) => ({ valores: { ...x.valores, ...Object.fromEntries(blancos.map((l) => [l.clave, { valor: null, ...firma(EN_BLANCO) }])) } }), `${contar(blancos.length, "respuesta en blanco queda", "respuestas en blanco quedan")} como sin dato`); };
   const grupos = porEfecto ? [[null, [...juntas].sort((a, b) => peso(b) - peso(a))]] : porVariable, repetidos = porEfecto ? [...rev.repetidos].sort((a, b) => peso(b) - peso(a)) : rev.repetidos;
@@ -52,9 +53,9 @@ export function Decisiones({ estudio: e, orden, rev, ir }) {
         <div className="botones">{blancos.length > 1 && <Boton onClick={conPersona(sinResponder)}>Marcar {blancos.length} en blanco como sin dato</Boton>}
           {conPropuesta.length > 0 && <Boton tipo="principal" icono={Check} onClick={conPersona(aceptar)}>Aceptar {contar(conPropuesta.length, "propuesta", "propuestas")}</Boton>}</div>
       </section>}
-      {!total && <Vacio titulo={orden.registros.length ? "No queda ningún dato por revisar." : "Todavía no hay fuentes cargadas."}><Boton onClick={() => ir(orden.registros.length ? "indicador" : "fuentes")}>{orden.registros.length ? "Ver resultados" : "Cargar una fuente"}</Boton></Vacio>}
-      {rev.pendientes.length > 0 && <Consultas e={e} orden={orden} rev={rev} />}
-      {juntas.length > 1 && <div className="barra"><span className="apagado">Orden</span><Segmentado rotulo="Orden" opciones={ORDENES} valor={orden2} alElegir={ordenarPor} /></div>}
+      {!total && <Vacio titulo={orden.registros.length ? "No queda ningún dato por revisar." : "Todavía no hay fuentes cargadas."}><Boton onClick={() => ir(orden.registros.length ? "indicador" : "fuentes")}>{externo ? "Volver a la entrega" : orden.registros.length ? "Ver resultados" : "Cargar una fuente"}</Boton></Vacio>}
+      {!externo && rev.pendientes.length > 0 && <Consultas e={e} orden={orden} rev={rev} />}
+      {!externo && juntas.length > 1 && <div className="barra"><span className="apagado">Orden</span><Segmentado rotulo="Orden" opciones={ORDENES} valor={orden2} alElegir={ordenarPor} /></div>}
       {rev.repetidos.length > 0 && <section className="grupo"><h2>Registros repetidos <span className="apagado">{rev.repetidos.length}</span></h2>
         {repetidos.map((r) => <Repetido key={r.clave} r={r} e={e} alcance={textoAlcance(e, pesos.get(r.clave))} elegir={conPersona(elegir)} />)}</section>}
       <Contradicciones e={e} rev={rev} seguir={seguir} firma={firma} conPersona={conPersona} />

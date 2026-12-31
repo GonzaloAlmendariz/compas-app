@@ -64,7 +64,14 @@ export function pedidoDelArchivo(e, archivo) {
 }
 
 /** Texto para enviar la plantilla. La persona lo copia y lo manda por su medio habitual. */
-export function mensajeDe(e, p, fecha) {
+export function mensajeDe(e, p, fecha, pagina = false) {
+  const suyo = `"${p.nombre}" (${nombreMedicion(p.medicion).toLowerCase()}) en el estudio "${e.nombre}".${p.parte ? ` Corresponde solo a ${parteEnTexto(e, p)}.` : ""}`;
+  if (pagina) return [p.responsable ? `Hola, ${p.responsable}:` : "Hola:", "", `Te envío una página para entregar la información de ${suyo}`, "",
+    "1. Guarda el archivo .html en tu computadora y ábrelo con doble clic. No necesita internet.",
+    "2. Elige tu hoja de cálculo. No hace falta cambiarle los encabezados.",
+    "3. Revisa los datos que la página señala y corrige los que conozcas.",
+    `4. Pulsa "Descargar entrega" y envíame ese archivo${p.limite ? ` hasta el ${fecha(p.limite)}` : ""}.`, "",
+    "La página no envía nada por su cuenta. El archivo de entrega lleva solo las columnas que emparejes."].join("\n");
   return [p.responsable ? `Hola, ${p.responsable}:` : "Hola:", "",
     `Te envío la plantilla de Excel para registrar "${p.nombre}" (${nombreMedicion(p.medicion).toLowerCase()}) en el estudio "${e.nombre}".${p.parte ? ` Corresponde solo a ${parteEnTexto(e, p)}.` : ""}${indicadoresDe(e, p) ? ` Trae solo las preguntas de ${enLista(indicadoresDe(e, p).map((i) => `"${nombreIndicador(i)}"`))}.` : ""}`, "",
     '1. Lee la hoja "Instrucciones".',

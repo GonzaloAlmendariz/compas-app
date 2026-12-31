@@ -101,6 +101,8 @@ La ficha en Excel (`datos/ficha-hojas.js`): de la ficha sale el formulario para 
 
 Ficha para llenar a mano (`cuestionarioDeFicha`, en `datos/ficha-hojas.js`): un Word con los criterios numerados y sus respuestas, uno por tipo. No muestra los puntos ni qué criterio es crítico, para que quien evalúa no responda según el puntaje.
 
+Registro a mano (`modulos/registro-a-mano.jsx`, reglas en `dominio/registros.js`): una evaluación en papel se registra en Archivo con los criterios de su tipo. Lo que quede sin respuesta pasa a Por revisar. Cargar otro archivo no la quita, y se puede corregir o retirar.
+
 Varios informes a la vez: Entregas, Informes descarga los cinco archivos en un .zip y dice cuáles quedaron desactualizados. En la evaluación con ficha se descargan los tres.
 
 Formato de los informes: el color, el logo y las partes incluidas se pueden copiar de otro estudio conservado en el navegador o de la evaluación con ficha. Los textos no se copian. "Volver al formato anterior" lo retira.
@@ -116,6 +118,8 @@ Datos personales: Entregas busca correos, teléfonos, ubicaciones, números de 8
 Estándar desde una hoja (`dominio/medicion/desde-hoja.js`): un estudio nuevo puede partir de un archivo que ya existe. La app propone el identificador, la clase de cada columna, sus respuestas y sus rangos. No marca números de fila, texto libre ni posibles datos personales, y lo que no se marca no entra al estudio. También propone indicadores que la hoja ya permite calcular: el porcentaje que responde "Sí" en cada pregunta de "Sí" y "No", y el promedio de cada número, salvo años, fechas y códigos. El primero viene marcado y la persona elige. Al crear, se cargan los registros y aparece la cifra. Si ninguno se marca, queda un indicador por definir.
 
 Archivos difíciles (`datos/hojas.js`): se omiten títulos, totales y notas al pie. Una celda combinada hacia abajo vale para sus filas. Las hojas con los mismos encabezados, como una por distrito, se ofrecen unidas, con el nombre de cada hoja como columna. Un archivo con varias mediciones se carga por partes, y la app sigue con la que falta.
+
+Página de entrega (`dominio/medicion/encargo.js`, `datos/pagina-entrega.js`, `modulos/medicion/pagina-entrega.jsx`): un archivo .html que se envía al responsable de una fuente prevista en lugar de la plantilla de Excel. Es esta misma app con un estudio reducido dentro. La persona carga su hoja, empareja las columnas, corrige lo que no cumple el estándar y descarga un archivo de entrega. Ese archivo se carga en Fuentes con los demás y, si no contradice nada, varias entregas se unen de una vez. La página no lleva la semilla, el padrón, otras fuentes, otras personas, las metas ni cuánto mueve cada dato el resultado. La entrega solo lleva las columnas emparejadas. Nada se envía por internet.
 
 Panorama (`dominio/medicion/panorama.js`), dentro de Resultados: una fila por territorio, grupo u otro cruce y una columna por indicador, con la cifra de cada medición o el cambio entre la primera y la última. Cada celda abre su indicador con ese cruce y dice la misma cifra. El tono del fondo solo compara categorías dentro de un indicador, cuando hay tres o más con al menos 5 casos con dato.
 
