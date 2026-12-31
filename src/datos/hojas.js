@@ -1,5 +1,6 @@
 // Encuentra dónde empieza la tabla en una hoja con títulos encima, celdas de encabezado vacías y filas de totales.
 import { clave, limpio } from "../dominio/util.js";
+import { medicionDe } from "../dominio/medicion/estandar.js";
 
 const letra = (i) => { let s = ""; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
 const llenas = (f) => f.filter((x) => limpio(x)).length;
@@ -75,7 +76,7 @@ function partesDe(cab, filas) {
 }
 /** La parte que corresponde a una medición, si una columna nombra al menos dos: "Línea base", "Cierre". */
 export function corteDeMedicion(partes, mediciones) {
-  const nombre = (x) => mediciones.find((m) => clave(m.nombre) === clave(x) || m.id === clave(x))?.id, p = partes.find((x) => x.valores.every(nombre));
+  const nombre = medicionDe, p = partes.find((x) => x.valores.every(nombre));
   return p ? { columna: p.columna, valor: [...p.valores].sort((a, b) => mediciones.findIndex((m) => m.id === nombre(a)) - mediciones.findIndex((m) => m.id === nombre(b)))[0] } : null;
 }
 

@@ -6,7 +6,7 @@ import { citador } from "../citas.js";
 import { redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
 import { historiaDe } from "./fijados.js";
-import { MEDICIONES, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado } from "./estandar.js";
+import { MEDICIONES, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { aportaRegistro, completos, entra, valorDe } from "./evaluar.js";
 import { POCOS, panorama } from "./informe-panorama.js";
@@ -72,7 +72,7 @@ function mismosCasos(e, orden, a, b, pc) {
   const s = seguidos(e, orden, a.id, b.id);
   if (!s) return null;
   const fila = (nombre, x, y) => ({ nombre, antes: x, despues: y, cambio: x.cifra === null || y.cifra === null ? null : y.cifra - x.cifra });
-  const solos = [[a, s.solo.antes], [b, s.solo.despues]].filter(([, x]) => x.codigos.length).map(([m, x]) => `Solo en ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}: ${n1(x.codigos.length, e.uno, e.varios)}${x.cifra === null ? "" : `, con una cifra de ${pc(x.cifra)}`}.`);
+  const solos = [[a, s.solo.antes], [b, s.solo.despues]].filter(([, x]) => x.codigos.length).map(([m, x]) => `Solo en ${enOracion(m.id)}: ${n1(x.codigos.length, e.uno, e.varios)}${x.cifra === null ? "" : `, con una cifra de ${pc(x.cifra)}`}.`);
   return { n: s.mismos.n, casos: s.casillas.length ? { casillas: s.casillas.map((k) => PASOS[k]), filas: [...s.grupos, s.total].map((f) => ({ nombre: f.nombre, valores: s.casillas.map((k) => f.casos[k].length), total: f.total })) } : null, cifras: [fila("En ambas mediciones", s.mismos.antes, s.mismos.despues), fila("Todos los registros", a, b)], solos };
 }
 
@@ -96,7 +96,7 @@ function resultado(e, orden, quitar, fuera) {
   }).filter((c) => c.filas.length), cruces = fuera.has("cruces") ? [] : porCruce, vistos = fuera.has("panorama") ? cruces : porCruce;
 
   const que = es ? "la cifra es" : i.tipo === "promedio" ? "el promedio es" : pct ? "la cifra es" : "la razón es", metaTexto = metaEnTexto(e, i) || "Sin meta";
-  const frase = (m) => `En ${m.id === "cierre" ? "el cierre" : m.id === "base" ? "la línea base" : "el seguimiento"}, ${que} ${con(m.cifra)}${es ? `: ${m.si} de ${n1(m.conDato, uno, varios)} con dato` : `, entre ${n1(m.conDato, uno, varios)} con dato`}.`;
+  const frase = (m) => `En ${enOracion(m.id)}, ${que} ${con(m.cifra)}${es ? `: ${m.si} de ${n1(m.conDato, uno, varios)} con dato` : `, entre ${n1(m.conDato, uno, varios)} con dato`}.`;
   const dif = cambio === null ? "" : redondear(Math.abs(cambio), 1).toFixed(1), enUnidad = pct ? "puntos porcentuales " : i.tipo === "promedio" && unidad ? `${unidad} ` : "";
   const oraciones = [...(dos ? [frase(a), frase(b)] : [frase(a)]),
     ...(cambio === null ? [] : [Math.abs(cambio) < 0.05 ? "La cifra no cambió entre ambas." : `Son ${dif} ${enUnidad}${cambio > 0 ? "más" : "menos"}.`]),
@@ -149,7 +149,7 @@ function alInicio(e, orden, [a, b], elegidos) {
     perdidos: faltan ? [...q.grupos, q.total].map((f) => ({ nombre: f.nombre, antes: f.antes, siguen: f.siguen, perdidos: f.codigos.length, tasa: f.tasa })) : null } : null;
 }
 /** Cuántos casos de la primera medición no tienen registro en la última, con el porcentaje de cada grupo. */
-const pierde = (x, uno, varios) => { const t = x.perdidos.at(-1), g = x.perdidos.slice(0, -1), pct = (v) => `${redondear(v, 1).toFixed(1)}\u00a0%`; return `${x.despues}: no hay registro de ${t.perdidos} de ${t.antes} ${t.antes === 1 ? uno : varios} que ${t.antes === 1 ? "estaba" : "estaban"} en ${x.id === "base" ? "la línea base" : "el seguimiento"} (${pct(t.tasa)}).${g.length ? ` Por grupo: ${g.map((f) => `${f.nombre}, ${pct(f.tasa)}`).join("; ")}.` : ""}`; };
+const pierde = (x, uno, varios) => { const t = x.perdidos.at(-1), g = x.perdidos.slice(0, -1), pct = (v) => `${redondear(v, 1).toFixed(1)}\u00a0%`; return `${x.despues}: no hay registro de ${t.perdidos} de ${t.antes} ${t.antes === 1 ? uno : varios} que ${t.antes === 1 ? "estaba" : "estaban"} en ${enOracion(x.id)} (${pct(t.tasa)}).${g.length ? ` Por grupo: ${g.map((f) => `${f.nombre}, ${pct(f.tasa)}`).join("; ")}.` : ""}`; };
 /** Cuántos casos reúnen datos de más de una fuente. Vacío si ninguno. */
 export function unionesEnTexto(e, orden) {
   const n = orden.registros.filter((r) => !r.apartado && r.aportes).length;
@@ -179,6 +179,10 @@ const avisoInformadas = (l) => (l.length > 3 ? [`${l.length} cifras de este info
 /** Una cifra que cambió después de fijar los datos: no se había informado a nadie, así que va en las limitaciones y no en el anexo. */
 const avisoAlFijar = (l) => (l.length > 3 ? [`${l.length} cifras cambiaron después de fijar los datos.`] : l.map((x) => `"${x.indicador}", ${x.medicion.toLowerCase()}: era ${x.antes} al fijar los datos y ahora es ${x.hoy}.`));
 
+/** Casos recibidos frente al padrón. Con más de tres mediciones incompletas, todas en una sola oración. */
+const recibidos = (l, uno, varios) => (l.length > 3 && new Set(l.map(([, v]) => v.previstos)).size === 1 ? [`No se recibieron todos los casos del padrón, que tiene ${l[0][1].previstos} ${varios}: ${enLista(l.map(([m, v]) => `${v.recibidos} en ${enOracion(m.id)}`))}.`]
+  : l.map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno} previsto`, `${varios} del padrón`)}.`));
+
 export function informe(e, orden, hoy = "", sin = []) {
   const fuera = new Set(sin);
   const quitar = retirador(e, orden, new Map()), elegidos = incluidos(e); if (elegidos.length < 2) fuera.add("panorama"); // los nombres de fuentes pueden traer un dato personal
@@ -189,7 +193,7 @@ export function informe(e, orden, hoy = "", sin = []) {
   const van = todos.filter(([, m]) => m).map(([i]) => i), antes = informadasAntes(e, orden, van, ms, quitar), alFijar = informadasAntes(e, orden, van, ms, quitar, true).filter((x) => !antes.some((y) => y.indicador === x.indicador && y.medicion === x.medicion && y.antes === x.antes));
   const inicio = alInicio(e, orden, nombres, elegidos);
   const generales = [...(!f ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} no se fijó antes de cargar los datos.`] : f.conDatos ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} se fijó con datos ya cargados.`] : []),
-    ...(e.padron.length ? ms.map((m) => [m, avance(e, orden, m.id)]).filter(([, v]) => v.faltan.length).map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno} previsto`, `${varios} del padrón`)}.`) : []),
+    ...(e.padron.length ? recibidos(ms.map((m) => [m, avance(e, orden, m.id)]).filter(([, v]) => v.faltan.length), uno, varios) : []),
     ...(inicio?.perdidos ? [pierde(inicio, uno, varios)] : []),
     ...porRecibir.filter((q) => q.afecta).map((q) => `${q.medicion}: falta recibir la fuente "${q.nombre}". Sus registros no están en ${l.length > 1 ? "las cifras" : "la cifra"}.`),
     ...todos.filter(([, m]) => !m).map(([i]) => `"${nombreIndicador(i)}" no tiene registros con dato y no aparece en el informe.`),

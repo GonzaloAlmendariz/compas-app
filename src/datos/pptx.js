@@ -1,9 +1,10 @@
 // Presentación en PowerPoint: láminas de 16:9 con la cifra en un panel de color y un gráfico grande.
 import { enTablas } from "../dominio/medicion/informe.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.js";
+import { enOracion } from "../dominio/medicion/estandar.js";
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
-import { barrasDe, enPartes, filasDeGrupos, filasDeMismos, filasDeSeguimiento, textoGrupos, tituloDeMismos } from "./docx.js";
+import { barrasDe, enPartes, filasDeGrupos, filasDeMismos, filasDeSeguimiento, notaDeOmitidas, textoGrupos, tituloDeMismos } from "./docx.js";
 import { logoEn, temaDe } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, enBarras, esc, graficoBarras, graficoDeLamina, graficoEvolucion, graficoPregunta, imagen, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
@@ -82,7 +83,7 @@ export function laminasDe(M, hoy) {
     for (let i = 0; i < L.length; i += por) {
       const s = nueva(); titulo(s, L.length > por ? `Indicadores, ${i / por + 1} de ${Math.ceil(L.length / por)}` : "Indicadores");
       s.tabla(64, 136, [AN - 128 - k * n - (dos ? 130 : 0) - 250, ...Array(n).fill(k), ...(dos ? [130] : []), 250], [cab, ...filas.slice(i, i + por)], 76, { hasta: 640 });
-      pie(s, 64, `Bajo cada cifra, su base${inventados}`);
+      pie(s, 64, `Bajo cada cifra, su base${notaDeOmitidas(M) && `. ${notaDeOmitidas(M).replace(/\.$/, "")}`}${inventados}`);
     }
     const b = barrasDe(M); if (b) for (let i = 0; i < b.filas.length; i += FILAS) { const s = nueva(), f = b.filas.slice(i, i + FILAS); titulo(s, "Indicadores en porcentaje"); s.grafico(56, 130, AN - 112, Math.min(520, 80 + f.length * (b.series.length > 1 ? 110 : 80)), graficoBarras(f, "Indicador", b.series, 14), f.map((x) => `${x[0]}: ${x.slice(1).map(pc).join(" y ")}`).join("; ")); pie(s, 64, `Las bases están en la lámina "Indicadores"${inventados}`); }
   }
@@ -103,7 +104,7 @@ export function laminasDe(M, hoy) {
 /** Láminas de un indicador: una por cruce, con la cifra en el panel. Si es el único, también la comparación entre grupos y sus preguntas. */
 function delIndicador(M, m, { nueva, pie, titulo, inventados }) {
   const u = m.ultima, a = m.primera, nombres = m.dos ? [a.nombre, u.nombre] : [a.nombre], base = (v) => m.base(v, v.conDato === 1 ? m.uno : m.varios), meta = `Meta ${m.metaTexto}`;
-  const baseTexto = `Base: ${m.dos ? `${a.conDato} ${m.varios} en ${a.id === "base" ? "la línea base" : "el seguimiento"} y ${u.conDato} en ${u.id === "cierre" ? "el cierre" : "el seguimiento"}` : `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios}`}${inventados}`;
+  const baseTexto = `Base: ${m.dos ? `${a.conDato} ${m.varios} en ${enOracion(a.id)} y ${u.conDato} en ${enOracion(u.id)}` : `${a.conDato} ${a.conDato === 1 ? m.uno : m.varios}`}${inventados}`;
   const panel = (l) => {
     l.caja(0, 0, 384, AL, C.marca); const largo = m.indicador.length;
     l.texto(48, 48, 292, 220, [[[m.indicador, largo > 90 ? 22 : largo > 50 ? 27 : 34, "FFFFFF", 1]]], { titulo: 1 });

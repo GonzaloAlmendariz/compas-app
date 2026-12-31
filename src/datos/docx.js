@@ -3,7 +3,7 @@ import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "./panorama.j
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
 import { loQueFalta } from "../dominio/medicion/indicador.js";
-import { MEDICIONES } from "../dominio/medicion/estandar.js";
+import { enLista, MEDICIONES } from "../dominio/medicion/estandar.js";
 import { TEXTOS } from "../dominio/medicion/informe.js";
 import { logoEn, temaDe } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
@@ -89,14 +89,17 @@ function piezas(M) {
   return { graficos, grafico, equipo, chico, de };
 }
 /** Filas de la tabla de indicadores: cifra y base de cada medición, cambio y meta. La primera es la cabecera. Cada celda lleva su detalle en otra línea. */
+const conDatoEn = (M) => MEDICIONES.filter((x) => M.indicadores.some((m) => m.mediciones.some((y) => y.id === x.id)));
+/** Con más de cuatro mediciones los títulos no caben: van la primera y las dos últimas, y una nota dice dónde están las demás. */
+export const notaDeOmitidas = (M) => { const l = conDatoEn(M); return l.length > 4 ? `La tabla lleva la primera medición y las dos últimas. ${enLista(l.slice(1, -2).map((x) => x.nombre))} ${l.length > 5 ? "están" : "está"} en la evolución de cada indicador.` : ""; };
 export function filasDeSeguimiento(M) {
-  const ids = MEDICIONES.filter((x) => M.indicadores.some((m) => m.mediciones.some((y) => y.id === x.id))), dos = ids.length > 1;
+  const todas = conDatoEn(M), ids = todas.length > 4 ? [todas[0], ...todas.slice(-2)] : todas, dos = ids.length > 1;
   return [["Indicador", ...ids.map((x) => x.nombre), ...(dos ? [M.indicadores.every((m) => m.pct) ? "Cambio, en puntos" : "Cambio"] : []), "Meta"], ...M.indicadores.map((m) => [m.indicador + (m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : ""), ...ids.map((x) => { const v = m.mediciones.find((y) => y.id === x.id); return v ? `${m.pc(v.cifra)}\n${m.base(v)}` : "Sin dato"; }), ...(dos ? [m.cambio === null ? (m.dos ? "No comparable" : "") : signo(m.cambio)] : []), m.metaTexto + (m.estadoMeta ? `\n${m.estadoMeta}` : "")])];
 }
 export const NOTA_AVANCE = "Avance hacia la meta: cambio logrado entre la primera y la última medición, dividido entre el cambio que pedía la meta.", hayAvance = (M) => M.indicadores.some((m) => m.avance > 0 && m.avance < 100);
 function seguimientoDe(M) {
   const [cab, ...filas] = filasDeSeguimiento(M), n = cab.length - 1, k = Math.floor(6000 / n), celda = (t, i) => { const [a, ...b] = t.split("\n"); return p(r(a, { b: i < cab.length - 1 - (cab.length > 3 ? 1 : 0), s: 9.5 }), { despues: 0 }) + b.map((x) => p(r(x, { c: C.tinta3, s: 8.5 }), { despues: 0 })).join(""); };
-  return tabla([ANCHO - k * n, ...Array(n).fill(k)], [cab, ...filas.map((f) => f.map(celda))], { cabeza: 1 }) + (hayAvance(M) ? p(r(NOTA_AVANCE, { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "");
+  return tabla([ANCHO - k * n, ...Array(n).fill(k)], [cab, ...filas.map((f) => f.map(celda))], { cabeza: 1 }) + (notaDeOmitidas(M) ? p(r(notaDeOmitidas(M), { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "") + (hayAvance(M) ? p(r(NOTA_AVANCE, { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "");
 }
 const panoramaDe = (M) => M.panorama.flatMap((P, i) => [(i ? h1 : nuevaPagina)(tituloDePanorama(P)), ...tablasDePanorama(P).flatMap((t, j) => {
   const n = t.filas[0].length - 1, k = Math.floor((ANCHO - 2200) / n), celda = (x, q, c) => { const [a, ...b] = x.split("\n"); return p(r(a, { b: c === 0 || q === t.filas.length - 1, s: 9.5 }), { despues: 0 }) + b.map((y) => p(r(y, { c: C.tinta2, s: 8.5 }), { despues: 0 })).join(""); };

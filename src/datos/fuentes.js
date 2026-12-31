@@ -56,10 +56,13 @@ export function emparejar(e, hoja) {
 export const nombreDeArchivo = (a) => { const t = limpio(a.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 const DICE = { base: /\b(linea (de )?base|basal|baseline)\b/, seguimiento: /\b(seguimiento|intermedi[ao]|midline)\b/, cierre: /\b(cierre|linea (de )?salida|endline)\b/ };
+const ORDINALES = ["segundo|2do", "tercer|3er", "cuarto|4to"];
 /** La medición que nombran el archivo o su título. "" si ninguna o más de una. "Base" sola no cuenta: también se llama así a cualquier hoja de datos. */
 export function medicionDelTexto(...textos) {
   const t = clave(textos.join(" | ").replace(/[_\-.]+/g, " ")), l = Object.keys(DICE).filter((m) => DICE[m].test(t));
-  return l.length === 1 ? l[0] : "";
+  if (l.length !== 1) return "";
+  const orden = l[0] === "seguimiento" ? ORDINALES.findIndex((x, i) => new RegExp(`\\bseguimiento (n[°ro]* ?)?${i + 2}\\b|\\b(${x}) seguimiento\\b`).test(t)) + 2 : 1;
+  return orden > 1 ? `seguimiento${orden}` : l[0];
 }
 /** Cuántos casos del archivo ya están en una medición con las mismas preguntas: { n, total }. Suele indicar que el archivo es de otra medición. */
 export function yaCargados(e, hoja, columnas, medicion) {

@@ -6,6 +6,7 @@ import { escribirInforme, fijadosEnTexto } from "../src/datos/docx.js";
 import { asuntos } from "../src/dominio/medicion/atencion.js";
 import { abiertosDe, abrir, faltaParaAbrir, fijadaEn, fijar, hojaDeFijados, tocadas, unirFijados } from "../src/dominio/medicion/fijados.js";
 import { cambiosDesdeInforme, informe, registrarInforme } from "../src/dominio/medicion/informe.js";
+import { ultimaInformada } from "../src/dominio/medicion/informadas.js";
 import { ordenar, porResolver, revision } from "../src/dominio/medicion/ordenar.js";
 import { unirCopia } from "../src/dominio/medicion/unir.js";
 import { ESTUDIO_EJEMPLO as E } from "../src/ejemplo/estudio.js";
@@ -19,7 +20,7 @@ test("fijar: guarda quién, cuántos registros y cuántos datos quedaron por rev
   const f = fijadaEn(con, "base"), n = porResolver(revision(libre, ordenar(libre)));
   assert.deepEqual([f.autor, f.registros], ["Ana Prueba", ordenar(libre).registros.filter((r) => r.fuente.medicion === "base").length]);
   assert.equal(fijadaEn(con, "cierre"), null); assert.equal(porResolver(abiertosDe(con, revision(con, ordenar(con)))), n - f.pendientes); assert.ok(f.pendientes > 0);
-  assert.deepEqual([...new Set(con.informadas[0].cifras.map((c) => c.medicion))], ["base"]); assert.equal(con.informadas[0].fija, "base");
+  assert.deepEqual([...new Set(con.informadas[0].cifras.map((c) => c.medicion))], ["base"]); assert.equal(con.informadas[0].fija, "base"); assert.equal(ultimaInformada(con, "i_trata", "base"), null);
   assert.doesNotThrow(() => revisarEstudio(con)); assert.throws(() => revisarEstudio({ ...con, fijados: { base: [{ accion: "x" }] } }), /datos fijados incompleto/);
 });
 test("fijar: detecta cualquier cambio en los datos de esa medición, y solo de esa", () => {
