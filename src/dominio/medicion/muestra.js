@@ -1,0 +1,48 @@
+// Cómo se eligieron los casos y el intervalo de confianza que eso permite. Funciones puras.
+//
+// estudio.informe.muestra = { tipo, poblacion, efecto }. Lo declara el equipo: la app no lo deduce ni comprueba que la selección haya sido al azar.
+// Porcentaje: intervalo de Wilson. Promedio: media más o menos t por su error estándar. Ambos con n / (efecto de diseño * (1 - fracción de la población)).
+// No cubre los datos por revisar o sin dato: eso lo dice el rango.
+export const TIPOS_MUESTRA = [
+  { id: "", nombre: "Sin declarar" }, { id: "todos", nombre: "Se buscó a todos los casos" }, { id: "azar", nombre: "Al azar, caso por caso" },
+  { id: "grupos", nombre: "Al azar, por conglomerados o estratos" }, { id: "otra", nombre: "Sin selección al azar" },
+];
+const mayor = (x, de) => (typeof x === "number" && Number.isFinite(x) && x >= de ? x : null);
+/** Lo declarado, sin valores imposibles. efecto: cuántas veces crece la varianza frente a elegir caso por caso. */
+export function muestraDe(e) {
+  const m = e.informe?.muestra ?? {}, tipo = TIPOS_MUESTRA.some((t) => t.id === m.tipo) ? m.tipo : "";
+  return { tipo, poblacion: mayor(m.poblacion, 1), efecto: tipo === "grupos" ? mayor(m.efecto, 0.1) : 1 };
+}
+export const conIntervalo = (x) => (x.tipo === "azar" || x.tipo === "grupos") && x.efecto !== null;
+
+const Z = 1.959964, T = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.16, 2.145, 2.131, 2.12, 2.11, 2.101, 2.093, 2.086, 2.08, 2.074, 2.069, 2.064, 2.06, 2.056, 2.052, 2.048, 2.045, 2.042];
+/** Valor de t para 95 %. Desde 31 grados de libertad, su desarrollo alrededor de la normal: difiere en menos de 0.001. */
+const t95 = (gl) => T[gl - 1] ?? Z + (Z ** 3 + Z) / (4 * gl) + (5 * Z ** 5 + 16 * Z ** 3 + 3 * Z) / (96 * gl * gl);
+
+/**
+ * Intervalo de confianza de 95 % de una cifra. null si no corresponde o no alcanzan los datos.
+ * @param i indicador @param v resultado de calcular() @param x muestraDe() @param recibidos casos de la medición, para descontar la parte de la población que ya se conoce
+ */
+export function intervalo(i, v, x, recibidos) {
+  if (!conIntervalo(x) || v.cifra === null || !v.conDato || (x.poblacion !== null && recibidos >= x.poblacion)) return null;
+  const n = v.conDato / (x.efecto * (1 - (x.poblacion === null ? 0 : recibidos / x.poblacion)));
+  if (i.tipo === "porcentaje") {
+    const p = v.si / v.conDato, d = 1 + Z ** 2 / n, centro = (p + Z ** 2 / (2 * n)) / d, m = (Z / d) * Math.sqrt((p * (1 - p)) / n + Z ** 2 / (4 * n * n));
+    return [Math.max(0, centro - m) * 100, Math.min(1, centro + m) * 100];
+  }
+  if (i.tipo !== "promedio" || v.conDato < 2) return null;
+  const s2 = Math.max(0, (v.cuadrados - v.totales[0] ** 2 / v.conDato) / (v.conDato - 1)), m = t95(v.conDato - 1) * Math.sqrt(s2 / n);
+  return [v.cifra - m, v.cifra + m];
+}
+
+/** Lo que el informe dice del error de muestreo en sus limitaciones. */
+export function muestreoEnTexto(x, varios, excede) {
+  const rangos = "Los rangos cubren los datos por revisar y sin dato";
+  if (x.tipo === "todos") return `${rangos}. Se buscó a todos los casos, así que no hay error de muestreo.`;
+  if (x.tipo === "otra") return `${rangos}. Los casos no se eligieron al azar: las cifras describen a los ${varios} registrados y no tienen un margen de error para los demás.`;
+  if (excede) return `${rangos}, no el error de muestreo: hay tantos registros como la población declarada, o más.`;
+  if (conIntervalo(x)) return `${rangos}. El error de muestreo va aparte, en los intervalos de confianza.`;
+  return `${rangos}, no el error de muestreo${x.tipo === "grupos" ? ": falta el efecto de diseño de la muestra" : ""}.`;
+}
+/** Qué supone el intervalo. */
+export const notaDeMuestra = (x, varios, sin = []) => `Intervalos de confianza de 95\u00a0%. Suponen una selección al azar${x.tipo === "grupos" ? `, con un efecto de diseño de ${x.efecto},` : ""} y que quienes no tienen dato se parecen a los demás.${x.poblacion === null ? "" : ` Consideran una población de ${x.poblacion} ${varios}.`} Que dos intervalos se crucen no prueba que la cifra sea la misma.${sin.length ? ` No se calculan para ${sin.join(" y ")}, que divide un total entre otro.` : ""}`;

@@ -10,7 +10,7 @@ import { vigentes } from "./reglas.js";
 
 const pct = (a, b) => (b ? (a / b) * 100 : null), finito = (x) => (Number.isFinite(x) ? x : null);
 // Cada registro añade a estas sumas. Al ser sumas, un cambio se calcula solo con los registros que toca
-const CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0 };
+const CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, num2: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0 };
 const mas = (x, y, s = 1) => Object.fromEntries(Object.keys(x).map((k) => [k, x[k] + s * y[k]]));
 
 function acumular(e, registros, i) {
@@ -38,7 +38,7 @@ function acumular(e, registros, i) {
     const parte = i.tipo === "razon" && i.pct, alto = parte && x.estado === "falta" ? Math.max(a0, Math.min(a1, b1)) : a1, bajo = parte && y.estado === "falta" ? Math.min(b1, Math.max(b0, alto)) : b0;
     t.a0 += a0; t.a1 += alto; t.b0 += bajo; t.b1 += b1;
     if (x.estado === "falta" || y.estado === "falta") { if (confirmado(r, pide)) t.sinDato++; continue; }
-    t.n++; t.num += x.x; t.den += y.x;
+    t.n++; t.num += x.x; t.num2 += x.x * x.x; t.den += y.x;
   }
   return t;
 }
@@ -50,7 +50,7 @@ function resumir(t, i) {
   // Con un total negativo, el divisor menor da el extremo más lejano de cero
   const acota = !t.sinBase && t.b0 > 0;
   const k = esPct(i) ? 100 : 1, v = (x) => (finito(x) === null ? null : x * k);
-  return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: t.den ? v(t.num / t.den) : null, minimo: acota ? v(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? v(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den] };
+  return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: t.den ? v(t.num / t.den) : null, minimo: acota ? v(t.a0 / (t.a0 < 0 ? t.b0 : t.b1)) : null, maximo: acota ? v(t.a1 / (t.a1 < 0 ? t.b1 : t.b0)) : null, totales: [t.num, t.den], cuadrados: t.num2 };
 }
 const VACIO = { si: 0, conDato: 0, pendientes: 0, sinDato: 0, total: 0, cifra: null, minimo: null, maximo: null };
 /** Lo que falta en una cifra: "5 por revisar y 2 sin dato". Sin dato es lo que alguien ya decidió que no existe. */

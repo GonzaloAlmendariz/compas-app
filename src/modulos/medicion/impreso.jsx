@@ -1,5 +1,5 @@
 // Informe completo en la página, para imprimirlo, guardarlo como PDF o descargarlo. Mismo contenido que el informe en Word.
-import { NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_FUENTES, NOTA_INFORMADAS, NOTA_INICIO, fijadosEnTexto, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMismos, filasDeSeguimiento, filasPorFuente, hayAvance, masEfecto, notaDeOmitidas, porBase, repartirCruces, resumenDe, soloRepite, tablaInformadas, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
+import { NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_FUENTES, NOTA_INFORMADAS, NOTA_INICIO, fijadosEnTexto, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMuestreo, filasDeMismos, filasDeSeguimiento, filasPorFuente, hayAvance, masEfecto, notaDeOmitidas, porBase, repartirCruces, resumenDe, soloRepite, tablaInformadas, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "../../datos/panorama.js";
 import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta, notaPregunta } from "../../datos/ooxml.js";
@@ -57,7 +57,8 @@ export function Impreso({ m, hoy }) {
         <h4>Fuentes</h4><Tabla filas={filasDeFuentes(m)} />{m.uniones && <p className="nota">{m.uniones}</p>}
         {m.fijados.length > 0 && <><h4>Datos fijados</h4><Lista de={fijadosEnTexto(m)} /></>}
         {m.porRecibir.length > 0 && <><h4>Fuentes por recibir</h4><Tabla filas={[["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])]} /></>}
-        <h4>Muestra y trabajo de campo</h4><Texto t={t.campo} id="campo" /></section>
+        <h4>Muestra y trabajo de campo</h4><Texto t={t.campo} id="campo" />
+        {m.muestreo && <><h4>Error de muestreo</h4><Tabla filas={filasDeMuestreo(m)} /><p className="nota">{m.muestreo.nota}</p></>}</section>
       {m.panorama.map((P, k) => <section key={P.id} className={k ? undefined : "pagina"}><h3>{tituloDePanorama(P)}</h3>{tablasDePanorama(P).map((x, i) => <Tabla key={i} filas={x.filas} fondo={x.fondo} />)}<p className="nota">{notaDePanorama(P)}</p></section>)}
       {m.inicio && <GruposAlInicio m={m} />}
       {L.map((x) => <DelIndicador key={x.id} m={x} varias={m.varias} />)}

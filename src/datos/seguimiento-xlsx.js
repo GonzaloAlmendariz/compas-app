@@ -7,7 +7,7 @@ const L = (i) => String.fromCharCode(65 + i);
 /** @param M objeto de informe() @returns hojas para escribirXlsx */
 export function hojasDeSeguimiento(M) {
   const ms = M.indicadores, cambio = ms.every((m) => m.pct) ? "Cambio, en puntos" : "Cambio", mediciones = MEDICIONES.filter((x) => ms.some((m) => m.mediciones.some((y) => y.id === x.id))), dos = mediciones.length > 1;
-  const cab = ["Indicador", "Unidad", "Cruce", "Categoría", ...mediciones.flatMap((x) => [x.nombre, `Base, ${x.nombre.toLowerCase()}`]), ...(dos ? [cambio] : []), "Meta", "Porcentaje de la meta", ...(dos ? ["Avance hacia la meta"] : []), "Por revisar", "Sin dato", "Cifra mínima", "Cifra máxima", ...(dos ? ["Comparación"] : []), "Motivo de la diferencia"];
+  const cab = ["Indicador", "Unidad", "Cruce", "Categoría", ...mediciones.flatMap((x) => [x.nombre, `Base, ${x.nombre.toLowerCase()}`]), ...(dos ? [cambio] : []), "Meta", "Porcentaje de la meta", ...(dos ? ["Avance hacia la meta"] : []), "Por revisar", "Sin dato", "Cifra mínima", "Cifra máxima", ...(M.muestreo ? mediciones.flatMap((x) => [`Intervalo desde, ${x.nombre.toLowerCase()}`, `Intervalo hasta, ${x.nombre.toLowerCase()}`]) : []), ...(dos ? ["Comparación"] : []), "Motivo de la diferencia"];
   const META = cab.indexOf("Meta"), col = (id) => 4 + 2 * mediciones.findIndex((x) => x.id === id), filas = [cab.map((v) => ({ v, estilo: "cabeza" }))];
   /** valores: un resultado por medición del indicador, en su orden */
   const fila = (m, cruce, nombre, valores) => {
@@ -18,7 +18,7 @@ export function hojasDeSeguimiento(M) {
       ...(dos ? [hay ? { f: `${c(B)}-${c(A)}`, v: u.cifra - x.cifra, estilo: num } : { v: m.comparacion?.nivel === "no" ? "No comparable" : "", estilo: txt }] : []),
       { v: total ? m.meta : null, estilo: num }, conMeta && !m.baja ? { f: `${c(B)}/${c(META)}*100`, v: (u.cifra / m.meta) * 100, estilo: num } : { v: "", estilo: num },
       ...(dos ? [total && m.avance !== null ? { f: `(${c(B)}-${c(A)})/(${c(META)}-${c(A)})*100`, v: m.avance, estilo: num } : { v: "", estilo: num }] : []),
-      { v: u.pendientes === undefined ? null : u.pendientes - u.sinDato, estilo: txt }, { v: u.sinDato ?? null, estilo: txt }, { v: u.pendientes ? u.minimo : null, estilo: num }, { v: u.pendientes ? u.maximo : null, estilo: num }, ...(dos ? [{ v: total && m.comparacion ? COMPARACION[m.comparacion.nivel] : "", estilo: txt }] : []), { v: total ? m.comentario : "", estilo: txt }]);
+      { v: u.pendientes === undefined ? null : u.pendientes - u.sinDato, estilo: txt }, { v: u.sinDato ?? null, estilo: txt }, { v: u.pendientes ? u.minimo : null, estilo: num }, { v: u.pendientes ? u.maximo : null, estilo: num }, ...(M.muestreo ? mediciones.flatMap((q) => { const y = valores[m.mediciones.findIndex((z) => z.id === q.id)]?.intervalo; return [0, 1].map((k) => ({ v: y ? y[k] : null, estilo: num })); }) : []), ...(dos ? [{ v: total && m.comparacion ? COMPARACION[m.comparacion.nivel] : "", estilo: txt }] : []), { v: total ? m.comentario : "", estilo: txt }]);
   };
   for (const m of ms) {
     fila(m, "", "", m.mediciones);
@@ -26,7 +26,7 @@ export function hojasDeSeguimiento(M) {
   }
   const definiciones = [["Término", "Definición"], ...ms.flatMap((m) => [[m.indicador, m.cuenta], m.definicion[2], ["Definición", m.definicion.find(([k]) => k === "Definición")[1] + (m.fijadaEl ? `, el ${fecha(m.fijadaEl)}` : "")]]),
     ["Porcentaje de la meta", `Última cifra entre la meta. No descuenta la línea base.${ms.some((m) => m.baja) ? " Vacío si la meta es reducir la cifra." : ""}`], ...(dos ? [["Avance hacia la meta", "Cambio logrado entre el cambio que pedía la meta. Vacío si la meta ya se cumplía en la primera medición o si las mediciones no son comparables."]] : []),
-    ["Por revisar", `Registros de la última medición con un dato que todavía no se interpreta. "Sin dato" cuenta los que el equipo confirmó que no lo tienen. La cifra mínima y la máxima son las que habría según lo que resulten.`], ["Base", "Registros con dato."], ...(M.ejemplo ? [["Datos", "Inventados"]] : [])];
+    ["Por revisar", `Registros de la última medición con un dato que todavía no se interpreta. "Sin dato" cuenta los que el equipo confirmó que no lo tienen. La cifra mínima y la máxima son las que habría según lo que resulten.`], ["Base", "Registros con dato."], ...(M.muestreo ? [["Intervalo", M.muestreo.nota]] : []), ...(M.ejemplo ? [["Datos", "Inventados"]] : [])];
   const texto = (f) => f.map((v) => ({ v, estilo: "texto" }));
   return [{ nombre: "seguimiento", filas, columnas: 1, horizontal: true, anchos: cab.map((x) => ({ Indicador: 34, Unidad: 22, Cruce: 18, Categoría: 20, "Motivo de la diferencia": 50, Comparación: 18 })[x] ?? 13) }, { nombre: "definiciones", filas: [definiciones[0].map((v) => ({ v, estilo: "cabeza" })), ...definiciones.slice(1).map(texto)], anchos: [34, 100], horizontal: true }];
 }

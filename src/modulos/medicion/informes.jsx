@@ -30,6 +30,7 @@ import { Fichas } from "./fichas.jsx";
 import { Manual } from "./manual.jsx";
 import { Plan } from "./plan.jsx";
 import { Aspecto } from "./aspecto.jsx";
+import { Muestra } from "./muestra.jsx";
 import { Impreso, paginaDe } from "./impreso.jsx";
 import { Laminas, PaginaDeResumen, PaginaDelIndicador, Seguimiento } from "./vista-informe.jsx";
 
@@ -105,6 +106,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
           <Boton icono={FolderDown} onClick={todos}>Descargar los {ids.length} en un .zip</Boton></section>
         {posibles.length > 1 && <section className="bloque"><fieldset className="casillas"><legend>Indicadores incluidos</legend>{posibles.map((i) => <label key={i.id} className="casilla"><input type="checkbox" checked={van.includes(i.id)} disabled={van.length === 1 && van[0] === i.id} title={van.length === 1 && van[0] === i.id ? "El informe necesita al menos un indicador" : undefined} onChange={(x) => incluir(i.id, x.target.checked)} />{nombreIndicador(i)}</label>)}</fieldset></section>}
         {partes.length > 0 && <section className="bloque"><fieldset className="casillas"><legend>Partes incluidas</legend>{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}{archivo === "presentacion" && enTablas(m) && <p className="apagado">Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador.</p>}</fieldset></section>}
+        {["word", "seguimiento"].includes(archivo) && <Muestra estudio={e} />}
         <section className="bloque informes__textos">
           <div className="bloque__titulo"><h2>Textos del equipo</h2></div>
           {TEXTOS.filter((t) => USA[archivo].includes(t.id)).flatMap((t) => t.id === "comentario" ? m.indicadores.map((x) => { const nombre = archivo === "seguimiento" ? "Motivo de la diferencia" : t.nombre, clave = `comentario:${x.id}`; return <CampoConCifras key={clave} citas={citas} cifras={todas} rotulo={m.varias ? `${nombre}: ${x.indicador}` : nombre} nota={personales[clave] ? `Posible dato personal: ${enLista(personales[clave])}.` : archivo === "seguimiento" && !m.varias ? "Es el comentario del resultado del informe." : ""} valor={crudo(x.id)} alCambiar={(y) => comentar(x.id, y)} />; }) : [<CampoConCifras key={t.id} rotulo={t.nombre} citas={CON_CITAS.has(t.id) ? citas : undefined} cifras={todas} nota={personales[t.id] ? `Posible dato personal: ${enLista(personales[t.id])}.` : ""} valor={e.informe?.textos?.[t.id] ?? ""} alCambiar={(x) => escribir(t.id, x)} />])}

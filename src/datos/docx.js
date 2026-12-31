@@ -4,7 +4,7 @@ import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
 import { loQueFalta } from "../dominio/medicion/indicador.js";
 import { enLista, MEDICIONES } from "../dominio/medicion/estandar.js";
-import { TEXTOS } from "../dominio/medicion/informe.js";
+import { TEXTOS, intervaloEnTexto } from "../dominio/medicion/informe.js";
 import { logoEn, temaDe } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
@@ -169,6 +169,13 @@ const fuentesDe = (m) => {
     + (m.porRecibir.length ? h2("Fuentes por recibir") + tabla([3738, 1900, 2000, 2000], [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])], { cabeza: 1 }) : "");
 };
 
+/** Cada cifra con su intervalo de confianza, en las mediciones de la tabla de resumen. La primera fila es la cabecera. */
+export function filasDeMuestreo(M) {
+  const todas = conDatoEn(M), ids = todas.length > 4 ? [todas[0], ...todas.slice(-2)] : todas;
+  return [["Indicador", ...ids.map((x) => x.nombre)], ...M.indicadores.filter((m) => m.mediciones.some((x) => x.intervalo)).map((m) => [m.indicador, ...ids.map((x) => { const v = m.mediciones.find((y) => y.id === x.id); return !v ? "Sin dato" : v.intervalo ? `${intervaloEnTexto(m, v)}\nCifra: ${m.pc(v.cifra)}` : "Un solo caso"; })])];
+}
+const muestreoDe = (M) => { const f = filasDeMuestreo(M), n = f[0].length - 1, k = Math.floor(Math.min(2400 * n, 6400) / n); return tabla([ANCHO - k * n, ...Array(n).fill(k)], f, { cabeza: 1 }) + p(r(M.muestreo.nota, { c: C.tinta2, s: 9.5 }), { antes: 120 }); };
+
 /** @param M objeto de informe() @param hoy fecha AAAA-MM-DD @returns Uint8Array */
 export function escribirInforme(M, hoy) {
   const d = piezas(M), { equipo } = d, L = M.indicadores;
@@ -180,7 +187,7 @@ export function escribirInforme(M, hoy) {
     h1("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), seguimientoDe(M), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"),
     h1("Objetivos y alcance"), equipo("objetivos"),
     h1("Metodología"), ...L.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
-    h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), equipo("campo"),
+    h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), equipo("campo"), ...(M.muestreo ? [h2("Error de muestreo"), muestreoDe(M)] : []),
     ...panoramaDe(M),
     ...inicioDe(M),
     ...paginas,
