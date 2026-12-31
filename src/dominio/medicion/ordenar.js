@@ -8,8 +8,8 @@
 // 5. Una persona puede corregir una celda aunque su valor esté en el estándar. La corrección vale solo para ese registro.
 // 6. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
 import { clave, limpio } from "../util.js";
-import { identificacion, necesarias, preguntasDe, rotuloDe, tramosDe, variableDe } from "./estandar.js";
-import { aporta, completos, papel, valorDe } from "./evaluar.js";
+import { conOpciones, condicionesDe, identificacion, necesarias, preguntasDe, rotuloDe, tramosDe, variableDe } from "./estandar.js";
+import { aporta, completos, corresponde, papel, valorDe } from "./evaluar.js";
 
 /** Código en su forma estándar, o null si no se puede leer. */
 export function leerCodigo(v, crudo) {
@@ -49,14 +49,33 @@ export function leer(v, crudo) {
     if (n < v.minimo || n > v.maximo) return { falta: "fueraDeRango" };
     return m[2] ? { falta: "noReconocido", propuesta: { valor: n, motivo: "Número al inicio del texto" } } : { valor: n };
   }
+  if (v.clase === "multiple") return leerVarias(v, t);
   const k = clave(t), o = v.opciones.find((x) => clave(x.valor) === k) ?? v.opciones.find((x) => clave(x.rotulo) === k);
   if (o) return { valor: o.valor };
   const propuesta = proponerOpcion(v, t);
   return { falta: "noReconocido", ...(propuesta && { propuesta }) };
 }
 
+/** Junta los nombres elegidos en el orden de la lista. */
+export const juntarVarias = (v, elegidas) => v.opciones.map((o) => o.valor).filter((x) => elegidas.includes(x)).join(" ");
+const sePuede = (v, elegidas) => elegidas.length > 0 && (elegidas.length === 1 || !v.opciones.some((o) => o.sola && elegidas.includes(o.valor)));
+/** Varias respuestas en una celda: nombres separados por espacio, como las guarda Kobo, o textos separados por coma, punto y coma, barra o "y". */
+function leerVarias(v, t) {
+  const listo = (a) => (sePuede(v, a) ? { valor: juntarVarias(v, a) } : { falta: "noReconocido" });
+  const una = (x) => { const k = clave(x); return (v.opciones.find((o) => clave(o.valor) === k) ?? v.opciones.find((o) => clave(o.rotulo) === k))?.valor; };
+  const todas = (a) => (a.length && a.every(Boolean) ? a : null), partes = t.split(/[;,|/]+/).map(limpio).filter(Boolean);
+  const exacto = todas([una(t)]) ?? todas(partes.map(una)) ?? todas(t.split(" ").map(una));
+  if (exacto) return listo(exacto);
+  // Textos seguidos, sin separador claro: se toma cada vez el más largo que coincide
+  const textos = v.opciones.map((o) => [clave(o.rotulo), o.valor]).filter(([x]) => x).sort((a, b) => b[0].length - a[0].length), seguidas = [];
+  for (let k = clave(t); k;) { const x = textos.find(([y]) => k.startsWith(y) && !/^[\p{L}\d]/u.test(k.slice(y.length))); if (!x) { seguidas.length = 0; break; } seguidas.push(x[1]); k = k.slice(x[0].length).replace(/^[\s;,|/]+/, "").replace(/^[ye]\s+/, ""); }
+  if (seguidas.length) return listo(seguidas);
+  const p = (partes.length > 1 ? partes : t.split(/\s+[ye]\s+/i)).map((x) => una(x) ?? proponerOpcion(v, x)?.valor);
+  return { falta: "noReconocido", ...(todas(p) && sePuede(v, p) && { propuesta: { valor: juntarVarias(v, p), motivo: "Cada parte se parece a una sola opción" } }) };
+}
+
 /** Una opción se decide por valor. Un código, un número o un espacio en blanco, fila por fila. */
-export const claveLectura = (v, fuente, fila, crudo) => (v.clase === "opciones" && limpio(crudo) ? `${v.id}|${fuente}|=${clave(crudo)}` : `${v.id}|${fuente}|#${fila}`);
+export const claveLectura = (v, fuente, fila, crudo) => (conOpciones(v) && limpio(crudo) ? `${v.id}|${fuente}|=${clave(crudo)}` : `${v.id}|${fuente}|#${fila}`);
 
 /** Corrección de una sola celda, también si el valor que llegó está en el estándar. Vale sobre la equivalencia de ese valor. */
 export const claveCorreccion = (v, fuente, fila) => `${v.id}|${fuente}|!${fila}`;
@@ -71,6 +90,7 @@ function corregir(e, v, r, lecturas) {
 /** Comprueba lo que escribió una persona. Devuelve { valor } o { error }. */
 export function valorDecidido(v, texto) {
   if (v.clase === "opciones") return v.opciones.some((o) => o.valor === texto) ? { valor: texto } : { error: "Falta elegir una opción" };
+  if (v.clase === "multiple") { const a = limpio(texto).split(" ").filter(Boolean); return !a.length ? { error: "Falta elegir una opción" } : valido(v, juntarVarias(v, a)) ? { valor: juntarVarias(v, a) } : { error: "Una de las opciones elegidas no se combina con otras" }; }
   const r = leer(v, texto);
   if (r.valor !== undefined) return { valor: r.valor };
   return { error: v.clase === "entero" ? `Debe ser un número entero de ${v.minimo} a ${v.maximo}` : "El código no tiene el formato del estándar" };
@@ -100,8 +120,8 @@ export function ordenar(e) {
       else lecturas.set(k, { clave: k, variable: v, fuente: f, crudo: limpio(c), falta: l.falta, propuesta: l.propuesta ?? null, decision: d && (d.valor === null || valido(v, d.valor)) ? d : null, registros: [r] });
     }
     // Una pregunta que no correspondía no es un dato por revisar
-    for (const v of preguntas) if (v.si?.vals.length && r.claves[v.id] && valorDe(e, r, v.id).estado === "no") quitar(lecturas, r, v.id);
-    for (const v of preguntas) if (v.si?.vals.length && r.claves[v.id] && !limpio(crudo[v.id]) && valorDe(e, r, v.si.v).estado === "falta") quitar(lecturas, r, v.id); // primero se resuelve la que decide
+    for (const v of preguntas) if (condicionesDe(e, v).length && r.claves[v.id] && corresponde(e, r, v) === false) quitar(lecturas, r, v.id);
+    for (const v of preguntas) if (condicionesDe(e, v).length && r.claves[v.id] && !limpio(crudo[v.id]) && corresponde(e, r, v) === null) quitar(lecturas, r, v.id); // primero se resuelve la que decide
     r.codigo = r.valores[id.id];
     r.grupo = padron.get(r.codigo) || null;
     registros.push(r);
@@ -120,7 +140,7 @@ export function ordenar(e) {
   return { registros, grupos, lecturas };
 }
 function quitar(lecturas, r, id) { const x = lecturas.get(r.claves[id]); if (!x || x.falta === "corregido") return; x.registros = x.registros.filter((y) => y !== r); if (!x.registros.length) lecturas.delete(x.clave); }
-const valido = (v, valor) => (valor === null ? false : v.clase === "opciones" ? v.opciones.some((o) => o.valor === valor) : v.clase === "entero" ? Number.isInteger(valor) && valor >= v.minimo && valor <= v.maximo : Boolean(leerCodigo(v, valor)));
+const valido = (v, valor) => (valor === null ? false : v.clase === "opciones" ? v.opciones.some((o) => o.valor === valor) : v.clase === "multiple" ? sePuede(v, String(valor).split(" ")) && juntarVarias(v, String(valor).split(" ")) === valor : v.clase === "entero" ? Number.isInteger(valor) && valor >= v.minimo && valor <= v.maximo : Boolean(leerCodigo(v, valor)));
 
 /** Alguien ya decidió que el dato no existe: falta, pero nadie tiene que revisarlo. */
 export const confirmado = (r, pide) => Boolean(r.codigo) && !r.distinto?.some((v) => pide.has(v)) && ![...(r.abiertas ?? [])].some((v) => pide.has(v));
@@ -141,9 +161,9 @@ export function resolverGrupo(e, g, elegido) {
 /** Regla 3: una equivalencia resuelta en otra fuente se propone en la siguiente. Los códigos numéricos no, porque cada cuestionario usa los suyos. */
 function proponerDesdeOtras(lecturas) {
   const antes = new Map();
-  for (const l of lecturas.values()) if (l.variable.clase === "opciones" && l.decision?.valor && /[a-z]/i.test(l.crudo)) { const k = `${l.variable.id}|${clave(l.crudo)}`; if (!antes.has(k)) antes.set(k, l); }
+  for (const l of lecturas.values()) if (conOpciones(l.variable) && l.decision?.valor && /[a-z]/i.test(l.crudo)) { const k = `${l.variable.id}|${clave(l.crudo)}`; if (!antes.has(k)) antes.set(k, l); }
   for (const l of lecturas.values()) {
-    if (l.decision || l.variable.clase !== "opciones") continue;
+    if (l.decision || !conOpciones(l.variable)) continue;
     const a = antes.get(`${l.variable.id}|${clave(l.crudo)}`);
     if (a) l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` };
   }
@@ -168,8 +188,8 @@ export function juntarIguales(lecturas, separadas = new Set()) {
   return [...out.values()];
 }
 
-/** Valor listo para leer: el rótulo de una opción, o el número. */
-export const mostrar = (v, valor) => (valor === null || valor === undefined ? "" : v.clase === "opciones" ? rotuloDe(v, valor) : String(valor));
+/** Valor listo para leer: el rótulo de una opción, los de varias, o el número. */
+export const mostrar = (v, valor, union = ", ") => (valor === null || valor === undefined ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x) => rotuloDe(v, x)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : String(valor));
 export const estadoRegistro = (r) => (r.apartado ? "apartado" : !r.codigo || r.porRevisar.length ? "revisar" : r.sinDato.length ? "sinDato" : "estandar");
 export const ESTADO_REGISTRO = { estandar: "En el estándar", revisar: "Por revisar", sinDato: "Sin dato", apartado: "Repetido, no suma" };
 

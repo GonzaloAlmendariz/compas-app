@@ -77,7 +77,7 @@ test("constructor: retirar y renombrar alcanza a todo lo que lo usa", () => {
   const r = renombrar(e, "h_tratamiento", "trata"); assert.equal(i(r, "i_hervor").base[0].v, "trata"); assert.equal(r.variables.find((v) => v.id === "h_minutos").si.v, "trata"); assert.deepEqual(validarEstandar({ ...r, fuentes: [] }), []);
   const q = retirarOpcion(e, "h_tratamiento", "clora"); assert.deepEqual(i(q, "i_trata").cond[0].vals, ["hierve", "filtra"]);
   assert.deepEqual(renombrarOpcion(e, "h_tratamiento", "hierve", "hervida").variables.find((v) => v.id === "h_minutos").si.vals, ["hervida"]);
-  assert.match(motivoMover({ variables: [e.variables[1], { ...e.variables[4] }] }, "h_minutos", -1), /Depende de/);
+  assert.match(motivoMover(e, "h_minutos", -1), /depende de/);
 });
 test("constructor: una variable sin uso queda fuera del formulario", () => {
   const e = nuevo(); e.indicadores = e.indicadores.filter((x) => x.id !== "i_segura"); assert.ok(!enFormulario(e).some((v) => v.id === "h_recipiente")); assert.ok(!JSON.stringify(xlsform(e, "1")).includes("h_recipiente"));

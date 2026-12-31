@@ -25,7 +25,7 @@ export function emparejar(e, hoja) {
   const parte = (v, j) => { const d = filas.map((f) => limpio(f[j])).filter(Boolean); return d.length ? d.filter((x) => { const l = leer(v, x); return !l.falta || l.propuesta; }).length / d.length : 0; };
   const libre = (minimo, v, extra = () => true) => cab.map((_, j) => j).filter((j) => !usadas.has(j) && cab[j] && !cab[j].startsWith("_") && parte(v, j) >= minimo && extra(j));
   // Las opciones se reconocen mejor que los números, así que van antes. Con dos columnas posibles no se elige ninguna
-  const orden = [...preguntas].sort((a, b) => ["opciones", "codigo", "entero"].indexOf(a.clase) - ["opciones", "codigo", "entero"].indexOf(b.clase));
+  const ORDEN = ["opciones", "multiple", "codigo", "entero"], orden = [...preguntas].sort((a, b) => ORDEN.indexOf(a.clase) - ORDEN.indexOf(b.clase));
   const columna = (j) => filas.map((f) => limpio(f[j])).filter(Boolean);
   // Un código confundido con el número de fila mezclaría casos distintos: hace falta un indicio en el encabezado o en el prefijo
   const deCodigo = (v) => {
@@ -36,17 +36,17 @@ export function emparejar(e, hoja) {
   for (const v of orden) {
     if (out[v.id]) continue;
     if (v.clase === "codigo") { const j = deCodigo(v); if (j !== null) tomar(v, j, "contenido"); continue; }
-    const c = libre(v.clase === "opciones" ? 0.4 : 0.8, v, (j) => v.clase !== "entero" || !NUMERO_DE_FILA.test(k[j]));
+    const c = libre(v.opciones ? 0.4 : 0.8, v, (j) => v.clase !== "entero" || !NUMERO_DE_FILA.test(k[j]));
     if (c.length === 1) tomar(v, c[0], "contenido");
   }
   return out;
 }
 
 /** Guarda solo las columnas emparejadas. El resto del archivo, con otros datos personales, no entra al estudio. */
-export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada }) {
+export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte }) {
   const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== "");
   return {
-    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, preguntas: Object.fromEntries(pares.map(([v]) => [v, pregunta])), sinOpciones,
+    id: idDesde(nombre, e.fuentes.map((f) => f.id)), nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), preguntas: Object.fromEntries(pares.map(([v]) => [v, pregunta])), sinOpciones,
     columnas: Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])),
     filas: hoja.filas.slice(1).map((f) => Object.fromEntries(pares.map(([v, c]) => [v, typeof f[c] === "number" ? f[c] : limpio(f[c])]))).filter((f) => Object.values(f).some((x) => x !== "")),
   };

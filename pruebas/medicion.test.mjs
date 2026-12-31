@@ -128,8 +128,8 @@ test("medición: avance de la muestra", () => {
 });
 test("medición: formulario de Kobo", () => {
   const [s, c, a] = xlsform(nuevo(), "20261230");
-  assert.deepEqual(s.filas.map((f2) => f2[0]), ["type", "text", "select_one h_tratamiento_op", "select_one h_region_op", "integer", "integer", "select_one h_recipiente_op", "integer", ...Array(5).fill("calculate")]); // Litros por persona, tres porcentajes y la base del hervor
-  assert.equal(s.filas[1][6], "regex(., '^H-[0-9]{3}$')"); assert.equal(s.filas[4][6], ". >= 1 and . <= 20"); assert.equal(c.filas.length, 13); assert.equal(a.filas[1][0], "Agua en seis regiones"); assert.equal(s.filas[5][5], "${h_tratamiento} = 'hierve'");
+  assert.deepEqual(s.filas.map((f2) => f2[0]), ["type", "text", "begin_group", "select_one h_region_op", "integer", "end_group", "begin_group", "select_one h_tratamiento_op", "integer", "select_one h_recipiente_op", "integer", "calculate", "end_group", ...Array(4).fill("calculate")]); // Litros por persona, tres porcentajes y la base del hervor
+  assert.equal(s.filas[1][6], "regex(., '^H-[0-9]{3}$')"); assert.equal(s.filas[4][6], ". >= 1 and . <= 20"); assert.equal(c.filas.length, 13); assert.equal(a.filas[1][0], "Agua en seis regiones"); assert.equal(s.filas.find((x) => x[1] === "h_minutos")[5], "${h_tratamiento} = 'hierve'");
   const e = nuevo(); e.variables = e.variables.filter((v) => v.id !== "h_region"); assert.ok(!JSON.stringify(xlsform(e, "1")).includes("h_region"));
 });
 test("medición: errores del estándar", () => {
@@ -176,9 +176,9 @@ test("medición: el expediente avisa qué cambió desde que se descargó", () =>
 });
 test("medición: una variable no toma el nombre de una columna de la base", () => {
   const v = estudioVacio("x"); v.variables[1].id = "medicion"; v.indicadores[0].cond[0].v = "medicion"; assert.ok(validarEstandar(v).some((x) => /medicion/.test(x.texto)));
-  // Un estudio que ya tenía datos conserva su nombre, y la fórmula lee la columna de la respuesta: caso, medicion, grupo y respuesta es la D. El papel de cada caso está en la K
+  // Un estudio que ya tenía datos conserva su nombre, y la fórmula lee la columna de la respuesta: caso, medicion, grupo, región, tamaño y respuesta es la F. El papel de cada caso está en la K
   const e = JSON.parse(JSON.stringify(nuevo()).replaceAll("h_tratamiento", "estado")), h = expediente(e, ordenar(e), { semilla: "s" }).find((x) => x.nombre === "calculo").filas;
-  assert.match(h[3][1].f, /base!\$K\$2/); assert.match(expediente(e, ordenar(e), { semilla: "s" }).find((x) => x.nombre === "base").filas[1][10].f, /\$D2="Hierve"/);
+  assert.match(h[3][1].f, /base!\$K\$2/); assert.match(expediente(e, ordenar(e), { semilla: "s" }).find((x) => x.nombre === "base").filas[1][10].f, /\$F2="Hierve"/);
 });
 test("medición: dos opciones con el mismo nombre en Kobo no se aceptan", () => {
   const e = nuevo(), o = de(e, "h_tratamiento").opciones; o[3].valor = "hierve"; assert.ok(validarEstandar(e).some((x) => /mismo nombre en Kobo/.test(x.texto)));
