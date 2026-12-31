@@ -57,6 +57,8 @@ export const nombreDeArchivo = (a) => { const t = limpio(a.replace(/\.[^.]+$/, "
 
 const DICE = { base: /\b(linea (de )?base|basal|baseline)\b/, seguimiento: /\b(seguimiento|intermedi[ao]|midline)\b/, cierre: /\b(cierre|linea (de )?salida|endline)\b/ };
 const ORDINALES = ["segundo|2do", "tercer|3er", "cuarto|4to"];
+/** El estudio abarca todas sus mediciones, así que su nombre no lleva la del primer archivo. */
+export const nombreDeEstudio = (a) => { const t = limpio(nombreDeArchivo(a).replace(/(^|\s)(l[ií]nea\s?(de\s)?base|cierre|seguimiento(\s\d)?)(?=\s|$)/giu, " ")); return t.length > 2 ? t.charAt(0).toUpperCase() + t.slice(1) : nombreDeArchivo(a); };
 /** La medición que nombran el archivo o su título. "" si ninguna o más de una. "Base" sola no cuenta: también se llama así a cualquier hoja de datos. */
 export function medicionDelTexto(...textos) {
   const t = clave(textos.join(" | ").replace(/[_\-.]+/g, " ")), l = Object.keys(DICE).filter((m) => DICE[m].test(t));
