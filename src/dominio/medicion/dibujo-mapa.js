@@ -11,7 +11,7 @@ export const formula = (e, v) => esConteo(v) ? (v.cuentan.length ? `cuántas se 
 /** Camino con esquinas de cuarto de circunferencia, como la letra del nombre. */
 export function camino(x1, y1, x2, y2, xm) {
   const dy = y2 - y1, r = Math.min(14, Math.abs(dy) / 2, Math.abs(xm - x1), Math.abs(x2 - xm));
-  if (Math.abs(dy) < 7) return `M${x1} ${y1}L${x2} ${y2}`; // un escalón tan bajo parecería un error
+  if (Math.abs(dy) < 7) return `M${x1} ${y2}L${x2} ${y2}`; // un escalón tan bajo parecería un error, y el punto de salida tapa la diferencia
   if (r < 1) return `M${x1} ${y1}H${xm}V${y2}H${x2}`;
   const s = Math.sign(dy), h1 = Math.sign(xm - x1), h2 = Math.sign(x2 - xm);
   return `M${x1} ${y1}H${xm - h1 * r}A${r} ${r} 0 0 ${h1 * s > 0 ? 1 : 0} ${xm} ${y1 + s * r}V${y2 - s * r}A${r} ${r} 0 0 ${h2 * s > 0 ? 0 : 1} ${xm + h2 * r} ${y2}H${x2}`;

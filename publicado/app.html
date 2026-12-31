@@ -649,7 +649,7 @@ p > .boton--enlace { min-height: 24px; }
 .detalle { position: sticky; top: var(--e-4); max-height: calc(100dvh - var(--alto-cabecera) - 64px); overflow: auto; padding: var(--e-4); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); }
 .detalle__cerrar { position: absolute; top: var(--e-2); right: var(--e-2); }
 .editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); } .editor section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); } .editor section + section, .editor__pie { border-top: 1px solid var(--linea); padding-top: var(--e-3); }
-.editor textarea { padding-block: 7px; resize: none; field-sizing: content; min-height: calc(var(--alto-control) + 20px); } .editor .errores { padding: 0; font-size: var(--t-apoyo); } .editor .errores .boton { color: inherit; font-weight: 500; text-align: left; white-space: normal; }
+.editor textarea { padding-block: 7px; resize: none; field-sizing: content; min-height: calc(var(--alto-control) + 20px); } .editor .errores { padding: 0; font-size: var(--t-apoyo); } .editor .errores .boton { font-weight: 500; text-align: left; white-space: normal; }
 .editor .datos { flex-direction: column; gap: var(--e-1); } .editor .datos > div { display: flex; justify-content: space-between; gap: var(--e-3); } .editor .aviso ul { padding-left: var(--e-4); list-style: disc; }
 .usos { display: grid; gap: var(--e-1); font-size: var(--t-apoyo); }
 .lineas-mapa { display: grid; gap: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .lineas-mapa div { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--e-3); align-items: center; } .lineas-mapa dt { display: grid; }
@@ -767,7 +767,7 @@ p > .boton--enlace { min-height: 24px; }
 .telefono__repite { display: grid; gap: var(--e-3); padding: var(--e-3); background: var(--superficie-2); border-radius: var(--r-3); } .telefono__repite h5 { margin: 0; font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); }
 .inicio-mapa { margin-top: var(--e-7); } .inicio-mapa header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--e-3); margin-bottom: var(--e-3); }
 .inicio-mapa > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--e-3); margin: 0; padding: 0; list-style: none; }
-.inicio-mapa > ul button { width: 100%; height: 100%; min-height: 72px; padding: var(--e-3) var(--e-4); border: 1px solid var(--linea); border-radius: var(--r-3); background: var(--superficie); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color var(--m-estado); } .inicio-mapa li button:hover { border-color: var(--marca); }
+.inicio-mapa > ul button { display: grid; align-content: start; width: 100%; height: 100%; min-height: 72px; padding: var(--e-3) var(--e-4); border: 1px solid var(--linea); border-radius: var(--r-3); background: var(--superficie); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color var(--m-estado); } .inicio-mapa li button:hover { border-color: var(--marca); }
 .inicio-mapa > ul b { display: block; font-weight: 600; } .inicio-mapa > ul small { display: block; margin-top: var(--e-1); color: var(--tinta-2); font-size: var(--t-apoyo); }
 .telefono__cual { display: grid; gap: var(--e-1); margin-top: var(--e-1); } .telefono__cual span { font-size: var(--t-apoyo); color: var(--tinta-2); }
 .opciones-editor__de { flex: 1 0 100%; min-width: 0; margin-bottom: var(--e-2); }
@@ -797,6 +797,9 @@ p > .boton--enlace { min-height: 24px; }
 .lote { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); } .lote__barra { position: sticky; top: var(--e-2); z-index: 5; display: grid; gap: var(--e-2); padding: var(--e-3); border: 1px solid var(--marca-3); border-radius: var(--r-2); background: var(--superficie); } .lote__barra > div:first-child { display: flex; align-items: center; justify-content: space-between; } .lote__barra p { margin: 0; font-size: var(--t-apoyo); color: var(--tinta-2); }
 .lote ul { display: grid; gap: var(--e-1); } .lote ul ul { padding-left: var(--e-6); } .lote .casilla { width: 100%; } .lote__fila { padding: var(--e-1) 0; } .lote__fila > svg { flex: none; margin-top: 2px; color: var(--tinta-3); } .lote__fila small { display: block; font-size: var(--t-nota); color: var(--tinta-3); }
 .constructor__formulario > section > header .botones { gap: var(--e-2); } .constructor__formulario > section > header .botones .boton { padding-inline: var(--e-3); }
+.editor > .apagado:first-child { padding-right: 44px; }
+.mas-ajustes { border-block: 1px solid var(--linea); } .mas-ajustes summary { display: flex; align-items: center; min-height: var(--alto-control); font-size: var(--t-cuerpo); font-weight: 400; cursor: pointer; list-style: none; } .mas-ajustes summary::-webkit-details-marker { display: none; } .mas-ajustes summary::after { content: ""; width: 7px; height: 7px; margin: 0 4px 0 auto; border: solid var(--tinta-3); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); } .mas-ajustes[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.mas-ajustes > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); padding-block: var(--e-1) var(--e-4); }
 
 /* Informes: la vista previa mide en unidades de su página, así conserva las proporciones a cualquier ancho */
 .informes textarea { min-height: 76px; }
@@ -29471,7 +29474,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   var formula = (e3, v) => esConteo(v) ? v.cuentan.length ? `cuántas se cumplen de ${v.cuentan.length}` : "sin condiciones" : esTotal(v) ? v.suman.length > 2 || v.media ? `${v.media ? "promedio" : "suma"} de ${v.suman.length} ${v.suman.some((id) => conOpciones(variableDe(e3, id))) ? "respuestas" : "números"}${conPesosDistintos(v) ? ", con pesos" : ""}` : v.suman.map((id) => conPeso(e3, v, id)).join(" + ") || "sin números" : esTiempo(v) ? `${TIEMPO_EN_TEXTO[v.op]}, de ${[v.a, v.b].map((id) => variableDe(e3, id) ? nombreVariable(variableDe(e3, id)) : "?").join(" a ")}` : [v.a, v.b].map((id) => typeof id === "number" ? String(id) : variableDe(e3, id) ? nombreVariable(variableDe(e3, id)) : "?").join(` ${OPERACIONES[v.op]} `);
   function camino(x1, y1, x2, y2, xm) {
     const dy = y2 - y1, r2 = Math.min(14, Math.abs(dy) / 2, Math.abs(xm - x1), Math.abs(x2 - xm));
-    if (Math.abs(dy) < 7) return `M${x1} ${y1}L${x2} ${y2}`;
+    if (Math.abs(dy) < 7) return `M${x1} ${y2}L${x2} ${y2}`;
     if (r2 < 1) return `M${x1} ${y1}H${xm}V${y2}H${x2}`;
     const s = Math.sign(dy), h12 = Math.sign(xm - x1), h22 = Math.sign(x2 - xm);
     return `M${x1} ${y1}H${xm - h12 * r2}A${r2} ${r2} 0 0 ${h12 * s > 0 ? 1 : 0} ${xm} ${y1 + s * r2}V${y2 - s * r2}A${r2} ${r2} 0 0 ${h22 * s > 0 ? 0 : 1} ${xm + h22 * r2} ${y2}H${x2}`;
@@ -30322,6 +30325,13 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     ] });
   }
   var CLASES2 = { codigo: "Identificación", opciones: "Una opción", multiple: "Varias opciones", entero: "Número", calculada: "Calculada" };
+  function MasAjustes({ abiertos, children }) {
+    const [ver2, poner4] = (0, import_react33.useState)(abiertos);
+    return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("details", { className: "mas-ajustes", open: ver2, onToggle: (x2) => poner4(x2.currentTarget.open), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("summary", { children: "Más ajustes" }),
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("div", { children })
+    ] });
+  }
   function EditorVariable({ e: e3, v, orden, acciones: a }) {
     const poner4 = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e3).get(v.id), saltos = posiblesSaltos(e3, v.id), numericas = operandos(e3, v.id), nombre = nombreVariable(v), entero3 = v.clase === "entero" && !esFecha(v);
     return /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "editor", children: [
@@ -30383,16 +30393,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(ListaDeOpciones, { e: e3, v, alGuardar: (t) => a.listaDeOpciones(v.id, t) })
         ] })
       ] }),
-      conOpciones(v) && e3.variables.includes(v) && (v.segun || saltos.some((x2) => x2.clase === "opciones")) && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Lista según otra respuesta", nota: v.segun ? "" : "Por ejemplo, los distritos de la región elegida", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("select", { value: v.segun ?? "", onChange: (x2) => a.segun(v.id, x2.target.value), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: "", children: "No depende" }),
-        saltos.filter((x2) => x2.clase === "opciones").map((x2) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: x2.id, children: nombreVariable(x2) }, x2.id))
-      ] }) }),
       tienePuntos(v) && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Puntos, { v, titulo: "Puntos de cada respuesta", acciones: a }),
       e3.variables.includes(v) && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(SinDato, { v, usada: (x2) => enCondiciones(e3, v.id, x2), alMarcar: (x2, si2) => a.sinDato(v.id, x2, si2) }),
-      conOpciones(v) && e3.variables.includes(v) && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Opción que pide especificar", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("select", { value: laQuePide(v)?.valor ?? "", onChange: (x2) => a.especifica(v.id, x2.target.value), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: "", children: "Ninguna" }),
-        v.opciones.map((o3) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: o3.valor, children: o3.rotulo || "Sin texto" }, o3.valor))
-      ] }) }),
       esFecha(v) && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "linea linea--campos", children: [
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Primera fecha", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(CampoFecha, { valor: v.minimo, alCambiar: (minimo) => poner4({ minimo }) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Última fecha", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(CampoFecha, { valor: v.maximo, alCambiar: (maximo) => poner4({ maximo }) }) })
@@ -30401,11 +30403,6 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Mínimo", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(CampoNumero, { valor: v.minimo, alCambiar: (minimo) => poner4({ minimo, tramos: [minimo, ...(v.tramos ?? []).slice(1)] }) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Máximo", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(CampoNumero, { valor: v.maximo, alCambiar: (maximo) => poner4({ maximo }) }) })
       ] }),
-      entero3 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("label", { className: "casilla", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "checkbox", checked: Boolean(v.decimales), onChange: (x2) => poner4({ decimales: x2.target.checked || void 0 }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { children: "Admite decimales" })
-      ] }),
-      entero3 && !v.resume && e3.variables.includes(v) && !e3.repeticiones?.some((r2) => r2.veces === v.id) && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(CodigoNoSabe, { v, alCambiar: poner4 }),
       esNumero(v) && !esTiempo(v) && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Unidad", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "text", value: v.unidad ?? "", onChange: (x2) => poner4({ unidad: x2.target.value }) }) }),
       v.clase === "codigo" && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "linea linea--campos", children: [
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Prefijo", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "text", value: v.prefijo, onChange: (x2) => poner4({ prefijo: x2.target.value.toUpperCase().replace(/[^A-Z]/g, "") }) }) }),
@@ -30427,7 +30424,22 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         ] }),
         v.cruce && v.clase === "entero" && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Tramos, { v, poner: poner4 }, v.id)
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(NombreEnBase, { e: e3, x: v, rotulo: "Columna en la base", renombrar: (id) => a.renombrarVariable(v.id, id) }, v.id),
+      /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(MasAjustes, { abiertos: Boolean(v.segun || laQuePide(v) || v.decimales || (v.noSabe ?? v.noResponde ?? null) !== null), children: [
+        conOpciones(v) && e3.variables.includes(v) && (v.segun || saltos.some((x2) => x2.clase === "opciones")) && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Lista según otra respuesta", nota: v.segun ? "" : "Por ejemplo, los distritos de la región elegida", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("select", { value: v.segun ?? "", onChange: (x2) => a.segun(v.id, x2.target.value), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: "", children: "No depende" }),
+          saltos.filter((x2) => x2.clase === "opciones").map((x2) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: x2.id, children: nombreVariable(x2) }, x2.id))
+        ] }) }),
+        conOpciones(v) && e3.variables.includes(v) && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Campo, { rotulo: "Opción que pide especificar", children: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("select", { value: laQuePide(v)?.valor ?? "", onChange: (x2) => a.especifica(v.id, x2.target.value), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: "", children: "Ninguna" }),
+          v.opciones.map((o3) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: o3.valor, children: o3.rotulo || "Sin texto" }, o3.valor))
+        ] }) }),
+        entero3 && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("label", { className: "casilla", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "checkbox", checked: Boolean(v.decimales), onChange: (x2) => poner4({ decimales: x2.target.checked || void 0 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { children: "Admite decimales" })
+        ] }),
+        entero3 && !v.resume && e3.variables.includes(v) && !e3.repeticiones?.some((r2) => r2.veces === v.id) && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(CodigoNoSabe, { v, alCambiar: poner4 }),
+        /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(NombreEnBase, { e: e3, x: v, rotulo: "Columna en la base", renombrar: (id) => a.renombrarVariable(v.id, id) }, v.id)
+      ] }, `ajustes:${v.id}`),
       /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("h3", { children: "Usos" }),
         u.length ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("ul", { className: "usos", children: u.map((x2, k) => /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("li", { children: [
