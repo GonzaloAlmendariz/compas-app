@@ -5,7 +5,7 @@
 // conteo: los que suman. suma: el total de una variable. Las dos parten de lo que ya se sabe y crecen con lo que falta
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
 import { MEDICIONES, reconstruida, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esMediana, esNumero, esPct, porCondiciones, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe, trae } from "./estandar.js";
-import { aporta, aportaRegistro, entra, limites, quizaNo, suma, valorDe } from "./evaluar.js";
+import { aporta, aportaRegistro, entra, limites, quizaNo, suma, valorDe, papel, sinPareja, traeRegistro } from "./evaluar.js";
 import { categoria, conRespuestaDeAdentro, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 import { clave } from "../util.js";
 import { avisoDePesos, pesador, pesosDistintos } from "./pesos.js";
@@ -45,7 +45,7 @@ function acumular(e, registros, i) {
   for (const r of registros) {
     if (r.apartado) continue;
     if (!sirve.has(r.fuente)) sirve.set(r.fuente, aporta(e, r.fuente, i, pide));
-    if (!sirve.get(r.fuente) && !(r.aportes && aportaRegistro(e, r, i, pide))) continue;
+    if (!sirve.get(r.fuente) && !((r.aportes || r.reunidas) && aportaRegistro(e, r, i, pide))) continue;
     const b = entra(e, r, i);
     if (b === false) continue;
     w = peso(r); if (w !== null && w !== 1) pesada++;
@@ -114,6 +114,13 @@ export const noAportan = (e, orden, m) => e.fuentes.filter((f) => f.medicion ===
   const pide = necesarias(e, elegido(e)), suyos = orden.registros.filter((r) => r.fuente === f), sin = suyos.filter((r) => !aportaRegistro(e, orden.grupos.get(r.clave).find((x) => !x.apartado), elegido(e), pide));
   return { fuente: f, faltan: preguntasDelIndicador(e).filter((v) => !trae(f, v.id)), registros: sin.length, de: suyos.length };
 }).filter((x) => x.registros || !x.de);
+
+/** Casos de la base que no figuran en la otra fuente: por fuente, cuántos son y qué preguntas les faltan. Cuentan en el rango como sin dato. */
+export function sinSuPareja(e, orden, m) {
+  const i = elegido(e); if (!i || faltaEn(e, i)) return [];
+  const pide = necesarias(e, i), preguntas = preguntasDelIndicador(e, i), l = deMedicion(orden, m).filter((r) => !r.apartado && sinPareja(e, r, i, pide) && papel(e, r, i) === "revisar");
+  return [...Map.groupBy(l, (r) => r.fuente)].map(([fuente, suyos]) => ({ fuente, faltan: preguntas.filter((v) => suyos.some((r) => !traeRegistro(r, v.id))), registros: suyos.length }));
+}
 
 /** Cuántos registros quedan en cada paso de un porcentaje. */
 export function pasos(e, orden, m) {
@@ -197,10 +204,13 @@ export function efectoFuentes(e, orden, m) {
   const i = elegido(e); if (!i || faltaEn(e, i)) return [];
   const reglas = vigentes(e), fuentes = e.fuentes.filter((f) => f.medicion === m), toca = new Map(fuentes.map((f) => [f.id, new Set()])), registros = deMedicion(orden, m), todo = acumular(e, registros, i), cifra = resumir(todo, i).cifra;
   for (const r of registros) toca.get(r.fuente.id)?.add(r.clave);
-  const quedan = (g, va) => { const l = g.filter(va).map((r) => ({ ...r, valores: { ...r.valores } })); if (l.length) resolverGrupo(e, l, e.repetidos[g[0].clave]?.registro, reglas, undefined, l.length < g.length); return acumular(e, l, i); };
+  const relacion = registros.some((r) => r.reunidas), quedan = (g, va, de) => { const l = g.filter(va).map((r) => ({ ...r, valores: { ...r.valores } })); if (l.length) resolverGrupo(e, l, e.repetidos[g[0].clave]?.registro, reglas, undefined, l.length < g.length); return acumular(de, l, i); };
   const out = fuentes.map((f) => {
     let sin = todo, propia = { ...CERO };
-    for (const k of toca.get(f.id)) { const g = orden.grupos.get(k); sin = mas(mas(sin, acumular(e, g, i), -1), quedan(g, (r) => r.fuente.id !== f.id)); propia = mas(propia, quedan(g, (r) => r.fuente.id === f.id)); }
+    const otras = { ...e, fuentes: e.fuentes.filter((x) => x !== f) }, sola = { ...e, fuentes: [f] };
+    // Sin una fuente que complementa a otra, también cambian los casos que solo están en la otra
+    if (relacion) sin = acumular(otras, registros.filter((r) => !toca.get(f.id).has(r.clave)), i);
+    for (const k of toca.get(f.id)) { const g = orden.grupos.get(k); sin = mas(relacion ? sin : mas(sin, acumular(e, g, i), -1), quedan(g, (r) => r.fuente.id !== f.id, otras)); propia = mas(propia, quedan(g, (r) => r.fuente.id === f.id, sola)); }
     const a = resumir(propia, i), b = resumir(sin, i); return { fuente: f, propia: a, sin: b, mueve: b.cifra === null || cifra === null ? null : cifra - b.cifra };
   }).filter((x) => x.propia.total || (x.mueve !== null && Math.abs(x.mueve) > 1e-9));
   return out.length > 1 ? out.sort((a, b) => (b.mueve === null) - (a.mueve === null) || Math.abs(b.mueve) - Math.abs(a.mueve)) : [];
@@ -208,10 +218,10 @@ export function efectoFuentes(e, orden, m) {
 /** La cifra que darían unas fuentes solas. Un caso repetido entre ellas se resuelve otra vez sin las demás. ids: Set de fuentes */
 export function cifraDeFuentes(e, orden, m, ids) {
   const i = elegido(e); if (!i || faltaEn(e, i)) return { ...VACIO };
-  const reglas = vigentes(e), casos = new Set(deMedicion(orden, m).filter((r) => ids.has(r.fuente.id)).map((r) => r.clave)); let t = { ...CERO };
+  const solo = { ...e, fuentes: e.fuentes.filter((f) => ids.has(f.id)) }, reglas = vigentes(e), casos = new Set(deMedicion(orden, m).filter((r) => ids.has(r.fuente.id)).map((r) => r.clave)); let t = { ...CERO };
   for (const k of casos) {
     const g = orden.grupos.get(k), l = g.filter((r) => ids.has(r.fuente.id)).map((r) => ({ ...r, valores: { ...r.valores } }));
-    resolverGrupo(e, l, e.repetidos[k]?.registro, reglas, undefined, l.length < g.length); t = mas(t, acumular(e, l, i));
+    resolverGrupo(e, l, e.repetidos[k]?.registro, reglas, undefined, l.length < g.length); t = mas(t, acumular(solo, l, i));
   }
   return resumir(t, i);
 }

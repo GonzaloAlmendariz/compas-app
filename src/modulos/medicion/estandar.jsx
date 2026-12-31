@@ -6,6 +6,7 @@ import { leerArchivo } from "../../datos/kobo.js";
 import { leerPadron } from "../../datos/fuentes.js";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { CONTINUO, cambiosDesdeFijada, comoSeFijo, cuenta, enLista, esAuto, esFecha, fechaDelRegistro, fijar, identificacion, nombreIndicador, nombreVariable, variableDe } from "../../dominio/medicion/estandar.js";
+import { pasarMedicion } from "../../dominio/medicion/editar.js";
 import { leerCodigo } from "../../dominio/medicion/ordenar.js";
 import { idDesde } from "../../dominio/util.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
@@ -84,8 +85,8 @@ function DelEstudio({ e, errores, elegir, ir }) {
 
 /** Si los registros van todos juntos o en mediciones que se comparan, y qué fecha los ubica en el tiempo. */
 function Llegada({ e }) {
-  const fechas = e.variables.filter(esFecha), f = fechaDelRegistro(e), ms = [...new Set([...e.fuentes, ...(e.pedidos ?? [])].map((x) => x.medicion))], pasar = (de, a) => ({ fuentes: e.fuentes.map((x) => (x.medicion === de ? { ...x, medicion: a } : x)), ...(e.pedidos && { pedidos: e.pedidos.map((x) => (x.medicion === de ? { ...x, medicion: a } : x)) }) });
-  const cambiar = (si) => cambiarEstudio({ continuo: si || undefined, ...(si ? ms.length === 1 && pasar(ms[0], CONTINUO) : pasar(CONTINUO, "base")) }, si ? "Los registros van todos juntos" : "Los registros van por medición");
+  const fechas = e.variables.filter(esFecha), f = fechaDelRegistro(e), ms = [...new Set([...e.fuentes, ...(e.pedidos ?? [])].map((x) => x.medicion))];
+  const cambiar = (si) => cambiarEstudio({ continuo: si || undefined, ...(si ? ms.length === 1 && pasarMedicion(e, ms[0], CONTINUO) : pasarMedicion(e, CONTINUO, "base")) }, si ? "Los registros van todos juntos" : "Los registros van por medición");
   return <>
     <Campo rotulo="Registros" nota={e.continuo ? undefined : "Línea base, seguimiento y cierre. Para comparar un antes y un después."}><select value={e.continuo ? "si" : ""} onChange={(x) => cambiar(x.target.value === "si")}><option value="si">Siguen llegando, todos juntos</option><option value="">Por medición</option></select></Campo>
     {fechas.length > 0 && <Campo rotulo="Fecha del registro" nota="Ubica cada registro en su semana, mes o año"><select value={f?.id ?? ""} onChange={(x) => cambiarEstudio({ fecha: x.target.value || null }, "Fecha del registro cambiada")}><option value="">Ninguna</option>{fechas.map((v) => <option key={v.id} value={v.id}>{nombreVariable(v)}</option>)}</select></Campo>}

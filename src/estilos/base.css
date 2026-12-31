@@ -215,7 +215,7 @@ input:read-only { background: var(--superficie-2); border-color: var(--superfici
 }
 @media (max-width: 1400px) { .abre-buscador kbd { display: none; } }
 @media (max-width: 760px) { .abre-buscador { min-width: var(--alto-toque); } .buscador { margin-top: var(--e-4); } .buscador[open] { max-height: calc(100dvh - 32px); } }
-@media (min-width: 1001px) and (max-width: 1120px) { .guardado:not(:has(.guardado--no)) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (min-width: 761px) and (max-width: 1120px) { .guardado:not(:has(.guardado--no)) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* Ventana angosta de computadora o tableta: iconos con su nombre debajo */
 @media (max-width: 1240px) and (min-width: 761px) {
   .app { grid-template-columns: 88px minmax(0, 1fr); }
