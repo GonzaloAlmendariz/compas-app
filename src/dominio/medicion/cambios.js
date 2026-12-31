@@ -129,7 +129,7 @@ export function traer(e, otra) {
   const mios = new Set(cambiosDe(e).map((c) => c.id)), hay = new Map(solicitudesDe(e).map((s) => [s.id, s])), deEstandar = (p) => !DECISIONES.includes(p.clase); let decisiones = 0;
   const suyos = enOrden(cambiosDe(otra).filter((c) => !mios.has(c.id) && c.partes.some(deEstandar) && !hay.has(`c.${c.id}`)));
   // Un cambio que la otra persona ya deshizo no se propone, ni el que lo deshizo
-  const deshechos = new Set(suyos.filter((c) => c.deshace).flatMap((c) => [c.id, c.deshace])), propuestos = suyos.filter((c) => !deshechos.has(c.id) || (c.deshace && mios.has(c.deshace))).filter((c) => !c.solicitud || !hay.has(c.solicitud));
+  const deshechos = new Set(suyos.filter((c) => c.deshace).flatMap((c) => [c.id, c.deshace])), propuestos = suyos.filter((c) => !deshechos.has(c.id) || (c.deshace && mios.has(c.deshace))).filter((c) => !c.solicitud || (!hay.has(c.solicitud) && !solicitudesDe(otra).some((y) => y.id === c.solicitud)));
   const unidas = juntar(solicitudesDe(e), solicitudesDe(otra)).map((s) => { const x = hay.get(s.id), y = solicitudesDe(otra).find((z) => z.id === s.id); if (!x || !y) return s; const pasos = juntar(x.pasos, y.pasos); decisiones += pasos.length - (x.pasos ?? []).length; return pasos.length === (x.pasos ?? []).length ? x : { ...x, pasos }; });
   const nuevas = propuestos.map((c) => ({ id: `c.${c.id}`, fecha: c.fecha, autor: c.autor, texto: c.texto ?? "", motivo: c.motivo ?? "", partes: c.partes.filter(deEstandar), pasos: [] }));
   return { solicitudes: enOrden([...unidas, ...nuevas]), resumen: { solicitudes: unidas.length - hay.size, cambios: nuevas.length, decisiones } };
@@ -137,6 +137,38 @@ export function traer(e, otra) {
 
 /** El historial de las dos copias en lo que toca a los datos. Lo del estándar entra como solicitud y se anota al aceptarla. */
 export const unirRetiros = (e, otra) => juntar(cambiosDe(e), cambiosDe(otra).map((c) => ({ ...c, partes: c.partes.filter((p) => DECISIONES.includes(p.clase)) })).filter((c) => c.partes.length));
+
+// ---------- Lo que hace una persona ----------
+// Cada función devuelve lo que se guarda en el estudio. firma: { id, fecha, autor, motivo? }
+const conCambio = (e, cambio, x) => { const cambios = anotar(e, e, { ...e, ...cambio }, x); return { ...cambio, ...(cambios.length && { cambios }) }; };
+export const nombrePropio = (s) => limpio(s) || "Sin nombre";
+/** Acepta y aplica. Lo que choca con lo que hay hoy no se aplica. */
+export function aceptar(e, id, firma) {
+  const s = solicitudesDe(e).find((x) => x.id === id);
+  return { ...conCambio(e, aplicar(e, s.partes).cambio, { ...firma, texto: s.texto, solicitud: id }), solicitudes: decidir(e, id, { ...firma, id: `p.${firma.id}`, accion: "aceptar" }) };
+}
+/** Un cambio de esta copia que sigue en pie: nadie lo deshizo. */
+const enPie = (e, c) => { const d = cambiosDe(e).filter((x) => x.deshace === c.id); return !d.some((x) => enPie(e, x)); };
+/** El cambio que trajo una solicitud a esta copia, si lo hay: el que se hizo al aceptarla o el que ya tenía quien la propuso. */
+const cambioDe = (e, s) => cambiosDe(e).findLast((c) => c.solicitud === s.id && enPie(e, c)) ?? cambiosDe(e).find((c) => `c.${c.id}` === s.id && enPie(e, c)) ?? null;
+/** Lo que esta copia todavía no refleja de una decisión tomada en otra: "aplicar", "retirar" o "". */
+export function porReflejar(e, s) {
+  const { estado } = estadoDe(s), c = cambioDe(e, s);
+  if (estado === "aceptada") return !c && !cambiosDe(e).some((x) => x.solicitud === s.id) && !vacio(aplicar(e, s.partes).cambio) ? "aplicar" : "";
+  return estado === "rechazada" && c && !vacio(aplicar(e, invertir(c.partes)).cambio) ? "retirar" : "";
+}
+export const reflejar = (e, id, firma) => { const s = solicitudesDe(e).find((x) => x.id === id); return porReflejar(e, s) === "aplicar" ? conCambio(e, aplicar(e, s.partes).cambio, { ...firma, texto: s.texto, solicitud: id }) : volverAtras(e, cambioDe(e, s).id, firma); };
+/** Devuelve lo que un cambio movió, sin tocar lo que cambió después. */
+export function volverAtras(e, id, firma) { const c = cambiosDe(e).find((x) => x.id === id); return conCambio(e, aplicar(e, invertir(c.partes)).cambio, { ...firma, deshace: id }); }
+/** "" si un cambio se puede devolver, o el motivo por el que no. */
+export function impideVolver(e, c) { if (!enPie(e, c)) return "Ya se deshizo"; const { cambio, choques } = aplicar(e, invertir(c.partes)); return !vacio(cambio) ? "" : choques.length ? "Se cambió otra vez después" : "El estudio ya está así"; }
+/** Retira un cambio hecho en esta copia y lo deja como solicitud, para que otra persona decida. */
+export function pasarASolicitud(e, id, firma) {
+  const c = cambiosDe(e).find((x) => x.id === id), partes = c.partes.filter((p) => !DECISIONES.includes(p.clase)), s = { id: `s.${firma.id}`, fecha: firma.fecha, autor: firma.autor, texto: c.texto ?? "", motivo: firma.motivo, partes };
+  return { ...volverAtras(e, id, firma), solicitudes: proponer(e, s) };
+}
+/** Las solicitudes que piden algo a alguien, de la más antigua a la más reciente. */
+export const porDecidir = (e) => solicitudesDe(e).filter((s) => ["pendiente", "desacuerdo"].includes(estadoDe(s).estado) || porReflejar(e, s));
 
 // ---------- Efecto ----------
 const pregunta = (v) => texto([v.pregunta, v.ayuda, v.clase, v.opciones, v.minimo, v.maximo, v.decimales, v.si, v.ademas, v.abren, v.seccion, v.segun, v.cifras, v.prefijo, v.auto, v.idiomas]);

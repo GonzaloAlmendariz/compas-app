@@ -18,6 +18,7 @@ import { ElegirVariable } from "./elegir.jsx";
 import { CodigoNoSabe, SinDato } from "./sin-dato.jsx";
 import { ListaDeOpciones } from "./opciones.jsx";
 import { Resumen } from "./repetir.jsx";
+import { Historia, SolicitudesDe } from "../cambios.jsx";
 import { EnSimulados } from "./simulacro.jsx";
 import { Condiciones, Menu, Ranura, RanuraRespuesta, formula } from "./ranura.jsx";
 import { TIEMPOS, TIEMPO_EN_TEXTO, fechaEnTexto } from "../../../dominio/medicion/fechas.js";
@@ -72,6 +73,7 @@ const Propuesto = ({ texto, usar }) => texto && <Boton tipo="enlace" className="
 export function EditorIndicador({ e, i, orden, acciones: a }) {
   const poner = (c) => a.indicador(i.id, c, `${Object.keys(c)[0]}:${i.id}`);
   return <div className="editor">
+    <SolicitudesDe e={e} clase="indicadores" id={i.id} orden={orden} />
     <Campo rotulo="Indicador"><textarea rows={2} value={i.nombre} placeholder="Nombre del indicador" onChange={(x) => poner({ nombre: x.target.value.replace(/\n/g, " ") })} /></Campo>
     {!i.nombre.trim() && <Propuesto texto={nombrePropuesto(e, i)} usar={(nombre) => poner({ nombre })} />}
     {i.definicion !== undefined && <Campo rotulo="Datos de la matriz"><textarea rows={3} value={i.definicion} onChange={(x) => poner({ definicion: x.target.value })} /></Campo>}
@@ -82,6 +84,7 @@ export function EditorIndicador({ e, i, orden, acciones: a }) {
     <div className="linea linea--campos"><Campo rotulo="Meta"><CampoNumero valor={i.meta} maximo={i.tipo === "porcentaje" ? 100 : undefined} alCambiar={(n) => poner({ meta: n })} unidad={esPct(i) ? "%" : i.tipo === "razon" ? "" : unidadDe(e, i)} /></Campo>
       <Campo rotulo="Sentido de la meta"><select value={i.sentido ?? "sube"} onChange={(x) => poner({ sentido: x.target.value })}><option value="sube">o más</option><option value="baja">o menos</option></select></Campo></div>
     <NombreEnBase key={i.id} e={e} x={i} rotulo="Columna en la base" renombrar={(id) => a.renombrarIndicador(i.id, id)} />
+    <Historia e={e} clase="indicadores" id={i.id} />
     <div className="editor__pie"><Boton tipo="enlace" icono={Copy} onClick={() => a.duplicarIndicador(i.id)}>Duplicar</Boton><Boton tipo="enlace" icono={Trash2} onClick={() => a.retirarIndicador(i)}>Retirar indicador</Boton></div>
   </div>;
 }
@@ -154,6 +157,7 @@ function MasAjustes({ abiertos, children }) { const [ver, poner] = useState(abie
 export function EditorVariable({ e, v, orden, acciones: a }) {
   const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), u = usos(e, false).get(v.id), saltos = posiblesSaltos(e, v.id), numericas = operandos(e, v.id), nombre = nombreVariable(v), entero = v.clase === "entero" && !esFecha(v);
   return <div className="editor">
+    <SolicitudesDe e={e} clase="variables" id={v.id} orden={orden} />
     {conOpciones(v) && bloqueada(e, v.id) ? <p className="apagado">{CLASES[v.clase]}. No cambia: hay datos o una definición fijada</p> : conOpciones(v) ? <Campo rotulo="Respuesta">{(p) => <select {...p} value={v.clase} onChange={(x) => a.clase(v.id, x.target.value)}>{["opciones", "multiple"].map((c) => <option key={c} value={c}>{CLASES[c]}</option>)}</select>}</Campo> : <p className="apagado">{esConteo(v) ? "Conteo" : esTotal(v) ? (v.media ? "Promedio" : "Total") : v.resume ? "Resumen" : esFecha(v) ? "Fecha" : esTiempo(v) ? "Tiempo entre dos fechas" : CLASES[v.clase]}</p>}
     <Campo rotulo="Nombre de la variable"><input type="text" autoFocus={a.abrir === `variable:${v.id}`} onFocus={a.yaAbierta} value={v.nombre} placeholder={v.pregunta} onChange={(x) => poner({ nombre: x.target.value })} onBlur={() => a.nombrarColumna(v)} /></Campo>
     <EnSimulados e={e} variable={v.id} />
@@ -191,6 +195,7 @@ export function EditorVariable({ e, v, orden, acciones: a }) {
     <section><h3>Usos</h3>{u.length ? <ul className="usos">{u.map((x, k) => <li key={k}>{x.tipo === "indicador" ? <button type="button" className="frase__variable" title="Abrir el indicador" onClick={() => a.elegir({ tipo: "i", id: x.id })}>{x.nombre}</button> : x.nombre}{x.tipo === "indicador" && ["cond", "base"].flatMap((en) => e.indicadores.find((i) => i.id === x.id)[en].filter((c) => c.v === v.id).map((c) => <span key={c.id} className="usos__respuesta">{en === "base" ? "Limita la base: " : "Suma con: "}<RanuraRespuesta e={e} c={c} rotulo={`Respuesta en ${x.nombre}`} alCambiar={(y) => a.condicion(x.id, en, y)} /></span>))}</li>)}</ul> : <p className="falta">{v.conserva ? "Ningún indicador ni cruce la usa." : "Sin uso. No entra al formulario."}</p>}
       {!u.length && <label className="casilla"><input type="checkbox" checked={Boolean(v.conserva)} onChange={(x) => poner({ conserva: x.target.checked || undefined })} /><span>Conservar en el formulario</span></label>}
       {v.clase !== "codigo" && !esFecha(v) && e.indicadores.length > 0 && <p><Ranura rotulo="Unir a un indicador" vacio="Unir a un indicador" clase="ranura--mas">{(cerrar) => <Menu rotulo="Unir a un indicador" opciones={e.indicadores.map((i) => ({ id: i.id, nombre: nombreIndicador(i), motivo: variablesDe(i).includes(v.id) ? "Ya la usa" : conectar(e, i, v.id).motivo ?? "" }))} alElegir={(id) => { cerrar(); a.conectar(v.id, id, undefined, "variable"); }} />}</Ranura></p>}</section>
+    <Historia e={e} clase="variables" id={v.id} />
     {v.clase !== "codigo" && <div className="editor__pie"><Boton tipo="enlace" icono={Copy} onClick={() => a.duplicarVariable(v.id)}>Duplicar</Boton><Boton tipo="enlace" icono={Trash2} onClick={() => a.retirarVariable(v)}>Retirar variable</Boton></div>}
   </div>;
 }

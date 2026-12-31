@@ -76,6 +76,7 @@ export function revisarEstudio(x) {
   if (e.idiomas !== undefined && (!Array.isArray(e.idiomas) || e.idiomas.some((l) => !l?.codigo || !l.nombre))) throw new Error("El estudio tiene un idioma incompleto");
   if (e.informadas !== undefined && (!Array.isArray(e.informadas) || e.informadas.some((x) => !x?.id || !Array.isArray(x.cifras) || !objeto(x.estado) || !objeto(x.estado.fuentes) || !Array.isArray(x.estado.definicion?.variables)))) throw new Error("El estudio tiene un registro de cifras incompleto");
   if (e.fijados !== undefined && (!objeto(e.fijados) || Object.values(e.fijados).some((l) => !Array.isArray(l) || l.some((x) => !x || !["fijar", "abrir"].includes(x.accion))))) throw new Error("El estudio tiene un registro de datos fijados incompleto");
+  if ([e.cambios, e.solicitudes].some((l) => l !== undefined && (!Array.isArray(l) || l.some((x) => !x?.id || !Array.isArray(x.partes) || x.partes.some((p) => !p?.clase) || (x.pasos !== undefined && !Array.isArray(x.pasos)))))) throw new Error("El estudio tiene un cambio o una solicitud incompletos");
   if (e.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !objeto(f.preguntas) || !objeto(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
   return e;
 }

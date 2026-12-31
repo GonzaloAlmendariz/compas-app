@@ -91,3 +91,53 @@ test("registro continuo: la solicitud dice cuánto cambia un conteo o una suma, 
   const b = { ...R, continuo: undefined, fecha: null, noSabe: "respuesta" }, p = diferencia(R, b); assert.deepEqual(Object.keys(p[0].campos).sort(), ["continuo", "fecha", "noSabe"]);
   const v = { ...b, ...aplicar(b, invertir(p)).cambio }; assert.deepEqual([v.continuo, v.fecha, v.noSabe], [R.continuo, R.fecha, R.noSabe]);
 });
+
+// ---------- Lo que hace una persona ----------
+import { aceptar, impideVolver, pasarASolicitud, porDecidir, porReflejar, reflejar, volverAtras } from "../src/dominio/medicion/cambios.js";
+import { describir, enBreve } from "../src/dominio/medicion/cambios-texto.js";
+import { unirCopia } from "../src/dominio/medicion/unir.js";
+const meta = (e) => e.indicadores.find((i) => i.id === "i_trata").meta, mas = (e, x) => ({ ...e, ...x });
+
+test("dos copias llegan a lo mismo: se propone, se acepta y quien propuso no lo ve otra vez", () => {
+  const luz = hacer(E, con(E, "indicadores", "i_trata", { meta: 85 }), firma("c1", "Luz")); let ana = mas(E, unirCopia(E, luz).cambio);
+  assert.equal(porDecidir(ana).length, 1); assert.equal(meta(ana), 80); ana = mas(ana, aceptar(ana, "c.c1", firma("a2", "Ana")));
+  assert.equal(meta(ana), 85); assert.equal(ana.cambios.at(-1).solicitud, "c.c1"); assert.equal(porDecidir(ana).length, 0);
+  const vuelta = mas(luz, unirCopia(luz, ana).cambio); assert.equal(vuelta.solicitudes.length, 1); assert.equal(estadoDe(vuelta.solicitudes[0]).estado, "aceptada"); assert.equal(porDecidir(vuelta).length, 0);
+  // Una tercera copia recibe la decisión y le falta aplicarla
+  let leo = mas(E, unirCopia(E, ana).cambio); assert.equal(leo.solicitudes.length, 1); assert.equal(meta(leo), 80); assert.equal(porReflejar(leo, leo.solicitudes[0]), "aplicar"); leo = mas(leo, reflejar(leo, "c.c1", firma("l3", "Leo"))); assert.equal(meta(leo), 85); assert.equal(porDecidir(leo).length, 0);
+});
+test("una solicitud rechazada se retira de la copia de quien la hizo", () => {
+  const luz = hacer(E, con(E, "indicadores", "i_trata", { meta: 85 }), firma("c1", "Luz")); let ana = mas(E, unirCopia(E, luz).cambio); ana = mas(ana, { solicitudes: decidir(ana, "c.c1", { ...firma("p2", "Ana"), accion: "rechazar", motivo: "La fijó el financiador" }) });
+  let vuelta = mas(luz, unirCopia(luz, ana).cambio); assert.equal(meta(vuelta), 85); assert.equal(porReflejar(vuelta, vuelta.solicitudes[0]), "retirar"); vuelta = mas(vuelta, reflejar(vuelta, "c.c1", firma("l3", "Luz"))); assert.equal(meta(vuelta), 80); assert.equal(porDecidir(vuelta).length, 0);
+});
+test("volver atrás devuelve solo ese cambio y se puede deshacer; si se cambió después, dice por qué no", () => {
+  let e = hacer(E, con(E, "indicadores", "i_trata", { meta: 85 }), firma("c1")); e = hacer(e, con(e, "indicadores", "i_trata", { nombre: "Agua tratada" }), firma("c2"));
+  assert.equal(impideVolver(e, e.cambios[0]), ""); const v = mas(e, volverAtras(e, "c1", firma("c3"))); assert.equal(meta(v), 80); assert.equal(v.indicadores[0].nombre, "Agua tratada"); assert.equal(impideVolver(v, v.cambios[0]), "Ya se deshizo");
+  const w = mas(v, volverAtras(v, "c3", firma("c4"))); assert.equal(meta(w), 85); assert.equal(impideVolver(w, w.cambios[0]), "");
+  const x = hacer(e, con(e, "indicadores", "i_trata", { meta: 90 }), firma("c5")); assert.equal(impideVolver(x, x.cambios[0]), "Se cambió otra vez después");
+});
+test("un cambio propio pasa a solicitud: el estudio vuelve a como estaba y queda por decidir", () => {
+  const e = hacer(E, con(E, "indicadores", "i_trata", { meta: 85 }), firma("c1", "Luz")), x = mas(e, pasarASolicitud(e, "c1", firma("c2", "Luz", { motivo: "Lo pide el equipo" })));
+  assert.equal(meta(x), 80); assert.equal(porDecidir(x).length, 1); const y = mas(x, aceptar(x, porDecidir(x)[0].id, firma("c3", "Ana"))); assert.equal(meta(y), 85);
+  const otra = traer(E, y); assert.equal(otra.solicitudes.length, 1); // ni el cambio retirado ni el aceptado se proponen aparte
+});
+test("preguntas sueltas, sin ningún indicador: se proponen, se aceptan y se devuelven", () => {
+  const s = { ...E, indicadores: [], variables: E.variables.map((v) => (v.clase === "calculada" ? v : { ...v, conserva: true })) }, nueva = { id: "techo", nombre: "Material del techo", pregunta: "¿De qué es el techo?", ayuda: "", clase: "opciones", conserva: true, opciones: [{ valor: "teja", rotulo: "Teja" }, { valor: "calamina", rotulo: "Calamina" }] };
+  const luz = hacer(s, con({ ...s, variables: [...s.variables, nueva] }, "variables", "h_litros", { pregunta: "¿Cuántos litros usan?" }), firma("c1", "Luz")), ana = mas(s, { solicitudes: traer(s, luz).solicitudes }), [r] = porDecidir(ana), x = efecto(ana, r.partes);
+  assert.deepEqual([x.formulario.nuevas.map((v) => v.id), x.formulario.cambian.map((v) => v.id), x.formulario.quitadas, x.cifras, x.choques, x.definicion], [["techo"], ["h_litros"], [], [], [], []]);
+  const y = mas(ana, aceptar(ana, r.id, firma("a2", "Ana"))); assert.ok(y.variables.some((v) => v.id === "techo")); const z = mas(y, volverAtras(y, y.cambios.at(-1).id, firma("a3", "Ana"))); assert.deepEqual(z.variables, s.variables);
+  assert.equal(historiaDe(y, "variables", "techo").cambios.length, 1);
+});
+test("un cambio se dice en palabras", () => {
+  const de = (b) => describir(E, diferencia(E, b)), i = (x) => con(E, "indicadores", "i_trata", x);
+  assert.deepEqual(de(i({ meta: 75 }))[0].lineas, [{ que: "Meta", antes: "80\u00a0% o más", despues: "75\u00a0% o más" }]); assert.deepEqual(de(i({ meta: null }))[0].lineas[0].despues, "Sin meta");
+  const [c] = de(sinFiltra(E)); assert.deepEqual(c.lineas, [{ que: "Tratamiento del agua", antes: "Hierve, Clora o Filtra", despues: "Hierve o Clora" }]); assert.equal(enBreve(E, diferencia(E, sinFiltra(E))), "Tratamiento del agua: de Hierve, Clora o Filtra a Hierve o Clora, en 2 indicadores");
+  const suma = de(i({ cond: [...E.indicadores[0].cond, { id: "c9", v: "h_recipiente", vals: ["con_tapa"] }] }))[0].lineas[0]; assert.equal(suma.que, "Cuenta"); assert.ok(!suma.antes.includes("Recipiente") && suma.despues.includes("Recipiente \"Con tapa\""));
+  const s = de(con(E, "variables", "h_minutos", { si: null }))[0].lineas[0]; assert.equal(s.que, "Condición de la pregunta"); assert.notEqual(s.antes, "Siempre"); assert.equal(s.despues, "Siempre");
+  const v = E.variables.find((x) => x.id === "h_tratamiento"); assert.deepEqual(de(con(E, "variables", v.id, { opciones: v.opciones.slice(1) }))[0].lineas, [{ que: "Opción que se quita", antes: v.opciones[0].rotulo }]);
+  assert.equal(enBreve(E, diferencia(E, i({ meta: 75 }))), "Meta: de 80\u00a0% o más a 75\u00a0% o más"); assert.equal(describir(E, diferencia(E, { ...E, continuo: true }))[0].lineas[0].que, "Registro continuo");
+});
+test("un estudio guardado sin registro de cambios se abre igual, y uno con un cambio a medias no", async () => {
+  const { revisarEstudio } = await import("../src/datos/almacen.js"), c = hacer(E, con(E, "indicadores", "i_trata", { meta: 85 }), firma("c1")); assert.equal(revisarEstudio(E).cambios, undefined); assert.equal(revisarEstudio(c).cambios.length, 1);
+  assert.throws(() => revisarEstudio({ ...E, cambios: [{ id: "x" }] }), /cambio o una solicitud/); assert.throws(() => revisarEstudio({ ...E, solicitudes: {} }), /cambio o una solicitud/);
+});
