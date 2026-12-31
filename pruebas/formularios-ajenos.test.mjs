@@ -1,7 +1,11 @@
 // Formularios que no hizo Compás: otras formas de escribir columnas, tipos, límites, condiciones y cálculos que Kobo también acepta. Todos inventados.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { leerXlsform } from "../src/datos/leer-xlsform.js";
+import { leerXlsform, traerPreguntas } from "../src/datos/leer-xlsform.js";
+import { mover, moverSeccion } from "../src/dominio/medicion/editar.js";
+import { dependeDe } from "../src/dominio/medicion/estandar.js";
+
+const VACIO = { nombre: "P", uno: "hogar", varios: "hogares", secciones: [], variables: [{ id: "codigo", uso: "identificacion", clase: "codigo", nombre: "Código", pregunta: "Código", ayuda: "", prefijo: "", cifras: 3 }], indicadores: [], padron: [], fuentes: [], valores: {}, repetidos: {} };
 
 const CHOICES = { nombre: "choices", filas: [["list name", "name", "label"], ["yn", "1", "Sí"], ["yn", "0", "No"], ["agua", "red", "Red pública"], ["agua", "pozo", "Pozo"], ["agua", "rio", "Río"], ["fr", "1", "Nunca"], ["fr", "2", "A veces"], ["fr", "3", "Siempre"]] };
 const leido = (cab, ...filas) => { const x = leerXlsform([{ nombre: "survey", filas: [cab, ...filas] }, CHOICES]); return { ...x, de: (id) => x.preguntas.find((p) => p.variable.id === id)?.variable, aviso: (id) => x.preguntas.find((p) => p.variable.id === id)?.avisos.join(" | ") }; };
@@ -31,4 +35,31 @@ test("formularios ajenos: una repetición sin número pregunta antes cuántos so
   assert.deepEqual(x.preguntas.map((p) => p.variable.id), ["trato_1", "trato_2", "lava", "son", "menores"]); assert.deepEqual(x.secciones.map((s) => [s.nombre, s.pantalla]), [["Trato recibido", true], ["Costumbres", true]]);
   assert.match(x.aviso("son"), /no preguntaba cuántos son/); assert.deepEqual([x.repeticiones[0].veces, x.repeticiones[0].varios, x.de("menores").resume.si[0].op, x.de("menores").resume.si[0].n], ["son", "personas", "<", 18]); assert.ok(!("propuesta" in x.de("son")));
   assert.deepEqual(x.omitidas.map((o) => o.nombre), ["Prioridades", "Foto"]);
+});
+test("formularios ajenos: lo que sigue a una sección interna queda después de ella, y todo se puede mover", () => {
+  const filas = [["begin_group", "g", "Encuesta", ""], ["integer", "a", "A", ""], ["begin_group", "h", "Gastos", ""], ["integer", "b", "B", ""], ["end_group", "", "", ""], ["calculate", "t", "Suma", "${a} + ${b}"], ["integer", "c", "C", ""], ["end_group", "", "", ""]];
+  const x = leido(["type", "name", "label", "calculation"], ...filas), { estudio: e } = traerPreguntas(VACIO, x, x.preguntas.map((p) => p.variable.id)), orden = (l) => l.map((v) => v.id).slice(1);
+  const nombre = (id) => e.secciones.find((s) => s.id === e.variables.find((v) => v.id === id).seccion)?.nombre;
+  assert.deepEqual([orden(e.variables), ["a", "b", "t", "c"].map(nombre)], [["a", "b", "t", "c"], ["Encuesta", "Gastos", undefined, "Encuesta, continuación"]]);
+  const de = (id) => e.variables.find((v) => v.id === id).seccion;
+  assert.deepEqual(orden(moverSeccion(e, de("b"), 1).variables), ["a", "c", "b", "t"]); // el cálculo sigue a sus datos
+  assert.deepEqual(orden(moverSeccion(e, de("b"), -1).variables), ["b", "a", "t", "c"]);
+});
+test("al azar: ningún movimiento deja un cálculo antes de sus datos ni pierde una pregunta", () => {
+  let s = 7; const azar = (n) => (s = (s * 16807) % 2147483647) % n;
+  let hechos = 0;
+  for (let k = 0; k < 150; k++) {
+    let hondo = 0; const filas = [], nums = [];
+    for (let j = 0; j < 12; j++) {
+      const q = azar(6);
+      if (q === 0 && hondo < 3) { filas.push(["begin_group", `g${j}`, `G${j}`, ""]); hondo++; } else if (q === 1 && hondo) { filas.push(["end_group", "", "", ""]); hondo--; }
+      else if (q === 2 && nums.length > 1) { const a = nums[azar(nums.length)], b = nums.find((y) => y !== a); filas.push(["calculate", `t${j}`, `T${j}`, `\${${a}} + \${${b}}`]); nums.push(`t${j}`); } else { filas.push(["integer", `n${j}`, `N${j}`, ""]); nums.push(`n${j}`); }
+    }
+    while (hondo--) filas.push(["end_group", "", "", ""]);
+    const x = leido(["type", "name", "label", "calculation"], ...filas); let e = traerPreguntas(VACIO, x, x.preguntas.map((p) => p.variable.id)).estudio; const ids = e.variables.map((v) => v.id).sort().join();
+    const bien = () => { const l = e.variables.map((v) => v.id); e.variables.forEach((v, n) => dependeDe(e, v).forEach((d) => assert.ok(l.indexOf(d) < n, `${v.id} antes de ${d}: ${l}`))); assert.equal([...l].sort().join(), ids); const sec = e.variables.map((v) => v.seccion).filter((y, n, t) => y && y !== t[n - 1]); assert.equal(new Set(sec).size, sec.length); };
+    bien();
+    for (let j = 0; j < 12; j++) { const v = e.variables[azar(e.variables.length)], r = v.seccion && azar(2) ? moverSeccion(e, v.seccion, azar(2) ? 1 : -1) : mover(e, v.id, azar(2) ? 1 : -1); if (r.motivo) continue; e = { ...e, variables: r.variables }; hechos++; bien(); }
+  }
+  assert.ok(hechos > 700, `${hechos} movimientos`);
 });

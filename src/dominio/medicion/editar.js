@@ -75,11 +75,27 @@ function rotas(e) {
   const lugar = new Map(e.variables.map((v, k) => [v.id, k]));
   return e.variables.flatMap((v) => [...[...saltosDe(v), ...saltosDe(seccionDe(e, v))].map((c) => c.v), ...dependeDe(e, v), v.segun].filter((x) => x && lugar.get(x) >= lugar.get(v.id)).map((x) => [v.id, x]));
 }
+/** Una sección va entera donde aparece su primera pregunta. */
+function juntar(variables) {
+  const juntas = [];
+  for (const v of variables) if (!juntas.includes(v)) juntas.push(v, ...(v.seccion ? variables.filter((x) => x !== v && x.seccion === v.seccion) : []));
+  return juntas;
+}
+const cuenta = (v) => v.clase === "calculada" || Boolean(v.resume);
+/** Un cálculo no se pregunta: si un cambio de orden lo deja antes de sus datos, pasa a ir después del último. Fuera de su sección solo si ella no tiene condición. */
+function acomodar(e, variables) {
+  let l = juntar(variables);
+  for (let k = l.length * 2; k; k--) {
+    const v = l.find((x, n) => cuenta(x) && dependeDe(e, x).some((d) => l.findIndex((y) => y.id === d) > n)); if (!v) break;
+    const ultima = l.findLast((x) => dependeDe(e, v).includes(x.id)), afuera = (ultima.seccion ?? null) !== (v.seccion ?? null); if (afuera && saltosDe(seccionDe(e, v)).length) break;
+    const resto = sin(l, v), tras = afuera && ultima.seccion ? resto.findLast((x) => x.seccion === ultima.seccion) : ultima;
+    l = juntar(poner(resto, resto.indexOf(tras) + 1, afuera ? { ...v, seccion: null } : v));
+  }
+  return l;
+}
 /** El orden nuevo, con cada sección junta, o el motivo que lo impide. */
 function probar(e, variables) {
-  const juntas = []; // una sección va entera donde aparece su primera pregunta
-  for (const v of variables) if (!juntas.includes(v)) juntas.push(v, ...(v.seccion ? variables.filter((x) => x !== v && x.seccion === v.seccion) : []));
-  const antes = new Set(rotas(e).map(String)), mal = rotas({ ...e, variables: juntas }).find((x) => !antes.has(String(x)));
+  const juntas = acomodar(e, variables), antes = new Set([...rotas(e), ...rotas({ ...e, variables: juntar(e.variables) })].map(String)), mal = rotas({ ...e, variables: juntas }).find((x) => !antes.has(String(x)));
   return mal ? { motivo: `"${nombreVariable(variableDe(e, mal[0]))}" depende de "${nombreVariable(variableDe(e, mal[1]))}"` } : { variables: juntas };
 }
 const sin = (lista, ...x) => lista.filter((y) => !x.includes(y));
@@ -87,7 +103,7 @@ const poner = (lista, k, ...x) => [...lista.slice(0, k), ...x, ...lista.slice(k)
 const FUERA = "El código identifica al registro y va fuera de las secciones";
 /** Mueve una pregunta un lugar. Al pasar el borde de una sección entra en ella o sale. { variables } o { motivo } */
 export function mover(e, id, paso) {
-  const u = usos(e), v = variableDe(e, id), lista = e.variables.filter((x) => Boolean(u.get(x.id).length) === Boolean(u.get(id).length)), o = lista[lista.indexOf(v) + paso], de = v.seccion ?? null, a = o?.seccion ?? null;
+  const u = usos(e), v = variableDe(e, id), lista = e.variables.filter((x) => Boolean(u.get(x.id).length) === Boolean(u.get(id).length) && (x === v || cuenta(v) || !cuenta(x))), o = lista[lista.indexOf(v) + paso], de = v.seccion ?? null, a = o?.seccion ?? null;
   if (!o && !de) return { motivo: paso < 0 ? "Es la primera" : "Es la última" };
   if (a && v.clase === "codigo") return { motivo: FUERA };
   if (de !== a) return probar(e, e.variables.map((x) => (x === v ? { ...v, seccion: a } : x)));
@@ -105,7 +121,7 @@ export function llevar(e, id, seccion) {
 }
 /** Mueve una sección entera, sobre la sección o la pregunta vecina. */
 export function moverSeccion(e, id, paso) {
-  const grupo = e.variables.filter((v) => v.seccion === id), resto = sin(e.variables, ...grupo), k = e.variables.indexOf(paso < 0 ? grupo[0] : grupo.at(-1)), o = grupo.length ? e.variables[k + paso] : null;
+  const grupo = e.variables.filter((v) => v.seccion === id), resto = sin(e.variables, ...grupo), preguntas = e.variables.filter((v) => v.seccion || !cuenta(v)), k = preguntas.indexOf(paso < 0 ? grupo[0] : grupo.at(-1)), o = grupo.length ? preguntas[k + paso] : null;
   if (!o) return { motivo: grupo.length ? (paso < 0 ? "Es la primera" : "Es la última") : "No tiene preguntas" };
   const vecinos = o.seccion ? resto.filter((v) => v.seccion === o.seccion) : [o];
   return probar(e, poner(resto, paso < 0 ? resto.indexOf(vecinos[0]) : resto.indexOf(vecinos.at(-1)) + 1, ...grupo));

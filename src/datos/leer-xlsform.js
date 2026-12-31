@@ -196,9 +196,13 @@ export function leerXlsform(hojas) {
       const seccion = conSaltos(conIdiomas({ id: idDesde(f.name || nombre, secciones.map((s) => s.id)), nombre, ...(/\b(field|table)-list\b/.test(f.appearance ?? "") && { pantalla: true }), ...(/\btable-list\b/.test(f.appearance ?? "") && { tabla: true }) }, f, { nombre: "label" }), [...deArriba, ...propias.cond], propias.alguna || bastaUna(arriba?.seccion));
       secciones.push(seccion); pila.push({ seccion, avisos }); continue;
     }
-    if (/^end[ _](group|repeat)/.test(tipo)) { pila.pop(); continue; }
+    if (/^end[ _](group|repeat)/.test(tipo)) { pila.pop(); const p = pila.at(-1); if (p?.seccion) p.sigue = leidas.some((x) => x.variable.seccion === p.seccion.id); continue; }
     if (!f.name || DEL_EQUIPO.has(clase)) continue;
-    const grupo = pila.at(-1);
+    let grupo = pila.at(-1);
+    if (grupo?.sigue) { // lo que sigue a una sección interna va después de ella, no con lo que estaba antes
+      if (tipo === "calculate" && !saltosDe(grupo.seccion).length) grupo = null;
+      else { const s = { ...grupo.seccion, id: idDesde(grupo.seccion.id, secciones.map((x) => x.id)), nombre: `${grupo.seccion.nombre.replace(/, continuación$/, "")}, continuación` }; secciones.push(s); Object.assign(grupo, { seccion: s, sigue: false }); }
+    }
     if (grupo?.r && leerRepetida(f, clase, lista, grupo.r)) continue;
     if (grupo?.repite) { omitir(f, grupo.r && f.relevant && /^(select_one|select_multiple|integer|decimal)$/.test(clase) ? `No se pudo leer su condición: ${f.relevant}` : grupo.r ? `En "${grupo.nombre}" solo se leen preguntas de opciones y números` : `Está en un grupo que se repite, "${grupo.nombre}"`); continue; }
     const id = nombrar(f.name, usados), pregunta = enPrincipal(f, "label", idioma), ayuda = enPrincipal(f, "hint", idioma), avisos = [...(grupo?.avisos ?? [])], comun = conIdiomas({ id, nombre: "", pregunta, ayuda, ...(grupo?.seccion && { seccion: grupo.seccion.id }) }, f, { pregunta: "label", ayuda: "hint" });

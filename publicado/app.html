@@ -697,6 +697,8 @@ p > .boton--enlace { min-height: 24px; }
 .seccion__cabeza { display: flex; align-items: flex-end; gap: var(--e-2); } .seccion__cabeza > .campo { flex: 1; } .seccion__botones { display: flex; } .constructor__formulario ol .seccion { margin-block: var(--e-2); }
 .telefono h4 { margin: 0; padding-top: var(--e-3); border-top: 1px solid var(--linea); font-size: var(--t-cuerpo); font-weight: 600; color: var(--marca-fuerte); }
 .mapa__seccion { position: relative; display: flex; align-items: baseline; gap: var(--e-2); margin-top: var(--e-2); font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); } .mapa__seccion small { font-size: var(--t-nota); font-weight: 400; color: var(--tinta-3); }
+.mapa__plegar { display: flex; align-items: center; gap: var(--e-1); min-height: var(--alto-compacto); margin-left: -2px; padding: 0 var(--e-2) 0 0; border: 0; border-radius: var(--r-1); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .mapa__plegar svg { flex: none; color: var(--tinta-3); } .mapa__plegar:hover { color: var(--marca-fuerte); } .mapa__plegar small { margin-left: var(--e-2); }
+.nodo--seccion .nodo__cuerpo { color: var(--tinta-2); font-weight: 600; } .punta--seccion { left: auto; right: -6px; background: var(--marca); }
 .globo__grupo { margin: var(--e-2) 0 0; padding: var(--e-2) var(--e-2) 0; border-top: 1px solid var(--linea); font-size: var(--t-apoyo); font-weight: 600; } .editor .opciones-editor__fila { flex-wrap: wrap; } .opciones-editor__fila > input { flex: 1; min-width: 0; } .opciones-editor__sola { flex: 1 0 100%; font-size: var(--t-apoyo); color: var(--tinta-2); }
 .varias { border: 0; min-width: 0; } .telefono .varias { display: grid; }
 .hoja-xls { max-height: 480px; } .hoja-xls h3 { position: sticky; left: 0; }
@@ -16975,17 +16977,17 @@ p > .boton--enlace { min-height: 24px; }
   var sinLista = ({ segun: _, ...v }) => ({ ...v, opciones: v.opciones.map(({ de: __, ...o3 }) => o3) });
   var conLista = (v, segun) => !segun ? sinLista(v) : v.segun === segun ? v : { ...sinLista(v), segun };
   function proponerLugares(v, registros) {
-    const cuenta2 = /* @__PURE__ */ new Map();
+    const cuenta3 = /* @__PURE__ */ new Map();
     for (const r2 of registros) {
       const x2 = r2.valores[v.segun];
       if (x2) for (const o3 of String(r2.valores[v.id] ?? "").split(" ")) {
-        const m = cuenta2.get(o3) ?? /* @__PURE__ */ new Map();
+        const m = cuenta3.get(o3) ?? /* @__PURE__ */ new Map();
         m.set(x2, (m.get(x2) ?? 0) + 1);
-        cuenta2.set(o3, m);
+        cuenta3.set(o3, m);
       }
     }
     return { ...v, opciones: v.opciones.map((o3) => {
-      const [a, b] = [...cuenta2.get(o3.valor) ?? []].sort((x2, y) => y[1] - x2[1]);
+      const [a, b] = [...cuenta3.get(o3.valor) ?? []].sort((x2, y) => y[1] - x2[1]);
       return o3.de || o3.especifica || o3.sola || !a || a[1] === b?.[1] ? o3 : { ...o3, de: a[0] };
     }) };
   }
@@ -19068,10 +19070,10 @@ p > .boton--enlace { min-height: 24px; }
     return o3.length % 2 ? o3[m] : redondear((o3[m - 1] + o3[m]) / 2);
   };
   function resumir2(productores, ficha) {
-    const cuenta2 = Object.fromEntries(resultadosPosibles(ficha).map((r2) => [r2.id, 0]));
-    for (const p2 of productores) cuenta2[p2.resultado]++;
+    const cuenta3 = Object.fromEntries(resultadosPosibles(ficha).map((r2) => [r2.id, 0]));
+    for (const p2 of productores) cuenta3[p2.resultado]++;
     const puntajes = productores.map((p2) => p2.evaluacion.puntaje).filter((x2) => x2 !== null);
-    return { total: productores.length, cuenta: cuenta2, conPuntaje: puntajes.length, mediana: mediana(puntajes) };
+    return { total: productores.length, cuenta: cuenta3, conPuntaje: puntajes.length, mediana: mediana(puntajes) };
   }
   function porRegion(productores, ficha) {
     const m = /* @__PURE__ */ new Map();
@@ -23470,17 +23472,33 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const lugar3 = new Map(e3.variables.map((v, k) => [v.id, k]));
     return e3.variables.flatMap((v) => [...[...saltosDe(v), ...saltosDe(seccionDe(e3, v))].map((c) => c.v), ...dependeDe(e3, v), v.segun].filter((x2) => x2 && lugar3.get(x2) >= lugar3.get(v.id)).map((x2) => [v.id, x2]));
   }
-  function probar(e3, variables) {
+  function juntar(variables) {
     const juntas4 = [];
     for (const v of variables) if (!juntas4.includes(v)) juntas4.push(v, ...v.seccion ? variables.filter((x2) => x2 !== v && x2.seccion === v.seccion) : []);
-    const antes = new Set(rotas(e3).map(String)), mal = rotas({ ...e3, variables: juntas4 }).find((x2) => !antes.has(String(x2)));
+    return juntas4;
+  }
+  var cuenta2 = (v) => v.clase === "calculada" || Boolean(v.resume);
+  function acomodar(e3, variables) {
+    let l = juntar(variables);
+    for (let k = l.length * 2; k; k--) {
+      const v = l.find((x2, n3) => cuenta2(x2) && dependeDe(e3, x2).some((d) => l.findIndex((y) => y.id === d) > n3));
+      if (!v) break;
+      const ultima = l.findLast((x2) => dependeDe(e3, v).includes(x2.id)), afuera = (ultima.seccion ?? null) !== (v.seccion ?? null);
+      if (afuera && saltosDe(seccionDe(e3, v)).length) break;
+      const resto = sin(l, v), tras = afuera && ultima.seccion ? resto.findLast((x2) => x2.seccion === ultima.seccion) : ultima;
+      l = juntar(poner2(resto, resto.indexOf(tras) + 1, afuera ? { ...v, seccion: null } : v));
+    }
+    return l;
+  }
+  function probar(e3, variables) {
+    const juntas4 = acomodar(e3, variables), antes = new Set([...rotas(e3), ...rotas({ ...e3, variables: juntar(e3.variables) })].map(String)), mal = rotas({ ...e3, variables: juntas4 }).find((x2) => !antes.has(String(x2)));
     return mal ? { motivo: `"${nombreVariable(variableDe(e3, mal[0]))}" depende de "${nombreVariable(variableDe(e3, mal[1]))}"` } : { variables: juntas4 };
   }
   var sin = (lista2, ...x2) => lista2.filter((y) => !x2.includes(y));
   var poner2 = (lista2, k, ...x2) => [...lista2.slice(0, k), ...x2, ...lista2.slice(k)];
   var FUERA = "El código identifica al registro y va fuera de las secciones";
   function mover(e3, id, paso4) {
-    const u = usos(e3), v = variableDe(e3, id), lista2 = e3.variables.filter((x2) => Boolean(u.get(x2.id).length) === Boolean(u.get(id).length)), o3 = lista2[lista2.indexOf(v) + paso4], de2 = v.seccion ?? null, a = o3?.seccion ?? null;
+    const u = usos(e3), v = variableDe(e3, id), lista2 = e3.variables.filter((x2) => Boolean(u.get(x2.id).length) === Boolean(u.get(id).length) && (x2 === v || cuenta2(v) || !cuenta2(x2))), o3 = lista2[lista2.indexOf(v) + paso4], de2 = v.seccion ?? null, a = o3?.seccion ?? null;
     if (!o3 && !de2) return { motivo: paso4 < 0 ? "Es la primera" : "Es la última" };
     if (a && v.clase === "codigo") return { motivo: FUERA };
     if (de2 !== a) return probar(e3, e3.variables.map((x2) => x2 === v ? { ...v, seccion: a } : x2));
@@ -23496,7 +23514,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return r2.motivo ? probar(e3, poner2(resto, resto.indexOf(grupo[0]), x2)) : r2;
   }
   function moverSeccion(e3, id, paso4) {
-    const grupo = e3.variables.filter((v) => v.seccion === id), resto = sin(e3.variables, ...grupo), k = e3.variables.indexOf(paso4 < 0 ? grupo[0] : grupo.at(-1)), o3 = grupo.length ? e3.variables[k + paso4] : null;
+    const grupo = e3.variables.filter((v) => v.seccion === id), resto = sin(e3.variables, ...grupo), preguntas = e3.variables.filter((v) => v.seccion || !cuenta2(v)), k = preguntas.indexOf(paso4 < 0 ? grupo[0] : grupo.at(-1)), o3 = grupo.length ? preguntas[k + paso4] : null;
     if (!o3) return { motivo: grupo.length ? paso4 < 0 ? "Es la primera" : "Es la última" : "No tiene preguntas" };
     const vecinos = o3.seccion ? resto.filter((v) => v.seccion === o3.seccion) : [o3];
     return probar(e3, poner2(resto, paso4 < 0 ? resto.indexOf(vecinos[0]) : resto.indexOf(vecinos.at(-1)) + 1, ...grupo));
@@ -23752,18 +23770,18 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     };
     return lugares.flatMap((v, k) => {
       const candidatos = lugares.slice(0, k).filter((p2) => p2.opciones.length < v.opciones.length).map((p2) => {
-        const cuenta2 = /* @__PURE__ */ new Map();
+        const cuenta3 = /* @__PURE__ */ new Map();
         let n3 = 0;
         for (const f of filas2) {
           const a = valor2(p2, f), b = valor2(v, f);
           if (!a || !b) continue;
           n3++;
-          const m = cuenta2.get(b) ?? /* @__PURE__ */ new Map();
+          const m = cuenta3.get(b) ?? /* @__PURE__ */ new Map();
           m.set(a, (m.get(a) ?? 0) + 1);
-          cuenta2.set(b, m);
+          cuenta3.set(b, m);
         }
-        const orden = [...cuenta2].map(([o3, m]) => [o3, [...m].sort((x2, y) => y[1] - x2[1])]), fuera = n3 - orden.reduce((s, [, l]) => s + l[0][1], 0);
-        return { id: v.id, segun: p2.id, de: Object.fromEntries(orden.map(([o3, l]) => [o3, l[0][0]])), fuera, niveles: p2.opciones.length, sirve: cuenta2.size === v.opciones.length && n3 >= cuenta2.size * 1.5 && fuera <= n3 * 0.1 && orden.every(([, l]) => l[0][1] > (l[1]?.[1] ?? 0)) };
+        const orden = [...cuenta3].map(([o3, m]) => [o3, [...m].sort((x2, y) => y[1] - x2[1])]), fuera = n3 - orden.reduce((s, [, l]) => s + l[0][1], 0);
+        return { id: v.id, segun: p2.id, de: Object.fromEntries(orden.map(([o3, l]) => [o3, l[0][0]])), fuera, niveles: p2.opciones.length, sirve: cuenta3.size === v.opciones.length && n3 >= cuenta3.size * 1.5 && fuera <= n3 * 0.1 && orden.every(([, l]) => l[0][1] > (l[1]?.[1] ?? 0)) };
       }).filter((x2) => x2.sirve).sort((x2, y) => y.niveles - x2.niveles);
       return candidatos.slice(0, 1).map(({ niveles: _, sirve: __, ...x2 }) => x2);
     });
@@ -29857,7 +29875,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       const p2 = partesDeSi(t);
       return leerPuntos(t) || p2 && /^['"]?1['"]?$/.test(pelar(p2[1])) && /^['"]?0['"]?$/.test(pelar(p2[2]));
     })), juntados = /* @__PURE__ */ new Set();
-    const juntar = (t) => {
+    const juntar2 = (t) => {
       const s = pelar(t), entre = /^(\(.*\))(\s*div\s*\d+)$/s.exec(s), cuerpo2 = entre ? pelar(entre[1]) : s, l = separar(cuerpo2, "+"), n3 = l.map((x2) => new RegExp(`^${V}$`).exec(sinAdornos(x2))?.[1]);
       if (l.length < 2 || !n3.every(Boolean) || !n3.some((x2) => sueltos.has(x2))) return t;
       n3.filter((x2) => sueltos.has(x2)).forEach((x2) => juntados.add(x2));
@@ -29875,7 +29893,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       const rotulo2 = texto5(f) || f.name;
       if (f.relevant) y.relevant = enCondicion(f.relevant, f, `Cuenta para "${rotulo2}"`);
       if (/^calculate$/i.test(f.type) && f.calculation) {
-        const con = juntar(f.calculation);
+        const con = juntar2(f.calculation);
         if (con !== f.calculation) {
           y.calculation = con;
           numeros.add(f.name);
@@ -30319,12 +30337,12 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           continue;
         }
         if (repite && !arriba?.repite && !(f.repeat_count ?? "").trim()) {
-          const cuenta2 = cuentan2.get(f.name), id2 = nombrar2(cuenta2?.name || `numero ${f.name || nombre}`, usados2), v2 = { id: id2, propuesta: true, nombre: cuenta2 && enPrincipal(cuenta2, "label", idioma) || `Número de registros de ${nombre}`, pregunta: `¿Cuántos registros de "${nombre}" hay?`, ayuda: "", clase: "entero", minimo: 0, maximo: 50, unidad: "", tramos: [0], ...arriba?.seccion && { seccion: arriba.seccion.id } };
+          const cuenta3 = cuentan2.get(f.name), id2 = nombrar2(cuenta3?.name || `numero ${f.name || nombre}`, usados2), v2 = { id: id2, propuesta: true, nombre: cuenta3 && enPrincipal(cuenta3, "label", idioma) || `Número de registros de ${nombre}`, pregunta: `¿Cuántos registros de "${nombre}" hay?`, ayuda: "", clase: "entero", minimo: 0, maximo: 50, unidad: "", tramos: [0], ...arriba?.seccion && { seccion: arriba.seccion.id } };
           usados2.push(id2);
           leidas.push({ variable: v2, avisos: ["El archivo no preguntaba cuántos son. Se añade esta pregunta, de 0 a 50"] });
-          if (cuenta2) {
-            porNombre.set(cuenta2.name, v2);
-            cuentan2.set(cuenta2, true);
+          if (cuenta3) {
+            porNombre.set(cuenta3.name, v2);
+            cuentan2.set(cuenta3, true);
           }
           const r2 = { ...conIdiomas({ id: nombrar2(f.name || nombre, usados2), uno: nombre.toLowerCase() }, f, { uno: "label" }), varios: "", veces: id2, preguntas: [] };
           usados2.push(r2.id);
@@ -30349,10 +30367,20 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       }
       if (/^end[ _](group|repeat)/.test(tipo)) {
         pila.pop();
+        const p2 = pila.at(-1);
+        if (p2?.seccion) p2.sigue = leidas.some((x2) => x2.variable.seccion === p2.seccion.id);
         continue;
       }
       if (!f.name || DEL_EQUIPO.has(clase)) continue;
-      const grupo = pila.at(-1);
+      let grupo = pila.at(-1);
+      if (grupo?.sigue) {
+        if (tipo === "calculate" && !saltosDe(grupo.seccion).length) grupo = null;
+        else {
+          const s = { ...grupo.seccion, id: idDesde(grupo.seccion.id, secciones.map((x2) => x2.id)), nombre: `${grupo.seccion.nombre.replace(/, continuación$/, "")}, continuación` };
+          secciones.push(s);
+          Object.assign(grupo, { seccion: s, sigue: false });
+        }
+      }
       if (grupo?.r && leerRepetida(f, clase, lista2, grupo.r)) continue;
       if (grupo?.repite) {
         omitir(f, grupo.r && f.relevant && /^(select_one|select_multiple|integer|decimal)$/.test(clase) ? `No se pudo leer su condición: ${f.relevant}` : grupo.r ? `En "${grupo.nombre}" solo se leen preguntas de opciones y números` : `Está en un grupo que se repite, "${grupo.nombre}"`);
@@ -30866,6 +30894,13 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     }
     return soloRelacionado && sel ? { ...alrededor(e3, ...propio), encontrados: 1 } : null;
   }
+  function seccionesContraidas(e3, elegidas, grande, sel) {
+    const u = usos(e3), de2 = sel?.tipo === "v" ? e3.variables.find((v) => v.id === sel.id)?.seccion : null;
+    return new Set((e3.secciones ?? []).filter((s) => {
+      const vs = e3.variables.filter((v) => v.seccion === s.id);
+      return vs.length && s.id !== de2 && (elegidas[s.id] ?? (grande && vs.every((v) => !u.get(v.id).length)));
+    }).map((s) => s.id));
+  }
 
   // src/modulos/medicion/constructor/usar.jsx
   var import_react34 = __toESM(require_react(), 1);
@@ -31082,8 +31117,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     (0, import_react35.useLayoutEffect)(() => {
       const c = caja.current;
       const medir = () => {
-        const o3 = c.getBoundingClientRect(), punto = (s) => {
-          const r2 = c.querySelector(`[data-punto="${s}"]`)?.getBoundingClientRect();
+        const o3 = c.getBoundingClientRect(), de2 = (id) => e3.variables.find((v) => v.id === id)?.seccion, hay = (s) => c.querySelector(`[data-punto="${s}"]`), punto = (s) => {
+          const r2 = (hay(s) ?? (/^[rv]:(?!s:)/.test(s) ? hay(`${s[0]}:s:${de2(s.slice(2))}`) : null))?.getBoundingClientRect();
           return r2 && { x: r2.left + r2.width / 2 - o3.left, y: r2.top + r2.height / 2 - o3.top };
         };
         const col3 = c.querySelector(".mapa__indicadores")?.getBoundingClientRect(), izq = c.querySelector(".mapa__variables")?.getBoundingClientRect();
@@ -31095,7 +31130,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         }
         internas(e3).forEach((x2, n3) => {
           const p2 = punto(`r:${x2.de}`), q = punto(`r:${x2.a}`);
-          if (p2 && q) out.push({ de: x2.de, hasta: x2.a, interna: true, k: `r${x2.de}>${x2.a}`, d: camino(p2.x, p2.y, q.x, q.y, p2.x - 8 - n3 % 4 * 6) });
+          if (p2 && q && Math.abs(p2.y - q.y) > 1) out.push({ de: x2.de, hasta: x2.a, interna: true, k: `r${x2.de}>${x2.a}`, d: camino(p2.x, p2.y, q.x, q.y, p2.x - 8 - n3 % 4 * 6) });
         });
         trazar((y) => JSON.stringify(y) === JSON.stringify(out) ? y : out);
       };
@@ -31112,7 +31147,12 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
   function Mapa({ e: e3, orden, sel, acciones: a }) {
     const [texto5, buscar3] = useSesion("mapa.texto", ""), [solo, verSolo] = useSesion("mapa.solo", false, true), grande = e3.variables.length + e3.indicadores.length > GRANDE;
     const vista = grande ? vistaDelMapa(e3, texto5, sel, solo) : null, visibles = vista ? [...vista.variables, "/", ...vista.indicadores].join() : "", ve = (v) => !vista || vista.variables.has(v.id);
-    const caja = (0, import_react35.useRef)(null), lineas = useLineas(caja, e3, visibles), [marcada, conectar2] = (0, import_react35.useState)(null), conectando = e3.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e3), entre = internas(e3);
+    const [plegadas, plegar] = useSesion("mapa.secciones", {}, true), cerradas = vista ? /* @__PURE__ */ new Set() : seccionesContraidas(e3, plegadas, grande, sel), todas4 = (e3.secciones ?? []).filter((s) => e3.variables.some((v) => v.seccion === s.id)).map((s) => s.id);
+    const contraer = (ids3, si2) => {
+      if (si2 && sel?.tipo === "v" && ids3.includes(variableDe(e3, sel.id)?.seccion)) a.elegir(null);
+      plegar({ ...plegadas, ...Object.fromEntries(ids3.map((id) => [id, si2])) });
+    };
+    const caja = (0, import_react35.useRef)(null), lineas = useLineas(caja, e3, `${visibles}|${[...cerradas]}`), [marcada, conectar2] = (0, import_react35.useState)(null), conectando = e3.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e3), entre = internas(e3);
     const ids2 = [...e3.variables, ...e3.indicadores].map((x2) => x2.id), vistos = (0, import_react35.useRef)(new Set(ids2));
     (0, import_react35.useEffect)(() => {
       if (sel && !vistos.current.has(sel.id)) caja.current?.querySelector(".nodo--elegido")?.scrollIntoView?.({ block: "nearest" });
@@ -31148,6 +31188,29 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         ] }),
         v.clase !== "codigo" && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("button", { type: "button", className: cx("puerto", activo === v.id && "puerto--activo"), "data-punto": `v:${v.id}`, "aria-label": `Unir ${nombreVariable(v)} a un indicador`, title: "Arrastra hasta un indicador, o pulsa y elige", "aria-pressed": conectando === v.id, onPointerDown: empezar(v.id), onClick: () => conectar2(conectando === v.id ? null : v.id) })
       ] }, v.id);
+    };
+    const cabeza4 = ({ seccion: s, variables }) => {
+      const n3 = nombreSeccion(s), con = variables.filter((v) => u.get(v.id).length).length, total2 = contar2(variables.length, "variable", "variables"), cerrada = cerradas.has(s.id), I = cerrada ? ChevronRight : ChevronDown, relacion = /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { className: "punta punta--relacion", "data-punto": `r:s:${s.id}` });
+      if (vista) return /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("li", { className: "mapa__seccion", children: [
+        relacion,
+        n3,
+        s.si && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("small", { children: "con condición" })
+      ] });
+      const boton = /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("button", { type: "button", className: cerrada ? "nodo__cuerpo" : "mapa__plegar", "aria-expanded": !cerrada, title: cerrada ? "Expandir" : "Contraer", onClick: () => contraer([s.id], !cerrada), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(I, { size: 16, "aria-hidden": true }),
+        /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("span", { children: [
+          n3,
+          cerrada ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("small", { children: con === variables.length ? total2 : con ? `${total2}, ${con} con uso` : `${total2} sin uso` }) : s.si && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("small", { children: "con condición" })
+        ] })
+      ] });
+      return cerrada ? /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("li", { className: cx("nodo nodo--seccion", !con && "nodo--suelto", sel && !variables.some((v) => elegido3 ? foco.has(v.id) : vecina(v)) && "nodo--tenue"), children: [
+        relacion,
+        boton,
+        con > 0 && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { className: "punta punta--seccion", "data-punto": `v:s:${s.id}` })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("li", { className: "mapa__seccion", children: [
+        relacion,
+        boton
+      ] });
     };
     const toma = (i2, c, en, une) => /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { className: "toma", children: [
       /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { className: cx("punta", en === "base" && "punta--base"), "data-punto": `c:${c.id}` }),
@@ -31214,7 +31277,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("label", { className: "casilla", children: [
           /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("input", { type: "checkbox", checked: solo, onChange: (x2) => verSolo(x2.target.checked) }),
           /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { children: "Solo lo relacionado con lo elegido" })
-        ] })
+        ] }),
+        !vista && todas4.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Boton, { tipo: "enlace", onClick: () => contraer(todas4, cerradas.size < todas4.length), children: cerradas.size < todas4.length ? "Contraer secciones" : "Expandir secciones" })
       ] }),
       vista?.encontrados === 0 && /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("p", { className: "mapa__nada", children: [
         'Nada coincide con "',
@@ -31231,12 +31295,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
             /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(NuevaVariable, { e: e3, a })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("ul", { children: bloques(e3, e3.variables.filter(ve)).map((b) => /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)(import_react35.Fragment, { children: [
-            b.seccion && /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("li", { className: "mapa__seccion", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("span", { className: "punta punta--relacion", "data-punto": `r:s:${b.seccion.id}` }),
-              nombreSeccion(b.seccion),
-              b.seccion.si && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("small", { children: "con condición" })
-            ] }),
-            b.variables.map(nodo)
+            b.seccion && cabeza4(b),
+            !cerradas.has(b.seccion?.id) && b.variables.map(nodo)
           ] }, b.seccion?.id ?? b.variables[0].id)) })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { className: "mapa__indicadores", "data-ayuda": "indicadores", children: [
@@ -33198,7 +33258,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
   var semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n3) => n3.toString(36)).join("");
   function Estudios({ e: vista, ir }) {
     const { indicador: _elegido, ...e3 } = vista;
-    const [confirmar, pedir] = (0, import_react44.useState)(null), [error, ponerError] = (0, import_react44.useState)(""), [otros, listar] = (0, import_react44.useState)(listarEstudios), entrada = (0, import_react44.useRef)(null), [perdido, ponerPerdido] = (0, import_react44.useState)(sinAbrir), [union, juntar] = (0, import_react44.useState)(null), segunda = (0, import_react44.useRef)(null), [protegido, conClave] = (0, import_react44.useState)(null);
+    const [confirmar, pedir] = (0, import_react44.useState)(null), [error, ponerError] = (0, import_react44.useState)(""), [otros, listar] = (0, import_react44.useState)(listarEstudios), entrada = (0, import_react44.useRef)(null), [perdido, ponerPerdido] = (0, import_react44.useState)(sinAbrir), [union, juntar2] = (0, import_react44.useState)(null), segunda = (0, import_react44.useRef)(null), [protegido, conClave] = (0, import_react44.useState)(null);
     const copia = cambiosDesdeCopia(e3), visibles = otros.filter((x2) => x2.id !== e3.semilla);
     const registrar = () => cambiarEstudio((x2) => ({ copia: registrarCopia(x2, hoyIso()) })), archivo = (con) => `estudio-${idDesde(e3.nombre)}-${hoyIso()}${con}.json`, sobre = () => ({ tipo: TIPO_ESTUDIO, formato: 1, estudio: e3 });
     const guardar2 = async () => {
@@ -33221,11 +33281,11 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
     const usar = { abrir: (x2) => pasarA({ estudio: revisarEstudio(x2.estudio), texto: `"${x2.estudio.nombre}" abierto` }), unir: (x2, nombre) => {
       const otra = revisarEstudio(x2.estudio), r2 = unirCopia(e3, otra);
       if (r2.error) throw new Error(r2.error);
-      juntar({ archivo: nombre, otra });
+      juntar2({ archivo: nombre, otra });
     } };
     const abrir2 = async (f, para) => {
       ponerError("");
-      juntar(null);
+      juntar2(null);
       try {
         const x2 = JSON.parse(await f.text());
         if (x2?.tipo === TIPO_CIFRADO) return conClave({ archivo: f.name, cifrado: x2, para });
@@ -33289,7 +33349,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
         ] })
       ] }) }),
       error && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
-      union && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Union, { e: e3, ...union, cerrar: () => juntar(null) }),
+      union && /* @__PURE__ */ (0, import_jsx_runtime46.jsx)(Union, { e: e3, ...union, cerrar: () => juntar2(null) }),
       visibles.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("h3", { className: "subtitulo", children: "Otros estudios en este navegador" }),
         /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("ul", { className: "lista", children: visibles.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("li", { className: "lista__fila lista__fila--fija", children: [
@@ -34352,7 +34412,7 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
   }
   function consolidado(ficha, lista2, { filtros = "", ejemplo = false, hoy = "9999", textos: textos3 = {}, aspecto = {}, periodo = "", antes = null, sinPeriodo = 0 } = {}) {
     if (!lista2.length) return null;
-    const general = parte2("Total", lista2, ficha), n3 = lista2.length, [alto] = general.partes, { minimo, maximo } = rangoDelPrimerNivel(lista2, ficha), cuenta2 = Object.fromEntries(general.partes.map((x2) => [x2.id, x2.n]));
+    const general = parte2("Total", lista2, ficha), n3 = lista2.length, [alto] = general.partes, { minimo, maximo } = rangoDelPrimerNivel(lista2, ficha), cuenta3 = Object.fromEntries(general.partes.map((x2) => [x2.id, x2.n]));
     const criticos = criticosIncumplidos(lista2), corregidos = lista2.filter((p2) => p2.correcciones.length).length, porRevisar = lista2.filter((p2) => p2.problemas.length).length, fechas = lista2.map((p2) => p2.fecha).filter((x2) => x2 && x2 <= hoy).sort(), futuras = lista2.filter((p2) => p2.fecha > hoy).length;
     const cambio3 = antes ? cambioEntre(ficha, antes.lista, lista2, [antes.nombre, periodo]) : null;
     const sinPuntaje = n3 - general.conPuntaje;
@@ -34381,8 +34441,8 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       oraciones: [
         `Hay ${n14(n3, "evaluación", "evaluaciones")}. ${pc3(alto.n, n3)} ${alto.n === 1 ? "tiene" : "tienen"} el resultado "${alto.rotulo}".`,
         ...general.mediana === null ? [] : [`La mediana del puntaje es ${general.mediana.toFixed(1)} de 100, entre ${n14(general.conPuntaje, "evaluación", "evaluaciones")} con puntaje completo.`],
-        ...cuenta2[ESTADOS.CRITICO] ? [`${pc3(cuenta2[ESTADOS.CRITICO], n3)} ${cuenta2[ESTADOS.CRITICO] === 1 ? "incumple" : "incumplen"} al menos un criterio crítico.`] : [],
-        ...cuenta2[ESTADOS.INCOMPLETO] ? [`${pc3(cuenta2[ESTADOS.INCOMPLETO], n3)} ${cuenta2[ESTADOS.INCOMPLETO] === 1 ? "queda incompleta" : "quedan incompletas"}.`] : []
+        ...cuenta3[ESTADOS.CRITICO] ? [`${pc3(cuenta3[ESTADOS.CRITICO], n3)} ${cuenta3[ESTADOS.CRITICO] === 1 ? "incumple" : "incumplen"} al menos un criterio crítico.`] : [],
+        ...cuenta3[ESTADOS.INCOMPLETO] ? [`${pc3(cuenta3[ESTADOS.INCOMPLETO], n3)} ${cuenta3[ESTADOS.INCOMPLETO] === 1 ? "queda incompleta" : "quedan incompletas"}.`] : []
       ],
       limitaciones: [
         ...minimo === maximo ? [] : [`Según lo que resulte de los datos que faltan, entre ${minimo} y ${maximo} evaluaciones tendrían el resultado "${alto.rotulo}".`],

@@ -1,14 +1,15 @@
 // Mapa de relaciones: las variables a la izquierda, los indicadores a la derecha y las líneas que los unen.
 // Se une arrastrando el punto de una variable, o pulsándolo y eligiendo el indicador.
 import { ElegirVariable } from "./elegir.jsx";
-import { Calculator, CircleDot, Hash, KeyRound, Plus, Search, Sigma, SquareCheck } from "lucide-react";
+import { Calculator, ChevronDown, ChevronRight, CircleDot, Hash, KeyRound, Plus, Search, Sigma, SquareCheck } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, esConteo, esTotal, dependeDe, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
 import { resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { TraerPreguntas, PreguntasLeidas } from "./importar.jsx";
 import { MODELOS } from "../../../dominio/medicion/modelos.js";
-import { vistaDelMapa } from "../../../dominio/medicion/relaciones.js";
+import { seccionesContraidas, vistaDelMapa } from "../../../dominio/medicion/relaciones.js";
+import { contar } from "../../../textos/formatos.js";
 import { useSesion } from "../../../estado/sesion.js";
 import { Boton, cx } from "../../../ui/piezas.jsx";
 import { Cuanto } from "./editores.jsx";
@@ -74,7 +75,7 @@ function useLineas(caja, e, visibles) {
   useLayoutEffect(() => {
     const c = caja.current;
     const medir = () => {
-      const o = c.getBoundingClientRect(), punto = (s) => { const r = c.querySelector(`[data-punto="${s}"]`)?.getBoundingClientRect(); return r && { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top }; };
+      const o = c.getBoundingClientRect(), de = (id) => e.variables.find((v) => v.id === id)?.seccion, hay = (s) => c.querySelector(`[data-punto="${s}"]`), punto = (s) => { const r = (hay(s) ?? (/^[rv]:(?!s:)/.test(s) ? hay(`${s[0]}:s:${de(s.slice(2))}`) : null))?.getBoundingClientRect(); return r && { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top }; };
       const col = c.querySelector(".mapa__indicadores")?.getBoundingClientRect(), izq = c.querySelector(".mapa__variables")?.getBoundingClientRect();
       if (!col || !izq) return;
       const ejes = uniones(e), salen = e.variables.map((v) => v.id).filter((id) => ejes.some((x) => x.de === id)), x0 = izq.right - o.left, ancho = col.left - izq.right, out = [];
@@ -82,7 +83,7 @@ function useLineas(caja, e, visibles) {
         const p = punto(`v:${x.de}`), q = punto(`c:${x.a}`);
         if (p && q) out.push({ ...x, k: `${x.de}>${x.a}`, d: camino(p.x, p.y, q.x, q.y, x0 + (ancho * (salen.length - salen.indexOf(x.de))) / (salen.length + 1)) });
       }
-      internas(e).forEach((x, n) => { const p = punto(`r:${x.de}`), q = punto(`r:${x.a}`); if (p && q) out.push({ de: x.de, hasta: x.a, interna: true, k: `r${x.de}>${x.a}`, d: camino(p.x, p.y, q.x, q.y, p.x - 8 - (n % 4) * 6) }); });
+      internas(e).forEach((x, n) => { const p = punto(`r:${x.de}`), q = punto(`r:${x.a}`); if (p && q && Math.abs(p.y - q.y) > 1) out.push({ de: x.de, hasta: x.a, interna: true, k: `r${x.de}>${x.a}`, d: camino(p.x, p.y, q.x, q.y, p.x - 8 - (n % 4) * 6) }); });
       trazar((y) => (JSON.stringify(y) === JSON.stringify(out) ? y : out));
     };
     medir();
@@ -98,7 +99,9 @@ const GRANDE = 16; // desde aquí hacen falta un buscador y ver solo una parte
 export function Mapa({ e, orden, sel, acciones: a }) {
   const [texto, buscar] = useSesion("mapa.texto", ""), [solo, verSolo] = useSesion("mapa.solo", false, true), grande = e.variables.length + e.indicadores.length > GRANDE;
   const vista = grande ? vistaDelMapa(e, texto, sel, solo) : null, visibles = vista ? [...vista.variables, "/", ...vista.indicadores].join() : "", ve = (v) => !vista || vista.variables.has(v.id);
-  const caja = useRef(null), lineas = useLineas(caja, e, visibles), [marcada, conectar] = useState(null), conectando = e.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e), entre = internas(e);
+  const [plegadas, plegar] = useSesion("mapa.secciones", {}, true), cerradas = vista ? new Set() : seccionesContraidas(e, plegadas, grande, sel), todas = (e.secciones ?? []).filter((s) => e.variables.some((v) => v.seccion === s.id)).map((s) => s.id);
+  const contraer = (ids, si) => { if (si && sel?.tipo === "v" && ids.includes(variableDe(e, sel.id)?.seccion)) a.elegir(null); plegar({ ...plegadas, ...Object.fromEntries(ids.map((id) => [id, si])) }); };
+  const caja = useRef(null), lineas = useLineas(caja, e, `${visibles}|${[...cerradas]}`), [marcada, conectar] = useState(null), conectando = e.variables.some((v) => v.id === marcada) ? marcada : null, u = usos(e), entre = internas(e);
   // Lo que se acaba de añadir puede quedar fuera de la ventana
   const ids = [...e.variables, ...e.indicadores].map((x) => x.id), vistos = useRef(new Set(ids));
   useEffect(() => { if (sel && !vistos.current.has(sel.id)) caja.current?.querySelector(".nodo--elegido")?.scrollIntoView?.({ block: "nearest" }); vistos.current = new Set(ids); }, [sel?.id, ids.length]);
@@ -122,6 +125,12 @@ export function Mapa({ e, orden, sel, acciones: a }) {
       {v.clase !== "codigo" && <button type="button" className={cx("puerto", activo === v.id && "puerto--activo")} data-punto={`v:${v.id}`} aria-label={`Unir ${nombreVariable(v)} a un indicador`} title="Arrastra hasta un indicador, o pulsa y elige" aria-pressed={conectando === v.id} onPointerDown={empezar(v.id)} onClick={() => conectar(conectando === v.id ? null : v.id)} />}
     </li>;
   };
+  const cabeza = ({ seccion: s, variables }) => {
+    const n = nombreSeccion(s), con = variables.filter((v) => u.get(v.id).length).length, total = contar(variables.length, "variable", "variables"), cerrada = cerradas.has(s.id), I = cerrada ? ChevronRight : ChevronDown, relacion = <span className="punta punta--relacion" data-punto={`r:s:${s.id}`} />;
+    if (vista) return <li className="mapa__seccion">{relacion}{n}{s.si && <small>con condición</small>}</li>;
+    const boton = <button type="button" className={cerrada ? "nodo__cuerpo" : "mapa__plegar"} aria-expanded={!cerrada} title={cerrada ? "Expandir" : "Contraer"} onClick={() => contraer([s.id], !cerrada)}><I size={16} aria-hidden /><span>{n}{cerrada ? <small>{con === variables.length ? total : con ? `${total}, ${con} con uso` : `${total} sin uso`}</small> : s.si && <small>con condición</small>}</span></button>;
+    return cerrada ? <li className={cx("nodo nodo--seccion", !con && "nodo--suelto", sel && !variables.some((v) => (elegido ? foco.has(v.id) : vecina(v))) && "nodo--tenue")}>{relacion}{boton}{con > 0 && <span className="punta punta--seccion" data-punto={`v:s:${s.id}`} />}</li> : <li className="mapa__seccion">{relacion}{boton}</li>;
+  };
   const toma = (i, c, en, une) => <div key={c.id} className="toma"><span className={cx("punta", en === "base" && "punta--base")} data-punto={`c:${c.id}`} />{une && <span className="union">{une}</span>}<span>{en === "base" ? "Solo si " : ""}{nombreVariable(variableDe(e, c.v))}</span><RanuraRespuesta e={e} c={c} abierta={a.abrir === `mapa:${c.id}`} alCerrar={a.yaAbierta} alCambiar={(x) => a.condicion(i.id, en, x)} alQuitar={() => a.quitar(i.id, en, c.id)} /></div>;
   const numerica = (i, en, t) => <div className="toma"><span className="punta" data-punto={`c:${i.id}:${en}`} /><span>{t}</span>{i[en] ? <b>{nombreVariable(variableDe(e, i[en]))}</b> : <ElegirVariable e={e} i={i} lugar={en} rotulo="Variable numérica" vacio="elegir variable" donde="mapa" acciones={a} />}</div>;
   const tarjeta = (i) => {
@@ -139,13 +148,14 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   return <section className="lienzo" aria-label="Mapa de variables e indicadores" onKeyDown={(x) => { if (x.key === "Escape" && conectando) { x.stopPropagation(); conectar(null); } }}>
     {conectando && <div className="guia" role="status"><span>Elige el indicador que usará "{nombreVariable(variableDe(e, conectando))}"</span><Boton tipo="emergente" onClick={() => conectar(null)}>Cancelar</Boton></div>}
     {grande && <div className="mapa__barra"><label className="buscar"><Search size={16} aria-hidden /><input type="search" aria-label="Buscar en el mapa" placeholder="Buscar variable o indicador" value={texto} onChange={(x) => buscar(x.target.value)} /></label>
-      <label className="casilla"><input type="checkbox" checked={solo} onChange={(x) => verSolo(x.target.checked)} /><span>Solo lo relacionado con lo elegido</span></label></div>}
+      <label className="casilla"><input type="checkbox" checked={solo} onChange={(x) => verSolo(x.target.checked)} /><span>Solo lo relacionado con lo elegido</span></label>
+      {!vista && todas.length > 1 && <Boton tipo="enlace" onClick={() => contraer(todas, cerradas.size < todas.length)}>{cerradas.size < todas.length ? "Contraer secciones" : "Expandir secciones"}</Boton>}</div>}
     {vista?.encontrados === 0 && <p className="mapa__nada">Nada coincide con "{texto}". <Boton tipo="enlace" onClick={() => buscar("")}>Quitar búsqueda</Boton></p>}
     <div ref={caja} className="mapa">
       <svg className="mapa__lineas" aria-hidden>{[...lineas].sort((x, y) => viva(x) - viva(y)).map((l) => <path key={l.k} d={l.d} className={cx(!viva(l) && "apagada", l.base && "base", l.interna && "interna", sel && viva(l) && "encendida")} />)}</svg>
       {arrastre && p && <svg className="mapa__lineas mapa__lineas--encima" aria-hidden><path className="encendida" d={`M${p.left + p.width / 2 - o.left} ${p.top + p.height / 2 - o.top}L${arrastre.x - o.left} ${arrastre.y - o.top}`} /></svg>}
       <div className="mapa__variables" data-ayuda="variables"><header><h2>Variables</h2><NuevaVariable e={e} a={a} /></header><ul>{bloques(e, e.variables.filter(ve)).map((b) => <Fragment key={b.seccion?.id ?? b.variables[0].id}>
-        {b.seccion && <li className="mapa__seccion"><span className="punta punta--relacion" data-punto={`r:s:${b.seccion.id}`} />{nombreSeccion(b.seccion)}{b.seccion.si && <small>con condición</small>}</li>}{b.variables.map(nodo)}</Fragment>)}</ul></div>
+        {b.seccion && cabeza(b)}{!cerradas.has(b.seccion?.id) && b.variables.map(nodo)}</Fragment>)}</ul></div>
       <div className="mapa__indicadores" data-ayuda="indicadores"><header><h2>Indicadores</h2><NuevoIndicador a={a} /></header><ul>{e.indicadores.filter((i) => !vista || conectando || vista.indicadores.has(i.id)).map(tarjeta)}</ul>{!vista && <VariablesSinUso e={e} />}</div>
     </div>
     {sinEmpezar(e) && <Inicio e={e} a={a} />}
