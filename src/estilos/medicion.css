@@ -164,3 +164,5 @@ p > .boton--enlace { min-height: 24px; }
 .por-confirmar { display: grid; gap: var(--e-2); }
 .periodo { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .periodo input { width: 190px; }
 @media (max-width: 350px) { .cabecera nav a[href="#inicio"] { display: none; } }
+.parecidos { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .parecidos p + p { margin-top: var(--e-1); } .parecidos b { font-weight: 500; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .parecidos { grid-template-columns: minmax(0, 1fr); } }

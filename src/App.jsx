@@ -5,6 +5,7 @@ import { dejarEnSesion, useSesion } from "./estado/sesion.js";
 import { calculo as calcular, cerrarAviso, deshacer, ordenDe, useEstado } from "./estado/tienda.js";
 import { conIndicador, faltaEn } from "./dominio/medicion/estandar.js";
 import { abiertosDe } from "./dominio/medicion/fijados.js";
+import { codigosParecidos } from "./dominio/medicion/parecidos.js";
 import { porResolver, revision } from "./dominio/medicion/ordenar.js";
 import { Archivo } from "./modulos/archivo.jsx";
 import { Buscador, entradasDe } from "./modulos/buscador.jsx";
@@ -20,6 +21,7 @@ import { Indicador } from "./modulos/medicion/indicador.jsx";
 import { InformesFicha } from "./modulos/informes-ficha.jsx";
 import { Regiones } from "./modulos/regiones.jsx";
 import { Reporte } from "./modulos/reporte/reporte.jsx";
+import { Resguardo } from "./modulos/resguardo.jsx";
 import { Resultados } from "./modulos/resultados.jsx";
 import { Revision } from "./modulos/revision.jsx";
 import { Nombre } from "./ui/nombre.jsx";
@@ -44,7 +46,8 @@ export function App() {
   const [cual, elegirIndicador] = useSesion("indicador", "", true); // el mismo indicador en Resultados e Informes
   const estudio = useMemo(() => { const e = trabajo.estudio, listo = (i) => !faltaEn(e, i); return conIndicador(e, (e.indicadores.find((i) => i.id === cual && listo(i)) ?? e.indicadores.find(listo))?.id); }, [trabajo.estudio, cual]);
   const rev = useMemo(() => (orden ? abiertosDe(trabajo.estudio, revision(trabajo.estudio, orden)) : null), [orden, trabajo.estudio.fijados]);
-  const pendientes = medicion ? (rev ? porResolver(rev) : 0) : calculo.abiertos.length;
+  const parecidos = useMemo(() => (medicion ? codigosParecidos(trabajo.estudio, orden).length : 0), [orden, trabajo.estudio.distintos]);
+  const pendientes = medicion ? (rev ? porResolver(rev) + parecidos : 0) : calculo.abiertos.length;
   const [buscando, abrirBuscador] = useState(false), [vez, otraVez] = useState(0);
   const entradas = useMemo(() => (buscando ? entradasDe({ caso, estudio, orden, calculo }) : []), [buscando, caso, estudio, orden, calculo]);
   const hallado = (x) => { abrirBuscador(false); if (x.indicador) elegirIndicador(x.indicador); if (x.elegido) dejarEnSesion("estandar.elegido", x.elegido); ir(...x.ir); otraVez((n) => n + 1); };
@@ -80,9 +83,9 @@ export function App() {
       </header>
       {ejemplo && lugar.vista !== "reporte" && <p className="ejemplo"><span>Datos de ejemplo<span className="solo-ancho">, todos inventados</span></span>{lugar.vista !== "archivo" && lugar.vista !== "inicio" && <Boton tipo="enlace" onClick={() => ir(medicion ? "inicio" : "archivo")}>{medicion ? "Crear o abrir un estudio" : "Cargar un archivo"}</Boton>}</p>}
       <main>
-        {conErrores && lugar.vista === "fuentes" && !trabajo.estudio.fuentes.length ? <DesdeArchivo e={trabajo.estudio} ir={ir} />
+        <Resguardo clave={`${lugar.vista}-${lugar.elemento}`} datos={trabajo} key={medicion ? "medicion" : "ficha"}>{conErrores && lugar.vista === "fuentes" && !trabajo.estudio.fuentes.length ? <DesdeArchivo e={trabajo.estudio} ir={ir} />
           : conErrores ? <div className="vista"><Encabezado titulo={destino.nombre} /><Vacio titulo={medicion ? `El estándar está incompleto. ${errores[0].texto}.` : `La ficha tiene errores y no se puede calcular. ${errores[0].texto}.`}><Boton onClick={() => ir(corregir)}>{medicion ? "Completar el estándar" : "Corregir la ficha"}</Boton></Vacio></div>
-          : medicion ? <Vista key={vez} estudio={estudio} orden={orden} errores={todos} rev={rev} elegirIndicador={elegirIndicador} elemento={lugar.elemento} ir={ir} /> : <Vista calculo={calculo} elemento={lugar.elemento} ir={ir} />}
+          : medicion ? <Vista key={vez} estudio={estudio} orden={orden} errores={todos} rev={rev} elegirIndicador={elegirIndicador} elemento={lugar.elemento} ir={ir} /> : <Vista calculo={calculo} elemento={lugar.elemento} ir={ir} />}</Resguardo>
       </main>
       {buscando && <Buscador entradas={entradas} alElegir={hallado} alCerrar={() => abrirBuscador(false)} />}
       {aviso && <div className="emergente" role="status" key={aviso.id}><p>{aviso.texto}</p>{aviso.deshacer && <button type="button" className="boton boton--emergente" onClick={deshacer}><Undo2 size={16} aria-hidden />Deshacer</button>}<button type="button" className="boton boton--emergente boton--icono" aria-label="Cerrar el aviso" onClick={cerrarAviso}><X size={16} aria-hidden /></button></div>}
