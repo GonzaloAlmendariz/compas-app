@@ -22783,8 +22783,8 @@ ${m.base(v)}`;
     if (notas) hojas.push(notas);
     const informadas = hojaDeInformadas(e3, orden, T);
     if (informadas) hojas.push(informadas);
-    const fijados = hojaDeFijados(e3, T);
-    if (fijados) hojas.push(fijados);
+    const fijados2 = hojaDeFijados(e3, T);
+    if (fijados2) hojas.push(fijados2);
     return hojas;
   }
   var partes2 = (e3) => {
@@ -23071,9 +23071,11 @@ ${m.base(v)}`;
     return x2.m.get(clave2);
   }
   var basadoEn = (e3) => [e3.variables, e3.indicadores, e3.fuentes, e3.valores, e3.repetidos, e3.mantenidos, e3.reglas, e3.informadas, e3.secciones, e3.repeticiones];
-  function informadasAntes(e3, orden, elegidos, ms, quitar2) {
+  function informadasAntes(e3, orden, elegidos, ms, quitar2, fija = false) {
     const ultima = /* @__PURE__ */ new Map(), clave2 = (c) => `${c.indicador} ${c.medicion}`, van = new Set(elegidos.flatMap((i2) => ms.map((m) => clave2({ indicador: i2.id, medicion: m.id }))));
-    for (const x2 of informadasDe(e3)) for (const c of x2.cifras) if (van.has(clave2(c))) ultima.set(clave2(c), x2);
+    for (const x2 of informadasDe(e3)) if (Boolean(x2.fija) === fija) {
+      for (const c of x2.cifras) if (van.has(clave2(c))) ultima.set(clave2(c), x2);
+    }
     const difieren = [...new Set(ultima.values())].flatMap((x2) => unaVez(orden, basadoEn(e3), x2, () => contraste(e3, orden, x2)).filas.filter((f) => ultima.get(clave2(f)) === x2 && f.hoy !== null && cambio2(f)).map((f) => [x2, f]));
     return elegidos.flatMap((i2) => ms.flatMap((m) => difieren.filter(([, f]) => f.indicador === i2.id && f.medicion === m.id).map(([x2, f]) => ({
       indicador: nombreIndicador(i2),
@@ -23088,6 +23090,7 @@ ${m.base(v)}`;
   }
   var conSigno = (x2) => `${Math.abs(x2) < 0.05 ? "" : x2 > 0 ? "+" : "−"}${redondear(Math.abs(x2), 1).toFixed(1)}`;
   var avisoInformadas = (l) => l.length > 3 ? [`${l.length} cifras de este informe difieren de las que ya se informaron.`] : l.map((x2) => `"${x2.indicador}", ${x2.medicion.toLowerCase()}: se informó ${x2.antes} en "${x2.documento}" y ahora es ${x2.hoy}.`);
+  var avisoAlFijar = (l) => l.length > 3 ? [`${l.length} cifras cambiaron después de fijar los datos.`] : l.map((x2) => `"${x2.indicador}", ${x2.medicion.toLowerCase()}: era ${x2.antes} al fijar los datos y ahora es ${x2.hoy}.`);
   function informe(e3, orden, hoy = "", sin2 = []) {
     const fuera = new Set(sin2);
     const quitar2 = retirador(e3, orden, /* @__PURE__ */ new Map()), elegidos = incluidos(e3);
@@ -23096,7 +23099,7 @@ ${m.base(v)}`;
     if (!l.length) return null;
     const { uno: uno2, varios, fijada: f } = e3, id = identificacion(e3), ms = MEDICIONES.filter((x2) => l.some((m) => m.mediciones.some((y) => y.id === x2.id))), nombres = ms.length > 1 ? [ms[0], ms.at(-1)] : ms;
     const pedidos = estadoPedidos(e3, orden, hoy), porRecibir = pedidos.filter((q) => q.estado !== "recibida").map((q) => ({ nombre: quitar2(q.nombre), responsable: q.responsable || "Sin responsable", medicion: nombreMedicion(q.medicion), limite: q.limite, vencida: q.estado === "vencida", afecta: ms.some((m) => m.id === q.medicion) }));
-    const antes = informadasAntes(e3, orden, todos2.filter(([, m]) => m).map(([i2]) => i2), ms, quitar2);
+    const van = todos2.filter(([, m]) => m).map(([i2]) => i2), antes = informadasAntes(e3, orden, van, ms, quitar2), alFijar = informadasAntes(e3, orden, van, ms, quitar2, true).filter((x2) => !antes.some((y) => y.indicador === x2.indicador && y.medicion === x2.medicion && y.antes === x2.antes));
     const inicio = alInicio(e3, orden, nombres, elegidos);
     const generales = [
       ...!f ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} no se fijó antes de cargar los datos.`] : f.conDatos ? [`La definición ${l.length > 1 ? "de los indicadores" : "del indicador"} se fijó con datos ya cargados.`] : [],
@@ -23105,6 +23108,7 @@ ${m.base(v)}`;
       ...porRecibir.filter((q) => q.afecta).map((q) => `${q.medicion}: falta recibir la fuente "${q.nombre}". Sus registros no están en ${l.length > 1 ? "las cifras" : "la cifra"}.`),
       ...todos2.filter(([, m]) => !m).map(([i2]) => `"${nombreIndicador(i2)}" no tiene registros con dato y no aparece en el informe.`),
       ...avisoInformadas(antes),
+      ...avisoAlFijar(alFijar),
       "Los rangos cubren los datos por revisar y sin dato, no el error de muestreo. El informe no estima el efecto causal."
     ];
     const efecto = { conEfecto: fuera.has("decisiones") ? [] : l.flatMap((m) => m.decisiones.conEfecto), total: l.reduce((n3, m) => n3 + m.decisiones.total, 0) };
@@ -23125,6 +23129,7 @@ ${m.base(v)}`;
       fuentes: MEDICIONES.flatMap((q) => e3.fuentes.filter((x2) => x2.medicion === q.id)).map((x2) => ({ nombre: quitar2(x2.nombre), medicion: nombreMedicion(x2.medicion), responsable: pedidos.find((q) => q.fuente === x2.id)?.responsable ?? "", fijos: fijosEnTexto(e3, x2).map(quitar2), ...aporteDe(orden, x2), cargada: x2.cargada })),
       porRecibir,
       uniones: unionesEnTexto(e3, orden),
+      fijados: ms.filter((m) => historiaDe(e3, m.id).length).map((m) => ({ medicion: m.nombre, pasos: historiaDe(e3, m.id).map((x2) => ({ ...x2, motivo: quitar2(x2.motivo ?? "") })) })),
       variables: fuera.has("variables") ? [] : enFormulario(e3).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e3, v), valores: v.opciones ? v.opciones.map((o2) => o2.rotulo).join(", ") : reglaDe(v), uso: usoDe(e3, v) }))
     }, e3);
   }
@@ -23144,7 +23149,7 @@ ${m.base(v)}`;
     const de2 = (x2) => [...new Set(buscar3(x2).map((h) => h.texto))];
     return Object.fromEntries([...TEXTOS.filter((x2) => x2.id !== "comentario").map((x2) => [x2.id, de2(t[x2.id])]), ...incluidos(e3).map((i2) => [`comentario:${i2.id}`, de2(comentarioDe(e3, i2.id))])].filter(([, l]) => l.length));
   }
-  var registrarInforme = (e3, archivo, fecha2) => ({ ...e3.informe, [archivo]: { ...registrarEntrega(e3, fecha2), textos: textosUsados(e3, archivo), aspecto: huella4(e3), previstas: previstas(e3), incluye: incluidos(e3).map((i2) => i2.id).join(), quitadas: partesFuera(e3, archivo).join() } });
+  var registrarInforme = (e3, archivo, fecha2) => ({ ...e3.informe, [archivo]: { ...registrarEntrega(e3, fecha2), textos: textosUsados(e3, archivo), aspecto: huella4(e3), previstas: previstas(e3), fijados: fijados(e3), incluye: incluidos(e3).map((i2) => i2.id).join(), quitadas: partesFuera(e3, archivo).join() } });
   var textosUsados = (e3, archivo) => {
     const t = textosDe(e3);
     return USA[archivo].map((k) => k === "comentario" ? incluidos(e3).map((i2) => comentarioDe(e3, i2.id)).join("|") : t[k]);
@@ -23153,11 +23158,12 @@ ${m.base(v)}`;
     const a = e3.informe?.aspecto;
     return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|");
   };
+  var fijados = (e3) => JSON.stringify(e3.fijados ?? {});
   var previstas = (e3) => JSON.stringify((e3.pedidos ?? []).map((p2) => [p2.nombre, p2.responsable, p2.medicion, p2.limite, p2.fuente]));
   function cambiosDesdeInforme(e3, archivo) {
     const x2 = e3.informe?.[archivo];
     if (!x2) return [];
-    return [...cambiosDesdeEntrega({ ...e3, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e3, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella4(e3) ? [] : ["el color o el logo"], ...(x2.incluye ?? incluidos(e3).map((i2) => i2.id).join()) === incluidos(e3).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === partesFuera(e3, archivo).join() ? [] : ["las partes incluidas"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e3) ? [] : ["las fuentes previstas"]];
+    return [...cambiosDesdeEntrega({ ...e3, entrega: x2 }), ...JSON.stringify(x2.textos) === JSON.stringify(textosUsados(e3, archivo)) ? [] : ["los textos del equipo"], ...(x2.aspecto ?? "|0|") === huella4(e3) ? [] : ["el color o el logo"], ...(x2.incluye ?? incluidos(e3).map((i2) => i2.id).join()) === incluidos(e3).map((i2) => i2.id).join() ? [] : ["los indicadores incluidos"], ...(x2.quitadas ?? "") === partesFuera(e3, archivo).join() ? [] : ["las partes incluidas"], ...!["word", "impreso"].includes(archivo) || (x2.previstas ?? "[]") === previstas(e3) ? [] : ["las fuentes previstas"], ...!["word", "impreso"].includes(archivo) || (x2.fijados ?? "{}") === fijados(e3) ? [] : ["los datos fijados"]];
   }
 
   // src/datos/docx.js
@@ -23336,9 +23342,10 @@ Promedio${f.unidad ? `, en ${f.unidad}` : ""}` : ""}`, ...f.celdas.map((c, i2) =
 ${f.fijos.length ? `${f.fijos.join(". ")}
 ` : ""}${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medicion, ...K.map((k) => f[k])]), ...M.fuentes.length > 1 ? [["Total", "", ...K.map((k) => M.fuentes.reduce((n3, f) => n3 + f[k], 0))]] : []];
   }
+  var fijadosEnTexto = (M) => M.fijados.map(({ medicion, pasos: pasos2 }) => `${medicion}: ${pasos2.map((x2, i2) => x2.accion === "fijar" ? `${i2 ? "Se volvieron a fijar" : "los datos se fijaron"} el ${fecha(x2.fecha)}, con ${x2.registros} ${x2.registros === 1 ? "registro" : "registros"} y ${x2.pendientes ? `${x2.pendientes} ${x2.pendientes === 1 ? "dato" : "datos"} por revisar` : "ningún dato por revisar"}.` : `Se abrieron el ${fecha(x2.fecha)}. Motivo: ${x2.motivo.replace(/\.$/, "")}.`).join(" ")}`);
   var fuentesDe = (m) => {
     const filas2 = filasDeFuentes(m), fuerte = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
-    return tabla2([3138, 1300, 1040, 1040, 1040, 1040, 1040], filas2.map((f, i2) => m.fuentes.length > 1 && i2 === filas2.length - 1 ? f.map(fuerte) : f), { cabeza: 1 }) + (m.uniones ? p(r(m.uniones, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 }) : "") + (m.porRecibir.length ? h2("Fuentes por recibir") + tabla2([3738, 1900, 2e3, 2e3], [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])], { cabeza: 1 }) : "");
+    return tabla2([3138, 1300, 1040, 1040, 1040, 1040, 1040], filas2.map((f, i2) => m.fuentes.length > 1 && i2 === filas2.length - 1 ? f.map(fuerte) : f), { cabeza: 1 }) + (m.uniones ? p(r(m.uniones, { c: COLOR.tinta2, s: 9.5 }), { antes: 120 }) : "") + (m.fijados.length ? h2("Datos fijados") + fijadosEnTexto(m).map((t) => p(t, { lista: 1 })).join("") : "") + (m.porRecibir.length ? h2("Fuentes por recibir") + tabla2([3738, 1900, 2e3, 2e3], [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])], { cabeza: 1 }) : "");
   };
   function escribirInforme(M, hoy) {
     const d = piezas(M), { equipo } = d, L3 = M.indicadores;
@@ -26799,6 +26806,10 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
         /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h4", { children: "Fuentes" }),
         /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Tabla, { filas: filasDeFuentes(m) }),
         m.uniones && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "nota", children: m.uniones }),
+        m.fijados.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h4", { children: "Datos fijados" }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Lista3, { de: fijadosEnTexto(m) })
+        ] }),
         m.porRecibir.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h4", { children: "Fuentes por recibir" }),
           /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Tabla, { filas: [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])] })

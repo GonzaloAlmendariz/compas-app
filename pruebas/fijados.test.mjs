@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { strFromU8, unzipSync } from "fflate";
 import { revisarEstudio } from "../src/datos/almacen.js";
+import { escribirInforme, fijadosEnTexto } from "../src/datos/docx.js";
 import { asuntos } from "../src/dominio/medicion/atencion.js";
 import { abiertosDe, abrir, faltaParaAbrir, fijadaEn, fijar, hojaDeFijados, tocadas, unirFijados } from "../src/dominio/medicion/fijados.js";
+import { cambiosDesdeInforme, informe, registrarInforme } from "../src/dominio/medicion/informe.js";
 import { ordenar, porResolver, revision } from "../src/dominio/medicion/ordenar.js";
 import { unirCopia } from "../src/dominio/medicion/unir.js";
 import { ESTUDIO_EJEMPLO as E } from "../src/ejemplo/estudio.js";
@@ -48,4 +51,14 @@ test("pantalla: con la línea base fijada no se cambian sus datos hasta abrirlos
   await a.pulsar("Entregas"); await a.pulsar("Abrir los datos de línea base"); const f = a.d.querySelector('form[aria-label="Abrir los datos de línea base"]');
   assert.equal(a.boton("Abrir datos", f).disabled, true); await a.escribir("Motivo", "Fuente atrasada"); await a.pulsar("Abrir datos", f);
   await a.pulsar("Fuentes"); await a.pulsar(`Retirar ${deBase.nombre}`); assert.equal(a.trabajo().estudio.fuentes.length, n - 1); assert.deepEqual(a.errores, []); a.w.close();
+});
+test("fijar: el informe dice cuándo se fijaron los datos y por qué se abrieron", () => {
+  const pasos = [con.fijados.base[0], { accion: "abrir", autor: "Ana", fecha: "2026-04-03", motivo: "Fuente atrasada." }, { accion: "fijar", autor: "Ana", fecha: "2026-04-05", registros: 1, pendientes: 0 }], e = { ...con, fijados: { base: pasos } }, M = informe(e, ordenar(e)), t = fijadosEnTexto(M);
+  assert.equal(t.length, 1); assert.match(t[0], /^Línea base: los datos se fijaron el 1 abr 2026, con \d+ registros y \d+ datos? por revisar\. Se abrieron el 3 abr 2026\. Motivo: Fuente atrasada\. Se volvieron a fijar el 5 abr 2026, con 1 registro y ningún dato por revisar\.$/);
+  assert.match(strFromU8(unzipSync(escribirInforme(M, "2026-04-06"))["word/document.xml"]), /Datos fijados/); assert.deepEqual(informe(libre, ordenar(libre)).fijados, []);
+  assert.deepEqual(cambiosDesdeInforme({ ...e, informe: { word: registrarInforme(con, "word", "2026-04-02").word } }, "word"), ["los datos fijados"]);
+});
+test("fijar: una cifra que cambia después va en las limitaciones, no como cifra informada", () => {
+  const e = { ...con, indicadores: con.indicadores.map((i) => (i.id === "i_trata" ? { ...i, cond: [{ ...i.cond[0], vals: i.cond[0].vals.slice(0, 1) }] } : i)) }, M = informe(e, ordenar(e));
+  assert.deepEqual(M.informadas, []); assert.equal(M.limitaciones.filter((t) => /línea base: era .* al fijar los datos y ahora es/.test(t)).length, 1); assert.ok(!informe(con, ordenar(con)).limitaciones.some((t) => /al fijar/.test(t)));
 });

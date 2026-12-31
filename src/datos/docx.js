@@ -155,9 +155,14 @@ export function filasDeFuentes(M) {
   const K = ["registros", "conDato", "porRevisar", "sinDato", "repetidos"];
   return [["Fuente", "Medición", "Registros", "En el estándar", "Por revisar", "Sin dato", "Repetidos"], ...M.fuentes.map((f) => [`${f.nombre}\n${f.fijos.length ? `${f.fijos.join(". ")}\n` : ""}${f.responsable ? `${f.responsable}. ` : ""}Carga: ${fecha(f.cargada)}`, f.medicion, ...K.map((k) => f[k])]), ...(M.fuentes.length > 1 ? [["Total", "", ...K.map((k) => M.fuentes.reduce((n, f) => n + f[k], 0))]] : [])];
 }
+/** Si los datos de cada medición quedaron fijados y, si se abrieron después, cuándo y por qué. Una oración por paso. */
+export const fijadosEnTexto = (M) => M.fijados.map(({ medicion, pasos }) => `${medicion}: ${pasos.map((x, i) => (x.accion === "fijar"
+  ? `${i ? "Se volvieron a fijar" : "los datos se fijaron"} el ${fecha(x.fecha)}, con ${x.registros} ${x.registros === 1 ? "registro" : "registros"} y ${x.pendientes ? `${x.pendientes} ${x.pendientes === 1 ? "dato" : "datos"} por revisar` : "ningún dato por revisar"}.`
+  : `Se abrieron el ${fecha(x.fecha)}. Motivo: ${x.motivo.replace(/\.$/, "")}.`)).join(" ")}`);
 const fuentesDe = (m) => {
   const filas = filasDeFuentes(m), fuerte = (t) => p(r(String(t), { b: 1, s: 9.5 }), { despues: 0 });
   return tabla([3138, 1300, 1040, 1040, 1040, 1040, 1040], filas.map((f, i) => (m.fuentes.length > 1 && i === filas.length - 1 ? f.map(fuerte) : f)), { cabeza: 1 }) + (m.uniones ? p(r(m.uniones, { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "")
+    + (m.fijados.length ? h2("Datos fijados") + fijadosEnTexto(m).map((t) => p(t, { lista: 1 })).join("") : "")
     + (m.porRecibir.length ? h2("Fuentes por recibir") + tabla([3738, 1900, 2000, 2000], [["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])], { cabeza: 1 }) : "");
 };
 
