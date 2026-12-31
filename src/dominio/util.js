@@ -3,11 +3,14 @@
 /** Texto sin espacios sobrantes. null y undefined pasan a "". */
 export const limpio = (v) => (v === null || v === undefined ? "" : String(v).replace(/\s+/g, " ").trim());
 
+/** Con la primera letra en mayúscula, también si el texto lleva una marca de traducción delante. */
+export const mayuscula = (t) => t.replace(/^[\uE000\uE002]?\p{L}/u, (x) => x.toUpperCase());
+
 /** Forma comparable: sin tildes, sin mayúsculas y sin signos al borde. */
 export const clave = (v) =>
   limpio(v)
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u0300-\u036f\uE000-\uE002]/g, "") // las tildes, y las marcas de un texto que se va a traducir
     .toLowerCase();
 
 /** Un texto y sus traducciones: Kobo puede exportar en cualquiera de los idiomas del formulario. */

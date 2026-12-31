@@ -125,6 +125,8 @@ const TODAS = [
   "#entregas-informes >> .segmentado >> text=Página",
   "#entregas-informes >> .plegable summary:has-text('Portada')",
   "#entregas-informes >> text=Descargar informe",
+  "#entregas-informes >> .segmentado >> text=Inglés",
+  "#entregas-informes >> text=Presentación >> .segmentado >> text=Inglés",
   "#resultados",
   "#informes",
   "#informes >> text=Presentación",

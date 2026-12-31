@@ -5,7 +5,7 @@ import { conPortada, portadaDe } from "./portada.js";
 import { tablaDeCompletitud } from "./completitud.js";
 import { parecido, perdidos } from "./grupos.js";
 import { citador } from "../citas.js";
-import { redondear } from "../util.js";
+import { mayuscula, redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
 import { historiaDe } from "./fijados.js";
 import { periodoDe, periodosEnTexto, MEDICIONES, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado, quedaria } from "./estandar.js";
@@ -207,7 +207,7 @@ const recibidos = (l, uno, varios) => (l.length > 3 && new Set(l.map(([, v]) => 
 /** Ficha técnica: los datos generales del estudio, como se ponen al inicio de la metodología. [[nombre, valor]] */
 function fichaTecnica(e, orden, ms, muestra, quitar) {
   const contados = (m) => deMedicion(orden, m.id).filter((r) => !r.apartado).length, q = preguntasDe(e).length, cruza = crucesDe(e).map((c) => c.nombre);
-  return [["Unidad de análisis", e.uno[0].toUpperCase() + e.uno.slice(1)], ...ms.map((m) => [m.nombre, `${n1(contados(m), "registro", "registros")}${periodoDe(e, m.id) ? `\n${quitar(periodoDe(e, m.id))}` : ""}`]),
+  return [["Unidad de análisis", mayuscula(e.uno)], ...ms.map((m) => [m.nombre, `${n1(contados(m), "registro", "registros")}${periodoDe(e, m.id) ? `\n${quitar(periodoDe(e, m.id))}` : ""}`]),
     ...(e.padron.length ? [["Padrón", n1(e.padron.length, e.uno, e.varios)]] : []), ...(muestra.tipo ? [["Selección", TIPOS_MUESTRA.find((t) => t.id === muestra.tipo).nombre]] : []),
     ["Instrumento", `Formulario de ${n1(q, "pregunta", "preguntas")}`], ["Fuentes", n1(e.fuentes.length, "fuente", "fuentes")],
     ...(cruza.length ? [["Desagregación", enLista(cruza)]] : [])];

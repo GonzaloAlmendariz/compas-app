@@ -117,8 +117,8 @@ export function Impreso({ m, hoy }) {
 
 const escapar = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 /** Archivo de una sola página con el informe que está en pantalla. React ya escapó su contenido. */
-export const paginaDe = (articulo, titulo) => `<!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapar(titulo)}</title>
+export const paginaDe = (articulo, titulo, idioma = "es") => `<!DOCTYPE html>
+<html lang="${idioma}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapar(titulo)}</title>
 <style>${estilos}
 body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:clamp(20px,6vw,56px)}@media print{body{background:none;padding:0}.impreso{padding:0}}</style></head>
 <body>${articulo.outerHTML}</body></html>`;
