@@ -7,6 +7,7 @@ import { casosEnTexto, loQueFalta, calcular, crucesDe, cruzar, medicionesConDato
 import { Boton, Campo, CampoNumero } from "../../../ui/piezas.jsx";
 import { Rango, conUnidad } from "../../../ui/rango.jsx";
 import { ElegirVariable } from "./elegir.jsx";
+import { Historia, SolicitudesDe } from "../cambios.jsx";
 import { EnSimulados } from "./simulacro.jsx";
 import { Condiciones, Menu, Ranura, RanuraRespuesta } from "./ranura.jsx";
 import { MasAjustes, NombreEnBase, Propuesto } from "./editor-comun.jsx";
@@ -60,6 +61,7 @@ function ResultadoDelIndicador({ e, i, orden }) {
 export function EditorIndicador({ e, i, orden, acciones: a }) {
   const poner = (c) => a.indicador(i.id, c, `${Object.keys(c)[0]}:${i.id}`);
   return <div className="editor">
+    <SolicitudesDe e={e} clase="indicadores" id={i.id} orden={orden} />
     <Campo rotulo="Indicador"><textarea rows={2} value={i.nombre} placeholder="Nombre del indicador" onChange={(x) => poner({ nombre: x.target.value.replace(/\n/g, " ") })} /></Campo>
     {!i.nombre.trim() && <Propuesto texto={nombrePropuesto(e, i)} usar={(nombre) => poner({ nombre })} />}
     {i.definicion !== undefined && <Campo rotulo="Datos de la matriz"><textarea rows={3} value={i.definicion} onChange={(x) => poner({ definicion: x.target.value })} /></Campo>}
@@ -70,6 +72,7 @@ export function EditorIndicador({ e, i, orden, acciones: a }) {
       <Campo rotulo="Sentido de la meta"><select value={i.sentido ?? "sube"} onChange={(x) => poner({ sentido: x.target.value })}><option value="sube">o más</option><option value="baja">o menos</option></select></Campo></div>
     <MasAjustes titulo="Origen y columna en la base"><Campo rotulo="Origen de la definición"><select value={i.origen} onChange={(x) => poner({ origen: x.target.value })}>{ORIGENES.map((o) => <option key={o}>{o}</option>)}</select></Campo>
       <NombreEnBase key={i.id} e={e} x={i} rotulo="Columna en la base" renombrar={(id) => a.renombrarIndicador(i.id, id)} /></MasAjustes>
+    <Historia e={e} clase="indicadores" id={i.id} />
     <div className="editor__pie"><Boton tipo="enlace" icono={Copy} onClick={() => a.duplicarIndicador(i.id)}>Duplicar</Boton><Boton tipo="enlace" icono={Trash2} onClick={() => a.retirarIndicador(i)}>Retirar indicador</Boton></div>
   </div>;
 }
