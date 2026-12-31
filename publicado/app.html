@@ -17491,9 +17491,9 @@ p > .boton--enlace { min-height: 24px; }
         const n3 = `"${nombreVariable(q)}"`;
         if (!limpio(q.pregunta)) p2(`Falta la pregunta de ${n3}`);
         if (q.clase === "entero" && !(Number.isFinite(q.minimo) && Number.isFinite(q.maximo) && q.minimo < q.maximo)) p2(`${n3} necesita un mínimo menor que el máximo`);
-        const hasta = q.nace && variableDe(e3, q.nace.hasta);
-        if (q.nace && !hasta?.fecha) p2(`Falta la fecha hasta la que se cuenta ${n3}`);
-        else if (hasta && usadasEn(r2, dentro4).some((x2) => saltosDe(x2).some((c) => c.v === q.id)) && dentro4.indexOf(hasta) > dentro4.indexOf(variableDe(e3, r2.veces))) p2(`"${nombreVariable(hasta)}" debe ir antes, porque una condición usa ${n3}`);
+        const hasta2 = q.nace && variableDe(e3, q.nace.hasta);
+        if (q.nace && !hasta2?.fecha) p2(`Falta la fecha hasta la que se cuenta ${n3}`);
+        else if (hasta2 && usadasEn(r2, dentro4).some((x2) => saltosDe(x2).some((c) => c.v === q.id)) && dentro4.indexOf(hasta2) > dentro4.indexOf(variableDe(e3, r2.veces))) p2(`"${nombreVariable(hasta2)}" debe ir antes, porque una condición usa ${n3}`);
         if (saltosDe(q).some((c) => !variableDe(interior(r2), c.v) || !completa(c))) p2(`Falta la respuesta que abre ${n3}`);
         if (saltosDe(q).some((c) => c.vals?.some((x2) => codigosSinDato(variableDe(interior(r2), c.v)).includes(x2)))) p2(`La condición de ${n3} usa una respuesta que cuenta como sin dato`);
         if (q.clase === "entero" && codigosSinDato(q).some((x2) => !(x2 < q.minimo || x2 > q.maximo))) p2(`En ${n3}, el código de "${q.noSabe < q.minimo || q.noSabe > q.maximo ? "no responde" : "no sabe"}" debe quedar fuera de ${q.minimo} a ${q.maximo}`);
@@ -17849,9 +17849,9 @@ p > .boton--enlace { min-height: 24px; }
   var tramosDe = (v) => {
     const t = v.tramos?.length ? v.tramos : [v.minimo];
     return t.map((desde, i2) => {
-      const fin = i2 + 1 < t.length, hasta = fin ? t[i2 + 1] - 1 : v.maximo;
+      const fin = i2 + 1 < t.length, hasta2 = fin ? t[i2 + 1] - 1 : v.maximo;
       if (v.decimales) return { desde, rotulo: fin ? `De ${desde} a menos de ${t[i2 + 1]}` : `De ${desde} a ${v.maximo}` };
-      return { desde, hasta, rotulo: desde === hasta ? String(desde) : `De ${desde} a ${hasta}` };
+      return { desde, hasta: hasta2, rotulo: desde === hasta2 ? String(desde) : `De ${desde} a ${hasta2}` };
     });
   };
   var NOMBRE = /^[a-z_][a-z0-9_]*$/;
@@ -20172,15 +20172,15 @@ p > .boton--enlace { min-height: 24px; }
     const propuesta = proponerCantidad(v, t);
     return { falta: "noReconocido", ...propuesta && { propuesta } };
   };
-  function leer2(v, crudo, orden, hasta) {
-    const l = v.nace ? leerEdad(v, crudo, orden, hasta) : leerTal(v, crudo, orden);
+  function leer2(v, crudo, orden, hasta2) {
+    const l = v.nace ? leerEdad(v, crudo, orden, hasta2) : leerTal(v, crudo, orden);
     return l.valor === void 0 || l.valor === null ? l : { ...l, valor: aDato(v, l.valor) };
   }
-  function leerEdad(v, crudo, orden, hasta) {
+  function leerEdad(v, crudo, orden, hasta2) {
     const f = leerFecha(crudo, orden);
     if (!f) return leerTal(v, crudo);
-    if (typeof hasta !== "number") return { falta: "noReconocido", conFecha: true };
-    const n3 = tiempo(v.nace.op, f.n ?? f.propone, hasta);
+    if (typeof hasta2 !== "number") return { falta: "noReconocido", conFecha: true };
+    const n3 = tiempo(v.nace.op, f.n ?? f.propone, hasta2);
     if (n3 === null || n3 < v.minimo || n3 > v.maximo) return { falta: "fueraDeRango" };
     return f.propone === void 0 ? { valor: n3 } : { falta: "noReconocido", propuesta: { valor: n3, motivo: f.motivo } };
   }
@@ -20320,7 +20320,7 @@ p > .boton--enlace { min-height: 24px; }
   }
   function ordenar(e3) {
     const id = identificacion(e3), preguntas2 = preguntasDe(e3), padron = new Map(e3.padron.map((x2) => [x2.codigo, x2.grupo]));
-    const registros = [], lecturas = /* @__PURE__ */ new Map(), memoria3 = /* @__PURE__ */ new Map(), enOrden2 = [...preguntas2.filter((v) => !v.resume), ...preguntas2.filter((v) => v.resume)];
+    const registros = [], lecturas = /* @__PURE__ */ new Map(), memoria3 = /* @__PURE__ */ new Map(), enOrden3 = [...preguntas2.filter((v) => !v.resume), ...preguntas2.filter((v) => v.resume)];
     const ordenes = /* @__PURE__ */ new Map(), ordenEn = (f, v) => {
       const k = `${f.id}|${v.id}`;
       if (!ordenes.has(k)) ordenes.set(k, ordenDeFechas(f.filas.map((x2) => x2[v.id])));
@@ -20328,7 +20328,7 @@ p > .boton--enlace { min-height: 24px; }
     };
     for (const f of e3.fuentes) f.filas.forEach((crudo, fila) => {
       const r2 = { id: `${f.id}:${fila}`, fuente: f, fila, medicion: f.medicion, crudo, valores: {}, claves: {}, repetido: false, conflicto: false, apartado: false };
-      for (const v of enOrden2) {
+      for (const v of enOrden3) {
         if (corregir(e3, v, r2, lecturas)) continue;
         const suma4 = v.resume && resumenDeFila(e3, v, r2);
         if (suma4) {
@@ -20513,24 +20513,39 @@ p > .boton--enlace { min-height: 24px; }
   var finito = (x2) => Number.isFinite(x2) ? x2 : null;
   var CERO2 = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0, casos: null };
   var mas = (x2, y, s = 1) => Object.fromEntries(Object.keys(x2).map((k) => [k, k === "casos" ? juntos(x2[k], y[k], s) : x2[k] + s * y[k]]));
-  function juntos(x2, y, s) {
-    if (!y?.length) return x2;
-    if (s > 0) return [...x2 ?? [], ...y];
-    const fuera = /* @__PURE__ */ new Map();
-    for (const c of y) fuera.set(String(c), (fuera.get(String(c)) ?? 0) + 1);
-    return x2.filter((c) => {
-      const n3 = fuera.get(String(c));
-      if (n3) fuera.set(String(c), n3 - 1);
-      return !n3;
-    });
-  }
-  var mediana3 = (l) => {
-    if (!l.length) return null;
-    const s = l.toSorted((a, b) => a - b), k = s.length >> 1;
-    return finito(s.length % 2 ? s[k] : s[k - 1] === s[k] ? s[k] : (s[k - 1] + s[k]) / 2);
+  var NINGUNO = { l: [], entran: [], salen: [] };
+  var juntos = (x2, y, s) => {
+    if (!y?.l.length) return x2;
+    const { de: de2 = x2 ?? NINGUNO, entran = [], salen = [] } = x2?.de ? x2 : {};
+    return s > 0 ? { l: de2.l, de: de2, entran: [...entran, ...y.l], salen } : { l: de2.l, de: de2, entran, salen: [...salen, ...y.l] };
   };
+  var enOrden2 = (l, k) => Float64Array.from(l.map((c) => c[k]).filter((x2) => x2 !== null)).sort();
+  var hasta = (l, x2) => {
+    let a = 0, b = l.length;
+    while (a < b) {
+      const m = a + b >> 1;
+      if (l[m] <= x2) a = m + 1;
+      else b = m;
+    }
+    return a;
+  };
+  function mediana3(casos, k) {
+    const c = casos ?? NINGUNO, de2 = c.de ?? c, base = de2 === NINGUNO ? [] : (de2.orden ??= [])[k] ??= enOrden2(de2.l, k), mas2 = c.de ? enOrden2(c.entran, k) : [], menos = c.de ? enOrden2(c.salen, k) : [], n3 = base.length + mas2.length - menos.length;
+    if (n3 <= 0) return null;
+    const van = (x3) => hasta(base, x3) + hasta(mas2, x3) - hasta(menos, x3), primero = (l, q) => {
+      let a = 0, b = l.length;
+      while (a < b) {
+        const m = a + b >> 1;
+        if (van(l[m]) >= q) b = m;
+        else a = m + 1;
+      }
+      return a < l.length ? l[a] : Infinity;
+    };
+    const lugar3 = (q) => Math.min(primero(base, q), primero(mas2, q)), x2 = lugar3(n3 + 1 >> 1), y = n3 % 2 ? x2 : lugar3(n3 / 2 + 1);
+    return finito(x2 === y ? x2 : (x2 + y) / 2);
+  }
   function acumular(e3, registros, i2) {
-    const t = { ...CERO2, casos: esMediana(i2) ? [] : null }, pide2 = necesarias(e3, i2), sirve = /* @__PURE__ */ new Map();
+    const t = { ...CERO2, casos: esMediana(i2) ? { l: [] } : null }, pide2 = necesarias(e3, i2), sirve = /* @__PURE__ */ new Map();
     for (const r2 of registros) {
       if (r2.apartado) continue;
       if (!sirve.has(r2.fuente)) sirve.set(r2.fuente, aporta(e3, r2.fuente, i2, pide2));
@@ -20560,7 +20575,7 @@ p > .boton--enlace { min-height: 24px; }
       t.a1 += alto;
       t.b0 += bajo;
       t.b1 += b1;
-      t.casos?.push([x2.estado === "falta" ? null : x2.x, a0, a1]);
+      t.casos?.l.push([x2.estado === "falta" ? null : x2.x, a0, a1]);
       if (x2.estado === "falta" || y.estado === "falta") {
         if (confirmado(r2, pide2)) t.sinDato++;
         continue;
@@ -20577,8 +20592,8 @@ p > .boton--enlace { min-height: 24px; }
       return { si: t.si, conDato: con2, pendientes: t.total - con2, sinDato: t.sinDato, total: t.total, cifra: pct(t.si, con2), minimo: pct(t.si, con2 + t.revisar + t.dudaNo + t.dudaNada), maximo: pct(t.si + t.revisar + t.dudaSi + t.dudaNada, con2 + t.revisar + t.dudaSi + t.dudaNada) };
     }
     if (esMediana(i2)) {
-      const l = t.casos ?? [], de2 = (k2) => t.sinBase ? null : mediana3(l.map((c) => c[k2]));
-      return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: mediana3(l.map((c) => c[0]).filter((x2) => x2 !== null)), minimo: de2(1), maximo: de2(2) };
+      const de2 = (k2) => t.sinBase ? null : mediana3(t.casos, k2);
+      return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: mediana3(t.casos, 0), minimo: de2(1), maximo: de2(2) };
     }
     const acota = !t.sinBase && t.b0 > 0;
     const k = esPct(i2) ? 100 : 1, v = (x2) => finito(x2) === null ? null : x2 * k;
@@ -28932,14 +28947,14 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         }, `Preguntas por cada ${nombreRepeticion(r2)} retiradas`);
       },
       nuevaRepetida: (id, clase) => {
-        const nueva = preguntaNueva(e3, clase), { hasta, antes, conFecha } = clase === "edad" ? fechaFinal(e3, id, nueva) : { conFecha: (x2) => x2.variables }, p2 = hasta ? { ...nueva, nace: { ...nueva.nace, hasta } } : nueva;
+        const nueva = preguntaNueva(e3, clase), { hasta: hasta2, antes, conFecha } = clase === "edad" ? fechaFinal(e3, id, nueva) : { conFecha: (x2) => x2.variables }, p2 = hasta2 ? { ...nueva, nace: { ...nueva.nace, hasta: hasta2 } } : nueva;
         cambiarEstudio((x2) => ({ variables: conFecha(x2), repeticiones: x2.repeticiones.map((r2) => r2.id === id ? { ...r2, preguntas: [...r2.preguntas, p2] } : r2) }), antes ? `Pregunta añadida, con "${antes.pregunta}"` : "Pregunta añadida");
         ponerAbrir(`repetida:${p2.id}`);
       },
       /** Una edad que se preguntaba pasa a contarse desde la fecha de nacimiento, o al revés. Las condiciones que la usan no cambian. */
       porNacimiento: (id, p2, si2) => {
-        const { hasta, antes, conFecha } = si2 ? fechaFinal(e3, id, p2) : { conFecha: (x2) => x2.variables }, op2 = /mes/.test(clave(p2.unidad)) ? "meses" : /semana/.test(clave(p2.unidad)) ? "semanas" : /dia/.test(clave(p2.unidad)) ? "dias" : "anos", { nace: _, noSabe, noResponde, decimales, ...y } = p2;
-        const nueva = si2 ? { ...y, pregunta: "¿Cuál es su fecha de nacimiento?", unidad: TIEMPOS[op2], nace: { op: op2, hasta } } : { ...y, pregunta: `¿Qué edad tiene, en ${TIEMPO_EN_TEXTO[p2.nace.op]}?` };
+        const { hasta: hasta2, antes, conFecha } = si2 ? fechaFinal(e3, id, p2) : { conFecha: (x2) => x2.variables }, op2 = /mes/.test(clave(p2.unidad)) ? "meses" : /semana/.test(clave(p2.unidad)) ? "semanas" : /dia/.test(clave(p2.unidad)) ? "dias" : "anos", { nace: _, noSabe, noResponde, decimales, ...y } = p2;
+        const nueva = si2 ? { ...y, pregunta: "¿Cuál es su fecha de nacimiento?", unidad: TIEMPOS[op2], nace: { op: op2, hasta: hasta2 } } : { ...y, pregunta: `¿Qué edad tiene, en ${TIEMPO_EN_TEXTO[p2.nace.op]}?` };
         cambiarEstudio((x2) => ({ variables: conFecha(x2), repeticiones: x2.repeticiones.map((r2) => r2.id === id ? { ...r2, preguntas: r2.preguntas.map((z) => z.id === p2.id ? nueva : z) } : r2) }), si2 ? `Se pregunta la fecha de nacimiento${antes ? ` y se añade "${antes.pregunta}"` : ""}` : "Se pregunta la edad");
       },
       repetida: (id, p2, c) => cambiarEstudio((x2) => ({ repeticiones: x2.repeticiones.map((r2) => r2.id === id ? { ...r2, preguntas: r2.preguntas.map((y) => y.id === p2 ? { ...y, ...c } : y) } : r2) }), "", `${Object.keys(c)[0]}:${id}:${p2}`),
@@ -29314,11 +29329,11 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       };
       const seguir = (p2) => {
         try {
-          const hasta = performance.now() + 12;
+          const hasta2 = performance.now() + 12;
           for (; ; ) {
             const x2 = p2.next();
             if (x2.done) return listo(x2.value);
-            if (performance.now() > hasta) break;
+            if (performance.now() > hasta2) break;
           }
           t = setTimeout(seguir, 0, p2);
         } catch {
@@ -29845,9 +29860,9 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
             if (op2 !== p2.nace.op) poner4({ nace: { ...p2.nace, op: op2 }, unidad: TIEMPOS[op2], minimo: 0, maximo: { anos: 110, meses: 1320, dias: 4e4 }[op2] });
           } }) }),
           ", desde la fecha de nacimiento hasta ",
-          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Ranura, { rotulo: "Fecha final", texto: variableDe(e3, p2.nace.hasta) ? nombreVariable(variableDe(e3, p2.nace.hasta)) : "", vacio: "elegir fecha", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Menu, { rotulo: "Fecha final", valor: p2.nace.hasta, opciones: fechasDe(e3).map((x2) => ({ id: x2.id, nombre: nombreVariable(x2) })), alElegir: (hasta) => {
+          /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Ranura, { rotulo: "Fecha final", texto: variableDe(e3, p2.nace.hasta) ? nombreVariable(variableDe(e3, p2.nace.hasta)) : "", vacio: "elegir fecha", children: (cerrar) => /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Menu, { rotulo: "Fecha final", valor: p2.nace.hasta, opciones: fechasDe(e3).map((x2) => ({ id: x2.id, nombre: nombreVariable(x2) })), alElegir: (hasta2) => {
             cerrar();
-            poner4({ nace: { ...p2.nace, hasta } });
+            poner4({ nace: { ...p2.nace, hasta: hasta2 } });
           } }) }),
           "."
         ] }),
@@ -31676,14 +31691,14 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     conV.forEach((q) => {
       const k = todas4.indexOf(q);
       const van = (o3) => /^sección /.test(o3.salta), a = (o3) => / siguiente$/.test(o3.salta) ? secciones.indexOf(q.seccion) + 1 : secciones.findIndex((s) => s.marca === o3.salta.slice(8));
-      const sin2 = (o3) => !van(o3) && o3.salta !== "999" && !todas4.some((x2) => x2.n && Number(x2.n) >= Number(o3.salta)), saltan = q.opciones.filter((o3) => o3.salta && !(van(o3) && a(o3) < 0) && !sin2(o3)), hasta = (o3) => van(o3) ? todas4.findIndex((x2) => secciones.indexOf(x2.seccion) >= a(o3)) : todas4.findIndex((x2) => x2.n && Number(x2.n) >= Number(o3.salta));
+      const sin2 = (o3) => !van(o3) && o3.salta !== "999" && !todas4.some((x2) => x2.n && Number(x2.n) >= Number(o3.salta)), saltan = q.opciones.filter((o3) => o3.salta && !(van(o3) && a(o3) < 0) && !sin2(o3)), hasta2 = (o3) => van(o3) ? todas4.findIndex((x2) => secciones.indexOf(x2.seccion) >= a(o3)) : todas4.findIndex((x2) => x2.n && Number(x2.n) >= Number(o3.salta));
       for (const o3 of q.opciones) if (o3.salta && van(o3) && a(o3) < 0) avisar2(q, `Tenía un salto que no se leyó: "${o3.rotulo}" pasa a la ${o3.salta.replace(/ (\w+)$/, (_, m) => ` ${m.toUpperCase()}`)}, que no está`);
       for (const o3 of q.opciones) if (o3.salta && sin2(o3)) avisar2(q, `Tenía un salto que no se leyó: "${o3.rotulo}" pasa a la pregunta ${o3.salta}, que no está`);
       if (!saltan.length) return;
       if (q.v.clase !== "opciones") return avisar2(q, "Tenía saltos que no se pueden leer, porque admite varias respuestas");
       todas4.slice(k + 1).forEach((x2, j) => {
         const fuera = saltan.filter((o3) => {
-          const h = hasta(o3);
+          const h = hasta2(o3);
           return h < 0 || k + 1 + j < h;
         });
         if (fuera.length && fuera.length < q.opciones.length) abren.get(x2).push({ v: q.v.id, vals: q.v.opciones.filter((o3) => !fuera.some((f) => f.rotulo === o3.rotulo)).map((o3) => o3.valor) });
@@ -32346,7 +32361,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       const l = c.list_name, valor2 = c.name || c.value;
       if (l && valor2) (listas[l] ??= []).push(conIdiomas({ original: valor2, fila: c, .../^(yes|si|sí|true|1)$/i.test(c.sin_dato ?? "") && { sinDato: true }, rotulo: enPrincipal(c, "label", idioma) || valor2 }, c, { rotulo: "label" }));
     }
-    const reglas = [], secciones = [], repeticiones = [], sumables2 = /* @__PURE__ */ new Map(), leidas = [], omitidas = [], usados2 = [], pila = [], porNombre = /* @__PURE__ */ new Map(), hasta = () => ({ variables: leidas.map((x2) => x2.variable), secciones });
+    const reglas = [], secciones = [], repeticiones = [], sumables2 = /* @__PURE__ */ new Map(), leidas = [], omitidas = [], usados2 = [], pila = [], porNombre = /* @__PURE__ */ new Map(), hasta2 = () => ({ variables: leidas.map((x2) => x2.variable), secciones });
     let codigo2 = null, avisosLeidos = {};
     const calculos = /* @__PURE__ */ new Map();
     const leerAviso = (f, k, datos, col3 = "constraint_message", antes = (t) => t) => {
@@ -32431,10 +32446,10 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       };
       if (clase === "calculate" && marcas.has(f.name)) return true;
       if (clase === "calculate" && tiempos.has(f)) {
-        const t = tiempos.get(f), n3 = nacimientos.get(t.a), hasta2 = t.b === HOY ? fechaDeHoy(true) : porNombre.get(t.b);
-        if (n3?.r !== r2 || !esFecha(hasta2)) return false;
+        const t = tiempos.get(f), n3 = nacimientos.get(t.a), hasta3 = t.b === HOY ? fechaDeHoy(true) : porNombre.get(t.b);
+        if (n3?.r !== r2 || !esFecha(hasta3)) return false;
         const id2 = nombrar2(f.name, usados2), l = EDADES.exec(n3.f.constraint ?? ""), [minimo, maximo] = l ? [Number(l[1]), Number(l[2])] : [0, { anos: 110, meses: 1320, dias: 4e4 }[t.op]];
-        const p3 = { ...conIdiomas({ id: id2, pregunta: enPrincipal(n3.f, "label", idioma), ayuda: enPrincipal(n3.f, "hint", idioma) }, n3.f, { pregunta: "label", ayuda: "hint" }), nombre: enPrincipal(f, "label", idioma) || f.name, clase: "entero", minimo, maximo, unidad: TIEMPOS[t.op], nace: { op: t.op, hasta: hasta2.id } };
+        const p3 = { ...conIdiomas({ id: id2, pregunta: enPrincipal(n3.f, "label", idioma), ayuda: enPrincipal(n3.f, "hint", idioma) }, n3.f, { pregunta: "label", ayuda: "hint" }), nombre: enPrincipal(f, "label", idioma) || f.name, clase: "entero", minimo, maximo, unidad: TIEMPOS[t.op], nace: { op: t.op, hasta: hasta3.id } };
         leerAviso(n3.f, "edad", () => ({ mínimo: minimo, máximo: maximo, unidad: TIEMPOS[t.op] }));
         if (n3.abre.cond.length) Object.assign(p3, conSaltos({}, n3.abre.cond, n3.abre.alguna));
         nacimientos.delete(t.a);
@@ -32635,7 +32650,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
             v = { ...sin3, nombre: pregunta2 || f.name, pregunta: "", clase: "calculada", op: lapso.op, a: a2.id, b: b3.id, unidad: TIEMPOS[lapso.op] };
             usados2.push(id);
             porNombre.set(f.name, v);
-            leidas.push({ variable: v, avisos: [...avisos, ...lapso.avisos, ...lapso.hoy ? [`El archivo usaba la fecha del día. Aquí se usa "${nombreVariable(b3)}", para que la cuenta dé siempre lo mismo`] : [], ...avisosDeCaso(f.calculation, v, (n3) => porNombre.get(n3), hasta(), f.relevant)] });
+            leidas.push({ variable: v, avisos: [...avisos, ...lapso.avisos, ...lapso.hoy ? [`El archivo usaba la fecha del día. Aquí se usa "${nombreVariable(b3)}", para que la cuenta dé siempre lo mismo`] : [], ...avisosDeCaso(f.calculation, v, (n3) => porNombre.get(n3), hasta2(), f.relevant)] });
             continue;
           }
         }
@@ -32648,7 +32663,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           leidas.push({ variable: v, avisos });
           continue;
         }
-        const { idiomas: _, ...sin2 } = comun2, conteo = leerConteo(f.calculation ?? "", (n3) => porNombre.get(n3), hasta(), f.relevant);
+        const { idiomas: _, ...sin2 } = comun2, conteo = leerConteo(f.calculation ?? "", (n3) => porNombre.get(n3), hasta2(), f.relevant);
         if (conteo) {
           v = { ...sin2, nombre: pregunta2 || f.name, pregunta: "", clase: "calculada", op: "cuenta", cuentan: conteo.cuentan, unidad: "" };
           usados2.push(id);
@@ -32661,7 +32676,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
           v = { ...sin2, nombre: pregunta2 || f.name, pregunta: "", clase: "calculada", op: "total", suman: partes5.map((x2) => x2.id), ...total2.media && { media: true }, ...total2.pesos.size && { pesos: Object.fromEntries(partes5.flatMap((x2, k) => total2.pesos.has(total2.suman[k]) ? [[x2.id, total2.pesos.get(total2.suman[k])]] : [])) }, unidad: "" };
           usados2.push(id);
           porNombre.set(f.name, v);
-          leidas.push({ variable: v, avisos: [...avisos, ...total2.avisos, ...avisosDeCaso(f.calculation, v, (n3) => porNombre.get(n3), hasta(), f.relevant)] });
+          leidas.push({ variable: v, avisos: [...avisos, ...total2.avisos, ...avisosDeCaso(f.calculation, v, (n3) => porNombre.get(n3), hasta2(), f.relevant)] });
           continue;
         }
         const c = leerCalculo(f.calculation ?? ""), a = c && porNombre.get(c.a), fijo = typeof c?.b === "number", b = c && !fijo && porNombre.get(c.b);
@@ -32671,7 +32686,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         }
         avisos.push(...c.avisos);
         v = { ...sin2, nombre: pregunta2 || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: fijo ? c.b : b.id, unidad: "" };
-        avisos.push(...avisosDeCaso(f.calculation, v, (n3) => porNombre.get(n3), hasta(), f.relevant));
+        avisos.push(...avisosDeCaso(f.calculation, v, (n3) => porNombre.get(n3), hasta2(), f.relevant));
       } else {
         if (!codigo2 && !grupo?.repite && (clase === "text" || clase === "barcode") && DE_CODIGO.test(clave(f.name))) {
           const forma = /^regex\(\s*\.\s*,\s*'\^(?:([\p{L}\d]+)-)?\[0-9\]\{(\d+)\}\$'\s*\)$/u.exec(f.constraint ?? "");
@@ -32770,8 +32785,8 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const suyo = (c) => {
       const { sigueA: _, seccion, ...x2 } = c;
       return { c: x2, seccion };
-    }, van = leidas.map((x2) => x2.variable), enOrden2 = [...control2.filter((c) => !van.includes(c.sigueA)).map(suyo), ...van.flatMap((v) => [{ v }, ...control2.filter((c) => c.sigueA === v).map(suyo)])];
-    const ubicados = ubicar(enOrden2, secciones);
+    }, van = leidas.map((x2) => x2.variable), enOrden3 = [...control2.filter((c) => !van.includes(c.sigueA)).map(suyo), ...van.flatMap((v) => [{ v }, ...control2.filter((c) => c.sigueA === v).map(suyo)])];
+    const ubicados = ubicar(enOrden3, secciones);
     const sola = (r2) => !r2.mensaje && r2.op === "<=" && leidas.some(({ variable: v }) => TIEMPOS[v.op] && v.a === r2.a && v.b === r2.b);
     return { ...enCitas({ secciones, reglas: reglas.filter((r2) => !sola(r2)), repeticiones }, citar), indicadores: indicadores.map(sinCitas), preguntas: leidas.map(sinCitas), control: ubicados.map(sinCitas), codigo: deCodigo, omitidas, avisos: avisosLeidos, nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna: columna2, ...l }) => l) };
   }

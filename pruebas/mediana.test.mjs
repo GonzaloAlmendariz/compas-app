@@ -27,6 +27,7 @@ test("mediana: el efecto de una decisión coincide con decidir otra cosa, en lis
     const e = con(Array.from({ length: 3 + Math.floor(r() * 8) }, () => Math.floor(r() * 12) * 8), ["cien", ...Array.from({ length: Math.floor(r() * 4) }, () => Math.floor(r() * 100))]), clave = revision(e, ordenar(e)).pendientes[0].clave, decide = (valor) => ({ ...e, valores: { ...e.valores, [clave]: { valor, autor: "A", fecha: "2026-01-02", motivo: "x" } } });
     const [w, o, c] = ver(decide(50)), [x] = efectos(w, o, "cierre"), cifras = [0, 100].map((v) => ver(decide(v))[2].cifra); assert.deepEqual([x.minimo, x.maximo], [Math.min(...cifras), Math.max(...cifras)]); assert.ok(c.cifra >= x.minimo && c.cifra <= x.maximo);
     const [w2, o2, c2] = ver(e); assert.deepEqual([c2.minimo, c2.maximo], cifras.toSorted((a, b) => a - b)); assert.ok(alcance(w2, o2, revision(w2, o2).pendientes, []));
+    const otra = { ...w, fuentes: [w.fuentes[0]] }, sin = efectoFuentes(w, o, "cierre").find((y) => y.fuente.id === "f1").sin, solo = calcular(otra, ordenar(otra), "cierre"); assert.deepEqual([sin.cifra, sin.minimo, sin.maximo], [solo.cifra, solo.minimo, solo.maximo]);
   }
 });
 test("mediana: el libro la calcula con una fórmula y la ficha en Excel la conserva", () => {

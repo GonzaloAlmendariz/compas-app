@@ -13,16 +13,25 @@ const pct = (a, b) => (b ? (a / b) * 100 : null), finito = (x) => (Number.isFini
 // Cada registro añade a estas sumas. Al ser sumas, un cambio se calcula solo con los registros que toca
 const CERO = { si: 0, no: 0, revisar: 0, dudaSi: 0, dudaNo: 0, dudaNada: 0, total: 0, num: 0, den: 0, n: 0, a0: 0, a1: 0, b0: 0, b1: 0, sinBase: 0, sinDato: 0, casos: null };
 const mas = (x, y, s = 1) => Object.fromEntries(Object.keys(x).map((k) => [k, k === "casos" ? juntos(x[k], y[k], s) : x[k] + s * y[k]]));
-/** Una mediana no sale de sumas: guarda [valor, mínimo, máximo] de cada registro, y quitar un caso es retirar uno igual. */
-function juntos(x, y, s) {
-  if (!y?.length) return x; if (s > 0) return [...(x ?? []), ...y];
-  const fuera = new Map(); for (const c of y) fuera.set(String(c), (fuera.get(String(c)) ?? 0) + 1);
-  return x.filter((c) => { const n = fuera.get(String(c)); if (n) fuera.set(String(c), n - 1); return !n; });
+/**
+ * Una mediana no sale de sumas: guarda [valor, mínimo, máximo] de cada registro. Un cambio no copia la lista:
+ * anota qué casos entran y cuáles salen, y la mediana se busca por posición en la lista ya ordenada.
+ */
+const NINGUNO = { l: [], entran: [], salen: [] };
+const juntos = (x, y, s) => { if (!y?.l.length) return x; const { de = x ?? NINGUNO, entran = [], salen = [] } = x?.de ? x : {}; return s > 0 ? { l: de.l, de, entran: [...entran, ...y.l], salen } : { l: de.l, de, entran, salen: [...salen, ...y.l] }; };
+const enOrden = (l, k) => Float64Array.from(l.map((c) => c[k]).filter((x) => x !== null)).sort();
+/** Cuántos de una lista ordenada son x o menos. */
+const hasta = (l, x) => { let a = 0, b = l.length; while (a < b) { const m = (a + b) >> 1; if (l[m] <= x) a = m + 1; else b = m; } return a; };
+/** Mediana de la columna k: 0 el valor, 1 su mínimo y 2 su máximo. */
+function mediana(casos, k) {
+  const c = casos ?? NINGUNO, de = c.de ?? c, base = de === NINGUNO ? [] : ((de.orden ??= [])[k] ??= enOrden(de.l, k)), mas = c.de ? enOrden(c.entran, k) : [], menos = c.de ? enOrden(c.salen, k) : [], n = base.length + mas.length - menos.length;
+  if (n <= 0) return null;
+  const van = (x) => hasta(base, x) + hasta(mas, x) - hasta(menos, x), primero = (l, q) => { let a = 0, b = l.length; while (a < b) { const m = (a + b) >> 1; if (van(l[m]) >= q) b = m; else a = m + 1; } return a < l.length ? l[a] : Infinity; };
+  const lugar = (q) => Math.min(primero(base, q), primero(mas, q)), x = lugar((n + 1) >> 1), y = n % 2 ? x : lugar(n / 2 + 1); return finito(x === y ? x : (x + y) / 2);
 }
-const mediana = (l) => { if (!l.length) return null; const s = l.toSorted((a, b) => a - b), k = s.length >> 1; return finito(s.length % 2 ? s[k] : s[k - 1] === s[k] ? s[k] : (s[k - 1] + s[k]) / 2); };
 
 function acumular(e, registros, i) {
-  const t = { ...CERO, casos: esMediana(i) ? [] : null }, pide = necesarias(e, i), sirve = new Map();
+  const t = { ...CERO, casos: esMediana(i) ? { l: [] } : null }, pide = necesarias(e, i), sirve = new Map();
   for (const r of registros) {
     if (r.apartado) continue;
     if (!sirve.has(r.fuente)) sirve.set(r.fuente, aporta(e, r.fuente, i, pide));
@@ -45,7 +54,7 @@ function acumular(e, registros, i) {
     // En un porcentaje de un total, la parte no pasa del total: el mayor valor posible usa a la vez la parte más alta y el total que la contiene
     const parte = i.tipo === "razon" && i.pct, alto = parte && x.estado === "falta" ? Math.max(a0, Math.min(a1, b1)) : a1, bajo = parte && y.estado === "falta" ? Math.min(b1, Math.max(b0, alto)) : b0;
     t.a0 += a0; t.a1 += alto; t.b0 += bajo; t.b1 += b1;
-    t.casos?.push([x.estado === "falta" ? null : x.x, a0, a1]);
+    t.casos?.l.push([x.estado === "falta" ? null : x.x, a0, a1]);
     if (x.estado === "falta" || y.estado === "falta") { if (confirmado(r, pide)) t.sinDato++; continue; }
     t.n++; t.num += x.x; t.den += y.x;
   }
@@ -57,8 +66,8 @@ function resumir(t, i) {
     return { si: t.si, conDato: con, pendientes: t.total - con, sinDato: t.sinDato, total: t.total, cifra: pct(t.si, con), minimo: pct(t.si, con + t.revisar + t.dudaNo + t.dudaNada), maximo: pct(t.si + t.revisar + t.dudaSi + t.dudaNada, con + t.revisar + t.dudaSi + t.dudaNada) };
   }
   if (esMediana(i)) {
-    const l = t.casos ?? [], de = (k) => (t.sinBase ? null : mediana(l.map((c) => c[k])));
-    return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: mediana(l.map((c) => c[0]).filter((x) => x !== null)), minimo: de(1), maximo: de(2) };
+    const de = (k) => (t.sinBase ? null : mediana(t.casos, k));
+    return { conDato: t.n, pendientes: t.total - t.n, sinDato: t.sinDato, total: t.total, cifra: mediana(t.casos, 0), minimo: de(1), maximo: de(2) };
   }
   // Con un total negativo, el divisor menor da el extremo más lejano de cero
   const acota = !t.sinBase && t.b0 > 0;
