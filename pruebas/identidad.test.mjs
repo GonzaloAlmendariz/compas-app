@@ -34,7 +34,8 @@ test("colores del logo: los que más ocupan, sin el blanco, lo transparente ni l
 });
 test("archivo de identidad: vuelve igual, y lo que no tiene la forma esperada se descarta", () => {
   const a = { ...PROPIA, logo: { ...LOGO, colores: ["#0b7a75"] } }; assert.deepEqual(leerIdentidad(escribirIdentidad({ ...a, otro: 1 })), a);
-  assert.deepEqual(leerIdentidad(JSON.stringify({ formato: "identidad-compas", color: "red", letra: '"><x', nombre: 4, logo: { datos: '"><script>', ancho: 1, alto: 1 } })), {}); assert.throws(() => leerIdentidad("{}"), /No es un archivo de identidad/); assert.throws(() => leerIdentidad("x"), /No es un archivo/);
+  assert.deepEqual(leerIdentidad(JSON.stringify({ formato: "identidad-compas", color: "red", letra: '"><x', nombre: 4 })), {});
+  for (const datos of ['"><script>', "iVBOR", PUNTO.slice(0, 40), "", 7]) assert.throws(() => leerIdentidad(JSON.stringify({ formato: "identidad-compas", color: "#112233", logo: { datos, ancho: 300, alto: 100 } })), /logo de este archivo está dañado/); assert.throws(() => leerIdentidad("{}"), /No es un archivo de identidad/); assert.throws(() => leerIdentidad("x"), /No es un archivo/);
 });
 test("Word y presentación: nombre sin logo, logo con descripción y colores propios en los gráficos", () => {
   const w = armar(PROPIA, escribirInforme), d = w["word/document.xml"];

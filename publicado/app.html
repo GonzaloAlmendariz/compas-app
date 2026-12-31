@@ -23386,6 +23386,15 @@ p > .boton--enlace { min-height: 24px; }
   var identidadDe = (aspecto) => Object.fromEntries(CLAVES.filter((k) => aspecto?.[k]).map((k) => [k, aspecto[k]]));
   var tieneIdentidad = (aspecto) => Object.keys(identidadDe(aspecto)).length > 0;
   var escribirIdentidad = (aspecto) => JSON.stringify({ formato: "identidad-compas", version: 1, ...identidadDe(aspecto) }, null, 1);
+  var esPng = (datos) => {
+    if (!/^iVBOR[A-Za-z0-9+/=]*$/.test(datos ?? "")) return false;
+    try {
+      const t = atob(datos);
+      return t.startsWith("PNG\r\n\n") && t.slice(-8, -4) === "IEND";
+    } catch {
+      return false;
+    }
+  };
   function leerIdentidad(texto7) {
     let x2;
     try {
@@ -23394,7 +23403,8 @@ p > .boton--enlace { min-height: 24px; }
       x2 = null;
     }
     if (x2?.formato !== "identidad-compas") throw new Error("No es un archivo de identidad guardado desde Compás");
-    const l = x2.logo, bien = l && /^iVBOR[A-Za-z0-9+/=]*$/.test(l.datos ?? "") && l.ancho > 0 && l.alto > 0;
+    const l = x2.logo, bien = l && esPng(l.datos) && l.ancho > 0 && l.alto > 0;
+    if (l && !bien) throw new Error("El logo de este archivo está dañado");
     return identidadDe({ nombre: typeof x2.nombre === "string" ? x2.nombre.slice(0, 120) : "", ...Object.fromEntries(PALETA.map(([k]) => [k, esColor(x2[k]) ? x2[k] : ""])), letra: esLetra(x2.letra) ? x2.letra : "", logo: bien && { datos: l.datos, ancho: l.ancho, alto: l.alto, ...Array.isArray(l.colores) && { colores: l.colores.filter(esColor) } } });
   }
   var nombreEnPortada = (aspecto) => aspecto?.logo?.datos ? "" : (aspecto?.nombre ?? "").trim();

@@ -84,11 +84,13 @@ export const identidadDe = (aspecto) => Object.fromEntries(CLAVES.filter((k) => 
 export const tieneIdentidad = (aspecto) => Object.keys(identidadDe(aspecto)).length > 0;
 /** Archivo para usar la misma identidad en otro estudio o en otro equipo. */
 export const escribirIdentidad = (aspecto) => JSON.stringify({ formato: "identidad-compas", version: 1, ...identidadDe(aspecto) }, null, 1);
-/** Lee ese archivo y descarta lo que no tiene la forma esperada. */
+/** Si un texto en base64 es una imagen PNG completa: empieza con su firma y termina con su cierre. */
+const esPng = (datos) => { if (!/^iVBOR[A-Za-z0-9+/=]*$/.test(datos ?? "")) return false; try { const t = atob(datos); return t.startsWith("\x89PNG\r\n\x1a\n") && t.slice(-8, -4) === "IEND"; } catch { return false; } };
+/** Lee ese archivo y descarta lo que no tiene la forma esperada. Un logo dañado detiene la lectura, para que el estudio quede como estaba. */
 export function leerIdentidad(texto) {
   let x; try { x = JSON.parse(texto); } catch { x = null; }
   if (x?.formato !== "identidad-compas") throw new Error("No es un archivo de identidad guardado desde Compás");
-  const l = x.logo, bien = l && /^iVBOR[A-Za-z0-9+/=]*$/.test(l.datos ?? "") && l.ancho > 0 && l.alto > 0;
+  const l = x.logo, bien = l && esPng(l.datos) && l.ancho > 0 && l.alto > 0; if (l && !bien) throw new Error("El logo de este archivo está dañado");
   return identidadDe({ nombre: typeof x.nombre === "string" ? x.nombre.slice(0, 120) : "", ...Object.fromEntries(PALETA.map(([k]) => [k, esColor(x[k]) ? x[k] : ""])), letra: esLetra(x.letra) ? x.letra : "", logo: bien && { datos: l.datos, ancho: l.ancho, alto: l.alto, ...(Array.isArray(l.colores) && { colores: l.colores.filter(esColor) }) } });
 }
 /** El logo, o el nombre si no hay logo. */
