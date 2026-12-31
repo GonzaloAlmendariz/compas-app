@@ -1,13 +1,16 @@
 // Vista previa de los informes. Usa las mismas cifras, piezas y gráficos que los archivos. Los colores son los del archivo, no los de la app.
 import { useMemo } from "react";
 import { crucesAparte, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
+import { temaDe, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoPuntos, graficoRespuestas } from "../../datos/ooxml.js";
 import { laminasDe } from "../../datos/pptx.js";
 import { hojasDeSeguimiento } from "../../datos/seguimiento-xlsx.js";
 import { fecha } from "../../textos/formatos.js";
 
+// Cada tono es una variable: así la vista previa toma el color de la organización igual que el archivo
+const tinte = (h) => `var(--t-${h}, #${h})`, tonos = (aspecto) => { const t = temaDe(aspecto), v = Object.fromEntries(Object.entries(t).map(([k, c]) => [`--t-${k}`, `#${c}`])); return t[C.marca] ? { ...v, "--marca": `#${t[C.marca]}` } : v; };
 const uno = (x) => Number(x).toFixed(1), LETRA = "Arial, Helvetica, sans-serif", claro = (c) => ![C.fuerte, C.marca2, "7D8296"].includes(c);
-const Rotulo = ({ children, b, c = C.tinta, ...p }) => <text textAnchor="middle" fontWeight={b ? 700 : 400} fill={`#${c}`} {...p}>{children}</text>;
+const Rotulo = ({ children, b, c = C.tinta, ...p }) => <text textAnchor="middle" fontWeight={b ? 700 : 400} fill={tinte(c)} {...p}>{children}</text>;
 
 /** g: gráfico de ooxml.js. w y h en la unidad de la página. k convierte puntos de letra a esa unidad */
 function Grafico({ g, w, h, k = 4 / 3 }) {
@@ -16,25 +19,25 @@ function Grafico({ g, w, h, k = 4 / 3 }) {
   if (g.clase === "respuestas") {
     const x0 = Math.max(...filas.map((f) => String(f[0]).length)) * t * 0.55 + 8, alto = (h - t * 2.4) / filas.length, ancho = w - x0;
     let lx = x0;
-    return lienzo(<>{filas.map(([n, ...v], i) => { let x = x0; const y = i * alto + alto * 0.13; return <g key={n}><Rotulo x={x0 - 8} y={y + alto * 0.37 + t * 0.35} textAnchor="end">{n}</Rotulo>{v.map((p, j) => { const a = (p / 100) * ancho, xi = x; x += a; return <g key={j}><rect x={xi} y={y} width={Math.max(0, a - 2)} height={alto * 0.74} fill={`#${g.tonos[j]}`} />{p >= 6 && <Rotulo x={xi + a / 2} y={y + alto * 0.37 + t * 0.35} c={claro(g.tonos[j]) ? C.tinta : "FFFFFF"}>{uno(p)}</Rotulo>}</g>; })}</g>; })}
-      {nombres.map((n, j) => { const x = lx; lx += n.length * t * 0.56 + t * 2; return <g key={n}><rect x={x} y={h - t * 1.1} width={t * 0.7} height={t * 0.7} fill={`#${g.tonos[j]}`} /><Rotulo x={x + t} y={h - t * 0.45} textAnchor="start" c={C.tinta2}>{n}</Rotulo></g>; })}</>);
+    return lienzo(<>{filas.map(([n, ...v], i) => { let x = x0; const y = i * alto + alto * 0.13; return <g key={n}><Rotulo x={x0 - 8} y={y + alto * 0.37 + t * 0.35} textAnchor="end">{n}</Rotulo>{v.map((p, j) => { const a = (p / 100) * ancho, xi = x; x += a; return <g key={j}><rect x={xi} y={y} width={Math.max(0, a - 2)} height={alto * 0.74} fill={tinte(g.tonos[j])} />{p >= 6 && <Rotulo x={xi + a / 2} y={y + alto * 0.37 + t * 0.35} c={claro(g.tonos[j]) ? C.tinta : "FFFFFF"}>{uno(p)}</Rotulo>}</g>; })}</g>; })}
+      {nombres.map((n, j) => { const x = lx; lx += n.length * t * 0.56 + t * 2; return <g key={n}><rect x={x} y={h - t * 1.1} width={t * 0.7} height={t * 0.7} fill={tinte(g.tonos[j])} /><Rotulo x={x + t} y={h - t * 0.45} textAnchor="start" c={C.tinta2}>{n}</Rotulo></g>; })}</>);
   }
   const series = g.meta === null ? nombres : nombres.slice(0, -1), n = series.length, x0 = t * 2.4, piso = h - t * 2, y = (v) => piso - (v / 100) * (piso - t * 1.8), paso = (w - x0) / filas.length, centro = (i) => x0 + paso * (i + 0.5);
   const color = (j) => (j === n - 1 ? C.marca : C.base), hay = (v) => typeof v === "number";
   return lienzo(<>
-    {[0, 50, 100].map((v) => <g key={v}><path d={`M${x0} ${y(v)}H${w}`} stroke={`#${C.linea}`} /><Rotulo x={x0 - 8} y={y(v) + t * 0.33} textAnchor="end" c={C.tinta3}>{v}</Rotulo></g>)}
+    {[0, 50, 100].map((v) => <g key={v}><path d={`M${x0} ${y(v)}H${w}`} stroke={tinte(C.linea)} /><Rotulo x={x0 - 8} y={y(v) + t * 0.33} textAnchor="end" c={C.tinta3}>{v}</Rotulo></g>)}
     {filas.map((f, i) => {
       const v = f.slice(1, n + 1), nombre = <Rotulo key="n" x={centro(i)} y={h - t * 0.4}>{f[0]}</Rotulo>;
       if (g.clase === "columnas") {
         const a = paso / (n * 1.08 + (filas.length < 4 ? 1.5 : 0.6)), izq = centro(i) - (a * (n * 1.08 - 0.08)) / 2;
-        return <g key={i}>{nombre}{v.map((p, j) => { const x = izq + j * a * 1.08, dentro = g.meta !== null && p >= 10 && p <= g.meta && p > g.meta - 9; return hay(p) && <g key={j}><rect x={x} y={y(p)} width={a} height={piso - y(p)} fill={`#${color(j)}`} /><Rotulo x={x + a / 2} y={dentro ? y(p) + t * 1.2 : y(p) - t * 0.35} b={j === n - 1} c={dentro && j === n - 1 ? "FFFFFF" : C.tinta}>{uno(p)}</Rotulo></g>; })}</g>;
+        return <g key={i}>{nombre}{v.map((p, j) => { const x = izq + j * a * 1.08, dentro = g.meta !== null && p >= 10 && p <= g.meta && p > g.meta - 9; return hay(p) && <g key={j}><rect x={x} y={y(p)} width={a} height={piso - y(p)} fill={tinte(color(j))} /><Rotulo x={x + a / 2} y={dentro ? y(p) + t * 1.2 : y(p) - t * 0.35} b={j === n - 1} c={dentro && j === n - 1 ? "FFFFFF" : C.tinta}>{uno(p)}</Rotulo></g>; })}</g>;
       }
       const sigue = g.clase === "evolucion" && g.unir && filas[i + 1];
       const dos = n > 1 && hay(v[0]) && hay(v[1]);
-      return <g key={i}>{nombre}{sigue && <path d={`M${centro(i)} ${y(v[0])}L${centro(i + 1)} ${y(sigue[1])}`} stroke={`#${C.marca}`} strokeWidth="3" />}{dos && g.unir && <path d={`M${centro(i)} ${y(v[0])}V${y(v[1])}`} stroke="#B4B6DF" strokeWidth="3" />}
-        {v.map((p, j) => { const o = v[1 - j], abajo = dos && (p === o ? !j : p < o), lado = abajo && p < 12; return hay(p) && <g key={j}><circle cx={centro(i)} cy={y(p)} r={j === n - 1 ? 6 : 5.3} fill={`#${color(j)}`} stroke="#fff" /><Rotulo x={lado ? centro(i) + 9 : centro(i)} y={lado ? y(p) + t * 0.35 : abajo ? y(p) + t * 1.45 : y(p) - t * 0.8} textAnchor={lado ? "start" : "middle"} b={j === n - 1} c={j === n - 1 ? C.tinta : C.tinta2} stroke="#fff" strokeWidth="4" paintOrder="stroke">{uno(p)}</Rotulo></g>; })}</g>;
+      return <g key={i}>{nombre}{sigue && <path d={`M${centro(i)} ${y(v[0])}L${centro(i + 1)} ${y(sigue[1])}`} stroke={tinte(C.marca)} strokeWidth="3" />}{dos && g.unir && <path d={`M${centro(i)} ${y(v[0])}V${y(v[1])}`} stroke={tinte("B4B6DF")} strokeWidth="3" />}
+        {v.map((p, j) => { const o = v[1 - j], abajo = dos && (p === o ? !j : p < o), lado = abajo && p < 12; return hay(p) && <g key={j}><circle cx={centro(i)} cy={y(p)} r={j === n - 1 ? 6 : 5.3} fill={tinte(color(j))} stroke="#fff" /><Rotulo x={lado ? centro(i) + 9 : centro(i)} y={lado ? y(p) + t * 0.35 : abajo ? y(p) + t * 1.45 : y(p) - t * 0.8} textAnchor={lado ? "start" : "middle"} b={j === n - 1} c={j === n - 1 ? C.tinta : C.tinta2} stroke="#fff" strokeWidth="4" paintOrder="stroke">{uno(p)}</Rotulo></g>; })}</g>;
     })}
-    {g.meta !== null && <path d={`M${x0} ${y(g.meta)}H${w}`} stroke={`#${C.tinta2}`} strokeWidth="1.6" strokeDasharray="7 5" />}
+    {g.meta !== null && <path d={`M${x0} ${y(g.meta)}H${w}`} stroke={tinte(C.tinta2)} strokeWidth="1.6" strokeDasharray="7 5" />}
   </>);
 }
 
@@ -42,12 +45,12 @@ function Grafico({ g, w, h, k = 4 / 3 }) {
 export function PaginaDelIndicador({ m, hoy, breve }) {
   const filas = repartirCruces(m.cruces).slice(0, breve ? 1 : undefined), aparte = breve && crucesAparte(m), { cifras, pie } = resumenDe(m), nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre];
   return (
-      <div className="previa__marco"><div className="hoja-word" role="img" aria-label={`${m.indicador}. ${m.oraciones.join(" ")}`}><div aria-hidden="true">
-        {breve ? <><p className="hoja-word__tipo">{m.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p><h2>{m.estudio}</h2><p className="hoja-word__texto">{m.oraciones.join(" ")}</p><h4>{m.indicador}</h4></> : <h3>{m.indicador}</h3>}
+      <div className="previa__marco" style={tonos(m.aspecto)}><div className="hoja-word" role="img" aria-label={`${m.indicador}. ${m.oraciones.join(" ")}`}><div aria-hidden="true">
+        {breve ? <>{m.aspecto.logo && <img className="hoja-word__logo" src={urlDeLogo(m.aspecto)} alt="" />}<p className="hoja-word__tipo">{m.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{m.ejemplo && ". Datos inventados"}</p><h2>{m.estudio}</h2><p className="hoja-word__texto">{m.oraciones.join(" ")}</p><h4>{m.indicador}</h4></> : <h3>{m.indicador}</h3>}
         <div className="hoja-word__cifras">{cifras.map(([n, v, nota]) => <p key={n}><span>{n}</span><b>{v}</b><span>{nota}</span></p>)}</div>
         {!breve && m.mediciones.length > 2 && <><h4>Evolución</h4><Grafico g={graficoEvolucion(m.mediciones, m.meta, m.cambio !== null)} w={642} h={151} /></>}
         <h4>{m.pregunta}</h4><Grafico g={graficoRespuestas(m.distribucion)} w={642} h={57 + m.distribucion.length * 32} />
-        {m.cruces.length > 0 && <p className="hoja-word__leyenda">{nombres.map((n, i) => <span key={n}><i style={{ background: `#${i === nombres.length - 1 ? C.marca : C.base}` }} />{n}</span>)}{m.meta !== null && <span><i className="discontinua" />Meta {m.meta} %</span>}</p>}
+        {m.cruces.length > 0 && <p className="hoja-word__leyenda">{nombres.map((n, i) => <span key={n}><i style={{ background: tinte(i === nombres.length - 1 ? C.marca : C.base) }} />{n}</span>)}{m.meta !== null && <span><i className="discontinua" />Meta {m.meta} %</span>}</p>}
         {filas.map((fila) => <div key={fila[0].nombre} className="hoja-word__cruces">{fila.map((c) => <div key={c.nombre}><h4>{c.nombre}</h4><Grafico g={graficoPuntos(c, nombres, m.meta, m.cambio !== null)} w={fila.length > 1 ? 306 : 642} h={151} /><small>{porBase(m, c)}</small></div>)}</div>)}
         {aparte && <small>{aparte}</small>}
         <div className="hoja-word__pie">{pie.map(([n, v]) => <p key={n}><b>{n}</b>{v}</p>)}</div>
@@ -56,17 +59,18 @@ export function PaginaDelIndicador({ m, hoy, breve }) {
 }
 
 const px = (v) => `calc(var(--u) * ${v})`, lugar = (f) => ({ left: px(f.x), top: px(f.y), width: px(f.w), height: px(f.h) });
-function Pieza({ f }) {
-  if (f.clase === "caja") return <div style={{ ...lugar(f), background: `#${f.color}` }} />;
+function Pieza({ f, logo }) {
+  if (f.clase === "logo") return <div style={lugar(f)}><img src={logo} alt="" /></div>;
+  if (f.clase === "caja") return <div style={{ ...lugar(f), background: tinte(f.color) }} />;
   if (f.clase === "trazo") return <div style={{ ...lugar(f), borderTop: `${px(2)} ${f.disc ? "dashed" : "solid"} #${f.color}` }} />;
-  if (f.clase === "tabla") return <div style={lugar(f)}>{f.filas.map((q, i) => <div key={i} className="lamina__fila" style={{ height: px(f.alto) }}>{q.map((t, j) => <div key={j} style={{ width: px(f.anchos[j]) }}>{String(t).split("\n").map((l, k) => <p key={k} style={{ fontSize: px(i ? (k ? 15 : 20) : 16), color: `#${i && !k ? C.tinta : C.tinta3}`, fontWeight: i && !k && j < q.length - 1 ? 700 : 400 }}>{l}</p>)}</div>)}</div>)}</div>;
+  if (f.clase === "tabla") return <div style={lugar(f)}>{f.filas.map((q, i) => <div key={i} className="lamina__fila" style={{ height: px(f.alto) }}>{q.map((t, j) => <div key={j} style={{ width: px(f.anchos[j]) }}>{String(t).split("\n").map((l, k) => <p key={k} style={{ fontSize: px(i ? (k ? 15 : 20) : 16), color: tinte(i && !k ? C.tinta : C.tinta3), fontWeight: i && !k && j < q.length - 1 ? 700 : 400 }}>{l}</p>)}</div>)}</div>)}</div>;
   if (f.clase === "grafico") return <div style={lugar(f)}><Grafico g={f.g} w={f.w} h={f.h} /></div>;
-  return <div style={{ ...lugar(f), display: "flex", flexDirection: "column", justifyContent: { t: "start", ctr: "center", b: "end" }[f.ancla], textAlign: f.lado === "r" ? "right" : "left" }}>{f.parrafos.map((q, i) => <p key={i} style={{ marginBottom: px(f.tras), ...(f.vinetas && { display: "list-item", listStyle: "disc", marginLeft: px(24), fontSize: px(q[0][1]), color: `#${q[0][2]}` }) }}>{q.map(([t, s, c, b], k) => <span key={k} style={{ fontSize: px(s), color: `#${c}`, fontWeight: b ? 700 : 400 }}>{t}</span>)}</p>)}</div>;
+  return <div style={{ ...lugar(f), display: "flex", flexDirection: "column", justifyContent: { t: "start", ctr: "center", b: "end" }[f.ancla], textAlign: f.lado === "r" ? "right" : "left" }}>{f.parrafos.map((q, i) => <p key={i} style={{ marginBottom: px(f.tras), ...(f.vinetas && { display: "list-item", listStyle: "disc", marginLeft: px(24), fontSize: px(q[0][1]), color: tinte(q[0][2]) }) }}>{q.map(([t, s, c, b], k) => <span key={k} style={{ fontSize: px(s), color: tinte(c), fontWeight: b ? 700 : 400 }}>{t}</span>)}</p>)}</div>;
 }
 /** Todas las láminas de la presentación, a escala. */
 export function Laminas({ m, hoy }) {
   const laminas = useMemo(() => laminasDe(m, hoy), [m, hoy]);
-  return <ol className="laminas">{laminas.map((piezas, i) => <li key={i}><div className="previa__marco"><div className="lamina" role="img" aria-label={`Lámina ${i + 1}: ${piezas.filter((f) => f.clase === "texto").slice(0, 2).map((f) => f.parrafos[0].map((t) => t[0]).join("")).join(". ")}`}><div aria-hidden="true">{piezas.map((f, k) => <Pieza key={k} f={f} />)}</div></div></div></li>)}</ol>;
+  return <ol className="laminas" style={tonos(m.aspecto)}>{laminas.map((piezas, i) => <li key={i}><div className="previa__marco"><div className="lamina" role="img" aria-label={`Lámina ${i + 1}: ${piezas.filter((f) => f.clase === "texto").slice(0, 2).map((f) => f.parrafos[0].map((t) => t[0]).join("")).join(". ")}`}><div aria-hidden="true">{piezas.map((f, k) => <Pieza key={k} f={f} logo={urlDeLogo(m.aspecto)} />)}</div></div></div></li>)}</ol>;
 }
 
 const OCULTAS = new Set(["Indicador", "Unidad", "Cruce", "Comparación", "Motivo de la diferencia"]);

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
 import { JSDOM } from "jsdom";
 globalThis.DOMParser ??= new JSDOM("").window.DOMParser;
+import { colorLegible, contraste, temaDe } from "../src/datos/aspecto.js";
 import { crucesAparte, escribirInforme, escribirResumen, repartirCruces, textoGrupos } from "../src/datos/docx.js";
 import { escribirPresentacion, laminasDe, repartir } from "../src/datos/pptx.js";
 import { hojasDeSeguimiento } from "../src/datos/seguimiento-xlsx.js";
@@ -133,4 +134,28 @@ test("informe: comparación entre grupos y decisiones con efecto", () => {
   e.valores["respuesta|base|=quiza"] = { valor: "si", autor: "Ana", fecha: HOY, motivo: "Prueba" }; const d = de(e).decisiones;
   assert.deepEqual([d.total, d.conEfecto.length, d.conEfecto[0].cifra, d.conEfecto[0].minimo, d.conEfecto[0].maximo], [1, 1, 60, 40, 40]);
   const w = bienArmado(escribirInforme(de(e), HOY))["word/document.xml"]; assert.match(w, /Decisiones con efecto en la cifra/); assert.match(w, /La única decisión sobre la respuesta mueve la cifra/);
+});
+test("informe: color y logo de la organización", () => {
+  for (const c of ["#ffe600", "#0f9e8e", "#000000", "#ffffff", "#001040", "#d11f1f"]) {
+    const t = temaDe({ color: c }); assert.ok(contraste(colorLegible(c), "FFFFFF") >= 5.5, c); assert.ok(contraste(t["5B61E7"], "FFFFFF") >= 4.5, c); assert.ok(contraste(t.ADB9FE, "161926") >= 4.5, c); assert.ok(contraste(t["7B84F0"], "161926") >= 4.5, c); assert.ok(contraste(t["4347B0"], t.DFE3FB) >= 4.5, c); // cada texto con su fondo
+  }
+  assert.deepEqual(temaDe({ color: "rojo" }), {}); assert.equal(colorLegible("#353991"), "353991"); // uno ya oscuro no cambia
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", e = chico(); e.informe = { aspecto: { color: "#0f9e8e", logo: { datos: png, ancho: 200, alto: 100 } }, textos: { resumen: "Tono 4347B0" } };
+  for (const f of [escribirInforme, escribirResumen, escribirPresentacion]) { const z = f(de(e), HOY), p = bienArmado(z), todo = Object.entries(p).map(([, v]) => v).join(""); assert.ok(!/="4347B0"/.test(todo)); assert.match(todo, new RegExp(`="${colorLegible("#0f9e8e")}"`)); assert.ok(Object.keys(unzipSync(z)).some((k) => k.endsWith("media/logo.png"))); }
+  assert.match(partes(escribirInforme(de(e), HOY))["word/document.xml"], /Tono 4347B0/); // los textos no se tocan
+  e.informe = registrarInforme(e, "word", HOY); assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.informe = { ...e.informe, aspecto: { color: "#112233" } }; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["el color o el logo"]);
+});
+
+test("informe: aporte de cada fuente y fuentes por recibir", () => {
+  const e = chico(); // línea base: 5 registros, 4 con dato y 1 por revisar. Cierre: 6 registros, uno repetido
+  e.fuentes[1].filas.push({ codigo: "005", respuesta: "no" });
+  e.pedidos = [{ id: "a", nombre: "Lista base", responsable: "Rosa Inga", medicion: "base", limite: "", fuente: "base" }, { id: "b", nombre: "Lista de otra zona", responsable: "Elsa Yupanqui", medicion: "cierre", limite: "2026-12-01", fuente: null }, { id: "c", nombre: "Avance", responsable: "Tomás Aliaga", medicion: "seguimiento", limite: "2027-02-01", fuente: null }];
+  const m = informe(e, ordenar(e), HOY);
+  assert.deepEqual(m.fuentes.map((f) => [f.responsable, f.registros, f.conDato, f.porRevisar, f.repetidos]), [["Rosa Inga", 5, 4, 1, 0], ["", 6, 5, 0, 1]]);
+  assert.deepEqual(m.porRecibir.map((q) => [q.nombre, q.vencida, q.afecta]), [["Lista de otra zona", true, true], ["Avance", false, false]]);
+  assert.equal(m.limitaciones.filter((x) => /falta recibir/.test(x)).length, 1); // solo la que cambia una cifra del informe
+  const doc = partes(escribirInforme(m, HOY))["word/document.xml"];
+  for (const t of ["Fuentes por recibir", "Vencida", "Elsa Yupanqui", "Rosa Inga. Carga: 4 may 2026"]) assert.ok(doc.includes(t), t);
+  e.informe = { word: registrarInforme(e, "word", HOY).word };
+  assert.deepEqual(cambiosDesdeInforme(e, "word"), []); e.pedidos[1].responsable = "Ana Soto"; assert.deepEqual(cambiosDesdeInforme(e, "word"), ["las fuentes previstas"]);
 });

@@ -2,10 +2,12 @@
 //
 // avance hacia la meta = (última - primera) / (meta - primera). Con mediciones no comparables no hay cambio ni avance.
 import { redondear } from "../util.js";
+import { estadoRegistro } from "./ordenar.js";
 import { MEDICIONES, cambiosDesdeFijada, conIndicador, cuenta, enFormulario, enLista, identificacion, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, usoDe } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { valorDe } from "./evaluar.js";
 import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectos, equivalencia, medicionesConDatos } from "./indicador.js";
+import { estadoPedidos } from "./pedidos.js";
 import { buscador, retirador } from "./personales.js";
 
 /** Partes que escribe el equipo. */
@@ -35,8 +37,11 @@ export function distribucion(e, orden, m) {
 /** Avance hacia la meta, en porcentaje. null si falta un dato o la meta ya estaba cumplida en la primera medición. */
 export const avanceMeta = (primera, ultima, meta) => (primera === null || ultima === null || meta === null || meta === undefined || meta <= primera ? null : ((ultima - primera) / (meta - primera)) * 100);
 
-/** @returns el informe, o null si ninguna medición tiene un registro con dato */
-export function informe(x, orden) {
+/** Registros que aporta cada fuente: suman a la cifra, quedan por revisar o están repetidos. Las tres partes dan el total. */
+export const aporteDe = (orden, f) => { const l = orden.registros.filter((r) => r.fuente.id === f.id), c = (x) => l.filter((r) => estadoRegistro(r) === x).length; return { registros: l.length, conDato: c("estandar"), porRevisar: c("revisar"), repetidos: c("apartado") }; };
+
+/** @param hoy fecha AAAA-MM-DD, para saber qué fuente prevista ya venció @returns el informe, o null si ninguna medición tiene un registro con dato */
+export function informe(x, orden, hoy = "") {
   const e = x.indicador ? x : conIndicador(x);
   const ms = medicionesConDatos(e).map((m) => ({ id: m.id, nombre: m.nombre, ...calcular(e, orden, m.id) })).filter((m) => m.conDato);
   if (!ms.length) return null;
@@ -67,10 +72,12 @@ export function informe(x, orden) {
   const c2 = comparable ? comparar(e, orden, a.id, b.id) : null, grupos = c2 && c2.grupos.length > 1 && c2.grupos.some((g) => g.cambio) ? { filas: c2.grupos, entre: c2.entre } : null;
   // Decisiones de Revisión que cambiarían la cifra si hubieran sido otras, primero las que más la mueven
   const decisiones = ms.flatMap((m) => efectos(e, orden, m.id).map((x) => ({ medicion: m.nombre, nombre: x.tipo === "repetido" ? "Registro repetido" : quitar(x.nombre), fuente: quitar(x.fuente), elegido: quitar(x.elegido), registros: x.registros, cifra: m.cifra, minimo: x.minimo, maximo: x.maximo, mueve: x.mueve }))).sort((x, y) => y.mueve - x.mueve);
+  const pedidos = estadoPedidos(e, orden, hoy), porRecibir = pedidos.filter((q) => q.estado !== "recibida").map((q) => ({ nombre: quitar(q.nombre), responsable: q.responsable, medicion: nombreMedicion(q.medicion), limite: q.limite, vencida: q.estado === "vencida", afecta: ms.some((m) => m.id === q.medicion) }));
   const limitaciones = [...deterioro, ...(lado ? [`${b.nombre}: con los datos por revisar, la cifra podría quedar ${lado} la meta${lado === "en" ? " o por encima" : ""}.`] : []), ...(comparacion?.razones ?? []).map((r) => quitar(`${r.texto}.`)),
     ...(!f ? ["La definición del indicador no se fijó antes de cargar los datos."] : f.conDatos ? ["La definición del indicador se fijó con datos ya cargados."] : []),
     ...(cambios.length ? [`Después de fijar la definición cambió: ${enLista(cambios)}.${ms.map((m) => { const c = contraFijada(e, m.id); return c && c.cifra !== null ? ` ${m.nombre}, con la definición fijada: ${pc(c.cifra)}.` : ""; }).join("")}`] : []),
     ...(e.padron.length ? ms.map((m) => [m, avance(e, orden, m.id)]).filter(([, v]) => v.faltan.length).map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno} previsto`, `${varios} del padrón`)}.`) : []),
+    ...porRecibir.filter((q) => q.afecta).map((q) => `${q.medicion}: falta recibir la fuente "${q.nombre}". Sus registros no están en la cifra.`),
     ...cruces.flatMap((c) => (dos ? [a, b] : [a]).map((m, i) => [m, c.sinCategoria[i]]).filter(([, n]) => n).map(([m, n]) => `${m.nombre}: ${n1(n, uno, varios)} sin dato de ${c.nombre.toLowerCase()}. ${n === 1 ? "Suma" : "Suman"} al total y no ${n === 1 ? "aparece" : "aparecen"} en ese cruce.`)),
     ...(cruces.some((c) => c.filas.some((x) => x.valores.some((v) => v.conDato && v.conDato < POCOS))) ? [`Hay categorías con menos de ${POCOS} ${varios} con dato. En ellas, un solo caso cambia mucho la cifra.`] : []),
     "Los rangos cubren los datos por revisar, no el error de muestreo. El informe no estima el efecto causal."];
@@ -79,10 +86,10 @@ export function informe(x, orden) {
     estudio: e.nombre, autor: e.revisor || "", tipo: dos ? `Informe de ${a.nombre.toLowerCase()} y ${b.nombre.toLowerCase()}` : `Informe de ${a.nombre.toLowerCase()}`, ejemplo: Boolean(e.ejemplo),
     indicador: nombre, uno, varios, pregunta: p.pregunta, cuenta: `${cuenta(e)}.`, meta, mediciones: ms, primera: a, ultima: b, dos, cambio, avance: logro, estadoMeta, comparacion,
     grupos, decisiones: { conEfecto: decisiones.filter((d) => d.mueve >= 0.05), total: decisiones.length },
-    distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e, orden, m.id) })), cruces, oraciones, limitaciones, textos: textosDe(e),
+    distribucion: ms.map((m) => ({ nombre: m.nombre, partes: distribucion(e, orden, m.id) })), cruces, oraciones, limitaciones, textos: textosDe(e), aspecto: e.informe?.aspecto ?? {},
     definicion: [["Indicador", nombre], ["Cuenta", `${cuenta(e)}.`], ["Pregunta", p.pregunta], ["Meta", meta === null ? "Sin meta" : `${meta}\u00a0%`], ["Definición", f ? `Fijada ${f.conDatos ? "con datos ya cargados" : "antes de cargar datos"}` : "No se fijó"]],
     fijadaEl: f?.fecha ?? "",
-    fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), registros: x.filas.length, cargada: x.cargada })),
+    fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), responsable: pedidos.find((q) => q.fuente === x.id)?.responsable ?? "", ...aporteDe(orden, x), cargada: x.cargada })), porRecibir,
     variables: enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.pregunta, valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
   };
 }
@@ -94,11 +101,13 @@ export function personalesEnTextos(e, orden) {
 }
 
 /** Constancia de un archivo generado: con qué estudio y con qué textos se hizo. */
-export const registrarInforme = (e, archivo, fecha) => ({ ...e.informe, [archivo]: { ...registrarEntrega(e, fecha), textos: textosUsados(e, archivo) } });
+export const registrarInforme = (e, archivo, fecha) => ({ ...e.informe, [archivo]: { ...registrarEntrega(e, fecha), textos: textosUsados(e, archivo), aspecto: huella(e), previstas: previstas(e) } });
 const textosUsados = (e, archivo) => { const t = textosDe(e); return USA[archivo].map((k) => t[k]); };
+const huella = (e) => { const a = e.informe?.aspecto; return [a?.color ?? "", a?.logo?.datos.length ?? 0, a?.logo?.datos.slice(-40) ?? ""].join("|"); };
+const previstas = (e) => JSON.stringify((e.pedidos ?? []).map((p) => [p.nombre, p.responsable, p.medicion, p.limite, p.fuente]));
 /** Qué cambió desde que se generó. Lista vacía si nada. */
 export function cambiosDesdeInforme(e, archivo) {
   const x = e.informe?.[archivo];
   if (!x) return [];
-  return [...cambiosDesdeEntrega({ ...e, entrega: x }), ...(JSON.stringify(x.textos) === JSON.stringify(textosUsados(e, archivo)) ? [] : ["los textos del equipo"])];
+  return [...cambiosDesdeEntrega({ ...e, entrega: x }), ...(JSON.stringify(x.textos) === JSON.stringify(textosUsados(e, archivo)) ? [] : ["los textos del equipo"]), ...((x.aspecto ?? "|0|") === huella(e) ? [] : ["el color o el logo"]), ...(archivo !== "word" || (x.previstas ?? "[]") === previstas(e) ? [] : ["las fuentes previstas"])];
 }

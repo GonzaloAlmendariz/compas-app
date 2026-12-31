@@ -2,7 +2,7 @@
 //
 // Un valor tiene tres estados: hay dato, falta, o la pregunta no correspondía. Una condición sobre una pregunta que
 // no correspondía no se cumple. Una condición sobre un dato que falta queda sin resolver, no en falso.
-import { faltaEn, necesarias, variableDe } from "./estandar.js";
+import { cifraEnTexto, faltaEn, necesarias, variableDe } from "./estandar.js";
 
 const FALTA = { estado: "falta" }, NO = { estado: "no" };
 const operar = (op, a, b) => (op === "div" ? a / b : op === "por" ? a * b : op === "mas" ? a + b : a - b);
@@ -60,5 +60,13 @@ export function papel(e, r, i) {
   if (i.tipo === "porcentaje") { const s = suma(e, r, i); return b === null || s === null ? "revisar" : s ? "suma" : "no"; }
   const x = [i.num, ...(i.tipo === "razon" ? [i.den] : [])].map((id) => valorDe(e, r, id).estado);
   return x.includes("no") ? "fuera" : b === null || x.includes("falta") ? "revisar" : "valor";
+}
+/** Lo mismo en palabras: { clase: "si" | "no" | "falta" | "pendiente", texto }. */
+export function papelEnTexto(e, r, i) {
+  if (faltaEn(e, i)) return { clase: "pendiente", texto: "Indicador incompleto" };
+  const p = papel(e, r, i);
+  if (p !== "valor") return { suma: { clase: "si", texto: "Suma" }, no: { clase: "no", texto: "Está en la base y no suma" }, fuera: { clase: "no", texto: "Fuera de la base" }, revisar: { clase: "falta", texto: "Falta un dato" } }[p];
+  const [a, b] = [i.num, i.den].map((id) => id && cifraEnTexto(i, valorDe(e, r, id).x));
+  return { clase: "si", texto: i.tipo === "razon" ? `Suma ${a} y ${b}` : `Aporta ${a}` };
 }
 export const completos = (e) => e.indicadores.filter((i) => !faltaEn(e, i));

@@ -59,6 +59,7 @@
 .papeles { position: sticky; top: var(--e-4); display: grid; gap: var(--e-2); justify-items: start; } .papeles ul { width: 100%; } .papeles li { display: grid; gap: 6px; justify-items: start; padding: 10px 0; border-bottom: 1px solid var(--linea); font-size: var(--t-apoyo); }
 .papel { padding: 3px 10px; border-radius: var(--r-capsula); background: var(--superficie-2); color: var(--tinta-2); font-weight: 600; } .papel--si { background: var(--marca); color: var(--sobre-marca); } .papel--pendiente { background: var(--bajo-fondo); color: var(--bajo); } .papel--falta { background: none; box-shadow: inset 0 0 0 1px var(--linea-control); }
 .hoja-xls { max-height: 480px; } .hoja-xls h3 { position: sticky; left: 0; }
+.papeles--registro { position: static; } .papeles--registro li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 
 /* Fuentes y resultados con varios indicadores */
 .equivalencia { display: grid; gap: var(--e-3); } .equivalencia h4 { margin: 0; font-size: var(--t-apoyo); font-weight: 600; } .equivalencia__fila { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: var(--e-1) var(--e-5); align-items: start; }

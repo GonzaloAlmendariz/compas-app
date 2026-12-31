@@ -5,7 +5,8 @@
 // 2. Lo demás espera la decisión de una persona. La app propone y dice por qué.
 // 3. Una decisión vale para el mismo valor en la misma fuente. En otra fuente se propone, no se aplica sola.
 // 4. El valor que llegó no se modifica. La decisión va aparte, con autor, fecha y motivo, y se puede retirar.
-// 5. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
+// 5. Una persona puede corregir una celda aunque su valor esté en el estándar. La corrección vale solo para ese registro.
+// 6. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
 import { clave, limpio } from "../util.js";
 import { identificacion, preguntasDe, rotuloDe, tramosDe, variableDe } from "./estandar.js";
 import { aporta, completos, papel, valorDe } from "./evaluar.js";
@@ -57,6 +58,16 @@ export function leer(v, crudo) {
 /** Una opción se decide por valor. Un código, un número o un espacio en blanco, fila por fila. */
 export const claveLectura = (v, fuente, fila, crudo) => (v.clase === "opciones" && limpio(crudo) ? `${v.id}|${fuente}|=${clave(crudo)}` : `${v.id}|${fuente}|#${fila}`);
 
+/** Corrección de una sola celda, también si el valor que llegó está en el estándar. Vale sobre la equivalencia de ese valor. */
+export const claveCorreccion = (v, fuente, fila) => `${v.id}|${fuente}|!${fila}`;
+function corregir(e, v, r, lecturas) {
+  const k = claveCorreccion(v, r.fuente.id, r.fila), d = Object.hasOwn(e.valores, k) ? e.valores[k] : null;
+  if (!d || (d.valor !== null && !valido(v, d.valor))) return false;
+  r.claves[v.id] = k; r.valores[v.id] = d.valor;
+  lecturas.set(k, { clave: k, variable: v, fuente: r.fuente, crudo: limpio(r.crudo[v.id]), falta: "corregido", propuesta: null, decision: d, registros: [r] });
+  return true;
+}
+
 /** Comprueba lo que escribió una persona. Devuelve { valor } o { error }. */
 export function valorDecidido(v, texto) {
   if (v.clase === "opciones") return v.opciones.some((o) => o.valor === texto) ? { valor: texto } : { error: "Falta elegir una opción" };
@@ -75,6 +86,7 @@ export function ordenar(e) {
   for (const f of e.fuentes) f.filas.forEach((crudo, fila) => {
     const r = { id: `${f.id}:${fila}`, fuente: f, fila, medicion: f.medicion, crudo, valores: {}, claves: {}, repetido: false, conflicto: false, apartado: false };
     for (const v of preguntas) {
+      if (corregir(e, v, r, lecturas)) continue;
       const c = crudo[v.id], m = `${v.id}|${typeof c}|${c}`;
       let l = memoria.get(m);
       if (!l) memoria.set(m, (l = leer(v, c)));
@@ -100,7 +112,7 @@ export function ordenar(e) {
   proponerDesdeOtras(lecturas);
   return { registros, grupos, lecturas };
 }
-function quitar(lecturas, r, id) { const x = lecturas.get(r.claves[id]); if (!x) return; x.registros = x.registros.filter((y) => y !== r); if (!x.registros.length) lecturas.delete(x.clave); }
+function quitar(lecturas, r, id) { const x = lecturas.get(r.claves[id]); if (!x || x.falta === "corregido") return; x.registros = x.registros.filter((y) => y !== r); if (!x.registros.length) lecturas.delete(x.clave); }
 const valido = (v, valor) => (valor === null ? false : v.clase === "opciones" ? v.opciones.some((o) => o.valor === valor) : v.clase === "entero" ? Number.isInteger(valor) && valor >= v.minimo && valor <= v.maximo : Boolean(leerCodigo(v, valor)));
 
 /** Marca cuál registro se usa entre los que comparten código. Sin decisión, lo que difiere queda por revisar. */
@@ -133,6 +145,17 @@ export function revision(e, orden) {
   const repetidos = [...orden.grupos].filter(([, g]) => g.length > 1 && (g.some((r) => r.conflicto) || g.some((r) => r.id === e.repetidos[g[0].clave]?.registro)))
     .map(([k, g]) => ({ clave: k, codigo: g[0].codigo, medicion: g[0].medicion, registros: g, decision: g.some((r) => r.id === e.repetidos[k]?.registro) ? e.repetidos[k] : null }));
   return { pendientes: lecturas.filter((l) => !l.decision), resueltas: lecturas.filter((l) => l.decision), repetidos: repetidos.filter((x) => !x.decision), elegidos: repetidos.filter((x) => x.decision) };
+}
+
+/** Junta las filas con el mismo valor en la misma fuente, para decidirlas de una vez: un 99 que se repite o los espacios en blanco. Los códigos no: cada uno es otro caso. */
+export function juntarIguales(lecturas, separadas = new Set()) {
+  const out = new Map();
+  for (const l of lecturas) {
+    const g = `${l.variable.id}|${l.fuente.id}|${clave(l.crudo)}`, sola = l.variable.clase === "codigo" || separadas.has(g), k = sola ? l.clave : g, x = out.get(k);
+    if (x) { x.claves.push(l.clave); x.registros.push(...l.registros); }
+    else out.set(k, { ...l, grupo: g, claves: [l.clave], registros: [...l.registros] });
+  }
+  return [...out.values()];
 }
 
 /** Valor listo para leer: el rótulo de una opción, o el número. */

@@ -2,8 +2,8 @@
 import { ArrowDown, ArrowUp, Download } from "lucide-react";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { motivoMover } from "../../../dominio/medicion/editar.js";
-import { cifraEnTexto, faltaEn, nombreIndicador, nombreVariable, respuesta, usos, variableDe } from "../../../dominio/medicion/estandar.js";
-import { cumple, papel, valorDe } from "../../../dominio/medicion/evaluar.js";
+import { nombreIndicador, nombreVariable, respuesta, usos, variableDe } from "../../../dominio/medicion/estandar.js";
+import { cumple, papelEnTexto } from "../../../dominio/medicion/evaluar.js";
 import { xlsform } from "../../../dominio/medicion/xlsform.js";
 import { idDesde } from "../../../dominio/util.js";
 import { useSesion } from "../../../estado/sesion.js";
@@ -50,9 +50,7 @@ function Telefono({ e, preguntas, r, poner }) {
       : v.clase === "entero" ? <><CampoNumero aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n)} unidad={v.unidad} />{typeof r[v.id] === "number" && (!Number.isInteger(r[v.id]) || r[v.id] < v.minimo || r[v.id] > v.maximo) && <p className="falta">Escribe un número entero de {v.minimo} a {v.maximo}.</p>}</>
         : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}</fieldset>)}</div>;
 }
-const PAPEL = { suma: ["si", "Suma"], no: ["no", "Está en la base y no suma"], fuera: ["no", "Fuera de la base"], revisar: ["falta", "Falta un dato"] };
 /** Lo que haría este registro en cada indicador. */
 function Papeles({ e, r, limpiar }) {
-  const de = (i) => { if (faltaEn(e, i)) return ["pendiente", "Indicador incompleto"]; const p = papel(e, registro(r), i); if (p !== "valor") return PAPEL[p]; const x = [i.num, i.tipo === "razon" && i.den].filter(Boolean).map((id) => cifraEnTexto(i, valorDe(e, registro(r), id).x)); return ["si", i.tipo === "razon" ? `Suma ${x[0]} y ${x[1]}` : `Aporta ${x[0]}`]; };
-  return <div className="papeles"><h3>Efecto de este registro</h3><ul>{e.indicadores.map((i) => { const [c, t] = de(i); return <li key={i.id}><span>{nombreIndicador(i)}</span><b className={`papel papel--${c}`}>{t}</b></li>; })}</ul><Boton tipo="enlace" onClick={limpiar}>Vaciar respuestas</Boton></div>;
+  return <div className="papeles"><h3>Efecto de este registro</h3><ul>{e.indicadores.map((i) => { const p = papelEnTexto(e, registro(r), i); return <li key={i.id}><span>{nombreIndicador(i)}</span><b className={`papel papel--${p.clase}`}>{p.texto}</b></li>; })}</ul><Boton tipo="enlace" onClick={limpiar}>Vaciar respuestas</Boton></div>;
 }
