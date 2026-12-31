@@ -29312,8 +29312,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "botones", children: [
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Boton, { tipo: "principal", icono: Download, onClick: () => bajar(`${nombre}.docx`, escribirAvance(A, hoy), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), children: "Descargar informe" }),
-            !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Boton, { icono: Download, onClick: () => bajar(`${nombre}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${A.estudio}. ${A.tipo}`), "text/html"), children: "Descargar página para imprimir" })
+            enVisor() ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Boton, { icono: Download, onClick: () => bajar(`${nombre}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${A.estudio}. ${A.tipo}`), "text/html"), children: "Descargar página para imprimir" }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" })
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { className: "bloque informes__textos", children: [
@@ -29723,8 +29722,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
           cruces2.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Campo, { rotulo: "Una ficha por", children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("select", { value: id, onChange: (x2) => elegir(x2.target.value), children: cruces2.map((c) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("option", { value: c.id, children: c.nombre }, c.id)) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("div", { className: "botones", children: [
             /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Boton, { tipo: "principal", icono: Download, onClick: () => bajar(`${nombre}.docx`, (suya ? escribirDevolucion : escribirFichas)(F, hoy), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), children: "Descargar fichas" }),
-            !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" }),
-            /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Boton, { icono: Download, onClick: () => bajar(`${nombre}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${F.estudio}. ${F.tipo}`), "text/html"), children: "Descargar página para imprimir" }),
+            enVisor() ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Boton, { icono: Download, onClick: () => bajar(`${nombre}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${F.estudio}. ${F.tipo}`), "text/html"), children: "Descargar página para imprimir" }) : /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" }),
             F.fichas.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(Boton, { icono: FolderDown, onClick: () => bajar(`${nombre}.zip`, comprimir((suya ? devolucionesSueltas : fichasSueltas)(F, hoy)), "application/zip"), children: [
               "Descargar ",
               F.fichas.length,
@@ -29956,8 +29954,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("div", { className: "botones", children: [
             /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { tipo: "principal", icono: Download, onClick: () => bajar(`${nombre}.docx`, escribirManual(P2, hoy), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), children: "Descargar manual" }),
-            !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" }),
-            /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { icono: Download, onClick: () => bajar(`${nombre}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${P2.estudio}. ${P2.tipo}`), "text/html"), children: "Descargar página para imprimir" })
+            enVisor() ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { icono: Download, onClick: () => bajar(`${nombre}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${P2.estudio}. ${P2.tipo}`), "text/html"), children: "Descargar página para imprimir" }) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" })
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("section", { className: "bloque informes__textos", children: [
@@ -30269,8 +30266,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "botones", children: [
             /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Boton, { tipo: "principal", icono: Download, onClick: () => bajar(`${nombre}.docx`, escribirPlan(P2, hoy), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), children: "Descargar plan" }),
-            !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" }),
-            /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Boton, { icono: Download, onClick: () => bajar(`${nombre}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${P2.estudio}. ${P2.tipo}`), "text/html"), children: "Descargar página para imprimir" })
+            enVisor() ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Boton, { icono: Download, onClick: () => bajar(`${nombre}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${P2.estudio}. ${P2.tipo}`), "text/html"), children: "Descargar página para imprimir" }) : /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" })
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("section", { className: "bloque informes__textos", children: [
@@ -30672,8 +30668,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
               a.boton ?? a.nombre.toLowerCase()
             ] }),
             archivo === "word" && /* @__PURE__ */ (0, import_jsx_runtime37.jsxs)(import_jsx_runtime37.Fragment, { children: [
-              !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Boton, { icono: Printer, onClick: imprimir, children: "Imprimir o guardar como PDF" }),
-              /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Boton, { icono: Download, onClick: pagina2, children: "Descargar página para imprimir" }),
+              enVisor() ? /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Boton, { icono: Download, onClick: pagina2, children: "Descargar página para imprimir" }) : /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Boton, { icono: Printer, onClick: imprimir, children: "Imprimir o guardar como PDF" }),
               /* @__PURE__ */ (0, import_jsx_runtime37.jsx)(Boton, { icono: ChartColumn, onClick: graficos, children: "Descargar gráficos en PNG" })
             ] })
           ] }),
@@ -36633,8 +36628,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
             /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)("div", { className: "botones", children: [
               /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(Boton, { tipo: "principal", icono: Download, onClick: () => bajar(`${a.archivo}-${hoy}.${a.ext}`, a.escribir(m, hoy), a.tipo), children: a.boton }),
               cual === "word" && /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)(import_jsx_runtime67.Fragment, { children: [
-                !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" }),
-                /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(Boton, { icono: Download, onClick: () => bajar(`${a.archivo}-${hoy}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html"), children: "Descargar página para imprimir" }),
+                enVisor() ? /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(Boton, { icono: Download, onClick: () => bajar(`${a.archivo}-${hoy}.html`, paginaDe(hoja2.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html"), children: "Descargar página para imprimir" }) : /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(Boton, { icono: Printer, onClick: () => globalThis.print(), children: "Imprimir o guardar como PDF" }),
                 /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(Boton, { icono: ChartColumn, onClick: async () => bajar(`graficos-evaluacion-${hoy}.zip`, comprimir(await imagenesDe2(hoja2.current.querySelector(".impreso"), m.ejemplo ? "Datos inventados." : "")), "application/zip"), children: "Descargar gráficos en PNG" })
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime67.jsxs)(Boton, { icono: FolderDown, onClick: () => bajar(`informes-evaluacion-${hoy}.zip`, comprimir(Object.values(ARCHIVOS2).map((x2) => [`${x2.archivo}-${hoy}.${x2.ext}`, x2.escribir(m, hoy)])), "application/zip"), children: [

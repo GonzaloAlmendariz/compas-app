@@ -157,7 +157,9 @@ test("informe: un dato que alguien confirmó que falta se cuenta aparte", () => 
   const [cab, total] = hojasDeSeguimiento(de({ ...e, fuentes: [e.fuentes[0]] }))[0].filas, en = (n) => total[cab.findIndex((c) => c.v === n)].v; assert.deepEqual([en("Por revisar"), en("Sin dato")], [0, 1]);
 });
 test("informe: página para imprimir, con el mismo contenido y sin partes de la app", async () => {
-  const a = await abrirApp({ hash: "#entregas-informes" }); await a.pulsar("Descargar página para imprimir");
+  const a = await abrirApp({ hash: "#entregas-informes" }), hay = (t) => [...a.d.querySelectorAll("button")].some((x) => x.textContent === t); assert.ok(hay("Imprimir o guardar como PDF") && !hay("Descargar página para imprimir"));
+  a.w.claude = { use() {} }; await a.escribir("Preparado para", "Programa"); assert.ok(!hay("Imprimir o guardar como PDF")); delete a.w.claude; // dentro de un visor no se puede imprimir, y la página se descarga
+  await a.pulsar("Descargar página para imprimir");
   const x = a.descargas.at(-1), t = await new Promise((r) => { const l = new a.w.FileReader(); l.onload = () => r(l.result); l.readAsText(x); }); assert.match(x.nombre, /^informe-.*\.html$/); assert.match(t, /^<!DOCTYPE html>/); assert.ok(!/<script|<button|var\(--(?!i-|t-[0-9A-F]{6}, #)/.test(t));
   for (const s of ["Resumen ejecutivo", "Metodología", "Comparación entre grupos", "Limitaciones", "Anexo. Preguntas y valores", "[Pendiente: "]) assert.ok(t.includes(s), s);
   assert.ok(a.trabajo().informe?.impreso ?? JSON.stringify(a.trabajo()).includes('"impreso"')); assert.deepEqual(a.errores, []);

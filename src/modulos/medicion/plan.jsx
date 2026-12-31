@@ -49,7 +49,7 @@ export function Plan({ estudio: e, orden }) {
         <section className="bloque">
           <div className="bloque__titulo"><h2>Plan de medición</h2><p>Indicadores con su ficha, variables, fuentes previstas y muestra. No necesita registros.</p></div>
           <div className="botones"><Boton tipo="principal" icono={Download} onClick={() => bajar(`${nombre}.docx`, escribirPlan(P, hoy), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}>Descargar plan</Boton>
-            {!enVisor() && <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={() => bajar(`${nombre}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${P.estudio}. ${P.tipo}`), "text/html")}>Descargar página para imprimir</Boton></div>
+            {enVisor() ? <Boton icono={Download} onClick={() => bajar(`${nombre}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${P.estudio}. ${P.tipo}`), "text/html")}>Descargar página para imprimir</Boton> : <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}</div>
         </section>
         <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Matriz de indicadores</h2><p>La cuenta, la línea base, la meta, las fuentes y los responsables salen del estudio. Lo que escribas aquí va también en el plan.</p></div>
           <div className="botones"><Boton icono={Download} onClick={() => bajar(`matriz-${idDesde(e.nombre)}-${hoy}.xlsx`, escribirXlsx(hojasDeMatriz(P, matriz(e, P, orden)), (x) => pintar(x, temaDe(P.aspecto))))}>Descargar matriz en Excel</Boton></div>

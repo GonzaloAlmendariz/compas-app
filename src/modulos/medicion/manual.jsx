@@ -54,7 +54,7 @@ function Vista({ P, deFicha, detalle, sinAyuda, editar: [rotulo, editar], campos
           <div className="bloque__titulo"><h2>Manual de aplicación</h2><p>{detalle}</p></div>
           {sinAyuda && <div className="aviso aviso--medio"><div><p>{sinAyuda} para quien registra.</p><Boton tipo="enlace" onClick={editar}>{rotulo}</Boton></div></div>}
           <div className="botones"><Boton tipo="principal" icono={Download} onClick={() => bajar(`${nombre}.docx`, escribirManual(P, hoy), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}>Descargar manual</Boton>
-            {!enVisor() && <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={() => bajar(`${nombre}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${P.estudio}. ${P.tipo}`), "text/html")}>Descargar página para imprimir</Boton></div>
+            {enVisor() ? <Boton icono={Download} onClick={() => bajar(`${nombre}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${P.estudio}. ${P.tipo}`), "text/html")}>Descargar página para imprimir</Boton> : <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}</div>
         </section>
         <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Textos del equipo</h2></div>
           {campos.map((t) => <Campo key={t.id} rotulo={t.nombre} nota={t.nota}><textarea rows={5} value={textos?.[t.id] ?? ""} onChange={(x) => informe("textos", { [t.id]: x.target.value })} /></Campo>)}</section>
