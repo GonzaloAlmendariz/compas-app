@@ -162,3 +162,4 @@
 .editor > .apagado:first-child { padding-right: 44px; }
 .mas-ajustes { border-block: 1px solid var(--linea); } .mas-ajustes summary { display: flex; align-items: center; min-height: var(--alto-control); font-size: var(--t-cuerpo); font-weight: 400; cursor: pointer; list-style: none; } .mas-ajustes summary::-webkit-details-marker { display: none; } .mas-ajustes summary::after { content: ""; width: 7px; height: 7px; margin: 0 4px 0 auto; border: solid var(--tinta-3); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); } .mas-ajustes[open] summary::after { transform: translateY(2px) rotate(-135deg); }
 .mas-ajustes > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); padding-block: var(--e-1) var(--e-4); }
+.constructor__formulario .sin-uso { margin-top: 0; margin-bottom: var(--e-3); padding: var(--e-3) var(--e-4); }

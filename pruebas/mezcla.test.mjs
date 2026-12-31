@@ -34,3 +34,16 @@ test("\"y\" con \"o\": al azar, el formulario que sale abre lo mismo que el orig
   }
   assert.ok(leidas > 200, `${leidas} de 300`);
 });
+test("lo que se niega: \"no marcó\" en varias opciones, y la negación de un grupo, pasan a un conteo", () => {
+  const conM = (t) => { const [s, c] = libro(t); s.filas.splice(2, 0, ["select_multiple ms", "m", "¿m?"]); c.filas.push(...["p", "q", "r"].map((x) => ["ms", x, x.toUpperCase()])); return [s, c]; };
+  const [x, { estudio }] = traer(conM("not(selected(${m}, 'p'))")), z = estudio.variables.find((v) => v.id === "z"), k = estudio.variables.find((v) => v.op === "cuenta");
+  assert.deepEqual([z.si, k.cuentan.map(({ id: _, ...c }) => c)], [{ v: k.id, op: "<=", n: 0 }, [{ v: "m", vals: ["p"] }]]); assert.match(x.preguntas.find((p) => p.variable.id === "z").avisos.join(), /algo no se cumpla/);
+  let s = 5; const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, de = (l) => l[Math.floor(r() * l.length)]; let leidas = 0;
+  const hoja = () => (r() < 0.5 ? `selected(\${m}, '${de(["p", "q", "r"])}')` : `\${${de(["a", "b"])}} = '${de(["si", "no"])}'`), parte = () => { const y = r(); return y < 0.5 ? `not(${hoja()})` : y < 0.7 ? `not(${hoja()} or ${hoja()})` : y < 0.85 ? `not(${hoja()} and ${hoja()})` : hoja(); };
+  for (let j = 0; j < 150; j++) {
+    const t = Array.from({ length: 1 + Math.floor(r() * 3) }, parte).join(` ${de(["and", "or"])} `), [w, { estudio: e }] = traer(conM(t)); if (/No se pudo leer/.test(w.preguntas.find((p) => p.variable.id === "z").avisos.join())) continue; leidas++;
+    for (let i = 0; i < 12; i++) { const y = { a: de(["si", "no"]), b: de(["si", "no"]), m: ["p", "q", "r"].filter(() => r() < 0.5).join(" ") || "q" }; assert.equal(abre(e, y), Boolean(evaluar(t, (n) => y[n] ?? "")), `${t} ${JSON.stringify(y)}`); }
+  }
+  assert.ok(leidas > 110, `${leidas} de 150`);
+  const [, { estudio: e }] = traer(libro("${n} > 0 and ${n} != 5")); assert.deepEqual([0, 3, 5, 6].map((n) => abre(e, { n })), [false, true, false, true]);
+});

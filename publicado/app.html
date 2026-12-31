@@ -801,6 +801,7 @@ p > .boton--enlace { min-height: 24px; }
 .editor > .apagado:first-child { padding-right: 44px; }
 .mas-ajustes { border-block: 1px solid var(--linea); } .mas-ajustes summary { display: flex; align-items: center; min-height: var(--alto-control); font-size: var(--t-cuerpo); font-weight: 400; cursor: pointer; list-style: none; } .mas-ajustes summary::-webkit-details-marker { display: none; } .mas-ajustes summary::after { content: ""; width: 7px; height: 7px; margin: 0 4px 0 auto; border: solid var(--tinta-3); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); } .mas-ajustes[open] summary::after { transform: translateY(2px) rotate(-135deg); }
 .mas-ajustes > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); padding-block: var(--e-1) var(--e-4); }
+.constructor__formulario .sin-uso { margin-top: 0; margin-bottom: var(--e-3); padding: var(--e-3) var(--e-4); }
 
 /* Informes: la vista previa mide en unidades de su página, así conserva las proporciones a cualquier ancho */
 .informes textarea { min-height: 76px; }
@@ -30682,7 +30683,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
         /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("button", { type: "button", className: "reactivo__texto", "aria-expanded": abierta, onClick: () => abrir2(abierta ? null : c.id), children: [
           /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(I, { size: 16, "aria-hidden": true }),
           /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("span", { children: [
-            c.pregunta || `${n3} sin texto`,
+            enCitas(c.pregunta, (id) => nombreCitado(e3, id)) || `${n3} sin texto`,
             /* @__PURE__ */ (0, import_jsx_runtime35.jsxs)("small", { children: [
               n3,
               ", sin cálculo",
@@ -30987,6 +30988,16 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     return o3.length > 1 && o3.every(Boolean) ? { cond: o3, alguna: true } : null;
   }
   function leerMezcla(t, de2) {
+    const negada = (x2) => {
+      const i2 = IGUAL.exec(pelar(x2)), n3 = i2?.[2] === "!=" && leerCondicion(`\${${i2[1]}} = ${i2[3] ?? i2[4]}`, de2);
+      if (n3) return { cuentan: [n3], n: 0, hasta: true };
+      const m = /^not\s*(\(.*\))$/is.exec(pelar(x2)), d = m && pelar(m[1]);
+      if (!m || d === m[1]) return null;
+      const p2 = ["or", "and"].map((y) => partir(d, y)).find((l2) => l2.length > 1) ?? [d], l = p2.map((y) => leerCondicion(y, de2));
+      return l.every(Boolean) ? { cuentan: l, n: p2.length > 1 && partir(d, "and").length > 1 ? l.length - 1 : 0, hasta: true } : null;
+    };
+    const conAviso = (x2) => ({ ...x2, aviso: x2.grupos.every((g) => g.hasta) ? AVISO_NEGADA : AVISO_MEZCLA }), sola = !leerCondicion(t, de2) && negada(t);
+    if (sola) return conAviso({ alguna: false, cond: [], grupos: [sola] });
     for (const [palabra, otra] of [["and", "or"], ["or", "and"]]) {
       const partes5 = partir(pelar(t), palabra).filter((x2) => palabra === "or" || !hayDato(x2, de2));
       if (partes5.length < 2) continue;
@@ -30994,14 +31005,17 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       if (!juntos2.length) continue;
       const cond = palabra === "and" && sueltas.length ? leerCondiciones(sueltas.map((x2) => `(${x2})`).join(" and "), de2) : sueltas.map((x2) => leerCondicion(x2, de2));
       const grupos = juntos2.map((x2) => {
+        const no2 = negada(x2);
+        if (no2) return no2;
         const l = otra === "and" ? leerCondiciones(x2, de2) : partir(x2, "or").map((y) => leerCondicion(y, de2));
         return l?.length > 1 && l.every(Boolean) && { cuentan: l, n: otra === "and" ? l.length : 1 };
       });
-      if (cond && grupos.every(Boolean)) return { alguna: palabra === "or", cond, grupos };
+      if (cond && grupos.every(Boolean)) return conAviso({ alguna: palabra === "or", cond, grupos });
     }
     return null;
   }
   var AVISO_MEZCLA = 'Su condición mezcla "y" con "o". Una parte pasa a un conteo, que se añade';
+  var AVISO_NEGADA = "Su condición pide que algo no se cumpla. Eso pasa a un conteo, que se añade";
   function separar(t, signo10) {
     const out = [];
     let n3 = 0, comilla = "", desde = 0;
@@ -31077,7 +31091,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const o3 = leerSaltos(t, de2);
     if (o3?.alguna) return { une: "alguna", cond: o3.cond };
     const x2 = contar3 && leerMezcla(t, de2);
-    return x2 ? { une: x2.alguna ? "alguna" : "todas", cond: [...x2.cond, ...x2.grupos.map(contar3)], mezcla: true } : null;
+    return x2 ? { une: x2.alguna ? "alguna" : "todas", cond: [...x2.cond, ...x2.grupos.map(contar3)], mezcla: x2.aviso } : null;
   }
   var nombrados = (t) => [...new Set([...t.matchAll(new RegExp(V, "g"))].map((m) => m[1]))];
   var usadas = (cond) => new Set(cond.flatMap((c) => c.o ?? [c]).map((c) => c.v));
@@ -31149,7 +31163,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     if (!solo) return null;
     const { blancos, guarda, mezcla: mezcla2, ...que } = x2, i2 = { id, nombre, origen: "Equipo técnico", meta: null, tipo: "porcentaje", ...que, cond: conId(que.cond), base: conId([...b?.cond ?? [], ...(solo ?? []).filter((c) => !yaSeAbren(e3, usadas(x2.cond), c))]), num: null, den: null }, filas2 = calculosDe(e3, i2), igual2 = (n3, t) => junto3(filas2.find((f) => f.nombre === n3)?.expresion ?? "") === junto3(t);
     if (blancos === "exacto" && !igual2(id, calculo2) || b?.blancos === "exacto" && !igual2(`${id}_base`, base)) return null;
-    return { indicador: i2, avisos: [.../* @__PURE__ */ new Set([...mezcla2 ? [AVISO_MEZCLA] : [], ...blancos === "cero" || b?.blancos === "cero" ? [AVISO_BLANCOS] : [], ...guarda ? avisosDeGuarda(guarda, i2.cond, de2) : [], ...guarda && usadas(i2.cond).size > 1 ? [AVISO_TODAS] : [], ...b?.guarda ? avisosDeGuarda(b.guarda, i2.base, de2) : []])] };
+    return { indicador: i2, avisos: [.../* @__PURE__ */ new Set([...mezcla2 ? [mezcla2] : [], ...blancos === "cero" || b?.blancos === "cero" ? [AVISO_BLANCOS] : [], ...guarda ? avisosDeGuarda(guarda, i2.cond, de2) : [], ...guarda && usadas(i2.cond).size > 1 ? [AVISO_TODAS] : [], ...b?.guarda ? avisosDeGuarda(b.guarda, i2.base, de2) : []])] };
   }
 
   // src/datos/consentimiento.js
@@ -32498,20 +32512,20 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
       return c ? { cond: c, alguna: false } : leerSaltos(t, de3);
     };
     const contada = (de3, seccion) => (g) => {
-      const igual2 = JSON.stringify([g.cuentan, seccion ?? null]), ya = conteos.get(igual2);
-      if (ya) return { v: ya, op: ">=", n: g.n };
+      const igual2 = JSON.stringify([g.cuentan, seccion ?? null]), ya = conteos.get(igual2), debe = { op: g.hasta ? "<=" : ">=", n: g.n };
+      if (ya) return { v: ya, ...debe };
       const id = nombrar2(`condiciones ${de3.name || "conteo"}`, usados2), v = { id, nombre: `Condiciones de ${de3.name || "una sección"}`, pregunta: "", clase: "calculada", op: "cuenta", cuentan: g.cuentan.map((c) => ({ id: idCondicion(), ...c })), unidad: "", ...seccion && { seccion } };
       usados2.push(id);
       conteos.set(igual2, id);
       leidas.push({ variable: v, avisos: [] });
-      return { v: id, op: ">=", n: g.n };
+      return { v: id, ...debe };
     }, conteos = /* @__PURE__ */ new Map();
     const condicion2 = (t, avisos, que, contar3) => {
       const NADA2 = { cond: [], alguna: false };
       if (!t) return NADA2;
       const c = abiertas(t), x2 = !c && contar3 && leerMezcla(t, (n3) => porNombre.get(n3));
       if (x2) {
-        avisos.push(AVISO_MEZCLA);
+        avisos.push(x2.aviso);
         return { cond: [...x2.cond, ...x2.grupos.map(contar3)], alguna: x2.alguna };
       }
       if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`);
@@ -34249,6 +34263,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
             k && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("span", { className: "apagado", role: "status", children: halladas.length ? contar2(halladas.length, "pregunta", "preguntas") : "Ninguna coincide" })
           ] }),
           k ? /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("ol", { children: halladas.map((v) => /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Pregunta2, { e: e3, v, abierta: sel?.id === v.id, usos: u.get(v.id), acciones: a }, v.id)) }) : /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)(import_jsx_runtime44.Fragment, { children: [
+            !archivo && !k && /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(VariablesSinUso, { e: e3 }),
             /* @__PURE__ */ (0, import_jsx_runtime44.jsxs)("ol", { className: cx(donde2 && "lista--arrastre"), children: [
               bloques(e3, conSitio).map((b) => b.seccion ? /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Seccion, { abierta: preguntaAbierta, plegado, arrastre, e: e3, s: b.seccion, acciones: a, otras: dentro4.filter((v) => v.clase !== "codigo" && v.seccion !== b.seccion.id), children: /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("ol", { children: lista2(b.variables) }) }, b.seccion.id) : lista2(b.variables)),
               vacias.map((s) => /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(Seccion, { plegado, arrastre, e: e3, s, acciones: a, otras: dentro4.filter((v) => v.clase !== "codigo"), children: /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("p", { className: "apagado", children: "Sin preguntas. No entra al formulario." }) }, s.id))

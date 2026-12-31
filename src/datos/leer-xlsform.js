@@ -188,11 +188,11 @@ export function leerXlsform(hojas) {
   const abiertas = (t, de = (n) => porNombre.get(n)) => { const c = respondio(t, de); return c ? { cond: c, alguna: false } : leerSaltos(t, de); };
   /** El conteo de una parte de una condición. Va antes de lo que abre, y el mismo sirve para todas las que lo piden. */
   const contada = (de, seccion) => (g) => {
-    const igual = JSON.stringify([g.cuentan, seccion ?? null]), ya = conteos.get(igual); if (ya) return { v: ya, op: ">=", n: g.n };
+    const igual = JSON.stringify([g.cuentan, seccion ?? null]), ya = conteos.get(igual), debe = { op: g.hasta ? "<=" : ">=", n: g.n }; if (ya) return { v: ya, ...debe };
     const id = nombrar(`condiciones ${de.name || "conteo"}`, usados), v = { id, nombre: `Condiciones de ${de.name || "una sección"}`, pregunta: "", clase: "calculada", op: "cuenta", cuentan: g.cuentan.map((c) => ({ id: idCondicion(), ...c })), unidad: "", ...(seccion && { seccion }) };
-    usados.push(id); conteos.set(igual, id); leidas.push({ variable: v, avisos: [] }); return { v: id, op: ">=", n: g.n };
+    usados.push(id); conteos.set(igual, id); leidas.push({ variable: v, avisos: [] }); return { v: id, ...debe };
   }, conteos = new Map();
-  const condicion = (t, avisos, que, contar) => { const NADA = { cond: [], alguna: false }; if (!t) return NADA; const c = abiertas(t), x = !c && contar && leerMezcla(t, (n) => porNombre.get(n)); if (x) { avisos.push(AVISO_MEZCLA); return { cond: [...x.cond, ...x.grupos.map(contar)], alguna: x.alguna }; } if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`); return c ?? NADA; };
+  const condicion = (t, avisos, que, contar) => { const NADA = { cond: [], alguna: false }; if (!t) return NADA; const c = abiertas(t), x = !c && contar && leerMezcla(t, (n) => porNombre.get(n)); if (x) { avisos.push(x.aviso); return { cond: [...x.cond, ...x.grupos.map(contar)], alguna: x.alguna }; } if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`); return c ?? NADA; };
   const EDADES = />= (\d+) and (?:(?! and ).)+ <= (\d+)\)$/, nacimientos = new Map(); // fechas de nacimiento por integrante que todavía no usa un cálculo
   const marcas = new Set(tabla(encuesta).flatMap((f) => [...(f.calculation ?? "").matchAll(new RegExp(`sum\\(\\s*${V}\\s*\\)\\s*=\\s*0`, "g"))].map((m) => m[1])));
   /** Pregunta de adentro, o el cálculo que marca con 1 a quien cumple. true si se pudo leer. */
