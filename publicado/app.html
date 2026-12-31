@@ -26274,7 +26274,7 @@ ${x2.base}`, x2.sin, x2.mueve])];
     }, [total]);
     const decidir = (l, valor2, motivo) => {
       seguir();
-      cambiarEstudio((x2) => ({ valores: { ...x2.valores, ...Object.fromEntries(l.claves.map((k) => [k, { valor: valor2, ...firma3(motivo) }])) } }), `${l.crudo ? `"${l.crudo}"` : "En blanco"} queda como ${valor2 === null ? "sin dato" : `"${mostrar(l.variable, valor2)}"`}${l.claves.length > 1 ? ` en ${contar2(l.registros.length, e3.indicador.uno, e3.indicador.varios)}` : ""}`);
+      cambiarEstudio((x2) => ({ valores: { ...x2.valores, ...Object.fromEntries(l.claves.map((k) => [k, { valor: valor2, ...firma3(motivo) }])) } }), `${l.crudo ? `"${l.crudo}"` : "En blanco"} queda como ${valor2 === null ? "sin dato" : `"${mostrar(l.variable, valor2)}"`}${l.claves.length > 1 ? ` en ${contar2(l.registros.length, e3.uno, e3.varios)}` : ""}`);
     };
     const aceptar = () => {
       puesto.current = 0;

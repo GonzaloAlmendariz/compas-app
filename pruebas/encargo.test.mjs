@@ -68,3 +68,10 @@ test("entrega: los registros que no están a cargo de esa persona se avisan y se
   await b.pulsar("Retirar esos 2 registros de la entrega"); assert.match(b.texto("[aria-label=Archivo]"), /2 registros/); assert.ok(!/no son de/.test(b.texto("[aria-label=Archivo]")));
   await b.pulsar("Deshacer"); assert.match(b.texto("[aria-label=Archivo]"), /4 registros/); assert.deepEqual(b.errores, []); b.w.close();
 });
+test("entrega: los espacios en blanco de varios registros se deciden juntos", async () => {
+  const e = con(NUEVO), html = paginaDeEntrega(paraPagina(e, null, e.pedidos.at(-1), false), programa()), b = await abrirApp({ html, hash: "" });
+  await b.archivo("Archivo con los datos", "mi hoja.csv", csv("Código;Región;Tratamiento del agua;Recipiente\nH-901;Ribera;;Con tapa\nH-902;Ribera;;Con tapa\nH-903;Ribera;Clora;Con tapa\n"));
+  await b.pulsar("Usar este archivo"); await b.pulsar("Revisar");
+  const s = [...b.d.querySelectorAll("select")].find((x) => [...x.options].some((o) => o.textContent === "Hierve")); await b.escribir(s, [...s.options].find((o) => o.textContent === "Hierve").value); await b.escribir("Motivo", "Lo confirmó la oficina"); await b.pulsar(/^Guardar agua rara|^Guardar /);
+  assert.match(b.d.body.textContent, /En blanco queda como "Hierve" en 2 hogares/); assert.deepEqual(b.errores, []); b.w.close();
+});
