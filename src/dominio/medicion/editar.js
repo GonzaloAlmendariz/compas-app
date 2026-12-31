@@ -71,7 +71,7 @@ export function duplicarIndicador(e, id) {
 
 // ---------- Orden y secciones ----------
 /** Preguntas anteriores que pueden decidir si esta se hace, o si se abre una sección. */
-export const posiblesSaltos = (e, id) => anteriores(e, e.variables.findIndex((v) => v.id === id)).filter((v) => !esFecha(v) && !sale(e, v.id, id));
+export const posiblesSaltos = (e, id) => anteriores(e, e.variables.findIndex((v) => v.id === id)).filter((v) => !v.base && !esFecha(v) && !sale(e, v.id, id));
 export const saltosDeSeccion = (e, id) => { const k = e.variables.findIndex((v) => v.seccion === id); return anteriores(e, k < 0 ? e.variables.length : k).filter((v) => !e.variables.some((x) => x.seccion === id && sale(e, v.id, x.id))); };
 const anteriores = (e, k) => e.variables.slice(0, k).filter((v) => v.clase !== "codigo" && !deOtraBase(e, v));
 

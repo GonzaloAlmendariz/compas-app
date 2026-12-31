@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { strFromU8, unzipSync } from "fflate";
 import { JSDOM } from "jsdom";
 import { escribirInforme, escribirResumen } from "../src/datos/docx.js";
+import { ESTUDIO_ASISTENCIAS } from "../src/ejemplo/asistencias.js";
 import { archivoEnIngles, hojasEnIngles, paginaEnIngles, vistaEnIngles } from "../src/datos/en-ingles.js";
 import { armarFuente } from "../src/datos/fuentes.js";
 import { escribirLectura } from "../src/datos/lectura-html.js";
@@ -41,7 +42,7 @@ const archivos = (M, T) => ({ informe: archivoEnIngles(escribirInforme(M, HOY), 
 const crudo = (x) => (typeof x === "string" ? x : x instanceof Uint8Array ? Object.entries(unzipSync(x)).map(([n, y]) => (n.endsWith(".xlsx") ? crudo(y) : n.endsWith(".xml") ? strFromU8(y) : "")).join("\n") : JSON.stringify(x));
 
 test("inglés: con los textos señalados, el informe calcula lo mismo, y no queda ningún texto fijo en español", () => {
-  for (const [nombre, e] of [["ejemplo", ESTUDIO_EJEMPLO], ["completo", completo()], ...MODELOS.map((m, i) => [m.id, deModelos([m.id], i + 5)]), ["todos", deModelos(MODELOS.map((m) => m.id), 77)]]) {
+  for (const [nombre, e] of [["ejemplo", ESTUDIO_EJEMPLO], ["bases relacionadas", ESTUDIO_ASISTENCIAS], ["completo", completo()], ...MODELOS.map((m, i) => [m.id, deModelos([m.id], i + 5)]), ["todos", deModelos(MODELOS.map((m) => m.id), 77)]]) {
     const { estudio, traducir } = paraInforme(e), M = de(estudio); assert.ok(isDeepStrictEqual(JSON.parse(sinMarcas(JSON.stringify(M))), JSON.parse(JSON.stringify(de(e)))), nombre);
     const x = archivos(M, traducir); assert.deepEqual([...traducir.pendientes.fijos], [], nombre); for (const [k, y] of Object.entries(x)) assert.doesNotMatch(crudo(y), /[\uE000-\uF8FF]/, `${nombre}, ${k}`);
   }

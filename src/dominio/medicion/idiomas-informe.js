@@ -28,7 +28,7 @@ export function textosDeInforme(e, archivo = "word") {
   const enLista = (lista, id, f) => (y) => ({ ...y, [lista]: y[lista].map((z) => (z.id === id ? f(z) : z)) });
   // Un texto suelto se guarda en el informe. traducir() espera { idiomas: { en: { campo } } }, que es la forma del informe mismo
   const suelto = (id, lugar, texto, otros) => anadir(id, lugar, texto, { idiomas: i18n }, id, (f) => (y) => { const { idiomas } = f({ idiomas: y.informe?.idiomas ?? {} }), { idiomas: _, ...resto } = y.informe ?? {}; return { ...y, informe: { ...resto, ...(idiomas && { idiomas }) } }; }, otros);
-  suelto("nombre", "Nombre del estudio", e.nombre); suelto("uno", "Unidad, en singular", e.uno); suelto("varios", "Unidad, en plural", e.varios);
+  suelto("nombre", "Nombre del estudio", e.nombre); suelto("uno", "Unidad, en singular", e.uno); suelto("varios", "Unidad, en plural", e.varios); for (const b of e.bases ?? []) { suelto(`base.${b.id}`, "Base relacionada", b.nombre); suelto(`base.${b.id}.uno`, `Unidad de ${b.nombre}, en singular`, b.uno); suelto(`base.${b.id}.varios`, `Unidad de ${b.nombre}, en plural`, b.varios); }
   for (const i of incluidos(e)) anadir(`${i.id}/indicador`, "Indicador", i.nombre, i, "nombre", (f) => enLista("indicadores", i.id, f));
   for (const v of enRegistro(e)) for (const [campo, lugar] of [["nombre", "Nombre de variable"], ["unidad", "Unidad de medida"]]) anadir(`${v.id}/${campo}`, lugar, v[campo], v, campo, (f) => enLista("variables", v.id, f));
   for (const g of gruposDe(e)) suelto(`grupo:${g}`, "Grupo", g);
@@ -81,7 +81,7 @@ export function paraInforme(e, l = "en") {
   // Un texto largo se cambia aquí por su versión en inglés. Si falta, sigue en español
   const largo = (id, t) => { const r = porId.get(id), x = r && traduccion(r, l).texto; return x ? texto(x, LISTO) : texto(t ?? "", ABRE); };
   const pregunta = (v) => ({ ...con(v, "nombre", "pregunta", "unidad"), ...(v.opciones && { opciones: v.opciones.map((o) => con(o, "rotulo")) }) });
-  const definicion = (d) => ({ ...d, ...(d.variables && { variables: d.variables.map(pregunta) }), ...(d.indicadores && { indicadores: d.indicadores.map((i) => con(i, "nombre", "origen")) }), ...(d.secciones && { secciones: d.secciones.map((s) => con(s, "nombre")) }), ...(d.repeticiones && { repeticiones: d.repeticiones.map((r) => ({ ...con(r, "uno", "varios"), preguntas: r.preguntas.map(pregunta) })) }) });
+  const definicion = (d) => ({ ...d, ...(d.variables && { variables: d.variables.map(pregunta) }), ...(d.indicadores && { indicadores: d.indicadores.map((i) => con(i, "nombre", "origen")) }), ...(d.secciones && { secciones: d.secciones.map((s) => con(s, "nombre")) }), ...(d.bases && { bases: d.bases.map((b) => con(b, "nombre", "uno", "varios")) }), ...(d.repeticiones && { repeticiones: d.repeticiones.map((r) => ({ ...con(r, "uno", "varios"), preguntas: r.preguntas.map(pregunta) })) }) });
   const inf = e.informe ?? {}, lista = (k, f) => (Array.isArray(inf[k]) ? { [k]: inf[k].map(f) } : {}), x = definicion(con(e, "nombre", "uno", "varios", "revisor"));
   const estudio = { ...x, ...(e.indicador && { indicador: x.indicadores.find((i) => i.id === e.indicador.id) }),
     padron: e.padron.map((p) => con(p, "grupo")), fuentes: e.fuentes.map((f) => con(f, "nombre")), ...(e.pedidos && { pedidos: e.pedidos.map((p) => con(p, "nombre", "responsable")) }),
