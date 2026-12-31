@@ -9,7 +9,8 @@ import { calcular, cruzar, medicionesConDatos } from "../src/dominio/medicion/in
 import { cambiosDesdeInforme, informe, registrarInforme } from "../src/dominio/medicion/informe.js";
 import { laminasDe } from "../src/datos/pptx.js";
 import { ordenar } from "../src/dominio/medicion/ordenar.js";
-import { tabular } from "../src/dominio/medicion/tabulados.js";
+import { conIndicador } from "../src/dominio/medicion/estandar.js";
+import { paresDe, tabular } from "../src/dominio/medicion/tabulados.js";
 import { ESTUDIO_EJEMPLO as E, estudioVacio } from "../src/ejemplo/estudio.js";
 import { tabularFicha } from "../src/dominio/tabulados-ficha.js";
 import { procesar } from "../src/dominio/registros.js";
@@ -35,6 +36,18 @@ test("tabulados: porcentajes, casos y base, en el total y por zona, hechos a man
   assert.deepEqual(fila("riesgos", "Fuego").casos, [4, 2, 1]); assert.deepEqual(fila("riesgos", "Ruido").casos, [3, 2, 1]); assert.deepEqual(fila("riesgos", "Ruido").valores.map(r1), [50, 66.7, 50]);
   assert.deepEqual(de("gente").base, [5, 3, 2]); assert.deepEqual(de("gente").filas.map((f) => [f.nombre, ...f.valores.map(r1)]), [["Promedio", 3.8, 5, 2], ["Mediana", 3, 4, 2], ["Mínimo", 1, 2, 1], ["Máximo", 9, 9, 3]]);
   assert.equal(tabular(e, ordenar(e), "cierre"), null); assert.ok(!T.preguntas.some((q) => q.nombre === "Código"));
+});
+test("tabulados: los indicadores y un cruce doble, hechos a mano", () => {
+  const e = chico(); e.variables[1] = { ...e.variables[1], cruce: true }; const o = ordenar(e), [par, ...mas] = paresDe(e); assert.equal(mas.length, 0); assert.equal(par.nombre, "Extintor y zona");
+  const T = tabular(e, o, "base", par), I = T.indicadores[0], col = (n) => T.columnas.findIndex((c) => c.nombre === n), si = T.preguntas.find((q) => q.id === "riesgos").filas[0];
+  // Seguros: sí, con fuego y al menos una persona. Cumplen 1 y 2; no cumplen 3 y 4; el 5 está por revisar y el 6 no dice cuántas personas son
+  assert.deepEqual([I.nombre, I.base[0], I.filas[0].casos[0], I.filas[0].valores[0], I.sinDato, I.noCorresponde], ["Talleres seguros", 4, 2, 50, 2, 0]);
+  assert.deepEqual(T.columnas.filter((c) => c.cruce === par.nombre).map((c) => [c.nombre, c.n]), [["Sí, A", 2], ["No, A", 1], ["No, B", 1]]); // el 5 no tiene respuesta y el 6 no tiene zona
+  assert.deepEqual([I.filas[0].valores[col("Sí, A")], I.filas[0].valores[col("No, B")], si.casos[col("Sí, A")], si.casos[col("No, A")]], [100, 0, 2, 0]);
+  const h = hojasDeTabulados([T], { estudio: "x", varios: "talleres" }).map((x) => x.filas.map((f) => f.map((c) => c.v))); assert.deepEqual(h[0][1].slice(0, 4), ["Talleres seguros", "Indicador", "Cifra", 50]); assert.equal(h[1][1][3], 2); assert.ok(h[0][0].includes("Extintor y zona: Sí, A"));
+});
+test("tabulados: en el ejemplo, cada indicador da la misma cifra que en Resultados", () => {
+  const o = ordenar(E); for (const m of medicionesConDatos(E)) for (const q of tabular(E, o, m.id).indicadores) { const c = calcular(conIndicador(E, q.id.slice(10)), o, m.id); assert.equal(q.filas[0].valores[0], c.cifra); assert.equal(q.base[0], c.conDato); }
 });
 test("tabulados: el archivo lleva porcentajes, casos, faltantes y notas, sin códigos de registro", async () => {
   const e = chico(), T = tabular(e, ordenar(e), "base"), hojas = hojasDeTabulados([T], { estudio: "Prueba", varios: "talleres" }); assert.deepEqual(hojas.map((h) => h.nombre), ["Línea base, porcentajes", "Línea base, casos", "sin dato", "notas"]);

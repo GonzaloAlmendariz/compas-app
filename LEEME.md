@@ -137,6 +137,8 @@ Base para SPSS (`dominio/medicion/base-estadistica.js`, `datos/sav.js`): Entrega
 
 Letra (`datos/aspecto.js`): Arial, Calibri, Cambria, Georgia o Times New Roman en el Word, la presentación y sus gráficos. Son las que ya traen Word y PowerPoint. La página de resultados usa la letra del equipo que la abre.
 
+Tabulados (`dominio/medicion/tabulados.js`): además de las respuestas a cada pregunta, llevan la cifra de cada indicador en las mismas columnas. Se puede añadir un cruce doble, como grupo y región, que parte cada categoría del primero con las del segundo. Sus bases suelen ser pequeñas y se marcan con menos de 5 casos.
+
 Mapas y fotos (`dominio/medicion/imagenes.js`): hasta seis por estudio, con título, fuente y lugar (objetivos, trabajo de campo o anexo). Van en el Word, en la página para imprimir y, si el equipo lo marca, en la presentación. La página de resultados y el resumen no las llevan. Al cargarlas se reducen a 1400 px y pierden la fecha y la ubicación que guarda la cámara. Si se reconoce a alguien, confirmar su autorización queda a cargo del equipo.
 
 Portada (`dominio/medicion/portada.js`): versión preliminar o final, entregable, quién lo elaboró y para quién. Todo es opcional. Una versión preliminar se indica también al pie de cada página del Word y de cada lámina. Los informes de la ficha tienen la suya.
@@ -152,6 +154,8 @@ Preguntas repartidas (`datos/marcas.js`): si un archivo trae una columna por opc
 Hojas giradas: si los nombres de las variables están en una columna y cada registro ocupa la suya, se ofrece la hoja con filas y columnas intercambiadas. La original sigue en la lista de hojas.
 
 Hojas por módulo: si un libro trae una hoja por módulo, con preguntas distintas de los mismos casos, se ofrecen unidas por el código, con todos los casos. Si dos hojas traen el mismo dato y no coincide, quedan los dos y pasan a Revisión. No se unen si sus nombres dicen dos mediciones, si una repite códigos o si añade más de un quinto de casos, como un padrón.
+
+Valor escrito solo al inicio de cada grupo (`datos/rellenar.js`): si el lugar o la medición están una sola vez al inicio de cada grupo y el resto queda en blanco, se repiten en su grupo. Fuentes lo muestra en una casilla que se puede quitar. No se hace con una respuesta: ahí un blanco es un dato que falta.
 
 Tablas al costado: si una hoja trae dos o más tablas con los mismos encabezados, una junto a otra, se ofrece la hoja con las tablas una debajo de otra. El título de cada una queda como columna y, si dice la medición, separa las filas por medición. Un encabezado que se repite más abajo no cuenta como registro, y una fila de aclaraciones entre paréntesis bajo el encabezado se omite junto con los totales.
 
