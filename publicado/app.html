@@ -21591,7 +21591,7 @@ p > .boton--enlace { min-height: 24px; }
     const libro = doc.getElementsByTagNameNS("*", "spreadsheet")[0];
     if (!libro) throw new Error(MALO);
     return hijos(libro, "table").map((h) => {
-      const filas2 = [], bajan = [];
+      const filas2 = [], escondidas = [], bajan = [];
       for (const f of filasDe(h)) {
         const fila = [];
         for (const c of hijos(f, "table-cell", "covered-table-cell")) {
@@ -21602,14 +21602,17 @@ p > .boton--enlace { min-height: 24px; }
         }
         while (fila.length && fila.at(-1) === "") fila.pop();
         const veces2 = Number(de(f, "number-rows-repeated") ?? 1);
-        for (let k = 0; k < (fila.length ? veces2 : Math.min(veces2, 1)); k++) filas2.push([...fila]);
+        for (let k = 0; k < (fila.length ? veces2 : Math.min(veces2, 1)); k++) {
+          if (fila.length && ["collapse", "filter"].includes(de(f, "visibility"))) escondidas.push(filas2.length);
+          filas2.push([...fila]);
+        }
       }
       for (const { i: i2, j, alto, x: x2 } of bajan) for (let k = i2 + 1; k < Math.min(i2 + alto, filas2.length); k++) {
         while (filas2[k].length <= j) filas2[k].push("");
         filas2[k][j] = x2;
       }
       while (filas2.length && !filas2.at(-1).length) filas2.pop();
-      return { nombre: de(h, "name"), filas: filas2, ...ocultas.has(de(h, "style-name")) && { oculta: true } };
+      return { nombre: de(h, "name"), filas: filas2, ...escondidas.length && { escondidas }, ...ocultas.has(de(h, "style-name")) && { oculta: true } };
     });
   }
 
@@ -21657,7 +21660,7 @@ p > .boton--enlace { min-height: 24px; }
     return todos(libro, "sheet").map((h) => {
       const id = h.getAttribute("r:id") ?? h.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
       const hoja2 = zip[rutas[id]];
-      const filas2 = [];
+      const filas2 = [], escondidas = [];
       if (hoja2) for (const f of todos(xml(hoja2), "row")) {
         const fila = [];
         let siguiente = 0;
@@ -21669,6 +21672,7 @@ p > .boton--enlace { min-height: 24px; }
         }
         const n3 = Number(f.getAttribute("r"));
         while (n3 && filas2.length < n3 - 1 && n3 < 1e5) filas2.push([]);
+        if (["1", "true"].includes(f.getAttribute("hidden")) && fila.some((x2) => x2 !== void 0 && x2 !== "")) escondidas.push(filas2.length);
         filas2.push(Array.from(fila, (x2) => x2 ?? ""));
       }
       if (hoja2) for (const m of todos(xml(hoja2), "mergeCell")) {
@@ -21678,7 +21682,7 @@ p > .boton--enlace { min-height: 24px; }
           filas2[i2][j] = v;
         }
       }
-      return { nombre: h.getAttribute("name"), filas: filas2, ...["hidden", "veryHidden"].includes(h.getAttribute("state")) && { oculta: true } };
+      return { nombre: h.getAttribute("name"), filas: filas2, ...escondidas.length && { escondidas }, ...["hidden", "veryHidden"].includes(h.getAttribute("state")) && { oculta: true } };
     });
   }
   var esc = (s) => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -23704,7 +23708,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     };
     const con2 = f.map((x2, j) => [x2, j]).filter(([x2]) => limpio(x2)), n3 = con2.filter(([x2, j]) => igual2(x2, j)).length;
     if (!igual2(...con2[0]) || n3 < con2.length * 0.6) return h;
-    return { ...h, sinCabecera: true, filas: [...h.filas.slice(0, i2), Array.from({ length: Math.max(f.length, ...abajo.map((x2) => x2.length)) }, (_, j) => `Columna ${letra2(j)}`), ...h.filas.slice(i2)] };
+    return { ...h, sinCabecera: true, ...h.escondidas && { escondidas: h.escondidas.map((x2) => x2 >= i2 ? x2 + 1 : x2) }, filas: [...h.filas.slice(0, i2), Array.from({ length: Math.max(f.length, ...abajo.map((x2) => x2.length)) }, (_, j) => `Columna ${letra2(j)}`), ...h.filas.slice(i2)] };
   }
   var DE_BLOQUE = "Título de cada bloque";
   var LUGAR = /^(region|provincia|distrito|comunidad|localidad|zona|sede|barrio|sector|cuenca|municipio|red|ugel|institucion|escuela|grupo)$/;
@@ -23741,9 +23745,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       const l = filas2.map((f) => limpio(f[j])), cuenta3 = /* @__PURE__ */ new Map();
       for (const t of l) if (mixto(t)) cuenta3.set(forma(t), (cuenta3.get(forma(t)) ?? 0) + 1);
       const [k, veces2] = [...cuenta3].sort((a, b) => b[1] - a[1])[0] ?? [], i2 = l.findIndex((t) => forma(t) === k), u = l.findLastIndex((t) => forma(t) === k), dentro4 = l.slice(i2, u + 1).filter(Boolean);
-      if (!(veces2 >= 3) || veces2 < dentro4.length * 0.8 || new Set(dentro4.map(clave)).size < dentro4.length * 0.8) continue;
-      const cola = filas2.slice(u + 1), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n3 / 2)) ? cola.filter(llenas) : [];
-      return /* @__PURE__ */ new Set([...i2 === 1 && l[0] && !/\d/.test(l[0]) && llenas(filas2[0]) > n3 / 2 ? [filas2[0]] : [], ...pie]);
+      if (!veces2 || veces2 < dentro4.length * 0.8 || new Set(dentro4.map(clave)).size < dentro4.length * 0.8) continue;
+      const siguen = filas2.slice(u + 1), cola = siguen.slice(Math.max(0, siguen.findIndex((f) => !TOTAL.test(clave(f.find((x2) => limpio(x2))))))), pie = cola.length && !llenas(cola[0]) && cola.every((f) => !mixto(limpio(f[j])) && llenas(f) <= Math.max(2, n3 / 2)) ? cola.filter(llenas) : [];
+      const nadieLoRepite = () => filas2[0].every((x2, c) => !limpio(x2) || !/\d/.test(limpio(x2)) && filas2.slice(1).every((f) => clave(f[c]) !== clave(x2)));
+      const otra = i2 === 1 && veces2 > 2 && (l[0] ? !/\d/.test(l[0]) && llenas(filas2[0]) > n3 / 2 : llenas(filas2[0]) > 0 && nadieLoRepite());
+      return /* @__PURE__ */ new Set([...otra ? [filas2[0]] : [], ...pie]);
     }
     return /* @__PURE__ */ new Set();
   }
@@ -23788,6 +23794,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const nombre = medicionDe, p2 = partes5.find((x2) => x2.valores.every(nombre));
     return p2 ? { columna: p2.columna, valor: [...p2.valores].sort((a, b) => mediciones.findIndex((m) => m.id === nombre(a)) - mediciones.findIndex((m) => m.id === nombre(b)))[0] } : null;
   }
+  var filasOcultas = (h, fila, hojas2) => h.deHojas ? hojas2.filter((x2) => h.deHojas.includes(x2.nombre)).reduce((s, x2) => s + (x2.escondidas?.length ?? 0), 0) : (h.escondidas ?? []).filter((i2) => i2 > fila).length;
+  var sinOcultas = (h) => {
+    const x2 = new Set(h.escondidas);
+    return { ...h, filas: h.filas.map((f, i2) => x2.has(i2) ? [] : f) };
+  };
   var hojasConDatos = (hojas2) => {
     const l = hojas2.filter((h) => h.filas.filter((f) => f.some((x2) => limpio(x2))).length > 1), v = l.filter((h) => !h.oculta);
     return v.length ? v : l;
@@ -35128,7 +35139,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
 
   // src/modulos/medicion/previa.js
   function conTabla(e3, previa, iHoja, fila, sinTotales = true, corte = null) {
-    const vacias = previa.fijosDe ? [] : porRellenar(e3, previa.hojas[iHoja], fila), entera = previa.sinRellenar ? previa.hojas[iHoja] : rellenar(previa.hojas[iHoja], fila, vacias);
+    const vacias = previa.fijosDe ? [] : porRellenar(e3, previa.hojas[iHoja], fila), rellena = previa.sinRellenar ? previa.hojas[iHoja] : rellenar(previa.hojas[iHoja], fila, vacias), entera = previa.sinOcultas && iHoja === previa.iHoja ? sinOcultas(rellena) : rellena;
     const junta = juntarSeparadas(e3, { ...tablaDesde(entera, fila, { sinTotales, corte, nombres: nombresDe(e3) }), arriba: previa.hojas[iHoja].filas[fila - 1] ?? [] }), hoja2 = conMarcas(e3, junta, junta.arriba), pares = { ...emparejar(e3, hoja2), ...Object.fromEntries(Object.entries(hoja2.marcas ?? {}).map(([v, m]) => [v, { columna: m.columna, por: "marcas" }])) }, antes = e3.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
     const columnas = Object.fromEntries(Object.entries(pares).map(([v, x2]) => [v, x2.columna]));
     if (antes) for (const v of paraCargar(e3)) {
@@ -35139,7 +35150,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const deCadaUno = new Set(Object.values(propias).flatMap((t) => Object.values(t.columnas)));
     for (const v of Object.keys(columnas)) if (deCadaUno.has(columnas[v])) delete columnas[v];
     const texto5 = previa.hojas[iHoja], previos = e3.fuentes.find((f) => f.id === previa.reemplaza)?.fijos, fijos = previa.fijosDe ?? previos ?? proponerFijos(e3, [nombreDeArchivo(previa.archivo), texto5.nombre, ...texto5.filas.slice(0, fila).flat()], columnas);
-    return { ...previa, iHoja, fila, sinTotales, corte, hoja: hoja2, rellenas: vacias.map((x2) => x2.columna), aparte: previa.fijosDe ? [] : hojasAparte(e3, previa.hojas, iHoja, Object.values(unir4).map((t) => t.iHoja)), por: antes ? {} : pares, columnas, unir: unir4, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
+    return { ...previa, iHoja, fila, sinTotales, corte, hoja: hoja2, sinOcultas: iHoja === previa.iHoja && previa.sinOcultas, ocultas: filasOcultas(previa.hojas[iHoja], fila, previa.hojas), rellenas: vacias.map((x2) => x2.columna), aparte: previa.fijosDe ? [] : hojasAparte(e3, previa.hojas, iHoja, Object.values(unir4).map((t) => t.iHoja)), por: antes ? {} : pares, columnas, unir: unir4, fijos, porArchivo: previa.fijosDe || previos ? {} : fijos };
   }
   function conIntegrantes(e3, previa) {
     const codigo2 = previa.columnas[identificacion(e3).id], elegidas = enUso(e3).filter((r2) => previa.unir[r2.id]), falta3 = elegidas.map((r2) => faltaEnTabla(r2, previa.unir[r2.id])).find(Boolean) ?? "", listas = elegidas.filter((r2) => !faltaEnTabla(r2, previa.unir[r2.id]));
@@ -35197,6 +35208,7 @@ ${fecha(f.cargada)}` : "Sin fecha"])] : null,
     const dudosas = paraCargar(e3).filter((v) => previa.columnas[v.id] !== void 0 && previa.por[v.id] && previa.por[v.id].por !== "nombre");
     if (dudosas.length) return dudosas.length === 1 ? `La columna de "${nombreVariable(dudosas[0])}" se propuso por parecido` : `${contar2(dudosas.length, "columna se propuso", "columnas se propusieron")} por parecido`;
     if (Object.values(previa.porArchivo ?? {}).some((x2) => x2 !== void 0)) return "Un valor igual para todo el archivo";
+    if (previa.ocultas) return `${contar2(previa.ocultas, "fila está oculta", "filas están ocultas")} en el archivo`;
     if (previa.aparte?.length) return `También hay datos en la hoja "${previa.aparte[0]}"`;
     if (previa.rellenas?.length) return `"${previa.rellenas[0]}" está solo en la primera fila de cada grupo`;
     if (Object.keys(previa.unir ?? {}).length) return "Trae una fila por integrante";
@@ -36337,6 +36349,15 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
         previa.rellenas.map((x2) => `"${x2}"`).join(" y "),
         " en las filas en blanco de su grupo"
       ] }),
+      previa.ocultas > 0 && (hoja2.deHojas ? /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("p", { className: "aviso aviso--medio", children: [
+        contar2(previa.ocultas, "fila está oculta en el archivo y también se carga", "filas están ocultas en el archivo y también se cargan"),
+        "."
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("label", { className: "casilla", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("input", { type: "checkbox", checked: Boolean(previa.sinOcultas), onChange: (x2) => poner4(conTabla(e3, { ...previa, sinOcultas: x2.target.checked }, previa.iHoja, previa.fila, previa.sinTotales, previa.corte)) }),
+        "Omitir ",
+        contar2(previa.ocultas, "fila oculta", "filas ocultas"),
+        " en el archivo, por un filtro o a mano"
+      ] })),
       previa.hoja.totales > 0 && /* @__PURE__ */ (0, import_jsx_runtime52.jsxs)("label", { className: "casilla", children: [
         /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("input", { type: "checkbox", checked: previa.sinTotales, onChange: (x2) => ajustar(previa.iHoja, previa.fila, x2.target.checked) }),
         "Omitir ",

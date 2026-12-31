@@ -42,7 +42,7 @@ export function leerXlsx(bytes) {
   return todos(libro, "sheet").map((h) => {
     const id = h.getAttribute("r:id") ?? h.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
     const hoja = zip[rutas[id]];
-    const filas = [];
+    const filas = [], escondidas = []; // filas que un filtro o alguien ocultó. Se leen, y quien carga decide
     if (hoja) for (const f of todos(xml(hoja), "row")) {
       const fila = [];
       let siguiente = 0;
@@ -55,6 +55,7 @@ export function leerXlsx(bytes) {
       }
       const n = Number(f.getAttribute("r"));
       while (n && filas.length < n - 1 && n < 1e5) filas.push([]);
+      if (["1", "true"].includes(f.getAttribute("hidden")) && fila.some((x) => x !== undefined && x !== "")) escondidas.push(filas.length);
       filas.push(Array.from(fila, (x) => x ?? ""));
     }
     // Una celda combinada hacia abajo guarda su valor solo en la primera fila. Vale para todas las que abarca
@@ -62,7 +63,7 @@ export function leerXlsx(bytes) {
       const [a, b] = m.getAttribute("ref").split(":"), [f, g] = [a, b ?? a].map((x) => Number(x.replace(/\D/g, "")) - 1), j = columna(a), v = filas[f]?.[j];
       if (v !== undefined && v !== "") for (let i = f + 1; i <= Math.min(g, filas.length - 1); i++) { while (filas[i].length < j) filas[i].push(""); filas[i][j] = v; }
     }
-    return { nombre: h.getAttribute("name"), filas, ...(["hidden", "veryHidden"].includes(h.getAttribute("state")) && { oculta: true }) };
+    return { nombre: h.getAttribute("name"), filas, ...(escondidas.length && { escondidas }), ...(["hidden", "veryHidden"].includes(h.getAttribute("state")) && { oculta: true }) };
   });
 }
 
