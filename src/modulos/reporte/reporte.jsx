@@ -7,7 +7,7 @@ import { bajarReportes } from "../descargas.jsx";
 import { cuerpo } from "./documento.js";
 
 export function Reporte({ calculo, elemento, ir }) {
-  const { trabajo: { ficha } } = useEstado();
+  const { trabajo: { ficha, informeFicha } } = useEstado();
   const p = calculo.productores.find((x) => x.id === elemento);
   if (!p) return <div className="vista"><Encabezado titulo="Reporte" /><Vacio titulo="Esta evaluación ya no está en los registros cargados."><Boton onClick={() => ir("resultados")}>Ver resultados</Boton></Vacio></div>;
   return (
@@ -18,7 +18,7 @@ export function Reporte({ calculo, elemento, ir }) {
         {!enVisor() && <Boton tipo="principal" icono={Printer} onClick={() => globalThis.print()}>Imprimir</Boton>}
       </Encabezado>
       {/* cuerpo() escapa todo lo que viene de los datos */}
-      <div className="hoja" dangerouslySetInnerHTML={{ __html: cuerpo(p, ficha, hoyIso()) }} />
+      <div className="hoja" dangerouslySetInnerHTML={{ __html: cuerpo(p, ficha, hoyIso(), informeFicha?.aspecto) }} />
     </div>
   );
 }

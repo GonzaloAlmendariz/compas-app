@@ -5,6 +5,8 @@ import { cambioDe } from "../../dominio/periodos.js";
 import { RESPUESTA } from "../../textos/estados.js";
 import { corto, decimal, fecha } from "../../textos/formatos.js";
 import { textoProblema } from "../../textos/problemas.js";
+import { COLOR as C } from "../../datos/ooxml.js";
+import { temaDe, urlDeLogo } from "../../datos/aspecto.js";
 import estilos from "./reporte.css";
 import { nombresDe } from "../../dominio/ficha.js";
 
@@ -34,8 +36,11 @@ function planDe(p) {
   return de("Mejoras acordadas en la evaluación anterior", p.anterior?.plan, true) + de("Plan de mejora", p.plan, false);
 }
 
-/** Contenido del reporte de una persona. */
-export function cuerpo(p, ficha, hoy) {
+/** Los tonos de la organización, como variables. El resultado va en gris: un verde o un rojo de marca diría algo que el puntaje no dice. */
+const tonosDe = (aspecto) => { const t = temaDe(aspecto); return t[C.marca] ? ` style="--r-marca:#${t[C.marca]};--r-medio:#${t[C.marca2]};--r-claro:#${t[C.marca3]};--r-fondo:#e7e9f1;--r-texto:#161926"` : ""; };
+
+/** Contenido del reporte de una persona. aspecto: el color y el logo elegidos en Informes. */
+export function cuerpo(p, ficha, hoy, aspecto = {}) {
   const ev = p.evaluacion;
   const resultado = resultadosPosibles(ficha).find((r) => r.id === p.resultado).nombre;
   const criterios = ev.partes.flatMap((x) => x.secciones.flatMap((s) => s.criterios.map((c) => ({ ...c, seccion: s.seccion }))));
@@ -43,8 +48,8 @@ export function cuerpo(p, ficha, hoy) {
   const datos = [["Código", p.codigo || "Sin código"], [nombresDe(ficha).region, p.region], [nombresDe(ficha).tipo, p.tipo], ["Fecha de evaluación", fecha(p.fecha) || "Sin fecha"], ["Evaluó", p.evaluador]];
   const puntaje = ev.minimo === null ? "Sin puntaje" : ev.puntaje === null ? `${decimal(ev.minimo)} a ${decimal(ev.maximo)}` : decimal(ev.puntaje);
   const niveles = ficha.niveles.map((n, i) => `${e(n.nombre)}: ${i ? `de ${corto(n.desde)} a menos de ${corto(ficha.niveles[i - 1].desde)}` : `desde ${corto(n.desde)}`}`).join(". ");
-  return `<article class="reporte">
-<header class="r-cabeza"><div><p class="r-tipo">Reporte de evaluación</p><h2>${e(p.nombre || "Sin nombre")}</h2></div><p class="r-ficha">${e(ficha.nombre)}, versión ${e(ficha.version)}${ficha.ejemplo ? "<br>Criterios de ejemplo" : ""}</p></header>
+  return `<article class="reporte"${tonosDe(aspecto)}>
+${urlDeLogo(aspecto) ? `<img class="r-logo" src="${e(urlDeLogo(aspecto))}" alt="Logo de la organización">` : ""}<header class="r-cabeza"><div><p class="r-tipo">Reporte de evaluación</p><h2>${e(p.nombre || "Sin nombre")}</h2></div><p class="r-ficha">${e(ficha.nombre)}, versión ${e(ficha.version)}${ficha.ejemplo ? "<br>Criterios de ejemplo" : ""}</p></header>
 <dl class="r-datos">${datos.map(([k, v]) => `<div><dt>${k}</dt><dd>${e(v)}</dd></div>`).join("")}</dl>
 <section class="r-resultado"><div><p class="r-cifra">${puntaje}${ev.minimo === null ? "" : "<small> de 100</small>"}</p><p class="r-nombre r-${e(p.resultado === "critico" ? "critico" : p.resultado === "incompleto" ? "incompleto" : "nivel")}">${e(resultado)}</p></div>${ev.partes.length ? regla(ev, ficha.niveles) : ""}<p class="r-nota">${niveles}.</p></section>
 ${ev.alertas.length ? `<section class="r-aviso"><h3>Criterios críticos incumplidos</h3><ul>${ev.alertas.map((a) => `<li>${e(a.criterio.texto)} <b>${e(a.respuesta)}</b></li>`).join("")}</ul><p>Un criterio crítico incumplido define el resultado, sin importar el puntaje.</p></section>` : ""}
@@ -62,8 +67,8 @@ ${p.correcciones.length ? `<section><h3>Correcciones hechas en la app</h3><ul cl
 }
 
 /** Archivo completo para descargar e imprimir, con una hoja por persona. */
-export const documento = (lista, ficha, hoy) => `<!DOCTYPE html>
+export const documento = (lista, ficha, hoy, aspecto) => `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${lista.length === 1 ? `Reporte ${e(lista[0].codigo || lista[0].nombre)}` : "Reportes de evaluación"}</title>
 <style>${estilos}
 body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media print{body{background:none;padding:0}.reporte{margin:0}}</style></head>
-<body>${lista.map((p) => cuerpo(p, ficha, hoy)).join("\n")}</body></html>`;
+<body>${lista.map((p) => cuerpo(p, ficha, hoy, aspecto)).join("\n")}</body></html>`;

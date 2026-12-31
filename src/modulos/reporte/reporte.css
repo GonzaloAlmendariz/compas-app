@@ -5,6 +5,7 @@
 .reporte :is(h2, h3, p, dl, dd, ul) { margin: 0; }
 .reporte section { margin-top: 24px; }
 .reporte h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; break-after: avoid; }
+.r-logo { display: block; max-width: 200px; max-height: 64px; margin-bottom: 20px; }
 .r-cabeza { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-bottom: 16px; border-bottom: 1px solid #161926; }
 .r-cabeza h2 { font-size: 26px; line-height: 1.15; font-weight: 600; }
 .r-tipo { color: #46495b; margin-bottom: 4px !important; }
@@ -16,13 +17,13 @@
 .r-resultado > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .r-cifra { font-size: 40px; line-height: 1.1; font-weight: 600; }
 .r-cifra small { font-size: 15px; font-weight: 400; color: #46495b; }
-.r-nombre { font-size: 15px; font-weight: 600; padding: 6px 14px; border-radius: 999px; background: #e7ebfb; color: #4347b0; }
+.r-nombre { font-size: 15px; font-weight: 600; padding: 6px 14px; border-radius: 999px; background: var(--r-fondo, #e7ebfb); color: var(--r-texto, #4347b0); }
 .r-nombre.r-critico { background: #161926; color: #fff; }
 .r-nombre.r-incompleto { background: #e7e9f1; color: #46495b; }
 .r-regla { position: relative; margin: 26px 0 26px; }
 .r-pista { display: flex; height: 14px; background: #e7e9f1; border-radius: 4px; overflow: hidden; }
 .r-pista i { display: block; border-right: 1.5px solid #fff; }
-.r-parte-0 { background: #5b61e7; } .r-parte-1 { background: #4347b0; } .r-parte-2 { background: #adb9fe; }
+.r-parte-0 { background: var(--r-medio, #5b61e7); } .r-parte-1 { background: var(--r-marca, #4347b0); } .r-parte-2 { background: var(--r-claro, #adb9fe); }
 .r-abierto { background: repeating-linear-gradient(135deg, #a2a6b8 0 3px, #e7e9f1 3px 7px); }
 .r-regla b { position: absolute; top: -5px; height: 24px; border-left: 1.5px solid #161926; font-weight: 500; font-size: 12px; }
 .r-regla b span { position: absolute; bottom: 100%; left: 0; transform: translateX(-50%); }

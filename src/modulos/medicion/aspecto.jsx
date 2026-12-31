@@ -33,7 +33,7 @@ export function Aspecto({ aspecto, conLogo, alCambiar: cambiar, deFicha = false 
   const elegir = async (f) => { ponerError(""); try { cambiar({ logo: await leerLogo(f) }); } catch { ponerError(`${f.name}: no se pudo leer como imagen.`); } };
   return (
     <section className="bloque informes__aspecto">
-      <div className="bloque__titulo"><h2>Color y logo</h2></div>
+      <div className="bloque__titulo"><h2>Color y logo</h2>{deFicha && <p>También van en el reporte de cada persona.</p>}</div>
       <Campo rotulo="Color principal" nota={ajustado ? "Se usa un tono más oscuro, para que se lea el texto blanco." : undefined}><input type="color" value={propio ? aspecto.color : `#${COLOR.marca.toLowerCase()}`} onChange={(x) => cambiar({ color: x.target.value })} /></Campo>
       {conLogo && <div className="logo-informe">
         {aspecto.logo && <img src={urlDeLogo(aspecto)} alt="Logo de la organización" />}

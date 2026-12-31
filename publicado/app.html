@@ -822,6 +822,7 @@ p > .boton--enlace { min-height: 24px; }
 .reporte :is(h2, h3, p, dl, dd, ul) { margin: 0; }
 .reporte section { margin-top: 24px; }
 .reporte h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; break-after: avoid; }
+.r-logo { display: block; max-width: 200px; max-height: 64px; margin-bottom: 20px; }
 .r-cabeza { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-bottom: 16px; border-bottom: 1px solid #161926; }
 .r-cabeza h2 { font-size: 26px; line-height: 1.15; font-weight: 600; }
 .r-tipo { color: #46495b; margin-bottom: 4px !important; }
@@ -833,13 +834,13 @@ p > .boton--enlace { min-height: 24px; }
 .r-resultado > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .r-cifra { font-size: 40px; line-height: 1.1; font-weight: 600; }
 .r-cifra small { font-size: 15px; font-weight: 400; color: #46495b; }
-.r-nombre { font-size: 15px; font-weight: 600; padding: 6px 14px; border-radius: 999px; background: #e7ebfb; color: #4347b0; }
+.r-nombre { font-size: 15px; font-weight: 600; padding: 6px 14px; border-radius: 999px; background: var(--r-fondo, #e7ebfb); color: var(--r-texto, #4347b0); }
 .r-nombre.r-critico { background: #161926; color: #fff; }
 .r-nombre.r-incompleto { background: #e7e9f1; color: #46495b; }
 .r-regla { position: relative; margin: 26px 0 26px; }
 .r-pista { display: flex; height: 14px; background: #e7e9f1; border-radius: 4px; overflow: hidden; }
 .r-pista i { display: block; border-right: 1.5px solid #fff; }
-.r-parte-0 { background: #5b61e7; } .r-parte-1 { background: #4347b0; } .r-parte-2 { background: #adb9fe; }
+.r-parte-0 { background: var(--r-medio, #5b61e7); } .r-parte-1 { background: var(--r-marca, #4347b0); } .r-parte-2 { background: var(--r-claro, #adb9fe); }
 .r-abierto { background: repeating-linear-gradient(135deg, #a2a6b8 0 3px, #e7e9f1 3px 7px); }
 .r-regla b { position: absolute; top: -5px; height: 24px; border-left: 1.5px solid #161926; font-weight: 500; font-size: 12px; }
 .r-regla b span { position: absolute; bottom: 100%; left: 0; transform: translateX(-50%); }
@@ -22015,8 +22016,194 @@ p > .boton--enlace { min-height: 24px; }
     ];
   }
 
+  // src/datos/aspecto.js
+  var partes = (h) => [0, 2, 4].map((i2) => parseInt(h.slice(i2, i2 + 2), 16));
+  var aHex = (c) => c.map((x2) => Math.round(x2).toString(16).padStart(2, "0")).join("").toUpperCase();
+  var mezclar = (h, con, k) => {
+    const a = partes(h), z = partes(con);
+    return aHex(a.map((x2, i2) => x2 + (z[i2] - x2) * k));
+  };
+  var luz = (h) => partes(h).map((x2) => (x2 /= 255) <= 0.03928 ? x2 / 12.92 : ((x2 + 0.055) / 1.055) ** 2.4).reduce((s, x2, i2) => s + x2 * [0.2126, 0.7152, 0.0722][i2], 0);
+  var contraste2 = (a, z) => {
+    const [x2, y] = [luz(a), luz(z)].sort((p2, q) => q - p2);
+    return (x2 + 0.05) / (y + 0.05);
+  };
+  var esColor = (c) => /^#[0-9a-f]{6}$/i.test(c ?? "");
+  var MINIMO2 = 5.5;
+  function colorLegible(color) {
+    const h = color.slice(1).toUpperCase();
+    let c = h;
+    for (let k = 0.02; contraste2(c, "FFFFFF") < MINIMO2; k += 0.02) c = mezclar(h, "000000", k);
+    return c;
+  }
+  function temaDe(aspecto) {
+    if (!esColor(aspecto?.color)) return {};
+    const c = colorLegible(aspecto.color), b = (k2) => mezclar(c, "FFFFFF", k2);
+    let k = 0;
+    while (k < 0.4 && contraste2(b(k + 0.02), "FFFFFF") >= 4.5) k += 0.02;
+    const medio = b(k);
+    let q = 0.5;
+    while (contraste2(b(q), COLOR.tinta) < 4.5) q += 0.02;
+    return { [COLOR.marca]: c, [COLOR.fuerte]: mezclar(c, "000000", 0.38), [COLOR.marca2]: medio, [COLOR.marca3]: b(0.62), "7B84F0": b(q), D0D7FE: b(0.8), B4B6DF: b(0.6), [COLOR.fondoMarca]: b(0.88), [COLOR.sobreMarca]: b(0.92) };
+  }
+  function pintar(xml3, tema) {
+    const claves2 = Object.keys(tema);
+    return claves2.length ? xml3.replace(new RegExp(`="(FF)?(${claves2.join("|")})"`, "g"), (_, alfa2 = "", h) => `="${alfa2}${tema[h]}"`) : xml3;
+  }
+  function logoEn(aspecto, maxAncho, maxAlto) {
+    const l = aspecto?.logo;
+    if (!l?.datos || !(l.ancho > 0) || !(l.alto > 0)) return null;
+    const k = Math.min(maxAncho / l.ancho, maxAlto / l.alto);
+    return { bytes: Uint8Array.from(atob(l.datos), (x2) => x2.charCodeAt(0)), ancho: l.ancho * k, alto: l.alto * k };
+  }
+  var urlDeLogo = (aspecto) => aspecto?.logo?.datos ? `data:image/png;base64,${aspecto.logo.datos}` : "";
+
+  // src/datos/ooxml.js
+  var CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  var NS = "http://schemas.openxmlformats.org";
+  var REL = `${NS}/officeDocument/2006/relationships`;
+  var esc2 = (s) => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  var COLOR = { marca: "4347B0", marca2: "5B61E7", marca3: "ADB9FE", fuerte: "353991", fondoMarca: "E7EBFB", sobreMarca: "DFE3FB", base: "8A90A8", no: "D3D6E2", tinta: "161926", tinta2: "46495B", tinta3: "5D6074", linea: "DFE1EB", suave: "F2F2F6" };
+  var LETRA = "Arial";
+  function paquete(partes3, tipos, tema = {}) {
+    const cont = `${CAB}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>${Object.entries(tipos).map(([k, v]) => `<Override PartName="${k}" ContentType="application/vnd.openxmlformats-${v}+xml"/>`).join("")}</Types>`;
+    return zipSync(Object.fromEntries(Object.entries({ "[Content_Types].xml": cont, ...partes3 }).map(([k, v]) => [k, typeof v === "string" ? strToU8(pintar(v, tema)) : v])));
+  }
+  var relaciones = (lista2) => `${CAB}<Relationships xmlns="${NS}/package/2006/relationships">${lista2.map(([id, tipo, destino]) => `<Relationship Id="${id}" Type="${tipo.includes("/") ? tipo : `${REL}/${tipo}`}" Target="${destino}"/>`).join("")}</Relationships>`;
+  var propiedades = (titulo) => `${CAB}<cp:coreProperties xmlns:cp="${NS}/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc2(titulo)}</dc:title><dc:language>es-PE</dc:language></cp:coreProperties>`;
+  function ponerGraficos(raiz, graficos, partes3, tipos) {
+    graficos.forEach((g, i2) => {
+      const n3 = i2 + 1;
+      partes3[`${raiz}/charts/chart${n3}.xml`] = g.xml;
+      partes3[`${raiz}/charts/_rels/chart${n3}.xml.rels`] = relaciones([["rId1", "package", `../embeddings/datos${n3}.xlsx`]]);
+      partes3[`${raiz}/embeddings/datos${n3}.xlsx`] = escribirXlsx([{ nombre: "datos", filas: g.filas }]);
+      tipos[`/${raiz}/charts/chart${n3}.xml`] = "officedocument.drawingml.chart";
+    });
+  }
+  var imagen = (rid, cx2, cy, prefijo) => `<${prefijo}:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></${prefijo}:blipFill><${prefijo}:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx2}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></${prefijo}:spPr>`;
+  var marcoGrafico = (rid) => `<a:graphic><a:graphicData uri="${NS}/drawingml/2006/chart"><c:chart xmlns:c="${NS}/drawingml/2006/chart" r:id="${rid}"/></a:graphicData></a:graphic>`;
+  var CIEN = { minimo: 0, maximo: 100 };
+  var deEscala = ({ minimo, maximo }) => ({ f: (maximo - minimo) / 100, eje: { min: minimo, max: minimo + (maximo - minimo) * 1.12, unidad: (maximo - minimo) / 2 } });
+  var v1 = (x2) => x2 === null ? "" : redondear(x2, 1);
+  var relleno = (c) => `<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`;
+  var NADA = "<a:noFill/>";
+  var SIN = "<a:ln><a:noFill/></a:ln>";
+  var letra3 = (t, c, b = 0, junto = 0) => `<c:txPr><a:bodyPr${junto ? ' wrap="none"' : ""}/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${t * 100}" b="${b}">${relleno(c)}<a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr>`;
+  var col = (c, n3) => `datos!$${c}$2:$${c}$${n3 + 1}`;
+  var nums = (ref, xs) => `<c:numRef><c:f>${ref}</c:f><c:numCache><c:formatCode>0.0</c:formatCode><c:ptCount val="${xs.length}"/>${xs.map((x2, i2) => x2 === null || x2 === "" ? "" : `<c:pt idx="${i2}"><c:v>${x2}</c:v></c:pt>`).join("")}</c:numCache></c:numRef>`;
+  var textos = (ref, xs) => `<c:strRef><c:f>${ref}</c:f><c:strCache><c:ptCount val="${xs.length}"/>${xs.map((x2, i2) => `<c:pt idx="${i2}"><c:v>${esc2(x2)}</c:v></c:pt>`).join("")}</c:strCache></c:strRef>`;
+  var serie = (i2, c, nombre) => `<c:idx val="${i2}"/><c:order val="${i2}"/><c:tx>${textos(`datos!$${c}$1`, [nombre])}</c:tx>`;
+  var ver = (val, cat = 0) => `<c:showLegendKey val="0"/><c:showVal val="${val}"/><c:showCatName val="${cat}"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/>`;
+  var ejeV = (id, otro, pos, t, { quitar: quitar2 = 0, rejilla = 1, max: max2 = 100, min = 0, unidad = 25, invertir = 0, tras = "between" } = {}) => `<c:valAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/><c:max val="${max2}"/><c:min val="${min}"/></c:scaling><c:delete val="${quitar2}"/><c:axPos val="${pos}"/>${rejilla ? `<c:majorGridlines><c:spPr><a:ln w="9525">${relleno(COLOR.linea)}</a:ln></c:spPr></c:majorGridlines>` : ""}<c:numFmt formatCode="0.##" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${quitar2 ? "none" : "nextTo"}"/><c:spPr>${SIN}</c:spPr>${letra3(t, COLOR.tinta3)}<c:crossAx val="${otro}"/><c:crosses val="${invertir === 2 ? "max" : "autoZero"}"/><c:crossBetween val="${tras}"/><c:majorUnit val="${unidad}"/></c:valAx>`;
+  var ejeC = (id, otro, pos, t, invertir = 0) => `<c:catAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr>${SIN}</c:spPr>${letra3(t, COLOR.tinta)}<c:crossAx val="${otro}"/><c:crosses val="autoZero"/><c:auto val="0"/><c:lblAlgn val="ctr"/><c:lblOffset val="60"/><c:noMultiLvlLbl val="0"/></c:catAx>`;
+  var area = (dentro3, leyenda2 = "", caja = "") => `${CAB}<c:chartSpace xmlns:c="${NS}/drawingml/2006/chart" xmlns:a="${NS}/drawingml/2006/main" xmlns:r="${REL}"><c:date1904 val="0"/><c:roundedCorners val="0"/><c:chart><c:autoTitleDeleted val="1"/><c:plotArea>${caja || "<c:layout/>"}${dentro3}<c:spPr>${NADA}</c:spPr></c:plotArea>${leyenda2}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr>${NADA}${SIN}</c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr><a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr><c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>`;
+  var L = (i2) => String.fromCharCode(65 + i2);
+  function coloresDeRespuestas(partes3) {
+    const si = [COLOR.fuerte, COLOR.marca2, COLOR.marca3, "7B84F0", "D0D7FE"], no = [COLOR.no, "A2A6B8", "BFC3D2", "7D8296"];
+    let i2 = 0, j = 0;
+    return partes3.map((p2) => p2.tono ?? (p2.suma ? si[i2++ % si.length] : no[j++ % no.length]));
+  }
+  var claro = (c) => ![COLOR.fuerte, COLOR.marca2, "7D8296"].includes(c);
+  function graficoRespuestas(dist, t = 9, primera = "Medición") {
+    const op2 = dist[0].partes, tonos3 = coloresDeRespuestas(op2), cats = dist.map((d) => d.nombre), n3 = cats.length;
+    const series = op2.map((o2, i2) => {
+      const xs = dist.map((d) => v1(d.partes[i2].pct));
+      return `<c:ser>${serie(i2, L(i2 + 1), o2.rotulo)}<c:spPr>${relleno(tonos3[i2])}<a:ln w="19050">${relleno("FFFFFF")}</a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x2, k) => x2 === "" || x2 < 6 ? `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>` : "").join("")}<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra3(t, claro(tonos3[i2]) ? COLOR.tinta : "FFFFFF", 0, 1)}<c:dLblPos val="ctr"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(i2 + 1), n3), xs)}</c:val></c:ser>`;
+    }).join("");
+    return {
+      clase: "respuestas",
+      t,
+      tonos: tonos3,
+      filas: [[primera, ...op2.map((o2) => o2.rotulo)], ...dist.map((d) => [d.nombre, ...d.partes.map((x2) => v1(x2.pct))])],
+      xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="percentStacked"/><c:varyColors val="0"/>${series}<c:gapWidth val="35"/><c:overlap val="100"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: 1, unidad: 1 })}`, `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra3(t, COLOR.tinta2)}</c:legend>`)
+    };
+  }
+  var lineaMeta = (k, n3, cats, meta) => `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/><c:ser>${serie(k, L(k + 1), "Meta")}<c:spPr><a:ln><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:trendline><c:spPr><a:ln w="15875">${relleno(COLOR.tinta2)}<a:prstDash val="dash"/></a:ln></c:spPr><c:trendlineType val="linear"/><c:forward val="0.5"/><c:backward val="0.5"/><c:dispRSqr val="0"/><c:dispEq val="0"/></c:trendline><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(k + 1), n3), cats.map(() => meta))}</c:val><c:smooth val="0"/></c:ser><c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>`;
+  function graficoColumnas(cruce, nombres, meta, t = 12, escala = CIEN) {
+    const cats = cruce.filas.map((f2) => f2.nombre), n3 = cats.length, linea = meta !== null && n3 > 1, { f, eje } = deEscala(escala);
+    const etiqueta = (i2, dentro3) => `<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra3(t, dentro3 && i2 === nombres.length - 1 ? "FFFFFF" : COLOR.tinta, i2 === nombres.length - 1 ? 1 : 0)}<c:dLblPos val="${dentro3 ? "inEnd" : "outEnd"}"/>${ver(1)}`;
+    const series = nombres.map((m, i2) => {
+      const xs = cruce.filas.map((f2) => v1(f2.valores[i2].cifra));
+      return `<c:ser>${serie(i2, L(i2 + 1), m)}<c:spPr>${relleno(i2 === nombres.length - 1 ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x2, k) => linea && x2 !== "" && x2 >= escala.minimo + 10 * f && x2 <= meta && x2 > meta - 9 * f ? `<c:dLbl><c:idx val="${k}"/>${etiqueta(i2, 1)}</c:dLbl>` : "").join("")}${etiqueta(i2, 0)}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(i2 + 1), n3), xs)}</c:val></c:ser>`;
+    }).join("");
+    const metas = linea ? lineaMeta(nombres.length, n3, cats, meta) : "";
+    return {
+      clase: "columnas",
+      t,
+      escala,
+      meta: linea ? meta : null,
+      filas: [[cruce.nombre, ...nombres, ...linea ? ["Meta"] : []], ...cruce.filas.map((f2) => [f2.nombre, ...f2.valores.map((x2) => v1(x2.cifra)), ...linea ? [meta] : []])],
+      xml: area(`<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>${series}<c:gapWidth val="${n3 < 4 ? 150 : 60}"/><c:overlap val="-8"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${metas}${ejeC(1, 2, "b", t)}${ejeV(2, 1, "l", t - 1, eje)}`)
+    };
+  }
+  function graficoPuntos(cruce, nombres, meta, unir2 = true, t = 9, escala = CIEN) {
+    const F = cruce.filas, n3 = F.length, cats = F.map((f2) => f2.nombre), k = nombres.length, dos = k > 1, linea = meta !== null && n3 > 1, xs = nombres.map((_, j) => F.map((f2) => v1(f2.valores[j].cifra))), { f, eje } = deEscala(escala);
+    const lado2 = (j, i2) => {
+      const o2 = dos ? xs[1 - j][i2] : "";
+      const p2 = o2 === "" ? "t" : xs[j][i2] === o2 ? j ? "t" : "b" : xs[j][i2] > o2 ? "t" : "b";
+      return p2 === "b" && xs[j][i2] < escala.minimo + 12 * f ? "r" : p2;
+    };
+    const serieDe = (j) => {
+      const fin = j === k - 1, etiqueta = (pos) => `<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${relleno("FFFFFF")}${SIN}</c:spPr>${letra3(t, fin ? COLOR.tinta : COLOR.tinta2, fin ? 1 : 0)}<c:dLblPos val="${pos}"/>${ver(1)}`;
+      return `<c:ser>${serie(j, L(j + 1), nombres[j])}<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="${fin ? 9 : 8}"/><c:spPr>${relleno(fin ? COLOR.marca : COLOR.base)}<a:ln w="9525">${relleno("FFFFFF")}</a:ln></c:spPr></c:marker><c:dLbls>${xs[j].map((x2, i2) => x2 === "" ? "" : `<c:dLbl><c:idx val="${i2}"/>${etiqueta(lado2(j, i2))}</c:dLbl>`).join("")}${etiqueta("t")}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(j + 1), n3), xs[j])}</c:val><c:smooth val="0"/></c:ser>`;
+    };
+    return {
+      clase: "puntos",
+      t,
+      escala,
+      unir: unir2,
+      meta: linea ? meta : null,
+      filas: [[cruce.nombre, ...nombres, ...linea ? ["Meta"] : []], ...F.map((f2, i2) => [f2.nombre, ...xs.map((x2) => x2[i2]), ...linea ? [meta] : []])],
+      xml: area(`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${nombres.map((_, j) => serieDe(j)).join("")}${dos && unir2 ? `<c:hiLowLines><c:spPr><a:ln w="28575">${relleno("B4B6DF")}</a:ln></c:spPr></c:hiLowLines>` : ""}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${linea ? lineaMeta(k, n3, cats, meta) : ""}${ejeC(1, 2, "b", t)}${ejeV(2, 1, "l", t - 1, eje)}`)
+    };
+  }
+  function graficoEvolucion(mediciones, meta, unir2 = true, t = 9, escala = CIEN) {
+    const cats = mediciones.map((m) => m.nombre), n3 = cats.length, xs = mediciones.map((m) => v1(m.cifra)), linea = meta !== null && n3 > 1, { eje } = deEscala(escala);
+    const etiqueta = `<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${relleno("FFFFFF")}${SIN}</c:spPr>${letra3(t, COLOR.tinta, 1)}<c:dLblPos val="t"/>${ver(1)}`;
+    const s = `<c:ser>${serie(0, "B", "Cifra")}<c:spPr>${unir2 ? `<a:ln w="28575" cap="rnd">${relleno(COLOR.marca)}<a:round/></a:ln>` : "<a:ln><a:noFill/></a:ln>"}</c:spPr><c:marker><c:symbol val="circle"/><c:size val="9"/><c:spPr>${relleno(COLOR.marca)}<a:ln w="9525">${relleno("FFFFFF")}</a:ln></c:spPr></c:marker><c:dLbls>${etiqueta}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col("B", n3), xs)}</c:val><c:smooth val="0"/></c:ser>`;
+    return {
+      clase: "evolucion",
+      t,
+      escala,
+      unir: unir2,
+      meta: linea ? meta : null,
+      filas: [["Medición", "Cifra", ...linea ? ["Meta"] : []], ...cats.map((c, i2) => [c, xs[i2], ...linea ? [meta] : []])],
+      xml: area(`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${s}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${linea ? lineaMeta(1, n3, cats, meta) : ""}${ejeC(1, 2, "b", t)}${ejeV(2, 1, "l", t - 1, eje)}`)
+    };
+  }
+  function graficoBarras(filas2, primera, series, t = 9, escala = CIEN) {
+    const margen = Math.min(0.44, Math.max(0.1, 0.03 + Math.max(...filas2.map((f) => f[0].length)) * 0.0115));
+    const n3 = filas2.length, k = series.length, cats = filas2.map((f) => f[0]), caja = `<c:layout><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="${margen.toFixed(3)}"/><c:y val="0.02"/><c:w val="${(0.98 - margen).toFixed(3)}"/><c:h val="${k > 1 ? 0.96 - 0.5 / (n3 + 1) : 0.96}"/></c:manualLayout></c:layout>`;
+    const s = series.map((nombre, j) => {
+      const fin = j === k - 1, xs = filas2.map((f) => v1(f[j + 1]));
+      return `<c:ser>${serie(j, L(j + 1), nombre)}<c:spPr>${relleno(fin ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls><c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra3(t, COLOR.tinta, fin ? 1 : 0)}<c:dLblPos val="outEnd"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(j + 1), n3), xs)}</c:val></c:ser>`;
+    }).join("");
+    return {
+      clase: "barras",
+      t,
+      margen,
+      tope: escala.maximo * 1.12,
+      filas: [[primera, ...series], ...filas2.map((f) => [f[0], ...f.slice(1).map(v1)])],
+      xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/><c:varyColors val="0"/>${s}<c:gapWidth val="70"/><c:overlap val="${k > 1 ? -6 : 0}"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: escala.maximo * 1.12, min: Math.min(0, escala.minimo), unidad: escala.maximo / 2 })}`, k > 1 ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra3(t, COLOR.tinta2)}</c:legend>` : "", caja)
+    };
+  }
+  var enBarras = (c) => c.filas.length > 2 && c.filas.some((f) => f.nombre.length > 14);
+  var barrasDeCruce = (c, nombres, t, escala) => graficoBarras(c.filas.map((f) => [f.nombre, ...f.valores.map((v) => v.cifra)]), c.nombre, nombres, t, escala);
+  function graficoCruce(c, nombres, m) {
+    if (!enBarras(c)) return { g: graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), cm: 4, px: 151 };
+    const n3 = c.filas.length, dos = nombres.length > 1;
+    return { g: barrasDeCruce(c, nombres, 9, m.escala), cm: 1.2 + n3 * (dos ? 1 : 0.7), px: 45 + n3 * (dos ? 38 : 27) };
+  }
+  var graficoDeLamina = (c, nombres, m, largo) => largo ? barrasDeCruce(c, nombres, 12, m.escala) : graficoColumnas(c, nombres, m.meta, c.filas.length > 4 ? 12 : 14, m.escala);
+  function graficoPregunta({ varias: varias2, distribucion: d }, t = 9) {
+    if (!varias2) return { g: graficoRespuestas(d, t), cm: 1.5 + d.length * 0.85, px: 57 + d.length * 32, lamina: 180 + d.length * 120 };
+    const ms = d.length > 1 ? [d[0], d.at(-1)] : d, n3 = d[0].partes.length, dos = ms.length > 1;
+    return { g: graficoBarras(d[0].partes.map((x2, i2) => [x2.rotulo, ...ms.map((m) => m.partes[i2].pct)]), "Respuesta", ms.map((m) => m.nombre), t), cm: 1.2 + n3 * (dos ? 1.2 : 0.8), px: 45 + n3 * (dos ? 45 : 30), lamina: 80 + n3 * (dos ? 100 : 70) };
+  }
+  var notaPregunta = (q, varios) => `Porcentaje de ${varios} con dato. Base: ${q.distribucion.map((d) => `${d.nombre.toLowerCase()}, ${d.partes[0]?.base ?? 0}`).join("; ")}.${q.varias ? " Cada registro puede tener varias respuestas." : ""}`;
+
   // src/modulos/reporte/reporte.css
-  var reporte_default = '/* Reporte individual. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */\n@page { size: A4; margin: 14mm 15mm; }\n.reporte { box-sizing: border-box; max-width: 780px; padding: 40px 44px; background: #fff; color: #161926; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; }\n.reporte * { box-sizing: border-box; }\n.reporte :is(h2, h3, p, dl, dd, ul) { margin: 0; }\n.reporte section { margin-top: 24px; }\n.reporte h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; break-after: avoid; }\n.r-cabeza { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-bottom: 16px; border-bottom: 1px solid #161926; }\n.r-cabeza h2 { font-size: 26px; line-height: 1.15; font-weight: 600; }\n.r-tipo { color: #46495b; margin-bottom: 4px !important; }\n.r-ficha { text-align: right; color: #46495b; }\n.r-datos { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-top: 16px; }\n.r-datos dt { color: #5d6074; font-size: 12px; }\n.r-datos dd { font-weight: 500; }\n.r-resultado { break-inside: avoid; }\n.r-resultado > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 16px; }\n.r-cifra { font-size: 40px; line-height: 1.1; font-weight: 600; }\n.r-cifra small { font-size: 15px; font-weight: 400; color: #46495b; }\n.r-nombre { font-size: 15px; font-weight: 600; padding: 6px 14px; border-radius: 999px; background: #e7ebfb; color: #4347b0; }\n.r-nombre.r-critico { background: #161926; color: #fff; }\n.r-nombre.r-incompleto { background: #e7e9f1; color: #46495b; }\n.r-regla { position: relative; margin: 26px 0 26px; }\n.r-pista { display: flex; height: 14px; background: #e7e9f1; border-radius: 4px; overflow: hidden; }\n.r-pista i { display: block; border-right: 1.5px solid #fff; }\n.r-parte-0 { background: #5b61e7; } .r-parte-1 { background: #4347b0; } .r-parte-2 { background: #adb9fe; }\n.r-abierto { background: repeating-linear-gradient(135deg, #a2a6b8 0 3px, #e7e9f1 3px 7px); }\n.r-regla b { position: absolute; top: -5px; height: 24px; border-left: 1.5px solid #161926; font-weight: 500; font-size: 12px; }\n.r-regla b span { position: absolute; bottom: 100%; left: 0; transform: translateX(-50%); }\n.r-fin { display: flex; justify-content: space-between; font-size: 12px; color: #5d6074; padding-top: 4px; }\n.reporte .r-nota { font-size: 12px; color: #5d6074; }\n.r-tabla + .r-nota { margin-top: 8px; }\n.r-aviso { padding: 14px 16px; border-radius: 8px; background: #f9e5da; break-inside: avoid; }\n.r-aviso--dato { background: #f7eccb; }\n.r-aviso ul, .r-lista { padding-left: 18px; }\n.r-aviso ul + p { margin-top: 6px; }\n.r-tabla { width: 100%; border-collapse: collapse; }\n.r-tabla :is(th, td) { padding: 5px 12px 5px 0; text-align: left; vertical-align: top; border-bottom: 1px solid #dfe1eb; font-weight: 400; }\n.r-tabla :is(th, td):last-child { padding-right: 0; }\n.r-tabla thead th { font-size: 12px; color: #5d6074; border-bottom-color: #7d8296; vertical-align: bottom; }\n.r-tabla thead { display: table-header-group; }\n.r-tabla tr { break-inside: avoid; }\n.reporte .r-num { text-align: right; white-space: nowrap; }\n.reporte thead .r-num { white-space: normal; }\n.r-fila-parte :is(th, td) { font-weight: 600; padding-top: 12px; border-bottom-color: #161926; }\n.r-fila-seccion :is(th, td) { font-weight: 600; padding-top: 9px; }\n.r-fila-parte, .r-fila-seccion { break-after: avoid; }\n.r-marca { font-size: 12px; color: #46495b; border: 1px solid #a2a6b8; border-radius: 999px; padding: 0 7px; white-space: nowrap; }\n.r-decision { break-inside: avoid; }\n.r-lineas { display: grid; grid-template-columns: 2fr 2fr 1fr; gap: 24px; margin-top: 44px; }\n.r-lineas span { border-top: 1px solid #161926; padding-top: 4px; font-size: 12px; color: #46495b; }\n.r-pie { margin-top: 24px; font-size: 12px; color: #5d6074; }\n@media (max-width: 640px) {\n  .reporte { padding: 20px 16px; }\n  .r-cabeza { flex-direction: column; align-items: flex-start; gap: 8px; }\n  .r-ficha { text-align: left; }\n  .r-datos { display: grid; grid-template-columns: 1fr 1fr; }\n  .r-calculo thead { display: none; }\n  .r-calculo :is(tbody, tr) { display: block; }\n  .r-calculo tr { display: grid; grid-template-columns: 1fr auto auto; gap: 0 12px; padding: 6px 0; border-bottom: 1px solid #dfe1eb; }\n  .r-calculo :is(th, td) { padding: 0; border: 0; }\n  .r-calculo tr:not([class]) td:nth-child(1) { grid-area: 1 / 1 / 2 / 4; }\n  .r-calculo tr:not([class]) td:nth-child(2) { grid-area: 2 / 1; color: #46495b; }\n  .r-calculo tr:not([class]) td:nth-child(3) { display: none; }\n  .r-calculo tr:not([class]) td:nth-child(4) { grid-area: 2 / 2; }\n  .r-calculo tr:not([class]) td:nth-child(5) { grid-area: 2 / 3; }\n  .r-lineas { grid-template-columns: 1fr; gap: 36px; }\n}\n@media print { .reporte { max-width: none; padding: 0; break-after: page; } .reporte:last-child { break-after: auto; } .reporte * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }\n';
+  var reporte_default = '/* Reporte individual. Va también dentro del archivo descargado, por eso no usa los tokens de la app. */\n@page { size: A4; margin: 14mm 15mm; }\n.reporte { box-sizing: border-box; max-width: 780px; padding: 40px 44px; background: #fff; color: #161926; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; }\n.reporte * { box-sizing: border-box; }\n.reporte :is(h2, h3, p, dl, dd, ul) { margin: 0; }\n.reporte section { margin-top: 24px; }\n.reporte h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; break-after: avoid; }\n.r-logo { display: block; max-width: 200px; max-height: 64px; margin-bottom: 20px; }\n.r-cabeza { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-bottom: 16px; border-bottom: 1px solid #161926; }\n.r-cabeza h2 { font-size: 26px; line-height: 1.15; font-weight: 600; }\n.r-tipo { color: #46495b; margin-bottom: 4px !important; }\n.r-ficha { text-align: right; color: #46495b; }\n.r-datos { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-top: 16px; }\n.r-datos dt { color: #5d6074; font-size: 12px; }\n.r-datos dd { font-weight: 500; }\n.r-resultado { break-inside: avoid; }\n.r-resultado > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 16px; }\n.r-cifra { font-size: 40px; line-height: 1.1; font-weight: 600; }\n.r-cifra small { font-size: 15px; font-weight: 400; color: #46495b; }\n.r-nombre { font-size: 15px; font-weight: 600; padding: 6px 14px; border-radius: 999px; background: var(--r-fondo, #e7ebfb); color: var(--r-texto, #4347b0); }\n.r-nombre.r-critico { background: #161926; color: #fff; }\n.r-nombre.r-incompleto { background: #e7e9f1; color: #46495b; }\n.r-regla { position: relative; margin: 26px 0 26px; }\n.r-pista { display: flex; height: 14px; background: #e7e9f1; border-radius: 4px; overflow: hidden; }\n.r-pista i { display: block; border-right: 1.5px solid #fff; }\n.r-parte-0 { background: var(--r-medio, #5b61e7); } .r-parte-1 { background: var(--r-marca, #4347b0); } .r-parte-2 { background: var(--r-claro, #adb9fe); }\n.r-abierto { background: repeating-linear-gradient(135deg, #a2a6b8 0 3px, #e7e9f1 3px 7px); }\n.r-regla b { position: absolute; top: -5px; height: 24px; border-left: 1.5px solid #161926; font-weight: 500; font-size: 12px; }\n.r-regla b span { position: absolute; bottom: 100%; left: 0; transform: translateX(-50%); }\n.r-fin { display: flex; justify-content: space-between; font-size: 12px; color: #5d6074; padding-top: 4px; }\n.reporte .r-nota { font-size: 12px; color: #5d6074; }\n.r-tabla + .r-nota { margin-top: 8px; }\n.r-aviso { padding: 14px 16px; border-radius: 8px; background: #f9e5da; break-inside: avoid; }\n.r-aviso--dato { background: #f7eccb; }\n.r-aviso ul, .r-lista { padding-left: 18px; }\n.r-aviso ul + p { margin-top: 6px; }\n.r-tabla { width: 100%; border-collapse: collapse; }\n.r-tabla :is(th, td) { padding: 5px 12px 5px 0; text-align: left; vertical-align: top; border-bottom: 1px solid #dfe1eb; font-weight: 400; }\n.r-tabla :is(th, td):last-child { padding-right: 0; }\n.r-tabla thead th { font-size: 12px; color: #5d6074; border-bottom-color: #7d8296; vertical-align: bottom; }\n.r-tabla thead { display: table-header-group; }\n.r-tabla tr { break-inside: avoid; }\n.reporte .r-num { text-align: right; white-space: nowrap; }\n.reporte thead .r-num { white-space: normal; }\n.r-fila-parte :is(th, td) { font-weight: 600; padding-top: 12px; border-bottom-color: #161926; }\n.r-fila-seccion :is(th, td) { font-weight: 600; padding-top: 9px; }\n.r-fila-parte, .r-fila-seccion { break-after: avoid; }\n.r-marca { font-size: 12px; color: #46495b; border: 1px solid #a2a6b8; border-radius: 999px; padding: 0 7px; white-space: nowrap; }\n.r-decision { break-inside: avoid; }\n.r-lineas { display: grid; grid-template-columns: 2fr 2fr 1fr; gap: 24px; margin-top: 44px; }\n.r-lineas span { border-top: 1px solid #161926; padding-top: 4px; font-size: 12px; color: #46495b; }\n.r-pie { margin-top: 24px; font-size: 12px; color: #5d6074; }\n@media (max-width: 640px) {\n  .reporte { padding: 20px 16px; }\n  .r-cabeza { flex-direction: column; align-items: flex-start; gap: 8px; }\n  .r-ficha { text-align: left; }\n  .r-datos { display: grid; grid-template-columns: 1fr 1fr; }\n  .r-calculo thead { display: none; }\n  .r-calculo :is(tbody, tr) { display: block; }\n  .r-calculo tr { display: grid; grid-template-columns: 1fr auto auto; gap: 0 12px; padding: 6px 0; border-bottom: 1px solid #dfe1eb; }\n  .r-calculo :is(th, td) { padding: 0; border: 0; }\n  .r-calculo tr:not([class]) td:nth-child(1) { grid-area: 1 / 1 / 2 / 4; }\n  .r-calculo tr:not([class]) td:nth-child(2) { grid-area: 2 / 1; color: #46495b; }\n  .r-calculo tr:not([class]) td:nth-child(3) { display: none; }\n  .r-calculo tr:not([class]) td:nth-child(4) { grid-area: 2 / 2; }\n  .r-calculo tr:not([class]) td:nth-child(5) { grid-area: 2 / 3; }\n  .r-lineas { grid-template-columns: 1fr; gap: 36px; }\n}\n@media print { .reporte { max-width: none; padding: 0; break-after: page; } .reporte:last-child { break-after: auto; } .reporte * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }\n';
 
   // src/modulos/reporte/documento.js
   var e = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -22039,7 +22226,11 @@ ${c.criterios.length ? `<table class="r-tabla"><thead><tr><th>Criterio</th><th>A
     const de2 = (titulo, l, pasado) => l?.length ? `<section><h3>${titulo}</h3><table class="r-tabla"><thead><tr><th>Criterio</th><th>Acción</th><th>Responsable</th><th>${pasado ? "Estado" : "Plazo"}</th></tr></thead><tbody>${l.map((m) => `<tr><td>${e(m.texto)}</td><td>${e(m.accion)}</td><td>${e(m.responsable || "Sin responsable")}</td><td>${pasado ? e(ESTADO_MEJORA[m.estado]) : m.plazo ? fecha(m.plazo) : "Sin plazo"}</td></tr>`).join("")}</tbody></table></section>` : "";
     return de2("Mejoras acordadas en la evaluación anterior", p2.anterior?.plan, true) + de2("Plan de mejora", p2.plan, false);
   }
-  function cuerpo(p2, ficha, hoy) {
+  var tonosDe = (aspecto) => {
+    const t = temaDe(aspecto);
+    return t[COLOR.marca] ? ` style="--r-marca:#${t[COLOR.marca]};--r-medio:#${t[COLOR.marca2]};--r-claro:#${t[COLOR.marca3]};--r-fondo:#e7e9f1;--r-texto:#161926"` : "";
+  };
+  function cuerpo(p2, ficha, hoy, aspecto = {}) {
     const ev = p2.evaluacion;
     const resultado2 = resultadosPosibles(ficha).find((r2) => r2.id === p2.resultado).nombre;
     const criterios = ev.partes.flatMap((x2) => x2.secciones.flatMap((s) => s.criterios.map((c) => ({ ...c, seccion: s.seccion }))));
@@ -22047,8 +22238,8 @@ ${c.criterios.length ? `<table class="r-tabla"><thead><tr><th>Criterio</th><th>A
     const datos = [["Código", p2.codigo || "Sin código"], [nombresDe(ficha).region, p2.region], [nombresDe(ficha).tipo, p2.tipo], ["Fecha de evaluación", fecha(p2.fecha) || "Sin fecha"], ["Evaluó", p2.evaluador]];
     const puntaje2 = ev.minimo === null ? "Sin puntaje" : ev.puntaje === null ? `${decimal(ev.minimo)} a ${decimal(ev.maximo)}` : decimal(ev.puntaje);
     const niveles = ficha.niveles.map((n3, i2) => `${e(n3.nombre)}: ${i2 ? `de ${corto(n3.desde)} a menos de ${corto(ficha.niveles[i2 - 1].desde)}` : `desde ${corto(n3.desde)}`}`).join(". ");
-    return `<article class="reporte">
-<header class="r-cabeza"><div><p class="r-tipo">Reporte de evaluación</p><h2>${e(p2.nombre || "Sin nombre")}</h2></div><p class="r-ficha">${e(ficha.nombre)}, versión ${e(ficha.version)}${ficha.ejemplo ? "<br>Criterios de ejemplo" : ""}</p></header>
+    return `<article class="reporte"${tonosDe(aspecto)}>
+${urlDeLogo(aspecto) ? `<img class="r-logo" src="${e(urlDeLogo(aspecto))}" alt="Logo de la organización">` : ""}<header class="r-cabeza"><div><p class="r-tipo">Reporte de evaluación</p><h2>${e(p2.nombre || "Sin nombre")}</h2></div><p class="r-ficha">${e(ficha.nombre)}, versión ${e(ficha.version)}${ficha.ejemplo ? "<br>Criterios de ejemplo" : ""}</p></header>
 <dl class="r-datos">${datos.map(([k, v]) => `<div><dt>${k}</dt><dd>${e(v)}</dd></div>`).join("")}</dl>
 <section class="r-resultado"><div><p class="r-cifra">${puntaje2}${ev.minimo === null ? "" : "<small> de 100</small>"}</p><p class="r-nombre r-${e(p2.resultado === "critico" ? "critico" : p2.resultado === "incompleto" ? "incompleto" : "nivel")}">${e(resultado2)}</p></div>${ev.partes.length ? regla(ev, ficha.niveles) : ""}<p class="r-nota">${niveles}.</p></section>
 ${ev.alertas.length ? `<section class="r-aviso"><h3>Criterios críticos incumplidos</h3><ul>${ev.alertas.map((a) => `<li>${e(a.criterio.texto)} <b>${e(a.respuesta)}</b></li>`).join("")}</ul><p>Un criterio crítico incumplido define el resultado, sin importar el puntaje.</p></section>` : ""}
@@ -22064,11 +22255,11 @@ ${p2.correcciones.length ? `<section><h3>Correcciones hechas en la app</h3><ul c
 <footer class="r-pie">Generado el ${fecha(hoy)}</footer>
 </article>`;
   }
-  var documento = (lista2, ficha, hoy) => `<!DOCTYPE html>
+  var documento = (lista2, ficha, hoy, aspecto) => `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${lista2.length === 1 ? `Reporte ${e(lista2[0].codigo || lista2[0].nombre)}` : "Reportes de evaluación"}</title>
 <style>${reporte_default}
 body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media print{body{background:none;padding:0}.reporte{margin:0}}</style></head>
-<body>${lista2.map((p2) => cuerpo(p2, ficha, hoy)).join("\n")}</body></html>`;
+<body>${lista2.map((p2) => cuerpo(p2, ficha, hoy, aspecto)).join("\n")}</body></html>`;
 
   // src/modulos/descargas.jsx
   var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
@@ -22078,7 +22269,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     else if (r2 === "listo") avisar(`Descarga enviada: ${nombre}`);
     return r2;
   }
-  var bajarReportes = (lista2, nombre) => bajar(nombre, documento(lista2, leerEstado().trabajo.ficha, hoyIso()), "text/html");
+  var bajarReportes = (lista2, nombre) => {
+    const { ficha, informeFicha } = leerEstado().trabajo;
+    return bajar(nombre, documento(lista2, ficha, hoyIso(), informeFicha?.aspecto), "text/html");
+  };
   function MenuDescargas({ lista: lista2, hayFiltros, periodo, ir }) {
     const [abierto, abrir2] = (0, import_react11.useState)(false);
     const motivo = lista2.length ? "" : "No hay evaluaciones en la lista";
@@ -22613,11 +22807,11 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var VARIAS = "Varias respuestas";
   var SOLA = ", no se combina";
   var respuestas2 = (c) => (c.clase === "numero" ? [`De ${c.minimo} a ${c.maximo} ${c.unidad ?? ""}`.trim(), ...c.tramos.map((t) => `Desde ${t.desde} = ${t.puntos}${t.falla ? FALLA : ""}`)] : [...c.clase === "varias" ? [VARIAS] : [], ...c.opciones.map((o2) => `${o2.rotulo}${o2.valor === idDesde(o2.rotulo) ? "" : ` [${o2.valor}]`} = ${o2.noAplica ? NO_APLICA2 : `${o2.puntos}${o2.falla ? FALLA : ""}${o2.sola ? SOLA : ""}`}`)]).join("\n");
-  var CAB = ["Parte", "Peso de la parte", "Sección", "Peso de la sección", "Tipos", "Criterio", "Peso", "Crítico", "Respuestas y puntos", "Columna", "Ayuda"];
+  var CAB2 = ["Parte", "Peso de la parte", "Sección", "Peso de la sección", "Tipos", "Criterio", "Peso", "Crítico", "Respuestas y puntos", "Columna", "Ayuda"];
   function hojasDeLaFicha(ficha) {
     const de2 = (t) => ficha.catalogos.tipo.find((x2) => x2.valor === t)?.rotulo ?? t;
     return [
-      { nombre: "Criterios", anchos: [22, 10, 28, 10, 22, 56, 8, 8, 34, 18, 48], filas: [CAB, ...ficha.partes.flatMap((p2) => ficha.secciones.filter((s) => s.parte === p2.id).flatMap((s) => s.criterios.map((c) => [p2.nombre, p2.peso, s.nombre, s.peso, s.tipos.map(de2).join(", ") || "Todos", c.texto, c.peso, c.critico ? "Sí" : "", respuestas2(c), c.columna, c.ayuda ?? ""])))] },
+      { nombre: "Criterios", anchos: [22, 10, 28, 10, 22, 56, 8, 8, 34, 18, 48], filas: [CAB2, ...ficha.partes.flatMap((p2) => ficha.secciones.filter((s) => s.parte === p2.id).flatMap((s) => s.criterios.map((c) => [p2.nombre, p2.peso, s.nombre, s.peso, s.tipos.map(de2).join(", ") || "Todos", c.texto, c.peso, c.critico ? "Sí" : "", respuestas2(c), c.columna, c.ayuda ?? ""])))] },
       { nombre: "Resultados", anchos: [30, 10], filas: [["Resultado", "Desde"], ...ficha.niveles.map((n3) => [n3.nombre, n3.desde])] },
       { nombre: "Listas", anchos: [22, 28, 22], filas: [["Lista", "Nombre", "Valor"], ...ficha.catalogos.tipo.map((t) => ["Tipo", t.rotulo, t.valor]), ...ficha.catalogos.region.map((t) => ["Lugar", t.rotulo, t.valor])] },
       { nombre: "Datos", anchos: [30, 40], filas: [["Dato", "Valor"], ["Nombre de la ficha", ficha.nombre], ["Nombre del lugar", nombresDe(ficha).region], ["Nombre del tipo", nombresDe(ficha).tipo], ...CAMPOS.map((c) => [`Columna de ${c.nombre}`, ficha.campos[c.id] ?? ""])] }
@@ -22766,192 +22960,6 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       return { id, cruce, medicion: medicion.nombre, indicadores: van.map(({ m }) => m), filas: filas2, pocos: todas3.some((x2) => x2.pocos), niveles: todas3.some((x2) => x2.nivel !== null) };
     }).filter((x2) => x2.indicadores.length > 1 && x2.filas.length > 1);
   }
-
-  // src/datos/aspecto.js
-  var partes = (h) => [0, 2, 4].map((i2) => parseInt(h.slice(i2, i2 + 2), 16));
-  var aHex = (c) => c.map((x2) => Math.round(x2).toString(16).padStart(2, "0")).join("").toUpperCase();
-  var mezclar = (h, con, k) => {
-    const a = partes(h), z = partes(con);
-    return aHex(a.map((x2, i2) => x2 + (z[i2] - x2) * k));
-  };
-  var luz = (h) => partes(h).map((x2) => (x2 /= 255) <= 0.03928 ? x2 / 12.92 : ((x2 + 0.055) / 1.055) ** 2.4).reduce((s, x2, i2) => s + x2 * [0.2126, 0.7152, 0.0722][i2], 0);
-  var contraste2 = (a, z) => {
-    const [x2, y] = [luz(a), luz(z)].sort((p2, q) => q - p2);
-    return (x2 + 0.05) / (y + 0.05);
-  };
-  var esColor = (c) => /^#[0-9a-f]{6}$/i.test(c ?? "");
-  var MINIMO2 = 5.5;
-  function colorLegible(color) {
-    const h = color.slice(1).toUpperCase();
-    let c = h;
-    for (let k = 0.02; contraste2(c, "FFFFFF") < MINIMO2; k += 0.02) c = mezclar(h, "000000", k);
-    return c;
-  }
-  function temaDe(aspecto) {
-    if (!esColor(aspecto?.color)) return {};
-    const c = colorLegible(aspecto.color), b = (k2) => mezclar(c, "FFFFFF", k2);
-    let k = 0;
-    while (k < 0.4 && contraste2(b(k + 0.02), "FFFFFF") >= 4.5) k += 0.02;
-    const medio = b(k);
-    let q = 0.5;
-    while (contraste2(b(q), COLOR.tinta) < 4.5) q += 0.02;
-    return { [COLOR.marca]: c, [COLOR.fuerte]: mezclar(c, "000000", 0.38), [COLOR.marca2]: medio, [COLOR.marca3]: b(0.62), "7B84F0": b(q), D0D7FE: b(0.8), B4B6DF: b(0.6), [COLOR.fondoMarca]: b(0.88), [COLOR.sobreMarca]: b(0.92) };
-  }
-  function pintar(xml3, tema) {
-    const claves2 = Object.keys(tema);
-    return claves2.length ? xml3.replace(new RegExp(`="(FF)?(${claves2.join("|")})"`, "g"), (_, alfa2 = "", h) => `="${alfa2}${tema[h]}"`) : xml3;
-  }
-  function logoEn(aspecto, maxAncho, maxAlto) {
-    const l = aspecto?.logo;
-    if (!l?.datos || !(l.ancho > 0) || !(l.alto > 0)) return null;
-    const k = Math.min(maxAncho / l.ancho, maxAlto / l.alto);
-    return { bytes: Uint8Array.from(atob(l.datos), (x2) => x2.charCodeAt(0)), ancho: l.ancho * k, alto: l.alto * k };
-  }
-  var urlDeLogo = (aspecto) => aspecto?.logo?.datos ? `data:image/png;base64,${aspecto.logo.datos}` : "";
-
-  // src/datos/ooxml.js
-  var CAB2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-  var NS = "http://schemas.openxmlformats.org";
-  var REL = `${NS}/officeDocument/2006/relationships`;
-  var esc2 = (s) => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  var COLOR = { marca: "4347B0", marca2: "5B61E7", marca3: "ADB9FE", fuerte: "353991", fondoMarca: "E7EBFB", sobreMarca: "DFE3FB", base: "8A90A8", no: "D3D6E2", tinta: "161926", tinta2: "46495B", tinta3: "5D6074", linea: "DFE1EB", suave: "F2F2F6" };
-  var LETRA = "Arial";
-  function paquete(partes3, tipos, tema = {}) {
-    const cont = `${CAB2}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>${Object.entries(tipos).map(([k, v]) => `<Override PartName="${k}" ContentType="application/vnd.openxmlformats-${v}+xml"/>`).join("")}</Types>`;
-    return zipSync(Object.fromEntries(Object.entries({ "[Content_Types].xml": cont, ...partes3 }).map(([k, v]) => [k, typeof v === "string" ? strToU8(pintar(v, tema)) : v])));
-  }
-  var relaciones = (lista2) => `${CAB2}<Relationships xmlns="${NS}/package/2006/relationships">${lista2.map(([id, tipo, destino]) => `<Relationship Id="${id}" Type="${tipo.includes("/") ? tipo : `${REL}/${tipo}`}" Target="${destino}"/>`).join("")}</Relationships>`;
-  var propiedades = (titulo) => `${CAB2}<cp:coreProperties xmlns:cp="${NS}/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc2(titulo)}</dc:title><dc:language>es-PE</dc:language></cp:coreProperties>`;
-  function ponerGraficos(raiz, graficos, partes3, tipos) {
-    graficos.forEach((g, i2) => {
-      const n3 = i2 + 1;
-      partes3[`${raiz}/charts/chart${n3}.xml`] = g.xml;
-      partes3[`${raiz}/charts/_rels/chart${n3}.xml.rels`] = relaciones([["rId1", "package", `../embeddings/datos${n3}.xlsx`]]);
-      partes3[`${raiz}/embeddings/datos${n3}.xlsx`] = escribirXlsx([{ nombre: "datos", filas: g.filas }]);
-      tipos[`/${raiz}/charts/chart${n3}.xml`] = "officedocument.drawingml.chart";
-    });
-  }
-  var imagen = (rid, cx2, cy, prefijo) => `<${prefijo}:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></${prefijo}:blipFill><${prefijo}:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx2}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></${prefijo}:spPr>`;
-  var marcoGrafico = (rid) => `<a:graphic><a:graphicData uri="${NS}/drawingml/2006/chart"><c:chart xmlns:c="${NS}/drawingml/2006/chart" r:id="${rid}"/></a:graphicData></a:graphic>`;
-  var CIEN = { minimo: 0, maximo: 100 };
-  var deEscala = ({ minimo, maximo }) => ({ f: (maximo - minimo) / 100, eje: { min: minimo, max: minimo + (maximo - minimo) * 1.12, unidad: (maximo - minimo) / 2 } });
-  var v1 = (x2) => x2 === null ? "" : redondear(x2, 1);
-  var relleno = (c) => `<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`;
-  var NADA = "<a:noFill/>";
-  var SIN = "<a:ln><a:noFill/></a:ln>";
-  var letra3 = (t, c, b = 0, junto = 0) => `<c:txPr><a:bodyPr${junto ? ' wrap="none"' : ""}/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${t * 100}" b="${b}">${relleno(c)}<a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr>`;
-  var col = (c, n3) => `datos!$${c}$2:$${c}$${n3 + 1}`;
-  var nums = (ref, xs) => `<c:numRef><c:f>${ref}</c:f><c:numCache><c:formatCode>0.0</c:formatCode><c:ptCount val="${xs.length}"/>${xs.map((x2, i2) => x2 === null || x2 === "" ? "" : `<c:pt idx="${i2}"><c:v>${x2}</c:v></c:pt>`).join("")}</c:numCache></c:numRef>`;
-  var textos = (ref, xs) => `<c:strRef><c:f>${ref}</c:f><c:strCache><c:ptCount val="${xs.length}"/>${xs.map((x2, i2) => `<c:pt idx="${i2}"><c:v>${esc2(x2)}</c:v></c:pt>`).join("")}</c:strCache></c:strRef>`;
-  var serie = (i2, c, nombre) => `<c:idx val="${i2}"/><c:order val="${i2}"/><c:tx>${textos(`datos!$${c}$1`, [nombre])}</c:tx>`;
-  var ver = (val, cat = 0) => `<c:showLegendKey val="0"/><c:showVal val="${val}"/><c:showCatName val="${cat}"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/>`;
-  var ejeV = (id, otro, pos, t, { quitar: quitar2 = 0, rejilla = 1, max: max2 = 100, min = 0, unidad = 25, invertir = 0, tras = "between" } = {}) => `<c:valAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/><c:max val="${max2}"/><c:min val="${min}"/></c:scaling><c:delete val="${quitar2}"/><c:axPos val="${pos}"/>${rejilla ? `<c:majorGridlines><c:spPr><a:ln w="9525">${relleno(COLOR.linea)}</a:ln></c:spPr></c:majorGridlines>` : ""}<c:numFmt formatCode="0.##" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${quitar2 ? "none" : "nextTo"}"/><c:spPr>${SIN}</c:spPr>${letra3(t, COLOR.tinta3)}<c:crossAx val="${otro}"/><c:crosses val="${invertir === 2 ? "max" : "autoZero"}"/><c:crossBetween val="${tras}"/><c:majorUnit val="${unidad}"/></c:valAx>`;
-  var ejeC = (id, otro, pos, t, invertir = 0) => `<c:catAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr>${SIN}</c:spPr>${letra3(t, COLOR.tinta)}<c:crossAx val="${otro}"/><c:crosses val="autoZero"/><c:auto val="0"/><c:lblAlgn val="ctr"/><c:lblOffset val="60"/><c:noMultiLvlLbl val="0"/></c:catAx>`;
-  var area = (dentro3, leyenda2 = "", caja = "") => `${CAB2}<c:chartSpace xmlns:c="${NS}/drawingml/2006/chart" xmlns:a="${NS}/drawingml/2006/main" xmlns:r="${REL}"><c:date1904 val="0"/><c:roundedCorners val="0"/><c:chart><c:autoTitleDeleted val="1"/><c:plotArea>${caja || "<c:layout/>"}${dentro3}<c:spPr>${NADA}</c:spPr></c:plotArea>${leyenda2}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr>${NADA}${SIN}</c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr><a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr><c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>`;
-  var L = (i2) => String.fromCharCode(65 + i2);
-  function coloresDeRespuestas(partes3) {
-    const si = [COLOR.fuerte, COLOR.marca2, COLOR.marca3, "7B84F0", "D0D7FE"], no = [COLOR.no, "A2A6B8", "BFC3D2", "7D8296"];
-    let i2 = 0, j = 0;
-    return partes3.map((p2) => p2.tono ?? (p2.suma ? si[i2++ % si.length] : no[j++ % no.length]));
-  }
-  var claro = (c) => ![COLOR.fuerte, COLOR.marca2, "7D8296"].includes(c);
-  function graficoRespuestas(dist, t = 9, primera = "Medición") {
-    const op2 = dist[0].partes, tonos3 = coloresDeRespuestas(op2), cats = dist.map((d) => d.nombre), n3 = cats.length;
-    const series = op2.map((o2, i2) => {
-      const xs = dist.map((d) => v1(d.partes[i2].pct));
-      return `<c:ser>${serie(i2, L(i2 + 1), o2.rotulo)}<c:spPr>${relleno(tonos3[i2])}<a:ln w="19050">${relleno("FFFFFF")}</a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x2, k) => x2 === "" || x2 < 6 ? `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>` : "").join("")}<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra3(t, claro(tonos3[i2]) ? COLOR.tinta : "FFFFFF", 0, 1)}<c:dLblPos val="ctr"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(i2 + 1), n3), xs)}</c:val></c:ser>`;
-    }).join("");
-    return {
-      clase: "respuestas",
-      t,
-      tonos: tonos3,
-      filas: [[primera, ...op2.map((o2) => o2.rotulo)], ...dist.map((d) => [d.nombre, ...d.partes.map((x2) => v1(x2.pct))])],
-      xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="percentStacked"/><c:varyColors val="0"/>${series}<c:gapWidth val="35"/><c:overlap val="100"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: 1, unidad: 1 })}`, `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra3(t, COLOR.tinta2)}</c:legend>`)
-    };
-  }
-  var lineaMeta = (k, n3, cats, meta) => `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/><c:ser>${serie(k, L(k + 1), "Meta")}<c:spPr><a:ln><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:trendline><c:spPr><a:ln w="15875">${relleno(COLOR.tinta2)}<a:prstDash val="dash"/></a:ln></c:spPr><c:trendlineType val="linear"/><c:forward val="0.5"/><c:backward val="0.5"/><c:dispRSqr val="0"/><c:dispEq val="0"/></c:trendline><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(k + 1), n3), cats.map(() => meta))}</c:val><c:smooth val="0"/></c:ser><c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>`;
-  function graficoColumnas(cruce, nombres, meta, t = 12, escala = CIEN) {
-    const cats = cruce.filas.map((f2) => f2.nombre), n3 = cats.length, linea = meta !== null && n3 > 1, { f, eje } = deEscala(escala);
-    const etiqueta = (i2, dentro3) => `<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra3(t, dentro3 && i2 === nombres.length - 1 ? "FFFFFF" : COLOR.tinta, i2 === nombres.length - 1 ? 1 : 0)}<c:dLblPos val="${dentro3 ? "inEnd" : "outEnd"}"/>${ver(1)}`;
-    const series = nombres.map((m, i2) => {
-      const xs = cruce.filas.map((f2) => v1(f2.valores[i2].cifra));
-      return `<c:ser>${serie(i2, L(i2 + 1), m)}<c:spPr>${relleno(i2 === nombres.length - 1 ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x2, k) => linea && x2 !== "" && x2 >= escala.minimo + 10 * f && x2 <= meta && x2 > meta - 9 * f ? `<c:dLbl><c:idx val="${k}"/>${etiqueta(i2, 1)}</c:dLbl>` : "").join("")}${etiqueta(i2, 0)}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(i2 + 1), n3), xs)}</c:val></c:ser>`;
-    }).join("");
-    const metas = linea ? lineaMeta(nombres.length, n3, cats, meta) : "";
-    return {
-      clase: "columnas",
-      t,
-      escala,
-      meta: linea ? meta : null,
-      filas: [[cruce.nombre, ...nombres, ...linea ? ["Meta"] : []], ...cruce.filas.map((f2) => [f2.nombre, ...f2.valores.map((x2) => v1(x2.cifra)), ...linea ? [meta] : []])],
-      xml: area(`<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>${series}<c:gapWidth val="${n3 < 4 ? 150 : 60}"/><c:overlap val="-8"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${metas}${ejeC(1, 2, "b", t)}${ejeV(2, 1, "l", t - 1, eje)}`)
-    };
-  }
-  function graficoPuntos(cruce, nombres, meta, unir2 = true, t = 9, escala = CIEN) {
-    const F = cruce.filas, n3 = F.length, cats = F.map((f2) => f2.nombre), k = nombres.length, dos = k > 1, linea = meta !== null && n3 > 1, xs = nombres.map((_, j) => F.map((f2) => v1(f2.valores[j].cifra))), { f, eje } = deEscala(escala);
-    const lado2 = (j, i2) => {
-      const o2 = dos ? xs[1 - j][i2] : "";
-      const p2 = o2 === "" ? "t" : xs[j][i2] === o2 ? j ? "t" : "b" : xs[j][i2] > o2 ? "t" : "b";
-      return p2 === "b" && xs[j][i2] < escala.minimo + 12 * f ? "r" : p2;
-    };
-    const serieDe = (j) => {
-      const fin = j === k - 1, etiqueta = (pos) => `<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${relleno("FFFFFF")}${SIN}</c:spPr>${letra3(t, fin ? COLOR.tinta : COLOR.tinta2, fin ? 1 : 0)}<c:dLblPos val="${pos}"/>${ver(1)}`;
-      return `<c:ser>${serie(j, L(j + 1), nombres[j])}<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="${fin ? 9 : 8}"/><c:spPr>${relleno(fin ? COLOR.marca : COLOR.base)}<a:ln w="9525">${relleno("FFFFFF")}</a:ln></c:spPr></c:marker><c:dLbls>${xs[j].map((x2, i2) => x2 === "" ? "" : `<c:dLbl><c:idx val="${i2}"/>${etiqueta(lado2(j, i2))}</c:dLbl>`).join("")}${etiqueta("t")}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(j + 1), n3), xs[j])}</c:val><c:smooth val="0"/></c:ser>`;
-    };
-    return {
-      clase: "puntos",
-      t,
-      escala,
-      unir: unir2,
-      meta: linea ? meta : null,
-      filas: [[cruce.nombre, ...nombres, ...linea ? ["Meta"] : []], ...F.map((f2, i2) => [f2.nombre, ...xs.map((x2) => x2[i2]), ...linea ? [meta] : []])],
-      xml: area(`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${nombres.map((_, j) => serieDe(j)).join("")}${dos && unir2 ? `<c:hiLowLines><c:spPr><a:ln w="28575">${relleno("B4B6DF")}</a:ln></c:spPr></c:hiLowLines>` : ""}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${linea ? lineaMeta(k, n3, cats, meta) : ""}${ejeC(1, 2, "b", t)}${ejeV(2, 1, "l", t - 1, eje)}`)
-    };
-  }
-  function graficoEvolucion(mediciones, meta, unir2 = true, t = 9, escala = CIEN) {
-    const cats = mediciones.map((m) => m.nombre), n3 = cats.length, xs = mediciones.map((m) => v1(m.cifra)), linea = meta !== null && n3 > 1, { eje } = deEscala(escala);
-    const etiqueta = `<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${relleno("FFFFFF")}${SIN}</c:spPr>${letra3(t, COLOR.tinta, 1)}<c:dLblPos val="t"/>${ver(1)}`;
-    const s = `<c:ser>${serie(0, "B", "Cifra")}<c:spPr>${unir2 ? `<a:ln w="28575" cap="rnd">${relleno(COLOR.marca)}<a:round/></a:ln>` : "<a:ln><a:noFill/></a:ln>"}</c:spPr><c:marker><c:symbol val="circle"/><c:size val="9"/><c:spPr>${relleno(COLOR.marca)}<a:ln w="9525">${relleno("FFFFFF")}</a:ln></c:spPr></c:marker><c:dLbls>${etiqueta}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col("B", n3), xs)}</c:val><c:smooth val="0"/></c:ser>`;
-    return {
-      clase: "evolucion",
-      t,
-      escala,
-      unir: unir2,
-      meta: linea ? meta : null,
-      filas: [["Medición", "Cifra", ...linea ? ["Meta"] : []], ...cats.map((c, i2) => [c, xs[i2], ...linea ? [meta] : []])],
-      xml: area(`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${s}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${linea ? lineaMeta(1, n3, cats, meta) : ""}${ejeC(1, 2, "b", t)}${ejeV(2, 1, "l", t - 1, eje)}`)
-    };
-  }
-  function graficoBarras(filas2, primera, series, t = 9, escala = CIEN) {
-    const margen = Math.min(0.44, Math.max(0.1, 0.03 + Math.max(...filas2.map((f) => f[0].length)) * 0.0115));
-    const n3 = filas2.length, k = series.length, cats = filas2.map((f) => f[0]), caja = `<c:layout><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="${margen.toFixed(3)}"/><c:y val="0.02"/><c:w val="${(0.98 - margen).toFixed(3)}"/><c:h val="${k > 1 ? 0.96 - 0.5 / (n3 + 1) : 0.96}"/></c:manualLayout></c:layout>`;
-    const s = series.map((nombre, j) => {
-      const fin = j === k - 1, xs = filas2.map((f) => v1(f[j + 1]));
-      return `<c:ser>${serie(j, L(j + 1), nombre)}<c:spPr>${relleno(fin ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls><c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra3(t, COLOR.tinta, fin ? 1 : 0)}<c:dLblPos val="outEnd"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n3), cats)}</c:cat><c:val>${nums(col(L(j + 1), n3), xs)}</c:val></c:ser>`;
-    }).join("");
-    return {
-      clase: "barras",
-      t,
-      margen,
-      tope: escala.maximo * 1.12,
-      filas: [[primera, ...series], ...filas2.map((f) => [f[0], ...f.slice(1).map(v1)])],
-      xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/><c:varyColors val="0"/>${s}<c:gapWidth val="70"/><c:overlap val="${k > 1 ? -6 : 0}"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: escala.maximo * 1.12, min: Math.min(0, escala.minimo), unidad: escala.maximo / 2 })}`, k > 1 ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra3(t, COLOR.tinta2)}</c:legend>` : "", caja)
-    };
-  }
-  var enBarras = (c) => c.filas.length > 2 && c.filas.some((f) => f.nombre.length > 14);
-  var barrasDeCruce = (c, nombres, t, escala) => graficoBarras(c.filas.map((f) => [f.nombre, ...f.valores.map((v) => v.cifra)]), c.nombre, nombres, t, escala);
-  function graficoCruce(c, nombres, m) {
-    if (!enBarras(c)) return { g: graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), cm: 4, px: 151 };
-    const n3 = c.filas.length, dos = nombres.length > 1;
-    return { g: barrasDeCruce(c, nombres, 9, m.escala), cm: 1.2 + n3 * (dos ? 1 : 0.7), px: 45 + n3 * (dos ? 38 : 27) };
-  }
-  var graficoDeLamina = (c, nombres, m, largo) => largo ? barrasDeCruce(c, nombres, 12, m.escala) : graficoColumnas(c, nombres, m.meta, c.filas.length > 4 ? 12 : 14, m.escala);
-  function graficoPregunta({ varias: varias2, distribucion: d }, t = 9) {
-    if (!varias2) return { g: graficoRespuestas(d, t), cm: 1.5 + d.length * 0.85, px: 57 + d.length * 32, lamina: 180 + d.length * 120 };
-    const ms = d.length > 1 ? [d[0], d.at(-1)] : d, n3 = d[0].partes.length, dos = ms.length > 1;
-    return { g: graficoBarras(d[0].partes.map((x2, i2) => [x2.rotulo, ...ms.map((m) => m.partes[i2].pct)]), "Respuesta", ms.map((m) => m.nombre), t), cm: 1.2 + n3 * (dos ? 1.2 : 0.8), px: 45 + n3 * (dos ? 45 : 30), lamina: 80 + n3 * (dos ? 100 : 70) };
-  }
-  var notaPregunta = (q, varios) => `Porcentaje de ${varios} con dato. Base: ${q.distribucion.map((d) => `${d.nombre.toLowerCase()}, ${d.partes[0]?.base ?? 0}`).join("; ")}.${q.varias ? " Cada registro puede tener varias respuestas." : ""}`;
 
   // src/datos/panorama.js
   var EN_FILA = 5;
@@ -24252,10 +24260,10 @@ ${x2.base}`, x2.sin, x2.mueve])];
     const partes3 = {
       "_rels/.rels": relaciones([["rId1", "officeDocument", "word/document.xml"], ["rId2", `${NS}/package/2006/relationships/metadata/core-properties`, "docProps/core.xml"]]),
       "docProps/core.xml": propiedades(`${m.estudio}. ${m.tipo}`),
-      "word/document.xml": `${CAB2}<w:document ${ns}><w:body>${conIndice(cuerpo2)}<w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>${portada ? "<w:titlePg/>" : ""}</w:sectPr></w:body></w:document>`,
-      "word/footer1.xml": `${CAB2}<w:ftr ${ns}><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="${ANCHO}"/></w:tabs><w:spacing w:after="0"/></w:pPr>${r(`${m.estudio}${m.ejemplo ? ". Datos inventados" : ""}`, { c: COLOR.tinta3, s: 8.5 })}<w:r><w:tab/></w:r><w:r><w:rPr><w:color w:val="${COLOR.tinta3}"/><w:sz w:val="17"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:color w:val="${COLOR.tinta3}"/><w:sz w:val="17"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:color w:val="${COLOR.tinta3}"/><w:sz w:val="17"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:color w:val="${COLOR.tinta3}"/><w:sz w:val="17"/></w:rPr><w:t>2</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`,
-      "word/styles.xml": `${CAB2}<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${LETRA}" w:hAnsi="${LETRA}" w:eastAsia="${LETRA}" w:cs="${LETRA}"/><w:color w:val="${COLOR.tinta}"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="es-PE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="140" w:line="288" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="Tablanormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/></w:tblPr></w:style>${estilo("Ttulo", "Title", { s: 30, b: 1, c: COLOR.tinta, antes: 0, despues: 160 })}${estilo("Ttulo1", "heading 1", { s: 19, b: 1, c: COLOR.tinta, antes: 440, despues: 160, nivel: 0 })}${estilo("Ttulo2", "heading 2", { s: 11.5, b: 1, c: COLOR.tinta, antes: 260, despues: 100, nivel: 1 })}<w:style w:type="paragraph" w:styleId="TDC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr><w:tabs><w:tab w:val="right" w:pos="${ANCHO}"/></w:tabs><w:spacing w:after="110"/><w:ind w:right="700"/></w:pPr></w:style></w:styles>`,
-      "word/numbering.xml": `${CAB2}<w:numbering xmlns:w="${W}"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="340" w:hanging="260"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`
+      "word/document.xml": `${CAB}<w:document ${ns}><w:body>${conIndice(cuerpo2)}<w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>${portada ? "<w:titlePg/>" : ""}</w:sectPr></w:body></w:document>`,
+      "word/footer1.xml": `${CAB}<w:ftr ${ns}><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="${ANCHO}"/></w:tabs><w:spacing w:after="0"/></w:pPr>${r(`${m.estudio}${m.ejemplo ? ". Datos inventados" : ""}`, { c: COLOR.tinta3, s: 8.5 })}<w:r><w:tab/></w:r><w:r><w:rPr><w:color w:val="${COLOR.tinta3}"/><w:sz w:val="17"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:color w:val="${COLOR.tinta3}"/><w:sz w:val="17"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:color w:val="${COLOR.tinta3}"/><w:sz w:val="17"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:color w:val="${COLOR.tinta3}"/><w:sz w:val="17"/></w:rPr><w:t>2</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`,
+      "word/styles.xml": `${CAB}<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${LETRA}" w:hAnsi="${LETRA}" w:eastAsia="${LETRA}" w:cs="${LETRA}"/><w:color w:val="${COLOR.tinta}"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="es-PE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="140" w:line="288" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="Tablanormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/></w:tblPr></w:style>${estilo("Ttulo", "Title", { s: 30, b: 1, c: COLOR.tinta, antes: 0, despues: 160 })}${estilo("Ttulo1", "heading 1", { s: 19, b: 1, c: COLOR.tinta, antes: 440, despues: 160, nivel: 0 })}${estilo("Ttulo2", "heading 2", { s: 11.5, b: 1, c: COLOR.tinta, antes: 260, despues: 100, nivel: 1 })}<w:style w:type="paragraph" w:styleId="TDC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr><w:tabs><w:tab w:val="right" w:pos="${ANCHO}"/></w:tabs><w:spacing w:after="110"/><w:ind w:right="700"/></w:pPr></w:style></w:styles>`,
+      "word/numbering.xml": `${CAB}<w:numbering xmlns:w="${W}"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="340" w:hanging="260"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`
     };
     const tipos = { "/word/document.xml": "officedocument.wordprocessingml.document.main", "/word/styles.xml": "officedocument.wordprocessingml.styles", "/word/numbering.xml": "officedocument.wordprocessingml.numbering", "/word/footer1.xml": "officedocument.wordprocessingml.footer", "/docProps/core.xml": "package.core-properties" };
     partes3["word/_rels/document.xml.rels"] = relaciones([["rId1", "styles", "styles.xml"], ["rId2", "numbering", "numbering.xml"], ["rId3", "footer", "footer1.xml"], ...m.aspecto.logo ? [["rIdLogo", "image", "media/logo.png"]] : [], ...graficos.map((_, i2) => [`rIdG${i2 + 1}`, "chart", `charts/chart${i2 + 1}.xml`])]);
@@ -27367,13 +27375,13 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
     const partes3 = {
       "_rels/.rels": relaciones([["rId1", "officeDocument", "ppt/presentation.xml"], ["rId2", `${NS}/package/2006/relationships/metadata/core-properties`, "docProps/core.xml"]]),
       "docProps/core.xml": propiedades(`${m.estudio}. ${m.tipo}`),
-      "ppt/presentation.xml": `${CAB2}<p:presentation ${ns}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${laminas.map((_, i2) => `<p:sldId id="${256 + i2}" r:id="rIdL${i2 + 1}"/>`).join("")}</p:sldIdLst><p:sldSz cx="${AN * U}" cy="${AL * U}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`,
+      "ppt/presentation.xml": `${CAB}<p:presentation ${ns}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${laminas.map((_, i2) => `<p:sldId id="${256 + i2}" r:id="rIdL${i2 + 1}"/>`).join("")}</p:sldIdLst><p:sldSz cx="${AN * U}" cy="${AL * U}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`,
       "ppt/_rels/presentation.xml.rels": relaciones([["rId1", "slideMaster", "slideMasters/slideMaster1.xml"], ["rId2", "theme", "theme/theme1.xml"], ...laminas.map((_, i2) => [`rIdL${i2 + 1}`, "slide", `slides/slide${i2 + 1}.xml`])]),
-      "ppt/slideMasters/slideMaster1.xml": `${CAB2}<p:sldMaster ${ns}><p:cSld><p:bg><p:bgPr>${limpia2("FFFFFF")}<a:effectLst/></p:bgPr></p:bg><p:spTree>${grupo}${ph}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle><a:lvl1pPr algn="l"><a:defRPr sz="2600" b="1">${limpia2(COLOR.tinta)}<a:latin typeface="${LETRA}"/></a:defRPr></a:lvl1pPr></p:titleStyle><p:bodyStyle>${nivel}</p:bodyStyle><p:otherStyle>${nivel}</p:otherStyle></p:txStyles></p:sldMaster>`,
+      "ppt/slideMasters/slideMaster1.xml": `${CAB}<p:sldMaster ${ns}><p:cSld><p:bg><p:bgPr>${limpia2("FFFFFF")}<a:effectLst/></p:bgPr></p:bg><p:spTree>${grupo}${ph}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle><a:lvl1pPr algn="l"><a:defRPr sz="2600" b="1">${limpia2(COLOR.tinta)}<a:latin typeface="${LETRA}"/></a:defRPr></a:lvl1pPr></p:titleStyle><p:bodyStyle>${nivel}</p:bodyStyle><p:otherStyle>${nivel}</p:otherStyle></p:txStyles></p:sldMaster>`,
       "ppt/slideMasters/_rels/slideMaster1.xml.rels": relaciones([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ["rId2", "theme", "../theme/theme1.xml"]]),
-      "ppt/slideLayouts/slideLayout1.xml": `${CAB2}<p:sldLayout ${ns} type="titleOnly" preserve="1"><p:cSld name="Solo título"><p:spTree>${grupo}${ph}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`,
+      "ppt/slideLayouts/slideLayout1.xml": `${CAB}<p:sldLayout ${ns} type="titleOnly" preserve="1"><p:cSld name="Solo título"><p:spTree>${grupo}${ph}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`,
       "ppt/slideLayouts/_rels/slideLayout1.xml.rels": relaciones([["rId1", "slideMaster", "../slideMasters/slideMaster1.xml"]]),
-      "ppt/theme/theme1.xml": `${CAB2}<a:theme xmlns:a="${NS}/drawingml/2006/main" name="Informe"><a:themeElements><a:clrScheme name="Informe">${color("dk1", COLOR.tinta)}${color("lt1", "FFFFFF")}${color("dk2", COLOR.tinta2)}${color("lt2", COLOR.suave)}${color("accent1", COLOR.marca)}${color("accent2", COLOR.base)}${color("accent3", COLOR.marca2)}${color("accent4", COLOR.marca3)}${color("accent5", COLOR.fuerte)}${color("accent6", COLOR.no)}${color("hlink", COLOR.marca)}${color("folHlink", COLOR.fuerte)}</a:clrScheme><a:fontScheme name="Informe"><a:majorFont><a:latin typeface="${LETRA}"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="${LETRA}"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Informe"><a:fillStyleLst>${sel.repeat(3)}</a:fillStyleLst><a:lnStyleLst>${`<a:ln w="9525">${sel}</a:ln>`.repeat(3)}</a:lnStyleLst><a:effectStyleLst>${"<a:effectStyle><a:effectLst/></a:effectStyle>".repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${sel.repeat(3)}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`
+      "ppt/theme/theme1.xml": `${CAB}<a:theme xmlns:a="${NS}/drawingml/2006/main" name="Informe"><a:themeElements><a:clrScheme name="Informe">${color("dk1", COLOR.tinta)}${color("lt1", "FFFFFF")}${color("dk2", COLOR.tinta2)}${color("lt2", COLOR.suave)}${color("accent1", COLOR.marca)}${color("accent2", COLOR.base)}${color("accent3", COLOR.marca2)}${color("accent4", COLOR.marca3)}${color("accent5", COLOR.fuerte)}${color("accent6", COLOR.no)}${color("hlink", COLOR.marca)}${color("folHlink", COLOR.fuerte)}</a:clrScheme><a:fontScheme name="Informe"><a:majorFont><a:latin typeface="${LETRA}"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="${LETRA}"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Informe"><a:fillStyleLst>${sel.repeat(3)}</a:fillStyleLst><a:lnStyleLst>${`<a:ln w="9525">${sel}</a:ln>`.repeat(3)}</a:lnStyleLst><a:effectStyleLst>${"<a:effectStyle><a:effectLst/></a:effectStyle>".repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${sel.repeat(3)}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`
     };
     const tipos = { "/ppt/presentation.xml": "officedocument.presentationml.presentation.main", "/ppt/slideMasters/slideMaster1.xml": "officedocument.presentationml.slideMaster", "/ppt/slideLayouts/slideLayout1.xml": "officedocument.presentationml.slideLayout", "/ppt/theme/theme1.xml": "officedocument.theme", "/docProps/core.xml": "package.core-properties" };
     const graficos = [];
@@ -27382,7 +27390,7 @@ ${bloque2("Alcance y limitaciones", `${T2.limitaciones ? parrafos(T2.limitacione
         if (f.g) propios.push(f.g);
         return xml2[f.clase](f, k + 2, propios.length);
       });
-      partes3[`ppt/slides/slide${i2 + 1}.xml`] = `${CAB2}<p:sld ${ns}><p:cSld><p:spTree>${grupo}${formas.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+      partes3[`ppt/slides/slide${i2 + 1}.xml`] = `${CAB}<p:sld ${ns}><p:cSld><p:spTree>${grupo}${formas.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
       partes3[`ppt/slides/_rels/slide${i2 + 1}.xml.rels`] = relaciones([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ...piezas2.some((f) => f.clase === "logo") ? [["rIdLogo", "image", "../media/logo.png"]] : [], ...propios.map((g, k) => {
         graficos.push(g);
         return [`rIdG${k + 1}`, "chart", `../charts/chart${graficos.length}.xml`];
@@ -28294,7 +28302,10 @@ ${f.meta}` : "")])
       }
     };
     return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("section", { className: "bloque informes__aspecto", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("h2", { children: "Color y logo" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "bloque__titulo", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("h2", { children: "Color y logo" }),
+        deFicha && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { children: "También van en el reporte de cada persona." })
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Campo, { rotulo: "Color principal", nota: ajustado ? "Se usa un tono más oscuro, para que se lea el texto blanco." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("input", { type: "color", value: propio ? aspecto.color : `#${COLOR.marca.toLowerCase()}`, onChange: (x2) => cambiar3({ color: x2.target.value }) }) }),
       conLogo && /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "logo-informe", children: [
         aspecto.logo && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("img", { src: urlDeLogo(aspecto), alt: "Logo de la organización" }),
@@ -34734,7 +34745,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
   // src/modulos/reporte/reporte.jsx
   var import_jsx_runtime62 = __toESM(require_jsx_runtime(), 1);
   function Reporte({ calculo: calculo2, elemento, ir }) {
-    const { trabajo: { ficha } } = useEstado();
+    const { trabajo: { ficha, informeFicha } } = useEstado();
     const p2 = calculo2.productores.find((x2) => x2.id === elemento);
     if (!p2) return /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)("div", { className: "vista", children: [
       /* @__PURE__ */ (0, import_jsx_runtime62.jsx)(Encabezado, { titulo: "Reporte" }),
@@ -34746,7 +34757,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
         /* @__PURE__ */ (0, import_jsx_runtime62.jsx)(Boton, { tipo: enVisor() ? "principal" : "borde", icono: Download, onClick: () => bajarReportes([p2], `reporte-${(p2.codigo || p2.id).toLowerCase()}.html`), children: enVisor() ? "Descargar para imprimir" : "Descargar" }),
         !enVisor() && /* @__PURE__ */ (0, import_jsx_runtime62.jsx)(Boton, { tipo: "principal", icono: Printer, onClick: () => globalThis.print(), children: "Imprimir" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("div", { className: "hoja", dangerouslySetInnerHTML: { __html: cuerpo(p2, ficha, hoyIso()) } })
+      /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("div", { className: "hoja", dangerouslySetInnerHTML: { __html: cuerpo(p2, ficha, hoyIso(), informeFicha?.aspecto) } })
     ] });
   }
 

@@ -14,7 +14,7 @@ export async function bajar(nombre, datos, tipo) {
   else if (r === "listo") avisar(`Descarga enviada: ${nombre}`);
   return r;
 }
-export const bajarReportes = (lista, nombre) => bajar(nombre, documento(lista, leerEstado().trabajo.ficha, hoyIso()), "text/html");
+export const bajarReportes = (lista, nombre) => { const { ficha, informeFicha } = leerEstado().trabajo; return bajar(nombre, documento(lista, ficha, hoyIso(), informeFicha?.aspecto), "text/html"); };
 
 export function MenuDescargas({ lista, hayFiltros, periodo, ir }) {
   const [abierto, abrir] = useState(false);
