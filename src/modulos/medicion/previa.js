@@ -4,6 +4,7 @@ import { armarFuente, columnaDePesos, emparejar, faltaParaCargar, hojaPrincipal,
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, nombresDe, tablaDesde } from "../../datos/hojas.js";
 import { columnasDeTablas, faltaEnTabla, juntarPorCodigo, proponerTablas, repartirTabla, tablaPropia } from "../../datos/integrantes.js";
 import { leerArchivo } from "../../datos/kobo.js";
+import { conMarcas } from "../../datos/marcas.js";
 import { leerPlantilla } from "../../datos/plantilla.js";
 import { MEDICIONES, medicionDe, identificacion, nombreVariable, paraCargar } from "../../dominio/medicion/estandar.js";
 import { pedidoDelArchivo } from "../../dominio/medicion/pedidos.js";
@@ -14,7 +15,7 @@ import { contar } from "../../textos/formatos.js";
 
 /** Vuelve a proponer las columnas cuando cambia la hoja o la fila de encabezado. */
 export function conTabla(e, previa, iHoja, fila, sinTotales = true, corte = null) {
-  const hoja = tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte, nombres: nombresDe(e) }), pares = emparejar(e, hoja), antes = e.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
+  const hoja = conMarcas(e, tablaDesde(previa.hojas[iHoja], fila, { sinTotales, corte, nombres: nombresDe(e) }), previa.hojas[iHoja].filas[fila - 1]), pares = { ...emparejar(e, hoja), ...Object.fromEntries(Object.entries(hoja.marcas ?? {}).map(([v, m]) => [v, { columna: m.columna, por: "marcas" }])) }, antes = e.fuentes.find((f) => f.id === previa.reemplaza)?.columnas;
   const columnas = Object.fromEntries(Object.entries(pares).map(([v, x]) => [v, x.columna]));
   if (antes) for (const v of paraCargar(e)) { const j = hoja.filas[0].indexOf(antes[v.id]); if (antes[v.id] && j >= 0) columnas[v.id] = j; } // la fuente ya tenía sus columnas elegidas
   const codigo = columnas[identificacion(e).id], propias = previa.fijosDe ? {} : tablaPropia(e, hoja, codigo), unir = { ...(!previa.fijosDe && proponerTablas(e, previa.hojas, iHoja, hoja, codigo)), ...Object.fromEntries(Object.entries(propias).map(([k, t]) => [k, { iHoja, fila, ...t }])) };
