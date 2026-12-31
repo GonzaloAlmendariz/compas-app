@@ -1,5 +1,5 @@
 // Una pregunta en el formulario: se ve como se responderá y se escribe ahí mismo.
-import { ArrowDown, ArrowUp, Copy, GitBranch, Plus, Star, Trash2, TriangleAlert, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Asterisk, Copy, GitBranch, PencilLine, Plus, Star, Trash2, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ESCALAS, tipoSugerido, tipoDePregunta, TIPOS_DE_PREGUNTA } from "../../../dominio/medicion/armar.js";
 import { enCitas, nombreCitado } from "../../../dominio/medicion/citas.js";
@@ -12,6 +12,7 @@ import { preguntaPropuesta } from "../../../dominio/medicion/proponer-texto.js";
 import { repeticionesDe, resumenEnTexto } from "../../../dominio/medicion/repeticiones.js";
 import { cambiarEstudio } from "../../../estado/tienda.js";
 import { Boton, Campo, CampoFecha, CampoNumero, cx } from "../../../ui/piezas.jsx";
+import { conMenu } from "../../../ui/contextual.jsx";
 import { Asa, claseArrastre, useArrastre } from "./arrastre.jsx";
 import { soloSi } from "./control.jsx";
 import { ListaDeOpciones } from "./opciones.jsx";
@@ -78,9 +79,10 @@ export function Tarjeta({ e, v, n, abierta, compacta, fallas, uso, acciones: a, 
   useEffect(() => { if (!abierta) tocar(false); }, [abierta]);
   const abrir = () => { if (abierta) return; elegir({ tipo: "v", id: v.id }); if (sePide) a.abrirEn(`titulo:${v.id}`); };
   const teclas = (x) => { if (!abierta) return; if (x.key === "Enter" && (x.ctrlKey || x.metaKey)) { x.preventDefault(); otraIgual?.(v); } else if (x.altKey && (x.key === "ArrowUp" || x.key === "ArrowDown") && !x.target.closest(".opciones-e")) { x.preventDefault(); a.mover(v.id, x.key === "ArrowUp" ? -1 : 1); } };
+  const acciones = () => v.clase === "codigo" ? [] : [!abierta && { texto: "Editar", icono: PencilLine, hacer: abrir }, { texto: "Duplicar", icono: Copy, hacer: () => a.duplicarVariable(v.id) }, otraIgual && sePide && { texto: "Otra igual, debajo", icono: Plus, hacer: () => otraIgual(v) }, "-", { texto: "Subir", icono: ArrowUp, motivo: motivoMover(e, v.id, -1), hacer: () => a.mover(v.id, -1) }, { texto: "Bajar", icono: ArrowDown, motivo: motivoMover(e, v.id, 1), hacer: () => a.mover(v.id, 1) }, sePide && { texto: v.obligatoria ? "Dejar de exigir respuesta" : "Hacer obligatoria", icono: Asterisk, hacer: () => poner({ obligatoria: v.obligatoria ? undefined : true }) }, "-", { texto: "Quitar", icono: Trash2, hacer: () => a.retirarVariable(v) }];
   const titulo = cuenta ? v.nombre || "Cálculo sin nombre" : auto ? nombre : enCitas(v.pregunta, (id) => nombreCitado(e, id)) || "Sin pregunta";
   const apoyo = [cuenta && (v.resume ? resumenEnTexto(e, v) : `Calculada: ${formula(e, v)}`), auto && "Automático: no se pregunta", !uso.length && v.clase !== "codigo" && "Sin uso: no entra al formulario"].filter(Boolean);
-  return <li className={cx("preg", abierta && "preg--abierta", !uso.length && "preg--suelta", (cuenta || auto) && "preg--breve", claseArrastre(arrastre?.donde, v.id))} data-fila={arrastre && v.id} ref={caja} onKeyDown={teclas}>
+  return <li className={cx("preg", abierta && "preg--abierta", !uso.length && "preg--suelta", (cuenta || auto) && "preg--breve", claseArrastre(arrastre?.donde, v.id))} data-fila={arrastre && v.id} ref={caja} onKeyDown={teclas} onContextMenu={conMenu(acciones)}>
     {arrastre?.donde?.destino === v.id && arrastre.donde.motivo && <p className="fila__motivo">{arrastre.donde.motivo}</p>}
     <div className="preg__caja" onClick={(x) => { if (!x.target.closest("button, input, textarea, select, a, label, .asa")) abrir(); }}>
       {arrastre && <Asa alIniciar={arrastre.iniciar(v.id)} clase="preg__asa" />}

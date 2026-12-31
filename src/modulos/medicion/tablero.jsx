@@ -1,4 +1,4 @@
-import { RefreshCw } from "lucide-react";
+import { ChartNoAxesColumn, Copy, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { sinRepetir, CONTINUO, cifraEnTexto, cuenta, escalaDe, fechaDelRegistro, hayMeta, metaEnTexto, nombreIndicador, nombreMedicion, seAcumula, unidadDe, esPct } from "../../dominio/medicion/estandar.js";
 import { fechaEnTexto } from "../../dominio/medicion/fechas.js";
@@ -10,6 +10,7 @@ import { useSesion } from "../../estado/sesion.js";
 import { contar, decimal, fecha } from "../../textos/formatos.js";
 import { Boton, Encabezado, Resultado, Vacio, cx } from "../../ui/piezas.jsx";
 import { Rango, conUnidad } from "../../ui/rango.jsx";
+import { conMenu, copiar } from "../../ui/contextual.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { Filtro, ListaDeRespuestas, PREGUNTAS } from "./preguntas.jsx";
 
@@ -52,7 +53,7 @@ function Tarjeta({ e, x, filtrada, abrir }) {
   const { indicador: i, total: c } = x, w = { ...e, indicador: i }, meta = hayMeta(i) && !filtrada, parte = meta && parteDeMeta(i, c.cifra), rango = rangoEnTexto(i, c), cual = meta && estadoDeMeta(i, c), estado = cual === "falta" && e.continuo ? POR_ALCANZAR : META[cual], unidad = i.tipo === "razon" || esPct(i) || c.cifra === null ? "" : conUnidad(w, i, c.cifra).slice(cifraEnTexto(i, c.cifra).length);
   const base = seAcumula(i) && !i.cond.length && i.tipo === "conteo" ? "" : casosEnTexto(e, i, c);
   return (
-    <li className="tarjeta">
+    <li className="tarjeta" onContextMenu={conMenu(() => [{ texto: "Ver de dónde sale", icono: ChartNoAxesColumn, hacer: () => abrir(i) }, c.cifra !== null && { texto: "Copiar la cifra", icono: Copy, hacer: () => copiar(`${nombreIndicador(i)}: ${conUnidad(w, i, c.cifra)}${base ? ` (${base})` : ""}`) }])}>
       <h2><button type="button" onClick={() => abrir(i)} title={cuenta(w, i)}>{nombreIndicador(i)}</button></h2>
       <p className="tarjeta__cifra"><b>{c.cifra === null ? "Sin dato" : cifraEnTexto(i, c.cifra)}{unidad && <small>{unidad}</small>}</b>{estado && <Resultado r={estado} />}</p>
       <p className="tarjeta__base">{[base && `${base} ${base.includes(" de ") ? e.varios : "con dato"}`, !rango && c.pendientes > 0 && loQueFalta(c)].filter(Boolean).join(", ")}{rango && <>{base && ". "}{rango}.</>}</p>

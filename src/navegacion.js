@@ -22,18 +22,18 @@ const FICHA = [
   { id: "archivo", nombre: "Archivo", tarea: "El equipo carga registros de Kobo y guarda copias.", alias: ["cargar", "copia"] },
 ];
 export const DESTINOS = [...MEDICION.map((d) => ({ ...d, caso: "medicion" })), ...FICHA.map((d) => ({ ...d, caso: "ficha" }))];
-// El menú, en el orden en que avanza un estudio. diario: va en la barra del teléfono. Un destino puede ser una parte de una pantalla
+// El menú, en el orden en que avanza un estudio. tecla: el número que lleva ahí con Ctrl o ⌘. No cambia aunque un destino no se muestre. diario: va en la barra del teléfono. Un destino puede ser una parte de una pantalla
 const en = (id, x = {}) => ({ id, vista: id, elemento: "", nombre: DESTINOS.find((d) => d.id === id).nombre, ...x });
 const MENU = {
   medicion: [
-    { nombre: "", destinos: [en("inicio", { diario: true })] },
-    { nombre: "Definir", destinos: [{ id: "formulario", vista: "estandar", elemento: "formulario", nombre: "Preguntas" }, en("estandar"), { id: "padron", vista: "estandar", elemento: "padron", nombre: "Padrón" }] },
-    { nombre: "Recoger", destinos: [en("fuentes", { diario: true }), en("bases"), en("decisiones", { diario: true, pendientes: true }), en("base")] },
-    { nombre: "Mostrar", destinos: [en("tablero", { diario: true }), en("indicador"), en("entregas")] },
+    { nombre: "", destinos: [en("inicio", { tecla: 1, diario: true })] },
+    { nombre: "Definir", destinos: [{ id: "formulario", vista: "estandar", elemento: "formulario", nombre: "Preguntas", tecla: 2 }, en("estandar", { tecla: 3 }), { id: "padron", vista: "estandar", elemento: "padron", nombre: "Padrón" }] },
+    { nombre: "Recoger", destinos: [en("fuentes", { tecla: 4, diario: true }), en("bases"), en("decisiones", { tecla: 5, diario: true, pendientes: true }), en("base", { tecla: 6 })] },
+    { nombre: "Mostrar", destinos: [en("tablero", { tecla: 7, diario: true }), en("indicador", { tecla: 8 }), en("entregas", { tecla: 9 })] },
   ],
   ficha: [
-    { nombre: "", destinos: [en("resultados", { diario: true }), en("revision", { diario: true, pendientes: true }), en("regiones", { diario: true }), en("informes", { diario: true })] },
-    { nombre: "Definir", destinos: [en("ficha"), en("archivo")] },
+    { nombre: "", destinos: [en("resultados", { tecla: 1, diario: true }), en("revision", { tecla: 2, diario: true, pendientes: true }), en("regiones", { tecla: 3, diario: true }), en("informes", { tecla: 4, diario: true })] },
+    { nombre: "Definir", destinos: [en("ficha", { tecla: 5 }), en("archivo", { tecla: 6 })] },
   ],
 };
 /** Los grupos del menú. sinPadron: con un código automático no hay una lista de casos previstos. */

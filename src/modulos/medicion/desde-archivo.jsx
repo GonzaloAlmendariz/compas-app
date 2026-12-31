@@ -1,3 +1,4 @@
+import { useSoltados } from "../../ui/soltados.jsx";
 import { FileUp } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
@@ -45,6 +46,7 @@ function armado(p) {
 export function DesdeArchivo({ e, ir }) {
   const [p, poner] = useSesion("desde.previa", null), [error, ponerError] = useState(""), [encima, ponerEncima] = useState(false), entrada = useRef(null);
   const abrir = async (f) => { if (!f) return; ponerError(""); try { poner(await leerPrevia(e, f)); } catch (x) { poner(null); ponerError(`${f.name}: ${x.message}.`); } };
+  useSoltados(([f]) => { abrir(f); });
   const crear = () => {
     const { variables, columnas } = armado(p), base = { ...e, variables, fuentes: [], uno: limpio(p.uno), varios: limpio(p.varios) };
     const f = armarFuente(base, { hoja: p.hoja, columnas, nombre: nombreDeArchivo(p.archivo), archivo: p.archivo, medicion: p.medicion, pregunta: "igual", cargada: hoyIso(), corte: p.corte });

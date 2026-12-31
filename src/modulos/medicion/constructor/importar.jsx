@@ -1,4 +1,5 @@
 // Preguntas de un XLSForm, de un cuestionario o de otro estudio: qué entra, con qué reparos, y qué no se puede calcular.
+import { ESTE } from "../../../textos/lugar.js";
 import { enCitas, nombreCitado } from "../../../dominio/medicion/citas.js";
 import { FileUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -34,7 +35,7 @@ export function TraerPreguntas({ e, alLeer }) {
   return <><input ref={entrada} type="file" accept=".xlsx,.docx,.json" hidden aria-label="XLSForm existente" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} /><Boton icono={FileUp} onClick={() => abrirlo(true)}>Traer preguntas</Boton>
     {abierto && <Dialogo titulo="Traer preguntas" alCerrar={() => abrirlo(false)} acciones={<><Boton onClick={() => abrirlo(false)}>Cancelar</Boton><Boton tipo="principal" motivo={!hay ? "Falta pegar el cuestionario" : !n ? "No se reconoce ninguna pregunta" : ""} onClick={() => leido({ archivo: "pegado", leido: hay })}>{n ? `Revisar ${contar(n, "pregunta", "preguntas")}` : "Revisar preguntas"}</Boton></>}>
       <div className="traer"><Boton icono={FileUp} onClick={() => entrada.current.click()}>Abrir archivo</Boton><span className="apagado">XLSForm (.xlsx), cuestionario en Word (.docx) o estudio de Compás (.json)</span></div>
-      {otros.length > 0 && <div className="traer__estudios"><h3>Otros estudios en este navegador</h3><ul>{otros.map((x) => <li key={x.id}><b>{x.nombre || "Sin nombre"}</b><span className="apagado">{fecha(x.fecha)}</span><Boton className="boton--compacto" aria-label={`Traer de ${x.nombre || "Sin nombre"}`} onClick={() => { try { deOtro(traerEstudio(x.id)); } catch { leido({ archivo: x.nombre, error: `"${x.nombre}" no se puede leer.` }); } }}>Usar su estándar</Boton></li>)}</ul></div>}
+      {otros.length > 0 && <div className="traer__estudios"><h3>Otros estudios en {ESTE}</h3><ul>{otros.map((x) => <li key={x.id}><b>{x.nombre || "Sin nombre"}</b><span className="apagado">{fecha(x.fecha)}</span><Boton className="boton--compacto" aria-label={`Traer de ${x.nombre || "Sin nombre"}`} onClick={() => { try { deOtro(traerEstudio(x.id)); } catch { leido({ archivo: x.nombre, error: `"${x.nombre}" no se puede leer.` }); } }}>Usar su estándar</Boton></li>)}</ul></div>}
       <label className="campo"><span>Cuestionario en texto</span><textarea rows={11} value={texto} onChange={(x) => escribir(x.target.value)} placeholder={EJEMPLO} /></label></Dialogo>}</>;
 }
 const EJEMPLO = "1. ¿Tiene huerto?\n   a) Sí\n   b) No (pase a la 3)\n2. ¿Cuántos kilos cosechó? ____ kilos";
