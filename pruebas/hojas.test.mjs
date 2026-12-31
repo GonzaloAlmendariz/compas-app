@@ -35,6 +35,6 @@ test("fuentes: un archivo con dos mediciones se carga en dos partes", async () =
   const a = await abrirApp({ hash: "#fuentes" }), n = () => a.trabajo().estudio.fuentes, antes = 4;
   await a.archivo("Archivo de una fuente", "todo.csv", new TextEncoder().encode("Código;Medición;Tratamiento del agua\nH-018;Línea base;Hierve\nH-018;Cierre;Clora\nH-020;Línea base;Clora\nH-020;Cierre;Clora\n"));
   await a.pulsar("Cargar en línea base"); await a.pulsar("Cargar en cierre");
-  const l = n().slice(antes); assert.deepEqual(l.map((f) => [f.nombre, f.medicion, f.filas.length]), [["todo, línea base", "base", 2], ["todo, cierre", "cierre", 2]]);
+  const l = n().slice(antes); assert.deepEqual(l.map((f) => [f.nombre, f.medicion, f.filas.length]), [["Todo, línea base", "base", 2], ["Todo, cierre", "cierre", 2]]);
   assert.equal(a.d.querySelector('[aria-label="Vista previa de la fuente"]'), null); a.w.close();
 });

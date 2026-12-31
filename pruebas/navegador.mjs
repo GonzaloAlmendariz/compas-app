@@ -51,10 +51,11 @@ export async function abrirApp({ hash = "#resultados", guardado = null, sinAlmac
     },
     async archivo(etiqueta, nombre, bytes) {
       const c = [...d.querySelectorAll("input[type=file]")].find((x) => x.getAttribute("aria-label") === etiqueta);
+      const antes = d.querySelector(".emergente")?.textContent, nuevo = () => d.querySelector(".previa, [role=alert]") || (d.querySelector(".emergente") && d.querySelector(".emergente").textContent !== antes);
       const f = { name: nombre, arrayBuffer: async () => Uint8Array.from(bytes).buffer, text: async () => new TextDecoder().decode(bytes) };
       Object.defineProperty(c, "files", { value: [f], configurable: true });
       c.dispatchEvent(new w.Event("change", { bubbles: true }));
-      for (let i = 0; i < 50 && !d.querySelector(".previa, [role=alert], .emergente"); i++) await espera(20);
+      for (let i = 0; i < 50 && !nuevo(); i++) await espera(20);
       await espera();
     },
     trabajo: () => JSON.parse(w.localStorage.getItem("compas.trabajo")),

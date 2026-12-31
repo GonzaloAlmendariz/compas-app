@@ -1,7 +1,7 @@
 import { FileUp } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { armarFuente } from "../../datos/fuentes.js";
+import { armarFuente, nombreDeArchivo } from "../../datos/fuentes.js";
 import { conHojasUnidas, corteDeMedicion, filaDeEncabezado, hojaDelEstandar, hojasConDatos, tablaDesde } from "../../datos/hojas.js";
 import { leerArchivo } from "../../datos/kobo.js";
 import { CLASE_COLUMNA, faltaEnColumnas, proponerColumnas, variablesDesde } from "../../dominio/medicion/desde-hoja.js";
@@ -19,7 +19,7 @@ function conHoja(p, iHoja, fila, corte = null) {
 async function leerPrevia(e, f) {
   const hojas = conHojasUnidas(e, hojasConDatos(leerArchivo(f.name, new Uint8Array(await f.arrayBuffer()))));
   if (!hojas.length) throw new Error("El archivo no tiene registros");
-  const i = hojaDelEstandar({ ...e, variables: [] }, hojas), p = conHoja({ archivo: f.name, hojas, medicion: "base", uno: e.uno, varios: e.varios }, i, filaDeEncabezado(e, hojas[i].filas)), corte = corteDeMedicion(p.hoja.partes, MEDICIONES);
+  const i = hojaDelEstandar({ ...e, variables: [] }, hojas), p = conHoja({ archivo: f.name, hojas, medicion: "base", uno: "", varios: "" }, i, filaDeEncabezado(e, hojas[i].filas)), corte = corteDeMedicion(p.hoja.partes, MEDICIONES);
   return corte ? conHoja(p, i, p.fila, corte) : p;
 }
 
@@ -29,10 +29,10 @@ export function DesdeArchivo({ e, ir }) {
   const abrir = async (f) => { if (!f) return; ponerError(""); try { poner(await leerPrevia(e, f)); } catch (x) { poner(null); ponerError(`${f.name}: ${x.message}.`); } };
   const crear = () => {
     const { variables, columnas } = variablesDesde(p.cols), base = { ...e, variables, fuentes: [], uno: limpio(p.uno), varios: limpio(p.varios) };
-    const f = armarFuente(base, { hoja: p.hoja, columnas, nombre: p.archivo.replace(/\.[^.]+$/, ""), archivo: p.archivo, medicion: p.medicion, pregunta: "igual", cargada: hoyIso(), corte: p.corte });
+    const f = armarFuente(base, { hoja: p.hoja, columnas, nombre: nombreDeArchivo(p.archivo), archivo: p.archivo, medicion: p.medicion, pregunta: "igual", cargada: hoyIso(), corte: p.corte });
     const nuevo = structuredClone(estudioVacio("").indicadores[0]), con = variables.filter((v) => v.opciones).sort((a, b) => a.opciones.length - b.opciones.length)[0], num = variables.find((v) => v.clase === "entero");
     const primero = con ? { ...nuevo, cond: [{ id: "c1", v: con.id, vals: [] }] } : num ? { ...nuevo, tipo: "promedio", cond: [], num: num.id } : { ...nuevo, cond: [] };
-    cambiarEstudio({ uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: [primero], fuentes: [f] }, `${contar(variables.length, "variable", "variables")} y ${contar(f.filas.length, "registro", "registros")} de ${p.archivo}`);
+    cambiarEstudio({ ...(e.nombre === "Estudio nuevo" && { nombre: nombreDeArchivo(p.archivo) }), uno: base.uno, varios: base.varios, variables, secciones: [], indicadores: [primero], fuentes: [f] }, `${contar(variables.length, "variable", "variables")} y ${contar(f.filas.length, "registro", "registros")} de ${p.archivo}`);
     poner(null); ir("estandar");
   };
   return (
@@ -60,8 +60,8 @@ function Columnas({ p, poner, crear }) {
     <div className="previa" role="region" aria-label="Variables propuestas">
       <h3>{p.archivo}</h3><p>{contar(p.hoja.filas.length - 1, "registro", "registros")}. Solo se guardan las columnas marcadas.</p>
       <div className="rejilla rejilla--justa">
-        <Campo rotulo="Registro, en singular"><input type="text" value={p.uno} onChange={(x) => poner({ ...p, uno: x.target.value })} /></Campo>
-        <Campo rotulo="En plural"><input type="text" value={p.varios} onChange={(x) => poner({ ...p, varios: x.target.value })} /></Campo>
+        <Campo rotulo="Registro, en singular"><input type="text" placeholder="hogar" value={p.uno} onChange={(x) => poner({ ...p, uno: x.target.value })} /></Campo>
+        <Campo rotulo="En plural"><input type="text" placeholder="hogares" value={p.varios} onChange={(x) => poner({ ...p, varios: x.target.value })} /></Campo>
         <Campo rotulo="Medición"><select value={p.medicion} onChange={(x) => poner({ ...p, medicion: x.target.value })}>{MEDICIONES.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>
       </div>
       <div className="rejilla rejilla--justa rejilla--ancha">
