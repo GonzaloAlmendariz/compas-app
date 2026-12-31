@@ -36,7 +36,7 @@ export function Estudios({ e: vista, ir }) {
   // El ejemplo se puede volver a abrir siempre. Los demás se conservan antes de abrir otro
   const pasarA = (c, sinConservar) => {
     if (!e.ejemplo && !sinConservar && !conservarEstudio(e, c.estudio.semilla === e.semilla ? `${e.semilla}-${Date.now()}` : e.semilla, new Date().toISOString())) return pedir({ ...c, lleno: true });
-    olvidarSesion(); cambiar({ estudio: c.estudio }, c.texto); pedir(null); listar(listarEstudios()); if (c.ir) ir(c.ir);
+    olvidarSesion(); cambiar({ estudio: c.estudio }, c.texto); pedir(null); listar(listarEstudios()); if (c.ir) ir(...[c.ir].flat());
   };
   const usar = { abrir: (x) => pasarA({ estudio: revisarEstudio(x.estudio), texto: `"${x.estudio.nombre}" abierto` }), unir: (x, nombre) => { const otra = revisarEstudio(x.estudio), r = unirCopia(e, otra); if (r.error) throw new Error(r.error); juntar({ archivo: nombre, otra }); } };
   const abrir = async (f, para) => {
@@ -64,7 +64,7 @@ export function Estudios({ e: vista, ir }) {
         <Boton icono={FolderOpen} onClick={() => entrada.current.click()}>Abrir un archivo</Boton>
         <input ref={segunda} type="file" accept=".json,.compas" hidden aria-label="Copia para unir" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0], "unir"); x.target.value = ""; }} />
         <Boton icono={Combine} onClick={() => segunda.current.click()}>Unir otra copia</Boton>
-        <Boton icono={FilePlus2} onClick={() => pasarA({ estudio: nuevo(estudioInicial(semilla())), texto: "Estudio creado", ir: "estandar" })}>Crear estudio</Boton>
+        <Boton icono={FilePlus2} onClick={() => pasarA({ estudio: nuevo(estudioInicial(semilla())), texto: "Estudio creado", ir: ["estandar", "formulario"] })}>Crear estudio</Boton>
         <Boton icono={FileUp} onClick={() => pasarA({ estudio: nuevo(estudioVacio(semilla())), texto: "Estudio creado", ir: "fuentes" })}>Crear desde una hoja</Boton>
         
       </div>

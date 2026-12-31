@@ -30,6 +30,7 @@ jobs:
         if: runner.os == 'macOS'
         run: node probar-instalado.mjs "$PWD/salida/mac-arm64/Compás.app"
       - name: Empaquetar para Windows
+        env: { ELECTRON_BUILDER_COMPRESSION_LEVEL: "5" }
         if: runner.os == 'Windows'
         run: npm run windows
       - name: Instalar y abrir en Windows

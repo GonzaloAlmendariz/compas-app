@@ -44,8 +44,8 @@ test("no sabe: no sirve de condición, el código va fuera de los límites, y un
 });
 test("no sabe: la pantalla lo ofrece en la opción que lo dice", async () => {
   const a = await abrirApp({ hash: "#estandar-formulario" }); await a.pulsar(/Dónde guardan/);
-  const n = a.d.querySelectorAll(".opciones-editor__fila").length; assert.ok(!/Cuentan como sin dato/.test(a.texto("main")));
-  await a.pulsar("Añadir opción"); await a.escribir(`Opción ${n + 1} de Recipiente`, "No sabe"); assert.match(a.texto("main"), /Cuentan como sin dato/);
+  const n = a.d.querySelectorAll(".opciones-e li").length; assert.ok(!/Cuentan como sin dato/.test(a.texto("main")));
+  await a.pulsar('Añadir "No sabe"'); assert.equal(a.d.querySelectorAll(".opciones-e li").length, n + 1); assert.match(a.texto("main"), /Cuentan como sin dato/);
   await a.pulsar([...a.d.querySelectorAll(".casillas input")].at(-1)); assert.match(a.texto("main"), /No suma ni resta/); assert.deepEqual(a.errores, []); a.w.close();
 });
 
