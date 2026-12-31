@@ -1,7 +1,7 @@
 // Vista previa de los informes. Usa las mismas cifras, piezas y gráficos que los archivos. Los colores son los del archivo, no los de la app.
 import { useMemo } from "react";
 import { barrasDe, crucesAparte, filasDeSeguimiento, notaDeOmitidas, piezaDeBarras, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
-import { familiaDe, letraDe, LETRAS, temaDe, urlDeLogo } from "../../datos/aspecto.js";
+import { familiaDe, letraDe, LETRAS, temaDe, urlDeImagen, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta } from "../../datos/ooxml.js";
 import { letraDeTabla, negrita, laminasDe } from "../../datos/pptx.js";
 import { filasDeReferencias, NOTA_REFERENCIA } from "../../dominio/medicion/referencias.js";
@@ -88,6 +88,7 @@ export function PaginaDelIndicador({ M, m, hoy, breve }) {
 const px = (v) => `calc(var(--u) * ${v})`, lugar = (f) => ({ left: px(f.x), top: px(f.y), width: px(f.w), height: px(f.h) });
 function Pieza({ f, logo }) {
   if (f.clase === "logo") return <div style={lugar(f)}><img src={logo} alt="" /></div>;
+  if (f.clase === "foto") return <div style={lugar(f)}><img src={urlDeImagen(f.imagen)} alt="" style={{ display: "block", width: "100%", height: "100%" }} /></div>;
   if (f.clase === "caja") return <div style={{ ...lugar(f), background: tinte(f.color) }} />;
   if (f.clase === "trazo") return <div style={{ ...lugar(f), borderTop: `${px(2)} ${f.disc ? "dashed" : "solid"} #${f.color}` }} />;
   if (f.clase === "tabla") return <div style={lugar(f)}>{f.filas.map((q, i) => <div key={i} className="lamina__fila" style={{ height: px(f.altos[i]) }}>{q.map((t, j) => <div key={j} style={{ width: px(f.anchos[j]), ...(f.fondo && { alignSelf: "stretch", display: "grid", alignContent: "center", paddingLeft: px(j ? 12 : 0), background: f.fondo(i, j) && tinte(f.fondo(i, j)) }) }}>{String(t).split("\n").map((l, k) => <p key={k} style={{ fontSize: px(letraDeTabla(f, i, k)), color: tinte(i && !k ? C.tinta : f.fondo?.(i, j) ? C.tinta2 : C.tinta3), fontWeight: i && !k && negrita(f, i, j) ? 700 : 400 }}>{l}</p>)}</div>)}</div>)}</div>;

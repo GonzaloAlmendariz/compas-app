@@ -42,4 +42,6 @@ export function logoEn(aspecto, maxAncho, maxAlto) {
   const k = Math.min(maxAncho / l.ancho, maxAlto / l.alto);
   return { bytes: Uint8Array.from(atob(l.datos), (x) => x.charCodeAt(0)), ancho: l.ancho * k, alto: l.alto * k };
 }
+/** Imagen del equipo: su dirección para la página y sus bytes para el archivo. */
+export const urlDeImagen = (x) => `data:image/jpeg;base64,${x.datos}`, bytesDeImagen = (x) => Uint8Array.from(atob(x.datos), (y) => y.charCodeAt(0));
 export const urlDeLogo = (aspecto) => (aspecto?.logo?.datos ? `data:image/png;base64,${aspecto.logo.datos}` : "");

@@ -1,3 +1,4 @@
+import { Imagenes } from "./imagenes.jsx";
 import { Portada } from "./portada.jsx";
 import { porResolver } from "../../dominio/medicion/ordenar.js";
 import { ChartColumn, Download, FolderDown, Printer } from "lucide-react";
@@ -121,6 +122,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
         {partes.length > 0 && <Plegable titulo="Partes incluidas" estado={`${partes.filter((p) => !fuera.includes(p.id)).length} de ${partes.length}`}><fieldset className="casillas" aria-label="Partes incluidas">{archivo === "word" && <label className="casilla"><input type="checkbox" checked={Boolean(e.informe?.numerar)} onChange={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, numerar: x.target.checked } }))} />Numerar tablas y gráficos</label>}{partes.map((p) => <label key={p.id} className="casilla"><input type="checkbox" checked={!fuera.includes(p.id)} onChange={(x) => poner(p.id, x.target.checked)} />{p.nombre}</label>)}{archivo === "presentacion" && enTablas(m) && <p className="apagado">Con más de 4 indicadores, los cruces van en tablas que los reúnen y no en una lámina por indicador.</p>}{archivo === "presentacion" && !enTablas(m) && m.indicadores[0].cruces.some((c) => soloEnTabla(m, c)) && <p className="apagado">Un cruce con más de 12 categorías va solo en la tabla que reúne los indicadores. El informe en Word lo muestra completo.</p>}</fieldset></Plegable>}
         {archivo !== "seguimiento" && <Portada portada={e.informe?.portada} revisor={e.revisor} alCambiar={(x) => cambiarEstudio((y) => ({ informe: { ...y.informe, portada: { ...y.informe?.portada, ...x } } }))} />}
         {["word", "seguimiento"].includes(archivo) && <Muestra estudio={e} />}
+        {["word", "presentacion"].includes(archivo) && <Imagenes estudio={e} personales={personales} />}
         {archivo !== "seguimiento" && <Recomendaciones estudio={e} personales={personales} />}
         {archivo !== "seguimiento" && <Referencias estudio={e} personales={personales} />}
         {["word", "presentacion", "lectura"].includes(archivo) && <Evaluacion estudio={e} conRespuesta citas={citas} cifras={todas} personales={personales} />}

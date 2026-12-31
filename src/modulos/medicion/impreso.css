@@ -25,7 +25,8 @@
 .impreso__manual table { table-layout: fixed; } .impreso__manual td :is(b, em) { display: block; } .impreso__manual td p { margin: 2px 0 0; } .impreso__manual td em { color: var(--i-tinta2, inherit); }
 @media screen { @container (max-width: 520px) { .impreso::before { content: "En esta pantalla, las tablas y los gráficos anchos se desplazan hacia los lados."; display: block; margin-bottom: 20px; font-size: 12px; color: #5b5b6b; } } }
 @media screen and (pointer: coarse) { .impreso .impreso__indice a { padding: 13px 0; } }
+.impreso .impreso__imagen { margin-top: 20px; } .impreso__imagen img { display: block; max-width: 100%; max-height: 460px; margin: 6px 0; } .impreso__imagen figcaption { font-size: 13px; font-weight: 700; break-after: avoid; }
 
 /* Numeración opcional. En el Word cada número lleva además su título */
-.impreso--numerado { counter-reset: tabla grafico; } .impreso--numerado :is(.impreso__tabla:has(thead), figure)::before { display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 700; color: var(--i-tinta2, #555); }
-.impreso--numerado .impreso__tabla:has(thead)::before { counter-increment: tabla; content: "Tabla " counter(tabla); } .impreso--numerado figure::before { counter-increment: grafico; content: "Gráfico " counter(grafico); }
+.impreso--numerado { counter-reset: tabla grafico imagen; } .impreso--numerado :is(.impreso__tabla:has(thead), figure:not(.impreso__imagen))::before { display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 700; color: var(--i-tinta2, #555); }
+.impreso--numerado .impreso__tabla:has(thead)::before { counter-increment: tabla; content: "Tabla " counter(tabla); } .impreso--numerado figcaption::before { counter-increment: imagen; content: "Imagen " counter(imagen) ". "; } .impreso--numerado figure:not(.impreso__imagen)::before { counter-increment: grafico; content: "Gráfico " counter(grafico); }

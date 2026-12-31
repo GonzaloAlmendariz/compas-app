@@ -137,6 +137,8 @@ Base para SPSS (`dominio/medicion/base-estadistica.js`, `datos/sav.js`): Entrega
 
 Letra (`datos/aspecto.js`): Arial, Calibri, Cambria, Georgia o Times New Roman en el Word, la presentación y sus gráficos. Son las que ya traen Word y PowerPoint. La página de resultados usa la letra del equipo que la abre.
 
+Mapas y fotos (`dominio/medicion/imagenes.js`): hasta seis por estudio, con título, fuente y lugar (objetivos, trabajo de campo o anexo). Van en el Word, en la página para imprimir y, si el equipo lo marca, en la presentación. La página de resultados y el resumen no las llevan. Al cargarlas se reducen a 1400 px y pierden la fecha y la ubicación que guarda la cámara. Si se reconoce a alguien, confirmar su autorización queda a cargo del equipo.
+
 Portada (`dominio/medicion/portada.js`): versión preliminar o final, entregable, quién lo elaboró y para quién. Todo es opcional. Una versión preliminar se indica también al pie de cada página del Word y de cada lámina. Los informes de la ficha tienen la suya.
 
 Datos por pregunta (`dominio/medicion/completitud.js`): cuántos registros tienen dato en cada pregunta, entre aquellos a los que correspondía, sin los repetidos. Va en un anexo del informe, que se puede quitar, y en el informe de avance, que separa lo que está por revisar de lo que ya se dio por perdido. La app no dice qué porcentaje es suficiente.

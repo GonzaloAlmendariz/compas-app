@@ -7,7 +7,8 @@ import { redondear } from "../dominio/util.js";
 import { loQueFalta } from "../dominio/medicion/indicador.js";
 import { enLista, MEDICIONES } from "../dominio/medicion/estandar.js";
 import { TEXTOS, intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
-import { logoEn, temaCompleto } from "./aspecto.js";
+import { enLugar, fuenteDeImagen, tituloDeImagen } from "../dominio/medicion/imagenes.js";
+import { bytesDeImagen, logoEn, temaCompleto } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
 const W = `${NS}/wordprocessingml/2006/main`;
@@ -19,10 +20,18 @@ export const p = (dentro, { estilo, antes, despues, junto, lista, lado } = {}) =
 export const h1 = (t) => p(r(t), { estilo: "Ttulo1" }), h2 = (t) => p(r(t), { estilo: "Ttulo2" });
 /** Logo de la organización, o nada. Medidas en centímetros */
 export const logo = (m, ancho, alto, despues) => {
-  const l = logoEn(m.aspecto, ancho, alto); if (!l) return "";
-  const cx = Math.round(l.ancho * 360000), cy = Math.round(l.alto * 360000);
-  return `<w:p><w:pPr><w:spacing w:after="${despues}"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="900" name="Logo" descr="Logo de la organización"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="${NS}/drawingml/2006/picture"><pic:pic xmlns:pic="${NS}/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="900" name="Logo"/><pic:cNvPicPr/></pic:nvPicPr>${imagen("rIdLogo", cx, cy, "pic")}</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  const l = logoEn(m.aspecto, ancho, alto); return l ? foto("rIdLogo", 900, "Logo", "Logo de la organización", l.ancho, l.alto, `<w:spacing w:after="${despues}"/>`) : "";
 };
+/** Una imagen en su propio párrafo. Medidas en centímetros */
+function foto(rid, id, nombre, texto, ancho, alto, formato) {
+  const cx = Math.round(ancho * 360000), cy = Math.round(alto * 360000);
+  return `<w:p><w:pPr>${formato}</w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="${nombre}" descr="${esc(texto)}"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="${NS}/drawingml/2006/picture"><pic:pic xmlns:pic="${NS}/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="${nombre}"/><pic:cNvPicPr/></pic:nvPicPr>${imagen(rid, cx, cy, "pic")}</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+}
+/** Mapas y fotos de una parte del informe: título, imagen y fuente, siempre juntos. */
+const imagenesEn = (M, lugar) => enLugar(M, lugar).map((x) => {
+  const k = Math.min(17 / x.ancho, 12 / x.alto), n = M.imagenes.indexOf(x) + 1, f = fuenteDeImagen(x);
+  return `<!--imagen:${esc(tituloDeImagen(x))}-->${p(r(tituloDeImagen(x), { b: 1, s: 10 }), { antes: 220, despues: 80, junto: 1 })}${foto(`rIdF${n}`, 900 + n, `Imagen ${n}`, x.titulo || `Imagen ${n}`, x.ancho * k, x.alto * k, `${f ? "<w:keepNext/>" : ""}<w:spacing w:after="${f ? 60 : 200}"/>`)}${f && p(r(f, { c: C.tinta2, s: 9 }), { despues: 200 })}`;
+}).join("");
 export const salto = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
 
 const JUNTAS = 8; // una tabla de hasta 8 filas no se parte entre dos páginas
@@ -200,15 +209,16 @@ export function escribirInforme(M, hoy) {
     logo(M, 7, 2.4, 0), p(r(M.tipo, { c: C.marca, b: 1, s: 12 }), { antes: M.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(M.estudio), { estilo: "Ttulo" }), ...L.slice(0, 8).map((m, i, l) => p(r(m.indicador, { c: C.tinta2, s: M.varias ? 12 : 14 }), { despues: i === l.length - 1 ? 900 : 60 })),
     ...M.creditos.map((x) => p(r(x, { s: 11 }), { despues: 40 })), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(M.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
     INDICE, nuevaPagina("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), seguimientoDe(M), ...barrasEn(d, barrasDe(M)), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"), ...referenciasDe(M),
-    h1("Objetivos y alcance"), equipo("objetivos"),
+    h1("Objetivos y alcance"), equipo("objetivos"), imagenesEn(M, "objetivos"),
     h1("Metodología"), h2("Ficha técnica"), definicion({ ...M, definicion: M.tecnica }), ...L.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
-    h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), ...(M.seleccion ? [p(M.seleccion)] : []), equipo("campo"), ...(M.muestreo ? [h2("Error de muestreo"), muestreoDe(M)] : []),
+    h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), ...(M.seleccion ? [p(M.seleccion)] : []), equipo("campo"), imagenesEn(M, "campo"), ...(M.muestreo ? [h2("Error de muestreo"), muestreoDe(M)] : []),
     ...panoramaDe(M),
     ...inicioDe(M),
     ...paginas,
     ...evaluacionDe(M),
     ...(M.varias ? [nuevaPagina("Limitaciones"), p(r("Las que afectan a una sola cifra están en la página de su indicador.", { c: C.tinta2, s: 9.5 }))] : [h1("Limitaciones")]), ...(M.varias ? M.generales : M.limitaciones).map((x) => p(x, { lista: 1 })), equipo("limitaciones"),
     h1("Conclusiones"), equipo("conclusiones"), h1("Recomendaciones"), ...recomendacionesDe(M),
+    ...(enLugar(M, "anexo").length ? [nuevaPagina("Anexo. Imágenes"), imagenesEn(M, "anexo")] : []),
     ...(M.variables.length ? [nuevaPagina("Anexo. Preguntas y valores"), tabla([1700, 2800, 2400, 2738], [["Variable", "Pregunta", "Valores", "Uso"], ...M.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])], { cabeza: 1 }),
     p(r("La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.", { c: C.tinta2, s: 9.5 }), { antes: 160 })] : []),
     ...(M.completitud ? [h1("Anexo. Datos por pregunta"), p(r(M.completitud.nota), { junto: 1 }), tabla([ANCHO - 1900 * (M.completitud.filas[0].length - 1), ...M.completitud.filas[0].slice(1).map(() => 1900)], M.completitud.filas, { cabeza: 1 })] : []),
@@ -255,18 +265,18 @@ export const INDICE = "<!--indice-->";
  * El título sale de los encabezados que ya tiene encima. En la página de un indicador lleva también su nombre. @returns { cuerpo, listas: { Tabla: [[id, texto]], Gráfico } }
  */
 export function numerar(cuerpo, indicadores) {
-  const listas = { Tabla: [], "Gráfico": [] }, nombres = new Set(indicadores.map(esc)), vistos = new Map(), plano = (x) => x.replace(/<[^>]+>/g, ""); let uno = "", dos = "", n = 0;
-  const listo = cuerpo.replace(/<w:p><w:pPr><w:pStyle w:val="Ttulo([12])"\/>.*?<\/w:p>|<w:p><w:pPr><w:keepNext\/><w:spacing w:after="60"\/><\/w:pPr><w:r><w:drawing>|(?:<!--tabla:([^>]*)-->)?<w:tbl><w:tblPr>(?:(?!<w:tr>).)*<w:tr><w:trPr><w:cantSplit\/><w:tblHeader\/>/g, (x, nivel, propio) => {
+  const listas = { Tabla: [], "Gráfico": [], Imagen: [] }, nombres = new Set(indicadores.map(esc)), vistos = new Map(), plano = (x) => x.replace(/<[^>]+>/g, ""); let uno = "", dos = "", n = 0;
+  const listo = cuerpo.replace(/<!--imagen:(.*?)--><w:p>.*?<\/w:p>|<w:p><w:pPr><w:pStyle w:val="Ttulo([12])"\/>.*?<\/w:p>|<w:p><w:pPr><w:keepNext\/><w:spacing w:after="60"\/><\/w:pPr><w:r><w:drawing>|(?:<!--tabla:([^>]*)-->)?<w:tbl><w:tblPr>(?:(?!<w:tr>).)*<w:tr><w:trPr><w:cantSplit\/><w:tblHeader\/>/g, (x, foto, nivel, propio) => {
     if (nivel) { if (nivel === "1") { uno = plano(x).replace(/^Anexo\. /, ""); dos = ""; } else dos = plano(x).replace(/^\d+\. /, ""); return x; }
-    const clase = x.startsWith("<w:p>") ? "Gráfico" : "Tabla", base = (!dos ? uno : nombres.has(uno) ? `${uno}. ${dos}` : dos) + (propio ? `. ${propio}` : ""), k = (vistos.get(clase + base) ?? 0) + 1; vistos.set(clase + base, k);
+    const clase = foto ? "Imagen" : x.startsWith("<w:p>") ? "Gráfico" : "Tabla", base = foto || (!dos ? uno : nombres.has(uno) ? `${uno}. ${dos}` : dos) + (propio ? `. ${propio}` : ""), k = (vistos.get(clase + base) ?? 0) + 1; vistos.set(clase + base, k);
     const titulo = k > 1 ? `${base} (${k})` : base, id = `_TocN${String(++n).padStart(5, "0")}`; listas[clase].push([id, titulo]);
     const t = (y) => `<w:r><w:t xml:space="preserve">${y}</w:t></w:r>`;
-    return `<w:p><w:pPr><w:pStyle w:val="Descripcin"/></w:pPr><w:bookmarkStart w:id="${9000 + n}" w:name="${id}"/>${t(`${clase} `)}<w:fldSimple w:instr=" SEQ ${clase} \\* ARABIC ">${t(listas[clase].length)}</w:fldSimple>${t(`. ${titulo}`)}<w:bookmarkEnd w:id="${9000 + n}"/></w:p>${x}`;
+    return `<w:p><w:pPr><w:pStyle w:val="Descripcin"/></w:pPr><w:bookmarkStart w:id="${9000 + n}" w:name="${id}"/>${t(`${clase} `)}<w:fldSimple w:instr=" SEQ ${clase} \\* ARABIC ">${t(listas[clase].length)}</w:fldSimple>${t(`. ${titulo}`)}<w:bookmarkEnd w:id="${9000 + n}"/></w:p>${foto ? "" : x}`;
   });
   return { cuerpo: listo, listas };
 }
 /** Índice de tablas o de gráficos, con enlaces. */
-const indiceDe = (clase, l) => { const campo = (t) => `<w:r><w:fldChar w:fldCharType="${t}"/></w:r>`; return l.length ? p(r(clase === "Tabla" ? "Tablas" : "Gráficos", { b: 1, s: 12 }), { antes: 360, despues: 120, junto: 1 }) + l.map(([id, t], i) => `<w:p><w:pPr><w:pStyle w:val="Tabladeilustraciones"/></w:pPr>${i ? "" : `${campo("begin")}<w:r><w:instrText xml:space="preserve"> TOC \\h \\z \\c "${clase}" </w:instrText></w:r>${campo("separate")}`}<w:hyperlink w:anchor="${id}" w:history="1"><w:r><w:t>${clase} ${i + 1}. ${t}</w:t></w:r></w:hyperlink>${i === l.length - 1 ? campo("end") : ""}</w:p>`).join("") : ""; };
+const indiceDe = (clase, l) => { const campo = (t) => `<w:r><w:fldChar w:fldCharType="${t}"/></w:r>`; return l.length ? p(r({ Tabla: "Tablas", Imagen: "Imágenes" }[clase] ?? "Gráficos", { b: 1, s: 12 }), { antes: 360, despues: 120, junto: 1 }) + l.map(([id, t], i) => `<w:p><w:pPr><w:pStyle w:val="Tabladeilustraciones"/></w:pPr>${i ? "" : `${campo("begin")}<w:r><w:instrText xml:space="preserve"> TOC \\h \\z \\c "${clase}" </w:instrText></w:r>${campo("separate")}`}<w:hyperlink w:anchor="${id}" w:history="1"><w:r><w:t>${clase} ${i + 1}. ${t}</w:t></w:r></w:hyperlink>${i === l.length - 1 ? campo("end") : ""}</w:p>`).join("") : ""; };
 function conIndice(cuerpo, listas) {
   if (!cuerpo.includes(INDICE)) return cuerpo;
   const titulos = [], marcado = cuerpo.replace(/<w:p><w:pPr><w:pStyle w:val="Ttulo1"\/>.*?<\/w:p>/g, (x) => {
@@ -274,10 +284,10 @@ function conIndice(cuerpo, listas) {
     return x.replace("</w:pPr>", `</w:pPr><w:bookmarkStart w:id="${n}" w:name="${id}"/>`).replace(/<\/w:p>$/, `<w:bookmarkEnd w:id="${n}"/></w:p>`);
   });
   const campo = (t) => `<w:r><w:fldChar w:fldCharType="${t}"/></w:r>`, abre = `${campo("begin")}<w:r><w:instrText xml:space="preserve"> TOC \\o "1-1" \\h \\z \\u </w:instrText></w:r>${campo("separate")}`;
-  return marcado.replace(INDICE, () => p(r("Índice", { b: 1, s: 19 }), { despues: 240 }) + titulos.map(([id, t], i) => `<w:p><w:pPr><w:pStyle w:val="TDC1"/></w:pPr>${i ? "" : abre}<w:hyperlink w:anchor="${id}" w:history="1">${t}</w:hyperlink>${i === titulos.length - 1 ? campo("end") : ""}</w:p>`).join("") + (listas ? indiceDe("Tabla", listas.Tabla) + indiceDe("Gráfico", listas["Gráfico"]) : ""));
+  return marcado.replace(INDICE, () => p(r("Índice", { b: 1, s: 19 }), { despues: 240 }) + titulos.map(([id, t], i) => `<w:p><w:pPr><w:pStyle w:val="TDC1"/></w:pPr>${i ? "" : abre}<w:hyperlink w:anchor="${id}" w:history="1">${t}</w:hyperlink>${i === titulos.length - 1 ? campo("end") : ""}</w:p>`).join("") + (listas ? indiceDe("Tabla", listas.Tabla) + indiceDe("Gráfico", listas["Gráfico"]) + indiceDe("Imagen", listas.Imagen) : ""));
 }
 export function documento(m, cuerpo, graficos, portada) {
-  const N = m.numerar && portada ? numerar(cuerpo, m.indicadores.map((x) => x.indicador)) : null, limpio = (t) => t.replace(/<!--tabla:[^>]*-->/g, "");
+  const fotos = (m.imagenes ?? []).map((x, i) => [`rIdF${i + 1}`, i + 1, x]).filter(([rid]) => cuerpo.includes(`"${rid}"`)), N = m.numerar && portada ? numerar(cuerpo, m.indicadores.map((x) => x.indicador)) : null, limpio = (t) => t.replace(/<!--(?:tabla|imagen):.*?-->/g, "");
   const estilo = (id, nombre, { s, b, c, antes, despues, nivel, base = "Normal" }) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nombre}"/><w:basedOn w:val="${base}"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="${antes}" w:after="${despues}" w:line="252" w:lineRule="auto"/>${nivel === undefined ? "" : `<w:outlineLvl w:val="${nivel}"/>`}</w:pPr><w:rPr>${b ? "<w:b/>" : ""}<w:color w:val="${c}"/><w:sz w:val="${s * 2}"/><w:szCs w:val="${s * 2}"/></w:rPr></w:style>`;
   const ns = `xmlns:w="${W}" xmlns:r="${REL}" xmlns:wp="${NS}/drawingml/2006/wordprocessingDrawing" xmlns:a="${NS}/drawingml/2006/main"`;
   const partes = {
@@ -288,7 +298,8 @@ export function documento(m, cuerpo, graficos, portada) {
     "word/numbering.xml": `${CAB}<w:numbering xmlns:w="${W}"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="\u2022"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="340" w:hanging="260"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`,
   };
   const tipos = { "/word/document.xml": "officedocument.wordprocessingml.document.main", "/word/styles.xml": "officedocument.wordprocessingml.styles", "/word/numbering.xml": "officedocument.wordprocessingml.numbering", "/word/footer1.xml": "officedocument.wordprocessingml.footer", "/docProps/core.xml": "package.core-properties" };
-  partes["word/_rels/document.xml.rels"] = relaciones([["rId1", "styles", "styles.xml"], ["rId2", "numbering", "numbering.xml"], ["rId3", "footer", "footer1.xml"], ...(m.aspecto.logo ? [["rIdLogo", "image", "media/logo.png"]] : []), ...graficos.map((_, i) => [`rIdG${i + 1}`, "chart", `charts/chart${i + 1}.xml`])]);
+  partes["word/_rels/document.xml.rels"] = relaciones([["rId1", "styles", "styles.xml"], ["rId2", "numbering", "numbering.xml"], ["rId3", "footer", "footer1.xml"], ...(m.aspecto.logo ? [["rIdLogo", "image", "media/logo.png"]] : []), ...fotos.map(([rid, n]) => [rid, "image", `media/imagen${n}.jpeg`]), ...graficos.map((_, i) => [`rIdG${i + 1}`, "chart", `charts/chart${i + 1}.xml`])]);
+  for (const [, n, x] of fotos) partes[`word/media/imagen${n}.jpeg`] = bytesDeImagen(x);
   if (m.aspecto.logo) partes["word/media/logo.png"] = logoEn(m.aspecto, 1, 1).bytes;
   ponerGraficos("word", graficos, partes, tipos);
   return paquete(partes, tipos, temaCompleto(m.aspecto));

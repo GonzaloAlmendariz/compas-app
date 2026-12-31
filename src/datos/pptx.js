@@ -7,7 +7,8 @@ import { enOracion } from "../dominio/medicion/estandar.js";
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
 import { barrasDe, cifrasDePregunta, criterioDe, enPartes, tituloDePregunta, filasDeGrupos, filasDeMismos, filasDeSeguimiento, notaDeOmitidas, textoGrupos, tituloDeMismos } from "./docx.js";
-import { logoEn, temaCompleto } from "./aspecto.js";
+import { fuenteDeImagen, tituloDeImagen } from "../dominio/medicion/imagenes.js";
+import { bytesDeImagen, logoEn, temaCompleto } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, graficoBarras, graficoDeLamina, graficoEvolucion, graficoPregunta, imagen, marcoGrafico, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
 
 export const AN = 1280, AL = 720;
@@ -36,6 +37,8 @@ function lamina() {
       const l = altos(crece); piezas.push({ clase: "tabla", x, y, w: suma(anchos), h: suma(l), anchos, filas, altos: l, fondo, crece, ...(llana && { llana }) });
     },
     logo: (x, y, w, h) => piezas.push({ clase: "logo", x, y, w, h }),
+    /** n: número de la imagen en el informe */
+    foto: (x, y, w, h, imagen, n) => piezas.push({ clase: "foto", x, y, w, h, imagen, n }),
     trazo: (x, y, w, color, disc) => piezas.push({ clase: "trazo", x, y, w, h: 0, color, disc }),
   };
 }
@@ -49,12 +52,14 @@ function altoDeFila(celdas, i, anchos, crece) {
 /** Con fondo, la tabla resalta las categorías y el total. Sin él, todo menos la última columna. */
 export const negrita = (f, i, j) => !f.llana && (f.fondo ? !j || i === f.filas.length - 1 : j < f.anchos.length - 1);
 const marco = ({ x, y, w, h }) => `<a:off x="${Math.round(x * U)}" y="${Math.round(y * U)}"/><a:ext cx="${Math.round(w * U)}" cy="${Math.round(h * U)}"/>`;
+const cuadro = (f, id, nombre, texto, rid) => `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${nombre}" descr="${esc(texto)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>${imagen(rid, Math.round(f.w * U), Math.round(f.h * U), "p").replace('<a:off x="0" y="0"/>', `<a:off x="${Math.round(f.x * U)}" y="${Math.round(f.y * U)}"/>`)}</p:pic>`;
 const xml = {
   caja: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Fondo ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${limpia(f.color)}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>`,
   texto: (f, id) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${f.titulo ? "Título" : "Texto"} ${id}"/><p:cNvSpPr${f.titulo ? "" : ' txBox="1"'}/><p:nvPr>${f.titulo ? '<p:ph type="title"/>' : ""}</p:nvPr></p:nvSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${f.ancla}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${f.parrafos.map((q) => `<a:p><a:pPr algn="${f.lado}"${f.vinetas ? ' marL="228600" indent="-228600"' : ""}><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="${f.tras * 75}"/></a:spcAft>${f.vinetas ? '<a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>' : "<a:buNone/>"}</a:pPr>${q.map((t) => run(...t)).join("")}</a:p>`).join("")}</p:txBody></p:sp>`,
   grafico: (f, id, n) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Gráfico ${id}" descr="${esc(f.texto)}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm>${marcoGrafico(`rIdG${n}`)}</p:graphicFrame>`,
   tabla: (f, id) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Tabla ${id}" descr="${esc(`Tabla de ${f.filas.length - 1} ${f.filas.length === 2 ? "fila" : "filas"}. Columnas: ${f.filas[0].map((x) => String(x).replace(/\s+/g, " ").trim()).filter(Boolean).join(", ")}.`)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm>${marco(f)}</p:xfrm><a:graphic><a:graphicData uri="${NS}/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${f.anchos.map((a) => `<a:gridCol w="${Math.round(a * U)}"/>`).join("")}</a:tblGrid>${f.filas.map((q, i) => `<a:tr h="${Math.round(f.altos[i] * U)}">${q.map((t, j) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${String(t).split("\n").map((l, k) => `<a:p>${run(l, letraDeTabla(f, i, k), i && !k ? C.tinta : f.fondo?.(i, j) ? C.tinta2 : C.tinta3, i > 0 && !k && negrita(f, i, j))}</a:p>`).join("")}</a:txBody><a:tcPr marL="${f.fondo && j ? 114300 : 0}" marR="95250" marT="57150" marB="57150" anchor="ctr">${["L", "R", "T"].map((b) => `<a:ln${b} w="0"><a:noFill/></a:ln${b}>`).join("")}<a:lnB w="9525">${limpia(C.linea)}</a:lnB>${f.fondo?.(i, j) ? limpia(f.fondo(i, j)) : "<a:noFill/>"}</a:tcPr></a:tc>`).join("")}</a:tr>`).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
-  logo: (f, id) => `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Logo" descr="Logo de la organización"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>${imagen("rIdLogo", Math.round(f.w * U), Math.round(f.h * U), "p").replace('<a:off x="0" y="0"/>', `<a:off x="${Math.round(f.x * U)}" y="${Math.round(f.y * U)}"/>`)}</p:pic>`,
+  logo: (f, id) => cuadro(f, id, "Logo", "Logo de la organización", "rIdLogo"),
+  foto: (f, id) => cuadro(f, id, `Imagen ${f.n}`, f.imagen.titulo || `Imagen ${f.n}`, `rIdF${f.n}`),
   trazo: (f, id) => `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="Línea ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm>${marco(f)}</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="19050">${limpia(f.color)}${f.disc ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr></p:cxnSp>`,
 };
 
@@ -88,6 +93,9 @@ export function mazo(M, hoy) {
 export function laminasDe(M, hoy) {
   const { laminas, nueva, pie, titulo, inventados, portada, listas } = mazo(M, hoy), L = M.indicadores;
   portada([...(L.length > 4 ? [`${L.length} indicadores`] : L.map((m) => m.indicador)), ...(M.fechas ? [M.fechas] : [])]);
+  (M.imagenes ?? []).forEach((x, i) => { if (!x.lamina) return;
+    const s = nueva(), k = Math.min((AN - 128) / x.ancho, 500 / x.alto), w = x.ancho * k, h = x.alto * k; titulo(s, tituloDeImagen(x)); s.foto((AN - w) / 2, 124 + (500 - h) / 2, w, h, x, i + 1);
+    if (x.fuente) s.texto(64, 636, AN - 128, 22, [[[fuenteDeImagen(x), 14, C.tinta2]]]); pie(s, 64, M.estudio + inventados); });
   if (M.varias) {
     const [cab, ...filas] = filasDeSeguimiento(M), dos = cab.length > 3, n = cab.length - (dos ? 3 : 2), k = n > 2 ? 128 : 160;
     const por = L.some((m) => m.indicador.length > 75) ? FILAS - 1 : FILAS; // un nombre de tres líneas ocupa más alto
@@ -197,13 +205,14 @@ export function archivoDe(laminas, m) {
   laminas.forEach((piezas, i) => {
     const propios = [], formas = piezas.map((f, k) => { if (f.g) propios.push(f.g); return xml[f.clase](f, k + 2, propios.length); });
     partes[`ppt/slides/slide${i + 1}.xml`] = `${CAB}<p:sld ${ns}><p:cSld><p:spTree>${grupo}${formas.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
-    partes[`ppt/slides/_rels/slide${i + 1}.xml.rels`] = relaciones([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ...(piezas.some((f) => f.clase === "logo") ? [["rIdLogo", "image", "../media/logo.png"]] : []), ...(piezas.notas?.length ? [["rIdN", "notesSlide", `../notesSlides/notesSlide${i + 1}.xml`]] : []), ...propios.map((g, k) => { graficos.push(g); return [`rIdG${k + 1}`, "chart", `../charts/chart${graficos.length}.xml`]; })]);
+    partes[`ppt/slides/_rels/slide${i + 1}.xml.rels`] = relaciones([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ...(piezas.some((f) => f.clase === "logo") ? [["rIdLogo", "image", "../media/logo.png"]] : []), ...piezas.filter((f) => f.clase === "foto").map((f) => [`rIdF${f.n}`, "image", `../media/imagen${f.n}.jpeg`]), ...(piezas.notas?.length ? [["rIdN", "notesSlide", `../notesSlides/notesSlide${i + 1}.xml`]] : []), ...propios.map((g, k) => { graficos.push(g); return [`rIdG${k + 1}`, "chart", `../charts/chart${graficos.length}.xml`]; })]);
     tipos[`/ppt/slides/slide${i + 1}.xml`] = "officedocument.presentationml.slide";
     if (!piezas.notas?.length) return;
     partes[`ppt/notesSlides/notesSlide${i + 1}.xml`] = `${CAB}<p:notes ${ns}><p:cSld><p:spTree>${grupo}${hueco("sldImg", 2, "Lámina", "")}${hueco("body", 3, "Notas", "", piezas.notas)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`;
     partes[`ppt/notesSlides/_rels/notesSlide${i + 1}.xml.rels`] = relaciones([["rId1", "notesMaster", "../notesMasters/notesMaster1.xml"], ["rId2", "slide", `../slides/slide${i + 1}.xml`]]);
     tipos[`/ppt/notesSlides/notesSlide${i + 1}.xml`] = "officedocument.presentationml.notesSlide";
   });
+  for (const f of laminas.flat()) if (f.clase === "foto") partes[`ppt/media/imagen${f.n}.jpeg`] = bytesDeImagen(f.imagen);
   if (m.aspecto.logo) partes["ppt/media/logo.png"] = logoEn(m.aspecto, 1, 1).bytes;
   ponerGraficos("ppt", graficos, partes, tipos);
   return paquete(partes, tipos, temaCompleto(m.aspecto));

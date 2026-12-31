@@ -4,7 +4,8 @@ import { filasDeReferencias, NOTA_REFERENCIA } from "../../dominio/medicion/refe
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { barrasDe, piezaDeBarras, cifrasDePregunta, criterioDe, tituloDePregunta, NOTAS_CUALITATIVAS, NOTA_AVANCE, NOTA_FUENTES, NOTA_INFORMADAS, NOTA_INICIO, fijadosEnTexto, filasDeFuentes, filasDeGrupos, filasDeInicio, filasDeMuestreo, filasDeMismos, filasDeSeguimiento, filasPorFuente, hayAvance, masEfecto, notaDeOmitidas, porBase, repartirCruces, resumenDe, soloRepite, tablaInformadas, textoDecisiones, textoGrupos, tituloDeInicio, tituloDeMismos, tituloDePerdidos } from "../../datos/docx.js";
 import { notaDePanorama, tablasDePanorama, tituloDePanorama } from "../../datos/panorama.js";
-import { colorLegible, urlDeLogo } from "../../datos/aspecto.js";
+import { enLugar, fuenteDeImagen, tituloDeImagen } from "../../dominio/medicion/imagenes.js";
+import { colorLegible, urlDeImagen, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta, notaPregunta } from "../../datos/ooxml.js";
 import { TEXTOS } from "../../dominio/medicion/informe.js";
 import { fecha } from "../../textos/formatos.js";
@@ -30,6 +31,8 @@ export function Tabla({ filas: [cab, ...filas], lineas, anchos, fondo }) {
 }
 export const Lista = ({ de }) => <ul>{de.map((x) => <li key={x}>{x}</li>)}</ul>;
 export const Figura = ({ texto, ...g }) => <figure role="img" aria-label={texto}><div aria-hidden="true"><Grafico {...g} /></div></figure>;
+
+const Imagenes = ({ m, lugar }) => enLugar(m, lugar).map((x) => <figure key={x.id} className="impreso__imagen"><figcaption>{x.titulo || <span className="pendiente">{tituloDeImagen(x)}</span>}</figcaption><img src={urlDeImagen(x)} alt={x.titulo || "Imagen sin título"} />{x.fuente && <p className="nota">{fuenteDeImagen(x)}</p>}</figure>);
 
 /** Índice con enlaces, tomado de los títulos que ya están en el informe. En el PDF y en la página descargada los enlaces funcionan solos. En la vista previa se desplaza sin cambiar la dirección de la app. */
 export function Indice() {
@@ -74,13 +77,13 @@ export function Impreso({ m, hoy }) {
     <article className={`impreso${m.numerar ? " impreso--numerado" : ""}`} style={{ ...tonos(m.aspecto), ...propia }}>
       <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2>{L.map((x) => <p key={x.id}>{x.indicador}</p>)}{m.creditos.length > 1 && m.creditos.map((x) => <p key={x}>{x}</p>)}<p>{[m.creditos.length > 1 ? "" : m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
       <section><h3>Resumen ejecutivo</h3>{!m.varias && <p>{m.oraciones.join(" ")}</p>}<Tabla filas={filasDeSeguimiento(m)} />{notaDeOmitidas(m) && <p className="nota">{notaDeOmitidas(m)}</p>}{hayAvance(m) && <p className="nota">{NOTA_AVANCE}</p>}{barras && <><h4>Indicadores en porcentaje</h4><Figura g={barras.g} w={642} h={barras.px} texto={barras.texto} /><p className="nota">{porcentajes.nota}</p></>}<Texto t={t.resumen} id="resumen" />{m.referencias?.length > 0 && <><h4>Valores de referencia</h4><Tabla filas={filasDeReferencias(m.referencias)} /><p className="nota">{NOTA_REFERENCIA}</p></>}</section>
-      <section><h3>Objetivos y alcance</h3><Texto t={t.objetivos} id="objetivos" /></section>
+      <section><h3>Objetivos y alcance</h3><Texto t={t.objetivos} id="objetivos" /><Imagenes m={m} lugar="objetivos" /></section>
       <section><h3>Metodología</h3><h4>Ficha técnica</h4><Tabla lineas filas={[null, ...m.tecnica]} />
         {L.map((x) => <div key={x.id}><h4>{m.varias ? x.indicador : "Indicador"}</h4><Tabla lineas filas={[null, ...(m.varias ? x.definicion.slice(1) : x.definicion).map(([k, v]) => [k, k === "Definición" && x.fijadaEl ? `${v}, el ${fecha(x.fijadaEl)}` : v])]} /></div>)}
         <h4>Fuentes</h4><Tabla filas={filasDeFuentes(m)} />{m.uniones && <p className="nota">{m.uniones}</p>}
         {m.fijados.length > 0 && <><h4>Datos fijados</h4><Lista de={fijadosEnTexto(m)} /></>}
         {m.porRecibir.length > 0 && <><h4>Fuentes por recibir</h4><Tabla filas={[["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])]} /></>}
-        <h4>Muestra y trabajo de campo</h4>{m.seleccion && <p>{m.seleccion}</p>}<Texto t={t.campo} id="campo" />
+        <h4>Muestra y trabajo de campo</h4>{m.seleccion && <p>{m.seleccion}</p>}<Texto t={t.campo} id="campo" /><Imagenes m={m} lugar="campo" />
         {m.muestreo && <><h4>Error de muestreo</h4><Tabla filas={filasDeMuestreo(m)} /><p className="nota">{m.muestreo.nota}</p></>}</section>
       {m.panorama.map((P, k) => <section key={P.id} className={k ? undefined : "pagina"}><h3>{tituloDePanorama(P)}</h3>{tablasDePanorama(P).map((x, i) => <Tabla key={i} filas={x.filas} fondo={x.fondo} />)}<p className="nota">{notaDePanorama(P)}</p></section>)}
       {m.inicio && <GruposAlInicio m={m} />}
@@ -88,6 +91,7 @@ export function Impreso({ m, hoy }) {
       {m.evaluacion?.length > 0 && <section className="pagina"><h3>Preguntas de evaluación</h3>{m.evaluacion.map((q) => <div key={q.id}><h4>{tituloDePregunta(q)}</h4>{q.criterio && <p className="nota">{criterioDe(q)}</p>}{q.van.length > 0 && <Tabla filas={filasDeSeguimiento(cifrasDePregunta(m, q))} />}{q.nota && <p className="nota">{q.nota}</p>}<Texto t={q.respuesta} nombre="respuesta" /></div>)}</section>}
       <section className="pagina"><h3>Limitaciones</h3>{m.varias && <p className="nota">Las que afectan a una sola cifra están en la parte de su indicador.</p>}<Lista de={m.varias ? m.generales : m.limitaciones} /><Texto t={t.limitaciones} id="limitaciones" /></section>
       <section><h3>Conclusiones</h3><Texto t={t.conclusiones} id="conclusiones" /></section><section><h3>Recomendaciones</h3>{(t.recomendaciones || !recs) && <Texto t={t.recomendaciones} id="recomendaciones" />}{recs && <Tabla filas={recs.filas} anchos={recs.anchos} lineas />}</section>
+      {enLugar(m, "anexo").length > 0 && <section className="pagina"><h3>Anexo. Imágenes</h3><Imagenes m={m} lugar="anexo" /></section>}
       {m.variables.length > 0 && <section className="pagina"><h3>Anexo. Preguntas y valores</h3><p className="nota">La base, el libro de códigos y el registro de decisiones están en el expediente en Excel.</p><Tabla anchos={[18, 27, 27, 28]} filas={[["Variable", "Pregunta", "Valores", "Uso"], ...m.variables.map((v) => [v.nombre, v.pregunta, v.valores, v.uso])]} /></section>}
       {m.completitud && <section><h3>Anexo. Datos por pregunta</h3><p>{m.completitud.nota}</p><Tabla filas={m.completitud.filas} /></section>}
       {m.informadas.length > 0 && <section><h3>Anexo. Cifras informadas antes</h3><p>{NOTA_INFORMADAS}</p><Tabla filas={tablaInformadas(m)} /></section>}
