@@ -30,7 +30,7 @@ export function intervalo(i, v, x, recibidos) {
     const p = v.si / v.conDato, d = 1 + Z ** 2 / n, centro = (p + Z ** 2 / (2 * n)) / d, m = (Z / d) * Math.sqrt((p * (1 - p)) / n + Z ** 2 / (4 * n * n));
     return [Math.max(0, centro - m) * 100, Math.min(1, centro + m) * 100];
   }
-  if (i.tipo !== "promedio" || v.conDato < 2) return null;
+  if (i.tipo !== "promedio" || i.mediana || v.conDato < 2) return null;
   const s2 = Math.max(0, (v.cuadrados - v.totales[0] ** 2 / v.conDato) / (v.conDato - 1)), m = t95(v.conDato - 1) * Math.sqrt(s2 / n);
   return [v.cifra - m, v.cifra + m];
 }
@@ -44,7 +44,7 @@ const CASOS = 30, LADO = 5;
  * @param parejas valores [antes, después] de cada caso con dato en ambas. En un porcentaje, 1 si cumple y 0 si no
  */
 export function intervaloDelCambio(i, a, b, x, parejas = []) {
-  if (!conIntervalo(x) || !["porcentaje", "promedio"].includes(i.tipo) || [a, b].some((v) => v.cifra === null || v.conDato < CASOS || (i.tipo === "porcentaje" && Math.min(v.si, v.conDato - v.si) < LADO))) return null;
+  if (!conIntervalo(x) || !["porcentaje", "promedio"].includes(i.tipo) || i.mediana || [a, b].some((v) => v.cifra === null || v.conDato < CASOS || (i.tipo === "porcentaje" && Math.min(v.si, v.conDato - v.si) < LADO))) return null;
   const s2 = (v) => (i.tipo === "porcentaje" ? v.si * (1 - v.si / v.conDato) : v.cuadrados - v.totales[0] ** 2 / v.conDato) / (v.conDato - 1), m = parejas.length, media = (k) => parejas.reduce((t, p) => t + p[k], 0) / m;
   const [p, q] = m > 1 ? [media(0), media(1)] : [0, 0], cov = m > 1 ? parejas.reduce((t, [y, z]) => t + (y - p) * (z - q), 0) / (m - 1) : 0;
   const varianza = x.efecto * (s2(a) / a.conDato + s2(b) / b.conDato - (2 * m * cov) / (a.conDato * b.conDato)); if (!(varianza > 1e-12)) return null;
@@ -64,6 +64,6 @@ export function muestreoEnTexto(x, excede) {
   return `${rangos}, no el error de muestreo${x.tipo === "grupos" ? ": falta el efecto de diseño de la muestra" : ""}.`;
 }
 /** Qué supone el intervalo. */
-export const notaDeMuestra = (x, varios, sin = []) => `Intervalos de confianza de 95\u00a0%. Suponen una selección al azar${x.tipo === "grupos" ? `, con un efecto de diseño de ${x.efecto},` : ""} y que quienes no tienen dato se parecen a los demás.${x.poblacion === null ? "" : ` Consideran una población de ${x.poblacion} ${varios}.`} Que dos intervalos se crucen no prueba que la cifra sea la misma.${sin.length ? ` No se calculan para ${sin.join(" y ")}, que divide un total entre otro.` : ""}`;
+export const notaDeMuestra = (x, varios, sin = []) => `Intervalos de confianza de 95\u00a0%. Suponen una selección al azar${x.tipo === "grupos" ? `, con un efecto de diseño de ${x.efecto},` : ""} y que quienes no tienen dato se parecen a los demás.${x.poblacion === null ? "" : ` Consideran una población de ${x.poblacion} ${varios}.`} Que dos intervalos se crucen no prueba que la cifra sea la misma.${sin.length ? ` No se calculan para ${sin.join(" y ")}: Compás los da en porcentajes de casos y en promedios.` : ""}`;
 /** Cómo se eligieron los casos, para el plan y la metodología. "" si no se declaró. */
 export const seleccionEnTexto = (x, varios) => (!x.tipo ? "" : [{ todos: "Se busca a todos los casos de la población", azar: "Los casos se eligen al azar, uno por uno", grupos: "Los casos se eligen al azar, por conglomerados o estratos", otra: "Los casos no se eligen al azar" }[x.tipo], ...(x.poblacion !== null && x.tipo !== "otra" ? [`La población es de ${x.poblacion} ${varios}`] : []), ...(x.tipo === "grupos" && x.efecto !== null ? [`El efecto de diseño es ${x.efecto}`] : [])].map((t) => `${t}.`).join(" "));

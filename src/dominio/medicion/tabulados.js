@@ -16,7 +16,7 @@ const CIFRA = { promedio: "Promedio", razon: "Razón" };
 /** Cada indicador completo como una pregunta más, con su cifra en las mismas columnas. casos: los que cumplen, si es un porcentaje de registros. */
 const deIndicadores = (e, columnas) => completos(e).map((i) => {
   const l = columnas.map((c) => contar(e, c.de, i)), pct = esPct(i), [t] = l;
-  return { id: `indicador:${i.id}`, nombre: nombreIndicador(i), pregunta: "Indicador", clase: pct ? "una" : "numero", unidad: pct ? "" : unidadDe(e, i) ?? "", base: l.map((x) => x.conDato), filas: [{ nombre: pct ? "Cifra" : CIFRA[i.tipo], casos: l.map((x) => (i.tipo === "porcentaje" ? x.si : null)), valores: l.map((x) => (x.conDato ? x.cifra : null)) }], sinDato: t.pendientes, noCorresponde: columnas[0].de.length - t.total };
+  return { id: `indicador:${i.id}`, nombre: nombreIndicador(i), pregunta: "Indicador", clase: pct ? "una" : "numero", unidad: pct ? "" : unidadDe(e, i) ?? "", base: l.map((x) => x.conDato), filas: [{ nombre: pct ? "Cifra" : i.mediana ? "Mediana" : CIFRA[i.tipo], casos: l.map((x) => (i.tipo === "porcentaje" ? x.si : null)), valores: l.map((x) => (x.conDato ? x.cifra : null)) }], sinDato: t.pendientes, noCorresponde: columnas[0].de.length - t.total };
 }).filter((q) => q.base[0]);
 
 /**

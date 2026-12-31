@@ -57,7 +57,7 @@ const TODAS = [
   "#fuentes >> text=Transcribir documentos >> text=Empezar",
   "#decisiones >> .historial summary",
   "#decisiones >> .consultas summary",
-  "#decisiones >> text=Aceptar 5 propuestas",
+  "#decisiones >> text=Revisar 5 propuestas",
   "#entregas >> text=Descargar expediente",
   "#base",
   "#base-kobo:0",

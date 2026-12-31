@@ -1,5 +1,6 @@
 // Vista previa de los informes. Usa las mismas cifras, piezas y gráficos que los archivos. Los colores son los del archivo, no los de la app.
 import { useMemo } from "react";
+import { notaDeRedondeo } from "../../dominio/medicion/notas-de-informe.js";
 import { barrasDe, crucesAparte, filasDeSeguimiento, notaDeOmitidas, piezaDeBarras, porBase, repartirCruces, resumenDe } from "../../datos/docx.js";
 import { familiaDe, letraDe, LETRAS, temaDe, urlDeImagen, urlDeLogo } from "../../datos/aspecto.js";
 import { COLOR as C, graficoEvolucion, graficoCruce, graficoPregunta } from "../../datos/ooxml.js";
@@ -62,7 +63,7 @@ export function PaginaDeResumen({ m: M, hoy }) {
   return (
     <div className="previa__marco" style={tonos(M.aspecto)}><div className="hoja-word" role="img" aria-label={M.indicadores.map((m) => `${m.indicador}. ${m.oraciones.join(" ")}`).join(" ")}><div aria-hidden="true">
       {M.aspecto.logo && <img className="hoja-word__logo" src={urlDeLogo(M.aspecto)} alt="" />}<p className="hoja-word__tipo">{M.tipo.replace("Informe", "Resumen")}. {fecha(hoy)}{M.ejemplo && ". Datos inventados"}</p><h2>{M.estudio}</h2>
-      <table className="hoja-word__tabla"><thead><tr>{cab.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => { const [x, ...y] = String(c).split("\n"); return <td key={k}>{k < cab.length - 1 ? <b>{x}</b> : x}{y.map((z) => <span key={z}>{z}</span>)}</td>; })}</tr>)}</tbody></table>{notaDeOmitidas(M) && <p className="hoja-word__texto">{notaDeOmitidas(M)}</p>}
+      <table className="hoja-word__tabla"><thead><tr>{cab.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{filas.map((f, i) => <tr key={i}>{f.map((c, k) => { const [x, ...y] = String(c).split("\n"); return <td key={k}>{k < cab.length - 1 ? <b>{x}</b> : x}{y.map((z) => <span key={z}>{z}</span>)}</td>; })}</tr>)}</tbody></table>{notaDeOmitidas(M) && <p className="hoja-word__texto">{notaDeOmitidas(M)}</p>}{notaDeRedondeo(M) && <p className="hoja-word__texto">{notaDeRedondeo(M)}</p>}
       {b && <><h4>Indicadores en porcentaje</h4><Grafico g={piezaDeBarras(b).g} w={642} h={piezaDeBarras(b).px} /><p className="hoja-word__texto">{b.nota}</p></>}<Referencias M={M} />
     </div></div></div>
   );

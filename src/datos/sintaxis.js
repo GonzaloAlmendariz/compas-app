@@ -17,7 +17,7 @@ export function escribirSps(e, orden, opciones) {
       : i.tipo === "porcentaje" ? [`COMPUTE ${x} = $SYSMIS.`, `IF (${i.base}) ${x} = 100 * (${i.suma}).`]
         : [`COMPUTE ${x} = $SYSMIS.`, `IF (${i.base}) ${x} = ${i.num}.`, ...(razon ? [`COMPUTE ${x}_d = $SYSMIS.`, `IF (${i.base}) ${x}_d = ${i.den}.`, `IF MISSING(${x}_d) ${x} = $SYSMIS.`, `IF MISSING(${x}) ${x}_d = $SYSMIS.`] : [])];
     return [nota(`Indicador: ${i.nombre}`), nota(i.cuenta), ...pasos.map((p) => partir(p)), "EXECUTE.", `DATASET DECLARE ${d}.`,
-      partir(`AGGREGATE OUTFILE=${d} /BREAK=medicion ${razon ? `/arriba=SUM(${x}) /abajo=SUM(${x}_d)` : `/cifra=MEAN(${x})`} /casos=N(${x}).`), `DATASET ACTIVATE ${d}.`, ...(razon ? [`COMPUTE cifra = ${i.por} * arriba / abajo.`] : []),
+      partir(`AGGREGATE OUTFILE=${d} /BREAK=medicion ${razon ? `/arriba=SUM(${x}) /abajo=SUM(${x}_d)` : `/cifra=${i.mediana ? "MEDIAN" : "MEAN"}(${x})`} /casos=N(${x}).`), `DATASET ACTIVATE ${d}.`, ...(razon ? [`COMPUTE cifra = ${i.por} * arriba / abajo.`] : []),
       ...i.mediciones.map((m) => `IF (medicion = ${m.k}) compas = ${cifra(m.cifra)}.`), "COMPUTE diferencia = cifra - compas.", "FORMATS cifra compas diferencia (F12.4).", "EXECUTE.", `TITLE ${texto(llano(i.nombre).slice(0, 60))}.`, "LIST medicion cifra casos compas diferencia.", "DATASET ACTIVATE estudio.", ""].join("\n");
   });
   return `\ufeff${[nota(`${S.estudio}${S.ejemplo ? ". Datos inventados" : ""}`), nota("Calcula otra vez cada indicador desde las respuestas y lo compara con la cifra de Compás. La diferencia debe ser cero"), nota("Antes de ejecutar, abre esta sintaxis desde la carpeta donde está la base o escribe la ruta completa en la línea siguiente"),
@@ -30,13 +30,13 @@ export function escribirR(e, orden, opciones) {
     const razon = i.tipo === "razon", con = (x) => partir(`with(b, ${x})`, "    ");
     return ["", nota(`Indicador: ${i.nombre}`), nota(i.cuenta), `entra <- ${con(i.base)}`,
       ...(i.tipo !== "porcentaje" ? [`x <- ${con(i.num)}`, ...(razon ? [`d <- ${con(i.den)}`] : [])] : i.une === "minimo" ? [`x <- 100 * al_menos(${i.cuantas}, list(`, i.cond.map((q) => `  ${con(q)}`).join(",\n"), "))"] : [`x <- 100 * ${con(i.suma)}`]),
-      partir(`anotar(${texto(i.nombre)}, entra, x, ${razon ? `d, ${i.por}` : "NULL, 1"}, c(${i.mediciones.map((m) => `"${m.k}" = ${cifra(m.cifra)}`).join(", ")}))`)].join("\n");
+      partir(`anotar(${texto(i.nombre)}, entra, x, ${razon ? `d, ${i.por}, mean` : `NULL, 1, ${i.mediana ? "median" : "mean"}`}, c(${i.mediciones.map((m) => `"${m.k}" = ${cifra(m.cifra)}`).join(", ")}))`)].join("\n");
   });
   return `${[nota(`${S.estudio}${S.ejemplo ? ". Datos inventados." : ""}`), nota("Calcula otra vez cada indicador desde las respuestas y lo compara con la cifra de Compás. La diferencia debe ser cero."), nota("Necesita el paquete haven: install.packages(\"haven\"). La base debe estar en la carpeta de trabajo."), "",
     `leida <- haven::read_sav("${NOMBRE_BASE}")`, "b <- as.data.frame(lapply(leida, function(x) if (is.character(x)) as.character(x) else as.numeric(x)))", 'mediciones <- names(sort(attr(leida$medicion, "labels")))', "resultado <- NULL", "",
     nota("Un dato que falta no es falso: la condición queda sin resolver"), "es <- function(x, valores) ifelse(is.na(x), NA, x %in% valores)", "cociente <- function(a, b) ifelse(b == 0, NA, a / b)",
     "al_menos <- function(n, l) {", "  m <- do.call(cbind, l)", "  si <- rowSums(m, na.rm = TRUE)", "  falta <- rowSums(is.na(m))", "  ifelse(si >= n, TRUE, ifelse(si + falta < n, FALSE, NA))", "}",
-    "anotar <- function(indicador, entra, x, d, por, compas) {", "  for (k in names(compas)) {", "    va <- which(entra & b$medicion == as.numeric(k) & !is.na(x) & (if (is.null(d)) TRUE else !is.na(d)))", "    cifra <- if (is.null(d)) mean(x[va]) else por * sum(x[va]) / sum(d[va])",
+    "anotar <- function(indicador, entra, x, d, por, resumen, compas) {", "  for (k in names(compas)) {", "    va <- which(entra & b$medicion == as.numeric(k) & !is.na(x) & (if (is.null(d)) TRUE else !is.na(d)))", "    cifra <- if (is.null(d)) resumen(x[va]) else por * sum(x[va]) / sum(d[va])",
     "    resultado <<- rbind(resultado, data.frame(indicador, medicion = mediciones[as.numeric(k)], cifra = round(cifra, 4),", "      casos = length(va), compas = round(compas[[k]], 4), diferencia = round(cifra - compas[[k]], 4)))", "  }", "}",
     ...bloques, "", "print(resultado, row.names = FALSE)"].join("\n")}\n`;
 }

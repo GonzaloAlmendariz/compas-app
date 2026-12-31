@@ -33,6 +33,10 @@ test("sintaxis: cada condición sale con sus saltos, sus códigos y sus columnas
   // A mano: 3 de 3 con dato usan el agua; dos o más usos en el 01 y en el 04, y el 03 no se sabe; (10 + 5) / 2; (20 + 40) / (2 + 8)
   assert.deepEqual([r, d, m, c].map((x) => Number(x.mediciones[0].cifra.toFixed(4))), [100, 66.6667, 7.5, 6]);
 });
+test("sintaxis: una mediana se pide como mediana y las demás como promedio", () => {
+  const e = estudio(); e.indicadores[2].mediana = true; const o = ordenar(e), s = escribirSps(e, o), r = escribirR(e, o);
+  assert.equal(s.match(/MEDIAN\(calculo3\)/g).length, 1); assert.equal(s.match(/MEAN\(/g).length, 2); assert.match(r, /NULL, 1, median, c\("1"/); assert.equal(r.match(/, median, c\(/g).length, 1);
+});
 test("sintaxis de SPSS: líneas de menos de 256 caracteres y ninguna vacía dentro de una orden", () => {
   const e = structuredClone(ESTUDIO_EJEMPLO); e.semilla = "s"; e.indicadores[0].nombre = `Hogares d'agua ${"muy largo ".repeat(30)}`; const t = escribirSps(e, ordenar(e)); assert.ok(t.startsWith("\ufeff"));
   assert.ok(t.split("\n").every((l) => l.length < 256)); assert.ok(t.split("\n\n").filter((p) => p.trim()).every((p) => p.trimEnd().endsWith("."))); assert.match(t, /TITLE 'Hogares d''agua [^']*'\./);

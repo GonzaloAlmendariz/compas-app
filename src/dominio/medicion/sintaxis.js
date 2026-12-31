@@ -38,7 +38,7 @@ export function calculoEn(e, orden, lengua, opciones) {
     const van = fuentes.map((f, k) => { const l = vivos.filter((r) => r.fuente === f), n = l.filter((r) => aportaRegistro(e, r, i, pide)).length; return { k: k + 1, n, todas: n === l.length }; }), enteras = van.filter((x) => x.todas).map((x) => x.k), partes = van.filter((x) => x.n && !x.todas).map((x) => x.k);
     const filtro = enteras.length === van.length ? [] : [T.alguna([...(enteras.length ? [L.es("fuente", enteras)] : []), ...(partes.length ? [T.todas([L.es("fuente", partes), L.hay(columna)])] : [])])], razon = i.tipo === "razon";
     const valores = i.tipo === "porcentaje" ? [] : [i.num, ...(razon ? [i.den] : [])];
-    return { id: i.id, nombre: nombreIndicador(i), cuenta: `${cuenta(e, i)}.`, tipo: i.tipo, por: esPct(i) ? 100 : 1, une: i.une, cuantas: i.cuantas, columna,
+    return { id: i.id, nombre: nombreIndicador(i), cuenta: `${cuenta(e, i)}.`, tipo: i.tipo, mediana: i.tipo === "promedio" && Boolean(i.mediana), por: esPct(i) ? 100 : 1, une: i.une, cuantas: i.cuantas, columna,
       base: T.todas([...filtro, ...i.base.map(T.cumple), ...valores.flatMap(T.abre)]), cond: i.tipo === "porcentaje" ? i.cond.map(T.cumple) : [], suma: i.tipo !== "porcentaje" || i.une === "minimo" ? "" : i.une === "alguna" ? T.alguna(i.cond.map(T.cumple)) : T.todas(i.cond.map(T.cumple)),
       num: valores[0] ? T.valor(valores[0]) : "", den: razon ? T.valor(valores[1]) : "", mediciones: ms.map((m, k) => ({ k: k + 1, nombre: m.nombre, cifra: calcular(w, orden, m.id).cifra })).filter((x) => x.cifra !== null) };
   }).filter((i) => i.mediciones.length) };

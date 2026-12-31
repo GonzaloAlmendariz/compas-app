@@ -28,7 +28,7 @@ Reglas del cálculo:
 
 1. Cifra: registros que suman entre registros con dato. Mínimo: los que suman entre todos. Máximo: los que suman más los que están por revisar, entre todos.
 2. Se resuelve solo lo que difiere en mayúsculas, tildes, espacios o escritura del código. Lo demás se propone con su motivo y espera una decisión.
-3. Una equivalencia vale para su fuente. "Si hay" se propone como "Sí". "No sabe", "no todos" o "sí, pero poca" no se proponen. En la fuente siguiente se propone. También se proponen una abreviatura ("Sta. Rosa"), las mismas palabras en otro orden o con otro género ("Carmen, El", "baja") y una letra distinta ("ierve"), si se parecen a una sola opción. No se propone un texto que nombra dos opciones, que niega o que cambia un número. Un código numérico no se propone, porque cada cuestionario usa los suyos. En una cantidad se proponen "120 litros", "unos 120", "ciento veinte", "2 mil", "1,200" y "ninguno". No se propone un rango ni "2 y medio" o "3 o más".
+3. Una equivalencia vale para su fuente. "Si hay" se propone como "Sí". "No sabe", "no todos" o "sí, pero poca" no se proponen. En la fuente siguiente se propone. También se proponen una abreviatura ("Sta. Rosa"), las mismas palabras en otro orden o con otro género ("Carmen, El", "baja") y una letra distinta ("ierve"), si se parecen a una sola opción. No se propone un texto que nombra dos opciones, que niega o que cambia un número. Un código numérico no se propone, porque cada cuestionario usa los suyos. En una cantidad se proponen "120 litros", "unos 120", "ciento veinte", "2 mil", "1,200" y "ninguno". "2 horas" en una pregunta en minutos se propone como 120, y "3 días" en una de litros no se propone. No se propone un rango ni "2 y medio" o "3 o más". Revisión muestra todas las propuestas en una tabla antes de aceptarlas. Las que se distinguen en una letra o están escritas como aproximadas llegan sin marcar.
 4. Dos registros con el mismo código en una medición son un repetido. Si dicen lo mismo se usa el primero. Si difieren en un dato que usa el indicador, quedan por revisar hasta que alguien elija.
 5. El efecto de una decisión es la cifra que habría con cada una de las otras respuestas posibles. Se calcula de una en una, no en combinación. Los datos que llegaron igual en una fuente y se decidieron igual cuentan como una sola decisión.
 6. Dos mediciones son "no comparables" si la persona marca que la pregunta de una fuente no es equivalente. Quedan "con reservas" si falta confirmarlo o si una fuente no ofrecía alguna opción. También si los datos de una fuente se obtuvieron después de la medición, por recuerdo o con registros de la época: se indica en Fuentes, y el informe y la ficha del expediente lo dicen. La cifra no cambia. Lo que falta confirmar también se resuelve en Comparación, junto a la columna de cada fuente.
@@ -139,6 +139,8 @@ Letra (`datos/aspecto.js`): Arial, Calibri, Cambria, Georgia o Times New Roman e
 
 Tabulados (`dominio/medicion/tabulados.js`): además de las respuestas a cada pregunta, llevan la cifra de cada indicador en las mismas columnas. Se puede añadir un cruce doble, como grupo y región, que parte cada categoría del primero con las del segundo. Sus bases suelen ser pequeñas y se marcan con menos de 5 casos.
 
+Repeticiones y redondeo (`dominio/medicion/notas-de-informe.js`): si dos indicadores usan la misma pregunta con las mismas respuestas y la misma base, el Word la muestra una vez y dice en qué parte está. Si alguna base cambia, van las dos. Cuando el cambio que se ve difiere en una décima de la resta de las cifras que se ven, una nota lo explica: el cambio se calcula con las cifras completas.
+
 Mapas y fotos (`dominio/medicion/imagenes.js`): hasta seis por estudio, con título, fuente y lugar (objetivos, trabajo de campo o anexo). Van en el Word, en la página para imprimir y, si el equipo lo marca, en la presentación. La página de resultados y el resumen no las llevan. Al cargarlas se reducen a 1400 px y pierden la fecha y la ubicación que guarda la cámara. Si se reconoce a alguien, confirmar su autorización queda a cargo del equipo.
 
 Portada (`dominio/medicion/portada.js`): versión preliminar o final, entregable, quién lo elaboró y para quién. Todo es opcional. Una versión preliminar se indica también al pie de cada página del Word y de cada lámina. Los informes de la ficha tienen la suya.
@@ -156,6 +158,8 @@ Hojas giradas: si los nombres de las variables están en una columna y cada regi
 Hojas por módulo: si un libro trae una hoja por módulo, con preguntas distintas de los mismos casos, se ofrecen unidas por el código, con todos los casos. Si dos hojas traen el mismo dato y no coincide, quedan los dos y pasan a Revisión. No se unen si sus nombres dicen dos mediciones, si una repite códigos o si añade más de un quinto de casos, como un padrón.
 
 Valor escrito solo al inicio de cada grupo (`datos/rellenar.js`): si el lugar o la medición están una sola vez al inicio de cada grupo y el resto queda en blanco, se repiten en su grupo. Fuentes lo muestra en una casilla que se puede quitar. No se hace con una respuesta: ahí un blanco es un dato que falta.
+
+Si otra hoja del libro también trae el código y preguntas del estándar, y no se está cargando, Fuentes lo dice con su nombre.
 
 Tablas al costado: si una hoja trae dos o más tablas con los mismos encabezados, una junto a otra, se ofrece la hoja con las tablas una debajo de otra. El título de cada una queda como columna y, si dice la medición, separa las filas por medición. Un encabezado que se repite más abajo no cuenta como registro, y una fila de aclaraciones entre paréntesis bajo el encabezado se omite junto con los totales.
 
@@ -282,7 +286,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 
 ## Sin comprobar
 
-- **Safari, Windows y un teléfono real.** Las pantallas solo se revisaron en Chromium, con el tamaño de un teléfono simulado.
+- **Safari en un equipo de Apple, Windows y un teléfono real.** Las pantallas se revisaron en Chromium y diecinueve de ellas en WebKitGTK, con el tamaño de un teléfono simulado.
 - **Word y PowerPoint.** Los archivos no se abrieron en los programas de Microsoft.
 - **Una cuenta de Kobo.** La exportación es simulada. Falta subir el XLSForm, llenar registros y cargar la exportación verdadera.
 - **Una ficha real.** Las reglas del cálculo son supuestos razonables hasta contrastarlas con los términos de referencia y una ficha en uso.

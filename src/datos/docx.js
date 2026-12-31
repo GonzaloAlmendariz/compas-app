@@ -7,6 +7,7 @@ import { redondear } from "../dominio/util.js";
 import { loQueFalta } from "../dominio/medicion/indicador.js";
 import { enLista, MEDICIONES } from "../dominio/medicion/estandar.js";
 import { TEXTOS, intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
+import { notaDeRedondeo, preguntasSinRepetir } from "../dominio/medicion/notas-de-informe.js";
 import { enLugar, fuenteDeImagen, tituloDeImagen } from "../dominio/medicion/imagenes.js";
 import { bytesDeImagen, logoEn, temaCompleto } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
@@ -92,7 +93,7 @@ function piezas(M) {
     const cruce = (c, ancho) => h2(c.nombre) + grafico(graficoCruce(c, nombres, m).g, graficoCruce(c, nombres, m).cm, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + chico(porBase(m, c));
     return { nombres, leyenda, filasDeCruces: repartirCruces(m.cruces), cruce, cabecera: () => bloqueDeCifras(cifras), comentario: () => textoDelEquipo(m.comentario, "comentario del resultado"),
       evolucion: () => (m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala), 4, m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")) + chico(`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`)),
-      respuestas: () => m.preguntas.map((q) => h2(q.pregunta) + grafico(graficoPregunta(q).g, graficoPregunta(q).cm, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + chico(notaPregunta(q, m.varios))).join(""),
+      respuestas: () => preguntasSinRepetir(M, m).nuevas.map((q) => h2(q.pregunta) + grafico(graficoPregunta(q).g, graficoPregunta(q).cm, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + chico(notaPregunta(q, m.varios))).join("") + (preguntasSinRepetir(M, m).nota && chico(preguntasSinRepetir(M, m).nota)),
       fuentes: () => (m.porFuente.length ? h2("Efecto de cada fuente en la cifra") + tabla([3638, 1400, 1700, 1500, 1400], filasPorFuente(m), { cabeza: 1 }) + (soloRepite(m) ? p(r(NOTA_FUENTES, { c: C.tinta2, s: 9.5 })) : "") : ""),
       pasos: () => (m.pasos ? h2("Registros en cada paso de la cuenta") + tabla([ANCHO - 1500 * m.pasos.mediciones.length, ...m.pasos.mediciones.map(() => 1500)], [["Paso", ...m.pasos.mediciones], ...m.pasos.filas], { cabeza: 1 }) : ""),
       pie: () => tabla(Array(pieDatos.length).fill(Math.floor(ANCHO / pieDatos.length)), [pieDatos], { lineas: 0, fondo: C.suave, margen: 160, alto: 140 }) };
@@ -108,9 +109,10 @@ export function filasDeSeguimiento(M) {
   return [["Indicador", ...ids.map((x) => x.nombre), ...(dos ? [M.indicadores.every((m) => m.pct) ? "Cambio, en puntos" : "Cambio"] : []), "Meta"], ...M.indicadores.map((m) => [m.indicador + (m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : ""), ...ids.map((x) => { const v = m.mediciones.find((y) => y.id === x.id); return v ? `${m.pc(v.cifra)}\n${m.base(v)}` : "Sin dato"; }), ...(dos ? [m.cambio === null ? (m.dos ? "No comparable" : "") : signo(m.cambio)] : []), m.metaTexto + (m.estadoMeta ? `\n${m.estadoMeta}` : "")])];
 }
 export const NOTA_AVANCE = "Avance hacia la meta: cambio logrado entre la primera y la última medición, dividido entre el cambio que pedía la meta.", hayAvance = (M) => M.indicadores.some((m) => m.avance > 0 && m.avance < 100);
-function seguimientoDe(M, conAvance = hayAvance(M)) {
+function seguimientoDe(M, conNotas = true) {
+  const conAvance = conNotas && hayAvance(M);
   const [cab, ...filas] = filasDeSeguimiento(M), n = cab.length - 1, k = Math.max(1200, Math.floor(6000 / n)), celda = (t, i) => { const [a, ...b] = t.split("\n"); return p(r(a, { b: i < cab.length - 1 - (cab.length > 3 ? 1 : 0), s: 9.5 }), { despues: 0 }) + b.map((x) => p(r(x, { c: C.tinta3, s: 8.5 }), { despues: 0 })).join(""); };
-  return tabla([ANCHO - k * n, ...Array(n).fill(k)], [cab, ...filas.map((f) => f.map(celda))], { cabeza: 1 }) + (notaDeOmitidas(M) ? p(r(notaDeOmitidas(M), { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "") + (conAvance ? p(r(NOTA_AVANCE, { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "");
+  return tabla([ANCHO - k * n, ...Array(n).fill(k)], [cab, ...filas.map((f) => f.map(celda))], { cabeza: 1 }) + (notaDeOmitidas(M) ? p(r(notaDeOmitidas(M), { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "") + (conAvance ? p(r(NOTA_AVANCE, { c: C.tinta2, s: 9.5 }), { antes: 120 }) : "") + (conNotas && notaDeRedondeo(M) ? p(r(notaDeRedondeo(M), { c: C.tinta2, s: 9.5 }), { antes: conAvance ? 0 : 120 }) : "");
 }
 /** Cifras de los indicadores que responden una pregunta de evaluación. null si no hay ninguno. */
 export const cifrasDePregunta = (M, q) => (q.van.length ? { ...M, indicadores: M.indicadores.filter((m) => q.van.includes(m.id)) } : null);
@@ -208,7 +210,7 @@ export function escribirInforme(M, hoy) {
   const cuerpo = [
     logo(M, 7, 2.4, 0), p(r(M.tipo, { c: C.marca, b: 1, s: 12 }), { antes: M.aspecto.logo ? 2600 : 3600, despues: 120 }), p(r(M.estudio), { estilo: "Ttulo" }), ...L.slice(0, 8).map((m, i, l) => p(r(m.indicador, { c: C.tinta2, s: M.varias ? 12 : 14 }), { despues: i === l.length - 1 ? 900 : 60 })),
     ...M.creditos.map((x) => p(r(x, { s: 11 }), { despues: 40 })), p(r(fecha(hoy), { c: C.tinta2, s: 11 })), ...(M.ejemplo ? [p(r("Datos inventados", { c: C.tinta2, s: 11 }))] : []), salto,
-    INDICE, nuevaPagina("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), seguimientoDe(M), ...barrasEn(d, barrasDe(M)), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"), ...referenciasDe(M),
+    INDICE, nuevaPagina("Resumen ejecutivo"), ...(M.varias ? [] : [p(M.oraciones.join(" "))]), "<!--tabla:=Indicadores del estudio-->" + seguimientoDe(M), ...barrasEn(d, barrasDe(M)), p(r("", { s: 4 }), { despues: 0 }), equipo("resumen"), ...referenciasDe(M),
     h1("Objetivos y alcance"), equipo("objetivos"), imagenesEn(M, "objetivos"),
     h1("Metodología"), h2("Ficha técnica"), definicion({ ...M, definicion: M.tecnica }), ...L.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
     h2("Fuentes"), fuentesDe(M), h2("Muestra y trabajo de campo"), ...(M.seleccion ? [p(M.seleccion)] : []), equipo("campo"), imagenesEn(M, "campo"), ...(M.muestreo ? [h2("Error de muestreo"), muestreoDe(M)] : []),
@@ -268,7 +270,7 @@ export function numerar(cuerpo, indicadores) {
   const listas = { Tabla: [], "Gráfico": [], Imagen: [] }, nombres = new Set(indicadores.map(esc)), vistos = new Map(), plano = (x) => x.replace(/<[^>]+>/g, ""); let uno = "", dos = "", n = 0;
   const listo = cuerpo.replace(/<!--imagen:(.*?)--><w:p>.*?<\/w:p>|<w:p><w:pPr><w:pStyle w:val="Ttulo([12])"\/>.*?<\/w:p>|<w:p><w:pPr><w:keepNext\/><w:spacing w:after="60"\/><\/w:pPr><w:r><w:drawing>|(?:<!--tabla:([^>]*)-->)?<w:tbl><w:tblPr>(?:(?!<w:tr>).)*<w:tr><w:trPr><w:cantSplit\/><w:tblHeader\/>/g, (x, foto, nivel, propio) => {
     if (nivel) { if (nivel === "1") { uno = plano(x).replace(/^Anexo\. /, ""); dos = ""; } else dos = plano(x).replace(/^\d+\. /, ""); return x; }
-    const clase = foto ? "Imagen" : x.startsWith("<w:p>") ? "Gráfico" : "Tabla", base = foto || (!dos ? uno : nombres.has(uno) ? `${uno}. ${dos}` : dos) + (propio ? `. ${propio}` : ""), k = (vistos.get(clase + base) ?? 0) + 1; vistos.set(clase + base, k);
+    const clase = foto ? "Imagen" : x.startsWith("<w:p>") ? "Gráfico" : "Tabla", base = foto || (propio?.startsWith("=") ? propio.slice(1) : (!dos ? uno : nombres.has(uno) ? `${uno}. ${dos}` : dos) + (propio ? `. ${propio}` : "")), k = (vistos.get(clase + base) ?? 0) + 1; vistos.set(clase + base, k);
     const titulo = k > 1 ? `${base} (${k})` : base, id = `_TocN${String(++n).padStart(5, "0")}`; listas[clase].push([id, titulo]);
     const t = (y) => `<w:r><w:t xml:space="preserve">${y}</w:t></w:r>`;
     return `<w:p><w:pPr><w:pStyle w:val="Descripcin"/></w:pPr><w:bookmarkStart w:id="${9000 + n}" w:name="${id}"/>${t(`${clase} `)}<w:fldSimple w:instr=" SEQ ${clase} \\* ARABIC ">${t(listas[clase].length)}</w:fldSimple>${t(`. ${titulo}`)}<w:bookmarkEnd w:id="${9000 + n}"/></w:p>${foto ? "" : x}`;
