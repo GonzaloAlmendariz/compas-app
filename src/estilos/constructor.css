@@ -106,3 +106,4 @@
 .usos .frase__variable { min-height: 24px; }
 @media (pointer: coarse) { .frase .frase__variable { position: relative; } .frase .frase__variable::after { content: ""; position: absolute; left: 0; top: 50%; width: 100%; min-width: 44px; height: 44px; transform: translateY(-50%); } .usos .frase__variable { min-height: 44px; } }
 .toma--minimo { margin: 0; font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); }
+.control h4 { margin: var(--e-3) 0 var(--e-2); font-size: var(--t-apoyo); font-weight: 600; color: var(--tinta-2); } .control__fila { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); } .control__cabeza { display: flex; align-items: center; gap: var(--e-1); } .control__cabeza b { flex: 1; font-weight: 600; } .control__cabeza > svg { color: var(--tinta-3); margin-right: 4px; }

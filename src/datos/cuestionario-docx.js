@@ -11,11 +11,15 @@ function respuestaDe(q) {
 }
 const pregunta = (q) => [p(r(`${q.n}`, { b: 1, c: C.marca, s: 11 }), { despues: 0 }), (q.cuando ? chico(`${q.cuando}.`, { i: 1 }) : "") + p(r(q.texto, { b: 1, s: 10.5 }), { despues: q.ayuda || q.clase === "multiple" ? 20 : 0 }) + (q.clase === "multiple" ? chico("Marca todas las que correspondan.") : "") + (q.ayuda ? chico(q.ayuda) : ""), respuestaDe(q)];
 
+// Datos de control en papel: una línea por dato. La foto no va, porque se toma con el teléfono
+const control = (c) => p(r(c.texto, { b: c.clase === "nota" ? 0 : 1, s: 10.5 }) + r({ texto: ": ______________________________", fecha: ": |__|__| / |__|__| / |__|__|", ubicacion: ". Latitud: ______________  Longitud: ______________" }[c.clase] ?? "", { s: 10.5 }) + (c.opciones ? r(`   ${c.opciones.map((o) => `${REDONDA} ${o}`).join("    ")}`, { s: 10.5 }) : ""), { despues: c.opciones ? 20 : 100 }) + (c.opciones ? p(r(`Con "${c.opciones[1]}", el cuestionario termina aquí.`, { c: C.tinta2, s: 9 }), { despues: 120 }) : "") + (c.ayuda ? chico(c.ayuda) : "");
+
 /** @param c lo que da cuestionario() @param x { hoy, aspecto, ejemplo, version } */
 export function escribirCuestionario(c, { hoy, aspecto = {}, ejemplo = false }) {
   const cuerpo = [p(r("Cuestionario", { c: C.marca, b: 1, s: 11 }), { despues: 40 }), p(r(c.titulo, { b: 1, s: 20 }), { despues: 60 }), p(r(`Versión del ${fecha(hoy)}`, { c: C.tinta2, s: 9.5 }), { despues: 160 }),
-    tabla([5638, 4000], [[p(r("Persona que registra: ______________________", { s: 10 }), { despues: 0 }), p(r("Fecha: |__|__| / |__|__| / |__|__|", { s: 10 }), { despues: 0 })]], { lineas: 0 }),
+    tabla([5638, 4000], [[p(r("Persona que registra: ______________________", { s: 10 }), { despues: 0 }), p([...c.inicio, ...c.final].some((x) => x.clase === "fecha") ? "" : r("Fecha: |__|__| / |__|__| / |__|__|", { s: 10 }), { despues: 0 })]], { lineas: 0 }), ...(c.inicio.length ? [p("", { despues: 60 }), ...c.inicio.map(control)] : []),
     ...c.bloques.flatMap((b) => [b.seccion ? p(r(b.seccion, { s: 13 }), { estilo: "Ttulo1" }) : p("", { despues: 60 }), b.cuando ? p(r(`${b.cuando}.`, { i: 1, c: C.tinta2, s: 10 }), { junto: 1 }) : "", tabla([560, 5278, 3800], b.preguntas.map(pregunta), { alto: 110 })]),
+    ...(c.final.length ? [p("", { despues: 60 }), ...c.final.map(control)] : []),
     ...(c.comprobaciones.length ? [h2("Comprobaciones antes de terminar"), ...c.comprobaciones.map((t) => p(r(t, { s: 10 }), { lista: 1, despues: 60 }))] : [])].join("");
   return documento({ estudio: c.titulo, tipo: "Cuestionario", ejemplo, aspecto }, cuerpo, []);
 }

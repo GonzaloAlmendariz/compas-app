@@ -16,6 +16,7 @@
 //     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad. O bien op: "cuenta", cuentan: [condición con id]: cuántas se cumplen
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse
 //   reglas y mantenidos: coherencia entre dos respuestas. Están descritas en reglas.js
+//   control:   datos que identifican o verifican el registro y no se calculan. Están descritos en control.js
 //   idiomas:   textos del formulario en otros idiomas. Están descritos en idiomas.js
 //   fijada:    null | { fecha, autor, conDatos, indicadores, variables }     copia de la definición
 //   padron:    [{ codigo, grupo }]                                            casos previstos
@@ -25,6 +26,7 @@
 //   repetidos: { [medición|código]: { registro, autor, fecha, motivo } }
 // }
 // Las pantallas reciben una vista del estudio con "indicador", el elegido. La crea conIndicador y no se guarda.
+import { erroresDeControl } from "./control.js";
 import { clave, idDesde, limpio, redondear } from "../util.js";
 
 export const MEDICIONES = [{ id: "base", nombre: "Línea base" }, { id: "seguimiento", nombre: "Seguimiento" }, { id: "cierre", nombre: "Cierre" }];
@@ -154,7 +156,7 @@ export const tramosDe = (v) => {
 
 export const NOMBRE = /^[a-z_][a-z0-9_]*$/;
 /** Motivo que impide llamar así a una variable, o "". */
-export const errorDeNombre = (e, v, id) => (!NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : RESERVADOS.test(id) ? "Ese nombre lo usa una columna de la base que se entrega" : [...e.variables, ...e.indicadores].some((x) => x !== v && x.id === id) ? "Ya hay una variable con ese nombre" : "");
+export const errorDeNombre = (e, v, id) => (!NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : RESERVADOS.test(id) ? "Ese nombre lo usa una columna de la base que se entrega" : [...e.variables, ...e.indicadores, ...(e.control ?? [])].some((x) => x !== v && x.id === id) ? "Ya hay una variable con ese nombre" : "");
 export const RESERVADOS = /^(start|end|caso|medicion|grupo|fuente|estado|original_.*)$/; // columnas propias de la base que se entrega
 const entero = (n) => Number.isInteger(n) && n >= 0;
 /** Si un número cabe en una pregunta numérica. */
@@ -195,6 +197,7 @@ export function validarEstandar(e) {
     if (saltosDe(s).some((c) => !completa(c))) er(`Falta la respuesta que abre la sección "${nombreSeccion(s)}"`, { seccion: s.id });
   }
   for (const r of e.reglas ?? []) if (reglaIncompleta(e, r)) er("Falta completar una regla de coherencia", { regla: r.id });
+  for (const t of erroresDeControl(e)) er(t, { control: true });
   if (!e.indicadores.length) er("Falta un indicador", { calculo: true });
   for (const i of e.indicadores) {
     const de = (texto) => er(e.indicadores.length > 1 ? `${nombreIndicador(i)}: ${texto.charAt(0).toLowerCase()}${texto.slice(1)}` : texto, { indicador: i.id }), falta = faltaEn(e, i);

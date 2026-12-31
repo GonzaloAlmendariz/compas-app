@@ -112,7 +112,7 @@ const DE_CODIGO = /(^|_)(cod|codigo|code|id|folio)(_|$)/, POR_DEFECTO = { minimo
 
 /**
  * @param hojas las del archivo, como las da leerXlsx
- * @returns {{ nombre, idiomas: [{ codigo, nombre }], secciones, reglas: [{ tipo, a, op, b, mensaje }], preguntas: [{ variable, avisos: [texto] }], codigo: { id, pregunta, ayuda } | null, omitidas: [{ nombre, motivo }] }}
+ * @returns {{ nombre, idiomas: [{ codigo, nombre }], secciones, reglas: [{ tipo, a, op, b, mensaje }], preguntas: [{ variable, avisos: [texto] }], codigo: { id, pregunta, ayuda } | null, control: [dato de control, con avisos], omitidas: [{ nombre, motivo }] }}
  */
 export function leerXlsform(hojas) {
   const de = (n) => hojas.find((h) => clave(h.nombre) === n), encuesta = de("survey");
@@ -125,6 +125,7 @@ export function leerXlsform(hojas) {
   for (const c of tabla(de("choices"))) { const l = c.list_name || c["list name"], valor = c.name || c.value; if (l && valor) (listas[l] ??= []).push(conIdiomas({ original: valor, rotulo: enPrincipal(c, "label", idioma) || valor }, c, { rotulo: "label" })); }
   const reglas = [], secciones = [], leidas = [], omitidas = [], usados = [], pila = [], porNombre = new Map();
   let codigo = null;
+  const control = [], DE_CONTROL = { text: "texto", date: "fecha", geopoint: "ubicacion", image: "foto", note: "nota" }; // no se calculan, y siguen en el formulario
   const omitir = (f, motivo) => omitidas.push({ nombre: enPrincipal(f, "label", idioma) || f.name || f.type, motivo });
   const condicion = (t, avisos, que) => { if (!t) return []; const c = leerCondiciones(t, (n) => porNombre.get(n)); if (!c) avisos.push(`No se pudo leer la condición ${que}: ${t}`); return c ?? []; };
   for (const f of tabla(encuesta)) {
@@ -162,6 +163,7 @@ export function leerXlsform(hojas) {
       v = { ...sin, nombre: pregunta || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: b.id, unidad: "" };
     } else {
       if (!codigo && !grupo?.repite && (clase === "text" || clase === "barcode") && DE_CODIGO.test(clave(f.name))) { codigo = { id, pregunta, ayuda, original: f.name }; usados.push(id); continue; }
+      if (DE_CONTROL[clase] && pregunta) { usados.push(id); control.push({ ...conIdiomas({ id, pregunta, ayuda }, f, { pregunta: "label", ayuda: "hint" }), clase: DE_CONTROL[clase], al: leidas.length ? "final" : "inicio", obligatorio: /^(yes|true)/i.test(f.required ?? ""), avisos: f.relevant ? ["Tenía una condición y aquí se pide siempre"] : [] }); continue; }
       omitir(f, MOTIVO[clase] ?? `Tipo "${clase}"`); continue;
     }
     if (f.constraint && v.clase !== "calculada") {
@@ -176,11 +178,12 @@ export function leerXlsform(hojas) {
   }
   if (!leidas.length) throw new Error("El formulario no tiene preguntas de opciones ni numéricas");
   for (const { variable: v } of leidas) if (v.opciones) v.opciones = v.opciones.map(({ original, ...o }) => o);
-  return { nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna, ...l }) => l), secciones, reglas, preguntas: leidas, codigo, omitidas };
+  return { nombre: ajustes.form_title ?? "", idiomas: idiomas.map(({ columna, ...l }) => l), secciones, reglas, preguntas: leidas, control, codigo, omitidas };
 }
 
 /** Añade al estudio las preguntas elegidas, las que ellas necesitan y sus secciones. Una variable que ya está no cambia. */
-export function traerPreguntas(e, leido, elegidas, conCodigo = false) {
+export function traerPreguntas(e, leido, elegidas, conCodigo = false, conControl = false) {
+  const deAntes = new Set([...(e.control ?? []), ...e.variables, ...e.indicadores].map((x) => x.id)), control = [...(e.control ?? []), ...(conControl ? leido.control : []).filter((c) => !deAntes.has(c.id)).map(({ avisos, ...c }) => c)];
   const hay = new Set(e.variables.map((v) => v.id)), todas = new Map(leido.preguntas.map((p) => [p.variable.id, p.variable])), pide = new Set(elegidas.filter((id) => todas.has(id)));
   for (const id of pide) { const v = todas.get(id), s = leido.secciones.find((x) => x.id === v.seccion); for (const x of [...[...saltosDe(v), ...saltosDe(s)].map((c) => c.v), v.a, v.b]) if (x && todas.has(x)) pide.add(x); }
   const nuevas = leido.preguntas.map((p) => p.variable).filter((v) => pide.has(v.id) && !hay.has(v.id)), usadas = (e.secciones ?? []).map((s) => s.id), cual = {};
@@ -189,5 +192,5 @@ export function traerPreguntas(e, leido, elegidas, conCodigo = false) {
   const variables = [...e.variables, ...nuevas.map((v) => ({ ...v, ...("si" in v && valen(v)), ...(v.seccion && { seccion: cual[v.seccion] }) }))], c = conCodigo && leido.codigo;
   const numeros = new Set(variables.filter((v) => v.clase === "entero").map((v) => v.id)), estan = new Set(nuevas.map((v) => v.id)), reglas = [...(e.reglas ?? [])], idiomas = [...(e.idiomas ?? []), ...(nuevas.length ? leido.idiomas : []).filter((l) => !e.idiomas?.some((x) => x.codigo === l.codigo))];
   for (const r of leido.reglas) if (numeros.has(r.a) && numeros.has(r.b) && (estan.has(r.a) || estan.has(r.b))) reglas.push({ ...r, id: idDesde("regla 1", reglas.map((x) => x.id)) });
-  return { nuevas: nuevas.length, estudio: { ...e, ...(reglas.length && { reglas }), ...((idiomas.length || e.idiomas) && { idiomas }), secciones: [...(e.secciones ?? []), ...secciones], variables: c ? variables.map((v) => (v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda } : v)) : variables } };
+  return { nuevas: nuevas.length, estudio: { ...e, ...(control.length && { control }), ...(reglas.length && { reglas }), ...((idiomas.length || e.idiomas) && { idiomas }), secciones: [...(e.secciones ?? []), ...secciones], variables: c ? variables.map((v) => (v.clase === "codigo" ? { ...v, id: c.id, pregunta: c.pregunta || v.pregunta, ayuda: c.ayuda || v.ayuda } : v)) : variables } };
 }

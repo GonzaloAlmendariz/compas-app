@@ -1,6 +1,7 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { idDesde, limpio } from "../util.js";
 import { conOpciones, condicionesDe, esConteo, enFormulario, enLista, faltaEn, nombreIndicador, nombreVariable, patronCodigo, reglaDe, reglaNumero, seccionDe, variableDe } from "./estandar.js";
+import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
 import { enRegla, mensajeDe, vigentes } from "./reglas.js";
 
@@ -73,12 +74,15 @@ function enUnIdioma(e, version) {
     else if (v.clase === "codigo") survey.push(["text", ...comun, "yes", "", v.cifras ? `regex(., '${patronCodigo(v)}')` : "", v.cifras ? `Formato: ${reglaDe(v)}.` : "", ""]);
     else survey.push(["calculate", v.id, nombreVariable(v), "", "", "", "", "", esConteo(v) ? conteoX(e, v.cuentan) : `if(${S(v.a)} != '' and ${S(v.b)} != ''${v.op === "div" ? ` and ${S(v.b)} != 0` : ""}, ${S(v.a)} ${OP[v.op]} ${S(v.b)}, '')`]);
   };
+  const control = filasDeControl(e, usados); survey.push(...control.antes); choices.push(...control.opciones);
   for (const { seccion: s, variables } of bloques(e)) {
     if (s) { const n = idDesde(`s ${s.nombre}`, usados); usados.push(n); survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s), "", "", ""]); }
     variables.forEach(pregunta);
     if (s) survey.push(["end_group", "", "", "", "", "", "", "", ""]);
   }
+  survey.push(...control.despues);
   for (const i of e.indicadores) for (const c of calculosDe(e, i)) survey.push(["calculate", c.nombre, limpio(c.rotulo), "", "", "", "", "", c.expresion]);
+  survey.push(...control.cierre);
   return [
     { nombre: "survey", filas: survey, anchos: [26, 22, 44, 44, 10, 34, 30, 40, 70] },
     { nombre: "choices", filas: choices, anchos: [24, 20, 28] },
