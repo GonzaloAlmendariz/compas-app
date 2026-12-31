@@ -35789,7 +35789,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
           ] }) }),
           [[f.antes, a], [f.despues, b]].map(([x2, m]) => /* @__PURE__ */ (0, import_jsx_runtime62.jsxs)("td", { className: "num", "data-r": m.nombre, children: [
             /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("b", { children: pc4(x2.cifra) }),
-            /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("small", { children: es ? `${x2.si} de ${x2.conDato}` : contar2(x2.conDato, e3.uno, e3.varios) })
+            /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("small", { children: e3.indicador.tipo === "porcentaje" ? `${x2.si} de ${x2.conDato}` : contar2(x2.conDato, e3.uno, e3.varios) })
           ] }, m.id)),
           !no && /* @__PURE__ */ (0, import_jsx_runtime62.jsx)("td", { className: "num", "data-r": "Cambio", children: dif(f.cambio) })
         ] }, f.nombre ?? "-")) })
