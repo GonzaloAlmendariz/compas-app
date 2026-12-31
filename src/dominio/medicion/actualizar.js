@@ -1,0 +1,44 @@
+// Cambia los datos de una fuente por los de un archivo más reciente y conserva las decisiones que siguen siendo válidas.
+//
+// 1. Dos filas son la misma si son idénticas o, si no, si tienen el mismo código. Con códigos repetidos se emparejan en orden.
+// 2. Una decisión sobre una fila se conserva solo si el valor que llegó no cambió. Una equivalencia, mientras el valor siga apareciendo.
+// 3. La elección de un repetido se retira si el registro elegido cambió o si llegó otro con el mismo código.
+import { clave, limpio } from "../util.js";
+import { identificacion } from "./estandar.js";
+import { leer } from "./ordenar.js";
+
+const texto = (x) => limpio(x);
+export function actualizarFuente(e, f, nueva) {
+  const id = identificacion(e), codigo = (fila) => { const l = leer(id, fila[id.id]); return l.falta ? clave(fila[id.id]) : l.valor; };
+  const vars = [...new Set([...Object.keys(f.columnas), ...Object.keys(nueva.columnas)])], huella = (x) => JSON.stringify(vars.map((v) => texto(x[v])));
+  const mapa = new Map(), usadas = new Set();
+  const unir = (clavede) => {
+    const libres = new Map();
+    nueva.filas.forEach((x, i) => { if (usadas.has(i)) return; const k = clavede(x); if (!k) return; if (libres.has(k)) libres.get(k).push(i); else libres.set(k, [i]); });
+    f.filas.forEach((x, i) => { if (mapa.has(i)) return; const j = libres.get(clavede(x))?.shift(); if (j !== undefined) { mapa.set(i, j); usadas.add(j); } });
+  };
+  unir(huella); unir(codigo);
+  const cambio = (i, v) => texto(f.filas[i][v]) !== texto(nueva.filas[mapa.get(i)][v]);
+  const cambiadas = [...mapa.keys()].filter((i) => vars.some((v) => cambio(i, v))), nuevas = nueva.filas.map((_, i) => i).filter((i) => !usadas.has(i)), retiradas = f.filas.map((_, i) => i).filter((i) => !mapa.has(i));
+  const valores = {}, repetidos = {}, perdidas = [];
+  for (const [k, d] of Object.entries(e.valores)) {
+    const [v, fuente] = k.split("|"), resto = k.slice(v.length + fuente.length + 2);
+    if (fuente !== f.id) { valores[k] = d; continue; }
+    if (resto.startsWith("=")) { if (nueva.filas.some((x) => clave(x[v]) === resto.slice(1))) valores[k] = d; else perdidas.push(k); continue; }
+    const i = Number(resto.slice(1));
+    if (mapa.has(i) && !cambio(i, v)) valores[`${v}|${fuente}|${resto[0]}${mapa.get(i)}`] = d; else perdidas.push(k);
+  }
+  const codigosNuevos = new Set(nuevas.map((i) => codigo(nueva.filas[i])));
+  for (const [k, d] of Object.entries(e.repetidos)) {
+    const corte = d.registro.lastIndexOf(":"), suya = d.registro.slice(0, corte) === f.id, i = Number(d.registro.slice(corte + 1));
+    if (codigosNuevos.has(k.slice(k.indexOf("|") + 1)) && k.startsWith(`${f.medicion}|`)) { perdidas.push(k); continue; }
+    if (!suya) repetidos[k] = d;
+    else if (mapa.has(i) && !vars.some((v) => cambio(i, v))) repetidos[k] = { ...d, registro: `${f.id}:${mapa.get(i)}` };
+    else perdidas.push(k);
+  }
+  const propias = (o) => Object.keys(o).filter((k) => k.split("|")[1] === f.id).length;
+  return {
+    fuentes: e.fuentes.map((x) => (x === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, columnas: nueva.columnas, filas: nueva.filas } : x)), valores, repetidos,
+    resumen: { nuevas: nuevas.length, cambiadas: cambiadas.length, iguales: mapa.size - cambiadas.length, retiradas: retiradas.length, conservadas: propias(valores) + Object.values(repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length, perdidas: perdidas.length, codigosRetirados: retiradas.map((i) => codigo(f.filas[i])).filter(Boolean) },
+  };
+}

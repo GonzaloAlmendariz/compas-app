@@ -89,3 +89,10 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
 .personales { display: flex; flex-direction: column; gap: var(--e-2); } .personales h3 { font-size: var(--t-cuerpo); font-weight: 600; }
 .personales__fila { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .7fr) minmax(0, 1.6fr); gap: var(--e-1) var(--e-4); align-items: center; font-size: var(--t-apoyo); } .personales__fila b { overflow-wrap: anywhere; font-size: var(--t-cuerpo); }
 @media (max-width: 760px) { .personales__fila { grid-template-columns: minmax(0, 1fr) auto; } .personales__fila .apagado { grid-column: 1 / -1; } }
+.pedido-nuevo { display: flex; flex-direction: column; gap: var(--e-3); } .tabla--pedidos td:last-child { width: 1%; } .botones--fila { flex-wrap: nowrap; justify-content: flex-end; } .tabla--pedidos .campo { margin-top: var(--e-2); }
+.cambios { display: flex; flex-direction: column; gap: var(--e-3); }
+@media (max-width: 760px) { .botones--fila { flex-wrap: wrap; justify-content: flex-start; } .tabla--pedidos td:last-child { width: auto; padding-top: var(--e-2) !important; } }
+.previa { scroll-margin-top: 96px; } .previa:focus { outline: none; }
+.rejilla--ancha { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); max-width: 760px; }
+.tabla__ancha textarea { max-width: 720px; }
+@media (max-width: 760px) { .tabla--pedidos tr:not(.tabla__ancha) { display: grid !important; grid-template-columns: 1fr 1fr; gap: var(--e-1) var(--e-3); } .tabla--pedidos tr:not(.tabla__ancha) :is(td:first-child, td:last-child) { grid-column: 1 / -1; } }
