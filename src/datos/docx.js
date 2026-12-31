@@ -10,7 +10,7 @@ import { TEXTOS, intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/
 import { detalleEnAnexo, limitesAparte, notaDeRedondeo, preguntasSinRepetir, tituloDeAnexo } from "../dominio/medicion/notas-de-informe.js";
 import { enLugar, fuenteDeImagen, tituloDeImagen } from "../dominio/medicion/imagenes.js";
 import { bytesDeImagen, esColor, logoEn, nombreEnPortada, temaCompleto, textoDelLogo } from "./aspecto.js";
-import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones } from "./ooxml.js";
+import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones, basesDePeriodos, clavesDePeriodos, graficoPeriodos, periodosLeidos, tituloDePeriodos } from "./ooxml.js";
 
 const W = `${NS}/wordprocessingml/2006/main`;
 export const ANCHO = 9638; // 17 cm en veinteavos de punto
@@ -59,13 +59,13 @@ export function enPartes(c, n) {
   const k = Math.ceil(c.filas.length / n), de = Math.ceil(c.filas.length / k);
   return Array.from({ length: k }, (_, i) => ({ ...c, nombre: k > 1 ? `${c.nombre}, ${i + 1} de ${k}` : c.nombre, filas: c.filas.slice(i * de, (i + 1) * de) }));
 }
-export const porBase = (m, c) => `${bases(c.filas.map((f) => [f.nombre, f.valores.map((v) => v.conDato).join(" y ")]), `Base por ${c.nombre.toLowerCase()}${m.dos ? `, ${m.primera.nombre.toLowerCase()} y ${m.ultima.nombre.toLowerCase()}` : ""}`)}.${enBarras(c) && m.meta !== null ? ` Meta: ${m.metaTexto}.` : ""}`;
+export const porBase = (m, c) => `${bases(c.filas.map((f) => [f.nombre, f.valores.map((v) => v.conDato).join(" y ")]), `Base por ${c.nombre.toLowerCase()}${m.dos ? `, ${m.primera.nombre.toLowerCase()} y ${m.ultima.nombre.toLowerCase()}` : ""}`)}.${enBarras(c) && m.meta !== null && !m.acumula ? ` Meta: ${m.metaTexto}.` : ""}`;
 const NIVEL = { comparable: "Comparable: misma pregunta y mismas opciones en ambas mediciones.", reservas: "Comparable con reservas. Se explican en Limitaciones.", no: "No comparable. Se explica en Limitaciones." };
 /** Cifras de la cabecera, la principal primero, y datos del pie de la página del indicador. */
 export function resumenDe(m) {
-  const u = m.ultima, a = m.primera, base = (x) => m.base(x, x.conDato === 1 ? m.uno : m.varios), nota = (x) => (m.clase === "promedio" && m.unidad ? `${m.unidad}, ${base(x)}` : base(x));
+  const u = m.ultima, a = m.primera, base = (x) => m.base(x, x.conDato === 1 ? m.uno : m.varios), nota = (x) => (m.unidadAparte ? `${m.unidadAparte}, ${base(x)}` : base(x));
   const pend = m.mediciones.filter((x) => x.pendientes).map((x) => `${x.nombre}: ${loQueFalta(x)}, ${m.rangoTexto(x)}.`).join(" ") || "Ninguno.";
-  return { cifras: [[u.nombre, m.pc(u.cifra), nota(u)], ...(m.dos ? [[a.nombre, m.pc(a.cifra), base(a)]] : []), ...(m.cambio === null ? [] : [["Cambio", signo(m.cambio), m.notaCambio]]), ...(m.meta === null ? [] : [[m.baja ? "Meta, como máximo" : "Meta, al menos", m.metaTexto.replace(/ o (más|menos)$/, ""), m.estadoMeta]])],
+  return { cifras: [[u.nombre, m.pc(u.cifra), nota(u)], ...(m.dos ? [[a.nombre, m.pc(a.cifra), base(a)]] : []), ...(m.cambio === null ? [] : [["Cambio", signo(m.cambio), m.notaCambio]]), ...(m.meta === null ? [] : [[m.baja ? "Meta, como máximo" : "Meta, al menos", m.acumula ? m.pc(m.meta) : m.metaTexto.replace(/ o (más|menos)$/, ""), m.estadoMeta]])],
     pie: [["Cuenta", m.cuenta], ["Registros sin resolver", pend], ...(m.comparacion ? [["Comparación", NIVEL[m.comparacion.nivel]]] : [])] };
 }
 
@@ -91,10 +91,12 @@ function piezas(M) {
   const de = (m) => {
     const nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], { cifras, pie } = resumenDe(m), meta = `Meta ${m.metaTexto}`, pieDatos = pie.map((x) => bloque(...x));
     // Con una sola medición no hay series que distinguir
-    const leyenda = !m.dos && m.meta === null ? "" : p([...(m.dos ? [muestra(C.base), r(`${nombres[0]}    `, { c: C.tinta2, s: 9 }), muestra(C.marca), r(`${nombres.at(-1)}    `, { c: C.tinta2, s: 9 })] : []), ...(m.meta === null ? [] : [r(`- - -  ${meta}`, { c: C.tinta2, s: 9 })])].join(""), { antes: 240, despues: 0, junto: 1 });
+    const metaG = m.acumula ? null : m.meta, leyenda = !m.dos && metaG === null ? "" : p([...(m.dos ? [muestra(C.base), r(`${nombres[0]}    `, { c: C.tinta2, s: 9 }), muestra(C.marca), r(`${nombres.at(-1)}    `, { c: C.tinta2, s: 9 })] : []), ...(metaG === null ? [] : [r(`- - -  ${meta}`, { c: C.tinta2, s: 9 })])].join(""), { antes: 240, despues: 0, junto: 1 });
+    // El gráfico por periodo lleva su propia leyenda: en lo que se acumula, lo nuevo y lo que ya había
+    const porPeriodo = () => { const claves = clavesDePeriodos(m); return h2(tituloDePeriodos(m.periodos)) + (claves.length || m.meta !== null ? p([...claves.map(([n, c]) => muestra(c) + r(`${n}    `, { c: C.tinta2, s: 9 })), ...(m.meta === null ? [] : [r(`- - -  ${meta}`, { c: C.tinta2, s: 9 })])].join(""), { despues: 0, junto: 1 }) : "") + grafico(graficoPeriodos(m.periodos, m.meta, 9, m.escalaDePeriodos), 4.4, periodosLeidos(m)) + (m.acumula || M.periodos.length ? "" : chico(basesDePeriodos(m))); };
     const cruce = (c, ancho) => h2(c.nombre) + grafico(graficoCruce(c, nombres, m).g, graficoCruce(c, nombres, m).cm, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + chico(porBase(m, c));
     return { nombres, leyenda, filasDeCruces: repartirCruces(m.cruces), cruce, cabecera: () => bloqueDeCifras(cifras), comentario: () => textoDelEquipo(m.comentario, "comentario del resultado"),
-      evolucion: () => (m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala), 4, m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")) + chico(`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`)),
+      evolucion: () => (m.periodos ? porPeriodo() : m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala), 4, m.mediciones.map((x) => `${x.nombre}: ${m.pc(x.cifra)}`).join("; ")) + chico(`Base: ${m.mediciones.map((x) => `${x.nombre.toLowerCase()}, ${x.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`)),
       respuestas: () => preguntasSinRepetir(M, m).nuevas.map((q) => h2(q.pregunta) + grafico(graficoPregunta(q).g, graficoPregunta(q).cm, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${pc(x.pct)}`).join("; ")}`).join(". ")) + chico(notaPregunta(q, m.varios))).join("") + (preguntasSinRepetir(M, m).nota && chico(preguntasSinRepetir(M, m).nota)),
       fuentes: () => (m.porFuente.length ? h2("Efecto de cada fuente en la cifra") + tabla([3638, 1400, 1700, 1500, 1400], filasPorFuente(m), { cabeza: 1 }) + (soloRepite(m) ? p(r(NOTA_FUENTES, { c: C.tinta2, s: 9.5 })) : "") : ""),
       pasos: () => (m.pasos ? h2("Registros en cada paso de la cuenta") + tabla([ANCHO - 1500 * m.pasos.mediciones.length, ...m.pasos.mediciones.map(() => 1500)], [["Paso", ...m.pasos.mediciones], ...m.pasos.filas], { cabeza: 1 }) : ""),
@@ -103,12 +105,12 @@ function piezas(M) {
   return { graficos, grafico, equipo, chico, de };
 }
 /** Filas de la tabla de indicadores: cifra y base de cada medición, cambio y meta. La primera es la cabecera. Cada celda lleva su detalle en otra línea. */
-const conDatoEn = (M) => MEDICIONES.filter((x) => M.indicadores.some((m) => m.mediciones.some((y) => y.id === x.id)));
+const conDatoEn = (M) => MEDICIONES.flatMap((x) => M.indicadores.flatMap((m) => m.mediciones.filter((y) => y.id === x.id)).slice(0, 1));
 /** Con más de cuatro mediciones los títulos no caben: van la primera y las dos últimas, y una nota dice dónde están las demás. */
 export const notaDeOmitidas = (M) => { const l = conDatoEn(M); return l.length > 4 ? `La tabla lleva la primera medición y las dos últimas. ${enLista(l.slice(1, -2).map((x) => x.nombre))} ${l.length > 5 ? "están" : "está"} en la evolución de cada indicador.` : ""; };
 export function filasDeSeguimiento(M) {
   const todas = conDatoEn(M), ids = todas.length > 4 ? [todas[0], ...todas.slice(-2)] : todas, dos = ids.length > 1;
-  return [["Indicador", ...ids.map((x) => x.nombre), ...(dos ? [M.indicadores.every((m) => m.pct) ? "Cambio, en puntos" : "Cambio"] : []), "Meta"], ...M.indicadores.map((m) => [m.indicador + (m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : ""), ...ids.map((x) => { const v = m.mediciones.find((y) => y.id === x.id); return v ? `${m.pc(v.cifra)}\n${m.base(v)}` : "Sin dato"; }), ...(dos ? [m.cambio === null ? (m.dos ? "No comparable" : "") : signo(m.cambio)] : []), m.metaTexto + (m.estadoMeta ? `\n${m.estadoMeta}` : "")])];
+  return [["Indicador", ...ids.map((x) => x.nombre), ...(dos ? [M.indicadores.every((m) => m.pct) ? "Cambio, en puntos" : "Cambio"] : []), "Meta"], ...M.indicadores.map((m) => [m.indicador + (m.unidadAparte ? `\n${m.unidadAparte}` : ""), ...ids.map((x) => { const v = m.mediciones.find((y) => y.id === x.id); return v ? `${m.pc(v.cifra)}\n${m.base(v)}` : "Sin dato"; }), ...(dos ? [m.cambio === null ? (m.dos ? "No comparable" : "") : signo(m.cambio)] : []), m.metaTexto + (m.estadoMeta ? `\n${m.estadoMeta}` : "")])];
 }
 export const NOTA_AVANCE = "Avance hacia la meta: cambio logrado entre la primera y la última medición, dividido entre el cambio que pedía la meta.", hayAvance = (M) => M.indicadores.some((m) => m.avance > 0 && m.avance < 100);
 function seguimientoDe(M, conNotas = true) {
@@ -124,7 +126,7 @@ const recomendacionesDe = (M) => { const t = tablaDeRecomendaciones(M.recomendac
 const evaluacionDe = (M) => (M.evaluacion?.length ? [nuevaPagina("Preguntas de evaluación"), ...M.evaluacion.flatMap((q) => [h2(tituloDePregunta(q)), ...(q.criterio ? [p(r(criterioDe(q), { c: C.tinta2, s: 9.5 }), { junto: 1 })] : []), ...(q.van.length ? [seguimientoDe(cifrasDePregunta(M, q), false), p(r("", { s: 4 }), { despues: 0 })] : []), ...(q.nota ? [p(r(q.nota, { c: C.tinta2, s: 9.5 }))] : []), textoDelEquipo(q.respuesta, "respuesta")])] : []);
 /** Celda con el dato y, tras un salto de línea, su detalle en gris. */
 export const conDetalle = (x, b) => { const [a, ...mas] = String(x).split("\n"); return p(r(a, { b, s: 9.5 }), { despues: 0 }) + mas.map((y) => p(r(y, { c: C.tinta2, s: 8.5 }), { despues: 0 })).join(""); }, detalladas = ([cab, ...l]) => [cab, ...l.map((f) => f.map((x, c) => conDetalle(x, c === 0)))];
-const panoramaDe = (M) => M.panorama.flatMap((P) => [h1(tituloDePanorama(P)), ...tablasDePanorama(P).flatMap((t, j) => {
+const panoramaDe = (M) => [...M.periodos, ...M.panorama].flatMap((P) => [h1(tituloDePanorama(P)), ...tablasDePanorama(P).flatMap((t, j) => {
   const n = t.filas[0].length - 1, k = Math.min(t.filas[0][0] === "Indicador" ? 1700 : ANCHO, Math.floor((ANCHO - (n > 5 ? 2600 : 2200)) / n));
   return [...(j ? [p("", { despues: 60 })] : []), tabla([ANCHO - k * n, ...Array(n).fill(k)], [t.filas[0], ...t.filas.slice(1).map((f, q) => f.map((x, c) => conDetalle(x, t.fuerte(q + 1, c))))], { cabeza: 1, margen: 90, fondo: (q, c) => t.fondo(q, c) })];
 }), p(r(notaDePanorama(P), { c: C.tinta2, s: 9 }), { antes: 120 })]);
@@ -187,7 +189,7 @@ function inicioDe(M) {
   if (!M.inicio) return [];
   const { grupos, perdidos } = filasDeInicio(M.inicio, M.uno, M.varios), k = grupos && Math.floor(6200 / (grupos[0].length - 1));
   // La tabla corta va primero: al final quedaba sola en una página
-  const abre = M.panorama.length || !grupos ? h1 : nuevaPagina;
+  const abre = M.panorama.length || M.periodos.length || !grupos ? h1 : nuevaPagina;
   return [...(perdidos ? [abre(tituloDePerdidos(M.inicio, M.varios)), tabla([3638, 1500, 1500, 1500, 1500], perdidos, { cabeza: 1 })] : []),
     ...(grupos ? [(perdidos ? h1 : abre)(tituloDeInicio(M.inicio)), tabla([ANCHO - k * (grupos[0].length - 1), ...Array(grupos[0].length - 1).fill(k)], grupos, { cabeza: 1, alto: 45, juntas: 18 }), ...(M.inicio.grupos.length === 2 ? [p(r(NOTA_INICIO, { c: C.tinta2, s: 9.5 }), { antes: 120 })] : [])] : [])];
 }
@@ -265,7 +267,7 @@ export function escribirInforme(M, hoy) {
 export const NOTA_INFORMADAS = "Cifras de este informe que difieren de la última vez que se informaron. Las causas se miden en el orden en que aparecen y suman la diferencia.";
 export const tablaInformadas = (M) => [["Indicador", "Documento", "Informada", "Actual", "Causas del cambio"], ...M.informadas.map((x) => [`${x.indicador}\n${x.medicion}`, `${x.documento}\n${fecha(x.fecha)}`, x.antes, `${x.hoy}\n${x.cambio}`, x.causas.join("\n")])];
 /** La cifra que daría cada fuente sola, la que quedaría sin ella y la diferencia. */
-export const NOTA_FUENTES = "Una fuente sin cifra propia mueve el resultado cuando repite casos de otra fuente con una respuesta distinta.", soloRepite = (m) => m.porFuente.some((x) => x.propia === "Sin dato" && !/^(|0\.0)$/.test(x.mueve));
+export const NOTA_FUENTES = "Una fuente sin cifra propia mueve el resultado cuando repite casos de otra fuente con una respuesta distinta.", soloRepite = (m) => m.porFuente.some((x) => x.propia === "Sin dato" && !/^(|0|0\.0)$/.test(x.mueve));
 export const filasPorFuente = (m) => [["Fuente", "Medición", "Con ella sola", "Sin ella", "Diferencia"], ...m.porFuente.map((x) => [x.fuente, x.medicion, `${x.propia}\n${x.base}`, x.sin, x.mueve])];
 /** Las decisiones que más mueven. Entre indicadores de unidad distinta, se compara cuánto mueven respecto de su cifra. */
 export const masEfecto = (M) => [...M.decisiones.conEfecto].sort((a, b) => (M.varias ? b.mueve / Math.abs(b.cifra || 1) - a.mueve / Math.abs(a.cifra || 1) : b.mueve - a.mueve)).slice(0, DECISIONES);
@@ -287,7 +289,7 @@ export function escribirResumen(M, hoy) {
   const d = piezas(M), registros = M.fuentes.reduce((n, f) => n + f.registros, 0), n1 = (n, x, y) => `${n} ${n === 1 ? x : y}`, uno = M.indicadores[0], x = d.de(uno), otros = M.varias ? "" : crucesAparte(uno), barras = barrasDe(M);
   const fuentes = `${M.fuentes.length === 1 ? "Se usó" : "Se usaron"} ${n1(M.fuentes.length, "fuente", "fuentes")} con ${n1(registros, "registro", "registros")}: ${M.fuentes.map((f) => `${f.nombre} (${f.medicion.toLowerCase()}, ${f.registros})`).join(", ")}.${M.fechas ? ` ${M.fechas}` : ""}`, preguntas = uno.definicion[2];
   const cifras = M.varias ? [seguimientoDe(M), ...barrasEn(d, barras)]
-    : [p(r(M.oraciones.join(" "))), h2(M.indicador), x.cabecera(), x.respuestas(), ...(uno.cruces.length ? [x.leyenda, filaDe(x, 0)] : []), ...(otros ? [d.chico(otros)] : []), x.pie()];
+    : [p(r(M.oraciones.join(" "))), h2(M.indicador), x.cabecera(), uno.periodos ? x.evolucion() : "", x.respuestas(), ...(uno.cruces.length ? [x.leyenda, filaDe(x, 0)] : []), ...(otros ? [d.chico(otros)] : []), x.pie()];
   cifras.push(...referenciasDe(M));
   const cuerpo = [logo(M, 4.5, 1.3, 160), p(r(`${M.tipo.replace("Informe", "Resumen")}. ${fecha(hoy)}${M.ejemplo ? ". Datos inventados" : ""}`, { c: C.marca, b: 1, s: 10 }), { despues: 60 }), p(r(M.estudio), { estilo: "Ttulo" }), ...cifras,
     (M.varias ? h1 : nuevaPagina)("Hallazgos"), d.equipo("resumen"), ...cambioDe(M, h2), h1("Conclusiones"), d.equipo("conclusiones"), h1("Recomendaciones"), ...recomendacionesDe(M), h1("Método"), ...(M.varias ? M.indicadores.map((m) => p([r(`${m.indicador}. `, { b: 1 }), r(m.cuenta)].join(""), { lista: 1 })) : []), p(r(M.varias ? fuentes : `Indicador: ${uno.cuenta} ${preguntas[0]}: ${preguntas[1].split("\n").map((t) => (/[.?!]$/.test(t) ? t : `${t}.`)).join(" ")} ${fuentes}`)), h1("Limitaciones"), ...(rangosPorCompletar(M) ? M.sinRangos : M.limitaciones).map((t) => p(r(t), { lista: 1 })), ...rangosDe(M)].join("");

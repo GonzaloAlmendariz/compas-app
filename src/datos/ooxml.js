@@ -1,6 +1,7 @@
 // Piezas comunes de Word y PowerPoint: el paquete ZIP y los gráficos, que quedan editables con sus datos en una hoja de Excel.
 import { strToU8, zipSync } from "fflate";
 import { redondear } from "../dominio/util.js";
+import { conMiles } from "../dominio/medicion/estandar.js";
 import { pintar } from "./aspecto.js";
 import { escribirXlsx } from "./xlsx.js";
 
@@ -35,6 +36,10 @@ export const marcoGrafico = (rid) => `<a:graphic><a:graphicData uri="${NS}/drawi
 export const CIEN = { minimo: 0, maximo: 100 }; // escala de un porcentaje
 /** Eje de valores: deja lugar arriba para el último rótulo. f: cuánto vale una unidad de la escala de 100 */
 const deEscala = ({ minimo, maximo }) => ({ f: (maximo - minimo) / 100, eje: { min: minimo, max: minimo + (maximo - minimo) * 1.12, unidad: (maximo - minimo) / 2 } });
+/** Formato de los números de una escala: un conteo no lleva decimales. */
+const formato = (escala) => (escala.entero ? "#,##0" : escala.maximo >= 1000 ? "#,##0.0" : "0.0");
+/** El mismo número escrito, para la vista previa. */
+export const enGrafico = (x, escala) => conMiles(escala?.entero ? redondear(x, 0) : redondear(x, 1).toFixed(1));
 const v1 = (x) => (x === null ? "" : redondear(x, 1));
 const relleno = (c) => `<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`, NADA = "<a:noFill/>", SIN = "<a:ln><a:noFill/></a:ln>";
 const letra = (t, c, b = 0, junto = 0) => `<c:txPr><a:bodyPr${junto ? ' wrap="none"' : ""}/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${t * 100}" b="${b}">${relleno(c)}<a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr>`;
@@ -43,8 +48,8 @@ const nums = (ref, xs) => `<c:numRef><c:f>${ref}</c:f><c:numCache><c:formatCode>
 const textos = (ref, xs) => `<c:strRef><c:f>${ref}</c:f><c:strCache><c:ptCount val="${xs.length}"/>${xs.map((x, i) => `<c:pt idx="${i}"><c:v>${esc(x)}</c:v></c:pt>`).join("")}</c:strCache></c:strRef>`;
 const serie = (i, c, nombre) => `<c:idx val="${i}"/><c:order val="${i}"/><c:tx>${textos(`datos!$${c}$1`, [nombre])}</c:tx>`;
 const ver = (val, cat = 0) => `<c:showLegendKey val="0"/><c:showVal val="${val}"/><c:showCatName val="${cat}"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/>`;
-const ejeV = (id, otro, pos, t, { quitar = 0, rejilla = 1, max = 100, min = 0, unidad = 25, invertir = 0, tras = "between" } = {}) => `<c:valAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/><c:max val="${max}"/><c:min val="${min}"/></c:scaling><c:delete val="${quitar}"/><c:axPos val="${pos}"/>${rejilla ? `<c:majorGridlines><c:spPr><a:ln w="9525">${relleno(COLOR.linea)}</a:ln></c:spPr></c:majorGridlines>` : ""}<c:numFmt formatCode="0.##" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${quitar ? "none" : "nextTo"}"/><c:spPr>${SIN}</c:spPr>${letra(t, COLOR.tinta3)}<c:crossAx val="${otro}"/><c:crosses val="${invertir === 2 ? "max" : "autoZero"}"/><c:crossBetween val="${tras}"/><c:majorUnit val="${unidad}"/></c:valAx>`;
-const ejeC = (id, otro, pos, t, invertir = 0) => `<c:catAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr>${SIN}</c:spPr>${letra(t, COLOR.tinta)}<c:crossAx val="${otro}"/><c:crosses val="autoZero"/><c:auto val="0"/><c:lblAlgn val="ctr"/><c:lblOffset val="60"/><c:tickLblSkip val="1"/><c:noMultiLvlLbl val="0"/></c:catAx>`;
+const ejeV = (id, otro, pos, t, { quitar = 0, rejilla = 1, max = 100, min = 0, unidad = 25, invertir = 0, tras = "between" } = {}) => `<c:valAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/><c:max val="${max}"/><c:min val="${min}"/></c:scaling><c:delete val="${quitar}"/><c:axPos val="${pos}"/>${rejilla ? `<c:majorGridlines><c:spPr><a:ln w="9525">${relleno(COLOR.linea)}</a:ln></c:spPr></c:majorGridlines>` : ""}<c:numFmt formatCode="${max >= 1000 ? "#,##0" : "General"}" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${quitar ? "none" : "nextTo"}"/><c:spPr>${SIN}</c:spPr>${letra(t, COLOR.tinta3)}<c:crossAx val="${otro}"/><c:crosses val="${invertir === 2 ? "max" : "autoZero"}"/><c:crossBetween val="${tras}"/><c:majorUnit val="${unidad}"/></c:valAx>`;
+const ejeC = (id, otro, pos, t, invertir = 0, salto = 1) => `<c:catAx><c:axId val="${id}"/><c:scaling><c:orientation val="${invertir ? "maxMin" : "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr>${SIN}</c:spPr>${letra(t, COLOR.tinta)}<c:crossAx val="${otro}"/><c:crosses val="autoZero"/><c:auto val="0"/><c:lblAlgn val="ctr"/><c:lblOffset val="60"/><c:tickLblSkip val="${salto}"/><c:noMultiLvlLbl val="0"/></c:catAx>`;
 const area = (dentro, leyenda = "", caja = "") => `${CAB}<c:chartSpace xmlns:c="${NS}/drawingml/2006/chart" xmlns:a="${NS}/drawingml/2006/main" xmlns:r="${REL}"><c:date1904 val="0"/><c:roundedCorners val="0"/><c:chart><c:autoTitleDeleted val="1"/><c:plotArea>${caja || "<c:layout/>"}${dentro}<c:spPr>${NADA}</c:spPr></c:plotArea>${leyenda}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr>${NADA}${SIN}</c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr><a:latin typeface="${LETRA}"/></a:defRPr></a:pPr><a:endParaRPr lang="es-PE"/></a:p></c:txPr><c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>`;
 const L = (i) => String.fromCharCode(65 + i);
 
@@ -57,11 +62,11 @@ export function coloresDeRespuestas(partes) {
 const claro = (c) => ![COLOR.fuerte, COLOR.marca2, "7D8296"].includes(c);
 
 /** Una barra de 100 % por medición, con el porcentaje de cada respuesta. */
-export function graficoRespuestas(dist, t = 9, primera = "Medición") {
+export function graficoRespuestas(dist, t = 9, primera = "Medición", escala = CIEN) {
   const op = dist[0].partes, tonos = coloresDeRespuestas(op), cats = dist.map((d) => d.nombre), n = cats.length;
   const series = op.map((o, i) => {
     const xs = dist.map((d) => v1(d.partes[i].pct));
-    return `<c:ser>${serie(i, L(i + 1), o.rotulo)}<c:spPr>${relleno(tonos[i])}<a:ln w="19050">${relleno("FFFFFF")}</a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x, k) => (x === "" || x < 6 ? `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>` : "")).join("")}<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, claro(tonos[i]) ? COLOR.tinta : "FFFFFF", 0, 1)}<c:dLblPos val="ctr"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(i + 1), n), xs)}</c:val></c:ser>`;
+    return `<c:ser>${serie(i, L(i + 1), o.rotulo)}<c:spPr>${relleno(tonos[i])}<a:ln w="19050">${relleno("FFFFFF")}</a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x, k) => (x === "" || x < 6 ? `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>` : "")).join("")}<c:numFmt formatCode="${formato(escala)}" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, claro(tonos[i]) ? COLOR.tinta : "FFFFFF", 0, 1)}<c:dLblPos val="ctr"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(i + 1), n), xs)}</c:val></c:ser>`;
   }).join("");
   return { clase: "respuestas", t, tonos, filas: [[primera, ...op.map((o) => o.rotulo)], ...dist.map((d) => [d.nombre, ...d.partes.map((x) => v1(x.pct))])],
     xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="percentStacked"/><c:varyColors val="0"/>${series}<c:gapWidth val="35"/><c:overlap val="100"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: 1, unidad: 1 })}`, `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra(t, COLOR.tinta2)}</c:legend>`) };
@@ -74,7 +79,7 @@ const lineaMeta = (k, n, cats, meta) => `<c:lineChart><c:grouping val="standard"
 export function graficoColumnas(cruce, nombres, meta, t = 12, escala = CIEN) {
   const cats = cruce.filas.map((f) => f.nombre), n = cats.length, linea = meta !== null && n > 1, { f, eje } = deEscala(escala);
   // Un rótulo que chocaría con la línea de la meta pasa dentro de su columna
-  const etiqueta = (i, dentro) => `<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, dentro && i === nombres.length - 1 ? "FFFFFF" : COLOR.tinta, i === nombres.length - 1 ? 1 : 0)}<c:dLblPos val="${dentro ? "inEnd" : "outEnd"}"/>${ver(1)}`;
+  const etiqueta = (i, dentro) => `<c:numFmt formatCode="${formato(escala)}" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, dentro && i === nombres.length - 1 ? "FFFFFF" : COLOR.tinta, i === nombres.length - 1 ? 1 : 0)}<c:dLblPos val="${dentro ? "inEnd" : "outEnd"}"/>${ver(1)}`;
   const series = nombres.map((m, i) => { const xs = cruce.filas.map((f) => v1(f.valores[i].cifra)); return `<c:ser>${serie(i, L(i + 1), m)}<c:spPr>${relleno(i === nombres.length - 1 ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls>${xs.map((x, k) => (linea && x !== "" && x >= escala.minimo + 10 * f && x <= meta && x > meta - 9 * f ? `<c:dLbl><c:idx val="${k}"/>${etiqueta(i, 1)}</c:dLbl>` : "")).join("")}${etiqueta(i, 0)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(i + 1), n), xs)}</c:val></c:ser>`; }).join("");
   const metas = linea ? lineaMeta(nombres.length, n, cats, meta) : "";
   return { clase: "columnas", t, escala, meta: linea ? meta : null, filas: [[cruce.nombre, ...nombres, ...(linea ? ["Meta"] : [])], ...cruce.filas.map((f) => [f.nombre, ...f.valores.map((x) => v1(x.cifra)), ...(linea ? [meta] : [])])],
@@ -86,7 +91,7 @@ export function graficoPuntos(cruce, nombres, meta, unir = true, t = 9, escala =
   const F = cruce.filas, n = F.length, cats = F.map((f) => f.nombre), k = nombres.length, dos = k > 1, linea = meta !== null && n > 1, xs = nombres.map((_, j) => F.map((f) => v1(f.valores[j].cifra))), { f, eje } = deEscala(escala);
   const lado = (j, i) => { const o = dos ? xs[1 - j][i] : ""; const p = o === "" ? "t" : xs[j][i] === o ? (j ? "t" : "b") : xs[j][i] > o ? "t" : "b"; return p === "b" && xs[j][i] < escala.minimo + 12 * f ? "r" : p; };
   const serieDe = (j) => {
-    const fin = j === k - 1, etiqueta = (pos) => `<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${relleno("FFFFFF")}${SIN}</c:spPr>${letra(t, fin ? COLOR.tinta : COLOR.tinta2, fin ? 1 : 0)}<c:dLblPos val="${pos}"/>${ver(1)}`;
+    const fin = j === k - 1, etiqueta = (pos) => `<c:numFmt formatCode="${formato(escala)}" sourceLinked="0"/><c:spPr>${relleno("FFFFFF")}${SIN}</c:spPr>${letra(t, fin ? COLOR.tinta : COLOR.tinta2, fin ? 1 : 0)}<c:dLblPos val="${pos}"/>${ver(1)}`;
     return `<c:ser>${serie(j, L(j + 1), nombres[j])}<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="${fin ? 9 : 8}"/><c:spPr>${relleno(fin ? COLOR.marca : COLOR.base)}<a:ln w="9525">${relleno("FFFFFF")}</a:ln></c:spPr></c:marker><c:dLbls>${xs[j].map((x, i) => (x === "" ? "" : `<c:dLbl><c:idx val="${i}"/>${etiqueta(lado(j, i))}</c:dLbl>`)).join("")}${etiqueta("t")}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(j + 1), n), xs[j])}</c:val><c:smooth val="0"/></c:ser>`;
   };
   return { clase: "puntos", t, escala, unir, meta: linea ? meta : null, filas: [[cruce.nombre, ...nombres, ...(linea ? ["Meta"] : [])], ...F.map((f, i) => [f.nombre, ...xs.map((x) => x[i]), ...(linea ? [meta] : [])])],
@@ -96,18 +101,50 @@ export function graficoPuntos(cruce, nombres, meta, unir = true, t = 9, escala =
 /** La cifra de cada medición, unidas en orden. */
 export function graficoEvolucion(mediciones, meta, unir = true, t = 9, escala = CIEN) {
   const cats = mediciones.map((m) => m.nombre), n = cats.length, xs = mediciones.map((m) => v1(m.cifra)), linea = meta !== null && n > 1, { eje } = deEscala(escala);
-  const etiqueta = `<c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${relleno("FFFFFF")}${SIN}</c:spPr>${letra(t, COLOR.tinta, 1)}<c:dLblPos val="t"/>${ver(1)}`;
+  const etiqueta = `<c:numFmt formatCode="${formato(escala)}" sourceLinked="0"/><c:spPr>${relleno("FFFFFF")}${SIN}</c:spPr>${letra(t, COLOR.tinta, 1)}<c:dLblPos val="t"/>${ver(1)}`;
   const s = `<c:ser>${serie(0, "B", "Cifra")}<c:spPr>${unir ? `<a:ln w="28575" cap="rnd">${relleno(COLOR.marca)}<a:round/></a:ln>` : "<a:ln><a:noFill/></a:ln>"}</c:spPr><c:marker><c:symbol val="circle"/><c:size val="9"/><c:spPr>${relleno(COLOR.marca)}<a:ln w="9525">${relleno("FFFFFF")}</a:ln></c:spPr></c:marker><c:dLbls>${etiqueta}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col("B", n), xs)}</c:val><c:smooth val="0"/></c:ser>`;
   return { clase: "evolucion", t, escala, unir, meta: linea ? meta : null, filas: [["Medición", "Cifra", ...(linea ? ["Meta"] : [])], ...cats.map((c, i) => [c, xs[i], ...(linea ? [meta] : [])])],
     xml: area(`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${s}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>${linea ? lineaMeta(1, n, cats, meta) : ""}${ejeC(1, 2, "b", t)}${ejeV(2, 1, "l", t - 1, eje)}`) };
 }
 
+const EN_EJE = 12;
+/** Con muchos periodos, solo algunos llevan su nombre y su cifra. El último siempre lleva la cifra. */
+export const seRotula = (k, n) => { const salto = Math.ceil(n / EN_EJE); return k === n - 1 || (k % salto === 0 && n - 1 - k >= salto / 2); };
+/**
+ * La cifra de cada periodo. Lo que se acumula va apilado: lo que ya había y lo nuevo, con el total encima. La meta es del total.
+ * @param p periodos de un indicador, de informe()
+ */
+export function graficoPeriodos(p, meta, t = 9, escala = CIEN) {
+  const S = p.serie, n = S.length, cats = S.map((x) => x.corto), salto = Math.ceil(n / EN_EJE), { f, eje } = deEscala(escala), linea = meta !== null, xs = S.map((x) => v1(p.acumula ? x.total : x.v.cifra));
+  const rotulo = (c, b, pos) => `<c:numFmt formatCode="${formato(escala)}" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, c, b, 1)}<c:dLblPos val="${pos}"/>${ver(1)}`, sin = (k) => `<c:dLbl><c:idx val="${k}"/><c:delete val="1"/></c:dLbl>`;
+  const datos = (j, ys) => `<c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(j + 1), n), ys)}</c:val>`;
+  const barra = (j, nombre, color, ys, rotulos) => `<c:ser>${serie(j, L(j + 1), nombre)}<c:spPr>${relleno(color)}</c:spPr><c:invertIfNegative val="0"/>${rotulos ? `<c:dLbls>${rotulos}</c:dLbls>` : ""}${datos(j, ys)}</c:ser>`;
+  const barras = (forma, series) => `<c:barChart><c:barDir val="col"/><c:grouping val="${forma}"/><c:varyColors val="0"/>${series}<c:gapWidth val="${n < 4 ? 150 : n > EN_EJE ? 25 : 50}"/><c:overlap val="${forma === "stacked" ? 100 : 0}"/><c:axId val="1"/><c:axId val="2"/></c:barChart>`;
+  const ejes = `${ejeC(1, 2, "b", t, 0, salto)}${ejeV(2, 1, "l", t - 1, eje)}`, nombre = p.acumula ? "Acumulado" : "Cifra";
+  // Un total que chocaría con la línea de la meta pasa dentro de su columna
+  const choca = (x) => linea && n <= EN_EJE && x !== "" && x <= meta && x > meta - 9 * f && x >= escala.minimo + 12 * f;
+  if (!p.apila) return { clase: "periodos", t, escala, apila: false, meta: linea ? meta : null, filas: [[p.nombre, nombre, ...(linea ? ["Meta"] : [])], ...S.map((_, k) => [cats[k], xs[k], ...(linea ? [meta] : [])])],
+    xml: area(`${barras("clustered", barra(0, nombre, COLOR.marca, xs, `${xs.map((x, k) => (!seRotula(k, n) ? sin(k) : choca(x) ? `<c:dLbl><c:idx val="${k}"/>${rotulo("FFFFFF", 1, "inEnd")}</c:dLbl>` : "")).join("")}${rotulo(COLOR.tinta, 1, "outEnd")}`))}${linea ? lineaMeta(1, n, cats, meta) : ""}${ejes}`) };
+  const antes = S.map((x) => v1(x.antes)), nuevo = S.map((x) => v1(x.v.cifra ?? 0));
+  // El total va en una serie sin línea: en columnas apiladas, Office no permite un rótulo encima
+  const total = `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/><c:ser>${serie(2, "D", nombre)}<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:dLbls>${xs.map((_, k) => (seRotula(k, n) ? "" : sin(k))).join("")}${rotulo(COLOR.tinta, 1, "t").replace(NADA, relleno("FFFFFF"))}</c:dLbls>${datos(2, xs)}<c:smooth val="0"/></c:ser><c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>`;
+  return { clase: "periodos", t, escala, apila: true, meta: linea ? meta : null, filas: [[p.nombre, "Antes", p.enPaso, nombre, ...(linea ? ["Meta"] : [])], ...S.map((_, k) => [cats[k], antes[k], nuevo[k], xs[k], ...(linea ? [meta] : [])])],
+    xml: area(`${barras("stacked", barra(0, "Antes", COLOR.base, antes) + barra(1, p.enPaso, COLOR.marca, nuevo))}${total}${linea ? lineaMeta(3, n, cats, meta) : ""}${ejes}`) };
+}
+/** Lo que distingue el gráfico de periodos: [nombre, tono]. Vacío si hay una sola serie. */
+export const clavesDePeriodos = (m) => (m.periodos?.apila ? [["Antes", COLOR.base], [m.periodos.enPaso, COLOR.marca]] : []);
+export const TITULO_PERIODOS = "Evolución", tituloDePeriodos = (p) => `${TITULO_PERIODOS} por ${p.nombre.toLowerCase()}`;
+/** El gráfico leído: cada periodo con su cifra. */
+export const periodosLeidos = (m) => m.periodos.serie.map((x) => `${x.nombre}: ${x.v.cifra === null ? "Sin dato" : m.pc(x.v.cifra)}${m.periodos.acumula ? `, acumulado ${m.pc(x.total)}` : ""}`).join("; ");
+/** Bases de cada periodo. Un conteo o una suma lleva la suya en la tabla. */
+export const basesDePeriodos = (m) => `${bases(m.periodos.serie.map((x) => [x.nombre, x.v.conDato]), "Base")}.`;
+
 /** Barras horizontales de 0 a 100, en el orden recibido, con una o dos series. La última lleva el color de marca. @param filas [[nombre, ...valores]] @param series nombres de las series */
 export function graficoBarras(filas, primera, series, t = 9, escala = CIEN) {
   const margen = Math.min(0.44, Math.max(0.1, 0.03 + Math.max(...filas.map((f) => f[0].length)) * 0.0115)); // parte del ancho que ocupan los rótulos
   const n = filas.length, k = series.length, cats = filas.map((f) => f[0]), caja = `<c:layout><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="${margen.toFixed(3)}"/><c:y val="0.02"/><c:w val="${(0.98 - margen).toFixed(3)}"/><c:h val="${k > 1 ? 0.96 - 0.5 / (n + 1) : 0.96}"/></c:manualLayout></c:layout>`;
-  const s = series.map((nombre, j) => { const fin = j === k - 1, xs = filas.map((f) => v1(f[j + 1])); return `<c:ser>${serie(j, L(j + 1), nombre)}<c:spPr>${relleno(fin ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls><c:numFmt formatCode="0.0" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, COLOR.tinta, fin ? 1 : 0)}<c:dLblPos val="outEnd"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(j + 1), n), xs)}</c:val></c:ser>`; }).join("");
-  return { clase: "barras", t, margen, tope: escala.maximo * 1.12, filas: [[primera, ...series], ...filas.map((f) => [f[0], ...f.slice(1).map(v1)])],
+  const s = series.map((nombre, j) => { const fin = j === k - 1, xs = filas.map((f) => v1(f[j + 1])); return `<c:ser>${serie(j, L(j + 1), nombre)}<c:spPr>${relleno(fin ? COLOR.marca : COLOR.base)}</c:spPr><c:invertIfNegative val="0"/><c:dLbls><c:numFmt formatCode="${formato(escala)}" sourceLinked="0"/><c:spPr>${NADA}${SIN}</c:spPr>${letra(t, COLOR.tinta, fin ? 1 : 0)}<c:dLblPos val="outEnd"/>${ver(1)}</c:dLbls><c:cat>${textos(col("A", n), cats)}</c:cat><c:val>${nums(col(L(j + 1), n), xs)}</c:val></c:ser>`; }).join("");
+  return { clase: "barras", t, escala, margen, tope: escala.maximo * 1.12, filas: [[primera, ...series], ...filas.map((f) => [f[0], ...f.slice(1).map(v1)])],
     xml: area(`<c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/><c:varyColors val="0"/>${s}<c:gapWidth val="70"/><c:overlap val="${k > 1 ? -6 : 0}"/><c:axId val="1"/><c:axId val="2"/></c:barChart>${ejeC(1, 2, "l", t, 1)}${ejeV(2, 1, "t", t, { quitar: 1, rejilla: 0, max: escala.maximo * 1.12, min: Math.min(0, escala.minimo), unidad: escala.maximo / 2 })}`, k > 1 ? `<c:legend><c:legendPos val="b"/><c:overlay val="0"/>${letra(t, COLOR.tinta2)}</c:legend>` : "", caja) };
 }
 /** Alto de más por fila, en cm, cuando un nombre ocupa más de dos líneas junto a su barra. */
@@ -121,11 +158,11 @@ export const enBarras = (c) => c.filas.length > 2 && c.filas.some((f) => f.nombr
 const barrasDeCruce = (c, nombres, t, escala) => graficoBarras(c.filas.map((f) => [f.nombre, ...f.valores.map((v) => v.cifra)]), c.nombre, nombres, t, escala);
 /** Gráfico de un cruce en un documento. cm y px: alto en el archivo y en la vista previa. */
 export function graficoCruce(c, nombres, m) {
-  if (!enBarras(c)) return { g: graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), cm: 4, px: 151 };
-  const n = c.filas.length, dos = nombres.length > 1, x = demas(c.filas.map((f) => f.nombre)); return { g: barrasDeCruce(c, nombres, 9, m.escala), cm: 1.2 + n * ((dos ? 1 : 0.7) + x), px: Math.round(45 + n * ((dos ? 38 : 27) + x * 38)) };
+  if (!enBarras(c)) return { g: m.acumula ? graficoColumnas(c, nombres, null, 9, m.escalaDeGrupos) : graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), cm: 4, px: 151 };
+  const n = c.filas.length, dos = nombres.length > 1, x = demas(c.filas.map((f) => f.nombre)); return { g: barrasDeCruce(c, nombres, 9, m.escalaDeGrupos ?? m.escala), cm: 1.2 + n * ((dos ? 1 : 0.7) + x), px: Math.round(45 + n * ((dos ? 38 : 27) + x * 38)) };
 }
 /** Gráfico de un cruce en una lámina. */
-export const graficoDeLamina = (c, nombres, m, largo, t = c.filas.length > 4 ? 12 : 14) => (largo ? barrasDeCruce(c, nombres, 12, m.escala) : graficoColumnas(c, nombres, m.meta, t, m.escala));
+export const graficoDeLamina = (c, nombres, m, largo, t = c.filas.length > 4 ? 12 : 14) => (largo ? barrasDeCruce(c, nombres, 12, m.escalaDeGrupos ?? m.escala) : graficoColumnas(c, nombres, m.metaDeGrupos === undefined ? m.meta : m.metaDeGrupos, t, m.escalaDeGrupos ?? m.escala));
 
 /** Gráfico de una pregunta. Las respuestas únicas reparten el 100 % en una barra. Si se eligen varias, cada opción tiene la suya, en la primera y la última medición. cm y px: alto en el documento y en la vista previa. */
 export function graficoPregunta({ varias, distribucion: d }, t = 9) {

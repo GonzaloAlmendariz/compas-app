@@ -4,11 +4,11 @@ import { COLOR as C } from "./ooxml.js";
 
 const EN_FILA = 5; // indicadores que caben como columnas
 const TONOS = ["", C.fondoMarca, "D0D7FE"]; // el color de la organización los cambia, como a los demás
-export const tituloDePanorama = (P) => `Indicadores por ${P.cruce.toLowerCase()}, ${P.medicion.toLowerCase()}`;
-export const notaDePanorama = (P) => [P.niveles && "En cada indicador, un tono más oscuro es una cifra más alta.", P.pocos && `Con un asterisco, categorías con menos de ${POCOS} casos con dato${P.niveles ? ", que no llevan tono" : ""}.`, "La meta se fijó para el total. Las diferencias no llevan prueba de significancia."].filter(Boolean).join(" ");
+export const tituloDePanorama = (P) => `Indicadores por ${P.cruce.toLowerCase()}${P.medicion && P.medicion !== "Total" ? `, ${P.medicion.toLowerCase()}` : ""}`;
+export const notaDePanorama = (P) => P.nota ?? [P.niveles && "En cada indicador, un tono más oscuro es una cifra más alta.", P.pocos && `Con un asterisco, categorías con menos de ${POCOS} casos con dato${P.niveles ? ", que no llevan tono" : ""}.`, "La meta se fijó para el total. Las diferencias no llevan prueba de significancia."].filter(Boolean).join(" ");
 
 // Con más indicadores que columnas y pocas categorías, cada indicador va en una fila: así caben todos en la misma tabla
-const enFilas = (P) => P.indicadores.length > EN_FILA && P.filas.length <= EN_FILA + 1;
+const enFilas = (P) => !P.periodos && P.indicadores.length > EN_FILA && P.filas.length <= EN_FILA + 1;
 function traspuesta(P, alto) {
   const n = Math.ceil(P.indicadores.length / alto) || 1, por = Math.ceil(P.indicadores.length / n);
   return Array.from({ length: n }, (_, t) => {
@@ -19,8 +19,8 @@ function traspuesta(P, alto) {
     };
   });
 }
-const conUnidad = (m) => m.indicador + (m.clase === "promedio" && m.unidad ? `\n${m.unidad}` : ""), enCelda = (m, x) => (x ? `${m.pc(x.v.cifra)}${x.pocos ? " *" : ""}\n${m.base(x.v)}` : "Sin dato");
-const delTotal = (P, m) => { const v = m.mediciones.find((x) => x.nombre === P.medicion); return `${m.pc(v.cifra)}\n${m.base(v)}`; };
+const conUnidad = (m) => m.indicador + (m.unidadAparte ? `\n${m.unidadAparte}` : ""), enCelda = (m, x) => (x ? `${m.pc(x.v.cifra)}${x.pocos ? " *" : ""}\n${m.base(x.v)}` : "Sin dato");
+const delTotal = (P, m) => { const v = m.mediciones.find((x) => x.nombre === P.medicion) ?? m.ultima; return `${m.pc(v.cifra)}\n${m.base(v)}`; };
 
 /** @param alto filas por tabla @returns [{ filas: textos, la primera es la cabecera, con el total en la última fila o columna, fondo(fila, columna), fuerte(fila, columna), parte }] */
 export function tablasDePanorama(P, alto = Infinity) {
