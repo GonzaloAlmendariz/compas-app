@@ -5,7 +5,7 @@ App para definir una medición, estandarizarla con un formulario de Kobo y calcu
 - **Estudio con indicadores**. Va de la definición de los indicadores al tablero y al expediente que se entrega. Los registros siguen llegando y se ven por semana, mes, trimestre o año, o van en mediciones separadas, como línea base y cierre.
 - **Evaluación con ficha**. Calcula un puntaje por persona con pesos, criterios críticos y datos por revisar. Se abre al pie del menú.
 
-Hay cuatro ejemplos: talleres con registro continuo, que abre al inicio, una encuesta de satisfacción sin indicadores (`?ejemplo=satisfaccion`), asistencias relacionadas con una lista de personas (`?ejemplo=asistencias`) y agua segura con línea base y cierre (`?ejemplo=agua`). También están en la lista de Inicio.
+Hay cuatro ejemplos: talleres con registro continuo (`?ejemplo=talleres`), una encuesta de satisfacción sin indicadores (`?ejemplo=satisfaccion`), asistencias relacionadas con una lista de personas (`?ejemplo=asistencias`) y agua segura con línea base y cierre (`?ejemplo=agua`). Todos están también en Estudios, que es donde abre la app si el navegador no tiene nada guardado.
 
 La app calcula y una persona decide: ningún texto afirma que alguien esté certificado. Todas las personas, regiones y criterios de ejemplo son inventados.
 
@@ -17,8 +17,9 @@ Informes por pregunta (`dominio/medicion/informe-preguntas.js`, `datos/preguntas
 
 | Pantalla | Tarea |
 | --- | --- |
-| Inicio | Los seis pasos del estudio, con el que sigue señalado (`dominio/medicion/camino.js`). Lo que falta atender, en orden: estándar incompleto, fuentes vencidas, datos por revisar, preguntas sin confirmar y archivos desactualizados. Cifra de cada indicador por medición y frente a su meta. Estudio abierto, su copia y los demás |
-| Preguntas | Preguntas y secciones, que se ordenan arrastrando o con botones, y las condiciones que las abren. Observaciones sobre las preguntas. "Elegir varias" cambia juntas la sección, una respuesta o el cruce, o las retira. Preguntas por cada integrante. Reglas de coherencia, datos de control e idiomas. Prueba de llenado con el efecto del registro en cada indicador. Lee un XLSForm que ya existe, un cuestionario en Word o su texto pegado. Descarga el XLSForm y el cuestionario en Word |
+| Estudios | Portada: comenzar un estudio desde preguntas o desde un archivo, seguir con otro de este navegador o abrir un ejemplo. "Crear estudio" (`modulos/medicion/guia.jsx`, `dominio/medicion/comienzo.js`) pide el nombre, qué ocupa cada registro y su plural, añade la fecha del registro y abre Preguntas. `modulos/medicion/kobo.jsx` explica qué es Kobo a quien no lo conoce |
+| Inicio | Los seis pasos del estudio, con el que sigue señalado (`dominio/medicion/camino.js`). Lo que falta atender, en orden: estándar incompleto, fuentes vencidas, datos por revisar, preguntas sin confirmar y archivos desactualizados. Cifra de cada indicador por medición y frente a su meta. Sin registros todavía, el formulario de Kobo, la carga y los demás indicadores. Copia del estudio en un archivo |
+| Preguntas | Preguntas y secciones, que se ordenan arrastrando o con botones, y las condiciones que las abren. Observaciones sobre las preguntas. "Elegir varias" cambia juntas la sección, una respuesta o el cruce, o las retira. Preguntas por cada integrante. Reglas de coherencia, datos de control e idiomas. Prueba de llenado con el efecto del registro en cada indicador. Lee un XLSForm que ya existe, un cuestionario en Word o su texto pegado. Descarga el XLSForm y el cuestionario en Word. En "Probar" se llena el formulario y, si el registro es continuo, "Registrar" muestra los resultados con esos registros de prueba, que no se guardan |
 | Indicadores | Mapa que une preguntas e indicadores. El botón "Indicador" abre una ventana: se elige una pregunta, qué se calcula y qué respuestas cuentan, con la cifra a la vista (`dominio/medicion/crear-indicador.js`). Después cada indicador se ajusta con una frase que se edita por partes. "Otras formas" empieza en blanco, con una matriz o con un modelo, que trae sus preguntas. Las secciones se contraen. Con más de 16 elementos se contraen solas las que nada usa, y el mapa se busca y se limita a lo relacionado. Deja constancia de la definición antes de cargar datos |
 | Padrón | Lista de casos previstos y su grupo. No aparece si el código es automático |
 | Fuentes | Fuentes previstas, con responsable, fecha límite, plantilla de Excel y estado. Carga varios archivos seguidos, propone la hoja, la fila de encabezado y la columna de cada variable, y solo guarda las columnas emparejadas. Una fuente se actualiza con un archivo más reciente |
@@ -105,7 +106,16 @@ Armado del formulario (`dominio/medicion/armar.js` y `formas.js`; pantalla en `c
 4. Una pregunta nueva es obligatoria (`obligatoria: true`, "yes" en la columna required). Las que ya existían no cambian.
 5. La presentación (`forma`) no cambia el dato: en una fila, en columnas, menú, barra o estrellas. Solo se ofrecen las que, según la documentación de Kobo, funcionan igual en el teléfono y en la web.
 6. Al dejar una pregunta, su columna toma el nombre de su texto y se retiran las opciones y filas en blanco. Lo que ya tiene datos o una definición fijada no cambia de nombre.
-7. Una respuesta abierta es un dato de control: queda en Kobo y no llega a la base.
+7. Una respuesta abierta no entra en ninguna cuenta. Sus respuestas se leen en Resultados, según las reglas que siguen.
+
+Respuestas abiertas (`dominio/medicion/escritas.js`):
+
+1. En cada pregunta abierta se decide si sus respuestas se leen en Resultados. En una pregunta nueva viene marcado. Si su texto parece pedir un nombre, un teléfono u otro dato personal, no se guardan salvo que alguien lo marque. En las que ya existían o vienen de Kobo no está marcado.
+2. Al cargar un archivo, la vista previa dice qué respuestas abiertas se guardan. Van en la fila de su registro, tal como llegaron. Las demás columnas del archivo no se guardan.
+3. En pantalla y en el expediente se retiran los teléfonos, correos, números de documento, ubicaciones y nombres que se reconocen. Un nombre suelto o en minúsculas puede quedar. En Entregas se revisa lo encontrado antes de descargar.
+4. El expediente las lleva en la hoja "respuestas_abiertas", una fila por respuesta. La base para SPSS o Stata y los informes no las llevan.
+5. Una fuente cargada antes de marcar la pregunta no las trae: se actualiza con su archivo. Actualizar no cambia las decisiones. Al desmarcar o retirar la pregunta, sus respuestas salen del estudio, y se puede deshacer.
+6. La transcripción de documentos todavía no las pide.
 
 Preguntas sin indicador (`dominio/medicion/sin-uso.js`): con tres o más, el mapa ofrece elegir de una vez cuáles son indicador y cuáles cruce. Se propone como cruce un lugar o el sexo. Ningún indicador viene marcado. Una pregunta de opciones pide qué respuestas cuentan y un número da su promedio. Lo que se pregunta por cada integrante da el porcentaje de integrantes, o el promedio por integrante, entre quienes debían responder. Las preguntas de un XLSForm traído se conservan en el formulario aunque nada las use (`conserva: true`), marcadas "Sin indicador". "Elegir cuáles quitar" las muestra juntas para retirarlas o excluirlas. También entran a la base, así que sus valores fuera de lista van a Revisión. Lo que se conserva por cada integrante se pregunta en Kobo y no llega a la base. Con más de 16 variables, Preguntas tiene un buscador por pregunta u opción y contrae todas las secciones a la vez. En un cálculo, el segundo término puede ser un número fijo, por ejemplo litros por semana entre 7.
 
@@ -260,7 +270,7 @@ Panorama (`dominio/medicion/panorama.js`), dentro de Resultados: una fila por te
 
 Buscador (`dominio/buscar.js`, `modulos/buscador.jsx`): se abre con Ctrl K, ⌘ K o la lupa. Encuentra pantallas, acciones, indicadores, variables, fuentes, registros y personas, sin tildes y por otros nombres. Con una falta de escritura muestra lo más parecido, salvo en los códigos: un código parecido es otro caso. Una acción lleva a su pantalla y no se ejecuta sola.
 
-Varios estudios (`datos/estudios.js`): al crear o abrir otro estudio, el anterior queda en este navegador y se vuelve a abrir desde Inicio. Si no cabe, la app pide guardarlo antes en un archivo. Entregas también avisa qué cambió desde la última copia en un archivo.
+Varios estudios (`datos/estudios.js`): al crear o abrir otro estudio, el anterior queda en este navegador y se vuelve a abrir desde Estudios. Si no cabe, la app pide guardarlo antes en un archivo. Entregas también avisa qué cambió desde la última copia en un archivo.
 
 Archivo con contraseña (`datos/cifrado.js`): el estudio se comprime y se cifra en el equipo con AES-GCM de 256 bits. La clave sale de la contraseña con PBKDF2, SHA-256 y 600 000 vueltas, con sal y vector nuevos en cada archivo. La contraseña no se guarda ni se puede recuperar. Se pide al abrir el archivo y al unir una copia. La copia del trabajo de la evaluación con ficha también puede llevarla. Las entregas de los responsables y el expediente todavía salen sin cifrar.
 

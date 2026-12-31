@@ -12,6 +12,7 @@
 // Todo lleva un id propio y nada se reescribe, así que dos copias se unen juntando sus listas. Un servidor podría guardar las mismas filas.
 import { limpio } from "../util.js";
 import { cambiosDesdeFijada, conIndicador, enFormulario, esPct, faltaEn, impiden, llega, nombreIndicador, validarEstandar } from "./estandar.js";
+import { sinSobrantes } from "./escritas.js";
 import { calcular, medicionesConDatos } from "./indicador.js";
 import { ordenar } from "./ordenar.js";
 
@@ -89,6 +90,7 @@ export function aplicar(e, partes) {
     const y = poner(l[i], p, (k, hoy) => choca("cambio", k, hoy)); if (p.de && l[i].id === p.de) y.id = p.id;
     if (!igual(y, l[i])) cambio[p.clase] = l.map((x, j) => (j === i ? y : x));
   }
+  if (cambio.control) Object.assign(cambio, sinSobrantes({ ...e, ...cambio })); // una pregunta abierta que se retira no deja respuestas guardadas
   return { cambio, choques };
 }
 

@@ -13,6 +13,7 @@ test("camino: un solo paso sigue, y Entregas nunca se da por hecho", () => {
   assert.match(camino(T, { orden, rev, errores: [] })[3].detalle, /^7 datos por revisar$/);
   assert.deepEqual(pasos({ ...estudioVacio("x"), fuentes: [] }, { orden: null, rev: null, errores: ["falta"] }), ["formulario:sigue", "indicadores:espera", "registros:espera", "revision:espera", "tablero:espera", "entregas:espera"]);
   const sin = { ...T, fuentes: [] }, o = ordenar(sin); assert.equal(pasos(sin, { orden: o, rev: revision(sin, o), errores: [] })[2], "registros:sigue");
+  const libre = { ...sin, indicadores: [], variables: T.variables.map((v) => ({ ...v, conserva: true })) }; assert.deepEqual(pasos(libre, { orden: null, rev: null, errores: [] }).slice(0, 3), ["formulario:hecho", "indicadores:espera", "registros:sigue"]); // sin indicadores se puede recoger
 });
 test("tablero: cifra, meta, periodos y grupos salen de los mismos registros", async () => {
   const a = await abrirApp({ hash: "#tablero", ejemplo: "talleres" }), t = (n) => a.d.querySelectorAll(".tarjeta")[n].textContent.replace(/\s+/g, " ");

@@ -1,7 +1,8 @@
 // Propone a qué variable corresponde cada columna de un archivo y arma la fuente. Primero por nombre, después por contenido.
+import { celdaEscrita, columnasEscritas } from "../dominio/medicion/escritas.js";
 import { lectorDePesos, PESO } from "../dominio/medicion/pesos.js";
 import { diceSinDato, incluyeOtro, leer, leerCodigo } from "../dominio/medicion/ordenar.js";
-import { esAuto, identificacion, primeraMedicion, nombreVariable, paraCargar, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
+import { esAuto, identificacion, primeraMedicion, nombreVariable, paraCargar, preguntasDe, preguntasDelIndicador } from "../dominio/medicion/estandar.js";
 import { columnasDeControl, sinConsentimiento } from "../dominio/medicion/control.js";
 import { columnasQueEspecifican, juntas } from "../dominio/medicion/especificar.js";
 import { aporta, completos } from "../dominio/medicion/evaluar.js";
@@ -96,18 +97,19 @@ export function columnaDePesos(hoja) {
 /** La columna de pesos que se usará: la elegida, ninguna si se eligió "", o la que se reconoce si nadie eligió o la elegida no está en esta hoja. */
 export const pesosElegidos = (hoja, elegida) => (elegida === "" || (elegida && hoja.filas[0]?.some((h) => limpio(h) === elegida)) ? elegida : columnaDePesos(hoja));
 
-/** Quien no aceptó participar no entra. Guarda solo las columnas emparejadas. El resto del archivo, con otros datos personales, no entra al estudio. */
+/** Quien no aceptó participar no entra. Guarda solo las columnas emparejadas y las respuestas abiertas que el estudio pide guardar. El resto del archivo, con otros datos personales, no entra al estudio. */
 export function armarFuente(e, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte, fijos = {}, tablas = [], pesos: elegida }) {
   const fijas = Object.entries(fijos).filter(([v, x]) => x !== undefined && columnas[v] === undefined);
   const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== undefined && c !== ""), sin = sinConsentimiento(e, hoja.filas), pesos = pesosElegidos(hoja, elegida), extra = columnasDeTablas(e, tablas, columnas), otras = columnasQueEspecifican(e, hoja.filas[0], columnas), de = new Map(e.variables.map((v) => [v.id, v]));
   const jp = pesos ? hoja.filas[0].findIndex((h) => limpio(h) === pesos) : -1, pesar = jp < 0 ? null : lectorDePesos(hoja.filas.slice(1).map((f) => f[jp])), peso = (k) => (pesar ? { [PESO]: pesar(hoja.filas[k + 1][jp]) ?? limpio(hoja.filas[k + 1][jp]) } : {});
+  const escritas = [...columnasEscritas(e, hoja.filas[0], new Set(pares.map(([, c]) => Number(c))))], escrito = (k) => Object.fromEntries(escritas.map(([c, j]) => [celdaEscrita(c), limpio(hoja.filas[k + 1][j])]).filter(([, t]) => t));
   // Lo que especifica "Otro" va junto a su respuesta
   const celda = (v, c, f) => { const x = typeof f[c] === "number" ? f[c] : limpio(f[c]), texto = otras.has(v) ? limpio(f[otras.get(v)]) : ""; return texto && incluyeOtro(de.get(v), limpio(x)) ? juntas(x, texto) : x; };
   const suyo = idDesde(nombre, e.fuentes.map((f) => f.id)), id = identificacion(e), numera = esAuto(id) && !pares.some(([v]) => v === id.id);
   return {
-    id: suyo, nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), ...(pesos && { pesos }), preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta])), sinOpciones,
+    id: suyo, nombre: limpio(nombre), archivo, cargada, medicion, ...(corte && { corte }), ...(fijas.length && { fijos: Object.fromEntries(fijas) }), ...(sin.size && { sinConsentimiento: sin.size }), ...(pesos && { pesos }), ...(escritas.length && { escritas: Object.fromEntries(escritas.map(([c, j]) => [c, limpio(hoja.filas[0][j])])) }), preguntas: Object.fromEntries([...pares, ...fijas, ...Object.entries(extra)].map(([v]) => [v, pregunta])), sinOpciones,
     columnas: { ...Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])), ...extra },
-    filas: hoja.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares.map(([v, c]) => [v, celda(v, c, f)])), ...deTablas(tablas, extra, k) })).map((f, k) => [f, k]).filter(([f, k]) => !sin.has(k) && Object.values(f).some((x) => x !== "")).map(([f, k], n) => ({ ...(numera && { [id.id]: codigoAuto(suyo, n + 1) }), ...f, ...peso(k) })),
+    filas: hoja.filas.slice(1).map((f, k) => ({ ...Object.fromEntries(pares.map(([v, c]) => [v, celda(v, c, f)])), ...deTablas(tablas, extra, k) })).map((f, k) => [f, k]).filter(([f, k]) => !sin.has(k) && (Object.values(f).some((x) => x !== "") || Object.keys(escrito(k)).length)).map(([f, k], n) => ({ ...(numera && { [id.id]: codigoAuto(suyo, n + 1) }), ...f, ...escrito(k), ...peso(k) })),
   };
 }
 

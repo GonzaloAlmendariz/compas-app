@@ -1,5 +1,6 @@
 import { sinConsentimiento } from "../../dominio/medicion/control.js";
 import { lectorDePesos, ponderada, sumaDePesos, tienePesos } from "../../dominio/medicion/pesos.js";
+import { columnasEscritas, escritasDe } from "../../dominio/medicion/escritas.js";
 import { fijadaEn } from "../../dominio/medicion/fijados.js";
 import { porResolver, unionesDe } from "../../dominio/medicion/ordenar.js";
 import { FileUp, Keyboard, RefreshCw, Trash2 } from "lucide-react";
@@ -122,8 +123,8 @@ export function useReemplazo(e, previa, terminar) {
 /** Si cada pregunta de un indicador se hizo igual que en el estándar, y qué opciones faltaban. De eso depende comparar dos mediciones. */
 function Equivalencia({ f, preguntas, poner }) {
   return (
-    <div className="equivalencia" role="group" aria-label={`Preguntas de los indicadores en ${f.nombre}`}>
-      <h4>Preguntas de los indicadores</h4>
+    <div className="equivalencia" role="group" aria-label={`Preguntas del estudio en ${f.nombre}`}>
+      <h4>Preguntas del estudio</h4>
       {preguntas.map((v) => { const sin = f.sinOpciones[v.id] ?? [], n = nombreVariable(v); return (
         <div key={v.id} className="equivalencia__fila">
           <Campo rotulo={n}><select value={f.preguntas[v.id] ?? "sin_confirmar"} onChange={(x) => poner({ preguntas: { ...f.preguntas, [v.id]: x.target.value } }, `"${n}" en "${f.nombre}": ${PREGUNTA.find(([y]) => y === x.target.value)[1].toLowerCase()}`)}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
@@ -145,17 +146,18 @@ export function Previa({ e, previa, poner, cargar, reemplazo, actualizar, pedido
   const pesos = pesosElegidos(lista.hoja, previa.pesos), pesan = useMemo(() => { if (!pesos) return null; const j = lista.hoja.filas[0].findIndex((h) => limpio(h) === pesos), l = lista.hoja.filas.slice(1).map((f) => f[j]), leer = lectorDePesos(l), x = l.map(leer).filter((y) => y !== null); return { n: x.length, de: l.length, suma: x.reduce((a, b) => a + b, 0) }; }, [lista.hoja, pesos]);
   const emparejadas = new Set(Object.values(previa.columnas)), partes = previa.hoja.partes.filter((p) => p.columna === previa.corte?.columna || !emparejadas.has(lista.hoja.filas[0].indexOf(p.columna)));
   const enFormulario = new Set(preguntasDe(e).map((v) => v.id)), quedan = previa.corte ? (previa.hoja.partes.find((p) => p.columna === previa.corte.columna)?.valores ?? []).filter((v) => v !== previa.corte.valor && !previa.hechas?.includes(v)) : [];
+  const enArchivo = columnasEscritas(e, lista.hoja.filas[0], new Set(Object.values(lista.puestas).map(Number))), escritas = escritasDe(e).filter((c) => enArchivo.has(c.id));
   const donde = reemplazo ? "" : previa.medicion || MEDICIONES.find((m) => e.fuentes.some((f) => f.medicion === m.id))?.id, ya = useMemo(() => (donde ? yaCargados(e, lista.hoja, lista.puestas, donde) : { n: 0 }), [e, lista, donde]);
   const deMedicion = ya.n ? `${ya.n} de ${contar(ya.total, e.uno || "registro", e.varios || "registros")} ya ${ya.n === 1 ? "está" : "están"} en ${medicionEnFrase(donde)}` : previa.porMedicion && medicionDelTexto(previa.archivo, ...hoja.filas.slice(0, previa.fila).flat()) === previa.medicion ? "Propuesta por el nombre o el título" : undefined;
   const nombreFila = (f, i) => `Fila ${i + 1}: ${f.map(limpio).filter(Boolean).slice(0, 4).join(", ").slice(0, 60) || "vacía"}`;
   return (
     <div className="previa" ref={caja} tabIndex={-1} role="region" aria-label="Vista previa de la fuente">
-      <h3>{reemplazo ? `Actualizar "${reemplazo.f.nombre}"` : previa.archivo}</h3><p>{reemplazo && `${previa.archivo}, `}{contar(lista.hoja.filas.length - 1, "registro", "registros")}.{sinAceptar > 0 && ` ${contar(sinAceptar, "persona no aceptó participar y su registro", "personas no aceptaron participar y sus registros")} no ${sinAceptar === 1 ? "entra" : "entran"}.`} Solo se guardan las columnas emparejadas.{!reemplazo && !externo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`}</p>
+      <h3>{reemplazo ? `Actualizar "${reemplazo.f.nombre}"` : previa.archivo}</h3><p>{reemplazo && `${previa.archivo}, `}{contar(lista.hoja.filas.length - 1, "registro", "registros")}.{sinAceptar > 0 && ` ${contar(sinAceptar, "persona no aceptó participar y su registro", "personas no aceptaron participar y sus registros")} no ${sinAceptar === 1 ? "entra" : "entran"}.`} Solo se guardan las columnas emparejadas{escritas.length > 0 && ` y las respuestas abiertas de ${escritas.map((c) => `"${limpio(c.pregunta)}"`).join(", ")}`}.{!reemplazo && !externo && quedan.length > 0 && ` Después sigue ${quedan.map((v) => `"${v}"`).join(", ")}, del mismo archivo.`}</p>
       {!reemplazo && !externo && <div className="rejilla rejilla--justa">
         {libres.length > 0 && <Campo rotulo="Fuente prevista" nota={previa.propuesto && previa.propuesto === previa.pedido ? "Propuesta por el nombre del archivo" : undefined}><select value={previa.pedido} onChange={(x) => { const q = libres.find((y) => y.id === x.target.value); poner(conParteDe(q, { ...previa, propuesto: "", pedido: "", ...(q && dePedido(q)) })); }}><option value="">Ninguna</option>{libres.map((q) => <option key={q.id} value={q.id}>{q.nombre}{q.responsable && `, ${q.responsable}`}</option>)}</select></Campo>}
         <Campo rotulo="Nombre de la fuente" nota={previa.medicion === CONTINUO ? deMedicion : undefined}><input type="text" value={previa.nombre} onChange={(x) => poner({ ...previa, nombre: x.target.value })} /></Campo>
         {medicionesPara(e, previa.medicion).some((m) => m.id !== previa.medicion) && <Campo rotulo="Medición de la fuente" nota={deMedicion}><select value={previa.medicion} onChange={(x) => poner({ ...previa, medicion: x.target.value })}>{!previa.medicion && <option value="">Elegir</option>}{medicionesPara(e, previa.medicion).map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></Campo>}
-        <Campo rotulo="Preguntas de los indicadores"><select value={previa.pregunta} onChange={(x) => poner({ ...previa, pregunta: x.target.value })}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
+        <Campo rotulo="Preguntas del estudio"><select value={previa.pregunta} onChange={(x) => poner({ ...previa, pregunta: x.target.value })}>{PREGUNTA.map(([y, t]) => <option key={y} value={y}>{t}</option>)}</select></Campo>
       </div>}
       <div className="rejilla rejilla--justa rejilla--ancha">
         {previa.hojas.length > 1 && <Campo rotulo="Hoja"><select value={previa.iHoja} onChange={(x) => { const i = Number(x.target.value); ajustar(i, filaDeEncabezado(e, previa.hojas[i].filas), previa.sinTotales, reemplazo || previa.pedido ? "" : medicionDeHoja(previa.hojas[i])); }}>{previa.hojas.map((h, i) => <option key={h.nombre} value={i}>{h.nombre}, {contar(h.filas.length, "fila", "filas")}</option>)}</select></Campo>}

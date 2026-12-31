@@ -1,8 +1,8 @@
-import { Archive, Check, ChartNoAxesColumn, CircleAlert, ClipboardList, Database, FileStack, Gauge, House, ListChecks, MapPinned, PackageCheck, Search, Target, TextCursorInput, TriangleAlert, Undo2, Users, X, Waypoints } from "lucide-react";
+import { Archive, ArrowLeft, Check, ChartNoAxesColumn, ChevronsUpDown, CircleAlert, ClipboardList, Database, FileStack, Gauge, House, ListChecks, MapPinned, PackageCheck, Search, Target, TextCursorInput, TriangleAlert, Undo2, Users, Waypoints, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CASOS, DESTINOS, destinoDe, direccion, leerDireccion, menuDe } from "./navegacion.js";
 import { dejarEnSesion, useSesion } from "./estado/sesion.js";
-import { calculo as calcular, cerrarAviso, deshacer, ordenDe, useEstado } from "./estado/tienda.js";
+import { PRIMERA_VEZ, calculo as calcular, cerrarAviso, deshacer, ordenDe, useEstado } from "./estado/tienda.js";
 import { conIndicador, esAuto, faltaEn, identificacion } from "./dominio/medicion/estandar.js";
 import { abiertosDe } from "./dominio/medicion/fijados.js";
 import { codigosParecidos } from "./dominio/medicion/parecidos.js";
@@ -17,6 +17,7 @@ import { Entregas } from "./modulos/medicion/entregas.jsx";
 import { Estandar } from "./modulos/medicion/estandar.jsx";
 import { Bases } from "./modulos/medicion/bases.jsx";
 import { Fuentes } from "./modulos/medicion/fuentes.jsx";
+import { Estudios } from "./modulos/medicion/estudios.jsx";
 import { Inicio } from "./modulos/medicion/inicio.jsx";
 import { Indicador } from "./modulos/medicion/indicador.jsx";
 import { InformesFicha } from "./modulos/informes-ficha.jsx";
@@ -31,13 +32,13 @@ import { Nombre } from "./ui/nombre.jsx";
 import { Boton, Vacio, Encabezado } from "./ui/piezas.jsx";
 
 const ICONOS = { inicio: House, tablero: Gauge, estandar: Target, formulario: TextCursorInput, padron: Users, fuentes: FileStack, bases: Waypoints, decisiones: TriangleAlert, base: Database, indicador: ChartNoAxesColumn, entregas: PackageCheck, resultados: ListChecks, revision: TriangleAlert, regiones: MapPinned, informes: PackageCheck, ficha: ClipboardList, archivo: Archive };
-const VISTAS = { inicio: Inicio, tablero: Tablero, estandar: Estandar, fuentes: Fuentes, bases: Bases, decisiones: Decisiones, base: Base, indicador: Indicador, entregas: Entregas, resultados: Resultados, revision: Revision, regiones: Regiones, informes: InformesFicha, ficha: Ficha, archivo: Archivo, reporte: Reporte };
+const VISTAS = { inicio: Inicio, estudios: Estudios, tablero: Tablero, estandar: Estandar, fuentes: Fuentes, bases: Bases, decisiones: Decisiones, base: Base, indicador: Indicador, entregas: Entregas, resultados: Resultados, revision: Revision, regiones: Regiones, informes: InformesFicha, ficha: Ficha, archivo: Archivo, reporte: Reporte };
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform ?? "");
-const SIN_CALCULO = new Set(["inicio", "ficha", "archivo", "estandar"]);
+const SIN_CALCULO = new Set(["inicio", "estudios", "ficha", "archivo", "estandar"]);
 
 export function App() {
   const { trabajo, guardado, aviso } = useEstado();
-  const [lugar, poner] = useState(() => leerDireccion(location.hash));
+  const [lugar, poner] = useState(() => { if (PRIMERA_VEZ && !location.hash) history.replaceState(null, "", direccion("estudios")); return leerDireccion(location.hash); });
   useEffect(() => { const f = () => poner(leerDireccion(location.hash)); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   const ir = (vista, elemento = "") => { poner({ vista, elemento }); if (location.hash !== direccion(vista, elemento)) location.hash = direccion(vista, elemento); };
   const actual = lugar.vista === "reporte" ? "resultados" : lugar.vista;
@@ -69,29 +70,41 @@ export function App() {
     const m = document.querySelector("main"); m?.scrollTo?.(0, tapado ? 0 : alturas.current[lugar.vista] ?? 0); if (tapado) return;
     const f = () => { alturas.current[lugar.vista] = m.scrollTop; }; m?.addEventListener("scroll", f, { passive: true }); return () => m?.removeEventListener("scroll", f);
   }, [lugar.vista, tapado && lugar.elemento]);
-  const Vista = VISTAS[lugar.vista];
+  const Vista = VISTAS[lugar.vista], portada = lugar.vista === "estudios", [primera, dejarPrimera] = useState(PRIMERA_VEZ);
+  useEffect(() => { if (portada) cerrarAviso(); else dejarPrimera(false); }, [portada, lugar.elemento]); // un aviso del estudio anterior taparía los botones de la portada
   const conErrores = errores.length > 0 && !SIN_CALCULO.has(lugar.vista), corregir = medicion ? "estandar" : "ficha";
   const ejemplo = medicion ? trabajo.estudio.ejemplo : trabajo.archivo?.ejemplo;
   const otro = CASOS.find((c) => c.id !== caso), menu = { grupos: menuDe(caso, { sinPadron: medicion && esAuto(identificacion(trabajo.estudio)) && !trabajo.estudio.padron.length }), iconos: ICONOS, actual: destinoDe(lugar), pendientes, ir, otro: { nombre: otro.nombre, ir: () => ir(otro.inicio) } };
 
+  if (portada) return (
+    <div className="app app--portada">
+      <header className="cabecera"><a className="marca" href={direccion("estudios")} aria-label="Compás" onClick={(e) => { e.preventDefault(); ir("estudios"); }}><Nombre /></a>
+        {!primera && <Boton tipo="plano" icono={ArrowLeft} className="volver" onClick={() => ir("inicio")}>Volver a {trabajo.estudio.nombre || "el estudio"}</Boton>}</header>
+      <main><Resguardo clave={`estudios-${lugar.elemento}`} datos={trabajo}><Estudios estudio={trabajo.estudio} elemento={lugar.elemento} primera={primera} ir={ir} /></Resguardo></main>
+      {aviso && <Aviso key={aviso.id} aviso={aviso} />}
+    </div>
+  );
   return (
     <div className="app">
       {!angosto && <Lateral {...menu} inicio={CASOS.find((c) => c.id === caso).inicio} />}
       <header className="cabecera">
         {angosto && <a className="marca" href={direccion(CASOS[0].inicio)} aria-label="Compás" onClick={(e) => { e.preventDefault(); ir(CASOS.find((c) => c.id === caso).inicio); }}><Nombre /></a>}
-        <div className="cabecera__estudio"><b title={medicion ? trabajo.estudio.nombre : undefined}>{medicion ? trabajo.estudio.nombre : "Evaluación con ficha"}</b>{ejemplo && <span className="ejemplo">Datos de ejemplo</span>}</div>
-        {ejemplo && !angosto && lugar.vista !== "archivo" && lugar.vista !== "inicio" && lugar.vista !== "reporte" && <Boton tipo="enlace" onClick={() => ir(medicion ? "inicio" : "archivo")}>{medicion ? "Crear o abrir un estudio" : "Cargar un archivo"}</Boton>}
+        <div className="cabecera__estudio">{medicion ? <button type="button" className="cambia-estudio" title={`${trabajo.estudio.nombre}. Cambiar de estudio`} aria-label={`Cambiar de estudio. Abierto: ${trabajo.estudio.nombre}`} onClick={() => ir("estudios")}><b title={trabajo.estudio.nombre}>{trabajo.estudio.nombre || "Sin nombre"}</b><ChevronsUpDown size={16} aria-hidden /></button> : <b>Evaluación con ficha</b>}{ejemplo && <span className="ejemplo">Datos de ejemplo</span>}</div>
+        {ejemplo && !angosto && lugar.vista !== "archivo" && lugar.vista !== "reporte" && <Boton tipo="enlace" onClick={() => ir(medicion ? "estudios" : "archivo")}>{medicion ? "Crear mi estudio" : "Cargar un archivo"}</Boton>}
         <p className="guardado" role="status">{guardado === "si" ? <><Check size={16} aria-hidden /><span>Guardado</span></> : <span className="guardado--no"><CircleAlert size={14} aria-hidden />Sin guardar: descarga una copia</span>}</p>
         <button type="button" className="abre-buscador" aria-label="Buscar" title={`Buscar (${MAC ? "⌘" : "Ctrl"} K)`} onClick={() => abrirBuscador(true)}><Search size={18} aria-hidden /><span className="solo-ancho">Buscar</span><kbd>{MAC ? "⌘" : "Ctrl"} K</kbd></button>
       </header>
       <main>
         <Resguardo clave={`${lugar.vista}-${lugar.elemento}`} datos={trabajo} key={medicion ? "medicion" : "ficha"}>{conErrores && lugar.vista === "fuentes" && !trabajo.estudio.fuentes.length ? <DesdeArchivo e={trabajo.estudio} ir={ir} />
+          : conErrores && medicion && trabajo.estudio.indicadores.every((i) => faltaEn(trabajo.estudio, i)) ? <div className="vista"><Encabezado titulo={destino.nombre} /><Vacio titulo={`${destino.nombre}: se llena cuando hay un indicador definido y registros cargados.`}><Boton tipo="principal" onClick={() => ir("estandar")}>Definir un indicador</Boton></Vacio></div>
           : conErrores ? <div className="vista"><Encabezado titulo={destino.nombre} /><Vacio titulo={medicion ? `El estándar está incompleto. ${errores[0].texto}.` : `La ficha tiene errores y no se puede calcular. ${errores[0].texto}.`}><Boton onClick={() => ir(corregir)}>{medicion ? "Completar el estándar" : "Corregir la ficha"}</Boton></Vacio></div>
           : medicion ? <Vista key={vez} estudio={estudio} orden={orden} errores={todos} rev={rev} elegirIndicador={elegirIndicador} elemento={lugar.elemento} ir={ir} /> : <Vista calculo={calculo} elemento={lugar.elemento} ir={ir} />}</Resguardo>
       </main>
       {angosto && <Inferior {...menu} />}
       {buscando && <Buscador entradas={entradas} alElegir={hallado} alCerrar={() => abrirBuscador(false)} />}
-      {aviso && <div className="emergente" role="status" key={aviso.id}><p>{aviso.texto}</p>{aviso.deshacer && <button type="button" className="boton boton--emergente" onClick={deshacer}><Undo2 size={16} aria-hidden />Deshacer</button>}<button type="button" className="boton boton--emergente boton--icono" aria-label="Cerrar el aviso" onClick={cerrarAviso}><X size={16} aria-hidden /></button></div>}
+      {aviso && <Aviso key={aviso.id} aviso={aviso} />}
     </div>
   );
 }
+
+const Aviso = ({ aviso }) => <div className="emergente" role="status"><p>{aviso.texto}</p>{aviso.deshacer && <button type="button" className="boton boton--emergente" onClick={deshacer}><Undo2 size={16} aria-hidden />Deshacer</button>}<button type="button" className="boton boton--emergente boton--icono" aria-label="Cerrar el aviso" onClick={cerrarAviso}><X size={16} aria-hidden /></button></div>;
