@@ -63,9 +63,9 @@ export function Impreso({ m, hoy }) {
       <header className="impreso__portada">{m.aspecto.logo && <img src={urlDeLogo(m.aspecto)} alt="Logo de la organización" />}<p className="impreso__tipo">{m.tipo}</p><h2>{m.estudio}</h2>{L.map((x) => <p key={x.id}>{x.indicador}</p>)}<p>{[m.autor, fecha(hoy), m.ejemplo ? "Datos inventados" : ""].filter(Boolean).join(". ")}</p></header><Indice />
       <section><h3>Resumen ejecutivo</h3>{!m.varias && <p>{m.oraciones.join(" ")}</p>}<Tabla filas={filasDeSeguimiento(m)} />{notaDeOmitidas(m) && <p className="nota">{notaDeOmitidas(m)}</p>}{hayAvance(m) && <p className="nota">{NOTA_AVANCE}</p>}<Texto t={t.resumen} id="resumen" />{m.referencias?.length > 0 && <><h4>Valores de referencia</h4><Tabla filas={filasDeReferencias(m.referencias)} /><p className="nota">{NOTA_REFERENCIA}</p></>}</section>
       <section><h3>Objetivos y alcance</h3><Texto t={t.objetivos} id="objetivos" /></section>
-      <section><h3>Metodología</h3>
+      <section><h3>Metodología</h3><h4>Ficha técnica</h4><Tabla lineas filas={[null, ...m.tecnica]} />
         {L.map((x) => <div key={x.id}><h4>{m.varias ? x.indicador : "Indicador"}</h4><Tabla lineas filas={[null, ...(m.varias ? x.definicion.slice(1) : x.definicion).map(([k, v]) => [k, k === "Definición" && x.fijadaEl ? `${v}, el ${fecha(x.fijadaEl)}` : v])]} /></div>)}
-        <h4>Fuentes</h4>{m.fechas && <p>{m.fechas}</p>}<Tabla filas={filasDeFuentes(m)} />{m.uniones && <p className="nota">{m.uniones}</p>}
+        <h4>Fuentes</h4><Tabla filas={filasDeFuentes(m)} />{m.uniones && <p className="nota">{m.uniones}</p>}
         {m.fijados.length > 0 && <><h4>Datos fijados</h4><Lista de={fijadosEnTexto(m)} /></>}
         {m.porRecibir.length > 0 && <><h4>Fuentes por recibir</h4><Tabla filas={[["Fuente", "Medición", "Responsable", "Fecha límite"], ...m.porRecibir.map((q) => [q.nombre, q.medicion, q.responsable, q.limite ? `${fecha(q.limite)}${q.vencida ? "\nVencida" : ""}` : "Sin fecha"])]} /></>}
         <h4>Muestra y trabajo de campo</h4>{m.seleccion && <p>{m.seleccion}</p>}<Texto t={t.campo} id="campo" />

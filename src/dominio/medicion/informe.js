@@ -6,14 +6,14 @@ import { citador } from "../citas.js";
 import { redondear } from "../util.js";
 import { estadoRegistro } from "./ordenar.js";
 import { historiaDe } from "./fijados.js";
-import { periodosEnTexto, MEDICIONES, avisoDePesos, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado } from "./estandar.js";
+import { periodoDe, periodosEnTexto, MEDICIONES, avisoDePesos, reconstruida, enOracion, cambiosDesdeFijada, cifraEnTexto, conIndicador, conOpciones, cuenta, enFormulario, enLista, escalaDe, esPct, fijosEnTexto, identificacion, llega as alcanza, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable, preguntasDe, preguntasDelIndicador, reglaDe, respuesta, tramosDe, unidadDe, usoDe, variableDe, enunciado } from "./estandar.js";
 import { cambiosDesdeEntrega, registrarEntrega } from "./entregas.js";
 import { aportaRegistro, completos, entra, valorDe } from "./evaluar.js";
 import { POCOS, panorama } from "./informe-panorama.js";
 import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, deMedicion, efectoFuentes, efectos, equivalencia, gruposDe, loQueFalta, medicionesConDatos, noAportan, pasos, conReservas } from "./indicador.js";
 import { cambio as cambioInformada, contraste, informadasDe } from "./informadas.js";
 import { notasDe, RELACION } from "./notas.js";
-import { NOTA_CAMBIO, intervalo, intervaloDelCambio, muestraDe, muestreoEnTexto, notaDeMuestra, seleccionEnTexto } from "./muestra.js";
+import { TIPOS_MUESTRA, NOTA_CAMBIO, intervalo, intervaloDelCambio, muestraDe, muestreoEnTexto, notaDeMuestra, seleccionEnTexto } from "./muestra.js";
 import { oracionesDe } from "./oraciones.js";
 import { conReferencias, referenciasDe } from "./referencias.js";
 import { notaDePregunta, preguntasDeEvaluacion } from "./evaluacion.js";
@@ -195,6 +195,15 @@ const avisoAlFijar = (l) => (l.length > 3 ? [`${l.length} cifras cambiaron despu
 const recibidos = (l, uno, varios) => (l.length > 3 && new Set(l.map(([, v]) => v.previstos)).size === 1 ? [`No se recibieron todos los casos del padrón, que tiene ${l[0][1].previstos} ${varios}: ${enLista(l.map(([m, v]) => `${v.recibidos} en ${enOracion(m.id)}`))}.`]
   : l.map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno} previsto`, `${varios} del padrón`)}.`));
 
+/** Ficha técnica: los datos generales del estudio, como se ponen al inicio de la metodología. [[nombre, valor]] */
+function fichaTecnica(e, orden, ms, muestra, quitar) {
+  const contados = (m) => deMedicion(orden, m.id).filter((r) => !r.apartado).length, q = preguntasDe(e).length, cruza = crucesDe(e).map((c) => c.nombre);
+  return [["Unidad de análisis", e.uno[0].toUpperCase() + e.uno.slice(1)], ...ms.map((m) => [m.nombre, `${n1(contados(m), "registro", "registros")}${periodoDe(e, m.id) ? `\n${quitar(periodoDe(e, m.id))}` : ""}`]),
+    ...(e.padron.length ? [["Padrón", n1(e.padron.length, e.uno, e.varios)]] : []), ...(muestra.tipo ? [["Selección", TIPOS_MUESTRA.find((t) => t.id === muestra.tipo).nombre]] : []),
+    ["Instrumento", `Formulario de ${n1(q, "pregunta", "preguntas")}`], ["Fuentes", n1(e.fuentes.length, "fuente", "fuentes")],
+    ...(cruza.length ? [["Desagregación", enLista(cruza)]] : [])];
+}
+
 export function informe(e, orden, hoy = "", sin = []) {
   const fuera = new Set(sin);
   const quitar = retirador(e, orden, new Map()), elegidos = incluidos(e); if (elegidos.length < 2) fuera.add("panorama"); // los nombres de fuentes pueden traer un dato personal
@@ -218,7 +227,7 @@ export function informe(e, orden, hoy = "", sin = []) {
     ...l[0], indicadores: l, varias: l.length > 1, generales, limitaciones: [...juntas(l), ...generales], decisiones: efecto, informadas: fuera.has("informadas") ? [] : antes, panorama: fuera.has("panorama") ? [] : panorama(l, ms.at(-1)), inicio: fuera.has("inicio") ? null : inicio,
     muestreo: hayError ? { cifras: notaDeMuestra(muestra, varios, sinError), nota: `${notaDeMuestra(muestra, varios, sinError)}${l.some((m) => m.cambio !== null) ? ` ${NOTA_CAMBIO}` : ""}` } : null,
     seleccion: seleccionEnTexto(muestra, varios), estudio: e.nombre, autor: e.revisor || "", tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`, ejemplo: Boolean(e.ejemplo),
-    fechas: quitar(periodosEnTexto(e, MEDICIONES.filter((q) => e.fuentes.some((x) => x.medicion === q.id)))),
+    tecnica: fichaTecnica(e, orden, ms, muestra, quitar), fechas: quitar(periodosEnTexto(e, MEDICIONES.filter((q) => e.fuentes.some((x) => x.medicion === q.id)))),
     fuentes: MEDICIONES.flatMap((q) => e.fuentes.filter((x) => x.medicion === q.id)).map((x) => ({ nombre: quitar(x.nombre), medicion: nombreMedicion(x.medicion), responsable: pedidos.find((q) => q.fuente === x.id)?.responsable ?? "", fijos: fijosEnTexto(e, x).map(quitar), ...aporteDe(orden, x), cargada: x.cargada })), porRecibir, uniones: unionesEnTexto(e, orden), fijados: ms.filter((m) => historiaDe(e, m.id).length).map((m) => ({ medicion: m.nombre, pasos: historiaDe(e, m.id).map((x) => ({ ...x, motivo: quitar(x.motivo ?? "") })) })),
     variables: fuera.has("variables") ? [] : enFormulario(e).map((v) => ({ nombre: v === id ? "Código" : nombreVariable(v), pregunta: v.clase === "calculada" ? "Se calcula" : enunciado(e, v), valores: v.opciones ? v.opciones.map((o) => o.rotulo).join(", ") : reglaDe(v), uso: usoDe(e, v) })),
   }, e);

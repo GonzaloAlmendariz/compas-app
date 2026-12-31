@@ -28,3 +28,7 @@ test("referencias: en la pantalla se añade un valor, sale en la vista previa y 
   await a.escribir("Valor de referencia", "60"); await a.escribir("Fuente y año", "Censo de prueba, 2024"); await espera(); assert.match(a.texto(".impreso"), /Censo de prueba, 2024/);
   await a.pulsar("Quitar valor"); await espera(); assert.doesNotMatch(a.texto(".impreso"), /Censo de prueba/); await a.pulsar("Deshacer"); await espera(); assert.match(a.texto(".impreso"), /Censo de prueba/); assert.deepEqual(a.errores, []); a.w.close();
 });
+test("ficha técnica: registros contados, fecha, padrón y selección del estudio", () => {
+  const e = { ...E, periodos: { cierre: "Noviembre de 2026" }, informe: { ...E.informe, muestra: { tipo: "azar" } } }, M = de(e); assert.deepEqual(M.tecnica, [["Unidad de análisis", "Hogar"], ["Línea base", "17 registros"], ["Cierre", "19 registros\nNoviembre de 2026"], ["Padrón", "20 hogares"], ["Selección", "Al azar, caso por caso"], ["Instrumento", "Formulario de 7 preguntas"], ["Fuentes", "4 fuentes"], ["Desagregación", "Grupo, Región y Tamaño del hogar"]]);
+  assert.match(strFromU8(unzipSync(escribirInforme(M, HOY))["word/document.xml"]), /Ficha técnica/); assert.ok(!de({ ...E, padron: [] }).tecnica.some(([k]) => k === "Padrón"));
+});

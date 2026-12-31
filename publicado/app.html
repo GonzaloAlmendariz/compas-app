@@ -24134,6 +24134,19 @@ ${m.base(v)}`;
   var avisoInformadas = (l) => l.length > 3 ? [`${l.length} cifras de este informe difieren de las que ya se informaron.`] : l.map((x2) => `"${x2.indicador}", ${x2.medicion.toLowerCase()}: se informó ${x2.antes} en "${x2.documento}" y ahora es ${x2.hoy}.`);
   var avisoAlFijar = (l) => l.length > 3 ? [`${l.length} cifras cambiaron después de fijar los datos.`] : l.map((x2) => `"${x2.indicador}", ${x2.medicion.toLowerCase()}: era ${x2.antes} al fijar los datos y ahora es ${x2.hoy}.`);
   var recibidos = (l, uno2, varios) => l.length > 3 && new Set(l.map(([, v]) => v.previstos)).size === 1 ? [`No se recibieron todos los casos del padrón, que tiene ${l[0][1].previstos} ${varios}: ${enLista(l.map(([m, v]) => `${v.recibidos} en ${enOracion(m.id)}`))}.`] : l.map(([m, v]) => `${m.nombre}: se recibieron ${v.recibidos} de ${n1(v.previstos, `${uno2} previsto`, `${varios} del padrón`)}.`);
+  function fichaTecnica(e3, orden, ms, muestra, quitar2) {
+    const contados = (m) => deMedicion(orden, m.id).filter((r2) => !r2.apartado).length, q = preguntasDe(e3).length, cruza = crucesDe(e3).map((c) => c.nombre);
+    return [
+      ["Unidad de análisis", e3.uno[0].toUpperCase() + e3.uno.slice(1)],
+      ...ms.map((m) => [m.nombre, `${n1(contados(m), "registro", "registros")}${periodoDe(e3, m.id) ? `
+${quitar2(periodoDe(e3, m.id))}` : ""}`]),
+      ...e3.padron.length ? [["Padrón", n1(e3.padron.length, e3.uno, e3.varios)]] : [],
+      ...muestra.tipo ? [["Selección", TIPOS_MUESTRA.find((t) => t.id === muestra.tipo).nombre]] : [],
+      ["Instrumento", `Formulario de ${n1(q, "pregunta", "preguntas")}`],
+      ["Fuentes", n1(e3.fuentes.length, "fuente", "fuentes")],
+      ...cruza.length ? [["Desagregación", enLista(cruza)]] : []
+    ];
+  }
   function informe(e3, orden, hoy = "", sin2 = []) {
     const fuera2 = new Set(sin2);
     const quitar2 = retirador(e3, orden, /* @__PURE__ */ new Map()), elegidos = incluidos(e3);
@@ -24174,6 +24187,7 @@ ${m.base(v)}`;
       autor: e3.revisor || "",
       tipo: `Informe de ${enLista(nombres.map((m) => m.nombre.toLowerCase()))}`,
       ejemplo: Boolean(e3.ejemplo),
+      tecnica: fichaTecnica(e3, orden, ms, muestra, quitar2),
       fechas: quitar2(periodosEnTexto(e3, MEDICIONES.filter((q) => e3.fuentes.some((x2) => x2.medicion === q.id)))),
       fuentes: MEDICIONES.flatMap((q) => e3.fuentes.filter((x2) => x2.medicion === q.id)).map((x2) => ({ nombre: quitar2(x2.nombre), medicion: nombreMedicion(x2.medicion), responsable: pedidos.find((q) => q.fuente === x2.id)?.responsable ?? "", fijos: fijosEnTexto(e3, x2).map(quitar2), ...aporteDe(orden, x2), cargada: x2.cargada })),
       porRecibir,
@@ -24455,9 +24469,10 @@ Cambio: ${signo4(m.cambio)}` : "No se calcula"] : []])];
       h1("Objetivos y alcance"),
       equipo("objetivos"),
       h1("Metodología"),
+      h2("Ficha técnica"),
+      definicion3({ ...M, definicion: M.tecnica }),
       ...L3.flatMap((m) => [h2(M.varias ? m.indicador : "Indicador"), definicion3(M.varias ? { ...m, definicion: m.definicion.slice(1) } : m)]),
       h2("Fuentes"),
-      M.fechas ? p(r(M.fechas)) : "",
       fuentesDe(M),
       h2("Muestra y trabajo de campo"),
       ...M.seleccion ? [p(M.seleccion)] : [],
@@ -28354,12 +28369,13 @@ ${fecha(f.cargada)}` : ""}`, f.limite ? fecha(f.limite) : "Sin fecha", ...f.carg
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("section", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h3", { children: "Metodología" }),
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h4", { children: "Ficha técnica" }),
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Tabla, { lineas: true, filas: [null, ...m.tecnica] }),
         L3.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h4", { children: m.varias ? x2.indicador : "Indicador" }),
           /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Tabla, { lineas: true, filas: [null, ...(m.varias ? x2.definicion.slice(1) : x2.definicion).map(([k, v]) => [k, k === "Definición" && x2.fijadaEl ? `${v}, el ${fecha(x2.fijadaEl)}` : v])] })
         ] }, x2.id)),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h4", { children: "Fuentes" }),
-        m.fechas && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { children: m.fechas }),
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Tabla, { filas: filasDeFuentes(m) }),
         m.uniones && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "nota", children: m.uniones }),
         m.fijados.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
