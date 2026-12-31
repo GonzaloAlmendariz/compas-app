@@ -38,9 +38,14 @@ export function actualizarFuente(e, f, nueva) {
     else if (mapa.has(i) && !vars.some((v) => cambio(i, v))) repetidos[k] = { ...d, registro: `${f.id}:${mapa.get(i)}` };
     else perdidas.push(k);
   }
+  // Una contradicción que se dejó como estaba sigue a su fila. Su clave lleva los dos valores: si uno cambió, vuelve a Revisión
+  const mantenidos = {}; for (const [k, d] of Object.entries(e.mantenidos ?? {})) {
+    const [regla, r, ...x] = k.split("|"), corte = r.lastIndexOf(":"), i = Number(r.slice(corte + 1));
+    if (r.slice(0, corte) !== f.id) mantenidos[k] = d; else if (mapa.has(i)) mantenidos[[regla, `${f.id}:${mapa.get(i)}`, ...x].join("|")] = d; else perdidas.push(k);
+  }
   const propias = (o) => Object.keys(o).filter((k) => k.split("|")[1] === f.id).length;
   return {
-    fuentes: e.fuentes.map((x) => (x === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, pesos: nueva.pesos, filas: nueva.filas } : x)), valores, repetidos,
-    resumen: { nuevas: nuevas.length, cambiadas: cambiadas.length, iguales: mapa.size - cambiadas.length, retiradas: retiradas.length, conservadas: propias(valores) + Object.values(repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length, perdidas: perdidas.length, codigosRetirados: retiradas.map((i) => codigo(f.filas[i])).filter(Boolean) },
+    fuentes: e.fuentes.map((x) => (x === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, pesos: nueva.pesos, sinConsentimiento: nueva.sinConsentimiento, filas: nueva.filas } : x)), valores, repetidos, mantenidos,
+    resumen: { nuevas: nuevas.length, cambiadas: cambiadas.length, iguales: mapa.size - cambiadas.length, retiradas: retiradas.length, conservadas: propias(valores) + Object.values(repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length + Object.keys(mantenidos).filter((k) => k.split("|")[1].startsWith(`${f.id}:`)).length, perdidas: perdidas.length, codigosRetirados: retiradas.map((i) => codigo(f.filas[i])).filter(Boolean) },
   };
 }

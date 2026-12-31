@@ -22711,12 +22711,20 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       else if (mapa2.has(i2) && !vars.some((v) => cambio3(i2, v))) repetidos[k] = { ...d, registro: `${f.id}:${mapa2.get(i2)}` };
       else perdidas.push(k);
     }
+    const mantenidos = {};
+    for (const [k, d] of Object.entries(e3.mantenidos ?? {})) {
+      const [regla2, r2, ...x2] = k.split("|"), corte = r2.lastIndexOf(":"), i2 = Number(r2.slice(corte + 1));
+      if (r2.slice(0, corte) !== f.id) mantenidos[k] = d;
+      else if (mapa2.has(i2)) mantenidos[[regla2, `${f.id}:${mapa2.get(i2)}`, ...x2].join("|")] = d;
+      else perdidas.push(k);
+    }
     const propias = (o3) => Object.keys(o3).filter((k) => k.split("|")[1] === f.id).length;
     return {
-      fuentes: e3.fuentes.map((x2) => x2 === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, pesos: nueva.pesos, filas: nueva.filas } : x2),
+      fuentes: e3.fuentes.map((x2) => x2 === f ? { ...f, archivo: nueva.archivo, cargada: nueva.cargada, corte: nueva.corte, columnas: nueva.columnas, fijos: nueva.fijos, pesos: nueva.pesos, sinConsentimiento: nueva.sinConsentimiento, filas: nueva.filas } : x2),
       valores: valores2,
       repetidos,
-      resumen: { nuevas: nuevas.length, cambiadas: cambiadas.length, iguales: mapa2.size - cambiadas.length, retiradas: retiradas.length, conservadas: propias(valores2) + Object.values(repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length, perdidas: perdidas.length, codigosRetirados: retiradas.map((i2) => codigo2(f.filas[i2])).filter(Boolean) }
+      mantenidos,
+      resumen: { nuevas: nuevas.length, cambiadas: cambiadas.length, iguales: mapa2.size - cambiadas.length, retiradas: retiradas.length, conservadas: propias(valores2) + Object.values(repetidos).filter((d) => d.registro.startsWith(`${f.id}:`)).length + Object.keys(mantenidos).filter((k) => k.split("|")[1].startsWith(`${f.id}:`)).length, perdidas: perdidas.length, codigosRetirados: retiradas.map((i2) => codigo2(f.filas[i2])).filter(Boolean) }
     };
   }
 
@@ -22864,8 +22872,8 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return { ...r2, fuentes: r2.fuentes.map((x2) => x2.id === f.id ? { ...x2, transcripcion: sin2(f.transcripcion ?? []) } : x2) };
   }
   function cambiar2(e3, f, nueva) {
-    const { fuentes, valores: valores2, repetidos } = actualizarFuente(e3, f, nueva);
-    return { fuentes, valores: valores2, repetidos };
+    const { fuentes, valores: valores2, repetidos, mantenidos } = actualizarFuente(e3, f, nueva);
+    return { fuentes, valores: valores2, repetidos, mantenidos };
   }
   var blancosDe = (e3, f, fila) => preguntasDe(e3).filter((v) => e3.valores[`${v.id}|${f.id}|#${fila}`]?.motivo === EN_BLANCO).map((v) => v.id);
   var documentoDe = (r2) => {
@@ -33727,7 +33735,8 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
     const quitar2 = (f) => cambiarEstudio((x2) => ({
       fuentes: x2.fuentes.filter((y) => y.id !== f.id),
       valores: Object.fromEntries(Object.entries(x2.valores).filter(([k]) => k.split("|")[1] !== f.id)),
-      repetidos: Object.fromEntries(Object.entries(x2.repetidos).filter(([, d]) => !d.registro.startsWith(`${f.id}:`)))
+      repetidos: Object.fromEntries(Object.entries(x2.repetidos).filter(([, d]) => !d.registro.startsWith(`${f.id}:`))),
+      mantenidos: Object.fromEntries(Object.entries(x2.mantenidos ?? {}).filter(([k]) => !k.split("|")[1].startsWith(`${f.id}:`)))
     }), `Fuente retirada: ${f.nombre}${decididas(f) ? `, con ${contar2(decididas(f), "decisión", "decisiones")}` : ""}`);
     const poneF = (id, c, texto5) => cambiarEstudio((x2) => ({ fuentes: x2.fuentes.map((f) => f.id === id ? { ...f, ...c } : f) }), texto5);
     const pend = (f) => porResolver(rev2, f);
@@ -33840,7 +33849,7 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
       return { f, ...actualizarFuente(e3, f, armarFuente(e3, { ...conIntegrantes(e3, previa), nombre: f.nombre, cargada: hoyIso() })) };
     }, [e3, previa]);
     const actualizar = () => {
-      const { fuentes, valores: valores2, repetidos, f } = reemplazo, cambio3 = { fuentes, valores: valores2, repetidos };
+      const { fuentes, valores: valores2, repetidos, mantenidos, f } = reemplazo, cambio3 = { fuentes, valores: valores2, repetidos, mantenidos };
       cambiarEstudio(cambio3, `"${f.nombre}" actualizada con ${previa.archivo}`);
       terminar();
     };
@@ -34411,7 +34420,13 @@ ${mensajeDe2(e3, p2, fecha, pagina)}`).join("\n\n----------\n\n")]]), "applicati
             ] }) }),
             f.celdas.map((x2, j) => {
               const { indicador: i2, vista: w, motivo } = M.columnas[j];
-              return /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("td", { className: "num", "data-r": nombreIndicador(i2), style: x2?.tono == null ? void 0 : { "--tono": `${Math.round(x2.tono * 100)}%` }, "data-tono": x2?.tono == null ? void 0 : "", children: motivo ? /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("span", { className: "apagado", children: motivo }) : /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("button", { type: "button", className: "mapa__celda", "aria-label": `${nombreIndicador(i2)}, ${f.nombre ?? `sin ${cual.nombre.toLowerCase()}`}`, onClick: () => abrir2(i2.id, cual.id, cambio3 ? "comparacion" : m.id), children: [
+              return /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("td", { className: "num", "data-r": nombreIndicador(i2), style: x2?.tono == null ? void 0 : { "--tono": `${Math.round(x2.tono * 100)}%` }, "data-tono": x2?.tono == null ? void 0 : "", children: motivo ? /* @__PURE__ */ (0, import_jsx_runtime48.jsx)("span", { className: "apagado", children: motivo }) : /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("button", { type: "button", className: "mapa__celda", onClick: () => abrir2(i2.id, cual.id, cambio3 ? "comparacion" : m.id), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("span", { className: "oculto", children: [
+                  nombreIndicador(i2),
+                  ", ",
+                  f.nombre ?? `sin ${cual.nombre.toLowerCase()}`,
+                  ": "
+                ] }),
                 texto5(x2, w),
                 /* @__PURE__ */ (0, import_jsx_runtime48.jsxs)("small", { children: [
                   base(x2, w),
@@ -36340,8 +36355,8 @@ ${d12(100 * x2.n / x2.base)} %`, x2.base])], 72);
       poner4(null);
     };
     const fuera = f ? fueraDeParte(orden, p2, f) : [], quitarFuera = () => {
-      const filas2 = new Set(fuera.map((r2) => r2.fila)), { fuentes, valores: valores2, repetidos } = actualizarFuente(e3, f, { ...f, filas: f.filas.filter((_, i2) => !filas2.has(i2)) });
-      cambiarEstudio({ fuentes, valores: valores2, repetidos }, `${contar2(fuera.length, "registro retirado", "registros retirados")} de la entrega`);
+      const filas2 = new Set(fuera.map((r2) => r2.fila)), { fuentes, valores: valores2, repetidos, mantenidos } = actualizarFuente(e3, f, { ...f, filas: f.filas.filter((_, i2) => !filas2.has(i2)) });
+      cambiarEstudio({ fuentes, valores: valores2, repetidos, mantenidos }, `${contar2(fuera.length, "registro retirado", "registros retirados")} de la entrega`);
     };
     const version = (0, import_react56.useMemo)(() => huella6(entregaDe(e3, "")), [e3.fuentes, e3.valores, e3.repetidos, e3.mantenidos]), vigente = e3.bajada?.version === version;
     const cifra2 = encargo.llave && sePuedeCifrar();

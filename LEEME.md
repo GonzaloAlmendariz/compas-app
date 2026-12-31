@@ -241,6 +241,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 - Se alteró el cálculo a propósito en cuatro lugares y las pruebas lo detectaron.
 - Los XLSForm, también con varios idiomas, conteos, datos de control y preguntas por integrante, pasan pyxform y ODK Validate.
 - LibreOffice recalcula las fórmulas del expediente en cuatro estudios de prueba, también con conteos y porcentajes de un total, y obtiene las cifras de la app. Al cambiar un valor en la hoja "base", la cifra cambia. Además, en 30 estudios armados al azar se borraron los resultados guardados y las 82 cifras y rangos recalculados coinciden.
+- `pruebas/formas.test.mjs` escribe la misma información de formas distintas (columnas en otro orden, mayúsculas, por bloques, una hoja por región, girada, con marcas, con títulos y totales) y comprueba que la cifra sea la misma.
 - `pruebas/azar.test.mjs` arma 400 estudios con una semilla fija y compara la cifra con una cuenta aparte, escrita sin el código de la app. También comprueba que, al resolver lo pendiente, la cifra cae en el rango anunciado.
 - `npm run revisar` no encuentra fallas en ninguna vista, en 5 tamaños de Chromium.
 - El Word y el PowerPoint cumplen el esquema de Office Open XML y se revisaron en imágenes con LibreOffice, que no dibuja la línea entre los puntos del gráfico del Word.
