@@ -9,6 +9,7 @@
 // 6. Dos registros con el mismo código en la misma medición son un repetido. Si dicen lo mismo se usa el primero. Si no, alguien elige.
 // 7. Si dos fuentes traen preguntas distintas del mismo caso, el registro que se usa toma de la otra las que la suya no trae.
 // 9. Un resumen se calcula con lo que contestó cada integrante, si la fuente lo trae. Lo que no está en el estándar se decide sobre esa respuesta. Si falta una que hace falta, vale el resumen que trajo el archivo.
+// 10. Si dos fuentes se complementan, un caso que solo está en una tiene un dato que falta, no un dato que no se preguntó (evaluar.js, sinPareja).
 // 8. Dos respuestas que no cumplen una regla de coherencia quedan por revisar hasta que alguien corrige una o confirma las dos.
 import { PESO } from "./pesos.js";
 import { proponerCantidad } from "./cantidades.js";
@@ -232,6 +233,7 @@ export function ordenar(e) {
   });
   const reglas = vigentes(e), grupos = new Map(), listos = completos(e), pide = new Map();
   for (const r of registros) { const k = r.codigo ? `${r.medicion}|${r.codigo}` : `${r.medicion}|?${r.id}`; r.clave = k; if (grupos.has(k)) grupos.get(k).push(r); else grupos.set(k, [r]); }
+  relacionar(grupos);
   const conCondicion = preguntas.filter((v) => condicionesDe(e, v).length);
   for (const [k, g] of grupos) {
     if (conCondicion.length) for (const r of g) {
@@ -269,6 +271,13 @@ function completar(r, g, preguntas) {
     const con = g?.filter((x) => x !== r && propia(x, v.id)), o = con?.find((x) => x.valores[v.id] !== null) ?? con?.[0];
     if (o) { r.valores[v.id] = o.valores[v.id]; (r.aportes ??= {})[v.id] = o; }
   }
+}
+
+/** comparte: ids de las fuentes con las que la del registro tiene al menos un caso en común. */
+function relacionar(grupos) {
+  const de = new Map();
+  for (const g of grupos.values()) if (g.length > 1) for (const r of g) for (const o of g) if (o.fuente !== r.fuente) de.set(r.fuente, (de.get(r.fuente) ?? new Set()).add(o.fuente.id));
+  if (de.size) for (const g of grupos.values()) for (const r of g) r.comparte = de.get(r.fuente);
 }
 
 /** Con qué fuentes se completan los registros de una, y en cuántos casos. [{ nombre, n }] */
