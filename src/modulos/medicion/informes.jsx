@@ -1,7 +1,8 @@
 import { porResolver } from "../../dominio/medicion/ordenar.js";
-import { Download, FolderDown, Printer } from "lucide-react";
+import { ChartColumn, Download, FolderDown, Printer } from "lucide-react";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { comprimir } from "../../datos/comprimir.js";
+import { imagenesDe } from "../../ui/imagenes.js";
 import { escribirInforme, escribirResumen } from "../../datos/docx.js";
 import { escribirLectura } from "../../datos/lectura-html.js";
 import { escribirPresentacion } from "../../datos/pptx.js";
@@ -80,6 +81,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
   const comentar = (id, texto) => cambiarEstudio((x) => ({ informe: { ...x.informe, comentarios: { ...x.informe?.comentarios, [id]: texto } } })), crudo = (id) => e.informe?.comentarios?.[id] ?? (e.indicadores[0]?.id === id ? e.informe?.textos?.comentario : "") ?? "";
   const anotar = (id = archivo) => cambiarEstudio((x) => ({ informe: registrarInforme(x, id, hoy) }));
   const imprimir = () => { anotar("impreso"); setTimeout(() => globalThis.print()); }, pagina = () => { bajar(`${a.archivo}-${idDesde(e.nombre)}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html"); anotar("impreso"); };
+  const graficos = async () => bajar(`graficos-${idDesde(e.nombre)}-${hoy}.zip`, comprimir(await imagenesDe(hoja.current.querySelector(".impreso"), m.ejemplo ? "Datos inventados." : "")), "application/zip");
   const nombreDe = (x) => `${x.archivo}-${idDesde(e.nombre)}-${hoy}.${x.ext}`, descargar = () => { bajar(nombreDe(a), a.escribir(vigente.m, hoy), a.tipo ? `application/${a.tipo}` : "text/html"); anotar(); };
   const ids = Object.keys(ARCHIVOS), todos = () => {
     bajar(`informes-${idDesde(e.nombre)}-${hoy}.zip`, comprimir(ids.map((id) => [nombreDe(ARCHIVOS[id]), ARCHIVOS[id].escribir(informe(e, orden, hoy, partesFuera(e, id)), hoy)])), "application/zip");
@@ -97,7 +99,7 @@ function DeResultados({ estudio: e, orden, rev, ir, archivo }) {
           {pendientes > 0 && <div className="aviso aviso--medio"><div><p>{pendientes === 1 ? "Queda 1 dato" : `Quedan ${pendientes} datos`} por revisar. El archivo muestra el rango de la cifra.</p><Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></div></div>}
           {faltan.length > 0 && <p className="apagado">{faltante(archivo, faltan)}</p>}
           <div className="botones"><Boton tipo="principal" icono={Download} onClick={descargar}>Descargar {a.boton ?? a.nombre.toLowerCase()}</Boton>
-            {archivo === "word" && <>{!enVisor() && <Boton icono={Printer} onClick={imprimir}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={pagina}>Descargar página para imprimir</Boton></>}</div>
+            {archivo === "word" && <>{!enVisor() && <Boton icono={Printer} onClick={imprimir}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={pagina}>Descargar página para imprimir</Boton><Boton icono={ChartColumn} onClick={graficos}>Descargar gráficos en PNG</Boton></>}</div>
           {hechos.map(({ id, rotulo, fecha: dia, cambios }) => <div key={id} className="vigencia"><Resultado r={cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" }} /><p>{rotulo}: {fecha(dia)}.{cambios.length > 0 && ` Después ${cambios.length > 1 || cambios[0].startsWith("l") ? "cambiaron" : "cambió"} ${enLista(cambios)}.`}</p></div>)}
           {hechos.length > 0 && !yaInformadas(e, m) && <div><Boton tipo="enlace" onClick={() => { dejarEnSesion("entregas.informada", { documento: m.tipo, autor: e.revisor }); ir("entregas"); }}>Registrar sus cifras como informadas</Boton></div>}
         </section>

@@ -1,5 +1,6 @@
 // Informe consolidado y presentación de la evaluación con ficha: vista previa, textos del equipo y descarga.
-import { Download, FolderDown, Printer } from "lucide-react";
+import { ChartColumn, Download, FolderDown, Printer } from "lucide-react";
+import { imagenesDe } from "../ui/imagenes.js";
 import { cifrasDe } from "../dominio/citas.js";
 import { CampoConCifras } from "../ui/campo-cifras.jsx";
 import { memo, useDeferredValue, useMemo, useRef } from "react";
@@ -97,7 +98,7 @@ export function InformesFicha({ calculo, ir }) {
             {puestos && <Boton tipo="enlace" onClick={quitarFiltros}>Quitar filtros</Boton>}
             {faltan.length > 0 && <p className="apagado">{cual === "word" ? `Sin texto de ${enLista(faltan)}. En el archivo queda señalado como pendiente.` : cual === "lectura" ? `Sin texto de ${enLista(faltan)}. La página omite ${faltan.length === 1 ? "esa parte" : "esas partes"}.` : `Sin texto de ${enLista(faltan)}. La presentación omite ${faltan.length === 1 ? "esa lámina" : "esas láminas"}.`}</p>}
             <div className="botones"><Boton tipo="principal" icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.${a.ext}`, a.escribir(m, hoy), a.tipo)}>{a.boton}</Boton>
-              {cual === "word" && <>{!enVisor() && <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html")}>Descargar página para imprimir</Boton></>}
+              {cual === "word" && <>{!enVisor() && <Boton icono={Printer} onClick={() => globalThis.print()}>Imprimir o guardar como PDF</Boton>}<Boton icono={Download} onClick={() => bajar(`${a.archivo}-${hoy}.html`, paginaDe(hoja.current.querySelector(".impreso"), `${m.estudio}. ${m.tipo}`), "text/html")}>Descargar página para imprimir</Boton><Boton icono={ChartColumn} onClick={async () => bajar(`graficos-evaluacion-${hoy}.zip`, comprimir(await imagenesDe(hoja.current.querySelector(".impreso"), m.ejemplo ? "Datos inventados." : "")), "application/zip")}>Descargar gráficos en PNG</Boton></>}
               <Boton icono={FolderDown} onClick={() => bajar(`informes-evaluacion-${hoy}.zip`, comprimir(Object.values(ARCHIVOS).map((x) => [`${x.archivo}-${hoy}.${x.ext}`, x.escribir(m, hoy)])), "application/zip")}>Descargar los {Object.keys(ARCHIVOS).length} en un .zip</Boton></div>
           </section>
           <section className="bloque informes__textos"><div className="bloque__titulo"><h2>Textos del equipo</h2></div>

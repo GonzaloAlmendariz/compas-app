@@ -127,4 +127,4 @@ export function graficoPregunta({ varias, distribucion: d }, t = 9) {
   const ms = d.length > 1 ? [d[0], d.at(-1)] : d, n = d[0].partes.length, dos = ms.length > 1;
   return { g: graficoBarras(d[0].partes.map((x, i) => [x.rotulo, ...ms.map((m) => m.partes[i].pct)]), "Respuesta", ms.map((m) => m.nombre), t), cm: 1.2 + n * (dos ? 1.2 : 0.8), px: 45 + n * (dos ? 45 : 30), lamina: 80 + n * (dos ? 100 : 70) };
 }
-export const notaPregunta = (q, varios) => `Porcentaje de ${varios} con dato.${q.varias ? " Cada registro puede tener varias respuestas." : ""}`;
+export const notaPregunta = (q, varios) => `Porcentaje de ${varios} con dato. Base: ${q.distribucion.map((d) => `${d.nombre.toLowerCase()}, ${d.partes[0]?.base ?? 0}`).join("; ")}.${q.varias ? " Cada registro puede tener varias respuestas." : ""}`;

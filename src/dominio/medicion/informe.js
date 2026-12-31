@@ -52,7 +52,7 @@ const n1 = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 /** Porcentaje que da cada respuesta a una pregunta, entre los registros con dato en ella. Con varias opciones suman más de 100. */
 export function distribucion(e, orden, m, p) {
   const i = e.indicador, filas = deMedicion(orden, m).filter((r) => !r.apartado && aportaRegistro(e, r, i) && entra(e, r, i)).map((r) => valorDe(e, r, p.id)).filter((d) => d.estado === "dato"), cuentan = i.cond.find((c) => c.v === p.id)?.vals ?? [];
-  return p.opciones.map((o) => { const n = filas.filter((d) => (p.clase === "multiple" ? d.x.split(" ").includes(o.valor) : d.x === o.valor)).length; return { valor: o.valor, rotulo: o.rotulo, suma: cuentan.includes(o.valor), n, pct: filas.length ? (n / filas.length) * 100 : null }; });
+  return p.opciones.map((o) => { const n = filas.filter((d) => (p.clase === "multiple" ? d.x.split(" ").includes(o.valor) : d.x === o.valor)).length; return { valor: o.valor, rotulo: o.rotulo, suma: cuentan.includes(o.valor), base: filas.length, n, pct: filas.length ? (n / filas.length) * 100 : null }; });
 }
 
 /** Avance hacia la meta, en porcentaje. null si falta un dato o la meta ya estaba cumplida en la primera medición. baja: la meta es reducir la cifra. */
