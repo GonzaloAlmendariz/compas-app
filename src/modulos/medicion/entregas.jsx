@@ -1,22 +1,18 @@
-import { Download, FilePlus2, FolderOpen } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
-import { revisarEstudio } from "../../datos/almacen.js";
+import { Download } from "lucide-react";
+import { useMemo, useState } from "react";
 import { escribirXlsx } from "../../datos/xlsx.js";
 import { enLista, identificacion, preguntasDe, validarEstandar } from "../../dominio/medicion/estandar.js";
 import { xlsform } from "../../dominio/medicion/xlsform.js";
 import { cambiosDesdeEntrega, claveDeCasos, expediente, registrarEntrega } from "../../dominio/medicion/entregas.js";
 import { CLASES, conservar, hallazgos } from "../../dominio/medicion/personales.js";
 import { idDesde } from "../../dominio/util.js";
-import { ESTUDIO_EJEMPLO, estudioVacio } from "../../ejemplo/estudio.js";
-import { olvidarSesion } from "../../estado/sesion.js";
-import { cambiar, cambiarEstudio } from "../../estado/tienda.js";
+import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
-import { Boton, Dialogo, Encabezado, Resultado } from "../../ui/piezas.jsx";
+import { Boton, Encabezado, Resultado } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
 import { bajar } from "../descargas.jsx";
+import { Estudios } from "./estudios.jsx";
 import { Informes } from "./informes.jsx";
-
-const TIPO = "compas-estudio", semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join("");
 
 const PARTES = [{ id: "archivos", nombre: "Archivos" }, { id: "informes", nombre: "Informes" }];
 
@@ -31,15 +27,10 @@ export function Entregas({ elemento, ...p }) {
 }
 
 function Archivos({ estudio: e, orden, rev, ir }) {
-  const [conCodigos, poner] = useState(false), [confirmar, pedir] = useState(null), [error, ponerError] = useState(""), entrada = useRef(null);
+  const [conCodigos, poner] = useState(false);
   const nombre = idDesde(e.nombre), vacio = orden.registros.length ? "" : "Todavía no hay fuentes cargadas", pendientes = rev.pendientes.length + rev.repetidos.length;
   const cambios = cambiosDesdeEntrega(e), datos = useMemo(() => hallazgos(e, orden, { sinCodigos: !conCodigos }), [e, orden, conCodigos]);
   const claves = () => [{ nombre: "clave", anchos: [16, 24], filas: [["caso", identificacion(e).id], ...[...claveDeCasos(e, orden, e.semilla)].filter(([c]) => !c.startsWith("?")).map(([c, n]) => [n, c]).sort((a, b) => (a[0] < b[0] ? -1 : 1))] }];
-  const abrir = async (f) => {
-    ponerError("");
-    try { const x = JSON.parse(await f.text()); if (x.tipo !== TIPO) throw new Error("El archivo no es un estudio de Compás"); const estudio = revisarEstudio(x.estudio); pedir({ titulo: "Abrir estudio", accion: `Abrir "${estudio.nombre}"`, estudio, texto: "Estudio abierto" }); }
-    catch (x) { ponerError(`${f.name}: ${x instanceof SyntaxError ? "el archivo no es un estudio de Compás" : x.message}.`); }
-  };
   return (
     <>
       <section className="bloque">
@@ -56,19 +47,7 @@ function Archivos({ estudio: e, orden, rev, ir }) {
         <div className="bloque__titulo"><h2>Formulario de Kobo</h2><p>XLSForm con {contar(preguntasDe(e).length, "pregunta", "preguntas")}, listo para importar en Kobo.</p></div>
         <div className="botones"><Boton icono={Download} motivo={validarEstandar(e)[0]?.texto} onClick={() => bajar(`formulario-${nombre}.xlsx`, escribirXlsx(xlsform(e, hoyIso().replaceAll("-", ""))))}>Descargar XLSForm</Boton></div>
       </section>
-      <section className="bloque">
-        <div className="bloque__titulo"><h2>Estudio</h2><p>Un archivo con el estándar, las fuentes y las decisiones, para continuar en otro equipo. El trabajo se guarda solo en este navegador. El archivo incluye los códigos de los casos.</p></div>
-        <div className="botones">
-          <Boton icono={Download} onClick={() => bajar(`estudio-${nombre}-${hoyIso()}.json`, JSON.stringify({ tipo: TIPO, formato: 1, estudio: e }), "application/json")}>Guardar estudio</Boton>
-          <input ref={entrada} type="file" accept=".json" hidden aria-label="Archivo de un estudio" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} />
-          <Boton icono={FolderOpen} onClick={() => entrada.current.click()}>Abrir estudio</Boton>
-          <Boton icono={FilePlus2} onClick={() => pedir({ titulo: "Crear estudio", accion: "Crear estudio", estudio: estudioVacio(semilla()), texto: "Estudio creado", ir: "estandar" })}>Crear estudio</Boton>
-          {!e.ejemplo && <Boton onClick={() => pedir({ titulo: "Volver al ejemplo", accion: "Abrir el ejemplo", estudio: structuredClone(ESTUDIO_EJEMPLO), texto: "Ejemplo abierto" })}>Volver al ejemplo</Boton>}
-        </div>
-        {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
-      </section>
-      {confirmar && <Dialogo titulo={confirmar.titulo} alCerrar={() => pedir(null)} acciones={<><Boton onClick={() => pedir(null)}>Cancelar</Boton><Boton tipo="principal" onClick={() => { olvidarSesion(); cambiar({ estudio: confirmar.estudio }, confirmar.texto); if (confirmar.ir) ir(confirmar.ir); pedir(null); }}>{confirmar.accion}</Boton></>}>
-        <p>Reemplaza a "{e.nombre}", con {contar(e.fuentes.length, "fuente", "fuentes")} y {contar(Object.keys(e.valores).length + Object.keys(e.repetidos).length, "decisión", "decisiones")}.{!e.ejemplo && " Guarda antes el estudio actual si lo necesitas."}</p></Dialogo>}
+      <Estudios e={e} ir={ir} />
     </>
   );
 }

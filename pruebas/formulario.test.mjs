@@ -11,21 +11,9 @@ import { calcular, contraFijada, efectos } from "../src/dominio/medicion/indicad
 import { leer, mostrar, ordenar, revision, valorDecidido } from "../src/dominio/medicion/ordenar.js";
 import { expediente } from "../src/dominio/medicion/entregas.js";
 import { xlsform } from "../src/dominio/medicion/xlsform.js";
+import { FILAS, huertos } from "./huertos.mjs";
 
-const opciones = (...r) => r.map((rotulo) => ({ valor: rotulo.toLowerCase().replace(/ /g, "_"), rotulo })), r1 = (x) => Math.round(x * 10) / 10;
-/** Siete familias con huerto. La sección "Riego" se abre con 2 parcelas o más. */
-const FILAS = [["001", 3, "goteo zanja", 40], ["002", 1, "", ""], ["003", 2, "Zanja; Goteo", 20], ["004", 4, "ninguna", 10], ["005", "", "", ""], ["006", 5, "zanja", 30], ["007", 2, "asprsion", 50]];
-function huertos(indicador = {}) {
-  const variables = [
-    { id: "codigo", uso: "identificacion", clase: "codigo", nombre: "Código", pregunta: "Código", ayuda: "", prefijo: "", cifras: 3 },
-    { id: "parcelas", clase: "entero", nombre: "Parcelas", pregunta: "¿Cuántas parcelas?", ayuda: "", minimo: 1, maximo: 9 },
-    { id: "riego", clase: "multiple", seccion: "s1", nombre: "Riego", pregunta: "¿Cómo riegan?", ayuda: "", opciones: [...opciones("Goteo", "Zanja", "Aspersión"), { valor: "ninguna", rotulo: "Ninguna", sola: true }].map((o) => (o.rotulo === "Aspersión" ? { ...o, valor: "aspersion" } : o)) },
-    { id: "minutos", clase: "entero", seccion: "s1", nombre: "Minutos", pregunta: "¿Cuántos minutos?", ayuda: "", minimo: 1, maximo: 60 },
-  ];
-  const ids = variables.map((v) => v.id), base = { id: "i_1", nombre: "Riegan por goteo", origen: "Equipo técnico", meta: null, tipo: "porcentaje", une: "todas", cond: [{ id: "a", v: "riego", vals: ["goteo"] }], base: [], num: null, den: null };
-  return { nombre: "Huertos", revisor: "", uno: "familia", varios: "familias", secciones: [{ id: "s1", nombre: "Riego", si: { v: "parcelas", op: ">=", n: 2 } }], indicadores: [{ ...base, ...indicador }], variables, fijada: null, padron: [], valores: {}, repetidos: {},
-    fuentes: [{ id: "f", nombre: "Lista", archivo: "l.csv", cargada: "2026-12-31", medicion: "base", preguntas: {}, sinOpciones: {}, columnas: Object.fromEntries(ids.map((x) => [x, x])), filas: FILAS.map((f) => Object.fromEntries(ids.map((x, k) => [x, f[k]]))) }] };
-}
+const r1 = (x) => Math.round(x * 10) / 10;
 const cuentaDe = (e) => { const c = calcular(e, ordenar(e), "base"); return [c.si, c.conDato, c.pendientes, r1(c.cifra)]; };
 
 test("formulario: varias respuestas se leen como las guarda Kobo o como texto, y quedan en el orden de la lista", () => {
