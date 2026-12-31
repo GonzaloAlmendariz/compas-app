@@ -1,6 +1,6 @@
 // Cambios al estándar desde el constructor: unir, retirar y ordenar variables. Funciones puras.
 import { clave, idDesde, limpio } from "../util.js";
-import { bloqueada, conOpciones, conSaltos, esNumero, nombreIndicador, nombreVariable, saltosDe, seccionDe, usos, variableDe } from "./estandar.js";
+import { NOMBRE, RESERVADOS, bloqueada, conOpciones, conSaltos, esNumero, nombreIndicador, nombreVariable, saltosDe, seccionDe, usos, variableDe } from "./estandar.js";
 import { enRegla } from "./reglas.js";
 
 let serie = 0;
@@ -112,6 +112,8 @@ export const seccionNueva = (e) => ({ id: idDesde("seccion 1", (e.secciones ?? [
 export const retirarSeccion = (e, id) => ({ secciones: e.secciones.filter((s) => s.id !== id), variables: e.variables.map((v) => (v.seccion === id ? { ...v, seccion: null } : v)) });
 
 export const indicadorNuevo = (e) => ({ id: idDesde("i 1", [...e.indicadores, ...e.variables].map((x) => x.id)).replace(/^i_1_/, "i_"), nombre: "", origen: "Equipo técnico", meta: null, tipo: "porcentaje", une: "todas", cond: [], base: [], num: null, den: null });
+/** Nombre de columna que sale del nombre de una variable. */
+export const columnaPara = (e, nombre) => { const usados = [...e.variables, ...e.indicadores].map((v) => v.id), id = idDesde(nombre, usados); return NOMBRE.test(id) && !RESERVADOS.test(id) ? id : idDesde(`v ${nombre}`, usados); };
 export function variableNueva(e, clase) {
   const n = e.variables.filter((v) => v.clase === "entero"), base = { id: idDesde("variable", [...e.variables, ...e.indicadores].map((v) => v.id)), nombre: "", clase, pregunta: "", ayuda: "" };
   return clase === "opciones" || clase === "multiple" ? { ...base, opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }] } : clase === "entero" ? { ...base, minimo: 0, maximo: 100, unidad: "", tramos: [0] } : { ...base, a: n[0].id, op: "div", b: (n[1] ?? n[0]).id, unidad: "" };

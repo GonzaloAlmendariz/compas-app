@@ -1,5 +1,6 @@
 // Mapa de relaciones: las variables a la izquierda, los indicadores a la derecha y las líneas que los unen.
 // Se une arrastrando el punto de una variable, o pulsándolo y eligiendo el indicador.
+import { ElegirVariable } from "./elegir.jsx";
 import { Calculator, CircleDot, Hash, KeyRound, Plus, SquareCheck } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { conOpciones, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
@@ -99,12 +100,13 @@ export function Mapa({ e, orden, sel, acciones: a }) {
     </li>;
   };
   const toma = (i, c, en) => <div key={c.id} className="toma"><span className={cx("punta", en === "base" && "punta--base")} data-punto={`c:${c.id}`} /><span>{en === "base" ? "Solo si " : ""}{nombreVariable(variableDe(e, c.v))}</span><RanuraRespuesta e={e} c={c} abierta={a.abrir === `mapa:${c.id}`} alCerrar={a.yaAbierta} alCambiar={(x) => a.condicion(i.id, en, x)} alQuitar={() => a.quitar(i.id, en, c.id)} /></div>;
-  const numerica = (i, en, t) => <div className="toma"><span className="punta" data-punto={`c:${i.id}:${en}`} /><span>{t}</span>{i[en] ? <b>{nombreVariable(variableDe(e, i[en]))}</b> : <span className="falta">una variable numérica</span>}</div>;
+  const numerica = (i, en, t) => <div className="toma"><span className="punta" data-punto={`c:${i.id}:${en}`} /><span>{t}</span>{i[en] ? <b>{nombreVariable(variableDe(e, i[en]))}</b> : <ElegirVariable e={e} i={i} lugar={en} rotulo="Variable numérica" vacio="elegir variable" donde="mapa" acciones={a} />}</div>;
   const tarjeta = (i) => {
     const este = elegido === i, texto = conectando && nombreVariable(variableDe(e, conectando));
     return <li key={i.id} className={cx("nodo nodo--indicador", sel && !(elegido ? este : usa(i)) && !activo && "nodo--tenue", este && "nodo--elegido", activo && "nodo--espera", arrastre?.sobre?.startsWith(`i:${i.id}`) && "nodo--destino")} data-soltar={`i:${i.id}`}>
       {conectando && <button type="button" className="nodo__recibir" aria-label={`Unir ${texto} a ${nombreIndicador(i)}`} onClick={() => soltar(conectando, `i:${i.id}`)} />}
       <button type="button" className="nodo__titulo" aria-pressed={este} onClick={() => a.elegir(este ? null : { tipo: "i", id: i.id })}>{nombreIndicador(i)}</button>
+      {i.tipo === "porcentaje" && !i.cond.length && <div className="toma"><span>{e.varios.charAt(0).toUpperCase() + e.varios.slice(1)} donde</span><ElegirVariable e={e} i={i} lugar="cond" rotulo="Primera condición" vacio="elegir variable" donde="mapa" acciones={a} /></div>}
       {i.tipo === "porcentaje" ? i.cond.map((c, k) => <div key={c.id}>{k > 0 && <span className="union">{i.une === "todas" ? "y" : "o"}</span>}{toma(i, c, "cond")}</div>) : <>{numerica(i, "num", i.tipo === "promedio" ? "Promedio de" : "Total de")}{i.tipo === "razon" && numerica(i, "den", "entre el total de")}</>}
       {i.base.map((c) => toma(i, c, "base"))}
       {activo && <span className="nodo__base" data-soltar={`i:${i.id}:base`}>{conectando ? <button type="button" onClick={() => soltar(conectando, `i:${i.id}:base`)}>Usar como límite de la base</button> : "Soltar aquí como límite de la base"}</span>}

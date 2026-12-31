@@ -5,7 +5,7 @@ import { conservarEstudio, listarEstudios, quitarEstudio, traerEstudio } from ".
 import { enLista } from "../../dominio/medicion/estandar.js";
 import { cambiosDesdeCopia, registrarCopia } from "../../dominio/medicion/entregas.js";
 import { idDesde } from "../../dominio/util.js";
-import { ESTUDIO_EJEMPLO, estudioVacio } from "../../ejemplo/estudio.js";
+import { ESTUDIO_EJEMPLO, estudioInicial, estudioVacio } from "../../ejemplo/estudio.js";
 import { olvidarSesion } from "../../estado/sesion.js";
 import { avisar, cambiar, cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
@@ -38,7 +38,7 @@ export function Estudios({ e: vista, ir }) {
         <Boton icono={Download} onClick={guardar}>Guardar en un archivo</Boton>
         <input ref={entrada} type="file" accept=".json" hidden aria-label="Archivo de un estudio" onChange={(x) => { if (x.target.files[0]) abrir(x.target.files[0]); x.target.value = ""; }} />
         <Boton icono={FolderOpen} onClick={() => entrada.current.click()}>Abrir un archivo</Boton>
-        <Boton icono={FilePlus2} onClick={() => pasarA({ estudio: estudioVacio(semilla()), texto: "Estudio creado", ir: "estandar" })}>Crear estudio</Boton>
+        <Boton icono={FilePlus2} onClick={() => pasarA({ estudio: estudioInicial(semilla()), texto: "Estudio creado", ir: "estandar" })}>Crear estudio</Boton>
         <Boton icono={FileUp} onClick={() => pasarA({ estudio: estudioVacio(semilla()), texto: "Estudio creado", ir: "fuentes" })}>Crear desde una hoja</Boton>
         {!e.ejemplo && <Boton onClick={() => pasarA({ estudio: structuredClone(ESTUDIO_EJEMPLO), texto: "Ejemplo abierto" })}>Abrir el ejemplo</Boton>}
       </div>

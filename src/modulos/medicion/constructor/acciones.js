@@ -1,6 +1,6 @@
 // Lo que se puede hacer con el estándar desde el mapa, la frase y el formulario. Todo cambio se puede deshacer.
 import { useCallback, useState } from "react";
-import { conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
+import { columnaPara, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, seccionNueva, variableNueva } from "../../../dominio/medicion/editar.js";
 import { bloqueada, cambiarOpcion, conSaltos, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { idDesde } from "../../../dominio/util.js";
@@ -28,6 +28,14 @@ export function useAcciones(e, elegir) {
       if (donde === "mapa") elegir(null);
       if (r.condicion) ponerAbrir(`${donde}:${r.condicion}`);
     },
+    /** Crea una variable con su nombre y la une al indicador, sin salir de la frase. */
+    crearYUnir: (clase, nombre, id, lugar, donde) => {
+      const v = { ...variableNueva(e, clase), nombre, id: columnaPara(e, nombre) }, y = { ...e, variables: [...e.variables, v] }, r = conectar(y, e.indicadores.find((x) => x.id === id), v.id, lugar);
+      cambiarEstudio((x) => ({ variables: [...x.variables, v], indicadores: x.indicadores.map((i) => (i.id === id ? r.indicador : i)) }), `"${nombre}" añadida. Falta su pregunta`);
+      if (r.condicion) ponerAbrir(`${donde}:${r.condicion}`);
+    },
+    /** La columna toma el nombre de la variable la primera vez que se escribe. */
+    nombrarColumna: (v) => { if (!v.nombre.trim() || !/^variable(_\d+)?$/.test(v.id) || bloqueada(e, v.id)) return; const id = columnaPara(e, v.nombre); cambiarEstudio((x) => renombrar(x, v.id, id), "", `nombre:${v.id}`); elegir({ tipo: "v", id }); },
     /** Soltar una variable sobre otra: la segunda se pregunta según la primera. */
     saltar: (destino, origen) => {
       const o = variableDe(e, origen), d = variableDe(e, destino);

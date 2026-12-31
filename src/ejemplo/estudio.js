@@ -50,6 +50,8 @@ export const ESTUDIO_EJEMPLO = {
   ],
 };
 
+/** Como empieza un estudio nuevo: con su código y un indicador por definir. */
+export const estudioInicial = (semilla) => { const e = estudioVacio(semilla); return { ...e, variables: e.variables.slice(0, 1), indicadores: [{ ...e.indicadores[0], cond: [] }] }; };
 export const estudioVacio = (semilla) => ({
   nombre: "Estudio nuevo", revisor: "", semilla, ejemplo: false,
   uno: "hogar", varios: "hogares",

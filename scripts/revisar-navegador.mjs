@@ -48,6 +48,7 @@ const TODAS = [
   "#archivo",
   "#entregas >> text=Crear desde una hoja",
   "#entregas >> text=Crear estudio",
+  "#entregas >> text=Crear estudio >> .nodo .ranura",
   "#entregas",
 ];
 const servidor = createServer((_, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(readFileSync(new URL("../publicado/app.html", import.meta.url))); }).listen(0, "127.0.0.1");
