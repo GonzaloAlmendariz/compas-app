@@ -16499,7 +16499,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   };
   var NOMBRE = /^[a-z_][a-z0-9_]*$/;
   var errorDeNombre = (e2, v, id) => !NOMBRE.test(id) ? "Usa minúsculas, números y guion bajo, sin empezar en número" : RESERVADOS.test(id) ? "Ese nombre lo usa una columna de la base que se entrega" : [...e2.variables, ...e2.indicadores].some((x2) => x2 !== v && x2.id === id) ? "Ya hay una variable con ese nombre" : "";
-  var RESERVADOS = /^(caso|medicion|grupo|fuente|estado|original_.*)$/;
+  var RESERVADOS = /^(start|end|caso|medicion|grupo|fuente|estado|original_.*)$/;
   var entero = (n) => Number.isInteger(n) && n >= 0;
   var admite = (v, n) => Number.isFinite(n) && (v.decimales || Number.isInteger(n)) && n >= v.minimo && n <= v.maximo;
   var reglaNumero = (v) => `${v.decimales ? "un número" : "un número entero"} de ${v.minimo} a ${v.maximo}`;
@@ -16739,7 +16739,7 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       indicadores: [nuevo(i2.cuentan)],
       variables,
       fijada: f ? { fecha: f.fecha, autor: f.autor, conDatos: f.conDatos, indicadores: [nuevo(f.cuentan)], variables: variables.map((v) => v.id === i2.variable ? { ...v, pregunta: f.pregunta, opciones: f.opciones } : v) } : null,
-      fuentes: (e2.fuentes ?? []).map(({ pregunta, ...x2 }) => ({ ...x2, preguntas: porVariable(pregunta, {}), sinOpciones: porVariable(x2.sinOpciones, {}) }))
+      fuentes: (e2.fuentes ?? []).map(({ pregunta: pregunta2, ...x2 }) => ({ ...x2, preguntas: porVariable(pregunta2, {}), sinOpciones: porVariable(x2.sinOpciones, {}) }))
     };
   }
   function revisarEstudio(x2) {
@@ -19262,14 +19262,14 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
     const de = (m) => new Map(deMedicion(orden, m).filter((r2) => !r2.apartado && r2.codigo && aporta(e2, r2.fuente, i2)).map((r2) => [r2.codigo, r2]));
     const x2 = de(a), y = de(b), casos = [...x2.keys()].filter((c) => y.has(c)).sort();
     if (!casos.length) return null;
-    const casillas = CASILLAS[i2.tipo] ?? [], cada = casillas.length ? casos.map((c) => ({ codigo: c, grupo: y.get(c).grupo, paso: paso(e2, x2.get(c), y.get(c), i2) })) : [];
-    const fila = (nombre, l) => ({ nombre, total: l.length, casos: Object.fromEntries(casillas.map((k) => [k, l.filter((z) => z.paso === k).map((z) => z.codigo)])) });
+    const casillas2 = CASILLAS[i2.tipo] ?? [], cada = casillas2.length ? casos.map((c) => ({ codigo: c, grupo: y.get(c).grupo, paso: paso(e2, x2.get(c), y.get(c), i2) })) : [];
+    const fila = (nombre, l) => ({ nombre, total: l.length, casos: Object.fromEntries(casillas2.map((k) => [k, l.filter((z) => z.paso === k).map((z) => z.codigo)])) });
     const grupos = gruposDe(e2), solo = (p2, q) => {
       const l = [...p2].filter(([c]) => !q.has(c)).map(([, r2]) => r2);
       return { codigos: l.map((r2) => r2.codigo).sort(), ...contar2(e2, l) };
     };
     return {
-      casillas: casillas.filter((k) => cada.some((z) => z.paso === k) || !["falta", "fuera"].includes(k)),
+      casillas: casillas2.filter((k) => cada.some((z) => z.paso === k) || !["falta", "fuera"].includes(k)),
       total: fila("Total", cada),
       grupos: grupos.length > 1 ? grupos.map((g) => fila(g, cada.filter((z) => z.grupo === g))).filter((f) => f.total) : [],
       mismos: { antes: contar2(e2, casos.map((c) => x2.get(c))), despues: contar2(e2, casos.map((c) => y.get(c))), n: casos.length },
@@ -20012,11 +20012,11 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   function piezas(M) {
     const { graficos, grafico } = lienzo();
     const texto4 = (t, nombre) => t ? t.split(/\n+/).map((x2) => p(r(x2))).join("") : pendiente(nombre), equipo = (id) => texto4(M.textos[id], TEXTOS.find((x2) => x2.id === id).nombre.toLowerCase());
-    const muestra = (c) => r("● ", { c, s: 9 }), chico = (t) => p(r(t, { c: COLOR.tinta3, s: 8.5 }));
+    const muestra = (c) => r("● ", { c, s: 9 }), chico2 = (t) => p(r(t, { c: COLOR.tinta3, s: 8.5 }));
     const de = (m) => {
       const nombres = m.dos ? [m.primera.nombre, m.ultima.nombre] : [m.primera.nombre], { cifras, pie } = resumenDe(m), meta = `Meta ${m.metaTexto}`, pieDatos = pie.map((x2) => bloque(...x2));
       const leyenda = p([...m.dos ? [muestra(COLOR.base), r(`${nombres[0]}    `, { c: COLOR.tinta2, s: 9 })] : [], muestra(COLOR.marca), r(nombres.at(-1), { c: COLOR.tinta2, s: 9 }), ...m.meta === null ? [] : [r(`    - - -  ${meta}`, { c: COLOR.tinta2, s: 9 })]].join(""), { antes: 240, despues: 0, junto: 1 });
-      const cruce = (c, ancho) => h2(c.nombre) + grafico(graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), 4, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + chico(porBase(m, c));
+      const cruce = (c, ancho) => h2(c.nombre) + grafico(graficoPuntos(c, nombres, m.meta, m.cambio !== null, 9, m.escala), 4, `${c.nombre}. ${c.filas.map((f) => `${f.nombre}: ${f.valores.map((v) => m.pc(v.cifra)).join(" y ")}`).join("; ")}`, ancho) + chico2(porBase(m, c));
       return {
         nombres,
         leyenda,
@@ -20024,13 +20024,13 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
         cruce,
         cabecera: () => bloqueDeCifras(cifras),
         comentario: () => texto4(m.comentario, "comentario del resultado"),
-        evolucion: () => m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala), 4, m.mediciones.map((x2) => `${x2.nombre}: ${m.pc(x2.cifra)}`).join("; ")) + chico(`Base: ${m.mediciones.map((x2) => `${x2.nombre.toLowerCase()}, ${x2.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`),
-        respuestas: () => m.preguntas.map((q) => h2(q.pregunta) + grafico(graficoPregunta(q).g, graficoPregunta(q).cm, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x2) => `${x2.rotulo}, ${pc(x2.pct)}`).join("; ")}`).join(". ")) + chico(notaPregunta(q, m.varios))).join(""),
+        evolucion: () => m.mediciones.length < 3 ? "" : h2("Evolución") + grafico(graficoEvolucion(m.mediciones, m.meta, m.cambio !== null, 9, m.escala), 4, m.mediciones.map((x2) => `${x2.nombre}: ${m.pc(x2.cifra)}`).join("; ")) + chico2(`Base: ${m.mediciones.map((x2) => `${x2.nombre.toLowerCase()}, ${x2.conDato}`).join("; ")}.${m.meta === null ? "" : ` Línea discontinua: meta de ${m.metaTexto}.`}`),
+        respuestas: () => m.preguntas.map((q) => h2(q.pregunta) + grafico(graficoPregunta(q).g, graficoPregunta(q).cm, q.distribucion.map((d) => `${d.nombre}: ${d.partes.map((x2) => `${x2.rotulo}, ${pc(x2.pct)}`).join("; ")}`).join(". ")) + chico2(notaPregunta(q, m.varios))).join(""),
         pasos: () => m.pasos ? h2("Registros en cada paso de la cuenta") + tabla([ANCHO - 1500 * m.pasos.mediciones.length, ...m.pasos.mediciones.map(() => 1500)], [["Paso", ...m.pasos.mediciones], ...m.pasos.filas], { cabeza: 1 }) : "",
         pie: () => tabla(Array(pieDatos.length).fill(Math.floor(ANCHO / pieDatos.length)), [pieDatos], { lineas: 0, fondo: COLOR.suave, margen: 160, alto: 140 })
       };
     };
-    return { graficos, grafico, equipo, chico, de };
+    return { graficos, grafico, equipo, chico: chico2, de };
   }
   function filasDeSeguimiento(M) {
     const ids2 = MEDICIONES.filter((x2) => M.indicadores.some((m) => m.mediciones.some((y) => y.id === x2.id))), dos = ids2.length > 1;
@@ -21456,7 +21456,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     const t = limpio(a.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
     return t.charAt(0).toUpperCase() + t.slice(1);
   };
-  function armarFuente(e2, { hoja, columnas, nombre, archivo, medicion, pregunta, sinOpciones = {}, cargada, corte }) {
+  function armarFuente(e2, { hoja, columnas, nombre, archivo, medicion, pregunta: pregunta2, sinOpciones = {}, cargada, corte }) {
     const pares = Object.entries(columnas).filter(([, c]) => c !== null && c !== void 0 && c !== "");
     return {
       id: idDesde(nombre, e2.fuentes.map((f) => f.id)),
@@ -21465,7 +21465,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       cargada,
       medicion,
       ...corte && { corte },
-      preguntas: Object.fromEntries(pares.map(([v]) => [v, pregunta])),
+      preguntas: Object.fromEntries(pares.map(([v]) => [v, pregunta2])),
       sinOpciones,
       columnas: Object.fromEntries(pares.map(([v, c]) => [v, limpio(hoja.filas[0][c])])),
       filas: hoja.filas.slice(1).map((f) => Object.fromEntries(pares.map(([v, c]) => [v, typeof f[c] === "number" ? f[c] : limpio(f[c])]))).filter((f) => Object.values(f).some((x2) => x2 !== ""))
@@ -22128,7 +22128,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
     return out;
   }
   function xlsform(e2, version) {
-    const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"]], choices = [["list_name", "name", "label"]];
+    const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], ...["start", "end"].map((x2) => [x2, x2, "", "", "", "", "", "", ""])], choices = [["list_name", "name", "label"]];
     const abre = (x2) => {
       const c = condicionesDe({}, { si: x2.si, ademas: x2.ademas }).map((y) => cumpleX(e2, y));
       return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1");
@@ -22137,7 +22137,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
       const r2 = reglas.get(v.id) ?? [];
       return [[propia, ...r2.map((x2) => x2.expresion)].filter(Boolean).join(" and "), [mensaje, ...r2.map((x2) => x2.mensaje)].filter(Boolean).join(" ")];
     };
-    const pregunta = (v) => {
+    const pregunta2 = (v) => {
       const rel = abre(v), comun = [v.id, limpio(v.pregunta), limpio(v.ayuda)];
       if (conOpciones(v)) {
         const solas = v.clase === "multiple" ? v.opciones.filter((x2) => x2.sola) : [];
@@ -22153,7 +22153,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         usados.push(n);
         survey.push(["begin_group", n, limpio(s.nombre), "", "", abre(s), "", "", ""]);
       }
-      variables.forEach(pregunta);
+      variables.forEach(pregunta2);
       if (s) survey.push(["end_group", "", "", "", "", "", "", "", ""]);
     }
     for (const i2 of e2.indicadores) for (const c of calculosDe(e2, i2)) survey.push(["calculate", c.nombre, limpio(c.rotulo), "", "", "", "", "", c.expresion]);
@@ -23968,6 +23968,52 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
   // src/modulos/medicion/constructor/formulario.jsx
   var import_react24 = __toESM(require_react(), 1);
 
+  // src/datos/cuestionario-docx.js
+  var CAJA = "☐";
+  var REDONDA = "○";
+  var casillas = (n) => `|${"__|".repeat(Math.min(n, 12))}`;
+  var chico = (t, x2) => p(r(t, { c: COLOR.tinta2, s: 9, ...x2 }), { despues: 0 });
+  function respuestaDe(q) {
+    if (q.opciones) return q.opciones.map((o2) => p(r(`${q.clase === "multiple" ? CAJA : REDONDA}  `, { s: 12 }) + r(o2.rotulo, { s: 10 }) + (o2.sola ? r("  (no se combina)", { c: COLOR.tinta2, s: 9 }) : ""), { despues: 20 })).join("");
+    if (q.clase === "codigo") return p(r(q.cifras ? `${q.prefijo ? `${q.prefijo} - ` : ""}${casillas(q.cifras)}` : "______________________", { s: 12 }), { despues: 0 });
+    return p(r(`${casillas(q.cifras)}${q.decimales ? " , |__|" : ""}`, { s: 12 }) + r(q.unidad ? `  ${q.unidad}` : "", { s: 10 }), { despues: 20 }) + chico(q.regla);
+  }
+  var pregunta = (q) => [p(r(`${q.n}`, { b: 1, c: COLOR.marca, s: 11 }), { despues: 0 }), (q.cuando ? chico(`${q.cuando}.`, { i: 1 }) : "") + p(r(q.texto, { b: 1, s: 10.5 }), { despues: q.ayuda || q.clase === "multiple" ? 20 : 0 }) + (q.clase === "multiple" ? chico("Marca todas las que correspondan.") : "") + (q.ayuda ? chico(q.ayuda) : ""), respuestaDe(q)];
+  function escribirCuestionario(c, { hoy, aspecto = {}, ejemplo = false }) {
+    const cuerpo2 = [
+      p(r("Cuestionario", { c: COLOR.marca, b: 1, s: 11 }), { despues: 40 }),
+      p(r(c.titulo, { b: 1, s: 20 }), { despues: 60 }),
+      p(r(`Versión del ${fecha(hoy)}`, { c: COLOR.tinta2, s: 9.5 }), { despues: 160 }),
+      tabla([5638, 4e3], [[p(r("Persona que registra: ______________________", { s: 10 }), { despues: 0 }), p(r("Fecha: |__|__| / |__|__| / |__|__|", { s: 10 }), { despues: 0 })]], { lineas: 0 }),
+      ...c.bloques.flatMap((b) => [b.seccion ? p(r(b.seccion, { s: 13 }), { estilo: "Ttulo1" }) : p("", { despues: 60 }), b.cuando ? p(r(`${b.cuando}.`, { i: 1, c: COLOR.tinta2, s: 10 }), { junto: 1 }) : "", tabla([560, 5278, 3800], b.preguntas.map(pregunta), { alto: 110 })]),
+      ...c.comprobaciones.length ? [h2("Comprobaciones antes de terminar"), ...c.comprobaciones.map((t) => p(r(t, { s: 10 }), { lista: 1, despues: 60 }))] : []
+    ].join("");
+    return documento({ estudio: c.titulo, tipo: "Cuestionario", ejemplo, aspecto }, cuerpo2, []);
+  }
+
+  // src/dominio/medicion/cuestionario.js
+  function cuestionario(e2) {
+    const preguntas = enFormulario(e2).filter((v) => v.clase !== "calculada"), partes3 = bloques(e2, preguntas), numero2 = new Map(partes3.flatMap((b) => b.variables).map((v, k) => [v.id, k + 1]));
+    const cuando = (x2) => {
+      const c = saltosDe(x2).filter((y) => respuesta(e2, y)).map((y) => `${numero2.has(y.v) ? `la respuesta ${numero2.get(y.v)}` : `"${limpio(variableDe(e2, y.v).nombre)}"`} es ${respuesta(e2, y, conOpciones(variableDe(e2, y.v)))}`);
+      return c.length ? `Solo si ${enLista(c)}` : "";
+    };
+    return {
+      titulo: limpio(e2.nombre),
+      bloques: partes3.map((b) => ({ seccion: b.seccion ? nombreSeccion(b.seccion) : "", cuando: b.seccion ? cuando(b.seccion) : "", preguntas: b.variables.map((v) => ({
+        n: numero2.get(v.id),
+        texto: limpio(v.pregunta),
+        ayuda: limpio(v.ayuda),
+        cuando: cuando(v),
+        clase: v.clase,
+        ...conOpciones(v) && { opciones: v.opciones.map((o2) => ({ rotulo: limpio(o2.rotulo), sola: Boolean(o2.sola) })) },
+        ...v.clase === "entero" && { cifras: String(Math.trunc(v.maximo)).length, decimales: Boolean(v.decimales), unidad: limpio(v.unidad), regla: `De ${v.minimo} a ${v.maximo}` },
+        ...v.clase === "codigo" && { cifras: v.cifras, prefijo: limpio(v.prefijo) }
+      })) })),
+      comprobaciones: vigentes(e2).map((r2) => `${reglaEnTexto(e2, r2)} (preguntas ${enRegla(r2).map((id) => numero2.get(id)).join(" y ")}).`)
+    };
+  }
+
   // src/modulos/medicion/constructor/importar.jsx
   var import_react22 = __toESM(require_react(), 1);
 
@@ -24143,7 +24189,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
         omitir(f, `Está en un grupo que se repite, "${grupo.nombre}"`);
         continue;
       }
-      const id = nombrar(f.name, usados), pregunta = enIdioma(f, "label", idioma), ayuda = enIdioma(f, "hint", idioma), avisos = [...grupo?.avisos ?? []], comun = { id, nombre: "", pregunta, ayuda, ...grupo?.seccion && { seccion: grupo.seccion.id } };
+      const id = nombrar(f.name, usados), pregunta2 = enIdioma(f, "label", idioma), ayuda = enIdioma(f, "hint", idioma), avisos = [...grupo?.avisos ?? []], comun = { id, nombre: "", pregunta: pregunta2, ayuda, ...grupo?.seccion && { seccion: grupo.seccion.id } };
       let v = null;
       if (clase === "select_one" || clase === "select_multiple") {
         const l = listas[lista];
@@ -24174,10 +24220,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
           omitir(f, "Cálculo que no es una operación entre dos preguntas numéricas");
           continue;
         }
-        v = { ...comun, nombre: pregunta || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: b.id, unidad: "" };
+        v = { ...comun, nombre: pregunta2 || f.name, pregunta: "", clase: "calculada", a: a.id, op: c.op, b: b.id, unidad: "" };
       } else {
         if (!codigo2 && !grupo?.repite && (clase === "text" || clase === "barcode") && DE_CODIGO.test(clave(f.name))) {
-          codigo2 = { id, pregunta, ayuda, original: f.name };
+          codigo2 = { id, pregunta: pregunta2, ayuda, original: f.name };
           usados.push(id);
           continue;
         }
@@ -24613,7 +24659,10 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
       /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("section", { "aria-label": "Formulario de Kobo", children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("header", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Segmentado, { rotulo: "Vista del formulario", opciones: CARAS, valor: cara, alElegir: ver2 }),
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Boton, { tipo: "principal", icono: Download, motivo: errores[0] && `${errores[0].texto}.`, onClick: () => bajar(`formulario-${idDesde(e2.nombre)}.xlsx`, escribirXlsx(hojas)), children: "Descargar XLSForm" })
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "botones", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Boton, { icono: FileText, disabled: !hojas, title: hojas ? void 0 : `${errores[0].texto}.`, onClick: () => bajar(`cuestionario-${idDesde(e2.nombre)}.docx`, escribirCuestionario(cuestionario(e2), { hoy: hoyIso(), aspecto: e2.informe?.aspecto, ejemplo: e2.ejemplo }), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), children: "Cuestionario en Word" }),
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Boton, { tipo: "principal", icono: Download, motivo: errores[0] && `${errores[0].texto}.`, onClick: () => bajar(`formulario-${idDesde(e2.nombre)}.xlsx`, escribirXlsx(hojas)), children: "Descargar XLSForm" })
+          ] })
         ] }),
         cara === "llenado" ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "llenado", children: [
           /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Telefono, { e: e2, preguntas: dentro, r: r2, poner: poner3 }),

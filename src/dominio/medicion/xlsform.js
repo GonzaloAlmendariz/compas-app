@@ -52,9 +52,9 @@ function restricciones(e) {
   return out;
 }
 
-/** Hojas survey, choices y settings. */
+/** Hojas survey, choices y settings. start y end guardan la hora en que empieza y termina cada registro. */
 export function xlsform(e, version) {
-  const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"]], choices = [["list_name", "name", "label"]];
+  const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], ...["start", "end"].map((x) => [x, x, "", "", "", "", "", "", ""])], choices = [["list_name", "name", "label"]];
   const abre = (x) => { const c = condicionesDe({}, { si: x.si, ademas: x.ademas }).map((y) => cumpleX(e, y)); return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1"); }, usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);
   const reglas = restricciones(e), limite = (v, propia, mensaje) => { const r = reglas.get(v.id) ?? []; return [[propia, ...r.map((x) => x.expresion)].filter(Boolean).join(" and "), [mensaje, ...r.map((x) => x.mensaje)].filter(Boolean).join(" ")]; };
   const pregunta = (v) => {

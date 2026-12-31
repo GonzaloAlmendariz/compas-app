@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { strFromU8, unzipSync } from "fflate";
+import { escribirCuestionario } from "../src/datos/cuestionario-docx.js";
+import { cuestionario } from "../src/dominio/medicion/cuestionario.js";
+import { huertos } from "./huertos.mjs";
 import { fichaDesdeHojas, hojasDeFicha } from "../src/datos/ficha-xlsx.js";
 import { leerXlsform, traerPreguntas } from "../src/datos/leer-xlsform.js";
 import { duplicarIndicador, duplicarVariable, opcionesDesdeLista, renombrar, renombrarOpcion, retirarVariable } from "../src/dominio/medicion/editar.js";
@@ -83,4 +87,12 @@ test("duplicar no comparte nada con la original", () => {
   const e = hogares(), v = duplicarVariable(e, "leche"); assert.deepEqual([v.copia.id, v.copia.nombre, v.copia.cruce, v.variables.length], ["leche_2", "Leche (copia)", undefined, 5]);
   assert.equal(duplicarVariable({ ...e, variables: v.variables }, "leche_2").copia.nombre, "Leche (copia 2)");
   const i = duplicarIndicador(e, "i_1"); assert.deepEqual([i.copia.nombre, i.indicadores[1] === i.copia, i.copia.id !== "i_1"], ["Adultos por hogar (copia)", true, true]);
+});
+
+test("el cuestionario impreso numera las preguntas y remite a ese número", () => {
+  const h = huertos(); h.indicadores.push({ ...h.indicadores[0], id: "i_2", cond: [{ id: "y", v: "minutos", op: ">=", n: 20 }] }); h.variables[3].si = { v: "riego", vals: ["goteo"] };
+  h.reglas = [{ id: "r", tipo: "comparar", a: "minutos", op: ">=", b: "parcelas", mensaje: "Revisa" }];
+  const c = cuestionario(h); assert.deepEqual(c.bloques.map((b) => [b.seccion, b.cuando, b.preguntas.map((q) => `${q.n} ${q.cuando}`)]), [["", "", ["1 ", "2 "]], ["Riego", "Solo si la respuesta 2 es 2 o más", ["3 ", '4 Solo si la respuesta 3 es "Goteo"']]]);
+  assert.deepEqual(c.comprobaciones, ['"Minutos" debe ser mayor o igual que "Parcelas" (preguntas 4 y 2).']);
+  const x = strFromU8(unzipSync(escribirCuestionario(c, { hoy: "2026-12-31" }))["word/document.xml"]); for (const t of ["¿Cómo riegan?", "Marca todas las que correspondan.", "|__|__|", "De 1 a 60"]) assert.ok(x.includes(t), t);
 });

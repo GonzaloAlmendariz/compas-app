@@ -58,7 +58,7 @@ test("formulario: el efecto de una decisión sobre varias opciones prueba cada u
 });
 test("formulario: XLSForm con grupo, selección múltiple y opción que no se combina", () => {
   const [s, c] = xlsform(huertos(), "1"), fila = (n) => s.filas.find((f) => f[1] === n);
-  assert.deepEqual(s.filas.map((f) => f[0]), ["type", "text", "integer", "begin_group", "select_multiple riego_op", "end_group", "calculate"]); // los minutos no se usan
+  assert.deepEqual(s.filas.map((f) => f[0]), ["type", "start", "end", "text", "integer", "begin_group", "select_multiple riego_op", "end_group", "calculate"]); // los minutos no se usan
   assert.deepEqual([fila("s_riego")[2], fila("s_riego")[5]], ["Riego", "${parcelas} != '' and ${parcelas} >= 2"]);
   assert.equal(fila("riego")[6], "not(selected(., 'ninguna') and count-selected(.) > 1)"); assert.equal(fila("riego")[7], '"Ninguna" no se combina con otras respuestas.');
   assert.match(fila("i_1")[8], /selected\(\$\{riego\}, 'goteo'\)/); assert.match(fila("i_1")[8], /not\(\(\$\{parcelas\} != '' and \$\{parcelas\} >= 2\)\)/); assert.equal(c.filas.length, 5);
@@ -109,5 +109,5 @@ test("formulario: una pregunta numérica admite decimales si se dice", () => {
   assert.deepEqual(tramosDe(v).map((t) => t.rotulo), ["De 0 a menos de 0.5", "De 0.5 a menos de 2", "De 2 a 2000"]);
   const e = huertos(); e.variables[1] = { ...e.variables[1], decimales: true, tramos: [1, 2.5], cruce: true }; e.fuentes[0].filas[0].parcelas = 2.4; e.fuentes[0].filas[2].parcelas = 2.5;
   assert.deepEqual(validarEstandar(e), []); assert.deepEqual(ordenar(e).registros.slice(0, 3).map((r) => categoria(e, r, "parcelas")), ["De 1 a menos de 2.5", "De 1 a menos de 2.5", "De 2.5 a 9"]);
-  assert.equal(xlsform(e, "1")[0].filas[2][0], "decimal");
+  assert.equal(xlsform(e, "1")[0].filas[4][0], "decimal");
 });
