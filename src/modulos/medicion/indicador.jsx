@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSesion } from "../../estado/sesion.js";
-import { cifraEnTexto, conIndicador, cuenta, enLista, escalaDe, faltaEn, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
+import { cifraEnTexto, conIndicador, cuenta, enLista, escalaDe, faltaEn, hayMeta, llega, metaEnTexto, nombreIndicador, nombreMedicion, nombreVariable } from "../../dominio/medicion/estandar.js";
 import { avance, calcular, comparar, contraFijada, crucesDe, cruzar, efectos, equivalencia, loQueFalta, medicionesConDatos, noAportan } from "../../dominio/medicion/indicador.js";
 import { PASOS, seguidos } from "../../dominio/medicion/seguidos.js";
 import { Rango, conUnidad } from "../../ui/rango.jsx";
@@ -10,6 +10,9 @@ import { Segmentado } from "../../ui/segmentado.jsx";
 
 const signo = (x) => `${x > 0.049 ? "+" : x < -0.049 ? "\u2212" : ""}${decimal(Math.abs(x))}`;
 
+/** Si la cifra llega a la meta, y si eso puede cambiar con lo que falta revisar. */
+const fraseMeta = (i, c) => { const si = llega(i, c.cifra), firme = !c.pendientes || (llega(i, c.minimo) === si && llega(i, c.maximo) === si); return `La cifra ${si ? "la alcanza" : "no la alcanza"}${firme ? "" : ", y los datos por revisar pueden cambiarlo"}.`; };
+
 /** Todos los indicadores de una medición. Al pulsar uno se abre su detalle debajo. */
 function Resumen({ e, orden, m, elegir }) {
   return (
@@ -18,7 +21,7 @@ function Resumen({ e, orden, m, elegir }) {
       <ul className="indicadores">{e.indicadores.map((x) => {
         const w = conIndicador(e, x.id), i = w.indicador, c = calcular(w, orden, m), falta = faltaEn(e, x), base = i.tipo === "porcentaje" ? `${c.si} de ${c.conDato}` : contar(c.conDato, e.uno, e.varios);
         return <li key={x.id}><button type="button" aria-pressed={x.id === e.indicador.id} disabled={Boolean(falta)} title={falta || undefined} onClick={() => elegir(x.id)}>
-          <b>{nombreIndicador(x)}</b><span className="indicadores__barra"><Rango c={c} i={i} escala={escalaDe(e, i, [c.maximo, c.cifra, i.meta])} /></span>
+          <b>{nombreIndicador(x)}</b><span className="indicadores__barra"><Rango e={e} c={c} i={i} escala={escalaDe(e, i, [c.maximo, c.cifra, i.meta])} /></span>
           <strong>{falta ? "" : conUnidad(e, i, c.cifra)}</strong><small>{falta || (c.total ? `${base}${c.pendientes ? `, ${loQueFalta(c)}` : ""}` : "Ninguna fuente lo trae")}</small></button></li>; })}</ul>
     </section>
   );
@@ -40,8 +43,9 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
         <div className="bloque__titulo"><h2>{nombreIndicador(i)}</h2></div>
         <div className="cifra"><b>{conUnidad(e, i, c.cifra)}</b><div><p><strong>{es ? `${c.si} de ` : ""}{contar(c.conDato, uno, varios)}</strong> con dato, {nombreMedicion(m).toLowerCase()}</p>
           {!c.total ? <p>Ninguna fuente de esta medición trae todas sus preguntas.</p> : c.pendientes > 0 ? <p>Con {loQueFalta(c)}, {acota ? `la cifra quedaría entre ${pc(c.minimo)} y ${pc(c.maximo)}` : "la cifra no se puede acotar"}.{c.pendientes > c.sinDato && <> <Boton tipo="enlace" onClick={() => ir("decisiones")}>Ver Revisión</Boton></>}</p> : <p>Ningún dato queda por revisar.</p>}</div></div>
-        <Rango c={c} i={i} escala={escala} grande />
+        <Rango e={e} c={c} i={i} escala={escala} grande />
         {c.pendientes > 0 && acota && <ul className="leyenda"><li><i className="muestra rango__firme" />Mínimo con lo ya revisado</li><li><i className="muestra rango__abierto" />Depende de los datos {c.sinDato === c.pendientes ? "que faltan" : c.sinDato ? "por revisar o que faltan" : "por revisar"}</li></ul>}
+        {hayMeta(i) && c.cifra !== null && <p>Meta: {metaEnTexto(e, i)}. {fraseMeta(i, c)}</p>}
         <p className="apagado">{cuenta(e)}.{!es && c.cifra !== null && ` ${decimal(c.totales[0])} entre ${i.tipo === "razon" ? decimal(c.totales[1]) : contar(c.conDato, uno, varios)}.`}</p>
         {c.total > 0 && sin.length > 0 && <p className="apagado">No entran en esta cifra: {enLista(sin.map((x) => `"${x.fuente.nombre}", que no trae ${enLista(x.faltan.map((v) => nombreVariable(v).toLowerCase()))}`))}.</p>}
         {fijada ? <div className="aviso aviso--medio"><div><p>La definición cambió después de fijarse. Con la definición fijada, la cifra sería {pc(fijada.cifra)}.</p></div></div>
@@ -54,7 +58,7 @@ export function Indicador({ estudio: e, orden, elemento, ir, elegirIndicador }) 
       {cual && <section className="bloque" aria-label="Resultados por cruce" data-ayuda="cruce">
         <div className="bloque__titulo bloque__titulo--accion"><h2>Resultados por {cual.nombre.toLowerCase()}</h2>{cs.length > 1 && <Segmentado rotulo="Cruce" opciones={cs} valor={cual.id} alElegir={elegir} />}</div>
         <table className="tabla tabla--rango"><thead><tr><th scope="col">{cual.nombre}</th><th scope="col" className="ancho">De {escala.minimo} a {escala.maximo}</th><th scope="col" className="num">Cifra</th><th scope="col" className="num">Base</th><th scope="col" className="num">Falta</th></tr></thead><tbody>
-          {porCruce.map((x) => <tr key={x.nombre ?? "-"}><td>{x.nombre ?? <span className="apagado">Sin {cual.nombre.toLowerCase()}</span>}</td><td className="ancho"><Rango c={x} i={i} escala={escala} /></td><td className="num"><b>{pc(x.cifra)}</b></td><td className="num" data-r="Base">{x.conDato}</td><td className="num" data-r="Falta">{x.pendientes}</td></tr>)}
+          {porCruce.map((x) => <tr key={x.nombre ?? "-"}><td>{x.nombre ?? <span className="apagado">Sin {cual.nombre.toLowerCase()}</span>}</td><td className="ancho"><Rango e={e} c={x} i={i} escala={escala} /></td><td className="num"><b>{pc(x.cifra)}</b></td><td className="num" data-r="Base">{x.conDato}</td><td className="num" data-r="Falta">{x.pendientes}</td></tr>)}
         </tbody></table>
       </section>}
       {ms.length > 1 && <Comparacion e={e} orden={orden} a={ms[0]} b={ms.at(-1)} />}

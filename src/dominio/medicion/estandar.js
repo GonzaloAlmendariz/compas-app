@@ -2,15 +2,18 @@
 //
 // estudio = {
 //   nombre, revisor, uno: "hogar", varios: "hogares",
-//   indicadores: [{ id, nombre, origen, meta, tipo: "porcentaje" | "promedio" | "razon", une: "todas" | "alguna", cond, base, num, den }]
+//   indicadores: [{ id, nombre, origen, meta, sentido, tipo: "porcentaje" | "promedio" | "razon", une: "todas" | "alguna", cond, base, num, den }]
 //     cond y base: [{ id, v: variable, vals: [valor] } o { id, v: variable, op: ">=" | "<=" | "=", n }]
+//     vals en una pregunta de varias opciones: basta una, o con todas: true hacen falta todas. sentido: "baja" si la meta es llegar a esa cifra o menos
 //     num y den: variable que se promedia o se suma, y variable del divisor
-//   variables: [{ id, nombre, pregunta, ayuda, clase, cruce, si }]
+//   secciones: [{ id, nombre, si }]                                           grupos de preguntas. si: igual que en una pregunta
+//   variables: [{ id, nombre, pregunta, ayuda, clase, cruce, si, seccion }]
 //     clase "codigo":    uso: "identificacion", prefijo, cifras. Hay una sola
 //     clase "opciones":  opciones: [{ valor, rotulo }]
+//     clase "multiple":  opciones: [{ valor, rotulo, sola }]. El valor son nombres separados por espacio, en el orden de la lista. sola: no se combina
 //     clase "entero":    minimo, maximo, unidad, tramos: [desde]
 //     clase "calculada": a, op: "div" | "por" | "mas" | "menos", b, unidad
-//     cruce: true si los resultados se separan por ella. si: null | { v, vals }, se pregunta solo con esas respuestas
+//     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple
 //   fijada:    null | { fecha, autor, conDatos, indicadores, variables }     copia de la definición
 //   padron:    [{ codigo, grupo }]                                            casos previstos
 //   fuentes:   [{ id, nombre, archivo, cargada, medicion, preguntas: { [variable]: "igual" | "distinta" | "sin_confirmar" }, sinOpciones: { [variable]: [valor] },
@@ -36,6 +39,12 @@ export const OPERACIONES = { div: "÷", por: "×", mas: "+", menos: "−" };
 export const variableDe = (e, id) => e.variables.find((v) => v.id === id);
 export const identificacion = (e) => e.variables.find((v) => v.clase === "codigo");
 export const cruces = (e) => e.variables.filter((v) => v.cruce);
+export const conOpciones = (v) => v?.clase === "opciones" || v?.clase === "multiple";
+export const seccionDe = (e, v) => (v.seccion && e.secciones?.find((s) => s.id === v.seccion)) || null;
+export const nombreSeccion = (s) => limpio(s.nombre) || "Sección sin nombre";
+const completa = (c) => Boolean(c?.vals ? c.vals.length : typeof c?.n === "number");
+/** Condiciones que deben cumplirse para hacer una pregunta: la de su sección y la propia. Sin respuesta elegida, una condición todavía no rige. */
+export const condicionesDe = (e, v) => [seccionDe(e, v)?.si, v.si].filter(completa);
 export const esNumero = (v) => v?.clase === "entero" || v?.clase === "calculada";
 export const rotuloDe = (v, valor) => v.opciones?.find((o) => o.valor === valor)?.rotulo ?? "";
 export const nombreVariable = (v) => limpio(v.nombre) || limpio(v.pregunta) || v.id;
@@ -49,7 +58,6 @@ export function conIndicador(e, id) {
 export const elegido = (e) => e.indicador ?? e.indicadores[0];
 
 export const enLista = (a, y = "y") => { if (a.length < 2) return a.join(""); const u = clave(a.at(-1)).replace(/^"/, ""); return `${a.slice(0, -1).join(", ")} ${y === "y" && /^h?i(?!e)/.test(u) ? "e" : y === "o" && /^h?o/.test(u) ? "u" : y} ${a.at(-1)}`; };
-const entre = (a) => enLista(a.map((x) => `"${x}"`), "o");
 
 // ---------- Relaciones ----------
 /** Variables que un indicador nombra. */
@@ -57,7 +65,7 @@ export const variablesDe = (i) => [...new Set([...(i.tipo === "porcentaje" ? i.c
 /** Las que nombra y las que hacen falta para conocerlas: partes de un cálculo y condiciones de una pregunta. */
 export function necesarias(e, i) {
   const out = new Set(variablesDe(i));
-  for (const id of out) { const v = variableDe(e, id); for (const x of v?.clase === "calculada" ? [v.a, v.b] : v?.si ? [v.si.v] : []) out.add(x); }
+  for (const id of out) { const v = variableDe(e, id); for (const x of !v ? [] : [...(v.clase === "calculada" ? [v.a, v.b] : []), ...[seccionDe(e, v)?.si, v.si].filter(Boolean).map((c) => c.v)]) out.add(x); }
   return out;
 }
 /** Preguntas de las que depende el indicador, sin las calculadas. */
@@ -71,13 +79,15 @@ export function usos(e) {
     if (v.cruce) poner(v.id, { tipo: "cruce", nombre: "Cruce de resultados" });
   }
   for (const i of e.indicadores) for (const id of variablesDe(i)) poner(id, { tipo: "indicador", id: i.id, nombre: nombreIndicador(i) });
-  const hechas = new Set();
+  const hechas = new Set(), secciones = new Set();
   for (let otra = true; otra;) {
     otra = false;
     for (const v of e.variables) {
       if (hechas.has(v) || !u.get(v.id).length) continue;
       hechas.add(v); otra = true;
       if (v.si) poner(v.si.v, { tipo: "salto", id: v.id, nombre: `Condición de "${nombreVariable(v)}"` });
+      const s = seccionDe(e, v);
+      if (s?.si && !secciones.has(s)) { secciones.add(s); poner(s.si.v, { tipo: "salto", seccion: s.id, nombre: `Condición de la sección "${nombreSeccion(s)}"` }); }
       if (v.clase === "calculada") for (const x of new Set([v.a, v.b])) poner(x, { tipo: "calculo", id: v.id, nombre: `Cálculo de "${nombreVariable(v)}"` });
     }
   }
@@ -94,7 +104,7 @@ export const preguntasDe = (e) => enFormulario(e).filter((v) => v.clase !== "cal
 export function respuesta(e, c, comillas = false) {
   const v = variableDe(e, c.v);
   if (!v) return "";
-  if (v.clase === "opciones") { const r = v.opciones.filter((o) => c.vals?.includes(o.valor)).map((o) => o.rotulo || "Sin texto"); return comillas ? entre(r) : enLista(r, "o"); }
+  if (conOpciones(v)) { const r = v.opciones.filter((o) => c.vals?.includes(o.valor)).map((o) => o.rotulo || "Sin texto"), y = v.clase === "multiple" && c.todas ? "y" : "o"; return enLista(comillas ? r.map((x) => `"${x}"`) : r, y); }
   return typeof c.n !== "number" ? "" : c.op === "=" ? `${c.n}` : `${c.n} ${SIGNOS[c.op]}`;
 }
 /** Motivo por el que un indicador todavía no se puede calcular, o "". */
@@ -109,7 +119,7 @@ export const definicion = (e, id) => variableDe(e, id) ? nombreVariable(variable
 /** La cuenta completa en una oración. "" si le falta algo. */
 export function cuenta(e, i = elegido(e)) {
   if (!i || faltaEn(e, i)) return "";
-  const cond = (c) => `${definicion(e, c.v)} ${variableDe(e, c.v).clase === "opciones" ? respuesta(e, c, true) : `de ${respuesta(e, c)}`}`;
+  const cond = (c) => `${definicion(e, c.v)} ${conOpciones(variableDe(e, c.v)) ? respuesta(e, c, true) : `de ${respuesta(e, c)}`}`;
   const que = i.tipo === "porcentaje" ? `Porcentaje de ${e.varios} con ${enLista(i.cond.map(cond), i.une === "alguna" ? "o" : "y")}` : i.tipo === "promedio" ? `Promedio de ${definicion(e, i.num)}` : `Total de ${definicion(e, i.num)} entre el total de ${definicion(e, i.den)}`;
   return `${que}, entre los ${e.varios} ${i.base.length ? `con ${enLista(i.base.map(cond))} y ` : ""}con dato`;
 }
@@ -117,6 +127,12 @@ export function cuenta(e, i = elegido(e)) {
 export const unidadDe = (e, i = elegido(e)) => (i.tipo === "porcentaje" ? "%" : i.tipo === "promedio" ? limpio(variableDe(e, i.num)?.unidad) : `${definicion(e, i.num)} ÷ ${definicion(e, i.den)}`);
 /** Cifra con un decimal. Solo un porcentaje lleva %. */
 export const cifraEnTexto = (i, x) => (x === null || x === undefined ? "Sin dato" : `${redondear(x, 1).toFixed(1)}${i.tipo === "porcentaje" ? "\u00a0%" : ""}`);
+
+export const hayMeta = (i) => i.meta !== null && i.meta !== undefined;
+/** "80 % o más", o "50 litros o menos" si la meta es bajar. "" si no hay meta. */
+export const metaEnTexto = (e, i) => (!hayMeta(i) ? "" : `${i.meta}${i.tipo === "porcentaje" ? "\u00a0%" : i.tipo === "promedio" && unidadDe(e, i) ? ` ${unidadDe(e, i)}` : ""} o ${i.sentido === "baja" ? "menos" : "más"}`);
+/** Si una cifra llega a la meta. null si falta la cifra o la meta. */
+export const llega = (i, x) => (!hayMeta(i) || x === null || x === undefined ? null : i.sentido === "baja" ? x <= i.meta + 1e-9 : x >= i.meta - 1e-9);
 
 /** Texto de un tramo de una variable numérica. */
 export const tramosDe = (v) => {
@@ -143,8 +159,8 @@ export function validarEstandar(e) {
     vistos.add(v.id);
     if (!u.get(v.id).length) continue; // sin uso no entra al formulario
     if (v.clase !== "calculada" && !limpio(v.pregunta)) er(`Falta la pregunta de ${n}`, { variable: v.id });
-    if (v.si && !v.si.vals.length) er(`Falta la respuesta que abre ${n}`, { variable: v.id });
-    if (v.clase === "opciones") {
+    if (v.si && !completa(v.si)) er(`Falta la respuesta que abre ${n}`, { variable: v.id });
+    if (conOpciones(v)) {
       if (v.opciones.length < 2) er(`${n} necesita al menos dos opciones`, calc);
       if (v.opciones.some((o) => !limpio(o.rotulo))) er(`${n} tiene una opción sin texto`, calc);
       const r = v.opciones.map((o) => clave(o.rotulo)).filter(Boolean);
@@ -154,6 +170,11 @@ export function validarEstandar(e) {
       if (!entero(v.minimo) || !entero(v.maximo) || v.minimo >= v.maximo) er(`${n} necesita un mínimo menor que el máximo, en números enteros`, calc);
       else if (v.cruce && (!v.tramos?.length || v.tramos[0] !== v.minimo || v.tramos.some((t, k) => !entero(t) || t > v.maximo || (k && t <= v.tramos[k - 1])))) er(`Los tramos de ${n} deben empezar en ${v.minimo}, ir de menor a mayor y no pasar de ${v.maximo}`, calc);
     } else if (v.clase === "codigo" && (!entero(v.cifras) || v.cifras > 12)) er(`${n} admite de 0 a 12 cifras`, calc);
+  }
+  for (const s of e.secciones ?? []) {
+    if (!e.variables.some((v) => v.seccion === s.id && u.get(v.id).length)) continue; // vacía no entra al formulario
+    if (!limpio(s.nombre)) er("Falta el nombre de una sección", { seccion: s.id });
+    if (s.si && !completa(s.si)) er(`Falta la respuesta que abre la sección "${nombreSeccion(s)}"`, { seccion: s.id });
   }
   if (!e.indicadores.length) er("Falta un indicador", { calculo: true });
   for (const i of e.indicadores) {
@@ -167,7 +188,7 @@ export function validarEstandar(e) {
   return errores;
 }
 /** Si cada condición admite todas las respuestas, no separa nada. */
-const siempre = (e, i) => i.cond[i.une === "alguna" ? "some" : "every"]((c) => { const v = variableDe(e, c.v); return v.clase === "opciones" && !v.si && c.vals.length === v.opciones.length; });
+const siempre = (e, i) => i.cond[i.une === "alguna" ? "some" : "every"]((c) => { const v = variableDe(e, c.v); return conOpciones(v) && !c.todas && !condicionesDe(e, v).length && c.vals.length === v.opciones.length; });
 /** Lo que impide calcular. Un indicador a medio definir no detiene a los demás. */
 export const impiden = (e, errores = validarEstandar(e)) => { const graves = errores.filter((x) => x.calculo); return graves.length || e.indicadores.some((i) => !faltaEn(e, i)) ? graves : errores; };
 
@@ -175,11 +196,11 @@ export const impiden = (e, errores = validarEstandar(e)) => { const graves = err
 export const enUso = (e) => e.fuentes.length > 0 || Boolean(e.fijada);
 export function cambiarOpcion(v, valor, rotulo, libre) {
   const nuevo = libre ? idDesde(rotulo, v.opciones.filter((o) => o.valor !== valor).map((o) => o.valor)) : valor;
-  return { valor: nuevo, variable: { ...v, opciones: v.opciones.map((o) => (o.valor === valor ? { valor: nuevo, rotulo } : o)) } };
+  return { valor: nuevo, variable: { ...v, opciones: v.opciones.map((o) => (o.valor === valor ? { ...o, valor: nuevo, rotulo } : o)) } };
 }
 
 /** Deja constancia de la definición vigente. */
-export const fijar = (e, autor, fecha) => ({ ...e, fijada: { fecha, autor, conDatos: e.fuentes.length > 0, indicadores: structuredClone(e.indicadores), variables: structuredClone(e.variables) } });
+export const fijar = (e, autor, fecha) => ({ ...e, fijada: { fecha, autor, conDatos: e.fuentes.length > 0, indicadores: structuredClone(e.indicadores), variables: structuredClone(e.variables), secciones: structuredClone(e.secciones ?? []) } });
 const definicionDe = (i) => JSON.stringify([i.tipo, ...(i.tipo === "porcentaje" ? [i.une, i.cond.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))] : [i.num, i.den]), i.base.map(({ id, ...c }) => ({ ...c, vals: c.vals && [...c.vals].sort() }))]);
 /** El indicador como se fijó, o null si se añadió después. */
 export const comoSeFijo = (e, i = elegido(e)) => e.fijada?.indicadores.find((x) => x.id === i.id) ?? null;
@@ -192,12 +213,12 @@ export function cambiosDesdeFijada(e, i = elegido(e)) {
   const pares = e.variables.filter((v) => necesarias(e, i).has(v.id)).map((v) => [f.variables.find((x) => x.id === v.id), v]).filter(([a]) => a);
   if (pares.some(([a, v]) => limpio(a.pregunta) !== limpio(v.pregunta))) out.push("pregunta");
   if (pares.some(([a, v]) => JSON.stringify([a.opciones, a.minimo, a.maximo]) !== JSON.stringify([v.opciones, v.minimo, v.maximo]))) out.push("opciones");
-  if (pares.some(([a, v]) => JSON.stringify([a.si ?? null, a.a, a.op, a.b]) !== JSON.stringify([v.si ?? null, v.a, v.op, v.b]))) out.push("condiciones");
+  if (pares.some(([a, v]) => JSON.stringify([condicionesDe(f, a), a.a, a.op, a.b]) !== JSON.stringify([condicionesDe(e, v), v.a, v.op, v.b]))) out.push("condiciones");
   return out;
 }
 
 export const patronCodigo = (v) => `^${v.prefijo ? `${v.prefijo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-` : ""}[0-9]{${v.cifras}}$`;
-export const reglaDe = (v) => (v.clase === "opciones" ? `Una opción de ${v.opciones.length}` : v.clase === "entero" ? `Entero de ${v.minimo} a ${v.maximo}`
+export const reglaDe = (v) => (v.clase === "opciones" ? `Una opción de ${v.opciones.length}` : v.clase === "multiple" ? `Una o varias opciones de ${v.opciones.length}` : v.clase === "entero" ? `Entero de ${v.minimo} a ${v.maximo}`
   : v.clase === "calculada" ? "Calculada" : v.cifras ? `${v.prefijo ? `${v.prefijo}, guion y ` : ""}${v.cifras} ${v.cifras === 1 ? "cifra" : "cifras"}` : "Texto sin formato fijo");
 /** Escala de un gráfico: de 0 a 100 en un porcentaje, o de 0 a un número redondo que cubre los valores. */
 export function escalaDe(e, i, valores) {

@@ -4,7 +4,7 @@
 // promedio y razón: total de una variable entre registros, o entre el total de otra. Lo que falta va del mínimo al máximo de su variable
 import { MEDICIONES, comoSeFijo, cambiosDesdeFijada, cruces, elegido, esNumero, faltaEn, identificacion, necesarias, nombreVariable, preguntasDelIndicador, rotuloDe, tramosDe, variableDe } from "./estandar.js";
 import { aporta, entra, limites, suma, valorDe } from "./evaluar.js";
-import { categoria, confirmado, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
+import { categoria, confirmado, juntarVarias, mostrar, ordenar, resolverGrupo } from "./ordenar.js";
 
 const pct = (a, b) => (b ? (a / b) * 100 : null), finito = (x) => (Number.isFinite(x) ? x : null);
 // Cada registro añade a estas sumas. Al ser sumas, un cambio se calcula solo con los registros que toca
@@ -89,7 +89,7 @@ export function avance(e, orden, m) {
 export function contraFijada(e, m) {
   const c = cambiosDesdeFijada(e), i = comoSeFijo(e);
   if (!i || !c.some((x) => x !== "pregunta")) return null;
-  const antes = { ...e, variables: e.fijada.variables, indicadores: e.fijada.indicadores, indicador: { ...i, uno: e.uno, varios: e.varios } };
+  const antes = { ...e, variables: e.fijada.variables, indicadores: e.fijada.indicadores, secciones: e.fijada.secciones ?? [], indicador: { ...i, uno: e.uno, varios: e.varios } };
   return calcular(antes, ordenar(antes), m);
 }
 
@@ -119,7 +119,7 @@ export function efectos(e, orden, m) {
     const v = l.variable;
     if (!l.decision || v.id === codigo || !pide.has(v.id) || l.fuente.medicion !== m) continue;
     const claves = new Set(l.registros.map((r) => r.clave)), suyos = new Set(l.registros.map((r) => r.id));
-    const otros = (esNumero(v) ? [v.minimo, v.maximo] : v.opciones.map((o) => o.valor)).filter((x) => x !== l.decision.valor); // de un número basta con probar sus extremos
+    const otros = (esNumero(v) ? [v.minimo, v.maximo] : [...v.opciones.map((o) => o.valor), ...(v.clase === "multiple" ? [juntarVarias(v, v.opciones.filter((o) => !o.sola).map((o) => o.valor))] : [])]).filter((x) => x && x !== l.decision.valor); // de un número basta con probar sus extremos. De varias opciones, cada una sola y todas juntas
     sumar({ tipo: "valor", clave: l.clave, variable: nombreVariable(v), nombre: l.crudo ? `"${l.crudo}"` : "En blanco", fuente: l.fuente.nombre, elegido: l.decision.valor === null ? "Sin dato" : mostrar(v, l.decision.valor), registros: l.registros.length },
       otros.map((x) => con(claves, (r) => { if (suyos.has(r.id)) r.valores[v.id] = x; return r; })));
   }

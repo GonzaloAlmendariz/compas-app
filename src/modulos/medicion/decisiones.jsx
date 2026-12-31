@@ -5,6 +5,7 @@ import { nombreMedicion, nombreVariable, preguntasDe } from "../../dominio/medic
 import { juntarIguales, mostrar, valorDecidido } from "../../dominio/medicion/ordenar.js";
 import { cambiarEstudio } from "../../estado/tienda.js";
 import { contar, fecha, hoyIso } from "../../textos/formatos.js";
+import { Varias } from "../../ui/varias.jsx";
 import { Boton, Campo, DePersona, Encabezado, Vacio } from "../../ui/piezas.jsx";
 
 const FALTA = { vacio: "Sin respuesta", noReconocido: "No está en el estándar", fueraDeRango: "Fuera de rango" }, TANDA = 60;
@@ -64,7 +65,7 @@ function Lectura({ l, decidir, uno, separar }) {
   return (
     <li className="lectura" data-pendiente data-ayuda="lectura" tabIndex={-1}>
       <div className="lectura__dato"><b>{l.crudo || "En blanco"}</b><span>{FALTA[l.falta]}</span><span>{donde}</span>{separar && <Boton tipo="enlace" onClick={separar} aria-label={`Decidir ${nombre} por separado`}>Decidir por separado</Boton>}</div>
-      <Campo rotulo="En el estándar" error={error} nota={igual ? `Propuesta: ${p.motivo.charAt(0).toLowerCase()}${p.motivo.slice(1)}` : ""}>{(a) => opciones || v.clase === "entero" && valor === SIN_DATO ? <select {...a} value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }}><option value="">Elegir</option>{v.opciones?.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value={SIN_DATO}>Sin dato</option></select> : <input type="text" {...a} value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} />}</Campo>
+      {v.clase === "multiple" ? <Varias v={v} rotulo={igual ? "En el estándar, propuesto" : "En el estándar"} valor={valor} sinDato={SIN_DATO} error={error} alCambiar={(x) => { poner(x); ponerError(""); }} /> : <Campo rotulo="En el estándar" error={error} nota={igual ? `Propuesta: ${p.motivo.charAt(0).toLowerCase()}${p.motivo.slice(1)}` : ""}>{(a) => opciones || v.clase === "entero" && valor === SIN_DATO ? <select {...a} value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }}><option value="">Elegir</option>{v.opciones?.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}<option value={SIN_DATO}>Sin dato</option></select> : <input type="text" {...a} value={valor} onChange={(x) => { poner(x.target.value); ponerError(""); }} />}</Campo>}
       {!igual ? <Campo rotulo="Motivo"><input type="text" value={motivo} onChange={(x) => escribir(x.target.value)} onKeyDown={(x) => { if (x.key === "Enter" && !falta) guardar(); }} /></Campo> : <span className="lectura__espacio" />}
       <div className="lectura__accion con-motivo"><Boton data-accion motivo={falta} onClick={guardar} aria-label={`${igual ? "Aceptar" : "Guardar"} ${nombre}`}>{igual ? "Aceptar" : "Guardar"}</Boton></div>
     </li>
