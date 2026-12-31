@@ -127,5 +127,14 @@ antes[1].g_acceso = criterios.find((x) => x.columna === "g_acceso").opciones.fin
 for (const f of antes) { delete f.tipo; f._submission_time = `${f.fecha_evaluacion}T15:00:00`; }
 writeFileSync("ejemplo/exportacion-ejemplo-2025.xlsx", escribirXlsx([{ nombre: "Ficha de ejemplo", filas: exportar(antes) }]));
 writeFileSync("src/ejemplo/registros-2025.json", JSON.stringify(antes.map((f) => ({ uuid: f._uuid, enviado: f._submission_time, valores: Object.fromEntries(COLUMNAS.map((c) => [c, f[c] ?? ""])) }))).replace(/\},\{"uuid"/g, '},\n{"uuid"') + "\n");
+// Prueba de la ficha: 12 casos evaluados por dos equipos. En algunos criterios registran distinto con más frecuencia
+const prueba = [], DUDA = { g_croquis: 0.45, a_erosion: 0.5, a_rotacion: 0.35, p_registro: 0.4 };
+for (let i = 80; i < 92; i++) {
+  const uno = registro(i, { evaluador: EVALUADORES[0], codigo_productor: `PB-${String(i - 79).padStart(2, "0")}`, fecha_evaluacion: "2026-09-15" }), dos = { ...uno, evaluador: EVALUADORES[1], _id: ++id, _uuid: uuid() };
+  for (const c of paraTipo(uno.tipo_produccion)) if (azar() < (DUDA[c.columna] ?? 0.08)) dos[c.columna] = responder(c, 0.4);
+  prueba.push(uno, dos);
+}
+for (const f of prueba) f._submission_time = "2026-09-15T15:00:00";
+writeFileSync("ejemplo/prueba-ejemplo.xlsx", escribirXlsx([{ nombre: "Ficha de ejemplo", filas: exportar(prueba) }]));
 console.log(`${antes.length} registros del periodo anterior`);
 console.log(`${filas.length} registros de ejemplo, ${nuevas.length} en la segunda descarga`);

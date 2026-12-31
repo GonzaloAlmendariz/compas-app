@@ -34,3 +34,8 @@ test("sin dos grupos no hay comparación, y sin variación no se estandariza", (
   assert.equal(parecido({ ...e, padron: [] }, ordenar({ ...e, padron: [] }), "base"), null);
   const f = { ...e, fuentes: [fuente("uno", "base", [["A-1", "Urbana", 2, "Sí"], ["A-5", "Rural", 3, "No"]])] }, p = parecido(f, ordenar(f), "base"); assert.equal(p.filas[0].diferencia, 100); assert.ok(p.filas.every((x) => x.estandarizada === null));
 });
+
+test("grupos al inicio: una opción sin casos en ningún grupo no aparece", () => {
+  const x = structuredClone(e), v = x.variables.find((y) => y.opciones && y.cruce); v.opciones = [...v.opciones, { valor: "nadie", rotulo: "Nadie" }];
+  const f = parecido(x, ordenar(x), "base").filas; assert.ok(f.some((y) => y.categoria === "Urbana")); assert.ok(!f.some((y) => y.categoria === "Nadie"));
+});

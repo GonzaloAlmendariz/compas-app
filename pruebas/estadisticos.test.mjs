@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { leerArchivo } from "../src/datos/kobo.js";
+import { interpretar, leerArchivo } from "../src/datos/kobo.js";
+import { criteriosDe } from "../src/dominio/ficha.js";
+import { FICHA_EJEMPLO } from "../src/ejemplo/ficha.js";
 import { abrirApp } from "./navegador.mjs";
 
 const CARPETA = new URL("./archivos/", import.meta.url), bytes = (f) => new Uint8Array(readFileSync(new URL(f, CARPETA))), ESPERADO = JSON.parse(readFileSync(new URL("esperado.json", CARPETA))), archivos = readdirSync(CARPETA).filter((f) => !f.endsWith(".json"));
@@ -30,4 +32,8 @@ test("pantalla: un .sav se empareja por las etiquetas de sus variables", async (
   const previa = a.d.querySelector(".previa"); assert.ok(previa, a.texto("[role=alert]")); assert.match(a.campo("Hoja").selectedOptions[0].textContent, /^Etiquetas de las variables/);
   const c = a.campo("Columna de Tratamiento del agua"); assert.equal(c.selectedOptions[0].textContent.trim(), "¿Qué hacen con el agua antes de beberla?"); assert.match(a.campo("Columna de Código").selectedOptions[0].textContent, /Código del hogar/);
   await a.pulsar(/^Cargar en seguimiento/); const f = a.trabajo().estudio.fuentes.at(-1); assert.equal(f.filas.length, 8); assert.equal(f.filas[1].h_tratamiento, "Clora"); assert.deepEqual(a.errores, []); a.w.close();
+});
+test("evaluación con ficha: las dos hojas de un .sav son los mismos datos y no se avisa la que no se usa", () => {
+  const k = criteriosDe(FICHA_EJEMPLO)[0].columna, F = JSON.parse(JSON.stringify({ ...FICHA_EJEMPLO, campos: { ...FICHA_EJEMPLO.campos, codigo: "codigo" } }).replaceAll(`"columna":"${k}"`, '"columna":"trata"'));
+  const r = interpretar(F, leerArchivo("encuesta.sav", bytes("encuesta.sav"))); assert.equal(r.registros.length, 8); assert.deepEqual(r.otrasHojas, []);
 });

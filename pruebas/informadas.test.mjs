@@ -6,6 +6,9 @@ import { conIndicador, elegido } from "../src/dominio/medicion/estandar.js";
 import { calcular, efectoFuentes, efectos } from "../src/dominio/medicion/indicador.js";
 import { cambio, contraste, hojaDeInformadas, registrarCifras, unirInformadas } from "../src/dominio/medicion/informadas.js";
 import { ordenar, revision } from "../src/dominio/medicion/ordenar.js";
+import { informe } from "../src/dominio/medicion/informe.js";
+import { escribirInforme } from "../src/datos/docx.js";
+import { unzipSync } from "fflate";
 import { unirCopia } from "../src/dominio/medicion/unir.js";
 import { ESTUDIO_EJEMPLO as E } from "../src/ejemplo/estudio.js";
 import { abrirApp } from "./navegador.mjs";
@@ -61,4 +64,18 @@ test("informadas: se registran, se comparan y se retiran en Entregas", async () 
   await a.pulsar("Registrar cifras de hoy"); assert.equal(a.boton("Registrar").disabled, true); await a.escribir("Documento o destinatario", "Informe de avance"); await a.escribir("Persona que registra", "Ana Prueba"); await a.pulsar("Registrar");
   assert.match(a.texto(z), /Informe de avance.*Ana Prueba.*Sin cambios/); assert.equal(a.trabajo().estudio.informadas.length, 1);
   await a.pulsar("Retirar el registro de Informe de avance"); assert.ok(!/Ana Prueba/.test(a.texto(z))); await a.pulsar("Deshacer"); assert.match(a.texto(z), /Sin cambios/); assert.deepEqual(a.errores, []); a.w.close();
+});
+test("informadas en el informe: última vez que se informó, causas y aviso que no se quita", () => {
+  // 66.7 % informado; con H-005 y H-006 sin tratar y "hervida" decidida, hoy es 3 de 6, 50 %. Un segundo documento, con la cifra de hoy, deja de avisar
+  const e = { ...base, informadas: con, fuentes: [A, fuente("dos", [["H-005", "No trata"], ["H-006", "No trata"]])], valores: DECIDE }, o = ordenar(e), M = informe(e, o, "2026-05-01"), x = M.informadas.find((y) => y.indicador === M.indicadores[0].indicador || y.antes === "66.7\u00a0%");
+  assert.deepEqual([x.documento, x.antes, x.hoy, x.cambio], ["Informe de avance", "66.7\u00a0%", "50.0\u00a0%", "\u221216.7"]); assert.deepEqual(x.causas, ['Fuente nueva: "dos" (\u221226.7)', "1 decisión nueva o cambiada (+10.0)"]);
+  assert.ok(M.limitaciones.some((l) => /se informó 66\.7\u00a0% en "Informe de avance" y ahora es 50\.0\u00a0%/.test(l)));
+  const sin = informe(e, o, "2026-05-01", ["informadas"]); assert.equal(sin.informadas.length, 0); assert.ok(sin.limitaciones.some((l) => /se informó 66\.7/.test(l)));
+  const xml = new TextDecoder().decode(unzipSync(escribirInforme(M, "2026-05-01"))["word/document.xml"]); assert.match(xml, /Cifras informadas antes/);
+  const ya = { ...e, ...registrarCifras(e, o, { ...QUIEN, documento: "Fe de erratas" }) }; assert.equal(informe(ya, o, "2026-05-01").informadas.length, 0);
+});
+test("informadas desde Informes: el formulario se abre con el nombre del informe", async () => {
+  const a = await abrirApp({ hash: "#entregas-informes" }); await a.pulsar("Descargar informe"); await a.pulsar("Registrar sus cifras como informadas"); await a.espera(60);
+  assert.equal(a.campo("Documento o destinatario").value, "Informe de línea base y cierre"); if (!a.campo("Persona que registra").value) await a.escribir("Persona que registra", "Ana Prueba"); await a.pulsar("Registrar"); assert.equal(a.trabajo().estudio.informadas.at(-1).documento, "Informe de línea base y cierre");
+  a.w.location.hash = "#entregas-informes"; await a.espera(100); assert.throws(() => a.boton("Registrar sus cifras como informadas")); assert.ok(!/Cifras informadas antes/.test(a.texto(".impreso"))); assert.deepEqual(a.errores, []);
 });

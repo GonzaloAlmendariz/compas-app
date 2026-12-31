@@ -11,7 +11,7 @@ const MEDICION = [
   { id: "entregas", nombre: "Entregas", tarea: "El equipo descarga lo que sale del estudio.", alias: ["descargas", "expediente", "informes"] },
 ];
 const FICHA = [
-  { id: "resultados", nombre: "Resultados", tarea: "El equipo revisa el puntaje de cada persona y de dónde sale.", recorrido: "resultados", alias: ["puntajes", "productores"] },
+  { id: "resultados", nombre: "Resultados", tarea: "El equipo revisa el puntaje de cada caso y de dónde sale.", recorrido: "resultados", alias: ["puntajes", "productores"] },
   { id: "revision", nombre: "Por revisar", tarea: "El equipo corrige o confirma los datos que afectan el cálculo.", alias: ["inconsistencias", "duplicados"] },
   { id: "regiones", nombre: "Regiones", tarea: "El equipo compara regiones y ve los criterios con menor puntaje.", alias: ["territorio"] },
   { id: "informes", nombre: "Informes", tarea: "El equipo escribe los textos y descarga el informe consolidado o la presentación.", alias: ["consolidado", "presentación"] },
@@ -36,6 +36,7 @@ export const ACCIONES = [
   { caso: "medicion", nombre: "Crear o abrir un estudio", ir: ["inicio"], alias: ["nuevo estudio", "guardar en un archivo", "unir otra copia"] },
   { caso: "ficha", nombre: "Cargar registros de Kobo", ir: ["archivo"], alias: ["subir archivo", "importar"] },
   { caso: "ficha", nombre: "Preparar el informe consolidado", ir: ["informes"], alias: ["Word", "PowerPoint", "PDF"] },
+  { caso: "ficha", nombre: "Comparar a quienes evalúan", ir: ["ficha"], alias: ["concordancia", "acuerdo entre evaluadores", "prueba piloto", "kappa", "alfa"] },
 ];
 
 /** "#resultados-abc" pasa a { vista: "resultados", elemento: "abc" } */

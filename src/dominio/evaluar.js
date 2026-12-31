@@ -1,7 +1,7 @@
 // Cálculo del puntaje. Función pura: con la misma ficha y las mismas respuestas da siempre el mismo resultado.
 //
 // Reglas
-// 1. Cada respuesta vale de 0 a 100 puntos, según la ficha.
+// 1. Cada respuesta vale de 0 a 100 puntos, según la ficha. Con varias respuestas se suman los puntos de las marcadas, hasta 100.
 // 2. Una sección es el promedio ponderado de sus criterios. Una parte, el de sus secciones. El total, el de las partes.
 // 3. "No aplica" sale del cálculo y su peso se reparte entre los demás criterios de la sección, en proporción.
 //    Si toda una sección no aplica, su peso se reparte entre las otras secciones de la parte.
@@ -9,8 +9,9 @@
 //    y se informa entre qué valores quedaría el puntaje.
 // 5. Un criterio crítico incumplido manda sobre el puntaje.
 // 6. El puntaje se redondea a un decimal y ese número redondeado es el que se compara con los mínimos.
-import { aplicaA } from "./ficha.js";
-import { clave, limpio, numero, redondear, suma } from "./util.js";
+import { aplicaA, conSolas } from "./ficha.js";
+import { leerVarias } from "./medicion/ordenar.js";
+import { clave, idDesde, limpio, numero, redondear, suma } from "./util.js";
 
 export const ESTADOS = { CRITICO: "critico", INCOMPLETO: "incompleto", NIVEL: "nivel" };
 
@@ -25,9 +26,15 @@ export function leerRespuesta(criterio, valor) {
     const tramo = [...criterio.tramos].reverse().find((t) => n >= t.desde);
     return { estado: "ok", crudo, respuesta: criterio.unidad ? `${n} ${criterio.unidad}` : String(n), puntos: tramo.puntos, falla: Boolean(criterio.critico && tramo.falla) };
   }
+  if (criterio.clase === "varias") {
+    const { valor: v } = leerVarias(conSolas(criterio), crudo), l = v === undefined ? [] : criterio.opciones.filter((o) => v.split(" ").includes(o.valor));
+    if (!l.length) return { estado: "noReconocido", crudo, respuesta: crudo };
+    if (l[0].noAplica) return { estado: "noAplica", crudo, respuesta: l[0].rotulo };
+    return { estado: "ok", crudo, respuesta: l.map((o) => o.rotulo).join(", "), puntos: Math.min(100, suma(l, (o) => o.puntos)), falla: Boolean(criterio.critico && l.some((o) => o.falla)) };
+  }
   // El archivo puede traer el valor del formulario o su rótulo
   const k = clave(crudo);
-  const o = criterio.opciones.find((x) => clave(x.valor) === k) ?? criterio.opciones.find((x) => clave(x.rotulo) === k);
+  const o = criterio.opciones.find((x) => clave(x.valor) === k) ?? criterio.opciones.find((x) => clave(x.rotulo) === k) ?? criterio.opciones.find((x) => idDesde(x.valor) === k); // un valor con espacios sale así en el formulario
   if (!o) return { estado: "noReconocido", crudo, respuesta: crudo };
   if (o.noAplica) return { estado: "noAplica", crudo, respuesta: o.rotulo };
   return { estado: "ok", crudo, respuesta: o.rotulo, puntos: o.puntos, falla: Boolean(criterio.critico && o.falla) };

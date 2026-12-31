@@ -3,13 +3,16 @@
 // npm run revisar -- "#ficha >> text=Partes"   revisa solo esas. Lo que sigue a ">>" se pulsa antes de medir
 // Necesita Playwright con Chromium, instalado en el proyecto o en el equipo (npm i -g playwright).
 import { availableParallelism } from "node:os";
+import { escribirLectura } from "../src/datos/lectura-html.js";
+import { informe } from "../src/dominio/medicion/informe.js";
+import { ordenar } from "../src/dominio/medicion/ordenar.js";
+import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { paginaDeEntrega } from "../src/datos/pagina-entrega.js";
 import { paraPagina } from "../src/dominio/medicion/encargo.js";
-import { ESTUDIO_EJEMPLO } from "../src/ejemplo/estudio.js";
 const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
 const TODAS = [
   "",
@@ -102,16 +105,28 @@ const TODAS = [
   "#entregas",
   "#entregas-informes",
   "#entregas-informes >> text=Resumen",
+  "#entregas-informes >> text=Selección de los casos >> text=Al azar, por conglomerados o estratos",
+  "#entregas-informes >> .plegable summary:has-text('Preguntas de evaluación') >> text=Añadir pregunta",
+  "#entregas-informes >> .plegable summary:has-text('Valores de referencia') >> text=Añadir valor",
+  "#entregas-informes >> .plegable summary:has-text('Tabla de recomendaciones') >> text=Añadir recomendación",
+  "#entregas-informes >> .plegable summary:has-text('Mapas y fotos')",
+  "#entregas-informes >> text=Partes incluidas >> text=Indicadores incluidos >> text=Informes descargados >> .plegable summary:has-text('Color, logo y letra')",
   "#entregas-informes >> text=Fichas",
   "#entregas-informes >> text=Avance",
-  "#entregas-informes >> text=Plan",
+  "#entregas-informes >> text=Plan >> .matriz summary",
+  "#entregas-informes >> text=Manual",
   "#entregas-informes >> text=Presentación",
   "#entregas-informes >> text=Seguimiento",
+  "#entregas-informes >> text=Tabulados",
   "#entregas-informes >> .segmentado >> text=Página",
+  "#entregas-informes >> .plegable summary:has-text('Portada')",
   "#entregas-informes >> text=Descargar informe",
   "#resultados",
   "#informes",
   "#informes >> text=Presentación",
+  "#informes >> .segmentado >> text=Página",
+  "#informes >> .segmentado >> text=Manual",
+  "#informes >> .segmentado >> text=Tabulados",
   "#resultados >> text=Descargar resultados",
   "#resultados >> tbody .fila__nombre",
   "#resultados >> text=Fermín Queñua Capulí >> .historia summary",
@@ -119,7 +134,12 @@ const TODAS = [
   "#revision",
   "#regiones",
   "#ficha",
+  "#ficha >> archivo Sección;Peso de la sección;Criterio;Respuestas/Local;60;Tiene agua todo el día;Sí = 100, No = 0/Local;;Tiene baños separados;Siempre | A veces | Nunca/Gestión;30;Alumnos por aula;De 0 a 60",
   "#archivo",
+  "#ficha >> archivo2 codigo_productor;tipo_produccion;evaluador;g_cuaderno;g_croquis;g_reuniones/P-1;agricola;Equipo 1;si;si;6/P-1;agricola;Equipo 2;si;no;5/P-2;pecuaria;Equipo 1;no;parcial;1/P-2;pecuaria;Equipo 2;no;parcial;3 >> .concordancia summary",
+  "#archivo >> text=Registrar una evaluación >> elegir Tipo de producción=agricola",
+  "#archivo >> archivo Listado de visitas/Cód.;Nombre;Región;Tipo;Fecha;Cuaderno;Mapa/Z-1;Ana;Cumbre;Agrícola;2026-10-05;Cumple;Cumple/Z-2;Luz;Cumbre;Agrícola;2026-10-06;Cumple;No",
+  "#archivo >> archivo Listado de visitas/Cód.;Nombre;Región;Tipo;Fecha;Cuaderno;Mapa/Z-1;Ana;Cumbre;Agrícola;2026-10-05;Cumple;Cumple/Z-2;Luz;Cumbre;Agrícola;2026-10-06;Cumple;No >> text=Cargar 2 registros >> nav a:has-text(\"Por revisar\")",
   "#fuentes >> archivos código;tratamiento;litros;integrantes;región/H-801;Hervida;40;4;Ribera|código;tratamiento/H-802;No|a;b/1;2",
   "#inicio >> text=Crear estudio >> .inicio-mapa li:nth-child(2) button >> tecla Escape >> nav a:has-text(\"Fuentes\") >> button:has-text(\"Transcri\") >> text=Empezar >> .transcribir__fila select => Otra fuente",
   "#inicio >> text=Crear estudio >> .inicio-mapa li:nth-child(2) button >> tecla Escape >> text=Formulario >> .telefono label:has-text(\"Otra fuente\")",
@@ -136,6 +156,7 @@ const TODAS = [
   "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> text=Formulario >> .reactivo__texto:has-text(\"Cuántas personas viven\") >> .telefono input[aria-label^=\"¿Cuántas personas\"] => 2 >> .telefono input[aria-label$=\"cumplidos?, 1\"] => 8 >> .repite__pregunta:last-child .reactivo__texto >> .repite__pregunta:last-child .frase .ranura",
   "#estandar >> .mapa__indicadores header button >> text=Porcentaje de personas >> tecla Escape >> text=Formulario >> .reactivo__texto:has-text(\"Cuántas personas viven\") >> .repite__pregunta .reactivo__texto >> label:has-text(\"Se contesta con la fecha\") >> .telefono input[aria-label^=\"¿Cuántas personas\"] => 1 >> .telefono input[aria-label$=\"nacimiento?, 1\"] => 2016-05-11 >> .repite__pregunta .frase .ranura",
   "#inicio >> text=Guardar con contraseña",
+  "#archivo >> text=Descargar con contraseña",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"]",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"] >> section[aria-label=\"Datos por medición\"] form input => Ana Prueba >> section[aria-label=\"Datos por medición\"] form button[type=submit] >> [aria-label=\"Abrir los datos de línea base\"]",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"] >> section[aria-label=\"Datos por medición\"] form input => Ana Prueba >> section[aria-label=\"Datos por medición\"] form button[type=submit] >> nav a:has-text(\"Revisión\")",
@@ -266,8 +287,9 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
     await pagina.waitForLoadState("load"); // la app es un solo archivo, sin peticiones que esperar
     await asentar(pagina);
     for (const p of pulsar) {
+      if (p.startsWith("elegir ")) { const [rotulo, valor] = p.slice(7).split("="); await pagina.locator("label, .campo").filter({ hasText: rotulo }).locator("select").first().selectOption(valor, { timeout: 2000 }).catch(() => fallas.push(`No se pudo elegir ${rotulo}`)); await asentar(pagina); continue; }
       if (p.startsWith("archivos ")) { await pagina.locator("input[type=file]").first().setInputFiles(p.slice(9).split("|").map((x, k) => ({ name: `lista ${k + 1} cierre.csv`, mimeType: "text/csv", buffer: Buffer.from(x.replaceAll("/", "\n")) }))); await asentar(pagina); continue; } // varios archivos, separados por "|"
-      if (p.startsWith("archivo ")) { await pagina.locator("input[type=file]").first().setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(p.slice(8).replaceAll("/", "\n")) }); await asentar(pagina); continue; } // un archivo de una hoja, con las filas separadas por "/"
+      if (/^archivo2? /.test(p)) { await pagina.locator("input[type=file]").nth(p[7] === "2" ? 1 : 0).setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(p.replace(/^\S+ /, "").replaceAll("/", "\n")) }); await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await asentar(pagina); continue; } // los colores de un botón que cambia de tipo tardan un cuadro. Un archivo de una hoja, con las filas separadas por "/"
       if (p.startsWith("tecla ")) { await pagina.keyboard.press(p.slice(6)); await asentar(pagina); continue; }
       const [lugar, opcion] = p.split(" => "), en = pagina.locator(lugar).first(); // "select => valor" elige en una lista y en un campo escribe
       await (opcion ? en.selectOption(opcion, { timeout: 2000 }).catch(() => en.fill(opcion, { timeout: 2000 })) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));
@@ -296,7 +318,18 @@ async function revisarBarra() {
   }
   return fallas;
 }
-const barra = process.argv.length > 2 ? [] : await revisarBarra();
+/** La página de resultados se abre fuera de la app, en ventanas de cualquier ancho. Nada sale de la ventana, salvo una tabla ancha dentro de su marco. */
+async function revisarPagina() {
+  const pagina = await navegador.newPage(), fallas = [], e = structuredClone(ESTUDIO_EJEMPLO);
+  await pagina.setContent(escribirLectura(informe(e, ordenar(e), "2026-12-31"), "2026-12-31"));
+  for (let width = 320; width <= 1300; width += 20) {
+    await pagina.setViewportSize({ width, height: 900 });
+    const sobra = await pagina.evaluate(() => Math.round(Math.max(...[...document.querySelectorAll("main *")].filter((x) => x.getClientRects().length && !x.closest(".tabla")).map((x) => x.getBoundingClientRect().right)) - (document.documentElement.clientWidth - 16)));
+    if (sobra > 1) fallas.push(`${width} Página de resultados: sobran ${sobra} px`);
+  }
+  return fallas;
+}
+const barra = process.argv.length > 2 ? [] : [...(await revisarBarra()), ...(await revisarPagina())];
 await navegador.close();
 servidor.close();
 const lineas = [...salida.flat(), ...barra];

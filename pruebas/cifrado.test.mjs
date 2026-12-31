@@ -40,3 +40,12 @@ test("un estudio se guarda con contraseña, se abre en otro navegador y se puede
   await cargar("Copia para unir"); await b.escribir("Contraseña", CLAVE); await b.pulsar("Abrir archivo"); await abierto();
   assert.match(b.texto('[aria-label="Estudio"]'), /estudio-con-contrasena\.json/); assert.deepEqual(b.errores, []); b.w.close();
 });
+test("la copia de la evaluación con ficha se descarga con contraseña y se abre en otro navegador", async () => {
+  const espera = async (x, si) => { for (let i = 0; i < 100 && !si(); i++) await x.espera(30); };
+  const a = await abrirApp({ hash: "#archivo" }); await a.pulsar("Descargar con contraseña"); await a.escribir("Contraseña", CLAVE); await a.escribir("Repetir la contraseña", CLAVE); await a.pulsar("Guardar archivo"); await espera(a, () => !a.d.querySelector("dialog"));
+  assert.match(a.descargas.at(-1).nombre, /^copia-compas-.*-con-contrasena\.json$/); const texto = await new Promise((r) => { const l = new a.w.FileReader(); l.onload = () => r(l.result); l.readAsText(a.descargas.at(-1)); }); assert.doesNotMatch(texto, /productor|registros/); assert.deepEqual(a.errores, []); a.w.close();
+  const b = await abrirApp({ hash: "#archivo" }); await b.pulsar("Borrar registros"); await b.pulsar(/^Borrar \d+ registros/); assert.equal(b.trabajo().registros.length, 0);
+  await b.archivo("Copia del trabajo", "copia.json", new TextEncoder().encode(texto)); assert.match(b.texto("dialog"), /Esta copia está protegida/);
+  await b.escribir("Contraseña", "otra clave larga"); await b.pulsar("Abrir archivo"); await espera(b, () => b.d.querySelector("dialog [role=alert]")); assert.equal(b.trabajo().registros.length, 0);
+  await b.escribir("Contraseña", CLAVE); await b.pulsar("Abrir archivo"); await espera(b, () => !b.d.querySelector("dialog")); assert.equal(b.trabajo().registros.length, 91); assert.deepEqual(b.errores, []); b.w.close();
+});

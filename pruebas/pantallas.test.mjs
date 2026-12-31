@@ -151,7 +151,7 @@ test("descargar la tabla y los reportes de la lista filtrada", async () => {
 });
 
 test("los recorridos encuentran todos sus pasos", async () => {
-  for (const [r, h] of [["resultados", `#resultados-${uuid("PR-002")}`], ["ficha", "#ficha"]]) {
+  for (const [r, h] of [["resultados", `#resultados-${uuid("PR-002")}`], ["ficha", "#ficha"], ["informes", "#entregas-informes"]]) {
     const a = await abrirApp({ hash: h });
     for (const p of RECORRIDOS[r]) assert.ok(a.d.querySelector(`[data-ayuda="${p.en}"]`), `${r}: ${p.en}`);
     a.w.Element.prototype.getClientRects = () => [1];
