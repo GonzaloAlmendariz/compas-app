@@ -2,7 +2,7 @@
 
 App para definir una medición, estandarizarla con un formulario de Kobo y calcular sus resultados. Resuelve dos casos, que se eligen en la barra superior:
 
-- **Línea base y cierre**, el caso principal. Va de la definición de los indicadores al expediente que se entrega.
+- **Línea base y cierre**, el caso más desarrollado. Va de la definición de los indicadores al expediente que se entrega.
 - **Evaluación con ficha**. Calcula un puntaje por persona con pesos, criterios críticos y datos por revisar.
 
 La app calcula y una persona decide: ningún texto afirma que alguien esté certificado. Todas las personas, regiones y criterios de ejemplo son inventados.
