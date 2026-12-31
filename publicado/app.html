@@ -16730,926 +16730,6 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
   });
   var reglaNueva = (e2, tipo) => ({ id: idDesde("regla 1", reglasDe(e2).map((r2) => r2.id)), tipo, mensaje: "", ...tipo === "comparar" ? { a: null, op: "<=", b: null } : { si: null, debe: null } });
 
-  // src/datos/almacen.js
-  var CLAVE = "compas.trabajo";
-  var ANTERIOR = "cotejo.trabajo";
-  var FORMATO = 1;
-  function abrirGuardado(almacen) {
-    try {
-      almacen ??= globalThis.localStorage;
-      const t = almacen.getItem(CLAVE) ?? almacen.getItem(ANTERIOR);
-      return t ? revisarCopia(JSON.parse(t)) : null;
-    } catch {
-      return null;
-    }
-  }
-  function alCambiarEnOtraPestana(f) {
-    globalThis.addEventListener?.("storage", (e2) => {
-      if (e2.key !== CLAVE || !e2.newValue) return;
-      try {
-        f(revisarCopia(JSON.parse(e2.newValue)));
-      } catch {
-      }
-    });
-  }
-  function guardar(trabajo, almacen) {
-    try {
-      (almacen ?? globalThis.localStorage).setItem(CLAVE, JSON.stringify({ formato: FORMATO, ...trabajo }));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  function revisarCopia(x2) {
-    if (!x2 || typeof x2 !== "object" || x2.formato !== FORMATO) throw new Error("El archivo no es una copia de esta app o es de otra versión");
-    if (!x2.ficha || !Array.isArray(x2.registros) || !Array.isArray(x2.correcciones) || !x2.decisiones) throw new Error("La copia está incompleta");
-    const { formato, ...trabajo } = x2;
-    if (trabajo.estudio) trabajo.estudio = revisarEstudio(trabajo.estudio);
-    return trabajo;
-  }
-  function convertir(e2) {
-    if (e2.indicadores || !e2.indicador) return e2;
-    const { indicador: i2, ...resto } = e2, id = "i_1", texto4 = (x2) => x2 ?? "";
-    if (!Array.isArray(e2.variables) || !Array.isArray(i2.cuentan) || !e2.variables.some((v) => v.id === i2.variable && v.uso === "indicador" && Array.isArray(v.opciones))) throw new Error("El estudio no tiene su indicador completo");
-    const nuevo = (cuentan) => ({ id, nombre: texto4(i2.nombre), origen: i2.origen, meta: i2.meta ?? null, tipo: "porcentaje", une: "todas", cond: [{ id: "c1", v: i2.variable, vals: [...cuentan] }], base: [], num: null, den: null });
-    const variables = e2.variables.map(({ uso, ...v }) => ({ ...v, ...uso === "identificacion" && { uso }, ...uso === "cruce" && { cruce: true }, ...v.clase === "entero" && { unidad: texto4(v.unidad) } }));
-    const f = e2.fijada, porVariable = (x2, valor) => Array.isArray(x2) ? x2.length ? { [i2.variable]: x2 } : {} : typeof x2 === "string" ? { [i2.variable]: x2 } : valor;
-    return {
-      ...resto,
-      uno: texto4(i2.uno),
-      varios: texto4(i2.varios),
-      indicadores: [nuevo(i2.cuentan)],
-      variables,
-      fijada: f ? { fecha: f.fecha, autor: f.autor, conDatos: f.conDatos, indicadores: [nuevo(f.cuentan)], variables: variables.map((v) => v.id === i2.variable ? { ...v, pregunta: f.pregunta, opciones: f.opciones } : v) } : null,
-      fuentes: (e2.fuentes ?? []).map(({ pregunta: pregunta2, ...x2 }) => ({ ...x2, preguntas: porVariable(pregunta2, {}), sinOpciones: porVariable(x2.sinOpciones, {}) }))
-    };
-  }
-  function revisarEstudio(x2) {
-    const listas = ["variables", "padron", "fuentes"], objetos = ["valores", "repetidos"], objeto = (y) => y && typeof y === "object" && !Array.isArray(y);
-    if (!objeto(x2) || listas.some((k) => !Array.isArray(x2[k])) || objetos.some((k) => !objeto(x2[k])) || !Array.isArray(x2.indicadores) && !objeto(x2.indicador)) throw new Error("El archivo no es un estudio de Compás o está incompleto");
-    const e2 = convertir(x2), ids2 = new Set(e2.variables.map((v) => v.id)), secciones = e2.secciones ?? [], grupos = new Set((Array.isArray(secciones) ? secciones : []).map((s) => s?.id));
-    if (e2.variables.filter((v) => v.clase === "codigo").length !== 1 || e2.variables.some((v) => (v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones) || v.seccion && !grupos.has(v.seccion) || saltosDe(v).some((c) => !ids2.has(c.v)) || v.clase === "calculada" && !(ids2.has(v.a) && ids2.has(v.b)))) throw new Error("El estudio tiene variables incompletas");
-    if (!Array.isArray(secciones) || secciones.some((s) => !s?.id || saltosDe(s).some((c) => !ids2.has(c.v)))) throw new Error("El estudio tiene una sección incompleta");
-    if (e2.indicadores.some((i2) => !Array.isArray(i2.cond) || !Array.isArray(i2.base) || [...i2.cond, ...i2.base].some((c) => !ids2.has(c.v)) || [i2.num, i2.den].some((v) => v && !ids2.has(v)))) throw new Error("El estudio tiene un indicador incompleto");
-    if (e2.reglas !== void 0 && (!Array.isArray(e2.reglas) || e2.reglas.some((r2) => !r2?.id || !(r2.tipo in { comparar: 1, implica: 1 }) || enRegla(r2).some((v) => v && !ids2.has(v))))) throw new Error("El estudio tiene una regla incompleta");
-    if (e2.idiomas !== void 0 && (!Array.isArray(e2.idiomas) || e2.idiomas.some((l) => !l?.codigo || !l.nombre))) throw new Error("El estudio tiene un idioma incompleto");
-    if (e2.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !objeto(f.preguntas) || !objeto(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
-    return e2;
-  }
-
-  // src/dominio/ficha.js
-  var CAMPOS = [
-    { id: "codigo", nombre: "Código del productor", obligatorio: true },
-    { id: "nombre", nombre: "Nombre", obligatorio: true },
-    { id: "region", nombre: "Región", obligatorio: true },
-    { id: "tipo", nombre: "Tipo de producción", obligatorio: true },
-    { id: "fecha", nombre: "Fecha de la evaluación", obligatorio: true },
-    { id: "evaluador", nombre: "Persona que evaluó", obligatorio: false }
-  ];
-  var aplicaA = (seccion, tipo) => !seccion.tipos?.length || seccion.tipos.includes(tipo);
-  var criteriosDe = (ficha) => ficha.secciones.flatMap((s) => s.criterios.map((c) => ({ ...c, seccion: s })));
-  var cien = (total) => Math.abs(total - 100) < 5e-3;
-  var falta = (total) => {
-    const d = redondear(100 - total, 2);
-    return d > 0 ? `Faltan ${d}` : `Sobran ${-d}`;
-  };
-  function validarFicha(ficha) {
-    const errores = [];
-    const e2 = (texto4, lugar2 = {}) => errores.push({ texto: texto4, ...lugar2 });
-    const pesoMalo = (p2) => typeof p2 !== "number" || !Number.isFinite(p2) || p2 < 0;
-    for (const c of CAMPOS)
-      if (c.obligatorio && !limpio(ficha.campos?.[c.id])) e2(`Falta indicar la columna de "${c.nombre}"`, { campo: c.id });
-    if (!ficha.partes?.length) e2("La ficha no tiene partes");
-    for (const p2 of ficha.partes ?? []) if (pesoMalo(p2.peso)) e2(`El peso de "${p2.nombre}" no es un número válido`, { parte: p2.id });
-    const total = suma(ficha.partes ?? [], (p2) => Number(p2.peso) || 0);
-    if (ficha.partes?.length && !cien(total)) e2(`Las partes suman ${redondear(total, 2)} %. ${falta(total)} puntos`, { partes: true });
-    const tipos = ficha.catalogos?.tipo?.map((t) => t.valor) ?? [];
-    if (!tipos.length) e2("Falta la lista de tipos de producción", { catalogo: "tipo" });
-    for (const p2 of ficha.partes ?? []) {
-      const suyas = ficha.secciones.filter((s) => s.parte === p2.id);
-      const vistos = /* @__PURE__ */ new Set();
-      for (const t of tipos) {
-        const usa = suyas.filter((s) => aplicaA(s, t));
-        const rotulo2 = ficha.catalogos.tipo.find((x2) => x2.valor === t).rotulo;
-        const firma2 = usa.map((s) => s.id).join();
-        if (vistos.has(firma2)) continue;
-        vistos.add(firma2);
-        const comun = usa.every((s) => !s.tipos?.length);
-        const de = comun ? `"${p2.nombre}"` : `"${p2.nombre}", ${rotulo2.toLowerCase()}`;
-        if (!usa.length) {
-          e2(`"${p2.nombre}" no tiene secciones para ${rotulo2.toLowerCase()}`, { parte: p2.id });
-          continue;
-        }
-        const st = suma(usa, (s) => Number(s.peso) || 0);
-        if (!cien(st)) e2(`Las secciones de ${de} suman ${redondear(st, 2)} %. ${falta(st)} puntos`, { parte: p2.id, tipo: comun ? null : t });
-      }
-    }
-    const columnas = /* @__PURE__ */ new Map();
-    for (const s of ficha.secciones ?? []) {
-      if (pesoMalo(s.peso)) e2(`El peso de "${s.nombre}" no es un número válido`, { seccion: s.id });
-      if (!limpio(s.nombre)) e2("Hay una sección sin nombre", { seccion: s.id });
-      if (!s.criterios.length) e2(`"${s.nombre}" no tiene criterios`, { seccion: s.id });
-      else if (suma(s.criterios, (c) => Number(c.peso) || 0) <= 0) e2(`En "${s.nombre}" ningún criterio tiene peso`, { seccion: s.id });
-      for (const c of s.criterios) {
-        const lugar2 = { seccion: s.id, criterio: c.id };
-        const n = `"${limpio(c.texto) || c.columna || "Criterio sin texto"}"`;
-        if (!limpio(c.texto)) e2("Hay un criterio sin texto", lugar2);
-        if (!limpio(c.columna)) e2(`${n} no tiene columna en el archivo`, lugar2);
-        else if (columnas.has(clave(c.columna))) e2(`${n} usa la misma columna que "${columnas.get(clave(c.columna))}"`, lugar2);
-        else columnas.set(clave(c.columna), c.texto);
-        if (pesoMalo(c.peso)) e2(`El peso de ${n} no es un número válido`, lugar2);
-        const filas = c.clase === "numero" ? c.tramos ?? [] : c.opciones ?? [];
-        if (!filas.length) e2(`${n} no tiene ${c.clase === "numero" ? "tramos" : "opciones"}`, lugar2);
-        if (filas.some((o2) => !o2.noAplica && (pesoMalo(o2.puntos) || o2.puntos > 100))) e2(`${n} tiene puntos fuera de 0 a 100`, lugar2);
-        if (c.critico && !filas.some((o2) => o2.falla)) e2(`${n} es crítico y no indica qué respuesta lo incumple`, lugar2);
-        if (c.clase === "numero") {
-          if (pesoMalo(c.minimo) || pesoMalo(c.maximo) || c.minimo >= c.maximo) e2(`${n} necesita un mínimo menor que el máximo`, lugar2);
-          else if (filas.length) {
-            if (filas[0].desde !== c.minimo) e2(`El primer tramo de ${n} debe empezar en ${c.minimo}`, lugar2);
-            if (filas.some((t, i2) => i2 && !(t.desde > filas[i2 - 1].desde))) e2(`Los tramos de ${n} deben ir de menor a mayor`, lugar2);
-          }
-        } else {
-          const v = (c.opciones ?? []).map((o2) => clave(o2.valor));
-          if (v.some((x2) => !x2)) e2(`${n} tiene una opción sin valor`, lugar2);
-          if (new Set(v).size !== v.length) e2(`${n} tiene dos opciones con el mismo valor`, lugar2);
-        }
-      }
-    }
-    const niveles = ficha.niveles ?? [];
-    if (niveles.length < 2) e2("Hacen falta al menos dos resultados", { niveles: true });
-    else {
-      if (niveles.at(-1).desde !== 0) e2("El último resultado debe empezar en 0", { niveles: true });
-      if (niveles.some((n, i2) => i2 && !(n.desde < niveles[i2 - 1].desde))) e2("Los puntajes mínimos deben ir de mayor a menor", { niveles: true });
-      if (niveles.some((n) => pesoMalo(n.desde) || n.desde > 100)) e2("Los puntajes mínimos van de 0 a 100", { niveles: true });
-      if (niveles.some((n) => !limpio(n.nombre))) e2("Hay un resultado sin nombre", { niveles: true });
-    }
-    return errores;
-  }
-  var pareceFicha = (x2) => Boolean(x2 && typeof x2 === "object" && Array.isArray(x2.partes) && Array.isArray(x2.secciones) && Array.isArray(x2.niveles) && x2.campos && x2.catalogos && x2.secciones.every((s) => s && Array.isArray(s.criterios)));
-
-  // src/dominio/evaluar.js
-  var ESTADOS = { CRITICO: "critico", INCOMPLETO: "incompleto", NIVEL: "nivel" };
-  function leerRespuesta(criterio2, valor) {
-    const crudo = limpio(valor);
-    if (!crudo) return { estado: "vacio", crudo, respuesta: "" };
-    if (criterio2.clase === "numero") {
-      const n = numero(valor);
-      if (n === null) return { estado: "noReconocido", crudo, respuesta: crudo };
-      if (n < criterio2.minimo || n > criterio2.maximo) return { estado: "fueraDeRango", crudo, respuesta: crudo };
-      const tramo = [...criterio2.tramos].reverse().find((t) => n >= t.desde);
-      return { estado: "ok", crudo, respuesta: criterio2.unidad ? `${n} ${criterio2.unidad}` : String(n), puntos: tramo.puntos, falla: Boolean(criterio2.critico && tramo.falla) };
-    }
-    const k = clave(crudo);
-    const o2 = criterio2.opciones.find((x2) => clave(x2.valor) === k) ?? criterio2.opciones.find((x2) => clave(x2.rotulo) === k);
-    if (!o2) return { estado: "noReconocido", crudo, respuesta: crudo };
-    if (o2.noAplica) return { estado: "noAplica", crudo, respuesta: o2.rotulo };
-    return { estado: "ok", crudo, respuesta: o2.rotulo, puntos: o2.puntos, falla: Boolean(criterio2.critico && o2.falla) };
-  }
-  var PENDIENTE = /* @__PURE__ */ new Set(["vacio", "noReconocido", "fueraDeRango"]);
-  function evaluar(ficha, datos) {
-    const tipo = ficha.catalogos.tipo.find((t) => clave(t.valor) === clave(datos.tipo) || clave(t.rotulo) === clave(datos.tipo));
-    if (!tipo) return { estado: ESTADOS.INCOMPLETO, nivel: null, puntaje: null, minimo: null, maximo: null, partes: [], alertas: [], pendientes: [], sinBase: "tipo" };
-    const alertas = [], pendientes = [];
-    let sinBase = null;
-    const partes3 = ficha.partes.map((p2) => {
-      const secciones = ficha.secciones.filter((s) => s.parte === p2.id && aplicaA(s, tipo.valor)).map((s) => {
-        const criterios = s.criterios.map((c) => ({ criterio: c, ...leerRespuesta(c, datos.respuestas[c.columna]) }));
-        for (const x2 of criterios) {
-          if (x2.falla) alertas.push({ criterio: x2.criterio, seccion: s, respuesta: x2.respuesta });
-          if (PENDIENTE.has(x2.estado)) pendientes.push({ criterio: x2.criterio, seccion: s, estado: x2.estado, crudo: x2.crudo });
-        }
-        return { seccion: s, criterios, base: suma(criterios, (x2) => x2.estado === "noAplica" ? 0 : x2.criterio.peso) };
-      });
-      const baseParte = suma(secciones, (s) => s.base > 0 ? s.seccion.peso : 0);
-      if (p2.peso > 0 && baseParte <= 0) sinBase = p2.nombre;
-      for (const s of secciones) {
-        s.peso = s.base > 0 && baseParte > 0 ? p2.peso * s.seccion.peso / baseParte : 0;
-        for (const x2 of s.criterios) {
-          x2.peso = x2.estado === "noAplica" || s.base <= 0 ? 0 : s.peso * x2.criterio.peso / s.base;
-          x2.aporte = x2.estado === "ok" ? x2.peso * x2.puntos / 100 : null;
-        }
-        s.aporte = suma(s.criterios, (x2) => x2.aporte ?? 0);
-        s.pendiente = suma(s.criterios, (x2) => PENDIENTE.has(x2.estado) ? x2.peso : 0);
-        s.puntaje = s.peso > 0 && !s.pendiente ? s.aporte / s.peso * 100 : null;
-      }
-      const aporte2 = suma(secciones, (s) => s.aporte), pendiente2 = suma(secciones, (s) => s.pendiente);
-      return { parte: p2, peso: p2.peso, secciones, aporte: aporte2, pendiente: pendiente2, puntaje: p2.peso > 0 && baseParte > 0 && !pendiente2 ? aporte2 / p2.peso * 100 : null };
-    });
-    const aporte = suma(partes3, (p2) => p2.aporte), abierto = suma(partes3, (p2) => p2.pendiente);
-    const incompleta = pendientes.length > 0 || Boolean(sinBase);
-    const minimo = sinBase ? null : redondear(aporte), maximo = sinBase ? null : redondear(aporte + abierto);
-    const puntaje = incompleta ? null : minimo;
-    const estado2 = alertas.length ? ESTADOS.CRITICO : incompleta ? ESTADOS.INCOMPLETO : ESTADOS.NIVEL;
-    return { estado: estado2, nivel: puntaje === null ? null : nivelDe(ficha, puntaje), puntaje, minimo, maximo, partes: partes3, alertas, pendientes, sinBase };
-  }
-  var nivelDe = (ficha, puntaje) => ficha.niveles.find((n) => puntaje >= n.desde) ?? ficha.niveles.at(-1);
-  var resultadoDe = (evaluacion) => evaluacion.estado === ESTADOS.NIVEL ? evaluacion.nivel.id : evaluacion.estado;
-
-  // src/dominio/registros.js
-  var normalizarCodigo = (v) => limpio(v).toUpperCase().replace(/\s/g, "");
-  var rotuloDe2 = (lista, valor) => lista?.find((x2) => clave(x2.valor) === clave(valor) || clave(x2.rotulo) === clave(valor))?.rotulo ?? limpio(valor);
-  function corregido(registro2, correcciones) {
-    const suyas = correcciones.filter((c) => c.uuid === registro2.uuid);
-    if (!suyas.length) return { valores: registro2.valores, correcciones: [] };
-    const valores2 = { ...registro2.valores };
-    for (const c of suyas) valores2[c.columna] = c.valor;
-    return { valores: valores2, correcciones: suyas };
-  }
-  function identificar(ficha, registro2, correcciones) {
-    const { valores: valores2, correcciones: suyas } = corregido(registro2, correcciones);
-    const v = (campo) => valores2[ficha.campos[campo]];
-    return {
-      uuid: registro2.uuid,
-      enviado: registro2.enviado ?? "",
-      valores: valores2,
-      correcciones: suyas,
-      codigo: normalizarCodigo(v("codigo")),
-      nombre: limpio(v("nombre")),
-      region: rotuloDe2(ficha.catalogos.region, v("region")),
-      tipo: rotuloDe2(ficha.catalogos.tipo, v("tipo")),
-      fecha: fechaIso(v("fecha")),
-      fechaCruda: limpio(v("fecha")),
-      evaluador: limpio(v("evaluador"))
-    };
-  }
-  var masReciente = (a, b) => b.fecha.localeCompare(a.fecha) || String(b.enviado).localeCompare(String(a.enviado));
-  function procesar(ficha, { registros, correcciones = [], decisiones = {} }, hoy) {
-    const problemas = [];
-    const unicos = [], porUuid = /* @__PURE__ */ new Set();
-    let copias = 0;
-    for (const r2 of registros) {
-      if (porUuid.has(r2.uuid)) {
-        copias++;
-        continue;
-      }
-      porUuid.add(r2.uuid);
-      unicos.push(identificar(ficha, r2, correcciones));
-    }
-    const grupos = /* @__PURE__ */ new Map();
-    for (const r2 of unicos) {
-      const k = r2.codigo ? `${r2.codigo}|${clave(r2.tipo)}` : `sin-codigo:${r2.uuid}`;
-      grupos.set(k, [...grupos.get(k) ?? [], r2]);
-    }
-    const productores = [];
-    for (const [grupoId, grupo] of grupos) {
-      grupo.sort(masReciente);
-      const elegido2 = grupo.find((r2) => r2.uuid === decisiones.repetidos?.[grupoId]);
-      const usado = elegido2 ?? grupo[0];
-      const tipo = ficha.catalogos.tipo.find((t) => t.rotulo === usado.tipo)?.valor ?? "";
-      const evaluacion = evaluar(ficha, { tipo, respuestas: usado.valores });
-      const productor = { ...usado, id: usado.uuid, registros: grupo, repetido: grupo.length > 1, evaluacion, resultado: resultadoDe(evaluacion), problemas: [] };
-      const problema = (p2) => {
-        const x2 = { id: `${p2.tipo}:${grupoId}:${p2.columna ?? ""}`, productor: usado.uuid, ...p2 };
-        problemas.push(x2);
-        if (!x2.resuelto) productor.problemas.push(x2);
-      };
-      if (grupo.length > 1) problema({ tipo: "repetido", grupo: grupoId, opciones: grupo, propuesto: grupo[0].uuid, usado: usado.uuid, resuelto: Boolean(elegido2) });
-      for (const [campo, nombre] of [["codigo", "código"], ["nombre", "nombre"], ["region", "región"]])
-        if (!usado[campo]) problema({ tipo: "identificacion", campo, columna: ficha.campos[campo], texto: `Falta el ${nombre}`.replace("el región", "la región"), estado: "vacio" });
-      if (evaluacion.sinBase === "tipo")
-        problema({ tipo: "identificacion", campo: "tipo", columna: ficha.campos.tipo, texto: usado.tipo ? `Tipo de producción no reconocido: ${usado.tipo}` : "Falta el tipo de producción", estado: usado.tipo ? "noReconocido" : "vacio", impide: true });
-      else if (evaluacion.sinBase) problema({ tipo: "sinBase", texto: `Ningún criterio de "${evaluacion.sinBase}" aplica`, impide: true });
-      if (!usado.fecha) problema({ tipo: "identificacion", campo: "fecha", columna: ficha.campos.fecha, texto: usado.fechaCruda ? `Fecha no reconocida: ${usado.fechaCruda}` : "Falta la fecha", estado: usado.fechaCruda ? "noReconocido" : "vacio" });
-      else if (usado.fecha > hoy) problema({ tipo: "identificacion", campo: "fecha", columna: ficha.campos.fecha, texto: "La fecha es posterior a hoy", estado: "fueraDeRango" });
-      for (const p2 of evaluacion.pendientes)
-        problema({ tipo: "respuesta", columna: p2.criterio.columna, criterio: p2.criterio, seccion: p2.seccion, estado: p2.estado, crudo: p2.crudo, impide: true });
-      productores.push(productor);
-    }
-    const porNombre = /* @__PURE__ */ new Map();
-    for (const p2 of productores) if (p2.nombre) {
-      const k = `${clave(p2.nombre).split(" ").sort().join(" ")}|${clave(p2.region)}`;
-      porNombre.set(k, [...porNombre.get(k) ?? [], p2]);
-    }
-    for (const grupo of porNombre.values()) if (new Set(grupo.map((p2) => p2.codigo || p2.uuid)).size > 1) {
-      const par = grupo.map((p2) => p2.codigo || p2.uuid).sort().join("+");
-      const x2 = { id: `homonimo:${par}`, tipo: "homonimo", par, productor: grupo[0].id, opciones: grupo.map(({ uuid, codigo: codigo2, nombre, region, fecha: fecha2, tipo }) => ({ uuid, codigo: codigo2, nombre, region, fecha: fecha2, tipo })), resuelto: decisiones.homonimos?.[par] === "distintas" };
-      problemas.push(x2);
-      if (!x2.resuelto) for (const p2 of grupo) p2.problemas.push(x2);
-    }
-    productores.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-    return { productores, problemas, abiertos: problemas.filter((p2) => !p2.resuelto), copias };
-  }
-  function rechazo(ficha, problema, valor, hoy) {
-    if (!limpio(valor)) return "Falta el valor";
-    if (problema.criterio) {
-      const r2 = leerRespuesta(problema.criterio, valor);
-      if (r2.estado === "fueraDeRango") return `Debe estar entre ${problema.criterio.minimo} y ${problema.criterio.maximo}`;
-      if (r2.estado === "noReconocido") return problema.criterio.clase === "numero" ? "Debe ser un número" : "No es una de las opciones";
-    }
-    if (problema.campo === "fecha") {
-      const f = fechaIso(valor);
-      if (!f) return "La fecha no es válida";
-      if (f > hoy) return "La fecha es posterior a hoy";
-    }
-    return "";
-  }
-  function comparar2(actuales, nuevos) {
-    const antes = new Map(actuales.map((r2) => [r2.uuid, r2]));
-    const igual = (a, b) => [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => limpio(a[k]) === limpio(b[k]));
-    const c = { nuevos: 0, cambian: 0, iguales: 0, salen: 0 };
-    const vistos = /* @__PURE__ */ new Set();
-    for (const r2 of nuevos) {
-      if (vistos.has(r2.uuid)) continue;
-      vistos.add(r2.uuid);
-      const a = antes.get(r2.uuid);
-      if (!a) c.nuevos++;
-      else if (igual(a.valores, r2.valores)) c.iguales++;
-      else c.cambian++;
-    }
-    c.salen = actuales.filter((r2) => !vistos.has(r2.uuid)).length;
-    return c;
-  }
-  var unir = (actuales, nuevos) => {
-    const m = new Map(actuales.map((r2) => [r2.uuid, r2]));
-    for (const r2 of nuevos) m.set(r2.uuid, r2);
-    return [...m.values()];
-  };
-  var columnasQueFaltan = (ficha, columnas) => {
-    const hay = new Set(columnas);
-    return [...Object.values(ficha.campos).filter(Boolean), ...criteriosDe(ficha).map((c) => c.columna)].filter((c) => !hay.has(c));
-  };
-
-  // src/ejemplo/ficha.js
-  var siNo = (bueno, falla) => [
-    { valor: "si", rotulo: "Sí", puntos: bueno === "si" ? 100 : 0, ...falla === "si" && { falla: true } },
-    { valor: "no", rotulo: "No", puntos: bueno === "no" ? 100 : 0, ...falla === "no" && { falla: true } }
-  ];
-  var NA = { valor: "no_aplica", rotulo: "No aplica", noAplica: true };
-  var grado = (na) => [
-    { valor: "si", rotulo: "Sí", puntos: 100 },
-    { valor: "parcial", rotulo: "En parte", puntos: 50 },
-    { valor: "no", rotulo: "No", puntos: 0 },
-    ...na ? [NA] : []
-  ];
-  var op = (columna2, texto4, peso, opciones2, critico = false) => ({ id: columna2, columna: columna2, texto: texto4, peso, critico, clase: "opciones", opciones: opciones2 });
-  var num = (columna2, texto4, peso, minimo, maximo, unidad, tramos) => ({ id: columna2, columna: columna2, texto: texto4, peso, critico: false, clase: "numero", minimo, maximo, unidad, tramos: tramos.map(([desde, puntos]) => ({ desde, puntos })) });
-  var FICHA_EJEMPLO = {
-    nombre: "Ficha de ejemplo",
-    version: 1,
-    ejemplo: true,
-    campos: { codigo: "codigo_productor", nombre: "nombre_productor", region: "region", tipo: "tipo_produccion", fecha: "fecha_evaluacion", evaluador: "evaluador" },
-    catalogos: {
-      region: ["Cumbre", "Laguna", "Ladera", "Meseta", "Quebrada", "Ribera"].map((r2) => ({ valor: r2.toLowerCase(), rotulo: r2 })),
-      tipo: [{ valor: "agricola", rotulo: "Agrícola" }, { valor: "pecuaria", rotulo: "Pecuaria" }, { valor: "transformacion", rotulo: "Transformación" }]
-    },
-    partes: [{ id: "general", nombre: "Evaluación general", peso: 20 }, { id: "especifica", nombre: "Evaluación específica", peso: 80 }],
-    secciones: [
-      { id: "registros", parte: "general", nombre: "Registros y participación", peso: 60, tipos: [], criterios: [
-        op("g_cuaderno", "¿Lleva al día el cuaderno de registro?", 2, grado()),
-        op("g_croquis", "¿Tiene un croquis actualizado de sus áreas?", 1, grado()),
-        num("g_reuniones", "¿A cuántas de las 6 reuniones del año asistió?", 1, 0, 6, "reuniones", [[0, 0], [2, 50], [4, 100]])
-      ] },
-      { id: "compromiso", parte: "general", nombre: "Compromiso y visita", peso: 40, tipos: [], criterios: [
-        op("g_acuerdo", "¿Firmó el acuerdo de compromiso?", 1, siNo("si")),
-        op("g_acceso", "¿Permitió visitar todas las áreas?", 1, siNo("si", "no"), true)
-      ] },
-      { id: "suelo", parte: "especifica", nombre: "Suelo y agua", peso: 40, tipos: ["agricola"], criterios: [
-        op("a_abono", "¿Usa abonos de origen natural?", 2, grado()),
-        op("a_erosion", "¿Protege las laderas de la erosión?", 1, grado(true)),
-        num("a_franja", "¿Cuántos metros separan su parcela de la del vecino?", 2, 0, 50, "m", [[0, 0], [2, 50], [5, 100]])
-      ] },
-      { id: "plagas", parte: "especifica", nombre: "Semillas y plagas", peso: 40, tipos: ["agricola"], criterios: [
-        op("a_semilla", "¿Usa semilla propia o de origen conocido?", 1, grado()),
-        op("a_plaguicida", "¿Usó plaguicidas sintéticos en los últimos 12 meses?", 2, siNo("no", "si"), true),
-        op("a_rotacion", "¿Rota sus cultivos?", 1, grado(true))
-      ] },
-      { id: "cosecha", parte: "especifica", nombre: "Cosecha y almacén", peso: 20, tipos: ["agricola"], criterios: [
-        op("a_envases", "¿Usa envases limpios y rotulados?", 1, grado()),
-        op("a_almacen", "¿Separa la cosecha de otros productos?", 1, grado(true))
-      ] },
-      { id: "alimento", parte: "especifica", nombre: "Alimento y agua", peso: 40, tipos: ["pecuaria"], criterios: [
-        op("p_forraje", "¿Conoce el origen del forraje?", 2, grado()),
-        op("p_agua", "¿Los animales tienen agua limpia todo el día?", 1, grado())
-      ] },
-      { id: "sanidad", parte: "especifica", nombre: "Sanidad animal", peso: 40, tipos: ["pecuaria"], criterios: [
-        op("p_hormonas", "¿Usó hormonas para acelerar el crecimiento?", 2, siNo("no", "si"), true),
-        op("p_registro", "¿Anota los tratamientos de cada animal?", 1, grado()),
-        num("p_espacio", "¿Cuántos metros cuadrados tiene cada animal en el corral?", 1, 0, 100, "m²", [[0, 0], [2, 50], [4, 100]])
-      ] },
-      { id: "corral", parte: "especifica", nombre: "Corrales", peso: 20, tipos: ["pecuaria"], criterios: [
-        op("p_limpieza", "¿Limpia los corrales cada semana?", 1, grado()),
-        op("p_sombra", "¿El corral tiene techo o sombra?", 1, grado(true))
-      ] },
-      { id: "insumos", parte: "especifica", nombre: "Insumos", peso: 50, tipos: ["transformacion"], criterios: [
-        op("t_origen", "¿Conoce el origen de cada insumo?", 2, grado()),
-        op("t_mezcla", "¿Mezcló insumos de origen desconocido?", 2, siNo("no", "si"), true),
-        op("t_lotes", "¿Identifica cada lote con un código?", 1, grado())
-      ] },
-      { id: "higiene", parte: "especifica", nombre: "Higiene del proceso", peso: 30, tipos: ["transformacion"], criterios: [
-        op("t_limpieza", "¿Limpia los equipos antes de cada uso?", 1, grado()),
-        op("t_area", "¿El área de trabajo está separada de la vivienda?", 1, grado())
-      ] },
-      { id: "envasado", parte: "especifica", nombre: "Envasado", peso: 20, tipos: ["transformacion"], criterios: [
-        op("t_rotulo", "¿El envase indica producto, fecha y lote?", 1, grado()),
-        op("t_frio", "¿Conserva en frío lo que lo necesita?", 1, grado(true))
-      ] }
-    ],
-    niveles: [
-      { id: "alcanza", nombre: "Alcanza el mínimo", desde: 75 },
-      { id: "observado", nombre: "Requiere mejoras", desde: 60 },
-      { id: "no_alcanza", nombre: "No alcanza el mínimo", desde: 0 }
-    ]
-  };
-
-  // src/ejemplo/registros.json
-  var registros_default = [
-    { uuid: "ea4cd6be-6b7a-4df5-846d-c5bf7afd09a7", enviado: "2026-10-18T15:41:00", valores: { codigo_productor: "PR-001", nombre_productor: "Isidro Lúcumo Molle", region: "cumbre", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-18", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "si", g_reuniones: 4, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "si", a_franja: 1, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "457dad4e-173b-407d-8714-46932981985e", enviado: "2026-10-19T16:42:00", valores: { codigo_productor: "PR-002", nombre_productor: "Fermín Queñua Capulí", region: "laguna", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-19", evaluador: "Equipo 1", g_cuaderno: "no", g_croquis: "no", g_reuniones: 5, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "no_aplica", a_franja: 4, a_semilla: "si", a_plaguicida: "no", a_rotacion: "si", a_envases: "parcial", a_almacen: "no_aplica", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "b799411d-6024-42e7-8696-d8f1c35a592d", enviado: "2026-11-11T17:43:00", valores: { codigo_productor: "PR-003", nombre_productor: "Delia Lúcumo Quinual", region: "ladera", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-11", evaluador: "Equipo 3", g_cuaderno: "no", g_croquis: "no", g_reuniones: 2, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "no", a_franja: 1, a_semilla: "parcial", a_plaguicida: "si", a_rotacion: "no", a_envases: "si", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "87312695-af5d-4aea-890d-50f4188fc7e3", enviado: "2026-11-24T18:44:00", valores: { codigo_productor: "PR-004", nombre_productor: "Aurelio Colle Aliso", region: "meseta", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-24", evaluador: "Equipo 4", g_cuaderno: "si", g_croquis: "no", g_reuniones: 4, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "parcial", a_franja: 2, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "no", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "fd2f7810-1c54-4152-89e0-00eca6ce4e13", enviado: "2026-10-24T19:45:00", valores: { codigo_productor: "PR-005", nombre_productor: "Aurelio Colle Muña", region: "quebrada", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-24", evaluador: "Equipo 3", g_cuaderno: "no", g_croquis: "", g_reuniones: 3, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "no", a_franja: 5, a_semilla: "parcial", a_plaguicida: "si", a_rotacion: "parcial", a_envases: "si", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "f3390928-ed29-48f4-8975-8558716fdc27", enviado: "2026-11-21T20:46:00", valores: { codigo_productor: "PR-006", nombre_productor: "Isidro Lúcumo Quinual", region: "ribera", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-21", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "parcial", g_reuniones: 3, g_acuerdo: "si", g_acceso: "si", a_abono: "parcial", a_erosion: "si", a_franja: 4, a_semilla: "no", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "parcial", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "c7ed94d7-e1e2-45b6-87ff-3d6b8f10a248", enviado: "2026-11-14T21:47:00", valores: { codigo_productor: "PR-007", nombre_productor: "Gladys Capulí Queñua", region: "cumbre", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-14", evaluador: "Equipo 3", g_cuaderno: "parcial", g_croquis: "si", g_reuniones: 4, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "no_aplica", a_franja: 6, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "si", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "73e3d224-6131-41db-8ba7-038f75b73c65", enviado: "2026-10-29T14:48:00", valores: { codigo_productor: "PR-008", nombre_productor: "Teresa Colle Queñua", region: "laguna", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-29", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "no", g_reuniones: 5, g_acuerdo: "si", g_acceso: "si", a_abono: "no", a_erosion: "si", a_franja: 5, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "parcial", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "4634c784-e6db-4d5b-85c8-7d47650b18fb", enviado: "2026-11-11T15:49:00", valores: { codigo_productor: "PR-009", nombre_productor: "Delia Quinual Colle", region: "ladera", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-11", evaluador: "Equipo 2", g_cuaderno: "parcial", g_croquis: "no", g_reuniones: 0, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "si", a_franja: "", a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "parcial", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "1c657332-a944-43cc-8379-bf1758518f34", enviado: "2026-10-26T16:50:00", valores: { codigo_productor: "PR-010", nombre_productor: "Teresa Lúcumo Retama", region: "meseta", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-26", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "no", g_reuniones: 2, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "parcial", a_franja: 7, a_semilla: "no", a_plaguicida: "no", a_rotacion: "si", a_envases: "no", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "c50c61fe-4240-44fc-8077-9f18061becab", enviado: "2026-10-13T17:51:00", valores: { codigo_productor: "PR-011", nombre_productor: "Saúl Molle Capulí", region: "quebrada", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-13", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 6, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "si", a_franja: 4, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "no_aplica", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "75468ece-751f-46fd-83f2-46ccc7b22f1b", enviado: "2026-10-31T18:52:00", valores: { codigo_productor: "PR-012", nombre_productor: "Marta Arrayán Colle", region: "ribera", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-31", evaluador: "Equipo 4", g_cuaderno: "si", g_croquis: "si", g_reuniones: 1, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "si", a_franja: 500, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "si", a_envases: "si", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "3abc9d19-c980-4b75-8a0d-bc90b129ba84", enviado: "2026-10-08T19:53:00", valores: { codigo_productor: "PR-013", nombre_productor: "Mirtha Cantuta Totora", region: "cumbre", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-08", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 2, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "no_aplica", a_franja: 5, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "no", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "35cc6de0-31d4-4ae1-854e-941cc202266c", enviado: "2026-10-07T20:54:00", valores: { codigo_productor: "PR-014", nombre_productor: "Lidia Tara Queñua", region: "laguna", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-07", evaluador: "Equipo 2", g_cuaderno: "parcial", g_croquis: "si", g_reuniones: 3, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "no_aplica", a_franja: 4, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "parcial", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "13d41a55-6c48-4c03-81f5-f0a5e671a0a2", enviado: "2026-11-27T21:55:00", valores: { codigo_productor: "PR-015", nombre_productor: "Yolanda Lúcumo Huarango", region: "ladera", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-27", evaluador: "Equipo 3", g_cuaderno: "parcial", g_croquis: "si", g_reuniones: 4, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "si", a_franja: 4, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "no", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "5990dd58-f075-4bbf-8087-ebef912fbf85", enviado: "2026-10-10T14:56:00", valores: { codigo_productor: "PR-016", nombre_productor: "Irma Capulí Queñua", region: "meseta", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-10", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "no", g_reuniones: 2, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "si", a_franja: 6, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "si", a_envases: "", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "5774f271-37a7-4f94-832a-73f66b2ad3b7", enviado: "2026-11-01T15:57:00", valores: { codigo_productor: "PR-017", nombre_productor: "Julio Chachacoma Colle", region: "quebrada", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-01", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "parcial", g_reuniones: 0, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "parcial", a_franja: 7, a_semilla: "no", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "parcial", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "85877642-2cc9-47c0-84d5-4ba8bd578d14", enviado: "2026-11-14T16:58:00", valores: { codigo_productor: "PR-018", nombre_productor: "Rufino Cantuta Muña", region: "ribera", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-14", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "si", g_reuniones: 2, g_acuerdo: "no", g_acceso: "si", a_abono: "no", a_erosion: "si", a_franja: 6, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "si", a_almacen: "no_aplica", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "79ded6d0-e4c9-4fbf-8105-7158b929040f", enviado: "2026-10-14T17:59:00", valores: { codigo_productor: "PR-019", nombre_productor: "Teresa Capulí Sauco", region: "cumbre", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-14", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "si", g_reuniones: 5, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "si", p_hormonas: "no", p_registro: "si", p_espacio: 2, p_limpieza: "parcial", p_sombra: "si", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "db2d7e0a-3cfa-441b-8631-d9056803ed6a", enviado: "2026-10-24T18:00:00", valores: { codigo_productor: "PR-020", nombre_productor: "Lidia Huarango Cantuta", region: "laguna", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-24", evaluador: "Equipo 1", g_cuaderno: "parcial", g_croquis: "no", g_reuniones: 6, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "parcial", p_agua: "si", p_hormonas: "no", p_registro: "si", p_espacio: 4, p_limpieza: "no", p_sombra: "parcial", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "baf61cdc-6762-414e-8c78-3ac5ba9e52a0", enviado: "2026-10-18T19:01:00", valores: { codigo_productor: "PR-021", nombre_productor: "Marta Queñua Cantuta", region: "ladera", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-18", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "si", g_reuniones: 6, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "no", p_agua: "parcial", p_hormonas: "si", p_registro: "parcial", p_espacio: 5, p_limpieza: "parcial", p_sombra: "no", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "3cec58e4-1a34-494e-842a-5a4fa03f7005", enviado: "2026-10-26T20:02:00", valores: { codigo_productor: "PR-022", nombre_productor: "Efraín Tara Huarango", region: "meseta", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-26", evaluador: "Equipo 4", g_cuaderno: "si", g_croquis: "si", g_reuniones: 5, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "si", p_hormonas: "no", p_registro: "no", p_espacio: 5, p_limpieza: "parcial", p_sombra: "si", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "ae212807-5c4a-4801-82db-9c4b0720bdce", enviado: "2026-10-28T21:03:00", valores: { codigo_productor: "PR-023", nombre_productor: "Gladys Quinual Queñua", region: "quebrada", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-28", evaluador: "Equipo 2", g_cuaderno: "si", g_croquis: "si", g_reuniones: 4, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "no", p_hormonas: "no", p_registro: "si", p_espacio: 350, p_limpieza: "parcial", p_sombra: "parcial", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "977a7c64-4bc5-400c-8012-ae7c0b20fb6b", enviado: "2026-11-17T14:04:00", valores: { codigo_productor: "PR-024", nombre_productor: "Elvira Tara Sauco", region: "ribera", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-11-17", evaluador: "Equipo 1", g_cuaderno: "no", g_croquis: "si", g_reuniones: 4, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "no", p_agua: "si", p_hormonas: "no", p_registro: "si", p_espacio: 1, p_limpieza: "parcial", p_sombra: "no_aplica", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "5cf0717b-6198-4962-841c-2d62a60d8081", enviado: "2026-11-01T15:05:00", valores: { codigo_productor: "PR-025", nombre_productor: "Lidia Quinual Muña", region: "cumbre", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-11-01", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 4, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "no", p_agua: "si", p_hormonas: "no", p_registro: "no", p_espacio: 2, p_limpieza: "si", p_sombra: "si", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "7b083def-5ac9-497f-8501-1a70b6de8942", enviado: "2026-11-21T16:06:00", valores: { codigo_productor: "PR-026", nombre_productor: "Gladys Sauco Arrayán", region: "laguna", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-11-21", evaluador: "Equipo 3", g_cuaderno: "parcial", g_croquis: "parcial", g_reuniones: 3, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "si", p_hormonas: "no", p_registro: "parcial", p_espacio: 4, p_limpieza: "no", p_sombra: "si", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "2b455f07-c8e2-40a3-8b23-3683df837fa6", enviado: "2026-10-05T17:07:00", valores: { codigo_productor: "PR-027", nombre_productor: "Percy Retama Lúcumo", region: "ladera", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-05", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "no", g_reuniones: 0, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "parcial", p_agua: "si", p_hormonas: "no", p_registro: "", p_espacio: 4, p_limpieza: "si", p_sombra: "parcial", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "e95ed2a7-fbe4-4142-8800-c7086889e15a", enviado: "2026-10-16T18:08:00", valores: { codigo_productor: "PR-028", nombre_productor: "Mirtha Huarango Chachacoma", region: "meseta", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-16", evaluador: "Equipo 2", g_cuaderno: "parcial", g_croquis: "no", g_reuniones: 5, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "parcial", p_agua: "parcial", p_hormonas: "no", p_registro: "si", p_espacio: 5, p_limpieza: "parcial", p_sombra: "no_aplica", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "dd261c1d-5e78-433e-86a4-ea3565d214f1", enviado: "2026-10-31T19:09:00", valores: { codigo_productor: "PR-029", nombre_productor: "Isidro Arrayán Colle", region: "quebrada", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-31", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "si", g_reuniones: 1, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "parcial", p_hormonas: "no", p_registro: "si", p_espacio: 4, p_limpieza: "si", p_sombra: "parcial", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "34c92687-fadc-4939-8da5-b18ef20f6567", enviado: "2026-10-21T20:10:00", valores: { codigo_productor: "PR-030", nombre_productor: "Norma Chachacoma Tara", region: "ribera", tipo_produccion: "pecuaria", fecha_evaluacion: "2029-10-21", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 5, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "si", p_hormonas: "no", p_registro: "si", p_espacio: 4, p_limpieza: "si", p_sombra: "no_aplica", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "7ed4f29b-116d-4c9d-80e5-544cfec837f5", enviado: "2026-11-13T21:11:00", valores: { codigo_productor: "PR-031", nombre_productor: "Rufino Totora Quinual", region: "cumbre", tipo_produccion: "transformacion", fecha_evaluacion: "2026-11-13", evaluador: "Equipo 2", g_cuaderno: "si", g_croquis: "si", g_reuniones: 3, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "parcial", t_mezcla: "no", t_lotes: "parcial", t_limpieza: "si", t_area: "parcial", t_rotulo: "si", t_frio: "no" } },
-    { uuid: "ce572e40-be58-4dce-8f90-9dca0101ce1e", enviado: "2026-11-01T14:12:00", valores: { codigo_productor: "PR-032", nombre_productor: "Norma Aliso Queñua", region: "laguna", tipo_produccion: "transformacion", fecha_evaluacion: "2026-11-01", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "si", g_reuniones: 4, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "si", t_mezcla: "no", t_lotes: "si", t_limpieza: "si", t_area: "si", t_rotulo: "no", t_frio: "si" } },
-    { uuid: "99a0061e-d003-45f5-8f14-00e3660182ed", enviado: "2026-11-18T15:13:00", valores: { codigo_productor: "PR-033", nombre_productor: "Tomás Arrayán Huarango", region: "ladera", tipo_produccion: "transformacion", fecha_evaluacion: "2026-11-18", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "parcial", g_reuniones: 0, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "parcial", t_mezcla: "si", t_lotes: "si", t_limpieza: "no", t_area: "parcial", t_rotulo: "parcial", t_frio: "parcial" } },
-    { uuid: "e2a3e8b2-7eb1-42db-88bf-a45fbb7af04d", enviado: "2026-11-16T16:14:00", valores: { codigo_productor: "PR-034", nombre_productor: "Percy Arrayán Capulí", region: "meseta", tipo_produccion: "transformacion", fecha_evaluacion: "2026-11-16", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 2, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "si", t_mezcla: "no", t_lotes: "parcial", t_limpieza: "si", t_area: "parcial", t_rotulo: "parcial", t_frio: "parcial" } },
-    { uuid: "0d9bb258-44c5-46b0-87d0-08ad7aac123f", enviado: "2026-11-08T17:15:00", valores: { codigo_productor: "PR-035", nombre_productor: "Fermín Chachacoma Aliso", region: "quebrada", tipo_produccion: "transformacion", fecha_evaluacion: "2026-11-08", evaluador: "Equipo 1", g_cuaderno: "no", g_croquis: "si", g_reuniones: 3, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "parcial", t_mezcla: "no", t_lotes: "si", t_limpieza: "no", t_area: "si", t_rotulo: "si", t_frio: "si" } },
-    { uuid: "18ae966e-c75a-4d64-863f-77344617afb2", enviado: "2026-10-16T18:16:00", valores: { codigo_productor: "PR-036", nombre_productor: "Abel Muña Capulí", region: "ribera", tipo_produccion: "transformacion", fecha_evaluacion: "2026-10-16", evaluador: "Equipo 4", g_cuaderno: "no", g_croquis: "si", g_reuniones: 4, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "parcial", t_mezcla: "no", t_lotes: "si", t_limpieza: "no", t_area: "si", t_rotulo: "parcial", t_frio: "si" } },
-    { uuid: "0e68197e-74be-47a9-8b93-0b2e89b318bf", enviado: "2026-11-22T19:17:00", valores: { codigo_productor: "PR-037", nombre_productor: "Yolanda Aliso Colle", region: "cumbre", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-22", evaluador: "Equipo 2", g_cuaderno: "no", g_croquis: "si", g_reuniones: 5, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "si", a_franja: 0, a_semilla: "si", a_plaguicida: "no", a_rotacion: "si", a_envases: "parcial", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "4af306a5-ef82-41f5-8040-dfdc5072f993", enviado: "2026-10-14T20:18:00", valores: { codigo_productor: "", nombre_productor: "Marta Muña Arrayán", region: "laguna", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-14", evaluador: "Equipo 2", g_cuaderno: "parcial", g_croquis: "parcial", g_reuniones: 3, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "no_aplica", a_franja: 7, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "no", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "3491a57f-93d6-4b39-8680-b2f988d9f81e", enviado: "2026-10-08T21:19:00", valores: { codigo_productor: "PR-039", nombre_productor: "Irma Capulí Sauco", region: "ladera", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-08", evaluador: "Equipo 2", g_cuaderno: "no", g_croquis: "parcial", g_reuniones: 0, g_acuerdo: "no", g_acceso: "si", a_abono: "no", a_erosion: "parcial", a_franja: 0, a_semilla: "si", a_plaguicida: "no", a_rotacion: "si", a_envases: "parcial", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "86cd1b61-8b34-499d-81fb-7e04704b55e8", enviado: "2026-10-16T14:20:00", valores: { codigo_productor: "PR-040", nombre_productor: "Percy Retama Aliso", region: "meseta", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-16", evaluador: "Equipo 2", g_cuaderno: "no", g_croquis: "parcial", g_reuniones: 3, g_acuerdo: "no", g_acceso: "no", a_abono: "parcial", a_erosion: "parcial", a_franja: 3, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "93cb7299-554d-4427-8f70-b27173954dd0", enviado: "2026-11-07T15:21:00", valores: { codigo_productor: "PR-041", nombre_productor: "Julio Capulí Cantuta", region: "quebrada", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-07", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 6, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "no", a_franja: 3, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "si", a_envases: "si", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "b1bbd36c-79cf-417b-861c-7763280d80be", enviado: "2026-10-13T16:22:00", valores: { codigo_productor: "PR-042", nombre_productor: "Marta Molle Sauco", region: "ribera", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-13", evaluador: "Equipo 2", g_cuaderno: "si", g_croquis: "si", g_reuniones: 4, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "si", a_franja: 5, a_semilla: "si", a_plaguicida: "no", a_rotacion: "si", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "0177d4ff-5dbd-4782-8ae2-72aa2725f17d", enviado: "2026-11-01T17:23:00", valores: { codigo_productor: "PR-043", nombre_productor: "Marta Lúcumo Colle", region: "cumbre", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-01", evaluador: "Equipo 2", g_cuaderno: "si", g_croquis: "si", g_reuniones: 1, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "si", a_franja: 5, a_semilla: "si", a_plaguicida: "no", a_rotacion: "no_aplica", a_envases: "si", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "dbc6c4b7-50c5-486c-8651-095f1e0f808b", enviado: "2026-10-24T18:24:00", valores: { codigo_productor: "PR-044", nombre_productor: "Julio Quinual Queñua", region: "laguna", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-24", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "parcial", g_reuniones: 6, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "si", a_franja: 6, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "94a1e330-157c-49c3-8390-1a87f2afa99f", enviado: "2026-11-02T19:25:00", valores: { codigo_productor: "PR-045", nombre_productor: "Saúl Aliso Arrayán", region: "ladera", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-02", evaluador: "Equipo 4", g_cuaderno: "no", g_croquis: "parcial", g_reuniones: 4, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "no", a_franja: 5, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "no", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "e8f13cdb-8d9e-4a68-8b27-812afbf9fb0c", enviado: "2026-10-15T20:26:00", valores: { codigo_productor: "PR-046", nombre_productor: "Elvira Retama Quinual", region: "meseta", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-15", evaluador: "Equipo 2", g_cuaderno: "no", g_croquis: "parcial", g_reuniones: 5, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "no", a_franja: 3, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "si", a_envases: "no", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "ec96ba04-be8a-48f0-8bc7-87df83f814a4", enviado: "2026-11-30T21:27:00", valores: { codigo_productor: "PR-007", nombre_productor: "Gladys Capulí Queñua", region: "cumbre", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-30", evaluador: "Equipo 2", g_cuaderno: "no", g_croquis: "si", g_reuniones: 2, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "si", a_franja: 6, a_semilla: "si", a_plaguicida: "no", a_rotacion: "no_aplica", a_envases: "si", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "52da3875-87d1-4ea6-86e8-e6d1fa69cd19", enviado: "2026-12-01T14:28:00", valores: { codigo_productor: "PR-019", nombre_productor: "Teresa Capulí Sauco", region: "cumbre", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-12-01", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "si", g_reuniones: 5, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "si", p_hormonas: "no", p_registro: "si", p_espacio: 2, p_limpieza: "parcial", p_sombra: "si", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "fc7635e1-5acc-4c17-8583-45c55c9e8612", enviado: "2026-11-14T15:29:00", valores: { codigo_productor: "PR-047", nombre_productor: "Lidia Tara Queñua", region: "laguna", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-14", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 1, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "si", a_franja: 7, a_semilla: "no", a_plaguicida: "no", a_rotacion: "no_aplica", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
-    { uuid: "2f398ae2-95aa-4d03-8281-c8ae74b8fb84", enviado: "2026-11-07T16:30:00", valores: { codigo_productor: "PR-001", nombre_productor: "Isidro Lúcumo Molle", region: "cumbre", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-11-07", evaluador: "Equipo 2", g_cuaderno: "si", g_croquis: "no", g_reuniones: 5, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "si", p_hormonas: "no", p_registro: "si", p_espacio: 5, p_limpieza: "si", p_sombra: "si", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } }
-  ];
-
-  // src/ejemplo/estudio.js
-  var opciones = (...r2) => r2.map((rotulo2) => ({ valor: rotulo2.toLowerCase().replace(/ /g, "_"), rotulo: rotulo2 }));
-  var SECCIONES = [{ id: "s_hogar", nombre: "Datos del hogar", si: null }, { id: "s_agua", nombre: "Agua para beber", si: null }];
-  var VARIABLES = [
-    { id: "h_codigo", uso: "identificacion", clase: "codigo", nombre: "Código", pregunta: "¿Cuál es el código del hogar?", ayuda: "Está en la lista de hogares previstos.", prefijo: "H", cifras: 3 },
-    { id: "h_region", seccion: "s_hogar", clase: "opciones", cruce: true, nombre: "Región", pregunta: "¿En qué región está el hogar?", ayuda: "Donde está la vivienda, no donde trabajan.", opciones: opciones("Cumbre", "Ladera", "Laguna", "Meseta", "Quebrada", "Ribera") },
-    { id: "h_integrantes", seccion: "s_hogar", clase: "entero", cruce: true, unidad: "personas", nombre: "Tamaño del hogar", pregunta: "¿Cuántas personas viven en el hogar?", ayuda: "Cuenta a quienes duermen ahí la mayor parte de la semana.", minimo: 1, maximo: 20, tramos: [1, 4, 6] },
-    { id: "h_tratamiento", seccion: "s_agua", clase: "opciones", nombre: "Tratamiento del agua", pregunta: "¿Qué hacen con el agua antes de beberla?", ayuda: "Marca lo que hacen casi siempre. Si usan dos formas, elige la principal.", opciones: opciones("Hierve", "Clora", "Filtra", "No trata") },
-    { id: "h_minutos", seccion: "s_agua", clase: "entero", nombre: "Minutos de hervor", pregunta: "¿Cuántos minutos la dejan hervir?", ayuda: "Desde que empieza a burbujear.", minimo: 1, maximo: 60, unidad: "minutos", tramos: [1], si: { v: "h_tratamiento", vals: ["hierve"] } },
-    { id: "h_recipiente", seccion: "s_agua", clase: "opciones", nombre: "Recipiente", pregunta: "¿Dónde guardan el agua para beber?", ayuda: "Pide ver el recipiente.", opciones: opciones("Con tapa", "Sin tapa") },
-    { id: "h_litros", seccion: "s_agua", clase: "entero", nombre: "Litros al día", pregunta: "¿Cuántos litros de agua usa el hogar en un día?", ayuda: "", minimo: 5, maximo: 300, unidad: "litros", tramos: [5] },
-    { id: "h_litros_persona", seccion: "s_agua", clase: "calculada", nombre: "Litros por persona", pregunta: "", ayuda: "", a: "h_litros", op: "div", b: "h_integrantes", unidad: "litros" }
-  ];
-  var indicador = (id, nombre, tipo, x2) => ({ id, nombre, origen: "Equipo técnico", meta: null, tipo, une: "todas", cond: [], base: [], num: null, den: null, ...x2 });
-  var TRATA = ["hierve", "clora", "filtra"];
-  var INDICADORES = [
-    indicador("i_trata", "Hogares que tratan el agua que beben", "porcentaje", { meta: 80, cond: [{ id: "c1", v: "h_tratamiento", vals: TRATA }] }),
-    indicador("i_segura", "Hogares que tratan el agua y la guardan con tapa", "porcentaje", { meta: 60, cond: [{ id: "c2", v: "h_tratamiento", vals: TRATA }, { id: "c3", v: "h_recipiente", vals: ["con_tapa"] }] }),
-    indicador("i_hervor", "Hogares que hierven el agua 3 minutos o más", "porcentaje", { cond: [{ id: "c4", v: "h_minutos", op: ">=", n: 3 }], base: [{ id: "c5", v: "h_tratamiento", vals: ["hierve"] }] }),
-    indicador("i_litros", "Litros de agua por persona al día", "promedio", { num: "h_litros_persona" })
-  ];
-  var ids = ["h_codigo", "h_tratamiento", "h_region", "h_integrantes"];
-  var todas2 = [...ids, "h_minutos", "h_recipiente", "h_litros"];
-  var fuente = (id, nombre, archivo, cargada, medicion, cab, filas, cuales = ids) => ({ id, nombre, archivo, cargada, medicion, preguntas: Object.fromEntries(cuales.map((v) => [v, "igual"])), sinOpciones: {}, columnas: Object.fromEntries(cuales.map((v, i2) => [v, cab[i2]])), filas: filas.map((f) => Object.fromEntries(cuales.map((v, i2) => [v, f[i2]]))) });
-  var FUENTES = [
-    fuente("kobo", "Levantamiento en Kobo", "levantamiento.xlsx", "2026-03-16", "base", todas2, [["H-001", "Hierve", "Ribera", 5, 5, "Con tapa", 60], ["H-002", "Clora", "Ladera", 3, "", "Con tapa", 45], ["H-003", "No trata", "Ribera", 4, "", "Sin tapa", 40], ["H-004", "Hierve", "Cumbre", 6, 2, "Con tapa", 72], ["H-005", "Filtra", "Laguna", 2, "", "Con tapa", 30], ["H-006", "No trata", "Meseta", 7, "", "Sin tapa", 56]], todas2),
-    fuente("zonal", "Hoja de la oficina zonal", "hogares-zonal.xlsx", "2026-03-18", "base", ["HOGAR", "agua_trat", "ZONA", "miembros"], [["h3", "hervida", "ribera", "4"], ["h7", "hervida", "ribera", "5 pers."], ["h8", "cloro", "Lad.", "4"], ["h9", "ninguno", "laguna", "6"], ["h10", "a veces", "meseta", "3"], ["h11", "filtro", "quebrada", "2"]]),
-    fuente("encuesta", "Encuesta de otra oficina", "encuesta-anterior.csv", "2026-03-18", "base", ["ID", "P14", "REG", "P03"], [["012", "1", "CUMBRE", "4"], ["013", "4", "CUMBRE", "5"], ["014", "2", "QUEBRADA", "3"], ["015", "4", "LADERA", "8"], ["016", "9", "MESETA", "2"], ["017", "1", "LAGUNA", "5"]]),
-    fuente("cierre", "Levantamiento de cierre", "cierre.xlsx", "2026-11-23", "cierre", todas2, [
-      ["H-001", "Hierve", "Ribera", 5, 5, "Con tapa", 70],
-      ["H-002", "Clora", "Ladera", 3, "", "Con tapa", 45],
-      ["H-003", "Hierve", "Ribera", 4, 4, "Con tapa", 48],
-      ["H-004", "Hierve", "Cumbre", 6, 3, "Con tapa", 78],
-      ["H-005", "Filtra", "Laguna", 2, "", "Con tapa", 32],
-      ["H-006", "No trata", "Meseta", 6, "", "Sin tapa", 48],
-      ["H-007", "Hierve", "Ribera", 5, 10, "Con tapa", 80],
-      ["H-008", "Clora", "Ladera", 4, "", "Sin tapa", 52],
-      ["H-009", "Clora", "Laguna", 6, "", "Con tapa", 66],
-      ["H-010", "No trata", "Meseta", 3, "", "Sin tapa", 33],
-      ["H-011", "Filtra", "Quebrada", 2, "", "Con tapa", 28],
-      ["H-012", "Hierve", "Cumbre", 4, 1, "Sin tapa", 44],
-      ["H-013", "Hierve", "Cumbre", 5, 3, "Con tapa", 55],
-      ["H-014", "", "Quebrada", 3, "", "Sin tapa", 36],
-      ["H-015", "Clora", "Ladera", 7, "", "Con tapa", 84],
-      ["H-016", "No trata", "Meseta", 2, "", "Sin tapa", 24],
-      ["H-017", "Hierve", "Laguna", 5, 4, "Con tapa", 70],
-      ["H-018", "Hierve", "Ribera", 3, 5, "Con tapa", ""],
-      ["H-019", "Filtra", "Quebrada", 4, "", "Con tapa", 48]
-    ], todas2)
-  ];
-  var CON = /* @__PURE__ */ new Set([1, 3, 4, 5, 8, 9, 10, 15, 19, 20]);
-  var firma = { autor: "Equipo técnico", fecha: "2026-03-19" };
-  var codigo = (n, valor) => [`h_tratamiento|encuesta|=${n}`, { valor, ...firma, motivo: `Código ${n} en el cuestionario de esa encuesta` }];
-  var ESTUDIO_EJEMPLO = {
-    nombre: "Agua en seis regiones",
-    revisor: "",
-    semilla: "ejemplo",
-    ejemplo: true,
-    uno: "hogar",
-    varios: "hogares",
-    indicadores: INDICADORES,
-    secciones: SECCIONES,
-    variables: VARIABLES,
-    reglas: [{ id: "regla_1", tipo: "comparar", a: "h_litros", op: ">=", b: "h_integrantes", mensaje: "El hogar usa menos de un litro por persona. Revisa los dos números." }],
-    fijada: { fecha: "2026-03-02", autor: "Equipo técnico", conDatos: false, indicadores: structuredClone(INDICADORES), variables: structuredClone(VARIABLES), secciones: structuredClone(SECCIONES) },
-    padron: Array.from({ length: 20 }, (_, i2) => ({ codigo: `H-${String(i2 + 1).padStart(3, "0")}`, grupo: CON.has(i2 + 1) ? "Con intervención" : "De comparación" })),
-    fuentes: FUENTES,
-    valores: Object.fromEntries([codigo(1, "hierve"), codigo(2, "clora"), codigo(4, "no_trata")]),
-    repetidos: {},
-    pedidos: [
-      { id: "zonal_base", nombre: "Hoja de la oficina zonal", responsable: "Rosa Inga", medicion: "base", limite: "2026-03-20", fuente: "zonal" },
-      { id: "encuesta_base", nombre: "Encuesta de otra oficina", responsable: "Tomás Aliaga", medicion: "base", limite: "2026-03-20", fuente: "encuesta" },
-      { id: "promotores_seguimiento", nombre: "Registro de promotores", responsable: "Elsa Yupanqui", medicion: "seguimiento", limite: "2027-01-29", fuente: null }
-    ]
-  };
-  var estudioInicial = (semilla2) => {
-    const e2 = estudioVacio(semilla2);
-    return { ...e2, variables: e2.variables.slice(0, 1), indicadores: [{ ...e2.indicadores[0], cond: [] }] };
-  };
-  var estudioVacio = (semilla2) => ({
-    nombre: "Estudio nuevo",
-    revisor: "",
-    semilla: semilla2,
-    ejemplo: false,
-    uno: "hogar",
-    varios: "hogares",
-    indicadores: [indicador("i_1", "", "porcentaje", { cond: [{ id: "c1", v: "respuesta", vals: [] }] })],
-    variables: [
-      { id: "codigo", uso: "identificacion", clase: "codigo", nombre: "Código", pregunta: "¿Cuál es el código del registro?", ayuda: "", prefijo: "", cifras: 3 },
-      { id: "respuesta", clase: "opciones", nombre: "Respuesta", pregunta: "", ayuda: "", opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }] }
-    ],
-    fijada: null,
-    padron: [],
-    fuentes: [],
-    valores: {},
-    repetidos: {}
-  });
-
-  // src/dominio/medicion/ordenar.js
-  function leerCodigo(v, crudo) {
-    const t = limpio(crudo).toUpperCase();
-    if (!t) return null;
-    if (!v.cifras) return t;
-    const pre = limpio(v.prefijo).toUpperCase();
-    const resto = pre && t.startsWith(pre) ? t.slice(pre.length) : t;
-    const m = /^[\s\-_.]*(\d+)$/.exec(resto);
-    if (!m) return null;
-    const n = m[1].replace(/^0+(?=\d)/, "");
-    return n.length > v.cifras ? null : `${pre ? `${pre}-` : ""}${n.padStart(v.cifras, "0")}`;
-  }
-  var consonantes = (t) => clave(t).replace(/[^a-zñ]/g, "").replace(/[aeiou]/g, "");
-  function proponerOpcion(v, crudo) {
-    const k = clave(crudo).replace(/[.\s]+$/, "");
-    if (!/[a-z]/.test(k)) return null;
-    const unica = (f) => {
-      const x2 = v.opciones.filter(f);
-      return x2.length === 1 ? x2[0].valor : null;
-    };
-    const inicio = k.length >= 3 ? unica((o2) => clave(o2.rotulo).startsWith(k)) : null;
-    if (inicio) return { valor: inicio, motivo: "Coincide con el inicio de una sola opción" };
-    const c = consonantes(k);
-    const raiz = c.length >= 3 ? unica((o2) => {
-      const x2 = consonantes(o2.rotulo);
-      return x2.length >= 3 && (x2.startsWith(c) || c.startsWith(x2));
-    }) : null;
-    return raiz ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : null;
-  }
-  function opcionCon(v, t) {
-    const k = clave(t), otras = () => {
-      const x2 = v.opciones.filter((o2) => Object.values(o2.idiomas ?? {}).some((y) => clave(y.rotulo?.texto) === k));
-      return x2.length === 1 ? x2[0] : void 0;
-    };
-    return v.opciones.find((o2) => clave(o2.valor) === k) ?? v.opciones.find((o2) => clave(o2.rotulo) === k) ?? (k ? otras() : void 0);
-  }
-  function leer2(v, crudo) {
-    const t = limpio(crudo);
-    if (!t) return { falta: "vacio" };
-    if (v.clase === "codigo") {
-      const valor = leerCodigo(v, t);
-      return valor ? { valor } : { falta: "noReconocido" };
-    }
-    if (v.clase === "entero") {
-      const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\s*[^\d.,\s][^\d]*)?$/ : /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/).exec(t);
-      if (!m || v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1])) return { falta: "noReconocido" };
-      const n = Number(m[1].replace(",", "."));
-      if (n < v.minimo || n > v.maximo) return { falta: "fueraDeRango" };
-      return m[2] ? { falta: "noReconocido", propuesta: { valor: n, motivo: "Número al inicio del texto" } } : { valor: n };
-    }
-    if (v.clase === "multiple") return leerVarias(v, t);
-    const o2 = opcionCon(v, t);
-    if (o2) return { valor: o2.valor };
-    const propuesta = proponerOpcion(v, t);
-    return { falta: "noReconocido", ...propuesta && { propuesta } };
-  }
-  var juntarVarias = (v, elegidas) => v.opciones.map((o2) => o2.valor).filter((x2) => elegidas.includes(x2)).join(" ");
-  var sePuede = (v, elegidas) => elegidas.length > 0 && (elegidas.length === 1 || !v.opciones.some((o2) => o2.sola && elegidas.includes(o2.valor)));
-  function leerVarias(v, t) {
-    const listo = (a) => sePuede(v, a) ? { valor: juntarVarias(v, a) } : { falta: "noReconocido" };
-    const una = (x2) => opcionCon(v, x2)?.valor;
-    const todas3 = (a) => a.length && a.every(Boolean) ? a : null, partes3 = t.split(/[;,|/]+/).map(limpio).filter(Boolean);
-    const exacto = todas3([una(t)]) ?? todas3(partes3.map(una)) ?? todas3(t.split(" ").map(una));
-    if (exacto) return listo(exacto);
-    const textos2 = v.opciones.map((o2) => [clave(o2.rotulo), o2.valor]).filter(([x2]) => x2).sort((a, b) => b[0].length - a[0].length), seguidas = [];
-    for (let k = clave(t); k; ) {
-      const x2 = textos2.find(([y]) => k.startsWith(y) && !/^[\p{L}\d]/u.test(k.slice(y.length)));
-      if (!x2) {
-        seguidas.length = 0;
-        break;
-      }
-      seguidas.push(x2[1]);
-      k = k.slice(x2[0].length).replace(/^[\s;,|/]+/, "").replace(/^[ye]\s+/, "");
-    }
-    if (seguidas.length) return listo(seguidas);
-    const p2 = (partes3.length > 1 ? partes3 : t.split(/\s+[ye]\s+/i)).map((x2) => una(x2) ?? proponerOpcion(v, x2)?.valor);
-    return { falta: "noReconocido", ...todas3(p2) && sePuede(v, p2) && { propuesta: { valor: juntarVarias(v, p2), motivo: "Cada parte se parece a una sola opción" } } };
-  }
-  var claveLectura = (v, fuente2, fila, crudo) => conOpciones(v) && limpio(crudo) ? `${v.id}|${fuente2}|=${clave(crudo)}` : `${v.id}|${fuente2}|#${fila}`;
-  var claveCorreccion = (v, fuente2, fila) => `${v.id}|${fuente2}|!${fila}`;
-  function corregir(e2, v, r2, lecturas) {
-    const k = claveCorreccion(v, r2.fuente.id, r2.fila), d = Object.hasOwn(e2.valores, k) ? e2.valores[k] : null;
-    if (!d || d.valor !== null && !valido(v, d.valor)) return false;
-    r2.claves[v.id] = k;
-    r2.valores[v.id] = d.valor;
-    lecturas.set(k, { clave: k, variable: v, fuente: r2.fuente, crudo: limpio(r2.crudo[v.id]), falta: "corregido", propuesta: null, decision: d, registros: [r2] });
-    return true;
-  }
-  function valorDecidido(v, texto4) {
-    if (v.clase === "opciones") return v.opciones.some((o2) => o2.valor === texto4) ? { valor: texto4 } : { error: "Falta elegir una opción" };
-    if (v.clase === "multiple") {
-      const a = limpio(texto4).split(" ").filter(Boolean);
-      return !a.length ? { error: "Falta elegir una opción" } : valido(v, juntarVarias(v, a)) ? { valor: juntarVarias(v, a) } : { error: "Una de las opciones elegidas no se combina con otras" };
-    }
-    const r2 = leer2(v, texto4);
-    if (r2.valor !== void 0) return { valor: r2.valor };
-    return { error: v.clase === "entero" ? `Debe ser ${reglaNumero(v)}` : "El código no tiene el formato del estándar" };
-  }
-  function ordenar(e2) {
-    const id = identificacion(e2), preguntas = preguntasDe(e2), padron = new Map(e2.padron.map((x2) => [x2.codigo, x2.grupo]));
-    const registros = [], lecturas = /* @__PURE__ */ new Map(), memoria3 = /* @__PURE__ */ new Map();
-    for (const f of e2.fuentes) f.filas.forEach((crudo, fila) => {
-      const r2 = { id: `${f.id}:${fila}`, fuente: f, fila, medicion: f.medicion, crudo, valores: {}, claves: {}, repetido: false, conflicto: false, apartado: false };
-      for (const v of preguntas) {
-        if (corregir(e2, v, r2, lecturas)) continue;
-        const fijo = f.fijos?.[v.id];
-        if (fijo !== void 0 && !f.columnas[v.id]) {
-          r2.valores[v.id] = valido(v, fijo) ? fijo : null;
-          continue;
-        }
-        const c = crudo[v.id], m = `${v.id}|${typeof c}|${c}`;
-        let l = memoria3.get(m);
-        if (!l) memoria3.set(m, l = leer2(v, c));
-        if (!l.falta) {
-          r2.valores[v.id] = l.valor;
-          continue;
-        }
-        if (!f.columnas[v.id] && v !== id) {
-          r2.valores[v.id] = null;
-          continue;
-        }
-        const k = claveLectura(v, f.id, fila, c), d = Object.hasOwn(e2.valores, k) ? e2.valores[k] : null;
-        r2.claves[v.id] = k;
-        r2.valores[v.id] = d && valido(v, d.valor) ? d.valor : null;
-        const x2 = lecturas.get(k);
-        if (x2) x2.registros.push(r2);
-        else lecturas.set(k, { clave: k, variable: v, fuente: f, crudo: limpio(c), falta: l.falta, propuesta: l.propuesta ?? null, decision: d && (d.valor === null || valido(v, d.valor)) ? d : null, registros: [r2] });
-      }
-      for (const v of preguntas) if (condicionesDe(e2, v).length && r2.claves[v.id] && corresponde(e2, r2, v) === false) quitar(lecturas, r2, v.id);
-      for (const v of preguntas) if (condicionesDe(e2, v).length && r2.claves[v.id] && !limpio(crudo[v.id]) && corresponde(e2, r2, v) === null) quitar(lecturas, r2, v.id);
-      r2.codigo = r2.valores[id.id];
-      r2.grupo = padron.get(r2.codigo) || null;
-      registros.push(r2);
-    });
-    const reglas = vigentes(e2), grupos = /* @__PURE__ */ new Map(), listos = completos(e2), pide2 = /* @__PURE__ */ new Map();
-    for (const r2 of registros) {
-      const k = r2.codigo ? `${r2.medicion}|${r2.codigo}` : `${r2.medicion}|?${r2.id}`;
-      r2.clave = k;
-      if (grupos.has(k)) grupos.get(k).push(r2);
-      else grupos.set(k, [r2]);
-    }
-    for (const [k, g] of grupos) {
-      resolverGrupo(e2, g, e2.repetidos[k]?.registro, reglas);
-    }
-    for (const l of lecturas.values()) if (!l.decision) for (const r2 of l.registros) (r2.abiertas ??= /* @__PURE__ */ new Set()).add(l.variable.id);
-    for (const i2 of listos) pide2.set(i2.id, necesarias(e2, i2));
-    for (const r2 of registros) {
-      const faltan = r2.apartado ? [] : listos.filter((i2) => aporta(e2, r2.fuente, i2, pide2.get(i2.id)) && papel(e2, r2, i2) === "revisar");
-      r2.porRevisar = faltan.filter((i2) => !confirmado(r2, pide2.get(i2.id))).map((i2) => i2.id);
-      r2.sinDato = faltan.filter((i2) => confirmado(r2, pide2.get(i2.id))).map((i2) => i2.id);
-    }
-    proponerDesdeOtras(lecturas);
-    return { registros, grupos, lecturas };
-  }
-  function quitar(lecturas, r2, id) {
-    const x2 = lecturas.get(r2.claves[id]);
-    if (!x2 || x2.falta === "corregido") return;
-    x2.registros = x2.registros.filter((y) => y !== r2);
-    if (!x2.registros.length) lecturas.delete(x2.clave);
-  }
-  var valido = (v, valor) => valor === null ? false : v.clase === "opciones" ? v.opciones.some((o2) => o2.valor === valor) : v.clase === "multiple" ? sePuede(v, String(valor).split(" ")) && juntarVarias(v, String(valor).split(" ")) === valor : v.clase === "entero" ? admite(v, valor) : Boolean(leerCodigo(v, valor));
-  var confirmado = (r2, pide2) => Boolean(r2.codigo) && !r2.distinto?.some((v) => pide2.has(v)) && ![...r2.abiertas ?? []].some((v) => pide2.has(v));
-  function resolverGrupo(e2, g, elegido2, reglas = vigentes(e2)) {
-    const id = identificacion(e2), hay = g.some((r2) => r2.id === elegido2);
-    const difiere = (v) => {
-      const con = g.filter((r2) => trae(r2.fuente, v.id));
-      return con.some((r2) => r2.valores[v.id] !== con[0].valores[v.id]);
-    };
-    g.forEach((r2, i2) => {
-      r2.repetido = g.length > 1;
-      r2.apartado = hay ? r2.id !== elegido2 : i2 > 0;
-      r2.distinto = r2.repetido && !hay && !i2 ? preguntasDe(e2).filter((v) => v !== id && difiere(v)).map((v) => v.id) : [];
-      r2.conflicto = r2.distinto.length > 0;
-      r2.contradice = r2.apartado || !reglas.length ? [] : contradicciones(e2, r2, reglas);
-      r2.distinto = [.../* @__PURE__ */ new Set([...r2.distinto, ...r2.contradice.filter((x2) => !x2.decision).flatMap((x2) => enRegla(x2.regla))])];
-    });
-  }
-  function proponerDesdeOtras(lecturas) {
-    const antes = /* @__PURE__ */ new Map();
-    for (const l of lecturas.values()) if (conOpciones(l.variable) && l.decision?.valor && /[a-z]/i.test(l.crudo)) {
-      const k = `${l.variable.id}|${clave(l.crudo)}`;
-      if (!antes.has(k)) antes.set(k, l);
-    }
-    for (const l of lecturas.values()) {
-      if (l.decision || !conOpciones(l.variable)) continue;
-      const a = antes.get(`${l.variable.id}|${clave(l.crudo)}`);
-      if (a) l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` };
-    }
-  }
-  var porResolver = (rev2, f) => !f ? rev2.pendientes.length + rev2.repetidos.length + rev2.contradicciones.length : rev2.pendientes.filter((l) => l.fuente.id === f.id).length + rev2.repetidos.filter((r2) => r2.registros.some((x2) => x2.fuente.id === f.id)).length + rev2.contradicciones.filter((x2) => x2.registro.fuente.id === f.id).length;
-  function revision(e2, orden) {
-    const lecturas = [...orden.lecturas.values()];
-    const repetidos = [...orden.grupos].filter(([, g]) => g.length > 1 && (g.some((r2) => r2.conflicto) || g.some((r2) => r2.id === e2.repetidos[g[0].clave]?.registro))).map(([k, g]) => ({ clave: k, codigo: g[0].codigo, medicion: g[0].medicion, registros: g, decision: g.some((r2) => r2.id === e2.repetidos[k]?.registro) ? e2.repetidos[k] : null }));
-    const contra = orden.registros.flatMap((r2) => (r2.contradice ?? []).map((x2) => ({ ...x2, registro: r2 })));
-    return { contradicciones: contra.filter((x2) => !x2.decision), mantenidas: contra.filter((x2) => x2.decision), pendientes: lecturas.filter((l) => !l.decision), resueltas: lecturas.filter((l) => l.decision), repetidos: repetidos.filter((x2) => !x2.decision), elegidos: repetidos.filter((x2) => x2.decision) };
-  }
-  function juntarIguales(lecturas, separadas = /* @__PURE__ */ new Set()) {
-    const out = /* @__PURE__ */ new Map();
-    for (const l of lecturas) {
-      const g = `${l.variable.id}|${l.fuente.id}|${clave(l.crudo)}`, sola = l.variable.clase === "codigo" || separadas.has(g), k = sola ? l.clave : g, x2 = out.get(k);
-      if (x2) {
-        x2.claves.push(l.clave);
-        x2.registros.push(...l.registros);
-      } else out.set(k, { ...l, grupo: g, claves: [l.clave], registros: [...l.registros] });
-    }
-    return [...out.values()];
-  }
-  var mostrar = (v, valor, union = ", ") => valor === null || valor === void 0 ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x2) => rotuloDe(v, x2)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : String(valor);
-  var estadoRegistro = (r2) => r2.apartado ? "apartado" : !r2.codigo || r2.porRevisar.length || r2.contradice?.some((x2) => !x2.decision) ? "revisar" : r2.sinDato.length ? "sinDato" : "estandar";
-  function ordenarRegistros(registros, vars, { campo, sentido }) {
-    const v = vars.find((x2) => x2.id === campo), grado2 = Object.keys(ESTADO_REGISTRO);
-    const de = (r2) => campo === "fuente" ? r2.fuente.nombre : campo === "estado" ? grado2.indexOf(estadoRegistro(r2)) : v?.opciones && v.clase !== "multiple" ? r2.valores[v.id] == null ? null : v.opciones.findIndex((o2) => o2.valor === r2.valores[v.id]) : v ? r2.valores[v.id] ?? null : r2.codigo ?? null;
-    return registros.map((r2) => [de(r2), r2]).sort(([a], [b]) => a === null || b === null ? (a === null) - (b === null) : sentido * (typeof a === "number" ? a - b : String(a).localeCompare(String(b), "es", { numeric: true }))).map(([, r2]) => r2);
-  }
-  var ESTADO_REGISTRO = { estandar: "En el estándar", revisar: "Por revisar", sinDato: "Sin dato", apartado: "Repetido, no suma" };
-  function categoria(e2, r2, id) {
-    if (id === "grupo") return r2.grupo;
-    const v = variableDe(e2, id), d = valorDe(e2, { ...r2, codigo: r2.codigo ?? "" }, id), { x: x2 } = d;
-    return d.estado !== "dato" ? null : v.clase === "entero" ? tramosDe(v).findLast((t) => x2 >= t.desde && x2 <= v.maximo)?.rotulo ?? null : rotuloDe(v, x2);
-  }
-
-  // src/textos/formatos.js
-  var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
-  var hoyIso = () => {
-    const d = /* @__PURE__ */ new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  };
-  var fecha = (iso) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
-    return m ? `${Number(m[3])} ${MESES[Number(m[2]) - 1]} ${m[1]}` : "";
-  };
-  var decimal = (x2, n = 1) => x2 === null || x2 === void 0 ? "" : Number(x2).toFixed(n);
-  var corto = (x2, n = 2) => String(Number(Number(x2).toFixed(n)));
-  var contar = (n, uno2, varios) => `${n} ${n === 1 ? uno2 : varios}`;
-  var porcentaje = (n, total) => total ? `${decimal(100 * n / total)} %` : "";
-
-  // src/estado/tienda.js
-  var trabajoDeEjemplo = () => ({
-    ficha: structuredClone(FICHA_EJEMPLO),
-    borrador: null,
-    registros: structuredClone(registros_default),
-    correcciones: [],
-    decisiones: { repetidos: {}, homonimos: {} },
-    archivo: { nombre: "exportacion-ejemplo.xlsx", cargado: hoyIso(), ejemplo: true }
-  });
-  var estudioDeEjemplo = () => structuredClone(ESTUDIO_EJEMPLO);
-  var guardado = abrirGuardado();
-  var estado = {
-    trabajo: { estudio: estudioDeEjemplo(), ...guardado ?? trabajoDeEjemplo() },
-    junto: null,
-    pila: [],
-    // hasta 25 cambios que se pueden deshacer
-    guardado: "si",
-    // si, no: solo cambia al guardar
-    aviso: null,
-    // { texto, deshacer }
-    filtros: { texto: "", region: "", tipo: "", resultado: "" },
-    orden: { campo: "nombre", sentido: 1 }
-  };
-  var oyentes = /* @__PURE__ */ new Set();
-  var poner = (cambio2) => {
-    estado = { ...estado, ...cambio2 };
-    oyentes.forEach((f) => f());
-  };
-  var leerEstado = () => estado;
-  var useEstado = () => (0, import_react5.useSyncExternalStore)((f) => {
-    oyentes.add(f);
-    return () => oyentes.delete(f);
-  }, leerEstado);
-  alCambiarEnOtraPestana((trabajo) => poner({ trabajo: { ...estado.trabajo, ...trabajo }, pila: [], guardado: "si", aviso: { texto: "Se actualizó con lo guardado en otra pestaña", id: Date.now() } }));
-  function cambiar(f, texto4, junto = null) {
-    const antes = estado.trabajo;
-    const trabajo = { ...antes, ...typeof f === "function" ? f(antes) : f };
-    poner({ trabajo, guardado: guardar(trabajo) ? "si" : "no", junto, ...(texto4 || junto && junto !== estado.junto) && { pila: [...estado.pila.slice(-24), antes] }, ...texto4 ? { aviso: { texto: texto4, deshacer: true, id: Date.now() + Math.random() } } : junto && { aviso: null } });
-  }
-  var cambiarEstudio = (f, texto4, junto) => cambiar((t) => ({ estudio: { ...t.estudio, ...typeof f === "function" ? f(t.estudio) : f } }), texto4, junto);
-  var avisar = (texto4) => poner({ aviso: { texto: texto4, id: Date.now() } });
-  var cerrarAviso = () => poner({ aviso: null });
-  function deshacer() {
-    const antes = estado.pila.at(-1);
-    if (!antes) return;
-    const { entrega, informe: informe2, copia, semilla: semilla2 } = estado.trabajo.estudio, propios = { ...entrega && { entrega }, ...informe2 && { informe: informe2 }, ...copia && { copia } };
-    const trabajo = antes.estudio.semilla === semilla2 ? { ...antes, estudio: { ...antes.estudio, ...propios } } : antes;
-    poner({ trabajo, junto: null, pila: estado.pila.slice(0, -1), guardado: guardar(trabajo) ? "si" : "no", aviso: { texto: "Cambio deshecho", id: Date.now() } });
-  }
-  var filtrar = (f) => poner({ filtros: { ...estado.filtros, ...f } });
-  var ordenar2 = (campo) => poner({ orden: { campo, sentido: estado.orden.campo === campo ? -estado.orden.sentido : 1 } });
-  var memoria2 = {};
-  function calculo(t) {
-    const hoy = hoyIso();
-    if (memoria2.ficha === t.ficha && memoria2.registros === t.registros && memoria2.correcciones === t.correcciones && memoria2.decisiones === t.decisiones && memoria2.hoy === hoy) return memoria2.salida;
-    const errores = validarFicha(t.ficha);
-    const salida = errores.length ? { productores: [], problemas: [], abiertos: [], copias: 0, errores } : { ...procesar(t.ficha, t, hoy), errores };
-    memoria2 = { ...t, hoy, salida };
-    return salida;
-  }
-  var previo = {};
-  var AJENOS = /* @__PURE__ */ new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados"]);
-  var mismosDatos = (a, b) => Boolean(a) && [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => AJENOS.has(k) || a[k] === b[k]);
-  function ordenDe(estudio) {
-    if (!mismosDatos(previo.estudio, estudio)) {
-      const todos2 = validarEstandar(estudio), errores = impiden(estudio, todos2);
-      previo = { estudio, salida: { todos: todos2, errores, orden: errores.length ? null : ordenar(estudio) } };
-    }
-    return previo.salida;
-  }
-
-  // src/modulos/archivo.jsx
-  var import_react8 = __toESM(require_react(), 1);
-
-  // src/datos/csv.js
-  function leerCsv(bytes) {
-    const utf16 = bytes[0] === 255 && bytes[1] === 254 ? "utf-16le" : bytes[0] === 254 && bytes[1] === 255 ? "utf-16be" : "";
-    let t = new TextDecoder(utf16 || "utf-8").decode(bytes);
-    if (t.includes(String.fromCharCode(65533))) t = new TextDecoder("windows-1252").decode(bytes);
-    t = t.replace(/^\ufeff/, "");
-    const primera = t.slice(0, t.search(/\r?\n|$/)).replace(/"[^"]*"/g, "");
-    const sep = [";", ",", "	"].map((s) => [s, primera.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
-    const filas = [];
-    let fila = [], campo = "", dentro = false;
-    for (let i2 = 0; i2 < t.length; i2++) {
-      const c = t[i2];
-      if (dentro) {
-        if (c !== '"') campo += c;
-        else if (t[i2 + 1] === '"') {
-          campo += '"';
-          i2++;
-        } else dentro = false;
-      } else if (c === '"' && campo === "") dentro = true;
-      else if (c === sep) {
-        fila.push(campo);
-        campo = "";
-      } else if (c === "\n" || c === "\r") {
-        if (c === "\r" && t[i2 + 1] === "\n") i2++;
-        fila.push(campo);
-        filas.push(fila);
-        fila = [];
-        campo = "";
-      } else campo += c;
-    }
-    if (campo !== "" || fila.length) {
-      fila.push(campo);
-      filas.push(fila);
-    }
-    return [{ nombre: "Datos", filas: filas.filter((f) => f.some((x2) => x2 !== "")) }];
-  }
-
   // node_modules/fflate/esm/browser.js
   var u8 = Uint8Array;
   var u16 = Uint16Array;
@@ -18668,6 +17748,1006 @@ code, .codigo { font-family: var(--codigo); font-size: var(--t-apoyo); }
       }
     }
     return files;
+  }
+
+  // src/datos/paquete.js
+  var DESDE = 200;
+  var hechos = /* @__PURE__ */ new WeakMap();
+  function aTexto(b) {
+    let out = String.fromCharCode(32 + b.length % 2), resto = 0, n = 0;
+    const partes3 = [];
+    for (const x2 of b) {
+      resto = resto << 8 | x2;
+      n += 8;
+      if (n >= 15) {
+        n -= 15;
+        out += String.fromCharCode((resto >> n & 32767) + 32);
+        resto &= (1 << n) - 1;
+        if (out.length > 8e3) {
+          partes3.push(out);
+          out = "";
+        }
+      }
+    }
+    if (n) out += String.fromCharCode((resto << 15 - n & 32767) + 32);
+    return partes3.join("") + out;
+  }
+  function aBytes(t) {
+    let n = Math.floor((t.length - 1) * 15 / 8);
+    if (n % 2 !== t.charCodeAt(0) - 32) n--;
+    const out = new Uint8Array(n);
+    let resto = 0, bits2 = 0, j = 0;
+    for (let i2 = 1; i2 < t.length; i2++) {
+      resto = resto << 15 | t.charCodeAt(i2) - 32;
+      bits2 += 15;
+      while (bits2 >= 8 && j < n) {
+        bits2 -= 8;
+        out[j++] = resto >> bits2 & 255;
+      }
+      resto &= (1 << bits2) - 1;
+    }
+    return out;
+  }
+  function comprimirFilas(filas) {
+    if (!hechos.has(filas)) {
+      const claves2 = [...new Set(filas.flatMap(Object.keys))];
+      hechos.set(filas, aTexto(deflateSync(strToU8(JSON.stringify([claves2, ...filas.map((f) => claves2.map((k) => f[k] === void 0 ? null : f[k]))])), { level: 6 })));
+    }
+    return hechos.get(filas);
+  }
+  function extraerFilas(t) {
+    const [claves2, ...filas] = JSON.parse(strFromU8(inflateSync(aBytes(t)))), out = filas.map((f) => Object.fromEntries(claves2.flatMap((k, i2) => f[i2] === null ? [] : [[k, f[i2]]])));
+    hechos.set(out, t);
+    return out;
+  }
+  var empacar = (e2) => e2?.fuentes?.some((f) => f.filas.length >= DESDE) ? { ...e2, fuentes: e2.fuentes.map((f) => {
+    if (f.filas.length < DESDE) return f;
+    const { filas, ...x2 } = f;
+    return { ...x2, paquete: comprimirFilas(filas) };
+  }) } : e2;
+  var desempacar = (e2) => Array.isArray(e2?.fuentes) && e2.fuentes.some((f) => typeof f?.paquete === "string") ? { ...e2, fuentes: e2.fuentes.map((f) => {
+    if (typeof f?.paquete !== "string") return f;
+    const { paquete: paquete2, ...x2 } = f;
+    return { ...x2, filas: extraerFilas(paquete2) };
+  }) } : e2;
+
+  // src/datos/almacen.js
+  var CLAVE = "compas.trabajo";
+  var ANTERIOR = "cotejo.trabajo";
+  var ILEGIBLE = "compas.sin-abrir";
+  var FORMATO = 1;
+  function abrirGuardado(almacen) {
+    let t = null;
+    try {
+      almacen ??= globalThis.localStorage;
+      t = almacen.getItem(CLAVE) ?? almacen.getItem(ANTERIOR);
+      return t ? revisarCopia(JSON.parse(t)) : null;
+    } catch {
+      if (t) try {
+        almacen.setItem(ILEGIBLE, t);
+      } catch {
+      }
+      return null;
+    }
+  }
+  var sinAbrir = (almacen) => {
+    try {
+      return (almacen ?? globalThis.localStorage).getItem(ILEGIBLE);
+    } catch {
+      return null;
+    }
+  };
+  var olvidarSinAbrir = (almacen) => {
+    try {
+      (almacen ?? globalThis.localStorage).removeItem(ILEGIBLE);
+    } catch {
+    }
+  };
+  function alCambiarEnOtraPestana(f) {
+    globalThis.addEventListener?.("storage", (e2) => {
+      if (e2.key !== CLAVE || !e2.newValue) return;
+      try {
+        f(revisarCopia(JSON.parse(e2.newValue)));
+      } catch {
+      }
+    });
+  }
+  function guardar(trabajo, almacen) {
+    try {
+      (almacen ?? globalThis.localStorage).setItem(CLAVE, JSON.stringify({ formato: FORMATO, ...trabajo, ...trabajo.estudio && { estudio: empacar(trabajo.estudio) } }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function revisarCopia(x2) {
+    if (!x2 || typeof x2 !== "object" || x2.formato !== FORMATO) throw new Error("El archivo no es una copia de esta app o es de otra versión");
+    if (!x2.ficha || !Array.isArray(x2.registros) || !Array.isArray(x2.correcciones) || !x2.decisiones) throw new Error("La copia está incompleta");
+    const { formato, ...trabajo } = x2;
+    if (trabajo.estudio) trabajo.estudio = revisarEstudio(trabajo.estudio);
+    return trabajo;
+  }
+  function convertir(e2) {
+    if (e2.indicadores || !e2.indicador) return e2;
+    const { indicador: i2, ...resto } = e2, id = "i_1", texto4 = (x2) => x2 ?? "";
+    if (!Array.isArray(e2.variables) || !Array.isArray(i2.cuentan) || !e2.variables.some((v) => v.id === i2.variable && v.uso === "indicador" && Array.isArray(v.opciones))) throw new Error("El estudio no tiene su indicador completo");
+    const nuevo = (cuentan) => ({ id, nombre: texto4(i2.nombre), origen: i2.origen, meta: i2.meta ?? null, tipo: "porcentaje", une: "todas", cond: [{ id: "c1", v: i2.variable, vals: [...cuentan] }], base: [], num: null, den: null });
+    const variables = e2.variables.map(({ uso, ...v }) => ({ ...v, ...uso === "identificacion" && { uso }, ...uso === "cruce" && { cruce: true }, ...v.clase === "entero" && { unidad: texto4(v.unidad) } }));
+    const f = e2.fijada, porVariable = (x2, valor) => Array.isArray(x2) ? x2.length ? { [i2.variable]: x2 } : {} : typeof x2 === "string" ? { [i2.variable]: x2 } : valor;
+    return {
+      ...resto,
+      uno: texto4(i2.uno),
+      varios: texto4(i2.varios),
+      indicadores: [nuevo(i2.cuentan)],
+      variables,
+      fijada: f ? { fecha: f.fecha, autor: f.autor, conDatos: f.conDatos, indicadores: [nuevo(f.cuentan)], variables: variables.map((v) => v.id === i2.variable ? { ...v, pregunta: f.pregunta, opciones: f.opciones } : v) } : null,
+      fuentes: (e2.fuentes ?? []).map(({ pregunta: pregunta2, ...x2 }) => ({ ...x2, preguntas: porVariable(pregunta2, {}), sinOpciones: porVariable(x2.sinOpciones, {}) }))
+    };
+  }
+  function revisarEstudio(x2) {
+    const listas = ["variables", "padron", "fuentes"], objetos = ["valores", "repetidos"], objeto = (y) => y && typeof y === "object" && !Array.isArray(y);
+    if (!objeto(x2) || listas.some((k) => !Array.isArray(x2[k])) || objetos.some((k) => !objeto(x2[k])) || !Array.isArray(x2.indicadores) && !objeto(x2.indicador)) throw new Error("El archivo no es un estudio de Compás o está incompleto");
+    const e2 = convertir(desempacar(x2)), ids2 = new Set(e2.variables.map((v) => v.id)), secciones = e2.secciones ?? [], grupos = new Set((Array.isArray(secciones) ? secciones : []).map((s) => s?.id));
+    if (e2.variables.filter((v) => v.clase === "codigo").length !== 1 || e2.variables.some((v) => (v.clase === "opciones" || v.clase === "multiple") && !Array.isArray(v.opciones) || v.seccion && !grupos.has(v.seccion) || saltosDe(v).some((c) => !ids2.has(c.v)) || v.clase === "calculada" && !(ids2.has(v.a) && ids2.has(v.b)))) throw new Error("El estudio tiene variables incompletas");
+    if (!Array.isArray(secciones) || secciones.some((s) => !s?.id || saltosDe(s).some((c) => !ids2.has(c.v)))) throw new Error("El estudio tiene una sección incompleta");
+    if (e2.indicadores.some((i2) => !Array.isArray(i2.cond) || !Array.isArray(i2.base) || [...i2.cond, ...i2.base].some((c) => !ids2.has(c.v)) || [i2.num, i2.den].some((v) => v && !ids2.has(v)))) throw new Error("El estudio tiene un indicador incompleto");
+    if (e2.reglas !== void 0 && (!Array.isArray(e2.reglas) || e2.reglas.some((r2) => !r2?.id || !(r2.tipo in { comparar: 1, implica: 1 }) || enRegla(r2).some((v) => v && !ids2.has(v))))) throw new Error("El estudio tiene una regla incompleta");
+    if (e2.idiomas !== void 0 && (!Array.isArray(e2.idiomas) || e2.idiomas.some((l) => !l?.codigo || !l.nombre))) throw new Error("El estudio tiene un idioma incompleto");
+    if (e2.fuentes.some((f) => !Array.isArray(f.filas) || !f.columnas || !objeto(f.preguntas) || !objeto(f.sinOpciones))) throw new Error("El estudio tiene una fuente incompleta");
+    return e2;
+  }
+
+  // src/dominio/ficha.js
+  var CAMPOS = [
+    { id: "codigo", nombre: "Código del productor", obligatorio: true },
+    { id: "nombre", nombre: "Nombre", obligatorio: true },
+    { id: "region", nombre: "Región", obligatorio: true },
+    { id: "tipo", nombre: "Tipo de producción", obligatorio: true },
+    { id: "fecha", nombre: "Fecha de la evaluación", obligatorio: true },
+    { id: "evaluador", nombre: "Persona que evaluó", obligatorio: false }
+  ];
+  var aplicaA = (seccion, tipo) => !seccion.tipos?.length || seccion.tipos.includes(tipo);
+  var criteriosDe = (ficha) => ficha.secciones.flatMap((s) => s.criterios.map((c) => ({ ...c, seccion: s })));
+  var cien = (total) => Math.abs(total - 100) < 5e-3;
+  var falta = (total) => {
+    const d = redondear(100 - total, 2);
+    return d > 0 ? `Faltan ${d}` : `Sobran ${-d}`;
+  };
+  function validarFicha(ficha) {
+    const errores = [];
+    const e2 = (texto4, lugar2 = {}) => errores.push({ texto: texto4, ...lugar2 });
+    const pesoMalo = (p2) => typeof p2 !== "number" || !Number.isFinite(p2) || p2 < 0;
+    for (const c of CAMPOS)
+      if (c.obligatorio && !limpio(ficha.campos?.[c.id])) e2(`Falta indicar la columna de "${c.nombre}"`, { campo: c.id });
+    if (!ficha.partes?.length) e2("La ficha no tiene partes");
+    for (const p2 of ficha.partes ?? []) if (pesoMalo(p2.peso)) e2(`El peso de "${p2.nombre}" no es un número válido`, { parte: p2.id });
+    const total = suma(ficha.partes ?? [], (p2) => Number(p2.peso) || 0);
+    if (ficha.partes?.length && !cien(total)) e2(`Las partes suman ${redondear(total, 2)} %. ${falta(total)} puntos`, { partes: true });
+    const tipos = ficha.catalogos?.tipo?.map((t) => t.valor) ?? [];
+    if (!tipos.length) e2("Falta la lista de tipos de producción", { catalogo: "tipo" });
+    for (const p2 of ficha.partes ?? []) {
+      const suyas = ficha.secciones.filter((s) => s.parte === p2.id);
+      const vistos = /* @__PURE__ */ new Set();
+      for (const t of tipos) {
+        const usa = suyas.filter((s) => aplicaA(s, t));
+        const rotulo2 = ficha.catalogos.tipo.find((x2) => x2.valor === t).rotulo;
+        const firma2 = usa.map((s) => s.id).join();
+        if (vistos.has(firma2)) continue;
+        vistos.add(firma2);
+        const comun = usa.every((s) => !s.tipos?.length);
+        const de = comun ? `"${p2.nombre}"` : `"${p2.nombre}", ${rotulo2.toLowerCase()}`;
+        if (!usa.length) {
+          e2(`"${p2.nombre}" no tiene secciones para ${rotulo2.toLowerCase()}`, { parte: p2.id });
+          continue;
+        }
+        const st = suma(usa, (s) => Number(s.peso) || 0);
+        if (!cien(st)) e2(`Las secciones de ${de} suman ${redondear(st, 2)} %. ${falta(st)} puntos`, { parte: p2.id, tipo: comun ? null : t });
+      }
+    }
+    const columnas = /* @__PURE__ */ new Map();
+    for (const s of ficha.secciones ?? []) {
+      if (pesoMalo(s.peso)) e2(`El peso de "${s.nombre}" no es un número válido`, { seccion: s.id });
+      if (!limpio(s.nombre)) e2("Hay una sección sin nombre", { seccion: s.id });
+      if (!s.criterios.length) e2(`"${s.nombre}" no tiene criterios`, { seccion: s.id });
+      else if (suma(s.criterios, (c) => Number(c.peso) || 0) <= 0) e2(`En "${s.nombre}" ningún criterio tiene peso`, { seccion: s.id });
+      for (const c of s.criterios) {
+        const lugar2 = { seccion: s.id, criterio: c.id };
+        const n = `"${limpio(c.texto) || c.columna || "Criterio sin texto"}"`;
+        if (!limpio(c.texto)) e2("Hay un criterio sin texto", lugar2);
+        if (!limpio(c.columna)) e2(`${n} no tiene columna en el archivo`, lugar2);
+        else if (columnas.has(clave(c.columna))) e2(`${n} usa la misma columna que "${columnas.get(clave(c.columna))}"`, lugar2);
+        else columnas.set(clave(c.columna), c.texto);
+        if (pesoMalo(c.peso)) e2(`El peso de ${n} no es un número válido`, lugar2);
+        const filas = c.clase === "numero" ? c.tramos ?? [] : c.opciones ?? [];
+        if (!filas.length) e2(`${n} no tiene ${c.clase === "numero" ? "tramos" : "opciones"}`, lugar2);
+        if (filas.some((o2) => !o2.noAplica && (pesoMalo(o2.puntos) || o2.puntos > 100))) e2(`${n} tiene puntos fuera de 0 a 100`, lugar2);
+        if (c.critico && !filas.some((o2) => o2.falla)) e2(`${n} es crítico y no indica qué respuesta lo incumple`, lugar2);
+        if (c.clase === "numero") {
+          if (pesoMalo(c.minimo) || pesoMalo(c.maximo) || c.minimo >= c.maximo) e2(`${n} necesita un mínimo menor que el máximo`, lugar2);
+          else if (filas.length) {
+            if (filas[0].desde !== c.minimo) e2(`El primer tramo de ${n} debe empezar en ${c.minimo}`, lugar2);
+            if (filas.some((t, i2) => i2 && !(t.desde > filas[i2 - 1].desde))) e2(`Los tramos de ${n} deben ir de menor a mayor`, lugar2);
+          }
+        } else {
+          const v = (c.opciones ?? []).map((o2) => clave(o2.valor));
+          if (v.some((x2) => !x2)) e2(`${n} tiene una opción sin valor`, lugar2);
+          if (new Set(v).size !== v.length) e2(`${n} tiene dos opciones con el mismo valor`, lugar2);
+        }
+      }
+    }
+    const niveles = ficha.niveles ?? [];
+    if (niveles.length < 2) e2("Hacen falta al menos dos resultados", { niveles: true });
+    else {
+      if (niveles.at(-1).desde !== 0) e2("El último resultado debe empezar en 0", { niveles: true });
+      if (niveles.some((n, i2) => i2 && !(n.desde < niveles[i2 - 1].desde))) e2("Los puntajes mínimos deben ir de mayor a menor", { niveles: true });
+      if (niveles.some((n) => pesoMalo(n.desde) || n.desde > 100)) e2("Los puntajes mínimos van de 0 a 100", { niveles: true });
+      if (niveles.some((n) => !limpio(n.nombre))) e2("Hay un resultado sin nombre", { niveles: true });
+    }
+    return errores;
+  }
+  var pareceFicha = (x2) => Boolean(x2 && typeof x2 === "object" && Array.isArray(x2.partes) && Array.isArray(x2.secciones) && Array.isArray(x2.niveles) && x2.campos && x2.catalogos && x2.secciones.every((s) => s && Array.isArray(s.criterios)));
+
+  // src/dominio/evaluar.js
+  var ESTADOS = { CRITICO: "critico", INCOMPLETO: "incompleto", NIVEL: "nivel" };
+  function leerRespuesta(criterio2, valor) {
+    const crudo = limpio(valor);
+    if (!crudo) return { estado: "vacio", crudo, respuesta: "" };
+    if (criterio2.clase === "numero") {
+      const n = numero(valor);
+      if (n === null) return { estado: "noReconocido", crudo, respuesta: crudo };
+      if (n < criterio2.minimo || n > criterio2.maximo) return { estado: "fueraDeRango", crudo, respuesta: crudo };
+      const tramo = [...criterio2.tramos].reverse().find((t) => n >= t.desde);
+      return { estado: "ok", crudo, respuesta: criterio2.unidad ? `${n} ${criterio2.unidad}` : String(n), puntos: tramo.puntos, falla: Boolean(criterio2.critico && tramo.falla) };
+    }
+    const k = clave(crudo);
+    const o2 = criterio2.opciones.find((x2) => clave(x2.valor) === k) ?? criterio2.opciones.find((x2) => clave(x2.rotulo) === k);
+    if (!o2) return { estado: "noReconocido", crudo, respuesta: crudo };
+    if (o2.noAplica) return { estado: "noAplica", crudo, respuesta: o2.rotulo };
+    return { estado: "ok", crudo, respuesta: o2.rotulo, puntos: o2.puntos, falla: Boolean(criterio2.critico && o2.falla) };
+  }
+  var PENDIENTE = /* @__PURE__ */ new Set(["vacio", "noReconocido", "fueraDeRango"]);
+  function evaluar(ficha, datos) {
+    const tipo = ficha.catalogos.tipo.find((t) => clave(t.valor) === clave(datos.tipo) || clave(t.rotulo) === clave(datos.tipo));
+    if (!tipo) return { estado: ESTADOS.INCOMPLETO, nivel: null, puntaje: null, minimo: null, maximo: null, partes: [], alertas: [], pendientes: [], sinBase: "tipo" };
+    const alertas = [], pendientes = [];
+    let sinBase = null;
+    const partes3 = ficha.partes.map((p2) => {
+      const secciones = ficha.secciones.filter((s) => s.parte === p2.id && aplicaA(s, tipo.valor)).map((s) => {
+        const criterios = s.criterios.map((c) => ({ criterio: c, ...leerRespuesta(c, datos.respuestas[c.columna]) }));
+        for (const x2 of criterios) {
+          if (x2.falla) alertas.push({ criterio: x2.criterio, seccion: s, respuesta: x2.respuesta });
+          if (PENDIENTE.has(x2.estado)) pendientes.push({ criterio: x2.criterio, seccion: s, estado: x2.estado, crudo: x2.crudo });
+        }
+        return { seccion: s, criterios, base: suma(criterios, (x2) => x2.estado === "noAplica" ? 0 : x2.criterio.peso) };
+      });
+      const baseParte = suma(secciones, (s) => s.base > 0 ? s.seccion.peso : 0);
+      if (p2.peso > 0 && baseParte <= 0) sinBase = p2.nombre;
+      for (const s of secciones) {
+        s.peso = s.base > 0 && baseParte > 0 ? p2.peso * s.seccion.peso / baseParte : 0;
+        for (const x2 of s.criterios) {
+          x2.peso = x2.estado === "noAplica" || s.base <= 0 ? 0 : s.peso * x2.criterio.peso / s.base;
+          x2.aporte = x2.estado === "ok" ? x2.peso * x2.puntos / 100 : null;
+        }
+        s.aporte = suma(s.criterios, (x2) => x2.aporte ?? 0);
+        s.pendiente = suma(s.criterios, (x2) => PENDIENTE.has(x2.estado) ? x2.peso : 0);
+        s.puntaje = s.peso > 0 && !s.pendiente ? s.aporte / s.peso * 100 : null;
+      }
+      const aporte2 = suma(secciones, (s) => s.aporte), pendiente2 = suma(secciones, (s) => s.pendiente);
+      return { parte: p2, peso: p2.peso, secciones, aporte: aporte2, pendiente: pendiente2, puntaje: p2.peso > 0 && baseParte > 0 && !pendiente2 ? aporte2 / p2.peso * 100 : null };
+    });
+    const aporte = suma(partes3, (p2) => p2.aporte), abierto = suma(partes3, (p2) => p2.pendiente);
+    const incompleta = pendientes.length > 0 || Boolean(sinBase);
+    const minimo = sinBase ? null : redondear(aporte), maximo = sinBase ? null : redondear(aporte + abierto);
+    const puntaje = incompleta ? null : minimo;
+    const estado2 = alertas.length ? ESTADOS.CRITICO : incompleta ? ESTADOS.INCOMPLETO : ESTADOS.NIVEL;
+    return { estado: estado2, nivel: puntaje === null ? null : nivelDe(ficha, puntaje), puntaje, minimo, maximo, partes: partes3, alertas, pendientes, sinBase };
+  }
+  var nivelDe = (ficha, puntaje) => ficha.niveles.find((n) => puntaje >= n.desde) ?? ficha.niveles.at(-1);
+  var resultadoDe = (evaluacion) => evaluacion.estado === ESTADOS.NIVEL ? evaluacion.nivel.id : evaluacion.estado;
+
+  // src/dominio/registros.js
+  var normalizarCodigo = (v) => limpio(v).toUpperCase().replace(/\s/g, "");
+  var rotuloDe2 = (lista, valor) => lista?.find((x2) => clave(x2.valor) === clave(valor) || clave(x2.rotulo) === clave(valor))?.rotulo ?? limpio(valor);
+  function corregido(registro2, correcciones) {
+    const suyas = correcciones.filter((c) => c.uuid === registro2.uuid);
+    if (!suyas.length) return { valores: registro2.valores, correcciones: [] };
+    const valores2 = { ...registro2.valores };
+    for (const c of suyas) valores2[c.columna] = c.valor;
+    return { valores: valores2, correcciones: suyas };
+  }
+  function identificar(ficha, registro2, correcciones) {
+    const { valores: valores2, correcciones: suyas } = corregido(registro2, correcciones);
+    const v = (campo) => valores2[ficha.campos[campo]];
+    return {
+      uuid: registro2.uuid,
+      enviado: registro2.enviado ?? "",
+      valores: valores2,
+      correcciones: suyas,
+      codigo: normalizarCodigo(v("codigo")),
+      nombre: limpio(v("nombre")),
+      region: rotuloDe2(ficha.catalogos.region, v("region")),
+      tipo: rotuloDe2(ficha.catalogos.tipo, v("tipo")),
+      fecha: fechaIso(v("fecha")),
+      fechaCruda: limpio(v("fecha")),
+      evaluador: limpio(v("evaluador"))
+    };
+  }
+  var masReciente = (a, b) => b.fecha.localeCompare(a.fecha) || String(b.enviado).localeCompare(String(a.enviado));
+  function procesar(ficha, { registros, correcciones = [], decisiones = {} }, hoy) {
+    const problemas = [];
+    const unicos = [], porUuid = /* @__PURE__ */ new Set();
+    let copias = 0;
+    for (const r2 of registros) {
+      if (porUuid.has(r2.uuid)) {
+        copias++;
+        continue;
+      }
+      porUuid.add(r2.uuid);
+      unicos.push(identificar(ficha, r2, correcciones));
+    }
+    const grupos = /* @__PURE__ */ new Map();
+    for (const r2 of unicos) {
+      const k = r2.codigo ? `${r2.codigo}|${clave(r2.tipo)}` : `sin-codigo:${r2.uuid}`;
+      grupos.set(k, [...grupos.get(k) ?? [], r2]);
+    }
+    const productores = [];
+    for (const [grupoId, grupo] of grupos) {
+      grupo.sort(masReciente);
+      const elegido2 = grupo.find((r2) => r2.uuid === decisiones.repetidos?.[grupoId]);
+      const usado = elegido2 ?? grupo[0];
+      const tipo = ficha.catalogos.tipo.find((t) => t.rotulo === usado.tipo)?.valor ?? "";
+      const evaluacion = evaluar(ficha, { tipo, respuestas: usado.valores });
+      const productor = { ...usado, id: usado.uuid, registros: grupo, repetido: grupo.length > 1, evaluacion, resultado: resultadoDe(evaluacion), problemas: [] };
+      const problema = (p2) => {
+        const x2 = { id: `${p2.tipo}:${grupoId}:${p2.columna ?? ""}`, productor: usado.uuid, ...p2 };
+        problemas.push(x2);
+        if (!x2.resuelto) productor.problemas.push(x2);
+      };
+      if (grupo.length > 1) problema({ tipo: "repetido", grupo: grupoId, opciones: grupo, propuesto: grupo[0].uuid, usado: usado.uuid, resuelto: Boolean(elegido2) });
+      for (const [campo, nombre] of [["codigo", "código"], ["nombre", "nombre"], ["region", "región"]])
+        if (!usado[campo]) problema({ tipo: "identificacion", campo, columna: ficha.campos[campo], texto: `Falta el ${nombre}`.replace("el región", "la región"), estado: "vacio" });
+      if (evaluacion.sinBase === "tipo")
+        problema({ tipo: "identificacion", campo: "tipo", columna: ficha.campos.tipo, texto: usado.tipo ? `Tipo de producción no reconocido: ${usado.tipo}` : "Falta el tipo de producción", estado: usado.tipo ? "noReconocido" : "vacio", impide: true });
+      else if (evaluacion.sinBase) problema({ tipo: "sinBase", texto: `Ningún criterio de "${evaluacion.sinBase}" aplica`, impide: true });
+      if (!usado.fecha) problema({ tipo: "identificacion", campo: "fecha", columna: ficha.campos.fecha, texto: usado.fechaCruda ? `Fecha no reconocida: ${usado.fechaCruda}` : "Falta la fecha", estado: usado.fechaCruda ? "noReconocido" : "vacio" });
+      else if (usado.fecha > hoy) problema({ tipo: "identificacion", campo: "fecha", columna: ficha.campos.fecha, texto: "La fecha es posterior a hoy", estado: "fueraDeRango" });
+      for (const p2 of evaluacion.pendientes)
+        problema({ tipo: "respuesta", columna: p2.criterio.columna, criterio: p2.criterio, seccion: p2.seccion, estado: p2.estado, crudo: p2.crudo, impide: true });
+      productores.push(productor);
+    }
+    const porNombre = /* @__PURE__ */ new Map();
+    for (const p2 of productores) if (p2.nombre) {
+      const k = `${clave(p2.nombre).split(" ").sort().join(" ")}|${clave(p2.region)}`;
+      porNombre.set(k, [...porNombre.get(k) ?? [], p2]);
+    }
+    for (const grupo of porNombre.values()) if (new Set(grupo.map((p2) => p2.codigo || p2.uuid)).size > 1) {
+      const par = grupo.map((p2) => p2.codigo || p2.uuid).sort().join("+");
+      const x2 = { id: `homonimo:${par}`, tipo: "homonimo", par, productor: grupo[0].id, opciones: grupo.map(({ uuid, codigo: codigo2, nombre, region, fecha: fecha2, tipo }) => ({ uuid, codigo: codigo2, nombre, region, fecha: fecha2, tipo })), resuelto: decisiones.homonimos?.[par] === "distintas" };
+      problemas.push(x2);
+      if (!x2.resuelto) for (const p2 of grupo) p2.problemas.push(x2);
+    }
+    productores.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    return { productores, problemas, abiertos: problemas.filter((p2) => !p2.resuelto), copias };
+  }
+  function rechazo(ficha, problema, valor, hoy) {
+    if (!limpio(valor)) return "Falta el valor";
+    if (problema.criterio) {
+      const r2 = leerRespuesta(problema.criterio, valor);
+      if (r2.estado === "fueraDeRango") return `Debe estar entre ${problema.criterio.minimo} y ${problema.criterio.maximo}`;
+      if (r2.estado === "noReconocido") return problema.criterio.clase === "numero" ? "Debe ser un número" : "No es una de las opciones";
+    }
+    if (problema.campo === "fecha") {
+      const f = fechaIso(valor);
+      if (!f) return "La fecha no es válida";
+      if (f > hoy) return "La fecha es posterior a hoy";
+    }
+    return "";
+  }
+  function comparar2(actuales, nuevos) {
+    const antes = new Map(actuales.map((r2) => [r2.uuid, r2]));
+    const igual = (a, b) => [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => limpio(a[k]) === limpio(b[k]));
+    const c = { nuevos: 0, cambian: 0, iguales: 0, salen: 0 };
+    const vistos = /* @__PURE__ */ new Set();
+    for (const r2 of nuevos) {
+      if (vistos.has(r2.uuid)) continue;
+      vistos.add(r2.uuid);
+      const a = antes.get(r2.uuid);
+      if (!a) c.nuevos++;
+      else if (igual(a.valores, r2.valores)) c.iguales++;
+      else c.cambian++;
+    }
+    c.salen = actuales.filter((r2) => !vistos.has(r2.uuid)).length;
+    return c;
+  }
+  var unir = (actuales, nuevos) => {
+    const m = new Map(actuales.map((r2) => [r2.uuid, r2]));
+    for (const r2 of nuevos) m.set(r2.uuid, r2);
+    return [...m.values()];
+  };
+  var columnasQueFaltan = (ficha, columnas) => {
+    const hay = new Set(columnas);
+    return [...Object.values(ficha.campos).filter(Boolean), ...criteriosDe(ficha).map((c) => c.columna)].filter((c) => !hay.has(c));
+  };
+
+  // src/ejemplo/ficha.js
+  var siNo = (bueno, falla) => [
+    { valor: "si", rotulo: "Sí", puntos: bueno === "si" ? 100 : 0, ...falla === "si" && { falla: true } },
+    { valor: "no", rotulo: "No", puntos: bueno === "no" ? 100 : 0, ...falla === "no" && { falla: true } }
+  ];
+  var NA = { valor: "no_aplica", rotulo: "No aplica", noAplica: true };
+  var grado = (na) => [
+    { valor: "si", rotulo: "Sí", puntos: 100 },
+    { valor: "parcial", rotulo: "En parte", puntos: 50 },
+    { valor: "no", rotulo: "No", puntos: 0 },
+    ...na ? [NA] : []
+  ];
+  var op = (columna2, texto4, peso, opciones2, critico = false) => ({ id: columna2, columna: columna2, texto: texto4, peso, critico, clase: "opciones", opciones: opciones2 });
+  var num = (columna2, texto4, peso, minimo, maximo, unidad, tramos) => ({ id: columna2, columna: columna2, texto: texto4, peso, critico: false, clase: "numero", minimo, maximo, unidad, tramos: tramos.map(([desde, puntos]) => ({ desde, puntos })) });
+  var FICHA_EJEMPLO = {
+    nombre: "Ficha de ejemplo",
+    version: 1,
+    ejemplo: true,
+    campos: { codigo: "codigo_productor", nombre: "nombre_productor", region: "region", tipo: "tipo_produccion", fecha: "fecha_evaluacion", evaluador: "evaluador" },
+    catalogos: {
+      region: ["Cumbre", "Laguna", "Ladera", "Meseta", "Quebrada", "Ribera"].map((r2) => ({ valor: r2.toLowerCase(), rotulo: r2 })),
+      tipo: [{ valor: "agricola", rotulo: "Agrícola" }, { valor: "pecuaria", rotulo: "Pecuaria" }, { valor: "transformacion", rotulo: "Transformación" }]
+    },
+    partes: [{ id: "general", nombre: "Evaluación general", peso: 20 }, { id: "especifica", nombre: "Evaluación específica", peso: 80 }],
+    secciones: [
+      { id: "registros", parte: "general", nombre: "Registros y participación", peso: 60, tipos: [], criterios: [
+        op("g_cuaderno", "¿Lleva al día el cuaderno de registro?", 2, grado()),
+        op("g_croquis", "¿Tiene un croquis actualizado de sus áreas?", 1, grado()),
+        num("g_reuniones", "¿A cuántas de las 6 reuniones del año asistió?", 1, 0, 6, "reuniones", [[0, 0], [2, 50], [4, 100]])
+      ] },
+      { id: "compromiso", parte: "general", nombre: "Compromiso y visita", peso: 40, tipos: [], criterios: [
+        op("g_acuerdo", "¿Firmó el acuerdo de compromiso?", 1, siNo("si")),
+        op("g_acceso", "¿Permitió visitar todas las áreas?", 1, siNo("si", "no"), true)
+      ] },
+      { id: "suelo", parte: "especifica", nombre: "Suelo y agua", peso: 40, tipos: ["agricola"], criterios: [
+        op("a_abono", "¿Usa abonos de origen natural?", 2, grado()),
+        op("a_erosion", "¿Protege las laderas de la erosión?", 1, grado(true)),
+        num("a_franja", "¿Cuántos metros separan su parcela de la del vecino?", 2, 0, 50, "m", [[0, 0], [2, 50], [5, 100]])
+      ] },
+      { id: "plagas", parte: "especifica", nombre: "Semillas y plagas", peso: 40, tipos: ["agricola"], criterios: [
+        op("a_semilla", "¿Usa semilla propia o de origen conocido?", 1, grado()),
+        op("a_plaguicida", "¿Usó plaguicidas sintéticos en los últimos 12 meses?", 2, siNo("no", "si"), true),
+        op("a_rotacion", "¿Rota sus cultivos?", 1, grado(true))
+      ] },
+      { id: "cosecha", parte: "especifica", nombre: "Cosecha y almacén", peso: 20, tipos: ["agricola"], criterios: [
+        op("a_envases", "¿Usa envases limpios y rotulados?", 1, grado()),
+        op("a_almacen", "¿Separa la cosecha de otros productos?", 1, grado(true))
+      ] },
+      { id: "alimento", parte: "especifica", nombre: "Alimento y agua", peso: 40, tipos: ["pecuaria"], criterios: [
+        op("p_forraje", "¿Conoce el origen del forraje?", 2, grado()),
+        op("p_agua", "¿Los animales tienen agua limpia todo el día?", 1, grado())
+      ] },
+      { id: "sanidad", parte: "especifica", nombre: "Sanidad animal", peso: 40, tipos: ["pecuaria"], criterios: [
+        op("p_hormonas", "¿Usó hormonas para acelerar el crecimiento?", 2, siNo("no", "si"), true),
+        op("p_registro", "¿Anota los tratamientos de cada animal?", 1, grado()),
+        num("p_espacio", "¿Cuántos metros cuadrados tiene cada animal en el corral?", 1, 0, 100, "m²", [[0, 0], [2, 50], [4, 100]])
+      ] },
+      { id: "corral", parte: "especifica", nombre: "Corrales", peso: 20, tipos: ["pecuaria"], criterios: [
+        op("p_limpieza", "¿Limpia los corrales cada semana?", 1, grado()),
+        op("p_sombra", "¿El corral tiene techo o sombra?", 1, grado(true))
+      ] },
+      { id: "insumos", parte: "especifica", nombre: "Insumos", peso: 50, tipos: ["transformacion"], criterios: [
+        op("t_origen", "¿Conoce el origen de cada insumo?", 2, grado()),
+        op("t_mezcla", "¿Mezcló insumos de origen desconocido?", 2, siNo("no", "si"), true),
+        op("t_lotes", "¿Identifica cada lote con un código?", 1, grado())
+      ] },
+      { id: "higiene", parte: "especifica", nombre: "Higiene del proceso", peso: 30, tipos: ["transformacion"], criterios: [
+        op("t_limpieza", "¿Limpia los equipos antes de cada uso?", 1, grado()),
+        op("t_area", "¿El área de trabajo está separada de la vivienda?", 1, grado())
+      ] },
+      { id: "envasado", parte: "especifica", nombre: "Envasado", peso: 20, tipos: ["transformacion"], criterios: [
+        op("t_rotulo", "¿El envase indica producto, fecha y lote?", 1, grado()),
+        op("t_frio", "¿Conserva en frío lo que lo necesita?", 1, grado(true))
+      ] }
+    ],
+    niveles: [
+      { id: "alcanza", nombre: "Alcanza el mínimo", desde: 75 },
+      { id: "observado", nombre: "Requiere mejoras", desde: 60 },
+      { id: "no_alcanza", nombre: "No alcanza el mínimo", desde: 0 }
+    ]
+  };
+
+  // src/ejemplo/registros.json
+  var registros_default = [
+    { uuid: "ea4cd6be-6b7a-4df5-846d-c5bf7afd09a7", enviado: "2026-10-18T15:41:00", valores: { codigo_productor: "PR-001", nombre_productor: "Isidro Lúcumo Molle", region: "cumbre", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-18", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "si", g_reuniones: 4, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "si", a_franja: 1, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "457dad4e-173b-407d-8714-46932981985e", enviado: "2026-10-19T16:42:00", valores: { codigo_productor: "PR-002", nombre_productor: "Fermín Queñua Capulí", region: "laguna", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-19", evaluador: "Equipo 1", g_cuaderno: "no", g_croquis: "no", g_reuniones: 5, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "no_aplica", a_franja: 4, a_semilla: "si", a_plaguicida: "no", a_rotacion: "si", a_envases: "parcial", a_almacen: "no_aplica", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "b799411d-6024-42e7-8696-d8f1c35a592d", enviado: "2026-11-11T17:43:00", valores: { codigo_productor: "PR-003", nombre_productor: "Delia Lúcumo Quinual", region: "ladera", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-11", evaluador: "Equipo 3", g_cuaderno: "no", g_croquis: "no", g_reuniones: 2, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "no", a_franja: 1, a_semilla: "parcial", a_plaguicida: "si", a_rotacion: "no", a_envases: "si", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "87312695-af5d-4aea-890d-50f4188fc7e3", enviado: "2026-11-24T18:44:00", valores: { codigo_productor: "PR-004", nombre_productor: "Aurelio Colle Aliso", region: "meseta", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-24", evaluador: "Equipo 4", g_cuaderno: "si", g_croquis: "no", g_reuniones: 4, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "parcial", a_franja: 2, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "no", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "fd2f7810-1c54-4152-89e0-00eca6ce4e13", enviado: "2026-10-24T19:45:00", valores: { codigo_productor: "PR-005", nombre_productor: "Aurelio Colle Muña", region: "quebrada", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-24", evaluador: "Equipo 3", g_cuaderno: "no", g_croquis: "", g_reuniones: 3, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "no", a_franja: 5, a_semilla: "parcial", a_plaguicida: "si", a_rotacion: "parcial", a_envases: "si", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "f3390928-ed29-48f4-8975-8558716fdc27", enviado: "2026-11-21T20:46:00", valores: { codigo_productor: "PR-006", nombre_productor: "Isidro Lúcumo Quinual", region: "ribera", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-21", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "parcial", g_reuniones: 3, g_acuerdo: "si", g_acceso: "si", a_abono: "parcial", a_erosion: "si", a_franja: 4, a_semilla: "no", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "parcial", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "c7ed94d7-e1e2-45b6-87ff-3d6b8f10a248", enviado: "2026-11-14T21:47:00", valores: { codigo_productor: "PR-007", nombre_productor: "Gladys Capulí Queñua", region: "cumbre", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-14", evaluador: "Equipo 3", g_cuaderno: "parcial", g_croquis: "si", g_reuniones: 4, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "no_aplica", a_franja: 6, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "si", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "73e3d224-6131-41db-8ba7-038f75b73c65", enviado: "2026-10-29T14:48:00", valores: { codigo_productor: "PR-008", nombre_productor: "Teresa Colle Queñua", region: "laguna", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-29", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "no", g_reuniones: 5, g_acuerdo: "si", g_acceso: "si", a_abono: "no", a_erosion: "si", a_franja: 5, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "parcial", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "4634c784-e6db-4d5b-85c8-7d47650b18fb", enviado: "2026-11-11T15:49:00", valores: { codigo_productor: "PR-009", nombre_productor: "Delia Quinual Colle", region: "ladera", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-11", evaluador: "Equipo 2", g_cuaderno: "parcial", g_croquis: "no", g_reuniones: 0, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "si", a_franja: "", a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "parcial", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "1c657332-a944-43cc-8379-bf1758518f34", enviado: "2026-10-26T16:50:00", valores: { codigo_productor: "PR-010", nombre_productor: "Teresa Lúcumo Retama", region: "meseta", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-26", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "no", g_reuniones: 2, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "parcial", a_franja: 7, a_semilla: "no", a_plaguicida: "no", a_rotacion: "si", a_envases: "no", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "c50c61fe-4240-44fc-8077-9f18061becab", enviado: "2026-10-13T17:51:00", valores: { codigo_productor: "PR-011", nombre_productor: "Saúl Molle Capulí", region: "quebrada", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-13", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 6, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "si", a_franja: 4, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "no_aplica", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "75468ece-751f-46fd-83f2-46ccc7b22f1b", enviado: "2026-10-31T18:52:00", valores: { codigo_productor: "PR-012", nombre_productor: "Marta Arrayán Colle", region: "ribera", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-31", evaluador: "Equipo 4", g_cuaderno: "si", g_croquis: "si", g_reuniones: 1, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "si", a_franja: 500, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "si", a_envases: "si", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "3abc9d19-c980-4b75-8a0d-bc90b129ba84", enviado: "2026-10-08T19:53:00", valores: { codigo_productor: "PR-013", nombre_productor: "Mirtha Cantuta Totora", region: "cumbre", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-08", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 2, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "no_aplica", a_franja: 5, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "no", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "35cc6de0-31d4-4ae1-854e-941cc202266c", enviado: "2026-10-07T20:54:00", valores: { codigo_productor: "PR-014", nombre_productor: "Lidia Tara Queñua", region: "laguna", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-07", evaluador: "Equipo 2", g_cuaderno: "parcial", g_croquis: "si", g_reuniones: 3, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "no_aplica", a_franja: 4, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "parcial", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "13d41a55-6c48-4c03-81f5-f0a5e671a0a2", enviado: "2026-11-27T21:55:00", valores: { codigo_productor: "PR-015", nombre_productor: "Yolanda Lúcumo Huarango", region: "ladera", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-27", evaluador: "Equipo 3", g_cuaderno: "parcial", g_croquis: "si", g_reuniones: 4, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "si", a_franja: 4, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "no", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "5990dd58-f075-4bbf-8087-ebef912fbf85", enviado: "2026-10-10T14:56:00", valores: { codigo_productor: "PR-016", nombre_productor: "Irma Capulí Queñua", region: "meseta", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-10", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "no", g_reuniones: 2, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "si", a_franja: 6, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "si", a_envases: "", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "5774f271-37a7-4f94-832a-73f66b2ad3b7", enviado: "2026-11-01T15:57:00", valores: { codigo_productor: "PR-017", nombre_productor: "Julio Chachacoma Colle", region: "quebrada", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-01", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "parcial", g_reuniones: 0, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "parcial", a_franja: 7, a_semilla: "no", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "parcial", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "85877642-2cc9-47c0-84d5-4ba8bd578d14", enviado: "2026-11-14T16:58:00", valores: { codigo_productor: "PR-018", nombre_productor: "Rufino Cantuta Muña", region: "ribera", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-14", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "si", g_reuniones: 2, g_acuerdo: "no", g_acceso: "si", a_abono: "no", a_erosion: "si", a_franja: 6, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "si", a_almacen: "no_aplica", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "79ded6d0-e4c9-4fbf-8105-7158b929040f", enviado: "2026-10-14T17:59:00", valores: { codigo_productor: "PR-019", nombre_productor: "Teresa Capulí Sauco", region: "cumbre", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-14", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "si", g_reuniones: 5, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "si", p_hormonas: "no", p_registro: "si", p_espacio: 2, p_limpieza: "parcial", p_sombra: "si", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "db2d7e0a-3cfa-441b-8631-d9056803ed6a", enviado: "2026-10-24T18:00:00", valores: { codigo_productor: "PR-020", nombre_productor: "Lidia Huarango Cantuta", region: "laguna", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-24", evaluador: "Equipo 1", g_cuaderno: "parcial", g_croquis: "no", g_reuniones: 6, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "parcial", p_agua: "si", p_hormonas: "no", p_registro: "si", p_espacio: 4, p_limpieza: "no", p_sombra: "parcial", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "baf61cdc-6762-414e-8c78-3ac5ba9e52a0", enviado: "2026-10-18T19:01:00", valores: { codigo_productor: "PR-021", nombre_productor: "Marta Queñua Cantuta", region: "ladera", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-18", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "si", g_reuniones: 6, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "no", p_agua: "parcial", p_hormonas: "si", p_registro: "parcial", p_espacio: 5, p_limpieza: "parcial", p_sombra: "no", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "3cec58e4-1a34-494e-842a-5a4fa03f7005", enviado: "2026-10-26T20:02:00", valores: { codigo_productor: "PR-022", nombre_productor: "Efraín Tara Huarango", region: "meseta", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-26", evaluador: "Equipo 4", g_cuaderno: "si", g_croquis: "si", g_reuniones: 5, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "si", p_hormonas: "no", p_registro: "no", p_espacio: 5, p_limpieza: "parcial", p_sombra: "si", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "ae212807-5c4a-4801-82db-9c4b0720bdce", enviado: "2026-10-28T21:03:00", valores: { codigo_productor: "PR-023", nombre_productor: "Gladys Quinual Queñua", region: "quebrada", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-28", evaluador: "Equipo 2", g_cuaderno: "si", g_croquis: "si", g_reuniones: 4, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "no", p_hormonas: "no", p_registro: "si", p_espacio: 350, p_limpieza: "parcial", p_sombra: "parcial", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "977a7c64-4bc5-400c-8012-ae7c0b20fb6b", enviado: "2026-11-17T14:04:00", valores: { codigo_productor: "PR-024", nombre_productor: "Elvira Tara Sauco", region: "ribera", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-11-17", evaluador: "Equipo 1", g_cuaderno: "no", g_croquis: "si", g_reuniones: 4, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "no", p_agua: "si", p_hormonas: "no", p_registro: "si", p_espacio: 1, p_limpieza: "parcial", p_sombra: "no_aplica", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "5cf0717b-6198-4962-841c-2d62a60d8081", enviado: "2026-11-01T15:05:00", valores: { codigo_productor: "PR-025", nombre_productor: "Lidia Quinual Muña", region: "cumbre", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-11-01", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 4, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "no", p_agua: "si", p_hormonas: "no", p_registro: "no", p_espacio: 2, p_limpieza: "si", p_sombra: "si", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "7b083def-5ac9-497f-8501-1a70b6de8942", enviado: "2026-11-21T16:06:00", valores: { codigo_productor: "PR-026", nombre_productor: "Gladys Sauco Arrayán", region: "laguna", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-11-21", evaluador: "Equipo 3", g_cuaderno: "parcial", g_croquis: "parcial", g_reuniones: 3, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "si", p_hormonas: "no", p_registro: "parcial", p_espacio: 4, p_limpieza: "no", p_sombra: "si", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "2b455f07-c8e2-40a3-8b23-3683df837fa6", enviado: "2026-10-05T17:07:00", valores: { codigo_productor: "PR-027", nombre_productor: "Percy Retama Lúcumo", region: "ladera", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-05", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "no", g_reuniones: 0, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "parcial", p_agua: "si", p_hormonas: "no", p_registro: "", p_espacio: 4, p_limpieza: "si", p_sombra: "parcial", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "e95ed2a7-fbe4-4142-8800-c7086889e15a", enviado: "2026-10-16T18:08:00", valores: { codigo_productor: "PR-028", nombre_productor: "Mirtha Huarango Chachacoma", region: "meseta", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-16", evaluador: "Equipo 2", g_cuaderno: "parcial", g_croquis: "no", g_reuniones: 5, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "parcial", p_agua: "parcial", p_hormonas: "no", p_registro: "si", p_espacio: 5, p_limpieza: "parcial", p_sombra: "no_aplica", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "dd261c1d-5e78-433e-86a4-ea3565d214f1", enviado: "2026-10-31T19:09:00", valores: { codigo_productor: "PR-029", nombre_productor: "Isidro Arrayán Colle", region: "quebrada", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-10-31", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "si", g_reuniones: 1, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "parcial", p_hormonas: "no", p_registro: "si", p_espacio: 4, p_limpieza: "si", p_sombra: "parcial", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "34c92687-fadc-4939-8da5-b18ef20f6567", enviado: "2026-10-21T20:10:00", valores: { codigo_productor: "PR-030", nombre_productor: "Norma Chachacoma Tara", region: "ribera", tipo_produccion: "pecuaria", fecha_evaluacion: "2029-10-21", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 5, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "si", p_hormonas: "no", p_registro: "si", p_espacio: 4, p_limpieza: "si", p_sombra: "no_aplica", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "7ed4f29b-116d-4c9d-80e5-544cfec837f5", enviado: "2026-11-13T21:11:00", valores: { codigo_productor: "PR-031", nombre_productor: "Rufino Totora Quinual", region: "cumbre", tipo_produccion: "transformacion", fecha_evaluacion: "2026-11-13", evaluador: "Equipo 2", g_cuaderno: "si", g_croquis: "si", g_reuniones: 3, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "parcial", t_mezcla: "no", t_lotes: "parcial", t_limpieza: "si", t_area: "parcial", t_rotulo: "si", t_frio: "no" } },
+    { uuid: "ce572e40-be58-4dce-8f90-9dca0101ce1e", enviado: "2026-11-01T14:12:00", valores: { codigo_productor: "PR-032", nombre_productor: "Norma Aliso Queñua", region: "laguna", tipo_produccion: "transformacion", fecha_evaluacion: "2026-11-01", evaluador: "Equipo 3", g_cuaderno: "si", g_croquis: "si", g_reuniones: 4, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "si", t_mezcla: "no", t_lotes: "si", t_limpieza: "si", t_area: "si", t_rotulo: "no", t_frio: "si" } },
+    { uuid: "99a0061e-d003-45f5-8f14-00e3660182ed", enviado: "2026-11-18T15:13:00", valores: { codigo_productor: "PR-033", nombre_productor: "Tomás Arrayán Huarango", region: "ladera", tipo_produccion: "transformacion", fecha_evaluacion: "2026-11-18", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "parcial", g_reuniones: 0, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "parcial", t_mezcla: "si", t_lotes: "si", t_limpieza: "no", t_area: "parcial", t_rotulo: "parcial", t_frio: "parcial" } },
+    { uuid: "e2a3e8b2-7eb1-42db-88bf-a45fbb7af04d", enviado: "2026-11-16T16:14:00", valores: { codigo_productor: "PR-034", nombre_productor: "Percy Arrayán Capulí", region: "meseta", tipo_produccion: "transformacion", fecha_evaluacion: "2026-11-16", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 2, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "si", t_mezcla: "no", t_lotes: "parcial", t_limpieza: "si", t_area: "parcial", t_rotulo: "parcial", t_frio: "parcial" } },
+    { uuid: "0d9bb258-44c5-46b0-87d0-08ad7aac123f", enviado: "2026-11-08T17:15:00", valores: { codigo_productor: "PR-035", nombre_productor: "Fermín Chachacoma Aliso", region: "quebrada", tipo_produccion: "transformacion", fecha_evaluacion: "2026-11-08", evaluador: "Equipo 1", g_cuaderno: "no", g_croquis: "si", g_reuniones: 3, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "parcial", t_mezcla: "no", t_lotes: "si", t_limpieza: "no", t_area: "si", t_rotulo: "si", t_frio: "si" } },
+    { uuid: "18ae966e-c75a-4d64-863f-77344617afb2", enviado: "2026-10-16T18:16:00", valores: { codigo_productor: "PR-036", nombre_productor: "Abel Muña Capulí", region: "ribera", tipo_produccion: "transformacion", fecha_evaluacion: "2026-10-16", evaluador: "Equipo 4", g_cuaderno: "no", g_croquis: "si", g_reuniones: 4, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "parcial", t_mezcla: "no", t_lotes: "si", t_limpieza: "no", t_area: "si", t_rotulo: "parcial", t_frio: "si" } },
+    { uuid: "0e68197e-74be-47a9-8b93-0b2e89b318bf", enviado: "2026-11-22T19:17:00", valores: { codigo_productor: "PR-037", nombre_productor: "Yolanda Aliso Colle", region: "cumbre", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-22", evaluador: "Equipo 2", g_cuaderno: "no", g_croquis: "si", g_reuniones: 5, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "si", a_franja: 0, a_semilla: "si", a_plaguicida: "no", a_rotacion: "si", a_envases: "parcial", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "4af306a5-ef82-41f5-8040-dfdc5072f993", enviado: "2026-10-14T20:18:00", valores: { codigo_productor: "", nombre_productor: "Marta Muña Arrayán", region: "laguna", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-14", evaluador: "Equipo 2", g_cuaderno: "parcial", g_croquis: "parcial", g_reuniones: 3, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "no_aplica", a_franja: 7, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "no", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "3491a57f-93d6-4b39-8680-b2f988d9f81e", enviado: "2026-10-08T21:19:00", valores: { codigo_productor: "PR-039", nombre_productor: "Irma Capulí Sauco", region: "ladera", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-08", evaluador: "Equipo 2", g_cuaderno: "no", g_croquis: "parcial", g_reuniones: 0, g_acuerdo: "no", g_acceso: "si", a_abono: "no", a_erosion: "parcial", a_franja: 0, a_semilla: "si", a_plaguicida: "no", a_rotacion: "si", a_envases: "parcial", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "86cd1b61-8b34-499d-81fb-7e04704b55e8", enviado: "2026-10-16T14:20:00", valores: { codigo_productor: "PR-040", nombre_productor: "Percy Retama Aliso", region: "meseta", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-16", evaluador: "Equipo 2", g_cuaderno: "no", g_croquis: "parcial", g_reuniones: 3, g_acuerdo: "no", g_acceso: "no", a_abono: "parcial", a_erosion: "parcial", a_franja: 3, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "93cb7299-554d-4427-8f70-b27173954dd0", enviado: "2026-11-07T15:21:00", valores: { codigo_productor: "PR-041", nombre_productor: "Julio Capulí Cantuta", region: "quebrada", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-07", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 6, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "no", a_franja: 3, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "si", a_envases: "si", a_almacen: "no", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "b1bbd36c-79cf-417b-861c-7763280d80be", enviado: "2026-10-13T16:22:00", valores: { codigo_productor: "PR-042", nombre_productor: "Marta Molle Sauco", region: "ribera", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-13", evaluador: "Equipo 2", g_cuaderno: "si", g_croquis: "si", g_reuniones: 4, g_acuerdo: "no", g_acceso: "si", a_abono: "si", a_erosion: "si", a_franja: 5, a_semilla: "si", a_plaguicida: "no", a_rotacion: "si", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "0177d4ff-5dbd-4782-8ae2-72aa2725f17d", enviado: "2026-11-01T17:23:00", valores: { codigo_productor: "PR-043", nombre_productor: "Marta Lúcumo Colle", region: "cumbre", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-01", evaluador: "Equipo 2", g_cuaderno: "si", g_croquis: "si", g_reuniones: 1, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "si", a_franja: 5, a_semilla: "si", a_plaguicida: "no", a_rotacion: "no_aplica", a_envases: "si", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "dbc6c4b7-50c5-486c-8651-095f1e0f808b", enviado: "2026-10-24T18:24:00", valores: { codigo_productor: "PR-044", nombre_productor: "Julio Quinual Queñua", region: "laguna", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-24", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "parcial", g_reuniones: 6, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "si", a_franja: 6, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "94a1e330-157c-49c3-8390-1a87f2afa99f", enviado: "2026-11-02T19:25:00", valores: { codigo_productor: "PR-045", nombre_productor: "Saúl Aliso Arrayán", region: "ladera", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-02", evaluador: "Equipo 4", g_cuaderno: "no", g_croquis: "parcial", g_reuniones: 4, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "no", a_franja: 5, a_semilla: "si", a_plaguicida: "no", a_rotacion: "parcial", a_envases: "no", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "e8f13cdb-8d9e-4a68-8b27-812afbf9fb0c", enviado: "2026-10-15T20:26:00", valores: { codigo_productor: "PR-046", nombre_productor: "Elvira Retama Quinual", region: "meseta", tipo_produccion: "agricola", fecha_evaluacion: "2026-10-15", evaluador: "Equipo 2", g_cuaderno: "no", g_croquis: "parcial", g_reuniones: 5, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "no", a_franja: 3, a_semilla: "parcial", a_plaguicida: "no", a_rotacion: "si", a_envases: "no", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "ec96ba04-be8a-48f0-8bc7-87df83f814a4", enviado: "2026-11-30T21:27:00", valores: { codigo_productor: "PR-007", nombre_productor: "Gladys Capulí Queñua", region: "cumbre", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-30", evaluador: "Equipo 2", g_cuaderno: "no", g_croquis: "si", g_reuniones: 2, g_acuerdo: "no", g_acceso: "si", a_abono: "parcial", a_erosion: "si", a_franja: 6, a_semilla: "si", a_plaguicida: "no", a_rotacion: "no_aplica", a_envases: "si", a_almacen: "parcial", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "52da3875-87d1-4ea6-86e8-e6d1fa69cd19", enviado: "2026-12-01T14:28:00", valores: { codigo_productor: "PR-019", nombre_productor: "Teresa Capulí Sauco", region: "cumbre", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-12-01", evaluador: "Equipo 4", g_cuaderno: "parcial", g_croquis: "si", g_reuniones: 5, g_acuerdo: "no", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "si", p_hormonas: "no", p_registro: "si", p_espacio: 2, p_limpieza: "parcial", p_sombra: "si", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "fc7635e1-5acc-4c17-8583-45c55c9e8612", enviado: "2026-11-14T15:29:00", valores: { codigo_productor: "PR-047", nombre_productor: "Lidia Tara Queñua", region: "laguna", tipo_produccion: "agricola", fecha_evaluacion: "2026-11-14", evaluador: "Equipo 1", g_cuaderno: "si", g_croquis: "si", g_reuniones: 1, g_acuerdo: "si", g_acceso: "si", a_abono: "si", a_erosion: "si", a_franja: 7, a_semilla: "no", a_plaguicida: "no", a_rotacion: "no_aplica", a_envases: "si", a_almacen: "si", p_forraje: "", p_agua: "", p_hormonas: "", p_registro: "", p_espacio: "", p_limpieza: "", p_sombra: "", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } },
+    { uuid: "2f398ae2-95aa-4d03-8281-c8ae74b8fb84", enviado: "2026-11-07T16:30:00", valores: { codigo_productor: "PR-001", nombre_productor: "Isidro Lúcumo Molle", region: "cumbre", tipo_produccion: "pecuaria", fecha_evaluacion: "2026-11-07", evaluador: "Equipo 2", g_cuaderno: "si", g_croquis: "no", g_reuniones: 5, g_acuerdo: "si", g_acceso: "si", a_abono: "", a_erosion: "", a_franja: "", a_semilla: "", a_plaguicida: "", a_rotacion: "", a_envases: "", a_almacen: "", p_forraje: "si", p_agua: "si", p_hormonas: "no", p_registro: "si", p_espacio: 5, p_limpieza: "si", p_sombra: "si", t_origen: "", t_mezcla: "", t_lotes: "", t_limpieza: "", t_area: "", t_rotulo: "", t_frio: "" } }
+  ];
+
+  // src/ejemplo/estudio.js
+  var opciones = (...r2) => r2.map((rotulo2) => ({ valor: rotulo2.toLowerCase().replace(/ /g, "_"), rotulo: rotulo2 }));
+  var SECCIONES = [{ id: "s_hogar", nombre: "Datos del hogar", si: null }, { id: "s_agua", nombre: "Agua para beber", si: null }];
+  var VARIABLES = [
+    { id: "h_codigo", uso: "identificacion", clase: "codigo", nombre: "Código", pregunta: "¿Cuál es el código del hogar?", ayuda: "Está en la lista de hogares previstos.", prefijo: "H", cifras: 3 },
+    { id: "h_region", seccion: "s_hogar", clase: "opciones", cruce: true, nombre: "Región", pregunta: "¿En qué región está el hogar?", ayuda: "Donde está la vivienda, no donde trabajan.", opciones: opciones("Cumbre", "Ladera", "Laguna", "Meseta", "Quebrada", "Ribera") },
+    { id: "h_integrantes", seccion: "s_hogar", clase: "entero", cruce: true, unidad: "personas", nombre: "Tamaño del hogar", pregunta: "¿Cuántas personas viven en el hogar?", ayuda: "Cuenta a quienes duermen ahí la mayor parte de la semana.", minimo: 1, maximo: 20, tramos: [1, 4, 6] },
+    { id: "h_tratamiento", seccion: "s_agua", clase: "opciones", nombre: "Tratamiento del agua", pregunta: "¿Qué hacen con el agua antes de beberla?", ayuda: "Marca lo que hacen casi siempre. Si usan dos formas, elige la principal.", opciones: opciones("Hierve", "Clora", "Filtra", "No trata") },
+    { id: "h_minutos", seccion: "s_agua", clase: "entero", nombre: "Minutos de hervor", pregunta: "¿Cuántos minutos la dejan hervir?", ayuda: "Desde que empieza a burbujear.", minimo: 1, maximo: 60, unidad: "minutos", tramos: [1], si: { v: "h_tratamiento", vals: ["hierve"] } },
+    { id: "h_recipiente", seccion: "s_agua", clase: "opciones", nombre: "Recipiente", pregunta: "¿Dónde guardan el agua para beber?", ayuda: "Pide ver el recipiente.", opciones: opciones("Con tapa", "Sin tapa") },
+    { id: "h_litros", seccion: "s_agua", clase: "entero", nombre: "Litros al día", pregunta: "¿Cuántos litros de agua usa el hogar en un día?", ayuda: "", minimo: 5, maximo: 300, unidad: "litros", tramos: [5] },
+    { id: "h_litros_persona", seccion: "s_agua", clase: "calculada", nombre: "Litros por persona", pregunta: "", ayuda: "", a: "h_litros", op: "div", b: "h_integrantes", unidad: "litros" }
+  ];
+  var indicador = (id, nombre, tipo, x2) => ({ id, nombre, origen: "Equipo técnico", meta: null, tipo, une: "todas", cond: [], base: [], num: null, den: null, ...x2 });
+  var TRATA = ["hierve", "clora", "filtra"];
+  var INDICADORES = [
+    indicador("i_trata", "Hogares que tratan el agua que beben", "porcentaje", { meta: 80, cond: [{ id: "c1", v: "h_tratamiento", vals: TRATA }] }),
+    indicador("i_segura", "Hogares que tratan el agua y la guardan con tapa", "porcentaje", { meta: 60, cond: [{ id: "c2", v: "h_tratamiento", vals: TRATA }, { id: "c3", v: "h_recipiente", vals: ["con_tapa"] }] }),
+    indicador("i_hervor", "Hogares que hierven el agua 3 minutos o más", "porcentaje", { cond: [{ id: "c4", v: "h_minutos", op: ">=", n: 3 }], base: [{ id: "c5", v: "h_tratamiento", vals: ["hierve"] }] }),
+    indicador("i_litros", "Litros de agua por persona al día", "promedio", { num: "h_litros_persona" })
+  ];
+  var ids = ["h_codigo", "h_tratamiento", "h_region", "h_integrantes"];
+  var todas2 = [...ids, "h_minutos", "h_recipiente", "h_litros"];
+  var fuente = (id, nombre, archivo, cargada, medicion, cab, filas, cuales = ids) => ({ id, nombre, archivo, cargada, medicion, preguntas: Object.fromEntries(cuales.map((v) => [v, "igual"])), sinOpciones: {}, columnas: Object.fromEntries(cuales.map((v, i2) => [v, cab[i2]])), filas: filas.map((f) => Object.fromEntries(cuales.map((v, i2) => [v, f[i2]]))) });
+  var FUENTES = [
+    fuente("kobo", "Levantamiento en Kobo", "levantamiento.xlsx", "2026-03-16", "base", todas2, [["H-001", "Hierve", "Ribera", 5, 5, "Con tapa", 60], ["H-002", "Clora", "Ladera", 3, "", "Con tapa", 45], ["H-003", "No trata", "Ribera", 4, "", "Sin tapa", 40], ["H-004", "Hierve", "Cumbre", 6, 2, "Con tapa", 72], ["H-005", "Filtra", "Laguna", 2, "", "Con tapa", 30], ["H-006", "No trata", "Meseta", 7, "", "Sin tapa", 56]], todas2),
+    fuente("zonal", "Hoja de la oficina zonal", "hogares-zonal.xlsx", "2026-03-18", "base", ["HOGAR", "agua_trat", "ZONA", "miembros"], [["h3", "hervida", "ribera", "4"], ["h7", "hervida", "ribera", "5 pers."], ["h8", "cloro", "Lad.", "4"], ["h9", "ninguno", "laguna", "6"], ["h10", "a veces", "meseta", "3"], ["h11", "filtro", "quebrada", "2"]]),
+    fuente("encuesta", "Encuesta de otra oficina", "encuesta-anterior.csv", "2026-03-18", "base", ["ID", "P14", "REG", "P03"], [["012", "1", "CUMBRE", "4"], ["013", "4", "CUMBRE", "5"], ["014", "2", "QUEBRADA", "3"], ["015", "4", "LADERA", "8"], ["016", "9", "MESETA", "2"], ["017", "1", "LAGUNA", "5"]]),
+    fuente("cierre", "Levantamiento de cierre", "cierre.xlsx", "2026-11-23", "cierre", todas2, [
+      ["H-001", "Hierve", "Ribera", 5, 5, "Con tapa", 70],
+      ["H-002", "Clora", "Ladera", 3, "", "Con tapa", 45],
+      ["H-003", "Hierve", "Ribera", 4, 4, "Con tapa", 48],
+      ["H-004", "Hierve", "Cumbre", 6, 3, "Con tapa", 78],
+      ["H-005", "Filtra", "Laguna", 2, "", "Con tapa", 32],
+      ["H-006", "No trata", "Meseta", 6, "", "Sin tapa", 48],
+      ["H-007", "Hierve", "Ribera", 5, 10, "Con tapa", 80],
+      ["H-008", "Clora", "Ladera", 4, "", "Sin tapa", 52],
+      ["H-009", "Clora", "Laguna", 6, "", "Con tapa", 66],
+      ["H-010", "No trata", "Meseta", 3, "", "Sin tapa", 33],
+      ["H-011", "Filtra", "Quebrada", 2, "", "Con tapa", 28],
+      ["H-012", "Hierve", "Cumbre", 4, 1, "Sin tapa", 44],
+      ["H-013", "Hierve", "Cumbre", 5, 3, "Con tapa", 55],
+      ["H-014", "", "Quebrada", 3, "", "Sin tapa", 36],
+      ["H-015", "Clora", "Ladera", 7, "", "Con tapa", 84],
+      ["H-016", "No trata", "Meseta", 2, "", "Sin tapa", 24],
+      ["H-017", "Hierve", "Laguna", 5, 4, "Con tapa", 70],
+      ["H-018", "Hierve", "Ribera", 3, 5, "Con tapa", ""],
+      ["H-019", "Filtra", "Quebrada", 4, "", "Con tapa", 48]
+    ], todas2)
+  ];
+  var CON = /* @__PURE__ */ new Set([1, 3, 4, 5, 8, 9, 10, 15, 19, 20]);
+  var firma = { autor: "Equipo técnico", fecha: "2026-03-19" };
+  var codigo = (n, valor) => [`h_tratamiento|encuesta|=${n}`, { valor, ...firma, motivo: `Código ${n} en el cuestionario de esa encuesta` }];
+  var ESTUDIO_EJEMPLO = {
+    nombre: "Agua en seis regiones",
+    revisor: "",
+    semilla: "ejemplo",
+    ejemplo: true,
+    uno: "hogar",
+    varios: "hogares",
+    indicadores: INDICADORES,
+    secciones: SECCIONES,
+    variables: VARIABLES,
+    reglas: [{ id: "regla_1", tipo: "comparar", a: "h_litros", op: ">=", b: "h_integrantes", mensaje: "El hogar usa menos de un litro por persona. Revisa los dos números." }],
+    fijada: { fecha: "2026-03-02", autor: "Equipo técnico", conDatos: false, indicadores: structuredClone(INDICADORES), variables: structuredClone(VARIABLES), secciones: structuredClone(SECCIONES) },
+    padron: Array.from({ length: 20 }, (_, i2) => ({ codigo: `H-${String(i2 + 1).padStart(3, "0")}`, grupo: CON.has(i2 + 1) ? "Con intervención" : "De comparación" })),
+    fuentes: FUENTES,
+    valores: Object.fromEntries([codigo(1, "hierve"), codigo(2, "clora"), codigo(4, "no_trata")]),
+    repetidos: {},
+    pedidos: [
+      { id: "zonal_base", nombre: "Hoja de la oficina zonal", responsable: "Rosa Inga", medicion: "base", limite: "2026-03-20", fuente: "zonal" },
+      { id: "encuesta_base", nombre: "Encuesta de otra oficina", responsable: "Tomás Aliaga", medicion: "base", limite: "2026-03-20", fuente: "encuesta" },
+      { id: "promotores_seguimiento", nombre: "Registro de promotores", responsable: "Elsa Yupanqui", medicion: "seguimiento", limite: "2027-01-29", fuente: null }
+    ]
+  };
+  var estudioInicial = (semilla2) => {
+    const e2 = estudioVacio(semilla2);
+    return { ...e2, variables: e2.variables.slice(0, 1), indicadores: [{ ...e2.indicadores[0], cond: [] }] };
+  };
+  var estudioVacio = (semilla2) => ({
+    nombre: "Estudio nuevo",
+    revisor: "",
+    semilla: semilla2,
+    ejemplo: false,
+    uno: "hogar",
+    varios: "hogares",
+    indicadores: [indicador("i_1", "", "porcentaje", { cond: [{ id: "c1", v: "respuesta", vals: [] }] })],
+    variables: [
+      { id: "codigo", uso: "identificacion", clase: "codigo", nombre: "Código", pregunta: "¿Cuál es el código del registro?", ayuda: "", prefijo: "", cifras: 3 },
+      { id: "respuesta", clase: "opciones", nombre: "Respuesta", pregunta: "", ayuda: "", opciones: [{ valor: "si", rotulo: "Sí" }, { valor: "no", rotulo: "No" }] }
+    ],
+    fijada: null,
+    padron: [],
+    fuentes: [],
+    valores: {},
+    repetidos: {}
+  });
+
+  // src/dominio/medicion/ordenar.js
+  function leerCodigo(v, crudo) {
+    const t = limpio(crudo).toUpperCase();
+    if (!t) return null;
+    if (!v.cifras) return t;
+    const pre = limpio(v.prefijo).toUpperCase();
+    const resto = pre && t.startsWith(pre) ? t.slice(pre.length) : t;
+    const m = /^[\s\-_.]*(\d+)$/.exec(resto);
+    if (!m) return null;
+    const n = m[1].replace(/^0+(?=\d)/, "");
+    return n.length > v.cifras ? null : `${pre ? `${pre}-` : ""}${n.padStart(v.cifras, "0")}`;
+  }
+  var consonantes = (t) => clave(t).replace(/[^a-zñ]/g, "").replace(/[aeiou]/g, "");
+  function proponerOpcion(v, crudo) {
+    const k = clave(crudo).replace(/[.\s]+$/, "");
+    if (!/[a-z]/.test(k)) return null;
+    const unica = (f) => {
+      const x2 = v.opciones.filter(f);
+      return x2.length === 1 ? x2[0].valor : null;
+    };
+    const inicio = k.length >= 3 ? unica((o2) => clave(o2.rotulo).startsWith(k)) : null;
+    if (inicio) return { valor: inicio, motivo: "Coincide con el inicio de una sola opción" };
+    const c = consonantes(k);
+    const raiz = c.length >= 3 ? unica((o2) => {
+      const x2 = consonantes(o2.rotulo);
+      return x2.length >= 3 && (x2.startsWith(c) || c.startsWith(x2));
+    }) : null;
+    return raiz ? { valor: raiz, motivo: "Comparte la raíz con una sola opción" } : null;
+  }
+  function opcionCon(v, t) {
+    const k = clave(t), otras = () => {
+      const x2 = v.opciones.filter((o2) => Object.values(o2.idiomas ?? {}).some((y) => clave(y.rotulo?.texto) === k));
+      return x2.length === 1 ? x2[0] : void 0;
+    };
+    return v.opciones.find((o2) => clave(o2.valor) === k) ?? v.opciones.find((o2) => clave(o2.rotulo) === k) ?? (k ? otras() : void 0);
+  }
+  function leer2(v, crudo) {
+    const t = limpio(crudo);
+    if (!t) return { falta: "vacio" };
+    if (v.clase === "codigo") {
+      const valor = leerCodigo(v, t);
+      return valor ? { valor } : { falta: "noReconocido" };
+    }
+    if (v.clase === "entero") {
+      const m = (v.decimales ? /^(\d+(?:[.,]\d+)?)(\s*[^\d.,\s][^\d]*)?$/ : /^(\d+)(?:[.,]0+)?(\s*[^\d.,\s][^\d]*)?$/).exec(t);
+      if (!m || v.decimales && typeof crudo !== "number" && /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1])) return { falta: "noReconocido" };
+      const n = Number(m[1].replace(",", "."));
+      if (n < v.minimo || n > v.maximo) return { falta: "fueraDeRango" };
+      return m[2] ? { falta: "noReconocido", propuesta: { valor: n, motivo: "Número al inicio del texto" } } : { valor: n };
+    }
+    if (v.clase === "multiple") return leerVarias(v, t);
+    const o2 = opcionCon(v, t);
+    if (o2) return { valor: o2.valor };
+    const propuesta = proponerOpcion(v, t);
+    return { falta: "noReconocido", ...propuesta && { propuesta } };
+  }
+  var juntarVarias = (v, elegidas) => v.opciones.map((o2) => o2.valor).filter((x2) => elegidas.includes(x2)).join(" ");
+  var sePuede = (v, elegidas) => elegidas.length > 0 && (elegidas.length === 1 || !v.opciones.some((o2) => o2.sola && elegidas.includes(o2.valor)));
+  function leerVarias(v, t) {
+    const listo = (a) => sePuede(v, a) ? { valor: juntarVarias(v, a) } : { falta: "noReconocido" };
+    const una = (x2) => opcionCon(v, x2)?.valor;
+    const todas3 = (a) => a.length && a.every(Boolean) ? a : null, partes3 = t.split(/[;,|/]+/).map(limpio).filter(Boolean);
+    const exacto = todas3([una(t)]) ?? todas3(partes3.map(una)) ?? todas3(t.split(" ").map(una));
+    if (exacto) return listo(exacto);
+    const textos2 = v.opciones.map((o2) => [clave(o2.rotulo), o2.valor]).filter(([x2]) => x2).sort((a, b) => b[0].length - a[0].length), seguidas = [];
+    for (let k = clave(t); k; ) {
+      const x2 = textos2.find(([y]) => k.startsWith(y) && !/^[\p{L}\d]/u.test(k.slice(y.length)));
+      if (!x2) {
+        seguidas.length = 0;
+        break;
+      }
+      seguidas.push(x2[1]);
+      k = k.slice(x2[0].length).replace(/^[\s;,|/]+/, "").replace(/^[ye]\s+/, "");
+    }
+    if (seguidas.length) return listo(seguidas);
+    const p2 = (partes3.length > 1 ? partes3 : t.split(/\s+[ye]\s+/i)).map((x2) => una(x2) ?? proponerOpcion(v, x2)?.valor);
+    return { falta: "noReconocido", ...todas3(p2) && sePuede(v, p2) && { propuesta: { valor: juntarVarias(v, p2), motivo: "Cada parte se parece a una sola opción" } } };
+  }
+  var claveLectura = (v, fuente2, fila, crudo) => conOpciones(v) && limpio(crudo) ? `${v.id}|${fuente2}|=${clave(crudo)}` : `${v.id}|${fuente2}|#${fila}`;
+  var claveCorreccion = (v, fuente2, fila) => `${v.id}|${fuente2}|!${fila}`;
+  function corregir(e2, v, r2, lecturas) {
+    const k = claveCorreccion(v, r2.fuente.id, r2.fila), d = Object.hasOwn(e2.valores, k) ? e2.valores[k] : null;
+    if (!d || d.valor !== null && !valido(v, d.valor)) return false;
+    r2.claves[v.id] = k;
+    r2.valores[v.id] = d.valor;
+    lecturas.set(k, { clave: k, variable: v, fuente: r2.fuente, crudo: limpio(r2.crudo[v.id]), falta: "corregido", propuesta: null, decision: d, registros: [r2] });
+    return true;
+  }
+  function valorDecidido(v, texto4) {
+    if (v.clase === "opciones") return v.opciones.some((o2) => o2.valor === texto4) ? { valor: texto4 } : { error: "Falta elegir una opción" };
+    if (v.clase === "multiple") {
+      const a = limpio(texto4).split(" ").filter(Boolean);
+      return !a.length ? { error: "Falta elegir una opción" } : valido(v, juntarVarias(v, a)) ? { valor: juntarVarias(v, a) } : { error: "Una de las opciones elegidas no se combina con otras" };
+    }
+    const r2 = leer2(v, texto4);
+    if (r2.valor !== void 0) return { valor: r2.valor };
+    return { error: v.clase === "entero" ? `Debe ser ${reglaNumero(v)}` : "El código no tiene el formato del estándar" };
+  }
+  function ordenar(e2) {
+    const id = identificacion(e2), preguntas = preguntasDe(e2), padron = new Map(e2.padron.map((x2) => [x2.codigo, x2.grupo]));
+    const registros = [], lecturas = /* @__PURE__ */ new Map(), memoria3 = /* @__PURE__ */ new Map();
+    for (const f of e2.fuentes) f.filas.forEach((crudo, fila) => {
+      const r2 = { id: `${f.id}:${fila}`, fuente: f, fila, medicion: f.medicion, crudo, valores: {}, claves: {}, repetido: false, conflicto: false, apartado: false };
+      for (const v of preguntas) {
+        if (corregir(e2, v, r2, lecturas)) continue;
+        const fijo = f.fijos?.[v.id];
+        if (fijo !== void 0 && !f.columnas[v.id]) {
+          r2.valores[v.id] = valido(v, fijo) ? fijo : null;
+          continue;
+        }
+        const c = crudo[v.id], m = `${v.id}|${typeof c}|${c}`;
+        let l = memoria3.get(m);
+        if (!l) memoria3.set(m, l = leer2(v, c));
+        if (!l.falta) {
+          r2.valores[v.id] = l.valor;
+          continue;
+        }
+        if (!f.columnas[v.id] && v !== id) {
+          r2.valores[v.id] = null;
+          continue;
+        }
+        const k = claveLectura(v, f.id, fila, c), d = Object.hasOwn(e2.valores, k) ? e2.valores[k] : null;
+        r2.claves[v.id] = k;
+        r2.valores[v.id] = d && valido(v, d.valor) ? d.valor : null;
+        const x2 = lecturas.get(k);
+        if (x2) x2.registros.push(r2);
+        else lecturas.set(k, { clave: k, variable: v, fuente: f, crudo: limpio(c), falta: l.falta, propuesta: l.propuesta ?? null, decision: d && (d.valor === null || valido(v, d.valor)) ? d : null, registros: [r2] });
+      }
+      for (const v of preguntas) if (condicionesDe(e2, v).length && r2.claves[v.id] && corresponde(e2, r2, v) === false) quitar(lecturas, r2, v.id);
+      for (const v of preguntas) if (condicionesDe(e2, v).length && r2.claves[v.id] && !limpio(crudo[v.id]) && corresponde(e2, r2, v) === null) quitar(lecturas, r2, v.id);
+      r2.codigo = r2.valores[id.id];
+      r2.grupo = padron.get(r2.codigo) || null;
+      registros.push(r2);
+    });
+    const reglas = vigentes(e2), grupos = /* @__PURE__ */ new Map(), listos = completos(e2), pide2 = /* @__PURE__ */ new Map();
+    for (const r2 of registros) {
+      const k = r2.codigo ? `${r2.medicion}|${r2.codigo}` : `${r2.medicion}|?${r2.id}`;
+      r2.clave = k;
+      if (grupos.has(k)) grupos.get(k).push(r2);
+      else grupos.set(k, [r2]);
+    }
+    for (const [k, g] of grupos) {
+      resolverGrupo(e2, g, e2.repetidos[k]?.registro, reglas);
+    }
+    for (const l of lecturas.values()) if (!l.decision) for (const r2 of l.registros) (r2.abiertas ??= /* @__PURE__ */ new Set()).add(l.variable.id);
+    for (const i2 of listos) pide2.set(i2.id, necesarias(e2, i2));
+    for (const r2 of registros) {
+      const faltan = r2.apartado ? [] : listos.filter((i2) => aporta(e2, r2.fuente, i2, pide2.get(i2.id)) && papel(e2, r2, i2) === "revisar");
+      r2.porRevisar = faltan.filter((i2) => !confirmado(r2, pide2.get(i2.id))).map((i2) => i2.id);
+      r2.sinDato = faltan.filter((i2) => confirmado(r2, pide2.get(i2.id))).map((i2) => i2.id);
+    }
+    proponerDesdeOtras(lecturas);
+    return { registros, grupos, lecturas };
+  }
+  function quitar(lecturas, r2, id) {
+    const x2 = lecturas.get(r2.claves[id]);
+    if (!x2 || x2.falta === "corregido") return;
+    x2.registros = x2.registros.filter((y) => y !== r2);
+    if (!x2.registros.length) lecturas.delete(x2.clave);
+  }
+  var valido = (v, valor) => valor === null ? false : v.clase === "opciones" ? v.opciones.some((o2) => o2.valor === valor) : v.clase === "multiple" ? sePuede(v, String(valor).split(" ")) && juntarVarias(v, String(valor).split(" ")) === valor : v.clase === "entero" ? admite(v, valor) : Boolean(leerCodigo(v, valor));
+  var confirmado = (r2, pide2) => Boolean(r2.codigo) && !r2.distinto?.some((v) => pide2.has(v)) && ![...r2.abiertas ?? []].some((v) => pide2.has(v));
+  function resolverGrupo(e2, g, elegido2, reglas = vigentes(e2)) {
+    const id = identificacion(e2), hay = g.some((r2) => r2.id === elegido2);
+    const difiere = (v) => {
+      const con = g.filter((r2) => trae(r2.fuente, v.id));
+      return con.some((r2) => r2.valores[v.id] !== con[0].valores[v.id]);
+    };
+    g.forEach((r2, i2) => {
+      r2.repetido = g.length > 1;
+      r2.apartado = hay ? r2.id !== elegido2 : i2 > 0;
+      r2.distinto = r2.repetido && !hay && !i2 ? preguntasDe(e2).filter((v) => v !== id && difiere(v)).map((v) => v.id) : [];
+      r2.conflicto = r2.distinto.length > 0;
+      r2.contradice = r2.apartado || !reglas.length ? [] : contradicciones(e2, r2, reglas);
+      r2.distinto = [.../* @__PURE__ */ new Set([...r2.distinto, ...r2.contradice.filter((x2) => !x2.decision).flatMap((x2) => enRegla(x2.regla))])];
+    });
+  }
+  function proponerDesdeOtras(lecturas) {
+    const antes = /* @__PURE__ */ new Map();
+    for (const l of lecturas.values()) if (conOpciones(l.variable) && l.decision?.valor && /[a-z]/i.test(l.crudo)) {
+      const k = `${l.variable.id}|${clave(l.crudo)}`;
+      if (!antes.has(k)) antes.set(k, l);
+    }
+    for (const l of lecturas.values()) {
+      if (l.decision || !conOpciones(l.variable)) continue;
+      const a = antes.get(`${l.variable.id}|${clave(l.crudo)}`);
+      if (a) l.propuesta = { valor: a.decision.valor, motivo: `Resuelto antes en "${a.fuente.nombre}"` };
+    }
+  }
+  var porResolver = (rev2, f) => !f ? rev2.pendientes.length + rev2.repetidos.length + rev2.contradicciones.length : rev2.pendientes.filter((l) => l.fuente.id === f.id).length + rev2.repetidos.filter((r2) => r2.registros.some((x2) => x2.fuente.id === f.id)).length + rev2.contradicciones.filter((x2) => x2.registro.fuente.id === f.id).length;
+  function revision(e2, orden) {
+    const lecturas = [...orden.lecturas.values()];
+    const repetidos = [...orden.grupos].filter(([, g]) => g.length > 1 && (g.some((r2) => r2.conflicto) || g.some((r2) => r2.id === e2.repetidos[g[0].clave]?.registro))).map(([k, g]) => ({ clave: k, codigo: g[0].codigo, medicion: g[0].medicion, registros: g, decision: g.some((r2) => r2.id === e2.repetidos[k]?.registro) ? e2.repetidos[k] : null }));
+    const contra = orden.registros.flatMap((r2) => (r2.contradice ?? []).map((x2) => ({ ...x2, registro: r2 })));
+    return { contradicciones: contra.filter((x2) => !x2.decision), mantenidas: contra.filter((x2) => x2.decision), pendientes: lecturas.filter((l) => !l.decision), resueltas: lecturas.filter((l) => l.decision), repetidos: repetidos.filter((x2) => !x2.decision), elegidos: repetidos.filter((x2) => x2.decision) };
+  }
+  function juntarIguales(lecturas, separadas = /* @__PURE__ */ new Set()) {
+    const out = /* @__PURE__ */ new Map();
+    for (const l of lecturas) {
+      const g = `${l.variable.id}|${l.fuente.id}|${clave(l.crudo)}`, sola = l.variable.clase === "codigo" || separadas.has(g), k = sola ? l.clave : g, x2 = out.get(k);
+      if (x2) {
+        x2.claves.push(l.clave);
+        x2.registros.push(...l.registros);
+      } else out.set(k, { ...l, grupo: g, claves: [l.clave], registros: [...l.registros] });
+    }
+    return [...out.values()];
+  }
+  var mostrar = (v, valor, union = ", ") => valor === null || valor === void 0 ? "" : v.clase === "multiple" ? String(valor).split(" ").map((x2) => rotuloDe(v, x2)).join(union) : v.clase === "opciones" ? rotuloDe(v, valor) : String(valor);
+  var estadoRegistro = (r2) => r2.apartado ? "apartado" : !r2.codigo || r2.porRevisar.length || r2.contradice?.some((x2) => !x2.decision) ? "revisar" : r2.sinDato.length ? "sinDato" : "estandar";
+  function ordenarRegistros(registros, vars, { campo, sentido }) {
+    const v = vars.find((x2) => x2.id === campo), grado2 = Object.keys(ESTADO_REGISTRO);
+    const de = (r2) => campo === "fuente" ? r2.fuente.nombre : campo === "estado" ? grado2.indexOf(estadoRegistro(r2)) : v?.opciones && v.clase !== "multiple" ? r2.valores[v.id] == null ? null : v.opciones.findIndex((o2) => o2.valor === r2.valores[v.id]) : v ? r2.valores[v.id] ?? null : r2.codigo ?? null;
+    return registros.map((r2) => [de(r2), r2]).sort(([a], [b]) => a === null || b === null ? (a === null) - (b === null) : sentido * (typeof a === "number" ? a - b : String(a).localeCompare(String(b), "es", { numeric: true }))).map(([, r2]) => r2);
+  }
+  var ESTADO_REGISTRO = { estandar: "En el estándar", revisar: "Por revisar", sinDato: "Sin dato", apartado: "Repetido, no suma" };
+  function categoria(e2, r2, id) {
+    if (id === "grupo") return r2.grupo;
+    const v = variableDe(e2, id), d = valorDe(e2, { ...r2, codigo: r2.codigo ?? "" }, id), { x: x2 } = d;
+    return d.estado !== "dato" ? null : v.clase === "entero" ? tramosDe(v).findLast((t) => x2 >= t.desde && x2 <= v.maximo)?.rotulo ?? null : rotuloDe(v, x2);
+  }
+
+  // src/textos/formatos.js
+  var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
+  var hoyIso = () => {
+    const d = /* @__PURE__ */ new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  var fecha = (iso) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
+    return m ? `${Number(m[3])} ${MESES[Number(m[2]) - 1]} ${m[1]}` : "";
+  };
+  var decimal = (x2, n = 1) => x2 === null || x2 === void 0 ? "" : Number(x2).toFixed(n);
+  var corto = (x2, n = 2) => String(Number(Number(x2).toFixed(n)));
+  var contar = (n, uno2, varios) => `${n} ${n === 1 ? uno2 : varios}`;
+  var porcentaje = (n, total) => total ? `${decimal(100 * n / total)} %` : "";
+
+  // src/estado/tienda.js
+  var trabajoDeEjemplo = () => ({
+    ficha: structuredClone(FICHA_EJEMPLO),
+    borrador: null,
+    registros: structuredClone(registros_default),
+    correcciones: [],
+    decisiones: { repetidos: {}, homonimos: {} },
+    archivo: { nombre: "exportacion-ejemplo.xlsx", cargado: hoyIso(), ejemplo: true }
+  });
+  var estudioDeEjemplo = () => structuredClone(ESTUDIO_EJEMPLO);
+  var guardado = abrirGuardado();
+  var estado = {
+    trabajo: { estudio: estudioDeEjemplo(), ...guardado ?? trabajoDeEjemplo() },
+    junto: null,
+    pila: [],
+    // hasta 25 cambios que se pueden deshacer
+    guardado: "si",
+    // si, no: solo cambia al guardar
+    aviso: null,
+    // { texto, deshacer }
+    filtros: { texto: "", region: "", tipo: "", resultado: "" },
+    orden: { campo: "nombre", sentido: 1 }
+  };
+  var oyentes = /* @__PURE__ */ new Set();
+  var poner = (cambio2) => {
+    estado = { ...estado, ...cambio2 };
+    oyentes.forEach((f) => f());
+  };
+  var leerEstado = () => estado;
+  var useEstado = () => (0, import_react5.useSyncExternalStore)((f) => {
+    oyentes.add(f);
+    return () => oyentes.delete(f);
+  }, leerEstado);
+  alCambiarEnOtraPestana((trabajo) => poner({ trabajo: { ...estado.trabajo, ...trabajo }, pila: [], guardado: "si", aviso: { texto: "Se actualizó con lo guardado en otra pestaña", id: Date.now() } }));
+  function cambiar(f, texto4, junto = null) {
+    const antes = estado.trabajo;
+    const trabajo = { ...antes, ...typeof f === "function" ? f(antes) : f };
+    poner({ trabajo, guardado: guardar(trabajo) ? "si" : "no", junto, ...(texto4 || junto && junto !== estado.junto) && { pila: [...estado.pila.slice(-24), antes] }, ...texto4 ? { aviso: { texto: texto4, deshacer: true, id: Date.now() + Math.random() } } : junto && { aviso: null } });
+  }
+  var cambiarEstudio = (f, texto4, junto) => cambiar((t) => ({ estudio: { ...t.estudio, ...typeof f === "function" ? f(t.estudio) : f } }), texto4, junto);
+  var avisar = (texto4) => poner({ aviso: { texto: texto4, id: Date.now() } });
+  var cerrarAviso = () => poner({ aviso: null });
+  function deshacer() {
+    const antes = estado.pila.at(-1);
+    if (!antes) return;
+    const { entrega, informe: informe2, copia, semilla: semilla2 } = estado.trabajo.estudio, propios = { ...entrega && { entrega }, ...informe2 && { informe: informe2 }, ...copia && { copia } };
+    const trabajo = antes.estudio.semilla === semilla2 ? { ...antes, estudio: { ...antes.estudio, ...propios } } : antes;
+    poner({ trabajo, junto: null, pila: estado.pila.slice(0, -1), guardado: guardar(trabajo) ? "si" : "no", aviso: { texto: "Cambio deshecho", id: Date.now() } });
+  }
+  var filtrar = (f) => poner({ filtros: { ...estado.filtros, ...f } });
+  var ordenar2 = (campo) => poner({ orden: { campo, sentido: estado.orden.campo === campo ? -estado.orden.sentido : 1 } });
+  var memoria2 = {};
+  function calculo(t) {
+    const hoy = hoyIso();
+    if (memoria2.ficha === t.ficha && memoria2.registros === t.registros && memoria2.correcciones === t.correcciones && memoria2.decisiones === t.decisiones && memoria2.hoy === hoy) return memoria2.salida;
+    const errores = validarFicha(t.ficha);
+    const salida = errores.length ? { productores: [], problemas: [], abiertos: [], copias: 0, errores } : { ...procesar(t.ficha, t, hoy), errores };
+    memoria2 = { ...t, hoy, salida };
+    return salida;
+  }
+  var previo = {};
+  var AJENOS = /* @__PURE__ */ new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados"]);
+  var mismosDatos = (a, b) => Boolean(a) && [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => AJENOS.has(k) || a[k] === b[k]);
+  function ordenDe(estudio) {
+    if (!mismosDatos(previo.estudio, estudio)) {
+      const todos2 = validarEstandar(estudio), errores = impiden(estudio, todos2);
+      previo = { estudio, salida: { todos: todos2, errores, orden: errores.length ? null : ordenar(estudio) } };
+    }
+    return previo.salida;
+  }
+
+  // src/modulos/archivo.jsx
+  var import_react8 = __toESM(require_react(), 1);
+
+  // src/datos/csv.js
+  function leerCsv(bytes) {
+    const utf16 = bytes[0] === 255 && bytes[1] === 254 ? "utf-16le" : bytes[0] === 254 && bytes[1] === 255 ? "utf-16be" : "";
+    let t = new TextDecoder(utf16 || "utf-8").decode(bytes);
+    if (t.includes(String.fromCharCode(65533))) t = new TextDecoder("windows-1252").decode(bytes);
+    t = t.replace(/^\ufeff/, "");
+    const primera = t.slice(0, t.search(/\r?\n|$/)).replace(/"[^"]*"/g, "");
+    const sep = [";", ",", "	"].map((s) => [s, primera.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
+    const filas = [];
+    let fila = [], campo = "", dentro = false;
+    for (let i2 = 0; i2 < t.length; i2++) {
+      const c = t[i2];
+      if (dentro) {
+        if (c !== '"') campo += c;
+        else if (t[i2 + 1] === '"') {
+          campo += '"';
+          i2++;
+        } else dentro = false;
+      } else if (c === '"' && campo === "") dentro = true;
+      else if (c === sep) {
+        fila.push(campo);
+        campo = "";
+      } else if (c === "\n" || c === "\r") {
+        if (c === "\r" && t[i2 + 1] === "\n") i2++;
+        fila.push(campo);
+        filas.push(fila);
+        fila = [];
+        campo = "";
+      } else campo += c;
+    }
+    if (campo !== "" || fila.length) {
+      fila.push(campo);
+      filas.push(fila);
+    }
+    return [{ nombre: "Datos", filas: filas.filter((f) => f.some((x2) => x2 !== "")) }];
   }
 
   // src/datos/xlsx.js
@@ -22798,7 +22878,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   }
   function conservarEstudio(estudio, id, fecha2, almacen) {
     try {
-      deposito2(almacen).setItem(PREFIJO2 + id, JSON.stringify({ fecha: fecha2, estudio }));
+      deposito2(almacen).setItem(PREFIJO2 + id, JSON.stringify({ fecha: fecha2, estudio: empacar(estudio) }));
       return true;
     } catch {
       return false;
@@ -22820,7 +22900,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
   var semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join("");
   function Estudios({ e: vista, ir }) {
     const { indicador: _elegido, ...e2 } = vista;
-    const [confirmar, pedir] = (0, import_react14.useState)(null), [error, ponerError] = (0, import_react14.useState)(""), [otros, listar] = (0, import_react14.useState)(listarEstudios), entrada = (0, import_react14.useRef)(null);
+    const [confirmar, pedir] = (0, import_react14.useState)(null), [error, ponerError] = (0, import_react14.useState)(""), [otros, listar] = (0, import_react14.useState)(listarEstudios), entrada = (0, import_react14.useRef)(null), [perdido, ponerPerdido] = (0, import_react14.useState)(sinAbrir);
     const copia = cambiosDesdeCopia(e2), visibles = otros.filter((x2) => x2.id !== e2.semilla);
     const guardar2 = () => {
       bajar(`estudio-${idDesde(e2.nombre)}-${hoyIso()}.json`, JSON.stringify({ tipo: TIPO, formato: 1, estudio: e2 }), "application/json");
@@ -22871,6 +22951,16 @@ body{margin:0;background:#f2f2f6;padding:16px}.reporte{margin:0 auto 24px}@media
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Resultado, { r: !e2.copia || copia.length ? { tono: "medio", nombre: e2.copia ? "Copia desactualizada" : "Sin copia" } : { tono: "bien", nombre: "Copia al día" } }),
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { children: e2.copia ? `Última copia en un archivo: ${fecha(e2.copia.fecha)}.${copia.length ? ` Después ${copia.length > 1 || /^l[ao]s/.test(copia[0]) ? "cambiaron" : "cambió"} ${enLista(copia)}.` : ""}` : "Si se borran los datos del navegador, el estudio se pierde." })
       ] }),
+      perdido && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "aviso aviso--medio", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { children: "El trabajo guardado antes en este navegador no se pudo abrir. Se conserva para recuperarlo." }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "botones", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Boton, { tipo: "enlace", onClick: () => bajar(`compas-sin-abrir-${hoyIso()}.json`, perdido, "application/json"), children: "Descargarlo" }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Boton, { tipo: "enlace", onClick: () => {
+            olvidarSinAbrir();
+            ponerPerdido(null);
+          }, children: "Descartarlo" })
+        ] })
+      ] }) }),
       error && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "aviso aviso--critico-suave", role: "alert", children: error }),
       visibles.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { className: "subtitulo", children: "Otros estudios en este navegador" }),
@@ -23595,7 +23685,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
     const posibles2 = completos(e2), van = incluidos(e2).map((i2) => i2.id), visto = m.indicadores.find((x2) => x2.id === e2.indicador?.id) ?? m.indicadores[0];
     const incluir = (id, si) => cambiarEstudio((x2) => ({ informe: { ...x2.informe, incluye: posibles2.map((i2) => i2.id).filter((i2) => i2 === id ? si : van.includes(i2)) } }));
     const partes3 = partesDe2(completo, archivo), poner3 = (id, si) => cambiarEstudio((x2) => ({ informe: { ...x2.informe, fuera: PARTES.map((p2) => p2.id).filter((p2) => p2 === id ? !si : x2.informe?.fuera?.includes(p2)) } }));
-    const faltan = faltanTextos(e2, archivo), hechos = [[archivo, "Última descarga"], ...archivo === "word" ? [["impreso", "Última versión para imprimir"]] : []].filter(([id]) => e2.informe?.[id]).map(([id, rotulo2]) => ({ id, rotulo: rotulo2, fecha: e2.informe[id].fecha, cambios: cambiosDesdeInforme(e2, id) })), pendientes = porResolver(rev2);
+    const faltan = faltanTextos(e2, archivo), hechos2 = [[archivo, "Última descarga"], ...archivo === "word" ? [["impreso", "Última versión para imprimir"]] : []].filter(([id]) => e2.informe?.[id]).map(([id, rotulo2]) => ({ id, rotulo: rotulo2, fecha: e2.informe[id].fecha, cambios: cambiosDesdeInforme(e2, id) })), pendientes = porResolver(rev2);
     const escribir = (id, texto4) => cambiarEstudio((x2) => ({ informe: { ...x2.informe, textos: { ...x2.informe?.textos, [id]: texto4 } } }));
     const comentar = (id, texto4) => cambiarEstudio((x2) => ({ informe: { ...x2.informe, comentarios: { ...x2.informe?.comentarios, [id]: texto4 } } })), crudo = (id) => e2.informe?.comentarios?.[id] ?? (e2.indicadores[0]?.id === id ? e2.informe?.textos?.comentario : "") ?? "";
     const anotar = (id = archivo) => cambiarEstudio((x2) => ({ informe: registrarInforme(x2, id, hoy) }));
@@ -23642,7 +23732,7 @@ body{margin:0;background:#f2f2f6;padding:16px}.impreso{margin:0 auto;padding:cla
               /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Boton, { icono: Download, onClick: pagina, children: "Descargar página para imprimir" })
             ] })
           ] }),
-          hechos.map(({ id, rotulo: rotulo2, fecha: dia, cambios }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "vigencia", children: [
+          hechos2.map(({ id, rotulo: rotulo2, fecha: dia, cambios }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "vigencia", children: [
             /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Resultado, { r: cambios.length ? { tono: "medio", nombre: "Desactualizado" } : { tono: "bien", nombre: "Vigente" } }),
             /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("p", { children: [
               rotulo2,
