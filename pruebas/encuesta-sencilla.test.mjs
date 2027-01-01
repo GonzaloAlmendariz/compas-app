@@ -1,4 +1,5 @@
 // Una encuesta sencilla, de principio a fin: fecha que se registra sola y preguntas según la respuesta. Resultados escritos a mano.
+import { traductor } from "../src/textos/traductor.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
@@ -76,7 +77,7 @@ test("los informes llevan la cifra de cada semana, con su base, y sin los period
   // La primera semana, a mano: la suma de los puntos entre quienes respondieron
   const puntos = ["Muy insatisfecho", "Insatisfecho", "Ni satisfecho ni insatisfecho", "Satisfecho", "Muy satisfecho"], l = ESTUDIO_TEATRO.fuentes[0].filas.filter((f) => f.fecha < "2026-11-02").map((f) => puntos.indexOf(f.satisfaccion) + 1);
   assert.equal(l.length, 11); assert.equal(q.evolucion.periodos.length, 8); assert.ok(Math.abs(q.evolucion.periodos[0].valor - l.reduce((a, b) => a + b) / 11) < 1e-9);
-  assert.equal(x.titulo, "Promedio por semana"); assert.match(x.nota, /^Base/); assert.deepEqual(x.g.filas[0], ["Semana", "Cifra"]);
+  assert.equal(x.titulo, "Promedio por semana"); assert.equal(x.nota, "Base por semana: 11, 14, 18, 21, 20, 24, 22, 27."); assert.equal(traductor()(x.nota), "Base by week: 11, 14, 18, 21, 20, 24, 22, 27."); assert.deepEqual(x.g.filas[0], ["Semana", "Cifra"]);
   assert.ok(laminasDe(M, "2026-12-21").some((p) => JSON.stringify(p).includes("Promedio por semana")));
   assert.ok(escribirPresentacion(M, "2026-12-21").length && escribirInforme(M, "2026-12-21").length); assert.match(escribirLectura(M, "2026-12-21"), /Promedio por semana[\s\S]*<polyline/);
   assert.ok(informe(ESTUDIO_TEATRO, o, "2026-12-21", ["periodos"]).solas.every((y) => y.evolucion === null));
