@@ -5,7 +5,7 @@
 //   condicion: la respuesta de una abre la otra. lista: las opciones salen de otra respuesta. calculo: un cálculo que decide algo sale de esa respuesta. regla: dos respuestas que se comparan.
 import { CONTROLES, saltosDeControl } from "./control.js";
 import { enOrden } from "./en-orden.js";
-import { bastaUna, dependeDe, deOtraBase, enLista, esAuto, esFecha, nombreSeccion, nombreVariable, respuesta, sale, saltosDe, usos, variableDe } from "./estandar.js";
+import { bastaUna, dependeDe, deOtraBase, enLista, sinPreguntar, esFecha, nombreSeccion, nombreVariable, respuesta, sale, saltosDe, usos, variableDe } from "./estandar.js";
 import { enRegla, reglaEnTexto, vigentes } from "./reglas.js";
 
 export const CLASES = { condicion: "Condición", lista: "Lista según otra respuesta", calculo: "Cálculo", regla: "Regla entre dos respuestas" };
@@ -21,7 +21,7 @@ export const pideDe = (e, x, id) => { const l = saltosDe(x).filter((c) => c.v ==
 
 /** @returns { grupos: [{ id, seccion, nombre, cabeza, nodos }], nodos: Map, aristas, aparte: { calculos, automaticos } } */
 export function grafoDeLogica(e) {
-  const u = usos(e), mias = e.variables.filter((v) => !deOtraBase(e, v)), { filas, n } = enOrden(e, mias.filter((v) => (u.get(v.id).length || v.seccion) && !esAuto(v))), aristas = [], decide = new Set();
+  const u = usos(e), mias = e.variables.filter((v) => !deOtraBase(e, v)), { filas, n } = enOrden(e, mias.filter((v) => (u.get(v.id).length || v.seccion) && !sinPreguntar(v))), aristas = [], decide = new Set();
   const objetos = [...mias.map((v) => [`v:${v.id}`, v]), ...(e.secciones ?? []).map((s) => [`s:${s.id}`, s]), ...(e.control ?? []).map((c) => [`c:${c.id}`, c])];
   for (const [a, x] of objetos) for (const id of new Set(saltosDe(x).map((c) => c.v))) { aristas.push({ id: `${id}>${a}`, de: `v:${id}`, a, clase: "condicion", texto: pideDe(e, x, id) }); decide.add(id); }
   // Un cálculo entra al mapa si decide algo. Los demás se cuentan aparte
@@ -31,7 +31,7 @@ export function grafoDeLogica(e) {
   for (const v of mias) if (v.segun) aristas.push({ id: `${v.segun}>v:${v.id}:lista`, de: `v:${v.segun}`, a: `v:${v.id}`, clase: "lista", texto: "" });
   for (const r of vigentes(e).filter((x) => x.tipo !== "pertenece")) { const [p, q] = enRegla(r).map((id) => mias.findIndex((v) => v.id === id)).sort((x, y) => x - y); if (p >= 0 && q > p) aristas.push({ id: `regla:${r.id}`, de: `v:${mias[p].id}`, a: `v:${mias[q].id}`, clase: "regla", texto: reglaEnTexto(e, r) }); }
   // Grupos: cada sección, y los tramos de preguntas sin sección. Un tramo largo se reparte
-  const nodos = new Map(), grupos = [], fuera = { calculos: 0, automaticos: mias.filter(esAuto).length };
+  const nodos = new Map(), grupos = [], fuera = { calculos: 0, automaticos: mias.filter(sinPreguntar).length };
   const nodo = (f) => { const x = f.v ?? f.c, id = `${f.v ? "v" : "c"}:${x.id}`; if (f.v && calculo(f.v) && !decide.has(f.v.id)) { fuera.calculos++; return null; } nodos.set(id, { id, objeto: x, n: n.get(x.id), nombre: nombreDe(e, id), texto: f.v ? cita(x) : x.pregunta }); return id; };
   let tramo = null;
   for (const f of filas) {

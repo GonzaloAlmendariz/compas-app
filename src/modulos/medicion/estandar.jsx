@@ -35,7 +35,7 @@ export function Estandar({ estudio: e, orden, errores, elemento, ir }) {
   return (
     <div className={cx("vista", pestana === "formulario" && "vista--armar", pestana !== "padron" && "vista--ancha")}>
       {pestana !== "formulario" && <Encabezado titulo={PESTANAS.find((p) => p.id === pestana).nombre} detalle={angosto ? "" : e.nombre} recorrido={pestana === "mapa" ? "estandar" : undefined}>{partes}</Encabezado>}
-      {pestana === "mapa" ? <PestanaIndicadores ir={ir} e={e} orden={orden} errores={errores} sel={vigente} acciones={a} /> : pestana === "formulario" ? <Formulario e={e} orden={orden} errores={errores} sel={vigente} acciones={a} partes={partes} /> : <PestanaPadron e={e} errores={errores.filter((x) => x.calculo)} />}
+      {pestana === "mapa" ? <PestanaIndicadores ir={ir} e={e} orden={orden} errores={errores} sel={vigente} acciones={a} /> : pestana === "formulario" ? <Formulario e={e} orden={orden} errores={errores} sel={vigente} acciones={a} partes={partes} ir={ir} /> : <PestanaPadron e={e} errores={errores.filter((x) => x.calculo)} />}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { enOracion } from "../dominio/medicion/estandar.js";
 import { fecha } from "../textos/formatos.js";
 import { redondear } from "../dominio/util.js";
 import { NOTA_RANGOS, TITULO_CAMBIO, cuantasPreguntas, TITULO_RANGOS, cambioPorGrupo, rangosPorCompletar, barrasDe, cifrasDePregunta, criterioDe, enPartes, tituloDePregunta, filasDeGrupos, filasDeMismos, filasDeSeguimiento, notaDeOmitidas, textoGrupos, tituloDeMismos } from "./docx.js";
-import { TITULO_ABIERTAS, baseDePregunta, conCitas, entreComillas, filasDePreguntas, graficoSeparado, graficosDePregunta, notaSeparada, tablasSeparadas, tituloDePreguntas, tituloSeparado } from "./preguntas-informe.js";
+import { evolucionDelInforme, TITULO_ABIERTAS, baseDePregunta, conCitas, entreComillas, filasDePreguntas, graficoSeparado, graficosDePregunta, notaSeparada, tablasSeparadas, tituloDePreguntas, tituloSeparado } from "./preguntas-informe.js";
 import { notaDeRedondeo } from "../dominio/medicion/notas-de-informe.js";
 import { fuenteDeImagen, tituloDeImagen } from "../dominio/medicion/imagenes.js";
 import { bytesDeImagen, esColor, logoEn, nombreEnPortada, temaCompleto, textoDelLogo } from "./aspecto.js";
@@ -178,6 +178,7 @@ function dePreguntas(M, { nueva, pie, titulo, inventados }) {
     const G = graficosDePregunta(q, 8, 14), nota = [baseDePregunta(q, M.varios), ...q.notas].join(" ");
     G.forEach((x, i) => lamina(`${dos && x.g.filas[0].length === 2 ? `Respuestas en ${enOracion(u.id)}` : "Respuestas"}${G.length > 1 ? `, ${i + 1} de ${G.length}` : ""}`, nota).grafico(436, 96, 792, Math.min(504, 60 + x.n * (x.g.filas[0].length > 2 ? 110 : 84)), x.g, x.texto));
     if (!G.length) lamina("Resultado", nota).texto(440, 110, 784, 420, q.oraciones.map((x) => [[x, 26, C.tinta]]), { tras: 16 });
+    const ev = evolucionDelInforme(q, 14); if (ev) lamina(ev.titulo, ev.nota).grafico(436, 96, 792, 504, ev.g, ev.texto);
     if (conCruces) for (const g of q.grupos) {
       if (g.dist) { const x = graficoSeparado(g, 13); lamina(tituloSeparado(g), notaSeparada(g)).grafico(436, 96, 792, Math.min(504, 110 + g.dist.length * 90), x.g, x.texto); continue; }
       const T = tablasSeparadas(g, COLUMNAS), por = RENGLONES; T.forEach((f, i) => { const [h, ...r] = f, ult = r.pop(); for (let j = 0; j < r.length; j += por) { const k = Math.min(140, Math.floor(520 / (h.length - 1))); lamina(`${tituloSeparado(g)}${T.length > 1 || r.length > por ? `, ${i * Math.ceil(r.length / por) + j / por + 1} de ${T.length * Math.ceil(r.length / por)}` : ""}`, [q.clase !== "numero" && `Porcentaje de ${M.varios} con dato.`, g.nota].filter(Boolean).join(" ")).tabla(440, 96, [784 - k * (h.length - 1), ...Array(h.length - 1).fill(k)], [h, ...r.slice(j, j + por), ult], 46, { altoCabeza: 48, hasta: 600, fuerte: (_, c) => !c || c === 1 }); } });

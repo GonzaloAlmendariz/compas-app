@@ -28,7 +28,7 @@ export function nombreDePeriodo(paso, n) {
   return { corto: `${d} ${MESES[m - 1]}`, nombre: `semana del ${d} ${MESES[m - 1]} ${a}` };
 }
 /** El paso que deja entre 2 y unas 20 columnas. */
-export const pasoPara = (desde, hasta) => { const dias = hasta - desde; return dias < 56 ? "semana" : dias < 549 ? "mes" : dias < 1827 ? "trimestre" : "anio"; };
+export const pasoPara = (desde, hasta) => { const dias = hasta - desde; return dias < 98 ? "semana" : dias < 549 ? "mes" : dias < 1827 ? "trimestre" : "anio"; };
 const TOPE = 60;
 
 const fechaDe = (e, r, v) => { const x = v && valorDe(e, r, v.id); return x?.estado === "dato" ? x.x : null; };
@@ -38,18 +38,22 @@ export function alcanceDeFechas(e, registros) {
   if (v) for (const r of registros) { if (r.apartado) continue; const n = fechaDe(e, r, v); if (n !== null) { desde = Math.min(desde, n); hasta = Math.max(hasta, n); } }
   return hasta === -Infinity ? null : { desde, hasta };
 }
+/** Los registros de cada periodo, del primero al último y también los vacíos: { paso, periodos: [{ desde, corto, nombre, registros }], sinFecha } o null si no hay fechas. */
+export function enPeriodos(e, registros, paso = "") {
+  const alcance = alcanceDeFechas(e, registros), v = fechaDelRegistro(e); if (!alcance) return null;
+  const p = paso || pasoPara(alcance.desde, alcance.hasta), de = new Map(); let sinFecha = 0;
+  for (const r of registros) { if (r.apartado) continue; const n = fechaDe(e, r, v); if (n === null) { sinFecha++; continue; } const k = inicioDe(p, n); if (de.has(k)) de.get(k).push(r); else de.set(k, [r]); }
+  const inicios = []; for (let n = inicioDe(p, alcance.desde), f = inicioDe(p, alcance.hasta); n <= f; n = siguiente(p, n)) inicios.push(n);
+  if (inicios.length > TOPE && p !== "anio") return enPeriodos(e, registros, PASOS[PASOS.findIndex((x) => x.id === p) + 1].id); // un año mal escrito no llena la pantalla de semanas vacías
+  return { paso: p, sinFecha, periodos: inicios.map((n) => ({ desde: n, ...nombreDePeriodo(p, n), registros: de.get(n) ?? [] })) };
+}
 /**
  * La cifra de un indicador en cada periodo, con la acumulada si le corresponde.
  * @returns { paso, periodos: [{ desde, corto, nombre, propia, acumulada }], sinFecha } o null si no hay fechas. acumulada es null en lo que no se suma
  */
 export function porPeriodo(e, registros, i, paso = "") {
-  const alcance = alcanceDeFechas(e, registros), v = fechaDelRegistro(e); if (!alcance) return null;
-  const p = paso || pasoPara(alcance.desde, alcance.hasta), de = new Map(), vivos = registros.filter((r) => !r.apartado); let sinFecha = 0;
-  for (const r of vivos) { const n = fechaDe(e, r, v); if (n === null) { sinFecha++; continue; } const k = inicioDe(p, n); if (de.has(k)) de.get(k).push(r); else de.set(k, [r]); }
-  const inicios = []; for (let n = inicioDe(p, alcance.desde), f = inicioDe(p, alcance.hasta); n <= f; n = siguiente(p, n)) inicios.push(n);
-  if (inicios.length > TOPE && p !== "anio") return porPeriodo(e, registros, i, PASOS[PASOS.findIndex((x) => x.id === p) + 1].id); // un año mal escrito no llena la pantalla de semanas vacías
-  const acumula = seAcumula(i), hasta = [];
-  return { paso: p, sinFecha, periodos: inicios.map((n) => { const suyos = de.get(n) ?? []; hasta.push(...suyos); return { desde: n, ...nombreDePeriodo(p, n), propia: contar(e, suyos, i), acumulada: acumula ? contar(e, hasta, i) : null }; }) };
+  const p = enPeriodos(e, registros, paso); if (!p) return null; const acumula = seAcumula(i), hasta = [];
+  return { ...p, periodos: p.periodos.map(({ registros: suyos, ...x }) => { hasta.push(...suyos); return { ...x, propia: contar(e, suyos, i), acumulada: acumula ? contar(e, hasta, i) : null }; }) };
 }
 /** Cuánto de la meta se alcanzó, de 0 a 100 o más. Solo en lo que se acumula: 45 % de una meta de 50 % no es "90 % de la meta". */
 export const parteDeMeta = (i, x) => (seAcumula(i) && hayMeta(i) && i.meta > 0 && i.sentido !== "baja" && typeof x === "number" ? (x / i.meta) * 100 : null);

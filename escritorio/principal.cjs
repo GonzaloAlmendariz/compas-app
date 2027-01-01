@@ -1,7 +1,7 @@
 // Compás como programa: ventana, menú y archivos. La app es la misma de publicado/app.html.
-const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, screen } = require("electron");
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, safeStorage, session, shell, screen } = require("electron");
 const fs = require("node:fs"), path = require("node:path");
-const { abrirAlmacen, escribirEntero } = require("./almacen.cjs");
+const { abrirAlmacen, escribirEntero } = require("./almacen.cjs"), { abrirKobo } = require("./kobo.cjs");
 
 const MAC = process.platform === "darwin", ORIGEN = "compas://app/", ESTUDIO = /\.(compas|json)$/i;
 if (process.env.COMPAS_DATOS && !app.isPackaged) app.setPath("userData", process.env.COMPAS_DATOS); // para las pruebas
@@ -9,7 +9,7 @@ else app.setPath("userData", path.join(app.getPath("appData"), "Compas"));
 app.setName("Compás");
 protocol.registerSchemesAsPrivileged([{ scheme: "compas", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
-// Nada sale del equipo, tampoco lo que Chromium busca por su cuenta, como diccionarios: ningún nombre de internet se resuelve
+// La pantalla no sale a internet. Lo único que sale es lo de kobo.cjs, a pedido. Tampoco sale lo que Chromium busca por su cuenta, como diccionarios: ningún nombre de internet se resuelve
 for (const [k, v] of [["disable-component-update"], ["disable-background-networking"], ["no-proxy-server"], ["host-resolver-rules", "MAP * ~NOTFOUND"]]) app.commandLine.appendSwitch(k, v);
 
 let ventana = null, almacen = null, preparada = false, cerrar = false, porAbrir = null, enCurso = null;
@@ -39,7 +39,7 @@ function iniciar() {
   // Solo se atiende la propia app
   session.defaultSession.webRequest.onBeforeRequest((d, f) => f({ cancel: !/^(compas|blob|data|devtools|chrome-extension):/.test(d.url) }));
   if (!MAC) session.defaultSession.setSpellCheckerEnabled(false); // en Windows, el corrector necesita descargar diccionarios
-  session.defaultSession.setPermissionRequestHandler((_, permiso, f) => f(permiso === "clipboard-sanitized-write"));
+  session.defaultSession.setPermissionRequestHandler((_, permiso, f) => f(["clipboard-sanitized-write", "fullscreen"].includes(permiso)));
   if (MAC) app.setAboutPanelOptions({ applicationName: "Compás", applicationVersion: app.getVersion(), copyright: "" });
   porAbrir ??= deArgumentos(process.argv);
   crearVentana(); armarMenu();
@@ -126,6 +126,15 @@ ipcMain.handle("descargar", async (_, nombre, datos) => {
   if (r.canceled) return { estado: "cancelado" };
   try { escribirEntero(r.filePath, typeof datos === "string" ? datos : Buffer.from(datos)); } catch (x) { await dialog.showMessageBox(ventana, { type: "error", message: `No se pudo guardar "${path.basename(r.filePath)}"`, detail: x.message }); return { estado: "cancelado" }; }
   anotar({ entregas: path.dirname(r.filePath) }); entregados.add(r.filePath); return { estado: "listo", ruta: r.filePath, nombre: path.basename(r.filePath) };
+});
+// La clave de Kobo va en su propio archivo, cifrada por el sistema
+const CLAVE = () => path.join(app.getPath("userData"), "kobo.clave"); let kobo = null;
+const claveDeKobo = { leer: () => { try { return safeStorage.decryptString(fs.readFileSync(CLAVE())); } catch { return ""; } }, escribir: (t) => { try { if (safeStorage.isEncryptionAvailable() && (process.platform !== "linux" || safeStorage.getSelectedStorageBackend() !== "basic_text")) fs.writeFileSync(CLAVE(), safeStorage.encryptString(t), { mode: 0o600 }); } catch { /* dura hasta cerrar */ } }, quitar: () => fs.rmSync(CLAVE(), { force: true }) };
+ipcMain.handle("kobo", async (_, que, x) => {
+  if (!["cuenta", "conectar", "desconectar", "publicar", "respuestas"].includes(que)) return { error: "Solicitud desconocida" };
+  const prueba = !app.isPackaged && process.env.COMPAS_KOBO; // en las pruebas, otra dirección y la clave solo en memoria
+  kobo ??= prueba ? abrirKobo({ leer: () => "", escribir() {}, quitar() {} }, { servidores: { global: prueba }, pausa: 50 }) : abrirKobo(claveDeKobo);
+  try { return { dato: await kobo[que](x) }; } catch (f) { return { error: f.message, uid: f.uid }; }
 });
 ipcMain.handle("mostrar", (_, ruta, como) => { if (!entregados.has(ruta)) return; if (como === "carpeta") shell.showItemInFolder(ruta); else return shell.openPath(ruta); });
 

@@ -9,7 +9,7 @@ import { cambiarInterior, nombrarPregunta, nombreRepeticion, preguntaNueva, repe
 import { esFecha, esTiempo, bloqueada, cambiarOpcion, conOpciones, conSaltos, conTipo, esConteo, nombreIndicador, nombreSeccion, nombreVariable, soloPesos, sumables, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { cambiarPregunta } from "../../../dominio/medicion/propuestas.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
-import { anadirOpciones, cambiarTipo, conColumnas, conEscala, cuadroNuevo, enFilas, filasDe, filasNuevas, insertar, moverOpcion, obligatorias, opcionEspecial, preguntaDeTipo, quitarOpcion, seccionEn, sinBlancos } from "../../../dominio/medicion/armar.js";
+import { anadirOpciones, cambiarTipo, conColumnas, conEscala, cuadroNuevo, enFilas, filasDe, filasNuevas, insertar, moverOpcion, obligatorias, opcionEspecial, preguntaDeTipo, preguntaSegun, quitarOpcion, seccionEn, sinBlancos } from "../../../dominio/medicion/armar.js";
 import { conModelo } from "../../../dominio/medicion/modelos.js";
 import { idDesde } from "../../../dominio/util.js";
 import { TIEMPOS, TIEMPO_EN_TEXTO } from "../../../dominio/medicion/fechas.js";
@@ -120,6 +120,8 @@ export function useAcciones(e, elegir) {
       if (tipo === "cuadro") { const c = cuadroNuevo(e, lugar); cambiarEstudio(c.cambio, "Cuadro añadido", undefined, true); elegir({ tipo: "s", id: c.id }); ponerAbrir(`seccion:${c.id}`); return c; }
       const v = preguntaDeTipo(e, tipo, datos, respuestas); cambiarEstudio((x) => insertar(x, v, lugar), v.clase === "calculada" ? "Cálculo añadido" : "Pregunta añadida", undefined, true); elegir({ tipo: "v", id: v.id }); ponerAbrir(`${v.clase === "calculada" ? "variable" : "titulo"}:${v.id}`); return v;
     },
+    /** Una pregunta que solo se hace con ciertas respuestas de otra, con su condición puesta. */
+    preguntaSegun: (id, grupo, tipo) => { const r = preguntaSegun(e, id, grupo, tipo); cambiarEstudio(r.cambio, "Pregunta añadida, con su condición", undefined, true); elegir(r.lugar); ponerAbrir(`titulo:${r.lugar.id}`); },
     cambiarTipo: (id, tipo) => cambiarEstudio((x) => cambiarTipo(x, id, tipo), "Tipo de respuesta cambiado"),
     escala: (id, cual) => cambiarEstudio((x) => enFilas(x, id, (y, q) => conEscala(y, q, cual)), "Escala cambiada"),
     anadirOpciones: (id, textos, tras) => cambiarEstudio((x) => anadirOpciones(x, id, textos, tras), "", `opciones:${id}`),

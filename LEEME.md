@@ -411,6 +411,17 @@ Una condición solo puede salir de una pregunta anterior: el mapa ofrece las mis
 - "Probar" muestra los mismos mensajes que lleva el XLSForm (`avisoDeLimite` y `avisoObligatoria`, en `avisos.js`).
 - Las frases que reconoce están en español y son pocas. Faltan formatos para texto, como un teléfono o un documento, y el máximo de respuestas en preguntas por integrante.
 
+## Encuesta sencilla con código QR
+
+Para quien no conoce XLSForm ni prepara informes. El ejemplo es la encuesta al público de una obra de teatro (`?ejemplo=teatro`), y nada de esto es un tipo de estudio aparte.
+
+- **Fecha automática** (`auto: true` en la variable fecha). La pone el formulario con el día en que se llena (`today` en XLSForm), no se pregunta ni se cuenta. Un estudio nuevo la trae así. Se cambia en los ajustes de la fecha.
+- **Pregunta según la respuesta** (`armar.js`, `preguntaSegun`). Desde una escala, un sí o no, una puntuación o una pregunta de opciones se añade otra que solo se hace con ciertas respuestas. En una escala se separan las dos primeras y las dos últimas. De 0 a 10, hasta 6 y desde 9. En estrellas, hasta 2 y desde 4.
+- **Evolución por pregunta** (`evolucion.js`). La cifra de cada semana, mes, trimestre o año, sin indicador: el promedio de una escala o de un número, o el porcentaje de "Sí". Un periodo sin respuestas corta la línea y no vale cero. Una pregunta que separa los resultados no la lleva. En automático se usan semanas hasta 14 semanas. Sale en el tablero, el informe, la presentación y la página.
+- **Publicación** (`publicacion.jsx`, `datos/cartel.js`). El enlace de la encuesta, su código QR y un cartel A4 con el color y el logo de la institución. El código se dibuja en el equipo, solo contiene el enlace y no vence. La franja superior muestra el código, el estado y el enlace. Debajo van las respuestas recibidas por semana y el cartel. Si las preguntas cambian después de publicar, lo avisa y ofrece actualizar. Un enlace escrito a mano se usa al confirmarlo.
+- **Cuenta de Kobo** (`cuenta-kobo.jsx`, `escritorio/kobo.cjs`). Solo en el programa de escritorio. Crea la encuesta en la cuenta de la institución, permite responder sin usuario, trae el enlace y después las respuestas. Estas pasan por el mismo camino que un archivo, así que se comprueban igual y una actualización conserva las correcciones. En el navegador quedan los pasos a mano.
+- **Presentar** (`presentar.jsx`). Las láminas del PowerPoint a pantalla completa, desde Tablero y Entregas. Flechas para pasar y Esc para salir.
+
 ## Versiones, duración y listas
 
 - `dominio/medicion/comparar-formulario.js` compara dos XLSForm por sus hojas. Sirve igual para una versión descargada de Compás y para el archivo que está en Kobo. El estudio guarda las últimas cinco descargas en `descargas`.
@@ -479,6 +490,8 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 - **Safari en un equipo de Apple y Windows.** Las pantallas se revisaron en Chromium y diecinueve de ellas en WebKitGTK, con el tamaño de un teléfono simulado.
 - **Word y PowerPoint.** Los archivos no se abrieron en los programas de Microsoft.
 - **Una cuenta de Kobo.** La exportación es simulada. Falta subir el XLSForm, llenar registros y cargar la exportación verdadera.
+- **Publicar en Kobo desde Compás.** Se probó contra un servidor de mentira (`pruebas/kobo-falso.mjs`) hecho con la documentación de Kobo. Falta una cuenta verdadera: crear la encuesta, responderla desde un celular y traer las respuestas. El permiso para responder sin usuario y el cambio de una encuesta ya publicada no están descritos en su documentación pública. Falta ver la clave guardada con el llavero de Mac y de Windows.
+- **El cartel impreso.** El código se leyó con un programa, no con la cámara de un teléfono ni en papel.
 - **Una ficha real.** Las reglas del cálculo son supuestos razonables hasta contrastarlas con los términos de referencia y una ficha en uso.
 
 ## Pendiente, en orden de importancia
@@ -489,7 +502,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 4. Una ficha distinta por región dentro de la misma evaluación. Hoy cada evaluación tiene una sola ficha. En el mismo navegador puede haber varias evaluaciones, cada una con la suya (`datos/evaluaciones.js`, en Archivo).
 5. Grupos repetibles de Kobo en la evaluación con ficha. La carga avisa qué hojas no usa.
 6. Protección de datos si se usa con personas reales: contraseña también en las entregas, y borrado al terminar en equipos compartidos.
-7. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.
+7. Actualizar solo, cada cierto tiempo, las respuestas de Kobo mientras el tablero está abierto. Hoy se traen con un botón.
 
 Límite conocido: el navegador guarda unos 5 MB, cerca de 7000 registros con la ficha de ejemplo. Si no cabe, la app muestra "Sin guardar" y pide descargar una copia.
 
@@ -515,7 +528,7 @@ La carpeta `escritorio/` abre `publicado/app.html` como un programa, con ventana
 
 - **Guardado**. Cada cambio se escribe en la carpeta de datos del programa, sin el límite de unos 5 MB del navegador. Antes del primer cambio del día se guarda cómo estaba, durante 14 días (Archivo, Abrir un respaldo).
 - **Archivos**. Un estudio se guarda como `.compas`, que es el mismo contenido del `.json` anterior. Los dos se abren. Al cerrar se pregunta solo si el archivo elegido quedó atrás. Aunque no se guarde, el cambio sigue en Compás. Si otra persona cambió el archivo, se avisa antes de reemplazarlo. Un archivo con contraseña la conserva.
-- **Sin internet**. El programa cancela toda conexión de la app. No busca actualizaciones: una versión nueva se instala encima.
+- **Internet solo para Kobo**. El programa cancela toda conexión de la pantalla. La única salida es `kobo.cjs`, hacia los dos servidores públicos de Kobo y solo cuando la persona pulsa un botón. La clave de la cuenta se guarda cifrada por el sistema, no llega a la pantalla y no entra en el estudio. Si el sistema no puede cifrar, dura hasta cerrar el programa. No busca actualizaciones: una versión nueva se instala encima.
 - **Sin firma**. Mac y Windows muestran un aviso la primera vez. Quitarlo requiere cuentas de pago.
 
 ```bash

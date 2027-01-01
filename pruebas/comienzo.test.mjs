@@ -13,14 +13,14 @@ test("comienzo: sin nada guardado abre la portada, y con un estudio abre Inicio"
 // El estudio nuevo pide sus datos y abre Preguntas, donde se escribe todo lo demás
 const anadir = async (a, tipo, texto) => { [...a.d.querySelectorAll(".tipos .pieza")].find((x) => x.textContent === tipo).click(); await a.espera(); const t = a.d.querySelector(".preg--abierta .preg__escribir"); await a.escribir("Pregunta", texto, t.closest(".preg")); };
 const marcar = async (a, ...textos) => { const l = [...a.d.querySelectorAll(".telefono .casilla")]; for (const t of textos) l.find((x) => x.textContent === t).querySelector("input").click(); await a.espera(); };
-const registrar = async (a, uno) => { await a.escribir("Fecha", "2026-12-01", a.d.querySelector(".telefono")); await a.pulsar(`Registrar ${uno}`); };
+const registrar = async (a, uno) => { await a.pulsar(`Registrar ${uno}`); };
 test("comienzo: el estudio nuevo abre Preguntas con su fecha puesta, y la prueba reparte las respuestas", async () => {
   const a = await guia(); await a.escribir("Se llena una vez por cada", "persona"); assert.equal(a.campo("En plural").value, "personas"); await crear(a); assert.equal(a.texto("h1"), "Preguntas"); assert.equal(a.w.location.hash, "#estandar-formulario"); assert.match(a.texto(".planilla"), /Fecha.*Escribe la primera pregunta/);
   await anadir(a, "Sí o no", "¿Volvería a participar?"); await a.pulsar("Probar"); for (const t of ["Sí", "No", "Sí"]) { await marcar(a, t); await registrar(a, "persona"); }
   assert.match(a.texto(".probados"), /3 personas de prueba.*Volvería a participar\? ?Sí ?2 ?No ?1/); assert.equal(a.trabajo().estudio.fuentes.length, 0);
-  await marcar(a, "Sí"); await a.pulsar("Registrar persona"); assert.match(a.texto(".llenado__fin"), /falta una respuesta obligatoria/); assert.match(a.texto(".probados"), /3 personas/); // sin la fecha no se registra
+  await a.pulsar("Registrar persona"); assert.match(a.texto(".llenado__fin"), /falta una respuesta obligatoria/); assert.match(a.texto(".probados"), /3 personas/); // la fecha la pone el formulario y no se pide
   a.w.location.hash = "#inicio"; await a.espera(60); const e = a.trabajo().estudio; assert.deepEqual([e.indicadores, e.fuentes, e.continuo, e.ejemplo, e.fecha], [[], [], true, false, "fecha"]);
-  assert.match(a.texto("[aria-label='Pasos siguientes']"), /2 preguntas.*Ninguno todavía/); await a.pulsar("¿Qué es Kobo?"); assert.match(a.texto("dialog"), /servicio en línea para llenar formularios/); await a.pulsar("Cerrar"); await a.pulsar("Descargar formulario"); assert.match(a.descargas.at(-1).nombre, /^formulario-.*\.xlsx$/); assert.deepEqual(a.errores, []); a.w.close();
+  assert.match(a.texto("[aria-label='Pasos siguientes']"), /1 pregunta.*Ninguno todavía/); await a.pulsar("¿Qué es Kobo?"); assert.match(a.texto("dialog"), /servicio en línea para llenar formularios/); await a.pulsar("Cerrar"); await a.pulsar("Publicar"); assert.equal(a.w.location.hash, "#publicacion"); await a.pulsar("Descargar formulario"); assert.match(a.descargas.at(-1).nombre, /^formulario-.*\.xlsx$/); assert.deepEqual(a.errores, []); a.w.close();
 });
 test("comienzo: un archivo que no se puede leer no crea un estudio", async () => {
   const a = await abrirApp({ hash: "", ejemplo: null }); await a.archivo("Hoja para el estándar", "vacio.csv", new TextEncoder().encode("")); assert.match(a.texto("[role=alert]"), /vacio\.csv/); assert.equal(a.w.localStorage.getItem("compas.trabajo"), null); a.w.close();

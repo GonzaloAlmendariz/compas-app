@@ -56,13 +56,14 @@ function separadas(e, q, r, cruce, medicion, van) {
 
 /**
  * @param ms mediciones con datos: [{ id, nombre }] @param fuera Set de partes que el equipo quitó @param solo el estudio solo tiene registro continuo
- * @returns [{ id, nombre, pregunta, clase, varias, escala, unidad, mediciones: [{ id, nombre, base, cifra, lineas }], series: [nombre], respuestas: [{ rotulo, valores: [{ n, pct }] }], oraciones, notas, grupos }]
+ * @returns [{ id, nombre, pregunta, clase, varias, escala, unidad, mediciones: [{ id, nombre, base, cifra, lineas }], series: [nombre], respuestas: [{ rotulo, valores: [{ n, pct }] }], oraciones, notas, evolucion, grupos }]
  *   series y respuestas: lo que dibuja el gráfico, la primera y la última medición. Un número y una fecha, solo la última, porque sus tramos cambian.
+ *   evolucion: la cifra de cada periodo en un registro continuo, igual que en el tablero. null si no la lleva.
  */
-export function resultadosPorPregunta(e, orden, ms, fuera, solo) {
+export function resultadosPorPregunta(e, orden, ms, fuera, solo, paso = "") {
   if (completos(e).length && fuera.has("solas")) return [];
   const lista = preguntasEnInforme(e); if (!lista.length) return [];
-  const porMedicion = ms.map((m) => [m, porPregunta(e, orden, m.id)]).filter(([, r]) => r), cruces = fuera.has("cruces") ? [] : crucesDe(e).filter((c) => categoriasDe(e, c.id).length > 1), separadasPor = new Map();
+  const porMedicion = ms.map((m) => [m, porPregunta(e, orden, m.id, { paso: solo && !fuera.has("periodos") ? paso : null })]).filter(([, r]) => r), cruces = fuera.has("cruces") ? [] : crucesDe(e).filter((c) => categoriasDe(e, c.id).length > 1), separadasPor = new Map();
   const deCruce = (m, c) => { const k = `${m.id} ${c.id}`; if (!separadasPor.has(k)) separadasPor.set(k, porPregunta(e, orden, m.id, { por: c.id })); return separadasPor.get(k); };
   return lista.flatMap((v) => {
     const con = porMedicion.map(([m, r]) => ({ m, r, q: r.preguntas.find((x) => x.v.id === v.id) })).filter((x) => x.q); if (!con.length) return [];
@@ -74,6 +75,7 @@ export function resultadosPorPregunta(e, orden, ms, fuera, solo) {
       mediciones: con.map(({ m, q: x }, i) => ({ id: m.id, nombre: m.nombre, base: x.base[0], cifra: lecturas[i].cifra, promedio: lecturas[i].promedio ?? null, lineas: lecturas[i].lineas })), series: pares.map((x) => x.m.nombre), respuestas,
       oraciones: lecturas.flatMap((x) => x.oraciones), notas: [...(q.clase === "varias" ? ["Cada registro puede dar varias respuestas, por eso pueden sumar más de 100\u00a0%."] : []), ...(larga ? [`Las respuestas van de la más a la menos frecuente.${vacias ? ` No ${vacias === 1 ? "aparece 1 opción" : `aparecen ${vacias} opciones`} sin respuestas.` : ""}`] : []), ...(numero && dos && respuestas.length ? ["El gráfico corresponde a la última medición."] : []), ...(con.length > 2 && !numero ? ["El gráfico lleva la primera medición y la última."] : []),
         ...con.flatMap(({ m, q: x }) => [...(x.sinDato ? [`${donde(m)}${contados(x.sinDato, e)} sin dato o por revisar.`] : []), ...(x.noCorresponde ? [`${donde(m)}${dos ? "l" : "L"}a pregunta no correspondía a ${contados(x.noCorresponde, e)}.`] : [])])],
+      evolucion: q.evolucion ?? null,
       grupos: cruces.filter((c) => c.id !== v.id).flatMap((c) => { const r = deCruce(u.m, c), x = r?.preguntas.find((y) => y.v.id === v.id), g = x && separadas(e, x, r, c, dos ? u.m.nombre : "", larga && new Set(respuestas.map((y) => y.rotulo))); return g ? [g] : []; }) }];
   });
 }

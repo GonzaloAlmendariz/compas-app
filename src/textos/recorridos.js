@@ -34,7 +34,7 @@ export const RECORRIDOS = {
     { en: "tipos", titulo: "Tipos de pregunta", texto: "Pulsa uno o arrástralo a su lugar. Índice muestra las preguntas en orden y lleva a cualquiera." },
     { en: "planilla", fijo: true, titulo: "Formulario", texto: "Se ve como lo leerá quien responde. Al pulsar una pregunta se cambian su texto y sus respuestas ahí mismo." },
     { en: "ajustes", fijo: true, titulo: "Ajustes", texto: "Con una pregunta elegida, dice si es obligatoria, cuándo se muestra y qué valores admite. Sin ninguna, resume el formulario." },
-    { en: "modos", fijo: true, titulo: "Prueba y archivo", texto: "En Probar se llena el formulario sin guardar nada. Descargar XLSForm da el archivo que se sube a Kobo." },
+    { en: "modos", fijo: true, titulo: "Prueba y archivo", texto: "En Probar se llena el formulario sin guardar nada. Publicar lleva a los pasos para compartirlo con un código QR." },
   ],
   bases: [
     { en: "mapa", fijo: true, titulo: "Bases relacionadas", texto: "A la izquierda están los registros del estudio. Cada base se une a ellos por un código, y se ve cuántos encontraron su par." },

@@ -87,3 +87,6 @@
 .duracion { display: grid; gap: var(--e-3); width: 300px; padding: var(--e-1) var(--e-2); } .duracion p { margin: 0; color: var(--tinta-2); font-size: var(--t-apoyo); } .duracion dl { display: grid; gap: var(--e-2); margin: 0; } .duracion dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-4); } .duracion dt { min-width: 0; } .duracion dd { white-space: nowrap; margin: 0; } .duracion dt small { display: block; color: var(--tinta-3); }
 .lista-opciones__guardar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); margin: 0; font-size: var(--t-apoyo); } .lista-opciones__guardar:empty { display: none; } .lista-opciones__nombre { display: grid; gap: var(--e-2); }
 .planilla__barra .buscar { flex: 1 1 150px; min-width: 120px; max-width: 280px; } .planilla__barra .buscar input { min-width: 0; width: 100%; }
+.preg__segun { margin-top: var(--e-2); }
+.segun { display: grid; gap: var(--e-2); min-width: 260px; } .segun__si { font-size: var(--t-apoyo); color: var(--tinta-2); }
+.hojas__cara .segmentado { flex: none; flex-wrap: nowrap; }

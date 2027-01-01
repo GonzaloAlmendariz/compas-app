@@ -24,7 +24,7 @@ test("un registro muestra lo que llegó solo cuando difiere de lo que quedó", a
 
 test("el buscador ofrece primero las pantallas del menú, en su orden y con su tecla", async () => {
   const a = await abrirApp({ hash: "#inicio" }); a.d.querySelector(".abre-buscador").click(); await a.espera(60);
-  assert.deepEqual([...a.d.querySelectorAll(".buscador li")].slice(0, 5).map((x) => x.querySelector("b").textContent), ["Inicio", "Preguntas", "Indicadores", "Padrón", "Fuentes"]); assert.match(a.d.querySelectorAll(".buscador li")[1].querySelector("kbd").textContent, / 2$/); a.w.close();
+  assert.deepEqual([...a.d.querySelectorAll(".buscador li")].slice(0, 5).map((x) => x.querySelector("b").textContent), ["Inicio", "Preguntas", "Indicadores", "Padrón", "Publicación"]); assert.match(a.d.querySelectorAll(".buscador li")[1].querySelector("kbd").textContent, / 2$/); a.w.close();
 });
 
 test("Revisión firma con el nombre de este equipo si el estudio no tiene otro, y se puede borrar", async () => {

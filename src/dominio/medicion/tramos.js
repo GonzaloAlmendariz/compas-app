@@ -1,5 +1,5 @@
 // El recorrido de la prueba de llenado, sección por sección. Funciones puras: qué hay en cada parte, qué se ve con lo ya respondido y qué falta para seguir.
-import { condicionesDe, esAuto, enLista, nombreSeccion } from "./estandar.js";
+import { condicionesDe, sinPreguntar, enLista, nombreSeccion } from "./estandar.js";
 import { sinContestar } from "./armar.js";
 import { noSeAdmite } from "./avisos.js";
 import { consentimientoDe, enSuLugar } from "./control.js";
@@ -10,7 +10,7 @@ import { coherente, enRegla, vigentes } from "./reglas.js";
 import { registroSimulado } from "./simulacro.js";
 import { bloques } from "./xlsform.js";
 
-const sePide = (v) => v.clase !== "calculada" && !v.resume && !esAuto(v);
+const sePide = (v) => v.clase !== "calculada" && !v.resume && !sinPreguntar(v);
 
 /** Reglas de coherencia que lo respondido no cumple y que se avisan en esta pregunta. En Kobo, la restricción va en la segunda de las dos. */
 export const reglasRotas = (e, registro, v, orden) => vigentes(e).filter((x) => { const [a, b] = enRegla(x); return v.id === (orden.indexOf(a) > orden.indexOf(b) ? a : b) && coherente(e, registro, x) === false; });

@@ -22,6 +22,7 @@
 //     clase "codigo" con enlaza: true: el código de un caso de otra base, como la persona de cada asistencia. No identifica al registro
 //     base: id de la base relacionada de la que viene. No se pregunta (bases.js)
 //     conserva: true si va en el formulario por sí sola, sin un indicador que la use. La lleva toda pregunta añadida a mano o traída de Kobo
+//     auto: true en una fecha que no se pregunta: el formulario pone el día en que se llena. En papel y en plantillas se escribe
 //     hastaHoy: true en una fecha que no puede ser posterior al día del registro. Lo comprueba el formulario. tope: cuántas respuestas se pueden marcar. mensaje: lo que se lee si la respuesta no se admite, en lugar del aviso de la app
 //     obligatoria: true si el formulario no deja seguir sin contestarla. forma: cómo se presenta, sin cambiar el dato (formas.js)
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
@@ -139,6 +140,10 @@ export const deOtraBase = (e, v) => Boolean(v?.base) || (v?.clase === "calculada
 const ligaDe = (e, v) => (v?.base ? e.bases?.find((b) => b.id === v.base)?.liga : undefined);
 /** Un código que nadie escribe: viene en el archivo de Kobo o lo pone Compás al cargar. No se pregunta ni se pide. */
 export const esAuto = (v) => v?.clase === "codigo" && Boolean(v.auto);
+/** La fecha que pone el formulario: el día en que se llena. En papel o en una plantilla sí se escribe, porque ahí nadie la pone. */
+export const esDelDia = (v) => esFecha(v) && Boolean(v.auto);
+/** Lo que el formulario registra sin preguntarlo. */
+export const sinPreguntar = (v) => esAuto(v) || esDelDia(v);
 /** La fecha con que un registro se ubica en el tiempo: la elegida, o la primera del formulario que no sea de nacimiento. e.fecha null: ninguna. */
 export const fechaDelRegistro = (e) => (e.fecha === null ? null : e.variables.find((v) => v.id === e.fecha && esFecha(v)) ?? e.variables.find((v) => esFecha(v) && !v.base && !/nacim|nacio/.test(clave(`${v.id} ${v.nombre} ${v.pregunta}`))) ?? null);
 export const cruces = (e) => e.variables.filter((v) => v.cruce);

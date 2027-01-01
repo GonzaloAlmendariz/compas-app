@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, Check, ChartNoAxesColumn, ChevronsUpDown, CircleAlert, ClipboardList, Database, FileStack, Gauge, House, Keyboard, ListChecks, MapPinned, PackageCheck, Search, Target, TextCursorInput, TriangleAlert, Undo2, Users, Waypoints, X } from "lucide-react";
+import { Archive, ArrowLeft, Check, ChartNoAxesColumn, ChevronsUpDown, CircleAlert, ClipboardList, Database, FileStack, Gauge, House, Keyboard, ListChecks, MapPinned, PackageCheck, QrCode, Search, Target, TextCursorInput, TriangleAlert, Undo2, Users, Waypoints, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CASOS, DESTINOS, destinoDe, direccion, leerDireccion, menuDe } from "./navegacion.js";
 import { dejarEnSesion, useSesion } from "./estado/sesion.js";
@@ -16,6 +16,7 @@ import { Decisiones } from "./modulos/medicion/decisiones.jsx";
 import { Entregas } from "./modulos/medicion/entregas.jsx";
 import { Estandar } from "./modulos/medicion/estandar.jsx";
 import { Bases } from "./modulos/medicion/bases.jsx";
+import { Publicacion } from "./modulos/medicion/publicacion.jsx";
 import { Fuentes } from "./modulos/medicion/fuentes.jsx";
 import { Estudios } from "./modulos/medicion/estudios.jsx";
 import { Inicio } from "./modulos/medicion/inicio.jsx";
@@ -35,9 +36,9 @@ import { contar, fecha } from "./textos/formatos.js";
 import { Nombre } from "./ui/nombre.jsx";
 import { Boton, Vacio, Encabezado } from "./ui/piezas.jsx";
 
-const ICONOS = { inicio: House, tablero: Gauge, estandar: Target, formulario: TextCursorInput, padron: Users, fuentes: FileStack, bases: Waypoints, decisiones: TriangleAlert, base: Database, indicador: ChartNoAxesColumn, entregas: PackageCheck, resultados: ListChecks, revision: TriangleAlert, regiones: MapPinned, informes: PackageCheck, ficha: ClipboardList, archivo: Archive };
-const VISTAS = { inicio: Inicio, estudios: Estudios, tablero: Tablero, estandar: Estandar, fuentes: Fuentes, bases: Bases, decisiones: Decisiones, base: Base, indicador: Indicador, entregas: Entregas, resultados: Resultados, revision: Revision, regiones: Regiones, informes: InformesFicha, ficha: Ficha, archivo: Archivo, reporte: Reporte };
-const SIN_CALCULO = new Set(["inicio", "estudios", "ficha", "archivo", "estandar"]);
+const ICONOS = { inicio: House, tablero: Gauge, estandar: Target, formulario: TextCursorInput, padron: Users, publicacion: QrCode, fuentes: FileStack, bases: Waypoints, decisiones: TriangleAlert, base: Database, indicador: ChartNoAxesColumn, entregas: PackageCheck, resultados: ListChecks, revision: TriangleAlert, regiones: MapPinned, informes: PackageCheck, ficha: ClipboardList, archivo: Archive };
+const VISTAS = { inicio: Inicio, estudios: Estudios, tablero: Tablero, estandar: Estandar, publicacion: Publicacion, fuentes: Fuentes, bases: Bases, decisiones: Decisiones, base: Base, indicador: Indicador, entregas: Entregas, resultados: Resultados, revision: Revision, regiones: Regiones, informes: InformesFicha, ficha: Ficha, archivo: Archivo, reporte: Reporte };
+const SIN_CALCULO = new Set(["inicio", "estudios", "ficha", "archivo", "estandar", "publicacion"]);
 
 export function App() {
   const { trabajo, guardado, aviso } = useEstado();

@@ -12,7 +12,7 @@ export function plural(uno) { const l = limpio(uno).split(" "), k = l.findIndex(
 
 /** @param base un estudio recién creado, con su código. b: { estudio, uno, varios: null | texto }. hoy: "AAAA-MM-DD" */
 export function estudioNuevo(base, b, hoy) {
-  const anio = Number(hoy.slice(0, 4)), uno = limpio(b.uno), fecha = { id: "fecha", clase: "entero", fecha: true, nombre: "Fecha", pregunta: "Fecha", ayuda: "", minimo: aSerie(`${anio - 5}-01-01`), maximo: aSerie(`${anio + 1}-12-31`), hastaHoy: true, conserva: true, obligatoria: true };
+  const anio = Number(hoy.slice(0, 4)), uno = limpio(b.uno), fecha = { id: "fecha", clase: "entero", fecha: true, nombre: "Fecha", pregunta: "Fecha", ayuda: "", minimo: aSerie(`${anio - 5}-01-01`), maximo: aSerie(`${anio + 1}-12-31`), hastaHoy: true, conserva: true, auto: true };
   return { ...base, nombre: limpio(b.estudio) || base.nombre, uno: uno || "registro", varios: uno ? limpio(b.varios ?? "") || plural(uno) : "registros", fecha: "fecha", variables: [base.variables.find((v) => v.clase === "codigo"), fecha], indicadores: [] };
 }
 

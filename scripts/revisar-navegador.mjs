@@ -16,6 +16,13 @@ import { paginaDeEntrega } from "../src/datos/pagina-entrega.js";
 import { paraPagina } from "../src/dominio/medicion/encargo.js";
 const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
 const TODAS = [
+  "?ejemplo=teatro#tablero",
+  "?ejemplo=teatro#tablero >> text=Presentar",
+  "?ejemplo=teatro#publicacion",
+  "#publicacion",
+  "?ejemplo=teatro#publicacion >> text=Cambiar enlace",
+  "?ejemplo=teatro#publicacion >> text=Identidad",
+  "?ejemplo=teatro#entregas-informes >> .segmentado button:has-text(\"Presentación\")",
   "?ejemplo=talleres#inicio",
   "?ejemplo=talleres#tablero",
   "?ejemplo=talleres#tablero >> .tablero__barra .segmentado button:last-child",
@@ -34,7 +41,7 @@ const TODAS = [
   "?largo#estandar-formulario >> .preg:has(.vista-r--numero) .preg__titulo >> .preg--abierta textarea => ¿Cuántos días a la semana cocina?",
   "?largo#estandar-formulario >> .preg:has(.vista-r--numero) .preg__titulo >> .preg--abierta textarea => ¿Cuántos días a la semana cocina? >> [aria-label='Cerrar los ajustes']",
   "?largo#estandar-formulario >> .segmentado button:has-text(\"XLSForm\") >> text=Cambios",
-  "?largo#estandar-formulario >> button:has-text(\"Descargar\") >> text=Todas obligatorias >> .detalle dd button:has-text(\"cambio\")",
+  "?largo#estandar-formulario >> text=XLSForm >> button:has-text(\"Descargar XLSForm\") >> button:has-text(\"Armar\") >> text=Todas obligatorias >> .detalle dd button:has-text(\"cambio\")",
   "?largo#estandar-formulario >> text=¿Cuál es su sexo? >> [aria-label^='Opciones como lista'] >> .lista-opciones select => b:meses >> text=Guardar para otros estudios",
   "?largo#estandar-formulario >> text=Condiciones",
   "?largo#estandar-formulario >> text=Condiciones >> [data-soltar='v:asiste'] button",

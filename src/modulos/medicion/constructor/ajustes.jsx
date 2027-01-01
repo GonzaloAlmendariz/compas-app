@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Repeat2, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { TIPOS_DE_PREGUNTA, motivoDeTipo, sePregunta, tipoDePregunta } from "../../../dominio/medicion/armar.js";
 import { moverSeccion, posiblesSaltos, saltosDeSeccion } from "../../../dominio/medicion/editar.js";
-import { conOpciones, enFormulario, esFecha, esAuto, enCondiciones, nombreSeccion, nombreVariable } from "../../../dominio/medicion/estandar.js";
+import { conOpciones, enFormulario, esFecha, esAuto, esDelDia, fechaDelRegistro, enCondiciones, nombreSeccion, nombreVariable } from "../../../dominio/medicion/estandar.js";
 import { compararFormularios } from "../../../dominio/medicion/comparar-formulario.js";
 import { RITMO, duracionDe, duracionEnTexto, enMinutos } from "../../../dominio/medicion/duracion.js";
 import { formaDe, formasDe } from "../../../dominio/medicion/formas.js";
@@ -26,7 +26,14 @@ import { CodigoNoSabe, SinDato } from "./sin-dato.jsx";
 import { EnSimulados } from "./simulacro.jsx";
 import { VariablesSinUso } from "./usar.jsx";
 
+/** La fecha del registro puede ponerla el formulario. Con una fecha que se pregunta, quien llena la escribe. */
+function FechaAutomatica({ v, acciones: a }) {
+  return <><label className="casilla"><input type="checkbox" checked={esDelDia(v)} onChange={(x) => a.variable(v.id, x.target.checked ? { auto: true, obligatoria: undefined, si: undefined, ademas: undefined, abren: undefined } : { auto: undefined, obligatoria: true }, `auto:${v.id}`)} /><span>Fecha automática</span></label>
+    <p className="apagado">{esDelDia(v) ? "El formulario registra el día en que se llena, sin preguntarlo. Si se llena después de la visita o la actividad, desmarca la casilla para que se escriba la fecha." : "La escribe quien llena el formulario."}</p></>;
+}
 export function AjustesPregunta({ e, v, orden, acciones: a }) {
+  if (esDelDia(v)) return <div className="editor"><h2>Fecha</h2><FechaAutomatica v={v} acciones={a} />
+    <Campo rotulo="Nombre corto" nota="Aparece en los resultados y los informes"><input type="text" value={v.nombre} placeholder={v.pregunta} onChange={(x) => a.variable(v.id, { nombre: x.target.value }, `nombre:${v.id}`)} /></Campo></div>;
   if (!sePregunta(v)) return <EditorVariable e={e} v={v} orden={orden} acciones={a} />;
   const poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), tipo = tipoDePregunta(v), formas = formasDe(v), entero = v.clase === "entero" && !esFecha(v), veces = (e.repeticiones ?? []).some((r) => r.veces === v.id), depende = listaSegun(e, v), saltos = posiblesSaltos(e, v.id), cuadro = enTabla(e, e.secciones?.find((s) => s.id === v.seccion));
   return <div className="editor"><h2>Pregunta</h2>
@@ -34,6 +41,7 @@ export function AjustesPregunta({ e, v, orden, acciones: a }) {
     <Campo rotulo="Tipo de respuesta">{(p) => <select {...p} value={tipo} onChange={(x) => a.cambiarTipo(v.id, x.target.value)}>{TIPOS_DE_PREGUNTA.filter((t) => t.id !== "cuadro").map((t) => { const m = motivoDeTipo(e, v.id, t.id); return <option key={t.id} value={t.id} disabled={Boolean(m)}>{m ? `${t.nombre} (${m.replace(/^./, (y) => y.toLowerCase())})` : t.nombre}</option>; })}</select>}</Campo>
     {formas.length > 1 && !cuadro && <Campo rotulo="Presentación">{(p) => <select {...p} value={formaDe(v)} onChange={(x) => poner({ forma: x.target.value || undefined })}>{formas.map((f) => <option key={f.id} value={f.id} disabled={Boolean(f.motivo)}>{f.motivo ? `${f.nombre} (${f.motivo.replace(/^./, (y) => y.toLowerCase())})` : f.nombre}</option>)}</select>}</Campo>}
     {cuadro && <label className="casilla"><input type="checkbox" checked={Boolean(v.obligatoria)} onChange={(x) => poner({ obligatoria: x.target.checked || undefined })} /><span>Obligatoria</span></label>}
+    {fechaDelRegistro(e) === v && <section><h3>Llenado</h3><FechaAutomatica v={v} acciones={a} /></section>}
     <section><h3>Condición</h3><p className="frase">Se pregunta <Condiciones e={e} de={v} saltos={saltos} rotulo="Condición de la pregunta" alCambiar={({ si, ademas, abren }) => a.variable(v.id, { si, ademas, abren }, `si:${v.id}`)} /></p>
       {e.secciones?.length > 0 && <Campo rotulo="Sección"><select value={v.seccion ?? ""} onChange={(x) => a.llevar(v.id, x.target.value || null)}><option value="">Sin sección</option>{e.secciones.map((s) => <option key={s.id} value={s.id}>{nombreSeccion(s)}</option>)}</select></Campo>}
       {entero && !v.decimales && !veces && !formaDe(v) && <p><Boton tipo="enlace" icono={Repeat2} onClick={() => a.repetir(v.id)}>Preguntar por cada uno</Boton></p>}</section>
@@ -86,7 +94,7 @@ export function DelFormulario({ e, hojas, verCambios, orden, errores, elegir, qu
     {errores.length > 0 && <section><h3>Por completar</h3><ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul></section>}
     <Propuestas e={e} orden={orden} abrir={elegir} />
     <Observaciones e={e} abrir={elegir} />
-    {e.variables.some((v) => v.clase !== "codigo" && !esAuto(v)) && <VariablesSinUso e={e} orden={orden} elegir={e.indicadores.length ? quitar : undefined} />}
+    {e.variables.some((v) => v.clase !== "codigo") && <VariablesSinUso e={e} orden={orden} elegir={e.indicadores.length ? quitar : undefined} />}
     <Reglas e={e} dentro={enFormulario(e)} acciones={a} />
     <details className="mas-ajustes"><summary>Atajos del teclado</summary><div><dl className="atajos">{[["Enter", "Siguiente opción"], ["Ctrl Enter", "Otra pregunta del mismo tipo"], ["Alt ↑ ↓", "Mover la pregunta o la opción"], ["Esc", "Cerrar la pregunta"]].map(([t, q]) => <div key={t}><dt>{/Mac/.test(navigator.platform ?? "") ? t.replace("Ctrl", "⌘").replace("Alt", "⌥") : t}</dt><dd>{q}</dd></div>)}</dl></div></details>
   </div>;
