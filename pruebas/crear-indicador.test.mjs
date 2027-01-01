@@ -42,6 +42,8 @@ test("el promedio de una escala sale de los puntos de sus respuestas", () => {
   assert.equal(c.conDato, 46); assert.ok(Math.abs(c.cifra - 175 / 46) < 1e-9); // 19 × 4 + 13 × 5 + 8 × 3 + 4 × 2 + 2 × 1 = 175 puntos de 46 visitantes
   assert.equal(i.nombre, "Promedio de satisfacción con la visita"); assert.equal(faltaEn(w, i), ""); assert.deepEqual(validarEstandar(w), []);
   const otra = conPuntaje(e, x); assert.equal(otra.calculo, calculo); assert.equal(otra.e, e); // un segundo indicador usa el mismo cálculo
+  const sede = S.variables.find((y) => y.nombre === "Sede"), enSeccion = { ...e, secciones: [{ id: "s_sede", nombre: "Sede", si: { v: sede.id, vals: [sede.opciones[0].valor] } }], variables: e.variables.map((y) => (y.id === calculo ? { ...y, seccion: "s_sede" } : y)) };
+  assert.notEqual(conPuntaje(enSeccion, x).calculo, calculo); // el que está en una sección con condición dejaría fuera las otras sedes
 });
 test("pantalla: la ventana dice qué falta, muestra la cifra y abre lo creado", async () => {
   const a = await abrirApp({ hash: "#estandar", ejemplo: "satisfaccion" }); await a.pulsar([...a.d.querySelectorAll(".mapa__nuevo button")].at(-1)); assert.match(a.texto("dialog"), /Falta elegir una pregunta/);

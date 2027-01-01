@@ -1,7 +1,7 @@
 // Un indicador a partir de una pregunta: qué se puede calcular con ella y la definición que resulta. Funciones puras.
 import { limpio } from "../util.js";
 import { condicionNueva, indicadorNuevo, variableNueva } from "./editar.js";
-import { conOpciones, conTipo, contables, esFecha, esNumero, esTotal, faltaEn, nombreVariable, variableDe } from "./estandar.js";
+import { condicionesDe, conOpciones, conTipo, contables, esFecha, esNumero, esTotal, faltaEn, nombreVariable, variableDe } from "./estandar.js";
 import { conPuntos, limitesPuntos } from "./puntos.js";
 import { idDesde } from "../util.js";
 import { nombrePropuesto } from "./proponer-texto.js";
@@ -30,10 +30,10 @@ export function respuestasAltas(v) {
 }
 /** Con nombre corto va seguido; el texto de la pregunta, entre comillas. */
 const citada = (v) => (limpio(v.nombre) ? cantidadDe(nombreVariable(v)) : `"${nombreVariable(v)}"`);
-/** El promedio de una escala usa los puntos de cada respuesta, que salen de un cálculo. Si ya hay uno igual, se usa ese. @returns { e, calculo } el estudio con el cálculo, y su id, o null si no hace falta */
+/** El promedio de una escala usa los puntos de cada respuesta, que salen de un cálculo. Si ya hay uno igual, se usa ese. Uno con condición, propia o de su sección, dejaría fuera respuestas. @returns { e, calculo } el estudio con el cálculo, y su id, o null si no hace falta */
 export function conPuntaje(e, { v: id, cuenta }) {
   if (cuenta !== "puntos") return { e, calculo: null };
-  const ya = e.variables.find((x) => esTotal(x) && x.suman.length === 1 && x.suman[0] === id && !x.pesos && !x.si); if (ya) return { e, calculo: ya.id };
+  const ya = e.variables.find((x) => esTotal(x) && x.suman.length === 1 && x.suman[0] === id && !x.pesos && !condicionesDe(e, x).length); if (ya) return { e, calculo: ya.id };
   const nueva = { ...variableNueva(e, "total"), id: idDesde(`puntos ${id}`, [...e.variables, ...e.indicadores].map((x) => x.id)), nombre: `Puntos de ${citada(variableDe(e, id))}`, suman: [id], unidad: "puntos" };
   return { e: { ...e, variables: [...e.variables, nueva] }, calculo: nueva.id };
 }

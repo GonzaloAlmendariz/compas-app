@@ -40438,7 +40438,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
   var citada = (v) => limpio(v.nombre) ? cantidadDe(nombreVariable(v)) : `"${nombreVariable(v)}"`;
   function conPuntaje(e3, { v: id, cuenta: cuenta3 }) {
     if (cuenta3 !== "puntos") return { e: e3, calculo: null };
-    const ya = e3.variables.find((x2) => esTotal(x2) && x2.suman.length === 1 && x2.suman[0] === id && !x2.pesos && !x2.si);
+    const ya = e3.variables.find((x2) => esTotal(x2) && x2.suman.length === 1 && x2.suman[0] === id && !x2.pesos && !condicionesDe(e3, x2).length);
     if (ya) return { e: e3, calculo: ya.id };
     const nueva = { ...variableNueva(e3, "total"), id: idDesde(`puntos ${id}`, [...e3.variables, ...e3.indicadores].map((x2) => x2.id)), nombre: `Puntos de ${citada(variableDe(e3, id))}`, suman: [id], unidad: "puntos" };
     return { e: { ...e3, variables: [...e3.variables, nueva] }, calculo: nueva.id };
