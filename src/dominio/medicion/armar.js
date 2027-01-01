@@ -106,7 +106,7 @@ export function cambiarTipo(e, id, tipo) {
     return poner(x, (y) => { const z = sinForma(y); let n = 0; return { ...z, opciones: z.opciones.map(({ puntos: _, ...o }) => (tipo === "escala" && !o.sinDato && !diceNoSabe(o.rotulo) ? { ...o, puntos: ++n } : tipo === "escala" ? { ...o, sinDato: true } : o)) }; });
   }
   const nuevo = preguntaDeTipo(e, tipo), { id: _, nombre: __, pregunta: ___, ayuda: ____, conserva: _____, obligatoria: ______, ...cuerpo } = nuevo;
-  const { clase: a, opciones: b, minimo: c, maximo: d, unidad: f, tramos: g, decimales: h, noSabe: i, noResponde: j, fecha: k, forma: l, cruce: m, segun: n, ...comun } = v, numero = FAMILIA[tipo] === "n" && FAMILIA[tipoDePregunta(v)] === "n";
+  const { clase: a, opciones: b, minimo: c, maximo: d, unidad: f, tramos: g, decimales: h, noSabe: i, noResponde: j, fecha: k, forma: l, cruce: m, segun: n, tope: o, hastaHoy: p, mensaje: q, ...comun } = v, numero = FAMILIA[tipo] === "n" && FAMILIA[tipoDePregunta(v)] === "n";
   return poner(e, () => ({ ...comun, ...cuerpo, ...(numero && { unidad: f, ...(m && { cruce: m }), ...(tipo === "entero" && { minimo: c, maximo: d, tramos: g }) }) }));
 }
 /** Pone una escala lista en una pregunta de una opción, con sus puntos. Un "No sabe" que tenía se conserva al final. */

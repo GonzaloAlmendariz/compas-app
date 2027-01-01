@@ -22,6 +22,7 @@
 //     clase "codigo" con enlaza: true: el código de un caso de otra base, como la persona de cada asistencia. No identifica al registro
 //     base: id de la base relacionada de la que viene. No se pregunta (bases.js)
 //     conserva: true si va en el formulario por sí sola, sin un indicador que la use. La lleva toda pregunta añadida a mano o traída de Kobo
+//     hastaHoy: true en una fecha que no puede ser posterior al día del registro. Lo comprueba el formulario. tope: cuántas respuestas se pueden marcar. mensaje: lo que se lee si la respuesta no se admite, en lugar del aviso de la app
 //     obligatoria: true si el formulario no deja seguir sin contestarla. forma: cómo se presenta, sin cambiar el dato (formas.js)
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
@@ -351,6 +352,7 @@ export function validarEstandar(e) {
       const sueltas = listaSegun(e, v) ? sinLugar(v) : []; if (sueltas.length) er(`En ${n}, ${sueltas.length === 1 ? `la opción "${limpio(sueltas[0].rotulo)}" no dice` : `${sueltas.length} opciones no dicen`} a qué respuesta de "${nombreVariable(listaSegun(e, v))}" ${sueltas.length === 1 ? "corresponde" : "corresponden"}`, { variable: v.id });
       if (v.opciones.some((o) => !limpio(o.rotulo))) er(`${n} tiene una opción sin texto`, calc);
       if (v.opciones.filter((o) => !o.sinDato).length < 2) er(`${n} necesita dos opciones que no cuenten como sin dato`, calc);
+      if (v.clase === "multiple" && v.tope !== undefined && v.tope !== null && !(Number.isInteger(v.tope) && v.tope > 1)) er(`En ${n}, el máximo de respuestas debe ser 2 o más`, calc);
       const r = v.opciones.map((o) => clave(o.rotulo)).filter(Boolean);
       if (new Set(r).size !== r.length) er(`${n} tiene dos opciones iguales`, calc);
       if (new Set(v.opciones.map((o) => o.valor)).size !== v.opciones.length) er(`${n} tiene dos opciones con el mismo nombre en Kobo`, calc);

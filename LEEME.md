@@ -362,6 +362,17 @@ Una condición solo puede salir de una pregunta anterior: el mapa ofrece las mis
 - Enter en la última opción vacía la quita y lleva el foco al botón que añade la pregunta siguiente. En el nombre de una sección o de un cuadro lleva a su contenido.
 - El XLSForm se muestra por hojas, con el número de fila del Excel.
 
+## Controles contra errores de llenado
+
+- `dominio/medicion/propuestas.js` propone controles a partir del texto de cada pregunta, su unidad y lo que usan los indicadores: límites ("días a la semana" no pasa de 7), fechas que no pasan del día del registro, opciones como "Ninguno" que no se combinan, un máximo de respuestas si el texto lo pone, reglas entre una parte y su total, un inicio y su final o un mínimo y su máximo, y respuesta obligatoria en lo que usa un indicador.
+- Cada propuesta dice su motivo y se añade o se omite, en la pregunta abierta o en el panel del formulario. Ninguna se aplica sola. Un límite puesto a mano se respeta, salvo que admita algo imposible. No se propone lo que dejaría el estudio con un error.
+- Un estudio nuevo lleva una pregunta "Fecha" que ya no admite una fecha posterior al día del registro. Se puede desmarcar.
+- "No posterior al día del registro" se comprueba al llenar, con `today()` en Kobo. En los datos que llegan de otra fuente valen la primera y la última fecha, para que el resultado se pueda repetir otro día.
+- El máximo de respuestas también se comprueba en los datos que llegan: si hay más, la respuesta queda por revisar.
+- Las preguntas obligatorias llevan `required_message`. Si la pregunta tiene un código para "no sabe", el mensaje lo dice, para que nadie invente un número. Cada pregunta admite un mensaje de error propio, que se traduce y se conserva al traer un XLSForm.
+- "Probar" muestra los mismos mensajes que lleva el XLSForm (`avisoDeLimite` y `avisoObligatoria`, en `avisos.js`).
+- Las frases que reconoce están en español y son pocas. Faltan formatos para texto, como un teléfono o un documento, y el máximo de respuestas en preguntas por integrante.
+
 ## Versiones, duración y listas
 
 - `dominio/medicion/comparar-formulario.js` compara dos XLSForm por sus hojas. Sirve igual para una versión descargada de Compás y para el archivo que está en Kobo. El estudio guarda las últimas cinco descargas en `descargas`.

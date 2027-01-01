@@ -12,7 +12,7 @@ import { CONTROLES, consentimientoDe, lugarDe, ubicar } from "../dominio/medicio
 import { enCitas, entreCorchetes } from "../dominio/medicion/citas.js";
 import { LENGUAS, leerIdioma, traducir } from "../dominio/medicion/idiomas.js";
 import { esFecha, esConteo, RESERVADOS, bastaUna, conSaltos, esNumero, enLista, nombreVariable, origenesDe, saltosDe, variablesDe } from "../dominio/medicion/estandar.js";
-import { avisoDeCodigos, AVISOS, avisoDe, formatoDe } from "../dominio/medicion/avisos.js";
+import { avisoDeCodigos, AVISOS, avisoDe, avisoDeLimite, formatoDe } from "../dominio/medicion/avisos.js";
 import { sinLista } from "../dominio/medicion/listas.js";
 import { nombreRepeticion } from "../dominio/medicion/repeticiones.js";
 import { clave, idDesde, limpio, plural } from "../dominio/util.js";
@@ -40,7 +40,7 @@ function leerLimites(t, decimales) {
   for (const m of t.matchAll(/(?<![\w.}])\.\s*(>=|<=|>|<)\s*(\d+(?:\.\d+)?)(?![\d.])/g)) { const n = Number(m[2]), paso = decimales ? 0 : 1; if (m[1][0] === ">") out.minimo ??= m[1] === ">" ? n + paso : n; else out.maximo ??= m[1] === "<" ? n - paso : n; }
   return out;
 }
-const LIMITE = /^\.\s*(>=|<=|>|<)\s*\d+(?:\.\d+)?$/, SOLA = /^not\s*\(\s*selected\s*\(\s*\.\s*,.*and\s*count-selected\s*\(\s*\.\s*\)\s*>\s*1\s*\)$/i, OTRA = new RegExp(`^(?:\\.\\s*(>=|<=|>|<|=)\\s*${V}|${V}\\s*(>=|<=|>|<|=)\\s*\\.)$`), VACIO = new RegExp(`^${V}\\s*=\\s*(?:''|"")$`);
+const TOPE = /^count-selected\s*\(\s*\.\s*\)\s*(<=?)\s*(\d+)$/i, LIMITE = /^\.\s*(>=|<=|>|<)\s*\d+(?:\.\d+)?$/, SOLA = /^not\s*\(\s*selected\s*\(\s*\.\s*,.*and\s*count-selected\s*\(\s*\.\s*\)\s*>\s*1\s*\)$/i, OTRA = new RegExp(`^(?:\\.\\s*(>=|<=|>|<|=)\\s*${V}|${V}\\s*(>=|<=|>|<|=)\\s*\\.)$`), VACIO = new RegExp(`^${V}\\s*=\\s*(?:''|"")$`);
 const LIBRE = new RegExp(`^(?:\\.|${V})\\s*=\\s*\\d+$`);
 /** Límites escritos por la cantidad de cifras, "string-length(.) = 9" o "regex(., '^[0-9]{9}$')", y los que ponen el número delante, "0 <= .". */
 const cifras = (a, b) => `. >= ${a > 1 ? 10 ** (a - 1) : 0} and . <= ${10 ** b - 1}`, AL_REVES = { ">=": "<=", "<=": ">=", ">": "<", "<": ">" };
@@ -59,12 +59,14 @@ const codigosDe = (t, v) => { const [noSabe, noResponde] = leerNoSabes(t).filter
 function leerRestriccion(t, v, de) {
   const reglas = [], resto = [];
   for (const p of partir(pelar(t), "and")) {
-    if (LIMITE.test(p) || SOLA.test(p) || (v.fecha && esLimiteDeFecha(p))) continue;
+    if (LIMITE.test(p) || SOLA.test(p) || TOPE.test(p) || (v.fecha && esLimiteDeFecha(p))) continue;
     const o = partir(p, "or").filter((x) => !VACIO.test(x) && !(LIBRE.test(x) && v.clase === "entero")), m = o.length === 1 && OTRA.exec(o[0]), x = m && de(m[2] ?? m[3]);
     if (x?.clase === "entero" && v.clase === "entero") reglas.push(m[2] ? { a: v.id, op: m[1], b: x.id } : { a: x.id, op: m[4], b: v.id }); else if (!(o.length === 1 && leerNoSabe(p) !== null)) resto.push(p);
   }
   return { reglas, resto };
 }
+/** Cuántas respuestas se pueden marcar, si la restricción lo dice. */
+const topeEn = (t) => { const m = partir(pelar(t), "and").map((p) => TOPE.exec(p)).find(Boolean), n = m && Number(m[2]) - (m[1] === "<" ? 1 : 0); return n > 1 ? { tope: n } : {}; };
 /** Respuestas que no se combinan con otras. */
 const solasEn = (t) => new Set([...t.matchAll(/not\s*\(\s*selected\s*\(\s*\.\s*,\s*['"]([^'"]+)['"]\s*\)\s*and\s*count-selected\s*\(\s*\.\s*\)\s*>\s*1\s*\)/gi)].map((m) => m[1]));
 const OPERA = { div: "div", "*": "por", "+": "mas", "-": "menos" }, CUENTA = new RegExp(`^${V}\\s*(div|\\*|\\+|-)\\s*${V}$`), FIJO = new RegExp(`^${V}\\s*(div|\\*|\\+|-)\\s*(\\d+(?:\\.\\d+)?)$`), FIJO_ANTES = new RegExp(`^(\\d+(?:\\.\\d+)?)\\s*(\\*|\\+)\\s*${V}$`), SI_HAY = /^if\s*\((.*),\s*(?:''|"")\s*\)$/is;
@@ -175,7 +177,7 @@ export function leerXlsform(hojas) {
   };
   // Una fecha que además no va antes de otra lleva dos avisos seguidos. El de los límites se conoce por las demás fechas
   const ORDEN = /\s*("[^"]*") no puede ser posterior a ("[^"]*")\.$/, conOrden = [], leerOrden = () => { for (const [f, v] of conOrden) { const m = ORDEN.exec(enPrincipal(f, "constraint_message", idioma)); const en = (t, l) => { const de = leidas.find((x) => `"${x.variable.pregunta}"` === t)?.variable.idiomas?.[l]?.pregunta?.texto; return de ? `"${de}"` : t; }; leerAviso(f, "orden", (l) => ({ antes: en(m[1], l), después: en(m[2], l) }), "constraint_message", (t, l) => { const limite = avisoDe({ avisos: { fecha: { texto: avisosLeidos.fecha?.idiomas?.[l.codigo]?.texto?.texto } } }, "fecha", { mínimo: fechaEnTexto(v.minimo), máximo: fechaEnTexto(v.maximo) }); return t.replace(limite, "").trim(); }); } };
-  const avisoDeLimites = (f, v) => (v.fecha && ORDEN.test(enPrincipal(f, "constraint_message", idioma)) ? conOrden.push([f, v]) : v.fecha ? leerAviso(f, "fecha", () => ({ mínimo: fechaEnTexto(v.minimo), máximo: fechaEnTexto(v.maximo) })) : leerAviso(f, v.decimales ? "decimal" : "entero", () => ({ mínimo: v.minimo, máximo: v.maximo })));
+  const avisoDeLimites = (f, v) => (v.fecha && ORDEN.test(enPrincipal(f, "constraint_message", idioma)) ? conOrden.push([f, v]) : v.fecha ? leerAviso(f, v.hastaHoy ? "hoy" : "fecha", () => ({ mínimo: fechaEnTexto(v.minimo), máximo: fechaEnTexto(v.maximo) })) : leerAviso(f, v.decimales ? "decimal" : "entero", () => ({ mínimo: v.minimo, máximo: v.maximo })));
   /** "Si no se sabe, escribe 99." lo añade Compás al texto de ayuda. Su traducción se aprende de una pregunta sin otra ayuda y se quita de las demás. */
   const sinNota = (lista) => {
     const nota = (v, l) => avisoDeCodigos(l ? { avisos: Object.fromEntries(["nosabe", "noresponde"].map((k) => [k, { texto: avisosLeidos[k]?.idiomas?.[l]?.texto?.texto }])) } : {}, v), con = lista.filter((v) => v.ayuda.endsWith(nota(v)));
@@ -235,6 +237,7 @@ export function leerXlsform(hojas) {
   const delDia = new Set(filas.filter((f) => /^today$/i.test(f.type)).map((f) => f.name)), sonFecha = new Set(filas.filter((f) => /^date$/i.test(f.type)).map((f) => f.name)), delRegistro = filas.find((f) => /^date$/i.test(f.type) && /entrevista|encuesta|visita|registro|aplicacion|levantamiento/.test(clave(`${f.name} ${enPrincipal(f, "label", idioma)}`)))?.name;
   const tiempos = new Map(filas.filter((f) => /^calculate$/i.test(f.type) && f.calculation).map((f) => [f, leerTiempo(f.calculation, (n) => delDia.has(n))]).filter(([, t]) => t && [t.a, t.b].every((n) => n === HOY || sonFecha.has(n))).map(([f, t]) => [f, { ...t, b: t.b === HOY && delRegistro !== t.a ? delRegistro ?? HOY : t.b, hoy: t.b === HOY }])), deTiempo = new Set([...tiempos.values()].flatMap((t) => [t.a, t.b]));
   let deHoy = null; const fechaDeHoy = (antes = false) => { if (!deHoy) { deHoy = { id: idDesde("fecha_entrevista", [...usados, ...filas.map((f) => (f.name ?? "").toLowerCase())]), clase: "entero", fecha: true, nombre: "", pregunta: "Fecha de la entrevista", ayuda: "", ...(({ minimo, maximo }) => ({ minimo, maximo }))(limitesDeFecha("")) }; usados.push(deHoy.id); leidas[antes ? "unshift" : "push"]({ variable: deHoy, avisos: ["No estaba en el archivo, que usaba la fecha del día en un cálculo"] }); } return deHoy; };
+  for (const f of filas) if (/^(yes|true)/i.test(f.required ?? "")) leerAviso(f, "obligatoria", () => ({}), "required_message");
   for (const f of filas) {
     if (f === consiente?.fila) continue;
     if (/^(yes|si|sí|true|1)$/i.test(f.disabled ?? "")) { if (f.name && !/^(begin|end)/i.test(f.type)) omitir(f, "Está desactivada en el archivo"); continue; }
@@ -284,7 +287,7 @@ export function leerXlsform(hojas) {
       if (segun) for (const o of opciones) { const y = otra.opciones.find((x) => x.original === o.fila[m[1].toLowerCase()]); if (y) o.de = y.valor; }
       if (f.choice_filter && !segun) avisos.push("Su lista depende de otra respuesta de una forma que no se puede leer. Aquí se muestran todas las opciones");
       if (/\sor_other$/.test(tipo)) opciones.push({ valor: "other", original: "other", rotulo: "Otro", especifica: true, campo: `${f.name}_other` });
-      v = { ...comun, clase: clase === "select_one" ? "opciones" : "multiple", ...(segun && { segun }), opciones };
+      v = { ...comun, clase: clase === "select_one" ? "opciones" : "multiple", ...(segun && { segun }), ...(clase === "select_multiple" && f.constraint && topeEn(f.constraint)), opciones };
     } else if (clase === "integer" || clase === "decimal" || clase === "range") {
       const decimales = clase === "decimal" || (clase === "range" && /step=\d*\.\d/.test(f.parameters ?? "")), r = clase === "range" ? { minimo: Number(/start=(\d+)/.exec(f.parameters)?.[1] ?? 0), maximo: Number(/end=(\d+)/.exec(f.parameters)?.[1] ?? 10) } : leerLimites(f.constraint ?? "", decimales), x = { ...POR_DEFECTO, ...r };
       if (r.minimo === undefined || r.maximo === undefined) avisos.push(`No tenía ${r.minimo === undefined && r.maximo === undefined ? "límites" : r.minimo === undefined ? "mínimo" : "máximo"}. Se propone de ${x.minimo} a ${x.maximo}`);
@@ -327,7 +330,10 @@ export function leerXlsform(hojas) {
       reglas.push(...r.reglas.map((x) => (suyo ? conIdiomas({ tipo: "comparar", ...x, mensaje: enPrincipal(f, "constraint_message", idioma) }, f, { mensaje: "constraint_message" }) : { tipo: "comparar", ...x, mensaje: "" })));
     }
     if (v.clase === "entero") avisoDeLimites(f, v);
-    if (v.opciones?.some((o) => o.sola)) leerAviso(f, "sola", (l) => ({ respuesta: enLista(v.opciones.filter((o) => o.sola).map((o) => `"${o.idiomas?.[l]?.rotulo?.texto || o.rotulo}"`)) }));
+    const sola = v.opciones?.some((o) => o.sola), suParte = (ultima) => (t) => { const k = t.lastIndexOf(". "); return !sola || !v.tope || k < 0 ? t : ultima ? t.slice(k + 2) : t.slice(0, k + 1); }; // con las dos, un aviso sigue al otro
+    if (sola) leerAviso(f, "sola", (l) => ({ respuesta: enLista(v.opciones.filter((o) => o.sola).map((o) => `"${o.idiomas?.[l]?.rotulo?.texto || o.rotulo}"`)) }), "constraint_message", suParte(false));
+    if (v.tope) leerAviso(f, "tope", () => ({ número: v.tope }), "constraint_message", suParte(true));
+    if (v.clase !== "calculada" && f.constraint && !v.nace) { const suyo = enPrincipal(f, "constraint_message", idioma), r = suyo && leerRestriccion(f.constraint, v, (n) => porNombre.get(n)); if (suyo && !r.reglas.length && !r.resto.length && avisoDeLimite({}, v) && suyo !== avisoDeLimite({}, v)) v = conIdiomas({ ...v, mensaje: suyo }, f, { mensaje: "constraint_message" }); }
     if (v.clase !== "calculada") { const c = condicion(f.relevant, avisos, "de la pregunta", contada(f, grupo?.seccion?.id)); v = conSaltos(v, c.cond, c.alguna);
       const otras = f.niega ? [...new Set(c.cond.map((y) => y.v))].map((n) => leidas.find((x) => x.variable.id === n)?.variable).filter((o) => o && (saltosDe(o).length || (o.seccion && o.seccion !== v.seccion && saltosDe(secciones.find((s) => s.id === o.seccion)).length))) : [];
       if (otras.length) avisos.push(`El archivo también la abría si no se había hecho ${enLista(otras.map((o) => `"${o.pregunta || nombreVariable(o)}"`))}. Aquí no`); }

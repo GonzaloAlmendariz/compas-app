@@ -185,7 +185,7 @@ export function variableNueva(e, clase) {
 /** Pasa una pregunta de una a varias opciones, o al revés. Con varias no hay cruce, porque un registro caería en dos categorías. */
 export function normalizarClase(e, id, clase) {
   const x = enCondiciones(e, (c) => { if (c.v !== id || clase === "multiple") return c; const { todas, ...y } = c; return y; });
-  return { ...x, variables: x.variables.map((v) => (v.segun === id && clase === "multiple" ? sinLista(v) : v)).map((v) => (v.id !== id ? v : { ...v, clase, cruce: clase === "multiple" ? false : v.cruce, opciones: clase === "multiple" ? v.opciones : v.opciones.map(({ sola, ...o }) => o) })) };
+  return { ...x, variables: x.variables.map((v) => (v.segun === id && clase === "multiple" ? sinLista(v) : v)).map((v) => (v.id !== id ? v : { ...v, clase, cruce: clase === "multiple" ? false : v.cruce, opciones: clase === "multiple" ? v.opciones : v.opciones.map(({ sola, ...o }) => o) })).map((v) => { if (v.id !== id || clase === "multiple") return v; const { tope: _, mensaje: __, ...y } = v; return y; }) };
 }
 /** Cambia el nombre de una variable y todo lo que la usa. */
 export function renombrar(e, antes, id) {

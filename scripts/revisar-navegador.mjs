@@ -31,6 +31,7 @@ const TODAS = [
   "?largo#estandar-formulario >> text=Todas obligatorias >> text=Probar >> button:has-text(\"Siguiente\")",
   "?largo#estandar-formulario >> text=Probar >> text=Llenar al azar >> .recorre button:has-text(\"Todo\") >> text=Revisar obligatorias",
   "?largo#estandar-formulario >> .detalle [aria-label^='Duración estimada']",
+  "?largo#estandar-formulario >> .propone .boton--enlace[title='Abrir la pregunta']",
   "?largo#estandar-formulario >> .segmentado button:has-text(\"XLSForm\") >> text=Cambios",
   "?largo#estandar-formulario >> button:has-text(\"Descargar\") >> text=Todas obligatorias >> .detalle dd button:has-text(\"cambio\")",
   "?largo#estandar-formulario >> text=¿Cuál es su sexo? >> [aria-label^='Opciones como lista'] >> .lista-opciones select => b:meses >> text=Guardar para otros estudios",

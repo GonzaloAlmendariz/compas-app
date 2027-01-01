@@ -2,6 +2,7 @@
 // Son avisos con motivo, no errores: el formulario se descarga igual. También se miran las que todavía no se usan. Funciones puras.
 import { clave, limpio } from "../util.js";
 import { conOpciones, esFecha, nombreVariable } from "./estandar.js";
+import { limitesDe } from "./propuestas.js";
 import { repeticionesDe } from "./repeticiones.js";
 
 const N = String.raw`(\d+(?:[.,]\d+)*(?: \d{3})*)`, RANGOS = [
@@ -38,7 +39,7 @@ export function observaciones(e) {
     if ((t.match(/¿/g) ?? []).length > 1 || /\by\/o\b/.test(t)) l.push({ tipo: "doble", texto: "Pregunta dos cosas y recibe una sola respuesta" });
     if (conOpciones(v)) l.push(...entreRangos(v));
     else if (!esFecha(v)) {
-      if (v.minimo === 0 && v.maximo === 9999) l.push({ tipo: "limites", texto: "Admite de 0 a 9999. Con límites más cercanos se detecta un dato mal escrito" });
+      if (v.minimo === 0 && v.maximo === 9999 && !limitesDe(v)) l.push({ tipo: "limites", texto: "Admite de 0 a 9999. Con límites más cercanos se detecta un dato mal escrito" });
       if (CUANTO.test(t) && !limpio(v.unidad)) l.push({ tipo: "unidad", texto: "No dice en qué unidad se responde" });
       if (/\bcuantas veces\b/.test(t) && !PERIODO.test(todo.replace("cuantas veces", ""))) l.push({ tipo: "periodo", texto: "No dice en qué periodo se cuentan las veces" });
     }
