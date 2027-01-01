@@ -1011,7 +1011,10 @@ p > .boton--enlace { min-height: 24px; }
 /* Publicación */
 .publicacion__hoja { max-width: 300px; margin-inline: auto; border: 1px solid var(--linea); border-radius: var(--r-1); overflow: hidden; } .publicacion__hoja img { display: block; width: 100%; height: auto; }
 @media print { .publicacion > .columna, .publicacion .bloque > :not(.publicacion__hoja), .publicacion .vista__columna > :not(:first-child) { display: none !important; } .publicacion .bloque, .publicacion__hoja { max-width: none; padding: 0; border: 0; border-radius: 0; background: none; } .publicacion__hoja img { width: 100%; max-height: 98vh; object-fit: contain; } }
-.cuenta-kobo { display: grid; gap: var(--e-4); } .cuenta-kobo p { margin: 0; } .cuenta-kobo__campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--e-4); align-items: start; }
+/* Botones de un grupo: dos columnas iguales, y debajo lo que haya que decir */
+.botones--parejos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2) var(--e-3); } .botones--parejos .boton { width: 100%; justify-content: center; white-space: nowrap; } .botones--parejos .desde-kobo { display: contents; } .botones--parejos :is(.motivo, small, .fallo) { order: 1; grid-column: 1 / -1; }
+.titulo-con-enlace { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); } .titulo-con-enlace .boton { flex: none; margin: calc(-1 * var(--e-2)) 0; padding-inline: 0; }
+.app .publicacion > .columna { gap: var(--e-4); } .cuenta-kobo { display: grid; gap: var(--e-4); } .cuenta-kobo p { margin: 0; } .cuenta-kobo__campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); align-items: start; }
 .publicacion .fallo, .desde-kobo .fallo { color: var(--bajo); font-size: var(--t-apoyo); } .encabezado .desde-kobo { flex-wrap: nowrap; } .desde-kobo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); } a.boton { color: inherit; text-decoration: none; }
 
 /* archivo: ayuda.css */
@@ -1068,10 +1071,13 @@ p > .boton--enlace { min-height: 24px; }
 /* Respuestas de cada pregunta */
 .lista-respuestas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); margin: 0; padding: 0; list-style: none; }
 .respuestas { display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; padding: var(--e-5); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); }
+.respuestas__datos, .respuestas__pie { display: contents; }
+/* Con evolución, cada pregunta ocupa una fila: a la izquierda la cifra y su línea, a la derecha las respuestas */
+.app .lista-respuestas--filas { grid-template-columns: minmax(0, 1fr); } .lista-respuestas--filas .respuestas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: var(--e-2) var(--e-7); align-items: start; } .lista-respuestas--filas .respuestas > .barras, .lista-respuestas--filas .respuestas > .tabla-caja { grid-area: 1 / 2 / span 2; margin: 0; } .lista-respuestas--filas :is(.respuestas__datos, .respuestas__pie) { display: grid; gap: var(--e-2); justify-items: start; grid-column: 1; } .lista-respuestas--filas .evolucion { width: 100%; } .lista-respuestas--filas .respuestas__pie .boton--enlace { margin-block: calc(-1 * var(--e-1)) calc(-1 * var(--e-2)); }
 .respuestas h3 { margin: 0; font-size: var(--t-cuerpo); font-weight: 600; } .respuestas p { margin: 0; font-size: var(--t-apoyo); }
 .respuestas .respuestas__cifra { color: var(--tinta-2); } .respuestas__cifra b { font-size: var(--t-titulo); font-weight: 600; color: var(--tinta); }
 .respuestas .barras { margin: var(--e-2) 0; padding-top: 0; border-top: 0; } .respuestas .barras small { font-size: var(--t-nota); font-weight: 400; color: var(--tinta-3); }
-.respuestas .tabla tbody th { font-weight: 400; } .respuestas > .boton--enlace { align-self: flex-start; margin-top: auto; }
+.respuestas .tabla tbody th { font-weight: 400; } .respuestas .boton--enlace { align-self: flex-start; margin-top: auto; }
 .evolucion { margin: var(--e-2) 0 0; } .respuestas .evolucion__titulo { margin-bottom: var(--e-1); font-size: var(--t-apoyo); font-weight: 500; } .evolucion figcaption { margin-top: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .evolucion figcaption b { font-weight: 500; color: var(--tinta); }
 .evolucion__plano { position: relative; height: 140px; padding: 24px 0 8px 32px; } .evolucion__area { position: relative; height: 100%; border-block: 1px solid var(--linea); } .evolucion__area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .evolucion polyline { fill: none; stroke: var(--marca); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .evolucion__tope, .evolucion__base { position: absolute; left: 0; width: 24px; text-align: right; font-size: var(--t-nota); line-height: 16px; color: var(--tinta-3); } .evolucion__tope { top: 16px; } .evolucion__base { bottom: 0; }
@@ -36728,7 +36734,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
         /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("option", { value: "", disabled: true, children: "Elegir" }),
         l2.map((f, i2) => /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("option", { value: i2, children: f.nombre }, i2))
       ] }) }),
-      previo2 && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Boton, { icono: Undo2, onClick: () => {
+      previo2 && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("div", { className: "botones botones--parejos", children: /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Boton, { icono: Undo2, onClick: () => {
         poner6(previo2);
         recordar3(null);
       }, children: "Volver al formato anterior" }) })
@@ -36784,7 +36790,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
           x2.target.value = "";
         } })
       ] }),
-      conLogo && /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { className: "botones", children: [
+      conLogo && /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { className: "botones botones--parejos", children: [
         /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Boton, { icono: ImagePlus, onClick: () => entrada.current.click(), children: a.logo ? "Cambiar logo" : "Elegir logo" }),
         a.logo && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Boton, { onClick: () => cambiar3({ logo: void 0 }), children: "Quitar logo" })
       ] }),
@@ -36796,7 +36802,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
         ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("div", { className: "paleta", children: PALETA.filter(([id]) => conLogo || id !== "color3").map(([id, rotulo2, uso]) => /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(ColorDeMarca, { rotulo: rotulo2, uso, valor: esColor(a[id]) ? a[id] : void 0, inicial: { color: `#${COLOR.marca.toLowerCase()}`, color2: `#${COLOR.base.toLowerCase()}`, color3: "#ffffff" }[id], ajuste: ajustes[id], alCambiar: (x2) => cambiar3({ [id]: x2 }) }, id)) }),
-      PALETA.some(([id]) => esColor(a[id])) && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Boton, { onClick: () => cambiar3({ color: void 0, color2: void 0, color3: void 0 }), children: "Usar colores de Compás" }) }),
+      PALETA.some(([id]) => esColor(a[id])) && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("div", { className: "botones botones--parejos", children: /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Boton, { onClick: () => cambiar3({ color: void 0, color2: void 0, color3: void 0 }), children: "Usar colores de Compás" }) }),
       conLogo && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Campo, { rotulo: "Letra", nota: deFicha ? "En los archivos de Word y PowerPoint." : void 0, children: /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("select", { value: otraLetra ? "" : letraDe(a), onChange: (x2) => {
         const l2 = x2.target.value;
         pedirLetra(!l2);
@@ -36807,7 +36813,7 @@ ${m.base(t)}`, signo8(v.cifra - t.cifra)];
       ] }) }),
       conLogo && otraLetra && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Campo, { rotulo: "Nombre de la letra", error: a.letra && !esLetra(a.letra) ? "Usa solo letras, números, espacios y guiones." : void 0, nota: "Quien no la tenga instalada verá una parecida.", children: /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("input", { type: "text", value: a.letra ?? "", onChange: (x2) => cambiar3({ letra: x2.target.value || void 0 }) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(OtroFormato, { deFicha }),
-      conLogo && /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { className: "botones", children: [
+      conLogo && /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { className: "botones botones--parejos", children: [
         /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Boton, { icono: FolderOpen, onClick: () => guardada2.current.click(), children: "Abrir identidad" }),
         propia2 && /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(Boton, { icono: Download, onClick: () => bajar(`identidad-${idDesde(a.nombre || "institucion")}.json`, escribirIdentidad(a), "application/json"), children: "Guardar identidad" }),
         /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("input", { ref: guardada2, type: "file", accept: ".json", hidden: true, "aria-label": "Archivo de identidad", onChange: (x2) => {
@@ -50357,7 +50363,7 @@ ${logo2 ? `<image x="${centro - logo2.ancho * k / 2}" y="${ALTO - 104}" width="$
     if (!conservarEstudio({ ...y, ...cambio3(y) }, e3.semilla, (/* @__PURE__ */ new Date()).toISOString())) throw new Error(`No hay espacio para guardar el enlace de "${e3.nombre}"`);
     if (texto10) avisar(`${texto10}: "${e3.nombre}"`);
   }
-  function ConCuenta({ e: e3, falta: falta3 }) {
+  function ConCuenta({ e: e3, falta: falta3, children }) {
     const [cuenta3, poner6] = (0, import_react81.useState)(void 0), [servidor, elegir] = (0, import_react81.useState)("global"), [clave2, escribir3] = (0, import_react81.useState)(""), [haciendo, hacer] = (0, import_react81.useState)(""), [error, ponerError] = (0, import_react81.useState)(""), [confirma, confirmar] = (0, import_react81.useState)(false);
     (0, import_react81.useEffect)(() => {
       let vive = true;
@@ -50422,7 +50428,10 @@ ${logo2 ? `<image x="${centro - logo2.ancho * k / 2}" y="${ALTO - 104}" width="$
         /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Campo, { rotulo: "Servidor", children: /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("select", { value: servidor, onChange: (x2) => elegir(x2.target.value), children: SERVIDORES.map(([id, n4]) => /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("option", { value: id, children: n4 }, id)) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Campo, { rotulo: "Clave de la cuenta", error, children: (a) => /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("input", { ...a, type: "password", autoComplete: "off", spellCheck: false, value: clave2, onChange: (x2) => escribir3(x2.target.value) }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Boton, { tipo: "principal", icono: KeyRound, motivo: haciendo ? "Conectando con Kobo" : clave2.trim() ? "" : "Falta la clave", onClick: conectar2, children: "Conectar cuenta" }) })
+      /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("div", { className: "botones botones--parejos", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Boton, { tipo: "principal", icono: KeyRound, motivo: haciendo ? "Conectando con Kobo" : clave2.trim() ? "" : "Falta la clave", onClick: conectar2, children: "Conectar cuenta" }),
+        children
+      ] })
     ] });
     const motivo = haciendo ? "Publicando en Kobo" : e3.ejemplo ? "Es un ejemplo. Crea tu estudio para publicarlo" : ajeno ? `La encuesta está en la cuenta "${k.usuario}"` : falta3;
     return /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("div", { className: "cuenta-kobo", children: [
@@ -50434,7 +50443,10 @@ ${logo2 ? `<image x="${centro - logo2.ancho * k / 2}" y="${ALTO - 104}" width="$
       ] }),
       k?.enlace && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("p", { children: cambio3 ? "Las preguntas cambiaron después de publicar. Quien abra el enlace ve todavía la versión anterior." : `Publicada el ${fecha(k.fecha)}, con las preguntas de ahora.` }),
       error && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("p", { className: "fallo", role: "alert", children: error }),
-      (!k?.enlace || cambio3) && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("div", { className: "botones", children: /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Boton, { tipo: "principal", icono: Send, motivo, onClick: () => confirmar(true), children: k?.enlace ? "Actualizar encuesta" : "Publicar encuesta" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("div", { className: "botones botones--parejos", children: [
+        (!k?.enlace || cambio3) && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Boton, { tipo: "principal", icono: Send, motivo, onClick: () => confirmar(true), children: k?.enlace ? "Actualizar encuesta" : "Publicar encuesta" }),
+        children
+      ] }),
       confirma && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Dialogo, { titulo: k?.enlace ? "Actualizar la encuesta en Kobo" : "Publicar la encuesta en Kobo", alCerrar: () => confirmar(false), acciones: /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)(import_jsx_runtime88.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Boton, { onClick: () => confirmar(false), children: "Cancelar" }),
         /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Boton, { tipo: "principal", onClick: publicar, children: k?.enlace ? "Actualizar encuesta" : "Publicar encuesta" })
@@ -50498,30 +50510,32 @@ ${logo2 ? `<image x="${centro - logo2.ancho * k / 2}" y="${ALTO - 104}" width="$
       return d ? duracionEnTexto(d) : "";
     }, [e3.variables, e3.control, e3.secciones, e3.indicadores, preguntas2]), conDuracion = p2.duracion !== false;
     const imagen2 = (0, import_react82.useMemo)(() => cartel({ url, titulo, indicacion, duracion: conDuracion && dura ? `Toma ${dura}` : "", aspecto }), [url, titulo, indicacion, conDuracion, dura, aspecto]), nombre2 = idDesde(e3.nombre);
+    const descargar2 = falta3 ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { onClick: () => ir("estandar", "formulario"), children: "Ver preguntas" }) : /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { tipo: url || EN_LINEA ? void 0 : "principal", icono: Download, onClick: () => bajarX(e3, nombre2), children: "Descargar formulario" });
     return /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "vista vista--dos publicacion", children: [
       /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Encabezado, { titulo: "Publicación" }),
       /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "columna", children: [
         /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("section", { className: "bloque", children: [
           /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "bloque__titulo", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("h2", { children: "Formulario en Kobo" }),
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "titulo-con-enlace", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("h2", { children: "Formulario en Kobo" }),
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(AcercaDeKobo, {})
+            ] }),
             /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("p", { children: [
               preguntas2 ? `${contar2(preguntas2, "pregunta", "preguntas")}${dura ? `. Responder toma ${dura}, según una estimación` : ""}.` : "Sin preguntas todavía.",
               " Kobo es el servicio en línea que muestra la encuesta y guarda las respuestas."
             ] })
           ] }),
-          EN_LINEA ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(ConCuenta, { e: e3, falta: falta3 }) : /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(PasosDeKobo, { hasta: 3 }),
-          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "botones", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { tipo: url || EN_LINEA ? void 0 : "principal", icono: Download, motivo: falta3, onClick: () => bajarX(e3, nombre2), children: "Descargar formulario" }),
-            falta3 && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { onClick: () => ir("estandar", "formulario"), children: "Ver preguntas" }),
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(AcercaDeKobo, {})
+          EN_LINEA ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(ConCuenta, { e: e3, falta: falta3, children: descargar2 }) : /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(import_jsx_runtime89.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(PasosDeKobo, { hasta: 3 }),
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("div", { className: "botones botones--parejos", children: descargar2 })
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("section", { className: "bloque", children: [
           /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("div", { className: "bloque__titulo", children: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("h2", { children: "Enlace y código QR" }) }),
           /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Campo, { rotulo: "Enlace de la encuesta", error, nota: aviso || "El que da Kobo. También sirve el de otro formulario en línea.", children: (a) => /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("input", { ...a, type: "url", inputMode: "url", spellCheck: false, autoComplete: "off", value: p2.enlace ?? "", placeholder: "https://", onChange: (x2) => poner6({ enlace: x2.target.value }) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "botones", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "botones botones--parejos", children: [
             url && /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("a", { className: "boton", href: url, target: "_blank", rel: "noreferrer", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(ExternalLink, { size: 18, "aria-hidden": true }),
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(ExternalLink, { size: 16, "aria-hidden": true }),
               "Abrir la encuesta"
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { icono: QrCode, motivo: sinEnlace, onClick: async () => bajar(`codigo-qr-${nombre2}.png`, await enPng(codigoQr(url), 1200), "image/png"), children: "Descargar código QR" })
@@ -50529,13 +50543,15 @@ ${logo2 ? `<image x="${centro - logo2.ancho * k / 2}" y="${ALTO - 104}" width="$
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("section", { className: "bloque", children: [
           /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "bloque__titulo", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("h2", { children: "Respuestas" }),
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "titulo-con-enlace", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("h2", { children: "Respuestas" }),
+              e3.fuentes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { tipo: "enlace", onClick: () => ir("tablero"), children: "Ver tablero" })
+            ] }),
             /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("p", { children: p2.kobo?.enlace && EN_LINEA ? "Quedan en Kobo y Compás las trae cuando lo pides. Las correcciones hechas aquí se conservan." : `Quedan en Kobo. Para ver los resultados al día, descárgalas en "Data" y "Downloads" como XLS y cárgalas aquí. La siguiente vez se usa "Actualizar con otro archivo", que conserva las correcciones.` })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "botones", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "botones botones--parejos", children: [
             /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(TraerRespuestas, { e: e3 }),
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { icono: FileUp, onClick: () => ir("fuentes"), children: p2.kobo?.enlace && EN_LINEA ? "Cargar un archivo" : e3.fuentes.length ? "Actualizar respuestas" : "Cargar respuestas" }),
-            e3.fuentes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { tipo: "enlace", onClick: () => ir("tablero"), children: "Ver tablero" })
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { icono: FileUp, onClick: () => ir("fuentes"), children: p2.kobo?.enlace && EN_LINEA ? "Cargar un archivo" : e3.fuentes.length ? "Actualizar respuestas" : "Cargar respuestas" })
           ] })
         ] })
       ] }),
@@ -50546,9 +50562,9 @@ ${logo2 ? `<image x="${centro - logo2.ancho * k / 2}" y="${ALTO - 104}" width="$
             /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("p", { children: "Una hoja A4 para la salida o la entrada." })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("div", { className: "publicacion__hoja", children: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("img", { src: enUrl(imagen2), alt: `Cartel: ${titulo}. ${indicacion}.${url ? ` Código QR de ${url}` : " Sin código todavía"}` }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "botones", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { tipo: url ? "principal" : void 0, icono: enVisor() ? Download : Printer, motivo: sinEnlace, onClick: async () => enVisor() ? bajar(`cartel-${nombre2}.png`, await enPng(imagen2, 2480), "image/png") : globalThis.print(), children: enVisor() ? "Descargar cartel" : "Imprimir o guardar como PDF" }),
-            !enVisor() && url && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { icono: Download, onClick: async () => bajar(`cartel-${nombre2}.png`, await enPng(imagen2, 2480), "image/png"), children: "Descargar como imagen" })
+          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { className: "botones botones--parejos", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { tipo: url ? "principal" : void 0, icono: enVisor() ? Download : Printer, motivo: sinEnlace, onClick: async () => enVisor() ? bajar(`cartel-${nombre2}.png`, await enPng(imagen2, 2480), "image/png") : globalThis.print(), children: enVisor() ? "Descargar cartel" : "Imprimir o PDF" }),
+            !enVisor() && url && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Boton, { icono: Download, onClick: async () => bajar(`cartel-${nombre2}.png`, await enPng(imagen2, 2480), "image/png"), children: "Descargar imagen" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Campo, { rotulo: "Título", children: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("textarea", { rows: 2, value: titulo, onChange: (x2) => poner6({ titulo: x2.target.value }) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Campo, { rotulo: "Indicación", children: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("input", { type: "text", value: indicacion, onChange: (x2) => poner6({ indicacion: x2.target.value }) }) }),
@@ -52421,34 +52437,36 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
     const separa = r2.columnas.length > 1, barras = q.clase === "numero" ? q.tramos.map((x2) => ({ nombre: tramoEnTexto(x2.rotulo), n: x2.n, pct: x2.pct })) : q.filas.map((f) => ({ nombre: f.nombre, n: f.casos[0], pct: f.valores[0] })), [prom, med, min, max2] = q.clase === "numero" ? q.filas.map((f) => f.valores[0]) : [];
     const notas = [q.clase === "varias" && "Cada registro puede dar varias respuestas, por eso suman más de 100 %.", q.sinDato > 0 && `${contar2(q.sinDato, e3.uno, e3.varios)} sin dato o por revisar.`, q.noCorresponde > 0 && `A ${contar2(q.noCorresponde, e3.uno, e3.varios)} no les correspondía.`].filter(Boolean).join(" ");
     return /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("li", { className: "respuestas", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("h3", { children: q.pregunta === "Se calcula" ? q.nombre : q.pregunta || q.nombre }),
-      /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("p", { className: "apagado", children: [
-        contar2(q.base[0], e3.uno, e3.varios),
-        " con dato"
+      /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("div", { className: "respuestas__datos", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("h3", { children: q.pregunta === "Se calcula" ? q.nombre : q.pregunta || q.nombre }),
+        /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("p", { className: "apagado", children: [
+          contar2(q.base[0], e3.uno, e3.varios),
+          " con dato"
+        ] }),
+        !separa && (q.puntos?.valores[0] ?? null) !== null && /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("p", { className: "respuestas__cifra", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("b", { children: decimal(q.puntos.valores[0]) }),
+          " de ",
+          q.puntos.maximo,
+          " puntos, en promedio"
+        ] }),
+        !separa && typeof prom === "number" && /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("p", { className: "respuestas__cifra", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("b", { children: decimal(prom) }),
+          q.unidad && ` ${q.unidad}`,
+          " en promedio. Mediana ",
+          corto(med, 1),
+          ", de ",
+          corto(min, 1),
+          " a ",
+          corto(max2, 1)
+        ] }),
+        !separa && q.clase === "numero" && q.filas.length === 2 && /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("p", { className: "respuestas__cifra", children: [
+          "Del ",
+          q.filas[0].valores[0],
+          " al ",
+          q.filas[1].valores[0]
+        ] }),
+        !separa && q.evolucion && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Evolucion2, { e: e3, x: q.evolucion }, q.evolucion.paso)
       ] }),
-      !separa && (q.puntos?.valores[0] ?? null) !== null && /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("p", { className: "respuestas__cifra", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("b", { children: decimal(q.puntos.valores[0]) }),
-        " de ",
-        q.puntos.maximo,
-        " puntos, en promedio"
-      ] }),
-      !separa && typeof prom === "number" && /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("p", { className: "respuestas__cifra", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("b", { children: decimal(prom) }),
-        q.unidad && ` ${q.unidad}`,
-        " en promedio. Mediana ",
-        corto(med, 1),
-        ", de ",
-        corto(min, 1),
-        " a ",
-        corto(max2, 1)
-      ] }),
-      !separa && q.clase === "numero" && q.filas.length === 2 && /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("p", { className: "respuestas__cifra", children: [
-        "Del ",
-        q.filas[0].valores[0],
-        " al ",
-        q.filas[1].valores[0]
-      ] }),
-      !separa && q.evolucion && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Evolucion2, { e: e3, x: q.evolucion }, q.evolucion.paso),
       !separa ? barras.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("ul", { className: "barras", children: barras.map((b) => /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("li", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("span", { children: b.nombre }),
         /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("b", { children: [
@@ -52481,14 +52499,16 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
           ] })
         ] })
       ] }) }),
-      notas && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("p", { className: "apagado", children: notas }),
-      crear && !q.v.fecha && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Boton, { tipo: "enlace", onClick: () => crear(q.v.id), children: "Calcular un indicador" })
+      (notas || crear) && /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)("div", { className: "respuestas__pie", children: [
+        notas && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("p", { className: "apagado", children: notas }),
+        crear && !q.v.fecha && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Boton, { tipo: "enlace", onClick: () => crear(q.v.id), children: "Calcular un indicador" })
+      ] })
     ] });
   }
   function ListaDeRespuestas({ e: e3, orden, r: r2, preguntas: preguntas2 = r2.preguntas }) {
     const [con3, elegir] = (0, import_react93.useState)(null), propios = (0, import_react93.useMemo)(() => usos(e3, false), [e3]), libre = (v) => !propios.get(v.id)?.some((x2) => x2.tipo === "indicador");
     return /* @__PURE__ */ (0, import_jsx_runtime101.jsxs)(import_jsx_runtime101.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("ul", { className: "lista-respuestas", children: preguntas2.map((q) => /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Respuestas3, { e: e3, r: r2, q, crear: libre(q.v) ? elegir : null }, q.v.id)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime101.jsx)("ul", { className: cx("lista-respuestas", preguntas2.some((q) => q.evolucion) && "lista-respuestas--filas"), children: preguntas2.map((q) => /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(Respuestas3, { e: e3, r: r2, q, crear: libre(q.v) ? elegir : null }, q.v.id)) }),
       con3 && /* @__PURE__ */ (0, import_jsx_runtime101.jsx)(CrearIndicador, { e: e3, orden, pregunta: con3, cerrar: () => elegir(null), alCrear: (id) => setTimeout(() => document.getElementById(`cifra-${id}`)?.scrollIntoView({ block: "center" })) })
     ] });
   }

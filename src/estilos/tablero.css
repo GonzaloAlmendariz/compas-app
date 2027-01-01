@@ -39,10 +39,13 @@
 /* Respuestas de cada pregunta */
 .lista-respuestas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); margin: 0; padding: 0; list-style: none; }
 .respuestas { display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; padding: var(--e-5); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); }
+.respuestas__datos, .respuestas__pie { display: contents; }
+/* Con evolución, cada pregunta ocupa una fila: a la izquierda la cifra y su línea, a la derecha las respuestas */
+.app .lista-respuestas--filas { grid-template-columns: minmax(0, 1fr); } .lista-respuestas--filas .respuestas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: var(--e-2) var(--e-7); align-items: start; } .lista-respuestas--filas .respuestas > .barras, .lista-respuestas--filas .respuestas > .tabla-caja { grid-area: 1 / 2 / span 2; margin: 0; } .lista-respuestas--filas :is(.respuestas__datos, .respuestas__pie) { display: grid; gap: var(--e-2); justify-items: start; grid-column: 1; } .lista-respuestas--filas .evolucion { width: 100%; } .lista-respuestas--filas .respuestas__pie .boton--enlace { margin-block: calc(-1 * var(--e-1)) calc(-1 * var(--e-2)); }
 .respuestas h3 { margin: 0; font-size: var(--t-cuerpo); font-weight: 600; } .respuestas p { margin: 0; font-size: var(--t-apoyo); }
 .respuestas .respuestas__cifra { color: var(--tinta-2); } .respuestas__cifra b { font-size: var(--t-titulo); font-weight: 600; color: var(--tinta); }
 .respuestas .barras { margin: var(--e-2) 0; padding-top: 0; border-top: 0; } .respuestas .barras small { font-size: var(--t-nota); font-weight: 400; color: var(--tinta-3); }
-.respuestas .tabla tbody th { font-weight: 400; } .respuestas > .boton--enlace { align-self: flex-start; margin-top: auto; }
+.respuestas .tabla tbody th { font-weight: 400; } .respuestas .boton--enlace { align-self: flex-start; margin-top: auto; }
 .evolucion { margin: var(--e-2) 0 0; } .respuestas .evolucion__titulo { margin-bottom: var(--e-1); font-size: var(--t-apoyo); font-weight: 500; } .evolucion figcaption { margin-top: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .evolucion figcaption b { font-weight: 500; color: var(--tinta); }
 .evolucion__plano { position: relative; height: 140px; padding: 24px 0 8px 32px; } .evolucion__area { position: relative; height: 100%; border-block: 1px solid var(--linea); } .evolucion__area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .evolucion polyline { fill: none; stroke: var(--marca); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .evolucion__tope, .evolucion__base { position: absolute; left: 0; width: 24px; text-align: right; font-size: var(--t-nota); line-height: 16px; color: var(--tinta-3); } .evolucion__tope { top: 16px; } .evolucion__base { bottom: 0; }

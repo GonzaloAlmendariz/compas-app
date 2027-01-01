@@ -30,8 +30,8 @@ function enSuEstudio(e, cambio, texto) {
   if (texto) avisar(`${texto}: "${e.nombre}"`);
 }
 
-/** Conectar la cuenta y publicar la encuesta. falta: motivo por el que el formulario todavía no se puede publicar. */
-export function ConCuenta({ e, falta }) {
+/** Conectar la cuenta y publicar la encuesta. falta: motivo por el que el formulario todavía no se puede publicar. children: el botón que acompaña al principal. */
+export function ConCuenta({ e, falta, children }) {
   const [cuenta, poner] = useState(undefined), [servidor, elegir] = useState("global"), [clave, escribir] = useState(""), [haciendo, hacer] = useState(""), [error, ponerError] = useState(""), [confirma, confirmar] = useState(false);
   useEffect(() => { let vive = true; pedir("cuenta").then((c) => vive && poner(c)).catch(() => vive && poner(null)); return () => { vive = false; }; }, []);
   const k = e.publicacion?.kobo, hojas = falta ? null : xlsform(e, "0"), cambio = k?.enlace && hojas && huellaDe(hojas) !== k.huella, ajeno = k?.uid && cuenta && (k.usuario !== cuenta.usuario || k.servidor !== cuenta.servidor);
@@ -48,13 +48,13 @@ export function ConCuenta({ e, falta }) {
     <ol className="pasos-kobo"><li><b>Cuenta</b><span>Crea una cuenta en <Fuera a="https://www.kobotoolbox.org">kobotoolbox.org</Fuera>. Se hace una sola vez.</span></li><li><b>Clave</b><span>En Kobo pulsa tu icono, "Account Settings" y "Security". Junto a "API Key" pulsa "Display" y copia la clave.</span></li><li><b>Conexión</b><span>Pega la clave aquí. Da acceso a toda la cuenta, así que se guarda cifrada en este equipo y no entra en el archivo del estudio.</span></li></ol>
     <div className="cuenta-kobo__campos"><Campo rotulo="Servidor"><select value={servidor} onChange={(x) => elegir(x.target.value)}>{SERVIDORES.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></Campo>
       <Campo rotulo="Clave de la cuenta" error={error}>{(a) => <input {...a} type="password" autoComplete="off" spellCheck={false} value={clave} onChange={(x) => escribir(x.target.value)} />}</Campo></div>
-    <div className="botones"><Boton tipo="principal" icono={KeyRound} motivo={haciendo ? "Conectando con Kobo" : clave.trim() ? "" : "Falta la clave"} onClick={conectar}>Conectar cuenta</Boton></div></form>;
+    <div className="botones botones--parejos"><Boton tipo="principal" icono={KeyRound} motivo={haciendo ? "Conectando con Kobo" : clave.trim() ? "" : "Falta la clave"} onClick={conectar}>Conectar cuenta</Boton>{children}</div></form>;
   const motivo = haciendo ? "Publicando en Kobo" : e.ejemplo ? "Es un ejemplo. Crea tu estudio para publicarlo" : ajeno ? `La encuesta está en la cuenta "${k.usuario}"` : falta;
   return <div className="cuenta-kobo">
     <p>Cuenta de Kobo: <b>{cuenta.usuario}</b>. <Boton tipo="enlace" onClick={() => intentar("salir", async () => poner(await pedir("desconectar")))}>Desconectar</Boton></p>
     {k?.enlace && <p>{cambio ? "Las preguntas cambiaron después de publicar. Quien abra el enlace ve todavía la versión anterior." : `Publicada el ${fecha(k.fecha)}, con las preguntas de ahora.`}</p>}
     {error && <p className="fallo" role="alert">{error}</p>}
-    {(!k?.enlace || cambio) && <div className="botones"><Boton tipo="principal" icono={Send} motivo={motivo} onClick={() => confirmar(true)}>{k?.enlace ? "Actualizar encuesta" : "Publicar encuesta"}</Boton></div>}
+    <div className="botones botones--parejos">{(!k?.enlace || cambio) && <Boton tipo="principal" icono={Send} motivo={motivo} onClick={() => confirmar(true)}>{k?.enlace ? "Actualizar encuesta" : "Publicar encuesta"}</Boton>}{children}</div>
     {confirma && <Dialogo titulo={k?.enlace ? "Actualizar la encuesta en Kobo" : "Publicar la encuesta en Kobo"} alCerrar={() => confirmar(false)} acciones={<><Boton onClick={() => confirmar(false)}>Cancelar</Boton><Boton tipo="principal" onClick={publicar}>{k?.enlace ? "Actualizar encuesta" : "Publicar encuesta"}</Boton></>}>
       <p>{k?.enlace ? "El enlace y el código QR siguen siendo los mismos, y las respuestas recibidas se conservan. Si se retiró una pregunta, las nuevas ya no la traen." : `Se crea el proyecto "${e.nombre}" en la cuenta "${cuenta.usuario}". Cualquier persona con el enlace podrá responder, sin usuario ni contraseña.`}</p></Dialogo>}
   </div>;
