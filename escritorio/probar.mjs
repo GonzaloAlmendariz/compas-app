@@ -50,6 +50,11 @@ try {
     await c.responder([boton(1)]); await c.cerrar(); assert.equal(leer(uno).estudio.nombre, "Huertos del sur");
     c = await abrir(); assert.match(await c.titulo(), /^\*Huertos del norte/);
   });
+  await paso("el menú lleva a cada pantalla con su tecla y abre los atajos", async () => {
+    const ir = await c.app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.find((x) => x.label === "Ir").submenu.items.filter((x) => x.label).map((x) => [x.label, x.accelerator])); assert.deepEqual(ir.slice(0, 3), [["Inicio", "CmdOrCtrl+1"], ["Preguntas", "CmdOrCtrl+2"], ["Indicadores", "CmdOrCtrl+3"]]); assert.ok(!ir.find(([n]) => /ficha: Resultados/.test(n))[1]);
+    await c.menu("Ir", "Tablero"); assert.equal(await c.p.locator("h1").innerText(), "Tablero"); await c.menu("Ayuda", "Atajos de teclado"); assert.match(await c.p.locator("dialog[open]").innerText(), /Atajos de teclado/); await c.p.keyboard.press("Escape"); await c.p.waitForSelector("dialog", { state: "detached" });
+    await c.p.evaluate(() => { location.hash = "#inicio"; });
+  });
   await paso("abrir el mismo archivo trae los cambios que le faltan", async () => { await c.responder([elegir(uno)]); await c.menu("Archivo", "Abrir..."); assert.match(await c.titulo(), /^\*Huertos del norte/); });
   await paso("cerrar guardando pasa el cambio al archivo", async () => { await c.responder([boton(0)]); await c.cerrar(); assert.equal(leer(uno).estudio.nombre, "Huertos del norte"); });
   await paso("un cierre forzado no pierde lo escrito", async () => {
@@ -79,7 +84,7 @@ try {
   });
   await paso("un estudio guardado antes desde el navegador se abre", async () => {
     const x = leer(join(casa, "Mi versión.compas")); x.estudio.nombre = "Del navegador"; x.estudio.semilla = "otrasemilla"; writeFileSync(viejo, JSON.stringify(x));
-    await c.responder([elegir(viejo)]); await c.menu("Archivo", "Abrir..."); assert.match(await c.titulo(), /^Del navegador/);
+    await c.responder([elegir(viejo)]); await c.menu("Archivo", "Abrir..."); assert.match(await c.titulo(), /^Del navegador/); assert.match(await c.p.locator("[aria-label='Copia del estudio']").innerText(), /Copia al día/); // el archivo del que se abrió es su copia
     assert.ok(readdirSync(join(datos, "trabajo")).filter((n) => n.startsWith("compas.estudio.")).length >= 1, "el estudio anterior se conserva");
   });
   await paso("un archivo ajeno o que ya no está se explica", async () => {

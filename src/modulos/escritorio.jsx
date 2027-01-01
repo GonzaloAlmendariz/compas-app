@@ -6,6 +6,7 @@ import { alGuardarArchivo } from "../datos/descargas.js";
 import { conservarEstudio, listarEstudios, traerEstudio } from "../datos/estudios.js";
 import { conservarEvaluacion, deEvaluacion } from "../datos/evaluaciones.js";
 import { registrarCopia } from "../dominio/medicion/entregas.js";
+import { esAuto, identificacion } from "../dominio/medicion/estandar.js";
 import { estudioInicial } from "../ejemplo/estudio.js";
 import { olvidarSesion } from "../estado/sesion.js";
 import { avisar, cambiar, cerrarAviso, cambiarEstudio, deshacer, leerEstado, useEstado } from "../estado/tienda.js";
@@ -16,7 +17,9 @@ import { bajar } from "./descargas.jsx";
 
 /** Lo que da el programa de escritorio. Falta cuando la app se abre en un navegador. */
 export const ESCRITORIO = globalThis.compasEscritorio ?? null;
+if (ESCRITORIO) document.documentElement.dataset.programa = ESCRITORIO.plataforma; // en Mac, la barra de la app es también la de la ventana
 const semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join("");
+const diaDe = (ms) => { const d = new Date(ms); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const irA = (a) => { location.hash = a; };
 /** Guardar en un archivo anota la copia en el estudio. Eso no cuenta como un cambio pendiente. */
 export const mismoEstudio = (a, b) => a === b || [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => k === "copia" || a[k] === b[k]);
@@ -36,10 +39,11 @@ export function Escritorio() {
   if (base.current?.semilla !== estudio.semilla) base.current = { semilla: estudio.semilla, estudio: ESCRITORIO.enlace(estudio.semilla)?.cambios ? null : estudio };
   const cambios = !base.current.estudio || !mismoEstudio(base.current.estudio, estudio), [caso, ponerCaso] = useState(enFicha);
   useEffect(() => { const f = () => ponerCaso(enFicha()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
+  const sinPadron = esAuto(identificacion(estudio)) && !estudio.padron.length; // el menú del sistema muestra lo mismo que el de la app
   useEffect(() => {
-    const destinos = CASOS.flatMap((c, i) => [...(i ? [null] : []), ...menuDe(c.id).flatMap((g) => g.destinos).map((d) => ({ nombre: i ? `${c.nombre}: ${d.nombre}` : d.nombre, a: direccion(d.vista, d.elemento) }))]);
+    const destinos = CASOS.flatMap((c, i) => [...(i ? [null] : []), ...menuDe(c.id, { sinPadron }).flatMap((g) => g.destinos).map((d) => ({ nombre: i ? `${c.nombre}: ${d.nombre}` : d.nombre, a: direccion(d.vista, d.elemento), tecla: Boolean(i) === caso ? d.tecla : undefined }))]);
     ESCRITORIO.estado({ semilla: estudio.semilla, nombre: caso ? "Evaluación con ficha" : estudio.nombre || "Sin nombre", cambios, destinos });
-  }, [estudio.semilla, estudio.nombre, cambios, caso]);
+  }, [estudio.semilla, estudio.nombre, cambios, caso, sinPadron]);
 
   /** @param clave texto: cifra con ella. null: sin contraseña @returns true si quedó guardado */
   const escribir = async (como, clave) => {
@@ -63,7 +67,7 @@ export function Escritorio() {
   const abrir = async (archivo) => {
     const falla = (x) => avisar(`${archivo.nombre}: ${x.message}.`);
     const estudioDe = async (x, clave) => {
-      const nuevo = revisarEstudio(x.estudio), s = nuevo.semilla, enlace = ESCRITORIO.enlace(s), abierto = leerEstado().trabajo.estudio.semilla === s;
+      const leido = revisarEstudio(x.estudio), nuevo = archivo.ruta && !leido.ejemplo ? { ...leido, copia: registrarCopia(leido, diaDe(archivo.fecha)) } : leido /* el archivo del que se abre es su copia */, s = nuevo.semilla, enlace = ESCRITORIO.enlace(s), abierto = leerEstado().trabajo.estudio.semilla === s;
       const pendiente = archivo.ruta && enlace?.ruta === archivo.ruta && enlace.cambios && Math.abs(enlace.fecha - archivo.fecha) < 1; // el archivo no cambió y Compás tiene algo más reciente
       if (clave) claves.current.set(s, clave);
       if (pendiente && (abierto || listarEstudios().some((y) => y.id === s))) { if (abierto) irA("inicio"); else poner(traerEstudio(s), undefined); return avisar(`"${nuevo.nombre}" abierto con los cambios que todavía no están en el archivo`); }
@@ -96,7 +100,7 @@ export function Escritorio() {
   ordenes.current = {
     abrir: ({ archivo }) => abrir(archivo), nuevo, guardar: ({ elEstudio }) => guardar(false, elEstudio), "guardar-como": () => guardar(true), "guardar-con-clave": () => conClave(true), ir: ({ a }) => irA(a),
     deshacer: () => (document.activeElement?.closest("input, textarea, [contenteditable]") ? document.execCommand("undo") : deshacer()),
-    buscar: () => document.querySelector(".abre-buscador")?.click(),
+    buscar: () => document.querySelector(".abre-buscador")?.click(), atajos: () => document.querySelector(".pie__atajos")?.click(),
   };
   useEffect(() => {
     // Con una ventana abierta dentro de la app, el menú no cambia lo que hay debajo

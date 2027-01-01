@@ -6,6 +6,8 @@ export const MAC = /Mac|iPhone|iPad/.test(navigator.platform ?? "");
 // En un navegador, Ctrl con un número cambia de pestaña. Dentro del programa queda libre
 const PROGRAMA = Boolean(globalThis.compasEscritorio), MANDO = MAC ? "⌘" : "Ctrl";
 export const TECLA_IR = PROGRAMA ? MANDO : MAC ? "⌥" : "Alt";
+/** En una Mac, las teclas F son del sistema: la lista se abre con "?" */
+export const TECLA_ATAJOS = MAC ? "?" : "F1";
 const ESCRIBE = "textarea, select, [contenteditable=true], input:not([type=checkbox], [type=radio], [type=button])";
 export const escribiendo = (x) => Boolean(x.target.closest?.(ESCRIBE));
 export const hayEncima = () => Boolean(document.querySelector("dialog[open], .globo, .contextual"));
@@ -41,7 +43,7 @@ export function useTeclado({ destinos, ir, verAtajos }) {
   });
 }
 
-const GENERALES = [["Buscar", `${MANDO} K`], ["Deshacer", `${MANDO} Z`], ["Lista de atajos", "F1"], ["Cerrar un panel o un menú", "Esc"]];
+const GENERALES = [["Buscar", `${MANDO} K`], ["Deshacer", `${MANDO} Z`], ["Lista de atajos", TECLA_ATAJOS], ["Cerrar un panel o un menú", "Esc"]];
 const DEL_PROGRAMA = [["Estudio nuevo", `${MANDO} N`], ["Abrir un estudio", `${MANDO} O`], ["Guardar", `${MANDO} S`]];
 const LISTAS = [["Pasar al anterior o al siguiente", "↑ ↓"], ["Abrir", "Enter"], ["Acciones del elemento", MAC ? "Clic derecho" : "Clic derecho o Mayús F10"]];
 const PREGUNTAS = [["Otra pregunta igual, debajo", `${MANDO} Enter`], ["Subir o bajar la pregunta", `${MAC ? "⌥" : "Alt"} ↑ ↓`], ["Pasar a la respuesta", "Enter"]];

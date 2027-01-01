@@ -285,7 +285,12 @@ Ayuda: Resultados, Estándar, Fuentes, Revisión y la página de entrega tienen 
 
 - Cada pantalla ocupa todo el ancho de la ventana y su barra de título queda fija. Inicio y Entregas usan dos columnas desde 1360 px. Resultados pone la lista de indicadores a la izquierda y el elegido a la derecha desde 1000 px. Todo está en `src/estilos/escritorio.css`.
 - El pie muestra si el trabajo está guardado, los registros y la última actualización. A los diez segundos, el aviso con "Deshacer" deja de tapar el contenido y pasa al pie.
-- Ctrl (⌘ en Mac) con un número del 1 al 9 abre una pantalla. En un navegador esa combinación cambia de pestaña, así que ahí se usa Alt (⌥). El número de cada pantalla está en `navegacion.js`. F1 muestra la lista de atajos.
+- Ctrl (⌘ en Mac) con un número del 1 al 9 abre una pantalla. En un navegador esa combinación cambia de pestaña, así que ahí se usa Alt (⌥). El número de cada pantalla está en `navegacion.js`. F1 ("?" en Mac) muestra la lista de atajos. El menú "Ir" del programa y el buscador muestran las mismas teclas.
+- En Mac, la primera fila de la app es la barra de la ventana: lleva sus tres botones, se arrastra desde ahí y el estudio se nombra una sola vez. `precarga.cjs` avisa cuando la ventana está a pantalla completa. En Windows queda la barra del sistema, porque sin ella no se ve el menú.
+- Con ratón, los controles miden 32 px y su letra 13 px. Con el dedo siguen en 44 px.
+- Un repetido que no suma se nombra aparte en Registros. El pie e Inicio cuentan solo los que suman.
+- Quien revisa se propone con el nombre de este equipo cuando el estudio no tiene otro (`useRevisor`).
+- El archivo del que se abre un estudio cuenta como su copia.
 - Las flechas recorren una lista que lleve `data-flechas`, con el selector de sus elementos. Con un registro abierto pasan al anterior o al siguiente.
 - El clic derecho repite acciones que ya están a la vista (`conMenu`, en `src/ui/contextual.jsx`). Dentro de un campo o con texto elegido queda el menú del sistema.
 - Un archivo se puede soltar en cualquier lugar de la ventana. Un estudio se abre, y lo demás va a Fuentes con su vista previa, o a la pantalla abierta si lee archivos (`useSoltados`, en `src/ui/soltados.jsx`).

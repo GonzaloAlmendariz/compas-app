@@ -41,7 +41,7 @@ export function Encabezado({ titulo, detalle, recorrido, ofrecer, children }) {
           </button>
         </div>}
       </div>
-      {oferta && <div className="oferta" role="group" aria-label="Ayuda de la pantalla"><p>Esta pantalla tiene un recorrido corto.</p><Boton className="boton--compacto" onClick={verRecorrido}>Ver recorrido</Boton><Boton tipo="plano" className="boton--compacto" onClick={responder}>Ahora no</Boton></div>}
+      {oferta && <div className="oferta" role="group" aria-label="Ayuda de la pantalla"><p>Recorrido de la pantalla</p><Boton className="boton--compacto" onClick={verRecorrido}>Ver recorrido</Boton><Boton tipo="plano" className="boton--compacto" onClick={responder}>Ahora no</Boton></div>}
     </header>
   );
 }
