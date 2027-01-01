@@ -12,6 +12,7 @@ import REGISTROS_2025 from "../ejemplo/registros-2025.json";
 import { ESTUDIO_EJEMPLO } from "../ejemplo/estudio.js";
 import { ESTUDIO_ASISTENCIAS } from "../ejemplo/asistencias.js";
 import { ESTUDIO_SATISFACCION } from "../ejemplo/satisfaccion.js";
+import { ESTUDIO_TEATRO } from "../ejemplo/teatro.js";
 import { ESTUDIO_TALLERES } from "../ejemplo/talleres.js";
 import { anotar } from "../dominio/medicion/cambios.js";
 import { persona } from "./persona.js";
@@ -30,7 +31,7 @@ export const trabajoDeEjemplo = () => ({
 });
 
 // "?ejemplo=agua" abre el de línea base y cierre, "?ejemplo=asistencias" el que relaciona dos bases y "?ejemplo=satisfaccion" una encuesta sin indicadores
-const estudioDeEjemplo = () => structuredClone({ agua: ESTUDIO_EJEMPLO, asistencias: ESTUDIO_ASISTENCIAS, satisfaccion: ESTUDIO_SATISFACCION }[new URLSearchParams(globalThis.location?.search ?? "").get("ejemplo")] ?? ESTUDIO_TALLERES);
+const estudioDeEjemplo = () => structuredClone({ agua: ESTUDIO_EJEMPLO, asistencias: ESTUDIO_ASISTENCIAS, satisfaccion: ESTUDIO_SATISFACCION, teatro: ESTUDIO_TEATRO }[new URLSearchParams(globalThis.location?.search ?? "").get("ejemplo")] ?? ESTUDIO_TALLERES);
 /** Lo que trae una página de entrega. null en la app completa. */
 export const ENCARGO = encargoAbierto();
 if (ENCARGO) guardarComo(`compas.entrega.${ENCARGO.estudio.sello}.${ENCARGO.estudio.pedidos[0].id}.${ENCARGO.estandar}`);
@@ -106,7 +107,7 @@ function calcular(t) {
 
 let previo = {};
 // Escribir un nombre o un texto del informe no obliga a leer otra vez todos los registros
-const AJENOS = new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados", "retirados", "notas", "informadas", "fijados", "bajada", "distintos", "cambios", "solicitudes"]);
+const AJENOS = new Set(["nombre", "revisor", "pedidos", "informe", "copia", "entrega", "conservados", "retirados", "notas", "informadas", "fijados", "bajada", "distintos", "cambios", "solicitudes", "publicacion"]);
 const mismosDatos = (a, b) => Boolean(a) && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => AJENOS.has(k) || a[k] === b[k]);
 /** Registros del estudio llevados al estándar. errores: los que impiden calcular, y entonces orden es null. todos: también los que solo afectan al formulario. */
 export function ordenDe(estudio) {

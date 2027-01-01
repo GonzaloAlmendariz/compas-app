@@ -4,7 +4,7 @@
 // Cada traducción va junto a su texto: x.idiomas = { qu: { campo: { texto, de } } }, donde x es una variable, una opción, una sección o una regla, y "de" es el español que se tradujo. de: null si el texto es el original: llegó en un formulario que no estaba en español, y no queda por revisar.
 // Si el español cambia después, la traducción queda por revisar. Un texto sin traducir sale en español.
 import { clave, limpio } from "../util.js";
-import { esAuto, codigosSinDato, enFormulario, nombreVariable, seccionDe } from "./estandar.js";
+import { sinPreguntar, codigosSinDato, enFormulario, nombreVariable, seccionDe } from "./estandar.js";
 import { enSuLugar } from "./control.js";
 import { enUso } from "./repeticiones.js";
 import { AVISOS, avisosEnUso, formatoDe, partesPerdidas } from "./avisos.js";
@@ -38,7 +38,7 @@ export function textosDe(e) {
   const repite = enUso(e), lugar = enSuLugar(e), deControl = (al, de) => { for (const c of lugar(al, de)) { for (const [campo, lugar] of [["pregunta", "Dato de control"], ["ayuda", "Ayuda de un dato de control"]]) anadir(`${c.id}/${campo}`, lugar, c[campo], c, campo, (f) => en("control", c.id, f));
     for (const o of c.opciones ?? []) anadir(`${c.id}/${o.valor}`, "Opción del consentimiento", o.rotulo, o, "rotulo", (f) => en("control", c.id, (z) => ({ ...z, opciones: z.opciones.map((w) => (w.valor === o.valor ? f(w) : w)) }))); } };
   deControl("inicio");
-  for (const v of enFormulario(e).filter((x) => !esAuto(x))) {
+  for (const v of enFormulario(e).filter((x) => !sinPreguntar(x))) {
     const s = seccionDe(e, v), n = nombreVariable(v);
     if (s && !vistas.has(s)) { vistas.add(s); anadir(`${s.id}/seccion`, "Sección", s.nombre, s, "nombre", (f) => en("secciones", s.id, f)); }
     if (v.clase === "calculada" || v.resume) continue;
@@ -52,7 +52,7 @@ export function textosDe(e) {
   }
   deControl("final");
   for (const r of vigentes(e).filter((x) => !x.dePorcentaje && !x.deFechas && x.tipo !== "pertenece")) anadir(`${r.id}/mensaje`, "Mensaje de una regla", mensajeDe(e, r), r, "mensaje", (f) => en("reglas", r.id, f));
-  const preguntas = enFormulario(e).filter((v) => !esAuto(v));
+  const preguntas = enFormulario(e).filter((v) => !sinPreguntar(v));
   for (const v of preguntas) anadir(`${v.id}/formato`, "Aviso del código", formatoDe({ ...v, formato: "" }), v, "formato", (f) => en("variables", v.id, f));
   for (const k of [...avisosEnUso([...preguntas.filter((v) => !v.resume), ...repite.flatMap((r) => r.preguntas)]), ...(preguntas.some((v) => v.obligatoria || v.clase === "codigo") || repite.length || (e.control ?? []).some((c) => c.obligatorio && c.clase !== "nota") ? ["obligatoria"] : []), ...(reglasDePorcentaje(e).length ? ["parte"] : []), ...(reglasDeFechas(e).length ? ["orden"] : []), ...(preguntas.some(laQuePide) ? ["especifica"] : []), ...([...preguntas, ...repite.flatMap((r) => r.preguntas)].some((v) => v.clase === "entero" && codigosSinDato(v).length) ? ["nosabe"] : []), ...([...preguntas, ...repite.flatMap((r) => r.preguntas)].some((v) => v.clase === "entero" && codigosSinDato(v).length > 1) ? ["noresponde"] : [])]) anadir(`avisos/${k}`, "Aviso de una respuesta", AVISOS[k], e.avisos?.[k] ?? {}, "texto", (f) => (y) => ({ ...y, avisos: { ...y.avisos, [k]: f(y.avisos?.[k] ?? {}) } }));
   return out;

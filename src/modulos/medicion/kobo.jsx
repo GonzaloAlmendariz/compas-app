@@ -12,12 +12,15 @@ const PASOS = [
   ["Resultados", <>En Kobo entra a "Data" y "Downloads", descarga las respuestas como XLS y carga ese archivo en Compás.</>],
 ];
 
+/** Los primeros pasos, a la vista. */
+export const PasosDeKobo = ({ hasta = PASOS.length }) => <ol className="pasos-kobo">{PASOS.slice(0, hasta).map(([n, t]) => <li key={n}><b>{n}</b><span>{t}</span></li>)}</ol>;
+
 export function AcercaDeKobo({ tipo = "enlace" }) {
   const [abierto, abrir] = useState(false), cerrar = () => abrir(false);
   return <><Boton tipo={tipo} onClick={() => abrir(true)}>¿Qué es Kobo?</Boton>
     {abierto && <Dialogo titulo="Kobo" alCerrar={cerrar} acciones={<Boton tipo="principal" onClick={cerrar}>Cerrar</Boton>}>
       <p>Kobo (KoboToolbox) es un servicio en línea para llenar formularios desde un celular o una computadora, también sin conexión. Compás prepara el formulario, Kobo recibe las respuestas y Compás calcula los resultados.</p>
-      <ol className="pasos-kobo">{PASOS.map(([n, t]) => <li key={n}><b>{n}</b><span>{t}</span></li>)}</ol>
+      <PasosDeKobo />
       <p>Lo administra otra organización y las respuestas se guardan en su servidor. Tiene un <Fuera a="https://www.kobotoolbox.org/pricing">plan gratuito</Fuera> para organizaciones sin fines de lucro, entidades públicas e instituciones educativas.</p>
       <p>Sin Kobo, Compás también recibe un Excel o las respuestas de un formulario en papel.</p>
     </Dialogo>}</>;

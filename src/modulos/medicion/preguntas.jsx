@@ -7,6 +7,7 @@ import { useSesion } from "../../estado/sesion.js";
 import { contar, corto, decimal } from "../../textos/formatos.js";
 import { Boton, Encabezado, Vacio } from "../../ui/piezas.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
+import { Evolucion } from "./evolucion.jsx";
 import { RespuestasAbiertas } from "./escritas.jsx";
 import { CrearIndicador } from "./constructor/crear-indicador.jsx";
 
@@ -23,6 +24,7 @@ export function Respuestas({ e, r, q, crear }) {
     {!separa && (q.puntos?.valores[0] ?? null) !== null && <p className="respuestas__cifra"><b>{decimal(q.puntos.valores[0])}</b> de {q.puntos.maximo} puntos, en promedio</p>}
     {!separa && typeof prom === "number" && <p className="respuestas__cifra"><b>{decimal(prom)}</b>{q.unidad && ` ${q.unidad}`} en promedio. Mediana {corto(med, 1)}, de {corto(min, 1)} a {corto(max, 1)}</p>}
     {!separa && q.clase === "numero" && q.filas.length === 2 && <p className="respuestas__cifra">Del {q.filas[0].valores[0]} al {q.filas[1].valores[0]}</p>}
+    {!separa && q.evolucion && <Evolucion key={q.evolucion.paso} e={e} x={q.evolucion} />}
     {!separa ? barras.length > 0 && <ul className="barras">{barras.map((b) => <li key={b.nombre}><span>{b.nombre}</span><b>{cifra({}, b.pct)} <small>({b.n})</small></b><i aria-hidden><i style={{ width: `${b.pct ?? 0}%` }} /></i></li>)}</ul>
       : <div className="tabla-caja tabla-caja--libre" tabIndex={0} role="region" aria-label={`Respuestas de ${q.nombre}`}><table className="tabla"><thead><tr><th scope="col">{q.clase === "numero" ? "Valor" : "Respuesta"}</th>{r.columnas.map((c) => <th key={c.nombre} scope="col" className="num">{c.nombre}</th>)}</tr></thead>
         <tbody>{q.filas.map((f) => <tr key={f.nombre}><th scope="row">{f.nombre}</th>{f.valores.map((x, k) => <td key={k} className="num">{cifra(q, x)}</td>)}</tr>)}{q.puntos && <tr><th scope="row">Promedio de puntos</th>{q.puntos.valores.map((x, k) => <td key={k} className="num">{x === null ? "Sin dato" : decimal(x)}</td>)}</tr>}<tr><th scope="row">Con dato</th>{q.base.map((x, k) => <td key={k} className="num">{x}</td>)}</tr></tbody></table></div>}

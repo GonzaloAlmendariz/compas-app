@@ -5,7 +5,7 @@
   --letra: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;  --codigo: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --fondo: #f2f2f6;  --superficie: #ffffff;  --superficie-2: #e7e9f1;
   --linea: #dfe1eb;  --linea-control: #7d8296;
-  --tinta: #161926;  --tinta-2: #46495b;  --tinta-3: #5d6074;
+  --telon: #000000;  --tinta: #161926;  --tinta-2: #46495b;  --tinta-3: #5d6074;
   /* Estados: fondo, tinta y marca de gráfico. Siempre con icono y palabra */
   --bien: #28603f;  --bien-fondo: #e2efe3;  --bien-dato: #3c8a5b;
   --medio: #6f4906;  --medio-fondo: #f7eccb;  --medio-dato: #c7931a;

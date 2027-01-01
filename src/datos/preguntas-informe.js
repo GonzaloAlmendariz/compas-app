@@ -1,6 +1,6 @@
 // Resultados por pregunta en los archivos: títulos, gráficos y tablas que comparten Word, PowerPoint, la página y la vista previa.
 import { enPartes } from "./docx.js";
-import { bases, demas, graficoBarras, graficoRespuestas } from "./ooxml.js";
+import { bases, demas, graficoBarras, graficoEvolucion, graficoRespuestas } from "./ooxml.js";
 
 export const tituloDePreguntas = (M) => (M.indicadores.length ? "Preguntas sin indicador" : "Resultados por pregunta");
 /** Respuestas abiertas que se ven en la página y en la presentación. El anexo con todas va solo en el informe. */
@@ -18,6 +18,14 @@ export function graficosDePregunta(q, por = CADA_REGISTRO, t = 9) {
     const n = l.length, x = demas(l.map((f) => f.rotulo));
     return { g: graficoBarras(l.map((f) => [f.rotulo, ...f.valores.map((v) => v.pct)]), ["numero", "fecha"].includes(q.clase) ? "Valor" : "Respuesta", q.series, t), n, cm: 1 + n * ((dos ? 1.1 : 0.72) + x), px: Math.round(38 + n * ((dos ? 42 : 27) + x * 38)), texto: l.map((f) => `${f.rotulo}: ${f.valores.map((v) => valor(v.pct)).join(" y ")}`).join("; ") };
   });
+}
+const DEL_PASO = { semana: "Semana", mes: "Mes", trimestre: "Trimestre", anio: "Año" };
+/** La cifra de la pregunta en cada periodo: { titulo, g, cm, px, texto, nota }. null si no la lleva. */
+export function evolucionDelInforme(q, t = 9) {
+  const x = q.evolucion; if (!x) return null;
+  const paso = DEL_PASO[x.paso], l = x.periodos;
+  return { titulo: `${x.medida === "porcentaje" ? `"${x.respuesta}"` : "Promedio"} por ${paso.toLowerCase()}`, g: graficoEvolucion(l.map((p) => ({ nombre: p.corto, cifra: p.valor })), null, true, t, { minimo: x.minimo, maximo: x.maximo }, paso), cm: 4, px: 151,
+    texto: l.map((p) => `${p.nombre}: ${p.valor === null ? "Sin dato" : x.medida === "porcentaje" ? valor(p.valor) : p.valor.toFixed(1)}`).join("; "), nota: `${x.medida === "porcentaje" ? "Porcentaje de quienes tienen dato. " : ""}${bases(l.map((p) => [p.nombre, p.n]), "Base")}.` };
 }
 /** La barra de 100 % de cada categoría de un cruce. */
 export const graficoSeparado = (g, t = 9) => ({ g: graficoRespuestas(g.dist, t, g.cruce), cm: 1.5 + g.dist.length * 0.75, px: 57 + g.dist.length * 28, texto: g.dist.map((d) => `${d.nombre}: ${d.partes.map((x) => `${x.rotulo}, ${valor(x.pct)}`).join("; ")}`).join(". ") });

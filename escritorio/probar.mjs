@@ -7,15 +7,16 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CLAVE, koboFalso } from "../pruebas/kobo-falso.mjs";
 
 const requerir = createRequire(import.meta.url);
 let pw; try { pw = requerir("playwright"); } catch { pw = requerir(join(execSync("npm root -g").toString().trim(), "playwright")); }
 const aqui = fileURLToPath(new URL(".", import.meta.url)).replace(/[\\/]$/, ""), casa = mkdtempSync(join(tmpdir(), "compas-")), datos = join(casa, "datos"), trabajo = join(datos, "trabajo", "compas.trabajo.json");
 const leer = (r) => JSON.parse(readFileSync(r, "utf8")), CAPTURAS = process.env.COMPAS_CAPTURAS;
-const fallas = [], pedidos = [];
+const fallas = [], pedidos = [], kobo = await koboFalso();
 
 async function abrir(...args) {
-  const app = await pw._electron.launch({ executablePath: requerir("electron"), args: [...(process.platform === "linux" ? ["--no-sandbox"] : []), aqui, ...args], env: { ...process.env, COMPAS_DATOS: datos } });
+  const app = await pw._electron.launch({ executablePath: requerir("electron"), args: [...(process.platform === "linux" ? ["--no-sandbox"] : []), aqui, ...args], env: { ...process.env, COMPAS_DATOS: datos, COMPAS_KOBO: kobo.url } });
   const p = await app.firstWindow(); p.on("pageerror", (e) => fallas.push(e.message)); p.on("request", (r) => { if (/^https?:/.test(r.url())) pedidos.push(r.url()); });
   await p.waitForSelector("h1"); await p.waitForTimeout(400);
   // respuestas: lo que elige la persona en cada diálogo, en orden. Uno que no se espera es una falla
@@ -99,8 +100,16 @@ try {
   });
   await paso("la pantalla se guarda como PDF", async () => { const pdf = join(casa, "pantalla.pdf"); await c.app.evaluate(({ shell }) => { shell.showItemInFolder = () => {}; }); await c.responder([guardarEn(pdf)]); await c.menu("Archivo", "Guardar la pantalla como PDF..."); await c.p.waitForTimeout(1500); assert.equal(readFileSync(pdf).subarray(0, 5).toString(), "%PDF-"); });
   await paso("caben estudios más grandes que en un navegador", async () => { const n = await c.p.evaluate(() => { localStorage.setItem("compas.prueba", "x".repeat(3e7)); const l = localStorage.getItem("compas.prueba").length; localStorage.removeItem("compas.prueba"); return l; }); assert.equal(n, 3e7); });
+  await paso("la encuesta se publica en Kobo desde Compás y sus respuestas llegan al tablero", async () => {
+    const { p } = c, b = (n) => p.getByRole("button", { name: n, exact: true }); await c.menu("Archivo", "Nuevo estudio"); await p.locator("dialog[open]").getByRole("button", { name: "Crear estudio" }).click();
+    await p.locator(".tipos .pieza", { hasText: /^Sí o no/ }).click(); await p.keyboard.type("¿Volvería?"); await b("Publicar").click();
+    await p.getByLabel("Clave de la cuenta").fill(CLAVE); await b("Conectar cuenta").click(); await b("Publicar encuesta").click(); await p.locator("dialog[open]").getByRole("button", { name: "Publicar encuesta" }).click();
+    await p.waitForFunction(() => document.querySelector("input[type=url]")?.value === "https://ee.kobotoolbox.org/single/AbCd"); await c.foto("publicada");
+    kobo.respuestas = ["si", "si", "no"].map((volveria, k) => ({ _id: k + 1, _uuid: `u${k}`, fecha: "2026-12-04", volveria })); await b("Traer respuestas").click(); await p.locator(".emergente", { hasText: "3 respuestas traídas" }).waitFor();
+    kobo.respuestas.push({ _id: 9, _uuid: "u9", fecha: "2026-12-11", volveria: "si" }); await c.menu("Ir", "Tablero"); await b("Traer respuestas").click(); await p.locator(".emergente", { hasText: "1 respuesta nueva" }).waitFor(); assert.match(await p.locator("main").innerText(), /75\.0 % \(3\)/);
+  });
   await paso("la app no sale a internet", async () => { assert.equal(await c.p.evaluate(() => fetch("https://example.com").then(() => "sí", () => "no")), "no"); assert.deepEqual(pedidos.filter((u) => u !== "https://example.com/"), []); });
-  await c.responder([boton(1)]); await c.cerrar(); assert.equal(leer(trabajo).formato, 1); assert.deepEqual(fallas, []);
+  await kobo.cerrar(); await c.responder([boton(1)]); await c.cerrar(); assert.equal(leer(trabajo).formato, 1); assert.deepEqual(fallas, []);
   console.log("Todo el recorrido pasó");
 } catch (e) { console.error(`Falló: ${enPaso}\n${e.stack}`); process.exit(1); }
 try { rmSync(casa, { recursive: true, force: true }); } catch { /* en Windows, un archivo puede seguir en uso */ }

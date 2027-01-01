@@ -1,6 +1,6 @@
 // Preguntas del estudio, con indicadores o sin ellos. Cinco vistas: armar el formulario, sus condiciones en un mapa, probarlo, sus idiomas y el archivo de Kobo.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Download, FileText, Link2, ListChecks, Rows2, Search, X } from "lucide-react";
+import { Download, FileText, Link2, ListChecks, QrCode, Rows2, Search, X } from "lucide-react";
 import { escribirCuestionario } from "../../../datos/cuestionario-docx.js";
 import { escribirXlsx } from "../../../datos/xlsx.js";
 import { FRECUENTES, conColumnas, sinBlancos } from "../../../dominio/medicion/armar.js";
@@ -9,7 +9,7 @@ import { conDescarga } from "../../../dominio/medicion/comparar-formulario.js";
 import { CONTROLES } from "../../../dominio/medicion/control.js";
 import { cuestionario } from "../../../dominio/medicion/cuestionario.js";
 import { colocar, colocarSeccion, renombrar } from "../../../dominio/medicion/editar.js";
-import { deOtraBase, enLista, esAuto, nombreSeccion, nombreVariable, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
+import { deOtraBase, enLista, esAuto, sinPreguntar, nombreSeccion, nombreVariable, saltosDe, usos, variableDe, variablesDe } from "../../../dominio/medicion/estandar.js";
 import { enOrden } from "../../../dominio/medicion/en-orden.js";
 import { enRegla, vigentes } from "../../../dominio/medicion/reglas.js";
 import { enIdioma } from "../../../dominio/medicion/idiomas.js";
@@ -37,7 +37,7 @@ import { AjustesControl, Tarjeta, TarjetaControl } from "./tarjeta.jsx";
 
 const MODOS = [{ id: "armar", nombre: "Armar" }, { id: "condiciones", nombre: "Condiciones" }, { id: "probar", nombre: "Probar" }, { id: "idiomas", nombre: "Idiomas" }, { id: "archivo", nombre: "XLSForm" }], WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-export function Formulario({ e, orden, errores, sel, acciones: a, partes }) {
+export function Formulario({ e, orden, errores, sel, acciones: a, partes, ir }) {
   const [modo, ver] = useSesion("formulario.modo", "armar"), [archivo, leer] = useState(null), [idioma] = useSesion("formulario.verEn", "");
   // Al dejar una pregunta, o la pantalla, su columna toma el nombre de su texto
   const dejar = useRef(null); dejar.current = a.alDejar;
@@ -47,7 +47,7 @@ export function Formulario({ e, orden, errores, sel, acciones: a, partes }) {
   const [cara, verCara] = useSesion("formulario.hojas", "hojas"), hojas = useMemo(() => (errores.length || (modo !== "archivo" && !e.descargas?.length) ? null : hojasDeHoy()), [e, errores.length, modo === "archivo"]), irDesdeCambios = (x) => { ver("armar"); a.elegir(lugarDe(e, x)); };
   const bajarW = () => bajar(`cuestionario-${idDesde(e.nombre)}.docx`, escribirCuestionario(cuestionario(modo === "probar" ? enIdioma(e, idioma) : e), { hoy: hoyIso(), aspecto: e.informe?.aspecto, ejemplo: e.ejemplo }), WORD);
   return <>
-    <Encabezado titulo="Preguntas" recorrido={modo === "armar" ? "formulario" : undefined}>{partes}<Segmentado ayuda="modos" rotulo="Vista del formulario" opciones={MODOS} valor={modo} alElegir={ver} /><TraerPreguntas e={e} alLeer={(x) => { ver("armar"); a.elegir(null); leer(x); }} /><Boton icono={FileText} disabled={Boolean(falta)} title={falta || undefined} onClick={bajarW}><span>Cuestionario<span className="sobra sobra--antes"> en Word</span></span></Boton><Boton tipo="principal" icono={Download} disabled={Boolean(falta)} title={falta || "Archivo que se sube a Kobo"} onClick={bajarX}><span>Descargar<span className="sobra"> XLSForm</span></span></Boton></Encabezado>
+    <Encabezado titulo="Preguntas" recorrido={modo === "armar" ? "formulario" : undefined}>{partes}<Segmentado ayuda="modos" rotulo="Vista del formulario" opciones={MODOS} valor={modo} alElegir={ver} /><TraerPreguntas e={e} alLeer={(x) => { ver("armar"); a.elegir(null); leer(x); }} /><Boton icono={FileText} disabled={Boolean(falta)} title={falta || undefined} onClick={bajarW}><span>Cuestionario<span className="sobra sobra--antes"> en Word</span></span></Boton>{modo === "archivo" && <Boton icono={Download} disabled={Boolean(falta)} title={falta || "Archivo que se sube a Kobo"} onClick={bajarX}><span>Descargar<span className="sobra"> XLSForm</span></span></Boton>}<Boton tipo="principal" icono={QrCode} disabled={Boolean(falta)} title={falta || "Formulario, enlace y código QR"} onClick={() => ir("publicacion")}>Publicar</Boton></Encabezado>
     {modo === "condiciones" ? <MapaLogica e={e} sel={sel} acciones={a} abrirEnArmar={(x) => { a.elegir(x); ver("armar"); }} /> : modo === "probar" ? <Prueba e={e} sel={sel} editar={(x) => { a.elegir(x); ver("armar"); }} /> : modo === "idiomas" ? <Idiomas e={e} /> : modo === "archivo" ? <Archivo e={e} errores={errores} hojas={hojas} cara={cara} verCara={verCara} abrir={irDesdeCambios} /> : <Armar e={e} orden={orden} errores={errores} sel={sel} acciones={a} archivo={archivo} cerrarArchivo={() => leer(null)} hojas={hojas} verCambios={() => { verCara("cambios"); ver("archivo"); }} />}
   </>;
 }
@@ -96,7 +96,7 @@ function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo, ho
   const bloque = (f, k2, l) => { if (!f.s) return fila(f, k2, l); const x = f.s, comun = { e, s: x, abierta: s === x, elegir, acciones: a, arrastre, clase: claseArrastre(donde, `s:${x.id}`) };
     return enTabla(e, x) ? <Cuadro key={x.id} {...comun} n={n} fila={v} fallas={fallas} filas={filasDeTabla(e, x)} compacta={compacta}>{f.dentro.filter((y) => !filasDeTabla(e, x).includes(y.v)).map((y) => (y.c ? fila(y) : tarjeta(y.v)))}</Cuadro>
       : <Seccion key={x.id} {...comun} cerrada={cerradas.includes(x.id)} plegar={() => cerrar(cerradas.includes(x.id) ? cerradas.filter((y) => y !== x.id) : [...cerradas, x.id])} cuantas={f.dentro.filter((y) => n.has((y.v ?? y.c).id)).length} fallas={s === x ? [] : fallas("seccion", x.id)}>{f.dentro.length ? <ol>{f.dentro.map(fila)}</ol> : <p className="apagado">Sin preguntas. No entra al formulario.</p>}<Anadir e={e} rotulo={`Añadir en ${nombreSeccion(x)}`} texto="Añadir pregunta" clase="boton boton--plano boton--compacto" elegir={(id) => anadir(id, { seccion: x.id })} /></Seccion>; };
-  const dice = (x) => (x.v ? x.v.clase === "calculada" || x.v.resume || esAuto(x.v) ? nombreVariable(x.v) : enCitas(x.v.pregunta, (id) => nombreCitado(e, id)) || "Sin pregunta" : x.c.pregunta || CONTROLES[x.c.clase].nombre);
+  const dice = (x) => (x.v ? x.v.clase === "calculada" || x.v.resume || sinPreguntar(x.v) ? nombreVariable(x.v) : enCitas(x.v.pregunta, (id) => nombreCitado(e, id)) || "Sin pregunta" : x.c.pregunta || CONTROLES[x.c.clase].nombre);
   const enReglas = new Set(vigentes(e).filter((x) => x.tipo !== "pertenece").flatMap(enRegla)), marcas = (x, y) => [(y.obligatoria || y.obligatorio) && "obligatoria", saltosDe(y).length && "condicion", y.segun && "lista", x.v && enReglas.has(y.id) && "regla", x.v && (y.clase === "calculada" || y.resume) && "calculo", x.v && e.indicadores.some((i) => variablesDe(i).includes(y.id)) && "indicador"].filter(Boolean);
   const delIndice = useArrastre((id, d, lado) => (id.startsWith("s:") ? colocarSeccion(e, id.slice(2), d, lado) : colocar(e, id, d, lado)), (id, d, lado) => a.colocar(id, d, lado), "indice");
   const entrada = (x, dentro) => { const y = x.v ?? x.c, t = x.v ? "v" : "c"; return { clave: y.id, id: x.v && x.v.clase !== "codigo" ? y.id : "", n: n.get(y.id), texto: dice(x), dentro, marcas: marcas(x, y), falla: fallas(x.v ? "variable" : "control", y.id)[0], elegida: sel?.tipo === t && sel.id === y.id, abrir: () => irA({ tipo: t, id: y.id }) }; }, indice = filas.flatMap((f) => (f.s ? [{ clave: `s:${f.s.id}`, id: `s:${f.s.id}`, texto: nombreSeccion(f.s), seccion: true, marcas: saltosDe(f.s).length ? ["condicion"] : [], elegida: s === f.s, falla: fallas("seccion", f.s.id)[0], abrir: () => irA({ tipo: "s", id: f.s.id }) }, ...f.dentro.map((x) => entrada(x, true))] : [entrada(f)]));

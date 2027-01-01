@@ -12,6 +12,10 @@ import { Boton, Encabezado, Resultado, Vacio, cx } from "../../ui/piezas.jsx";
 import { Rango, conUnidad } from "../../ui/rango.jsx";
 import { conMenu, copiar } from "../../ui/contextual.jsx";
 import { Segmentado } from "../../ui/segmentado.jsx";
+import { Llegada } from "./evolucion.jsx";
+import { EN_LINEA, TraerRespuestas } from "./cuenta-kobo.jsx";
+import { Presentar } from "./presentar.jsx";
+import { RespuestasAbiertas } from "./escritas.jsx";
 import { Filtro, ListaDeRespuestas, PREGUNTAS } from "./preguntas.jsx";
 
 const META = { alcanzada: { tono: "bien", nombre: "Alcanzada" }, falta: { tono: "bajo", nombre: "No alcanzada" }, depende: { tono: "medio", nombre: "Por confirmar" } };
@@ -26,15 +30,15 @@ export function Tablero({ estudio: e, orden, rev, ir, elegirIndicador }) {
   const [ver, separar] = useSesion("tablero.ver", ""), [filtro, filtrar] = useSesion("tablero.filtro", null), [medicion, medir] = useSesion("tablero.medicion", ""), [forma, mostrar] = useSesion("tablero.forma", "graficos");
   const filtros = useMemo(() => filtrosDe(e), [e]), vigente = filtro && filtros.find((c) => c.id === filtro.id)?.categorias.includes(filtro.nombre) ? filtro : null, paso = PASOS.some((p) => p.id === ver) ? ver : "", cruce = filtros.some((c) => c.id === ver) ? ver : "";
   const t = useMemo(() => tablero(e, orden, { paso, ver: cruce, filtro: vigente, medicion }), [e, orden, paso, cruce, vigente?.id, vigente?.nombre, medicion]);
-  const solas = useMemo(() => new Set(preguntasSolas(e).map((v) => v.id)), [e]), p = useMemo(() => (solas.size ? porPregunta(e, orden, t.medicion, { filtro: vigente, por: cruce }) : null), [e, orden, solas, t.medicion, vigente?.id, vigente?.nombre, cruce]), suyas = p?.preguntas.filter((q) => solas.has(q.v.id) && q.v !== fechaDelRegistro(e)) ?? [], sinCifras = !t.tarjetas.length;
+  const solas = useMemo(() => new Set(preguntasSolas(e).map((v) => v.id)), [e]), p = useMemo(() => (solas.size ? porPregunta(e, orden, t.medicion, { filtro: vigente, por: cruce, paso }) : null), [e, orden, solas, t.medicion, vigente?.id, vigente?.nombre, cruce, paso]), suyas = p?.preguntas.filter((q) => solas.has(q.v.id) && q.v !== fechaDelRegistro(e)) ?? [], sinCifras = !t.tarjetas.length;
   const abrir = (i) => { elegirIndicador(i.id); ir("indicador", t.medicion); }, dudas = rev ? porResolver(rev) : 0;
   if (!orden.registros.length) return <div className="vista"><Encabezado titulo="Tablero" /><Vacio titulo="Todavía no hay registros. Los resultados aparecen al cargar la primera fuente."><Boton tipo="principal" onClick={() => ir("fuentes")}>Cargar una fuente</Boton></Vacio></div>;
   return (
     <div className="vista">
-      <Encabezado titulo="Tablero" recorrido="tablero"><Boton icono={RefreshCw} onClick={() => ir("fuentes")}>Actualizar datos</Boton></Encabezado>
+      <Encabezado titulo="Tablero" recorrido="tablero"><Presentar estudio={e} orden={orden} />{EN_LINEA && e.publicacion?.kobo?.enlace ? <TraerRespuestas e={e} /> : <Boton icono={RefreshCw} onClick={() => ir("fuentes")}>Actualizar datos</Boton>}</Encabezado>
       <div className="tablero__barra" data-ayuda="filtros">
         {t.mediciones.length > 1 && <label className="filtro"><span>Medición</span><select value={t.medicion} onChange={(x) => medir(x.target.value)}>{t.mediciones.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></label>}
-        {(!sinCifras || filtros.length > 0) && <label className="filtro"><span>Ver por</span><select value={paso || cruce} onChange={(x) => separar(x.target.value)}><option value="">{sinCifras ? "Solo el total" : "Automático"}</option>{t.fechas && !sinCifras && <optgroup label="Tiempo">{PASOS.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</optgroup>}{filtros.length > 0 && <optgroup label="Grupo">{filtros.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</optgroup>}</select></label>}
+        {(!sinCifras || t.fechas || filtros.length > 0) && <label className="filtro"><span>Ver por</span><select value={paso || cruce} onChange={(x) => separar(x.target.value)}><option value="">{t.fechas || !sinCifras ? "Automático" : "Solo el total"}</option>{t.fechas && <optgroup label="Tiempo">{PASOS.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</optgroup>}{filtros.length > 0 && <optgroup label="Grupo">{filtros.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</optgroup>}</select></label>}
         {filtros.length > 0 && <Filtro filtros={filtros} valor={vigente} alElegir={filtrar} />}
         {!sinCifras && <Segmentado rotulo="Forma de ver las cifras" opciones={[{ id: "graficos", nombre: "Gráficos" }, { id: "tabla", nombre: "Tabla" }]} valor={forma} alElegir={mostrar} />}
       </div>
@@ -42,8 +46,9 @@ export function Tablero({ estudio: e, orden, rev, ir, elegirIndicador }) {
       {!t.registros ? <Vacio titulo={`Ningún registro tiene "${vigente?.nombre}".`}><Boton onClick={() => filtrar(null)}>Quitar el filtro</Boton></Vacio>
         : sinCifras ? null : forma === "tabla" ? <Tabla e={e} t={t} abrir={abrir} />
         : <ul className="tablero" data-ayuda="tarjetas">{t.tarjetas.map((x) => <Tarjeta key={x.indicador.id} e={e} x={x} filtrada={Boolean(vigente)} abrir={abrir} />)}</ul>}
-      {t.registros > 0 && suyas.length > 0 && <section className="tablero__preguntas" aria-label="Respuestas por pregunta" data-ayuda={sinCifras ? "tarjetas" : undefined}>{!sinCifras && <h2>Preguntas sin indicador</h2>}<ListaDeRespuestas e={e} orden={orden} r={p} preguntas={suyas.slice(0, TOPE)} />
+      {t.registros > 0 && suyas.length > 0 && <section className="tablero__preguntas" aria-label="Respuestas por pregunta" data-ayuda={sinCifras ? "tarjetas" : undefined}>{sinCifras && p.llegada && <Llegada e={e} x={p.llegada} />}{!sinCifras && <h2>Preguntas sin indicador</h2>}<ListaDeRespuestas e={e} orden={orden} r={p} preguntas={suyas.slice(0, TOPE)} />
         {suyas.length > TOPE && <p><Boton tipo="enlace" onClick={() => ir("indicador", PREGUNTAS)}>Ver las {suyas.length} preguntas</Boton></p>}</section>}
+      {t.registros > 0 && sinCifras && <RespuestasAbiertas e={e} orden={orden} m={t.medicion} filtro={vigente} ir={ir} />}
       {t.falta.length > 0 && <p className="apagado">{contar(t.falta.length, "indicador", "indicadores")} por completar. <Boton tipo="enlace" onClick={() => ir("estandar")}>Ver Indicadores</Boton></p>}
     </div>
   );

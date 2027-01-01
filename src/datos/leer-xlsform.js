@@ -265,6 +265,8 @@ export function leerXlsform(hojas) {
       secciones.push(seccion); pila.push({ seccion, avisos }); continue;
     }
     if (/^end[ _](group|repeat)/.test(tipo)) { const cierra = pila.pop(), p = pila.at(-1); if (p?.seccion && cierra?.seccion && cierra.seccion !== p.seccion) p.sigue = leidas.some((x) => x.variable.seccion === p.seccion.id); continue; }
+    // La fecha del día ubica cada registro en el tiempo si el formulario no pregunta ninguna
+    if (clase === "today" && f.name && !sonFecha.size && f.name === [...delDia][0] && ![...tiempos.values()].some((t) => t.hoy)) { const id = nombrar(f.name, usados), { minimo, maximo } = limitesDeFecha(""), v = { id, nombre: "Fecha", pregunta: "Fecha", ayuda: "", clase: "entero", fecha: true, minimo, maximo, hastaHoy: true, auto: true }; usados.push(id); porNombre.set(f.name, v); leidas.push({ variable: v, avisos: [] }); continue; }
     if (!f.name || DEL_EQUIPO.has(clase)) continue;
     let grupo = pila.at(-1);
     if (grupo?.sigue) { // lo que sigue a una sección interna va después de ella, no con lo que estaba antes

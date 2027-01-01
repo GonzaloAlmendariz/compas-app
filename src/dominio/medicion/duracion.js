@@ -22,7 +22,7 @@ const deControl = (c) => leer(c.pregunta, c.ayuda) + (c.clase === "nota" ? 0 : c
  * @returns { desde, hasta, tipico, partes: [{ id, nombre, segundos, preguntas }] } o null sin preguntas. En segundos. desde y hasta dejan fuera el décimo más breve y el más largo
  */
 export function duracionDe(e, dentro) {
-  const hacen = dentro.filter((v) => v.clase !== "calculada" && !v.resume && !(v.clase === "codigo" && v.auto)), control = controlesDe(e); if (!hacen.length && !control.length) return null;
+  const hacen = dentro.filter((v) => v.clase !== "calculada" && !v.resume && !v.auto), control = controlesDe(e); if (!hacen.length && !control.length) return null;
   // Un dato de control se pide solo si se cumplen su condición y la de la sección en que queda
   const conSitio = new Set(conLugar(e).map((v) => v.id)), controles = control.map((c) => { const x = { ...c, seccion: variableDe(e, lugarDe(c, e.variables, conSitio).de)?.seccion }; return { x, segundos: deControl(c), siempre: !condicionesDe(e, x).length }; });
   const deControles = (r) => controles.reduce((s, c) => s + (c.siempre || corresponde(e, { codigo: "prueba", valores: r }, c.x) === true ? c.segundos : 0), 0), partes = new Map(), van = new Map(hacen.map((v) => { const s = seccionDe(e, v), id = s?.id ?? ""; if (!partes.has(id)) partes.set(id, { id, nombre: s ? nombreSeccion(s) : "Sin sección", preguntas: 0, l: [] }); partes.get(id).preguntas++; return [v, id]; }));
