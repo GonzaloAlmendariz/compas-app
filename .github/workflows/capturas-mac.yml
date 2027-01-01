@@ -1,5 +1,5 @@
 name: Capturas en Mac
-# Captura la ventana del programa en un Mac, con los ejemplos inventados. No sube los instaladores.
+# Captura la ventana del programa en un Mac, con los ejemplos inventados. No sube los instaladores. Última versión capturada: 0.1.10
 on:
   workflow_dispatch:
   push:
