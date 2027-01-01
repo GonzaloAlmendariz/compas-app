@@ -19,11 +19,11 @@ import { copiar } from "../../ui/contextual.jsx";
 import { enPng } from "../../ui/png.js";
 import { bajar } from "../descargas.jsx";
 import { Aspecto } from "./aspecto.jsx";
-import { Barras } from "./evolucion.jsx";
+import { Barras, PASO } from "./evolucion.jsx";
 import { AcercaDeKobo, PasosDeKobo } from "./kobo.jsx";
 import { EN_LINEA, FormularioCuenta, TraerRespuestas, usarCuenta } from "./cuenta-kobo.jsx";
 
-const INDICACION = "Escanee el código con la cámara de su celular", PASO = { semana: ["semana", "semanas"], mes: ["mes", "meses"], trimestre: ["trimestre", "trimestres"], anio: ["año", "años"] };
+const INDICACION = "Escanee el código con la cámara de su celular";
 const enUrl = (t) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(t)}`, poner = (x) => cambiarEstudio((y) => ({ publicacion: { ...y.publicacion, ...x } }));
 const bajarX = (e, nombre) => { const hojas = xlsform(e, hoyIso().replaceAll("-", "")); bajar(`formulario-${nombre}.xlsx`, escribirXlsx(hojas)); cambiarEstudio((x) => conDescarga(x, hojas, new Date().toISOString())); };
 const Titulo = ({ texto, children }) => <div className="titulo-con-enlace"><h2>{texto}</h2>{children}</div>;

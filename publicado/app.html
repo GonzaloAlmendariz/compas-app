@@ -1071,17 +1071,15 @@ p > .boton--enlace { min-height: 24px; }
 .respuestas__datos, .respuestas__pie { display: contents; }
 /* Con evolución, cada pregunta ocupa una fila: a la izquierda la cifra y su línea, a la derecha las respuestas */
 .app .lista-respuestas--filas { grid-template-columns: minmax(0, 1fr); } .lista-respuestas--filas .respuestas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: var(--e-2) var(--e-7); align-items: start; } .lista-respuestas--filas .respuestas > .barras, .lista-respuestas--filas .respuestas > .tabla-caja { grid-area: 1 / 2 / span 2; margin: 0; } .lista-respuestas--filas :is(.respuestas__datos, .respuestas__pie) { display: grid; gap: var(--e-2); justify-items: start; grid-column: 1; } .lista-respuestas--filas .evolucion { width: 100%; } .lista-respuestas--filas .respuestas__pie .boton--enlace { margin-block: calc(-1 * var(--e-1)) calc(-1 * var(--e-2)); }
-.respuestas h3 { margin: 0; font-size: var(--t-cuerpo); font-weight: 600; } .respuestas p { margin: 0; font-size: var(--t-apoyo); }
-.respuestas .respuestas__cifra { color: var(--tinta-2); } .respuestas__cifra b { font-size: var(--t-titulo); font-weight: 600; color: var(--tinta); }
-.respuestas .barras { margin: var(--e-2) 0; padding-top: 0; border-top: 0; } .respuestas .barras small { font-size: var(--t-nota); font-weight: 400; color: var(--tinta-3); }
+.respuestas h3 { margin: 0; font-size: var(--t-seccion); line-height: 1.3; font-weight: 600; } .respuestas p { margin: 0; font-size: var(--t-apoyo); }
+.respuestas .respuestas__cifra { color: var(--tinta-2); } .respuestas__cifra b { font-size: var(--t-cifra); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--tinta); }
+.respuestas .barras { gap: var(--e-3); margin: var(--e-2) 0; padding-top: 0; border-top: 0; } .respuestas .barras li { gap: var(--e-1) var(--e-3); } .respuestas .barras li > i { height: 12px; } .respuestas .barras small { font-size: var(--t-nota); font-weight: 400; color: var(--tinta-3); }
 .respuestas .tabla tbody th { font-weight: 400; } .respuestas .boton--enlace { align-self: flex-start; margin-top: auto; }
 .evolucion { margin: var(--e-2) 0 0; } .respuestas .evolucion__titulo { margin-bottom: var(--e-1); font-size: var(--t-apoyo); font-weight: 500; } .evolucion figcaption { margin-top: var(--e-2); font-size: var(--t-apoyo); color: var(--tinta-2); } .evolucion figcaption b { font-weight: 500; color: var(--tinta); }
-.evolucion__plano { position: relative; height: 140px; padding: 24px 0 8px 32px; } .evolucion__area { position: relative; height: 100%; border-block: 1px solid var(--linea); } .evolucion__area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .evolucion polyline { fill: none; stroke: var(--marca); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.evolucion__plano { position: relative; height: 140px; padding: 24px 0 8px 32px; } .evolucion__area { position: relative; height: 100%; border-block: 1px solid var(--linea); } .evolucion__area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .evolucion polygon { fill: var(--marca-fondo); } .evolucion polyline { fill: none; stroke: var(--marca); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .evolucion__tope, .evolucion__base { position: absolute; left: 0; width: 24px; text-align: right; font-size: var(--t-nota); line-height: 16px; color: var(--tinta-3); } .evolucion__tope { top: 16px; } .evolucion__base { bottom: 0; }
 .evolucion__paso { position: absolute; top: 0; bottom: 0; transform: translateX(-50%); } .evolucion__paso i { position: absolute; left: 50%; width: 10px; height: 10px; margin: 0 0 -5px -5px; } .evolucion__paso i::before { content: ""; position: absolute; inset: 0; border: 2px solid var(--superficie); border-radius: 50%; background: var(--marca); } .evolucion__paso.es-actual i { width: 14px; height: 14px; margin: 0 0 -7px -7px; }
 .evolucion__paso b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding: 0 3px 1px; font-size: var(--t-nota); font-style: normal; font-weight: 600; line-height: 16px; text-shadow: 0 0 2px var(--superficie), 0 0 3px var(--superficie), 0 0 4px var(--superficie); } .evolucion__eje { padding-left: 32px; }
-.llegada { margin-bottom: var(--e-4); padding: var(--e-5); background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-3); } .llegada h3 { margin: 0 0 var(--e-3); font-size: var(--t-cuerpo); font-weight: 600; }
-.llegada__plano { display: flex; height: 96px; border-bottom: 1px solid var(--linea-control); } .llegada__plano > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-top: 2px; } .llegada__plano i { flex: none; width: min(56%, 44px); min-height: 0; background: var(--marca-3); border-radius: var(--r-1) var(--r-1) 0 0; } .llegada__plano b { flex: none; font-size: var(--t-nota); font-weight: 600; }
 .escritas { display: grid; gap: var(--e-3); margin-top: var(--e-4); } .escritas h2, .escritas > p { margin: 0; } .escrita .buscar { flex: none; width: min(320px, 100%); }
 .escrita__lista { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; } .escrita__lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e-3); align-items: baseline; padding: var(--e-2) 0; border-top: 1px solid var(--linea); }
 .escrita__lista li p { font-size: var(--t-cuerpo); overflow-wrap: anywhere; } .escrita__lista small { font-size: var(--t-nota); color: var(--tinta-3); }
@@ -1328,6 +1326,9 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
 .recibidas { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e-7); min-height: 160px; } .recibidas__total { display: grid; grid-template-rows: 1fr auto; gap: var(--e-3); justify-items: start; } .recibidas__total .desde-kobo { display: grid; justify-items: start; gap: var(--e-2); max-width: 260px; }
 .recibidas__cifra { display: flex; align-items: baseline; gap: var(--e-2); margin: 0; color: var(--tinta-2); font-size: var(--t-seccion); white-space: nowrap; } .recibidas__cifra b { font-size: var(--t-portada); font-weight: 600; line-height: 1; letter-spacing: -.03em; color: var(--tinta); font-variant-numeric: tabular-nums; } .recibidas__vacio { align-self: center; margin: 0; max-width: 44ch; color: var(--tinta-2); }
 .llegada-corta { display: flex; align-items: flex-end; gap: var(--e-2); min-width: 0; } .llegada-corta > div { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--e-1); min-width: 0; height: 100%; font-size: var(--t-nota); color: var(--tinta-3); white-space: nowrap; } .llegada-corta i { flex: none; width: 100%; max-width: 40px; border-radius: var(--r-1) var(--r-1) 0 0; background: var(--marca-3); } .llegada-corta b { font-weight: 500; color: var(--tinta-2); } .llegada-corta span { min-height: 1.4em; } .llegada-corta .es-ultima i { background: var(--marca); } .llegada-corta .es-ultima b { font-weight: 600; color: var(--tinta); }
+/* En el tablero, el total va al frente con el color de marca */
+.llegada { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e-3) var(--e-8); align-items: center; margin-bottom: var(--e-4); padding: var(--e-5) var(--e-7); border-radius: var(--r-4); background: var(--marca); color: var(--sobre-marca); } .llegada__total { display: flex; align-items: center; gap: var(--e-4); margin: 0; line-height: 1.35; } .llegada__total b { font-size: var(--t-portada); font-weight: 600; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .llegada__nota { grid-column: 1 / -1; margin: 0; font-size: var(--t-apoyo); }
+.llegada .llegada-corta { height: 136px; } .llegada .llegada-corta :is(b, span), .llegada .es-ultima b { color: var(--sobre-marca); } .llegada .llegada-corta i { max-width: 56px; } .llegada .es-ultima i { background: var(--superficie); }
 .recibidas { container-type: inline-size; } @container (max-width: 520px) { .llegada-corta .es-alterna span { visibility: hidden; } }
 .cartel { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: var(--e-5); align-items: start; } .cartel img { display: block; width: 100%; border: 1px solid var(--linea); border-radius: var(--r-1); } .cartel > div { display: grid; gap: var(--e-3); }
 .publicacion__pie { display: flex; align-items: center; gap: var(--e-5); padding-inline: var(--e-4); font-size: var(--t-apoyo); color: var(--tinta-2); } .publicacion__pie > span { margin-right: auto; } .publicacion__pie b { color: var(--tinta); } .publicacion__pie .boton { padding-inline: 0; }
@@ -35220,7 +35221,7 @@ ${m.fijadaEl ? `${x2}, el ${fecha(m.fijadaEl)}` : x2}`, de3.Cuenta, de3.Pregunta
       ] }));
     }
     if (g.clase === "respuestas") {
-      const x02 = Math.max(...filas2.map((f) => String(f[0]).length)) * t * 0.55 + 8, ancho = w - x02;
+      const x02 = Math.max(...filas2.map((f) => String(f[0]).length)) * t * 0.62 + 12, ancho = w - x02;
       let lx = x02, renglon = 0;
       const claves2 = nombres.map((n5) => {
         const a = n5.length * t * 0.56 + t;
@@ -37683,6 +37684,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
     (0, import_react44.useEffect)(() => {
       const d = marco3.current;
       d.showModal();
+      d.focus();
       let completa2 = false;
       d.requestFullscreen?.().then(() => {
         completa2 = true;
@@ -37721,7 +37723,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
         ir(d);
       }
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("dialog", { ref: marco3, className: cx("presentar", quieto && "presentar--quieto"), "aria-label": "Presentación", onKeyDown: tecla, onCancel: (x2) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("dialog", { ref: marco3, tabIndex: -1, className: cx("presentar", quieto && "presentar--quieto"), "aria-label": "Presentación", onKeyDown: tecla, onCancel: (x2) => {
       x2.preventDefault();
       cerrar();
     }, children: [
@@ -37733,7 +37735,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           " de ",
           n4
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("button", { type: "button", "aria-label": "Lámina siguiente", title: "Lámina siguiente", "aria-disabled": k === n4 - 1, onClick: () => ir(1), autoFocus: true, children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(ChevronRight, { size: 20, "aria-hidden": true }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("button", { type: "button", "aria-label": "Lámina siguiente", title: "Lámina siguiente", "aria-disabled": k === n4 - 1, onClick: () => ir(1), children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(ChevronRight, { size: 20, "aria-hidden": true }) }),
         /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("button", { type: "button", "aria-label": "Terminar la presentación", title: "Terminar (Esc)", onClick: cerrar, children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(X, { size: 20, "aria-hidden": true }) })
       ] })
     ] });
@@ -50016,7 +50018,10 @@ ${logo2 ? `<image x="${centro - logo2.ancho * k / 2}" y="${ALTO - 104}" width="$
         /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("span", { className: "evolucion__tope", "aria-hidden": true, children: x2.maximo }),
         /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("span", { className: "evolucion__base", "aria-hidden": true, children: x2.minimo }),
         /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("div", { className: "evolucion__area", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": true, children: tramos.filter((t) => t.length > 1).map((t) => /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("polyline", { points: t.join(" ") }, t[0])) }),
+          /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": true, children: [
+            tramos.filter((t) => t.length > 1).map((t) => /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("polygon", { points: `${t[0].split(",")[0]},100 ${t.join(" ")} ${t.at(-1).split(",")[0]},100` }, `a${t[0]}`)),
+            tramos.filter((t) => t.length > 1).map((t) => /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("polyline", { points: t.join(" ") }, t[0]))
+          ] }),
           l2.map((p2, i2) => /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("div", { className: cx("evolucion__paso", i2 === k && "es-actual"), style: { left: `${en2(i2)}%`, width: `${100 / n4}%` }, onPointerEnter: () => elegir(i2), onPointerDown: () => elegir(i2), children: p2.valor !== null && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("i", { style: { bottom: `${alto(p2.valor)}%` }, children: (va(i2, n4, 10) || i2 === k) && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("b", { children: decimal(p2.valor) }) }) }, p2.desde))
         ] })
       ] }),
@@ -50030,20 +50035,20 @@ ${logo2 ? `<image x="${centro - logo2.ancho * k / 2}" y="${ALTO - 104}" width="$
       ] })
     ] });
   }
-  function Llegada2({ e: e3, x: x2 }) {
-    const l2 = x2.periodos, n4 = l2.length, tope2 = Math.max(...l2.map((p2) => p2.n));
+  var PASO = { semana: ["semana", "semanas"], mes: ["mes", "meses"], trimestre: ["trimestre", "trimestres"], anio: ["año", "años"] };
+  function Llegada2({ e: e3, x: x2, total: total2 }) {
     return /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("section", { className: "llegada", "aria-label": `${e3.varios || "registros"} ${POR_PASO[x2.paso]}`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("h3", { children: [
-        (e3.varios || "registros").replace(/^./, (c) => c.toUpperCase()),
-        " ",
-        POR_PASO[x2.paso]
+      /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("p", { className: "llegada__total", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("b", { children: total2 }),
+        /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("span", { children: [
+          total2 === 1 ? e3.uno || "registro" : e3.varios || "registros",
+          /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("br", {}),
+          "en ",
+          contar2(x2.periodos.length, ...PASO[x2.paso])
+        ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("div", { className: "llegada__plano", role: "img", "aria-label": l2.map((p2) => `${p2.nombre}: ${p2.n}`).join(". "), children: l2.map((p2, i2) => /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("div", { title: `${p2.nombre}: ${contar2(p2.n, e3.uno || "registro", e3.varios || "registros")}`, children: [
-        va(i2, n4, 16) && /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("b", { children: p2.n }),
-        /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("i", { style: { height: `calc((100% - 18px) * ${p2.n / tope2})` } })
-      ] }, p2.desde)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("div", { className: "columnas__eje", "aria-hidden": true, children: l2.map((p2, i2) => /* @__PURE__ */ (0, import_jsx_runtime88.jsx)("span", { children: va(i2, n4, 16) ? p2.corto : "" }, p2.desde)) }),
-      x2.sinFecha > 0 && /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("p", { className: "apagado", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime88.jsx)(Barras, { e: e3, x: x2 }),
+      x2.sinFecha > 0 && /* @__PURE__ */ (0, import_jsx_runtime88.jsxs)("p", { className: "llegada__nota", children: [
         contar2(x2.sinFecha, e3.uno || "registro", e3.varios || "registros"),
         " sin fecha."
       ] })
@@ -50590,7 +50595,6 @@ ${logo2 ? `<image x="${centro - logo2.ancho * k / 2}" y="${ALTO - 104}" width="$
   // src/modulos/medicion/publicacion.jsx
   var import_jsx_runtime90 = __toESM(require_jsx_runtime(), 1);
   var INDICACION = "Escanee el código con la cámara de su celular";
-  var PASO = { semana: ["semana", "semanas"], mes: ["mes", "meses"], trimestre: ["trimestre", "trimestres"], anio: ["año", "años"] };
   var enUrl = (t) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(t)}`;
   var poner4 = (x2) => cambiarEstudio((y) => ({ publicacion: { ...y.publicacion, ...x2 } }));
   var bajarX = (e3, nombre2) => {
@@ -52686,7 +52690,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
     const [ver2, separar2] = useSesion("tablero.ver", ""), [filtro, filtrar2] = useSesion("tablero.filtro", null), [medicion, medir] = useSesion("tablero.medicion", ""), [forma3, mostrar5] = useSesion("tablero.forma", "graficos");
     const filtros = (0, import_react94.useMemo)(() => filtrosDe(e3), [e3]), vigente2 = filtro && filtros.find((c) => c.id === filtro.id)?.categorias.includes(filtro.nombre) ? filtro : null, paso4 = PASOS2.some((p3) => p3.id === ver2) ? ver2 : "", cruce = filtros.some((c) => c.id === ver2) ? ver2 : "";
     const t = (0, import_react94.useMemo)(() => tablero(e3, orden, { paso: paso4, ver: cruce, filtro: vigente2, medicion }), [e3, orden, paso4, cruce, vigente2?.id, vigente2?.nombre, medicion]);
-    const solas = (0, import_react94.useMemo)(() => new Set(preguntasSolas(e3).map((v) => v.id)), [e3]), p2 = (0, import_react94.useMemo)(() => solas.size ? porPregunta(e3, orden, t.medicion, { filtro: vigente2, por: cruce, paso: paso4 }) : null, [e3, orden, solas, t.medicion, vigente2?.id, vigente2?.nombre, cruce, paso4]), suyas3 = p2?.preguntas.filter((q) => solas.has(q.v.id) && q.v !== fechaDelRegistro(e3)) ?? [], sinCifras = !t.tarjetas.length;
+    const solas = (0, import_react94.useMemo)(() => new Set(preguntasSolas(e3).map((v) => v.id)), [e3]), p2 = (0, import_react94.useMemo)(() => solas.size ? porPregunta(e3, orden, t.medicion, { filtro: vigente2, por: cruce, paso: paso4 }) : null, [e3, orden, solas, t.medicion, vigente2?.id, vigente2?.nombre, cruce, paso4]), suyas3 = p2?.preguntas.filter((q) => solas.has(q.v.id) && q.v !== fechaDelRegistro(e3)) ?? [], sinCifras = !t.tarjetas.length, conLlegada = sinCifras && Boolean(p2?.llegada) && suyas3.length > 0;
     const abrir2 = (i2) => {
       elegirIndicador(i2.id);
       ir("indicador", t.medicion);
@@ -52717,8 +52721,8 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         !sinCifras && /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(Segmentado, { rotulo: "Forma de ver las cifras", opciones: [{ id: "graficos", nombre: "Gráficos" }, { id: "tabla", nombre: "Tabla" }], valor: forma3, alElegir: mostrar5 })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime102.jsxs)("p", { className: "tablero__corte", "data-ayuda": "corte", children: [
-        contar2(t.registros, e3.uno || "registro", e3.varios || "registros"),
-        t.fechas && `, del ${fechaEnTexto(t.fechas.desde)} al ${fechaEnTexto(t.fechas.hasta)}`,
+        conLlegada ? t.fechas && `Del ${fechaEnTexto(t.fechas.desde)} al ${fechaEnTexto(t.fechas.hasta)}` : contar2(t.registros, e3.uno || "registro", e3.varios || "registros"),
+        !conLlegada && t.fechas && `, del ${fechaEnTexto(t.fechas.desde)} al ${fechaEnTexto(t.fechas.hasta)}`,
         ". Última actualización: ",
         fecha(t.corte),
         ".",
@@ -52729,7 +52733,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
       ] }),
       !t.registros ? /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(Vacio, { titulo: `Ningún registro tiene "${vigente2?.nombre}".`, children: /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(Boton, { onClick: () => filtrar2(null), children: "Quitar el filtro" }) }) : sinCifras ? null : forma3 === "tabla" ? /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(Tabla2, { e: e3, t, abrir: abrir2 }) : /* @__PURE__ */ (0, import_jsx_runtime102.jsx)("ul", { className: "tablero", "data-ayuda": "tarjetas", children: t.tarjetas.map((x2) => /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(Tarjeta2, { e: e3, x: x2, filtrada: Boolean(vigente2), abrir: abrir2 }, x2.indicador.id)) }),
       t.registros > 0 && suyas3.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime102.jsxs)("section", { className: "tablero__preguntas", "aria-label": "Respuestas por pregunta", "data-ayuda": sinCifras ? "tarjetas" : void 0, children: [
-        sinCifras && p2.llegada && /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(Llegada2, { e: e3, x: p2.llegada }),
+        conLlegada && /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(Llegada2, { e: e3, x: p2.llegada, total: t.registros }),
         !sinCifras && /* @__PURE__ */ (0, import_jsx_runtime102.jsx)("h2", { children: "Preguntas sin indicador" }),
         /* @__PURE__ */ (0, import_jsx_runtime102.jsx)(ListaDeRespuestas, { e: e3, orden, r: p2, preguntas: suyas3.slice(0, TOPE10) }),
         suyas3.length > TOPE10 && /* @__PURE__ */ (0, import_jsx_runtime102.jsx)("p", { children: /* @__PURE__ */ (0, import_jsx_runtime102.jsxs)(Boton, { tipo: "enlace", onClick: () => ir("indicador", PREGUNTAS4), children: [
