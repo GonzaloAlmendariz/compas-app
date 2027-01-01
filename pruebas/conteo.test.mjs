@@ -39,7 +39,7 @@ test("conteo: promedio de prácticas, con mínimo y máximo por lo que falta", (
   const x = practicas({ cond: [{ id: "a", v: "cuantas", op: ">=", n: 2 }], une: "todas" }); assert.deepEqual(de(x), [2, 4, 2]); // el conteo necesita todas las respuestas
 });
 test("conteo: XLSForm y ficha", () => {
-  const e = practicas({ base: [{ id: "b", v: "cuantas", op: ">=", n: 1 }] }), [s] = xlsform(e, "1"), f = (n) => s.filas.find((x) => x[1] === n).at(-1);
+  const e = practicas({ base: [{ id: "b", v: "cuantas", op: ">=", n: 1 }] }), [s] = xlsform(e, "1"), f = (n) => s.filas.find((x) => x[1] === n)[s.filas[0].indexOf("calculation")];
   assert.match(f("cuantas"), /^if\(\(\$\{compost\} = 'si' or .* and .*, \(if\(\$\{compost\} = 'si', 1, 0\) \+ .*\), ''\)$/); assert.match(f("i_1"), /\) >= 2, 1, if\(.*\) > 2, 0, ''\)\)$/);
   const v = fichaDesdeHojas(hojasDeFicha(e)), sin = (cs) => cs.map(({ id, ...c }) => c); assert.deepEqual([v.indicadores[0].une, v.indicadores[0].cuantas, sin(v.variables.at(-1).cuentan)], ["minimo", 2, sin(e.variables.at(-1).cuentan)]);
 });
@@ -49,7 +49,7 @@ test("conteo: errores, retiro de una pregunta y constancia", () => {
   const f = fijar(e, "Ana", "2026-12-31"); assert.deepEqual(cambiosDesdeFijada({ ...f, indicador: undefined, indicadores: [{ ...f.indicadores[0], cuantas: 3 }] }), ["cuenta"]);
 });
 test("conteo: los cálculos de Kobo dan lo mismo que la app en las 81 combinaciones de respuestas", () => {
-  const e = practicas({ base: [{ id: "b", v: "cuantas", op: ">=", n: 0 }] }), [s] = xlsform(e, "1"), fila = (n) => s.filas.find((x) => x[1] === n).at(-1);
+  const e = practicas({ base: [{ id: "b", v: "cuantas", op: ">=", n: 0 }] }), [s] = xlsform(e, "1"), fila = (n) => s.filas.find((x) => x[1] === n)[s.filas[0].indexOf("calculation")];
   const aJs = (t) => new Function("r", "SI", `return ${t.replace(/\$\{(\w+)\}/g, "r.$1").replace(/\bif\(/g, "SI(").replace(/\bnot\(/g, "!(").replace(/\band\b/g, "&&").replace(/\bor\b/g, "||").replace(/(?<![<>!=])=(?!=)/g, "==")}`), [kConteo, kInd] = [fila("cuantas"), fila("i_1")].map(aJs), SI = (c, a, b) => (c ? a : b);
   let n = 0;
   for (const a of ["si", "no", ""]) for (const b of ["si", "no", ""]) for (const c of ["si", "no", ""]) for (const d of ["si", "no", ""]) {

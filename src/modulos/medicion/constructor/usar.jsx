@@ -2,7 +2,8 @@
 import { ListChecks, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { bloques } from "../../../dominio/medicion/xlsform.js";
-import { nombreSeccion, nombreVariable, reglaDe } from "../../../dominio/medicion/estandar.js";
+import { comoSeResponde } from "./paleta.jsx";
+import { nombreSeccion, nombreVariable } from "../../../dominio/medicion/estandar.js";
 import { contarSinUso, adentroSinUso, conUso, faltaEnUso, propuestaDe, sinUso } from "../../../dominio/medicion/sin-uso.js";
 import { nombreRepeticion } from "../../../dominio/medicion/repeticiones.js";
 import { cambiarEstudio } from "../../../estado/tienda.js";
@@ -21,7 +22,7 @@ function Elegir({ e, cerrar }) {
   const libres = sinUso(e), adentro = adentroSinUso(e), [usan, poner] = useState(() => [...libres.map(propuestaDe), ...adentro.flatMap((x) => x.preguntas.map((p) => ({ ...propuestaDe(p), cruce: false })))]), de = (id) => usan.find((x) => x.id === id), cambiar = (id, c) => poner(usan.map((x) => (x.id === id ? { ...x, ...c } : x)));
   const i = usan.filter((x) => x.indicador).length, c = usan.filter((x) => x.cruce).length, que = [i && contar(i, "indicador", "indicadores"), c && contar(c, "cruce", "cruces")].filter(Boolean).join(" y ");
   const guardar = () => { cambiarEstudio((x) => conUso(x, usan), `${i + c === 1 ? "Se añadió" : "Se añadieron"} ${que}`); cerrar(); };
-  const fila = (v, uno = "") => { const x = de(v.id), nombre = nombreVariable(v); return <li key={v.id}><div><b>{nombre}</b><small>{reglaDe(v)}</small></div>
+  const fila = (v, uno = "") => { const x = de(v.id), nombre = nombreVariable(v); return <li key={v.id}><div><b>{nombre}</b><small>{comoSeResponde(v)}</small></div>
     <label className="casilla"><input type="checkbox" checked={x.indicador} aria-label={`Indicador con ${nombre}`} onChange={(y) => cambiar(v.id, { indicador: y.target.checked, cruce: false })} /><span>Indicador</span></label>
     {v.clase === "opciones" && !uno ? <label className="casilla"><input type="checkbox" checked={x.cruce} aria-label={`Cruce por ${nombre}`} onChange={(y) => cambiar(v.id, { cruce: y.target.checked, indicador: false })} /><span>Cruce</span></label> : <span />}
     {x.indicador && (x.vals ? <fieldset><legend>Respuestas que cuentan</legend>{v.opciones.filter((o) => !o.sinDato).map((o) => <label key={o.valor} className="casilla"><input type="checkbox" checked={x.vals.includes(o.valor)} onChange={(y) => cambiar(v.id, { vals: v.opciones.map((z) => z.valor).filter((z) => (z === o.valor ? y.target.checked : x.vals.includes(z))) })} /><span>{o.rotulo || "Sin texto"}</span></label>)}</fieldset> : <p>Se calcula el promedio{uno && ` por ${uno}`}.</p>)}</li>; };

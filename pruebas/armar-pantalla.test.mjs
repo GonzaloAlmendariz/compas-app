@@ -7,9 +7,11 @@ const abrir = async () => { const a = await abrirApp({ hash: "#estudios-nuevo" }
 const pieza = (a, t) => a.pulsar([...a.d.querySelectorAll(".tipos .pieza")].find((b) => b.querySelector("span").firstChild.textContent === t));
 
 test("armar: una encuesta se escribe con el teclado y queda lista para descargar", async () => {
-  const { a, e, tecla } = await abrir(); assert.match(a.texto(".planilla"), /Sin preguntas todavía/);
-  await pieza(a, "Una opción"); assert.equal(a.d.activeElement.getAttribute("aria-label"), "Pregunta"); await a.escribir(a.d.activeElement, "¿En qué sede fue?");
+  const { a, e, tecla } = await abrir(); assert.match(a.texto(".planilla"), /Escribe la primera pregunta/);
+  await pieza(a, "Una opción"); assert.match(a.texto(".pie"), /Pregunta añadida/); assert.equal(a.d.querySelector(".emergente"), null); // el aviso no tapa lo nuevo
+  assert.equal(a.d.activeElement.getAttribute("aria-label"), "Pregunta"); await a.escribir(a.d.activeElement, "¿En qué sede fue?");
   await tecla("Enter"); await a.escribir(a.d.activeElement, "Centro"); await tecla("Enter"); await a.escribir(a.d.activeElement, "Norte"); await tecla("Enter"); await a.escribir(a.d.activeElement, "Sur"); await tecla("Enter"); assert.equal(e().variables[2].opciones.length, 4);
+  await tecla("Enter"); assert.equal(e().variables[2].opciones.length, 3); assert.match(a.d.activeElement.textContent, /Añadir pregunta/); // otro Enter en la vacía termina la lista
   await pieza(a, "Escala"); await a.escribir(a.d.activeElement, "¿Qué tan satisfecho quedó?"); await a.pulsar("Cerrar los ajustes");
   assert.deepEqual(e().variables.slice(2).map((v) => [v.id, v.obligatoria, v.opciones.length]), [["sede", true, 3], ["satisfecho_quedo", true, 5]]); // la opción en blanco se fue y las columnas tienen nombre
   assert.equal(a.boton("Descargar XLSForm").disabled, false); assert.deepEqual(e().indicadores, []); assert.deepEqual(a.errores, []); a.w.close();
@@ -39,4 +41,13 @@ test("armar: la prueba cuenta los datos de control obligatorios, y aparte los qu
   const { a, e } = await abrir(); await pieza(a, "Sí o no"); await a.escribir(a.d.activeElement, "¿Vino antes?"); await pieza(a, "Respuesta abierta"); await a.escribir(a.d.activeElement, "¿Qué cambiaría?"); await a.pulsar([...a.d.querySelectorAll(".preg--abierta .preg__pie input")][0]); assert.equal(e().control[0].obligatorio, true); await a.pulsar("Cerrar los ajustes");
   await a.pulsar("Probar"); await a.pulsar("Revisar obligatorias"); assert.match(a.texto(".llenado__fin"), /faltan 3 respuestas obligatorias.*¿Qué cambiaría\?/s); assert.equal(a.d.querySelectorAll(".telefono__falta").length, 3);
   await a.pulsar("Llenar al azar"); assert.match(a.texto(".llenado__fin"), /Las obligatorias están contestadas/); assert.deepEqual(a.errores, []); a.w.close();
+});
+test("armar: un control propuesto se añade desde la pregunta o se omite, y la prueba muestra su mensaje", async () => {
+  const { a, e } = await abrir(), propone = () => [...a.d.querySelectorAll(".propone li")].map((l) => l.querySelector("b").textContent); await pieza(a, "Número"); await a.escribir(a.d.activeElement, "¿Cuántos días a la semana cocina?");
+  assert.deepEqual(propone(), ["Admitir de 0 a 7"]); assert.equal(e().variables.at(-1).maximo, 100); // nada se aplica solo
+  await a.pulsar("Añadir: Admitir de 0 a 7"); assert.deepEqual([e().variables.at(-1).minimo, e().variables.at(-1).maximo, propone()], [0, 7, []]);
+  await pieza(a, "Número"); await a.escribir(a.d.activeElement, "¿Cuántas horas al día cocina?"); await a.pulsar("Omitir: Admitir de 0 a 24"); assert.deepEqual([e().variables.at(-1).maximo, propone()], [100, []]);
+  await a.pulsar("Cerrar los ajustes"); await a.pulsar(/^Mostrar 1 omitido/); assert.deepEqual(propone(), ["Admitir de 0 a 24"]);
+  await a.pulsar("Probar"); const campo = a.d.querySelector('.telefono input[aria-label="¿Cuántos días a la semana cocina?"]'); await a.escribir(campo, "9"); assert.match(a.texto(".telefono"), /Escribe un número entero de 0 a 7\./);
+  await a.pulsar("Revisar obligatorias"); assert.match(a.texto(".telefono"), /Responde esta pregunta para seguir\./); assert.deepEqual(a.errores, []); a.w.close();
 });

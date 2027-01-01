@@ -30,7 +30,7 @@ export function limitesDeFecha(t) {
   const fin = aSerie(`${new Date().getUTCFullYear()}-12-31`), out = { minimo: aSerie("1920-01-01"), maximo: fin, propuestos: ["primera", "última"] };
   for (const p of (t ?? "").trim() ? t.split(/\s+and\s+/i) : []) {
     const m = LIMITE.exec(p.trim()); if (!m) continue;
-    const n = m[2] ? aSerie(m[2]) : fin; if (m[1][0] === ">") { out.minimo = m[1] === ">" ? n + 1 : n; out.propuestos = out.propuestos.filter((x) => x !== "primera"); } else { out.maximo = m[2] && m[1] === "<" ? n - 1 : n; if (m[2]) out.propuestos = out.propuestos.filter((x) => x !== "última"); }
+    const n = m[2] ? aSerie(m[2]) : fin; if (m[1][0] === ">") { out.minimo = m[1] === ">" ? n + 1 : n; out.propuestos = out.propuestos.filter((x) => x !== "primera"); } else if (!m[2] && m[1] === "<=") out.hastaHoy = true; else { out.maximo = m[2] && m[1] === "<" ? n - 1 : n; if (m[2]) out.propuestos = out.propuestos.filter((x) => x !== "última"); }
   }
   return out;
 }

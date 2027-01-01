@@ -12,12 +12,14 @@ import { listaSegun } from "../../../dominio/medicion/listas.js";
 import { tienePuntos } from "../../../dominio/medicion/puntos.js";
 import { enTabla, enUnaPantalla, filasDeTabla, seRepiteEn } from "../../../dominio/medicion/xlsform.js";
 import { contar } from "../../../textos/formatos.js";
-import { Boton, Campo } from "../../../ui/piezas.jsx";
+import { Boton, Campo, CampoNumero } from "../../../ui/piezas.jsx";
 import { Historia, SolicitudesDe } from "../cambios.jsx";
 import { MasAjustes, NombreEnBase } from "./editor-comun.jsx";
 import { EditorVariable, Puntos, Respuestas, Tramos, Usos } from "./editores.jsx";
 import { AcercaDeKobo } from "../kobo.jsx";
 import { Observaciones } from "./observa.jsx";
+import { Propuestas } from "./propuestas.jsx";
+import { avisoDeLimite } from "../../../dominio/medicion/avisos.js";
 import { Condiciones, Ranura } from "./ranura.jsx";
 import { Reglas } from "./reglas.jsx";
 import { CodigoNoSabe, SinDato } from "./sin-dato.jsx";
@@ -35,6 +37,10 @@ export function AjustesPregunta({ e, v, orden, acciones: a }) {
     <section><h3>Condición</h3><p className="frase">Se pregunta <Condiciones e={e} de={v} saltos={saltos} rotulo="Condición de la pregunta" alCambiar={({ si, ademas, abren }) => a.variable(v.id, { si, ademas, abren }, `si:${v.id}`)} /></p>
       {e.secciones?.length > 0 && <Campo rotulo="Sección"><select value={v.seccion ?? ""} onChange={(x) => a.llevar(v.id, x.target.value || null)}><option value="">Sin sección</option>{e.secciones.map((s) => <option key={s.id} value={s.id}>{nombreSeccion(s)}</option>)}</select></Campo>}
       {entero && !v.decimales && !veces && !formaDe(v) && <p><Boton tipo="enlace" icono={Repeat2} onClick={() => a.repetir(v.id)}>Preguntar por cada uno</Boton></p>}</section>
+    {(v.clase === "entero" || v.clase === "multiple") && <section><h3>Control de la respuesta</h3>
+      {v.clase === "multiple" && <Campo rotulo="Máximo de respuestas" nota={v.tope ? "" : "En blanco, se pueden marcar todas"}><CampoNumero valor={v.tope} alCambiar={(n) => poner({ tope: n ?? undefined })} /></Campo>}
+      {v.clase === "multiple" && <fieldset className="casillas"><legend>No se combinan con otras</legend>{v.opciones.map((o) => <label key={o.valor} className="casilla"><input type="checkbox" checked={Boolean(o.sola)} onChange={(x) => a.sola(v.id, o.valor, x.target.checked)} /><span>{o.rotulo || "Sin texto"}</span></label>)}</fieldset>}
+      {avisoDeLimite(e, v) && <Campo rotulo="Mensaje de error" nota="Lo lee quien registra si la respuesta no se admite"><textarea rows={2} value={v.mensaje ?? ""} placeholder={avisoDeLimite(e, { ...v, mensaje: "" })} onChange={(x) => poner({ mensaje: x.target.value.replace(/\n/g, " ") || undefined })} /></Campo>}</section>}
     <section><h3>Resultados</h3>
       <Campo rotulo="Nombre corto" nota="Aparece en los resultados y los informes"><input type="text" value={v.nombre} placeholder={v.pregunta} onChange={(x) => poner({ nombre: x.target.value })} /></Campo>
       {(v.clase === "opciones" || entero) && <label className="casilla"><input type="checkbox" checked={Boolean(v.cruce)} onChange={(x) => poner({ cruce: x.target.checked })} /><span>Separar los resultados por esta pregunta</span></label>}
@@ -50,7 +56,6 @@ export function AjustesPregunta({ e, v, orden, acciones: a }) {
       {conOpciones(v) && (v.segun || saltos.some((x) => x.clase === "opciones")) && <Campo rotulo="Lista según otra respuesta" nota={v.segun ? "" : "Por ejemplo, los distritos de la región elegida"}><select value={v.segun ?? ""} onChange={(x) => a.segun(v.id, x.target.value)}><option value="">No depende</option>{saltos.filter((x) => x.clase === "opciones").map((x) => <option key={x.id} value={x.id}>{nombreVariable(x)}</option>)}</select></Campo>}
       {conOpciones(v) && <Campo rotulo="Opción que pide especificar"><select value={laQuePide(v)?.valor ?? ""} onChange={(x) => a.especifica(v.id, x.target.value)}><option value="">Ninguna</option>{v.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo || "Sin texto"}</option>)}</select></Campo>}
       {depende && <ul className="aparecen">{v.opciones.map((o, k) => <li key={o.valor}><span>{o.rotulo || "Sin texto"}</span><select aria-label={`Con qué respuesta aparece ${o.rotulo || `la opción ${k + 1}`}`} value={o.de ?? ""} onChange={(x) => a.aparece(v.id, o.valor, x.target.value)}><option value="">{o.especifica || o.sola ? "Aparece siempre" : `Elegir de "${nombreVariable(depende)}"`}</option>{depende.opciones.map((x) => <option key={x.valor} value={x.valor}>{x.rotulo || "Sin texto"}</option>)}</select></li>)}</ul>}
-      {v.clase === "multiple" && <fieldset className="casillas"><legend>No se combinan con otras</legend>{v.opciones.map((o) => <label key={o.valor} className="casilla"><input type="checkbox" checked={Boolean(o.sola)} onChange={(x) => a.sola(v.id, o.valor, x.target.checked)} /><span>{o.rotulo || "Sin texto"}</span></label>)}</fieldset>}
       <NombreEnBase key={v.id} e={e} x={v} rotulo="Columna en la base" renombrar={(id) => a.renombrarVariable(v.id, id)} />
     </MasAjustes>
     <Historia e={e} clase="variables" id={v.id} />
@@ -64,7 +69,7 @@ export function AjustesSeccion({ e, s, acciones: a }) {
     <section><h3>Condición</h3><p className="frase">Se abre <Condiciones e={e} de={s} saltos={saltosDeSeccion(e, s.id)} rotulo={`Condición de la sección ${n}`} alCambiar={({ si, ademas, abren }) => a.seccion(s.id, { si, ademas, abren })} /></p></section>
     <section><h3>Presentación</h3><label className="casilla"><input type="checkbox" checked={pantalla} disabled={repite} title={repite ? "La sección tiene preguntas que se repiten" : undefined} onChange={(x) => a.seccion(s.id, { pantalla: x.target.checked || undefined, ...(!x.target.checked && { tabla: undefined }) })} /><span>Todas sus preguntas en una pantalla{repite && <small>No se puede: tiene preguntas que se repiten</small>}</span></label>
       {pantalla && (s.tabla || filasDeTabla(e, s).length > 0) && <label className="casilla"><input type="checkbox" checked={Boolean(s.tabla)} onChange={(x) => a.seccion(s.id, { tabla: x.target.checked || undefined })} /><span>En una tabla, con una columna por respuesta{s.tabla && !enTabla(e, s) && <small>Por ahora van una debajo de otra: hacen falta dos preguntas o más, con las mismas respuestas y sin condición</small>}</span></label>}</section>
-    <section><h3>Orden</h3><div className="botones">{[-1, 1].map((p) => { const m = moverSeccion(e, s.id, p).motivo; return <Boton key={p} className="boton--compacto" icono={p < 0 ? ArrowUp : ArrowDown} disabled={Boolean(m)} title={m} aria-label={`${p < 0 ? "Subir" : "Bajar"} la sección ${n}`} onClick={() => a.moverSeccion(s.id, p)}>{p < 0 ? "Subir" : "Bajar"}</Boton>; })}<Boton className="boton--compacto" icono={Trash2} title="Sus preguntas se conservan" onClick={() => a.retirarSeccion(s)}>Quitar sección</Boton></div></section>
+    <section><h3>Orden</h3><div className="botones">{[-1, 1].map((p) => { const m = moverSeccion(e, s.id, p).motivo; return <Boton key={p} className="boton--compacto" icono={p < 0 ? ArrowUp : ArrowDown} disabled={Boolean(m)} title={m} aria-label={`${p < 0 ? "Subir" : "Bajar"} la sección ${n}`} onClick={() => a.moverSeccion(s.id, p)}>{p < 0 ? "Subir" : "Bajar"}</Boton>; })}<Boton className="boton--compacto" icono={Trash2} title="Sus preguntas se conservan" onClick={() => a.retirarSeccion(s)}>{enTabla(e, s) ? "Quitar cuadro" : "Quitar sección"}</Boton></div></section>
   </div>;
 }
 
@@ -79,6 +84,7 @@ export function DelFormulario({ e, hojas, verCambios, orden, errores, elegir, qu
       {cambios !== null && <div><dt>Desde la última descarga</dt><dd>{cambios ? <button type="button" className="boton boton--enlace" onClick={verCambios}>{contar(cambios, "cambio", "cambios")}</button> : "Sin cambios"}</dd></div>}</dl>
     {l.length > 0 && <div className="botones">{si < l.length && <Boton tipo="enlace" onClick={() => a.obligatorias(true)}>Todas obligatorias</Boton>}{si > 0 && <Boton tipo="enlace" onClick={() => a.obligatorias(false)}>Ninguna obligatoria</Boton>}</div>}
     {errores.length > 0 && <section><h3>Por completar</h3><ul className="errores">{errores.map((x) => <li key={x.texto}>{lugar(x) ? <button type="button" className="boton boton--enlace" onClick={() => elegir(lugar(x))}>{x.texto}</button> : `${x.texto}.`}</li>)}</ul></section>}
+    <Propuestas e={e} orden={orden} abrir={elegir} />
     <Observaciones e={e} abrir={elegir} />
     {e.variables.some((v) => v.clase !== "codigo" && !esAuto(v)) && <VariablesSinUso e={e} orden={orden} elegir={e.indicadores.length ? quitar : undefined} />}
     <Reglas e={e} dentro={enFormulario(e)} acciones={a} />

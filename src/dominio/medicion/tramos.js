@@ -1,9 +1,11 @@
 // El recorrido de la prueba de llenado, sección por sección. Funciones puras: qué hay en cada parte, qué se ve con lo ya respondido y qué falta para seguir.
-import { admite, condicionesDe, esAuto, enLista, nombreSeccion } from "./estandar.js";
+import { condicionesDe, esAuto, enLista, nombreSeccion } from "./estandar.js";
 import { sinContestar } from "./armar.js";
+import { noSeAdmite } from "./avisos.js";
 import { consentimientoDe, enSuLugar } from "./control.js";
 import { corresponde } from "./evaluar.js";
-import { enFrase } from "./grafo-logica.js";
+import { enFrase, enTramo } from "./grafo-logica.js";
+import { enOrden } from "./en-orden.js";
 import { coherente, enRegla, vigentes } from "./reglas.js";
 import { registroSimulado } from "./simulacro.js";
 import { bloques } from "./xlsform.js";
@@ -15,8 +17,8 @@ export const reglasRotas = (e, registro, v, orden) => vigentes(e).filter((x) => 
 
 /** Partes del formulario en su orden: { id, nombre, preguntas, todo }. En "todo" van también los datos de control, cada uno en su sitio: los del inicio y del final, con la primera y la última parte. */
 export function tramosDe(e, dentro) {
-  const lugar = enSuLugar(e), junto = (al, v) => lugar(al, v?.id).map((c) => ({ ...c, seccion: v?.seccion }));
-  const l = bloques(e, dentro.filter(sePide)).map((b) => ({ id: b.seccion?.id ?? `suelta:${b.variables[0].id}`, nombre: b.seccion ? nombreSeccion(b.seccion) : "Sin sección", preguntas: b.variables, todo: b.variables.flatMap((v) => [...junto("antes", v), v, ...junto("tras", v)]) }));
+  const { n } = enOrden(e, dentro), lugar = enSuLugar(e), junto = (al, v) => lugar(al, v?.id).map((c) => ({ ...c, seccion: v?.seccion }));
+  const l = bloques(e, dentro.filter(sePide)).map((b) => ({ id: b.seccion?.id ?? `suelta:${b.variables[0].id}`, nombre: b.seccion ? nombreSeccion(b.seccion) : enTramo(b.variables.map((v) => n.get(v.id)).filter(Boolean)), preguntas: b.variables, todo: b.variables.flatMap((v) => [...junto("antes", v), v, ...junto("tras", v)]) }));
   if (l.length) { l[0].todo.unshift(...junto("inicio")); l.at(-1).todo.push(...junto("final")); }
   return l;
 }
@@ -27,7 +29,7 @@ export function avanceDe(e, tramos, registro, r) {
   const consiente = consentimientoDe(e), cerrado = consiente && r[consiente.id] !== "si", ve = (x) => !condicionesDe(e, x).length || corresponde(e, registro, x) === true, orden = e.variables.map((v) => v.id);
   return tramos.map((t, k) => {
     const visibles = !cerrado ? t.todo.filter(ve) : k ? [] : t.todo.slice(0, t.todo.findIndex((x) => x.id === consiente.id) + 1), sin = new Set(sinContestar(e, r, new Set(visibles.map((x) => x.id))).map((x) => x.id)), preguntas = visibles.filter((x) => t.preguntas.includes(x));
-    const mal = preguntas.filter((v) => (typeof r[v.id] === "number" && !admite(v, r[v.id])) || reglasRotas(e, registro, v, orden).length).map((v) => v.id);
+    const mal = preguntas.filter((v) => noSeAdmite(v, r[v.id]) || reglasRotas(e, registro, v, orden).length).map((v) => v.id);
     return { id: t.id, nombre: t.nombre, total: preguntas.length, hechas: preguntas.filter((x) => respondida(r, x)).length, seVe: visibles.length > 0, faltan: visibles.map((x) => x.id).filter((id) => sin.has(id) || mal.includes(id)), mal, ocultas: cerrado ? [] : t.preguntas.filter((v) => !ve(v)).map((v) => ({ v, motivo: motivoDe(e, v) })) };
   });
 }

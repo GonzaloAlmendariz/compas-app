@@ -45,6 +45,7 @@ export function textosDe(e) {
     deControl("antes", v.id);
     anadir(`${v.id}/pregunta`, "Pregunta", v.pregunta, v, "pregunta", (f) => en("variables", v.id, f));
     anadir(`${v.id}/ayuda`, `Ayuda de "${n}"`, v.ayuda, v, "ayuda", (f) => en("variables", v.id, f));
+    anadir(`${v.id}/mensaje`, `Mensaje de error de "${n}"`, v.mensaje, v, "mensaje", (f) => en("variables", v.id, f));
     for (const o of v.opciones ?? []) anadir(`${v.id}/${o.valor}`, `Opción de "${n}"`, o.rotulo, o, "rotulo", (f) => en("variables", v.id, (z) => ({ ...z, opciones: z.opciones.map((w) => (w.valor === o.valor ? f(w) : w)) })));
     repite.filter((r) => r.veces === v.id).forEach(deRepeticion);
     deControl("tras", v.id);
@@ -53,7 +54,7 @@ export function textosDe(e) {
   for (const r of vigentes(e).filter((x) => !x.dePorcentaje && !x.deFechas && x.tipo !== "pertenece")) anadir(`${r.id}/mensaje`, "Mensaje de una regla", mensajeDe(e, r), r, "mensaje", (f) => en("reglas", r.id, f));
   const preguntas = enFormulario(e).filter((v) => !esAuto(v));
   for (const v of preguntas) anadir(`${v.id}/formato`, "Aviso del código", formatoDe({ ...v, formato: "" }), v, "formato", (f) => en("variables", v.id, f));
-  for (const k of [...avisosEnUso([...preguntas.filter((v) => !v.resume), ...repite.flatMap((r) => r.preguntas)]), ...(reglasDePorcentaje(e).length ? ["parte"] : []), ...(reglasDeFechas(e).length ? ["orden"] : []), ...(preguntas.some(laQuePide) ? ["especifica"] : []), ...([...preguntas, ...repite.flatMap((r) => r.preguntas)].some((v) => v.clase === "entero" && codigosSinDato(v).length) ? ["nosabe"] : []), ...([...preguntas, ...repite.flatMap((r) => r.preguntas)].some((v) => v.clase === "entero" && codigosSinDato(v).length > 1) ? ["noresponde"] : [])]) anadir(`avisos/${k}`, "Aviso de una respuesta", AVISOS[k], e.avisos?.[k] ?? {}, "texto", (f) => (y) => ({ ...y, avisos: { ...y.avisos, [k]: f(y.avisos?.[k] ?? {}) } }));
+  for (const k of [...avisosEnUso([...preguntas.filter((v) => !v.resume), ...repite.flatMap((r) => r.preguntas)]), ...(preguntas.some((v) => v.obligatoria || v.clase === "codigo") || repite.length || (e.control ?? []).some((c) => c.obligatorio && c.clase !== "nota") ? ["obligatoria"] : []), ...(reglasDePorcentaje(e).length ? ["parte"] : []), ...(reglasDeFechas(e).length ? ["orden"] : []), ...(preguntas.some(laQuePide) ? ["especifica"] : []), ...([...preguntas, ...repite.flatMap((r) => r.preguntas)].some((v) => v.clase === "entero" && codigosSinDato(v).length) ? ["nosabe"] : []), ...([...preguntas, ...repite.flatMap((r) => r.preguntas)].some((v) => v.clase === "entero" && codigosSinDato(v).length > 1) ? ["noresponde"] : [])]) anadir(`avisos/${k}`, "Aviso de una respuesta", AVISOS[k], e.avisos?.[k] ?? {}, "texto", (f) => (y) => ({ ...y, avisos: { ...y.avisos, [k]: f(y.avisos?.[k] ?? {}) } }));
   return out;
 }
 /** { texto, estado }: "falta", "incompleta" si perdió una parte entre corchetes, "revisar" si el español cambió después de traducirlo, o "listo". */
@@ -71,13 +72,13 @@ export function avance(e, l) {
 export function enIdioma(e, l) {
   if (!l || !idiomasDe(e).some((x) => x.codigo === l)) return e;
   const con = (x, ...campos) => ({ ...x, ...Object.fromEntries(campos.map((c) => [c, limpio(x.idiomas?.[l]?.[c]?.texto) || x[c]])) });
-  const pregunta = (v) => ({ ...con(v, "pregunta", "ayuda", ...(v.idiomas?.[l]?.formato ? ["formato"] : [])), ...(v.opciones && { opciones: v.opciones.map((o) => con(o, "rotulo")) }) });
+  const pregunta = (v) => ({ ...con(v, "pregunta", "ayuda", ...(v.mensaje ? ["mensaje"] : []), ...(v.idiomas?.[l]?.formato ? ["formato"] : [])), ...(v.opciones && { opciones: v.opciones.map((o) => con(o, "rotulo")) }) });
   return { ...e, variables: e.variables.map(pregunta), ...(e.control && { control: e.control.map(pregunta) }), ...(e.repeticiones && { repeticiones: e.repeticiones.map((r) => ({ ...con(r, "uno"), preguntas: r.preguntas.map(pregunta) })) }),
     ...(e.secciones && { secciones: e.secciones.map((s) => con(s, "nombre")) }), ...(e.reglas && { reglas: e.reglas.map((r) => con(r, "mensaje")) }),
     ...(e.avisos && { avisos: Object.fromEntries(Object.keys(e.avisos).map((k) => { const t = limpio(e.avisos[k].idiomas?.[l]?.texto?.texto); return [k, partesPerdidas(AVISOS[k], t).length ? {} : { texto: t }]; })) }) };
 }
 
-const COLUMNAS = ["label", "hint", "constraint_message"];
+const COLUMNAS = ["label", "hint", "constraint_message", "required_message"];
 /** Hojas de un XLSForm con una columna de texto por idioma. @param hacer función que da las hojas de un estudio */
 export function hojasEnIdiomas(e, hacer) {
   const base = hacer(e), ls = idiomasDe(e);

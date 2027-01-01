@@ -22,6 +22,7 @@
 //     clase "codigo" con enlaza: true: el código de un caso de otra base, como la persona de cada asistencia. No identifica al registro
 //     base: id de la base relacionada de la que viene. No se pregunta (bases.js)
 //     conserva: true si va en el formulario por sí sola, sin un indicador que la use. La lleva toda pregunta añadida a mano o traída de Kobo
+//     hastaHoy: true en una fecha que no puede ser posterior al día del registro. Lo comprueba el formulario. tope: cuántas respuestas se pueden marcar. mensaje: lo que se lee si la respuesta no se admite, en lugar del aviso de la app
 //     obligatoria: true si el formulario no deja seguir sin contestarla. forma: cómo se presenta, sin cambiar el dato (formas.js)
 //     cruce: true si los resultados se separan por ella. si: null | condición sin id, se pregunta solo si se cumple. ademas: [condición], las otras que también deben cumplirse. abren: "alguna" si basta con una
 //   repeticiones: preguntas por cada integrante, parcela o compra, y su resumen en una variable con resume. Están descritas en repeticiones.js
@@ -49,6 +50,7 @@ import { usadasEn } from "./repeticiones.js";
 import { conPuntos } from "./puntos.js";
 import { listaSegun, sinLugar } from "./listas.js";
 import { erroresDeControl } from "./control.js";
+import { numerosDe } from "./en-orden.js";
 import { erroresDeRepeticion, resumenEnTexto } from "./repeticiones.js";
 import { clave, idDesde, limpio, redondear } from "../util.js";
 import { TIEMPOS, fechaEnTexto } from "./fechas.js";
@@ -327,7 +329,7 @@ export const aDato = (v, valor) => { const c = valor === null || valor === undef
 export function validarEstandar(e) {
   const errores = [], er = (texto, x = {}) => errores.push({ texto, calculo: false, ...x });
   if (!limpio(e.uno) || !limpio(e.varios)) er("Falta decir qué es un registro, en singular y en plural", { calculo: true });
-  const u = usos(e), vistos = new Set();
+  const u = usos(e), vistos = new Set(); let orden = null; const enN = () => (orden ??= numerosDe(e)); // el número que se ve en la pantalla
   for (const v of e.variables) {
     const n = `"${nombreVariable(v)}"`, calc = { variable: v.id, calculo: true };
     if (!NOMBRE.test(v.id)) er(`${n} necesita un nombre de variable con minúsculas, números y guion bajo, sin empezar en número`, calc);
@@ -335,7 +337,7 @@ export function validarEstandar(e) {
     if (vistos.has(v.id)) er(`Hay dos variables con el nombre "${v.id}"`, calc);
     vistos.add(v.id);
     if (!u.get(v.id).length) continue; // sin uso no entra al formulario
-    if (v.clase !== "calculada" && !v.resume && !v.base && !limpio(v.pregunta) && !esAuto(v)) er(`Falta la pregunta de ${n}`, { variable: v.id });
+    if (v.clase !== "calculada" && !v.resume && !v.base && !limpio(v.pregunta) && !esAuto(v)) er(limpio(v.nombre) || !enN().get(v.id) ? `Falta la pregunta de ${n}` : `Falta escribir la pregunta ${enN().get(v.id)}`, { variable: v.id });
     if (conFijo(v) && (v.b === null || (v.op === "div" && v.b === 0))) er(v.b === 0 ? `${n} no se puede dividir entre cero` : `Falta un número en ${n}`, calc);
     if (esTiempo(v) && ![v.a, v.b].every((x) => esFecha(variableDe(e, x)))) er(`Falta una fecha en ${n}`, calc);
     else if (esTiempo(v) && v.a === v.b) er(`${n} usa dos veces la misma fecha`, calc);
@@ -350,6 +352,7 @@ export function validarEstandar(e) {
       const sueltas = listaSegun(e, v) ? sinLugar(v) : []; if (sueltas.length) er(`En ${n}, ${sueltas.length === 1 ? `la opción "${limpio(sueltas[0].rotulo)}" no dice` : `${sueltas.length} opciones no dicen`} a qué respuesta de "${nombreVariable(listaSegun(e, v))}" ${sueltas.length === 1 ? "corresponde" : "corresponden"}`, { variable: v.id });
       if (v.opciones.some((o) => !limpio(o.rotulo))) er(`${n} tiene una opción sin texto`, calc);
       if (v.opciones.filter((o) => !o.sinDato).length < 2) er(`${n} necesita dos opciones que no cuenten como sin dato`, calc);
+      if (v.clase === "multiple" && v.tope !== undefined && v.tope !== null && !(Number.isInteger(v.tope) && v.tope > 1)) er(`En ${n}, el máximo de respuestas debe ser 2 o más`, calc);
       const r = v.opciones.map((o) => clave(o.rotulo)).filter(Boolean);
       if (new Set(r).size !== r.length) er(`${n} tiene dos opciones iguales`, calc);
       if (new Set(v.opciones.map((o) => o.valor)).size !== v.opciones.length) er(`${n} tiene dos opciones con el mismo nombre en Kobo`, calc);

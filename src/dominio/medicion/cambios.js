@@ -193,7 +193,7 @@ export function pasarASolicitud(e, id, firma) {
 export const porDecidir = (e) => solicitudesDe(e).filter((s) => ["pendiente", "desacuerdo"].includes(estadoDe(s).estado) || porReflejar(e, s));
 
 // ---------- Efecto ----------
-const pregunta = (v) => texto([v.pregunta, v.ayuda, v.clase, v.opciones, v.minimo, v.maximo, v.decimales, v.si, v.ademas, v.abren, v.seccion, v.segun, v.cifras, v.prefijo, v.auto, v.idiomas]);
+const pregunta = (v) => texto([v.pregunta, v.ayuda, v.clase, v.opciones, v.minimo, v.maximo, v.decimales, v.hastaHoy, v.tope, v.mensaje, v.si, v.ademas, v.abren, v.seccion, v.segun, v.cifras, v.prefijo, v.auto, v.idiomas]);
 /**
  * Qué pasaría en el formulario, las cifras y la definición, antes de aceptar.
  * @returns { choques, errores: [texto], cifras: [{ indicador, nombre, medicion, antes, despues, unidad, deja?, alcanza? }], formulario: { nuevas, quitadas, cambian: [variable], otros }, definicion: [indicador] }
@@ -213,9 +213,14 @@ export function efecto(e, partes, orden = null) {
   return { cambio, choques, errores, cifras, formulario, definicion };
 }
 
-/** Los cambios y las solicitudes que tocan un elemento, del más reciente al primero, aunque haya cambiado de nombre. */
+/** Los cambios y las solicitudes que tocan un elemento, del más reciente al primero, aunque haya cambiado de nombre. Llega hasta que se creó: otro elemento pudo llevar antes el mismo nombre de columna. */
 export function historiaDe(e, clase, id) {
-  const ids = new Set([id]); for (const c of cambiosDe(e).toReversed()) for (const p of c.partes) if (p.clase === clase && ids.has(p.id) && p.de) ids.add(p.de);
-  const toca = (x) => x.partes.some((p) => p.clase === clase && (ids.has(p.id) || ids.has(p.de)));
-  return { cambios: cambiosDe(e).filter(toca).toReversed(), solicitudes: solicitudesDe(e).filter(toca).toReversed() };
+  const ids = new Set([id]), cambios = []; let hoy = id, creado = null, desde = "";
+  for (const c of cambiosDe(e).toReversed()) {
+    const p = c.partes.find((x) => x.clase === clase && x.id === hoy); if (!p) continue;
+    if (creado && !(p.quitado && igual(p.quitado, creado))) break; // se creó ahí, salvo que solo volviera tras retirarlo
+    creado = null; cambios.push(c);
+    if (p.de) ids.add(hoy = p.de); else if (p.nuevo) { creado = p.nuevo; desde = c.fecha; } else desde = "";
+  }
+  return { cambios, solicitudes: solicitudesDe(e).filter((x) => (!creado || x.fecha >= desde) && x.partes.some((p) => p.clase === clase && (ids.has(p.id) || ids.has(p.de)))).toReversed() };
 }

@@ -6,7 +6,8 @@ import { clave } from "../../../dominio/util.js";
 import { useCallback, useState } from "react";
 import { colocar, colocarSeccion, columnaPara, condicionNueva, conectar, duplicarIndicador, duplicarVariable, indicadorNuevo, sinContenido, llevar, mover, moverSeccion, normalizarClase, opcionesDesdeLista, posiblesSaltos, renombrar, renombrarOpcion, retirarSeccion, retirarVariable, saltoNuevo, variableNueva } from "../../../dominio/medicion/editar.js";
 import { cambiarInterior, nombrarPregunta, nombreRepeticion, preguntaNueva, repeticionDe, repeticionNueva, repeticionesDe, resumenesDe } from "../../../dominio/medicion/repeticiones.js";
-import { esFecha, esTiempo, bloqueada, cambiarOpcion, conOpciones, conSaltos, conTipo, vecesDe, esConteo, nombreIndicador, nombreSeccion, nombreVariable, soloPesos, sumables, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { esFecha, esTiempo, bloqueada, cambiarOpcion, conOpciones, conSaltos, conTipo, esConteo, nombreIndicador, nombreSeccion, nombreVariable, soloPesos, sumables, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { cambiarPregunta } from "../../../dominio/medicion/propuestas.js";
 import { reglaNueva, reglasDe } from "../../../dominio/medicion/reglas.js";
 import { anadirOpciones, cambiarTipo, conColumnas, conEscala, cuadroNuevo, enFilas, filasDe, filasNuevas, insertar, moverOpcion, obligatorias, opcionEspecial, preguntaDeTipo, quitarOpcion, seccionEn, sinBlancos } from "../../../dominio/medicion/armar.js";
 import { conModelo } from "../../../dominio/medicion/modelos.js";
@@ -41,7 +42,7 @@ export function useAcciones(e, elegir) {
     retirarRepeticion: (r) => { elegir(null); cambiarEstudio((x) => { const y = resumenesDe(x, r.id).reduce((z, v) => retirarVariable(z, v.id), x); return { ...y, repeticiones: y.repeticiones.filter((z) => z.id !== r.id) }; }, `Preguntas por cada ${nombreRepeticion(r)} retiradas`); },
     nuevaRepetida: (id, clase) => {
       const nueva = preguntaNueva(e, clase), { hasta, antes, conFecha } = clase === "edad" ? fechaFinal(e, id, nueva) : { conFecha: (x) => x.variables }, p = hasta ? { ...nueva, nace: { ...nueva.nace, hasta } } : nueva;
-      cambiarEstudio((x) => ({ variables: conFecha(x), repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: [...r.preguntas, p] } : r)) }), antes ? `Pregunta añadida, con "${antes.pregunta}"` : "Pregunta añadida"); ponerAbrir(`repetida:${p.id}`);
+      cambiarEstudio((x) => ({ variables: conFecha(x), repeticiones: x.repeticiones.map((r) => (r.id === id ? { ...r, preguntas: [...r.preguntas, p] } : r)) }), antes ? `Pregunta añadida, con "${antes.pregunta}"` : "Pregunta añadida", undefined, true); ponerAbrir(`repetida:${p.id}`);
     },
     /** Una edad que se preguntaba pasa a contarse desde la fecha de nacimiento, o al revés. Las condiciones que la usan no cambian. */
     porNacimiento: (id, p, si) => {
@@ -57,8 +58,7 @@ export function useAcciones(e, elegir) {
     nuevoResumen: (id) => { const r = repeticionDe(e, id), v = { ...variableNueva({ ...e, repeticiones: [r] }, "resumen"), seccion: variableDe(e, r.veces).seccion ?? null }; cambiarEstudio((x) => { const k = x.variables.findLastIndex((y) => y.id === r.veces || y.resume?.grupo === id); return { variables: x.variables.toSpliced(k + 1, 0, v) }; }, "Resumen añadido"); elegir({ tipo: "v", id: v.id }); ponerAbrir(`variable:${v.id}`); },
     condicion: (id, en, c) => enIndicador(id, (i) => ({ ...i, [en]: i[en].map((x) => (x.id === c.id ? c : x)) }), "", `c:${c.id}`),
     quitar: (id, en, c) => enIndicador(id, (i) => { const x = i[en].filter((y) => y.id !== c); return { ...i, [en]: x, ...(en === "cond" && i.une === "minimo" && { cuantas: Math.max(1, Math.min(i.cuantas, x.length)) }) }; }, "Condición retirada"),
-    /** El tope de un número también es el de los resúmenes que cuentan hasta él. */
-    variable: (id, c, junto) => cambiarEstudio((x) => { const antes = variableDe(x, id).maximo, deEl = (v) => c.maximo !== undefined && v.resume?.que === "cumplen" && v.maximo === antes && vecesDe(x, v)?.id === id; return { variables: x.variables.map((v) => (v.id === id ? { ...v, ...c } : deEl(v) ? { ...v, maximo: c.maximo } : v)) }; }, "", junto),
+    variable: (id, c, junto) => cambiarEstudio((x) => cambiarPregunta(x, id, c), "", junto),
     /** Une una variable a un indicador y abre su respuesta, que es lo que falta decidir. */
     conectar: (v, id, lugar, donde) => {
       const i = e.indicadores.find((x) => x.id === id), r = conectar(e, i, v, lugar);
@@ -114,11 +114,11 @@ export function useAcciones(e, elegir) {
     retirarIndicador: (i) => { elegir(null); cambiarEstudio((x) => ({ indicadores: x.indicadores.filter((y) => y.id !== i.id) }), `"${nombreIndicador(i)}" retirado`); },
     renombrarIndicador: (antes, id) => { enIndicador(antes, (i) => ({ ...i, id })); elegir({ tipo: "i", id }); },
     nuevaVariable: (clase, seccion) => { const v = { ...variableNueva(e, clase), conserva: true }; // una pregunta vale por sí sola: el indicador puede venir después
-      cambiarEstudio((x) => { const y = { ...x, variables: [...x.variables, v] }; return { variables: (seccion && llevar(y, v.id, seccion).variables) || y.variables }; }, "Variable añadida"); elegir({ tipo: "v", id: v.id }); ponerAbrir(`variable:${v.id}`); },
+      cambiarEstudio((x) => { const y = { ...x, variables: [...x.variables, v] }; return { variables: (seccion && llevar(y, v.id, seccion).variables) || y.variables }; }, "Variable añadida", undefined, true); elegir({ tipo: "v", id: v.id }); ponerAbrir(`variable:${v.id}`); },
     /** Una pregunta de un tipo, en su lugar, lista para escribirla. */
     nuevaPregunta: (tipo, lugar, { datos, respuestas } = {}) => {
-      if (tipo === "cuadro") { const c = cuadroNuevo(e, lugar); cambiarEstudio(c.cambio, "Cuadro añadido"); elegir({ tipo: "s", id: c.id }); ponerAbrir(`seccion:${c.id}`); return c; }
-      const v = preguntaDeTipo(e, tipo, datos, respuestas); cambiarEstudio((x) => insertar(x, v, lugar), v.clase === "calculada" ? "Cálculo añadido" : "Pregunta añadida"); elegir({ tipo: "v", id: v.id }); ponerAbrir(`${v.clase === "calculada" ? "variable" : "titulo"}:${v.id}`); return v;
+      if (tipo === "cuadro") { const c = cuadroNuevo(e, lugar); cambiarEstudio(c.cambio, "Cuadro añadido", undefined, true); elegir({ tipo: "s", id: c.id }); ponerAbrir(`seccion:${c.id}`); return c; }
+      const v = preguntaDeTipo(e, tipo, datos, respuestas); cambiarEstudio((x) => insertar(x, v, lugar), v.clase === "calculada" ? "Cálculo añadido" : "Pregunta añadida", undefined, true); elegir({ tipo: "v", id: v.id }); ponerAbrir(`${v.clase === "calculada" ? "variable" : "titulo"}:${v.id}`); return v;
     },
     cambiarTipo: (id, tipo) => cambiarEstudio((x) => cambiarTipo(x, id, tipo), "Tipo de respuesta cambiado"),
     escala: (id, cual) => cambiarEstudio((x) => enFilas(x, id, (y, q) => conEscala(y, q, cual)), "Escala cambiada"),
@@ -155,7 +155,7 @@ export function useAcciones(e, elegir) {
     colocar: (id, destino, lado) => ordenar(id.startsWith("s:") ? colocarSeccion(e, id.slice(2), destino, lado) : colocar(e, id, destino, lado)),
     llevar: (id, seccion) => ordenar(llevar(e, id, seccion)),
     seccion: (id, c, junto = `${Object.keys(c)[0]}:${id}`) => cambiarEstudio((x) => ({ secciones: x.secciones.map((s) => (s.id === id ? { ...s, ...c } : s)) }), "", junto),
-    nuevaSeccion: (tras) => { const r = seccionEn(e, tras); cambiarEstudio(r.cambio, r.n ? `Sección añadida, con ${r.n === 1 ? "la pregunta que seguía" : `las ${r.n} preguntas que seguían`}` : "Sección añadida"); elegir({ tipo: "s", id: r.id }); ponerAbrir(`seccion:${r.id}`); },
+    nuevaSeccion: (tras) => { const r = seccionEn(e, tras); cambiarEstudio(r.cambio, r.n ? `Sección añadida, con ${r.n === 1 ? "la pregunta que seguía" : `las ${r.n} preguntas que seguían`}` : "Sección añadida", undefined, true); elegir({ tipo: "s", id: r.id }); ponerAbrir(`seccion:${r.id}`); },
     moverSeccion: (id, paso) => ordenar(moverSeccion(e, id, paso), `mover:${id}`),
     nuevaRegla: (tipo) => cambiarEstudio((x) => ({ reglas: [...reglasDe(x), reglaNueva(x, tipo)] }), "Regla añadida"),
     regla: (id, c) => cambiarEstudio((x) => ({ reglas: x.reglas.map((r) => (r.id === id ? { ...r, ...c } : r)) }), "", `${Object.keys(c)[0]}:${id}`),

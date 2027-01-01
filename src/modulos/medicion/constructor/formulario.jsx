@@ -58,10 +58,14 @@ function lugarDe(e, x) {
 }
 const CARAS = [{ id: "hojas", nombre: "Hojas" }, { id: "cambios", nombre: "Cambios" }];
 /** Las hojas que recibe Kobo, y lo que cambió desde una versión anterior. */
+/** Una hoja como se ve en el Excel, con el número de fila que Kobo cita en sus avisos. */
+const HojaXls = ({ h }) => <div key={h.nombre} className="tabla-caja hoja-xls" tabIndex={0} role="region" aria-label={`Hoja ${h.nombre}`}><table className="tabla tabla--codigo"><thead><tr><th scope="col" aria-label="Fila">1</th>{h.filas[0].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{h.filas.slice(1).map((f, k) => <tr key={k}><th scope="row">{k + 2}</th>{f.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>;
+
 function Archivo({ e, errores, hojas, cara, verCara, abrir }) {
+  const [cual, verHoja] = useSesion("formulario.hoja", "survey");
   if (errores.length || !hojas) return <section className="bloque"><h2>Por completar</h2><ul className="errores">{errores.map((x) => <li key={x.texto}>{x.texto}.</li>)}</ul></section>;
-  return <div className="hojas"><div className="hojas__cara"><Segmentado rotulo="Contenido del XLSForm" opciones={CARAS} valor={cara} alElegir={verCara} />{cara === "hojas" && <p className="apagado">XLSForm es el Excel con que Kobo crea el formulario. Se descarga y se sube en Kobo, sin editarlo.</p>}</div>
-    {cara === "cambios" ? <Comparar e={e} hojas={hojas} abrir={abrir} /> : hojas.map((h) => <div key={h.nombre} className="tabla-caja tabla-caja--libre hoja-xls" tabIndex={0} role="region" aria-label={`Hoja ${h.nombre}`}><h3><code>{h.nombre}</code></h3><table className="tabla tabla--codigo"><thead><tr>{h.filas[0].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{h.filas.slice(1).map((f, k) => <tr key={k}>{f.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>)}</div>;
+  return <div className="hojas"><div className="hojas__cara"><Segmentado rotulo="Contenido del XLSForm" opciones={CARAS} valor={cara} alElegir={verCara} />{cara === "hojas" && <Segmentado rotulo="Hoja" opciones={hojas.map((h) => ({ id: h.nombre, nombre: h.nombre }))} valor={hojas.some((h) => h.nombre === cual) ? cual : hojas[0].nombre} alElegir={verHoja} />}{cara === "hojas" && <p className="apagado">XLSForm es el Excel con que Kobo crea el formulario. Se descarga y se sube en Kobo, sin editarlo.</p>}</div>
+    {cara === "cambios" ? <Comparar e={e} hojas={hojas} abrir={abrir} /> : <HojaXls h={hojas.find((h) => h.nombre === cual) ?? hojas[0]} />}</div>;
 }
 
 function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo, hojas, verCambios }) {
@@ -86,7 +90,7 @@ function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo, ho
   useEffect(() => { panel.current?.scrollTo?.(0, 0); }, [sel?.id]);
   useEffect(() => { if (!sel) return; const f = (x) => { if (x.key === "Escape" && !x.defaultPrevented && !document.querySelector(".globo, dialog[open]")) a.elegir(null); }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); });
   const fallas = (que, id) => errores.filter((x) => x[que] === id).map((x) => x.texto), otraIgual = (x) => a.nuevaPregunta(x.clase === "opciones" && x.forma === undefined && x.opciones.some((o) => typeof o.puntos === "number") ? "escala" : x.clase === "entero" && x.fecha ? "fecha" : x.clase, { tras: x.id });
-  const tarjeta = (x, suelta) => <Tarjeta key={x.id} e={e} v={x} n={n.get(x.id)} abierta={v === x} compacta={compacta} fallas={v === x ? [] : fallas("variable", x.id)} uso={u.get(x.id)} acciones={a} arrastre={suelta ? undefined : arrastre} elegir={elegir} otraIgual={otraIgual} />;
+  const tarjeta = (x, suelta) => <Tarjeta key={x.id} e={e} v={x} n={n.get(x.id)} abierta={v === x} compacta={compacta} fallas={v === x ? [] : fallas("variable", x.id)} uso={u.get(x.id)} acciones={a} arrastre={suelta ? undefined : arrastre} elegir={elegir} otraIgual={otraIgual} orden={orden} />;
   const entre = (x) => <Anadir e={e} rotulo={`Añadir después de ${nombreVariable(x)}`} texto="" clase="entre__mas" elegir={(id) => anadir(id, { tras: x.id })} />;
   const fila = (f, k2, l) => (f.c ? <TarjetaControl key={f.c.id} e={e} c={f.c} n={n.get(f.c.id)} abierta={c === f.c} compacta={compacta} elegir={elegir} acciones={a} /> : <Fragment key={f.v.id}>{tarjeta(f.v)}{f.v.clase !== "codigo" && k2 < l.length - 1 && <li className={cx("entre", v === f.v && "entre--visto")}>{entre(f.v)}</li>}</Fragment>);
   const bloque = (f, k2, l) => { if (!f.s) return fila(f, k2, l); const x = f.s, comun = { e, s: x, abierta: s === x, elegir, acciones: a, arrastre, clase: claseArrastre(donde, `s:${x.id}`) };
@@ -106,7 +110,7 @@ function Armar({ e, orden, errores, sel, acciones: a, archivo, cerrarArchivo, ho
           {mias.length > 3 && !lote && <Boton className="boton--compacto" icono={ListChecks} onClick={() => { a.elegir(null); enLote("todas"); }}>Elegir varias</Boton>}{mias.length > 3 && !lote && <Boton className="boton--compacto" icono={Rows2} aria-pressed={compacta} onClick={() => compactar(!compacta)}>Compacta</Boton>}</div></div>
       {archivo && <PreguntasLeidas key={archivo.archivo} e={e} {...archivo} cerrar={cerrarArchivo} />}
       {lote ? <EnLote e={e} soloSueltas={lote === "sueltas"} cerrar={() => enLote(null)} /> : k ? <ol className="planilla__lista">{halladas.map((x) => tarjeta(x, true))}</ol> : <>
-        <ol className={cx("planilla__lista", donde && "lista--arrastre")}>{filas.map(bloque)}{vacio && !archivo && <li className={cx("planilla__vacio", donde?.destino === "vacio" && "fila--dentro")} data-fila="vacio"><b>Sin preguntas todavía</b><p>Elige un tipo de respuesta y escribe la pregunta. También se puede traer un cuestionario en Word o un XLSForm.</p></li>}</ol>
+        <ol className={cx("planilla__lista", donde && "lista--arrastre")}>{filas.map(bloque)}{vacio && !archivo && <li className={cx("planilla__vacio", donde?.destino === "vacio" && "fila--dentro")} data-fila="vacio"><b>Escribe la primera pregunta</b><p>Elige un tipo de respuesta. También se puede traer un cuestionario en Word o un XLSForm.</p></li>}</ol>
         <div className="planilla__fin"><Anadir e={e} elegir={(id) => anadir(id, {})} /></div>
         {fuera.length > 0 && <section className="planilla__fuera"><h3>Fuera del formulario</h3><p className="apagado">No las usa ningún indicador ni cruce. Para preguntarlas, ábrelas y marca "Incluir en el formulario".</p><ol className="planilla__lista">{fuera.map((x) => tarjeta(x, true))}</ol></section>}
         {ajenas.length > 0 && <p className="formulario__ajenas"><Link2 size={16} aria-hidden /><span>{(e.bases ?? []).map((b) => `De ${b.nombre}: ${enLista(ajenas.filter((x) => x.base === b.id).map(nombreVariable))}`).join(". ")}. No se preguntan aquí.</span></p>}</>}

@@ -2,10 +2,11 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CircleAlert, Dices, Pencil, Plus, Star } from "lucide-react";
 import { pideControl, sinContestar } from "../../../dominio/medicion/armar.js";
+import { avisoDeLimite, avisoObligatoria, noSeAdmite } from "../../../dominio/medicion/avisos.js";
 import { citasSinLugar, conCitas, nombreCitado } from "../../../dominio/medicion/citas.js";
 import { CONTROLES, consentimientoDe, controlesDe, enSuLugar, TOMA_EL_TELEFONO } from "../../../dominio/medicion/control.js";
 import { campoDe, laQuePide, preguntaDe } from "../../../dominio/medicion/especificar.js";
-import { aDato, admite, baseQueUsa, condicionesDe, deOtraBase, enLista, esAuto, esFecha, nombreIndicador, nombreSeccion, nombreVariable, porCondiciones, reglaNumero, usos, variableDe } from "../../../dominio/medicion/estandar.js";
+import { aDato, baseQueUsa, condicionesDe, deOtraBase, enLista, esAuto, esFecha, nombreIndicador, nombreSeccion, nombreVariable, porCondiciones, usos, variableDe } from "../../../dominio/medicion/estandar.js";
 import { resultadosDePrueba } from "../../../dominio/medicion/comienzo.js";
 import { deSerie } from "../../../dominio/medicion/fechas.js";
 import { casosEnTexto } from "../../../dominio/medicion/indicador.js";
@@ -52,7 +53,7 @@ export function Prueba({ e, sel, editar }) {
   // Los registros de prueba solo sirven mientras el formulario no cambie. No se guardan en el estudio
   const forma = JSON.stringify(dentro.map((v) => [v.id, v.clase, v.opciones?.map((o) => o.valor)])), [probados, guardarProbados] = useSesion("formulario.probados", null), filas = probados?.forma === forma ? probados.filas : [], sumar = (l) => guardarProbados({ forma, filas: l }), prueba = e.continuo && !e.bases?.length && !e.repeticiones?.length;
   const poner = (x) => { guardar(x); if (!Object.keys(x).length) { revisar(false); marcar([]); if (varias) alTramo(tramos[0].id); } };
-  const registrar = () => { if (faltan.length || dentro.some((v) => typeof r[v.id] === "number" && !admite(v, r[v.id]))) return revisar(true); sumar([...filas, Object.fromEntries(Object.entries(r).map(([id, x]) => [id, esFecha(variableDe(e, id) ?? {}) && typeof x === "number" ? deSerie(x) : x]))]); poner({}); };
+  const registrar = () => { if (faltan.length || dentro.some((v) => noSeAdmite(v, r[v.id]))) return revisar(true); sumar([...filas, Object.fromEntries(Object.entries(r).map(([id, x]) => [id, esFecha(variableDe(e, id) ?? {}) && typeof x === "number" ? deSerie(x) : x]))]); poner({}); };
   const [sinEjemplo, avisarEjemplo] = useState(null), ejemplo = () => { const x = llenarTramo(e, dentro, r, k, Math.floor(Math.random() * 1e6), (y) => registro(e, conResumenes(e, y))); avisarEjemplo(x ? null : parte.id); if (x) { guardar({ ...soloDe(controlAlAzar(e), tramos[k]), ...x }); marcar([]); } };
   const pendientes = porPartes ? parte.faltan.filter((id) => marcadas.includes(id)) : [], total = avance.reduce((s, x) => s + x.total, 0), hechas = avance.reduce((s, x) => s + x.hechas, 0), nada = consentimientoDe(e) && r[consentimientoDe(e).id] === "no";
   return <div className={cx("llenado", varias && "llenado--partes")} ref={caja}>{varias && <nav className="recorre" aria-label="Secciones de la prueba"><Segmentado rotulo="Recorrido" opciones={VISTAS} valor={vista} alElegir={verComo} /><p role="status">{hechas} de {contar(total, "respondida", "respondidas")}</p><progress max={total || 1} value={hechas} aria-label="Avance del llenado" />
@@ -88,10 +89,12 @@ function Telefono({ e, preguntas, r, poner, elegida, faltan, editar, parte }) {
       : v.clase === "opciones" ? <div className={cx("telefono__opciones", formaDe(v) && `telefono__opciones--${formaDe(v)}`)}>{opcionesPara(e, v, r).map((o) => <label key={o.valor} className="casilla"><input type="radio" name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /><span>{o.rotulo || "Sin texto"}</span></label>)}</div>
       : ["barra", "estrellas"].includes(formaDe(v)) ? <Puntuar v={v} valor={r[v.id]} responder={(n) => responder(v.id, n)} />
       : v.clase === "multiple" ? <Varias v={v} ver={opcionesPara(e, v, r)} valor={r[v.id]} alCambiar={(x) => responder(v.id, x)} />
-      : esFecha(v) ? <><CampoFecha aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n ?? undefined)} />{typeof r[v.id] === "number" && !admite(v, r[v.id]) && <p className="falta">Elige {reglaNumero(v)}.</p>}</>
-      : v.clase === "entero" ? <><CampoNumero aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n)} unidad={v.unidad} />{typeof r[v.id] === "number" && !admite(v, r[v.id]) && <p className="falta">Escribe {reglaNumero(v)}.</p>}</>
-        : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}{laQuePide(v) && String(r[v.id] ?? "").split(" ").includes(laQuePide(v).valor) && <label className="telefono__cual"><span>{preguntaDe(e, laQuePide(v))}</span><input type="text" value={r[campoDe(e, v)] ?? ""} onChange={(x) => responder(campoDe(e, v), x.target.value)} /></label>}{choca(v).map((x) => <p key={x.id} className="falta">{mensajeDe(e, x)}</p>)}</fieldset><RepetidasEnTelefono e={e} v={v} r={r} responder={responder} /></>}{datos("tras", v)}</Fragment>)}</Fragment>)}{(!parte || parte.ultima) && datos("final")}</>}</div>;
+      : esFecha(v) ? <><CampoFecha aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n ?? undefined)} /></>
+      : v.clase === "entero" ? <><CampoNumero aria-label={v.pregunta || nombreVariable(v)} valor={r[v.id]} alCambiar={(n) => responder(v.id, n)} unidad={v.unidad} /></>
+        : <input type="text" aria-label={v.pregunta || nombreVariable(v)} value={r[v.id] ?? ""} onChange={(x) => responder(v.id, x.target.value)} />}{laQuePide(v) && String(r[v.id] ?? "").split(" ").includes(laQuePide(v).valor) && <label className="telefono__cual"><span>{preguntaDe(e, laQuePide(v))}</span><input type="text" value={r[campoDe(e, v)] ?? ""} onChange={(x) => responder(campoDe(e, v), x.target.value)} /></label>}{noSeAdmite(v, r[v.id]) && <p className="falta" role="alert">{avisoDeLimite(e, v)}</p>}{choca(v).map((x) => <p key={x.id} className="falta" role="alert">{mensajeDe(e, x)}</p>)}<FaltaResponder e={e} v={v} r={r} faltan={faltan} /></fieldset><RepetidasEnTelefono e={e} v={v} r={r} responder={responder} /></>}{datos("tras", v)}</Fragment>)}</Fragment>)}{(!parte || parte.ultima) && datos("final")}</>}</div>;
 }
+/** El aviso de una pregunta obligatoria que se dejó en blanco, como lo muestra Kobo. */
+const FaltaResponder = ({ e, v, r, faltan }) => faltan.includes(v.id) && v.obligatoria && (r[v.id] === undefined || r[v.id] === "") && <p className="falta" role="alert">{avisoObligatoria(e, v)}</p>;
 /** Un número que se elige en una barra o con estrellas. */
 function Puntuar({ v, valor, responder }) {
   const n = v.pregunta || nombreVariable(v), hay = typeof valor === "number";
@@ -102,7 +105,7 @@ function Puntuar({ v, valor, responder }) {
 function TablaEnTelefono({ e, l, r, responder, elegida, faltan }) {
   const ops = l[0].opciones, ayudas = [...new Set(l.map((v) => ayudaDe(e, v)).filter(Boolean))];
   return <div className="telefono__tabla" style={{ "--n": ops.length }}>{ayudas.map((t) => <p key={t} className="apagado">{t}</p>)}<div className="telefono__columnas" aria-hidden>{ops.map((o) => <span key={o.valor}>{o.rotulo || "Sin texto"}</span>)}</div>
-    {l.map((v) => <fieldset key={v.id} data-llenado={v.id} className={cx(v.id === elegida && "telefono__elegida", faltan.includes(v.id) && "telefono__falta")}><legend>{v.pregunta || "Sin pregunta"}{v.obligatoria && <em title="Obligatoria" aria-label=", obligatoria">*</em>}</legend><div className="telefono__columnas">{ops.map((o) => <label key={o.valor} title={o.rotulo}><input type="radio" aria-label={o.rotulo} name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /></label>)}</div></fieldset>)}</div>;
+    {l.map((v) => <fieldset key={v.id} data-llenado={v.id} className={cx(v.id === elegida && "telefono__elegida", faltan.includes(v.id) && "telefono__falta")}><legend>{v.pregunta || "Sin pregunta"}{v.obligatoria && <em title="Obligatoria" aria-label=", obligatoria">*</em>}</legend><div className="telefono__columnas">{ops.map((o) => <label key={o.valor} title={o.rotulo}><input type="radio" aria-label={o.rotulo} name={`prueba-${v.id}`} checked={r[v.id] === o.valor} onChange={() => responder(v.id, o.valor)} /></label>)}</div><FaltaResponder e={e} v={v} r={r} faltan={faltan} /></fieldset>)}</div>;
 }
 /** Lo que se vería con los registros de prueba: el mismo cálculo que tendrán los verdaderos. */
 function Resultados({ e, filas, vaciar }) {
