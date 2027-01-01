@@ -9,7 +9,7 @@ import { enLista, MEDICIONES } from "../dominio/medicion/estandar.js";
 import { TEXTOS, intervaloDelCambioEnTexto, intervaloEnTexto } from "../dominio/medicion/informe.js";
 import { detalleEnAnexo, limitesAparte, notaDeRedondeo, preguntasSinRepetir, tituloDeAnexo } from "../dominio/medicion/notas-de-informe.js";
 import { enLugar, fuenteDeImagen, tituloDeImagen } from "../dominio/medicion/imagenes.js";
-import { ANEXO_ABIERTAS, EN_ANEXO, NOTA_ANEXO_ABIERTAS, TITULO_ABIERTAS, baseDePregunta, entreComillas, filasDePreguntas, graficoSeparado, graficosDePregunta, notaSeparada, tablasSeparadas, tituloDePreguntas, tituloSeparado } from "./preguntas-informe.js";
+import { evolucionDelInforme, ANEXO_ABIERTAS, EN_ANEXO, NOTA_ANEXO_ABIERTAS, TITULO_ABIERTAS, baseDePregunta, entreComillas, filasDePreguntas, graficoSeparado, graficosDePregunta, notaSeparada, tablasSeparadas, tituloDePreguntas, tituloSeparado } from "./preguntas-informe.js";
 import { bytesDeImagen, esColor, logoEn, nombreEnPortada, temaCompleto, textoDelLogo } from "./aspecto.js";
 import { CAB, COLOR as C, LETRA, NS, REL, bases, enBarras, esc, imagen, graficoBarras, graficoEvolucion, graficoCruce, graficoPregunta, marcoGrafico, notaPregunta, paquete, ponerGraficos, propiedades, relaciones, basesDePeriodos, clavesDePeriodos, graficoPeriodos, periodosLeidos, tituloDePeriodos } from "./ooxml.js";
 
@@ -235,7 +235,8 @@ const barrasEn = (d, b) => { if (!b) return []; return [h2("Indicadores en porce
 /** Tabla con el resultado principal de cada pregunta. */
 const principalesDe = (M) => { const f = filasDePreguntas(M), n = f[0].length - 1, k = n > 2 ? 2000 : 0, anchos = f[0].at(-1) === "Con dato" ? [4938, 3500, 1200] : [ANCHO - (k || 2800) * n, ...Array(n).fill(k || 2800)]; return tabla(anchos, detalladas(f), { cabeza: 1 }); };
 /** Una pregunta: qué se respondió, su gráfico, las respuestas por cada cruce y el comentario del equipo, si lo hay. */
-const dePregunta = (d, M, q) => [h2(q.pregunta), ...(q.oraciones.length ? [p(r(q.oraciones.join(" ")), { junto: 1 })] : []), ...graficosDePregunta(q).map((x) => d.grafico(x.g, x.cm, x.texto)), d.chico([baseDePregunta(q, M.varios), ...q.notas].join(" ")),
+const deSuEvolucion = (d, q) => { const x = evolucionDelInforme(q); return x ? [p(r(x.titulo, { b: 1, s: 9.5 }), { antes: 160, despues: 60, junto: 1 }), d.grafico(x.g, x.cm, x.texto), d.chico(x.nota)] : []; };
+const dePregunta = (d, M, q) => [h2(q.pregunta), ...(q.oraciones.length ? [p(r(q.oraciones.join(" ")), { junto: 1 })] : []), ...graficosDePregunta(q).map((x) => d.grafico(x.g, x.cm, x.texto)), d.chico([baseDePregunta(q, M.varios), ...q.notas].join(" ")), ...deSuEvolucion(d, q),
   ...q.grupos.flatMap((g) => { const t = p(r(tituloSeparado(g), { b: 1, s: 9.5 }), { antes: 160, despues: 60, junto: 1 }); if (g.dist) { const x = graficoSeparado(g); return [t, d.grafico(x.g, x.cm, x.texto), d.chico(notaSeparada(g))]; }
     return [...tablasSeparadas(g).flatMap((f, i) => { const n = f[0].length - 1, k = Math.min(1500, Math.floor(6400 / n)); return [i ? p("", { despues: 60 }) : t, `<!--tabla:${esc(tituloSeparado(g))}-->${tabla([ANCHO - k * n, ...Array(n).fill(k)], f, { cabeza: 1, alto: 60, juntas: 16 })}`]; }), p(r(g.nota, { c: C.tinta3, s: 8.5 }), { antes: 80 })]; }),
   ...(q.comentario ? [textoDelEquipo(q.comentario)] : [])].join("");

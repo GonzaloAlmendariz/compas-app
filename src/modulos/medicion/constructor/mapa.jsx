@@ -137,7 +137,7 @@ export function Mapa({ e, orden, sel, acciones: a }) {
   return <section className="marco-l lienzo" aria-label="Mapa de variables e indicadores" onKeyDown={(x) => { if (x.key === "Escape" && conectando) { x.stopPropagation(); conectar(null); } }}>
     {barra}
     {sinPreguntas(e) && !sinEmpezar(e) && <Inicio e={e} a={a} />}
-    <Lienzo ref={lienzo} ayuda="variables" rotulo="Variables e indicadores" caja={marco} cajas={cajas} memoria="indicadores" margen={16} alFondo={() => { conectar(null); a.elegir(null); }} encima={<>
+    <Lienzo ref={lienzo} ayuda="variables" rotulo="Variables e indicadores" caja={marco} cajas={cajas} memoria="indicadores" margen={16} sinPequeno alFondo={() => { conectar(null); a.elegir(null); }} encima={<>
       {conectando && <div className="guia guia--lienzo" role="status" data-fijo><span>Elige el indicador que usará "{nombreVariable(variableDe(e, conectando))}"</span><Boton tipo="emergente" onClick={() => conectar(null)}>Cancelar</Boton></div>}
       {vista?.encontrados === 0 && <p className="nota-l" data-fijo>Nada coincide con "{texto}". <Boton tipo="enlace" onClick={() => buscar("")}>Quitar búsqueda</Boton></p>}
       {arrastre && <span className="cursor-l" style={{ left: arrastre.cx, top: arrastre.cy }}>{destinoDe(arrastre.sobre)}</span>}</>}>

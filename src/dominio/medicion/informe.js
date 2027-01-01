@@ -48,7 +48,7 @@ const preguntasDelInforme = (e, archivo) => ((CON_PARTES[archivo] ?? []).include
 
 /** Partes con cifras que el equipo puede dejar fuera. Los límites de la cifra no se pueden quitar. */
 export const PARTES = [
-  { id: "periodos", nombre: "Evolución por periodo", hay: (M) => M.periodos.length > 0 },
+  { id: "periodos", nombre: "Evolución por periodo", hay: (M) => M.periodos.length > 0 || M.solas.some((q) => q.evolucion) },
   { id: "panorama", nombre: "Todos los indicadores por cruce", hay: (M) => M.panorama.length > 0 },
   { id: "evaluacion", nombre: "Preguntas de evaluación", hay: (M) => M.evaluacion?.length > 0 },
   { id: "referencias", nombre: "Valores de referencia", hay: (M) => M.referencias?.length > 0 },
@@ -238,9 +238,10 @@ export function informe(e, orden, hoy = "", sin = []) {
   const fuera = new Set(sin);
   const quitar = retirador(e, orden, new Map()), elegidos = incluidos(e); if (elegidos.length < 2) fuera.add("panorama"); // los nombres de fuentes pueden traer un dato personal
   const todos = elegidos.map((i) => [i, resultado(conIndicador(e, i.id), orden, quitar, fuera)]), l = todos.map(([, m]) => m).filter(Boolean);
-  const solo = soloContinuo(e), solas = unaVez(orden, basadoEn(e), `solas ${fuera.has("solas")} ${fuera.has("cruces")} ${e.informe?.sinPreguntas ?? ""}`, () => resultadosPorPregunta(e, orden, conNombre(medicionesConDatos(e), solo), fuera, solo));
+  const solo = soloContinuo(e), alcance = solo ? unaVez(orden, basadoEn(e), "alcance", () => alcanceDeFechas(e, deMedicion(orden, CONTINUO))) : null, paso = pasoElegido(e, alcance);
+  const solas = unaVez(orden, basadoEn(e), `solas ${paso} ${fuera.has("periodos")} ${fuera.has("solas")} ${fuera.has("cruces")} ${e.informe?.sinPreguntas ?? ""}`, () => resultadosPorPregunta(e, orden, conNombre(medicionesConDatos(e), solo), fuera, solo, paso));
   if (!l.length && !solas.length) return null;
-  const { uno, varios, fijada: f } = e, id = identificacion(e), alcance = solo ? unaVez(orden, basadoEn(e), "alcance", () => alcanceDeFechas(e, deMedicion(orden, CONTINUO))) : null, porMes = tablaPorPeriodo(l, alcance, uno, varios), ms = conNombre(MEDICIONES.filter((x) => (l.length ? l : solas).some((m) => m.mediciones.some((y) => y.id === x.id))), solo), nombres = ms.length > 1 ? [ms[0], ms.at(-1)] : ms;
+  const { uno, varios, fijada: f } = e, id = identificacion(e), porMes = tablaPorPeriodo(l, alcance, uno, varios), ms = conNombre(MEDICIONES.filter((x) => (l.length ? l : solas).some((m) => m.mediciones.some((y) => y.id === x.id))), solo), nombres = ms.length > 1 ? [ms[0], ms.at(-1)] : ms;
   const pedidos = estadoPedidos(e, orden, hoy), porRecibir = pedidos.filter((q) => q.estado !== "recibida").map((q) => ({ nombre: quitar(q.nombre), responsable: q.responsable || "Sin responsable", medicion: nombreMedicion(q.medicion), limite: q.limite, vencida: q.estado === "vencida", afecta: ms.some((m) => m.id === q.medicion) }));
   const van = todos.filter(([, m]) => m).map(([i]) => i), antes = informadasAntes(e, orden, van, ms, quitar), alFijar = informadasAntes(e, orden, van, ms, quitar, true).filter((x) => !antes.some((y) => y.indicador === x.indicador && y.medicion === x.medicion && y.antes === x.antes));
   const inicio = alInicio(e, orden, nombres, elegidos);
@@ -283,7 +284,7 @@ export const citasDe = (M) => M.indicadores.flatMap((m) => [
   ...(m.cambio === null ? [] : [["cambio", "Cambio", conSigno(m.cambio)], ...(m.intervaloCambio ? [["intervalo del cambio", "Intervalo del cambio", intervaloDelCambioEnTexto(m)]] : [])]), ...(m.meta === null ? [] : [["meta", "Meta", m.metaTexto]]),
 ].map(([id, corto, valor]) => ({ grupo: m.indicador, corto, nombre: `${m.indicador}: ${id}`, valor })).concat(oracionesDe(m))).concat(citasDePreguntas(M.solas));
 /** Si dos versiones del estudio dan las mismas cifras en el informe: solo cambian textos, aspecto o constancias. */
-export const mismasCifras = (a, b) => a.informe?.incluye?.join() === b.informe?.incluye?.join() && a.informe?.muestra === b.informe?.muestra && a.informe?.periodo === b.informe?.periodo && a.informe?.sinPreguntas?.join() === b.informe?.sinPreguntas?.join() && a.informe?.abiertas === b.informe?.abiertas && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => k === "informe" || (k === "indicador" ? a[k]?.id === b[k]?.id : a[k] === b[k])); // indicador se arma de nuevo cada vez desde indicadores
+export const mismasCifras = (a, b) => a.informe?.incluye?.join() === b.informe?.incluye?.join() && a.informe?.muestra === b.informe?.muestra && a.informe?.periodo === b.informe?.periodo && a.informe?.sinPreguntas?.join() === b.informe?.sinPreguntas?.join() && a.informe?.abiertas === b.informe?.abiertas && [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => k === "informe" || k === "publicacion" || (k === "indicador" ? a[k]?.id === b[k]?.id : a[k] === b[k])); // indicador se arma de nuevo cada vez desde indicadores
 
 /** Posibles datos personales en los textos del equipo: { id del texto: [lo encontrado] }. Se avisan y no se cambian. */
 export function personalesEnTextos(e, orden, buscar = buscador(e, orden)) {

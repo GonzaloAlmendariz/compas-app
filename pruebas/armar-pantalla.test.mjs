@@ -14,7 +14,7 @@ test("armar: una encuesta se escribe con el teclado y queda lista para descargar
   await tecla("Enter"); assert.equal(e().variables[2].opciones.length, 3); assert.match(a.d.activeElement.textContent, /Añadir pregunta/); // otro Enter en la vacía termina la lista
   await pieza(a, "Escala"); await a.escribir(a.d.activeElement, "¿Qué tan satisfecho quedó?"); await a.pulsar("Cerrar los ajustes");
   assert.deepEqual(e().variables.slice(2).map((v) => [v.id, v.obligatoria, v.opciones.length]), [["sede", true, 3], ["satisfecho_quedo", true, 5]]); // la opción en blanco se fue y las columnas tienen nombre
-  assert.equal(a.boton("Descargar XLSForm").disabled, false); assert.deepEqual(e().indicadores, []); assert.deepEqual(a.errores, []); a.w.close();
+  assert.equal(a.boton("Publicar").disabled, false); await a.pulsar("XLSForm"); assert.equal(a.boton("Descargar XLSForm").disabled, false); assert.deepEqual(e().indicadores, []); assert.deepEqual(a.errores, []); a.w.close();
 });
 test("armar: el texto sugiere el tipo, y un cuadro cambia sus respuestas en todas las filas", async () => {
   const { a, e, tecla } = await abrir(); await pieza(a, "Una opción"); await a.escribir(a.d.activeElement, "¿Cuántos hijos tiene?"); await a.pulsar("Cambiar a Número"); assert.equal(e().variables[2].clase, "entero");
@@ -26,7 +26,7 @@ test("armar: se añade en medio, y la prueba avisa de las obligatorias sin conte
   const { a, e } = await abrir(); await pieza(a, "Sí o no"); await a.escribir(a.d.activeElement, "¿Vino antes?"); await pieza(a, "Fecha"); await a.escribir(a.d.activeElement, "¿Qué día vino?"); await a.pulsar("Cerrar los ajustes");
   await a.pulsar(/^Añadir después de ¿Vino antes/); await a.pulsar([...a.d.querySelectorAll(".globo .pieza")].find((b) => /^Estrellas/.test(b.textContent))); await a.escribir(a.d.activeElement, "¿Cuántas estrellas?");
   assert.deepEqual(e().variables.slice(2).map((v) => v.pregunta), ["¿Vino antes?", "¿Cuántas estrellas?", "¿Qué día vino?"]);
-  await a.pulsar("Probar"); await a.pulsar("Revisar obligatorias"); assert.match(a.texto(".llenado__fin"), /faltan 4 respuestas obligatorias/); await a.pulsar("Llenar al azar"); assert.match(a.texto(".llenado__fin"), /están contestadas/); assert.deepEqual(a.errores, []); a.w.close();
+  await a.pulsar("Probar"); await a.pulsar("Revisar obligatorias"); assert.match(a.texto(".llenado__fin"), /faltan 3 respuestas obligatorias/); await a.pulsar("Llenar al azar"); assert.match(a.texto(".llenado__fin"), /están contestadas/); assert.deepEqual(a.errores, []); a.w.close();
 });
 test("armar: una lista pegada en un cuadro vacío conserva todas sus filas", async () => {
   const { a, e } = await abrir(); await pieza(a, "Cuadro"); const f = a.d.querySelector(".cuadro__fila textarea"); f.focus(); await a.espera(); const p = new a.w.Event("paste", { bubbles: true, cancelable: true }); p.clipboardData = { getData: () => "1. El trato\n2. El local\n3. El horario" }; f.dispatchEvent(p); await a.espera(40); await a.pulsar("Cerrar los ajustes");
@@ -39,7 +39,7 @@ test("armar: un cálculo puesto en la sección de un cuadro no es una de sus fil
 });
 test("armar: la prueba cuenta los datos de control obligatorios, y aparte los que toma el teléfono", async () => {
   const { a, e } = await abrir(); await pieza(a, "Sí o no"); await a.escribir(a.d.activeElement, "¿Vino antes?"); await pieza(a, "Respuesta abierta"); await a.escribir(a.d.activeElement, "¿Qué cambiaría?"); await a.pulsar([...a.d.querySelectorAll(".preg--abierta .preg__pie input")][0]); assert.equal(e().control[0].obligatorio, true); await a.pulsar("Cerrar los ajustes");
-  await a.pulsar("Probar"); await a.pulsar("Revisar obligatorias"); assert.match(a.texto(".llenado__fin"), /faltan 3 respuestas obligatorias.*¿Qué cambiaría\?/s); assert.equal(a.d.querySelectorAll(".telefono__falta").length, 3);
+  await a.pulsar("Probar"); await a.pulsar("Revisar obligatorias"); assert.match(a.texto(".llenado__fin"), /faltan 2 respuestas obligatorias.*¿Qué cambiaría\?/s); assert.equal(a.d.querySelectorAll(".telefono__falta").length, 2);
   await a.pulsar("Llenar al azar"); assert.match(a.texto(".llenado__fin"), /Las obligatorias están contestadas/); assert.deepEqual(a.errores, []); a.w.close();
 });
 test("armar: un control propuesto se añade desde la pregunta o se omite, y la prueba muestra su mensaje", async () => {

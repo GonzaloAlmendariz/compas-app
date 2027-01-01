@@ -61,8 +61,9 @@ export function Decisiones({ estudio: e, orden, rev: entera, ir, externo }) {
 
   return (
     <div className="vista" ref={lista}>
-      <Encabezado titulo="Revisión" recorrido={total ? "decisiones" : undefined} detalle={total ? `${contar(total, "dato por revisar", "datos por revisar")}${una ? ` de "${una.nombre}"` : ""}, ${contar(hechas, "resuelto", "resueltos")}` : ""} />
-      {total > 0 && <section className="barra-revision" data-ayuda="persona">
+      <Encabezado titulo="Revisión" recorrido={total ? "decisiones" : undefined} detalle={total && hechas ? contar(hechas, "resuelto", "resueltos") : ""} />
+      {total > 0 && <section className="revision" data-ayuda="persona">
+        <p className="gran-cifra"><b>{total.toLocaleString("en-US")}</b>{" "}<span>{total === 1 ? "dato por revisar" : "datos por revisar"}{una && ` de "${una.nombre}"`}</span></p>
         <Campo rotulo="Persona que revisa" error={falta && !persona ? FALTA_PERSONA : ""}>{(a) => <input type="text" {...a} ref={nombre} value={revisor} onChange={(x) => nombrar(x.target.value)} />}</Campo>
         <div className="botones">{blancos.length > 1 && <Boton onClick={conPersona(sinResponder)}>Marcar {blancos.length} en blanco como sin dato</Boton>}
           {conPropuesta.length > 0 && !abiertas && <Boton tipo="principal" onClick={() => abrir(true)}>Revisar {contar(conPropuesta.length, "propuesta", "propuestas")}</Boton>}</div>

@@ -21,7 +21,7 @@ test("archivo con contraseña: vuelve igual, no deja leer nada y rechaza otra cl
 
 test("un estudio se guarda con contraseña, se abre en otro navegador y se puede unir", async () => {
   const a = await abrirApp({ hash: "#inicio", guardado: guardado(estudio()) });
-  await a.pulsar("Guardar con contraseña"); const guardar = () => a.boton("Guardar archivo");
+  await a.pulsar("Con contraseña"); const guardar = () => a.boton("Guardar archivo");
   assert.equal(guardar().disabled, true); await a.escribir("Contraseña", "corta"); assert.match(a.texto("dialog"), /8 caracteres o más/);
   await a.escribir("Contraseña", CLAVE); await a.escribir("Repetir la contraseña", "maíz"); assert.match(a.texto("dialog"), /no coinciden/);
   await a.escribir("Repetir la contraseña", CLAVE); await a.pulsar("Guardar archivo");

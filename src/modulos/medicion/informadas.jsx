@@ -15,7 +15,7 @@ export function Informadas({ e, orden, vacio }) {
   const [nuevo, poner] = useSesion("entregas.informada", null), l = useMemo(() => informadasDe(e).map((x) => ({ x, r: contraste(e, orden, x) })).reverse(), [e, orden]), falta = nuevo && faltaEnInforme(nuevo);
   const guardar = () => { cambiarEstudio((s) => ({ ...registrarCifras(s, orden, { ...nuevo, fecha: hoyIso() }), ...(s.revisor.trim() ? {} : { revisor: nuevo.autor.trim() }) }), "Cifras registradas"); poner(null); };
   return (
-    <section className="bloque" aria-label="Cifras informadas">
+    <section className="bloque secundaria" aria-label="Cifras informadas">
       <div className="bloque__titulo bloque__titulo--accion"><div><h2>Cifras informadas</h2><p>Registro de las cifras que ya se comunicaron. Si los datos cambian después, se ve cuánto se movió cada una y por qué.</p></div>
         {!nuevo && <Boton icono={Plus} motivo={vacio} onClick={() => poner({ documento: "", autor: e.revisor })}>Registrar cifras de hoy</Boton>}</div>
       {nuevo && <form className="notas__nueva" aria-label="Datos del registro" onSubmit={(x) => { x.preventDefault(); if (!falta) guardar(); }}>

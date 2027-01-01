@@ -52,7 +52,8 @@ La propuesta también es un artefacto privado de Gonzalo: https://claude.ai/arti
 - La app debe ser intuitiva y todo lo que muestra, entendible para esa organización.
 - Cada institución define su paleta y su identidad para los reportes y presentaciones. Puede ser cualquier institución.
 - Para lo anterior faltan el Excel con fórmulas en la evaluación con ficha, varias fichas en un mismo estudio, la paleta completa (hoy se admite un color y el logo) y un tablero que reúna los resultados.
-- Por ahora todo es local, sin servidor ni cuentas (D2, 31 dic 2026). Compás debe permitir el trabajo en equipo, con control de cambios y solicitudes. Una solicitud es un cambio que una persona propone y otra acepta o rechaza. Esa lectura y la forma en que circulan entre copias locales faltan confirmarse con el diseño.
+- La app sirve para estudios complejos y también para encuestas muy sencillas, de alguien que no sabe qué es un XLSForm ni hace presentaciones (1 ene 2027). Las respuestas de un código QR se reciben en Kobo, publicado desde Compás con la cuenta de la institución. Es la única salida a internet del programa.
+- Por lo demás, por ahora todo es local, sin servidor ni cuentas propias (D2, 31 dic 2026). Compás debe permitir el trabajo en equipo, con control de cambios y solicitudes. Una solicitud es un cambio que una persona propone y otra acepta o rechaza. Esa lectura y la forma en que circulan entre copias locales faltan confirmarse con el diseño.
 - La letra del nombre se construye con circunferencias exactas, en grosor "Media", con la "á" en el color de marca.
 - El logo es la "á" con tilde.
 - La paleta es "Índigo y gris azulado", con marca `#4347B0`.
@@ -148,6 +149,8 @@ npm run revisar     # pantallas en Chromium, sin fallas
 - El cálculo está en `src/dominio/` y no conoce la interfaz. Todo cambio ahí lleva una prueba con una cuenta hecha a mano.
 - Los colores y las medidas salen de `src/estilos/tokens.css`.
 - `npm run revisar` revisa todas las pantallas en Chromium, en tres tamaños de computadora. Una pantalla nueva se añade a su lista `TODAS`.
+- Todo botón, tarjeta o fila sigue "Orden de botones y contenedores" de `LEEME.md`. Antes de crear una clase se usan `.botones`, `.par`, `.con-acciones` y `.frase`. `npm run revisar` mide la alineación y falla si algo queda en mosaico.
+- Después de medir, mira la captura completa de cada pantalla que cambió, en la ventana de la app. Gonzalo señaló la falta de orden y simetría como el problema que más se repite (1 ene 2027).
 - Falta probar en Safari, en Windows y con una exportación verdadera de Kobo.
 
 ## Por dónde empezar

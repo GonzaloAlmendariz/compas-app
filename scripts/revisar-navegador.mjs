@@ -13,9 +13,17 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { paginaDeEntrega } from "../src/datos/pagina-entrega.js";
+import { medirOrden } from "./orden.mjs";
 import { paraPagina } from "../src/dominio/medicion/encargo.js";
 const { chromium } = (() => { try { return createRequire(import.meta.url)("playwright"); } catch { return createRequire(`${execSync("npm root -g").toString().trim()}/x.js`)("playwright"); } })(); // falta revisar con webkit, el motor de Safari
 const TODAS = [
+  "?ejemplo=teatro#tablero",
+  "?ejemplo=teatro#tablero >> text=Presentar",
+  "?ejemplo=teatro#publicacion",
+  "#publicacion",
+  "?ejemplo=teatro#publicacion >> text=Cambiar enlace",
+  "?ejemplo=teatro#publicacion >> text=Identidad",
+  "?ejemplo=teatro#entregas-informes >> .segmentado button:has-text(\"Presentación\")",
   "?ejemplo=talleres#inicio",
   "?ejemplo=talleres#tablero",
   "?ejemplo=talleres#tablero >> .tablero__barra .segmentado button:last-child",
@@ -34,7 +42,7 @@ const TODAS = [
   "?largo#estandar-formulario >> .preg:has(.vista-r--numero) .preg__titulo >> .preg--abierta textarea => ¿Cuántos días a la semana cocina?",
   "?largo#estandar-formulario >> .preg:has(.vista-r--numero) .preg__titulo >> .preg--abierta textarea => ¿Cuántos días a la semana cocina? >> [aria-label='Cerrar los ajustes']",
   "?largo#estandar-formulario >> .segmentado button:has-text(\"XLSForm\") >> text=Cambios",
-  "?largo#estandar-formulario >> button:has-text(\"Descargar\") >> text=Todas obligatorias >> .detalle dd button:has-text(\"cambio\")",
+  "?largo#estandar-formulario >> text=XLSForm >> button:has-text(\"Descargar XLSForm\") >> button:has-text(\"Armar\") >> text=Todas obligatorias >> .detalle dd button:has-text(\"cambio\")",
   "?largo#estandar-formulario >> text=¿Cuál es su sexo? >> [aria-label^='Opciones como lista'] >> .lista-opciones select => b:meses >> text=Guardar para otros estudios",
   "?largo#estandar-formulario >> text=Condiciones",
   "?largo#estandar-formulario >> text=Condiciones >> [data-soltar='v:asiste'] button",
@@ -139,7 +147,7 @@ const TODAS = [
   "#estandar >> [data-soltar='v:h_recipiente'] .puerto",
   "#estandar >> .mapa__nuevo button",
   "#estandar >> .mapa__nuevo button >> text=Al menos un número",
-  "#estandar >> .mapa__variables :text(\"Litros al día\") >> .en-datos summary", "#estandar >> .mapa__variables :text(\"Tratamiento del agua\") >> .en-datos summary",
+  "#estandar >> [aria-label='Ver todo'] >> .mapa__variables :text(\"Litros al día\") >> .en-datos summary", "#estandar >> .superficie__zoom button:last-child >> .mapa__variables :text(\"Tratamiento del agua\") >> .en-datos summary",
   "#estandar >> .nodo--indicador .ranura:has-text(\"3 o más\") >> select[aria-label=\"Comparación\"] => más de",
   "#estandar >> .mapa__nuevo button >> .menu button:has-text(\"Escala de varias\") >> [aria-label='Contraer secciones'] >> .mapa__indicadores .nodo__titulo",
   "#estandar >> .mapa__plegar",
@@ -283,8 +291,8 @@ const TODAS = [
   "#estandar >> .mapa__nuevo button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> .repite__pregunta .reactivo__texto >> .repite__pregunta .campo:has-text(\"Código si no se sabe\") input => 999",
   "#estandar >> .mapa__nuevo button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> text=Probar >> .telefono input[aria-label^=\"¿Cuántas personas\"] => 2 >> .telefono input[aria-label$=\"cumplidos?, 1\"] => 8 >> text=Armar >> .repite__pregunta:last-child .reactivo__texto >> .repite__pregunta:last-child .frase .ranura",
   "#estandar >> .mapa__nuevo button >> text=Porcentaje de personas >> tecla Escape >> .lateral nav :is(a, button):has-text(\"Preguntas\") >> .preg__titulo:has-text(\"Cuántas personas viven\") >> .repite__pregunta .reactivo__texto >> label:has-text(\"Se contesta con la fecha\") >> text=Probar >> .telefono input[aria-label^=\"¿Cuántas personas\"] => 1 >> .telefono input[aria-label$=\"nacimiento?, 1\"] => 2016-05-11 >> text=Armar >> .repite__pregunta .reactivo__texto >> .repite__pregunta .frase .ranura",
-  "#inicio >> text=Guardar con contraseña",
-  "#archivo >> text=Descargar con contraseña",
+  "#inicio >> text=Con contraseña",
+  "#archivo >> [aria-label=\"Descargar con contraseña\"]",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"]",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"] >> section[aria-label=\"Datos por medición\"] form input => Ana Prueba >> section[aria-label=\"Datos por medición\"] form button[type=submit] >> [aria-label=\"Abrir los datos de línea base\"]",
   "#entregas >> [aria-label=\"Fijar los datos de línea base\"] >> section[aria-label=\"Datos por medición\"] form input => Ana Prueba >> section[aria-label=\"Datos por medición\"] form button[type=submit] >> nav a:has-text(\"Revisión\")",
@@ -437,7 +445,7 @@ const salida = await Promise.all(TAMANOS.map(async ([width, height, tactil]) => 
       await (opcion ? en.selectOption(opcion, { timeout: 2000 }).catch(() => en.fill(opcion, { timeout: 2000 })) : en.click({ timeout: 2000 })).catch(() => fallas.push(`No se pudo pulsar ${p}`));
       await asentar(pagina);
     }
-    fallas.push(...(await pagina.evaluate(medir)));
+    fallas.push(...(process.env.ORDEN === "solo" ? [] : await pagina.evaluate(medir)), ...(await pagina.evaluate(medirOrden)));
     if (await pagina.evaluate(() => document.documentElement.scrollHeight > innerHeight + 1 && Boolean(document.querySelector(".pie")))) fallas.push("La ventana se desplaza además de la pantalla");
     const texto = await pagina.locator("body").innerText();
     fallas.push(...VETADAS.filter((v) => new RegExp(`(?<!\\p{L})${v}(?!\\p{L})`, "iu").test(texto)).map((v) => `Término vetado: "${v}"`));

@@ -48,9 +48,9 @@
   .vista--lado .indicadores button { grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--e-3); } .vista--lado .indicadores strong { grid-area: 1 / 2; font-size: var(--t-cuerpo); } .vista--lado .indicadores :is(small, .indicadores__barra) { grid-column: 1 / -1; }
 }
 @media screen and (min-width: 1700px) { .app .lista-respuestas { grid-template-columns: repeat(3, minmax(0, 1fr)); } .app .lista-respuestas > :last-child:nth-child(odd) { grid-column: auto; } }
-@media screen and (min-width: 1700px) { .app .tablero { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); } .app .tablero > .tarjeta { grid-column: auto !important; } /* aquí no hay una última fila que repartir */ }
+@media screen and (min-width: 1700px) { .app .tablero { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); } }
 @media screen and (min-width: 761px) { .app:has(.emergente) .vista:not(.vista--lista, .vista--ficha, .vista--reporte) { padding-bottom: 88px; } .app:has(.emergente) .vista--lista { padding-bottom: 0; } .app .emergente { bottom: 44px; } }
-@media screen and (min-width: 761px) and (max-width: 1220px) { .vista--armar .ayuda .solo-ancho { display: none; } .vista--armar .ayuda .boton { padding-inline: var(--e-2); } .vista--armar .encabezado__acciones > .boton svg { display: none; } } /* la letra de cada sistema mide distinto: los botones ya llevan su palabra */
+@media screen and (min-width: 761px) and (max-width: 1220px) { :is(.vista--armar, .vista--ficha) .ayuda .solo-ancho { display: none; } .vista--ficha .encabezado__acciones > .boton svg { display: none; } .vista--armar .ayuda .boton { padding-inline: var(--e-2); } .vista--armar .encabezado__acciones > .boton svg { display: none; } } /* la letra de cada sistema mide distinto: los botones ya llevan su palabra */
 @media print { .pie, .contextual, .soltar-aqui { display: none; } }
 
 /* Medidas de un programa: controles de 32 px con la letra de los menús del sistema. Con el dedo siguen los de 44 px */

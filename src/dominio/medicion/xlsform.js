@@ -1,7 +1,7 @@
 // Formulario de Kobo (XLSForm) que resulta del estándar. Solo entran las variables que usa un indicador, un cruce o la identificación.
 import { enCitas, nombreCitado, sinCitasRotas } from "./citas.js";
 import { idDesde, limpio } from "../util.js";
-import { deOtraBase, necesarias, esAuto, porCondiciones, esFecha, esTiempo, conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, faltaEn, identificacion, nombreIndicador, nombreVariable, patronCodigo, pesoDe, seccionDe, variableDe } from "./estandar.js";
+import { deOtraBase, necesarias, esAuto, esDelDia, sinPreguntar, porCondiciones, esFecha, esTiempo, conFijo, codigosSinDato, conOpciones, condicionesDe, esConteo, esTotal, enFormulario, faltaEn, identificacion, nombreIndicador, nombreVariable, patronCodigo, pesoDe, seccionDe, variableDe } from "./estandar.js";
 import { TIEMPOS, deSerie } from "./fechas.js";
 import { filasDeControl } from "./control.js";
 import { hojasEnIdiomas } from "./idiomas.js";
@@ -90,7 +90,7 @@ export function calculosDe(e, i) {
 }
 
 /** Preguntas del formulario por bloques seguidos: { seccion o null, variables }. Una sección va entera donde aparece su primera pregunta. */
-export function bloques(e, variables = enFormulario(e).filter((v) => !esAuto(v))) {
+export function bloques(e, variables = enFormulario(e).filter((v) => !sinPreguntar(v))) {
   const out = [];
   for (const v of variables) {
     const s = seccionDe(e, v), b = s ? out.find((x) => x.seccion === s) : out.at(-1);
@@ -156,7 +156,7 @@ function conTextoCitado(hojas) {
   return [{ ...survey, filas: out }, { ...choices, filas: cambia(choices.filas, rotulos) }, ...hojas.slice(2)];
 }
 function enUnIdioma(e, version) {
-  const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], ...["start", "end"].map((x) => [x, x, "", "", "", "", "", "", ""])], choices = [["list_name", "name", "label"]];
+  const survey = [["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "calculation"], ...["start", "end"].map((x) => [x, x, "", "", "", "", "", "", ""]), ...enFormulario(e).filter(esDelDia).map((v) => ["today", v.id, "", "", "", "", "", "", ""])], choices = [["list_name", "name", "label"]];
   const abre = (x) => { const c = condicionesDe({}, { si: x.si, ademas: x.ademas, abren: x.abren }).map((y) => cumpleX(e, y)); return c.length > 1 ? c.join(" and ") : (c[0] ?? "").replace(/^\((.*)\)$/, "$1"); }, usados = [...e.variables, ...e.indicadores].flatMap((x) => [x.id, `${x.id}_base`]);
   usados.push(...e.variables.filter(laQuePide).map((v) => campoDe(e, v)));
   const repite = enUso(e), sumas = new Map(), sinSuma = new Map(); usados.push(...repite.flatMap((r) => [r.id, ...r.preguntas.map((p) => p.id)]));

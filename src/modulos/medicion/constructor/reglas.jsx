@@ -25,7 +25,7 @@ function Regla({ e, r, rige, preguntas, acciones: a }) {
   const parte = (en, rotulo, otra) => <>{elegir(rotulo, r[en]?.v, otra, (id) => poner({ [en]: saltoNuevo(variableDe(e, id)) }))}{r[en] && <> {en === "si" ? "es" : "debe ser"} <RanuraRespuesta e={e} c={r[en]} rotulo={`Respuesta de ${nombreVariable(variableDe(e, r[en].v))}`} alCambiar={(c) => poner({ [en]: c })} /></>}</>;
   return <li className="regla"><p className="frase">{r.tipo === "comparar"
     ? <>{elegir("Primer número", r.a, r.b, (id) => poner({ a: id }))} debe ser <Ranura rotulo="Comparación" texto={signos[r.op]}>{(cerrar) => <Menu rotulo="Comparación" valor={r.op} opciones={Object.entries(signos).map(([id, nombre]) => ({ id, nombre }))} alElegir={(op) => { cerrar(); poner({ op }); }} />}</Ranura> {elegir("Segundo número", r.b, r.a, (id) => poner({ b: id }))}</>
-    : <>Si {parte("si", "Primera pregunta", usadas[1])}, {parte("debe", "Segunda pregunta", usadas[0])}</>}</p>
+    : <>Si {parte("si", "Primera pregunta", usadas[1])}<span className="oculto">, </span>{parte("debe", "Segunda pregunta", usadas[0])}</>}</p>
     <Boton tipo="icono" title="Retirar la regla" aria-label="Retirar la regla" onClick={() => a.retirarRegla(r.id)}><Trash2 size={16} aria-hidden /></Boton>
     {falta ? <p className="falta">{falta}</p> : <>{!rige && <p className="falta">Todavía no rige: una de sus preguntas no entra al formulario</p>}
       <Campo rotulo="Mensaje"><input type="text" value={r.mensaje} placeholder={mensajeDe(e, { ...r, mensaje: "" })} onChange={(x) => poner({ mensaje: x.target.value })} /></Campo></>}

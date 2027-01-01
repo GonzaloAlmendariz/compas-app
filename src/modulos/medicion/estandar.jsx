@@ -35,7 +35,7 @@ export function Estandar({ estudio: e, orden, errores, elemento, ir }) {
   return (
     <div className={cx("vista", pestana === "formulario" && "vista--armar", pestana !== "padron" && "vista--ancha")}>
       {pestana !== "formulario" && <Encabezado titulo={PESTANAS.find((p) => p.id === pestana).nombre} detalle={angosto ? "" : e.nombre} recorrido={pestana === "mapa" ? "estandar" : undefined}>{partes}</Encabezado>}
-      {pestana === "mapa" ? <PestanaIndicadores ir={ir} e={e} orden={orden} errores={errores} sel={vigente} acciones={a} /> : pestana === "formulario" ? <Formulario e={e} orden={orden} errores={errores} sel={vigente} acciones={a} partes={partes} /> : <PestanaPadron e={e} errores={errores.filter((x) => x.calculo)} />}
+      {pestana === "mapa" ? <PestanaIndicadores ir={ir} e={e} orden={orden} errores={errores} sel={vigente} acciones={a} /> : pestana === "formulario" ? <Formulario e={e} orden={orden} errores={errores} sel={vigente} acciones={a} partes={partes} ir={ir} /> : <PestanaPadron e={e} errores={errores.filter((x) => x.calculo)} />}
     </div>
   );
 }
@@ -106,7 +106,7 @@ function Constancia({ e }) {
     <Campo rotulo="Persona responsable"><input type="text" value={e.revisor} onChange={(x) => cambiarEstudio({ revisor: x.target.value }, "", "estudio:revisor")} /></Campo>
     <div className="botones"><Boton tipo={f ? "borde" : "principal"} motivo={sinNombre ? "Falta la persona responsable" : ""} onClick={() => cambiarEstudio((x) => fijar(x, x.revisor.trim(), hoyIso()), "Definición fijada")}>{f ? "Fijar la definición actual" : "Fijar definición"}</Boton></div>
   </>;
-  if (!f) return <><p>La definición no está fijada.{e.fuentes.length > 0 && " Ya hay datos cargados y la constancia lo dirá."}</p>{accion}</>;
+  if (!f) return <><p>La definición no está fijada.{e.fuentes.length > 0 && " La constancia indicará que los datos se cargaron antes."}</p>{accion}</>;
   return <>
     <dl className="datos"><div><dt>Fijada</dt><dd>{fecha(f.fecha)}</dd></div><div><dt>Responsable</dt><dd>{f.autor}</dd></div><div><dt>Momento</dt><dd>{f.conDatos ? "Con datos cargados" : "Antes de cargar datos"}</dd></div></dl>
     {cambios.length + retirados.length > 0 && <><div className="aviso aviso--medio aviso--lista"><p>Después de fijarla cambió:</p><ul>{cambios.map(({ i, que, antes }) => <li key={i.id}>{nombreIndicador(i)}: {antes ? enLista(que) : "se añadió"}.{que.includes("cuenta") && ` Antes: ${cuenta({ ...e, variables: f.variables }, antes)}.`}</li>)}{retirados.map((i) => <li key={i.id}>{nombreIndicador(i)}: se retiró.</li>)}</ul></div>{accion}</>}

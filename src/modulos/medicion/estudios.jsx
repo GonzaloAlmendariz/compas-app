@@ -10,6 +10,7 @@ import { idDesde } from "../../dominio/util.js";
 import { ESTUDIO_EJEMPLO, estudioInicial, estudioVacio } from "../../ejemplo/estudio.js";
 import { ESTUDIO_ASISTENCIAS } from "../../ejemplo/asistencias.js";
 import { ESTUDIO_SATISFACCION } from "../../ejemplo/satisfaccion.js";
+import { ESTUDIO_TEATRO } from "../../ejemplo/teatro.js";
 import { ESTUDIO_TALLERES } from "../../ejemplo/talleres.js";
 import { dejarEnSesion, olvidarSesion } from "../../estado/sesion.js";
 import { avisar, cambiar, cambiarEstudio } from "../../estado/tienda.js";
@@ -27,7 +28,7 @@ const semilla = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n)
 
 /** Un estudio nuevo recibe registros sin fin y no pide un código a nadie. Las dos cosas se cambian en Indicadores. */
 const nuevo = (e) => ({ ...e, continuo: true, uno: "registro", varios: "registros", variables: e.variables.map((v) => (v.clase === "codigo" ? { ...v, auto: true, cifras: 0, pregunta: "" } : v)) });
-const EJEMPLOS = [ESTUDIO_TALLERES, ESTUDIO_SATISFACCION, ESTUDIO_ASISTENCIAS, ESTUDIO_EJEMPLO];
+const EJEMPLOS = [ESTUDIO_TALLERES, ESTUDIO_TEATRO, ESTUDIO_SATISFACCION, ESTUDIO_ASISTENCIAS, ESTUDIO_EJEMPLO];
 
 /** Lo que se puede hacer con los estudios de este navegador y sus archivos. ventanas: lo que hay que mostrar en la pantalla que lo use. */
 function useEstudios({ e: vista, ir }) {
@@ -85,13 +86,13 @@ function ElegirArchivo({ rotulo, acepta = ".json,.compas", alElegir, ...p }) {
 export function CopiaDelEstudio({ e: vista, ir }) {
   const { e, copia, guardar, conClave, abrir, avisos, ventanas } = useEstudios({ e: vista, ir });
   return (
-    <section className="bloque" aria-label="Copia del estudio">
-      <div className="bloque__titulo"><h2>Copia del estudio</h2><p>El trabajo se guarda solo en {ESTE}. Un archivo permite llevarlo a otro equipo, con los códigos de los casos.</p></div>
+    <section className="bloque secundaria" aria-label="Copia del estudio">
+      <div className="bloque__titulo"><h2>Copia del estudio</h2><p>El estudio está únicamente en {ESTE}. La copia lo respalda en un archivo, con los códigos de los casos.</p></div>
       {!e.ejemplo && <div className="vigencia"><Resultado r={!e.copia || copia.length ? { tono: "medio", nombre: e.copia ? "Copia desactualizada" : "Sin copia" } : { tono: "bien", nombre: "Copia al día" }} /><p>{e.copia ? `Última copia en un archivo: ${fecha(e.copia.fecha)}.${copia.length ? ` Después ${copia.length > 1 || /^l[ao]s/.test(copia[0]) ? "cambiaron" : "cambió"} ${enLista(copia)}.` : ""}` : "Si se borran los datos del navegador, el estudio se pierde."}</p></div>}
-      <div className="botones">
-        <Boton icono={Download} onClick={guardar}>Guardar en un archivo</Boton>
-        <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} onClick={() => conClave({ para: "guardar" })}>Guardar con contraseña</Boton>
-        <ElegirArchivo rotulo="Copia para unir" icono={Combine} alElegir={(f) => abrir(f, "unir")}>Unir otra copia</ElegirArchivo>
+      <div className="botones botones--iguales">
+        <Boton icono={Download} onClick={guardar}>Guardar copia</Boton>
+        <Boton icono={LockKeyhole} motivo={sePuedeCifrar() ? "" : "Este navegador no puede cifrar desde esta página"} aria-label="Guardar copia con contraseña" onClick={() => conClave({ para: "guardar" })}>Con contraseña</Boton>
+        <ElegirArchivo rotulo="Copia para unir" icono={Combine} alElegir={(f) => abrir(f, "unir")}>Unir copia</ElegirArchivo>
       </div>
       {avisos}{ventanas}
     </section>
@@ -127,7 +128,7 @@ export function Estudios({ estudio, ir, elemento, primera }) {
       </div>
       {x.avisos}
       <section aria-labelledby="portada-ejemplos"><h2 id="portada-ejemplos">Ejemplos con datos inventados</h2><ul className="ejemplos">
-        {EJEMPLOS.map((y) => <li key={y.semilla}><button type="button" aria-label={`Abrir el ejemplo ${y.nombre}`} onClick={() => (e.ejemplo && e.semilla === y.semilla ? ir("inicio") : pasarA({ estudio: structuredClone(y), texto: "Ejemplo abierto", ir: "inicio" }))}><b>{y.nombre}</b><span>{y.bases?.length ? "Dos bases relacionadas por el código de la persona" : !y.indicadores.length ? "Encuesta con sus preguntas, sin indicadores" : y.continuo ? "Registros que siguen llegando, con metas" : "Línea base y cierre, con dos grupos"}</span></button></li>)}
+        {EJEMPLOS.map((y) => <li key={y.semilla}><button type="button" aria-label={`Abrir el ejemplo ${y.nombre}`} onClick={() => (e.ejemplo && e.semilla === y.semilla ? ir("inicio") : pasarA({ estudio: structuredClone(y), texto: "Ejemplo abierto", ir: "inicio" }))}><b>{y.nombre}</b><span>{y.bases?.length ? "Dos bases relacionadas por el código de la persona" : y === ESTUDIO_TEATRO ? "Encuesta con código QR, semana a semana" : !y.indicadores.length ? "Encuesta con sus preguntas, sin indicadores" : y.continuo ? "Registros que siguen llegando, con metas" : "Línea base y cierre, con dos grupos"}</span></button></li>)}
         <li><button type="button" onClick={() => ir("resultados")}><b>Evaluación con ficha</b><span>Puntaje de cada caso según criterios y pesos</span></button></li></ul></section>
       <p className="portada__pie">Todo queda en este equipo. Para seguir con un estudio guardado en un archivo: <ElegirArchivo rotulo="Archivo de un estudio" tipo="enlace" icono={FolderOpen} alElegir={(f) => abrir(f, "abrir")}>Abrir un archivo de Compás</ElegirArchivo></p>
       {elemento === "nuevo" && <EstudioNuevo base={() => nuevo(estudioInicial(semilla()))} crear={crear} cerrar={() => ir("estudios")} />}

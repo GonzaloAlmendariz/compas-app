@@ -1,6 +1,6 @@
 // Armado del formulario: tipos de pregunta, escalas y preguntas listas, cambio de tipo, opciones y cuadros. Funciones puras.
 import { clave, idDesde, limpio } from "../util.js";
-import { CONTROLES, TOMA_EL_TELEFONO, controlesDe } from "./control.js";
+import { CONTROLES, TOMA_EL_TELEFONO, controlNuevo, controlesDe } from "./control.js";
 import { colocar, colocarSeccion, columnaPara, llevar, normalizarClase, opcionesDesdeLista, retirarOpcion, seccionNueva, variableNueva } from "./editar.js";
 import { bloqueada, conOpciones, dependeDe, diceNoSabe, esFecha, esNumero, fechasDe, nombreIndicador, nombreSeccion, nombreVariable, saltosDe, variableDe } from "./estandar.js";
 import { conPuntos, tienePuntos } from "./puntos.js";
@@ -106,7 +106,7 @@ export function cambiarTipo(e, id, tipo) {
     return poner(x, (y) => { const z = sinForma(y); let n = 0; return { ...z, opciones: z.opciones.map(({ puntos: _, ...o }) => (tipo === "escala" && !o.sinDato && !diceNoSabe(o.rotulo) ? { ...o, puntos: ++n } : tipo === "escala" ? { ...o, sinDato: true } : o)) }; });
   }
   const nuevo = preguntaDeTipo(e, tipo), { id: _, nombre: __, pregunta: ___, ayuda: ____, conserva: _____, obligatoria: ______, ...cuerpo } = nuevo;
-  const { clase: a, opciones: b, minimo: c, maximo: d, unidad: f, tramos: g, decimales: h, noSabe: i, noResponde: j, fecha: k, forma: l, cruce: m, segun: n, tope: o, hastaHoy: p, mensaje: q, ...comun } = v, numero = FAMILIA[tipo] === "n" && FAMILIA[tipoDePregunta(v)] === "n";
+  const { clase: a, opciones: b, minimo: c, maximo: d, unidad: f, tramos: g, decimales: h, noSabe: i, noResponde: j, fecha: k, forma: l, cruce: m, segun: n, tope: o, hastaHoy: p, mensaje: q, auto: r, ...comun } = v, numero = FAMILIA[tipo] === "n" && FAMILIA[tipoDePregunta(v)] === "n";
   return poner(e, () => ({ ...comun, ...cuerpo, ...(numero && { unidad: f, ...(m && { cruce: m }), ...(tipo === "entero" && { minimo: c, maximo: d, tramos: g }) }) }));
 }
 /** Pone una escala lista en una pregunta de una opción, con sus puntos. Un "No sabe" que tenía se conserva al final. */
@@ -150,6 +150,35 @@ export function opcionEspecial(e, id, cual) {
   }) }));
 }
 
+/**
+ * Las respuestas que pueden abrir otra pregunta: las bajas y las altas de una escala o una puntuación, o cada opción. Nada en un número sin escala.
+ * @returns [{ id, nombre, detalle, condicion: { vals } | { op, n }, pregunta: texto propuesto }]
+ */
+export function gruposDeRespuesta(v) {
+  const tipo = tipoDePregunta(v), GUSTO = ["¿Por qué no le gustó?", "¿Qué fue lo que más le gustó?"];
+  if (tipo === "puntuacion" || tipo === "estrellas") { // de 0 a 10, hasta 6 y desde 9. De 1 a 5, hasta 2 y desde 4
+    const ancho = v.maximo - v.minimo, [baja, alta] = ancho >= 10 ? [v.minimo + Math.round(ancho * 0.6), v.minimo + Math.round(ancho * 0.9)] : [v.minimo + Math.ceil(ancho / 2) - 1, v.minimo + Math.floor(ancho / 2) + 1];
+    return [{ id: "bajas", nombre: `De ${v.minimo} a ${baja}`, condicion: { op: "<=", n: baja }, pregunta: GUSTO[0] }, { id: "altas", nombre: `De ${alta} a ${v.maximo}`, condicion: { op: ">=", n: alta }, pregunta: GUSTO[1] }];
+  }
+  if (!conOpciones(v)) return [];
+  const l = v.opciones.filter((o) => limpio(o.rotulo) && !o.sinDato && !diceNoSabe(o.rotulo)), cada = l.map((o) => ({ id: o.valor, nombre: limpio(o.rotulo), condicion: { vals: [o.valor] }, pregunta: tipo === "sino" && clave(o.rotulo) === "no" ? "¿Por qué no?" : "" }));
+  const p = l.filter((o) => typeof o.puntos === "number").sort((a, b) => a.puntos - b.puntos); if (tipo !== "escala" || p.length < 3) return cada;
+  const medio = (p[0].puntos + p.at(-1).puntos) / 2, gusta = ["satisfaccion", "calidad"].some((id) => clave(escalaDeId(id).respuestas.at(-1)) === clave(p.at(-1).rotulo)), lado = (id, lista, pregunta) => ({ id, nombre: lista.map((o) => limpio(o.rotulo)).join(" o "), condicion: { vals: lista.map((o) => o.valor) }, pregunta });
+  return [lado("bajas", p.filter((o) => o.puntos < medio), gusta ? GUSTO[0] : "¿Por qué?"), lado("altas", p.filter((o) => o.puntos > medio), gusta ? GUSTO[1] : "¿Por qué?")];
+}
+/**
+ * Una pregunta que se hace solo con ciertas respuestas de otra, justo después de ella y de las que ya la siguen.
+ * @param grupo uno de gruposDeRespuesta @param tipo "texto" o un tipo de pregunta. @returns { cambio, lugar: { tipo: "v" | "c", id } }
+ */
+export function preguntaSegun(e, id, grupo, tipo = "texto") {
+  const v = variableDe(e, id), si = { v: id, ...grupo.condicion };
+  if (tipo === "texto") { const c = { ...controlNuevo(e, "texto"), guarda: true, pregunta: grupo.pregunta, al: "tras", de: id, si }; return { cambio: { control: [...controlesDe(e), c] }, lugar: { tipo: "c", id: c.id } }; }
+  const k = e.variables.indexOf(v); let ancla = id; // después de las otras que ya abre
+  for (const x of e.variables.slice(k + 1)) { if (!saltosDe(x).some((c) => c.v === id) || (x.seccion ?? null) !== (v.seccion ?? null)) break; ancla = x.id; }
+  const nueva = { ...preguntaDeTipo(e, tipo, { pregunta: grupo.pregunta }), si };
+  return { cambio: insertar(e, nueva, { tras: ancla }), lugar: { tipo: "v", id: nueva.id } };
+}
+
 const SOBRAN = new Set("a al con cual cuales cuando cuanta cuantas cuanto cuantos de del desde donde el ella en entre era es esta estan este ese fue ha han hasta hay la las le les lo los mas me mi muy no o para por que quien quienes se ser si sin sobre son su sus tan te tiene tienen tu un una unas uno unos usted y ya general".split(" "));
 /** Columna de una pregunta sin nombre corto: sus primeras palabras con sentido. "¿Cuántos minutos esperó en la cola?" → minutos_espero_cola */
 export const columnaDePregunta = (e, texto) => { const l = clave(texto).split(/[^a-z0-9]+/).filter((x) => x && !SOBRAN.has(x)).slice(0, 3); return l.length ? columnaPara(e, l.join(" ")) : null; };
@@ -162,7 +191,7 @@ export function conColumnas(e, renombrar, solo = () => true) {
 }
 /** Todas o ninguna obligatoria, en el formulario o en una sección. */
 export const obligatorias = (e, si, seccion) => ({ variables: e.variables.map((x) => { if (seccion && x.seccion !== seccion) return x; const { obligatoria: _, ...v } = x; return si && sePregunta(v) ? { ...v, obligatoria: true } : v; }) });
-export const sePregunta = (v) => v.clase !== "calculada" && v.clase !== "codigo" && !v.resume && !v.base;
+export const sePregunta = (v) => v.clase !== "calculada" && v.clase !== "codigo" && !v.resume && !v.base && !v.auto;
 /** Lo obligatorio que una prueba deja sin contestar, en el orden del formulario. @param hechas ids de lo que se muestra, también los datos de control */
 export const sinContestar = (e, respuestas, hechas) => [...hechas].flatMap((id) => { const v = e.variables.find((x) => x.id === id), c = !v && controlesDe(e).find((x) => x.id === id), pide = v ? v.obligatoria : c && pideControl(c) && !TOMA_EL_TELEFONO.has(c.clase); return pide && (respuestas[id] === undefined || respuestas[id] === "") ? [{ id, nombre: v ? nombreVariable(v) : c.pregunta || CONTROLES[c.clase].nombre }] : []; });
 /** Un dato de control que Kobo exige. */

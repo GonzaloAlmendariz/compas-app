@@ -192,7 +192,7 @@ test("pantalla de indicadores: un conteo pasa de asistencias a personas, y lo de
 
 test("en los informes, un conteo sin repetir apila solo a quien aparece por primera vez", () => {
   // jul: P-01 y P-02. ago: P-02, P-03 y P-04, dos nuevas. set: no dice quién
-  const [e, o] = con(ind("i_1", "conteo", { distintos: "persona" })), p = evolucionDe(e, o.registros, e.indicadores[0], { desde: 46206, hasta: 46266 });
+  const [e, o] = con(ind("i_1", "conteo", { distintos: "persona" })), p = evolucionDe({ ...e, informe: { periodo: "mes" } }, o.registros, e.indicadores[0], { desde: 46206, hasta: 46266 });
   assert.deepEqual(p.serie.map((x) => [x.antes, x.nuevo, x.total]), [[0, 2, 2], [2, 2, 4], [4, 0, 4]]); assert.equal(p.serie[1].v.cifra, 3); assert.equal(p.enPaso, "Por primera vez");
 });
 test("si la base se une por el código del propio registro, las dos hojas llevan el mismo número de caso", () => {

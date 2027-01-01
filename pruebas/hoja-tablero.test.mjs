@@ -20,7 +20,7 @@ const enTablero = (h, nombre) => { const f = hoja(h, "tablero").filas, cab = f.f
 
 // Cuatro visitas: dos en enero, una en marzo y una sin fecha
 const dia = (m, d) => `2026-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`, V = T.variables;
-const chico = (filas, mas) => ({ ...T, reglas: [], fuentes: [{ ...T.fuentes[0], cargada: "2026-04-01", filas: filas.map(([fecha, distrito, asistentes, w], k) => ({ codigo: `e-${k}`, fecha, distrito, tema: "Riego", asistentes, mujeres: 1, acta: k ? "Sí" : "No", ...(w && { [PESO]: w }) })), ...(filas[0][3] && { pesos: "peso" }) }], ...mas });
+const chico = (filas, mas) => ({ ...T, informe: { periodo: "mes" }, reglas: [], fuentes: [{ ...T.fuentes[0], cargada: "2026-04-01", filas: filas.map(([fecha, distrito, asistentes, w], k) => ({ codigo: `e-${k}`, fecha, distrito, tema: "Riego", asistentes, mujeres: 1, acta: k ? "Sí" : "No", ...(w && { [PESO]: w }) })), ...(filas[0][3] && { pesos: "peso" }) }], ...mas });
 const FILAS = [[dia(1, 5), "Quilla", 10], [dia(1, 20), "Quilla", 20], [dia(3, 2), "Río Claro", 30], ["", "Quilla", 40]];
 
 test("periodos: cada cifra, lo acumulado y los registros sin fecha, contados a mano", () => {

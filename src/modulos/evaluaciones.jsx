@@ -21,8 +21,8 @@ export function Evaluaciones({ trabajo: t }) {
   const crear = () => pasarA(deEvaluacion({ ficha: { ...t.ficha, version: 1, ejemplo: false }, evaluacion: nuevoId(), informeFicha: t.informeFicha?.aspecto && { aspecto: t.informeFicha.aspecto } }), "Evaluación creada con la misma ficha");
   const abrir = (x) => { try { pasarA(traerEvaluacion(x.id), `"${x.nombre}" abierta`); } catch { ponerError(`"${x.nombre}" no se puede leer.`); } };
   return (
-    <section className="bloque" aria-label="Evaluaciones">
-      <div className="bloque__titulo"><h2>Evaluaciones en {ESTE}</h2><p>Cada una lleva su ficha, sus registros y sus decisiones. Abierta: {t.ficha.nombre || "Sin nombre"}, {contar(t.registros.length, "registro", "registros")}.</p></div>
+    <section className="bloque secundaria" aria-label="Evaluaciones">
+      <div className="bloque__titulo"><h2>Evaluaciones en {ESTE}</h2><p>Abierta: {t.ficha.nombre || "Sin nombre"}, {contar(t.registros.length, "registro", "registros")}.</p></div>
       <div className="botones"><Boton icono={FilePlus2} onClick={crear}>Crear con la misma ficha</Boton>{!ejemplo && <Boton onClick={() => pasarA({ ...deEvaluacion({}), ...trabajoDeEjemplo() }, "Ejemplo abierto")}>Abrir el ejemplo</Boton>}</div>
       {error && <p className="aviso aviso--critico-suave" role="alert">{error}</p>}
       {visibles.length > 0 && <ul className="lista">{visibles.map((x) => <li key={x.id} className="lista__fila lista__fila--fija"><b>{x.nombre || "Sin nombre"}{x.archivo && <span>{x.archivo}</span>}</b><span className="apagado">{contar(x.registros, "registro", "registros")}, {fecha(x.fecha)}</span><div className="botones botones--fila"><Boton className="boton--compacto" aria-label={`Abrir ${x.nombre}`} onClick={() => abrir(x)}>Abrir</Boton><Boton tipo="icono" aria-label={`Borrar ${x.nombre}`} title={`Borrar de ${ESTE}`} onClick={() => pedir({ borrar: x })}><Trash2 size={16} aria-hidden /></Boton></div></li>)}</ul>}

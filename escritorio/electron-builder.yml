@@ -3,7 +3,7 @@ productName: Compas
 copyright: Compás
 electronLanguages: [es, es-419, es_419, en, en-US]
 directories: { output: salida, buildResources: iconos }
-files: [principal.cjs, almacen.cjs, precarga.cjs, app/**]
+files: [principal.cjs, almacen.cjs, kobo.cjs, precarga.cjs, app/**]
 asar: true
 afterPack: ./nombre-mac.cjs
 compression: normal

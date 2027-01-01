@@ -1,11 +1,11 @@
 // Una pregunta en el formulario: se ve como se responderá y se escribe ahí mismo.
 import { ArrowDown, ArrowUp, Asterisk, Copy, GitBranch, PencilLine, Plus, Star, Trash2, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { ESCALAS, tipoSugerido, tipoDePregunta, TIPOS_DE_PREGUNTA } from "../../../dominio/medicion/armar.js";
+import { ESCALAS, gruposDeRespuesta, tipoSugerido, tipoDePregunta, TIPOS_DE_PREGUNTA } from "../../../dominio/medicion/armar.js";
 import { enCitas, nombreCitado } from "../../../dominio/medicion/citas.js";
 import { guardar, pideDatoPersonal, seGuarda, sinEscritas } from "../../../dominio/medicion/escritas.js";
 import { CONTROLES, moverControl, saltosDeControl, erroresDeControl, controlesDe, conLugar } from "../../../dominio/medicion/control.js";
-import { conOpciones, diceNoSabe, esAuto, esFecha, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
+import { conOpciones, diceNoSabe, esDelDia, sinPreguntar, esFecha, nombreVariable, saltosDe, variableDe } from "../../../dominio/medicion/estandar.js";
 import { motivoMover } from "../../../dominio/medicion/editar.js";
 import { formaDe } from "../../../dominio/medicion/formas.js";
 import { preguntaPropuesta } from "../../../dominio/medicion/proponer-texto.js";
@@ -68,6 +68,14 @@ function Limites({ v, poner }) {
     {!["barra", "estrellas"].includes(formaDe(v)) && <Campo rotulo="Unidad"><input type="text" value={v.unidad ?? ""} placeholder="años, litros" onChange={(x) => poner({ unidad: x.target.value })} /></Campo>}</div>;
 }
 
+const DE_RESPUESTA = [{ id: "texto", nombre: "Respuesta abierta" }, { id: "multiple", nombre: "Varias opciones" }, { id: "opciones", nombre: "Una opción" }];
+/** Otra pregunta que se hace solo con ciertas respuestas de esta: "Si no le gustó, ¿por qué?". */
+function SegunRespuesta({ v, acciones: a }) {
+  const [tipo, conTipo] = useState("texto"), grupos = gruposDeRespuesta(v); if (!grupos.length) return null;
+  return <p className="preg__segun"><Ranura rotulo="Pregunta según la respuesta" vacio="Añadir pregunta según la respuesta" clase="boton boton--enlace">{(cerrar) => <div className="segun"><Campo rotulo="Tipo de respuesta"><select value={tipo} onChange={(x) => conTipo(x.target.value)}>{DE_RESPUESTA.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}</select></Campo>
+    <p className="segun__si">Se hace solo si responde</p><Menu rotulo="Respuesta que abre la pregunta" opciones={grupos.map((g) => ({ id: g.id, nombre: g.nombre, detalle: g.pregunta }))} alElegir={(id) => { cerrar(); a.preguntaSegun(v.id, grupos.find((g) => g.id === id), tipo); }} /></div>}</Ranura></p>;
+}
+
 /** Botones del pie de una tarjeta abierta. */
 const Mover = ({ nombre, subir, bajar }) => [[-1, subir], [1, bajar]].map(([p, [motivo, ir]]) => { const t = `${p < 0 ? "Subir" : "Bajar"} ${nombre}`; return <Boton key={p} tipo="icono" disabled={Boolean(motivo)} title={motivo || t} aria-label={t} onClick={ir}>{p < 0 ? <ArrowUp size={16} aria-hidden /> : <ArrowDown size={16} aria-hidden />}</Boton>; });
 /** El texto de una pregunta. Enter pasa a la respuesta. */
@@ -78,14 +86,14 @@ export function Titulo({ valor, alCambiar, rotulo = "Pregunta", nuevo, alEnfocar
 }
 
 export function Tarjeta({ e, v, n, abierta, compacta, fallas, uso, acciones: a, arrastre, elegir, otraIgual, orden }) {
-  const cuenta = v.clase === "calculada" || v.resume, auto = esAuto(v), I = iconoDePregunta(v), nombre = nombreVariable(v), poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), sePide = !cuenta && !auto, caja = useRef(null);
+  const cuenta = v.clase === "calculada" || v.resume, auto = sinPreguntar(v), I = iconoDePregunta(v), nombre = nombreVariable(v), poner = (c) => a.variable(v.id, c, `${Object.keys(c)[0]}:${v.id}`), sePide = !cuenta && !auto, caja = useRef(null);
   const [tocada, tocar] = useState(false), sugerido = sePide && conOpciones(v) && v.opciones.every((o) => !o.rotulo) ? tipoSugerido(v.pregunta) : null, tipo = TIPOS_DE_PREGUNTA.find((t) => t.id === sugerido);
   useEffect(() => { if (!abierta) tocar(false); }, [abierta]);
   const abrir = () => { if (abierta) return; elegir({ tipo: "v", id: v.id }); if (sePide) a.abrirEn(`titulo:${v.id}`); };
   const teclas = (x) => { if (!abierta) return; if (x.key === "Enter" && (x.ctrlKey || x.metaKey)) { x.preventDefault(); otraIgual?.(v); } else if (x.altKey && (x.key === "ArrowUp" || x.key === "ArrowDown") && !x.target.closest(".opciones-e")) { x.preventDefault(); a.mover(v.id, x.key === "ArrowUp" ? -1 : 1); } };
   const acciones = () => v.clase === "codigo" ? [] : [!abierta && { texto: "Editar", icono: PencilLine, hacer: abrir }, { texto: "Duplicar", icono: Copy, hacer: () => a.duplicarVariable(v.id) }, otraIgual && sePide && { texto: "Otra igual, debajo", icono: Plus, hacer: () => otraIgual(v) }, "-", { texto: "Subir", icono: ArrowUp, motivo: motivoMover(e, v.id, -1), hacer: () => a.mover(v.id, -1) }, { texto: "Bajar", icono: ArrowDown, motivo: motivoMover(e, v.id, 1), hacer: () => a.mover(v.id, 1) }, sePide && { texto: v.obligatoria ? "Dejar de exigir respuesta" : "Hacer obligatoria", icono: Asterisk, hacer: () => poner({ obligatoria: v.obligatoria ? undefined : true }) }, "-", { texto: "Quitar", icono: Trash2, hacer: () => a.retirarVariable(v) }];
   const titulo = cuenta ? v.nombre || "Cálculo sin nombre" : auto ? nombre : enCitas(v.pregunta, (id) => nombreCitado(e, id)) || "Sin pregunta";
-  const apoyo = [cuenta && (v.resume ? resumenEnTexto(e, v) : `Calculada: ${formula(e, v)}`), auto && "Automático: no se pregunta", !uso.length && v.clase !== "codigo" && "Sin uso: no entra al formulario"].filter(Boolean);
+  const apoyo = [cuenta && (v.resume ? resumenEnTexto(e, v) : `Calculada: ${formula(e, v)}`), auto && (esDelDia(v) ? "Automática: el día en que se llena" : "Automático: no se pregunta"), !uso.length && v.clase !== "codigo" && "Sin uso: no entra al formulario"].filter(Boolean);
   return <li className={cx("preg", abierta && "preg--abierta", !uso.length && "preg--suelta", (cuenta || auto) && "preg--breve", claseArrastre(arrastre?.donde, v.id))} data-fila={arrastre && v.id} ref={caja} onKeyDown={teclas} onContextMenu={conMenu(acciones)}>
     {arrastre?.donde?.destino === v.id && arrastre.donde.motivo && <p className="fila__motivo">{arrastre.donde.motivo}</p>}
     <div className="preg__caja" onClick={(x) => { if (!x.target.closest("button, input, textarea, select, a, label, .asa")) abrir(); }}>
@@ -98,6 +106,7 @@ export function Tarjeta({ e, v, n, abierta, compacta, fallas, uso, acciones: a, 
           {tipo && tipo.id !== "opciones" && <p className="preg__sugerencia">Por su texto, parece de tipo {tipo.nombre.toLowerCase()}. <Boton tipo="enlace" onClick={() => a.cambiarTipo(v.id, tipo.id)}>Cambiar a {tipo.nombre}</Boton></p>}</>
           : <button type="button" className="preg__titulo" aria-expanded={abierta} onClick={abrir}><span className={!v.pregunta && sePide ? "falta" : undefined}>{titulo}{v.obligatoria && sePide && <em title="Obligatoria" aria-label=", obligatoria">*</em>}</span>{apoyo.map((t) => <small key={t}>{t}</small>)}{v.ayuda && !compacta && sePide && <small>{v.ayuda}</small>}</button>}
         {sePide && v.clase !== "codigo" && (abierta ? conOpciones(v) ? <Opciones e={e} v={v} acciones={a} /> : <>{["barra", "estrellas"].includes(formaDe(v)) && <Vista v={v} />}<Limites v={v} poner={poner} /></> : !compacta && <Vista v={v} />)}
+        {abierta && sePide && v.clase !== "codigo" && <SegunRespuesta v={v} acciones={a} />}
         {abierta && sePide && <PropuestasDe e={e} v={v} orden={orden} />}
         {(saltosDe(v).length > 0) && <p className="preg__condicion"><GitBranch size={14} aria-hidden />{soloSi(e, v)}</p>}
         {fallas.map((t) => <p key={t} className="preg__falla"><TriangleAlert size={14} aria-hidden />{t}</p>)}
@@ -134,5 +143,5 @@ export function AjustesControl({ e, c }) {
   return <div className="editor"><h2>{CONTROLES[c.clase].nombre}</h2><p className="apagado">{c.clase === "nota" ? "Un texto que se lee. No pide respuesta." : c.clase === "texto" ? "Se lee con las palabras de cada persona. No entra en las cuentas." : "Su respuesta queda en Kobo: no se carga en la base ni entra en las cuentas."}</p>
     {c.clase === "texto" && <><label className="casilla"><input type="checkbox" checked={seGuarda(c)} onChange={(x) => { const si = x.target.checked; cambiarEstudio((y) => ({ control: y.control.map((z) => (z.id === c.id ? { ...z, ...guardar(z, si) } : z)), ...(!si && sinEscritas(y, c.id)) }), si ? "Las respuestas se leerán en Resultados" : "Las respuestas ya no se guardan"); }} /><span>Leer las respuestas en Resultados</span></label>
       {pideDatoPersonal(c) ? <p className="aviso aviso--medio">{seGuarda(c) ? "Parece pedir un dato personal, y se guardará en el estudio." : "Parece pedir un dato personal. Sin marcar, la respuesta queda solo en Kobo."}</p> : seGuarda(c) && faltanEn(e, c) > 0 && <p className="apagado">{faltanEn(e, c) === 1 ? "Una fuente cargada no trae" : `${faltanEn(e, c)} fuentes cargadas no traen`} estas respuestas. Para leerlas, actualiza cada una en Fuentes con su archivo.</p>}</>}
-    {c.clase !== "consentimiento" ? <p className="frase">Va <Ranura rotulo="Lugar" texto={texto} vacio="elegir lugar">{(cerrar) => <Menu e={e} rotulo="Lugar" valor={c.al === "tras" ? `tras ${c.de}` : c.al} opciones={lugares} alElegir={(id) => { cerrar(); const [al, de] = id.split(" "); cambiarEstudio((y) => ({ control: controlesDe(y).map((z) => { if (z.id !== c.id) return z; const { de: _, ...w } = z; return { ...w, al, ...(de && { de }), ...(al === "inicio" && { si: undefined, ademas: undefined, abren: undefined }) }; }) }), "Lugar cambiado"); }} />}</Ranura>{saltos.length > 0 && <> y se pide <Condiciones e={e} de={c} saltos={saltos} rotulo={`Condición de ${c.pregunta || CONTROLES[c.clase].nombre}`} alCambiar={({ si, ademas, abren }) => deControl(c.id, { si, ademas, abren })} /></>}.</p> : <p className="apagado">Con "No", el formulario termina.</p>}</div>;
+    {c.clase !== "consentimiento" ? <p className="frase">Va <Ranura rotulo="Lugar" texto={texto} vacio="elegir lugar">{(cerrar) => <Menu e={e} rotulo="Lugar" valor={c.al === "tras" ? `tras ${c.de}` : c.al} opciones={lugares} alElegir={(id) => { cerrar(); const [al, de] = id.split(" "); cambiarEstudio((y) => ({ control: controlesDe(y).map((z) => { if (z.id !== c.id) return z; const { de: _, ...w } = z; return { ...w, al, ...(de && { de }), ...(al === "inicio" && { si: undefined, ademas: undefined, abren: undefined }) }; }) }), "Lugar cambiado"); }} />}</Ranura>{saltos.length > 0 && <> y se pide <Condiciones e={e} de={c} saltos={saltos} rotulo={`Condición de ${c.pregunta || CONTROLES[c.clase].nombre}`} alCambiar={({ si, ademas, abren }) => deControl(c.id, { si, ademas, abren })} /></>}<span className="oculto">.</span></p> : <p className="apagado">Con "No", el formulario termina.</p>}</div>;
 }

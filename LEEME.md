@@ -182,7 +182,7 @@ Reserva de los casos: el expediente sin códigos lleva un número por caso, asig
 
 Consultas (`datos/consulta.js`): en Revisión se descarga una hoja por fuente con sus datos por revisar. Quien la entregó escribe la respuesta correcta o "No se sabe", y al cargarla entra como decisión con su nombre y comentario. Una respuesta que no está en el estándar sigue por revisar, y lo que ya se decidió en la app no se toca. Las hojas de todas las fuentes se descargan juntas en un .zip, y las respuestas de varias personas se cargan a la vez y se aplican una por una. Lo que ya se decidió no lo cambia una respuesta posterior.
 
-Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Inicio se une con "Unir otra copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto: lo que la otra copia cambió en él entra como solicitud.
+Varias personas revisan sin servidor (`dominio/medicion/unir.js`): cada una trabaja en una copia del estudio y en Inicio se une con "Unir copia". Entran las fuentes, decisiones y casos nuevos. Si dos personas decidieron distinto sobre el mismo dato, o hay dos versiones de una fuente, se elige una. El estándar que vale es el del estudio abierto: lo que la otra copia cambió en él entra como solicitud.
 
 Control de cambios y solicitudes (`dominio/medicion/cambios.js` y `modulos/medicion/cambios.jsx`):
 
@@ -411,6 +411,17 @@ Una condición solo puede salir de una pregunta anterior: el mapa ofrece las mis
 - "Probar" muestra los mismos mensajes que lleva el XLSForm (`avisoDeLimite` y `avisoObligatoria`, en `avisos.js`).
 - Las frases que reconoce están en español y son pocas. Faltan formatos para texto, como un teléfono o un documento, y el máximo de respuestas en preguntas por integrante.
 
+## Encuesta sencilla con código QR
+
+Para quien no conoce XLSForm ni prepara informes. El ejemplo es la encuesta al público de una obra de teatro (`?ejemplo=teatro`), y nada de esto es un tipo de estudio aparte.
+
+- **Fecha automática** (`auto: true` en la variable fecha). La pone el formulario con el día en que se llena (`today` en XLSForm), no se pregunta ni se cuenta. Un estudio nuevo la trae así. Se cambia en los ajustes de la fecha.
+- **Pregunta según la respuesta** (`armar.js`, `preguntaSegun`). Desde una escala, un sí o no, una puntuación o una pregunta de opciones se añade otra que solo se hace con ciertas respuestas. En una escala se separan las dos primeras y las dos últimas. De 0 a 10, hasta 6 y desde 9. En estrellas, hasta 2 y desde 4.
+- **Evolución por pregunta** (`evolucion.js`). La cifra de cada semana, mes, trimestre o año, sin indicador: el promedio de una escala o de un número, o el porcentaje de "Sí". Un periodo sin respuestas corta la línea y no vale cero. Una pregunta que separa los resultados no la lleva. En automático se usan semanas hasta 14 semanas. Sale en el tablero, el informe, la presentación y la página.
+- **Publicación** (`publicacion.jsx`, `datos/cartel.js`). El enlace de la encuesta, su código QR y un cartel A4 con el color y el logo de la institución. El código se dibuja en el equipo, solo contiene el enlace y no vence. La franja superior muestra el código, el estado y el enlace. Debajo van las respuestas recibidas por semana y el cartel. Si las preguntas cambian después de publicar, lo avisa y ofrece actualizar. Un enlace escrito a mano se usa al confirmarlo.
+- **Cuenta de Kobo** (`cuenta-kobo.jsx`, `escritorio/kobo.cjs`). Solo en el programa de escritorio. Crea la encuesta en la cuenta de la institución, permite responder sin usuario, trae el enlace y después las respuestas. Estas pasan por el mismo camino que un archivo, así que se comprueban igual y una actualización conserva las correcciones. En el navegador quedan los pasos a mano.
+- **Presentar** (`presentar.jsx`). Las láminas del PowerPoint a pantalla completa, desde Tablero y Entregas. Flechas para pasar y Esc para salir.
+
 ## Versiones, duración y listas
 
 - `dominio/medicion/comparar-formulario.js` compara dos XLSForm por sus hojas. Sirve igual para una versión descargada de Compás y para el archivo que está en Kobo. El estudio guarda las últimas cinco descargas en `descargas`.
@@ -418,6 +429,39 @@ Una condición solo puede salir de una pregunta anterior: el mapa ofrece las mis
 - Dejan de coincidir con los registros ya recogidos una pregunta retirada, otro nombre de columna, otro tipo o una respuesta retirada. La app lo avisa y no lo impide.
 - `dominio/medicion/duracion.js` estima cuánto tarda el formulario con 60 registros simulados, que siguen las condiciones. Muestra desde el décimo más breve hasta el más largo. Los tiempos de `RITMO` son supuestos de Compás, sin contrastar con entrevistas reales.
 - `dominio/medicion/banco-de-listas.js` trae listas de respuestas. Las que guarda la persona quedan en el equipo (`compas.listas`), no en el estudio, y sirven para otros. Usar una lista copia sus opciones: cambiarla después no altera las preguntas.
+
+## Orden de botones y contenedores
+
+Gonzalo pidió el 1 ene 2027 orden, simetría y márgenes iguales en todos los botones y contenedores, sin botones en mosaico. Estas reglas valen para toda pantalla, también las nuevas. `npm run revisar` las mide (`scripts/orden.mjs`) en cada vista y en los tres tamaños, y falla con el lugar. `ORDEN=solo npm run revisar` corre solo esa medición.
+
+1. El texto de un botón va centrado, con su icono si lo lleva, también en una columna.
+2. Un grupo de botones va en una fila. Si no cabe, todo el grupo pasa a una columna de botones del mismo ancho. Nunca queda en varias filas de ancho distinto.
+3. En una fila, los botones, los campos y las tarjetas miden lo mismo de alto.
+4. En una lista, las acciones de las filas forman una columna del mismo ancho, pegada al borde derecho.
+5. Un contenedor tiene el mismo margen a la izquierda y a la derecha, y todo lo que lleva dentro empieza y termina en esos bordes.
+6. La distancia entre las partes de un contenedor es la de su escala, y nunca pasa de 40 px.
+7. Una oración que se edita por partes se lee en dos columnas: la palabra que une y la parte que se elige, con todas las partes del mismo ancho.
+8. En una pregunta abierta, el texto, la ayuda, la respuesta y el pie comparten sus dos bordes.
+9. Los contenedores que se leen juntos forman columnas iguales. Una última fila incompleta deja el espacio libre y no estira sus tarjetas.
+10. Lo que se abre o se controla encima de un lienzo tiene su propia franja y no tapa lo dibujado. El contenido se adapta al ancho antes de cortarse.
+11. Un texto de apoyo dice una sola cosa y solo si hace falta para decidir. No junta datos sin relación ni explica un término que ya se explicó.
+12. Cada pantalla tiene una sola cosa principal, con su cifra grande. Después va el contenido de trabajo, y al final, sin recuadro, lo que se usa de vez en cuando. La franja de color queda para lo primero que hay que atender, y no aparece si no hay nada.
+
+Piezas comunes, que se usan antes de escribir una clase nueva:
+
+| Pieza | Uso |
+| --- | --- |
+| `.botones` | Grupo de botones. `src/ui/grupos.js` mide si cabe y lo pasa a columna |
+| `.botones--iguales` | Acciones del mismo peso en partes iguales de la fila |
+| `.botones--parejos` | Los grupos de varias tarjetas vecinas, en las mismas dos columnas iguales |
+| `.par` | Dos contenedores iguales, uno junto al otro. Si queda uno, ocupa todo el ancho |
+| `.con-acciones` | Lista con una columna de acciones del mismo ancho |
+| `.frase` | Oración que se edita por partes |
+| `.principal` y `.gran-cifra` | La tarjeta principal de la pantalla y su cifra |
+| `.secundaria` y `.secundarias` | Sección sin recuadro, y su rejilla de dos columnas |
+| `.sigue` | Franja de color de Inicio, con lo primero por atender |
+
+La medición no dice si una pantalla se ve bien. Antes de mostrarla se mira entera en la ventana de la app, a 1024 y a 1440 px.
 
 ## Reglas de pantalla con prueba
 
@@ -479,6 +523,8 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 - **Safari en un equipo de Apple y Windows.** Las pantallas se revisaron en Chromium y diecinueve de ellas en WebKitGTK, con el tamaño de un teléfono simulado.
 - **Word y PowerPoint.** Los archivos no se abrieron en los programas de Microsoft.
 - **Una cuenta de Kobo.** La exportación es simulada. Falta subir el XLSForm, llenar registros y cargar la exportación verdadera.
+- **Publicar en Kobo desde Compás.** Se probó contra un servidor de mentira (`pruebas/kobo-falso.mjs`) hecho con la documentación de Kobo. Falta una cuenta verdadera: crear la encuesta, responderla desde un celular y traer las respuestas. El permiso para responder sin usuario y el cambio de una encuesta ya publicada no están descritos en su documentación pública. Falta ver la clave guardada con el llavero de Mac y de Windows.
+- **El cartel impreso.** El código se leyó con un programa, no con la cámara de un teléfono ni en papel.
 - **Una ficha real.** Las reglas del cálculo son supuestos razonables hasta contrastarlas con los términos de referencia y una ficha en uso.
 
 ## Pendiente, en orden de importancia
@@ -489,7 +535,7 @@ El recorrido de ayuda (`ui/ayuda.js`) y `scripts/revisar-navegador.mjs` parten d
 4. Una ficha distinta por región dentro de la misma evaluación. Hoy cada evaluación tiene una sola ficha. En el mismo navegador puede haber varias evaluaciones, cada una con la suya (`datos/evaluaciones.js`, en Archivo).
 5. Grupos repetibles de Kobo en la evaluación con ficha. La carga avisa qué hojas no usa.
 6. Protección de datos si se usa con personas reales: contraseña también en las entregas, y borrado al terminar en equipos compartidos.
-7. Conexión directa con la API de Kobo. Exige guardar una clave y probablemente un servidor, así que conviene decidirla al final.
+7. Actualizar solo, cada cierto tiempo, las respuestas de Kobo mientras el tablero está abierto. Hoy se traen con un botón.
 
 Límite conocido: el navegador guarda unos 5 MB, cerca de 7000 registros con la ficha de ejemplo. Si no cabe, la app muestra "Sin guardar" y pide descargar una copia.
 
@@ -515,7 +561,7 @@ La carpeta `escritorio/` abre `publicado/app.html` como un programa, con ventana
 
 - **Guardado**. Cada cambio se escribe en la carpeta de datos del programa, sin el límite de unos 5 MB del navegador. Antes del primer cambio del día se guarda cómo estaba, durante 14 días (Archivo, Abrir un respaldo).
 - **Archivos**. Un estudio se guarda como `.compas`, que es el mismo contenido del `.json` anterior. Los dos se abren. Al cerrar se pregunta solo si el archivo elegido quedó atrás. Aunque no se guarde, el cambio sigue en Compás. Si otra persona cambió el archivo, se avisa antes de reemplazarlo. Un archivo con contraseña la conserva.
-- **Sin internet**. El programa cancela toda conexión de la app. No busca actualizaciones: una versión nueva se instala encima.
+- **Internet solo para Kobo**. El programa cancela toda conexión de la pantalla. La única salida es `kobo.cjs`, hacia los dos servidores públicos de Kobo y solo cuando la persona pulsa un botón. La clave de la cuenta se guarda cifrada por el sistema, no llega a la pantalla y no entra en el estudio. Si el sistema no puede cifrar, dura hasta cerrar el programa. No busca actualizaciones: una versión nueva se instala encima.
 - **Sin firma**. Mac y Windows muestran un aviso la primera vez. Quitarlo requiere cuentas de pago.
 
 ```bash

@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("compasEscritorio", {
   enlazar: (semilla, archivo) => ipc.invoke("enlazar", semilla, archivo),
   guardarEstudio: (x) => ipc.invoke("guardar-estudio", x),
   descargar: (nombre, datos) => ipc.invoke("descargar", nombre, datos),
+  kobo: (que, x) => ipc.invoke("kobo", que, x),
   mostrar: (ruta, como) => ipc.invoke("mostrar", ruta, como),
   listo: () => ipc.send("listo"),
   alOrdenar: (f) => { const g = (_, x) => f(x); ipc.on("orden", g); return () => ipc.off("orden", g); },
