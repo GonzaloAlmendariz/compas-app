@@ -12462,7 +12462,7 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
             listenerWrapper = dispatchContinuousEvent;
             break;
           default:
-            listenerWrapper = dispatchEvent;
+            listenerWrapper = dispatchEvent2;
         }
         eventSystemFlags = listenerWrapper.bind(
           null,
@@ -15294,7 +15294,7 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
         ReactSharedInternals.T = null;
         var previousPriority = ReactDOMSharedInternals.p;
         try {
-          ReactDOMSharedInternals.p = 2, dispatchEvent(domEventName, eventSystemFlags, container, nativeEvent);
+          ReactDOMSharedInternals.p = 2, dispatchEvent2(domEventName, eventSystemFlags, container, nativeEvent);
         } finally {
           ReactDOMSharedInternals.p = previousPriority, ReactSharedInternals.T = prevTransition;
         }
@@ -15304,12 +15304,12 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
         ReactSharedInternals.T = null;
         var previousPriority = ReactDOMSharedInternals.p;
         try {
-          ReactDOMSharedInternals.p = 8, dispatchEvent(domEventName, eventSystemFlags, container, nativeEvent);
+          ReactDOMSharedInternals.p = 8, dispatchEvent2(domEventName, eventSystemFlags, container, nativeEvent);
         } finally {
           ReactDOMSharedInternals.p = previousPriority, ReactSharedInternals.T = prevTransition;
         }
       }
-      function dispatchEvent(domEventName, eventSystemFlags, targetContainer, nativeEvent) {
+      function dispatchEvent2(domEventName, eventSystemFlags, targetContainer, nativeEvent) {
         if (_enabled) {
           var blockedOn = findInstanceBlockingEvent(nativeEvent);
           if (null === blockedOn)
@@ -24793,7 +24793,7 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
       const [gx, gy] = lugares.find(cabe) ?? [x3, innerHeight - alto - m];
       Object.assign(globo.style, { left: `${gx}px`, top: `${gy}px` });
     };
-    const mostrar4 = (n4) => {
+    const mostrar5 = (n4) => {
       if (n4 >= lista2.length) return d.close();
       i2 = Math.max(0, n4);
       const el = aLaVista(lista2[i2].en);
@@ -24809,11 +24809,11 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
     d.addEventListener("click", (e3) => {
       if (e3.target.closest(".recorrido__cerrar")) d.close();
       const ir = e3.target.closest("[data-ir]");
-      if (ir) mostrar4(i2 + Number(ir.dataset.ir));
+      if (ir) mostrar5(i2 + Number(ir.dataset.ir));
     });
     d.addEventListener("keydown", (e3) => {
-      if (e3.key === "ArrowRight") mostrar4(i2 + 1);
-      if (e3.key === "ArrowLeft") mostrar4(i2 - 1);
+      if (e3.key === "ArrowRight") mostrar5(i2 + 1);
+      if (e3.key === "ArrowLeft") mostrar5(i2 - 1);
     });
     addEventListener("resize", ubicar4);
     d.addEventListener("close", () => {
@@ -24822,7 +24822,7 @@ html:not([data-programa=darwin]) .app :is(*, dialog) { scrollbar-width: thin; sc
     });
     document.body.append(d);
     d.showModal();
-    mostrar4(0);
+    mostrar5(0);
   }
 
   // src/ui/piezas.jsx
@@ -45189,14 +45189,14 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
       elegirFlecha(id);
     };
     const grupoDe2 = (n4) => g.grupos.find((x2) => x2.id === n4 || x2.nodos.includes(n4)), cajaDe = (n4) => t.nodos.get(n4) ?? t.cajas.get(n4);
-    const mostrar4 = (n4) => {
+    const mostrar5 = (n4) => {
       const s = grupoDe2(n4);
       if (s && cerradas2.includes(s.id) && n4 !== s.id) cerrar(cerradas2.filter((y) => y !== s.id));
       if (solo && !v.grupos.some((x2) => x2.id === n4 || x2.nodos.includes(n4))) verSolo(false);
       setTimeout(() => destino.current?.(n4), 30);
     }, irA2 = (n4) => {
       elegir(n4);
-      mostrar4(n4);
+      mostrar5(n4);
     };
     const destino = (0, import_react71.useRef)(null);
     destino.current = (n4) => {
@@ -45322,7 +45322,7 @@ ${b.conDato} ${b.conDato === 1 ? e3.uno : e3.varios} con dato` : "Sin dato",
           const n4 = x2.shiftKey ? turno + hallados.length - 1 : turno + (vigia.current === texto8 ? 1 : 0);
           vigia.current = texto8;
           seguir(n4);
-          mostrar4(hallados[n4 % hallados.length]);
+          mostrar5(hallados[n4 % hallados.length]);
         } })
       ] }),
       k && /* @__PURE__ */ (0, import_jsx_runtime76.jsx)("span", { className: "apagado", role: "status", children: hallados.length ? `${turno % hallados.length + 1} de ${hallados.length}` : "Ninguna coincide" }),
@@ -49007,7 +49007,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
   var TOPE8 = 12;
   var DEL_PASO2 = { semana: "En la semana", mes: "En el mes", trimestre: "En el trimestre", anio: "En el año" };
   function Tablero({ estudio: e3, orden, rev: rev2, ir, elegirIndicador }) {
-    const [ver2, separar2] = useSesion("tablero.ver", ""), [filtro, filtrar2] = useSesion("tablero.filtro", null), [medicion, medir] = useSesion("tablero.medicion", ""), [forma2, mostrar4] = useSesion("tablero.forma", "graficos");
+    const [ver2, separar2] = useSesion("tablero.ver", ""), [filtro, filtrar2] = useSesion("tablero.filtro", null), [medicion, medir] = useSesion("tablero.medicion", ""), [forma2, mostrar5] = useSesion("tablero.forma", "graficos");
     const filtros = (0, import_react87.useMemo)(() => filtrosDe(e3), [e3]), vigente2 = filtro && filtros.find((c) => c.id === filtro.id)?.categorias.includes(filtro.nombre) ? filtro : null, paso4 = PASOS2.some((p3) => p3.id === ver2) ? ver2 : "", cruce = filtros.some((c) => c.id === ver2) ? ver2 : "";
     const t = (0, import_react87.useMemo)(() => tablero(e3, orden, { paso: paso4, ver: cruce, filtro: vigente2, medicion }), [e3, orden, paso4, cruce, vigente2?.id, vigente2?.nombre, medicion]);
     const solas = (0, import_react87.useMemo)(() => new Set(preguntasSolas(e3).map((v) => v.id)), [e3]), p2 = (0, import_react87.useMemo)(() => solas.size ? porPregunta(e3, orden, t.medicion, { filtro: vigente2, por: cruce }) : null, [e3, orden, solas, t.medicion, vigente2?.id, vigente2?.nombre, cruce]), suyas3 = p2?.preguntas.filter((q) => solas.has(q.v.id) && q.v !== fechaDelRegistro(e3)) ?? [], sinCifras = !t.tarjetas.length;
@@ -49035,7 +49035,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
           ] })
         ] }),
         filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(Filtro, { filtros, valor: vigente2, alElegir: filtrar2 }),
-        !sinCifras && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(Segmentado, { rotulo: "Forma de ver las cifras", opciones: [{ id: "graficos", nombre: "Gráficos" }, { id: "tabla", nombre: "Tabla" }], valor: forma2, alElegir: mostrar4 })
+        !sinCifras && /* @__PURE__ */ (0, import_jsx_runtime95.jsx)(Segmentado, { rotulo: "Forma de ver las cifras", opciones: [{ id: "graficos", nombre: "Gráficos" }, { id: "tabla", nombre: "Tabla" }], valor: forma2, alElegir: mostrar5 })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime95.jsxs)("p", { className: "tablero__corte", "data-ayuda": "corte", children: [
         contar2(t.registros, e3.uno || "registro", e3.varios || "registros"),
@@ -49297,7 +49297,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
   var signo9 = (x2) => `${x2 > 0.049 ? "+" : x2 < -0.049 ? "−" : ""}${decimal(Math.abs(x2))}`;
   function Panorama({ e: e3, orden, ms, partes: partes6, ir, abrir: abrir2 }) {
     const cs = crucesDe(e3), [cruce, elegir] = useSesion("panorama.cruce", ""), cual2 = cs.find((x2) => x2.id === cruce) ?? cs.find((x2) => x2.id !== "grupo") ?? cs[0];
-    const [ver2, mostrar4] = useSesion("panorama.ver", ""), dos = ms.length > 1, cambio3 = dos && ver2 === CAMBIO, m = cambio3 ? ms.at(-1) : ms.find((x2) => x2.id === ver2) ?? ms.at(-1), par2 = cambio3 ? ms[0] : null;
+    const [ver2, mostrar5] = useSesion("panorama.ver", ""), dos = ms.length > 1, cambio3 = dos && ver2 === CAMBIO, m = cambio3 ? ms.at(-1) : ms.find((x2) => x2.id === ver2) ?? ms.at(-1), par2 = cambio3 ? ms[0] : null;
     const [por2, ordenar4] = useSesion("panorama.orden", null), M2 = (0, import_react89.useMemo)(() => mapa(e3, orden, cual2.id, m.id, par2?.id ?? null), [e3, orden, cual2.id, m.id, par2?.id]);
     const k = M2.columnas.findIndex((x2) => x2.indicador.id === por2?.campo && !x2.motivo), filas2 = k < 0 ? M2.filas : ordenarMapa(M2.filas, k, por2.sentido);
     const alOrdenar = (campo) => ordenar4(por2?.campo !== campo ? { campo, sentido: -1 } : por2.sentido < 0 ? { campo, sentido: 1 } : null);
@@ -49315,7 +49315,7 @@ ${mensajeDe2(e3, p2, fecha, pagina2)}`).join("\n\n----------\n\n")]]), "applicat
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)("div", { className: "barra", children: [
           cs.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Segmentado, { rotulo: "Cruce del panorama", opciones: cs, valor: cual2.id, alElegir: elegir }),
-          dos && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Segmentado, { rotulo: "Cifra del panorama", opciones: [...ms, { id: CAMBIO, nombre: "Cambio" }], valor: cambio3 ? CAMBIO : m.id, alElegir: mostrar4 })
+          dos && /* @__PURE__ */ (0, import_jsx_runtime97.jsx)(Segmentado, { rotulo: "Cifra del panorama", opciones: [...ms, { id: CAMBIO, nombre: "Cambio" }], valor: cambio3 ? CAMBIO : m.id, alElegir: mostrar5 })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("div", { className: "tabla-caja tabla-caja--libre", tabIndex: 0, role: "region", "aria-label": "Indicadores por categoría", children: /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)("table", { className: "tabla tabla--mapa", children: [
           /* @__PURE__ */ (0, import_jsx_runtime97.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime97.jsxs)("tr", { children: [
@@ -51472,6 +51472,15 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
     const otro = CASOS.find((c) => c.id !== caso), menu = { grupos: menuDe(caso, { sinPadron: medicion && esAuto(identificacion(trabajo.estudio)) && !trabajo.estudio.padron.length }), iconos: ICONOS2, actual: destinoDe(lugar3), pendientes, ir, tecla: TECLA_IR, otro: { nombre: otro.nombre, ir: () => ir(otro.inicio) } };
     const [atajos, verAtajos] = (0, import_react98.useState)(false), destinos = menu.grupos.flatMap((g) => g.destinos);
     useTeclado({ destinos, ir, verAtajos: () => verAtajos(true) });
+    (0, import_react98.useEffect)(() => {
+      const f = (x2) => (x2.detail === "atajos" ? verAtajos : abrirBuscador)(true);
+      addEventListener("compas:abrir", f);
+      return () => removeEventListener("compas:abrir", f);
+    }, []);
+    const ventanas = /* @__PURE__ */ (0, import_jsx_runtime109.jsxs)(import_jsx_runtime109.Fragment, { children: [
+      atajos && /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(ListaDeAtajos, { destinos, conPreguntas: medicion, cerrar: () => verAtajos(false) }),
+      buscando && /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Buscador, { entradas, alElegir: hallado, alCerrar: () => abrirBuscador(false) })
+    ] });
     const suman = orden?.registros.filter((r2) => !r2.apartado).length ?? 0;
     const estado2 = /* @__PURE__ */ (0, import_jsx_runtime109.jsx)("p", { className: "guardado", role: "status", children: guardado2 === "si" ? /* @__PURE__ */ (0, import_jsx_runtime109.jsxs)(import_jsx_runtime109.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Check, { size: 16, "aria-hidden": true }),
@@ -51494,7 +51503,8 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
       /* @__PURE__ */ (0, import_jsx_runtime109.jsx)("main", { children: /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Resguardo, { clave: `estudios-${lugar3.elemento}`, datos: trabajo, children: /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Estudios, { estudio: trabajo.estudio, elemento: lugar3.elemento, primera, ir }) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Soltados, { texto: "Suelta el archivo para abrirlo o crear un estudio", ir: () => {
       } }),
-      aviso && /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Aviso, { aviso }, aviso.id)
+      aviso && /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Aviso, { aviso }, aviso.id),
+      ventanas
     ] });
     return /* @__PURE__ */ (0, import_jsx_runtime109.jsxs)("div", { className: "app", children: [
       !angosto && /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Lateral2, { ...menu, inicio: CASOS.find((c) => c.id === caso).inicio }),
@@ -51548,11 +51558,10 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
           /* @__PURE__ */ (0, import_jsx_runtime109.jsx)("kbd", { children: TECLA_ATAJOS })
         ] })
       ] }),
-      atajos && /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(ListaDeAtajos, { destinos, conPreguntas: medicion, cerrar: () => verAtajos(false) }),
       /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Contextual, {}),
       /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Soltados, { enFicha: !medicion, texto: medicion ? "Suelta el archivo para abrirlo o cargarlo" : "Suelta los registros de Kobo para cargarlos", ir: (que) => ir(que === "estudio" ? "inicio" : medicion ? "fuentes" : "archivo") }),
       angosto && /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Inferior, { ...menu }),
-      buscando && /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Buscador, { entradas, alElegir: hallado, alCerrar: () => abrirBuscador(false) }),
+      ventanas,
       aviso && (angosto || pasado !== aviso.id) && /* @__PURE__ */ (0, import_jsx_runtime109.jsx)(Aviso, { aviso }, aviso.id)
     ] });
   }
@@ -51591,6 +51600,7 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
     cambiar({ estudio }, texto8);
     irA(a);
   }
+  var mostrar4 = (cual2) => dispatchEvent(new CustomEvent("compas:abrir", { detail: cual2 }));
   function Escritorio() {
     const { trabajo, aviso } = useEstado(), { estudio } = trabajo, base = (0, import_react99.useRef)(null), claves2 = (0, import_react99.useRef)(/* @__PURE__ */ new Map());
     const [pide3, pedir] = (0, import_react99.useState)(null), [entregado, entregar] = (0, import_react99.useState)(null);
@@ -51700,8 +51710,8 @@ ${bloque2("Alcance y limitaciones", `${m.desde ? `<p>${e2(NOTAS.fechas(m))}</p>`
       "guardar-con-clave": () => conClave(true),
       ir: ({ a }) => irA(a),
       deshacer: () => document.activeElement?.closest("input, textarea, [contenteditable]") ? document.execCommand("undo") : deshacer(),
-      buscar: () => document.querySelector(".abre-buscador")?.click(),
-      atajos: () => document.querySelector(".pie__atajos")?.click()
+      buscar: () => mostrar4("buscador"),
+      atajos: () => mostrar4("atajos")
     };
     (0, import_react99.useEffect)(() => {
       const quitar2 = ESCRITORIO.alOrdenar(async ({ que, id, ...x2 }) => {

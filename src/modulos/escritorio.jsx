@@ -33,6 +33,8 @@ function conservarAbierto(nuevaSemilla) {
 function poner(estudio, texto, a = "inicio") { conservarAbierto(estudio.semilla); olvidarSesion(); cambiar({ estudio }, texto); irA(a); }
 
 /** Une el menú y los archivos del programa con la app. Solo se monta en el escritorio. */
+const mostrar = (cual) => dispatchEvent(new CustomEvent("compas:abrir", { detail: cual }));
+
 export function Escritorio() {
   const { trabajo, aviso } = useEstado(), { estudio } = trabajo, base = useRef(null), claves = useRef(new Map()); // las contraseñas solo se recuerdan mientras el programa está abierto
   const [pide, pedir] = useState(null), [entregado, entregar] = useState(null);
@@ -100,7 +102,7 @@ export function Escritorio() {
   ordenes.current = {
     abrir: ({ archivo }) => abrir(archivo), nuevo, guardar: ({ elEstudio }) => guardar(false, elEstudio), "guardar-como": () => guardar(true), "guardar-con-clave": () => conClave(true), ir: ({ a }) => irA(a),
     deshacer: () => (document.activeElement?.closest("input, textarea, [contenteditable]") ? document.execCommand("undo") : deshacer()),
-    buscar: () => document.querySelector(".abre-buscador")?.click(), atajos: () => document.querySelector(".pie__atajos")?.click(),
+    buscar: () => mostrar("buscador"), atajos: () => mostrar("atajos"),
   };
   useEffect(() => {
     // Con una ventana abierta dentro de la app, el menú no cambia lo que hay debajo

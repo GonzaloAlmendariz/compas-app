@@ -53,6 +53,8 @@ try {
   await paso("el menú lleva a cada pantalla con su tecla y abre los atajos", async () => {
     const ir = await c.app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.find((x) => x.label === "Ir").submenu.items.filter((x) => x.label).map((x) => [x.label, x.accelerator])); assert.deepEqual(ir.slice(0, 3), [["Inicio", "CmdOrCtrl+1"], ["Preguntas", "CmdOrCtrl+2"], ["Indicadores", "CmdOrCtrl+3"]]); assert.ok(!ir.find(([n]) => /ficha: Resultados/.test(n))[1]);
     await c.menu("Ir", "Tablero"); assert.equal(await c.p.locator("h1").innerText(), "Tablero"); await c.menu("Ayuda", "Atajos de teclado"); assert.match(await c.p.locator("dialog[open]").innerText(), /Atajos de teclado/); await c.p.keyboard.press("Escape"); await c.p.waitForSelector("dialog", { state: "detached" });
+    await c.p.evaluate(() => { location.hash = "#estudios"; }); await c.p.waitForSelector(".app--portada"); // ahí no hay botón de buscar ni pie
+    for (const [menu, orden] of [["Ayuda", "Atajos de teclado"], ["Edición", "Buscar..."]]) { await c.menu(menu, orden); await c.p.waitForSelector("dialog[open]", { timeout: 3000 }); await c.p.keyboard.press("Escape"); await c.p.waitForSelector("dialog", { state: "detached" }); }
     await c.p.evaluate(() => { location.hash = "#inicio"; });
   });
   await paso("abrir el mismo archivo trae los cambios que le faltan", async () => { await c.responder([elegir(uno)]); await c.menu("Archivo", "Abrir..."); assert.match(await c.titulo(), /^\*Huertos del norte/); });

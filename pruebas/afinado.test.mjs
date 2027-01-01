@@ -32,3 +32,11 @@ test("Revisión firma con el nombre de este equipo si el estudio no tiene otro, 
   await a.pulsar('Aceptar "hervida"'); assert.match(a.texto(".historial"), /Ana Prueba/);
   await a.escribir("Persona que revisa", ""); assert.equal(a.campo("Persona que revisa").value, ""); a.w.close();
 });
+
+test("la lista de estudios abre los atajos y el buscador ahí mismo, aunque no tenga sus botones", async () => {
+  const a = await abrirApp({ hash: "#estudios" }), tecla = (x) => a.w.dispatchEvent(new a.w.KeyboardEvent("keydown", { bubbles: true, ...x }));
+  assert.equal(a.d.querySelector(".abre-buscador, .pie__atajos"), null);
+  tecla({ key: "F1" }); await a.espera(60); assert.match(a.texto("dialog"), /Atajos de teclado/); await a.pulsar("Cerrar"); await a.espera(60); assert.equal(a.d.querySelector("dialog"), null);
+  tecla({ key: "k", ctrlKey: true }); await a.espera(60); assert.ok(a.d.querySelector(".buscador")); a.w.close();
+  const b = await abrirApp({ hash: "#estudios" }); b.w.dispatchEvent(new b.w.CustomEvent("compas:abrir", { detail: "atajos" })); await b.espera(60); assert.match(b.texto("dialog"), /Atajos de teclado/); b.w.close(); // lo que envía el menú del programa
+});
